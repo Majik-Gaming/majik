@@ -1,0 +1,4 @@
+card	line	proved by	text
+Wily Bandar	hash	320d7dea72594e3f	
+Wily Bandar	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G} Creature — Cat Monkey 1/1
+Wily Bandar	1	family:self-keyword-grant({2}{G};Indestructible)	{2}{G}: This creature gains indestructible until end of turn.

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Deeptread Merrow	hash	1e4e457efb040c55	
+Deeptread Merrow	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Creature — Merfolk Rogue 2/1
+Deeptread Merrow	1	family:self-keyword-grant({U};Islandwalk)	{U}: This creature gains islandwalk until end of turn.

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Soltari Emissary	hash	e3f4322a6828005e	
+Soltari Emissary	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Creature — Soltari Soldier 2/1
+Soltari Emissary	1	family:self-keyword-grant({W};Shadow)	{W}: This creature gains shadow until end of turn.

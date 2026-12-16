@@ -19,7 +19,7 @@ using Xunit.Abstractions;
 namespace Majik.Core.Api.Tests.Families;
 
 /// <summary>
-/// A fixed mana activation gives one plain keyword to the same battlefield object when it resolves. The effect applies in layer 6
+/// A fixed mana activation gives one fixed keyword to the same battlefield object when it resolves. The effect applies in layer 6
 /// and lasts through cleanup (CR 602.2, 400.7, 611.2c, 613.1f, 514.2, 702.2, 702.4, 702.7, 702.9, 702.10, 702.15, 702.17, 702.19,
 /// 702.20, 702.111).
 /// </summary>
@@ -29,11 +29,18 @@ public sealed class SelfKeywordGrantProof : WholeLineProof<SelfKeywordGrantFamil
 
     internal static string Keyword(LineReading reading) => reading.Parameters.Split(';')[1];
 
-    public override string PartitionOf(LineReading node) => SelfKeywordGrantFamily.Marker;
+    public override string PartitionOf(LineReading node) => Keyword(node) == SelfKeywordGrantFamily.RedProtection
+        ? SelfKeywordGrantFamily.ProtectionObject : SelfKeywordGrantFamily.Marker;
+
+    internal static bool HasGrant(Permanent source, string keyword) =>
+        keyword == SelfKeywordGrantFamily.RedProtection
+            ? source.Abilities.OfType<ProtectionAbility>().Any(ability => ability.IsCurrentlyActive && ability.Quality == "red")
+            : CombatAbilities.HasKeyword(source, keyword);
 
     // A line that names its card is read on a card of that name (CR 201.5); the others on one with any name.
-    protected override CardEntity Host(LineReading node) => node.Rest is not null
-        ? EmbeddedCardRepository.Shared.GetByName(SelfKeywordGrantProofTests.TransformCard)!
+    protected override CardEntity Host(LineReading node) =>
+        node.Rest is { } face && SelfKeywordGrantProofTests.FaceHosts.TryGetValue(face, out var card)
+        ? EmbeddedCardRepository.Shared.GetByName(card)!
         : new CardEntity
         {
             Name = node.Self == "This creature" ? "Grant fixture" : node.Self!, TypeLine = "Creature", OracleText = Family.TryRender(node),
@@ -54,12 +61,12 @@ public sealed class SelfKeywordGrantProof : WholeLineProof<SelfKeywordGrantFamil
         if (!omitLine) builder.WithAbility(Family.Define(node)!.Value[0]);
         var card = game.Place(you, (Creature)DefinitionBuild.Build(builder, you));
         scene.Facts["subject"] = card;
-        CombatAbilities.HasKeyword(card, Keyword(original)).Should().BeFalse();
+        HasGrant(card, Keyword(original)).Should().BeFalse();
         scene.Facts["life"] = you.LifeTotal;
         ManaPayment.Add(game, you, ManaPayment.Pay(Cost(original), 0, 0).Units);
         if (card.Abilities.OfType<ActivatedAbility>().SingleOrDefault() is { } activation)
             await game.ActivateAsync(you, activation);
-        CombatAbilities.HasKeyword(card, Keyword(original)).Should().BeFalse();
+        HasGrant(card, Keyword(original)).Should().BeFalse();
         await game.ResolveAsync();
     }
 
@@ -67,9 +74,9 @@ public sealed class SelfKeywordGrantProof : WholeLineProof<SelfKeywordGrantFamil
     {
         var subject = (Creature)scene.Facts["subject"]!;
         var keyword = Keyword((LineReading)scene.Facts["original"]!);
-        CombatAbilities.HasKeyword(subject, keyword).Should().BeTrue();
-        CombatAbilities.HasKeyword((Permanent)scene.Facts["bystander"]!, keyword).Should().BeFalse();
-        Others.Where(other => other != keyword).Should().OnlyContain(other => !CombatAbilities.HasKeyword(subject, other),
+        HasGrant(subject, keyword).Should().BeTrue();
+        HasGrant((Permanent)scene.Facts["bystander"]!, keyword).Should().BeFalse();
+        Others.Where(other => other != keyword).Should().OnlyContain(other => !HasGrant(subject, other),
             "the grant gives that keyword and no other");
         (subject.Power, subject.Toughness, subject.IsTapped).Should().Be((1, 1, false));
         scene.You.ManaPool.Total.Should().Be(0);
@@ -97,10 +104,17 @@ public sealed class SelfKeywordGrantProof : WholeLineProof<SelfKeywordGrantFamil
     "row:2e4198a50492", "row:0d0cdfdaa64f", "row:2cc9ed304199", "row:43c89873fffb",
     "row:c849dbcab1de", "row:026e57840f67", "row:045fc30c93bd", "row:ef07ef4a1aad",
     "row:d8b757efe984", "row:a65e376f0d61", "row:b99b5dcd4e1e", "row:f0f27566f3f4",
-    "row:3e4d008c0cd5", "row:200a48ac0d59", "row:9a72bfb959c6", "row:f1ac52db713c")]
+    "row:3e4d008c0cd5", "row:200a48ac0d59", "row:9a72bfb959c6", "row:f1ac52db713c",
+    "row:f32f27264ada", "row:13e5ec5f1192", "row:11d71334f574", "row:b2c1831a4ea8", "row:7b644541b5cf",
+    "row:80075bc668c0", "row:4996c976889c", "row:25be54f65103", "row:33367feebdc2", "row:a92fae962b1d")]
 public sealed partial class SelfKeywordGrantProofTests(ITestOutputHelper output)
 {
     internal const string TransformCard = "Panicked Bystander // Cackling Culprit";
+    internal const string Kytheon = "Kytheon, Hero of Akros // Gideon, Battle-Forged";
+    internal const string KytheonFace = "Kytheon, Hero of Akros";
+    internal static readonly ImmutableDictionary<string, string> FaceHosts = ImmutableDictionary<string, string>.Empty
+        .Add("Cackling Culprit", TransformCard).Add(KytheonFace, Kytheon);
+    private const string ProtectionObject = SelfKeywordGrantFamily.ProtectionObject;
     private const string FamilyId = "line.self-keyword-grant";
     private const string Marker = SelfKeywordGrantFamily.Marker;
     private const string Swarm = "Battlefly Swarm";
@@ -121,6 +135,11 @@ public sealed partial class SelfKeywordGrantProofTests(ITestOutputHelper output)
         "Serpentine Kavu", "Shriekdiver", "Steeple Creeper", "Stonefare Crocodile", "Stream Hopper", "Titanium Golem",
         "Towering Thunderfist", "Unyielding Krumar", "Viashino Grappler", "Volcano Imp", "Wall of Tanglecord",
         "War-Spike Changeling", "Weldfast Monitor", "Whiptongue Frog",
+        // PR 3, protection and other grants with rules beyond ordinary combat keywords
+        "Advanced Hoverguard", "Amaranthine Wall", "Deeptread Merrow", "Enslaved Scout", "Frost Raptor", "Giant Crab",
+        "Glimmering Angel", "Grappling Sundew", "Hooded Kavu", "Horror of the Dim", "Pestilent Souleater",
+        "Resolute Rider", "River Merfolk", "Shore Snapper", "Sighted-Caste Sorcerer", "Soltari Emissary", "Thornling",
+        "Vector Asp", "Wily Bandar",
         // Built by a factory or by the existing runtime; their grant line is now the family's.
         "Flinthoof Boar", "Frog Butler", "Skithiryx, the Blight Dragon",
     ];
@@ -129,10 +148,12 @@ public sealed partial class SelfKeywordGrantProofTests(ITestOutputHelper output)
     // the record keeps the card refused until they are (it was refused before this change).
     private const string ReckonerStillOpen = "Boros Reckoner";
 
-    public static readonly IReadOnlyDictionary<string, string> NotYet = ImmutableDictionary<string, string>.Empty.Add(
-        TransformCard, "#6100 The back-face activation reads, while the transform layout has no generated definition.");
+    public static readonly IReadOnlyDictionary<string, string> NotYet = ImmutableSortedDictionary<string, string>.Empty
+        .WithComparers(StringComparer.Ordinal)
+        .Add(TransformCard, "#5486 The back-face activation reads, while the transform layout has no generated definition.")
+        .Add(Kytheon, "#5507 The front-face activation reads, while the exile-and-return-transformed layout and other lines are unproved.");
 
-    // Keep an inspected face visible to the proof inventory even though the whole card has unproved lines.
+    // Keep inspected but unproved lines visible to the family inventory.
     public static bool Selects(CardEntity card) => NotYet.ContainsKey(card.Name) || FamilyCards.Rows().Contains(card);
 
     public static TheoryData<string> Cards => Family.Cards();
@@ -143,23 +164,34 @@ public sealed partial class SelfKeywordGrantProofTests(ITestOutputHelper output)
     public void TheCompleteDefinitionsAndClaimsArePlayable(int seats)
     {
         Family.Claims().Select(claim => claim.Item1.Card).Distinct().Should().BeEquivalentTo(Unlocked.Add(ReckonerStillOpen));
-        CardPlayability.RefusedIn([ReckonerStillOpen], EmbeddedCardRepository.Shared, seats).Select(refused => refused.Name)
-            .Should().Equal(ReckonerStillOpen);
-        CardPlayability.RefusedIn(Unlocked, EmbeddedCardRepository.Shared, seats).Should().BeEmpty();
+        var names = SelfKeywordGrantInventory.Lines.Select(line => line.Card).Distinct().ToArray();
+        var refused = CardPlayability.RefusedIn(names, EmbeddedCardRepository.Shared, seats);
+        foreach (var card in refused) output.WriteLine($"{seats} seats: {card.Name}: {card.Reason}");
+        refused.Select(result => result.Name).Should().BeEquivalentTo(names.Except(Unlocked));
     }
 
-    public static TheoryData<string, string, string?> Readings()
+    public static TheoryData<string, string, string?> MarkerReadings => Readings(Marker);
+
+    public static TheoryData<string, string, string?> ProtectionReadings => Readings(ProtectionObject);
+
+    private static TheoryData<string, string, string?> Readings(string partition)
     {
         var data = new TheoryData<string, string, string?>();
-        foreach (var reading in ProofRunner.For(Proof).Cases.Cast<LineReading>())
+        foreach (var reading in ProofRunner.For(Proof).Cases.Cast<LineReading>().Where(reading => Proof.PartitionOf(reading) == partition))
             data.Add(reading.Parameters, reading.Self!, reading.Rest);
         return data;
     }
 
     [Theory]
-    [MemberData(nameof(Readings))]
+    [MemberData(nameof(MarkerReadings))]
     [ProvesFamily(FamilyId, Scenario.Baseline, Partition = Marker)]
     public Task EachReadingFromThePoolWorksInTheTypedFixture(string parameters, string self, string? face) =>
+        ProofRunner.For(Proof).Baseline(new LineReading(Family.Name, parameters, self, face));
+
+    [Theory]
+    [MemberData(nameof(ProtectionReadings))]
+    [ProvesFamily(FamilyId, Scenario.Baseline, Partition = ProtectionObject)]
+    public Task TheProtectionReadingWorksInTheTypedFixture(string parameters, string self, string? face) =>
         ProofRunner.For(Proof).Baseline(new LineReading(Family.Name, parameters, self, face));
 
     [Fact]
@@ -169,10 +201,10 @@ public sealed partial class SelfKeywordGrantProofTests(ITestOutputHelper output)
             (row.Card, Line: line, Reading: Family.Read(row.Card, line.RecordText)))).Where(hit => hit.Reading is not null).ToArray();
         actual.Select(hit => (hit.Card.Name, SelfKeywordGrantProof.Keyword(hit.Reading!), SelfKeywordGrantProof.Cost(hit.Reading!)))
             .Should().BeEquivalentTo(SelfKeywordGrantInventory.Lines);
-        actual.Should().HaveCount(127);
+        actual.Should().HaveCount(156);
         foreach (var (card, line, found) in actual)
         {
-            var faceName = card.Name == TransformCard ? "Cackling Culprit" : null;
+            var faceName = FaceHosts.SingleOrDefault(face => face.Value == card.Name).Key;
             var self = SelfKeywordGrantInventory.Named.GetValueOrDefault(card.Name, "This creature");
             var reading = new LineReading(Family.Name, found!.Parameters, self, faceName);
             found.Should().Be(reading, card.Name);
@@ -199,6 +231,26 @@ public sealed partial class SelfKeywordGrantProofTests(ITestOutputHelper output)
     [Fact]
     [ProvesFamily(FamilyId, Scenario.Copy, Partition = Marker)]
     public Task PlayedOnACopyOfAGrantedSource() => Proof.Sweep(Marker, Variant.Copy, Plays, output);
+
+    [Fact]
+    [ProvesFamily(FamilyId, Scenario.ControlChange, Partition = ProtectionObject)]
+    public Task ProtectionUnderAnotherController() => PlayProtection(Variant.ControlChange);
+
+    [Fact]
+    [ProvesFamily(FamilyId, Scenario.ThreeSeats, Partition = ProtectionObject)]
+    public Task ProtectionInAThreeSeatGame() => PlayProtection(Variant.ThreeSeats);
+
+    [Fact]
+    [ProvesFamily(FamilyId, Scenario.Copy, Partition = ProtectionObject)]
+    public Task ProtectionOnACopyOfAGrantedSource() => PlayProtection(Variant.Copy);
+
+    // The by-name game can exercise the timed grant even while #6221 keeps the card out of the playability claim.
+    private Task PlayProtection(Variant variant)
+    {
+        var cards = SelfKeywordGrantInventory.Lines.Where(line => line.Keyword == RedProtection)
+            .Select(line => line.Card).Distinct().ToArray();
+        return ScenarioSweep.Run(Family.Name + " " + ProtectionObject, cards, variant, Plays, output);
+    }
 
     /// <summary>The family's reading of the card's line that grants <paramref name="keyword"/>; a card may have several.</summary>
     private static LineReading Reading(string name = Swarm, string keyword = "Deathtouch") =>
@@ -248,7 +300,7 @@ public sealed partial class SelfKeywordGrantProofTests(ITestOutputHelper output)
                 Variant.ThreeSeats => ScenarioKit.Steal(game, game.Alice, game.Bob, name),
                 _ => table.Arrive(name),
             });
-            CombatAbilities.HasKeyword(source, keyword).Should().BeFalse();
+            SelfKeywordGrantProof.HasGrant(source, keyword).Should().BeFalse();
             var controller = source.Controller!;
             var ability = Ability(source, reading);
             var payment = ManaPayment.Pay(cost, 0, choice).Units;
@@ -279,11 +331,11 @@ public sealed partial class SelfKeywordGrantProofTests(ITestOutputHelper output)
             }
             await Activate(game, controller, source, reading, choice);
             game.Services.Stack.Count.Should().Be(1);
-            CombatAbilities.HasKeyword(source, keyword).Should().BeFalse();
+            SelfKeywordGrantProof.HasGrant(source, keyword).Should().BeFalse();
             if (variant == Variant.ThreeSeats) game.Services.Effects.Register(ControlEffects.Gain(source, game.Carol));
             await game.ResolveAsync();
-            CombatAbilities.HasKeyword(source, keyword).Should().BeTrue();
-            CombatAbilities.HasKeyword(bystander, keyword).Should().BeFalse();
+            SelfKeywordGrantProof.HasGrant(source, keyword).Should().BeTrue();
+            SelfKeywordGrantProof.HasGrant(bystander, keyword).Should().BeFalse();
             (source.Power, source.Toughness, source.IsTapped).Should().Be(stats);
             game.Services.Stack.Count.Should().Be(0);
             if (variant == Variant.ThreeSeats)
@@ -297,11 +349,11 @@ public sealed partial class SelfKeywordGrantProofTests(ITestOutputHelper output)
             if (variant != Variant.Copy) continue;
 
             var copy = TokenFactory.CreateCopies(source, table.You, 1, game.Services.Zones).Single();
-            CombatAbilities.HasKeyword(copy, keyword).Should().BeFalse();
+            SelfKeywordGrantProof.HasGrant(copy, keyword).Should().BeFalse();
             await Activate(game, table.You, copy, reading, choice);
             await game.ResolveAsync();
-            CombatAbilities.HasKeyword(copy, keyword).Should().BeTrue();
-            CombatAbilities.HasKeyword(bystander, keyword).Should().BeFalse();
+            SelfKeywordGrantProof.HasGrant(copy, keyword).Should().BeTrue();
+            SelfKeywordGrantProof.HasGrant(bystander, keyword).Should().BeFalse();
         }
     }
 }

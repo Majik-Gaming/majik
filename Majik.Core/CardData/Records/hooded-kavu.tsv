@@ -1,0 +1,4 @@
+card	line	proved by	text
+Hooded Kavu	hash	a932b25caf0a4360	
+Hooded Kavu	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Creature — Kavu 2/2
+Hooded Kavu	1	family:self-keyword-grant({B};Fear)	{B}: This creature gains fear until end of turn.

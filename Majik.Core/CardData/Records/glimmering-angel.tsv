@@ -1,0 +1,5 @@
+card	line	proved by	text
+Glimmering Angel	hash	dbf9ded482ef9d06	
+Glimmering Angel	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Creature — Angel 2/2
+Glimmering Angel	1	family:combat-keyword(flying)	Flying
+Glimmering Angel	2	family:self-keyword-grant({U};Shroud)	{U}: This creature gains shroud until end of turn.
