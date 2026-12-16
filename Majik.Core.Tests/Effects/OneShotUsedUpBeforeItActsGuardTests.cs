@@ -3,6 +3,7 @@ using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Effects;
 using Majik.Core.Players;
+using Majik.Core.ValueObjects;
 using Majik.Core.Zones;
 using Majik.TestSupport;
 using Xunit;
@@ -16,7 +17,7 @@ namespace Majik.Core.Tests.Effects;
 /// <c>Replace</c> (the old order), a rider that caused another event of the same kind met the same effect again and
 /// recursed until the process died of a stack overflow.
 /// <para>The same file holds the safety net: replacements that run inside each other more than
-/// <see cref="ReplacementBus.MaxNestedReplacements"/> deep are stopped as a fault of the game, not a dead process.</para>
+/// 64 deep are stopped as a fault of the game, not a dead process.</para>
 /// </summary>
 [Trait("Category", "Guard")]
 public sealed class OneShotUsedUpBeforeItActsGuardTests : IDisposable
@@ -31,7 +32,7 @@ public sealed class OneShotUsedUpBeforeItActsGuardTests : IDisposable
     /// <summary>A replacement of damage that does something besides rewriting it. Its preview, which the bus
     /// takes before a player orders several, changes nothing (<see cref="IReplacementEffect{TIntent}.Preview"/>).</summary>
     private sealed class Link(Func<DamageIntent, bool> applies, Func<DamageIntent, DamageIntent?> replace,
-        bool oneShot, string tag, bool cancels) : IReplacementEffect<DamageIntent>
+        bool oneShot, string tag, bool cancels) : IDamagePrevention
     {
         public bool OneShot => oneShot;
         public object? Tag => tag;
@@ -126,14 +127,31 @@ public sealed class OneShotUsedUpBeforeItActsGuardTests : IDisposable
         Bus.Registered<LifeGainIntent>().Should().ContainSingle();
     }
 
-    // A rider that repeats the same event with no end: a fault, named and contained, not a dead process.
+    // CR 614.5. Even the awaited path can recurse synchronously before the first suspension.
+    [Fact]
+    public async Task SynchronousNestingInsideReplaceAsyncIsBounded()
+    {
+        var calls = 0;
+        var loop = new LambdaReplacement<LifeGainIntent>((_, _) => true, (i, _) => i,
+            (i, _, context) => ++calls > 64 ? new ValueTask<LifeGainIntent?>(i) : Bus.ApplyAsync(i, context),
+            tag: "nested life gain");
+        Bus.Register(loop);
+
+        var act = async () => await Bus.ApplyAsync(new LifeGainIntent(Alice, 1), ResolutionContext.Legacy);
+        (await act.Should().ThrowAsync<ReplacementLoopException>()).WithMessage("*64*nested*LambdaReplacement*nested life gain*");
+        calls.Should().Be(64);
+    }
+
+    // Independent of the production guard. A missing check must fail an assertion, never exhaust the stack.
     [Fact]
     public void AReplacementThatCausesItselfWithoutEnd_IsStoppedAsAFault_AndTheBusStillWorks()
     {
+        var calls = 0;
         var loop = new Link(
             i => ReferenceEquals(i.TargetPlayer, Alice),
             i =>
             {
+                if (++calls > 64) throw new InvalidOperationException("The replacement depth guard did not fire.");
                 DamageFunnel.Deal(Alice, 1, Bob);
                 return i;
             }, oneShot: false, "a replacement that causes itself", cancels: false);
@@ -142,18 +160,69 @@ public sealed class OneShotUsedUpBeforeItActsGuardTests : IDisposable
         Action act = () => DamageFunnel.Deal(Alice, 1, Bob);
 
         act.Should().Throw<ReplacementLoopException>()
-            .WithMessage($"*{ReplacementBus.MaxNestedReplacements}*nested*Link*");
+            .WithMessage("*64*nested*Link*");
+        calls.Should().Be(64);
         Alice.LifeTotal.Should().Be(20, "no damage was dealt by the faulted event");
         Bus.Unregister(loop);
+        Bus.Register(new Link(_ => true, i => i, oneShot: true, "after fault", cancels: false));
         DamageFunnel.Deal(Alice, 1, Bob).Should().Be(1, "the bus counts its nesting back down: it is not stuck");
         Alice.LifeTotal.Should().Be(19);
+    }
+
+    // CR 616.1f, 614.9. Redirection can make the other candidate ineligible without cancelling damage.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void RedirectAndShield_OnlyTheChosenEffectIsSpent(bool redirectFirst)
+    {
+        var shield = new PreventNextDamageFromChosenSourceShield(Alice);
+        var redirect = new LambdaReplacement<DamageIntent>((i, _) => i.TargetPlayer == Alice,
+            (i, _) => i with { TargetPlayer = Bob }, oneShot: true);
+        Bus.Register(shield);
+        Bus.Register(redirect);
+        var damage = new DamageIntent(Bob, 2, TargetPlayer: Alice);
+
+        var result = Bus.ApplyInOrder(damage, redirectFirst ? [redirect, shield] : [shield, redirect]);
+
+        if (redirectFirst) result!.TargetPlayer.Should().BeSameAs(Bob);
+        else result.Should().BeNull();
+        Bus.Registered<DamageIntent>().Should().ContainSingle().Which.Should().BeSameAs(redirectFirst ? shield : redirect);
+        var next = Bus.Apply(damage);
+        if (redirectFirst) next.Should().BeNull();
+        else next!.TargetPlayer.Should().BeSameAs(Bob);
+        Bus.Registered<DamageIntent>().Should().BeEmpty();
+    }
+
+    // CR 120.7, 702.16e, 616.1. The protected creature is itself the source (#6230).
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void SelfDamage_TheControllerCanUseProtectionOrSpendTheShield(bool protectionFirst)
+    {
+        var knight = (Creature)_game.Place(Alice, "Silver Knight");
+        _game.Services.Effects.Register(ColorEffects.BecomesColors(knight, [ManaColor.Red]));
+        var shield = new Link(i => i.TargetCreature == knight, _ => null, oneShot: true, "shield", cancels: true);
+        Bus.Register(shield);
+        var asked = false;
+        Bus.OrderChooser = (player, labels) =>
+        {
+            player.Should().BeSameAs(Alice);
+            asked = true;
+            return labels.ToList().FindIndex(label => label.Contains("Protection") == protectionFirst);
+        };
+
+        using (_game.Game.EnterScope()) DamageFunnel.Deal(knight, 2, knight).Should().Be(0);
+
+        asked.Should().BeTrue();
+        Bus.Registered<DamageIntent>().Contains(shield).Should().Be(protectionFirst);
+        knight.Damage.Should().Be(0);
     }
 
     // A chain of one-shot effects, each causing the next: used up as they apply, put back when the fault ends it.
     [Fact]
     public void AChainDeeperThanTheLimit_IsAFault_AndTheEffectsItUsedUpAreRegisteredAgain()
     {
-        var depth = ReplacementBus.MaxNestedReplacements + 6;
+        const int depth = 70;
         var applied = 0;
         for (var i = 0; i < depth; i++)
         {
@@ -172,16 +241,16 @@ public sealed class OneShotUsedUpBeforeItActsGuardTests : IDisposable
         Action act = () => DamageFunnel.Deal(Alice, 1, Bob);
 
         act.Should().Throw<ReplacementLoopException>();
-        applied.Should().Be(ReplacementBus.MaxNestedReplacements);
+        applied.Should().Be(64);
         Bus.Registered<DamageIntent>().Should().HaveCount(depth, "a fault undoes what it used up");
     }
 
-    // A real chain of a few links is not a fault.
+    // The last permitted depth must succeed.
     [Fact]
-    public void AChainOfSomeLinks_RunsToTheEnd_EachUsedOnce()
+    public void AChainOfExactly64Links_RunsToTheEnd_EachUsedOnce()
     {
         var order = new List<int>();
-        for (var i = 0; i < 10; i++)
+        for (var i = 0; i < 64; i++)
         {
             var link = i;
             Bus.Register(new Link(
@@ -189,14 +258,14 @@ public sealed class OneShotUsedUpBeforeItActsGuardTests : IDisposable
                 intent =>
                 {
                     order.Add(link);
-                    if (link < 9) DamageFunnel.Deal(Alice, 1, Bob);
+                    if (link < 63) DamageFunnel.Deal(Alice, 1, Bob);
                     return null;
                 }, oneShot: true, $"link {i}", cancels: true));
         }
 
         DamageFunnel.Deal(Alice, 1, Bob).Should().Be(0);
 
-        order.Should().Equal(Enumerable.Range(0, 10));
+        order.Should().Equal(Enumerable.Range(0, 64));
         Bus.Registered<DamageIntent>().Should().BeEmpty();
     }
 
@@ -209,7 +278,8 @@ public sealed class OneShotUsedUpBeforeItActsGuardTests : IDisposable
             (_, _) => throw new InvalidOperationException("boom"), oneShot: true, tag: "throws");
         var last = new LambdaReplacement<DamageIntent>((_, _) => false, (i, _) => i, tag: "last");
         Bus.Register(first);
-        Bus.Register(throwing);
+        var owner = (Card)_game.Place(Alice, "Grizzly Bears");
+        Bus.RegisterFor(owner, throwing);
         Bus.Register(last);
         var used = new List<ReplacementBus.Spent>();
         Bus.UsedSince = used;
@@ -218,6 +288,7 @@ public sealed class OneShotUsedUpBeforeItActsGuardTests : IDisposable
 
         act.Should().Throw<InvalidOperationException>().WithMessage("boom");
         Bus.Registered<DamageIntent>().Should().Equal(first, throwing, last);
+        Bus.MadeFor(throwing).Should().BeSameAs(owner);
         used.Should().BeEmpty("a payment holds nothing that was never used");
         Bus.UsedSince = null;
     }
@@ -282,5 +353,96 @@ public sealed class OneShotUsedUpBeforeItActsGuardTests : IDisposable
 
         skipped.Should().ContainSingle();
         Bus.Registered<ZoneMoveIntent>().Should().ContainSingle("it was not asked, so it has not had its opportunity");
+    }
+
+    // CR 615.7. A finite shield accounts for points, even if the next instance shield
+    // is also eligible. Only a point that gets through the pool can spend the latter.
+    [Theory]
+    [InlineData(1, 2, 0)]
+    [InlineData(1, 4, 2)]
+    [InlineData(5, 0, 2)]
+    public void PointShieldKeepsItsBalanceAndOnlyExcessSpendsTheNextInstance(int first, int second, int excess)
+    {
+        var pool = new PreventNextNDamageToAnyTargetShield(3);
+        var prevented = 0;
+        var once = new PreventNextDamageFromChosenSourceShield(Alice, (amount, _) => prevented += amount);
+        Bus.Register(once);
+        Bus.Register(pool);
+        DamageIntent? Apply(int amount) =>
+            Bus.ApplyInOrder(new DamageIntent(Bob, amount, TargetPlayer: Alice), [pool, once]);
+
+        Apply(first).Should().BeNull();
+        pool.RemainingPool.Should().Be(Math.Max(0, 3 - first));
+        if (second > 0)
+        {
+            Bus.Registered<DamageIntent>().Should().Contain(once);
+            Apply(second).Should().BeNull();
+        }
+        pool.RemainingPool.Should().Be(0);
+        prevented.Should().Be(excess);
+        Bus.Registered<DamageIntent>().Contains(once).Should().Be(excess == 0);
+    }
+
+    // A once-per-source limit belongs to a lasting effect. Only its end-of-turn expiry removes it.
+    [Fact]
+    public void AShieldForEachSourceKeepsItsOtherUsesUntilCleanup()
+    {
+        var seen = new HashSet<object>();
+        var effect = new PerSource(seen);
+        Bus.Register(effect);
+        var a = new DamageIntent(Bob, 1, TargetPlayer: Alice);
+        var b = a with { Source = Alice };
+        Bus.Apply(a).Should().BeNull();
+        Bus.Apply(a).Should().BeSameAs(a);
+        Bus.Apply(b).Should().BeNull();
+        Bus.Registered<DamageIntent>().Should().Contain(effect);
+        Bus.ExpireEndOfTurn();
+        Bus.Registered<DamageIntent>().Should().BeEmpty();
+    }
+
+    private sealed class PerSource(HashSet<object> seen) : IDamagePrevention, IEndOfTurnExpirable
+    {
+        public bool OneShot => false;
+        public object? Tag => this;
+        public bool ExpiresAtEndOfTurn => true;
+        public bool Applies(DamageIntent intent, IReadOnlyList<object> history) => !seen.Contains(intent.Source);
+        public DamageIntent? Preview(DamageIntent intent, IReadOnlyList<object> history) => null;
+        public DamageIntent? Replace(DamageIntent intent, IReadOnlyList<object> history)
+        {
+            seen.Add(intent.Source);
+            return null;
+        }
+    }
+
+    // CR 609.7b, 615.9, 615.12. No prevention means the shield remains available.
+    [Fact]
+    public void UnpreventableDamageLeavesTheShieldForTheNextEvent()
+    {
+        var shield = new PreventNextDamageFromChosenSourceShield(Alice);
+        Bus.Register(shield);
+        var damage = new DamageIntent(Bob, 2, TargetPlayer: Alice);
+
+        Bus.Apply(damage with { CantBePrevented = true })!.Amount.Should().Be(2);
+        Bus.Registered<DamageIntent>().Should().Contain(shield);
+        Bus.Apply(damage).Should().BeNull();
+        Bus.Registered<DamageIntent>().Should().BeEmpty();
+    }
+
+    // CR 614.8, 701.19a. Only one shield replaces a destruction, leaving the other for a later event.
+    [Fact]
+    public void RegenerationSpendsOneShieldPerDestruction()
+    {
+        var target = (Creature)_game.Place(Alice, "Grizzly Bears");
+        var first = new RegenerationShieldEffect(target);
+        var second = new RegenerationShieldEffect(target);
+        Bus.Register(first);
+        Bus.Register(second);
+        var destroy = new DestroyIntent(target);
+        using var scope = _game.Game.EnterScope();
+
+        Bus.ApplyInOrder(destroy, [second, first]).Should().BeNull();
+        Bus.Registered<DestroyIntent>().Should().ContainSingle().Which.Should().BeSameAs(first);
+        Bus.Apply(destroy).Should().BeNull();
+        Bus.Apply(destroy).Should().BeSameAs(destroy);
     }
 }

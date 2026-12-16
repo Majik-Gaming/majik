@@ -230,6 +230,7 @@ Majik.Core/Effects/**	Majik.Core.Tests	class	CardData.ResolverNullInertEffectAud
 Majik.Core/Effects/**	Majik.Core.Tests	class	Effects.NextUntapRestrictionGuardTests	6.064	mirror: a scan of that subsystem, left out of @always for its cost (6.064 s) or its game
 Majik.Core/Effects/**	Majik.Core.Tests	class	Effects.PowerToughnessSublayerGuardTests	3.198	mirror: a scan of that subsystem, left out of @always for its cost (3.198 s) or its game
 Majik.Core/Effects/EffectiveManaAbilities.cs	Majik.Core.Api.Tests	class	ManaAbilityPermissionInAGameTests	-	#6186: the list of a land's mana abilities and the permission to use one are the same answer
+Majik.Core/Effects/ReplacementBus.cs	Majik.Core.Tests	class	Effects.OneShotUsedUpBeforeItActsGuardTests	0.319	#6277: spend only the chosen shield, bound nested replacements
 Majik.Core/Game/**	Majik.Bot.Tests	class	FullGameGate.EveryPermanentHasTheGamesServicesTests	4.58	mirror: a scan of that subsystem, left out of @always for its cost (4.58 s) or its game
 Majik.Core/Game/**	Majik.Core.Api.Tests	class	DeckCardBehaviour.StartingPositionGuardTests	0.917	#6171: focused behaviour or mixed scan and game
 Majik.Core/Game/**	Majik.Core.Api.Tests	class	PlayerReplacementWiringGuardTests	0.836	#6171: focused behaviour or mixed scan and game
@@ -304,6 +305,9 @@ Majik.Server.Tests/**	Majik.Server.Tests	class	OpenApiContractDriftTests	1.338	C
 Majik.Server.Tests/**/*.cs	Majik.Server.Tests	touched	-	-	the classes of a changed test file run
 Majik.Server/**	Majik.Server.Tests	class	GuardTraitTests	0.385	every guard class of the project carries the trait
 Majik.Server/**	Majik.Server.Tests	class	OpenApiContractDriftTests	1.338	CLAUDE.md: the contract-drift gate fails when a DTO, event or endpoint changes the document
+Majik.TestSupport/DamageRecursionGuard.cs	Majik.Bot.Tests	class	DeflectingPalmBotTests	-	#6277: bounds the bot's damage rider
+Majik.TestSupport/DamageRecursionGuard.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.DeflectingPalmInAGameTests	-	#6277: bounds damage in facade games and replay
+Majik.TestSupport/DamageRecursionGuard.cs	Majik.Core.Tests	class	CardData.DeflectingPalmReentryTests	2.501	#6277: bounds damage in games and copies
 Majik.TestSupport/HangGuard.cs	Majik.Core.Tests	class	TestSupportGuards.HangGuardTests	-	#6198: checks the bound and hang diagnostics
 Majik.TestSupport/HangGuard.cs	Majik.Core.Tests	class	TestSupportGuards.WallClockInTestsGuardTests	-	#6198: verifies the scan recognises the shared bound
 scripts/banned-api-baseline.py	Majik.Core.Tests	class	Analyzers.BannedApiBaselineTests	10.102	mirror: the banned-API ceiling and its analyzer

@@ -87,6 +87,7 @@ public sealed class DeflectingPalmInAGameTests
                 Library: ["Memnite", "Memnite"]),
             new Seat());
         t.Alice.AutoPayKeepsLastLife = false;
+        t.Facade.Game.Services.Replacements.RegisterSuppressor(new DamageRecursionGuard());
         var forge = t.In(t.Alice, ZoneType.Battlefield, "Battlefield Forge");
         var mountain = t.In(t.Alice, ZoneType.Battlefield, "Mountain");
         var plains = t.In(t.Alice, ZoneType.Battlefield, "Plains");
@@ -117,6 +118,7 @@ public sealed class DeflectingPalmInAGameTests
                 Library: ["Memnite", "Memnite", "Memnite"]),
             new Seat(Hand: ["Deflecting Palm"], Battlefield: ["Mountain", "Plains"], Library: ["Memnite", "Memnite", "Memnite"]));
         var alicePalm = t.In(t.Alice, ZoneType.Hand, "Deflecting Palm");
+        t.Facade.Game.Services.Replacements.RegisterSuppressor(new DamageRecursionGuard());
         var bolt = t.In(t.Alice, ZoneType.Hand, "Lightning Bolt");
         var bobPalm = t.In(t.Bob, ZoneType.Hand, "Deflecting Palm");
         var alice = new Steps()
@@ -160,29 +162,48 @@ public sealed class DeflectingPalmInAGameTests
         atPrevention.LiveStack.Count.Should().Be(1, "restored with the Bolt on the stack");
         using var preventionPlay = new Play(atPrevention);
 
+        // A save requested inside the rider records the last stable prompt. Replaying from that
+        // prompt must consume the shield exactly once, even though it has already gone in memory.
+        GameSnapshot? duringRider = null;
+        original.EventBus.Subscribe<DamageDealtEvent>(_ => duringRider = Save(original));
         await play.Answer(onStack, new PassPriorityCommand());
         await play.Until(p => AtMain(original, p) && Card(original, "Lightning Bolt").Zone == ZoneType.Graveyard);
+        duringRider.Should().NotBeNull();
+        using var replay = await GameFacade.FromSnapshot(duringRider!, Table).WaitAsync(HangGuard.Bound);
+        using var replayPlay = new Play(replay);
+        var priority = replay.GetState().PriorityPlayerId;
+        priority.Should().NotBeNull();
+        await replayPlay.Answer(priority!.Value, new PassPriorityCommand());
+        await replayPlay.Until(p => AtMain(replay, p) && Card(replay, "Lightning Bolt").Zone == ZoneType.Graveyard);
+        Position(replay).Should().Be(Position(original));
         await preventionPlay.Answer(atPrevention.Alice.Id, new PassPriorityCommand());
         await preventionPlay.Until(p => AtMain(atPrevention, p) && Card(atPrevention, "Lightning Bolt").Zone == ZoneType.Graveyard);
         await shieldedPlay.Answer(shieldedCopy.Alice.Id, LiveTable.Cast(Card(shieldedCopy, "Lightning Bolt")));
         await shieldedPlay.Until(p => AtMain(shieldedCopy, p) && Card(shieldedCopy, "Lightning Bolt").Zone == ZoneType.Graveyard);
 
-        foreach (var game in new[] { original, atPrevention, shieldedCopy })
+        foreach (var game in new[] { original, atPrevention, shieldedCopy, replay })
         {
             game.Alice.LifeTotal.Should().Be(17, "prevented once, and the rider's 3 is a new event");
             game.Game.Services.Replacements.Count.Should().Be(0);
         }
         Position(atPrevention).Should().Be(Position(original));
         Position(shieldedCopy).Should().Be(Position(original));
+        using var spent = await GameFacade.FromSnapshot(Save(original), Table).WaitAsync(HangGuard.Bound);
+        spent.Game.Services.Replacements.Count.Should().Be(0);
+        Position(spent).Should().Be(Position(original));
     }
 
     private const int Seed = 5873;
 
-    private static GameFacade Table() =>
-        LiveTable.Create(
+    private static GameFacade Table()
+    {
+        var table = LiveTable.Create(
             new Seat(Hand: ["Deflecting Palm", "Lightning Bolt"], Battlefield: ["Mountain", "Plains", "Mountain"],
                 Library: ["Memnite", "Memnite", "Memnite"]),
             new Seat(), new Seat()).Facade;
+        table.Game.Services.Replacements.RegisterSuppressor(new DamageRecursionGuard());
+        return table;
+    }
 
     private static Card Card(GameFacade game, string name) =>
         (Card)new[] { ZoneType.Hand, ZoneType.Stack, ZoneType.Graveyard, ZoneType.Battlefield, ZoneType.Library }

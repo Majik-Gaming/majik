@@ -26,9 +26,9 @@ public sealed class ReplacementBus
 
     /// <summary>How many replacements may be running <c>Replace</c> one inside another on one thread (CR 614.5,
     /// 104.4b). A replacement that does something (a damage rider) starts a new event, and that event is offered
-    /// to the bus again: a real chain is a few deep. One past it is a replacement that causes itself without end,
-    /// which would take the process down with a stack overflow; the bus stops it as a fault of the game instead.</summary>
-    internal const int MaxNestedReplacements = 64;
+    /// to the bus again. This is a stack safety limit, not proof of a mandatory loop (CR 731.4). Two opposing
+    /// shields reach depth two. An unexpectedly deep chain faults the game before the process overflows.</summary>
+    private const int MaxNestedReplacements = 64;
 
     private int _replacing;
 
@@ -371,7 +371,7 @@ public sealed class ReplacementBus
         bool skipChoices = false, Action<object>? onSkipped = null) where TIntent : class
     {
         var application = new Application<TIntent>(this, intent);
-        foreach (var step in application.Steps(plan, skipChoices))
+        foreach (var step in application.Steps(plan))
         {
             if (step.NeedsOrder)
             {
@@ -415,7 +415,7 @@ public sealed class ReplacementBus
     {
         if (_replacing >= MaxNestedReplacements)
             throw new ReplacementLoopException(
-                $"More than {MaxNestedReplacements} replacements nested inside one another (CR 614.5, 104.4b): {effect.GetType().Name}");
+                $"More than {MaxNestedReplacements} replacements nested inside one another (CR 614.5, 104.4b): {effect.GetType().Name} ({SourceName(effect)})");
         _replacing++;
     }
 
@@ -463,8 +463,7 @@ public sealed class ReplacementBus
             bus.UsedSince?.RemoveAll(spent => ReferenceEquals(spent.Effect, Effect));
         }
 
-        public IEnumerable<Application<TIntent>> Steps(IReadOnlyList<IReplacementEffect<TIntent>>? plan = null,
-            bool skipChoices = false)
+        public IEnumerable<Application<TIntent>> Steps(IReadOnlyList<IReplacementEffect<TIntent>>? plan = null)
         {
             var cap = StepsPerEvent + bus._effects.Count;
             var steps = 0;

@@ -31,6 +31,8 @@ public class DeflectingPalmReentryTests : IDisposable
     private Player Carol => _game.Carol;
     private ReplacementBus Bus => _game.Services.Replacements;
 
+    public DeflectingPalmReentryTests() => Bus.RegisterSuppressor(new DamageRecursionGuard());
+
     public void Dispose() => _game.Dispose();
 
     private async Task<Card> PalmAsync(Player caster)
@@ -303,6 +305,24 @@ public class DeflectingPalmReentryTests : IDisposable
         Alice.LifeTotal.Should().Be(20);
     }
 
+    // Resolve a template-bound spell already on the live stack, not a card newly built inside the copy.
+    [Fact]
+    public async Task ATemplateShieldOnTheStackResolvesOnlyInTheCopy()
+    {
+        var reverse = _game.Place(Alice, "Reverse Damage", ZoneType.Hand);
+        _game.AddMana(Alice, "1WW");
+        (await _game.CastAsync(Alice, reverse)).Should().BeTrue();
+        using var copy = new GameCopy(_game);
+        await copy.ResolveAsync();
+        var shield = copy.Services.Replacements.Registered<DamageIntent>()
+            .OfType<PreventNextDamageFromChosenSourceShield>().Should().ContainSingle().Subject;
+        shield.Beneficiary.Should().BeSameAs(copy.Of(Alice));
+        DamageFunnel.Deal(copy.Of(Alice), 2, copy.Of(Bob)).Should().Be(0);
+        copy.Of(Alice).LifeTotal.Should().Be(22);
+        Alice.LifeTotal.Should().Be(20);
+        Shields.Should().Be(0);
+    }
+
     // CR 616.1, 614.5. Two shields apply to one event: the player's pick is the one used up, the other stays.
     [Theory]
     [InlineData("Deflecting Palm")]
@@ -374,8 +394,7 @@ public class DeflectingPalmReentryTests : IDisposable
         Shields.Should().Be(0);
     }
 
-    // The shapes of the pool's other prevention effects with a damage rider. None of these cards is implemented: the
-    // effect classes here are test-only, built the way their text reads, to show the bus is safe for the class.
+    // Test-only immediate riders (CR 615.5). A "when" trigger uses the stack separately (CR 603.12).
     private sealed class Prevention(Func<DamageIntent, bool> applies, Action<int, DamageIntent> rider, bool oneShot)
         : IDamagePrevention, IEndOfTurnExpirable
     {
@@ -393,56 +412,84 @@ public class DeflectingPalmReentryTests : IDisposable
         }
     }
 
-    // Vengeful Archon, Divine Deflection: "prevent the next X damage that would be dealt to you ... deals that much
-    // damage to [target]". One-shot, and the target may be the very player the shield protects.
+    // A next-instance shield with a rider (CR 615.8). A next-N shield instead retains unused points (CR 615.7).
     [Fact]
     public async Task AOneShotPreventionWhoseRiderHitsItsOwnBeneficiary_IsUsedUpFirst()
     {
-        var archon = new Prevention(i => ReferenceEquals(i.TargetPlayer, Alice),
+        var shield = new Prevention(i => ReferenceEquals(i.TargetPlayer, Alice),
             (amount, _) => DamageFunnel.Deal(Alice, amount, Bob), oneShot: true);
-        Bus.Register(archon);
+        Bus.Register(shield);
 
         await BoltAsync(Bob, Alice);
 
         Alice.LifeTotal.Should().Be(17, "prevented once; the rider's damage is a new event the used-up shield does not see");
-        archon.Prevented.Should().Be(3);
+        shield.Prevented.Should().Be(3);
         Bus.Registered<DamageIntent>().Should().BeEmpty();
     }
 
-    // Channel Harm: "Prevent all damage that would be dealt to you and permanents you control this turn by sources you
-    // don't control. If damage is prevented this way, deals that much damage to any target." Not one-shot, and it ends
-    // by its own text: the rider's source is Channel Harm, which Alice controls.
+    // CR 615.5, 615.7. A next-N rider (e.g. Vengeful Archon) spends points before dealing damage.
+    // Its own damage can use the remaining points. Only the next-instance family is OneShot.
+    private sealed class PointRider(Player beneficiary, object source) : IDamagePrevention
+    {
+        private readonly PreventNextNDamageToAnyTargetShield _pool = new(3);
+        public bool OneShot => false;
+        public object? Tag => this;
+        public int Remaining => _pool.RemainingPool;
+        public bool Applies(DamageIntent intent, IReadOnlyList<object> history) =>
+            intent.TargetPlayer == beneficiary && _pool.Applies(intent, history);
+        public DamageIntent? Preview(DamageIntent intent, IReadOnlyList<object> history) => _pool.Preview(intent, history);
+        public DamageIntent? Replace(DamageIntent intent, IReadOnlyList<object> history)
+        {
+            var result = _pool.Replace(intent, history);
+            DamageFunnel.Deal(beneficiary, intent.Amount - (result?.Amount ?? 0), source);
+            return result;
+        }
+    }
+
+    [Fact]
+    public void APointRiderCanPreventItsOwnDamageUntilThePoolIsSpent()
+    {
+        var shield = new PointRider(Alice, Alice);
+        Bus.Register(shield);
+        using var scope = _game.Game.EnterScope();
+        DamageFunnel.Deal(Alice, 1, Bob).Should().Be(0);
+        shield.Remaining.Should().Be(0);
+        Alice.LifeTotal.Should().Be(19);
+        DamageFunnel.Deal(Alice, 2, Bob).Should().Be(2);
+    }
+
+    // Comeuppance's noncreature case. The rider's source is controlled by the protected player.
     [Fact]
     public async Task APreventionThatLastsTheTurn_SeesEachEventOnce_AndItsRiderIsOutsideItsOwnText()
     {
         var spell = (Card)_game.Place(Alice, "Lightning Bolt", ZoneType.Stack);
         var harm = new Prevention(
             i => ReferenceEquals(i.TargetPlayer, Alice) && !ReferenceEquals(DamageSourceInfo.ControllerOf(i.Source), Alice),
-            (amount, _) => DamageFunnel.Deal(Bob, amount, spell), oneShot: false);
+            (amount, intent) => DamageFunnel.Deal(intent.SourceController!, amount, spell), oneShot: false);
         Bus.Register(harm);
 
         await BoltAsync(Bob, Alice);
         await BoltAsync(Carol, Alice);
 
         Alice.LifeTotal.Should().Be(20);
-        Bob.LifeTotal.Should().Be(14, "each of the two prevented Bolts was answered once");
+        Bob.LifeTotal.Should().Be(17);
+        Carol.LifeTotal.Should().Be(17);
         harm.Prevented.Should().Be(6);
         Bus.Registered<DamageIntent>().Should().ContainSingle("it lasts the turn");
     }
 
-    // Phyrexian Vindicator, Rem Karolus: a creature's own prevention with a rider that deals damage to "any other
-    // target" or a source of the player's choice.
+    // An immediate rider on a creature. Phyrexian Vindicator's actual "when" ability is a separate trigger.
     [Fact]
     public async Task APreventionOnACreature_WhoseRiderHitsAnotherPlayer_EndsThere()
     {
-        var vindicator = (Creature)_game.Place(Alice, "Grizzly Bears");
-        var shield = new Prevention(i => ReferenceEquals(i.TargetCreature, vindicator),
-            (amount, _) => DamageFunnel.Deal(Carol, amount, vindicator), oneShot: false);
+        var creature = (Creature)_game.Place(Alice, "Grizzly Bears");
+        var shield = new Prevention(i => ReferenceEquals(i.TargetCreature, creature),
+            (amount, _) => DamageFunnel.Deal(Carol, amount, creature), oneShot: false);
         Bus.Register(shield);
 
-        using (_game.Game.EnterScope()) DamageFunnel.Deal(vindicator, 2, Bob).Should().Be(0);
+        using (_game.Game.EnterScope()) DamageFunnel.Deal(creature, 2, Bob).Should().Be(0);
 
-        vindicator.Damage.Should().Be(0);
+        creature.Damage.Should().Be(0);
         Carol.LifeTotal.Should().Be(18);
         shield.Prevented.Should().Be(2);
     }

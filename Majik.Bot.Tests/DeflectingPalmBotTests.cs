@@ -23,6 +23,8 @@ public sealed class DeflectingPalmBotTests : IDisposable
     public async Task TheBotWithAPalmShieldTapsItsForgeForABolt_TheShieldIsUsedOnce_AndTheTurnEnds()
     {
         var alice = _game.Alice;
+        _game.Services.Replacements.RegisterSuppressor(new DamageRecursionGuard());
+        var dealt = _game.Record<Majik.Core.Domain.DomainEvents.DamageDealtEvent>();
         var palm = _game.Place(alice, "Deflecting Palm", ZoneType.Hand);
         _game.AddMana(alice, "RW");
         (await _game.CastAsync(alice, palm)).Should().BeTrue();
@@ -35,6 +37,7 @@ public sealed class DeflectingPalmBotTests : IDisposable
         await _game.RunTurnAsync(alice);
 
         _game.Services.Replacements.Registered<DamageIntent>().Should().BeEmpty("the shield saw the Forge's damage, was used up and did not recurse");
-        alice.LifeTotal.Should().BeInRange(19, 20);
+        alice.LifeTotal.Should().Be(19);
+        dealt.Should().ContainSingle(hit => hit.SourceCard == palm && hit.TargetPlayer == alice && hit.Amount == 1);
     }
 }
