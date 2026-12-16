@@ -14,6 +14,7 @@ using Majik.Core.Game;
 using Majik.Core.Stack;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
+using Majik.Core.Primitives;
 using Majik.Core.StateMachine;
 using Majik.Core.ValueObjects;
 using Majik.Core.Zones;
@@ -54,13 +55,14 @@ public sealed class CrewAdversarialInAGameTests
     public async Task Rule602_2b_AnIllegalChoiceOfCrewTapsNothingAndKeepsThePrompt()
     {
         var t = LiveTable.Create(
-            new Seat(Hand: ["Bound in Gold"], Battlefield: [Crusher, "Hill Giant", "Grizzly Bears", "Memnite", "Ornithopter", "Plains", "Plains", "Plains"]),
+            new Seat(Hand: ["Bound in Gold"], Battlefield: [Crusher, "Hill Giant", "Grizzly Bears", "Memnite", "Ornithopter", "Will-o'-the-Wisp", "Plains", "Plains", "Plains"]),
             new Seat(Battlefield: ["Hill Giant"]));
         var crusher = On(t, t.Alice, Crusher);
         var giant = On(t, t.Alice, "Hill Giant");
         var bears = On(t, t.Alice, "Grizzly Bears");
         var memnite = On(t, t.Alice, "Memnite");
         var ornithopter = On(t, t.Alice, "Ornithopter");
+        var wisp = On(t, t.Alice, "Will-o'-the-Wisp");
         var bobsGiant = On(t, t.Bob, "Hill Giant");
         t.PreferTargets.Add(memnite.InstanceId);
         var refusals = new Dictionary<string, string?>();
@@ -78,29 +80,37 @@ public sealed class CrewAdversarialInAGameTests
                 catch (InvalidOperationException ex) { refusals[what] = ex.Message; }
             }
             p.Candidates.Select(c => c.InstanceId).Should().BeEquivalentTo(
-                [giant.InstanceId, bears.InstanceId], "a tapped, a bound, a stolen and the Vehicle itself are not offered");
+                [giant.InstanceId, bears.InstanceId, wisp.InstanceId], "a tapped, a bound, a stolen and the Vehicle itself are not offered");
             Refused("too little power", bears);
+            Refused("three plus negative one", giant, wisp);
             Refused("the Vehicle itself", crusher);
             Refused("twice the same", bears, bears);
             Refused("a tapped creature", ornithopter, giant);
             Refused("a creature that can't crew", memnite, giant);
             Refused("another player's creature", bobsGiant, bears);
-            return new ChoiceCommand(p.ChoiceView!.Kind, [giant.InstanceId]);
+            return new ChoiceCommand(p.ChoiceView!.Kind, [giant.InstanceId, bears.InstanceId, wisp.InstanceId]);
         };
         bool? crewed = null;
 
         await t.RunAsync(Look.InMain(t,
             () => LiveTable.Cast(t.In(t.Alice, ZoneType.Hand, "Bound in Gold")),
-            () => { ornithopter.Tap(); return new ActivateAbilityCommand(crusher.InstanceId, Crew(crusher).Id); },
+            () =>
+            {
+                ornithopter.Tap();
+                t.Facade.Game.Services.Effects.Register(PtEffects.PumpUntilEndOfTurn(wisp, -1, 0));
+                wisp.GetEffectivePower().Should().Be(-1);
+                return new ActivateAbilityCommand(crusher.InstanceId, Crew(crusher).Id);
+            },
             () => { crewed = crusher.IsEffectivelyCreature(); return null; }));
 
         t.Problems.Should().BeEmpty();
-        refusals.Should().HaveCount(6).And.NotContainValue(null);
+        refusals.Should().HaveCount(7).And.NotContainValue(null);
         giant.IsTapped.Should().BeTrue();
-        bears.IsTapped.Should().BeFalse();
+        bears.IsTapped.Should().BeTrue();
+        wisp.IsTapped.Should().BeTrue();
         memnite.IsTapped.Should().BeFalse();
         bobsGiant.IsTapped.Should().BeFalse();
-        crewed.Should().BeTrue("Hill Giant alone is 3 power (CR 702.122a)");
+        crewed.Should().BeTrue("3 + 2 - 1 is enough for crew 3 (CR 702.122a)");
     }
 
     [Fact]
@@ -120,6 +130,32 @@ public sealed class CrewAdversarialInAGameTests
 
         crusher.IsEffectivelyCreature().Should().BeTrue();
         (crusher.GetEffectivePower(), crusher.GetEffectiveToughness()).Should().Be((7, 7), "the anthem pumps it as a creature too");
+    }
+
+    [Fact]
+    public async Task Rule702_122a_AnAnimatedVehicleCanBeCrewedAgainButCannotCrewItself()
+    {
+        using var game = new TestGame();
+        var schooner = Put(game, game.Alice, Schooner);
+        Put(game, game.Alice, "Memnite");
+        game.SetTurn(game.Bob, StepStateType.DeclareAttackers, turn: 2);
+        var crew = Crew(schooner);
+        (await game.ActivateAsync(game.Alice, crew)).Should().BeTrue("crew has no sorcery timing restriction");
+        await game.ResolveAsync();
+
+        (await game.ActivateAsync(game.Alice, crew)).Should().BeFalse("the only untapped creature is the Vehicle itself");
+        var equipment = Put(game, game.Alice, "Bonesplitter");
+        equipment.AttachTo(schooner);
+        schooner.Counters.Add(Counters.CounterType.PlusOnePlusOne, 1);
+        var fresh = (Permanent)game.Place(game.Alice, "Memnite");
+        (await game.ActivateAsync(game.Alice, crew)).Should().BeTrue();
+        await game.ResolveAsync();
+
+        fresh.IsTapped.Should().BeTrue();
+        schooner.IsTapped.Should().BeFalse();
+        equipment.AttachedTo.Should().BeSameAs(schooner);
+        (schooner.GetEffectivePower(), schooner.GetEffectiveToughness()).Should().Be((7, 4));
+        Crew(schooner).Should().BeSameAs(crew);
     }
 
     [Fact]
@@ -296,23 +332,30 @@ public sealed class CrewAdversarialInAGameTests
         bobs.IsTapped.Should().BeTrue();
     }
 
-    [Fact]
-    public async Task Rule603_2c_EveryTapTriggerSeesTheWholePaidCrew_BeforeTheAbilityResolves()
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    public async Task Rule603_2c_EveryTapTriggerSeesTheWholePaidCrew_BeforeTheAbilityResolves(int order)
     {
-        using var game = new TestGame();
+        using var game = new TestGame(new TestSeat(Deck: ScenarioKit.Library[..8]));
         var crusher = Put(game, game.Alice, Crusher);
         var bears = Put(game, game.Alice, "Grizzly Bears");
         var memnite = Put(game, game.Alice, "Memnite");
+        // CR 616.1. The first trigger's draw has two dredge replacements. After dredging
+        // five, only three cards remain so the other trigger draws normally.
+        var imps = Enumerable.Range(0, 2).Select(_ => game.Place(game.Alice, "Stinkweed Imp", ZoneType.Graveyard)).ToArray();
+        game.Script(game.Alice).QueueReplacementOrder(order);
+        game.Script(game.Alice).QueueYesNo(true);
         var seen = new List<(bool Bears, bool Memnite, bool Crewed)>();
         // Two "whenever this becomes tapped" abilities, one on each crewmate.
         foreach (var mate in new[] { bears, memnite })
         {
             var trigger = new TriggeredAbility(mate, game.Alice, Triggers.OnThisBecomesTapped(mate), effects:
             [
-                new Effect("note the crew", _ =>
+                new Effect("draw a card and note the crew", async ctx =>
                 {
+                    await Fx.DrawCardsAsync(game.Alice, 1, ctx);
                     seen.Add((bears.IsTapped, memnite.IsTapped, crusher.IsEffectivelyCreature()));
-                    return ValueTask.CompletedTask;
                 }),
             ]);
             mate.AddAbility(trigger);
@@ -322,6 +365,9 @@ public sealed class CrewAdversarialInAGameTests
         (await game.ActivateAsync(game.Alice, Crew(crusher))).Should().BeTrue();
         await game.ResolveAsync();
 
+        game.Script(game.Alice).ReplacementOrdersAsked.Should().ContainSingle();
+        game.Alice.Zones.Hand.CardsView.Should().HaveCount(2);
+        game.Alice.Zones.Hand.CardsView.First().Should().BeSameAs(imps[order]);
         seen.Should().HaveCount(2, "each tap triggers (CR 603.2c)")
             .And.OnlyContain(s => s.Bears && s.Memnite, "they were tapped together, as one cost (CR 601.2h)")
             .And.OnlyContain(s => !s.Crewed, "the triggers resolve above the crew ability (CR 603.3)");

@@ -378,14 +378,24 @@ public static class OracleTriggeredAbilityBinder
         // CR 603.3d, 608.2b: a typed frame keeps the target chosen on the stack. Each family consumes the whole paragraph
         // it reads, so the legacy ETB scan below cannot bind it again.
         if (PumpUntilEndOfTurnFamily.MayRead(text) || PutCountersOnTargetFamily.MayRead(text)
-            || TriggeredLineFamily.MayReadALine(text))
+            || TriggeredLineFamily.MayReadALine(text) || text.Contains("When this Vehicle enters,", StringComparison.Ordinal))
         {
             var paragraphs = text.Split('\n');
             for (var i = 0; i < paragraphs.Length; i++)
             {
-                if (EntryFrame(entity, paragraphs[i]) is not { } frame) continue;
-                paragraphs[i] = "";
-                yield return frame.Build(source, ctrl);
+                var line = paragraphs[i];
+                if (EntryFrame(entity, line) is { } frame)
+                {
+                    paragraphs[i] = "";
+                    yield return frame.Build(source, ctrl);
+                }
+                // CR 201.5, 603.1, 608.2c. Only expose a whole entry instruction to the legacy
+                // effect scanner. Marking every "this Vehicle" also binds fragments of longer triggers.
+                else if (line.StartsWith("When this Vehicle enters,", StringComparison.Ordinal)
+                    && (new CardText.EntersDrawFamily().Read(entity, line) is not null
+                        || new CardText.EntersGainLifeFamily().Read(entity, line) is not null
+                        || new CardText.ScryFamily().Read(entity, line) is not null))
+                    paragraphs[i] = CardText.SelfReference.Normalise(line, entity);
             }
             text = string.Join('\n', paragraphs);
         }
@@ -399,8 +409,6 @@ public static class OracleTriggeredAbilityBinder
                 text = text.Replace(shortName, "~");
             }
         }
-        // CR 201.5 — on a Vehicle, "this Vehicle" means the card itself, as its name does.
-        text = text.Replace("this Vehicle", "~", StringComparison.OrdinalIgnoreCase);
 
         foreach (Match m in EtbLine.Matches(text))
         {

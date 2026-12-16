@@ -90,8 +90,7 @@ public sealed class PrintedActivationBindingGuardTests(ITestOutputHelper output)
             var expected = PrintedLines.Of(row)
                 .TakeWhile(p => !p.Text.StartsWith("STATION ", StringComparison.Ordinal) && !p.Text.Contains("+ |", StringComparison.Ordinal))
                 .Where(p => p.Section.Kind == SectionKind.None && !p.IsModal)
-                // A Vehicle with a "*" power or toughness that nothing defines is built without its crew ability (#4558).
-                .Select(p => int.TryParse(row.Power, out _) && int.TryParse(row.Toughness, out _) && crew.Read(row, p.Text) is { } reading
+                .Select(p => p.Text.StartsWith("Crew ", StringComparison.Ordinal) && crew.Read(row, p.Text) is { } reading
                     ? (Text: $"Crew {reading.Parameters}", Frame: (ActivatedAbilityDef?)crew.Define(reading)!.Value[0])
                     : (p.Text, Frame: !p.Text.Contains(':') ? null : PumpUntilEndOfTurnFamily.ReadFrame(row, p.Text)
                     ?? CombatRestrictionThisTurnFamily.ReadFrame(row, p.Text)
@@ -102,6 +101,11 @@ public sealed class PrintedActivationBindingGuardTests(ITestOutputHelper output)
                         ? Grammar.Engine.ReadLine<ActivatedAbilityDef>(p.Text, row, out _) : null)))
                 .Where(p => p.Frame is not null).ToList();
             if (expected.Count == 0 || game.Game.CreateCard(game.Alice, row.Name) is not Permanent source) continue;
+            // #4558 omits crew only for an undefined star. Still compare all other activations
+            // and check that such a Vehicle did not acquire an unexpected crew frame.
+            if ((row.Power == "*" && source.CharacteristicPowerToughness?.Power is null)
+                || (row.Toughness == "*" && source.CharacteristicPowerToughness?.Toughness is null))
+                expected.RemoveAll(e => IsCrew(e!));
             var actual = source.AbilitiesOnUpFace.Select(a => a switch
             {
                 Majik.Core.Effects.ConditionalSelfGrant { Ability: ActivatedAbility child } grant => (grant.Text, child.Definition),
