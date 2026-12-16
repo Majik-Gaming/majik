@@ -427,6 +427,20 @@ public sealed class SeatCanonicalFormTests
             .Should().Equal(issues.Select(issue => names[issue.FiringId]));
     }
 
+    // CR 603.3 — a repeat firing's entry id is derived from its ability's id (StackEntryIds).
+    [Fact]
+    public async Task ARepeatFiringsEntryIsStillNamedAfterItsAbility()
+    {
+        using var live = await Position("two entries of one ability");
+        var (game, _) = Copy(live);
+
+        SeatCanonicalForm.Apply(game);
+
+        var ability = game.Services.Stack.GetAll().Select(entry => entry.Id).Distinct().Single();
+        game.Services.Stack.GetEntryIds().Should()
+            .BeEquivalentTo([ability, Majik.Core.Stack.StackEntryIds.Repeat(ability, 1)]);
+    }
+
     [Fact]
     public void TheReadoutReadsAnArrayOfTheEnginesOwnTypes()
     {
