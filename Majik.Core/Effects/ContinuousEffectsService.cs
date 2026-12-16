@@ -116,6 +116,7 @@ public sealed partial class ContinuousEffectsService
 
     private List<AttackPairRule>? _attackPairRules;
     private List<ContinuousEffect>? _defenderPermissions;
+    private List<ContinuousEffect>? _assignsByToughness;
 
     private void NoteAttackRule(ContinuousEffect effect)
     {
@@ -130,12 +131,16 @@ public sealed partial class ContinuousEffectsService
             case RuleChange.AttacksAsThoughNoDefender:
                 (_defenderPermissions ??= []).Add(effect);
                 break;
+            case RuleChange.AssignsByToughness:
+                (_assignsByToughness ??= []).Add(effect);
+                break;
         }
     }
 
     private void ForgetAttackRule(ContinuousEffect effect)
     {
         _defenderPermissions?.Remove(effect);
+        _assignsByToughness?.Remove(effect);
         if (_attackPairRules is not { } rules) return;
         for (var i = 0; i < rules.Count; i++)
             if (ReferenceEquals(rules[i].Effect, effect))
@@ -1881,6 +1886,15 @@ public sealed partial class ContinuousEffectsService
         }
     }
 
+    // CR 613.11: all matches select the same characteristic, regardless of timestamp.
+    internal bool AssignsByToughness(Permanent creature)
+    {
+        if (_assignsByToughness is not { Count: > 0 } rules) return false;
+        foreach (var effect in rules)
+            if (DefinedEffects.PicksAtDeclaration(effect, this, creature) && effect.IsLive()) return true;
+        return false;
+    }
+
     internal bool CanIgnoreDefender(Permanent creature)
     {
         if (_defenderPermissions is not { Count: > 0 } permissions) return false;
@@ -1920,10 +1934,20 @@ public sealed partial class ContinuousEffectsService
 
     private long _ruleSelectorReads;
 
-    // #4352 — any permanent: a land animated into a creature is restricted like any other creature (CR 508.1c, 509.1b).
-    private bool Restricted(Permanent permanent, CombatRestriction restriction, ref DeclarationAnswers answers)
+    /// <summary>The first live rule that forbids it, for the words of a refusal; null when none does.</summary>
+    internal ContinuousEffect? Restriction(Permanent permanent, CombatRestriction restriction)
     {
-        if (_plainCombatRules is not { Count: > 0 } rules) return false;
+        var single = default(DeclarationAnswers);
+        return Restricting(permanent, restriction, ref single);
+    }
+
+    private bool Restricted(Permanent permanent, CombatRestriction restriction, ref DeclarationAnswers answers) =>
+        Restricting(permanent, restriction, ref answers) is not null;
+
+    // #4352 — any permanent: a land animated into a creature is restricted like any other creature (CR 508.1c, 509.1b).
+    private ContinuousEffect? Restricting(Permanent permanent, CombatRestriction restriction, ref DeclarationAnswers answers)
+    {
+        if (_plainCombatRules is not { Count: > 0 } rules) return null;
         var change = RuleEffects.ChangeFor(restriction);
         for (var i = 0; i < rules.Count; i++)
         {
@@ -1932,9 +1956,9 @@ public sealed partial class ContinuousEffectsService
             // Match a selector before checking its source ability. Legacy and created effects keep their existing order.
             if (effect is DefinedStaticEffect { Rule.UsesSelector: true }
                 ? Selects(data, permanent, ref answers) && effect.IsLive()
-                : effect.IsLive() && effect.AppliesTo(permanent)) return true;
+                : effect.IsLive() && effect.AppliesTo(permanent)) return effect;
         }
-        return false;
+        return null;
     }
 
     // CR 508.1c, 509.1b, 613.11: a printed rule picks the creature with a selector, whose condition ("as long as you

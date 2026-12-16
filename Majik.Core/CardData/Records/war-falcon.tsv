@@ -1,0 +1,5 @@
+card	line	proved by	text
+War Falcon	hash	77bcaab0570b428b	
+War Falcon	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W} Creature — Bird 2/1
+War Falcon	1	family:combat-keyword(flying)	Flying
+War Falcon	2	family:conditional-combat-restriction(attack-unless;you control a Knight or a Soldier)	This creature can't attack unless you control a Knight or a Soldier.

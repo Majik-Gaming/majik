@@ -1,0 +1,4 @@
+card	line	proved by	text
+Mouser Mark III	hash	a57fcadd33cf6d4f	
+Mouser Mark III	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U/R} Artifact Creature — Robot 2/3
+Mouser Mark III	1	family:conditional-combat-restriction(attack-unless;you control another artifact)	This creature can't attack unless you control another artifact.

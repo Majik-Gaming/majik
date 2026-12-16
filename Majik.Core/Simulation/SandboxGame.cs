@@ -104,6 +104,10 @@ public sealed class SandboxGame
     /// their game (<see cref="GameBuilder.BuildCopy"/>), seated agents and a
     /// driver, ready to run.
     ///
+    /// <para><paramref name="livePlayers"/> are every seat of their game, players
+    /// who have left it included: some of them is refused with an
+    /// <see cref="ArgumentException"/> (#6382).</para>
+    ///
     /// <para>
     /// <paramref name="agentFactory"/> is called once per cloned player to supply
     /// the agent that will drive that seat. The factory receives the CLONED player

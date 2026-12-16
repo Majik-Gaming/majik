@@ -1084,9 +1084,9 @@ public class Permanent : Card
         return ActiveEffects.Compute(this) is Effects.CreatureCharacteristics cc ? cc.Power : 0;
     }
 
-    /// <summary>CR 510.1a / 107.1b — the combat damage this permanent's power
-    /// is worth: zero when the power is negative.</summary>
-    public int CombatDamagePower() => Math.Max(0, GetEffectivePower());
+    /// <summary>CR 510.1a, 107.1b and 613.11 — the amount this source assigns in one combat damage step.</summary>
+    public int CombatDamagePower() =>
+        Math.Max(0, ActiveEffects?.AssignsByToughness(this) == true ? GetEffectiveToughness() : GetEffectivePower());
 
     /// <summary>
     /// CR 613 / 708.2 — this permanent's EFFECTIVE toughness. 0 when not

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Sea Monster	hash	856ea9f49dd6ddb0	
+Sea Monster	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{U}{U} Creature — Serpent 6/6
+Sea Monster	1	family:conditional-combat-restriction(attack-unless;defending player controls an Island)	This creature can't attack unless defending player controls an Island.

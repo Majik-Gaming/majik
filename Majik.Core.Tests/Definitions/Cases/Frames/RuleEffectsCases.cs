@@ -51,10 +51,17 @@ internal static class RuleEffectsCases
             Shown<CopySighting>.Of(new CopySighting(Enchant, "Enchant creature"));
     }
 
-    internal sealed class StaticAttackRuleCase : NoGeneratedCardYetFrameCase<RuleEffects.StaticAttackRule>
+    // CR 508.1c, 611.3a: one static ability, a rule between the attacker and what it attacks, live on a copy (CR 707.2).
+    internal sealed class StaticAttackRuleCase : FrameCase<RuleEffects.StaticAttackRule>
     {
         protected override RuleEffects.StaticAttackRule Make() =>
             (RuleEffects.StaticAttackRule)RuleEffects.StaticForbidsAttack(Selector.Source, AttackedKinds.Any, ObjectFilter.Any);
+
+        protected override Shown<BuiltAbility> Built(RuleEffects.StaticAttackRule frame) =>
+            Shown<BuiltAbility>.Of(BuiltAbility.Of<FrameBuildContext.StaticAbility>());
+
+        protected override Shown<CopySighting> OnACopy(RuleEffects.StaticAttackRule frame) =>
+            Shown<CopySighting>.Of(new CopySighting(CopyReadings.LiveRuleEffects, frame.Definition));
     }
 
     internal sealed class StaticCombatRuleCase : FrameCase<RuleEffects.StaticCombatRule>
