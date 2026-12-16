@@ -639,8 +639,8 @@ public class TriggerManager
         // CR 310.11b — a Siege's intrinsic ability comes with its subtype, not with a registration.
         if (gameEvent is CountersRemovedEvent removal && Services.SiegeDefeat.For(removal) is { } defeat)
             snapshot = [.. snapshot, defeat];
-        if (gameEvent is Combat.AttackerBlockedByCreature blocked)
-            snapshot = [.. snapshot, .. Combat.Flanking.For(blocked)];
+        if (gameEvent is AttackerBlockedByCreature blocked && Combat.Flanking.For(blocked) is { Length: > 0 } flanking)
+            snapshot = [.. snapshot, .. flanking];
         var anotherTriggering = gameEvent as TriggeredAbilityTriggeredEvent;
         if (anotherTriggering is not null && ++_triggeringDepth > MaxTriggeringDepth)
         {

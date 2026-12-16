@@ -113,20 +113,20 @@ public sealed partial class GameFacade
 
     private ReplayTriggerEntry? InherentTriggerEntry(ITriggeredAbility trigger)
     {
-        var kind = MonarchTriggers.KindOf(trigger) ?? InitiativeTriggers.KindOf(trigger);
+        var kind = MonarchTriggers.KindOf(trigger) ?? InitiativeTriggers.KindOf(trigger) ?? RingState.KindOf(trigger);
         if (kind is null) return null;
 
-        ReplayInstanceKey? damagingObject = null;
+        ReplayInstanceKey? namedObject = null;
         int? incarnation = null;
-        if (kind == MonarchTriggers.CombatDamageTransferKind)
+        if (kind is MonarchTriggers.CombatDamageTransferKind or RingState.BlockedSacrificeKind)
         {
             if (trigger is not TriggeredAbility { TriggeringObject: { Object: var reference } }
                 || _game.ReplayInstances.For(reference) is not { } key)
                 return null;
-            damagingObject = key;
+            namedObject = key;
             incarnation = reference.Incarnation;
         }
-        return new ReplayTriggerEntry(damagingObject, incarnation, null, 0,
+        return new ReplayTriggerEntry(namedObject, incarnation, null, 0,
             InherentKind: kind, ControllerSeat: _seatsById[trigger.Controller.Id].Index);
     }
 

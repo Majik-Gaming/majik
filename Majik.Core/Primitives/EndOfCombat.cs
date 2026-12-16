@@ -17,7 +17,7 @@ internal static class EndOfCombat
     /// still the same object and on the battlefield (CR 603.7c).
     /// </summary>
     internal static void Do(
-        string text, object source, Player controller, TriggerManager triggers, Permanent permanent,
+        string text, object source, Player controller, TriggerManager triggers, TriggeringObject permanent,
         Func<ICard, ResolutionContext, ValueTask> act)
     {
         var created = LogicalClockScope.Current.NextTimestamp();

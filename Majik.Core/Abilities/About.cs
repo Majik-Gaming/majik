@@ -18,15 +18,20 @@ public sealed class About
     private readonly bool _actsOnThem;
 
     private About(IEnumerable<ICard?> cards, bool actsOnThem)
+        : this(cards.Select(TrackedObject.Of).OfType<TrackedObject>().ToList(), actsOnThem)
     {
-        _objects = cards.Select(TrackedObject.Of).OfType<TrackedObject>().ToList();
+    }
+
+    private About(IReadOnlyList<TrackedObject> objects, bool actsOnThem)
+    {
+        _objects = objects;
         _actsOnThem = actsOnThem;
     }
 
     /// <summary>The ability names no object: "at the beginning of your next
     /// upkeep, pay {2}{U}{U}", "draw a card at the beginning of the next turn's
     /// upkeep".</summary>
-    public static About NoObject { get; } = new([], actsOnThem: false);
+    public static About NoObject { get; } = new(Array.Empty<TrackedObject>(), actsOnThem: false);
 
     /// <summary>
     /// The ability does something to <paramref name="cards"/> as the objects
@@ -40,6 +45,9 @@ public sealed class About
 
     /// <inheritdoc cref="Objects(ICard?[])"/>
     public static About Objects(IEnumerable<ICard> cards) => new(cards, actsOnThem: true);
+
+    /// <summary>The ability acts on the object named when the original ability triggered (CR 603.7c).</summary>
+    internal static About Objects(TriggeringObject named) => new([TrackedObject.Of(named)], actsOnThem: true);
 
     /// <summary>
     /// The ability waits for something to happen to <paramref name="cards"/> as

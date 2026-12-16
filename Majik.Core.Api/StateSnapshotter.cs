@@ -1021,7 +1021,7 @@ public static class StateSnapshotter
             Id: t.Id,
             Kind: "TriggeredAbility",
             ControllerId: t.Controller.Id,
-            Description: DescribeMonarchTrigger(t) ?? DisplayName(t.Source as ICard, viewer) + " trigger")
+            Description: DescribeRulesTrigger(t) ?? DisplayName(t.Source as ICard, viewer) + " trigger")
         {
             SourceIsToken = IsVisibleToken(t.Source as ICard, viewer),
         },
@@ -1047,28 +1047,37 @@ public static class StateSnapshotter
         _ => new StackObjectDto(obj.Id, obj.GetType().Name, null, obj.GetType().Name),
     };
 
-    internal static string? DescribeMonarchTrigger(ITriggeredAbility trigger)
+    internal static string? DescribeRulesTrigger(ITriggeredAbility trigger)
     {
-        var kind = MonarchTriggers.KindOf(trigger);
-        if (kind == MonarchTriggers.EndStepDrawKind) return "Monarch — Draw a card";
-        if (kind != MonarchTriggers.CombatDamageTransferKind) return null;
+        if (RingState.KindOf(trigger) == RingState.BlockedSacrificeKind)
+            return $"The Ring — {CreatureController(trigger, "blocking creature")} sacrifices it at end of combat";
 
-        // CR 708.2, 400.7. Keep the public name of the creature that actually
-        // dealt damage, including when the physical card has changed zones.
-        if (trigger is TriggeredAbility { TriggeringObject: { Object: var reference }, Controller.Game: { } game })
+        return MonarchTriggers.KindOf(trigger) switch
+        {
+            MonarchTriggers.EndStepDrawKind => "Monarch — Draw a card",
+            MonarchTriggers.CombatDamageTransferKind =>
+                $"Monarch — {CreatureController(trigger, "damaging creature")} becomes the monarch",
+            _ => null,
+        };
+    }
+
+    private static string CreatureController(ITriggeredAbility trigger, string unnamed)
+    {
+        // CR 708.2, 400.7 — use the named object's public characteristics, including last known names.
+        if (trigger is TriggeredAbility { TriggeringObject.Object: var reference, Controller.Game: { } game })
         {
             if (game.TryGet(reference) is Permanent { Zone: ZoneType.Battlefield } creature)
             {
-                if (creature.IsFaceDown) return "Monarch — The face-down creature’s controller becomes the monarch";
+                if (creature.IsFaceDown) return "The face-down creature’s controller";
                 if (CardNames.Current(creature).Display is { Length: > 0 } name)
-                    return $"Monarch — The controller of {name} becomes the monarch";
+                    return $"The controller of {name}";
             }
-            else if (game.LastKnown(reference)?.Names.Display is { Length: > 0 } lastName)
+            else if (game.LastKnown(reference)?.Names.Display is { Length: > 0 } name)
             {
-                return $"Monarch — The controller of {lastName} becomes the monarch";
+                return $"The controller of {name}";
             }
         }
-        return "Monarch — The damaging creature’s controller becomes the monarch";
+        return $"The {unnamed}’s controller";
     }
 
     internal static string BuildActivatedAbilityDescription(IActivatedAbility a, Player? viewer)
