@@ -43,8 +43,9 @@ internal static class InstalledActivation
 
         var costs = live.Costs;
         if (costs.Count != expected.Costs.Count) return $"expected {expected.Costs.Count} costs, installed {costs.Count}";
+        var tapsSource = expected.Costs.Any(part => part is CostDef.TapSelf);
         for (var i = 0; i < costs.Count; i++)
-            if (!MatchesCost(expected.Costs[i], costs[i], source))
+            if (!MatchesCost(expected.Costs[i], costs[i], source, tapsSource))
                 return $"cost {i + 1} expected {expected.Costs[i]}, installed {costs[i].GetType().Name} ({costs[i].Description})";
 
         if (live.TargetRequests.Count != expected.Targets.Count || live.DamageDivision is not null)
@@ -61,7 +62,7 @@ internal static class InstalledActivation
         return null;
     }
 
-    private static bool MatchesCost(CostDef expected, ICost live, ICard source) => (expected, live) switch
+    private static bool MatchesCost(CostDef expected, ICost live, ICard source, bool tapsSource) => (expected, live) switch
     {
         (CostDef.Mana mana, ManaCostCost cost) when cost.GetType() == typeof(ManaCostCost) =>
             ManaCost.Parse(mana.Cost) == cost.Cost,
@@ -76,6 +77,8 @@ internal static class InstalledActivation
             cost.Selection.Matches(discard.Filter ?? ObjectFilter.Any, discard.Count, source, discard.Group),
         (CostDef.Sacrifice sacrifice, SacrificeFilteredCost cost) =>
             cost.Selection.Matches(sacrifice.Filter, sacrifice.Count, source, sacrifice.Group),
+        (CostDef.TapPermanents tap, TapUntappedPermanentsCost cost) =>
+            cost.Matches(tap.Count, tap.Noun, tap.ExcludeSource || tapsSource ? source as Permanent : null),
         _ => false,
     };
 }

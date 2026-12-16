@@ -26,6 +26,10 @@ public sealed class TapUntappedPermanentsCost : TapPermanentsCost, IRebindableCo
 
     public override string Description => _printed ?? $"tap {Requirement.Count} untapped {_noun.Text} you control";
 
+    internal bool Matches(int count, string noun, Permanent? alreadyTapping) =>
+        Requirement.Count == count && ReferenceEquals(_alreadyTapping, alreadyTapping)
+        && PermanentNoun.Parse(noun)?.Text == _noun.Text;
+
     protected override bool Matches(Permanent permanent) =>
         !ReferenceEquals(permanent, _alreadyTapping) && _noun.Matches(permanent);
 
