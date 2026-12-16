@@ -51,6 +51,12 @@ internal static class RuleEffectsCases
             Shown<CopySighting>.Of(new CopySighting(Enchant, "Enchant creature"));
     }
 
+    internal sealed class StaticAttackRuleCase : NoGeneratedCardYetFrameCase<RuleEffects.StaticAttackRule>
+    {
+        protected override RuleEffects.StaticAttackRule Make() =>
+            (RuleEffects.StaticAttackRule)RuleEffects.StaticForbidsAttack(Selector.Source, AttackedKinds.Any, ObjectFilter.Any);
+    }
+
     internal sealed class StaticCombatRuleCase : FrameCase<RuleEffects.StaticCombatRule>
     {
         protected override RuleEffects.StaticCombatRule Make() => (RuleEffects.StaticCombatRule)RuleEffects.StaticCombatRestrictions(

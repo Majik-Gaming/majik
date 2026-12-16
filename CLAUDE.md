@@ -33,6 +33,9 @@ Status and tasks live on the project board (<https://github.com/users/bg9m9r/pro
   At most 3 test runs at once on the machine (`MAJIK_TEST_SLOTS`); it waits for a free slot, so never poll for
   `testhost`. Name one test project (a solution-wide run needs `-m:1`). Never detach it with `&`, `nohup` or
   `Start-Process`. [testing](docs/reference/testing.md)
+- A run that starts no `testhost` (a shell test suite, a script self-test) takes `--light`, a separate class (4
+  slots): `tools/test-slot.sh --light -- tools/pr-shepherd.tests.sh`. A mutation loop calls the wrapper once per
+  mutant, never once around the loop. [mutation loops](docs/reference/testing.md#mutation-loops)
 - Run only the tests that cover your change, then push to a **draft** pull request: CI is the full pre-push run,
   guards included (owner, 2026-12-14). `tools/test-slot.sh --guards` is for diagnosing a CI failure. A new guard
   class carries `[Trait("Category", "Guard")]`. [testing](docs/reference/testing.md)

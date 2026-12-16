@@ -21,8 +21,12 @@ MAJIK_BENCHMARKS=1 tools/test-slot.sh -- dotnet test Majik.Core.Tests -c Release
 
 dotnet run --project Majik.Console -- export-modern-cards <path-to-scryfall-bulk-file>
 
-# Tests of the wrapper itself (Windows, about two minutes)
-pwsh -NoProfile -File tools/test-slot.tests.ps1
+# Shell test suites and script self-tests start no testhost: a light slot
+tools/test-slot.sh --light -- tools/pr-shepherd.tests.sh
+tools/test-slot.sh --light -- tools/pr-refresh.tests.sh
+
+# Tests of the wrapper itself (Windows, about six minutes)
+tools/test-slot.sh --light -- pwsh -NoProfile -File tools/test-slot.tests.ps1
 ```
 
 ## Guards
@@ -76,13 +80,42 @@ A wrapped run ends everything it started, and stops when the shell that called i
 
 On Windows, either wrapper runs a `.sh` command with Git Bash and returns the script's exit code. Git for Windows must be on `PATH`.
 
+### Light runs
+
+A run that starts no `testhost` (the `pr-shepherd` and `pr-refresh` suites, script self-tests) takes `--light` (#6286). Light slots are a second class with their own count (4; `-Slots` or `MAJIK_TEST_SLOTS_LIGHT`), so a light run never leaves fewer slots for `dotnet test`, and both wrappers share them as they share the normal ones. The limit of 3 test runs is unchanged, and `--light` does not get round it:
+
+- the wrapper refuses it (exit 2) for `dotnet test`, `dotnet vstest`, a `VSTest` build target and a shell handed one of those as text;
+- on Windows, a `--light` run is stopped with exit 2 if a process in its own Windows job starts a `testhost` outside a normal slot;
+- a normal call made inside a light run takes a normal slot of its own. A call made inside a normal run, light or not, runs in the slot that run holds.
+
+A light run has the same time limit as any other. In Linux GitHub Actions, the bash wrapper checks the command and runs it directly on the runner, as it does for `--guards`. A checkout whose wrapper has no `--light` fails on the option; merge `main` into it.
+
+### Mutation loops
+
+**One run per slot, released between runs.** Do not put the wrapper around the loop: that holds one slot for every mutant. Leave the loop outside and call the wrapper for each mutant's test command, so that other agents' runs get in between:
+
+```bash
+for mutant in mutants/*.patch; do
+    git apply "$mutant"
+    tools/test-slot.sh --light -- tools/pr-shepherd.tests.sh   # or: -- dotnet test <project> --no-build --filter "..."
+    echo "$mutant: exit $?"   # non-zero: the mutant was caught
+    git apply -R "$mutant"
+done
+```
+
+Run the loop itself in your tool's background mode. A loop over `dotnet test` builds each mutant first (`dotnet build <project>`, outside the slot). If the loop script was itself started with `--light`, its `dotnet test` calls still take a normal slot each.
+
+### Waiting
+
+A waiting run says on stderr who holds the slots of the class it wants: each run's start time, age, process id and a short command description. It omits paths and free-form arguments so the lines can be pasted into an issue. It prints at once, after every five minutes of waiting, and when a holder goes over its limit.
+
 ### The time limit
 
 A run may hold its slot for **30 minutes**; `--guards` may hold its one slot for **60 minutes** for the whole sweep (#5795). The clock starts when the slot is taken, so waiting does not count. `-Timeout <n>[s|m|h]` sets another limit for one call (a bare number is minutes; at most 24 h): `tools/test-slot.sh -Timeout 2h -- dotnet test ...`. A run over its limit is stopped with every process it started, the slot is freed, and the wrapper exits **124** with a line naming the limit and the command. Give a long opt-in run (the deck soak) its own `-Timeout`.
 
 `dotnet test` through the wrapper also gets `--blame-hang` with a third of the limit (10 minutes by default, 20 under `--guards`) and a mini dump, unless you pass your own `--blame-hang` options. When no test finishes for that long, the run fails and the project's `TestResults/` folder (git-ignored) keeps a `Sequence_*.xml` that names the tests that were running and the dump of where they stopped. A dump can be large: delete it when you are done.
 
-A waiting run's message marks any slot held longer than its limit (`[held 97 min, over ...]`), and prints again when a holder becomes overdue. A wrapper from a checkout without the limit enforces none, so it can show there: merge `main` into that checkout.
+A waiting run's message marks any slot held longer than its limit (`[held 97 min, over ...]`). A wrapper from a checkout without the limit enforces none, so it can show there: merge `main` into that checkout.
 
 ## Test rules
 

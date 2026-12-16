@@ -4,6 +4,8 @@ using Majik.Core.Combat;
 using Majik.Core.Counters;
 using Majik.Core.Definitions;
 using Majik.Core.Effects;
+using Majik.Core.Layers;
+using Majik.Core.Players;
 using Majik.Core.Services;
 using Majik.Core.Targeting;
 using Majik.Core.Tokens;
@@ -219,6 +221,36 @@ public sealed class BlockingPairAllocationTests(ITestOutputHelper output)
             best = Math.Min(best, (GC.GetAllocatedBytesForCurrentThread() - before) / Checks);
         }
         return best;
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ReadingAnAttackRuleAllocatesNothing(bool dependsOnDefender)
+    {
+        using var game = new TestGame(carol: new());
+        var effects = game.Services.Effects;
+        var attacker = (Permanent)game.Place(game.Alice, "Hill Giant");
+        var unrelated = (Permanent)game.Place(game.Alice, "Grizzly Bears");
+        game.Place(game.Bob, "Island");
+        ObjectFilter filter = ObjectFilter.YouControlA(ObjectFilter.Is(CardSubtype.Island));
+        if (dependsOnDefender) filter = ObjectFilter.For(PlayerRef.DefendingPlayer, filter);
+        RuleEffects.StaticForbidsAttack(Selector.Source, AttackedKinds.Any, !filter)
+            .Materialize(new FrameBuildContext(attacker, 0, effects));
+
+        var allowed = dependsOnDefender ? game.Bob : game.Carol;
+        if (!dependsOnDefender)
+            Assert.NotNull(effects.ForbiddenAttack(attacker, allowed));
+        else
+            Assert.Null(effects.ForbiddenAttack(attacker, allowed));
+        Assert.NotNull(effects.ForbiddenAttack(attacker, game.Carol));
+        Assert.Null(effects.ForbiddenAttack(unrelated, game.Carol));
+        var refusedBytes = BytesPerCall(() => effects.ForbiddenAttack(attacker, game.Carol) is not null);
+        var unrelatedBytes = BytesPerCall(() => effects.ForbiddenAttack(unrelated, game.Carol) is not null);
+        if (!dependsOnDefender) game.Place(game.Alice, "Island");
+        Assert.Null(effects.ForbiddenAttack(attacker, allowed));
+        var allowedBytes = BytesPerCall(() => effects.ForbiddenAttack(attacker, allowed) is not null);
+        Assert.Equal([0, 0, 0], [refusedBytes, allowedBytes, unrelatedBytes]);
     }
 
     [Theory]

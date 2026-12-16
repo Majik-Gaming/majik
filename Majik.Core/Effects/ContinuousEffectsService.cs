@@ -1,6 +1,8 @@
+using System.Runtime.CompilerServices;
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
+using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Events;
 using Majik.Core.Layers;
 using Majik.Core.Players;
@@ -97,6 +99,40 @@ public sealed partial class ContinuousEffectsService
     private void ForgetBlockPairRule(ContinuousEffect effect)
     {
         if (_blockPairRules is not { } rules) return;
+        for (var i = 0; i < rules.Count; i++)
+            if (ReferenceEquals(rules[i].Effect, effect))
+            {
+                rules.RemoveAt(i);
+                return;
+            }
+    }
+
+    private readonly record struct AttackPairRule(ContinuousEffect Effect, IDefinedEffect Data, RuleChange.ForbidsAttack Rule,
+        bool OnItsAnchor, bool ReadsPlayer);
+
+    private List<AttackPairRule>? _attackPairRules;
+    private List<ContinuousEffect>? _defenderPermissions;
+
+    private void NoteAttackRule(ContinuousEffect effect)
+    {
+        if (effect.Layer != Layer.Rules || effect is not IDefinedEffect data) return;
+        switch (DefinedEffects.RuleOf(effect))
+        {
+            case RuleChange.ForbidsAttack rule:
+                (_attackPairRules ??= []).Add(new(effect, data, rule,
+                    data.Def.Affects is Targeting.SourceSelector && data.Anchor is not null,
+                    LiveDefinition.ReadsDefendingPlayer(rule.When)));
+                break;
+            case RuleChange.AttacksAsThoughNoDefender:
+                (_defenderPermissions ??= []).Add(effect);
+                break;
+        }
+    }
+
+    private void ForgetAttackRule(ContinuousEffect effect)
+    {
+        _defenderPermissions?.Remove(effect);
+        if (_attackPairRules is not { } rules) return;
         for (var i = 0; i < rules.Count; i++)
             if (ReferenceEquals(rules[i].Effect, effect))
             {
@@ -616,6 +652,7 @@ public sealed partial class ContinuousEffectsService
         _effects.Add(effect);
         NoteStaticGoad(effect);
         NoteBlockPairRule(effect);
+        NoteAttackRule(effect);
         NotePlainCombatRule(effect);
         NoteAbilityTaker(effect);
         if (DefinedEffects.GrantOf(effect) is not null) _grantEffects.Add(effect);
@@ -673,6 +710,7 @@ public sealed partial class ContinuousEffectsService
             if (BloodthirstReplacement.Grants(effect)) _bloodthirstGrants--;
             ForgetStaticGoad(effect);
             ForgetBlockPairRule(effect);
+            ForgetAttackRule(effect);
             ForgetPlainCombatRule(effect);
             _abilityTakers.Remove(effect);
             if (effect is DefinedEffect { Condition: { } duration }) CountDuration(duration, -1);
@@ -1406,6 +1444,7 @@ public sealed partial class ContinuousEffectsService
         if (BloodthirstReplacement.Grants(effect)) _bloodthirstGrants++;
         NoteStaticGoad(effect);
         NoteBlockPairRule(effect);
+        NoteAttackRule(effect);
         NotePlainCombatRule(effect);
         NoteAbilityTaker(effect);
         if (effect is DefinedEffect { Condition: { } duration })
@@ -1436,6 +1475,7 @@ public sealed partial class ContinuousEffectsService
             if (BloodthirstReplacement.Grants(e)) _bloodthirstGrants--;
             ForgetStaticGoad(e);
             ForgetBlockPairRule(e);
+            ForgetAttackRule(e);
             ForgetPlainCombatRule(e);
             _abilityTakers.Remove(e);
             if (e is DefinedEffect { Condition: { } duration }) CountDuration(duration, -1);
@@ -1739,6 +1779,120 @@ public sealed partial class ContinuousEffectsService
             return effect;
         }
         return null;
+    }
+
+    /// <summary>CR 508.1c, 508.5 — the rule forbidding this attack as it is declared, if any.</summary>
+    internal ContinuousEffect? ForbiddenAttack(Permanent attacker, object defender)
+    {
+        if (_attackPairRules is not { Count: > 0 } rules) return null;
+        var answers = new AttackAnswers();
+        foreach (var rule in rules)
+        {
+            if (AttackRuleApplies(rule, attacker) && ForbiddenAttack(rule, attacker, defender, ref answers, remember: false))
+                return rule.Effect;
+        }
+        return null;
+    }
+
+    /// <summary>CR 508.1c, 802.3a — filter one offer. Each rule reads a plain condition once or a
+    /// defending-player condition once per player, even if several permanents share that player.</summary>
+    internal IReadOnlyList<object> AllowedAttackDefenders(Permanent attacker, IReadOnlyList<object> defenders)
+    {
+        if (_attackPairRules is not { Count: > 0 } rules) return defenders;
+        List<object>? allowed = null;
+        foreach (var rule in rules)
+        {
+            if (!AttackRuleApplies(rule, attacker)) continue;
+            var candidates = (IReadOnlyList<object>?)allowed ?? defenders;
+            var answers = new AttackAnswers();
+            var kept = 0;
+            for (var i = 0; i < candidates.Count; i++)
+            {
+                var defender = candidates[i];
+                if (ForbiddenAttack(rule, attacker, defender, ref answers, remember: true))
+                {
+                    if (allowed is not null) continue;
+                    allowed = new List<object>(defenders.Count);
+                    for (var j = 0; j < i; j++) allowed.Add(defenders[j]);
+                    continue;
+                }
+                if (allowed is not null)
+                {
+                    if (kept < allowed.Count) allowed[kept] = defender;
+                    else allowed.Add(defender);
+                }
+                kept++;
+            }
+            if (allowed is not null) allowed.RemoveRange(kept, allowed.Count - kept);
+            if (kept == 0) break;
+        }
+        return (IReadOnlyList<object>?)allowed ?? defenders;
+    }
+
+    private bool AttackRuleApplies(in AttackPairRule rule, Permanent attacker) =>
+        (!rule.OnItsAnchor || ReferenceEquals(rule.Data.Anchor, attacker))
+        && DefinedEffects.PicksAtDeclaration(rule.Effect, this, attacker) && rule.Effect.IsLive();
+
+    private static AttackedKinds KindAttacked(object defender) => defender switch
+    {
+        Player => AttackedKinds.Player,
+        Permanent { IsBattle: true } => AttackedKinds.Battle,
+        Permanent permanent when permanent.IsEffectivePlaneswalker() => AttackedKinds.Planeswalker,
+        _ => 0,
+    };
+
+    private bool ForbiddenAttack(
+        in AttackPairRule rule, Permanent attacker, object defender, ref AttackAnswers answers, bool remember)
+    {
+        if ((rule.Rule.Attacked & KindAttacked(defender)) == 0) return false;
+        var player = rule.ReadsPlayer ? CreatureAttacksEvent.DefendingPlayerOf(defender) : null;
+        if (rule.ReadsPlayer && player is null) return false;
+        if (remember && answers.TryGet(player, out var known)) return known;
+        var result = LiveDefinition.Matches(rule.Rule.When,
+            new LiveScope(rule.Data.Anchor, rule.Data.You, this) { AtDeclaration = true, DefendingPlayer = player }, attacker);
+        if (remember) answers.Add(player, result);
+        return result;
+    }
+
+    // One rule in one offer. The facade seats up to five players. A larger
+    // engine-only table can spill without imposing a per-pair allocation.
+    [InlineArray(5)]
+    private struct AttackAnswerSlots
+    {
+        private (Player? Player, bool Forbidden) _first;
+    }
+
+    private struct AttackAnswers
+    {
+        private AttackAnswerSlots _slots;
+        private int _count;
+        private Dictionary<Player, bool>? _overflow;
+
+        public bool TryGet(Player? player, out bool forbidden)
+        {
+            for (var i = 0; i < _count; i++)
+                if (ReferenceEquals(_slots[i].Player, player))
+                {
+                    forbidden = _slots[i].Forbidden;
+                    return true;
+                }
+            forbidden = false;
+            return player is not null && _overflow?.TryGetValue(player, out forbidden) == true;
+        }
+
+        public void Add(Player? player, bool forbidden)
+        {
+            if (_count < 5) _slots[_count++] = (player, forbidden);
+            else if (player is not null) (_overflow ??= new(ReferenceEqualityComparer.Instance)).Add(player, forbidden);
+        }
+    }
+
+    internal bool CanIgnoreDefender(Permanent creature)
+    {
+        if (_defenderPermissions is not { Count: > 0 } permissions) return false;
+        foreach (var effect in permissions)
+            if (DefinedEffects.PicksAtDeclaration(effect, this, creature) && effect.IsLive()) return true;
+        return false;
     }
 
     /// <summary>

@@ -1,6 +1,8 @@
 using Majik.Core.Cards;
 using Majik.Core.Effects;
+using Majik.Core.Layers;
 using Majik.Core.Players;
+using Majik.Core.Targeting;
 using Majik.Core.Zones;
 
 namespace Majik.Core.Combat;
@@ -53,11 +55,14 @@ public static class CombatDeclarationRules
 
     // CR 508.1a-c. Rebuild from the current battlefield, including
     // creatures that became eligible when a restriction left the game.
-    internal static IReadOnlyList<Permanent> EligibleAttackers(Player attacker, ContinuousEffectsService? effects)
+    internal static IReadOnlyList<Permanent> EligibleAttackers(
+        Player attacker, IReadOnlyList<Player> players, ContinuousEffectsService? effects)
     {
+        IReadOnlyList<object>? defenders = null;
         var eligible = new List<Permanent>();
         foreach (var card in attacker.Zones.Battlefield.CardsView)
-            if (card is Permanent creature && AttackerReason(creature, attacker, effects) is null)
+            if (card is Permanent creature && AttackerReason(creature, attacker, effects) is null
+                && DefendersFor(creature, defenders ??= LegalDefenders(attacker, players), effects).Count > 0)
                 eligible.Add(creature);
         return eligible;
     }
@@ -78,7 +83,7 @@ public static class CombatDeclarationRules
     public static bool ForbiddenToAttack(Permanent creature, ContinuousEffectsService? effects) =>
         (effects ?? creature.ActiveEffects)?.HasRestriction(creature, CombatRestriction.CannotAttack) == true;
 
-    /// <summary>CR 508.1b — the players and planeswalkers
+    /// <summary>CR 508.1b — the players, planeswalkers and battles
     /// <paramref name="active"/> may attack: each opponent still in the game,
     /// and each planeswalker an opponent controls.</summary>
     public static IReadOnlyList<object> LegalDefenders(Player active, IEnumerable<Player> players)
@@ -88,8 +93,10 @@ public static class CombatDeclarationRules
         foreach (var p in players)
         {
             if (validator.CanAttackPlayer(p, active)) result.Add(p);
-            foreach (var permanent in p.Zones.Battlefield.GetCards().OfType<Permanent>())
+            var cards = p.Zones.Battlefield.CardsView;
+            for (var i = 0; i < cards.Count; i++)
             {
+                if (cards[i] is not Permanent permanent) continue;
                 if (permanent.IsBattle)
                 {
                     if (Services.BattleProtection.Protector(permanent) is { } protector
@@ -105,8 +112,8 @@ public static class CombatDeclarationRules
     /// <paramref name="creature"/> may attack: all of them, less the ones a
     /// restriction between the two forbids.</summary>
     public static IReadOnlyList<object> DefendersFor(
-        Permanent creature, IReadOnlyList<object> defenders, AttackRestrictionRegistry? restrictions) =>
-        restrictions is null ? defenders : defenders.Where(d => !restrictions.Forbids(creature, d)).ToList();
+        Permanent creature, IReadOnlyList<object> defenders, ContinuousEffectsService? effects) =>
+        (effects ?? creature.ActiveEffects)?.AllowedAttackDefenders(creature, defenders) ?? defenders;
 
     /// <summary>CR 508.1d — how many attack requirements
     /// <paramref name="creature"/> obeys by attacking
@@ -123,12 +130,15 @@ public static class CombatDeclarationRules
     /// defender it may attack asks for a cost. With no such defender, 0
     /// requirements.</summary>
     private static (object? Defender, int Obeyed) BestFreeDefender(
-        Permanent creature, IReadOnlyList<object> defenders, AttackRestrictionRegistry? restrictions)
+        Permanent creature, IReadOnlyList<object> defenders, ContinuousEffectsService? effects,
+        AttackRestrictionRegistry? restrictions)
     {
         object? best = null;
         var most = 0;
-        foreach (var d in DefendersFor(creature, defenders, restrictions))
+        var allowed = DefendersFor(creature, defenders, effects);
+        for (var i = 0; i < allowed.Count; i++)
         {
+            var d = allowed[i];
             if (restrictions is not null && restrictions.CostToAttack(creature, d) > 0) continue;
             var obeyed = RequirementsObeyed(creature, d, restrictions);
             if (best is null || obeyed > most) (best, most) = (d, obeyed);
@@ -143,14 +153,25 @@ public static class CombatDeclarationRules
     /// required to, CR 508.1d).</summary>
     public static IReadOnlyList<Permanent> MustAttack(
         IReadOnlyList<Permanent> eligible, Player active, IEnumerable<Player> players,
-        ContinuousEffectsService? effects, AttackRestrictionRegistry? restrictions)
+        ContinuousEffectsService? effects, AttackRestrictionRegistry? restrictions) =>
+        MustAttack(eligible, LegalDefenders(active, players), effects, restrictions);
+
+    internal static IReadOnlyList<Permanent> MustAttack(
+        IReadOnlyList<Permanent> eligible, IReadOnlyList<object> defenders, ContinuousEffectsService? effects,
+        AttackRestrictionRegistry? restrictions)
     {
-        var defenders = LegalDefenders(active, players);
-        return eligible
-            .Where(c => !ForbiddenToAttack(c, effects)
-                && BestFreeDefender(c, defenders, restrictions).Obeyed > 0)
-            .Distinct(ReferenceEqualityComparer.Instance).Cast<Permanent>()
-            .ToList();
+        if (eligible.Count == 0) return [];
+        var hasRegisteredRequirements = restrictions is { RequirementCount: > 0 };
+        var required = new List<Permanent>();
+        HashSet<Permanent>? seen = null;
+        foreach (var creature in eligible)
+        {
+            if (!hasRegisteredRequirements && !CombatAbilities.MustAttackEachCombat(creature)) continue;
+            if (ForbiddenToAttack(creature, effects)
+                || BestFreeDefender(creature, defenders, effects, restrictions).Obeyed == 0) continue;
+            if ((seen ??= new(ReferenceEqualityComparer.Instance)).Add(creature)) required.Add(creature);
+        }
+        return required;
     }
 
     /// <summary>
@@ -164,15 +185,24 @@ public static class CombatDeclarationRules
         IReadOnlyList<Permanent> eligible, Player active, IEnumerable<Player> players,
         ContinuousEffectsService? effects, AttackRestrictionRegistry? restrictions)
     {
-        var playerList = players as IReadOnlyCollection<Player> ?? players.ToList();
-        var defenders = LegalDefenders(active, playerList);
-        var must = MustAttack(eligible, active, playerList, effects, restrictions);
+        var defenders = LegalDefenders(active, players);
+        var must = MustAttack(eligible, defenders, effects, restrictions);
+        return MaxAttackRequirements(eligible, defenders, must, effects, restrictions);
+    }
+
+    internal static int MaxAttackRequirements(
+        IReadOnlyList<Permanent> eligible, IReadOnlyList<object> defenders, IReadOnlyList<Permanent> must,
+        ContinuousEffectsService? effects, AttackRestrictionRegistry? restrictions)
+    {
         if (must.Count == 1 && HasMarker(must[0], CantAttackAloneKeyword)
             && Companion(must[0], eligible, defenders, effects, restrictions) is null)
         {
             return 0;
         }
-        return must.Sum(c => BestFreeDefender(c, defenders, restrictions).Obeyed);
+        var total = 0;
+        foreach (var creature in must)
+            total = checked(total + BestFreeDefender(creature, defenders, effects, restrictions).Obeyed);
+        return total;
     }
 
     /// <summary>Another creature that can attack beside
@@ -184,7 +214,7 @@ public static class CombatDeclarationRules
         foreach (var c in eligible)
         {
             if (ReferenceEquals(c, lone) || ForbiddenToAttack(c, effects)) continue;
-            if (BestFreeDefender(c, defenders, restrictions).Defender is { } d) return new AgentAttack(c, d);
+            if (BestFreeDefender(c, defenders, effects, restrictions).Defender is { } d) return new AgentAttack(c, d);
         }
         return null;
     }
@@ -201,14 +231,14 @@ public static class CombatDeclarationRules
         CombatPlan plan, IReadOnlyList<Permanent> eligible, Player active,
         IEnumerable<Player> players, ContinuousEffectsService? effects, AttackRestrictionRegistry? restrictions)
     {
-        var playerList = players as IReadOnlyCollection<Player> ?? players.ToList();
-        if (AttackRestrictionBroken(plan, eligible, active, playerList, effects, restrictions) is { } broken) return broken;
+        var defenders = LegalDefenders(active, players);
+        if (AttackRestrictionBroken(plan, eligible, active, defenders, effects) is { } broken) return broken;
 
         var obeyed = plan.Attackers.Sum(d => RequirementsObeyed(d.Attacker, d.DefendingPlayerOrPlaneswalker, restrictions));
-        var max = MaxAttackRequirements(eligible, active, playerList, effects, restrictions);
+        var must = MustAttack(eligible, defenders, effects, restrictions);
+        var max = MaxAttackRequirements(eligible, defenders, must, effects, restrictions);
         if (obeyed >= max) return null;
 
-        var must = MustAttack(eligible, active, playerList, effects, restrictions);
         if (must.Count == 1 && HasMarker(must[0], CantAttackAloneKeyword))
             return $"{must[0].Name} must attack if able and can't attack alone: another creature must attack with it (CR 506.5, 508.1d).";
         var declared = new HashSet<Permanent>(plan.Attackers.Select(d => d.Attacker), ReferenceEqualityComparer.Instance);
@@ -220,26 +250,51 @@ public static class CombatDeclarationRules
     }
 
     private static string? AttackRestrictionBroken(
-        CombatPlan plan, IReadOnlyList<Permanent> eligible, Player active, IReadOnlyCollection<Player> players,
-        ContinuousEffectsService? effects, AttackRestrictionRegistry? restrictions)
+        CombatPlan plan, IReadOnlyList<Permanent> eligible, Player active, IReadOnlyList<object> defenders,
+        ContinuousEffectsService? effects)
     {
-        var defenders = LegalDefenders(active, players);
         var seen = new HashSet<Permanent>(ReferenceEqualityComparer.Instance);
         foreach (var d in plan.Attackers)
         {
             var c = d.Attacker;
             if (!seen.Add(c)) return $"{c.Name} is declared as an attacker more than once (CR 508.1a).";
-            if (!eligible.Contains(c)) return $"{c.Name} can't attack (CR 508.1a).";
+            var defender = d.DefendingPlayerOrPlaneswalker;
+            // The offer can omit an otherwise eligible creature that has no defender.
+            // It still gets the rule's reason if its controller tries to declare it (CR 508.1c).
+            var offered = eligible.Contains(c);
+            if (!offered && AttackerReason(c, active, effects) is not null) return $"{c.Name} can't attack (CR 508.1a).";
             if (ForbiddenToAttack(c, effects)) return $"{c.Name} can't attack: an effect says it can't attack (CR 508.1c).";
-            if (!defenders.Contains(d.DefendingPlayerOrPlaneswalker))
-                return $"{c.Name} can't attack {Name(d.DefendingPlayerOrPlaneswalker)} (CR 508.1b).";
-            if (restrictions?.Forbids(c, d.DefendingPlayerOrPlaneswalker) == true)
-                return $"{c.Name} can't attack {Name(d.DefendingPlayerOrPlaneswalker)}: an effect says it can't (CR 508.1c, 802.3a).";
+            if (!defenders.Contains(defender))
+                return $"{c.Name} can't attack {Name(defender)} (CR 508.1b).";
+            if ((effects ?? c.ActiveEffects)?.ForbiddenAttack(c, defender) is { } rule)
+                return DescribeAttackRefusal(c, defender, rule);
+            if (!offered) return $"{c.Name} can't attack (CR 508.1a).";
         }
         if (plan.Attackers.Count == 1 && HasMarker(plan.Attackers[0].Attacker, CantAttackAloneKeyword))
             return $"{plan.Attackers[0].Attacker.Name} can't attack alone (CR 506.5, 508.1c).";
         return null;
     }
+
+    private static string DescribeAttackRefusal(Permanent attacker, object defender, ContinuousEffect effect)
+    {
+        var source = effect is IDefinedEffect { Anchor: { } anchor } ? BlockRefusal.Seen(anchor) : effect.Description;
+        var condition = DefinedEffects.RuleOf(effect) is RuleChange.ForbidsAttack rule ? rule.When : ObjectFilter.Any;
+        var requirement = condition switch
+        {
+            ObjectFilter.AnyObject => "",
+            ObjectFilter.Not not => $" unless {AttackCondition(not.A)}",
+            _ => $" if {AttackCondition(condition)}",
+        };
+        return $"{BlockRefusal.Seen(attacker)} can't attack {Name(defender)}: {source} forbids this attack{requirement} (CR 508.1c, 802.3a).";
+    }
+
+    private static string AttackCondition(ObjectFilter filter) => filter switch
+    {
+        ObjectFilter.ReadAs { Who: var who, Condition: ObjectFilter.YouControlOne f } when who == PlayerRef.DefendingPlayer =>
+            $"the defending player controls a permanent that {BlockRefusal.Clause(f.Matching)}",
+        ObjectFilter.YouControlOne f => $"you control a permanent that {BlockRefusal.Clause(f.Matching)}",
+        _ => $"the creature {BlockRefusal.Clause(filter)}",
+    };
 
     /// <summary>
     /// The nearest legal attack to <paramref name="plan"/>, for a seat whose
@@ -254,19 +309,18 @@ public static class CombatDeclarationRules
         CombatPlan plan, IReadOnlyList<Permanent> eligible, Player active,
         IEnumerable<Player> players, ContinuousEffectsService? effects, AttackRestrictionRegistry? restrictions)
     {
-        var playerList = players as IReadOnlyCollection<Player> ?? players.ToList();
-        var defenders = LegalDefenders(active, playerList);
-        var must = MustAttack(eligible, active, playerList, effects, restrictions);
+        var defenders = LegalDefenders(active, players);
+        var must = MustAttack(eligible, defenders, effects, restrictions);
         var seen = new HashSet<Permanent>(ReferenceEqualityComparer.Instance);
         var kept = new List<AgentAttack>();
         foreach (var d in plan.Attackers)
         {
             if (!eligible.Contains(d.Attacker) || ForbiddenToAttack(d.Attacker, effects)
                 || !seen.Add(d.Attacker)) continue;
-            var legal = DefendersFor(d.Attacker, defenders, restrictions);
+            var legal = DefendersFor(d.Attacker, defenders, effects);
             if (must.Contains(d.Attacker))
             {
-                var (best, most) = BestFreeDefender(d.Attacker, defenders, restrictions);
+                var (best, most) = BestFreeDefender(d.Attacker, defenders, effects, restrictions);
                 var obeys = legal.Contains(d.DefendingPlayerOrPlaneswalker)
                     && RequirementsObeyed(d.Attacker, d.DefendingPlayerOrPlaneswalker, restrictions) >= most;
                 kept.Add(obeys ? d : d with { DefendingPlayerOrPlaneswalker = best! });
@@ -276,7 +330,7 @@ public static class CombatDeclarationRules
         }
         foreach (var c in must)
         {
-            if (seen.Add(c)) kept.Add(new AgentAttack(c, BestFreeDefender(c, defenders, restrictions).Defender!));
+            if (seen.Add(c)) kept.Add(new AgentAttack(c, BestFreeDefender(c, defenders, effects, restrictions).Defender!));
         }
         if (kept.Count == 1 && HasMarker(kept[0].Attacker, CantAttackAloneKeyword))
         {

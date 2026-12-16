@@ -86,8 +86,8 @@ public static class OpponentThreat
     /// Whether <paramref name="opponent"/>'s board as it stands kills
     /// <paramref name="self"/> with one unblocked attack: by damage (CR 704.5a),
     /// by poison counters (CR 704.5c) or by one commander's combat damage
-    /// (CR 704.6c). Creatures with defender
-    /// do not attack (CR 702.3b); tapped ones untap first.
+    /// (CR 704.6c). Defender stops each creature unless an effect grants permission
+    /// (CR 702.3b). Tapped creatures untap first.
     /// </summary>
     public static bool CanWinSoon(Player self, Player opponent)
     {
@@ -98,7 +98,7 @@ public static class OpponentThreat
         var harm = new Harm();
         foreach (var creature in opponent.Zones.Battlefield.GetCards().Creatures())
         {
-            if (CombatAbilities.HasDefender(creature)) continue;
+            if (BlockLegality.DefenderStopsAttack(creature)) continue;
             var dealt = AttackDamage(creature);
             if (dealt <= 0) continue;
             harm += HarmOf(creature, dealt);
