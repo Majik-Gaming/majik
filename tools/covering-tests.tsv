@@ -296,6 +296,11 @@ Majik.Core/Game/**	Majik.Core.Api.Tests	class	DeckCardBehaviour.StartingPosition
 Majik.Core/Game/**	Majik.Core.Api.Tests	class	PlayerReplacementWiringGuardTests	0.836	#6171: focused behaviour or mixed scan and game
 Majik.Core/Game/GameBuilder.cs	Majik.Core.Tests	class	Cards.ObjectStateClassificationTests	-	#6173: card and object state through a zone change and game copy
 Majik.Core/Game/GameBuilder.cs	Majik.Core.Tests	class	Simulation.EveryFieldInAGameCopyTests	-	#6173: trusted copy field coverage
+Majik.Core/Game/DeterministicIdScope.cs	Majik.Core.Tests	class	Game.DeterministicIdScopeTests	-	#6384: existing ID source and scope
+Majik.Core/Game/DeterministicIdScope.cs	Majik.Core.Tests	class	Game.PrivateGameRandomnessTests	-	#6384: private sources and independent vectors
+Majik.Core/Random/*.cs	Majik.Core.Tests	class	Game.PrivateGameRandomnessTests	-	#6384: private sources and independent vectors
+Majik.Core.Tests/Game/private-randomness-v2.tsv	Majik.Core.Tests	class	Game.PrivateGameRandomnessTests	-	#6384: independent v2 vectors
+scripts/private-randomness-vectors.py	Majik.Core.Tests	class	Game.PrivateGameRandomnessTests	-	#6384: independent v2 vector generator
 Majik.Core/Game/Casting/**	Majik.Core.Api.Tests	class	DeckCardBehaviour.AutoPaySacrificeSourcesInAGameTests	0.875	#6171: focused behaviour or mixed scan and game
 Majik.Core/Game/Casting/ActivateManaAbilities.cs	Majik.Bot.Tests	class	BotPaysWithCardsTests	6.56	#6151: the bot pays with cards
 Majik.Core/Game/Casting/ActivateManaAbilities.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.ConvokeColorChoiceInAGameTests	1.628	#6151: convoke colour choice and pips in a game
