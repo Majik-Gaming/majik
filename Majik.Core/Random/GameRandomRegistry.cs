@@ -3,7 +3,15 @@ using Majik.Core.Players;
 
 namespace Majik.Core.Random;
 
-/// <summary>Random sources for the current game flow. Detached callers retain a lazy default.</summary>
+/// <summary>
+/// Random sources for the current game flow. A card asks by what it draws, so a game with a private root
+/// gives each purpose its own stream (#6385): <see cref="ForLibrary"/> to shuffle a library,
+/// <see cref="ForOrder"/> to put cards somewhere in a random order, <see cref="ForChoice"/> to pick among
+/// hidden cards (a random discard, CR 701.9b), <see cref="ForPublic"/> and <see cref="FlipCoin"/> for what everyone sees.
+/// An integer-seeded game answers all of them with its one source. <see cref="Get"/> and
+/// <see cref="Default"/> name no purpose: a private game refuses them, and engine code may not use them
+/// (<c>BannedSymbols.txt</c>). Detached callers retain a lazy default.
+/// </summary>
 public static class GameRandomRegistry
 {
     internal sealed record SeatStreams(GameRandom Opening, GameRandom Shuffle, GameRandom Order,

@@ -4,6 +4,7 @@ using Majik.Core.Abilities;
 using Majik.Core.Api.Commands;
 using Majik.Core.Api.Dtos;
 using Majik.Core.Api.Tests.DeckCardBehaviour;
+using Majik.Core.CardData;
 using Majik.Core.Cards;
 using Majik.Core.Game;
 using Majik.Core.Players;
@@ -202,6 +203,166 @@ public sealed class PrivateGameThroughFacadeTests
                  GameRandomRegistry.ForLibrary(table.Alice).Next(1000),
                  GameRandomRegistry.ForPublic(table.Alice).Next(1000)]);
         }
+    }
+
+    [Theory]
+    [InlineData("heuristic", 12)]
+    [InlineData("mcts", 3)]
+    public async Task BotsPlayAPrivateGameOnForksThatHoldNoneOfItsSources(string strategy, int turns)
+    {
+        var first = await BotGame(strategy, turns, 1);
+        var again = await BotGame(strategy, turns, 1);
+        var otherIds = await BotGame(strategy, turns, 2);
+
+        first.Forked.Should().BeTrue();
+        first.Faults.Should().BeEmpty();
+        again.Play.Should().Equal(first.Play, "one root is one game (CR 103.1, 103.3)");
+        again.Ids.Should().Equal(first.Ids);
+        otherIds.Play.Should().Equal(first.Play, "what a bot does may not depend on the ids");
+        otherIds.Ids.Should().NotIntersectWith(first.Ids);
+    }
+
+    private static async Task<(List<string> Play, List<Guid> Ids, List<string> Faults, bool Forked)> BotGame(
+        string strategy, int turns, byte key)
+    {
+        using var contained = EngineDiagnostics.Collect();
+        var repo = new EmbeddedCardRepository();
+        List<ICard> Deck(string name) => Majik.Bot.Decks.BotDeckCatalog.Get(name)
+            .Select(card => (ICard)DeckCardShellBuilder.Build(repo.GetByName(card)!)).ToList();
+        using var facade = GameFacade.CreatePrivate(
+            () => new GameSetup([new SeatSetup("Alice", Deck("Burn")), new SeatSetup("Bob", Deck("Yawg"))], repo, new GameOptions()),
+            Recipe(), new KeyedIdSource(Enumerable.Repeat(key, 32).ToArray()));
+        foreach (var (seat, deck) in facade.Seats.Zip(["Burn", "Yawg"]))
+            facade.ReplaceAgent(seat.Id, new Majik.Bot.BotPlayerAgent(seat, new Majik.Bot.BotConfig(deck, RandomSeed: 7,
+                Strategy: strategy, MaxMctsIterations: 4, MaxMctsBudgetMs: 60_000, SearchConcurrency: 1)));
+
+        var play = new List<string>();
+        var ids = new List<Guid>();
+        var faults = new List<string>();
+        var forked = false;
+        // The search answers a failed fork with its heuristic, so a fork refused a draw would go unseen.
+        var flow = new AsyncLocal<bool> { Value = true };
+        void Thrown(object? _, System.Runtime.ExceptionServices.FirstChanceExceptionEventArgs e)
+        {
+            if (flow.Value && e.Exception is InvalidOperationException && e.Exception.Message.Contains("no bound", StringComparison.Ordinal))
+                lock (faults) faults.Add(e.Exception.Message);
+        }
+        facade.EventBus.SubscribeAll(e =>
+        {
+            play.Add(e.GetType().Name);
+            if (e is not Majik.Core.Events.StepStartedEvent) return;
+            foreach (var card in facade.Seats.SelectMany(seat => seat.Zones.Library.GetCards().Concat(seat.Zones.Hand.GetCards())))
+            {
+                play.Add(card.Name);
+                ids.Add(card.InstanceId);
+            }
+            if (forked || facade.CurrentTurn < 3) return;
+            forked = true;
+            var fork = SandboxGame.From(facade.Seats, new GameRandom(8), _ => new ScriptedAgent(), facade.LiveStack);
+            faults.AddRange(LiveSourcesReachedFrom(fork, facade.Game));
+        });
+
+        AppDomain.CurrentDomain.FirstChanceException += Thrown;
+        try
+        {
+            await facade.StartPrivateGameAsync(maxTurns: turns);
+            var result = await facade.FullGameTask!;
+            play.Add($"{result.TurnsPlayed}/{result.StartingPlayer?.Name}/{result.Winner?.Name}");
+        }
+        finally
+        {
+            AppDomain.CurrentDomain.FirstChanceException -= Thrown;
+        }
+        faults.AddRange(contained.Faults.Select(fault => $"{fault.Context}: {fault.Exception.Message}"));
+        return (play, ids, faults, forked);
+    }
+
+    /// <summary>The live game's root, streams, ID source and stores, as far as the copied game and its driver reach them.
+    /// <see cref="SandboxGame.State"/> is not walked: it is the maker's map from the live objects to the copies.</summary>
+    private static List<string> LiveSourcesReachedFrom(SandboxGame fork, Majik.Core.Game.Game live)
+    {
+        // A copied library card reads the live card's behaviour until it is first needed: bind them all, as
+        // SimulatedGamesShareNothingWithTheLiveGameTests does.
+        foreach (var card in fork.Game.Players.SelectMany(seat => Enum.GetValues<ZoneType>().Where(zone => zone != ZoneType.None)
+                     .SelectMany(zone => seat.Zones.GetZone(zone).GetCards())))
+            ((Card)card).MaterializeBehaviour();
+        var found = new List<string>();
+        var seen = new HashSet<object>(ReferenceEqualityComparer.Instance) { fork.Game, fork.Driver };
+        var queue = new Queue<(object At, string Path)>([(fork.Game, "game"), (fork.Driver, "driver")]);
+        while (queue.TryDequeue(out var next))
+        {
+            var (at, path) = next;
+            if (at is PrivateGameRandomness or KeyedGameRandom or GameRandomRegistry.SeatStreams ||
+                ReferenceEquals(at, live) || ReferenceEquals(at, live.IdSource) || ReferenceEquals(at, live.Services.Registries.Randoms))
+            {
+                found.Add($"{at.GetType().Name}: {path}");
+                continue;
+            }
+            if (at is Array { Length: > 0 } items && !at.GetType().GetElementType()!.IsPrimitive)
+                foreach (var item in items) Add(item, path + "[]");
+            if (at is Delegate { Target: { } target }) Add(target, path + "->");
+            for (var type = at.GetType(); type is not null; type = type.BaseType)
+                foreach (var field in type.GetFields(System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Public |
+                             System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.DeclaredOnly))
+                    if (!field.FieldType.IsPrimitive && !field.FieldType.IsPointer) Add(field.GetValue(at), $"{path}.{field.Name}");
+        }
+        seen.Count.Should().BeGreaterThan(1000, "the walk covers the fork's cards and services");
+        return found;
+
+        void Add(object? value, string path)
+        {
+            if (value is null or string or Type or System.Reflection.MemberInfo or ICardRepository or Guid) return;
+            if (value.GetType().IsValueType || seen.Add(value)) queue.Enqueue((value, path));
+        }
+    }
+
+    [Fact]
+    public void AShuffleWithNoEventIsMadeInAPrivateGameAndInItsForks()
+    {
+        using var game = GameFacade.CreatePrivate(() => FacadeSeats.Table(2), Recipe());
+        using var scope = game.Game.EnterScope();
+        var fork = SandboxGame.From(game.Seats, new GameRandom(8), _ => new ScriptedAgent());
+        var copied = fork.State.PlayerFor(game.Alice);
+        foreach (var (player, run, source) in new[]
+        {
+            (game.Alice, game.Game, new GameRandom(Recipe().GetStream(RandomPurpose.Shuffle, 0))),
+            (copied, fork.Game, new GameRandom(8)),
+        })
+        {
+            var expected = Ids(player).ToList();
+            source.Shuffle(expected);
+            using (run.EnterScope()) LibraryShuffle.ShuffleWithoutEvent(player, legacyOverride: null);
+            Ids(player).Should().Equal(expected);
+        }
+    }
+
+    [Fact]
+    public void EachDrawReadsTheStreamOfItsPurposeAndSetupSeat()
+    {
+        using var game = GameFacade.CreatePrivate(() => FacadeSeats.Table(5) with { RandomizeSeating = true }, Recipe());
+        var setup = game.Game.PlayersAsSetUp;
+        var seating = setup.Select(player => player.Name).ToList();
+        Recipe().GetStream(RandomPurpose.Seating).Shuffle(seating);
+        seating.Should().NotEqual(setup.Select(player => player.Name));
+        game.Seats.Select(player => player.Name).Should().Equal(seating);
+
+        var starter = game.PreviewPrivateFirstPlayerSlot();
+        starter.Should().Be(Recipe().GetStream(RandomPurpose.Start).Next(5));
+        game.PreviewPrivateFirstPlayerSlot().Should().Be(starter, "a preview does not draw again");
+
+        using var scope = game.Game.EnterScope();
+        Draws(GameRandomRegistry.ForPublic(setup[3])).Should().Equal(Expected(RandomPurpose.Public, null));
+        for (var i = 0; i < setup.Count; i++)
+        {
+            var seat = (uint)i;
+            Draws(GameRandomRegistry.ForLibrary(setup[i], opening: true)).Should().Equal(Expected(RandomPurpose.Opening, seat));
+            Draws(GameRandomRegistry.ForLibrary(setup[i])).Should().Equal(Expected(RandomPurpose.Shuffle, seat));
+            Draws(GameRandomRegistry.ForOrder(setup[i])).Should().Equal(Expected(RandomPurpose.Order, seat));
+            Draws(GameRandomRegistry.ForChoice(setup[i])).Should().Equal(Expected(RandomPurpose.Choice, seat));
+        }
+
+        static int[] Draws(GameRandom source) => Enumerable.Range(0, 8).Select(_ => source.Next(int.MaxValue)).ToArray();
+        static int[] Expected(RandomPurpose purpose, uint? seat) => Draws(new GameRandom(Recipe().GetStream(purpose, seat)));
     }
 
     private static PrivateGameRandomness Recipe() => PrivateGameRandomness.FromRoot(new byte[32]);

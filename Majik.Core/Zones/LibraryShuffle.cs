@@ -4,7 +4,7 @@ using Majik.Core.Random;
 
 namespace Majik.Core.Zones;
 
-/// <summary>CR 701.20: shuffle the library using its owner\u0027s source and publish one event.</summary>
+/// <summary>CR 701.20: shuffle the library using its owner's source and publish one event.</summary>
 public static class LibraryShuffle
 {
     /// <summary>CR 401.4. Randomize only the arriving cards, then put the whole
@@ -28,10 +28,11 @@ public static class LibraryShuffle
     internal static void ShuffleOpeningLibrary(Player player) =>
         ShuffleLibrary(player, "game-start", opening: true);
 
-    // These effects have their own zone and event semantics.
+    // These effects have their own zone and event semantics. A private game and its simulated copies always
+    // shuffle (CR 701.24a); an integer-seeded game still does so only with a source handed in (#6456).
     internal static void ShuffleWithoutEvent(Player player, GameRandom? legacyOverride)
     {
-        if (legacyOverride is not null || player.Game is { UsesPrivateRandomness: true })
+        if (legacyOverride is not null || GameRandomRegistry.RequiresBinding || player.Game is { UsesPrivateRandomness: true })
             player.Zones.Library.Shuffle(GameRandomRegistry.ForLibrary(player, legacyOverride: legacyOverride));
     }
 
