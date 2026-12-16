@@ -5,6 +5,7 @@ using Majik.Core.Effects;
 using Majik.Core.Game;
 using Majik.Core.Players;
 using Majik.Core.Services;
+using Majik.Core.Simulation;
 
 namespace Majik.Core.CardData.MDFCs;
 
@@ -69,8 +70,10 @@ public sealed class MdfcState
     /// <see cref="Majik.Core.Effects.ContinuousEffectsService"/> caches and
     /// sync the back face's loyalty body.
     /// </summary>
+    [field: NotCopied(CopyRule.ItsOwn, "The setter on the copied card wires its own.")]
     internal Action? OnFaceChanged { get; set; }
 
+    [field: NotCopied(CopyRule.ItsOwn, "The setter on the copied card names that card.")]
     internal Permanent? AttachedPermanent { get; set; }
 
     private void RequireOutsideBattlefield()

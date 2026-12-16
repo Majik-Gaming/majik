@@ -131,6 +131,7 @@ public sealed class TargetPhraseFamily : INodeFamily<TargetSpec>
             return !text.Contains(" or ", StringComparison.Ordinal) && ReadFilter(text["nonattacking, nonblocking ".Length..]) is { } idle
                 ? ((!ObjectFilter.Attacking) & !new ObjectFilter.Blocking()) & idle : null;
 
+        if (ReadSubtypeList(text) is { } listed) return listed;
         var words = text.Split(' ');
         var join = Array.IndexOf(words, "or");
         if (join >= 0 && ReadIndependentBranches(words, join) is { } independent) return independent;
@@ -171,6 +172,15 @@ public sealed class TargetPhraseFamily : INodeFamily<TargetSpec>
             or ObjectFilter.Not { A: ObjectFilter.HasCardSubtype }) && !IsStatus(modifier)) return null;
         if (IsStatus(modifier) && (join < 2 || words[join - 1] != words[^1])) return null;
         return ReadTerms(words[..join]) is { } left && ReadTerms(words[(join + 1)..]) is { } right ? left | right : null;
+    }
+
+    // "Goblin, Orc, or Pirate": three or more creature subtypes in one slot, and no other noun.
+    private static ObjectFilter? ReadSubtypeList(string text)
+    {
+        if (!text.Contains(", or ", StringComparison.Ordinal)) return null;
+        var names = Regex.Split(text, ", or |, ");
+        return names.Length >= 3 && names.All(name => IsCreatureSubtype(Term(name)))
+            ? names.Select(name => Term(name)!).Aggregate(Union) : null;
     }
 
     // A leading status shares scope over a list of creature subtypes. A list

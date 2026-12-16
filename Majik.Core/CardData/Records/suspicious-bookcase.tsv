@@ -1,0 +1,5 @@
+card	line	proved by	text
+Suspicious Bookcase	hash	47cd455b79201059	
+Suspicious Bookcase	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2} Artifact Creature — Wall 0/4
+Suspicious Bookcase	1	family:combat-keyword(defender)	Defender
+Suspicious Bookcase	2	family:combat-restriction-this-turn(activated;{3}+ {T};target creature;can't be blocked)	{3}, {T}: Target creature can't be blocked this turn.

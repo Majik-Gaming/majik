@@ -27,7 +27,8 @@ public enum ReplacementStep
 /// <summary>
 /// CR 614 — replacement effect. Inspects an "intent" (a "would-happen"
 /// event) and either lets it through unchanged, transforms it, or cancels
-/// it (returns null). One-shot effects unregister after firing.
+/// it (returns null). A one-shot effect is used up when it applies, before its
+/// <see cref="Replace"/> runs (CR 614.5, 615.5): what it then does is a new event.
 ///
 /// Each effect type is parameterised by the intent type it inspects;
 /// the bus dispatches on the runtime intent type.
@@ -64,6 +65,10 @@ public interface IReplacementEffect<TIntent> : IReplacementEffect
         TIntent intent, IReadOnlyList<object> history, ResolutionContext ctx)
         => new(Replace(intent, history));
 
+    /// <summary>A "the next time" effect. The bus unregisters it when it applies, before <see cref="Replace"/>
+    /// runs (CR 614.5: it has had its one opportunity; CR 615.5: the rest of the effect takes place immediately
+    /// afterward). Whatever <c>Replace</c> then does, such as a rider that deals damage, is a new event, and
+    /// this effect is no longer there to see it. If <c>Replace</c> throws, it is registered again.</summary>
     bool OneShot { get; }
     object? Tag { get; }
 

@@ -11,6 +11,12 @@ public abstract partial record CostDef
         /// generated definition names it and holds no rules text (#5996).</summary>
         internal static SacrificeSelf ThisArtifact { get; } = new("this artifact");
 
+        /// <summary>"Sacrifice this creature", named for the same reason (#6234).</summary>
+        internal static SacrificeSelf ThisCreature { get; } = new("this creature");
+
+        /// <summary>"Sacrifice this land", named for the same reason (#6234).</summary>
+        internal static SacrificeSelf ThisLand { get; } = new("this land");
+
         internal override ICost Bind(CostContext context) => Primitives.Costs.SacrificeSelf(context.Permanent);
     }
 }
