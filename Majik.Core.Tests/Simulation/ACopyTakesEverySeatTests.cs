@@ -40,6 +40,8 @@ public sealed class ACopyTakesEverySeatTests(ITestOutputHelper output)
                  {
                      [live.Alice, live.Bob], [live.Bob, live.Carol], [live.Carol], [live.Alice, live.Alice, live.Bob],
                      [live.Alice, live.Bob, live.Carol.CloneEmpty()],
+                     // Every seat and one more: a seat twice, or a player who is none.
+                     [live.Alice, live.Bob, live.Carol, live.Alice], [live.Alice, live.Bob, live.Carol, live.Carol.CloneEmpty()],
                  })
         {
             var copying = () => GameBuilder.BuildCopy(seats, stack);
