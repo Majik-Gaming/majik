@@ -229,8 +229,38 @@ public sealed class ConstructedTriggerTests
             new EffectDef.Backup(number + 1, effect.Abilities), frame.Targets)
             .Build(card, card.Owner!);
         Check(row, card, record, triggers: [other]).Problems
-            .Should().ContainSingle().Which.Should().Contain($"expected");
+            .Should().ContainSingle().Which.Should().Contain("expected");
+        var wrongGrant = new TriggeredAbilityDef(frame.When,
+            new EffectDef.Backup(number, Seq.Of<Layers.AbilityDef>(new Layers.AbilityDef.Keyword("Flying"))), frame.Targets)
+            .Build(card, card.Owner!);
+        Check(row, card, record, triggers: [wrongGrant]).Problems
+            .Should().ContainSingle().Which.Should().Contain("no installed trigger is this one");
     });
+
+    [Fact]
+    public void EachIdenticalBackupOnOneLineConsumesOneInstallation()
+    {
+        using var game = new TestGame();
+        const string line = "Backup 1, backup 1, backup 1";
+        var row = new CardEntity
+        {
+            Name = "Triple Backup Fixture", TypeLine = "Creature — Elemental", ManaCost = "{3}",
+            Power = "2", Toughness = "2", OracleText = line + "\nTrample",
+        };
+        var record = new CardRecord(row.Name, "", [
+            new(0, [], ""), new(1, ["family:backup(1;1;1)"], line), new(2, ["family:combat-keyword(trample)"], "Trample")]);
+        var factory = new ScryfallCardFactory(new EmbeddedCardRepository(() => [row]), game.Services.Replacements,
+            game.Services.Effects, game.Services.Triggers, game.Services.EventBus, game.Services.Zones);
+        var card = (Card)factory.Create(row.Name, game.Alice);
+        var triggers = ConstructedTriggers.Own(card).ToList();
+        triggers.Should().HaveCount(3);
+        Check(row, card, record).Problems.Should().BeEmpty();
+        Check(row, card, record, triggers: triggers.Take(2).ToList()).Problems
+            .Should().ContainSingle().Which.Should().Contain("no installed trigger");
+        var frame = (TriggeredAbilityDef)((TriggerProgram.FrameProgram)triggers[0].Program!).Frame;
+        triggers.Add(frame.Build(card, game.Alice));
+        Check(row, card, record, triggers: triggers).Problems.Should().ContainSingle().Which.Should().Contain("installed twice");
+    }
 
     [Fact]
     public void AFrameTriggerBoundToAnotherStepFails() => Visit(Fang, (row, card, record) =>

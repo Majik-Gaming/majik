@@ -382,7 +382,10 @@ internal static class ConstructedTriggers
             {
                 if (family.Read(row, claim.Text) is not { } reading || family.Cite(reading) != citation) continue;
                 var (read, _) = DefinitionGenerator.DefineReading(row, line, family, reading);
-                definitions.AddRange(read.Where(d => !definitions.Contains(d)));
+                // Alternative proofs may repeat an operation. Keep every occurrence within one
+                // reading (CR 113.2c), comparing only against earlier proofs of the same line.
+                if (definitions.Count == 0) definitions.AddRange(read);
+                else definitions.AddRange(read.Where(d => !definitions.Contains(d)).ToArray());
             }
         }
         return definitions;

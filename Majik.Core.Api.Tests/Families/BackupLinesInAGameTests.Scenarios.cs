@@ -67,7 +67,7 @@ public sealed partial class BackupLinesInAGameTests
     }
 
     /// <summary>CR 702.165a, 113.2c: each instance is its own triggered ability with its own target. No card of
-    /// the pool prints more than one, so this one is made up.</summary>
+    /// the supported ten prints more than one, so this one is made up.</summary>
     [Fact]
     public async Task EachInstanceTriggersSeparately_WithItsOwnTarget()
     {
@@ -201,6 +201,24 @@ public sealed partial class BackupLinesInAGameTests
         KeywordsOf(bears).Should().Equal(["Flying"], "a gain newer than a loss of all abilities stands (CR 613.7)");
     }
 
+    /// <summary>CR 400.7, 702.165a: a return before targets are chosen makes the same card another creature.
+    /// Dress Down suppresses the second entry and makes the grant from the first one visible.</summary>
+    [Fact]
+    public async Task TheFirstEntryCanGrantFlyingToTheReturnedSource()
+    {
+        using var game = NewGame();
+        var bearer = (Permanent)game.Enter(game.Alice, Aeronaut);
+        ScenarioKit.Leave(game, bearer, ZoneType.Exile);
+        game.Enter(game.Bob, "Dress Down");
+        using (game.Game.EnterScope())
+            game.Services.Zones.MoveCard(bearer, ZoneType.Exile, ZoneType.Battlefield);
+        KeywordsOf(bearer).Should().BeEmpty();
+        game.Script(game.Alice).QueueTargets([bearer]);
+        await game.ResolveAsync();
+        Plus(bearer).Should().Be(1);
+        KeywordsOf(bearer).Should().Equal("Flying");
+    }
+
     /// <summary>CR 702.165a: only "another" creature gains them. A source that backed itself up and lost its
     /// abilities in response has none afterwards.</summary>
     [Fact]
@@ -301,21 +319,40 @@ public sealed partial class BackupLinesInAGameTests
     // ── Replacement effects on the counters (CR 614, 122.6) ─────────────
 
     [Theory]
-    [InlineData(new[] { "Doubling Season" }, 2, 2)]
-    [InlineData(new[] { "Solemnity" }, 0, 0)]
-    [InlineData(new[] { "Doubling Season", "Hardened Scales" }, 3, 4)]
-    public async Task ChangingTheCountersLeavesTheAbilitiesAlone(string[] replacements, int least, int most)
+    [InlineData("Doubling Season", 2)]
+    [InlineData("Solemnity", 0)]
+    public async Task ChangingTheCountersLeavesTheAbilitiesAlone(string replacement, int expected)
     {
         using var game = new TestGame();
-        foreach (var replacement in replacements) game.Place(game.Alice, replacement);
+        game.Place(game.Alice, replacement);
         var bears = BackUp(game, Aeronaut);
         var placed = game.Record<CounterAddedEvent>();
 
         await game.ResolveAsync();
 
-        Plus(bears).Should().BeInRange(least, most);
-        placed.Count.Should().Be(least == 0 ? 0 : 1);
+        Plus(bears).Should().Be(expected);
+        placed.Count.Should().Be(expected == 0 ? 0 : 1);
         KeywordsOf(bears).Should().Equal("Flying");
+    }
+
+    [Fact]
+    public async Task EitherReplacementOrderResumesTheSameBackupOnce()
+    {
+        var outcomes = new List<int>();
+        foreach (var pick in new[] { 0, 1 })
+        {
+            using var game = NewGame();
+            game.Place(game.Alice, "Doubling Season");
+            game.Place(game.Alice, "Hardened Scales");
+            var bears = BackUp(game, Aeronaut);
+            game.Script(game.Alice).QueueReplacementOrder(pick);
+            var placed = game.Record<CounterAddedEvent>();
+            await game.ResolveAsync();
+            placed.Should().ContainSingle();
+            KeywordsOf(bears).Should().Equal("Flying");
+            outcomes.Add(Plus(bears));
+        }
+        outcomes.Order().Should().Equal(3, 4);
     }
 
     // ── The bot, forks and saves ────────────────────────────────────────
@@ -333,6 +370,30 @@ public sealed partial class BackupLinesInAGameTests
 
         Plus(theirs).Should().Be(0);
         (Plus(mine) + Plus(bearer)).Should().Be(1);
+    }
+
+    [Fact]
+    public async Task TwoGrantsToOneCreature_SurviveAFork_AndEndTogetherAtCleanup()
+    {
+        using var game = NewGame();
+        var bears = BackUp(game, Aeronaut);
+        await game.ResolveAsync();
+        game.Enter(game.Alice, Sentinel);
+        game.Script(game.Alice).QueueTargets([bears]);
+        await game.ResolveAsync();
+        var fork = SandboxGame.From(game.Players, new GameRandom(89), _ => new ScriptedAgent { PlainAnswers = true },
+            game.Services.Stack, game.Context().TurnState, game.Services.Cards);
+        fork.State.IsComplete.Should().BeTrue();
+        var copy = (Permanent)fork.State.CopyOf(bears);
+        KeywordsOf(copy).Should().Equal("Flying", "Vigilance");
+        Plus(copy).Should().Be(2);
+
+        await game.BeginStepAsync(StepStateType.End);
+        KeywordsOf(bears).Should().Equal("Flying", "Vigilance");
+        await game.RunTurnAsync(game.Alice, turn: 2);
+        KeywordsOf(bears).Should().BeEmpty();
+        Plus(bears).Should().Be(2);
+        KeywordsOf(copy).Should().Equal("Flying", "Vigilance");
     }
 
     [Fact]

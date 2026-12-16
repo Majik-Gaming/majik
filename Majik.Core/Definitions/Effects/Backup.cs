@@ -1,4 +1,5 @@
 using Majik.Core.CardText;
+using Majik.Core.CardText.Families;
 using Majik.Core.Counters;
 using Majik.Core.Layers;
 
@@ -23,8 +24,8 @@ public abstract partial record EffectDef
         {
             if (count <= 0) throw new ArgumentOutOfRangeException(nameof(count), count, "Backup has a positive number.");
             if (abilities.Count == 0) throw new ArgumentException("At least one ability.", nameof(abilities));
-            if (abilities.Any(a => a is not AbilityDef.Keyword { Value: null }))
-                throw new ArgumentException("Backup grants keywords without a number so far.", nameof(abilities));
+            if (abilities.Any(a => a is not AbilityDef.Keyword { Value: null } k || !BackupFamily.GrantableNames.Contains(k.Name)))
+                throw new ArgumentException("Backup requires supported combat or static keywords.", nameof(abilities));
             Count = count;
             Abilities = abilities;
         }
@@ -33,6 +34,18 @@ public abstract partial record EffectDef
 
         /// <summary>The abilities the other creature gains, in printed order.</summary>
         public Seq<AbilityDef> Abilities { get; }
+
+        // CR 702.165a: a hand-authored frame must give exactly the abilities printed below it.
+        internal bool MatchesSuffix(Seq<AbilityDef> printed, int start)
+        {
+            var next = 0;
+            for (var i = start; i < printed.Count; i++)
+            {
+                if (printed[i] is AbilityDef.Keyword { Name: Keyword } or TriggeredAbilityDef { Effect: Backup }) continue;
+                if (next == Abilities.Count || printed[i] != Abilities[next++]) return false;
+            }
+            return next == Abilities.Count;
+        }
 
         internal override string? SourceIn(DefinitionSourceWriter writer) =>
             writer.Using("Majik.Core.Layers", $"new EffectDef.Backup({DefinitionLiterals.Number(Count)}, Seq.Of<AbilityDef>("
@@ -47,7 +60,8 @@ public abstract partial record EffectDef
         {
             // CR 702.165a — "another" is another than the creature the ability is from. A creature that backs itself
             // up gains nothing, whether or not it still has the abilities.
-            var another = context.Target(0) is { } target && !ReferenceEquals(target, context.Source);
+            // CR 400.7 — the same card returned before targeting is another object.
+            var another = context.Target(0) is { } target && !ReferenceEquals(target, context.CurrentSource);
             await new PutCounters(Chosen, CounterType.PlusOnePlusOne, Count).Resolve(context).ConfigureAwait(false);
             if (another)
                 await new GrantKeywords(Chosen, new Seq<AbilityDef.Keyword>(Abilities.OfType<AbilityDef.Keyword>()),

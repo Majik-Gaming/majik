@@ -23,7 +23,7 @@ public sealed class BackupFamily : WholeLineFamily, IAbilitySourceWriter
     private static readonly WholeLineFamily[] Grantable = [new CombatKeywordFamily(), new StaticKeywordFamily()];
 
     // Every name a grantable reading can define.
-    private static readonly FrozenSet<string> GrantableNames = CombatKeywordFamily.Keywords
+    internal static readonly FrozenSet<string> GrantableNames = CombatKeywordFamily.Keywords
         .Select(keyword => char.ToUpperInvariant(keyword[0]) + keyword[1..])
         .Concat(StaticKeywordFamily.Names)
         .ToFrozenSet(StringComparer.Ordinal);
@@ -119,7 +119,7 @@ public sealed class BackupFamily : WholeLineFamily, IAbilitySourceWriter
 
     AbilitySourceCall? IAbilitySourceWriter.TryWriteAbility(AbilityDef ability, string cardName)
     {
-        if (ability is AbilityDef.Keyword { Name: EffectDef.Backup.Keyword, Value: { } value })
+        if (ability is AbilityDef.Keyword { Name: EffectDef.Backup.Keyword, Value: int value } && value > 0)
             return new AbilitySourceCall(
                 $"WithKeyword({DefinitionLiterals.Literal(EffectDef.Backup.Keyword)}, {DefinitionLiterals.Number(value)})");
         if (ability is not TriggeredAbilityDef { Effect: EffectDef.Backup backup } frame

@@ -21,6 +21,8 @@ internal sealed class EffectDefBackupCase : RecordCase<EffectDef.Backup>
     [
         () => _ = new EffectDef.Backup(0, Granted("Flying")),
         () => _ = new EffectDef.Backup(1, Granted()),
+        () => _ = new EffectDef.Backup(1, Granted("Backup")),
+        () => _ = new EffectDef.Backup(1, Granted("Ward")),
         () => _ = new EffectDef.Backup(1, Seq.Of<AbilityDef>(new AbilityDef.Keyword("Toxic") { Value = 1 })),
     ];
 }
