@@ -273,6 +273,43 @@ public sealed class ConditionalCombatRestrictionInAGameTests
         Assert.Equal(ZoneType.Graveyard, bears.Zone);
     }
 
+    // CR 509.1h: a creature that was blocked stays blocked when it becomes unblockable afterwards.
+    [Fact]
+    public async Task ACreatureThatBecomesUnblockableAfterBlocksStaysBlocked()
+    {
+        using var game = Table.New(deck: ScenarioKit.Library);
+        var infiltrator = Table.Of(game).Put("Jeskai Infiltrator");
+        var company = Put(game, game.Alice, "Grizzly Bears");
+        var blocker = Put(game, game.Bob, "Craw Wurm");
+        game.Script(game.Alice).QueueAttackers(new CombatPlan([new(infiltrator, game.Bob)]));
+        game.Script(game.Bob).QueueBlockers(new BlockPlan([new(blocker, infiltrator)]));
+        game.Script(game.Alice).QueuePriorityAt(StepStateType.DeclareBlockers, _ =>
+        {
+            Die(game, company);
+            Assert.False(CanBlock(game, blocker, infiltrator), "Alice controls no other creature now");
+            Assert.True(game.Game.Combat!.IsBlocking(blocker));
+            return PriorityAction.Pass;
+        });
+        await game.RunTurnAsync(game.Alice);
+        Assert.Equal(20, game.Bob.LifeTotal);
+    }
+
+    // CR 707.2, 614.12: a creature that enters as a copy has the copied rule, read for its own controller.
+    [Fact]
+    public async Task ACreatureThatEntersAsACopyHasTheRule()
+    {
+        using var game = new TestGame();
+        var donor = Put(game, game.Bob, "Felhide Brawler");
+        Put(game, game.Bob, "Hurloon Minotaur");
+        var foe = Put(game, game.Bob, "Grizzly Bears");
+        game.Script(game.Alice).QueueFromPile(donor);
+        var clone = (Permanent)await game.EnterAsync(game.Alice, "Clone");
+        Assert.Equal("Felhide Brawler", game.Services.Effects.Compute(clone).Name);
+        Assert.False(CanBlock(game, clone, foe), "Bob's Minotaurs are not Alice's");
+        Put(game, game.Alice, "Hurloon Minotaur");
+        Assert.True(CanBlock(game, clone, foe));
+    }
+
     // CR 508.1c, 506.4: a creature already attacking keeps attacking when its condition fails.
     [Fact]
     public async Task AnAttackStaysWhenTheConditionChangesAfterwards()
