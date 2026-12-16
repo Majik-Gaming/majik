@@ -2101,7 +2101,7 @@ draft_finish() {
         fi
         # A preparation that dies every time (not one that was stopped now and then) is told.
         # Counted for the head, whatever main it merged: a newer main does not excuse it.
-        lost=$(grep -cE "^dlost:$pr:$sha[: ]" "$STATE" 2>/dev/null)
+        lost=$(grep -cE "^dlost:$pr:${sha}[: ]" "$STATE" 2>/dev/null)
         state_put "dresume:$pr:$sha:$base"
         state_put "dlost:$pr:$sha"
         drop_job "$job"
