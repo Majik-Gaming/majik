@@ -112,6 +112,8 @@ public sealed class SpellWithNoOneToHelpTests
         using var game = Table("Mountain");
         var pump = InHand(game, "Trumpet Blast");
         var attacker = (Creature)game.Place(botAttacks ? game.Alice : game.Bob, "Raging Goblin");
+        // A creature of the bot's that is not attacking is not in the group (CR 508.1k).
+        if (!botAttacks) ((Permanent)game.Place(game.Alice, "Grizzly Bears")).Tap();
         if (!botAttacks)
             game.Script(game.Bob).QueueAttackers(new CombatPlan([new AttackerDeclaration(attacker, game.Alice)]));
 
@@ -188,12 +190,19 @@ public sealed class SpellWithNoOneToHelpTests
         spell.Zone.Should().Be(ZoneType.Graveyard);
     }
 
-    [Fact]
-    public void AnUnclassifiedSpellRemainsEligible()
+    /// <summary>An effect with an instruction the bot can't read, or with a cast trigger of its own
+    /// (cascade, CR 702.85a), is not known to be useless.</summary>
+    [Theory]
+    [InlineData("Berserk", "Hill Giant")]
+    [InlineData("Distortion Strike", "Hill Giant")]
+    [InlineData("Violent Outburst", null)]
+    // Bound with part of its text dropped, so what was bound is not all it does.
+    [InlineData("Might of Old Krosa", "Hill Giant")]
+    public void ASpellNotKnownToBeUselessRemainsEligible(string name, string? opposing)
     {
         using var game = Table("Forest");
-        game.Place(game.Bob, "Hill Giant");
-        var spell = InHand(game, "Berserk");
+        if (opposing is not null) game.Place(game.Bob, opposing);
+        var spell = InHand(game, name);
 
         EmptySpellRule.DoesNothing(game.Context(game.Alice), game.Alice, spell, free: false).Should().BeFalse();
     }
