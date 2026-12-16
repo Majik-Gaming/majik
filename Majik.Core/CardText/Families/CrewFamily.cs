@@ -24,22 +24,24 @@ public sealed partial class CrewFamily : WholeLineFamily, IAbilitySourceWriter
         Info = Info with { Item = "Majik-Gaming/majik#6450" };
     }
 
-    protected override LineReading? ReadLine(string text, CardEntity? card)
+    protected override LineReading? ReadLine(string text, CardEntity? card) =>
+        Parameters(text, card) is { } n ? new LineReading(Name, n) : null;
+
+    // The N of a line that is this family's, else null.
+    private static string? Parameters(string text, CardEntity? card)
     {
         if (card is null || !text.StartsWith("Crew ", StringComparison.Ordinal)
             || Printed().Match(LineText.Bare(text)) is not { Success: true } m
             || !LineText.HasOneFace(card) || card.Faces.Count > 0 || !IsVehicle(card)
             || LineText.UnconditionalParagraph(card, text) is null)
             return null;
-        return new LineReading(Name, m.Groups["n"].Value);
+        return m.Groups["n"].Value;
     }
-
-    private static readonly CrewFamily Reader = new();
 
     /// <summary>Whether a printed line of <paramref name="card"/> is this family's: the card is a Vehicle that its own crew
     /// ability makes a creature, so it can attack and block (CR 301.7a, 702.122a).</summary>
     internal static bool Crews(CardEntity card) =>
-        IsVehicle(card) && PrintedLines.Of(card).Any(line => Reader.ReadLine(line.RecordText, card) is not null);
+        IsVehicle(card) && PrintedLines.Of(card).Any(line => Parameters(line.RecordText, card) is not null);
 
     private static bool IsVehicle(CardEntity card)
     {
