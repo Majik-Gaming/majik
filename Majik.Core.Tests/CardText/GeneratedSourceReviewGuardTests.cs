@@ -3,6 +3,7 @@ using Majik.Core.CardData;
 using Majik.Core.CardText;
 using Majik.Core.CardText.Families;
 using Majik.Core.Combat;
+using Majik.Core.Costs;
 using Majik.Core.Rules;
 using Majik.TestSupport;
 using Microsoft.CodeAnalysis;
@@ -56,6 +57,7 @@ public sealed class GeneratedSourceReviewGuardTests(ITestOutputHelper output)
     [InlineData("new TriggerDef.EntersSelf(\"this turn\");", "string")]
     [InlineData("new TriggerDef.YourStep(\"this creature\");", "string")]
     [InlineData("new Affected.ThisObject(\"this way\");", "string")]
+    [InlineData("new CostDef.TapPermanents(1, \"creature you control gets +1/+1\");", "string")]
     public void RulesTextIsRejectedEvenIfTheWriterEmitsIt(string source, string kind) =>
         Assert.Contains(UnexpectedText(source), issue => issue.Contains(kind, StringComparison.Ordinal));
 
@@ -69,6 +71,10 @@ public sealed class GeneratedSourceReviewGuardTests(ITestOutputHelper output)
     [Fact]
     public void TheNounOfASacrificeCostIsBuilderData() =>
         Assert.Empty(UnexpectedText("new CostDef.Sacrifice(filter, 1, \"an artifact\");"));
+
+    [Fact]
+    public void TheNounOfATapCostIsBuilderData() =>
+        Assert.Empty(UnexpectedText("new CostDef.TapPermanents(2, \"artifacts and/or creatures\");"));
 
     [Fact]
     public void ASourceNounAndAKeywordOfARecordAreBuilderData() =>
@@ -123,6 +129,10 @@ public sealed class GeneratedSourceReviewGuardTests(ITestOutputHelper output)
         if (literal.Parent is ArgumentSyntax { Parent: ArgumentListSyntax { Parent: ObjectCreationExpressionSyntax created } list } noun
             && created.Type.ToString() == "CostDef.Sacrifice" && list.Arguments.IndexOf(noun) == 2)
             return Regex.IsMatch(value, "^an? [A-Za-z]+$");
+        // The noun of a tap cost likewise: words that name colors, types and subtypes, and no other.
+        if (literal.Parent is ArgumentSyntax { Parent: ArgumentListSyntax { Parent: ObjectCreationExpressionSyntax tap } taps } named
+            && tap.Type.ToString() == "CostDef.TapPermanents" && taps.Arguments.IndexOf(named) == 1)
+            return PermanentNoun.Parse(value) is not null;
         // CR 207.2c-d. A flavor word can be several words long. Check it against the card's actual
         // label, since a word count would also accept instructions such as "Draw a card".
         if (literal.Parent is AssignmentExpressionSyntax

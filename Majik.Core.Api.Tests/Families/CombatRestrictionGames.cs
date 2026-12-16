@@ -57,6 +57,13 @@ internal static class CombatRestrictionGames
         if (costs.Contains("Sacrifice an artifact", StringComparison.Ordinal)) game.Place(you, "Howling Mine");
         // Tapped: an untapped one would pay a mana of the cost before it is sacrificed (CR 601.2g).
         if (costs.Contains("Sacrifice an Island", StringComparison.Ordinal)) ((Permanent)game.Place(you, "Island")).Tap();
+        // Permanents the cost taps: as many as it prints, none with an ability that would pay mana instead.
+        if (costs.Split(", ").SingleOrDefault(part => part.StartsWith("Tap ", StringComparison.Ordinal)
+            && part.Contains(" untapped ", StringComparison.Ordinal)) is { } tap)
+        {
+            var ask = TapCostEffectProof.Ask.Of(tap);
+            for (var i = 0; i < ask.Count; i++) TapNouns.Fodder(game, you, ask.Noun, i);
+        }
     }
 
     /// <summary>The mana symbols among the printed costs ({T} is a cost that is no mana).</summary>

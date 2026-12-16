@@ -1,0 +1,5 @@
+card	line	proved by	text
+Lodestone Myr	hash	d893b5ed36059ee4	
+Lodestone Myr	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4} Artifact Creature — Myr 2/2
+Lodestone Myr	1	family:combat-keyword(trample)	Trample
+Lodestone Myr	2	family:tap-cost-effect(pump;Tap an untapped artifact you control;this;+1/+1)	Tap an untapped artifact you control: This creature gets +1/+1 until end of turn.

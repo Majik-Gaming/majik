@@ -15,6 +15,9 @@ public sealed class CostContext
 
     public ICard Card { get; }
 
+    /// <summary>Whether the same cost also taps the source with {T}, so no other part can tap it (CR 601.2h).</summary>
+    internal bool TapsSource { get; init; }
+
     public Player Owner { get; }
 
     /// <summary>The source as a permanent: an ability on the battlefield is the
