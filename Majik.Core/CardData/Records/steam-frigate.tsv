@@ -1,0 +1,4 @@
+card	line	proved by	text
+Steam Frigate	hash	b9297644496d5909	
+Steam Frigate	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Creature — Human Pirate 3/3
+Steam Frigate	1	family:conditional-combat-restriction(attack-unless;defending player controls an Island)	This creature can't attack unless defending player controls an Island.

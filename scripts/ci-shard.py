@@ -143,7 +143,8 @@ def matrix_results_errors(ci_text):
     """Every matrix leg must report its own success to build-test."""
     jobs = dict(re.findall(r"^  ([\w-]+):\n((?:    .*\n|\n)+)", ci_text, re.M))
     errors = []
-    for job, project, result in (("core-tests", "Majik.Core.Tests", "CORE_RESULTS"),
+    for job, project, result in (("script-suites", None, "SCRIPT_RESULTS"),
+                                 ("core-tests", "Majik.Core.Tests", "CORE_RESULTS"),
                                  ("api-tests", "Majik.Core.Api.Tests", "API_RESULTS"),
                                  ("bot-server-gate", None, "BOT_SERVER_RESULTS")):
         body = jobs.get(job, "")
@@ -190,7 +191,7 @@ def self_test():
                 if not any((x + ".").startswith(f"{project}.{p}.") for x in namespaces):
                     errors.append(f"{project}: prefix '{p}' of shard '{n}' matches no namespace")
         print(f"{project}: " + ", ".join(f"{n}={c} namespaces" for n, c in used.items()))
-    for name, required in (("ci.yml", ("core-tests", "api-tests", "bot-server-gate")), ("client-contract.yml", ("client-contract",))):
+    for name, required in (("ci.yml", ("script-suites", "core-tests", "api-tests", "bot-server-gate")), ("client-contract.yml", ("client-contract",))):
         ci = (ROOT / ".github" / "workflows" / name).read_text(encoding="utf-8")
         for job, body in re.findall(r"^  ([\w-]+):\n((?:    .*\n|\n)+)", ci, re.M):
             limit = re.search(r"^    timeout-minutes: (.+)$", body, re.M)

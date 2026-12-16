@@ -28,9 +28,9 @@ env:
   MAJIK_RATCHET_BASE: HEAD^1
 
 jobs:
-  # #4209: the tests run in three parallel jobs, each building only what it
+  # #4209: the tests run in parallel jobs, each building only what it
   # tests, instead of one ~11-minute job. Required checks are unchanged: the
-  # build-test job below passes only when all three pass. Within a job the test
+  # build-test job below passes only when all of them pass. Within a job the test
   # assemblies run one after another, not `dotnet test Majik.sln` in parallel:
   # on CI's low core count the parallel run intermittently deadlocked
   # (sync-over-async thread-pool starvation), hanging to the timeout.
@@ -53,12 +53,109 @@ jobs:
   # prints its time against the limit (JOB_LIMIT_MIN repeats timeout-minutes, and
   # `ci-shard.py --self-test` fails when they differ).
   # #6111: the engine shard took up to 99% of 12 minutes (build 2.5-3.5 min, the
-  # tests 3.5-5 min, the script checks below 2-3 min), api-tests (rest) up to
-  # 95% of 15. The engine tests are split in two by top-level namespace
-  # (engine-mechanics, engine) and the script checks, which need no test run of
-  # their own, run in the smallest leg (factories); api-tests (rest) is split in
-  # two (catalog, rest). .github/workflows/ci-slow-legs.yml finds a leg over 70%
-  # on main, and build-test's summary says which leg a time limit ended.
+  # tests 3.5-5 min, the script checks then run here 2-3 min), api-tests (rest)
+  # up to 95% of 15. The engine tests are split in two by top-level namespace
+  # (engine-mechanics, engine) and api-tests (rest) in two (catalog, rest).
+  # .github/workflows/ci-slow-legs.yml finds a leg over 70% on main, and
+  # build-test's summary says which leg a time limit ended.
+
+  # #6130: the script suites have their own job, with no engine build before
+  # them. In a core-tests leg they followed a 3 minute build and took 7 m 43 s,
+  # and the leg was cancelled at its limit before its tests ran. They start no
+  # testhost. The shepherd suite takes about 5 minutes alone and grows, so it is
+  # a leg of its own; "other" is every other suite. A new script suite goes into
+  # one of the two legs.
+  script-suites:
+    name: script-suites (${{ matrix.leg }})
+    # One output per leg, as for the test jobs below.
+    outputs:
+      shepherd: ${{ steps.passed.outputs.shepherd }}
+      other: ${{ steps.passed.outputs.other }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    env:
+      JOB_LIMIT_MIN: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - leg: shepherd
+          - leg: other
+    permissions:
+      contents: read
+    steps:
+      - name: Job start
+        run: echo "JOB_START=$(date +%s)" >> "$GITHUB_ENV"
+
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2 # HEAD^1, for MAJIK_RATCHET_BASE
+
+      - name: Pull request shepherd script
+        if: matrix.leg == 'shepherd'
+        # #5369 — tools/pr-shepherd.sh against canned GraphQL answers, and that it
+        # still knows every job of this workflow.
+        run: tools/pr-shepherd.tests.sh
+
+      # The codemod self-test is the one suite that builds anything: its own
+      # small project.
+      - name: Setup .NET
+        if: matrix.leg == 'other'
+        uses: actions/setup-dotnet@v6
+        env:
+          DOTNET_INSTALL_DIR: ${{ runner.tool_cache }}/dotnet
+        with:
+          global-json-file: global.json
+
+      - name: NuGet cache
+        if: matrix.leg == 'other'
+        uses: actions/cache@v6
+        with:
+          path: ~/.nuget/packages
+          key: nuget-${{ github.job }}-${{ runner.os }}-${{ hashFiles('**/*.csproj', 'Directory.Packages.props', 'global.json') }}
+          restore-keys: nuget-${{ github.job }}-${{ runner.os }}-
+
+      - name: Row merge of the generated tables
+        if: matrix.leg == 'other'
+        # #4869 — the merge driver's own checks (scripts/merge-rows.py).
+        run: python3 scripts/merge-rows.py --self-test
+
+      - name: Pull request refresh script
+        if: matrix.leg == 'other'
+        # #4925 — tools/pr-refresh.sh against a throwaway repository, and that
+        # it still knows every generated table and generator test.
+        run: tools/pr-refresh.tests.sh
+
+      - name: Codemod harness self-test
+        if: matrix.leg == 'other'
+        # #5367: scripts/codemod, every rewrite over its fixtures (before, after,
+        # skips, CRLF and byte order mark, a second run that changes nothing) and
+        # the runner's own tests. Builds its own small project; no engine build.
+        run: dotnet run --project scripts/codemod --configuration Release -- --self-test
+
+      - name: Test shard layout
+        # #5261 — scripts/ci-shards.json against the test sources and this file.
+        # #6171 — tools/covering-tests.tsv against the test sources, its bounds and the
+        # replay of red heads (scripts/covering-tests.py --self-test; offline, no build).
+        if: matrix.leg == 'other'
+        run: |
+          python3 scripts/ci-shard.py --self-test
+          python3 scripts/ci-job-summary.py --self-test
+          python3 scripts/ci-slow-legs.py --self-test
+          python3 scripts/ci-rules-map.py --self-test
+          python3 scripts/covering-tests.py --self-test
+
+      - name: Catalog publication and status page fixtures
+        if: matrix.leg == 'other'
+        run: node --test tools/status-page/*.test.mjs
+
+      - name: Job time
+        if: always()
+        run: python3 scripts/ci-job-summary.py duration "script-suites (${{ matrix.leg }})" "$JOB_START" "$JOB_LIMIT_MIN" "${{ job.status }}" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Report the passing leg
+        id: passed
+        run: echo "${{ matrix.leg }}=success" >> "$GITHUB_OUTPUT"
 
   core-tests:
     name: core-tests (${{ matrix.shard }})
@@ -108,46 +205,6 @@ jobs:
         if: matrix.shard == 'factories'
         # #5974 — check the ceiling here. The scheduled job lowers allowances.
         run: python3 scripts/banned-api-baseline.py --check
-
-      - name: Row merge of the generated tables
-        if: matrix.shard == 'factories'
-        # #4869 — the merge driver's own checks (scripts/merge-rows.py).
-        run: python3 scripts/merge-rows.py --self-test
-
-      - name: Pull request refresh script
-        if: matrix.shard == 'factories'
-        # #4925 — tools/pr-refresh.sh against a throwaway repository, and that
-        # it still knows every generated table and generator test.
-        run: tools/pr-refresh.tests.sh
-
-      - name: Pull request shepherd script
-        if: matrix.shard == 'factories'
-        # #5369 — tools/pr-shepherd.sh against canned GraphQL answers, and that it
-        # still knows every job of this workflow.
-        run: tools/pr-shepherd.tests.sh
-
-      - name: Codemod harness self-test
-        if: matrix.shard == 'factories'
-        # #5367: scripts/codemod, every rewrite over its fixtures (before, after,
-        # skips, CRLF and byte order mark, a second run that changes nothing) and
-        # the runner's own tests. Builds its own small project; no engine build.
-        run: dotnet run --project scripts/codemod --configuration Release -- --self-test
-
-      - name: Test shard layout
-        # #5261 — scripts/ci-shards.json against the test sources and this file.
-        # #6171 — tools/covering-tests.tsv against the test sources, its bounds and the
-        # replay of red heads (scripts/covering-tests.py --self-test; offline, no build).
-        if: matrix.shard == 'factories'
-        run: |
-          python3 scripts/ci-shard.py --self-test
-          python3 scripts/ci-job-summary.py --self-test
-          python3 scripts/ci-slow-legs.py --self-test
-          python3 scripts/ci-rules-map.py --self-test
-          python3 scripts/covering-tests.py --self-test
-
-      - name: Catalog publication and status page fixtures
-        if: matrix.shard == 'factories'
-        run: node --test tools/status-page/*.test.mjs
 
       - name: Test Majik.Core.Tests
         run: |
@@ -567,8 +624,9 @@ jobs:
         run: echo "${{ matrix.leg }}=success" >> "$GITHUB_OUTPUT"
 
   build-test:
-    # The required check: passes only when every test job passed.
-    needs: [core-tests, api-tests, bot-server-gate]
+    # The required check: passes only when the script suites and every test job
+    # passed; a failed, cancelled or skipped one fails it.
+    needs: [script-suites, core-tests, api-tests, bot-server-gate]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -582,17 +640,19 @@ jobs:
       - name: Every test job passed
         env:
           RESULTS: ${{ join(needs.*.result, ' ') }}
+          SCRIPT_RESULTS: ${{ toJSON(needs.script-suites.outputs) }}
           CORE_RESULTS: ${{ toJSON(needs.core-tests.outputs) }}
           API_RESULTS: ${{ toJSON(needs.api-tests.outputs) }}
           BOT_SERVER_RESULTS: ${{ toJSON(needs.bot-server-gate.outputs) }}
         run: |
-          echo "core-tests api-tests bot-server-gate: $RESULTS"
-          [ "$RESULTS" = 'success success success' ] || exit 1
+          echo "script-suites core-tests api-tests bot-server-gate: $RESULTS"
+          [ "$RESULTS" = 'success success success success' ] || exit 1
+          echo "Script suite leg results: $SCRIPT_RESULTS"
           echo "Core leg results: $CORE_RESULTS"
           echo "API leg results: $API_RESULTS"
           echo "Bot, server and guards leg results: $BOT_SERVER_RESULTS"
           all_passed() { jq -es --argjson count "$2" 'length == 1 and (.[0] | length == $count and all(.[]; . == "success"))' <<<"$1" >/dev/null; }
-          all_passed "$CORE_RESULTS" 4 && all_passed "$API_RESULTS" 4 && all_passed "$BOT_SERVER_RESULTS" 9
+          all_passed "$SCRIPT_RESULTS" 2 && all_passed "$CORE_RESULTS" 4 && all_passed "$API_RESULTS" 4 && all_passed "$BOT_SERVER_RESULTS" 9
 
       - uses: actions/checkout@v7
         if: failure() || cancelled()

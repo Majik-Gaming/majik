@@ -2,6 +2,8 @@ using Majik.Core.Abilities;
 using Majik.Core.CardData.Adventures;
 using Majik.Core.CardData.Definitions;
 using Majik.Core.Cards;
+using Majik.Core.CardText;
+using Majik.Core.CardText.Families;
 using Majik.Core.Cards.Types;
 using Majik.Core.Effects;
 using Majik.Core.Game;
@@ -39,22 +41,11 @@ namespace Majik.Core.CardData.Factories;
 ///   via <see cref="CardDefinitionLoader.FromEmbeddedResource"/> +
 ///   <see cref="CardDefinitionFactory.Build"/> — same posture as
 ///   <see cref="BrazenBorrowerFactory"/> / <see cref="HazoretTheFerventFactory"/>
-///   (the JSON ability schema does not express predicate-mode combat
-///   restrictions or the Adventure half, so those are layered on here).
+///   (the JSON ability schema does not express the restriction or the
+///   Adventure half, so those are layered on here).
 /// - <b>"This creature can't attack unless you control a 1/1 creature"
-///   (CR 508.1c)</b>: a self-scoped predicate-mode
-///   <c>RuleEffects.Cant</c>
-///   (<see cref="CombatRestriction.CannotAttack"/>). The predicate matches
-///   only when the queried creature IS Lovestruck Beast and trips while the
-///   controller does NOT control any 1/1 creature ("can't attack unless you
-///   control a 1/1" == "is restricted while you control no 1/1"). "1/1" reads
-///   effective P/T (<see cref="Creature.Power"/> / <see cref="Creature.Toughness"/>)
-///   on the live battlefield, so the lock lifts the instant a 1/1 (e.g. the
-///   Heart's Desire token) is under the controller's control. Gated on
-///   Lovestruck Beast being on the battlefield (CR 603.6e). Same predicate-mode
-///   self-scoped shape as <see cref="HazoretTheFerventFactory"/>'s
-///   can't-attack-or-block. Registered only when a
-///   <see cref="ContinuousEffectsService"/> is supplied.
+///   (CR 508.1c)</b>: the rule of <see cref="CardText.Families.ConditionalCombatRestrictionFamily"/>,
+///   registered only when a <see cref="ContinuousEffectsService"/> is supplied.
 /// - <b>Heart's Desire Adventure half (CR 715)</b>: attached as an
 ///   <see cref="AdventureSpec"/>. The cast flow
 ///   (<see cref="Costs.AdventureAlternativeCost"/> + <see cref="SpellCastFlow"/>)
@@ -78,10 +69,6 @@ namespace Majik.Core.CardData.Factories;
 ///   registers the can't-attack-unless restriction.
 ///
 /// ## Deferred (v1 gaps)
-/// - <b>Bot attack planner</b>: the heuristic bot does not yet read the
-///   <see cref="CombatRestriction"/> when proposing attackers; the engine
-///   rejects any illegal declaration the predicate catches (same posture as
-///   Hazoret the Fervent / Ensnaring Bridge).
 /// - <b>Heart's Desire token ETB bus event</b>: the no-target resolve path
 ///   mints the token via the raw (zones == null) <see cref="TokenFactory"/>
 ///   route — the Adventure <see cref="AdventureSpec.BuildDefinition"/> closure
@@ -98,6 +85,8 @@ public static class LovestruckBeastFactory
     public const string PrintedManaCost = "{2}{G}";
     public const int Power = 5;
     public const int Toughness = 5;
+
+    private const string RestrictionText = "This creature can't attack unless you control a 1/1 creature.";
 
     public const string AdventureName = "Heart's Desire";
     public const string AdventureManaCost = "{G}";
@@ -139,38 +128,13 @@ public static class LovestruckBeastFactory
                 $"Expected '{CardName}' to materialise as a Creature but got "
                 + $"'{built.GetType().Name}'.");
         }
-        Permanent source = card;
-
-        // ----------------------------------------------------------------
-        // "This creature can't attack unless you control a 1/1 creature."
-        // CR 508.1c.
-        //
-        // Predicate-mode RuleEffects.Cant, self-scoped: the predicate
-        // matches only when the queried creature IS Lovestruck Beast, and
-        // trips (imposes CannotAttack) while the controller controls NO 1/1
-        // creature ("can't attack unless you control a 1/1" == "restricted
-        // while you control no 1/1"). "1/1" reads effective P/T live every
-        // validation pass, so a 1/1 entering (e.g. the Heart's Desire token)
-        // lifts the restriction immediately.
-        //
-        // "you" — Lovestruck Beast's controller (CR 109.5). Gate: only active
-        // while Lovestruck Beast is on the battlefield (CR 603.6e).
-        // ----------------------------------------------------------------
+        // CR 508.1c — "This creature can't attack unless you control a 1/1 creature." is the printed-line family's one rule:
+        // an ability of the creature, so it is lost with its abilities and counts an animated 1/1.
         if (continuousEffects != null)
-        {
-            bool CannotAttackNow(Permanent queried)
-            {
-                if (!ReferenceEquals(queried, source)) return false; // self-scoped
-                var ctrl = source.Controller;
-                if (ctrl == null) return true; // no controller → no 1/1 control → locked
-                return !ControlsAOneOne(ctrl);
-            }
-
-            continuousEffects.Register(RuleEffects.StaticCant(
-                card,
-                CombatRestriction.CannotAttack,
-                CannotAttackNow));
-        }
+            ConditionalCombatRestrictionFamily.Give(
+                new LineReading(ConditionalCombatRestrictionFamily.FamilyName, "attack-unless;you control a 1/1 creature",
+                    Self: "This creature"),
+                entity: null, card, continuousEffects, lineNumber: 1, RestrictionText);
 
         // ----------------------------------------------------------------
         // CR 715 — attach the Heart's Desire Adventure half for the cast
@@ -186,16 +150,6 @@ public static class LovestruckBeastFactory
 
         return card;
     }
-
-    /// <summary>
-    /// CR 109.5 / CR 208.2 — does <paramref name="controller"/> control a 1/1
-    /// creature? Reads effective P/T (<see cref="Creature.Power"/> /
-    /// <see cref="Creature.Toughness"/>) on the controller's battlefield.
-    /// </summary>
-    private static bool ControlsAOneOne(Player controller)
-        => controller.Zones.Battlefield.GetCards()
-            .OfType<Creature>()
-            .Any(c => c.Power == 1 && c.Toughness == 1);
 
     /// <summary>
     /// Build the standalone Heart's Desire <see cref="SpellDefinition"/> — no

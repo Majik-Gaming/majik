@@ -1,0 +1,4 @@
+card	line	proved by	text
+Red Cliffs Armada	hash	e64af99b8e24e132	
+Red Cliffs Armada	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{U} Creature — Human Soldier 5/4
+Red Cliffs Armada	1	family:conditional-combat-restriction(attack-unless;defending player controls an Island)	This creature can't attack unless defending player controls an Island.

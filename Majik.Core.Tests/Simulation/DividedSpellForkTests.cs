@@ -244,19 +244,22 @@ public class DividedSpellForkTests
     }
 
     [Fact]
-    public async Task TargetOutsideSelectedSeats_IsReportedWithoutRetainingThePlayer()
+    public async Task ASpellTargetOutsideTheGame_IsReportedWithoutRetainingThePlayer()
     {
         using var live = new TestGame(carol: new());
         var shock = live.Place(live.Alice, "Shock", ZoneType.Hand);
         live.AddMana(live.Alice, "R");
-        (await live.CastAsync(live.Alice, shock, live.Carol)).Should().BeTrue();
+        Assert.True(await live.CastAsync(live.Alice, shock, live.Carol));
+        // Even with every seat present, a supplied stack can name a player of another game.
+        var other = GameBuilder.BuildDetached("Visitor");
+        Assert.IsType<Spell>(live.Services.Stack.Top).ChosenTargets[0] = other.Players[0];
 
-        var (copy, state) = GameBuilder.BuildCopy([live.Alice, live.Bob], live.Services.Stack);
+        var (copy, state) = GameBuilder.BuildCopy(live.Players, live.Services.Stack, cards: live.Services.Cards);
 
         state.StackCopyIssues.Should().Equal(new StackCopyIssue(0, live.Services.Stack.TopEntryId!.Value,
             StackCopyKind.Spell, StackCopyReason.MissingSpellProgram | StackCopyReason.UnmappedOperand));
         state.IncompleteStackEntryCount.Should().Be(1);
-        GameGraph.Of(copy).SharedWith(GameGraph.Of(live.Game)).Should().BeEmpty();
+        GameGraph.Of(copy).SharedWith(GameGraph.Of(live.Game, other)).Should().BeEmpty();
     }
 
     [Fact]

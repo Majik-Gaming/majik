@@ -45,6 +45,7 @@ public sealed class GeneratedSourceReviewGuardTests(ITestOutputHelper output)
     [InlineData("var line = $\"Flying {answer}\";", "interpolated string")]
     [InlineData("definition.WithAbility(new EquipDef(\"Equip {1}\"));", "string")]
     [InlineData("new CostDef.Sacrifice(filter, 1, \"a creature you control with power 2 or less\");", "string")]
+    [InlineData("ObjectFilter.HasKeyword(\"Flying and a whole sentence.\");", "string")]
     [InlineData("new TriggerDef.EntersSelf(\"When this creature enters\");", "string")]
     [InlineData("new Affected.ThisObject(\"this creature gets +1/+1\");", "string")]
     [InlineData("new AbilityDef.Keyword(\"Flying until end of turn.\");", "string")]
@@ -156,6 +157,7 @@ public sealed class GeneratedSourceReviewGuardTests(ITestOutputHelper output)
             ("Grant", > 0) when member.Expression is IdentifierNameSyntax { Identifier.ValueText: "EffectDef" }
                 => KeywordNames.All.Contains(value, StringComparer.Ordinal) || IsProtection(value),
             ("Target", 0) => value == "target creature",
+            // The keyword a filter asks for is the keyword's name, as the reader holds it.
             ("HasKeyword", 0) when member.Expression is IdentifierNameSyntax { Identifier.ValueText: "ObjectFilter" }
                 => KeywordNames.All.Contains(value, StringComparer.OrdinalIgnoreCase),
             (_, 1) when member.Expression is IdentifierNameSyntax { Identifier.ValueText: "CardDefinition" }
@@ -185,27 +187,56 @@ public sealed class GeneratedSourceReviewGuardTests(ITestOutputHelper output)
         // the bulk selection used for new work without running the generator over old cards every PR.
         var rows = pool.Where(card => NewCards.AwaitsDefinition(card.Name)).ToArray();
         Assert.NotEmpty(rows);
+        // A scan of every card is what this selection avoids. About a third of the pool awaits a definition.
+        Assert.True(rows.Length <= pool.Count / 2,
+            $"The refusal scan covers {rows.Length:N0} of {pool.Count:N0} cards; it should read only those that await a definition.");
+        // The scan averages about 40 KB per card since the triggered frame (#6365).
+        const long averageBudget = 64L * 1024;
+        const long singleCardBudget = 256L * 1024;
+        // A first read can also initialize shared readers. The largest first read was about 8 MiB.
+        const long firstReadBudget = 16L * 1024 * 1024;
         _ = DefinitionGenerator.Generate(rows[0]); // Initialize the generator's indexes outside the scan budget.
         var before = GC.GetAllocatedBytesForCurrentThread();
+        var largestRead = 0L;
+        var largestReadCard = rows[0].Name;
         var refused = 0;
         var missing = new List<string>();
+        var largeReads = new List<CardEntity>();
         foreach (var row in rows)
         {
+            var beforeRead = GC.GetAllocatedBytesForCurrentThread();
             var result = DefinitionGenerator.Generate(row);
+            var readBytes = GC.GetAllocatedBytesForCurrentThread() - beforeRead;
+            if (readBytes > singleCardBudget)
+                largeReads.Add(row);
+            if (readBytes > largestRead)
+            {
+                largestRead = readBytes;
+                largestReadCard = row.Name;
+            }
             if (result.Card is not null) continue;
             refused++;
             if (result.Refusals.Count == 0 || result.Refusals.Any(string.IsNullOrWhiteSpace))
                 missing.Add(row.Name);
         }
         var allocated = GC.GetAllocatedBytesForCurrentThread() - before;
-        // About 274 MiB for 10,260 candidates. Leave room for pool growth while
-        // catching a return to a generator pass over all 32,699 cards.
-        const long allocationBudget = 384L * 1024 * 1024;
         output.WriteLine($"{rows.Length:N0} cards, {refused:N0} refused, {allocated:N0} bytes allocated during the generator scan.");
+        output.WriteLine($"Largest first generator read: {largestRead:N0} bytes for {largestReadCard}.");
         Assert.True(refused > 0, "The generator scan must exercise refusal paths.");
         Assert.True(missing.Count == 0, "The definition generator refused these cards without a non-empty reason: "
             + string.Join(", ", missing.Take(20)));
-        Assert.True(allocated <= allocationBudget,
-            $"Definition refusal scan allocated {allocated:N0} bytes (budget {allocationBudget:N0}).");
+        Assert.True(largestRead <= firstReadBudget,
+            $"The first scan read of {largestReadCard} allocated {largestRead:N0} bytes (first-read budget {firstReadBudget:N0}).");
+        // Re-read only the outliers so shared initialization does not mask a card's recurring cost.
+        foreach (var row in largeReads)
+        {
+            var beforeRead = GC.GetAllocatedBytesForCurrentThread();
+            _ = DefinitionGenerator.Generate(row);
+            var readBytes = GC.GetAllocatedBytesForCurrentThread() - beforeRead;
+            Assert.True(readBytes <= singleCardBudget,
+                $"Re-reading {row.Name} allocated {readBytes:N0} bytes (single-card budget {singleCardBudget:N0}).");
+        }
+        Assert.True(allocated <= averageBudget * rows.Length,
+            $"The definition refusal scan averaged {(double)allocated / rows.Length:N0} bytes per card (budget {averageBudget:N0}).");
     }
 }

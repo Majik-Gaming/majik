@@ -1,0 +1,4 @@
+card	line	proved by	text
+Hammerhead Shark	hash	50072eb343e6b421	
+Hammerhead Shark	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Creature — Shark 2/3
+Hammerhead Shark	1	family:conditional-combat-restriction(attack-unless;defending player controls an Island)	This creature can't attack unless defending player controls an Island.

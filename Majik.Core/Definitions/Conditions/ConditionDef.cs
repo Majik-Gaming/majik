@@ -31,6 +31,25 @@ public abstract record ConditionDef : IDefinitionData
         internal override ObjectFilter AsFilter() => ObjectFilter.YouHaveMaxSpeed;
     }
 
+    /// <summary>"You're poisoned" (CR 122.1f): a poison counter. Also asked of the defending player.</summary>
+    public sealed record YouArePoisoned : ConditionDef
+    {
+        internal override ObjectFilter AsFilter() => ObjectFilter.YouArePoisoned;
+    }
+
+    /// <summary>"You're the monarch" (CR 724). Also asked of the defending player.</summary>
+    public sealed record YouAreTheMonarch : ConditionDef
+    {
+        internal override ObjectFilter AsFilter() => ObjectFilter.YouAreTheMonarch;
+    }
+
+    /// <summary>"There is a Mountain on the battlefield", "there's another creature on the battlefield": some permanent of any
+    /// player matches <paramref name="Filter"/>. <paramref name="Contracted"/> is the printed "there's".</summary>
+    public sealed record ThereIsOnTheBattlefield(ObjectFilter Filter, bool Contracted) : ConditionDef
+    {
+        internal override ObjectFilter AsFilter() => ObjectFilter.OnTheBattlefield(Filter);
+    }
+
     /// <summary>"You control three or more artifacts."</summary>
     public sealed record YouControlAtLeast(int Count, ObjectFilter Filter) : ConditionDef
     {
@@ -38,8 +57,9 @@ public abstract record ConditionDef : IDefinitionData
     }
 
     /// <summary>"You control a Vampire", "you control another Giant": <paramref name="Filter"/> names the permanent,
-    /// with "another" as part of it (CR 109.5).</summary>
-    public sealed record YouControl(ObjectFilter Filter) : ConditionDef
+    /// with "another" as part of it (CR 109.5). <paramref name="ArticleEach"/> is the printed "a Knight or a Soldier",
+    /// where each alternative has its article.</summary>
+    public sealed record YouControl(ObjectFilter Filter, bool ArticleEach = false) : ConditionDef
     {
         internal override ObjectFilter AsFilter() => ObjectFilter.YouControlA(Filter);
     }

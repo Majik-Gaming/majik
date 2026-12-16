@@ -1,0 +1,4 @@
+card	line	proved by	text
+Desperate Castaways	hash	6bb4e530acdf7006	
+Desperate Castaways	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Creature — Human Pirate 2/3
+Desperate Castaways	1	family:conditional-combat-restriction(attack-unless;you control an artifact)	This creature can't attack unless you control an artifact.

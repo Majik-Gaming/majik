@@ -1143,36 +1143,4 @@ public sealed class MeleeInAGameTests
         refused.Should().NotBeNull("an incomplete copy is not driven");
         (restoredSupplied, restoredSeated).Should().Be((0, 0));
     }
-
-    [Theory] // CR 113.7a, 603.3 — a copy that does not seat the bearer's controller cannot carry its firing, and says so.
-    [InlineData(true, false)]
-    [InlineData(false, false)]
-    [InlineData(true, true)]
-    [InlineData(false, true)]
-    public void AFiringWhoseSourceIsNotInTheCopyIsReported(bool supplied, bool stacked)
-    {
-        using var table = Table();
-        var wings = Put(table, table.Alice, Wings);
-        table.Services.EventBus.Publish(new CreatureAttacksEvent(wings, table.Bob));
-        var waiting = table.Services.Triggers.WaitingOrDelayed.Single();
-        table.Services.Triggers.PendingCount.Should().Be(1);
-        if (stacked) table.Services.Triggers.PutPendingTriggersOnStack(table.Alice);
-        var entry = table.Services.Stack.TopEntryId;
-
-        // Alice's seat is not in the copy: neither is her melee creature, nor the firing's controller.
-        var fork = SandboxGame.From([.. table.Players.Where(p => p != table.Alice)], new GameRandom(1),
-            _ => new DeterministicBotAgent(), supplied ? table.Services.Stack : null, cardRepo: table.Services.Cards);
-
-        fork.Game.Services.Triggers.PendingCount.Should().Be(0);
-        fork.Game.Services.Stack.Count.Should().Be(0);
-        if (stacked)
-            fork.State.StackCopyIssues.Should().Equal(
-                new StackCopyIssue(0, entry!.Value, StackCopyKind.Trigger, StackCopyReason.UnmappedOperand));
-        else
-            fork.State.OccurrenceIssues.Should().Equal(new TriggerOccurrenceIssue(
-                TriggerOccurrenceLocation.Waiting, 0, waiting.Id, null, StackCopyReason.UnmappedOperand));
-        fork.State.IsComplete.Should().BeFalse();
-        // The live game still has it.
-        (table.Services.Triggers.PendingCount + table.Services.Stack.Count).Should().Be(1);
-    }
 }

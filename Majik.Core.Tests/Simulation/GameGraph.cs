@@ -40,8 +40,9 @@ internal sealed class GameGraph
         {
             var (o, path, inside) = queue.Dequeue();
             var t = o.GetType();
-            // An empty array cannot change.
-            if (IsPlainValue(t) || o is ICardRepository or Array { Length: 0 } || IsComparer(t)) continue;
+            // An empty array cannot change, nor can an empty immutable list, which every
+            // game shares the one instance of.
+            if (IsPlainValue(t) || o is ICardRepository or Array { Length: 0 } || IsComparer(t) || IsEmptyImmutableList(o, t)) continue;
 
             if (SimRebinder.Classify(t) == SimRebinder.Kind.Leaf)
             {
@@ -183,6 +184,10 @@ internal sealed class GameGraph
             foreach (var f in c.GetFields(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly))
                 yield return f;
     }
+
+    private static bool IsEmptyImmutableList(object o, Type t) =>
+        t.IsGenericType && t.GetGenericTypeDefinition() == typeof(System.Collections.Immutable.ImmutableList<>)
+        && ((System.Collections.ICollection)o).Count == 0;
 
     private static bool IsComparer(Type t) =>
         t.Namespace?.StartsWith("System", StringComparison.Ordinal) == true
