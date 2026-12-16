@@ -1,0 +1,4 @@
+card	line	proved by	text
+Gibbering Hyenas	hash	73177c04736ead74	
+Gibbering Hyenas	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Creature — Hyena 3/2
+Gibbering Hyenas	1	family:blocking-pair(block;black creatures)	This creature can't block black creatures.

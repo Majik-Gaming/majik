@@ -56,6 +56,8 @@ internal sealed class DefinitionSourceWriter(string cardName)
             ObjectFilter.WithCounters { Kind: null } => "ObjectFilter.HasCounters()",
             ObjectFilter.WithCounters { Kind: { } kind } => Using("Majik.Core.Counters",
                 $"ObjectFilter.HasCounters({Families.PutCountersEffectFamily.SourceOf(kind)})"),
+            ObjectFilter.LowerPowerThanSource => "ObjectFilter.PowerLessThanSource",
+            ObjectFilter.HigherPowerThanSource => "ObjectFilter.PowerGreaterThanSource",
             ObjectFilter.PowerCompared p =>
                 $"ObjectFilter.PowerAt{(p.AtLeast ? "Least" : "Most")}({DefinitionLiterals.Number(p.Value)})",
             _ => null,

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Orcish Veteran	hash	c68b3b74eac069cf	
+Orcish Veteran	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Creature — Orc 2/2
+Orcish Veteran	1	family:blocking-pair(block;white creatures with power 2 or greater)	This creature can't block white creatures with power 2 or greater.
+Orcish Veteran	2	family:self-keyword-grant({R};First strike)	{R}: This creature gains first strike until end of turn.
