@@ -2,6 +2,8 @@ using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Counters;
 using Majik.Core.Effects;
+using Majik.Core.Players;
+using Majik.Core.Simulation;
 
 namespace Majik.Core.Keywords;
 
@@ -18,6 +20,10 @@ public static class UndyingFactory
         ArgumentNullException.ThrowIfNull(source);
         var controller = source.Controller ?? source.Owner
             ?? throw new InvalidOperationException("Undying source must have a controller or owner");
-        return ReturnOnDeath.Build(source, controller, Keyword, CounterType.PlusOnePlusOne, replacements);
+        return BuildFor(source, controller, replacements);
     }
+
+    internal static TriggeredAbility BuildFor(Permanent source, Player controller,
+        ReplacementBus? replacements = null, TriggerIdentity? restored = null) =>
+        ReturnOnDeath.Build(source, controller, Keyword, CounterType.PlusOnePlusOne, replacements, restored);
 }

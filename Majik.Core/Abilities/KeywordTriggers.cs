@@ -42,6 +42,8 @@ public static class KeywordTriggers
                 static (p, c, value, id) => Renown.Build(p, c, value!.Value, id)), // CR 702.112a
             [Fabricate.Keyword] = new(null, OnAnyPermanent: true, Fabricate.Build,
                 static (p, c, value, id) => Fabricate.Build(p, c, value!.Value, id)), // CR 702.123a
+            [UndyingFactory.Keyword] = new(static (p, c) => UndyingFactory.BuildFor(p, c), OnAnyPermanent: true,
+                BuildRestoring: static (p, c, _, id) => UndyingFactory.BuildFor(p, c, restored: id)), // CR 702.93a
             ["Ingest"] = new(Ingest.Build, OnAnyPermanent: false,
                 BuildRestoring: static (p, c, _, id) => Ingest.Build(p, c, id)), // CR 702.115a
         }.ToFrozenDictionary(StringComparer.OrdinalIgnoreCase);

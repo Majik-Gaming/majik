@@ -51,13 +51,6 @@ public static class KeywordMarkers
     /// <summary>True for a numbered keyword that works from its markers.</summary>
     internal static bool IsNumbered(string keyword) => Numbered.Contains(keyword);
 
-    /// <summary>Keywords whose triggered ability the keyword binder builds
-    /// for a creature (CR 702.108 prowess, 702.93 undying, 702.74b evoke).</summary>
-    private static readonly HashSet<string> TriggerBuiltByBinder = new(StringComparer.OrdinalIgnoreCase)
-    {
-        "Prowess", "Undying", "Evoke",
-    };
-
     /// <summary>True when an engine reader enforces <paramref name="keyword"/>
     /// from its marker on any card. "Hexproof from [quality]" counts
     /// (CR 702.11d-e).</summary>
@@ -77,7 +70,8 @@ public static class KeywordMarkers
         || string.Equals(keyword, CombatDeclarationRules.CantBlockAloneKeyword, StringComparison.OrdinalIgnoreCase);
 
     /// <summary>The keywords the binder builds a triggered ability for.</summary>
-    public static bool IsBuiltByBinder(string keyword) => TriggerBuiltByBinder.Contains(keyword);
+    public static bool IsBuiltByBinder(string keyword) =>
+        KeywordTriggers.Has(keyword) || string.Equals(keyword, Keywords.EvokeFactory.Keyword, StringComparison.OrdinalIgnoreCase);
 
     /// <summary>The keywords that work from their marker on any card.</summary>
     public static IReadOnlyCollection<string> ReadFromMarkerKeywords => ReadFromMarker;
