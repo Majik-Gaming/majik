@@ -1,0 +1,5 @@
+card	line	proved by	text
+Twinblade Slasher	hash	702dbac083764962	
+Twinblade Slasher	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G} Creature — Elf Warrior 1/1
+Twinblade Slasher	1	family:wither(this)	Wither
+Twinblade Slasher	2	family:pump-until-end-of-turn(limited-self;2;2;{1}{G})	{1}{G}: This creature gets +2/+2 until end of turn. Activate only once each turn.

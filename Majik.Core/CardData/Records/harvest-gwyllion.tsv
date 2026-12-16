@@ -1,0 +1,4 @@
+card	line	proved by	text
+Harvest Gwyllion	hash	0543cc9b0cc55b13	
+Harvest Gwyllion	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W/B}{W/B} Creature — Hag 2/4
+Harvest Gwyllion	1	family:wither(this)	Wither
