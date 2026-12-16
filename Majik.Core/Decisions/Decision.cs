@@ -155,6 +155,8 @@ public sealed record DecisionContext(DecisionReason Reason, string Prompt = "")
     internal bool OpponentChooses { get; init; }
 
     internal string? EarlierEntryChoices { get; init; }
+    // Two instances of a keyword may ask the same question for the same entrant.
+    internal object? EntryOccurrence { get; init; }
     private readonly string? _sourceName;
 
     /// <summary>The name of what asks: <see cref="Source"/>'s unless given.</summary>

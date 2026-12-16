@@ -226,7 +226,7 @@ internal sealed class EntryBatch(EntryAnswers given)
 internal sealed class EntryAnswers
 {
     private sealed record Given(Player Chooser, ICard Entrant, Type Kind, DecisionReason Reason, string? Source,
-        object? Answer, IReadOnlyList<string>? Options);
+        object? Occurrence, object? Answer, IReadOnlyList<string>? Options);
 
     internal Action? RejoinMoves { get; set; }
     internal Dictionary<object, EntryBatch.ReplacementResult>? Replacements { get; set; }
@@ -244,14 +244,15 @@ internal sealed class EntryAnswers
 
     public void Note(Decision decision, ICard entrant, object? answer) =>
         _given.Add(new(decision.For, entrant, decision.GetType(), decision.Context.Reason, decision.Context.SourceName,
-            answer, (decision as ChooseOption)?.Options));
+            decision.Context.EntryOccurrence, answer, (decision as ChooseOption)?.Options));
 
     public bool TryKeep<T>(Decision<T> decision, ICard entrant, out T answer)
     {
         answer = default!;
         var index = _earlier.FindIndex(given => ReferenceEquals(given.Chooser, decision.For)
             && ReferenceEquals(given.Entrant, entrant) && given.Kind == decision.GetType()
-            && given.Reason == decision.Context.Reason && given.Source == decision.Context.SourceName);
+            && given.Reason == decision.Context.Reason && given.Source == decision.Context.SourceName
+            && Equals(given.Occurrence, decision.Context.EntryOccurrence));
         if (index < 0) return false;
         var kept = _earlier[index];
         _earlier.RemoveAt(index);

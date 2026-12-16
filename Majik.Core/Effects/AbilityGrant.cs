@@ -18,7 +18,8 @@ public sealed record GrantedAbility(AbilityDef Def, Func<Permanent, IReadOnlyLis
     /// by itself: each grant of it is counted, once.</summary>
     internal static bool IsCountedByInstance(string keyword) =>
         keyword.Equals(Combat.Flanking.Keyword, StringComparison.OrdinalIgnoreCase)
-        || keyword.Equals(Combat.CombatAbilities.AllAbleBlockers, StringComparison.OrdinalIgnoreCase);
+        || keyword.Equals(Combat.CombatAbilities.AllAbleBlockers, StringComparison.OrdinalIgnoreCase)
+        || UnleashReplacement.IsKeyword(keyword);
 
     /// <summary>"Has [keyword]", with its number when it has one ("ward {1}"). A
     /// keyword that is a triggered ability (<see cref="KeywordTriggers"/>: melee,

@@ -468,11 +468,12 @@ public sealed class ReplacementBus
         {
             var cap = StepsPerEvent + bus._effects.Count;
             var steps = 0;
-            var appliedBloodthirst = 0;
+            var appliedEntryKeywords = 0;
             BloodthirstReplacement.Entry? bloodthirst = null;
-            while (Current is { } current && bus.ApplicableNow(current, History, ref bloodthirst) is { } eligible)
+            UnleashReplacement.Entry? unleash = null;
+            while (Current is { } current && bus.ApplicableNow(current, History, ref bloodthirst, ref unleash) is { } eligible)
             {
-                var allowance = cap + appliedBloodthirst + (bloodthirst?.Remaining ?? 0);
+                var allowance = cap + appliedEntryKeywords + (bloodthirst?.Remaining ?? 0) + (unleash?.Remaining ?? 0);
                 if (++steps > allowance) throw Endless<TIntent>(allowance, History);
                 Effect = eligible[0];
                 _choices = [];
@@ -489,7 +490,7 @@ public sealed class ReplacementBus
                     VerifyEntryStep(Effect, before, after, previousCopy);
                 if (prohibited) yield break;
                 (_applied ??= []).Add(HistoryKey(Effect));
-                if (Effect is BloodthirstReplacement) appliedBloodthirst++;
+                if (Effect is BloodthirstReplacement or UnleashReplacement) appliedEntryKeywords++;
             }
         }
     }
@@ -506,7 +507,8 @@ public sealed class ReplacementBus
     private static bool SameOffer<TIntent>(IReplacementEffect<TIntent> first, IReplacementEffect<TIntent> second)
         where TIntent : class =>
         ReferenceEquals(first, second)
-        || first is BloodthirstReplacement && second is BloodthirstReplacement && Equals(first.Tag, second.Tag);
+        || first is BloodthirstReplacement && second is BloodthirstReplacement && Equals(first.Tag, second.Tag)
+        || first is UnleashReplacement && second is UnleashReplacement && Equals(first.Tag, second.Tag);
 
     private static ReplacementLoopException Endless<TIntent>(int cap, IReadOnlyList<object> history) =>
         new($"More than {cap} replacement steps for one {typeof(TIntent).Name} (CR 614.5). Applied: "
@@ -549,11 +551,12 @@ public sealed class ReplacementBus
         where TIntent : class
     {
         BloodthirstReplacement.Entry? bloodthirst = null;
-        return ApplicableNow(intent, history, ref bloodthirst);
+        UnleashReplacement.Entry? unleash = null;
+        return ApplicableNow(intent, history, ref bloodthirst, ref unleash);
     }
 
     private List<IReplacementEffect<TIntent>>? ApplicableNow<TIntent>(TIntent intent, IReadOnlyList<object> history,
-        ref BloodthirstReplacement.Entry? bloodthirst) where TIntent : class
+        ref BloodthirstReplacement.Entry? bloodthirst, ref UnleashReplacement.Entry? unleash) where TIntent : class
     {
         var unpreventable = intent is DamageIntent damage && CantBePrevented(damage);
         List<IReplacementEffect<TIntent>>? result = null;
@@ -597,11 +600,18 @@ public sealed class ReplacementBus
         if (typeof(TIntent) == typeof(DamageIntent)) Consider(ProtectionDamagePrevention.Instance);
         if (entering is { MdfcState: not null }) Consider(Keywords.DayboundEntry.Instance);
         for (int i = 0; i < _effects.Count; i++) Consider(_effects[i], i);
-        if (!prohibited && earliest == ReplacementStep.Other && entering is not null
-            && intent is ZoneMoveIntent entry && (bloodthirst is not null || BloodthirstReplacement.MayApply(entry, entering))
-            && (bloodthirst ??= new()).Next(entry, entering, history, this, ref readEntrant, ref entrant)
-                is IReplacementEffect<TIntent> addition)
-            (result ??= []).Add(addition);
+        if (!prohibited && earliest == ReplacementStep.Other && entering is not null && intent is ZoneMoveIntent entry)
+        {
+            if ((bloodthirst is not null || BloodthirstReplacement.MayApply(entry, entering))
+                && (bloodthirst ??= new()).Next(entry, entering, history, this, ref readEntrant, ref entrant)
+                    is IReplacementEffect<TIntent> addition)
+                (result ??= []).Add(addition);
+            // Instances of Unleash offer the same optional addition. Expose one at a time.
+            if ((unleash is not null || UnleashReplacement.MayApply(entry, entering))
+                && (unleash ??= new()).Next(entry, entering, history, this, ref readEntrant, ref entrant)
+                    is IReplacementEffect<TIntent> optional)
+                (result ??= []).Add(optional);
+        }
         return result;
     }
 
@@ -633,6 +643,10 @@ public sealed class ReplacementBus
     private IReadOnlyList<ReplacementChoice<TIntent>> ChoicesAt<TIntent>(
         TIntent intent, IReadOnlyList<object> history, List<IReplacementEffect<TIntent>> eligible) where TIntent : class
     {
+        // An Unleash offer requires an answer. PreviewOrders would stop at this same step.
+        if (eligible[^1] is UnleashReplacement)
+            return eligible.Select(effect => new ReplacementChoice<TIntent>(SourceName(effect), [effect])).ToArray();
+
         var (orders, complete) = PreviewOrders(intent, history, maxOrders: 120);
         if (intent is not IReplaceableEvent happening)
             return eligible.Select(effect => new ReplacementChoice<TIntent>(SourceName(effect), [effect])).ToArray();
@@ -754,7 +768,8 @@ public sealed class ReplacementBus
             var first = path.Count > 0 ? path[0] : null;
             var hasBloodthirst = bloodthirst is not null;
             if (!hasBloodthirst && !reached.Add((first, UsedKey(), last, current))) return;
-            var applicable = ApplicableNow(current, history, ref bloodthirst);
+            UnleashReplacement.Entry? unleash = null;
+            var applicable = ApplicableNow(current, history, ref bloodthirst, ref unleash);
             if (hasBloodthirst && applicable is not [BloodthirstReplacement]
                 && !reached.Add((first, UsedKey(), last, current))) return;
             if (applicable is null)
