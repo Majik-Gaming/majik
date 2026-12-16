@@ -120,6 +120,31 @@ public sealed class BlockRequirementSearchTests(ITestOutputHelper output)
         request.Repair(repaired).Blockers.Should().Equal(repaired.Blockers);
     }
 
+    // #6261 — a second copy of the requirement makes one of the interchangeable menace attackers differ: it must be
+    // the one that opens, wherever it stands among the eight (each of its two blocks now obeys two, CR 509.1c).
+    [Theory]
+    [InlineData(3)]
+    [InlineData(6)]
+    [InlineData(10)]
+    public void ADoubledLureAmongInterchangeableAttackers_IsTheOneThatOpens(int doubled)
+    {
+        using var board = new Counterexample();
+        var attacker = board.Attackers[doubled];
+        attacker.AddAbility(new KeywordAbility("MustBeBlockedByAllAble", attacker, board.Game.Alice));
+        var request = board.Request();
+
+        request.RequirementsToObey.Should().Be(10);
+        request.Check(request.Default).Should().BeNull();
+        request.Default.Blockers.Count(d => ReferenceEquals(d.Attacker, attacker)).Should().Be(2);
+        // The same eight blocks with one of the other menace attackers opened.
+        var other = doubled == 3 ? 4 : 3;
+        var eight = board.Plan((1, 0), (1, 3), (1, 4), (2, 1), (2, 5), (2, 6), (other, 2), (other, 7));
+        request.Check(eight).Should().Contain("8 of 10");
+        var repaired = request.Repair(eight);
+        request.Check(repaired).Should().BeNull();
+        repaired.Blockers.Count(d => ReferenceEquals(d.Attacker, attacker)).Should().Be(2);
+    }
+
     [Fact]
     public void RepairKeepsAPaidPairOnlyWhenItWasVolunteeredAndCostsNoRequirement()
     {

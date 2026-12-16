@@ -30,7 +30,8 @@ internal sealed class BlockBoard
         _work = work;
         _attackers = attackers.Distinct().ToArray();
         _minimums = _attackers.Select(CombatDeclarationRules.MinBlockers).ToArray();
-        var lures = _attackers.Select(CombatAbilities.MustBeBlockedByAllAble).ToArray();
+        // CR 509.1c, 702.1 — each instance of the requirement is its own requirement for each able blocker.
+        var lures = _attackers.Select(CombatAbilities.AllAbleBlockerInstances).ToArray();
         _eligible = new HashSet<Permanent>(ReferenceEqualityComparer.Instance);
         foreach (var blocker in blockers)
         {
@@ -44,7 +45,7 @@ internal sealed class BlockBoard
                 var attacker = _attackers[a];
                 if (!BlockLegality.CanBlock(blocker, attacker, effects)) continue;
                 legal.Add(attacker);
-                _pairs.Add((blocker, attacker), new Pair(Options.Count, a, required + (lures[a] ? 1 : 0),
+                _pairs.Add((blocker, attacker), new Pair(Options.Count, a, required + lures[a],
                     taxed?.Invoke(blocker, attacker) == true));
             }
             if (legal.Count == 0) continue;

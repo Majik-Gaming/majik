@@ -14,6 +14,12 @@ namespace Majik.Core.Effects;
 /// </summary>
 public sealed record GrantedAbility(AbilityDef Def, Func<Permanent, IReadOnlyList<IAbility>> Build)
 {
+    /// <summary>CR 702.1, 509.1c — a keyword without a number whose every instance works
+    /// by itself: each grant of it is counted, once.</summary>
+    internal static bool IsCountedByInstance(string keyword) =>
+        keyword.Equals(Combat.Flanking.Keyword, StringComparison.OrdinalIgnoreCase)
+        || keyword.Equals(Combat.CombatAbilities.AllAbleBlockers, StringComparison.OrdinalIgnoreCase);
+
     /// <summary>"Has [keyword]", with its number when it has one ("ward {1}"). A
     /// keyword that is a triggered ability (<see cref="KeywordTriggers"/>: melee,
     /// exalted, battle cry, bushido) comes with that ability, the bearer's own (CR 113.8).</summary>
@@ -28,12 +34,12 @@ public sealed record GrantedAbility(AbilityDef Def, Func<Permanent, IReadOnlyLis
         }
         var triggers = KeywordTriggers.Has(name);
         if (triggers) KeywordTriggers.ValidateValue(name, value);
-        var numbered = triggers && value.HasValue;
+        var counted = (triggers && value.HasValue) || IsCountedByInstance(name);
         return new(new AbilityDef.Keyword(name) { Value = value },
             bearer =>
             {
                 var you = bearer.Controller ?? bearer.Owner!;
-                var marker = new KeywordAbility(name, bearer, you, arg: value) { FromNumberedKeywordGrant = numbered };
+                var marker = new KeywordAbility(name, bearer, you, arg: value) { FromCountedGrant = counted };
                 return triggers ? [marker, KeywordTriggers.Build(name, bearer, you, value)] : [marker];
             });
     }

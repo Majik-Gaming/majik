@@ -1042,7 +1042,7 @@ public sealed partial class ContinuousEffectsService
         // Every keyword of the face that is up, lost or not: layer 6 takes them in its turn.
         foreach (var ability in permanent.AbilitiesOnUpFace)
         {
-            if (ability is KeywordAbility { FromNumberedKeywordGrant: true }) continue;
+            if (ability is KeywordAbility { FromCountedGrant: true }) continue;
             if (KeywordAbility.NameOf(ability) is not { } keyword || granted?.Contains(ability) == true) continue;
             if (BloodthirstReplacement.IsKeyword(keyword))
             {

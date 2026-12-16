@@ -1839,7 +1839,10 @@ public sealed class RemoteAgent : IPlayerAgent, Majik.Core.Decisions.ILibraryPic
         var board = request.Board;
         var options = board.Options.Select(o =>
         {
-            var weights = o.EachAttackerRequirements > 0 ? o.Attackers.Select(a => board.Weight(o.Blocker, a)).ToArray() : null;
+            // CR 509.1c — a pair's weight is sent when the attacker's all-able flag alone can't rebuild it: a
+            // blocker that must block each attacker, or an attacker with several copies of the requirement.
+            var weights = o.Attackers.Any(a => board.Weight(o.Blocker, a) != (CombatAbilities.MustBeBlockedByAllAble(a) ? 1 : 0))
+                ? o.Attackers.Select(a => board.Weight(o.Blocker, a)).ToArray() : null;
             var taxed = o.Attackers.Where(a => board.Taxed(o.Blocker, a)).Select(Known).ToArray();
             return new BlockOptionDto(Known(o.Blocker), o.Attackers.Select(Known).ToArray(), o.CantBlockAlone,
                 o.Capacity, weights, taxed.Length > 0 ? taxed : null);

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Ochran Assassin	hash	1c72e96e395e4a16	
+Ochran Assassin	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B}{G} Creature — Elf Assassin 1/1
+Ochran Assassin	1	family:combat-keyword(deathtouch)	Deathtouch
+Ochran Assassin	2	family:combat-declaration(all-able)	All creatures able to block this creature do so.
