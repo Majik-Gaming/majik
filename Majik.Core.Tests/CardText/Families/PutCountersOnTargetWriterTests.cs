@@ -211,12 +211,14 @@ public sealed class PutCountersOnTargetWriterTests
     }
 
     [Fact]
-    public void ANoncreatureSource_IsRefused()
+    public void ANoncreatureSource_IsNotTheCountersFamilys_AndTheTriggeredFrameReadsIt()
     {
+        const string line = "When this Aura enters, put a +1/+1 counter on target creature.";
         var row = Row("Zz Fixture Aura", typeLine: "Enchantment — Aura", cost: "{1}{G}", power: null, toughness: null,
-            text: "Enchant creature\nWhen this Aura enters, put a +1/+1 counter on target creature.");
+            text: "Enchant creature\n" + line);
 
-        Refused(row).Should().NotBeEmpty();
+        new PutCountersOnTargetFamily().Read(row, line).Should().BeNull();
+        new TriggeredLineFamily().Read(row, line).Should().NotBeNull();
     }
 
     [Fact]
