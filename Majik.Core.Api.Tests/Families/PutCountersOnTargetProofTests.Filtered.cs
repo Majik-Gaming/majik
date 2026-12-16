@@ -145,7 +145,7 @@ public sealed partial class PutCountersOnTargetProofTests
         var moves = game.Record<CardMovedEvent>();
         var row = EmbeddedCardRepository.Shared.GetByName("The Reaper, King No More")!;
         var reading = PrintedLines.Of(row).Select(line => Reader.Read(row, line.RecordText)).OfType<LineReading>().Single();
-        var frame = PutCountersOnTargetFamily.EntersFrame(reading)!;
+        var frame = PutCountersOnTargetFamily.Frame(reading)!;
         var source = CardDefinition.Creature("Fixture", "", 4, 4).WithAbility(frame).Build();
         await game.EnterAsync(game.Alice, (Card)DefinitionBuild.Build(source, game.Alice));
         var life = game.Alice.LifeTotal;

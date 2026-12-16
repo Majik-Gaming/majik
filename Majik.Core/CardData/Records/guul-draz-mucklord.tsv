@@ -1,0 +1,4 @@
+card	line	proved by	text
+Guul Draz Mucklord	hash	ee694adfd6789dee	
+Guul Draz Mucklord	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Creature — Crocodile 2/3
+Guul Draz Mucklord	1	family:put-counters-on-target(dies;+1/+1;1;target creature you control)	When this creature dies, put a +1/+1 counter on target creature you control.

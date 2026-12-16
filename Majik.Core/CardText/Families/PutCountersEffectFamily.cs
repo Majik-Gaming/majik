@@ -5,10 +5,11 @@ using Majik.Core.Targeting;
 
 namespace Majik.Core.CardText.Families;
 
-/// <summary>"Put a +1/+1 counter on target creature", "put two +1/+1 counters on target creature": the counters the number and
-/// the kind give, put on the object an ability's target names, all at once through the one placement path so a replacement
-/// applies to them as one event (CR 122.1a, 122.6, 614.16, 616.1). The target is read through the grammar and declared as the
-/// ability's own (CR 115.1); another subject is not read here.</summary>
+/// <summary>"Put a +1/+1 counter on target creature", "put two +1/+1 counters on target creature", "put a flying counter on
+/// target creature": the counters the number and the kind give, put on the object an ability's target names, all at once
+/// through the one placement path so a replacement applies to them as one event (CR 122.1a, 122.1b, 122.6, 614.16, 616.1).
+/// The kinds are +1/+1, -1/-1 and the keyword counters of rule 122.1b the engine runs. The target is read through the grammar
+/// and declared as the ability's own (CR 115.1); another subject is not read here.</summary>
 public sealed class PutCountersEffectFamily : INodeFamily<EffectDef.PutCounters>
 {
     private const string Put = "put ";
@@ -24,27 +25,48 @@ public sealed class PutCountersEffectFamily : INodeFamily<EffectDef.PutCounters>
 
     public FamilyInfo Info { get; } = new()
     {
-        Rules = ["CR 122.1a", "CR 122.6", "CR 614.16", "CR 616.1"],
+        Rules = ["CR 122.1a", "CR 122.1b", "CR 122.6", "CR 614.16", "CR 616.1"],
         Item = "Majik-Gaming/majik#6120",
         // Its claims come through PutCountersOnTargetFamily until composed lines are cited.
         Form = ProofForm.PerCardGames,
     };
 
-    /// <summary>The counters of a kind a family reads, with their printed name; null for a kind it does not.</summary>
-    internal static string? NameOf(CounterType counter) =>
-        CounterOf(counter.Name) is not null ? counter.Name : null;
+    /// <summary>The keyword counters a family reads (CR 122.1b), in their printed words. Decayed and exalted counters are
+    /// not read: the engine does not run those keywords.</summary>
+    private static readonly (string Text, CounterType Counter)[] KeywordKinds =
+    [
+        ("flying", CounterType.Flying), ("first strike", CounterType.FirstStrike), ("double strike", CounterType.DoubleStrike),
+        ("deathtouch", CounterType.Deathtouch), ("haste", CounterType.Haste), ("hexproof", CounterType.Hexproof),
+        ("indestructible", CounterType.Indestructible), ("lifelink", CounterType.Lifelink), ("menace", CounterType.Menace),
+        ("reach", CounterType.Reach), ("shadow", CounterType.Shadow), ("trample", CounterType.Trample), ("vigilance", CounterType.Vigilance),
+    ];
 
-    /// <summary>The counter a printed kind names; null for a kind the family does not read.</summary>
-    internal static CounterType? CounterOf(string text) =>
-        text switch
-        {
-            "+1/+1" => CounterType.PlusOnePlusOne,
-            "-1/-1" => CounterType.MinusOneMinusOne,
-            _ => null,
-        };
+    /// <summary>The counter's printed name, or null for a kind the family does not read.</summary>
+    internal static string? NameOf(CounterType counter)
+    {
+        if (counter == CounterType.PlusOnePlusOne || counter == CounterType.MinusOneMinusOne) return counter.Name;
+        foreach (var kind in KeywordKinds)
+            if (kind.Counter == counter) return kind.Text;
+        return null;
+    }
 
-    /// <summary>"a" for one, the word for two to five; null outside them.</summary>
-    internal static string? Number(int count) => count == 1 ? "a" : count is > 1 and <= Largest ? LineText.NumberWord(count) : null;
+    /// <summary>The counter a printed kind names, or null for a kind the family does not read.</summary>
+    internal static CounterType? CounterOf(string text)
+    {
+        if (text == "+1/+1") return CounterType.PlusOnePlusOne;
+        if (text == "-1/-1") return CounterType.MinusOneMinusOne;
+        foreach (var kind in KeywordKinds)
+            if (kind.Text == text) return kind.Counter;
+        return null;
+    }
+
+    /// <summary>Whether the counter is a keyword counter (CR 122.1b): the permanent has the keyword while it has one.</summary>
+    internal static bool IsKeyword(CounterType counter) => counter != CounterType.PlusOnePlusOne && counter != CounterType.MinusOneMinusOne;
+
+    /// <summary>"a" for one ("an" before a vowel), the word for two to five; null outside them.</summary>
+    internal static string? Number(int count, string kind) =>
+        count == 1 ? kind[0] is 'a' or 'e' or 'i' or 'o' or 'u' ? "an" : "a"
+        : count is > 1 and <= Largest ? LineText.NumberWord(count) : null;
 
     public EffectDef.PutCounters? Read(Phrase phrase, IGrammar grammar)
     {
@@ -53,10 +75,14 @@ public sealed class PutCountersEffectFamily : INodeFamily<EffectDef.PutCounters>
         var on = text.IndexOf(On, StringComparison.Ordinal);
         if (on <= Put.Length) return null;
         // "<number> <kind> counter(s)": the noun agrees with the number, so a node renders back to the words it was read from.
-        if (text[Put.Length..on].Split(' ') is not [var number, var kind, var noun]
-            || CounterOf(kind) is not { } counter) return null;
-        var count = number == "a" ? 1 : LineText.NumberOf(number);
-        if (count is < 1 or > Largest || Number(count) != number || noun != (count == 1 ? "counter" : "counters")) return null;
+        // A kind may be two words ("double strike").
+        var words = text[Put.Length..on].Split(' ');
+        if (words.Length < 3) return null;
+        var (number, noun) = (words[0], words[^1]);
+        var kind = string.Join(' ', words[1..^1]);
+        if (CounterOf(kind) is not { } counter) return null;
+        var count = number is "a" or "an" ? 1 : LineText.NumberOf(number);
+        if (count is < 1 or > Largest || Number(count, kind) != number || noun != (count == 1 ? "counter" : "counters")) return null;
         var subject = text[(on + On.Length)..];
         var distributive = subject.StartsWith(EachOf, StringComparison.Ordinal);
         var target = distributive ? subject[EachOf.Length..] : subject;
@@ -68,7 +94,7 @@ public sealed class PutCountersEffectFamily : INodeFamily<EffectDef.PutCounters>
     public string Render(EffectDef.PutCounters node, IRenderer renderer)
     {
         if (node.Who is not Affected.Target { JoinedSource: null } who
-            || NameOf(node.Counter) is not { } kind || Number(node.Count) is not { } number)
+            || NameOf(node.Counter) is not { } kind || Number(node.Count, kind) is not { } number)
             throw new InvalidOperationException($"{Id} does not write {node}.");
         var target = renderer.Target(who.Slot);
         if (who.Distributive != (target.Max > 1))

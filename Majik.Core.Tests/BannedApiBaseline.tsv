@@ -238,8 +238,6 @@ new Player	CardData/Factories/BloomTenderFactoryTests.cs	2
 CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/Factories/BoltOfKeranosFactoryTests.cs	2
 new Player	CardData/Factories/BoltOfKeranosFactoryTests.cs	2
 new Player	CardData/Factories/BoltwaveFactoryTests.cs	3
-CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/Factories/BombardFactoryTests.cs	1
-new Player	CardData/Factories/BombardFactoryTests.cs	2
 CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/Factories/BondersEnclaveFactoryTests.cs	3
 new Player	CardData/Factories/BondersEnclaveFactoryTests.cs	2
 CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/Factories/BonfireOfTheDamnedFactoryTests.cs	1
@@ -1212,8 +1210,6 @@ new Player	CardData/Factories/FireshriekerFactoryTests.cs	1
 CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/Factories/FlagstonesOfTrokairFactoryTests.cs	4
 new Player	CardData/Factories/FlagstonesOfTrokairFactoryTests.cs	1
 new Player	CardData/Factories/FlameRiftFactoryTests.cs	2
-CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/Factories/FlameSlashFactoryTests.cs	1
-new Player	CardData/Factories/FlameSlashFactoryTests.cs	2
 new ContinuousEffectsService	CardData/Factories/FlamebladeAdeptFactoryTests.cs	2
 new Player	CardData/Factories/FlamebladeAdeptFactoryTests.cs	2
 CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/Factories/FlareOfCultivationFactoryTests.cs	4
@@ -3222,8 +3218,6 @@ new Stack	CardData/Factories/ScavengerGroundsFactoryTests.cs	1
 CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/Factories/ScorchingDragonfireFactoryTests.cs	2
 new Player	CardData/Factories/ScorchingDragonfireFactoryTests.cs	2
 new ReplacementBus	CardData/Factories/ScorchingDragonfireFactoryTests.cs	2
-CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/Factories/ScorchingShotFactoryTests.cs	1
-new Player	CardData/Factories/ScorchingShotFactoryTests.cs	2
 CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/Factories/ScourgeOfTheSkyclavesTests.cs	4
 new ContinuousEffectsService	CardData/Factories/ScourgeOfTheSkyclavesTests.cs	1
 new EventBus	CardData/Factories/ScourgeOfTheSkyclavesTests.cs	3

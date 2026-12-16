@@ -50,6 +50,30 @@ public abstract record TriggerDef : IDefinitionData
         internal override ITriggerCondition Bind(ICard source, Player builtFor) => Triggers.OnAttackSelf(source);
     }
 
+    /// <summary>"When this creature enters or dies": one ability that triggers once for each of the two events
+    /// (CR 603.2), not two abilities. The entry is read on the board after the move (CR 603.6a); the death looks
+    /// back at the creature as it left (CR 603.6c, 603.10a, 700.4).</summary>
+    public sealed record EntersOrDiesSelf : TriggerDef
+    {
+        internal override string Words => "enters or dies";
+
+        private static readonly EitherSelfEvent Condition = new(SelfEvent.Enters, SelfEvent.Dies);
+
+        internal override ITriggerCondition Bind(ICard source, Player builtFor) => Condition;
+    }
+
+    /// <summary>"Whenever this creature enters or attacks": one ability that triggers once for each of the two
+    /// events (CR 603.2). An attack is the declaration of this creature as an attacker (CR 508.3a); one put onto
+    /// the battlefield attacking was never declared (CR 508.4).</summary>
+    public sealed record EntersOrAttacksSelf : TriggerDef
+    {
+        internal override string Words => "enters or attacks";
+
+        private static readonly EitherSelfEvent Condition = new(SelfEvent.Enters, SelfEvent.Attacks);
+
+        internal override ITriggerCondition Bind(ICard source, Player builtFor) => Condition;
+    }
+
     /// <summary>"Whenever a land you control enters" (CR 603.6a): once for each land (CR 603.2c).</summary>
     public sealed record LandEntersUnderYourControl : TriggerDef
     {

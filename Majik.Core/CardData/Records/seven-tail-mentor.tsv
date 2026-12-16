@@ -1,0 +1,4 @@
+card	line	proved by	text
+Seven-Tail Mentor	hash	751b43aace873a7f	
+Seven-Tail Mentor	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Creature — Fox Samurai 2/3
+Seven-Tail Mentor	1	family:put-counters-on-target(enters-or-dies;+1/+1;1;target creature or Vehicle you control)	When this creature enters or dies, put a +1/+1 counter on target creature or Vehicle you control.

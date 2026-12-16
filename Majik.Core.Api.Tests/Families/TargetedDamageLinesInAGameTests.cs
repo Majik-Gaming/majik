@@ -5,11 +5,15 @@ using Majik.Core.CardData;
 using Majik.Core.CardText;
 using Majik.Core.Cards;
 using Majik.Core.Decisions;
+using Majik.Core.Definitions;
 using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Effects;
+using Majik.Core.Spells;
+using Majik.Core.Targeting;
 using Majik.Core.Zones;
 using Majik.TestSupport;
 using Xunit;
+using StackSpell = Majik.Core.Spells.Spell;
 
 namespace Majik.Core.Api.Tests.Families;
 
@@ -69,6 +73,14 @@ public sealed class TargetedDamageLinesInAGameTests
             var bystander = (Permanent)game.Place(game.Alice, "Wall of Stone");
             var targetRef = target.Ref;
             var card = game.Alice.Zones.Library.GetCards().OfType<Card>().Should().ContainSingle().Subject;
+            card.Name.Should().Be(name);
+            card.ManaCost.ToString().Should().Be(cost);
+            card.Owner.Should().BeSameAs(game.Alice);
+            card.Controller.Should().BeSameAs(game.Alice);
+            card.Definition.Should().NotBeNull("the deck builds this spell from its generated definition");
+            var face = card.Definition!.Faces.Should().ContainSingle().Subject;
+            face.Spell!.Targets.Should().Equal(TargetSpec.CreaturePermanent);
+            face.Spell.Effect.Should().Be(new EffectDef.DealDamage(new Affected.Target(0), new QuantityDef.Fixed(amount)));
             game.Place(game.Alice, card, ZoneType.Hand);
             game.SetTurn(opponent);
             var hits = game.Record<DamageDealtEvent>();
@@ -82,6 +94,9 @@ public sealed class TargetedDamageLinesInAGameTests
             }
 
             (await game.CastAsync(game.Alice, card, target)).Should().BeTrue($"{name} is cast on a creature (CR 115.1a)");
+            var spell = game.Services.Stack.Top.Should().BeOfType<StackSpell>().Subject;
+            spell.Program!.Origin.Should().Be(new SpellProgramOrigin(Face: face));
+            spell.ChosenX.Should().BeNull();
             game.Alice.ManaPool.IsEmpty.Should().BeTrue("the cast paid the whole printed cost");
             hits.Should().BeEmpty("the spell has not resolved");
             var source = card.Ref;
@@ -89,6 +104,10 @@ public sealed class TargetedDamageLinesInAGameTests
             var previous = history.DamageCount;
             await game.ResolveAsync();
 
+            var request = game.Script(game.Alice).TargetRequestsSeen.Should().ContainSingle().Subject;
+            (request.Description, request.MinTargets, request.MaxTargets).Should().Be(("target creature", 1, 1),
+                "one creature is chosen at casting (CR 601.2c)");
+            request.LegalCandidates.Should().BeEquivalentTo(new object[] { target, bystander });
             var hit = hits.Should().ContainSingle().Subject;
             (hit.SourceCard, hit.TargetCard, hit.Amount, hit.DamageType).Should().Be((card, target, amount, DamageType.Spell));
             history.DamageCount.Should().Be(previous + 1);
@@ -102,22 +121,29 @@ public sealed class TargetedDamageLinesInAGameTests
     }
 
     [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
+    [InlineData("Bathe in Dragonfire", 4, 3, false)]
+    [InlineData("Bathe in Dragonfire", 4, 3, true)]
+    [InlineData("Bombard", 4, 3, false)]
+    [InlineData("Bombard", 4, 3, true)]
+    [InlineData("Flame Slash", 4, 1, false)]
+    [InlineData("Flame Slash", 4, 1, true)]
+    [InlineData("Scorching Shot", 5, 2, false)]
+    [InlineData("Scorching Shot", 5, 2, true)]
     [ExpectsRefusedAnswer(typeof(ChooseTargets))]
-    public async Task BatheRefusesAPlayerOrAPlaneswalker_AndCanTargetItsCastersCreature(bool planeswalker)
+    public async Task TheSpellRefusesAPlayerOrAPlaneswalker_AndCanTargetItsCastersCreature(
+        string name, int amount, int mana, bool planeswalker)
     {
         using var game = new TestGame();
-        var row = EmbeddedCardRepository.Shared.GetByName("Bathe in Dragonfire")!;
+        var row = EmbeddedCardRepository.Shared.GetByName(name)!;
         var card = SpellLines.InHandWithItsMana(game, row);
         var own = (Permanent)game.Place(game.Alice, "Wall of Stone");
         object illegal = planeswalker ? await game.EnterAsync(game.Bob, "Karn Liberated") : game.Bob;
 
         SpellLines.WasRefused(game, card, await game.CastAsync(game.Alice, card, illegal), "the target must be a creature (CR 115.1a)");
-        game.Alice.ManaPool.Total.Should().Be(3);
+        game.Alice.ManaPool.Total.Should().Be(mana);
         (await game.CastAsync(game.Alice, card, own)).Should().BeTrue();
         await game.ResolveAsync();
-        own.MarkedDamage.Should().Be(4);
+        own.MarkedDamage.Should().Be(amount);
     }
 
     [Fact]

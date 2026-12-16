@@ -1,0 +1,4 @@
+card	line	proved by	text
+Lawless Broker	hash	db3a76f6a8b60599	
+Lawless Broker	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Creature — Aetherborn Rogue 3/2
+Lawless Broker	1	family:put-counters-on-target(dies;+1/+1;1;target creature you control)	When this creature dies, put a +1/+1 counter on target creature you control.

@@ -70,6 +70,31 @@ status of the catalog writer (`Majik.Core.Api.Tests/Catalog/AbilityCatalog.cs`) 
 revision and compares the bytes before any repair. If it fails, dispatch `status-page` on current `main` and rerun
 `catalog-current` when deployment succeeds. `catalog-history.yml` records the daily totals on the `metrics` branch.
 
+## pr-refresh.sh: prepare, publish and merge-only (#6178)
+
+`--merge-only` gives the holder of a pull request a way to merge `main` in without acting on the queue. The watcher
+will use `--prepare`, `--publish` and `--discard` to keep polling during a draft refresh. The watcher integration lands
+in the second pull request for #6178.
+
+| Call | What it does |
+| --- | --- |
+| `--merge-only <PR>...` | The holder's merge, for a pull request held for review. Reads the pull request once; merges `main` in and pushes only when it is open, from this repository, based on `main`, not a protected branch, with no merge queue entry and auto-merge off. It never dequeues, sets auto-merge, re-runs or enqueues, and it is not refused by a red run. The push is refused unless the branch is still at the head that was read. `--dry-run` and `--no-regenerate` apply. Prints `REFRESHED`, `REGENERATED`, `NEEDS-AGENT` (source conflict, a failed generator or guard, a regression) or `SKIPPED` (with why) |
+| `--prepare <job> <PR> <branch> <head> <main>` | Merges the pinned `main` (a full SHA that is a commit of `main`) into the pinned `head` of `branch` (full SHA) in a throwaway worktree, regenerates as above and signs the merge commit, then stops: no push, no `gh`. The candidate is kept by the private ref `refs/pr-refresh-jobs/<job>` and a versioned result is written atomically to `<jobs dir>/<job>/result`. A branch that is not at `head` is `stale`. Prints `PREPARED <PR> (<kind>; <candidate>)`, `NEEDS-AGENT`, or `SKIPPED`. No CI result is asked for: a red or missing run on the head does not veto a merge that only brings `main` in |
+| `--publish <job> <PR> <branch> <head>` | Pushes the candidate of a prepared job once with an ordinary push. A pre-push guard checks that the remote still advertises `head` for exactly that branch, including when it was deleted or rewound. Publish validates the result, its age (`RESULT_MAX_AGE`, one hour by default) and the candidate's two parents. The caller revalidates current `main` before publishing and reconciles a failed or interrupted push from the next complete snapshot. Prints `REFRESHED <PR> (published <sha>)`, `REGENERATED <PR> (published <sha>)` or `SKIPPED` |
+| `--discard <job>` | After preparation has stopped, removes the job's refs, result and any abandoned worktree. Prints `DISCARDED <job>` or `SKIPPED` on cleanup failure |
+
+`--jobs-dir <dir>` (else `PR_REFRESH_JOBS`, else `pr-refresh-jobs` under the temporary folder) holds one folder per job. A job name
+starts with a letter or digit and can also contain dots, dashes and underscores. It must be a valid Git ref component and unique
+within the repository while the job exists. The result has one `key<TAB>value` per line (`version` (1), `job`, `pr`, `branch`,
+`head`, `main`, `time`, `outcome` (`prepared`, `current`, `conflict`, `failed`, `stale`, then `published`), `kind` (`refreshed` or
+`regenerated`), `reason` (for a conflict: `source`, `rows`, `regeneration`, `legacy-owner`, `registry`, `retired` or `unresolved`),
+`candidate`, `files` and `what`, both on one line with control characters replaced by `?`). A file with a key missing, repeated or unknown
+is not a result. Nothing in it is ever evaluated. The three job calls take neither `--dry-run` nor `--regenerate` (usage error, exit 2). A
+run that is stopped (`SIGTERM`, `SIGINT`) after its current build leaves no job folder, ref or worktree and pushes nothing.
+After a hard kill, `--discard` can locate the worktree and fetch ref by job name. A failed publish leaves the candidate
+available for the caller and makes no follow-up remote call. These modes sign merge commits with the automation identity
+`Majik pr-refresh`. `--merge-only` stops its batch on a failed GitHub read or transport failure.
+
 ## pr-shepherd.sh
 
 One script in place of a watcher for each pull request (#5369). Every pass makes **one**

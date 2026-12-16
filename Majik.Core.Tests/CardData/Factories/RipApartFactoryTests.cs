@@ -22,9 +22,8 @@ namespace Majik.Core.Tests.CardData.Factories;
 ///     • Destroy target artifact or enchantment."
 ///
 /// CR 700.2d — modal "Choose one —" with per-mode targeting. Modal shape
-/// mirrors <see cref="WitherbloomCharmFactory"/>; the damage mode mirrors
-/// <see cref="FlameSlashFactory"/> (extended to planeswalkers), the destroy
-/// mode mirrors <see cref="NaturalizeFactory"/>.
+/// mirrors <see cref="WitherbloomCharmFactory"/>. The damage mode can also target
+/// planeswalkers. The destroy mode mirrors <see cref="NaturalizeFactory"/>.
 /// </summary>
 [Trait("Color", "M")]
 public class RipApartFactoryTests
