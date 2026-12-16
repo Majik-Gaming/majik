@@ -128,6 +128,31 @@ public sealed class CombatRestrictionCopiesInAGameTests
         restored.Game.Services.Effects.HasRestriction(rebuilt, CombatRestriction.CannotBlock).Should().BeTrue();
     }
 
+    // The offer a client is sent (#4156): the same creature is left out of EligibleBlockerIds.
+    [Fact]
+    public async Task TheBlockPromptLeavesTheRestrictedCreatureOut()
+    {
+        var table = LiveTable.Create(
+            new Seat(Battlefield: ["Hall Monitor", "Grizzly Bears", "Mountain", "Mountain"]),
+            new Seat(Battlefield: ["Grizzly Bears", "Hill Giant"]));
+        using var facade = table.Facade;
+        var monitor = (Permanent)table.In(table.Alice, ZoneType.Battlefield, "Hall Monitor");
+        var attacker = (Permanent)table.In(table.Alice, ZoneType.Battlefield, "Grizzly Bears");
+        var bears = (Permanent)table.In(table.Bob, ZoneType.Battlefield, "Grizzly Bears");
+        var giant = (Permanent)table.In(table.Bob, ZoneType.Battlefield, "Hill Giant");
+        monitor.ClearSummoningSickness();
+        attacker.ClearSummoningSickness();
+        table.PreferTargets.Add(bears.InstanceId);
+        table.Attack.Add(attacker.InstanceId);
+        var activation = Ability(monitor);
+
+        await table.RunAsync(table.InMain(() => new ActivateAbilityCommand(monitor.InstanceId, activation.Id)), maxTurns: 1);
+
+        table.Problems.Should().BeEmpty();
+        var blocks = table.Prompts.Single(p => p.PlayerId == table.Bob.Id && p.EligibleBlockerIds is not null);
+        blocks.EligibleBlockerIds.Should().Contain(giant.InstanceId).And.NotContain(bears.InstanceId);
+    }
+
     // Plan test 40: the judge of blocks says what the printed words say, on boards with 0 to 4 of these effects.
     [Fact]
     public async Task RandomBoardsAreJudgedAsThePrintedWordsSay()

@@ -48,7 +48,7 @@ public sealed class CombatRestrictionThisTurnWriterTests
 
         var frame = Grammar.Engine.ReadLine<ActivatedAbilityDef>(line, row, out _);
         card.Definition.Faces[0].Abilities.Should().ContainSingle().Which.Should().Be(frame);
-        card.Lines.Should().ContainSingle().Which.Citation.Should().Be($"family:combat-restriction-this-turn({parameters})");
+        card.Lines.Should().ContainSingle().Which.Citation.Should().Be($"family:combat-restriction-this-turn({parameters.Replace(',', '+')})");
         var reading = Family.Uncite(card.Lines[0].Citation!, row);
         reading.Should().NotBeNull();
         Family.Define(reading!)!.Value.Should().ContainSingle().Which.Should().Be(frame);

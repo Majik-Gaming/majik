@@ -1,0 +1,4 @@
+card	line	proved by	text
+Deserter's Disciple	hash	ad0f323516b80b1c	
+Deserter's Disciple	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Creature — Human Rebel Ally 2/2
+Deserter's Disciple	1	family:combat-restriction-this-turn(activated;{T};another target creature you control with power 2 or less;can't be blocked)	{T}: Another target creature you control with power 2 or less can't be blocked this turn.

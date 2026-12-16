@@ -76,16 +76,20 @@ public sealed class CombatRestrictionThisTurnFamily : WholeLineFamily, IAbilityS
         return reading.Rest is { } face ? $"{face}: {line}" : line;
     }
 
+    // Card records separate citations with commas, and costs and subtype lists hold them.
+    public override string Cite(LineReading reading) => base.Cite(reading).Replace(',', '+');
+
     public override LineReading? Uncite(string citation, CardEntity? card = null)
     {
-        if (card is null) return base.Uncite(citation);
+        if (card is null) return base.Uncite(citation.Replace('+', ','));
         var matches = PrintedLines.Of(card).Select(line => Read(card, line.RecordText))
             .OfType<LineReading>().Where(read => Cite(read) == citation).Distinct().Take(2).ToArray();
         return matches is [var only] ? only : null;
     }
 
+    // The words a line uses for its own card are the name the writer can spell without a literal.
     public override Seq<AbilityDef>? Define(LineReading reading) =>
-        FrameOf(reading) is { } frame && Write(frame, "") is not null ? Seq.Of<AbilityDef>(frame) : null;
+        FrameOf(reading) is { } frame && Write(frame, reading.Self ?? "") is not null ? Seq.Of<AbilityDef>(frame) : null;
 
     AbilitySourceCall? IAbilitySourceWriter.TryWriteAbility(AbilityDef ability, string cardName) =>
         ability is ActivatedAbilityDef frame && Match(frame) is not null ? Write(frame, cardName) : null;
@@ -234,22 +238,33 @@ public sealed class CombatRestrictionThisTurnFamily : WholeLineFamily, IAbilityS
         if (who is Affected.Target) return "new Affected.Target(0)";
         if (who is Affected.AttachedHost host) return $"new Affected.AttachedHost(Attachment.{host.Attachment})";
         if (who is not Affected.ThisObject self) return null;
-        return self == Affected.ThisObject.ThisCreature ? "Affected.ThisObject.ThisCreature"
-            : $"new Affected.ThisObject({DefinitionLiterals.SelfReference(self.PrintedReference, cardName)})";
+        if (self == Affected.ThisObject.ThisCreature) return "Affected.ThisObject.ThisCreature";
+        // A generated file holds no rules text: besides "this creature", only the card's own name is written.
+        return self.PrintedReference is { } reference && cardName.StartsWith(reference, StringComparison.Ordinal)
+            ? $"new Affected.ThisObject({DefinitionLiterals.SelfReference(reference, cardName)})"
+            : null;
     }
 
     private static string? WriteCost(CostDef cost, string cardName, SortedSet<string> namespaces)
     {
         if (cost is CostDef.Mana mana) return $"new CostDef.Mana({DefinitionLiterals.Literal(mana.Cost)})";
         if (cost is CostDef.TapSelf) return "new CostDef.TapSelf()";
-        if (cost is CostDef.SacrificeSelf self)
-            return self == CostDef.SacrificeSelf.ThisArtifact ? "CostDef.SacrificeSelf.ThisArtifact"
-                : $"new CostDef.SacrificeSelf({DefinitionLiterals.SelfReference(self.PrintedReference, cardName)})";
+        if (cost is CostDef.SacrificeSelf self) return WriteSacrificeSelf(self, cardName);
         if (cost is CostDef.Discard { Count: 1, Filter: null, Group: null }) return "new CostDef.Discard(1)";
         if (cost is not CostDef.Sacrifice { Count: 1, Group: null } other
             || TargetSpecSource.WriteFilter(other.Filter) is not { } filter) return null;
         namespaces.UnionWith(["Majik.Core.Targeting", "Majik.Core.Cards.Types"]);
         return $"new CostDef.Sacrifice({filter}, 1, {DefinitionLiterals.Literal(other.Noun)})";
+    }
+
+    private static string? WriteSacrificeSelf(CostDef.SacrificeSelf self, string cardName)
+    {
+        if (self == CostDef.SacrificeSelf.ThisArtifact) return "CostDef.SacrificeSelf.ThisArtifact";
+        if (self == CostDef.SacrificeSelf.ThisCreature) return "CostDef.SacrificeSelf.ThisCreature";
+        if (self == CostDef.SacrificeSelf.ThisLand) return "CostDef.SacrificeSelf.ThisLand";
+        return self.PrintedReference is { } reference && cardName.StartsWith(reference, StringComparison.Ordinal)
+            ? $"new CostDef.SacrificeSelf({DefinitionLiterals.SelfReference(reference, cardName)})"
+            : null;
     }
 
     /// <summary>A frame the family reads: the citation's parameters and the words for the card itself, if it is the subject.</summary>

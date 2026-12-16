@@ -15,7 +15,7 @@ public static partial class CephalidPathmage
     public static CardDefinition Definition { get; } = CardDefinition.Creature(CardName, "{2}{U}", 1, 2)
         .WithSubtypes(CardSubtype.Octopus, CardSubtype.Wizard)
         .WithKeyword("Unblockable")
-        .WithAbility(new ActivatedAbilityDef(Seq.Of<CostDef>(new CostDef.TapSelf(), new CostDef.SacrificeSelf("this creature")),
+        .WithAbility(new ActivatedAbilityDef(Seq.Of<CostDef>(new CostDef.TapSelf(), CostDef.SacrificeSelf.ThisCreature),
             Seq.Of(TargetSpec.CreaturePermanent),
             new EffectDef.RestrictCombat(new Affected.Target(0), Seq.Of(CombatRestriction.CannotBeBlocked)), TimingDef.AnyTime));
 }

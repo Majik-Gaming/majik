@@ -1,6 +1,7 @@
 using System.Collections.Immutable;
 using FluentAssertions;
 using Majik.Core.Abilities;
+using Majik.Core.Api;
 using Majik.Core.Api.Tests.Catalog;
 using Majik.Core.Api.Tests.NodePilot;
 using Majik.Core.CardData;
@@ -44,6 +45,26 @@ public sealed partial class CombatRestrictionProofTests(ITestOutputHelper output
         .WithComparers(StringComparer.Ordinal);
 
     public static TheoryData<string> Cards => Family.Cards();
+
+    /// <summary>The cards this slice makes playable: every printed line of each is now proved
+    /// (<c>Majik-Gaming/majik#6234</c>).</summary>
+    private static readonly string[] Unlocked =
+    [
+        "Access Tunnel", "Alchemist's Vial", "Amphin Pathmage", "Bola Warrior", "Cephalid Pathmage", "Chainwhip Cyclops",
+        "Coralhelm Guide", "Crafty Pathmage", "Deserter's Disciple", "Dwarven Nomad", "Dwarven Warriors", "Eardrum Rattler",
+        "Elvenking's Harper", "Escape Tunnel", "Ethereal Usher", "Goblin Rimerunner", "Goblin Smuggler", "Goblin Tunneler",
+        "Grixis Battlemage", "Hall Monitor", "Jamuraan Lion", "Krark-Clan Ogre", "Lambholt Harrier", "Passwall Adept",
+        "Pathmaker Initiate", "Ragged Playmate", "Rogue's Passage", "Sandstorm Verge", "Siegebreaker Giant",
+        "Sneaking Guide", "Sower of Chaos", "Suspicious Bookcase", "Tawnos's Wand", "Thundersong Trumpeter",
+        "Wormhole Serpent",
+    ];
+
+    [Theory]
+    [InlineData(2)]
+    [InlineData(3)]
+    public void TheCardsThisSliceFinishesArePlayable(int seats) =>
+        CardPlayability.RefusedIn(Unlocked, EmbeddedCardRepository.Shared, seats)
+            .Select(refused => $"{refused.Name}: {refused.Reason}").Should().BeEmpty();
 
     public static TheoryData<string, string?, string?> Readings
     {

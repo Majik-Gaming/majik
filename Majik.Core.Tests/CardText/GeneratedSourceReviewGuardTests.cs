@@ -7,6 +7,7 @@ using Majik.TestSupport;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
+using System.Text.RegularExpressions;
 using Xunit;
 using Xunit.Abstractions;
 
@@ -41,6 +42,7 @@ public sealed class GeneratedSourceReviewGuardTests(ITestOutputHelper output)
     [InlineData("EffectDef.Grant(who, \"This creature gains flying until end of turn.\");", "string")]
     [InlineData("var line = $\"Flying {answer}\";", "interpolated string")]
     [InlineData("definition.WithAbility(new EquipDef(\"Equip {1}\"));", "string")]
+    [InlineData("new CostDef.Sacrifice(filter, 1, \"a creature you control with power 2 or less\");", "string")]
     public void RulesTextIsRejectedEvenIfTheWriterEmitsIt(string source, string kind) =>
         Assert.Contains(UnexpectedText(source), issue => issue.Contains(kind, StringComparison.Ordinal));
 
@@ -50,6 +52,10 @@ public sealed class GeneratedSourceReviewGuardTests(ITestOutputHelper output)
     [InlineData(CombatAbilities.CanBlockOnlyFlying)]
     public void IntrinsicBlockingMarkersAreBuilderData(string marker) =>
         Assert.Empty(UnexpectedText($"definition.WithKeyword(\"{marker}\");"));
+
+    [Fact]
+    public void TheNounOfASacrificeCostIsBuilderData() =>
+        Assert.Empty(UnexpectedText("new CostDef.Sacrifice(filter, 1, \"an artifact\");"));
 
     [Fact]
     public void AGrantTakesKeywordData()
@@ -93,6 +99,10 @@ public sealed class GeneratedSourceReviewGuardTests(ITestOutputHelper output)
         // A mana cost is data wherever it is written (a card's cost, an ability's, Equip's), never rules text.
         var value = literal.Token.ValueText;
         if (ManaCostFamily.IsCost(value)) return true;
+        // The noun of a filtered sacrifice cost is a field of the record ("an artifact", "a Goblin"): one word, no sentence.
+        if (literal.Parent is ArgumentSyntax { Parent: ArgumentListSyntax { Parent: ObjectCreationExpressionSyntax created } list } noun
+            && created.Type.ToString() == "CostDef.Sacrifice" && list.Arguments.IndexOf(noun) == 2)
+            return Regex.IsMatch(value, "^an? [A-Za-z]+$");
         if (literal.Parent is not ArgumentSyntax { Parent: ArgumentListSyntax arguments } argument)
             return false;
         if (arguments.Parent is not InvocationExpressionSyntax { Expression: MemberAccessExpressionSyntax member })
