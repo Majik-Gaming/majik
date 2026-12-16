@@ -34,6 +34,13 @@ public sealed partial class CrewFamily : WholeLineFamily, IAbilitySourceWriter
         return new LineReading(Name, m.Groups["n"].Value);
     }
 
+    private static readonly CrewFamily Reader = new();
+
+    /// <summary>Whether a printed line of <paramref name="card"/> is this family's: the card is a Vehicle that its own crew
+    /// ability makes a creature, so it can attack and block (CR 301.7a, 702.122a).</summary>
+    internal static bool Crews(CardEntity card) =>
+        IsVehicle(card) && PrintedLines.Of(card).Any(line => Reader.ReadLine(line.RecordText, card) is not null);
+
     private static bool IsVehicle(CardEntity card)
     {
         var dash = card.TypeLine.IndexOf('—', StringComparison.Ordinal);

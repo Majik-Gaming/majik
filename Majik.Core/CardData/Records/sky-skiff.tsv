@@ -1,0 +1,5 @@
+card	line	proved by	text
+Sky Skiff	hash	e99a54f6d03edd2a	
+Sky Skiff	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2} Artifact — Vehicle 2/3
+Sky Skiff	1	family:combat-keyword(flying)	Flying
+Sky Skiff	2	family:crew(1)	Crew 1

@@ -7,12 +7,12 @@ namespace Majik.Core.CardText;
 
 /// <summary>
 /// A line that is wholly a list of the evergreen combat keywords (flying, reach, vigilance, haste, lifelink, trample,
-/// deathtouch, first strike, double strike, menace, defender; CR 702) on a creature card. Reminder text is not rules
-/// text (CR 207.2). The parameters are the keywords in printed order, joined by ';'.
+/// deathtouch, first strike, double strike, menace, defender; CR 702) on a creature card, or on a Vehicle the crew
+/// family reads (it attacks and blocks once crewed, CR 301.7a, 702.122a). Reminder text is not rules text (CR 207.2). The parameters are the keywords in printed order, joined by ';'.
 /// </summary>
 public sealed class CombatKeywordFamily : WholeLineFamily, IAbilitySourceWriter
 {
-    public CombatKeywordFamily() : base("combat-keyword", "CR 702", "CR 207.2")
+    public CombatKeywordFamily() : base("combat-keyword", "CR 702", "CR 207.2", "CR 301.7a", "CR 702.122a")
     {
         Info = Info with
         {
@@ -42,7 +42,6 @@ public sealed class CombatKeywordFamily : WholeLineFamily, IAbilitySourceWriter
     protected override LineReading? ReadLine(string text, CardEntity? card)
     {
         if (card is null || card.TypeLine.Contains("//", StringComparison.Ordinal)) return null;
-        if (!card.TypeLine.Split('—')[0].Contains("Creature", StringComparison.Ordinal)) return null;
         var bare = Reminder.Replace(text, "").Trim();
         if (bare.Length == 0) return null;
         var parts = bare.Split(", ");
@@ -50,6 +49,8 @@ public sealed class CombatKeywordFamily : WholeLineFamily, IAbilitySourceWriter
             // A printed list capitalises its first keyword only (CR 702 templating).
             p == (i == 0 ? Capitalised(k) : k))).ToList();
         if (read.Any(k => k is null) || read.Distinct().Count() != read.Count) return null;
+        // Asked last: only a line that is a keyword list has the card's other lines read.
+        if (!card.TypeLine.Split('—')[0].Contains("Creature", StringComparison.Ordinal) && !CrewFamily.Crews(card)) return null;
         return new LineReading(Name, string.Join(";", read));
     }
 
