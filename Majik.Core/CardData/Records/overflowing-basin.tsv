@@ -1,0 +1,4 @@
+card	line	proved by	text
+Overflowing Basin	hash	bc0e56181b9a36c1	
+Overflowing Basin	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Land
+Overflowing Basin	1	family:pay-and-tap-for-mana(1;GU)	{1}, {T}: Add {G}{U}.

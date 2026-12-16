@@ -1,22 +1,34 @@
 using Majik.Core.Abilities;
 using Majik.Core.Definitions;
+using Majik.Core.ValueObjects;
 
 namespace Majik.Core.Tests.Definitions.Cases;
 
 /// <summary>The case of the shared tap-for-mana frame (#5894).</summary>
 internal sealed class TapManaDefCase : FrameCase<TapManaDef>
 {
-    protected override TapManaDef Make() => new TapManaDef(Seq.Of("{C}{C}"));
+    protected override TapManaDef Make() => new TapManaDef(Seq.Of("{C}{C}"), new CostDef.Mana("{1}"));
+
+    internal override IEnumerable<object> Different() =>
+        [new TapManaDef(Seq.Of("{C}{C}")), new TapManaDef(Seq.Of("{C}{C}"), new CostDef.Mana("{2}"))];
+
+    private static string Shown(ManaAbility ability) => ability.ExtraCost?.Mana is { } price
+        ? price.ToBraceString() + ":" + ability.ManaGenerated.ToBraceString()
+        : ability.ManaGenerated.ToBraceString();
 
     // CR 605.1a: one mana ability for each output; a land's own basic types add theirs (CR 305.6, listed by the sweep).
     private static readonly CopyReading ManaAbilities = new("its mana abilities",
-        (copy, _) => copy.Abilities.OfType<ManaAbility>().Select(ability => (object?)ability.ManaGenerated.ToBraceString()),
+        (copy, _) => copy.Abilities.OfType<ManaAbility>().Select(ability => (object?)Shown(ability)),
         face => FrameExpectations.IntrinsicMana(face));
 
+    // The order of the symbols in one bundle means nothing (CR 106.4): the engine writes them in one order.
+    private static string[] Expected(TapManaDef frame) =>
+        [.. frame.Outputs.Select(output => ManaCost.Parse(output).ToBraceString())
+            .Select(output => frame.Price is { } price ? price.Cost + ":" + output : output)];
+
     protected override Shown<BuiltAbility> Built(TapManaDef frame) =>
-        Shown<BuiltAbility>.Of([.. frame.Outputs.Select(output =>
-            BuiltAbility.Of<ManaAbility>(ability => ability.ManaGenerated.ToBraceString(), output))]);
+        Shown<BuiltAbility>.Of([.. Expected(frame).Select(shown => BuiltAbility.Of<ManaAbility>(Shown, shown))]);
 
     protected override Shown<CopySighting> OnACopy(TapManaDef frame) =>
-        Shown<CopySighting>.Of(new CopySighting(ManaAbilities, [.. frame.Outputs]));
+        Shown<CopySighting>.Of(new CopySighting(ManaAbilities, [.. Expected(frame)]));
 }

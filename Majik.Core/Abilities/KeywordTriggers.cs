@@ -38,6 +38,8 @@ public static class KeywordTriggers
                 static (p, c, value, id) => Bushido.Build(p, c, value!.Value, id)), // CR 702.45a
             [Soulshift.Keyword] = new(null, OnAnyPermanent: true, Soulshift.Build,
                 static (p, c, value, id) => Soulshift.Build(p, c, value!.Value, id)), // CR 702.46a
+            [Fabricate.Keyword] = new(null, OnAnyPermanent: true, Fabricate.Build,
+                static (p, c, value, id) => Fabricate.Build(p, c, value!.Value, id)), // CR 702.123a
             ["Ingest"] = new(Ingest.Build, OnAnyPermanent: false,
                 BuildRestoring: static (p, c, _, id) => Ingest.Build(p, c, id)), // CR 702.115a
         }.ToFrozenDictionary(StringComparer.OrdinalIgnoreCase);

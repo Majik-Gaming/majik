@@ -1,0 +1,5 @@
+card	line	proved by	text
+Maulfist Squad	hash	aac04c5dc7aec216	
+Maulfist Squad	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B} Creature — Human Artificer 3/1
+Maulfist Squad	1	family:combat-keyword(menace)	Menace
+Maulfist Squad	2	family:fabricate(1)	Fabricate 1
