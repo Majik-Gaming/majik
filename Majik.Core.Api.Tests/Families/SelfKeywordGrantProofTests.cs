@@ -55,6 +55,7 @@ public sealed class SelfKeywordGrantProof : WholeLineProof<SelfKeywordGrantFamil
         var card = game.Place(you, (Creature)DefinitionBuild.Build(builder, you));
         scene.Facts["subject"] = card;
         CombatAbilities.HasKeyword(card, Keyword(original)).Should().BeFalse();
+        scene.Facts["life"] = you.LifeTotal;
         ManaPayment.Add(game, you, ManaPayment.Pay(Cost(original), 0, 0).Units);
         if (card.Abilities.OfType<ActivatedAbility>().SingleOrDefault() is { } activation)
             await game.ActivateAsync(you, activation);
@@ -72,6 +73,8 @@ public sealed class SelfKeywordGrantProof : WholeLineProof<SelfKeywordGrantFamil
             "the grant gives that keyword and no other");
         (subject.Power, subject.Toughness, subject.IsTapped).Should().Be((1, 1, false));
         scene.You.ManaPool.Total.Should().Be(0);
+        // A Phyrexian symbol of the printed cost is paid with its color; a mutated cost that asks for more is paid with 2 life instead (CR 107.4f, 118.3).
+        scene.You.LifeTotal.Should().Be((int)scene.Facts["life"]! - ManaPayment.Pay(Cost((LineReading)scene.Facts["original"]!), 0, 0).Life);
         ScenarioKit.Unchanged(before, after, 1);
     }
 
