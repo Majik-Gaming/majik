@@ -118,6 +118,9 @@ Majik.Core.Tests/Definitions/Cases/DefinitionCases.cs	Majik.Core.Tests	class	Def
 Majik.Core.Tests/Definitions/CopiedFactoryDepartureTriggersGuardTests.cs	Majik.Core.Tests	class	Definitions.CopiedFactoryDepartureTriggersGuardTests	8.328	#6085: factory departure guard
 Majik.Core.Tests/**/*.cs	Majik.Core.Tests	touched	-	-	the classes of a changed test file run
 Majik.Core.Tests/BannedApiBaseline.tsv	Majik.Core.Tests	class	Analyzers.BannedApiBaselineTests	10.102	mirror: the banned-API ceiling and its analyzer
+Majik.Core.Tests/Simulation/CopyFields.cs	Majik.Core.Tests	class	Simulation.EveryFieldInAGameCopyTests	-	#6173: trusted copy field coverage
+Majik.Core.Tests/Simulation/FieldCopyComparison.cs	Majik.Core.Tests	class	Simulation.EveryFieldInAGameCopyTests	-	#6173: trusted copy field coverage
+Majik.Core.Tests/Simulation/FieldValues/**	Majik.Core.Tests	class	Simulation.EveryFieldInAGameCopyTests	-	#6173: trusted copy field coverage
 Majik.Core.Tests/TestSupport/wall-clock-test-sites.tsv	Majik.Core.Tests	class	TestSupportGuards.WallClockInTestsGuardTests	-	#6198: the wall-clock guard checks the shrink-only baseline
 Majik.Core/Abilities/**	Majik.Core.Api.Tests	class	DeckCardBehaviour.EntersTriggerLookBackInventoryTests	79.134	mirror: entry triggers that look back (79.1 s)
 Majik.Core/Abilities/**	Majik.Core.Tests	class	Abilities.OneOrMoreTriggerInventoryTests	1.206	mirror: a scan of that subsystem
@@ -176,6 +179,8 @@ Majik.Core/CardText/Families/BushidoKeywordFamily.cs	Majik.Core.Api.Tests	class	
 Majik.Core/CardText/Families/BushidoKeywordFamily.cs	Majik.Core.Api.Tests	class	Families.BushidoProofTests	1.198	#6149: Bushido lines proved in a game
 Majik.Core/CardText/Families/CombatKeywordFamily.cs	Majik.Core.Api.Tests	class	Families.CombatKeywordCells	24.979	#6149: combat keyword lines proved in a game
 Majik.Core/CardText/Families/CombatKeywordFamily.cs	Majik.Core.Api.Tests	class	Families.CombatKeywordLinesInAGameTests	6.444	#6149: combat keyword lines proved in a game
+Majik.Core/Cards/**	Majik.Core.Tests	class	Simulation.EveryFieldInAGameCopyTests	-	#6173: trusted copy field coverage
+Majik.Core/Cards/**	Majik.Core.Tests	class	Simulation.CloakedPermanentCopyTests	-	#6173: trusted copy field coverage
 Majik.Core/Domain/DomainEvents/AttackerBlockedByCreature.cs	Majik.Core.Api.Tests	class	RingBlockersInAGameTests	-	block pair occurrences
 Majik.Core/Combat/**	Majik.Core.Api.Tests	class	DeckCardBehaviour.PutAttackingGuardTests	7.021	mirror: a scan of that subsystem, left out of @always for its cost (7.021 s) or its game
 Majik.Core/Combat/**	Majik.Core.Api.Tests	class	GoadInventoryGuardTests	2.632	#6171: focused behaviour or mixed scan and game
@@ -265,6 +270,7 @@ Majik.Core/Players/**	Majik.Core.Tests	class	Multiplayer.DesignationWriterGuardT
 Majik.Core/Players/**	Majik.Core.Tests	class	Multiplayer.ThreeSeatTableTests	2.495	mirror: a scan of that subsystem, left out of @always for its cost (2.495 s) or its game
 Majik.Core/Players/**	Majik.Core.Tests	class	Players.Agents.GraveyardHateInventoryTests	2.73	mirror: a scan of that subsystem
 Majik.Core/Players/Agents/**	Majik.Bot.Tests	class	BotBaselinePromptTests	0.349	#6171: focused behaviour or mixed scan and game
+Majik.Core/Players/Player.cs	Majik.Core.Tests	class	Simulation.EveryFieldInAGameCopyTests	-	#6173: trusted copy field coverage
 Majik.Core/Primitives/**	Majik.Core.Tests	class	Primitives.CardDrawScanTests	2.935	mirror: a scan of that subsystem
 Majik.Core/Primitives/**	Majik.Core.Tests	class	Primitives.ExileUntilSourceLeavesGuardTests	3.323	mirror: a scan of that subsystem, left out of @always for its cost (3.323 s) or its game
 Majik.Core/Primitives/**	Majik.Core.Tests	class	Primitives.ResolutionPaymentRoutingGuardTests	9.521	mirror: a scan of that subsystem, left out of @always for its cost (9.521 s) or its game
@@ -280,6 +286,8 @@ Majik.Core/Simulation/**	Majik.Core.Api.Tests	class	Families.CombatKeywordLinesI
 Majik.Core/Simulation/**	Majik.Core.Api.Tests	class	Families.PutCountersOnTargetProofTests	2.066	#6161: the trigger-copy path reaches saved-game replay
 Majik.Core/Simulation/**	Majik.Core.Api.Tests	class	Simulation.SandboxParityTests	0.597	mirror: a sandbox game against a live one
 Majik.Core/Simulation/**	Majik.Core.Api.Tests	class	SnapshotReplayTests	2.95	#6161: the trigger-copy path reaches saved-game replay
+Majik.Core/Simulation/**	Majik.Core.Tests	class	Simulation.EveryFieldInAGameCopyTests	-	#6173: trusted copy field coverage
+Majik.Core/Simulation/**	Majik.Core.Tests	class	Simulation.CloakedPermanentCopyTests	-	#6173: trusted copy field coverage
 Majik.Core/Stack/**	Majik.Core.Tests	class	StackObjects.BecomesTargetedGuardTests	6.854	mirror: a scan of that subsystem, left out of @always for its cost (6.854 s) or its game
 Majik.Core/Targeting/**	Majik.Core.Api.Tests	class	DeckCardBehaviour.SplinterTwinInAGameTests	1.826	#6161: the trigger-copy path reaches saved-game replay
 Majik.Core/Targeting/**	Majik.Core.Api.Tests	class	Families.CombatKeywordCells	24.979	#6128: an effect change broke combat keyword lines in a game (three seats, control change, copy)

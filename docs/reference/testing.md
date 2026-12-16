@@ -27,6 +27,14 @@ pwsh -NoProfile -File tools/test-slot.tests.ps1
 
 ## Guards
 
+The trusted game-copy guard sets every discovered card, player and object-state field and
+checks its value in a game copy. Add an unsupported value type under
+`Majik.Core.Tests/Simulation/FieldValues/` as a `FieldValue<T>`. A mutable value should
+exercise its state and its links to the game. Fields the copier intentionally does not carry
+use `NotCopied` at the declaration, with a reason. A lazy value also names the property
+that rebuilds it. `ObjectStateClassificationTests` covers what survives a zone change
+(CR 400.7).
+
 An explicit stack supplied to a sandbox is restored into the stack its driver reads. Tests can inspect spell
 shells and `State.StackCopyIssues` in source order, including omitted entries carried into a child copy.
 `Driver` and `ResumeAsync` reject an incomplete copy made from a supplied stack before play. A triggered ability a copy
