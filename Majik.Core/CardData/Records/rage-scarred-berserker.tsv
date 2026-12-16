@@ -1,0 +1,4 @@
+card	line	proved by	text
+Rage-Scarred Berserker	hash	dae2a1544c6d6f4d	
+Rage-Scarred Berserker	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{B} Creature — Minotaur Berserker 5/4
+Rage-Scarred Berserker	1	family:triggered(enters;When ~ enters^ target creature you control gets +1/+0 and gains indestructible until end of turn.)	When this creature enters, target creature you control gets +1/+0 and gains indestructible until end of turn.

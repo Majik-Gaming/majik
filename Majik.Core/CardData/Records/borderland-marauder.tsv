@@ -1,0 +1,4 @@
+card	line	proved by	text
+Borderland Marauder	hash	8794c2f68c2832b0	
+Borderland Marauder	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Creature — Human Warrior 1/2
+Borderland Marauder	1	family:triggered(attacks;Whenever ~ attacks^ it gets +2/+0 until end of turn.)	Whenever this creature attacks, it gets +2/+0 until end of turn.

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Seedpod Squire	hash	8a081374ff429b67	
+Seedpod Squire	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W/U} Creature — Bird Scout 3/3
+Seedpod Squire	1	family:combat-keyword(flying)	Flying
+Seedpod Squire	2	family:triggered(attacks;Whenever ~ attacks^ target creature you control without flying gets +1/+1 until end of turn.)	Whenever this creature attacks, target creature you control without flying gets +1/+1 until end of turn.

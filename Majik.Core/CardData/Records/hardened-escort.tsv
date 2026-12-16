@@ -1,0 +1,4 @@
+card	line	proved by	text
+Hardened Escort	hash	6d5bc2b69ad2cb07	
+Hardened Escort	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Creature — Human Soldier 2/4
+Hardened Escort	1	family:triggered(attacks;Whenever ~ attacks^ another target creature you control gets +1/+0 and gains indestructible until end of turn.)	Whenever this creature attacks, another target creature you control gets +1/+0 and gains indestructible until end of turn.

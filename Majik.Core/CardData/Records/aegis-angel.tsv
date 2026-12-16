@@ -1,0 +1,5 @@
+card	line	proved by	text
+Aegis Angel	hash	fcae20d1d23e6298	
+Aegis Angel	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{W}{W} Creature — Angel 5/5
+Aegis Angel	1	family:combat-keyword(flying)	Flying
+Aegis Angel	2	family:triggered(enters;When ~ enters^ another target permanent gains indestructible for as long as you control ~.)	When this creature enters, another target permanent gains indestructible for as long as you control this creature.

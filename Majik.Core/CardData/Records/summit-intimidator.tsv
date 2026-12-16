@@ -1,0 +1,5 @@
+card	line	proved by	text
+Summit Intimidator	hash	89640eab160f5005	
+Summit Intimidator	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R} Creature — Yeti 4/3
+Summit Intimidator	1	family:combat-keyword(reach)	Reach
+Summit Intimidator	2	family:triggered(enters;When ~ enters^ target creature can't block this turn.)	When this creature enters, target creature can't block this turn.

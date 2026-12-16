@@ -1,0 +1,5 @@
+card	line	proved by	text
+Mirkwood Spider	hash	6b979618ef80abd4	
+Mirkwood Spider	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G} Creature — Spider 1/1
+Mirkwood Spider	1	family:combat-keyword(deathtouch)	Deathtouch
+Mirkwood Spider	2	family:triggered(attacks;Whenever ~ attacks^ target legendary creature you control gains deathtouch until end of turn.)	Whenever this creature attacks, target legendary creature you control gains deathtouch until end of turn.

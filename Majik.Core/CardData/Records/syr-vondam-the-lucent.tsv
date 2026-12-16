@@ -1,0 +1,5 @@
+card	line	proved by	text
+Syr Vondam, the Lucent	hash	00fa4eb6f1f4a329	
+Syr Vondam, the Lucent	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W}{B}{B} Legendary Creature — Human Knight 4/4
+Syr Vondam, the Lucent	1	family:combat-keyword(deathtouch;lifelink)	Deathtouch, lifelink
+Syr Vondam, the Lucent	2	family:triggered(enters-or-attacks;Whenever ~ enters or attacks^ other creatures you control get +1/+0 and gain deathtouch until end of turn.)	Whenever Syr Vondam enters or attacks, other creatures you control get +1/+0 and gain deathtouch until end of turn.

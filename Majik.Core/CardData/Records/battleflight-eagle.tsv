@@ -1,0 +1,5 @@
+card	line	proved by	text
+Battleflight Eagle	hash	5474c799a7357acf	
+Battleflight Eagle	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{W} Creature — Bird 2/2
+Battleflight Eagle	1	family:combat-keyword(flying)	Flying
+Battleflight Eagle	2	family:triggered(enters;When ~ enters^ target creature gets +2/+2 and gains flying until end of turn.)	When this creature enters, target creature gets +2/+2 and gains flying until end of turn.

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Phyrexian Driver	hash	ecc61ff87812c219	
+Phyrexian Driver	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Creature — Phyrexian Zombie Mercenary 1/1
+Phyrexian Driver	1	family:triggered(enters;When ~ enters^ other Mercenary creatures get +1/+1 until end of turn.)	When this creature enters, other Mercenary creatures get +1/+1 until end of turn.

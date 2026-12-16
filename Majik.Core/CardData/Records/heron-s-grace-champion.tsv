@@ -1,0 +1,6 @@
+card	line	proved by	text
+Heron's Grace Champion	hash	4131c2b5a4d1f86f	
+Heron's Grace Champion	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G}{W} Creature — Human Knight 3/3
+Heron's Grace Champion	1	family:flash(this)	Flash
+Heron's Grace Champion	2	family:combat-keyword(lifelink)	Lifelink
+Heron's Grace Champion	3	family:triggered(enters;When ~ enters^ other Humans you control get +1/+1 and gain lifelink until end of turn.)	When this creature enters, other Humans you control get +1/+1 and gain lifelink until end of turn.

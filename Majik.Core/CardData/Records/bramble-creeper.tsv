@@ -1,0 +1,4 @@
+card	line	proved by	text
+Bramble Creeper	hash	067b09a91590c9bf	
+Bramble Creeper	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{G} Creature — Elemental 0/3
+Bramble Creeper	1	family:triggered(attacks;Whenever ~ attacks^ it gets +5/+0 until end of turn.)	Whenever this creature attacks, it gets +5/+0 until end of turn.

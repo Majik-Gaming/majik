@@ -1,0 +1,4 @@
+card	line	proved by	text
+Goblin General	hash	5ae8a3d9a67dfe91	
+Goblin General	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R}{R} Creature — Goblin Warrior 1/1
+Goblin General	1	family:triggered(attacks;Whenever ~ attacks^ Goblin creatures you control get +1/+1 until end of turn.)	Whenever this creature attacks, Goblin creatures you control get +1/+1 until end of turn.

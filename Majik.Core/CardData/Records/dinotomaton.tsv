@@ -1,0 +1,5 @@
+card	line	proved by	text
+Dinotomaton	hash	ac394d28a28a358a	
+Dinotomaton	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R} Artifact Creature — Dinosaur Gnome 4/3
+Dinotomaton	1	family:combat-keyword(menace)	Menace
+Dinotomaton	2	family:triggered(enters;When ~ enters^ target creature you control gains menace until end of turn.)	When this creature enters, target creature you control gains menace until end of turn.

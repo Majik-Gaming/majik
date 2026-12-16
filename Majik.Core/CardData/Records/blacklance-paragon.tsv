@@ -1,0 +1,5 @@
+card	line	proved by	text
+Blacklance Paragon	hash	3783c3e6ec1d1555	
+Blacklance Paragon	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Creature — Human Knight 3/1
+Blacklance Paragon	1	family:flash(this)	Flash
+Blacklance Paragon	2	family:triggered(enters;When ~ enters^ target Knight gains deathtouch and lifelink until end of turn.)	When this creature enters, target Knight gains deathtouch and lifelink until end of turn.

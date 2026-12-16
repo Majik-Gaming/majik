@@ -1,0 +1,4 @@
+card	line	proved by	text
+Riot Ringleader	hash	949eedc7374b57d4	
+Riot Ringleader	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Creature — Human Warrior 2/2
+Riot Ringleader	1	family:triggered(attacks;Whenever ~ attacks^ Human creatures you control get +1/+0 until end of turn.)	Whenever this creature attacks, Human creatures you control get +1/+0 until end of turn.

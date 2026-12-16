@@ -1,0 +1,4 @@
+card	line	proved by	text
+Loxodon Battle Priest	hash	909fb193da7f1d97	
+Loxodon Battle Priest	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{W} Creature — Elephant Cleric 3/5
+Loxodon Battle Priest	1	family:triggered(your-step;At the beginning of combat on your turn^ put a +1/+1 counter on another target creature you control.)	At the beginning of combat on your turn, put a +1/+1 counter on another target creature you control.

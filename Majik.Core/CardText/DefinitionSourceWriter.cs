@@ -24,7 +24,7 @@ internal sealed class DefinitionSourceWriter(string cardName)
 
     public string? Duration(DurationDef duration)
     {
-        if (duration == DurationDef.UntilEndOfTurn) return "DurationDef.UntilEndOfTurn";
+        if (duration == DurationDef.UntilEndOfTurn) return Using("Majik.Core.Layers", "DurationDef.UntilEndOfTurn");
         if (duration is not DurationDef.Conditional c) return null;
         var conditions = string.Join(", ", c.Conditions.Select(t =>
             $"new DurationCondition(DurationObject.{t.Object}, DurationState.{t.State})"));

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Graceful Cat	hash	c8f64d9fe24a8481	
+Graceful Cat	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Creature — Cat 2/2
+Graceful Cat	1	family:triggered(attacks;Whenever ~ attacks^ it gets +1/+1 until end of turn.)	Whenever this creature attacks, it gets +1/+1 until end of turn.

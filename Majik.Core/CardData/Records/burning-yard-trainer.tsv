@@ -1,0 +1,5 @@
+card	line	proved by	text
+Burning-Yard Trainer	hash	1d390564c1b01bf0	
+Burning-Yard Trainer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{R} Creature — Human Knight 3/3
+Burning-Yard Trainer	1	family:combat-keyword(trample;haste)	Trample, haste
+Burning-Yard Trainer	2	family:triggered(enters;When ~ enters^ another target Knight you control gets +2/+2 and gains trample and haste until end of turn.)	When this creature enters, another target Knight you control gets +2/+2 and gains trample and haste until end of turn.

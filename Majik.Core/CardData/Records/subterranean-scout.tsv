@@ -1,0 +1,4 @@
+card	line	proved by	text
+Subterranean Scout	hash	f4afc5f1d92615c9	
+Subterranean Scout	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Creature — Goblin Scout 2/1
+Subterranean Scout	1	family:triggered(enters;When ~ enters^ target creature with power 2 or less can't be blocked this turn.)	When this creature enters, target creature with power 2 or less can't be blocked this turn.

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Burrenton Shield-Bearers	hash	9259c55c20527a41	
+Burrenton Shield-Bearers	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{W} Creature — Kithkin Soldier 3/3
+Burrenton Shield-Bearers	1	family:triggered(attacks;Whenever ~ attacks^ target creature gets +0/+3 until end of turn.)	Whenever this creature attacks, target creature gets +0/+3 until end of turn.
