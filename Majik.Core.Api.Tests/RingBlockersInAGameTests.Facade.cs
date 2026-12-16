@@ -25,7 +25,7 @@ public sealed partial class RingBlockersInAGameTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task ACopyReportsBothUnsupportedRingOccurrencesAndLeavesTheLiveGameAlone(bool stacked)
+    public async Task ACopyRestoresBothRingOccurrencesAndLeavesTheLiveGameAlone(bool stacked)
     {
         using var game = NewGame();
         var bearer = Body(game, game.Alice, "Bearer", 4, 9);
@@ -45,26 +45,47 @@ public sealed partial class RingBlockersInAGameTests
             var expected = LivePosition();
             foreach (var stack in new[] { game.Services.Stack, null })
             {
-                var fork = SandboxGame.From(game.Players, new GameRandom(1), _ => new ScriptedAgent(), stack);
-                fork.State.IsComplete.Should().BeFalse();
-                if (stacked)
+                var fork = SandboxGame.From(game.Players, new GameRandom(1), _ => new ScriptedAgent { PlainAnswers = true }, stack);
+                fork.State.IsComplete.Should().BeTrue();
+                var copyStack = fork.Game.Services.Stack;
+                var copied = stacked ? copyStack.GetAll().Cast<TriggeredAbility>().ToArray()
+                    : fork.Game.Services.Triggers.WaitingOrDelayed.Cast<TriggeredAbility>().ToArray();
+                var expectedIds = stacked ? ids : waiting.Select(t => t.Id).ToArray();
+                copied.Select(t => t.Id).Should().Equal(expectedIds).And.OnlyHaveUniqueItems().And.HaveCount(2);
+                copied.Select(t => t.TriggeringObject!.Card).Should().BeEquivalentTo(
+                    [fork.State.CopyOf(first), fork.State.CopyOf(second)]);
+                copied.Select(t => t.TriggeringObject!.Object).Should().BeEquivalentTo([first.Ref, second.Ref]);
+                copied.Should().OnlyContain(t => t.Controller == fork.State.PlayerFor(game.Alice));
+
+                Task.Run(async () =>
                 {
-                    ids.Should().HaveCount(2).And.OnlyHaveUniqueItems();
-                    fork.State.StackCopyIssues.Should().Equal(ids.Select((id, ordinal) => new StackCopyIssue(
-                        ordinal, id, StackCopyKind.Trigger, StackCopyReason.UnsupportedTrigger)));
-                    fork.State.OccurrenceIssues.Should().BeEmpty();
-                }
-                else
-                {
-                    waiting.Should().HaveCount(2);
-                    waiting.Select(t => t.Id).Should().OnlyHaveUniqueItems();
-                    fork.State.OccurrenceIssues.Should().Equal(waiting.Select((t, ordinal) =>
-                        new TriggerOccurrenceIssue(TriggerOccurrenceLocation.Waiting, ordinal, t.Id, null,
-                            StackCopyReason.UnsupportedTrigger)));
-                    fork.State.StackCopyIssues.Should().BeEmpty();
-                }
+                    var child = SandboxGame.From(fork.Game.Players, new GameRandom(2),
+                        _ => new ScriptedAgent { PlainAnswers = true }, stack is null ? null : copyStack);
+                    await Resolve(child);
+                    await Resolve(fork);
+                }).GetAwaiter().GetResult();
                 LivePosition().Should().Be(expected);
             }
+        }
+
+        async Task Resolve(SandboxGame copy)
+        {
+            var alice = copy.Game.Players[0];
+            var resolved = new List<StackObjectResolvedEvent>();
+            copy.Game.Services.EventBus.Subscribe<StackObjectResolvedEvent>(resolved.Add);
+            var events = new List<PermanentSacrificedEvent>();
+            copy.Game.Services.EventBus.Subscribe<PermanentSacrificedEvent>(events.Add);
+            using (copy.Driver.Open())
+            {
+                copy.Driver.SetPosition(alice, 1, Blocks);
+                await copy.Driver.PriorityRoundAsync();
+                resolved.Select(e => e.StackObject.Id).Should().BeEquivalentTo(
+                    stacked ? game.Services.Stack.GetEntryIds() : game.Services.Triggers.WaitingOrDelayed.Select(t => t.Id));
+                events.Should().BeEmpty();
+                copy.Driver.BeginStep(StepStateType.EndOfCombat);
+                await copy.Driver.PriorityRoundAsync();
+            }
+            events.Select(e => e.SacrificedCard.InstanceId).Should().BeEquivalentTo([first.InstanceId, second.InstanceId]);
         }
 
         string LivePosition() => StateFingerprint.Of(game.Players, game.Services.Stack,
@@ -83,6 +104,137 @@ public sealed partial class RingBlockersInAGameTests
         observed.Should().BeTrue();
         waitingVerificationError.Should().BeNull();
         sacrifices.Select(e => e.SacrificedCard).Should().BeEquivalentTo(new[] { first, second });
+    }
+
+    [Theory] // CR 113.7a, 509.3d: each entry is its own ability in the copy too.
+    [InlineData(false, false)]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    public async Task CounteringOneFiringInACopyLeavesTheOtherAndTheLiveGame(bool counterTop, bool supplied)
+    {
+        using var game = NewGame();
+        var bearer = Body(game, game.Alice, "Bearer", 4, 9);
+        var first = Body(game, game.Bob, "First blocker", 2, 6);
+        var second = Body(game, game.Bob, "Second blocker", 2, 7);
+        Tempt(game, bearer, 3);
+        Fight(game, game.Alice, bearer, first, second);
+        var sacrifices = game.Record<PermanentSacrificedEvent>();
+        var observed = false;
+        AtPriority(game, game.Alice, Blocks, () =>
+        {
+            observed = true;
+            var before = StateFingerprint.Of(game.Players, game.Services.Stack, game.Services.Triggers.PendingCount, includeStackIdentity: true);
+            var copy = SandboxGame.From(game.Players, new GameRandom(1), _ => new ScriptedAgent { PlainAnswers = true },
+                supplied ? game.Services.Stack : null);
+            var sacrificed = new List<PermanentSacrificedEvent>();
+            copy.Game.Services.EventBus.Subscribe<PermanentSacrificedEvent>(sacrificed.Add);
+            var entries = copy.Game.Services.Stack.GetAll().Cast<TriggeredAbility>().ToArray();
+            entries.Should().HaveCount(2);
+            var countered = entries[counterTop ? 1 : 0];
+            var kept = entries[counterTop ? 0 : 1];
+            Task.Run(async () =>
+            {
+                using (copy.Driver.Open())
+                {
+                    Majik.Core.CardData.OracleSpellBinder.CounterSpell(copy.Game.Services.Stack, countered).Should().BeTrue();
+                    copy.Driver.SetPosition(copy.Game.Players[0], 1, Blocks);
+                    await copy.Driver.PriorityRoundAsync();
+                    copy.Driver.BeginStep(StepStateType.EndOfCombat);
+                    await copy.Driver.PriorityRoundAsync();
+                }
+            }).GetAwaiter().GetResult();
+            sacrificed.Select(e => e.SacrificedCard).Should().ContainSingle().Which.Should().BeSameAs(kept.TriggeringObject!.Card);
+            StateFingerprint.Of(game.Players, game.Services.Stack, game.Services.Triggers.PendingCount, includeStackIdentity: true).Should().Be(before);
+        });
+
+        await game.RunTurnAsync(game.Alice);
+
+        observed.Should().BeTrue();
+        sacrifices.Select(e => e.SacrificedCard).Should().BeEquivalentTo(new[] { first, second });
+    }
+
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    public async Task TheOtherRingFiringsResolveForTheCopyOwner(bool damage, bool supplied)
+    {
+        using var game = NewGame();
+        var bearer = Body(game, game.Alice, "Bearer", 4, 9);
+        Tempt(game, bearer, damage ? 4 : 2);
+        Fight(game, game.Alice, bearer);
+        var observed = false;
+        var step = damage ? Damage : StepStateType.DeclareAttackers;
+        AtPriority(game, game.Alice, step, () =>
+        {
+            observed = true;
+            var before = StateFingerprint.Of(game.Players, game.Services.Stack, game.Services.Triggers.PendingCount);
+            var forecast = SandboxGame.From(game.Players, new GameRandom(3), _ => new ScriptedAgent { PlainAnswers = true },
+                supplied ? game.Services.Stack : null);
+            forecast.State.IsComplete.Should().BeTrue();
+            var owner = forecast.State.PlayerFor(game.Alice);
+            var firing = forecast.Game.Services.Stack.GetAll().Should().ContainSingle().Which;
+            ((TriggeredAbility)firing).Source.Should().BeSameAs(owner);
+            var hand = owner.Zones.Hand.GetCards().Count();
+            var library = owner.Zones.Library.GetCards().Count();
+            Task.Run(async () =>
+            {
+                using (forecast.Driver.Open())
+                {
+                    forecast.Driver.SetPosition(owner, 1, step);
+                    await forecast.Driver.PriorityRoundAsync();
+                }
+            }).GetAwaiter().GetResult();
+
+            if (damage)
+                (forecast.Game.Players[1].LifeTotal, forecast.Game.Players[2].LifeTotal).Should().Be((13, 17));
+            else
+            {
+                owner.Zones.Library.GetCards().Count().Should().Be(library - 1);
+                owner.Zones.Hand.GetCards().Count().Should().Be(hand);
+            }
+            StateFingerprint.Of(game.Players, game.Services.Stack, game.Services.Triggers.PendingCount).Should().Be(before);
+        });
+
+        await game.RunTurnAsync(game.Alice);
+
+        observed.Should().BeTrue();
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task FlankingKeepsTheBlockerWhenItsAttackerLeaves(bool supplied)
+    {
+        using var game = NewGame();
+        var attacker = Body(game, game.Alice, "Attacker", 4, 9);
+        var first = Body(game, game.Bob, "First blocker", 2, 6);
+        var second = Body(game, game.Bob, "Second blocker", 2, 6);
+        using (game.Game.EnterScope()) Majik.Core.Definitions.EffectDef.GrantKeywords.GrantTo(attacker, "flanking");
+        Fight(game, game.Alice, attacker, first, second);
+        var observed = false;
+        AtPriority(game, game.Alice, Blocks, () =>
+        {
+            observed = true;
+            game.Leave(attacker, ZoneType.Exile);
+            var fork = SandboxGame.From(game.Players, new GameRandom(4), _ => new ScriptedAgent { PlainAnswers = true },
+                supplied ? game.Services.Stack : null);
+            fork.State.IsComplete.Should().BeTrue();
+            var localFirst = (Creature)fork.State.CopyOf(first);
+            var localSecond = (Creature)fork.State.CopyOf(second);
+            Task.Run(async () =>
+            {
+                using (fork.Driver.Open()) await fork.Driver.PriorityRoundAsync();
+            }).GetAwaiter().GetResult();
+            (localFirst.Power, localSecond.Power).Should().Be((1, 1));
+            (first.Power, second.Power).Should().Be((2, 2));
+        });
+
+        await game.RunTurnAsync(game.Alice);
+
+        observed.Should().BeTrue();
     }
 
     [Theory]

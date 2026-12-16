@@ -255,6 +255,9 @@ Majik.Core/Layers/**	Majik.Core.Tests	class	Effects.PowerToughnessSublayerGuardT
 Majik.Core/Layers/**	Majik.Core.Tests	class	Layers.DependencyPositionsTests	0.253	#6171: focused behaviour or mixed scan and game
 Majik.Core/Layers/**	Majik.Core.Tests	class	Layers.LayerEngineContractTests	5.23	mirror: a scan of that subsystem, left out of @always for its cost (5.23 s) or its game
 Majik.Core/Mana/**	Majik.Core.Api.Tests	class	DeckCardBehaviour.ManaRestrictionPaymentMatrixInAGameTests	1.17	mirror: a scan of that subsystem, left out of @always for its cost (1.17 s) or its game
+Majik.Core/Dungeons/Dungeon.cs	Majik.Core.Tests	class	Multiplayer.DungeonTests	-	#6048: room firings and their copies
+Majik.Core.Tests/Zones/zone-funnel-sites.tsv	Majik.Core.Tests	class	Zones.ZoneFunnelScanTests	-	#6048: regenerated zone funnel counts
+Majik.Core/Services/SiegeDefeat.cs	Majik.Core.Tests	class	Rules.SiegeDefeatTests	-	#6048: inherent Siege firings and their copies
 Majik.Core/Multiplayer/**	Majik.Core.Api.Tests	class	GoadInventoryGuardTests	2.632	#6171: focused behaviour or mixed scan and game
 Majik.Core/Payments/**	Majik.Core.Api.Tests	class	DeckCardBehaviour.AutoPaySacrificeSourcesInAGameTests	0.875	#6171: focused behaviour or mixed scan and game
 Majik.Core/Payments/**	Majik.Core.Api.Tests	class	DeckCardBehaviour.ManaRestrictionPaymentMatrixInAGameTests	1.17	mirror: a scan of that subsystem, left out of @always for its cost (1.17 s) or its game

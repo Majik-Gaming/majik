@@ -5,6 +5,7 @@ using Majik.Core.Events;
 using Majik.Core.Players;
 using Majik.Core.Primitives;
 using Majik.Core.StateMachine;
+using Majik.Core.Simulation;
 using Majik.Core.Zones;
 
 namespace Majik.Core.Game;
@@ -21,21 +22,23 @@ internal static class MonarchTriggers
         _ => null,
     };
 
-    internal static TriggeredAbility EndStepDraw(Player monarch) => new(
+    internal static TriggeredAbility EndStepDraw(Player monarch, TriggerIdentity? restored = null) => new(
+        restored,
         source: "The monarch",
         controller: monarch,
         condition: new MonarchEndStep(),
-        effects: [new DrawAsMonarch()]);
+        effects: [new DrawAsMonarch()]) { Program = TriggerProgram.OfRule(RuleTrigger.MonarchDraw) };
 
-    internal static TriggeredAbility CombatDamageTransfer(Player monarch) => new(
+    internal static TriggeredAbility CombatDamageTransfer(Player monarch, TriggerIdentity? restored = null) => new(
+        restored,
         source: "The monarch",
         controller: monarch,
         condition: new CreatureDamagedMonarch(),
-        effects: [new CrownDamagingCreaturesController()]);
+        effects: [new CrownDamagingCreaturesController()]) { Program = TriggerProgram.OfRule(RuleTrigger.MonarchTransfer) };
 
     // CR 724.2, 513.2. Both the controller and "that player" are fixed
     // when the ability triggers at the beginning of their end step.
-    private sealed class MonarchEndStep : ICopiableRulesTrigger
+    private sealed class MonarchEndStep : ITriggerCondition
     {
         public Type EventType => typeof(StepStartedEvent);
 
@@ -64,7 +67,7 @@ internal static class MonarchTriggers
 
     // CR 724.2, 120.4b, 603.2c. The damage funnel reports one actual hit
     // after replacements. Keep the damaged holder as the firing's controller.
-    private sealed class CreatureDamagedMonarch : ICopiableRulesTrigger
+    private sealed class CreatureDamagedMonarch : ITriggerCondition
     {
         public Type EventType => typeof(CombatDamageDealtEvent);
 

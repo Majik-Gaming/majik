@@ -6,8 +6,7 @@ namespace Majik.Core.Abilities;
 
 /// <summary>
 /// CR 603.6c, 603.10a, 400.7. "When this leaves the battlefield", for the ability's own source. It holds
-/// nothing of a game, so a copy of the game carries the firing, waiting or on the stack. The ability is asked
-/// for its source; the trigger manager stamps the object that left and its controller.
+/// no game state when used by a frame. The trigger manager stamps the object that left and its controller.
 /// </summary>
 internal sealed class ThisLeavesTheBattlefield : ICopiableRulesTrigger
 {
@@ -18,6 +17,10 @@ internal sealed class ThisLeavesTheBattlefield : ICopiableRulesTrigger
 
     private ThisLeavesTheBattlefield(ZoneType to) => _to = to;
 
+    // The public card overload also serves listeners of another card's death.
+    internal ITriggerCondition Watching(ICard card) =>
+        Triggers.OnLeavesBattlefield((move, _) => MatchesCard(move, card));
+
     public Type EventType => typeof(CardMovedEvent);
 
     ZoneTriggerTiming ITriggerCondition.ZoneTiming => ZoneTriggerTiming.LookBack;
@@ -26,6 +29,8 @@ internal sealed class ThisLeavesTheBattlefield : ICopiableRulesTrigger
         e is CardMovedEvent { LeavesBattlefield: true } ? ZoneTriggerTiming.LookBack : ZoneTriggerTiming.Inapplicable;
 
     public bool Matches(GameEvent e, ITriggeredAbility ability) =>
-        e is CardMovedEvent { LeavesBattlefield: true } move && move.ToZone == _to
-        && ReferenceEquals(move.DepartedCard, ability.Source);
+        e is CardMovedEvent move && MatchesCard(move, ability.Source);
+
+    private bool MatchesCard(CardMovedEvent move, object source) =>
+        move.LeavesBattlefield && move.ToZone == _to && ReferenceEquals(move.DepartedCard, source);
 }

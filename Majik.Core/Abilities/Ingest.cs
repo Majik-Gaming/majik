@@ -3,6 +3,7 @@ using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Players;
 using Majik.Core.Primitives;
 using Majik.Core.Zones;
+using Majik.Core.Simulation;
 
 namespace Majik.Core.Abilities;
 
@@ -15,11 +16,14 @@ namespace Majik.Core.Abilities;
 public static class Ingest
 {
     /// <summary>The ingest trigger of <paramref name="source"/>.</summary>
-    public static TriggeredAbility Build(Permanent source, Player controller)
+    public static TriggeredAbility Build(Permanent source, Player controller) => Build(source, controller, restored: null);
+
+    internal static TriggeredAbility Build(Permanent source, Player controller, TriggerIdentity? restored)
     {
         ArgumentNullException.ThrowIfNull(source);
         ArgumentNullException.ThrowIfNull(controller);
         return new TriggeredAbility(
+            restored,
             source: source,
             controller: controller,
             condition: new EventTriggerCondition<CombatDamageDealtEvent>((hit, ability) =>
@@ -37,6 +41,6 @@ public static class Ingest
                         await Fx.MoveToExileAsync(top, rc).ConfigureAwait(false);
                 }),
             },
-            activeZones: new[] { ZoneType.Battlefield }) { KeywordName = "Ingest" };
+            activeZones: new[] { ZoneType.Battlefield }) { KeywordName = "Ingest", Program = TriggerProgram.OfKeyword("Ingest") };
     }
 }

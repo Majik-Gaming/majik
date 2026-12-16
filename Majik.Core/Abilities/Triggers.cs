@@ -166,9 +166,7 @@ public static class Triggers
             throw new ArgumentNullException(nameof(source));
         }
 
-        return OnLeavesBattlefield(
-            (e, _) => ReferenceEquals(e.DepartedCard, source)
-                      && e.ToZone == ZoneType.Graveyard);
+        return ThisLeavesTheBattlefield.Dies.Watching(source);
     }
 
     /// <summary>

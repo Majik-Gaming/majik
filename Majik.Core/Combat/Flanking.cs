@@ -3,6 +3,9 @@ using Majik.Core.Definitions;
 using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Events;
 using Majik.Core.Layers;
+using Majik.Core.Cards;
+using Majik.Core.Players;
+using Majik.Core.Simulation;
 
 namespace Majik.Core.Combat;
 
@@ -25,11 +28,18 @@ internal sealed class Flanking : ITriggerCondition
         var abilities = new TriggeredAbility[instances];
         for (var i = 0; i < instances; i++)
         {
-            abilities[i] = new TriggeredAbility(attacker, controller, new Flanking(),
-                effects: [new Effect($"{attacker.Name}: flanking", WeakenBlocker)]) { KeywordName = Keyword };
+            abilities[i] = Build(attacker, controller);
         }
         return abilities;
     }
+
+    internal static TriggeredAbility Build(Permanent attacker, Player controller, TriggerIdentity? restored = null) =>
+        new(restored, attacker, controller, new Flanking(),
+            effects: [new Effect($"{attacker.Name}: flanking", WeakenBlocker)])
+        {
+            KeywordName = Keyword,
+            Program = TriggerProgram.OfRule(RuleTrigger.Flanking),
+        };
 
     public Type EventType => typeof(AttackerBlockedByCreature);
 
