@@ -2,11 +2,11 @@ using System.Reflection;
 using FluentAssertions;
 using Majik.Core.Abilities;
 using Majik.Core.CardData;
-using Majik.Core.CardData.Parsing;
 using Majik.Core.Cards;
 using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Events;
 using Majik.Core.Services;
+using Majik.Core.Tests.Definitions.Cases;
 using Majik.Core.Tokens;
 using Majik.Core.Zones;
 using Majik.TestSupport;
@@ -66,7 +66,10 @@ public sealed class CopiedFactoryDepartureTriggersGuardTests(ITestOutputHelper o
             .Select(attribute => EmbeddedCardRepository.Shared.GetByName(attribute.Name))
             .OfType<CardEntity>().DistinctBy(row => row.Name).OrderBy(row => row.Name);
 
+        var cases = DepartureCases.All;
+        var scenario = sacrifice ? Departure.Sacrificed : destination == ZoneType.Exile ? Departure.Exile : Departure.Graveyard;
         var mismatches = new List<string>();
+        var undeclared = 0;
         var covered = 0;
         var positive = 0;
         foreach (var row in rows)
@@ -76,103 +79,56 @@ public sealed class CopiedFactoryDepartureTriggersGuardTests(ITestOutputHelper o
             var faces = CopiedTriggersGuardTests.Faces(game, row);
             foreach (var (face, donor) in faces)
             {
-                if (!donor.Abilities.OfType<ITriggeredAbility>().Any(t => t.Condition.EventType == typeof(CardMovedEvent)
-                    || sacrifice && t.Condition.EventType == typeof(PermanentSacrificedEvent))) continue;
+                var oracle = row.Faces.Count == 0 ? row.OracleText : row.Faces.FirstOrDefault(f => f.Name == face)?.OracleText;
+                var expectation = cases.For(face, oracle);
+                var expected = expectation.Firings.For(scenario);
+                var watchers = donor.Abilities.OfType<ITriggeredAbility>().Where(t =>
+                    t.Condition.EventType == typeof(CardMovedEvent) || t.Condition.EventType == typeof(PermanentSacrificedEvent)).ToArray();
+                if (expectation.WatcherProblem(face, scenario, watchers.Length > 0) is { } built)
+                    mismatches.Add(built);
+
+                // Keep the inventory independent of declarations. A declared positive also has to run
+                // if its last watcher disappears.
+                if (expected == 0 && !watchers.Any(t => sacrifice || t.Condition.EventType == typeof(CardMovedEvent))) continue;
 
                 // CR 113.6, 603.6c. Check each factory's functional zone independently
                 // of whether the particular departure below matches its condition.
-                foreach (var watcher in donor.Abilities.OfType<ITriggeredAbility>().Where(t =>
-                    t.Condition.EventType == typeof(CardMovedEvent) || t.Condition.EventType == typeof(PermanentSacrificedEvent)))
+                foreach (var watcher in watchers)
                 {
-                    var expectedZone = FunctionalZone(face, watcher.Condition.ZoneTiming);
+                    var expectedZone = expectation.FunctionalZone(watcher.Condition.ZoneTiming);
                     if (!watcher.ActiveZones.SetEquals([expectedZone]))
-                        mismatches.Add($"{face}: expected a {watcher.Condition.ZoneTiming} watcher only in {expectedZone}, got {string.Join(", ", watcher.ActiveZones)}");
+                        mismatches.Add($"{face} / {scenario}: expected a {watcher.Condition.ZoneTiming} watcher only in {expectedZone}, got {string.Join(", ", watcher.ActiveZones)}");
                 }
 
                 // Give the printed control the same token characteristics as the copy.
                 // Check both against the scenario's expectation, including zero.
                 donor.IsToken = true;
                 game.Place(game.Alice, donor);
-                var expected = ExpectedFirings(face, destination, sacrifice);
-                // CR 702.46a–b. Each printed instance fires on a graveyard move, including sacrifice.
-                if (destination == ZoneType.Graveyard)
-                {
-                    var oracle = row.Faces.Count == 0 ? row.OracleText : row.Faces.FirstOrDefault(f => f.Name == face)?.OracleText;
-                    expected += PrintedKeywordLines.Parse(oracle).Count(keyword => keyword.Name == "Soulshift" && keyword.Arg is >= 0);
-                }
                 var (departure, printed) = await ReadDeparture(game, donor, destination, sacrifice);
                 var copy = CopyFromDeparture(game, donor, departure);
                 if (copy is null)
                 {
-                    if (expected != 0) mismatches.Add($"{face}: the copy could not enter");
+                    if (expected != 0) mismatches.Add($"{face} / {scenario}: the copy could not enter (expected {expected} firings)");
+                    if (printed != expected)
+                        mismatches.Add($"{face} / {scenario}: expected {expected}, printed fired {printed} ({expectation.Declaration ?? "no departure case"})");
                     continue;
                 }
 
                 covered++;
                 if (expected != 0) positive++;
+                if (expectation.Declaration is null) undeclared++;
                 var (_, actual) = await ReadDeparture(game, copy, destination, sacrifice);
-                output.WriteLine($"{face}\t{(sacrifice ? "Sacrificed" : destination.ToString())}\t{CardImplementation.IsPlayable(row, out _)}\t{expected}\t{printed}\t{actual}");
-                if (expected != printed || expected != actual)
-                    mismatches.Add($"{face}: expected {expected}, printed fired {printed}, copy fired {actual}");
+                output.WriteLine($"{face}\t{scenario}\t{CardImplementation.IsPlayable(row, out _)}\t{expected}\t{printed}\t{actual}");
+                if (expectation.FiringProblem(face, scenario, printed, actual) is { } firing)
+                    mismatches.Add(firing);
             }
         }
 
-        output.WriteLine($"{covered} factory faces entered, {positive} expected to fire.");
+        output.WriteLine($"{covered} factory faces entered, {positive} expected to fire, {undeclared} with no departure declaration.");
         positive.Should().BeGreaterThan(0);
         covered.Should().BeGreaterThan(positive, "this sweep also exercises zero-firing scenarios");
         mismatches.Should().BeEmpty();
     }
-
-    private static ZoneType FunctionalZone(string face, ZoneTriggerTiming timing) => (face, timing) switch
-    {
-        ("Bridge from Below" or "Curious Cadaver", ZoneTriggerTiming.LookBack) => ZoneType.Graveyard,
-        ("Worldspine Wurm" or "Kozilek, Butcher of Truth", ZoneTriggerTiming.Arrival) => ZoneType.Graveyard,
-        ("Bloodghast" or "Creeping Chill" or "Narcomoeba" or "Ovalchase Daredevil"
-            or "Prized Amalgam" or "Sword of the Meek", ZoneTriggerTiming.Ordinary) => ZoneType.Graveyard,
-        _ => ZoneType.Battlefield,
-    };
-
-    private static int ExpectedFirings(string face, ZoneType destination, bool sacrifice)
-    {
-        if (face is "Soulherder" or "Ketramose, the New Dawn") return destination == ZoneType.Exile ? 1 : 0;
-        if (LeavesBattlefield.Contains(face)) return 1;
-        if (destination != ZoneType.Graveyard) return 0;
-        if (face == "Worldspine Wurm") return 2;
-        if (DiesOrEntersGraveyard.Contains(face)) return 1;
-        return sacrifice && face is "Carrot Cake" or "Disturbing Mirth" or "Heaped Harvest" or "Mayhem Devil" or "Mortician Beetle" ? 1 : 0;
-    }
-
-    // One departure against a token with no counters, other than ones it enters with.
-    // The fixture supplies an attachment when the face is an Aura.
-    private static readonly HashSet<string> LeavesBattlefield =
-    [
-        "Animate Dead", "Detention Sphere", "Emrakul, the World Anew", "Experimental Synthesizer",
-        "Journey to Nowhere", "Keldon Marauders", "Leonin Relic-Warder", "Oblivion Ring",
-        "Reveillark", "Severance Priest", "Skyclave Apparition", "Slogurk, the Overslime",
-        "Spell Queller", "Sundering Titan", "Thought-Knot Seer", "Thragtusk",
-        "Tidehollow Sculler", "Vesperlark",
-    ];
-
-    private static readonly HashSet<string> DiesOrEntersGraveyard =
-    [
-        "Aetherworks Marvel", "Arcbound Ravager", "Arcbound Stinger", "Arcbound Worker", "Aven Fisher",
-        "Blood Artist", "Buzz Bots", "Chromatic Star", "Conclave Mentor", "Cruel Celebrant", "Darkslick Drake",
-        "Doomed Dissenter", "Doomed Traveler", "Enduring Courage", "Enduring Curiosity", "Enduring Innocence",
-        "Enduring Tenacity", "Enduring Vitality", "Exultant Cultist", "Falkenrath Noble", "Fear of Lost Teeth",
-        "Feral Prowler", "Festering Mummy", "Filigree Familiar", "Flagstones of Trokair", "Geralf's Messenger",
-        "Glen Elendra Archmage", "Goldvein Hydra", "Hangarback Walker", "Haywire Mite", "Heartfire Hero",
-        "Horizon Spellbomb", "Ichor Wellspring", "Implement of Combustion", "Innocuous Rat",
-        "Ithilien Kingfisher", "Jeskai Sage", "Kingfisher", "Kitchen Finks", "Kozilek, Butcher of Truth",
-        "Lembas", "Malcator's Watcher", "Matter Reshaper", "Messenger Drake", "Mogg War Marshal",
-        "Mosswood Dreadknight", "Murderous Redcap", "Necropede", "Nihil Spellbomb", "Old-Growth Troll",
-        "Origin Spellbomb", "Outlaw Medic", "Palace Familiar", "Pashalik Mons", "Pelakka Wurm",
-        "Purple-Crystal Crab", "Putrid Goblin", "Quirion Beastcaller", "Rancor", "Restless Apparition",
-        "Riptide Crab", "Runewing", "Safehold Elite", "Sanguine Evangelist", "Servant of the Scale",
-        "Servo Schematic", "Silverback Shaman", "Solemn Simulacrum", "Spore Crawler", "Star Pupil",
-        "Stitcher's Supplier", "Strangleroot Geist", "Summit Sentinel", "Terrarion", "Unstoppable Slasher",
-        "Vengeful Bloodwitch", "Veteran Explorer", "Voice of Resurgence", "Wary Thespian", "Wary Watchdog",
-        "Wurmcoil Engine", "Yavimaya Elder", "Young Wolf", "Youthful Scholar", "Zulaport Cutthroat",
-    ];
 
     private static async Task<(CardMovedEvent Departure, int Firings)> ReadDeparture(TestGame game, Permanent card, ZoneType destination, bool sacrifice)
     {

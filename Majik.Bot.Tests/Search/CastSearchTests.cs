@@ -50,7 +50,7 @@ public sealed class CastSearchTests
     /// carry a wired <c>ManaAbility</c> the sandbox can tap for {R}.
     /// </para>
     /// </summary>
-    [Fact(Timeout = 30_000)]
+    [Fact(Timeout = HangGuard.BoundMilliseconds)]
     public Task SearchStrategy_CastsRemoval_OnOpponentThreat_ViaSearch() => Task.Run(() =>
     {
         // ── Board setup ────────────────────────────────────────────────────
@@ -126,7 +126,7 @@ public sealed class CastSearchTests
     /// asserting that; we're just asserting no crash + some PriorityAction
     /// is returned so the heuristic path is reachable).
     /// </summary>
-    [Fact(Timeout = 10_000)]
+    [Fact(Timeout = HangGuard.BoundMilliseconds)]
     public Task SearchStrategy_WithPrioritySearchDisabled_DelegatesToHeuristic() => Task.Run(() =>
     {
         var game = new TestGame();
@@ -169,7 +169,7 @@ public sealed class CastSearchTests
     /// invoking the remap. Tests that the CastSpell remap does NOT interfere
     /// with the Pass short-circuit path.
     /// </summary>
-    [Fact(Timeout = 10_000)]
+    [Fact(Timeout = HangGuard.BoundMilliseconds)]
     public Task SearchStrategy_PassesWhenNothingToCast_NoBoardOrHand() => Task.Run(() =>
     {
         var game = new TestGame();
@@ -209,7 +209,7 @@ public sealed class CastSearchTests
     /// hand with mana.  The search should pick CastSpell and the remap should
     /// return the LIVE creature card.
     /// </summary>
-    [Fact(Timeout = 30_000)]
+    [Fact(Timeout = HangGuard.BoundMilliseconds)]
     public Task SearchStrategy_CastsCreature_ViaSearch_LiveCardReturned() => Task.Run(() =>
     {
         var game = new TestGame();
@@ -264,7 +264,7 @@ public sealed class CastSearchTests
     /// priority search must complete in under the timeout.  This mirrors the
     /// livelock regression test but specifically for the cast-search path.
     /// </summary>
-    [Fact(Timeout = 20_000)]
+    [Fact(Timeout = HangGuard.BoundMilliseconds)]
     public Task SearchStrategy_CastSearch_DoesNotDeadlockOrSpin() => Task.Run(() =>
     {
         var game = new TestGame();

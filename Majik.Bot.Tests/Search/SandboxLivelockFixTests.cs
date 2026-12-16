@@ -207,7 +207,7 @@ public sealed class SandboxLivelockFixTests
     /// on every priority round. Pre-fix this took many seconds; post-fix it
     /// should be well under 2 seconds for 4 turns.
     /// </summary>
-    [Fact(Timeout = 15_000)]
+    [Fact(Timeout = HangGuard.BoundMilliseconds)]
     [Trait("Category", "Benchmark")]
     public async Task Sandbox_FromMain_WithUnpayableSpellsInHand_DoesNotSpinToCap()
     {

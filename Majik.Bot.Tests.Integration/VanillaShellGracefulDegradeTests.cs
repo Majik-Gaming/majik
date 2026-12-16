@@ -6,6 +6,7 @@ using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Diagnostics;
 using Majik.Core.Events;
+using Majik.TestSupport;
 using Xunit;
 
 namespace Majik.Bot.Tests.Integration;
@@ -64,7 +65,7 @@ public class VanillaShellGracefulDegradeTests
         facade.ReplaceBobAgent(new BotPlayerAgent(facade.Bob,
             new BotConfig("BorosEnergy", RandomSeed: 2, VanillaShellTracker: bobTracker)));
 
-        using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(30));
+        using var cts = new CancellationTokenSource(HangGuard.Bound);
         await facade.StartFullGameAsync(maxTurns: 20, ct: cts.Token);
         await facade.FullGameTask!;
 
