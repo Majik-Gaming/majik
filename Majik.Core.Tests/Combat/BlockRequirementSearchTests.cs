@@ -146,6 +146,26 @@ public sealed class BlockRequirementSearchTests(ITestOutputHelper output)
     }
 
     [Fact]
+    public void ReadingTheMaximumAndDefaultAgain_AllocatesNothing_AlsoWithCostsToBlock()
+    {
+        using var board = new Counterexample();
+        var request = board.Request();
+        var first = request.Default;
+        _ = request.RequirementsToObey;
+
+        var before = GC.GetAllocatedBytesForCurrentThread();
+        for (var i = 0; i < 100; i++)
+        {
+            _ = request.RequirementsToObey;
+            _ = request.Default;
+        }
+        var allocated = GC.GetAllocatedBytesForCurrentThread() - before;
+
+        allocated.Should().Be(0);
+        request.Default.Should().BeSameAs(first);
+    }
+
+    [Fact]
     public void RepairKeepsAPaidPairOnlyWhenItWasVolunteeredAndCostsNoRequirement()
     {
         using var board = new Counterexample();

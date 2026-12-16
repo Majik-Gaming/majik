@@ -242,8 +242,13 @@ public sealed class AttackRestrictionRegistry
 
     /// <summary>CR 509.1d — the generic mana <paramref name="blocker"/> costs
     /// to block <paramref name="attacker"/>, from every cost in force.</summary>
-    public int CostToBlock(Permanent blocker, Permanent attacker) =>
-        _blockCosts.Sum(c => c.CostToBlock(blocker, attacker));
+    public int CostToBlock(Permanent blocker, Permanent attacker)
+    {
+        // A cached block request asks this for every pair on each read (BlockBoard.TaxesMatch): no allocation.
+        var total = 0;
+        foreach (var cost in _blockCosts) total = checked(total + cost.CostToBlock(blocker, attacker));
+        return total;
+    }
 
     // CR 509.1d — a blocker-wide cost is incurred at that blocker's first pair.
     // At the same pair, drop a pair-specific charge before dropping the whole blocker.
