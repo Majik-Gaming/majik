@@ -69,7 +69,14 @@ public sealed class LogicalClock : ILogicalClock
     /// than what the copy started with) and never advances this one.
     /// </summary>
     internal LogicalClock ForACopy() =>
-        new() { _counter = System.Threading.Interlocked.Read(ref _counter) };
+        new() { _counter = Now };
+
+    /// <summary>The last moment given.</summary>
+    internal long Now => System.Threading.Interlocked.Read(ref _counter);
+
+    /// <summary>The next moment given is the one after <paramref name="moment"/>: for a copy of a game whose
+    /// moments have been counted anew (<see cref="Simulation.SeatCanonicalForm"/>).</summary>
+    internal void GoOnFrom(long moment) => System.Threading.Interlocked.Exchange(ref _counter, moment);
 }
 
 /// <summary>

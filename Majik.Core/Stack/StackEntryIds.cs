@@ -19,4 +19,18 @@ public static class StackEntryIds
         for (var b = 0; b < 4; b++) bytes[12 + b] ^= mix[b];
         return new Guid(bytes);
     }
+
+    // Removing other occurrences leaves the repeat's original salt in place. Transfer the same
+    // XOR mask to the new base in constant time, even when only the last occurrence remains.
+    internal static Guid RenameRepeat(Guid baseId, Guid entry, Guid renamedBase)
+    {
+        Span<byte> original = stackalloc byte[16], repeated = stackalloc byte[16], renamed = stackalloc byte[16];
+        baseId.TryWriteBytes(original);
+        entry.TryWriteBytes(repeated);
+        renamedBase.TryWriteBytes(renamed);
+        if (!original[..12].SequenceEqual(repeated[..12]))
+            throw new InvalidOperationException("A repeated stack entry must be derived from its object.");
+        for (var i = 12; i < 16; i++) renamed[i] ^= (byte)(original[i] ^ repeated[i]);
+        return new Guid(renamed);
+    }
 }

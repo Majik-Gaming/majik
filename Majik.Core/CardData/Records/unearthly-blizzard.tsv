@@ -1,0 +1,4 @@
+card	line	proved by	text
+Unearthly Blizzard	hash	5afa583cb5203cbe	
+Unearthly Blizzard	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Sorcery — Arcane
+Unearthly Blizzard	1	family:combat-restriction-this-turn(spell;Up to three target creatures can't block this turn.)	Up to three target creatures can't block this turn.

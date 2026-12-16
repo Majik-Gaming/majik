@@ -55,7 +55,7 @@ public interface IDeterministicIdSource
 /// </summary>
 public sealed class DeterministicIdSource : IDeterministicIdSource
 {
-    private readonly int _seed;
+    private int _seed;
     private long _counter;
 
     /// <param name="seed">The game seed (the same <see cref="GameRandom.Seed"/>
@@ -67,19 +67,21 @@ public sealed class DeterministicIdSource : IDeterministicIdSource
     public Guid NextId()
     {
         var n = Interlocked.Increment(ref _counter);
-        return _forCopies ? ComposeForACopy(_seed, n) : Compose(_seed, n);
+        return _domain == Domain.Live ? Compose(_seed, n) : ComposeForACopy(_seed, n, _domain);
     }
 
     // #4757 — the ids of a simulated copy of a game: their own sequence, so a
     // copy never advances the sequence its source game's replay depends on,
     // and never mints an id the source game has minted or will mint.
-    private readonly bool _forCopies;
+    private enum Domain : byte { Live, Copy, Names }
 
-    private DeterministicIdSource(int seed, long counter)
+    private Domain _domain;
+
+    private DeterministicIdSource(int seed, long counter, Domain domain)
     {
         _seed = seed;
         _counter = counter;
-        _forCopies = true;
+        _domain = domain;
     }
 
     /// <summary>
@@ -88,20 +90,33 @@ public sealed class DeterministicIdSource : IDeterministicIdSource
     /// where the copy it is made from has got to (the objects that copy made
     /// keep their ids in it), without advancing it.
     /// </summary>
-    internal DeterministicIdSource ForACopy() =>
-        new(_seed, _forCopies ? Interlocked.Read(ref _counter) : 0);
+    internal DeterministicIdSource ForACopy() => _domain == Domain.Live
+        ? new(_seed, 0, Domain.Copy)
+        : new(_seed, Interlocked.Read(ref _counter), _domain);
+
+    // #6031 — a game's id seed can be its shuffle seed (CR 401.2), so a copy that renames its identities
+    // (Simulation.SeatCanonicalForm) takes them from a sequence with no seed of any game. A source already in
+    // that sequence goes on in it, past every name it has given.
+    /// <summary>The source of the new names of the copy this one serves.</summary>
+    internal DeterministicIdSource ForNames() =>
+        new(seed: 0, _domain == Domain.Names ? Interlocked.Read(ref _counter) : 0, Domain.Names);
+
+    /// <summary>Go on where <paramref name="names"/> is: what a renamed copy makes from now takes its ids from
+    /// the same sequence as its names.</summary>
+    internal void GoOnFrom(DeterministicIdSource names) =>
+        (_seed, _counter, _domain) = (names._seed, Interlocked.Read(ref names._counter), names._domain);
 
     /// <summary>The id source of a copy of a game that has none.</summary>
-    internal static DeterministicIdSource ForACopyOfNoSource() => new(seed: 0, counter: 0);
+    internal static DeterministicIdSource ForACopyOfNoSource() => new(seed: 0, counter: 0, Domain.Copy);
 
-    private static Guid ComposeForACopy(int seed, long counter)
+    private static Guid ComposeForACopy(int seed, long counter, Domain domain)
     {
         // One byte longer than Compose's input: no id of the two sequences is
         // the hash of the same bytes.
         Span<byte> input = stackalloc byte[13];
         BinaryPrimitives.WriteInt32LittleEndian(input[..4], seed);
         BinaryPrimitives.WriteInt64LittleEndian(input[4..12], counter);
-        input[12] = 1;
+        input[12] = (byte)domain;
 
         Span<byte> digest = stackalloc byte[32];
         SHA256.HashData(input, digest);
