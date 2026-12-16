@@ -1,0 +1,5 @@
+card	line	proved by	text
+Mana Prism	hash	d462db8f72ce733a	
+Mana Prism	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3} Artifact
+Mana Prism	1	family:tap-for-mana(C)	{T}: Add {C}.
+Mana Prism	2	family:pay-and-tap-for-mana(1;any color)	{1}, {T}: Add one mana of any color.

@@ -59,7 +59,7 @@ public sealed class ResolutionPaymentClassGuardTests
     /// </summary>
     private static readonly Dictionary<string, (int Count, string Role)> PoolOnlySites = new(StringComparer.Ordinal)
     {
-        ["Majik.Core/Abilities/ManaAbility.cs"] = (2, ItsOwnCost),
+        ["Majik.Core/Abilities/ManaAbility.cs"] = (3, ItsOwnCost),
         ["Majik.Core/CardData/Definitions/CardDefRuntime.cs"] = (1, ItsOwnCost),
         ["Majik.Core/CardData/Factories/CabalCoffersFactory.cs"] = (1, ItsOwnCost),
         ["Majik.Core/CardData/Factories/CabalStrongholdFactory.cs"] = (1, ItsOwnCost),
@@ -89,7 +89,6 @@ public sealed class ResolutionPaymentClassGuardTests
         ["Majik.Core/Primitives/ResolutionPayment.cs"] = (1, "the helper's fallback when there is no seat to ask"),
         ["Majik.Core/Keywords/CyclingAbility.cs"] = (1, ItsOwnCost),
         ["Majik.Core/Costs/ManaCost.cs"] = (1, "ICost.Pay on a mana cost: the face of a cost paid outside a plan"),
-        ["Majik.Core/CardData/OracleManaBinder.cs"] = (1, ItsOwnCost),
         ["Majik.Core/Costs/ManaPaymentCostedSources.cs"] = (1, "whether the floating pool already pays a cast cost before auto-pay is asked (#4023; not a payment)"),
         ["Majik.Core/Rules/RulesEngine.cs"] = (1, ItsOwnCost),
     };
