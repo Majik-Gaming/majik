@@ -1,0 +1,4 @@
+card	line	proved by	text
+Fire Ambush	hash	095be5b4c3b6a169	
+Fire Ambush	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Sorcery
+Fire Ambush	1	family:damage-to-any-target(3)	Fire Ambush deals 3 damage to any target.

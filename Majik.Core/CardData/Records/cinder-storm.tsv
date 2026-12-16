@@ -1,0 +1,4 @@
+card	line	proved by	text
+Cinder Storm	hash	71b6f796861767ad	
+Cinder Storm	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{6}{R} Sorcery
+Cinder Storm	1	family:damage-to-any-target(7)	Cinder Storm deals 7 damage to any target.
