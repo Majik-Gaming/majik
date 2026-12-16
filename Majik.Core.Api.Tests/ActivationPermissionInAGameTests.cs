@@ -110,6 +110,37 @@ public sealed class ActivationPermissionInAGameTests
         Assert.True(await game.ActivateAsync(game.Alice, ability));
     }
 
+    /// <summary>The source may be given up for the mana that pays for its own ability, unless
+    /// another part of the cost still needs it on the battlefield (Rules 118.3, 400.7, 602.2b).</summary>
+    [Theory]
+    [InlineData("mana only", true)]
+    [InlineData("tap source", false)]
+    [InlineData("put counter", false)]
+    [InlineData("remove counter", false)]
+    public async Task ASourceSacrificedForItsOwnManaCantPayAnotherCost(string costs, bool allowed)
+    {
+        using var game = new TestGame();
+        var source = (Permanent)game.Place(game.Alice, "Grizzly Bears");
+        source.ClearSummoningSickness();
+        ICost[] sourceCosts = costs switch
+        {
+            "tap source" => [AdditionalCost.Tap(source)],
+            "put counter" => [new AddCounterCost(source, CounterType.PlusOnePlusOne)],
+            "remove counter" => [new RemovePlusOnePlusOneCounterCost(source, 1)],
+            _ => [],
+        };
+        if (costs == "remove counter") Majik.Core.Services.CountersService.Add(source, CounterType.PlusOnePlusOne, 1);
+        var ability = new ActivatedAbility(source, game.Alice, costs: [new ManaCostCost("G"), .. sourceCosts]);
+        source.AddAbility(ability);
+        game.Script(game.Alice).QueueManaFrom(game.Place(game.Alice, "Phyrexian Altar"));
+
+        Assert.Equal(allowed, await game.ActivateAsync(game.Alice, ability));
+        if (allowed) Assert.Equal(ZoneType.Graveyard, source.Zone);
+        Assert.Equal(allowed ? 1 : 0, game.Services.Stack.Count);
+        Assert.False(source.IsTapped);
+        if (source.Zone != ZoneType.Battlefield) Assert.Equal(0, source.Counters.Count(CounterType.PlusOnePlusOne));
+    }
+
     [Fact]
     public async Task ControlCanEndWhileMakingManaWithoutUndoingTheActivation()
     {

@@ -3,6 +3,7 @@ using Majik.Core.Counters;
 using Majik.Core.Effects;
 using Majik.Core.Players;
 using Majik.Core.Services;
+using Majik.Core.Zones;
 
 namespace Majik.Core.Costs;
 
@@ -61,10 +62,11 @@ public sealed class AddCounterCost : ICost, IRebindableCost
             : $"Put {Amount} {CounterType.Name} counters on {_source.Name}";
 
     /// <summary>
-    /// CR 118.3 — the source must still be in the game and able to receive
-    /// counters when this cost is paid.
+    /// CR 118.3 — the source must still be the permanent the ability names (it is
+    /// not after it left the battlefield, CR 400.7) and able to receive counters
+    /// when this cost is paid.
     /// </summary>
-    public bool CanPay(Player player) => !_source.HasLeftTheGame && CountersService.CanPut(_source, CounterType, _replacements);
+    public bool CanPay(Player player) => _source.Zone == ZoneType.Battlefield && CountersService.CanPut(_source, CounterType, _replacements);
 
     public void Pay(Player player)
     {
