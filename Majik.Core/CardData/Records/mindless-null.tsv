@@ -1,0 +1,4 @@
+card	line	proved by	text
+Mindless Null	hash	f8f3134e224a5d22	
+Mindless Null	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Creature — Zombie 2/2
+Mindless Null	1	family:conditional-combat-restriction(block-unless;you control a Vampire)	This creature can't block unless you control a Vampire.

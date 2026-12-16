@@ -47,6 +47,29 @@ public sealed class AttackRulesInAGameTests
     private static CombatPlan Attack(Permanent creature, object defender) => new([new(creature, defender)]);
 
     [Fact]
+    public void ACountWithANestedDefendingPlayerReadIsCheckedForEachOpponent()
+    {
+        using var game = new TestGame(carol: new());
+        var creature = (Permanent)game.Place(game.Alice, "Grizzly Bears");
+        game.Place(game.Bob, "Island");
+        // Count Alice's creatures only if the proposed defender controls an Island.
+        var two = ObjectFilter.YouControlAtLeast(2, ObjectFilter.Is(CardType.Creature) & !NeedsIsland);
+        Assert.False(LiveDefinition.Supports(two));
+        Restrict(creature, two);
+        Assert.Equal([game.Bob, game.Carol], Request(game.Alice).DefendersFor(creature));
+
+        game.Place(game.Alice, "Hill Giant");
+        var request = Request(game.Alice);
+        Assert.Contains(creature, request.Eligible);
+        Assert.Equal([game.Carol], request.DefendersFor(creature));
+        Assert.Contains("508.1c", request.Check(Attack(creature, game.Bob)));
+        Assert.Null(request.Check(Attack(creature, game.Carol)));
+
+        game.Place(game.Carol, "Island");
+        Assert.DoesNotContain(creature, Request(game.Alice).Eligible);
+    }
+
+    [Fact]
     public async Task APlaneswalkerUsesItsControllerAndASiegeUsesItsProtector()
     {
         using var game = new TestGame(carol: new(), dave: new());

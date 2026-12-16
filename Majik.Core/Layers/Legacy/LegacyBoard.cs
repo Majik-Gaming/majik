@@ -277,7 +277,7 @@ internal static class LegacyBoard
 
     private static BoardState BoardOf(LiveGame game, List<Captured> objects) =>
         new(objects.Select(o => o.ToBoardObject()),
-            game.Players.Select(p => new BoardPlayer(p.Ref, p.LifeTotal, p.SpellsCastThisTurn, p.ManaPool.Counts)))
+            game.Players.Select(p => new BoardPlayer(p.Ref, p.LifeTotal, p.SpellsCastThisTurn, p.ManaPool.Counts, p.HasMaxSpeed)))
         {
             ActivePlayer = game.Services.Effects.ActivePlayer?.Ref,
             CreatureTypes = EveryCreatureType.Value,

@@ -1,8 +1,10 @@
-using Majik.Core.Definitions;
 using Majik.Core.Cards.Types;
+using Majik.Core.Definitions;
 using Majik.Core.Effects;
 using Majik.Core.Layers;
 using Majik.Core.Targeting;
+using Majik.Core.Abilities;
+using Majik.Core.CardText.Families;
 
 namespace Majik.Core.Tests.Definitions.Cases;
 
@@ -21,12 +23,32 @@ internal static class RuleEffectsCases
             Shown<CopySighting>.Of(new CopySighting(CopyReadings.LiveRuleEffects, frame.Definition));
     }
 
-    // CR 509.1b: the pair rule of a blocking restriction. The blocking-pair family builds it from a printed line; it has no
-    // definition form yet (the item's PR 2), so no generated card holds it.
-    internal sealed class BlockPairRuleCase : NoGeneratedCardYetFrameCase<RuleEffects.BlockPairRule>
+    // CR 509.1b: the same pair rule used by creatures themselves and by Auras on a host.
+    internal sealed class BlockPairRuleCase : FrameCase<RuleEffects.BlockPairRule>
     {
         protected override RuleEffects.BlockPairRule Make() =>
-            (RuleEffects.BlockPairRule)RuleEffects.CantBeBlockedBy(Selector.Source, ObjectFilter.PowerAtMost(2));
+            (RuleEffects.BlockPairRule)RuleEffects.CantBeBlockedExceptBy(
+                Selector.AttachedToMatching(ObjectFilter.Is(CardType.Creature)), ObjectFilter.Is(CardSubtype.Wall));
+
+        protected override Shown<BuiltAbility> Built(RuleEffects.BlockPairRule frame) =>
+            Shown<BuiltAbility>.Of(BuiltAbility.Of<FrameBuildContext.StaticAbility>());
+
+        protected override Shown<CopySighting> OnACopy(RuleEffects.BlockPairRule frame) =>
+            Shown<CopySighting>.Of(new CopySighting(CopyReadings.LiveRuleEffects, frame.Definition));
+    }
+
+    internal sealed class EnchantCreatureCase : FrameCase<EnchantCreatureFamily.EnchantCreatureDef>
+    {
+        private static readonly CopyReading Enchant = new("its enchant ability",
+            (copy, _) => copy.HasEffectiveKeyword("Enchant creature") ? ["Enchant creature"] : [], eachOnce: true);
+
+        protected override EnchantCreatureFamily.EnchantCreatureDef Make() => new();
+
+        protected override Shown<BuiltAbility> Built(EnchantCreatureFamily.EnchantCreatureDef frame) =>
+            Shown<BuiltAbility>.Of(BuiltAbility.Of<KeywordAbility>(keyword => keyword.Keyword, "Enchant creature"));
+
+        protected override Shown<CopySighting> OnACopy(EnchantCreatureFamily.EnchantCreatureDef frame) =>
+            Shown<CopySighting>.Of(new CopySighting(Enchant, "Enchant creature"));
     }
 
     internal sealed class StaticAttackRuleCase : NoGeneratedCardYetFrameCase<RuleEffects.StaticAttackRule>

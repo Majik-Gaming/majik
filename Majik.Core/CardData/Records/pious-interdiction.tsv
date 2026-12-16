@@ -1,0 +1,6 @@
+card	line	proved by	text
+Pious Interdiction	hash	d17eff9530ccf0fc	
+Pious Interdiction	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Enchantment — Aura
+Pious Interdiction	1	family:enchant-creature(creature)	Enchant creature
+Pious Interdiction	2	family:enters-gain-life(2)	When this Aura enters, you gain 2 life.
+Pious Interdiction	3	family:static-combat-restriction(Enchanted creature;attack or block)	Enchanted creature can't attack or block.

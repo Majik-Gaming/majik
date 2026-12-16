@@ -1,5 +1,8 @@
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
+using Majik.Core.Cards.Types;
+using Majik.Core.CardText.Families;
+using Majik.Core.Definitions;
 using Majik.Core.Effects;
 using Majik.Core.Events;
 using Majik.Core.Game;
@@ -80,8 +83,8 @@ public static class SpellDefinitionResolverFactory
             if (card is Card { Definition: { } defined })
             {
                 var face = defined.Faces[0];
-                return face.Spell is { } spell
-                    ? spell.ToSpellDefinition(card, face.Printed) with { ProgramOrigin = new(Face: face) }
+                return FromFace(card, face) is { } spell
+                    ? spell with { ProgramOrigin = new(Face: face) }
                     : null;
             }
 
@@ -95,7 +98,7 @@ public static class SpellDefinitionResolverFactory
         GameServices services)
     {
         if (origin.Face is { } face)
-            return face.Spell?.ToSpellDefinition(card, face.Printed);
+            return FromFace(card, face);
         if (origin.Form == SpellProgramForm.Permanent)
             return Game.Casting.CastDefinitions.PlainPermanent;
         if (origin.Form == SpellProgramForm.Adventure)
@@ -134,5 +137,14 @@ public static class SpellDefinitionResolverFactory
         var (definition, source) = factory.LookupSpellDefinitionWithSource(name, caster, static raw => raw,
             services.Stack, card);
         return source == origin.Route ? definition : null;
+    }
+
+    private static SpellDefinition? FromFace(ICard card, FaceDef face)
+    {
+        if (face.Spell is { } spell) return spell.ToSpellDefinition(card, face.Printed);
+        // CR 303.4a, 702.5: the defined enchant ability supplies the Aura's casting target.
+        return face.Printed.Subtypes.Contains(CardSubtype.Aura)
+            && face.Abilities.Any(ability => ability is EnchantCreatureFamily.EnchantCreatureDef)
+            ? AuraEnchant.Definition(EnchantCreatureFamily.Keyword) : null;
     }
 }

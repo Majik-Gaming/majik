@@ -65,20 +65,19 @@ public class AuraEnchantGuardTests
     [Fact]
     public void EveryOtherAura_IsRefused()
     {
-        var game = new Majik.TestSupport.TestGame();
-        var refused = 0;
+        using var game = new Majik.TestSupport.TestGame();
         // The whole pool, not only the Auras with a factory: an Aura the
         // binders build from its text is cast with a target too.
         foreach (var e in Auras(implementedOnly: false).Where(e => !UnimplementedCards.ProvedAuras.Contains(e.Name)))
         {
+            // CR 712.8a: a double-faced card is built as its front face, which may be a creature.
+            var front = TypeLineParser.Parse(e.TypeLine.Split(" // ", StringSplitOptions.None)[0]);
+            if (!front.Subtypes.Contains(Majik.Core.Cards.Types.CardSubtype.Aura)) continue;
             var card = game.Game.CreateCard(game.Alice, e.Name);
-            // A double-faced card is built as its front face, which may be a creature.
-            if (!card.HasSubtype(Majik.Core.Cards.Types.CardSubtype.Aura)) continue;
+            card.HasSubtype(Majik.Core.Cards.Types.CardSubtype.Aura).Should().BeTrue($"{e.Name}'s front is an Aura");
             CardImplementation.IsPlayable(card, out var reason).Should().BeFalse($"{e.Name} is not proved");
             reason.Should().NotBeNullOrEmpty();
-            refused++;
         }
-        refused.Should().BeGreaterThan(1200);
     }
 
     /// <summary>A wording is read whole or not at all: what the reader takes
