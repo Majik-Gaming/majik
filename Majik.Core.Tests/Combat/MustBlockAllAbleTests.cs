@@ -37,6 +37,22 @@ public class MustBlockAllAbleTests
         return b;
     }
 
+    // #6261 — this overload asks the same judge as a real declaration: with one blocker, the attacker with two
+    // copies of the requirement is the one it has to block (CR 509.1c).
+    [Fact]
+    public void TwoCopiesOnOneAttacker_OutweighOneOnAnother()
+    {
+        var atk = _game.Alice;
+        var def = _game.Bob;
+        MustBlockAttacker(atk, def, out var single);
+        var twice = MustBlockAttacker(atk, def, out var doubled);
+        twice.AddAbility(new KeywordAbility("MustBeBlockedByAllAble", source: twice, controller: atk));
+        var bear = Blocker(def);
+
+        _validator.IsValidBlockDeclaration([(bear, single)], def, [single, doubled], [bear]).Should().BeFalse();
+        _validator.IsValidBlockDeclaration([(bear, doubled)], def, [single, doubled], [bear]).Should().BeTrue();
+    }
+
     [Fact]
     public void AbleBlockerNotAssigned_IsInvalid()
     {

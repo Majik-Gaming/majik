@@ -26,12 +26,9 @@ namespace Majik.Core.Api.Tests.Families;
 [PlaysFamily(CombatDeclarationFamily.FamilyName)]
 public sealed class AllAbleBlockersInAGameTests
 {
-    public static readonly IReadOnlyDictionary<string, string> NotYet = new Dictionary<string, string>
-    {
-        ["Nath's Elite"] = "clash is not proved",
-        ["Nessian Boar"] = "the draw on becoming blocked is not proved",
-        ["Shinen of Life's Roar"] = "channel is not proved",
-    };
+    // Every card with a definition that prints the line holds. Nath's Elite, Nessian Boar and Shinen of Life's
+    // Roar print it too, have no definition and stay refused for their other lines.
+    public static readonly IReadOnlyDictionary<string, string> NotYet = new Dictionary<string, string>();
 
     private const string Lure = CombatAbilities.AllAbleBlockers;
 
