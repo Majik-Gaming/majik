@@ -50,9 +50,15 @@ public abstract partial record EffectDef
 
         internal override IEnumerable<LinkDef> Links => Who.Links;
 
+        public override RecipientChange? DescribeRecipientChange()
+        {
+            if (Power is not QuantityDef.Fixed p || Toughness is not QuantityDef.Fixed t
+                || p.Value == 0 && t.Value == 0 || (long)p.Value * t.Value < 0) return null;
+            return new(Who, p.Value >= 0 && t.Value >= 0, Duration == DurationDef.UntilEndOfTurn);
+        }
+
         internal override Cards.BotIntent Intent => Cards.BotIntent.Buff | Cards.BotIntent.CombatTrick
-            | (Who is Affected.Target && Power is QuantityDef.Fixed { Value: >= 0 } power
-                && Toughness is QuantityDef.Fixed { Value: >= 0 } toughness && (power.Value > 0 || toughness.Value > 0)
+            | (Who is Affected.Target && DescribeRecipientChange() is { Helps: true }
                 ? Cards.BotIntent.BenefitsTarget : Cards.BotIntent.None);
 
         // CR 611.2c: resolve the group once before any registration changes the battlefield.

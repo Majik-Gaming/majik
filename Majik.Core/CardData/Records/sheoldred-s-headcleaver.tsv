@@ -1,0 +1,5 @@
+card	line	proved by	text
+Sheoldred's Headcleaver	hash	7a012c0716f3908a	
+Sheoldred's Headcleaver	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B} Creature — Phyrexian Warrior 2/4
+Sheoldred's Headcleaver	1	family:combat-keyword(menace)	Menace
+Sheoldred's Headcleaver	2	family:toxic(2)	Toxic 2

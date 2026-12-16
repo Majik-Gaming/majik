@@ -14,10 +14,11 @@ namespace Majik.Core.Effects;
 /// </summary>
 public sealed record GrantedAbility(AbilityDef Def, Func<Permanent, IReadOnlyList<IAbility>> Build)
 {
-    /// <summary>CR 702.1, 509.1c — a keyword without a number whose every instance works
-    /// by itself: each grant of it is counted, once.</summary>
+    /// <summary>CR 702.1, 509.1c, 702.98a, 702.164b — count each grant of a keyword
+    /// whose instances work independently and have no associated trigger.</summary>
     internal static bool IsCountedByInstance(string keyword) =>
-        keyword.Equals(Combat.Flanking.Keyword, StringComparison.OrdinalIgnoreCase)
+        KeywordMarkers.IsNumbered(keyword)
+        || keyword.Equals(Combat.Flanking.Keyword, StringComparison.OrdinalIgnoreCase)
         || keyword.Equals(Combat.CombatAbilities.AllAbleBlockers, StringComparison.OrdinalIgnoreCase)
         || UnleashReplacement.IsKeyword(keyword);
 

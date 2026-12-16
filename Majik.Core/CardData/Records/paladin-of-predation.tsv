@@ -1,0 +1,5 @@
+card	line	proved by	text
+Paladin of Predation	hash	fc18942f7d6d7c25	
+Paladin of Predation	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{G}{G} Creature — Phyrexian Knight 6/7
+Paladin of Predation	1	family:toxic(6)	Toxic 6
+Paladin of Predation	2	family:blocking-pair(by;creatures with power 2 or less)	This creature can't be blocked by creatures with power 2 or less.

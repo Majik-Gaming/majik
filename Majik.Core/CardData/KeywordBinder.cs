@@ -123,12 +123,12 @@ public static class KeywordBinder
         foreach (var name in listed)
         {
             if (KeywordNames.TryCanonical(name, out var printed)
-                && !KeywordTriggers.RequiresValue(printed) && !BloodthirstReplacement.IsKeyword(printed))
+                && !IsBoundByNumber(printed) && !BloodthirstReplacement.IsKeyword(printed))
                 result.Add(new PrintedKeyword(printed, null, null));
         }
         // The keyword-name list has neither the number nor reliable occurrence counts.
         result.AddRange(PrintedKeywordLines.Parse(entity.OracleText)
-            .Where(k => KeywordTriggers.RequiresValue(k.Name) || IsBloodthirst(k)));
+            .Where(k => IsBoundByNumber(k.Name) || IsBloodthirst(k)));
         return result;
     }
 
@@ -152,8 +152,10 @@ public static class KeywordBinder
             // CR 702.178a — the printed paragraph is the static grant that builds
             // its child. Its keyword identity comes from that same ability.
             if (kw.Name == SpeedRules.MaxSpeed || BloodthirstReplacement.IsKeyword(kw.Name)) continue;
-            if (KeywordTriggers.RequiresValue(kw.Name) && card is Permanent
-                && (BuiltCard.AsCreature(card) is not null || KeywordTriggers.IsOnAnyPermanent(kw.Name)))
+            if (card is Permanent
+                && (KeywordTriggers.RequiresValue(kw.Name)
+                        && (BuiltCard.AsCreature(card) is not null || KeywordTriggers.IsOnAnyPermanent(kw.Name))
+                    || KeywordMarkers.IsNumbered(kw.Name) && kw.Arg is not null))
             {
                 (numbered ??= []).Add(kw);
                 continue;
@@ -197,7 +199,7 @@ public static class KeywordBinder
             if (kw.Name != ProwessFactory.Keyword) BindKeywordTrigger(card, kw, controller);
         }
         if (numbered is not null && card is Permanent numberedBearer)
-            BindNumberedTriggers(numberedBearer, numbered, controller, effects, bindMarkers: true);
+            BindNumbered(numberedBearer, numbered, controller, effects, bindMarkers: true);
         if (prowessCount > 0 && effects is not null && BuiltCard.AsCreature(card) is { } bearer)
             BindProwess(bearer, prowessCount, controller, effects);
 
@@ -264,6 +266,10 @@ public static class KeywordBinder
         }
     }
 
+    // A keyword whose printed instances each carry a number: the name list of a card has neither the number nor how often.
+    private static bool IsBoundByNumber(string keyword) =>
+        KeywordTriggers.RequiresValue(keyword) || KeywordMarkers.IsNumbered(keyword);
+
     private static bool IsBloodthirst(PrintedKeyword keyword) =>
         BloodthirstReplacement.IsKeyword(keyword.Name) && (keyword.Parameter == "X"
             || keyword.Arg is >= 0 && keyword.Parameter is { } parameter && parameter.All(char.IsAsciiDigit));
@@ -282,8 +288,10 @@ public static class KeywordBinder
             card.AddAbility(BloodthirstReplacement.Marker(card, controller, value, fromCardData: true));
     }
 
-    /// <summary>Reconcile the intrinsic multiset. A layer 6 grant has its own lifetime and instance (CR 613.1f).</summary>
-    internal static void BindNumberedTriggers(Permanent bearer, IEnumerable<PrintedKeyword> printed, Player controller,
+    /// <summary>Reconcile the intrinsic multiset of numbered keywords: a marker for each printed instance (CR 702.164b),
+    /// and its trigger for a keyword that is a triggered ability. A factory's marker and the same printed instance are one
+    /// ability. A layer 6 grant has its own lifetime and instance (CR 613.1f).</summary>
+    internal static void BindNumbered(Permanent bearer, IEnumerable<PrintedKeyword> printed, Player controller,
         ContinuousEffectsService? effects, bool bindMarkers)
     {
         var grants = (effects ?? bearer.ActiveEffects)?.GrantedAbilityObjects(bearer, includeCopied: false);
@@ -291,8 +299,9 @@ public static class KeywordBinder
         foreach (var group in printed.GroupBy(k => k.Name, StringComparer.OrdinalIgnoreCase))
         {
             var values = group.Where(k => k.Arg is >= 0).ToArray();
-            var missingTriggers = values.CountBy(k => k.Arg!.Value).ToDictionary();
-            var missingMarkers = bindMarkers ? new Dictionary<int, int>(missingTriggers) : null;
+            var instances = values.CountBy(k => k.Arg!.Value).ToDictionary();
+            var missingMarkers = bindMarkers ? instances : null;
+            var missingTriggers = KeywordTriggers.RequiresValue(group.Key) ? new Dictionary<int, int>(instances) : [];
             List<IAbility>? surplus = null;
             foreach (var ability in bearer.AbilitiesOnUpFace)
             {
