@@ -184,6 +184,41 @@ public sealed class AttackRuleDeparturesInAGameTests
         Assert.False(juggernaut.IsTapped);
     }
 
+    // CR 800.4a, 508.1c — the only legal defender concedes while the attack tax is paid: the payment is undone and
+    // nothing attacks, as the creature can't attack the player left.
+    [Fact]
+    public async Task TheOnlyLegalDefenderConcedesWhileTheAttackerPays()
+    {
+        var deck = new TestSeat(Deck: ["Forest", "Forest", "Forest"]);
+        using var game = new TestGame(deck, deck, deck);
+        var juggernaut = Put(game, game.Alice, "Juggernaut");
+        Restrict(juggernaut);
+        game.Place(game.Carol, "Island");
+        game.Enter(game.Carol, "Ghostly Prison");
+        await game.ResolveAsync();
+        ICard[] lands = [game.Place(game.Alice, "Wastes"), game.Place(game.Alice, "Wastes")];
+        var asked = 0;
+        game.Script(game.Alice).QueueAttackers(Attack(juggernaut, game.Carol));
+        game.Script(game.Alice).QueueYesNo(true);
+        game.Script(game.Alice).QueueMana(request =>
+        {
+            asked++;
+            _ = game.Game.ConcedeWhenNextChecked(game.Carol);
+            return request.AnswerFrom(lands);
+        });
+        var attacks = game.Record<CreatureAttacksEvent>();
+
+        await game.PlayOnAsync(game.Alice, turn: 2, lastTurn: 2);
+
+        Assert.Equal(1, asked);
+        Assert.True(game.Carol.HasLost);
+        Assert.Empty(attacks);
+        Assert.False(juggernaut.IsTapped);
+        Assert.All(lands, land => Assert.False(((Permanent)land).IsTapped));
+        Assert.Equal(20, game.Bob.LifeTotal);
+        Assert.Empty(Request(game.Alice).Eligible);
+    }
+
     // CR 508.5, 310.8 — who defends is read as attackers are declared: a planeswalker under a new controller and a Siege
     // with a new protector change what may be attacked.
     [Fact]
