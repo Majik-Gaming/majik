@@ -22,7 +22,8 @@ public sealed class CombatDamageAmount : Rewrite
         {
             var method = access.FirstAncestorOrSelf<MethodDeclarationSyntax>();
             var type = method?.FirstAncestorOrSelf<TypeDeclarationSyntax>();
-            if (method is null || type is null || !Audited(type.Identifier.ValueText, method.Identifier.ValueText)) continue;
+            if (method is null || type is not { Parent: BaseNamespaceDeclarationSyntax scope }
+                || !Audited(scope.Name.ToString(), type.Identifier.ValueText, method.Identifier.ValueText)) continue;
 
             if (access.Name.Identifier.ValueText == "GetEffectivePower"
                 && access.Parent is InvocationExpressionSyntax { ArgumentList.Arguments.Count: 0 } call)
@@ -47,18 +48,18 @@ public sealed class CombatDamageAmount : Rewrite
         }
     }
 
-    private static bool Audited(string type, string method) => type switch
+    private static bool Audited(string scope, string type, string method) => (scope, type) switch
     {
-        "HeuristicBotAgent" => method is "SequencingBonus" or "Score" or "PickCreatureTarget" or "DeclareAttackersAsync"
+        ("Majik.Core.Players.Agents", "HeuristicBotAgent") => method is "SequencingBonus" or "Score" or "PickCreatureTarget" or "DeclareAttackersAsync"
             or "DefenderWinsTrade" or "ProposeBlocks" or "ThreatScore" or "CanSurvive" or "CanKill" or "PickGangBlock",
-        "CombatSearch" => method is "FindBestAttackPlan" or "ProjectCombatGreedy" or "ProjectCombatWithAssignment",
-        "CombatPolicy" => method is "GreedyBlocks" or "EmitDecision",
-        "TableAttacks" => method == "DiesToReturn",
-        "SearchAgent" => method == "BuildAttackerMoves",
-        "ThreatRanker" => method == "Rank",
-        "ActivatedAbilityPolicy" => method is "ProjectLoyaltyDelta" or "EffectDelta",
-        "LibraryPickPolicy" => method is "BuildContext" or "ProbeOpponent",
-        "TargetPolicy" => method is "SynthesizeDefaults" or "Worth" or "ScoreForEffect",
+        ("Majik.Bot.Combat", "CombatSearch") => method is "FindBestAttackPlan" or "ProjectCombatGreedy" or "ProjectCombatWithAssignment",
+        ("Majik.Bot.Combat", "CombatPolicy") => method is "GreedyBlocks" or "EmitDecision",
+        ("Majik.Bot.Combat", "TableAttacks") => method == "DiesToReturn",
+        ("Majik.Bot.Search", "SearchAgent") => method == "BuildAttackerMoves",
+        ("Majik.Bot.Evaluation", "ThreatRanker") => method == "Rank",
+        ("Majik.Bot.Heuristic", "ActivatedAbilityPolicy") => method is "ProjectLoyaltyDelta" or "EffectDelta",
+        ("Majik.Bot.Heuristic", "LibraryPickPolicy") => method is "BuildContext" or "ProbeOpponent",
+        ("Majik.Bot.Heuristic", "TargetPolicy") => method is "SynthesizeDefaults" or "Worth" or "ScoreForEffect",
         _ => false,
     };
 }

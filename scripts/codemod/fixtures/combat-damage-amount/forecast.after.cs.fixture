@@ -1,3 +1,4 @@
+namespace Majik.Bot.Combat;
 
 class CombatSearch
 {

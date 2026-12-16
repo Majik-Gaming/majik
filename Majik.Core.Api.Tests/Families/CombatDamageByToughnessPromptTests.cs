@@ -14,15 +14,23 @@ namespace Majik.Core.Api.Tests.Families;
 public sealed class CombatDamageByToughnessPromptTests
 {
     [Theory]
-    [InlineData(false, 2)]
-    [InlineData(true, 1)]
-    public async Task TrampleSplitsToughnessAndLifelinkCountsWhatWasDealt(bool deathtouch, int minimum)
+    [InlineData(false, 2, false)]
+    [InlineData(true, 1, false)]
+    [InlineData(true, 1, true)]
+    public async Task TrampleSplitsToughnessAndLifelinkCountsWhatWasDealt(bool deathtouch, int minimum, bool preventPlayerDamage)
     {
         var table = LiveTable.Create(new Seat(Battlefield: ["Belligerent Brontodon", "Memnite"]),
-            new Seat(Battlefield: ["Grizzly Bears"]));
+            new Seat(Battlefield: ["Grizzly Bears", "Forest"]));
+        using var facade = table.Facade;
         var attacker = (Permanent)table.In(table.Alice, ZoneType.Battlefield, "Memnite");
         var blocker = (Permanent)table.In(table.Bob, ZoneType.Battlefield, "Grizzly Bears");
-        var effects = table.Facade.Game.Services.Effects;
+        var services = facade.Game.Services;
+        var effects = services.Effects;
+        if (preventPlayerDamage)
+        {
+            var shieldSource = (Permanent)table.In(table.Bob, ZoneType.Battlefield, "Forest");
+            services.Replacements.Register<DamageIntent>(new PreventAllDamageToPlayerShield(shieldSource));
+        }
         effects.Register(PtEffects.BecomesPt(attacker, 0, 5));
         effects.Register(AbilityEffects.Grant(attacker, "Trample"));
         effects.Register(AbilityEffects.Grant(attacker, "Lifelink"));
@@ -44,8 +52,9 @@ public sealed class CombatDamageByToughnessPromptTests
 
         Assert.Empty(table.Problems);
         Assert.Single(table.Prompts, p => p.DamageDivisionView is { Combat: true });
-        Assert.Equal(15 + minimum, table.Bob.LifeTotal);
-        Assert.Equal(25, table.Alice.LifeTotal);
+        var playerDamage = preventPlayerDamage ? 0 : 5 - minimum;
+        Assert.Equal(20 - playerDamage, table.Bob.LifeTotal);
+        Assert.Equal(20 + minimum + playerDamage, table.Alice.LifeTotal);
         Assert.Equal(2, Assert.Single(damage, e => e.SourceCard == blocker).Amount);
         var attack = table.Prompts.First(p => p.AttackOptions is not null);
         Assert.Equal(5, attack.AttackOptions!.Single(a => a.AttackerId == attacker.InstanceId).UnblockedCombatDamage);

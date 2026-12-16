@@ -11,6 +11,7 @@ using Majik.Core.Cards.Types;
 using Majik.Core.Domain.DomainEvents;
 using Majik.Core.CardText.Families;
 using Majik.Core.Combat;
+using Majik.Core.Counters;
 using Majik.Core.Effects;
 using Majik.Core.Game;
 using Majik.Core.Payments;
@@ -127,6 +128,33 @@ public sealed class CombatDamageByToughnessInAGameTests
         fork.Players[0].Game!.Services.Zones.MoveCard(forkSource, ZoneType.Battlefield, ZoneType.Graveyard);
         Assert.Equal(0, forkCreature.CombatDamagePower());
         Assert.Equal(2, carolCreature.CombatDamagePower());
+    }
+
+    [Theory]
+    [InlineData(false, 0)]
+    [InlineData(true, 2)]
+    public async Task ThreeSeatsAssignToTheAttackedPlayerPlaneswalkerAndBattle(bool rule, int damage)
+    {
+        using var game = new TestGame(alice: new(Deck: ["Forest"]), carol: new());
+        if (rule) game.Place(game.Alice, "Doran, the Siege Tower");
+        var walker = (Permanent)game.Place(game.Bob, "Jace Beleren");
+        game.Script(game.Carol).QueueChoice(_ => [game.Bob]);
+        var battle = (Permanent)await game.EnterAsync(game.Carol, "Invasion of Gobakhan");
+        var face = (Permanent)game.Place(game.Alice, "Ornithopter");
+        var loyalty = (Permanent)game.Place(game.Alice, "Ornithopter");
+        var defense = (Permanent)game.Place(game.Alice, "Ornithopter");
+        var eventLog = game.Record<CombatDamageDealtEvent>();
+        game.Script(game.Alice).QueueAttackers(new CombatPlan(
+            [new(face, game.Carol), new(loyalty, walker), new(defense, battle)]));
+
+        await game.RunTurnAsync(game.Alice);
+
+        Assert.Equal(20 - damage, game.Carol.LifeTotal);
+        Assert.Equal(20, game.Bob.LifeTotal);
+        Assert.Equal(3 - damage, walker.GetEffectiveLoyalty());
+        Assert.Equal(3 - damage, battle.Counters.Count(CounterType.Defense));
+        Assert.Equal(rule ? 3 : 0, eventLog.Count);
+        Assert.All(eventLog, e => Assert.Equal(damage, e.Amount));
     }
 
     [Theory]
@@ -252,6 +280,30 @@ public sealed class CombatDamageByToughnessInAGameTests
 
         var splits = assigned.Where(a => a.Source == blocker).ToArray();
         Assert.Equal(new[] { new AssignedCombatDamage(blocker, first, 2), new AssignedCombatDamage(blocker, second, 3) }, splits);
+    }
+
+    [Theory]
+    [InlineData(false, 3, false, true, false)]
+    [InlineData(true, 3, false, true, true)]
+    [InlineData(false, 5, true, false, false)]
+    [InlineData(true, 5, true, true, true)]
+    public async Task TheHeuristicBlockerNeedsPositiveDamageForADeathtouchTrade(
+        bool rule, int attackingBody, bool deathtouch, bool blocks, bool attackerDies)
+    {
+        using var game = new TestGame(alice: new(Deck: ["Forest"]));
+        if (rule) ((Permanent)game.Place(game.Bob, "Belligerent Brontodon")).Tap();
+        var attacker = (Permanent)game.Place(game.Alice, "Grizzly Bears");
+        var blocker = (Permanent)game.Place(game.Bob, "Ornithopter");
+        game.Services.Effects.Register(PtEffects.BecomesPt(attacker, attackingBody, attackingBody));
+        game.Services.Effects.Register(PtEffects.BecomesPt(blocker, 0, 4));
+        if (deathtouch) game.Services.Effects.Register(AbilityEffects.Grant(blocker, "Deathtouch"));
+        game.SetAgent(game.Bob, new HeuristicBotAgent());
+        game.Script(game.Alice).QueueAttackers(new CombatPlan([new(attacker, game.Bob)]));
+
+        await game.RunTurnAsync(game.Alice);
+
+        Assert.Equal(blocks ? 20 : 20 - attackingBody, game.Bob.LifeTotal);
+        Assert.Equal(attackerDies ? ZoneType.Graveyard : ZoneType.Battlefield, attacker.Zone);
     }
 
     [Fact]
