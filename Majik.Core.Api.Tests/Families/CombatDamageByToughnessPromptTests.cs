@@ -6,6 +6,7 @@ using Majik.Core.Api.Tests.DeckCardBehaviour;
 using Majik.Core.Cards;
 using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Effects;
+using Majik.Core.Players.Agents;
 using Majik.Core.Zones;
 using Xunit;
 
@@ -63,8 +64,11 @@ public sealed class CombatDamageByToughnessPromptTests
         Assert.Equal(0, attacker.GetEffectivePower());
     }
 
-    [Fact]
-    public async Task BothDeclarationEstimatesIncludeBothStrikesAndPreserveAnExplicitZero()
+    [Theory]
+    [InlineData(false, 10)]
+    [InlineData(true, 5)]
+    public async Task BothDeclarationEstimatesUseCurrentDoubleStrikeAndPreserveAnExplicitZero(
+        bool losesAbilities, int expectedDamage)
     {
         var table = LiveTable.Create(new Seat(Battlefield: ["Ornithopter", "Memnite"]),
             new Seat(Battlefield: ["Forest"]));
@@ -75,18 +79,20 @@ public sealed class CombatDamageByToughnessPromptTests
         effects.Register(AbilityEffects.Grant(attacker, "Double strike"));
         effects.Register(RuleEffects.AssignsByToughnessThisTurn(attacker));
         effects.Register(PtEffects.BecomesPt(zero, 0, 1));
+        if (losesAbilities) effects.Register(AbilityEffects.LoseAll(attacker));
+        Assert.Equal(expectedDamage, OpponentThreat.AttackDamage(attacker));
         table.Attack.Add(attacker.InstanceId);
         table.Attack.Add(zero.InstanceId);
 
         await table.RunAsync(_ => null, maxTurns: 1);
 
         Assert.Empty(table.Problems);
-        Assert.Equal(10, table.Bob.LifeTotal);
+        Assert.Equal(20 - expectedDamage, table.Bob.LifeTotal);
         var attack = table.Prompts.First(p => p.AttackOptions is not null);
         var block = table.Prompts.First(p => p.AttackerBlockRules is not null);
-        Assert.Equal(10, attack.AttackOptions!.Single(a => a.AttackerId == attacker.InstanceId).UnblockedCombatDamage);
+        Assert.Equal(expectedDamage, attack.AttackOptions!.Single(a => a.AttackerId == attacker.InstanceId).UnblockedCombatDamage);
         Assert.Equal(0, attack.AttackOptions!.Single(a => a.AttackerId == zero.InstanceId).UnblockedCombatDamage);
-        Assert.Equal(10, block.AttackerBlockRules!.Single(a => a.AttackerId == attacker.InstanceId).UnblockedCombatDamage);
+        Assert.Equal(expectedDamage, block.AttackerBlockRules!.Single(a => a.AttackerId == attacker.InstanceId).UnblockedCombatDamage);
         Assert.Equal(0, block.AttackerBlockRules!.Single(a => a.AttackerId == zero.InstanceId).UnblockedCombatDamage);
     }
 

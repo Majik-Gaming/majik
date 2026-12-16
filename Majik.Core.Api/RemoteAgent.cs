@@ -1801,7 +1801,7 @@ public sealed class RemoteAgent : IPlayerAgent, Majik.Core.Decisions.ILibraryPic
                     mustAttack.Contains(p),
                     Majik.Core.Combat.CombatDeclarationRules.HasMarker(p, Majik.Core.Combat.CombatDeclarationRules.CantAttackAloneKeyword),
                     defenders.Select(d => request.RequirementsObeyed(p, d)).ToList(),
-                    CombatAbilities.UnblockedCombatDamage(p));
+                    CombatDamageAssignment.EstimateUnblockedDamage(p));
             }).ToList(),
             RequirementsToObey: request.RequirementsToObeyFor(legalDefenders, mustAttack));
         // A context with no opponent (a caller outside a game) has nothing to
@@ -1862,7 +1862,7 @@ public sealed class RemoteAgent : IPlayerAgent, Majik.Core.Decisions.ILibraryPic
             BlockOptions: options,
             AttackerBlockRules: request.Attackers.Select(a => new AttackerBlockRuleDto(
                 Known(a), CombatDeclarationRules.MinBlockers(a), CombatAbilities.MustBeBlockedByAllAble(a),
-                CombatAbilities.UnblockedCombatDamage(a))).ToList(),
+                CombatDamageAssignment.EstimateUnblockedDamage(a))).ToList(),
             RequirementsToObey: board.Maximum,
             DefaultBlocks: board.Default.Blockers.Count == 0 ? null : board.Default.Blockers
                 .Select(DescribeBlockIds).ToArray());

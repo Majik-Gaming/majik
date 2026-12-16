@@ -68,6 +68,14 @@ public delegate Task<IReadOnlyList<int>> CombatDamageChooser(CombatDamageChoice 
 /// </summary>
 public static class CombatDamageAssignment
 {
+    /// <summary>Current unblocked damage estimate across both strikes (CR 510.4, 702.4b).
+    /// Each strike's actual assignment reads the source again (CR 510.1a).</summary>
+    public static int EstimateUnblockedDamage(Permanent creature)
+    {
+        var amount = creature.CombatDamagePower();
+        return CombatAbilities.HasDoubleStrike(creature) ? amount * 2 : amount;
+    }
+
     /// <summary>One attacker in the step: the creature, what it attacks (a
     /// player or a planeswalker; null when what it attacked has left, CR
     /// 506.4c), and the creatures blocking it in the order they were declared

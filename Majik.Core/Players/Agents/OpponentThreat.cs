@@ -114,7 +114,7 @@ public static class OpponentThreat
 
     /// <summary>The combat damage <paramref name="attacker"/> deals unblocked
     /// (CR 702.4b: twice with double strike).</summary>
-    public static int AttackDamage(Permanent attacker) => CombatAbilities.UnblockedCombatDamage(attacker);
+    public static int AttackDamage(Permanent attacker) => CombatDamageAssignment.EstimateUnblockedDamage(attacker);
 
     /// <summary>
     /// What <paramref name="through"/> of <paramref name="attacker"/>'s combat

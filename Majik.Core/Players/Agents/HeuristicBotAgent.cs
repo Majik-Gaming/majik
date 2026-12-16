@@ -1149,14 +1149,14 @@ public sealed class HeuristicBotAgent : IPlayerAgent
         // 1) Lethal this turn? Total unblocked damage vs defender life. If we
         //    can kill them now (assuming worst-case blocks absorb just
         //    enough to keep them alive), swing with everything — race won.
-        var unblockedDamage = eligibleAttackers.Sum(CombatAbilities.UnblockedCombatDamage)
-            + animatedLandAttackers.Sum(CombatAbilities.UnblockedCombatDamage);
+        var unblockedDamage = eligibleAttackers.Sum(CombatDamageAssignment.EstimateUnblockedDamage)
+            + animatedLandAttackers.Sum(CombatDamageAssignment.EstimateUnblockedDamage);
         var reach = unblockedDamage >= defender.LifeTotal;
 
         // 2) Are we under threat of lethal next turn? Compare the opposing board's unblocked
         //    damage with our life, assuming everything untaps and attacks. When true, we want defenders home.
         var oppThreat = defender.Zones.Battlefield.GetCards()
-            .Creatures().Sum(CombatAbilities.UnblockedCombatDamage);
+            .Creatures().Sum(CombatDamageAssignment.EstimateUnblockedDamage);
         var threatenedNextTurn = oppThreat >= ctx.Self.LifeTotal;
 
         // 2a) Two-ply race lookahead. We can deal `unblockedDamage` this
