@@ -449,7 +449,8 @@ public sealed class TriggerOccurrenceReportTests
         var source = live.Place(live.Carol, "Grizzly Bears");
         var storm = new TriggeredAbility(source, live.Carol, ThisLeavesTheBattlefield.Dies);
         var ward = new TriggeredAbility(source, live.Carol, ThisLeavesTheBattlefield.Dies);
-        var targeting = new TriggeredAbility(bears, live.Bob, ThisLeavesTheBattlefield.Dies);
+        var targeting = (TriggeredAbility)Die(live, live.Bob);
+        var traveler = targeting.SourceObject!.Value;
         live.Services.Stack.Push(targeting);
         var entry = live.Services.Stack.TopEntryId!.Value;
 
@@ -457,7 +458,7 @@ public sealed class TriggerOccurrenceReportTests
         ward.RestoreFiring(ward.Firing with { TargetingEntry = new Majik.Core.Stack.StackEntry(targeting, entry) });
 
         ((IHoldsObjects)storm).HeldObjects.Should().Contain([spell.SourceObject!.Value, bears.Ref]);
-        ((IHoldsObjects)ward).HeldObjects.Should().Contain(bears.Ref);
+        ((IHoldsObjects)ward).HeldObjects.Should().Contain(traveler);
     }
 
     [Fact]
