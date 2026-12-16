@@ -63,11 +63,14 @@ public sealed class ProtectionFromItselfTests : IDisposable
         hits.Should().HaveCount(survives ? 0 : 1);
     }
 
-    // CR 608.2b. Protection gained after announcement makes the target illegal.
-    [Fact]
-    public async Task GiverOfRunesMakesBallistasAnnouncedSelfTargetIllegal()
+    // CR 608.2b. Protection gained after announcement makes the target illegal, so even damage that can't be prevented isn't dealt.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task GiverOfRunesMakesBallistasAnnouncedSelfTargetIllegal(bool unpreventable)
     {
         var ballista = Ballista();
+        if (unpreventable) Replacements.RegisterSuppressor(new DamageCantBePreventedThisTurn());
         var giver = _game.Place(Alice, "Giver of Runes");
         (await _game.ActivateAsync(Alice, Activation(ballista), ballista)).Should().BeTrue();
         _game.Script(Alice).QueueChoice(options => [options.Single(o => o.ToString() == "Colorless")]);
@@ -136,9 +139,8 @@ public sealed class ProtectionFromItselfTests : IDisposable
         await _game.ResolveAsync();
         ((Permanent)mantle).AttachedTo.Should().BeSameAs(ballista);
 
-        // Use the explicit announcement path so a refused target leaves no script answer queued.
-        (await _game.ActAsync(Alice, new PriorityAction.ActivateAbility(Activation(ballista), [ballista])))
-            .Should().BeFalse();
+        (await _game.ActivateAsync(Alice, Activation(ballista), ballista)).Should().BeFalse();
+        _game.Script(Alice).DiscardQueuedAnswers();
         ballista.Counters.Count(CounterType.PlusOnePlusOne).Should().Be(3);
 
         _game.Leave(mantle, ZoneType.Graveyard);
