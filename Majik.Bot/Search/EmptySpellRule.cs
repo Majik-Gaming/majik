@@ -41,11 +41,12 @@ internal static class EmptySpellRule
     /// alternative or free cast), so X is 0 (CR 107.3b), or
     /// <paramref name="freeX"/> when the alternative cost defines it.
     /// </summary>
-    public static bool DoesNothing(GameContext ctx, Player self, ICard card, bool free, int? freeX = null)
+    public static bool DoesNothing(GameContext ctx, Player self, ICard card, bool free, int? freeX = null,
+        TargetPools? pools = null)
     {
         if (ctx.SpellDefinitions?.Invoke(card, self) is not { } definition) return false;
         if (IsEmpty(ctx, self, card, definition, free, freeX)) return !HasCastTrigger(self);
-        return ServesNoOne(ctx, self, card, definition);
+        return ServesNoOne(ctx, self, card, definition, pools);
     }
 
     private static bool IsEmpty(GameContext ctx, Player self, ICard card, SpellDefinition definition, bool free, int? freeX)
@@ -66,9 +67,12 @@ internal static class EmptySpellRule
     /// leave an opponent's permanent helped when they can use it: past this turn,
     /// or in their own turn (CR 514.2).
     /// </summary>
-    private static bool ServesNoOne(GameContext ctx, Player self, ICard card, SpellDefinition definition)
+    private static bool ServesNoOne(GameContext ctx, Player self, ICard card, SpellDefinition definition,
+        TargetPools? pools)
     {
         if (SpellShape.Of(card) is not { } shape) return false;
+        var couldKeepHelp = shape.Lasts || !ReferenceEquals(ctx.ActivePlayer, self);
+        if (shape.AlsoDoes && !couldKeepHelp) return false;
         if (shape.Groups.Any(g => g.HasMember(ctx, self))) return false;
 
         var requests = definition.TargetRequests;
@@ -81,21 +85,40 @@ internal static class EmptySpellRule
             if (request.MaxTargets <= 0) continue;
             var effect = TargetEffect.Of(card, request, slot, requests.Count);
             if (effect.Polarity == TargetPolarity.Unknown) return false;
-            var pool = TargetEvaluator.Pool(request.Spec, ctx, new TargetChooser(self, card));
+            var spec = request.Spec;
+            var chooser = new TargetChooser(self, card, SourceIsSpell: true);
+            var pool = pools?.For(spec, ctx, chooser) ?? TargetEvaluator.Pool(spec, ctx, chooser);
             // A required target the offer found and this read does not: not judged.
             if (pool.Count == 0 && request.MinTargets > 0 && request.ModeIndex is null) return false;
             // Nor is a candidate with no side to read.
             if (pool.Any(c => c is not (Player or ICard or IStackObject or StackEntry)
-                || TargetPolicy.ScoreForEffect(c, self, effect) > 0)) return false;
+                || TargetPolicy.ScoreForEffect(c, self, effect) > 0 && TargetEvaluator.Admits(spec, c, chooser))) return false;
             aimed = true;
             helps |= effect.Polarity == TargetPolarity.Beneficial;
             harms |= effect.Polarity == TargetPolarity.Harmful && request.MinTargets > 0;
         }
         if (shape.Aims && !aimed) return false;
 
-        var theyKeepTheHelp = helps && (shape.Lasts || !ReferenceEquals(ctx.ActivePlayer, self));
+        var theyKeepTheHelp = helps && couldKeepHelp;
         if (shape.AlsoDoes) return theyKeepTheHelp;
         return !HasCastTrigger(self) || harms || theyKeepTheHelp;
+    }
+
+    /// <summary>One priority decision, one chooser. A phrase selector gathers the same
+    /// objects for every spell with that phrase. Other selectors can read the source.
+    /// Always recheck Admits for the actual spell (CR 702.16b, protection).</summary>
+    internal sealed class TargetPools
+    {
+        private readonly Dictionary<Selector, IReadOnlyList<object>> _phrases = new();
+
+        public IReadOnlyList<object> For(TargetSpec spec, GameContext ctx, TargetChooser chooser)
+        {
+            if (spec.Filter != Selector.Described(spec.Description))
+                return TargetEvaluator.Pool(spec, ctx, chooser);
+            if (!_phrases.TryGetValue(spec.Filter, out var pool))
+                _phrases.Add(spec.Filter, pool = TargetEvaluator.Pool(spec, ctx, chooser));
+            return pool;
+        }
     }
 
     private static bool HasCastTrigger(Player self) =>

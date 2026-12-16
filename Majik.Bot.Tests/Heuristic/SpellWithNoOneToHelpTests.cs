@@ -66,6 +66,31 @@ public sealed class SpellWithNoOneToHelpTests
         spell.Zone.Should().Be(ZoneType.Hand);
     }
 
+    /// <summary>CR 601.2c, 702.16b. A shared "target creature" pool still needs
+    /// each spell's source. The Crusader can take the red pump and neither green one.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ProtectionIsCheckedForEachSpellInTheSameDecision(bool redFirst)
+    {
+        using var game = Table("Forest");
+        game.Place(game.Alice, "Mountain");
+        var ours = Put(game, game.Alice, "Mirran Crusader");
+        var theirs = Put(game, game.Bob, Giant);
+        var largest = Largest(game, ours, theirs);
+        var first = InHand(game, redFirst ? "Rush of Adrenaline" : "Giant Growth");
+        var second = InHand(game, redFirst ? "Giant Growth" : "Rush of Adrenaline");
+        var bear = InHand(game, "Awaken the Bear");
+
+        await BotTurn(game);
+
+        (redFirst ? first : second).Zone.Should().Be(ZoneType.Graveyard);
+        (redFirst ? second : first).Zone.Should().Be(ZoneType.Hand);
+        bear.Zone.Should().Be(ZoneType.Hand);
+        largest[ours].Should().Be(4);
+        largest[theirs].Should().Be(3);
+    }
+
     [Theory]
     [InlineData("Glorious Charge", "Plains")]
     [InlineData("Righteous Charge", "Plains")]
