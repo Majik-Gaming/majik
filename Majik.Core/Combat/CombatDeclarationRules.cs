@@ -158,12 +158,17 @@ public static class CombatDeclarationRules
 
     internal static IReadOnlyList<Permanent> MustAttack(
         IReadOnlyList<Permanent> eligible, IReadOnlyList<object> defenders, ContinuousEffectsService? effects,
-        AttackRestrictionRegistry? restrictions) =>
-        eligible
-            .Where(c => !ForbiddenToAttack(c, effects)
+        AttackRestrictionRegistry? restrictions)
+    {
+        if (eligible.Count == 0) return [];
+        var hasRegisteredRequirements = restrictions is { RequirementCount: > 0 };
+        return eligible
+            .Where(c => (hasRegisteredRequirements || CombatAbilities.MustAttackEachCombat(c))
+                && !ForbiddenToAttack(c, effects)
                 && BestFreeDefender(c, defenders, effects, restrictions).Obeyed > 0)
             .Distinct(ReferenceEqualityComparer.Instance).Cast<Permanent>()
             .ToList();
+    }
 
     /// <summary>
     /// CR 508.1d — the most attack requirements a declaration that breaks no
