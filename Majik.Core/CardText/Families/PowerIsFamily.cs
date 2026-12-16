@@ -27,8 +27,8 @@ public sealed partial class PowerIsFamily : INodeFamily<ConditionDef.PowerIs>
 
     public ConditionDef.PowerIs? Read(Phrase phrase, IGrammar grammar) =>
         Printed().Match(phrase.Text) is { Success: true } m
-            ? new ConditionDef.PowerIs(m.Groups["whose"].Value, int.Parse(m.Groups["value"].Value, CultureInfo.InvariantCulture),
-                m.Groups["direction"].Value == "greater")
+        && int.TryParse(m.Groups["value"].Value, NumberStyles.None, CultureInfo.InvariantCulture, out var value)
+            ? new ConditionDef.PowerIs(m.Groups["whose"].Value, value, m.Groups["direction"].Value == "greater")
             : null;
 
     public string Render(ConditionDef.PowerIs node, IRenderer renderer) =>

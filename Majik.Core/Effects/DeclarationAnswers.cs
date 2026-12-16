@@ -13,59 +13,48 @@ namespace Majik.Core.Effects;
 /// </summary>
 internal struct DeclarationAnswers
 {
-    // How many of a player's permanents match, counted no further than one past what is needed, and the first of them:
-    // enough to answer for any creature, whether or not it leaves itself out.
-    private readonly record struct Found(int Count, Card? First);
-
     private readonly bool _shares;
-    private Dictionary<(ObjectFilter Matching, int Needed, Player You), Found>? _found;
+    private Counts? _counts;
 
     private DeclarationAnswers(bool shares) => _shares = shares;
 
     public static DeclarationAnswers ForOneOffer() => new(shares: true);
 
-    /// <summary><see cref="LiveDefinition.Picks"/>, counting in <paramref name="reads"/> each time the game is read for
-    /// it. A selector whose condition is about the creature itself ("enchanted", "counters on it") is read every
-    /// time.</summary>
     public bool Picks(Selector selector, in LiveScope scope, Permanent permanent, ref long reads)
     {
-        if (!_shares || selector is not SourceSelector { Filter: var condition } || scope.You is not { } you
+        if (!_shares || selector is not SourceSelector { Filter: var condition } || scope.You is null
             || !LiveDefinition.AsksOnlyWhatYouControl(condition))
         {
             reads++;
             return LiveDefinition.Picks(selector, scope, permanent);
         }
 
-        return ReferenceEquals(permanent, scope.Source) && Holds(condition, scope, permanent, you, ref reads);
+        var counts = _counts ??= new Counts();
+        var before = counts.Reads;
+        var picked = LiveDefinition.Picks(selector, scope, permanent, counts);
+        reads += counts.Reads - before;
+        return picked;
     }
 
-    // Only the kinds AsksOnlyWhatYouControl lets through.
-    private bool Holds(ObjectFilter condition, in LiveScope scope, Permanent source, Player you, ref long reads)
+    // Cache only the battlefield scan. LiveDefinition.Matches still evaluates every condition and threshold.
+    internal sealed class Counts
     {
-        switch (condition)
+        private readonly Dictionary<(ObjectFilter Matching, int Needed, Player You), (int Count, Card? First)> _found = [];
+
+        internal int Reads => _found.Count;
+
+        internal int CountControlled(ObjectFilter matching, int needed, in LiveScope scope)
         {
-            case ObjectFilter.Not not: return !Holds(not.A, scope, source, you, ref reads);
-            case ObjectFilter.And and:
-                return Holds(and.A, scope, source, you, ref reads) && Holds(and.B, scope, source, you, ref reads);
-            case ObjectFilter.Or or:
-                return Holds(or.A, scope, source, you, ref reads) || Holds(or.B, scope, source, you, ref reads);
-            case ObjectFilter.YouControlSeveral several:
-                return Read(several.Matching, several.Count, scope, you, ref reads).Count >= several.Count;
-            default:
-                var matching = ((ObjectFilter.YouControlOne)condition).Matching;
-                var found = Read(matching, 1, scope, you, ref reads);
-                return LiveDefinition.LeavesTheSourceOut(matching)
-                    ? found.Count > 1 || found.Count == 1 && !ReferenceEquals(found.First, source)
-                    : found.Count > 0;
+            // "Another" is shared only for an existence check. Count up to two with the source included.
+            // With two hits there is always another. With one, its identity decides for each source.
+            var other = LiveDefinition.LeavesTheSourceOut(matching);
+            var key = (matching, needed, scope.You!);
+            if (!_found.TryGetValue(key, out var found))
+            {
+                var count = LiveDefinition.CountControlled(matching, other ? 2 : needed, scope with { Source = null }, out var first);
+                _found.Add(key, found = (count, first));
+            }
+            return other && found.Count == 1 && ReferenceEquals(found.First, scope.Source) ? 0 : found.Count;
         }
-    }
-
-    // Read with no source, so "another" keeps nothing out: each creature leaves itself out of the answer above.
-    private Found Read(ObjectFilter matching, int needed, in LiveScope scope, Player you, ref long reads)
-    {
-        if (_found is not null && _found.TryGetValue((matching, needed, you), out var known)) return known;
-        reads++;
-        var count = LiveDefinition.CountControlled(matching, needed + 1, scope with { Source = null }, out var first);
-        return (_found ??= [])[(matching, needed, you)] = new(count, first);
     }
 }

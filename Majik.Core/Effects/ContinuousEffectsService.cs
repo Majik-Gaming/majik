@@ -61,7 +61,7 @@ public sealed partial class ContinuousEffectsService
     private List<PairRule>? _blockPairRules;
     // CR 508.1c, 509.1b — "can't attack", "can't block" and "can't be blocked", kept apart for the same reason: a
     // declaration asks about each creature and reads only these.
-    private readonly record struct PlainCombatRule(ContinuousEffect Effect, IDefinedEffect Data, RuleChange Change, bool OnItsAnchor);
+    private readonly record struct PlainCombatRule(ContinuousEffect Effect, IDefinedEffect Data, RuleChange Change, Permanent? Only);
 
     private List<PlainCombatRule>? _plainCombatRules;
 
@@ -77,7 +77,7 @@ public sealed partial class ContinuousEffectsService
     {
         if (effect is not IDefinedEffect data || DefinedEffects.RuleOf(effect) is not { } change
             || change is not (RuleChange.CantAttack or RuleChange.CantBlock or RuleChange.CantBeBlocked)) return;
-        (_plainCombatRules ??= []).Add(new(effect, data, change, AppliesOnlyToItsAnchor(effect, data)));
+        (_plainCombatRules ??= []).Add(new(effect, data, change, AppliesOnlyToItsAnchor(effect, data) ? data.Anchor : null));
     }
 
     private void ForgetPlainCombatRule(ContinuousEffect effect)
@@ -1783,8 +1783,8 @@ public sealed partial class ContinuousEffectsService
         var change = RuleEffects.ChangeFor(restriction);
         for (var i = 0; i < rules.Count; i++)
         {
-            var (effect, data, forbids, onItsAnchor) = rules[i];
-            if (forbids != change || onItsAnchor && !ReferenceEquals(data.Anchor, permanent)) continue;
+            var (effect, data, forbids, only) = rules[i];
+            if (only is not null && !ReferenceEquals(only, permanent) || forbids != change) continue;
             // Match a selector before checking its source ability. Legacy and created effects keep their existing order.
             if (effect is DefinedStaticEffect { Rule.UsesSelector: true }
                 ? Selects(data, permanent, ref answers) && effect.IsLive()

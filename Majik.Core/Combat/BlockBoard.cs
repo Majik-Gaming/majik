@@ -46,9 +46,7 @@ internal sealed class BlockBoard
             for (var a = 0; a < _attackers.Count; a++)
             {
                 var attacker = _attackers[a];
-                var pairEffects = fx ?? attacker.ActiveEffects;
-                if ((unblockable[a] ??= BlockLegality.CannotBeBlocked(attacker, pairEffects, ref answers))
-                    || BlockLegality.PairRefusal(blocker, attacker, pairEffects) is not null) continue;
+                if (!BlockLegality.OfferedPair(blocker, attacker, effects, ref unblockable[a], ref answers)) continue;
                 legal.Add(attacker);
                 _pairs.Add((blocker, attacker), new Pair(Options.Count, a, required + (lures[a] ? 1 : 0),
                     taxed?.Invoke(blocker, attacker) == true));

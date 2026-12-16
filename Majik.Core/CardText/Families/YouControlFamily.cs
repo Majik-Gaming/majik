@@ -38,7 +38,7 @@ public sealed partial class YouControlFamily : INodeFamily<ConditionDef.YouContr
             : grammar.Read<ObjectFilter>(NodeKind.Filter, phrase with { Text = noun });
         if (filter is null) return null;
         if (!m.Groups["power"].Success) return new ConditionDef.YouControl(filter);
-        var value = int.Parse(m.Groups["power"].Value, CultureInfo.InvariantCulture);
+        if (!int.TryParse(m.Groups["power"].Value, NumberStyles.None, CultureInfo.InvariantCulture, out var value)) return null;
         return new ConditionDef.YouControl(filter & (m.Groups["direction"].Value == "greater"
             ? ObjectFilter.PowerAtLeast(value)
             : ObjectFilter.PowerAtMost(value)));

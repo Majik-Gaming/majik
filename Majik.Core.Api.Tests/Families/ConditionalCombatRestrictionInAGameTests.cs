@@ -1,4 +1,5 @@
 ﻿using Majik.Core.Api.Tests.Catalog;
+using Majik.Core.Api.Tests.DeckCardBehaviour;
 using Majik.Core.Api.Tests.NodePilot;
 using Majik.Core.CardData;
 using Majik.Core.Cards;
@@ -785,5 +786,105 @@ public sealed class ConditionalCombatRestrictionInAGameTests
         Assert.Equal(0, Rules(game, brawler));
         var next = Put(game, game.Bob, "Felhide Brawler");
         Assert.False(CanBlock(game, next, first), "the Minotaur and the other Brawler are gone");
+    }
+
+    [Fact]
+    public void AnAttackOfferReadsAnotherOnceAndChecksRestrictionsBeforeRequirements()
+    {
+        using var game = new TestGame();
+        var fx = game.Services.Effects;
+        var giant = Put(game, game.Alice, "Blind-Spot Giant");
+        var bears = Put(game, game.Alice, "Grizzly Bears");
+        var noOther = !ObjectFilter.YouControlA(ObjectFilter.Is(CardSubtype.Giant) & ObjectFilter.Other);
+        Forbid(game, bears, noOther, CombatRestriction.CannotAttack);
+        fx.Register(AbilityEffects.Grant(giant, "AttacksEachCombat"));
+        fx.Register(AbilityEffects.Grant(bears, "AttacksEachCombat"));
+
+        Assert.Equal(1, Reads(game, () => Assert.Equal([bears], CombatDeclarationRules.EligibleAttackers(game.Alice, fx))));
+        // A judge given both candidates must still apply CR 508.1c before maximizing under CR 508.1d.
+        var request = new AttackRequest(game.Alice, [giant, bears], game.Players, fx, game.Services.AttackRestrictions);
+        Assert.Equal(1, request.RequirementsToObey);
+        Assert.NotNull(request.Check(new CombatPlan([new(giant, game.Bob)])));
+        Assert.Null(request.Check(new CombatPlan([new(bears, game.Bob)])));
+        Assert.Equal(bears, Assert.Single(request.Repair(CombatPlan.None).Attackers).Attacker);
+
+        Put(game, game.Alice, "Hill Giant");
+        Assert.Equal(2, request.RequirementsToObey);
+        Assert.Equal(2, request.Repair(CombatPlan.None).Attackers.Count);
+    }
+
+    [Fact]
+    public void SharedCountsRespectEachThresholdAndShortCircuitLikeASingleCheck()
+    {
+        using var game = new TestGame();
+        var fx = game.Services.Effects;
+        var attacker = Put(game, game.Alice, "Grizzly Bears");
+        var one = Put(game, game.Bob, "Memnite");
+        var two = Put(game, game.Bob, "Memnite");
+        var artifact = ObjectFilter.Is(CardType.Artifact);
+        var twoOrMore = ObjectFilter.YouControlAtLeast(2, artifact);
+        var threeOrMore = ObjectFilter.YouControlAtLeast(3, artifact);
+        Forbid(game, one, twoOrMore & !threeOrMore, CombatRestriction.CannotBlock);
+        Forbid(game, two, threeOrMore | !twoOrMore, CombatRestriction.CannotBlock);
+        void Compare(Permanent expected)
+        {
+            Assert.Equal(2, Reads(game, () => Assert.Equal([expected],
+                CombatDeclarationRules.LegalBlocks([attacker], [one, two], fx).Keys)));
+            foreach (var blocker in new[] { one, two })
+                Assert.Equal(blocker == expected, BlockLegality.CanBlock(blocker, attacker, fx));
+        }
+        Compare(two);
+        Put(game, game.Bob, "Memnite");
+        Compare(one);
+    }
+
+    // CR 800.4a, 509.1b. An owner leaving during a choice takes the Vampire that the defender controls.
+    [Theory]
+    [InlineData(3)]
+    [InlineData(4)]
+    public async Task TheResumedBlockOfferRecountsTheDefendersPermanents(int seats)
+    {
+        var alice = new Seat(Battlefield: ["Hill Giant"]);
+        var bob = new Seat(Battlefield: ["Mindless Null", "Grizzly Bears"]);
+        var carol = new Seat(Battlefield: ["Vampire Nighthawk"]);
+        var table = seats == 3 ? LiveTable.Create(alice, bob, carol) : LiveTable.Create(alice, bob, carol, new Seat());
+        using var facade = table.Facade;
+        var vampire = (Permanent)table.In(table.Carol, ZoneType.Battlefield, "Vampire Nighthawk");
+        var restricted = table.In(table.Bob, ZoneType.Battlefield, "Mindless Null").InstanceId;
+        var free = table.In(table.Bob, ZoneType.Battlefield, "Grizzly Bears").InstanceId;
+        facade.Game.Services.Effects.Register(ControlEffects.Gain(vampire, table.Bob));
+        table.Attack.Add(table.In(table.Alice, ZoneType.Battlefield, "Hill Giant").InstanceId);
+        Task? departure = null;
+        table.CancelPrompt = prompt =>
+        {
+            if (departure is not null || prompt.PlayerId != table.Bob.Id || prompt.BlockOptions is null) return false;
+            departure = facade.ConcedeAsync(table.Carol.Id);
+            return true;
+        };
+
+        await table.RunAsync(_ => null);
+        Assert.Empty(table.Problems);
+        Assert.NotNull(departure);
+        await departure.WaitAsync(HangGuard.Bound);
+        var offers = table.Prompts.Where(p => p.PlayerId == table.Bob.Id && p.BlockOptions is not null).ToArray();
+        Assert.Contains(offers.First().BlockOptions!, o => o.BlockerId == restricted);
+        Assert.Equal(free, Assert.Single(offers.Last().BlockOptions!).BlockerId);
+    }
+
+    [Fact]
+    public void AnotherCreaturesPowerIsReadAfterTheLayersAtEachDeclaration()
+    {
+        using var game = new TestGame();
+        var cat = Put(game, game.Alice, "Tiger-Dillo");
+        var giant = Put(game, game.Alice, "Hill Giant");
+        var foe = Put(game, game.Bob, "Grizzly Bears");
+        Assert.False(CanAttack(game, cat));
+        Assert.False(CanBlock(game, cat, foe));
+        game.Services.Effects.Register(PtEffects.PumpUntilEndOfTurn(giant, 1, 0));
+        Assert.True(CanAttack(game, cat));
+        Assert.True(CanBlock(game, cat, foe));
+        game.Services.Effects.Register(PtEffects.PumpUntilEndOfTurn(giant, -1, 0));
+        Assert.False(CanAttack(game, cat));
+        Assert.False(CanBlock(game, cat, foe));
     }
 }

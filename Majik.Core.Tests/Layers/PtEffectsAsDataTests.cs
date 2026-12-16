@@ -57,6 +57,8 @@ public sealed class PtEffectsAsDataTests
         ObjectFilter.OwnedByYou,
         ObjectFilter.SourceHasCounters(CounterType.Charge, 2, 4),
         ObjectFilter.HasCounters(),
+        ObjectFilter.HasCounters(atLeast: 3),
+        ObjectFilter.HasCounters(atLeast: 4),
         ObjectFilter.HasCounters(CounterType.Charge),
         ObjectFilter.HasCounters(CounterType.Charge, 3),
         ObjectFilter.HasCounters(CounterType.Charge, 4),

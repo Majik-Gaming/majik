@@ -21,9 +21,10 @@ namespace Majik.Core.Effects;
 internal static class LiveDefinition
 {
     /// <summary>Whether <paramref name="selector"/> picks <paramref name="permanent"/>.</summary>
-    public static bool Picks(Selector selector, in LiveScope scope, Permanent permanent) => selector switch
+    public static bool Picks(Selector selector, in LiveScope scope, Permanent permanent,
+        DeclarationAnswers.Counts? counts = null) => selector switch
     {
-        SourceSelector source => ReferenceEquals(permanent, scope.Source) && Matches(source.Filter, scope, permanent),
+        SourceSelector source => ReferenceEquals(permanent, scope.Source) && Matches(source.Filter, scope, permanent, counts),
         AttachedToSelector attached =>
             ReferenceEquals(scope.HostOfSource, permanent) && Matches(attached.Filter, scope, permanent),
         ZoneSelector zone => permanent.Zone == zone.Zone && Matches(zone.Filter, scope, permanent),
@@ -91,7 +92,9 @@ internal static class LiveDefinition
         _ => false,
     };
 
-    public static bool Matches(ObjectFilter filter, in LiveScope scope, Card obj) => filter switch
+    public static bool Matches(ObjectFilter filter, in LiveScope scope, Card obj) => Matches(filter, scope, obj, null);
+
+    private static bool Matches(ObjectFilter filter, in LiveScope scope, Card obj, DeclarationAnswers.Counts? counts) => filter switch
     {
         ObjectFilter.AnyObject => true,
         ObjectFilter.HasCardType f => scope.BeforeTypeLayer
@@ -104,8 +107,8 @@ internal static class LiveDefinition
             ? ContinuousEffectsService.SeedHasSupertype(obj, f.Supertype)
             : scope.AtDeclaration ? LiveRead.HasSettledSupertype(obj, f.Supertype) : LiveRead.HasSupertype(obj, f.Supertype),
         ObjectFilter.SourceIsAttached => scope.Source?.AttachedTo is not null,
-        ObjectFilter.YouControlOne f => YouControl(f.Matching, 1, scope),
-        ObjectFilter.YouControlSeveral f => YouControl(f.Matching, f.Count, scope),
+        ObjectFilter.YouControlOne f => YouControl(f.Matching, 1, scope, counts),
+        ObjectFilter.YouControlSeveral f => YouControl(f.Matching, f.Count, scope, counts),
         ObjectFilter.YouAreAtMaxSpeed => scope.You is { HasMaxSpeed: true },
         ObjectFilter.IsAttachedToTheSource => obj is Permanent { AttachedTo: { } host } && ReferenceEquals(host, scope.Source),
         ObjectFilter.UnspentManaBelow f => (long)Evaluate(f.Amount, scope) - (f.Relative == null ? 0 : Evaluate(f.Relative, scope)) < f.Threshold,
@@ -127,9 +130,9 @@ internal static class LiveDefinition
         ObjectFilter.IsSuspected => throw ObjectFilter.IsSuspected.Unsupported(),
         ObjectFilter.HasChosenCreatureType => (scope.CostSource ?? scope.Source) is { } source
             && CreatureTypes.ChosenSubtypeFor(source) is { } type && CurrentTypes.HasSubtype(obj, type),
-        ObjectFilter.And f => Matches(f.A, scope, obj) && Matches(f.B, scope, obj),
-        ObjectFilter.Or f => Matches(f.A, scope, obj) || Matches(f.B, scope, obj),
-        ObjectFilter.Not f => !Matches(f.A, scope, obj),
+        ObjectFilter.And f => Matches(f.A, scope, obj, counts) && Matches(f.B, scope, obj, counts),
+        ObjectFilter.Or f => Matches(f.A, scope, obj, counts) || Matches(f.B, scope, obj, counts),
+        ObjectFilter.Not f => !Matches(f.A, scope, obj, counts),
         ObjectFilter.IsAToken => obj is Permanent { IsToken: true },
         ObjectFilter.IsTappedNow => obj is Permanent { IsTapped: true },
         ObjectFilter.IsMonstrous => obj is Permanent { Zone: ZoneType.Battlefield, IsMonstrous: true },
@@ -325,8 +328,9 @@ internal static class LiveDefinition
     }
 
     // CR 109.5: "you control" is the battlefield list of the player, which holds the permanents they control now.
-    private static bool YouControl(ObjectFilter matching, int atLeast, in LiveScope scope) =>
-        scope.You is not null && CountControlled(matching, atLeast, scope, out _) >= atLeast;
+    private static bool YouControl(ObjectFilter matching, int atLeast, in LiveScope scope, DeclarationAnswers.Counts? counts) =>
+        scope.You is not null
+        && (counts?.CountControlled(matching, atLeast, scope) ?? CountControlled(matching, atLeast, scope, out _)) >= atLeast;
 
     /// <summary>How many permanents "you" control match, counted no further than <paramref name="cap"/>, and the first
     /// of them.</summary>

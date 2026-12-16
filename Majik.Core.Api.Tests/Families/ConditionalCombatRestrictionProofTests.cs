@@ -178,6 +178,8 @@ public sealed class ConditionalCombatRestrictionProofTests(ITestOutputHelper out
     [InlineData("This creature can't be blocked as long as it's attacking.")]
     [InlineData("This creature can't block unless it's enchanted or equipped.")]
     [InlineData("This creature gets +1/+1 and can't block unless you control a Vampire.")]
+    [InlineData("This creature can't attack or block unless its power is 2147483648 or greater.")]
+    [InlineData("This creature can't block unless you control another creature with power 2147483648 or greater.")]
     public void ReaderRejectsNearMisses(string text) =>
         Assert.Null(Family.Read(new CardEntity { Name = "Fixture", TypeLine = "Creature" }, text));
 
