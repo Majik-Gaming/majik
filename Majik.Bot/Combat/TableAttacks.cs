@@ -50,6 +50,14 @@ internal static class TableAttacks
             finished.Add(opponent);
         }
 
+        // CR 506.5 — a killer that can't attack alone takes the smallest creature that can go with it.
+        if (declared is [var (lone, prey)] && CombatSearch.NeedsCompany(lone)
+            && free.Where(a => MayAttack(a, prey)).MinBy(OpponentThreat.AttackDamage) is { } company)
+        {
+            declared.Add((company, prey));
+            free.Remove(company);
+        }
+
         var top = ranked[0].Score;
         var open = ranked.Where(r => !finished.Contains(r.Opponent)).ToList();
         while (free.Count > 0 && open.Count > 0)
@@ -59,7 +67,8 @@ internal static class TableAttacks
             {
                 var opponent = open[i].Opponent;
                 var (plan, score) = CombatSearch.FindBestAttackPlan(
-                    self, opponent, free.Where(a => MayAttack(a, opponent)).ToList(), weights, workBudget);
+                    self, opponent, free.Where(a => MayAttack(a, opponent)).ToList(), weights, workBudget,
+                    accompanied: declared.Count > 0);
                 if (plan.Attackers.Count == 0) continue;
                 var value = score * open[i].Score / top;
                 if (best is null || value > best.Value.Value) best = (i, plan, value);

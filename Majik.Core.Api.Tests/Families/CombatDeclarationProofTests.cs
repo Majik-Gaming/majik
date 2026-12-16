@@ -24,7 +24,7 @@ public sealed class CombatDeclarationProof : WholeLineProof<CombatDeclarationFam
 {
     protected override CardEntity Host(LineReading node) => new()
     {
-        Name = node.Self == "this creature" ? "Fixture Elf" : node.Self!,
+        Name = string.Equals(node.Self, "this creature", StringComparison.OrdinalIgnoreCase) ? "Fixture Elf" : node.Self!,
         TypeLine = "Creature — Elf",
     };
 
@@ -37,19 +37,27 @@ public sealed class CombatDeclarationProof : WholeLineProof<CombatDeclarationFam
         if (!omitLine)
             foreach (var ability in Family.Define(node)!) definition.WithAbility(ability);
         var card = game.Place(game.Alice, (Permanent)DefinitionBuild.Build(definition, game.Alice));
+        scene.Facts["card"] = card;
+        if (node.Parameters != "all-able") return Task.CompletedTask;
         var bears = Put(game, game.Bob, "Grizzly Bears");
         var request = Request(game, game.Bob, card);
         scene.Facts["maximum"] = request.RequirementsToObey;
         scene.Facts["omission"] = request.Check(BlockPlan.None);
         scene.Facts["declaration"] = request.Check(Block(card, bears));
         scene.Facts["repaired"] = request.Repair(BlockPlan.None).Blockers;
-        scene.Facts["card"] = card;
         scene.Facts["bears"] = bears;
         return Task.CompletedTask;
     }
 
     public override void Check(LineReading node, Scene scene, Snapshot before, Snapshot after)
     {
+        if (node.Parameters != "all-able")
+        {
+            CompanionDeclarationTests.CheckRestriction(scene.Game, (Permanent)scene.Facts["card"]!,
+                scene.Game.Alice, scene.Game.Bob, node.Parameters == "cant-attack-or-block-alone");
+            return;
+        }
+
         Assert.Equal(1, scene.Facts["maximum"]);
         Assert.NotNull(scene.Facts["omission"]);
         Assert.Null(scene.Facts["declaration"]);
@@ -58,7 +66,13 @@ public sealed class CombatDeclarationProof : WholeLineProof<CombatDeclarationFam
             Assert.Single(repaired));
     }
 
-    protected override IEnumerable<LineReading> ParameterMutations(LineReading node) => [node with { Parameters = "walls" }];
+    protected override IEnumerable<LineReading> ParameterMutations(LineReading node) =>
+        [node with { Parameters = node.Parameters switch
+        {
+            "cant-block-alone" => "cant-attack-or-block-alone",
+            "cant-attack-or-block-alone" => "cant-block-alone",
+            _ => "walls",
+        } }];
 }
 
 [Trait("Category", "Guard")]
@@ -74,7 +88,19 @@ public sealed class CombatDeclarationProofTests(ITestOutputHelper output)
     public async Task Baseline_TheDefinitionRequiresTheBlock()
     {
         var proof = new CombatDeclarationProof();
-        await ProofRunner.For(proof).Baseline(Assert.Single(proof.PoolReadings));
+        var runner = ProofRunner.For(proof);
+        var readings = proof.PoolReadings.ToArray();
+        Assert.Equal(3, readings.Length);
+        foreach (var reading in readings)
+            await runner.Baseline(reading);
+
+        var block = Assert.Single(readings, reading => reading.Parameters == "cant-block-alone");
+        var combined = Assert.Single(readings, reading => reading.Parameters == "cant-attack-or-block-alone");
+        Assert.True(await runner.KillsLineRemoval(block));
+        Assert.True(await runner.KillsLineRemoval(combined));
+        Assert.True(await runner.Kills(block, combined));
+        Assert.True(await runner.Kills(combined, block));
+        Assert.True(await runner.Kills(combined, combined with { Parameters = "cant-attack-alone" }));
     }
 
     public static TheoryData<string> Cards() => Family.Cards();
@@ -108,6 +134,15 @@ public sealed class CombatDeclarationProofTests(ITestOutputHelper output)
         using var game = Table.New(variant);
         var table = Table.Of(game);
         var card = table.Put(name);
+        var shape = Assert.Single(Family.LinesOf(name)).Parameters;
+        if (shape != "all-able")
+        {
+            if (omitLine) FamilyAudit.RemoveKeyword(game, card, CombatDeclarationRules.CantBlockAloneKeyword);
+            CompanionDeclarationTests.CheckRestriction(game, card, table.You, table.Foe,
+                shape == "cant-attack-or-block-alone");
+            return Task.CompletedTask;
+        }
+
         if (omitLine) FamilyAudit.RemoveKeyword(game, card, CombatAbilities.AllAbleBlockers);
         else Assert.Single(card.Abilities.OfType<KeywordAbility>(), a => a.Keyword == CombatAbilities.AllAbleBlockers);
         var bears = Put(game, table.Foe, "Grizzly Bears");
@@ -126,7 +161,7 @@ public sealed class CombatDeclarationProofTests(ITestOutputHelper output)
     {
         var pool = FamilyCards.PoolLines();
         var hits = pool.SelectMany(row => row.Lines.Select(line => (row.Card, Reading: Family.Read(row.Card, line.RecordText))))
-            .Where(hit => hit.Reading is not null).ToArray();
+            .Where(hit => hit.Reading?.Parameters == "all-able").ToArray();
         Assert.Equal(
             ["Breaker of Armies", "Elvish Bard", "Golgari Decoy", "Nath's Elite", "Nessian Boar", "Ochran Assassin",
                 "Prized Unicorn", "Shinen of Life's Roar", "Taunting Elf", "Treeshaker Chimera"],

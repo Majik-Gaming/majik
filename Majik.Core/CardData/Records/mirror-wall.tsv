@@ -1,0 +1,5 @@
+card	line	proved by	text
+Mirror Wall	hash	87ebbc0fb7410c1f	
+Mirror Wall	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U} Creature — Wall 3/4
+Mirror Wall	1	family:combat-keyword(defender)	Defender
+Mirror Wall	2	family:attack-permission-this-turn(activated;{W};;;)	{W}: This creature can attack this turn as though it didn't have defender.

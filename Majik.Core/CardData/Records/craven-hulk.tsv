@@ -1,0 +1,4 @@
+card	line	proved by	text
+Craven Hulk	hash	a261f836da736065	
+Craven Hulk	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R} Creature — Giant Coward 4/4
+Craven Hulk	1	family:combat-declaration(cant-block-alone)	This creature can't block alone.

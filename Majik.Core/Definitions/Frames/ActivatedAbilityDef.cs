@@ -76,6 +76,7 @@ public sealed record ActivatedAbilityDef : FrameDef
             rebindSafe: true)
         {
             Definition = this,
+            WouldChangeSourceSomething = effect.WouldChangeSource,
             ActivatedFrom = ActivatedFrom,
             OnceEachTurn = Timing.OnceEachTurn,
             Label = printedLine ?? FlavorWord,
