@@ -2,6 +2,7 @@ using FluentAssertions;
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Combat;
+using Majik.Core.Effects;
 using Majik.Core.Players;
 using Majik.Core.Zones;
 using Xunit;
@@ -51,6 +52,52 @@ public class MustBlockAllAbleTests
 
         _validator.IsValidBlockDeclaration([(bear, single)], def, [single, doubled], [bear]).Should().BeFalse();
         _validator.IsValidBlockDeclaration([(bear, doubled)], def, [single, doubled], [bear]).Should().BeTrue();
+    }
+
+    [Fact]
+    public void AGrantWithAPrebuiltMarkerContributesOnlyItsOwnInstance()
+    {
+        var bearer = Blocker(_game.Alice);
+        var blocker = Blocker(_game.Bob);
+        var marker = new KeywordAbility("MustBeBlockedByAllAble", bearer, _game.Alice);
+        var effects = _game.Services.Effects;
+        var grant = AbilityEffects.Gains(bearer, GrantedAbility.Of(marker, marker.Keyword));
+        effects.Register(grant);
+        var request = new BlockRequest(_game.Bob, [bearer], [blocker], effects);
+        request.RequirementsToObey.Should().Be(1);
+        effects.Unregister(grant);
+        request.RequirementsToObey.Should().Be(0);
+        bearer.AddAbility(marker);
+        request.RequirementsToObey.Should().Be(1);
+    }
+
+    [Fact]
+    public void MalformedPairsAreRejectedBeforeAskingTheDeclarationJudge()
+    {
+        var def = _game.Bob;
+        MustBlockAttacker(_game.Alice, def, out var attacker);
+        var bear = Blocker(def);
+
+        _validator.IsValidBlockDeclaration([(bear, null!)], def, [attacker], [bear]).Should().BeFalse();
+        _validator.IsValidBlockDeclaration([((Creature)null!, attacker)], def, [attacker], [bear]).Should().BeFalse();
+    }
+
+    [Fact]
+    public void OnlyAttacksOnThisSeatAreOfferedAndTheJudgeUsesItsCosts()
+    {
+        using var game = new TestGame(carol: new TestSeat());
+        var bob = game.Bob;
+        var foreign = new Attacker((Permanent)game.Place(game.Alice, "Taunting Elf"), game.Carol);
+        var local = new Attacker((Permanent)game.Place(game.Alice, "Prized Unicorn"), bob);
+        var bear = (Permanent)game.Place(bob, "Grizzly Bears");
+        Attacker[] attacks = [foreign, local];
+        game.Services.AttackRestrictions.Register(new BlockCost((_, a) => a == local.Creature ? 1 : 0));
+
+        _validator.IsValidBlockDeclaration([], bob, attacks, [bear]).Should().BeTrue();
+        _validator.IsValidBlockDeclaration([(bear, foreign)], bob, attacks, [bear]).Should().BeFalse();
+        _validator.IsValidBlockDeclaration([(bear, local)], bob, attacks, [bear]).Should().BeFalse();
+        game.AddMana(bob, "{1}");
+        _validator.IsValidBlockDeclaration([(bear, local)], bob, attacks, [bear]).Should().BeTrue();
     }
 
     [Fact]

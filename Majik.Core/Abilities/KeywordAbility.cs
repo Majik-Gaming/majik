@@ -49,7 +49,7 @@ public sealed class KeywordAbility : IStaticAbility
 
     // The grant's layer 6 part contributes this occurrence to the working set, one the set counts
     // (CR 702.1), so this object is not a second one (GrantedAbility.IsCountedByInstance, numbered keywords).
-    internal bool FromCountedGrant { get; init; }
+    internal bool FromCountedGrant { get; set; }
 
     public KeywordAbility(string keyword, object? source = null, Player? controller = null, int? arg = null)
     {

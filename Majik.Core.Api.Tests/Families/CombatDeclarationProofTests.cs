@@ -9,6 +9,7 @@ using Majik.Core.CardText;
 using Majik.Core.Combat;
 using Majik.Core.Definitions;
 using Majik.Core.Effects;
+using Majik.Core.Game;
 using Majik.Core.Players.Agents;
 using Majik.Core.Random;
 using Majik.Core.Zones;
@@ -163,6 +164,7 @@ public sealed class CombatDeclarationProofTests(ITestOutputHelper output)
     [InlineData("Creature", "As long as this creature is tapped, all creatures able to block this creature do so.")]
     [InlineData("Creature", "Create a token with \"All creatures able to block this creature do so.\"")]
     [InlineData("Creature", "All creatures able to block Fixture do so!")]
+    [InlineData("Creature", "All creatures able to block ~ do so.")]
     [InlineData("Enchantment", Sentence)]
     [InlineData("Creature // Creature", Sentence)]
     public void OtherSentencesAreOutsideTheFamily(string type, string text) =>
@@ -300,6 +302,58 @@ public sealed class CombatDeclarationProofTests(ITestOutputHelper output)
             Assert.Contains("obeys 1 of 2", refusal.Message);
         }
         await game.SubmitAsync(new DeclareBlockersCommand([new(bears, elf.InstanceId)]) { PlayerId = prompt.PlayerId })
+            .WaitAsync(HangGuard.Bound);
+    }
+
+    [Fact]
+    public async Task ThreeSeatsReplayTheWeightedOfferAndCommitOnlyLocalBlocks()
+    {
+        static LiveTable Position()
+        {
+            var table = LiveTable.Create(new Seat(Battlefield: ["Taunting Elf", "Prized Unicorn", "Elvish Bard"]),
+                new Seat(Battlefield: ["Grizzly Bears"]), new Seat(Battlefield: ["Hill Giant"]));
+            var elf = (Permanent)table.In(table.Alice, ZoneType.Battlefield, "Taunting Elf");
+            table.Facade.Game.Services.Effects.Register(AbilityEffects.Grant(elf, CombatAbilities.AllAbleBlockers));
+            return table;
+        }
+
+        using var ids = DeterministicIdScope.Push(new DeterministicIdSource(6261));
+        var table = Position();
+        using var game = table.Facade;
+        var carol = game.Seats[2];
+        var elf = table.In(table.Alice, ZoneType.Battlefield, "Taunting Elf").InstanceId;
+        var unicorn = table.In(table.Alice, ZoneType.Battlefield, "Prized Unicorn").InstanceId;
+        var bard = table.In(table.Alice, ZoneType.Battlefield, "Elvish Bard").InstanceId;
+        var bear = table.In(table.Bob, ZoneType.Battlefield, "Grizzly Bears").InstanceId;
+        var giant = table.In(carol, ZoneType.Battlefield, "Hill Giant").InstanceId;
+        table.AttackAnswer = _ => new([new(elf, table.Bob.Id), new(unicorn, table.Bob.Id), new(bard, carol.Id)]);
+        table.Blocks.AddRange([(bear, elf), (giant, bard)]);
+        GameSnapshot? saved = null;
+        table.Observe = p =>
+        {
+            if (p.BlockOptions is not null && p.PlayerId == table.Bob.Id) saved = game.SaveSnapshot();
+        };
+        await table.RunAsync(_ => null, maxTurns: 1);
+        Assert.Empty(table.Problems);
+        var offers = table.Prompts.Where(p => p.BlockOptions is not null).ToArray();
+        Assert.Equal([2, 1], offers.Select(p => p.RequirementsToObey));
+        Assert.Equal(bard, Assert.Single(offers[1].AttackerIds!));
+        Assert.Equal(new BlockerDeclarationDto(giant, bard), Assert.Single(offers[1].DefaultBlocks!));
+
+        using var replayIds = DeterministicIdScope.Push(new DeterministicIdSource(6261));
+        var prompts = System.Threading.Channels.Channel.CreateUnbounded<PromptDto>();
+        using var replay = await GameFacade.FromSnapshot(saved!, () => Position().Facade,
+            onFacadeCreated: f => f.SubscribePrompts(p => prompts.Writer.TryWrite(p))).WaitAsync(HangGuard.Bound);
+        PromptDto prompt;
+        do { prompt = await prompts.Reader.ReadAsync().AsTask().WaitAsync(HangGuard.Bound); }
+        while (prompt.BlockOptions is null);
+        Assert.Equal(offers[0].AttackerIds, prompt.AttackerIds);
+        Assert.Equal(offers[0].DefaultBlocks, prompt.DefaultBlocks);
+        Assert.Equal([2, 1], Assert.Single(prompt.BlockOptions).RequirementWeights);
+        var lower = new DeclareBlockersCommand([new(bear, unicorn)]) { PlayerId = prompt.PlayerId };
+        var refusal = await Assert.ThrowsAsync<InvalidOperationException>(() => replay.SubmitAsync(lower).WaitAsync(HangGuard.Bound));
+        Assert.Contains("obeys 1 of 2", refusal.Message);
+        await replay.SubmitAsync(new DeclareBlockersCommand([new(bear, elf)]) { PlayerId = prompt.PlayerId })
             .WaitAsync(HangGuard.Bound);
     }
 

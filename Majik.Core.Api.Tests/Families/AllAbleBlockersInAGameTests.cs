@@ -152,6 +152,32 @@ public sealed class AllAbleBlockersInAGameTests
     }
 
     [Fact]
+    public void TwoAttachedGrantsAreIndependentAndNeitherIsCopied()
+    {
+        using var game = new TestGame();
+        var host = Put(game, game.Alice, "Hill Giant");
+        var copy = Put(game, game.Alice, "Grizzly Bears");
+        var mask = Put(game, game.Alice, "Nemesis Mask");
+        var aura = Put(game, game.Alice, "Lure");
+        Put(game, game.Bob, "Grizzly Bears");
+        var effects = game.Services.Effects;
+        mask.AttachTo(host);
+        aura.AttachTo(host);
+        var request = Request(game, game.Bob, host, copy);
+        Assert.Equal(2, request.RequirementsToObey);
+        CopyEffects.RegisterCopy(effects, copy, host);
+        Assert.Equal(0, effects.CountKeywordInstances(copy, Lure));
+        var loss = AbilityEffects.LoseAll(host);
+        effects.Register(loss);
+        Assert.Equal(0, request.RequirementsToObey);
+        effects.Unregister(loss);
+        Assert.Equal(2, request.RequirementsToObey);
+        mask.AttachTo(copy);
+        Assert.Equal(1, request.RequirementsToObey);
+        Assert.Equal(1, effects.CountKeywordInstances(copy, Lure));
+    }
+
+    [Fact]
     public void EveryAbleBlockerIsSharedAmongTheLuresAndASecondCopyDecidesThePreference()
     {
         using var game = new TestGame();

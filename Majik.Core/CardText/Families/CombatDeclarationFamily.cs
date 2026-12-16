@@ -38,6 +38,7 @@ public sealed class CombatDeclarationFamily : WholeLineFamily
     private static string? SelfWord(string bare, CardEntity card) =>
         bare.StartsWith(Prefix, StringComparison.Ordinal) && bare.EndsWith(Suffix, StringComparison.Ordinal)
         && bare.Length > Prefix.Length + Suffix.Length
+        && bare != Prefix + OwnName + Suffix
         && Normalised(bare, card) == Prefix + OwnName + Suffix
             ? bare[Prefix.Length..^Suffix.Length]
             : null;

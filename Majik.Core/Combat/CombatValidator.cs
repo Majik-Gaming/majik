@@ -263,12 +263,20 @@ public class CombatValidator
             return false;
         }
 
+        var declarations = new List<BlockerDeclaration>();
+        foreach (var (blocker, attacker) in blocks)
+        {
+            if (blocker is null || attacker is null) return false;
+            declarations.Add(new BlockerDeclaration(blocker, attacker.Creature));
+        }
+
+        // As in CombatFlow, offer only attacks on this seat and its permanents (CR 802.4a).
         var request = new BlockRequest(defendingPlayer,
-            attackers.Where(a => a != null).Select(a => a.Creature).ToArray(),
-            availableBlockers.Where(c => c is { IsTapped: false, Zone: ZoneType.Battlefield }).ToArray(),
+            attackers.Where(a => a != null && AttackTarget.From((object?)a.TargetPlayer ?? a.TargetPlaneswalker)
+                ?.DefendingPlayer == defendingPlayer.Id).Select(a => a.Creature).ToArray(),
+            availableBlockers.Where(c => c is { Zone: ZoneType.Battlefield } && c.Controller == defendingPlayer).ToArray(),
             _effects, defendingPlayer.Game?.Services.AttackRestrictions);
-        return request.Check(new BlockPlan(
-            blocks.Select(b => new BlockerDeclaration(b.blocker, b.attacker.Creature)).ToArray())) is null;
+        return request.Check(new BlockPlan(declarations)) is null;
     }
 
     // -----------------------------------------------------------------------

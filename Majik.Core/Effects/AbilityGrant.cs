@@ -34,12 +34,12 @@ public sealed record GrantedAbility(AbilityDef Def, Func<Permanent, IReadOnlyLis
         }
         var triggers = KeywordTriggers.Has(name);
         if (triggers) KeywordTriggers.ValidateValue(name, value);
-        var counted = (triggers && value.HasValue) || IsCountedByInstance(name);
+        var numbered = triggers && value.HasValue;
         return new(new AbilityDef.Keyword(name) { Value = value },
             bearer =>
             {
                 var you = bearer.Controller ?? bearer.Owner!;
-                var marker = new KeywordAbility(name, bearer, you, arg: value) { FromCountedGrant = counted };
+                var marker = new KeywordAbility(name, bearer, you, arg: value) { FromCountedGrant = numbered };
                 return triggers ? [marker, KeywordTriggers.Build(name, bearer, you, value)] : [marker];
             });
     }
@@ -222,7 +222,18 @@ internal sealed class AbilityGrant
                 throw new InvalidOperationException(
                     $"An ability granted to {bearer.Name} must have it as its source: {Ability.Def}");
         }
+        MarkCountedGrant(abilities, true);
         _bearers[bearer] = new Held(abilities, Attach(bearer, abilities, Triggers));
+    }
+
+    // CR 613.1f. The layer supplies the instance even when the grant uses a prebuilt marker
+    // (GrantedAbility.Of). Only exclude that marker from printed values while the grant holds it.
+    private void MarkCountedGrant(IReadOnlyList<IAbility> abilities, bool granted)
+    {
+        if (Ability.Def is not AbilityDef.Keyword keyword || !GrantedAbility.IsCountedByInstance(keyword.Name)) return;
+        foreach (var ability in abilities)
+            if (ability is KeywordAbility marker && string.Equals(marker.Keyword, keyword.Name, StringComparison.OrdinalIgnoreCase))
+                marker.FromCountedGrant = granted;
     }
 
     internal static TriggerManager? Attach(Permanent bearer, IReadOnlyList<IAbility> abilities, TriggerManager? manager)
@@ -250,6 +261,7 @@ internal sealed class AbilityGrant
     {
         if (!_bearers.Remove(bearer, out var held)) return;
         Detach(bearer, held.Abilities, held.RegisteredWith);
+        MarkCountedGrant(held.Abilities, false);
     }
 
     internal static void Detach(Permanent bearer, IReadOnlyList<IAbility> abilities, TriggerManager? manager)
