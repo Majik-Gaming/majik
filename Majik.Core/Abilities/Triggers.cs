@@ -399,9 +399,7 @@ public static class Triggers
     public static ITriggerCondition OnNonCreatureSpellCastByController(Player controller)
     {
         // "You" is the controller of the ability now (CR 109.5), not the player it was built for.
-        return new EventTriggerCondition<SpellCastEvent>((e, ability) =>
-            ReferenceEquals(e.Spell.Controller, You(ability, controller))
-            && !CurrentTypes.HasType(e.Spell.Card, Majik.Core.Cards.Types.CardType.Creature));
+        return new ControllerCastCondition(controller, ControllerCastCondition.Kind.Noncreature);
     }
 
     /// <summary>

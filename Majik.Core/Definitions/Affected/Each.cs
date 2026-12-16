@@ -30,6 +30,10 @@ public abstract partial record Affected
 
         public Selector Filter { get; }
 
+        /// <summary>Whether the spell's group includes this permanent in the current position.</summary>
+        public bool Includes(Permanent permanent, Players.Player caster) =>
+            LiveDefinition.Picks(Filter, new LiveScope(null, caster, null), permanent);
+
         /// <summary>"Each ...": the subject is singular, and its verb is "gets", not "get".</summary>
         public bool Distributive { get; }
 

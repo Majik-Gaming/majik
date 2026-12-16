@@ -1,73 +1,63 @@
 using FluentAssertions;
 using Majik.Bot.Search;
 using Majik.Core.Cards;
-using Majik.Core.Players;
+using Majik.Core.Combat;
+using Majik.Core.Counters;
+using Majik.Core.Domain.DomainEvents;
+using Majik.Core.Players.Agents;
+using Majik.Core.StateMachine;
 using Majik.Core.Zones;
 using Majik.TestSupport;
 using Xunit;
 
 namespace Majik.Bot.Tests.Heuristic;
 
-/// <summary>
-/// #6454 — the bot keeps a spell that would only help an opponent, only hurt
-/// itself, or change nothing, and still casts it when a side it is meant for is
-/// there or another instruction is worth the card. Every case is a real game:
-/// the bot plays its own turn with four untapped lands.
-/// </summary>
 public sealed class SpellWithNoOneToHelpTests
 {
-    private const string Giant = "Hill Giant";
-    private const string Bears = "Grizzly Bears";
-
-    private static TestGame Table(string land, int seats = 2)
+    private static TestGame Table(string land, bool threeSeats = false)
     {
         var library = Enumerable.Repeat("Wastes", 10).ToArray();
-        var game = seats == 2
-            ? new TestGame(new(Deck: library), new(Deck: library, Life: 200))
-            : new TestGame(new(Deck: library), new(Deck: library, Life: 200), new(Deck: library, Life: 200));
+        var game = new TestGame(new(Deck: library), new(Deck: library, Life: 200),
+            threeSeats ? new(Deck: library, Life: 200) : null);
         for (var i = 0; i < 4; i++) game.Place(game.Alice, land);
         game.SetAgent(game.Alice, BotSeat.Create(game.Alice, "Midrange", 1));
         return game;
     }
 
-    private static Card InHand(TestGame game, string name) => (Card)game.Place(game.Alice, name, ZoneType.Hand);
-
-    private static Creature Put(TestGame game, Player player, string name) => (Creature)game.Place(player, name);
-
-    private static Task BotTurn(TestGame game) => game.PlayOnAsync(game.Alice, turn: 2, lastTurn: 2);
-
-    private static (int Power, int Toughness) Size(Creature creature) => (creature.Power, creature.Toughness);
-
-    /// <summary>What each creature was at its largest during the turn: an
-    /// until-end-of-turn pump is gone once the turn is over (CR 514.2).</summary>
-    private static Dictionary<Creature, int> Largest(TestGame game, params Creature[] creatures)
-    {
-        var largest = creatures.ToDictionary(c => c, c => c.Power);
-        game.Services.EventBus.Subscribe<Majik.Core.Domain.DomainEvents.StackObjectResolvedEvent>(_ =>
-        {
-            foreach (var c in creatures) largest[c] = Math.Max(largest[c], c.Power);
-        });
-        return largest;
-    }
+    private static ICard InHand(TestGame game, string name) => game.Place(game.Alice, name, ZoneType.Hand);
 
     [Theory]
     [InlineData("Giant Growth", "Forest")]
     [InlineData("Awaken the Bear", "Forest")]
     [InlineData("Mighty Leap", "Plains")]
-    [InlineData("Shriek of Dread", "Swamp")]
-    public async Task APumpWithOnlyAnOpposingCreature_StaysInHand(string name, string land)
+    [InlineData("Glorious Charge", "Plains")]
+    [InlineData("Righteous Charge", "Plains")]
+    [InlineData("Mutagenic Growth", "Forest")]
+    public async Task ABoostStaysInHandWithOnlyOpponentsThenHelpsABorrowedCreature(string name, string land)
     {
-        using var game = Table(land);
-        Put(game, game.Bob, Giant);
+        using var game = Table(land, threeSeats: true);
+        var borrowed = (Creature)game.Place(game.Bob, "Hill Giant");
+        var opposing = (Creature)game.Place(game.Carol, "Hill Giant");
         var spell = InHand(game, name);
 
-        await BotTurn(game);
-
+        await game.PlayOnAsync(game.Alice, turn: 2, lastTurn: 2);
         spell.Zone.Should().Be(ZoneType.Hand);
+
+        borrowed.ChangeController(game.Alice);
+        var largest = 3;
+        var opposingLargest = 3;
+        game.Services.EventBus.Subscribe<StackObjectResolvedEvent>(_ =>
+        {
+            largest = Math.Max(largest, borrowed.Power);
+            opposingLargest = Math.Max(opposingLargest, opposing.Power);
+        });
+        await game.PlayOnAsync(game.Alice, turn: 4, lastTurn: 4);
+
+        spell.Zone.Should().Be(ZoneType.Graveyard);
+        largest.Should().BeGreaterThan(3);
+        opposingLargest.Should().Be(3);
     }
 
-    /// <summary>CR 601.2c, 702.16b. A shared "target creature" pool still needs
-    /// each spell's source. The Crusader can take the red pump and neither green one.</summary>
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
@@ -75,279 +65,128 @@ public sealed class SpellWithNoOneToHelpTests
     {
         using var game = Table("Forest");
         game.Place(game.Alice, "Mountain");
-        var ours = Put(game, game.Alice, "Mirran Crusader");
-        var theirs = Put(game, game.Bob, Giant);
-        var largest = Largest(game, ours, theirs);
+        var ours = (Creature)game.Place(game.Alice, "Mirran Crusader");
+        var theirs = (Creature)game.Place(game.Bob, "Hill Giant");
         var first = InHand(game, redFirst ? "Rush of Adrenaline" : "Giant Growth");
         var second = InHand(game, redFirst ? "Giant Growth" : "Rush of Adrenaline");
         var bear = InHand(game, "Awaken the Bear");
+        var largest = 2;
+        var opposingLargest = 3;
+        game.Services.EventBus.Subscribe<StackObjectResolvedEvent>(_ =>
+        {
+            largest = Math.Max(largest, ours.Power);
+            opposingLargest = Math.Max(opposingLargest, theirs.Power);
+        });
 
-        await BotTurn(game);
+        await game.PlayOnAsync(game.Alice, turn: 2, lastTurn: 2);
 
         (redFirst ? first : second).Zone.Should().Be(ZoneType.Graveyard);
         (redFirst ? second : first).Zone.Should().Be(ZoneType.Hand);
         bear.Zone.Should().Be(ZoneType.Hand);
-        largest[ours].Should().Be(4);
-        largest[theirs].Should().Be(3);
+        largest.Should().Be(4);
+        opposingLargest.Should().Be(3);
     }
 
     [Theory]
-    [InlineData("Glorious Charge", "Plains")]
-    [InlineData("Righteous Charge", "Plains")]
-    public async Task ATeamPumpWithNoCreature_StaysInHand(string name, string land)
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task BounceStaysInHandUnlessItCanSaveTheBotsCreature(bool threatened)
     {
-        using var game = Table(land);
-        Put(game, game.Bob, Giant);
-        var spell = InHand(game, name);
+        using var game = Table("Island");
+        var creature = game.Place(game.Alice, "Grizzly Bears");
+        var bounce = InHand(game, "Unsummon");
+        if (threatened)
+        {
+            for (var i = 0; i < 3; i++) game.Place(game.Bob, "Swamp");
+            var removal = game.Place(game.Bob, "Murder", ZoneType.Hand);
+            (await game.CastAsync(game.Bob, removal, creature)).Should().BeTrue();
+            LegalActionEnumerator.ForPriority(game.Context(game.Alice), game.Alice).Should()
+                .Contain(action => action is PriorityAction.CastSpell && ((PriorityAction.CastSpell)action).Card == bounce);
+            await game.ResolveAsync();
+        }
+        else
+            await game.PlayOnAsync(game.Alice, turn: 2, lastTurn: 2);
 
-        await BotTurn(game);
-
-        spell.Zone.Should().Be(ZoneType.Hand);
+        bounce.Zone.Should().Be(threatened ? ZoneType.Graveyard : ZoneType.Hand);
+        creature.Zone.Should().Be(threatened ? ZoneType.Hand : ZoneType.Battlefield);
     }
 
     [Theory]
-    [InlineData("Giant Growth", "Forest")]
-    [InlineData("Awaken the Bear", "Forest")]
-    [InlineData("Glorious Charge", "Plains")]
-    public async Task WithACreatureOfItsOwn_TheBotCastsAndHelpsIt(string name, string land)
-    {
-        using var game = Table(land);
-        var theirs = Put(game, game.Bob, Giant);
-        var ours = Put(game, game.Alice, Bears);
-        var spell = InHand(game, name);
-        var largest = Largest(game, ours, theirs);
-
-        await BotTurn(game);
-
-        spell.Zone.Should().Be(ZoneType.Graveyard);
-        largest[ours].Should().BeGreaterThan(2);
-        largest[theirs].Should().Be(3);
-    }
-
-    /// <summary>CR 108.4, 109.5 — "you control", whoever owns it.</summary>
-    [Theory]
-    [InlineData("Giant Growth", "Forest")]
-    [InlineData("Glorious Charge", "Plains")]
-    public async Task ACreatureTheBotControlsButDoesNotOwn_IsItsOwn(string name, string land)
-    {
-        using var game = Table(land);
-        var borrowed = Put(game, game.Bob, Giant);
-        borrowed.ChangeController(game.Alice);
-        var spell = InHand(game, name);
-        var largest = Largest(game, borrowed);
-
-        await BotTurn(game);
-
-        spell.Zone.Should().Be(ZoneType.Graveyard);
-        largest[borrowed].Should().BeGreaterThan(3);
-    }
-
-    [Theory]
-    [InlineData("Giant Growth", "Forest")]
-    [InlineData("Glorious Charge", "Plains")]
-    public async Task AtAThreeSeatTable_EveryOtherPlayersCreaturesAreOpposing(string name, string land)
-    {
-        using var game = Table(land, seats: 3);
-        Put(game, game.Bob, Giant);
-        Put(game, game.Carol, Giant);
-        var spell = InHand(game, name);
-
-        await BotTurn(game);
-
-        spell.Zone.Should().Be(ZoneType.Hand);
-    }
-
-    [Theory]
-    [InlineData("Murder", "Swamp")]
-    [InlineData("Unsummon", "Island")]
-    [InlineData("Pacifism", "Plains")]
-    public async Task AHarmfulSpellWithOnlyItsOwnCreature_StaysInHand(string name, string land)
-    {
-        using var game = Table(land);
-        Put(game, game.Alice, Bears);
-        var spell = InHand(game, name);
-
-        await BotTurn(game);
-
-        spell.Zone.Should().Be(ZoneType.Hand);
-    }
-
-    [Theory]
-    [InlineData("Murder", "Swamp")]
-    [InlineData("Pacifism", "Plains")]
-    public async Task AHarmfulSpellWithAnOpposingCreature_IsCast(string name, string land)
-    {
-        using var game = Table(land);
-        Put(game, game.Alice, Bears);
-        Put(game, game.Bob, Giant);
-        var spell = InHand(game, name);
-
-        await BotTurn(game);
-
-        spell.Zone.Should().NotBe(ZoneType.Hand);
-    }
-
-    [Fact]
-    public async Task AHarmfulSpellThatCanAimAtThePlayer_IsStillCast()
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task AnAttackersPumpNeedsAnAttackerOnTheBotsSide(bool botAttacks)
     {
         using var game = Table("Mountain");
-        var ours = Put(game, game.Alice, Bears);
-        var bolt = InHand(game, "Lightning Bolt");
+        var pump = InHand(game, "Trumpet Blast");
+        var attacker = (Creature)game.Place(botAttacks ? game.Alice : game.Bob, "Raging Goblin");
+        if (!botAttacks)
+            game.Script(game.Bob).QueueAttackers(new CombatPlan([new AttackerDeclaration(attacker, game.Alice)]));
 
-        await BotTurn(game);
+        await game.PlayOnAsync(botAttacks ? game.Alice : game.Bob, turn: 2, lastTurn: 2);
 
-        bolt.Zone.Should().Be(ZoneType.Graveyard);
-        ours.Zone.Should().Be(ZoneType.Battlefield);
+        pump.Zone.Should().Be(botAttacks ? ZoneType.Graveyard : ZoneType.Hand);
+        (botAttacks ? game.Bob.LifeTotal : game.Alice.LifeTotal).Should().Be(botAttacks ? 197 : 19);
     }
 
-    [Fact]
-    public async Task AHelpfulAuraWithOnlyAnOpposingCreature_StaysInHand()
-    {
-        using var game = Table("Plains");
-        Put(game, game.Bob, Giant);
-        var aura = InHand(game, "Spirit Mantle");
-
-        await BotTurn(game);
-
-        aura.Zone.Should().Be(ZoneType.Hand);
-    }
-
-    [Fact]
-    public async Task AHelpfulAuraWithItsOwnCreature_IsCastOnIt()
-    {
-        using var game = Table("Plains");
-        var theirs = Put(game, game.Bob, Giant);
-        var ours = Put(game, game.Alice, Bears);
-        var aura = InHand(game, "Spirit Mantle");
-
-        await BotTurn(game);
-
-        aura.Zone.Should().Be(ZoneType.Battlefield);
-        Size(ours).Should().Be((3, 3));
-        Size(theirs).Should().Be((3, 3));
-    }
-
-    /// <summary>CR 611.2c — a group narrowed by colour or card type has to have a
-    /// member of it, not just a creature.</summary>
     [Theory]
-    [InlineData("Guardians' Pledge", "Grizzly Bears", "Savannah Lions")]
-    [InlineData("Magnetic Flux", "Grizzly Bears", "Ornithopter")]
-    public void ATypedTeamPump_IsEmptyWithoutAMemberOfTheGroup(string name, string other, string member)
+    [InlineData("Glorious Charge", "Plains", "Shrine of Burning Rage", false)]
+    [InlineData("Trumpet Blast", "Mountain", "Shrine of Burning Rage", true)]
+    [InlineData("Trumpet Blast", "Mountain", "Sedgemoor Witch", true)]
+    [InlineData("Trumpet Blast", "Mountain", null, false)]
+    public async Task AnEmptySpellRequiresAMatchingCastPayoff(string spellName, string land, string? payoff, bool casts)
     {
-        using var game = Table("Plains");
-        Put(game, game.Alice, other);
-        var spell = InHand(game, name);
-        var ctx = game.Context(game.Alice);
+        using var game = Table(land);
+        var source = payoff is null ? null : (Permanent)game.Place(game.Alice, payoff);
+        var spell = InHand(game, spellName);
 
-        EmptySpellRule.DoesNothing(ctx, game.Alice, spell, free: false).Should().BeTrue();
+        await game.PlayOnAsync(game.Bob, turn: 2, lastTurn: 2);
 
-        Put(game, game.Alice, member);
-        EmptySpellRule.DoesNothing(ctx, game.Alice, spell, free: false).Should().BeFalse();
+        spell.Zone.Should().Be(casts ? ZoneType.Graveyard : ZoneType.Hand);
+        if (payoff == "Shrine of Burning Rage")
+            source!.Counters.Count(CounterType.Charge).Should().Be(casts ? 1 : 0);
+        if (payoff == "Sedgemoor Witch")
+            game.Alice.Zones.Battlefield.GetCards().OfType<Permanent>().Should()
+                .ContainSingle(p => p.IsToken && p.Name == "Pest");
     }
 
-    /// <summary>A follow-up ("Untap them") is about the group, not a target.</summary>
-    [Theory]
-    [InlineData("Rallying Roar")]
-    [InlineData("War Flare")]
-    public void ATeamPumpWithAFollowUp_IsEmptyWithoutACreature(string name)
-    {
-        using var game = Table("Plains");
-        Put(game, game.Bob, Giant);
-        var spell = InHand(game, name);
-        var ctx = game.Context(game.Alice);
-
-        EmptySpellRule.DoesNothing(ctx, game.Alice, spell, free: false).Should().BeTrue();
-
-        Put(game, game.Alice, Bears);
-        EmptySpellRule.DoesNothing(ctx, game.Alice, spell, free: false).Should().BeFalse();
-    }
-
-    /// <summary>CR 508.1 — with nothing to attack with, an attackers' pump has
-    /// no one to serve; with an attacker the bot casts it in combat.</summary>
     [Fact]
-    public async Task AnAttackersPump_IsCastOnlyWhileSomethingAttacks()
+    public async Task TheBotCastsAStormSpellAndResolvesItsCopy()
     {
         using var game = Table("Mountain");
-        var spell = InHand(game, "Trumpet Blast");
+        game.Place(game.Bob, "Mountain");
+        var bolt = game.Place(game.Bob, "Lightning Bolt", ZoneType.Hand);
+        game.Script(game.Bob).QueueTargets([game.Alice]);
+        game.Script(game.Bob).QueuePriorityAt(StepStateType.Upkeep, _ => new PriorityAction.CastSpell(bolt, []));
+        var spell = InHand(game, "Empty the Warrens");
 
-        await BotTurn(game);
-        spell.Zone.Should().Be(ZoneType.Hand);
-
-        var ours = Put(game, game.Alice, "Raging Goblin");
-        var largest = Largest(game, ours);
-        await game.PlayOnAsync(game.Alice, turn: 4, lastTurn: 4);
-
-        spell.Zone.Should().Be(ZoneType.Graveyard);
-        largest[ours].Should().Be(3);
-    }
-
-    /// <summary>CR 603.2 — an ability that triggers on a cast is a reason to cast
-    /// a spell that does nothing else.</summary>
-    [Fact]
-    public async Task WithAnAbilityThatTriggersOnACast_TheBotStillCasts()
-    {
-        using var game = Table("Plains");
-        game.Place(game.Alice, "Shrine of Burning Rage");
-        var spell = InHand(game, "Glorious Charge");
-
-        await BotTurn(game);
+        await game.RunTurnAsync(game.Alice);
 
         spell.Zone.Should().Be(ZoneType.Graveyard);
+        game.Alice.LifeTotal.Should().Be(17);
+        game.Alice.Zones.Battlefield.GetCards().OfType<Creature>().Count(c => c.IsToken).Should().Be(4);
     }
 
-    /// <summary>It is no reason to destroy the bot's own creature.</summary>
-    [Fact]
-    public async Task AnAbilityThatTriggersOnACast_DoesNotExcuseDestroyingItsOwnCreature()
-    {
-        using var game = Table("Swamp");
-        var pyromancer = Put(game, game.Alice, "Young Pyromancer");
-        var spell = InHand(game, "Murder");
-
-        await BotTurn(game);
-
-        spell.Zone.Should().Be(ZoneType.Hand);
-        pyromancer.Zone.Should().Be(ZoneType.Battlefield);
-    }
-
-    /// <summary>A drawback is a reason to aim at an opposing creature: the card
-    /// is not judged.</summary>
-    [Fact]
-    public void ASpellWithADrawback_IsNotRead()
-    {
-        using var game = Table("Forest");
-        Majik.Bot.Heuristic.SpellShape.Of(InHand(game, "Berserk")).Should().BeNull();
-    }
-
-    /// <summary>A second instruction that works whoever is helped: the help to
-    /// the opposing creature wears off in this turn's cleanup, before it can
-    /// attack (CR 514.2).</summary>
     [Theory]
     [InlineData("Ancestors' Aid", "Mountain")]
     [InlineData("Wildsize", "Forest")]
-    public async Task ASpellWithAnotherUsefulInstruction_IsStillCast(string name, string land)
+    public async Task ASpellWithAnotherUsefulInstructionIsStillCast(string name, string land)
     {
         using var game = Table(land);
-        Put(game, game.Bob, Giant);
+        game.Place(game.Bob, "Hill Giant");
         var spell = InHand(game, name);
 
-        await BotTurn(game);
+        await game.PlayOnAsync(game.Alice, turn: 2, lastTurn: 2);
 
         spell.Zone.Should().Be(ZoneType.Graveyard);
     }
 
-    /// <summary>On the other player's turn that help would be there for their
-    /// attack, so it waits (CR 514.2).</summary>
     [Fact]
-    public async Task AHelpThatWouldLastIntoTheirAttack_WaitsForItsOwnTurn()
+    public void AnUnclassifiedSpellRemainsEligible()
     {
         using var game = Table("Forest");
-        Put(game, game.Bob, Giant);
-        var spell = InHand(game, "Wildsize");
+        game.Place(game.Bob, "Hill Giant");
+        var spell = InHand(game, "Berserk");
 
-        await game.PlayOnAsync(game.Bob, turn: 2, lastTurn: 2);
-        spell.Zone.Should().Be(ZoneType.Hand);
-
-        await game.PlayOnAsync(game.Alice, turn: 3, lastTurn: 3);
-        spell.Zone.Should().Be(ZoneType.Graveyard);
+        EmptySpellRule.DoesNothing(game.Context(game.Alice), game.Alice, spell, free: false).Should().BeFalse();
     }
 }

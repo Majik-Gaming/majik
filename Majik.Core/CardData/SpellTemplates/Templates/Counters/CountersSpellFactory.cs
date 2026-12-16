@@ -1,6 +1,7 @@
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Counters;
+using Majik.Core.Definitions;
 using Majik.Core.Effects;
 using Majik.Core.Game;
 using Majik.Core.Players;
@@ -75,7 +76,16 @@ internal static class CountersSpellFactory
                     GrantUntilEndOfTurn(c, keywords);
                 }
             }) };
-        });
+        }) { Effect = becomes is null ? TargetedPump(p, t, keywords) : null };
+
+    private static EffectDef TargetedPump(int power, int toughness, IReadOnlyList<string>? keywords)
+    {
+        var who = new Affected.Target(0);
+        var pump = EffectDef.Pump(who, new QuantityDef.Fixed(power), new QuantityDef.Fixed(toughness));
+        return keywords is { Count: > 0 }
+            ? new EffectDef.Sequence(Seq.Of(pump, EffectDef.Grant(who, keywords.ToArray())))
+            : pump;
+    }
 
     private static string Gaining(IReadOnlyList<string>? keywords) =>
         keywords is { Count: > 0 } ? " and " + string.Join(", ", keywords) : string.Empty;
@@ -102,7 +112,10 @@ internal static class CountersSpellFactory
                     c.ActiveEffects.Register(AbilityEffects.GrantUntilEndOfTurn(c, keyword));
                 }
             }) };
-        });
+        })
+        {
+            Effect = EffectDef.Grant(new Affected.Target(0), keyword),
+        };
 
     // "All creatures get +P/+T (or -P/-T) until end of turn" — symmetrical
     // pump/debuff. v1 stub registers per-creature PumpUntilEndOfTurnEffect
@@ -130,6 +143,7 @@ internal static class CountersSpellFactory
         {
             // #4318 — no creature to pump.
             WouldChangeSomething = probe => named.NamesAnyCreature(probe),
+            GroupPump = (named, p, t),
         };
     }
 

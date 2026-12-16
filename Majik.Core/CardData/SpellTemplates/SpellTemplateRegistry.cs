@@ -53,6 +53,9 @@ public sealed class SpellTemplateRegistry
         if (DefinesXInText(ctx.Entity) && def.HasVariableX) return null;
         // #4014 — the printed additional cost goes with the definition the
         // template bound (unchanged when the cost is not modelled, #4147).
+        if (allowPartial && (def.Effect is not null || def.GroupPump is not null || def.MovesTarget != default)
+            && SpellTemplateCoverage.Unaccounted(t, ctx).Length != 0)
+            def = def with { Effect = null, GroupPump = null, MovesTarget = default };
         return PrintedAdditionalCost.Attach(def, ctx.Entity, ctx.EventBus)?.WithIntentStamp(t.Intent);
     }
 

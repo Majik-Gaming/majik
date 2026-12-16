@@ -33,6 +33,11 @@ public abstract partial record EffectDef : IDefinitionData
     /// <summary>What the bot is told the instruction is for, when it is asked to choose its target.</summary>
     internal virtual Cards.BotIntent Intent => Cards.BotIntent.None;
 
+    /// <summary>A known effect on a target or group, as seen by the recipient's controller.</summary>
+    public readonly record struct RecipientChange(Affected Who, bool Helps, bool Temporary, int? Damage = 0);
+
+    public virtual RecipientChange? ChangeForRecipient => null;
+
     /// <summary>This as C#, for a generated definition (#6076); null when it has no spelling there.</summary>
     internal virtual string? SourceIn(DefinitionSourceWriter writer) => null;
 

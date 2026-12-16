@@ -15,7 +15,7 @@ namespace Majik.Bot.Tests.Heuristic;
 public sealed class PumpSpellsAreJudgedTests
 {
     [Fact]
-    public void EveryDefinedPumpSpell_IsRead()
+    public void EveryDefinedPumpSpell_WithOnlyOpposingCreatures_IsHeld()
     {
         var pumps = typeof(CardDefinition).Assembly.GetTypes()
             .Where(t => t.Namespace?.StartsWith("Majik.Core.CardData.Defined", StringComparison.Ordinal) == true)
@@ -26,13 +26,16 @@ public sealed class PumpSpellsAreJudgedTests
             .ToList();
 
         using var game = new TestGame();
+        game.Place(game.Bob, "Hill Giant");
+        var context = game.Context(game.Alice);
         var unread = pumps
-            .Where(name => Majik.Bot.Heuristic.SpellShape.Of(game.Place(game.Alice, name, ZoneType.Hand)) is null)
+            .Where(name => !Majik.Bot.Search.EmptySpellRule.DoesNothing(context, game.Alice,
+                game.Place(game.Alice, name, ZoneType.Hand), free: false))
             .Order(StringComparer.Ordinal)
             .ToList();
 
         Assert.True(pumps.Count >= 17, $"only {pumps.Count} pump definitions found");
-        Assert.True(unread.Count == 0, "Not read by SpellShape: " + string.Join(", ", unread));
+        Assert.True(unread.Count == 0, "Pump offered with only opposing creatures: " + string.Join(", ", unread));
     }
 
     private static bool OnlyBoosts(EffectDef effect) => effect switch
