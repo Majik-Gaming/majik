@@ -1,0 +1,134 @@
+using Majik.Core.CardData;
+using Majik.Core.Definitions;
+using Majik.Core.Layers;
+
+namespace Majik.Core.CardText.Families;
+
+/// <summary>
+/// A printed line that is one triggered frame (CR 603.1): the line family of <see cref="TriggeredFrameFamily"/>, proved
+/// once for each trigger record and checked card by card. The frame is the whole reading; a line another whole-line family
+/// reads stays that family's, so no line has two readers.
+/// </summary>
+/// <remarks>
+/// The citation is "partition;line": the line is the one the frame renders, never the one it was read from, with the words
+/// that name the source replaced by the mark (CR 201.5) and each comma written "^", since a record's proofs are separated
+/// by commas. The words themselves are <see cref="LineReading.Self"/>. A line that names its source two ways is not read.
+/// </remarks>
+public sealed class TriggeredLineFamily : WholeLineFamily
+{
+    public const string FamilyName = "triggered";
+
+    internal const string Enters = "enters";
+    internal const string Dies = "dies";
+    internal const string Attacks = "attacks";
+    internal const string EntersOrDies = "enters-or-dies";
+    internal const string EntersOrAttacks = "enters-or-attacks";
+    internal const string LandEnters = "land-enters";
+    internal const string CombatDamage = "combat-damage";
+    internal const string CreaturesHit = "your-creatures-hit";
+    internal const string Step = "your-step";
+
+    private const char Comma = ',';
+    private const char CitedComma = '^';
+
+    public TriggeredLineFamily() : base(FamilyName, "CR 603.1", "CR 603.2", "CR 603.3", "CR 603.3a", "CR 603.3d", "CR 608.2b")
+    {
+        Info = Info with
+        {
+            Form = ProofForm.Scenarios, Item = "Majik-Gaming/majik#6296",
+            Partitions = [Enters, Dies, Attacks, EntersOrDies, EntersOrAttacks, LandEnters, CombatDamage, CreaturesHit, Step],
+        };
+    }
+
+    // The common miss costs two ordinal comparisons, so the pool and the deck gate do not pay for the grammar.
+    internal static bool MayRead(string text) =>
+        (text.StartsWith("Wh", StringComparison.Ordinal) || text.StartsWith("At ", StringComparison.Ordinal)
+            || text.Contains(" — Wh", StringComparison.Ordinal) || text.Contains(" — At ", StringComparison.Ordinal))
+        && text.Contains(", ", StringComparison.Ordinal);
+
+    protected override LineReading? ReadLine(string text, CardEntity? card)
+    {
+        if (card is null || !MayRead(text) || card.Faces.Count != 0 || !LineText.HasOneFace(card)) return null;
+        var bare = LineText.Bare(text);
+        if (FrameOf(bare, card) is not { } frame || Render(frame) != bare || Canonical(bare, card) is not var (line, self)) return null;
+        // Older families keep their lines: this one is asked only about what none of them reads.
+        foreach (var family in DefinitionGenerator.Readers)
+            if (family.GetType() != typeof(TriggeredLineFamily) && family.Read(card, bare) is not null) return null;
+        return new(Name, $"{PartitionOf(frame.When)};{line.Replace(Comma, CitedComma)}", self);
+    }
+
+    protected override string? PrintLine(LineReading reading) => Reread(reading)?.Printed;
+
+    /// <summary>The frame a reading stands for, or null when it is not one this family reads.</summary>
+    internal static TriggeredAbilityDef? Frame(LineReading reading) => Reread(reading)?.Frame;
+
+    public override Seq<AbilityDef>? Define(LineReading reading) =>
+        Frame(reading) is { } frame ? Seq.Of<AbilityDef>(frame) : null;
+
+    private static (string Printed, TriggeredAbilityDef Frame)? Reread(LineReading reading)
+    {
+        if (reading.Family != FamilyName || reading.Rest is not null) return null;
+        var at = reading.Parameters.IndexOf(';');
+        if (at <= 0) return null;
+        var line = reading.Parameters[(at + 1)..].Replace(CitedComma, Comma);
+        var self = reading.Self;
+        if (self is null == line.Contains(SelfReference.Mark, StringComparison.Ordinal) || self == SelfReference.Mark) return null;
+
+        var printed = self is null ? line : line.Replace(SelfReference.Mark, self, StringComparison.Ordinal);
+        var host = Host(self);
+        return FrameOf(printed, host) is { } frame && Render(frame) == printed
+            && PartitionOf(frame.When) == reading.Parameters[..at] && Canonical(printed, host) == (line, self)
+                ? (printed, frame) : null;
+    }
+
+    /// <summary>A card that has no more than the words a line calls it: "this land" is a land's, and any other words are
+    /// its name (CR 201.5). What a reading is read back on, whatever card it was read from.</summary>
+    private static CardEntity Host(string? self)
+    {
+        const string This = "this ";
+        if (self is null) return new() { Name = "Source", TypeLine = "Creature" };
+        if (!self.StartsWith(This, StringComparison.OrdinalIgnoreCase) || self.Length == This.Length)
+            return new() { Name = self, TypeLine = "Creature" };
+        var noun = self[This.Length..];
+        return new() { Name = "Source", TypeLine = char.ToUpperInvariant(noun[0]) + noun[1..] };
+    }
+
+    // The line with the source's words as the mark, and those words; null when the line has two ways of naming it.
+    private static (string Line, string? Self)? Canonical(string printed, CardEntity card)
+    {
+        var line = SelfReference.Normalise(printed, card);
+        var at = line.IndexOf(SelfReference.Mark, StringComparison.Ordinal);
+        if (at < 0) return line == printed ? (line, null) : null;
+
+        var next = line.IndexOf(SelfReference.Mark, at + 1, StringComparison.Ordinal);
+        var tail = line[(at + 1)..(next < 0 ? line.Length : next)];
+        var end = tail.Length == 0 ? -1 : printed.IndexOf(tail, at, StringComparison.Ordinal);
+        if (end <= at) return null;
+        var self = printed[at..end];
+        return line.Replace(SelfReference.Mark, self, StringComparison.Ordinal) == printed ? (line, self) : null;
+    }
+
+    private static TriggeredAbilityDef? FrameOf(string line, CardEntity card) =>
+        Grammar.Engine.ReadLine<TriggeredAbilityDef>(line, card, out _);
+
+    private static string Render(TriggeredAbilityDef frame)
+    {
+        var session = Grammar.Engine.Start();
+        session.UseTargets([.. frame.Targets]);
+        return session.Render(NodeKind.Ability, frame);
+    }
+
+    private static string PartitionOf(TriggerDef when) => when switch
+    {
+        TriggerDef.EntersSelf => Enters,
+        TriggerDef.DiesSelf => Dies,
+        TriggerDef.AttacksSelf => Attacks,
+        TriggerDef.EntersOrDiesSelf => EntersOrDies,
+        TriggerDef.EntersOrAttacksSelf => EntersOrAttacks,
+        TriggerDef.LandEntersUnderYourControl => LandEnters,
+        TriggerDef.CombatDamageSelf => CombatDamage,
+        TriggerDef.YourCreaturesHitAPlayer => CreaturesHit,
+        TriggerDef.YourStep => Step,
+        _ => throw new InvalidOperationException($"{FamilyName} has no partition for {when}."),
+    };
+}

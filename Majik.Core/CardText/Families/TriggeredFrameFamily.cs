@@ -1,0 +1,85 @@
+using System.Text.RegularExpressions;
+using Majik.Core.Abilities;
+using Majik.Core.Definitions;
+using Majik.Core.Keywords;
+using Majik.Core.Targeting;
+
+namespace Majik.Core.CardText.Families;
+
+/// <summary>
+/// The triggered frame, "When/Whenever/At [event], [effect]." (CR 603.1): the event is one trigger phrase family's
+/// record, the effect one sentence the grammar reads, and the targets are those the sentence names, chosen as the ability
+/// is put on the stack (CR 603.3d). The head ends at the one comma where both halves read whole; two readings of one line
+/// are an error. An intervening "if" (CR 603.4), "may" (CR 603.5) and every other word no record carries leave the line
+/// unread. An ability word or flavor word before a dash is kept to print the line back (CR 207.2c, 207.2d); a keyword
+/// there is not read.
+/// </summary>
+public sealed partial class TriggeredFrameFamily : INodeFamily<TriggeredAbilityDef>
+{
+    [GeneratedRegex(@"^(?:(?<word>[A-Z][A-Za-z' -]+?) — )?(?<body>(?:When|Whenever|At) [^""\n—]+)\.$")]
+    private static partial Regex Printed();
+
+    private const string Comma = ", ";
+
+    public string Id => "frame.triggered";
+
+    public NodeKind Kind => NodeKind.Ability;
+
+    public Type NodeType => typeof(TriggeredAbilityDef);
+
+    public FamilyInfo Info { get; } = TriggerPhrases.Info("CR 603.1", "CR 603.2", "CR 603.3", "CR 603.3d", "CR 608.2b",
+        "CR 207.2c", "CR 207.2d");
+
+    public TriggeredAbilityDef? Read(Phrase phrase, IGrammar grammar)
+    {
+        if (Printed().Match(phrase.Text) is not { Success: true } m) return null;
+        // CR 301, 302, 113.3: an instant or sorcery has no ability that triggers from the battlefield.
+        if (phrase.Card is { } card && (LineText.IsA(card, "Instant") || LineText.IsA(card, "Sorcery"))) return null;
+        var word = m.Groups["word"].Success ? m.Groups["word"].Value : null;
+        if (word is not null && IsRestrictingWord(word)) return null;
+
+        var body = m.Groups["body"].Value;
+        (TriggeredAbilityDef Node, IReadOnlyList<TargetSpec> Targets)? found = null;
+        for (var cut = body.IndexOf(Comma, StringComparison.Ordinal); cut > 0;
+             cut = body.IndexOf(Comma, cut + 1, StringComparison.Ordinal))
+        {
+            if (ReadCut(phrase, body[..cut], body[(cut + Comma.Length)..], word) is not { } read) continue;
+            if (found is { } first && first.Node != read.Node)
+                throw new Grammar.ConflictException(phrase.Text, [Id, Id]);
+            found = read;
+        }
+
+        if (found is not { } result) return null;
+        foreach (var target in result.Targets) grammar.DeclareTarget(target);
+        return result.Node;
+    }
+
+    private static bool IsRestrictingWord(string word) => word == SpeedRules.MaxSpeed || word == BoastAbility.Keyword
+        || (!ActivatedFrameFamily.IsAbilityWord(word) && KeywordNames.TryCanonical(word, out _));
+
+    // Each cut is read in a session of its own, so a cut that does not read leaves no target behind.
+    private static (TriggeredAbilityDef Node, IReadOnlyList<TargetSpec> Targets)? ReadCut(Phrase phrase, string head, string effect,
+        string? word)
+    {
+        var session = Grammar.Engine.Start(phrase.Card);
+        if (session.Read<TriggerDef>(NodeKind.Trigger, new Phrase(head, phrase.Card)) is not { } trigger) return null;
+        // The effect is the rest of the sentence, printed in lower case after the comma. A family that reads a sentence
+        // of its own ("Regenerate ...") takes it capitalised.
+        var read = session.Read<EffectDef>(NodeKind.Effect, new Phrase(effect, phrase.Card, trigger.Referent))
+            ?? session.Read<EffectDef>(NodeKind.Effect,
+                new Phrase(SliceInfo.Sentence(effect), phrase.Card, trigger.Referent));
+        if (read is null) return null;
+        var targets = session.Targets.ToArray();
+        return (new TriggeredAbilityDef(trigger, read, new Seq<TargetSpec>(targets)) { Word = word }, targets);
+    }
+
+    public string Render(TriggeredAbilityDef node, IRenderer renderer)
+    {
+        renderer.UseTargets([.. node.Targets]);
+        var effect = renderer.Render(NodeKind.Effect, node.Effect);
+        // In the middle of the sentence only a card's name stays capitalised.
+        if (effect.StartsWith("Regenerate ", StringComparison.Ordinal)) effect = SliceInfo.Lower(effect);
+        var word = node.Word is null ? "" : node.Word + " — ";
+        return $"{word}{renderer.Render(NodeKind.Trigger, node.When)}{Comma}{effect}.";
+    }
+}

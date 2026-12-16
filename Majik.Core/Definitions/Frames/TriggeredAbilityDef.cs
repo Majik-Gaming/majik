@@ -12,6 +12,29 @@ using Majik.Core.Zones;
 
 namespace Majik.Core.Definitions;
 
+/// <summary>Which player or players an event record is about (CR 102.1, 109.5).</summary>
+public enum TriggerPlayer
+{
+    /// <summary>"... to an opponent": a player who is not the ability's controller.</summary>
+    AnOpponent,
+
+    /// <summary>"... to a player": any player, the controller among them.</summary>
+    APlayer,
+}
+
+/// <summary>What a pronoun in the effect of a triggered ability stands for (CR 603.2): the one object its event names.</summary>
+public enum Referent
+{
+    /// <summary>The event names no one object, so "it" is not read.</summary>
+    None,
+
+    /// <summary>The ability's own source: "Whenever this creature attacks, it ...".</summary>
+    Source,
+
+    /// <summary>The other permanent the event is about.</summary>
+    TriggeringPermanent,
+}
+
 /// <summary>What a triggered ability watches for (CR 603.1), as data.</summary>
 public abstract record TriggerDef : IDefinitionData
 {
@@ -25,16 +48,21 @@ public abstract record TriggerDef : IDefinitionData
     /// <summary>The words after the source's name in the ability's description.</summary>
     internal abstract string Words { get; }
 
+    /// <summary>What "it" in the effect of an ability that triggers on this event is.</summary>
+    internal virtual Referent Referent => Referent.None;
+
     /// <summary>"When this [permanent] enters" (CR 603.6a).</summary>
-    public sealed record EntersSelf : TriggerDef
+    public sealed record EntersSelf(string? PrintedReference = null) : TriggerDef
     {
         internal override string Words => "enters";
+
+        internal override Referent Referent => Referent.Source;
 
         internal override ITriggerCondition Bind(ICard source, Player builtFor) => Triggers.OnEnterBattlefieldSelf(source);
     }
 
     /// <summary>"When this [permanent] dies" (CR 603.6c, 603.10a, 700.4).</summary>
-    public sealed record DiesSelf : TriggerDef
+    public sealed record DiesSelf(string? PrintedReference = null) : TriggerDef
     {
         internal override string Words => "dies";
 
@@ -43,9 +71,11 @@ public abstract record TriggerDef : IDefinitionData
 
     /// <summary>"Whenever this creature attacks" (CR 508.3a): declared as an attacker, not one put
     /// onto the battlefield attacking.</summary>
-    public sealed record AttacksSelf : TriggerDef
+    public sealed record AttacksSelf(string? PrintedReference = null) : TriggerDef
     {
         internal override string Words => "attacks";
+
+        internal override Referent Referent => Referent.Source;
 
         internal override ITriggerCondition Bind(ICard source, Player builtFor) => Triggers.OnAttackSelf(source);
     }
@@ -53,7 +83,7 @@ public abstract record TriggerDef : IDefinitionData
     /// <summary>"When this creature enters or dies": one ability that triggers once for each of the two events
     /// (CR 603.2), not two abilities. The entry is read on the board after the move (CR 603.6a); the death looks
     /// back at the creature as it left (CR 603.6c, 603.10a, 700.4).</summary>
-    public sealed record EntersOrDiesSelf : TriggerDef
+    public sealed record EntersOrDiesSelf(string? PrintedReference = null) : TriggerDef
     {
         internal override string Words => "enters or dies";
 
@@ -65,34 +95,43 @@ public abstract record TriggerDef : IDefinitionData
     /// <summary>"Whenever this creature enters or attacks": one ability that triggers once for each of the two
     /// events (CR 603.2). An attack is the declaration of this creature as an attacker (CR 508.3a); one put onto
     /// the battlefield attacking was never declared (CR 508.4).</summary>
-    public sealed record EntersOrAttacksSelf : TriggerDef
+    public sealed record EntersOrAttacksSelf(string? PrintedReference = null) : TriggerDef
     {
         internal override string Words => "enters or attacks";
+
+        internal override Referent Referent => Referent.Source;
 
         private static readonly EitherSelfEvent Condition = new(SelfEvent.Enters, SelfEvent.Attacks);
 
         internal override ITriggerCondition Bind(ICard source, Player builtFor) => Condition;
     }
 
-    /// <summary>"Whenever a land you control enters" (CR 603.6a): once for each land (CR 603.2c).</summary>
+    /// <summary>"Whenever a land you control enters" (CR 603.6a): once for each land (CR 603.2c). The land is this
+    /// firing's "it".</summary>
     public sealed record LandEntersUnderYourControl : TriggerDef
     {
         internal override string Words => "a land you control enters";
 
-        internal override ITriggerCondition Bind(ICard source, Player builtFor) => Triggers.OnLandEntersUnderControl(builtFor);
+        internal override Referent Referent => Referent.TriggeringPermanent;
+
+        internal override ITriggerCondition Bind(ICard source, Player builtFor) => Triggers.OnLandEntersUnderControlNamingIt(builtFor);
     }
 
-    /// <summary>"Whenever this creature deals combat damage to an opponent" (CR 510.2, 603.2). The
-    /// opponent and the amount are this firing's "that player" and "that much".</summary>
-    public sealed record CombatDamageToAnOpponent : TriggerDef
+    /// <summary>"Whenever this creature deals combat damage to a player" or "to an opponent" (CR 510.2, 603.2). The
+    /// player and the amount are this firing's "that player" and "that much".</summary>
+    public sealed record CombatDamageSelf(TriggerPlayer To, string? PrintedReference = null) : TriggerDef
     {
-        internal override string Words => "deals combat damage to an opponent";
+        internal override string Words => To == TriggerPlayer.AnOpponent
+            ? "deals combat damage to an opponent" : "deals combat damage to a player";
+
+        internal override Referent Referent => Referent.Source;
 
         internal override ITriggerCondition Bind(ICard source, Player builtFor) =>
             new EventTriggerCondition<CombatDamageDealtEvent>((e, ability) =>
             {
                 if (ability is not TriggeredAbility firing || e.Amount <= 0 || !ReferenceEquals(e.SourceCard, source)
-                    || e.TargetPlayer is not { } damaged || ReferenceEquals(damaged, Triggers.You(ability, builtFor)))
+                    || e.TargetPlayer is not { } damaged
+                    || To == TriggerPlayer.AnOpponent && ReferenceEquals(damaged, Triggers.You(ability, builtFor)))
                     return false;
                 firing.SetTriggeringPlayer(damaged);
                 firing.SetTriggeringAmount(e.Amount);
@@ -148,6 +187,10 @@ public sealed record TriggeredAbilityDef : FrameDef
     public EffectDef Effect { get; }
 
     public Seq<TargetSpec> Targets { get; }
+
+    /// <summary>The ability word or flavor word printed before a dash, kept only to print the line back: it has no rules
+    /// meaning (CR 207.2c, 207.2d), and an ability word's condition is printed in the line.</summary>
+    public string? Word { get; init; }
 
     internal override IEnumerable<LinkDef> Reads => Effect.Links;
 
