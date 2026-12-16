@@ -235,7 +235,7 @@ public sealed class PrivateGameThroughFacadeTests
             Recipe(), new KeyedIdSource(Enumerable.Repeat(key, 32).ToArray()));
         foreach (var (seat, deck) in facade.Seats.Zip(["Burn", "Yawg"]))
             facade.ReplaceAgent(seat.Id, new Majik.Bot.BotPlayerAgent(seat, new Majik.Bot.BotConfig(deck, RandomSeed: 7,
-                Strategy: strategy, MaxMctsIterations: 4, MaxMctsBudgetMs: 60_000, SearchConcurrency: 1)));
+                Strategy: strategy, MaxMctsIterations: 4)));
 
         var play = new List<string>();
         var ids = new List<Guid>();
