@@ -268,6 +268,35 @@ public sealed class AttackRuleDeparturesInAGameTests
         Assert.Equal(new object[] { game.Bob, walker }, Request(game.Alice).DefendersFor(wall));
     }
 
+    // CR 732.1 — a payment that is undone puts back what ended while it was made: the rule and the permission apply again, once.
+    [Fact]
+    public void ARuleThatEndedInAPaymentThatIsUndoneAppliesAgain()
+    {
+        using var game = new TestGame();
+        var wall = Put(game, game.Alice, "Wall of Stone");
+        var effects = game.Services.Effects;
+        var permission = RuleEffects.AttacksAsThoughNoDefenderThisTurn(wall);
+        var rule = RuleEffects.ForbidsAttackThisTurn(wall, AttackedKinds.Any, NeedsIsland);
+        effects.Register(permission);
+        effects.Register(rule);
+        effects.Unregister(permission);
+        effects.Unregister(rule);
+        Assert.True(BlockLegality.DefenderStopsAttack(wall));
+        Assert.Null(effects.ForbiddenAttack(wall, game.Bob));
+
+        for (var i = 0; i < 2; i++)
+        {
+            effects.Resume(permission);
+            effects.Resume(rule);
+        }
+
+        Assert.False(BlockLegality.DefenderStopsAttack(wall));
+        Assert.Same(rule, effects.ForbiddenAttack(wall, game.Bob));
+        effects.ExpireEndOfTurn();
+        Assert.True(BlockLegality.DefenderStopsAttack(wall));
+        Assert.Null(effects.ForbiddenAttack(wall, game.Bob));
+    }
+
     // CR 303.4, 613.1f, 702.3b — "enchanted creature has defender" stops the attack while the Aura is attached. A permission lifts
     // it and is lost with the abilities; defender given after that stops the attack again.
     [Fact]
