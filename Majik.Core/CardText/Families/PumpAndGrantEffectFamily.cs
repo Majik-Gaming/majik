@@ -1,4 +1,5 @@
 using Majik.Core.Definitions;
+using Majik.Core.Layers;
 
 namespace Majik.Core.CardText.Families;
 
@@ -8,6 +9,9 @@ namespace Majik.Core.CardText.Families;
 /// target is read once (CR 115.3).</summary>
 public sealed class PumpAndGrantEffectFamily : INodeFamily<EffectDef.Sequence>
 {
+    private const string AndAttack = " and " + AttackPermissionEffectFamily.Words;
+    private const string ThenAttack = ". It " + AttackPermissionEffectFamily.Words;
+
     private static readonly System.Text.RegularExpressions.Regex Printed = EffectPhrases.Compile(
         $@"^(?<s>[^.]+?) (?<v>gets?) (?<p>{EffectPhrases.Pt})/(?<t>{EffectPhrases.Pt}) and (?<w>gains?) (?<k>[^.]+?) (?<d>{EffectPhrases.DurationWords})$");
 
@@ -19,13 +23,31 @@ public sealed class PumpAndGrantEffectFamily : INodeFamily<EffectDef.Sequence>
 
     public FamilyInfo Info { get; } = new()
     {
-        Rules = ["CR 608.2c", "CR 608.2h", "CR 613.4c", "CR 613.1f", "CR 514.2"],
+        Rules = ["CR 608.2c", "CR 608.2h", "CR 613.4c", "CR 613.1f", "CR 514.2", "CR 702.3b"],
         Item = SliceInfo.Item,
         Form = ProofForm.Scenarios,
         Exclusions = [new ScenarioExclusion(Scenario.Replacement, "CR 613.1f, 613.4c, 614.1: its two steps are continuous effects (CR 611.1), not events; no replacement effect modifies them")],
     };
 
     public EffectDef.Sequence? Read(Phrase phrase, IGrammar grammar)
+    {
+        if (phrase.Text.EndsWith(AndAttack, StringComparison.Ordinal))
+            return grammar.Read<EffectDef.ModifyPt>(NodeKind.Effect, phrase with { Text = phrase.Text[..^AndAttack.Length] })
+                is { } pump && CanAppendPermission(pump)
+                ? new EffectDef.Sequence(Seq.Of<EffectDef>(pump, new EffectDef.AttackAsThoughNoDefender(pump.Who)))
+                : null;
+        if (phrase.Text.EndsWith(ThenAttack, StringComparison.Ordinal))
+            return ReadPumpAndGrant(phrase with { Text = phrase.Text[..^ThenAttack.Length] }, grammar)?.Steps
+                is [EffectDef.ModifyPt first, var grant] && CanAppendPermission(first)
+                ? new EffectDef.Sequence(Seq.Of(first, grant, new EffectDef.AttackAsThoughNoDefender(first.Who)))
+                : null;
+        return ReadPumpAndGrant(phrase, grammar);
+    }
+
+    private static bool CanAppendPermission(EffectDef.ModifyPt pump) =>
+        pump.Duration == DurationDef.UntilEndOfTurn && AttackPermissionEffectFamily.IsSingular(pump.Who);
+
+    private static EffectDef.Sequence? ReadPumpAndGrant(Phrase phrase, IGrammar grammar)
     {
         if (Printed.Match(phrase.Text) is not { Success: true } m) return null;
         if (EffectPhrases.Subject(grammar, phrase, m.Groups["s"].Value) is not { } who) return null;
@@ -39,10 +61,22 @@ public sealed class PumpAndGrantEffectFamily : INodeFamily<EffectDef.Sequence>
 
     public string Render(EffectDef.Sequence node, IRenderer renderer)
     {
-        if (node.Steps is not [EffectDef.ModifyPt pump, EffectDef.GrantKeywords grant] || pump.Who != grant.Who || pump.Duration != grant.Duration)
-            throw new InvalidOperationException("Only a power and toughness change and a keyword grant with one subject and one duration is read.");
-        return $"{renderer.Render(NodeKind.Filter, pump.Who)} {EffectPhrases.Verb(pump.Who, "get")} " +
-               $"{EffectPhrases.Pair(renderer, pump.Power, pump.Toughness)} and {EffectPhrases.Verb(pump.Who, "gain")} " +
-               $"{EffectPhrases.KeywordList(renderer, grant.Keywords)} {renderer.Render(NodeKind.Duration, pump.Duration)}";
+        if (node.Steps is [EffectDef.ModifyPt pump, EffectDef.AttackAsThoughNoDefender permission]
+            && CanAppendPermission(pump) && pump.Who == permission.Who)
+            return renderer.Render(NodeKind.Effect, pump) + AndAttack;
+        if (node.Steps is [EffectDef.ModifyPt first, EffectDef.GrantKeywords grant, EffectDef.AttackAsThoughNoDefender last]
+            && CanAppendPermission(first) && first.Who == last.Who && Together(first, grant))
+            return RenderPumpAndGrant(first, grant, renderer) + ThenAttack;
+        if (node.Steps is [EffectDef.ModifyPt change, EffectDef.GrantKeywords keywords] && Together(change, keywords))
+            return RenderPumpAndGrant(change, keywords, renderer);
+        throw new InvalidOperationException("These instructions do not share a printed pump, grant, or defender permission shape.");
     }
+
+    private static bool Together(EffectDef.ModifyPt pump, EffectDef.GrantKeywords grant) =>
+        pump.Who == grant.Who && pump.Duration == grant.Duration;
+
+    private static string RenderPumpAndGrant(EffectDef.ModifyPt pump, EffectDef.GrantKeywords grant, IRenderer renderer) =>
+        $"{renderer.Render(NodeKind.Filter, pump.Who)} {EffectPhrases.Verb(pump.Who, "get")} " +
+        $"{EffectPhrases.Pair(renderer, pump.Power, pump.Toughness)} and {EffectPhrases.Verb(pump.Who, "gain")} " +
+        $"{EffectPhrases.KeywordList(renderer, grant.Keywords)} {renderer.Render(NodeKind.Duration, pump.Duration)}";
 }

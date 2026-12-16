@@ -1,0 +1,5 @@
+card	line	proved by	text
+Returned Phalanx	hash	bf9935ddc8332664	
+Returned Phalanx	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Creature — Zombie Soldier 3/3
+Returned Phalanx	1	family:combat-keyword(defender)	Defender
+Returned Phalanx	2	family:attack-permission-this-turn(activated;{1}{U};;;)	{1}{U}: This creature can attack this turn as though it didn't have defender.
