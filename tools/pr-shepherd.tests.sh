@@ -3712,10 +3712,12 @@ check "a new head is prepared and wakes its builder again" test "$(event_count '
 fresh0
 preload 305
 cd "$T" || exit 1
+# shellcheck disable=SC2016  # the text is hostile on purpose and must stay unexpanded
 printf 'outcome=conflict\nreason=source\nwhat=a$(touch %s/PWNED)b `touch %s/PWNED2` ; touch %s/PWNED3 \007bell\x1b[31mred "q" '"'"'s'"'"'\n' "$T" "$T" "$T" >"$FAKE_GH/prepare-305"
 world "$(dr 305)"
 loop 3
 check "a hostile file name is one line of the event and runs nothing" test "$(event_count 'WAKE 305 ')" == 1 -a ! -e "$T/PWNED" -a ! -e "$T/PWNED2" -a ! -e "$T/PWNED3"
+# shellcheck disable=SC2016  # the inner shell's own $1
 check "and the event has no control character" bash -c '! grep -qP "[\x00-\x08\x0b-\x1f]" "$1"' _ "$T/dir/events"
 cd "$repo" || exit 1
 
@@ -3773,7 +3775,7 @@ for case in head hold ready closed auto review; do
     case $case in
         head) spec=$(dr 310 '"sha":"'"$(sha_of 9310)"'"') ;;
         hold) spec=$(dr 310 '"labels":["hold"]') ;;
-        ready) spec=$(echo '[{"n":310,"draft":false,"contexts":'"$CI_GREEN"',"mergeable":"CONFLICTING","mss":"DIRTY"}]') ;;
+        ready) spec='[{"n":310,"draft":false,"contexts":'"$CI_GREEN"',"mergeable":"CONFLICTING","mss":"DIRTY"}]' ;;
         closed) spec='[]' ;;
         auto) spec=$(dr 310 '"auto":true') ;;
         review) spec=$(dr 310 '"comments":["<!-- review:start --> Review started."]') ;;
@@ -3880,6 +3882,7 @@ fresh0
 preload 340
 world "$(dr 340)"
 echo 'HTTP 429: secondary rate limit' >"$FAKE_GH/publish-stderr-340"
+# shellcheck disable=SC2016  # expanded by the stand-in sleep, not here
 echo 'rm -f "$FAKE_GH/publish-stderr-340"' >"$FAKE_GH/on-sleep/2"
 loop 4
 check "a git push that GitHub refused pauses the watcher" test "$(event_count PAUSED) $(event_count RESUMED)" == "1 1"
@@ -3997,7 +4000,8 @@ echo 2 >"$FAKE_GH/prepare-delay-355"
 : >"$FAKE_GH/no-child-wait"
 loop 1
 check "a stop waits for the preparation and ends the loop (exit 130)" test "$CODE" == 130
-check "its result is there" test -f "$(ls -d "$T"/dir/jobs/*/ | head -1)result"
+job_dirs=("$T"/dir/jobs/*/)
+check "its result is there" test -f "${job_dirs[0]}result"
 check "nothing was published on the way out" test "$(publishes)" == 0
 check "the marker stays for the next loop" test -f "$T/dir/drafting/355"
 rm -f "$FAKE_GH/no-child-wait" "$FAKE_GH/stop-after" "$FAKE_GH/naps"

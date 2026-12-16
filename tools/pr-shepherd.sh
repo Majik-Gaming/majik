@@ -1966,6 +1966,7 @@ drop_job() {
 }
 
 # read_job_result <file> — JR_<key> from the result of a job; 1 unless it holds every key once.
+# shellcheck disable=SC2034  # every key of the format is read; the watcher does not use them all
 read_job_result() {
     local line key value seen=' ' count=0
     JR_version='' JR_job='' JR_pr='' JR_branch='' JR_head='' JR_main='' JR_time='' JR_outcome='' JR_kind='' JR_reason='' JR_candidate='' JR_files='' JR_what=''
@@ -1986,6 +1987,7 @@ read_job_result() {
 }
 
 # draft_marker <marker> — sets D_PR D_JOB D_SHA D_BRANCH D_BASE D_STARTED D_CHILD.
+# shellcheck disable=SC2034  # D_STARTED is for a person who reads the marker
 draft_marker() {
     D_PR=${1##*/} D_JOB='' D_SHA='' D_BRANCH='' D_BASE='' D_STARTED='' D_CHILD=''
     { read -r D_JOB; read -r D_SHA; read -r D_BRANCH; read -r D_BASE; read -r D_STARTED; read -r D_CHILD; } <"$1"
@@ -2146,14 +2148,14 @@ draft_start() {
 # drafts_step — after both reads of a pass worked: finish the job that ended, and start at
 # most one. Sets nothing for the caller but the events; 4 when GitHub refused a git call.
 drafts_step() {
-    local number sha branch base status reason first marker job code=0 pair tries last in_flight=0
+    local number sha branch base status first marker job code=0 pair tries last in_flight=0
     # Numbers on the command line limit the pass to them (and the ones it tracks to their
     # merge); --wake-on-merge alone limits nothing.
     local scoped=0
     ((${#TARGETS[@]} == 0)) || scoped=1
     # The conflicts that are about to be dealt with, said once for each head and main.
     for number in $(printf '%s\n' "${!DRAFTS[@]}" | sort -n); do
-        IFS=$'\x1f' read -r sha branch base status reason first <<<"${DRAFTS[$number]}"
+        IFS=$'\x1f' read -r sha branch base status _ first <<<"${DRAFTS[$number]}"
         [[ $status == go || $status == wait ]] || continue
         pair="dpend:$number:$sha:$base"
         if ! grep -qF "$pair " "$STATE" 2>/dev/null; then
@@ -2191,7 +2193,7 @@ drafts_step() {
     # Oldest head first (the one that has stood longest), by number among equals.
     local best='' best_first=0
     for number in $(printf '%s\n' "${!DRAFTS[@]}" | sort -n); do
-        IFS=$'\x1f' read -r sha branch base status reason first <<<"${DRAFTS[$number]}"
+        IFS=$'\x1f' read -r sha branch base status _ first <<<"${DRAFTS[$number]}"
         [[ $status == go ]] || continue
         grep -qF "draft-wake:$number:$sha " "$STATE" 2>/dev/null && continue
         # A head that was refreshed is not refreshed again: the new head is judged on its own.
