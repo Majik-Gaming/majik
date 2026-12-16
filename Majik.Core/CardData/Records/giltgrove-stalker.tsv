@@ -1,0 +1,4 @@
+card	line	proved by	text
+Giltgrove Stalker	hash	1f3d540f5bbfd547	
+Giltgrove Stalker	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Creature — Merfolk Warrior 2/1
+Giltgrove Stalker	1	family:blocking-pair(by;creatures with power 2 or less)	This creature can't be blocked by creatures with power 2 or less.

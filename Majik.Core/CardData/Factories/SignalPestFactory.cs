@@ -2,7 +2,9 @@ using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Effects;
+using FrameBuildContext = Majik.Core.Definitions.FrameBuildContext;
 using Majik.Core.Players;
+using Majik.Core.Targeting;
 
 namespace Majik.Core.CardData.Factories;
 
@@ -87,14 +89,10 @@ public static class SignalPestFactory
             card.ActiveEffects = effects;
 
             // CR 509.1b — "Signal Pest can't be blocked except by creatures
-            // with flying or reach." Predicate is creature-only (non-creature
-            // blockers are already disallowed by 509.1a, but we narrow to
-            // Creature for the keyword query).
-            effects.Register(RuleEffects.StaticBlockableOnlyBy(
-                source: card,
-                blocker => blocker is Creature c
-                    && (Majik.Core.Combat.CombatAbilities.HasFlying(c)
-                        || Majik.Core.Combat.CombatAbilities.HasReach(c))));
+            // with flying or reach": one data rule, the complement of the filter.
+            RuleEffects.CantBeBlockedExceptBy(
+                    Selector.Source, ObjectFilter.HasKeyword("Flying") | ObjectFilter.HasKeyword("Reach"))
+                .Materialize(new FrameBuildContext(card, 0, effects));
         }
 
         return card;

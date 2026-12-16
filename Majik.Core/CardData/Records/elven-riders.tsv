@@ -1,0 +1,4 @@
+card	line	proved by	text
+Elven Riders	hash	7901dc58a3861812	
+Elven Riders	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G}{G} Creature — Elf 3/3
+Elven Riders	1	family:blocking-pair(except;Walls and/or creatures with flying)	This creature can't be blocked except by Walls and/or creatures with flying.

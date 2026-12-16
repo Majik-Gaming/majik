@@ -1,0 +1,179 @@
+using Majik.Core.Cards;
+using Majik.Core.Cards.Types;
+using Majik.Core.Combat;
+using Majik.Core.Definitions;
+using Majik.Core.Effects;
+using Majik.Core.Targeting;
+using Majik.Core.Tokens;
+using Majik.Core.ValueObjects;
+using Majik.TestSupport;
+using Xunit;
+using Xunit.Abstractions;
+
+namespace Majik.Core.Api.Tests.Families;
+
+/// <summary>
+/// CR 509.1b, performance bound of the pair rule (Majik-Gaming/majik#6138, section 6): the block legality check is asked for each
+/// blocker and attacker of every offer, so a pair rule may not allocate for each pair it reads. A warm check of a pair costs the
+/// same bytes with a rule on the attacker, with a rule on another creature, and with no rule at all; the rule's own query
+/// allocates nothing, for the filters the pool prints (power, color, keyword, type, subtype, supertype, token, "greater
+/// power") and for a matching and a near-miss blocker, because a filter reads the layer result the game already has for the
+/// blocker as it is when blockers are declared (CR 613.4) and does not rebuild it.
+/// </summary>
+[Trait("Category", "Guard")]
+public sealed class BlockingPairAllocationTests(ITestOutputHelper output)
+{
+    private const int Checks = 2048;
+
+    /// <summary>One rule, the creature it is put on, a blocker it refuses and a blocker it allows.</summary>
+    public static TheoryData<string> Shapes() =>
+    [
+        "power", "greater power", "color", "keyword", "keyword of two", "subtype", "type", "supertype", "token", "complement",
+        "union",
+    ];
+
+    private static (ObjectFilter Filter, string Refused, string Allowed) Shape(string shape) => shape switch
+    {
+        "power" => (ObjectFilter.PowerAtMost(2), "Grizzly Bears", "Hill Giant"),
+        "greater power" => (ObjectFilter.Is(CardType.Creature) & ObjectFilter.PowerGreaterThanSource, "Serra Angel", "Grizzly Bears"),
+        "color" => (ObjectFilter.Is(ManaColor.Green), "Grizzly Bears", "Hill Giant"),
+        "keyword" => (ObjectFilter.HasKeyword("Flying"), "Serra Angel", "Grizzly Bears"),
+        "keyword of two" => (ObjectFilter.HasKeyword("Flying") | ObjectFilter.HasKeyword("Reach"), "Serra Angel", "Grizzly Bears"),
+        "subtype" => (ObjectFilter.Is(CardSubtype.Wall), "Wall of Stone", "Grizzly Bears"),
+        "type" => (ObjectFilter.Is(CardType.Artifact), "Juggernaut", "Grizzly Bears"),
+        "supertype" => (ObjectFilter.Is(CardSupertype.Legendary), "Questing Beast", "Grizzly Bears"),
+        "token" => (ObjectFilter.Token, "Token Bears", "Grizzly Bears"),
+        "complement" => (!ObjectFilter.Is(ManaColor.Red), "Grizzly Bears", "Hill Giant"),
+        "union" => (ObjectFilter.Is(ManaColor.Black) | ObjectFilter.Is(ManaColor.Green), "Grizzly Bears", "Hill Giant"),
+        _ => throw new ArgumentOutOfRangeException(nameof(shape)),
+    };
+
+    private sealed class Board : IDisposable
+    {
+        public readonly TestGame Game = new();
+        public Permanent Attacker = null!;
+        public Permanent Refused = null!;
+        public Permanent Allowed = null!;
+        public Permanent Bystander = null!;
+
+        public static Board Of(string shape, bool withRule, int bystanders = 8)
+        {
+            var (filter, refused, allowed) = Shape(shape);
+            var board = new Board();
+            var game = board.Game;
+            // A plain attacker of power 3 (greater power reads it), and, besides it, the creatures that carry rules that
+            // are about other creatures: the check of one pair walks past every rule in play.
+            board.Attacker = (Permanent)game.Place(game.Alice, "Hill Giant");
+            board.Bystander = (Permanent)game.Place(game.Alice, "Memnite");
+            board.Refused = Place(game, refused);
+            board.Allowed = Place(game, allowed);
+            if (withRule)
+            {
+                Give(game, board.Attacker, filter);
+                for (var i = 0; i < bystanders; i++) Give(game, (Permanent)game.Place(game.Alice, "Ornithopter"), filter);
+            }
+            return board;
+        }
+
+        private static Permanent Place(TestGame game, string name)
+        {
+            // A token made from a spec, not a copy: a copy effect in play makes every read of an ability list cost more, which is
+            // not what a pair rule adds.
+            return name != "Token Bears" ? (Permanent)game.Place(game.Bob, name)
+                : TokenFactory.CreateOnBattlefield(new TokenFactory.TokenSpec("Bear", 2, 2, Subtypes: [CardSubtype.Bear], Colors: [ManaColor.Green]),
+                    game.Bob, game.Services.Zones);
+        }
+
+        private static void Give(TestGame game, Permanent creature, ObjectFilter filter) =>
+            RuleEffects.CantBeBlockedBy(Selector.Source, filter)
+                .Materialize(new FrameBuildContext(creature, 0, game.Services.Effects));
+
+        public void Dispose() => Game.Dispose();
+    }
+
+    /// <summary>Bytes a warm call allocates, the smallest of several passes.</summary>
+    private static long BytesPerCall(Func<bool> call)
+    {
+        for (var i = 0; i < 256; i++) _ = call();
+        var best = long.MaxValue;
+        for (var pass = 0; pass < 5; pass++)
+        {
+            var before = GC.GetAllocatedBytesForCurrentThread();
+            for (var i = 0; i < Checks; i++) _ = call();
+            best = Math.Min(best, (GC.GetAllocatedBytesForCurrentThread() - before) / Checks);
+        }
+        return best;
+    }
+
+    [Theory]
+    [MemberData(nameof(Shapes))]
+    public void ReadingARuleAllocatesNothing(string shape)
+    {
+        using var board = Board.Of(shape, withRule: true);
+        var effects = board.Game.Services.Effects;
+        Assert.NotNull(effects.ForbiddenBlock(board.Attacker, board.Refused));
+        Assert.Null(effects.ForbiddenBlock(board.Attacker, board.Allowed));
+        var refused = BytesPerCall(() => effects.ForbiddenBlock(board.Attacker, board.Refused) is not null);
+        var allowed = BytesPerCall(() => effects.ForbiddenBlock(board.Attacker, board.Allowed) is not null);
+        var unrelated = BytesPerCall(() => effects.ForbiddenBlock(board.Bystander, board.Refused) is not null);
+        output.WriteLine($"{shape}: refused {refused} B, allowed {allowed} B, an attacker with no rule {unrelated} B");
+        Assert.Equal([0, 0, 0], [refused, allowed, unrelated]);
+    }
+
+    [Theory]
+    [MemberData(nameof(Shapes))]
+    public void ACheckedPairCostsWhatItCostsWithNoRuleInPlay(string shape)
+    {
+        using var ruled = Board.Of(shape, withRule: true);
+        using var plain = Board.Of(shape, withRule: false);
+        var fx = ruled.Game.Services.Effects;
+        var plainFx = plain.Game.Services.Effects;
+        var costs = new (string What, long With, long Without)[]
+        {
+            ("refused pair", BytesPerCall(() => BlockLegality.CanBlock(ruled.Refused, ruled.Attacker, fx)),
+                BytesPerCall(() => BlockLegality.CanBlock(plain.Refused, plain.Attacker, plainFx))),
+            ("allowed pair", BytesPerCall(() => BlockLegality.CanBlock(ruled.Allowed, ruled.Attacker, fx)),
+                BytesPerCall(() => BlockLegality.CanBlock(plain.Allowed, plain.Attacker, plainFx))),
+            ("pair of a creature with no rule", BytesPerCall(() => BlockLegality.CanBlock(ruled.Refused, ruled.Bystander, fx)),
+                BytesPerCall(() => BlockLegality.CanBlock(plain.Refused, plain.Bystander, plainFx))),
+        };
+        foreach (var (what, with, without) in costs)
+        {
+            output.WriteLine($"{shape}, {what}: {with} B with the rule, {without} B without");
+            Assert.True(with <= without, $"{shape}, {what}: {with} B with the rule against {without} B without it");
+        }
+    }
+
+    // The offer asks the check for each pair: an army with a rule on each attacker that refuses nobody builds the same options
+    // as one with no rule, so the bytes it allocates differ by the rule's reads alone.
+    [Theory]
+    [InlineData("power")]
+    [InlineData("color")]
+    [InlineData("keyword")]
+    public void AnOfferForAnArmyWhoseEveryAttackerHasARuleCostsWhatAnArmyWithNoRuleCosts(string shape)
+    {
+        var filter = shape switch
+        {
+            "power" => ObjectFilter.PowerAtMost(-1),
+            "color" => ObjectFilter.Is(ManaColor.White),
+            _ => ObjectFilter.HasKeyword("Flying"),
+        };
+        using var game = new TestGame();
+        var effects = game.Services.Effects;
+        var plain = Enumerable.Range(0, 16).Select(_ => (Permanent)game.Place(game.Alice, "Hill Giant")).ToArray();
+        var ruled = Enumerable.Range(0, 16).Select(_ => (Permanent)game.Place(game.Alice, "Hill Giant")).ToArray();
+        foreach (var attacker in ruled)
+            RuleEffects.CantBeBlockedBy(Selector.Source, filter).Materialize(new FrameBuildContext(attacker, 0, effects));
+        var blockers = Enumerable.Range(0, 16)
+            .Select(i => (Permanent)game.Place(game.Bob, i % 2 == 0 ? "Hill Giant" : "Grizzly Bears")).ToArray();
+        Assert.All(new BlockBoard(ruled, blockers, effects, null).Options, option => Assert.Equal(16, option.Attackers.Count));
+        long Cost(Permanent[] army) => BytesPerCall(() => new BlockBoard(army, blockers, effects, null).Options.Count > 0);
+        var withRules = Cost(ruled);
+        var withoutRules = Cost(plain);
+        output.WriteLine($"{shape}: offer of 16 attackers against 16 blockers: {withRules} B with a rule on each, {withoutRules} B without");
+        // Run alone the two are equal (426232 B each); in a run of the whole suite the ruled army has shown 41 and 88 B more over a
+        // whole offer of 256 pairs, with other tests keeping the compiler busy. The bound is 0.1 % of the offer, 1.7 B a pair: a
+        // cost of 40 B a pair, as the one this item removed, would be 2.4 %.
+        Assert.True(withRules <= withoutRules + withoutRules / 1000, $"{shape}: {withRules} B with a rule on each attacker against {withoutRules} B without");
+    }
+}

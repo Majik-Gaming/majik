@@ -1,0 +1,4 @@
+card	line	proved by	text
+Gnat Alley Creeper	hash	35dfc60a000a560d	
+Gnat Alley Creeper	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Creature — Human Rogue 3/1
+Gnat Alley Creeper	1	family:blocking-pair(by;creatures with flying)	This creature can't be blocked by creatures with flying.
