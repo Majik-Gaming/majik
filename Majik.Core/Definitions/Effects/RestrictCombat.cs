@@ -44,10 +44,15 @@ public abstract partial record EffectDef
             {
                 if (pick is not Permanent { Zone: Zones.ZoneType.Battlefield } permanent) continue;
                 var effects = permanent.Controller?.Game?.Services.Effects ?? permanent.ActiveEffects;
-                foreach (var restriction in Restrictions) effects?.Register(RuleEffects.Cant(restriction, permanent));
+                if (effects is not null) Register(permanent, effects);
             }
 
             return ValueTask.CompletedTask;
+        }
+
+        internal void Register(Permanent permanent, ContinuousEffectsService effects)
+        {
+            foreach (var restriction in Restrictions) effects.Register(RuleEffects.Cant(restriction, permanent));
         }
     }
 }

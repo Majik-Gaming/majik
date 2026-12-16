@@ -20,7 +20,7 @@ namespace Majik.Core.CardText.Families;
 /// <para>Citation: <c>activated;frame;subject;verb</c>, with <c>;restriction sentence</c> where the line has one. The frame is
 /// the printed costs after any flavor word; the subject is <c>this</c> for the card itself.</para>
 /// </remarks>
-public sealed class CombatRestrictionThisTurnFamily : WholeLineFamily, IAbilitySourceWriter
+public sealed partial class CombatRestrictionThisTurnFamily : WholeLineFamily, IAbilitySourceWriter
 {
     public const string FamilyName = "combat-restriction-this-turn";
     internal const string ActivatedPartition = "activated";
@@ -32,7 +32,8 @@ public sealed class CombatRestrictionThisTurnFamily : WholeLineFamily, IAbilityS
 
     public CombatRestrictionThisTurnFamily() : base(FamilyName,
         "CR 602.2", "CR 602.2b", "CR 508.1c", "CR 509.1b", "CR 509.1h", "CR 608.2b", "CR 611.2a", "CR 611.2c", "CR 400.7", "CR 514.2") =>
-        Info = Info with { Item = "Majik-Gaming/majik#6234", Form = ProofForm.Scenarios, Partitions = [ActivatedPartition] };
+        Info = Info with { Item = "Majik-Gaming/majik#6234", Form = ProofForm.Scenarios, Partitions = [ActivatedPartition, AnimationPartition],
+            Exclusions = [new(Scenario.Replacement, "CR 611.1, 614.1: the animation and combat rule change no event.", AnimationPartition)] };
 
     // Keep the common binder and catalog misses out of the grammar: a line without the verb costs one search.
     private static bool Candidate(string text) => text.Contains(Cant, StringComparison.Ordinal)
@@ -63,7 +64,9 @@ public sealed class CombatRestrictionThisTurnFamily : WholeLineFamily, IAbilityS
     {
         shape = default;
         if (!Candidate(line) || LineText.IsA(card, "Instant") || LineText.IsA(card, "Sorcery")) return null;
-        var frame = Grammar.Engine.ReadLine<ActivatedAbilityDef>(line, card, out _);
+        var frame = ArtifactAnimationFamily.Candidate(line)
+            ? ReadAnimationRider(card, line)
+            : Grammar.Engine.ReadLine<ActivatedAbilityDef>(line, card, out _);
         if (frame is null || Match(frame) is not { } match || Render(frame) != line) return null;
         shape = match;
         return frame;
@@ -97,12 +100,18 @@ public sealed class CombatRestrictionThisTurnFamily : WholeLineFamily, IAbilityS
     string? IAbilitySourceWriter.TryPrintAbility(AbilityDef ability) =>
         ability is ActivatedAbilityDef frame && Match(frame) is not null ? Render(frame) : null;
 
-    private static string Render(ActivatedAbilityDef frame) => Grammar.Engine.Start().Render(NodeKind.Ability, frame);
+    private static string Render(ActivatedAbilityDef frame) => PlainAnimation(frame) is { } animation
+        ? ArtifactAnimationFamily.Render(animation)[..^1] + AnimationRider + "."
+        : Grammar.Engine.Start().Render(NodeKind.Ability, frame);
 
     /// <summary>The frame a reading stands for, or null when its parameters are not ones the family reads.</summary>
     private static ActivatedAbilityDef? FrameOf(LineReading reading)
     {
         if (reading.Family != FamilyName) return null;
+        if (reading.Parameters.StartsWith(AnimationPartition + ";", StringComparison.Ordinal))
+            return reading.Self is null
+                ? ReadAnimationRider(null, reading.Parameters[(AnimationPartition.Length + 1)..] + AnimationRider + ".")
+                : null;
         var parts = reading.Parameters.Split(';');
         if (parts.Length is not (4 or 5) || parts[0] != ActivatedPartition) return null;
 
@@ -164,6 +173,8 @@ public sealed class CombatRestrictionThisTurnFamily : WholeLineFamily, IAbilityS
     /// <summary>What a citation says of a frame the family reads, or null for any other frame.</summary>
     private static Shape? Match(ActivatedAbilityDef frame)
     {
+        if (PlainAnimation(frame) is { } animation)
+            return new Shape(AnimationPartition + ";" + ArtifactAnimationFamily.Render(animation)[..^1], null);
         if (frame is not { Effect: EffectDef.RestrictCombat effect, Boast: false, MaxSpeed: false, ActivatedFrom: null })
             return null;
 
@@ -201,6 +212,9 @@ public sealed class CombatRestrictionThisTurnFamily : WholeLineFamily, IAbilityS
     /// <summary>The builder call of a frame, or null when one of its terms has no spelling in a definition.</summary>
     private static AbilitySourceCall? Write(ActivatedAbilityDef frame, string cardName)
     {
+        if (PlainAnimation(frame) is { } animation)
+            return ArtifactAnimationFamily.Write(animation,
+                "new EffectDef.RestrictCombat(new Affected.ThisObject(), Seq.Of(CombatRestriction.CannotBeBlocked))");
         var effect = (EffectDef.RestrictCombat)frame.Effect;
         var namespaces = new SortedSet<string>(StringComparer.Ordinal) { "Majik.Core.Effects" };
 

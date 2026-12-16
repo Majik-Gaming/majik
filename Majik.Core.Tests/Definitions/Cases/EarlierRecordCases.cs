@@ -66,7 +66,8 @@ internal static class EarlierRecordCases
 
     internal sealed class EffectDefAnimateSelfCase : RecordCase<EffectDef.AnimateSelf>
     {
-        protected override EffectDef.AnimateSelf Make() => new EffectDef.AnimateSelf(4, 4, CardSubtype.Giant, ManaColor.Red, "Trample");
+        protected override EffectDef.AnimateSelf Make() => new EffectDef.AnimateSelf(4, 4, Seq.Of(CardSubtype.Giant), Seq.Of(ManaColor.Red), Seq.Of("Trample"),
+                ReplaceCreatureSubtypes: true);
     }
 
     internal sealed class EffectDefTapCase : RecordCase<EffectDef.Tap>

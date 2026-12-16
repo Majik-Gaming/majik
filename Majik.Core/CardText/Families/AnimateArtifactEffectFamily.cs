@@ -1,0 +1,101 @@
+using System.Globalization;
+using System.Text.RegularExpressions;
+using Majik.Core.Cards.Types;
+using Majik.Core.Definitions;
+using Majik.Core.Effects;
+using Majik.Core.ValueObjects;
+
+namespace Majik.Core.CardText.Families;
+
+/// <summary>Fixed self-animation as an artifact creature until cleanup (CR 205.1b, 613.1d–g, 613.4b).</summary>
+public sealed partial class AnimateArtifactEffectFamily : INodeFamily<EffectDef.AnimateSelf>
+{
+    internal const string Subject = "This artifact becomes ";
+    private const string Duration = " until end of turn";
+    private const string Color = "(?:white|blue|black|red|green)";
+
+    [GeneratedRegex(
+        @"\A" + Subject + @"a (?<p>-?[0-9]+)/(?<t>[0-9]+) (?:(?<colors>" + Color
+        + @"(?:(?:, | and |, and )" + Color + @")*) )?(?:(?<subtypes>[A-Z][a-z]+(?: [A-Z][a-z]+)*) )?artifact creature"
+        + @"(?: with (?<keywords>[a-z, ]+))?" + Duration + @"\z", RegexOptions.CultureInvariant)]
+    private static partial Regex Printed();
+
+    public string Id => "effect.animate-artifact";
+
+    public NodeKind Kind => NodeKind.Effect;
+
+    public Type NodeType => typeof(EffectDef.AnimateSelf);
+
+    public FamilyInfo Info { get; } = new()
+    {
+        Rules = ["CR 205.1b", "CR 400.7", "CR 611.2c", "CR 613.1d", "CR 613.1e", "CR 613.1f", "CR 613.4b", "CR 514.2"],
+        Item = "Majik-Gaming/majik#6240",
+        Form = ProofForm.PerCardGames,
+    };
+
+    public EffectDef.AnimateSelf? Read(Phrase phrase, IGrammar grammar)
+    {
+        var text = phrase.Text;
+        if (!text.StartsWith(Subject, StringComparison.Ordinal) || !text.EndsWith(Duration, StringComparison.Ordinal)
+            || Printed().Match(text) is not { Success: true } match)
+            return null;
+
+        if (!int.TryParse(match.Groups["p"].ValueSpan, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out var power)
+            || !int.TryParse(match.Groups["t"].ValueSpan, NumberStyles.None, CultureInfo.InvariantCulture, out var toughness))
+            return null;
+
+        var colorText = match.Groups["colors"].Value;
+        var colors = colorText.Length == 0 ? [] : colorText.Replace(", and ", ", ", StringComparison.Ordinal)
+            .Replace(" and ", ", ", StringComparison.Ordinal).Split(", ").Select(word => Enum.Parse<ManaColor>(word, ignoreCase: true)).ToArray();
+        if (colors.Distinct().Count() != colors.Length || PrintList(colors.Select(ColorWord)) != colorText)
+            return null;
+
+        var subtypeText = match.Groups["subtypes"].Value;
+        var subtypes = new List<CardSubtype>();
+        foreach (var word in CreatureTypes.Subtypes(subtypeText))
+        {
+            if (CreatureTypes.ToSubtype(word) is not { } subtype || !CreatureTypes.IsCreatureType(subtype) || subtypes.Contains(subtype))
+                return null;
+            subtypes.Add(subtype);
+        }
+        if (string.Join(' ', subtypes.Select(SubtypeWord)) != subtypeText) return null;
+
+        Seq<string> keywords = default;
+        if (match.Groups["keywords"] is { Success: true } printed)
+        {
+            if (EffectPhrases.Keywords(grammar, phrase, printed.Value) is not { } read
+                || read.Any(keyword => keyword.Name.StartsWith("Protection from ", StringComparison.Ordinal))
+                || read.Distinct().Count() != read.Count)
+                return null;
+            keywords = new Seq<string>(read.Select(keyword => keyword.Name));
+        }
+
+        return new EffectDef.AnimateSelf(power, toughness, new Seq<CardSubtype>(subtypes), Seq.Of(colors), keywords,
+            ReplaceCreatureSubtypes: subtypes.Count != 0);
+    }
+
+    public string Render(EffectDef.AnimateSelf node, IRenderer renderer)
+    {
+        var colors = node.Colors.Count == 0 ? "" : PrintList(node.Colors.Select(ColorWord)) + " ";
+        var subtypes = node.Subtypes.Count == 0 ? "" : string.Join(' ', node.Subtypes.Select(SubtypeWord)) + " ";
+        var keywords = node.Keywords.Count == 0 ? "" : " with " + PrintList(node.Keywords.Select(SliceInfo.Lower));
+        return $"{Subject}a {DefinitionLiterals.Number(node.Power)}/{DefinitionLiterals.Number(node.Toughness)} "
+            + $"{colors}{subtypes}artifact creature{keywords}{Duration}";
+    }
+
+    private static string ColorWord(ManaColor color) => SliceInfo.Lower(color.ToString());
+
+    private static string SubtypeWord(CardSubtype subtype) => subtype == CardSubtype.TimeLord ? "Time Lord" : subtype.ToString();
+
+    private static string PrintList(IEnumerable<string> items)
+    {
+        var words = items.ToArray();
+        return words.Length switch
+        {
+            0 => "",
+            1 => words[0],
+            2 => $"{words[0]} and {words[1]}",
+            _ => $"{string.Join(", ", words[..^1])}, and {words[^1]}",
+        };
+    }
+}
