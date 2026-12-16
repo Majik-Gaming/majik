@@ -1,0 +1,4 @@
+card	line	proved by	text
+Urborg Elf	hash	61bf92ab4d45645e	
+Urborg Elf	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Creature — Elf Druid 1/1
+Urborg Elf	1	family:tap-for-mana(B or G or U)	{T}: Add {B}, {G}, or {U}.

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Gumato	hash	0068619bd39c51ab	
+Gumato	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{G} Creature — Ape Beast 4/5
+Gumato	1	family:combat-keyword(vigilance)	Vigilance
+Gumato	2	family:tap-for-mana(GGG)	{T}: Add {G}{G}{G}.

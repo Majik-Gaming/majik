@@ -1,5 +1,7 @@
 using System.Text.RegularExpressions;
 using Majik.Core.CardData;
+using Majik.Core.Definitions;
+using Majik.Core.Layers;
 
 namespace Majik.Core.CardText;
 
@@ -9,7 +11,7 @@ namespace Majik.Core.CardText;
 /// "CC", "any color". A line with another cost ("{1}, {T}: Add {U}{B}."), a rider ("… This land deals 1 damage to
 /// you.", "Spend this mana only …") or a counted amount ("for each") is not this family's.
 /// </summary>
-public sealed class TapForManaFamily : WholeLineFamily
+public sealed class TapForManaFamily : WholeLineFamily, IAbilitySourceWriter
 {
     public TapForManaFamily() : base("tap-for-mana", "CR 605.1a", "CR 106.4") => Info = Info with
     {
@@ -64,5 +66,24 @@ public sealed class TapForManaFamily : WholeLineFamily
         if (options.Distinct().Count() != options.Length) return null;
         var symbols = options.Select(LineText.Symbols).ToList();
         return options.Length == 2 ? $"{{T}}: Add {symbols[0]} or {symbols[1]}." : $"{{T}}: Add {symbols[0]}, {symbols[1]}, or {symbols[2]}.";
+    }
+
+    /// <summary>One <see cref="TapManaDef"/> for the line: its outputs are the choices in printed order, each the mana one
+    /// activation makes.</summary>
+    public override Seq<AbilityDef>? Define(LineReading reading) =>
+        PrintLine(reading) is null ? null : Seq.Of<AbilityDef>(
+            new TapManaDef(new Seq<string>(OptionsOf(reading.Parameters).Select(LineText.Symbols))));
+
+    /// <summary>The record <see cref="Define"/> makes of its own outputs, and nothing else: a record with any other list
+    /// of outputs, or with more to it than the outputs, is another shape.</summary>
+    AbilitySourceCall? IAbilitySourceWriter.TryWriteAbility(AbilityDef ability, string cardName)
+    {
+        if (ability is not TapManaDef tap) return null;
+        var options = tap.Outputs.Select(LineText.Letters).ToList();
+        var parameters = options.SequenceEqual(AnyColor) ? "any color" : string.Join(" or ", options);
+        return Define(new LineReading(Name, parameters)) is { } defined && tap.Equals(defined[0])
+            ? new AbilitySourceCall(
+                $"WithAbility(new TapManaDef(Seq.Of({string.Join(", ", tap.Outputs.Select(DefinitionLiterals.Literal))})))")
+            : null;
     }
 }

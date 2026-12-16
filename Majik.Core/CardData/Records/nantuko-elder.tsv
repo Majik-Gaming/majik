@@ -1,0 +1,4 @@
+card	line	proved by	text
+Nantuko Elder	hash	2cfc7235177e0569	
+Nantuko Elder	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Creature — Insect Druid 1/2
+Nantuko Elder	1	family:tap-for-mana(CG)	{T}: Add {C}{G}.

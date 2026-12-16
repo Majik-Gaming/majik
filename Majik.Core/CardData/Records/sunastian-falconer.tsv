@@ -1,0 +1,4 @@
+card	line	proved by	text
+Sunastian Falconer	hash	95b3e0089004ee88	
+Sunastian Falconer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R}{G} Legendary Creature — Human Shaman 4/4
+Sunastian Falconer	1	family:tap-for-mana(CC)	{T}: Add {C}{C}.

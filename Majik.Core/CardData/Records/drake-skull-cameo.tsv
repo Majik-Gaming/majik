@@ -1,0 +1,4 @@
+card	line	proved by	text
+Drake-Skull Cameo	hash	00dacadad550b411	
+Drake-Skull Cameo	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3} Artifact
+Drake-Skull Cameo	1	family:tap-for-mana(U or B)	{T}: Add {U} or {B}.

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Thran Dynamo	hash	ace2636b2b656786	
+Thran Dynamo	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4} Artifact
+Thran Dynamo	1	family:tap-for-mana(CCC)	{T}: Add {C}{C}{C}.

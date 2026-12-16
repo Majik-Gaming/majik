@@ -1,0 +1,4 @@
+card	line	proved by	text
+Llanowar Dead	hash	c83af788907533d6	
+Llanowar Dead	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{B}{G} Creature — Zombie Elf 2/2
+Llanowar Dead	1	family:tap-for-mana(B)	{T}: Add {B}.

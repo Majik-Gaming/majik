@@ -1,0 +1,4 @@
+card	line	proved by	text
+Mox Jet	hash	a18f43984088037b	
+Mox Jet	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{0} Artifact
+Mox Jet	1	family:tap-for-mana(B)	{T}: Add {B}.
