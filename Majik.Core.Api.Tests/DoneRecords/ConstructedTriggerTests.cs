@@ -6,7 +6,11 @@ using Majik.Core.CardText;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Definitions;
+using Majik.Core.Domain.DomainEvents;
+using Majik.Core.Events;
 using Majik.Core.Simulation;
+using Majik.Core.StateMachine;
+using Majik.Core.Zones;
 using Majik.TestSupport;
 using Xunit;
 
@@ -20,12 +24,21 @@ public sealed class ConstructedTriggerTests
     private const string Thor = "Thor Odinson";
     private const string Sword = "Bonesplitter";
     private const string Familiar = "Filigree Familiar";
+    private const string Nagao = "Nagao, Bound by Honor";
+    private const string Fang = "Fang of the Pack";
+    private const string Freeze = "Brain Freeze";
+    private const string Beanstalk = "Up the Beanstalk";
+    private const string Plating = "Cranial Plating";
+    private const string Merchant = "Reputable Merchant";
+    private const string Lunar = "Lunar Convocation";
 
     [Theory]
     [InlineData(Thor)]
     [InlineData(Sword)]
     [InlineData("Mistform Ultimus")]
-    [InlineData("Nagao, Bound by Honor")]
+    [InlineData(Nagao)]
+    [InlineData(Fang)]
+    [InlineData(Freeze)]
     public void TheBuiltCardHasEveryPrintedOccurrence(string name) =>
         Visit(name, (row, card, record) => Check(row, card, record).Problems.Should().BeEmpty());
 
@@ -89,34 +102,188 @@ public sealed class ConstructedTriggerTests
     });
 
     [Fact]
-    public void AKeywordActivationIsNotLentToANamedLine()
+    public void AProwessTriggerThatWorksOnlyInTheHandFails() => Visit(Thor, (row, card, record) =>
     {
-        Visit(Sword, (row, card, record) =>
-        {
-            var consumed = new HashSet<IAbility>(ReferenceEqualityComparer.Instance);
-            ConstructedTriggers.Check(row, card, record, consumed);
-            var equip = card.AbilitiesOfEveryFace.OfType<EquipActivatedAbility>().Single();
-            consumed.Should().Contain(equip);
+        var triggers = ConstructedTriggers.Own(card).ToList();
+        var live = triggers[0];
+        triggers[0] = Rebound(card, live, live.Condition, live.Effects, ZoneType.Hand);
 
-            var sites = ActivationReplay.Sites(card).ToArray();
-            var game = nameof(ActivationReplayGames.EquipsBonesplitter);
+        Check(row, card, record, triggers: triggers).Problems
+            .Should().Contain(problem => problem.Contains("no installed Prowess trigger: the active zone differs"));
+    });
+
+    [Fact]
+    public void AStormTriggerThatDoesNotFunctionOnTheStackFails() => Visit(Freeze, (row, card, record) =>
+    {
+        var live = ConstructedTriggers.Own(card).Single(t => t.Program is TriggerProgram.KeywordProgram);
+
+        Check(row, card, record, triggers: [Rebound(card, live, live.Condition, live.Effects, ZoneType.Battlefield)])
+            .Problems.Should().Contain(problem => problem.Contains("the active zone differs"));
+    });
+
+    [Theory]
+    [InlineData("value")]
+    [InlineData("source")]
+    [InlineData("controller")]
+    public void AMarkerWithAnotherOperandSourceOrControllerFails(string what) => Visit(Nagao, (row, card, record) =>
+    {
+        var abilities = card.AbilitiesOfEveryFace.ToList();
+        var marker = abilities.OfType<KeywordAbility>().Single(k => k.Keyword == "Bushido");
+        using var game = new TestGame();
+        var other = game.Bob;
+        abilities[abilities.IndexOf(marker)] = new KeywordAbility("Bushido",
+            what == "source" ? new Creature("Another", "{1}", 1, 1) : card,
+            what == "controller" ? other : card.Owner, what == "value" ? 9 : 1);
+
+        Check(row, card, record, abilities: abilities).Problems
+            .Should().ContainSingle().Which.Should().Contain("no installed Bushido occurrence for value 1");
+    });
+
+    [Fact]
+    public void AKeywordTriggerWithAnotherOperandFails() => Visit(Nagao, (row, card, record) =>
+    {
+        var triggers = ConstructedTriggers.Own(card).ToList();
+        var at = triggers.FindIndex(t => t.Program is TriggerProgram.KeywordProgram);
+        var nine = TriggerProgram.OfKeyword("Bushido", 9).Build(card, card.Owner!, new TriggerIdentity(Guid.NewGuid(), default, null));
+        nine.Program = triggers[at].Program;
+        triggers[at] = nine;
+
+        Check(row, card, record, triggers: triggers).Problems
+            .Should().ContainSingle().Which.Should().Contain("no installed Bushido trigger for value 1: the effect differs");
+    });
+
+    [Fact]
+    public void AFrameTriggerBoundToAnotherStepFails() => Visit(Fang, (row, card, record) =>
+    {
+        var combat = ConstructedTriggers.Own(card).Single(t => t.Program is TriggerProgram.FrameProgram);
+        var frame = ((TriggerProgram.FrameProgram)combat.Program!).Frame;
+        var upkeep = new TriggeredAbilityDef(new TriggerDef.YourStep(StepStateType.Upkeep), frame.Effect, frame.Targets)
+            .Build(card, card.Owner!);
+        upkeep.Program = combat.Program;
+        var triggers = ConstructedTriggers.Own(card).Select(t => t == combat ? upkeep : t).ToList();
+
+        Check(row, card, record, triggers: triggers).Problems
+            .Should().ContainSingle().Which.Should().Contain("the event condition differs");
+
+        // The frame's class and program, built for another player, or granting another keyword.
+        using var game = new TestGame();
+        void Fails(TriggeredAbility instead, string why)
+        {
+            instead.Program = combat.Program;
+            Check(row, card, record, triggers: ConstructedTriggers.Own(card).Select(t => t == combat ? instead : t).ToList())
+                .Problems.Should().ContainSingle().Which.Should().Contain(why);
+        }
+
+        Fails(frame.Build(card, game.Bob), "the controller differs");
+        Fails(new TriggeredAbilityDef(frame.When, EffectDef.Grant(new Affected.Target(0), "Haste"), frame.Targets)
+            .Build(card, card.Owner!), "the effect differs");
+    });
+
+    [Theory]
+    [InlineData(typeof(CardMovedEvent), "Enters")]
+    [InlineData(typeof(SpellCastEvent), "Casts")]
+    public void EitherRegistrationOfATwoEventLineGoneLeavesItUnproved(Type gone, string verb) =>
+        Visit(Beanstalk, (row, card, record) =>
+    {
+        var sites = ActivationReplay.Sites(card).ToArray();
+        var lines = Check(row, card, record).Replay;
+        var replay = new ActivationReplay();
+
+        replay.Match(Beanstalk, lines, sites.ToDictionary(s => s.Site, s => s.Paragraph), new HashSet<ActivationSite>())
+            .Problems.Should().BeEmpty();
+        var (matched, problems) = replay.Match(Beanstalk, lines,
+            sites.Where(s => ((TriggeredAbility)s.Ability).Condition.EventType != gone).ToDictionary(s => s.Site, s => s.Paragraph),
+            new HashSet<ActivationSite>());
+
+        matched.Should().BeEmpty();
+        problems.Should().ContainSingle().Which.Should().Contain("no game depends on an installed ability for").And.Contain(verb);
+    });
+
+    [Fact]
+    public void OneRegistrationForBothEventsIsProvedOnlyByGamesThatNeedEach() => Visit(Merchant, (row, card, record) =>
+    {
+        var sites = ActivationReplay.Sites(card).ToDictionary(s => s.Site, s => s.Paragraph);
+        sites.Should().ContainSingle();
+        var text = "When this creature enters or dies, put a +1/+1 counter on target creature you control.";
+        var events = LineEvents.Of("When ~ enters or dies, put a +1/+1 counter on target creature you control.");
+
+        (IReadOnlyDictionary<int, ActivationSite> Matched, IReadOnlyList<string> Problems) With(string game)
+        {
             var method = typeof(ActivationReplayGames).GetMethod(game)!;
             var claim = new LineProofClaim($"{nameof(ActivationReplayGames)}.{game}", [], Method: method);
-            var replay = new ActivationReplay(claims: new[] { claim }.ToLookup(_ => (Sword, 1)));
-            var named = new ReplayLine(1, "{T}: A named activation.", 0, new FaceParagraph(1, "{T}: A named activation."),
-                [claim.Test]);
+            var line = new ReplayLine(1, text, 0, new FaceParagraph(1, text), [claim.Test], Triggered: true, Events: events);
+            return new ActivationReplay(claims: new[] { claim }.ToLookup(_ => (Merchant, 1)))
+                .Match(Merchant, [line], sites, new HashSet<ActivationSite>());
+        }
 
-            var (matched, problems) = replay.Match(Sword, [named], sites.ToDictionary(s => s.Site, s => s.Paragraph),
-                sites.Where(s => consumed.Contains(s.Ability)).Select(s => s.Site).ToHashSet());
+        With(nameof(ActivationReplayGames.NeedsTheCounterAsItEntersAndAsItDies)).Matched.Should().ContainKey(1);
+        With(nameof(ActivationReplayGames.NeedsTheCounterOnlyAsItEnters)).Problems
+            .Should().ContainSingle().Which.Should().Contain("no game depends on an installed ability for its own Dies");
+    });
 
-            matched.Should().BeEmpty();
-            problems.Should().ContainSingle().Which.Should().Contain("no game depends on an installed ability");
+    [Fact]
+    public void TheBatGameFailsWhenItsConditionForgetsTheLifeGained()
+    {
+        var claim = DeckValidation.DeckValidation.Attributed().Single(c => c.Item1.Card == Lunar && c.Claim.Test
+            .EndsWith(".LunarConvocation_MakesAFlyingBat_WhenYouGainedAndLostLife", StringComparison.Ordinal)).Claim;
+        var weakened = 0;
 
-            // The game does depend on the equip ability: only the keyword's claim on it keeps the line from it.
-            replay.Match(Sword, [named], sites.ToDictionary(s => s.Site, s => s.Paragraph), new HashSet<ActivationSite>())
-                .Matched.Should().ContainKey(1);
-        });
+        var failure = ProofCases.Run(claim.Method!, ProofCases.Of(claim.Method!, claim.Case, claim.Test)[0], watch: null,
+            claim.Test, built =>
+            {
+                if (built is not Card card || card.Name != Lunar) return;
+                var bat = card.AbilitiesOfEveryFace.OfType<TriggeredAbility>()
+                    .Single(t => t.Effects[0].Description.Contains("Bat", StringComparison.Ordinal));
+                card.RemoveAbility(bat);
+                card.AddAbility(new TriggeredAbility(card, card.Owner!, bat.Condition, effects: bat.Effects,
+                    activeZones: [ZoneType.Battlefield],
+                    interveningIfFor: firing => (firing.SourceController() ?? card.Owner!).LifeLostThisTurn > 0));
+                weakened++;
+            });
+
+        weakened.Should().BePositive();
+        failure.Should().BeAssignableTo<Xunit.Sdk.XunitException>();
     }
+
+    [Fact]
+    public void AKeywordActivationIsNotLentToANamedLine() => Visit(Plating, (row, card, record) =>
+    {
+        var consumed = new HashSet<IAbility>(ReferenceEqualityComparer.Instance);
+        ConstructedTriggers.Check(row, card, record, consumed);
+        var equip = card.AbilitiesOfEveryFace.OfType<EquipActivatedAbility>().Single();
+        consumed.Should().Contain(equip);
+
+        var sites = ActivationReplay.Sites(card).ToArray();
+        var taken = sites.Where(s => consumed.Contains(s.Ability)).Select(s => s.Site).ToHashSet();
+        var printed = PrintedLines.Of(row)[2];
+
+        (IReadOnlyDictionary<int, ActivationSite> Matched, IReadOnlyList<string> Problems) With(string game,
+            bool keywordOnly = false)
+        {
+            var method = typeof(ActivationReplayGames).GetMethod(game)!;
+            var claim = new LineProofClaim($"{nameof(ActivationReplayGames)}.{game}", [], Method: method);
+            var line = new ReplayLine(2, printed.RecordText, 0, new FaceParagraph(2, printed.Text), [claim.Test]);
+            return new ActivationReplay(claims: new[] { claim }.ToLookup(_ => (Plating, 2))).Match(Plating, [line],
+                sites.Where(s => !keywordOnly || s.Ability == equip).ToDictionary(s => s.Site, s => s.Paragraph), taken);
+        }
+
+        // The card with the keyword alone: the named line has no ability, and may not take the equip.
+        With(nameof(ActivationReplayGames.EquipsCranialPlating), keywordOnly: true)
+            .Problems.Should().ContainSingle().Which.Should().Contain("line 2");
+        // Both installed: the named line takes its own, once, and the equip stays the keyword's.
+        var (matched, problems) = With(nameof(ActivationReplayGames.AttachesCranialPlating));
+        problems.Should().BeEmpty();
+        matched.Should().ContainSingle().Which.Value.Should().NotBe(sites.Single(s => s.Ability == equip).Site);
+        With(nameof(ActivationReplayGames.EquipsCranialPlating)).Matched.Should().BeEmpty();
+    });
+
+    private static TriggeredAbility Rebound(Card card, TriggeredAbility live, ITriggerCondition condition,
+        IReadOnlyList<IEffect> effects, ZoneType zone) =>
+        new(card, card.Owner!, condition, effects: effects, activeZones: [zone])
+        {
+            KeywordName = live.KeywordName,
+            Program = live.Program,
+        };
 
     private static IEnumerable<string> Unmatched(IReadOnlyList<ReplayLine> lines, Card card, TriggeredAbility only)
     {

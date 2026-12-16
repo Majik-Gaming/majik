@@ -726,8 +726,12 @@ public sealed class UncalledOverloadCardsHToLInAGameTests
     {
         using var game = NewGame();
         Put(game, game.Alice, "Lunar Convocation");
-        await Cast(game, game.Alice, "Chaplain's Blessing", "W");
         await Cast(game, game.Alice, "Lightning Bolt", "R", game.Alice);
+        await game.BeginStepAsync(StepStateType.End);
+        Count(game.Alice, "Bat").Should().Be(0, "life lost and none gained (CR 603.4)");
+
+        game.SetTurn(game.Alice, turn: 3);
+        await Cast(game, game.Alice, "Chaplain's Blessing", "W");
         await game.BeginStepAsync(StepStateType.End);
 
         Count(game.Alice, "Bat").Should().Be(1);

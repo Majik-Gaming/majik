@@ -27,6 +27,10 @@ Majik.Core/Keywords/**	Majik.Core.Api.Tests	class	DoneRecords.ConstructedLineGua
 Majik.Core/Simulation/TriggerProgram.cs	Majik.Core.Api.Tests	class	DoneRecords.ConstructedLineGuardTests	-	#6318: the typed trigger programs the comparison reads
 Majik.Core/Simulation/TriggerProgram.cs	Majik.Core.Api.Tests	class	DoneRecords.ConstructedTriggerTests	-	#6318: the trigger matcher's deliberate failures
 Majik.Core.Api.Tests/DoneRecords/ConstructedTriggers.cs	Majik.Core.Api.Tests	class	DoneRecords.ConstructedTriggerTests	-	#6318: the trigger matcher's deliberate failures
+Majik.Core.Api.Tests/DoneRecords/LiveBinding.cs	Majik.Core.Api.Tests	class	DoneRecords.ConstructedTriggerTests	-	#6318: the binding comparison's deliberate failures
+Majik.Core.Api.Tests/DoneRecords/LineEvents.cs	Majik.Core.Api.Tests	class	DoneRecords.ConstructedTriggerTests	-	#6318: the two-event deliberate failures
+Majik.Core.Api.Tests/DoneRecords/ActivationReplay.cs	Majik.Core.Api.Tests	class	DoneRecords.ConstructedTriggerTests	-	#6318: two-event and mixed-activation replay
+Majik.Core.Api.Tests/DoneRecords/ActivationReplayTests.cs	Majik.Core.Api.Tests	class	DoneRecords.ConstructedTriggerTests	-	#6318: the games its replay fixtures cite
 Majik.Core/Abilities/EquipActivatedAbility.cs	Majik.Core.Api.Tests	class	DoneRecords.ConstructedTriggerTests	-	#6318: the equip comparison's deliberate failures
 Majik.Core/Costs/**	Majik.Core.Api.Tests	class	DoneRecords.ConstructedLineGuardTests	-	#6312: compare ordered activation costs
 Majik.Core/Targeting/**	Majik.Core.Api.Tests	class	DoneRecords.ConstructedLineGuardTests	-	#6312: compare target requests and links

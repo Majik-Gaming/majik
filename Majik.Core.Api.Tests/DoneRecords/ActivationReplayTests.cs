@@ -227,17 +227,72 @@ public sealed class ActivationReplayGames
         return bomb;
     }
 
-    [Fact]
-    public async Task EquipsBonesplitter()
+    private static async Task<(TestGame Game, Permanent Plating, Permanent Bears)> Plated(string mana,
+        Func<ActivatedAbility, bool> which)
     {
-        using var game = Table();
-        var sword = (Permanent)game.Place(game.Alice, "Bonesplitter");
-        var bears = game.Place(game.Alice, "Grizzly Bears");
-        game.AddMana(game.Alice, "C");
-        (await game.ActivateAsync(game.Alice, sword.Abilities.OfType<EquipActivatedAbility>().Single(), bears))
+        var game = Table();
+        var plating = (Permanent)game.Place(game.Alice, "Cranial Plating");
+        var bears = (Permanent)game.Place(game.Alice, "Grizzly Bears");
+        game.AddMana(game.Alice, mana);
+        (await game.ActivateAsync(game.Alice, plating.Abilities.OfType<ActivatedAbility>().Single(which), bears))
             .Should().BeTrue();
         await game.ResolveAsync();
-        sword.AttachedTo.Should().BeSameAs(bears);
+        return (game, plating, bears);
+    }
+
+    [Fact]
+    public async Task EquipsCranialPlating()
+    {
+        var (game, plating, bears) = await Plated("C", a => a is EquipActivatedAbility);
+        using (game) plating.AttachedTo.Should().BeSameAs(bears);
+    }
+
+    [Fact]
+    public async Task AttachesCranialPlating()
+    {
+        var (game, plating, bears) = await Plated("BB", a => a is not EquipActivatedAbility);
+        using (game) plating.AttachedTo.Should().BeSameAs(bears);
+    }
+
+    [Fact]
+    public async Task NeedsTheCounterAsItEntersAndAsItDies()
+    {
+        using var game = Table();
+        var (merchant, bears) = await MerchantEnters(game);
+        await MerchantDies(game, merchant, bears);
+        bears.Counters.Count(CounterType.PlusOnePlusOne).Should().Be(2);
+    }
+
+    // Both events happen and only the first is asserted.
+    [Fact]
+    public async Task NeedsTheCounterOnlyAsItEnters()
+    {
+        using var game = Table();
+        var (merchant, bears) = await MerchantEnters(game);
+        await MerchantDies(game, merchant, bears);
+    }
+
+    private static async Task MerchantDies(TestGame game, Card merchant, Permanent bears)
+    {
+        var bolt = game.Place(game.Alice, "Lightning Bolt", ZoneType.Hand);
+        game.AddMana(game.Alice, "R");
+        game.Script(game.Alice).QueueTargets([merchant]);
+        game.Script(game.Alice).QueueTargets([bears]);
+        (await game.CastAsync(game.Alice, bolt)).Should().BeTrue();
+        await game.ResolveAsync();
+        merchant.Zone.Should().Be(ZoneType.Graveyard);
+    }
+
+    private static async Task<(Card Merchant, Permanent Bears)> MerchantEnters(TestGame game)
+    {
+        var bears = (Permanent)game.Place(game.Alice, "Grizzly Bears");
+        var merchant = game.Place(game.Alice, "Reputable Merchant", ZoneType.Hand);
+        game.AddMana(game.Alice, "WBG");
+        game.Script(game.Alice).QueueTargets([bears]);
+        (await game.CastAsync(game.Alice, merchant)).Should().BeTrue();
+        await game.ResolveAsync();
+        bears.Counters.Count(CounterType.PlusOnePlusOne).Should().Be(1);
+        return (merchant, bears);
     }
 
     [Fact]

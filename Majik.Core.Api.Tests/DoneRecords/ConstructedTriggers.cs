@@ -72,13 +72,12 @@ internal static class ConstructedTriggers
 
     private static readonly Regex Number = new(@"\s(\d+)$", RegexOptions.CultureInvariant);
 
-    // One printed ability that watches two events (CR 603.2) may be built as one registration for each.
-    private static readonly Regex OtherEvent = new(@"\bor (dies|attacks)\b|\band whenever\b|\. When(ever)? ",
-        RegexOptions.CultureInvariant);
-
     private static readonly Regex AddsMana = new(@"\badds?\b", RegexOptions.CultureInvariant);
 
     private static readonly Regex Word = new(@"^[A-Z][A-Za-z' ]+ — ", RegexOptions.CultureInvariant);
+
+    // An identity for the expected abilities, so that building one takes none from the card's own sequences.
+    private static readonly TriggerIdentity Rebuilt = new(Guid.Empty, default, null);
 
     internal static IEnumerable<TriggeredAbility> Own(Card card) =>
         card.AbilitiesOfEveryFace.OfType<TriggeredAbility>().Where(t => ReferenceEquals(t.Source, card)
@@ -166,7 +165,10 @@ internal static class ConstructedTriggers
                 if (expected is not { } printed) return false;
                 var live = Open().FirstOrDefault(t => t.Program is TriggerProgram.TextProgram program
                     && program.When == printed.When && Sentence(program.Effect) == printed.Effect
-                    && t.CarriesOnlyItsProgram && t.InterveningIf is null);
+                    && t.CarriesOnlyItsProgram && t.InterveningIf is null && card is Permanent bearer
+                    // CR 603.5 — the program asks "may" only where the line does, and always where it does.
+                    && program.Prompt is not null == printed.Effect.Contains("you may", StringComparison.OrdinalIgnoreCase)
+                    && LiveBinding.Difference(program.Build(bearer, card.Owner!, Rebuilt), t) is null);
                 if (live is null) return false;
                 consumed.Add(live);
                 Count(found.Compared, "triggered: text binder");
@@ -190,27 +192,28 @@ internal static class ConstructedTriggers
                     }
                     else if (Triggering.Contains(name))
                     {
-                        Marker(name);
+                        Marker(name, value);
                         KeywordTrigger(name, value);
                     }
-                    else if (Markers.Contains(name)) Marker(name);
+                    else if (Markers.Contains(name)) Marker(name, value);
                     else if (name == "Equip")
                     {
-                        Marker(name);
+                        Marker(name, value);
                         if (!definitions.OfType<EquipDef>().Any()) Report("Equip has no typed cost");
                     }
-                    else if (name == Changeling.Keyword) Marker(name);
+                    else if (name == Changeling.Keyword) Marker(name, value);
                     else if (LaterKeywords.ContainsKey(name)) Count(found.NotCompared, $"Keyword, {name} ({LaterKeywords[name]})");
                     else Report($"the keyword {name} has no comparison");
                 }
             }
 
-            void Marker(string name)
+            void Marker(string name, int? value)
             {
                 var marker = abilities.OfType<KeywordAbility>().FirstOrDefault(k => !consumed.Contains(k)
                     && string.Equals(k.Keyword, name, StringComparison.OrdinalIgnoreCase)
+                    && ReferenceEquals(k.Source, card) && ReferenceEquals(k.Controller, card.Owner) && k.Arg == value
                     && FaceOfAbility(card, k) == side && card.PrintedSectionGate(k) == Gate(line.Section));
-                if (marker is null) Report($"no installed {name} occurrence");
+                if (marker is null) Report($"no installed {name} occurrence{(value is null ? "" : $" for value {value}")}");
                 else
                 {
                     consumed.Add(marker);
@@ -220,15 +223,19 @@ internal static class ConstructedTriggers
 
             void KeywordTrigger(string name, int? value)
             {
-                var live = Open().FirstOrDefault(t => t.Program is TriggerProgram.KeywordProgram program
+                string? difference = null;
+                foreach (var live in Open().Where(t => t.Program is TriggerProgram.KeywordProgram program
                     && string.Equals(program.Keyword, name, StringComparison.OrdinalIgnoreCase)
-                    && program.Value == value && t.CarriesOnlyItsProgram);
-                if (live is null) Report($"no installed {name} trigger{(value is null ? "" : $" for value {value}")}");
-                else
+                    && program.Value == value && t.CarriesOnlyItsProgram))
                 {
+                    difference = LiveBinding.Difference(live.Program!.Build(card, card.Owner!, Rebuilt), live);
+                    if (difference is not null) continue;
                     consumed.Add(live);
                     Count(found.Compared, "keyword trigger");
+                    return;
                 }
+                Report($"no installed {name} trigger{(value is null ? "" : $" for value {value}")}" +
+                    (difference is null ? "" : $": {difference}"));
             }
 
             void Characteristic()
@@ -257,7 +264,7 @@ internal static class ConstructedTriggers
 
             void Replay(bool untypedOnly) => found.Replay.Add(new ReplayLine(line.Number, line.RecordText, side,
                 paragraph, claim.ProvedBy, Triggered: true, UntypedOnly: untypedOnly,
-                Events: 1 + OtherEvent.Matches(line.Text).Count));
+                Events: LineEvents.Of(Word.Replace(SelfReference.Normalise(LineText.Bare(line.Text), row), ""))));
 
             void Report(string detail) => found.Problems.Add($"{row.Name} (face {line.Face ?? row.Name}, {line.Section}) " +
                 $"line {line.Number} [{line.RecordText}] {string.Join(",", claim.ProvedBy)}: {detail}");
@@ -327,22 +334,9 @@ internal static class ConstructedTriggers
 
     private static string Sentence(string effect) => LineText.Bare(effect).Trim().TrimEnd('.').TrimEnd();
 
-    internal static string? Difference(TriggeredAbilityDef frame, Card card, TriggeredAbility live)
-    {
-        if (!live.CarriesOnlyItsProgram) return "the ability holds more than its frame";
-        if (live.ActiveZones.Count != 1 || !live.ActiveZones.Contains(ZoneType.Battlefield))
-            return "the active zone differs";
-        if (live.Condition.GetType() != frame.When.Bind(card, card.Owner!).GetType())
-            return "the event condition differs";
-        if (live.Effects.Count != 1) return "the effect count differs";
-        for (var i = 0; i < frame.Targets.Count; i++)
-        {
-            var request = TargetRequest.For(frame.Targets[i], frame.Effect.Intent);
-            if (live.TargetRequests[i] != request)
-                return $"target {i + 1} expected {request}, installed {live.TargetRequests[i]}";
-        }
-        return null;
-    }
+    internal static string? Difference(TriggeredAbilityDef frame, Card card, TriggeredAbility live) =>
+        !live.CarriesOnlyItsProgram ? "the ability holds more than its frame"
+        : LiveBinding.Difference(frame.Build(card, card.Owner!, Rebuilt), live);
 
     private static string? EquipDifference(EquipDef definition, Card card, EquipActivatedAbility live)
     {
@@ -352,10 +346,14 @@ internal static class ConstructedTriggers
             return $"the cost differs: {live.EquipCost}";
         if (!live.IsSorcerySpeed || !live.AttachesSourceToTarget) return "the window or attachment differs";
         if (ActivationZone.Of(live) != ZoneType.Battlefield) return "the activation zone differs";
+        if (!ReferenceEquals(live.Controller, card.Owner)) return "the controller differs";
         // CR 702.6a — the one request is the class's own "creature you control", with no restriction of the card's.
         if (live.Restricted || live.PricesItself
             || live.TargetRequests is not [var request] || !ReferenceEquals(request, live.TargetCreature))
             return "the attachment target or the cost's provider differs";
-        return live.Effects.Count == 1 ? null : "the effect differs";
+        var printed = new EquipActivatedAbility((Permanent)card, cost);
+        if (!LiveBinding.Same(printed.TargetCreature, live.TargetCreature)) return "the attachment target differs";
+        return live.Effects.Count == 1 && LiveBinding.Same(printed.Effects[0], live.Effects[0])
+            ? null : "the effect differs";
     }
 }
