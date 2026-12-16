@@ -1,0 +1,4 @@
+card	line	proved by	text
+Bedlam	hash	3085393bb630834d	
+Bedlam	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R}{R} Enchantment
+Bedlam	1	family:static-combat-restriction(Creatures;block)	Creatures can't block.

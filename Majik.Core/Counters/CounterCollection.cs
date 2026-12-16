@@ -99,5 +99,13 @@ public sealed class CounterCollection
         return copy;
     }
 
-    public bool HasAny => _counts.Values.Any(n => n > 0);
+    public bool HasAny
+    {
+        get
+        {
+            foreach (var (_, count) in _counts)
+                if (count > 0) return true;
+            return false;
+        }
+    }
 }

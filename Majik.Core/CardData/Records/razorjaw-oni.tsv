@@ -1,0 +1,4 @@
+card	line	proved by	text
+Razorjaw Oni	hash	b736cea8d39c27a4	
+Razorjaw Oni	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B} Creature — Demon Spirit 4/5
+Razorjaw Oni	1	family:static-combat-restriction(Black creatures;block)	Black creatures can't block.

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Light of Day	hash	8d2b65d321402493	
+Light of Day	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Enchantment
+Light of Day	1	family:static-combat-restriction(Black creatures;attack or block)	Black creatures can't attack or block.

@@ -49,6 +49,11 @@ internal sealed class TargetValue : FieldValue<object>
     protected override object Make(FieldPosition p) => p.Link;
 }
 
+internal sealed class AbilityUseKeyValue : FieldValue<AbilityUseKey>
+{
+    protected override AbilityUseKey Make(FieldPosition p) => new("copy guard", p.Card.Ref, p.Link.Ref, Guid.NewGuid());
+}
+
 internal sealed class ObjectRefValue : FieldValue<ObjectRef>
 {
     protected override ObjectRef Make(FieldPosition p) => p.Link.Ref;

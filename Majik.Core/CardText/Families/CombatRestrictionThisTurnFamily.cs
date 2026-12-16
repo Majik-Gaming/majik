@@ -227,7 +227,8 @@ public sealed partial class CombatRestrictionThisTurnFamily : WholeLineFamily, I
         {
             if (TargetSpecSource.TryWrite(target) is not { } source) return null;
             targets = $"Seq.Of({source})";
-            namespaces.UnionWith(["Majik.Core.Targeting", "Majik.Core.Cards.Types", "Majik.Core.CardText.Families"]);
+            namespaces.UnionWith(["Majik.Core.Targeting", "Majik.Core.Cards.Types", "Majik.Core.CardText.Families",
+                .. TargetSpecSource.NamespacesOf(source)]);
         }
 
         if (WriteEffect(frame.Effect, cardName, namespaces) is not { } effect) return null;
@@ -264,7 +265,7 @@ public sealed partial class CombatRestrictionThisTurnFamily : WholeLineFamily, I
         if (cost is CostDef.Discard { Count: 1, Filter: null, Group: null }) return "new CostDef.Discard(1)";
         if (cost is not CostDef.Sacrifice { Count: 1, Group: null } other
             || TargetSpecSource.WriteFilter(other.Filter) is not { } filter) return null;
-        namespaces.UnionWith(["Majik.Core.Targeting", "Majik.Core.Cards.Types"]);
+        namespaces.UnionWith(["Majik.Core.Targeting", "Majik.Core.Cards.Types", .. TargetSpecSource.NamespacesOf(filter)]);
         return $"new CostDef.Sacrifice({filter}, 1, {DefinitionLiterals.Literal(other.Noun)})";
     }
 

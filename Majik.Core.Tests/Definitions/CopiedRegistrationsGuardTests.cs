@@ -3,7 +3,10 @@ using Majik.Core.CardData;
 using Majik.Core.Cards;
 using Majik.Core.Effects;
 using Majik.Core.Events;
+using Majik.Core.Game;
 using Majik.Core.Rules;
+using Majik.Core.Simulation;
+using Majik.Core.Tests.Simulation;
 using Majik.Core.Zones;
 using Majik.TestSupport;
 using Xunit;
@@ -183,6 +186,36 @@ public sealed class CopiedRegistrationsGuardTests
 
         checkedCards.Should().BeGreaterThan(100);
         failures.Should().BeEmpty("what a copy was given goes with the copy");
+    }
+
+    /// <summary>#6031 — what a copy is given holds what it needs and nothing of the build that made it: a
+    /// registration that held the template game, or the binder that mapped it, would take both along into every
+    /// later copy of the game.</summary>
+    [Fact]
+    public void NothingACopyIsGiven_KeepsTheTemplateItWasMadeFrom()
+    {
+        var failures = new List<string>();
+        var checkedCards = 0;
+        foreach (var name in Cards())
+        {
+            var (kind, card, game) = Built(name);
+            using (game)
+            {
+                if (!Hosts.TryGetValue(kind, out var hostName)) continue;
+                var host = (Permanent)game.Place(game.Alice, hostName);
+                var gifts = new CopyGifts(host, ObjectTracking.ThisObject);
+                if (CopiedRegistrations.Build(host, card.PrintedBuild!)!.Give(gifts).Made == 0) continue;
+                checkedCards++;
+
+                var kept = GameGraph.Of(gifts).Paths.FirstOrDefault(p =>
+                    p.Key is CopiedRegistrations or SimRebinder
+                    || (p.Key is GameServices services && !ReferenceEquals(services, game.Services)));
+                if (kept.Key is not null) failures.Add($"{name}: {kept.Key.GetType().Name} at {kept.Value}");
+            }
+        }
+
+        checkedCards.Should().BeGreaterThan(100);
+        failures.Should().BeEmpty("a copy of the game must not carry the template game with it");
     }
 
     [Fact]

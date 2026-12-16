@@ -54,4 +54,11 @@ public sealed class BlockingPairNoDelegateGuardTests
         foreach (var field in typeof(Layers.RuleChange.ForbidsBlock).GetProperties(Everything))
             Assert.False(IsDelegate(field.PropertyType), field.Name);
     }
+
+    [Fact]
+    public void AStaticCombatFrameStoresTheLiveSelectorAndDataRules()
+    {
+        Assert.All(typeof(RuleEffects.StaticCombatRule).GetProperties(Everything),
+            property => Assert.False(IsDelegate(property.PropertyType), property.Name));
+    }
 }
