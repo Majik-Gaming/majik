@@ -2,6 +2,7 @@ using FluentAssertions;
 using Majik.Core.Abilities;
 using Majik.Core.CardData;
 using Majik.Core.Cards;
+using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Effects;
 using Majik.Core.Events;
 using Majik.Core.Players.Agents;
@@ -92,6 +93,79 @@ public sealed class GeneratedEntersTappedInAGameTests
         villager.Zone.Should().Be(destination);
         ((Permanent)villager).IsTapped.Should().Be(destination == ZoneType.Battlefield);
         moves.Select(move => move.ToZone).Should().Equal(destination);
+    }
+
+    /// <summary>CR 707.2, 614.12 — what enters as a copy has the copied replacement as it enters.</summary>
+    [Theory]
+    [InlineData("Clone", "3U", "Wolf Cove Villager")]
+    [InlineData("Phyrexian Metamorph", "3U", "Sky Diamond")]
+    public async Task APermanentEnteringAsACopy_EntersTapped(string copier, string mana, string copied)
+    {
+        using var game = new TestGame();
+        game.Place(game.Alice, copied);
+        var copy = (Permanent)game.Place(game.Alice, copier, ZoneType.Hand);
+        game.AddMana(game.Alice, mana);
+        game.Script(game.Alice).QueueChoice(options =>
+            [.. options.OfType<ICard>().Where(c => c.Name == copied).Take(1).Cast<object>()]);
+
+        (await game.CastAsync(game.Alice, copy)).Should().BeTrue();
+        await game.ResolveAsync();
+
+        copy.Zone.Should().Be(ZoneType.Battlefield);
+        game.Services.Effects.Compute(copy).Name.Should().Be(copied);
+        copy.IsTapped.Should().BeTrue();
+    }
+
+    /// <summary>CR 614.12 — an effect that already applies as it would enter takes the ability first.</summary>
+    [Fact]
+    public void UnderDressDown_TheCreatureHasLostTheAbility_AndEntersUntapped()
+    {
+        using var game = new TestGame();
+        game.Place(game.Bob, "Dress Down");
+
+        ((Permanent)game.Enter(game.Alice, "Wolf Cove Villager")).IsTapped.Should().BeFalse();
+        ((Permanent)game.Enter(game.Alice, "Sky Diamond")).IsTapped.Should().BeTrue("it is not a creature");
+    }
+
+    /// <summary>CR 708.2a, 708.3 — a face-down permanent has no abilities as it enters.</summary>
+    [Fact]
+    public void Manifested_ItEntersUntapped_AndStaysUntappedWhenTurnedFaceUp()
+    {
+        using var game = new TestGame(alice: new TestSeat(Deck: ["Wolf Cove Villager"]));
+
+        ManifestedCreature? manifested;
+        using (game.Game.EnterScope()) manifested = ManifestEffect.Resolve(game.Alice, game.Services.Zones);
+
+        manifested!.UnderlyingCard.Name.Should().Be("Wolf Cove Villager");
+        manifested.Zone.Should().Be(ZoneType.Battlefield);
+        manifested.IsTapped.Should().BeFalse();
+
+        // CR 708.8 — turned face up, it does not enter again.
+        using (game.Game.EnterScope()) manifested.TryTurnFaceUp(game.Services.Zones).Should().NotBeNull();
+        ((Permanent)manifested.UnderlyingCard).Zone.Should().Be(ZoneType.Battlefield);
+        ((Permanent)manifested.UnderlyingCard).IsTapped.Should().BeFalse();
+    }
+
+    /// <summary>CR 614.1c, 603.2 — it enters with the status and never becomes tapped: no tap event, and a second
+    /// replacement that says untapped is ordered by its controller, the last one applied deciding (CR 616.1).</summary>
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    public async Task AgainstAnEntersUntappedReplacement_TheLastAppliedDecides_AndNothingBecomesTapped(int order)
+    {
+        using var game = new TestGame();
+        var card = (Permanent)game.Game.CreateCard(game.Alice, "Sky Diamond");
+        game.Services.Replacements.Register(new LambdaReplacement<ZoneMoveIntent>(
+            (move, _) => ReferenceEquals(move.Card, card) && move.ToZone == ZoneType.Battlefield,
+            (move, _) => move with { EntersTapped = false }, tag: "enters untapped"));
+        game.Script(game.Alice).QueueReplacementOrder(order);
+        var taps = game.Record<PermanentTappedEvent>();
+
+        await game.EnterAsync(game.Alice, card);
+
+        game.Script(game.Alice).ReplacementOrdersAsked.Should().ContainSingle().Which.Should().HaveCount(2);
+        card.IsTapped.Should().Be(order == 1);
+        taps.Should().BeEmpty();
     }
 
     [Fact]
