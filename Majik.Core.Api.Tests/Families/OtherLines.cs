@@ -1,3 +1,4 @@
+using Majik.Core.Abilities;
 using Majik.Core.CardData;
 using Majik.Core.CardText;
 using Majik.Core.CardText.Families;
@@ -17,6 +18,18 @@ internal static class OtherLines
 {
     private static readonly PumpUntilEndOfTurnFamily EntryPump = new();
     private static readonly PutCountersOnTargetFamily EntryCounters = new();
+
+    /// <summary>
+    /// Games about another line choose Servos for a fabricate trigger nobody scripted (CR 702.123a). Only that
+    /// keyword, and only its controller: any other question without an answer still fails the game.
+    /// </summary>
+    public static void DeclineUnscriptedFabricate(TestGame game)
+    {
+        foreach (var player in game.Players)
+            game.Script(player).OtherOptionalAnswer = () =>
+                game.Services.Stack.CurrentlyResolving is TriggeredAbility { KeywordName: Fabricate.Keyword } resolving
+                && ReferenceEquals(resolving.Controller, player) ? false : null;
+    }
 
     public static void Answer(TestGame game, CardEntity row) => Answer(game, row, game.Alice, game.Bob);
 

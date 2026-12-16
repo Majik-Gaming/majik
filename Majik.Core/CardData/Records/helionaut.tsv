@@ -1,0 +1,5 @@
+card	line	proved by	text
+Helionaut	hash	4b34c83fd1d42312	
+Helionaut	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Creature — Human Soldier 1/2
+Helionaut	1	family:combat-keyword(flying)	Flying
+Helionaut	2	family:pay-and-tap-for-mana(1;any color)	{1}, {T}: Add one mana of any color.

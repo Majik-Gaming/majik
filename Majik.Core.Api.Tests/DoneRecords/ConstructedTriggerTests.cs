@@ -183,6 +183,33 @@ public sealed class ConstructedTriggerTests
             .Should().ContainSingle().Which.Should().Contain("no installed Bushido trigger for value 1: the effect differs");
     });
 
+    /// <summary>CR 702.123a: the marker alone makes nothing, on a generated definition and on a text build.</summary>
+    [Theory]
+    [InlineData("Visionary Augmenter")]
+    [InlineData("Elegant Edgecrafters")]
+    public void FabricateNeedsItsMarkerAndATriggerForItsOwnNumber(string name) => Visit(name, (row, card, record) =>
+    {
+        Check(row, card, record).Problems.Should().BeEmpty();
+
+        var triggers = ConstructedTriggers.Own(card).ToList();
+        var at = triggers.FindIndex(t => t.KeywordName == "Fabricate");
+        var fabricate = triggers[at];
+        triggers.RemoveAt(at);
+        Check(row, card, record, triggers: triggers).Problems
+            .Should().ContainSingle().Which.Should().Contain("no installed Fabricate trigger for value 2");
+
+        var one = TriggerProgram.OfKeyword("Fabricate", 1).Build(card, card.Owner!, new TriggerIdentity(Guid.NewGuid(), default, null));
+        one.Program = fabricate.Program;
+        triggers.Insert(at, one);
+        Check(row, card, record, triggers: triggers).Problems
+            .Should().ContainSingle().Which.Should().Contain("no installed Fabricate trigger for value 2");
+
+        var abilities = card.AbilitiesOfEveryFace.ToList();
+        abilities.Remove(abilities.OfType<KeywordAbility>().Single(k => k.Keyword == "Fabricate"));
+        Check(row, card, record, abilities: abilities).Problems
+            .Should().ContainSingle().Which.Should().Contain("no installed Fabricate occurrence for value 2");
+    });
+
     [Fact]
     public void AFrameTriggerBoundToAnotherStepFails() => Visit(Fang, (row, card, record) =>
     {
