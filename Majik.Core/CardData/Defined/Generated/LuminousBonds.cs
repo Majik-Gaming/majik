@@ -16,6 +16,6 @@ public static partial class LuminousBonds
 
     public static CardDefinition Definition { get; } = CardDefinition.Enchantment(CardName, "{2}{W}")
         .WithSubtypes(CardSubtype.Aura)
-        .WithAbility(new EnchantCreatureFamily.EnchantCreatureDef() with { SourceParagraph = new FaceParagraph(1, "Enchant creature") })
-        .WithAbility(RuleEffects.StaticCombatRestrictions(Selector.AttachedToMatching(ObjectFilter.Is(CardType.Creature)), CombatRestriction.CannotAttack, CombatRestriction.CannotBlock) with { SourceParagraph = new FaceParagraph(2, "Enchanted creature can't attack or block.") });
+        .WithAbility(new EnchantCreatureFamily.EnchantCreatureDef())
+        .WithAbility(RuleEffects.StaticCombatRestrictions(Selector.AttachedToMatching(ObjectFilter.Is(CardType.Creature)), CombatRestriction.CannotAttack, CombatRestriction.CannotBlock));
 }

@@ -1,10 +1,10 @@
 using Majik.Core.Definitions;
-using Majik.Core.Abilities;
-using Majik.Core.CardText.Families;
 using Majik.Core.Cards.Types;
 using Majik.Core.Effects;
 using Majik.Core.Layers;
 using Majik.Core.Targeting;
+using Majik.Core.Abilities;
+using Majik.Core.CardText.Families;
 
 namespace Majik.Core.Tests.Definitions.Cases;
 

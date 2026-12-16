@@ -16,6 +16,6 @@ public static partial class CloakOfMists
 
     public static CardDefinition Definition { get; } = CardDefinition.Enchantment(CardName, "{1}{U}")
         .WithSubtypes(CardSubtype.Aura)
-        .WithAbility(new EnchantCreatureFamily.EnchantCreatureDef() with { SourceParagraph = new FaceParagraph(1, "Enchant creature") })
-        .WithAbility(RuleEffects.StaticCombatRestrictions(Selector.AttachedToMatching(ObjectFilter.Is(CardType.Creature)), CombatRestriction.CannotBeBlocked) with { SourceParagraph = new FaceParagraph(2, "Enchanted creature can't be blocked.") });
+        .WithAbility(new EnchantCreatureFamily.EnchantCreatureDef())
+        .WithAbility(RuleEffects.StaticCombatRestrictions(Selector.AttachedToMatching(ObjectFilter.Is(CardType.Creature)), CombatRestriction.CannotBeBlocked));
 }

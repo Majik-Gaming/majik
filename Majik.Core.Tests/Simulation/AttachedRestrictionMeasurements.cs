@@ -24,7 +24,9 @@ public sealed class AttachedRestrictionMeasurements(ITestOutputHelper output)
     {
         if (Environment.GetEnvironmentVariable("MAJIK_COMBAT_MEASURE") != "1") return;
         using var process = Process.GetCurrentProcess();
-        const int passes = 1_000;
+        const int offers = 1_000;
+        const int samples = 10;
+        const int passes = offers / samples;
         foreach (var size in new[] { 1, 16, 64 })
         foreach (var layout in new[] { "empty", "global", "attached", "mixed", "unrelated" })
         {
@@ -72,8 +74,8 @@ public sealed class AttachedRestrictionMeasurements(ITestOutputHelper output)
 
             void Measure(string operation, Action read)
             {
-                for (var warm = 0; warm < 5 * 256; warm++) read();
-                var results = new (double Cpu, long Bytes)[10];
+                for (var warm = 0; warm < 5 * passes; warm++) read();
+                var results = new (double Cpu, long Bytes)[samples];
                 for (var trial = 0; trial < results.Length; trial++)
                 {
                     var clock = process.TotalProcessorTime;
@@ -85,7 +87,7 @@ public sealed class AttachedRestrictionMeasurements(ITestOutputHelper output)
                 var cpu = results.Select(result => result.Cpu).Order().ToArray();
                 var bytes = results.Select(result => result.Bytes).Order().ToArray();
                 output.WriteLine(FormattableString.Invariant(
-                    $"[ATTACH-MEASURE] {size}x64 {layout} {operation} n={passes} cpuMs={(cpu[4] + cpu[5]) / 2:F2} range={cpu[0]:F2}..{cpu[^1]:F2} bytes={bytes[4]} fingerprint={fingerprint}"));
+                    $"[ATTACH-MEASURE] {size}x64 {layout} {operation} n={offers} batch={passes} cpuMs={(cpu[4] + cpu[5]) / 2:F2} range={cpu[0]:F2}..{cpu[^1]:F2} bytes={bytes[4]} fingerprint={fingerprint}"));
             }
         }
     }

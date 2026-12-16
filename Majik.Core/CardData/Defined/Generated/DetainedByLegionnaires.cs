@@ -16,6 +16,6 @@ public static partial class DetainedByLegionnaires
 
     public static CardDefinition Definition { get; } = CardDefinition.Enchantment(CardName, "{1}{W}")
         .WithSubtypes(CardSubtype.Aura)
-        .WithAbility(new EnchantCreatureFamily.EnchantCreatureDef() with { SourceParagraph = new FaceParagraph(1, "Enchant creature") })
-        .WithAbility(RuleEffects.StaticCombatRestrictions(Selector.AttachedToMatching(ObjectFilter.Is(CardType.Creature)), CombatRestriction.CannotAttack, CombatRestriction.CannotBlock) with { SourceParagraph = new FaceParagraph(2, "Enchanted creature can't attack or block.") });
+        .WithAbility(new EnchantCreatureFamily.EnchantCreatureDef())
+        .WithAbility(RuleEffects.StaticCombatRestrictions(Selector.AttachedToMatching(ObjectFilter.Is(CardType.Creature)), CombatRestriction.CannotAttack, CombatRestriction.CannotBlock));
 }

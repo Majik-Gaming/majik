@@ -15,6 +15,6 @@ public static partial class Seeker
 
     public static CardDefinition Definition { get; } = CardDefinition.Enchantment(CardName, "{2}{W}{W}")
         .WithSubtypes(CardSubtype.Aura)
-        .WithAbility(new EnchantCreatureFamily.EnchantCreatureDef() with { SourceParagraph = new FaceParagraph(1, "Enchant creature") })
-        .WithAbility(RuleEffects.CantBeBlockedExceptBy(Selector.AttachedToMatching(ObjectFilter.Is(CardType.Creature)), ((ObjectFilter.Is(CardType.Creature) & ObjectFilter.Is(CardType.Artifact)) | (ObjectFilter.Is(CardType.Creature) & ObjectFilter.Is(ManaColor.White)))) with { SourceParagraph = new FaceParagraph(2, "Enchanted creature can't be blocked except by artifact creatures and/or white creatures.") });
+        .WithAbility(new EnchantCreatureFamily.EnchantCreatureDef())
+        .WithAbility(RuleEffects.CantBeBlockedExceptBy(Selector.AttachedToMatching(ObjectFilter.Is(CardType.Creature)), ((ObjectFilter.Is(CardType.Creature) & ObjectFilter.Is(CardType.Artifact)) | (ObjectFilter.Is(CardType.Creature) & ObjectFilter.Is(ManaColor.White)))));
 }

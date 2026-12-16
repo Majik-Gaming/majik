@@ -216,4 +216,12 @@ public sealed class StaticCombatRestrictionProofTests(ITestOutputHelper output)
     [InlineData("Create a token with \"Creatures can't block.\"")]
     public void ReaderRefusesNearMisses(string text) =>
         Assert.Null(Family.Read(new CardEntity { Name = "Fixture", TypeLine = "Enchantment" }, text));
+
+    [Theory]
+    [InlineData("Enchanted creature can't block this turn.")]
+    [InlineData("Enchanted creature can't be blocked except by Walls unless its controller pays {1}.")]
+    [InlineData("Enchanted creature can't be blocked except by white creatures and artifact creatures.")]
+    [InlineData("Enchanted creature can't be blocked except by Walls. Draw a card.")]
+    public void ReaderRefusesPartialAttachedRestrictions(string text) =>
+        Assert.Null(Family.Read(new CardEntity { Name = "Fixture", TypeLine = "Enchantment — Aura", OracleText = text }, text));
 }

@@ -16,7 +16,7 @@ public static partial class PiousInterdiction
 
     public static CardDefinition Definition { get; } = CardDefinition.Enchantment(CardName, "{3}{W}")
         .WithSubtypes(CardSubtype.Aura)
-        .WithAbility(new EnchantCreatureFamily.EnchantCreatureDef() with { SourceParagraph = new FaceParagraph(1, "Enchant creature") })
-        .WithAbility(new TriggeredAbilityDef(new TriggerDef.EntersSelf(), new EffectDef.GainLife(new QuantityDef.Fixed(2))) with { SourceParagraph = new FaceParagraph(2, "When this Aura enters, you gain 2 life.") })
-        .WithAbility(RuleEffects.StaticCombatRestrictions(Selector.AttachedToMatching(ObjectFilter.Is(CardType.Creature)), CombatRestriction.CannotAttack, CombatRestriction.CannotBlock) with { SourceParagraph = new FaceParagraph(3, "Enchanted creature can't attack or block.") });
+        .WithAbility(new EnchantCreatureFamily.EnchantCreatureDef())
+        .WithAbility(new TriggeredAbilityDef(new TriggerDef.EntersSelf(), new EffectDef.GainLife(new QuantityDef.Fixed(2))))
+        .WithAbility(RuleEffects.StaticCombatRestrictions(Selector.AttachedToMatching(ObjectFilter.Is(CardType.Creature)), CombatRestriction.CannotAttack, CombatRestriction.CannotBlock));
 }

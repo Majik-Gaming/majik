@@ -15,6 +15,6 @@ public static partial class Invisibility
 
     public static CardDefinition Definition { get; } = CardDefinition.Enchantment(CardName, "{U}{U}")
         .WithSubtypes(CardSubtype.Aura)
-        .WithAbility(new EnchantCreatureFamily.EnchantCreatureDef() with { SourceParagraph = new FaceParagraph(1, "Enchant creature") })
-        .WithAbility(RuleEffects.CantBeBlockedExceptBy(Selector.AttachedToMatching(ObjectFilter.Is(CardType.Creature)), ObjectFilter.Is(CardSubtype.Wall)) with { SourceParagraph = new FaceParagraph(2, "Enchanted creature can't be blocked except by Walls.") });
+        .WithAbility(new EnchantCreatureFamily.EnchantCreatureDef())
+        .WithAbility(RuleEffects.CantBeBlockedExceptBy(Selector.AttachedToMatching(ObjectFilter.Is(CardType.Creature)), ObjectFilter.Is(CardSubtype.Wall)));
 }

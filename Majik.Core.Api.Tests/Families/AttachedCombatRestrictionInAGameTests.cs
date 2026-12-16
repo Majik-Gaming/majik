@@ -58,6 +58,8 @@ public sealed class AttachedCombatRestrictionInAGameTests
         Assert.Null(family.Read(seeker, "Enchant creature. Draw a card."));
         Assert.Null(family.Read(seeker, "Create a token with \"Enchant creature\"."));
         Assert.Null(family.Read(EmbeddedCardRepository.Shared.GetByName("Convulsing Licid"), "Enchant creature"));
+        Assert.All(new[] { "Aqueous Form", "Captured by Lagacs", "Convulsing Licid", "Hot Soup" },
+            card => Assert.False(CardImplementation.IsPlayable(card, out _)));
     }
 
     [Theory]
@@ -227,6 +229,16 @@ public sealed class AttachedCombatRestrictionInAGameTests
         effects.Unregister(loss);
         Assert.False(BlockLegality.CanAttack(second, out _));
 
+        second.ChangeController(game.Carol);
+        second.ClearSummoningSickness();
+        Assert.False(BlockLegality.CanAttack(second, out _));
+        Assert.False(BlockLegality.CanBlock(second, attacker, effects));
+        ScenarioKit.Leave(game, source, ZoneType.Exile);
+        Assert.True(BlockLegality.CanAttack(second, out _));
+        Assert.True(BlockLegality.CanBlock(second, attacker, effects));
+        game.Services.Zones.MoveCard(source, ZoneType.Exile, ZoneType.Battlefield, auraEntry: AuraEntry.AttachedTo(second));
+        Assert.False(BlockLegality.CanAttack(second, out _));
+
         // CR 400.7, 704.5m: a returning Bear is a new object and the Aura goes to its owner's graveyard.
         ScenarioKit.Leave(game, second, ZoneType.Exile);
         await game.ResolveAsync();
@@ -237,7 +249,7 @@ public sealed class AttachedCombatRestrictionInAGameTests
     }
 
     [Fact]
-    public async Task ATargetThatStopsBeingACreaturePreventsTheAuraFromEntering()
+    public async Task AReturningCreatureDoesNotSatisfyTheAurasOriginalTarget()
     {
         using var game = new TestGame();
         var host = Put(game, game.Bob, "Grizzly Bears");
