@@ -1843,7 +1843,8 @@ half_write() { # half_write <outcome>: write_result for job "atomic", held back 
     (
         source "$here/pr-refresh.sh"
         JOBS_DIR=$JOBS J_JOB=atomic J_PR=90 J_BRANCH=j-old J_HEAD=$B2 J_MAIN=$B3
-        now() { : >"$T/write-midway"; while [[ ! -e $T/write-release ]]; do sleep 0.1; done; echo 1800000000; }
+        # Bounded: a writer that is left behind must end, not hold the suite's output open.
+        now() { : >"$T/write-midway"; for _ in $(seq 600); do [[ ! -e $T/write-release ]] || break; sleep 0.1; done; echo 1800000000; }
         write_result "$1" refreshed - "$B2" - -
     ) &
     writer=$!
