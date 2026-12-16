@@ -162,6 +162,12 @@ public sealed class TriggerProgramTests
         restored.Attack.AttackedObject.Should().Be(old);
         restored.Attack.Defender.Should().BeNull();
 
+        var original = trigger.Firing;
+        trigger.RestoreFiring(original with { PreviousMonarch = state.PlayerFor(game.Carol) });
+        var (_, foreign) = GameBuilder.BuildCopy(game.Players, game.Services.Stack);
+        foreign.StackCopyIssues.Should().ContainSingle().Which.Reasons.Should().Be(StackCopyReason.UnmappedOperand);
+        trigger.RestoreFiring(original);
+
         trigger.SetChosenTargets([[game.Bob]]);
         var (_, targeted) = GameBuilder.BuildCopy(game.Players, game.Services.Stack);
         targeted.StackCopyIssues.Should().ContainSingle().Which.Reasons.Should().Be(StackCopyReason.UnsupportedTrigger);

@@ -599,6 +599,7 @@ public sealed class FrameTriggersInAForkTests
     [InlineData("empty required slot")]
     [InlineData("too many")]
     [InlineData("stack")]
+    [InlineData("foreign card")]
     public void AStackedFrame_ReportsTargetsItCannotCarry(string choice)
     {
         using var live = Game();
@@ -608,12 +609,14 @@ public sealed class FrameTriggersInAForkTests
         if (choice == "empty required slot") ability.SetChosenTargets([[]]);
         if (choice == "too many") ability.SetChosenTargets([[card, live.Place(live.Bob, "Grizzly Bears")]]);
         if (choice == "stack") ability.SetChosenTargets([[new Majik.Core.Stack.StackEntry(ability, Guid.NewGuid())]]);
+        if (choice == "foreign card")
+            ability.SetChosenTargets([[new Creature("Visitor", "", 2, 2) { Owner = live.Carol.CloneEmpty() }]]);
         live.Services.Stack.Push(ability);
         foreach (var supplied in new[] { false, true })
         {
             var copy = Copy(live.Game, supplied);
             copy.State.StackCopyIssues.Should().ContainSingle().Which.Reasons.Should().Be(
-                choice == "stack" ? StackCopyReason.UnmappedOperand : StackCopyReason.UnsupportedTrigger);
+                choice is "stack" or "foreign card" ? StackCopyReason.UnmappedOperand : StackCopyReason.UnsupportedTrigger);
             copy.Game.Services.Stack.Count.Should().Be(0);
         }
     }
@@ -633,6 +636,10 @@ public sealed class FrameTriggersInAForkTests
         carried.ChosenTargets[0].Should().BeEmpty();
         carried.ChosenTargets[1][0].Should().BeSameAs(copy.State.PlayerFor(live.Carol));
         carried.ChosenTargets[1][1].Should().BeSameAs(copy.State.PlayerFor(live.Bob));
+        // Same id as Carol, but the player belongs to the first copy.
+        ability.SetChosenTargets([[], [copy.State.PlayerFor(live.Carol), live.Bob]]);
+        Copy(live.Game, supplied: true).State.StackCopyIssues.Should().ContainSingle().Which.Reasons
+            .Should().Be(StackCopyReason.UnmappedOperand);
         ability.SetChosenTargets([[card], [live.Alice]]);
         carried.ChosenTargets[0].Should().BeEmpty();
         carried.ChosenTargets[1].Should().HaveCount(2);

@@ -27,6 +27,17 @@ namespace Majik.Core.Tests.Simulation;
 [Trait("Category", "Guard")]
 public sealed class ACopyTakesEverySeatTests(ITestOutputHelper output)
 {
+    [Fact]
+    public void TheGraphSkipsOnlyEmptyImmutableLists()
+    {
+        using var live = Table();
+        var empty = System.Collections.Immutable.ImmutableList<Player>.Empty;
+        Assert.False(GameGraph.Of(empty).Paths.ContainsKey(empty));
+        var builder = empty.ToBuilder();
+        Assert.True(GameGraph.Of(builder).Paths.ContainsKey(builder));
+        Assert.True(GameGraph.Of(empty.Add(live.Carol)).Paths.ContainsKey(live.Carol));
+    }
+
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
@@ -90,6 +101,7 @@ public sealed class ACopyTakesEverySeatTests(ITestOutputHelper output)
         var (copy, state) = GameBuilder.BuildCopy([live.Carol, live.Alice, live.Bob],
             supplied ? live.Services.Stack : null, cards: live.Services.Cards);
 
+        RegistrationInventory.Of(copy.Services).Should().BeEquivalentTo(registered);
         Shared(copy, state, live.Game).Should().BeEmpty();
     }
 
@@ -125,8 +137,8 @@ public sealed class ACopyTakesEverySeatTests(ITestOutputHelper output)
 
     private static TestGame Table() => new(carol: new());
 
-    /// <summary>Carol has a registration in each standing store and a firing waiting; spells of
-    /// Alice and of Carol are on the stack, one aimed at the other seat's card.</summary>
+    /// <summary>Carol has a registration in each standing store and a firing waiting.
+    /// Alice's spell on the stack targets Carol's creature.</summary>
     private static async Task ArrangeAsync(TestGame live)
     {
         foreach (var player in live.Players)

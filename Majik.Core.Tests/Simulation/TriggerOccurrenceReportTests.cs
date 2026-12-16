@@ -223,6 +223,34 @@ public sealed class TriggerOccurrenceReportTests
             Waiting(2, second));
     }
 
+    [Theory] // CR 113.7a, 603.3 — a full roster cannot supply another game's source or controller.
+    [InlineData(false, false)]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    public void AForeignFiringIsReportedWaitingAndStacked(bool supplied, bool rule)
+    {
+        using var other = new TestGame(seed: 2);
+        if (rule) SpeedFiring(other);
+        else
+        {
+            var wings = (Permanent)other.Place(other.Alice, "Wings of the Guard");
+            other.Services.EventBus.Publish(new CreatureAttacksEvent(wings, other.Bob));
+        }
+        var firing = other.Services.Triggers.WaitingOrDelayed.Single();
+        using var live = Table();
+        live.Services.Triggers.EnqueuePending(firing);
+        var waiting = Copy(live, supplied);
+        waiting.State.OccurrenceIssues.Should().Equal(Waiting(0, firing, StackCopyReason.UnmappedOperand));
+        waiting.Game.Services.Triggers.PendingCount.Should().Be(0);
+
+        live.Services.Triggers.PutPendingTriggersOnStack(live.Alice);
+        var stacked = Copy(live, supplied);
+        stacked.State.StackCopyIssues.Should().Equal(new StackCopyIssue(
+            0, live.Services.Stack.TopEntryId!.Value, StackCopyKind.Trigger, StackCopyReason.UnmappedOperand));
+        stacked.Game.Services.Stack.Count.Should().Be(0);
+    }
+
     [Theory] // CR 603.3b — a copy made while the triggers of several players are being put on the stack.
     [InlineData(true)]
     [InlineData(false)]
