@@ -80,6 +80,8 @@ public sealed class PrintedActivationBindingGuardTests(ITestOutputHelper output)
         using var game = new TestGame();
         var checkedCards = 0;
         var checkedLines = 0;
+        // CR 702.122a: "Crew N" is a keyword line with an activated ability; its frame is the crew family's.
+        var crew = new CrewFamily();
         foreach (var row in EmbeddedCardRepository.Shared.Search(null, implementedOnly: false, limit: int.MaxValue))
         {
             if (row.OracleText is not { } text || ImplementedCardNames.HasRealFactory(row.Name)) continue;
@@ -87,8 +89,11 @@ public sealed class PrintedActivationBindingGuardTests(ITestOutputHelper output)
                 && OracleActivatedAbilityBinder.HasMultiplePrintedActivations(text);
             var expected = PrintedLines.Of(row)
                 .TakeWhile(p => !p.Text.StartsWith("STATION ", StringComparison.Ordinal) && !p.Text.Contains("+ |", StringComparison.Ordinal))
-                .Where(p => p.Section.Kind == SectionKind.None && !p.IsModal && p.Text.Contains(':'))
-                .Select(p => (p.Text, Frame: PumpUntilEndOfTurnFamily.ReadFrame(row, p.Text)
+                .Where(p => p.Section.Kind == SectionKind.None && !p.IsModal)
+                // A Vehicle with a "*" power or toughness that nothing defines is built without its crew ability (#4558).
+                .Select(p => int.TryParse(row.Power, out _) && int.TryParse(row.Toughness, out _) && crew.Read(row, p.Text) is { } reading
+                    ? (Text: $"Crew {reading.Parameters}", Frame: (ActivatedAbilityDef?)crew.Define(reading)!.Value[0])
+                    : (p.Text, Frame: !p.Text.Contains(':') ? null : PumpUntilEndOfTurnFamily.ReadFrame(row, p.Text)
                     ?? CombatRestrictionThisTurnFamily.ReadFrame(row, p.Text)
                     ?? AttackPermissionThisTurnFamily.ReadFrame(row, p.Text)
                     ?? (ActivatedSelfBlockingFamily.EndsWithEffect(p.Text)
@@ -104,7 +109,10 @@ public sealed class PrintedActivationBindingGuardTests(ITestOutputHelper output)
                 _ => default,
             }).Where(pair => pair.Definition is ActivatedAbilityDef)
                 .Select(pair => (pair.Item1!, Frame: (ActivatedAbilityDef?)pair.Definition));
-            actual.Should().Equal(expected, row.Name);
+            // The text build installs a keyword line's crew before the card's other activations, so each kind is compared in its own order.
+            static bool IsCrew((string, ActivatedAbilityDef? Frame) pair) => pair.Frame?.Effect is EffectDef.BecomeCrewed;
+            actual.Where(a => IsCrew(a)).Should().Equal(expected.Where(e => IsCrew(e!)), row.Name);
+            actual.Where(a => !IsCrew(a)).Should().Equal(expected.Where(e => !IsCrew(e!)), row.Name);
             checkedCards++;
             checkedLines += expected.Count;
         }
