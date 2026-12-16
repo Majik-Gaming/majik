@@ -1,0 +1,4 @@
+card	line	proved by	text
+Horror of the Dim	hash	e7509ba5c22d47d9	
+Horror of the Dim	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{B} Creature — Horror 3/4
+Horror of the Dim	1	family:self-keyword-grant({U};Hexproof)	{U}: This creature gains hexproof until end of turn.

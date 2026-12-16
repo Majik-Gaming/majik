@@ -1,0 +1,4 @@
+card	line	proved by	text
+River Merfolk	hash	ed8a7ded6391db56	
+River Merfolk	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{U}{U} Creature — Merfolk 2/1
+River Merfolk	1	family:self-keyword-grant({U};Mountainwalk)	{U}: This creature gains mountainwalk until end of turn.

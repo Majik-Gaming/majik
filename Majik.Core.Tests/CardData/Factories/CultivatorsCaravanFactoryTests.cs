@@ -104,6 +104,7 @@ public class CultivatorsCaravanFactoryTests
     public void CultivatorsCaravan_GreenActivation_AddsGreen_AndTapsSelf()
     {
         var c = (Artifact)NamedCardFactory.Create("Cultivator's Caravan", _alice);
+        c.Owner!.Zones.Battlefield.AddCard(c);
         // CR 302.6 — summoning sickness binds creatures only, and an uncrewed
         // Vehicle is not one.
         var green = c.Abilities.OfType<ManaAbility>()

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Advanced Hoverguard	hash	dc7b34785e9750cf	
+Advanced Hoverguard	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U} Creature — Drone 2/2
+Advanced Hoverguard	1	family:combat-keyword(flying)	Flying
+Advanced Hoverguard	2	family:self-keyword-grant({U};Shroud)	{U}: This creature gains shroud until end of turn.

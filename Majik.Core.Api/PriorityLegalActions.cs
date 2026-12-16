@@ -188,7 +188,7 @@ public static class PriorityLegalActions
 
         foreach (var permission in self.ManaPaymentPermissions)
         {
-            if (permission.Abilities.OfType<IManaAbility>().Any(SafeCanActivate))
+            if (permission.Abilities.OfType<IManaAbility>().Any(dry.CanActivateMana))
                 abilities.Add(new AbilityRefDto(permission.InstanceId, Guid.Empty, ManaKind));
         }
 
@@ -244,9 +244,10 @@ public static class PriorityLegalActions
             {
                 case IManaAbility mana:
                     // CR 605.3a — mana abilities can be activated whenever the
-                    // player has priority; ManaAbilityActivator requires the
-                    // controller and CanActivate (untapped / CR 302.6).
-                    if (!manaListed && ReferenceEquals(mana.Controller, self) && SafeCanActivate(mana))
+                    // player has priority; asked of the dry run, which judges
+                    // it as a submitted action is (permission, then
+                    // CanActivate: untapped / CR 302.6).
+                    if (!manaListed && dry.CanActivateMana(mana))
                     {
                         into.Add(new AbilityRefDto(permanent.InstanceId, Guid.Empty, ManaKind));
                         manaListed = true;
@@ -269,12 +270,6 @@ public static class PriorityLegalActions
             if (why is null) into.Add(new AbilityRefDto(permanent.InstanceId, id, kind));
             else unavailable.Add(new UnavailableAbilityDto(permanent.InstanceId, id, kind, why));
         }
-    }
-
-    private static bool SafeCanActivate(IManaAbility mana)
-    {
-        try { return mana.CanActivate(); }
-        catch (InvalidOperationException) { return false; }
     }
 
     /// <summary>

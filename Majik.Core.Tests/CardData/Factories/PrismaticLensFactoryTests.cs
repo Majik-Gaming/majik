@@ -132,6 +132,7 @@ public class PrismaticLensFactoryTests
     public void PrismaticLens_ColorlessActivation_AddsOneColorless_AndTapsSelf()
     {
         var lens = (Artifact)NamedCardFactory.Create("Prismatic Lens", _alice);
+        lens.Owner!.Zones.Battlefield.AddCard(lens);
         var colorless = lens.Abilities.OfType<ManaAbility>()
             .Single(a => a.ManaGenerated.Generic == 1 && a.ManaGenerated.TotalValue == 1);
         var activator = new ManaAbilityActivator();
@@ -184,6 +185,7 @@ public class PrismaticLensFactoryTests
     public void PrismaticLens_BlueActivation_PaysOneGeneric_TapsSelf_AndAddsBlue()
     {
         var lens = (Artifact)NamedCardFactory.Create("Prismatic Lens", _alice);
+        lens.Owner!.Zones.Battlefield.AddCard(lens);
         _alice.AddManaToPool(ManaCost.Parse("1"));
         var blue = lens.Abilities.OfType<ManaAbility>()
             .Single(a => a.ManaGenerated.Blue == 1);
@@ -208,6 +210,7 @@ public class PrismaticLensFactoryTests
     public void PrismaticLens_NoAbilityCanActivate_WhenTapped()
     {
         var lens = (Artifact)NamedCardFactory.Create("Prismatic Lens", _alice);
+        lens.Owner!.Zones.Battlefield.AddCard(lens);
         // Plenty of mana so any rejection is solely from the tap state.
         _alice.AddManaToPool(ManaCost.Parse("5"));
         var colorless = lens.Abilities.OfType<ManaAbility>()

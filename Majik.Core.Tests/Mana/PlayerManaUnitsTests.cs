@@ -64,6 +64,7 @@ public class PlayerManaUnitsTests
         // CR 106.3 — mana is produced by a mana ability; its source is the ability's.
         var alice = _game.Alice;
         var (land, ability) = Source(alice, "RR");
+        land.AddAbility(ability);
         _game.Place(alice, land, Majik.Core.Zones.ZoneType.Battlefield);
 
         new ManaAbilityActivator().ActivateManaAbility(ability, alice);

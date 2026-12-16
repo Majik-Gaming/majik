@@ -82,9 +82,7 @@ public static class EffectiveManaAbilities
         // CR 613.1f — what the permanent has lost, asked of the service its types are read from.
         var loss = layers.LossOf(permanent);
 
-        // Only lands are subject to the CR 305.6 retyping override. And a permanent that has
-        // lost all abilities has no mana ability a land type gives either (CR 613.1f, 613.1d).
-        if (!CurrentTypes.HasType(permanent, CardType.Land) || loss?.RemovesAll == true)
+        if (!MayHaveTypeAbilities(permanent, loss))
             return Listed(permanent, loss);
 
         // The printed side of the comparison: CR 305.6 gives a mana ability
@@ -152,6 +150,20 @@ public static class EffectiveManaAbilities
         return synthesized.ToList();
     }
 
+    /// <summary>
+    /// CR 305.6 — whether <paramref name="permanent"/> has the mana ability of the basic land type
+    /// <paramref name="basic"/> now: it is a land that has not lost all abilities and has that type after the
+    /// layers. The type line is settled in layer 4 (CR 613.1d). Read it from the cache here because the
+    /// priority offer asks for each source and a full Compute copies the characteristics even on a cache hit.
+    /// </summary>
+    internal static bool Gives(Permanent permanent, ContinuousEffectsService layers, CardSubtype basic) =>
+        MayHaveTypeAbilities(permanent, layers.LossOf(permanent)) && layers.EffectiveSubtypes(permanent).Contains(basic);
+
+    // Only lands are subject to the CR 305.6 retyping override. And a permanent that has
+    // lost all abilities has no mana ability a land type gives either (CR 613.1f, 613.1d).
+    private static bool MayHaveTypeAbilities(Permanent permanent, AbilityLoss? loss) =>
+        CurrentTypes.HasType(permanent, CardType.Land) && loss?.RemovesAll != true;
+
     /// <summary>The mana abilities on <paramref name="permanent"/> that <paramref name="loss"/> leaves.</summary>
     private static List<IManaAbility> Listed(Permanent permanent, AbilityLoss? loss)
     {
@@ -165,6 +177,6 @@ public static class EffectiveManaAbilities
     internal static ManaAbility BuildBasicMana(Permanent source, Player controller, CardSubtype basic)
     {
         var color = BasicLandManaColors.Map[basic];
-        return new ManaAbility(source, controller, ManaCost.Parse(color));
+        return new ManaAbility(source, controller, ManaCost.Parse(color)) { GivenBy = basic };
     }
 }

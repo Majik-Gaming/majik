@@ -54,7 +54,16 @@ public sealed class SelfKeywordGrantFamilyTests
     [InlineData("Haste")]
     [InlineData("Trample")]
     [InlineData("Lifelink")]
-    public void ReadsEachPlainKeywordTheFamilyOwnsInItsPrintedSpelling(string keyword)
+    [InlineData("Shroud")]
+    [InlineData("Hexproof")]
+    [InlineData("Indestructible")]
+    [InlineData("Shadow")]
+    [InlineData("Fear")]
+    [InlineData("Islandwalk")]
+    [InlineData("Mountainwalk")]
+    [InlineData("Infect")]
+    [InlineData("Protection from red")]
+    public void ReadsEachKeywordTheFamilyOwnsInItsPrintedSpelling(string keyword)
     {
         var text = $"{{1}}{{R/W}}: This creature gains {keyword.ToLowerInvariant()} until end of turn.";
         var reading = new LineReading("self-keyword-grant", "{1}{R/W};" + keyword, "This creature");
@@ -124,14 +133,11 @@ public sealed class SelfKeywordGrantFamilyTests
     [InlineData("This creature gains “flying” until end of turn.")]
     [InlineData("Creatures you control gain flying until end of turn.")]
     [InlineData("This creature gains flying until end of turn if you control a Mountain.")]
-    [InlineData("This creature gains hexproof until end of turn.")]
-    [InlineData("This creature gains shroud until end of turn.")]
-    [InlineData("This creature gains indestructible until end of turn.")]
-    [InlineData("This creature gains shadow until end of turn.")]
-    [InlineData("This creature gains fear until end of turn.")]
-    [InlineData("This creature gains infect until end of turn.")]
-    [InlineData("This creature gains islandwalk until end of turn.")]
-    [InlineData("This creature gains protection from red until end of turn.")]
+    [InlineData("This creature gains protection from white until end of turn.")]
+    [InlineData("This creature gains protection from a color of your choice until end of turn.")]
+    [InlineData("This creature gains hexproof from red until end of turn.")]
+    [InlineData("This creature gains swampwalk until end of turn.")]
+    [InlineData("Transform this creature.")]
     [InlineData("This creature gains bushido 1 until end of turn.")]
     [InlineData("This creature gains ward {2} until end of turn.")]
     [InlineData("This creature gains banding until end of turn.")]

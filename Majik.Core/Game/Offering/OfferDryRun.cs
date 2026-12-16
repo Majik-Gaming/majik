@@ -51,6 +51,15 @@ internal sealed class OfferDryRun
     /// <inheritdoc cref="WhyNotActivate(IActivatedAbility)"/>
     public string? WhyNotActivate(LoyaltyAbility ability) => WhyNot(Activatable.Of(ability));
 
+    /// <summary>CR 605.3a — whether the player could activate the mana ability now: the permission to begin
+    /// and its own gates, as a submitted action is judged (<see cref="Services.ManaAbilityActivator.Allows"/>).
+    /// A gate that throws leaves it unlisted.</summary>
+    public bool CanActivateMana(IManaAbility ability)
+    {
+        try { return Services.ManaAbilityActivator.Allows(ability, _self); }
+        catch (InvalidOperationException) { return false; }
+    }
+
     private string? WhyNot(Activatable what) =>
         ProposalPipeline.DryRun(
             ActivationPipeline.Stages,

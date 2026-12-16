@@ -92,8 +92,9 @@ public sealed class ReversedProposalInvariant : IInvariant
 }
 
 /// <summary>
-/// CR 602.2 — an ability that went on the stack was activated by the player who might activate it as
-/// the activation began. Control may change while the costs are paid (CR 601.5).
+/// CR 602.2, 605.3a — an ability that went on the stack, or a mana ability that was activated, was activated
+/// by the player who might activate it as the activation began. Control may change while the costs are paid
+/// (CR 601.5).
 /// </summary>
 public sealed class ActivationPermissionInvariant : IInvariant
 {
@@ -104,7 +105,8 @@ public sealed class ActivationPermissionInvariant : IInvariant
     public IEnumerable<Finding> Check(InvariantContext game)
     {
         if (game.CompletedAction is not { Announced: true, Card: { } source } taken
-            || taken.Action is not (PriorityAction.ActivateAbility or PriorityAction.ActivateLoyaltyAbility)
+            || taken.Action is not (PriorityAction.ActivateAbility or PriorityAction.ActivateLoyaltyAbility
+                or PriorityAction.ActivateManaAbility)
             || ReferenceEquals(taken.Actor, taken.ActivatorBefore)) yield break;
 
         yield return new("activation without permission", $"{source.InstanceId} turn {taken.Turn}",

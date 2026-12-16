@@ -84,7 +84,11 @@ public static class SimianSpiritGuideFactory
             manaGenerated: ManaCost.Parse("R"),
             canActivateCheck: ManaRead.Cost(() => abilitySource.Zone == ZoneType.Hand),
             additionalCostPayer: ManaAbilityCosts.Declared(new ManaAbilityCost(Other: "Exiles it from your hand"), _ => ExileFromHand(abilitySource)),
-            tapsAsCost: false));
+            tapsAsCost: false)
+        {
+            // CR 113.6 — the ability works from the hand, not the battlefield.
+            ActivatedFrom = ZoneType.Hand,
+        });
 
         return guide;
     }

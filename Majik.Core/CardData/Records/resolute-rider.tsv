@@ -1,0 +1,5 @@
+card	line	proved by	text
+Resolute Rider	hash	181f5adeebd8c89f	
+Resolute Rider	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W/B}{W/B}{W/B}{W/B} Creature — Human Knight 4/2
+Resolute Rider	1	family:self-keyword-grant({W/B}{W/B};Lifelink)	{W/B}{W/B}: This creature gains lifelink until end of turn.
+Resolute Rider	2	family:self-keyword-grant({W/B}{W/B}{W/B};Indestructible)	{W/B}{W/B}{W/B}: This creature gains indestructible until end of turn.
