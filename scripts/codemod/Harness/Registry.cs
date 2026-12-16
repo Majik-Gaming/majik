@@ -26,5 +26,6 @@ public static class Registry
         new AttachActivationFixtures(),
         new PlaceManaSourceFixtures(),
         new DepartureCases(),
+        new CombatDamageAmount(),
     ];
 }

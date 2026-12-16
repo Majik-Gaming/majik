@@ -588,6 +588,9 @@ public abstract record RuleChange
     /// <summary>CR 702.3b — the affected creature can attack as though it didn't have defender.</summary>
     internal sealed record AttacksAsThoughNoDefender : RuleChange;
 
+    /// <summary>CR 510.1a — the affected creature assigns combat damage equal to its toughness.</summary>
+    internal sealed record AssignsByToughness : RuleChange;
+
     /// <summary>CR 602.5, 605.1a — activated abilities can't be activated.</summary>
     internal sealed record CantActivate(bool ExcludesManaAbilities) : RuleChange;
 

@@ -27,6 +27,7 @@ public static class RuleEffects
     private static readonly RuleChange CantBlock = new RuleChange.CantBlock();
     private static readonly RuleChange CantBeBlocked = new RuleChange.CantBeBlocked();
     private static readonly RuleChange CantCrew = new RuleChange.CantCrew();
+    private static readonly RuleChange ByToughness = new RuleChange.AssignsByToughness();
     private static readonly RuleChange NoDefender = new RuleChange.AttacksAsThoughNoDefender();
     private static readonly RuleBinding SelectorBinding = new(UsesSelector: true);
 
@@ -243,7 +244,7 @@ public static class RuleEffects
 
     /// <summary>CR 508.1c, 611.2 — this object can't attack a matching defender this turn.</summary>
     internal static DefinedEffect ForbidsAttackThisTurn(Permanent target, AttackedKinds attacked, ObjectFilter when) =>
-        AttackRuleThisTurn(target, AttackProhibition(attacked, when));
+        CombatRuleThisTurn(target, AttackProhibition(attacked, when));
 
     /// <summary>CR 702.3b, 611.3 — the selected creature may attack as though it didn't have defender.</summary>
     internal static FrameDef StaticAttacksAsThoughNoDefender(Selector affects)
@@ -254,9 +255,13 @@ public static class RuleEffects
 
     /// <summary>CR 702.3b, 611.2 — this object may attack as though it didn't have defender this turn.</summary>
     public static DefinedEffect AttacksAsThoughNoDefenderThisTurn(Permanent target) =>
-        AttackRuleThisTurn(target, NoDefender);
+        CombatRuleThisTurn(target, NoDefender);
 
-    private static DefinedEffect AttackRuleThisTurn(Permanent target, RuleChange change)
+    /// <summary>CR 510.1a, 611.2 — this object assigns combat damage equal to its toughness this turn.</summary>
+    public static DefinedEffect AssignsByToughnessThisTurn(Permanent target) =>
+        CombatRuleThisTurn(target, ByToughness);
+
+    private static DefinedEffect CombatRuleThisTurn(Permanent target, RuleChange change)
     {
         ArgumentNullException.ThrowIfNull(target);
         return Created(change, target, untilEndOfTurn: true, new RuleBinding(), fromItself: true, whileOnBattlefield: true);
@@ -288,8 +293,17 @@ public static class RuleEffects
     /// </summary>
     internal static FrameDef StaticCombatRestrictions(Selector affects, params CombatRestriction[] restrictions)
     {
+        return SelectedCombatRules(affects, restrictions.Select(ChangeFor).ToArray());
+    }
+
+    /// <summary>CR 510.1a, 611.3 — the selected creatures assign combat damage equal to their toughness.</summary>
+    internal static StaticCombatRule StaticAssignsByToughness(Selector affects) =>
+        SelectedCombatRules(affects, ByToughness);
+
+    private static StaticCombatRule SelectedCombatRules(Selector affects, params RuleChange[] changes)
+    {
         ValidateStaticSelector(affects);
-        return new StaticCombatRule(affects, Seq.Of(restrictions.Select(ChangeFor).ToArray()));
+        return new StaticCombatRule(affects, Seq.Of(changes));
     }
 
     internal sealed record StaticCombatRule(Selector Affects, Seq<RuleChange> Changes) : FrameDef

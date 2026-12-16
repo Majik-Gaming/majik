@@ -1,0 +1,13 @@
+namespace Majik.Bot.Combat;
+
+class CombatSearch
+{
+    int ProjectCombatGreedy(Permanent attacker, Permanent blocker)
+    {
+        if (blocker.GetEffectivePower() >= attacker.GetEffectiveToughness())
+            return attacker.GetEffectivePower() + attacker.GetEffectiveToughness();
+        return attacker.GetEffectivePower();
+    }
+
+    int PrintedPower(Permanent creature) => creature.GetEffectivePower();
+}
