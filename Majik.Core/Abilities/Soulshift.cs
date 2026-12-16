@@ -4,6 +4,7 @@ using Majik.Core.Players;
 using Majik.Core.Players.Agents;
 using Majik.Core.Rules;
 using Majik.Core.Targeting;
+using Majik.Core.Simulation;
 using Majik.Core.Zones;
 
 namespace Majik.Core.Abilities;
@@ -12,8 +13,11 @@ namespace Majik.Core.Abilities;
 internal static class Soulshift
 {
     internal const string Keyword = "Soulshift";
+    internal static readonly OptionalTriggerPrompt Prompt = new("Return the chosen Spirit card to your hand?", BotIntent.CardAdvantage);
 
-    internal static TriggeredAbility Build(Permanent bearer, Player controller, int value)
+    internal static TriggeredAbility Build(Permanent bearer, Player controller, int value) => Build(bearer, controller, value, restored: null);
+
+    internal static TriggeredAbility Build(Permanent bearer, Player controller, int value, TriggerIdentity? restored)
     {
         var target = TargetSpec.Matching($"target Spirit card with mana value {value} or less in your graveyard",
             value, static (view, limit) => view.Viewer.Zones.Graveyard.CardsView
@@ -21,15 +25,15 @@ internal static class Soulshift
                     && SpellManaValue.Of(card) <= limit)
                 .ToArray());
 
-        return new TriggeredAbility(bearer, controller, ThisLeavesTheBattlefield.Dies,
+        return new TriggeredAbility(restored, bearer, controller, ThisLeavesTheBattlefield.Dies,
             effects: [new Effect($"{bearer.Name}: Soulshift {value}", ReturnSpirit)],
             activeZones: [ZoneType.Battlefield],
             targetRequests: [TargetRequest.For(target, BotIntent.CardAdvantage)],
-            optionalPrompt: new OptionalTriggerPrompt("Return the chosen Spirit card to your hand?", BotIntent.CardAdvantage))
+            optionalPrompt: Prompt)
         {
             KeywordName = Keyword,
             KeywordValue = value,
-            RebindStackEntry = true,
+            Program = TriggerProgram.OfKeyword(Keyword, value),
         };
     }
 

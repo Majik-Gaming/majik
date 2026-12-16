@@ -2,6 +2,9 @@ using Majik.Core.Abilities;
 using Majik.Core.CardData;
 using Majik.Core.Cards;
 using Majik.Core.Domain.DomainEvents;
+using Majik.Core.Costs;
+using Majik.Core.Simulation;
+using Majik.Core.ValueObjects;
 using Majik.Core.Effects;
 using Majik.Core.Players;
 using Majik.Core.Stack;
@@ -82,7 +85,10 @@ public static class WardTriggerWiring
         WardEffect ward,
         Player owner,
         WardTriggerKind kind = WardTriggerKind.SpellOrAbility,
-        Majik.Core.Stack.Stack? stackFallback = null)
+        Majik.Core.Stack.Stack? stackFallback = null) => Build(ward, owner, kind, stackFallback, restored: null);
+
+    internal static TriggeredAbility Build(WardEffect ward, Player owner, WardTriggerKind kind,
+        Majik.Core.Stack.Stack? stackFallback, TriggerIdentity? restored)
     {
         ArgumentNullException.ThrowIfNull(ward);
         ArgumentNullException.ThrowIfNull(owner);
@@ -145,12 +151,28 @@ public static class WardTriggerWiring
             });
 
         return new TriggeredAbility(
-            source: permanent,
+            restored, source: permanent,
             controller: owner,
             condition: condition,
             effects: new IEffect[] { counterEffect },
-            activeZones: new[] { ZoneType.Battlefield }) { KeywordName = "Ward" };
+            activeZones: [ZoneType.Battlefield])
+        {
+            KeywordName = "Ward",
+            Program = stackFallback is null ? ProgramFor(ward, kind) : null,
+        };
     }
+
+    private static TriggerProgram? ProgramFor(WardEffect ward, WardTriggerKind kind) => ward.PaymentCost switch
+    {
+        ManaCostCost mana => new TriggerProgram.WardProgram(kind, WardPayment.Mana, Mana: mana.Cost),
+        PayLifeCost life => new TriggerProgram.WardProgram(kind, WardPayment.Life, Amount: life.Amount),
+        DiscardACardCost => new TriggerProgram.WardProgram(kind, WardPayment.Discard),
+        SacrificeFilteredCost sacrifice when sacrifice.IsNonlandSacrificeOf(ward.Source)
+            => new TriggerProgram.WardProgram(kind, WardPayment.SacrificeNonland, Amount: sacrifice.SacrificeCount),
+        _ => null,
+    };
+
+    internal enum WardPayment { Mana, Life, Discard, SacrificeNonland }
 
     /// <summary>
     /// Build the ward trigger AND attach it to the warded permanent + register

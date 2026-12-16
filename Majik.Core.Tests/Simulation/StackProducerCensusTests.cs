@@ -3,6 +3,7 @@ using FluentAssertions;
 using Majik.Core.Abilities;
 using Majik.Core.CardData;
 using Majik.Core.Cards;
+using Majik.Core.Simulation;
 using Majik.TestSupport;
 using Xunit;
 using Xunit.Abstractions;
@@ -27,6 +28,7 @@ public sealed class StackProducerCensusTests(ITestOutputHelper output)
         var route = select.ReturnType.GetProperty("Route")!;
         var counts = new Dictionary<string, (int Cards, int ActivatedCards, int Activations, int TriggeredCards, int Triggers)>();
 
+        var keywordOrigins = new SortedDictionary<string, (int Cards, int Firings)>(StringComparer.Ordinal);
         foreach (var row in cards.Search(null, false, int.MaxValue))
         {
             var built = DeckCardBuilder.Build(row.Name, game.Alice, cards, services.Replacements, services.Effects,
@@ -36,6 +38,19 @@ public sealed class StackProducerCensusTests(ITestOutputHelper output)
                     LandsBuiltByDefinition.BuiltFromTextOnThisFlow]))!.ToString()!;
             int activated = built.Abilities.OfType<IActivatedAbility>().Count();
             int triggered = built.Abilities.OfType<ITriggeredAbility>().Count();
+            if (built is Card concrete)
+                foreach (var origin in concrete.AbilitiesOfEveryFace.OfType<TriggeredAbility>()
+                    .Select(a => a.Program switch
+                    {
+                        TriggerProgram.KeywordProgram program => program.Keyword,
+                        TriggerProgram.WardProgram => "Ward",
+                        _ => null,
+                    }).OfType<string>().GroupBy(keyword => keyword, StringComparer.Ordinal))
+                {
+                    var total = keywordOrigins.GetValueOrDefault(origin.Key);
+                    keywordOrigins[origin.Key] = (total.Cards + 1, total.Firings + origin.Count());
+                }
+
             var n = counts.GetValueOrDefault(key);
             counts[key] = (n.Cards + 1, n.ActivatedCards + (activated > 0 ? 1 : 0), n.Activations + activated,
                 n.TriggeredCards + (triggered > 0 ? 1 : 0), n.Triggers + triggered);
@@ -45,5 +60,7 @@ public sealed class StackProducerCensusTests(ITestOutputHelper output)
         foreach (var (key, n) in counts.OrderBy(pair => pair.Key, StringComparer.Ordinal))
             output.WriteLine($"[FORK-CENSUS] {key}: {n.Cards} cards, {n.ActivatedCards}/{n.Activations} activated, {n.TriggeredCards}/{n.Triggers} triggered");
         output.WriteLine($"[FORK-CENSUS] {counts.Values.Sum(n => n.Cards)} total cards");
+        foreach (var (keyword, n) in keywordOrigins)
+            output.WriteLine($"[FORK-KEYWORDS] {keyword}: {n.Cards} cards, {n.Firings} abilities");
     }
 }
