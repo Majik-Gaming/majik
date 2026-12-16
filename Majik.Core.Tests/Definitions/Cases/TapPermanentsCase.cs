@@ -1,0 +1,27 @@
+using Majik.Core.Definitions;
+
+namespace Majik.Core.Tests.Definitions.Cases;
+
+/// <summary>The example of <see cref="CostDef.TapPermanents"/> (#6325).</summary>
+internal sealed class CostDefTapPermanentsCase : RecordCase<CostDef.TapPermanents>
+{
+    protected override CostDef.TapPermanents Make() => new(2, "artifacts and/or creatures");
+
+    internal override IEnumerable<object> Different() =>
+    [
+        new CostDef.TapPermanents(3, "artifacts and/or creatures"),
+        new CostDef.TapPermanents(2, "creatures"),
+        new CostDef.TapPermanents(2, "artifacts and/or creatures", excludeSource: true),
+    ];
+
+    // A count the card cannot print in words, a number the noun does not agree with, and a word that names nothing.
+    internal override IEnumerable<Action> Refused() =>
+    [
+        () => _ = new CostDef.TapPermanents(0, "creatures"),
+        () => _ = new CostDef.TapPermanents(11, "creatures"),
+        () => _ = new CostDef.TapPermanents(1, "creatures"),
+        () => _ = new CostDef.TapPermanents(2, "creature"),
+        () => _ = new CostDef.TapPermanents(1, "thing"),
+        () => _ = new CostDef.TapPermanents(1, " "),
+    ];
+}

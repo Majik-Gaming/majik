@@ -235,7 +235,7 @@ public sealed partial class CombatRestrictionThisTurnFamily : WholeLineFamily, I
         var costs = new List<string>(frame.Costs.Count);
         foreach (var cost in frame.Costs)
         {
-            if (WriteCost(cost, cardName, namespaces) is not { } source) return null;
+            if (ActivationCostSource.Write(cost, cardName, namespaces) is not { } source) return null;
             costs.Add(source);
         }
 
@@ -261,7 +261,8 @@ public sealed partial class CombatRestrictionThisTurnFamily : WholeLineFamily, I
         return AbilitySourceCall.Needing(call, [.. namespaces]);
     }
 
-    private static string? WriteSubject(Affected who, string cardName)
+    /// <summary>The definition source of an effect's subject; null when a generated file would hold rules text.</summary>
+    internal static string? WriteSubject(Affected who, string cardName)
     {
         if (who is Affected.Target { Slot: 0, JoinedSource: null } target)
             return target.Distributive ? "new Affected.Target(0, Distributive: true)" : "new Affected.Target(0)";
@@ -271,28 +272,6 @@ public sealed partial class CombatRestrictionThisTurnFamily : WholeLineFamily, I
         // A generated file holds no rules text: besides "this creature", only the card's own name is written.
         return self.PrintedReference is { } reference && cardName.StartsWith(reference, StringComparison.Ordinal)
             ? $"new Affected.ThisObject({DefinitionLiterals.SelfReference(reference, cardName)})"
-            : null;
-    }
-
-    private static string? WriteCost(CostDef cost, string cardName, SortedSet<string> namespaces)
-    {
-        if (cost is CostDef.Mana mana) return $"new CostDef.Mana({DefinitionLiterals.Literal(mana.Cost)})";
-        if (cost is CostDef.TapSelf) return "new CostDef.TapSelf()";
-        if (cost is CostDef.SacrificeSelf self) return WriteSacrificeSelf(self, cardName);
-        if (cost is CostDef.Discard { Count: 1, Filter: null, Group: null }) return "new CostDef.Discard(1)";
-        if (cost is not CostDef.Sacrifice { Count: 1, Group: null } other
-            || TargetSpecSource.WriteFilter(other.Filter) is not { } filter) return null;
-        namespaces.UnionWith(["Majik.Core.Targeting", "Majik.Core.Cards.Types", .. TargetSpecSource.NamespacesOf(filter)]);
-        return $"new CostDef.Sacrifice({filter}, 1, {DefinitionLiterals.Literal(other.Noun)})";
-    }
-
-    private static string? WriteSacrificeSelf(CostDef.SacrificeSelf self, string cardName)
-    {
-        if (self == CostDef.SacrificeSelf.ThisArtifact) return "CostDef.SacrificeSelf.ThisArtifact";
-        if (self == CostDef.SacrificeSelf.ThisCreature) return "CostDef.SacrificeSelf.ThisCreature";
-        if (self == CostDef.SacrificeSelf.ThisLand) return "CostDef.SacrificeSelf.ThisLand";
-        return self.PrintedReference is { } reference && cardName.StartsWith(reference, StringComparison.Ordinal)
-            ? $"new CostDef.SacrificeSelf({DefinitionLiterals.SelfReference(reference, cardName)})"
             : null;
     }
 

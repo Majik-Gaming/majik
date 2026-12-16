@@ -81,6 +81,9 @@ public sealed partial class AbilityRun
     /// <summary>What left the battlefield after the ability was activated: what returns is a new object (CR 400.7: persist, undying), no more the one that was affected.</summary>
     private readonly HashSet<Permanent> _left = [];
     private Card? _discarded;
+    // What a cost that taps permanents may tap, and what stands beside it that it may not (CR 602.2b, 701.26a).
+    private readonly List<Permanent> _tapPool = [];
+    private readonly List<Permanent> _tapMisses = [];
     private Snapshot? _snapshot;
 
     private ActivatedAbilityDef _tree = null!;
@@ -536,6 +539,21 @@ public sealed partial class AbilityRun
                     () => !Universe.Any(u => u.Object.Zone == ZoneType.Battlefield && yours.Eval(u.Traits)));
             }
 
+            case CostDef.TapPermanents tap:
+            {
+                // One short of what it takes, with near misses beside; then one more than it takes, so the engine asks.
+                var held = new List<Permanent>();
+                return new CostPlan(cost, true,
+                    [("one permanent short of what it taps", () =>
+                    {
+                        held.AddRange(Payers(tap).Skip(tap.Count - 1));
+                        foreach (var permanent in held) permanent.Tap();
+                        while (Payers(tap).Count() < tap.Count - 1) AddPayer(tap.Noun);
+                        MakeTapMisses(tap.Noun);
+                    }, () => held.ForEach(permanent => permanent.Untap()))],
+                    () => { while (_tapPool.Count(p => !p.IsTapped) <= tap.Count) AddPayer(tap.Noun); });
+            }
+
             case CostDef.Discard:
                 return new CostPlan(cost, true, [("no card in hand", () => { }, () => { })],
                     () => _discarded = Game.Place(You, "Grizzly Bears", ZoneType.Hand));
@@ -879,8 +897,55 @@ public sealed partial class AbilityRun
     private List<object> eligibleObjects(CostDef.Sacrifice sacrifice) =>
         [.. Universe.Where(u => u.Object.Zone == ZoneType.Battlefield && _sacrificeYours[sacrifice].Eval(u.Traits)).Select(u => (object)u.Object)];
 
+    // What the cost may tap (CR 602.2b): your untapped permanents that it names. The source is one of them unless
+    // "another" or its own {T} excludes it.
+    private IEnumerable<Permanent> Payers(CostDef.TapPermanents tap) =>
+        Game.Players.SelectMany(p => p.Zones.Battlefield.GetCards()).OfType<Permanent>()
+            .Where(p => ReferenceEquals(p.Controller, You) && !p.IsTapped && TapNouns.Names(tap.Noun, p)
+                && (!ReferenceEquals(p, Source) || !tap.ExcludeSource && !_tree.Costs.Any(c => c is CostDef.TapSelf)));
+
+    private void AddPayer(string noun) => _tapPool.Add(TapNouns.Fodder(Game, You, noun, _tapPool.Count));
+
+    // Another player's permanent of the kind, a tapped one of yours, and one of yours of another kind.
+    private void MakeTapMisses(string noun)
+    {
+        _tapMisses.Add(TapNouns.Fodder(Game, Game.Players.First(p => !ReferenceEquals(p, You)), noun, 90));
+        var tapped = TapNouns.Fodder(Game, You, noun, 91);
+        tapped.Tap();
+        _tapMisses.Add(tapped);
+        // A noun of any permanent has no other kind.
+        foreach (var other in new[] { "Howling Mine", "Forest" })
+        {
+            var card = (Permanent)Game.Place(You, other);
+            if (!TapNouns.Names(noun, card))
+            {
+                _tapMisses.Add(card);
+                break;
+            }
+
+            // It is one of the noun after all: tapped, it pays nothing.
+            card.Tap();
+        }
+    }
+
+    private void QueueTapChoice()
+    {
+        if (_playedTree!.Costs.OfType<CostDef.TapPermanents>().SingleOrDefault() is not { } played) return;
+        var printed = _tree.Costs.OfType<CostDef.TapPermanents>().Single();
+        Game.Script(You).QueueChoice(candidates =>
+        {
+            var offered = candidates.Cast<Permanent>().ToList();
+            var allowed = Payers(printed).ToList();
+            if (offered.Count != allowed.Count || offered.Except(allowed).Any())
+                Violations.Add($"the cost offers {string.Join(", ", offered.Select(p => p.Name))} and names {string.Join(", ", allowed.Select(p => p.Name))} (CR 602.2b, 118.3)");
+            // The permanents put there for the cost are taken first, so the objects the effect is checked on are left alone.
+            return [.. offered.OrderByDescending(_tapPool.Contains).Take(played.Count)];
+        });
+    }
+
     private void QueueChoices()
     {
+        QueueTapChoice();
         var actual = _playedTree!.Costs.OfType<CostDef.Sacrifice>().ToArray();
         var index = 0;
         foreach (var (sacrifice, matches) in _sacrificeMatches)

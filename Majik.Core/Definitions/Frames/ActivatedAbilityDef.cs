@@ -63,7 +63,7 @@ public sealed record ActivatedAbilityDef : FrameDef
         var labelOnly = false;
         printedLine ??= AbilitySource.PrintedLine(this, out labelOnly);
         if (MaxSpeed) printedLine = Keywords.SpeedRules.GrantedText(printedLine) ?? printedLine;
-        var cost = new CostContext(card, owner);
+        var cost = new CostContext(card, owner) { TapsSource = Costs.Any(part => part is CostDef.TapSelf) };
         var effect = Effect;
         var ability = new ActivatedAbility(
             source: card,

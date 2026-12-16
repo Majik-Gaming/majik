@@ -3,6 +3,7 @@ using Majik.Core.CardData;
 using Majik.Core.CardText;
 using Majik.Core.CardText.Families;
 using Majik.Core.Combat;
+using Majik.Core.Costs;
 using Majik.Core.Rules;
 using Majik.TestSupport;
 using Microsoft.CodeAnalysis;
@@ -45,6 +46,7 @@ public sealed class GeneratedSourceReviewGuardTests(ITestOutputHelper output)
     [InlineData("var line = $\"Flying {answer}\";", "interpolated string")]
     [InlineData("definition.WithAbility(new EquipDef(\"Equip {1}\"));", "string")]
     [InlineData("new CostDef.Sacrifice(filter, 1, \"a creature you control with power 2 or less\");", "string")]
+    [InlineData("new CostDef.TapPermanents(1, \"creature you control gets +1/+1\");", "string")]
     public void RulesTextIsRejectedEvenIfTheWriterEmitsIt(string source, string kind) =>
         Assert.Contains(UnexpectedText(source), issue => issue.Contains(kind, StringComparison.Ordinal));
 
@@ -58,6 +60,10 @@ public sealed class GeneratedSourceReviewGuardTests(ITestOutputHelper output)
     [Fact]
     public void TheNounOfASacrificeCostIsBuilderData() =>
         Assert.Empty(UnexpectedText("new CostDef.Sacrifice(filter, 1, \"an artifact\");"));
+
+    [Fact]
+    public void TheNounOfATapCostIsBuilderData() =>
+        Assert.Empty(UnexpectedText("new CostDef.TapPermanents(2, \"artifacts and/or creatures\");"));
 
     [Fact]
     public void AGrantTakesKeywordData()
@@ -106,6 +112,10 @@ public sealed class GeneratedSourceReviewGuardTests(ITestOutputHelper output)
         if (literal.Parent is ArgumentSyntax { Parent: ArgumentListSyntax { Parent: ObjectCreationExpressionSyntax created } list } noun
             && created.Type.ToString() == "CostDef.Sacrifice" && list.Arguments.IndexOf(noun) == 2)
             return Regex.IsMatch(value, "^an? [A-Za-z]+$");
+        // The noun of a tap cost likewise: words that name colors, types and subtypes, and no other.
+        if (literal.Parent is ArgumentSyntax { Parent: ArgumentListSyntax { Parent: ObjectCreationExpressionSyntax tap } taps } named
+            && tap.Type.ToString() == "CostDef.TapPermanents" && taps.Arguments.IndexOf(named) == 1)
+            return PermanentNoun.Parse(value) is not null;
         if (literal.Parent is not ArgumentSyntax { Parent: ArgumentListSyntax arguments } argument)
             return false;
         if (arguments.Parent is not InvocationExpressionSyntax { Expression: MemberAccessExpressionSyntax member })

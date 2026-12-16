@@ -26,7 +26,7 @@ namespace Majik.Core.Tests.CardData;
 /// - <see cref="NamedCardFactory"/> dispatch.
 /// - ETB trigger mints TWO 1/1 flying Thopter artifact creature tokens.
 /// - "Tap two untapped artifacts" activated ability shape
-///   (<see cref="TapTwoUntappedArtifactsCost"/>, single target).
+///   (the frame its printed line reads as, single target).
 /// - Cost can't be paid with fewer than two untapped artifacts.
 /// - Resolution grants the target creature CR 509.1c "can't be blocked"
 ///   until end of turn (CR 514.2 EOT expiry).
@@ -153,8 +153,8 @@ public class WhirlerRogueFactoryTests
         var card = WhirlerRogueFactory.Create(_alice);
         var activated = card.Abilities.OfType<ActivatedAbility>().Single();
 
-        var cost = activated.Costs.OfType<TapTwoUntappedArtifactsCost>().Single();
-        cost.Count.Should().Be(2, "Tap two untapped artifacts you control");
+        var cost = activated.Costs.OfType<ITapChoiceCost>().Single();
+        cost.Requirement.Count.Should().Be(2, "Tap two untapped artifacts you control");
     }
 
     [Fact]

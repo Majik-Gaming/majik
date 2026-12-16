@@ -1,0 +1,4 @@
+card	line	proved by	text
+Dwarven Bloodboiler	hash	874ad3a40d362b26	
+Dwarven Bloodboiler	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{R}{R}{R} Creature — Dwarf 2/2
+Dwarven Bloodboiler	1	family:tap-cost-effect(pump;Tap an untapped Dwarf you control;target creature;+2/+0)	Tap an untapped Dwarf you control: Target creature gets +2/+0 until end of turn.
