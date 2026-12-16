@@ -325,7 +325,19 @@ public class Player
     private readonly Dictionary<Counters.CounterType, int> _otherCounters = new();
 
     /// <summary>CR 704.5c — poison counters; 10+ → lose.</summary>
-    public int PoisonCounters { get; internal set; }
+    public int PoisonCounters
+    {
+        get => _poisonCounters;
+        internal set
+        {
+            if (_poisonCounters == value) return;
+            _poisonCounters = value;
+            // CR 122.1f — "poisoned" is a condition a continuous effect may read.
+            Game?.Services.Effects.BumpGeneration();
+        }
+    }
+
+    private int _poisonCounters;
 
     /// <summary>CR 704.5c — a player with this many poison counters loses.</summary>
     public const int LethalPoisonCounters = 10;

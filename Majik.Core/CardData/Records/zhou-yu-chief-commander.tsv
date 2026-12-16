@@ -1,0 +1,4 @@
+card	line	proved by	text
+Zhou Yu, Chief Commander	hash	ecee6404b943640f	
+Zhou Yu, Chief Commander	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{U}{U} Legendary Creature — Human Soldier 8/8
+Zhou Yu, Chief Commander	1	family:conditional-combat-restriction(attack-unless;defending player controls an Island)	Zhou Yu can't attack unless defending player controls an Island.

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Godhunter Octopus	hash	36745c05771a39f3	
+Godhunter Octopus	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{U} Creature — Octopus 5/5
+Godhunter Octopus	1	family:conditional-combat-restriction(attack-unless;defending player controls an enchantment or an enchanted permanent)	This creature can't attack unless defending player controls an enchantment or an enchanted permanent.
