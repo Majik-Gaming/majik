@@ -1,0 +1,4 @@
+card	line	proved by	text
+Dream Prowler	hash	d1c58d16985ac759	
+Dream Prowler	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U}{U} Creature — Illusion 1/5
+Dream Prowler	1	family:conditional-combat-restriction(unblockable-while;it's attacking alone)	This creature can't be blocked as long as it's attacking alone.

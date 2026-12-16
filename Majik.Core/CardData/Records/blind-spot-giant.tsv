@@ -1,0 +1,4 @@
+card	line	proved by	text
+Blind-Spot Giant	hash	9d4477bdffa07d05	
+Blind-Spot Giant	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Creature — Giant Warrior 4/3
+Blind-Spot Giant	1	family:conditional-combat-restriction(attack-block-unless;you control another Giant)	This creature can't attack or block unless you control another Giant.
