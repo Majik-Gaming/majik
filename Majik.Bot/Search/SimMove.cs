@@ -23,6 +23,13 @@ public sealed class SimMove
     /// <summary>Non-null when this is a Priority move.</summary>
     public PriorityAction? PriorityAction { get; }
 
+    /// <summary>For a priority move captured in a simulated game: which priority window of the
+    /// searched seat it was offered in, counted from 1 since the seat's decision before it. The
+    /// simulation is deterministic, so a replay of the same moves reaches the decision in the
+    /// same window, and need not build the offer of every window to find it. Null when that is
+    /// not known.</summary>
+    internal int? Window { get; }
+
     /// <summary>True when this move declares no attackers (pass-attack).</summary>
     public bool IsEmptyAttack => CombatPlan is { } p && p.Attackers.Count == 0;
 
@@ -48,11 +55,17 @@ public sealed class SimMove
         BlockPlan = plan;
     }
 
-    private SimMove(string key, PriorityAction action)
+    private SimMove(string key, PriorityAction action, int? window)
     {
         Key = key;
         PriorityAction = action;
+        Window = window;
     }
+
+    /// <summary>This move for a replay that does not start where its window was counted from
+    /// (a resume in the middle of a path).</summary>
+    internal SimMove WithoutWindow() =>
+        PriorityAction is { } action && Window is not null ? new SimMove(Key, action, window: null) : this;
 
     // ── Factory helpers ──────────────────────────────────────────────────────
 
@@ -133,7 +146,7 @@ public sealed class SimMove
         return null;
     }
 
-    internal static SimMove FromPriorityAction(PriorityAction action)
+    internal static SimMove FromPriorityAction(PriorityAction action, int? window = null)
     {
         var key = action switch
         {
@@ -145,7 +158,7 @@ public sealed class SimMove
             PriorityAction.TurnFaceUp up => $"TurnFaceUp:{up.Permanent.InstanceId}",
             _ => action.ToString() ?? "Unknown"
         };
-        return new SimMove(key, action);
+        return new SimMove(key, action, window);
     }
 
     /// <summary>

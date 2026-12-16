@@ -72,6 +72,10 @@ public sealed class SearchAgent : IPlayerAgent, IEntryDecisionAgent
     /// </summary>
     private readonly Queue<SimMove> _script;
 
+    /// <summary>The priority windows of this seat since its last decision
+    /// (<see cref="SimMove.Window"/>), the current one included.</summary>
+    private int _windows;
+
     // ── TCS pair ─────────────────────────────────────────────────────────────
     // _decisionReady uses RunContinuationsAsynchronously: prevents any await-
     // based consumer of NextDecisionAsync() from running its continuation
@@ -306,6 +310,7 @@ public sealed class SearchAgent : IPlayerAgent, IEntryDecisionAgent
         var decision = new SimDecision(SimDecisionKind.DeclareAttackers, moves);
 
         var chosen = await DecideAsync(decision, ct).ConfigureAwait(false);
+        _windows = 0;
 
         // Materialize the CombatPlan. The scripted plan may reference
         // creatures from a different sandbox (e.g., the Advance sandbox
@@ -431,6 +436,7 @@ public sealed class SearchAgent : IPlayerAgent, IEntryDecisionAgent
         var decision = new SimDecision(SimDecisionKind.DeclareBlockers, moves);
 
         var chosen = await DecideAsync(decision, ct).ConfigureAwait(false);
+        _windows = 0;
 
         // Materialize the BlockPlan. As with attacks (see DeclareAttackersAsync),
         // the scripted plan may reference creatures from a different sandbox —
@@ -459,12 +465,16 @@ public sealed class SearchAgent : IPlayerAgent, IEntryDecisionAgent
     /// priority ask whatever it was; after a cast that is the mid-stack
     /// re-ask, where a sorcery is rejected (CR 117.1) and treated as a pass —
     /// the move was silently wasted, so multi-window paths replayed as if
-    /// their later moves never happened.
+    /// their later moves never happened. A move that says which window it was
+    /// captured in (<see cref="SimMove.Window"/>) is consumed there without
+    /// building the offers again.
     /// </remarks>
     public async Task<PriorityAction> ChoosePriorityActionAsync(
         GameContext ctx,
         CancellationToken ct = default)
     {
+        _windows++;
+
         // If the script is non-empty:
         //   - If the next scripted move is a Priority move AND this window is
         //     substantive (capture mode would pause here), dequeue and replay it,
@@ -475,9 +485,11 @@ public sealed class SearchAgent : IPlayerAgent, IEntryDecisionAgent
         //     that capture mode would have auto-drained (no tree node here).
         if (_script.Count > 0)
         {
-            if (_script.Peek().PriorityAction != null && IsSubstantivePriorityWindow(ctx))
-                return RemapPriorityActionToSandbox(_script.Dequeue().PriorityAction!, ctx);
-            return PriorityAction.Pass;
+            if (_script.Peek() is not { PriorityAction: not null } next
+                || !(next.Window is { } window ? window == _windows : IsSubstantivePriorityWindow(ctx)))
+                return PriorityAction.Pass;
+            _windows = 0;
+            return RemapPriorityActionToSandbox(_script.Dequeue().PriorityAction!, ctx);
         }
 
         // Rollout mode: script exhausted and a rollout strategy is configured.
@@ -493,7 +505,7 @@ public sealed class SearchAgent : IPlayerAgent, IEntryDecisionAgent
         // This includes Pass + land drops + castable spells + activated abilities.
         var legalActions = LegalActionEnumerator.ForPriority(ctx, _seat);
         var moves = legalActions
-            .Select(SimMove.FromPriorityAction)
+            .Select(action => SimMove.FromPriorityAction(action, _windows))
             .ToList();
 
         // Ensure Pass is always present.
@@ -502,6 +514,8 @@ public sealed class SearchAgent : IPlayerAgent, IEntryDecisionAgent
 
         var decision = new SimDecision(SimDecisionKind.Priority, moves);
         var chosen = await DecideAsync(decision, ct).ConfigureAwait(false);
+        // A window that offers only a pass is drained: no tree node, so no decision to count from.
+        if (moves.Count > 1) _windows = 0;
 
         return chosen.PriorityAction ?? PriorityAction.Pass;
     }
