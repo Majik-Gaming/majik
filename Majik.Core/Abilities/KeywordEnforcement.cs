@@ -64,7 +64,7 @@ public static class KeywordEnforcement
         [
             "Flying", "Reach", "Trample", "Deathtouch", "Vigilance", "Haste", "Lifelink",
             "Indestructible", "Menace", "Defender", "First strike", "Double strike",
-            "Shadow", "Fear", "Islandwalk", "Swampwalk", "Wither", "Infect",
+            "Shadow", "Fear", "Islandwalk", "Swampwalk", "Wither", "Infect", "Toxic",
         ],
         [Targeting] = ["Hexproof"],
         [Timing] = ["Flash"],
@@ -110,6 +110,9 @@ public static class KeywordEnforcement
         if (!RowOf.TryGetValue(family, out var mechanism)) return null;
         var holds = mechanism switch
         {
+            // CR 702.164a: the readers add the numbers, so a marker with no number gives nothing.
+            Combat when KeywordMarkers.IsNumbered(family) => card.Abilities.OfType<KeywordAbility>()
+                .Any(k => k.Arg > 0 && string.Equals(k.Keyword, family, StringComparison.OrdinalIgnoreCase)),
             KickerCostOffered => PrintedCastCosts.Kicker(card) is not null,
             BinderTrigger => card.Abilities.OfType<TriggeredAbility>()
                 .Any(t => string.Equals(t.KeywordName, family, StringComparison.OrdinalIgnoreCase)),

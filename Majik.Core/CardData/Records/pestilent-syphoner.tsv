@@ -1,0 +1,5 @@
+card	line	proved by	text
+Pestilent Syphoner	hash	7b63ab52ce8ebd9f	
+Pestilent Syphoner	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Creature — Phyrexian Insect 1/1
+Pestilent Syphoner	1	family:combat-keyword(flying)	Flying
+Pestilent Syphoner	2	family:toxic(1)	Toxic 1

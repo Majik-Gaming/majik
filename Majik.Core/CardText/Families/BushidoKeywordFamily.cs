@@ -64,12 +64,13 @@ public sealed class BushidoKeywordFamily : WholeLineFamily, IAbilitySourceWriter
 
     // A fixed keyword value uses the same builder call for triggered and static abilities.
     AbilitySourceCall? IAbilitySourceWriter.TryWriteAbility(AbilityDef ability, string cardName) =>
-        ability is AbilityDef.Keyword { Value: >= 0 and int value } keyword && SupportsFixedKeywordValue(keyword.Name)
+        ability is AbilityDef.Keyword { Value: >= 0 and int value } keyword && SupportsFixedKeywordValue(keyword.Name, value)
             ? new AbilitySourceCall($"WithKeyword({DefinitionLiterals.Literal(keyword.Name)}, {DefinitionLiterals.Number(value)})")
             : null;
 
-    private static bool SupportsFixedKeywordValue(string name) =>
-        KeywordTriggers.RequiresValue(name) || BloodthirstReplacement.IsKeyword(name);
+    private static bool SupportsFixedKeywordValue(string name, int value) =>
+        KeywordTriggers.RequiresValue(name) || BloodthirstReplacement.IsKeyword(name)
+        || value > 0 && KeywordMarkers.IsNumbered(name);
 
     private static int[]? Values(LineReading reading)
     {
