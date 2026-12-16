@@ -135,6 +135,7 @@ if [[ $1 == --jobs-dir ]]; then
             echo "PREPARED $pr (${r[kind]}; ${r[candidate]})"
             exit 0 ;;
         --publish)
+            [[ ! -f $FAKE_GH/publish-stops-$pr ]] || kill -TERM "$(head -1 "${dir%/jobs}/pid")"
             [[ ! -f $FAKE_GH/publish-stderr-$pr ]] || cat "$FAKE_GH/publish-stderr-$pr" >&2
             if [[ -f $FAKE_GH/publish-$pr ]]; then cat "$FAKE_GH/publish-$pr"; else
                 echo "REFRESHED $pr (published $(awk -F'\t' '$1 == "candidate" { print $2 }' "$dir/$job/result"))"
@@ -3653,6 +3654,13 @@ shep --once 999
 check "a named pass of another pull request does not prepare it" test "$(prepares)" == 0
 shep --once 118
 check "a pass that names it does" test "$(prepares)" == 1
+# --wake-on-merge alone limits nothing: the watcher runs with numbers to be told about
+fresh0
+preload 118
+world "$(dr 118)"
+looked 999 OPEN
+shep --once --wake-on-merge 999
+check "a --wake-on-merge number does not keep another draft from being refreshed" test "$(prepares)" == 1
 
 # -- what the preparation says, and what is told
 fresh0
@@ -3947,6 +3955,26 @@ mkjob 354 job-live "$live_child"
 loop 3
 check "a job whose child still runs is waited for: no second preparation, no publish" test "$(prepares) $(publishes) $(discards)" == "0 0 0"
 kill "$live_child" 2>/dev/null; wait "$live_child" 2>/dev/null
+# a pass limited to another pull request leaves a finished job alone
+fresh0
+preload 356
+world "$(dr 356)"
+mkjob 356 job-kept
+mkresult 356 job-kept
+shep --once 999
+check "a pass of another pull request neither publishes nor drops the job" test "$(publishes) $(discards)" == "0 0"
+check "and its marker stays" test -f "$T/dir/drafting/356"
+# a stop that arrives during a pass starts no further preparation
+fresh0
+preload 357
+preload 358
+mkjob 357 job-first
+mkresult 357 job-first
+: >"$FAKE_GH/publish-stops-357"
+world "$(echo '['; dr 357 | sed 's/^\[//; s/\]$//'; echo ','; dr 358 | sed 's/^\[//; s/\]$//'; echo ']')"
+loop 3
+check "the publish of the first went through" test "$(publishes)" == 1
+check "and after the stop no preparation of the second starts" test "$(prepares)" == 0
 fresh0
 mkdir -p "$T/dir/jobs/orphan"
 world '[]'

@@ -2143,8 +2143,10 @@ draft_start() {
 # most one. Sets nothing for the caller but the events; 4 when GitHub refused a git call.
 drafts_step() {
     local number sha branch base status reason first marker job code=0 pair tries last in_flight=0
+    # Numbers on the command line limit the pass to them (and the ones it tracks to their
+    # merge); --wake-on-merge alone limits nothing.
     local scoped=0
-    ((${#TARGETS[@]} + ${#NAMED[@]} == 0)) || scoped=1
+    ((${#TARGETS[@]} == 0)) || scoped=1
     # The conflicts that are about to be dealt with, said once for each head and main.
     for number in $(printf '%s\n' "${!DRAFTS[@]}" | sort -n); do
         IFS=$'\x1f' read -r sha branch base status reason first <<<"${DRAFTS[$number]}"
@@ -2167,7 +2169,6 @@ drafts_step() {
             ((named)) || continue
         fi
         if draft_child_alive "$D_CHILD"; then continue; fi
-        ((STOP == 0)) || return 0
         draft_finish "$marker" || { code=$?; ((code == 4)) && return 4; }
         [[ -f $marker ]] || in_flight=0
     done
@@ -2188,11 +2189,6 @@ drafts_step() {
     for number in $(printf '%s\n' "${!DRAFTS[@]}" | sort -n); do
         IFS=$'\x1f' read -r sha branch base status reason first <<<"${DRAFTS[$number]}"
         [[ $status == go ]] || continue
-        if ((scoped)); then
-            local listed=0 t
-            for t in "${TARGETS[@]}" "${NAMED[@]}"; do [[ $t != "$number" ]] || listed=1; done
-            ((listed)) || continue
-        fi
         grep -qF "draft-wake:$number:$sha " "$STATE" 2>/dev/null && continue
         # A head that was refreshed is not refreshed again: the new head is judged on its own.
         grep -qF "draft-published:$number:$sha " "$STATE" 2>/dev/null && continue
