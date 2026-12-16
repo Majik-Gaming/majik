@@ -1,0 +1,4 @@
+card	line	proved by	text
+Vectis Agents	hash	9151305bb2cffa63	
+Vectis Agents	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U}{B} Artifact Creature — Human Rogue 4/3
+Vectis Agents	1	family:combat-restriction-this-turn(beside;activated;{U}{B}: This creature gets -2/-0 until end of turn and can't be blocked this turn.)	{U}{B}: This creature gets -2/-0 until end of turn and can't be blocked this turn.

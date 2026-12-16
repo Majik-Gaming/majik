@@ -75,6 +75,7 @@ public static class GameBuilder
             if (seats[i].Sideboard is { } sideboard) AddToSideboard(game, players[i], sideboard);
         }
 
+        game.SetUpEnds = (game.Clock as LogicalClock)?.Now ?? 0;
         foreach (var observer in setup.Options.Observers) observer.Built(game);
         return game;
     }

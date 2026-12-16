@@ -37,7 +37,8 @@ public class PartialTemplateBindsTests(ITestOutputHelper output)
     // L5 (#4623): Buccaneer's Bravado is a definition now, bound by its own SpellDef, not by a template (-1).
     // #5650: the cost clause and the existing wipe template together bind two spells (-2).
     // #5988: proliferate and basic landcycling are bound alongside spell effects.
-    private const int UnimplementedCount = 2319;
+    // #6236: five spells leave after the two partial restriction templates are retired.
+    private const int UnimplementedCount = 2314;
     // #4006: Elspeth's Smite, Lava Coil, Magma Spray, Pillar of Flame,
     // Scorching Dragonfire and Torch the Tower declare their definition (their
     // exile rider on the game's bus); their damage takes #3991's funnel (-6).
@@ -74,24 +75,45 @@ public class PartialTemplateBindsTests(ITestOutputHelper output)
             if (source == ScryfallCardFactory.SpellDefinitionSource.None) notCastable.Add(e.Name);
         }
 
-        // Nothing becomes uncastable without the owner's decision: the spells
-        // with no definition are the committed list (taken against the commit
-        // before #3889, whose losses PR 1 restored), and it only shrinks.
+        // #6236 retires the two substring restriction templates (its acceptance criteria).
+        // These cards were already refused by the game's proof gate. They need a
+        // second spell paragraph (#5399), discover, or two independent clauses (#6240).
+        string[] retiredLossyBindings = ["Blow Your House Down", "Daring Discovery", "Enter the Enigma", "Seismic Shift"];
         const string path = "Majik.Core.Tests/CardData/SpellTemplates/NotCastableSpells.txt";
-        var known = File.ReadAllLines(Path.Combine(Ratchet.RepoRoot(), path))
-            .Where(l => l.Length > 0 && !l.StartsWith('#')).ToHashSet(StringComparer.Ordinal);
-        foreach (var n in notCastable.Except(known)) output.WriteLine($"newly not castable: {n}");
-        notCastable.Except(known).Should().BeEmpty("no spell castable before may become uncastable");
+        var lines = File.ReadAllLines(Path.Combine(Ratchet.RepoRoot(), path));
+        var known = lines.Where(l => l.Length > 0 && !l.StartsWith('#')).ToHashSet(StringComparer.Ordinal);
+        var newlyNotCastable = notCastable.Except(known).ToArray();
+        foreach (var n in newlyNotCastable) output.WriteLine($"newly not castable: {n}");
+        newlyNotCastable.Except(retiredLossyBindings).Should().BeEmpty("no other castable spell may become uncastable");
         if (Environment.GetEnvironmentVariable("MAJIK_UPDATE_NOT_CASTABLE") == "1")
-            Ratchet.Prune(path, row => !notCastable.Contains(row[0]));
+        {
+            var comments = lines.TakeWhile(line => line.StartsWith('#'));
+            File.WriteAllLines(Path.Combine(Ratchet.RepoRoot(), path),
+                comments.Concat(known.Concat(newlyNotCastable).Intersect(notCastable).Order(StringComparer.Ordinal)));
+        }
+        else
+            newlyNotCastable.Should().BeEmpty("regenerate the list from the binder");
 
         var listed = PartialTemplateBinds.UnimplementedNames
             .Concat(PartialTemplateBinds.ImplementedCards.Keys)
             .Concat(PartialTemplateBinds.BuiltInDeckCards.Keys).ToList();
-        foreach (var n in listed.Except(partial)) output.WriteLine($"now bound fully or not at all: {n}");
+        var removed = listed.Except(partial).ToArray();
+        foreach (var n in removed) output.WriteLine($"now bound fully or not at all: {n}");
         foreach (var n in partial.Except(listed)) output.WriteLine($"newly partial: {n}");
-        listed.Except(partial).Should().BeEmpty("a listed spell that is bound fully, or not at all, leaves the list (shrink-only)");
+        if (Environment.GetEnvironmentVariable("MAJIK_UPDATE_PARTIAL_BINDS") == "1")
+            PruneTemplateOnlyList(removed);
+        else
+            removed.Should().BeEmpty("a listed spell that is bound fully, or not at all, leaves the list (shrink-only)");
         partial.Except(listed).Should().BeEmpty("only a listed spell is bound by a template that drops part of its text");
+    }
+
+    private static void PruneTemplateOnlyList(string[] removed)
+    {
+        var rows = removed.Where(PartialTemplateBinds.UnimplementedNames.Contains)
+            .Select(name => $"@\"{name.Replace("\"", "\"\"", StringComparison.Ordinal)}\",")
+            .ToHashSet(StringComparer.Ordinal);
+        Ratchet.Prune("Majik.Core/CardData/SpellTemplates/PartialTemplateBinds.List.cs",
+            columns => rows.Contains(columns[0].Trim()));
     }
 
     [Fact]

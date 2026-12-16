@@ -7,7 +7,10 @@ name: Merge generated tables into pull requests
 # (tools/pr-refresh.sh --rows-only). It never force-pushes, never touches a pull
 # request with any other conflict, and never checks one out: the script, the merge
 # driver and the attributes are main's, so no pull-request code runs beside the
-# token.
+# token. It leaves a draft to the watcher (tools/pr-shepherd.sh, #6178: it merges
+# main into a draft that has been quiet, and only onto the head it read) and a
+# pull request with the label hold to its holder:
+# tools/merge-rows-branches.py is the list.
 #
 # The push needs a user token: one made with GITHUB_TOKEN starts no CI or DCO run,
 # which would leave the pull request without its required checks. Repository secret
@@ -48,9 +51,10 @@ jobs:
           set -euo pipefail
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          # This repository's branches only: a fork's cannot be pushed to.
-          list=$(gh api --paginate "repos/$GITHUB_REPOSITORY/pulls?state=open&base=main&per_page=100" \
-            -q '.[] | select(.head.repo.full_name == .base.repo.full_name) | .head.ref')
+          # This repository's branches only: a fork's cannot be pushed to. Not a draft
+          # (the watcher's) and not a held one (its holder's): tools/merge-rows-branches.py.
+          list=$(gh api --paginate "repos/$GITHUB_REPOSITORY/pulls?state=open&base=main&per_page=100" |
+            python3 tools/merge-rows-branches.py)
           [[ -n $list ]] || exit 0
           mapfile -t branches <<<"$list"
           tools/pr-refresh.sh --rows-only "${branches[@]}"

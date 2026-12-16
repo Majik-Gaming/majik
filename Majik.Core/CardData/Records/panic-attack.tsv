@@ -1,0 +1,4 @@
+card	line	proved by	text
+Panic Attack	hash	0b4e433b6e1c848d	
+Panic Attack	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Sorcery
+Panic Attack	1	family:combat-restriction-this-turn(spell;Up to three target creatures can't block this turn.)	Up to three target creatures can't block this turn.

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Mugging	hash	645f7a2b2b036076	
+Mugging	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{R} Sorcery
+Mugging	1	family:combat-restriction-this-turn(beside;spell;Mugging deals 2 damage to target creature. That creature can't block this turn.)	Mugging deals 2 damage to target creature. That creature can't block this turn.

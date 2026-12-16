@@ -1,0 +1,5 @@
+card	line	proved by	text
+Kolaghan Monument	hash	7be70a1bb7a9fc54	
+Kolaghan Monument	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3} Artifact
+Kolaghan Monument	1	family:tap-for-mana(B or R)	{T}: Add {B} or {R}.
+Kolaghan Monument	2	family:artifact-animation({4}{B}{R}: This artifact becomes a 4/4 black and red Dragon artifact creature with flying until end of turn)	{4}{B}{R}: This artifact becomes a 4/4 black and red Dragon artifact creature with flying until end of turn.

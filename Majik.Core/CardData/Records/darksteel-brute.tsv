@@ -1,0 +1,5 @@
+card	line	proved by	text
+Darksteel Brute	hash	7fa161c2751a7bfa	
+Darksteel Brute	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2} Artifact
+Darksteel Brute	1	family:indestructible(this)	Indestructible
+Darksteel Brute	2	family:artifact-animation({3}: This artifact becomes a 2/2 Beast artifact creature until end of turn)	{3}: This artifact becomes a 2/2 Beast artifact creature until end of turn.

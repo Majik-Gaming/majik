@@ -435,7 +435,7 @@ public sealed class CharacteristicsInAGameTests
         // and an additional cost something to be paid with (CR 601.2f).
         var spare = text.Contains("additional cost to cast this spell, discard a card", StringComparison.Ordinal)
             ? new[] { "Wastes" } : [];
-        var fodder = text.Contains("Target creature you control fights", StringComparison.Ordinal)
+        var fodder = text.Contains("target creature you control", StringComparison.OrdinalIgnoreCase)
             || text.Contains("additional cost to cast this spell, sacrifice an artifact or creature", StringComparison.Ordinal)
             || text.Contains("Enchant creature you control", StringComparison.Ordinal)
             ? new[] { "Memnite" } : [];
