@@ -14,6 +14,7 @@ using Majik.Core.Tokens;
 using Majik.Core.ValueObjects;
 using Majik.Core.Zones;
 using Majik.Core.Targeting;
+using DefinitionsAlias = Majik.Core.Definitions;
 
 namespace Majik.Core.CardData.Definitions;
 
@@ -1438,8 +1439,9 @@ public static class CardDefRuntime
             && (types.Length == 0 || types.Any(e.LkiHasType))));
     }
 
-    internal static ICost BuildJsonCost(CostDefinition definition, ICard card) =>
-        definition switch
+    internal static ICost BuildJsonCost(CostDefinition definition, ICard card)
+    {
+        ICost cost = definition switch
         {
             ManaCostDef mana => Primitives.Costs.Mana(mana.Amount),
             RemoveCounterCostDef rc => BuildRemoveCounterCost(rc, card),
@@ -1451,6 +1453,19 @@ public static class CardDefRuntime
             _ => throw new NotSupportedException(
                 $"Cost '{definition.GetType().Name}' is not yet supported by CardDefRuntime."),
         };
+        if (ConstructionAudit.Current is { } audit)
+        {
+            DefinitionsAlias.CostDef? input = definition switch
+            {
+                ManaCostDef mana => new DefinitionsAlias.CostDef.Mana(ManaCost.Parse(mana.Amount).ToBraceString()),
+                TapSelfCostDef => new DefinitionsAlias.CostDef.TapSelf(),
+                SacrificeSelfCostDef => DefinitionsAlias.CostDef.SacrificeSelf.ThisArtifact,
+                _ => null,
+            };
+            if (input is not null) audit.RecordJsonCost(cost, input);
+        }
+        return cost;
+    }
 
     private static ICost BuildSacrificePermanentCost(SacrificePermanentCostDef def)
     {
@@ -2982,7 +2997,7 @@ public static class CardDefRuntime
         // if it is no longer a battlefield permanent at resolution. The only
         // new piece is the declarative wiring onto the pre-existing Fx.Tap
         // primitive.
-        return new Effect(
+        var effect = new Effect(
             $"{card.Name}: tap target {def.TargetFilter}",
             ctx =>
             {
@@ -2998,6 +3013,10 @@ public static class CardDefRuntime
                 }
                 return ValueTask.CompletedTask;
             });
+        if (ConstructionAudit.Current is { } audit && targetRequestIndex >= 0
+            && string.Equals(def.TargetFilter?.Trim(), "creature", StringComparison.OrdinalIgnoreCase))
+            audit.RecordJsonEffect(effect, card, new DefinitionsAlias.EffectDef.Tap(new DefinitionsAlias.Affected.Target(targetRequestIndex)));
+        return effect;
     }
 
     private static IEffect BuildDamageAndTapEachFlyerOpponentsControlEffect(
@@ -3131,11 +3150,17 @@ public static class CardDefRuntime
             rc => Fx.Mill(YouOf(rc, card, controller), amount));
     }
 
-    private static IEffect BuildDrawCardEffect(DrawCardEffectDef def, ICard card, Player controller) =>
+    private static IEffect BuildDrawCardEffect(DrawCardEffectDef def, ICard card, Player controller)
+    {
         // CR 121.1 — through Fx.DrawCardsAsync, so a draw replacement (CR 614) gets
         // each draw and a draw from an empty library is flagged (CR 704.5b);
         // drawn by the controller as it resolves.
-        Fx.ControllerDraws(card, def.Amount, $"{card.Name}: draw {def.Amount} card(s)", controller);
+        var amount = def.Amount;
+        var effect = Fx.ControllerDraws(card, amount, $"{card.Name}: draw {amount} card(s)", controller);
+        if (ConstructionAudit.Current is { } audit)
+            audit.RecordJsonEffect(effect, card, new DefinitionsAlias.EffectDef.Draw(new DefinitionsAlias.QuantityDef.Fixed(amount)));
+        return effect;
+    }
 
     private static IEffect BuildPutCounterEffect(
         PutCounterEffectDef def, ICard card, ReplacementBus? replacements, int targetRequestIndex)

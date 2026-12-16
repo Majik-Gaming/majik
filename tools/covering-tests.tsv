@@ -19,6 +19,29 @@
 # and a fixture in scripts/covering-tests-fixtures/fixtures.json, in the same pull request.
 #
 # path	project	kind	target	seconds	evidence
+Majik.Core/CardData/**	Majik.Core.Api.Tests	class	DoneRecords.ConstructedLineGuardTests	2.809	#6312: named deck construction must install every claimed typed activation
+Majik.Core/CardText/**	Majik.Core.Api.Tests	class	DoneRecords.ConstructedLineGuardTests	-	#6312: whole-line readers provide activation obligations
+Majik.Core/Definitions/**	Majik.Core.Api.Tests	class	DoneRecords.ConstructedLineGuardTests	-	#6312: frames must realize their activation obligations
+Majik.Core/Abilities/**	Majik.Core.Api.Tests	class	DoneRecords.ConstructedLineGuardTests	-	#6312: compare the live activation fields
+Majik.Core/Costs/**	Majik.Core.Api.Tests	class	DoneRecords.ConstructedLineGuardTests	-	#6312: compare ordered activation costs
+Majik.Core/Targeting/**	Majik.Core.Api.Tests	class	DoneRecords.ConstructedLineGuardTests	-	#6312: compare target requests and links
+Majik.Core/Cards/Card*.cs	Majik.Core.Api.Tests	class	DoneRecords.ConstructedLineGuardTests	-	#6312: inspect the activation on its printed face and in its section
+Majik.Core/Game/GameBuilder.cs	Majik.Core.Api.Tests	class	DoneRecords.ConstructedLineGuardTests	-	#6312: inspect the deck the game built by name
+Majik.Core/Game/EngineDiagnostics.cs	Majik.Core.Api.Tests	class	DoneRecords.ConstructedLineGuardTests	-	#6312: construction evidence follows the diagnostic scope
+Majik.Core/Game/FaultCollector.cs	Majik.Core.Api.Tests	class	DoneRecords.ConstructedLineGuardTests	-	#6312: construction evidence follows the diagnostic scope
+Majik.Core.SourceGen/NamedCardFactoryGenerator.cs	Majik.Core.Api.Tests	class	DoneRecords.ConstructedLineGuardTests	-	#6312: verify the selected definition or fallback after source generation
+Majik.Core.Api.Tests/DoneRecords/**	Majik.Core.Api.Tests	class	DoneRecords.ConstructedLineGuardTests	-	#6312: verify the embedded and freshly derived complete records
+Majik.Core.Api.Tests/DeckValidation/**	Majik.Core.Api.Tests	class	DoneRecords.ConstructedLineGuardTests	-	#6312: the build and the line proof join both run here
+Majik.Core.Api.Tests/DeckValidation/PrintedStructure.cs	Majik.Core.Api.Tests	class	DeckValidation.PrintedStructureTests	-	#6312: the original line 0 and face baselines still run
+Majik.Core.Api.Tests/Families/**	Majik.Core.Api.Tests	class	DoneRecords.ConstructedLineGuardTests	-	#6312: verify family citations against the resulting activations
+Majik.Core/CardData/Definitions/**	Majik.Core.Api.Tests	class	Families.ArtifactSacrificeDrawProofTests	-	#6312: independent games for the JSON sacrifice-and-draw effect
+Majik.Core/CardData/Definitions/**	Majik.Core.Api.Tests	class	Families.PayAndTapTargetProofTests	-	#6312: independent games for the JSON tap effect and target
+Majik.Core/Definitions/Frames/ActivatedAbilityDef.cs	Majik.Core.Api.Tests	class	Families.ActivatedLootProofTests	-	#6312: independent games for registered loot frames
+Majik.Core/CardData/OracleActivatedAbilityBinder.cs	Majik.Core.Api.Tests	class	Families.ActivatedLootProofTests	-	#6312: independent games for text-bound loot frames
+Majik.Core/Definitions/Frames/ActivatedAbilityDef.cs	Majik.Core.Api.Tests	class	DoneRecords.ConstructedActivationTests	-	#6312: deliberate differences in the activation's live fields
+Majik.Core/CardData/ConstructionAudit.cs	Majik.Core.Api.Tests	class	DoneRecords.ConstructedActivationTests	-	#6312: discarded or replaced JSON effects cannot use the old evidence
+Majik.Core.Api.Tests/DoneRecords/ConstructedLines.cs	Majik.Core.Api.Tests	class	DoneRecords.ConstructedActivationTests	-	#6312: the matcher's deliberate failures
+Majik.Core.Api.Tests/DeckValidation/InstalledActivation.cs	Majik.Core.Api.Tests	class	DoneRecords.ConstructedActivationTests	-	#6312: the matcher's deliberate failures
 @always	Majik.Bot.Tests	class	Decks.SemanticImplementationAuditUnitTests	0.175	source/inventory
 @always	Majik.Bot.Tests	class	FullGameGate.GateAllowListPolicyTests	0.12	source/inventory
 @always	Majik.Bot.Tests	class	FullGameGate.NoChangeAllowListShapeTests	0.076	source/inventory

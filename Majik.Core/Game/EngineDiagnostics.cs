@@ -1,3 +1,5 @@
+using Majik.Core.CardData;
+
 namespace Majik.Core.Game;
 
 /// <summary>
@@ -30,6 +32,15 @@ public static class EngineDiagnostics
     public static FaultCollector Collect()
     {
         var collector = new FaultCollector(Collecting.Value);
+        Collecting.Value = collector;
+        return collector;
+    }
+
+    internal static ConstructionAudit? Construction => Collecting.Value?.Construction;
+
+    internal static IDisposable ObserveConstruction(ConstructionAudit audit)
+    {
+        var collector = new FaultCollector(Collecting.Value, audit);
         Collecting.Value = collector;
         return collector;
     }
