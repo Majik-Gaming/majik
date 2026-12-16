@@ -1,4 +1,5 @@
 using System.Buffers.Binary;
+using System.Diagnostics;
 using System.Security.Cryptography;
 using System.Threading;
 using Majik.Core.Players.Agents;
@@ -47,6 +48,34 @@ public interface IDeterministicIdSource
     /// reproducible: the Nth call for a given seed always returns the same id.
     /// </summary>
     Guid NextId();
+}
+
+/// <summary>v2 game IDs in a dedicated keyed counter sequence.</summary>
+[DebuggerDisplay("KeyedIdSource")]
+internal sealed class KeyedIdSource(byte[] key) : IDeterministicIdSource
+{
+    [DebuggerBrowsable(DebuggerBrowsableState.Never)]
+    private readonly byte[] _key = key;
+    [DebuggerBrowsable(DebuggerBrowsableState.Never)]
+    private readonly Lock _gate = new();
+    [DebuggerBrowsable(DebuggerBrowsableState.Never)]
+    private ulong _counter;
+
+    public Guid NextId()
+    {
+        ulong next;
+        lock (_gate)
+        {
+            next = _counter = checked(_counter + 1);
+        }
+        Span<byte> input = stackalloc byte[sizeof(ulong)];
+        BinaryPrimitives.WriteUInt64LittleEndian(input, next);
+        Span<byte> digest = stackalloc byte[32];
+        HMACSHA256.HashData(_key, input, digest);
+        return new Guid(digest[..16]);
+    }
+
+    public override string ToString() => nameof(KeyedIdSource);
 }
 
 /// <summary>

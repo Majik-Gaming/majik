@@ -27,6 +27,8 @@ Combat snapshots the identities of current attackers and blockers with first str
 
 ## Engine entry point
 
+The internal `PrivateGameRandomness` context owns the v2 root and derives a cached source for each purpose and original setup seat. The synthetic vectors in `Majik.Core.Tests/Game/private-randomness-v2.tsv` pin the layout independently of the engine. Run `python scripts/private-randomness-vectors.py --check` with OpenSSL 3 on the path. Adoption by game construction is tracked in #6385.
+
 The live engine is **`Majik.Core.Api.GameFacade`** → **`GameDriver`** → **`TurnDriver`**. `GameFacade.Create` builds the facade + driver; the desktop client calls it directly in-process, and the legacy server reaches it via `ServerGameFactory`/`GameRegistry`. Shared subsystems (`ZoneService`, `StateBasedActions`, `StackResolver`, `CombatFlow`, `ContinuousEffectsService`) are composed into this path. New gameplay surfaces are coordinated through `GameFacade`/`TurnDriver`.
 
 A facade seats 2 to 5 players: `GameFacade.Seats` is the list in seat order and every per-player member takes a player id (`ReplaceAgent`, `PopulateSideboard`, `GetStateFor`, `ConcedeAsync`, `SubmitAsync`). Do not add a field or member for "the opponent" or for one of two players. `Alice`, `Bob`, `ReplaceAliceAgent`, `ReplaceBobAgent` and the two-name `Create` are two-seat conveniences for the client and the tests, in `GameFacade.TwoSeats.cs` until `Majik-Gaming/majik.client#188`; engine, server and bot code does not use them.
