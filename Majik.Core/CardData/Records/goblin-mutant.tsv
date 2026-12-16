@@ -1,0 +1,6 @@
+card	line	proved by	text
+Goblin Mutant	hash	dacb2843c8827a2e	
+Goblin Mutant	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R}{R} Creature — Goblin Mutant 5/3
+Goblin Mutant	1	family:combat-keyword(trample)	Trample
+Goblin Mutant	2	family:conditional-combat-restriction(attack-if;defending player controls an untapped creature with power 3 or greater)	This creature can't attack if defending player controls an untapped creature with power 3 or greater.
+Goblin Mutant	3	family:blocking-pair(block;creatures with power 3 or greater)	This creature can't block creatures with power 3 or greater.

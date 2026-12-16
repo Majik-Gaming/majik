@@ -166,6 +166,9 @@ internal static class EarlierRecordCases
     internal sealed class ConditionDefYouControlCase : RecordCase<ConditionDef.YouControl>
     {
         protected override ConditionDef.YouControl Make() => new ConditionDef.YouControl(ObjectFilter.Is(CardSubtype.Giant) & ObjectFilter.Other);
+
+        internal override IEnumerable<object> Different() =>
+            [new ConditionDef.YouControl(ObjectFilter.Is(CardSubtype.Giant) & ObjectFilter.Other, ArticleEach: true)];
     }
 
     internal sealed class ConditionDefYouControlNoneCase : RecordCase<ConditionDef.YouControlNone>

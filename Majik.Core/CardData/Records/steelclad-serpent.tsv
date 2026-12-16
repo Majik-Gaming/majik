@@ -1,0 +1,4 @@
+card	line	proved by	text
+Steelclad Serpent	hash	2f0665306a5f4e76	
+Steelclad Serpent	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{U} Artifact Creature — Serpent 4/5
+Steelclad Serpent	1	family:conditional-combat-restriction(attack-unless;you control another artifact)	This creature can't attack unless you control another artifact.

@@ -45,6 +45,7 @@ public sealed class GeneratedSourceReviewGuardTests(ITestOutputHelper output)
     [InlineData("var line = $\"Flying {answer}\";", "interpolated string")]
     [InlineData("definition.WithAbility(new EquipDef(\"Equip {1}\"));", "string")]
     [InlineData("new CostDef.Sacrifice(filter, 1, \"a creature you control with power 2 or less\");", "string")]
+    [InlineData("ObjectFilter.HasKeyword(\"Flying and a whole sentence.\");", "string")]
     public void RulesTextIsRejectedEvenIfTheWriterEmitsIt(string source, string kind) =>
         Assert.Contains(UnexpectedText(source), issue => issue.Contains(kind, StringComparison.Ordinal));
 
@@ -114,6 +115,9 @@ public sealed class GeneratedSourceReviewGuardTests(ITestOutputHelper output)
         return (member.Name.Identifier.ValueText, arguments.Arguments.IndexOf(argument)) switch
         {
             ("WithKeyword", 0) => KeywordMarkers.IsIntrinsicCombatMarker(value) || KeywordNames.All.Contains(value, StringComparer.Ordinal),
+            // The keyword a filter asks for is the keyword's name, as the reader holds it.
+            ("HasKeyword", 0) when member.Expression is IdentifierNameSyntax { Identifier.ValueText: "ObjectFilter" }
+                => KeywordNames.All.Contains(value, StringComparer.OrdinalIgnoreCase),
             ("Grant", > 0) when member.Expression is IdentifierNameSyntax { Identifier.ValueText: "EffectDef" }
                 => KeywordNames.All.Contains(value, StringComparer.Ordinal) || IsProtection(value),
             ("Target", 0) => value == "target creature",

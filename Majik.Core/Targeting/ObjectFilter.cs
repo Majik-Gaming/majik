@@ -160,6 +160,17 @@ public abstract record ObjectFilter
     /// <summary>"You have max speed" (CR 702.179e): a condition on the player, whatever object is asked about.</summary>
     public static ObjectFilter YouHaveMaxSpeed { get; } = new YouAreAtMaxSpeed();
 
+    /// <summary>"You're poisoned" (CR 122.1f): you have a poison counter. A condition on the player, whatever object is asked about.</summary>
+    public static ObjectFilter YouArePoisoned { get; } = new YouHavePoison();
+
+    /// <summary>"You're the monarch" (CR 724): a condition on the player, whatever object is asked about.</summary>
+    public static ObjectFilter YouAreTheMonarch { get; } = new YouHoldTheCrown();
+
+    /// <summary>"There is a Mountain on the battlefield", "there's another creature on the battlefield": some permanent of any
+    /// player matches <paramref name="matching"/>, whatever object is asked about.</summary>
+    public static ObjectFilter OnTheBattlefield(ObjectFilter matching) =>
+        new AnyOnTheBattlefield(matching ?? throw new ArgumentNullException(nameof(matching)));
+
     /// <summary>Read the condition with the named player as "you".</summary>
     internal static ObjectFilter For(PlayerRef who, ObjectFilter condition) =>
         new ReadAs(who, condition ?? throw new ArgumentNullException(nameof(condition)));
@@ -498,6 +509,34 @@ public abstract record ObjectFilter
         }
 
         internal override CharacteristicSet Reads => Matching.Reads | CharacteristicSet.Controller;
+    }
+
+    internal sealed record YouHavePoison : ObjectFilter
+    {
+        public override bool Matches(EffectScope scope, BoardObject obj, ObjectCharacteristics now) =>
+            scope.View.Board.Find(scope.You) is { Poisoned: true };
+
+        internal override CharacteristicSet Reads => CharacteristicSet.None;
+    }
+
+    internal sealed record YouHoldTheCrown : ObjectFilter
+    {
+        public override bool Matches(EffectScope scope, BoardObject obj, ObjectCharacteristics now) =>
+            scope.View.Board.Find(scope.You) is { Monarch: true };
+
+        internal override CharacteristicSet Reads => CharacteristicSet.None;
+    }
+
+    internal sealed record AnyOnTheBattlefield(ObjectFilter Matching) : ObjectFilter
+    {
+        public override bool Matches(EffectScope scope, BoardObject obj, ObjectCharacteristics now)
+        {
+            foreach (var index in scope.View.Board.IndexesIn(ZoneType.Battlefield))
+                if (Matching.Matches(scope, scope.View.Board.Objects[index], scope.View.Row(index))) return true;
+            return false;
+        }
+
+        internal override CharacteristicSet Reads => Matching.Reads;
     }
 
     internal sealed record YouAreAtMaxSpeed : ObjectFilter

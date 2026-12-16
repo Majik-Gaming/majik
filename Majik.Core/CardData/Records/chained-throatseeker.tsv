@@ -1,0 +1,5 @@
+card	line	proved by	text
+Chained Throatseeker	hash	a65530e812f86166	
+Chained Throatseeker	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{U} Creature — Phyrexian Horror 5/5
+Chained Throatseeker	1	family:infect(this)	Infect
+Chained Throatseeker	2	family:conditional-combat-restriction(attack-unless;defending player is poisoned)	This creature can't attack unless defending player is poisoned.
