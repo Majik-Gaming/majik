@@ -158,7 +158,7 @@ public sealed class TriggerOccurrenceReportTests
             var (kind, reasons) = entries[i] switch
             {
                 Majik.Core.Spells.Spell => (StackCopyKind.Spell, StackCopyReason.UnsupportedType),
-                TriggeredAbility { Condition: ICopiableRulesTrigger } => (StackCopyKind.Trigger, StackCopyReason.None),
+                TriggeredAbility { Program: TriggerProgram.RuleProgram } => (StackCopyKind.Trigger, StackCopyReason.None),
                 _ => (StackCopyKind.Trigger, StackCopyReason.UnsupportedTrigger),
             };
             if (kind == StackCopyKind.Spell && supplied) reasons = StackCopyReason.None;
@@ -384,8 +384,9 @@ public sealed class TriggerOccurrenceReportTests
     {
         using var live = Table();
         var source = live.Place(live.Alice, "Grizzly Bears");
-        var targeted = new TriggeredAbility(source, live.Alice, ThisLeavesTheBattlefield.Dies,
-            targetRequests: [new TargetRequest("target player", 1, 1, [live.Bob])]);
+        var targeted = new Majik.Core.Definitions.TriggeredAbilityDef(new Majik.Core.Definitions.TriggerDef.DiesSelf(),
+            new Majik.Core.Definitions.EffectDef.Draw(new Majik.Core.Definitions.QuantityDef.Fixed(1)),
+            Majik.Core.Definitions.Seq.Of(Majik.Core.Targeting.TargetSpec.Player())).Build(source, live.Alice);
         live.Services.Triggers.EnqueuePending(targeted);
         var first = Die(live, live.Alice);
         SandboxGame? ordering = null, targeting = null;
@@ -417,7 +418,68 @@ public sealed class TriggerOccurrenceReportTests
         }
     }
 
-    [Theory] // Until the stack operands are bound, a rebuilt program must refuse either one.
+    [Fact] // CR 732.1, 702.179d: undone in the copy, the firing gives its once-each-turn use back there.
+    public void ACarriedSpeedFiringCanBeUndoneInTheCopyAlone()
+    {
+        using var live = Table();
+        live.Alice.LastSpeedTriggerTurn = -5;
+        SpeedFiring(live);
+        var used = live.Alice.LastSpeedTriggerTurn;
+        used.Should().NotBe(-5);
+        var copy = SandboxGame.From(live.Players, new GameRandom(1), _ => new ScriptedAgent());
+        var triggers = copy.Game.Services.Triggers;
+
+        triggers.Withdraw(triggers.QueuedSince(0));
+
+        copy.State.PlayerFor(live.Alice).LastSpeedTriggerTurn.Should().Be(-5);
+        live.Alice.LastSpeedTriggerTurn.Should().Be(used);
+        live.Services.Triggers.PendingCount.Should().Be(1);
+    }
+
+    [Fact] // CR 608.2h: what the spell a firing names was aimed at stays known while the firing can ask.
+    public async Task AFiringHoldsTheObjectsOfTheStackObjectsItNames()
+    {
+        using var live = Table();
+        var bears = live.Place(live.Bob, "Grizzly Bears");
+        var shock = live.Place(live.Alice, "Shock", ZoneType.Hand);
+        live.SetTurn(live.Alice);
+        live.AddMana(live.Alice, "R");
+        (await live.CastAsync(live.Alice, shock, bears)).Should().BeTrue();
+        var spell = (Majik.Core.Spells.Spell)live.Services.Stack.Top!;
+        var source = live.Place(live.Carol, "Grizzly Bears");
+        var storm = new TriggeredAbility(source, live.Carol, ThisLeavesTheBattlefield.Dies);
+        var ward = new TriggeredAbility(source, live.Carol, ThisLeavesTheBattlefield.Dies);
+        var targeting = (TriggeredAbility)Die(live, live.Bob);
+        var traveler = targeting.SourceObject!.Value;
+        live.Services.Stack.Push(targeting);
+        var entry = live.Services.Stack.TopEntryId!.Value;
+
+        storm.RestoreFiring(storm.Firing with { CastSpell = spell });
+        ward.RestoreFiring(ward.Firing with { TargetingEntry = new Majik.Core.Stack.StackEntry(targeting, entry) });
+
+        ((IHoldsObjects)storm).HeldObjects.Should().Contain([spell.SourceObject!.Value, bears.Ref]);
+        ((IHoldsObjects)ward).HeldObjects.Should().Contain(traveler);
+    }
+
+    [Fact]
+    public void AProgramWhoseSourceIsNoPermanentIsReportedAndNotBuilt()
+    {
+        using var live = Table();
+        var shock = live.Place(live.Alice, "Shock", ZoneType.Graveyard);
+        var firing = new TriggeredAbility(shock, live.Alice, ThisLeavesTheBattlefield.Dies)
+        {
+            Program = TriggerProgram.OfText(TextWhen.DiesSelf, "you gain 3 life."),
+        };
+        live.Services.Triggers.EnqueuePending(firing);
+
+        var copy = SandboxGame.From(live.Players, new GameRandom(1), _ => new ScriptedAgent());
+
+        copy.State.OccurrenceIssues.Should().Equal(new TriggerOccurrenceIssue(
+            TriggerOccurrenceLocation.Waiting, 0, firing.Id, null, StackCopyReason.UnmappedOperand));
+        copy.Game.Services.Triggers.PendingCount.Should().Be(0);
+    }
+
+    [Theory] // An operand this program never produced is still refused.
     [InlineData(false)]
     [InlineData(true)]
     public async Task AnUnboundStackOperandIsReportedEvenWhenItsSpellWasSelected(bool castSpell)

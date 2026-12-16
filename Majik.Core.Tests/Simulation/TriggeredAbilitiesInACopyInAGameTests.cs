@@ -119,8 +119,9 @@ public sealed class TriggeredAbilitiesInACopyInAGameTests : IDisposable
 
         await CastAsync(copy, Alice, copy.Of(second), "R", copy.Of(Bob));
 
-        // The waiting firing itself is not carried (#5533): only the copy's own cast pumps.
-        Power(copy.Of(spear)).Should().Be(2);
+        // The old firing and the copy's new firing each pump once (CR 603.3, 702.108).
+        Power(copy.Of(spear)).Should().Be(3);
+        Power(spear).Should().Be(1);
     }
 
     [Fact]
