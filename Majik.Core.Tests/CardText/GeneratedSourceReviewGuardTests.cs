@@ -46,6 +46,7 @@ public sealed class GeneratedSourceReviewGuardTests(ITestOutputHelper output)
     [InlineData("var line = $\"Flying {answer}\";", "interpolated string")]
     [InlineData("definition.WithAbility(new EquipDef(\"Equip {1}\"));", "string")]
     [InlineData("new CostDef.Sacrifice(filter, 1, \"a creature you control with power 2 or less\");", "string")]
+    [InlineData("ObjectFilter.HasKeyword(\"Flying and a whole sentence.\");", "string")]
     [InlineData("new TriggerDef.EntersSelf(\"When this creature enters\");", "string")]
     [InlineData("new Affected.ThisObject(\"this creature gets +1/+1\");", "string")]
     [InlineData("new AbilityDef.Keyword(\"Flying until end of turn.\");", "string")]
@@ -166,6 +167,7 @@ public sealed class GeneratedSourceReviewGuardTests(ITestOutputHelper output)
             ("Grant", > 0) when member.Expression is IdentifierNameSyntax { Identifier.ValueText: "EffectDef" }
                 => KeywordNames.All.Contains(value, StringComparer.Ordinal) || IsProtection(value),
             ("Target", 0) => value == "target creature",
+            // The keyword a filter asks for is the keyword's name, as the reader holds it.
             ("HasKeyword", 0) when member.Expression is IdentifierNameSyntax { Identifier.ValueText: "ObjectFilter" }
                 => KeywordNames.All.Contains(value, StringComparer.OrdinalIgnoreCase),
             (_, 1) when member.Expression is IdentifierNameSyntax { Identifier.ValueText: "CardDefinition" }

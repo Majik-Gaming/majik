@@ -2,6 +2,7 @@
 using Majik.Core.Definitions;
 using Majik.Core.Cards.Types;
 using Majik.Core.Targeting;
+using Majik.Core.ValueObjects;
 using System.Globalization;
 
 namespace Majik.Core.CardText.Families;
@@ -33,9 +34,11 @@ public sealed partial class YouControlFamily : INodeFamily<ConditionDef.YouContr
     {
         if (Printed().Match(phrase.Text) is not { Success: true } m) return null;
         var noun = m.Groups["noun"].Value;
+        if (Either().Match(noun) is { Success: true } either && !m.Groups["power"].Success)
+            return EitherOf(either) is { } both ? new ConditionDef.YouControl(both, ArticleEach: true) : null;
         var filter = noun.EndsWith(Planeswalker, StringComparison.Ordinal)
             ? NamedPlaneswalker(noun)
-            : grammar.Read<ObjectFilter>(NodeKind.Filter, phrase with { Text = noun });
+            : PermanentWords(noun) ?? grammar.Read<ObjectFilter>(NodeKind.Filter, phrase with { Text = noun });
         if (filter is null) return null;
         if (!m.Groups["power"].Success) return new ConditionDef.YouControl(filter);
         if (!int.TryParse(m.Groups["power"].Value, NumberStyles.None, CultureInfo.InvariantCulture, out var value)) return null;
@@ -46,6 +49,15 @@ public sealed partial class YouControlFamily : INodeFamily<ConditionDef.YouContr
 
     public string Render(ConditionDef.YouControl node, IRenderer renderer)
     {
+        if (node.ArticleEach)
+        {
+            var (a, b) = node.Filter is ObjectFilter.Or { A: ObjectFilter.HasCardSubtype first, B: ObjectFilter.HasCardSubtype second }
+                ? (first.Subtype.ToString(), second.Subtype.ToString())
+                : throw new InvalidOperationException("This family renders two subtypes, each with its article.");
+            return $"You control {SliceInfo.Article(a)} {a} or {SliceInfo.Article(b)} {b}";
+        }
+
+        if (PermanentWordsOf(node.Filter) is { } words) return $"You control {words}";
         var filter = node.Filter;
         var power = "";
         if (filter is ObjectFilter.And { B: ObjectFilter.PowerCompared compared } qualified)
@@ -63,6 +75,69 @@ public sealed partial class YouControlFamily : INodeFamily<ConditionDef.YouContr
     }
 
     private const string Planeswalker = " planeswalker";
+    private const string Enchanted = "an enchantment or an enchanted permanent";
+    private const string SnowLand = "a snow land";
+
+    // "a Knight or a Soldier": each alternative is a subtype with its own article (CR 205.3).
+    [GeneratedRegex(@"^(?<first>an?) (?<a>[A-Z][A-Za-z]+) or (?<second>an?) (?<b>[A-Z][A-Za-z]+)$")]
+    private static partial Regex Either();
+
+    // "a blue permanent", "a 1/1 creature", "another 1/1 creature".
+    [GeneratedRegex(@"^a (?<color>white|blue|black|red|green) permanent$")]
+    private static partial Regex Colored();
+
+    [GeneratedRegex(@"^(?<article>a|another) (?<power>[0-9]|1[0-9])/(?<toughness>[0-9]|1[0-9]) creature$")]
+    private static partial Regex Sized();
+
+    private static ObjectFilter? EitherOf(Match either)
+    {
+        var (a, b) = (either.Groups["a"].Value, either.Groups["b"].Value);
+        return Subtype(a) is { } first && Subtype(b) is { } second
+            && either.Groups["first"].Value == SliceInfo.Article(a) && either.Groups["second"].Value == SliceInfo.Article(b)
+                ? ObjectFilter.Is(first) | ObjectFilter.Is(second)
+                : null;
+    }
+
+    private static CardSubtype? Subtype(string word) =>
+        Enum.TryParse<CardSubtype>(word, ignoreCase: false, out var type) && type.ToString() == word ? type : null;
+
+    // The noun phrases about a permanent that the shared noun family does not read.
+    private static ObjectFilter? PermanentWords(string noun)
+    {
+        if (noun == Enchanted)
+            return ObjectFilter.Is(CardType.Enchantment) | ObjectFilter.HasAttached(ObjectFilter.Is(CardSubtype.Aura));
+        if (noun == SnowLand) return ObjectFilter.Is(CardSupertype.Snow) & ObjectFilter.Is(CardType.Land);
+        if (Colored().Match(noun) is { Success: true } colored)
+            return ObjectFilter.Is(Enum.Parse<ManaColor>(colored.Groups["color"].Value, ignoreCase: true));
+        if (Sized().Match(noun) is not { Success: true } sized) return null;
+        var filter = ObjectFilter.Is(CardType.Creature) & new ObjectFilter.ExactPt(
+            int.Parse(sized.Groups["power"].Value, CultureInfo.InvariantCulture),
+            int.Parse(sized.Groups["toughness"].Value, CultureInfo.InvariantCulture));
+        return sized.Groups["article"].Value == "another" ? filter & ObjectFilter.Other : filter;
+    }
+
+    private static string? PermanentWordsOf(ObjectFilter filter)
+    {
+        var other = filter is ObjectFilter.And { B: ObjectFilter.NotTheSource };
+        var rest = other ? ((ObjectFilter.And)filter).A : filter;
+        if (rest is ObjectFilter.And { A: ObjectFilter.HasCardType { Type: CardType.Creature }, B: ObjectFilter.ExactPt size })
+            return $"{(other ? "another" : "a")} {size.Power.ToString(CultureInfo.InvariantCulture)}/{size.Toughness.ToString(CultureInfo.InvariantCulture)} creature";
+        return filter switch
+        {
+            ObjectFilter.Or
+            {
+                A: ObjectFilter.HasCardType { Type: CardType.Enchantment },
+                B: ObjectFilter.WithAttached { Attachment: ObjectFilter.HasCardSubtype { Subtype: CardSubtype.Aura } },
+            } => Enchanted,
+            ObjectFilter.And
+            {
+                A: ObjectFilter.HasCardSupertype { Supertype: CardSupertype.Snow },
+                B: ObjectFilter.HasCardType { Type: CardType.Land },
+            } => SnowLand,
+            ObjectFilter.HasColor color => $"a {color.Color.ToString().ToLowerInvariant()} permanent",
+            _ => null,
+        };
+    }
 
     // "an Ashiok planeswalker": a planeswalker with that planeswalker type (CR 205.3j). "A creature or planeswalker"
     // is the noun family's list and reads as no subtype here.

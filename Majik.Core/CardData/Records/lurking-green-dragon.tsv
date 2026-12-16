@@ -1,0 +1,5 @@
+card	line	proved by	text
+Lurking Green Dragon	hash	81a5b869b5c5f044	
+Lurking Green Dragon	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G} Creature — Dragon 4/4
+Lurking Green Dragon	1	family:combat-keyword(flying)	Flying
+Lurking Green Dragon	2	family:conditional-combat-restriction(attack-unless;defending player controls a creature with flying)	This creature can't attack unless defending player controls a creature with flying.

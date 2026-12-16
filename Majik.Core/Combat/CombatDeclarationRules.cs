@@ -279,8 +279,8 @@ public static class CombatDeclarationRules
             // The offer can omit an otherwise eligible creature that has no defender.
             // It still gets the rule's reason if its controller tries to declare it (CR 508.1c).
             var offered = eligible.Contains(c);
+            if (ForbiddenToAttack(c, effects, ref answers)) return DescribeRestriction(c, effects);
             if (!offered && AttackerReason(c, active, effects, ref answers) is not null) return $"{c.Name} can't attack (CR 508.1a).";
-            if (ForbiddenToAttack(c, effects, ref answers)) return $"{c.Name} can't attack: an effect says it can't attack (CR 508.1c).";
             if (!defenders.Contains(defender))
                 return $"{c.Name} can't attack {Name(defender)} (CR 508.1b).";
             if ((effects ?? c.ActiveEffects)?.ForbiddenAttack(c, defender) is { } rule)
@@ -292,26 +292,87 @@ public static class CombatDeclarationRules
         return null;
     }
 
+    // CR 508.1c — a printed "can't attack unless C" or "can't attack if C" about the creature, its controller or the
+    // battlefield: the selector of the rule is that condition. Any other restriction keeps the plain words.
+    private static string DescribeRestriction(Permanent creature, ContinuousEffectsService? effects)
+    {
+        if ((effects ?? creature.ActiveEffects)?.Restriction(creature, CombatRestriction.CannotAttack) is IDefinedEffect
+            { Def.Affects: SourceSelector { Filter: var condition and not ObjectFilter.AnyObject } })
+            return $"{BlockRefusal.Seen(creature)} can't attack{Requirement(condition)} (CR 508.1c).";
+        return $"{creature.Name} can't attack: an effect says it can't attack (CR 508.1c).";
+    }
+
+    // " unless C" for a forbidding filter that is "not C", otherwise " if C".
+    private static string Requirement(ObjectFilter filter) => filter switch
+    {
+        ObjectFilter.AnyObject => "",
+        ObjectFilter.Not not => $" unless {AttackCondition(not.A, defending: false)}",
+        _ => $" if {AttackCondition(filter, defending: false)}",
+    };
+
     private static string DescribeAttackRefusal(Permanent attacker, object defender, ContinuousEffect effect)
     {
         var source = effect is IDefinedEffect { Anchor: { } anchor } ? BlockRefusal.Seen(anchor) : effect.Description;
         var condition = DefinedEffects.RuleOf(effect) is RuleChange.ForbidsAttack rule ? rule.When : ObjectFilter.Any;
-        var requirement = condition switch
-        {
-            ObjectFilter.AnyObject => "",
-            ObjectFilter.Not not => $" unless {AttackCondition(not.A)}",
-            _ => $" if {AttackCondition(condition)}",
-        };
+        var requirement = Requirement(condition);
         return $"{BlockRefusal.Seen(attacker)} can't attack {Name(defender)}: {source} forbids this attack{requirement} (CR 508.1c, 802.3a).";
     }
 
-    private static string AttackCondition(ObjectFilter filter) => filter switch
+    // The condition as a sentence about "you", or about the defending player (CR 508.5) under a ReadAs.
+    private static string AttackCondition(ObjectFilter filter, bool defending)
     {
-        ObjectFilter.ReadAs { Who: var who, Condition: ObjectFilter.YouControlOne f } when who == PlayerRef.DefendingPlayer =>
-            $"the defending player controls a permanent that {BlockRefusal.Clause(f.Matching)}",
-        ObjectFilter.YouControlOne f => $"you control a permanent that {BlockRefusal.Clause(f.Matching)}",
-        _ => $"the creature {BlockRefusal.Clause(filter)}",
-    };
+        var who = defending ? "the defending player" : "you";
+        var verb = defending ? "s" : "";
+        return filter switch
+        {
+            ObjectFilter.ReadAs { Who: var seat, Condition: var theirs } when seat == PlayerRef.DefendingPlayer =>
+                AttackCondition(theirs, defending: true),
+            ObjectFilter.Not not => $"it is not true that {AttackCondition(not.A, defending)}",
+            ObjectFilter.And and => $"{AttackCondition(and.A, defending)} and {AttackCondition(and.B, defending)}",
+            ObjectFilter.Or or => $"{AttackCondition(or.A, defending)} or {AttackCondition(or.B, defending)}",
+            ObjectFilter.YouControlOne one => $"{who} control{verb} {APermanent(one.Matching)}",
+            ObjectFilter.YouControlSeveral { Matching: ObjectFilter.HasCardType type } several =>
+                $"{who} control{verb} {several.Count} or more {type.Type.ToString().ToLowerInvariant()}s",
+            ObjectFilter.YouControlSeveral several =>
+                $"{who} control{verb} {several.Count} or more permanents that each {BlockRefusal.Clause(several.Matching)}",
+            ObjectFilter.WithCounters { Kind: { } kind } counters =>
+                $"the creature has {counters.AtLeast} or more {kind.Name} counters",
+            ObjectFilter.WithAttached { Attachment: ObjectFilter.HasCardSubtype { Subtype: Cards.Types.CardSubtype.Equipment } } =>
+                "the creature is equipped",
+            ObjectFilter.AnyOnTheBattlefield any => $"there is {APermanent(any.Matching)} on the battlefield",
+            ObjectFilter.YouHavePoison => $"{who} {(defending ? "is" : "are")} poisoned",
+            ObjectFilter.YouHoldTheCrown => $"{who} {(defending ? "is" : "are")} the monarch",
+            ObjectFilter.YouAreAtMaxSpeed => $"{who} {(defending ? "has" : "have")} max speed",
+            _ => $"the creature {BlockRefusal.Clause(filter)}",
+        };
+    }
+
+    private static string APermanent(ObjectFilter matching)
+    {
+        var article = WithoutOther(matching, out var rest) ? "another" : "a";
+        // Clause omits the leading creature type because a blocker is already a creature.
+        // An attack condition can ask about any permanent, so keep that type in the noun.
+        var first = rest;
+        while (first is ObjectFilter.And and) first = and.A;
+        var noun = rest is ObjectFilter.And && first is ObjectFilter.HasCardType { Type: Cards.Types.CardType.Creature }
+            ? "creature" : "permanent";
+        return $"{article} {noun} that {BlockRefusal.Clause(rest)}";
+    }
+
+    // "Another" is said with the noun, wherever the filter holds it.
+    private static bool WithoutOther(ObjectFilter filter, out ObjectFilter rest)
+    {
+        rest = filter;
+        if (filter is not ObjectFilter.And both) return false;
+        if (both.B is ObjectFilter.NotTheSource)
+        {
+            rest = both.A;
+            return true;
+        }
+        if (!WithoutOther(both.A, out var left)) return false;
+        rest = left & both.B;
+        return true;
+    }
 
     /// <summary>
     /// The nearest legal attack to <paramref name="plan"/>, for a seat whose

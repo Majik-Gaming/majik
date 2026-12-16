@@ -593,7 +593,48 @@ public sealed class CombatKeywordLinesInAGameTests
     private static Player Foe(TestGame g) => Table.Of(g).Foe;
 
     /// <summary>The card on your battlefield since an earlier turn.</summary>
-    internal static Permanent Subject(TestGame g, string name) => Table.Of(g).Put(name);
+    internal static Permanent Subject(TestGame g, string name)
+    {
+        var card = Table.Of(g).Put(name);
+        LetAttack(g, name);
+        return card;
+    }
+
+    // CR 508.1c — a creature that may attack only in some states is put into one: what its condition asks for is put down
+    // for whoever must have it. The keyword games are not about the condition.
+    private static void LetAttack(TestGame g, string name)
+    {
+        var table = Table.Of(g);
+        var foes = g.Players.Where(p => !ReferenceEquals(p, table.You)).ToList();
+        switch (name)
+        {
+            case "Ethereal Whiskergill":
+                foreach (var foe in foes) g.Place(foe, "Island");
+                break;
+            case "Glacial Crasher":
+                g.Place(table.You, "Mountain");
+                break;
+            case "War Falcon":
+                Enabler(g, table.You, CardDefinition.Creature("Probe Knight", "{2}", 1, 1).WithSubtype(Core.Cards.Types.CardSubtype.Knight));
+                break;
+            case "Warden of the Chained":
+                Enabler(g, table.You, CardDefinition.Creature("Probe Ox", "{4}", 4, 4));
+                break;
+            case "Lurking Green Dragon":
+                // Tapped: what it asks for is no blocker in the games.
+                foreach (var foe in foes)
+                {
+                    var flier = Enabler(g, foe, CardDefinition.Creature("Probe Flier", "{2}", 1, 1).WithKeyword("Flying"));
+                    using var scope = g.Game.EnterScope();
+                    flier.Tap();
+                }
+
+                break;
+        }
+    }
+
+    private static Permanent Enabler(TestGame g, Player player, CardDefinitionBuilder definition) =>
+        (Permanent)g.Place(player, (Permanent)DefinitionBuild.Build(definition, player));
 
     internal static Permanent Other(TestGame g, Player player, string name) => (Permanent)g.Place(player, name);
 

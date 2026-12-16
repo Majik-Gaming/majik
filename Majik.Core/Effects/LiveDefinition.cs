@@ -78,6 +78,7 @@ internal static class LiveDefinition
         ObjectFilter.WithAttached f => Supports(f.Attachment, inAttackRule),
         ObjectFilter.YouControlOne f => Supports(f.Matching, inAttackRule),
         ObjectFilter.YouControlSeveral f => Supports(f.Matching, inAttackRule),
+        ObjectFilter.AnyOnTheBattlefield f => Supports(f.Matching, inAttackRule),
         ObjectFilter.ReadAs f => (f.Who != PlayerRef.DefendingPlayer || inAttackRule) && Supports(f.Condition, inAttackRule),
         ObjectFilter.AnyObject or ObjectFilter.HasCardType or ObjectFilter.HasCardSubtype or ObjectFilter.HasCardSupertype
             or ObjectFilter.SourceIsAttached or ObjectFilter.IsAttachedToTheSource or ObjectFilter.UnspentManaBelow
@@ -89,7 +90,8 @@ internal static class LiveDefinition
             or ObjectFilter.IsAttackingAlone or ObjectFilter.BlocksSource or ObjectFilter.IsCommander or ObjectFilter.ExactPt
             or ObjectFilter.InYourTurn or ObjectFilter.NoSpellCastByYouThisTurn or ObjectFilter.OwnedByTheController
             or ObjectFilter.SourceCounters or ObjectFilter.WithCounters or ObjectFilter.IsTheAttachedHost
-            or ObjectFilter.SharesTypeWithHost or ObjectFilter.YouAreAtMaxSpeed => true,
+            or ObjectFilter.SharesTypeWithHost or ObjectFilter.YouAreAtMaxSpeed
+            or ObjectFilter.YouHavePoison or ObjectFilter.YouHoldTheCrown => true,
         _ => false,
     };
 
@@ -101,6 +103,7 @@ internal static class LiveDefinition
         ObjectFilter.WithAttached f => ReadsDefendingPlayer(f.Attachment),
         ObjectFilter.YouControlOne f => ReadsDefendingPlayer(f.Matching),
         ObjectFilter.YouControlSeveral f => ReadsDefendingPlayer(f.Matching),
+        ObjectFilter.AnyOnTheBattlefield f => ReadsDefendingPlayer(f.Matching),
         ObjectFilter.ReadAs f => f.Who == PlayerRef.DefendingPlayer || ReadsDefendingPlayer(f.Condition),
         _ => false,
     };
@@ -123,6 +126,9 @@ internal static class LiveDefinition
         ObjectFilter.YouControlOne f => YouControl(f.Matching, 1, scope, counts),
         ObjectFilter.YouControlSeveral f => YouControl(f.Matching, f.Count, scope, counts),
         ObjectFilter.YouAreAtMaxSpeed => scope.You is { HasMaxSpeed: true },
+        ObjectFilter.YouHavePoison => scope.You is { PoisonCounters: > 0 },
+        ObjectFilter.YouHoldTheCrown => scope.You is { } holder && ReferenceEquals(holder.Game?.Monarch, holder),
+        ObjectFilter.AnyOnTheBattlefield f => AnyOnTheBattlefield(f.Matching, scope),
         ObjectFilter.ReadAs f => Matches(f.Condition, scope with { You = PlayerFor(f.Who, scope) }, obj, counts),
         ObjectFilter.IsAttachedToTheSource => obj is Permanent { AttachedTo: { } host } && ReferenceEquals(host, scope.Source),
         ObjectFilter.UnspentManaBelow f => (long)Evaluate(f.Amount, scope) - (f.Relative == null ? 0 : Evaluate(f.Relative, scope)) < f.Threshold,
@@ -378,6 +384,29 @@ internal static class LiveDefinition
             }
 
         return found;
+    }
+
+    // Any player's permanent: a condition about the battlefield, not about anyone's share of it.
+    private static bool AnyOnTheBattlefield(ObjectFilter matching, in LiveScope scope)
+    {
+        if (scope.You?.Game?.Players is { } seated)
+        {
+            for (var i = 0; i < seated.Count; i++)
+                if (AnyIn(seated[i], matching, scope)) return true;
+            return false;
+        }
+
+        foreach (var player in scope.Players)
+            if (AnyIn(player, matching, scope)) return true;
+        return false;
+    }
+
+    private static bool AnyIn(Player player, ObjectFilter matching, in LiveScope scope)
+    {
+        var cards = player.Zones.Battlefield.CardsView;
+        for (var i = 0; i < cards.Count; i++)
+            if (cards[i] is Card card && Matches(matching, scope, card)) return true;
+        return false;
     }
 
     private static bool SharesCreatureType(Permanent? host, Card obj)
