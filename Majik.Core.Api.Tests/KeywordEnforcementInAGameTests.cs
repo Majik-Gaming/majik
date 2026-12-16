@@ -125,9 +125,10 @@ public partial class FactorySpellsInAGameTests
     [ProvesKeywordMechanism(KE.Combat, "Questing Beast", "Vigilance")]
     public async Task QuestingBeast_KillsATougherBlocker_AndStaysUntapped()
     {
-        var (t, _) = await Attack("Questing Beast", ["Giant Spider"], [("Giant Spider", "Questing Beast")]);
+        // Power 3 or more: it can't be blocked by creatures with power 2 or less (CR 509.1b).
+        var (t, _) = await Attack("Questing Beast", ["Redwood Treefolk"], [("Redwood Treefolk", "Questing Beast")]);
 
-        t.Find(t.Bob, "Giant Spider", ZoneType.Graveyard).Should().NotBeNull("any damage from deathtouch is lethal (CR 702.2b, 704.5h)");
+        t.Find(t.Bob, "Redwood Treefolk", ZoneType.Graveyard).Should().NotBeNull("any damage from deathtouch is lethal (CR 702.2b, 704.5h)");
         var beast = (Permanent)t.Find(t.Alice, "Questing Beast", ZoneType.Battlefield)!;
         beast.IsTapped.Should().BeFalse("vigilance: attacking does not tap it (CR 702.20b)");
     }

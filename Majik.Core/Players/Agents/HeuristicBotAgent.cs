@@ -1309,7 +1309,7 @@ public sealed class HeuristicBotAgent : IPlayerAgent
 
             // CR 509.1b — only creatures that may legally block this attacker
             // (flying and reach, protection, "can't be blocked" effects, …).
-            var able = available.Where(b => Majik.Core.Combat.BlockLegality.CanBlock(b, atk, out _)).ToList();
+            var able = available.Where(b => Majik.Core.Combat.BlockLegality.CanBlock(b, atk, null)).ToList();
 
             // 1. Deathtouch blocker (any toughness ≥ 1) profitably kills any
             //    attacker, except when first-strike would kill the blocker

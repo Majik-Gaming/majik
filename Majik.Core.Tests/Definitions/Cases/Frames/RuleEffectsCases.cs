@@ -19,6 +19,14 @@ internal static class RuleEffectsCases
             Shown<CopySighting>.Of(new CopySighting(CopyReadings.LiveRuleEffects, frame.Definition));
     }
 
+    // CR 509.1b: the pair rule of a blocking restriction. The blocking-pair family builds it from a printed line; it has no
+    // definition form yet (the item's PR 2), so no generated card holds it.
+    internal sealed class BlockPairRuleCase : NoGeneratedCardYetFrameCase<RuleEffects.BlockPairRule>
+    {
+        protected override RuleEffects.BlockPairRule Make() =>
+            (RuleEffects.BlockPairRule)RuleEffects.CantBeBlockedBy(Selector.Source, ObjectFilter.PowerAtMost(2));
+    }
+
     // The two below are private types a test cannot name: they are made through FrameDef.
     internal sealed class StaticGoadCase : NoGeneratedCardYetFrameCase<FrameDef>
     {

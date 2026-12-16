@@ -52,7 +52,7 @@ namespace Majik.Core.CardData.Factories;
 ///   <see cref="TriggeredAbility"/> over <see cref="SpellCastEvent"/> filtered
 ///   to the controller casting a non-Creature spell (same predicate as
 ///   prowess). On resolve it registers a fully-unblockable
-///   <c>RuleEffects.BlockableOnlyBy</c> (predicate <c>_ => false</c> —
+///   <c>RuleEffects.Cant(CombatRestriction.CannotBeBlocked, ...)</c> (
 ///   no would-be blocker can ever satisfy it, CR 509.1b) with
 ///   <c>expiresAtEndOfTurn: true</c> (CR 514.2 — "this turn") onto the chosen
 ///   creature's <see cref="Creature.ActiveEffects"/>. The target is read LIVE
@@ -135,9 +135,8 @@ public static class BriaRiptideRogueFactory
     /// CR 603.1 — "Whenever you cast a noncreature spell, target creature you
     /// control can't be blocked this turn." The predicate matches
     /// <see cref="ProwessFactory"/>'s (controller casts a non-Creature spell).
-    /// On resolve a fully-unblockable <c>RuleEffects.BlockableOnlyBy</c>
-    /// (predicate <c>_ => false</c> — CR 509.1b, no blocker satisfies it,
-    /// <c>expiresAtEndOfTurn: true</c> for "this turn") is registered onto the
+    /// On resolve <c>RuleEffects.Cant(CombatRestriction.CannotBeBlocked, ...)</c>
+    /// (CR 509.1b, until end of turn for "this turn") is registered onto the
     /// chosen creature's <see cref="Creature.ActiveEffects"/>. v1 deterministic
     /// target: the first creature the controller controls, read LIVE off the
     /// battlefield at resolution (resolver-null-safe).
@@ -162,10 +161,7 @@ public static class BriaRiptideRogueFactory
                 // CR 509.1b — fully unblockable: no would-be blocker satisfies
                 // the predicate. CR 514.2 — "this turn" expiry sweep.
                 target.ActiveEffects.Register(
-                    RuleEffects.BlockableOnlyBy(
-                        source: target,
-                        _ => false,
-                        untilEndOfTurn: true));
+                    RuleEffects.Cant(CombatRestriction.CannotBeBlocked, target));
             });
 
         return new TriggeredAbility(

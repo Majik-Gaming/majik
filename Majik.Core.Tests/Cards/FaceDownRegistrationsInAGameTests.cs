@@ -38,7 +38,7 @@ public sealed class FaceDownRegistrationsInAGameTests
         game.Services.Replacements.Apply(new Majik.Core.Effects.LifeGainIntent(player, amount))?.Amount ?? 0;
 
     private static bool Blockable(TestGame game, Permanent attacker, Permanent blocker) =>
-        game.Services.Effects.CanBlockUnderExceptByRestrictions(attacker, blocker);
+        game.Services.Effects.ForbiddenBlock(attacker, blocker) is null;
 
     // The registrations, as a list of lines with the timestamps left out: a registration made again is stamped again (CR 613.7).
     private static IReadOnlyList<string> Registered(TestGame game) =>

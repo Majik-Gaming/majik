@@ -1,0 +1,4 @@
+card	line	proved by	text
+Enraged Ceratok	hash	615f189610bc1e86	
+Enraged Ceratok	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G}{G} Creature — Rhino 4/4
+Enraged Ceratok	1	family:blocking-pair(by;creatures with power 2 or less)	This creature can't be blocked by creatures with power 2 or less.

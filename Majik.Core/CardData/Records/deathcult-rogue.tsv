@@ -1,0 +1,4 @@
+card	line	proved by	text
+Deathcult Rogue	hash	211f5ff847733fe5	
+Deathcult Rogue	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U/B}{U/B} Creature — Human Rogue 2/2
+Deathcult Rogue	1	family:blocking-pair(except;Rogues)	This creature can't be blocked except by Rogues.

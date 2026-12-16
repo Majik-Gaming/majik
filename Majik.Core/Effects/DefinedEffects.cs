@@ -41,6 +41,11 @@ internal readonly record struct LiveScope(
 {
     internal ICard? CostSource { get; init; }
     internal ObjectRef? TargetSource { get; init; }
+
+    /// <summary>The read is made while a declaration is judged (CR 509.1b), outside any layer pass: a color, keyword or
+    /// supertype is read from the layer result the game already holds for the object as it is now (CR 613.4), kept fresh by the
+    /// same generation that every change to the layers advances, and not worked out again for each read.</summary>
+    internal bool AtDeclaration { get; init; }
     internal ObjectNames? LastNames { get; init; }
 
     /// <summary>The source's names (CR 201.2a): the ones it left with when the effect is of a source that has gone (CR 608.2h),
@@ -76,6 +81,22 @@ internal static class LiveRead
         card is Permanent { ActiveEffects: { } effects } permanent
             ? effects.EffectiveColors(permanent)
             : CardColors.GetColors(card);
+
+    /// <summary>Whether the object has the color now, as a declaration reads it (<see cref="LiveScope.AtDeclaration"/>).</summary>
+    public static bool HasSettledColor(Card card, ManaColor color) =>
+        card is Permanent { ActiveEffects: { } effects } permanent
+            ? effects.HasSettledColor(permanent, color)
+            : CardColors.GetColors(card).Contains(color);
+
+    public static bool HasSettledSupertype(Card card, CardSupertype supertype) =>
+        card is Permanent { ActiveEffects: { } effects } permanent
+            ? effects.HasSettledSupertype(permanent, supertype)
+            : card.Supertypes.Contains(supertype);
+
+    public static bool HasSettledKeyword(Permanent permanent, string keyword) =>
+        permanent.ActiveEffects is { } effects && !string.IsNullOrWhiteSpace(keyword)
+            ? effects.ContainsKeyword(permanent, keyword, null)
+            : permanent.HasEffectiveKeyword(keyword);
 }
 
 /// <summary>The legacy service's application of a definition.</summary>
@@ -371,7 +392,7 @@ public sealed class DefinedEffect : ContinuousEffect, IDefinedEffect
         DefinedEffects.RuleOf(this) switch
         {
             null or RuleChange.Saddled or RuleChange.CantUntapDuringStep => ForCopy(clonedSource, _you),
-            RuleChange.BlockCapacity or RuleChange.MustBlockEachAttacker when IsLive() => ForCopy(clonedSource, _you),
+            RuleChange.BlockCapacity or RuleChange.MustBlockEachAttacker or RuleChange.ForbidsBlock when IsLive() => ForCopy(clonedSource, _you),
             _ => null,
         };
 }

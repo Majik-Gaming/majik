@@ -1,0 +1,4 @@
+card	line	proved by	text
+Arlinn's Wolf	hash	27f491403f23dd78	
+Arlinn's Wolf	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Creature — Wolf 3/2
+Arlinn's Wolf	1	family:blocking-pair(by;creatures with power 2 or less)	This creature can't be blocked by creatures with power 2 or less.

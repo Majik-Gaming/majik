@@ -100,7 +100,7 @@ public class CombatValidator
 
         // CR 509.1a — only the defending player's untapped battlefield creatures can block.
         return creature.Controller == defendingPlayer && creature.Zone == ZoneType.Battlefield
-            && !creature.IsTapped && BlockLegality.CanBlock(creature, attacker.Creature, out _, _effects);
+            && !creature.IsTapped && BlockLegality.CanBlock(creature, attacker.Creature, _effects);
     }
 
     /// <summary>

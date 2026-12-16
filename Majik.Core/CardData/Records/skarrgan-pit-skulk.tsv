@@ -1,0 +1,5 @@
+card	line	proved by	text
+Skarrgan Pit-Skulk	hash	23d237a223c5c9cb	
+Skarrgan Pit-Skulk	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G} Creature — Human Warrior 1/1
+Skarrgan Pit-Skulk	1	family:bloodthirst(1)	Bloodthirst 1
+Skarrgan Pit-Skulk	2	family:blocking-pair(lower)	Creatures with power less than this creature's power can't block it.

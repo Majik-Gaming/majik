@@ -1,0 +1,4 @@
+card	line	proved by	text
+Barrenton Cragtreads	hash	3790626d4fab7df3	
+Barrenton Cragtreads	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W/U}{W/U} Creature — Kithkin Scout 3/3
+Barrenton Cragtreads	1	family:blocking-pair(by;red creatures)	This creature can't be blocked by red creatures.

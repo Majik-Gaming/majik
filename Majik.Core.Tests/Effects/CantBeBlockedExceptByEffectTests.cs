@@ -4,6 +4,7 @@ using Majik.Core.CardData.Factories;
 using Majik.Core.Combat;
 using Majik.Core.Effects;
 using Majik.Core.Players;
+using Majik.Core.Targeting;
 using Xunit;
 using Majik.TestSupport;
 using Creature = Majik.Core.Cards.Creature;
@@ -32,7 +33,7 @@ public class CantBeBlockedExceptByEffectTests
         var ground = Make("Bear", null, _bob);
 
         BlockLegality.CanBlock(ground, pest, out var reason).Should().BeFalse();
-        reason.Should().Contain("except by");
+        reason.Should().Contain("CR 509.1b");
     }
 
     [Fact]
@@ -78,10 +79,10 @@ public class CantBeBlockedExceptByEffectTests
         var effects = _game.Services.Effects;
         var attacker = MakeWithEffects("Hybrid Attacker", null, _alice, effects);
 
-        effects.Register(RuleEffects.BlockableOnlyBy(
-            attacker, b => b is Creature c && CombatAbilities.HasFlying(c)));
-        effects.Register(RuleEffects.BlockableOnlyBy(
-            attacker, b => b is Creature c && CombatAbilities.HasTrample(c)));
+        effects.Register(RuleEffects.CantBeBlockedExceptByThisTurn(
+            attacker, ObjectFilter.HasKeyword("Flying"), untilEndOfTurn: false));
+        effects.Register(RuleEffects.CantBeBlockedExceptByThisTurn(
+            attacker, ObjectFilter.HasKeyword("Trample"), untilEndOfTurn: false));
 
         var flyerOnly = Make("Drake", "Flying", _bob);
         var trampleOnly = Make("Rhino", "Trample", _bob);

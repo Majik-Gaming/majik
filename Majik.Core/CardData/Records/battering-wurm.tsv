@@ -1,0 +1,5 @@
+card	line	proved by	text
+Battering Wurm	hash	1d9155324af0c3fb	
+Battering Wurm	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{6}{G} Creature — Wurm 4/3
+Battering Wurm	1	family:bloodthirst(1)	Bloodthirst 1
+Battering Wurm	2	family:blocking-pair(lower)	Creatures with power less than this creature's power can't block it.

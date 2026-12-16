@@ -41,7 +41,7 @@ internal static class LiveDefinition
         ObjectFilter.AnyObject or ObjectFilter.HasCardType or ObjectFilter.HasCardSubtype or ObjectFilter.HasCardSupertype
             or ObjectFilter.SourceIsAttached or ObjectFilter.IsAttachedToTheSource or ObjectFilter.UnspentManaBelow
             or ObjectFilter.DevotionBelow or ObjectFilter.HasColor or ObjectFilter.WithKeyword or ObjectFilter.PowerCompared
-            or ObjectFilter.LowerPowerThanSource
+            or ObjectFilter.LowerPowerThanSource or ObjectFilter.HigherPowerThanSource
             or ObjectFilter.ControlledByYou or ObjectFilter.NotTheSource or ObjectFilter.HasChosenCreatureType
             or ObjectFilter.IsAToken or ObjectFilter.IsTappedNow or ObjectFilter.IsMonstrous or ObjectFilter.IsAttackingNow or ObjectFilter.Blocking
             or ObjectFilter.IsBlockedNow or ObjectFilter.HasName or ObjectFilter.SharesTheSourcesName
@@ -63,19 +63,23 @@ internal static class LiveDefinition
             : CurrentTypes.HasSubtype(obj, f.Subtype),
         ObjectFilter.HasCardSupertype f => scope.BeforeTypeLayer
             ? ContinuousEffectsService.SeedHasSupertype(obj, f.Supertype)
-            : LiveRead.HasSupertype(obj, f.Supertype),
+            : scope.AtDeclaration ? LiveRead.HasSettledSupertype(obj, f.Supertype) : LiveRead.HasSupertype(obj, f.Supertype),
         ObjectFilter.SourceIsAttached => scope.Source?.AttachedTo is not null,
         ObjectFilter.YouControlOne f => YouControl(f.Matching, scope),
         ObjectFilter.IsAttachedToTheSource => obj is Permanent { AttachedTo: { } host } && ReferenceEquals(host, scope.Source),
         ObjectFilter.UnspentManaBelow f => (long)Evaluate(f.Amount, scope) - (f.Relative == null ? 0 : Evaluate(f.Relative, scope)) < f.Threshold,
         ObjectFilter.DevotionBelow f => Devotion.To(scope.You, f.Colors.AsSpan()) < f.Threshold,
-        ObjectFilter.HasColor f => LiveRead.Colors(obj).Contains(f.Color),
-        ObjectFilter.WithKeyword f => obj is Permanent permanent && permanent.HasEffectiveKeyword(f.Keyword),
+        ObjectFilter.HasColor f => scope.AtDeclaration ? LiveRead.HasSettledColor(obj, f.Color) : LiveRead.Colors(obj).Contains(f.Color),
+        ObjectFilter.WithKeyword f => obj is Permanent permanent
+            && (scope.AtDeclaration ? LiveRead.HasSettledKeyword(permanent, f.Keyword) : permanent.HasEffectiveKeyword(f.Keyword)),
         ObjectFilter.PowerCompared f => obj is Permanent strong && strong.IsEffectivelyCreature() // a noncreature has no power (CR 208.3)
             && (f.AtLeast ? strong.GetEffectivePower() >= f.Value : strong.GetEffectivePower() <= f.Value),
         ObjectFilter.LowerPowerThanSource => obj is Permanent candidate && candidate.IsEffectivelyCreature()
             && scope.Source is { } source && source.IsEffectivelyCreature()
             && candidate.GetEffectivePower() < source.GetEffectivePower(),
+        ObjectFilter.HigherPowerThanSource => obj is Permanent candidate && candidate.IsEffectivelyCreature()
+            && scope.Source is { } greaterSource && greaterSource.IsEffectivelyCreature()
+            && candidate.GetEffectivePower() > greaterSource.GetEffectivePower(),
         ObjectFilter.ControlledByYou => ReferenceEquals(obj.Controller, scope.You),
         // CR 400.7: a source that left and came back is another object than the one the ability is from.
         ObjectFilter.NotTheSource => scope.SourceHasLeft || !ReferenceEquals(obj, scope.CostSource ?? scope.Source),
