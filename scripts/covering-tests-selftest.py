@@ -297,16 +297,16 @@ def fixture_checks(rows):
     missing_objects = 0
     for fx in data["fixtures"]:
         check(digest(fx["paths"]) == fx["digest"], f"fixture {fx['name']}: the stored paths match their digest")
-        if not fx.get("budget"):
+        if not fx.get("budget") and not fx.get("synthetic"):
             run = fx.get("run")
             check(isinstance(run, int) and run > 0 and all(want.get("methods") for want in fx["expect"]),
                   f"fixture {fx['name']}: record the CI run and its failing methods")
-        objects = have(fx["base"]) and have(fx["head"])
+        objects = not fx.get("synthetic") and have(fx["base"]) and have(fx["head"])
         if objects:
             raw = git_ok("diff", "--no-renames", "--name-only", "-z", fx["base"], fx["head"], "--").stdout
             actual = [p.decode("utf-8", "surrogateescape") for p in raw.split(b"\0") if p]
             check(digest(actual) == fx["digest"], f"fixture {fx['name']}: the diff in this clone is the stored one (regenerate: see {ct.FIXTURES}/README.md)")
-        else:
+        elif not fx.get("synthetic"):
             missing_objects += 1
         problems, selection = replay(fx, rows, objects)
         check(not problems, "\n  ".join(problems) or "fixture")

@@ -1,6 +1,8 @@
+using System.Runtime.CompilerServices;
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
+using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Events;
 using Majik.Core.Layers;
 using Majik.Core.Players;
@@ -59,15 +61,25 @@ public sealed partial class ContinuousEffectsService
     private readonly record struct PairRule(ContinuousEffect Effect, IDefinedEffect Data, RuleChange.ForbidsBlock Rule, bool OnItsAnchor);
 
     private List<PairRule>? _blockPairRules;
+    // CR 508.1c, 509.1b — "can't attack", "can't block" and "can't be blocked", kept apart for the same reason: a
+    // declaration asks about each creature and reads only these.
+    private readonly record struct PlainCombatRule(ContinuousEffect Effect, IDefinedEffect Data, RuleChange Change, Permanent? Only);
+
     private List<PlainCombatRule>? _plainCombatRules;
 
-    private readonly record struct PlainCombatRule(ContinuousEffect Effect, RuleChange Change);
+    // Whether a rule can apply only to the creature it is anchored to: a printed or this-turn restriction of one creature.
+    private static bool AppliesOnlyToItsAnchor(ContinuousEffect effect, IDefinedEffect data) => data.Anchor is not null && effect switch
+    {
+        DefinedStaticEffect { Rule.UsesSelector: true } printed => printed.Def.Affects is Targeting.SourceSelector,
+        DefinedEffect { Rule: { Which: null } } created => created.Anchor is not null,
+        _ => false,
+    };
 
     private void NotePlainCombatRule(ContinuousEffect effect)
     {
-        var change = DefinedEffects.RuleOf(effect);
-        if (change is RuleChange.CantAttack or RuleChange.CantBlock or RuleChange.CantBeBlocked)
-            (_plainCombatRules ??= []).Add(new(effect, change));
+        if (effect is not IDefinedEffect data || DefinedEffects.RuleOf(effect) is not { } change
+            || change is not (RuleChange.CantAttack or RuleChange.CantBlock or RuleChange.CantBeBlocked)) return;
+        (_plainCombatRules ??= []).Add(new(effect, data, change, AppliesOnlyToItsAnchor(effect, data) ? data.Anchor : null));
     }
 
     private void ForgetPlainCombatRule(ContinuousEffect effect)
@@ -85,18 +97,46 @@ public sealed partial class ContinuousEffectsService
     {
         if (effect.Layer != Layer.Rules || effect is not IDefinedEffect data
             || DefinedEffects.RuleOf(effect) is not RuleChange.ForbidsBlock rule) return;
-        var onItsAnchor = data.Anchor is not null && effect switch
-        {
-            DefinedStaticEffect { Rule.UsesSelector: true } printed => printed.Def.Affects is Targeting.SourceSelector,
-            DefinedEffect { Rule: { Which: null } } created => created.Anchor is not null,
-            _ => false,
-        };
-        (_blockPairRules ??= []).Add(new(effect, data, rule, onItsAnchor));
+        (_blockPairRules ??= []).Add(new(effect, data, rule, AppliesOnlyToItsAnchor(effect, data)));
     }
 
     private void ForgetBlockPairRule(ContinuousEffect effect)
     {
         if (_blockPairRules is not { } rules) return;
+        for (var i = 0; i < rules.Count; i++)
+            if (ReferenceEquals(rules[i].Effect, effect))
+            {
+                rules.RemoveAt(i);
+                return;
+            }
+    }
+
+    private readonly record struct AttackPairRule(ContinuousEffect Effect, IDefinedEffect Data, RuleChange.ForbidsAttack Rule,
+        bool OnItsAnchor, bool ReadsPlayer);
+
+    private List<AttackPairRule>? _attackPairRules;
+    private List<ContinuousEffect>? _defenderPermissions;
+
+    private void NoteAttackRule(ContinuousEffect effect)
+    {
+        if (effect.Layer != Layer.Rules || effect is not IDefinedEffect data) return;
+        switch (DefinedEffects.RuleOf(effect))
+        {
+            case RuleChange.ForbidsAttack rule:
+                (_attackPairRules ??= []).Add(new(effect, data, rule,
+                    data.Def.Affects is Targeting.SourceSelector && data.Anchor is not null,
+                    LiveDefinition.ReadsDefendingPlayer(rule.When)));
+                break;
+            case RuleChange.AttacksAsThoughNoDefender:
+                (_defenderPermissions ??= []).Add(effect);
+                break;
+        }
+    }
+
+    private void ForgetAttackRule(ContinuousEffect effect)
+    {
+        _defenderPermissions?.Remove(effect);
+        if (_attackPairRules is not { } rules) return;
         for (var i = 0; i < rules.Count; i++)
             if (ReferenceEquals(rules[i].Effect, effect))
             {
@@ -194,8 +234,7 @@ public sealed partial class ContinuousEffectsService
 
     /// <summary>
     /// CR 500.1 / 502.1 — the game's current active player (the player whose
-    /// turn it is). Auto-tracked off <see cref="TurnStartedEvent"/> when the
-    /// service is wired to a bus, so a factory routed through the effects-aware
+    /// turn it is). Set at the turn boundary so a factory routed through the effects-aware
     /// overload (<c>Create(Player, ContinuousEffectsService)</c>) can build a
     /// "during your turn" conditional static
     /// (<see cref="Majik.Core.Effects.PtEffects.DuringYourTurn"/>, Skophos Reaver) WITHOUT a
@@ -225,11 +264,10 @@ public sealed partial class ContinuousEffectsService
     private Player? _activePlayer;
 
     /// <summary>
-    /// CR 500.1 — the live (1-based) turn number, auto-tracked off
-    /// <see cref="TurnStartedEvent"/> when wired to a bus. Stamped onto each
+    /// CR 500.1 — the live (1-based) turn number. Stamped onto each
     /// effect's <see cref="ContinuousEffect.CreatedOnTurn"/> at
     /// <see cref="Register"/> time so
-    /// <see cref="ExpireAtControllersNextUntap"/> can distinguish a same-turn
+    /// <see cref="ExpireAtControllersNextTurnStart"/> can distinguish a same-turn
     /// registration from a prior-turn one. Zero before the first turn begins.
     /// Also publicly settable so a test can drive the gate directly.
     /// </summary>
@@ -240,6 +278,16 @@ public sealed partial class ContinuousEffectsService
     }
 
     private int _currentTurnNumber;
+
+    internal void BeginTurn(Player activePlayer, int turnNumber)
+    {
+        // Stamp the turn before expiry can publish removals or run teardown callbacks.
+        SetTurn(activePlayer, turnNumber);
+        if (!ExpireAtControllersNextTurnStart(activePlayer, turnNumber)) BumpGeneration();
+    }
+
+    private void SetTurn(Player activePlayer, int turnNumber) =>
+        (_activePlayer, _currentTurnNumber) = (activePlayer, turnNumber);
 
     /// <summary>
     /// CR 110.2 / 700.6 / 611.2c — the game's live player roster, supplied by
@@ -278,14 +326,13 @@ public sealed partial class ContinuousEffectsService
         // can read it live without a separately-threaded turn-state parameter.
         if (e is TurnStartedEvent ts)
         {
-            _activePlayer = ts.Player;
-            // CR 514.2 — track the live turn number so the controller-keyed
-            // "until your next turn" expiry sweep can tell a same-turn
-            // registration (must survive this turn's already-elapsed untap)
-            // apart from a prior-turn one (drops at this untap).
-            _currentTurnNumber = ts.TurnNumber;
+            if (!ReferenceEquals(_activePlayer, ts.Player) || _currentTurnNumber != ts.TurnNumber)
+            {
+                SetTurn(ts.Player, ts.TurnNumber);
+                BumpGeneration();
+            }
         }
-        if (e is CounterAddedEvent added) CountersChanged(added.CounterType);
+        else if (e is CounterAddedEvent added) CountersChanged(added.CounterType);
         else if (e is CountersRemovedEvent removed) CountersChanged(removed.CounterType);
         else if (e is Domain.DomainEvents.PermanentTappedEvent or Domain.DomainEvents.PermanentUntappedEvent)
             BumpGeneration(GrantMutation.Tapped);
@@ -582,10 +629,7 @@ public sealed partial class ContinuousEffectsService
     private void Install(ContinuousEffect effect)
     {
         _registeringCopy?.StampStaticAbility(effect);
-        // CR 514.2 — stamp the registration turn so a controller-keyed "until
-        // your next turn" effect can survive its own creation turn's untap and
-        // expire only at its controller's NEXT untap step (see
-        // ExpireAtControllersNextUntap). Harmless for all other effects.
+        // CR 611.2a — "until your next turn" lasts past its registration turn.
         effect.CreatedOnTurn = _currentTurnNumber;
         // CR 609.7 — the object whose spell or ability is resolving made it; the
         // origin of the abilities it adds (AbilityOrigin).
@@ -616,6 +660,7 @@ public sealed partial class ContinuousEffectsService
         _effects.Add(effect);
         NoteStaticGoad(effect);
         NoteBlockPairRule(effect);
+        NoteAttackRule(effect);
         NotePlainCombatRule(effect);
         NoteAbilityTaker(effect);
         if (DefinedEffects.GrantOf(effect) is not null) _grantEffects.Add(effect);
@@ -673,6 +718,7 @@ public sealed partial class ContinuousEffectsService
             if (BloodthirstReplacement.Grants(effect)) _bloodthirstGrants--;
             ForgetStaticGoad(effect);
             ForgetBlockPairRule(effect);
+            ForgetAttackRule(effect);
             ForgetPlainCombatRule(effect);
             _abilityTakers.Remove(effect);
             if (effect is DefinedEffect { Condition: { } duration }) CountDuration(duration, -1);
@@ -1065,7 +1111,7 @@ public sealed partial class ContinuousEffectsService
         // Every keyword of the face that is up, lost or not: layer 6 takes them in its turn.
         foreach (var ability in permanent.AbilitiesOnUpFace)
         {
-            if (ability is KeywordAbility { FromNumberedKeywordGrant: true }) continue;
+            if (ability is KeywordAbility { FromCountedGrant: true }) continue;
             if (KeywordAbility.NameOf(ability) is not { } keyword || granted?.Contains(ability) == true) continue;
             if (BloodthirstReplacement.IsKeyword(keyword))
             {
@@ -1406,6 +1452,7 @@ public sealed partial class ContinuousEffectsService
         if (BloodthirstReplacement.Grants(effect)) _bloodthirstGrants++;
         NoteStaticGoad(effect);
         NoteBlockPairRule(effect);
+        NoteAttackRule(effect);
         NotePlainCombatRule(effect);
         NoteAbilityTaker(effect);
         if (effect is DefinedEffect { Condition: { } duration })
@@ -1436,6 +1483,7 @@ public sealed partial class ContinuousEffectsService
             if (BloodthirstReplacement.Grants(e)) _bloodthirstGrants--;
             ForgetStaticGoad(e);
             ForgetBlockPairRule(e);
+            ForgetAttackRule(e);
             ForgetPlainCombatRule(e);
             _abilityTakers.Remove(e);
             if (e is DefinedEffect { Condition: { } duration }) CountDuration(duration, -1);
@@ -1460,7 +1508,7 @@ public sealed partial class ContinuousEffectsService
     {
         // CR 514.2 — "until end of turn" effects end in the cleanup step, which
         // undoes e.g. a temporary control swap (Threaten / Act of Treason). A
-        // duration of "until <player>'s next turn" replaces it (CR 611.2b).
+        // duration of "until <player>'s next turn" replaces it (CR 611.2a).
         Drop(e => e.ExpiresAtEndOfTurn && !e.ExpiresAtControllersNextTurn);
         // Effects dropped → clear opportunistically (bounds growth) and bump.
         _cache.Clear();
@@ -1470,44 +1518,30 @@ public sealed partial class ContinuousEffectsService
     }
 
     /// <summary>
-    /// CR 514.2 — drop every effect whose duration is "until
-    /// <paramref name="controller"/>'s next turn" now that
-    /// <paramref name="controller"/>'s turn (number
-    /// <paramref name="turnNumber"/>) has begun. Called from the untap step
-    /// (<see cref="Majik.Core.Game.TurnDriver"/>) when the active player IS the
-    /// expiry controller.
-    ///
-    /// <para>An effect created during its controller's OWN turn must NOT be
-    /// dropped by that same turn's untap step (which has already elapsed by the
-    /// time the effect resolves) — it has to persist through the intervening
-    /// opponent turn(s) and end at the controller's NEXT untap. We therefore
-    /// skip any effect whose <see cref="ContinuousEffect.CreatedOnTurn"/> equals
-    /// the current <paramref name="turnNumber"/>. This is exactly what
-    /// distinguishes "until your next turn" from "until end of turn": the former
-    /// outlives the cleanup of the turn it was created on.</para>
+    /// CR 611.2a, 800.4m — drop effects that last until <paramref name="controller"/>'s
+    /// next turn as it begins, or when it would have begun if that player left.
+    /// Effects stamped with <paramref name="turnNumber"/> were created during this turn.
     ///
     /// <para>Fires each dropped effect's <see cref="ContinuousEffect.OnExpired"/>
     /// teardown and publishes a <see cref="ContinuousEffectRemovedEvent"/>,
     /// mirroring <see cref="ExpireEndOfTurn"/>.</para>
     /// </summary>
-    public void ExpireAtControllersNextUntap(Player controller, int turnNumber)
+    internal bool ExpireAtControllersNextTurnStart(Player controller, int turnNumber)
     {
-        if (controller == null) throw new ArgumentNullException(nameof(controller));
+        ArgumentNullException.ThrowIfNull(controller);
+        if (_effects.Count == 0 || DropForNextTurnOf(controller, turnNumber) == 0) return false;
 
-        // An effect made on this turn stays: its controller's untap had already
-        // passed, so it lasts until the next one.
-        var dropped = Drop(e => e.ExpiresAtControllersNextTurn
+        _cache.Clear();
+        _ptCache.Clear();
+        _typesCache.Clear();
+        BumpGeneration();
+        return true;
+    }
+
+    private int DropForNextTurnOf(Player controller, int turnNumber) =>
+        Drop(e => e.ExpiresAtControllersNextTurn
             && ReferenceEquals(e.ExpiryController, controller)
             && e.CreatedOnTurn != turnNumber);
-
-        if (dropped > 0)
-        {
-            _cache.Clear();
-            _ptCache.Clear();
-            _typesCache.Clear();
-            BumpGeneration();
-        }
-    }
 
     /// <summary>
     /// CR 613.1f, 611.3a — puts the ability objects of every grant on the
@@ -1741,6 +1775,120 @@ public sealed partial class ContinuousEffectsService
         return null;
     }
 
+    /// <summary>CR 508.1c, 508.5 — the rule forbidding this attack as it is declared, if any.</summary>
+    internal ContinuousEffect? ForbiddenAttack(Permanent attacker, object defender)
+    {
+        if (_attackPairRules is not { Count: > 0 } rules) return null;
+        var answers = new AttackAnswers();
+        foreach (var rule in rules)
+        {
+            if (AttackRuleApplies(rule, attacker) && ForbiddenAttack(rule, attacker, defender, ref answers, remember: false))
+                return rule.Effect;
+        }
+        return null;
+    }
+
+    /// <summary>CR 508.1c, 802.3a — filter one offer. Each rule reads a plain condition once or a
+    /// defending-player condition once per player, even if several permanents share that player.</summary>
+    internal IReadOnlyList<object> AllowedAttackDefenders(Permanent attacker, IReadOnlyList<object> defenders)
+    {
+        if (_attackPairRules is not { Count: > 0 } rules) return defenders;
+        List<object>? allowed = null;
+        foreach (var rule in rules)
+        {
+            if (!AttackRuleApplies(rule, attacker)) continue;
+            var candidates = (IReadOnlyList<object>?)allowed ?? defenders;
+            var answers = new AttackAnswers();
+            var kept = 0;
+            for (var i = 0; i < candidates.Count; i++)
+            {
+                var defender = candidates[i];
+                if (ForbiddenAttack(rule, attacker, defender, ref answers, remember: true))
+                {
+                    if (allowed is not null) continue;
+                    allowed = new List<object>(defenders.Count);
+                    for (var j = 0; j < i; j++) allowed.Add(defenders[j]);
+                    continue;
+                }
+                if (allowed is not null)
+                {
+                    if (kept < allowed.Count) allowed[kept] = defender;
+                    else allowed.Add(defender);
+                }
+                kept++;
+            }
+            if (allowed is not null) allowed.RemoveRange(kept, allowed.Count - kept);
+            if (kept == 0) break;
+        }
+        return (IReadOnlyList<object>?)allowed ?? defenders;
+    }
+
+    private bool AttackRuleApplies(in AttackPairRule rule, Permanent attacker) =>
+        (!rule.OnItsAnchor || ReferenceEquals(rule.Data.Anchor, attacker))
+        && DefinedEffects.PicksAtDeclaration(rule.Effect, this, attacker) && rule.Effect.IsLive();
+
+    private static AttackedKinds KindAttacked(object defender) => defender switch
+    {
+        Player => AttackedKinds.Player,
+        Permanent { IsBattle: true } => AttackedKinds.Battle,
+        Permanent permanent when permanent.IsEffectivePlaneswalker() => AttackedKinds.Planeswalker,
+        _ => 0,
+    };
+
+    private bool ForbiddenAttack(
+        in AttackPairRule rule, Permanent attacker, object defender, ref AttackAnswers answers, bool remember)
+    {
+        if ((rule.Rule.Attacked & KindAttacked(defender)) == 0) return false;
+        var player = rule.ReadsPlayer ? CreatureAttacksEvent.DefendingPlayerOf(defender) : null;
+        if (rule.ReadsPlayer && player is null) return false;
+        if (remember && answers.TryGet(player, out var known)) return known;
+        var result = LiveDefinition.Matches(rule.Rule.When,
+            new LiveScope(rule.Data.Anchor, rule.Data.You, this) { AtDeclaration = true, DefendingPlayer = player }, attacker);
+        if (remember) answers.Add(player, result);
+        return result;
+    }
+
+    // One rule in one offer. The facade seats up to five players. A larger
+    // engine-only table can spill without imposing a per-pair allocation.
+    [InlineArray(5)]
+    private struct AttackAnswerSlots
+    {
+        private (Player? Player, bool Forbidden) _first;
+    }
+
+    private struct AttackAnswers
+    {
+        private AttackAnswerSlots _slots;
+        private int _count;
+        private Dictionary<Player, bool>? _overflow;
+
+        public bool TryGet(Player? player, out bool forbidden)
+        {
+            for (var i = 0; i < _count; i++)
+                if (ReferenceEquals(_slots[i].Player, player))
+                {
+                    forbidden = _slots[i].Forbidden;
+                    return true;
+                }
+            forbidden = false;
+            return player is not null && _overflow?.TryGetValue(player, out forbidden) == true;
+        }
+
+        public void Add(Player? player, bool forbidden)
+        {
+            if (_count < 5) _slots[_count++] = (player, forbidden);
+            else if (player is not null) (_overflow ??= new(ReferenceEqualityComparer.Instance)).Add(player, forbidden);
+        }
+    }
+
+    internal bool CanIgnoreDefender(Permanent creature)
+    {
+        if (_defenderPermissions is not { Count: > 0 } permissions) return false;
+        foreach (var effect in permissions)
+            if (DefinedEffects.PicksAtDeclaration(effect, this, creature) && effect.IsLive()) return true;
+        return false;
+    }
+
     /// <summary>
     /// Whether a live rule forbids this creature from attacking, blocking or being blocked (CR 508.1c, 509.1b).
     /// </summary>
@@ -1757,18 +1905,43 @@ public sealed partial class ContinuousEffectsService
     public bool HasRestriction(Permanent permanent, CombatRestriction restriction)
     {
         ArgumentNullException.ThrowIfNull(permanent);
+        var single = default(DeclarationAnswers);
+        return Restricted(permanent, restriction, ref single);
+    }
+
+    // The same question inside one offer of a declaration, which shares what its conditions have read (#6269).
+    internal bool HasRestriction(Permanent permanent, CombatRestriction restriction, ref DeclarationAnswers answers) =>
+        Restricted(permanent, restriction, ref answers);
+
+    /// <summary>How many times the selector of a printed "can't attack, block or be blocked", with its condition if it has
+    /// one, has been read from the game. An offer reads it once for each creature it asks about, and one that asks only
+    /// about a player once for that player (<see cref="DeclarationAnswers"/>, #6269).</summary>
+    internal long RuleSelectorReads => _ruleSelectorReads;
+
+    private long _ruleSelectorReads;
+
+    // #4352 — any permanent: a land animated into a creature is restricted like any other creature (CR 508.1c, 509.1b).
+    private bool Restricted(Permanent permanent, CombatRestriction restriction, ref DeclarationAnswers answers)
+    {
         if (_plainCombatRules is not { Count: > 0 } rules) return false;
         var change = RuleEffects.ChangeFor(restriction);
         for (var i = 0; i < rules.Count; i++)
-            if (MatchesCombatRestriction(rules[i], permanent, change)) return true;
+        {
+            var (effect, data, forbids, only) = rules[i];
+            if (only is not null && !ReferenceEquals(only, permanent) || forbids != change) continue;
+            // Match a selector before checking its source ability. Legacy and created effects keep their existing order.
+            if (effect is DefinedStaticEffect { Rule.UsesSelector: true }
+                ? Selects(data, permanent, ref answers) && effect.IsLive()
+                : effect.IsLive() && effect.AppliesTo(permanent)) return true;
+        }
         return false;
     }
 
-    // Match a selector before checking its source ability. Legacy and created effects keep their existing order.
-    private bool MatchesCombatRestriction(PlainCombatRule rule, Permanent creature, RuleChange change) =>
-        rule.Change == change && (rule.Effect is DefinedStaticEffect { Rule.UsesSelector: true }
-            ? DefinedEffects.PicksAtDeclaration(rule.Effect, this, creature) && rule.Effect.IsLive()
-            : rule.Effect.IsLive() && rule.Effect.AppliesTo(creature));
+    // CR 508.1c, 509.1b, 613.11: a printed rule picks the creature with a selector, whose condition ("as long as you
+    // control ...") is read as the game is now and with the settled characteristics (LiveScope.AtDeclaration).
+    private bool Selects(IDefinedEffect data, Permanent permanent, ref DeclarationAnswers answers) =>
+        answers.Picks(data.Def.Affects,
+            new LiveScope(data.Anchor, data.You, this) { AtDeclaration = true }, permanent, ref _ruleSelectorReads);
 
     /// <summary>
     /// CR 305.7 — true while an effect sets <paramref name="permanent"/>'s land

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Seeker	hash	b757f774fee05f9e	
+Seeker	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W}{W} Enchantment — Aura
+Seeker	1	family:enchant-creature(creature)	Enchant creature
+Seeker	2	family:static-combat-restriction(Enchanted creature;be blocked except by artifact creatures and/or white creatures)	Enchanted creature can't be blocked except by artifact creatures and/or white creatures.

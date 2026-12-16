@@ -1,0 +1,4 @@
+card	line	proved by	text
+Tiger-Dillo	hash	569d2dbae07b6272	
+Tiger-Dillo	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Creature — Cat Armadillo 4/3
+Tiger-Dillo	1	family:conditional-combat-restriction(attack-block-unless;you control another creature with power 4 or greater)	This creature can't attack or block unless you control another creature with power 4 or greater.

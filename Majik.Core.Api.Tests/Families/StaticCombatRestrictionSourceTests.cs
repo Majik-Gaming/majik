@@ -313,9 +313,9 @@ public sealed class StaticCombatRestrictionSourceTests
         var bears = Put(game, game.Alice, "Grizzly Bears");
         foreach (var creature in new[] { zombies, bears }) creature.ClearSummoningSickness();
         var effects = game.Services.Effects;
-        Assert.Equal([bears], CombatDeclarationRules.EligibleAttackers(game.Alice, effects));
+        Assert.Equal([bears], CombatDeclarationRules.EligibleAttackers(game.Alice, game.Players, effects));
         Assert.Equal("an effect says it can't attack", CombatDeclarationRules.AttackerReason(zombies, game.Alice, effects));
         ScenarioKit.Leave(game, light);
-        Assert.Equal([zombies, bears], CombatDeclarationRules.EligibleAttackers(game.Alice, effects));
+        Assert.Equal([zombies, bears], CombatDeclarationRules.EligibleAttackers(game.Alice, game.Players, effects));
     }
 }

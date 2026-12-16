@@ -62,6 +62,10 @@ internal sealed class ObjectCostSelection
 
     public ObjectCostAction Action { get; }
     public int Count { get; }
+    internal bool Matches(ObjectFilter filter, int count, ICard source, ObjectCostGroup? group) =>
+        _legacy is null && _filter == filter && Count == count && ReferenceEquals(Source, source)
+        && (group is null ? !HasGroupConditions : _group == group);
+
     internal int MaximumCount => _group.Range is null ? Count : _group.Range.Maximum ?? int.MaxValue;
 
     internal bool HasGroupConditions => !_group.Slots.IsDefaultOrEmpty
@@ -92,6 +96,9 @@ internal sealed class ObjectCostSelection
                 break;
             case ObjectFilter.YouControlOne control:
                 ValidateFilter(control.Matching);
+                break;
+            case ObjectFilter.YouControlSeveral several:
+                ValidateFilter(several.Matching);
                 break;
         }
     }

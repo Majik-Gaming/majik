@@ -1,3 +1,4 @@
+using Majik.Core.Effects;
 using FluentAssertions;
 using Majik.Core.Cards;
 using Majik.Core.Counters;
@@ -51,7 +52,7 @@ public class NewObjectOnBattlefieldEntryTests
         bear.LoyaltyAbilityActivatedThisTurn = true;
         bear.MarkedForDestructionByDeathtouch = true;
         bear.RecordDamageDealt(1);
-        bear.CanAttackAsThoughItDidntHaveDefenderThisTurn = true;
+        _game.Services.Effects.Register(RuleEffects.AttacksAsThoughNoDefenderThisTurn(bear));
         bear.EvokeWasPaid = true;
         bear.BlitzWasPaid = true;
         var imprinted = new Instant("Bolt", "{R}");
@@ -71,7 +72,7 @@ public class NewObjectOnBattlefieldEntryTests
         bear.LoyaltyAbilityActivatedThisTurn.Should().BeFalse("CR 606.3 — once per turn per object");
         bear.MarkedForDestructionByDeathtouch.Should().BeFalse();
         bear.WasDealtDamageThisTurn.Should().BeFalse();
-        bear.CanAttackAsThoughItDidntHaveDefenderThisTurn.Should().BeFalse();
+        _game.Services.Effects.CanIgnoreDefender(bear).Should().BeFalse();
         bear.EvokeWasPaid.Should().BeFalse("it was not cast this time");
         bear.BlitzWasPaid.Should().BeFalse();
         bear.ImprintedCards.Should().BeEmpty();

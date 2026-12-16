@@ -87,6 +87,7 @@ public sealed record ActivatedAbilityDef : FrameDef
     internal sealed class BoundEffect(EffectDef node, Cards.ICard card, string description) : IEffect
     {
         internal EffectDef Node { get; } = node;
+        internal Cards.ICard Source => card;
         public string Description { get; } = description;
         public ValueTask ExecuteAsync(ResolutionContext resolution) => Node.Resolve(new EffectContext(resolution, card));
     }

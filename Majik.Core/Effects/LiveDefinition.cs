@@ -21,23 +21,64 @@ namespace Majik.Core.Effects;
 internal static class LiveDefinition
 {
     /// <summary>Whether <paramref name="selector"/> picks <paramref name="permanent"/>.</summary>
-    public static bool Picks(Selector selector, in LiveScope scope, Permanent permanent) => selector switch
+    public static bool Picks(Selector selector, in LiveScope scope, Permanent permanent,
+        DeclarationAnswers.Counts? counts = null) => selector switch
     {
-        SourceSelector source => ReferenceEquals(permanent, scope.Source) && Matches(source.Filter, scope, permanent),
+        SourceSelector source => ReferenceEquals(permanent, scope.Source) && Matches(source.Filter, scope, permanent, counts),
         AttachedToSelector attached =>
             ReferenceEquals(scope.HostOfSource, permanent) && Matches(attached.Filter, scope, permanent),
         ZoneSelector zone => permanent.Zone == zone.Zone && Matches(zone.Filter, scope, permanent),
         _ => throw Refused(selector),
     };
 
-    /// <summary>Whether <see cref="Matches"/> can read this whole filter from the live game.</summary>
-    public static bool Supports(ObjectFilter? filter) => filter switch
+    /// <summary>Whether a condition asks only what its "you" controls, so that one reading of those permanents answers it
+    /// for every creature that carries it (<see cref="DeclarationAnswers"/>): nothing of the creature itself but
+    /// "another" (CR 109.5).</summary>
+    public static bool AsksOnlyWhatYouControl(ObjectFilter filter) => filter switch
     {
-        ObjectFilter.And f => Supports(f.A) && Supports(f.B),
-        ObjectFilter.Or f => Supports(f.A) && Supports(f.B),
-        ObjectFilter.Not f => Supports(f.A),
-        ObjectFilter.WithAttached f => Supports(f.Attachment),
-        ObjectFilter.YouControlOne f => Supports(f.Matching),
+        ObjectFilter.YouControlOne f => LeavesTheSourceOut(f.Matching) || ReadsNoSource(f.Matching),
+        ObjectFilter.YouControlSeveral f => ReadsNoSource(f.Matching),
+        ObjectFilter.And f => AsksOnlyWhatYouControl(f.A) && AsksOnlyWhatYouControl(f.B),
+        ObjectFilter.Or f => AsksOnlyWhatYouControl(f.A) && AsksOnlyWhatYouControl(f.B),
+        ObjectFilter.Not f => AsksOnlyWhatYouControl(f.A),
+        _ => false,
+    };
+
+    /// <summary>Whether a filter is "another" and, with it, only what reads nothing of the source: "another Giant". An
+    /// "other" under an "or" or a "not" is not that.</summary>
+    public static bool LeavesTheSourceOut(ObjectFilter filter) => filter switch
+    {
+        ObjectFilter.NotTheSource => true,
+        ObjectFilter.And f => LeavesTheSourceOut(f.A) && (LeavesTheSourceOut(f.B) || ReadsNoSource(f.B))
+            || ReadsNoSource(f.A) && LeavesTheSourceOut(f.B),
+        _ => false,
+    };
+
+    // Whether what a filter says of an object is the same whichever effect's source is asking. A kind not listed here is
+    // taken to read the source.
+    private static bool ReadsNoSource(ObjectFilter filter) => filter switch
+    {
+        ObjectFilter.And f => ReadsNoSource(f.A) && ReadsNoSource(f.B),
+        ObjectFilter.Or f => ReadsNoSource(f.A) && ReadsNoSource(f.B),
+        ObjectFilter.Not f => ReadsNoSource(f.A),
+        ObjectFilter.WithAttached f => ReadsNoSource(f.Attachment),
+        ObjectFilter.AnyObject or ObjectFilter.HasCardType or ObjectFilter.HasCardSubtype or ObjectFilter.HasCardSupertype
+            or ObjectFilter.HasColor or ObjectFilter.WithKeyword or ObjectFilter.PowerCompared or ObjectFilter.ExactPt
+            or ObjectFilter.WithCounters or ObjectFilter.IsAToken or ObjectFilter.IsTappedNow or ObjectFilter.IsMonstrous
+            or ObjectFilter.IsAttackingNow or ObjectFilter.Blocking or ObjectFilter.IsBlockedNow or ObjectFilter.HasName => true,
+        _ => false,
+    };
+
+    /// <summary>Whether <see cref="Matches"/> can read this whole filter from the live game.</summary>
+    public static bool Supports(ObjectFilter? filter, bool inAttackRule = false) => filter switch
+    {
+        ObjectFilter.And f => Supports(f.A, inAttackRule) && Supports(f.B, inAttackRule),
+        ObjectFilter.Or f => Supports(f.A, inAttackRule) && Supports(f.B, inAttackRule),
+        ObjectFilter.Not f => Supports(f.A, inAttackRule),
+        ObjectFilter.WithAttached f => Supports(f.Attachment, inAttackRule),
+        ObjectFilter.YouControlOne f => Supports(f.Matching, inAttackRule),
+        ObjectFilter.YouControlSeveral f => Supports(f.Matching, inAttackRule),
+        ObjectFilter.ReadAs f => (f.Who != PlayerRef.DefendingPlayer || inAttackRule) && Supports(f.Condition, inAttackRule),
         ObjectFilter.AnyObject or ObjectFilter.HasCardType or ObjectFilter.HasCardSubtype or ObjectFilter.HasCardSupertype
             or ObjectFilter.SourceIsAttached or ObjectFilter.IsAttachedToTheSource or ObjectFilter.UnspentManaBelow
             or ObjectFilter.DevotionBelow or ObjectFilter.HasColor or ObjectFilter.WithKeyword or ObjectFilter.PowerCompared
@@ -48,11 +89,25 @@ internal static class LiveDefinition
             or ObjectFilter.IsAttackingAlone or ObjectFilter.BlocksSource or ObjectFilter.IsCommander or ObjectFilter.ExactPt
             or ObjectFilter.InYourTurn or ObjectFilter.NoSpellCastByYouThisTurn or ObjectFilter.OwnedByTheController
             or ObjectFilter.SourceCounters or ObjectFilter.WithCounters or ObjectFilter.IsTheAttachedHost
-            or ObjectFilter.SharesTypeWithHost => true,
+            or ObjectFilter.SharesTypeWithHost or ObjectFilter.YouAreAtMaxSpeed => true,
         _ => false,
     };
 
-    public static bool Matches(ObjectFilter filter, in LiveScope scope, Card obj) => filter switch
+    internal static bool ReadsDefendingPlayer(ObjectFilter filter) => filter switch
+    {
+        ObjectFilter.And f => ReadsDefendingPlayer(f.A) || ReadsDefendingPlayer(f.B),
+        ObjectFilter.Or f => ReadsDefendingPlayer(f.A) || ReadsDefendingPlayer(f.B),
+        ObjectFilter.Not f => ReadsDefendingPlayer(f.A),
+        ObjectFilter.WithAttached f => ReadsDefendingPlayer(f.Attachment),
+        ObjectFilter.YouControlOne f => ReadsDefendingPlayer(f.Matching),
+        ObjectFilter.YouControlSeveral f => ReadsDefendingPlayer(f.Matching),
+        ObjectFilter.ReadAs f => f.Who == PlayerRef.DefendingPlayer || ReadsDefendingPlayer(f.Condition),
+        _ => false,
+    };
+
+    public static bool Matches(ObjectFilter filter, in LiveScope scope, Card obj) => Matches(filter, scope, obj, null);
+
+    private static bool Matches(ObjectFilter filter, in LiveScope scope, Card obj, DeclarationAnswers.Counts? counts) => filter switch
     {
         ObjectFilter.AnyObject => true,
         ObjectFilter.HasCardType f => scope.BeforeTypeLayer
@@ -65,7 +120,10 @@ internal static class LiveDefinition
             ? ContinuousEffectsService.SeedHasSupertype(obj, f.Supertype)
             : scope.AtDeclaration ? LiveRead.HasSettledSupertype(obj, f.Supertype) : LiveRead.HasSupertype(obj, f.Supertype),
         ObjectFilter.SourceIsAttached => scope.Source?.AttachedTo is not null,
-        ObjectFilter.YouControlOne f => YouControl(f.Matching, scope),
+        ObjectFilter.YouControlOne f => YouControl(f.Matching, 1, scope, counts),
+        ObjectFilter.YouControlSeveral f => YouControl(f.Matching, f.Count, scope, counts),
+        ObjectFilter.YouAreAtMaxSpeed => scope.You is { HasMaxSpeed: true },
+        ObjectFilter.ReadAs f => Matches(f.Condition, scope with { You = PlayerFor(f.Who, scope) }, obj, counts),
         ObjectFilter.IsAttachedToTheSource => obj is Permanent { AttachedTo: { } host } && ReferenceEquals(host, scope.Source),
         ObjectFilter.UnspentManaBelow f => (long)Evaluate(f.Amount, scope) - (f.Relative == null ? 0 : Evaluate(f.Relative, scope)) < f.Threshold,
         ObjectFilter.DevotionBelow f => Devotion.To(scope.You, f.Colors.AsSpan()) < f.Threshold,
@@ -86,9 +144,9 @@ internal static class LiveDefinition
         ObjectFilter.IsSuspected => throw ObjectFilter.IsSuspected.Unsupported(),
         ObjectFilter.HasChosenCreatureType => (scope.CostSource ?? scope.Source) is { } source
             && CreatureTypes.ChosenSubtypeFor(source) is { } type && CurrentTypes.HasSubtype(obj, type),
-        ObjectFilter.And f => Matches(f.A, scope, obj) && Matches(f.B, scope, obj),
-        ObjectFilter.Or f => Matches(f.A, scope, obj) || Matches(f.B, scope, obj),
-        ObjectFilter.Not f => !Matches(f.A, scope, obj),
+        ObjectFilter.And f => Matches(f.A, scope, obj, counts) && Matches(f.B, scope, obj, counts),
+        ObjectFilter.Or f => Matches(f.A, scope, obj, counts) || Matches(f.B, scope, obj, counts),
+        ObjectFilter.Not f => !Matches(f.A, scope, obj, counts),
         ObjectFilter.IsAToken => obj is Permanent { IsToken: true },
         ObjectFilter.IsTappedNow => obj is Permanent { IsTapped: true },
         ObjectFilter.IsMonstrous => obj is Permanent { Zone: ZoneType.Battlefield, IsMonstrous: true },
@@ -111,11 +169,28 @@ internal static class LiveDefinition
         ObjectFilter.OwnedByTheController => ReferenceEquals(obj.Owner, scope.You),
         ObjectFilter.SourceCounters f => Within(scope.Source?.Counters.Count(f.Kind) ?? 0, f.Min, f.Max),
         ObjectFilter.WithCounters f => obj is Permanent counted
-            && (f.Kind is { } kind ? counted.Counters.Count(kind) > 0 : counted.Counters.HasAny),
+            && (f.Kind is { } kind ? counted.Counters.Count(kind) >= f.AtLeast
+                : f.AtLeast == 1 ? counted.Counters.HasAny : counted.Counters.Total >= f.AtLeast),
         ObjectFilter.IsTheAttachedHost => ReferenceEquals(scope.HostOfSource, obj),
         ObjectFilter.SharesTypeWithHost => SharesCreatureType(scope.HostOfSource, obj),
         _ => throw Refused(filter),
     };
+
+    private static Player? PlayerFor(PlayerRef who, in LiveScope scope)
+    {
+        if (who == PlayerRef.DefendingPlayer)
+            return scope.DefendingPlayer ?? throw new InvalidOperationException("The defending player requires an attack declaration.");
+        if (scope.You?.Ref == who) return scope.You;
+        if (scope.You?.Game?.Players is { } players)
+        {
+            for (var i = 0; i < players.Count; i++)
+                if (players[i].Ref == who) return players[i];
+            return null;
+        }
+        foreach (var player in scope.Players)
+            if (player.Ref == who) return player;
+        return null;
+    }
 
     private static bool AnyMatches(IReadOnlyList<Permanent> attachments, ObjectFilter filter, in LiveScope scope)
     {
@@ -167,7 +242,7 @@ internal static class LiveDefinition
                     // A grant with an attached ability object can already be in the seed.
                     var numberedTrigger = Abilities.KeywordTriggers.RequiresValue(keyword.Name)
                         || BloodthirstReplacement.IsKeyword(keyword.Name);
-                    if (numberedTrigger || keyword.Name.Equals(Combat.Flanking.Keyword, StringComparison.OrdinalIgnoreCase))
+                    if (numberedTrigger || GrantedAbility.IsCountedByInstance(keyword.Name))
                         chars.Keywords.AddInstance(keyword.Name);
                     else
                         chars.Keywords.Add(keyword.Name);
@@ -282,13 +357,27 @@ internal static class LiveDefinition
         return count;
     }
 
-    private static bool YouControl(ObjectFilter matching, in LiveScope scope)
+    // CR 109.5: "you control" is the battlefield list of the player, which holds the permanents they control now.
+    private static bool YouControl(ObjectFilter matching, int atLeast, in LiveScope scope, DeclarationAnswers.Counts? counts) =>
+        scope.You is not null
+        && (counts?.CountControlled(matching, atLeast, scope) ?? CountControlled(matching, atLeast, scope, out _)) >= atLeast;
+
+    /// <summary>How many permanents "you" control match, counted no further than <paramref name="cap"/>, and the first
+    /// of them.</summary>
+    public static int CountControlled(ObjectFilter matching, int cap, in LiveScope scope, out Card? first)
     {
-        if (scope.You is not { } you) return false;
+        first = null;
+        if (scope.You is not { } you) return 0;
         var cards = you.Zones.Battlefield.CardsView;
-        for (var i = 0; i < cards.Count; i++)
-            if (cards[i] is Card card && Matches(matching, scope, card)) return true;
-        return false;
+        var found = 0;
+        for (var i = 0; i < cards.Count && found < cap; i++)
+            if (cards[i] is Card card && Matches(matching, scope, card))
+            {
+                first ??= card;
+                found++;
+            }
+
+        return found;
     }
 
     private static bool SharesCreatureType(Permanent? host, Card obj)

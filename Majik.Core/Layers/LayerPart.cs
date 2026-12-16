@@ -536,6 +536,16 @@ internal enum BlockSide
     Blocker,
 }
 
+/// <summary>CR 508.1b — what an attacker is being declared against.</summary>
+[Flags]
+internal enum AttackedKinds
+{
+    Player = 1,
+    Planeswalker = 2,
+    Battle = 4,
+    Any = Player | Planeswalker | Battle,
+}
+
 /// <summary>What an effect of CR 613.11 changes about the rules. Which objects it
 /// reaches, and the functions it asks, are the live effect's
 /// (<see cref="LayerPart.Rule"/>).</summary>
@@ -571,6 +581,12 @@ public abstract record RuleChange
     /// other side as it is now (CR 613.4) and the effect's source as its source ("with power less than its power").
     /// </summary>
     internal sealed record ForbidsBlock(BlockSide Affected, ObjectFilter Other) : RuleChange;
+
+    /// <summary>CR 508.1c — the affected creature can't attack these kinds of defenders while the condition holds.</summary>
+    internal sealed record ForbidsAttack(AttackedKinds Attacked, ObjectFilter When) : RuleChange;
+
+    /// <summary>CR 702.3b — the affected creature can attack as though it didn't have defender.</summary>
+    internal sealed record AttacksAsThoughNoDefender : RuleChange;
 
     /// <summary>CR 602.5, 605.1a — activated abilities can't be activated.</summary>
     internal sealed record CantActivate(bool ExcludesManaAbilities) : RuleChange;

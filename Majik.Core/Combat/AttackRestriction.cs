@@ -6,41 +6,23 @@ using Majik.Core.ValueObjects;
 namespace Majik.Core.Combat;
 
 /// <summary>
-/// CR 508.1c, 508.1g, 802.3a — a restriction or a cost on attacking one
-/// player, planeswalker or battle: "can't attack you"
-/// (<see cref="CantAttackRestriction"/>), or Ghostly Prison's "Creatures can't
+/// CR 508.1g, 802.3a — a cost on attacking one
+/// player, planeswalker or battle, such as Ghostly Prison's "Creatures can't
 /// attack you unless their controller pays {2} for each creature attacking
 /// you" (<see cref="PayPerAttackerRestriction"/>). It is asked about one
 /// attacker and what that attacker would attack, so with several players it
 /// touches only the attackers declared against the one it names. Registered
 /// with the game's <see cref="AttackRestrictionRegistry"/>, which
-/// <see cref="AttackRequest"/> reads: the defenders offered to each creature,
-/// and the total cost of a declaration (CR 508.1h), paid once.
+/// <see cref="AttackRequest"/> reads for the total cost of a declaration (CR 508.1h), paid once.
 /// </summary>
 public abstract class AttackRestriction
 {
     /// <summary>Player or planeswalker this restriction protects.</summary>
     public abstract bool Protects(object defender);
 
-    /// <summary>CR 508.1c — <paramref name="attacker"/> can't be declared
-    /// attacking <paramref name="defender"/> at all.</summary>
-    public virtual bool Forbids(Permanent attacker, object defender) => false;
-
     /// <summary>The generic mana <paramref name="attacker"/> costs to attack
     /// <paramref name="defender"/>; 0 when this asks nothing.</summary>
     public virtual int CostToAttack(Permanent attacker, object defender) => 0;
-}
-
-/// <summary>CR 508.1c, 802.3a — a creature can't attack some player,
-/// planeswalker or battle ("enchanted creature can't attack you or
-/// planeswalkers you control").</summary>
-/// <param name="forbids">Whether that creature is kept from attacking that
-/// defender now.</param>
-public sealed class CantAttackRestriction(Func<Permanent, object, bool> forbids) : AttackRestriction
-{
-    public override bool Protects(object defender) => false;
-
-    public override bool Forbids(Permanent attacker, object defender) => forbids(attacker, defender);
 }
 
 /// <summary>
@@ -226,11 +208,6 @@ public sealed class AttackRestrictionRegistry
     public int CostToAttack(Permanent attacker, object defender) =>
         _entries.Sum(r => r.CostToAttack(attacker, defender));
 
-    /// <summary>CR 508.1c — some restriction in force keeps
-    /// <paramref name="attacker"/> from attacking <paramref name="defender"/>.</summary>
-    public bool Forbids(Permanent attacker, object defender) =>
-        _entries.Exists(r => r.Forbids(attacker, defender));
-
     /// <summary>CR 508.1d — how many of the requirements registered here
     /// <paramref name="attacker"/> obeys by attacking
     /// <paramref name="defender"/>.</summary>
@@ -242,8 +219,13 @@ public sealed class AttackRestrictionRegistry
 
     /// <summary>CR 509.1d — the generic mana <paramref name="blocker"/> costs
     /// to block <paramref name="attacker"/>, from every cost in force.</summary>
-    public int CostToBlock(Permanent blocker, Permanent attacker) =>
-        _blockCosts.Sum(c => c.CostToBlock(blocker, attacker));
+    public int CostToBlock(Permanent blocker, Permanent attacker)
+    {
+        // A cached block request asks this for every pair on each read (BlockBoard.TaxesMatch): no allocation.
+        var total = 0;
+        foreach (var cost in _blockCosts) total = checked(total + cost.CostToBlock(blocker, attacker));
+        return total;
+    }
 
     // CR 509.1d — a blocker-wide cost is incurred at that blocker's first pair.
     // At the same pair, drop a pair-specific charge before dropping the whole blocker.

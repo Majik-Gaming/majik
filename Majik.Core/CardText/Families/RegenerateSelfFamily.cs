@@ -76,8 +76,7 @@ public sealed partial class RegenerateSelfFamily : WholeLineFamily, IAbilitySour
             : null;
 
     public override LineReading? Uncite(string citation, CardEntity? card = null) =>
-        card is null ? null : PrintedLines.Of(card).Select(line => Read(card, line.RecordText))
-            .FirstOrDefault(reading => reading is not null && Cite(reading) == citation);
+        card is null ? null : ReadDistinctPrintedLines(card).FirstOrDefault(reading => Cite(reading) == citation);
 
     public override Seq<AbilityDef>? Define(LineReading reading) =>
         reading.Family == Name && ManaCostFamily.IsCost(reading.Parameters) && Reference(reading) is { } reference

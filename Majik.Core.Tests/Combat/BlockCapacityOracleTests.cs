@@ -68,32 +68,46 @@ public sealed class BlockCapacityOracleTests(ITestOutputHelper output)
 
     /// <summary>Seeded boards of up to four a side against every assignment matrix, judged from the facts the board was
     /// built from: the restrictions, the most requirements a free declaration obeys, and what a choice costs.</summary>
-    [Fact]
-    public void JudgeDefaultAndRepairMatchEveryAssignmentOnSeededBoards()
+    [Theory]
+    [InlineData(3774, false)]
+    [InlineData(6261, true)]
+    [InlineData(62610, true)]
+    public void JudgeDefaultAndRepairMatchEveryAssignmentOnSeededBoards(int seed, bool stacked)
     {
-        var random = new System.Random(3774);
+        var random = new System.Random(seed);
+        // CR 509.1c, 702.1 — with stacked, each attacker has up to three independent copies of the all-able
+        // requirement, printed (an ability of its own) or granted, and each is one requirement for each able blocker.
+        var copies = new System.Random(seed ^ 1);
         var plansChecked = 0;
+        var stackedBoards = 0;
         for (var board = 0; board < 120; board++)
         {
             using var game = new TestGame();
             var attackers = new Permanent[random.Next(5)];
-            var lured = new bool[attackers.Length];
+            var lured = new int[attackers.Length];
             var minimum = new int[attackers.Length];
             var flies = new bool[attackers.Length];
+            var effects = game.Services.Effects;
             for (var a = 0; a < attackers.Length; a++)
             {
                 attackers[a] = game.Place(game.Alice, new Creature($"A{a}", "{1}", 2, 2));
-                lured[a] = random.Next(3) > 0;
+                lured[a] = random.Next(3) > 0 ? stacked ? 1 + copies.Next(3) : 1 : 0;
                 minimum[a] = random.Next(4) switch { 0 => 2, 1 => 3, _ => 1 };
                 flies[a] = random.Next(4) == 0;
-                if (lured[a]) Mark(attackers[a], game.Alice, "MustBeBlockedByAllAble");
+                for (var i = 0; i < lured[a]; i++)
+                {
+                    if (i > 0 && copies.Next(2) == 0) effects.Register(AbilityEffects.Grant(attackers[a], "MustBeBlockedByAllAble"));
+                    else Mark(attackers[a], game.Alice, "MustBeBlockedByAllAble");
+                }
                 if (minimum[a] == 2) Mark(attackers[a], game.Alice, "Menace");
                 if (minimum[a] == 3)
                     attackers[a].AddAbility(new KeywordAbility("CantBeBlockedExceptByMinBlockers", attackers[a], game.Alice, arg: 3));
                 if (flies[a]) Mark(attackers[a], game.Alice, "Flying");
             }
 
-            var effects = game.Services.Effects;
+            if (lured.Any(n => n > 1)) stackedBoards++;
+            for (var a = 0; a < attackers.Length; a++)
+                effects.CountKeywordInstances(attackers[a], "MustBeBlockedByAllAble").Should().Be(lured[a], $"board {board}");
             var blockers = new Permanent[random.Next(5)];
             var alone = new bool[blockers.Length];
             var reaches = new bool[blockers.Length];
@@ -181,7 +195,7 @@ public sealed class BlockCapacityOracleTests(ITestOutputHelper output)
                 var total = 0;
                 for (var b = 0; b < blockers.Length; b++)
                     for (var a = 0; a < attackers.Length; a++)
-                        if (Has(mask, b, a)) total += each[b] + (lured[a] ? 1 : 0);
+                        if (Has(mask, b, a)) total += each[b] + lured[a];
                 return total;
             }
             int Cost(int mask)
@@ -203,6 +217,8 @@ public sealed class BlockCapacityOracleTests(ITestOutputHelper output)
             bool Free(int mask) => Cost(mask) == 0;
         }
         plansChecked.Should().BeGreaterThan(100_000);
+        if (stacked) stackedBoards.Should().BeGreaterThan(30);
+        output.WriteLine($"seed {seed}: {plansChecked} assignments, {stackedBoards} boards with stacked requirements");
 
         static void Mark(Permanent permanent, Majik.Core.Players.Player player, string keyword) =>
             permanent.AddAbility(new KeywordAbility(keyword, permanent, player));

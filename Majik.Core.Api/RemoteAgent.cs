@@ -1784,7 +1784,8 @@ public sealed class RemoteAgent : IPlayerAgent, Majik.Core.Decisions.ILibraryPic
         if (_pending != null) throw new InvalidOperationException("A prompt is already pending.");
         var suggested = correction?.Proposal?.Answer.Attackers;
         var review = correction is null ? null : DeclarationReviewLabel("attacks", correction.Reason, suggested?.Select(DescribeAttack));
-        var mustAttack = request.MustAttack;
+        var legalDefenders = request.Defenders;
+        var mustAttack = request.MustAttackAmong(legalDefenders);
         _pendingPayload = new PromptPayload(
             Label: review,
             Notice: review,
@@ -1793,7 +1794,7 @@ public sealed class RemoteAgent : IPlayerAgent, Majik.Core.Decisions.ILibraryPic
             AttackOptions: eligibleAttackers.Select(p =>
             {
                 // CR 508.1b, 802.3 — each creature's own defenders.
-                var defenders = request.DefendersFor(p);
+                var defenders = request.DefendersFor(p, legalDefenders);
                 return new AttackOptionDto(
                     Known(p),
                     defenders.Select(RecipientId).ToList(),
@@ -1801,7 +1802,7 @@ public sealed class RemoteAgent : IPlayerAgent, Majik.Core.Decisions.ILibraryPic
                     Majik.Core.Combat.CombatDeclarationRules.HasMarker(p, Majik.Core.Combat.CombatDeclarationRules.CantAttackAloneKeyword),
                     defenders.Select(d => request.RequirementsObeyed(p, d)).ToList());
             }).ToList(),
-            RequirementsToObey: request.RequirementsToObey);
+            RequirementsToObey: request.RequirementsToObeyFor(legalDefenders, mustAttack));
         // A context with no opponent (a caller outside a game) has nothing to
         // judge a defender against.
         _pendingAttack = correction is not null || request.Players.Any(p => !ReferenceEquals(p, request.Attacker))
@@ -1843,7 +1844,10 @@ public sealed class RemoteAgent : IPlayerAgent, Majik.Core.Decisions.ILibraryPic
         var board = request.Board;
         var options = board.Options.Select(o =>
         {
-            var weights = o.EachAttackerRequirements > 0 ? o.Attackers.Select(a => board.Weight(o.Blocker, a)).ToArray() : null;
+            // CR 509.1c — a pair's weight is sent when the attacker's all-able flag alone can't rebuild it: a
+            // blocker that must block each attacker, or an attacker with several copies of the requirement.
+            var weights = o.Attackers.Any(a => board.Weight(o.Blocker, a) != (CombatAbilities.MustBeBlockedByAllAble(a) ? 1 : 0))
+                ? o.Attackers.Select(a => board.Weight(o.Blocker, a)).ToArray() : null;
             var taxed = o.Attackers.Where(a => board.Taxed(o.Blocker, a)).Select(Known).ToArray();
             return new BlockOptionDto(Known(o.Blocker), o.Attackers.Select(Known).ToArray(), o.CantBlockAlone,
                 o.Capacity, weights, taxed.Length > 0 ? taxed : null);

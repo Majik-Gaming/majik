@@ -1,6 +1,236 @@
 {
  "_comment": "Failed CI heads and diffs replayed by scripts/covering-tests.py --self-test (#6171). paths = git diff --no-renames --name-only -z <base> <head> -- (sorted); digest = sha256 of the sorted paths joined by NUL; touched = the classes of the changed test files at <head>. See README.md.",
  "fixtures": [
+   {
+    "name": "6312-deleted-definition",
+    "synthetic": true,
+    "digest": "aa4e0a7b6471ac12a4bff24fc070852c319a4b77ac3030c29080a57a1d775cec",
+    "expect": [
+     {
+      "project": "Majik.Core.Api.Tests",
+      "class": "DoneRecords.ConstructedLineGuardTests",
+      "methods": [
+       "EveryCompleteRecordHasItsPrintedActivationsInTheNamedDeckBuild"
+      ],
+      "via": "path"
+     }
+    ],
+    "paths": [
+     "Majik.Core/CardData/Defined/Generated/BondedFetch.cs"
+    ]
+   },
+   {
+    "name": "6312-renamed-definition",
+    "synthetic": true,
+    "digest": "dc472051c5950d605edafc6c1fda9b1650df470f4e014458cd68180dd76e2723",
+    "expect": [
+     {
+      "project": "Majik.Core.Api.Tests",
+      "class": "DoneRecords.ConstructedLineGuardTests",
+      "methods": [
+       "EveryCompleteRecordHasItsPrintedActivationsInTheNamedDeckBuild"
+      ],
+      "via": "path"
+     }
+    ],
+    "paths": [
+     "Majik.Core/CardData/Defined/Generated/MantisEngine.cs",
+     "Majik.Core/CardData/Defined/Generated/RenamedMantisEngine.cs"
+    ]
+   },
+   {
+    "name": "6312-binder",
+    "synthetic": true,
+    "digest": "1f5aac894bca522640607dd3ec5bbedfd01e3d627e1d1a5423c9079574a3dc5c",
+    "expect": [
+     {
+      "project": "Majik.Core.Api.Tests",
+      "class": "DoneRecords.ConstructedLineGuardTests",
+      "methods": [
+       "EveryCompleteRecordHasItsPrintedActivationsInTheNamedDeckBuild"
+      ],
+      "via": "path"
+     }
+    ],
+    "paths": [
+     "Majik.Core/CardData/OracleActivatedAbilityBinder.cs"
+    ]
+   },
+   {
+    "name": "6312-json-interpreter",
+    "synthetic": true,
+    "digest": "f81a1b96509d22bc8f968c2ccd74e1f0544e214edbb7b3b34e43c05b35371eb5",
+    "expect": [
+     {
+      "project": "Majik.Core.Api.Tests",
+      "class": "DoneRecords.ConstructedLineGuardTests",
+      "methods": [
+       "EveryCompleteRecordHasItsPrintedActivationsInTheNamedDeckBuild"
+      ],
+      "via": "path"
+     }
+    ],
+    "paths": [
+     "Majik.Core/CardData/Definitions/CardDefRuntime.cs"
+    ]
+   },
+  {
+   "name": "pr-6295-attack-rules",
+   "pr": 6295,
+   "base": "23a780d12230f1db257673654f6b166958765860",
+   "head": "4d09f6febb3795e8a92f3f845f830dffee831dae",
+   "digest": "225dd8bdddde50c598cb398cb8cdc241a58888cdc5d88c86b244a75695f09f1c",
+   "logged": false,
+   "touched": [
+    {
+     "project": "Majik.Core.Api.Tests",
+     "class": "DeckValidation.CharacteristicsInAGameTests"
+    },
+    {
+     "project": "Majik.Core.Api.Tests",
+     "class": "Families.AttackEachCombatInAGameTests"
+    },
+    {
+     "project": "Majik.Core.Api.Tests",
+     "class": "Families.AttackRulesInAGameTests"
+    },
+    {
+     "project": "Majik.Core.Api.Tests",
+     "class": "Families.BlockingPairAllocationTests"
+    },
+    {
+     "project": "Majik.Core.Api.Tests",
+     "class": "Families.CombatKeywordLinesInAGameTests"
+    },
+    {
+     "project": "Majik.Core.Api.Tests",
+     "class": "MultiDefenderCombatPromptTests"
+    },
+    {
+     "project": "Majik.Core.Tests",
+     "class": "CardData.Factories.NivixCyclopsFactoryTests"
+    },
+    {
+     "project": "Majik.Core.Tests",
+     "class": "Combat.BlockLegalityTests"
+    },
+    {
+     "project": "Majik.Core.Tests",
+     "class": "Combat.CombatValidatorTests"
+    },
+    {
+     "project": "Majik.Core.Tests",
+     "class": "Combat.DefendingPlayerGuardTests"
+    },
+    {
+     "project": "Majik.Core.Tests",
+     "class": "Combat.GoadCardinalityGuardTests"
+    },
+    {
+     "project": "Majik.Core.Tests",
+     "class": "Combat.GoadTests"
+    },
+    {
+     "project": "Majik.Core.Tests",
+     "class": "Layers.CharacteristicSetGuardTests"
+    },
+    {
+     "project": "Majik.Core.Tests",
+     "class": "Multiplayer.MultiDefenderCombatTests"
+    },
+    {
+     "project": "Majik.Core.Tests",
+     "class": "Rules.NewObjectOnBattlefieldEntryTests"
+    },
+    {
+     "project": "Majik.Core.Tests",
+     "class": "Simulation.AttackOfferMeasurements"
+    },
+    {
+     "project": "Majik.Core.Tests",
+     "class": "Simulation.CombatDamageMeasurements"
+    },
+    {
+     "project": "Majik.Core.Tests",
+     "class": "Simulation.MutableFieldTripwireTests"
+    },
+    {
+     "project": "Majik.Core.Tests",
+     "class": "Simulation.StandingRegistrationsGuardTests"
+    }
+   ],
+   "expect": [
+    {
+     "project": "Majik.Core.Tests",
+     "class": "CardData.BuildTimeServiceCaptureGuardTests",
+     "methods": [
+      "NoEffectBody_RegistersThroughAServiceCapturedAtBuild_BeyondTheKnownList"
+     ],
+     "via": "path"
+    },
+    {
+     "project": "Majik.Core.Tests",
+     "class": "Costs.TriggeredManaBindingGuardTests",
+     "methods": [
+      "EveryExpressionThatCanContainAPoolReaderIsTraversed"
+     ],
+     "via": "path"
+    },
+    {
+     "project": "Majik.Core.Tests",
+     "class": "Layers.PtEffectsAsDataTests",
+     "methods": [
+      "EveryKindOfFilterAndQuantity_IsComparedAbove"
+     ],
+     "via": "path"
+    }
+   ],
+   "paths": [
+    "Majik.Bot/Combat/TableAttacks.cs",
+    "Majik.Core.Api.Tests/DeckValidation/CharacteristicsInAGameTests.cs",
+    "Majik.Core.Api.Tests/Families/AttackEachCombatInAGameTests.cs",
+    "Majik.Core.Api.Tests/Families/AttackRulesInAGameTests.cs",
+    "Majik.Core.Api.Tests/Families/BlockingPairAllocationTests.cs",
+    "Majik.Core.Api.Tests/Families/CombatKeywordLinesInAGameTests.cs",
+    "Majik.Core.Api.Tests/MultiDefenderCombatPromptTests.cs",
+    "Majik.Core.Api/RemoteAgent.cs",
+    "Majik.Core.Tests/CardData/Factories/NivixCyclopsFactoryTests.cs",
+    "Majik.Core.Tests/Combat/BlockLegalityTests.cs",
+    "Majik.Core.Tests/Combat/CombatValidatorTests.cs",
+    "Majik.Core.Tests/Combat/DefendingPlayerGuardTests.cs",
+    "Majik.Core.Tests/Combat/GoadTests.cs",
+    "Majik.Core.Tests/Definitions/Cases/Frames/RuleEffectsCases.cs",
+    "Majik.Core.Tests/Layers/CharacteristicSetGuardTests.cs",
+    "Majik.Core.Tests/Multiplayer/MultiDefenderCombatTests.cs",
+    "Majik.Core.Tests/Rules/NewObjectOnBattlefieldEntryTests.cs",
+    "Majik.Core.Tests/Simulation/AttackOfferMeasurements.cs",
+    "Majik.Core.Tests/Simulation/CombatDamageMeasurements.cs",
+    "Majik.Core.Tests/Simulation/MutableFieldTripwireTests.cs",
+    "Majik.Core.Tests/Simulation/StandingRegistrationsGuardTests.cs",
+    "Majik.Core/CardData/Factories/NivixCyclopsFactory.cs",
+    "Majik.Core/Cards/Permanent.cs",
+    "Majik.Core/Cards/PermanentState.cs",
+    "Majik.Core/Combat/AttackRequest.cs",
+    "Majik.Core/Combat/AttackRestriction.cs",
+    "Majik.Core/Combat/BlockLegality.cs",
+    "Majik.Core/Combat/CombatDeclarationRules.cs",
+    "Majik.Core/Combat/CombatFlow.cs",
+    "Majik.Core/Combat/CombatValidator.cs",
+    "Majik.Core/Effects/ContinuousEffectsService.cs",
+    "Majik.Core/Effects/DefinedEffects.cs",
+    "Majik.Core/Effects/LiveDefinition.cs",
+    "Majik.Core/Effects/RuleEffects.cs",
+    "Majik.Core/Game/TurnDriver.cs",
+    "Majik.Core/Layers/LayerPart.cs",
+    "Majik.Core/Players/Agents/HeuristicBotAgent.cs",
+    "Majik.Core/Players/Agents/OpponentThreat.cs",
+    "Majik.Core/Players/PlayerRef.cs",
+    "Majik.Core/Targeting/ObjectFilter.cs",
+    "docs/reference/decisions-and-declarations.md",
+    "tools/covering-tests.tsv"
+   ],
+   "run": 49751016581
+  },
   {
    "name": "pr6231-c022a807e",
    "pr": 6231,
@@ -741,8 +971,8 @@
    "head": "c942886cb6da67bad99731e7b555de898ea0bc1b",
    "digest": "c565ec0e82739ae688b3c43bb6d303ae189533bfbcdc3fc3892ffc09cadb7233",
    "logged": false,
-   "budget": 240,
-   "note": "A keyword family and its generated records, as #6149 merged.",
+   "budget": 242,
+   "note": "A keyword family and its generated records, as #6149 merged. Includes the 2.809 s recorded for the constructed-line guard added by #6312.",
    "touched": [
     {
      "project": "Majik.Core.Api.Tests",

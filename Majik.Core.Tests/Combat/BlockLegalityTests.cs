@@ -2,7 +2,9 @@ using FluentAssertions;
 using Majik.Core.Abilities;
 using Majik.Core.CardData.Factories;
 using Majik.Core.Combat;
+using Majik.Core.Effects;
 using Majik.Core.Players;
+using Majik.Core.Players.Agents;
 using Xunit;
 using Creature = Majik.Core.Cards.Creature;
 using Majik.TestSupport;
@@ -81,7 +83,8 @@ public class BlockLegalityTests
         // "attack as though it didn't have defender this turn" may be declared.
         var wall = Make("Wall", "Defender", _alice);
         wall.HasSummoningSickness = false;
-        wall.CanAttackAsThoughItDidntHaveDefenderThisTurn = true;
+        _game.Place(_alice, wall);
+        _game.Services.Effects.Register(RuleEffects.AttacksAsThoughNoDefenderThisTurn(wall));
 
         BlockLegality.CanAttack(wall, out _).Should().BeTrue(
             "the per-turn grant relaxes the defender can't-attack rule (CR 702.3b)");
@@ -94,7 +97,8 @@ public class BlockLegalityTests
         // applies (CR 508.1a). A tapped granted-defender still can't attack.
         var wall = Make("Wall", "Defender", _alice);
         wall.HasSummoningSickness = false;
-        wall.CanAttackAsThoughItDidntHaveDefenderThisTurn = true;
+        _game.Place(_alice, wall);
+        _game.Services.Effects.Register(RuleEffects.AttacksAsThoughNoDefenderThisTurn(wall));
         wall.Tap();
 
         BlockLegality.CanAttack(wall, out var reason).Should().BeFalse();
@@ -155,6 +159,24 @@ public class BlockLegalityTests
     {
         var bear = Make("Bear", null, _alice);
         BlockLegality.MinBlockersSatisfied(bear, blockerCount: 1).Should().BeTrue();
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void OffersUseTheSameEffectsAsThePairJudgeForDetachedBlockers(bool explicitService)
+    {
+        var attacker = Make("Attacker", null, _alice);
+        var blocker = Make("Blocker", null, _bob);
+        var fx = _game.Services.Effects;
+        attacker.ActiveEffects = fx;
+        fx.Register(RuleEffects.Cant(CombatRestriction.CannotBlock, blocker, untilEndOfTurn: false));
+        var effects = explicitService ? fx : null;
+
+        Assert.False(BlockLegality.CanBlock(blocker, attacker, effects));
+        Assert.Empty(CombatDeclarationRules.LegalBlocks([attacker], [blocker], effects));
+        var request = new BlockRequest(_bob, [attacker], [blocker], effects);
+        Assert.NotNull(request.Check(new BlockPlan([new(blocker, attacker)])));
     }
 
     private static Creature Make(string name, string? keyword, Player owner)

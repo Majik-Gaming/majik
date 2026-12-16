@@ -25,12 +25,14 @@ public static class DoneRecords
 
     /// <summary>The record of each card that has one, by card name: every card
     /// with a definition, and every other card a test claims a line of (#4937).</summary>
-    public static IReadOnlyDictionary<string, CardRecord> Expected()
+    public static IReadOnlyDictionary<string, CardRecord> Expected() => ExpectedPool.Value;
+
+    private static readonly Lazy<IReadOnlyDictionary<string, CardRecord>> ExpectedPool = new(() =>
     {
         var proofs = DeckValidation.DeckValidation.Proofs();
         var claimed = proofs.Select(g => EmbeddedCardRepository.Shared.GetByName(g.Key.Card)).OfType<CardEntity>();
         return Expected(proofs, CardRecords.CardsWithADefinition().Concat(claimed).DistinctBy(row => row.Name, StringComparer.Ordinal));
-    }
+    });
 
     /// <summary>The records these claims and these printed cards give.</summary>
     public static IReadOnlyDictionary<string, CardRecord> Expected(

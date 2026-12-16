@@ -100,8 +100,7 @@ public sealed partial class SelfPtTradeFamily : WholeLineFamily, IAbilitySourceW
 
     public override LineReading? Uncite(string citation, CardEntity? card = null) =>
         card is null || !citation.StartsWith("family:self-pt-trade(", StringComparison.Ordinal) ? null
-            : PrintedLines.Of(card).Select(line => Read(card, line.RecordText))
-            .Where(reading => reading is not null && Cite(reading) == citation).Distinct().Take(2).ToArray() is [var only]
+            : ReadDistinctPrintedLines(card).Where(reading => Cite(reading) == citation).Distinct().Take(2).ToArray() is [var only]
                 ? only : null;
 
     public override Seq<AbilityDef>? Define(LineReading reading) =>
