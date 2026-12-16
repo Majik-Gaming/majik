@@ -1,0 +1,4 @@
+card	line	proved by	text
+Unlikely Aid	hash	58676b9f2a3ea908	
+Unlikely Aid	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Instant
+Unlikely Aid	1	family:pump-until-end-of-turn(spell-grant;2;0;Indestructible)	Target creature gets +2/+0 and gains indestructible until end of turn.

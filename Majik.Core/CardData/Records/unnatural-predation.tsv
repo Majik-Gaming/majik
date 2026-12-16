@@ -1,0 +1,4 @@
+card	line	proved by	text
+Unnatural Predation	hash	52a10ab647569402	
+Unnatural Predation	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G} Instant
+Unnatural Predation	1	family:pump-until-end-of-turn(spell-trample;1;1;Trample)	Target creature gets +1/+1 and gains trample until end of turn.

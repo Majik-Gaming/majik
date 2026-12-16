@@ -1,0 +1,4 @@
+card	line	proved by	text
+Ethereal Guidance	hash	afeee58205fc50c4	
+Ethereal Guidance	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Sorcery
+Ethereal Guidance	1	family:pump-until-end-of-turn(spell-team;2;1)	Creatures you control get +2/+1 until end of turn.

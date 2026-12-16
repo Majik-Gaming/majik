@@ -1,0 +1,4 @@
+card	line	proved by	text
+Larger Than Life	hash	dab348dc52a2c5f9	
+Larger Than Life	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Sorcery
+Larger Than Life	1	family:pump-until-end-of-turn(spell-trample;4;4;Trample)	Target creature gets +4/+4 and gains trample until end of turn.

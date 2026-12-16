@@ -1,0 +1,4 @@
+card	line	proved by	text
+Bar the Door	hash	5163d6cb88a0fa5d	
+Bar the Door	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Instant
+Bar the Door	1	family:pump-until-end-of-turn(spell-team;0;4)	Creatures you control get +0/+4 until end of turn.

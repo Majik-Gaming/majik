@@ -1,0 +1,4 @@
+card	line	proved by	text
+Charge	hash	ef904b78555c30e9	
+Charge	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W} Instant
+Charge	1	family:pump-until-end-of-turn(spell-team;1;1)	Creatures you control get +1/+1 until end of turn.

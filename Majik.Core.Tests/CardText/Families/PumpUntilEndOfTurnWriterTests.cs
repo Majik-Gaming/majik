@@ -1,6 +1,7 @@
 using FluentAssertions;
 using Majik.Core.Cards.Types;
 using Majik.Core.CardText;
+using Majik.Core.CardText.Families;
 using Majik.Core.Definitions;
 using Majik.Core.Layers;
 using Majik.Core.Targeting;
@@ -124,5 +125,74 @@ public sealed class PumpUntilEndOfTurnWriterTests
 
         var write = () => DefinitionSource.Write(Hand(changed));
         write.Should().Throw<NotSupportedException>();
+    }
+
+    [Theory]
+    [InlineData("Glorious Charge", "spell-team", 1, 1, null)]
+    [InlineData("Awaken the Bear", "spell-trample", 3, 3, "Trample")]
+    [InlineData("Kindled Fury", "spell-first-strike", 1, 0, "First strike")]
+    [InlineData("Mighty Leap", "spell-grant", 2, 2, "Flying")]
+    public void SpellPump_RegeneratesItsExactFrame(string name, string partition, int p, int t, string? keyword)
+    {
+        var row = Pool(name);
+        var generated = Written(row);
+        var line = generated.Lines.Should().ContainSingle().Which;
+        line.Reading.Parameters.Split(';')[0].Should().Be(partition);
+        var expected = keyword is null
+            ? new SpellDef(default, EffectDef.ModifyPt.CreaturesYouControlUntilEndOfTurn(p, t))
+            : new SpellDef(Seq.Of(TargetSpec.CreaturePermanent), new EffectDef.Sequence(Seq.Of<EffectDef>(
+                new EffectDef.ModifyPt(new Affected.Target(0), new QuantityDef.Fixed(p), new QuantityDef.Fixed(t), DurationDef.UntilEndOfTurn),
+                EffectDef.Grant(new Affected.Target(0), keyword))));
+        line.Spell.Should().Be(expected);
+        generated.Definition.Faces[0].Spell.Should().Be(expected);
+        var committed = typeof(CardDefinition).Assembly.GetTypes().Single(type => DefinitionGenerator.CardOfGenerated(type) == name);
+        committed.GetProperty("Definition")!.GetValue(null).Should().Be(generated.Definition);
+        DefinitionSource.Write(generated).Should().Contain(".Spell(").And.NotContain(row.OracleText!);
+    }
+
+    [Theory]
+    [InlineData("Target creature gets +1/+0 and gains flying and first strike until end of turn.")]
+    [InlineData("Target creature gets +1/+0 and gains your choice of deathtouch or lifelink until end of turn.")]
+    [InlineData("Target creature you control gets +1/+0 and gains flying until end of turn.")]
+    [InlineData("Target creature gets +01/+0 and gains flying until end of turn.")]
+    [InlineData("Target creature gets +1/-0 and gains flying until end of turn.")]
+    [InlineData("Target creature gets +X/+0 and gains flying until end of turn.")]
+    [InlineData("Target creature gets +1/+0 and gains flying until your next turn.")]
+    [InlineData("Other creatures you control get +1/+1 until end of turn.")]
+    [InlineData("Creatures you control get +1/+1 until end of turn. Draw a card.")]
+    public void ASpellOutsideTheFrameIsNotRead(string line)
+    {
+        var row = Row("Zz Pump Spell", "Instant", line);
+        new PumpUntilEndOfTurnFamily().Read(row, line).Should().BeNull();
+    }
+
+    [Theory]
+    [InlineData("Draw a card.")]
+    [InlineData("Target creature gets +1/+1 and gains trample until end of turn.")]
+    public void TwoSpellInstructionsCannotReplaceOneAnother(string after)
+    {
+        Refused(Row("Zz Pump Spell", "Sorcery", "Creatures you control get +1/+1 until end of turn.\n" + after))
+            .Should().ContainSingle(reason => reason.Contains("line 2: a second spell ability", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void TheSpellWriterRequiresTheEntireFrame()
+    {
+        var spell = Written(Pool("Awaken the Bear")).Definition.Faces[0].Spell!;
+        var steps = ((EffectDef.Sequence)spell.Effect).Steps;
+        var writer = (IAbilitySourceWriter)new PumpUntilEndOfTurnFamily();
+        var switched = new EffectDef.Sequence(Seq.Of(steps[1], steps[0]));
+        var otherSlot = new EffectDef.Sequence(Seq.Of(steps[0], EffectDef.Grant(new Affected.Target(1), "Trample")));
+        var otherDuration = new EffectDef.Sequence(Seq.Of(steps[0], new EffectDef.GrantKeywords(new Affected.Target(0),
+            Seq.Of(new AbilityDef.Keyword("Trample")), new DurationDef.Conditional([new DurationCondition(DurationObject.Source, DurationState.OnBattlefield)]))));
+        var wrongFrames = new[]
+        {
+            new SpellDef(spell.Targets, switched),
+            new SpellDef(spell.Targets, otherSlot),
+            new SpellDef(spell.Targets, otherDuration),
+            new SpellDef(default, spell.Effect),
+            new SpellDef(Seq.Of(TargetSpec.CreaturePermanent, TargetSpec.CreaturePermanent), spell.Effect),
+        };
+        foreach (var wrong in wrongFrames) writer.TryWriteSpell(wrong, "Fixture").Should().BeNull();
     }
 }

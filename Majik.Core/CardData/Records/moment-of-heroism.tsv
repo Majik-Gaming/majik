@@ -1,0 +1,4 @@
+card	line	proved by	text
+Moment of Heroism	hash	033ea8e8f5a47f4c	
+Moment of Heroism	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Instant
+Moment of Heroism	1	family:pump-until-end-of-turn(spell-grant;2;2;Lifelink)	Target creature gets +2/+2 and gains lifelink until end of turn.

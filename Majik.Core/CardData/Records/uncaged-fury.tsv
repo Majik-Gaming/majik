@@ -1,0 +1,4 @@
+card	line	proved by	text
+Uncaged Fury	hash	8d05d207fb32681f	
+Uncaged Fury	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Instant
+Uncaged Fury	1	family:pump-until-end-of-turn(spell-grant;1;1;Double strike)	Target creature gets +1/+1 and gains double strike until end of turn.
