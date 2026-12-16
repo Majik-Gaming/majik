@@ -87,7 +87,7 @@ internal static class LegalActionEnumerator
                 // nothing now (the gate's no-change rule, applied before
                 // choosing): the ability declares what it acts on.
                 case PriorityAction.ActivateAbility { Ability: ActivatedAbility idle }
-                    when !idle.WouldChangeAnythingNow(ctx):
+                    when !idle.WouldChangeAnythingNow(ctx) || !TapCostPolicy.WorthActivating(idle, ctx):
                     continue;
                 // #3895 — nor an equip or other attach it would aim at the
                 // permanent already wearing the Equipment: nothing happens

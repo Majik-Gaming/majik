@@ -497,7 +497,11 @@ public sealed class HeuristicBotAgent : IPlayerAgent
             // actions; the mana-payment path consumes them.
             .Where(a => a is not IManaAbility)
             .Where(a => !_abilityFiredThisTurn.Contains(a.Id))
-            .Where(a => a.Costs.All(cost => cost.CanPay(self)))
+            // The same creature cannot both make the mana and pay the counted tap (CR 601.2g-h).
+            .Where(a => TapCostPolicy.HasCountedTap(a)
+                ? new Game.Offering.OfferDryRun(ctx, self.Game?.Services.Effects).WhyNotActivate(a) is null
+                    && TapCostPolicy.WorthActivating(a, ctx)
+                : a.Costs.All(cost => cost.CanPay(self)))
             // CR 602.2b — an ability whose required targets don't exist
             // can't be activated.
             .Where(a => a is not Majik.Core.Abilities.ActivatedAbility withTargets

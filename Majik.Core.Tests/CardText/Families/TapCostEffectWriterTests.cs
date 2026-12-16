@@ -55,6 +55,8 @@ public sealed class TapCostEffectWriterTests
     }
 
     [Theory]
+    [InlineData("Tap an untapped nontoken you control")]
+    [InlineData("Tap two untapped snow you control")]
     [InlineData("Tap an untapped creatures you control")]
     [InlineData("Tap two untapped creature you control")]
     [InlineData("Tap an untapped Allies you control")]

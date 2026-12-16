@@ -62,7 +62,8 @@ public sealed class PermanentNoun
     public bool Matches(Permanent permanent) => Matches((ICard)permanent);
 
     /// <summary>Whether the noun is the number a count of <paramref name="count"/> takes: singular for one, plural for more.</summary>
-    internal bool AgreesWith(int count) => _alternatives.All(a => a.Plural is not { } plural || plural == (count != 1));
+    internal bool AgreesWith(int count) => _alternatives.All(a =>
+        a.Plural is { } plural ? plural == (count != 1) : a.Subtypes.Count > 0);
 
     // "white and/or blue creatures": a creature of either color (or both).
     private static readonly Regex EitherColor = new(
