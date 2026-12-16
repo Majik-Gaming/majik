@@ -112,11 +112,16 @@ public sealed class BackupFamily : WholeLineFamily, IAbilitySourceWriter
 
     public override Seq<AbilityDef>? Define(LineReading reading) =>
         reading.Family == Name && PrintLine(reading) is not null && reading.Rest is { } rest && Keywords(rest) is { } keywords
-            ? new Seq<AbilityDef>(Numbers(reading.Parameters.Split(';'))!.Select(n => (AbilityDef)Frame(n, keywords)))
+            // Each instance is the keyword and its trigger.
+            ? new Seq<AbilityDef>(Numbers(reading.Parameters.Split(';'))!.SelectMany(n => new AbilityDef[]
+                { new AbilityDef.Keyword(EffectDef.Backup.Keyword) { Value = n }, Frame(n, keywords) }))
             : null;
 
     AbilitySourceCall? IAbilitySourceWriter.TryWriteAbility(AbilityDef ability, string cardName)
     {
+        if (ability is AbilityDef.Keyword { Name: EffectDef.Backup.Keyword, Value: { } value })
+            return new AbilitySourceCall(
+                $"WithKeyword({DefinitionLiterals.Literal(EffectDef.Backup.Keyword)}, {DefinitionLiterals.Number(value)})");
         if (ability is not TriggeredAbilityDef { Effect: EffectDef.Backup backup } frame
             || Frame(backup.Count, backup.Abilities) != frame) return null;
         var writer = new DefinitionSourceWriter(cardName);

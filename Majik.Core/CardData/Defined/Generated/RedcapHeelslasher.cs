@@ -13,6 +13,7 @@ public static partial class RedcapHeelslasher
 
     public static CardDefinition Definition { get; } = CardDefinition.Creature(CardName, "{3}{R}", 2, 3)
         .WithSubtypes(CardSubtype.Goblin, CardSubtype.Rogue)
+        .WithKeyword("Backup", 1)
         .WithAbility(new TriggeredAbilityDef(new TriggerDef.EntersSelf(),
             new EffectDef.Backup(1, Seq.Of<AbilityDef>(new AbilityDef.Keyword("First strike"))),
             Seq.Of(TargetSpec.CreaturePermanent)))

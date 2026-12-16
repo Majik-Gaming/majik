@@ -13,6 +13,7 @@ public static partial class FearlessSkald
 
     public static CardDefinition Definition { get; } = CardDefinition.Creature(CardName, "{4}{R}", 3, 2)
         .WithSubtypes(CardSubtype.Dwarf, CardSubtype.Berserker)
+        .WithKeyword("Backup", 1)
         .WithAbility(new TriggeredAbilityDef(new TriggerDef.EntersSelf(),
             new EffectDef.Backup(1, Seq.Of<AbilityDef>(new AbilityDef.Keyword("Double strike"))),
             Seq.Of(TargetSpec.CreaturePermanent)))

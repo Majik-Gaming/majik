@@ -13,6 +13,7 @@ public static partial class SerpentBladeAssailant
 
     public static CardDefinition Definition { get; } = CardDefinition.Creature(CardName, "{2}{G}", 2, 1)
         .WithSubtypes(CardSubtype.Elf, CardSubtype.Warrior)
+        .WithKeyword("Backup", 1)
         .WithAbility(new TriggeredAbilityDef(new TriggerDef.EntersSelf(),
             new EffectDef.Backup(1, Seq.Of<AbilityDef>(new AbilityDef.Keyword("Deathtouch"))),
             Seq.Of(TargetSpec.CreaturePermanent)))

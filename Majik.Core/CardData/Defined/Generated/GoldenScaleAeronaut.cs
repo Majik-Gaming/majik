@@ -13,6 +13,7 @@ public static partial class GoldenScaleAeronaut
 
     public static CardDefinition Definition { get; } = CardDefinition.Creature(CardName, "{4}{W}", 2, 3)
         .WithSubtypes(CardSubtype.Dwarf, CardSubtype.Pilot)
+        .WithKeyword("Backup", 1)
         .WithAbility(new TriggeredAbilityDef(new TriggerDef.EntersSelf(),
             new EffectDef.Backup(1, Seq.Of<AbilityDef>(new AbilityDef.Keyword("Flying"))),
             Seq.Of(TargetSpec.CreaturePermanent)))

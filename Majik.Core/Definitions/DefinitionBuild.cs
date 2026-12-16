@@ -149,6 +149,10 @@ public static class DefinitionBuild
                     if (markers) frames.Add(new KeywordAbility(keyword.Name, card, owner, keyword.Value));
                     frames.Add(trigger);
                     break;
+                // CR 702.165a — the number is the marker's; the trigger beside it is a frame of its own.
+                case AbilityDef.Keyword { Name: EffectDef.Backup.Keyword } keyword:
+                    if (markers) frames.Add(new KeywordAbility(keyword.Name, card, owner, keyword.Value));
+                    break;
                 case AbilityDef.Keyword keyword when BloodthirstReplacement.IsKeyword(keyword.Name) && card is Permanent:
                     if (markers) frames.Add(BloodthirstReplacement.Marker(card, owner, keyword.Value));
                     break;

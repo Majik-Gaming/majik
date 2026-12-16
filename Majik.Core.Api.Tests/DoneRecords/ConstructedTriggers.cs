@@ -201,7 +201,8 @@ internal static class ConstructedTriggers
                     }
                     else if (name == "Backup")
                     {
-                        // CR 702.165a: the trigger is the line's typed frame, compared below. A built definition has no marker.
+                        // CR 702.165a: the trigger is the line's typed frame, compared below.
+                        Marker(name, value);
                         if (!frames.Any(f => f.Effect is EffectDef.Backup backup && backup.Count == value))
                             Report($"no typed Backup trigger for value {value}");
                     }

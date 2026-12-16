@@ -13,6 +13,7 @@ public static partial class BoonBringerValkyrie
 
     public static CardDefinition Definition { get; } = CardDefinition.Creature(CardName, "{3}{W}{W}", 4, 4)
         .WithSubtypes(CardSubtype.Angel, CardSubtype.Warrior)
+        .WithKeyword("Backup", 1)
         .WithAbility(new TriggeredAbilityDef(new TriggerDef.EntersSelf(),
             new EffectDef.Backup(1, Seq.Of<AbilityDef>(new AbilityDef.Keyword("Flying"), new AbilityDef.Keyword("First strike"), new AbilityDef.Keyword("Lifelink"))),
             Seq.Of(TargetSpec.CreaturePermanent)))

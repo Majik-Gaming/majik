@@ -13,6 +13,7 @@ public static partial class ConsumingAetherborn
 
     public static CardDefinition Definition { get; } = CardDefinition.Creature(CardName, "{3}{B}", 2, 2)
         .WithSubtypes(CardSubtype.Aetherborn, CardSubtype.Vampire)
+        .WithKeyword("Backup", 1)
         .WithAbility(new TriggeredAbilityDef(new TriggerDef.EntersSelf(),
             new EffectDef.Backup(1, Seq.Of<AbilityDef>(new AbilityDef.Keyword("Lifelink"))),
             Seq.Of(TargetSpec.CreaturePermanent)))

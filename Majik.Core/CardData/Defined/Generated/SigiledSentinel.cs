@@ -13,6 +13,7 @@ public static partial class SigiledSentinel
 
     public static CardDefinition Definition { get; } = CardDefinition.Creature(CardName, "{2}{W}", 2, 2)
         .WithSubtypes(CardSubtype.Human, CardSubtype.Knight)
+        .WithKeyword("Backup", 1)
         .WithAbility(new TriggeredAbilityDef(new TriggerDef.EntersSelf(),
             new EffectDef.Backup(1, Seq.Of<AbilityDef>(new AbilityDef.Keyword("Vigilance"))),
             Seq.Of(TargetSpec.CreaturePermanent)))

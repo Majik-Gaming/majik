@@ -14,6 +14,9 @@ public abstract partial record EffectDef
     /// </summary>
     public sealed record Backup : EffectDef
     {
+        /// <summary>The keyword's name (CR 702.165).</summary>
+        public const string Keyword = "Backup";
+
         private static readonly Affected.Target Chosen = new(0);
 
         public Backup(int count, Seq<AbilityDef> abilities)

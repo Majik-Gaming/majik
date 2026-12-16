@@ -103,7 +103,9 @@ public sealed class BackupFamilyTests
         var row = Card("Backup 2, backup 1\nFlying, lifelink");
         var reading = _family.Read(row, "Backup 2, backup 1")!;
 
-        var frames = _family.Define(reading)!.Value.OfType<TriggeredAbilityDef>().ToArray();
+        var abilities = _family.Define(reading)!.Value;
+        abilities.OfType<AbilityDef.Keyword>().Select(k => (k.Name, k.Value)).Should().Equal(("Backup", (int?)2), ("Backup", (int?)1));
+        var frames = abilities.OfType<TriggeredAbilityDef>().ToArray();
 
         frames.Should().HaveCount(2);
         frames.Select(f => ((EffectDef.Backup)f.Effect).Count).Should().Equal(2, 1);
