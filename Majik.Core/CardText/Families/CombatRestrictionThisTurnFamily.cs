@@ -32,7 +32,8 @@ public sealed partial class CombatRestrictionThisTurnFamily : WholeLineFamily, I
 
     public CombatRestrictionThisTurnFamily() : base(FamilyName,
         "CR 602.2", "CR 602.2b", "CR 508.1c", "CR 509.1b", "CR 509.1h", "CR 608.2b", "CR 611.2a", "CR 611.2c", "CR 400.7", "CR 514.2") =>
-        Info = Info with { Item = "Majik-Gaming/majik#6234", Form = ProofForm.Scenarios, Partitions = [ActivatedPartition, SpellPartition, BesidePartition] };
+        Info = Info with { Item = "Majik-Gaming/majik#6234", Form = ProofForm.Scenarios, Partitions = [ActivatedPartition, AnimationPartition, SpellPartition, BesidePartition],
+            Exclusions = [new(Scenario.Replacement, "CR 611.1, 614.1: the animation and combat rule change no event.", AnimationPartition)] };
 
     // Keep the common binder and catalog misses out of the grammar: a line without the verb costs one search.
     private static bool Candidate(string text) => text.Contains(Cant, StringComparison.Ordinal)
@@ -65,7 +66,9 @@ public sealed partial class CombatRestrictionThisTurnFamily : WholeLineFamily, I
     {
         shape = default;
         if (!Candidate(line) || !line.Contains(':') || IsSpell(card)) return null;
-        var frame = Grammar.Engine.ReadLine<ActivatedAbilityDef>(line, card, out _);
+        var frame = ArtifactAnimationFamily.Candidate(line)
+            ? ReadAnimationRider(card, line)
+            : Grammar.Engine.ReadLine<ActivatedAbilityDef>(line, card, out _);
         if (frame is null || Match(frame) is not { } match || Render(frame) != line) return null;
         shape = match;
         return frame;
@@ -78,19 +81,23 @@ public sealed partial class CombatRestrictionThisTurnFamily : WholeLineFamily, I
         return reading.Rest is { } face ? $"{face}: {line}" : line;
     }
 
-    // Keep the activated citations already in records. Beside lines can contain
+    // Card records separate citations with commas. Spell and beside lines can contain
     // signed numbers, so their commas must have a different escape.
     public override string Cite(LineReading reading) =>
-        reading.Parameters.StartsWith(ActivatedPartition + ";", StringComparison.Ordinal)
-            ? base.Cite(reading).Replace(',', '+')
-            : base.Cite(reading).Replace(",", "%2C", StringComparison.Ordinal);
+        HoldsSignedNumbers(reading.Parameters)
+            ? base.Cite(reading).Replace(",", "%2C", StringComparison.Ordinal)
+            : base.Cite(reading).Replace(',', '+');
+
+    private static bool HoldsSignedNumbers(string parameters) =>
+        parameters.StartsWith(SpellPartition + ";", StringComparison.Ordinal)
+        || parameters.StartsWith(BesidePartition + ";", StringComparison.Ordinal);
 
     public override LineReading? Uncite(string citation, CardEntity? card = null)
     {
         if (card is null)
-            return base.Uncite(citation.StartsWith($"{CardRecords.FamilyProofPrefix}{FamilyName}({ActivatedPartition};", StringComparison.Ordinal)
-                ? citation.Replace('+', ',')
-                : citation.Replace("%2C", ",", StringComparison.Ordinal));
+            return base.Uncite(HoldsSignedNumbers(citation[(citation.IndexOf('(') + 1)..])
+                ? citation.Replace("%2C", ",", StringComparison.Ordinal)
+                : citation.Replace('+', ','));
         var matches = ReadDistinctPrintedLines(card).Where(read => Cite(read) == citation).Distinct().Take(2).ToArray();
         return matches is [var only] ? only : null;
     }
@@ -108,12 +115,18 @@ public sealed partial class CombatRestrictionThisTurnFamily : WholeLineFamily, I
             ? Match(frame) is not null ? Render(frame) : IsBesideActivation(frame) ? RenderBeside(frame) : null
             : null;
 
-    private static string Render(ActivatedAbilityDef frame) => Grammar.Engine.Start().Render(NodeKind.Ability, frame);
+    private static string Render(ActivatedAbilityDef frame) => PlainAnimation(frame) is { } animation
+        ? ArtifactAnimationFamily.Render(animation)[..^1] + AnimationRider + "."
+        : Grammar.Engine.Start().Render(NodeKind.Ability, frame);
 
     /// <summary>The frame a reading stands for, or null when its parameters are not ones the family reads.</summary>
     private static ActivatedAbilityDef? FrameOf(LineReading reading)
     {
         if (reading.Family != FamilyName) return null;
+        if (reading.Parameters.StartsWith(AnimationPartition + ";", StringComparison.Ordinal))
+            return reading.Self is null
+                ? ReadAnimationRider(null, reading.Parameters[(AnimationPartition.Length + 1)..] + AnimationRider + ".")
+                : null;
         var parts = reading.Parameters.Split(';');
         if (parts.Length is not (4 or 5) || parts[0] != ActivatedPartition) return null;
 
@@ -175,6 +188,8 @@ public sealed partial class CombatRestrictionThisTurnFamily : WholeLineFamily, I
     /// <summary>What a citation says of a frame the family reads, or null for any other frame.</summary>
     private static Shape? Match(ActivatedAbilityDef frame)
     {
+        if (PlainAnimation(frame) is { } animation)
+            return new Shape(AnimationPartition + ";" + ArtifactAnimationFamily.Render(animation)[..^1], null);
         if (frame is not { Effect: EffectDef.RestrictCombat effect, Boast: false, MaxSpeed: false, ActivatedFrom: null })
             return null;
 
@@ -212,6 +227,9 @@ public sealed partial class CombatRestrictionThisTurnFamily : WholeLineFamily, I
     /// <summary>The builder call of a frame, or null when one of its terms has no spelling in a definition.</summary>
     private static AbilitySourceCall? Write(ActivatedAbilityDef frame, string cardName)
     {
+        if (PlainAnimation(frame) is { } animation)
+            return ArtifactAnimationFamily.Write(animation,
+                "new EffectDef.RestrictCombat(new Affected.ThisObject(), Seq.Of(CombatRestriction.CannotBeBlocked))");
         var namespaces = new SortedSet<string>(StringComparer.Ordinal) { "Majik.Core.Effects" };
 
         var costs = new List<string>(frame.Costs.Count);

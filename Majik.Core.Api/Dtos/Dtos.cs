@@ -926,7 +926,9 @@ public sealed record BlockOptionDto(
 /// by this rule.</param>
 /// <param name="MustBeBlockedByAllAble">"All creatures able to block this
 /// creature do so" (Lure, Breaker of Armies; CR 509.1c): each blocker that
-/// blocks it obeys one requirement. It is a requirement, not a restriction:
+/// blocks it obeys one requirement for each copy of that sentence it has
+/// (<see cref="BlockOptionDto.RequirementWeights"/> says how many when this
+/// flag alone does not). It is a requirement, not a restriction:
 /// it binds only as far as <see cref="PromptDto.RequirementsToObey"/> says
 /// (for example, not at all when fewer than <see cref="MinBlockers"/>
 /// creatures can block it).</param>

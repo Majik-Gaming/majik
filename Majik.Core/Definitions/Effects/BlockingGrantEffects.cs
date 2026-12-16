@@ -29,7 +29,8 @@ public abstract partial record EffectDef
     }
 
     /// <summary>CR 400.7, 611.2a and 613.1d–g. Animate the same object through cleanup.</summary>
-    internal sealed record AnimateSelf(int Power, int Toughness, CardSubtype Subtype, ManaColor Color, string Keyword) : EffectDef
+    public sealed record AnimateSelf(int Power, int Toughness, Seq<CardSubtype> Subtypes, Seq<ManaColor> Colors,
+        Seq<string> Keywords, bool ReplaceCreatureSubtypes) : EffectDef
     {
         internal override ValueTask Resolve(EffectContext context)
         {
@@ -38,8 +39,10 @@ public abstract partial record EffectDef
                 return ValueTask.CompletedTask;
 
             using var change = Fx.ChangeTogether(effects);
-            effects.Register(TypeEffects.Animation(source, [Subtype], [Keyword], extraTypes: [CardType.Artifact], replaceCreatureSubtypes: true));
-            effects.Register(ColorEffects.BecomesColors(source, [Color]));
+            effects.Register(TypeEffects.Animation(source, Subtypes, Keywords,
+                extraTypes: [CardType.Artifact], replaceCreatureSubtypes: ReplaceCreatureSubtypes));
+            if (Colors.Count != 0)
+                effects.Register(ColorEffects.BecomesColors(source, Colors));
             effects.Register(PtEffects.AnimatedBasePt(source, Power, Toughness));
             return ValueTask.CompletedTask;
         }

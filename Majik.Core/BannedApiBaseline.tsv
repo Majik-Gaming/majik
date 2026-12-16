@@ -1307,7 +1307,6 @@ non-static card lambda	CardData/Factories/GroveOfTheBurnwillowsFactory.cs	2
 ICard.HasType(CardType)	CardData/Factories/GrowthSpiralFactory.cs	1
 non-static card lambda	CardData/Factories/GrowthSpiralFactory.cs	1
 non-static card lambda	CardData/Factories/GrumgullyTheGenerousFactory.cs	1
-non-static card lambda	CardData/Factories/GuardianIdolFactory.cs	1
 AbilityEffects.GrantUntilEndOfTurn(Permanent, string, ObjectTracking)	CardData/Factories/GuideOfSoulsFactory.cs	1
 Creature.BasePower	CardData/Factories/GuideOfSoulsFactory.cs	1
 ICard.HasType(CardType)	CardData/Factories/GuideOfSoulsFactory.cs	1

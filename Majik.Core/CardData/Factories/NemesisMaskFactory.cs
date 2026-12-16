@@ -40,8 +40,8 @@ namespace Majik.Core.CardData.Factories;
 ///   service's grant lifecycle (CR 613.6e). The granted marker is the SAME
 ///   keyword Breaker of Armies carries printed, so
 ///   <see cref="Majik.Core.Combat.CombatAbilities.MustBeBlockedByAllAble"/>
-///   reads it through the computed keyword set and the must-block overload of
-///   <c>CombatValidator.IsValidBlockDeclaration</c> enforces it (CR 509.1c).
+///   reads it through the computed keyword set and <see cref="Majik.Core.Combat.BlockRequest"/>
+///   enforces it at declare blockers (CR 509.1c).
 /// - <b>Equip {3}</b> — activated ability (CR 702.6) via the shared
 ///   <see cref="EquipActivatedAbility"/> primitive, threading the
 ///   Puresteel-Paladin zero-equip cost-provider hook for cycle parity.

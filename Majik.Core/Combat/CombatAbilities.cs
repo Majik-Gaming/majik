@@ -14,6 +14,7 @@ public static class CombatAbilities
     internal const string Unblockable = "Unblockable";
     internal const string CantBlock = "CantBlock";
     internal const string CanBlockOnlyFlying = "CanBlockOnlyFlying";
+    internal const string AllAbleBlockers = "MustBeBlockedByAllAble";
 
     public static bool HasFirstStrike(Permanent c) => Has(c, "First strike");
     public static bool HasDoubleStrike(Permanent c) => Has(c, "Double strike");
@@ -142,7 +143,18 @@ public static class CombatAbilities
     /// attacker (and not otherwise required elsewhere) to do so.
     /// </summary>
     public static bool MustBeBlockedByAllAble(Permanent? c) =>
-        c != null && Has(c, "MustBeBlockedByAllAble");
+        c != null && Has(c, AllAbleBlockers);
+
+    /// <summary>
+    /// CR 509.1c, 702.1, 613.1f — how many independent copies of the "all creatures able to block this creature
+    /// do so" requirement <paramref name="c"/> has: each printed or granted instance is one requirement for every
+    /// creature able to block it.
+    /// </summary>
+    public static int AllAbleBlockerInstances(Permanent? c) =>
+        c is null ? 0
+        : c.ActiveEffects is { } effects ? effects.CountKeywordInstances(c, AllAbleBlockers)
+        : c.Abilities.OfType<KeywordAbility>()
+            .Count(k => string.Equals(k.Keyword, AllAbleBlockers, StringComparison.OrdinalIgnoreCase));
 
     /// <summary>
     /// CR 508.1d — the "attacks each combat if able" / "attacks this

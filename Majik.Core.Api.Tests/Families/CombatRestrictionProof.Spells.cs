@@ -18,6 +18,9 @@ namespace Majik.Core.Api.Tests.Families;
 
 public sealed partial class CombatRestrictionProof
 {
+    internal static bool SpellOrBeside(LineReading node) => node.Parameters.Split(';', 2)[0]
+        is CombatRestrictionThisTurnFamily.SpellPartition or CombatRestrictionThisTurnFamily.BesidePartition;
+
     private static bool Activated(LineReading node) => node.Parameters.StartsWith("beside;activated;", StringComparison.Ordinal);
 
     private CardEntity SpellOrBesideHost(LineReading node)
@@ -131,7 +134,7 @@ public sealed partial class CombatRestrictionProofTests
     {
         var lines = FamilyCards.PoolLines().SelectMany(card => card.Lines
             .Select(line => (card.Card, Line: line, Reading: Family.Read(card.Card, line.RecordText))))
-            .Where(l => l.Reading is not null && Proof.PartitionOf(l.Reading) != Partition).ToArray();
+            .Where(l => l.Reading is not null && CombatRestrictionProof.SpellOrBeside(l.Reading)).ToArray();
         var rows = lines.SelectMany(l => RowNormaliser.Rows(l.Line, [l.Card.Name]))
             .Select(row => "row:" + RowNormaliser.RowId(row.Row)).Distinct().ToArray();
         output.WriteLine($"{lines.Length} paragraphs, {rows.Length} rows");
@@ -148,7 +151,7 @@ public sealed partial class CombatRestrictionProofTests
         get
         {
             var cases = new TheoryData<string, string?, string?>();
-            foreach (var reading in Proof.PoolReadings.Where(r => Proof.PartitionOf(r) != Partition))
+            foreach (var reading in Proof.PoolReadings.Where(CombatRestrictionProof.SpellOrBeside))
                 cases.Add(reading.Parameters, reading.Self, reading.Rest);
             return cases;
         }
@@ -175,6 +178,31 @@ public sealed partial class CombatRestrictionProofTests
     [ProvesFamily(FamilyId, Scenario.Copy, Partition = Spell)]
     [ProvesFamily(FamilyId, Scenario.Copy, Partition = Beside)]
     public Task EachNewCardCopied() => PlayNewCards(Variant.Copy);
+
+    /// <summary>The animation rider and the beside lines both hold two instructions: each line has one reader, and a
+    /// card built by name installs its line once.</summary>
+    [Fact]
+    public void EachTwoPartLineHasOneReaderAndOneInstalledActivation()
+    {
+        var twoPart = FamilyCards.PoolLines().SelectMany(card => card.Lines
+            .Select(line => (card.Card, Line: line, Reading: Family.Read(card.Card, line.RecordText))))
+            .Where(l => l.Reading is not null && Proof.PartitionOf(l.Reading) is Beside or CombatRestrictionThisTurnFamily.AnimationPartition)
+            .ToArray();
+        twoPart.Select(l => l.Card.Name).Should().Contain(["Dimir Keyrune", .. CombatRestrictionSpellsInAGameTests.Activations]);
+        foreach (var (card, line, reading) in twoPart)
+        {
+            FamilyRegistry.LineFamilies.Where(family => family.Read(card, line.RecordText) is not null)
+                .Should().ContainSingle(line.RecordText).Which.Should().BeOfType<CombatRestrictionThisTurnFamily>();
+            var animation = Proof.PartitionOf(reading!) == CombatRestrictionThisTurnFamily.AnimationPartition;
+            var effect = Family.DefineSpell(reading!)?.Effect ?? ((ActivatedAbilityDef)Family.Define(reading!)!.Value.Single()).Effect;
+            (((EffectDef.Sequence)effect).Steps[0] is EffectDef.AnimateSelf).Should().Be(animation, line.RecordText);
+        }
+
+        using var game = new TestGame();
+        foreach (var name in CombatRestrictionSpellsInAGameTests.Activations.Append("Dimir Keyrune"))
+            game.Place(game.Alice, name).Abilities.OfType<ActivatedAbility>()
+                .Should().ContainSingle(name);
+    }
 
     private static async Task PlayNewCards(Variant variant)
     {

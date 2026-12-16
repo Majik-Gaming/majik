@@ -1,0 +1,5 @@
+card	line	proved by	text
+Rakdos Keyrune	hash	70ee0af0a3eeacf5	
+Rakdos Keyrune	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3} Artifact
+Rakdos Keyrune	1	family:tap-for-mana(B or R)	{T}: Add {B} or {R}.
+Rakdos Keyrune	2	family:artifact-animation({B}{R}: This artifact becomes a 3/1 black and red Devil artifact creature with first strike until end of turn)	{B}{R}: This artifact becomes a 3/1 black and red Devil artifact creature with first strike until end of turn.

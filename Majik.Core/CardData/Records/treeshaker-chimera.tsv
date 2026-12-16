@@ -1,0 +1,5 @@
+card	line	proved by	text
+Treeshaker Chimera	hash	dc25b90a036b6187	
+Treeshaker Chimera	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{G}{G} Creature — Chimera 8/5
+Treeshaker Chimera	1	family:combat-declaration(all-able)	All creatures able to block this creature do so.
+Treeshaker Chimera	2	family:dies-draw(3)	When this creature dies, draw three cards.

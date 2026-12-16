@@ -51,7 +51,8 @@ public static partial class ForiysianTotemDefinition
     public static CardDefinition Definition { get; } = CardDefinition.Artifact("Foriysian Totem", "{3}")
         .WithAbility(new PrintedTransformCreatureFaces.TapMana(Seq.Of("{R}")))
         .Activated(static cost => cost.Mana("{4}{R}"), static _ => { },
-            new EffectDef.AnimateSelf(4, 4, CardSubtype.Giant, ManaColor.Red, "Trample"))
+            new EffectDef.AnimateSelf(4, 4, Seq.Of(CardSubtype.Giant), Seq.Of(ManaColor.Red), Seq.Of("Trample"),
+                ReplaceCreatureSubtypes: true))
         .WithAbility(CreatureBlockingGrantFamily.Frame());
 }
 

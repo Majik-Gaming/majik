@@ -493,7 +493,7 @@ internal static class LegacyBoard
             IEnumerable<int?>? bloodthirst = seed.PrintedBloodthirst;
             if (entry is not null && permanent.HasBloodthirstMarker)
                 bloodthirst = permanent.BloodthirstMarkersOnEntryFace(entry.EnteringFaceOrdinal).OfType<KeywordAbility>()
-                    .Where(k => BloodthirstReplacement.IsMarker(k) && !k.FromNumberedKeywordGrant).Select(k => k.Arg);
+                    .Where(k => BloodthirstReplacement.IsMarker(k) && !k.FromCountedGrant).Select(k => k.Arg);
 
             if (bloodthirst is null)
                 return names.Select(name => AbilityInstance.Printed(new AbilityDef.Keyword(name))).ToImmutableArray();

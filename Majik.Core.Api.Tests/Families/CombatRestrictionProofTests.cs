@@ -50,15 +50,7 @@ public sealed partial class CombatRestrictionProofTests(ITestOutputHelper output
     public static readonly IReadOnlyDictionary<string, string> NotYet = ImmutableSortedDictionary<string, string>.Empty
         .WithComparers(StringComparer.Ordinal);
 
-    public static TheoryData<string> Cards
-    {
-        get
-        {
-            var cases = new TheoryData<string>();
-            foreach (var card in Proof.CardsIn(Partition)) cases.Add(card);
-            return cases;
-        }
-    }
+    public static TheoryData<string> Cards => new(Proof.CardsIn(Partition));
 
     /// <summary>The cards this slice makes playable: every printed line of each is now proved
     /// (<c>Majik-Gaming/majik#6234</c>).</summary>
@@ -85,7 +77,8 @@ public sealed partial class CombatRestrictionProofTests(ITestOutputHelper output
         get
         {
             var data = new TheoryData<string, string?, string?>();
-            foreach (var reading in ProofRunner.For(Proof).Cases.Cast<LineReading>().Where(r => Proof.PartitionOf(r) == Partition)) data.Add(reading.Parameters, reading.Self, reading.Rest);
+            foreach (var reading in ProofRunner.For(Proof).Cases.Cast<LineReading>().Where(reading => Proof.PartitionOf(reading) == Partition))
+                data.Add(reading.Parameters, reading.Self, reading.Rest);
             return data;
         }
     }
@@ -100,7 +93,8 @@ public sealed partial class CombatRestrictionProofTests(ITestOutputHelper output
     public void EveryPrintedLineTheFamilyReadsRoundTripsThroughItsOwnFaceAndTypedFrame()
     {
         var actual = FamilyCards.PoolLines().SelectMany(row => row.Lines.Select(line =>
-            (row.Card, Line: line, Reading: Family.Read(row.Card, line.RecordText)))).Where(hit => hit.Reading is not null && Proof.PartitionOf(hit.Reading) == Partition).ToArray();
+            (row.Card, Line: line, Reading: Family.Read(row.Card, line.RecordText))))
+            .Where(hit => hit.Reading is not null && Proof.PartitionOf(hit.Reading) == Partition).ToArray();
         output.WriteLine($"{actual.Length} lines on {actual.Select(hit => hit.Card.Name).Distinct().Count()} cards");
         // The pool survey of Majik-Gaming/majik#6234: 71 lines, one on each of 71 cards. A card set that adds a line moves this.
         actual.Should().HaveCount(71);

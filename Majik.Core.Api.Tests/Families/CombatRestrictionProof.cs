@@ -55,10 +55,10 @@ public sealed partial class CombatRestrictionProof : WholeLineProof<CombatRestri
     public override string PartitionOf(LineReading node) => node.Parameters.Split(';', 2)[0];
 
     // A line that names its card is read on a card of that name (CR 201.5); the others on one with any name.
-    protected override CardEntity Host(LineReading node) => PartitionOf(node) != Partition ? SpellOrBesideHost(node) : new()
+    protected override CardEntity Host(LineReading node) => SpellOrBeside(node) ? SpellOrBesideHost(node) : new()
     {
         Name = node.Self is null or "This creature" or WholeLineFamily.OwnName ? "Restriction fixture" : node.Self,
-        TypeLine = Subject(node) switch
+        TypeLine = PartitionOf(node) == CombatRestrictionThisTurnFamily.AnimationPartition ? "Artifact" : Subject(node) switch
         {
             "enchanted creature" => "Enchantment — Aura",
             "equipped creature" => "Artifact — Equipment",
@@ -76,7 +76,12 @@ public sealed partial class CombatRestrictionProof : WholeLineProof<CombatRestri
     {
         var (game, you, foe) = (scene.Game, scene.You, scene.Game.Bob);
         var original = (LineReading)scene.Facts["original"]!;
-        if (PartitionOf(original) != Partition)
+        if (PartitionOf(original) == CombatRestrictionThisTurnFamily.AnimationPartition)
+        {
+            await PlayAnimation(node, scene, omitLine);
+            return;
+        }
+        if (SpellOrBeside(original))
         {
             await PlaySpellOrBeside(node, scene, omitLine);
             return;
@@ -115,7 +120,12 @@ public sealed partial class CombatRestrictionProof : WholeLineProof<CombatRestri
     public override void Check(LineReading node, Scene scene, Snapshot before, Snapshot after)
     {
         var original = (LineReading)scene.Facts["original"]!;
-        if (PartitionOf(original) != Partition)
+        if (PartitionOf(original) == CombatRestrictionThisTurnFamily.AnimationPartition)
+        {
+            CheckAnimation(scene);
+            return;
+        }
+        if (SpellOrBeside(original))
         {
             CheckSpellOrBeside(original, scene);
             return;
@@ -134,7 +144,13 @@ public sealed partial class CombatRestrictionProof : WholeLineProof<CombatRestri
 
     protected override IEnumerable<LineReading> ParameterMutations(LineReading node)
     {
-        if (PartitionOf(node) != Partition)
+        if (PartitionOf(node) == CombatRestrictionThisTurnFamily.AnimationPartition)
+        {
+            yield return node with { Parameters = node.Parameters.Replace("2/2", "3/3", StringComparison.Ordinal) };
+            yield return node with { Parameters = node.Parameters.Replace("{U}{B}", "{1}{U}{B}", StringComparison.Ordinal) };
+            yield break;
+        }
+        if (SpellOrBeside(node))
         {
             yield return node with { Parameters = node.Parameters.Replace(" this turn.", " this combat.", StringComparison.Ordinal) };
             var verb = node.Parameters.Contains("can't be blocked", StringComparison.Ordinal) ? "can't be blocked"
@@ -143,7 +159,6 @@ public sealed partial class CombatRestrictionProof : WholeLineProof<CombatRestri
             yield return node with { Parameters = node.Parameters.Replace(verb, other, StringComparison.Ordinal) };
             yield break;
         }
-
         var parts = node.Parameters.Split(';');
         LineReading With(int at, string value)
         {

@@ -14,6 +14,12 @@ namespace Majik.Core.Effects;
 /// </summary>
 public sealed record GrantedAbility(AbilityDef Def, Func<Permanent, IReadOnlyList<IAbility>> Build)
 {
+    /// <summary>CR 702.1, 509.1c — a keyword without a number whose every instance works
+    /// by itself: each grant of it is counted, once.</summary>
+    internal static bool IsCountedByInstance(string keyword) =>
+        keyword.Equals(Combat.Flanking.Keyword, StringComparison.OrdinalIgnoreCase)
+        || keyword.Equals(Combat.CombatAbilities.AllAbleBlockers, StringComparison.OrdinalIgnoreCase);
+
     /// <summary>"Has [keyword]", with its number when it has one ("ward {1}"). A
     /// keyword that is a triggered ability (<see cref="KeywordTriggers"/>: melee,
     /// exalted, battle cry, bushido) comes with that ability, the bearer's own (CR 113.8).</summary>
@@ -33,7 +39,7 @@ public sealed record GrantedAbility(AbilityDef Def, Func<Permanent, IReadOnlyLis
             bearer =>
             {
                 var you = bearer.Controller ?? bearer.Owner!;
-                var marker = new KeywordAbility(name, bearer, you, arg: value) { FromNumberedKeywordGrant = numbered };
+                var marker = new KeywordAbility(name, bearer, you, arg: value) { FromCountedGrant = numbered };
                 return triggers ? [marker, KeywordTriggers.Build(name, bearer, you, value)] : [marker];
             });
     }
@@ -217,7 +223,18 @@ internal sealed class AbilityGrant
                 throw new InvalidOperationException(
                     $"An ability granted to {bearer.Name} must have it as its source: {Ability.Def}");
         }
+        MarkCountedGrant(abilities, true);
         _bearers[bearer] = new Held(abilities, Attach(bearer, abilities, Triggers));
+    }
+
+    // CR 613.1f. The layer supplies the instance even when the grant uses a prebuilt marker
+    // (GrantedAbility.Of). Only exclude that marker from printed values while the grant holds it.
+    private void MarkCountedGrant(IReadOnlyList<IAbility> abilities, bool granted)
+    {
+        if (Ability.Def is not AbilityDef.Keyword keyword || !GrantedAbility.IsCountedByInstance(keyword.Name)) return;
+        foreach (var ability in abilities)
+            if (ability is KeywordAbility marker && string.Equals(marker.Keyword, keyword.Name, StringComparison.OrdinalIgnoreCase))
+                marker.FromCountedGrant = granted;
     }
 
     internal static TriggerManager? Attach(Permanent bearer, IReadOnlyList<IAbility> abilities, TriggerManager? manager)
@@ -245,6 +262,7 @@ internal sealed class AbilityGrant
     {
         if (!_bearers.Remove(bearer, out var held)) return;
         Detach(bearer, held.Abilities, held.RegisteredWith);
+        MarkCountedGrant(held.Abilities, false);
     }
 
     internal static void Detach(Permanent bearer, IReadOnlyList<IAbility> abilities, TriggerManager? manager)

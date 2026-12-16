@@ -1,0 +1,4 @@
+card	line	proved by	text
+Stuffed Bear	hash	1c73bcf852a91d16	
+Stuffed Bear	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2} Artifact
+Stuffed Bear	1	family:artifact-animation({2}: This artifact becomes a 4/4 green Bear artifact creature until end of turn)	{2}: This artifact becomes a 4/4 green Bear artifact creature until end of turn.
