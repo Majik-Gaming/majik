@@ -1,0 +1,5 @@
+card	line	proved by	text
+Blightbelly Rat	hash	8fc79d43efbc3027	
+Blightbelly Rat	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Creature — Phyrexian Rat 2/2
+Blightbelly Rat	1	family:toxic(1)	Toxic 1
+Blightbelly Rat	2	family:proliferate(you;1;this dies)	When this creature dies, proliferate.

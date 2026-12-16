@@ -253,13 +253,16 @@ internal static class LiveDefinition
                     else
                         chars.Keywords.Add(keyword.Name);
                     // The seed has the number already while the granted object is on the permanent.
-                    if (keyword.Value is { } value && (numberedTrigger || !chars.KeywordValues.Contains((keyword.Name, value))))
+                    // A numbered marker's grant is counted like a trigger's: equal numbers add up (CR 702.164b).
+                    if (keyword.Value is { } value && (numberedTrigger || Abilities.KeywordMarkers.IsNumbered(keyword.Name)
+                        || !chars.KeywordValues.Contains((keyword.Name, value))))
                         chars.KeywordValues.Add((keyword.Name, value));
                 }
                 break;
             case AbilityChange.RemoveKeywordAbility remove:
                 chars.Keywords.Remove(remove.Keyword);
-                if (Abilities.KeywordTriggers.RequiresValue(remove.Keyword) || BloodthirstReplacement.IsKeyword(remove.Keyword))
+                if (Abilities.KeywordTriggers.RequiresValue(remove.Keyword) || Abilities.KeywordMarkers.IsNumbered(remove.Keyword)
+                    || BloodthirstReplacement.IsKeyword(remove.Keyword))
                     chars.KeywordValues.RemoveAll(k => string.Equals(k.Keyword, remove.Keyword, StringComparison.OrdinalIgnoreCase));
                 break;
             case AbilityChange.RemoveAllAbilities:
