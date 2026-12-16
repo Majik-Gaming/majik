@@ -28,6 +28,43 @@ public sealed class BlockingPairAllocationTests(ITestOutputHelper output)
     private const int Checks = 2048;
 
     [Theory]
+    [InlineData("Invisibility", "Wall of Omens", false)]
+    [InlineData("Seeker", "Memnite", false)]
+    [InlineData("Seeker", "Savannah Lions", true)]
+    public void APrintedAttachedExceptionAddsNoBytesToAWarmPair(string name, string legalBlocker, bool activeCopy)
+    {
+        using var game = new TestGame();
+        var fx = game.Services.Effects;
+        var attacker = (Permanent)game.Place(game.Alice, "Hill Giant");
+        var otherAttacker = (Permanent)game.Place(game.Alice, "Hill Giant");
+        var allowed = (Permanent)game.Place(game.Bob, legalBlocker);
+        var refused = (Permanent)game.Place(game.Bob, "Grizzly Bears");
+        var aura = (Permanent)game.Place(game.Bob, name);
+        var lockdown = (Permanent)game.Place(game.Alice, "Luminous Bonds");
+        if (activeCopy) CopyEffects.RegisterCopy(fx, otherAttacker, attacker);
+        var controlAllowed = WarmTotal(() => BlockLegality.CanBlock(allowed, attacker, fx));
+        var controlRefused = WarmTotal(() => BlockLegality.CanBlock(refused, attacker, fx));
+        aura.AttachTo(attacker);
+        lockdown.AttachTo(allowed);
+        Assert.True(fx.HasRestriction(allowed, CombatRestriction.CannotBlock));
+        Assert.Equal(0, WarmTotal(() => fx.HasRestriction(allowed, CombatRestriction.CannotBlock)));
+        lockdown.AttachTo(otherAttacker);
+
+        Assert.NotNull(fx.ForbiddenBlock(attacker, refused));
+        Assert.Null(fx.ForbiddenBlock(attacker, allowed));
+        Assert.Null(fx.ForbiddenBlock(otherAttacker, refused));
+        Assert.Equal(0, WarmTotal(() => fx.ForbiddenBlock(attacker, refused) is not null));
+        Assert.Equal(0, WarmTotal(() => fx.ForbiddenBlock(attacker, allowed) is not null));
+        Assert.Equal(controlAllowed, WarmTotal(() => BlockLegality.CanBlock(allowed, attacker, fx)));
+        Assert.True(WarmTotal(() => BlockLegality.CanBlock(refused, attacker, fx)) <= controlRefused);
+
+        aura.AttachTo(otherAttacker);
+        Assert.Null(fx.ForbiddenBlock(attacker, refused));
+        Assert.NotNull(fx.ForbiddenBlock(otherAttacker, refused));
+        Assert.Equal(0, WarmTotal(() => fx.ForbiddenBlock(otherAttacker, refused) is not null));
+    }
+
+    [Theory]
     [InlineData("color", false)]
     [InlineData("keyword", false)]
     [InlineData("subtype", false)]

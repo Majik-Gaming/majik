@@ -1,5 +1,6 @@
 using System.Text;
 using Majik.Core.CardData;
+using Majik.Core.CardText.Families;
 using Majik.Core.Cards.Types;
 using Majik.Core.Definitions;
 using Majik.Core.Game;
@@ -111,7 +112,8 @@ public static class DefinitionGenerator
 
         var reasons = new List<string>();
         var lines = new List<GeneratedLine>();
-        foreach (var line in PrintedLines.Of(row).Where(l => l.Number > 0))
+        var printedLines = PrintedLines.Of(row);
+        foreach (var line in printedLines.Where(l => l.Number > 0))
             if (Read(row, line, reasons, families) is { } read) lines.Add(read);
 
         // A face has one spell ability: a second is refused, never written over the first, until its composition in
@@ -130,6 +132,14 @@ public static class DefinitionGenerator
         var builder = Characteristics(row, reasons);
         if (builder is null || reasons.Count > 0) return new(null, reasons);
 
+        if (lines.Any(line => line.Reading.Family == EnchantCreatureFamily.FamilyName))
+            for (var i = 0; i < lines.Count; i++)
+            {
+                var line = lines[i];
+                var paragraph = new FaceParagraph(line.Line, printedLines[line.Line].Text);
+                lines[i] = line with { Abilities = new Seq<AbilityDef>(line.Abilities.Select(ability =>
+                    ability is FrameDef frame ? frame with { SourceParagraph = paragraph } : ability)) };
+            }
         foreach (var ability in lines.SelectMany(l => l.Abilities)) builder.WithAbility(ability);
         if (spells.Count == 1) builder.WithSpell(spells[0].Spell!);
         var definition = builder.Build();

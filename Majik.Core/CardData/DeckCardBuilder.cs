@@ -507,6 +507,7 @@ public static class DeckCardBuilder
             CardText.Families.PrintedSelfBlockingFamily.Bind(card, entity, effects);
             CardText.Families.BlockingPairFamily.Bind(card, entity, effects);
             CardText.Families.StaticCombatRestrictionFamily.Bind(card, entity, effects);
+            CardText.Families.EnchantCreatureFamily.Bind(card, entity);
             // ETB replacement chain (CR 614). Reconciles a long-standing
             // asymmetry with ScryfallCardFactory: BindCardAbilities used to
             // register ONLY the shock-land replacement, so subtype /

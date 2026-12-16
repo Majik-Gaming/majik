@@ -8,8 +8,8 @@ namespace Majik.Core.CardText;
 /// <summary>
 /// The C# file of a <see cref="GeneratedCard"/> (#4625): a <c>[CardName]</c> partial class with the definition as
 /// builder calls, the shape of the hand-written definitions under <c>CardData/Defined</c>. The same card always
-/// writes the same bytes: fixed order, "\n" line ends, no date. It holds no printed rules text; the card's done
-/// record holds that and its hash.
+/// writes the same bytes: fixed order, "\n" line ends, no date. A frame may carry its source paragraph for
+/// inspection of the installed ability. The card's done record holds the complete printed text and hash.
 /// </summary>
 public static class DefinitionSource
 {
@@ -41,8 +41,11 @@ public static class DefinitionSource
         if (printed.ColorIndicator.Count > 0) imports.Add("Majik.Core.ValueObjects");
         for (var i = 0; i < face.Abilities.Count; i++)
         {
-            var written = AbilitySource.Write(card.Card, i, face.Abilities[i], writers);
-            calls.Add(written.Call);
+            var ability = face.Abilities[i];
+            var written = AbilitySource.Write(card.Card, i, ability, writers);
+            calls.Add(ability is FrameDef { SourceParagraph: { } paragraph }
+                ? $"{written.Call[..^1]} with {{ SourceParagraph = new FaceParagraph({paragraph.Number}, {DefinitionLiterals.Literal(paragraph.Text)}) }})"
+                : written.Call);
             if (!written.Namespaces.IsDefaultOrEmpty) imports.UnionWith(written.Namespaces);
         }
         // The spell ability of an instant or a sorcery (CR 113.3a) is the builder's own call, after the abilities (#5990).
