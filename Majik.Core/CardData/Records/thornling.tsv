@@ -1,0 +1,8 @@
+card	line	proved by	text
+Thornling	hash	08abf3f7805f760d	
+Thornling	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G}{G} Creature — Elemental Shapeshifter 4/4
+Thornling	1	family:self-keyword-grant({G};Haste)	{G}: This creature gains haste until end of turn.
+Thornling	2	family:self-keyword-grant({G};Trample)	{G}: This creature gains trample until end of turn.
+Thornling	3	family:self-keyword-grant({G};Indestructible)	{G}: This creature gains indestructible until end of turn.
+Thornling	4	family:self-pt-trade({1};+1;-1)	{1}: This creature gets +1/-1 until end of turn.
+Thornling	5	family:self-pt-trade({1};-1;+1)	{1}: This creature gets -1/+1 until end of turn.
