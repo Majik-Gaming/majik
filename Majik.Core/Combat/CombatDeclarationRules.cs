@@ -58,11 +58,11 @@ public static class CombatDeclarationRules
     internal static IReadOnlyList<Permanent> EligibleAttackers(
         Player attacker, IReadOnlyList<Player> players, ContinuousEffectsService? effects)
     {
-        var defenders = LegalDefenders(attacker, players);
+        IReadOnlyList<object>? defenders = null;
         var eligible = new List<Permanent>();
         foreach (var card in attacker.Zones.Battlefield.CardsView)
             if (card is Permanent creature && AttackerReason(creature, attacker, effects) is null
-                && DefendersFor(creature, defenders, effects).Count > 0)
+                && DefendersFor(creature, defenders ??= LegalDefenders(attacker, players), effects).Count > 0)
                 eligible.Add(creature);
         return eligible;
     }
