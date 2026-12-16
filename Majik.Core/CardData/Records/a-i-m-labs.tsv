@@ -1,0 +1,6 @@
+card	line	proved by	text
+A.I.M. Labs	hash	9d6823a61a9ff493	
+A.I.M. Labs	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Land
+A.I.M. Labs	1	family:enters-tapped(this)	This land enters tapped.
+A.I.M. Labs	2	family:enters-gain-life(1)	When this land enters, you gain 1 life.
+A.I.M. Labs	3	family:tap-for-mana(U or B)	{T}: Add {U} or {B}.

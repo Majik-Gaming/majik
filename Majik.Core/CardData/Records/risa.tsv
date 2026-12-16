@@ -1,0 +1,6 @@
+card	line	proved by	text
+Risa	hash	3039b8bc424ee5c0	
+Risa	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Land — Planet
+Risa	1	family:enters-tapped(this)	This land enters tapped.
+Risa	2	family:enters-gain-life(1)	When this land enters, you gain 1 life.
+Risa	3	family:tap-for-mana(G or W)	{T}: Add {G} or {W}.

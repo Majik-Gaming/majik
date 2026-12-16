@@ -1,0 +1,6 @@
+card	line	proved by	text
+Stark Industries	hash	ad563f8449616222	
+Stark Industries	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Land
+Stark Industries	1	family:enters-tapped(this)	This land enters tapped.
+Stark Industries	2	family:enters-gain-life(1)	When this land enters, you gain 1 life.
+Stark Industries	3	family:tap-for-mana(U or R)	{T}: Add {U} or {R}.
