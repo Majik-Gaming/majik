@@ -32,7 +32,10 @@ public sealed class DestroyTargetLinesInAGameTests
 
     public static readonly WholeLineFamily Family = FamilyRegistry.LineFamily("destroy-target");
 
-    private static readonly string[] Types = ["artifact", "creature", "enchantment", "land", "planeswalker"];
+    private const string Siege = "Invasion of Gobakhan // Lightshield Array";
+
+    // Every permanent type of CR 110.4, written out here and not taken from the family.
+    private static readonly string[] Types = ["artifact", "battle", "creature", "enchantment", "land", "planeswalker"];
 
     private static IReadOnlyList<string>? Kinds(string phrase)
     {
@@ -46,7 +49,7 @@ public sealed class DestroyTargetLinesInAGameTests
     private static readonly Dictionary<string, string> Example = new()
     {
         ["artifact"] = "Lotus Petal", ["creature"] = "Grizzly Bears", ["enchantment"] = "Seal of Fire",
-        ["land"] = "Forest", ["planeswalker"] = "Karn Liberated",
+        ["land"] = "Forest", ["planeswalker"] = "Karn Liberated", ["battle"] = Siege,
     };
 
     public static TheoryData<string> Cards() => Family.Cards();
@@ -69,7 +72,7 @@ public sealed class DestroyTargetLinesInAGameTests
                 var card = SpellLines.InHandWithItsMana(game, row);
                 var controller = own ? game.Alice : game.Bob;
                 var target = await Arrive(game, controller, Example[type]);
-                var others = Types.Where(t => t != type && t != "planeswalker")
+                var others = Types.Where(t => t != type && t is not ("planeswalker" or "battle"))
                     .Select(t => (Permanent)game.Place(game.Bob, Example[t])).ToList();
                 var cast = await game.CastAsync(game.Alice, card, target);
                 if (kinds.Contains(type))
@@ -82,7 +85,7 @@ public sealed class DestroyTargetLinesInAGameTests
                 }
                 else
                 {
-                    SpellLines.WasRefused(game, card, cast, $"{Example[type]} is {type}, which {name} does not print: it is no target (CR 115.1)");
+                    SpellLines.WasRefused(game, card, cast, $"{Example[type]} is {type}, which {name} does not print: it is no target (CR 115.1a)");
                     target.Zone.Should().Be(ZoneType.Battlefield);
                 }
                 others.Should().OnlyContain(o => o.Zone == ZoneType.Battlefield, "only the target is destroyed");
@@ -105,9 +108,9 @@ public sealed class DestroyTargetLinesInAGameTests
         }
     }
 
-    /// <summary>The permanent on the battlefield; a planeswalker enters, so it has its loyalty.</summary>
+    /// <summary>The permanent on the battlefield; a planeswalker or battle enters, so it has its loyalty or defense.</summary>
     private static async Task<Permanent> Arrive(TestGame game, Majik.Core.Players.Player controller, string name) =>
-        EmbeddedCardRepository.Shared.GetByName(name)!.TypeLine.Contains("Planeswalker", StringComparison.Ordinal)
+        name == Siege || EmbeddedCardRepository.Shared.GetByName(name)!.TypeLine.Contains("Planeswalker", StringComparison.Ordinal)
             ? (Permanent)await game.EnterAsync(controller, name)
             : (Permanent)game.Place(controller, name);
 }
