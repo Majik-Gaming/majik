@@ -188,6 +188,7 @@ Majik.Core/Combat/**	Majik.Core.Api.Tests	class	GoadInventoryGuardTests	2.632	#6
 Majik.Core/Combat/**	Majik.Core.Api.Tests	class	Families.AttackRulesInAGameTests	-	#6278: defender offers, declarations, bots, and replay
 Majik.Core/Combat/**	Majik.Core.Tests	class	CardData.AttackTriggerGuardTests	0.908	#6171: focused behaviour or mixed scan and game
 Majik.Core/Combat/**	Majik.Core.Tests	class	Combat.LegacyCombatGuardTests	3.351	mirror: a scan of that subsystem, left out of @always for its cost (3.351 s) or its game
+Majik.Core/Combat/CombatDeclarationRules.cs	Majik.Core.Tests	class	CardData.BuildTimeServiceCaptureGuardTests	-	#6295: captured-service scan also reads combat declaration lambdas
 Majik.Core/Costs/**	Majik.Core.Api.Tests	class	DeckCardBehaviour.AutoPaySacrificeSourcesInAGameTests	0.875	#6171: focused behaviour or mixed scan and game
 Majik.Core/Costs/**	Majik.Core.Api.Tests	class	OnePipRuleGuardTests	10.566	#6151: one pip per payer (10.6 s)
 Majik.Core/Costs/**	Majik.Core.Api.Tests	class	PaymentResultsAreReadGuardTests	7.028	mirror: a scan of that subsystem, left out of @always for its cost (7.028 s) or its game
@@ -254,6 +255,7 @@ Majik.Core/Layers/**	Majik.Core.Api.Tests	class	LayerMatrix.LayerShadowTests	3.7
 Majik.Core/Layers/**	Majik.Core.Tests	class	Effects.PowerToughnessSublayerGuardTests	3.198	mirror: a scan of that subsystem, left out of @always for its cost (3.198 s) or its game
 Majik.Core/Layers/**	Majik.Core.Tests	class	Layers.DependencyPositionsTests	0.253	#6171: focused behaviour or mixed scan and game
 Majik.Core/Layers/**	Majik.Core.Tests	class	Layers.LayerEngineContractTests	5.23	mirror: a scan of that subsystem, left out of @always for its cost (5.23 s) or its game
+Majik.Core/Layers/ManaPoolRead.cs	Majik.Core.Tests	class	Costs.TriggeredManaBindingGuardTests	-	#6295: pool reads traverse nested expressions
 Majik.Core/Mana/**	Majik.Core.Api.Tests	class	DeckCardBehaviour.ManaRestrictionPaymentMatrixInAGameTests	1.17	mirror: a scan of that subsystem, left out of @always for its cost (1.17 s) or its game
 Majik.Core/Dungeons/Dungeon.cs	Majik.Core.Tests	class	Multiplayer.DungeonTests	-	#6048: room firings and their copies
 Majik.Core.Tests/Zones/zone-funnel-sites.tsv	Majik.Core.Tests	class	Zones.ZoneFunnelScanTests	-	#6048: regenerated zone funnel counts
@@ -303,6 +305,8 @@ Majik.Core/Targeting/**	Majik.Core.Api.Tests	class	SnapshotReplayTests	2.95	#616
 Majik.Core/Targeting/**	Majik.Core.Tests	class	CardData.LoyaltyTargetsGuardTests	0.352	#6171: focused behaviour or mixed scan and game
 Majik.Core/Targeting/**	Majik.Core.Tests	class	StackObjects.BecomesTargetedGuardTests	6.854	mirror: a scan of that subsystem, left out of @always for its cost (6.854 s) or its game
 Majik.Core/Targeting/**	Majik.Core.Tests	class	TargetingGuards.TargetAnswerGuardTests	7.356	mirror: a scan of that subsystem, left out of @always for its cost (7.356 s) or its game
+Majik.Core/Targeting/ObjectFilter.cs	Majik.Core.Tests	class	Costs.TriggeredManaBindingGuardTests	-	#6295: new filter kinds can nest a pool reader
+Majik.Core/Targeting/ObjectFilter.cs	Majik.Core.Tests	class	Layers.PtEffectsAsDataTests	-	#6295: every filter kind needs a live and layered comparison
 Majik.Core/Tokens/**	Majik.Core.Tests	class	Tokens.PredefinedTokenGuardTests	5.482	mirror: a scan of that subsystem, left out of @always for its cost (5.482 s) or its game
 Majik.Core/Zones/**	Majik.Core.Tests	class	Zones.ControlledBattlefieldGuardTests	4.296	mirror: a scan of that subsystem, left out of @always for its cost (4.296 s) or its game
 Majik.Core/Zones/**	Majik.Core.Tests	class	Zones.SimultaneousMoveGuardTests	5.878	mirror: a scan of that subsystem, left out of @always for its cost (5.878 s) or its game

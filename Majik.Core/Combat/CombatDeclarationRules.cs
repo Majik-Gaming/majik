@@ -162,12 +162,16 @@ public static class CombatDeclarationRules
     {
         if (eligible.Count == 0) return [];
         var hasRegisteredRequirements = restrictions is { RequirementCount: > 0 };
-        return eligible
-            .Where(c => (hasRegisteredRequirements || CombatAbilities.MustAttackEachCombat(c))
-                && !ForbiddenToAttack(c, effects)
-                && BestFreeDefender(c, defenders, effects, restrictions).Obeyed > 0)
-            .Distinct(ReferenceEqualityComparer.Instance).Cast<Permanent>()
-            .ToList();
+        var required = new List<Permanent>();
+        HashSet<Permanent>? seen = null;
+        foreach (var creature in eligible)
+        {
+            if (!hasRegisteredRequirements && !CombatAbilities.MustAttackEachCombat(creature)) continue;
+            if (ForbiddenToAttack(creature, effects)
+                || BestFreeDefender(creature, defenders, effects, restrictions).Obeyed == 0) continue;
+            if ((seen ??= new(ReferenceEqualityComparer.Instance)).Add(creature)) required.Add(creature);
+        }
+        return required;
     }
 
     /// <summary>
@@ -195,7 +199,10 @@ public static class CombatDeclarationRules
         {
             return 0;
         }
-        return must.Sum(c => BestFreeDefender(c, defenders, effects, restrictions).Obeyed);
+        var total = 0;
+        foreach (var creature in must)
+            total = checked(total + BestFreeDefender(creature, defenders, effects, restrictions).Obeyed);
+        return total;
     }
 
     /// <summary>Another creature that can attack beside
