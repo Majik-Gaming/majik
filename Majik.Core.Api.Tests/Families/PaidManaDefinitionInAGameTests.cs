@@ -5,6 +5,7 @@ using Majik.Core.Api.Commands;
 using Majik.Core.Api.Tests.DeckCardBehaviour;
 using Majik.Core.CardData;
 using Majik.Core.Cards;
+using Majik.Core.Costs;
 using Majik.Core.Effects;
 using Majik.Core.Game;
 using Majik.Core.Players;
@@ -148,11 +149,14 @@ public sealed class PaidManaDefinitionInAGameTests
 
     // CR 601.2g, 605.3: a filter pays a spell's two colours with another land's {1}, whether the engine or the player picks.
     [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task ASpellsCost_IsPaidThroughTheFilterLand(bool thePlayerNamesTheSources)
+    [InlineData(false, false)]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    public async Task ASpellsCost_IsPaidThroughTheFilterLand(bool thePlayerNamesTheSources, bool taxed)
     {
-        var table = LiveTable.Create(new(Battlefield: ["Wastes", "Sunscorched Divide"], Hand: ["Lightning Helix"]), new());
+        // CR 601.2f: Thalia adds one to the spell. The filter still costs exactly one.
+        var table = LiveTable.Create(new(Battlefield: taxed ? ["Wastes", "Forest", "Sunscorched Divide"] : ["Wastes", "Sunscorched Divide"],
+            Hand: ["Lightning Helix"]), new(Battlefield: taxed ? ["Thalia, Guardian of Thraben"] : []));
         using var facade = table.Facade;
         var wastes = (Permanent)table.In(table.Alice, ZoneType.Battlefield, "Wastes");
         var divide = (Permanent)table.In(table.Alice, ZoneType.Battlefield, "Sunscorched Divide");
@@ -167,7 +171,69 @@ public sealed class PaidManaDefinitionInAGameTests
         table.Alice.LifeTotal.Should().Be(23);
         wastes.IsTapped.Should().BeTrue();
         divide.IsTapped.Should().BeTrue();
-        table.Alice.ManaPool.IsEmpty.Should().BeTrue("both mana were spent on the spell");
+        if (taxed) ((Permanent)table.In(table.Alice, ZoneType.Battlefield, "Forest")).IsTapped.Should().BeTrue();
+        table.Alice.ManaPool.IsEmpty.Should().BeTrue();
+    }
+
+    // CR 605.3a, 602.2b, 732.1: the Sailor needs {3}{U}. Only the filter supplies blue.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task PayingForAnotherAbility_UsesTheFilterOnlyOnCommit(bool cancel)
+    {
+        var table = LiveTable.Create(new(Battlefield: ["Spectral Sailor", "Wastes", "Forest", "Plains", "Darkwater Catacombs"]), new());
+        using var facade = table.Facade;
+        var sailor = (Permanent)table.In(table.Alice, ZoneType.Battlefield, "Spectral Sailor");
+        var draw = sailor.EffectiveAbilities.OfType<IActivatedAbility>().Single();
+        var wastes = table.In(table.Alice, ZoneType.Battlefield, "Wastes");
+        var filter = (Permanent)table.In(table.Alice, ZoneType.Battlefield, "Darkwater Catacombs");
+        var asked = 0;
+        if (cancel) table.ManaAnswer = _ => { asked++; return new CancelCastCommand(); };
+        ManaCounts? remaining = null;
+
+        await table.RunAsync(table.InMain(
+            () => new ActivateManaAbilityCommand(wastes.InstanceId, "C"),
+            () => new ActivateAbilityCommand(sailor.InstanceId, draw.Id),
+            () => { remaining = table.Alice.ManaPool.Counts; return null; }));
+
+        table.Problems.Should().BeEmpty();
+        asked.Should().Be(cancel ? 1 : 0);
+        remaining.Should().Be(cancel ? Counts("{C}") : default(ManaCounts));
+        filter.IsTapped.Should().Be(!cancel);
+        table.Alice.Zones.Hand.GetCards().Count().Should().Be(cancel ? 0 : 1);
+    }
+
+    // CR 614.1a, 106.4: the Sphere replaces the output, leaving the cost intact.
+    [Fact]
+    public async Task DampingSphere_ReplacesBothColorsButStillChargesOne()
+    {
+        using var game = new TestGame();
+        var filter = (Permanent)game.Place(game.Alice, "Darkwater Catacombs");
+        game.Place(game.Bob, "Damping Sphere");
+        game.AddMana(game.Alice, "G");
+
+        (await Activate(game, game.Alice, filter, "{1}:{U}{B}")).Should().BeTrue();
+
+        filter.IsTapped.Should().BeTrue();
+        game.Alice.ManaPool.Counts.Should().Be(Counts("{C}"));
+    }
+
+    // CR 605.3c, 601.2g: no filter can start a chain on its own. With a feeder a short payment suffices.
+    [Theory]
+    [InlineData(50)]
+    [InlineData(100)]
+    public void AutoPayment_WithManyFilters_NeedsAnIndependentFirstMana(int count)
+    {
+        using var game = new TestGame();
+        for (var i = 0; i < count; i++) game.Place(game.Alice, "Darkwater Catacombs");
+        var resolver = new ManaPaymentResolver(game.Services.Effects);
+        var cost = ManaCost.Parse("{U}{B}");
+
+        ManaPaymentResolver.ResetSearchStates();
+        resolver.CanAutoPay(game.Alice, cost).Should().BeFalse();
+        game.Place(game.Alice, "Wastes");
+        resolver.CanAutoPay(game.Alice, cost).Should().BeTrue();
+        ManaPaymentResolver.OrderedSearchStatesTotal.Should().BeLessThanOrEqualTo(2 * count);
     }
 
     // CR 732.1: the cast is backed out at the payment, and neither the filter nor the land that would pay it is tapped.
