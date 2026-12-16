@@ -11,6 +11,7 @@ internal static class ActivationCostSource
     internal static string? Write(CostDef cost, string cardName, SortedSet<string> namespaces)
     {
         if (cost is CostDef.Mana mana) return $"new CostDef.Mana({DefinitionLiterals.Literal(mana.Cost)})";
+        if (cost is CostDef.Life life) return $"new CostDef.Life({DefinitionLiterals.Number(life.Amount)})";
         if (cost is CostDef.TapSelf) return "new CostDef.TapSelf()";
         if (cost is CostDef.TapPermanents tap)
             return $"new CostDef.TapPermanents({DefinitionLiterals.Number(tap.Count)}, {DefinitionLiterals.Literal(tap.Noun)}"

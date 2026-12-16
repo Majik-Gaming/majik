@@ -1,0 +1,5 @@
+card	line	proved by	text
+Umbral Expanse	hash	59905e8ba02b2b70	
+Umbral Expanse	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Land — Plains Swamp
+Umbral Expanse	1	family:enters-tapped(this)	This land enters tapped.
+Umbral Expanse	2	family:cycling({2})	Cycling {2}

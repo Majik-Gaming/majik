@@ -1,0 +1,5 @@
+card	line	proved by	text
+Keeneye Aven	hash	a5ffebceb4efa074	
+Keeneye Aven	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U} Creature — Bird Soldier 2/3
+Keeneye Aven	1	family:combat-keyword(flying)	Flying
+Keeneye Aven	2	family:cycling({2})	Cycling {2}
