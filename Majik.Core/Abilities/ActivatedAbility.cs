@@ -71,9 +71,16 @@ public class ActivatedAbility : IActivatedAbility, IHoldsObjects
 
     /// <summary>
     /// The ability's printed name where it has one ("Crew 2"), for showing it to
-    /// a player. Null: described by whoever shows it. Display only.
+    /// a player. A limited ability with no printed line is counted by its own id.
     /// </summary>
-    public string? Label { get; init; }
+    public string? Label
+    {
+        get => _printed is { Ability: null } line ? line.Text : null;
+        init => _printed = value is not null ? new(value) : _onceEachTurn ? new("", Ability: Id) : null;
+    }
+
+    // Keep the key in place of the label. Copies can share it without growing every ability.
+    private AbilityUseKey? _printed;
 
     /// <summary>
     /// CR 702 — the keyword this ability is, when it is a keyword ability built
@@ -129,6 +136,7 @@ public class ActivatedAbility : IActivatedAbility, IHoldsObjects
     internal void StartAsCopiedAbility()
     {
         Id = DeterministicIdScope.NewId();
+        if (_printed?.Ability is not null) _printed = new("", Ability: Id);
         Timestamp = LogicalClockScope.Current.NextTimestamp();
     }
 
@@ -300,7 +308,15 @@ public class ActivatedAbility : IActivatedAbility, IHoldsObjects
     /// object that has the ability (CR 400.7). The one mechanism for that
     /// rider: card code keeps no per-turn lock of its own (guard:
     /// OnceEachTurnLockGuardTests).</summary>
-    public bool OnceEachTurn { get => _onceEachTurn || IsBoast; init => _onceEachTurn = value; }
+    public bool OnceEachTurn
+    {
+        get => _onceEachTurn || IsBoast;
+        init
+        {
+            _onceEachTurn = value;
+            if (value && _printed is null) _printed = new("", Ability: Id);
+        }
+    }
     private readonly bool _onceEachTurn;
 
     internal bool IsBoast => KeywordName == Keywords.BoastAbility.Keyword;
@@ -327,7 +343,7 @@ public class ActivatedAbility : IActivatedAbility, IHoldsObjects
     // it is told apart by where it comes from, not by its instance.
     private Cards.AbilityUseKey UseKey =>
         GrantedFrom is { } granted ? granted.UseKey ?? new(granted.Text, From: new(granted.FromCardId, 0))
-        : !IsBoast && Label is { } label ? label : new Cards.AbilityUseKey("", Ability: Id);
+        : IsBoast ? new("", Ability: Id) : _printed!;
 
     /// <summary>
     /// CR 113.6 / 602.1 — the zone the ability is activated from when its text

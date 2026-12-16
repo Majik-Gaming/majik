@@ -33,16 +33,13 @@ namespace Majik.Core.Game;
 ///     <see cref="StepStartedEvent"/> filter that fires the first time
 ///     <see cref="StepStateType.PreCombatMain"/> begins on the revealer's
 ///     turn — then auto-unregisters via TriggerManager's delayed-ability
-///     sweep (Rule 603.7d).
+///     sweep (Rule 603.7b).
 ///
 /// ## CR citations
 ///   - CR 103.6 — "Some cards allow a player to take an action with them
 ///     from their opening hand" — opening-hand reveal is a pre-game action.
 ///   - CR 603.7 — delayed triggered abilities auto-unregister after firing.
-///   - CR 106 / CR 605 — adding mana during the precombat main phase is a
-///     special action; the mana is added directly to the player's pool
-///     (simulated as an instantaneous pool-add since there is no priority
-///     contention at trigger resolution).
+///   - CR 106.3, 605.5a — the delayed trigger uses the stack and adds mana on resolution.
 ///
 /// ## Wiring
 /// One instance attached at game-start by <see cref="GameDriver"/>,
@@ -140,7 +137,7 @@ public sealed class OpeningHandRevealAddManaTrigger
     /// on the FIRST <see cref="StepStartedEvent"/>(PreCombatMain, revealer).
     /// At that point it calls <see cref="Player.AddManaToPool"/> with the
     /// configured mana amount (CR 605 — mana abilities add mana to the pool).
-    /// CR 603.7d — delayed triggers auto-unregister after firing (handled
+    /// CR 603.7b — delayed triggers auto-unregister after firing (handled
     /// inside <see cref="TriggerManager"/>).</summary>
     private void ScheduleFirstPreCombatMainAddMana(
         Player revealer, ICard sourceCard, string manaPayload)
@@ -160,7 +157,7 @@ public sealed class OpeningHandRevealAddManaTrigger
             rc =>
             {
                 var you = rc.YouOf(revealer);
-                // CR 605.1a — mana abilities resolve; the controller
+                // CR 106.3 — the delayed trigger resolves; the controller
                 // receives the mana immediately. Parse once inside the
                 // closure rather than at schedule time so the cost object
                 // is never stale even if future code adjusts the mana

@@ -415,7 +415,7 @@ public sealed class GameDriver
         if (_players.Count > 2 && TryFinalizeOnSurvivorCount(0, startingPlayer) is { } terminal)
             return terminal;
 
-        // CR 103.5 — opening-hand check (Leyline alt-cost + reveal-from-hand).
+        // CR 103.6 — opening-hand actions after mulligans.
         if (_eventBus is not null)
         {
             await RunOpeningHandCheckAsync(startingIndex);
@@ -464,8 +464,8 @@ public sealed class GameDriver
         }
     }
 
-    /// <summary>CR 103.5 — attach the opening-hand subscribers (Leyline
-    /// alt-cost CR 702.95, reveal-from-opening-hand CR 603.7 follow-ups),
+    /// <summary>CR 103.6 — attach the opening-hand subscribers (battlefield
+    /// entry under CR 103.6a, reveals under CR 103.6b with CR 603.7 follow-ups),
     /// then publish OpeningHandCheckEvent in turn order ("starting with the
     /// starting player").</summary>
     private async Task RunOpeningHandCheckAsync(int startingIndex)
@@ -478,19 +478,22 @@ public sealed class GameDriver
         // Chancellor-style "reveal → add mana at first main phase" riders.
         var revealAddMana = new OpeningHandRevealAddManaTrigger(_agents, _triggerManager).Attach(_eventBus!);
 
-        foreach (var seat in ApnapOrdering.Players(_players, _players[startingIndex]))
+        try
         {
-            var snapshot = seat.Zones.Hand.GetCards().ToList();
-            await _eventBus!.PublishAsync(
-                new Majik.Core.Events.OpeningHandCheckEvent(seat, snapshot));
+            foreach (var seat in ApnapOrdering.Players(_players, _players[startingIndex]))
+            {
+                var snapshot = seat.Zones.Hand.GetCards().ToList();
+                await _eventBus!.PublishAsync(
+                    new Majik.Core.Events.OpeningHandCheckEvent(seat, snapshot));
+            }
         }
-
-        // CR 103.6 — opening hands are looked at once. These subscribers hold
-        // every player's agent, so none stays on the bus, where a copy of the
-        // game would take it.
-        _eventBus!.Unsubscribe(leylineAltCost);
-        _eventBus!.Unsubscribe(revealLook4);
-        _eventBus!.Unsubscribe(revealAddMana);
+        finally
+        {
+            // CR 103.6. Even an interrupted check must release the agents these handlers hold.
+            _eventBus!.Unsubscribe(leylineAltCost);
+            _eventBus!.Unsubscribe(revealLook4);
+            _eventBus!.Unsubscribe(revealAddMana);
+        }
     }
 
     /// <summary>Main turn loop: SBA → loss check → pick next active seat

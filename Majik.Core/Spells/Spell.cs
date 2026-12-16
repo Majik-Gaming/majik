@@ -565,8 +565,25 @@ public class Spell : ISpell, IHoldsObjects
         // The shape is fixed at announcement. Redirects rewrite only the held picks.
         copy._slotSizes = _slotSizes;
         copy.DamageDivisionSlot = DamageDivisionSlot;
-        copy.ChosenDamageDivision = ChosenDamageDivision?.Select(share =>
-            share with { Target = copyOf(share.Target, _chosen.ObjectOf(share.Target)) }).ToArray();
+        if (ChosenDamageDivision is not { } division)
+        {
+            copy.ChosenDamageDivision = null;
+            return;
+        }
+
+        // CR 115.3, 115.7, 601.2d. A card can occur in more than one slot, even as different
+        // objects after a target change. Each share follows its announced position in the divided slot.
+        var start = 0;
+        if (DamageDivisionSlot is int slot)
+            for (var i = 0; i < slot; i++) start += _slotSizes[i];
+        var shares = new DamageAllocation[division.Count];
+        for (var i = 0; i < shares.Length; i++)
+        {
+            var share = division[i];
+            var held = _chosen.Held(start + share.TargetSlotPosition);
+            shares[i] = share with { Target = copyOf(share.Target, held.Object) };
+        }
+        copy.ChosenDamageDivision = shares;
     }
 
     public Spell(ICard card, Player controller, IEnumerable<ITarget>? targets = null, IEnumerable<ICost>? costs = null, IEnumerable<IEffect>? effects = null)

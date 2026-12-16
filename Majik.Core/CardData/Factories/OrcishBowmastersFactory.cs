@@ -138,14 +138,15 @@ public static class OrcishBowmastersFactory
         // while Bowmasters happens to be on the battlefield: a draw outside
         // the drawer's draw step always triggers, and a Bowmasters flashed in
         // after that first card still sees the next draw as a trigger.
-        var step = (Step: (StepStateType?)null, Active: (Player?)null, FirstDraw: (ObjectRef?)null);
+        Player? activeDrawer = null;
+        ObjectRef? firstDraw = null;
         bool IsDrawStepFreeDraw(CardDrawnEvent e)
         {
-            if (step.Step != StepStateType.Draw || !ReferenceEquals(e.Player, step.Active)) return false;
+            if (!ReferenceEquals(e.Player, activeDrawer)) return false;
             // By object: a card put back and drawn again is another object (CR 400.7), and its draw another draw.
             var drawn = (e.Card as Card)?.Ref;
-            step.FirstDraw ??= drawn;
-            return step.FirstDraw == drawn;
+            firstDraw ??= drawn;
+            return firstDraw == drawn;
         }
 
         // Captured fallback damage target for the resolve body. Set by
@@ -256,7 +257,11 @@ public static class OrcishBowmastersFactory
         // ----------------------------------------------------------------
         if (eventBus != null)
         {
-            eventBus.Subscribe<StepStartedEvent>(e => step = (e.StepType, e.Player, null));
+            eventBus.Subscribe<StepStartedEvent>(e =>
+            {
+                activeDrawer = e.StepType == StepStateType.Draw ? e.Player : null;
+                firstDraw = null;
+            });
             eventBus.Subscribe<CardDrawnEvent>(e => IsDrawStepFreeDraw(e));
         }
 

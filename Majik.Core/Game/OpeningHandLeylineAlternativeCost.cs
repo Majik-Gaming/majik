@@ -9,7 +9,7 @@ using Majik.Core.Zones;
 namespace Majik.Core.Game;
 
 /// <summary>
-/// CR 702.95 — Leyline keyword opening-hand alt-cost. Subscribes to
+/// CR 103.6a — Leyline opening-hand action. Subscribes to
 /// <see cref="OpeningHandCheckEvent"/> and for each card in the player's
 /// opening hand tagged with <see cref="KeywordAbility"/>
 /// <c>"OpeningHandLeyline"</c>, prompts the player's agent
@@ -17,7 +17,7 @@ namespace Majik.Core.Game;
 /// <see cref="BotIntent.OpeningHandLeyline"/>) "begin with [name] on the
 /// battlefield?". On a yes-answer the card is moved hand → battlefield
 /// via <see cref="ZoneService.MoveCard"/> with
-/// <see cref="Card.WasCast"/> stamped <c>false</c> (CR 113.5 — Leyline
+/// <see cref="Card.WasCast"/> stamped <c>false</c> (CR 103.6a — Leyline
 /// is "put onto the battlefield", not cast — so Containment Priest's
 /// non-token-creature exile rider sees it correctly).
 ///

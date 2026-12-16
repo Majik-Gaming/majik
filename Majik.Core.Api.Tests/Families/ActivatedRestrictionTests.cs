@@ -216,6 +216,78 @@ public sealed partial class ActivatedRestrictionTests(ITestOutputHelper output)
         Assert.Equal(2 + abilities.Count * 7, bearer.GetEffectivePower());
     }
 
+    [Fact]
+    public async Task ARestrictedGrantFollowsBothObjectsAndTheAbilityThroughACopy()
+    {
+        using var scene = new Scene();
+        var game = scene.Game;
+        var bearer = (Permanent)game.Place(game.Alice, "Grizzly Bears");
+        var from = (Permanent)game.Place(game.Bob, "Grizzly Bears", ZoneType.Exile);
+        var first = (Permanent)game.Place(game.Alice, "Grizzly Bears");
+        var second = (Permanent)game.Place(game.Alice, "Grizzly Bears");
+        // A rebindable ability with no printed paragraph uses the ability id as its slot.
+        var own = new ActivatedAbility(from, game.Bob, rebindSafe: true) { OnceEachTurn = true };
+        from.AddAbility(own);
+        ActivatedAbility Grant(Permanent by) => Assert.Single(
+            GrantedActivatedAbilities.For([from], bearer, game.Alice, by, _ => null).OfType<ActivatedAbility>());
+
+        var grantor = first.Ref;
+        var ability = Grant(first);
+        bearer.AddAbility(ability);
+        Assert.True(await game.ActivateAsync(game.Alice, ability));
+        await game.ResolveAsync();
+        Assert.True(Grant(first).IsUsedUpOnTurn(1));
+        Assert.False(Grant(second).IsUsedUpOnTurn(1)); // CR 602.5c
+        Assert.False(ability.IsUsedUpOnTurn(2));
+        var fork = SandboxGame.From(game.Players, new GameRandom(6031), _ => new ScriptedAgent { PlainAnswers = true },
+            game.Services.Stack, game.Context().TurnState, game.Services.Cards);
+        var copied = Assert.Single(fork.State.CardMap[bearer.InstanceId].Abilities.OfType<ActivatedAbility>());
+        Assert.True(copied.IsUsedUpOnTurn(1));
+        copied.CountUseOnTurn(2);
+        Assert.True(ability.IsUsedUpOnTurn(1));
+
+        // CR 400.7. A new granting object grants a fresh use, even of the same ability.
+        game.Leave(first, ZoneType.Exile);
+        game.Services.Zones.MoveCard(first, ZoneType.Exile, ZoneType.Battlefield);
+        Assert.False(Grant(first).IsUsedUpOnTurn(1));
+        Assert.Equal(new AbilityUseKey("", grantor, from.Ref, own.Id),
+            ability.GrantedFrom!.UseKey);
+    }
+
+    [Fact]
+    public void APrintedKeyFollowsTheLineOrTheCurrentAbilityId()
+    {
+        using var scene = new Scene();
+        var game = scene.Game;
+        var bearer = (Permanent)game.Place(game.Alice, "Grizzly Bears");
+        var labelled = new ActivatedAbility(bearer, game.Alice) { OnceEachTurn = true, Label = Pump };
+        labelled.CountUseOnTurn(1);
+        var same = new ActivatedAbility(bearer, game.Alice) { Label = Pump, OnceEachTurn = true };
+        Assert.True(same.IsUsedUpOnTurn(1));
+
+        var unlabelled = new ActivatedAbility(bearer, game.Alice) { OnceEachTurn = true };
+        unlabelled.CountUseOnTurn(1);
+        Assert.True(unlabelled.IsUsedUpOnTurn(1));
+        unlabelled.StartAsCopiedAbility();
+        Assert.False(unlabelled.IsUsedUpOnTurn(1));
+    }
+
+    [Fact]
+    public void AGrantWithNoPrintedSlotCountsByCardIdAndText()
+    {
+        using var scene = new Scene();
+        var game = scene.Game;
+        var bearer = (Permanent)game.Place(game.Alice, "Grizzly Bears");
+        var from = (Permanent)game.Place(game.Bob, "Grizzly Bears", ZoneType.Exile);
+        ActivatedAbility Grant(string line) => new ActivatedAbility(bearer, game.Alice) { OnceEachTurn = true }
+            .MarkGrantedFrom(new(line, from.Name, from.InstanceId, bearer.Name, bearer.InstanceId));
+
+        Grant(Pump).CountUseOnTurn(1);
+        Assert.True(Grant(Pump).IsUsedUpOnTurn(1));
+        Assert.False(Grant(Pump + " Other").IsUsedUpOnTurn(1));
+        Assert.Equal(1, bearer.TimesActivatedOnTurn(new AbilityUseKey(Pump, From: new(from.InstanceId, 0)), 1));
+    }
+
     [Theory]
     [InlineData(1)]
     [InlineData(64)]

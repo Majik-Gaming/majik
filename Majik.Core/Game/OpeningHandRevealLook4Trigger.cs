@@ -11,7 +11,7 @@ using Majik.Core.Zones;
 namespace Majik.Core.Game;
 
 /// <summary>
-/// CR 103.5 / CR 603.7 — Opening-hand reveal that schedules a "look at the
+/// CR 103.6 / CR 603.7 — Opening-hand reveal that schedules a "look at the
 /// top four cards of your library, put one back on top, exile the rest"
 /// trigger on the revealer's first upkeep. Currently scoped to the
 /// Devourer-of-Destiny / Conduit-of-Worlds-style reveal clause:
@@ -32,15 +32,15 @@ namespace Majik.Core.Game;
 ///     <see cref="StepStartedEvent"/> filter that fires the first time
 ///     <see cref="StepStateType.Upkeep"/> begins on the revealer's turn —
 ///     then auto-unregisters via TriggerManager's delayed-ability sweep
-///     (Rule 603.7d).
+///     (Rule 603.7b).
 ///
 /// ## CR citations
-///   - CR 103.5 — opening-hand actions resolve in turn order BEFORE the
+///   - CR 103.6 — opening-hand actions resolve in turn order BEFORE the
 ///     first turn begins. The hand-snapshot is taken AFTER mulligan
 ///     resolution (matches the OpeningHandCheckEvent doc).
 ///   - CR 603.7 — delayed triggered abilities exist outside the printed-
 ///     ability zone restriction and auto-unregister after firing.
-///   - CR 701.21 — exile is a one-way zone change, not a destroy.
+///   - CR 701.13 — the other cards move from the library to exile.
 ///
 /// ## Wiring
 /// One instance attached at game-start by <see cref="GameDriver"/>,
@@ -101,7 +101,7 @@ public sealed class OpeningHandRevealLook4Trigger
             return;
         }
 
-        // Snapshot tagged candidates up front in hand order. CR 103.5 —
+        // Snapshot tagged candidates up front in hand order. CR 103.6 —
         // "any player who wants to take such actions does so" — each
         // tagged card in the opening hand gets its own prompt.
         var candidates = new List<ICard>();
@@ -135,7 +135,7 @@ public sealed class OpeningHandRevealLook4Trigger
     /// on the FIRST <see cref="StepStartedEvent"/>(Upkeep, revealer) — at
     /// which point it peeks the top <see cref="LookAtCount"/> cards of
     /// the revealer's library, prompts which (if any) to keep on top, and
-    /// exiles the rest. CR 603.7d — delayed triggers auto-unregister
+    /// exiles the rest. CR 603.7b — delayed triggers auto-unregister
     /// after firing (handled inside <see cref="TriggerManager"/>).</summary>
     private void ScheduleFirstUpkeepLook4(Player revealer, ICard sourceCard)
     {
@@ -171,7 +171,7 @@ public sealed class OpeningHandRevealLook4Trigger
                 foreach (var c in peeked) you.Zones.Library.RemoveCard(c);
 
                 // Exile every peeked card that wasn't picked to keep on
-                // top. CR 701.21 — exile is a zone change (Library → Exile).
+                // top. CR 701.13 — exile is a zone change (Library → Exile).
                 foreach (var c in peeked)
                 {
                     if (ReferenceEquals(c, keep)) continue;

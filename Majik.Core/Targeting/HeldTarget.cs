@@ -173,9 +173,6 @@ public sealed class HeldTargetList : IList<object>
         _held.AddRange(kept);
     }
 
-    /// <summary>The object <paramref name="chosen"/> was when it became a target; null for one that is none.</summary>
-    internal ObjectRef? ObjectOf(object chosen) => _held.Find(t => ReferenceEquals(t.Chosen, chosen))?.Object;
-
     // CR 400.7: restore each held stamp directly. Adding the remapped
     // card to the list would take the stamp of its current incarnation.
     internal void CopyFrom(HeldTargetList source, Func<object, ObjectRef?, object> copyOf)

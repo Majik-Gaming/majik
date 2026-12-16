@@ -49,6 +49,17 @@ public sealed class OpeningHandsAndTheDrawStepLeaveNothingBehindInAGameTests
             .Should().Contain(Leyline, "the subscribers ran before they went");
     }
 
+    [Fact]
+    public async Task AnInterruptedCheckReleasesOnlyTheOpeningHandSubscribers()
+    {
+        using var game = new TestGame(new() { Deck = OpeningHandCards }, new() { Deck = OpeningHandCards });
+        var bus = (EventBus)game.Services.EventBus;
+        Action<OpeningHandCheckEvent> stop = _ => throw new UnsupportedGameActionException("Interrupted check");
+        bus.Subscribe(stop);
+        await Assert.ThrowsAsync<UnsupportedGameActionException>(() => game.PlayFromStartAsync(turns: 1));
+        Assert.Same(stop, Assert.Single(bus.TypedHandlers(), h => h.Event == typeof(OpeningHandCheckEvent)).Handler);
+    }
+
     /// <summary>CR 103.6 — the look at the first upkeep asks the revealer through the game, after its subscriber
     /// has gone.</summary>
     [Fact]

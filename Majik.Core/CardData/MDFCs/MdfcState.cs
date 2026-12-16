@@ -1,5 +1,6 @@
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
+using Majik.Core.Definitions;
 using Majik.Core.Effects;
 using Majik.Core.Game;
 using Majik.Core.Players;
@@ -287,8 +288,20 @@ public sealed class MdfcFace
         _buildCard = buildCard ?? throw new ArgumentNullException(nameof(buildCard));
         _buildDefinition = buildDefinition;
         if (!isLand)
-            SpellFace = new Majik.Core.Cards.SpellFace(Name, Majik.Core.ValueObjects.ManaCost.Parse(ManaCost),
-                types ?? [], subtypes ?? [], Majik.Core.Definitions.FaceSelection.Back);
+            _printed = new PrintedBackSpell(Name, ManaCost, types ?? [], subtypes ?? []);
+    }
+
+    // Only the printed characteristics are immutable definition data. The build delegates
+    // can close over game state and must still be rebound in a copy.
+    private readonly PrintedBackSpell? _printed;
+
+    internal sealed record PrintedBackSpell : IDefinitionData
+    {
+        internal PrintedBackSpell(string name, string cost, IReadOnlyList<CardType> types, IReadOnlyList<CardSubtype> subtypes) =>
+            Face = new(name, ValueObjects.ManaCost.Parse(cost), new Seq<CardType>(types),
+                new Seq<CardSubtype>(subtypes), FaceSelection.Back);
+
+        internal SpellFace Face { get; }
     }
 
     /// <summary>
@@ -300,7 +313,7 @@ public sealed class MdfcFace
     /// card is not built to read it, because asking whether a card may be cast
     /// puts no object in the game.
     /// </summary>
-    public Majik.Core.Cards.SpellFace? SpellFace { get; }
+    public SpellFace? SpellFace => _printed?.Face;
 
     /// <summary>Materialize a fresh runtime card instance for this face,
     /// owned by <paramref name="owner"/>, wired to <paramref name="replacements"/>
