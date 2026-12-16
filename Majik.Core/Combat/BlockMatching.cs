@@ -88,7 +88,7 @@ internal sealed class BlockMatching
     public bool Took(int pair) => _remaining[pair] == 0;
 
     /// <summary>Maximizes the reward; false when a compulsory unit can't be filled.</summary>
-    public bool Solve()
+    public bool Maximize()
     {
         // Initially only forward arcs have capacity. Their topological order gives
         // feasible potentials for Dijkstra once reverse arcs become available.

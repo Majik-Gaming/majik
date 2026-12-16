@@ -219,7 +219,7 @@ internal sealed class BlockSearch
         for (var a = 0; a < _minimums.Length; a++)
             _matching.AddAttacker(a, cases[a] == AttackerCase.Quota ? _minimums[a] : 0, compulsory);
 
-        var solved = _matching.Solve();
+        var solved = _matching.Maximize();
         if (_work is not null) _work.PeakArcs = Math.Max(_work.PeakArcs, _matching.Arcs);
         if (!solved) return null;
         var chosen = new List<int>();
