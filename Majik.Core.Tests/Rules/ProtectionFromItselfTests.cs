@@ -8,7 +8,6 @@ using Majik.Core.Effects;
 using Majik.Core.Game;
 using Majik.Core.Layers;
 using Majik.Core.Players;
-using Majik.Core.Players.Agents;
 using Majik.Core.Primitives;
 using Majik.Core.Targeting;
 using Majik.Core.ValueObjects;
