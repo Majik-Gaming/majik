@@ -69,3 +69,4 @@ process-wide-state	Majik.Core.Costs.ManaPaymentResolver.PlainPhaseOff	0	1	#5808:
 process-wide-state	Majik.Core.Costs.ManaPaymentResolver.PlainPhaseStatesTotal	0	1	#5808: a per-thread counter a test resets to bound the states the plain-source pass builds
 process-wide-state	Majik.Core.Simulation.SeatCanonicalForm+Shape.Known	0	1	#6031: a cache of how each type of a game copy is walked, derived from code only, as SimRebinder keeps
 process-wide-state	Majik.Core.Simulation.SeatCanonicalForm.Plain	0	1	#6031: a cache of which types can hold an identity, derived from code only, as SimRebinder keeps
+process-wide-state	Majik.Bot.Heuristic.SpellShape.Cache	0	1	#6454: a cache of the shape read from each card's printed text, derived from card data only, as TargetEffect keeps
