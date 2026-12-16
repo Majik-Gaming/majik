@@ -852,6 +852,10 @@ def check_suite(node):
 def ci_run(node):
     return (check_suite(node).get('workflowRun') or {}).get('runNumber', 0)
 
+# '' for a check that no Actions workflow made.
+def workflow_of(node):
+    return ((check_suite(node).get('workflowRun') or {}).get('workflow') or {}).get('name') or ''
+
 def check_finished(node):
     return (node['status'] == 'COMPLETED' if 'name' in node
             else node['state'] not in ('PENDING', 'EXPECTED'))
@@ -863,22 +867,26 @@ def current_check_nodes(commit, sha):
     nodes = [n for n in contexts['nodes'] if n and ('name' in n or 'context' in n)]
     complete = len(nodes) == len(contexts['nodes']) and not contexts.get('pageInfo', {}).get('hasNextPage')
     # The same head can have multiple CI runs after a reopen. Use the workflow's
-    # run number to drop jobs that appear only in an older run.
-    latest_run = max((ci_run(n) for n in nodes if ci_re.match(n.get('name', ''))), default=0)
+    # run number to drop jobs that appear only in an older run. Run numbers count
+    # within one workflow, and two workflows may name a job alike.
+    latest_run = {}
+    for n in nodes:
+        if ci_re.match(n.get('name', '')):
+            latest_run[workflow_of(n)] = max(latest_run.get(workflow_of(n), 0), ci_run(n))
     latest = {}
     for n in nodes:
         if 'name' in n:
             name = n['name']
-            if ci_re.match(name) and ci_run(n) < latest_run:
+            if ci_re.match(name) and ci_run(n) < latest_run[workflow_of(n)]:
                 continue
             start = n.get('startedAt')
             # A queued retry in the same suite may have no start time yet.
             rank = (check_suite(n).get('createdAt', ''), not start and not check_finished(n),
                     start or n.get('completedAt') or '')
-            key = ('check', name)
+            key = ('check', workflow_of(n), name)
         else:
             rank = (n.get('createdAt') or '',)
-            key = ('status', n['context'])
+            key = ('status', '', n['context'])
         # If timing cannot distinguish attempts, a successful result cannot
         # override a pending or failed result.
         _, green, red = judge(n)
@@ -888,13 +896,15 @@ def current_check_nodes(commit, sha):
 
     # build-test follows the legs. An aggregate from before a newer leg has
     # finished (or while it still runs) cannot tell us how the retry ended.
-    gate = latest.get(('check', 'build-test'))
-    if gate and check_finished(gate[1]):
-        gate_ended = gate[1].get('completedAt') or ''
-        if any(kind == 'check' and name != 'build-test' and ci_re.match(name)
+    for gate_key in [k for k in latest if k[0] == 'check' and k[2] == 'build-test']:
+        gate = latest[gate_key][1]
+        if not check_finished(gate):
+            continue
+        gate_ended = gate.get('completedAt') or ''
+        if any(kind == 'check' and flow == gate_key[1] and name != 'build-test' and ci_re.match(name)
                and (not check_finished(n) or (gate_ended and (n.get('completedAt') or '') > gate_ended))
-               for (kind, name), (_, n) in latest.items()):
-            del latest['check', 'build-test']
+               for (kind, flow, name), (_, n) in latest.items()):
+            del latest[gate_key]
     return [n for _, n in latest.values()], complete
 
 # The failed checks of a draft that are due to be said, as one text; '' for none or
@@ -2555,7 +2565,7 @@ pass() {
                   statusCheckRollup { contexts(first: 100) { pageInfo { hasNextPage } nodes {
                     ... on CheckRun {
                       name status conclusion completedAt startedAt
-                      checkSuite { createdAt conclusion workflowRun { runNumber } }
+                      checkSuite { createdAt conclusion workflowRun { runNumber workflow { name } } }
                     }
                     ... on StatusContext { context state createdAt }
                   } } } } } }

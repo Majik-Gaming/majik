@@ -205,7 +205,7 @@ NOW=1800000000
 # MEMBER); event ([type, reason, seconds ago]); labelled ([label, seconds ago]);
 # statuses ([context, state, seconds ago]); a context may end in "seconds ago it completed"
 # (now, when absent), then "seconds ago it started". ci_runs are
-# [run number, suite conclusion, seconds ago it began, contexts].
+# [run number, suite conclusion, seconds ago it began, contexts], then the workflow's name.
 # drafted (seconds since the last conversion to draft; absent when it never happened).
 cat >"$T/world.py" <<'EOF'
 import json, sys
@@ -222,8 +222,9 @@ def check(fields, suite=None):
 nodes = []
 for p in json.load(sys.stdin):
     contexts = [check(fields) for fields in p.get('contexts', [])]
-    for number, conclusion, ago, jobs in p.get('ci_runs', []):
-        suite = {'createdAt': iso(ago), 'conclusion': conclusion, 'workflowRun': {'runNumber': number}}
+    for number, conclusion, ago, jobs, *workflow in p.get('ci_runs', []):
+        run = {'runNumber': number, **({'workflow': {'name': workflow[0]}} if workflow else {})}
+        suite = {'createdAt': iso(ago), 'conclusion': conclusion, 'workflowRun': run}
         contexts.extend(check(fields, suite) for fields in jobs)
     for name, state, ago in p.get('statuses', []):
         contexts.append({'context': name, 'state': state, 'createdAt': iso(ago)})
@@ -4464,6 +4465,54 @@ for retry in '["core-tests (engine)","QUEUED",null]' \
         *) check "a finished retry waits for a new build-test" has "537 WAITING (CI jobs done, waiting for build-test" ;;
     esac
 done
+
+# A run that has just started has no build-test yet: the older green one is not its result.
+OLD_GREEN='[1,"SUCCESS",1200,[["core-tests (engine)","COMPLETED","SUCCESS",900],["build-test","COMPLETED","SUCCESS",800]]]'
+STARTING='[2,null,300,[["core-tests (engine)","QUEUED",null]]]'
+for runs in "$OLD_GREEN,$STARTING" "$STARTING,$OLD_GREEN"; do
+    fresh
+    approval_pr=$(apr 538 '"contexts":'"$HANDOFF_CHECKS"',"ci_runs":['"$runs"']')
+    world '[{"n":539,"contexts":'"$HANDOFF_CHECKS"',"ci_runs":['"$runs"']},'"${approval_pr:1}"
+    loop 1
+    check "an older green build-test does not make a starting run READY" test "$(event_count 'READY ')" == 0
+    check "nor enqueue it" no_merge
+done
+
+# Two workflows may name a job alike: each keeps its own result.
+CI_PASSED='[2,"SUCCESS",1000,[["core-tests (engine)","COMPLETED","SUCCESS",900],["build-test","COMPLETED","SUCCESS",800]],"CI"]'
+LINT_RED='[5,"FAILURE",1200,[["lint","COMPLETED","FAILURE",900]],"Lint"]'
+LINT_GREEN='[7,"SUCCESS",1000,[["lint","COMPLETED","SUCCESS",500]],"Docs"]'
+for runs in "$CI_PASSED,$LINT_RED,$LINT_GREEN" "$LINT_GREEN,$LINT_RED,$CI_PASSED"; do
+    fresh
+    world "$(apr 540 '"contexts":'"$HANDOFF_CHECKS"',"ci_runs":['"$runs"']')"
+    shep --once
+    check "another workflow's green job does not hide a red one of the same name" has "checks failed on the approved head: lint"
+    check "so the approved head is not enqueued" no_merge
+    check "the poll reads each run's workflow" grep -qF 'workflowRun { runNumber workflow { name } }' "$FAKE_GH/queries"
+done
+
+# Two attempts with the same times: the failed one counts, whichever the list has first.
+TIED_RED='[3,"FAILURE",1000,[["lint","COMPLETED","FAILURE",500]],"Lint"]'
+TIED_GREEN='[4,"SUCCESS",1000,[["lint","COMPLETED","SUCCESS",500]],"Lint"]'
+for runs in "$TIED_RED,$TIED_GREEN" "$TIED_GREEN,$TIED_RED"; do
+    fresh
+    world "$(apr 543 '"contexts":'"$HANDOFF_CHECKS"',"ci_runs":['"$CI_PASSED,$runs"']')"
+    shep --once
+    check "attempts that times cannot tell apart keep the failed one" has "checks failed on the approved head: lint"
+    check "and do not enqueue" no_merge
+done
+
+# Another workflow's run number says nothing about CI's runs.
+NIGHTLY='[900,"SUCCESS",1000,[["core-tests (nightly)","COMPLETED","SUCCESS",500]],"Nightly"]'
+CI_FAILED='[2,"FAILURE",1100,[["core-tests (engine)","COMPLETED","FAILURE",900],["build-test","COMPLETED","FAILURE",800]],"CI"]'
+fresh
+world '[{"n":541,"auto":true,"updated":300,"contexts":'"$HANDOFF_CHECKS"',"ci_runs":['"$CI_FAILED,$NIGHTLY"']}]'
+shep --once
+check "a higher run number elsewhere does not drop CI's failed jobs" called "refresh --rerun-flaky 541"
+fresh
+world "$(apr 542 '"contexts":'"$HANDOFF_CHECKS"',"ci_runs":['"$CI_PASSED,$NIGHTLY"']')"
+shep --once
+check "another workflow's later job does not discard CI's build-test" called "pr merge 542$MERGE_CALL $(sha_of 542)"
 
 # ---- current checks on drafts -----------------------------------------------------
 
