@@ -1,6 +1,31 @@
 {
  "_comment": "Failed CI heads and diffs replayed by scripts/covering-tests.py --self-test (#6171). paths = git diff --no-renames --name-only -z <base> <head> -- (sorted); digest = sha256 of the sorted paths joined by NUL; touched = the classes of the changed test files at <head>. See README.md.",
  "fixtures": [
+  {
+   "name": "6317-case-runner",
+   "synthetic": true,
+   "digest": "36794a99932e2148990589b6b87dd1a7a2c6dae8c99f178f446c1cdb1ce1223e",
+   "expect": [
+    {
+     "project": "Majik.Core.Api.Tests",
+     "class": "DoneRecords.ActivationReplayTests",
+     "via": "path"
+    },
+    {
+     "project": "Majik.Core.Api.Tests",
+     "class": "DoneRecords.CardRecordGuardTests",
+     "via": "path"
+    },
+    {
+     "project": "Majik.Core.Api.Tests",
+     "class": "DoneRecords.ConstructedLineGuardTests",
+     "via": "path"
+    }
+   ],
+   "paths": [
+    "Majik.TestSupport/ProofCases.cs"
+   ]
+  },
    {
     "name": "6312-deleted-definition",
     "synthetic": true,
@@ -971,8 +996,8 @@
    "head": "c942886cb6da67bad99731e7b555de898ea0bc1b",
    "digest": "c565ec0e82739ae688b3c43bb6d303ae189533bfbcdc3fc3892ffc09cadb7233",
    "logged": false,
-   "budget": 242,
-   "note": "A keyword family and its generated records, as #6149 merged. Includes the 2.809 s recorded for the constructed-line guard added by #6312.",
+   "budget": 246,
+   "note": "A keyword family and its generated records, as #6149 merged. Includes the 7 s recorded for the constructed-line guard added by #6312, which replays named games since #6317.",
    "touched": [
     {
      "project": "Majik.Core.Api.Tests",
