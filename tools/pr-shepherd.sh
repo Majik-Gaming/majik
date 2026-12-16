@@ -1127,6 +1127,10 @@ for pr in (node for page in prs for node in page['nodes']):
                 out('REC', key)
                 out('PR', num, 'HELD', 'conflicts with main; the holder refreshes (head %s, notify its reviewer now)' % short(sha),
                     'none', sha, '', '0')
+            # A conflicted held draft ends here: below it would count as a red draft,
+            # whose quiet timer is its builder's.
+            if pr['isDraft']:
+                continue
         elif held_before and held_before != sha and 'held-head:%d:%s' % (num, sha) not in state:
             why = 'held head changed %s -> %s, notify reviewer and review again' % (short(held_before), short(sha))
             out('PR', num, 'WAITING', why, 'wake:held-head', sha, why, '0')
