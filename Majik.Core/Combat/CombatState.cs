@@ -526,7 +526,7 @@ public sealed class CombatState
             NewlyBlockedAttackers = newlyBlocked?.ToImmutable() ?? _data.Blocked,
         };
         foreach (var (blocker, attacker) in added)
-            Flanking.OnBlocked(Game.Services.Triggers, attacker, blocker);
+            Game.Services.Triggers.EvaluateTriggers(new AttackerBlockedByCreature(attacker, blocker, putBlocking: false));
     }
 
     /// <summary>CR 509.4 — <paramref name="blocker"/>, just put onto the
@@ -536,7 +536,7 @@ public sealed class CombatState
     {
         if (!AddBlock(blocker, attacker, declared: false, out var becameBlocked)) return;
         var triggers = Game.Services.Triggers;
-        Flanking.OnBlocked(triggers, attacker, blocker);
+        triggers.EvaluateTriggers(new AttackerBlockedByCreature(attacker, blocker, putBlocking: true));
         if (becameBlocked && _data.BlockersDeclared)
             triggers.EvaluateTriggers(new AttackerBecameBlockedEvent(attacker.Ref));
     }

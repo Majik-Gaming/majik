@@ -99,7 +99,7 @@ public class EventPayloadCoverageTests
         nameof(VentureMarkerMovedEvent),
         nameof(DungeonCompletedEvent),
         // Internal inputs to the trigger manager; the combat payloads carry the block relationships.
-        nameof(Majik.Core.Combat.AttackerBlockedByCreature),
+        nameof(AttackerBlockedByCreature),
         nameof(AttackerBecameBlockedEvent),
         // CR 310.11b — counters taken off a permanent; the snapshot has the counts left.
         "CountersRemovedEvent",

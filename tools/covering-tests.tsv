@@ -177,6 +177,7 @@ Majik.Core/Cards/LastKnownStore.cs	Majik.Core.Api.Tests	class	Simulation.SeatFor
 Majik.Core/Cards/LastKnownStore.cs	Majik.Core.Tests	class	Simulation.SeatForkNoninterferenceTests	-	#6166: what a seat cannot see is in no field of its fork
 Majik.Core/Cards/LastKnownStore.cs	Majik.Core.Tests	class	Simulation.SeatForkHistoryTests	-	#6166: what a seat cannot see is in no field of its fork
 Majik.Core/Cards/LastKnownStore.cs	Majik.Core.Tests	class	Simulation.SeatForksInPlayedGamesTests	-	#6166: what a seat cannot see is in no field of its fork
+Majik.Core/Domain/DomainEvents/AttackerBlockedByCreature.cs	Majik.Core.Api.Tests	class	RingBlockersInAGameTests	-	block pair occurrences
 Majik.Core/Combat/**	Majik.Core.Api.Tests	class	DeckCardBehaviour.PutAttackingGuardTests	7.021	mirror: a scan of that subsystem, left out of @always for its cost (7.021 s) or its game
 Majik.Core/Combat/**	Majik.Core.Api.Tests	class	GoadInventoryGuardTests	2.632	#6171: focused behaviour or mixed scan and game
 Majik.Core/Combat/**	Majik.Core.Tests	class	CardData.AttackTriggerGuardTests	0.908	#6171: focused behaviour or mixed scan and game

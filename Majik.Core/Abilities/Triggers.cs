@@ -14,6 +14,18 @@ namespace Majik.Core.Abilities;
 /// </summary>
 public static class Triggers
 {
+    /// <summary>CR 509.3d — fire for each creature that becomes a blocker of a matching attacker.</summary>
+    internal static ITriggerCondition BecomesBlockedByACreature(Func<Permanent, bool> attacker) =>
+        new EventTriggerCondition<AttackerBlockedByCreature>((pair, ability) =>
+        {
+            if (ability is not TriggeredAbility firing
+                || pair.Attacker.Ref != pair.AttackerObject || !attacker(pair.Attacker))
+                return false;
+
+            firing.SetTriggeringObject(pair.Blocker, pair.BlockerObject);
+            return true;
+        });
+
     /// <summary>CR 120.8, 603.2: positive damage to this source, including combat damage.</summary>
     internal static ITriggerCondition DamageReceived(bool captureDamagingController = false) =>
         new EventTriggerCondition<DamageDealtEvent>((e, ability) =>
