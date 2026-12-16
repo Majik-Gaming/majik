@@ -246,10 +246,7 @@ public static class UginEyeOfTheStormsFactory
             // supplied; a no-op shuffle is rules-immaterial for the
             // observable contract (the exiled cards have already left the
             // library).
-            if (random != null)
-            {
-                controller.Zones.Library.Shuffle(random);
-            }
+            LibraryShuffle.ShuffleWithoutEvent(controller, random);
 
             // EOT cleanup — CR 514.2: one revocation clears each grant at
             // this turn's cleanup, on the live game's bus when none was

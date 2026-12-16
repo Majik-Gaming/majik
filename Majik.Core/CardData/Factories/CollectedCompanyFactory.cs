@@ -45,7 +45,7 @@ namespace Majik.Core.CardData.Factories;
 ///        move (CR 603.6a). Raw zone fallback otherwise.
 ///     5. Re-bottoms the remaining peeked cards in random order
 ///        (<see cref="GameRandom.Shuffle"/> sourced from
-///        <see cref="GameRandomRegistry.Get"/> — deterministic when
+///        <see cref="GameRandomRegistry.ForOrder"/> — deterministic when
 ///        tests seed it; same posture as
 ///        <see cref="TibaltsTrickeryFactory"/> / <see cref="GoblinCharbelcherFactory"/>).
 /// - The peek does NOT trigger a shuffle (CR 701.20a is a search-effect
@@ -204,7 +204,7 @@ public static class CollectedCompanyFactory
         var remainder = peeked.Where(c => !alreadyPicked.Contains(c)).ToList();
         if (remainder.Count > 0)
         {
-            var rng = GameRandomRegistry.Get(caster);
+            var rng = GameRandomRegistry.ForOrder(caster);
             rng.Shuffle(remainder);
 
             // Library.AddCard appends to the bottom; remove-then-add

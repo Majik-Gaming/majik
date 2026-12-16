@@ -1,4 +1,5 @@
 using System.Collections.Immutable;
+using Majik.Core.Random;
 using Majik.Core.Abilities;
 using Majik.Core.CardData;
 using Majik.Core.Cards;
@@ -32,9 +33,12 @@ public static class GameBuilder
 
     /// <summary><paramref name="host"/> wires up whoever runs the game (agents,
     /// event subscriptions) before any observer and before any card exists.</summary>
-    internal static Game Build(GameSetup setup, Action<Game>? host)
+    internal static Game Build(GameSetup setup, Action<Game>? host,
+        PrivateGameRandomness? randomness = null)
     {
         ArgumentNullException.ThrowIfNull(setup);
+        var privateIds = randomness is null ? null : DeterministicIdScope.Current as KeyedIdSource
+            ?? throw new InvalidOperationException("Private game construction requires its ID source.");
 
         var rules = setup.Options.Format.Rules();
         RequireCommanders(setup, rules);
@@ -42,7 +46,7 @@ public static class GameBuilder
         // Everything below is built in seating order, so a replay of the same
         // setup mints the same ids, and a seat's life, deck, commanders and
         // sideboard go to the player the seat became.
-        var seats = Seating(setup);
+        var seats = Seating(setup, randomness);
         var players = seats
             .Select(seat => new Player(seat.Name, seat.Life ?? rules.StartingLife)).ToArray();
         var spectator = CreateSpectator();
@@ -57,6 +61,9 @@ public static class GameBuilder
             PlayersAsSetUp = setupPlayers,
             TeamsByPlayer = setup.Options.SeatTeams?.ToImmutableDictionary(pair => setupPlayers[pair.Key].Id, pair => pair.Value),
         };
+
+        if (privateIds is not null)
+            game.BindPrivateSources(randomness!, privateIds);
 
         // Whatever the host, the observers and the card builds register is this
         // game's.
@@ -87,11 +94,20 @@ public static class GameBuilder
     /// the starting-player draw (<c>GameFacade.FirstPlayerSlot</c>, CR 103.1):
     /// a shuffle that took it too would decide who begins, when one seed draws
     /// both (#5035).</summary>
-    private static IReadOnlyList<SeatSetup> Seating(GameSetup setup)
+    private static IReadOnlyList<SeatSetup> Seating(GameSetup setup, PrivateGameRandomness? randomness)
     {
+        if (randomness is not null)
+        {
+            if (setup.SeatingSeed is not null)
+                throw new InvalidOperationException("A private game cannot use an integer seating seed.");
+            if (!setup.RandomizeSeating) return setup.Seats;
+            var shuffled = setup.Seats.ToList();
+            randomness.GetStream(RandomPurpose.Seating).Shuffle(shuffled);
+            return shuffled;
+        }
         if (setup.SeatingSeed is not { } seed) return setup.Seats;
         var seats = setup.Seats.ToList();
-        var random = new Majik.Core.Random.GameRandom(seed);
+        var random = GameRandom.Legacy(seed);
         random.Next(seats.Count);
         random.Shuffle(seats);
         return seats;
@@ -131,9 +147,13 @@ public static class GameBuilder
         // flow of the game it copies (the bot is asked for a decision inside
         // the live run), where that game's are the ambient ones.
         var source = players.Select(p => p.Game).FirstOrDefault(g => g is not null);
-        var ids = (source?.IdSource ?? DeterministicIdScope.Current) is DeterministicIdSource theirs
-            ? theirs.ForACopy()
-            : DeterministicIdSource.ForACopyOfNoSource();
+        var ids = (source?.IdSource ?? DeterministicIdScope.Current) switch
+        {
+            KeyedIdSource when source?.UsesPrivateRandomness == true => source.NewPrivateCopyIds(),
+            KeyedIdSource keyed when source?.CopyIdSource == keyed => keyed.ForACopy(),
+            DeterministicIdSource theirs => theirs.ForACopy(),
+            _ => (IDeterministicIdSource)DeterministicIdSource.ForACopyOfNoSource(),
+        };
         var clock = (source?.Clock ?? LogicalClockScope.Current) is LogicalClock running
             ? running.ForACopy()
             : new LogicalClock();
@@ -147,6 +167,8 @@ public static class GameBuilder
         // behaviour captured becomes the copy's own.
         IReadOnlyList<Player> copies = [];
         var services = ComposeServices(() => copies, cards, source?.Services.SpellProgramCards);
+        services.Registries.Randoms.RequireBinding =
+            ids is KeyedIdSource || source?.Services.Registries.Randoms.RequireBinding == true;
         // Everything ambient is the copy's while it is made: a copied card
         // that is given an id, a timestamp or "the game's" service as it is
         // built or placed takes the copy's, and the source game's id sequence,

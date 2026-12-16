@@ -52,14 +52,18 @@ public interface IDeterministicIdSource
 
 /// <summary>v2 game IDs in a dedicated keyed counter sequence.</summary>
 [DebuggerDisplay("KeyedIdSource")]
-internal sealed class KeyedIdSource(byte[] key) : IDeterministicIdSource
+internal sealed class KeyedIdSource : IDeterministicIdSource
 {
     [DebuggerBrowsable(DebuggerBrowsableState.Never)]
-    private readonly byte[] _key = key;
+    private readonly byte[] _key;
+    [DebuggerBrowsable(DebuggerBrowsableState.Never)]
+    private readonly bool _copy;
     [DebuggerBrowsable(DebuggerBrowsableState.Never)]
     private readonly Lock _gate = new();
     [DebuggerBrowsable(DebuggerBrowsableState.Never)]
     private ulong _counter;
+
+    internal KeyedIdSource(byte[] key, bool copy = false) => (_key, _copy) = (key, copy);
 
     public Guid NextId()
     {
@@ -73,6 +77,14 @@ internal sealed class KeyedIdSource(byte[] key) : IDeterministicIdSource
         Span<byte> digest = stackalloc byte[32];
         HMACSHA256.HashData(_key, input, digest);
         return new Guid(digest[..16]);
+    }
+
+    /// <summary>Continue the copy's cursor in a separate source.</summary>
+    internal KeyedIdSource ForACopy()
+    {
+        if (!_copy) throw new InvalidOperationException("Cannot fork a live ID source.");
+        lock (_gate)
+            return new KeyedIdSource(_key, copy: true) { _counter = _counter };
     }
 
     public override string ToString() => nameof(KeyedIdSource);
@@ -213,7 +225,18 @@ public static class DeterministicIdScope
     /// scope is installed, otherwise a fresh random <see cref="System.Guid"/>
     /// (preserving the prior behaviour for scope-less construction).
     /// </summary>
-    public static Guid NewId() => _ambient.Value?.NextId() ?? Guid.NewGuid();
+    public static Guid NewId()
+    {
+        var source = Current;
+        if (source is KeyedIdSource) return source.NextId();
+        if (GameRandomRegistry.RequiresPrivateSources)
+            throw new InvalidOperationException("The private game has no bound ID source.");
+        return source?.NextId() ?? Guid.NewGuid();
+    }
+
+    // Legacy loyalty IDs were independent of the integer-seeded ID sequence.
+    internal static Guid NewLoyaltyId() =>
+        Current is KeyedIdSource || GameRandomRegistry.RequiresBinding ? NewId() : Guid.NewGuid();
 
     /// <summary>
     /// Install <paramref name="source"/> as the ambient id source for the

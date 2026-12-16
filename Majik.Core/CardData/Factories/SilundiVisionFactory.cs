@@ -58,7 +58,7 @@ namespace Majik.Core.CardData.Factories;
 ///         that declines).</item>
 ///       <item>Bottoms the rest in a random order
 ///         (<see cref="GameRandom.Shuffle"/> from
-///         <see cref="GameRandomRegistry.Get"/> — deterministic when tests
+///         <see cref="GameRandomRegistry.ForOrder"/> — deterministic when tests
 ///         seed it), honouring the "random order" clause (CR 701.20a).</item>
 ///     </list>
 ///
@@ -209,7 +209,7 @@ public static class SilundiVisionFactory
         var remainder = toBottom.ToList();
         if (remainder.Count == 0) return;
 
-        var rng = GameRandomRegistry.Get(caster);
+        var rng = GameRandomRegistry.ForOrder(caster);
         rng.Shuffle(remainder);
 
         // Library.AddCard appends to the bottom; remove-then-add each

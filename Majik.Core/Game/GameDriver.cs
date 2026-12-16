@@ -1,3 +1,4 @@
+using Majik.Core.Random;
 using Majik.Core.Abilities;
 using Majik.Core.Combat;
 using Majik.Core.Game;
@@ -29,7 +30,7 @@ public sealed class GameDriver
     private readonly IReadOnlyDictionary<Player, IPlayerAgent> _agents;
     private readonly TurnDriver _turnDriver;
     private readonly StateBasedActions _sba;
-    private readonly Majik.Core.Random.GameRandom _rng;
+    private readonly GameRandom? _rng;
     private readonly Majik.Core.Events.IEventBus? _eventBus;
     private readonly ZoneService _zoneService;
     private readonly TriggerManager _triggerManager;
@@ -54,7 +55,7 @@ public sealed class GameDriver
     // same (seed, command order) the Nth id is reproducible — the load-bearing
     // piece that makes GameFacade.FromSnapshot replay ID-IDENTICAL. Seeded from
     // the game RNG seed by default so it's reproducible without extra plumbing.
-    private readonly IDeterministicIdSource _idSource;
+    private readonly IDeterministicIdSource? _idSource;
 
     // CR 720 — per-game registry of "control another player" grants. Effects
     // (Mindslaver, Emrakul) call ControlPlayer.Grant against this; the
@@ -133,7 +134,7 @@ public sealed class GameDriver
             Majik.Core.CardData.SpellDefinitionResolverFactory.Create(game.Services.Cards, game.Services),
             game.Services.Effects, game.Services.LandDrops,
             autoPassPrefsProvider, isPassOnlyDeadWindow, clock, game.UseClock(logicalClock), idSource, game.Start,
-            DecisionsOf(game))
+            DecisionsOf(game), game.UsesPrivateRandomness, game.Services.Registries.Randoms.RequireBinding)
     {
         _game = game;
         _turnDriver.UseGame(game);
@@ -174,7 +175,8 @@ public sealed class GameDriver
         ILogicalClock? logicalClock,
         IDeterministicIdSource? idSource,
         StartRules startRules,
-        Majik.Core.Decisions.DecisionChannel decisions)
+        Majik.Core.Decisions.DecisionChannel decisions,
+        bool privateRandomness = false, bool requireBinding = false)
     {
         _start = startRules;
         _controlPlayers = controlPlayers;
@@ -202,12 +204,18 @@ public sealed class GameDriver
         // (CR 720.1); the other order would record it as the controller's own.
         _agents = decisions.Through(controlAware);
         _sba = stateBasedActions ?? throw new ArgumentNullException(nameof(stateBasedActions));
-        _rng = rng ?? new Majik.Core.Random.GameRandom();
-        // PLAN 08 — default the deterministic id source to one seeded from this
-        // game's RNG seed. Replay rebuilds with the SAME seed (GameSnapshot.Seed)
-        // so the rebuilt game mints the SAME id sequence → id-identical replay.
-        // Callers can pass an explicit source to pin a different sequence.
-        _idSource = idSource ?? new DeterministicIdSource(_rng.Seed);
+        if (privateRandomness)
+        {
+            if (rng is not null || idSource is not null)
+                throw new InvalidOperationException("A private game uses its own random and ID sources.");
+        }
+        else
+        {
+            if (requireBinding && rng is null)
+                throw new InvalidOperationException("The simulation has no bound random source.");
+            _rng = rng ?? GameRandom.Legacy();
+            _idSource = idSource ?? new DeterministicIdSource(_rng.Seed);
+        }
         _eventBus = eventBus;
         _zoneService = zoneService ?? throw new ArgumentNullException(nameof(zoneService));
         _triggerManager = triggerManager ?? throw new ArgumentNullException(nameof(triggerManager));
@@ -325,7 +333,9 @@ public sealed class GameDriver
     {
         // #4757 — a simulated copy mints its own ids, never those of the game
         // whose flow it is run on.
-        var idSource = _game?.CopyIdSource ?? DeterministicIdScope.Current ?? _idSource;
+        var idSource = _game is { UsesPrivateRandomness: true }
+            ? _game.IdSource as KeyedIdSource ?? throw new InvalidOperationException("The private game has no bound ID source.")
+            : _game?.CopyIdSource ?? DeterministicIdScope.Current ?? _idSource!;
         if (_game is not null)
         {
             var owner = _game.EnterDriver();
@@ -360,11 +370,8 @@ public sealed class GameDriver
         Game.RegisterSeatServices(_players, _eventBus, _zoneService, _continuousEffects, _triggerManager);
 
         // CR 701.20 — the run's random source.
-        foreach (var p in _players)
-        {
-            Majik.Core.Random.GameRandomRegistry.Set(p, _rng);
-        }
-        Majik.Core.Random.GameRandomRegistry.SetDefault(_rng);
+        if (_rng is not null)
+            GameRandomRegistry.BindRun(_players, _rng);
 
         // CR 720 — ControlPlayerRegistryProvider is left unregistered, so
         // take-control effects do nothing in a real game, as before: a bot
@@ -436,7 +443,8 @@ public sealed class GameDriver
     /// generalised to N).</summary>
     private int ResolveStartingIndex(int? startingPlayerIndex)
     {
-        if (startingPlayerIndex is not { } idx) return _rng.Next(_players.Count);
+        if (startingPlayerIndex is not { } idx)
+            return PickStartingIndex(_game, _players.Count, _rng);
         if (idx < 0 || idx >= _players.Count)
         {
             throw new ArgumentOutOfRangeException(
@@ -656,11 +664,16 @@ public sealed class GameDriver
         return null;
     }
 
-    private void ShuffleLibrary(Player p)
+    internal static int PickStartingIndex(Game? game, int count, GameRandom? legacy = null) =>
+        game is { UsesPrivateRandomness: true }
+            ? game.Services.Registries.Randoms.PickStarter(count)
+            : (legacy ?? throw new InvalidOperationException("The game has no bound starting source.")).Next(count);
+
+    private static void ShuffleLibrary(Player p)
     {
         // CR 103.1 — pre-game shuffle. Use the new IZone.Shuffle primitive
         // so the shared LibraryShuffle helper publishes a single
         // LibraryShuffledEvent ("game-start" reason) on the event bus.
-        Majik.Core.Zones.LibraryShuffle.ShuffleLibrary(p, "game-start");
+        Majik.Core.Zones.LibraryShuffle.ShuffleOpeningLibrary(p);
     }
 }
