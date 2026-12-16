@@ -47,6 +47,7 @@ internal static class LegalActionEnumerator
 
         var offered = Majik.Core.Api.OfferedPriorityActions.For(ctx, LayersOf(ctx));
         var result = new List<PriorityAction>(offered.Count);
+        EmptySpellRule.TargetPools? pools = null;
         var landOffered = false;
         // One alternative cost per card and kind that gives up a card (an
         // evoke or pitch that exiles a card from hand): the cheapest card to
@@ -72,7 +73,7 @@ internal static class LegalActionEnumerator
                     if (!cheapestGiveUp.Contains(cast)) continue;
                     if (!BotAimsIt(cast.Card, self, ctx)) continue;
                     // #4318 — nor a free cast whose effect is empty now.
-                    if (IsEmptyCast(ctx, self, cast)) continue;
+                    if (IsEmptyCast(ctx, self, cast, pools ??= new())) continue;
                     break;
                 case PriorityAction.CastSpell cast when cast.MdfcBackFace != true:
                     if (!BotAimsIt(cast.Card, self, ctx)) continue;
@@ -81,7 +82,7 @@ internal static class LegalActionEnumerator
                     if (cast.AlternativeCost is null && XCastRule.WastesTheCard(ctx, self, cast.Card)) continue;
                     // #4318 / #3899 — not a spell whose effect is empty now (a
                     // sweeper with nothing to sweep, X damage at X = 0).
-                    if (IsEmptyCast(ctx, self, cast)) continue;
+                    if (IsEmptyCast(ctx, self, cast, pools ??= new())) continue;
                     break;
                 // #3981 — not an activation whose resolution would change
                 // nothing now (the gate's no-change rule, applied before
@@ -139,14 +140,15 @@ internal static class LegalActionEnumerator
     /// #4318 — a cast whose effect is empty now (<see cref="EmptySpellRule"/>).
     /// A suspend is not judged: the spell is cast turns later, from exile.
     /// </summary>
-    private static bool IsEmptyCast(GameContext ctx, Player self, PriorityAction.CastSpell cast) =>
+    private static bool IsEmptyCast(GameContext ctx, Player self, PriorityAction.CastSpell cast,
+        EmptySpellRule.TargetPools pools) =>
         cast.AlternativeCost is not Majik.Core.Costs.SuspendAlternativeCost
         && EmptySpellRule.DoesNothing(ctx, self, cast.Card, free: cast.AlternativeCost is not null,
             // CR 107.3b � an alternative cost whose exiled card defines X (a Shoal).
             freeX: cast.AlternativeCost is Majik.Core.Costs.PrintedAlternativeCost printed
                 ? Majik.Core.Players.Agents.AlternativeCostXPolicy.XFor(
                     printed, cast.Card, ctx.SpellDefinitions?.Invoke(cast.Card, self), ctx, self)
-                : null);
+                : null, pools: pools);
 
     /// <summary>The card an evoke or pitch cost exiles from hand, if any.</summary>
     private static ICard? GivenUp(PriorityAction.CastSpell cast) => cast.AlternativeCost switch

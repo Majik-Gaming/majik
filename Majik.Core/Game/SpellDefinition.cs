@@ -37,6 +37,10 @@ public sealed record SpellDefinition(
 {
     internal Spells.SpellProgramOrigin? ProgramOrigin { get; init; }
 
+    /// <summary>Everything the spell does, as data the bot can read. Null when the definition
+    /// only has <see cref="EffectFactory"/>; resolution never reads it.</summary>
+    public Definitions.EffectDef? Effect { get; internal init; }
+
     /// <summary>
     /// CR 700.2d / CR 700.2e — true when the caster may pick MORE than one
     /// mode ("Choose one or more", "Choose two", "Choose two or three").
