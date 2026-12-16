@@ -2,6 +2,7 @@ using Majik.Core.Abilities;
 using Majik.Core.CardData.Definitions;
 using Majik.Core.Cards;
 using Majik.Core.Domain.DomainEvents;
+using FrameBuildContext = Majik.Core.Definitions.FrameBuildContext;
 using Majik.Core.Effects;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
@@ -101,6 +102,14 @@ public static class QuestingBeastFactory
     public static Creature Create(Player owner) =>
         Create(owner, effects: null, triggers: null);
 
+    /// <summary>Questing Beast as a game builds it: wired to the game's effects and triggers. The generated dispatcher
+    /// calls this overload; it could call none of the longer ones.</summary>
+    public static Creature Create(CardBuildContext ctx)
+    {
+        ArgumentNullException.ThrowIfNull(ctx);
+        return Create(ctx.Owner, ctx.Services.Effects, ctx.Services.Triggers);
+    }
+
     /// <summary>
     /// Construct Questing Beast with optional runtime services.
     /// </summary>
@@ -112,7 +121,7 @@ public static class QuestingBeastFactory
     /// <param name="triggers">When supplied, the combat-damage trigger is
     /// registered so a <see cref="CombatDamageDealtEvent"/> automatically
     /// queues the ability.</param>
-    public static Creature Create(
+    internal static Creature Create(
         Player owner,
         ContinuousEffectsService? effects,
         TriggerManager? triggers)
@@ -145,9 +154,8 @@ public static class QuestingBeastFactory
         if (effects != null)
         {
             card.ActiveEffects = effects;
-            effects.Register(RuleEffects.BlockableOnlyBy(
-                source: card,
-                blocker => blocker is Creature c && c.Power >= MinBlockerPower));
+            RuleEffects.CantBeBlockedBy(Selector.Source, ObjectFilter.PowerAtMost(MinBlockerPower - 1))
+                .Materialize(new FrameBuildContext(card, 0, effects));
         }
 
         // ----------------------------------------------------------------

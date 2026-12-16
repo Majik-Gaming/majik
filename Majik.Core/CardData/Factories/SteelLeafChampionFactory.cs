@@ -1,7 +1,9 @@
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Effects;
+using FrameBuildContext = Majik.Core.Definitions.FrameBuildContext;
 using Majik.Core.Players;
+using Majik.Core.Targeting;
 
 namespace Majik.Core.CardData.Factories;
 
@@ -93,15 +95,10 @@ public static class SteelLeafChampionFactory
             card.ActiveEffects = effects;
 
             // CR 509.1b — "This creature can't be blocked by creatures with
-            // power 2 or less." Modelled as the complementary "can't be blocked
-            // except by creatures with power ≥ 3": the predicate accepts a
-            // blocker iff it is a creature whose CURRENT (layer-computed) power
-            // is at least MinBlockerPower. Non-creature blockers are already
-            // disallowed by CR 509.1a; we narrow to Creature for the power read.
-            effects.Register(RuleEffects.StaticBlockableOnlyBy(
-                source: card,
-                blocker => blocker is Creature c
-                    && c.Power >= MinBlockerPower));
+            // power 2 or less": one data rule, read by the block legality check for each pair.
+            // It is an ability of the card (CR 613.1f) and reads the blocker's power as it is now.
+            RuleEffects.CantBeBlockedBy(Selector.Source, ObjectFilter.PowerAtMost(MinBlockerPower - 1))
+                .Materialize(new FrameBuildContext(card, 0, effects));
         }
 
         return card;

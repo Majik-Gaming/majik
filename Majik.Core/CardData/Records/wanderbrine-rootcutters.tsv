@@ -1,0 +1,4 @@
+card	line	proved by	text
+Wanderbrine Rootcutters	hash	62c0e4c8304b6caa	
+Wanderbrine Rootcutters	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U/B}{U/B} Creature — Merfolk Rogue 3/3
+Wanderbrine Rootcutters	1	family:blocking-pair(by;green creatures)	This creature can't be blocked by green creatures.

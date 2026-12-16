@@ -1,0 +1,4 @@
+card	line	proved by	text
+Amrou Seekers	hash	a7bd964565090d1b	
+Amrou Seekers	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Creature — Kithkin Rebel 2/2
+Amrou Seekers	1	family:blocking-pair(except;artifact creatures and/or white creatures)	This creature can't be blocked except by artifact creatures and/or white creatures.

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Sneaky Homunculus	hash	0ef5fda52f8e367f	
+Sneaky Homunculus	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Creature — Homunculus Illusion 1/1
+Sneaky Homunculus	1	family:blocking-pair(both;creatures with power 2 or greater)	This creature can't block or be blocked by creatures with power 2 or greater.

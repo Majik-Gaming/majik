@@ -4,6 +4,7 @@ using Majik.Core.Events;
 using Majik.Core.Players;
 using Majik.Core.Game;
 using Majik.Core.Mana;
+using Majik.Core.Rules;
 using Majik.Core.ValueObjects;
 
 namespace Majik.Core.Services;
@@ -55,9 +56,10 @@ public class ManaAbilityActivator
             throw new ArgumentNullException(nameof(player));
         }
 
-        if (ability.Controller != player)
+        // CR 602.2, 605.3a, 113.6 — who may activate it, from where, and that its source still has it.
+        if (ActivationPermission.WhyNot(ability, player) is { } refused)
         {
-            throw new InvalidPlayerActionException("Player does not control this mana ability");
+            throw new InvalidPlayerActionException(refused);
         }
 
         if (!ability.CanActivate())
@@ -135,16 +137,14 @@ public class ManaAbilityActivator
     /// </summary>
     public bool CanActivateManaAbility(IManaAbility ability, Player player)
     {
-        if (ability == null || player == null)
-        {
-            return false;
-        }
-
-        if (ability.Controller != player)
-        {
-            return false;
-        }
-
-        return ability.CanActivate();
+        return ability != null && player != null && Allows(ability, player);
     }
+
+    /// <summary>
+    /// CR 605.3a — whether <paramref name="player"/> may activate <paramref name="ability"/> now: the permission
+    /// to begin (<see cref="ActivationPermission.WhyNot(IManaAbility, Player)"/>), then its own gates. The one
+    /// answer for a submitted action and for the offer, which asks it through the dry run.
+    /// </summary>
+    internal static bool Allows(IManaAbility ability, Player player) =>
+        ActivationPermission.WhyNot(ability, player) is null && ability.CanActivate();
 }

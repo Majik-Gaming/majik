@@ -1,0 +1,4 @@
+card	line	proved by	text
+Duskmantle Operative	hash	9d66d049546affdc	
+Duskmantle Operative	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Creature — Human Rogue 2/2
+Duskmantle Operative	1	family:blocking-pair(by;creatures with power 4 or greater)	This creature can't be blocked by creatures with power 4 or greater.

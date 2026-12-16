@@ -139,6 +139,54 @@ public sealed class CombatDamageMeasurements(ITestOutputHelper output)
         }
     }
 
+    /// <summary>CR 509.1b — every attacker carries a pair rule ("can't be blocked by creatures with power 2 or less"), and half
+    /// the blockers are refused by it: the cost of the offer against attackers of the same size with no rule, on the branch and
+    /// on <c>main</c> (the same test runs on both).</summary>
+    [Fact]
+    [Trait("Category", "Measurement")]
+    public void PairRestrictions_ReportBoardCostAgainstUnrestrictedControls()
+    {
+        if (Environment.GetEnvironmentVariable("MAJIK_COMBAT_MEASURE") != "1") return;
+        using var process = Process.GetCurrentProcess();
+        using var game = new TestGame();
+        var effects = game.Services.Effects;
+        const int passes = 1_000;
+        var ruled = Enumerable.Range(0, 64).Select(_ => (Permanent)game.Place(game.Alice, "Steel Leaf Champion")).ToArray();
+        var plain = ruled.Select(attacker => game.Place(game.Alice,
+            (Permanent)new Creature("Plain Champion", attacker.ManaCost, attacker.GetEffectivePower(), attacker.GetEffectiveToughness(),
+                subtypes: attacker.GetEffectiveSubtypes()))).ToArray();
+        var blockers = Enumerable.Range(0, 64)
+            .Select(i => (Permanent)game.Place(game.Bob, i % 2 == 0 ? "Hill Giant" : "Grizzly Bears")).ToArray();
+
+        foreach (var size in new[] { 1, 16, 64 })
+        {
+            var withRule = ruled[..size];
+            var without = plain[..size];
+            var offered = new BlockBoard(withRule, blockers, effects, null);
+            Assert.DoesNotContain(offered.Options, option => option.Blocker.Name == "Grizzly Bears");
+            Measure(withRule);
+            Measure(without);
+            var ruledSamples = new (double CpuMs, long Bytes)[3];
+            var plainSamples = new (double CpuMs, long Bytes)[3];
+            for (var trial = 0; trial < ruledSamples.Length; trial++)
+            {
+                ruledSamples[trial] = Measure(withRule);
+                plainSamples[trial] = Measure(without);
+            }
+            output.WriteLine(FormattableString.Invariant(
+                $"[COMBAT-MEASURE] pair rule board {size}x64 n={passes} ruled={ruledSamples.Select(s => s.CpuMs).Order().ElementAt(1):F2}ms plain={plainSamples.Select(s => s.CpuMs).Order().ElementAt(1):F2}ms bytes={ruledSamples.Min(s => s.Bytes)}/{plainSamples.Min(s => s.Bytes)}"));
+        }
+
+        (double CpuMs, long Bytes) Measure(Permanent[] army)
+        {
+            var cpu = process.TotalProcessorTime;
+            var bytes = GC.GetAllocatedBytesForCurrentThread();
+            for (var pass = 0; pass < passes; pass++) _ = new BlockBoard(army, blockers, effects, null);
+            var allocated = GC.GetAllocatedBytesForCurrentThread() - bytes;
+            return ((process.TotalProcessorTime - cpu).TotalMilliseconds, allocated);
+        }
+    }
+
     [Fact]
     [Trait("Category", "Measurement")]
     public void AttackRequirements_ReportCheckAndRepairAgainstPremarkedControls()

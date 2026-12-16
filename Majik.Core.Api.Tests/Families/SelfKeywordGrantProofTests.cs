@@ -137,11 +137,14 @@ public sealed partial class SelfKeywordGrantProofTests(ITestOutputHelper output)
         "War-Spike Changeling", "Weldfast Monitor", "Whiptongue Frog",
         // PR 3, protection and other grants with rules beyond ordinary combat keywords
         "Advanced Hoverguard", "Amaranthine Wall", "Deeptread Merrow", "Enslaved Scout", "Frost Raptor", "Giant Crab",
-        "Glimmering Angel", "Grappling Sundew", "Hooded Kavu", "Horror of the Dim", "Pestilent Souleater",
+        "Glimmering Angel", "Grappling Sundew", "Hooded Kavu", "Horror of the Dim", "Keeper of Kookus", "Pestilent Souleater",
         "Resolute Rider", "River Merfolk", "Shore Snapper", "Sighted-Caste Sorcerer", "Soltari Emissary", "Thornling",
         "Vector Asp", "Wily Bandar",
         // Built by a factory or by the existing runtime; their grant line is now the family's.
         "Flinthoof Boar", "Frog Butler", "Skithiryx, the Blight Dragon",
+        // Its other line is a pair blocking restriction ("can't block creatures with power 2 or greater", CR 509.1b), proved by
+        // the blocking-pair family: with both lines proved the card is complete.
+        "Ironclaw Buzzardiers",
     ];
 
     // The family claims Boros Reckoner's line too, but its characteristics and damage trigger are not proved in a game yet:
@@ -244,7 +247,7 @@ public sealed partial class SelfKeywordGrantProofTests(ITestOutputHelper output)
     [ProvesFamily(FamilyId, Scenario.Copy, Partition = ProtectionObject)]
     public Task ProtectionOnACopyOfAGrantedSource() => PlayProtection(Variant.Copy);
 
-    // The by-name game can exercise the timed grant even while #6221 keeps the card out of the playability claim.
+    // Plays every card that prints the grant: Keeper of Kookus, and Thick-Skinned Goblin, which its echo payment still keeps refused.
     private Task PlayProtection(Variant variant)
     {
         var cards = SelfKeywordGrantInventory.Lines.Where(line => line.Keyword == RedProtection)

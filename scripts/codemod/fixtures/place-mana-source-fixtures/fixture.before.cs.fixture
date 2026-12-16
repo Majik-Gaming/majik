@@ -1,0 +1,39 @@
+using Majik.Core.Cards;
+using Majik.Core.Services;
+
+class Tests
+{
+    static Land Make() => new Land();
+
+    void Direct(StubPlayer alice)
+    {
+        var land = Make();
+        new ManaAbilityActivator().ActivateManaAbility(land.Ability, alice);
+    }
+
+    void ThroughAnAbility(StubPlayer alice)
+    {
+        var land = Make();
+        var mode = land.Ability;
+        var activator = new ManaAbilityActivator();
+        activator.ActivateManaAbility(mode, alice);
+    }
+
+    void NoLocalSource(StubPlayer alice, object ability)
+    {
+        new ManaAbilityActivator().ActivateManaAbility(ability, alice);
+    }
+}
+
+class GameTests
+{
+    readonly Majik.TestSupport.TestGame _game = new();
+
+    static Land Make() => new Land();
+
+    void Placed(StubPlayer alice)
+    {
+        var land = Make();
+        new ManaAbilityActivator().ActivateManaAbility(land.Ability, alice);
+    }
+}

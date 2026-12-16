@@ -238,10 +238,7 @@ public static class SungoldSentinelFactory
         // Allowed-blocker predicate: blocker is legal iff its effective colour
         // set does NOT contain the chosen colour.
         activeEffects.Register(
-            RuleEffects.BlockableOnlyBy(
-                source: self,
-                blocker => !BlockerIsColor(blocker, color),
-                untilEndOfTurn: true));
+            RuleEffects.CantBeBlockedByThisTurn(self, ObjectFilter.Is(color)));
     }
 
     /// <summary>The five colours offered by "Choose a color" (CR 105.1 — only
@@ -277,13 +274,6 @@ public static class SungoldSentinelFactory
         return (ManaColor)picked[0];
     }
 
-    private static bool BlockerIsColor(ICard blocker, ManaColor color)
-    {
-        IReadOnlySet<ManaColor> colors = blocker is Permanent perm
-            ? perm.GetEffectiveColors()
-            : CardColors.GetColors(blocker);
-        return colors.Contains(color);
-    }
 
     private static string ColorName(ManaColor color) => color switch
     {

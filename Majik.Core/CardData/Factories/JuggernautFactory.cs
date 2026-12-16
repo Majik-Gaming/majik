@@ -3,7 +3,9 @@ using Majik.Core.CardData.Definitions;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Effects;
+using FrameBuildContext = Majik.Core.Definitions.FrameBuildContext;
 using Majik.Core.Players;
+using Majik.Core.Targeting;
 
 namespace Majik.Core.CardData.Factories;
 
@@ -98,16 +100,10 @@ public static class JuggernautFactory
             // except-by walk) flow through the same layer pipeline.
             card.ActiveEffects = effects;
 
-            // CR 509.1b — "This creature can't be blocked by Walls." Modelled
-            // as the complementary "can't be blocked except by non-Walls": the
-            // predicate accepts a blocker iff it is a creature WITHOUT the Wall
-            // subtype. The subtype is read continuously, so a creature that
-            // gains/loses the Wall type via the layer system (CR 613) is judged
-            // on its CURRENT subtypes at block-declaration time.
-            effects.Register(RuleEffects.StaticBlockableOnlyBy(
-                source: card,
-                blocker => blocker is Creature c
-                    && !c.HasSubtype(CardSubtype.Wall)));
+            // CR 509.1b — "This creature can't be blocked by Walls": one data rule that reads the
+            // blocker's subtypes as they are now (CR 613.1d).
+            RuleEffects.CantBeBlockedBy(Selector.Source, ObjectFilter.Is(CardSubtype.Wall))
+                .Materialize(new FrameBuildContext(card, 0, effects));
         }
 
         return card;

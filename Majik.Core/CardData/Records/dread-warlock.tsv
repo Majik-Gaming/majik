@@ -1,0 +1,4 @@
+card	line	proved by	text
+Dread Warlock	hash	9c6c82669009ecf6	
+Dread Warlock	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B}{B} Creature — Human Wizard Warlock 2/2
+Dread Warlock	1	family:blocking-pair(except;black creatures)	This creature can't be blocked except by black creatures.

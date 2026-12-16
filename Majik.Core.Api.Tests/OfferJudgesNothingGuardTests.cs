@@ -43,10 +43,10 @@ public sealed class OfferJudgesNothingGuardTests
     {
         var path = Path.Combine(RepoRoot(), "Majik.Core.Api/PriorityLegalActions.cs");
         var controllerRead = new Regex(@"\.Controller\b");
-        var found = Code(path).Where(line => controllerRead.IsMatch(line.Text)
-            && !line.Text.Contains("ReferenceEquals(mana.Controller, self)", StringComparison.Ordinal));
+        var found = Code(path).Where(line => controllerRead.IsMatch(line.Text));
 
-        found.Should().BeEmpty("the offer uses the activation permission rule to list activated and loyalty abilities");
+        found.Should().BeEmpty("the offer asks the activation permission rule, through the dry run, for activated, "
+            + "loyalty and mana abilities alike");
     }
 
     /// <summary>#4102 — an effect that casts a card while it resolves asks

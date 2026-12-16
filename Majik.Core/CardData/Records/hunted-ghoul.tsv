@@ -1,0 +1,4 @@
+card	line	proved by	text
+Hunted Ghoul	hash	f92bdf8bc2962406	
+Hunted Ghoul	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{B} Creature — Zombie 1/2
+Hunted Ghoul	1	family:blocking-pair(block;Humans)	This creature can't block Humans.

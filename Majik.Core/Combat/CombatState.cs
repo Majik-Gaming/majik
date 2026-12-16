@@ -80,8 +80,8 @@ public sealed record Block(ObjectRef Blocker, ObjectRef Attacker, bool Declared)
 
 /// <summary>
 /// CR 506 to 511 — one combat as data of the game
-/// (<see cref="Majik.Core.Game.Game.Combat"/>; null when no creature is
-/// attacking): who the attacking player is, what each attacking creature
+/// (<see cref="Majik.Core.Game.Game.Combat"/>; from the declaration to the end of
+/// combat, also once every attacker has left): who the attacking player is, what each attacking creature
 /// attacks, which creatures block which, which attackers are blocked, and what
 /// attacked and blocked earlier in this combat. <see cref="CombatFlow"/>
 /// writes it and everything else reads it.
