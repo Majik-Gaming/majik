@@ -3,6 +3,7 @@ using Majik.Core.Abilities;
 using Majik.Core.CardData.Factories;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
+using Majik.Core.Combat;
 using Majik.Core.Costs;
 using Majik.Core.Counters;
 using Majik.Core.Players;
@@ -3628,6 +3629,14 @@ public class AgathasSoulCauldronTests
         var granted = GrantedActivated(bearer);
         granted.Should().HaveCount(2,
             "both of Skithiryx's real abilities (gain-haste + regenerate) are re-homed via RebindTo");
+        var haste = granted.Single(a => a.Label == "{B}: Skithiryx gains haste until end of turn.");
+        haste.Source.Should().BeSameAs(bearer);
+        CombatAbilities.HasHaste(bearer).Should().BeFalse();
+        _game.AddMana(alice, "B");
+        (await _game.ActivateAsync(alice, haste)).Should().BeTrue();
+        await _game.ResolveAsync();
+        CombatAbilities.HasHaste(bearer).Should().BeTrue("a card name refers to the new source (CR 201.5)");
+        CombatAbilities.HasHaste(skithiryx).Should().BeFalse();
         var regen = granted.Single(a => a.Effects.Any(e =>
             e.Description.Contains("regenerate", StringComparison.OrdinalIgnoreCase)));
         regen.Source.Should().BeSameAs(bearer,

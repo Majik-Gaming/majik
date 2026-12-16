@@ -4,6 +4,7 @@ using Majik.Core.CardText;
 using Majik.Core.CardText.Families;
 using Majik.Core.Definitions;
 using Majik.Core.Layers;
+using Majik.TestSupport;
 using Xunit;
 
 namespace Majik.Core.Tests.CardText.Families;
@@ -16,6 +17,17 @@ public sealed class SelfKeywordGrantFamilyTests
 
     private static CardEntity Creature(string text) =>
         new() { Name = "Fixture", TypeLine = "Creature", OracleText = text };
+
+    [Theory]
+    [InlineData("{X}", "Flying", "This creature")]
+    [InlineData("{U}", "Flying", "~")]
+    [InlineData("{U}", "Ward {2}", "This creature")]
+    public void AFactoryCannotBindAnUnsupportedGrant(string cost, string keyword, string self)
+    {
+        using var game = new TestGame();
+        var card = game.Place(game.Alice, "Grizzly Bears");
+        Assert.Throws<ArgumentException>(() => SelfKeywordGrantFamily.Printed(card, game.Alice, cost, keyword, self));
+    }
 
     [Fact]
     public void ReadsTheWholeUnconditionalParagraphWithoutItsReminder()
@@ -71,9 +83,12 @@ public sealed class SelfKeywordGrantFamilyTests
     [InlineData("Another Name")]
     [InlineData("Fixture, the")]
     [InlineData("Guardian")]
-    public void ANameThatIsNotTheCardsOwnIsNotTheSource(string spelling) =>
-        _family.Read(new CardEntity { Name = "Fixture, the Guardian", TypeLine = "Legendary Creature — Bird" },
-            $"{{W}}: {spelling} gains first strike until end of turn.").Should().BeNull();
+    public void ANameThatIsNotTheCardsOwnIsNotTheSource(string spelling)
+    {
+        var text = $"{{W}}: {spelling} gains first strike until end of turn.";
+        var card = new CardEntity { Name = "Fixture, the Guardian", TypeLine = "Legendary Creature — Bird", OracleText = text };
+        _family.Read(card, text).Should().BeNull();
+    }
 
     [Theory]
     [InlineData("{X}")]

@@ -133,6 +133,10 @@ public class BorosReckonerTests : IDisposable
 
         CombatAbilities.HasFirstStrike(source).Should().BeTrue();
         _game.Services.Effects.RegisteredEffects.Should().ContainSingle();
+        _game.Place(_alice, "Mountain", ZoneType.Library);
+        await _game.PlayOnAsync(_alice, 1, 1);
+        CombatAbilities.HasFirstStrike(source).Should().BeFalse("the grant expires in cleanup (CR 514.2)");
+        _game.Services.Effects.RegisteredEffects.Should().BeEmpty();
     }
 
     public void Dispose() => _game.Dispose();

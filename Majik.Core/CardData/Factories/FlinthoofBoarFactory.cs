@@ -1,9 +1,7 @@
-using Majik.Core.Abilities;
 using Majik.Core.CardData.Definitions;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.CardText.Families;
-using Majik.Core.Costs;
 using Majik.Core.Effects;
 using Majik.Core.Players;
 

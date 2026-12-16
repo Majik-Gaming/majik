@@ -220,33 +220,125 @@ public sealed partial class SelfKeywordGrantProofTests
         CombatAbilities.HasHaste(bat).Should().BeFalse("the grant ended in cleanup (CR 514.2)");
     }
 
-    /// <summary>CR 510.4: first strike given after the first combat damage step began is not first strike for that step. The creature
-    /// that had neither first strike nor double strike as it began deals its damage in the second step, together with the blocker.</summary>
-    [Fact]
-    public async Task FirstStrikeGivenBetweenTheDamageStepsStillDealsItsDamageInTheSecond()
+    /// <summary>CR 510.4, 702.4b, 702.7c. A creature with neither strike ability as the first step began
+    /// still deals damage exactly once in the second step if it gains either ability between steps.</summary>
+    [Theory]
+    [InlineData("Kessig Wolf", "First strike", 3)]
+    [InlineData("Fallaji Chaindancer", "Double strike", 2)]
+    public async Task StrikeGivenBetweenDamageStepsAppliesOnlyInTheSecond(string name, string keyword, int power)
     {
-        const string wolfName = "Kessig Wolf"; // 3/1, {1}{R}: first strike
         var table = LiveTable.Create(
-            new Seat(Battlefield: [wolfName, "Fencing Ace", "Mountain", "Mountain"]), new Seat(Battlefield: ["Hill Giant"]));
+            new Seat(Battlefield: [name, "Fencing Ace", "Mountain", "Mountain"]), new Seat(Battlefield: ["Hill Giant"]));
         using var facade = table.Facade;
-        var wolf = (Permanent)table.In(table.Alice, ZoneType.Battlefield, wolfName);
+        var source = (Permanent)table.In(table.Alice, ZoneType.Battlefield, name);
         var ace = table.In(table.Alice, ZoneType.Battlefield, "Fencing Ace");
         var giant = (Permanent)table.In(table.Bob, ZoneType.Battlefield, "Hill Giant");
-        table.Attack.AddRange([wolf.InstanceId, ace.InstanceId]);
-        table.Blocks.Add((giant.InstanceId, wolf.InstanceId));
-        var hits = new List<(bool Early, int Amount)>();
+        table.Attack.AddRange([source.InstanceId, ace.InstanceId]);
+        table.Blocks.Add((giant.InstanceId, source.InstanceId));
+        var hits = new List<(bool Attacking, bool Early, int Amount, bool Granted)>();
+        var earlyDamage = false;
         facade.EventBus.Subscribe<CombatDamageDealtEvent>(hit =>
         {
-            if (ReferenceEquals(hit.Source, wolf)) hits.Add((hit.IsFirstStrike, hit.Amount));
+            if (ReferenceEquals(hit.Source, ace) && hit.IsFirstStrike) earlyDamage = true;
+            if (hit.Source == source || hit.Source == giant)
+                hits.Add((hit.Source == source, hit.IsFirstStrike, hit.Amount, CombatAbilities.HasKeyword(source, keyword)));
         });
 
-        await table.RunAsync(table.InStep(StepStateType.CombatDamage,
-            () => new ActivateAbilityCommand(wolf.InstanceId, Ability(wolf, Reading(wolfName, "First strike")).Id)));
+        await table.RunAsync(table.InStep(StepStateType.CombatDamage, () =>
+        {
+            earlyDamage.Should().BeTrue();
+            CombatAbilities.HasKeyword(source, keyword).Should().BeFalse();
+            return new ActivateAbilityCommand(source.InstanceId, Ability(source, Reading(name, keyword)).Id);
+        }));
 
         table.Problems.Should().BeEmpty();
-        hits.Should().Equal([(false, 3)], "the wolf dealt its damage in the second step, not in the first (CR 510.4)");
-        giant.Zone.Should().Be(ZoneType.Graveyard);
-        wolf.Zone.Should().Be(ZoneType.Graveyard, "the giant dealt its damage in the same step");
-        CombatAbilities.HasFirstStrike(wolf).Should().BeFalse();
+        hits.Should().BeEquivalentTo(new[] { (true, false, power, true), (false, false, 3, true) });
+        giant.Zone.Should().Be(power == 3 ? ZoneType.Graveyard : ZoneType.Battlefield);
+        source.Zone.Should().Be(power == 3 ? ZoneType.Graveyard : ZoneType.Battlefield);
+        CombatAbilities.HasKeyword(source, keyword).Should().BeFalse();
+    }
+
+    /// <summary>CR 509.1h, 702.9, 702.111, 702.19, 702.15. Evasion arrives too late to undo a block,
+    /// but trample and lifelink still apply when damage is assigned and dealt.</summary>
+    [Theory]
+    [InlineData("Cobalt Golem", "Flying", "Island", 0, 0)]
+    [InlineData("Gruul Nodorog", "Menace", "Mountain", 0, 0)]
+    [InlineData("Henge Guardian", "Trample", "Mountain", 2, 0)]
+    [InlineData("Prakhata Pillar-Bug", "Lifelink", "Swamp", 0, 2)]
+    public async Task GrantedAfterBlocksTheAbilityAppliesToDamageWithoutUndoingTheBlock(
+        string name, string keyword, string land, int through, int gained)
+    {
+        var table = LiveTable.Create(new Seat(Battlefield: [name, land, "Wastes"]), new Seat(Battlefield: ["Memnite"]), new Seat());
+        using var facade = table.Facade;
+        var source = (Permanent)table.In(table.Alice, ZoneType.Battlefield, name);
+        var blocker = table.In(table.Bob, ZoneType.Battlefield, "Memnite");
+        table.Attack.Add(source.InstanceId);
+        table.Blocks.Add((blocker.InstanceId, source.InstanceId));
+        var grantedAtDamage = false;
+        facade.EventBus.Subscribe<CombatDamageDealtEvent>(hit =>
+        {
+            if (hit.Source == source && hit.TargetCard == blocker)
+                grantedAtDamage = CombatAbilities.HasKeyword(source, keyword);
+        });
+        CombatAbilities.HasKeyword(source, keyword).Should().BeFalse();
+        await table.RunAsync(table.InStep(StepStateType.DeclareBlockers,
+            () => new ActivateAbilityCommand(source.InstanceId, Ability(source, Reading(name, keyword)).Id)));
+
+        table.Problems.Should().BeEmpty();
+        grantedAtDamage.Should().BeTrue();
+        blocker.Zone.Should().Be(ZoneType.Graveyard);
+        table.Bob.LifeTotal.Should().Be(20 - through);
+        table.Alice.LifeTotal.Should().Be(20 + gained);
+        table.Carol.LifeTotal.Should().Be(20);
+        CombatAbilities.HasKeyword(source, keyword).Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task ReachAfterBlocksDoesNotChangeWhichAttackerTheWallBlocked()
+    {
+        var table = LiveTable.Create(new Seat(Battlefield: ["Storm Crow", "Memnite"]),
+            new Seat(Battlefield: ["Wall of Tanglecord", "Forest"]));
+        using var facade = table.Facade;
+        var wall = (Permanent)table.In(table.Bob, ZoneType.Battlefield, "Wall of Tanglecord");
+        var crow = table.In(table.Alice, ZoneType.Battlefield, "Storm Crow");
+        var memnite = table.In(table.Alice, ZoneType.Battlefield, "Memnite");
+        table.Attack.AddRange([crow.InstanceId, memnite.InstanceId]);
+        table.Blocks.Add((wall.InstanceId, memnite.InstanceId));
+        var sawReach = false;
+        facade.EventBus.Subscribe<CombatDamageDealtEvent>(hit =>
+        {
+            if (hit.Source == memnite && hit.TargetCard == wall) sawReach = CombatAbilities.HasReach(wall);
+        });
+        CombatAbilities.HasReach(wall).Should().BeFalse();
+        await table.RunAsync(_ => null, table.InStep(StepStateType.DeclareBlockers,
+            () => new ActivateAbilityCommand(wall.InstanceId, Ability(wall, Reading(wall.Name, "Reach")).Id)));
+        table.Problems.Should().BeEmpty();
+        sawReach.Should().BeTrue();
+        table.Bob.LifeTotal.Should().Be(19, "the flying attacker stayed unblocked (CR 509.1h, 702.17)");
+    }
+
+    [Fact]
+    public async Task HasteAndVigilanceAfterDeclarationDoNotChangeWhoAttackedOrUntapAnAttacker()
+    {
+        var table = LiveTable.Create(new Seat(Hand: ["Blighted Bat"],
+            Battlefield: ["Bastion Mastodon", "Swamp", "Plains", "Plains", "Plains", "Plains"]), new Seat());
+        using var facade = table.Facade;
+        var bat = (Permanent)table.In(table.Alice, ZoneType.Hand, "Blighted Bat");
+        var mastodon = (Permanent)table.In(table.Alice, ZoneType.Battlefield, "Bastion Mastodon");
+        table.Attack.Add(mastodon.InstanceId);
+        var cast = table.InMain(() => LiveTable.Cast(bat));
+        var grant = table.InStep(StepStateType.DeclareAttackers,
+            () => new ActivateAbilityCommand(mastodon.InstanceId, Ability(mastodon, Reading(mastodon.Name, "Vigilance")).Id),
+            () => new ActivateAbilityCommand(bat.InstanceId, Ability(bat, Reading(bat.Name, "Haste")).Id));
+        var sawBoth = false;
+        facade.EventBus.Subscribe<CombatDamageDealtEvent>(hit =>
+        {
+            if (hit.Source == mastodon)
+                sawBoth = mastodon.IsTapped && CombatAbilities.HasVigilance(mastodon) && CombatAbilities.HasHaste(bat);
+        });
+        await table.RunAsync(prompt => cast(prompt) ?? grant(prompt));
+        table.Problems.Should().BeEmpty();
+        sawBoth.Should().BeTrue("the attack tapped the Mastodon before either grant (CR 508.1f, 702.20)");
+        table.Bob.LifeTotal.Should().Be(16, "haste did not add the Bat to the attack (CR 508.1a, 702.10)");
     }
 }

@@ -20,6 +20,71 @@ namespace Majik.Core.Api.Tests.Families;
 
 public sealed partial class SelfKeywordGrantProofTests
 {
+    [Theory]
+    [InlineData("Skithiryx, the Blight Dragon", "Haste")]
+    [InlineData("Flinthoof Boar", "Haste")]
+    [InlineData("Boros Reckoner", "First strike")]
+    public async Task AFactoryGrantCannotFollowTheSourceThroughExile(string name, string keyword)
+    {
+        using var game = Table.New(Variant.ThreeSeats);
+        var source = Table.Of(game).Put(name);
+        var before = source.Ref;
+        CombatAbilities.HasKeyword(source, keyword).Should().BeFalse();
+        await Activate(game, game.Carol, source, Reading(name, keyword));
+        ScenarioKit.Leave(game, source, ZoneType.Exile);
+        game.Services.Zones.MoveCard(source, ZoneType.Exile, ZoneType.Battlefield);
+        await game.ResolveAsync();
+        source.Ref.Should().NotBe(before);
+        CombatAbilities.HasKeyword(source, keyword).Should().BeFalse("it returned as a new object (CR 400.7)");
+        game.Carol.ManaPool.Total.Should().Be(0);
+        game.Services.Stack.Count.Should().Be(0);
+    }
+
+    [Fact]
+    public async Task CounteringThePaidGrantLeavesReckonerWithoutFirstStrike()
+    {
+        using var game = Table.New();
+        var source = Table.Of(game).Put(ReckonerStillOpen);
+        await Activate(game, game.Alice, source, Reading(source.Name, "First strike"));
+        await ScenarioKit.Cast(game, game.Bob, "Tale's End", "1U", game.Services.Stack.Top!);
+        await game.ResolveAsync();
+        game.Services.Stack.Count.Should().Be(0);
+        game.Alice.ManaPool.Total.Should().Be(0);
+        CombatAbilities.HasFirstStrike(source).Should().BeFalse("the countered ability never resolved (CR 701.6)");
+    }
+
+    [Theory]
+    [InlineData("Mantis Engine", "Flying", "First strike")]
+    [InlineData("Death-Hood Cobra", "Reach", "Deathtouch")]
+    [InlineData("Thornling", "Haste", "Trample")]
+    public async Task TwoEqualCostsCanGrantTwoDistinctKeywords(string name, string first, string second)
+    {
+        using var game = Table.New();
+        var source = Table.Of(game).Put(name);
+        await Activate(game, game.Alice, source, Reading(name, first));
+        await game.ResolveAsync();
+        CombatAbilities.HasKeyword(source, first).Should().BeTrue();
+        CombatAbilities.HasKeyword(source, second).Should().BeFalse();
+        await Activate(game, game.Alice, source, Reading(name, second));
+        await game.ResolveAsync();
+        CombatAbilities.HasKeyword(source, first).Should().BeTrue();
+        CombatAbilities.HasKeyword(source, second).Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task AHybridGrantCanBePaidWithOneOfEachColor()
+    {
+        using var game = Table.New();
+        var rider = Table.Of(game).Put("Resolute Rider");
+        var ability = Ability(rider, Reading(rider.Name, "Lifelink"));
+        game.AddMana(game.Alice, "WB");
+        (await game.ActivateAsync(game.Alice, ability)).Should().BeTrue();
+        game.Alice.ManaPool.Total.Should().Be(0);
+        await game.ResolveAsync();
+        CombatAbilities.HasLifelink(rider).Should().BeTrue();
+        CombatAbilities.HasIndestructible(rider).Should().BeFalse();
+    }
+
     [Fact]
     public async Task TheSingleLineBinderOffersSlaughterDronesColorlessActivation()
     {
