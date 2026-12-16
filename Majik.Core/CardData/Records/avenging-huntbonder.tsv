@@ -1,0 +1,5 @@
+card	line	proved by	text
+Avenging Huntbonder	hash	5ec25e9b1f56a4ca	
+Avenging Huntbonder	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W}{W} Creature — Human Warrior 3/3
+Avenging Huntbonder	1	family:combat-keyword(double strike)	Double strike
+Avenging Huntbonder	2	family:put-counters-on-target(attacks;double strike;1;another target attacking creature)	Whenever this creature attacks, put a double strike counter on another target attacking creature.

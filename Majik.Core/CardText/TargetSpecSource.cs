@@ -36,6 +36,10 @@ internal static class TargetSpecSource
         ObjectFilter.HasCardSubtype { Subtype: var subtype } => $"ObjectFilter.Is(CardSubtype.{subtype})",
         ObjectFilter.Not { A: ObjectFilter.HasCardSubtype subtype } => $"!{WriteFilter(subtype)}",
         ObjectFilter.ControlledByYou => "ObjectFilter.YouControl",
+        ObjectFilter.IsAttackingNow => "ObjectFilter.Attacking",
+        ObjectFilter.IsTappedNow => "ObjectFilter.Tapped",
+        ObjectFilter.PowerCompared { Value: var value, AtLeast: var atLeast } =>
+            $"ObjectFilter.PowerAt{(atLeast ? "Least" : "Most")}({DefinitionLiterals.Number(value)})",
         ObjectFilter.AnyObject => "ObjectFilter.Any",
         ObjectFilter.And(var left, var right) => Join(left, "&", right),
         ObjectFilter.Or(var left, var right) => Join(left, "|", right),

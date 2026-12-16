@@ -1,0 +1,4 @@
+card	line	proved by	text
+Reputable Merchant	hash	dc446b24f3bbabcb	
+Reputable Merchant	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2/W}{2/B}{2/G} Creature — Human Citizen 2/2
+Reputable Merchant	1	family:put-counters-on-target(enters-or-dies;+1/+1;1;target creature you control)	When this creature enters or dies, put a +1/+1 counter on target creature you control.

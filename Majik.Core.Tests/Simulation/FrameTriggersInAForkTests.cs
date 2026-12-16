@@ -59,6 +59,12 @@ public sealed class FrameTriggersInAForkTests
         // CR 603.6c, 603.10a, 700.4
         ["DiesSelf"] = new(new TriggerDef.DiesSelf(), new EffectDef.Draw(new QuantityDef.Fixed(1)),
             (game, bearer) => { Kill(game, bearer); return Task.CompletedTask; }),
+        // CR 603.6a, 603.6c, 603.10a, 700.4: the entering half; the dying half is in OtherHalves.
+        ["EntersOrDiesSelf"] = new(new TriggerDef.EntersOrDiesSelf(), new EffectDef.GainLife(new QuantityDef.Fixed(3)),
+            (game, bearer) => { game.Enter(game.Alice, bearer); return Task.CompletedTask; }, Placed: false),
+        // CR 603.2, 508.3a: the attacking half; the entering half is in OtherHalves.
+        ["EntersOrAttacksSelf"] = new(new TriggerDef.EntersOrAttacksSelf(), Pump(2, 0),
+            (game, bearer) => Evaluate(game, new CreatureAttacksEvent(bearer, game.Bob))),
         // CR 508.3a
         ["AttacksSelf"] = new(new TriggerDef.AttacksSelf(), Pump(2, 0),
             (game, bearer) => Evaluate(game, new CreatureAttacksEvent(bearer, game.Bob))),
@@ -75,6 +81,23 @@ public sealed class FrameTriggersInAForkTests
         ["YourStep"] = new(new TriggerDef.YourStep(StepStateType.Upkeep), new EffectDef.GainLife(new QuantityDef.Fixed(2)),
             (game, _) => Evaluate(game, new StepStartedEvent(StepStateType.Upkeep, game.Alice))),
     };
+
+    /// <summary>The event of a two-event trigger that <see cref="Shapes"/> does not fire: each half is carried alone.</summary>
+    private static readonly Dictionary<string, Shape> OtherHalves = new(StringComparer.Ordinal)
+    {
+        // CR 603.6c, 603.10a, 700.4
+        ["EntersOrDiesSelf"] = new(new TriggerDef.EntersOrDiesSelf(), new EffectDef.Draw(new QuantityDef.Fixed(1)),
+            (game, bearer) => { Kill(game, bearer); return Task.CompletedTask; }),
+        // CR 603.6a, 603.2
+        ["EntersOrAttacksSelf"] = new(new TriggerDef.EntersOrAttacksSelf(), new EffectDef.GainLife(new QuantityDef.Fixed(3)),
+            (game, bearer) => { game.Enter(game.Alice, bearer); return Task.CompletedTask; }, Placed: false),
+    };
+
+    public static IEnumerable<object[]> OtherHalfCases() =>
+        from name in OtherHalves.Keys
+        from stacked in new[] { false, true }
+        from supplied in new[] { false, true }
+        select new object[] { name, stacked, supplied };
 
     public static IEnumerable<object[]> Cases() =>
         from name in Shapes.Keys
@@ -128,12 +151,18 @@ public sealed class FrameTriggersInAForkTests
 
     [Theory]
     [MemberData(nameof(Cases))]
-    public async Task EveryFrameShape_IsCarriedWhileItWaitsAndWhileItIsStacked_AndResolvesInTheCopyOnly(
-        string name, bool stacked, bool supplied)
+    public Task EveryFrameShape_IsCarriedWhileItWaitsAndWhileItIsStacked_AndResolvesInTheCopyOnly(
+        string name, bool stacked, bool supplied) => CarriedAsync(name, Shapes[name], stacked, supplied);
+
+    [Theory] // Each of the two events of "enters or dies" and "enters or attacks" is carried on its own.
+    [MemberData(nameof(OtherHalfCases))]
+    public Task TheOtherHalfOfATwoEventTrigger_IsCarriedToo(string name, bool stacked, bool supplied) =>
+        CarriedAsync(name, OtherHalves[name], stacked, supplied);
+
+    private static async Task CarriedAsync(string name, Shape shape, bool stacked, bool supplied)
     {
         using var live = Game();
         live.SetTurn(live.Alice);
-        var shape = Shapes[name];
         var bearer = Bearer(live.Alice, shape.When, shape.Effect);
         if (shape.Placed) live.Place(live.Alice, bearer);
         await shape.Fire(live, bearer);
@@ -338,18 +367,29 @@ public sealed class FrameTriggersInAForkTests
         PowerOf(live.Game, victim).Should().Be(2);
     }
 
-    [Theory] // #6150: a targeted EntersSelf frame that puts a counter on the chosen creature.
-    [InlineData(false, false)]
-    [InlineData(false, true)]
-    [InlineData(true, false)]
-    [InlineData(true, true)]
-    public async Task EntryCounter_ChoosesOnlyWhileWaitingAndResolvesOnTheCopiesOwnTarget(bool stacked, bool supplied)
+    public static IEnumerable<object[]> CounterEvents() =>
+        from pair in new[] { ("Bond Beetle", "enters"), ("Seven-Tail Mentor", "enters"), ("Seven-Tail Mentor", "dies"),
+            ("Haazda Vigilante", "enters"), ("Haazda Vigilante", "attacks") }
+        from stacked in new[] { false, true }
+        from supplied in new[] { false, true }
+        select new object[] { pair.Item1, pair.Item2, stacked, supplied };
+
+    [Theory] // CR 603.3d, 400.7. Both events of a printed line keep their own chosen target.
+    [MemberData(nameof(CounterEvents))]
+    public async Task EntryCounter_ChoosesOnlyWhileWaitingAndResolvesOnTheCopiesOwnTarget(
+        string name, string occurrence, bool stacked, bool supplied)
     {
         using var live = Game();
-        var bears = (Permanent)live.Place(live.Bob, "Grizzly Bears");
-        var other = (Permanent)live.Place(live.Carol, "Hill Giant");
+        var bears = (Permanent)live.Place(name == "Bond Beetle" ? live.Bob : live.Alice, "Grizzly Bears");
+        var other = (Permanent)live.Place(name == "Bond Beetle" ? live.Carol : live.Alice, "Llanowar Elves");
         live.Script(live.Alice).QueueTargets([bears]);
-        live.Enter(live.Alice, "Bond Beetle");
+        if (occurrence == "enters") live.Enter(live.Alice, name);
+        else
+        {
+            var source = (Permanent)live.Place(live.Alice, name);
+            if (occurrence == "dies") Kill(live, source);
+            else await Evaluate(live, new CreatureAttacksEvent(source, live.Bob));
+        }
         var firing = Assert.IsType<TriggeredAbility>(live.Services.Triggers.WaitingOrDelayed.Single());
         firing.Program.Should().BeOfType<TriggerProgram.FrameProgram>();
         if (stacked) await StackAsync(live);
