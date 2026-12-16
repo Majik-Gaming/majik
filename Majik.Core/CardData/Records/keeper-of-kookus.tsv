@@ -1,0 +1,4 @@
+card	line	proved by	text
+Keeper of Kookus	hash	a6127236d8281e40	
+Keeper of Kookus	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{R} Creature — Goblin 1/1
+Keeper of Kookus	1	family:self-keyword-grant({R};Protection from red)	{R}: This creature gains protection from red until end of turn.

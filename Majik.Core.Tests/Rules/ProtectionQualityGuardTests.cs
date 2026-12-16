@@ -150,6 +150,11 @@ public sealed class ProtectionQualityGuardTests
         @"HasProtectionFrom\w*\s*\(|OfType<\s*(?:[\w.]+\.)?ProtectionAbility\s*>|\b(?:is|as)\s+(?:[\w.]+\.)?ProtectionAbility\b|\.Qualities\b|""Protection from |\bProtectionQuality\s*\.\s*Parse",
         RegexOptions.Compiled);
 
+    /// <summary>A definition that grants protection as data ("gains protection from red"): it names
+    /// the quality it gives and asks nobody whether an object is protected.</summary>
+    private static readonly Regex ProtectionGrantedAsData = new(
+        @"\bEffectDef\.Grant\([^()""]*""Protection from [^""]*""\)", RegexOptions.Compiled);
+
     /// <summary>The files that may read protection, with why. Exact: a file
     /// leaves when it no longer reads. Everything else asks
     /// <see cref="Protection.IsProtectedFrom"/>.</summary>
@@ -174,7 +179,8 @@ public sealed class ProtectionQualityGuardTests
         {
             var rel = Path.GetRelativePath(root, file).Replace('\\', '/');
             if (rel.StartsWith("obj/", StringComparison.Ordinal) || rel.StartsWith("bin/", StringComparison.Ordinal)) continue;
-            if (ProtectionRead.IsMatch(StripComments(File.ReadAllText(file)))) readers.Add(rel);
+            var code = ProtectionGrantedAsData.Replace(StripComments(File.ReadAllText(file)), string.Empty);
+            if (ProtectionRead.IsMatch(code)) readers.Add(rel);
         }
         readers.Except(MayReadProtection.Keys).Should().BeEmpty(
             "targeting, blocking, attachment and damage ask Protection.IsProtectedFrom; nothing else reads protection (CR 702.16, #3892)");
