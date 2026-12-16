@@ -1156,7 +1156,7 @@ public sealed class TurnDriver
 
                     // CR 601.3e — a face an effect says can't be cast is
                     // refused before the card in hand is swapped for it.
-                    if (Majik.Core.Rules.ActionValidator.WhyCantBeginToCast(castCard, actor, chosenFace.SpellFace(actor)) is { } whyBack)
+                    if (Majik.Core.Rules.ActionValidator.WhyCantBeginToCast(castCard, actor, chosenFace.SpellFace) is { } whyBack)
                     {
                         _agents[actor].NotifyActionReversed(whyBack);
                         return false;
