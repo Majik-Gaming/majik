@@ -1,0 +1,5 @@
+card	line	proved by	text
+Atarka Monument	hash	d99b73ca2b6dfd45	
+Atarka Monument	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3} Artifact
+Atarka Monument	1	family:tap-for-mana(R or G)	{T}: Add {R} or {G}.
+Atarka Monument	2	family:artifact-animation({4}{R}{G}: This artifact becomes a 4/4 red and green Dragon artifact creature with flying until end of turn)	{4}{R}{G}: This artifact becomes a 4/4 red and green Dragon artifact creature with flying until end of turn.

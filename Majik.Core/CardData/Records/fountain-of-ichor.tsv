@@ -1,0 +1,5 @@
+card	line	proved by	text
+Fountain of Ichor	hash	65e2ee6f83d8695c	
+Fountain of Ichor	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3} Artifact
+Fountain of Ichor	1	family:tap-for-mana(any color)	{T}: Add one mana of any color.
+Fountain of Ichor	2	family:artifact-animation({3}: This artifact becomes a 3/3 Dinosaur artifact creature until end of turn)	{3}: This artifact becomes a 3/3 Dinosaur artifact creature until end of turn.

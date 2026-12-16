@@ -1,0 +1,5 @@
+card	line	proved by	text
+Gruul Keyrune	hash	5704c77f92a46885	
+Gruul Keyrune	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3} Artifact
+Gruul Keyrune	1	family:tap-for-mana(R or G)	{T}: Add {R} or {G}.
+Gruul Keyrune	2	family:artifact-animation({R}{G}: This artifact becomes a 3/2 red and green Beast artifact creature with trample until end of turn)	{R}{G}: This artifact becomes a 3/2 red and green Beast artifact creature with trample until end of turn.
