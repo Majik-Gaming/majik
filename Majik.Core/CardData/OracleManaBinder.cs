@@ -34,13 +34,12 @@ public static class OracleManaBinder
 
     // "This Saga gains" (Urza's Saga), "this creature has", "As long as this
     // creature is modified, it has", "(This land isn't a spell, … it has"
-    // (Dryad Arbor), "this artifact enter as a copy …, it has". Those gained
-    // under a condition are bound without it (#5039).
+    // (Dryad Arbor). Those gained under a condition are bound without it (#5039).
+    // "Enter as a copy …, except it has" is the copy's (CR 707.9a, EntersAsCopyBinder).
     private static readonly Regex GivenToThisCardRegex = new(
         @"(?:\bthis (?:Saga|creature|land|artifact|enchantment) (?:gains|has)"
         + @"|\bthis creature is \w+, it has"
-        + @"|\bThis land isn't a spell[^""()]*\bit has"
-        + @"|\bthis \w+ enter as a copy [^""]*\bit has)(?: \w+ and)?\s*$",
+        + @"|\bThis land isn't a spell[^""()]*\bit has)(?: \w+ and)?\s*$",
         RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 
     // #3949 — a mana ability whose cost is mana and {T}: "{R/G}, {T}: Add

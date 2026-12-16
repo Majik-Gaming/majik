@@ -1332,7 +1332,10 @@ public sealed class TurnDriver
             {
                 ChoiceRequest Request() => new(ChoiceKind.PickOne, $"Choose a mana ability of {ma.Source.Name}", 1, 1,
                     ma.NamesSameObject ? alternatives.Where(a => manaActivator.CanActivateManaAbility(a, actor))
-                        .Select(a => new ManaAbilityChoice(ma.Source, a)).ToArray() : []);
+                        .Select(a => new ManaAbilityChoice(ma.Source, a))
+                        // Two of one kind that only tap the source (two Chromatic Lanterns) read and act the same.
+                        .DistinctBy(c => c.Ability is { CostOnlyTaps: true, SpendRestriction: null, Rider: null }
+                            ? c.ToString() : (object)c.Ability).ToArray() : []);
 
                 var request = Request();
                 if (request.Candidates.Count == 0) return false;

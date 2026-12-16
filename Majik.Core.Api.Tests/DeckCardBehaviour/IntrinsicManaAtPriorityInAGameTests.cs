@@ -8,8 +8,10 @@ using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Effects;
 using Majik.Core.Events;
+using Majik.Core.Game.Offering;
 using Majik.Core.Layers;
 using Majik.Core.Payments;
+using Majik.Core.Players.Agents;
 using Majik.Core.Services;
 using Majik.Core.StateMachine;
 using Majik.TestSupport;
@@ -503,6 +505,271 @@ public sealed class IntrinsicManaAtPriorityInAGameTests
         floated.Alice.LifeTotal.Should().Be(20);
         floated.LiveStack.Count.Should().Be(0);
     }
+
+    // CR 113.6: a land works on the battlefield. A type it has or gains elsewhere offers nothing.
+    [Theory]
+    [InlineData(ZoneType.Hand)]
+    [InlineData(ZoneType.Library)]
+    [InlineData(ZoneType.Graveyard)]
+    [InlineData(ZoneType.Exile)]
+    public async Task ALandOutsideTheBattlefieldOffersNoIntrinsicMana(ZoneType zone)
+    {
+        using var game = new TestGame();
+        var printed = (Permanent)game.Place(game.Alice, "Steam Vents", zone);
+        var retyped = (Permanent)game.Place(game.Alice, "Wooded Foothills", zone);
+        var inPlay = (Permanent)game.Place(game.Alice, "Wooded Foothills");
+        var layers = game.Services.Effects;
+        foreach (var land in new[] { retyped, inPlay })
+            layers.Register(TypeEffects.AddSubtype(land, CardSubtype.Mountain));
+
+        Offered(game, game.Alice).Should().Equal(inPlay.InstanceId);
+        var red = EffectiveManaAbilities.BuildBasicMana(retyped, game.Alice, CardSubtype.Mountain);
+        foreach (var (land, ability) in new[] { (retyped, (IManaAbility)red), (printed, printed.Abilities.OfType<IManaAbility>().First()) })
+        {
+            (await game.ActAsync(game.Alice, new PriorityAction.ActivateManaAbility(land, ability))).Should().BeFalse();
+            Payment.ManaSources(game.Alice).Should().NotContain(land);
+        }
+        game.Alice.ManaPool.Total.Should().Be(0);
+    }
+
+    // CR 305.7: a type-setting effect leaves abilities other effects granted. CR 613.1f: one that removes all
+    // abilities takes the intrinsic ones too, in the offer, the colours and the payment.
+    [Fact]
+    public async Task AGrantedAbilitySurvivesMoonAndLosingAllAbilitiesLeavesNothing()
+    {
+        var t = LiveTable.Create(new Seat(Battlefield: ["Steam Vents", "Chromatic Lantern"]), new Seat(Battlefield: ["Blood Moon"]));
+        var vents = (Permanent)t.In(t.Alice, ZoneType.Battlefield, "Steam Vents");
+        var layers = t.Facade.ContinuousEffects;
+        DefinedEffect? loss = null;
+        var step = 0;
+        await t.RunAsync(prompt =>
+        {
+            if (!t.AliceTurn || !t.IsMain) return null;
+            switch (step++)
+            {
+                case 0:
+                    Colors(t, vents).Should().Be("WUBRG");
+                    Payment.AbilitiesOf(vents, layers).Count(a => a is ManaAbility { GivenBy: CardSubtype.Mountain }).Should().Be(1);
+                    Payment.AbilitiesOf(vents, layers).Should().HaveCount(6, "one for Mountain and the Lantern's five");
+                    using (t.Facade.Game.EnterScope()) loss = AbilityEffects.LoseAll(vents); // CR 613.7: later than the Lantern
+                    layers.Register(loss);
+                    Payment.AbilitiesOf(vents, layers).Should().BeEmpty();
+                    t.Facade.SubmitAsync(new ActivateManaAbilityCommand(vents.InstanceId, "R") { PlayerId = prompt.PlayerId })
+                        .IsFaulted.Should().BeTrue();
+                    return null;
+                case 1:
+                    ManaRefs(prompt, vents).Should().BeEmpty();
+                    Colors(t, vents).Should().BeEmpty();
+                    layers.Unregister(loss!);
+                    return null;
+                case 2:
+                    ManaRefs(prompt, vents).Should().ContainSingle();
+                    return new ActivateManaAbilityCommand(vents.InstanceId, "G");
+                case 3:
+                    t.Alice.ManaPool.Green.Should().Be(1, "the Lantern's ability is not from the land's rules text");
+                    return null;
+                default: return null;
+            }
+        }, maxTurns: 3);
+        t.Problems.Should().BeEmpty();
+        step.Should().BeGreaterThan(3);
+    }
+
+    // CR 305.6-7: the real source of the type leaves while the offer is open, then a type-setting effect comes and goes.
+    [Fact]
+    public async Task RemovingUrborgWithdrawsTheHeldColourAndEveryOtherAbilityStays()
+    {
+        var t = LiveTable.Create(new Seat(
+            Hand: ["Urborg, Tomb of Yawgmoth"], Battlefield: ["Swamp", "Forest", "Mutavault"]), new Seat());
+        Permanent On(string name) => (Permanent)t.In(t.Alice, ZoneType.Battlefield, name);
+        var (urborg, swamp, forest, mutavault) = ((Permanent)t.In(t.Alice, ZoneType.Hand, "Urborg, Tomb of Yawgmoth"), On("Swamp"), On("Forest"), On("Mutavault"));
+        var layers = t.Facade.ContinuousEffects;
+        var islands = TypeEffects.SetLandTypes(forest, Selector.Source, [CardSubtype.Island]);
+        string Made(Permanent land) => string.Concat(Payment.AbilitiesOf(land, layers).Select(a => a.ManaGenerated.ToString()));
+        var step = 0;
+        await t.RunAsync(prompt =>
+        {
+            if (!t.AliceTurn || !t.IsMain) return null;
+            switch (step++)
+            {
+                case 0:
+                    return new PlayLandCommand(urborg.InstanceId);
+                case 1:
+                    (Made(urborg), Made(swamp), Made(forest), Made(mutavault)).Should().Be(("B", "B", "GB", "CB"));
+                    t.Facade.Zones.MoveCard(urborg, ZoneType.Battlefield, ZoneType.Graveyard);
+                    t.Facade.SubmitAsync(new ActivateManaAbilityCommand(forest.InstanceId, "B") { PlayerId = prompt.PlayerId })
+                        .IsFaulted.Should().BeTrue("the Swamp type is gone");
+                    t.Facade.SubmitAsync(new ActivateManaAbilityCommand(urborg.InstanceId, "B") { PlayerId = prompt.PlayerId })
+                        .IsFaulted.Should().BeTrue("Urborg is in the graveyard");
+                    (Made(swamp), Made(forest), Made(mutavault)).Should().Be(("B", "G", "C"));
+                    return new ActivateManaAbilityCommand(mutavault.InstanceId, "");
+                case 2:
+                    t.Alice.ManaPool.Total.Should().Be(1);
+                    layers.Register(islands);
+                    Made(forest).Should().Be("U");
+                    layers.Unregister(islands);
+                    Made(forest).Should().Be("G");
+                    return new ActivateManaAbilityCommand(forest.InstanceId, "G");
+                case 3:
+                    t.StackCount.Should().Be(0);
+                    prompt.PlayerId.Should().Be(t.Alice.Id, "CR 117.3c: she keeps priority");
+                    (t.Alice.ManaPool.Green, t.Alice.ManaPool.Total).Should().Be((1, 2));
+                    ManaRefs(prompt, swamp).Should().ContainSingle();
+                    return null;
+                default: return null;
+            }
+        });
+        t.Problems.Should().BeEmpty();
+        step.Should().BeGreaterThan(3);
+    }
+
+    // CR 602.2, 605.3a: at three seats a derived ability belongs to whoever controls the land now.
+    [Fact]
+    public async Task AControlChangeMovesADerivedAbilityToTheNewController()
+    {
+        using var game = new TestGame(carol: new());
+        var fetch = (Permanent)game.Place(game.Alice, "Wooded Foothills");
+        game.Enter(game.Bob, "Blood Moon");
+        var held = EffectiveManaAbilities.For(fetch, game.Services.Effects).Single();
+        Offered(game, game.Alice).Should().Equal(fetch.InstanceId);
+
+        game.Services.Effects.Register(ControlEffects.Gain(fetch, game.Carol));
+
+        Offered(game, game.Alice).Should().BeEmpty();
+        Offered(game, game.Bob).Should().BeEmpty();
+        Offered(game, game.Carol).Should().Equal(fetch.InstanceId);
+        PriorityKinds.Build(game.Context(game.Alice)).Should().NotContain(typeof(ActivateManaAbilityCommand));
+        PriorityKinds.Build(game.Context(game.Carol)).Should().Contain(typeof(ActivateManaAbilityCommand));
+        (await game.ActAsync(game.Alice, new PriorityAction.ActivateManaAbility(fetch, held))).Should().BeFalse();
+        (await game.ActAsync(game.Bob, new PriorityAction.ActivateManaAbility(fetch, held))).Should().BeFalse();
+        (await game.ActAsync(game.Carol, new PriorityAction.ActivateManaAbility(fetch, held))).Should().BeTrue();
+        (game.Alice.ManaPool.Total, game.Bob.ManaPool.Total, game.Carol.ManaPool.Red).Should().Be((0, 0, 1));
+    }
+
+    // CR 302.6: a land that becomes a creature needs control since the turn began, which an older one has.
+    // CR 107.5, 602.5: a tapped land, or one whose printed ability can't be activated now, offers less.
+    [Fact]
+    public async Task AnOlderAnimatedLandWorksAndATappedOrUnusableOptionIsNotOffered()
+    {
+        using var game = new TestGame();
+        var forest = (Permanent)game.Place(game.Alice, "Forest");
+        forest.ClearSummoningSickness();
+        TypeEffects.RegisterLandAnimation(game.Services.Effects, forest, null, 2, 2, false);
+        var opal = (Permanent)game.Place(game.Alice, "Mox Opal");
+        game.Services.Effects.Register(new DefinedEffect(ContinuousEffectDef.Of(Selector.Source, new LayerPart.Type(
+            TypeChange.Add(types: [CardType.Land], subtypes: [CardSubtype.Mountain]))), Layer.Type, opal));
+
+        Offered(game, game.Alice).Should().BeEquivalentTo([forest.InstanceId, opal.InstanceId]);
+        EffectiveManaAbilities.For(opal, game.Services.Effects).Should().HaveCount(6, "the Opal's five and the Mountain's");
+        new OfferDryRun(game.Context(game.Alice), null).ImmediateMana(opal)
+            .Should().ContainSingle("without metalcraft only the Mountain type makes mana")
+            .Which.Should().BeOfType<ManaAbility>().Which.GivenBy.Should().Be(CardSubtype.Mountain);
+
+        var green = EffectiveManaAbilities.For(forest, game.Services.Effects).Single();
+        (await game.ActAsync(game.Alice, new PriorityAction.ActivateManaAbility(forest, green))).Should().BeTrue();
+        Offered(game, game.Alice).Should().Equal(opal.InstanceId);
+        (await game.ActAsync(game.Alice, new PriorityAction.ActivateManaAbility(forest, green))).Should().BeFalse();
+        game.Alice.ManaPool.Green.Should().Be(1);
+    }
+
+    // Two Lanterns give the land two {W} abilities that read and act the same, so there is nothing to ask.
+    // Its own Forest ability stays a separate choice for {G}.
+    [Theory]
+    [InlineData("W", 0)]
+    [InlineData("G", 2)]
+    public async Task AbilitiesThatReadAndActTheSameAreOneOption(string colour, int options)
+    {
+        var t = LiveTable.Create(new Seat(Battlefield: ["Forest", "Chromatic Lantern", "Chromatic Lantern"]), new Seat());
+        var forest = (Permanent)t.In(t.Alice, ZoneType.Battlefield, "Forest");
+        var asked = 0;
+        t.ChoiceAnswer = p =>
+        {
+            asked = p.ChoiceOptions!.Count;
+            return new ChoiceCommand(p.ChoiceView!.Kind, [p.ChoiceOptions[0].Id]);
+        };
+        await t.RunAsync(t.InMain(() => new ActivateManaAbilityCommand(forest.InstanceId, colour)));
+        t.Problems.Should().BeEmpty();
+        forest.IsTapped.Should().BeTrue();
+        asked.Should().Be(options);
+    }
+
+    // CR 614: the Sphere caps the printed two mana and leaves the one a type gives.
+    [Fact]
+    public async Task DampingSphereCapsThePrintedAbilityOnly()
+    {
+        using var game = new TestGame();
+        var chamber = (Permanent)game.Place(game.Alice, "Simic Growth Chamber");
+        game.Enter(game.Alice, "Urborg, Tomb of Yawgmoth");
+        game.Enter(game.Bob, "Damping Sphere");
+        var abilities = EffectiveManaAbilities.For(chamber, game.Services.Effects);
+        abilities.Select(a => a.ManaGenerated.ToString()).Should().HaveCount(2);
+
+        (await game.ActAsync(game.Alice, new PriorityAction.ActivateManaAbility(chamber, abilities[0]))).Should().BeTrue();
+        (game.Alice.ManaPool.Colorless, game.Alice.ManaPool.Total).Should().Be((1, 1));
+        chamber.Untap();
+        (await game.ActAsync(game.Alice, new PriorityAction.ActivateManaAbility(chamber, abilities[1]))).Should().BeTrue();
+        (game.Alice.ManaPool.Black, game.Alice.ManaPool.Total).Should().Be((1, 2));
+    }
+
+    // CR 707.2, 707.9a-b: a copy has the copied mana abilities and the one its copy effect adds, and so
+    // has a copy of it, card or token.
+    [Theory]
+    [InlineData("Llanowar Elves", "GU")]
+    [InlineData("Grizzly Bears", "U")]
+    [InlineData(null, "U")]
+    public async Task AnExceptionThatAddsAManaAbilityStaysOnTheCopy(string? donor, string made)
+    {
+        using var game = new TestGame();
+        string Made(Permanent p) => string.Concat(EffectiveManaAbilities.For(p, game.Services.Effects).Select(a => a.ManaGenerated.ToString()).Order());
+        var original = donor is null
+            ? Majik.Core.Tokens.TokenFactory.CreateOnBattlefield(new("Bear", 2, 2, [CardSubtype.Bear]), game.Bob, game.Services.Zones)
+            : (Permanent)game.Place(game.Bob, donor);
+        game.Script(game.Alice).QueueFromPile(original);
+        var effigy = (Permanent)await game.EnterAsync(game.Alice, "Machine God's Effigy");
+        effigy.GetEffectiveName().Should().Be(donor ?? "Bear");
+        Made(effigy).Should().Be(made);
+
+        game.Script(game.Alice).QueueFromPile(effigy);
+        var steel = (Permanent)await game.EnterAsync(game.Alice, "Sculpting Steel");
+        Made(steel).Should().Be(made, "the exception is part of the copiable values");
+        var token = Majik.Core.Tokens.TokenFactory.CreateCopies(steel, game.Alice).Single();
+        Made(token).Should().Be(made);
+        Offered(game, game.Alice).Should().BeEquivalentTo([effigy.InstanceId, steel.InstanceId, token.InstanceId]);
+
+        var blue = EffectiveManaAbilities.For(token, game.Services.Effects).Single(a => a.ManaGenerated.ToString() == "U");
+        (await game.ActAsync(game.Alice, new PriorityAction.ActivateManaAbility(token, blue))).Should().BeTrue();
+        (token.IsTapped, effigy.IsTapped, game.Alice.ManaPool.Blue).Should().Be((true, false, 1));
+    }
+
+    [Fact]
+    public async Task ACopierThatCopiesNothingHasOnlyItsPrintedManaAbility()
+    {
+        using var game = new TestGame();
+        var effigy = (Permanent)await game.EnterAsync(game.Alice, "Machine God's Effigy");
+        EffectiveManaAbilities.For(effigy, game.Services.Effects)
+            .Should().ContainSingle("the quoted one is the copy's").Which.ManaGenerated.ToString().Should().Be("U");
+    }
+
+    // CR 707.2, 613.1f: the copy loses its own printed ability while a granted one stays, and gets its own back.
+    [Fact]
+    public void ACopyKeepsAGrantAndGetsItsOwnManaBackWhenTheCopyEnds()
+    {
+        using var game = new TestGame();
+        var mutavault = (Permanent)game.Place(game.Alice, "Mutavault");
+        var island = (Permanent)game.Place(game.Alice, "Island");
+        game.Enter(game.Alice, "Chromatic Lantern");
+        var layers = game.Services.Effects;
+        string Made() => string.Concat(EffectiveManaAbilities.For(mutavault, layers).Select(a => a.ManaGenerated.ToString()).Order());
+        Made().Should().Be("BCGRUW");
+        CopyEffects.RegisterCopy(layers, mutavault, island, expiresAtEndOfTurn: true);
+        Made().Should().Be("BGRUUW");
+        layers.ExpireEndOfTurn();
+        Made().Should().Be("BCGRUW");
+    }
+
+    private static IEnumerable<Guid> Offered(TestGame game, Majik.Core.Players.Player player) =>
+        PriorityLegalActions.Build(game.Context(player)).ActivatableAbilities
+            .Where(a => a.Kind == PriorityLegalActions.ManaKind).Select(a => a.PermanentInstanceId);
 
     private static DefinedEffect RemoveType(Permanent source, CardSubtype type, bool removeLand) =>
         new(ContinuousEffectDef.Of(Selector.Source, new LayerPart.Type(removeLand
