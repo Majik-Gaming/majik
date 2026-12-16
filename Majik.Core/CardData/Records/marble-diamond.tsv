@@ -1,0 +1,5 @@
+card	line	proved by	text
+Marble Diamond	hash	d4c4baf0dff1c050	
+Marble Diamond	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2} Artifact
+Marble Diamond	1	family:enters-tapped(this)	This artifact enters tapped.
+Marble Diamond	2	family:tap-for-mana(W)	{T}: Add {W}.
