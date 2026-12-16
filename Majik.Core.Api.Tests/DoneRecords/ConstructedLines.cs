@@ -28,7 +28,7 @@ internal static class ConstructedLines
 
     internal static IReadOnlyList<string> Check(CardEntity row, Card card, CardRecord record,
         IReadOnlyList<ActivatedAbility>? retained = null, CardEntity? canonical = null,
-        Action<PrintedLine, CardRecordLine, int>? compared = null)
+        Action<PrintedLine, CardRecordLine, int, ReplayLine>? compared = null, ICollection<IAbility>? consumed = null)
     {
         var problems = new List<string>();
         var lines = PrintedLines.Of(row);
@@ -94,13 +94,14 @@ internal static class ConstructedLines
                     for (var i = 0; i < activations.Length; i++)
                     {
                         var expected = activations[i];
-                        if (Match(installed, face, paragraph, line.Section, expected) is { } difference)
+                        if (Match(installed, face, paragraph, line.Section, expected, consumed) is { } difference)
                             Report(line, citation, $"activation {i + 1}: {difference}; expected {expected}");
                     }
                 }
                 if (!matched) Report(line, citation, "citation does not read this printed occurrence");
             }
-            compared?.Invoke(line, claim, proved?.Count ?? 0);
+            compared?.Invoke(line, claim, proved?.Count ?? 0,
+                new ReplayLine(line.Number, line.RecordText, Math.Max(face, 0), paragraph, claim.ProvedBy));
         }
         return problems;
 
@@ -131,7 +132,8 @@ internal static class ConstructedLines
     }
 
     internal static string? Match(Dictionary<ActivationSlot, Queue<ActivatedAbility>> installed,
-        int face, FaceParagraph paragraph, LineSection section, ActivatedAbilityDef expected)
+        int face, FaceParagraph paragraph, LineSection section, ActivatedAbilityDef expected,
+        ICollection<IAbility>? consumed = null)
     {
         SectionGate? gate;
         switch (section.Kind)
@@ -149,8 +151,8 @@ internal static class ConstructedLines
                 return $"no activation registration can establish the {section} gate";
         }
         var key = new ActivationSlot(face, gate, paragraph, Semantic(expected));
-        var found = Consume(installed, key, out var difference)
-            || Consume(installed, key with { Paragraph = null }, out difference, difference);
+        var found = Consume(installed, key, consumed, out var difference)
+            || Consume(installed, key with { Paragraph = null }, consumed, out difference, difference);
         return found ? null : difference ?? "missing installed occurrence";
     }
 
@@ -169,16 +171,9 @@ internal static class ConstructedLines
     internal static Dictionary<ActivationSlot, Queue<ActivatedAbility>> Index(Card card, IReadOnlyList<ActivatedAbility>? retained = null)
     {
         var slots = new Dictionary<ActivationSlot, Queue<ActivatedAbility>>();
-        var seen = new HashSet<IAbility>(ReferenceEqualityComparer.Instance);
-        foreach (var registration in (IReadOnlyList<IAbility>?)retained ?? card.AbilitiesOfEveryFace)
+        foreach (var (registration, ability, grant) in Own(card, (IReadOnlyList<IAbility>?)retained ?? card.AbilitiesOfEveryFace))
         {
-            var grant = registration as ConditionalSelfGrant;
-            var ability = (grant?.Ability ?? registration) as ActivatedAbility;
-            if (ability is null || !ReferenceEquals(ability.Source, card) || !ReferenceEquals(ability.Controller, card.Owner)
-                || ability.GrantedFrom is not null || ability.ActivatedFromId is not null
-                || !seen.Add(ability) || ability.RequiresAttachment != (grant is not null)
-                || InstalledActivation.DefinitionOf(ability) is not { } operation) continue;
-            if (grant is not null && !Keywords.SpeedRules.IsMaxSpeedGrant(grant)) continue;
+            if (InstalledActivation.DefinitionOf(ability) is not { } operation) continue;
             if (grant is not null && !operation.MaxSpeed) operation = operation with { MaxSpeed = true };
             if (operation.MaxSpeed != (grant is not null)) continue;
             var face = card.OnPrintedFace(registration, 1, out var paragraph) ? 1 : 0;
@@ -191,15 +186,35 @@ internal static class ConstructedLines
         return slots;
     }
 
+    /// <summary>The activated abilities among <paramref name="registrations"/> that are the card's own: not
+    /// granted, not copied, and behind a grant only where that is its max speed gate.</summary>
+    internal static IEnumerable<(IAbility Registration, ActivatedAbility Ability, ConditionalSelfGrant? Grant)> Own(
+        Card card, IReadOnlyList<IAbility> registrations)
+    {
+        var seen = new HashSet<IAbility>(ReferenceEqualityComparer.Instance);
+        foreach (var registration in registrations)
+        {
+            var grant = registration as ConditionalSelfGrant;
+            var ability = (grant?.Ability ?? registration) as ActivatedAbility;
+            if (ability is null || !ReferenceEquals(ability.Source, card) || !ReferenceEquals(ability.Controller, card.Owner)
+                || ability.GrantedFrom is not null || ability.ActivatedFromId is not null
+                || !seen.Add(ability) || ability.RequiresAttachment != (grant is not null)) continue;
+            if (grant is not null && !Keywords.SpeedRules.IsMaxSpeedGrant(grant)) continue;
+            yield return (registration, ability, grant);
+        }
+    }
+
     private static bool Consume(Dictionary<ActivationSlot, Queue<ActivatedAbility>> installed,
-        ActivationSlot key, out string? difference, string? prior = null)
+        ActivationSlot key, ICollection<IAbility>? consumed, out string? difference, string? prior = null)
     {
         difference = prior;
         if (!installed.TryGetValue(key, out var entries)) return false;
         while (entries.TryDequeue(out var live))
         {
             difference = InstalledActivation.Difference(key.Operation, live);
-            if (difference is null) return true;
+            if (difference is not null) continue;
+            consumed?.Add(live);
+            return true;
         }
         return false;
     }

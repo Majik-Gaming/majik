@@ -70,6 +70,8 @@ public sealed partial class Game
 
     internal Action<ModalResolution>? ObserveModalResolution { get; set; }
 
+    internal IActivationProbe? ActivationProbe { get; set; }
+
     /// <summary>CR 903 — the game's commanders and what is counted for each.
     /// Empty in a game without commanders.</summary>
     public CommanderState Commanders { get; internal init; } = new();

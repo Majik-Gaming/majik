@@ -1,7 +1,9 @@
+using Majik.Core.Abilities;
 using Majik.Core.Api.Tests.DeckValidation;
 using Majik.Core.CardData;
 using Majik.Core.CardText;
 using Majik.Core.Cards;
+using Majik.Core.Definitions;
 using Xunit;
 using Xunit.Abstractions;
 
@@ -14,10 +16,10 @@ public sealed class ConstructedLineGuardTests(ITestOutputHelper output)
 
     /// <summary>The proofs whose activated lines (CR 602.1) have no typed operation to compare yet, and the item
     /// that adds it. A family that stops defining its activation, or a new one that never did, is not here and fails.
+    /// A line only named games prove is not one of them: <see cref="ActivationReplay"/> finds its installation.
     /// Mana and loyalty abilities are counted below and are #6319's.</summary>
     private static readonly Dictionary<string, string> NotComparedYet = new(StringComparer.Ordinal)
     {
-        [NamedGame] = "#6317",
         ["adapt"] = "#6319",
         ["fetch-land"] = "#6319",
         ["pay-and-tap-to-surveil"] = "#6319",
@@ -43,6 +45,8 @@ public sealed class ConstructedLineGuardTests(ITestOutputHelper output)
         var problems = new List<string>();
         var activations = 0;
         var notCompared = new SortedDictionary<string, int>(StringComparer.Ordinal);
+        var replayed = new List<(string Card, List<ReplayLine> Lines,
+            Dictionary<ActivationSite, FaceParagraph?> Sites, HashSet<ActivationSite> Taken)>();
         NamedDeckBuild.Visit(rows, (row, canonical, built, _) =>
         {
             var declared = complete.Contains(row.Name) ? row : canonical;
@@ -56,17 +60,32 @@ public sealed class ConstructedLineGuardTests(ITestOutputHelper output)
                 problems.Add($"{row.Name} ({route}): no constructed card");
                 return;
             }
+            var named = new List<ReplayLine>();
+            var consumed = new HashSet<IAbility>(ReferenceEqualityComparer.Instance);
             if (record is not null)
-                problems.AddRange(ConstructedLines.Check(declared, card, record, canonical: canonical, compared: Count));
+                problems.AddRange(ConstructedLines.Check(declared, card, record, canonical: canonical, compared: Count, consumed: consumed));
             if (current is not null && !SameRecord(record, current))
-                problems.AddRange(ConstructedLines.Check(declared, card, current, canonical: canonical, compared: record is null ? Count : null));
+                problems.AddRange(ConstructedLines.Check(declared, card, current, canonical: canonical,
+                    compared: record is null ? Count : null, consumed: record is null ? consumed : null));
+            if (named.Count > 0 && replayed.All(entry => entry.Card != declared.Name))
+            {
+                var sites = ActivationReplay.Sites(card).ToArray();
+                replayed.Add((declared.Name, named, sites.ToDictionary(s => s.Site, s => s.Paragraph),
+                    sites.Where(s => consumed.Contains(s.Ability)).Select(s => s.Site).ToHashSet()));
+            }
 
-            void Count(PrintedLine line, CardRecordLine claim, int compared)
+            void Count(PrintedLine line, CardRecordLine claim, int compared, ReplayLine occurrence)
             {
                 activations += compared;
                 if (compared > 0) return;
                 var kind = OracleLines.Classify(line.Text, isInstantOrSorcery: false)[0].Kind;
                 if (kind is not (LineKind.Activated or LineKind.Mana or LineKind.Loyalty)) return;
+                // A line only named games prove is replayed below (#6317).
+                if (kind == LineKind.Activated && claim.ProvedBy.All(p => ProofName(p) == NamedGame))
+                {
+                    named.Add(occurrence);
+                    return;
+                }
                 foreach (var proof in claim.ProvedBy.Select(ProofName).Distinct())
                 {
                     if (proof == NamedGame && claim.ProvedBy.Any(p => ProofName(p) != NamedGame)) continue;
@@ -80,6 +99,15 @@ public sealed class ConstructedLineGuardTests(ITestOutputHelper output)
         });
         foreach (var stale in NotComparedYet.Keys.Where(proof => !notCompared.ContainsKey($"{LineKind.Activated}, {proof}")))
             problems.Add($"{stale}: every activated line it proves is compared now; remove it from {nameof(NotComparedYet)}");
+        var replay = new ActivationReplay();
+        var matched = 0;
+        foreach (var (card, lines, sites, taken) in replayed.OrderBy(entry => entry.Card, StringComparer.Ordinal))
+        {
+            var (pairs, unmatched) = replay.Match(card, lines, sites, taken);
+            matched += pairs.Count;
+            problems.AddRange(unmatched);
+        }
+        output.WriteLine($"{matched} activations matched by replay of their named games, {replay.Runs} test case runs");
         foreach (var missing in complete.Except(visited).Order(StringComparer.Ordinal))
             problems.Add($"{missing} line 0: the complete record names a printing outside the current pool");
 

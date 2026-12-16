@@ -19,7 +19,7 @@
 # and a fixture in scripts/covering-tests-fixtures/fixtures.json, in the same pull request.
 #
 # path	project	kind	target	seconds	evidence
-Majik.Core/CardData/**	Majik.Core.Api.Tests	class	DoneRecords.ConstructedLineGuardTests	2.809	#6312: named deck construction must install every claimed typed activation
+Majik.Core/CardData/**	Majik.Core.Api.Tests	class	DoneRecords.ConstructedLineGuardTests	7	#6312: named deck construction must install every claimed typed activation
 Majik.Core/CardText/**	Majik.Core.Api.Tests	class	DoneRecords.ConstructedLineGuardTests	-	#6312: whole-line readers provide activation obligations
 Majik.Core/Definitions/**	Majik.Core.Api.Tests	class	DoneRecords.ConstructedLineGuardTests	-	#6312: frames must realize their activation obligations
 Majik.Core/Abilities/**	Majik.Core.Api.Tests	class	DoneRecords.ConstructedLineGuardTests	-	#6312: compare the live activation fields
@@ -42,6 +42,18 @@ Majik.Core/Definitions/Frames/ActivatedAbilityDef.cs	Majik.Core.Api.Tests	class	
 Majik.Core/CardData/ConstructionAudit.cs	Majik.Core.Api.Tests	class	DoneRecords.ConstructedActivationTests	-	#6312: discarded or replaced JSON effects cannot use the old evidence
 Majik.Core.Api.Tests/DoneRecords/ConstructedLines.cs	Majik.Core.Api.Tests	class	DoneRecords.ConstructedActivationTests	-	#6312: the matcher's deliberate failures
 Majik.Core.Api.Tests/DeckValidation/InstalledActivation.cs	Majik.Core.Api.Tests	class	DoneRecords.ConstructedActivationTests	-	#6312: the matcher's deliberate failures
+Majik.TestSupport/ProofCases.cs	Majik.Core.Api.Tests	class	DoneRecords.ActivationReplayTests	-	#6317: the case runner and the harness hook
+Majik.TestSupport/ProofCases.cs	Majik.Core.Api.Tests	class	DoneRecords.ConstructedLineGuardTests	-	#6317: the guard replays named games through the runner
+Majik.TestSupport/ProofCases.cs	Majik.Core.Api.Tests	class	DoneRecords.CardRecordGuardTests	-	#6317: modal claims are replayed through the same runner
+Majik.TestSupport/ModalProofReplay.cs	Majik.Core.Api.Tests	class	DoneRecords.CardRecordGuardTests	-	#6317: modal claims are replayed through the same runner
+Majik.TestSupport/TestGame.cs	Majik.Core.Api.Tests	class	DoneRecords.ConstructedLineGuardTests	-	#6317: the harness shows its game to a replay
+Majik.Core.Api.Tests/**/*InAGameTests.cs	Majik.Core.Api.Tests	class	DoneRecords.ConstructedLineGuardTests	-	#6317: a cited game is the evidence for its activation
+Majik.Core.Api.Tests/NodePilot/OneOffStubTests.cs	Majik.Core.Api.Tests	class	DoneRecords.ConstructedLineGuardTests	-	#6317: a cited game is the evidence for its activation
+Majik.Core.Api.Tests/DeckCardBehaviour/LiveTable.cs	Majik.Core.Api.Tests	class	DoneRecords.ConstructedLineGuardTests	-	#6317: the harness shows its game to a replay
+Majik.Core.Api.Tests/DoneRecords/ActivationReplay.cs	Majik.Core.Api.Tests	class	DoneRecords.ActivationReplayTests	-	#6317: the replay's deliberate failures
+Majik.Core/Game/ActivationProbe.cs	Majik.Core.Api.Tests	class	DoneRecords.ActivationReplayTests	-	#6317: what a replay observes
+Majik.Core/Game/ActivationProbe.cs	Majik.Core.Api.Tests	class	DoneRecords.ConstructedLineGuardTests	-	#6317: what a replay observes
+Majik.Core/Game/Activating/BecomeActivated.cs	Majik.Core.Api.Tests	class	DoneRecords.ConstructedLineGuardTests	-	#6317: the replay observes the activation here
 @always	Majik.Bot.Tests	class	Decks.SemanticImplementationAuditUnitTests	0.175	source/inventory
 @always	Majik.Bot.Tests	class	FullGameGate.GateAllowListPolicyTests	0.12	source/inventory
 @always	Majik.Bot.Tests	class	FullGameGate.NoChangeAllowListShapeTests	0.076	source/inventory

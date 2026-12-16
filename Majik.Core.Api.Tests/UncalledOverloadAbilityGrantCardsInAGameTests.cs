@@ -440,6 +440,17 @@ public sealed class UncalledOverloadAbilityGrantCardsInAGameTests
 
     [Fact]
     [Validates("Innkeeper's Talent", 2)]
+    public async Task Innkeepers_LevelTwo_IsGainedByPayingG()
+    {
+        using var game = NewGame();
+        var talent = Put(game, game.Alice, "Innkeeper's Talent");
+
+        await LevelTo(game, talent, 2);
+        talent.ClassState!.CurrentLevel.Should().Be(2);
+        game.Alice.ManaPool.IsEmpty.Should().BeTrue("{G} was paid");
+    }
+
+    [Fact]
     [Validates("Innkeeper's Talent", 4)]
     public async Task Innkeepers_LevelUp_IsASorcery_OneLevelAtATime_AndPaid()
     {

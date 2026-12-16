@@ -122,10 +122,10 @@ public sealed class AnnouncedXInAGameTests
         (await game.ActivateAsync(game.Alice, Ability(land))).Should().BeTrue();
         await game.ResolveAsync();
 
-        ((CreatureCharacteristics)game.Services.Effects.Compute(land)).Power.Should().Be(2);
-        ((CreatureCharacteristics)game.Services.Effects.Compute(land)).Toughness.Should().Be(2);
-        var pump = land.EffectiveAbilities.OfType<ActivatedAbility>()
-            .Single(a => Majik.Core.Costs.VariableXCostExpansion.HasVariableX(a.Costs));
+        var animated = game.Services.Effects.Compute(land).Should().BeOfType<CreatureCharacteristics>().Subject;
+        (animated.Power, animated.Toughness).Should().Be((2, 2));
+        var pump = land.EffectiveAbilities.OfType<ActivatedAbility>().Should()
+            .ContainSingle(a => Majik.Core.Costs.VariableXCostExpansion.HasVariableX(a.Costs)).Subject;
         game.Script(game.Alice).QueueX(2);
         (await game.ActivateAsync(game.Alice, pump)).Should().BeTrue();
         await game.ResolveAsync();

@@ -328,7 +328,8 @@ public sealed class UncalledOverloadCardsHToLInAGameTests
         await game.ResolveAsync();
 
         perfect.IsTapped.Should().BeTrue();
-        var token = (Creature)game.Alice.Zones.Battlefield.GetCards().Single(c => c.Name == "Elf Warrior");
+        var token = game.Alice.Zones.Battlefield.GetCards().Should().ContainSingle(c => c.Name == "Elf Warrior")
+            .Which.Should().BeOfType<Creature>().Subject;
         Pt(token).Should().Be((2, 2), "a 1/1 Elf under its own lord");
     }
 
