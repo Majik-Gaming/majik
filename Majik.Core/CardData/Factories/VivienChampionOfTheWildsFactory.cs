@@ -40,7 +40,7 @@ namespace Majik.Core.CardData.Factories;
 ///   <paramref name="targetResolver"/> — the first offered creature gains
 ///   Vigilance + Reach. When the continuous-effects service is wired the grant
 ///   is a controller-keyed <see cref="AbilityEffects.GrantUntilNextTurnOf"/>
-///   that ends precisely at Vivien's controller's next untap step; the
+///   that ends as Vivien's controller's next turn begins; the
 ///   no-service shape build falls back to structural
 ///   <see cref="KeywordAbility"/> markers. No resolver / no target ⇒ no-op
 ///   (loyalty change still applies, CR 606.3).
@@ -138,7 +138,7 @@ public static class VivienChampionOfTheWildsFactory
                 // CR 514.2 — "until your next turn": when the continuous-effects
                 // service is wired, model the duration precisely via the
                 // controller-keyed expiry primitive (Layer 6 keyword grant that
-                // drops at Vivien's controller's next untap step). Falls back to
+                // drops as Vivien's controller's next turn begins). Falls back to
                 // a structural keyword-marker grant when no service is wired
                 // (pure card-shape tests) — the markers persist, matching the
                 // pre-duration posture.

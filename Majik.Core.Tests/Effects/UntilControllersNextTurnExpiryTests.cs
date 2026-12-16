@@ -8,10 +8,10 @@ using Majik.TestSupport;
 using Creature = Majik.Core.Cards.Creature;
 
 /// <summary>
-/// CR 514.2 — "until your next turn" controller-keyed duration. Proves the
+/// CR 611.2a — "until your next turn" controller-keyed duration. Proves the
 /// effect survives the cleanup of the turn it was created on AND the whole
 /// intervening opponent turn, then ends precisely at its controller's next
-/// untap step — the behaviour that distinguishes it from "until end of turn".
+/// turn start — the behaviour that distinguishes it from "until end of turn".
 /// </summary>
 public class UntilControllersNextTurnExpiryTests
 {
@@ -35,7 +35,7 @@ public class UntilControllersNextTurnExpiryTests
     }
 
     [Fact]
-    public async Task Pump_PersistsThroughOpponentTurn_EndsAtControllersNextUntap()
+    public async Task Pump_PersistsThroughOpponentTurn_EndsAtControllersNextTurnStart()
     {
         var (continuous, alice, bob) = BuildGame();
 
@@ -44,7 +44,7 @@ public class UntilControllersNextTurnExpiryTests
         // Alice's turn (T2): Liliana-style "-2/-1 until your next turn".
         // RunTurnAsync fires TurnStartedEvent → continuous.CurrentTurnNumber = 2,
         // so the effect is stamped CreatedOnTurn = 2 inside this turn.
-        // Register the effect as if inside Alice's turn 2 (after the untap step
+        // Register the effect as if inside Alice's turn 2 (after the turn start
         // that already elapsed). Stamp the turn number so the gate matches the
         // live run's TurnStartedEvent.
         continuous.CurrentTurnNumber = 2;
@@ -63,9 +63,9 @@ public class UntilControllersNextTurnExpiryTests
         bear.Power.Should().Be(0, "until-your-next-turn survives the intervening opponent turn");
         bear.Toughness.Should().Be(1);
 
-        // Alice's NEXT turn (T4) — the untap step ends the effect.
+        // Alice's NEXT turn (T4) — the turn start ends the effect.
         await _game.RunTurnAsync(alice, turn: 4);
-        bear.Power.Should().Be(2, "the effect ends at the controller's next untap step");
+        bear.Power.Should().Be(2, "the effect ends at the controller's next turn start");
         bear.Toughness.Should().Be(2);
     }
 
@@ -88,10 +88,10 @@ public class UntilControllersNextTurnExpiryTests
     }
 
     [Fact]
-    public void SameTurnUntap_DoesNotDropEffect()
+    public void SameTurnStart_DoesNotDropEffect()
     {
-        // The controller's untap on the SAME turn the effect was created must
-        // be a no-op (the untap already elapsed before the effect resolved).
+        // The boundary of the SAME turn the effect was created must
+        // be a no-op (creation turn).
         var (continuous, alice, _) = BuildGame();
 
         var bear = _game.Place(alice, new Creature("Bear", "1G", 2, 2));
@@ -100,16 +100,16 @@ public class UntilControllersNextTurnExpiryTests
         continuous.Register(PtEffects.PumpUntilNextTurnOf(bear, -2, -1, alice));
 
         // Same turn number → skip.
-        continuous.ExpireAtControllersNextUntap(alice, turnNumber: 5);
-        bear.Power.Should().Be(0, "the creation turn's untap does not end the effect");
+        continuous.ExpireAtControllersNextTurnStart(alice, turnNumber: 5);
+        bear.Power.Should().Be(0, "the creation turn does not end the effect");
 
         // Controller's NEXT turn → drop.
-        continuous.ExpireAtControllersNextUntap(alice, turnNumber: 7);
-        bear.Power.Should().Be(2, "the controller's next untap ends it");
+        continuous.ExpireAtControllersNextTurnStart(alice, turnNumber: 7);
+        bear.Power.Should().Be(2, "the controller's next turn start ends it");
     }
 
     [Fact]
-    public void OpponentUntap_DoesNotDropEffect()
+    public void OpponentTurnStart_DoesNotDropEffect()
     {
         var (continuous, alice, bob) = BuildGame();
 
@@ -118,9 +118,9 @@ public class UntilControllersNextTurnExpiryTests
         continuous.CurrentTurnNumber = 2;
         continuous.Register(PtEffects.PumpUntilNextTurnOf(bear, -2, -1, alice));
 
-        // Bob's untap (different controller) must not end an Alice-keyed effect.
-        continuous.ExpireAtControllersNextUntap(bob, turnNumber: 3);
-        bear.Power.Should().Be(0, "only the EXPIRY controller's untap ends the effect");
+        // Bob's turn start (different controller) must not end an Alice-keyed effect.
+        continuous.ExpireAtControllersNextTurnStart(bob, turnNumber: 3);
+        bear.Power.Should().Be(0, "only the EXPIRY controller's turn start ends the effect");
     }
 
     [Fact]
@@ -142,13 +142,13 @@ public class UntilControllersNextTurnExpiryTests
         continuous.RegisteredEffects.Should().NotContain(eot, "the control: an end-of-turn effect ends in the cleanup step");
         continuous.RegisteredEffects.Should().Contain(untilNext, "the cleanup step does not end an until-next-turn effect");
 
-        continuous.ExpireAtControllersNextUntap(bob, turnNumber: 2);
-        continuous.RegisteredEffects.Should().Contain(untilNext, "Bob's untap is not Alice's next turn");
+        continuous.ExpireAtControllersNextTurnStart(bob, turnNumber: 2);
+        continuous.RegisteredEffects.Should().Contain(untilNext, "Bob's turn start is not Alice's next turn");
 
-        continuous.ExpireAtControllersNextUntap(alice, turnNumber: 1);
+        continuous.ExpireAtControllersNextTurnStart(alice, turnNumber: 1);
         continuous.RegisteredEffects.Should().Contain(untilNext, "the turn it was created on is not her next turn");
 
-        continuous.ExpireAtControllersNextUntap(alice, turnNumber: 3);
+        continuous.ExpireAtControllersNextTurnStart(alice, turnNumber: 3);
         continuous.RegisteredEffects.Should().NotContain(untilNext);
         torn.Should().Be(2, "each teardown ran once, as its duration ended");
     }

@@ -184,7 +184,7 @@ public sealed class CharacteristicsInAGameTests
             if (p.RequirementsToObey is not > 0) return null;
             var active = t.Facade.Seats.Single(seat => seat.Id == p.PlayerId);
             var services = t.Facade.Services;
-            var request = new AttackRequest(active, CombatDeclarationRules.EligibleAttackers(active, services.Effects),
+            var request = new AttackRequest(active, CombatDeclarationRules.EligibleAttackers(active, t.Facade.Seats, services.Effects),
                 t.Facade.Seats, services.Effects, services.AttackRestrictions);
             return new DeclareAttackersCommand(request.Repair(CombatPlan.None).Attackers.Select(attack =>
                 new AttackerDeclarationDto(attack.Attacker.InstanceId, attack.DefendingPlayerOrPlaneswalker is Player seat

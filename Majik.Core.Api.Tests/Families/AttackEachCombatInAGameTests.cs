@@ -1,3 +1,6 @@
+using Majik.Core.Layers;
+using Majik.Core.Targeting;
+using Majik.Core.Cards.Types;
 using Majik.Bot;
 using Majik.Bot.Combat;
 using Majik.Core.Abilities;
@@ -23,7 +26,7 @@ namespace Majik.Core.Api.Tests.Families;
 public sealed class AttackEachCombatInAGameTests
 {
     internal static AttackRequest Request(TestGame game, Player active) => new(active,
-        CombatDeclarationRules.EligibleAttackers(active, game.Services.Effects), game.Players,
+        CombatDeclarationRules.EligibleAttackers(active, game.Players, game.Services.Effects), game.Players,
         game.Services.Effects, game.Services.AttackRestrictions);
 
     internal static CombatPlan Attack(Permanent card, object defender) => new([new(card, defender)]);
@@ -114,11 +117,13 @@ public sealed class AttackEachCombatInAGameTests
         }
 
         var registry = game.Services.AttackRestrictions;
-        var ban = new CantAttackRestriction((_, defender) => ReferenceEquals(defender, game.Alice));
-        registry.Register(ban);
+        game.Place(game.Alice, "Island");
+        var ban = RuleEffects.ForbidsAttackThisTurn(goblin, AttackedKinds.Player,
+            ObjectFilter.For(PlayerRef.DefendingPlayer, ObjectFilter.YouControlA(ObjectFilter.Is(CardSubtype.Island))));
+        game.Services.Effects.Register(ban);
         Required(Request(game, game.Carol), goblin, game.Bob);
         Assert.NotNull(Request(game, game.Carol).Check(Attack(goblin, game.Alice)));
-        registry.Unregister(ban);
+        game.Services.Effects.Unregister(ban);
 
         var aliceTax = PayPerAttackerRestriction.FlatMana(game.Alice, ManaCost.Parse("{1}"));
         registry.Register(aliceTax);
@@ -359,7 +364,9 @@ public sealed class AttackEachCombatInAGameTests
         var goblin = Table.Of(game).Put("Crazed Goblin");
         game.SetTurn(game.Carol);
         Assert.True(game.Game.Goad(game.Bob, goblin));
-        game.Services.AttackRestrictions.Register(new CantAttackRestriction((_, defender) => ReferenceEquals(defender, game.Alice)));
+        game.Place(game.Alice, "Island");
+        game.Services.Effects.Register(RuleEffects.ForbidsAttackThisTurn(goblin, AttackedKinds.Player,
+            ObjectFilter.For(PlayerRef.DefendingPlayer, ObjectFilter.YouControlA(ObjectFilter.Is(CardSubtype.Island)))));
         var request = Request(game, game.Carol);
         var context = game.Context(game.Carol).Declaring(request);
         var bot = new BotPlayerAgent(game.Carol, new BotConfig("Default", Strategy: "heuristic", RandomSeed: 5927));

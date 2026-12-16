@@ -55,7 +55,7 @@ public class NivixCyclopsFactoryTests
         // CR 702.3b — defender forbids attacking until the cast rider grants it.
         BlockLegality.CanAttack(card, out var reason).Should().BeFalse();
         reason.Should().Contain("defender");
-        card.CanAttackAsThoughItDidntHaveDefenderThisTurn.Should().BeFalse();
+        BlockLegality.DefenderStopsAttack(card).Should().BeTrue();
     }
 
     [Fact]
@@ -78,7 +78,7 @@ public class NivixCyclopsFactoryTests
 
         cyclops.Power.Should().Be(4, "+3/+0 from the cast rider (1 base + 3)");
         cyclops.Toughness.Should().Be(4, "+0 toughness");
-        cyclops.CanAttackAsThoughItDidntHaveDefenderThisTurn.Should().BeTrue(
+        BlockLegality.DefenderStopsAttack(cyclops).Should().BeFalse(
             "the rider grants attacking as though no defender (CR 508.1a)");
         BlockLegality.CanAttack(cyclops, out _).Should().BeTrue(
             "with the grant, the defender creature may attack");
@@ -99,7 +99,7 @@ public class NivixCyclopsFactoryTests
         triggers.PutPendingTriggersOnStack(_alice);
         stack.Pop()!.Resolve();
 
-        cyclops.CanAttackAsThoughItDidntHaveDefenderThisTurn.Should().BeTrue();
+        BlockLegality.DefenderStopsAttack(cyclops).Should().BeFalse();
         cyclops.Power.Should().Be(4);
     }
 
@@ -117,7 +117,7 @@ public class NivixCyclopsFactoryTests
         bus.Publish(new SpellCastEvent(NewCreatureSpell(_alice, "Grizzly Bears")));
 
         triggers.PendingCount.Should().Be(0, "a creature spell is not an instant/sorcery");
-        cyclops.CanAttackAsThoughItDidntHaveDefenderThisTurn.Should().BeFalse();
+        BlockLegality.DefenderStopsAttack(cyclops).Should().BeTrue();
         cyclops.Power.Should().Be(1, "no pump from a creature cast");
     }
 
