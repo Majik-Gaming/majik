@@ -54,18 +54,26 @@ public sealed partial class CombatRestrictionProof : WholeLineProof<CombatRestri
 
     public override string PartitionOf(LineReading node) => node.Parameters.Split(';', 2)[0];
 
+    private bool IsAnimation(LineReading node) =>
+        PartitionOf(node) is CombatRestrictionThisTurnFamily.AnimationPartition or CombatRestrictionThisTurnFamily.LandAnimationPartition;
+
     // A line that names its card is read on a card of that name (CR 201.5); the others on one with any name.
     protected override CardEntity Host(LineReading node) => SpellOrBeside(node) ? SpellOrBesideHost(node) : new()
     {
         Name = node.Self is null or "This creature" or WholeLineFamily.OwnName ? "Restriction fixture" : node.Self,
-        TypeLine = PartitionOf(node) == CombatRestrictionThisTurnFamily.AnimationPartition ? "Artifact" : Subject(node) switch
+        TypeLine = PartitionOf(node) switch
         {
-            "enchanted creature" => "Enchantment — Aura",
-            "equipped creature" => "Artifact — Equipment",
-            // "Sacrifice this land" is a cost a land prints (CR 201.5): the fixture is what the line calls itself.
-            _ when Costs(node).Contains("Sacrifice this land", StringComparison.Ordinal) => "Land",
-            _ when Costs(node).Contains("Sacrifice this artifact", StringComparison.Ordinal) => "Artifact",
-            _ => "Creature",
+            CombatRestrictionThisTurnFamily.AnimationPartition => "Artifact",
+            CombatRestrictionThisTurnFamily.LandAnimationPartition => "Land",
+            _ => Subject(node) switch
+            {
+                "enchanted creature" => "Enchantment — Aura",
+                "equipped creature" => "Artifact — Equipment",
+                // "Sacrifice this land" names the kind of fixture (CR 201.5).
+                _ when Costs(node).Contains("Sacrifice this land", StringComparison.Ordinal) => "Land",
+                _ when Costs(node).Contains("Sacrifice this artifact", StringComparison.Ordinal) => "Artifact",
+                _ => "Creature",
+            },
         },
         OracleText = Family.TryRender(node),
     };
@@ -76,7 +84,7 @@ public sealed partial class CombatRestrictionProof : WholeLineProof<CombatRestri
     {
         var (game, you, foe) = (scene.Game, scene.You, scene.Game.Bob);
         var original = (LineReading)scene.Facts["original"]!;
-        if (PartitionOf(original) == CombatRestrictionThisTurnFamily.AnimationPartition)
+        if (IsAnimation(original))
         {
             await PlayAnimation(node, scene, omitLine);
             return;
@@ -120,7 +128,7 @@ public sealed partial class CombatRestrictionProof : WholeLineProof<CombatRestri
     public override void Check(LineReading node, Scene scene, Snapshot before, Snapshot after)
     {
         var original = (LineReading)scene.Facts["original"]!;
-        if (PartitionOf(original) == CombatRestrictionThisTurnFamily.AnimationPartition)
+        if (IsAnimation(original))
         {
             CheckAnimation(scene);
             return;
@@ -144,10 +152,12 @@ public sealed partial class CombatRestrictionProof : WholeLineProof<CombatRestri
 
     protected override IEnumerable<LineReading> ParameterMutations(LineReading node)
     {
-        if (PartitionOf(node) == CombatRestrictionThisTurnFamily.AnimationPartition)
+        if (IsAnimation(node))
         {
-            yield return node with { Parameters = node.Parameters.Replace("2/2", "3/3", StringComparison.Ordinal) };
-            yield return node with { Parameters = node.Parameters.Replace("{U}{B}", "{1}{U}{B}", StringComparison.Ordinal) };
+            var land = PartitionOf(node) == CombatRestrictionThisTurnFamily.LandAnimationPartition;
+            yield return node with { Parameters = node.Parameters.Replace(land ? "3/2" : "2/2", "3/3", StringComparison.Ordinal) };
+            var separator = node.Parameters.IndexOf(';') + 1;
+            yield return node with { Parameters = node.Parameters.Insert(separator, "{1}") };
             yield break;
         }
         if (SpellOrBeside(node))
