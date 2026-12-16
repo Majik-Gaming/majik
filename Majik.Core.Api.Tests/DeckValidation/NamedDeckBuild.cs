@@ -3,6 +3,7 @@ using Majik.Core.Cards;
 using Majik.Core.Game;
 using Majik.Core.Players;
 using Majik.Core.Zones;
+using Majik.TestSupport;
 
 namespace Majik.Core.Api.Tests.DeckValidation;
 
@@ -12,10 +13,8 @@ internal static class NamedDeckBuild
     // those existing reports outside the test's execution context.
     internal static void Visit(IEnumerable<CardEntity> rows,
         Action<CardEntity, CardEntity, ICard, Player> visit, bool audit = true,
-        ICardRepository? repository = null, GameOptions? options = null)
-    {
-        using var flow = ExecutionContext.SuppressFlow();
-        Task.Run(() =>
+        ICardRepository? repository = null, GameOptions? options = null) =>
+        OutsideAnyTest.Run(() =>
         {
             var repo = repository ?? EmbeddedCardRepository.Shared;
             foreach (var chunk in rows.Chunk(2000))
@@ -38,6 +37,5 @@ internal static class NamedDeckBuild
                     visit(row, row.CanonicalRow ?? row, built[i], seat);
                 }
             }
-        }).GetAwaiter().GetResult();
-    }
+        });
 }

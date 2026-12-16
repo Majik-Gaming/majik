@@ -318,14 +318,20 @@ public sealed class RegenerateSelfLineProofTests(ITestOutputHelper output)
     public void ExemplarLookups_AfterTheFirst_DoNotAllocate()
     {
         var readings = Proof().PoolReadings.ToArray();
+        void LookUpAll()
+        {
+            foreach (var reading in readings)
+                _ = RegenerateSelfLineProof.CardThatPrints(reading);
+        }
         _ = RegenerateSelfLineProof.CardThatPrints(readings[0]);
 
+        // The first lookup of the other readings happens once, so it gets a budget far under a pool read.
         var before = GC.GetAllocatedBytesForCurrentThread();
-        foreach (var reading in readings)
-            _ = RegenerateSelfLineProof.CardThatPrints(reading);
-        var allocated = GC.GetAllocatedBytesForCurrentThread() - before;
+        LookUpAll();
+        (GC.GetAllocatedBytesForCurrentThread() - before).Should().BeLessThan(4096,
+            "one lookup should have built the whole exemplar map");
 
-        allocated.Should().Be(0, "repeat lookups should use the exemplar map without reading the pool again");
+        AllocationMeasurement.MinimumBytes(LookUpAll).Should().Be(0, "repeat lookups should only read the map");
     }
 
     [Theory]

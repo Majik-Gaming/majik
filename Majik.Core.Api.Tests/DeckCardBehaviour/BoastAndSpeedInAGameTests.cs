@@ -637,7 +637,7 @@ public sealed class BoastAndSpeedInAGameTests
         new MaxSpeedDef(new PrintedTransformCreatureFaces.PrintedMarker(new("Lifelink", null, null))).Materialize(context);
         new MaxSpeedDef(new TriggeredAbilityDef(new TriggerDef.YourStep(StepStateType.Upkeep), new EffectDef.ModifyPt(new Affected.ThisObject(),
             new QuantityDef.Speed(), new QuantityDef.Fixed(0), DurationDef.UntilEndOfTurn))).Materialize(context);
-        new MaxSpeedDef(new PrintedTransformCreatureFaces.TapMana(Seq.Of("{R}{R}"))).Materialize(context);
+        new MaxSpeedDef(new TapManaDef(Seq.Of("{R}{R}"))).Materialize(context);
         new MaxSpeedDef(new LevelBandActivation(new PtEffects.Band(0, int.MaxValue, 3, 3), default)).Materialize(context);
         game.Place(game.Alice, source);
 

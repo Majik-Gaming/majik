@@ -1,0 +1,5 @@
+card	line	proved by	text
+Juvenile Gloomwidow	hash	80fde8133254bb6b	
+Juvenile Gloomwidow	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G}{G} Creature — Spider 1/3
+Juvenile Gloomwidow	1	family:combat-keyword(reach)	Reach
+Juvenile Gloomwidow	2	family:wither(this)	Wither

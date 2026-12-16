@@ -216,7 +216,7 @@ public static class AbundantHarvestFactory
         var toBottom = revealed.Where(c => !ReferenceEquals(c, matched)).ToList();
         if (toBottom.Count > 0)
         {
-            var random = GameRandomRegistry.Get(caster);
+            var random = GameRandomRegistry.ForOrder(caster);
             random.Shuffle(toBottom);
             foreach (var card in toBottom)
             {

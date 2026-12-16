@@ -1,0 +1,4 @@
+card	line	proved by	text
+Tree of Tales	hash	087225916f5df00c	
+Tree of Tales	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Artifact Land
+Tree of Tales	1	family:tap-for-mana(G)	{T}: Add {G}.

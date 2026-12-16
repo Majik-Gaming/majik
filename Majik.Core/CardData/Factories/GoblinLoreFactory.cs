@@ -113,7 +113,7 @@ public static class GoblinLoreFactory
                 // (CR 100.6, seedable/replayable). Fewer than three cards in
                 // hand discards what is there (CR 701.16a).
                 // ----------------------------------------------------------
-                var rng = GameRandomRegistry.Get(caster);
+                var rng = GameRandomRegistry.ForChoice(caster);
                 for (var i = 0; i < DiscardCount; i++)
                 {
                     var hand = caster.Zones.Hand.GetCards().ToList();

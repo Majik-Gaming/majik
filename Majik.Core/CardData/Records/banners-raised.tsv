@@ -1,0 +1,4 @@
+card	line	proved by	text
+Banners Raised	hash	9dc9c5f0e616b6c9	
+Banners Raised	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{R} Instant
+Banners Raised	1	family:pump-until-end-of-turn(spell-team;1;0)	Creatures you control get +1/+0 until end of turn.

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Mox Ruby	hash	1a50f049a280ff08	
+Mox Ruby	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{0} Artifact
+Mox Ruby	1	family:tap-for-mana(R)	{T}: Add {R}.

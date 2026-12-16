@@ -1,0 +1,4 @@
+card	line	proved by	text
+Ironclaw Orcs	hash	f1888e1c17c19445	
+Ironclaw Orcs	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Creature — Orc 2/2
+Ironclaw Orcs	1	family:blocking-pair(block;creatures with power 2 or greater)	This creature can't block creatures with power 2 or greater.

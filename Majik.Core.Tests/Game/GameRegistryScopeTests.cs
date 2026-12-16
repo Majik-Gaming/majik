@@ -203,7 +203,7 @@ public class GameRegistryScopeTests
         }
 
         offenders.Should().BeEmpty(
-            "card factories must use GameRandomRegistry.Get(controller/owner) — " +
+            "card factories must use GameRandomRegistry.ForLibrary, ForOrder, ForChoice or ForPublic — " +
             "GameRandomRegistry.Default resolves the most-recently-constructed " +
             "game's RNG, which corrupts concurrent matches (the Atraxa / Knight-" +
             "Errant-of-Eos shuffle bug). Offenders:\n" + string.Join("\n", offenders));

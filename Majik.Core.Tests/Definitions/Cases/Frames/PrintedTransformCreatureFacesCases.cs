@@ -32,23 +32,6 @@ internal static class PrintedTransformCreatureFacesCases
             Shown<CopySighting>.Of(new CopySighting(CopyReadings.OwnActivatedAbilities, frame.Ability));
     }
 
-    internal sealed class PrintedTransformCreatureFacesTapManaCase : FrameCase<TapMana>
-    {
-        protected override TapMana Make() => new TapMana(Seq.Of("{C}{C}"));
-
-        // CR 605.1a: one mana ability for each output; a land's own basic types add theirs (CR 305.6, listed by the sweep).
-        private static readonly CopyReading ManaAbilities = new("its mana abilities",
-            (copy, _) => copy.Abilities.OfType<ManaAbility>().Select(ability => (object?)ability.ManaGenerated.ToBraceString()),
-            face => FrameExpectations.IntrinsicMana(face));
-
-        protected override Shown<BuiltAbility> Built(TapMana frame) =>
-            Shown<BuiltAbility>.Of([.. frame.Outputs.Select(output =>
-                BuiltAbility.Of<ManaAbility>(ability => ability.ManaGenerated.ToBraceString(), output))]);
-
-        protected override Shown<CopySighting> OnACopy(TapMana frame) =>
-            Shown<CopySighting>.Of(new CopySighting(ManaAbilities, [.. frame.Outputs]));
-    }
-
     internal sealed class PrintedTransformCreatureFacesBinderActivationCase : NoGeneratedCardYetFrameCase<BinderActivation>
     {
         protected override BinderActivation Make() => new BinderActivation(

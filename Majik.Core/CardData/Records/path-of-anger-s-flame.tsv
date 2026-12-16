@@ -1,0 +1,4 @@
+card	line	proved by	text
+Path of Anger's Flame	hash	67038d36c30604ba	
+Path of Anger's Flame	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Instant — Arcane
+Path of Anger's Flame	1	family:pump-until-end-of-turn(spell-team;2;0)	Creatures you control get +2/+0 until end of turn.

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Moss Diamond	hash	8b476ef9f30f291d	
+Moss Diamond	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2} Artifact
+Moss Diamond	1	family:enters-tapped(this)	This artifact enters tapped.
+Moss Diamond	2	family:tap-for-mana(G)	{T}: Add {G}.

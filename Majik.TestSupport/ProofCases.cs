@@ -51,22 +51,25 @@ public static class ProofCases
             .Concat(type.GetCustomAttributes<BeforeAfterTestAttribute>())
             .Concat(method.GetCustomAttributes<BeforeAfterTestAttribute>())
             .ToArray();
-        using var flow = ExecutionContext.SuppressFlow();
-        return Task.Run(async () =>
+        return OutsideAnyTest.Run(() =>
+            RunWatchedAsync(method, arguments, hooks, watch, test, builtForGame).GetAwaiter().GetResult());
+    }
+
+    private static async Task<Exception?> RunWatchedAsync(MethodInfo method, object[] arguments,
+        IReadOnlyList<BeforeAfterTestAttribute> hooks, Action<Game>? watch, string test, Action<ICard>? builtForGame)
+    {
+        using var audit = builtForGame is null ? null : ConstructionAudit.Begin(builtForGame);
+        Watching.Value = watch;
+        try
         {
-            using var audit = builtForGame is null ? null : ConstructionAudit.Begin(builtForGame);
-            Watching.Value = watch;
-            try
-            {
-                return await RunCaseAsync(method, arguments, hooks, test).ConfigureAwait(false);
-            }
-            catch (Exception e)
-            {
-                // A hook (notably the contained-fault check), constructor or disposal
-                // can itself assert. That is never a lost game outcome.
-                return new InvalidOperationException($"{test}: proof setup or teardown failed.", e);
-            }
-        }).GetAwaiter().GetResult();
+            return await RunCaseAsync(method, arguments, hooks, test).ConfigureAwait(false);
+        }
+        catch (Exception e)
+        {
+            // A hook (notably the contained-fault check), constructor or disposal
+            // can itself assert. That is never a lost game outcome.
+            return new InvalidOperationException($"{test}: proof setup or teardown failed.", e);
+        }
     }
 
     /// <summary>Throws what <see cref="Run"/> returned, with the test's own stack.</summary>

@@ -229,7 +229,7 @@ public static class LupinflowerVillageFactory
         var remainder = toBottom.ToList();
         if (remainder.Count == 0) return;
 
-        var rng = GameRandomRegistry.Get(caster);
+        var rng = GameRandomRegistry.ForOrder(caster);
         rng.Shuffle(remainder);
 
         // Library.AddCard appends to the bottom; remove-then-add each remainder

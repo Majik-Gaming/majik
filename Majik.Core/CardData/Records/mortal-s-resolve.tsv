@@ -1,0 +1,4 @@
+card	line	proved by	text
+Mortal's Resolve	hash	f1b21c59977a7ad8	
+Mortal's Resolve	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Instant
+Mortal's Resolve	1	family:pump-until-end-of-turn(spell-grant;1;1;Indestructible)	Target creature gets +1/+1 and gains indestructible until end of turn.

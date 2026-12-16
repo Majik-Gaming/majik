@@ -66,12 +66,9 @@ public sealed class ArtifactSacrificeDrawWriterTests
             .And.NotContain("Sacrifice this artifact: Draw");
     }
 
-    // The Locket's other line is the family tap-for-mana, which has no definition form yet (#5894): the card is refused whole.
+    // A card with a second line no family reads is refused whole, never written without it.
     [Fact]
-    public void ACardWithAnotherLineNoFormWritesYet_IsRefused()
-    {
-        var plan = Majik.Console.Commands.GenerateDefinitionsCommand.Generate([Pool("Azorius Locket")]);
-
-        plan.Written.Should().BeEmpty();
-    }
+    public void ACardWithAnotherLineNoFormWritesYet_IsRefused() =>
+        Refused(Rock("{1}{U}, {T}, Sacrifice this artifact: Draw two cards.\nThis artifact hums quietly."))
+            .Should().ContainSingle().Which.Should().Be("line 2 is not read whole by any family");
 }

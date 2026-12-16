@@ -130,7 +130,7 @@ public static class BurningInquiryFactory
                 // ----------------------------------------------------------
                 foreach (var pl in ApnapOrdering.PlayersThisTurn(allPlayers))
                 {
-                    var rng = GameRandomRegistry.Get(pl);
+                    var rng = GameRandomRegistry.ForChoice(pl);
                     for (var i = 0; i < DiscardCount; i++)
                     {
                         var hand = pl.Zones.Hand.GetCards().ToList();

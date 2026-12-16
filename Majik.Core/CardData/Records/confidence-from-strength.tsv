@@ -1,0 +1,4 @@
+card	line	proved by	text
+Confidence from Strength	hash	d3302217ae27af0f	
+Confidence from Strength	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Sorcery
+Confidence from Strength	1	family:pump-until-end-of-turn(spell-trample;4;4;Trample)	Target creature gets +4/+4 and gains trample until end of turn.

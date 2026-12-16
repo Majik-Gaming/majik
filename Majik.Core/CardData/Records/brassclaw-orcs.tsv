@@ -1,0 +1,4 @@
+card	line	proved by	text
+Brassclaw Orcs	hash	3309e4286ffef314	
+Brassclaw Orcs	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Creature — Orc 3/2
+Brassclaw Orcs	1	family:blocking-pair(block;creatures with power 2 or greater)	This creature can't block creatures with power 2 or greater.

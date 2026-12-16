@@ -1,0 +1,4 @@
+card	line	proved by	text
+Screaming Fury	hash	47a9e03867f4858c	
+Screaming Fury	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Sorcery
+Screaming Fury	1	family:pump-until-end-of-turn(spell-grant;5;0;Haste)	Target creature gets +5/+0 and gains haste until end of turn.

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Sacred Knight	hash	9c405bfcf40a0670	
+Sacred Knight	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Creature — Human Knight 3/2
+Sacred Knight	1	family:blocking-pair(by;black and/or red creatures)	This creature can't be blocked by black and/or red creatures.

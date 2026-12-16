@@ -4,6 +4,7 @@ using FluentAssertions;
 using Majik.Core.Api.Tests.NodePilot;
 using Majik.Core.CardData;
 using Majik.Core.CardText;
+using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
 using Majik.Core.Costs;
 using Majik.Core.Events;
@@ -33,7 +34,7 @@ internal static class DrawSpellGame
     /// paragraph is one of them, or has a game of its own in a done record, is played here.</summary>
     internal static readonly IReadOnlySet<string> DrivenFamilies = new HashSet<string>(StringComparer.Ordinal)
     {
-        "target-creature-gets", "cycling", "zone-keyword", "proliferate", "scry", "surveil", "mill",
+        "target-creature-gets", PumpUntilEndOfTurnFamily.FamilyName, "cycling", "zone-keyword", "proliferate", "scry", "surveil", "mill",
     };
 
     private static readonly Lazy<IReadOnlySet<(string Card, int Line)>> Attributed =
@@ -65,7 +66,10 @@ internal static class DrawSpellGame
         int Number(string family) => lines.Where(l => l.Family == family).Select(l => Count.Match(l.RecordText).Value)
             .Select(v => char.IsDigit(v[0]) ? int.Parse(v, CultureInfo.InvariantCulture) : LineText.NumberOf(v)).FirstOrDefault();
         var mill = lines.Any(l => l.Family == "mill");
-        return new Needs(lines.Any(l => l.Family == "target-creature-gets"), mill, mill ? Number("mill") : 0,
+        var pump = (PumpUntilEndOfTurnFamily)FamilyRegistry.LineFamily(PumpUntilEndOfTurnFamily.FamilyName);
+        var targetsCreature = lines.Any(l => l.Family == "target-creature-gets"
+            || (l.Family == pump.Name && pump.Read(row, l.RecordText) is { } read && pump.DefineSpell(read) is { Targets.Count: > 0 }));
+        return new Needs(targetsCreature, mill, mill ? Number("mill") : 0,
             Number("scry"), Number("surveil"), lines.Any(l => l.Family == "proliferate"));
     }
 

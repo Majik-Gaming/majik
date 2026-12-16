@@ -151,6 +151,12 @@ public sealed class SandboxGame
         IReadOnlyDictionary<Guid, int>? landDropsUsed = null)
     {
         var (game, cloned) = GameBuilder.BuildCopy(livePlayers, liveStack, liveTurnState, cardRepo);
+        using var scope = game.Services.Registries.Randoms.RequireBinding ? game.EnterScope() : null;
+        if (scope is not null)
+        {
+            ArgumentNullException.ThrowIfNull(rng);
+            GameRandomRegistry.BindRun(cloned.Players, rng);
+        }
 
         // Build agent map keyed on the CLONED players.
         var agents = new Dictionary<Player, IPlayerAgent>(cloned.Players.Count);

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Breach	hash	5885fb90317fd158	
+Breach	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Instant
+Breach	1	family:pump-until-end-of-turn(spell-grant;2;0;Fear)	Target creature gets +2/+0 and gains fear until end of turn.

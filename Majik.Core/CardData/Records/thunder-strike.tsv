@@ -1,0 +1,4 @@
+card	line	proved by	text
+Thunder Strike	hash	9d29529065691338	
+Thunder Strike	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Instant
+Thunder Strike	1	family:pump-until-end-of-turn(spell-first-strike;2;0;First strike)	Target creature gets +2/+0 and gains first strike until end of turn.
