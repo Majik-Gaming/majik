@@ -49,7 +49,7 @@ namespace Majik.Core.CardData.Factories;
 ///     - Layer 7b (<see cref="HiveOfTheEyeTyrantBecomesPTEffect"/>) —
 ///       set-base P/T 3/3 (CR 613.7b). Mirrors the
 ///       <see cref="MutavaultBecomesPTEffect"/> /
-///       <see cref="CreepingTarPitBecomesPTEffect"/> pattern: Hive is a
+///       <see cref="PtEffects.AnimatedBasePt"/> pattern: Hive is a
 ///       <see cref="Land"/> runtime instance, so the P/T is recorded for
 ///       inspection but does not surface through
 ///       <see cref="ContinuousEffectsService.Compute(Permanent)"/> yet.
@@ -298,7 +298,7 @@ public sealed class HiveOfTheEyeTyrantAnimateEffect : ContinuousEffect
 /// set-base P/T effect recording the 3/3 the manland turns into. Same
 /// "Land runtime instance" shim posture as
 /// <see cref="MutavaultBecomesPTEffect"/> and
-/// <see cref="CreepingTarPitBecomesPTEffect"/>:
+/// <see cref="PtEffects.AnimatedBasePt"/>:
 /// <see cref="ContinuousEffectsService.Compute(Permanent)"/> seeds a
 /// plain <see cref="PermanentCharacteristics"/> with no P/T fields, so
 /// the effect is registered for layer-system correctness and exposes

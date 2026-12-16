@@ -1,0 +1,189 @@
+using FluentAssertions;
+using Majik.Core.Abilities;
+using Majik.Core.Api.Tests.Catalog;
+using Majik.Core.CardData;
+using Majik.Core.Cards;
+using Majik.Core.Cards.Types;
+using Majik.Core.CardText;
+using Majik.Core.CardText.Families;
+using Majik.Core.Combat;
+using Majik.Core.Decisions;
+using Majik.Core.Definitions;
+using Majik.Core.Effects;
+using Majik.Core.Players.Agents;
+using Majik.Core.Targeting;
+using Majik.Core.ValueObjects;
+using Majik.Core.Zones;
+using Majik.TestSupport;
+using Xunit;
+
+namespace Majik.Core.Api.Tests.Families;
+
+[Trait("Category", "DeckCardBehaviour")]
+[Trait("Category", "Guard")]
+[CatalogOwner(typeof(LandAnimationFamily), "family:land-animation",
+    "row:07a577685387", "row:11764889f33f", "row:2e9fda393374", "row:4a12ddb17a47", "row:6442a1e94cc5",
+    "row:802596b95505", "row:8780bc682eda", "row:a88302ecd505", "row:ca230cd02bcf", "row:e8b6dc6f27a3", "row:ef26db07d141")]
+[CatalogOwner(6326, "row:db7c0ffce97d")]
+[PlaysFamily(LandAnimationFamily.FamilyName)]
+public sealed partial class FixedLandAnimationInAGameTests
+{
+    public static readonly IReadOnlyDictionary<string, string> NotYet = new Dictionary<string, string>(StringComparer.Ordinal);
+
+    private const string LandFamily = "line." + LandAnimationFamily.FamilyName;
+    private const string CombatFamily = "line." + CombatRestrictionThisTurnFamily.FamilyName;
+    private const string LandCombat = CombatRestrictionThisTurnFamily.LandAnimationPartition;
+
+    private sealed record LandCase(string Name, string Cost, int Power, int Toughness, string Mana, string[] Colors, string[] Keywords,
+        CardSubtype Subtype = CardSubtype.Elemental);
+
+    private static readonly LandCase[] Lands =
+    [
+        new("Celestial Colonnade", "{3}{W}{U}", 4, 4, "WU", ["White", "Blue"], ["Flying", "Vigilance"]),
+        new("Creeping Tar Pit", "{1}{U}{B}", 3, 2, "UB", ["Blue", "Black"], []),
+        new("Frostwalk Bastion", "{1}{S}", 2, 3, "C", [], [], CardSubtype.Construct),
+        new("Hissing Quagmire", "{1}{B}{G}", 2, 2, "BG", ["Black", "Green"], ["Deathtouch"]),
+        new("Lumbering Falls", "{2}{G}{U}", 3, 3, "GU", ["Green", "Blue"], ["Hexproof"]),
+        new("Needle Spires", "{2}{R}{W}", 2, 1, "RW", ["Red", "White"], ["Double strike"]),
+        new("Restless Anchorage", "{1}{W}{U}", 2, 3, "WU", ["White", "Blue"], ["Flying"], CardSubtype.Bird),
+        new("Restless Reef", "{2}{U}{B}", 4, 4, "UB", ["Blue", "Black"], ["Deathtouch"], CardSubtype.Shark),
+        new("Restless Vents", "{1}{B}{R}", 2, 3, "BR", ["Black", "Red"], ["Menace"], CardSubtype.Insect),
+        new("Restless Vinestalk", "{3}{G}{U}", 5, 5, "GU", ["Green", "Blue"], ["Trample"], CardSubtype.Plant),
+        new("Shambling Vent", "{1}{W}{B}", 2, 3, "WB", ["White", "Black"], ["Lifelink"]),
+        new("Stirring Wildwood", "{1}{G}{W}", 3, 4, "GW", ["Green", "White"], ["Reach"]),
+    ];
+
+    public static TheoryData<string, int> Cards
+    {
+        get
+        {
+            var cases = new TheoryData<string, int>();
+            foreach (var land in Lands)
+            {
+                cases.Add(land.Name, 2);
+                cases.Add(land.Name, 3);
+            }
+            return cases;
+        }
+    }
+
+    [Theory]
+    [MemberData(nameof(Cards))]
+    [ProvesFamily(LandFamily, Scenario.ThreeSeats)]
+    [ProvesFamily(CombatFamily, Scenario.ThreeSeats, Partition = LandCombat)]
+    public async Task ThePrintedLandAndManaAbilitiesSurviveAnimationAndCleanup(string name, int seats)
+    {
+        var expected = Lands.Single(land => land.Name == name);
+        var snow = name == "Frostwalk Bastion";
+        using var game = new TestGame(new(Deck: ScenarioKit.Library), new(Deck: ScenarioKit.Library), carol: seats == 3 ? new() : null);
+        var you = game.Alice;
+        var source = (Permanent)game.Place(you, name, ZoneType.Hand);
+        (await game.ActAsync(you, new PriorityAction.PlayLand(source))).Should().BeTrue();
+        source.IsTapped.Should().Be(!snow);
+        if (source.IsTapped) source.Untap();
+
+        var mana = source.Abilities.OfType<ManaAbility>().ToArray();
+        mana.Select(m => m.ManaGenerated).Should().BeEquivalentTo(expected.Mana.Select(c => ManaCost.Parse(c.ToString())));
+        foreach (var mode in mana)
+        {
+            (await game.ActAsync(you, new PriorityAction.ActivateManaAbility(source, mode))).Should().BeTrue();
+            source.IsTapped.Should().BeTrue();
+            you.ManaPool.Counts.Should().Be(ManaCounts.Of(mode.ManaGenerated, snow));
+            game.Services.Stack.Count.Should().Be(0);
+            you.EmptyManaPool();
+            source.Untap();
+        }
+
+        var activation = AnimationOf(source);
+        var frame = Assert.IsType<ActivatedAbilityDef>(activation.Definition);
+        frame.Costs.Should().Equal(new CostDef.Mana(expected.Cost));
+        frame.Timing.Should().Be(TimingDef.AnyTime);
+        activation.ActivatedFrom.Should().BeNull();
+        activation.TargetRequests.Should().BeEmpty();
+
+        await Activate(game, source, expected.Cost);
+        game.Services.Stack.Count.Should().Be(1);
+        CurrentTypes.HasType(source, CardType.Creature).Should().BeFalse();
+        await game.ResolveAsync();
+        AssertAnimated(game, source, expected);
+        source.Abilities.OfType<ManaAbility>().Should().BeEquivalentTo(mana);
+        await game.ActAsync(you, new PriorityAction.ActivateManaAbility(source, mana[0]));
+        source.IsTapped.Should().BeFalse("a land played this turn cannot tap for mana once it is a creature (CR 302.6)");
+        you.ManaPool.Total.Should().Be(0);
+
+        await game.RunTurnAsync(you);
+        AssertReverted(game, source, expected);
+        game.Services.Effects.Register(TypeEffects.Animation(source, []));
+        (source.GetEffectivePower(), source.GetEffectiveToughness()).Should().Be((0, 0), "base P/T expires during cleanup too");
+    }
+
+    [Fact]
+    [ProvesFamily(CombatFamily, Scenario.Baseline, Partition = LandCombat)]
+    [ExpectsRefusedAnswer(typeof(DeclareBlockers))]
+    public async Task TarPitCannotBeBlockedThroughCleanupAndIsTargetable()
+    {
+        using var game = new TestGame(new(Deck: ScenarioKit.Library), new(Deck: ScenarioKit.Library), carol: new());
+        var source = (Permanent)game.Place(game.Alice, "Creeping Tar Pit");
+        var blocker = (Permanent)game.Place(game.Bob, "Hill Giant");
+        var expected = Lands.Single(land => land.Name == source.Name);
+        await Activate(game, source, expected.Cost);
+        await game.ResolveAsync();
+
+        AssertAnimated(game, source, expected);
+        TargetEvaluator.Candidates(TargetSpec.CreaturePermanent, game.Context(game.Bob), new TargetChooser(game.Bob))
+            .Should().Contain(source);
+        CombatRestrictionGames.Offered(game, blocker, source).Should().BeFalse();
+        game.Script(game.Alice).QueueAttackers(new CombatPlan([new(source, game.Bob)]));
+        game.Script(game.Bob).QueueBlockers(new BlockPlan([new(blocker, source)]));
+        await game.RunTurnAsync(game.Alice);
+        game.Bob.LifeTotal.Should().Be(17);
+        AssertReverted(game, source, expected);
+    }
+
+    private static ActivatedAbility AnimationOf(Permanent source) =>
+        source.Abilities.OfType<ActivatedAbility>().Should().ContainSingle().Which;
+
+    private static async Task Activate(TestGame game, Permanent source, string cost)
+    {
+        var you = source.Controller!;
+        if (cost == "{1}{S}")
+        {
+            var snow = (Permanent)game.Place(you, "Snow-Covered Island");
+            (await game.ActAsync(you, new PriorityAction.ActivateManaAbility(snow, snow.Abilities.OfType<ManaAbility>().Single())))
+                .Should().BeTrue();
+            game.AddMana(you, "{1}");
+        }
+        else
+        {
+            game.AddMana(you, cost);
+        }
+
+        (await game.ActivateAsync(you, AnimationOf(source))).Should().BeTrue();
+        you.ManaPool.Total.Should().Be(0);
+    }
+
+    private static void AssertAnimated(TestGame game, Permanent source, LandCase expected)
+    {
+        var snow = expected.Name == "Frostwalk Bastion";
+        CurrentTypes.HasType(source, CardType.Land).Should().BeTrue();
+        CurrentTypes.HasType(source, CardType.Creature).Should().BeTrue();
+        CurrentTypes.HasType(source, CardType.Artifact).Should().Be(snow);
+        CurrentTypes.HasSubtype(source, expected.Subtype).Should().BeTrue();
+        game.Services.Effects.Compute(source).Supertypes.Contains(CardSupertype.Snow).Should().Be(snow);
+        (source.GetEffectivePower(), source.GetEffectiveToughness()).Should().Be((expected.Power, expected.Toughness));
+        game.Services.Effects.EffectiveColors(source).Select(color => color.ToString()).Should().BeEquivalentTo(expected.Colors);
+        foreach (var keyword in expected.Keywords) source.HasEffectiveKeyword(keyword).Should().BeTrue();
+        game.Services.Effects.HasRestriction(source, CombatRestriction.CannotBeBlocked)
+            .Should().Be(expected.Name == "Creeping Tar Pit");
+    }
+
+    private static void AssertReverted(TestGame game, Permanent source, LandCase expected)
+    {
+        CurrentTypes.HasType(source, CardType.Land).Should().BeTrue();
+        CurrentTypes.HasType(source, CardType.Creature).Should().BeFalse();
+        CurrentTypes.HasType(source, CardType.Artifact).Should().BeFalse();
+        game.Services.Effects.EffectiveColors(source).Should().BeEmpty();
+        foreach (var keyword in expected.Keywords) source.HasEffectiveKeyword(keyword).Should().BeFalse();
+        game.Services.Effects.HasRestriction(source, CombatRestriction.CannotBeBlocked).Should().BeFalse();
+    }
+}
