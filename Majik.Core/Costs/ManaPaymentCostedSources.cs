@@ -173,7 +173,7 @@ public sealed partial class ManaPaymentResolver
         var path = new List<IManaAbility>();
         List<IManaAbility>? best = null;
         (int Total, int Life, int Energy, int Spending) bestRank = default;
-        var failed = new Dictionary<string, int>();
+        var failed = new Dictionary<string, (int Depth, int Spending)>();
         var active = new HashSet<string>();
         var witnessOnly = manual && required >= 0;
         // A yes/no question (an offer's affordability check) or the prompt's
@@ -343,8 +343,13 @@ public sealed partial class ManaPaymentResolver
             if (path.Count == depthLimit || !CanImprove(path.Count + 1, state)) return;
 
             var key = ResourceKey(state);
-            if (failed.TryGetValue(key, out var seen) && seen <= path.Count || !active.Add(key)) return;
-            if (failed.Count < EffectiveSearchBudget) failed[key] = path.Count;
+            // #6467 — states that tell spare mana apart by amount only can be
+            // reached with more or fewer steps that are more than a tap, which
+            // the rank counts: only a visit with as few stands for this one.
+            var spending = apart is not null && plainGroups.Length > 0 ? Spending() : 0;
+            if (failed.TryGetValue(key, out var seen) && seen.Depth <= path.Count && seen.Spending <= spending
+                || !active.Add(key)) return;
+            if (failed.Count < EffectiveSearchBudget) failed[key] = (path.Count, spending);
             LastSearchStates++;
             SearchStatesTotal++;
             OrderedSearchStatesTotal++;
