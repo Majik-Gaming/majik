@@ -102,7 +102,8 @@ public sealed class DefendingPlayerGuardTests
             .Where(static m => m.Type is not null
                 && (m.Name.Contains("Defending", StringComparison.OrdinalIgnoreCase)
                     || m.Name.Contains("Defender", StringComparison.OrdinalIgnoreCase))
-                && (m.Type == typeof(Player) || m.Type == typeof(object) || m.Type == typeof(Guid) || m.Type == typeof(Guid?)))
+                && (m.Type == typeof(Player) || m.Type == typeof(PlayerRef) || m.Type == typeof(object)
+                    || m.Type == typeof(Guid) || m.Type == typeof(Guid?)))
             .Select(m => $"{type.Name}.{m.Name}");
     }
 

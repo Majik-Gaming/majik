@@ -1,6 +1,8 @@
 using System.Threading.Channels;
+using System.Text.Json;
 using Majik.Bot;
 using Majik.Core.Abilities;
+using Majik.Core.Api.Commands;
 using Majik.Core.Api.Dtos;
 using Majik.Core.Api.Tests.DeckCardBehaviour;
 using Majik.Core.Cards;
@@ -9,13 +11,16 @@ using Majik.Core.Combat;
 using Majik.Core.Definitions;
 using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Effects;
+using Majik.Core.Game;
 using Majik.Core.Layers;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
+using Majik.Core.Primitives;
 using Majik.Core.Random;
 using Majik.Core.Simulation;
 using Majik.Core.StateMachine;
 using Majik.Core.Targeting;
+using Majik.Core.ValueObjects;
 using Majik.Core.Zones;
 using Majik.TestSupport;
 using Xunit;
@@ -241,31 +246,55 @@ public sealed class AttackRulesInAGameTests
         var prompts = Channel.CreateUnbounded<PromptDto>();
         using var subscription = original.SubscribePrompts(p => prompts.Writer.TryWrite(p));
         await original.StartFullGameAsync(firstPlayerSlot: 0, maxTurns: 1, rng: new GameRandom(6278));
+        var activated = false;
         PromptDto prompt;
         do
         {
             prompt = await prompts.Reader.ReadAsync().AsTask().WaitAsync(HangGuard.Bound);
-            if (prompt.AttackOptions is null)
-                await original.SubmitAsync(SnapshotReplayTests.NextCommand(original, prompt) with { PlayerId = prompt.PlayerId });
+            if (prompt.AttackOptions is not null) break;
+            GameCommand command = SnapshotReplayTests.NextCommand(original, prompt);
+            if (!activated && prompt.LegalActions?.ActivatableAbilities.FirstOrDefault() is { } offer)
+            {
+                activated = true;
+                command = new ActivateAbilityCommand(offer.PermanentInstanceId, offer.AbilityId);
+            }
+            await original.SubmitAsync(command with { PlayerId = prompt.PlayerId });
         } while (prompt.AttackOptions is null);
 
-        var snapshot = original.SaveSnapshot();
+        Assert.True(activated);
+        var snapshot = JsonSerializer.Deserialize<GameSnapshot>(JsonSerializer.Serialize(original.SaveSnapshot()))!;
         var replayPrompts = Channel.CreateUnbounded<PromptDto>();
         using var replay = await GameFacade.FromSnapshot(snapshot, Position, onFacadeCreated: f =>
             f.SubscribePrompts(p => replayPrompts.Writer.TryWrite(p))).WaitAsync(HangGuard.Bound);
         PromptDto restored;
         do { restored = await replayPrompts.Reader.ReadAsync().AsTask().WaitAsync(HangGuard.Bound); }
         while (restored.AttackOptions is null);
-        Assert.Equal([original.Bob.Id], Assert.Single(prompt.AttackOptions).DefenderIds);
-        Assert.Equal([replay.Bob.Id], Assert.Single(restored.AttackOptions).DefenderIds);
+        AssertOffer(original, prompt);
+        AssertOffer(replay, restored);
         Assert.Equal(Fingerprint(original), Fingerprint(replay));
 
         static GameFacade Position()
         {
             using var ids = DeterministicIdScope.Push(new DeterministicIdSource(6278));
-            var table = LiveTable.Create(new Seat(Battlefield: ["Grizzly Bears"]), new Seat(Battlefield: ["Island"]));
-            Restrict((Permanent)table.In(table.Alice, ZoneType.Battlefield, "Grizzly Bears"));
+            var table = LiveTable.Create(new Seat(Battlefield: ["Wall of Stone", "Grizzly Bears"]), new Seat(Battlefield: ["Island"]));
+            var wall = (Permanent)table.In(table.Alice, ZoneType.Battlefield, "Wall of Stone");
+            var bears = (Permanent)table.In(table.Alice, ZoneType.Battlefield, "Grizzly Bears");
+            var effects = table.Facade.Game.Services.Effects;
+            Restrict(wall);
+            wall.AddAbility(new ActivatedAbility(wall, table.Alice,
+                effects: [Fx.Inline("Change the attack rules this turn", () =>
+                {
+                    effects.Register(RuleEffects.AttacksAsThoughNoDefenderThisTurn(wall));
+                    effects.Register(RuleEffects.ForbidsAttackThisTurn(bears, AttackedKinds.Any, ObjectFilter.Any));
+                })]));
             return table.Facade;
+        }
+
+        static void AssertOffer(GameFacade game, PromptDto prompt)
+        {
+            var option = Assert.Single(prompt.AttackOptions!);
+            Assert.Equal([game.Bob.Id], option.DefenderIds);
+            Assert.Equal("Wall of Stone", game.Alice.Zones.Battlefield.GetCards().Single(c => c.InstanceId == option.AttackerId).Name);
         }
 
         static string Fingerprint(GameFacade game) =>
