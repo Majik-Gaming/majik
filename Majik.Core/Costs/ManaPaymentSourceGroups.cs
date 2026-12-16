@@ -1,0 +1,151 @@
+using System.Text;
+using Majik.Core.Abilities;
+using Majik.Core.Cards;
+using Majik.Core.Mana;
+using Majik.Core.Payments;
+using Majik.Core.ValueObjects;
+
+namespace Majik.Core.Costs;
+
+/// <summary>
+/// #6467 — sources nothing tells apart, searched as a group: the search in
+/// order tries one untapped member and keys the tapped ones by how many there
+/// are (CR 601.2g, 605.3a). Members give the same continuations, and the first
+/// in the search's order is the one tried, so the payment found is the one a
+/// search over each of them finds.
+/// </summary>
+public sealed partial class ManaPaymentResolver
+{
+    /// <summary>
+    /// The group of each source in <paramref name="groups"/> that shares one;
+    /// a source with no entry is on its own. Two share one when they have the
+    /// same name, are used the same number of times, and have the same
+    /// abilities in the same order: cost, and the mana each makes with its
+    /// triggers and replacements applied; and the same restricted mana may pay
+    /// an ability of theirs (CR 106.6). None another cost chooses, takes or
+    /// names (<paramref name="chosenFromElsewhere"/>), and none whose ability
+    /// costs more than its source's tap and what the payer has (mana, life,
+    /// damage, energy) or whose output or condition is read.
+    /// </summary>
+    private static Dictionary<ICard, int> GroupAlike(SourceGroup[] groups, ManaPool opening,
+        HashSet<object?> chosenFromElsewhere)
+    {
+        var alike = new Dictionary<ICard, int>();
+        if (groups.Length < 2 || GroupingOff.Value) return alike;
+        var candidates = groups.Where(group => !group.Repeated && !chosenFromElsewhere.Contains(group.Source)
+            && group.Abilities.All(IsGroupable)).ToArray();
+        if (candidates.Length < 2) return alike;
+        var names = candidates.GroupBy(group => group.Source.Name, StringComparer.Ordinal)
+            .Where(named => named.Skip(1).Any()).SelectMany(named => named).ToArray();
+        if (names.Length == 0) return alike;
+
+        var restrictions = opening.Units.Select(u => u.Restriction)
+            .Concat(candidates.SelectMany(g => g.Abilities).SelectMany(ProjectedManaAbility.UnitsOf).Select(u => u.Restriction))
+            .OfType<SpendRestriction>().Distinct().ToList();
+        var riders = new List<ManaRider>();
+        var ids = new Dictionary<string, int>(StringComparer.Ordinal);
+        var members = new Dictionary<int, List<ICard>>();
+        foreach (var group in names)
+        {
+            if (Signature(group, restrictions, riders) is not { } signature) continue;
+            if (!ids.TryGetValue(signature, out var id)) ids.Add(signature, id = ids.Count);
+            if (!members.TryGetValue(id, out var sources)) members.Add(id, sources = []);
+            sources.Add(group.Source);
+        }
+        foreach (var (id, sources) in members)
+        {
+            if (sources.Count < 2) continue;
+            foreach (var source in sources) alike.Add(source, id);
+        }
+        return alike;
+    }
+
+    private static bool IsGroupable(IManaAbility ability) =>
+        ability.TapsAsCost && !ability.CostSacrificesOrDiscards && !ability.CostSacrificesOnlyItsSource
+        && !ManaPaymentState.IsOpaque(ability) && !ManaPaymentState.HasVariableOutput(ability)
+        && !ManaPaymentState.HasOpaqueRead(ability)
+        && ManaPaymentState.BaseAbility(ability) is not ManaAbility { ConditionRead: not null }
+        && ManaPaymentState.BaseAbility(ability) is not ManaAbility { OnceEachTurnLine: not null }
+        && ability.ExtraCost is null or
+            { Component: null, PlacedCounter: null, RemovedCounter: null, SacrificesWhenEmpty: false, Opaque: false }
+        && ability is not ProjectedManaAbility { ActivationPayment: not null }
+        && ability is not ProjectedManaAbility { CostObjects: not null };
+
+    // Null when a choice the activation makes is another object's (a trigger's).
+    private static string? Signature(SourceGroup group, List<SpendRestriction> restrictions, List<ManaRider> riders)
+    {
+        var key = new StringBuilder(group.Source.Name).Append('|').Append(group.Required);
+        var spend = ManaSpendContext.ForAbilityCost(group.Source);
+        foreach (var restriction in restrictions) key.Append(spend.Permits(restriction) ? '1' : '0');
+        foreach (var ability in group.Abilities)
+        {
+            var price = ability.ExtraCost;
+            key.Append('|').Append(price?.Mana?.ToBraceString()).Append(',').Append(price?.Life ?? 0)
+                .Append(',').Append(price?.DamageToController ?? 0).Append(',').Append(price?.Energy ?? 0).Append(':');
+            foreach (var unit in ProjectedManaAbility.UnitsOf(ability))
+            {
+                key.Append((int)unit.Color).Append(unit.Snow ? 's' : '.').Append((int)unit.Lasts)
+                    .Append('r').Append(unit.Restriction is null ? -1 : restrictions.IndexOf(unit.Restriction)).Append('t');
+                var rider = -1;
+                if (unit.Rider is not null && (rider = riders.IndexOf(unit.Rider)) < 0)
+                {
+                    rider = riders.Count;
+                    riders.Add(unit.Rider);
+                }
+                key.Append(rider).Append(';');
+            }
+            if (ability is not ProjectedManaAbility projected) continue;
+            var own = ManaUnit.SourceOf(ManaPaymentState.BaseAbility(ability));
+            foreach (var choice in projected.Bundle.Choices)
+            {
+                if (choice.Source != own) return null;
+                key.Append('c').Append(choice.Output.ToBraceString()).Append(choice.ReplacementOrder).Append(choice.Chooser.Id);
+            }
+        }
+        return key.ToString();
+    }
+
+    private static readonly AsyncLocal<bool> GroupingOff = new();
+
+    /// <summary>Tests only: search each source and each unit of mana on its
+    /// own, with no bound on the net, on the current flow until disposed, to
+    /// compare the answers.</summary>
+    internal static IDisposable WithoutGrouping()
+    {
+        var previous = GroupingOff.Value;
+        GroupingOff.Value = true;
+        return new Restore(() => GroupingOff.Value = previous);
+    }
+
+    /// <summary>
+    /// The mana types the search's state keeps apart in the pool, in the order
+    /// of <see cref="ManaTypes"/>: those the cost or a price names. Other
+    /// unrestricted mana pays generic only (CR 107.4b), so only how much there
+    /// is matters, as <see cref="PlainClass"/> counts it.
+    /// </summary>
+    private static bool[] KeptApart(ManaCost cost, IEnumerable<ManaCost> prices)
+    {
+        var apart = NamedTypes(cost, prices);
+        var pips = new ManaCounts(cost.White, cost.Blue, cost.Black, cost.Red, cost.Green, cost.Colorless);
+        for (var i = 0; i < ManaTypes.Length; i++) apart[i] |= pips[ManaTypes[i]] > 0;
+        return apart;
+    }
+
+    /// <summary>
+    /// The most mana <paramref name="options"/> can leave the payer with beyond
+    /// what floats, each source used once: the most each makes over its price.
+    /// Mana this payment may not spend counts too: it can pay a price.
+    /// </summary>
+    private static int MostNet(IReadOnlyList<IReadOnlyList<IManaAbility>> options)
+    {
+        var total = 0;
+        foreach (var group in options)
+        {
+            var most = 0;
+            foreach (var ability in group)
+                most = Math.Max(most, ProjectedManaAbility.UnitsOf(ability).Count - (ability.ExtraCost?.Mana?.CheapestTotal ?? 0));
+            total += most;
+        }
+        return total;
+    }
+}
