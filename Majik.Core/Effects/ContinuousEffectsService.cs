@@ -1652,6 +1652,9 @@ public sealed partial class ContinuousEffectsService
         return count;
     }
 
+    private const string AttackerRefusal = "a restriction says the attacker can't be blocked by this creature (CR 509.1b)";
+    private const string BlockerRefusal = "a restriction says the blocker can't block this creature (CR 509.1b)";
+
     /// <summary>
     /// CR 509.1b — whether a restriction between the two creatures forbids <paramref name="blocker"/> from blocking
     /// <paramref name="attacker"/>: the words of the first live <see cref="RuleChange.ForbidsBlock"/> that does, or null
@@ -1671,9 +1674,8 @@ public sealed partial class ContinuousEffectsService
             var (affected, other) = rule.Affected == BlockSide.Attacker ? (attacker, blocker) : (blocker, attacker);
             if (!effect.AppliesTo(affected)
                 || !LiveDefinition.Matches(rule.Other, new LiveScope(data.Anchor, data.You, this), other)) continue;
-            return rule.Affected == BlockSide.Attacker
-                ? $"{data.Anchor?.Name}: a restriction says the attacker can't be blocked by this creature (CR 509.1b)"
-                : $"{data.Anchor?.Name}: a restriction says the blocker can't block this creature (CR 509.1b)";
+            // Constant text: every refused pair of an offer asks, and a reason built for each would allocate for each.
+            return rule.Affected == BlockSide.Attacker ? AttackerRefusal : BlockerRefusal;
         }
         return null;
     }
