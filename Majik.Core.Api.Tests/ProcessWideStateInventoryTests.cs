@@ -158,6 +158,8 @@ public sealed partial class ProcessWideStateInventoryTests(ITestOutputHelper out
         ["Majik.Core.Rules.SkipDrawRegistry._ambient"] = "Ambient: the running game's store",
         ["Majik.Core.Rules.ZonePlayPermissions._ambient"] = "Ambient: the running game's store",
         ["Majik.Core.Services.ZoneServiceRegistry._ambient"] = "Ambient: the running game's store",
+        ["Majik.Core.Simulation.SeatCanonicalForm+Shape.Known"] = "Cache: derived from code or card data",
+        ["Majik.Core.Simulation.SeatCanonicalForm.Plain"] = "Cache: derived from code or card data",
         ["Majik.Core.Simulation.SimRebinder.FieldCache"] = "Cache: derived from code or card data",
         ["Majik.Core.Simulation.SimRebinder.FixupPlans"] = "Cache: derived from code or card data",
         ["Majik.Core.Simulation.SimRebinder.KindCache"] = "Cache: derived from code or card data",

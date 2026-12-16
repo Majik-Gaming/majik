@@ -290,8 +290,13 @@ public sealed partial class Game
             }
         }
 
+        SetUpEnds = (Clock as LogicalClock)?.Now ?? 0;
         return Clock;
     }
+
+    /// <summary>The last moment of <see cref="Clock"/> the cards of the decks were made by. What has an earlier
+    /// one was stamped in the order of the deck lists, which is no public order (CR 401.2).</summary>
+    internal long SetUpEnds { get; set; }
 
     /// <summary>The id source the game is started with. Before that (the deck
     /// build) the caller's ambient one applies, which is what fixes a replay's
@@ -323,6 +328,7 @@ public sealed partial class Game
         {
             CopyIdSource = ids, _idSource = ids, Commanders = commanders,
             TeamsByPlayer = source?.TeamsByPlayer,
+            SetUpEnds = source?.SetUpEnds ?? 0,
         };
         if (source is not null) game.DayNight.RestoreDesignation(source.DayNight.Designation);
         // CR 506 — a copy made during a combat is in that combat: the record

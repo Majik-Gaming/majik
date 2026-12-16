@@ -185,7 +185,7 @@ public partial class Card : ICard
     // PLAN 08 — per-game deterministic id (portal's `cardId`). Reseeded from
     // the ambient DeterministicIdSource when a game scope is installed; falls
     // back to Guid.NewGuid() for scope-less direct construction (unit tests).
-    public Guid InstanceId { get; } = Majik.Core.Game.DeterministicIdScope.NewId();
+    public Guid InstanceId { get; private set; } = Majik.Core.Game.DeterministicIdScope.NewId();
     /// <summary>The card's name. While the card is a spell cast as one of
     /// its faces (a split card's half, a fused split card, an adventure), the
     /// face's name (CR 709.3a, 715.3b); a transforming card has the name of
@@ -562,6 +562,19 @@ public partial class Card : ICard
     // Host recovery identifies even unattached delayed triggers within the physical source.
     private int _nextTriggerSlot;
     internal int NextReplayTriggerSlot() => Identity._nextTriggerSlot++;
+
+    /// <summary>The card whose <see cref="Ref"/> and replay slots this object uses.</summary>
+    internal Card NamedBy => Identity;
+
+    /// <summary>This object's own count of moves, which <see cref="Ref"/> does not give for a card that is
+    /// named by another. For a rename only.</summary>
+    internal int OwnMoves => ZoneChangeCount;
+
+    /// <summary>What this object is called in a copy of a game that renames its identities
+    /// (<see cref="Simulation.SeatCanonicalForm"/>): its id, its count of moves, when it entered and the
+    /// next replay slot it gives. Not a move.</summary>
+    internal void Rename(Guid id, int incarnation, Majik.Core.Layers.Timestamp stamp, int nextTriggerSlot) =>
+        (InstanceId, ZoneChangeCount, Timestamp, _nextTriggerSlot) = (id, incarnation, stamp, nextTriggerSlot);
 
     /// <summary>
     /// CR 613.7 — this object's timestamp, given by the game's
