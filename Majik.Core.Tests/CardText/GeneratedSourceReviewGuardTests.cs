@@ -45,6 +45,11 @@ public sealed class GeneratedSourceReviewGuardTests(ITestOutputHelper output)
     [InlineData("var line = $\"Flying {answer}\";", "interpolated string")]
     [InlineData("definition.WithAbility(new EquipDef(\"Equip {1}\"));", "string")]
     [InlineData("new CostDef.Sacrifice(filter, 1, \"a creature you control with power 2 or less\");", "string")]
+    [InlineData("new TriggerDef.EntersSelf(\"When this creature enters\");", "string")]
+    [InlineData("new Affected.ThisObject(\"this creature gets +1/+1\");", "string")]
+    [InlineData("new AbilityDef.Keyword(\"Flying until end of turn.\");", "string")]
+    [InlineData("new TriggeredAbilityDef(when, effect) { Word = \"Draw a card.\" };", "string")]
+    [InlineData("ObjectFilter.HasKeyword(\"flying or reach\");", "string")]
     public void RulesTextIsRejectedEvenIfTheWriterEmitsIt(string source, string kind) =>
         Assert.Contains(UnexpectedText(source), issue => issue.Contains(kind, StringComparison.Ordinal));
 
@@ -58,6 +63,12 @@ public sealed class GeneratedSourceReviewGuardTests(ITestOutputHelper output)
     [Fact]
     public void TheNounOfASacrificeCostIsBuilderData() =>
         Assert.Empty(UnexpectedText("new CostDef.Sacrifice(filter, 1, \"an artifact\");"));
+
+    [Fact]
+    public void ASourceNounAndAKeywordOfARecordAreBuilderData() =>
+        Assert.Empty(UnexpectedText("new TriggerDef.AttacksSelf(\"this creature\"); new Affected.ThisObject(\"this land\"); "
+            + "new DurationDef.Conditional(conditions, \"this creature\"); new AbilityDef.Keyword(\"Flying\"); "
+            + "new TriggeredAbilityDef(when, effect) { Word = \"Landfall\" }; ObjectFilter.HasKeyword(\"flying\");"));
 
     [Fact]
     public void AGrantTakesKeywordData()
@@ -106,6 +117,19 @@ public sealed class GeneratedSourceReviewGuardTests(ITestOutputHelper output)
         if (literal.Parent is ArgumentSyntax { Parent: ArgumentListSyntax { Parent: ObjectCreationExpressionSyntax created } list } noun
             && created.Type.ToString() == "CostDef.Sacrifice" && list.Arguments.IndexOf(noun) == 2)
             return Regex.IsMatch(value, "^an? [A-Za-z]+$");
+        // Fields of a triggered frame's records (#6296): the words a record names its source by (CR 201.5), a keyword,
+        // and the word printed before an ability, which has no rules meaning (CR 207.2c): a few words, no sentence.
+        if (literal.Parent is AssignmentExpressionSyntax
+            { Left: IdentifierNameSyntax { Identifier.ValueText: "Word" }, Parent: InitializerExpressionSyntax })
+            return Regex.IsMatch(value, "^[A-Z][A-Za-z'-]*( [A-Za-z'-]+){0,3}$");
+        if (literal.Parent is ArgumentSyntax { Parent: ArgumentListSyntax { Parent: ObjectCreationExpressionSyntax record } })
+        {
+            var type = record.Type.ToString();
+            if (type.StartsWith("TriggerDef.", StringComparison.Ordinal) || type is "Affected.ThisObject" or "DurationDef.Conditional")
+                return Regex.IsMatch(value, "^(it|this [A-Za-z]+)$");
+            if (type == "AbilityDef.Keyword")
+                return KeywordNames.All.Contains(value, StringComparer.Ordinal) || IsProtection(value);
+        }
         if (literal.Parent is not ArgumentSyntax { Parent: ArgumentListSyntax arguments } argument)
             return false;
         if (arguments.Parent is not InvocationExpressionSyntax { Expression: MemberAccessExpressionSyntax member })
@@ -117,6 +141,8 @@ public sealed class GeneratedSourceReviewGuardTests(ITestOutputHelper output)
             ("Grant", > 0) when member.Expression is IdentifierNameSyntax { Identifier.ValueText: "EffectDef" }
                 => KeywordNames.All.Contains(value, StringComparer.Ordinal) || IsProtection(value),
             ("Target", 0) => value == "target creature",
+            ("HasKeyword", 0) when member.Expression is IdentifierNameSyntax { Identifier.ValueText: "ObjectFilter" }
+                => KeywordNames.All.Contains(value, StringComparer.OrdinalIgnoreCase),
             (_, 1) when member.Expression is IdentifierNameSyntax { Identifier.ValueText: "CardDefinition" }
                 => value.Length == 0,
             _ => false,

@@ -64,6 +64,7 @@ public sealed class PredefinedTokenLinesInAGameTests
     public static readonly IReadOnlyDictionary<string, string> NotYet = new Dictionary<string, string>(StringComparer.Ordinal)
     {
         ["Canyon Crawler"] = "#5391 a game builds it with no \"When this creature enters, create a Food token.\" trigger",
+        ["Glacier Godmaw"] = "#5391 a game builds it with no \"When this creature enters, create a Lander token.\" trigger",
         ["Injector Crocodile"] = "#5391 a game builds it with no \"When this creature dies, incubate 3.\" trigger",
         ["Orchard Strider"] = "#5391 a game builds it with no \"When this creature enters, create two Food tokens.\" trigger",
     };

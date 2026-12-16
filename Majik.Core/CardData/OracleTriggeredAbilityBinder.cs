@@ -378,7 +378,7 @@ public static class OracleTriggeredAbilityBinder
         // CR 603.3d, 608.2b: a typed frame keeps the target chosen on the stack. Each family consumes the whole paragraph
         // it reads, so the legacy ETB scan below cannot bind it again.
         if (PumpUntilEndOfTurnFamily.MayRead(text) || PutCountersOnTargetFamily.MayRead(text)
-            || text.Split('\n').Any(TriggeredLineFamily.MayRead))
+            || TriggeredLineFamily.MayReadALine(text))
         {
             var paragraphs = text.Split('\n');
             for (var i = 0; i < paragraphs.Length; i++)

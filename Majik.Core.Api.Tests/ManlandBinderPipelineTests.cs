@@ -323,7 +323,7 @@ public class ManlandBinderPipelineTests
             trigger.TargetRequests, trigger.Source as ICard, ctx, agent).GetAwaiter().GetResult();
         trigger.SetChosenTargets(collected);
         foreach (var e in trigger.Effects)
-            e.ExecuteAsync(ResolutionContext.For(ctx.Self, agent, ctx, null))
+            e.ExecuteAsync(ResolutionContext.For(ctx.Self, agent, ctx, trigger.ChosenTargets))
                 .GetAwaiter().GetResult();
     }
 

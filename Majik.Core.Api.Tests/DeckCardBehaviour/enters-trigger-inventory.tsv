@@ -1,13 +1,19 @@
 # card	verdict (#3998; MAJIK_UPDATE_ENTERS_INVENTORY=1)
 Abbot of Keral Keep	kept
 Acidic Slime	kept
+Aegis Angel	no-effect
 Aeronaut Cavalry	kept
 Aether Adept	kept
 Aether Channeler	kept
 Aftermath Analyst	kept
 Amateur Hero	kept
+Ampryn Tactician	no-effect
+Angel of the Dawn	no-effect
+Angelheart Protector	no-effect
 Angelic Quartermaster	kept
 Animate Dead	lost
+Arashin Foremost	unmeasured
+Arborea Pegasus	no-effect
 Arboreal Grazer	kept
 Architects of Will	no-effect
 Archon of Cruelty	kept
@@ -22,14 +28,17 @@ Bandit's Talent	kept
 Banishing Light	duration
 Basri's Acolyte	kept
 Bastion of Remembrance	kept
+Battleflight Eagle	no-effect
 Bedlam Reveler	kept
 Bellowing Crier	kept
 Beza, the Bounding Spring	no-effect
 Big Game Hunter	unmeasured
 Blade Splicer	kept
+Blister Beetle	no-effect
 Blood Servitor	kept
 Bloodhall Priest	unmeasured
 Bloodthirsty Adversary	no-effect
+Blooming Stinger	no-effect
 Boggart Harbinger	no-effect
 Bond Beetle	kept
 Bone Pit Brute	no-effect
@@ -43,15 +52,18 @@ Bringer of the Last Gift	no-effect
 Bristlebud Farmer	kept
 Burglar Rat	kept
 Burning-Tree Emissary	no-effect
+Burning-Yard Trainer	unmeasured
 Cadaver Imp	kept
 Carrot Cake	kept
 Cartographer's Companion	kept
 Cartouche of Solidarity	kept
 Cast Out	duration
 Cauldron Familiar	kept
+Cavalry Drillmaster	no-effect
 Cenote Scout	kept
 Charmed Clothier	kept
 Charming Prince	no-effect
+Civic Stalwart	no-effect
 Civic Wayfinder	kept
 Cloudkin Seer	kept
 Cogwork Wrestler	no-effect
@@ -62,11 +74,13 @@ Converter Beast	kept
 Crackling Drake	kept
 Craterhoof Behemoth	no-effect
 Crocodile of the Crossing	kept
+Crossway Vampire	no-effect
 Cultbrand Cinder	kept
 Cultivator Colossus	kept
 Cursed Courtier	lost
 Daring Waverider	no-effect
 Dauntless Survivor	kept
+Dawnfeather Eagle	no-effect
 Daybreak Charger	no-effect
 Daybreak Combatants	no-effect
 Deadshot Minotaur	unmeasured
@@ -75,6 +89,7 @@ Deep-Cavern Bat	duration
 Depthshaker Titan	no-effect
 Detention Sphere	kept
 Devout Monk	kept
+Dinotomaton	no-effect
 Disturbing Mirth	kept
 Dominator Drone	unmeasured
 Dredger's Insight	kept
@@ -83,11 +98,14 @@ Drownyard Explorers	kept
 Dusk Legion Zealot	kept
 Dwynen's Elite	no-effect
 Earth Kingdom Soldier	kept
+Earth-Origin Yak	no-effect
+Earthshaker Giant	no-effect
 Earthshaker Khenra	no-effect
 Eldrazi Skyspawner	kept
 Elvish Visionary	kept
 Emrakul's Hatcher	kept
 Emry, Lurker of the Loch	kept
+End-Raze Forerunners	no-effect
 Endurance	kept
 Energy Refractor	kept
 Esika's Chariot	kept
@@ -96,14 +114,17 @@ Experimental Synthesizer	differs
 Faerie Seer	no-effect
 Falkenrath Celebrants	kept
 Fanatic of the Harrowing	kept
+Farbog Boneflinger	kept
 Farhaven Elf	kept
 Fblthp, the Lost	differs
 Felidar Guardian	no-effect
 Felidar Savior	kept
 Felothar, Dawn of the Abzan	kept
+Fervent Cathar	no-effect
 Fierce Empath	no-effect
 Fierce Witchstalker	kept
 Filigree Familiar	kept
+Flame-Kin Zealot	no-effect
 Flamekin Gildweaver	kept
 Flickerwisp	kept
 Floodpits Drowner	kept
@@ -114,6 +135,7 @@ Frilled Mystic	no-effect
 Frost Lynx	no-effect
 Fury	kept
 Galactic Wayfarer	kept
+Gale Swooper	no-effect
 Gavony Silversmith	kept
 Generous Ent	kept
 Generous Stray	kept
@@ -129,6 +151,7 @@ Goblin Engineer	kept
 Goblin Instigator	kept
 Goblin Matron	no-effect
 Goblin Ringleader	no-effect
+Goblin Shortcutter	no-effect
 Grave Scrabbler	unmeasured
 Grave Titan	kept
 Gravedigger	kept
@@ -136,12 +159,14 @@ Gray Merchant of Asphodel	lost
 Grief	kept
 Guardian Gladewalker	kept
 Guardian of Pilgrims	no-effect
+Haazda Officer	no-effect
 Haazda Vigilante	kept
 Harbinger of the Tides	no-effect
 Healer of the Glade	kept
 Heaped Harvest	kept
 Heliod's Pilgrim	no-effect
 Helpful Hunter	kept
+Herald of the Fair	no-effect
 Hivespine Wolverine	kept
 Hollow Marauder	kept
 Honest Rutstein	kept
@@ -150,9 +175,12 @@ Hot Dog Cart	kept
 Hugs, Grisly Guardian	kept
 Ice-Fang Coatl	kept
 Ichor Wellspring	kept
+Imperial Aerosaur	no-effect
 Imperial Recruiter	kept
 Inferno Titan	kept
 Ingot Chewer	kept
+Inspiring Captain	no-effect
+Intrepid Provisioner	unmeasured
 Iron Bully	kept
 Ironpaw Aspirant	kept
 Ironshell Beetle	kept
@@ -163,7 +191,9 @@ Jadelight Ranger	kept
 Jeong Jeong's Deserters	kept
 Jewel Thief	kept
 Journey to Nowhere	kept
+Karfell Kennel-Master	no-effect
 Keen-Eyed Raven	kept
+Keening Banshee	kept
 Keldon Marauders	differs
 Kessig Malcontents	lost
 Khalni Gem	kept
@@ -182,15 +212,19 @@ Kroxa, Titan of Death's Hunger	kept
 Kujar Seedsculptor	kept
 Kutzil's Flanker	no-effect
 Lembas	kept
+Leonin Armorguard	no-effect
 Leonin Relic-Warder	kept
 Leyline Binding	duration
 Llanowar Visionary	kept
 Long-Bodied Grey Dog	kept
+Lotusguard Disciple	no-effect
 Loxodon Restorer	kept
+Loxodon Sergeant	no-effect
 Lumbering Worldwagon	kept
 Lumra, Bellow of the Woods	kept
 Mage's Attendant	kept
 Magmatic Hellkite	unmeasured
+Malamet War Scribe	no-effect
 Man-o'-War	kept
 Mana Geode	no-effect
 Mandroid Squadron	kept
@@ -200,6 +234,7 @@ Merfolk Branchwalker	kept
 Merfolk Trickster	no-effect
 Meteor Golem	kept
 Meticulous Artisan	kept
+Minotaur Skullcleaver	no-effect
 Mob Lookout	kept
 Mogg War Marshal	kept
 Moonshaker Cavalry	no-effect
@@ -213,6 +248,7 @@ Myr Battlesphere	kept
 Mystic Snake	unmeasured
 Nekrataal	kept
 Nest Invader	kept
+Neurok Invisimancer	no-effect
 Nightshade Assassin	no-effect
 Niko, Light of Hope	kept
 Noggle Robber	kept
@@ -224,10 +260,12 @@ Omen of the Sea	kept
 Orcish Bowmasters	kept
 Ornery Kudu	kept
 Outcaster Greenblade	kept
+Patagia Tiger	unmeasured
 Patient Naturalist	kept
 Patron of the Arts	kept
 Pelakka Wurm	kept
 Pestermite	no-effect
+Phyrexian Driver	no-effect
 Phyrexian Rager	kept
 Pia Nalaar	kept
 Pia and Kiran Nalaar	kept
@@ -241,8 +279,11 @@ Portable Hole	duration
 Primeval Titan	kept
 Prophetic Prism	kept
 Prosperous Pirates	kept
+Rage-Scarred Berserker	no-effect
+Rampart Hunter	no-effect
 Ranger of Eos	no-effect
 Ranger-Captain of Eos	no-effect
+Rank and File	no-effect
 Rapacious Dragon	kept
 Ravenous Chupacabra	kept
 Reclamation Sage	kept
@@ -269,6 +310,7 @@ Sanguine Evangelist	kept
 Sanguine Glorifier	kept
 Satyr Grovedancer	kept
 Satyr Wayfinder	kept
+Scourge of the Undercity	no-effect
 Scrapwork Mutt	kept
 Sea Gate Oracle	kept
 Sea Gate Stormcaller	no-effect
@@ -304,6 +346,8 @@ Spell Queller	unmeasured
 Spellseeker	kept
 Spellstutter Sprite	unmeasured
 Spelunking	kept
+Spider-Man, Hometown Hero	no-effect
+Spiderwig Boggart	no-effect
 Spineseeker Centipede	kept
 Spirited Companion	kept
 Spiritual Guardian	kept
@@ -313,6 +357,7 @@ Splitskin Doll	kept
 Spreading Seas	kept
 Springbloom Druid	kept
 Spyglass Siren	kept
+Starling, Aerial Ally	no-effect
 Static Prison	duration
 Steamcore Scholar	kept
 Sterling Supplier	kept
@@ -323,6 +368,8 @@ Stoneforge Mystic	no-effect
 Stormchaser's Talent	kept
 Stormwing Entity	no-effect
 Stromkirk Mentor	kept
+Subterranean Scout	no-effect
+Summit Intimidator	no-effect
 Sun Titan	kept
 Suncleanser	no-effect
 Sundering Titan	differs
@@ -330,9 +377,11 @@ Sungold Sentinel	kept
 Sunpearl Kirin	kept
 Sunspine Lynx	no-effect
 Supply-Line Cranes	kept
+Syr Vondam, the Lucent	no-effect
 Temple Acolyte	kept
 Tenth District Guard	no-effect
 Teroh's Faithful	kept
+Terror of Mount Velus	no-effect
 Tersa Lightshatter	kept
 Teyo's Lightshield	kept
 Thalia's Lancers	no-effect
@@ -343,6 +392,7 @@ Thought Monitor	kept
 Thought-Knot Seer	differs
 Thraben Inspector	kept
 Thragtusk	differs
+Thundering Ceratok	no-effect
 Thundermaw Hellkite	no-effect
 Tidebinder Mage	no-effect
 Tidehollow Sculler	kept
@@ -350,24 +400,30 @@ Timberland Guide	kept
 Tinker's Tote	kept
 Tinybones Joins Up	kept
 Tishana's Tidebinder	no-effect
+Toucan-Puffin	no-effect
 Touch the Spirit Realm	duration
 Tourach, Dread Cantor	unmeasured
+Toxic Scorpion	no-effect
 Tribute Mage	kept
 Trinket Mage	no-effect
 Twin-Silk Spider	kept
+Unstoppable Ogre	no-effect
 Up the Beanstalk	kept
 Urza, Lord High Artificer	kept
 Valkyrior Skyrider	kept
 Vendilion Clique	kept
 Venser, Shaper Savant	kept
 Vexing Devil	kept
+Viashino Firstblade	no-effect
 Viashino Pyromancer	kept
 Vibrance	kept
 Vinereap Mentor	kept
 Virtuous Variant	kept
+Voldaren Duelist	no-effect
 Voldaren Epicure	kept
 Voltaic Brawler	no-effect
 Voracious Greatshark	unmeasured
+Voracious Vampire	no-effect
 Vulshok Heartstoker	no-effect
 Wall of Blossoms	kept
 Wall of Omens	kept
@@ -375,6 +431,7 @@ Wary Thespian	no-effect
 Wary Watchdog	no-effect
 Waterwind Scout	kept
 Wedding Invitation	kept
+Welkin Guide	no-effect
 Well-Worn Spatula	kept
 Werefox Bodyguard	duration
 Whirler Rogue	kept

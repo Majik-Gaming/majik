@@ -45,10 +45,22 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
     }
 
     // The common miss costs two ordinal comparisons, so the pool and the deck gate do not pay for the grammar.
-    internal static bool MayRead(string text) =>
-        (text.StartsWith("Wh", StringComparison.Ordinal) || text.StartsWith("At ", StringComparison.Ordinal)
-            || text.Contains(" — Wh", StringComparison.Ordinal) || text.Contains(" — At ", StringComparison.Ordinal))
-        && text.Contains(", ", StringComparison.Ordinal);
+    internal static bool MayRead(string text) => MayRead(text.AsSpan());
+
+    private static bool MayRead(ReadOnlySpan<char> line) =>
+        (line.StartsWith("Wh", StringComparison.Ordinal) || line.StartsWith("At ", StringComparison.Ordinal)
+            || line.Contains(" — Wh", StringComparison.Ordinal) || line.Contains(" — At ", StringComparison.Ordinal))
+        && line.Contains(", ", StringComparison.Ordinal);
+
+    /// <summary>Whether <see cref="MayRead(string)"/> holds of a line of <paramref name="text"/>. It allocates nothing:
+    /// it is asked of every card a game builds.</summary>
+    internal static bool MayReadALine(string text)
+    {
+        var whole = text.AsSpan();
+        foreach (var line in whole.Split('\n'))
+            if (MayRead(whole[line])) return true;
+        return false;
+    }
 
     protected override LineReading? ReadLine(string text, CardEntity? card)
     {
@@ -70,6 +82,15 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
 
     /// <summary>The frame a reading stands for, or null when it is not one this family reads.</summary>
     internal static TriggeredAbilityDef? Frame(LineReading reading) => Reread(reading)?.Frame;
+
+    // The words that name the source are the card's, not the citation's: it is read back off the card's own lines.
+    public override LineReading? Uncite(string citation, CardEntity? card = null)
+    {
+        if (card is null) return base.Uncite(citation);
+        var matches = PrintedLines.Of(card).Select(line => Read(card, line.RecordText))
+            .OfType<LineReading>().Where(read => Cite(read) == citation).Distinct().ToArray();
+        return matches.Length == 1 ? matches[0] : null;
+    }
 
     public override Seq<AbilityDef>? Define(LineReading reading) =>
         Frame(reading) is { } frame && Write(frame, reading.Self ?? "") is not null ? Seq.Of<AbilityDef>(frame) : null;

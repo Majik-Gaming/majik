@@ -130,11 +130,37 @@ public sealed class CombatKeywordLinesInAGameTests
     {
         public Permanent Put(TestGame game, bool testingDefender = false)
         {
-            if (Definition is null) return Subject(game, Name);
+            if (Definition is null)
+            {
+                var placed = Subject(game, Name);
+                AnswerOtherLines(game, placed);
+                return placed;
+            }
             var card = Build(game, ZoneType.Battlefield);
             card.ClearSummoningSickness();
             if (!testingDefender) AllowAttackWithDefender(card);
             return card;
+        }
+
+        // A card whose other line targets as these games go (CR 603.3d): none when it may be none, else the
+        // subject itself; a line that wants another creature takes one that could already attack, so a creature
+        // that arrived this turn is not given haste.
+        internal static void AnswerOtherLines(TestGame game, Permanent subject)
+        {
+            foreach (var player in game.Players)
+                game.Script(player).OtherTargets = request =>
+                    request.MinTargets == 0 ? []
+                    : request.LegalCandidates.Contains(subject) ? [subject]
+                    : request.LegalCandidates.OrderBy(c => c is Permanent { HasSummoningSickness: true })
+                        .Take(request.MinTargets).ToList();
+        }
+
+        // A creature yours since before this turn, for a line that gives "another target creature you control" haste.
+        internal static void SpareForAnother(TestGame game, Player you, string name)
+        {
+            var text = EmbeddedCardRepository.Shared.GetByName(name)?.OracleText ?? "";
+            if (text.Contains("another target creature you control", StringComparison.Ordinal))
+                ((Permanent)game.Place(you, "Memnite")).ClearSummoningSickness();
         }
 
         public Permanent Build(TestGame game, ZoneType zone) =>
@@ -291,6 +317,8 @@ public sealed class CombatKeywordLinesInAGameTests
         {
             var table = Table.Of(g);
             var staged = table.Stage(name);
+            CombatSubject.AnswerOtherLines(g, staged);
+            CombatSubject.SpareForAnother(g, you, name);
             var stagedBears = table.Stage("Grizzly Bears");
             var mine = new List<Permanent>();
             // In this turn's main phase: one that came earlier has been yours since the turn began.
@@ -323,6 +351,8 @@ public sealed class CombatKeywordLinesInAGameTests
         var bears = (Permanent)g.Place(you, "Grizzly Bears", ZoneType.Exile);
         foreach (var land in LandsFor(row?.ManaCost).Concat(["Forest", "Wastes"])) g.Place(you, land);
         if (row is not null) OtherLines.Answer(g, row, you, Foe(g));
+        CombatSubject.AnswerOtherLines(g, card);
+        CombatSubject.SpareForAnother(g, you, name);
         var arrived = g.Record<Majik.Core.Events.CardMovedEvent>();
         g.Script(you).QueuePriorityAt(StepStateType.PreCombatMain, _ => new PriorityAction.CastSpell(card, []));
         // CR 307.1 — a creature is cast with the stack empty: pass until the

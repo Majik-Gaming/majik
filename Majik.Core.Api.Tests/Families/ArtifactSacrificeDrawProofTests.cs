@@ -18,7 +18,7 @@ namespace Majik.Core.Api.Tests.Families;
 /// The proof of <see cref="ArtifactSacrificeDrawFamily"/> (#5996; line-shape proof design 4.5): an artifact with the reading's
 /// ability is activated by paying exactly its mana, taps and is sacrificed as the activation is made, and its controller draws
 /// exactly the printed number of cards from their own library as it resolves (CR 602.2b, 601.2h, 121.1, 109.5).
-/// Courier's Briefcase and Supply Drop stay refused while their second lines remain unread (#5996).
+/// Courier's Briefcase stays refused while its second line remains unread (#5996).
 /// </summary>
 public sealed class ArtifactSacrificeDrawProof : WholeLineProof<ArtifactSacrificeDrawFamily>
 {
@@ -115,7 +115,7 @@ public sealed class ArtifactSacrificeDrawProofTests(ITestOutputHelper output)
         foreach (var seats in new[] { 2, 3 })
         {
             var refused = CardPlayability.RefusedIn(lines.Select(l => l.Card.Name), EmbeddedCardRepository.Shared, seats);
-            refused.Select(r => r.Name).Should().BeEquivalentTo(["Courier's Briefcase", "Supply Drop", "Vexing Bauble"]);
+            refused.Select(r => r.Name).Should().BeEquivalentTo(["Courier's Briefcase", "Vexing Bauble"]);
             foreach (var card in refused) output.WriteLine($"{seats} seats, {card.Name} — {card.Reason}");
             lines.Count(l => !l.Reading!.Parameters.EndsWith(";1", StringComparison.Ordinal)
                 && !refused.Any(r => r.Name == l.Card.Name)).Should().Be(13);

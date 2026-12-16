@@ -1126,7 +1126,7 @@ public class OracleTriggeredAbilityBinderTests
             DriveEtb(land, LandEntity("Teetering Peaks",
                 "This land enters tapped.\n" +
                 "When this land enters, target creature gets +2/+0 until end of turn.\n" +
-                "{T}: Add {R}."), stack, triggers, zones);
+                "{T}: Add {R}."), stack, triggers, zones, target: bear);
 
             bear.Power.Should().Be(4, "+2/+0 until end of turn (CR 613.1g)");
             bear.Toughness.Should().Be(2);
@@ -1186,7 +1186,7 @@ public class OracleTriggeredAbilityBinderTests
             DriveEtb(land, LandEntity("Soaring Seacliff",
                 "This land enters tapped.\n" +
                 "When this land enters, target creature gains flying until end of turn.\n" +
-                "{T}: Add {U}."), stack, triggers, zones);
+                "{T}: Add {U}."), stack, triggers, zones, target: bear);
 
             bear.HasEffectiveKeyword("Flying")
                 .Should().BeTrue("the chosen creature gains flying until end of turn (CR 702.9)");

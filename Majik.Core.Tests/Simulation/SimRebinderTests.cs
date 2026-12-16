@@ -235,6 +235,10 @@ public sealed class SimRebinderTests
             // CR 401.2: the dealt list. Its array and index are filled in its
             // constructor and hand out only values; the graph tests walk them.
             if (t == typeof(Majik.Core.Cards.DealtDeck) && AllReadonly(t)) continue;
+            // #6296: a definition's target spec holds it, and every filter it can hold is a record of values.
+            if (t.FullName == "Majik.Core.Targeting.ZoneSelector" && AllReadonly(t)
+                && typeof(SimRebinder).Assembly.GetTypes()
+                    .Where(f => f.IsSubclassOf(typeof(Majik.Core.Targeting.ObjectFilter))).All(AllReadonly)) continue;
             wrong.Add(t.FullName!);
         }
         wrong.Should().BeEmpty("a type shared by every copy as immutable must be immutable (#4148)");
