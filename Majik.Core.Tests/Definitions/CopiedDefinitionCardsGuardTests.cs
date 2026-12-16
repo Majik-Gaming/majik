@@ -6,6 +6,7 @@ using Majik.Core.Cards.Types;
 using Majik.Core.Definitions;
 using Majik.Core.Effects;
 using Majik.Core.Layers;
+using Majik.Core.Services;
 using Majik.Core.Tests.Definitions.Cases;
 using Majik.Core.Tokens;
 using Majik.Core.Tests.Snapshots;
@@ -42,15 +43,18 @@ public class CopiedDefinitionCardsGuardTests
         {
             var definition = NamedCardFactory.DefinitionOf(name)!;
             var face = definition.Faces[0];
+            var aura = face.Printed.Subtypes.Contains(CardSubtype.Aura);
             var statics = face.Abilities.OfType<AbilityDef.Static>().ToList();
 
             // A token that's a copy.
             foreach (var except in new CopyExceptions?[] { null, new CopyExceptions(Name: "Renamed") })
             {
-                var game = new TestGame();
+                using var game = new TestGame();
                 var source = (Permanent)game.Place(game.Alice, name);
+                // CR 303.4f, 707.2: a new Aura token needs its own legal host as it enters.
+                var entry = aura ? AuraEntry.AttachedTo(game.Place(game.Alice, "Grizzly Bears")) : null;
                 var before = game.Services.Replacements.Count;
-                var token = TokenFactory.CreateCopies(source, game.Alice, 1, game.Services.Zones, except).Single();
+                var token = TokenFactory.CreateCopies(source, game.Alice, 1, game.Services.Zones, except, auraEntry: entry).Single();
                 problems.AddRange(FrameExpectations.CopyProblems($"{name}, token copy", face, token, game.Services.Replacements.Count - before, DefinitionCases.All, reached));
                 ObserveStatics($"{name}, token copy", statics, token);
                 token.Definition.Should().BeSameAs(definition, $"{name}: built as the card is built");
@@ -58,11 +62,12 @@ public class CopiedDefinitionCardsGuardTests
 
             // A permanent that becomes a copy (and one that enters as one: the same call).
             {
-                var game = new TestGame();
+                using var game = new TestGame();
                 var source = (Permanent)game.Place(game.Alice, name);
                 var target = (Permanent)game.Place(game.Alice, "Grizzly Bears");
                 var before = game.Services.Replacements.Count;
                 CopyEffects.RegisterCopy(game.Services.Effects, target, source);
+                if (aura) target.AttachTo((Permanent)game.Place(game.Alice, "Runeclaw Bear"));
                 game.Services.Effects.SyncAbilityGrants();
                 problems.AddRange(FrameExpectations.CopyProblems($"{name}, becomes a copy", face, target, game.Services.Replacements.Count - before, DefinitionCases.All, reached));
                 ObserveStatics($"{name}, becomes a copy", statics, target);

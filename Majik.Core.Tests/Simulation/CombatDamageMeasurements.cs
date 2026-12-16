@@ -55,21 +55,24 @@ public sealed class CombatDamageMeasurements(ITestOutputHelper output)
             for (var i = 0; i < games; i++) await play(101 + i, false);
         var expected = new Sample[games];
         for (var i = 0; i < games; i++) expected[i] = await play(101 + i, true);
-        var cpu = process.TotalProcessorTime;
-        var bytes = GC.GetTotalAllocatedBytes(precise: true);
-        // The scale case needs several seconds of CPU so one Windows clock tick does
-        // not exceed the performance budget. Measure the same verified seeds each time.
-        for (var repeat = 0; repeat < repeats; repeat++)
-            for (var i = 0; i < games; i++)
-                await play(101 + i, false);
         var samples = games * repeats;
-        var allocated = (GC.GetTotalAllocatedBytes(precise: true) - bytes) / samples;
-        var cpuMs = (process.TotalProcessorTime - cpu).TotalMilliseconds / samples;
+        var warm = new (double Cpu, long Bytes)[10];
+        var batch = samples / warm.Length;
+        for (var pass = 0; pass < warm.Length; pass++)
+        {
+            var cpu = process.TotalProcessorTime;
+            var bytes = GC.GetTotalAllocatedBytes(precise: true);
+            for (var i = 0; i < batch; i++) await play(101 + (pass * batch + i) % games, false);
+            warm[pass] = ((process.TotalProcessorTime - cpu).TotalMilliseconds / batch,
+                GC.GetTotalAllocatedBytes(precise: true) - bytes);
+        }
+        var ordered = warm.Select(pass => pass.Cpu).Order().ToArray();
+        var allocated = warm.Sum(pass => pass.Bytes);
         for (var i = 0; i < games; i++) Assert.Equal(expected[i], await play(101 + i, true));
         var fingerprint = Convert.ToHexString(SHA256.HashData(
             Encoding.UTF8.GetBytes(string.Join('\n', expected.Select(s => s.Fingerprint)))))[..16];
         output.WriteLine(FormattableString.Invariant(
-            $"[COMBAT-MEASURE] {name} n={samples} cpuMs={cpuMs:F4} bytes={allocated} steps={expected.Sum(s => s.Steps)} rounds={expected.Sum(s => s.Rounds)} fingerprint={fingerprint}"));
+            $"[COMBAT-MEASURE] {name} n={samples} cpuMs={(ordered[4] + ordered[5]) / 2:F4} range={ordered[0]:F4}..{ordered[^1]:F4} bytes={allocated / samples} totalBytes={allocated} steps={expected.Sum(s => s.Steps)} rounds={expected.Sum(s => s.Rounds)} fingerprint={fingerprint}"));
     }
 
     [Fact]

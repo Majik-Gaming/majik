@@ -1,0 +1,5 @@
+card	line	proved by	text
+Invisibility	hash	e01b46704f51f0cc	
+Invisibility	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{U}{U} Enchantment — Aura
+Invisibility	1	family:enchant-creature(creature)	Enchant creature
+Invisibility	2	family:static-combat-restriction(Enchanted creature;be blocked except by Walls)	Enchanted creature can't be blocked except by Walls.

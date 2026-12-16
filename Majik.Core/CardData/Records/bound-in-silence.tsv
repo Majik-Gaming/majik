@@ -1,0 +1,5 @@
+card	line	proved by	text
+Bound in Silence	hash	1eb5fb6e1c761016	
+Bound in Silence	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Kindred Enchantment — Rebel Aura
+Bound in Silence	1	family:enchant-creature(creature)	Enchant creature
+Bound in Silence	2	family:static-combat-restriction(Enchanted creature;attack or block)	Enchanted creature can't attack or block.

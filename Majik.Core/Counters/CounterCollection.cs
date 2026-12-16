@@ -108,4 +108,15 @@ public sealed class CounterCollection
             return false;
         }
     }
+
+    // The counters of every kind together, without an enumerator on the heap: a condition asks it at each declaration.
+    internal int Total
+    {
+        get
+        {
+            var total = 0;
+            foreach (var count in _counts.Values) total += count;
+            return total;
+        }
+    }
 }

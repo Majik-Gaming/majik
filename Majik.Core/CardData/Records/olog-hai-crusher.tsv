@@ -1,0 +1,5 @@
+card	line	proved by	text
+Olog-hai Crusher	hash	f362efca2cb1a039	
+Olog-hai Crusher	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R} Creature — Troll Soldier 4/4
+Olog-hai Crusher	1	family:combat-keyword(trample)	Trample
+Olog-hai Crusher	2	family:conditional-combat-restriction(block-unless;you control a Goblin or Orc)	This creature can't block unless you control a Goblin or Orc.
