@@ -1,0 +1,4 @@
+card	line	proved by	text
+Vectis Silencers	hash	a5dffcf4ae932956	
+Vectis Silencers	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Artifact Creature — Human Rogue 1/2
+Vectis Silencers	1	family:self-keyword-grant({2}{B};Deathtouch)	{2}{B}: This creature gains deathtouch until end of turn.

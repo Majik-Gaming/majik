@@ -15,7 +15,7 @@ namespace Majik.Core.Abilities;
 public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
 {
     private static readonly IReadOnlySet<ZoneType> DefaultActiveZones =
-        new HashSet<ZoneType> { ZoneType.Battlefield };
+        System.Collections.Immutable.ImmutableHashSet.Create(ZoneType.Battlefield);
 
     private ResolutionState _resolutionState;
     private readonly List<ITarget> _targets = new();
@@ -130,7 +130,7 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
     /// <summary>Where this ability's behaviour came from, as data, for a copy of the game to build
     /// again (#6048, <see cref="Simulation.TriggerProgram"/>). Set by the builder that makes the
     /// ability, and kept by every firing and copy of it. Null for an ability no program restores.</summary>
-    internal Simulation.TriggerProgram? Program { get; init; }
+    internal Simulation.TriggerProgram? Program { get; set; }
 
     /// <summary>The player this ability was built for, before it triggers (CR 603.3a).</summary>
     internal Player BuiltFor => _builtFor;
@@ -153,7 +153,7 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
     internal bool CarriesOnlyItsProgram =>
         GetType() == typeof(TriggeredAbility) && Program is { } program
         && _chosenModes is null && _chosenDamageDivision is null && ModalPlay is null
-        && OptionalPrompt is null && OnceEachTurnLine is null && RoomDoorOrdinal is null && !IsReflexive
+        && OptionalPrompt == program.Optional && OnceEachTurnLine is null && RoomDoorOrdinal is null && !IsReflexive
         && TargetRequests.Count == program.Targets && ModeRequest is null && DamageDivision is null && _targets.Count == 0
         && (_held.Slots.Count == 0 || _held.Slots.Count == program.Targets)
         && InterveningIf is null && ActiveWhen is null && _targetRequestsFor is null && _interveningIfFor is null;
@@ -269,7 +269,14 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
     /// <summary>#4141 — make this trigger a "you may" (CR 603.5) when its
     /// factory did not: <see cref="Majik.Core.CardData.OptionalTriggerBinder"/>.
     /// A prompt the factory declared is kept.</summary>
-    internal void MakeOptional(OptionalTriggerPrompt prompt) => OptionalPrompt ??= prompt;
+    internal void MakeOptional(OptionalTriggerPrompt prompt)
+    {
+        if (OptionalPrompt is not null) return;
+        OptionalPrompt = prompt;
+        // A line of text that asks is still that line: a copy of the game builds it again with the question (#6048,
+        // CR 603.5). Any other program is no longer the whole of the ability, which the question makes more than it.
+        if (Program is Simulation.TriggerProgram.TextProgram text) Program = text with { Prompt = prompt };
+    }
 
     /// <summary>
     /// CR 603.12 — a reflexive trigger, fired by an action taken while another
@@ -695,7 +702,9 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
         TriggerFiring firing, TriggeredAbility? registered, HeldTargets? targets = null)
     {
         _firingOf = registered;
-        if (targets is not null) _held = targets;
+        // The restored shell did not pass through the registration rebinder. Even its empty
+        // target holder must belong to this game (CR 603.3d, #6048).
+        _held = targets ?? new HeldTargets([]);
         IsRestoredOccurrence = true;
         Firing = firing;
         SourceObject = occurrence.SourceObject;
@@ -721,7 +730,7 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
     internal void ClearOccurrenceState()
     {
         if (_resolutionState.ResolvedAt is not null) _resolutionState = ResolutionState.NotResolving();
-        ForgetChoices();
+        ForgetChoices(forGameCopy: true);
         ModalPlay = null;
         _firingStamps.Clear();
         _entryStamps.Clear();
@@ -1067,9 +1076,12 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
     /// anew each time the ability is put on the stack; once it has resolved
     /// none of them may be read by a later firing.
     /// </summary>
-    private void ForgetChoices()
+    private void ForgetChoices(bool forGameCopy = false)
     {
-        _held = HeldTargets.None;
+        // Keep an already empty holder. A copied registration with an earlier firing's choices
+        // needs its own empty holder when we discard those choices (#6048, CR 603.3d).
+        if (_held.Slots.Count != 0)
+            _held = forGameCopy ? new HeldTargets([]) : HeldTargets.None;
         _chosenModes = null;
         _chosenDamageDivision = null;
         // The stack object the firing held is not kept past it: a game copy would copy it.

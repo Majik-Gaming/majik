@@ -11,6 +11,7 @@ using Majik.Core.Players.Agents;
 using Majik.Core.Zones;
 using Majik.Core.Primitives;
 using Majik.Core.Services;
+using Majik.Core.Simulation;
 using Majik.Core.Targeting;
 using static Majik.Core.CardData.SpellTemplates.SpellTemplateHelpers;
 
@@ -49,7 +50,7 @@ public static class OracleTriggeredAbilityBinder
     {
         internal override void Materialize(Majik.Core.Definitions.FrameBuildContext context)
         {
-            if (BuildDiesTrigger(EffectText, context.Card, context.Owner, null) is { } trigger) context.Add(trigger);
+            if (BuildLine(TriggerProgram.OfText(TextWhen.DiesSelf, EffectText), context.Card, context.Owner, null) is { } trigger) context.Add(trigger);
         }
     }
 
@@ -392,41 +393,30 @@ public static class OracleTriggeredAbilityBinder
 
         foreach (Match m in EtbLine.Matches(text))
         {
-            var etbEffectText = m.Groups["effect"].Value;
-
-            // Utility-land ETB card targets (Teetering Peaks / Sejiri Steppe /
-            // Soaring Seacliff / Mortuary Mire) bind as
-            // a real TargetRequest-carrying trigger so the agent CHOOSES the
-            // target via the standard CR 603.3 collection pipeline. A no-agent
-            // fallback (first-eligible) keeps the existing non-interactive tests
-            // green. Matched first; falls through to BuildEffects otherwise.
-            var targeted = TryBuildTargetedEtbTrigger(etbEffectText, source, ctrl, allPlayers);
-            if (targeted != null)
-            {
-                yield return targeted;
-                continue;
-            }
-
-            if (!BuildEffects(etbEffectText, ctrl, source, allPlayers).Any()) continue;
-            // #5020 — "you" is whoever controls the ability as it resolves
-            // (CR 603.3a), not the player the card was built for: a card may
-            // enter under the control of a player who does not own it.
-            yield return new TriggeredAbility(
-                source, ctrl,
-                Triggers.OnEnterBattlefieldSelf(source),
-                effects: new IEffect[] { ForTheController(etbEffectText, source, allPlayers) },
-                targetRequests: LineTargets(etbEffectText, source, ctrl));
+            // Utility-land ETB card targets (Teetering Peaks / Sejiri Steppe / Soaring Seacliff / Mortuary Mire) bind as
+            // a real TargetRequest-carrying trigger so the agent CHOOSES the target via the standard CR 603.3 collection
+            // pipeline. #5020 — "you" is whoever controls the ability as it resolves (CR 603.3a), not the player the card
+            // was built for: a card may enter under the control of a player who does not own it.
+            if (BuildText(TriggerProgram.OfText(TextWhen.EntersSelf, m.Groups["effect"].Value), source, ctrl, allPlayers) is { } trigger)
+                yield return trigger;
         }
 
         foreach (Match m in DiesLine.Matches(text))
         {
-            if (BuildDiesTrigger(m.Groups["effect"].Value, source, ctrl, allPlayers) is { } trigger)
+            if (BuildText(TriggerProgram.OfText(TextWhen.DiesSelf, m.Groups["effect"].Value), source, ctrl, allPlayers) is { } trigger)
                 yield return trigger;
         }
 
         foreach (Match m in CombatDamagePlayer.Matches(text))
         {
             var effectText = m.Groups["effect"].Value;
+            if (!ExileTopOfThatPlayersLibrary.IsMatch(effectText))
+            {
+                if (BuildText(TriggerProgram.OfText(TextWhen.DealsCombatDamageToAPlayerSelf, effectText), source, ctrl, allPlayers) is { } plain)
+                    yield return plain;
+                continue;
+            }
+
             var effects = new List<IEffect>();
             if (BuildEffects(effectText, ctrl, source).Any())
                 effects.Add(ForTheController(effectText, source));
@@ -438,24 +428,19 @@ public static class OracleTriggeredAbilityBinder
             // closure exiles from the correct library at resolution time.
             // (CR 603.3 — trigger condition evaluation runs before stack
             // push, so the capture is fresh when the ability resolves.)
-            var wantsExileTop = ExileTopOfThatPlayersLibrary.IsMatch(effectText);
             Player? capturedDamaged = null;
 
-            if (wantsExileTop)
+            effects.Add(new Effect("exile top of damaged player's library", () =>
             {
-                effects.Add(new Effect("exile top of damaged player's library", () =>
-                {
-                    var victim = capturedDamaged;
-                    if (victim == null) return;
-                    var top = victim.Zones.Library.GetCards().FirstOrDefault();
-                    if (top == null) return;
-                    victim.Zones.Library.RemoveCard(top);
-                    victim.Zones.Exile.AddCard(top);
-                    top.SetZone(ZoneType.Exile);
-                }));
-            }
+                var victim = capturedDamaged;
+                if (victim == null) return;
+                var top = victim.Zones.Library.GetCards().FirstOrDefault();
+                if (top == null) return;
+                victim.Zones.Library.RemoveCard(top);
+                victim.Zones.Exile.AddCard(top);
+                top.SetZone(ZoneType.Exile);
+            }));
 
-            if (effects.Count == 0) continue;
             yield return new TriggeredAbility(
                 source, ctrl,
                 new EventTriggerCondition<CombatDamageDealtEvent>((e, _) =>
@@ -466,18 +451,14 @@ public static class OracleTriggeredAbilityBinder
                     return true;
                 }),
                 effects: effects,
-                targetRequests: LineTargets(effectText, source, ctrl));
+                targetRequests: LineTargets(effectText));
         }
 
         // "Whenever ~ attacks, ..." per-attacker trigger (CR 508.1f).
         foreach (Match m in AttackLine.Matches(text))
         {
-            if (!BuildEffects(m.Groups["effect"].Value, ctrl, source).Any()) continue;
-            yield return new TriggeredAbility(
-                source, ctrl,
-                Triggers.OnAttackSelf(source),
-                effects: new IEffect[] { ForTheController(m.Groups["effect"].Value, source) },
-                targetRequests: LineTargets(m.Groups["effect"].Value, source, ctrl));
+            if (BuildText(TriggerProgram.OfText(TextWhen.AttacksSelf, m.Groups["effect"].Value), source, ctrl, allPlayers) is { } trigger)
+                yield return trigger;
         }
 
         // Goblin Guide attack pattern (CR 508.1f). Whole-text match because
@@ -748,25 +729,15 @@ public static class OracleTriggeredAbilityBinder
         // "At the beginning of your upkeep, …"
         foreach (Match m in UpkeepLine.Matches(text))
         {
-            var effectText = m.Groups["effect"].Value;
-            if (!BuildEffects(effectText, ctrl, source).Any()) continue;
-            yield return new TriggeredAbility(
-                source, ctrl,
-                Triggers.OnStepBegin(ctrl, Majik.Core.StateMachine.StepStateType.Upkeep),
-                effects: new IEffect[] { ForTheController(effectText, source) },
-                targetRequests: LineTargets(effectText, source, ctrl));
+            if (BuildText(TriggerProgram.OfText(TextWhen.YourUpkeep, m.Groups["effect"].Value), source, ctrl, allPlayers) is { } trigger)
+                yield return trigger;
         }
 
         // "At the beginning of your end step, …"
         foreach (Match m in EndStepLine.Matches(text))
         {
-            var effectText = m.Groups["effect"].Value;
-            if (!BuildEffects(effectText, ctrl, source).Any()) continue;
-            yield return new TriggeredAbility(
-                source, ctrl,
-                Triggers.OnStepBegin(ctrl, Majik.Core.StateMachine.StepStateType.End),
-                effects: new IEffect[] { ForTheController(effectText, source) },
-                targetRequests: LineTargets(effectText, source, ctrl));
+            if (BuildText(TriggerProgram.OfText(TextWhen.YourEndStep, m.Groups["effect"].Value), source, ctrl, allPlayers) is { } trigger)
+                yield return trigger;
         }
 
         // Glimmervoid: "At the beginning of the end step, if you control no
@@ -842,12 +813,8 @@ public static class OracleTriggeredAbilityBinder
         // 'Landfall — …' shorthand.
         foreach (Match m in LandfallLine.Matches(text))
         {
-            if (!BuildEffects(m.Groups["effect"].Value, ctrl, source).Any()) continue;
-            yield return new TriggeredAbility(
-                source, ctrl,
-                Triggers.OnLandEntersUnderControl(ctrl),
-                effects: new IEffect[] { ForTheController(m.Groups["effect"].Value, source) },
-                targetRequests: LineTargets(m.Groups["effect"].Value, source, ctrl));
+            if (BuildText(TriggerProgram.OfText(TextWhen.LandEntersUnderYourControl, m.Groups["effect"].Value), source, ctrl, allPlayers) is { } trigger)
+                yield return trigger;
         }
 
         // "Whenever another creature you control enters, ..." — Soul Warden,
@@ -855,13 +822,17 @@ public static class OracleTriggeredAbilityBinder
         foreach (Match m in AnotherCreatureEnters.Matches(text))
         {
             var instruction = m.Groups["effect"].Value;
-            if (!BuildEffects(instruction, ctrl, source).Any()) continue;
-            IEffect effect = ForTheController(instruction, source);
             if (text.AsSpan(m.Index + m.Length).StartsWith(SecondResolutionDraw, StringComparison.OrdinalIgnoreCase))
-                effect = new ConditionalDraw(effect, (Card)source, secondResolution: true);
-            yield return new TriggeredAbility(
-                source, ctrl, Triggers.OnAnotherCreatureYouControlEnters(ctrl, source),
-                effects: [effect], targetRequests: LineTargets(instruction, source, ctrl));
+            {
+                // The second-resolution draw counts resolutions of its own, which a copy of the game does not carry.
+                if (!BuildEffects(instruction, ctrl, source).Any()) continue;
+                yield return new TriggeredAbility(
+                    source, ctrl, Triggers.OnAnotherCreatureYouControlEnters(ctrl, source),
+                    effects: [new ConditionalDraw(ForTheController(instruction, source), (Card)source, secondResolution: true)],
+                    targetRequests: LineTargets(instruction));
+            }
+            else if (BuildText(TriggerProgram.OfText(TextWhen.AnotherCreatureYouControlEnters, instruction), source, ctrl, allPlayers) is { } trigger)
+                yield return trigger;
         }
 
         foreach (Match m in TappedLibraryAction.Matches(text))
@@ -931,26 +902,77 @@ public static class OracleTriggeredAbilityBinder
                         }),
                 },
                 activeZones: new[] { ZoneType.Battlefield },
-                targetRequests: new[] { TargetOpponent(source, ctrl, Majik.Core.Cards.BotIntent.Token) });
+                targetRequests: new[] { TargetOpponent(Majik.Core.Cards.BotIntent.Token) });
             break; // one trigger per card
         }
     }
 
-    private static TriggeredAbility? BuildDiesTrigger(string effectText, ICard source, Player controller,
-        IReadOnlyList<Player>? allPlayers)
+    /// <summary>
+    /// The triggered ability a line of text reads as, for <paramref name="source"/> built for <paramref name="ctrl"/>:
+    /// its condition for the event, its effects read from the text after the comma as the ability resolves for the
+    /// player who controls it (CR 603.3a) and the targets the text names (CR 603.3d); null when the text builds no
+    /// effect. The binder builds each of these lines here and a copy of the game builds the same line again for its
+    /// own bearer and seats from the same <paramref name="line"/> (#6048, CR 113.7a, 603.3a), so the two cannot
+    /// differ. With <paramref name="restored"/> the ability is the firing a copy carries: it takes that identity and
+    /// none from the copy's sequences, and the text is not read again to learn whether it builds.
+    /// </summary>
+    /// <param name="allPlayers">The players a test builds with. The ability that has them is built for that game
+    /// and is not restored, since a program holds no object of any game.</param>
+    internal static TriggeredAbility? BuildText(
+        TriggerProgram.TextProgram line, ICard source, Player ctrl, IReadOnlyList<Player>? allPlayers,
+        TriggerIdentity? restored = null) =>
+        line.When == TextWhen.EntersSelf && TryBuildTargetedEtbTrigger(line.Effect, source, ctrl, allPlayers) is var (effect, own, request)
+            ? own.Trigger = Create(line, source, ctrl, allPlayers, restored, Triggers.OnEnterBattlefieldSelf(source), effect, [request], [ZoneType.Battlefield])
+            : BuildLine(line, source, ctrl, allPlayers, restored);
+
+    /// <summary><see cref="BuildText"/> for a line whose effects are read from its text as the ability resolves.</summary>
+    private static TriggeredAbility? BuildLine(
+        TriggerProgram.TextProgram line, ICard source, Player ctrl, IReadOnlyList<Player>? allPlayers,
+        TriggerIdentity? restored = null)
     {
+        var effectText = line.Effect;
         // CR 400.7e. This return tracks the dying source, independent of who controlled it.
-        IEffect effect;
-        if (source is Permanent dying && effectText.Equals(ReturnFlipped.Wording, StringComparison.OrdinalIgnoreCase))
-            effect = new ReturnFlipped(dying);
-        else
-        {
-            if (!BuildEffects(effectText, controller, source, allPlayers).Any()) return null;
-            effect = ForTheController(effectText, source, allPlayers);
-        }
-        return new TriggeredAbility(source, controller, Triggers.OnDies(source), effects: [effect],
-            targetRequests: LineTargets(effectText, source, controller));
+        if (line.When == TextWhen.DiesSelf && source is Permanent dying
+            && effectText.Equals(ReturnFlipped.Wording, StringComparison.OrdinalIgnoreCase))
+            return Create(line, source, ctrl, allPlayers, restored, Triggers.OnDies(source), new ReturnFlipped(dying), LineTargets(effectText));
+
+        if (restored is null && !BuildEffects(effectText, ctrl, source, allPlayers).Any()) return null;
+        return Create(line, source, ctrl, allPlayers, restored, ConditionOf(line.When, source, ctrl),
+            ForTheController(effectText, source, allPlayers), LineTargets(effectText));
     }
+
+    private static TriggeredAbility Create(
+        TriggerProgram.TextProgram line, ICard source, Player ctrl, IReadOnlyList<Player>? allPlayers,
+        TriggerIdentity? restored, ITriggerCondition condition, IEffect effect, TargetRequest[]? targets,
+        ZoneType[]? zones = null) =>
+        new(source, ctrl, condition, targets: null, effects: [effect], interveningIf: null, activeZones: zones,
+            targetRequests: targets, activeWhen: null, modeRequest: null, damageDivision: null, optionalPrompt: line.Prompt,
+            interveningIfFor: null, targetRequestsFor: null, restored: restored)
+        {
+            Program = allPlayers is null ? line : null,
+        };
+
+    private static ITriggerCondition ConditionOf(TextWhen when, ICard source, Player ctrl) => when switch
+    {
+        TextWhen.EntersSelf => Triggers.OnEnterBattlefieldSelf(source),
+        TextWhen.DiesSelf => Triggers.OnDies(source),
+        TextWhen.AttacksSelf => Triggers.OnAttackSelf(source),
+        TextWhen.DealsCombatDamageToAPlayerSelf => Triggers.OnCombatDamageToAPlayerSelf(source),
+        TextWhen.YourUpkeep => Triggers.OnStepBegin(ctrl, Majik.Core.StateMachine.StepStateType.Upkeep),
+        TextWhen.YourEndStep => Triggers.OnStepBegin(ctrl, Majik.Core.StateMachine.StepStateType.End),
+        TextWhen.LandEntersUnderYourControl => Triggers.OnLandEntersUnderControl(ctrl),
+        TextWhen.AnotherCreatureYouControlEnters => Triggers.OnAnotherCreatureYouControlEnters(ctrl, source),
+        _ => throw new ArgumentOutOfRangeException(nameof(when), when, null),
+    };
+
+    /// <summary>How many targets the line <paramref name="effectText"/> of <paramref name="when"/> names (CR 603.3d):
+    /// the requests <see cref="BuildText"/> gives its ability.</summary>
+    internal static int TargetsOf(TextWhen when, string effectText) =>
+        when == TextWhen.EntersSelf && IsTargetedEtb(effectText) ? 1 : LineTargets(effectText)?.Length ?? 0;
+
+    private static bool IsTargetedEtb(string effectText) =>
+        TargetCreatureGetsPump.IsMatch(effectText) || TargetCreatureYouControlGainsProtection.IsMatch(effectText)
+        || TargetCreatureGainsFlying.IsMatch(effectText) || PutCreatureFromGraveyardOnTop.IsMatch(effectText);
 
     /// <summary>
     /// #4225, #5020 — the effects of a "your &lt;step&gt;" or "when this
@@ -1408,6 +1430,12 @@ public static class OracleTriggeredAbilityBinder
         }
     }
 
+    /// <summary>The ability whose chosen targets its own effect reads, once it is made.</summary>
+    private sealed class OwnChoices
+    {
+        public TriggeredAbility? Trigger;
+    }
+
     /// <summary>
     /// Build a real <see cref="TargetRequest"/>-carrying ETB
     /// <see cref="TriggeredAbility"/> for the four utility lands whose ETB
@@ -1419,12 +1447,15 @@ public static class OracleTriggeredAbilityBinder
     /// reads <c>ChosenTargets</c> first and, when empty (no agent registered —
     /// the non-interactive test posture), falls back to the FIRST eligible
     /// candidate from the same gatherer so existing tests stay green. Returns
-    /// null when <paramref name="effectText"/> is not one of the four.
+    /// null when <paramref name="effectText"/> is not one of the four, else the
+    /// effect and the request its trigger is made with, and the holder of that
+    /// trigger (<see cref="OwnChoices"/>) for the caller to fill, since the effect
+    /// reads its chosen targets.
     /// </summary>
-    private static TriggeredAbility? TryBuildTargetedEtbTrigger(
-        string effectText, ICard source, Player ctrl,
-        IReadOnlyList<Player>? allPlayers)
+    private static (IEffect Effect, OwnChoices Own, TargetRequest Request)? TryBuildTargetedEtbTrigger(
+        string effectText, ICard source, Player ctrl, IReadOnlyList<Player>? allPlayers)
     {
+        var self = new OwnChoices();
         // The no-agent fallback enumerates players from the live GameContext
         // when available (prod) else the bind-time allPlayers list (the sync
         // test pipeline, which doesn't collect targets). Either yields the
@@ -1439,17 +1470,16 @@ public static class OracleTriggeredAbilityBinder
         {
             var p = WordToInt(pumpM.Groups["p"].Value);
             var t = WordToInt(pumpM.Groups["t"].Value);
-            TriggeredAbility? trig = null;
             var eff = new Effect($"~: target creature gets +{p}/+{t} EOT", ctx =>
             {
-                var creature = ChosenCreature(trig)
+                var creature = ChosenCreature(self.Trigger)
                     ?? FirstCreature(Players(ctx.Game), controllerOnly: false, ctx.You(source));
                 if (creature == null || creature.Zone != ZoneType.Battlefield) return ValueTask.CompletedTask;
                 creature.ActiveEffects?.Register(
                     Majik.Core.Effects.PtEffects.PumpUntilEndOfTurn(creature, p, t));
                 return ValueTask.CompletedTask;
             });
-            return trig = MakeEtbTrigger(source, ctrl, eff, TargetRequest.For(
+            return (eff, self, TargetRequest.For(
                     TargetSpec.Target("target creature"),
                     Majik.Core.Cards.BotIntent.Buff,
                     bringsItsPool: true));
@@ -1459,10 +1489,9 @@ public static class OracleTriggeredAbilityBinder
         // from the color of your choice until end of turn." (CR 702.16) ----
         if (TargetCreatureYouControlGainsProtection.IsMatch(effectText))
         {
-            TriggeredAbility? trig = null;
             var eff = new Effect("~: target creature you control gains protection EOT", ctx =>
             {
-                var creature = ChosenCreature(trig)
+                var creature = ChosenCreature(self.Trigger)
                     ?? FirstCreature(Players(ctx.Game), controllerOnly: true, ctx.You(source));
                 if (creature == null || creature.Zone != ZoneType.Battlefield) return ValueTask.CompletedTask;
                 if (creature.ActiveEffects == null) return ValueTask.CompletedTask;
@@ -1473,7 +1502,7 @@ public static class OracleTriggeredAbilityBinder
                 grant.Sync();
                 return ValueTask.CompletedTask;
             });
-            return trig = MakeEtbTrigger(source, ctrl, eff, TargetRequest.For(
+            return (eff, self, TargetRequest.For(
                     TargetSpec.Target("target creature you control"),
                     Majik.Core.Cards.BotIntent.Protection,
                     bringsItsPool: true));
@@ -1482,17 +1511,16 @@ public static class OracleTriggeredAbilityBinder
         // ---- Soaring Seacliff — "target creature gains flying until EOT." --
         if (TargetCreatureGainsFlying.IsMatch(effectText))
         {
-            TriggeredAbility? trig = null;
             var eff = new Effect("~: target creature gains flying EOT", ctx =>
             {
-                var creature = ChosenCreature(trig)
+                var creature = ChosenCreature(self.Trigger)
                     ?? FirstCreature(Players(ctx.Game), controllerOnly: false, ctx.You(source));
                 if (creature == null || creature.Zone != ZoneType.Battlefield) return ValueTask.CompletedTask;
                 creature.ActiveEffects?.Register(
                     Majik.Core.Effects.AbilityEffects.GrantUntilEndOfTurn(creature, "Flying"));
                 return ValueTask.CompletedTask;
             });
-            return trig = MakeEtbTrigger(source, ctrl, eff, TargetRequest.For(
+            return (eff, self, TargetRequest.For(
                     TargetSpec.Target("target creature"),
                     Majik.Core.Cards.BotIntent.Buff,
                     bringsItsPool: true));
@@ -1502,7 +1530,6 @@ public static class OracleTriggeredAbilityBinder
         // graveyard on top of your library." (CR 701.20) ----
         if (PutCreatureFromGraveyardOnTop.IsMatch(effectText))
         {
-            TriggeredAbility? trig = null;
             var eff = new Effect(
                 "~: put target creature card from your graveyard on top of your library",
                 ctx =>
@@ -1510,14 +1537,14 @@ public static class OracleTriggeredAbilityBinder
                     var you = ctx.You(source);
                     // #4921 — "you may": answered with no target, nothing is
                     // put back; no graveyard card is auto-picked.
-                    var pick = ChosenCard(trig);
+                    var pick = ChosenCard(self.Trigger);
                     if (pick == null) return ValueTask.CompletedTask;
                     if (pick.Zone != ZoneType.Graveyard) return ValueTask.CompletedTask;
                     you.Zones.Graveyard.RemoveCard(pick);
                     you.Zones.Library.InsertCardAt(0, pick);
                     return ValueTask.CompletedTask;
                 });
-            return trig = MakeEtbTrigger(source, ctrl, eff, TargetRequest.For(
+            return (eff, self, TargetRequest.For(
                     TargetSpec.Target("target creature card in your graveyard", min: 0),
                     Majik.Core.Cards.BotIntent.Reanimate,
                     bringsItsPool: true));
@@ -1525,14 +1552,6 @@ public static class OracleTriggeredAbilityBinder
 
         return null;
     }
-
-    private static TriggeredAbility MakeEtbTrigger(
-        ICard source, Player ctrl, IEffect effect, TargetRequest request) =>
-        new(source, ctrl,
-            Triggers.OnEnterBattlefieldSelf(source),
-            effects: new[] { effect },
-            activeZones: new[] { ZoneType.Battlefield },
-            targetRequests: new[] { request });
 
     private static object? FirstChosenObject(TriggeredAbility? trig)
     {
@@ -1550,8 +1569,7 @@ public static class OracleTriggeredAbilityBinder
     private static object? ChosenObject(ResolutionContext ctx) =>
         ctx.ChosenTargets.Count > 0 && ctx.ChosenTargets[0].Count > 0 ? ctx.ChosenTargets[0][0] : null;
 
-    private static TargetRequest TargetOpponent(
-        ICard source, Player ctrl, Majik.Core.Cards.BotIntent intent) =>
+    private static TargetRequest TargetOpponent(Majik.Core.Cards.BotIntent intent) =>
         Majik.Core.Players.Agents.TargetRequest.For(TargetSpec.Opponent(), intent, bringsItsPool: true);
 
     /// <summary>
@@ -1560,7 +1578,7 @@ public static class OracleTriggeredAbilityBinder
     /// every seat; null when the line targets none. The matching effects read it from the resolution
     /// context.
     /// </summary>
-    private static TargetRequest[]? LineTargets(string effectText, ICard source, Player ctrl)
+    private static TargetRequest[]? LineTargets(string effectText)
     {
         // #4908 — "target opponent or planeswalker" is read from its words
         // (CR 115.1): the planeswalker is a legal target, whoever controls it.
@@ -1572,7 +1590,7 @@ public static class OracleTriggeredAbilityBinder
                     Majik.Core.Cards.BotIntent.Burn),
             };
         if (EtbDealsDamageToTargetOpponentFragment.IsMatch(effectText))
-            return new[] { TargetOpponent(source, ctrl, Majik.Core.Cards.BotIntent.Burn) };
+            return new[] { TargetOpponent(Majik.Core.Cards.BotIntent.Burn) };
 
         if (DealsDamageToTargetPlayerOrPw.IsMatch(effectText))
             return new[]

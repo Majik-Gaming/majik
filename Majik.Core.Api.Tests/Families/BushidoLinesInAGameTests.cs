@@ -17,6 +17,11 @@ using Xunit;
 
 namespace Majik.Core.Api.Tests.Families;
 
+/// <summary>
+/// The games of <see cref="BushidoKeywordFamily"/> (#5993). Each firing and its bonus are checked through cleanup, with a
+/// changed controller, at three seats, on a token copy, with the source leaving before the trigger resolves, and with
+/// regeneration (CR 702.45).
+/// </summary>
 [Trait("Category", "Guard")]
 [Trait("Category", "DeckCardBehaviour")]
 [CatalogOwner(typeof(BushidoKeywordFamily))]

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Skittering Heartstopper	hash	047ab1e1c6f1c676	
+Skittering Heartstopper	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{B} Creature — Insect 1/2
+Skittering Heartstopper	1	family:self-keyword-grant({B};Deathtouch)	{B}: This creature gains deathtouch until end of turn.

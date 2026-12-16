@@ -14,6 +14,37 @@ public static class LineText
     /// <summary>The line without its reminder text, which is not rules text (CR 207.2).</summary>
     public static string Bare(string text) => Reminder.Replace(text, "").Trim();
 
+    internal static bool IsUnconditional(PrintedLine line) => line is { Section.Kind: SectionKind.None, IsModal: false };
+
+    // A short self-reference must resolve only within the face the paragraph is on (CR 201.5, 712.8).
+    internal static CardEntity? FaceEntity(CardEntity card, string? name)
+    {
+        if (name is null) return card.Faces.Count == 0 && HasOneFace(card) ? card : null;
+        return card.Faces.Where(face => face.Name == name).Take(2).ToArray() is [var face]
+            ? new CardEntity { Name = face.Name, TypeLine = face.TypeLine ?? "" }
+            : null;
+    }
+
+    // Require the complete record text. A face prefix or a conditional part alone cannot
+    // establish which object has an activation (CR 113.6, 700.2, 711.2, 712.8).
+    internal static PrintedLine? UnconditionalParagraph(CardEntity card, string text)
+    {
+        PrintedLine? match = null;
+        string? face = null;
+        var stationed = false;
+        foreach (var line in PrintedLines.Of(card))
+        {
+            if (line.Number == 0) continue;
+            if (line.Face != face) stationed = false;
+            face = line.Face;
+            stationed |= LineSplitter.IsStationBoundary(line.Text);
+            if (line.RecordText != text) continue;
+            if (stationed || !IsUnconditional(line) || (match is not null && line.Face != match.Face)) return null;
+            match = line;
+        }
+        return match;
+    }
+
     /// <summary>Whether the card has one face (no split, adventure, transforming or modal card).</summary>
     public static bool HasOneFace(CardEntity card) => !card.TypeLine.Contains("//", StringComparison.Ordinal);
 

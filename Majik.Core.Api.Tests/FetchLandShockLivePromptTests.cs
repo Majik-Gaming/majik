@@ -196,7 +196,7 @@ public sealed class FetchLandShockLivePromptTests
                 && facade.Alice.LifeTotal == expectedLife;
         }
 
-        var deadline = DateTime.UtcNow + TimeSpan.FromSeconds(15);
+        var deadline = DateTime.UtcNow + HangGuard.Bound;
         while (DateTime.UtcNow < deadline)
         {
             if (Committed()) { await Task.Delay(20); if (Committed()) return; }

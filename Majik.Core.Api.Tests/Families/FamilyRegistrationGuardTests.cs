@@ -1,5 +1,6 @@
 using System.Reflection;
 using System.Runtime.CompilerServices;
+using System.Text.RegularExpressions;
 using FluentAssertions;
 using Majik.Core.CardText;
 using Microsoft.CodeAnalysis;
@@ -13,6 +14,8 @@ namespace Majik.Core.Api.Tests.Families;
 /// #5954 — the shared guards, registries and the catalog writer keep no list of whole-line families: a list there is
 /// a file every family pull request has to edit. One family named as an example or looked up by name is fine.
 /// The source is read as syntax, so the shape the list is written in does not matter.
+/// <para>#6172 — the same holds for <c>docs/reference/</c>: a family's text lives in the doc comments of its reader and
+/// proof classes, and the families file of the catalog (<c>tools/catalog.sh</c>) lists them from the code.</para>
 /// </summary>
 [Trait("Category", "Guard")]
 public sealed class FamilyRegistrationGuardTests
@@ -43,6 +46,147 @@ public sealed class FamilyRegistrationGuardTests
         shared.SelectMany(path => Listed(File.ReadAllText(path), names, types, constants)
                 .Select(found => $"{Path.GetFileName(path)}({found.Line}): {found.Text}"))
             .Should().BeEmpty("a reader registers in its own file and a game class declares the families it plays");
+    }
+
+    [Fact]
+    public void TheReferenceDocumentsHaveNoFamilyEntries()
+    {
+        var folder = Path.Combine(Directory.GetParent(SourceFolder())!.Parent!.FullName, "docs", "reference");
+        File.Exists(Path.Combine(folder, "proofs.md")).Should().BeTrue();
+        File.Exists(Path.Combine(folder, "card-data.md")).Should().BeTrue();
+        var names = FamilyRegistry.LineFamilies.SelectMany(f => f.CitationNames.Append(f.Id).Append(f.Name))
+            .ToHashSet(StringComparer.Ordinal);
+        var offenders = DocumentEntries(folder, names).ToArray();
+        Assert.True(offenders.Length == 0,
+            "Move each family's text into the doc comments of its reader and proof classes (see docs/reference/proofs.md).\n" +
+            string.Join('\n', offenders));
+    }
+
+    [Theory]
+    [InlineData("`sample` (#1) reads a line.")]
+    [InlineData("The `sample` family reads a line.")]
+    [InlineData("The `sample` family's games play it.")]
+    [InlineData("- `sample` (#1) reads a line.")]
+    [InlineData("  * `sample` (#1) reads a line.")]
+    [InlineData("3. `sample` (#1) reads a line.")]
+    [InlineData("## `sample` (#1)")]
+    [InlineData("###### line.sample")]
+    [InlineData("> `sample` (#1) reads a line.")]
+    [InlineData("| `sample` | reads a line |")]
+    [InlineData("| family:sample | reads a line |")]
+    [InlineData("| [sample](x.md) | reads a line |")]
+    [InlineData("**`sample`** (#1) reads a line.")]
+    [InlineData("- **The `sample` family** reads a line.")]
+    [InlineData("- **A temporary grant (#1).** The `line.sample` family reads a line.")]
+    [InlineData("- **A temporary grant (#1).** The `line.old-name` family reads a line.")]
+    [InlineData("[`sample`](x.md) (#1) reads a line.")]
+    [InlineData("[`old-name`](x.md) (#1) reads a line.")]
+    [InlineData("**`old-name`** (#1) reads a line.")]
+    [InlineData("`family:sample` (#1) reads a line.")]
+    [InlineData("`line.sample` (#1) reads a line.")]
+    [InlineData("`family:sample(1)` reads a line.")]
+    [InlineData("`old-name` (#1) reads a line.")]
+    [InlineData("The `old-name` family reads a line.")]
+    [InlineData("The `old-name`'s games play it.")]
+    [InlineData("```\nfence\n```\n`sample` (#1) reads a line.")]
+    public void TheDocumentGuardRefusesAnEntry(string markdown) =>
+        Entries(markdown.Split('\n'), Sample).Should().ContainSingle();
+
+    [Theory]
+    [InlineData("A line that names the `sample` family later is an example.")]
+    [InlineData("Like `sample` (#1) in a sentence.")]
+    [InlineData("See [`sample`](x.md) for a worked example.")]
+    [InlineData("[`sample`](x.md).")]
+    [InlineData("```\n`sample` (#1) reads a line.\n```")]
+    [InlineData("```csharp\nThe `sample` family reads a line.\n```")]
+    [InlineData("| `records` | a table row that opens with another code span |")]
+    [InlineData("- `Majik.Core/CardText/` (#1) is a path.")]
+    [InlineData("`WholeLineFamily` is a type, and `ReadLine` a method.")]
+    [InlineData("The `count-by-hand` rule has no family word after it.")]
+    [InlineData("<a id=\"x\"></a>**Each family writes its own abilities (#6076).**")]
+    public void TheDocumentGuardLetsAFamilyBeNamedLater(string markdown) =>
+        Entries(markdown.Split('\n'), Sample).Should().BeEmpty();
+
+    [Fact]
+    public void TheDocumentGuardRefusesAFamilyByAnyNameItCitesUnder()
+    {
+        var names = FamilyRegistry.LineFamilies.SelectMany(f => f.CitationNames.Append(f.Id).Append(f.Name))
+            .ToHashSet(StringComparer.Ordinal);
+        var cited = FamilyRegistry.LineFamilies.SelectMany(f => f.CitationNames.Where(n => n != f.Name)).ToArray();
+        cited.Should().NotBeEmpty("the predefined tokens cite under their own names");
+        foreach (var name in cited)
+            Entries([$"- `{name}` (#1) reads a line."], names).Select(e => e.Name).Should().Equal(name);
+    }
+
+    [Fact]
+    public void TheDocumentGuardScansTheWholeFolder()
+    {
+        // An entry in a document that does not exist yet is found too: the folder is scanned, never a list of files.
+        var folder = Directory.CreateTempSubdirectory("reference-docs");
+        try
+        {
+            var subfolder = folder.CreateSubdirectory("nested");
+            File.WriteAllText(Path.Combine(subfolder.FullName, "new-topic.md"), "# Topic\n\nThe `sample-new` family reads it.\n");
+            DocumentEntries(folder.FullName, Sample).Should().Equal("docs/reference/nested/new-topic.md(3): sample-new");
+        }
+        finally
+        {
+            folder.Delete(recursive: true);
+        }
+    }
+
+    private static readonly HashSet<string> Sample = new(["sample", "line.sample"], StringComparer.Ordinal);
+
+    private static IEnumerable<string> DocumentEntries(string folder, IReadOnlySet<string> names) =>
+        Directory.EnumerateFiles(folder, "*.md", SearchOption.AllDirectories).Order(StringComparer.Ordinal)
+            .SelectMany(path => Entries(File.ReadAllLines(path), names).Select(found =>
+                $"docs/reference/{Path.GetRelativePath(folder, path).Replace('\\', '/')}({found.Line}): {found.Name}"));
+
+    // A code span can open the line or follow a bold entry label and leading "The".
+    private static readonly Regex EntryStart = new(
+        @"^\s*(?:(?:>|[-*+]|\d+[.)])\s*)*(?<structural>#{1,6}|\|)?\s*(?:(?:\*\*[^*`]+\*\*|__[^_`]+__)\s+)?(?:\*\*|__)?\[?(?:[Tt]he\s+)?(?:\*\*|__)?\[?`(?<name>[^`]+)`(?<rest>.*)$",
+        RegexOptions.Compiled | RegexOptions.CultureInvariant);
+
+    private static readonly Regex HeadingOrFirstCell = new(
+        @"^\s*(?:>\s*)*(?:#{1,6}\s+|\|\s*)(?:\*\*|__)?\[?(?<name>[a-z][a-z0-9:.()\-]*)(?:\]\([^)]*\))?(?:\*\*|__)?\s*(?:\||\(#|#*\s*$)",
+        RegexOptions.Compiled | RegexOptions.CultureInvariant);
+
+    private static readonly Regex EntryShaped = new(
+        @"^(?:\*\*|__)?(?:\]\([^)]*\))?(?:\*\*|__)?(?:\s*\(#|\s+family\b|'s\b)", RegexOptions.Compiled | RegexOptions.CultureInvariant);
+
+    private static readonly Regex LinkOnly = new(@"^\]\([^)]*\)(?:\*\*|__)?[.\s]*$", RegexOptions.Compiled | RegexOptions.CultureInvariant);
+    private static readonly Regex Hyphenated = new(@"^[a-z][a-z0-9]*(?:-[a-z0-9]+)+$", RegexOptions.Compiled | RegexOptions.CultureInvariant);
+
+    /// <summary>
+    /// Each line of a document (fenced code skipped) that is an entry for a family: it opens with a code span that is a
+    /// registered name (as <c>family:name</c>, <c>line.name</c> or by a citation name), or a lower-case hyphenated name that
+    /// reads as an entry (<c>(#</c>, <c>family</c> or <c>'s</c> follows), which also finds a family renamed or not yet
+    /// registered. Headings and the first cell of a table can also use a bare registered name. A prose mention or a
+    /// standalone link is allowed.
+    /// </summary>
+    private static IEnumerable<(int Line, string Name)> Entries(IReadOnlyList<string> lines, IReadOnlySet<string> names)
+    {
+        var fenced = false;
+        for (var i = 0; i < lines.Count; i++)
+        {
+            if (lines[i].TrimStart().StartsWith("```", StringComparison.Ordinal))
+            {
+                fenced = !fenced;
+                continue;
+            }
+            if (fenced) continue;
+            var start = EntryStart.Match(lines[i]);
+            if (!start.Success) start = HeadingOrFirstCell.Match(lines[i]);
+            if (!start.Success) continue;
+            var name = start.Groups["name"].Value;
+            var bare = name.StartsWith("family:", StringComparison.Ordinal) ? name["family:".Length..] : name;
+            bare = bare.Split('(')[0];
+            var rest = start.Groups["rest"].Value;
+            if (!start.Groups["structural"].Success && LinkOnly.IsMatch(rest)) continue;
+            var slug = bare.StartsWith("line.", StringComparison.Ordinal) ? bare["line.".Length..] : bare;
+            if (names.Contains(bare) || names.Contains(slug) || (Hyphenated.IsMatch(slug) && EntryShaped.IsMatch(rest)))
+                yield return (i + 1, bare);
+        }
     }
 
     [Theory]

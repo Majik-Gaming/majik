@@ -113,17 +113,23 @@ public class PriorityLegalActionsTests
         var bear = InHand(new Creature("Bear", "{1}{G}", 2, 2));
         var ctx = Ctx(_alice, StepStateType.PreCombatMain, landPlayAvailable: false);
 
-        PriorityLegalActions.Build(ctx); // warm up (JIT)
         // The limit holds only with MAJIK_BENCHMARKS=1 (#5435): a loaded runner says nothing about the code.
         var build = Task.Run(() =>
         {
+            PriorityLegalActions.Build(ctx); // Warm up the JIT before starting the benchmark.
             LegalActionsDto? result = null;
             Benchmark.Within(TimeSpan.FromMilliseconds(100), () => result = PriorityLegalActions.Build(ctx));
             return result!;
         });
-        var finished = await Task.WhenAny(build, Task.Delay(TimeSpan.FromSeconds(30))) == build;
-        finished.Should().BeTrue("the legal actions must not search without bound");
-        var legal = await build;
+        LegalActionsDto legal;
+        try
+        {
+            legal = await build.WaitAsync(HangGuard.Bound);
+        }
+        catch (TimeoutException) when (!build.IsCompleted)
+        {
+            throw HangGuard.Hung("the legal action search");
+        }
 
         legal.CastableCardIds.Should().BeEquivalentTo(new[]
         {

@@ -49,7 +49,7 @@ public static class AbilityCatalog
     public const string RowsHeader =
         "row id\trow\tfamily\tkind\trules\tcards\tlines\trecord cards\tproved cards\texamples\tstatus\towner\tdepends on";
     public const string FamiliesHeader =
-        "family\trows\trows done\tcards\tlines\tstatus\towner\tkind\treadings\tcells\texclusions\tper-card form\tblocks";
+        "family\trows\trows done\tcards\tlines\tstatus\towner\tkind\treadings\tcells\texclusions\tper-card form\tblocks\trules\tpartitions\treader\tgames";
     public const string NextHeader = "rank\tunit\tkind\tunlocks\tcompletes\tshare\tcards\tlines\towner\tunit text";
     public const string PairsHeader = "rank\tfirst\tsecond\tunlocks\tfirst text\tsecond text";
 
@@ -613,17 +613,26 @@ public static class AbilityCatalog
             x.RecordCards.ToString(CultureInfo.InvariantCulture), x.ProvedCards.ToString(CultureInfo.InvariantCulture),
             x.Examples, x.Status, x.Owner, "") + "\n"));
 
-    public static string FormatFamilies(Result r) =>
-        FamiliesHeader + "\n" + string.Concat(r.Families.Select(x =>
+    public static string FormatFamilies(Result r) => FormatFamilies(r, FamilyRegistry.LineFamilies, FamilyLines.Sources);
+
+    /// <summary>The families file for these readers and game classes: the last four columns come from them, so a family
+    /// added, renamed or removed in the code changes its row and no document.</summary>
+    internal static string FormatFamilies(Result r, IReadOnlyList<WholeLineFamily> readers, IEnumerable<Type> plays)
+    {
+        var index = FamilyColumns.Of(readers, plays);
+        return FamiliesHeader + "\n" + string.Concat(r.Families.Select(x =>
         {
             var real = x.CellsRequired > 0 || x.PerCardForm != "-";
+            var columns = index(x.Id);
             return string.Join('\t',
                 x.Id, x.Rows.ToString(CultureInfo.InvariantCulture), x.RowsDone.ToString(CultureInfo.InvariantCulture),
                 x.Cards.ToString(CultureInfo.InvariantCulture), x.Lines.ToString(CultureInfo.InvariantCulture), x.Status, x.Owner,
                 x.Kind, x.Readings < 0 ? "" : x.Readings.ToString(CultureInfo.InvariantCulture),
                 real ? $"{x.CellsPassing.ToString(CultureInfo.InvariantCulture)}/{x.CellsRequired.ToString(CultureInfo.InvariantCulture)}" : "-",
-                real ? x.Exclusions.ToString(CultureInfo.InvariantCulture) : "-", x.PerCardForm, x.Blocks) + "\n";
+                real ? x.Exclusions.ToString(CultureInfo.InvariantCulture) : "-", x.PerCardForm, x.Blocks,
+                columns.Rules, columns.Partitions, columns.Reader, columns.Games) + "\n";
         }));
+    }
 
     public static string FormatNext(Result r) =>
         NextHeader + "\n" + string.Concat(r.Next.Select((x, i) => string.Join('\t',
