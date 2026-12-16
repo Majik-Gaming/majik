@@ -31,7 +31,7 @@ namespace Majik.Core.CardData.Factories;
 ///   <c>RuleEffects.Cant</c> with
 ///   <see cref="CombatRestriction.CannotBeBlocked"/>, EOT-scoped
 ///   (CR 514.2). Same restriction the {4},{T} ability of
-///   <see cref="RoguesPassageFactory"/> installs (Demonic Dread installs the
+///   Rogue's Passage installs (Demonic Dread installs the
 ///   mirror-image <see cref="CombatRestriction.CannotBlock"/>).
 /// - <b>"Draw a card" (CR 121.1)</b> — routed through
 ///   <see cref="Fx.DrawCards"/> so any active replacement effect (Dredge

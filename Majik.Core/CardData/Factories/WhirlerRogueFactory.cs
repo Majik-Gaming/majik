@@ -39,7 +39,7 @@ namespace Majik.Core.CardData.Factories;
 /// unblockable" activated ability are hand-attached on top, because the
 /// data-driven <see cref="CardDefinitionFactory"/> does not yet express
 /// token-minting triggers or targeted combat-restriction grants (mirrors
-/// <see cref="RoguesPassageFactory"/> for the unblockable shape and
+/// Rogue's Passage for the unblockable shape and
 /// <see cref="WhirlerVirtuosoFactory"/> for the Thopter token shape).
 ///
 /// ## Implemented (v1)

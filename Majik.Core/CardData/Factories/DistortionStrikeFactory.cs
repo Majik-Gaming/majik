@@ -29,7 +29,7 @@ namespace Majik.Core.CardData.Factories;
 ///   expires in cleanup).
 /// - The <b>can't-be-blocked-this-turn rider</b> mirrors
 ///   <see cref="EarthshakerKhenraFactory"/> /
-///   <see cref="RoguesPassageFactory"/> — a single-target
+///   Rogue's Passage — a single-target
 ///   <c>RuleEffects.Cant</c> with
 ///   <see cref="CombatRestriction.CannotBeBlocked"/> (CR 509.1c / CR 702.x)
 ///   registered on the target's <see cref="Creature.ActiveEffects"/>. The

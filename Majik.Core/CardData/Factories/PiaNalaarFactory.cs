@@ -1,5 +1,6 @@
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
+using Majik.Core.CardText.Families;
 using Majik.Core.Cards.Types;
 using Majik.Core.Costs;
 using Majik.Core.Effects;
@@ -27,9 +28,8 @@ namespace Majik.Core.CardData.Factories;
 /// an existing engine primitive: the ETB Thopter token mirrors
 /// <see cref="WhirlerVirtuosoFactory"/>'s token spec, the targeted +1/+0 pump
 /// reuses <see cref="Majik.Core.Effects.PtEffects.PumpUntilEndOfTurn"/> (the Blinkmoth Nexus / Berserk
-/// pump primitive), the "can't block" rider reuses
-/// <c>RuleEffects.Cant</c> with <see cref="CombatRestriction.CannotBlock"/>
-/// (the Earthshaker Khenra primitive), and the sac-cost reuses
+/// pump primitive), the "can't block" line is the shared reader's frame
+/// (<see cref="CombatRestrictionThisTurnFamily"/>), and its sac-cost is
 /// <see cref="SacrificeFilteredCost"/> (Arcbound Ravager / Voltage Surge).
 ///
 /// ## Implemented (v1)
@@ -51,13 +51,9 @@ namespace Majik.Core.CardData.Factories;
 ///   <see cref="Creature.ActiveEffects"/> (CR 613.7c; CR 514.2 cleanup expiry).
 ///   Defends in depth at resolution: still-on-battlefield + still-an-artifact
 ///   recheck (CR 608.2b illegal-target → no-op).
-/// - <b>{1}, Sacrifice an artifact activated ability</b> (CR 602.1 / 118.5):
-///   "Target creature can't block this turn." Costs
-///   <see cref="ManaCostCost"/>("{1}") + <see cref="SacrificeFilteredCost"/>;
-///   single 1..1 "target creature" request. On resolution registers a
-///   <c>RuleEffects.Cant</c>(<see cref="CombatRestriction.CannotBlock"/>)
-///   scoped to the chosen creature with default end-of-turn expiry — matching
-///   the printed "this turn" rider (CR 509.1c; CR 514.2).
+/// - <b>{1}, Sacrifice an artifact: Target creature can't block this turn</b>
+///   (CR 602.1, 118.5, 509.1b, 514.2): the frame the line is read as,
+///   <see cref="CombatRestrictionThisTurnFamily.Printed"/>.
 ///
 /// ## Deferred (v1 gaps)
 ///
@@ -212,38 +208,8 @@ public static class PiaNalaarFactory
         // cost only ever picks a real artifact). RuleEffects.Cant is
         // the Earthshaker Khenra primitive.
         // ----------------------------------------------------------------
-        ActivatedAbility? cantBlockAbility = null;
-        var cantBlockEffect = new Effect(
-            $"{CardName}: target creature can't block this turn",
-            () =>
-            {
-                if (cantBlockAbility == null) return;
-                if (cantBlockAbility.ChosenTargets.Count == 0) return;
-                if (cantBlockAbility.ChosenTargets[0].Count == 0) return;
-                if (cantBlockAbility.ChosenTargets[0][0] is not Permanent target || !target.IsEffectivelyCreature()) return;
-
-                if (target.Zone != ZoneType.Battlefield) return; // CR 608.2b
-
-                if (target.ActiveEffects == null) return; // shape-only — no-op
-                target.ActiveEffects.Register(
-                    RuleEffects.Cant(CombatRestriction.CannotBlock, target));
-            });
-
-        cantBlockAbility = new ActivatedAbility(
-            source: card,
-            controller: owner,
-            costs: new ICost[]
-            {
-                new ManaCostCost(CantBlockManaCost),
-                SacrificeFilteredCost.Artifact(),
-            },
-            effects: new IEffect[] { cantBlockEffect },
-            targetRequests: new[]
-            {
-                TargetRequest.For(TargetSpec.Creature(), BotIntent.Removal, bringsItsPool: true),
-            });
-
-        card.AddAbility(cantBlockAbility);
+        card.AddAbility(CombatRestrictionThisTurnFamily.Printed(card, owner,
+            $"{CantBlockManaCost}, Sacrifice an artifact: Target creature can't block this turn."));
 
         return card;
     }

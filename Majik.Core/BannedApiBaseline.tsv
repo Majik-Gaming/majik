@@ -881,8 +881,6 @@ non-static card lambda	CardData/Factories/EnsnaringBridgeFactory.cs	2
 Card.HasType(CardType)	CardData/Factories/EnsoulArtifactFactory.cs	1
 non-static card lambda	CardData/Factories/EnsoulArtifactFactory.cs	1
 non-static card lambda	CardData/Factories/EphemerateFactory.cs	2
-ICard.HasType(CardType)	CardData/Factories/EscapeTunnelFactory.cs	1
-non-static card lambda	CardData/Factories/EscapeTunnelFactory.cs	2
 non-static card lambda	CardData/Factories/EsikasChariotFactory.cs	2
 Card.HasType(CardType)	CardData/Factories/EsperCharmFactory.cs	1
 ICard.HasType(CardType)	CardData/Factories/EsperCharmFactory.cs	1
@@ -2414,7 +2412,6 @@ non-static card lambda	CardData/Factories/RoastFactory.cs	2
 non-static card lambda	CardData/Factories/RobberOfTheRichFactory.cs	2
 ICard.HasType(CardType)	CardData/Factories/RockfallValeFactory.cs	1
 non-static card lambda	CardData/Factories/RockfallValeFactory.cs	1
-non-static card lambda	CardData/Factories/RoguesPassageFactory.cs	1
 CardDef.Sorcery(string, string)	CardData/Factories/RoilEruptionFactory.cs	1
 non-static card lambda	CardData/Factories/RoilEruptionFactory.cs	2
 ICard.HasSubtype(CardSubtype)	CardData/Factories/RoilingDragonstormFactory.cs	1
@@ -2453,7 +2450,6 @@ Card.HasType(CardType)	CardData/Factories/SanctumWeaverFactory.cs	1
 non-static card lambda	CardData/Factories/SanctumWeaverFactory.cs	2
 AbilityEffects.GrantUntilEndOfTurn(Permanent, string, ObjectTracking)	CardData/Factories/SandstormSalvagerFactory.cs	1
 non-static card lambda	CardData/Factories/SandstormSalvagerFactory.cs	3
-non-static card lambda	CardData/Factories/SandstormVergeFactory.cs	1
 non-static card lambda	CardData/Factories/SanguineBondFactory.cs	2
 PtEffects.PumpUntilEndOfTurn(Permanent, int, int)	CardData/Factories/SanguineEvangelistFactory.cs	1
 non-static card lambda	CardData/Factories/SanguineEvangelistFactory.cs	2
