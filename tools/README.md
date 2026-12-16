@@ -361,5 +361,5 @@ It never merges, closes or force-pushes, and never enqueues a pull request that 
 already set to auto-merge; only `pr-refresh.sh` pushes, enqueues or dequeues, by its own rules.
 It puts one label on, `needs-agent`, and writes one comment with it. Labels and comments go through the REST API, a second apart.
 
-Tests: `tools/pr-shepherd.tests.sh` (canned answers; no network). CI runs it in the
-`factories` shard of `core-tests` (the script checks need no test run of their own, #6111).
+Tests: `tools/pr-shepherd.tests.sh` (canned answers; no network). CI runs it in
+`script-suites (shepherd)`, a job with no engine build (#6130).
