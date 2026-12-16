@@ -1,0 +1,5 @@
+card	line	proved by	text
+Dromoka Monument	hash	a99d9fa651697968	
+Dromoka Monument	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3} Artifact
+Dromoka Monument	1	family:tap-for-mana(G or W)	{T}: Add {G} or {W}.
+Dromoka Monument	2	family:artifact-animation({4}{G}{W}: This artifact becomes a 4/4 green and white Dragon artifact creature with flying until end of turn)	{4}{G}{W}: This artifact becomes a 4/4 green and white Dragon artifact creature with flying until end of turn.

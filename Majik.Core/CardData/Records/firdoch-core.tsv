@@ -1,0 +1,6 @@
+card	line	proved by	text
+Firdoch Core	hash	21c321e61f5575c6	
+Firdoch Core	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3} Kindred Artifact — Shapeshifter
+Firdoch Core	1	family:changeling(changeling)	Changeling
+Firdoch Core	2	family:tap-for-mana(any color)	{T}: Add one mana of any color.
+Firdoch Core	3	family:artifact-animation({4}: This artifact becomes a 4/4 artifact creature until end of turn)	{4}: This artifact becomes a 4/4 artifact creature until end of turn.

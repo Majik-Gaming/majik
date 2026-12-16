@@ -1,0 +1,5 @@
+card	line	proved by	text
+Orzhov Keyrune	hash	daa6220001441e47	
+Orzhov Keyrune	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3} Artifact
+Orzhov Keyrune	1	family:tap-for-mana(W or B)	{T}: Add {W} or {B}.
+Orzhov Keyrune	2	family:artifact-animation({W}{B}: This artifact becomes a 1/4 white and black Thrull artifact creature with lifelink until end of turn)	{W}{B}: This artifact becomes a 1/4 white and black Thrull artifact creature with lifelink until end of turn.
