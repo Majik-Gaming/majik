@@ -58,6 +58,10 @@ public static class EntersAsCopyBinder
     private static readonly Regex HasKeyword = new(
         @"^(?:it )?has (?<keyword>flying|haste|menace|defender)$", Options);
 
+    // Rule 707.9a: 'it has "{T}: Add {U}."', with the quote's number in its place.
+    private static readonly Regex HasQuoted = new(@"^(?:it )?has ""(?<quote>\d+)""$", Options);
+    private static readonly Regex TapForMana = new(@"^""\{T\}: Add (?<mana>(?:\{[WUBRGC]\})+)\.""$", Options);
+
     private const string PlusOneIfCreature = "it enters with an additional +1/+1 counter on it if it's a creature";
     private const string LoyaltyIfPlaneswalker = "it enters with an additional loyalty counter on it if it's a planeswalker";
 
@@ -96,9 +100,10 @@ public static class EntersAsCopyBinder
         // the card's own name hold full stops and commas of their own.
         var text = Regex.Replace(printed, @"\s*\([^)]*\)", "");
         var quoted = Regex.Matches(text, "\"[^\"]*\"").Select(m => m.Value).ToList();
-        text = Regex.Replace(text, "\"[^\"]*\"", "\"\"");
+        var number = 0;
+        text = Regex.Replace(text, "\"[^\"]*\"", _ => $"\"{number++}\"");
         // A quoted ability ends the sentence with its own full stop.
-        if (text.EndsWith("\"\"", StringComparison.Ordinal)) text += ".";
+        if (text.EndsWith('"')) text += ".";
         text = text.Replace($"name is {name}", "name is ~", StringComparison.OrdinalIgnoreCase);
 
         var sentence = Sentence.Match(text);
@@ -106,11 +111,10 @@ public static class EntersAsCopyBinder
             return new Reading(null, [printed]);
 
         var unread = new List<string>();
-        var line = Exceptions(sentence.Groups["except"].Value, name, unread)
+        var line = Exceptions(sentence.Groups["except"].Value, name, quoted, unread)
             with { Sources = sources, EntersTapped = sentence.Groups["tapped"].Success };
         if (sentence.Groups["rest"].Value.Trim() is { Length: > 0 } rest) unread.Add(rest);
-        var next = 0;
-        return new Reading(line, [.. unread.Select(u => Regex.Replace(u, "\"\"", _ => quoted[next++]))]);
+        return new Reading(line, [.. unread.Select(u => Regex.Replace(u, "\"(\\d+)\"", m => quoted[int.Parse(m.Groups[1].Value)]))]);
     }
 
     private static CopySources? Sources(string what)
@@ -159,7 +163,7 @@ public static class EntersAsCopyBinder
         word.All(char.IsLetter) && Enum.TryParse<T>(word, ignoreCase: true, out var value) ? value : null;
 
     // Everything but the sources and "tapped", which the sentence gives.
-    private static EntersAsCopy Exceptions(string except, string name, List<string> unread)
+    private static EntersAsCopy Exceptions(string except, string name, List<string> quoted, List<string> unread)
     {
         var copied = new CopyExceptions();
         List<CardType> types = [];
@@ -184,6 +188,9 @@ public static class EntersAsCopyBinder
             else if (clause.Equals(LoyaltyIfPlaneswalker, StringComparison.OrdinalIgnoreCase)) loyalty = true;
             else if (HasKeyword.Match(clause) is { Success: true } has)
                 keywords.Add(char.ToUpperInvariant(has.Groups["keyword"].Value[0]) + has.Groups["keyword"].Value[1..].ToLowerInvariant());
+            else if (HasQuoted.Match(clause) is { Success: true } gains
+                && TapForMana.Match(quoted[int.Parse(gains.Groups["quote"].Value)]) is { Success: true } tap)
+                copied = copied with { AddTapMana = copied.AddTapMana.Add(tap.Groups["mana"].Value) };
             else if (SetArtifact.Match(clause) is { Success: true } artifact
                 && (!artifact.Groups["subtype"].Success
                     || Word<CardSubtype>(artifact.Groups["subtype"].Value) is { } subtype && ArtifactSubtypes.All.Contains(subtype)))

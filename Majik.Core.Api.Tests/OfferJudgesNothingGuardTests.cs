@@ -39,6 +39,16 @@ public sealed class OfferJudgesNothingGuardTests
     }
 
     [Fact]
+    public void ManaOffersAskTheDryRunForTheEffectiveSource()
+    {
+        var manaVerdict = new Regex(@"\b(EffectiveManaAbilities|ManaAbilityActivator|CanActivateManaAbility)\b|\.OfType<IManaAbility>");
+        var found = new[] { "PriorityLegalActions.cs", "PriorityKinds.cs" }
+            .SelectMany(file => Code(Path.Combine(RepoRoot(), "Majik.Core.Api", file)))
+            .Where(line => manaVerdict.IsMatch(line.Text));
+        found.Should().BeEmpty("CR 605.3a: the offer and pass-only gate both ask OfferDryRun");
+    }
+
+    [Fact]
     public void TheAbilityOfferUsesSharedActivationPermission()
     {
         var path = Path.Combine(RepoRoot(), "Majik.Core.Api/PriorityLegalActions.cs");

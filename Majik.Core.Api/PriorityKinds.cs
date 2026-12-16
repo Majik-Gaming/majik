@@ -39,7 +39,9 @@ public static class PriorityKinds
     /// <see cref="PassPriorityCommand"/> is always present (CR 117.4 —
     /// passing priority is a player's fundamental action).
     /// </summary>
-    public static Type[] Build(GameContext ctx)
+    public static Type[] Build(GameContext ctx) => Build(ctx, offeredMana: null);
+
+    internal static Type[] Build(GameContext ctx, bool? offeredMana)
     {
         // PassPriorityCommand is always legal — passing priority is a
         // player's fundamental action at every priority window (CR 117.4).
@@ -83,26 +85,14 @@ public static class PriorityKinds
             kinds.Add(typeof(CastSpellCommand));
         }
 
-        // CR 605.1a / 605.3a — mana abilities are activated whenever the
-        // controller has priority. We gate on IManaAbility.CanActivate()
-        // (which already incorporates the summoning-sickness + IsTapped
-        // checks for {T}-cost mana abilities — CR 302.6) so a Delighted
-        // Halfling that just came down doesn't keep prompting a dead
-        // window. False NEGATIVES would lock the user out, so we err on
-        // the permissive side: if any mana source plausibly CanActivate,
-        // surface the kind and let the engine validate on submit.
         var battlefield = ctx.Self.Zones.Battlefield.GetCards();
         if (sorceryWindow && battlefield.OfType<Permanent>().Any(p =>
                 RoomDoor.Offered(p, ctx, new Payments.ManaAvailability(Payments.PaymentContext.For(ctx.Self))).Any()))
             kinds.Add(typeof(UnlockDoorCommand));
         // CR 116.2b — at any priority, with no sorcery window: its own check, not the one above.
         if (CanTurnFaceUp(ctx)) kinds.Add(typeof(TurnFaceUpCommand));
-        var hasManaSource = battlefield.Any(c =>
-            c.Abilities.OfType<IManaAbility>().Any(a => a.CanActivate()));
-        if (hasManaSource)
-        {
+        if (offeredMana ?? HasImmediateMana(ctx))
             kinds.Add(typeof(ActivateManaAbilityCommand));
-        }
 
         // CR 602.1a — non-mana activated abilities (fetchland sacrifice,
         // equip, planeswalker loyalty, "tap: do X", etc.). IActivatedAbility
@@ -155,6 +145,17 @@ public static class PriorityKinds
         }
 
         return kinds.ToArray();
+    }
+
+    private static bool HasImmediateMana(GameContext ctx)
+    {
+        var dry = new OfferDryRun(ctx, layers: null);
+        foreach (var player in ctx.AllPlayers)
+        foreach (var card in player.Zones.Battlefield.CardsView)
+            if (card is Permanent && ReferenceEquals(ActivationPermission.DefaultActivator(card), ctx.Self)
+                && dry.HasImmediateMana(card))
+                return true;
+        return ctx.Self.ManaPaymentPermissions.Any(dry.HasImmediateMana);
     }
 
     private static bool CanTurnFaceUp(GameContext ctx)

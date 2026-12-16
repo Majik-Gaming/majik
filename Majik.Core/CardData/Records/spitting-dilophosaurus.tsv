@@ -1,0 +1,5 @@
+card	line	proved by	text
+Spitting Dilophosaurus	hash	206064528abba38a	
+Spitting Dilophosaurus	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Creature — Dinosaur 3/2
+Spitting Dilophosaurus	1	family:put-counters-on-target(enters-or-attacks;-1/-1;1;up to one target creature)	Whenever this creature enters or attacks, put a -1/-1 counter on up to one target creature.
+Spitting Dilophosaurus	2	family:static-combat-restriction(Creatures your opponents control with -1/-1 counters on them;block)	Creatures your opponents control with -1/-1 counters on them can't block.

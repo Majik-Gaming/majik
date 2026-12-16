@@ -145,8 +145,6 @@ public static class ShockLandCycleFactory
         var cardName = args[0];
         var subtypeAName = args[1];
         var subtypeBName = args[2];
-        var colorA = args[3];
-        var colorB = args[4];
 
         var subtypeA = ParseBasicSubtype(subtypeAName)
             ?? throw new ArgumentException(
@@ -190,8 +188,7 @@ public static class ShockLandCycleFactory
         // instances (one per produced colour). Same shape as Check / Pain
         // / Filter land cycles.
         // ----------------------------------------------------------------
-        land.AddAbility(new ManaAbility(land, owner, ManaCost.Parse(colorA)));
-        land.AddAbility(new ManaAbility(land, owner, ManaCost.Parse(colorB)));
+        Majik.Core.Effects.EffectiveManaAbilities.AttachPrintedTypes(land, owner);
 
         return land;
     }

@@ -15,6 +15,6 @@ public static partial class MetathranElite
 
     public static CardDefinition Definition { get; } = CardDefinition.Creature(CardName, "{1}{U}{U}", 2, 3)
         .WithSubtypes(CardSubtype.Metathran, CardSubtype.Soldier)
-        .WithAbility(RuleEffects.Prohibitions(Selector.SourceMatching(ObjectFilter.HasAttached(ObjectFilter.Is(CardSubtype.Aura))),
+        .WithAbility(RuleEffects.StaticCombatRestrictions(Selector.SourceMatching(ObjectFilter.HasAttached(ObjectFilter.Is(CardSubtype.Aura))),
             CombatRestriction.CannotBeBlocked));
 }

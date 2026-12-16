@@ -312,7 +312,7 @@ public sealed class ManaPaymentOrderFreePhaseTests(ITestOutputHelper output)
         using var scope = game.Game.EnterScope();
         var options = game.Alice.Zones.Battlefield.CardsView.ToList()
             .Select(card => (IReadOnlyList<IManaAbility>)Payment.AbilitiesOf(card, game.Services.Effects)
-                .Where(ManaPaymentResolver.CouldActivateInSequence)
+                .Where(a => ManaPaymentResolver.CouldActivateInSequence(a, game.Alice))
                 .SelectMany(a => ProjectedManaAbility.For(a, null, includeFeeders: true, demand: manaCost.MaximumManaPayment))
                 .ToList())
             .Where(group => group.Count > 0).ToList();

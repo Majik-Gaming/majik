@@ -14,7 +14,7 @@ namespace Majik.Core.CardText.Families;
 /// 611.3a): "This creature can't attack or block unless C", "... can't block unless C", "... can't block if C", "... can't be
 /// blocked as long as C", "... can't be blocked if C", and the bare "... can't attack or block". The condition is one of the
 /// printed conditions about the creature itself or about what its controller has, read by the condition node families
-/// (<see cref="ConditionDef"/>); the rule is one data frame (<see cref="RuleEffects.Prohibitions"/>) with the condition as
+/// (<see cref="ConditionDef"/>); the rule is one data frame (<c>RuleEffects.StaticCombatRestrictions</c>) with the condition as
 /// the selector of the creature.
 /// <para>The reading. The subject is the card's own name or "this creature". The condition is read by the grammar and must
 /// render back to the printed words, so no word is dropped or widened. A line with any other subject ("enchanted creature",
@@ -109,10 +109,10 @@ public sealed class ConditionalCombatRestrictionFamily : WholeLineFamily, IAbili
     internal static FrameDef? Frame(LineReading reading, CardEntity? card = null)
     {
         if (reading.Family != FamilyName) return null;
-        if (reading.Parameters == Bare) return RuleEffects.Prohibitions(Selector.Source, AttackAndBlock);
+        if (reading.Parameters == Bare) return RuleEffects.StaticCombatRestrictions(Selector.Source, AttackAndBlock);
         if (Split(reading.Parameters) is not var (form, words) || Condition(words, card) is not { } condition) return null;
         var when = condition.AsFilter();
-        return RuleEffects.Prohibitions(Selector.SourceMatching(form.Unless ? !when : when), form.Restrictions);
+        return RuleEffects.StaticCombatRestrictions(Selector.SourceMatching(form.Unless ? !when : when), form.Restrictions);
     }
 
     private static (Form Form, string Condition)? Split(string parameters)
@@ -154,20 +154,19 @@ public sealed class ConditionalCombatRestrictionFamily : WholeLineFamily, IAbili
     // the frame.
     private static AbilitySourceCall? Write(AbilityDef ability)
     {
-        if (ability is not RuleEffects.ProhibitionRules { Definitions: { Count: > 0 } definitions }) return null;
-        var affects = definitions[0].Affects;
+        if (ability is not RuleEffects.StaticCombatRule { Affects: SourceSelector affects }) return null;
         var restrictions = new[] { AttackAndBlock, Block, Unblockable }.FirstOrDefault(set =>
-            RuleEffects.Prohibitions(affects, set).Equals(ability));
+            RuleEffects.StaticCombatRestrictions(affects, set).Equals(ability));
         if (restrictions is null) return null;
         var selector = affects switch
         {
-            SourceSelector { Filter: ObjectFilter.AnyObject } => "Selector.Source",
-            SourceSelector { Filter: { } filter } when WriteFilter(filter) is { } written => $"Selector.SourceMatching({written})",
+            { Filter: ObjectFilter.AnyObject } => "Selector.Source",
+            { Filter: { } filter } when WriteFilter(filter) is { } written => $"Selector.SourceMatching({written})",
             _ => null,
         };
         if (selector is null) return null;
         var forbidden = string.Join(", ", restrictions.Select(r => $"CombatRestriction.{r}"));
-        return AbilitySourceCall.Needing($"WithAbility(RuleEffects.Prohibitions({selector},\n            {forbidden}))",
+        return AbilitySourceCall.Needing($"WithAbility(RuleEffects.StaticCombatRestrictions({selector},\n            {forbidden}))",
             "Majik.Core.Cards.Types", "Majik.Core.Counters", "Majik.Core.Effects", "Majik.Core.Rules", "Majik.Core.Targeting");
     }
 

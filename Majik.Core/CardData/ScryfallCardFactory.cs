@@ -160,6 +160,7 @@ public sealed class ScryfallCardFactory
         CardText.Families.PrintedSelfBlockingFamily.Bind(card, entity, effects);
         CardText.Families.BlockingPairFamily.Bind(card, entity, effects);
         CardText.Families.ConditionalCombatRestrictionFamily.Bind(card, entity, effects);
+        CardText.Families.StaticCombatRestrictionFamily.Bind(card, entity, effects);
         if (replacements != null)
         {
             Effects.LibraryActionReplacement.Bind(card, entity.OracleText, replacements);

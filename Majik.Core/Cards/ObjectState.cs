@@ -43,7 +43,7 @@ internal sealed class ObjectState
     /// triggers only once each turn" and a card's "for the first time each
     /// turn". Nothing resets it: a later turn number does not match, and a new
     /// object has done nothing (CR 400.7).</summary>
-    public Dictionary<string, (int Turn, int Times)>? TurnUses;
+    public Dictionary<AbilityUseKey, (int Turn, int Times)>? TurnUses;
 
     /// <summary>CR 508.1k — the last turn the object was declared as an
     /// attacker.</summary>
@@ -51,14 +51,14 @@ internal sealed class ObjectState
 
     /// <summary>How often <paramref name="key"/> was done on turn
     /// <paramref name="turn"/> (<see cref="TurnUses"/>).</summary>
-    public int TimesUsedOnTurn(string key, int turn) =>
+    public int TimesUsedOnTurn(AbilityUseKey key, int turn) =>
         TurnUses is { } uses && uses.TryGetValue(key, out var last) && last.Turn == turn ? last.Times : 0;
 
-    public void NoteUsedOnTurn(string key, int turn) =>
+    public void NoteUsedOnTurn(AbilityUseKey key, int turn) =>
         (TurnUses ??= new())[key] = (turn, TimesUsedOnTurn(key, turn) + 1);
 
     /// <summary>CR 732.1 — what was done is undone.</summary>
-    public void ForgetUseOnTurn(string key, int turn)
+    public void ForgetUseOnTurn(AbilityUseKey key, int turn)
     {
         var times = TimesUsedOnTurn(key, turn);
         if (times > 0) TurnUses![key] = (turn, times - 1);

@@ -125,11 +125,16 @@ public class ManaAbility : IManaAbility
     /// built as ("Add one mana of any color" is five). Counted on the object,
     /// as <see cref="ActivatedAbility.OnceEachTurn"/> is (CR 400.7).
     /// </summary>
-    public string? OnceEachTurnLine { get; init; }
+    public string? OnceEachTurnLine
+    {
+        get => _turnUseKey?.Text;
+        init => _turnUseKey = value is null ? null : new(value);
+    }
+    private readonly Cards.AbilityUseKey? _turnUseKey;
 
     /// <inheritdoc/>
     public bool IsUsedUpThisTurn =>
-        OnceEachTurnLine is { } line && Source is Cards.Card card && card.TimesActivatedOnTurn(line, TurnNow) > 0;
+        _turnUseKey is { } line && Source is Cards.Card card && card.TimesActivatedOnTurn(line, TurnNow) > 0;
 
     private int TurnNow => Controller.Game?.TurnNumber ?? 0;
 
@@ -461,7 +466,7 @@ public class ManaAbility : IManaAbility
         // activation (CR 732.1): nothing tapped, sacrificed or added.
         PayDeclaredCost(controller, units);
         ManaGenerated = mana;
-        if (OnceEachTurnLine is { } line && Source is Cards.Card card) card.NoteActivatedOnTurn(line, TurnNow);
+        if (_turnUseKey is { } line && Source is Cards.Card card) card.NoteActivatedOnTurn(line, TurnNow);
 
         // Tap the source if it's a permanent AND the printed cost
         // includes {T} (default). Wall of Roots' "Put a -0/-1 counter on

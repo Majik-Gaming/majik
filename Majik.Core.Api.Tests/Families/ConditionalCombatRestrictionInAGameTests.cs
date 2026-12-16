@@ -616,7 +616,7 @@ public sealed class ConditionalCombatRestrictionInAGameTests
     }
 
     private static void Forbid(TestGame game, Permanent creature, ObjectFilter when, CombatRestriction what) =>
-        RuleEffects.Prohibitions(Selector.SourceMatching(when), what)
+        RuleEffects.StaticCombatRestrictions(Selector.SourceMatching(when), what)
             .Materialize(new FrameBuildContext(creature, 0, game.Services.Effects));
 
     private static long Reads(TestGame game, Action offer)

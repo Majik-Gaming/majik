@@ -14,7 +14,7 @@ using static Majik.Core.StateMachine.StepStateType;
 namespace Majik.Core.Api.Tests;
 
 /// <summary>
-/// #4497 — CR 500.4, 106.4: unused mana empties from each pool as each step and
+/// #4497 — CR 500.5, 106.4: unused mana empties from each pool as each step and
 /// phase ends. Mana an effect says is not lost stays for as long as it says.
 /// </summary>
 [Trait("Category", "Guard")]
@@ -37,7 +37,7 @@ public sealed class ManaEmptiesAsStepsEndInAGameTests
         }, At(Upkeep, () => new ActivateManaAbilityCommand(mountain.InstanceId, "R")));
 
         seen.Pool(Upkeep).Should().Contain(1, "the mana is in the pool during the step it was made in");
-        seen.Pool(PreCombatMain).Should().OnlyContain(n => n == 0, "CR 500.4 — it emptied as the upkeep ended");
+        seen.Pool(PreCombatMain).Should().OnlyContain(n => n == 0, "CR 500.5 — it emptied as the upkeep ended");
         boltOfferedInMain.Should().BeFalse("the only mana source is tapped and its mana is gone");
         t.Problems.Should().BeEmpty();
     }
@@ -59,6 +59,24 @@ public sealed class ManaEmptiesAsStepsEndInAGameTests
 
         seen.Pool(floatIn).Should().Contain(1);
         seen.Pool(next).Should().NotBeEmpty("the game reaches that step").And.OnlyContain(n => n == 0);
+        t.Problems.Should().BeEmpty();
+    }
+
+    [Theory]
+    [InlineData(Upkeep, PreCombatMain)]
+    [InlineData(PreCombatMain, BeginningOfCombat)]
+    [InlineData(DeclareAttackers, DeclareBlockers)]
+    public async Task ATypeGivenManaAbilityUsesTheSameStepDuration(StepStateType floatIn, StepStateType next)
+    {
+        var t = LiveTable.Create(new Seat(Battlefield: ["Wooded Foothills", "Grizzly Bears"]),
+            new Seat(Battlefield: ["Blood Moon"]));
+        var fetch = t.In(t.Alice, ZoneType.Battlefield, "Wooded Foothills");
+        t.Attack.Add(t.In(t.Alice, ZoneType.Battlefield, "Grizzly Bears").InstanceId);
+
+        var seen = await Play(t, null, At(floatIn, () => new ActivateManaAbilityCommand(fetch.InstanceId, "R")));
+
+        seen.Pool(floatIn).Should().Contain(1);
+        seen.Pool(next).Should().NotBeEmpty().And.OnlyContain(n => n == 0);
         t.Problems.Should().BeEmpty();
     }
 

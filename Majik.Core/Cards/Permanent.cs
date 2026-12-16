@@ -464,10 +464,6 @@ public class Permanent : Card
     /// fortifications). Mirror of <see cref="AttachedTo"/>.</summary>
     public IReadOnlyList<Permanent> Attachments => State.Attachments;
 
-    internal int AttachmentSlots => State.AttachmentSlots;
-
-    internal Permanent? AttachmentAt(int slot) => State.AttachmentAt(slot);
-
     /// <summary>Attach this permanent to another. Idempotent if already
     /// attached to the target; throws if asked to attach to itself.</summary>
     public void AttachTo(Permanent target)

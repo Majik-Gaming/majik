@@ -43,6 +43,7 @@ public sealed class AffectedGroupFamily : INodeFamily<Affected.Each>
     private static readonly ObjectFilter Equipped = ObjectFilter.HasAttached(ObjectFilter.Is(CardSubtype.Equipment));
 
     private static readonly ObjectFilter Enchanted = ObjectFilter.Enchanted;
+    private const string EnchantedQualifier = "that are enchanted";
 
     private static readonly System.Text.RegularExpressions.Regex Size = new(@"^(\d+)/(\d+)$", System.Text.RegularExpressions.RegexOptions.CultureInvariant);
 
@@ -109,7 +110,7 @@ public sealed class AffectedGroupFamily : INodeFamily<Affected.Each>
     }
 
     /// <summary>One group, with its "other", controller and qualifier.</summary>
-    private static ObjectFilter? Group(string[] words, bool each, Phrase phrase, IGrammar grammar)
+    private static ObjectFilter? Group(string[] words, bool each, Phrase phrase, IGrammar grammar, bool declaration = false)
     {
         var i = 0;
         var all = !each && words[i] == "all" && words.Length > 1;
@@ -118,31 +119,71 @@ public sealed class AffectedGroupFamily : INodeFamily<Affected.Each>
         if (other) i++;
         if (Member(words, ref i, each) is not { } member) return null;
 
-        var mine = false;
-        if (i + 1 < words.Length && words[i] == "you" && words[i + 1] == "control") { mine = true; i += 2; }
+        ObjectFilter? controller = null;
+        if (words.AsSpan(i).StartsWith(["you", "control"])) { controller = ObjectFilter.YouControl; i += 2; }
+        else if (declaration && words.AsSpan(i).StartsWith(["your", "opponents", "control"]))
+        {
+            controller = ObjectFilter.OpponentControls;
+            i += 3;
+        }
         ObjectFilter? qualifier = null;
         if (i < words.Length)
         {
-            qualifier = Qualifier(string.Join(' ', words[i..]), member, each, phrase, grammar);
+            qualifier = Qualifier(string.Join(' ', words[i..]), member, each, phrase, grammar, declaration);
             if (qualifier is null) return null;
         }
 
         // Without "each": "creatures" alone says no group ("all creatures" does), and neither does "permanents" alone; a plural of
         // a type is a group of every such permanent only when it is "all" of them.
-        var bare = !mine && !other && member.Modifier is null && !member.Token;
-        if (!each)
+        var bare = controller is null && !other && member.Modifier is null && !member.Token;
+        if (!each && !declaration)
         {
-            if (member.TypesByName && !mine && (member.Modifier is null ? !all : all)) return null;
+            if (member.TypesByName && controller is null && (member.Modifier is null ? !all : all)) return null;
             if (!member.TypesByName && all && !(bare && member.Noun.Equals(Creature))) return null;
             if (bare && !all && qualifier is null && member.Noun is ObjectFilter.HasCardType) return null;
-            if (member.Noun.Equals(ObjectFilter.Any) && !mine && member.Modifier is null && !other) return null;
+            if (member.Noun.Equals(ObjectFilter.Any) && controller is null && member.Modifier is null && !other) return null;
         }
 
         var filter = member.Filter;
-        if (mine) filter &= ObjectFilter.YouControl;
+        if (controller is not null) filter &= controller;
         if (other) filter &= ObjectFilter.Other;
         if (qualifier is not null) filter &= qualifier;
         return filter;
+    }
+
+    /// <summary>CR 611.3a. A declaration keeps the group as a live selector. Bare plurals need no "all" here.</summary>
+    internal static ZoneSelector? ReadDeclarationGroup(string text)
+    {
+        var words = text.Split(' ');
+        if (!IsTypeWord(words[0])) words[0] = SliceInfo.Lower(words[0]);
+        var phrase = new Phrase(text, null);
+        var grammar = Grammar.Engine.Start();
+        var filter = Group(words, each: false, phrase, grammar, declaration: true);
+        if (filter is null)
+        {
+            var join = Array.IndexOf(words, "and");
+            if (join > 0 && join < words.Length - 1 && Group(words[..join], false, phrase, grammar, declaration: true) is { } left
+                && Group(words[(join + 1)..], false, phrase, grammar, declaration: true) is { } right)
+                filter = left | right;
+        }
+        return filter is not null && PrintDeclarationGroup(filter) is { } printed
+            && string.Equals(printed, text, StringComparison.OrdinalIgnoreCase)
+            ? (ZoneSelector)Selector.Permanents(filter) : null;
+    }
+
+    internal static string? PrintDeclarationGroup(ObjectFilter filter)
+    {
+        try
+        {
+            return filter is ObjectFilter.Or { A: ObjectFilter.And { A: ObjectFilter.HasCardType { Type: CardType.Creature }, B: ObjectFilter.HasColor },
+                B: ObjectFilter.And { A: ObjectFilter.HasCardType { Type: CardType.Creature }, B: ObjectFilter.HasColor } } colors
+                ? $"{Phrased(Terms(colors.A), false, declaration: true)} and {Phrased(Terms(colors.B), false, declaration: true)}"
+                : Phrased(Terms(filter), false, whole: true, declaration: true);
+        }
+        catch (InvalidOperationException)
+        {
+            return null;
+        }
     }
 
     /// <summary>Two groups that share one "you control": the union, so a permanent that is in both is in it once.</summary>
@@ -271,7 +312,7 @@ public sealed class AffectedGroupFamily : INodeFamily<Affected.Each>
             ? value : null;
 
     /// <summary>What follows the noun and the controller: what the group's permanents are held to.</summary>
-    private static ObjectFilter? Qualifier(string text, Words member, bool each, Phrase phrase, IGrammar grammar)
+    private static ObjectFilter? Qualifier(string text, Words member, bool each, Phrase phrase, IGrammar grammar, bool declaration)
     {
         if (text.StartsWith("named ", StringComparison.Ordinal))
         {
@@ -288,6 +329,8 @@ public sealed class AffectedGroupFamily : INodeFamily<Affected.Each>
 
         if (text == CounterWords(null, each)) return ObjectFilter.HasCounters();
         if (text == CounterWords(CounterType.PlusOnePlusOne, each)) return ObjectFilter.HasCounters(CounterType.PlusOnePlusOne);
+        if (declaration && text == CounterWords(CounterType.MinusOneMinusOne, each)) return ObjectFilter.HasCounters(CounterType.MinusOneMinusOne);
+        if (declaration && text == EnchantedQualifier) return Enchanted;
         if (PowerWith.Match(text) is { Success: true } power && Number(power.Groups[1].Value) is { } value)
             return power.Groups[2].Value == "greater"
                 ? ObjectFilter.PowerAtLeast(value)
@@ -309,8 +352,8 @@ public sealed class AffectedGroupFamily : INodeFamily<Affected.Each>
 
     private static string CounterWords(CounterType? kind, bool each)
     {
-        var plus = kind is null ? "" : "+1/+1 ";
-        return each ? $"with a {plus}counter on it" : $"with {plus}counters on them";
+        var sign = kind is null ? "" : kind == CounterType.PlusOnePlusOne ? "+1/+1 " : "-1/-1 ";
+        return each ? $"with a {sign}counter on it" : $"with {sign}counters on them";
     }
 
     private static string KeywordList(IReadOnlyList<string> keywords) => keywords.Count switch
@@ -353,11 +396,11 @@ public sealed class AffectedGroupFamily : INodeFamily<Affected.Each>
 
     /// <summary>The words of one group's terms. Each term has one place in the phrase: a second one for a place, or a term with
     /// none, is a filter these words do not say.</summary>
-    private static string Phrased(IEnumerable<ObjectFilter> terms, bool each, bool whole = false)
+    private static string Phrased(IEnumerable<ObjectFilter> terms, bool each, bool whole = false, bool declaration = false)
     {
         bool other = false, mine = false, token = false, creature = false, permanent = false, artifact = false;
         CardType? cardType = null;
-        string? mod = null, qualifier = null;
+        string? mod = null, qualifier = null, controller = null;
         List<CardSubtype>? types = null;
         void Fill(ref string? place, string words) =>
             place = place is null ? words : throw new InvalidOperationException($"\"{place}\" and \"{words}\" have one place in a group.");
@@ -367,13 +410,18 @@ public sealed class AffectedGroupFamily : INodeFamily<Affected.Each>
             {
                 case ObjectFilter.AnyObject when !permanent: permanent = true; break;
                 case ObjectFilter.NotTheSource when whole && !other: other = true; break;
-                case ObjectFilter.ControlledByYou when whole && !mine: mine = true; break;
+                case ObjectFilter.ControlledByYou when whole && !mine: mine = true; Fill(ref controller, "you control"); break;
+                case ObjectFilter.Not { A: ObjectFilter.ControlledByYou } when declaration && whole:
+                    Fill(ref controller, "your opponents control"); break;
                 case ObjectFilter.IsAToken when !token: token = true; break;
                 case ObjectFilter.IsAttackingNow: Fill(ref mod, "attacking"); break;
                 case ObjectFilter.Blocking: Fill(ref mod, "blocking"); break;
                 case ObjectFilter.IsBlockedNow: Fill(ref mod, "blocked"); break;
                 case ObjectFilter.WithAttached a when a.Equals(Equipped): Fill(ref mod, "equipped"); break;
-                case ObjectFilter.WithAttached a when a.Equals(Enchanted): Fill(ref mod, "enchanted"); break;
+                case ObjectFilter.WithAttached a when a.Equals(Enchanted):
+                    if (declaration) Fill(ref qualifier, EnchantedQualifier);
+                    else Fill(ref mod, "enchanted");
+                    break;
                 case ObjectFilter.ExactPt pt: Fill(ref mod, $"{pt.Power}/{pt.Toughness}"); break;
                 case ObjectFilter.HasCardType { Type: CardType.Artifact } when !artifact: artifact = true; break;
                 case ObjectFilter.HasCardSupertype s: Fill(ref mod, s.Supertype.ToString().ToLowerInvariant()); break;
@@ -384,7 +432,9 @@ public sealed class AffectedGroupFamily : INodeFamily<Affected.Each>
                 case ObjectFilter.HasCardSubtype or ObjectFilter.Or when types is null && Alternatives(term).All(a => a is ObjectFilter.HasCardSubtype):
                     types = [.. Alternatives(term).Select(a => ((ObjectFilter.HasCardSubtype)a).Subtype)];
                     break;
-                case ObjectFilter.WithCounters c when whole && c.AtLeast == 1 && (c.Kind is null || c.Kind == CounterType.PlusOnePlusOne): Fill(ref qualifier, CounterWords(c.Kind, each)); break;
+                case ObjectFilter.WithCounters c when whole && c.AtLeast == 1 && (c.Kind is null || c.Kind == CounterType.PlusOnePlusOne
+                    || declaration && c.Kind == CounterType.MinusOneMinusOne):
+                    Fill(ref qualifier, CounterWords(c.Kind, each)); break;
                 case ObjectFilter.PowerCompared p when whole: Fill(ref qualifier, $"with power {p.Value} or {(p.AtLeast ? "greater" : "less")}"); break;
                 case ObjectFilter.HasName n when whole: Fill(ref qualifier, $"named {n.Name}"); break;
                 case ObjectFilter.WithKeyword or ObjectFilter.Or when whole && Alternatives(term).All(a => a is ObjectFilter.WithKeyword):
@@ -421,9 +471,9 @@ public sealed class AffectedGroupFamily : INodeFamily<Affected.Each>
         else throw new InvalidOperationException("A group has a noun.");
 
         // "All" says a group that nothing else says is one: all creatures, or all of a creature type.
-        var all = whole && !each && !mine && mod is null
+        var all = !declaration && whole && !each && !mine && mod is null
             && (byName || !other && !token && !permanent && types is null && (qualifier is null || qualifier.StartsWith("with ", StringComparison.Ordinal)));
-        return string.Join(' ', new[] { all ? "all" : null, other ? "other" : null, mod, noun, mine ? "you control" : null, qualifier }
+        return string.Join(' ', new[] { all ? "all" : null, other ? "other" : null, mod, noun, controller, qualifier }
             .Where(w => w is not null));
     }
 

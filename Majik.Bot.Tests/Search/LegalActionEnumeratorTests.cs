@@ -10,6 +10,37 @@ namespace Majik.Bot.Tests.Search;
 
 public class LegalActionEnumeratorTests
 {
+    [Fact]
+    public async Task TheBotSpendsDerivedManaInAForkWithoutAStandaloneAction()
+    {
+        using var game = new Majik.TestSupport.TestGame();
+        var source = (Permanent)game.Place(game.Alice, "Wooded Foothills");
+        game.Enter(game.Bob, "Blood Moon");
+        LegalActionEnumerator.ForPriority(game.Context(game.Alice), game.Alice)
+            .Should().ContainSingle().Which.Should().Be(PriorityAction.Pass);
+
+        var bolt = game.Place(game.Alice, "Lightning Bolt", Majik.Core.Zones.ZoneType.Hand);
+        var live = LegalActionEnumerator.ForPriority(game.Context(game.Alice), game.Alice);
+        live.OfType<PriorityAction.CastSpell>().Should().ContainSingle(a => a.Card == bolt);
+        live.OfType<PriorityAction.ActivateManaAbility>().Should().BeEmpty();
+
+        var answers = new ScriptedAgent { PlainAnswers = true };
+        var fork = Majik.Core.Simulation.SandboxGame.From(game.Players, new Majik.Core.Random.GameRandom(6199),
+            _ => answers,
+            game.Services.Stack, game.Context().TurnState, game.Services.Cards);
+        var player = fork.State.PlayerFor(game.Alice);
+        using var scope = fork.Driver.Open();
+        fork.Driver.SetPosition(player, 1, Majik.Core.StateMachine.StepStateType.PreCombatMain);
+        var copiedSpell = fork.State.CardMap[bolt.InstanceId];
+        var copy = (Permanent)fork.State.CardMap[source.InstanceId];
+        answers.QueueTargets([fork.State.PlayerFor(game.Bob)]);
+        answers.QueueManaFrom(copy);
+        (await fork.Driver.ActAsync(player, new PriorityAction.CastSpell(copiedSpell, []))).Should().BeTrue();
+        copy.IsTapped.Should().BeTrue();
+        source.IsTapped.Should().BeFalse();
+        bolt.Zone.Should().Be(Majik.Core.Zones.ZoneType.Hand);
+    }
+
     /// <summary>
     /// In a sorcery window (active player, PreCombatMain, empty stack) with a
     /// land in hand and a castable 1-mana creature, ForPriority must return at

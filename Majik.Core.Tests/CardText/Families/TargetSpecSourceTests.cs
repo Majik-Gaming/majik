@@ -3,6 +3,9 @@ using FluentAssertions;
 using Majik.Core.CardData;
 using Majik.Core.CardText;
 using Majik.Core.CardText.Families;
+using Majik.Core.Counters;
+using Majik.Core.Definitions;
+using Majik.Core.Effects;
 using Majik.Core.Targeting;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
@@ -32,7 +35,34 @@ public sealed class TargetSpecSourceTests
         sources.Should().NotContainNulls();
         sources.Should().OnlyContain(source => !source!.Contains('"', StringComparison.Ordinal));
 
-        var tree = CSharpSyntaxTree.ParseText("""
+        Compile(sources!, []).Should().Equal(specs);
+    }
+
+    // The terms of the static group selectors are spelled for a target too: its writer must ask for their namespaces.
+    [Theory]
+    [InlineData("target blue creature", "Majik.Core.ValueObjects")]
+    [InlineData("target creature with a +1/+1 counter on it", "Majik.Core.Counters")]
+    public void AWrittenFilterNamesTheNamespacesOfItsTerms(string phrase, string needed)
+    {
+        var spec = Read(phrase);
+        var source = TargetSpecSource.TryWrite(spec)!;
+        var namespaces = TargetSpecSource.NamespacesOf(source).ToArray();
+        namespaces.Should().Equal(needed);
+        Compile([source], namespaces).Should().Equal(spec);
+
+        var when = new TriggeredAbilityDef(new TriggerDef.EntersSelf(),
+            new EffectDef.PutCounters(new Affected.Target(0), CounterType.PlusOnePlusOne, 1), Seq.Of(spec));
+        var call = ((IAbilitySourceWriter)new PutCountersOnTargetFamily()).TryWriteAbility(when, "Fixture")!.Value;
+        call.Namespaces.Should().Contain(namespaces);
+        var turn = new ActivatedAbilityDef(Seq.Of<CostDef>(new CostDef.TapSelf()), Seq.Of(spec),
+            new EffectDef.RestrictCombat(new Affected.Target(0), Seq.Of(CombatRestriction.CannotBlock)), TimingDef.AnyTime);
+        ((IAbilitySourceWriter)new CombatRestrictionThisTurnFamily()).TryWriteAbility(turn, "Fixture")!.Value
+            .Namespaces.Should().Contain(namespaces);
+    }
+
+    private static TargetSpec[] Compile(IReadOnlyList<string> sources, IEnumerable<string> namespaces)
+    {
+        var tree = CSharpSyntaxTree.ParseText(string.Concat(namespaces.Select(n => $"using {n};\n")) + """
             using Majik.Core.Cards.Types;
             using Majik.Core.CardText.Families;
             using Majik.Core.Targeting;
@@ -48,8 +78,7 @@ public sealed class TargetSpecSourceTests
         using var image = new MemoryStream();
         var result = compilation.Emit(image);
         result.Success.Should().BeTrue(string.Join("\n", result.Diagnostics));
-        var restored = (TargetSpec[])Assembly.Load(image.ToArray()).GetType("Rebuilt")!.GetMethod("Specs")!.Invoke(null, null)!;
-        restored.Should().Equal(specs);
+        return (TargetSpec[])Assembly.Load(image.ToArray()).GetType("Rebuilt")!.GetMethod("Specs")!.Invoke(null, null)!;
     }
 
     [Theory]

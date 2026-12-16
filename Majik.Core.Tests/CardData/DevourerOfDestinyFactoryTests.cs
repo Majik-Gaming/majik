@@ -422,6 +422,8 @@ public class DevourerOfDestinyFactoryTests
         var stack = _game.Services.Stack;
         var triggers = _game.Services.Triggers;
         var agents = new Dictionary<Player, IPlayerAgent> { [player] = agent };
+        // The first-upkeep look is asked of the seat, not of the subscriber's agents.
+        _game.SetAgent(player, agent);
         return (new OpeningHandRevealLook4Trigger(agents, triggers), triggers, bus, stack);
     }
 
