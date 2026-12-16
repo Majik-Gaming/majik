@@ -250,7 +250,7 @@ public static class TersaLightshatterFactory
         // "exile a card at random from your graveyard" — CR 701.20. Uniform
         // random pick via the per-game GameRandom (same seam as Burning
         // Inquiry's "at random" discard).
-        var rng = GameRandomRegistry.Get(controller);
+        var rng = GameRandomRegistry.ForPublic(controller);
         var pick = grave[rng.Next(grave.Count)];
 
         controller.Zones.Graveyard.RemoveCard(pick);

@@ -1,3 +1,4 @@
+using Majik.Core.Random;
 using Majik.Core.Game.Offering;
 using Majik.Core.Abilities;
 using Majik.Core.Api.Commands;
@@ -538,7 +539,26 @@ public sealed partial class GameFacade : IDisposable
     /// <see cref="MaxSeats"/> seats): the way to give a game observers
     /// (<see cref="GameOptions.Observers"/>).</summary>
     /// <exception cref="ArgumentException">Too few or too many seats.</exception>
-    public static GameFacade Create(GameSetup setup)
+    public static GameFacade Create(GameSetup setup) => Build(setup, null);
+
+    internal static GameFacade CreatePrivate(Func<GameSetup> freshSetup) =>
+        CreatePrivate(freshSetup, PrivateGameRandomness.Create());
+
+    internal static GameFacade CreatePrivate(Func<GameSetup> freshSetup, PrivateGameRandomness randomness,
+        KeyedIdSource? ids = null)
+    {
+        ArgumentNullException.ThrowIfNull(freshSetup);
+        ArgumentNullException.ThrowIfNull(randomness);
+        using var scope = DeterministicIdScope.Push(ids ?? randomness.GetIds());
+        var facade = Build(freshSetup(), randomness);
+        facade._privateRandomness = randomness;
+        return facade;
+    }
+
+    // Retained with the trusted facade for the private replay recipe.
+    private PrivateGameRandomness? _privateRandomness;
+
+    private static GameFacade Build(GameSetup setup, PrivateGameRandomness? randomness)
     {
         ArgumentNullException.ThrowIfNull(setup);
         if (setup.Seats.Count is < MinSeats or > MaxSeats)
@@ -547,7 +567,7 @@ public sealed partial class GameFacade : IDisposable
                 $"A GameFacade seats {MinSeats} to {MaxSeats} players, not {setup.Seats.Count}.", nameof(setup));
         }
         GameFacade? facade = null;
-        GameBuilder.Build(setup, host: game => facade = new GameFacade(game));
+        GameBuilder.Build(setup, host: game => facade = new GameFacade(game), randomness);
         return facade!;
     }
 
@@ -565,7 +585,7 @@ public sealed partial class GameFacade : IDisposable
     {
         ArgumentOutOfRangeException.ThrowIfLessThan(seats, MinSeats);
         ArgumentOutOfRangeException.ThrowIfGreaterThan(seats, MaxSeats);
-        return new Majik.Core.Random.GameRandom(seed).Next(seats);
+        return GameRandom.SeededFirstPlayer(seed, seats);
     }
 
     /// <summary>
@@ -680,10 +700,28 @@ public sealed partial class GameFacade : IDisposable
         Func<Player, Majik.Core.Game.IAutoPassPrefsView?>? autoPassPrefsProvider = null,
         Func<DateTime>? clock = null,
         Majik.Core.Game.ILogicalClock? logicalClock = null,
-        Majik.Core.Game.IDeterministicIdSource? idSource = null)
+        Majik.Core.Game.IDeterministicIdSource? idSource = null) =>
+        StartFullGame(firstPlayerSlot, maxTurns, ct, rng, autoPassPrefsProvider, clock, logicalClock, idSource);
+
+    internal Task StartPrivateGameAsync(int? firstPlayerSlot = null, int maxTurns = 30,
+        CancellationToken ct = default, Func<Player, IAutoPassPrefsView?>? autoPassPrefsProvider = null)
     {
-        ArgumentOutOfRangeException.ThrowIfNegative(firstPlayerSlot);
-        ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(firstPlayerSlot, _seats.Length);
+        if (_privateRandomness is null)
+            throw new InvalidOperationException("The game was not built with private randomness.");
+        return StartFullGame(firstPlayerSlot, maxTurns, ct, null, autoPassPrefsProvider, null, null, null);
+    }
+
+    private Task StartFullGame(int? firstPlayerSlot, int maxTurns, CancellationToken ct, GameRandom? rng,
+        Func<Player, IAutoPassPrefsView?>? autoPassPrefsProvider, Func<DateTime>? clock,
+        ILogicalClock? logicalClock, IDeterministicIdSource? idSource)
+    {
+        if (firstPlayerSlot is { } chosen)
+        {
+            ArgumentOutOfRangeException.ThrowIfNegative(chosen, nameof(firstPlayerSlot));
+            ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(chosen, _seats.Length, nameof(firstPlayerSlot));
+        }
+        if (_privateRandomness is not null && (rng is not null || idSource is not null || _pinnedIdSource is not null))
+            throw new InvalidOperationException("A private game uses its own random and ID sources.");
 
         var idle = ReserveStart();
         if (idle.IsCompletedSuccessfully) return Start();
@@ -699,7 +737,8 @@ public sealed partial class GameFacade : IDisposable
         {
             try
             {
-                return StartFullGameCore(firstPlayerSlot, maxTurns, ct, rng, autoPassPrefsProvider,
+                var starter = firstPlayerSlot ?? PreviewPrivateFirstPlayerSlot();
+                return StartFullGameCore(starter, maxTurns, ct, rng, autoPassPrefsProvider,
                     clock, logicalClock, idSource);
             }
             catch
@@ -709,6 +748,8 @@ public sealed partial class GameFacade : IDisposable
             }
         }
     }
+
+    internal int PreviewPrivateFirstPlayerSlot() => GameDriver.PickStartingIndex(_game, _seats.Length);
 
     private Task StartFullGameCore(int firstPlayerSlot, int maxTurns, CancellationToken ct,
         Majik.Core.Random.GameRandom? rng, Func<Player, IAutoPassPrefsView?>? autoPassPrefsProvider,
@@ -1097,6 +1138,8 @@ public sealed partial class GameFacade : IDisposable
     /// </summary>
     public GameSnapshot SaveSnapshot()
     {
+        if (_privateRandomness is not null)
+            throw new InvalidOperationException("Private games do not support snapshots yet.");
         RecoveryBoundary boundary;
         lock (_liveReadLock)
             boundary = _engineRunning ? Volatile.Read(ref _recovery)! : CaptureBoundary(BuildState(null));

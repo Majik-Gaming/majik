@@ -234,7 +234,7 @@ public static class NahiriTheHarbingerFactory
             // no-op shuffle is rules-immaterial for the observable contract.
             if (pick == null)
             {
-                if (random != null) controller.Zones.Library.Shuffle(random);
+                LibraryShuffle.ShuffleWithoutEvent(controller, random);
                 return;
             }
 
@@ -254,7 +254,7 @@ public static class NahiriTheHarbingerFactory
             }
 
             // "then shuffle" — CR 400.7.
-            if (random != null) controller.Zones.Library.Shuffle(random);
+            LibraryShuffle.ShuffleWithoutEvent(controller, random);
 
             // "It gains haste." — CR 702.10. A static keyword grant on the
             // permanent; same surface as Earthbend's haste grant.

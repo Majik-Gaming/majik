@@ -27,7 +27,7 @@ Combat snapshots the identities of current attackers and blockers with first str
 
 ## Engine entry point
 
-The internal `PrivateGameRandomness` context owns the v2 root and derives a cached source for each purpose and original setup seat. The synthetic vectors in `Majik.Core.Tests/Game/private-randomness-v2.tsv` pin the layout independently of the engine. Run `python scripts/private-randomness-vectors.py --check` with OpenSSL 3 on the path. Adoption by game construction is tracked in #6385.
+The internal `PrivateGameRandomness` context owns the v2 root and derives a cached source for each purpose and original setup seat. The synthetic vectors in `Majik.Core.Tests/Game/private-randomness-v2.tsv` pin the layout independently of the engine. Run `python scripts/private-randomness-vectors.py --check` with OpenSSL 3 on the path. `GameFacade.CreatePrivate` (internal until #6381 makes such a game replayable) creates the root before the setup builds a card; `GameRandomRegistry` then answers each draw from the stream of its purpose and setup seat, and throws when there is none. A simulated copy holds none of the live sources: it has the `copy-ids` sequence and the random source its `SandboxGame` is given.
 
 The live engine is **`Majik.Core.Api.GameFacade`** → **`GameDriver`** → **`TurnDriver`**. `GameFacade.Create` builds the facade + driver; the desktop client calls it directly in-process, and the legacy server reaches it via `ServerGameFactory`/`GameRegistry`. Shared subsystems (`ZoneService`, `StateBasedActions`, `StackResolver`, `CombatFlow`, `ContinuousEffectsService`) are composed into this path. New gameplay surfaces are coordinated through `GameFacade`/`TurnDriver`.
 

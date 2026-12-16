@@ -47,7 +47,7 @@ namespace Majik.Core.CardData.Factories;
 ///        controller default to Muxus's controller.
 ///     3. The non-Goblin / non-creature remainder is bottomed onto
 ///        the library in a shuffled order via
-///        <see cref="GameRandomRegistry.Get"/> (CR 701.20a).
+///        <see cref="GameRandomRegistry.ForOrder"/> (CR 701.20a).
 ///
 /// ## "Goblin creature cards" predicate
 /// The printed clause is "Goblin creature cards" — both the Creature
@@ -264,7 +264,7 @@ public static class MuxusGoblinGrandeeFactory
         {
             library.RemoveCard(c);
         }
-        var random = GameRandomRegistry.Get(controller);
+        var random = GameRandomRegistry.ForOrder(controller);
         random.Shuffle(toBottom);
         foreach (var c in toBottom)
         {

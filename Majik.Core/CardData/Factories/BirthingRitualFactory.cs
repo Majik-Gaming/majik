@@ -65,7 +65,7 @@ namespace Majik.Core.CardData.Factories;
 ///      <see cref="CollectedCompanyFactory"/>.
 ///   6. Bottom the remaining peeked cards (everything not put onto the
 ///      battlefield) in random order. Random order sourced from
-///      <see cref="GameRandomRegistry.Get"/> — deterministic when tests
+///      <see cref="GameRandomRegistry.ForOrder"/> — deterministic when tests
 ///      seed it; same posture as
 ///      <see cref="CollectedCompanyFactory"/>.
 ///
@@ -292,7 +292,7 @@ public static class BirthingRitualFactory
         var remainder = peeked.Where(c => !ReferenceEquals(c, putPick)).ToList();
         if (remainder.Count > 0)
         {
-            var rng = GameRandomRegistry.Get(controller);
+            var rng = GameRandomRegistry.ForOrder(controller);
             rng.Shuffle(remainder);
 
             foreach (var c in remainder)
