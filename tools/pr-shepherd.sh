@@ -107,7 +107,10 @@
 # first pass that saw it) the watcher prepares a merge of main with
 # pr-refresh.sh --prepare, one at a time and one start for each pass, and publishes
 # it on a later pass with --publish after reading the pull request again (same head,
-# same main, still a draft, no hold, no review, no auto-merge or queue entry). It
+# still a draft, no hold, no review, no auto-merge or queue entry). The main merged
+# is the tip of main, read by the open-list query, never baseRefOid, which GitHub
+# leaves at the pull request's last update (#6407); --publish checks a candidate
+# whose main has moved since, and any other result for an old main is made again. It
 # never refreshes one that is from a fork, not based on main, has a live review
 # (a trusted review:start newer than the newest conversion to draft), whose labels
 # or older comments were not all read, or whose branch name is odd; its builder is
@@ -329,7 +332,7 @@ EVENT_BYTES=1048576  # rotate at 1 MiB and keep one previous file
 QUIET_AFTER=45       # minutes without a commit or comment before an agent's pull request wakes
 REVIEW_QUIET=120     # minutes before the pull request of a started review wakes (the observed reviews take 40 to 100)
 DRAFT_QUIET=180      # seconds a draft's head stays as it is before the watcher refreshes it
-DRAFT_TRIES=3        # prepares (or publishes) of one head and main before its builder is told
+DRAFT_TRIES=3        # prepares (or publishes) before its builder is told (lost preparations: per head)
 DRAFT_TIMEOUT=${SHEPHERD_DRAFT_TIMEOUT:-2700} # wall-clock seconds, including builds and slot waits
 DRAFT_PUBLISH_TIMEOUT=120 # a stalled Git transport must release the writer
 RESUME_MAX_AGE=3600  # the answer of a killed loop's refresh older than this is not acted on
@@ -2080,7 +2083,7 @@ draft_finish() {
         draft_say "$pr" "draft refresh discarded: the draft changed while it was prepared (head ${sha:0:7}, main ${base:0:7})"
         return 0
     fi
-    if [[ $D_NOW_BASE != "$base" ]] && { ((valid == 0)) || [[ $JR_outcome != prepared ]]; }; then
+    if ((valid)) && [[ $JR_outcome != prepared && $D_NOW_BASE != "$base" ]]; then
         state_put "dresume:$pr:$sha:$base"
         drop_job "$job"
         rm -f "$marker"
@@ -2097,9 +2100,10 @@ draft_finish() {
             return 0
         fi
         # A preparation that dies every time (not one that was stopped now and then) is told.
-        lost=$(grep -c "^dlost:$pr:$sha:$base " "$STATE" 2>/dev/null)
+        # Counted for the head, whatever main it merged: a newer main does not excuse it.
+        lost=$(grep -cE "^dlost:$pr:$sha[: ]" "$STATE" 2>/dev/null)
         state_put "dresume:$pr:$sha:$base"
-        state_put "dlost:$pr:$sha:$base"
+        state_put "dlost:$pr:$sha"
         drop_job "$job"
         rm -f "$marker"
         if ((${lost:-0} + 1 >= DRAFT_TRIES)); then

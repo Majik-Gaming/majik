@@ -3814,6 +3814,17 @@ for how in current lost refused; do
     check "$how: prepared three times and no more" test "$(prepares)" == 3
     check "$how: its builder is told once" test "$(grep -c '^draft-wake:308:' "$T/state")" == 1
 done
+# Many merges in a row: a preparation that dies is not excused by a newer main.
+fresh0
+preload 308
+: >"$FAKE_GH/prepare-nothing-308"
+for pass in 1 2 3 4 5 6; do
+    now_is $((1800000000 + pass * 360))
+    world "$(dr 308)" "$(printf "$pass%.0s" {1..40})"
+    shep --once
+done
+check "lost while main moves: prepared three times and no more" test "$(prepares)" == 3
+check "lost while main moves: its builder is told once" test "$(grep -c '^draft-wake:308:' "$T/state")" == 1
 now_is 1800000000
 
 # -- a preparation that is out of date is dropped, never published

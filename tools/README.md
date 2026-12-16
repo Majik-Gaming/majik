@@ -153,8 +153,9 @@ one preparation is started for each pass, the draft waiting longest first, and t
 A retry goes behind drafts already waiting. Legacy refreshes wait while a draft refresh is active. The watcher never
 refreshes a draft that is from a fork, not based on `main`, has auto-merge set or a queue entry, has a live review (a trusted
 `review:start` newer than the newest conversion to draft), has the label `hold` or `needs-agent`, or whose labels or older
-comments were not all read; the builder is told once. Before it publishes, the head, the main commit and those conditions are read again
-from the newest poll. Prepare and publish verify that Git's effective destination matches the watched repository. A preparation
+comments were not all read; the builder is told once. The main it merges is the tip of `main`, read by the open-list query (never the pull
+request's `baseRefOid`, which stays at its last update). Before it publishes, the head, that tip and those conditions are
+read again from the newest poll; `--publish` checks a candidate whose `main` has moved since. Prepare and publish verify that Git's effective destination matches the watched repository. A preparation
 that is out of date is discarded. A real source conflict wakes the builder (once per head),
 a refresh the watcher cannot do (a regeneration that gets worse) wakes it too, a failed one is tried three times, five minutes
 apart. A stopped loop waits for its preparation, which has a 45-minute wall-clock limit including builds and slot waits.
