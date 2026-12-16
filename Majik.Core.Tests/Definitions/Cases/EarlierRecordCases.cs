@@ -67,8 +67,8 @@ internal static class EarlierRecordCases
 
     internal sealed class EffectDefAnimateSelfCase : RecordCase<EffectDef.AnimateSelf>
     {
-        protected override EffectDef.AnimateSelf Make() => new EffectDef.AnimateSelf(4, 4, Seq.Of(CardSubtype.Giant), Seq.Of(ManaColor.Red), Seq.Of("Trample"),
-                ReplaceCreatureSubtypes: true);
+        protected override EffectDef.AnimateSelf Make() => new EffectDef.AnimateSelf(4, 4, Seq.Of(CardSubtype.Giant),
+            Seq.Of(ManaColor.Red), Seq.Of("Trample"), Seq.Of(CardType.Artifact), ReplaceCreatureSubtypes: true, RetainedType: CardType.Land);
     }
 
     internal sealed class EffectDefTapCase : RecordCase<EffectDef.Tap>
@@ -213,9 +213,9 @@ internal static class EarlierRecordCases
         protected override TriggerDef.AttacksSelf Make() => new TriggerDef.AttacksSelf();
     }
 
-    internal sealed class TriggerDefCombatDamageToAnOpponentCase : RecordCase<TriggerDef.CombatDamageToAnOpponent>
+    internal sealed class TriggerDefCombatDamageSelfCase : RecordCase<TriggerDef.CombatDamageSelf>
     {
-        protected override TriggerDef.CombatDamageToAnOpponent Make() => new TriggerDef.CombatDamageToAnOpponent();
+        protected override TriggerDef.CombatDamageSelf Make() => new TriggerDef.CombatDamageSelf(TriggerPlayer.AnOpponent);
     }
 
     internal sealed class TriggerDefYourCreaturesHitAPlayerCase : RecordCase<TriggerDef.YourCreaturesHitAPlayer>

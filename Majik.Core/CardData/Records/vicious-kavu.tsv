@@ -1,0 +1,4 @@
+card	line	proved by	text
+Vicious Kavu	hash	f32d3004af1dc9f6	
+Vicious Kavu	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B}{R} Creature — Kavu 2/2
+Vicious Kavu	1	family:triggered(attacks;Whenever ~ attacks^ it gets +2/+0 until end of turn.)	Whenever this creature attacks, it gets +2/+0 until end of turn.

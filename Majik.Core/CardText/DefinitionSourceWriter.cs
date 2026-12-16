@@ -1,0 +1,67 @@
+using Majik.Core.Definitions;
+using Majik.Core.Layers;
+using Majik.Core.Targeting;
+
+namespace Majik.Core.CardText;
+
+/// <summary>
+/// The C# of the terms of a definition record (#6076), for one card's generated file. Each record spells itself
+/// (<c>SourceIn</c>), as each does its own behaviour; this holds what they share: the card's name, the namespaces the
+/// calls need and the filters. A term with no spelling answers null, and then nothing is written for the whole record.
+/// </summary>
+internal sealed class DefinitionSourceWriter(string cardName)
+{
+    public SortedSet<string> Namespaces { get; } = new(StringComparer.Ordinal);
+
+    /// <summary>The argument that names the words a printed line uses for the card (CR 201.5).</summary>
+    public string Self(string? reference) => DefinitionLiterals.SelfReference(reference, cardName);
+
+    public string Using(string name, string source)
+    {
+        Namespaces.Add(name);
+        return source;
+    }
+
+    public string? Duration(DurationDef duration)
+    {
+        if (duration == DurationDef.UntilEndOfTurn) return Using("Majik.Core.Layers", "DurationDef.UntilEndOfTurn");
+        if (duration is not DurationDef.Conditional c) return null;
+        var conditions = string.Join(", ", c.Conditions.Select(t =>
+            $"new DurationCondition(DurationObject.{t.Object}, DurationState.{t.State})"));
+        var words = c.SourceWords is null ? "" : $", {Self(c.SourceWords)}";
+        return Using("Majik.Core.Layers", $"new DurationDef.Conditional(Seq.Of({conditions}){words})");
+    }
+
+    public string? Filter(ObjectFilter filter)
+    {
+        Namespaces.UnionWith(["Majik.Core.Targeting", "Majik.Core.Cards.Types"]);
+        return filter switch
+        {
+            ObjectFilter.AnyObject => "ObjectFilter.Any",
+            ObjectFilter.HasName n => $"ObjectFilter.Named({Self(n.Name)})",
+            ObjectFilter.WithAttached w => Filter(w.Attachment) is { } worn ? $"ObjectFilter.HasAttached({worn})" : null,
+            ObjectFilter.And(var left, var right) => Join(left, "&", right),
+            ObjectFilter.Or(var left, var right) => Join(left, "|", right),
+            ObjectFilter.Not(var inner) => Filter(inner) is { } negated ? $"!{negated}" : null,
+            ObjectFilter.HasCardType t => $"ObjectFilter.Is(CardType.{t.Type})",
+            ObjectFilter.HasCardSubtype t => $"ObjectFilter.Is(CardSubtype.{t.Subtype})",
+            ObjectFilter.HasCardSupertype t => $"ObjectFilter.Is(CardSupertype.{t.Supertype})",
+            ObjectFilter.HasColor c => Using("Majik.Core.ValueObjects", $"ObjectFilter.Is(ManaColor.{c.Color})"),
+            ObjectFilter.ControlledByYou => "ObjectFilter.YouControl",
+            ObjectFilter.NotTheSource => "ObjectFilter.Other",
+            ObjectFilter.IsAttackingNow => "ObjectFilter.Attacking",
+            ObjectFilter.IsTappedNow => "ObjectFilter.Tapped",
+            ObjectFilter.IsAToken => "ObjectFilter.Token",
+            ObjectFilter.WithKeyword k => $"ObjectFilter.HasKeyword({DefinitionLiterals.Literal(k.Keyword)})",
+            ObjectFilter.WithCounters { Kind: null } => "ObjectFilter.HasCounters()",
+            ObjectFilter.WithCounters { Kind: { } kind } => Using("Majik.Core.Counters",
+                $"ObjectFilter.HasCounters({Families.PutCountersEffectFamily.SourceOf(kind)})"),
+            ObjectFilter.PowerCompared p =>
+                $"ObjectFilter.PowerAt{(p.AtLeast ? "Least" : "Most")}({DefinitionLiterals.Number(p.Value)})",
+            _ => null,
+        };
+    }
+
+    private string? Join(ObjectFilter left, string op, ObjectFilter right) =>
+        Filter(left) is { } a && Filter(right) is { } b ? $"({a} {op} {b})" : null;
+}

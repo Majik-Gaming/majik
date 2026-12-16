@@ -1,0 +1,5 @@
+card	line	proved by	text
+Minotaur Skullcleaver	hash	8494a0def9cf4b75	
+Minotaur Skullcleaver	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Creature — Minotaur Berserker 2/2
+Minotaur Skullcleaver	1	family:combat-keyword(haste)	Haste
+Minotaur Skullcleaver	2	family:triggered(enters;When ~ enters^ it gets +2/+0 until end of turn.)	When this creature enters, it gets +2/+0 until end of turn.

@@ -1,0 +1,171 @@
+using FluentAssertions;
+using Majik.Core.CardData;
+using Majik.Core.CardText;
+using Majik.Core.CardText.Families;
+using Majik.Core.Definitions;
+using Majik.Core.StateMachine;
+using Xunit;
+
+namespace Majik.Core.Tests.CardText;
+
+/// <summary>
+/// #6296 — the one triggered frame, "When/Whenever/At [event], [effect]." (CR 603.1): the grammar reads it whole, renders it
+/// back as printed and refuses a line with any word the records do not carry.
+/// </summary>
+[Trait("NotAGuard", "unit tests of one frame family's reader")]
+public sealed class TriggeredFrameFamilyTests
+{
+    private static CardEntity Creature(string name = "Zz Fixture Warden", string type = "Creature — Bird") =>
+        new() { Name = name, TypeLine = type };
+
+    private static TriggeredAbilityDef? Read(string line, CardEntity? card = null) =>
+        Grammar.Engine.ReadLine<TriggeredAbilityDef>(line, card ?? Creature(), out _);
+
+    private static string Render(TriggeredAbilityDef frame)
+    {
+        var session = Grammar.Engine.Start();
+        session.UseTargets([.. frame.Targets]);
+        return session.Render(NodeKind.Ability, frame);
+    }
+
+    [Theory]
+    [InlineData("Whenever this creature attacks, it gets +2/+0 until end of turn.", nameof(TriggerDef.AttacksSelf))]
+    [InlineData("When this creature enters, target creature gets +1/+1 until end of turn.", nameof(TriggerDef.EntersSelf))]
+    [InlineData("When this creature dies, target creature gets -1/-1 until end of turn.", nameof(TriggerDef.DiesSelf))]
+    [InlineData("When this creature enters or dies, put a +1/+1 counter on target creature.", nameof(TriggerDef.EntersOrDiesSelf))]
+    [InlineData("Whenever this creature enters or attacks, target creature gets +1/+0 until end of turn.",
+        nameof(TriggerDef.EntersOrAttacksSelf))]
+    [InlineData("Whenever a land you control enters, this creature gets +1/+1 until end of turn.",
+        nameof(TriggerDef.LandEntersUnderYourControl))]
+    [InlineData("Whenever this creature deals combat damage to an opponent, it gets +1/+1 until end of turn.",
+        nameof(TriggerDef.CombatDamageSelf))]
+    [InlineData("Whenever this creature deals combat damage to a player, it gains flying until end of turn.",
+        nameof(TriggerDef.CombatDamageSelf))]
+    [InlineData("Whenever one or more creatures you control deal combat damage to a player, target creature gets +1/+1 until end of turn.",
+        nameof(TriggerDef.YourCreaturesHitAPlayer))]
+    [InlineData("At the beginning of your upkeep, target creature you control gets +2/+2 until end of turn.", nameof(TriggerDef.YourStep))]
+    [InlineData("At the beginning of combat on your turn, target creature you control gains haste until end of turn.",
+        nameof(TriggerDef.YourStep))]
+    [InlineData("At the beginning of your end step, put a +1/+1 counter on target creature.", nameof(TriggerDef.YourStep))]
+    [InlineData("At the beginning of your draw step, regenerate target creature.", nameof(TriggerDef.YourStep))]
+    public void ALine_IsReadWholeAndRendersBack(string line, string trigger)
+    {
+        var frame = Read(line);
+
+        frame.Should().NotBeNull();
+        frame!.When.GetType().Name.Should().Be(trigger);
+        Render(frame).Should().Be(line);
+    }
+
+    [Fact]
+    public void AnAbilityWordBeforeADash_IsKeptOnTheFrameAndRendersBack()
+    {
+        var line = "Landfall — Whenever a land you control enters, this creature gets +2/+2 until end of turn.";
+
+        var frame = Read(line)!;
+
+        frame.Word.Should().Be("Landfall");
+        Render(frame).Should().Be(line);
+    }
+
+    [Fact]
+    public void TheCardsOwnName_IsItsSelfReference()
+    {
+        var line = "Whenever Zz Fixture Warden attacks, it gets +1/+1 until end of turn.";
+
+        var frame = Read(line)!;
+
+        frame.When.Should().Be(new TriggerDef.AttacksSelf("Zz Fixture Warden"));
+        Render(frame).Should().Be(line);
+    }
+
+    [Fact]
+    public void ItOnATriggerOfItsOwnSource_IsTheSource()
+    {
+        var frame = Read("Whenever this creature attacks, it gets +2/+0 until end of turn.")!;
+
+        ((EffectDef.ModifyPt)frame.Effect).Who.Should().BeOfType<Affected.ThisObject>();
+    }
+
+    [Theory]
+    [InlineData("Whenever a land you control enters, it gains flying until end of turn.")]
+    public void ItOnATriggerOfAnotherPermanent_IsThatPermanent(string line)
+    {
+        var frame = Read(line)!;
+
+        ((EffectDef.GrantKeywords)frame.Effect).Who.Should().BeOfType<Affected.TriggeringPermanent>();
+        Render(frame).Should().Be(line);
+    }
+
+    [Fact]
+    public void DealingCombatDamageToAPlayerAndToAnOpponent_AreDifferentReadings()
+    {
+        var player = Read("Whenever this creature deals combat damage to a player, it gets +1/+1 until end of turn.")!;
+        var opponent = Read("Whenever this creature deals combat damage to an opponent, it gets +1/+1 until end of turn.")!;
+
+        player.Should().NotBe(opponent);
+        ((TriggerDef.CombatDamageSelf)player.When).To.Should().Be(TriggerPlayer.APlayer);
+        ((TriggerDef.CombatDamageSelf)opponent.When).To.Should().Be(TriggerPlayer.AnOpponent);
+    }
+
+    [Theory]
+    // CR 603.4: an intervening "if" is not in this change; the line stays unread, never read as unconditional.
+    [InlineData("Whenever this creature attacks, if you control a Mountain, it gets +2/+0 until end of turn.")]
+    [InlineData("At the beginning of your upkeep, if you control an artifact, target creature gets +1/+1 until end of turn.")]
+    // CR 603.5: "may" and payments.
+    [InlineData("Whenever this creature attacks, you may put a +1/+1 counter on target creature.")]
+    [InlineData("Whenever this creature attacks, you may pay {1}. If you do, it gets +2/+0 until end of turn.")]
+    // Events no record types.
+    [InlineData("Whenever this creature blocks, it gets +2/+0 until end of turn.")]
+    [InlineData("Whenever another creature enters under your control, it gets +2/+0 until end of turn.")]
+    [InlineData("Whenever you cast a spell, this creature gets +1/+1 until end of turn.")]
+    [InlineData("Whenever this creature attacks or blocks, it gets +2/+0 until end of turn.")]
+    [InlineData("Whenever this creature deals damage to a player, it gets +2/+0 until end of turn.")]
+    [InlineData("When this creature leaves the battlefield, target creature gets +1/+1 until end of turn.")]
+    [InlineData("At the beginning of each upkeep, target creature gets +1/+1 until end of turn.")]
+    [InlineData("At the beginning of your second main phase, target creature gets +1/+1 until end of turn.")]
+    // Effects, targets and durations the grammar does not read.
+    [InlineData("Whenever this creature attacks, draw a card.")]
+    [InlineData("Whenever this creature attacks, it gets +2/+0 until your next turn.")]
+    [InlineData("Whenever this creature attacks, it gets +2/+0.")]
+    [InlineData("Whenever this creature attacks, it gets +2/+0 until end of combat.")]
+    [InlineData("Whenever this creature attacks, it gets +2/+0 until end of turn for each artifact you control.")]
+    [InlineData("Whenever this creature attacks, it gets +2/+0 until end of turn and you gain 1 life.")]
+    [InlineData("Whenever this creature attacks, it gets +2/+0 until end of turn. Activate only once each turn.")]
+    [InlineData("Whenever this creature attacks, it gets +2/+0 until end of turn. This ability triggers only once each turn.")]
+    // "It" after a target names the target, and no record says so yet.
+    [InlineData("Whenever this creature attacks, target creature gets +1/+1 until end of turn and it gains flying until end of turn.")]
+    // "It" for a trigger that names no one object.
+    [InlineData("At the beginning of your upkeep, it gets +1/+1 until end of turn.")]
+    [InlineData("When this creature dies, it gets +1/+1 until end of turn.")]
+    [InlineData("Whenever one or more creatures you control deal combat damage to a player, it gets +1/+1 until end of turn.")]
+    // A keyword or a rules word before the dash restricts the ability.
+    [InlineData("Max speed — Whenever this creature attacks, it gets +2/+0 until end of turn.")]
+    [InlineData("Flying — Whenever this creature attacks, it gets +2/+0 until end of turn.")]
+    // Quoted and modal text are no ability of the card.
+    [InlineData("Enchanted creature has \"Whenever this creature attacks, it gets +2/+0 until end of turn.\"")]
+    [InlineData("• Whenever this creature attacks, it gets +2/+0 until end of turn.")]
+    // Another object's name is not a self reference.
+    [InlineData("Whenever Somebody Else attacks, it gets +2/+0 until end of turn.")]
+    // CR 107.3m: X is the spell's; no record carries it to a triggered ability.
+    [InlineData("When this creature enters, each creature gets -X/-X until end of turn.")]
+    [InlineData("When this creature enters, target creature gets +X/+0 until end of turn.")]
+    public void ALineWithAWordNoRecordCarries_IsNotRead(string line) => Read(line).Should().BeNull();
+
+    [Theory]
+    [InlineData("Instant")]
+    [InlineData("Sorcery")]
+    public void ASpellCard_HasNoTriggeredAbilityOfItsOwn(string type) =>
+        Read("When this spell enters, target creature gets +1/+1 until end of turn.", Creature(type: type)).Should().BeNull();
+
+    [Fact]
+    public void AnEffectWithACommaInIt_CutsAtTheCommaWhereBothHalvesReadWhole()
+    {
+        var line = "Whenever this creature attacks, target creature gains flying, first strike, and lifelink until end of turn.";
+
+        var frame = Read(line);
+
+        frame.Should().NotBeNull();
+        Render(frame!).Should().Be(line);
+    }
+}

@@ -24,13 +24,14 @@ public sealed class LandfallPumpWriterTests
     }
 
     [Fact]
-    public void APumpWithAPrintedReference_HasNoWriter()
+    public void APumpWithAPrintedReference_IsWrittenAsTheTriggeredFrame()
     {
         var named = new TriggeredAbilityDef(new TriggerDef.LandEntersUnderYourControl(), new EffectDef.ModifyPt(new Affected.ThisObject("Zz"),
             new QuantityDef.Fixed(1), new QuantityDef.Fixed(1), DurationDef.UntilEndOfTurn));
 
-        var write = () => DefinitionSource.Write(Hand(named));
-
-        write.Should().Throw<NotSupportedException>().Which.Message.Should().Contain("ability 0");
+        // Not the landfall family's frame; its words are a line the triggered frame reads (#6296), so that writes it.
+        DefinitionSource.Write(Hand(named)).Should()
+            .Contain("WithAbility(new TriggeredAbilityDef(new TriggerDef.LandEntersUnderYourControl(),")
+            .And.Contain("new Affected.ThisObject(CardName[..2])");
     }
 }

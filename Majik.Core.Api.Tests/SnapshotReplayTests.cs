@@ -141,6 +141,8 @@ public class SnapshotReplayTests
         var events = new List<string>();
         var replayEvents = new List<string>();
         using var original = Position(events);
+        var watch = new DoneRecords.ActivationWatch();
+        watch.Attach(original.Game);
         var prompts = Channel.CreateUnbounded<PromptDto>();
         using var subscription = original.SubscribePrompts(p => prompts.Writer.TryWrite(p));
         var stone = (Permanent)original.Alice.Zones.Battlefield.CardsView.Single(c => c.Name == name);
@@ -173,6 +175,7 @@ public class SnapshotReplayTests
             stone.Zone.Should().Be(ZoneType.Graveyard);
             using var replay = await GameFacade.FromSnapshot(original.SaveSnapshot(), () => Position(replayEvents), ct: cancel.Token)
                 .WaitAsync(HangGuard.Bound);
+            replay.Game.ProofObservers.Should().BeNull();
             replayEvents.Should().Equal(events);
             Fingerprint(replay).Should().Be(Fingerprint(original));
             Structural(replay.GetState()).Should().BeEquivalentTo(Structural(original.GetState()), opts => opts.WithStrictOrdering());

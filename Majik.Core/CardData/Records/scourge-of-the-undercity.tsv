@@ -1,0 +1,5 @@
+card	line	proved by	text
+Scourge of the Undercity	hash	f145b90451a29e03	
+Scourge of the Undercity	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Creature — Gorgon Vampire 2/1
+Scourge of the Undercity	1	family:combat-keyword(lifelink)	Lifelink
+Scourge of the Undercity	2	family:triggered(enters;When ~ enters^ another target creature you control gains lifelink until end of turn.)	When this creature enters, another target creature you control gains lifelink until end of turn.

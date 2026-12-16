@@ -1,0 +1,5 @@
+card	line	proved by	text
+Aerial Guide	hash	2fc5c0c9b79fd41a	
+Aerial Guide	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Creature — Drake 2/2
+Aerial Guide	1	family:combat-keyword(flying)	Flying
+Aerial Guide	2	family:triggered(attacks;Whenever ~ attacks^ another target attacking creature gains flying until end of turn.)	Whenever this creature attacks, another target attacking creature gains flying until end of turn.

@@ -328,8 +328,15 @@ public sealed class UncalledOverloadCardsHToLInAGameTests
         await game.ResolveAsync();
 
         perfect.IsTapped.Should().BeTrue();
-        var token = (Creature)game.Alice.Zones.Battlefield.GetCards().Single(c => c.Name == "Elf Warrior");
+        var token = game.Alice.Zones.Battlefield.GetCards().Should().ContainSingle(c => c.Name == "Elf Warrior")
+            .Which.Should().BeOfType<Creature>().Subject;
+        game.Alice.ManaPool.IsEmpty.Should().BeTrue();
+        token.IsToken.Should().BeTrue();
+        token.GetEffectiveColors().Should().Equal(ManaColor.Green);
+        token.GetEffectiveSubtypes().Should().BeEquivalentTo([CardSubtype.Elf, CardSubtype.Warrior]);
         Pt(token).Should().Be((2, 2), "a 1/1 Elf under its own lord");
+        Die(game, perfect);
+        Pt(token).Should().Be((1, 1));
     }
 
     // ---------------------------------------------------------------- Inventor's Apprentice, Kird Ape, Loam Lion

@@ -110,6 +110,7 @@ public static class DeckCardBuilder
         // A definition card's casting options are data: nothing is recorded from its text.
         if (built is not Majik.Core.Cards.Card { Definition: not null })
             PrintedCastOptions.Record(built, BuildName(shell), services.Cards);
+        ConstructionAudit.Current?.BuiltForGame?.Invoke(built);
         return built;
     }
 

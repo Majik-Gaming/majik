@@ -1,0 +1,4 @@
+card	line	proved by	text
+Flame-Kin Zealot	hash	23a3e31ae2899666	
+Flame-Kin Zealot	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R}{R}{W} Creature — Elemental Berserker 2/2
+Flame-Kin Zealot	1	family:triggered(enters;When ~ enters^ creatures you control get +1/+1 and gain haste until end of turn.)	When this creature enters, creatures you control get +1/+1 and gain haste until end of turn.

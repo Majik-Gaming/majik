@@ -1,0 +1,5 @@
+card	line	proved by	text
+End-Raze Forerunners	hash	fa032c89c708b76d	
+End-Raze Forerunners	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{G}{G}{G} Creature — Boar 7/7
+End-Raze Forerunners	1	family:combat-keyword(vigilance;trample;haste)	Vigilance, trample, haste
+End-Raze Forerunners	2	family:triggered(enters;When ~ enters^ other creatures you control get +2/+2 and gain vigilance and trample until end of turn.)	When this creature enters, other creatures you control get +2/+2 and gain vigilance and trample until end of turn.

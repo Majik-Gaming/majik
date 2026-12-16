@@ -1,0 +1,4 @@
+card	line	proved by	text
+Clammy Prowler	hash	732717823805b6f6	
+Clammy Prowler	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U} Enchantment Creature — Horror 2/5
+Clammy Prowler	1	family:triggered(attacks;Whenever ~ attacks^ another target attacking creature can't be blocked this turn.)	Whenever this creature attacks, another target attacking creature can't be blocked this turn.

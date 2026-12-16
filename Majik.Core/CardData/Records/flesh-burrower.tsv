@@ -1,0 +1,5 @@
+card	line	proved by	text
+Flesh Burrower	hash	c2a814f3f8936baf	
+Flesh Burrower	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Creature — Insect 2/2
+Flesh Burrower	1	family:combat-keyword(deathtouch)	Deathtouch
+Flesh Burrower	2	family:triggered(attacks;Whenever ~ attacks^ another target creature you control gains deathtouch until end of turn.)	Whenever this creature attacks, another target creature you control gains deathtouch until end of turn.

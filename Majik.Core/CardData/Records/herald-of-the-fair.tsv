@@ -1,0 +1,4 @@
+card	line	proved by	text
+Herald of the Fair	hash	2dda3c7a6700d700	
+Herald of the Fair	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Creature — Human 3/2
+Herald of the Fair	1	family:triggered(enters;When ~ enters^ target creature you control gets +1/+1 until end of turn.)	When this creature enters, target creature you control gets +1/+1 until end of turn.

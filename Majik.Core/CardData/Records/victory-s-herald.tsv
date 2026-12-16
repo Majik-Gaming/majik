@@ -1,0 +1,5 @@
+card	line	proved by	text
+Victory's Herald	hash	75348f20d1909751	
+Victory's Herald	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W}{W}{W} Creature — Angel 4/4
+Victory's Herald	1	family:combat-keyword(flying)	Flying
+Victory's Herald	2	family:triggered(attacks;Whenever ~ attacks^ attacking creatures gain flying and lifelink until end of turn.)	Whenever this creature attacks, attacking creatures gain flying and lifelink until end of turn.

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Slimy Dualleech	hash	40115eb26383008d	
+Slimy Dualleech	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B} Creature — Leech 2/4
+Slimy Dualleech	1	family:triggered(your-step;At the beginning of combat on your turn^ target creature you control with power 2 or less gets +1/+0 and gains deathtouch until end of turn.)	At the beginning of combat on your turn, target creature you control with power 2 or less gets +1/+0 and gains deathtouch until end of turn.

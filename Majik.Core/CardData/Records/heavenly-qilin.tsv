@@ -1,0 +1,5 @@
+card	line	proved by	text
+Heavenly Qilin	hash	b87b7a41d80fa5e3	
+Heavenly Qilin	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Creature — Kirin 2/2
+Heavenly Qilin	1	family:combat-keyword(flying)	Flying
+Heavenly Qilin	2	family:triggered(attacks;Whenever ~ attacks^ another target creature you control gains flying until end of turn.)	Whenever this creature attacks, another target creature you control gains flying until end of turn.

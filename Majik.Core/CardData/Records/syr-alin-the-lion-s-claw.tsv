@@ -1,0 +1,5 @@
+card	line	proved by	text
+Syr Alin, the Lion's Claw	hash	abbe71e3557a48b0	
+Syr Alin, the Lion's Claw	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W}{W} Legendary Creature — Human Knight 4/4
+Syr Alin, the Lion's Claw	1	family:combat-keyword(first strike)	First strike
+Syr Alin, the Lion's Claw	2	family:triggered(attacks;Whenever ~ attacks^ other creatures you control get +1/+1 until end of turn.)	Whenever Syr Alin attacks, other creatures you control get +1/+1 until end of turn.

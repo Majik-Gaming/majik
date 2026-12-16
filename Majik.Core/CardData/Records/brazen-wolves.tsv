@@ -1,0 +1,4 @@
+card	line	proved by	text
+Brazen Wolves	hash	8a419a476cfff037	
+Brazen Wolves	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Creature — Wolf 2/3
+Brazen Wolves	1	family:triggered(attacks;Whenever ~ attacks^ it gets +2/+0 until end of turn.)	Whenever this creature attacks, it gets +2/+0 until end of turn.

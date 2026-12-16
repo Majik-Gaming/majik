@@ -2,6 +2,7 @@ using Majik.Core.Cards.Types;
 using Majik.Core.Effects;
 using Majik.Core.Layers;
 using Majik.Core.Targeting;
+using Majik.Core.CardText;
 
 namespace Majik.Core.Definitions;
 
@@ -39,6 +40,13 @@ public abstract partial record EffectDef
         public QuantityDef Toughness { get; }
 
         public DurationDef Duration { get; }
+
+        internal override string? SelfWords => Who.SelfWords ?? (Duration as DurationDef.Conditional)?.SourceWords;
+
+        internal override string? SourceIn(DefinitionSourceWriter writer) =>
+            writer.Duration(Duration) is { } lasts && Who.SourceIn(writer) is { } who
+            && Power.SourceIn(writer) is { } power && Toughness.SourceIn(writer) is { } toughness
+                ? $"new EffectDef.ModifyPt({who}, {power}, {toughness}, {lasts})" : null;
 
         internal override IEnumerable<LinkDef> Links => Who.Links;
 

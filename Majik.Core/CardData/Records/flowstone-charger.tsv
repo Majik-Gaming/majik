@@ -1,0 +1,4 @@
+card	line	proved by	text
+Flowstone Charger	hash	a09b5d2bbe658a4a	
+Flowstone Charger	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R}{W} Creature — Beast 2/5
+Flowstone Charger	1	family:triggered(attacks;Whenever ~ attacks^ it gets +3/-3 until end of turn.)	Whenever this creature attacks, it gets +3/-3 until end of turn.

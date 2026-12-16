@@ -33,6 +33,7 @@
 #            undecided            no item owns it yet: listed for the architect, not guessed
 #
 # name	path	key	judge	switch	project	write	check	also	stage	end
+private-randomness-vectors	Majik.Core.Tests/Game/private-randomness-v2.tsv	1	manual	scripts/private-randomness-vectors.py	Majik.Core.Tests	-	PrivateGameRandomnessTests	-	2	permanent
 banned	*/BannedApiBaseline.tsv	2	total	scripts/banned-api-baseline.py	-	-	-	-	1	undecided
 records	Majik.Core/CardData/Records/*.tsv	2	3=-	MAJIK_UPDATE_CARD_RECORDS	Majik.Core.Api.Tests	CardRecordGuardTests.EveryCardWithADefinition_HasItsRecord_AndTheRecordIsCurrent	CardRecordGuardTests	-	1	permanent
 overloads	Majik.Core/CardData/uncalled-overload-losses.tsv	0	-	MAJIK_UPDATE_UNCALLED_OVERLOADS	Majik.Core.Tests	UncalledOverloadGuardTests.NoCardGetsLessFromADeckThanFromItsFactory	UncalledOverloadGuardTests	-	1	deleted with #4631

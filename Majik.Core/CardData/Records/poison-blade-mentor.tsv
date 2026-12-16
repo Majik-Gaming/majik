@@ -1,0 +1,5 @@
+card	line	proved by	text
+Poison-Blade Mentor	hash	82f449b1b928b804	
+Poison-Blade Mentor	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Creature — Human Assassin 2/1
+Poison-Blade Mentor	1	family:combat-keyword(deathtouch)	Deathtouch
+Poison-Blade Mentor	2	family:triggered(attacks;Whenever ~ attacks^ another target Assassin you control gains deathtouch until end of turn.)	Whenever this creature attacks, another target Assassin you control gains deathtouch until end of turn.

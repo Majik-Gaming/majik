@@ -1,0 +1,4 @@
+card	line	proved by	text
+Inspiring Unicorn	hash	4a8bc08fd68b500d	
+Inspiring Unicorn	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W}{W} Creature — Unicorn 2/2
+Inspiring Unicorn	1	family:triggered(attacks;Whenever ~ attacks^ creatures you control get +1/+1 until end of turn.)	Whenever this creature attacks, creatures you control get +1/+1 until end of turn.

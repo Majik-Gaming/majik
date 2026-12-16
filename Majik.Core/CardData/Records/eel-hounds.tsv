@@ -1,0 +1,5 @@
+card	line	proved by	text
+Eel-Hounds	hash	81be79cca8a81547	
+Eel-Hounds	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G} Creature — Fish Dog 4/2
+Eel-Hounds	1	family:combat-keyword(trample)	Trample
+Eel-Hounds	2	family:triggered(attacks;Whenever ~ attacks^ another target creature you control gets +2/+2 and gains trample until end of turn.)	Whenever this creature attacks, another target creature you control gets +2/+2 and gains trample until end of turn.

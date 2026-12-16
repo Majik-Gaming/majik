@@ -1,6 +1,7 @@
 using Majik.Bot.Diagnostics;
 using Majik.Bot.Evaluation;
 using Majik.Core.Cards;
+using Majik.Core.Combat;
 using Majik.Core.Game;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
@@ -51,11 +52,12 @@ internal static class CombatSearch
             : (CombatPlan.None, 0);
 
     /// <summary>The best attack on <paramref name="opp"/> alone, and its score
-    /// (zero for not attacking).</summary>
+    /// (zero for not attacking). <paramref name="accompanied"/>: other creatures
+    /// already attack someone else, so no attacker here is alone (CR 506.5).</summary>
     public static (CombatPlan plan, double score) FindBestAttackPlan(
         Player self, Player opp, IReadOnlyList<Permanent> eligible,
         ArchetypeWeights weights, int workBudget,
-        IBotDecisionSink? sink = null)
+        IBotDecisionSink? sink = null, bool accompanied = false)
     {
         sink ??= NullBotDecisionSink.Instance;
         var usable = eligible.Where(c => c.CombatDamagePower() > 0).ToList();
@@ -85,7 +87,7 @@ internal static class CombatSearch
             (subset, blockers) => sharedBlocks
                 ? ScoreSharedBlockForecast(opp, subset, blockers, weights, forecastLimit)
                 : ScoreSubsetGreedy(subset, blockers, weights, oppLifeBefore, memo),
-            scored, deep: false);
+            scored, deep: false, accompanied);
 
         bool usedDeep = false;
         // Pass 2 (iterative deepening): if the board is small and its work
@@ -100,7 +102,7 @@ internal static class CombatSearch
             (best, bestScore) = SearchSubsets(
                 usable, oppBlockers, opp, weights,
                 (subset, blockers) => ScoreSubsetMinimax(subset, blockers, weights, oppLifeBefore, memo),
-                deepScored, deep: true);
+                deepScored, deep: true, accompanied);
             scored.Clear();
             scored.AddRange(deepScored);
             usedDeep = true;
@@ -109,6 +111,10 @@ internal static class CombatSearch
         EmitDecision(self, opp, best, bestScore, scored, oppBlockers, usedDeep, sink);
         return (best, bestScore);
     }
+
+    /// <summary>CR 506.5 — it can't attack alone.</summary>
+    internal static bool NeedsCompany(Permanent attacker) =>
+        CombatDeclarationRules.HasMarker(attacker, CombatDeclarationRules.CantAttackAloneKeyword);
 
     private static double ScoreSharedBlockForecast(
         Player defender, IReadOnlyList<Permanent> attackers, IReadOnlyList<Permanent> blockers,
@@ -147,7 +153,7 @@ internal static class CombatSearch
         ArchetypeWeights weights,
         Func<IReadOnlyList<Permanent>, IReadOnlyList<Permanent>, double> scorer,
         List<(IReadOnlyList<Permanent> subset, double score, bool deep)> scored,
-        bool deep)
+        bool deep, bool accompanied)
     {
         var noAttackScore = scorer(Array.Empty<Permanent>(), oppBlockers);
         CombatPlan best = CombatPlan.None;
@@ -160,6 +166,8 @@ internal static class CombatSearch
             var subset = new List<Permanent>();
             for (int i = 0; i < n; i++)
                 if ((mask & (1L << i)) != 0) subset.Add(usable[i]);
+            // CR 508.1c — not a declaration the bot can make: picking it would lose the whole attack to the repair.
+            if (!accompanied && subset.Count == 1 && NeedsCompany(subset[0])) continue;
 
             var score = scorer(subset, oppBlockers);
             scored.Add((subset, score, deep));

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Garrison Griffin	hash	d763bc740635d842	
+Garrison Griffin	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Creature — Griffin 2/2
+Garrison Griffin	1	family:combat-keyword(flying)	Flying
+Garrison Griffin	2	family:triggered(attacks;Whenever ~ attacks^ target Knight you control gains flying until end of turn.)	Whenever this creature attacks, target Knight you control gains flying until end of turn.

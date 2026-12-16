@@ -1,0 +1,4 @@
+card	line	proved by	text
+Smogsteed Rider	hash	5df2fee1472ee463	
+Smogsteed Rider	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B}{B} Creature — Human Wizard 2/2
+Smogsteed Rider	1	family:triggered(attacks;Whenever ~ attacks^ each other attacking creature gains fear until end of turn.)	Whenever this creature attacks, each other attacking creature gains fear until end of turn.

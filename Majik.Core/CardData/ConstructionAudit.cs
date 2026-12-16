@@ -20,7 +20,10 @@ internal sealed class ConstructionAudit
     private readonly Dictionary<TargetRequest, TargetSpec> _jsonTargets = new(ReferenceEqualityComparer.Instance);
     private readonly Dictionary<ActivatedAbility, JsonActivation> _jsonActivations = new(ReferenceEqualityComparer.Instance);
 
-    internal static IDisposable Begin() => EngineDiagnostics.ObserveConstruction(new ConstructionAudit());
+    internal Action<ICard>? BuiltForGame { get; private init; }
+
+    internal static IDisposable Begin(Action<ICard>? builtForGame = null) =>
+        EngineDiagnostics.ObserveConstruction(new ConstructionAudit { BuiltForGame = builtForGame });
 
     internal void RecordRoute(ICard? card, string route)
     {

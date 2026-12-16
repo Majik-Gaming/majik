@@ -1,0 +1,5 @@
+card	line	proved by	text
+Arashin Foremost	hash	20bda707e52dc0d9	
+Arashin Foremost	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W}{W} Creature — Human Warrior 2/2
+Arashin Foremost	1	family:combat-keyword(double strike)	Double strike
+Arashin Foremost	2	family:triggered(enters-or-attacks;Whenever ~ enters or attacks^ another target Warrior creature you control gains double strike until end of turn.)	Whenever this creature enters or attacks, another target Warrior creature you control gains double strike until end of turn.

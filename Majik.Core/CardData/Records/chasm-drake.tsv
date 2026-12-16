@@ -1,0 +1,5 @@
+card	line	proved by	text
+Chasm Drake	hash	45ad95e05449a066	
+Chasm Drake	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{U} Creature — Drake 3/3
+Chasm Drake	1	family:combat-keyword(flying)	Flying
+Chasm Drake	2	family:triggered(attacks;Whenever ~ attacks^ target creature you control gains flying until end of turn.)	Whenever this creature attacks, target creature you control gains flying until end of turn.

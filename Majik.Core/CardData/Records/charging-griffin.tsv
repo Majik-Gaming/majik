@@ -1,0 +1,5 @@
+card	line	proved by	text
+Charging Griffin	hash	c4fd7bc5d8593a4a	
+Charging Griffin	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Creature — Griffin 2/2
+Charging Griffin	1	family:combat-keyword(flying)	Flying
+Charging Griffin	2	family:triggered(attacks;Whenever ~ attacks^ it gets +1/+1 until end of turn.)	Whenever this creature attacks, it gets +1/+1 until end of turn.

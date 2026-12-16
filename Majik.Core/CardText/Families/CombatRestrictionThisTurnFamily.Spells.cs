@@ -260,7 +260,7 @@ public sealed partial class CombatRestrictionThisTurnFamily
             : null;
     }
 
-    private static string? WriteQuantity(QuantityDef quantity)
+    internal static string? WriteQuantity(QuantityDef quantity)
     {
         if (quantity is QuantityDef.Fixed fixedValue) return $"new QuantityDef.Fixed({DefinitionLiterals.Number(fixedValue.Value)})";
         // The signed quantity reader keeps negative zero so the line renders exactly.

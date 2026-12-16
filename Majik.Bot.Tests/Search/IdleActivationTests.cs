@@ -4,12 +4,16 @@ using Majik.Bot.Tests.Helpers;
 using Majik.Core.Abilities;
 using Majik.Core.CardData;
 using Majik.Core.Cards;
+using Majik.Core.Combat;
+using Majik.Core.Domain.DomainEvents;
+using Majik.Core.Effects;
 using Majik.Core.Game;
 using Majik.Core.Players;
 using Majik.Core.StateMachine;
 using Majik.Core.Players.Agents;
 using Xunit;
 using Majik.Core.Zones;
+using Majik.TestSupport;
 
 namespace Majik.Bot.Tests.Search;
 
@@ -30,6 +34,59 @@ public class IdleActivationTests
             .OfType<PriorityAction.ActivateAbility>()
             .Where(a => ReferenceEquals(a.Ability.Source, source))
             .Select(a => a.Ability);
+
+    [Theory]
+    [InlineData("before combat", true)]
+    [InlineData("opponent's turn", false)]
+    [InlineData("declared attackers", false)]
+    [InlineData("summoning sickness", false)]
+    [InlineData("already permitted", false)]
+    [InlineData("tapped", false)]
+    [InlineData("can't attack", false)]
+    public async Task DefenderPermissionIsOfferedToTheBotsOnlyWhenUseful(string position, bool useful)
+    {
+        using var game = new TestGame();
+        var wall = (Permanent)game.Place(game.Alice, "Wall of One Thousand Cuts");
+        var ability = wall.Abilities.OfType<ActivatedAbility>().Single();
+        wall.ClearSummoningSickness();
+        game.AddMana(game.Alice, "W");
+        if (position == "opponent's turn") game.SetTurn(game.Bob);
+        if (position == "declared attackers") game.SetTurn(game.Alice, StepStateType.DeclareAttackers);
+        if (position == "summoning sickness")
+        {
+            game.Leave(wall, ZoneType.Exile);
+            game.Services.Zones.MoveCard(wall, ZoneType.Exile, ZoneType.Battlefield);
+        }
+        if (position == "already permitted") game.Services.Effects.Register(RuleEffects.AttacksAsThoughNoDefenderThisTurn(wall));
+        if (position == "tapped") wall.Tap();
+        if (position == "can't attack") game.Services.Effects.Register(RuleEffects.Cant(CombatRestriction.CannotAttack, wall));
+        var context = game.Context(game.Alice);
+        Activations(context, game.Alice, wall).Contains(ability).Should().Be(useful);
+        var choice = await new HeuristicBotAgent().ChoosePriorityActionAsync(context);
+        (choice is PriorityAction.ActivateAbility offered && ReferenceEquals(offered.Ability, ability)).Should().Be(useful);
+        (await game.ActivateAsync(game.Alice, ability)).Should().BeTrue("bot policy leaves the printed activation legal");
+        await game.ResolveAsync();
+        if (useful)
+        {
+            var eligible = CombatDeclarationRules.EligibleAttackers(game.Alice, game.Players, game.Services.Effects);
+            var attack = await new HeuristicBotAgent().DeclareAttackersAsync(game.Context(game.Alice), eligible);
+            attack.Attackers.Should().ContainSingle().Which.Attacker.Should().BeSameAs(wall);
+        }
+    }
+
+    [Fact]
+    public async Task ASeededBotGameDoesNotRepeatTheKrotiqActivation()
+    {
+        using var game = new TestGame(seed: 6283);
+        var wall = (Permanent)game.Place(game.Alice, "Krotiq Nestguard");
+        for (var i = 0; i < 6; i++) game.Place(game.Alice, "Forest");
+        game.Place(game.Alice, "Forest", ZoneType.Library);
+        game.SetAgent(game.Alice, BotSeat.Create(game.Alice, "Default", 6283));
+        var activations = game.Record<AbilityActivatedEvent>();
+        await game.RunTurnAsync(game.Alice);
+        activations.Should().ContainSingle(e => ReferenceEquals(e.Ability.Source, wall));
+        game.Bob.LifeTotal.Should().Be(16);
+    }
 
     [Fact]
     public void UginsLabyrinth_WithNothingExiled_IsNotProposed_AndWithACardExiled_Is()

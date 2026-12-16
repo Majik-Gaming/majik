@@ -1,0 +1,4 @@
+card	line	proved by	text
+Bonded Horncrest	hash	eae1d278c88307c8	
+Bonded Horncrest	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R} Creature — Dinosaur 5/5
+Bonded Horncrest	1	family:combat-declaration(cant-attack-or-block-alone)	This creature can't attack or block alone.

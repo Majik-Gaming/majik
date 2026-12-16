@@ -1,0 +1,5 @@
+card	line	proved by	text
+Havoc Demon	hash	54e97348ad54ab6e	
+Havoc Demon	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{B}{B} Creature — Demon 5/5
+Havoc Demon	1	family:combat-keyword(flying)	Flying
+Havoc Demon	2	family:triggered(dies;When ~ dies^ all creatures get -5/-5 until end of turn.)	When this creature dies, all creatures get -5/-5 until end of turn.
