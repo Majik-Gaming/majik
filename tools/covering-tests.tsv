@@ -57,6 +57,7 @@ Majik.TestSupport/ProofCases.cs	Majik.Core.Api.Tests	class	DoneRecords.CardRecor
 Majik.TestSupport/ModalProofCoverage.cs	Majik.Core.Api.Tests	class	DoneRecords.CardRecordGuardTests	-	#6318: the line claim a replay runs
 Majik.TestSupport/ModalProofReplay.cs	Majik.Core.Api.Tests	class	DoneRecords.CardRecordGuardTests	-	#6317: modal claims are replayed through the same runner
 Majik.TestSupport/TestGame.cs	Majik.Core.Api.Tests	class	DoneRecords.ConstructedLineGuardTests	-	#6317: the harness shows its game to a replay
+Majik.TestSupport/ratchet-growth.tsv	Majik.Core.Api.Tests	class	ProcessWideStateInventoryTests	5.408	#6478: the process-wide state guard reads allowed growth for the grouping switch
 Majik.Core.Api.Tests/**/*InAGameTests.cs	Majik.Core.Api.Tests	class	DoneRecords.ConstructedLineGuardTests	-	#6317: a cited game is the evidence for its activation
 Majik.Core.Api.Tests/NodePilot/OneOffStubTests.cs	Majik.Core.Api.Tests	class	DoneRecords.ConstructedLineGuardTests	-	#6317: a cited game is the evidence for its activation
 Majik.Core.Api.Tests/DeckCardBehaviour/LiveTable.cs	Majik.Core.Api.Tests	class	DoneRecords.ConstructedLineGuardTests	-	#6317: the harness shows its game to a replay

@@ -1,0 +1,297 @@
+using FluentAssertions;
+using Majik.Core.Abilities;
+using Majik.Core.Cards;
+using Majik.Core.Cards.Types;
+using Majik.Core.Costs;
+using Majik.Core.Mana;
+using Majik.Core.Players.Agents;
+using Majik.Core.ValueObjects;
+using Majik.Core.Zones;
+using Majik.TestSupport;
+using Xunit;
+using Xunit.Abstractions;
+
+namespace Majik.Core.Tests.Costs;
+
+/// <summary>
+/// #6467 — paid tap sources that nothing tells apart are searched as a group:
+/// the state holds how many of them are tapped, not which (CR 601.2g,
+/// 605.3a). States are asserted, never time (#5435). The offer and cast are in
+/// PaidFilterGroupInAGameTests (Majik.Core.Api.Tests).
+/// </summary>
+public sealed class ManaPaymentGroupedSourceTests(ITestOutputHelper output)
+{
+    private static List<Permanent> Place(TestGame game, string name, int count = 1) =>
+        Enumerable.Range(0, count).Select(_ => (Permanent)game.Place(game.Alice, name)).ToList();
+
+    private (SourceChoice? Payment, long States) Select(TestGame game, string cost)
+    {
+        ManaPaymentResolver.ResetSearchStates();
+        var paid = new ManaPaymentResolver(game.Services.Effects)
+            .TryAutoSelectSources(game.Alice, ManaCost.Parse(cost), out var payment);
+        output.WriteLine($"{cost}: {paid}, {ManaPaymentResolver.OrderedSearchStatesTotal} ordered, {ManaPaymentResolver.SearchStatesTotal} states");
+        return (paid ? payment : null, ManaPaymentResolver.OrderedSearchStatesTotal);
+    }
+
+    private static string Coloured(char symbol, int count) => string.Concat(Enumerable.Repeat($"{{{symbol}}}", count));
+
+    // Each filter nets one mana, so one Wastes and N filters make N + 1.
+    [Theory]
+    [InlineData("Darkwater Catacombs", 50)]
+    [InlineData("Darkwater Catacombs", 100)]
+    [InlineData("Dimir Signet", 50)]
+    [InlineData("Dimir Signet", 100)]
+    public void OneFeederAndManyFilters_AreAnsweredWithinTheBound(string filter, int count)
+    {
+        using var game = new TestGame();
+        var wastes = Place(game, "Wastes")[0];
+        var filters = Place(game, filter, count);
+
+        var (none, refused) = Select(game, $"{{{count + 2}}}");
+
+        none.Should().BeNull();
+        refused.Should().BeLessThanOrEqualTo(3 * count);
+
+        var (payment, states) = Select(game, $"{{{count + 1}}}");
+
+        payment.Should().NotBeNull();
+        payment!.Steps!.Select(step => step.Source).Should().OnlyHaveUniqueItems().And.HaveCount(count + 1);
+        payment.Steps![0].Source.Should().BeSameAs(wastes);
+        states.Should().BeLessThanOrEqualTo(3 * count);
+        filters.Should().OnlyContain(f => !f.IsTapped, "a question changes nothing");
+        wastes.IsTapped.Should().BeFalse();
+        game.Alice.ManaPool.Units.Should().BeEmpty();
+    }
+
+    // The total would pay it: each filter makes only one {U}.
+    [Theory]
+    [InlineData("Darkwater Catacombs", 50)]
+    [InlineData("Darkwater Catacombs", 100)]
+    [InlineData("Dimir Signet", 100)]
+    public void AColourShortfall_IsRefusedWithinTheBound(string filter, int count)
+    {
+        using var game = new TestGame();
+        Place(game, "Wastes");
+        Place(game, filter, count);
+
+        var (none, refused) = Select(game, Coloured('U', count + 1));
+        var (payment, states) = Select(game, Coloured('U', count));
+
+        none.Should().BeNull();
+        payment.Should().NotBeNull();
+        // Which colour paid each price is kept: a state for each count of
+        // filters and of {U} left.
+        refused.Should().BeLessThanOrEqualTo((long)count * count);
+        states.Should().BeLessThanOrEqualTo((long)count * count);
+    }
+
+    // Raw total would pay it: the {C} is the Wastes's, and the first filter
+    // needs it (CR 601.2g). No bound on the total disproves this.
+    [Theory]
+    [InlineData(50)]
+    [InlineData(100)]
+    public void TheFeedersOwnColourToo_IsRefusedWithinTheBound(int count)
+    {
+        using var game = new TestGame();
+        Place(game, "Wastes");
+        Place(game, "Darkwater Catacombs", count);
+
+        var (none, refused) = Select(game, "{C}" + Coloured('U', count));
+
+        none.Should().BeNull();
+        refused.Should().BeInRange(1, (long)count * count);
+    }
+
+    [Theory]
+    [InlineData(50)]
+    [InlineData(100)]
+    public void WithNoFeeder_ManyFiltersMakeNothing(int count)
+    {
+        using var game = new TestGame();
+        var filters = Place(game, "Darkwater Catacombs", count);
+
+        var (none, states) = Select(game, "{1}");
+
+        none.Should().BeNull();
+        states.Should().BeLessThanOrEqualTo(count);
+        filters.Should().OnlyContain(f => !f.IsTapped);
+    }
+
+    // Two kinds of filter: the states are one count for each.
+    [Theory]
+    [InlineData(25)]
+    [InlineData(50)]
+    public void AMixedBoard_IsBoundedByTheCountOfEachKind(int each)
+    {
+        using var game = new TestGame();
+        Place(game, "Wastes");
+        Place(game, "Forest", 2);
+        Place(game, "Darkwater Catacombs", each);
+        Place(game, "Mossfire Valley", each);
+
+        var most = 2 * each + 3;
+        var (none, refused) = Select(game, $"{{{most + 1}}}");
+        var (payment, states) = Select(game, $"{{{most}}}");
+
+        none.Should().BeNull();
+        payment.Should().NotBeNull();
+        payment!.Steps.Should().HaveCount(most);
+        refused.Should().BeLessThanOrEqualTo(3L * (each + 1) * (each + 1));
+        states.Should().BeLessThanOrEqualTo(3L * (each + 1) * (each + 1));
+    }
+
+    // A source that must be used is not taken for one that need not be.
+    [Theory]
+    [InlineData(50)]
+    [InlineData(100)]
+    public void NamedFilters_AllPayWithinTheBound(int count)
+    {
+        using var game = new TestGame();
+        var sources = Place(game, "Wastes").Concat(Place(game, "Dimir Signet", count)).ToArray<ICard>();
+        var resolver = new ManaPaymentResolver(game.Services.Effects);
+
+        ManaPaymentResolver.ResetSearchStates();
+        resolver.SourcesPay(game.Alice, ManaCost.Parse($"{{{count + 1}}}"), sources).Should().BeTrue();
+        resolver.SourcesPay(game.Alice, ManaCost.Parse($"{{{count + 2}}}"), sources).Should().BeFalse();
+
+        output.WriteLine($"named: {ManaPaymentResolver.OrderedSearchStatesTotal} ordered");
+        ManaPaymentResolver.OrderedSearchStatesTotal.Should().BeLessThanOrEqualTo(8 * count);
+    }
+
+    [Theory]
+    [InlineData(50)]
+    [InlineData(100)]
+    public void ThePromptsList_NamesEveryFilter_WithinTheBound(int count)
+    {
+        using var game = new TestGame();
+        var sources = Place(game, "Wastes").Concat(Place(game, "Dimir Signet", count)).ToList();
+        var resolver = new ManaPaymentResolver(game.Services.Effects);
+
+        ManaPaymentResolver.ResetSearchStates();
+        var options = resolver.OptionsFor(game.Alice, ManaCost.Parse($"{{{count + 1}}}"), null, null, autoAvailable: true);
+
+        output.WriteLine($"list: {ManaPaymentResolver.OrderedSearchStatesTotal} ordered");
+        options.Sources.Select(s => s.Source).Should().BeEquivalentTo(sources);
+        // The list asks once through each source, each a search of the group.
+        ManaPaymentResolver.OrderedSearchStatesTotal.Should().BeLessThanOrEqualTo((count + 1L) * (count + 2));
+    }
+
+    // Triggered production tells two of a name apart (CR 605.1b): Overgrowth
+    // is on the last one, so only it makes the {G}{G}.
+    [Fact]
+    public void AnEnchantedFilter_IsNotGroupedWithTheOthers()
+    {
+        using var game = new TestGame();
+        var wastes = Place(game, "Wastes")[0];
+        var filters = Place(game, "Darkwater Catacombs", 4);
+        ((Permanent)game.Enter(game.Alice, "Overgrowth")).AttachTo(filters[3]);
+
+        var (payment, _) = Select(game, "{G}{G}{U}{B}");
+
+        payment.Should().NotBeNull();
+        payment!.Steps!.Select(step => step.Source).Should().Equal(wastes, filters[3]);
+    }
+
+    // CR 106.6: restricted mana that may pay an ability of a land, not of an
+    // artifact, feeds only the second of two sources alike but for their type.
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    public void SourcesARestrictionTellsApart_AreNotGrouped(bool named, bool oncePerTurn)
+    {
+        using var game = new TestGame();
+        var restriction = new SpendRestriction("abilities of lands", _ => false,
+            spend => spend.AbilitySource?.CardTypes.Contains(CardType.Land) == true);
+        var feeder = game.Enter(game.Alice, new Land("Restricted Feeder"));
+        // Even a source that cannot join a group can distinguish two filters.
+        feeder.AddAbility(new ManaAbility(feeder, game.Alice, ManaCost.Parse("C"), null, restriction)
+            { OnceEachTurnLine = oncePerTurn ? "Restricted mana" : null });
+        var artifact = Filter(game, new Artifact("Test Prism", "{3}"));
+        var land = Filter(game, new Land("Test Prism"));
+        var resolver = new ManaPaymentResolver(game.Services.Effects);
+
+        if (named)
+        {
+            resolver.SourcesPay(game.Alice, ManaCost.Parse("{U}{B}"), [feeder, land]).Should().BeTrue();
+            resolver.SourcesPay(game.Alice, ManaCost.Parse("{U}{B}"), [feeder, artifact]).Should().BeFalse();
+            return;
+        }
+        using (ManaPaymentResolver.WithoutGrouping())
+            Select(game, "{U}{B}").Payment!.Steps!.Select(step => step.Source).Should().Equal(feeder, land);
+        var (payment, _) = Select(game, "{U}{B}");
+
+        payment.Should().NotBeNull();
+        payment!.Steps!.Select(step => step.Source).Should().Equal(feeder, land);
+    }
+
+    // The first prism must remain untapped for another part of the cost
+    // (CR 601.2g-h), or only the second can produce snow mana (CR 107.4h).
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void OnlyTheSecondPrismCanPayAlone(bool snow)
+    {
+        using var game = new TestGame();
+        game.AddMana(game.Alice, "C");
+        var artifact = Filter(game, new Artifact("Test Prism", "{3}"));
+        var other = new Land("Test Prism");
+        if (snow) other.AddSupertype(CardSupertype.Snow);
+        var land = Filter(game, other);
+        var spend = snow ? ManaSpendContext.None
+            : ManaSpendContext.None.Reserving([new TapAnotherUntappedArtifactCost()], game.Alice);
+        var cost = ManaCost.Parse(snow ? "{S}{B}" : "{U}{B}");
+        var resolver = new ManaPaymentResolver(game.Services.Effects);
+
+        void Check()
+        {
+            resolver.TryAutoSelectSources(game.Alice, cost, out var answer, exclude: null, spend).Should().BeTrue();
+            answer.Steps!.Select(step => step.Source).Should().Equal(land);
+        }
+        using (ManaPaymentResolver.WithoutGrouping()) Check();
+        Check();
+        ((Permanent)artifact).IsTapped.Should().BeFalse();
+    }
+
+    // Only a later price names green. The first choice leaves just as much
+    // mana floating, but it cannot feed that price (CR 107.4b, 601.2g).
+    [Fact]
+    public void AColourNamedOnlyByAnotherFilter_IsKeptApart()
+    {
+        using var game = new TestGame();
+        game.AddMana(game.Alice, "C");
+        var lens = (Permanent)game.Enter(game.Alice, new Land("Lens"));
+        foreach (var color in new[] { "R", "G" })
+            lens.AddAbility(ManaAbility.ForManaAndTap(lens, game.Alice, ManaCost.Parse(color), ManaCost.Parse("1")));
+        var prism = (Permanent)game.Enter(game.Alice, new Land("Prism"));
+        prism.AddAbility(ManaAbility.ForManaAndTap(prism, game.Alice, ManaCost.Parse("UU"), ManaCost.Parse("G")));
+
+        var (payment, _) = Select(game, "{U}{U}");
+
+        payment!.Steps!.Select(step => step.Source).Should().Equal(lens, prism);
+        payment.Steps![0].ManaGenerated.Green.Should().Be(1);
+    }
+
+    // A bot's own selection, which may sacrifice, groups them too.
+    [Fact]
+    public void ABotsSelection_IsAnsweredWithinTheBound()
+    {
+        using var game = new TestGame();
+        Place(game, "Wastes");
+        Place(game, "Dimir Signet", 50);
+        var resolver = new ManaPaymentResolver(game.Services.Effects);
+
+        ManaPaymentResolver.ResetSearchStates();
+        resolver.SelectSourcesAllowing(game.Alice, ManaCost.Parse("{52}"), _ => true).Should().BeNull();
+        resolver.SelectSourcesAllowing(game.Alice, ManaCost.Parse("{51}"), _ => true).Should().HaveCount(51);
+
+        ManaPaymentResolver.OrderedSearchStatesTotal.Should().BeLessThanOrEqualTo(3 * 50);
+    }
+
+    private static ICard Filter(TestGame game, Card card)
+    {
+        var placed = (Permanent)game.Enter(game.Alice, card);
+        placed.AddAbility(ManaAbility.ForManaAndTap(placed, game.Alice, ManaCost.Parse("UB"), ManaCost.Parse("1")));
+        return placed;
+    }
+}
