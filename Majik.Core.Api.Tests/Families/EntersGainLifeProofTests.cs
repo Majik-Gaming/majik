@@ -39,6 +39,7 @@ public sealed class EntersGainLifeProofTests(ITestOutputHelper output)
     private const string GeneratedCreature = "Amateur Hero";
     private const string Land = "Radiant Fountain";
     private const string TextLand = "Adventurer's Inn";
+    private const string GeneratedLand = GeneratedGainLandsInAGameTests.Labs;
     private static EntersGainLifeProof Proof() => new();
 
     [Fact]
@@ -188,25 +189,28 @@ public sealed class EntersGainLifeProofTests(ITestOutputHelper output)
     }
 
     [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task TheTriggerKeepsItsController_WhenThePermanentChangesHands(bool fromTheRecord)
+    [InlineData(false, Cleric, 4)]
+    [InlineData(true, Cleric, 4)]
+    [InlineData(false, GeneratedLand, 1)]
+    public async Task TheTriggerKeepsItsController_WhenThePermanentChangesHands(bool fromTheRecord, string name, int amount)
     {
         using var scene = new Scene(seats: 3);
         var game = scene.Game;
         // The printed card's own build, and the family's record (EffectDef.GainLife), whose "you" is
         // the resolving ability's controller, not the source's controller at resolution.
         var card = (Permanent)(fromTheRecord
-            ? await game.EnterAsync(game.Alice, EntersGainLifeProof.Build(game.Alice, 4))
-            : await game.EnterAsync(game.Alice, Cleric));
+            ? await game.EnterAsync(game.Alice, EntersGainLifeProof.Build(game.Alice, amount))
+            : await game.EnterAsync(game.Alice, name));
         AtPriority(game, card, () => game.Services.Effects.Register(ControlEffects.Gain(card, game.Bob)));
         await game.ResolveAsync();
 
         card.Controller.Should().BeSameAs(game.Bob);
-        game.Players.Select(p => p.LifeTotal).Should().Equal([24, 20, 20], "CR 603.3a fixes the ability's controller");
+        game.Players.Select(p => p.LifeTotal).Should().Equal([20 + amount, 20, 20], "CR 603.3a fixes the ability's controller");
     }
 
     [Theory]
+    [InlineData(GeneratedLand, 1, true)]
+    [InlineData(GeneratedLand, 1, false)]
     [InlineData(Cleric, 4, true)]
     [InlineData(Cleric, 4, false)]
     [InlineData(GeneratedCreature, 2, true)]
@@ -255,6 +259,7 @@ public sealed class EntersGainLifeProofTests(ITestOutputHelper output)
     [Theory]
     [InlineData(Cleric, 4)]
     [InlineData(GeneratedCreature, 2)]
+    [InlineData(GeneratedLand, 1)]
     public async Task LeavingAndReturning_TriggersForEachObject(string name, int amount)
     {
         using var game = Table.New();
@@ -345,19 +350,22 @@ public sealed class EntersGainLifeProofTests(ITestOutputHelper output)
     [InlineData(Land)]
     [InlineData(GeneratedCreature)]
     [InlineData(TextLand)]
+    [InlineData(GeneratedLand)]
     public Task AStackedGain_SurvivesSaveAndReplay(string name) => CheckStackedGain(name, compareBot: false);
 
     [Theory]
     [InlineData(Land)]
     [InlineData(GeneratedCreature)]
     [InlineData(TextLand)]
+    [InlineData(GeneratedLand)]
     public Task AStackedGain_ResolvesInTheBotsCopy(string name) => CheckStackedGain(name, compareBot: true);
 
     private static async Task CheckStackedGain(string name, bool compareBot)
     {
         const int seed = 591;
+        var expectedLife = name == GeneratedLand ? 21 : 22;
         GameFacade Position() => LiveTable.Create(
-            new Seat(Hand: [name], Battlefield: name is Land or TextLand ? null : ["Plains", "Plains", "Plains"]),
+            new Seat(Hand: [name], Battlefield: name is Land or TextLand or GeneratedLand ? null : ["Plains", "Plains", "Plains"]),
             new Seat(), new Seat()).Facade;
         using var ids = DeterministicIdScope.Push(new DeterministicIdSource(seed));
         using var live = Position();
@@ -397,17 +405,21 @@ public sealed class EntersGainLifeProofTests(ITestOutputHelper output)
             await stop.CancelAsync();
         }
 
-        static async Task<string> ResolveCopy(GameFacade source)
+        async Task<string> ResolveCopy(GameFacade source)
         {
-            var copy = SandboxGame.From(source.Seats, new GameRandom(seed), _ => new ScriptedAgent { PlainAnswers = true },
-                liveStack: source.LiveStack);
+            var parent = Fork(source.Seats, source.LiveStack);
+            var copy = Fork(parent.State.Players, parent.Game.Services.Stack);
+            static SandboxGame Fork(IReadOnlyList<Majik.Core.Players.Player> players, Majik.Core.Stack.Stack stack) =>
+                SandboxGame.From(players, new GameRandom(seed), _ => new ScriptedAgent { PlainAnswers = true }, liveStack: stack);
             copy.State.IsComplete.Should().BeTrue();
             var trigger = (ITriggeredAbility)copy.Game.Services.Stack.Top!;
             trigger.Controller.Should().BeSameAs(copy.State.Players[0]);
             ((ICard)trigger.Source).InstanceId.Should().Be(((ICard)((ITriggeredAbility)source.LiveStack.Top!).Source).InstanceId);
             using (copy.Driver.Open())
                 await copy.Driver.PriorityRoundAsync().WaitAsync(HangGuard.Bound);
-            copy.State.Players.Select(p => p.LifeTotal).Should().Equal(22, 20, 20);
+            copy.State.Players.Select(p => p.LifeTotal).Should().Equal(expectedLife, 20, 20);
+            parent.State.Players[0].LifeTotal.Should().Be(20);
+            parent.Game.Services.Stack.Count.Should().Be(1);
             source.Alice.LifeTotal.Should().Be(20);
             return StateFingerprint.Of(copy.State.Players, copy.State.Stack, copy.Game.Services.Triggers.PendingCount);
         }
@@ -432,10 +444,10 @@ public sealed class EntersGainLifeProofTests(ITestOutputHelper output)
             return await Read(reader);
         }
 
-        static async Task<string> Finish(GameFacade facade, ChannelReader<PromptDto> reader, PromptDto prompt)
+        async Task<string> Finish(GameFacade facade, ChannelReader<PromptDto> reader, PromptDto prompt)
         {
             while (facade.LiveStack.Count != 0) prompt = await Answer(facade, reader, prompt, new PassPriorityCommand());
-            facade.Seats.Select(p => p.LifeTotal).Should().Equal(22, 20, 20);
+            facade.Seats.Select(p => p.LifeTotal).Should().Equal(expectedLife, 20, 20);
             return StateFingerprint.Of(facade.Seats, facade.LiveStack, facade.Triggers.PendingCount);
         }
     }

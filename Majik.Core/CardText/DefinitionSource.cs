@@ -59,6 +59,8 @@ public static class DefinitionSource
             CardType.Creature => $"Creature(CardName, {cost}, {DefinitionLiterals.Number(printed.Power)}, {DefinitionLiterals.Number(printed.Toughness)})",
             CardType.Planeswalker => $"Planeswalker(CardName, {cost}, {DefinitionLiterals.Number(printed.Loyalty)})",
             CardType.Land => "Land(CardName)",
+            CardType.Artifact when printed.Power is not null =>
+                $"Vehicle(CardName, {cost}, {DefinitionLiterals.Number(printed.Power)}, {DefinitionLiterals.Number(printed.Toughness)})",
             _ => $"{primary}(CardName, {cost})",
         };
 

@@ -214,6 +214,8 @@ public static class DefinitionGenerator
             CardType.Sorcery when plain => CardDefinition.Sorcery(row.Name, cost),
             CardType.Enchantment when plain => CardDefinition.Enchantment(row.Name, cost),
             CardType.Artifact when plain => CardDefinition.Artifact(row.Name, cost),
+            CardType.Artifact when printed is { Power: { } power, Toughness: { } toughness, Loyalty: null }
+                && printed.Subtypes.Contains(CardSubtype.Vehicle) => CardDefinition.Vehicle(row.Name, cost, power, toughness),
             _ => null,
         };
         if (builder is null)

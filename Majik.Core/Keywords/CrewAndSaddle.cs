@@ -2,6 +2,7 @@ using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Costs;
+using Majik.Core.Definitions;
 using Majik.Core.Effects;
 using Majik.Core.Game;
 using Majik.Core.Players;
@@ -22,8 +23,15 @@ public static class CrewAndSaddle
     /// power and toughness are the printed ones (CR 301.7a), which the layer
     /// system reads, so an effect that set them keeps applying (CR 613.4b).
     /// </summary>
-    public static ActivatedAbility Crew(Permanent vehicle, Player controller, int power) =>
-        CrewFor(vehicle, controller, new TapCreaturesWithTotalPowerCost(vehicle, power, crews: true), $"Crew {power}");
+    public static ActivatedAbility Crew(Permanent vehicle, Player controller, int power)
+    {
+        ArgumentNullException.ThrowIfNull(vehicle);
+        return Frame(power).Bind(vehicle, controller, $"Crew {power}");
+    }
+
+    /// <summary>The crew ability as data: the one frame the printed keyword line, the text reader and a definition share.</summary>
+    internal static ActivatedAbilityDef Frame(int power) =>
+        new(Seq.Of<CostDef>(new CostDef.TapTotalPower(power, crews: true)), default, new EffectDef.BecomeCrewed(), TimingDef.AnyTime);
 
     /// <summary>
     /// A crew ability paid with <paramref name="cost"/>: the printed cost, or
@@ -32,21 +40,14 @@ public static class CrewAndSaddle
     public static ActivatedAbility CrewFor(Permanent vehicle, Player controller, ICost cost, string label)
     {
         ArgumentNullException.ThrowIfNull(vehicle);
-        var becomes = new Effect($"{label}: becomes an artifact creature until end of turn", ctx =>
-        {
-            if (SourceStillOnTheBattlefield(ctx) is not { } source) return ValueTask.CompletedTask;
-            if (ResolvingGame.Effects(ctx, source.ActiveEffects) is not { } effects) return ValueTask.CompletedTask;
-            effects.Register(TypeEffects.AddType(source, CardType.Artifact, untilEndOfTurn: true));
-            effects.Register(TypeEffects.AddType(source, CardType.Creature, untilEndOfTurn: true));
-            return ValueTask.CompletedTask;
-        });
+        var becomes = new EffectDef.BecomeCrewed();
         return new ActivatedAbility(
-            source: vehicle, controller: controller, costs: [cost], effects: [becomes], rebindSafe: true)
+            source: vehicle, controller: controller, costs: [cost],
+            effects: [new ActivatedAbilityDef.BoundEffect(becomes, vehicle, EffectDef.BecomeCrewed.TextOf(label))],
+            rebindSafe: true)
         {
             Label = label,
-            // A bot crews only for an attack or a block it would not otherwise have.
-            WouldChangeSourceSomething = (game, source) =>
-                source is Permanent p && !p.IsEffectivelyCreature() && CanStillFight(game, p) && !IsWaiting(game, p),
+            WouldChangeSourceSomething = becomes.WouldChangeSource,
         };
     }
 
@@ -79,6 +80,10 @@ public static class CrewAndSaddle
         permanent?.ActiveEffects?.RegisteredEffects.Any(e =>
             DefinedEffects.RuleOf(e) is Majik.Core.Layers.RuleChange.Saddled
             && ReferenceEquals(e.Source, permanent) && e.IsLive()) == true;
+
+    // A bot crews only for an attack or a block it would not otherwise have.
+    internal static bool WouldGainAnAttackOrBlock(GameContext game, object source) =>
+        source is Permanent p && !p.IsEffectivelyCreature() && CanStillFight(game, p) && !IsWaiting(game, p);
 
     // Its crew ability is already on the stack: a second one adds nothing.
     private static bool IsWaiting(GameContext game, Permanent p) =>

@@ -7,6 +7,7 @@ using Majik.Core.Cards.Types;
 using Majik.Core.Costs;
 using Majik.Core.Definitions;
 using Majik.Core.Game;
+using Majik.Core.Keywords;
 using Majik.Core.Players.Agents;
 using Majik.Core.Targeting;
 using Majik.Core.Zones;
@@ -278,6 +279,54 @@ public sealed class ConstructedActivationTests
             else card.GateAbility(ability, SectionGate.AtLevel(2));
             Assert.Contains(ConstructedLines.Check(row, card, record),
                 problem => problem.Contains("line 2 [{T}: Draw", StringComparison.Ordinal));
+        });
+    }
+
+    [Theory]
+    [InlineData("Sleek Schooner", 1, 1)]
+    [InlineData("Cultivator's Caravan", 2, 3)]
+    [InlineData("Apocalypse Runner", 2, 3)]
+    public void ACrewLineIsProvedOnlyByItsOwnNumberAndCost(string name, int number, int power)
+    {
+        Visit(name, (row, card, record) =>
+        {
+            Assert.Empty(ConstructedLines.Check(row, card, record));
+            var vehicle = Assert.IsAssignableFrom<Permanent>(card);
+            var installed = card.AbilitiesOfEveryFace.OfType<ActivatedAbility>().ToArray();
+            var index = Array.FindIndex(installed, a => a.Costs is [TapCreaturesWithTotalPowerCost]);
+            var crew = installed[index];
+            var line = record.Lines.Single(l => l.Line == number);
+            ActivatedAbility[] substitutes =
+            [
+                Copy(card, crew, costs: [new TapCreaturesWithTotalPowerCost(vehicle, power + 1, crews: true)]),
+                Copy(card, crew, costs: [new TapCreaturesWithTotalPowerCost(vehicle, power)]),
+                Copy(card, crew, costs: []),
+                CrewAndSaddle.Saddle(vehicle, crew.Controller, power),
+            ];
+            foreach (var substitute in substitutes)
+            {
+                installed[index] = substitute;
+                AssertFailure(row, card, record, line, installed);
+            }
+        });
+    }
+
+    [Fact]
+    public void ARepeatedCrewLineNeedsASecondInstallation()
+    {
+        Visit("Sleek Schooner", (row, card, record) =>
+        {
+            var installed = Assert.Single(card.Abilities.OfType<ActivatedAbility>());
+            var repeated = new CardEntity
+            {
+                Name = row.Name, TypeLine = row.TypeLine, ManaCost = row.ManaCost,
+                Power = row.Power, Toughness = row.Toughness, OracleText = "Crew 1\nCrew 1",
+            };
+            var first = record.Lines.Single(l => l.Line == 1);
+            var claims = new CardRecord(row.Name, CardRecords.TextHash(repeated),
+                [record.Lines[0], first, first with { Line = 2 }]);
+            Assert.Empty(ConstructedLines.Check(repeated, card, claims, [installed, Copy(card, installed)]));
+            AssertFailure(repeated, card, claims, claims.Lines[^1], [installed]);
         });
     }
 

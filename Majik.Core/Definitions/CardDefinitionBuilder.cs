@@ -23,6 +23,11 @@ public sealed partial record CardDefinition
     public static CardDefinitionBuilder Artifact(string name, string manaCost) =>
         new(name, manaCost, CardType.Artifact, null, null, null);
 
+    /// <summary>A Vehicle: an artifact that prints a power and toughness (CR 301.7a). The Vehicle subtype is set with
+    /// <see cref="CardDefinitionBuilder.WithSubtypes"/>, as every subtype is.</summary>
+    public static CardDefinitionBuilder Vehicle(string name, string manaCost, int power, int toughness) =>
+        new(name, manaCost, CardType.Artifact, power, toughness, null);
+
     public static CardDefinitionBuilder Land(string name) =>
         new(name, string.Empty, CardType.Land, null, null, null);
 
