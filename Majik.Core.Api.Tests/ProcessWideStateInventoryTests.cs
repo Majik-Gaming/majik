@@ -56,6 +56,7 @@ public sealed partial class ProcessWideStateInventoryTests(ITestOutputHelper out
         ["Majik.Bot.Decks.BotDeckCatalog._decks"] = "Table: printed or rules data",
         ["Majik.Bot.Frozen.FB1.DirectDamageRecognizer.Cache"] = "Cache: derived from code or card data",
         ["Majik.Bot.Heuristic.PrintedAbilityEffects.Cache"] = "Cache: derived from code or card data",
+        ["Majik.Bot.Heuristic.SpellShape.Cache"] = "Cache: derived from code or card data",
         ["Majik.Bot.Heuristic.TargetEffect.AuraCache"] = "Cache: derived from code or card data",
         ["Majik.Bot.Heuristic.TargetEffect.Cache"] = "Cache: derived from code or card data",
         ["Majik.Bot.OpponentModel.MetagamePrior.Normalized"] = "Cache: derived from code or card data",
