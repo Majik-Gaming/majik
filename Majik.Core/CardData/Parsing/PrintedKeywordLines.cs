@@ -119,6 +119,7 @@ public static class PrintedKeywordLines
 
     internal static PrintedKeyword? ReadTypecycling(string part)
     {
+        if (!part.EndsWith('}') || !part.Contains("cycling ", StringComparison.OrdinalIgnoreCase)) return null;
         if (Cycling.Match(part) is not { Success: true } match) return null;
         var name = match.Groups["name"].Value;
         return new PrintedKeyword(char.ToUpperInvariant(name[0]) + name[1..].ToLowerInvariant(),

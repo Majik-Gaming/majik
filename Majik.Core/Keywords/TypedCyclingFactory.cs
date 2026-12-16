@@ -188,7 +188,7 @@ public static class TypedCyclingFactory
             source: source,
             controller: owner,
             costs: [cycleCost, new DiscardSelfCost(source, cycling: true, cyclingBus: eventBus)],
-            effects: [new SearchEffect(source, owner, kind, quality, predicate)],
+            effects: [new SearchEffect(source, kind, quality, predicate)],
             rebindSafe: definition is not null)
         {
             Label = label,
@@ -198,7 +198,7 @@ public static class TypedCyclingFactory
         };
     }
 
-    internal sealed class SearchEffect(ICard source, Player owner, string kind, Seq<CyclingQuality> quality,
+    internal sealed class SearchEffect(ICard source, string kind, Seq<CyclingQuality> quality,
         Func<ICard, bool>? predicate) : IEffect
     {
         internal ICard Source => source;
@@ -208,8 +208,8 @@ public static class TypedCyclingFactory
 
         public async ValueTask ExecuteAsync(ResolutionContext ctx)
         {
-            var name = ctx.SourceCard?.Name ?? source.Name;
-            await TutorTypedCardAsync(ctx, ctx.YouOf(owner), _matches, kind, name, revealReason: name).ConfigureAwait(false);
+            var bearer = ctx.SourceCard ?? source;
+            await TutorTypedCardAsync(ctx, ctx.You(bearer), _matches, kind, bearer.Name, revealReason: bearer.Name).ConfigureAwait(false);
         }
     }
 

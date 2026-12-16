@@ -32,7 +32,7 @@ public sealed class ConstructedCyclingTests
             var changedAbility = new ActivatedAbility(card, card.Owner!, costs: live.Costs,
                 effects: changed switch
                 {
-                    "quality" => [new TypedCyclingFactory.SearchEffect(card, card.Owner!, "land card",
+                    "quality" => [new TypedCyclingFactory.SearchEffect(card, "land card",
                         Seq.Of<CyclingQuality>(new CyclingQuality.Type(CardType.Land)), predicate: null)],
                     "draw" => [new ActivatedAbilityDef.BoundEffect(new EffectDef.Draw(QuantityDef.Of(1)), card, "Cycling {1}")],
                     _ => live.Effects,

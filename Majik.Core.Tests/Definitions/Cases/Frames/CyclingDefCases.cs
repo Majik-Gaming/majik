@@ -2,6 +2,7 @@ using Majik.Core.Abilities;
 using Majik.Core.Costs;
 using Majik.Core.Cards.Types;
 using Majik.Core.Definitions;
+using Majik.Core.Keywords;
 using Majik.Core.Zones;
 
 namespace Majik.Core.Tests.Definitions.Cases;
@@ -10,9 +11,14 @@ internal sealed class CyclingDefCase : FrameCase<CyclingDef>
 {
     protected override CyclingDef Make() => new(new CostDef.Mana("{2}"));
 
-    protected override Shown<BuiltAbility> Built(CyclingDef frame) => Shown<BuiltAbility>.Of(
-        BuiltAbility.Of<KeywordAbility>(marker => marker.Keyword, "Cycling"),
-        BuiltAbility.Of<ActivatedAbility>(ability => ability.Definition, frame));
+    protected override Shown<BuiltAbility> Built(CyclingDef frame)
+    {
+        var abilities = new List<BuiltAbility> { BuiltAbility.Of<KeywordAbility>(marker => marker.Keyword, "Cycling") };
+        if (frame.Quality.Count > 0)
+            abilities.Add(BuiltAbility.Of<KeywordAbility>(marker => marker.Keyword, frame.KeywordName));
+        abilities.Add(BuiltAbility.Of<ActivatedAbility>(ability => ability.Definition, frame));
+        return Shown<BuiltAbility>.Of([.. abilities]);
+    }
 
     private static readonly CopyReading Cycling = new("cycling bound to the copy",
         (copy, _) => copy.Abilities.OfType<ActivatedAbility>()
@@ -24,8 +30,22 @@ internal sealed class CyclingDefCase : FrameCase<CyclingDef>
     private static readonly CopyReading Marker = new("the Cycling keyword",
         (copy, _) => copy.HasEffectiveKeyword("Cycling") ? ["Cycling"] : [], eachOnce: true);
 
-    protected override Shown<CopySighting> OnACopy(CyclingDef frame) =>
-        Shown<CopySighting>.Of(new CopySighting(Cycling, ZoneType.Hand), new CopySighting(Marker, "Cycling"));
+    private static readonly CopyReading TypecyclingMarkers = new("the typecycling keywords",
+        (copy, _) => copy.ActiveEffects!.EffectiveKeywords(copy)
+            .Where(keyword => ZoneKeywords.Family(keyword)?.Name == ZoneKeywords.Typecycling).Cast<object?>(),
+        eachOnce: true);
+
+    protected override Shown<CopySighting> OnACopy(CyclingDef frame)
+    {
+        var sightings = new List<CopySighting>
+        {
+            new(CopyReadings.OwnActivatedAbilities, frame),
+            new(Cycling, ZoneType.Hand),
+            new(Marker, "Cycling"),
+        };
+        if (frame.Quality.Count > 0) sightings.Add(new(TypecyclingMarkers, frame.KeywordName));
+        return Shown<CopySighting>.Of([.. sightings]);
+    }
 
     internal override IEnumerable<object> Different() =>
     [
