@@ -1,0 +1,5 @@
+card	line	proved by	text
+Coastal Peak	hash	bb4802846cce57da	
+Coastal Peak	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Land — Island Mountain
+Coastal Peak	1	family:enters-tapped(this)	This land enters tapped.
+Coastal Peak	2	family:cycling({2})	Cycling {2}
