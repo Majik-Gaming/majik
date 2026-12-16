@@ -1,3 +1,4 @@
+using Majik.Core.Effects;
 using Majik.Core.Api.Commands;
 using Majik.Core.Api.Dtos;
 using Majik.Core.Api.Tests.DeckCardBehaviour;
@@ -61,7 +62,7 @@ public sealed class BlockingPairOfferTests
     [Fact]
     public async Task ThePromptOffersExactlyTheBlocksThePrintedPairRulesAllow()
     {
-        int offered = 0, withheld = 0, accepted = 0, refused = 0;
+        int offered = 0, withheld = 0, accepted = 0, refused = 0, boardsWithARequirement = 0;
         for (var seed = 0; seed < 24; seed++)
         {
             var random = new GameRandom(6138 + seed);
@@ -71,6 +72,12 @@ public sealed class BlockingPairOfferTests
                 new Seat(Battlefield: [.. mine.Select(i => Names[i])]),
                 new Seat(Battlefield: [.. theirs.Select(i => Names[i])]));
             using var game = table.Facade;
+
+            // A lure ("all creatures able to block it do") on about half of the attackers: the prompt's required maximum is
+            // checked below against a count over every declaration the table allows.
+            var lured = Creatures(game.Alice).Where(_ => random.Next(2) == 0).ToList();
+            foreach (var creature in lured)
+                game.Game.Services.Effects.Register(AbilityEffects.Grant(creature, "MustBeBlockedByAllAble"));
 
             var (prompt, attackers) = await BlockPrompt(game);
             var blockers = Creatures(game.Bob);
@@ -87,8 +94,16 @@ public sealed class BlockingPairOfferTests
                 if (legal) offered++; else withheld++;
             }
 
+            // The most lure requirements any declaration that breaks no pair rule obeys (CR 509.1c), over all of them.
+            var maximum = AllDeclarations(blockers, attackers).Where(d => d.All(p => Allowed(p.Blocker, p.Attacker)))
+                .Max(d => d.Count(p => lured.Contains(p.Attacker)));
+            Assert.Equal(maximum, prompt.RequirementsToObey ?? 0);
+            Assert.Equal(lured.Where(attackers.Contains).Select(a => a.InstanceId).Order(),
+                prompt.AttackerBlockRules!.Where(r => r.MustBeBlockedByAllAble).Select(r => r.AttackerId).Order());
+            if (maximum > 0) boardsWithARequirement++;
+
             // Whole declarations: each creature blocks one random attacker, or none, legal or not.
-            (BlockPlan Plan, bool Legal)[] plans = [.. Enumerable.Range(0, 60).Select(_ => RandomPlan())];
+            (BlockPlan Plan, bool Legal)[] plans = [.. Enumerable.Range(0, 240).Select(_ => RandomPlan())];
             foreach (var (plan, legal) in plans)
             {
                 var reason = request.Check(plan);
@@ -103,14 +118,29 @@ public sealed class BlockingPairOfferTests
             await Submit(game, prompt, Command(plans.Where(p => p.Legal).Select(p => p.Plan)
                 .MaxBy(p => p.Blockers.Count) ?? request.Default));
 
+            Permanent PickFor(Permanent blocker)
+            {
+                if (OfferedTo(blocker) is { Count: > 0 } offeredTo && random.Next(4) != 0)
+                {
+                    var id = offeredTo[random.Next(offeredTo.Count)];
+                    return attackers.Single(a => a.InstanceId == id);
+                }
+                return attackers[random.Next(attackers.Count)];
+            }
+
+            IReadOnlyList<Guid>? OfferedTo(Permanent blocker) =>
+                prompt.BlockOptions!.FirstOrDefault(o => o.BlockerId == blocker.InstanceId)?.AttackerIds;
+
             (BlockPlan, bool) RandomPlan()
             {
-                var declared = blockers.Where(_ => random.Next(2) == 0)
-                    .Select(b => new BlockerDeclaration(b, attackers[random.Next(attackers.Count)])).ToArray();
+                // Three in four of the declarations a blocker makes are at an attacker it is offered, so that some are legal.
+                var declared = blockers.Where(_ => random.Next(4) != 0)
+                    .Select(b => new BlockerDeclaration(b, PickFor(b))).ToArray();
                 return (new BlockPlan(declared), PromptAllows(prompt, declared));
             }
         }
         Assert.All(new[] { offered, withheld, accepted, refused }, count => Assert.True(count > 100, $"too few cases: {count}"));
+        Assert.True(boardsWithARequirement > 6, $"too few boards where a lure binds: {boardsWithARequirement}");
     }
 
     private static int[] Pick(GameRandom random, int count)
@@ -134,7 +164,24 @@ public sealed class BlockingPairOfferTests
             return false;
         var rules = prompt.AttackerBlockRules!.ToDictionary(r => r.AttackerId);
         if (plan.GroupBy(d => d.Attacker.InstanceId).Any(g => g.Count() < rules[g.Key].MinBlockers)) return false;
-        return plan.Count != 1 || !options[plan[0].Blocker.InstanceId].CantBlockAlone;
+        if (plan.Count == 1 && options[plan[0].Blocker.InstanceId].CantBlockAlone) return false;
+        // CR 509.1c: at least the stated number of requirements, one for each blocker on an attacker that must be blocked by all able.
+        return plan.Count(d => rules[d.Attacker.InstanceId].MustBeBlockedByAllAble) >= (prompt.RequirementsToObey ?? 0);
+    }
+
+    /// <summary>Every declaration of these blockers at these attackers, each blocker at one attacker or none.</summary>
+    private static IEnumerable<List<(Permanent Blocker, Permanent Attacker)>> AllDeclarations(
+        IReadOnlyList<Permanent> blockers, IReadOnlyList<Permanent> attackers)
+    {
+        var choice = new int[blockers.Count];
+        Array.Fill(choice, -1);
+        while (true)
+        {
+            yield return [.. Enumerable.Range(0, blockers.Count).Where(i => choice[i] >= 0).Select(i => (blockers[i], attackers[choice[i]]))];
+            var j = 0;
+            while (j < choice.Length && ++choice[j] >= attackers.Count) { choice[j] = -1; j++; }
+            if (j == choice.Length) yield break;
+        }
     }
 
     private static BlockPlan HeuristicPlan(GameFacade game, IReadOnlyList<Permanent> attackers, BlockRequest request)

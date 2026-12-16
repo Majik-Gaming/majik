@@ -413,7 +413,7 @@ public sealed class BlockingPairInAGameTests
         Assert.Equal([giant], request.Repair(BlockPlan.None).Blockers.Select(d => d.Blocker));
     }
 
-    // CR 702.110b, 509.1b: menace and a restriction both have to be satisfied by the blockers together.
+    // CR 702.111b, 509.1b: menace and a restriction both have to be satisfied by the blockers together.
     [Fact]
     public void MenaceNeedsTwoBlockersThatAreBothAllowed()
     {

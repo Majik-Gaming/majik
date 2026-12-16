@@ -113,17 +113,23 @@ public sealed class LandfallPumpProofTests(ITestOutputHelper output)
                 missing.Should().BeNull(name);
         }
 
-        (string Name, int Line)[] unread =
+        // Each is refused for its landfall line, and for the reason it has: no family reads the line whole, or (Brushfire Elemental's
+        // other line, a pair blocking rule, which the blocking-pair family reads) the family has no definition form yet.
+        const string NoFamily = "is not read whole by any family";
+        (string Name, int Line, string Refusal)[] unread =
         [
-            ("Boughside Wanderers", 1), ("Brushfire Elemental", 2), ("Saurian Explorer", 2),
-            ("Sunstar Expansionist", 1), ("Ambrosia Whiteheart", 2), ("Choco, Seeker of Paradise", 1),
+            ("Boughside Wanderers", 1, $"line 1 {NoFamily}"),
+            ("Brushfire Elemental", 2, "line 2: the family blocking-pair has no definition form"),
+            ("Saurian Explorer", 2, $"line 2 {NoFamily}"),
+            ("Sunstar Expansionist", 1, $"line 1 {NoFamily}"),
+            ("Ambrosia Whiteheart", 2, $"line 2 {NoFamily}"),
+            ("Choco, Seeker of Paradise", 1, $"line 1 {NoFamily}"),
         ];
-        foreach (var (name, line) in unread)
+        foreach (var (name, _, refusal) in unread)
         {
             var result = DefinitionGenerator.Generate(repo.GetByName(name)!);
             result.Card.Should().BeNull();
-            // Brushfire Elemental's line 2 is read now, by the blocking-pair family, which has no definition form yet.
-            result.Refusals.Should().Contain(r => r.StartsWith($"line {line}", StringComparison.Ordinal), name);
+            result.Refusals.Should().Contain(refusal, name);
             output.WriteLine($"{name} — {string.Join(", ", result.Refusals)}");
         }
         var unclaimed = unread.Select(pair => pair.Name).ToList();

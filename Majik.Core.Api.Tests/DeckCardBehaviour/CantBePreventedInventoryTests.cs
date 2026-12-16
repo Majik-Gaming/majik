@@ -45,4 +45,22 @@ public sealed class CantBePreventedInventoryTests
         NotYet.Keys.Except(saying).Should().BeEmpty("the list is shrink-only: remove a card once it is wired");
         NotYet.Keys.Intersect(Wired).Should().BeEmpty();
     }
+
+    /// <summary>A card listed here is listed because its prevention line is not built. It stays refused, with that line unproved,
+    /// until the suppression is registered and proved: its other lines being proved (Questing Beast's restriction line is) must
+    /// not let it into a deck, nor let its record claim the line.</summary>
+    [Fact]
+    public void EveryListedCard_StaysRefusedWithItsPreventionLineUnproved()
+    {
+        foreach (var name in NotYet.Keys)
+        {
+            var row = Repo.GetByName(name)!;
+            var record = CardRecords.All[name];
+            var preventionLines = record.Lines.Where(l => l.Text.Contains("can't be prevented", StringComparison.OrdinalIgnoreCase)).ToList();
+            preventionLines.Should().NotBeEmpty($"{name}: the record has the line");
+            preventionLines.Should().OnlyContain(l => !l.IsProved, $"{name}: nothing proves the prevention line yet");
+            CardRecords.Judge(row, record).Should().NotBeNull($"{name} is refused while a printed line is unproved");
+            CardRecords.Judge(row, record)!.Lines.Should().Contain(preventionLines.Select(l => l.Line), $"{name}: the refusal names the prevention line");
+        }
+    }
 }
