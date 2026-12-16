@@ -231,6 +231,8 @@ public sealed class CharacteristicSetGuardTests
         { "the attached host", ObjectFilter.AttachedHost, (int)(CharacteristicSet.None) },
         { "shares a creature type with the host", ObjectFilter.SharesCreatureTypeWithAttachedHost, (int)(CharacteristicSet.Subtypes) },
         { "you control one", ObjectFilter.YouControlA(Creatures), (int)(CharacteristicSet.Types | CharacteristicSet.Controller) },
+        { "you control at least", ObjectFilter.YouControlAtLeast(1, Creatures), (int)(CharacteristicSet.Types | CharacteristicSet.Controller) },
+        { "you have max speed", ObjectFilter.YouHaveMaxSpeed, (int)(CharacteristicSet.None) },
         { "attached to the source", ObjectFilter.AttachedToSource, (int)(CharacteristicSet.None) },
         { "the source is attached", ObjectFilter.SourceAttached, (int)(CharacteristicSet.None) },
         { "unspent green below a threshold", ObjectFilter.UnspentBelow(ManaColor.Green, 2), (int)CharacteristicSet.None },

@@ -1,8 +1,18 @@
+﻿using Majik.Core.Api.Tests.Catalog;
+using Majik.Core.Api.Tests.NodePilot;
+using Majik.Core.CardData;
 using Majik.Core.Cards;
+using Majik.Core.Cards.Types;
+using Majik.Core.CardText.Families;
 using Majik.Core.Combat;
 using Majik.Core.Effects;
+using Majik.Core.Layers;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
+using Majik.Core.Rules;
+using Majik.Core.StateMachine;
+using Majik.Core.Tokens;
+using Majik.Core.Zones;
 using Majik.TestSupport;
 using Xunit;
 
@@ -14,8 +24,12 @@ namespace Majik.Core.Api.Tests.Families;
 /// in real games. Every question is asked of the offer and of the declaration judge, which must give the same answer.
 /// </summary>
 [Trait("Category", "Guard")]
+[CatalogOwner(typeof(ConditionalCombatRestrictionFamily))]
+[PlaysFamily(ConditionalCombatRestrictionFamily.FamilyName)]
 public sealed class ConditionalCombatRestrictionInAGameTests
 {
+    public static readonly IReadOnlyDictionary<string, string> NotYet = new Dictionary<string, string>();
+
     private static Permanent Put(TestGame game, Player player, string name) => (Permanent)game.Place(player, name);
 
     /// <summary>CR 508.1a, 508.1c: the offer of attackers and the judge of a declaration, which must agree.</summary>
@@ -206,5 +220,374 @@ public sealed class ConditionalCombatRestrictionInAGameTests
         dragon.Counters.Add(Counters.CounterType.PlusOnePlusOne, 1);
         Assert.True(CanAttack(game, dragon));
         Assert.True(CanBlock(game, dragon, foe));
+    }
+
+    private static int Rules(TestGame game, Permanent creature) =>
+        game.Services.Effects.RegisteredEffects.Count(e => e is DefinedStaticEffect rule && rule.Anchor == creature
+            && DefinedEffects.RuleOf(e) is RuleChange.CantBlock);
+
+    private static void Die(TestGame game, Permanent creature) => game.Leave(creature, ZoneType.Graveyard);
+
+    // CR 509.1b, 611.3a: the condition is read as blockers are declared, not as attackers were.
+    [Fact]
+    public async Task TheStateAsBlockersAreDeclaredDecides()
+    {
+        using var game = Table.New(deck: ScenarioKit.Library);
+        var infiltrator = Table.Of(game).Put("Jeskai Infiltrator");
+        var company = Put(game, game.Alice, "Grizzly Bears");
+        var brawler = Put(game, game.Bob, "Felhide Brawler");
+        game.Script(game.Alice).QueueAttackers(new CombatPlan([new(infiltrator, game.Bob)]));
+        game.Script(game.Alice).QueuePriorityAt(StepStateType.DeclareAttackers, _ =>
+        {
+            Assert.True(CanBlock(game, Put(game, game.Bob, "Craw Wurm"), infiltrator), "Alice controls another creature");
+            Assert.False(CanBlock(game, brawler, infiltrator), "no other Minotaur yet");
+            Die(game, company);
+            Put(game, game.Bob, "Hurloon Minotaur");
+            Assert.False(CanBlock(game, brawler, infiltrator), "Alice controls no other creature now");
+            return PriorityAction.Pass;
+        });
+        game.Script(game.Bob).QueueBlockers(BlockPlan.None);
+        await game.RunTurnAsync(game.Alice);
+        Assert.True(game.Bob.LifeTotal < 20);
+    }
+
+    // CR 509.1h, 506.4: a later change removes no blocker.
+    [Fact]
+    public async Task ABlockStaysWhenTheConditionChangesAfterwards()
+    {
+        using var game = Table.New(deck: ScenarioKit.Library);
+        var bears = Table.Of(game).Put("Grizzly Bears");
+        var brawler = Put(game, game.Bob, "Felhide Brawler");
+        var minotaur = Put(game, game.Bob, "Hurloon Minotaur");
+        game.Script(game.Alice).QueueAttackers(new CombatPlan([new(bears, game.Bob)]));
+        game.Script(game.Bob).QueueBlockers(new BlockPlan([new(brawler, bears)]));
+        game.Script(game.Alice).QueuePriorityAt(StepStateType.DeclareBlockers, _ =>
+        {
+            Die(game, minotaur);
+            Assert.False(CanBlock(game, brawler, bears));
+            Assert.True(game.Game.Combat!.IsBlocking(brawler));
+            return PriorityAction.Pass;
+        });
+        await game.RunTurnAsync(game.Alice);
+        Assert.Equal(20, game.Bob.LifeTotal);
+        Assert.Equal(ZoneType.Graveyard, bears.Zone);
+    }
+
+    // CR 508.1c, 506.4: a creature already attacking keeps attacking when its condition fails.
+    [Fact]
+    public async Task AnAttackStaysWhenTheConditionChangesAfterwards()
+    {
+        using var game = Table.New(deck: ScenarioKit.Library);
+        var giant = Table.Of(game).Put("Blind-Spot Giant");
+        var other = Put(game, game.Alice, "Hill Giant");
+        game.Script(game.Alice).QueueAttackers(new CombatPlan([new(giant, game.Bob)]));
+        game.Script(game.Alice).QueuePriorityAt(StepStateType.DeclareAttackers, _ =>
+        {
+            Die(game, other);
+            Assert.True(game.Game.Combat!.IsAttacking(giant));
+            return PriorityAction.Pass;
+        });
+        await game.RunTurnAsync(game.Alice);
+        Assert.Equal(20 - giant.GetEffectivePower(), game.Bob.LifeTotal);
+    }
+
+    [Fact]
+    public void TwoCreaturesThatEnableEachOtherAttackTogether()
+    {
+        using var game = new TestGame();
+        var one = Put(game, game.Alice, "Blind-Spot Giant");
+        var two = Put(game, game.Alice, "Blind-Spot Giant");
+        var request = new AttackRequest(game.Alice, CombatDeclarationRules.EligibleAttackers(game.Alice, game.Services.Effects),
+            game.Players, game.Services.Effects, game.Services.AttackRestrictions);
+        Assert.Null(request.Check(new CombatPlan([new(one, game.Bob), new(two, game.Bob)])));
+    }
+
+    // CR 109.5: "you" is whoever controls the creature now, and the counted object's controller now.
+    [Fact]
+    public void YouFollowsTheControllerOfTheCreatureAndOfWhatIsCounted()
+    {
+        using var game = new TestGame();
+        var brawler = Put(game, game.Bob, "Felhide Brawler");
+        var minotaur = Put(game, game.Bob, "Hurloon Minotaur");
+        var mine = Put(game, game.Bob, "Grizzly Bears");
+        var foe = Put(game, game.Alice, "Grizzly Bears");
+        var effects = game.Services.Effects;
+        Assert.True(CanBlock(game, brawler, foe));
+        var taken = ControlEffects.Gain(minotaur, game.Alice);
+        effects.Register(taken);
+        Assert.False(CanBlock(game, brawler, foe), "the other Minotaur is Alice's now");
+        effects.Register(ControlEffects.Gain(brawler, game.Alice));
+        Assert.True(CanBlock(game, brawler, mine), "both are Alice's now");
+    }
+
+    // CR 613.1d, 205.3: a layer effect that takes the type away takes the permanent out of the count.
+    [Fact]
+    public void APermanentThatIsNoLongerWhatTheConditionNamesDoesNotCount()
+    {
+        using var game = new TestGame();
+        var brawler = Put(game, game.Bob, "Felhide Brawler");
+        var minotaur = Put(game, game.Bob, "Hurloon Minotaur");
+        var foe = Put(game, game.Alice, "Grizzly Bears");
+        Assert.True(CanBlock(game, brawler, foe));
+        game.Services.Effects.Register(TypeEffects.LoseAllCreatureTypesUntilEndOfTurn(minotaur));
+        Assert.False(CanBlock(game, brawler, foe));
+    }
+
+    // CR 506.4, 613.1d: an animated land is a creature you control, and still a land.
+    [Fact]
+    public void AnAnimatedLandCountsAsACreatureAndStillAsALand()
+    {
+        using var game = new TestGame();
+        var infiltrator = Put(game, game.Alice, "Jeskai Infiltrator");
+        var brawlers = Put(game, game.Bob, "Branded Brawlers");
+        var blocker = Put(game, game.Bob, "Craw Wurm");
+        var forest = Put(game, game.Alice, "Forest");
+        var theirs = Put(game, game.Bob, "Forest");
+        var effects = game.Services.Effects;
+        Assert.False(CanBlock(game, blocker, infiltrator));
+        Assert.False(CanBlock(game, brawlers, infiltrator));
+        foreach (var land in new[] { forest, theirs })
+        {
+            effects.Register(TypeEffects.AddType(land, CardType.Creature));
+            effects.Register(PtEffects.AnimatedBasePt(land, 2, 2, untilEndOfTurn: false));
+        }
+
+        Assert.True(CanBlock(game, blocker, infiltrator), "Alice controls another creature");
+        Assert.False(CanBlock(game, brawlers, infiltrator), "Bob's animated Forest is still an untapped land");
+    }
+
+    // CR 613.1f: the rule is an ability of the creature and goes with the ability.
+    [Theory]
+    [InlineData("Blind-Spot Giant")]
+    [InlineData("Vigean Hydropon")]
+    public void TheRuleIsLostWithTheCreaturesAbilities(string name)
+    {
+        using var game = new TestGame();
+        var creature = Put(game, game.Alice, name);
+        creature.Counters.Add(Counters.CounterType.PlusOnePlusOne, 5);
+        var foe = Put(game, game.Bob, "Grizzly Bears");
+        Assert.False(CanBlock(game, creature, foe));
+        var loss = AbilityEffects.LoseAll(creature);
+        game.Services.Effects.Register(loss);
+        Assert.True(CanBlock(game, creature, foe));
+        Assert.True(CanAttack(game, creature));
+        game.Services.Effects.Unregister(loss);
+        Assert.False(CanBlock(game, creature, foe));
+    }
+
+    // CR 708.2a, 708.8: no abilities face down; the rule once when turned up.
+    [Fact]
+    public void TheRuleIsOffWhileTheCreatureIsFaceDown()
+    {
+        using var game = new TestGame();
+        var prowler = Put(game, game.Alice, "Dream Prowler");
+        var blocker = Put(game, game.Bob, "Craw Wurm");
+        LiveAttack.Declare(game.Alice, game.Bob, prowler);
+        Assert.False(CanBlock(game, blocker, prowler));
+        prowler.MarkFaceDown();
+        Assert.True(CanBlock(game, blocker, prowler));
+        prowler.TurnFaceUp();
+        Assert.False(CanBlock(game, blocker, prowler));
+        Assert.Equal(1, game.Services.Effects.RegisteredEffects.Count(e => DefinedEffects.RuleOf(e) is RuleChange.CantBeBlocked));
+    }
+
+    // CR 707.2, 109.5: a token copy has the rule, is read for its own controller, and "another" leaves itself out.
+    [Fact]
+    public void ATokenCopyHasTheRuleForItsOwnController()
+    {
+        using var game = new TestGame();
+        var giant = Put(game, game.Alice, "Blind-Spot Giant");
+        Put(game, game.Alice, "Hill Giant");
+        var foe = Put(game, game.Alice, "Grizzly Bears");
+        var copy = Assert.Single(TokenFactory.CreateCopies(giant, game.Bob, 1, game.Services.Zones));
+        Assert.False(CanBlock(game, copy, foe), "the copy is the only Giant Bob controls, and it is not another");
+        Put(game, game.Bob, "Hill Giant");
+        Assert.True(CanBlock(game, copy, foe));
+    }
+
+    // CR 707.2, 514.2: a creature that becomes a copy has the rule, and loses it when the copy effect ends.
+    [Fact]
+    public void ACreatureThatBecomesACopyHasTheRuleForAsLongAsItIsOne()
+    {
+        using var game = new TestGame();
+        var hydropon = Put(game, game.Alice, "Vigean Hydropon");
+        var bears = Put(game, game.Bob, "Grizzly Bears");
+        var foe = Put(game, game.Alice, "Hill Giant");
+        var effects = game.Services.Effects;
+        Assert.True(CanBlock(game, bears, foe));
+        CopyEffects.RegisterCopy(effects, bears, hydropon, expiresAtEndOfTurn: true);
+        bears.Counters.Add(Counters.CounterType.PlusOnePlusOne, 5);
+        Assert.False(CanBlock(game, bears, foe));
+        effects.ExpireEndOfTurn();
+        Assert.True(CanBlock(game, bears, foe));
+    }
+
+    // CR 400.7: a creature that leaves and returns is a new object with its printed rule once.
+    [Fact]
+    public void ALeavingAndReturningCreatureHasItsRuleOnce()
+    {
+        using var game = new TestGame();
+        var brawler = Put(game, game.Bob, "Felhide Brawler");
+        var foe = Put(game, game.Alice, "Grizzly Bears");
+        Assert.Equal(1, Rules(game, brawler));
+        game.Leave(brawler, ZoneType.Exile);
+        Assert.Equal(0, Rules(game, brawler));
+        game.Services.Zones.MoveCard(brawler, ZoneType.Exile, ZoneType.Battlefield, game.Bob);
+        Assert.Equal(1, Rules(game, brawler));
+        Assert.False(CanBlock(game, brawler, foe));
+    }
+
+    // CR 611.3a: another effect that says the same thing ends without ending the creature's own rule, and the other way round.
+    [Fact]
+    public void TheCreaturesRuleAndAnotherThatSaysTheSameAreApart()
+    {
+        using var game = new TestGame();
+        var infiltrator = Put(game, game.Alice, "Jeskai Infiltrator");
+        var blocker = Put(game, game.Bob, "Craw Wurm");
+        var effects = game.Services.Effects;
+        effects.Register(RuleEffects.Cant(CombatRestriction.CannotBeBlocked, infiltrator));
+        effects.ExpireEndOfTurn();
+        Assert.False(CanBlock(game, blocker, infiltrator), "its own rule stays");
+        effects.Register(RuleEffects.Cant(CombatRestriction.CannotBeBlocked, infiltrator));
+        var other = Put(game, game.Alice, "Grizzly Bears");
+        Assert.False(CanBlock(game, blocker, infiltrator), "the other effect stays when its own condition fails");
+        effects.ExpireEndOfTurn();
+        Assert.True(CanBlock(game, blocker, infiltrator));
+        Assert.NotNull(other);
+    }
+
+    // CR 802.4: at three and four seats, with a planeswalker attacked, only the controller's own permanents count.
+    [Theory]
+    [InlineData(3)]
+    [InlineData(4)]
+    public void AtMoreSeatsOnlyTheControllersPermanentsCount(int seats)
+    {
+        using var game = new TestGame(carol: new(), dave: seats == 4 ? new() : null);
+        var infiltrator = Put(game, game.Alice, "Jeskai Infiltrator");
+        var swimmer = Put(game, game.Alice, "Swimmer in Nightmares");
+        foreach (var opponent in game.Players.Skip(1))
+        {
+            Put(game, opponent, "Ashiok, Nightmare Weaver");
+            Put(game, opponent, "Hurloon Minotaur");
+        }
+
+        var walker = Put(game, game.Carol, "Jace Beleren");
+        LiveAttack.Declare(game.Alice, walker, infiltrator, swimmer);
+        foreach (var opponent in game.Players.Skip(1))
+        {
+            var blocker = Put(game, opponent, "Craw Wurm");
+            Assert.True(CanBlock(game, blocker, swimmer), "an opponent's Ashiok does not count");
+            Assert.True(CanBlock(game, blocker, infiltrator), "the Swimmer is another creature of Alice's");
+        }
+
+        Die(game, swimmer);
+        foreach (var opponent in game.Players.Skip(1))
+            Assert.False(CanBlock(game, Put(game, opponent, "Craw Wurm"), infiltrator));
+    }
+
+    // CR 509.1c: a requirement never overrides a restriction.
+    [Fact]
+    public void ARequirementDoesNotMakeARestrictedCreatureBlock()
+    {
+        using var game = new TestGame();
+        var bears = Put(game, game.Alice, "Grizzly Bears");
+        game.Services.Effects.Register(AbilityEffects.Grant(bears, "MustBeBlockedByAllAble"));
+        var brawler = Put(game, game.Bob, "Felhide Brawler");
+        var request = BlockingRestrictionInAGameTests.Request(game, game.Bob, bears);
+        Assert.Equal(0, request.RequirementsToObey);
+        Assert.Null(request.Check(BlockPlan.None));
+        Assert.NotNull(request.Check(new BlockPlan([new(brawler, bears)])));
+        Put(game, game.Bob, "Hurloon Minotaur");
+        var with = BlockingRestrictionInAGameTests.Request(game, game.Bob, bears);
+        Assert.Equal(2, with.RequirementsToObey);
+        Assert.NotNull(with.Check(BlockPlan.None));
+    }
+
+    [Fact]
+    public void ALureOnACreatureThatCannotBeBlockedAsksForNothing()
+    {
+        using var game = new TestGame();
+        var infiltrator = Put(game, game.Alice, "Jeskai Infiltrator");
+        game.Services.Effects.Register(AbilityEffects.Grant(infiltrator, "MustBeBlockedByAllAble"));
+        Put(game, game.Bob, "Craw Wurm");
+        var request = BlockingRestrictionInAGameTests.Request(game, game.Bob, infiltrator);
+        Assert.Equal(0, request.RequirementsToObey);
+        Assert.Empty(request.Default.Blockers);
+    }
+
+    // CR 702.111b, 509.1b: menace beside the condition counts only the creatures that may block.
+    [Fact]
+    public void MenaceAndFlyingApplyBesideTheCondition()
+    {
+        using var game = new TestGame();
+        var bears = Put(game, game.Alice, "Grizzly Bears");
+        game.Services.Effects.Register(AbilityEffects.Grant(bears, "Menace"));
+        var brawler = Put(game, game.Bob, "Felhide Brawler");
+        var giant = Put(game, game.Bob, "Hill Giant");
+        var request = BlockingRestrictionInAGameTests.Request(game, game.Bob, bears);
+        Assert.NotNull(request.Check(new BlockPlan([new(brawler, bears), new(giant, bears)])));
+        Assert.Empty(request.Repair(new BlockPlan([new(brawler, bears), new(giant, bears)])).Blockers);
+        game.Services.Effects.Register(AbilityEffects.Grant(bears, "Flying"));
+        var minotaur = Put(game, game.Bob, "Hurloon Minotaur");
+        Assert.False(CanBlock(game, brawler, bears), "flying still applies");
+        Assert.NotNull(minotaur);
+    }
+
+    // CR 509.1b: neither the default nor the repair of an illegal declaration offers a refused pair.
+    [Fact]
+    public void TheDefaultAndTheRepairNeverOfferARefusedPair()
+    {
+        using var game = new TestGame();
+        var bears = Put(game, game.Alice, "Grizzly Bears");
+        var infiltrator = Put(game, game.Alice, "Jeskai Infiltrator");
+        Die(game, bears);
+        var wurm = Put(game, game.Alice, "Craw Wurm");
+        game.Services.Effects.Register(AbilityEffects.Grant(wurm, "MustBeBlockedByAllAble"));
+        Die(game, wurm);
+        var brawler = Put(game, game.Bob, "Felhide Brawler");
+        var blocker = Put(game, game.Bob, "Hill Giant");
+        var request = new BlockRequest(game.Bob, [infiltrator], [brawler, blocker], game.Services.Effects);
+        Assert.Empty(request.Default.Blockers);
+        Assert.Empty(request.Repair(new BlockPlan([new(blocker, infiltrator), new(brawler, infiltrator)])).Blockers);
+    }
+
+    // A fork of the game judges the condition on its own board: a change on one side does not reach the other.
+    [Fact]
+    public void AForkOfTheGameJudgesTheConditionOnItsOwnBoard()
+    {
+        using var game = new TestGame();
+        var brawler = Put(game, game.Bob, "Felhide Brawler");
+        var minotaur = Put(game, game.Bob, "Hurloon Minotaur");
+        var wurm = Put(game, game.Bob, "Craw Wurm");
+        var infiltrator = Put(game, game.Alice, "Jeskai Infiltrator");
+        var bears = Put(game, game.Alice, "Grizzly Bears");
+        LiveAttack.Declare(game.Alice, game.Bob, infiltrator, bears);
+        var fork = Majik.Core.Simulation.GameStateCloner.Clone(game.Players);
+        Permanent Forked(Permanent original) => (Permanent)fork.CardMap[original.InstanceId];
+        static bool Blocks(Permanent blocker, Permanent attacker) => BlockLegality.CanBlock(blocker, attacker, out _);
+
+        Die(game, minotaur);
+        Assert.False(Blocks(brawler, bears), "the game: no other Minotaur now");
+        Assert.True(Blocks(Forked(brawler), Forked(bears)), "the fork still has its Minotaur");
+
+        var forked = Forked(bears);
+        forked.Controller!.Zones.Battlefield.RemoveCard(forked);
+        Assert.False(Blocks(Forked(wurm), Forked(infiltrator)), "the fork: Alice controls no other creature");
+        Assert.True(Blocks(wurm, infiltrator), "the game: she still does");
+    }
+
+    // The bound of the plan: an offer reads each creature's condition once, not once for each pair.
+    [Fact]
+    public void AnOfferReadsEachConditionOncePerCreature()
+    {
+        using var game = new TestGame();
+        var attackers = Enumerable.Range(0, 3).Select(_ => Put(game, game.Alice, "Jeskai Infiltrator")).ToArray();
+        var blockers = Enumerable.Range(0, 4).Select(_ => Put(game, game.Bob, "Felhide Brawler")).ToArray();
+        Put(game, game.Bob, "Hurloon Minotaur");
+        var effects = game.Services.Effects;
+        var before = effects.RuleSelectorReads;
+        var request = new BlockRequest(game.Bob, attackers, blockers, effects);
+        Assert.Equal(0, request.RequirementsToObey);
+        Assert.Equal(attackers.Length + blockers.Length, effects.RuleSelectorReads - before);
     }
 }

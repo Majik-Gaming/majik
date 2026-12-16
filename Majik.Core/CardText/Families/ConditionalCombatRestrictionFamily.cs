@@ -211,11 +211,16 @@ public sealed class ConditionalCombatRestrictionFamily : WholeLineFamily, IAbili
         foreach (var line in LineSplitter.Lines(text))
         {
             if (line.Section.Kind != SectionKind.None || line.IsModal
-                || family.ReadLine(line.Text, entity) is not { } reading || Frame(reading, entity) is not { } frame) continue;
-            frame.Materialize(new FrameBuildContext(permanent, faceOrdinal: 0, effects)
-            {
-                SourceParagraph = new FaceParagraph(line.Number, line.Text),
-            });
+                || family.ReadLine(line.Text, entity) is not { } reading) continue;
+            Give(reading, entity, permanent, effects, line.Number, line.Text);
         }
     }
+
+    /// <summary>Makes the rule a reading stands for the creature's own static ability, from the printed line.</summary>
+    internal static void Give(LineReading reading, CardEntity entity, Permanent permanent, ContinuousEffectsService effects,
+        int lineNumber, string lineText) =>
+        Frame(reading, entity)?.Materialize(new FrameBuildContext(permanent, faceOrdinal: 0, effects)
+        {
+            SourceParagraph = new FaceParagraph(lineNumber, lineText),
+        });
 }
