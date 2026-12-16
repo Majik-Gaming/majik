@@ -1,0 +1,4 @@
+card	line	proved by	text
+Pathmaker Initiate	hash	13f818fbe3e2680c	
+Pathmaker Initiate	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Creature — Human Wizard 2/1
+Pathmaker Initiate	1	family:combat-restriction-this-turn(activated;{T};target creature with power 2 or less;can't be blocked)	{T}: Target creature with power 2 or less can't be blocked this turn.

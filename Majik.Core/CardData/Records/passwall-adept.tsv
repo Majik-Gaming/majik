@@ -1,0 +1,4 @@
+card	line	proved by	text
+Passwall Adept	hash	e4e111a3a0508544	
+Passwall Adept	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Creature — Human Wizard 1/3
+Passwall Adept	1	family:combat-restriction-this-turn(activated;{2}{U};target creature;can't be blocked)	{2}{U}: Target creature can't be blocked this turn.

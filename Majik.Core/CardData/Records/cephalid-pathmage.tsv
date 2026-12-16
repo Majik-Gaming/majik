@@ -1,0 +1,5 @@
+card	line	proved by	text
+Cephalid Pathmage	hash	243327535b1d866a	
+Cephalid Pathmage	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Creature — Octopus Wizard 1/2
+Cephalid Pathmage	1	family:blocking-restriction(unblockable)	This creature can't be blocked.
+Cephalid Pathmage	2	family:combat-restriction-this-turn(activated;{T}+ Sacrifice this creature;target creature;can't be blocked)	{T}, Sacrifice this creature: Target creature can't be blocked this turn.

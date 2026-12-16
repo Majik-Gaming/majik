@@ -1,0 +1,4 @@
+card	line	proved by	text
+Ragged Playmate	hash	797b0bf423eaf599	
+Ragged Playmate	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Artifact Creature — Toy 2/2
+Ragged Playmate	1	family:combat-restriction-this-turn(activated;{1}+ {T};target creature with power 2 or less;can't be blocked)	{1}, {T}: Target creature with power 2 or less can't be blocked this turn.

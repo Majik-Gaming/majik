@@ -1,0 +1,4 @@
+card	line	proved by	text
+Krark-Clan Ogre	hash	dbdf6fbde104f4a1	
+Krark-Clan Ogre	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R}{R} Creature — Ogre 3/3
+Krark-Clan Ogre	1	family:combat-restriction-this-turn(activated;{R}+ Sacrifice an artifact;target creature;can't block)	{R}, Sacrifice an artifact: Target creature can't block this turn.

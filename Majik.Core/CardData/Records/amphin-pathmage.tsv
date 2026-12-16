@@ -1,0 +1,4 @@
+card	line	proved by	text
+Amphin Pathmage	hash	af57c72d2f288a5e	
+Amphin Pathmage	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U} Creature — Salamander Wizard 3/2
+Amphin Pathmage	1	family:combat-restriction-this-turn(activated;{2}{U};target creature;can't be blocked)	{2}{U}: Target creature can't be blocked this turn.

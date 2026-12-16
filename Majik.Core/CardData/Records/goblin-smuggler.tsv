@@ -1,0 +1,5 @@
+card	line	proved by	text
+Goblin Smuggler	hash	1baf9b0ffe032831	
+Goblin Smuggler	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Creature — Goblin Rogue 2/2
+Goblin Smuggler	1	family:combat-keyword(haste)	Haste
+Goblin Smuggler	2	family:combat-restriction-this-turn(activated;{T};another target creature with power 2 or less;can't be blocked)	{T}: Another target creature with power 2 or less can't be blocked this turn.
