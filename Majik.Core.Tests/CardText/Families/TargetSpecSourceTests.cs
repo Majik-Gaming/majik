@@ -38,6 +38,15 @@ public sealed class TargetSpecSourceTests
         Compile(sources!, []).Should().Equal(specs);
     }
 
+    [Fact]
+    public void CompiledSourceReconstructsTheControlledCreatureWithoutFlyingFilter()
+    {
+        var spec = Read("target creature you control without flying");
+        var source = TargetSpecSource.TryWrite(spec)!;
+        source.Should().Contain("ObjectFilter.YouControl").And.Contain("!ObjectFilter.HasKeyword(\"flying\")");
+        Compile([source], TargetSpecSource.NamespacesOf(source)).Should().Equal(spec);
+    }
+
     // The terms of the static group selectors are spelled for a target too: its writer must ask for their namespaces.
     [Theory]
     [InlineData("target blue creature", "Majik.Core.ValueObjects")]
@@ -83,7 +92,7 @@ public sealed class TargetSpecSourceTests
 
     [Theory]
     [InlineData("target blocking creature")]
-    [InlineData("target creature you control without flying")]
+    [InlineData("target creature that's attacking alone")]
     public void AnUnsupportedFilterHasNoSource(string phrase) =>
         TargetSpecSource.TryWrite(Read(phrase)).Should().BeNull();
 
