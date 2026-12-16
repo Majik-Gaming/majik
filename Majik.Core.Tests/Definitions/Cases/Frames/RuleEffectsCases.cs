@@ -1,5 +1,6 @@
 using Majik.Core.Definitions;
 using Majik.Core.Effects;
+using Majik.Core.Layers;
 using Majik.Core.Targeting;
 
 namespace Majik.Core.Tests.Definitions.Cases;
@@ -25,6 +26,12 @@ internal static class RuleEffectsCases
     {
         protected override RuleEffects.BlockPairRule Make() =>
             (RuleEffects.BlockPairRule)RuleEffects.CantBeBlockedBy(Selector.Source, ObjectFilter.PowerAtMost(2));
+    }
+
+    internal sealed class StaticAttackRuleCase : NoGeneratedCardYetFrameCase<RuleEffects.StaticAttackRule>
+    {
+        protected override RuleEffects.StaticAttackRule Make() =>
+            (RuleEffects.StaticAttackRule)RuleEffects.StaticForbidsAttack(Selector.Source, AttackedKinds.Any, ObjectFilter.Any);
     }
 
     // The two below are private types a test cannot name: they are made through FrameDef.

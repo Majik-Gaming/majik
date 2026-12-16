@@ -1437,7 +1437,7 @@ public sealed class TurnDriver
 
     private async Task RunCombat(Player attacker, CancellationToken ct)
     {
-        var eligibleAttackers = CombatDeclarationRules.EligibleAttackers(attacker, _continuousEffects);
+        var eligibleAttackers = CombatDeclarationRules.EligibleAttackers(attacker, _players, _continuousEffects);
         // UX fast-path: if the active player has zero eligible attackers,
         // skip the DeclareAttackers prompt and the per-attacker plumbing
         // entirely. Full Control opts back into prompting (the human asked
@@ -1567,7 +1567,6 @@ public sealed class TurnDriver
             permanent.ClearMarkedDamage();
             // CR 514.2 — "attack as though it didn't have defender this
             // turn" grants (Nivix Cyclops) expire at cleanup.
-            permanent.CanAttackAsThoughItDidntHaveDefenderThisTurn = false;
             permanent.ExertedThisTurn = false; // CR 701.43
             // CR 514.2 — the per-turn "was dealt damage this turn" flag
             // (Needle Drop etc., CR 120.3) clears alongside marked damage.

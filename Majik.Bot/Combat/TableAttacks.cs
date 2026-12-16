@@ -37,8 +37,10 @@ internal static class TableAttacks
         var finished = new HashSet<Player>(ReferenceEqualityComparer.Instance);
 
         // CR 508.1b-c, 802.3a — who each creature may attack.
+        var request = ctx.AttackDeclaration;
+        var legalDefenders = request?.Defenders;
         bool MayAttack(Permanent attacker, Player defender) =>
-            ctx.AttackDeclaration is not { } request || request.DefendersFor(attacker).Contains(defender);
+            legalDefenders is null || CombatDeclarationRules.DefendersFor(attacker, legalDefenders, request!.Effects).Contains(defender);
 
         foreach (var (opponent, _) in ranked)
         {
@@ -178,7 +180,7 @@ internal static class TableAttacks
             if (mine.Count > 0 && KillsThroughBlocks(opponent, mine, UntappedCreatures(opponent), memo)) continue;
 
             var attackers = opponent.Zones.Battlefield.GetCards().Creatures()
-                .Where(c => !CombatAbilities.HasDefender(c) && OpponentThreat.AttackDamage(c) > 0)
+                .Where(c => !BlockLegality.DefenderStopsAttack(c) && OpponentThreat.AttackDamage(c) > 0)
                 .OrderByDescending(OpponentThreat.AttackDamage)
                 .ToList();
 

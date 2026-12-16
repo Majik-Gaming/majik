@@ -27,8 +27,7 @@ public sealed class AttackRequest
     /// <param name="players">The players of the game, in turn order.</param>
     /// <param name="effects">The game's continuous effects; null reads each
     /// creature's own.</param>
-    /// <param name="costs">The game's restrictions, requirements and costs on
-    /// attacking (CR 508.1c-g); null: none.</param>
+    /// <param name="costs">The game's requirements and costs on attacking (CR 508.1d-g); null: none.</param>
     public AttackRequest(Player attacker, IReadOnlyList<Permanent> eligible, IReadOnlyList<Player> players,
         ContinuousEffectsService? effects = null, AttackRestrictionRegistry? costs = null)
     {
@@ -47,13 +46,17 @@ public sealed class AttackRequest
 
     public ContinuousEffectsService? Effects { get; }
 
-    /// <summary>CR 508.1b — the players and planeswalkers that may be attacked.</summary>
+    /// <summary>CR 508.1b — the players, planeswalkers and battles that may be attacked.</summary>
     public IReadOnlyList<object> Defenders => CombatDeclarationRules.LegalDefenders(Attacker, Players);
 
     /// <summary>CR 508.1b, 802.3a — what <paramref name="creature"/> may
     /// attack.</summary>
     public IReadOnlyList<object> DefendersFor(Permanent creature) =>
-        CombatDeclarationRules.DefendersFor(creature, Defenders, _costs);
+        DefendersFor(creature, Defenders);
+
+    /// <summary>CR 508.1b, 508.1c — filter the legal defenders already gathered for this offer.</summary>
+    internal IReadOnlyList<object> DefendersFor(Permanent creature, IReadOnlyList<object> defenders) =>
+        CombatDeclarationRules.DefendersFor(creature, defenders, Effects);
 
     /// <summary>CR 508.1d — how many attack requirements
     /// <paramref name="creature"/> obeys by attacking
@@ -65,9 +68,15 @@ public sealed class AttackRequest
     public IReadOnlyList<Permanent> MustAttack =>
         CombatDeclarationRules.MustAttack(Eligible, Attacker, Players, Effects, _costs);
 
+    internal IReadOnlyList<Permanent> MustAttackAmong(IReadOnlyList<object> defenders) =>
+        CombatDeclarationRules.MustAttack(Eligible, defenders, Effects, _costs);
+
     /// <summary>CR 508.1d — how many attack requirements a legal declaration obeys.</summary>
     public int RequirementsToObey =>
         CombatDeclarationRules.MaxAttackRequirements(Eligible, Attacker, Players, Effects, _costs);
+
+    internal int RequirementsToObeyFor(IReadOnlyList<object> defenders, IReadOnlyList<Permanent> must) =>
+        CombatDeclarationRules.MaxAttackRequirements(Eligible, defenders, must, Effects, _costs);
 
     /// <summary>CR 508.1h — the total cost to attack with
     /// <paramref name="plan"/>: every declared creature's, added up. Null when

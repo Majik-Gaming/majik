@@ -46,6 +46,7 @@ internal readonly record struct LiveScope(
     /// supertype is read from the layer result the game already holds for the object as it is now (CR 613.4), kept fresh by the
     /// same generation that every change to the layers advances, and not worked out again for each read.</summary>
     internal bool AtDeclaration { get; init; }
+    internal Player? DefendingPlayer { get; init; }
     internal ObjectNames? LastNames { get; init; }
 
     /// <summary>The source's names (CR 201.2a): the ones it left with when the effect is of a source that has gone (CR 608.2h),
@@ -392,7 +393,8 @@ public sealed class DefinedEffect : ContinuousEffect, IDefinedEffect
         DefinedEffects.RuleOf(this) switch
         {
             null or RuleChange.Saddled or RuleChange.CantUntapDuringStep => ForCopy(clonedSource, _you),
-            RuleChange.BlockCapacity or RuleChange.MustBlockEachAttacker or RuleChange.ForbidsBlock when IsLive() => ForCopy(clonedSource, _you),
+            RuleChange.BlockCapacity or RuleChange.MustBlockEachAttacker or RuleChange.ForbidsBlock
+                or RuleChange.ForbidsAttack or RuleChange.AttacksAsThoughNoDefender when IsLive() => ForCopy(clonedSource, _you),
             _ => null,
         };
 }

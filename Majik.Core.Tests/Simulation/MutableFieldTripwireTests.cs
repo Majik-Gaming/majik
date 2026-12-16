@@ -150,7 +150,6 @@ public sealed class MutableFieldTripwireTests
             "LoyaltyBody",              // COPIED
             "EvokeWasPaid",             // COPIED
             "BlitzWasPaid",             // COPIED
-            "CanAttackAsThoughItDidntHaveDefenderThisTurn", // COPIED
             "IsMonstrous",              // COPIED
             "Power",                    // SKIPPED: set only on a record of an object that left
             "Toughness",                // SKIPPED: as Power

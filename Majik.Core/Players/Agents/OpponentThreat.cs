@@ -98,7 +98,7 @@ public static class OpponentThreat
         var harm = new Harm();
         foreach (var creature in opponent.Zones.Battlefield.GetCards().Creatures())
         {
-            if (CombatAbilities.HasDefender(creature)) continue;
+            if (BlockLegality.DefenderStopsAttack(creature)) continue;
             var dealt = AttackDamage(creature);
             if (dealt <= 0) continue;
             harm += HarmOf(creature, dealt);

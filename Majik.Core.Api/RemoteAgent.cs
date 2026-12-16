@@ -1780,7 +1780,8 @@ public sealed class RemoteAgent : IPlayerAgent, Majik.Core.Decisions.ILibraryPic
         if (_pending != null) throw new InvalidOperationException("A prompt is already pending.");
         var suggested = correction?.Proposal?.Answer.Attackers;
         var review = correction is null ? null : DeclarationReviewLabel("attacks", correction.Reason, suggested?.Select(DescribeAttack));
-        var mustAttack = request.MustAttack;
+        var legalDefenders = request.Defenders;
+        var mustAttack = request.MustAttackAmong(legalDefenders);
         _pendingPayload = new PromptPayload(
             Label: review,
             Notice: review,
@@ -1789,7 +1790,7 @@ public sealed class RemoteAgent : IPlayerAgent, Majik.Core.Decisions.ILibraryPic
             AttackOptions: eligibleAttackers.Select(p =>
             {
                 // CR 508.1b, 802.3 — each creature's own defenders.
-                var defenders = request.DefendersFor(p);
+                var defenders = request.DefendersFor(p, legalDefenders);
                 return new AttackOptionDto(
                     Known(p),
                     defenders.Select(RecipientId).ToList(),
@@ -1797,7 +1798,7 @@ public sealed class RemoteAgent : IPlayerAgent, Majik.Core.Decisions.ILibraryPic
                     Majik.Core.Combat.CombatDeclarationRules.HasMarker(p, Majik.Core.Combat.CombatDeclarationRules.CantAttackAloneKeyword),
                     defenders.Select(d => request.RequirementsObeyed(p, d)).ToList());
             }).ToList(),
-            RequirementsToObey: request.RequirementsToObey);
+            RequirementsToObey: request.RequirementsToObeyFor(legalDefenders, mustAttack));
         // A context with no opponent (a caller outside a game) has nothing to
         // judge a defender against.
         _pendingAttack = correction is not null || request.Players.Any(p => !ReferenceEquals(p, request.Attacker))

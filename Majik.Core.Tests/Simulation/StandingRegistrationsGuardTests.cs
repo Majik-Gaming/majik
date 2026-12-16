@@ -1,3 +1,5 @@
+using Majik.Core.Layers;
+using Majik.Core.Targeting;
 using System.Reflection;
 using System.Text.RegularExpressions;
 using FluentAssertions;
@@ -144,7 +146,7 @@ public sealed partial class StandingRegistrationsGuardTests(ITestOutputHelper ou
         CastingRestrictions.AddNoncreatureManaValueAtLeastBlock(stone, 4);
         ControlPlayerRegistryProvider.Set(alice, controlled);
         ControlPlayerRegistryProvider.SetDefault(controlled);
-        services.AttackRestrictions.Register(new CantAttackRestriction((_, defender) => defender == alice));
+        services.Effects.Register(RuleEffects.ForbidsAttackThisTurn(bears, AttackedKinds.Player, ObjectFilter.Any));
         services.AttackRestrictions.Register(new AttackRequirement((attacker, _) => attacker == bears));
         services.AttackRestrictions.Register(new BlockCost((blocker, _) => blocker == bears ? 1 : 0));
         services.Registries.AdditionalCombats.EnqueueAdditional(followedByMainPhase: true);

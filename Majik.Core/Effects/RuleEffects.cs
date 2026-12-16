@@ -27,6 +27,7 @@ public static class RuleEffects
     private static readonly RuleChange CantBlock = new RuleChange.CantBlock();
     private static readonly RuleChange CantBeBlocked = new RuleChange.CantBeBlocked();
     private static readonly RuleChange CantCrew = new RuleChange.CantCrew();
+    private static readonly RuleChange NoDefender = new RuleChange.AttacksAsThoughNoDefender();
     private static readonly RuleBinding SelectorBinding = new(UsesSelector: true);
 
     /// <summary>CR 701.15, 611.3a — the selected creatures are goaded by the source's controller.</summary>
@@ -227,6 +228,52 @@ public static class RuleEffects
     }
 
     internal sealed record BlockPairRule(ContinuousEffectDef Definition) : FrameDef
+    {
+        internal override void Materialize(FrameBuildContext context) =>
+            context.WhileOnBattlefield(this, source =>
+                [new DefinedStaticEffect(Definition, Layer.Rules, source, namesSource: false) { Rule = SelectorBinding }],
+                requireAbility: true);
+    }
+
+    /// <summary>CR 508.1c, 508.5 — a static restriction on whom the selected creature can attack.</summary>
+    internal static FrameDef StaticForbidsAttack(Selector affects, AttackedKinds attacked, ObjectFilter when)
+    {
+        ValidateStaticSelector(affects);
+        return new StaticAttackRule(Definition(affects, AttackProhibition(attacked, when), DurationDef.WhileAbilityExists));
+    }
+
+    /// <summary>CR 508.1c, 611.2 — this object can't attack a matching defender this turn.</summary>
+    internal static DefinedEffect ForbidsAttackThisTurn(Permanent target, AttackedKinds attacked, ObjectFilter when) =>
+        AttackRuleThisTurn(target, AttackProhibition(attacked, when));
+
+    /// <summary>CR 702.3b, 611.3 — the selected creature may attack as though it didn't have defender.</summary>
+    internal static FrameDef StaticAttacksAsThoughNoDefender(Selector affects)
+    {
+        ValidateStaticSelector(affects);
+        return new StaticAttackRule(Definition(affects, NoDefender, DurationDef.WhileAbilityExists));
+    }
+
+    /// <summary>CR 702.3b, 611.2 — this object may attack as though it didn't have defender this turn.</summary>
+    public static DefinedEffect AttacksAsThoughNoDefenderThisTurn(Permanent target) =>
+        AttackRuleThisTurn(target, NoDefender);
+
+    private static DefinedEffect AttackRuleThisTurn(Permanent target, RuleChange change)
+    {
+        ArgumentNullException.ThrowIfNull(target);
+        return Created(change, target, untilEndOfTurn: true, new RuleBinding(), fromItself: true, whileOnBattlefield: true);
+    }
+
+    private static RuleChange.ForbidsAttack AttackProhibition(AttackedKinds attacked, ObjectFilter when)
+    {
+        ArgumentNullException.ThrowIfNull(when);
+        if (attacked == 0 || (attacked & ~AttackedKinds.Any) != 0)
+            throw new ArgumentOutOfRangeException(nameof(attacked));
+        if (!LiveDefinition.Supports(when, inAttackRule: true))
+            throw new ArgumentException("An attack restriction requires a filter the live game can read.", nameof(when));
+        return new(attacked, when);
+    }
+
+    internal sealed record StaticAttackRule(ContinuousEffectDef Definition) : FrameDef
     {
         internal override void Materialize(FrameBuildContext context) =>
             context.WhileOnBattlefield(this, source =>

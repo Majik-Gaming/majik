@@ -1137,7 +1137,7 @@ public sealed class HeuristicBotAgent : IPlayerAgent
         var defender = targets[0].Opponent;
         object AimOf(Permanent attacker)
         {
-            var legal = request.DefendersFor(attacker);
+            var legal = request.DefendersFor(attacker, attackable);
             return legal.Count == 0 || legal.Contains(defender) ? defender : legal[0];
         }
         var defenderCreatures = defender.Zones.Battlefield.GetCards()
