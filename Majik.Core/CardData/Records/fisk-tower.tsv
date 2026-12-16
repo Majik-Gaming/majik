@@ -1,0 +1,6 @@
+card	line	proved by	text
+Fisk Tower	hash	49df6e2dac3b617d	
+Fisk Tower	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Land
+Fisk Tower	1	family:enters-tapped(this)	This land enters tapped.
+Fisk Tower	2	family:enters-gain-life(1)	When this land enters, you gain 1 life.
+Fisk Tower	3	family:tap-for-mana(W or B)	{T}: Add {W} or {B}.

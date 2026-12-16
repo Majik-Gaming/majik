@@ -1,0 +1,6 @@
+card	line	proved by	text
+Earth, Sector 001	hash	4767e977c7da4279	
+Earth, Sector 001	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Land — Planet
+Earth, Sector 001	1	family:enters-tapped(this)	This land enters tapped.
+Earth, Sector 001	2	family:enters-gain-life(1)	When this land enters, you gain 1 life.
+Earth, Sector 001	3	family:tap-for-mana(G or U)	{T}: Add {G} or {U}.
