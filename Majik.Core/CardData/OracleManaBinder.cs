@@ -25,12 +25,6 @@ namespace Majik.Core.CardData;
 /// </summary>
 public static class OracleManaBinder
 {
-    // Shared with Majik.Core.Effects.EffectiveManaAbilities so printed
-    // basic-land binding and Layer-4 retyping-induced override stay in
-    // sync. See <see cref="BasicLandManaColors"/>.
-    private static IReadOnlyDictionary<CardSubtype, string> BasicLandColors
-        => BasicLandManaColors.Map;
-
     // A quoted ability is one an effect gives to an object (CR 113.3, 613.1f),
     // mostly to something else: "Equipped creature has \"{T}: Add …\"" (Paradise
     // Mantle), "Enchanted land has …", "Lands you control have …", a token it
@@ -223,6 +217,8 @@ public static class OracleManaBinder
 
         if (TryBindBasicLand(card, controller)) return;
         TryBindFromOracle(card, entity, controller);
+        if (card is Permanent land && CurrentTypes.HasType(card, CardType.Land))
+            Effects.EffectiveManaAbilities.AttachPrintedTypes(land, controller);
     }
 
     /// <summary>
@@ -314,25 +310,21 @@ public static class OracleManaBinder
     private static readonly Regex LevelBands = new(
         @"^LEVEL \d+(?:-\d+|\+)[ 	]*$[\s\S]*", RegexOptions.Multiline | RegexOptions.CultureInvariant);
 
-    private static bool TryBindBasicLand(ICard card, Player controller)
-    {
-        if (!card.HasSupertype(CardSupertype.Basic)) return false;
+    private static bool TryBindBasicLand(ICard card, Player controller) =>
+        card is Permanent land && CurrentTypes.HasType(card, CardType.Land) && card.HasSupertype(CardSupertype.Basic)
+            && Effects.EffectiveManaAbilities.AttachPrintedTypes(land, controller);
 
-        foreach (var (subtype, color) in BasicLandColors)
-        {
-            if (CurrentTypes.HasSubtype(card, subtype))
-            {
-                card.AddAbility(new ManaAbility(card, controller, ManaCost.Parse(color)));
-                return true;
-            }
-        }
-        return false;
-    }
+    private static readonly Regex IntrinsicLandReminder = new(
+        @"\([^()]*\{T\}:\s*Add\s+[^()]+\)", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 
     private static void TryBindFromOracle(ICard card, CardEntity entity, Player controller)
     {
         if (string.IsNullOrWhiteSpace(entity.OracleText)) return;
         var text = StripLevelBands(StripQuotedGrants(entity.OracleText));
+        // CR 305.6 — typed lands' reminder text describes their intrinsic abilities.
+        // Ordinary Oracle clauses, including a separate mana ability, still bind below.
+        if (CurrentTypes.HasType(card, CardType.Land) && BasicLandManaColors.Map.Keys.Any(type => CurrentTypes.HasSubtype(card, type)))
+            text = IntrinsicLandReminder.Replace(text, string.Empty);
 
         if (card is Card concrete && text.Contains(Keywords.SpeedRules.MaxSpeedPrefix, StringComparison.Ordinal))
         {

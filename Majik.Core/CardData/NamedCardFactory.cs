@@ -165,27 +165,11 @@ public static partial class NamedCardFactory
 
     private static void AttachBasicLandMana(ICard land, Player controller)
     {
-        // Idempotent: if the card already carries a mana ability (e.g. it was
-        // built through the JSON-driven CardDefinitionFactory route, which
-        // emits the intrinsic "{T}: Add {C}" ability from the card def), do
-        // not attach a second identical one. A basic land has exactly one
-        // intrinsic mana ability per its subtype (CR 305.6).
-        if (land.Abilities.OfType<ManaAbility>().Any())
-        {
+        if (land is not Permanent permanent || Effects.EffectiveManaAbilities.AttachPrintedTypes(permanent, controller))
             return;
-        }
 
-        var color = CurrentTypes.HasSubtype(land, CardSubtype.Mountain) ? "R"
-                  : CurrentTypes.HasSubtype(land, CardSubtype.Forest)   ? "G"
-                  : CurrentTypes.HasSubtype(land, CardSubtype.Plains)   ? "W"
-                  : CurrentTypes.HasSubtype(land, CardSubtype.Island)   ? "U"
-                  : CurrentTypes.HasSubtype(land, CardSubtype.Swamp)    ? "B"
-                  : CurrentTypes.HasSubtype(land, CardSubtype.Wastes)   ? "C"
-                  : null;
-
-        if (color != null)
-        {
-            land.AddAbility(new ManaAbility(land, controller, ManaCost.Parse(color)));
-        }
+        // The legacy Wastes marker identifies its printed colourless ability.
+        if (CurrentTypes.HasSubtype(land, CardSubtype.Wastes) && !land.Abilities.OfType<IManaAbility>().Any())
+            land.AddAbility(new ManaAbility(land, controller, ManaCost.Parse("C")));
     }
 }

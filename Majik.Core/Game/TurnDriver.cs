@@ -30,6 +30,21 @@ namespace Majik.Core.Game;
 /// </summary>
 public sealed class TurnDriver
 {
+    private sealed record ManaAbilityChoice(ICard Source, IManaAbility Ability)
+    {
+        public override string ToString()
+        {
+            var origin = Ability is ManaAbility { GivenBy: { } type } ? $"{type} ability" : "Printed or granted ability";
+            var label = $"{Source.Name} — {origin}, add {Ability.ManaGenerated.ToBraceString()}";
+            if (Ability.ExtraCost is { Note.Length: > 0 } cost) label += $". {cost.Note}";
+            if (Ability.CostSacrificesOrDiscards && Ability.ExtraCost is not { Note.Length: > 0 })
+                label += ". Sacrifice or discard";
+            if (Ability.SpendRestriction is { } restriction) label += $". {restriction.Description}";
+            if (Ability.Rider is { } rider) label += $". {rider.Description}";
+            return label;
+        }
+    }
+
     private readonly IReadOnlyList<Player> _players;
     private readonly IReadOnlyDictionary<Player, IPlayerAgent> _agents;
     private readonly Majik.Core.Stack.Stack _stack;
@@ -1310,18 +1325,57 @@ public sealed class TurnDriver
         var manaActivator = new Majik.Core.Services.ManaAbilityActivator(_eventBus);
         async Task<bool> DispatchManaAbility(Player actor, PriorityAction.ActivateManaAbility ma, GameContext ctx)
         {
-            // CR 602.2, 605.3a, 113.6 — judged before the player is asked anything: who may activate it, that its
-            // source has it and is where it works from, and its own gates. A refused one spends nothing.
-            if (!Majik.Core.Services.ManaAbilityActivator.Allows(ma.Ability, actor)) return false;
+            // The priority decision has finished. A colour shared by several
+            // abilities opens its own interruptible choice before any cost.
+            var ability = ma.Ability;
+            if (ma.Alternatives is { } alternatives)
+            {
+                ChoiceRequest Request() => new(ChoiceKind.PickOne, $"Choose a mana ability of {ma.Source.Name}", 1, 1,
+                    ma.NamesSameObject ? alternatives.Where(a => manaActivator.CanActivateManaAbility(a, actor))
+                        .Select(a => new ManaAbilityChoice(ma.Source, a)).ToArray() : []);
+
+                var request = Request();
+                if (request.Candidates.Count == 0) return false;
+                if (request.Candidates.Count == 1)
+                {
+                    ability = ((ManaAbilityChoice)request.Candidates[0]).Ability;
+                }
+                else
+                {
+                    var decision = new Majik.Core.Decisions.DeclarativeChoice(actor,
+                        new Majik.Core.Decisions.DecisionContext(Majik.Core.Decisions.DecisionReason.Declarative)
+                        {
+                            View = ctx,
+                            Origin = Majik.Core.Decisions.ChoiceOrigin.Cost,
+                        }, request)
+                    {
+                        RebuildAfterDeparture = original =>
+                        {
+                            var refreshed = Request();
+                            return refreshed.Candidates.Count > 1
+                                ? ((Majik.Core.Decisions.DeclarativeChoice)original) with { Request = refreshed }
+                                : null;
+                        },
+                    };
+                    var choices = await Majik.Core.Decisions.AgentDecisions.Of(_agents[actor]).Ask(decision, ct).ConfigureAwait(false);
+                    if (choices?.FirstOrDefault() is not ManaAbilityChoice chosen) return false;
+                    ability = chosen.Ability;
+                }
+            }
+
+            // CR 602.2, 605.3a, 113.6 — judge the chosen ability on the same
+            // source before asking for another decision or committing a cost.
+            if (!ma.NamesSameObject || !manaActivator.CanActivateManaAbility(ability, actor)) return false;
 
             // CR 605.3a / 701.21a — a cost that sacrifices a permanent the player chooses (Phyrexian Tower,
             // Phyrexian Altar, Gilded Goose) is chosen first, with Cancel (CR 732.1): the cancel is not
             // swallowed below.
-            await Majik.Core.Payments.Payment.ChooseManaAbilityCostAsync(ma.Ability, actor,
+            await Majik.Core.Payments.Payment.ChooseManaAbilityCostAsync(ability, actor,
                 Majik.Core.Decisions.AgentDecisions.Of(_agents[actor]), ctx, ct).ConfigureAwait(false);
             try
             {
-                await manaActivator.ActivateManaAbilityAsync(ma.Ability, actor, ctx, ct).ConfigureAwait(false);
+                if (!ma.NamesSameObject) return false;
+                await manaActivator.ActivateManaAbilityAsync(ability, actor, ctx, ct).ConfigureAwait(false);
                 return true;
             }
             catch (InvalidOperationException)

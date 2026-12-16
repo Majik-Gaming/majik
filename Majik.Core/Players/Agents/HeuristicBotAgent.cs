@@ -591,11 +591,11 @@ public sealed class HeuristicBotAgent : IPlayerAgent
     /// payment rejects it (#3673).
     /// </summary>
     private static IEnumerable<IManaAbility> ActivatableManaAbilities(Permanent p, Majik.Core.Mana.ManaSpendContext spend)
-        => Majik.Core.Effects.EffectiveManaAbilities.For(p, Majik.Core.Effects.ContinuousEffectsServiceProvider.Get(p.Controller)).Where(a => spend.Permits((a as Majik.Core.Abilities.ManaAbility)?.SpendRestriction)).Where(a =>
-        {
-            try { return a.CanActivate(); }
-            catch (InvalidOperationException) { return false; }
-        });
+    {
+        if ((p.Controller ?? p.Owner) is not { } payer) return [];
+        return new Majik.Core.Payments.ManaAvailability(Majik.Core.Payments.PaymentContext.For(payer))
+            .ImmediateAbilities(p).Where(a => spend.Permits(a.SpendRestriction));
+    }
 
     private static bool HasActivatableManaAbility(Permanent p, Majik.Core.Mana.ManaSpendContext spend) => ActivatableManaAbilities(p, spend).Any();
     private static List<ICard>? TryPickManaSources(Player self, ManaCost cost, Majik.Core.Mana.ManaSpendContext spend)
