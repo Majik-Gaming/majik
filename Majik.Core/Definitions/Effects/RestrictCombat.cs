@@ -43,11 +43,16 @@ public abstract partial record EffectDef
             foreach (var pick in group)
             {
                 if (pick is not Permanent { Zone: Zones.ZoneType.Battlefield } permanent) continue;
-                var effects = permanent.Controller?.Game?.Services.Effects ?? permanent.ActiveEffects;
-                foreach (var restriction in Restrictions) effects?.Register(RuleEffects.Cant(restriction, permanent));
+                RegisterOn(permanent);
             }
 
             return ValueTask.CompletedTask;
+        }
+
+        internal void RegisterOn(Permanent permanent)
+        {
+            var effects = permanent.Controller?.Game?.Services.Effects ?? permanent.ActiveEffects;
+            foreach (var restriction in Restrictions) effects?.Register(RuleEffects.Cant(restriction, permanent));
         }
     }
 }

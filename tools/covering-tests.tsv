@@ -331,3 +331,7 @@ Majik.TestSupport/DamageRecursionGuard.cs	Majik.Core.Tests	class	CardData.Deflec
 Majik.TestSupport/HangGuard.cs	Majik.Core.Tests	class	TestSupportGuards.HangGuardTests	-	#6198: checks the bound and hang diagnostics
 Majik.TestSupport/HangGuard.cs	Majik.Core.Tests	class	TestSupportGuards.WallClockInTestsGuardTests	-	#6198: verifies the scan recognises the shared bound
 scripts/banned-api-baseline.py	Majik.Core.Tests	class	Analyzers.BannedApiBaselineTests	10.102	mirror: the banned-API ceiling and its analyzer
+Majik.Core.Api.Tests/Families/CombatRestrictionProof*.cs	Majik.Core.Api.Tests	class	Families.FamilyProofGuardTests	-	#6236: audit the shared combat restriction proof
+Majik.Core.Tests/CardData/SpellTemplates/NotCastableSpells.txt	Majik.Core.Tests	class	CardData.SpellTemplates.PartialTemplateBindsTests	-	#6236: check the generated spell refusals
+Majik.Core.Tests/CardData/SpellTemplates/TemplateTargetFilterAllowList.cs	Majik.Core.Tests	class	CardData.SpellTemplates.TemplateTargetFilterScannerTests	-	#6236: check the generated scanner allowances
+Majik.Core.Tests/Targeting/target-pool-sites.tsv	Majik.Core.Tests	class	TargetingGuards.TargetSpecInFactoriesGuardTests	-	#6236: check the generated target pool sites

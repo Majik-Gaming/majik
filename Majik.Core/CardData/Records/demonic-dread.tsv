@@ -2,4 +2,4 @@ card	line	proved by	text
 Demonic Dread	hash	36fa3cfa67f25957	
 Demonic Dread	0	-	{1}{B}{R} Sorcery
 Demonic Dread	1	-	Cascade
-Demonic Dread	2	-	Target creature can't block this turn.
+Demonic Dread	2	family:combat-restriction-this-turn(spell;Target creature can't block this turn.)	Target creature can't block this turn.

@@ -20,7 +20,7 @@ namespace Majik.Core.CardText.Families;
 /// <para>Citation: <c>activated;frame;subject;verb</c>, with <c>;restriction sentence</c> where the line has one. The frame is
 /// the printed costs after any flavor word; the subject is <c>this</c> for the card itself.</para>
 /// </remarks>
-public sealed class CombatRestrictionThisTurnFamily : WholeLineFamily, IAbilitySourceWriter
+public sealed partial class CombatRestrictionThisTurnFamily : WholeLineFamily, IAbilitySourceWriter
 {
     public const string FamilyName = "combat-restriction-this-turn";
     internal const string ActivatedPartition = "activated";
@@ -32,11 +32,11 @@ public sealed class CombatRestrictionThisTurnFamily : WholeLineFamily, IAbilityS
 
     public CombatRestrictionThisTurnFamily() : base(FamilyName,
         "CR 602.2", "CR 602.2b", "CR 508.1c", "CR 509.1b", "CR 509.1h", "CR 608.2b", "CR 611.2a", "CR 611.2c", "CR 400.7", "CR 514.2") =>
-        Info = Info with { Item = "Majik-Gaming/majik#6234", Form = ProofForm.Scenarios, Partitions = [ActivatedPartition] };
+        Info = Info with { Item = "Majik-Gaming/majik#6234", Form = ProofForm.Scenarios, Partitions = [ActivatedPartition, SpellPartition, BesidePartition] };
 
     // Keep the common binder and catalog misses out of the grammar: a line without the verb costs one search.
     private static bool Candidate(string text) => text.Contains(Cant, StringComparison.Ordinal)
-        && text.Contains(Duration, StringComparison.Ordinal) && text.Contains(':');
+        && text.Contains(Duration, StringComparison.Ordinal);
 
     protected override LineReading? ReadLine(string text, CardEntity? card)
     {
@@ -45,8 +45,9 @@ public sealed class CombatRestrictionThisTurnFamily : WholeLineFamily, IAbilityS
         if (LineText.UnconditionalParagraph(card, bare) is not { } paragraph || LineText.FaceEntity(card, paragraph.Face) is not { } face)
             return null;
 
-        return ReadFrame(face, paragraph.Text, out var shape) is not null
-            ? new LineReading(Name, shape.Parameters, shape.PrintedSelf, paragraph.Face) : null;
+        if (ReadFrame(face, paragraph.Text, out var shape) is not null)
+            return new LineReading(Name, shape.Parameters, shape.PrintedSelf, paragraph.Face);
+        return ReadSpellOrBeside(face, paragraph.Text, paragraph.Face);
     }
 
     /// <summary>The ability a card prints, on a card that is not built from that line (a named-card factory, for its other
@@ -57,12 +58,13 @@ public sealed class CombatRestrictionThisTurnFamily : WholeLineFamily, IAbilityS
         .Bind(card, owner);
 
     // The binder already has a single face and has checked its paragraph boundaries.
-    internal static ActivatedAbilityDef? ReadFrame(CardEntity card, string line) => ReadFrame(card, line, out _);
+    internal static ActivatedAbilityDef? ReadFrame(CardEntity card, string line) =>
+        ReadFrame(card, line, out _) ?? ReadBesideActivation(card, line);
 
     private static ActivatedAbilityDef? ReadFrame(CardEntity card, string line, out Shape shape)
     {
         shape = default;
-        if (!Candidate(line) || LineText.IsA(card, "Instant") || LineText.IsA(card, "Sorcery")) return null;
+        if (!Candidate(line) || !line.Contains(':') || IsSpell(card)) return null;
         var frame = Grammar.Engine.ReadLine<ActivatedAbilityDef>(line, card, out _);
         if (frame is null || Match(frame) is not { } match || Render(frame) != line) return null;
         shape = match;
@@ -71,17 +73,24 @@ public sealed class CombatRestrictionThisTurnFamily : WholeLineFamily, IAbilityS
 
     protected override string? PrintLine(LineReading reading)
     {
-        if (FrameOf(reading) is not { } frame) return null;
-        var line = Render(frame);
+        var line = FrameOf(reading) is { } frame ? Render(frame) : PrintSpellOrBeside(reading);
+        if (line is null) return null;
         return reading.Rest is { } face ? $"{face}: {line}" : line;
     }
 
-    // Card records separate citations with commas, and costs and subtype lists hold them.
-    public override string Cite(LineReading reading) => base.Cite(reading).Replace(',', '+');
+    // Keep the activated citations already in records. Beside lines can contain
+    // signed numbers, so their commas must have a different escape.
+    public override string Cite(LineReading reading) =>
+        reading.Parameters.StartsWith(ActivatedPartition + ";", StringComparison.Ordinal)
+            ? base.Cite(reading).Replace(',', '+')
+            : base.Cite(reading).Replace(",", "%2C", StringComparison.Ordinal);
 
     public override LineReading? Uncite(string citation, CardEntity? card = null)
     {
-        if (card is null) return base.Uncite(citation.Replace('+', ','));
+        if (card is null)
+            return base.Uncite(citation.StartsWith($"{CardRecords.FamilyProofPrefix}{FamilyName}({ActivatedPartition};", StringComparison.Ordinal)
+                ? citation.Replace('+', ',')
+                : citation.Replace("%2C", ",", StringComparison.Ordinal));
         var matches = PrintedLines.Of(card).Select(line => Read(card, line.RecordText))
             .OfType<LineReading>().Where(read => Cite(read) == citation).Distinct().Take(2).ToArray();
         return matches is [var only] ? only : null;
@@ -89,13 +98,16 @@ public sealed class CombatRestrictionThisTurnFamily : WholeLineFamily, IAbilityS
 
     // The words a line uses for its own card are the name the writer can spell without a literal.
     public override Seq<AbilityDef>? Define(LineReading reading) =>
-        FrameOf(reading) is { } frame && Write(frame, reading.Self ?? "") is not null ? Seq.Of<AbilityDef>(frame) : null;
+        (FrameOf(reading) ?? BesideActivationOf(reading)) is { } frame && Write(frame, reading.Self ?? "") is not null
+            ? Seq.Of<AbilityDef>(frame) : null;
 
     AbilitySourceCall? IAbilitySourceWriter.TryWriteAbility(AbilityDef ability, string cardName) =>
-        ability is ActivatedAbilityDef frame && Match(frame) is not null ? Write(frame, cardName) : null;
+        ability is ActivatedAbilityDef frame && (Match(frame) is not null || IsBesideActivation(frame)) ? Write(frame, cardName) : null;
 
     string? IAbilitySourceWriter.TryPrintAbility(AbilityDef ability) =>
-        ability is ActivatedAbilityDef frame && Match(frame) is not null ? Render(frame) : null;
+        ability is ActivatedAbilityDef frame
+            ? Match(frame) is not null ? Render(frame) : IsBesideActivation(frame) ? RenderBeside(frame) : null
+            : null;
 
     private static string Render(ActivatedAbilityDef frame) => Grammar.Engine.Start().Render(NodeKind.Ability, frame);
 
@@ -201,7 +213,6 @@ public sealed class CombatRestrictionThisTurnFamily : WholeLineFamily, IAbilityS
     /// <summary>The builder call of a frame, or null when one of its terms has no spelling in a definition.</summary>
     private static AbilitySourceCall? Write(ActivatedAbilityDef frame, string cardName)
     {
-        var effect = (EffectDef.RestrictCombat)frame.Effect;
         var namespaces = new SortedSet<string>(StringComparer.Ordinal) { "Majik.Core.Effects" };
 
         var costs = new List<string>(frame.Costs.Count);
@@ -219,23 +230,23 @@ public sealed class CombatRestrictionThisTurnFamily : WholeLineFamily, IAbilityS
             namespaces.UnionWith(["Majik.Core.Targeting", "Majik.Core.Cards.Types", "Majik.Core.CardText.Families"]);
         }
 
-        if (WriteSubject(effect.Who, cardName) is not { } who) return null;
+        if (WriteEffect(frame.Effect, cardName, namespaces) is not { } effect) return null;
 
         var timing = frame.Timing == TimingDef.AnyTime ? "TimingDef.AnyTime"
             : frame.Timing == TimingDef.Sorcery ? "TimingDef.Sorcery"
             : frame.Timing == TimingDef.OncePerTurn ? "TimingDef.OncePerTurn"
             : $"TimingDef.Of(ActivationWindow.{frame.Timing.Window}, ActivationLimit.{frame.Timing.Limit})";
-        var restrictions = string.Join(", ", effect.Restrictions.Select(r => $"CombatRestriction.{r}"));
         var word = frame.FlavorWord is { } flavor ? $", {DefinitionLiterals.Literal(flavor)}" : "";
         var call = $"WithAbility(new ActivatedAbilityDef(Seq.Of<CostDef>({string.Join(", ", costs)}),\n"
             + $"            {targets},\n"
-            + $"            new EffectDef.RestrictCombat({who}, Seq.Of({restrictions})), {timing}{word}))";
+            + $"            {effect}, {timing}{word}))";
         return AbilitySourceCall.Needing(call, [.. namespaces]);
     }
 
     private static string? WriteSubject(Affected who, string cardName)
     {
-        if (who is Affected.Target) return "new Affected.Target(0)";
+        if (who is Affected.Target { Slot: 0, JoinedSource: null } target)
+            return target.Distributive ? "new Affected.Target(0, Distributive: true)" : "new Affected.Target(0)";
         if (who is Affected.AttachedHost host) return $"new Affected.AttachedHost(Attachment.{host.Attachment})";
         if (who is not Affected.ThisObject self) return null;
         if (self == Affected.ThisObject.ThisCreature) return "Affected.ThisObject.ThisCreature";
