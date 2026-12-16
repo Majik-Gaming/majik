@@ -100,6 +100,8 @@ public sealed partial class FixedArtifactAnimationInAGameTests
         }
 
         var ability = AnimationOf(source);
+        var frame = Assert.IsType<ActivatedAbilityDef>(ability.Definition);
+        frame.Costs.Should().Equal(new CostDef.Mana(expected.Cost));
         ability.Label.Should().StartWith(expected.Cost + ": ");
         ability.TargetRequests.Should().BeEmpty();
         ability.IsSorcerySpeed.Should().BeFalse();

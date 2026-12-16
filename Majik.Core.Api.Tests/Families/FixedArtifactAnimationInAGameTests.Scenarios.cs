@@ -10,9 +10,11 @@ using Majik.Core.Combat;
 using Majik.Core.Counters;
 using Majik.Core.Effects;
 using Majik.Core.Game;
+using Majik.Core.Events;
 using Majik.Core.Players.Agents;
 using Majik.Core.Rules;
 using Majik.Core.Services;
+using Majik.Core.StateMachine;
 using Majik.Core.ValueObjects;
 using Majik.Core.Zones;
 using Majik.TestSupport;
@@ -169,6 +171,11 @@ public sealed partial class FixedArtifactAnimationInAGameTests
         CombatRestrictionGames.Offered(game, carolBlocker, source).Should().BeFalse();
 
         game.Services.Effects.Register(AbilityEffects.GrantUntilEndOfTurn(source, "Vigilance"));
+        game.Services.Effects.Register(RuleEffects.BlockEachAttackerThisTurn(bobBlocker));
+        game.Services.Effects.Register(RuleEffects.BlockEachAttackerThisTurn(carolBlocker));
+        game.Place(game.Alice, "Marauding Mako");
+        foreach (var _ in Enumerable.Range(0, 8)) game.Place(game.Alice, "Forest", ZoneType.Hand);
+        var steps = game.Record<StepStartedEvent>();
         game.Script(game.Alice).QueueAttackers(new CombatPlan([new(source, game.Bob)]));
         game.Script(game.Alice).QueueAttackers(new CombatPlan([new(source, game.Carol)]));
         using (game.Game.EnterScope()) AdditionalCombatRegistryProvider.Current.EnqueueAdditional();
@@ -177,7 +184,9 @@ public sealed partial class FixedArtifactAnimationInAGameTests
         game.Carol.LifeTotal.Should().Be(18);
         game.Players[3].LifeTotal.Should().Be(20);
         AssertReverted(game, source, []);
-
+        steps.Count(step => step.StepType == StepStateType.Cleanup).Should().BeGreaterThan(1,
+            "discarding to hand size triggered Marauding Mako");
+        game.SetTurn(game.Bob, turn: 3);
         game.Services.Effects.Register(TypeEffects.Animation(source, []));
         CombatRestrictionGames.Offered(game, bobBlocker, source).Should().BeTrue("the old restriction expired");
     }
@@ -186,6 +195,7 @@ public sealed partial class FixedArtifactAnimationInAGameTests
     [InlineData("{X}: This artifact becomes a 2/2 artifact creature until end of turn.")]
     [InlineData("{2}: This artifact becomes a X/X artifact creature until end of turn.")]
     [InlineData("{2}: This artifact becomes a 2/2 artifact creature with flying and \"This creature has haste\" until end of turn.")]
+    [InlineData("{2}: This artifact becomes a 2/2 artifact creature with melee until end of turn.")]
     [InlineData("{2}: This artifact becomes a 2/2 artifact creature until end of combat.")]
     [InlineData("{2}: This artifact becomes a 2/2 artifact creature until end of turn. Draw a card.")]
     [InlineData("{2}: This artifact becomes a 2/2 artifact creature until end of turn and can't be blocked this turn. Draw a card.")]

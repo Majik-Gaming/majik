@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text.RegularExpressions;
+using Majik.Core.Abilities;
 using Majik.Core.Cards.Types;
 using Majik.Core.Definitions;
 using Majik.Core.Effects;
@@ -64,7 +65,8 @@ public sealed partial class AnimateArtifactEffectFamily : INodeFamily<EffectDef.
         if (match.Groups["keywords"] is { Success: true } printed)
         {
             if (EffectPhrases.Keywords(grammar, phrase, printed.Value) is not { } read
-                || read.Any(keyword => keyword.Name.StartsWith("Protection from ", StringComparison.Ordinal))
+                || read.Any(keyword => KeywordTriggers.Has(keyword.Name)
+                    || keyword.Name.StartsWith("Protection from ", StringComparison.Ordinal))
                 || read.Distinct().Count() != read.Count)
                 return null;
             keywords = new Seq<string>(read.Select(keyword => keyword.Name));
