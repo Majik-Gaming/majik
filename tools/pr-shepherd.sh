@@ -38,8 +38,13 @@
 # commented on, red or not. A green one (every check on the head concluded as
 # success, neutral or skipped, build-test and dco among them) that GitHub reports
 # as mergeable with main gets READY once per head commit, unless it has the label
-# "needs-agent" (an agent has it) or a review has started; the label "hold" does
+# "needs-agent" (an agent has it) or a review is live; the label "hold" does
 # not hide a draft (a draft is never refreshed, so "hold" changes nothing on it).
+# A review is live when its start came after the pull request last went back to
+# draft (#6214): a reviewer who returns a red head to its builder ends the review, so
+# the next green head of that draft is READY like any other, whatever the earlier
+# review start, hold or approval for an older head said. The poll reads the newest
+# conversion to draft with the open list (no extra call).
 # When required checks passed on the current head but it conflicts with main,
 # WAKE asks its builder to refresh on the first such pass, once per head (majik.project#214).
 # When only client-contract is red the session is woken to read its log. Every open
@@ -60,7 +65,8 @@
 # so that the session starts the other provider's reviewer. The open-list query carries the inputs for READY, so
 # there is no extra query. If the comment history is longer than the poll reads
 # and holds no review start, the answer is WAITING (an event WAKE): check the older
-# comments for a review start before assigning a reviewer.
+# comments for a review start before assigning a reviewer. When the oldest comment
+# read predates the last conversion to draft, older ones cannot hold a live start.
 # "Once for each head" lives in the state file. A lost state file can repeat one
 # READY for a head the session has not answered yet (a draft; a pull request out
 # of draft that has neither "hold" nor a review start); it never makes the shepherd
@@ -260,8 +266,9 @@
 # (seen held), over:<pr> (reported merged or closed), open:<pr> (seen open
 # again), ready:<pr>:<sha>, contract:<pr>:<sha> and draft-conflict:<pr>:<sha>
 # (reported), watch:limit-since, watch:limit-until and watch:limit-over (a pause: when it
-# began, when the next read is allowed, when reads worked again) and reviewed:<pr> (a
-# review start comment was seen), enqueued:<pr>:<sha>
+# began, when the next read is allowed, when reads worked again) and reviewed:<pr> (when a
+# review start comment was seen, again for a later one; read against the last
+# conversion to draft once the comment has left the page), enqueued:<pr>:<sha>
 # and approval-note:<reason>:<pr>:<sha> (an approved head enqueued, or said not to be)
 # are kept for good; try:approve:<pr>:<sha> counts the failed merge calls; resume:<kind>:<pr>:<sha> takes back a try. A lost state file repeats
 # at most one READY for a head nobody has answered (see the Reviewers paragraph).
@@ -887,12 +894,22 @@ for pr in (node for page in prs for node in page['nodes']):
     mergeability_unknown = not (mergeable or conflicting)
     commit = pr['commits']['nodes'][0]['commit'] if pr['commits']['nodes'] else None
     comments = '\n'.join(c['body'] for c in pr['comments']['nodes'])
-    # A review has started: seen once, remembered when the comment leaves the page.
-    reviewed = 'reviewed:%d' % num in state
-    if not reviewed and any(c['body'].lstrip().startswith(review_marker) for c in pr['comments']['nodes']):
+    # A review is live when it started after the pull request last went back to draft
+    # (#6214): a reviewer who sends a red head back to its builder ends the review. The
+    # start comment is read while it is on the page (its own time); when it has left the
+    # page the state holds when it was seen, which is never before it was posted. A
+    # start seen again after a conversion is recorded again, for the day it leaves.
+    drafted_at = max((epoch(n['createdAt']) for n in pr['drafted']['nodes']), default=0)
+    started = [epoch(c['createdAt']) for c in pr['comments']['nodes'] if c['body'].lstrip().startswith(review_marker)]
+    seen_at = max(state.get('reviewed:%d' % num, [0]))
+    if started and max(started) > seen_at:
         out('REC', 'reviewed:%d' % num)
-        reviewed = True
-    review_unknown = not reviewed and pr['comments']['pageInfo']['hasPreviousPage']
+    reviewed = (max(started) if started else seen_at) > drafted_at
+    # Comments older than the page are no unknown when the oldest one read predates the
+    # conversion to draft: a review start among them is over.
+    oldest = min((epoch(c['createdAt']) for c in pr['comments']['nodes']), default=now)
+    review_unknown = (not reviewed and pr['comments']['pageInfo']['hasPreviousPage']
+                      and not (drafted_at and oldest <= drafted_at))
     if loop and not held and needs_label not in labels and not pr['isDraft'] and (
             queue is None or queue['state'] == 'UNMERGEABLE'):
         out('LIVE', num, sha)
@@ -1877,6 +1894,9 @@ pass() {
                 comments(last: 100) { pageInfo { hasPreviousPage } nodes { id body createdAt updatedAt authorAssociation lastEditedAt isMinimized author { login } } }
                 timelineItems(last: 1, itemTypes: [ADDED_TO_MERGE_QUEUE_EVENT, REMOVED_FROM_MERGE_QUEUE_EVENT]) {
                   nodes { __typename ... on RemovedFromMergeQueueEvent { reason createdAt } }
+                }
+                drafted: timelineItems(last: 1, itemTypes: [CONVERT_TO_DRAFT_EVENT]) {
+                  nodes { ... on ConvertToDraftEvent { createdAt } }
                 }
                 labelled: timelineItems(last: 20, itemTypes: [LABELED_EVENT]) {
                   nodes { ... on LabeledEvent { id createdAt label { name } } }
