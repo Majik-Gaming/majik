@@ -45,7 +45,7 @@ public sealed class ConstructedLineGuardTests(ITestOutputHelper output)
         var problems = new List<string>();
         var activations = 0;
         var notCompared = new SortedDictionary<string, int>(StringComparer.Ordinal);
-        var replayed = new List<(string Card, List<ReplayLine> Lines,
+        var replayed = new List<(string Card, string Route, List<ReplayLine> Lines,
             Dictionary<ActivationSite, FaceParagraph?> Sites, HashSet<ActivationSite> Taken)>();
         NamedDeckBuild.Visit(rows, (row, canonical, built, _) =>
         {
@@ -70,7 +70,7 @@ public sealed class ConstructedLineGuardTests(ITestOutputHelper output)
             if (named.Count > 0 && replayed.All(entry => entry.Card != declared.Name))
             {
                 var sites = ActivationReplay.Sites(card).ToArray();
-                replayed.Add((declared.Name, named, sites.ToDictionary(s => s.Site, s => s.Paragraph),
+                replayed.Add((declared.Name, route, named, sites.ToDictionary(s => s.Site, s => s.Paragraph),
                     sites.Where(s => consumed.Contains(s.Ability)).Select(s => s.Site).ToHashSet()));
             }
 
@@ -101,11 +101,11 @@ public sealed class ConstructedLineGuardTests(ITestOutputHelper output)
             problems.Add($"{stale}: every activated line it proves is compared now; remove it from {nameof(NotComparedYet)}");
         var replay = new ActivationReplay();
         var matched = 0;
-        foreach (var (card, lines, sites, taken) in replayed.OrderBy(entry => entry.Card, StringComparer.Ordinal))
+        foreach (var (card, route, lines, sites, taken) in replayed.OrderBy(entry => entry.Card, StringComparer.Ordinal))
         {
             var (pairs, unmatched) = replay.Match(card, lines, sites, taken);
             matched += pairs.Count;
-            problems.AddRange(unmatched);
+            problems.AddRange(unmatched.Select(problem => $"({route}) {problem}"));
         }
         output.WriteLine($"{matched} activations matched by replay of their named games, {replay.Runs} test case runs");
         foreach (var missing in complete.Except(visited).Order(StringComparer.Ordinal))

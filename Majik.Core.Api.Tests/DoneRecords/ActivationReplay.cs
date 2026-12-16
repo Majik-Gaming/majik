@@ -147,7 +147,7 @@ internal sealed class ActivationReplay(
                 : sites.Count == 0 ? "the built card has no activated ability of its own"
                 : "no game depends on an installed ability" +
                     (notes[line].Count == 0 ? "" : " (" + string.Join("; ", notes[line]) + ")");
-            return $"{card} line {line.Number} [{line.Text}] named game: {why}";
+            return $"{card} line {line.Number} [{line.Text}] named game: {why}. Cited: {string.Join(", ", line.Proofs)}";
         }).ToArray();
         return (matched, problems);
     }
