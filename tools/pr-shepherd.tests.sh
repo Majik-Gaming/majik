@@ -2229,17 +2229,40 @@ fresh
 world "$(draft 226 "$CI_GREEN" '"drafted":6000,"committed":1500,"updated":1500,"labels":["needs-agent"],"comments":['"$REVIEW_OVER"']')"
 shep --once
 check "back to draft with an agent on it (needs-agent): no READY" lacks "226 READY"
-# What the loop's state held on the day: the review start seen on the red head
-# (reviewed:<n> is kept for good), the conversion to draft, then a green head.
+# Recreate the original sequence: a recorded review of a red head, a conversion
+# to draft, and a new green head.
 fresh
 world '[{"n":227,"sha":"aaaa","labels":["hold"],"committed":7000,"updated":7000,"comments":[{"body":"<!-- review:start --> Review started.","posted":7200}],"contexts":'"$CI_RED"'}]'
 loop 1
-check "(the review start is recorded)" grep -q '^reviewed:227 ' "$T/state"
+check "the review start is recorded" grep -q "^review-started:227 $((NOW - 7200))$" "$T/state"
 world '[{"n":227,"sha":"aaaa","draft":true,"drafted":6000,"committed":7000,"updated":6000,"comments":[{"body":"<!-- review:start --> Review started.","posted":7200}],"contexts":'"$CI_RED"'}]'
 loop 1
 world '[{"n":227,"sha":"bbbb","draft":true,"drafted":6000,"committed":1500,"updated":1500,"comments":[{"body":"<!-- review:start --> Review started.","posted":7200}],"contexts":'"$CI_GREEN"'}]'
 loop 1
-check "loop: reviewed:<n> in the state does not hide a green head after the conversion to draft" test "$(event_count 'READY 227 ')" == 1
+check "loop: a recorded review start does not hide a green head after the conversion to draft" test "$(event_count 'READY 227 ')" == 1
+loop 2
+check "loop: the green draft is reported only once across polls and restarts" test "$(event_count 'READY 227 ')" == 1
+# Legacy state stored when the watcher saw the marker; retain that evidence when
+# the comment is missing and the watcher could have seen a still-live review.
+fresh
+printf 'reviewed:238 %s\nreviewed:239 %s\n' "$((NOW - 6500))" "$((NOW - 3000))" >"$T/state"
+world '[{"n":238,"draft":true,"drafted":6000,"contexts":'"$CI_GREEN"'},
+        {"n":239,"draft":true,"drafted":6000,"contexts":'"$CI_GREEN"'}]'
+loop 1
+check "legacy review state seen before conversion does not hide the draft" test "$(event_count 'READY 238 ')" == 1
+check "legacy review state that could be live still suppresses READY" test "$(event_count 'READY 239 ')" == 0
+# The first poll can see a marker only after the conversion. Record the comment
+# time so it cannot become a live review when it falls out of the comment page.
+fresh
+world '[{"n":236,"sha":"aaaa","draft":true,"drafted":6000,"comments":[{"body":"<!-- review:start --> Review started.","posted":7200}],"contexts":'"$CI_RED"'}]'
+loop 1
+world '[{"n":236,"sha":"bbbb","draft":true,"drafted":6000,"more_comments":true,"comments":[{"body":"Older discussion.","posted":6100}],"contexts":'"$CI_GREEN"'}]'
+loop 1
+check "a start first seen after conversion stays over after it leaves the page" test "$(event_count 'READY 236 ')" == 1
+fresh
+world "$(draft 237 "$CI_GREEN" '"drafted":6000,"comments":[{"body":"<!-- review:start --> Review started.","posted":6000}]')"
+shep --once
+check "a review start in the conversion's second may be live: no READY" lacks "237 READY"
 # The start comment left the page of comments read: the state is all that is left of it.
 fresh
 now_is $((1800000000 - 6500))   # the loop saw the start 700 s after it was posted, before the conversion
@@ -2263,12 +2286,19 @@ now_is $((1800000000 - 8000))
 world '[{"n":234,"sha":"aaaa","comments":[{"body":"<!-- review:start --> Review started.","posted":100}],"committed":200,"updated":200,"contexts":'"$CI_RED"'}]'
 loop 1
 now_is $((1800000000 - 2500))
-world '[{"n":234,"sha":"aaaa","draft":true,"drafted":3500,"comments":[{"body":"<!-- review:start --> Review started.","posted":5400},{"body":"<!-- review:start --> Second review.","posted":500}],"committed":4000,"updated":4000,"contexts":'"$CI_RED"'}]'
+world '[{"n":234,"sha":"aaaa","draft":true,"drafted":3500,"comments":[{"body":"<!-- review:start --> Review started.","posted":5600},{"body":"<!-- review:start --> Second review.","posted":500}],"committed":4000,"updated":4000,"contexts":'"$CI_RED"'}]'
 loop 1
 now_is 1800000000
 world '[{"n":234,"sha":"bbbb","draft":true,"drafted":6000,"committed":1500,"updated":1500,"contexts":'"$CI_GREEN"'}]'
 loop 1
 check "loop: a second review seen after the first one's record, then gone from the page, is live" test "$(event_count 'READY 234 ')" == 0
+world '[{"n":234,"sha":"bbbb","draft":true,"drafted":6000,"committed":1500,"updated":1500,"comments":[{"body":"<!-- review:start --> Review started.","posted":8100}],"contexts":'"$CI_GREEN"'}]'
+loop 1
+check "an older visible start does not hide a recorded live review" test "$(event_count 'READY 234 ')" == 0
+now_is $((NOW + 4 * 86400))
+loop 1
+check "pruning retains the recorded live review" test "$(event_count 'READY 234 ')" == 0
+now_is 1800000000
 # Older comments unread: the conversion shows whether a review start could be among them.
 fresh
 world "$(draft 230 "$CI_GREEN" '"drafted":6000,"more_comments":true,"committed":1500,"updated":1500,"comments":['"$REVIEW_OVER"']')"
@@ -2288,6 +2318,17 @@ fresh
 world "$(green_pr 233 '"drafted":6000,"committed":1500,"updated":1500,"comments":['"$REVIEW_OVER"',{"body":"<!-- review:start --> Second review.","posted":3000}]')"
 shep --once
 check "marked ready with a new review started: no READY" lacks "233 READY"
+fresh
+world "$(green_pr 240 '"drafted":90,"committed":30,"updated":30,"labels":["hold"],"comments":[{"body":"<!-- review:start --> Second review.","posted":30}]')"
+shep --once
+check "a held PR out of draft with a live review stays quiet" last_is QUIET
+now_is $((NOW + 45 * 60))
+shep --once
+check "a held live review still wakes at 45 quiet minutes" last_is "WAKE 240 (hold, no activity for 45 min)"
+check "a held live review gets no GitHub writes" no_writes
+check "the quiet wake is the only event for the held live review" lacks "240 READY"
+check "each poll uses one open-list query for the held live review" test "$(cat "$FAKE_GH/graphql-count")" == 2
+now_is 1800000000
 fresh
 world "$(draft 207 "$CI_GREEN" '"labels":["hold"],"more_comments":true')"
 loop 2
