@@ -78,7 +78,7 @@ public sealed class TestGame : IDisposable
         {
             SeatingSeed = seatingSeed,
         });
-        ModalProofReplay.Observe(Game);
+        ProofCases.Attach(Game);
         ReturnsBeforeActions.Observe(Game, finding => throw new InvalidOperationException(finding));
         foreach (var player in Game.Players)
         {

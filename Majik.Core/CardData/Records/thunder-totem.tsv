@@ -1,0 +1,5 @@
+card	line	proved by	text
+Thunder Totem	hash	2982fef7d45fd77c	
+Thunder Totem	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3} Artifact
+Thunder Totem	1	family:tap-for-mana(W)	{T}: Add {W}.
+Thunder Totem	2	family:artifact-animation({1}{W}{W}: This artifact becomes a 2/2 white Spirit artifact creature with flying and first strike until end of turn)	{1}{W}{W}: This artifact becomes a 2/2 white Spirit artifact creature with flying and first strike until end of turn.

@@ -51,7 +51,6 @@ custom	CardData/Factories/FaebloomTrickFactory.cs	1
 custom	CardData/Factories/FatefulAbsenceFactory.cs	1
 custom	CardData/Factories/FearOfMissingOutFactory.cs	1
 custom	CardData/Factories/FeedTheSwarmFactory.cs	1
-custom	CardData/Factories/FelidarSaviorFactory.cs	1
 custom	CardData/Factories/FellTheProfaneFactory.cs	1
 custom	CardData/Factories/FerventChampionFactory.cs	1
 custom	CardData/Factories/FesteringMummyFactory.cs	1
@@ -204,7 +203,6 @@ own-pool	CardData/Factories/DarkWitheringFactory.cs	1
 own-pool	CardData/Factories/DeadGoneFactory.cs	1
 own-pool	CardData/Factories/DeadshotMinotaurFactory.cs	1
 own-pool	CardData/Factories/DefileFactory.cs	1
-own-pool	CardData/Factories/DemonicDreadFactory.cs	1
 own-pool	CardData/Factories/DisfigureFactory.cs	1
 own-pool	CardData/Factories/DismemberFactory.cs	1
 own-pool	CardData/Factories/DispatchFactory.cs	1
@@ -264,7 +262,6 @@ own-pool	CardData/Factories/NikoLightOfHopeFactory.cs	1
 own-pool	CardData/Factories/NoxiousRevivalFactory.cs	1
 own-pool	CardData/Factories/OtherworldlyJourneyFactory.cs	1
 own-pool	CardData/Factories/PersistCardFactory.cs	2
-own-pool	CardData/Factories/PiaNalaarFactory.cs	1
 own-pool	CardData/Factories/PlummetFactory.cs	1
 own-pool	CardData/Factories/PulseOfMurasaFactory.cs	1
 own-pool	CardData/Factories/PushFactory.cs	1
@@ -284,7 +281,6 @@ own-pool	CardData/Factories/ServantOfTheScaleFactory.cs	1
 own-pool	CardData/Factories/ShiftingWoodlandFactory.cs	1
 own-pool	CardData/Factories/SipOfHemlockFactory.cs	1
 own-pool	CardData/Factories/SkredFactory.cs	1
-own-pool	CardData/Factories/SlipThroughSpaceFactory.cs	1
 own-pool	CardData/Factories/SmotherFactory.cs	1
 own-pool	CardData/Factories/SnakeskinVeilFactory.cs	1
 own-pool	CardData/Factories/SnuffOutFactory.cs	1

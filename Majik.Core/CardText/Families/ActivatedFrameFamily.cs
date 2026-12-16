@@ -46,7 +46,10 @@ public sealed partial class ActivatedFrameFamily : INodeFamily<ActivatedAbilityD
         Partitions = ["unrestricted", "restricted"],
     };
 
-    public ActivatedAbilityDef? Read(Phrase phrase, IGrammar grammar)
+    public ActivatedAbilityDef? Read(Phrase phrase, IGrammar grammar) =>
+        Read(phrase, grammar, static (body, session) => session.Read<EffectDef>(NodeKind.Effect, body));
+
+    internal static ActivatedAbilityDef? Read(Phrase phrase, IGrammar grammar, Func<Phrase, IGrammar, EffectDef?> readEffect)
     {
         if (Printed().Match(phrase.Text) is not { Success: true } m) return null;
         var word = m.Groups["word"].Success ? m.Groups["word"].Value : null;
@@ -67,12 +70,15 @@ public sealed partial class ActivatedFrameFamily : INodeFamily<ActivatedAbilityD
             costs.Add(cost);
         }
 
-        if (grammar.Read<EffectDef>(NodeKind.Effect, phrase with { Text = m.Groups["effect"].Value }) is not { } effect) return null;
+        if (readEffect(phrase with { Text = m.Groups["effect"].Value }, grammar) is not { } effect) return null;
         return new ActivatedAbilityDef(new Seq<CostDef>(costs), new Seq<Targeting.TargetSpec>(grammar.Targets), effect,
             timing, boast || maxSpeed ? null : word) { Boast = boast, MaxSpeed = maxSpeed };
     }
 
-    public string Render(ActivatedAbilityDef node, IRenderer renderer)
+    public string Render(ActivatedAbilityDef node, IRenderer renderer) =>
+        Render(node, renderer, static (effect, session) => session.Render(NodeKind.Effect, effect));
+
+    internal static string Render(ActivatedAbilityDef node, IRenderer renderer, Func<EffectDef, IRenderer, string> renderEffect)
     {
         if (node.ActivatedFrom is not null || (node.Boast && node.Timing != TimingDef.AnyTime))
             throw new InvalidOperationException("The frame does not read zone clauses or restrictions on boast.");
@@ -80,6 +86,6 @@ public sealed partial class ActivatedFrameFamily : INodeFamily<ActivatedAbilityD
         var costs = string.Join(", ", node.Costs.Select(c => renderer.Render(NodeKind.Cost, c)));
         var word = node.Boast ? Keywords.BoastAbility.Keyword : node.MaxSpeed ? Keywords.SpeedRules.MaxSpeed : node.FlavorWord;
         var restriction = ActivationRestrictionText.Print(node.Timing);
-        return $"{(word is null ? "" : word + " — ")}{costs}: {SliceInfo.Sentence(renderer.Render(NodeKind.Effect, node.Effect))}.{(restriction.Length == 0 ? "" : " ")}{restriction}";
+        return $"{(word is null ? "" : word + " — ")}{costs}: {SliceInfo.Sentence(renderEffect(node.Effect, renderer))}.{(restriction.Length == 0 ? "" : " ")}{restriction}";
     }
 }

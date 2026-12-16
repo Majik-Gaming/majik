@@ -1,0 +1,5 @@
+card	line	proved by	text
+Azorius Keyrune	hash	5c6773308708f026	
+Azorius Keyrune	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3} Artifact
+Azorius Keyrune	1	family:tap-for-mana(W or U)	{T}: Add {W} or {U}.
+Azorius Keyrune	2	family:artifact-animation({W}{U}: This artifact becomes a 2/2 white and blue Bird artifact creature with flying until end of turn)	{W}{U}: This artifact becomes a 2/2 white and blue Bird artifact creature with flying until end of turn.

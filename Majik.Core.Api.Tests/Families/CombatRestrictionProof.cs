@@ -23,7 +23,7 @@ namespace Majik.Core.Api.Tests.Families;
 /// An activation restricts one object until cleanup: it can't be blocked, can't block, or can't attack or block
 /// (CR 508.1c, 509.1b, 514.2). The games ask what the engine's combat rules say of that object and of one beside it.
 /// </summary>
-public sealed class CombatRestrictionProof : WholeLineProof<CombatRestrictionThisTurnFamily>
+public sealed partial class CombatRestrictionProof : WholeLineProof<CombatRestrictionThisTurnFamily>
 {
     internal const string Partition = CombatRestrictionThisTurnFamily.ActivatedPartition;
 
@@ -52,13 +52,13 @@ public sealed class CombatRestrictionProof : WholeLineProof<CombatRestrictionThi
         _ => throw new ArgumentException($"'{verb}' is not a printed verb of the family.", nameof(verb)),
     };
 
-    public override string PartitionOf(LineReading node) => Partition;
+    public override string PartitionOf(LineReading node) => node.Parameters.Split(';', 2)[0];
 
     // A line that names its card is read on a card of that name (CR 201.5); the others on one with any name.
-    protected override CardEntity Host(LineReading node) => new()
+    protected override CardEntity Host(LineReading node) => SpellOrBeside(node) ? SpellOrBesideHost(node) : new()
     {
         Name = node.Self is null or "This creature" or WholeLineFamily.OwnName ? "Restriction fixture" : node.Self,
-        TypeLine = Subject(node) switch
+        TypeLine = PartitionOf(node) == CombatRestrictionThisTurnFamily.AnimationPartition ? "Artifact" : Subject(node) switch
         {
             "enchanted creature" => "Enchantment — Aura",
             "equipped creature" => "Artifact — Equipment",
@@ -76,6 +76,16 @@ public sealed class CombatRestrictionProof : WholeLineProof<CombatRestrictionThi
     {
         var (game, you, foe) = (scene.Game, scene.You, scene.Game.Bob);
         var original = (LineReading)scene.Facts["original"]!;
+        if (PartitionOf(original) == CombatRestrictionThisTurnFamily.AnimationPartition)
+        {
+            await PlayAnimation(node, scene, omitLine);
+            return;
+        }
+        if (SpellOrBeside(original))
+        {
+            await PlaySpellOrBeside(node, scene, omitLine);
+            return;
+        }
         var builder = CardDefinition.Creature("Restriction fixture", "{1}", 1, 1);
         if (!omitLine) builder.WithAbility(Family.Define(node)!.Value[0]);
         var source = game.Place(you, (Creature)DefinitionBuild.Build(builder, you));
@@ -110,6 +120,16 @@ public sealed class CombatRestrictionProof : WholeLineProof<CombatRestrictionThi
     public override void Check(LineReading node, Scene scene, Snapshot before, Snapshot after)
     {
         var original = (LineReading)scene.Facts["original"]!;
+        if (PartitionOf(original) == CombatRestrictionThisTurnFamily.AnimationPartition)
+        {
+            CheckAnimation(scene);
+            return;
+        }
+        if (SpellOrBeside(original))
+        {
+            CheckSpellOrBeside(original, scene);
+            return;
+        }
         var expected = Restrictions(Verb(original));
         var subject = (Permanent)scene.Facts["subject"]!;
         var effects = scene.Game.Services.Effects;
@@ -124,6 +144,21 @@ public sealed class CombatRestrictionProof : WholeLineProof<CombatRestrictionThi
 
     protected override IEnumerable<LineReading> ParameterMutations(LineReading node)
     {
+        if (PartitionOf(node) == CombatRestrictionThisTurnFamily.AnimationPartition)
+        {
+            yield return node with { Parameters = node.Parameters.Replace("2/2", "3/3", StringComparison.Ordinal) };
+            yield return node with { Parameters = node.Parameters.Replace("{U}{B}", "{1}{U}{B}", StringComparison.Ordinal) };
+            yield break;
+        }
+        if (SpellOrBeside(node))
+        {
+            yield return node with { Parameters = node.Parameters.Replace(" this turn.", " this combat.", StringComparison.Ordinal) };
+            var verb = node.Parameters.Contains("can't be blocked", StringComparison.Ordinal) ? "can't be blocked"
+                : node.Parameters.Contains("can't attack or block", StringComparison.Ordinal) ? "can't attack or block" : "can't block";
+            var other = verb == "can't be blocked" ? "can't block" : "can't be blocked";
+            yield return node with { Parameters = node.Parameters.Replace(verb, other, StringComparison.Ordinal) };
+            yield break;
+        }
         var parts = node.Parameters.Split(';');
         LineReading With(int at, string value)
         {

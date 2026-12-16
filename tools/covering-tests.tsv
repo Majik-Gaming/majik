@@ -19,7 +19,7 @@
 # and a fixture in scripts/covering-tests-fixtures/fixtures.json, in the same pull request.
 #
 # path	project	kind	target	seconds	evidence
-Majik.Core/CardData/**	Majik.Core.Api.Tests	class	DoneRecords.ConstructedLineGuardTests	2.809	#6312: named deck construction must install every claimed typed activation
+Majik.Core/CardData/**	Majik.Core.Api.Tests	class	DoneRecords.ConstructedLineGuardTests	7	#6312: named deck construction must install every claimed typed activation
 Majik.Core/CardText/**	Majik.Core.Api.Tests	class	DoneRecords.ConstructedLineGuardTests	-	#6312: whole-line readers provide activation obligations
 Majik.Core/Definitions/**	Majik.Core.Api.Tests	class	DoneRecords.ConstructedLineGuardTests	-	#6312: frames must realize their activation obligations
 Majik.Core/Abilities/**	Majik.Core.Api.Tests	class	DoneRecords.ConstructedLineGuardTests	-	#6312: compare the live activation fields
@@ -42,6 +42,19 @@ Majik.Core/Definitions/Frames/ActivatedAbilityDef.cs	Majik.Core.Api.Tests	class	
 Majik.Core/CardData/ConstructionAudit.cs	Majik.Core.Api.Tests	class	DoneRecords.ConstructedActivationTests	-	#6312: discarded or replaced JSON effects cannot use the old evidence
 Majik.Core.Api.Tests/DoneRecords/ConstructedLines.cs	Majik.Core.Api.Tests	class	DoneRecords.ConstructedActivationTests	-	#6312: the matcher's deliberate failures
 Majik.Core.Api.Tests/DeckValidation/InstalledActivation.cs	Majik.Core.Api.Tests	class	DoneRecords.ConstructedActivationTests	-	#6312: the matcher's deliberate failures
+Majik.TestSupport/ProofCases.cs	Majik.Core.Api.Tests	class	DoneRecords.ActivationReplayTests	-	#6317: the case runner and the harness hook
+Majik.TestSupport/ProofCases.cs	Majik.Core.Api.Tests	class	DoneRecords.ConstructedLineGuardTests	-	#6317: the guard replays named games through the runner
+Majik.TestSupport/ProofCases.cs	Majik.Core.Api.Tests	class	DoneRecords.CardRecordGuardTests	-	#6317: modal claims are replayed through the same runner
+Majik.TestSupport/ModalProofReplay.cs	Majik.Core.Api.Tests	class	DoneRecords.CardRecordGuardTests	-	#6317: modal claims are replayed through the same runner
+Majik.TestSupport/TestGame.cs	Majik.Core.Api.Tests	class	DoneRecords.ConstructedLineGuardTests	-	#6317: the harness shows its game to a replay
+Majik.Core.Api.Tests/**/*InAGameTests.cs	Majik.Core.Api.Tests	class	DoneRecords.ConstructedLineGuardTests	-	#6317: a cited game is the evidence for its activation
+Majik.Core.Api.Tests/NodePilot/OneOffStubTests.cs	Majik.Core.Api.Tests	class	DoneRecords.ConstructedLineGuardTests	-	#6317: a cited game is the evidence for its activation
+Majik.Core.Api.Tests/DeckCardBehaviour/LiveTable.cs	Majik.Core.Api.Tests	class	DoneRecords.ConstructedLineGuardTests	-	#6317: the harness shows its game to a replay
+Majik.Core.Api.Tests/DoneRecords/ActivationReplay.cs	Majik.Core.Api.Tests	class	DoneRecords.ActivationReplayTests	-	#6317: the replay's deliberate failures
+Majik.Core/Game/ActivationProbe.cs	Majik.Core.Api.Tests	class	DoneRecords.ActivationReplayTests	-	#6317: what a replay observes
+Majik.Core/Game/ActivationProbe.cs	Majik.Core.Api.Tests	class	DoneRecords.ConstructedLineGuardTests	-	#6317: what a replay observes
+Majik.Core/Game/Activating/BecomeActivated.cs	Majik.Core.Api.Tests	class	DoneRecords.ConstructedLineGuardTests	-	#6317: the replay observes the activation event here
+Majik.Core/Game/Game.cs	Majik.Core.Api.Tests	class	DoneRecords.ActivationReplayTests	-	#6317: ordinary games and copies have no probe
 @always	Majik.Bot.Tests	class	Decks.SemanticImplementationAuditUnitTests	0.175	source/inventory
 @always	Majik.Bot.Tests	class	FullGameGate.GateAllowListPolicyTests	0.12	source/inventory
 @always	Majik.Bot.Tests	class	FullGameGate.NoChangeAllowListShapeTests	0.076	source/inventory
@@ -137,6 +150,7 @@ Majik.Core.Tests/CardData/build-time-service-captures.tsv	Majik.Core.Tests	class
 Majik.Core.Tests/Definitions/Cases/*Departure*.cs	Majik.Core.Tests	class	Definitions.CopiedFactoryDepartureTriggersGuardTests	8.328	#6085: named and line departure expectations in the factory copy sweep
 Majik.Core.Tests/Definitions/Cases/*Departure*.cs	Majik.Core.Tests	class	Definitions.DepartureCaseTests	0.049	#6085: case discovery, text and resolution failures
 Majik.Core.Tests/Definitions/Cases/*Departure*.cs	Majik.Core.Tests	class	Definitions.DefinitionFrameCaseTests	-	#6085: independent expectations in case source files
+Majik.Core.Tests/Definitions/Cases/Frames/RuleEffectsCases.cs	Majik.Core.Tests	class	Definitions.DefinitionFrameCaseTests	-	#6278: static combat rule frame cases
 Majik.Core.Tests/Definitions/Cases/DefinitionCases.cs	Majik.Core.Tests	class	Definitions.DefinitionCaseRegistryTests	-	#6085: record discovery and shared case instantiation
 Majik.Core.Tests/Definitions/Cases/DefinitionCases.cs	Majik.Core.Tests	class	Definitions.DepartureCaseTests	0.049	#6085: departure discovery and shared case instantiation
 Majik.Core.Tests/Definitions/CopiedFactoryDepartureTriggersGuardTests.cs	Majik.Core.Tests	class	Definitions.CopiedFactoryDepartureTriggersGuardTests	8.328	#6085: factory departure guard
@@ -198,9 +212,20 @@ Majik.Core/CardData/Records/**	Majik.Core.Tests	class	Definitions.DefinitionReco
 Majik.Core/CardData/SpellTemplates/**	Majik.Core.Tests	class	CardData.SpellTemplates.TemplateRefusalGuardTests	5.474	mirror: a scan of that subsystem, left out of @always for its cost (5.474 s) or its game
 Majik.Core/Cards/**	Majik.Bot.Tests	class	FullGameGate.EveryPermanentHasTheGamesServicesTests	4.58	mirror: a scan of that subsystem, left out of @always for its cost (4.58 s) or its game
 Majik.Core/Cards/**	Majik.Core.Api.Tests	class	DeckCardBehaviour.TransformedPermanentGuardTests	1.191	mirror: a scan of that subsystem, left out of @always for its cost (1.191 s) or its game
+Majik.Core/CardText/Families/AnimateArtifactEffectFamily.cs	Majik.Core.Tests	class	Rules.ProtectionQualityGuardTests	2.5	#6240: the protection vocabulary stays in its shared reader
+Majik.Core/Definitions/Effects/RestrictCombat.cs	Majik.Core.Tests	class	Layers.SimultaneousDurationGuardTests	9	#6240: group writes stay inside a duration checkpoint
+Majik.Core/Definitions/Effects/BlockingGrantEffects.cs	Majik.Core.Api.Tests	class	Families.FixedArtifactAnimationInAGameTests	3.031	#6240: fixed artifact animation construction and real games
 Majik.Core/CardText/**	Majik.Core.Tests	class	Definitions.DefinitionRecordsTests	0.476	#6141: definition makers and records
 Majik.Core/CardText/Families/**	Majik.Core.Api.Tests	class	Families.ReaderGuardTests	21.948	#5920: a family's reader against its proofs (21.9 s)
 Majik.Core/CardText/Families/**	Majik.Core.Tests	class	Multiplayer.DesignationWriterGuardTests	2.192	#6049: a family file matched a designation writer (2.2 s)
+Majik.Core/CardText/Families/AttackPermission*Family.cs	Majik.Core.Tests	class	CardText.Families.AttackPermissionThisTurnWriterTests	-	#6283: defender permission reading and definitions
+Majik.Core/CardText/Families/AttackPermission*Family.cs	Majik.Core.Api.Tests	class	Families.AttackPermissionProofTests	-	#6283: the printed activations and pool reach
+Majik.Core/CardText/Families/PumpAndGrantEffectFamily.cs	Majik.Core.Tests	class	CardText.Families.AttackPermissionThisTurnWriterTests	-	#6283: ordered compounds with defender permission
+Majik.Core/CardData/OracleActivatedAbilityBinder.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.PrintedActivationBindingGuardTests	-	#6283: the printed binder installs the matching frame exactly once
+Majik.Core/Definitions/Effects/AttackAsThoughNoDefender.cs	Majik.Core.Api.Tests	class	Families.AttackPermissionThisTurnInAGameTests	-	#6283: the permission in combat and across object changes
+Majik.Core/Definitions/Effects/AttackAsThoughNoDefender.cs	Majik.Bot.Tests	class	Search.IdleActivationTests	-	#6283: bot use of the permission
+Majik.Core/Definitions/Frames/ActivatedAbilityDef.cs	Majik.Bot.Tests	class	Search.IdleActivationTests	-	#6283: binding the source-aware bot predicate
+Majik.Core/Combat/BlockLegality.cs	Majik.Core.Api.Tests	class	Families.AttackPermissionAllocationTests	-	#6283: the allocation-free declaration question
 Majik.Core/CardText/Families/StaticCombatRestrictionFamily.cs	Majik.Core.Api.Tests	class	Families.StaticCombatRestrictionInAGameTests	-	#6246: live static combat restrictions in games
 Majik.Core/CardText/Families/StaticCombatRestrictionFamily.cs	Majik.Core.Api.Tests	class	Families.StaticCombatRestrictionProofTests	-	#6246: whole-line restriction proofs and negative cases
 Majik.Core/CardText/Families/StaticCombatRestrictionFamily.cs	Majik.Core.Api.Tests	class	Families.AttachedCombatRestrictionInAGameTests	-	#6247: attached restrictions in both card build routes
@@ -216,7 +241,6 @@ Majik.Core/Effects/ContinuousEffectsService.cs	Majik.Core.Api.Tests	class	Famili
 Majik.Core/Effects/ContinuousEffectsService.cs	Majik.Core.Api.Tests	class	Families.StaticCombatRestrictionSourceTests	-	#6246: the index of plain rules agrees with the registered effects
 Majik.Core/CardText/Families/StaticCombatRestrictionFamily.cs	Majik.Core.Api.Tests	class	Families.StaticCombatRestrictionSourceTests	-	#6246: sources that leave, return, are copied or change control
 Majik.Core/Counters/CounterCollection.cs	Majik.Core.Tests	class	Counters.CounterCollectionTests	-	#6246: live counter reads through declaration filters
-Majik.Core.Tests/Definitions/Cases/Frames/RuleEffectsCases.cs	Majik.Core.Tests	class	Definitions.DefinitionFrameCaseTests	-	#6278: static combat rule frame cases
 Majik.Core/CardText/Families/BloodthirstKeywordFamily.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.EntersWithCountersGuardTests	31.454	#6149: enters-with-counters lines and saved-game replay
 Majik.Core/CardText/Families/BloodthirstKeywordFamily.cs	Majik.Core.Api.Tests	class	Families.BloodthirstLinesInAGameTests	0.119	#6149: Bloodthirst lines proved in a game
 Majik.Core/CardText/Families/BloodthirstKeywordFamily.cs	Majik.Core.Api.Tests	class	Families.BloodthirstProofTests	0.895	#6149: Bloodthirst lines proved in a game
@@ -357,6 +381,8 @@ Majik.Core/Simulation/**	Majik.Core.Api.Tests	class	SnapshotReplayTests	2.95	#61
 Majik.Core/Simulation/**	Majik.Core.Tests	class	Simulation.EveryFieldInAGameCopyTests	-	#6173: trusted copy field coverage
 Majik.Core/Simulation/**	Majik.Core.Tests	class	Simulation.CloakedPermanentCopyTests	-	#6173: trusted copy field coverage
 Majik.Core/Simulation/**	Majik.Core.Tests	class	Cards.ObjectStateClassificationTests	-	#6173: card and object state through a zone change and game copy
+Majik.Core/Simulation/**	Majik.Core.Tests	class	Simulation.SeatCanonicalFormTests	-	#6031: every id and moment of a game copy renamed
+Majik.TestSupport/SeatForkReadout.cs	Majik.Core.Tests	class	Simulation.SeatCanonicalFormTests	-	#6031: every id and moment of a game copy renamed
 Majik.Core/Spells/Spell.cs	Majik.Core.Tests	class	Simulation.DividedSpellForkTests	1.919	#6289: spell targets and damage shares in copied games
 Majik.Core/Stack/**	Majik.Core.Tests	class	StackObjects.BecomesTargetedGuardTests	6.854	mirror: a scan of that subsystem, left out of @always for its cost (6.854 s) or its game
 Majik.Core/Targeting/**	Majik.Core.Api.Tests	class	DeckCardBehaviour.SplinterTwinInAGameTests	1.826	#6161: the trigger-copy path reaches saved-game replay
@@ -404,3 +430,7 @@ Majik.Core/Cards/Card.TransformedFace.cs	Majik.Core.Tests	class	CardData.Factori
 Majik.Core/Cards/Card.TransformedFace.cs	Majik.Core.Tests	class	CardData.Factories.TheMycosynthGardensFactoryTests	0.1	#6287: the copier has the copied object’s mana
 Majik.Core/Effects/EffectiveManaAbilities.cs	Majik.Core.Tests	class	CardData.Factories.ThespiansStageFactoryTests	0.1	#6287: the copier has the copied object’s mana
 Majik.Core/Effects/EffectiveManaAbilities.cs	Majik.Core.Tests	class	CardData.Factories.TheMycosynthGardensFactoryTests	0.1	#6287: the copier has the copied object’s mana
+Majik.Core.Api.Tests/Families/CombatRestrictionProof*.cs	Majik.Core.Api.Tests	class	Families.FamilyProofGuardTests	-	#6236: audit the shared combat restriction proof
+Majik.Core.Tests/CardData/SpellTemplates/NotCastableSpells.txt	Majik.Core.Tests	class	CardData.SpellTemplates.PartialTemplateBindsTests	-	#6236: check the generated spell refusals
+Majik.Core.Tests/CardData/SpellTemplates/TemplateTargetFilterAllowList.cs	Majik.Core.Tests	class	CardData.SpellTemplates.TemplateTargetFilterScannerTests	-	#6236: check the generated scanner allowances
+Majik.Core.Tests/Targeting/target-pool-sites.tsv	Majik.Core.Tests	class	TargetingGuards.TargetSpecInFactoriesGuardTests	-	#6236: check the generated target pool sites

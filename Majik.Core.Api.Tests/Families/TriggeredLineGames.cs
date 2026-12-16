@@ -29,6 +29,9 @@ internal sealed partial record TriggeredWords(string Trigger, string Subject, in
     /// <summary>Whether the change lasts only while the ability's source is there.</summary>
     public bool WhileSource { get; init; }
 
+    // CR 702.3b. This is permission to attack, not a change to the creature's keywords.
+    public bool IgnoresDefender { get; init; }
+
     /// <summary>The player whose Doubling Season doubles the counters put on their permanents (CR 614.1).</summary>
     public Player? Doubler { get; init; }
 
@@ -62,6 +65,9 @@ internal sealed partial record TriggeredWords(string Trigger, string Subject, in
                 ?? throw new NotSupportedException($"The games have no {kind} counter.");
             return new(trigger, put.Groups["subject"].Value, 0, 0, [], counter, n, []);
         }
+        const string permission = " can attack this turn as though it didn't have defender";
+        if (effect.EndsWith(permission, StringComparison.Ordinal))
+            return new(trigger, effect[..^permission.Length], 0, 0, [], null, 0, []) { IgnoresDefender = true };
         if (Restricts().Match(effect) is { Success: true } restrict)
         {
             CombatRestriction[] what = restrict.Groups["what"].Value switch
@@ -116,7 +122,7 @@ internal static class TriggeredLineGames
         }
     }
 
-    private sealed record State(int Power, int Toughness, string Keywords, int Counters, string Restrictions);
+    private sealed record State(int Power, int Toughness, string Keywords, int Counters, string Restrictions, bool IgnoresDefender);
 
     // The line's keywords, and those a changed reading could give instead.
     private static IEnumerable<string> Watched(TriggeredWords words) =>
@@ -126,7 +132,8 @@ internal static class TriggeredLineGames
         p.GetEffectiveToughness(),
         string.Join(",", Watched(words).Select(k => CombatAbilities.HasKeyword(p, k))),
         words.Counter is { } counter ? p.Counters.Count(counter) : 0,
-        string.Join(",", words.Restrictions.Select(r => game.Services.Effects.HasRestriction(p, r))));
+        string.Join(",", words.Restrictions.Select(r => game.Services.Effects.HasRestriction(p, r))),
+        game.Services.Effects.CanIgnoreDefender(p));
 
     private static Dictionary<Permanent, State> Capture(TestGame game, TriggeredWords words) =>
         game.Players.SelectMany(p => p.Zones.Battlefield.GetCards()).OfType<Permanent>()
@@ -425,6 +432,7 @@ internal static class TriggeredLineGames
             now.Keywords.Should().Be(string.Join(",", Watched(words)
                 .Select((k, i) => words.Keywords.Contains(k, StringComparer.OrdinalIgnoreCase) ? "True" : had[i])), label);
             now.Counters.Should().Be(was.Counters + counters, label);
+            now.IgnoresDefender.Should().Be(was.IgnoresDefender || words.IgnoresDefender, label);
             now.Restrictions.Should().Be(string.Join(",", words.Restrictions.Select(_ => true)), label);
         }
     }

@@ -180,6 +180,34 @@ public sealed class TriggeredLineRulesTests
         target.GetEffectivePower().Should().Be(6 + 5);
     }
 
+    // CR 603.2, 608.2c, 702.3b, 508.1c, 514.2. Landfall changes the attack permission
+    // for the source alone. It keeps defender and cannot attack again after cleanup.
+    [Fact]
+    public async Task SkyclaveSquid_CanAttackOnlyAfterItsOwnLandfallResolves_ThisTurn()
+    {
+        using var game = Table.New(Variant.Plain);
+        var table = Table.Of(game);
+        var (you, foe) = (table.You, table.Foe);
+        game.SetTurn(you);
+        game.Place(you, "Island", ZoneType.Library);
+        var squid = table.Put("Skyclave Squid");
+        var wall = table.Put("Wall of Stone");
+        game.Enter(foe, "Forest");
+        game.Services.Triggers.PendingCount.Should().Be(0);
+        game.Enter(you, "Island");
+        game.Services.Triggers.PendingCount.Should().Be(1);
+        BlockLegality.DefenderStopsAttack(squid).Should().BeTrue();
+        await game.ResolveAsync();
+
+        CombatAbilities.HasDefender(squid).Should().BeTrue();
+        AttackPermissionProof.Request(game, you).Eligible.Should().Contain(squid).And.NotContain(wall);
+        var fought = await CombatKeywordLinesInAGameTests.Fight(game, you, [squid]);
+        fought.Refused.Should().BeEmpty();
+        fought.Attacked(squid).Should().BeTrue();
+        fought.DealtBy(squid, foe).Should().Be(3);
+        BlockLegality.DefenderStopsAttack(squid).Should().BeTrue();
+    }
+
     // CR 603.3d. The arriving Warrior can see itself, but "another" excludes that object.
     [Fact]
     public async Task AnotherWarrior_WithoutALegalTarget_RemovesTheTrigger()

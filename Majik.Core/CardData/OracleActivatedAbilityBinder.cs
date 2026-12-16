@@ -1523,6 +1523,14 @@ public static class OracleActivatedAbilityBinder
             // CR 721.2: a station symbol starts a conditional block, including subsequent paragraphs.
             if (CardText.LineSplitter.IsStationBoundary(line)) break;
             if (printed.Section.Kind != CardText.SectionKind.None || printed.IsModal || !line.Contains(':')) continue;
+            // A named factory owns its whole card. Text-built artifacts keep the other lines bound independently,
+            // including any tap-for-mana line installed by OracleManaBinder (CR 113.3, 605.1a).
+            if (CardText.Families.ArtifactAnimationFamily.Candidate(line))
+            {
+                if (!ImplementedCardNames.HasRealFactory(entity.Name) && !NewCards.AwaitsDefinition(entity.Name))
+                    BindArtifactAnimation(permanent, entity, controller, line);
+                continue;
+            }
             // CR 602.2b, 601.2h, 121.1: "{mana}, {T}, Sacrifice this artifact: Draw N cards." pays its costs as it is activated.
             if (CardText.ArtifactSacrificeDrawFamily.Frame(entity, line) is { } artifactDraw)
             {
@@ -1534,6 +1542,7 @@ public static class OracleActivatedAbilityBinder
             var frame = CardText.Families.PumpUntilEndOfTurnFamily.ReadFrame(entity, line)
                 ?? CardText.Families.SelfKeywordGrantFamily.ReadFrame(entity, line)
                 ?? CardText.Families.CombatRestrictionThisTurnFamily.ReadFrame(entity, line)
+                ?? CardText.Families.AttackPermissionThisTurnFamily.ReadFrame(entity, line)
                 ?? (CardText.Families.ActivatedSelfBlockingFamily.EndsWithEffect(line)
                 || CardText.RegenerateSelfFamily.IsLine(entity, line)
                 || ((useFrames || restricted) && line.EndsWith(" until end of turn.", StringComparison.Ordinal))
@@ -1545,6 +1554,16 @@ public static class OracleActivatedAbilityBinder
             if (ability is not null)
                 permanent.AddAbility(frame?.MaxSpeed == true ? Keywords.SpeedRules.Grant(ability, line) : ability);
         }
+    }
+
+    // A factory that supplies the companion lines can use the same activation installer as the text route.
+    internal static bool BindArtifactAnimation(Permanent source, CardEntity entity, Player controller, string line)
+    {
+        var frame = CardText.Families.ArtifactAnimationFamily.ReadFrame(entity, line)
+            ?? CardText.Families.CombatRestrictionThisTurnFamily.ReadFrame(entity, line);
+        if (frame is null) return false;
+        source.AddAbility(frame.Bind(source, controller, line));
+        return true;
     }
 
     // Route the multi-activation cohort with no authoritative factory to the definition reader.

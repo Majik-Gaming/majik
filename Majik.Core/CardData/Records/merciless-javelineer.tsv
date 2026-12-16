@@ -1,0 +1,4 @@
+card	line	proved by	text
+Merciless Javelineer	hash	a033cbe37450105d	
+Merciless Javelineer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B}{R} Creature — Minotaur Warrior 4/2
+Merciless Javelineer	1	family:combat-restriction-this-turn(beside;activated;{2}%2C Discard a card: Put a -1/-1 counter on target creature. That creature can't block this turn.)	{2}, Discard a card: Put a -1/-1 counter on target creature. That creature can't block this turn.

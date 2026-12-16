@@ -38,4 +38,7 @@ public abstract partial record EffectDef : IDefinitionData
 
     /// <summary>The printed words this names its source by (CR 201.5), or null for none.</summary>
     internal virtual string? SelfWords => null;
+
+    /// <summary>Whether resolving the instruction on its source now would change something, for bot activation choices.</summary>
+    internal virtual Func<Game.GameContext, object, bool>? WouldChangeSource => null;
 }

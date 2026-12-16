@@ -63,6 +63,17 @@ internal sealed class ReplayInstances
     internal ReplayInstanceKey? For(ICard card) => _keys.GetValueOrDefault(PhysicalId(card));
     internal ReplayInstanceKey? For(ObjectRef reference) => _keys.GetValueOrDefault(reference.CardId);
     internal IReadOnlyDictionary<Guid, ReplayInstanceKey> Snapshot() => (_snapshot ??= new(_keys)).AsReadOnly();
+    /// <summary>A copy that renames its identities is no seeded rebuild of any game: where its cards were in
+    /// the deck lists (CR 401.2) goes with the old names (<see cref="Simulation.SeatCanonicalForm"/>).</summary>
+    internal void Clear()
+    {
+        _keys.Clear();
+        _slots.Clear();
+        _nextCreation = 0;
+        _snapshot = null;
+        _idsByKey = null;
+    }
+
     internal void CopyFrom(ReplayInstances source)
     {
         foreach (var pair in source._keys) _keys.Add(pair.Key, pair.Value);

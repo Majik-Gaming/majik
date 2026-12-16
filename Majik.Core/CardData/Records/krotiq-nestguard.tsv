@@ -1,0 +1,5 @@
+card	line	proved by	text
+Krotiq Nestguard	hash	b21c0653df62b085	
+Krotiq Nestguard	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Creature — Insect 4/4
+Krotiq Nestguard	1	family:combat-keyword(defender)	Defender
+Krotiq Nestguard	2	family:attack-permission-this-turn(activated;{2}{G};;;)	{2}{G}: This creature can attack this turn as though it didn't have defender.

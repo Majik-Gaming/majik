@@ -33,6 +33,12 @@ namespace Majik.Core.Api.Tests.Families;
     "row:169f017279db", "row:3f270e40519f", "row:6cb3e2afc17b", "row:4aafe381ffef", "row:72cacb3fb164",
     "row:76f3209ab8f8", "row:4dcc38e331e1", "row:ba5f0575c61f", "row:d59adee8ba5d", "row:30d22cb2bc03",
     "row:f6de61e5ffca", "row:c6fd355340f3", "row:ecf0c20d15f2")]
+[CatalogOwner(6236,
+    "row:f438deb8a737", "row:11919ef17019", "row:fe2c52049fed", "row:703bf5360ea9", "row:c3b625f83dff",
+    "row:bbaaf56fc0db", "row:de089fa21291", "row:76297aab62bf", "row:7009e7af43d9", "row:653e5f22aee0",
+    "row:1e2461c74ab4", "row:0002100a4c01", "row:7ab4d9fa88d5", "row:1b0680afd725", "row:1091428677b7",
+    "row:6dfac0479740", "row:e7099c970ddf", "row:d925edc44303", "row:6680585a2907", "row:c16d6777cab2",
+    "row:07bd9bd4851d", "row:96a92d5176e6", "row:f2f8df92e05a")]
 public sealed partial class CombatRestrictionProofTests(ITestOutputHelper output)
 {
     private const string FamilyId = "line." + CombatRestrictionThisTurnFamily.FamilyName;
@@ -44,7 +50,7 @@ public sealed partial class CombatRestrictionProofTests(ITestOutputHelper output
     public static readonly IReadOnlyDictionary<string, string> NotYet = ImmutableSortedDictionary<string, string>.Empty
         .WithComparers(StringComparer.Ordinal);
 
-    public static TheoryData<string> Cards => Family.Cards();
+    public static TheoryData<string> Cards => new(Proof.CardsIn(Partition));
 
     /// <summary>The cards this slice makes playable: every printed line of each is now proved
     /// (<c>Majik-Gaming/majik#6234</c>).</summary>
@@ -71,7 +77,8 @@ public sealed partial class CombatRestrictionProofTests(ITestOutputHelper output
         get
         {
             var data = new TheoryData<string, string?, string?>();
-            foreach (var reading in ProofRunner.For(Proof).Cases.Cast<LineReading>()) data.Add(reading.Parameters, reading.Self, reading.Rest);
+            foreach (var reading in ProofRunner.For(Proof).Cases.Cast<LineReading>().Where(reading => Proof.PartitionOf(reading) == Partition))
+                data.Add(reading.Parameters, reading.Self, reading.Rest);
             return data;
         }
     }
@@ -86,13 +93,14 @@ public sealed partial class CombatRestrictionProofTests(ITestOutputHelper output
     public void EveryPrintedLineTheFamilyReadsRoundTripsThroughItsOwnFaceAndTypedFrame()
     {
         var actual = FamilyCards.PoolLines().SelectMany(row => row.Lines.Select(line =>
-            (row.Card, Line: line, Reading: Family.Read(row.Card, line.RecordText)))).Where(hit => hit.Reading is not null).ToArray();
+            (row.Card, Line: line, Reading: Family.Read(row.Card, line.RecordText))))
+            .Where(hit => hit.Reading is not null && Proof.PartitionOf(hit.Reading) == Partition).ToArray();
         output.WriteLine($"{actual.Length} lines on {actual.Select(hit => hit.Card.Name).Distinct().Count()} cards");
         // The pool survey of Majik-Gaming/majik#6234: 71 lines, one on each of 71 cards. A card set that adds a line moves this.
         actual.Should().HaveCount(71);
         actual.Select(hit => hit.Card.Name).Should().OnlyHaveUniqueItems();
         var owned = CatalogOwnerAttribute.Discover([Family], [typeof(CombatRestrictionProofTests)]).Entries
-            .Select(e => e.Key).Where(key => key.StartsWith("row:", StringComparison.Ordinal));
+            .Select(e => e.Key).Where(key => key.StartsWith("row:", StringComparison.Ordinal) && !SpellRows.Contains(key));
         var rows = actual.SelectMany(hit => RowNormaliser.Rows(hit.Line, [hit.Card.Name]))
             .Select(row => "row:" + RowNormaliser.RowId(row.Row)).Distinct();
         rows.Should().BeEquivalentTo(owned, "every activated row of #6234, and only those rows, must be read");
