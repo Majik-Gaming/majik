@@ -104,7 +104,55 @@ cat >"$T/bin/pr-refresh" <<'EOF'
 #!/usr/bin/env bash
 # Prints the line of $FAKE_GH/refresh-<PR> (nothing when there is none), after
 # $FAKE_GH/refresh-delay-<PR> seconds.
+# The three modes of a draft refresh (#6178): --prepare writes the result of the job to
+# <jobs dir>/<job>/result from $FAKE_GH/prepare-<PR> (key=value lines: outcome, kind, reason,
+# candidate, files, what; prepared by default) after $FAKE_GH/prepare-delay-<PR> seconds;
+# --publish prints $FAKE_GH/publish-<PR> (REFRESHED ... (published <candidate>) by default)
+# with $FAKE_GH/publish-stderr-<PR> on stderr; --discard removes the job. $FAKE_GH/spans
+# says when each prepare started and ended.
 echo "refresh $*" >>"$FAKE_GH/calls"
+if [[ $1 == --jobs-dir ]]; then
+    dir=$2 mode=$3 job=$4 pr=$5
+    case $mode in
+        --prepare)
+            branch=$6 head=$7 main=$8
+            echo "start $pr" >>"$FAKE_GH/spans"
+            if [[ -f $FAKE_GH/prepare-hang-$pr ]]; then
+                mkdir -p "$dir/$job"
+                bash -c 'sleep 8; touch "$FAKE_GH/prepare-survived"' &
+                echo "$!" >"$FAKE_GH/prepare-grandchild"
+                wait
+            fi
+            [[ ! -f $FAKE_GH/prepare-delay-$pr ]] || sleep "$(cat "$FAKE_GH/prepare-delay-$pr")"
+            mkdir -p "$dir/$job"
+            declare -A r=([outcome]=prepared [kind]=refreshed [reason]=- [candidate]=cccccccccccccccccccccccccccccccccccccccc [files]=- [what]=-)
+            if [[ -f $FAKE_GH/prepare-$pr ]]; then
+                while IFS='=' read -r k v; do r[$k]=$v; done <"$FAKE_GH/prepare-$pr"
+            fi
+            if [[ -f $FAKE_GH/prepare-nothing-$pr ]]; then
+                echo "end $pr" >>"$FAKE_GH/spans"
+                exit 1
+            fi
+            {
+                printf 'version\t1\njob\t%s\npr\t%s\nbranch\t%s\nhead\t%s\nmain\t%s\ntime\t%s\n' "$job" "$pr" "$branch" "$head" "$main" "${SHEPHERD_NOW:-1800000000}"
+                printf 'outcome\t%s\nkind\t%s\nreason\t%s\ncandidate\t%s\nfiles\t%s\nwhat\t%s\n' "${r[outcome]}" "${r[kind]}" "${r[reason]}" "${r[candidate]}" "${r[files]}" "${r[what]}"
+            } >"$dir/$job/result.tmp" && mv "$dir/$job/result.tmp" "$dir/$job/result"
+            echo "end $pr" >>"$FAKE_GH/spans"
+            echo "PREPARED $pr (${r[kind]}; ${r[candidate]})"
+            exit 0 ;;
+        --publish)
+            [[ ! -f $FAKE_GH/publish-stops-$pr ]] || kill -TERM "$(head -1 "${dir%/jobs}/pid")"
+            [[ ! -f $FAKE_GH/publish-stderr-$pr ]] || cat "$FAKE_GH/publish-stderr-$pr" >&2
+            if [[ -f $FAKE_GH/publish-$pr ]]; then cat "$FAKE_GH/publish-$pr"; else
+                echo "REFRESHED $pr (published $(awk -F'\t' '$1 == "candidate" { print $2 }' "$dir/$job/result"))"
+            fi
+            exit 0 ;;
+        --discard)
+            rm -rf "${dir:?}/$job"
+            echo "DISCARDED $job"
+            exit 0 ;;
+    esac
+fi
 pr=${@: -1}
 if [[ -f $FAKE_GH/refresh-error ]]; then
     cat "$FAKE_GH/refresh-error" >&2
@@ -120,6 +168,15 @@ cat >"$T/bin/sleepstub" <<'EOF'
 # to change what the next pass finds. The 1 s after a write is no wait.
 echo "$*" >>"$FAKE_GH/sleeps"
 [[ $1 != 1 ]] || exit 0
+# A draft's preparation is a child of the loop that the next pass looks for: wait until it
+# is over (except when $FAKE_GH/no-child-wait says the test wants it running).
+if [[ ! -f $FAKE_GH/no-child-wait ]]; then
+    for marker in "$SHEPHERD_DIR"/drafting/*; do
+        [[ -f $marker ]] || continue
+        child=$(tail -1 "$marker")
+        for _ in $(seq 300); do kill -0 "$child" 2>/dev/null || break; sleep 0.1; done
+    done
+fi
 n=$(($(cat "$FAKE_GH/naps" 2>/dev/null || echo 0) + 1))
 echo "$n" >"$FAKE_GH/naps"
 [[ ! -f $FAKE_GH/on-sleep/$n ]] || source "$FAKE_GH/on-sleep/$n"
@@ -171,6 +228,7 @@ for p in json.load(sys.stdin):
         events = [{'__typename': 'AddedToMergeQueueEvent'}]
     nodes.append({
         'number': p['n'], 'title': 't', 'headRefOid': p.get('sha', '%040d' % p['n']),
+        'headRefName': p.get('branch', 'branch-%d' % p['n']), 'baseRefOid': p.get('base_oid', 'b' * 40),
         'baseRefName': p.get('base', 'main'), 'isMergeQueueEnabled': p.get('enabled', True),
         'isCrossRepository': p.get('fork', False),
         'labelled': {'nodes': [{'id': p.get('label_id', 'l'), 'createdAt': iso(ago), 'label': {'name': name}} for name, ago in p.get('labelled', [['hold', 150000]])]},
@@ -760,11 +818,13 @@ at 44 "$HELD" --wake-on-merge 85
 check "a held conflict is reported once per head" lacks "HELD 85"
 check "44 minutes: a held PR does not wake" last_is "QUIET"
 at 45 "$HELD" --wake-on-merge 85
-check "45 minutes: a held PR wakes without a label" last_is "WAKE 85 (hold, no activity for 45 min)"
-at 46 '[{"n":85,"sha":"beef","labels":["hold"],"mergeable":"UNKNOWN","mss":"DIRTY"}]' 85
+check "45 minutes: a due wake waits for the next pass, which can see a review start" last_is "QUIET"
+at 46 "$HELD" --wake-on-merge 85
+check "46 minutes: a held PR wakes without a label" last_is "WAKE 85 (hold, no activity for 46 min)"
+at 47 '[{"n":85,"sha":"beef","labels":["hold"],"mergeable":"UNKNOWN","mss":"DIRTY"}]' 85
 check "the new conflicted head is reported" has "HELD 85 conflicts with main; the holder refreshes"
 check "the new head resets the timer" last_is "QUIET"
-at 91 '[{"n":85,"sha":"beef","labels":["hold"],"mergeable":"CONFLICTING","comments":[["still working",60]]}]' 85
+at 92 '[{"n":85,"sha":"beef","labels":["hold"],"mergeable":"CONFLICTING","comments":[["still working",60]]}]' 85
 check "a comment resets the holder timer" last_is "QUIET"
 check "the holder never gets a refresh or a label" test ! -s "$FAKE_GH/calls"
 
@@ -988,15 +1048,15 @@ cp "$FAKE_GH/graphql.json" "$FAKE_GH/seq/3"
 world '[]'
 looked 40 CLOSED
 loop 4 --wake-on-merge 40
-check "the loop reports each held conflict head once" test "$(grep -c ' HELD 40 conflicts with main; the holder refreshes$' <<<"$OUT")" == 2
+check "the loop reports each held conflict head once" test "$(grep -c ' HELD 40 conflicts with main; the holder refreshes (head ' <<<"$OUT")" == 2
 check "held heads perform no actions before the PR closes" test ! -s "$FAKE_GH/calls"
 check "a held named PR still reports that it closed" events_are \
-    "HELD 40 conflicts with main; the holder refreshes|HELD 40 conflicts with main; the holder refreshes|CLOSED 40"
+    "HELD 40 conflicts with main; the holder refreshes (head 0000000, notify its reviewer now)|HELD 40 conflicts with main; the holder refreshes (head beef, notify its reviewer now)|CLOSED 40"
 
 # A dry run records nothing; its loop still says it once for each head.
 rm -rf "$FAKE_GH/graphql-count" "$T/state" "$T/dir"
 loop 4 --dry-run --wake-on-merge 40
-check "a dry loop too reports each held conflict head once" test "$(grep -c ' HELD 40 conflicts with main; the holder refreshes$' <<<"$OUT")" == 2
+check "a dry loop too reports each held conflict head once" test "$(grep -c ' HELD 40 conflicts with main; the holder refreshes (head ' <<<"$OUT")" == 2
 check "a dry loop prints the event, once" test "$(grep -c ' CLOSED 40$' <<<"$OUT")" == 1
 check "and writes no events, state or pid file" test ! -e "$T/dir/events" -a ! -e "$T/state" -a ! -e "$T/dir/pid"
 
@@ -1828,29 +1888,35 @@ world "$(draft 101 "$CI_GREEN" '"sha":"beef123456"')"
 loop 1
 check "a new head that is green is said again" test "$(event_count READY)" == 2
 
-# A green draft that conflicts still belongs to its builder, even with a hold.
+# A green draft that conflicts is the watcher's to refresh when it can (it says so once),
+# its builder's when it must not touch it, and its holder's with a hold (#6178).
 fresh
 legacy_conflicts='"mergeable":"CONFLICTING","labels":["hold-auto"]'
 world '[{"n":111,"draft":true,"contexts":'"$CI_CONTRACT_RUNNING"',"mergeable":"CONFLICTING","auto":true},
         {"n":112,"draft":true,"contexts":'"$CI_GREEN"',"mergeable":"UNKNOWN","mss":"DIRTY","labels":["hold"]},
         {"n":113,"draft":true,"contexts":'"$CI_GREEN"','"$legacy_conflicts"'}]'
-conflict_reason='draft conflicts with main after required checks passed: ask its builder to refresh (0000000)'
+excluded_111='draft conflicts with main and the watcher does not refresh it (auto-merge is set): its builder resolves (head 0000000, built by unknown)'
+held_112='conflicts with main; the holder refreshes (head 0000000, notify its reviewer now)'
 loop 1
-check "the first poll wakes each builder without READY or HELD" events_are \
-    "WAKE 111 $conflict_reason|WAKE 112 $conflict_reason|WAKE 113 $conflict_reason"
-check "the conflict wake only uses the open-list poll" test "$(cat "$FAKE_GH/graphql-count")" == 1
+check "the first poll says each draft's conflict once, without READY" events_are \
+    "WAKE 111 $excluded_111|HELD 112 $held_112|REFRESH 113 draft conflicts with main, pending 0000000 on bbbbbbb"
+check "the conflict events only use the open-list poll" test "$(cat "$FAKE_GH/graphql-count")" == 1
 loop 2
-check "later passes and restarts do not repeat the wakes" test "$(event_count WAKE)" == 3
+check "later passes and restarts do not repeat them" test "$(event_count WAKE) $(event_count HELD) $(event_count REFRESH)" == "1 1 1"
+check "no GitHub writes or refreshes yet: the draft's head has not stood 180 seconds" test ! -s "$FAKE_GH/calls"
+world '[{"n":111,"draft":true,"contexts":'"$CI_CONTRACT_RUNNING"',"mergeable":"CONFLICTING","auto":true},
+        {"n":112,"draft":true,"contexts":'"$CI_GREEN"',"mergeable":"UNKNOWN","mss":"DIRTY","labels":["hold"]}]'
 now_is $((1800000000 + 6 * 86400))
 loop 1
-check "state pruning and the quiet timer do not repeat the wakes" test "$(event_count WAKE)" == 3
-check "no GitHub writes or refreshes for conflicting drafts" test ! -s "$FAKE_GH/calls"
+check "state pruning and the quiet timer do not repeat them" test "$(event_count WAKE) $(event_count HELD)" == "1 1"
+check "nothing is written or refreshed for them" test ! -s "$FAKE_GH/calls"
+now_is 1800000000
 world "$(draft 113 "$CI_GREEN" '"labels":["hold-auto"]')"
 loop 1 113
 check "the same green head is READY once the conflict clears" test "$(event_count 'READY 113 ')" == 1
-world "$(draft 113 "$CI_GREEN" "${legacy_conflicts},\"sha\":\"beef123456\"")"
+world "$(draft 113 "$CI_GREEN" "${legacy_conflicts},\"sha\":\"beef123456\",\"auto\":true")"
 loop 1 113
-check "a new conflicting head gets its own wake" test "$(event_count 'WAKE 113 ')" == 2
+check "a new conflicting head that the watcher must not refresh gets its own wake" test "$(event_count 'WAKE 113 ')" == 1
 check "neither recovery nor the new conflict writes to GitHub" test ! -s "$FAKE_GH/calls"
 now_is 1800000000
 
@@ -1862,12 +1928,12 @@ for status in CONFLICTING UNKNOWN; do
     loop 1
 done
 check "unknown mergeability keeps both drafts waiting" events_are \
-    "WAKE 116 $conflict_reason|WAKE 117 $conflict_reason"
+    "REFRESH 116 draft conflicts with main, pending 0000000 on bbbbbbb|REFRESH 117 draft conflicts with main, pending 0000000 on bbbbbbb"
 world '[{"n":116,"draft":true,"contexts":'"$CI_GREEN"',"mergeable":"CONFLICTING","mss":"DIRTY"},
         {"n":117,"draft":true,"contexts":'"$CI_GREEN"',"mergeable":"MERGEABLE","mss":"UNKNOWN"}]'
 loop 2
 check "conflicting, unknown, conflicting gives no READY" test "$(event_count 'READY 116 ')" == 0
-check "the second conflict reading does not wake the same builder again" test "$(event_count 'WAKE 116 ')" == 1
+check "the second conflict reading does not say it again" test "$(event_count 'REFRESH 116 ')" == 1
 check "conflicting, unknown, mergeable gives one READY on the same head" test "$(event_count 'READY 117 ')" == 1
 check "four draft passes make four open-list reads" test "$(cat "$FAKE_GH/graphql-count")" == 4
 check "mergeability recovery does not run another GitHub query" test ! -f "$FAKE_GH/lookup-count"
@@ -1878,16 +1944,16 @@ world "$(draft 118 '[]' '"mergeable":"CONFLICTING"')"
 loop 1
 world "$(draft 118 '[]' '"mergeable":"UNKNOWN","mss":"UNKNOWN"')"
 loop 1
-check "the conflicted draft started its quiet timer" grep -q '^needs:118:' "$T/state"
-check "unknown mergeability does not clear a conflicted draft's quiet timer" \
-    test "$(grep -c '^cleared:118:' "$T/state" || true)" == 0
+check "the conflicted draft is no red draft with a quiet timer: the watcher refreshes it" test "$(grep -c '^needs:118:' "$T/state" || true)" == 0
+check "its head is being watched" grep -q '^hseen:118:' "$T/state"
 
 fresh
 CI_REQUIRED_RERUN=${CI_GREEN%]}',["build-test","IN_PROGRESS",""]]'
 world '[{"n":114,"draft":true,"contexts":'"$CI_NO_BUILD_TEST"',"mergeable":"CONFLICTING"},
         {"n":115,"draft":true,"contexts":'"$CI_REQUIRED_RERUN"',"mergeable":"CONFLICTING"}]'
 loop 1
-check "missing or running required checks do not trigger an immediate conflict wake" events_are ""
+check "missing or running checks do not matter to a conflicted draft: no wake, a pending refresh" events_are \
+    "REFRESH 114 draft conflicts with main, pending 0000000 on bbbbbbb|REFRESH 115 draft conflicts with main, pending 0000000 on bbbbbbb"
 
 fresh
 world "$(draft 102 "$CI_GREEN_AND_NEUTRAL")"
@@ -1954,7 +2020,8 @@ stale_conflict=$(draft 108 "$CI_GREEN" '"mergeable":"CONFLICTING","check_sha":"p
 at 0 "$stale_conflict"
 check "checks on a previous head cannot trigger an immediate conflict wake" last_is "QUIET"
 at 46 "$stale_conflict"
-check "a conflicted draft without green checks on its head still gets the quiet wake" last_is "WAKE 108 (red draft, no activity for 46 min)"
+check "a conflicted draft left standing is refreshed by the watcher, not timed as a red draft" called "--prepare"
+check "and it is no red draft wake" lacks "red draft"
 fresh
 at 0 "$(draft 109 "$CI_RUNNING")"
 at 100 "$(draft 109 "$CI_RUNNING")"
@@ -2187,7 +2254,8 @@ check "a red draft with the label hold that stays quiet wakes" last_is "WAKE 208
 fresh
 world "$(draft 209 "$CI_GREEN" '"labels":["hold"],"mergeable":"CONFLICTING"')"
 shep --once
-check "a conflicted held draft is its builder's: no HELD" lacks "HELD"
+check "a conflicted held draft is its holder's: HELD, at once" has "HELD 209 conflicts with main; the holder refreshes (head 0000000, notify its reviewer now)"
+check "and the watcher does not touch it" uncalled "--prepare"
 
 fresh
 world "$(draft 207 "$CI_GREEN" '"labels":["hold"],"comments":["<!-- review:start --> Review started."]')"
@@ -2322,12 +2390,17 @@ fresh
 world "$(green_pr 240 '"drafted":90,"committed":30,"updated":30,"labels":["hold"],"comments":[{"body":"<!-- review:start --> Second review.","posted":30}]')"
 shep --once
 check "a held PR out of draft with a live review stays quiet" last_is QUIET
-now_is $((NOW + 45 * 60))
+for minutes in 45 100 119 120; do
+    now_is $((1800000000 + minutes * 60))
+    shep --once
+    check "a held live review does not wake at $minutes quiet minutes (a review takes up to two hours)" last_is QUIET
+done
+now_is $((1800000000 + 121 * 60))
 shep --once
-check "a held live review still wakes at 45 quiet minutes" last_is "WAKE 240 (hold, no activity for 45 min)"
+check "after 120 quiet minutes the wake, said on the pass after the one that found it due" last_is "WAKE 240 (hold, no activity for 121 min)"
 check "a held live review gets no GitHub writes" no_writes
 check "the quiet wake is the only event for the held live review" lacks "240 READY"
-check "each poll uses one open-list query for the held live review" test "$(cat "$FAKE_GH/graphql-count")" == 2
+check "each poll uses one open-list query for the held live review" test "$(cat "$FAKE_GH/graphql-count")" == 6
 now_is 1800000000
 fresh
 world "$(draft 207 "$CI_GREEN" '"labels":["hold"],"more_comments":true')"
@@ -2350,7 +2423,9 @@ now_is 1800000000
 fresh
 at 0 "$(green_pr 210 '"labels":["hold"]')"
 at 46 "$(green_pr 210 '"labels":["hold"]')"
-check "nobody started on it for 46 minutes" last_is "WAKE 210 (hold, no activity for 46 min)"
+check "nobody started on it for 46 minutes: due, said on the next pass" last_is QUIET
+at 47 "$(green_pr 210 '"labels":["hold"]')"
+check "nobody started on it for 47 minutes" last_is "WAKE 210 (hold, no activity for 47 min)"
 fresh
 world '[{"n":218,"labels":["hold"],"mergeable":"CONFLICTING"}]'
 shep --once
@@ -3501,6 +3576,610 @@ if command -v shellcheck >/dev/null; then
         failures=$((failures + 1))
     fi
 fi
+
+
+# ---- the watcher refreshes a conflicted draft by itself (#6178) -------------------------------------
+
+# drx <number> <contexts> [more fields] — a draft that conflicts with main
+drx() { echo '[{"n":'"$1"',"draft":true,"contexts":'"$2"',"mergeable":"CONFLICTING","mss":"DIRTY"'"${3:+,$3}"'}]'; }
+dr() { drx "$1" "$CI_GREEN" "${2:-}"; }
+sha_of() { printf '%040d' "$1"; }
+# at_s <seconds> <spec> [args] — one pass that many seconds into the case
+at_s() {
+    local seconds=$1 spec=$2
+    shift 2
+    now_is $((1800000000 + seconds))
+    world "$spec"
+    shep --once "$@"
+}
+# preload <number> [seconds] — its head has already stood that long (default 400 s)
+preload() { printf 'hseen:%s:%s %s\n' "$1" "$(sha_of "$1")" "$((NOW - ${2:-400}))" >>"$T/state"; }
+prepares() { local n; n=$(count_calls ' --prepare '); echo "${n:-0}"; }
+publishes() { local n; n=$(count_calls ' --publish '); echo "${n:-0}"; }
+discards() { local n; n=$(count_calls ' --discard '); echo "${n:-0}"; }
+# Nothing but the refresh script was called: no label, comment, ready, enqueue or merge.
+fresh0() { fresh; now_is 1800000000; }
+only_git_work() { ! grep -qvE '^refresh --jobs-dir ' "$FAKE_GH/calls" 2>/dev/null; }
+now_is 1800000000
+
+# -- the 180 seconds the head must stand
+for variant in '[]' "$CI_GREEN" "$CI_RUNNING" "$CI_RED" "$CI_GREEN|stale" "$CI_GREEN|unknown"; do
+    extra=''
+    contexts=${variant%%|*}
+    [[ $variant != *'|stale' ]] || extra='"check_sha":"previous"'
+    [[ $variant != *'|unknown' ]] || extra='"mergeable":"UNKNOWN"'
+    fresh0
+    at_s 0 "$(drx 118 "$contexts" "$extra")"
+    at_s 90 "$(drx 118 "$contexts" "$extra")"
+    at_s 179 "$(drx 118 "$contexts" "$extra")"
+    check "no build at 179 seconds (${variant:0:30})" test "$(prepares)" == 0
+    check "the conflict is said as pending, not as a wake" has "118 DRAFT-CONFLICT (conflicts with main; the watcher refreshes it once its head has stood 180 s)"
+    at_s 180 "$(drx 118 "$contexts" "$extra")"
+    check "one prepare at 180 seconds, whatever the checks (${variant:0:30})" test "$(prepares)" == 1
+    check "with the head, the branch and the main commit it read" called " --prepare d118-0000000-bbbbbbb-1800000180 118 branch-118 $(sha_of 118) $(printf 'b%.0s' {1..40})"
+    at_s 270 "$(drx 118 "$contexts" "$extra")"
+    check "published on the next pass, with the main it read then" called " --publish d118-0000000-bbbbbbb-1800000180 118 branch-118 $(sha_of 118) $(printf 'b%.0s' {1..40})"
+    check "and said" has "REFRESH 118 draft refreshed 0000000 -> ccccccc, waiting for CI"
+    check "nothing but the refresh script was called" only_git_work
+    at_s 600 "$(drx 118 "$contexts" "$extra")"
+    check "a head that was refreshed is not prepared again" test "$(prepares) $(publishes)" == "1 1"
+done
+# main moves on while the same head stands: UNKNOWN alone waits
+fresh0
+at_s 0 "$(drx 118 "$CI_GREEN" '"mergeable":"UNKNOWN","mss":"UNKNOWN"')"
+at_s 500 "$(drx 118 "$CI_GREEN" '"mergeable":"UNKNOWN","mss":"UNKNOWN"')"
+check "unknown mergeability alone starts nothing" test "$(prepares)" == 0
+# a head change resets the wait, also A -> B -> A
+fresh0
+at_s 0 "$(drx 118 "$CI_GREEN" '"sha":"'"$(sha_of 1)"'"')"
+at_s 179 "$(drx 118 "$CI_GREEN" '"sha":"'"$(sha_of 2)"'"')"
+at_s 358 "$(drx 118 "$CI_GREEN" '"sha":"'"$(sha_of 2)"'"')"
+check "a new head at 179 seconds starts the wait again: nothing 179 seconds later" test "$(prepares)" == 0
+at_s 359 "$(drx 118 "$CI_GREEN" '"sha":"'"$(sha_of 1)"'"')"
+at_s 538 "$(drx 118 "$CI_GREEN" '"sha":"'"$(sha_of 1)"'"')"
+check "the first head again after another: its wait starts again (179 seconds)" test "$(prepares)" == 0
+at_s 539 "$(drx 118 "$CI_GREEN" '"sha":"'"$(sha_of 1)"'"')"
+check "and 180 seconds later it is prepared" test "$(prepares)" == 1
+# the wait does not start with the conflict: a clean head that conflicts later has stood long enough
+fresh0
+at_s 0 "$(drx 118 "$CI_GREEN" '"mergeable":"MERGEABLE","mss":"CLEAN"')"
+at_s 1000 "$(dr 118)"
+check "a head seen clean for 1000 seconds that now conflicts is prepared at once" test "$(prepares)" == 1
+# a dry run starts nothing and records nothing
+fresh0
+preload 118
+world "$(dr 118)"
+shep --once --dry-run
+check "a dry run starts no preparation" test "$(prepares)" == 0
+check "and writes nothing to the state" test "$(grep -c . "$T/state")" == 1
+# a pass that names other pull requests leaves this one alone
+fresh0
+preload 118
+world "$(dr 118)"
+shep --once 999
+check "a named pass of another pull request does not prepare it" test "$(prepares)" == 0
+shep --once 118
+check "a pass that names it does" test "$(prepares)" == 1
+# --wake-on-merge alone limits nothing: the watcher runs with numbers to be told about
+fresh0
+preload 118
+world "$(dr 118)"
+looked 999 OPEN
+shep --once --wake-on-merge 999
+check "a --wake-on-merge number does not keep another draft from being refreshed" test "$(prepares)" == 1
+
+# -- what the preparation says, and what is told
+fresh0
+preload 302
+world "$(dr 302 '"body":"Built by: Claude"')"
+loop 3
+check "a draft with a conflict in generated tables is refreshed: pending, then published" events_are \
+    "REFRESH 302 draft conflicts with main, pending 0000000 on bbbbbbb|REFRESH 302 draft refreshed 0000000 -> ccccccc, waiting for CI (the first refresh through the publish guard: watch it, record the outcome on Majik-Gaming/majik#6178)"
+check "one prepare, one publish, and the job is dropped" test "$(prepares) $(publishes) $(discards)" == "1 1 1"
+check "nothing was labelled, commented on, marked ready, enqueued or merged" only_git_work
+check "no job is left" test -z "$(ls "$T/dir/jobs" 2>/dev/null)$(ls "$T/dir/drafting" 2>/dev/null)"
+check "the loop's polls read GitHub once each" test "$(cat "$FAKE_GH/graphql-count")" == 3
+check "and no second kind of read was made" test ! -f "$FAKE_GH/lookup-count"
+check "the open-list query carries the branch and the main commit" grep -q 'headRefName' "$FAKE_GH/queries"
+check "a refresh is no READY: the new head has to pass CI" test "$(event_count READY)" == 0
+check "the publication is recorded" grep -q "^draft-published:302:$(sha_of 302) " "$T/state"
+preload 303
+world "$(dr 303)"
+loop 3
+check "the second refresh no longer says it is the first" lacks "the first refresh"
+check "the second refresh is said" test "$(event_count 'REFRESH 303 draft refreshed')" == 1
+# a new head after the refresh is judged by CI like any other: green is READY, once
+world "$(draft 302 "$CI_GREEN" '"sha":"'"$(sha_of 9302)"'"')"
+loop 1
+check "its new green head is READY through the ordinary rule" test "$(event_count 'READY 302 ')" == 1
+
+# a source conflict: the builder, once for each head, no label
+fresh0
+preload 304
+echo 'outcome=conflict
+reason=source
+what=Majik.Core/Source.cs Majik.Core/Other.cs' >"$FAKE_GH/prepare-304"
+world "$(dr 304 '"body":"Built by: Codex"')"
+loop 4
+check "a source conflict wakes its builder, naming the files and the provider" events_are \
+    "REFRESH 304 draft conflicts with main, pending 0000000 on bbbbbbb|WAKE 304 draft conflicts with main in Majik.Core/Source.cs Majik.Core/Other.cs: its builder resolves (head 0000000, built by codex)"
+check "once across passes, with no label, comment or push" test "$(event_count WAKE) $(publishes)" == "1 0"
+check "and the job is dropped" test "$(discards)" == 1
+check "no more preparations of that head" test "$(prepares)" == 1
+now_is $((1800000000 + 6 * 86400))
+loop 2
+check "a restart and state pruning do not repeat it or prepare again" test "$(event_count WAKE) $(prepares)" == "1 1"
+now_is 1800000000
+world "$(dr 304 '"sha":"'"$(sha_of 5304)"'","body":"Built by: Codex"')"
+printf 'hseen:304:%s %s\n' "$(sha_of 5304)" $((NOW - 400)) >>"$T/state"
+loop 3
+check "a new head is prepared and wakes its builder again" test "$(event_count 'WAKE 304 ')" == 2
+# hostile text in the result is only text
+fresh0
+preload 305
+cd "$T" || exit 1
+# shellcheck disable=SC2016  # the text is hostile on purpose and must stay unexpanded
+printf 'outcome=conflict\nreason=source\nwhat=a$(touch %s/PWNED)b `touch %s/PWNED2` ; touch %s/PWNED3 \007bell\x1b[31mred "q" '"'"'s'"'"'\n' "$T" "$T" "$T" >"$FAKE_GH/prepare-305"
+world "$(dr 305)"
+loop 3
+check "a hostile file name is one line of the event and runs nothing" test "$(event_count 'WAKE 305 ')" == 1 -a ! -e "$T/PWNED" -a ! -e "$T/PWNED2" -a ! -e "$T/PWNED3"
+# shellcheck disable=SC2016  # the inner shell's own $1
+check "and the event has no control character" bash -c '! grep -qP "[\x00-\x08\x0b-\x1f]" "$1"' _ "$T/dir/events"
+cd "$repo" || exit 1
+
+# a regeneration the watcher cannot finish
+fresh0
+preload 306
+printf 'outcome=conflict\nreason=regeneration\nwhat=Majik.Core.Api.Tests/DeckCoverage/deck-coverage.tsv (a regression: Burn: Bolt works -> cannot be cast)\n' >"$FAKE_GH/prepare-306"
+world "$(dr 306)"
+loop 3
+check "a regeneration that is worse wakes the builder and says what" test "$(event_count 'WAKE 306 draft regeneration failed or cannot be done by the watcher (regeneration: Majik.Core.Api.Tests/DeckCoverage/deck-coverage.tsv (a regression: Burn: Bolt works -> cannot be cast)), its builder investigates (head 0000000)')" == 1
+
+# a transient failure is tried again, three times, and then said
+fresh0
+preload 307
+printf 'outcome=failed\nwhat=could not fetch main\n' >"$FAKE_GH/prepare-307"
+world "$(dr 307)"
+for minutes in 0 6 12; do
+    now_is $((1800000000 + minutes * 60))
+    world "$(dr 307)"
+    shep --once
+done
+check "a failed preparation is tried again after 5 minutes, three times in all" test "$(prepares)" == 3
+now_is $((1800000000 + 18 * 60))
+world "$(dr 307)"
+shep --once
+check "and then its builder is told once" last_is "WAKE 307 (draft refresh failed 3 times (could not fetch main): its builder refreshes it (head 0000000))"
+check "and not prepared a fourth time" test "$(prepares)" == 3
+now_is 1800000000
+
+# every way a preparation of one head can be repeated ends in one wake: nothing to merge,
+# a child that dies each time, a publish that is refused each time
+for how in current lost refused; do
+    fresh0
+    preload 308
+    case $how in
+        current) printf 'outcome=current\n' >"$FAKE_GH/prepare-308" ;;
+        lost) : >"$FAKE_GH/prepare-nothing-308" ;;
+        refused) echo 'SKIPPED 308 (the candidate is too old)' >"$FAKE_GH/publish-308" ;;
+    esac
+    for minutes in 0 6 12 18 24 30 36 42; do
+        now_is $((1800000000 + minutes * 60))
+        world "$(dr 308)"
+        shep --once
+    done
+    check "$how: prepared three times and no more" test "$(prepares)" == 3
+    check "$how: its builder is told once" test "$(grep -c '^draft-wake:308:' "$T/state")" == 1
+done
+now_is 1800000000
+
+# -- a preparation that is out of date is dropped, never published
+for case in head hold ready closed auto review; do
+    fresh0
+    at_s 0 "$(dr 310)"
+    at_s 180 "$(dr 310)"
+    case $case in
+        head) spec=$(dr 310 '"sha":"'"$(sha_of 9310)"'"') ;;
+        hold) spec=$(dr 310 '"labels":["hold"]') ;;
+        ready) spec='[{"n":310,"draft":false,"contexts":'"$CI_GREEN"',"mergeable":"CONFLICTING","mss":"DIRTY"}]' ;;
+        closed) spec='[]' ;;
+        auto) spec=$(dr 310 '"auto":true') ;;
+        review) spec=$(dr 310 '"comments":["<!-- review:start --> Review started."]') ;;
+    esac
+    at_s 270 "$spec"
+    check "$case changed while it was prepared: no publish" test "$(publishes)" == 0
+    check "the job is dropped" test "$(discards)" == 1
+    check "nothing was written to GitHub" only_git_work
+    check "and the marker is gone" test -z "$(ls "$T/dir/drafting")"
+done
+# main moves while it waits: the publish is given the main of the moment, and a refusal is only said
+fresh0
+at_s 0 "$(dr 311)"
+at_s 180 "$(dr 311)"
+echo 'SKIPPED 311 (main moved: the candidate of job x conflicts with it in Majik.Core/Source.cs)' >"$FAKE_GH/publish-311"
+at_s 270 "$(dr 311 '"base_oid":"'"$(printf 'a%.0s' {1..40})"'"')"
+check "the publish names the main of this poll" called " --publish d311-0000000-bbbbbbb-1800000180 311 branch-311 $(sha_of 311) $(printf 'a%.0s' {1..40})"
+check "a candidate that no longer merges is said, dropped and nothing is pushed" test "$(discards)" == 1
+check "with the reason" has "REFRESH 311 draft refresh refused: (main moved: the candidate of job x conflicts with it in Majik.Core/Source.cs)"
+rm -f "$FAKE_GH/publish-311"
+at_s 450 "$(dr 311 '"base_oid":"'"$(printf 'a%.0s' {1..40})"'"')"
+check "the new main is a new pair: it is prepared again" test "$(prepares)" == 2
+# the builder pushed meanwhile: it wins, nothing is retried
+fresh0
+at_s 0 "$(dr 312)"
+at_s 180 "$(dr 312)"
+echo 'SKIPPED 312 (the branch moved: the job was made for abc)' >"$FAKE_GH/publish-312"
+at_s 270 "$(dr 312)"
+at_s 700 "$(dr 312)"
+check "a branch that moved is refused, dropped and not retried" test "$(publishes) $(discards)" == "1 1"
+# a push GitHub refused (not a rate limit) is kept and tried again, three times, then told
+fresh0
+at_s 0 "$(dr 313)"
+at_s 180 "$(dr 313)"
+echo 'SKIPPED 313 (push refused; see the local log)' >"$FAKE_GH/publish-313"
+at_s 270 "$(dr 313)"
+said=$OUT
+at_s 300 "$(dr 313)"
+check "a refused push is kept for a retry, not repeated within 5 minutes" test "$(publishes) $(discards)" == "1 0"
+check "and said" test "$(grep -c '^REFRESH 313 draft refresh refused: the push was refused, tried again in 5 min (head 0000000, try 1 of 3)' <<<"$said")" == 1
+at_s 570 "$(dr 313)"
+at_s 870 "$(dr 313)"
+check "tried again every 5 minutes, three times in all" test "$(publishes)" == 3
+at_s 1200 "$(dr 313)"
+check "then the builder is told, once, and the candidate dropped" last_is "WAKE 313 (draft refresh could not be pushed 3 times (head 0000000): its builder refreshes it)"
+check "no fourth push" test "$(publishes) $(discards)" == "3 1"
+
+# -- what the watcher must not touch: said once to the builder, nothing prepared
+excluded() { # excluded <label> <reason> <extra fields>
+    fresh0
+    preload 320
+    world "$(dr 320 "$3")"
+    loop 3
+    check "$1: not prepared" test "$(prepares)" == 0
+    check "$1: its builder is told once, why" test "$(event_count "WAKE 320 draft conflicts with main and the watcher does not refresh it ($2)")" == 1
+    check "$1: nothing written" test ! -s "$FAKE_GH/calls"
+}
+excluded "a fork" "from a fork" '"fork":true'
+excluded "auto-merge set" "auto-merge is set" '"auto":true'
+excluded "a queue entry" "it has a merge queue entry" '"queue":true'
+excluded "another base" "not based on main" '"base":"release"'
+excluded "a live review" "a review is live" '"comments":["<!-- review:start --> Review started."]'
+excluded "a branch that looks like an option" "its branch name is not one the refresh pushes to" '"branch":"-x"'
+excluded "a branch with a space" "its branch name is not one the refresh pushes to" '"branch":"a b"'
+excluded "a branch with a double dot" "its branch name is not one the refresh pushes to" '"branch":"a..b"'
+excluded "no main commit" "its head or the main commit is unknown" '"base_oid":""'
+excluded "labels not all read" "its labels were not all read" '"more_labels":true'
+excluded "older comments unread" "its older comments might hold a review start" '"more_comments":true'
+fresh0
+preload 321
+world "$(dr 321 '"labels":["needs-agent"]')"
+loop 3
+check "an agent has it: nothing is prepared and nothing is said" test "$(prepares) $(event_count WAKE) $(event_count REFRESH)" == "0 0 0"
+fresh0
+preload 322
+world "$(dr 322 '"labels":["hold"]')"
+loop 3
+check "a held draft is its holder's: HELD at once, nothing prepared" test "$(prepares) $(event_count 'HELD 322 ')" == "0 1"
+fresh0
+preload 323
+world "$(dr 323 '"drafted":50000,"comments":[{"body":"<!-- review:start --> Review started.","posted":60000}]')"
+loop 3
+check "a review that ended with the return to draft is no live review" test "$(prepares)" == 1
+fresh0
+preload 324
+world "$(drx 324 "$CI_GREEN" '"mergeable":"MERGEABLE","mss":"CLEAN"')"
+loop 3
+check "a draft that does not conflict is left alone" test "$(prepares) $(event_count REFRESH) $(event_count WAKE)" == "0 0 0"
+
+# -- one preparation at a time, one start for each pass, the oldest head first
+fresh0
+for n in 330 331 332 333 334 335 336 337 338 339; do preload "$n" "$((400 + (n == 333 ? 900 : 0) + (n == 339 ? 500 : 0)))"; done
+world "$(echo '['; for n in 330 331 332 333 334 335 336 337 338 339; do [[ $n == 330 ]] || echo ','; dr "$n" | sed 's/^\[//; s/\]$//'; done; echo ']')"
+loop 6
+check "ten dirty drafts: one preparation is started for each pass" test "$(prepares)" == 6
+check "and one of them is published for each pass after the first" test "$(publishes)" == 5
+check "the oldest head first, then by number" test "$(grep -- ' --prepare ' "$FAKE_GH/calls" | awk '{ print $6 }' | paste -sd' ' -)" == "333 339 330 331 332 334"
+check "never two at once" test "$(paste -sd' ' "$FAKE_GH/spans")" == "start 333 end 333 start 339 end 339 start 330 end 330 start 331 end 331 start 332 end 332 start 334 end 334"
+check "every pass read GitHub once and nothing else" test "$(cat "$FAKE_GH/graphql-count")" == 6
+check "the conflicts of all ten were said before the work" test "$(event_count 'REFRESH 3[0-9][0-9] draft conflicts')" == 10
+
+# -- a pause: a candidate waits for the first read that works
+fresh0
+preload 340
+world "$(dr 340)"
+echo 'HTTP 429: secondary rate limit' >"$FAKE_GH/publish-stderr-340"
+# shellcheck disable=SC2016  # expanded by the stand-in sleep, not here
+echo 'rm -f "$FAKE_GH/publish-stderr-340"' >"$FAKE_GH/on-sleep/2"
+loop 4
+check "a git push that GitHub refused pauses the watcher" test "$(event_count PAUSED) $(event_count RESUMED)" == "1 1"
+check "the candidate was kept and pushed once reads worked again" test "$(publishes) $(discards) $(event_count 'REFRESH 340 draft refreshed')" == "2 1 1"
+check "the refused try was given back" test "$(grep -c '^dpubr:340:' "$T/state")" == 1
+check "and said nothing about a failed push" test "$(event_count 'draft refresh refused')" == 0
+# a poll refused while a preparation ran: nothing is published until a read works
+fresh0
+preload 341
+world "$(dr 341)"
+cp "$FAKE_GH/graphql.json" "$FAKE_GH/seq/1"
+cp "$FAKE_GH/graphql.json" "$FAKE_GH/seq/3"
+cp "$FAKE_GH/graphql.json" "$FAKE_GH/seq/4"
+refused_response "$FAKE_GH/seq/2" 403 "$SECONDARY" "retry-after: 30"
+loop 4
+check "a refused poll publishes nothing" test "$(event_count PAUSED)" == 1
+check "and the published refresh follows RESUMED" test "$(events | tr '|' '\n' | grep -E '^(PAUSED|RESUMED|REFRESH 341 draft refreshed)' | cut -c1-6 | paste -sd, -)" == "PAUSED,RESUME,REFRES"
+check "one prepare, one publish" test "$(prepares) $(publishes)" == "1 1"
+
+# -- restarts
+mkjob() { # mkjob <number> <job> [pid] — what a loop that was stopped left
+    mkdir -p "$T/dir/drafting" "$T/dir/jobs/$2"
+    printf '%s\n' "$2" "$(sha_of "$1")" "branch-$1" "$(printf 'b%.0s' {1..40})" "$NOW" ${3:+"$3"} >"$T/dir/drafting/$1"
+}
+mkresult() { # mkresult <number> <job> [key=value to replace]
+    local n=$1 job=$2 sha main
+    sha=$(sha_of "$n") main=$(printf 'b%.0s' {1..40})
+    printf 'version\t1\njob\t%s\npr\t%s\nbranch\tbranch-%s\nhead\t%s\nmain\t%s\ntime\t%s\noutcome\tprepared\nkind\trefreshed\nreason\t-\ncandidate\t%s\nfiles\t-\nwhat\t-\n' \
+        "$job" "$n" "$n" "$sha" "$main" "$NOW" "$(printf 'c%.0s' {1..40})" >"$T/dir/jobs/$job/result"
+}
+fresh0
+preload 350
+world "$(dr 350)"
+mkdir -p "$T/dir"
+mkjob 350 job-done
+mkresult 350 job-done
+loop 1
+check "a job a stopped loop finished is published by the next one" test "$(publishes) $(prepares)" == "1 0"
+check "and said" test "$(event_count 'REFRESH 350 draft refreshed')" == 1
+fresh0
+mkjob 350 job-push-accepted
+mkresult 350 job-push-accepted
+printf 'dpub:350:%s %s\n' "$(sha_of 350)" "$NOW" >>"$T/state"
+world "$(dr 350 '"sha":"cccccccccccccccccccccccccccccccccccccccc","mergeable":"MERGEABLE","mss":"CLEAN"')"
+loop 2
+check "a later snapshot can confirm a push after the previous writer died" test "$(event_count 'REFRESH 350 draft refreshed') $(publishes)" == "1 0"
+check "the recovered publication is recorded and the job cleaned" test "$(discards)" == 1 -a ! -e "$T/dir/drafting/350"
+fresh0
+mkjob 350 job-push-unknown
+mkresult 350 job-push-unknown
+: >"$FAKE_GH/publish-350"
+world "$(dr 350)"
+loop 1
+check "a push with no answer keeps its candidate until the next read" test "$(publishes) $(discards)" == "1 0"
+world "$(dr 350 '"sha":"cccccccccccccccccccccccccccccccccccccccc","mergeable":"MERGEABLE","mss":"CLEAN"')"
+loop 1
+check "the saved candidate confirms an ambiguous push without a second push" test "$(event_count 'REFRESH 350 draft refreshed') $(publishes) $(discards)" == "1 1 1"
+fresh0
+mkjob 350 job-old-conflict
+mkresult 350 job-old-conflict
+sed -i 's/^outcome\t.*/outcome\tconflict/; s/^reason\t.*/reason\tsource/; s/^what\t.*/what\tMajik.Core\/Source.cs/' "$T/dir/jobs/job-old-conflict/result"
+world "$(dr 350 '"base_oid":"'"$(printf 'a%.0s' {1..40})"'"')"
+loop 1
+check "a conflict against superseded main does not wake the builder" test "$(event_count 'WAKE 350 ') $(discards)" == "0 1"
+fresh0
+preload 351
+world "$(dr 351)"
+mkjob 351 job-killed
+loop 2
+check "a job whose child died with no result is dropped, and its try is not counted" test "$(count_calls ' --discard job-killed') $(grep -c '^dresume:351:' "$T/state")" == "1 1"
+check "it is said" test "$(event_count 'REFRESH 351 draft refresh discarded: the preparation ended without a usable result')" == 1
+check "and the draft is prepared again" test "$(prepares)" == 1
+fresh0
+preload 352
+world "$(dr 352)"
+mkjob 352 job-bad
+mkresult 352 job-bad
+echo 'extra	key' >>"$T/dir/jobs/job-bad/result"
+loop 1
+check "a result with a key that is not one is dropped, not published" test "$(publishes) $(discards)" == "0 1"
+for key in pr branch head main; do
+    fresh0
+    preload 353
+    world "$(dr 353)"
+    mkjob 353 job-other
+    mkresult 353 job-other
+    sed -i "s/^$key\t.*/$key\tother-value/" "$T/dir/jobs/job-other/result"
+    loop 1
+    check "a result for another $key is dropped, not published" test "$(publishes) $(discards)" == "0 1"
+done
+fresh0
+preload 354
+world "$(dr 354)"
+bash -c 'sleep 60; :' pr-refresh &
+live_child=$!
+mkjob 354 job-live "$live_child"
+: >"$FAKE_GH/no-child-wait"
+loop 3
+check "a job whose child still runs is waited for: no second preparation, no publish" test "$(prepares) $(publishes) $(discards)" == "0 0 0"
+kill "$live_child" 2>/dev/null; wait "$live_child" 2>/dev/null
+# a pass limited to another pull request leaves a finished job alone
+fresh0
+preload 356
+world "$(dr 356)"
+mkjob 356 job-kept
+mkresult 356 job-kept
+shep --once 999
+check "a pass of another pull request neither publishes nor drops the job" test "$(publishes) $(discards)" == "0 0"
+check "and its marker stays" test -f "$T/dir/drafting/356"
+# --wake-on-merge alone limits nothing: the watcher runs with numbers to be told about
+fresh0
+preload 359
+world "$(dr 359)"
+mkjob 359 job-watched
+mkresult 359 job-watched
+looked 999 OPEN
+shep --once --wake-on-merge 999
+check "with a --wake-on-merge number, another draft's finished job is still published" test "$(publishes)" == 1
+# a stop that arrives during a pass starts no further preparation
+fresh0
+preload 357
+preload 358
+mkjob 357 job-first
+mkresult 357 job-first
+: >"$FAKE_GH/publish-stops-357"
+world "$(echo '['; dr 357 | sed 's/^\[//; s/\]$//'; echo ','; dr 358 | sed 's/^\[//; s/\]$//'; echo ']')"
+loop 3
+check "the publish of the first went through" test "$(publishes)" == 1
+check "and after the stop no preparation of the second starts" test "$(prepares)" == 0
+fresh0
+mkdir -p "$T/dir/jobs/orphan"
+world '[]'
+loop 1
+check "a job folder nothing records is dropped" called " --discard orphan"
+# a stop drains the preparation that runs, publishes nothing, and the next loop publishes it
+fresh0
+preload 355
+world "$(dr 355)"
+echo 2 >"$FAKE_GH/prepare-delay-355"
+: >"$FAKE_GH/no-child-wait"
+loop 1
+check "a stop waits for the preparation and ends the loop (exit 130)" test "$CODE" == 130
+job_dirs=("$T"/dir/jobs/*/)
+check "its result is there" test -f "${job_dirs[0]}result"
+check "nothing was published on the way out" test "$(publishes)" == 0
+check "the marker stays for the next loop" test -f "$T/dir/drafting/355"
+rm -f "$FAKE_GH/no-child-wait" "$FAKE_GH/stop-after" "$FAKE_GH/naps"
+loop 1
+check "the next loop publishes it" test "$(publishes) $(event_count 'REFRESH 355 draft refreshed')" == "1 1"
+
+# A refusal during draft publish used to abort the pass before approved work.
+fresh0
+preload 363
+mkjob 363 job-approval-order
+mkresult 363 job-approval-order
+echo 'HTTP 429: secondary rate limit' >"$FAKE_GH/publish-stderr-363"
+world "[$(dr 363 | sed 's/^\[//; s/\]$//'),$(apr 364 | sed 's/^\[//; s/\]$//')]"
+loop 1
+check "an approved head is enqueued before a refusal can pause draft publication" \
+    test "$(sed -n '/^pr merge\| --publish /p' "$FAKE_GH/calls" | head -1 | cut -d' ' -f1-3)" == "pr merge 364"
+
+# A never-finishing draft worker cannot hold shutdown or leave its subprocesses
+# and partial job behind. Use the real Windows/POSIX supervisor around the stub.
+fresh0
+preload 358
+world "$(dr 358)"
+: >"$FAKE_GH/prepare-hang-358"
+: >"$FAKE_GH/no-child-wait"
+SHEPHERD_DRAFT_TIMEOUT=3 loop 1
+check "a timed out preparation ends a graceful stop" test "$CODE" == 130
+check "the timeout cleans the partial job and marker without publishing" test "$(discards) $(publishes)" == "1 0" -a ! -e "$T/dir/drafting/358"
+check "the worker deadline, not the fixture's natural end, stopped the process tree" grep -q 'preparation exceeded 3 seconds' "$T/dir/logs/draft-358.log"
+check "the timed out worker started a grandchild" test -s "$FAKE_GH/prepare-grandchild"
+grandchild_gone() {
+    local pid stat
+    read -r pid <"$1" || return 1
+    stat=/proc/$pid/stat
+    for _ in {1..20}; do
+        kill -0 "$pid" 2>/dev/null || return 0
+        [[ -r $stat ]] && [[ $(cut -d' ' -f3 "$stat") == Z ]] && return 0
+        sleep 0.1
+    done
+    return 1
+}
+check "the grandchild is gone too" grandchild_gone "$FAKE_GH/prepare-grandchild"
+
+# Defer legacy work while a draft is preparing, then run it when the slot is free.
+fresh0
+preload 359
+world '[{"n":359,"draft":true,"mergeable":"CONFLICTING","contexts":'"$CI_GREEN"'},
+        {"n":360,"auto":true,"contexts":'"$CI_RED"'}]'
+echo 'REFRESHED 360 (done)' >"$FAKE_GH/refresh-360"
+echo 2 >"$FAKE_GH/prepare-delay-359"
+: >"$FAKE_GH/no-child-wait"
+loop 1
+check "legacy and draft refreshes do not start in the same pass" uncalled 'refresh --rerun-flaky 360'
+loop 3
+check "the deferred legacy action runs after the draft finishes" called 'refresh --rerun-flaky 360'
+
+# An older draft that failed does not keep its place ahead of one still waiting,
+# even on a new base where the old retry counters no longer apply.
+fresh0
+preload 361 600
+preload 362 500
+world '[{"n":361,"draft":true,"mergeable":"CONFLICTING"},
+        {"n":362,"draft":true,"mergeable":"CONFLICTING"}]'
+echo 'outcome=failed
+what=transport' >"$FAKE_GH/prepare-361"
+loop 1
+now_is $((NOW + 90))
+world '[{"n":361,"draft":true,"mergeable":"CONFLICTING","base_oid":"'"$(printf 'a%.0s' {1..40})"'"},
+        {"n":362,"draft":true,"mergeable":"CONFLICTING"}]'
+loop 1
+check "a retry after main moves goes behind the draft that was waiting" test "$(grep '^start ' "$FAKE_GH/spans" | paste -sd' ' -)" == "start 361 start 362"
+
+# -- a held pull request: the holder's, said at once, and a push to it is told
+fresh0
+world '[{"n":400,"labels":["hold"]}]'
+cp "$FAKE_GH/graphql.json" "$FAKE_GH/seq/1"
+world '[{"n":400,"sha":"beef","labels":["hold"]}]'
+cp "$FAKE_GH/graphql.json" "$FAKE_GH/seq/2"
+world '[{"n":400,"sha":"cafe","labels":["hold"],"mergeable":"CONFLICTING"}]'
+cp "$FAKE_GH/graphql.json" "$FAKE_GH/seq/3"
+loop 3
+check "a new head of a held pull request wakes the holder: notify the reviewer" test "$(event_count 'WAKE 400 held head changed 0000000 -> beef, notify reviewer and review again')" == 1
+check "a new head that conflicts is one HELD, not a second message" test "$(event_count 'HELD 400 ')" == 1 -a "$(event_count 'WAKE 400 held head changed beef -> cafe')" == 0
+check "the first sight of a held pull request is no change" test "$(event_count 'WAKE 400 held head changed')" == 1
+fresh0
+world '[{"n":401,"draft":true,"contexts":'"$CI_GREEN"',"labels":["hold"]}]'
+cp "$FAKE_GH/graphql.json" "$FAKE_GH/seq/1"
+world '[{"n":401,"draft":true,"sha":"beef","contexts":'"$CI_GREEN"',"labels":["hold"]}]'
+cp "$FAKE_GH/graphql.json" "$FAKE_GH/seq/2"
+world '[{"n":401,"draft":true,"sha":"cafe","contexts":'"$CI_GREEN"'}]'
+cp "$FAKE_GH/graphql.json" "$FAKE_GH/seq/3"
+world '[{"n":401,"draft":true,"sha":"dead","contexts":'"$CI_GREEN"',"labels":["hold"]}]'
+cp "$FAKE_GH/graphql.json" "$FAKE_GH/seq/4"
+loop 4
+check "a held draft's new head wakes the holder too" test "$(event_count 'WAKE 401 held head changed 0000000 -> beef')" == 1
+check "a hold that was taken off and put on again is a new hold: no change is claimed" test "$(event_count 'WAKE 401 held head changed')" == 1
+# the quiet time of a held pull request
+fresh0
+world '[{"n":402,"labels":["hold"],"comments":[{"body":"<!-- review:start --> Second review.","posted":30,"assoc":"CONTRIBUTOR"}]}]'
+shep --once
+now_is $((1800000000 + 46 * 60))
+shep --once
+now_is $((1800000000 + 47 * 60))
+shep --once
+check "a review start by an untrusted account does not stretch the wait to two hours" last_is "WAKE 402 (hold, no activity for 47 min)"
+now_is 1800000000
+fresh0
+world '[{"n":403,"labels":["hold"],"labelled":[["hold",60]],"comments":[{"body":"<!-- review:start --> Earlier review.","posted":100000}]}]'
+shep --once
+now_is $((1800000000 + 46 * 60))
+shep --once
+now_is $((1800000000 + 47 * 60))
+shep --once
+check "a review start from before this hold does not stretch the wait" last_is "WAKE 403 (hold, no activity for 47 min)"
+now_is 1800000000
+fresh0
+base=1800000000
+held404() { world '[{"n":404,"labels":["hold"],"comments":[{"body":"<!-- review:start --> Review.","posted":'"$((NOW - base + 30))"'}'"${1:+,$1}"']}]'; }
+held404
+shep --once
+now_is $((base + 125 * 60))
+held404
+shep --once
+check "a held live review is due after 120 quiet minutes: the wake waits for the next pass" last_is QUIET
+now_is $((base + 126 * 60))
+held404 '["Still looking at the generator output.",30]'
+shep --once
+check "a comment posted since cancels the due wake" last_is QUIET
+now_is $((base + 127 * 60))
+held404 '["Still looking at the generator output.",90]'
+shep --once
+check "and it stays quiet while the comments are recent" last_is QUIET
+fresh0
+world '[{"n":405,"labels":["hold"],"comments":[{"body":"<!-- review:start --> Review.","posted":30}]}]'
+shep --once
+for minutes in 50 51; do
+    now_is $((base + minutes * 60))
+    world '[{"n":405,"labels":["hold"],"more_comments":true,"comments":[["a later comment",'"$((minutes * 60))"']]}]'
+    shep --once
+    check "a review start that scrolled out of the comments read is remembered: quiet at $minutes minutes" last_is QUIET
+done
+now_is $((base + 121 * 60))
+shep --once
+now_is $((base + 122 * 60))
+shep --once
+check "and it wakes after the two hours" last_is "WAKE 405 (hold, no activity for 122 min)"
+now_is 1800000000
+
 
 if ((failures)); then
     echo "pr-shepherd: $failures check(s) failed"

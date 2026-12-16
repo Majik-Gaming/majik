@@ -73,14 +73,13 @@ revision and compares the bytes before any repair. If it fails, dispatch `status
 ## pr-refresh.sh: prepare, publish and merge-only (#6178)
 
 `--merge-only` gives the holder of a pull request a way to merge `main` in without acting on the queue. The watcher
-will use `--prepare`, `--publish` and `--discard` to keep polling during a draft refresh. The watcher integration lands
-in the second pull request for #6178.
+are used by the watcher to refresh a conflicted draft while it keeps polling (below).
 
 | Call | What it does |
 | --- | --- |
 | `--merge-only <PR>...` | The holder's merge, for a pull request held for review. Reads the pull request once; merges `main` in and pushes only when it is open, from this repository, based on `main`, not a protected branch, with no merge queue entry and auto-merge off. It never dequeues, sets auto-merge, re-runs or enqueues, and it is not refused by a red run. The push is refused unless the branch is still at the head that was read. `--dry-run` and `--no-regenerate` apply. Prints `REFRESHED`, `REGENERATED`, `NEEDS-AGENT` (source conflict, a failed generator or guard, a regression) or `SKIPPED` (with why) |
 | `--prepare <job> <PR> <branch> <head> <main>` | Merges the pinned `main` (a full SHA that is a commit of `main`) into the pinned `head` of `branch` (full SHA) in a throwaway worktree, regenerates as above and signs the merge commit, then stops: no push, no `gh`. The candidate is kept by the private ref `refs/pr-refresh-jobs/<job>` and a versioned result is written atomically to `<jobs dir>/<job>/result`. A branch that is not at `head` is `stale`. Prints `PREPARED <PR> (<kind>; <candidate>)`, `NEEDS-AGENT`, or `SKIPPED`. No CI result is asked for: a red or missing run on the head does not veto a merge that only brings `main` in |
-| `--publish <job> <PR> <branch> <head>` | Pushes the candidate of a prepared job once with an ordinary push. A pre-push guard checks that the remote still advertises `head` for exactly that branch, including when it was deleted or rewound. Publish validates the result, its age (`RESULT_MAX_AGE`, one hour by default) and the candidate's two parents. The caller revalidates current `main` before publishing and reconciles a failed or interrupted push from the next complete snapshot. Prints `REFRESHED <PR> (published <sha>)`, `REGENERATED <PR> (published <sha>)` or `SKIPPED` |
+| `--publish <job> <PR> <branch> <head> [<current main>]` | Pushes the candidate of a prepared job once with an ordinary push. A pre-push guard checks that the remote still advertises `head` for exactly that branch, including when it was deleted or rewound. Publish validates the result, its age (`RESULT_MAX_AGE`, one hour by default) and the candidate's two parents. With `<current main>` (a full SHA, as the caller read it) that is not the main the job was prepared against, it fetches `main` and refuses (`SKIPPED (main moved: ...)`) unless that commit is a commit of `main`, descends from the job's main and still merges with the candidate in text; an unchanged main costs no fetch. The caller revalidates its own snapshot before publishing and reconciles a failed or interrupted push from the next complete snapshot. Prints `REFRESHED <PR> (published <sha>)`, `REGENERATED <PR> (published <sha>)` or `SKIPPED` |
 | `--discard <job>` | After preparation has stopped, removes the job's refs, result and any abandoned worktree. Prints `DISCARDED <job>` or `SKIPPED` on cleanup failure |
 
 `--jobs-dir <dir>` (else `PR_REFRESH_JOBS`, else `pr-refresh-jobs` under the temporary folder) holds one folder per job. A job name
@@ -144,9 +143,23 @@ auto-merge off opts in); also one the queue dropped in the last 6 hours. Pull re
 numbers on the command line limit the pass to them. The holder handles refreshes and
 triage on a pull request labelled `hold`, even when it is named on the command line (on a draft the
 label changes nothing).
-The shepherd reports `HELD <number> conflicts with main; the holder refreshes` once per head
-commit. A loop tracks every pull request it has seen with `hold` and reports when it is merged or
+The shepherd reports `HELD <number> conflicts with main; the holder refreshes (head <sha7>, notify its reviewer now)` once per head
+commit, and `WAKE ... held head changed` when the head of a held pull request moves. A loop tracks every pull request it has seen with `hold` and reports when it is merged or
 closed, also after the label is gone; this alone never refreshes or labels it.
+
+**Drafts that conflict with main (#6178).** A draft whose head has stood 180 seconds (first seen by the watcher, for each
+head) and conflicts with `main` is refreshed by the watcher with `pr-refresh.sh --prepare`, then `--publish` on the next pass:
+one preparation is started for each pass, the draft waiting longest first, and the loop keeps polling while it runs.
+A retry goes behind drafts already waiting. Legacy refreshes wait while a draft refresh is active. The watcher never
+refreshes a draft that is from a fork, not based on `main`, has auto-merge set or a queue entry, has a live review (a trusted
+`review:start` newer than the newest conversion to draft), has the label `hold` or `needs-agent`, or whose labels or older
+comments were not all read; the builder is told once. Before it publishes, the head, the main commit and those conditions are read again
+from the newest poll. Prepare and publish verify that Git's effective destination matches the watched repository. A preparation
+that is out of date is discarded. A real source conflict wakes the builder (once per head),
+a refresh the watcher cannot do (a regeneration that gets worse) wakes it too, a failed one is tried three times, five minutes
+apart. A stopped loop waits for its preparation, which has a 45-minute wall-clock limit including builds and slot waits.
+It cleans up a timed-out preparation. The next loop revalidates any completed result before publishing.
+Until the first refresh it publishes, its `REFRESH` event says that it is the first (to be watched and recorded on #6178).
 
 ### One loop, and the events it writes
 
@@ -165,7 +178,8 @@ Each wake is appended as a line to `events`. The file rotates at 1 MiB and the p
 
 | Event line (after the UTC time) | Meaning, and what the session does |
 | --- | --- |
-| `WAKE <number> <reason>` | Labelled `needs-agent` now: start an agent. With `..., no activity for <m> min`: check its agent has stopped before replacing it. `draft conflicts with main after required checks passed`: tell its builder to refresh. `draft is green but client-contract is red`: read that log |
+| `WAKE <number> <reason>` | Labelled `needs-agent` now: start an agent. With `..., no activity for <m> min`: check its agent has stopped before replacing it. `draft conflicts with main in <files>: its builder resolves (head <sha7>, built by <provider>)`: a real conflict or a refresh the watcher cannot do; tell the builder, once for each head. `draft conflicts with main and the watcher does not refresh it (<why>)`: a draft the watcher leaves alone (fork, auto-merge, queue entry, live review, ...); its builder refreshes it. `held head changed <old> -> <new>, notify reviewer and review again`: a push to a held pull request, tell its reviewer. `draft is green but client-contract is red`: read that log |
+| `REFRESH <number> <what>` | Information only, nothing to do: a conflicted draft is `pending` (once per head and main), `draft refreshed <old> -> <new>, waiting for CI`, `draft refresh refused: <why>` or `draft refresh discarded: <why>`. The first refresh the watcher publishes says so, and is to be watched and recorded on Majik-Gaming/majik#6178 |
 | `ENQUEUED <number> approved head <sha> is green: enqueued[, hold removed]` | The queue command succeeded. Check the line for a failed label removal. Tracked PRs get a separate merge or closure event |
 | `NOT-ENQUEUED <number> <reason>` | Check the reason. Send changed heads or incomplete records to a reviewer, failed checks to the builder and conflicts to the holder. Investigate drops and exhausted retries. Once per head and reason |
 | `READY <number> <why>; route <who>; built by <provider>` | Start the reviewer the route names, on the other provider. When `<why>` is `draft is green`, `gh pr ready <number>` first |
