@@ -1,0 +1,4 @@
+card	line	proved by	text
+Off Balance	hash	010b03696aa5ad52	
+Off Balance	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W} Instant
+Off Balance	1	family:combat-restriction-this-turn(spell;Target creature can't attack or block this turn.)	Target creature can't attack or block this turn.

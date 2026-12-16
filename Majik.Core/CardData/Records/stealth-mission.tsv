@@ -1,0 +1,4 @@
+card	line	proved by	text
+Stealth Mission	hash	be1375f143fdc17c	
+Stealth Mission	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Sorcery
+Stealth Mission	1	family:combat-restriction-this-turn(beside;spell;Put two +1/+1 counters on target creature you control. That creature can't be blocked this turn.)	Put two +1/+1 counters on target creature you control. That creature can't be blocked this turn.

@@ -110,44 +110,6 @@ public static class DistortionStrikeFactory
     /// </summary>
     /// <param name="resolver">Target resolver supplied by the caller's
     /// <see cref="GameContext"/> (chosen target → live game object).</param>
-    public static SpellDefinition BuildSpellDefinition(Func<object, object> resolver)
-    {
-        ArgumentNullException.ThrowIfNull(resolver);
-
-        return new SpellDefinition(
-            Modes: Array.Empty<string>(),
-            HasVariableX: false,
-            TargetRequests: new[]
-            {
-                TargetRequest.For(TargetSpec.Creature()),
-            },
-            EffectFactory: chosen =>
-            {
-                var target = resolver(chosen.Targets[0][0]);
-                return new IEffect[]
-                {
-                    new Effect(
-                        "Distortion Strike: target creature gets +1/+0 until end of turn and can't be blocked this turn",
-                        () => ApplyToTarget(target)),
-                };
-            });
-    }
-
-    private static void ApplyToTarget(object target)
-    {
-        // CR 608.2b — both clauses apply only while the target is still a
-        // creature on the battlefield; otherwise the spell fizzles (no-op).
-        if (target is not Permanent creature || !creature.IsEffectivelyCreature()) return;
-        if (creature.Zone != ZoneType.Battlefield) return;
-        if (creature.ActiveEffects == null) return;
-
-        // CR 613.1g layer 7c — +1/+0; CR 514.2 — until end of turn.
-        creature.ActiveEffects.Register(
-            PtEffects.PumpUntilEndOfTurn(creature, PumpPower, PumpToughness));
-
-        // CR 509.1b — single-target "can't be blocked" restriction.
-        // expiresAtEndOfTurn defaults to true → "this turn" (CR 514.2).
-        creature.ActiveEffects.Register(
-            RuleEffects.Cant(CombatRestriction.CannotBeBlocked, creature));
-    }
+    public static SpellDefinition BuildSpellDefinition(Func<object, object> resolver) =>
+        CardText.Families.CombatRestrictionThisTurnFamily.BindFactorySpell(CardName, null, resolver);
 }

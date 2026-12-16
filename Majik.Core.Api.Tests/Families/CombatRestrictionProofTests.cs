@@ -33,6 +33,12 @@ namespace Majik.Core.Api.Tests.Families;
     "row:169f017279db", "row:3f270e40519f", "row:6cb3e2afc17b", "row:4aafe381ffef", "row:72cacb3fb164",
     "row:76f3209ab8f8", "row:4dcc38e331e1", "row:ba5f0575c61f", "row:d59adee8ba5d", "row:30d22cb2bc03",
     "row:f6de61e5ffca", "row:c6fd355340f3", "row:ecf0c20d15f2")]
+[CatalogOwner(6236,
+    "row:f438deb8a737", "row:11919ef17019", "row:fe2c52049fed", "row:703bf5360ea9", "row:c3b625f83dff",
+    "row:bbaaf56fc0db", "row:de089fa21291", "row:76297aab62bf", "row:7009e7af43d9", "row:653e5f22aee0",
+    "row:1e2461c74ab4", "row:0002100a4c01", "row:7ab4d9fa88d5", "row:1b0680afd725", "row:1091428677b7",
+    "row:6dfac0479740", "row:e7099c970ddf", "row:d925edc44303", "row:6680585a2907", "row:c16d6777cab2",
+    "row:07bd9bd4851d", "row:96a92d5176e6", "row:f2f8df92e05a")]
 public sealed partial class CombatRestrictionProofTests(ITestOutputHelper output)
 {
     private const string FamilyId = "line." + CombatRestrictionThisTurnFamily.FamilyName;
@@ -94,7 +100,7 @@ public sealed partial class CombatRestrictionProofTests(ITestOutputHelper output
         actual.Should().HaveCount(71);
         actual.Select(hit => hit.Card.Name).Should().OnlyHaveUniqueItems();
         var owned = CatalogOwnerAttribute.Discover([Family], [typeof(CombatRestrictionProofTests)]).Entries
-            .Select(e => e.Key).Where(key => key.StartsWith("row:", StringComparison.Ordinal));
+            .Select(e => e.Key).Where(key => key.StartsWith("row:", StringComparison.Ordinal) && !SpellRows.Contains(key));
         var rows = actual.SelectMany(hit => RowNormaliser.Rows(hit.Line, [hit.Card.Name]))
             .Select(row => "row:" + RowNormaliser.RowId(row.Row)).Distinct();
         rows.Should().BeEquivalentTo(owned, "every activated row of #6234, and only those rows, must be read");

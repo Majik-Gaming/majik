@@ -52,12 +52,10 @@ public sealed partial class CombatRestrictionProof : WholeLineProof<CombatRestri
         _ => throw new ArgumentException($"'{verb}' is not a printed verb of the family.", nameof(verb)),
     };
 
-    public override string PartitionOf(LineReading node) =>
-        node.Parameters.StartsWith(CombatRestrictionThisTurnFamily.AnimationPartition + ";", StringComparison.Ordinal)
-            ? CombatRestrictionThisTurnFamily.AnimationPartition : Partition;
+    public override string PartitionOf(LineReading node) => node.Parameters.Split(';', 2)[0];
 
     // A line that names its card is read on a card of that name (CR 201.5); the others on one with any name.
-    protected override CardEntity Host(LineReading node) => new()
+    protected override CardEntity Host(LineReading node) => SpellOrBeside(node) ? SpellOrBesideHost(node) : new()
     {
         Name = node.Self is null or "This creature" or WholeLineFamily.OwnName ? "Restriction fixture" : node.Self,
         TypeLine = PartitionOf(node) == CombatRestrictionThisTurnFamily.AnimationPartition ? "Artifact" : Subject(node) switch
@@ -81,6 +79,11 @@ public sealed partial class CombatRestrictionProof : WholeLineProof<CombatRestri
         if (PartitionOf(original) == CombatRestrictionThisTurnFamily.AnimationPartition)
         {
             await PlayAnimation(node, scene, omitLine);
+            return;
+        }
+        if (SpellOrBeside(original))
+        {
+            await PlaySpellOrBeside(node, scene, omitLine);
             return;
         }
         var builder = CardDefinition.Creature("Restriction fixture", "{1}", 1, 1);
@@ -122,6 +125,11 @@ public sealed partial class CombatRestrictionProof : WholeLineProof<CombatRestri
             CheckAnimation(scene);
             return;
         }
+        if (SpellOrBeside(original))
+        {
+            CheckSpellOrBeside(original, scene);
+            return;
+        }
         var expected = Restrictions(Verb(original));
         var subject = (Permanent)scene.Facts["subject"]!;
         var effects = scene.Game.Services.Effects;
@@ -140,6 +148,15 @@ public sealed partial class CombatRestrictionProof : WholeLineProof<CombatRestri
         {
             yield return node with { Parameters = node.Parameters.Replace("2/2", "3/3", StringComparison.Ordinal) };
             yield return node with { Parameters = node.Parameters.Replace("{U}{B}", "{1}{U}{B}", StringComparison.Ordinal) };
+            yield break;
+        }
+        if (SpellOrBeside(node))
+        {
+            yield return node with { Parameters = node.Parameters.Replace(" this turn.", " this combat.", StringComparison.Ordinal) };
+            var verb = node.Parameters.Contains("can't be blocked", StringComparison.Ordinal) ? "can't be blocked"
+                : node.Parameters.Contains("can't attack or block", StringComparison.Ordinal) ? "can't attack or block" : "can't block";
+            var other = verb == "can't be blocked" ? "can't block" : "can't be blocked";
+            yield return node with { Parameters = node.Parameters.Replace(verb, other, StringComparison.Ordinal) };
             yield break;
         }
         var parts = node.Parameters.Split(';');
