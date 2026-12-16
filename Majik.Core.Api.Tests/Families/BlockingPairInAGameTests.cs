@@ -31,11 +31,6 @@ public sealed class BlockingPairInAGameTests
 {
     public static readonly IReadOnlyDictionary<string, string> NotYet = new Dictionary<string, string>();
 
-    /// <summary>Whether these games play this line of the card. Brushfire Elemental's other line, landfall, is built only for a
-    /// card with a definition, which a line this family has no definition form for (the item's PR 2) refuses: the card
-    /// is not claimed until then, though its pair rule holds as built from its text (<see cref="EachPrintedFilterRefusesWhatItMatchesAndOnlyThat"/>).</summary>
-    public static bool Plays(CardEntity card, PrintedLine line) => card.Name != "Brushfire Elemental";
-
     private static Permanent Put(TestGame game, Player player, string name) => (Permanent)game.Place(player, name);
 
     private static BlockPlan Block(Permanent attacker, params Permanent[] blockers) =>

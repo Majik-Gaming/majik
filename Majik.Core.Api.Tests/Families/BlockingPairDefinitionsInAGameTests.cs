@@ -30,7 +30,7 @@ public sealed class BlockingPairDefinitionsInAGameTests
     [
         "Amrou Kithkin", "Bog Rats", "Brassclaw Orcs", "Fleet-Footed Monk", "Gibbering Hyenas", "Ironclaw Orcs",
         "Orcish Veteran", "Prowling Nightstalker", "Rampart Crawler", "Sacred Knight", "Stone Spirit", "Treetop Rangers",
-        "Treetop Scout",
+        "Treetop Scout", "Brushfire Elemental",
     ];
 
     private static Permanent Put(TestGame game, Player player, string name) => (Permanent)game.Place(player, name);
@@ -201,6 +201,22 @@ public sealed class BlockingPairDefinitionsInAGameTests
         Assert.True(BlockLegality.CanBlock(forkOrcs, (Permanent)second.CardMap[bears.InstanceId], out _));
         Assert.False(BlockLegality.CanBlock((Permanent)first.CardMap[orcs.InstanceId], (Permanent)first.CardMap[bears.InstanceId], out _));
         Assert.False(Allowed(game, bears, orcs));
+    }
+
+    // Both lines of Brushfire Elemental: the landfall pump changes its own power, not what the rule reads, which is the blocker's.
+    [Fact]
+    public async Task BrushfireElementalPumpedByLandfallStillCannotBeBlockedBySmallCreatures()
+    {
+        using var game = new TestGame();
+        var elemental = Put(game, game.Alice, "Brushfire Elemental");
+        var bears = Put(game, game.Bob, "Grizzly Bears");
+        var giant = Put(game, game.Bob, "Hill Giant");
+        await game.EnterAsync(game.Alice, "Forest");
+        await game.ResolveAsync();
+        Assert.Equal(3, elemental.GetEffectivePower());
+        Assert.Equal(1, ForbiddingRules(game));
+        Assert.False(Allowed(game, elemental, bears));
+        Assert.True(Allowed(game, elemental, giant));
     }
 
     // Both lines of Orcish Veteran in one combat: first strike is a combat keyword and makes no illegal block legal.
