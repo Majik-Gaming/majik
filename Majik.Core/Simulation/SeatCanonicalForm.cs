@@ -54,8 +54,8 @@ internal sealed class SeatCanonicalForm
     private readonly long _base;
     private readonly long _setUp;
 
-    private readonly HashSet<object> _seen = new(1024, ReferenceEqualityComparer.Instance);
-    private readonly List<(object Object, Shape Shape)> _found = new(1024);
+    private readonly HashSet<object> _seen;
+    private readonly List<(object Object, Shape Shape)> _found;
     private readonly List<(object Object, Shape Shape)> _toWrite = new(512);
     private readonly List<Card> _cards = [];
     private readonly List<(TriggeredAbility Ability, Card Card, int Slot)> _slots = [];
@@ -88,6 +88,13 @@ internal sealed class SeatCanonicalForm
     {
         _game = game;
         _names = names;
+        // Sized for the cards it holds, so that a large board does not grow the two twice over.
+        var cards = 0;
+        foreach (var player in game.Players)
+        foreach (var zone in GameStateCloner.ZoneTypes)
+            cards += player.Zones.GetZone(zone).CardsView.Count;
+        _seen = new(1024 + 16 * cards, ReferenceEqualityComparer.Instance);
+        _found = new(1024 + 16 * cards);
         _base = (clockNow / ClockSpan + 1) * ClockSpan;
         _setUp = game.SetUpEnds;
     }

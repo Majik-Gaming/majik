@@ -300,6 +300,30 @@ public sealed class SeatCanonicalFormTests
         public void Hear(StackObjectResolvedEvent e) { }
     }
 
+    // CR 401.2 — a card's place in the deck list says where it started in the library.
+    [Fact]
+    public async Task NoPlaceInADeckListIsKept()
+    {
+        using var live = await Position("board");
+        var (game, state) = Copy(live);
+        game.ReplayInstances.Snapshot().Should().NotBeEmpty();
+
+        SeatCanonicalForm.Apply(game);
+
+        game.ReplayInstances.Snapshot().Should().BeEmpty();
+        foreach (var player in state.Players)
+        {
+            var dealt = Enumerable.Range(0, player.DealtDeck.Count).Select(i => player.DealtDeck[i]).ToArray();
+            dealt.Should().NotBeEmpty();
+            // What a card prints orders the list, then what it is called now.
+            dealt.Should().Equal(dealt.OrderBy(card => card.IsLand).ThenBy(card => card.ManaValue)
+                .ThenBy(card => string.Join(",", card.Subtypes.Select(type => ((int)type).ToString("D5"))),
+                    StringComparer.Ordinal)
+                .ThenBy(card => card.Id));
+            player.DealtDeck.IndexOf(dealt[0].Id).Should().Be(0);
+        }
+    }
+
     [Fact]
     public void AGameThatIsNotACopy_IsNotRenamed()
     {
