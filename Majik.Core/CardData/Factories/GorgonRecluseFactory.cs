@@ -125,7 +125,7 @@ public static class GorgonRecluseFactory
             {
                 // CR 603.7 — a delayed triggered ability for the next end of combat step.
                 if (ResolvingGame.Triggers(rc, triggers) is { } inPlay
-                    && rc.TriggeringObject?.Card is Permanent thatCreature)
+                    && rc.TriggeringObject is { } thatCreature)
                     EndOfCombat.Do($"{CardName}: destroy that creature", abilitySource, rc.You(abilitySource)!,
                         inPlay, thatCreature, Fx.MoveToGraveyardAsync);
             });

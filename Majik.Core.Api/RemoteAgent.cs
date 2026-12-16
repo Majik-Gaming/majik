@@ -1567,7 +1567,7 @@ public sealed class RemoteAgent : IPlayerAgent, Majik.Core.Decisions.ILibraryPic
         var sourceCard = trigger.Source as ICard;
         var hidden = StateSnapshotter.IsFaceDownTo(sourceCard, _player);
         var sourceName = hidden ? StateSnapshotter.DisplayName(sourceCard, _player) : sourceCard?.Name ?? "";
-        var text = hidden ? "triggered ability" : StateSnapshotter.DescribeMonarchTrigger(trigger)
+        var text = hidden ? "triggered ability" : StateSnapshotter.DescribeRulesTrigger(trigger)
             ?? EventPayloadBuilder.TriggerText(trigger);
         return new TriggerOptionDto(entryId,
             sourceCard is null ? null : StateSnapshotter.IdFor(sourceCard, _player), sourceName, text)

@@ -1,3 +1,4 @@
+using Majik.Core.Abilities;
 using Majik.Core.Zones;
 
 namespace Majik.Core.Cards;
@@ -46,6 +47,10 @@ public sealed class TrackedObject
     /// <summary>The object <paramref name="card"/> is now. Null for no card.</summary>
     public static TrackedObject? Of(ICard? card) =>
         card is Card c ? new TrackedObject(c, awaitsTheBattlefield: false) : null;
+
+    /// <summary>The object a firing named, even if its card has since changed zones (CR 400.7).</summary>
+    internal static TrackedObject Of(TriggeringObject named) =>
+        new(named.Card, awaitsTheBattlefield: false) { _object = named.Object, _taken = true };
 
     /// <summary>
     /// CR 400.7a / 611.2 — the permanent <paramref name="card"/> becomes when
