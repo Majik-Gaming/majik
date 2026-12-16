@@ -93,12 +93,13 @@ public sealed class PutCountersOnTargetWriterTests
         write.Should().Throw<NotSupportedException>();
     }
 
+    // #6296 — a trigger that is not the creature's own is the triggered frame's to write, and exactly one writer takes it.
     [Fact]
-    public void AnotherTrigger_HasNoWriter()
+    public void AnotherTrigger_IsWrittenAsTheTriggeredFrame()
     {
-        var write = () => DefinitionSource.Write(Hand(Put(1, when: new TriggerDef.LandEntersUnderYourControl())));
+        var source = DefinitionSource.Write(Hand(Put(1, when: new TriggerDef.LandEntersUnderYourControl())));
 
-        write.Should().Throw<NotSupportedException>();
+        source.Should().Contain("new TriggerDef.LandEntersUnderYourControl()");
     }
 
     [Fact]

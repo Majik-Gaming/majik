@@ -17,7 +17,7 @@ public sealed partial class TriggeredLineFamily : IAbilitySourceWriter
         {
             return FrameOf(Render(frame), Host(SelfOfFrame(frame))) == frame;
         }
-        catch (InvalidOperationException)
+        catch (Exception e) when (e is InvalidOperationException or ArgumentOutOfRangeException)
         {
             return false;
         }

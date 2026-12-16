@@ -48,7 +48,9 @@ public sealed class PutCountersOnTargetFamily : WholeLineFamily, IAbilitySourceW
     // Keep the common binder and catalog misses out of the grammar.
     internal static bool MayRead(string text) =>
         text.Contains(Put, StringComparison.Ordinal) && text.Contains("target ", StringComparison.Ordinal)
-        && text.Contains("When", StringComparison.Ordinal);
+        && text.Contains("When", StringComparison.Ordinal)
+        && (text.Contains("enters", StringComparison.Ordinal) || text.Contains("dies", StringComparison.Ordinal)
+            || text.Contains("attacks", StringComparison.Ordinal));
 
     protected override LineReading? ReadLine(string text, CardEntity? card)
     {
