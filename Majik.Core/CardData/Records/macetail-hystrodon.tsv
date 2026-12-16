@@ -1,0 +1,5 @@
+card	line	proved by	text
+Macetail Hystrodon	hash	0d2a59e85ddb30e7	
+Macetail Hystrodon	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{6}{R} Creature — Beast 4/4
+Macetail Hystrodon	1	family:combat-keyword(first strike;haste)	First strike, haste
+Macetail Hystrodon	2	family:cycling({3})	Cycling {3}

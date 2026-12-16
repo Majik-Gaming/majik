@@ -1,0 +1,4 @@
+card	line	proved by	text
+Sandbar Serpent	hash	03892ac9c200d601	
+Sandbar Serpent	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{U} Creature — Serpent 3/4
+Sandbar Serpent	1	family:cycling({2})	Cycling {2}
