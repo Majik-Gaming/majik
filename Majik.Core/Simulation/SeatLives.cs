@@ -33,6 +33,7 @@ internal sealed class SeatLives
     // The last record the seat has of each thread, and of each card.
     private readonly Dictionary<ObjectRef, ObjectSnapshot> _lastOfThread = [];
     private readonly Dictionary<Guid, ObjectSnapshot> _lastOfCard = [];
+    private readonly Dictionary<ObjectRef, int> _left = [];
 
     internal SeatLives(IReadOnlyList<Player> players, Player viewer, Predicate<Card> conceals)
     {
@@ -55,6 +56,7 @@ internal sealed class SeatLives
         foreach (var past in memory.All)
         {
             if (!Knows(past)) continue;
+            _left[past.Ref] = _left.Count;
             _lastOfThread[ThreadOf(past.Ref)] = past;
             if (!IsNow(past.Ref)) _lastOfCard[past.Ref.CardId] = past;
         }
@@ -88,6 +90,10 @@ internal sealed class SeatLives
     internal bool IsNow(ObjectRef one) =>
         _now.TryGetValue(one.CardId, out var now) && !now.Hidden && ThreadOf(one) is var thread
         && (thread == ThreadOf(now.Object) || !now.Concealed && !_lastOfThread.ContainsKey(thread));
+
+    /// <summary>The place of <paramref name="one"/> among the objects the seat has a record of, in the order they
+    /// left.</summary>
+    internal int? LeftAs(ObjectRef one) => _left.TryGetValue(one, out var at) ? at : null;
 
     /// <summary>The last record the seat has of the card <paramref name="one"/> was.</summary>
     internal ObjectSnapshot? LastOf(ObjectRef one) => _lastOfThread.GetValueOrDefault(ThreadOf(one));

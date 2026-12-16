@@ -113,6 +113,55 @@ public sealed class SeatForksInPlayedGamesTests
         }
     }
 
+    /// <summary>
+    /// CR 400.2, 401.2 — one game over two sets of decks, which differ in the cards that stay in the libraries: every
+    /// seat's fork is the same at each decision, whatever building those cards did to the game's ids and clock.
+    /// </summary>
+    [Theory]
+    [InlineData(11, 2)]
+    [InlineData(12, 2)]
+    [InlineData(13, 3)]
+    [InlineData(14, 4)]
+    public async Task TheCardsNobodyDrewAreInNoFieldOfAFork(int seed, int seats)
+    {
+        // No card here looks through a library: what is found there would be another game.
+        string[] decks = [Decks[0].Replace("Wood Elves", "Elvish Visionary"), Decks[1]];
+        string[] others = ["Wurmcoil Engine", "Rest in Peace", "Cloud Key", "Leyline of the Void", "Emperor of Bones", "Plains",
+            "Glasspool Mimic // Glasspool Shore", "Bonesplitter", "Orcish Bowmasters", "Stinkweed Imp"];
+        var played = Enumerable.Range(0, seats).Select(i => decks[i % 2].Split(',')).ToArray();
+
+        var (forks, undrawn) = await PlayAsync(played);
+        var i = 0;
+        var changed = played.Select((deck, seat) => deck.Select((name, at) => undrawn[seat][at] ? others[i++ % others.Length] : name).ToArray()).ToArray();
+        Assert.True(i >= seats * 4, $"only {i} cards were never drawn");
+        var (again, _) = await PlayAsync(changed);
+
+        Assert.Equal(forks.Count, again.Count);
+        for (var at = 0; at < forks.Count; at++) Same(forks[at], again[at], $"decision {at} of {forks.Count}");
+        var made = forks.Count(text => text.Contains('\n'));
+        Assert.True(made >= 20, $"only {made} of {forks.Count} forks were made");
+
+        async Task<(List<string> Forks, bool[][] Undrawn)> PlayAsync(string[][] with)
+        {
+            using var ids = DeterministicIdScope.Push(new DeterministicIdSource(seed));
+            using var game = new TestGame(alice: new(Deck: with[0]), bob: new(Deck: with[1]),
+                carol: seats > 2 ? new(Deck: with[2]) : null, dave: seats > 3 ? new(Deck: with[3]) : null, seed: seed);
+            var start = game.Players.Select(p => p.Zones.Library.CardsView.Select(card => (Card: (Card)card, Moves: ((Card)card).Ref.Incarnation)).ToArray()).ToArray();
+            var read = new List<string>();
+            var asked = 0;
+            foreach (var player in game.Players)
+                game.SetAgent(player, Watched.Of(new HeuristicBotAgent(), () =>
+                {
+                    if (asked++ % 7 != 0 || read.Count >= 60) return Task.CompletedTask;
+                    for (var viewer = 0; viewer < seats; viewer++)
+                        read.Add(SeatForkReadout.OfAFork(game, viewer, _ => "Elvish Mystic", out _));
+                    return Task.CompletedTask;
+                }));
+            await game.PlayFromStartAsync(turns: 8);
+            return (read, [.. start.Select(cards => cards.Select(c => c.Card.Zone == ZoneType.Library && c.Card.Ref.Incarnation == c.Moves).ToArray())]);
+        }
+    }
+
     private static SeatForkPlan Plan(Majik.Core.Game.Game game, Player viewer)
     {
         string[] prints = ["Forest", "Elvish Mystic", "Mountain", "Lightning Bolt", "Orcish Bowmasters"];

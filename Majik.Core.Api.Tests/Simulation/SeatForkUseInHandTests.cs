@@ -36,6 +36,16 @@ public sealed class SeatForkUseInHandTests
     public Task WhatWasOfferedFromAHandIsNotInTheFork(int part, ZoneType? to) =>
         CompareAsync(part, cards => OfferedAsync(cards, offered: false, to), cards => OfferedAsync(cards, offered: true, to));
 
+    /// <summary>In what order the game built the cards, which is the order of their owner's deck list, is not known:
+    /// only the order in which they were seen is.</summary>
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    [InlineData(2)]
+    [InlineData(3)]
+    public Task TheOrderInWhichCardsWereBuiltIsNotInTheFork(int part) =>
+        CompareAsync(part, cards => Task.FromResult(Build(cards, backwards: false)), cards => Task.FromResult(Build(cards, backwards: true)));
+
     /// <summary>Which card it is that the seat cannot see.</summary>
     [Theory]
     [InlineData(0, Hidden.Hand)]
@@ -74,10 +84,24 @@ public sealed class SeatForkUseInHandTests
         {
             var difference = SeatForkReadout.Difference(await one(cards), await other(cards));
             if (difference.Length == 0) return;
-            if (cards.Length == 1) leaks.Add($"{cards[0]}: {difference}");
-            else
+            var leaked = leaks.Count;
+            if (cards.Length > 1)
                 foreach (var card in cards) await CompareTheseAsync([card]);
+            if (leaks.Count == leaked) leaks.Add($"{string.Join(", ", cards)}: {difference}");
         }
+    }
+
+    private static string Build(string[] cards, bool backwards)
+    {
+        using var ids = DeterministicIdScope.Push(new DeterministicIdSource(7));
+        using var game = new TestGame(bob: new(Deck: backwards ? [.. cards.Reverse()] : cards));
+        var built = game.Bob.Zones.Library.CardsView.ToArray();
+        if (backwards) Array.Reverse(built);
+        ((Zone)game.Bob.Zones.Library).HoldAgain(built);
+        using var scope = game.Game.EnterScope();
+        foreach (var card in built)
+            game.Services.Zones.MoveCard(card, ZoneType.Library, card is Permanent ? ZoneType.Battlefield : ZoneType.Graveyard, game.Bob);
+        return Read(game);
     }
 
     private static string Hide(string[] cards, Hidden where)

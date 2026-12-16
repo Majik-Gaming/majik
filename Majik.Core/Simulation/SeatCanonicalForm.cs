@@ -352,6 +352,9 @@ internal sealed class SeatCanonicalForm
             if (t == typeof(Guid) || t == typeof(ObjectRef) || t == typeof(Timestamp) || t == typeof(DateTime)) return false;
             if (PlainBases.Any(b => b.IsAssignableFrom(t)) || IsComparer(t) || IsGeneric(t, typeof(ConditionalWeakTable<,>))) return true;
             if (t.IsArray) return IsPlain(t.GetElementType()!, judging);
+            // By what it is a collection of: the nodes of an immutable map are the runtime's, and hold it all.
+            if (t.IsGenericType && t.Namespace?.StartsWith("System", StringComparison.Ordinal) == true && typeof(IEnumerable).IsAssignableFrom(t)
+                && !t.GetGenericArguments().All(argument => IsPlain(argument, judging))) return false;
             if (t.Namespace?.StartsWith("System", StringComparison.Ordinal) == true && !IsWalkedSystemType(t)) return !t.IsInterface && t != typeof(object) && !t.IsAbstract;
             // Open to a subclass: judged by what it holds at run time.
             if (t.IsInterface || !t.IsSealed && !t.IsValueType) return false;
@@ -711,7 +714,7 @@ internal sealed class SeatCanonicalForm
 
         private static IEnumerable<KeyValuePair<TKey, TValue>> Entries(object o, SeatCanonicalForm form)
         {
-            foreach (var (key, value) in form.Ordered((ImmutableDictionary<TKey, TValue>)o, pair => pair.Key))
+            foreach (var (key, value) in form.Ordered((ImmutableDictionary<TKey, TValue>)o, pair => pair.Key, toldApart: true))
             {
                 var (one, held) = (key, value);
                 if (Of<TKey>.Step is { } name) name(ref one, form);
@@ -721,18 +724,27 @@ internal sealed class SeatCanonicalForm
         }
     }
 
-    // By the names already given. What has none yet is told apart by nothing else in the copy, so the order
-    // among those does not matter.
-    private IEnumerable<T> Ordered<T, TKey>(IEnumerable<T> items, Func<T, TKey> key) =>
-        items.Select(item => (Item: item, Key: KnownName(key(item)))).OrderBy(pair => pair.Key).Select(pair => pair.Item);
+    // By the names already given, then by when all saw the object leave. What has neither is told apart by nothing
+    // else in the copy; where what is kept with it would tell it apart, the order it is read in would be the order
+    // of the game's own ids, so there is no copy.
+    private T[] Ordered<T, TKey>(IEnumerable<T> items, Func<T, TKey> key, bool toldApart = false)
+    {
+        var named = items.Select(item => (Item: item, Key: KnownName(key(item)))).OrderBy(pair => pair.Key).ToArray();
+        if (toldApart)
+            for (var i = 1; i < named.Length; i++)
+                if (named[i].Key is { Item1: 2 } same && same == named[i - 1].Key)
+                    throw new SeatForkRefusedException(SeatForkRefusal.ReferenceType, "Two objects are told apart by their ids alone.");
+        return Array.ConvertAll(named, pair => pair.Item);
+    }
 
     private (int, Guid, int) KnownName(object? value) => value switch
     {
         ObjectRef one when _source.HandedOut(one.CardId) => (0, one.CardId, one.Incarnation),
         ObjectRef one when _lives.ThreadOf(one) is var first => _threads.TryGetValue(first, out var name)
-            ? (0, name, one.Incarnation - first.Incarnation) : (1, default, one.Incarnation - first.Incarnation),
-        Guid id => _ids.TryGetValue(id, out var name) ? (0, name, 0) : (1, default, 0),
+            ? (0, name, one.Incarnation - first.Incarnation)
+            : _lives.LeftAs(one) is { } left ? (1, default, left) : (2, default, one.Incarnation - first.Incarnation),
+        Guid id => _ids.TryGetValue(id, out var name) ? (0, name, 0) : (2, default, 0),
         Card card => (0, NameOf(card.Ref).CardId, 0),
-        _ => (2, default, 0),
+        _ => (3, default, 0),
     };
 }

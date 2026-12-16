@@ -33,7 +33,9 @@ namespace Majik.Core.Abilities;
 /// </summary>
 public class TriggerManager
 {
-    private readonly HashSet<ITriggeredAbility> _abilities = new();
+    // Each with how many were registered before it: a set that has lost some does not keep its order.
+    private readonly Dictionary<ITriggeredAbility, int> _abilities = new();
+    private int _registrations;
     private readonly HashSet<ITriggeredAbility> _lookBack = new();
     private ITriggeredAbility[]? _lookBackSnapshot;
 
@@ -112,7 +114,7 @@ public class TriggerManager
     public int PendingCount => _pending.Count;
 
     /// <summary>The abilities registered now, in the order they are matched.</summary>
-    internal IReadOnlyCollection<ITriggeredAbility> Registered => _abilities;
+    internal IReadOnlyCollection<ITriggeredAbility> Registered => _abilities.Keys;
 
     /// <summary>
     /// #5823 — the triggered abilities in force here are in force in
@@ -139,11 +141,12 @@ public class TriggerManager
             // needed (Card.RebindBehaviourWhenNeeded). What is registered for it is carried below.
             // That a concealed card has a trigger is its own print's: its substitute was bound as it
             // was built, if the assigned print has one (CR 400.2, 708.2a).
-            foreach (var card in _boundCards)
+            foreach (var card in seat?.InOrder(_boundCards, card => card) ?? _boundCards)
                 if (seat?.Conceals(card) != true && cards.TryGetValue(card.InstanceId, out var mine)) copy._boundCards.Add(mine);
         }
 
-        foreach (var ability in _abilities)
+        foreach (var ability in seat?.InOrder(_abilities.OrderBy(entry => entry.Value).Select(entry => entry.Key), entry => entry.Source)
+            ?? _abilities.Keys)
         {
             if (wiring.Contains(ability)
                 || (seat is null && ability is DelayedTriggeredAbility) || ability is TriggeredManaAbility { ExpiresAtCleanup: true }
@@ -163,11 +166,11 @@ public class TriggerManager
         // One that has triggered and is not carried that way leaves no stamp of its source on the
         // copy's ability for a later firing to take.
         foreach (var waiting in _pending)
-            if (waiting is TriggeredAbility firing && !CarriedAsRegistered(firing) && _abilities.Contains(firing)
+            if (waiting is TriggeredAbility firing && !CarriedAsRegistered(firing) && _abilities.ContainsKey(firing)
                 && (seat is null ? rebinder.Rebind(firing) : rebinder.Held(firing)) is TriggeredAbility standing)
                 standing.ForgetQueuedFirings();
         foreach (var waiting in _announcing)
-            if (waiting is TriggeredAbility firing && _abilities.Contains(firing)
+            if (waiting is TriggeredAbility firing && _abilities.ContainsKey(firing)
                 && (seat is null ? rebinder.Rebind(firing) : rebinder.Held(firing)) is TriggeredAbility standing)
                 standing.ForgetQueuedFirings();
     }
@@ -295,7 +298,7 @@ public class TriggerManager
     internal Action<IEnumerable<ICard>> RememberForReversal()
     {
         var waiting = _pending.ToList();
-        var delayed = _abilities.OfType<DelayedTriggeredAbility>().ToList();
+        var delayed = _abilities.Keys.OfType<DelayedTriggeredAbility>().ToList();
         return restored =>
         {
             // A player who left meanwhile took theirs out (CR 800.4d); the order of the rest stands.
@@ -310,13 +313,14 @@ public class TriggerManager
         };
     }
 
-    public bool IsRegistered(ITriggeredAbility ability) => _abilities.Contains(ability);
+    public bool IsRegistered(ITriggeredAbility ability) => _abilities.ContainsKey(ability);
 
     /// <summary>Add to the registered set, marking the snapshot dirty if membership changed.</summary>
     private void AddAbility(ITriggeredAbility ability)
     {
         var timing = ability.Condition.ZoneTiming;
-        if (!_abilities.Add(ability)) return;
+        if (!_abilities.TryAdd(ability, _registrations)) return;
+        _registrations++;
         _abilitiesDirty = true;
         if (timing == ZoneTriggerTiming.LookBack && _lookBack.Add(ability)) _lookBackSnapshot = null;
         if (ability.Condition is IAbilityTriggeredCondition) _onAnotherTriggering++;
@@ -345,7 +349,7 @@ public class TriggerManager
         {
             _abilitiesSnapshot = _abilities.Count == 0
                 ? Array.Empty<ITriggeredAbility>()
-                : _abilities.ToArray();
+                : [.. _abilities.Keys];
             _tappedMana = _abilitiesSnapshot.OfType<TappedForManaAbility>().ToArray();
             _addedMana = _abilitiesSnapshot.OfType<ManaAddedAbility>().ToArray();
             _abilitiesDirty = false;
@@ -395,13 +399,13 @@ public class TriggerManager
     /// </summary>
     public void ExpireTurnScopedDelayedTriggers()
     {
-        foreach (var ability in _abilities.OfType<DelayedTriggeredAbility>()
+        foreach (var ability in _abilities.Keys.OfType<DelayedTriggeredAbility>()
             .Where(a => a.ExpiresAtCleanup).ToList())
         {
             RemoveAbility(ability);
         }
 
-        foreach (var ability in _abilities.OfType<TriggeredManaAbility>().Where(a => a.ExpiresAtCleanup).ToList())
+        foreach (var ability in _abilities.Keys.OfType<TriggeredManaAbility>().Where(a => a.ExpiresAtCleanup).ToList())
             RemoveAbility(ability);
 
         _pending.RemoveAll(t => t is RepeatingDelayedTriggeredAbility { ExpiresAtCleanup: true });
@@ -473,7 +477,7 @@ public class TriggerManager
         _pending.RemoveAll(t => ReferenceEquals(t.Controller, player));
         // Not _atOnceAfterResolution: the end of an "until" duration (CR 610.3)
         // is not an ability put on the stack, and it ends whoever has left.
-        foreach (var delayed in _abilities.Where(a => a is DelayedTriggeredAbility
+        foreach (var delayed in _abilities.Keys.Where(a => a is DelayedTriggeredAbility
             or TriggeredManaAbility { ExpiresAtCleanup: true }).Where(a => ReferenceEquals(a.Controller, player)).ToList())
         {
             RemoveAbility(delayed);
@@ -483,7 +487,7 @@ public class TriggerManager
     /// <summary>The abilities that have triggered and are not on the stack yet,
     /// and the delayed ones still to trigger.</summary>
     internal IEnumerable<ITriggeredAbility> WaitingOrDelayed =>
-        _pending.Concat(_abilities.Where(a => a is DelayedTriggeredAbility or TriggeredManaAbility { ExpiresAtCleanup: true }));
+        _pending.Concat(_abilities.Keys.Where(a => a is DelayedTriggeredAbility or TriggeredManaAbility { ExpiresAtCleanup: true }));
 
     private readonly Queue<IReadOnlyList<Primitives.DepartureHold>> _returns = new();
     internal Func<Player, GameContext>? ReturnView { get; set; }

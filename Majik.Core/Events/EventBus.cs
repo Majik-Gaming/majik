@@ -186,11 +186,12 @@ public class EventBus : IEventBus
             var owners = _origins?.GetValueOrDefault((type, async));
             List<Cards.Card?>? copiedOwners = null;
             List<Delegate>? list = null;
-            for (var i = 0; i < handlers.Count; i++)
+            Cards.Card? OwnerAt(int i) => owners is not null && i < owners.Count ? owners[i] : null;
+            foreach (var i in seat?.InOrder(Enumerable.Range(0, handlers.Count), i => OwnerAt(i)) ?? Enumerable.Range(0, handlers.Count))
             {
                 var handler = handlers[i];
                 if (wiring.Contains(handler) || handler.Method.Module.Assembly != typeof(EventBus).Assembly) continue;
-                var owner = owners is not null && i < owners.Count ? owners[i] : null;
+                var owner = OwnerAt(i);
                 if (seat?.Conceals(owner) == true) continue;
                 if (list is null)
                 {

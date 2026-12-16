@@ -101,6 +101,34 @@ internal sealed class SeatFork
         zone == ZoneType.Hand && cards.Any(card => Replaces((Card)card)) && cards.Any(card => !Replaces((Card)card))
             ? [.. cards.OrderBy(card => Replaces((Card)card))] : cards;
 
+    /// <summary>
+    /// What a store of the game holds, in the order the copy's store has it: by the card it belongs to, in the order
+    /// the seat sees the cards, each card's in the order they are given; then what belongs to none it can place. The
+    /// game registers most when it builds a card, which is the order of a deck list and of the cards nobody has
+    /// seen (CR 400.2).
+    /// </summary>
+    internal IEnumerable<T> InOrder<T>(IEnumerable<T> entries, Func<T, object?> owner)
+    {
+        var order = _order ??= SeenOrder();
+        return entries.OrderBy(entry => owner(entry) is Card card && order.TryGetValue(card, out var at) ? at : int.MaxValue);
+    }
+
+    private Dictionary<Card, int>? _order;
+
+    private Dictionary<Card, int> SeenOrder()
+    {
+        Dictionary<Card, int> order = new(ReferenceEqualityComparer.Instance);
+        foreach (var player in _players)
+        foreach (var zone in GameStateCloner.ZoneTypes)
+        foreach (Card card in InOrder(player.Zones.GetZone(zone).CardsView, zone))
+        {
+            if (HidesWhich(card)) continue;
+            order.Add(card, order.Count);
+            if (ZoneService.StandsFor(card) is Card physical) order.TryAdd(physical, order.Count);
+        }
+        return order;
+    }
+
     /// <summary>The copy's card for <paramref name="live"/> as the object <paramref name="life"/>; as what it most
     /// likely is meant as when the holder does not say: the card as it is now when the seat can place it, what it
     /// was when all saw it if it is face down since.</summary>

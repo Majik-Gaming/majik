@@ -67,7 +67,7 @@ public sealed class SeatForkNoninterferenceTests
     public void HiddenRegistrationsLeaveNoCapacityOrCacheTrace()
     {
         var baseline = Read("Forest");
-        foreach (var name in new[] { "Orcish Bowmasters", "Stinkweed Imp", "Bloodsoaked Champion" })
+        foreach (var name in new[] { "Orcish Bowmasters", "Stinkweed Imp", "Bloodsoaked Champion", "Wurmcoil Engine" })
             AssertSame(baseline, Read(name), name);
 
         static string Read(string name)

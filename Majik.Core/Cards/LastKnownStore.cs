@@ -97,7 +97,17 @@ internal sealed class LastKnownStore
         var made = _snapshots.Keys
             .Where(r => r.CardId == present.CardId && r.Incarnation >= present.Incarnation)
             .ToList();
-        foreach (var reference in made) _snapshots.Remove(reference);
+        if (made.Count > 0) Drop(made.Contains);
+    }
+
+    // What is left keeps the order it came in, and what comes next comes after it: a place that becomes free would
+    // be taken first.
+    private void Drop(Predicate<ObjectRef> dropped)
+    {
+        var kept = _snapshots.Where(pair => !dropped(pair.Key)).ToArray();
+        if (kept.Length == _snapshots.Count) return;
+        _snapshots.Clear();
+        foreach (var (reference, snapshot) in kept) _snapshots.Add(reference, snapshot);
     }
 
     /// <summary>CR 732.1 — a reversed attempt to cast left no object behind.</summary>
@@ -110,7 +120,7 @@ internal sealed class LastKnownStore
     /// <summary>Drop every record whose object is not in <paramref name="held"/>.</summary>
     public void KeepOnly(IReadOnlySet<ObjectRef> held)
     {
-        foreach (var reference in _snapshots.Keys.Where(r => !held.Contains(r)).ToList()) _snapshots.Remove(reference);
+        Drop(reference => !held.Contains(reference));
         Forget(_latestPermanent);
         Forget(_latestCast);
 

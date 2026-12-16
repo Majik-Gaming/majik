@@ -212,14 +212,13 @@ public sealed class ReplacementBus
             copy._effects.EnsureCapacity(copy._effects.Count + _effects.Count);
             if (_madeFor.Count > 0) copy._madeFor.EnsureCapacity(copy._madeFor.Count + _madeFor.Count);
         }
-        for (var i = 0; i < _effects.Count; i++)
+        foreach (var effect in seat?.InOrder(_effects, OwnerOf) ?? _effects)
         {
-            var effect = _effects[i];
             if (wiring?.Contains(effect) == true
                 // CR 400.2 — what waits on a card the seat cannot see, and the game's own rules, which are there
                 // once a card that needs them was built: the seat's copy has those rules always (StandingRegistrations).
                 || seat is not null && (IsOfTheGame(effect)
-                    || seat.Conceals(effect is Definitions.IFaceReplacement { Source: Cards.Card face } ? face : _madeFor.GetValueOrDefault(effect))))
+                    || seat.Conceals(OwnerOf(effect))))
                 continue;
             var made = rebinder.Rebind(effect)!;
             copy._effects.Add(made);
@@ -235,6 +234,10 @@ public sealed class ReplacementBus
                 .Select(item => new Spent(rebinder.Rebind(item.Effect)!,
                 item.Recorded, (Cards.Card?)rebinder.Rebind(item.Card))).ToList();
     }
+
+    private Cards.Card? OwnerOf(object effect) =>
+        effect is Definitions.IFaceReplacement { Source: Cards.Card face } ? face
+            : _staticOf.GetValueOrDefault(effect) ?? _madeFor.GetValueOrDefault(effect);
 
     /// <summary>CR 732.1 — while a cost is being paid, the "the next time" effects it used up
     /// (<see cref="Resume"/>); null otherwise.</summary>
