@@ -85,10 +85,10 @@ On Windows, either wrapper runs a `.sh` command with Git Bash and returns the sc
 A run that starts no `testhost` (the `pr-shepherd` and `pr-refresh` suites, script self-tests) takes `--light` (#6286). Light slots are a second class with their own count (4; `-Slots` or `MAJIK_TEST_SLOTS_LIGHT`), so a light run never leaves fewer slots for `dotnet test`, and both wrappers share them as they share the normal ones. The limit of 3 test runs is unchanged, and `--light` does not get round it:
 
 - the wrapper refuses it (exit 2) for `dotnet test`, `dotnet vstest`, a `VSTest` build target and a shell handed one of those as text;
-- a `--light` run in which a `testhost` appears outside a normal slot is stopped, exit 2;
+- on Windows, a `--light` run is stopped with exit 2 if a process in its own Windows job starts a `testhost` outside a normal slot;
 - a normal call made inside a light run takes a normal slot of its own. A call made inside a normal run, light or not, runs in the slot that run holds.
 
-A light run has the same time limit as any other. A checkout whose wrapper has no `--light` fails on the option; merge `main` into it.
+A light run has the same time limit as any other. In Linux GitHub Actions, the bash wrapper checks the command and runs it directly on the runner, as it does for `--guards`. A checkout whose wrapper has no `--light` fails on the option; merge `main` into it.
 
 ### Mutation loops
 
@@ -107,7 +107,7 @@ Run the loop itself in your tool's background mode. A loop over `dotnet test` bu
 
 ### Waiting
 
-A waiting run says on stderr who holds the slots of the class it wants: each run's start time, age, process id and the first words of its command, with no paths (the lines can be pasted into an issue). It prints at once, after every five minutes of waiting, and when a holder goes over its limit.
+A waiting run says on stderr who holds the slots of the class it wants: each run's start time, age, process id and a short command description. It omits paths and free-form arguments so the lines can be pasted into an issue. It prints at once, after every five minutes of waiting, and when a holder goes over its limit.
 
 ### The time limit
 

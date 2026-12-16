@@ -66,7 +66,7 @@ Windows only. The slot files (slot-N.lock, light-N.lock) are in
 %ProgramData%\majik\test-slots. For test-slot.tests.ps1 only:
 $env:MAJIK_TEST_SLOT_DIR overrides that folder, $env:MAJIK_TEST_SLOT_CLOCK names
 a file that holds the time (UTC ticks) the waiting message goes by, and
-$env:MAJIK_TEST_SLOT_HOSTS names the processes a --light run must not start.
+$env:MAJIK_TEST_SLOT_HOSTS adds stand-in host names for a private slot folder.
 Tests: tools/test-slot.tests.ps1. Keep this file ASCII (Windows PowerShell 5.1).
 #>
 
@@ -107,11 +107,20 @@ function Get-TypedArgument([object[]] $ScriptArgs) {
 
 # The job object of this run. The wrapper is in it, so everything it starts is.
 function Enter-RunJob([string] $Name) {
-    Add-Type -TypeDefinition @'
+    $references = @([Management.ManagementObjectSearcher].Assembly.Location)
+    if ($PSVersionTable.PSEdition -eq 'Core') {
+        $references += 'System.Runtime.dll', 'System.Collections.dll', 'System.ComponentModel.Primitives.dll',
+            'Microsoft.Win32.Primitives.dll', 'System.Console.dll',
+            'System.Diagnostics.Process.dll', 'System.Text.RegularExpressions.dll', 'System.Threading.dll', 'System.Threading.Thread.dll',
+            'System.Text.Encoding.Extensions.dll', 'System.Runtime.InteropServices.dll'
+    } else { $references += 'System.dll' }
+    Add-Type -ReferencedAssemblies $references -TypeDefinition @'
 using System;
+using System.Collections.Generic;
 using System.ComponentModel;
 using System.Diagnostics;
 using System.IO;
+using System.Management;
 using System.Runtime.InteropServices;
 using System.Text.RegularExpressions;
 using System.Threading;
@@ -131,6 +140,17 @@ public static class MajikTestSlotJob
         public UIntPtr ProcessMemory, JobMemory, PeakProcessMemory, PeakJobMemory;
     }
 
+    [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
+    struct ProcessEntry
+    {
+        public uint Size, Usage, Id;
+        public UIntPtr Heap;
+        public uint Module, Threads, ParentId;
+        public int Priority;
+        public uint Flags;
+        [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 260)] public string Executable;
+    }
+
     [DllImport("kernel32.dll", SetLastError = true, CharSet = CharSet.Unicode)] static extern IntPtr CreateJobObjectW(IntPtr security, string name);
     [DllImport("kernel32.dll", SetLastError = true, CharSet = CharSet.Unicode)] static extern IntPtr OpenJobObjectW(uint access, bool inherit, string name);
     [DllImport("kernel32.dll", SetLastError = true)] static extern bool SetInformationJobObject(IntPtr job, int kind, ref ExtendedLimits limits, int size);
@@ -139,6 +159,11 @@ public static class MajikTestSlotJob
     [DllImport("kernel32.dll", SetLastError = true)] static extern bool IsProcessInJob(IntPtr process, IntPtr job, out bool result);
     [DllImport("kernel32.dll")] static extern bool TerminateJobObject(IntPtr job, uint exitCode);
     [DllImport("kernel32.dll")] static extern bool CloseHandle(IntPtr handle);
+    [DllImport("kernel32.dll")] static extern IntPtr LocalFree(IntPtr memory);
+    [DllImport("kernel32.dll", SetLastError = true)] static extern IntPtr CreateToolhelp32Snapshot(uint flags, uint process);
+    [DllImport("kernel32.dll", SetLastError = true, CharSet = CharSet.Unicode)] static extern bool Process32FirstW(IntPtr snapshot, ref ProcessEntry entry);
+    [DllImport("kernel32.dll", SetLastError = true, CharSet = CharSet.Unicode)] static extern bool Process32NextW(IntPtr snapshot, ref ProcessEntry entry);
+    [DllImport("shell32.dll", CharSet = CharSet.Unicode)] static extern IntPtr CommandLineToArgvW(string command, out int count);
 
     static readonly object Gate = new object();
     static IntPtr job;
@@ -218,47 +243,179 @@ public static class MajikTestSlotJob
     // Ends a --light run that started a testhost. "hosts" are process names.
     public static void Forbid(string[] hosts, string slots, string message)
     {
+        var names = new HashSet<string>(hosts, StringComparer.OrdinalIgnoreCase);
         var thread = new Thread(() =>
         {
+            var dotnet = new Dictionary<int, KeyValuePair<long, bool>>();
             while (true)
             {
                 Thread.Sleep(500);
+                int[] members;
                 lock (Gate)
                 {
                     if (job == IntPtr.Zero) return;
-                    foreach (string host in hosts)
+                    members = Members();
+                }
+                var liveDotnet = new Dictionary<int, KeyValuePair<long, bool>>();
+                foreach (int id in members)
+                {
+                    try
                     {
-                        foreach (var process in Process.GetProcessesByName(host))
+                        using (var process = Process.GetProcessById(id))
                         {
-                            bool unslotted = false;
-                            try { unslotted = Contains(process) && !InNormalRun(process, slots); }
-                            catch (Exception) { }  // it ended, or is not ours to ask about
-                            if (unslotted) End(2, message);
+                            string name = process.ProcessName;
+                            bool isDotnet = name.Equals("dotnet", StringComparison.OrdinalIgnoreCase);
+                            if (!isDotnet && !names.Contains(name)) continue;
+                            lock (Gate)
+                            {
+                                if (job == IntPtr.Zero) return;
+                                if (!Contains(process)) continue;
+                            }
+                            // Keep lookups outside Gate so caller death and the
+                            // hold limit can still stop the run during a query.
+                            if (isDotnet)
+                            {
+                                long started = process.StartTime.ToUniversalTime().Ticks;
+                                KeyValuePair<long, bool> known;
+                                if (!dotnet.TryGetValue(id, out known) || known.Key != started)
+                                    known = new KeyValuePair<long, bool>(started, IsManagedHost(id, names));
+                                liveDotnet[id] = known;
+                                if (!known.Value) continue;
+                            }
+                            if (InNormalRun(process, slots, members)) continue;
+                            lock (Gate)
+                            {
+                                if (job == IntPtr.Zero) return;
+                                if (!process.HasExited && Contains(process)) End(2, message);
+                            }
                         }
                     }
+                    catch (ArgumentException) { }  // it ended
+                    catch (InvalidOperationException) { }
+                    catch (Win32Exception) { }
+                    catch (ManagementException) { }
+                    catch (COMException) { }
                 }
+                dotnet = liveDotnet;
             }
         });
         thread.IsBackground = true;
         thread.Start();
     }
 
-    // Whether the process belongs to a run that holds a normal slot.
-    static bool InNormalRun(Process process, string slots)
+    // VSTest can run its host assembly under dotnet.exe. Inspect only new dotnet
+    // processes in this job, and match the entry assembly, not later arguments.
+    static bool IsManagedHost(int id, HashSet<string> hosts)
     {
+        using (var search = new ManagementObjectSearcher("SELECT CommandLine FROM Win32_Process WHERE ProcessId=" + id))
+        using (var results = search.Get())
+        foreach (ManagementObject result in results)
+        using (result)
+        {
+            var command = result["CommandLine"] as string;
+            if (String.IsNullOrEmpty(command)) return false;
+            int count;
+            IntPtr args = CommandLineToArgvW(command, out count);
+            if (args == IntPtr.Zero) throw new Win32Exception();
+            try
+            {
+                for (int i = 1; i < count; i++)
+                {
+                    string arg = Marshal.PtrToStringUni(Marshal.ReadIntPtr(args, i * IntPtr.Size));
+                    switch (arg)
+                    {
+                        case "exec":
+                        case "-d":
+                        case "--diagnostics": continue;
+                        case "--depsfile":
+                        case "--runtimeconfig":
+                        case "--additionalprobingpath":
+                        case "--additional-deps":
+                        case "--fx-version":
+                        case "--roll-forward":
+                        case "--roll-forward-on-no-candidate-fx": i++; continue;
+                    }
+                    return Path.GetExtension(arg).Equals(".dll", StringComparison.OrdinalIgnoreCase) &&
+                        hosts.Contains(Path.GetFileNameWithoutExtension(arg));
+                }
+            }
+            finally { LocalFree(args); }
+        }
+        return false;
+    }
+
+    // Whether the process belongs to a run that holds a normal slot.
+    static bool InNormalRun(Process process, string slots, int[] members)
+    {
+        Dictionary<int, int> parents = null;
         foreach (string path in Directory.GetFiles(slots, "slot-*.lock"))
         {
             string record;
-            using (var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite))
-            using (var reader = new StreamReader(stream)) record = reader.ReadToEnd();
-            var name = Regex.Match(record, "\"job\":\\s*\"([^\"]+)\"");
-            if (!name.Success) continue;
-            IntPtr other = OpenJobObjectW(4, false, name.Groups[1].Value);  // query only
-            if (other == IntPtr.Zero) continue;
-            bool result;
-            bool asked = IsProcessInJob(process.Handle, other, out result);
-            CloseHandle(other);
-            if (asked && result) return true;
+            try
+            {
+                using (var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite))
+                using (var reader = new StreamReader(stream)) record = reader.ReadToEnd();
+            }
+            catch (IOException) { continue; }
+            catch (UnauthorizedAccessException) { continue; }
+            var name = Regex.Match(record, "\"job\":\\s*\"(majik-test-slot-[0-9]+-[0-9]+)\"");
+            if (name.Success)
+            {
+                IntPtr other = OpenJobObjectW(4, false, name.Groups[1].Value);  // query only
+                if (other == IntPtr.Zero) continue;
+                try
+                {
+                    bool result;
+                    if (IsProcessInJob(process.Handle, other, out result) && result) return true;
+                }
+                finally { CloseHandle(other); }
+                continue;
+            }
+
+            // Older wrappers still lock the same files, but their jobs have no
+            // name. Use the live holder's ancestry, with creation times to rule
+            // out a PID that was reused after the slot was acquired.
+            int holder;
+            long since;
+            if (!Int32.TryParse(Regex.Match(record, "\"pid\":\\s*([0-9]+)").Groups[1].Value, out holder) ||
+                !Int64.TryParse(Regex.Match(record, "\"since\":\\s*([0-9]+)").Groups[1].Value, out since)) continue;
+            if (Array.IndexOf(members, holder) < 0) continue;
+            if (parents == null) parents = ParentIds();
+            if (HasHolderAncestor(process, parents, holder, since)) return true;
+        }
+        return false;
+    }
+
+    static Dictionary<int, int> ParentIds()
+    {
+        var parents = new Dictionary<int, int>();
+        IntPtr snapshot = CreateToolhelp32Snapshot(2, 0);  // process list
+        if (snapshot == new IntPtr(-1)) throw new Win32Exception();
+        try
+        {
+            var entry = new ProcessEntry { Size = (uint)Marshal.SizeOf(typeof(ProcessEntry)) };
+            if (Process32FirstW(snapshot, ref entry))
+                do { parents[(int)entry.Id] = (int)entry.ParentId; } while (Process32NextW(snapshot, ref entry));
+        }
+        finally { CloseHandle(snapshot); }
+        return parents;
+    }
+
+    static bool HasHolderAncestor(Process process, Dictionary<int, int> parents, int holder, long since)
+    {
+        int id = process.Id;
+        long started = process.StartTime.ToUniversalTime().Ticks;
+        if (started < since) return false;
+        while (parents.TryGetValue(id, out id) && id != 0)
+        {
+            using (var parent = Process.GetProcessById(id))
+            {
+                long parentStarted = parent.StartTime.ToUniversalTime().Ticks;
+                if (parentStarted >= started) return false;
+                if (id == holder) return parentStarted <= since;
+                if (parentStarted < since) return false;
+                started = parentStarted;
+            }
         }
         return false;
     }
@@ -434,51 +591,37 @@ function Get-Now {
     return $script:clock
 }
 
-# The first words of a command, with no paths in them: the waiting message gets
-# pasted into public issues. A rooted path keeps only a file's name.
+# The waiting message gets pasted into public issues. Show the executable and
+# recognizable test words, and stop before any free-form arguments or paths.
 function Format-Words([string[]] $Words) {
-    $shown = @()
-    $value = $false
-    foreach ($word in $Words) {
-        if ($shown.Count -ge 4) { break }
-        # A shell's own options say nothing about what it runs.
-        if ($value) { $value = $false; continue }
-        if ($word -eq '-ExecutionPolicy') { $value = $true; continue }
+    $program = ($Words[0] -split '[\\/]')[-1]
+    if ($program -notmatch '^[\w.-]{1,40}$') { return 'command given by path' }
+    $shown = @($program)
+    for ($i = 1; $i -lt $Words.Count -and $shown.Count -lt 4; $i++) {
+        $word = $Words[$i]
+        if ($word -eq '-ExecutionPolicy') { $i++; continue }
         if ($word -match '^-(NoProfile|NoLogo|NonInteractive|File)$') { continue }
-        # An argument with a space is text, perhaps handed to a shell: cut there.
-        # (The program's own path may hold one.)
-        if ($shown.Count -and $word -match '\s' -and
-            $word -notmatch '^([A-Za-z]:|[\\/.~])[^;&|<>]*\.(exe|cmd|bat|sh|ps1|py|mjs|js|dll|csproj|sln|slnx)$') { break }
-        if ($word -notmatch '^/[A-Za-z]{1,2}$') {   # a switch such as cmd's /c
-            $rooted = $word -match '[A-Za-z]:[\\/]|(^|=|:)[\\/~]'
-            $word = ($word.TrimEnd('\', '/') -split '[\\/]')[-1]
-            if ($rooted -and $word -notmatch '\.(exe|cmd|bat|sh|ps1|py|mjs|js|dll|csproj|sln|slnx)$') { $word = '<path>' }
-        }
-        if ($word -match '\s') { break }
-        if ($word.Length -gt 40) { $word = $word.Substring(0, 40) + '...' }
-        $shown += $word -replace ';', ','
+        if ($word -match '^(-c|/c|-Command|-EncodedCommand)$') { $shown += $word; break }
+        $leaf = ($word -split '[\\/]')[-1]
+        if ($word -match '^(test|vstest|build|run|msbuild|--no-build|--guards-held|--guards|--light)$' -or
+            $leaf -match '^(Majik(?:\.[\w]+)*\.Tests(?:\.Integration)?(?:\.csproj)?|Majik\.slnx?|test-slot(?:\.tests)?\.(ps1|sh)|pr-(shepherd|refresh)(?:\.tests)?\.sh)$') {
+            $shown += $leaf
+        } else { break }
     }
     $shown -join ' '
 }
 
-# The same for a record of an older wrapper, which holds one string: a space in
-# a path cannot be told from one between words, so stop at the first path, and
-# take from it only the name of a script or program.
+# An old wrapper joined its arguments without quotes. Only identify a known
+# executable when that joined string starts with a path containing whitespace.
 function Format-OldCommand([string] $Command) {
-    $shown = @()
-    foreach ($word in ($Command -split '\s+')) {
-        if ($shown.Count -ge 4) { break }
-        if ($word -match '[\\/]') {
-            $leaf = ($word -split '[\\/]')[-1]
-            if ($leaf -match '\.(exe|cmd|bat|sh|ps1|py|mjs|js|dll|csproj|sln|slnx)$') { $shown += $leaf }
-            break
-        }
-        $shown += $word -replace ';', ','
+    $words = $Command -split '\s+'
+    if ($words.Count -gt 1 -and $words[0] -match '[\\/]' -and
+        $words[0] -notmatch '\.(exe|cmd|bat|sh|ps1|py|mjs|js)$') {
+        $known = [regex]::Match($Command, '(?i)[\\/](dotnet|bash|sh|pwsh|powershell|cmd)\.exe(?=\s|$)')
+        if ($known.Success) { return $known.Value.Substring(1) }
+        return 'command given by path'
     }
-    if ($shown) { return $shown -join ' ' }
-    $file = [regex]::Match($Command, '[\w.-]+\.(exe|cmd|sh|ps1)\b')
-    if ($file.Success) { return $file.Value }
-    return 'a command given by path'
+    Format-Words $words
 }
 
 # Whole minutes as minutes, else seconds.
@@ -507,7 +650,7 @@ function Format-Holder([int] $Number, $Record) {
     $since = New-Object DateTime([long]$Record.since, [DateTimeKind]::Utc)
     $age = [Math]::Max(0, [int][Math]::Floor(((Get-Now) - $since).TotalSeconds))
     $age = if ($age -lt 60) { "$age s" } else { "$([Math]::Floor($age / 60)) min" }
-    $words = if ($Record.words) { [string]$Record.words } else { Format-OldCommand ([string]$Record.command) }
+    $words = Format-OldCommand ([string]$Record.command)
     "slot ${Number}: pid $($Record.pid) since $($since.ToLocalTime().ToString('HH:mm:ss')), $age ago ($words)$(Format-Overdue $Record)"
 }
 
@@ -683,9 +826,9 @@ try {
         $record = @{
             pid     = $PID
             since   = [DateTime]::UtcNow.Ticks
-            cwd     = (Get-Location).ProviderPath
-            command = (@($name) + $rest) -join ' '
-            words   = Format-Words (@($name) + $rest)
+            # Older waiting wrappers still print both fields as written.
+            cwd     = 'its checkout'
+            command = Format-Words (@($name) + $rest)
             limit   = $limit
             job     = $jobName
         } | ConvertTo-Json -Compress
@@ -697,8 +840,8 @@ try {
         [MajikTestSlotJob]::Limit($limit, "test-slot: time limit of $(Format-Seconds $limit) exceeded; " +
             "stopping the run and freeing the slot: $((@($name) + $rest) -join ' ')")
         if ($light) {
-            $hosts = if ($env:MAJIK_TEST_SLOT_HOSTS) { $env:MAJIK_TEST_SLOT_HOSTS -split ',' }
-                     else { 'testhost', 'testhost.x86', 'testhost.arm64' }
+            $hosts = @('testhost', 'testhost.x86', 'testhost.arm64')
+            if ($env:MAJIK_TEST_SLOT_DIR -and $env:MAJIK_TEST_SLOT_HOSTS) { $hosts += $env:MAJIK_TEST_SLOT_HOSTS -split ',' }
             [MajikTestSlotJob]::Forbid([string[]]$hosts, $directory, "test-slot: a testhost started in a " +
                 "--light run; stopped it. Run tests without --light: in a script, each through tools/test-slot.sh")
             $env:MAJIK_TEST_SLOT_LIGHT_HELD = "$PID"

@@ -582,6 +582,67 @@ $child.WaitForExit()
     $said = & $shell -NoProfile -ExecutionPolicy Bypass -File $wrapper --light -Timeout 60s -- `
         $shell -NoProfile -ExecutionPolicy Bypass -File $wrapper -Slots 1 -- $shell @run slotted 4 2>&1
     Assert ($LASTEXITCODE -eq 0) "one started through a normal slot inside a light run is left alone: exit $LASTEXITCODE $said"
+    $legacyDir = Join-Path $work 'older wrapper'
+    [void][IO.Directory]::CreateDirectory($legacyDir)
+    $legacy = Join-Path $legacyDir 'test-slot.ps1'
+    # The older wrappers use the same record and hold an unnamed job.
+    $legacySource = (Get-Content -LiteralPath $wrapper -Raw) -replace '(?m)^\s*\$jobName = if .*$', '        $jobName = $null'
+    Set-Content -LiteralPath $legacy -Value $legacySource -Encoding ascii
+    $said = & $shell -NoProfile -ExecutionPolicy Bypass -File $wrapper --light -Timeout 60s -- `
+        $shell -NoProfile -ExecutionPolicy Bypass -File $legacy -Slots 1 -- $shell @run legacy 4 2>&1
+    Assert ($LASTEXITCODE -eq 0) "an older wrapper's nested normal slot is honored: exit $LASTEXITCODE $said"
+
+    # Use an independently launched normal job whose stand-in host stays alive
+    # until the light run has returned.
+    $separateScript = Join-Path $work 'separate.ps1'
+    Set-Content $separateScript @'
+param($Dir, $Name)
+$child = Start-Process (Join-Path $Dir 'majik-fake-host.exe') -ArgumentList '-n', 45, '127.0.0.1' -PassThru -WindowStyle Hidden
+Set-Content (Join-Path $Dir "$Name.host") $child.Id
+& (Join-Path $Dir 'hold.ps1') $Dir $Name
+'@
+    $heavy = Start-Holder 'separate' @('-Slots', '1') $separateScript
+    Assert (Wait-Until { Test-Running 'separate' }) 'an unrelated normal job starts its host'
+    $light = Start-Holder 'alongside' @('--light', '-Slots', '1')
+    Assert (Wait-Until { Test-Running 'alongside' }) 'a light job starts alongside the normal job'
+    Start-Sleep -Seconds 2
+    Assert (-not $light.HasExited -and -not $heavy.HasExited -and (Test-Alive (Get-Id 'separate.host'))) `
+        'the light job leaves the separate normal job and host alone'
+    Release 'alongside'
+    Release 'separate'
+    Assert ($light.WaitForExit(30000) -and $light.ExitCode -eq 0 -and $heavy.WaitForExit(30000) -and $heavy.ExitCode -eq 0) `
+        'both jobs return success'
+
+    # VSTest can use dotnet.exe as its host. Build a stand-in with no test SDK
+    # and exercise both the entry assembly and an ordinary argument of that name.
+    $managedDir = Join-Path $work 'managed host'
+    [void][IO.Directory]::CreateDirectory($managedDir)
+    $managedProject = Join-Path $managedDir 'SlotProbe.csproj'
+    Set-Content $managedProject @'
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><TargetFramework>net10.0</TargetFramework><OutputType>Exe</OutputType></PropertyGroup>
+</Project>
+'@
+    Set-Content (Join-Path $managedDir 'Program.cs') 'System.Threading.Thread.Sleep(int.Parse(args[0]));'
+    $built = & dotnet build $managedProject --nologo 2>&1
+    if ($LASTEXITCODE -ne 0) { throw "Could not build the managed stand-in: $built" }
+    $managedOutput = Join-Path $managedDir 'bin/Debug/net10.0'
+    $managedHost = Join-Path $managedOutput 'majik-fake-host.dll'
+    Copy-Item (Join-Path $managedOutput 'SlotProbe.dll') $managedHost
+    $managedScript = Join-Path $managedDir 'run.ps1'
+    Set-Content $managedScript @'
+param($Output, $Entry, $Milliseconds, $Other)
+& dotnet exec --runtimeconfig (Join-Path $Output 'SlotProbe.runtimeconfig.json') $Entry $Milliseconds $Other
+exit $LASTEXITCODE
+'@
+    $said = & $shell -NoProfile -ExecutionPolicy Bypass -File $wrapper --light -Timeout 20s -- `
+        $managedScript $managedOutput $managedHost 10000 x 2>&1
+    Assert ($LASTEXITCODE -eq 2 -and "$said" -match 'a testhost started in a --light run') `
+        "a stand-in hosted by dotnet.exe is stopped: $said"
+    $said = & $shell -NoProfile -ExecutionPolicy Bypass -File $wrapper --light -Timeout 20s -- `
+        $managedScript $managedOutput (Join-Path $managedOutput 'SlotProbe.dll') 2500 $managedHost 2>&1
+    Assert ($LASTEXITCODE -eq 0) "a managed program with the stand-in as an argument is left alone: $said"
+
     $said = & $shell -NoProfile -ExecutionPolicy Bypass -File $wrapper -Slots 1 -Timeout 60s -- $shell @run usual 3 2>&1
     Assert ($LASTEXITCODE -eq 0) "and so is one in a normal run: exit $LASTEXITCODE $said"
     $null = & $wrapper --light -Timeout 5s -- $shell -NoProfile -Command 'Start-Sleep 60' 2>&1
@@ -597,21 +658,23 @@ $child.WaitForExit()
             @(@('dotnet', 'test', 'Majik.Core.Tests', '--no-build', '--filter', 'A~b'), 'dotnet test Majik.Core.Tests --no-build'),
             @(@('tools/pr-shepherd.tests.sh'), 'pr-shepherd.tests.sh'),
             @(@('C:\Program Files\Git\bin\bash.exe', 'C:\Users\Some Body\repo\tools\test-slot.sh', '--guards-held'), 'bash.exe test-slot.sh --guards-held'),
-            @(@('pwsh', '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', '/home/somebody/x.ps1'), 'pwsh x.ps1'),
-            @(@('cmd', '/c', 'dir', 'C:\Users\somebody'), 'cmd /c dir <path>'),
-            @(@('tool', '-p:Out=D:\work\somebody', '--to=/home/somebody', '~/somebody'), 'tool <path> <path> <path>'),
+            @(@('pwsh', '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', '/home/somebody/x.ps1'), 'pwsh'),
+            @(@('cmd', '/c', 'dir', 'C:\Users\somebody'), 'cmd /c'),
+            @(@('tool', '-p:Out=D:\work\somebody', '--to=/home/somebody', '~/somebody'), 'tool'),
+            @(@('bash', '-c', 'FirstName LastName'), 'bash -c'),
+            @(@('pwsh', 'account=FirstName'), 'pwsh'),
             @(@('bash', '-c', 'cd /home/somebody'), 'bash -c'),
             @(@('bash', '-c', 'echo a; echo b'), 'bash -c'))) {
         $got = Format-Words $case[0]
         Assert ($got -ceq $case[1]) "'$got' is '$($case[1])'"
     }
     foreach ($case in @(
-            @('dotnet test Majik.Core.Tests/X.csproj --no-build', 'dotnet test X.csproj'),
-            @('bash tools/loop.sh 3', 'bash loop.sh'),
+            @('dotnet test Majik.Core.Tests/Majik.Core.Tests.csproj --no-build', 'dotnet test Majik.Core.Tests.csproj --no-build'),
+            @('bash tools/pr-shepherd.tests.sh 3', 'bash pr-shepherd.tests.sh'),
             @('make -C /home/somebody', 'make -C'),
             @('C:\Program Files\Git\bin\bash.exe C:\Users\Some Body\t.sh', 'bash.exe'),
             @('tools/pr-refresh.tests.sh', 'pr-refresh.tests.sh'),
-            @('C:\Users\Some Body\thing', 'a command given by path'))) {
+            @('C:\Users\Some Body\thing', 'command given by path'))) {
         $got = Format-OldCommand $case[0]
         Assert ($got -ceq $case[1]) "an older wrapper's '$($case[0])': '$got'"
     }
@@ -625,9 +688,9 @@ $child.WaitForExit()
     Set-Clock 0
     $held = @(
         (Lock-Slot 1 @{ pid = 31; since = $now.AddMinutes(-2).Ticks; cwd = 'C:\Users\somebody\a'; limit = 7200
-                command = 'C:\Program Files\Git\bin\bash.exe C:\Users\somebody\a\loop.sh'; words = 'bash.exe loop.sh' }),
+                 command = 'bash.exe pr-refresh.tests.sh' }),
         (Lock-Slot 2 @{ pid = 32; since = $now.Ticks; cwd = 'C:\Users\somebody\b'; limit = 7200
-                command = 'dotnet test C:\Users\somebody\b\P.csproj' }))
+                 command = 'dotnet test C:\Users\somebody\b\Majik.Core.Tests.csproj' }))
     try {
         $y = Start-Holder 'z' @('-Slots', '2')
         Assert (Wait-Until { (Get-Waiting 'z').Count -gt 0 }) 'it says at once that it waits'
@@ -644,8 +707,8 @@ $child.WaitForExit()
         }
         $line = @(Get-Waiting 'z')[1]
         $at = $now.ToLocalTime().ToString('HH:mm:ss')
-        Assert ($line -match 'pid 31 since \d\d:\d\d:\d\d, 7 min ago \(bash\.exe loop\.sh\)') "start time, age and first words: $line"
-        Assert ($line -match "pid 32 since $at, 5 min ago \(dotnet test P\.csproj\)") 'for a holder from an older wrapper too'
+        Assert ($line -match 'pid 31 since \d\d:\d\d:\d\d, 7 min ago \(bash\.exe pr-refresh\.tests\.sh\)') "start time, age and first words: $line"
+        Assert ($line -match "pid 32 since $at, 5 min ago \(dotnet test Majik\.Core\.Tests\.csproj\)") 'for a holder from an older wrapper too'
         $all = @(Get-Waiting 'z') -join "`n"
         Assert ($all -notmatch 'somebody|Users|Program|\\|[A-Za-z]:/') 'no line holds a path or a name from one'
     } finally {
@@ -669,6 +732,10 @@ $child.WaitForExit()
             $code = $LASTEXITCODE
             Assert ($code -eq 0 -and "$out" -ceq '<a b><-->' -and -not (Test-Path $env:MAJIK_TEST_SLOT_DIR)) `
                 "a --light command runs directly there: exit $code, $out"
+            foreach ($command in @(@('dotnet', 'test'), @('dotnet', 'vstest'), @('bash', '-c', 'dotnet test'))) {
+                $line = & $gitBash $bashWrapper --light -- @command 2>&1
+                Assert ($LASTEXITCODE -eq 2 -and "$line" -match 'start no testhost') "Linux CI refuses $($command -join ' ')"
+            }
         } finally {
             $env:OSTYPE = $os
             $env:GITHUB_ACTIONS = $ci
