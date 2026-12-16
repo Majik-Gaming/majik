@@ -23,12 +23,12 @@ namespace Majik.Core.CardData.Factories;
 ///   <see cref="Majik.Core.Combat.CombatAbilities.HasHaste"/> reads it so the
 ///   creature can attack / tap the turn it enters. Same wiring shape as
 ///   <see cref="BoggartBruteFactory"/>'s Menace marker.
-/// - <b>Wither (CR 702.90a)</b>: <see cref="KeywordAbility"/> marker. At every
+/// - <b>Wither (CR 702.80a)</b>: <see cref="KeywordAbility"/> marker. At every
 ///   creature-damage application site (combat — <c>CombatFlow</c>; noncombat
 ///   fight — <c>Fx.Fight</c>) <see cref="Majik.Core.Combat.CombatAbilities.DealsCreatureDamageAsMinusCounters"/>
 ///   reads the marker and the damage is dealt to creatures as that many
 ///   <see cref="Majik.Core.Counters.CounterType.MinusOneMinusOne"/> counters
-///   instead of marked damage (CR 702.90b). Damage to players / planeswalkers
+///   instead of marked damage (CR 702.80a). Damage to players / planeswalkers
 ///   is unaffected (normal). The Layer 7c P/T mod + CR 704.5g state-based
 ///   action handle lethal-via-0-toughness.
 /// </summary>
@@ -64,10 +64,10 @@ public static class BoggartRamGangFactory
         // creature can attack / activate {T} abilities the turn it enters.
         card.AddAbility(new KeywordAbility("Haste", card, owner));
 
-        // CR 702.90a — Wither marker. Read by
+        // CR 702.80a — Wither marker. Read by
         // CombatAbilities.DealsCreatureDamageAsMinusCounters at every
         // creature-damage site so combat / fight damage to creatures lands as
-        // -1/-1 counters (CR 702.90b).
+        // -1/-1 counters (CR 702.80a).
         card.AddAbility(new KeywordAbility("Wither", card, owner));
 
         return card;

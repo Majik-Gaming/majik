@@ -12,6 +12,7 @@ using Majik.Core.CardData;
 using Majik.Core.CardText;
 using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
+using Majik.Core.Combat;
 using Majik.Core.Counters;
 using Majik.Core.Definitions;
 using Majik.Core.Domain.DomainEvents;
@@ -39,7 +40,9 @@ namespace Majik.Core.Api.Tests.Families;
 [Trait("Category", "Guard")]
 [PlaysFamily(PumpUntilEndOfTurnFamily.FamilyName)]
 [CatalogOwner(typeof(PumpUntilEndOfTurnFamily), "family:pump-until-end-of-turn", "row:d12bf3397de7", "row:b3562b5750b6",
-    "row:34613e7bdf43", "row:4d1894df7cfc", "row:027662931bcb")]
+    "row:34613e7bdf43", "row:4d1894df7cfc", "row:027662931bcb", "row:bb9b0a5bfd11", "row:93d57cd59989", "row:874332eb70ad",
+    "row:03dfddeed84c", "row:0b9225189d81", "row:713e30362ef1", "row:786128d4bbe2", "row:a5b533dff707",
+    "row:b04742f26e2d", "row:b273f44d8f09", "row:ba092ee35389", "row:d950afb64bbd", "row:f5db574fe74c")]
 public sealed partial class PumpUntilEndOfTurnProofTests(ITestOutputHelper output)
 {
     private const string FamilyId = "line." + PumpUntilEndOfTurnFamily.FamilyName;
@@ -55,7 +58,10 @@ public sealed partial class PumpUntilEndOfTurnProofTests(ITestOutputHelper outpu
         "Soldier of the Grey Host", "Tenth District Guard", "Vulshok Heartstoker", "Yeva's Forcemage",
     ];
 
-    public static readonly IReadOnlyDictionary<string, string> NotYet = new Dictionary<string, string>();
+    public static readonly IReadOnlyDictionary<string, string> NotYet = new Dictionary<string, string>
+    {
+        ["Violent Outburst"] = "#5308 Cascade asks the owner to cast from exile when someone else casts the spell.",
+    };
 
     // Neither card can be played by this family's game source while its other line is missing.
     // Briarhorn needs Evoke evidence (#5875). Ms. Marvel needs its draw trigger (#6045).
@@ -74,6 +80,10 @@ public sealed partial class PumpUntilEndOfTurnProofTests(ITestOutputHelper outpu
             .Should().BeEquivalentTo(Expected.Concat(Refused));
         readings.Count(c => PumpUntilEndOfTurnProof.Partition(c.Reading!) == Team).Should().Be(26);
         readings.Count(c => PumpUntilEndOfTurnProof.Partition(c.Reading!) == LimitedSelf).Should().Be(29);
+        readings.Count(c => PumpUntilEndOfTurnProof.Partition(c.Reading!) == SpellTeam).Should().Be(41);
+        readings.Count(c => PumpUntilEndOfTurnProof.Partition(c.Reading!) == SpellTrample).Should().Be(22);
+        readings.Count(c => PumpUntilEndOfTurnProof.Partition(c.Reading!) == SpellFirstStrike).Should().Be(17);
+        readings.Count(c => PumpUntilEndOfTurnProof.Partition(c.Reading!) == SpellGrant).Should().Be(42);
         foreach (var (card, line, reading) in readings)
         {
             Reader.TryRender(reading!).Should().Be(line.RecordText);
@@ -88,6 +98,11 @@ public sealed partial class PumpUntilEndOfTurnProofTests(ITestOutputHelper outpu
         claims[LimitedSelf].Should().BeEquivalentTo(ExpectedLimited.Concat(
             new[] { "Azimaet Drake", Blazing, "Drake Hatchling", "Fire Drake", "Plated Rootwalla", "Spitting Drake",
                 "Wild Aesthir", "Wolfsbane, Highland Hero" }));
+        claims[SpellTeam].Should().Contain(ExpectedTeamSpells);
+        claims[SpellTrample].Should().Contain(ExpectedTrampleSpells);
+        claims[SpellFirstStrike].Should().Contain(ExpectedFirstStrikeSpells);
+        foreach (var partition in SpellPartitions)
+            output.WriteLine($"{partition}: {string.Join(", ", claims[partition])}");
         Reader.Claims().Select(claim => claim.Item1.Card).Distinct().Should().BeEquivalentTo(Reader.PlayedCards());
 
         foreach (var name in new[] { "Teetering Peaks", "Turntimber Grove" })
@@ -196,13 +211,21 @@ public sealed partial class PumpUntilEndOfTurnProofTests(ITestOutputHelper outpu
 
     [Theory]
     [MemberData(nameof(Cards))]
-    public Task NamedCard(string name) => Reader.LinesOf(name).Single().Reading.Parameters.StartsWith(Enters + ";", StringComparison.Ordinal)
-        ? PlayCard(name, Variant.Plain) : PlayActivation(name, Variant.Plain);
+    public Task NamedCard(string name) => PumpUntilEndOfTurnProof.Partition(Reading(name)) switch
+    {
+        Enters => PlayCard(name, Variant.Plain),
+        Team or LimitedSelf => PlayActivation(name, Variant.Plain),
+        _ => PlaySpell(name, Variant.Plain),
+    };
 
     [Fact]
     [ProvesFamily(FamilyId, Scenario.Baseline, Partition = Enters)]
     [ProvesFamily(FamilyId, Scenario.Baseline, Partition = Team)]
     [ProvesFamily(FamilyId, Scenario.Baseline, Partition = LimitedSelf)]
+    [ProvesFamily(FamilyId, Scenario.Baseline, Partition = SpellTeam)]
+    [ProvesFamily(FamilyId, Scenario.Baseline, Partition = SpellTrample)]
+    [ProvesFamily(FamilyId, Scenario.Baseline, Partition = SpellFirstStrike)]
+    [ProvesFamily(FamilyId, Scenario.Baseline, Partition = SpellGrant)]
     public async Task EveryPrintedReadingAndItsMutants()
     {
         var family = FamilyRegistry.Audited.Single(f => f.Id == FamilyId);
@@ -501,24 +524,27 @@ public sealed partial class PumpUntilEndOfTurnProofTests(ITestOutputHelper outpu
         game.Services.Stack.Count.Should().Be(0);
     }
 
-    [Fact]
-    public async Task SnapshotReplayKeepsTheChosenTargetAndCleanup()
+    [Theory]
+    [InlineData(Skirmisher, "Plains", false, 3, null)]
+    [InlineData("Glorious Charge", "Plains", true, 3, null)]
+    [InlineData("Awaken the Bear", "Forest", false, 5, "Trample")]
+    public async Task SnapshotReplayKeepsTheChosenCreaturesAndCleanup(string name, string land, bool team, int boosted, string? keyword)
     {
         const int seed = 6002;
-        static GameFacade Position() => LiveTable.Create(
-            new Seat(Hand: [Skirmisher], Battlefield: ["Plains", "Plains"]),
-            new Seat(Battlefield: ["Grizzly Bears"]), new Seat()).Facade;
+        GameFacade Position() => LiveTable.Create(
+            new Seat(Hand: [name], Battlefield: team ? [land, land, land, "Grizzly Bears"] : [land, land, land]),
+            new Seat(Battlefield: team ? [] : ["Grizzly Bears"]), new Seat()).Facade;
         using var ids = DeterministicIdScope.Push(new DeterministicIdSource(seed));
         using var live = Position();
         using var stop = new CancellationTokenSource();
         var prompts = Channel.CreateUnbounded<PromptDto>();
         using var subscription = live.SubscribePrompts(p => prompts.Writer.TryWrite(p));
-        var card = live.Alice.Zones.Hand.GetCards().Single(c => c.Name == Skirmisher);
+        var card = live.Alice.Zones.Hand.GetCards().Single(c => c.Name == name);
         await live.StartFullGameAsync(maxTurns: 2, rng: new GameRandom(seed), ct: stop.Token);
         try
         {
             var prompt = await Read(prompts.Reader);
-            while (live.LiveStack.Top is not ITriggeredAbility)
+            while (name == Skirmisher ? live.LiveStack.Top is not ITriggeredAbility : live.LiveStack.Count == 0)
             {
                 GameCommand command;
                 if (prompt.ExpectedKinds.Contains(nameof(ChooseTargetsCommand)))
@@ -540,7 +566,7 @@ public sealed partial class PumpUntilEndOfTurnProofTests(ITestOutputHelper outpu
             var copiedBear = (Creature)pending.State.CardMap[Bear(live).InstanceId];
             using (pending.Game.EnterScope()) copiedBear.Toughness.Should().Be(2);
             using (pending.Driver.Open()) await pending.Driver.PriorityRoundAsync();
-            using (pending.Game.EnterScope()) copiedBear.Toughness.Should().Be(3);
+            using (pending.Game.EnterScope()) CheckBoost(copiedBear);
             Bear(live).Toughness.Should().Be(2);
 
             var snapshot = JsonSerializer.Deserialize<GameSnapshot>(JsonSerializer.Serialize(live.SaveSnapshot()))!;
@@ -558,7 +584,7 @@ public sealed partial class PumpUntilEndOfTurnProofTests(ITestOutputHelper outpu
             await stop.CancelAsync();
         }
 
-        static Creature Bear(GameFacade facade) => (Creature)facade.Bob.Zones.Battlefield.GetCards()
+        Creature Bear(GameFacade facade) => (Creature)(team ? facade.Alice : facade.Bob).Zones.Battlefield.GetCards()
             .Single(c => c.Name == "Grizzly Bears");
 
         static SandboxGame Fork(GameFacade facade) =>
@@ -574,26 +600,34 @@ public sealed partial class PumpUntilEndOfTurnProofTests(ITestOutputHelper outpu
             return await Read(reader);
         }
 
-        static async Task<string> Finish(GameFacade facade, ChannelReader<PromptDto> reader, PromptDto prompt)
+        async Task<string> Finish(GameFacade facade, ChannelReader<PromptDto> reader, PromptDto prompt)
         {
             while (facade.LiveStack.Count != 0)
                 prompt = await Answer(facade, reader, prompt, new PassPriorityCommand());
             var bear = Bear(facade);
-            (bear.Power, bear.Toughness).Should().Be((3, 3));
+            CheckBoost(bear);
             var copy = Fork(facade);
             var copiedBear = (Creature)copy.State.CardMap[bear.InstanceId];
-            (copiedBear.Power, copiedBear.Toughness).Should().Be((3, 3));
+            CheckBoost(copiedBear);
             using (copy.Driver.Open()) await copy.Driver.RunTurnAsync(copy.State.Players[1], 2);
-            (copiedBear.Power, copiedBear.Toughness).Should().Be((2, 2));
-            (bear.Power, bear.Toughness).Should().Be((3, 3));
+            Stats(copiedBear).Should().Be((2, 2));
+            if (keyword is not null) CombatAbilities.HasKeyword(copiedBear, keyword).Should().BeFalse();
+            CheckBoost(bear);
             while (bear.Toughness != 2)
                 prompt = await Answer(facade, reader, prompt, SnapshotReplayTests.NextCommand(facade, prompt));
+            if (keyword is not null) CombatAbilities.HasKeyword(bear, keyword).Should().BeFalse();
             return StateFingerprint.Of(facade.Seats, facade.LiveStack, facade.Triggers.PendingCount);
+        }
+
+        void CheckBoost(Creature bear)
+        {
+            Stats(bear).Should().Be((boosted, boosted));
+            if (keyword is not null) CombatAbilities.HasKeyword(bear, keyword).Should().BeTrue();
         }
     }
 }
 
-public sealed class PumpUntilEndOfTurnProof : WholeLineProof<PumpUntilEndOfTurnFamily>
+public sealed partial class PumpUntilEndOfTurnProof : WholeLineProof<PumpUntilEndOfTurnFamily>
 {
     private static readonly PumpUntilEndOfTurnFamily Reader = new();
 
@@ -607,8 +641,8 @@ public sealed class PumpUntilEndOfTurnProof : WholeLineProof<PumpUntilEndOfTurnF
 
     protected override CardEntity Host(LineReading node) =>
         Exemplars.Value.GetValueOrDefault(node)
-        ?? Exemplars.Value.FirstOrDefault(example => example.Key.Self == node.Self && example.Key.Rest == node.Rest).Value
-        ?? new CardEntity { Name = "Fixture", TypeLine = "Creature — Bear" };
+        ?? Exemplars.Value.FirstOrDefault(example => example.Key.Self == node.Self && example.Key.Rest == node.Rest && IsSpell(example.Key) == IsSpell(node)).Value
+        ?? new CardEntity { Name = "Fixture", TypeLine = IsSpell(node) ? "Instant" : "Creature — Bear" };
 
     internal static string Partition(LineReading node) => node.Parameters.Split(';')[0];
 
@@ -617,7 +651,13 @@ public sealed class PumpUntilEndOfTurnProof : WholeLineProof<PumpUntilEndOfTurnF
     public override void Arrange(LineReading node, Scene scene)
     {
         scene.Facts["target"] = scene.Game.Place(
-            Partition(node) == PumpUntilEndOfTurnFamily.Team ? scene.You : scene.Game.Bob, "Grizzly Bears");
+            Partition(node) is PumpUntilEndOfTurnFamily.Team or PumpUntilEndOfTurnFamily.SpellTeam
+                ? scene.You : scene.Game.Bob, "Grizzly Bears");
+        if (IsSpell(node))
+        {
+            scene.Facts["printed-spell"] = node;
+            return;
+        }
         if (Partition(node) != PumpUntilEndOfTurnFamily.Enters)
         {
             scene.Facts["cost"] = node.Parameters.Split(';')[3];
@@ -628,6 +668,11 @@ public sealed class PumpUntilEndOfTurnProof : WholeLineProof<PumpUntilEndOfTurnF
     protected override async Task PlayReading(LineReading node, Scene scene, bool omitLine)
     {
         var (game, you) = (scene.Game, scene.You);
+        if (IsSpell(node))
+        {
+            await PlaySpellReading(node, scene, omitLine);
+            return;
+        }
         if (Partition(node) != PumpUntilEndOfTurnFamily.Enters)
         {
             await PlayActivationReading(node, scene, omitLine);
@@ -683,6 +728,11 @@ public sealed class PumpUntilEndOfTurnProof : WholeLineProof<PumpUntilEndOfTurnF
     public override void Check(LineReading node, Scene scene, Snapshot before, Snapshot after)
     {
         var (power, toughness) = Amounts(node);
+        if (IsSpell(node))
+        {
+            CheckSpellReading(scene);
+            return;
+        }
         if (Partition(node) != PumpUntilEndOfTurnFamily.Enters)
         {
             scene.Facts.TryGetValue("activated", out var activated).Should().BeTrue();
@@ -709,6 +759,11 @@ public sealed class PumpUntilEndOfTurnProof : WholeLineProof<PumpUntilEndOfTurnF
     {
         var (p, t) = Amounts(node);
         var partition = Partition(node);
+        if (IsSpell(node))
+        {
+            foreach (var mutation in SpellMutations(node, p, t)) yield return mutation;
+            yield break;
+        }
         if (partition != PumpUntilEndOfTurnFamily.Enters)
         {
             var cost = node.Parameters.Split(';')[3];

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Righteous Charge	hash	02be075b3e18de54	
+Righteous Charge	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W}{W} Sorcery
+Righteous Charge	1	family:pump-until-end-of-turn(spell-team;2;2)	Creatures you control get +2/+2 until end of turn.

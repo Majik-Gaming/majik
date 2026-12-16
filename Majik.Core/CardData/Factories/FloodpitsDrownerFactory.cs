@@ -252,10 +252,9 @@ public static class FloodpitsDrownerFactory
     private static void ShuffleLibrary(Player player)
     {
         var lib = player.Zones.Library.GetCards().ToList();
+        var random = Majik.Core.Random.GameRandomRegistry.ForLibrary(player);
         foreach (var c in lib) player.Zones.Library.RemoveCard(c);
-
-        // The game's seeded RNG (issue 3546).
-        Majik.Core.Random.GameRandomRegistry.Get(player).Shuffle(lib);
+        random.Shuffle(lib);
 
         foreach (var c in lib) player.Zones.Library.AddCard(c);
     }

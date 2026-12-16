@@ -1,40 +1,42 @@
 namespace Majik.Core.Random;
 
-/// <summary>
-/// CR 100.6 — per-game source of randomness. Seedable for deterministic
-/// replay (Phase 29). Single instance per game, threaded into every
-/// operation that needs entropy (shuffle, dice, coin flip).
-///
-/// Wraps <see cref="System.Random"/> so future swaps (cryptographic RNG
-/// for tournament play, recorded sequence for replay) only touch this
-/// class.
-/// </summary>
+/// <summary>A source used for bounded draws and shuffles. Integer-seeded games retain their
+/// System.Random sequence. Private games bind one keyed view for each purpose.</summary>
 public sealed class GameRandom
 {
-    private readonly System.Random _rng;
+    private readonly System.Random? _rng;
+    private readonly KeyedGameRandom? _keyed;
+    private readonly int _seed;
 
-    public int Seed { get; }
+    public int Seed => _rng is not null ? _seed :
+        throw new InvalidOperationException("This random source has no integer seed.");
+
+    internal GameRandom(KeyedGameRandom keyed) => _keyed = keyed;
+
+    internal static int SeededFirstPlayer(int seed, int seats) => new GameRandom(seed).Next(seats);
+
+    internal static GameRandom Legacy(int? seed = null) => new(seed);
 
     public GameRandom(int? seed = null)
     {
-        Seed = seed ?? System.Random.Shared.Next();
-        _rng = new System.Random(Seed);
+        _seed = seed ?? System.Random.Shared.Next();
+        _rng = new System.Random(_seed);
     }
 
     /// <summary>Uniform integer in [0, maxExclusive).</summary>
-    public int Next(int maxExclusive) => _rng.Next(maxExclusive);
+    public int Next(int maxExclusive) => _keyed?.Next(maxExclusive) ?? _rng!.Next(maxExclusive);
 
     /// <summary>Uniform integer in [minInclusive, maxExclusive).</summary>
-    public int Next(int minInclusive, int maxExclusive) => _rng.Next(minInclusive, maxExclusive);
+    public int Next(int minInclusive, int maxExclusive) => _keyed?.Next(minInclusive, maxExclusive) ?? _rng!.Next(minInclusive, maxExclusive);
 
     /// <summary>Coin flip: true/false 50/50.</summary>
-    public bool FlipCoin() => _rng.Next(2) == 0;
+    public bool FlipCoin() => Next(2) == 0;
 
     /// <summary>N-sided die: 1..N inclusive.</summary>
     public int RollDie(int sides)
     {
         if (sides < 1) throw new ArgumentOutOfRangeException(nameof(sides));
-        return _rng.Next(1, sides + 1);
+        return _keyed?.RollDie(sides) ?? _rng!.Next(1, sides + 1);
     }
 
     /// <summary>Fisher-Yates shuffle of the given list (mutates in place).</summary>
@@ -43,7 +45,7 @@ public sealed class GameRandom
         if (list == null) throw new ArgumentNullException(nameof(list));
         for (var i = list.Count - 1; i > 0; i--)
         {
-            var j = _rng.Next(i + 1);
+            var j = Next(i + 1);
             (list[i], list[j]) = (list[j], list[i]);
         }
     }

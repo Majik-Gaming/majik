@@ -1,0 +1,5 @@
+card	line	proved by	text
+Oona's Gatewarden	hash	574613185dc7f6fa	
+Oona's Gatewarden	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{U/B} Creature — Faerie Soldier 2/1
+Oona's Gatewarden	1	family:combat-keyword(defender;flying)	Defender, flying
+Oona's Gatewarden	2	family:wither(this)	Wither

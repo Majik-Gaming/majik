@@ -1,0 +1,4 @@
+card	line	proved by	text
+Vitalizing Wind	hash	cd7ffe74cdb1d7b9	
+Vitalizing Wind	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{8}{G} Instant
+Vitalizing Wind	1	family:pump-until-end-of-turn(spell-team;7;7)	Creatures you control get +7/+7 until end of turn.

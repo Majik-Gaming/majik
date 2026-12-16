@@ -137,7 +137,7 @@ public static class DiscardChoice
             // caller gives APNAP order (EachPlayer.Of).
             foreach (var (player, hand) in discarding.Select(p => (p, Eligible(p, rule))))
             {
-                var random = Majik.Core.Random.GameRandomRegistry.Get(player);
+                var random = Majik.Core.Random.GameRandomRegistry.ForChoice(player);
                 for (var i = 0; i < rule.Count && hand.Count > 0; i++)
                 {
                     var pick = hand[random.Next(hand.Count)];

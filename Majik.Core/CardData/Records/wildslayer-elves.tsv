@@ -1,0 +1,4 @@
+card	line	proved by	text
+Wildslayer Elves	hash	c01c064ba62c65d7	
+Wildslayer Elves	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G} Creature — Elf Warrior 3/3
+Wildslayer Elves	1	family:wither(this)	Wither

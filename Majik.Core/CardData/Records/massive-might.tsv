@@ -1,0 +1,4 @@
+card	line	proved by	text
+Massive Might	hash	441c49201c1ce871	
+Massive Might	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G} Instant
+Massive Might	1	family:pump-until-end-of-turn(spell-trample;2;2;Trample)	Target creature gets +2/+2 and gains trample until end of turn.

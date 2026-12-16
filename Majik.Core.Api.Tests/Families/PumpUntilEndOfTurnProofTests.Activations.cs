@@ -45,7 +45,7 @@ public sealed partial class PumpUntilEndOfTurnProofTests
     [
         "Boreal Centaur", "Darkthicket Wolf", "Frilled Oculus", "Frilled Sandwalla", "Frostwalla", "Ghor-Clan Bloodscale",
         "Knight of the Skyward Eye", "Kraven's Cats", "Mindful Biomancer", Rootwalla, "Setessan Griffin", "Snarling Wolf",
-        "Viashino Slaughtermaster",
+        "Twinblade Slasher", "Viashino Slaughtermaster",
     ];
 
     [Fact]

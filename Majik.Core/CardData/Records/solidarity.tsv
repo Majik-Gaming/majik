@@ -1,0 +1,4 @@
+card	line	proved by	text
+Solidarity	hash	026cd05c82204914	
+Solidarity	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Instant
+Solidarity	1	family:pump-until-end-of-turn(spell-team;0;5)	Creatures you control get +0/+5 until end of turn.

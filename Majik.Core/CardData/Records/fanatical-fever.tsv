@@ -1,0 +1,4 @@
+card	line	proved by	text
+Fanatical Fever	hash	e0f73adbbf0285d4	
+Fanatical Fever	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G}{G} Instant
+Fanatical Fever	1	family:pump-until-end-of-turn(spell-trample;3;0;Trample)	Target creature gets +3/+0 and gains trample until end of turn.

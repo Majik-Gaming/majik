@@ -1,0 +1,4 @@
+card	line	proved by	text
+Virtuous Charge	hash	e341f57cd168b688	
+Virtuous Charge	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Sorcery
+Virtuous Charge	1	family:pump-until-end-of-turn(spell-team;1;1)	Creatures you control get +1/+1 until end of turn.

@@ -140,7 +140,7 @@ public sealed class StaticCombatRestrictionProofTests(ITestOutputHelper output)
         var proof = new StaticCombatRestrictionProof();
         Assert.Equal(16, proof.PoolReadings.Count());
         var cards = StaticCombatRestrictionInAGameTests.Readings.Select(r => (string)r[0]).ToArray();
-        Assert.Equal(cards.Count(c => c != "Kulrath Knight") + 7, proof.CardsIn("").Count);
+        Assert.Equal(cards.Length + 7, proof.CardsIn("").Count);
         foreach (var card in cards)
         {
             var entity = EmbeddedCardRepository.Shared.GetByName(card)!;
@@ -161,13 +161,12 @@ public sealed class StaticCombatRestrictionProofTests(ITestOutputHelper output)
     [Theory]
     [InlineData(2)]
     [InlineData(3)]
-    public void AllNineCompleteCardsPassThePlayerDeckGate(int seats)
+    public void CompleteCardsPassThePlayerDeckGate(int seats)
     {
         var playable = new[] { "Bedlam", "Deepchannel Mentor", "Frenetic Raptor", "Herald of Secret Streams", "Light of Day",
-            "Magistrate's Veto", "Razorjaw Oni", "Song of Serenity", "Spitting Dilophosaurus" };
+            "Kulrath Knight", "Magistrate's Veto", "Razorjaw Oni", "Song of Serenity", "Spitting Dilophosaurus" };
         using var game = new Majik.TestSupport.TestGame(alice: new(Deck: playable), carol: seats == 3 ? new() : null, playersGame: true);
         Assert.All(game.Alice.Zones.Library.GetCards(), card => Assert.True(CardImplementation.IsPlayable(card, out var why), why));
-        Assert.False(CardImplementation.IsPlayable("Kulrath Knight", out _));
     }
 
     [Fact]

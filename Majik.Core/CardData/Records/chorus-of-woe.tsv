@@ -1,0 +1,4 @@
+card	line	proved by	text
+Chorus of Woe	hash	beae1c378ef0306a	
+Chorus of Woe	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{B} Sorcery
+Chorus of Woe	1	family:pump-until-end-of-turn(spell-team;1;0)	Creatures you control get +1/+0 until end of turn.

@@ -5,3 +5,7 @@
 // zone before an add on purpose. SetZone is MJKB05 (CountedBanAnalyzer);
 // writes to Card.Zone are MJKB02 (RawSetterAnalyzer), which this file switches on.
 M:Majik.Core.Cards.CardInternalExtensions.SetZone(Majik.Core.Cards.ICard,Majik.Core.Zones.ZoneType);A hand-set zone is ignored in a game: use TestGame.Place (already there), TestGame.Enter (enters now) or TestGame.Services.Zones.MoveCard
+// #6414 — suppressing the flow around Task.Run does not keep shared work off the
+// calling test: a caller that blocks on the task may run it itself, contained
+// fault collectors and all.
+M:System.Threading.ExecutionContext.SuppressFlow;A blocked caller can run the task on its own flow: build data tests share with OutsideAnyTest.Run (Majik.TestSupport)

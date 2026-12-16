@@ -1,0 +1,4 @@
+card	line	proved by	text
+Skillful Lunge	hash	47e6afbe9085d3d2	
+Skillful Lunge	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Instant
+Skillful Lunge	1	family:pump-until-end-of-turn(spell-first-strike;2;0;First strike)	Target creature gets +2/+0 and gains first strike until end of turn.

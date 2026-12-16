@@ -1,0 +1,5 @@
+card	line	proved by	text
+Cinderbones	hash	5094609187f7ddc1	
+Cinderbones	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Creature — Elemental Skeleton 1/1
+Cinderbones	1	family:wither(this)	Wither
+Cinderbones	2	family:regenerate-self({1}{B})	{1}{B}: Regenerate this creature.

@@ -139,7 +139,7 @@ public static class RalMonsoonMageFactory
                 // CR 113.7a — the coin is flipped even if Ral has left, or
                 // come back as another object; only the win needs him.
                 var you = rc.Controller;
-                var loses = coinLoses?.Invoke() ?? Majik.Core.Random.GameRandomRegistry.Get(you).Next(2) == 0;
+                var loses = Majik.Core.Random.GameRandomRegistry.FlipCoin(you, coinLoses);
                 if (loses)
                 {
                     Fx.DealDamageFrom(card, you, 1);
