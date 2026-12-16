@@ -39,8 +39,12 @@ public sealed partial class ManaPaymentResolver
             .Where(named => named.Skip(1).Any()).SelectMany(named => named).ToArray();
         if (names.Length == 0) return alike;
 
+        // A feeder need not be groupable to distinguish two filters. Include
+        // its declared restriction even when it currently projects zero units.
+        var feeders = groups.SelectMany(g => g.Abilities);
         var restrictions = opening.Units.Select(u => u.Restriction)
-            .Concat(candidates.SelectMany(g => g.Abilities).SelectMany(ProjectedManaAbility.UnitsOf).Select(u => u.Restriction))
+            .Concat(feeders.SelectMany(ProjectedManaAbility.UnitsOf).Select(u => u.Restriction))
+            .Concat(feeders.Where(ManaPaymentState.HasVariableOutput).Select(a => ManaPaymentState.BaseAbility(a).SpendRestriction))
             .OfType<SpendRestriction>().Distinct().ToList();
         var riders = new List<ManaRider>();
         var ids = new Dictionary<string, int>(StringComparer.Ordinal);
@@ -66,8 +70,11 @@ public sealed partial class ManaPaymentResolver
         && !ManaPaymentState.HasOpaqueRead(ability)
         && ManaPaymentState.BaseAbility(ability) is not ManaAbility { ConditionRead: not null }
         && ManaPaymentState.BaseAbility(ability) is not ManaAbility { OnceEachTurnLine: not null }
+        // WithEffect also declares an ExtraCost. A further effect is not
+        // interchangeable with a plain tap, even for identical output.
         && ability.ExtraCost is null or
             { Component: null, PlacedCounter: null, RemovedCounter: null, SacrificesWhenEmpty: false, Opaque: false }
+            and ({ Mana: not null } or { Life: > 0 } or { DamageToController: > 0 } or { Energy: > 0 })
         && ability is not ProjectedManaAbility { ActivationPayment: not null }
         && ability is not ProjectedManaAbility { CostObjects: not null };
 

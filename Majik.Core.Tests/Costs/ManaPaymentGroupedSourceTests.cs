@@ -195,15 +195,18 @@ public sealed class ManaPaymentGroupedSourceTests(ITestOutputHelper output)
     // CR 106.6: restricted mana that may pay an ability of a land, not of an
     // artifact, feeds only the second of two sources alike but for their type.
     [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public void SourcesARestrictionTellsApart_AreNotGrouped(bool named)
+    [InlineData(false, false)]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    public void SourcesARestrictionTellsApart_AreNotGrouped(bool named, bool oncePerTurn)
     {
         using var game = new TestGame();
         var restriction = new SpendRestriction("abilities of lands", _ => false,
             spend => spend.AbilitySource?.CardTypes.Contains(CardType.Land) == true);
         var feeder = game.Enter(game.Alice, new Land("Restricted Feeder"));
-        feeder.AddAbility(new ManaAbility(feeder, game.Alice, ManaCost.Parse("C"), null, restriction));
+        // Even a source that cannot join a group can distinguish two filters.
+        feeder.AddAbility(new ManaAbility(feeder, game.Alice, ManaCost.Parse("C"), null, restriction)
+            { OnceEachTurnLine = oncePerTurn ? "Restricted mana" : null });
         var artifact = Filter(game, new Artifact("Test Prism", "{3}"));
         var land = Filter(game, new Land("Test Prism"));
         var resolver = new ManaPaymentResolver(game.Services.Effects);
@@ -214,10 +217,59 @@ public sealed class ManaPaymentGroupedSourceTests(ITestOutputHelper output)
             resolver.SourcesPay(game.Alice, ManaCost.Parse("{U}{B}"), [feeder, artifact]).Should().BeFalse();
             return;
         }
+        using (ManaPaymentResolver.WithoutGrouping())
+            Select(game, "{U}{B}").Payment!.Steps!.Select(step => step.Source).Should().Equal(feeder, land);
         var (payment, _) = Select(game, "{U}{B}");
 
         payment.Should().NotBeNull();
         payment!.Steps!.Select(step => step.Source).Should().Equal(feeder, land);
+    }
+
+    // The first prism must remain untapped for another part of the cost
+    // (CR 601.2g-h), or only the second can produce snow mana (CR 107.4h).
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void OnlyTheSecondPrismCanPayAlone(bool snow)
+    {
+        using var game = new TestGame();
+        game.AddMana(game.Alice, "C");
+        var artifact = Filter(game, new Artifact("Test Prism", "{3}"));
+        var other = new Land("Test Prism");
+        if (snow) other.AddSupertype(CardSupertype.Snow);
+        var land = Filter(game, other);
+        var spend = snow ? ManaSpendContext.None
+            : ManaSpendContext.None.Reserving([new TapAnotherUntappedArtifactCost()], game.Alice);
+        var cost = ManaCost.Parse(snow ? "{S}{B}" : "{U}{B}");
+        var resolver = new ManaPaymentResolver(game.Services.Effects);
+
+        void Check()
+        {
+            resolver.TryAutoSelectSources(game.Alice, cost, out var answer, exclude: null, spend).Should().BeTrue();
+            answer.Steps!.Select(step => step.Source).Should().Equal(land);
+        }
+        using (ManaPaymentResolver.WithoutGrouping()) Check();
+        Check();
+        ((Permanent)artifact).IsTapped.Should().BeFalse();
+    }
+
+    // Only a later price names green. The first choice leaves just as much
+    // mana floating, but it cannot feed that price (CR 107.4b, 601.2g).
+    [Fact]
+    public void AColourNamedOnlyByAnotherFilter_IsKeptApart()
+    {
+        using var game = new TestGame();
+        game.AddMana(game.Alice, "C");
+        var lens = (Permanent)game.Enter(game.Alice, new Land("Lens"));
+        foreach (var color in new[] { "R", "G" })
+            lens.AddAbility(ManaAbility.ForManaAndTap(lens, game.Alice, ManaCost.Parse(color), ManaCost.Parse("1")));
+        var prism = (Permanent)game.Enter(game.Alice, new Land("Prism"));
+        prism.AddAbility(ManaAbility.ForManaAndTap(prism, game.Alice, ManaCost.Parse("UU"), ManaCost.Parse("G")));
+
+        var (payment, _) = Select(game, "{U}{U}");
+
+        payment!.Steps!.Select(step => step.Source).Should().Equal(lens, prism);
+        payment.Steps![0].ManaGenerated.Green.Should().Be(1);
     }
 
     // A bot's own selection, which may sacrifice, groups them too.

@@ -173,7 +173,7 @@ public sealed partial class ManaPaymentResolver
         var path = new List<IManaAbility>();
         List<IManaAbility>? best = null;
         (int Total, int Life, int Energy, int Spending) bestRank = default;
-        var failed = new Dictionary<string, (int Depth, int Spending)>();
+        var failed = new Dictionary<string, int>();
         var active = new HashSet<string>();
         var witnessOnly = manual && required >= 0;
         // A yes/no question (an offer's affordability check) or the prompt's
@@ -228,10 +228,16 @@ public sealed partial class ManaPaymentResolver
             (group.Source, Ability: ability, Makes: ProjectedManaAbility.CountsOf(ability), At: at))).ToArray();
         // #6467 — a manual payment is refused when a named source's mana is
         // spent on nothing; while generic mana is unpaid, any mana pays it.
-        var apart = filters.Length == 0 || readsBoard || GroupingOff.Value
-            || manual && !cost.HybridResolutions().All(way => way.PlainGeneric > Count(opening).Total)
-            ? null
-            : KeptApart(cost, filters.Select(a => a.ExtraCost!.Mana!.ForPaymentBy(a.Controller)));
+        var anySource = filters.Length > 0 && !readsBoard && !GroupingOff.Value
+            && (!manual || cost.HybridResolutions().All(way => way.PlainGeneric > Count(opening).Total));
+        // Keep the original first visit to an identical pool. When a source
+        // can tap for free or as part of a cost, its tapped bit no longer says
+        // which happened. Merging different pools could then hide a better
+        // rank, but revisiting identical ones would change the chosen plan.
+        var apart = anySource && (firstWitness || plainGroups.Length == 0 || !ordered.Any(g =>
+                g.Abilities.Any(FreeTap) && (chosenFromElsewhere.Contains(g.Source) || !g.Abilities.All(FreeTap))))
+            ? KeptApart(cost, filters.Select(a => a.ExtraCost!.Mana!.ForPaymentBy(a.Controller)))
+            : null;
         var starts = new List<IManaAbility[]> { Array.Empty<IManaAbility>() };
         if (plainGroups.Length > 0)
         {
@@ -305,12 +311,15 @@ public sealed partial class ManaPaymentResolver
             plainGroups.Length == 0 ? (total, 0, 0, 0)
             : (total, initial.Life - state.Life + state.Damage, initial.Energy - state.Energy, Spending());
 
+        static bool FreeTap(IManaAbility step) =>
+            step.TapsAsCost && IsFree(step) && ManaPaymentState.ReasonFor(step) == OrderedReason.None;
+
         // The steps so far that are more than a tap for mana.
         int Spending()
         {
             var count = 0;
             foreach (var step in path)
-                if (!step.TapsAsCost || !IsFree(step) || ManaPaymentState.ReasonFor(step) != OrderedReason.None) count++;
+                if (!FreeTap(step)) count++;
             return count;
         }
 
@@ -343,13 +352,8 @@ public sealed partial class ManaPaymentResolver
             if (path.Count == depthLimit || !CanImprove(path.Count + 1, state)) return;
 
             var key = ResourceKey(state);
-            // #6467 — states that tell spare mana apart by amount only can be
-            // reached with more or fewer steps that are more than a tap, which
-            // the rank counts: only a visit with as few stands for this one.
-            var spending = apart is not null && plainGroups.Length > 0 ? Spending() : 0;
-            if (failed.TryGetValue(key, out var seen) && seen.Depth <= path.Count && seen.Spending <= spending
-                || !active.Add(key)) return;
-            if (failed.Count < EffectiveSearchBudget) failed[key] = (path.Count, spending);
+            if (failed.TryGetValue(key, out var seen) && seen <= path.Count || !active.Add(key)) return;
+            if (failed.Count < EffectiveSearchBudget) failed[key] = path.Count;
             LastSearchStates++;
             SearchStatesTotal++;
             OrderedSearchStatesTotal++;
@@ -375,7 +379,7 @@ public sealed partial class ManaPaymentResolver
                     continue;
                 foreach (var (step, next) in state.Advance(ability, spend, keepLastLife: keepLastLife,
                              reservedLife: reservedLife, equivalent: Equivalence, demand: cost.MaximumManaPayment,
-                             anySource: apart is not null))
+                             anySource: anySource))
                 {
                     // A neutral conversion must change a resource or the
                     // usable pool. Clamping the count also bounds a loop

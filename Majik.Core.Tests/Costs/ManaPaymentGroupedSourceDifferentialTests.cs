@@ -1,6 +1,7 @@
 using FluentAssertions;
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
+using Majik.Core.Cards.Types;
 using Majik.Core.Costs;
 using Majik.Core.Mana;
 using Majik.Core.Payments;
@@ -89,9 +90,9 @@ public sealed class ManaPaymentGroupedSourceDifferentialTests(ITestOutputHelper 
             if (ManaPaymentResolver.OrderedSearchStatesTotal > 0) cheaper++;
 
             var label = $"board {board} {mode}: {costText} floating '{floating}' required {required} [{string.Join(", ", names)}]";
-            if ((expected is null) != (actual is null))
+            if ((expected is null) != (actual is null) || (ungrouped is null) != (actual is null))
             {
-                disagreements.Add($"{label}: before {(expected is null ? "no" : "yes")}, now {(actual is null ? "no" : "yes")}");
+                disagreements.Add($"{label}: exact {expected is not null}, ungrouped {ungrouped is not null}, grouped {actual is not null}");
                 continue;
             }
             if (actual is null) continue;
@@ -99,8 +100,8 @@ public sealed class ManaPaymentGroupedSourceDifferentialTests(ITestOutputHelper 
 
             static IEnumerable<string> Told(IEnumerable<IManaAbility> steps) => steps.Select(step =>
                 $"{((Card)step.Source).Name}#{((Card)step.Source).InstanceId} {string.Concat(ProjectedManaAbility.UnitsOf(step).Select(u => u.Color))}");
-            if (!Told(actual).SequenceEqual(Told(ungrouped!)))
-                disagreements.Add($"{label}: before {string.Join("; ", Told(ungrouped!))}, now {string.Join("; ", Told(actual))}");
+            if (actual.Count != ungrouped!.Count || !actual.Zip(ungrouped, SameActivation).All(same => same))
+                disagreements.Add($"{label}: before {string.Join("; ", Told(ungrouped))}, now {string.Join("; ", Told(actual))}");
 
             var resolver = new ManaPaymentResolver(game.Services.Effects);
             foreach (var step in actual)
@@ -115,6 +116,110 @@ public sealed class ManaPaymentGroupedSourceDifferentialTests(ITestOutputHelper 
         disagreements.Should().BeEmpty();
         paid.Should().BeInRange(25, 225, "the seeds cover both verdicts");
         cheaper.Should().BeGreaterThan(50);
+    }
+
+    // CR 107.3, 107.4e, 605.4a, 614.1a. Each filter nets two with Wake,
+    // one if Sphere replaces the original production. The opening mana
+    // starts the chain and the cheaper half of {2/U} fits exactly.
+    [Theory]
+    [InlineData(false, "{X}{2/U}", 4)]
+    [InlineData(true, "{X}{C}", 2)]
+    public async Task ProjectedProductionPaysAtCapacity(bool sphere, string text, int x)
+    {
+        using var game = new TestGame();
+        var alice = game.Alice;
+        var sources = Enumerable.Range(0, 2).Select(_ => game.Place(alice, "Darkwater Catacombs")).ToArray();
+        game.Enter(alice, "Mirari's Wake");
+        if (sphere) game.Enter(game.Bob, "Damping Sphere");
+        game.AddMana(alice, "C");
+        using var scope = game.Game.EnterScope();
+        var cost = ManaCost.Parse(text).WithX(x);
+        var options = sources.Select(card => (IReadOnlyList<IManaAbility>)Payment.AbilitiesOf(card, game.Services.Effects)
+            .SelectMany(a => ProjectedManaAbility.For(a, null, includeFeeders: true, demand: cost.MaximumManaPayment))
+            .ToList()).ToArray();
+        List<IManaAbility>? Search() => ManaPaymentResolver.FindPayment(alice.ManaPool, options, cost, null, everySource: false);
+        List<IManaAbility>? expected;
+        using (ManaPaymentResolver.WithoutGrouping()) expected = Search();
+        var actual = Search();
+        expected.Should().HaveCount(2);
+        actual.Should().HaveCount(2);
+        actual!.Zip(expected!, SameActivation).Should().OnlyContain(same => same);
+
+        var resolver = new ManaPaymentResolver(game.Services.Effects);
+        foreach (var step in actual!)
+            (await resolver.TryProduceAsync(step, alice, null, default, () => { })).Should().NotBeNull();
+        alice.ManaPool.Total.Should().Be(cost.CheapestTotal);
+        alice.ManaPool.CanPay(cost).Should().BeTrue();
+    }
+
+    // A tap with a further effect (Pristine Talisman) and a granted tap
+    // with no such effect rank differently even when both give the same mana.
+    [Fact]
+    public void AGrantedTapAndATapWithAnEffect_KeepTheUngroupedPlan()
+    {
+        using var game = new TestGame();
+        var alice = game.Alice;
+        var talisman = (Permanent)game.Place(alice, "Pristine Talisman");
+        var other = (Permanent)game.Enter(alice, new Artifact("Pristine Talisman", "{3}"));
+        var filter = (Permanent)game.Enter(alice, new Land("Filter"));
+        var forest = game.Place(alice, "Forest");
+        var withEffect = talisman.Abilities.OfType<IManaAbility>().Single();
+        var granted = new ManaAbility(other, alice, ManaCost.Parse("C"));
+        other.AddAbility(granted);
+        var price = ManaAbility.ForManaAndTap(filter, alice, ManaCost.Parse("UB"), ManaCost.Parse("C"));
+        filter.AddAbility(price);
+        // A restricted unit stays in the ordered phase, and a plain source
+        // makes the search compare the number of extra costs.
+        var restriction = new SpendRestriction("for land abilities", _ => false, s => s.SourceHasType(CardType.Land));
+        ((ManaAbility)withEffect).RestrictSpending(restriction);
+        granted.RestrictSpending(restriction);
+        IReadOnlyList<IManaAbility>[] options = [[withEffect], [granted], [price],
+            Payment.AbilitiesOf(forest, game.Services.Effects).ToArray()];
+        List<IManaAbility>? Search() => ManaPaymentResolver.FindPayment(alice.ManaPool, options,
+            ManaCost.Parse("UB"), null, everySource: false);
+
+        using (ManaPaymentResolver.WithoutGrouping()) Search()!.First().Should().BeSameAs(granted);
+        Search()!.First().Should().BeSameAs(granted);
+    }
+
+    // The priced and free taps reach exactly the same pool. The ungrouped
+    // search visits the priced tap first and keeps that visit (CR 601.2g).
+    [Fact]
+    public void TwoWaysToLeaveTheSamePool_KeepTheFirstVisit()
+    {
+        using var game = new TestGame();
+        var alice = game.Alice;
+        game.AddMana(alice, "C");
+        var lens = (Permanent)game.Enter(alice, new Land("Lens"));
+        var filter = (Permanent)game.Enter(alice, new Land("Filter"));
+        var forest = game.Place(alice, "Forest");
+        var free = new ManaAbility(lens, alice, ManaCost.Parse("C"));
+        var paid = ManaAbility.ForManaAndTap(lens, alice, ManaCost.Parse("CC"), ManaCost.Parse("1"));
+        var convert = ManaAbility.ForManaAndTap(filter, alice, ManaCost.Parse("UU"), ManaCost.Parse("CC"));
+        IReadOnlyList<IManaAbility>[] options = [[free, paid], [convert],
+            Payment.AbilitiesOf(forest, game.Services.Effects).ToArray()];
+        List<IManaAbility>? Search() => ManaPaymentResolver.FindPayment(alice.ManaPool, options,
+            ManaCost.Parse("UU"), null, everySource: false);
+
+        List<IManaAbility>? expected;
+        using (ManaPaymentResolver.WithoutGrouping()) expected = Search();
+        ManaPaymentState.BaseAbility(expected!.First()).Should().BeSameAs(paid);
+        var actual = Search();
+        actual.Should().HaveCount(2);
+        actual!.Zip(expected!, SameActivation).Should().OnlyContain(same => same);
+    }
+
+    // A colour list misses two abilities that make the same mana, and which
+    // units paid the price determines what floats after activation (CR 106.6).
+    private static bool SameActivation(IManaAbility a, IManaAbility b)
+    {
+        var left = a as ProjectedManaAbility;
+        var right = b as ProjectedManaAbility;
+        return ReferenceEquals(ManaPaymentState.BaseAbility(a), ManaPaymentState.BaseAbility(b))
+            && left?.ChoiceIndex == right?.ChoiceIndex
+            && ProjectedManaAbility.UnitsOf(a).SequenceEqual(ProjectedManaAbility.UnitsOf(b))
+            && (left?.ActivationPayment ?? []).SequenceEqual(right?.ActivationPayment ?? [])
+            && (left?.CostObjects ?? []).SequenceEqual(right?.CostObjects ?? []);
     }
 
     /// <summary>One or two feeders, and up to six priced sources of one or two
