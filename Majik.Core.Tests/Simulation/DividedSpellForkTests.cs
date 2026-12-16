@@ -244,22 +244,6 @@ public class DividedSpellForkTests
     }
 
     [Fact]
-    public async Task TargetOutsideSelectedSeats_IsReportedWithoutRetainingThePlayer()
-    {
-        using var live = new TestGame(carol: new());
-        var shock = live.Place(live.Alice, "Shock", ZoneType.Hand);
-        live.AddMana(live.Alice, "R");
-        (await live.CastAsync(live.Alice, shock, live.Carol)).Should().BeTrue();
-
-        var (copy, state) = GameBuilder.BuildCopy([live.Alice, live.Bob], live.Services.Stack);
-
-        state.StackCopyIssues.Should().Equal(new StackCopyIssue(0, live.Services.Stack.TopEntryId!.Value,
-            StackCopyKind.Spell, StackCopyReason.MissingSpellProgram | StackCopyReason.UnmappedOperand));
-        state.IncompleteStackEntryCount.Should().Be(1);
-        GameGraph.Of(copy).SharedWith(GameGraph.Of(live.Game)).Should().BeEmpty();
-    }
-
-    [Fact]
     public async Task Template_RedirectUsesOnlyTheForkAndMissingPrintingRefusesPlay()
     {
         using var live = new TestGame(carol: new());

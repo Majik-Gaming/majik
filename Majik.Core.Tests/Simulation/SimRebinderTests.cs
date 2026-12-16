@@ -111,8 +111,8 @@ public sealed class SimRebinderTests
             canActivateCheck: () => !land.IsTapped, additionalCostPayer: p => p.LoseLife(1)));
         _game.Place(alice, land, ZoneType.Library);
 
-        var copy = GameStateCloner.Clone([alice]);
-        var copyAlice = copy.Players.Single();
+        var copy = GameStateCloner.Clone(_game.Players);
+        var copyAlice = copy.PlayerFor(alice);
         var copyLand = (Land)copyAlice.Zones.Library.GetCards().Single();
 
         ManaAbility ability;
@@ -130,7 +130,7 @@ public sealed class SimRebinderTests
                 break;
             default:
                 var again = GameStateCloner.Clone(copy.Players);
-                copyAlice = again.Players.Single();
+                copyAlice = again.PlayerFor(copyAlice);
                 copyLand = (Land)copyAlice.Zones.Library.GetCards().Single();
                 ability = (ManaAbility)copyLand.Abilities.Single();
                 break;
@@ -178,8 +178,8 @@ public sealed class SimRebinderTests
         land.AddAbility(new ManaAbility(land, alice, Majik.Core.ValueObjects.ManaCost.Parse("{R}"),
             canActivateCheck: () => liveHand.GetCards().Count() >= 0));
 
-        var copy = GameStateCloner.Clone([alice]);
-        var copyAlice = copy.Players.Single();
+        var copy = GameStateCloner.Clone(_game.Players);
+        var copyAlice = copy.PlayerFor(alice);
         var copyLand = (Land)copyAlice.Zones.Battlefield.GetCards().Single();
 
         copyLand.HeldBy.Should().BeSameAs(copyAlice.Zones.Battlefield, "a copied card is held by the copy's zone it is in");

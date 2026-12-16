@@ -33,7 +33,7 @@ public sealed class FaceDownIdCloneTests
         _game.Place(alice, exiled, ZoneType.Exile);
         exiled.MarkExiledFaceDown([alice]);
 
-        var cloned = GameStateCloner.Clone(new[] { alice });
+        var cloned = GameStateCloner.Clone(_game.Players);
 
         foreach (var live in new Card[] { turned, manifested, exiled })
         {
