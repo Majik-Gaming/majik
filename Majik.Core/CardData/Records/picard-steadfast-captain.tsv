@@ -1,0 +1,4 @@
+card	line	proved by	text
+Picard, Steadfast Captain	hash	9c7f2a9d6b049d5b	
+Picard, Steadfast Captain	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{W}{W} Legendary Creature — Human Officer 4/4
+Picard, Steadfast Captain	1	family:put-counters-on-target(enters-or-attacks;+1/+1;2;another target creature you control)	Whenever Picard enters or attacks, put two +1/+1 counters on another target creature you control.

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Stonefare Crocodile	hash	86ed5984342acda7	
+Stonefare Crocodile	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Creature — Crocodile 3/2
+Stonefare Crocodile	1	family:self-keyword-grant({2}{B};Lifelink)	{2}{B}: This creature gains lifelink until end of turn.

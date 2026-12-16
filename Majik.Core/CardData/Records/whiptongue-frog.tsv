@@ -1,0 +1,4 @@
+card	line	proved by	text
+Whiptongue Frog	hash	965e3d231c77b58b	
+Whiptongue Frog	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Creature — Frog 1/3
+Whiptongue Frog	1	family:self-keyword-grant({U};Flying)	{U}: This creature gains flying until end of turn.

@@ -1,0 +1,6 @@
+card	line	proved by	text
+Frog Butler	hash	254ec9af3f594701	
+Frog Butler	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Creature — Frog Spirit 1/1
+Frog Butler	1	family:combat-keyword(deathtouch)	Deathtouch
+Frog Butler	2	family:tap-for-mana(any color)	{T}: Add one mana of any color.
+Frog Butler	3	family:self-keyword-grant({2};Reach)	{2}: This creature gains reach until end of turn.

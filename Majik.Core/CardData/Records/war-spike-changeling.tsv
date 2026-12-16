@@ -1,0 +1,5 @@
+card	line	proved by	text
+War-Spike Changeling	hash	eb8e6ed770e44f53	
+War-Spike Changeling	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R} Creature — Shapeshifter 3/3
+War-Spike Changeling	1	family:changeling(changeling)	Changeling
+War-Spike Changeling	2	family:self-keyword-grant({R};First strike)	{R}: This creature gains first strike until end of turn.

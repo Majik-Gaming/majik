@@ -1,0 +1,4 @@
+card	line	proved by	text
+Killer Whale	hash	d90d30818d275e65	
+Killer Whale	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U}{U} Creature — Whale 3/5
+Killer Whale	1	family:self-keyword-grant({U};Flying)	{U}: This creature gains flying until end of turn.

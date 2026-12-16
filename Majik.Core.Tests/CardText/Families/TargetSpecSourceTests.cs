@@ -22,7 +22,7 @@ public sealed class TargetSpecSourceTests
                 || card.Faces.Any(face => PutCountersOnTargetFamily.MayRead(face.OracleText ?? "")))
             .SelectMany(card => PrintedLines.Of(card).Select(line => reader.Read(card, line.RecordText)))
             .OfType<LineReading>()
-            .Select(read => PutCountersOnTargetFamily.EntersFrame(read)!.Targets[0])
+            .Select(read => PutCountersOnTargetFamily.Frame(read)!.Targets[0])
             .Concat(new[] { "target non-Human creature", "target creature or Vehicle you control" }.Select(Read))
             .Distinct()
             .Where(spec => !spec.Description.EndsWith("without flying", StringComparison.Ordinal))
@@ -53,7 +53,7 @@ public sealed class TargetSpecSourceTests
     }
 
     [Theory]
-    [InlineData("target creature with power 2 or greater")]
+    [InlineData("target blocking creature")]
     [InlineData("target creature you control without flying")]
     public void AnUnsupportedFilterHasNoSource(string phrase) =>
         TargetSpecSource.TryWrite(Read(phrase)).Should().BeNull();

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Steadfast Sentry	hash	ed2f262a5bca28ab	
+Steadfast Sentry	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Creature — Human Soldier 3/2
+Steadfast Sentry	1	family:combat-keyword(vigilance)	Vigilance
+Steadfast Sentry	2	family:put-counters-on-target(dies;+1/+1;1;target creature you control)	When this creature dies, put a +1/+1 counter on target creature you control.

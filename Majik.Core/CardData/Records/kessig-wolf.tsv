@@ -1,0 +1,4 @@
+card	line	proved by	text
+Kessig Wolf	hash	e09dd24ec27f9e4b	
+Kessig Wolf	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Creature — Wolf 3/1
+Kessig Wolf	1	family:self-keyword-grant({1}{R};First strike)	{1}{R}: This creature gains first strike until end of turn.

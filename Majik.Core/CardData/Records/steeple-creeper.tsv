@@ -1,0 +1,4 @@
+card	line	proved by	text
+Steeple Creeper	hash	ad8ece6db47a2be7	
+Steeple Creeper	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Creature — Frog Snake 4/2
+Steeple Creeper	1	family:self-keyword-grant({3}{U};Flying)	{3}{U}: This creature gains flying until end of turn.

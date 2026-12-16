@@ -1,0 +1,4 @@
+card	line	proved by	text
+Viashino Grappler	hash	95d46d09872dc497	
+Viashino Grappler	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Creature — Lizard 3/1
+Viashino Grappler	1	family:self-keyword-grant({G};Trample)	{G}: This creature gains trample until end of turn.

@@ -1,8 +1,7 @@
-using Majik.Core.Abilities;
 using Majik.Core.CardData.Definitions;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
-using Majik.Core.Costs;
+using Majik.Core.CardText.Families;
 using Majik.Core.Effects;
 using Majik.Core.Players;
 
@@ -28,14 +27,7 @@ public static class FlinthoofBoarFactory
         var card = (Creature)CardDefinitionFactory.Build(Definition, owner);
         card.DefinePowerToughnessModifier(PowerToughnessModifier.Each(static ctx => ControlsMountain(ctx.You) ? MountainBonusPower : 0));
 
-        Permanent source = card;
-        var haste = Effect.WithContext("This creature gains haste until end of turn", ctx =>
-        {
-            var bearer = ctx.Source as Permanent ?? source;
-            if (!ctx.SourceIsStillThatPermanent(bearer)) return; // CR 400.7
-            ResolvingGame.Effects(ctx, bearer.ActiveEffects)?.Register(AbilityEffects.GrantUntilEndOfTurn(bearer, Haste));
-        });
-        card.AddAbility(new ActivatedAbility(card, owner, costs: [new ManaCostCost(HasteCost)], effects: [haste]));
+        card.AddAbility(SelfKeywordGrantFamily.Printed(card, owner, HasteCost, Haste, "This creature"));
         return card;
     }
 

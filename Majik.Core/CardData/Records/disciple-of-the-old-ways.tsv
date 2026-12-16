@@ -1,0 +1,4 @@
+card	line	proved by	text
+Disciple of the Old Ways	hash	a29453986c4c349a	
+Disciple of the Old Ways	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Creature — Human Warrior 2/2
+Disciple of the Old Ways	1	family:self-keyword-grant({R};First strike)	{R}: This creature gains first strike until end of turn.

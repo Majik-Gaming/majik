@@ -1,0 +1,4 @@
+card	line	proved by	text
+Cobalt Golem	hash	c16f2415b88181e4	
+Cobalt Golem	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4} Artifact Creature — Golem 2/3
+Cobalt Golem	1	family:self-keyword-grant({1}{U};Flying)	{1}{U}: This creature gains flying until end of turn.

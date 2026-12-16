@@ -1,0 +1,4 @@
+card	line	proved by	text
+Saberclaw Golem	hash	9b5807c0c08bb7fe	
+Saberclaw Golem	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5} Artifact Creature — Golem 4/2
+Saberclaw Golem	1	family:self-keyword-grant({R};First strike)	{R}: This creature gains first strike until end of turn.
