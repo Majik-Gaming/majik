@@ -383,6 +383,31 @@ public sealed class GeneratedCyclingInAGameTests
         SeenByBob().Graveyard.Cards.Should().ContainSingle(c => c.Name == Mauler);
     }
 
+    /// <summary>CR 119.4, 702.29a: no card of the cohort has a life price, so a definition built here plays it. The life is
+    /// paid with the activation, and one life short of the price it cannot be paid.</summary>
+    [Theory]
+    [InlineData(5, true)]
+    [InlineData(3, true)]
+    [InlineData(2, false)]
+    public async Task ALifePriceIsPaidInFull_OrTheCardStaysInHand(int life, bool paid)
+    {
+        using var game = new TestGame(alice: new(Life: life, Deck: ScenarioKit.Library), bob: new(Deck: ScenarioKit.Library));
+        var definition = CardDefinition.Creature("Zz Life Cycler", "{4}{G}", 4, 4)
+            .WithAbility(new CyclingDef(new CostDef.Life(3)));
+        var card = (Card)DefinitionBuild.Build(definition, game.Alice);
+        game.Place(game.Alice, card, ZoneType.Hand);
+        var draws = game.Record<CardDrawnEvent>();
+
+        (await game.ActivateAsync(game.Alice, Cycling(card))).Should().Be(paid);
+        game.Alice.LifeTotal.Should().Be(paid ? life - 3 : life);
+        card.Zone.Should().Be(paid ? ZoneType.Graveyard : ZoneType.Hand);
+        draws.Should().BeEmpty();
+        // CR 704.5a: paying the last life loses the game before the ability resolves.
+        if (life - 3 == 0) return;
+        await game.ResolveAsync();
+        draws.Should().HaveCount(paid ? 1 : 0);
+    }
+
     private static ActivatedAbility Cycling(Card card) => card.Abilities.OfType<ActivatedAbility>()
         .Should().ContainSingle(a => a.Definition is CyclingDef).Which;
 
