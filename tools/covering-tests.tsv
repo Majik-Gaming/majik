@@ -185,7 +185,6 @@ Majik.Core/Effects/ContinuousEffectsService.cs	Majik.Core.Api.Tests	class	Famili
 Majik.Core/Effects/ContinuousEffectsService.cs	Majik.Core.Api.Tests	class	Families.StaticCombatRestrictionSourceTests	-	#6246: the index of plain rules agrees with the registered effects
 Majik.Core/CardText/Families/StaticCombatRestrictionFamily.cs	Majik.Core.Api.Tests	class	Families.StaticCombatRestrictionSourceTests	-	#6246: sources that leave, return, are copied or change control
 Majik.Core/Counters/CounterCollection.cs	Majik.Core.Tests	class	Counters.CounterCollectionTests	-	#6246: live counter reads through declaration filters
-Majik.Core.Tests/Definitions/Cases/Frames/RuleEffectsCases.cs	Majik.Core.Tests	class	Definitions.DefinitionFrameCaseTests	-	#6246: copy several rules in the same static frame
 Majik.Core/CardText/Families/BloodthirstKeywordFamily.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.EntersWithCountersGuardTests	31.454	#6149: enters-with-counters lines and saved-game replay
 Majik.Core/CardText/Families/BloodthirstKeywordFamily.cs	Majik.Core.Api.Tests	class	Families.BloodthirstLinesInAGameTests	0.119	#6149: Bloodthirst lines proved in a game
 Majik.Core/CardText/Families/BloodthirstKeywordFamily.cs	Majik.Core.Api.Tests	class	Families.BloodthirstProofTests	0.895	#6149: Bloodthirst lines proved in a game
@@ -244,7 +243,6 @@ Majik.Core/Definitions/Frames/**	Majik.Core.Tests	class	Simulation.FrameTriggers
 Majik.Core/Effects/**	Majik.Core.Api.Tests	class	DeckCardBehaviour.SplinterTwinInAGameTests	1.826	#6161: the trigger-copy path reaches saved-game replay
 Majik.Core/Effects/ContinuousEffectsService.cs	Majik.Core.Api.Tests	class	Families.AttackRulesInAGameTests	-	#6278: attack rule lifetime and copy
 Majik.Core/Effects/ContinuousEffectsService.cs	Majik.Core.Api.Tests	class	Families.AttackRuleDeparturesInAGameTests	-	#6278: requirements, costs, control, protectors and departures around an attack rule
-Majik.Core/Effects/ContinuousEffectsService.cs	Majik.Core.Api.Tests	class	Families.BlockingPairAllocationTests	-	#6278: allocation bounds on ruling out attack and block pairs
 Majik.Core/Effects/**	Majik.Core.Api.Tests	class	Families.CombatKeywordCells	24.979	#6128: an effect change broke combat keyword lines in a game (three seats, control change, copy)
 Majik.Core/Effects/**	Majik.Core.Api.Tests	class	Families.CombatKeywordLinesInAGameTests	6.444	#6128: an effect change broke combat keyword lines in a game (three seats, control change, copy)
 Majik.Core/Effects/**	Majik.Core.Api.Tests	class	Families.PutCountersOnTargetProofTests	2.066	#6161: the trigger-copy path reaches saved-game replay
