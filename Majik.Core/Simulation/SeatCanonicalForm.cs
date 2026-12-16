@@ -164,14 +164,9 @@ internal sealed class SeatCanonicalForm
         {
             var (entry, ability) = (entries[i], objects[i].Id);
             if (entry == ability || _ids.ContainsKey(entry)) continue;
-            for (var salt = 1; salt <= objects.Length * 2; salt++)
-            {
-                if (Stack.StackEntryIds.Repeat(ability, salt) != entry) continue;
-                var name = Stack.StackEntryIds.Repeat(Named(ability), salt);
-                _ids.Add(entry, name);
-                _given.Add(name);
-                break;
-            }
+            var name = Stack.StackEntryIds.RenameRepeat(ability, entry, Named(ability));
+            _ids.Add(entry, name);
+            _given.Add(name);
         }
     }
 

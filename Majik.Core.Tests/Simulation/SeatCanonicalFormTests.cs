@@ -30,7 +30,7 @@ public sealed class SeatCanonicalFormTests
     public static TheoryData<string> Positions => new()
     {
         "board", "waiting storm", "stacked storm", "departed storm", "waiting ward", "stacked ward",
-        "two entries of one ability", "paid object", "returned target", "first draw", "face down",
+        "two entries of one ability", "paid object", "returned target", "first draw", "face down", "divided damage",
     };
 
     [Theory]
@@ -114,6 +114,69 @@ public sealed class SeatCanonicalFormTests
         names.Values.Should().NotIntersectWith(names.Keys);
         var expected = await PlayOn(Copy(live));
         (await PlayOn(child)).Should().Be(expected);
+    }
+
+    [Fact]
+    public void TheSetupBoundaryUsesTheWholeClock()
+    {
+        var clock = new LogicalClock();
+        clock.GoOnFrom((long)int.MaxValue + 1);
+        var live = GameBuilder.Build(new GameSetup([new("Alice", []), new("Bob", [])], null, new()) { Clock = clock });
+        var (game, _) = GameBuilder.BuildCopy(live.Players);
+        Assert.Equal(clock.Now, game.SetUpEnds);
+        SeatCanonicalForm.Apply(game);
+        game.SetUpEnds.Should().Be(0);
+    }
+
+    [Fact]
+    public void ASlotlessGrantKeepsItsZeroIncarnation()
+    {
+        using var live = new TestGame();
+        var bearer = live.Place(live.Alice, "Grizzly Bears");
+        var from = live.Place(live.Alice, "Llanowar Elves", ZoneType.Exile);
+        var origin = new GrantedAbilityOrigin("line", from.Name, from.InstanceId, bearer.Name, bearer.InstanceId);
+        var grant = new ActivatedAbility(bearer, live.Alice, rebindSafe: true) { OnceEachTurn = true };
+        bearer.AddAbility(grant.MarkGrantedFrom(origin));
+        grant.CountUseOnTurn(1);
+        var (game, state) = Copy(live);
+        SeatCanonicalForm.Apply(game);
+
+        var copy = state.CopyOf(bearer);
+        copy.Abilities.OfType<ActivatedAbility>().Single().IsUsedUpOnTurn(1).Should().BeTrue();
+        copy.TurnLedger.TurnUses!.Keys.Single().From.Should().Be(new ObjectRef(state.CopyOf(from).InstanceId, 0));
+        bearer.TurnLedger.TurnUses!.Keys.Single().From.Should().Be(new ObjectRef(from.InstanceId, 0));
+    }
+
+    [Fact]
+    public void CachedTurnKeysAndAWaitingFiringsUndoStillFindTheirLedgers()
+    {
+        using var live = new TestGame();
+        live.SetTurn(live.Alice);
+        var wall = live.Place(live.Alice, "Wall of Roots");
+        var master = live.Place(live.Alice, "Elvish Warmaster");
+        var elf = live.Place(live.Alice, "Llanowar Elves", ZoneType.Hand);
+        var (game, state) = Copy(live);
+        using var scope = game.EnterScope();
+        var copiedWall = state.CopyOf(wall);
+        var mana = copiedWall.Abilities.OfType<ManaAbility>().Single();
+        copiedWall.NoteActivatedOnTurn(mana.OnceEachTurnLine!, game.TurnNumber);
+        var flag = new TurnFlag(copiedWall, "line");
+        flag.Set();
+        game.Services.EventBus.Subscribe<StackObjectResolvedEvent>(_ => flag.Set());
+        var source = state.CopyOf(master);
+        var trigger = source.Abilities.OfType<TriggeredAbility>().Single();
+        // CR 732.1 — queue on the copy itself. An undo belongs to the action in progress.
+        game.Services.Zones.MoveCard(state.CopyOf(elf), ZoneType.Hand, ZoneType.Battlefield, game.Players[0]);
+        var triggers = game.Services.Triggers;
+        triggers.QueuedSince(0).Should().ContainSingle();
+
+        SeatCanonicalForm.Apply(game);
+
+        mana.IsUsedUpThisTurn.Should().BeTrue();
+        flag.IsSet.Should().BeTrue();
+        source.TurnLedger.TimesUsedOnTurn(trigger.TurnUseKey, game.TurnNumber).Should().Be(1);
+        triggers.Withdraw(triggers.QueuedSince(0));
+        source.TurnLedger.TimesUsedOnTurn(trigger.TurnUseKey, game.TurnNumber).Should().Be(0);
     }
 
     [Fact]
@@ -427,7 +490,41 @@ public sealed class SeatCanonicalFormTests
             .Should().Equal(issues.Select(issue => names[issue.FiringId]));
     }
 
+    [Fact]
+    public async Task IncompleteEntriesAndInterruptedFiringsReportTheRenamedEntry()
+    {
+        using var live = await Position("stacked ward");
+        var stack = live.Services.Stack;
+        var entry = stack.TopEntryId!.Value;
+        stack.CurrentlyResolving = stack.Pop();
+        stack.CurrentlyResolvingEntryId = entry;
+        var spell = stack.TopEntryId!.Value;
+        // No stack selected. The seated stack reports its omitted spell and its interrupted firing.
+        var (game, state) = GameBuilder.BuildCopy(live.Players);
+        var names = SeatCanonicalForm.Apply(game);
+
+        state.StackCopyIssues.Single().EntryId.Should().Be(names[spell]);
+        state.OccurrenceIssues.Single().EntryId.Should().Be(names[entry]);
+        stack.TopEntryId.Should().Be(spell);
+        stack.CurrentlyResolvingEntryId.Should().Be(entry);
+    }
+
     // CR 603.3 — a repeat firing's entry id is derived from its ability's id (StackEntryIds).
+    [Fact]
+    public void AHighRepeatNumberSurvivesRemovalOfTheEarlierEntries()
+    {
+        using var live = new TestGame();
+        var wings = (Permanent)live.Place(live.Alice, "Wings of the Guard");
+        var ability = Melee.Build(wings, live.Alice);
+        var stack = live.Services.Stack;
+        for (var i = 0; i <= 7; i++) stack.Push(ability);
+        foreach (var entry in stack.TargetableEntries().Take(7)) stack.Remove(entry).Should().BeTrue();
+        var (game, _) = Copy(live);
+        SeatCanonicalForm.Apply(game);
+        var renamed = game.Services.Stack;
+        renamed.TopEntryId.Should().Be(StackEntryIds.Repeat(renamed.Top!.Id, 7));
+    }
+
     [Fact]
     public async Task ARepeatFiringsEntryIsStillNamedAfterItsAbility()
     {
@@ -542,6 +639,14 @@ public sealed class SeatCanonicalFormTests
                     exiled.MarkExiledFaceDown([live.Carol]);
                 }
 
+                break;
+            case "divided damage":
+                var arc = live.Place(live.Alice, "Arc Lightning", ZoneType.Hand);
+                var bear = live.Place(live.Bob, "Grizzly Bears");
+                live.AddMana(live.Alice, "2R");
+                live.Script(live.Alice).QueueTargets([bear, live.Carol]);
+                live.Script(live.Alice).QueueDamageDivision(1, 2);
+                (await live.CastAsync(live.Alice, arc)).Should().BeTrue();
                 break;
             case "paid object":
                 live.Place(live.Alice, "Grizzly Bears");
