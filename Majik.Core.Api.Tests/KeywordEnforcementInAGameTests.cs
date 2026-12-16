@@ -186,6 +186,7 @@ public partial class FactorySpellsInAGameTests
     }
 
     [Fact]
+    // Wither damage to a creature gives it -1/-1 counters (CR 702.80a and 120.3d).
     [ProvesKeywordMechanism(KE.Combat, "Boggart Ram-Gang", "Wither")]
     public async Task BoggartRamGang_BlockedBySpider_GivesMinusCounters()
     {
