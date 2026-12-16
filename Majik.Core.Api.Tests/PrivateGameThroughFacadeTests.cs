@@ -108,16 +108,24 @@ public sealed class PrivateGameThroughFacadeTests
         var outer = new DeterministicIdSource(11);
         using var scope = DeterministicIdScope.Push(outer);
         IDeterministicIdSource? duringBuild = null;
+        Land? sideboard = null;
         var game = registry.CreatePrivate(() =>
         {
             duringBuild = DeterministicIdScope.Current;
-            return FacadeSeats.Table(2) with { RandomizeSeating = true };
+            var setup = FacadeSeats.Table(2);
+            sideboard = new Land("Mountain");
+            return setup with
+            {
+                Seats = [setup.Seats[0] with { Sideboard = [sideboard] }, setup.Seats[1]],
+                RandomizeSeating = true,
+            };
         });
         try
         {
             registry.Get(game.GameId).Should().BeSameAs(game);
             duringBuild.Should().BeOfType<KeyedIdSource>().And.BeSameAs(game.Game.IdSource);
             DeterministicIdScope.Current.Should().BeSameAs(outer);
+            game.Game.PlayersAsSetUp[0].Zones.Sideboard.CardsView.Single().Should().BeSameAs(sideboard);
             using (game.Game.EnterScope())
             {
                 Action noPurpose = () => GameRandomRegistry.Get(game.Alice);
@@ -215,6 +223,11 @@ public sealed class PrivateGameThroughFacadeTests
         using var facade = table.Facade;
         table.KeepOpeningHands = true;
         var viewer = table.Alice.Id;
+        var occurrence = facade.Game.PlayersAsSetUp
+            .SelectMany(seat => new[] { ZoneType.Hand, ZoneType.Library, ZoneType.Battlefield }
+                .SelectMany(zone => seat.Zones.GetZone(zone).GetCards()))
+            .Select((card, index) => (card.InstanceId, index))
+            .ToDictionary(slot => slot.InstanceId, slot => slot.index);
         var play = new List<string>();
         var wire = new List<Guid>();
         var mulligan = true;
@@ -240,15 +253,17 @@ public sealed class PrivateGameThroughFacadeTests
             Capture(JsonSerializer.SerializeToElement(facade.GetStateFor(viewer)));
             foreach (var seat in facade.Game.PlayersAsSetUp)
                 play.AddRange(new[] { ZoneType.Hand, ZoneType.Library }.Select(zone =>
-                    string.Join(",", seat.Zones.GetZone(zone).GetCards().Select(c => c.Name))));
+                    string.Join(",", seat.Zones.GetZone(zone).GetCards()
+                        .Select(c => $"{c.Name}#{occurrence.GetValueOrDefault(c.InstanceId, -1)}"))));
         };
 
         var wilds = (Permanent)table.In(table.Alice, ZoneType.Battlefield, "Evolving Wilds");
         var grist = (Permanent)table.In(table.Alice, ZoneType.Battlefield, "Grist, the Hunger Tide");
-        await table.RunAsync(table.InMain(
+        using var foreignIds = DeterministicIdScope.Push(new DeterministicIdSource(41));
+        await Task.Run(() => table.RunAsync(table.InMain(
             () => new ActivateAbilityCommand(wilds.InstanceId, wilds.Abilities.OfType<ActivatedAbility>().Single().Id),
             () => LiveTable.Cast(table.In(table.Alice, ZoneType.Hand, "Lightning Bolt")),
-            () => new ActivateLoyaltyAbilityCommand(grist.InstanceId, grist.Abilities.OfType<LoyaltyAbility>().First().Id)), maxTurns: 2);
+            () => new ActivateLoyaltyAbilityCommand(grist.InstanceId, grist.Abilities.OfType<LoyaltyAbility>().First().Id)), maxTurns: 2));
         table.Problems.Should().BeEmpty();
         table.Prompts.Should().Contain(p => p.LibraryView != null);
         var faceDown = table.Alice.Zones.Battlefield.GetCards().OfType<ManifestedCreature>().Single();
