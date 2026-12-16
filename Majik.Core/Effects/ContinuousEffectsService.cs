@@ -230,8 +230,7 @@ public sealed partial class ContinuousEffectsService
 
     /// <summary>
     /// CR 500.1 / 502.1 — the game's current active player (the player whose
-    /// turn it is). Auto-tracked off <see cref="TurnStartedEvent"/> when the
-    /// service is wired to a bus, so a factory routed through the effects-aware
+    /// turn it is). Set at the turn boundary so a factory routed through the effects-aware
     /// overload (<c>Create(Player, ContinuousEffectsService)</c>) can build a
     /// "during your turn" conditional static
     /// (<see cref="Majik.Core.Effects.PtEffects.DuringYourTurn"/>, Skophos Reaver) WITHOUT a
@@ -261,11 +260,10 @@ public sealed partial class ContinuousEffectsService
     private Player? _activePlayer;
 
     /// <summary>
-    /// CR 500.1 — the live (1-based) turn number, auto-tracked off
-    /// <see cref="TurnStartedEvent"/> when wired to a bus. Stamped onto each
+    /// CR 500.1 — the live (1-based) turn number. Stamped onto each
     /// effect's <see cref="ContinuousEffect.CreatedOnTurn"/> at
     /// <see cref="Register"/> time so
-    /// <see cref="ExpireAtControllersNextUntap"/> can distinguish a same-turn
+    /// <see cref="ExpireAtControllersNextTurnStart"/> can distinguish a same-turn
     /// registration from a prior-turn one. Zero before the first turn begins.
     /// Also publicly settable so a test can drive the gate directly.
     /// </summary>
@@ -276,6 +274,16 @@ public sealed partial class ContinuousEffectsService
     }
 
     private int _currentTurnNumber;
+
+    internal void BeginTurn(Player activePlayer, int turnNumber)
+    {
+        // Stamp the turn before expiry can publish removals or run teardown callbacks.
+        SetTurn(activePlayer, turnNumber);
+        if (!ExpireAtControllersNextTurnStart(activePlayer, turnNumber)) BumpGeneration();
+    }
+
+    private void SetTurn(Player activePlayer, int turnNumber) =>
+        (_activePlayer, _currentTurnNumber) = (activePlayer, turnNumber);
 
     /// <summary>
     /// CR 110.2 / 700.6 / 611.2c — the game's live player roster, supplied by
@@ -314,14 +322,13 @@ public sealed partial class ContinuousEffectsService
         // can read it live without a separately-threaded turn-state parameter.
         if (e is TurnStartedEvent ts)
         {
-            _activePlayer = ts.Player;
-            // CR 514.2 — track the live turn number so the controller-keyed
-            // "until your next turn" expiry sweep can tell a same-turn
-            // registration (must survive this turn's already-elapsed untap)
-            // apart from a prior-turn one (drops at this untap).
-            _currentTurnNumber = ts.TurnNumber;
+            if (!ReferenceEquals(_activePlayer, ts.Player) || _currentTurnNumber != ts.TurnNumber)
+            {
+                SetTurn(ts.Player, ts.TurnNumber);
+                BumpGeneration();
+            }
         }
-        if (e is CounterAddedEvent added) CountersChanged(added.CounterType);
+        else if (e is CounterAddedEvent added) CountersChanged(added.CounterType);
         else if (e is CountersRemovedEvent removed) CountersChanged(removed.CounterType);
         else if (e is Domain.DomainEvents.PermanentTappedEvent or Domain.DomainEvents.PermanentUntappedEvent)
             BumpGeneration(GrantMutation.Tapped);
@@ -618,10 +625,7 @@ public sealed partial class ContinuousEffectsService
     private void Install(ContinuousEffect effect)
     {
         _registeringCopy?.StampStaticAbility(effect);
-        // CR 514.2 — stamp the registration turn so a controller-keyed "until
-        // your next turn" effect can survive its own creation turn's untap and
-        // expire only at its controller's NEXT untap step (see
-        // ExpireAtControllersNextUntap). Harmless for all other effects.
+        // CR 611.2a — "until your next turn" lasts past its registration turn.
         effect.CreatedOnTurn = _currentTurnNumber;
         // CR 609.7 — the object whose spell or ability is resolving made it; the
         // origin of the abilities it adds (AbilityOrigin).
@@ -1500,7 +1504,7 @@ public sealed partial class ContinuousEffectsService
     {
         // CR 514.2 — "until end of turn" effects end in the cleanup step, which
         // undoes e.g. a temporary control swap (Threaten / Act of Treason). A
-        // duration of "until <player>'s next turn" replaces it (CR 611.2b).
+        // duration of "until <player>'s next turn" replaces it (CR 611.2a).
         Drop(e => e.ExpiresAtEndOfTurn && !e.ExpiresAtControllersNextTurn);
         // Effects dropped → clear opportunistically (bounds growth) and bump.
         _cache.Clear();
@@ -1510,44 +1514,30 @@ public sealed partial class ContinuousEffectsService
     }
 
     /// <summary>
-    /// CR 514.2 — drop every effect whose duration is "until
-    /// <paramref name="controller"/>'s next turn" now that
-    /// <paramref name="controller"/>'s turn (number
-    /// <paramref name="turnNumber"/>) has begun. Called from the untap step
-    /// (<see cref="Majik.Core.Game.TurnDriver"/>) when the active player IS the
-    /// expiry controller.
-    ///
-    /// <para>An effect created during its controller's OWN turn must NOT be
-    /// dropped by that same turn's untap step (which has already elapsed by the
-    /// time the effect resolves) — it has to persist through the intervening
-    /// opponent turn(s) and end at the controller's NEXT untap. We therefore
-    /// skip any effect whose <see cref="ContinuousEffect.CreatedOnTurn"/> equals
-    /// the current <paramref name="turnNumber"/>. This is exactly what
-    /// distinguishes "until your next turn" from "until end of turn": the former
-    /// outlives the cleanup of the turn it was created on.</para>
+    /// CR 611.2a, 800.4m — drop effects that last until <paramref name="controller"/>'s
+    /// next turn as it begins, or when it would have begun if that player left.
+    /// Effects stamped with <paramref name="turnNumber"/> were created during this turn.
     ///
     /// <para>Fires each dropped effect's <see cref="ContinuousEffect.OnExpired"/>
     /// teardown and publishes a <see cref="ContinuousEffectRemovedEvent"/>,
     /// mirroring <see cref="ExpireEndOfTurn"/>.</para>
     /// </summary>
-    public void ExpireAtControllersNextUntap(Player controller, int turnNumber)
+    internal bool ExpireAtControllersNextTurnStart(Player controller, int turnNumber)
     {
-        if (controller == null) throw new ArgumentNullException(nameof(controller));
+        ArgumentNullException.ThrowIfNull(controller);
+        if (_effects.Count == 0 || DropForNextTurnOf(controller, turnNumber) == 0) return false;
 
-        // An effect made on this turn stays: its controller's untap had already
-        // passed, so it lasts until the next one.
-        var dropped = Drop(e => e.ExpiresAtControllersNextTurn
+        _cache.Clear();
+        _ptCache.Clear();
+        _typesCache.Clear();
+        BumpGeneration();
+        return true;
+    }
+
+    private int DropForNextTurnOf(Player controller, int turnNumber) =>
+        Drop(e => e.ExpiresAtControllersNextTurn
             && ReferenceEquals(e.ExpiryController, controller)
             && e.CreatedOnTurn != turnNumber);
-
-        if (dropped > 0)
-        {
-            _cache.Clear();
-            _ptCache.Clear();
-            _typesCache.Clear();
-            BumpGeneration();
-        }
-    }
 
     /// <summary>
     /// CR 613.1f, 611.3a — puts the ability objects of every grant on the
