@@ -27,7 +27,7 @@ public static class TargetPolicy
         if (request.CopyRetarget is { } copy)
             return PickNewTargets(ctx, self, request, copy, sink);
 
-        var effect = EffectOfTarget(ctx, self, request);
+        var effect = TargetEffect.OfRequest(ctx, self, request);
         // A synthesized pool's label defaults all aim at the opponent: a spell
         // that helps its target is ranked within the pool instead.
         // An optional harmful pick ("any number of target players" of an
@@ -77,15 +77,6 @@ public static class TargetPolicy
         EmitDecision(ctx, self, request, chosen, scored, sink);
         return chosen;
     }
-
-    /// <summary>CR 601.2c, 602.2b. A spell has a reading for each slot.
-    /// Outside a cast, use an explicit benefit to the chosen target (#6290).</summary>
-    private static TargetEffect EffectOfTarget(GameContext ctx, Player self, TargetRequest request) =>
-        ctx.Stack.BeingCast.LastOrDefault(c => ReferenceEquals(c.Caster, self)) is { } cast
-            ? TargetEffect.Of(cast.Card, request, request.RequirementIndex, request.RequirementCount)
-            : request.Intent.HasAny(BotIntent.BenefitsTarget)
-                ? new TargetEffect(TargetPolarity.Beneficial)
-                : TargetEffect.Unknown;
 
     /// <summary>
     /// CR 707.10c / 115.7 — new targets for a spell copy's slot, or none to
@@ -298,7 +289,7 @@ public static class TargetPolicy
 
     /// <summary>The wrong side's object is -100; the right side's is positive,
     /// or 0 when the effect would do nothing to it.</summary>
-    private static double ScoreForEffect(object candidate, Player self, TargetEffect effect)
+    internal static double ScoreForEffect(object candidate, Player self, TargetEffect effect)
     {
         var target = candidate is StackEntry entry ? entry.Object : candidate;
         var controller = ControllerOf(target);

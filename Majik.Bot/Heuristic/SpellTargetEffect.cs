@@ -2,6 +2,8 @@ using System.Collections.Concurrent;
 using System.Text.RegularExpressions;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
+using Majik.Core.Game;
+using Majik.Core.Players;
 using Majik.Core.Players.Agents;
 
 namespace Majik.Bot.Heuristic;
@@ -30,6 +32,18 @@ internal readonly record struct TargetEffect(
     TargetPolarity Polarity, int Damage = 0, bool Counters = false, bool UnreadDamage = false)
 {
     public static TargetEffect Unknown => default;
+
+    /// <summary>
+    /// The one answer to whom a target request's effect helps, for every prompt
+    /// (CR 601.2c, 602.2b, 603.3d). A spell being cast is read slot by slot from
+    /// its card; any other request says it on its effect's data (#6290).
+    /// </summary>
+    public static TargetEffect OfRequest(GameContext ctx, Player self, TargetRequest request) =>
+        ctx.Stack.BeingCast.LastOrDefault(c => ReferenceEquals(c.Caster, self)) is { } cast
+            ? Of(cast.Card, request, request.RequirementIndex, request.RequirementCount)
+            : request.Intent.HasAny(BotIntent.BenefitsTarget)
+                ? new TargetEffect(TargetPolarity.Beneficial)
+                : Unknown;
 
     private const RegexOptions Options = RegexOptions.IgnoreCase | RegexOptions.CultureInvariant;
 
