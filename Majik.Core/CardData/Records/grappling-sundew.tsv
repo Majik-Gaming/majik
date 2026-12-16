@@ -1,0 +1,5 @@
+card	line	proved by	text
+Grappling Sundew	hash	5abdc449dce4e20f	
+Grappling Sundew	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Creature — Plant 0/4
+Grappling Sundew	1	family:combat-keyword(defender;reach)	Defender, reach
+Grappling Sundew	2	family:self-keyword-grant({4}{G};Indestructible)	{4}{G}: This creature gains indestructible until end of turn.

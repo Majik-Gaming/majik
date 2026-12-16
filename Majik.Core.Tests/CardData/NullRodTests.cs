@@ -92,6 +92,7 @@ public class NullRodTests : IDisposable
         ((Card)ballista).SetZone(ZoneType.Battlefield);
 
         var ping = new ActivatedAbility(ballista, _bob);
+        ballista.AddAbility(ping);
         var action = new ActivateAbilityAction(ping, _bob);
         var validator = new ActionValidator();
 
@@ -117,6 +118,7 @@ public class NullRodTests : IDisposable
         ((Card)ballista).SetZone(ZoneType.Battlefield);
 
         var ping = new ActivatedAbility(ballista, _alice);
+        ballista.AddAbility(ping);
         var action = new ActivateAbilityAction(ping, _alice);
 
         new ActionValidator().ValidateAction(action).IsValid.Should().BeFalse(
@@ -162,6 +164,7 @@ public class NullRodTests : IDisposable
             "precondition — Lurrus is a creature, not an artifact");
 
         var ability = new ActivatedAbility(lurrus, _bob);
+        lurrus.AddAbility(ability);
         var action = new ActivateAbilityAction(ability, _bob);
 
         new ActionValidator().ValidateAction(action).IsValid.Should().BeTrue(
@@ -179,6 +182,7 @@ public class NullRodTests : IDisposable
         ballista.SetController(_bob);
         ((Card)ballista).SetZone(ZoneType.Battlefield);
         var ping = new ActivatedAbility(ballista, _bob);
+        ballista.AddAbility(ping);
         new ActionValidator().ValidateAction(new ActivateAbilityAction(ping, _bob))
             .IsValid.Should().BeFalse();
 

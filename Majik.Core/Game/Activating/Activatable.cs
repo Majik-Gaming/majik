@@ -85,8 +85,7 @@ internal abstract class Activatable
             if (ActivatedAbilityRestrictions.IsActivatedAbilityRestricted(ability))
                 return new("Its abilities can't be activated",
                     $"Cannot activate {SourceName}: an effect says it can't be activated (CR 602.5c).");
-            // CR 113.6 / 602.5d — the zone it works from, "activate only if",
-            // "activate only as a sorcery".
+            // CR 113.6 / 602.2 / 602.5d — permission, condition and timing.
             if (ActivationLegality.Check(ability, activator, game) is not { IsValid: false } illegal) return null;
             var brief = illegal.Violation?.Description == "activate-only-if-condition" ? "Its condition isn't met"
                 : ability.IsSorcerySpeed && !ActivationLegality.SorceryWindow(game, activator) ? "Only as a sorcery"
@@ -167,13 +166,15 @@ internal abstract class Activatable
 
         public override ActivationRefusal? WhyNot(Player activator, GameContext game)
         {
+            if (ActivationPermission.WhyNot(ability, activator) is { } permission)
+                return new("Can't activate now", permission);
+
             var window = ActivationLegality.SorceryWindow(game, activator);
             var may = ability.CanActivate();
-            if (may && window && ability.Source.Zone == Zones.ZoneType.Battlefield
-                && ReferenceEquals(ability.Source.Controller, activator)) return null;
+            if (may && window) return null;
 
             var message = may
-                ? $"Cannot activate {SourceName}'s loyalty ability: only your own permanent's, in your main phase with the stack empty (CR 606.3)."
+                ? $"Cannot activate {SourceName}'s loyalty ability: only in your main phase with the stack empty (CR 606.3)."
                 : $"Cannot activate {SourceName}'s loyalty ability: one a turn, with loyalty enough to pay it, and no effect that forbids it (CR 606.3, 606.6).";
             // On another player's turn the timing is the reason: the
             // once-a-turn mark is cleared at its controller's turn (CR 606.3).

@@ -467,7 +467,7 @@ public sealed class RuleEffectsAsDataTests : IDisposable
         effects.Register(RuleEffects.Cant(CombatRestriction.CannotBlock, bear));
         effects.Register(RuleEffects.CantActivate(bear));
         effects.Register(RuleEffects.Saddle(bear));
-        effects.Register(RuleEffects.BlockableOnlyBy(bear, static _ => false));
+        effects.Register(RuleEffects.CantBeBlockedByThisTurn(bear, ObjectFilter.Any, untilEndOfTurn: false));
 
         effects.RegisteredEffects.Should().OnlyContain(e => e.Layer == Layer.Rules && !e.ChangesCharacteristics);
         Majik.Core.Layers.Legacy.LegacyBoard.Capture(_game.Game).Effects.Should().BeEmpty();
@@ -524,12 +524,12 @@ public sealed class RuleEffectsAsDataTests : IDisposable
         var blocker = _game.Place(_game.Bob, new Creature("Blocker", "{1}", 1, 1));
         using var scope = _game.Game.EnterScope();
         var effects = _game.Services.Effects;
-        effects.Register(RuleEffects.BlockableOnlyBy(attacker, static _ => false, untilEndOfTurn: true));
-        effects.CanBlockUnderExceptByRestrictions(attacker, blocker).Should().BeFalse();
+        effects.Register(RuleEffects.CantBeBlockedByThisTurn(attacker, ObjectFilter.Any));
+        effects.ForbiddenBlock(attacker, blocker).Should().NotBeNull();
 
         _game.Services.Zones.MoveCard(attacker, ZoneType.Battlefield, ZoneType.Exile);
         _game.Services.Zones.MoveCard(attacker, ZoneType.Exile, ZoneType.Battlefield);
 
-        effects.CanBlockUnderExceptByRestrictions(attacker, blocker).Should().BeTrue("it is a new object");
+        effects.ForbiddenBlock(attacker, blocker).Should().BeNull("it is a new object");
     }
 }

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Ironclaw Buzzardiers	hash	e60c0294c1548214	
+Ironclaw Buzzardiers	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Creature — Orc Scout 2/2
+Ironclaw Buzzardiers	1	family:blocking-pair(block;creatures with power 2 or greater)	This creature can't block creatures with power 2 or greater.
+Ironclaw Buzzardiers	2	family:self-keyword-grant({R};Flying)	{R}: This creature gains flying until end of turn.

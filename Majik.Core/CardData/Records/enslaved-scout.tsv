@@ -1,0 +1,4 @@
+card	line	proved by	text
+Enslaved Scout	hash	42d0f00bba50457b	
+Enslaved Scout	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Creature — Goblin Scout 2/2
+Enslaved Scout	1	family:self-keyword-grant({2};Mountainwalk)	{2}: This creature gains mountainwalk until end of turn.

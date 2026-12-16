@@ -1,0 +1,4 @@
+card	line	proved by	text
+Vector Asp	hash	2e80baa355388b95	
+Vector Asp	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1} Artifact Creature — Phyrexian Snake 1/1
+Vector Asp	1	family:self-keyword-grant({B};Infect)	{B}: This creature gains infect until end of turn.

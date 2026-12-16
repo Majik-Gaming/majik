@@ -37,7 +37,7 @@ public sealed class PriorityLoop
     private readonly Func<Player, PriorityAction.CastSpell, GameContext, Task<bool>>? _castDispatcher;
     private readonly Func<Player, PriorityAction.ActivateAbility, GameContext, Task<bool>>? _activateDispatcher;
     private readonly Func<Player, PriorityAction.ActivateLoyaltyAbility, GameContext, Task<bool>>? _loyaltyDispatcher;
-    private readonly Func<Player, PriorityAction.ActivateManaAbility, GameContext, Task>? _manaAbilityDispatcher;
+    private readonly Func<Player, PriorityAction.ActivateManaAbility, GameContext, Task<bool>>? _manaAbilityDispatcher;
     // Slice 5a — server-side auto-pass plumbing. All three are optional;
     // when null the loop falls back to its pre-Slice-5a behaviour
     // (always prompt the agent). Wired by GameFacade for the server-side
@@ -91,7 +91,7 @@ public sealed class PriorityLoop
         Func<Player, PriorityAction.CastSpell, GameContext, Task<bool>>? castDispatcher = null,
         Func<Player, PriorityAction.ActivateAbility, GameContext, Task<bool>>? activateDispatcher = null,
         Func<Player, PriorityAction.ActivateLoyaltyAbility, GameContext, Task<bool>>? loyaltyDispatcher = null,
-        Func<Player, PriorityAction.ActivateManaAbility, GameContext, Task>? manaAbilityDispatcher = null,
+        Func<Player, PriorityAction.ActivateManaAbility, GameContext, Task<bool>>? manaAbilityDispatcher = null,
         Func<Player, IAutoPassPrefsView?>? autoPassPrefsProvider = null,
         Func<GameContext, bool>? isPassOnlyDeadWindow = null,
         Func<Player, GameContext, CancellationToken, Task<bool>>? asyncTriggerDrain = null,
@@ -401,10 +401,12 @@ public sealed class PriorityLoop
                 }
 
                 if (!applied && agent.RepromptsAfterReversal && action is PriorityAction.CastSpell
-                    or PriorityAction.ActivateAbility or PriorityAction.ActivateLoyaltyAbility or PriorityAction.TurnFaceUp)
+                    or PriorityAction.ActivateAbility or PriorityAction.ActivateLoyaltyAbility or PriorityAction.TurnFaceUp
+                    or PriorityAction.ActivateManaAbility)
                 {
                     // CR 732.1 — a reversed cast or activation, or a cancelled turn-up
-                    // payment, leaves the human player with the same priority.
+                    // payment, leaves the human player with the same priority; so does a
+                    // mana ability the engine refused (CR 602.2, 113.6): nothing was paid.
                     if (++withdrawnCount > kWithdrawnLimit) { WithdrawnLimitHit(current); return; }
                     continue;
                 }
@@ -572,15 +574,10 @@ public sealed class PriorityLoop
                 // CR 605.3a — mana abilities don't use the stack and don't
                 // pass priority. The activator handles tapping + adding to
                 // pool, including triggered mana choices, before the same
-                // player gets their priority prompt back.
-                // CR 605.3a / 701.21a — a cost that sacrifices a permanent the
-                // player chooses (Phyrexian Tower, Phyrexian Altar, Gilded
-                // Goose) is chosen first, with Cancel (CR 732.1).
-                if (mana.Ability.CanActivate())
-                    await Majik.Core.Payments.Payment.ChooseManaAbilityCostAsync(mana.Ability, actor,
-                        Majik.Core.Decisions.AgentDecisions.Of(_agents[actor]), ctx, ct).ConfigureAwait(false);
-                await _manaAbilityDispatcher(actor, mana, ctx).ConfigureAwait(false);
-                break;
+                // player gets their priority prompt back. False: refused
+                // before anything was asked or paid (CR 602.2, 113.6), an
+                // action that did not happen, as a refused activation is.
+                return await _manaAbilityDispatcher(actor, mana, ctx).ConfigureAwait(false);
             case PriorityAction.PassAction:
                 _priority.PassPriority();
                 break;

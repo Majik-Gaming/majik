@@ -1,9 +1,11 @@
 using Majik.Core.Abilities;
 using Majik.Core.CardData.Definitions;
 using Majik.Core.Cards;
+using Majik.Core.Cards.Types;
 using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Effects;
 using Majik.Core.Players;
+using Majik.Core.Targeting;
 using Majik.Core.Zones;
 
 namespace Majik.Core.CardData.Factories;
@@ -203,10 +205,8 @@ public static class LegionLoyalistFactory
             // Predicate allows only non-token would-be blockers. The combat
             // validator intersects this against the attacker's ActiveEffects.
             creature.ActiveEffects.Register(
-                RuleEffects.BlockableOnlyBy(
-                    creature,
-                    blocker => blocker is not Permanent { IsToken: true },
-                    untilEndOfTurn: true));
+                RuleEffects.CantBeBlockedByThisTurn(
+                    creature, ObjectFilter.Is(CardType.Creature) & ObjectFilter.Token));
         }
     }
 }

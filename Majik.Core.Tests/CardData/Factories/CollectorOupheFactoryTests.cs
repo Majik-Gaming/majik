@@ -96,6 +96,7 @@ public class CollectorOupheFactoryTests : IDisposable
         ((Card)ballista).SetZone(ZoneType.Battlefield);
 
         var ping = new ActivatedAbility(ballista, _bob);
+        ballista.AddAbility(ping);
         var action = new ActivateAbilityAction(ping, _bob);
 
         var result = new ActionValidator().ValidateAction(action);
@@ -118,6 +119,7 @@ public class CollectorOupheFactoryTests : IDisposable
         ((Card)ballista).SetZone(ZoneType.Battlefield);
 
         var ping = new ActivatedAbility(ballista, _alice);
+        ballista.AddAbility(ping);
         var action = new ActivateAbilityAction(ping, _alice);
 
         new ActionValidator().ValidateAction(action).IsValid.Should().BeFalse(
@@ -161,6 +163,7 @@ public class CollectorOupheFactoryTests : IDisposable
             "precondition — the source is not an artifact");
 
         var ability = new ActivatedAbility(lurrus, _bob);
+        lurrus.AddAbility(ability);
         var action = new ActivateAbilityAction(ability, _bob);
 
         new ActionValidator().ValidateAction(action).IsValid.Should().BeTrue(
@@ -178,6 +181,7 @@ public class CollectorOupheFactoryTests : IDisposable
         ballista.SetController(_bob);
         ((Card)ballista).SetZone(ZoneType.Battlefield);
         var ping = new ActivatedAbility(ballista, _bob);
+        ballista.AddAbility(ping);
         new ActionValidator().ValidateAction(new ActivateAbilityAction(ping, _bob))
             .IsValid.Should().BeFalse("sanity — static is in effect");
 

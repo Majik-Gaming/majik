@@ -89,6 +89,9 @@ public sealed class TakenAction
     /// (<see cref="Majik.TestSupport.StateFingerprint"/>).</summary>
     public string? StateBefore { get; init; }
 
+    /// <summary>The source's default activator as the proposal began (CR 602.2).</summary>
+    public Player? ActivatorBefore { get; init; }
+
     /// <summary>What the engine said it could not take back (CR 732.1).</summary>
     public List<string> Kept { get; } = new();
 

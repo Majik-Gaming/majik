@@ -174,6 +174,7 @@ public class PropheticPrismFactoryTests
     public void PropheticPrism_BlueActivation_PaysOneGeneric_TapsSelf_AndAddsBlue()
     {
         var prism = (Artifact)NamedCardFactory.Create("Prophetic Prism", _alice);
+        prism.Owner!.Zones.Battlefield.AddCard(prism);
         _alice.AddManaToPool(ManaCost.Parse("1"));
         var blue = prism.Abilities.OfType<ManaAbility>()
             .Single(a => a.ManaGenerated.Blue == 1);
@@ -198,6 +199,7 @@ public class PropheticPrismFactoryTests
     public void PropheticPrism_NoAbilityCanActivate_WhenTapped()
     {
         var prism = (Artifact)NamedCardFactory.Create("Prophetic Prism", _alice);
+        prism.Owner!.Zones.Battlefield.AddCard(prism);
         // Plenty of mana so any rejection is solely from the tap state.
         _alice.AddManaToPool(ManaCost.Parse("5"));
         var blue = prism.Abilities.OfType<ManaAbility>()

@@ -401,7 +401,10 @@ public sealed class CombatKeywordLinesInAGameTests
         var card = subject.Put(g);
         Strengthen(g, card, atLeast: 1);
         var power = card.GetEffectivePower() < 1 ? card.GetEffectivePower() + 3 : card.GetEffectivePower();
-        var wallName = subject.Prints("flying") ? "Hover Barrier" : "Wall of Stone";
+        // A creature that "can't be blocked by creatures with power 2 or less" (CR 509.1b) is blocked by one with more power.
+        var wallName = subject.Prints("flying") ? "Hover Barrier"
+            : EmbeddedCardRepository.Shared.GetByName(name)?.OracleText?.Contains("can't be blocked by creatures with power", StringComparison.Ordinal) == true
+                ? "Redwood Treefolk" : "Wall of Stone";
         var toughness = int.Parse(EmbeddedCardRepository.Shared.GetByName(wallName)!.Toughness!, System.Globalization.CultureInfo.InvariantCulture);
         // One Wall when its toughness is more than the damage; else two, with 1 damage for the first.
         var walls = Enumerable.Range(0, subject.Prints("menace") || power >= toughness ? 2 : 1).Select(_ => Other(g, Foe(g), wallName)).ToList();
@@ -410,7 +413,7 @@ public sealed class CombatKeywordLinesInAGameTests
         subject.Check(g, () =>
         {
             var dealt = fought.DealtBy(card, walls[0]);
-            dealt.Should().BeInRange(1, toughness - 1, $"{name} deals the 0/{toughness} {wallName} less damage than its toughness");
+            dealt.Should().BeInRange(1, toughness - 1, $"{name} deals the {wallName} (toughness {toughness}) less damage than its toughness");
             walls[0].Zone.Should().Be(ZoneType.Graveyard, $"{name} has deathtouch: a creature it dealt any damage to is destroyed (CR 702.2b, 704.5h)");
             fought.Refused.Should().BeEmpty();
         });

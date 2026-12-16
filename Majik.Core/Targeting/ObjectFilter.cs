@@ -54,6 +54,10 @@ public abstract record ObjectFilter
 
     internal static ObjectFilter PowerLessThanSource { get; } = new LowerPowerThanSource();
 
+    /// <summary>"With greater power than its power" (CR 208.1), "it" being the effect's source: both are creatures and the
+    /// object's power is greater than the source's, as they are now (CR 613.4).</summary>
+    internal static ObjectFilter PowerGreaterThanSource { get; } = new HigherPowerThanSource();
+
     /// <summary>"You control": the object's controller is the effect's.</summary>
     public static ObjectFilter YouControl { get; } = new ControlledByYou();
 
@@ -218,6 +222,16 @@ public abstract record ObjectFilter
             now.Types.Contains(CardType.Creature) && now.Power is { } power
             && scope.View.TryGet(scope.Source, out var source) && source.Types.Contains(CardType.Creature)
             && source.Power is { } sourcePower && power < sourcePower;
+
+        internal override CharacteristicSet Reads => CharacteristicSet.Types | CharacteristicSet.Power;
+    }
+
+    internal sealed record HigherPowerThanSource : ObjectFilter
+    {
+        public override bool Matches(EffectScope scope, BoardObject obj, ObjectCharacteristics now) =>
+            now.Types.Contains(CardType.Creature) && now.Power is { } power
+            && scope.View.TryGet(scope.Source, out var source) && source.Types.Contains(CardType.Creature)
+            && source.Power is { } sourcePower && power > sourcePower;
 
         internal override CharacteristicSet Reads => CharacteristicSet.Types | CharacteristicSet.Power;
     }

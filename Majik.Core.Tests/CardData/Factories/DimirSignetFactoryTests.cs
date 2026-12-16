@@ -135,6 +135,7 @@ public class DimirSignetFactoryTests
     {
         var alice = new Player("Alice", 20);
         var signet = DimirSignetFactory.Create(alice);
+        signet.Owner!.Zones.Battlefield.AddCard(signet);
         // Seed pool with {1} (the signet cost).
         alice.AddManaToPool(ManaCost.Parse("1"));
         var mana = signet.Abilities.OfType<ManaAbility>().Single();

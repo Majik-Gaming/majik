@@ -92,6 +92,9 @@
 Majik.Bot.Tests.Integration/**	Majik.Bot.Tests.Integration	class	GuardTraitTests	-	every guard class of the project carries the trait
 Majik.Bot.Tests.Integration/**/*.cs	Majik.Bot.Tests.Integration	touched	-	-	the classes of a changed test file run
 Majik.Bot.Tests/**/*.cs	Majik.Bot.Tests	touched	-	-	the classes of a changed test file run
+Majik.Bot.Tests/Invariants/*.cs	Majik.Bot.Tests	class	Invariants.CommanderInvariantTests	-	#6186: exercises the shared bot-game invariants
+Majik.Bot.Tests/Invariants/*.cs	Majik.Bot.Tests	class	Invariants.InvariantDetectionTests	-	#6186: checks the invariant monitor and its catalog
+Majik.Bot.Tests/Invariants/*.cs	Majik.Bot.Tests	class	Invariants.LeavingTheGameInvariantTests	-	#6186: multiplayer bot games exercise the shared invariants through departures
 Majik.Bot/**	Majik.Bot.Tests	class	BotBaselinePromptTests	0.349	#6171: focused behaviour or mixed scan and game
 Majik.Bot/**	Majik.Bot.Tests	class	BotDecidesByWorkNotTimeGuardTests	1.161	mirror: a scan of that subsystem, left out of @always for its cost (1.161 s) or its game
 Majik.Bot/**	Majik.Bot.Tests	class	Decks.BotDeckImplementationAuditTests	5.121	mirror: audits the bot's decks (Majik.Bot)
@@ -107,6 +110,7 @@ Majik.Core.Api/**	Majik.Core.Tests	class	CardData.DeckCardBuilderParityTests	0.6
 Majik.Core.Api/**	Majik.Server.Tests	class	OpenApiContractDriftTests	1.338	CLAUDE.md: the contract-drift gate fails when a DTO, event or endpoint changes the document
 Majik.Core.Api/RemoteAgent.cs	Majik.Core.Api.Tests	class	BattleAttackCommandTests	1.39	#5606: defender rejection text lives in RemoteAgent
 Majik.Core.Api/RemoteAgent.cs	Majik.Core.Api.Tests	class	RejectedAnswerKeepsPromptTests	0.769	#5606: defender rejection text lives in RemoteAgent
+Majik.Core.Tests/CardData/uncalled-overload-services.tsv	Majik.Core.Tests	class	CardData.UncalledOverloadGuardTests	19.514	#6231: check the regenerated service inventory
 Majik.Core.Tests/Definitions/Cases/*Departure*.cs	Majik.Core.Tests	class	Definitions.CopiedFactoryDepartureTriggersGuardTests	8.328	#6085: named and line departure expectations in the factory copy sweep
 Majik.Core.Tests/Definitions/Cases/*Departure*.cs	Majik.Core.Tests	class	Definitions.DepartureCaseTests	0.049	#6085: case discovery, text and resolution failures
 Majik.Core.Tests/Definitions/Cases/*Departure*.cs	Majik.Core.Tests	class	Definitions.DefinitionFrameCaseTests	-	#6085: independent expectations in case source files
@@ -122,6 +126,8 @@ Majik.Core/Abilities/**	Majik.Core.Tests	class	CardData.AuraOwnTriggerController
 Majik.Core/Abilities/**	Majik.Core.Tests	class	CardData.ClassLevelUpGuardTests	0.671	#6171: focused behaviour or mixed scan and game
 Majik.Core/Abilities/**	Majik.Core.Tests	class	CardData.LoyaltyTargetsGuardTests	0.352	#6171: focused behaviour or mixed scan and game
 Majik.Core/Abilities/ActivatedAbility.cs	Majik.Core.Tests	class	StackObjects.BecomesTargetedGuardTests	6.854	#6189: the guard checks held-target writes in both ability classes
+Majik.Core/Abilities/ActivationZone.cs	Majik.Core.Api.Tests	class	ManaAbilityPermissionInAGameTests	-	#6186: a mana ability works only from the zone it declares (CR 113.6)
+Majik.Core/Abilities/ManaAbility.cs	Majik.Core.Api.Tests	class	ManaAbilityPermissionInAGameTests	-	#6186: GivenBy and ActivatedFrom decide whether a mana ability is held and where it works
 Majik.Core/Abilities/TriggeredAbility.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.SplinterTwinInAGameTests	1.826	#6161: the trigger-copy path reaches saved-game replay
 Majik.Core/Abilities/TriggeredAbility.cs	Majik.Core.Api.Tests	class	Families.CombatKeywordCells	24.979	#6128: an effect change broke combat keyword lines in a game (three seats, control change, copy)
 Majik.Core/Abilities/TriggeredAbility.cs	Majik.Core.Api.Tests	class	Families.CombatKeywordLinesInAGameTests	6.444	#6128: an effect change broke combat keyword lines in a game (three seats, control change, copy)
@@ -133,6 +139,8 @@ Majik.Core/CardData/**	Majik.Core.Tests	class	CardData.DeckCardBuilderParityTest
 Majik.Core/CardData/**	Majik.Core.Tests	class	CardData.GraveyardExileInventoryTests	0.09	#6171: focused behaviour or mixed scan and game
 Majik.Core/CardData/CardBuildContext.cs	Majik.Core.Tests	class	CardData.UncalledOverloadGuardTests	19.514	#6128: a factory or the build context changed what a service inventory holds (19.5 s)
 Majik.Core/CardData/Catalog/Facts/**	Majik.Core.Api.Tests	class	Catalog.CatalogFactGuardTests	30.784	the catalog facts are regenerated with tools/catalog.sh --update-facts (30.8 s)
+Majik.Core/CardData/DeckCardShellBuilder.cs	Majik.Core.Tests	class	CardData.ReversiblePrintingsBuildTheirCardTests	4.449	#6231: build and copy every reversible printing in each zone
+Majik.Core/CardData/DeckCardShellBuilder.cs	Majik.Core.Tests	class	CardData.UncalledOverloadGuardTests	19.514	#6231: the shell name selects the factory route in the service inventory
 Majik.Core/CardData/Defined/**	Majik.Core.Tests	class	Definitions.DefinitionRecordsTests	0.476	#6141: definition makers and records
 Majik.Core/CardData/Defined/**	Majik.Core.Tests	class	Definitions.CopiedFactoryDepartureTriggersGuardTests	11.443	#6203: a new definition with a dies or leaves trigger changed what a token copy fires on departure (11.4 s)
 Majik.Core/CardData/Definitions/**	Majik.Core.Tests	class	CardData.Definitions.FilelessJsonDispatchTests	2.775	mirror: a scan of that subsystem, left out of @always for its cost (2.775 s) or its game
@@ -221,6 +229,7 @@ Majik.Core/Effects/**	Majik.Core.Tests	class	CardData.ReplacementRegistrationInv
 Majik.Core/Effects/**	Majik.Core.Tests	class	CardData.ResolverNullInertEffectAuditTests	13.792	mirror: a scan of that subsystem
 Majik.Core/Effects/**	Majik.Core.Tests	class	Effects.NextUntapRestrictionGuardTests	6.064	mirror: a scan of that subsystem, left out of @always for its cost (6.064 s) or its game
 Majik.Core/Effects/**	Majik.Core.Tests	class	Effects.PowerToughnessSublayerGuardTests	3.198	mirror: a scan of that subsystem, left out of @always for its cost (3.198 s) or its game
+Majik.Core/Effects/EffectiveManaAbilities.cs	Majik.Core.Api.Tests	class	ManaAbilityPermissionInAGameTests	-	#6186: the list of a land's mana abilities and the permission to use one are the same answer
 Majik.Core/Game/**	Majik.Bot.Tests	class	FullGameGate.EveryPermanentHasTheGamesServicesTests	4.58	mirror: a scan of that subsystem, left out of @always for its cost (4.58 s) or its game
 Majik.Core/Game/**	Majik.Core.Api.Tests	class	DeckCardBehaviour.StartingPositionGuardTests	0.917	#6171: focused behaviour or mixed scan and game
 Majik.Core/Game/**	Majik.Core.Api.Tests	class	PlayerReplacementWiringGuardTests	0.836	#6171: focused behaviour or mixed scan and game
@@ -271,8 +280,10 @@ Majik.Core/Primitives/**	Majik.Core.Tests	class	Primitives.ResolutionPaymentRout
 Majik.Core/Primitives/**	Majik.Core.Tests	class	Primitives.TransformingGuardTests	1.546	mirror: a scan of that subsystem, left out of @always for its cost (1.546 s) or its game
 Majik.Core/Rules/**	Majik.Core.Tests	class	Rules.LegendRuleGuardTests	0.728	#6171: focused behaviour or mixed scan and game
 Majik.Core/Rules/**	Majik.Core.Tests	class	Rules.ProtectionQualityGuardTests	6.278	mirror: a scan of that subsystem, left out of @always for its cost (6.278 s) or its game
+Majik.Core/Rules/ActivationPermission.cs	Majik.Core.Api.Tests	class	ActivationPermissionInAGameTests	-	#6186: offer and dispatch agree on the source, its zone, and the activator
 Majik.Core/Rules/Sba/**	Majik.Core.Tests	class	Rules.SbaStrategyTests	0.089	#5807: the dungeon check must stay in rule 704 order
 Majik.Core/Rules/StateBasedActions.cs	Majik.Core.Tests	class	Rules.SbaStrategyTests	0.089	#5807: the dungeon check must stay in rule 704 order
+Majik.Core/Services/ManaAbilityActivator.cs	Majik.Core.Api.Tests	class	ManaAbilityPermissionInAGameTests	-	#6186: who may activate a mana ability; offer and dispatch agree
 Majik.Core/Simulation/**	Majik.Core.Api.Tests	class	DeckCardBehaviour.SplinterTwinInAGameTests	1.826	#6161: the trigger-copy path reaches saved-game replay
 Majik.Core/Simulation/**	Majik.Core.Api.Tests	class	Families.CombatKeywordCells	24.979	#6128: an effect change broke combat keyword lines in a game (three seats, control change, copy)
 Majik.Core/Simulation/**	Majik.Core.Api.Tests	class	Families.CombatKeywordLinesInAGameTests	6.444	#6128: an effect change broke combat keyword lines in a game (three seats, control change, copy)

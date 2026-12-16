@@ -1,0 +1,4 @@
+card	line	proved by	text
+Wandering Wolf	hash	32db2b6e93d959bf	
+Wandering Wolf	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Creature — Wolf 2/1
+Wandering Wolf	1	family:blocking-pair(lower)	Creatures with power less than this creature's power can't block it.

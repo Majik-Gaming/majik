@@ -1,0 +1,5 @@
+card	line	proved by	text
+Frost Raptor	hash	127f4a34379d0dbe	
+Frost Raptor	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Snow Creature — Bird 2/2
+Frost Raptor	1	family:combat-keyword(flying)	Flying
+Frost Raptor	2	family:self-keyword-grant({S}{S};Shroud)	{S}{S}: This creature gains shroud until end of turn.

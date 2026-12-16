@@ -7,6 +7,7 @@ using Majik.Core.Events;
 using Majik.Core.Primitives;
 using Majik.Core.CardData;
 using Majik.Core.Simulation;
+using Majik.Core.Targeting;
 using Majik.Core.Zones;
 
 namespace Majik.Core.Players;
@@ -161,10 +162,8 @@ public sealed class RingState
         // A would-be blocker is legal iff its power ≤ the Ring-bearer's, both
         // as they are now (CR 613.4): the bearer is whatever creature was
         // chosen, a land animated into one included.
-        _bearerBlockRestriction = RuleEffects.BlockableOnlyBy(
-            source: bearer,
-            blocker => !IsRingBearer(bearer)
-                || blocker is Permanent c && c.GetEffectivePower() <= bearer.GetEffectivePower());
+        _bearerBlockRestriction = RuleEffects.CantBeBlockedByThisTurn(
+            bearer, ObjectFilter.PowerGreaterThanSource, untilEndOfTurn: false);
         bearer.ActiveEffects.Register(_bearerBlockRestriction);
     }
 

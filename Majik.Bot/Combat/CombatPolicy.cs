@@ -73,7 +73,7 @@ public sealed class CombatPolicy
         foreach (var att in attackers.OrderByDescending(c => c.GetEffectivePower()))
         {
             // CR 509.1b — only legal (blocker, attacker) pairs may block.
-            var blocker = avail.Where(b => BlockLegality.CanBlock(b, att, out _)
+            var blocker = avail.Where(b => BlockLegality.CanBlock(b, att, null)
                                         && b.GetEffectiveToughness() > att.GetEffectivePower() + (incoming?.GetValueOrDefault(b) ?? 0))
                                .OrderByDescending(b => b.GetEffectivePower()).FirstOrDefault();
             if (blocker == null) continue;

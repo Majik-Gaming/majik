@@ -1,0 +1,5 @@
+card	line	proved by	text
+Sighted-Caste Sorcerer	hash	0b69adf129be90c6	
+Sighted-Caste Sorcerer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Creature — Human Wizard Sorcerer 1/1
+Sighted-Caste Sorcerer	1	family:exalted(1)	Exalted
+Sighted-Caste Sorcerer	2	family:self-keyword-grant({U};Shroud)	{U}: This creature gains shroud until end of turn.

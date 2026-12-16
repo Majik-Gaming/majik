@@ -37,19 +37,22 @@ public sealed partial class SelfKeywordGrantProofTests
     }
 
     [Theory]
-    [InlineData(true)]
-    [InlineData(false)]
-    public async Task TheSelectedEqualCostAbilityReplaysWithTheSameSourceThroughCleanup(bool pending)
+    [InlineData("Death-Hood Cobra", "Deathtouch", "Forest", 2, true)]
+    [InlineData("Death-Hood Cobra", "Deathtouch", "Forest", 2, false)]
+    [InlineData(Keeper, RedProtection, "Mountain", 1, true)]
+    [InlineData(Keeper, RedProtection, "Mountain", 1, false)]
+    public async Task TheSelectedGrantReplaysWithTheSameSourceThroughCleanup(
+        string name, string keyword, string land, int landCount, bool pending)
     {
-        const string name = "Death-Hood Cobra";
-        static LiveTable Position() => LiveTable.Create(new Seat(Battlefield: [name, "Forest", "Forest"]), new Seat());
+        LiveTable Position() => LiveTable.Create(
+            new Seat(Battlefield: [name, .. Enumerable.Repeat(land, landCount)]), new Seat());
         var table = Position();
         using var facade = table.Facade;
         var card = (Permanent)table.In(table.Alice, ZoneType.Battlefield, name);
-        var activation = Ability(card, Reading(name));
-        var other = card.Abilities.OfType<ActivatedAbility>().Single(item => item != activation);
-        other.Label.Should().NotBe(activation.Label);
-        CombatAbilities.HasDeathtouch(card).Should().BeFalse();
+        var activation = Ability(card, Reading(name, keyword));
+        card.Abilities.OfType<ActivatedAbility>().Where(item => item != activation)
+            .Should().NotContain(item => item.Label == activation.Label);
+        SelfKeywordGrantProof.HasGrant(card, keyword).Should().BeFalse();
         CombatAbilities.HasReach(card).Should().BeFalse();
         GameSnapshot? saved = null;
         GameSnapshot? afterCleanup = null;
@@ -59,12 +62,12 @@ public sealed partial class SelfKeywordGrantProofTests
             if (facade.CurrentTurn == 2)
             {
                 afterCleanup ??= facade.SaveSnapshot();
-                CombatAbilities.HasDeathtouch(card).Should().BeFalse();
+                SelfKeywordGrantProof.HasGrant(card, keyword).Should().BeFalse();
             }
             if (saved is not null || prompt.PlayerId != table.Alice.Id || !table.IsMain
-                || table.StackCount != (pending ? 1 : 0) || CombatAbilities.HasDeathtouch(card) == pending) return;
-            var paid = table.Alice.Zones.Battlefield.GetCards().OfType<Permanent>().Where(item => item.Name == "Forest").ToArray();
-            if (paid.Length != 2 || paid.Any(land => !land.IsTapped)) return;
+                || table.StackCount != (pending ? 1 : 0) || SelfKeywordGrantProof.HasGrant(card, keyword) == pending) return;
+            var paid = table.Alice.Zones.Battlefield.GetCards().OfType<Permanent>().Where(item => item.Name == land).ToArray();
+            if (paid.Length != landCount || paid.Any(land => !land.IsTapped)) return;
             saved = facade.SaveSnapshot();
         };
 
@@ -76,9 +79,9 @@ public sealed partial class SelfKeywordGrantProofTests
         using var restored = await GameFacade.FromSnapshot(snapshot, () => Position().Facade).WaitAsync(HangGuard.Bound);
         var rebuilt = restored.Alice.Zones.Battlefield.GetCards().OfType<Permanent>().Single(item => item.Name == name);
         rebuilt.Ref.Incarnation.Should().Be(card.Ref.Incarnation);
-        restored.Alice.Zones.Battlefield.GetCards().OfType<Permanent>().Where(item => item.Name == "Forest")
-            .Should().HaveCount(2).And.OnlyContain(land => land.IsTapped);
-        CombatAbilities.HasDeathtouch(rebuilt).Should().Be(!pending);
+        restored.Alice.Zones.Battlefield.GetCards().OfType<Permanent>().Where(item => item.Name == land)
+            .Should().HaveCount(landCount).And.OnlyContain(land => land.IsTapped);
+        SelfKeywordGrantProof.HasGrant(rebuilt, keyword).Should().Be(!pending);
         CombatAbilities.HasReach(rebuilt).Should().BeFalse();
         var stack = restored.LiveStack.GetAll();
         if (pending)
@@ -94,12 +97,12 @@ public sealed partial class SelfKeywordGrantProofTests
             await restored.SubmitAsync(answer with { PlayerId = seat }).WaitAsync(HangGuard.Bound);
             var next = await prompts.Reader.ReadAsync().AsTask().WaitAsync(HangGuard.Bound);
             if (restored.CurrentTurn == 1 && restored.CurrentPhase == StepStateType.End)
-                CombatAbilities.HasDeathtouch(rebuilt).Should().BeTrue();
+                SelfKeywordGrantProof.HasGrant(rebuilt, keyword).Should().BeTrue();
             CombatAbilities.HasReach(rebuilt).Should().BeFalse();
             seat = next.PlayerId;
             answer = next.ExpectedKinds.Contains(nameof(DeclareAttackersCommand)) ? new DeclareAttackersCommand([]) : new PassPriorityCommand();
         }
-        CombatAbilities.HasDeathtouch(rebuilt).Should().BeFalse();
+        SelfKeywordGrantProof.HasGrant(rebuilt, keyword).Should().BeFalse();
         restored.LiveStack.GetAll().Should().BeEmpty();
         restored.SaveSnapshot().Log.Select(entry => entry.Command.GetType())
             .Should().Equal(afterCleanup!.Log.Select(entry => entry.Command.GetType()));

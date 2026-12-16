@@ -1,0 +1,4 @@
+card	line	proved by	text
+Shore Snapper	hash	18006bc90adb8671	
+Shore Snapper	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Creature — Beast 2/2
+Shore Snapper	1	family:self-keyword-grant({U};Islandwalk)	{U}: This creature gains islandwalk until end of turn.

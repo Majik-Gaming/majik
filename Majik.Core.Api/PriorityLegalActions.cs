@@ -136,15 +136,13 @@ public static class PriorityLegalActions
             if (!casts.Contains(option.Card.InstanceId)) casts.Add(option.Card.InstanceId);
         }
 
-        // CR 602 / 605 / 606 — abilities of permanents Self controls (CR 602.2:
-        // only an object's controller can activate its abilities).
+        // CR 602 / 605 / 606 — list candidates for this seat, then ask the dry run.
         foreach (var player in ctx.AllPlayers)
         {
             foreach (var card in player.Zones.Battlefield.GetCards())
             {
                 if (card is not Permanent permanent) continue;
-                var controller = permanent.Controller ?? permanent.Owner;
-                if (!ReferenceEquals(controller, self)) continue;
+                if (!ReferenceEquals(ActivationPermission.DefaultActivator(permanent), self)) continue;
                 var list = Guard<IReadOnlyList<IAbility>>(permanent, "abilities", () => permanent.Abilities.ToList(), fallback: Array.Empty<IAbility>());
                 CollectAbilities(permanent, list, self, dry, abilities, unavailable);
                 // CR 116.2b — a special action at any priority, so before the sorcery-speed ones.
@@ -190,7 +188,7 @@ public static class PriorityLegalActions
 
         foreach (var permission in self.ManaPaymentPermissions)
         {
-            if (permission.Abilities.OfType<IManaAbility>().Any(SafeCanActivate))
+            if (permission.Abilities.OfType<IManaAbility>().Any(dry.CanActivateMana))
                 abilities.Add(new AbilityRefDto(permission.InstanceId, Guid.Empty, ManaKind));
         }
 
@@ -246,9 +244,10 @@ public static class PriorityLegalActions
             {
                 case IManaAbility mana:
                     // CR 605.3a — mana abilities can be activated whenever the
-                    // player has priority; ManaAbilityActivator requires the
-                    // controller and CanActivate (untapped / CR 302.6).
-                    if (!manaListed && ReferenceEquals(mana.Controller, self) && SafeCanActivate(mana))
+                    // player has priority; asked of the dry run, which judges
+                    // it as a submitted action is (permission, then
+                    // CanActivate: untapped / CR 302.6).
+                    if (!manaListed && dry.CanActivateMana(mana))
                     {
                         into.Add(new AbilityRefDto(permanent.InstanceId, Guid.Empty, ManaKind));
                         manaListed = true;
@@ -271,12 +270,6 @@ public static class PriorityLegalActions
             if (why is null) into.Add(new AbilityRefDto(permanent.InstanceId, id, kind));
             else unavailable.Add(new UnavailableAbilityDto(permanent.InstanceId, id, kind, why));
         }
-    }
-
-    private static bool SafeCanActivate(IManaAbility mana)
-    {
-        try { return mana.CanActivate(); }
-        catch (InvalidOperationException) { return false; }
     }
 
     /// <summary>

@@ -110,6 +110,7 @@ public class SorcerySpeedActivationTests
         card.SetController(_alice);
         _game.Place(_alice, card);
         var ability = new ActivatedAbility(source: card, controller: _alice);
+        card.AddAbility(ability);
 
         ability.IsSorcerySpeed.Should().BeFalse();
 
@@ -130,6 +131,7 @@ public class SorcerySpeedActivationTests
         card.SetController(_alice);
         _game.Place(_alice, card);
         var ability = new ActivatedAbility(source: card, controller: _alice, sorcerySpeed: true);
+        card.AddAbility(ability);
         var action = new ActivateAbilityAction(ability, _alice);
 
         action.SorcerySpeedAvailable.Should().BeTrue();

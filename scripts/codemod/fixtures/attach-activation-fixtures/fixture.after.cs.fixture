@@ -1,0 +1,12 @@
+using Majik.Core.Abilities;
+
+class Tests
+{
+    void Assign(StubCard card, object player)
+    {
+        var ability = new ActivatedAbility(card, player);
+        card.AddAbility(ability);
+    }
+
+    ActivatedAbility Return(StubCard card, object player) => new ActivatedAbility(card, player);
+}

@@ -239,19 +239,21 @@ public sealed class BloodthirstProofTests(ITestOutputHelper output)
     }
 
     [Fact]
-    public void PlayersCanPlayExactlyTheElevenCardsWithEveryLineProved()
+    public void PlayersCanPlayExactlyTheThirteenCardsWithEveryLineProved()
     {
         string[] playable =
         [
             "Bloodrage Vampire", Prowler, "Blood Ogre", "Duskhunter Bat", "Gorehorn Minotaurs", "Scab-Clan Mauler",
             "Stormblood Berserker", "Vampire Outcasts", "Ghor-Clan Savage", "Carnage Wurm", "Furyborn Hellkite",
+            // Their other line is a pair blocking restriction (CR 509.1b), proved by the blocking-pair family.
+            "Battering Wurm", "Skarrgan Pit-Skulk",
         ];
         (string Card, int[] OpenLines)[] refused =
         [
-            ("Battering Wurm", [2]), ("Bloodlord of Vaasgoth", [3]), ("Bogardan Lancer", [2]),
+            ("Bloodlord of Vaasgoth", [3]), ("Bogardan Lancer", [2]),
             ("Burning-Tree Bloodscale", [2, 3]), ("Gristleback", [2]), ("Indoraptor, the Perfect Hybrid", [3]),
             ("Lurking Crocodile", [2]), (WoodKin, [1, 3]), ("Rabble-Rouser", [2]), ("Skarrgan Firebird", [3]),
-            ("Skarrgan Pit-Skulk", [2]), ("Skarrgan Skybreaker", [2]), ("Twins of Discord", [1, 2]),
+            ("Skarrgan Skybreaker", [2]), ("Twins of Discord", [1, 2]),
         ];
 
         var repo = EmbeddedCardRepository.Shared;

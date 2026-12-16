@@ -1,0 +1,4 @@
+card	line	proved by	text
+Audacious Infiltrator	hash	f8759b182c2a822b	
+Audacious Infiltrator	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Creature — Dwarf Rogue 3/1
+Audacious Infiltrator	1	family:blocking-pair(by;artifact creatures)	This creature can't be blocked by artifact creatures.

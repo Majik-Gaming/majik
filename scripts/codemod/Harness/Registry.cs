@@ -23,6 +23,8 @@ public static class Registry
         new ExileCastPriceArgument(),
         new RenameCastPrice(),
         new DefinitionRecordCases(),
+        new AttachActivationFixtures(),
+        new PlaceManaSourceFixtures(),
         new DepartureCases(),
     ];
 }

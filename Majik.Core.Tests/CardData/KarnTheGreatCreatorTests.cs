@@ -130,6 +130,7 @@ public class KarnTheGreatCreatorTests : IDisposable
         ((Card)ballista).SetZone(ZoneType.Battlefield);
 
         var pingAbility = new ActivatedAbility(ballista, _bob);
+        ballista.AddAbility(pingAbility);
         var action = new ActivateAbilityAction(pingAbility, _bob);
         var validator = new ActionValidator();
 
@@ -188,6 +189,7 @@ public class KarnTheGreatCreatorTests : IDisposable
         ((Card)ballista).SetZone(ZoneType.Battlefield);
 
         var pingAbility = new ActivatedAbility(ballista, _alice);
+        ballista.AddAbility(pingAbility);
         var action = new ActivateAbilityAction(pingAbility, _alice);
 
         new ActionValidator().ValidateAction(action).IsValid.Should().BeTrue(
@@ -211,6 +213,7 @@ public class KarnTheGreatCreatorTests : IDisposable
         ballista.SetController(_bob);
         ((Card)ballista).SetZone(ZoneType.Battlefield);
         var pingAbility = new ActivatedAbility(ballista, _bob);
+        ballista.AddAbility(pingAbility);
         new ActionValidator().ValidateAction(new ActivateAbilityAction(pingAbility, _bob))
             .IsValid.Should().BeFalse();
 

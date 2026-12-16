@@ -505,6 +505,7 @@ public static class DeckCardBuilder
             // #5140 — a "{cost}: This creature gets ±N/±N until end of turn." line.
             OracleActivatedAbilityBinder.BindPrinted(card, entity, controller);
             CardText.Families.PrintedSelfBlockingFamily.Bind(card, entity, effects);
+            CardText.Families.BlockingPairFamily.Bind(card, entity, effects);
             // ETB replacement chain (CR 614). Reconciles a long-standing
             // asymmetry with ScryfallCardFactory: BindCardAbilities used to
             // register ONLY the shock-land replacement, so subtype /

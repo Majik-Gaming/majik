@@ -1,0 +1,4 @@
+card	line	proved by	text
+Rubblebelt Runner	hash	565dffe6ba1d232c	
+Rubblebelt Runner	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R}{G} Creature — Lizard Warrior 3/3
+Rubblebelt Runner	1	family:blocking-pair(by;creature tokens)	This creature can't be blocked by creature tokens.

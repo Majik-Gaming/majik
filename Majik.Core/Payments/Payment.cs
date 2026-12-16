@@ -1034,8 +1034,7 @@ public static class Payment
         ManaAbilityUse Use(int index) => new(RefOf(source), index) { Output = projected?.ChoiceIndex, Choices = projected?.Bundle.Choices, ActivationPayment = projected?.ActivationPayment, CostObjects = projected?.CostObjects };
     }
 
-    private static IManaAbility Underlying(IManaAbility ability) =>
-        ability is DampingSphereCappedManaAbility capped ? capped.Inner : ability;
+    private static IManaAbility Underlying(IManaAbility ability) => DampingSphereCappedManaAbility.Unwrap(ability);
 
     private static bool IsPlain(IManaAbility ability) =>
         ability is ManaAbility { ExtraCost: null, SpendRestriction: null };
