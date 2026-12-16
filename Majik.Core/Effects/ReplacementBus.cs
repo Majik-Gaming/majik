@@ -24,6 +24,14 @@ public sealed class ReplacementBus
     /// each time it applies.</summary>
     private const int StepsPerEvent = 64;
 
+    /// <summary>How many replacements may be running <c>Replace</c> one inside another on one thread (CR 614.5,
+    /// 104.4b). A replacement that does something (a damage rider) starts a new event, and that event is offered
+    /// to the bus again: a real chain is a few deep. One past it is a replacement that causes itself without end,
+    /// which would take the process down with a stack overflow; the bus stops it as a fault of the game instead.</summary>
+    internal const int MaxNestedReplacements = 64;
+
+    private int _replacing;
+
     private readonly List<object> _effects = new();
     private readonly List<IDamagePreventionSuppressor> _suppressors = new();
     private readonly Dictionary<object, Cards.Permanent> _staticOf = new(ReferenceEqualityComparer.Instance);
@@ -335,7 +343,18 @@ public sealed class ReplacementBus
                 ctx.Ct.ThrowIfCancellationRequested();
                 // Stop before spending a shield on an object that has gone.
                 if (recipient?.IsGone == true || damage?.TargetPlayer?.HasLost == true) return null;
-                application.Current = await step.Effect.ReplaceAsync(step.Event, step.History, ctx).ConfigureAwait(false);
+                // CR 614.5, 615.5: the effect has had its one opportunity; what it causes is a new event.
+                ValueTask<TIntent?> pending;
+                Enter(step.Effect);
+                try
+                {
+                    step.UseUp(skipChoices: false);
+                    pending = step.Effect.ReplaceAsync(step.Event, step.History, ctx);
+                }
+                catch { step.Restore(); throw; }
+                finally { Exit(); }
+                try { application.Current = await pending.ConfigureAwait(false); }
+                catch { step.Restore(); throw; }
                 if (application.Current is DamageIntent result && (result.TargetPlayer?.HasLost == true
                     || (recipient?.IsGone == true && ReferenceEquals(result.Target, recipient.Card))))
                     application.Current = null;
@@ -363,15 +382,39 @@ public sealed class ReplacementBus
                 }
                 step.Choose(!skipChoices ? OrderChooser?.Invoke(step.Player!, step.Labels) ?? 0 : 0);
             }
-            if (skipChoices && step.Effect.RequiresChoice && !step.Effect.AsksOnEveryPath)
+            // CR 614.5, 615.5: used up when it applies, before it acts, so what it causes is a new event.
+            Enter(step.Effect);
+            try
             {
-                application.Current = step.Effect.IfNotAsked(step.Event, step.History);
-                onSkipped?.Invoke(step.Effect);
+                step.UseUp(skipChoices);
+                if (skipChoices && step.Effect.RequiresChoice && !step.Effect.AsksOnEveryPath)
+                {
+                    application.Current = step.Effect.IfNotAsked(step.Event, step.History);
+                    onSkipped?.Invoke(step.Effect);
+                }
+                else application.Current = step.Effect.Replace(step.Event, step.History);
             }
-            else application.Current = step.Effect.Replace(step.Event, step.History);
+            catch
+            {
+                step.Restore();
+                throw;
+            }
+            finally { Exit(); }
         }
         return application.Current;
     }
+
+    // One more replacement is running on this thread. Only synchronous nesting can overflow the stack, so
+    // the count wraps the synchronous part of a call alone: no AsyncLocal, no allocation.
+    private void Enter(object effect)
+    {
+        if (_replacing >= MaxNestedReplacements)
+            throw new ReplacementLoopException(
+                $"More than {MaxNestedReplacements} replacements nested inside one another (CR 614.5, 104.4b): {effect.GetType().Name}");
+        _replacing++;
+    }
+
+    private void Exit() => _replacing--;
 
     // CR 614.5, 616.1a-f. Yield one eligible decision at a time. The caller supplies its
     // answer and replacement result before eligibility is calculated again.
@@ -388,6 +431,37 @@ public sealed class ReplacementBus
         public IReadOnlyList<string> Labels => ReplacementBus.Labels(_choices);
         public IReadOnlyList<object> History => _applied ?? (IReadOnlyList<object>)Array.Empty<object>();
         public void Choose(int pick) => Effect = Pick(_choices, pick);
+
+        // The effect this step used up, and what is needed to put it back (an exception before it finished).
+        private int _usedAt = -1;
+        private bool _recorded;
+        private Cards.Card? _madeFor;
+
+        /// <summary>CR 614.5, 615.5 — a "the next time" effect is used up when it is applied, before its
+        /// <c>Replace</c> runs: it has had its one opportunity, and what it then does (a rider that deals damage)
+        /// is a new event it no longer sees. A cost being paid may take it back (CR 732.1,
+        /// <see cref="Resume"/>). Call it once the effect is chosen; calling it again does nothing.</summary>
+        public void UseUp(bool skipChoices)
+        {
+            if (_usedAt >= 0 || !Effect.OneShot || (skipChoices && Effect.RequiresChoice && !Effect.AsksOnEveryPath)) return;
+            var index = bus._effects.IndexOf(Effect);
+            if (index < 0) return;
+            bus._effects.RemoveAt(index);
+            _usedAt = index;
+            _recorded = bus._madeFor.Remove(Effect, out _madeFor);
+            bus.UsedSince?.Add(new Spent(Effect, _recorded, _madeFor));
+        }
+
+        /// <summary>The effect did not finish (an exception, a question cancelled): it is registered again where it
+        /// was, and the cost being paid no longer holds it as used.</summary>
+        public void Restore()
+        {
+            if (_usedAt < 0) return;
+            bus._effects.Insert(Math.Min(_usedAt, bus._effects.Count), Effect);
+            if (_recorded) bus._madeFor[Effect] = _madeFor;
+            bus.UsedSince?.RemoveAll(spent => ReferenceEquals(spent.Effect, Effect));
+            _usedAt = -1;
+        }
 
         public IEnumerable<Application<TIntent>> Steps(IReadOnlyList<IReplacementEffect<TIntent>>? plan = null,
             bool skipChoices = false)
@@ -410,18 +484,10 @@ public sealed class ReplacementBus
                 var prohibited = Effect.IsProhibition;
                 var before = current as ZoneMoveIntent;
                 var previousCopy = EntryCopy(before);
+                _usedAt = -1;
                 yield return this;
                 if (before?.ToZone == Zones.ZoneType.Battlefield && Current is ZoneMoveIntent after)
                     VerifyEntryStep(Effect, before, after, previousCopy);
-                if (Effect.OneShot && !(skipChoices && Effect.RequiresChoice && !Effect.AsksOnEveryPath))
-                {
-                    // Used up. A cost being paid may take it back (CR 732.1, Resume), and then it is the same card's.
-                    if (bus._effects.Remove(Effect))
-                    {
-                        var recorded = bus._madeFor.Remove(Effect, out var card);
-                        bus.UsedSince?.Add(new Spent(Effect, recorded, card));
-                    }
-                }
                 if (prohibited) yield break;
                 (_applied ??= []).Add(HistoryKey(Effect));
                 if (Effect is BloodthirstReplacement) appliedBloodthirst++;

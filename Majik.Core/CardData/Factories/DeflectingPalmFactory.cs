@@ -128,23 +128,13 @@ public static class DeflectingPalmFactory
                 $"{CardName}: prevent next damage to you this turn, deal it back to the source's controller (CR 615/119).",
                 rc =>
                 {
+                    // CR 119, 615.5 — "deals that much damage to that source's controller": the one rider
+                    // the family template builds (#3991: Deflecting Palm is the damage's source).
                     ResolvingGame.Replacements(rc, replacements).Register(
                         new PreventNextDamageFromChosenSourceShield(
                             caster,
-                            onPrevent: (amount, intent) =>
-                            {
-                                // CR 119 — "deals that much damage to that
-                                // source's controller". A genuine damage
-                                // event from Deflecting Palm, routed through
-                                // Fx.DealDamage (Player → LoseLife).
-                                var controller = intent.SourceController;
-                                if (controller is not null)
-                                {
-                                    // #3991 — Deflecting Palm is the source, not
-                                    // the object whose damage it prevented.
-                                    Majik.Core.Effects.DamageFunnel.Deal(controller, amount, (object?)source ?? caster);
-                                }
-                            },
+                            onPrevent: SpellTemplates.Templates.Bespoke.DeflectingPalmFamilyTemplate.BuildRider(
+                                "bounce", caster, (object?)source ?? caster),
                             source: source));
                 }),
         };

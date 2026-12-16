@@ -1,8 +1,15 @@
+using System.Text.Json;
+using System.Threading.Channels;
 using FluentAssertions;
 using Majik.Core.Api.Commands;
 using Majik.Core.Api.Dtos;
+using Majik.Core.Cards;
 using Majik.Core.Domain.DomainEvents;
+using Majik.Core.Game;
+using Majik.Core.Random;
+using Majik.Core.StateMachine;
 using Majik.Core.Zones;
+using Majik.TestSupport;
 using Xunit;
 
 namespace Majik.Core.Api.Tests.DeckCardBehaviour;
@@ -13,6 +20,10 @@ namespace Majik.Core.Api.Tests.DeckCardBehaviour;
 /// controller." In Bob's turn he casts Lightning Bolt at Alice; she answers
 /// with Deflecting Palm. The Bolt's 3 damage to her is prevented, and Bob is
 /// dealt 3 by the Palm: one damage event, whose source is the Palm card.
+/// <para>#5873 — Deflecting Palm's rider deals damage, and that damage is a new event (CR 615.5, 614.5): the shield,
+/// used up when it applied, does not see it. Before the fix, a Palm and then a damage source controlled by the Palm's
+/// own controller (a Bolt at herself, the 1 damage of her Battlefield Forge) recursed until the process died of a
+/// stack overflow: the likely crash of the AureliaAggro bot game, whose deck holds both cards.</para>
 /// </summary>
 [Trait("Category", "DeckCardBehaviour")]
 public sealed class DeflectingPalmInAGameTests
@@ -47,5 +58,187 @@ public sealed class DeflectingPalmInAGameTests
         toBob.SourceCard.Should().BeSameAs(palm, "Deflecting Palm deals the damage, not its caster (CR 609.7)");
         toBob.Amount.Should().Be(3);
         seen.Where(e => ReferenceEquals(e.TargetPlayer, t.Alice)).Should().BeEmpty("the Bolt's damage was prevented");
+    }
+
+    private sealed class Steps
+    {
+        private readonly List<(Func<PromptDto, bool> When, Func<PromptDto, GameCommand?> Do)> _steps = [];
+        private int _next;
+        public int Done => _next;
+        public Steps Then(Func<PromptDto, bool> when, Func<PromptDto, GameCommand?> act) { _steps.Add((when, act)); return this; }
+
+        public GameCommand? Run(PromptDto p)
+        {
+            if (_next >= _steps.Count || !_steps[_next].When(p)) return null;
+            var command = _steps[_next].Do(p);
+            if (command is not null) _next++;
+            return command;
+        }
+    }
+
+    private static bool AliceMain(LiveTable t) => t.AliceTurn && t.IsMain && t.StackCount == 0;
+
+    // CR 605.3, 120.3, 615.5. The Forge's 1 damage to its controller is prevented, and the Palm deals that 1 back to her.
+    [Fact]
+    public async Task PalmThenBattlefieldForge_PreventsTheForgesDamageOnce_AndDealsItBackAsANewEvent()
+    {
+        var t = LiveTable.Create(
+            new Seat(Hand: ["Deflecting Palm", "Lightning Bolt"], Battlefield: ["Battlefield Forge", "Mountain", "Plains"],
+                Library: ["Memnite", "Memnite"]),
+            new Seat());
+        t.Alice.AutoPayKeepsLastLife = false;
+        var forge = t.In(t.Alice, ZoneType.Battlefield, "Battlefield Forge");
+        var mountain = t.In(t.Alice, ZoneType.Battlefield, "Mountain");
+        var plains = t.In(t.Alice, ZoneType.Battlefield, "Plains");
+        var palm = t.In(t.Alice, ZoneType.Hand, "Deflecting Palm");
+        var bolt = t.In(t.Alice, ZoneType.Hand, "Lightning Bolt");
+        t.PreferTargets.Add(t.Bob.Id);
+        // The Palm is paid with the Mountain and the Plains; the Bolt's {R} comes from the Forge, the only source left.
+        t.ManaAnswer = _ => new ChooseManaCommand(palm.Zone == ZoneType.Graveyard
+            ? [forge.InstanceId] : [mountain.InstanceId, plains.InstanceId]);
+        var steps = new Steps()
+            .Then(_ => AliceMain(t), _ => LiveTable.Cast(palm))
+            .Then(_ => AliceMain(t) && palm.Zone == ZoneType.Graveyard, _ => LiveTable.Cast(bolt));
+
+        await t.RunAsync(steps.Run);
+
+        t.Problems.Should().BeEmpty();
+        steps.Done.Should().Be(2, "the Palm was cast and resolved, then the Bolt was cast with the Forge");
+        t.Bob.LifeTotal.Should().Be(17, "the Bolt resolved");
+        t.Alice.LifeTotal.Should().Be(19, "the Forge's 1 was prevented; the Palm dealt that 1 to Alice, its controller");
+    }
+
+    // CR 614.5, 615.5. Palm against Palm in a real game: each rider meets the other player's shield, and it ends.
+    [Fact]
+    public async Task PalmAgainstPalm_BothShieldsAreUsed_AndTheGameGoesOnToTheNextTurn()
+    {
+        var t = LiveTable.Create(
+            new Seat(Hand: ["Deflecting Palm", "Lightning Bolt"], Battlefield: ["Mountain", "Plains", "Mountain"],
+                Library: ["Memnite", "Memnite", "Memnite"]),
+            new Seat(Hand: ["Deflecting Palm"], Battlefield: ["Mountain", "Plains"], Library: ["Memnite", "Memnite", "Memnite"]));
+        var alicePalm = t.In(t.Alice, ZoneType.Hand, "Deflecting Palm");
+        var bolt = t.In(t.Alice, ZoneType.Hand, "Lightning Bolt");
+        var bobPalm = t.In(t.Bob, ZoneType.Hand, "Deflecting Palm");
+        var alice = new Steps()
+            .Then(_ => AliceMain(t), _ => LiveTable.Cast(alicePalm))
+            .Then(_ => AliceMain(t) && bobPalm.Zone == ZoneType.Graveyard, _ => LiveTable.Cast(bolt));
+        var bob = new Steps().Then(_ => AliceMain(t) && alicePalm.Zone == ZoneType.Graveyard, _ => LiveTable.Cast(bobPalm));
+        t.PreferTargets.Add(t.Bob.Id);
+
+        await t.RunAsync(alice.Run, bob.Run, maxTurns: 2);
+
+        t.Problems.Should().BeEmpty();
+        alice.Done.Should().Be(2);
+        bob.Done.Should().Be(1);
+        t.BobHadATurn.Should().BeTrue("the game went on past the turn");
+        // Bolt to Bob: Bob's Palm prevents it and deals 3 to Alice; Alice's Palm prevents that and deals 3 to Bob.
+        t.Alice.LifeTotal.Should().Be(20);
+        t.Bob.LifeTotal.Should().Be(17);
+        t.Facade.Game.Services.Replacements.Count.Should().Be(0, "both shields are used up");
+    }
+
+    // A saved game restored at the point of prevention (the Bolt on the stack, the shield live) resolves the same way.
+    // The restored game replays the first game's commands and so builds the same shield on its own bus.
+    [Fact]
+    public async Task ASavedGame_RestoredWithTheShieldLiveAndTheBoltOnTheStack_PreventsOnceAndDealsTheRider()
+    {
+        using var original = Table();
+        using var play = new Play(original);
+        await play.Start();
+        var main = await play.Until(p => AtMain(original, p));
+        await play.Answer(main, LiveTable.Cast(Card(original, "Deflecting Palm")));
+        var shielded = await play.Until(p => AtMain(original, p) && Card(original, "Deflecting Palm").Zone == ZoneType.Graveyard);
+        original.Game.Services.Replacements.Count.Should().Be(1, "the shield is live");
+
+        using var shieldedCopy = await GameFacade.FromSnapshot(Save(original), Table).WaitAsync(HangGuard.Bound);
+        shieldedCopy.Game.Services.Replacements.Count.Should().Be(1, "restored with the shield live");
+        using var shieldedPlay = new Play(shieldedCopy);
+
+        await play.Answer(shielded, LiveTable.Cast(Card(original, "Lightning Bolt")));
+        var onStack = await play.Until(p => original.LiveStack.Count == 1 && p.ExpectedKinds.Contains(nameof(PassPriorityCommand)));
+        using var atPrevention = await GameFacade.FromSnapshot(Save(original), Table).WaitAsync(HangGuard.Bound);
+        atPrevention.LiveStack.Count.Should().Be(1, "restored with the Bolt on the stack");
+        using var preventionPlay = new Play(atPrevention);
+
+        await play.Answer(onStack, new PassPriorityCommand());
+        await play.Until(p => AtMain(original, p) && Card(original, "Lightning Bolt").Zone == ZoneType.Graveyard);
+        await preventionPlay.Answer(atPrevention.Alice.Id, new PassPriorityCommand());
+        await preventionPlay.Until(p => AtMain(atPrevention, p) && Card(atPrevention, "Lightning Bolt").Zone == ZoneType.Graveyard);
+        await shieldedPlay.Answer(shieldedCopy.Alice.Id, LiveTable.Cast(Card(shieldedCopy, "Lightning Bolt")));
+        await shieldedPlay.Until(p => AtMain(shieldedCopy, p) && Card(shieldedCopy, "Lightning Bolt").Zone == ZoneType.Graveyard);
+
+        foreach (var game in new[] { original, atPrevention, shieldedCopy })
+        {
+            game.Alice.LifeTotal.Should().Be(17, "prevented once, and the rider's 3 is a new event");
+            game.Game.Services.Replacements.Count.Should().Be(0);
+        }
+        Position(atPrevention).Should().Be(Position(original));
+        Position(shieldedCopy).Should().Be(Position(original));
+    }
+
+    private const int Seed = 5873;
+
+    private static GameFacade Table() =>
+        LiveTable.Create(
+            new Seat(Hand: ["Deflecting Palm", "Lightning Bolt"], Battlefield: ["Mountain", "Plains", "Mountain"],
+                Library: ["Memnite", "Memnite", "Memnite"]),
+            new Seat(), new Seat()).Facade;
+
+    private static Card Card(GameFacade game, string name) =>
+        (Card)new[] { ZoneType.Hand, ZoneType.Stack, ZoneType.Graveyard, ZoneType.Battlefield, ZoneType.Library }
+            .SelectMany(zone => game.Alice.Zones.GetZone(zone)!.CardsView).Single(c => c.Name == name);
+
+    private static bool AtMain(GameFacade game, PromptDto p) =>
+        p.PlayerId == game.Alice.Id && game.ActivePlayerId == game.Alice.Id
+        && game.CurrentPhase == StepStateType.PreCombatMain && game.LiveStack.Count == 0
+        && p.ExpectedKinds.Contains(nameof(PassPriorityCommand));
+
+    private static GameSnapshot Save(GameFacade game) =>
+        JsonSerializer.Deserialize<GameSnapshot>(JsonSerializer.Serialize(game.SaveSnapshot()))!;
+
+    private static string Position(GameFacade game) =>
+        System.Text.RegularExpressions.Regex.Replace(
+            StateFingerprint.Of(game.Seats, game.LiveStack, game.Triggers.PendingCount), "#[a-f0-9]{6}", "");
+
+    private sealed class Play : IDisposable
+    {
+        private readonly GameFacade _game;
+        private readonly Channel<PromptDto> _prompts = Channel.CreateUnbounded<PromptDto>();
+        private readonly IDisposable _subscription;
+
+        internal Play(GameFacade game)
+        {
+            _game = game;
+            _subscription = game.SubscribePrompts(p => _prompts.Writer.TryWrite(p));
+        }
+
+        internal Task Start() => _game.StartFullGameAsync(firstPlayerSlot: 0, rng: new GameRandom(Seed)).WaitAsync(HangGuard.Bound);
+
+        internal Task Answer(PromptDto prompt, GameCommand command) => Answer(prompt.PlayerId, command);
+
+        internal Task Answer(Guid playerId, GameCommand command) =>
+            _game.SubmitAsync(command with { PlayerId = playerId }).WaitAsync(HangGuard.Bound);
+
+        internal async Task<PromptDto> Until(Func<PromptDto, bool> stop)
+        {
+            while (true)
+            {
+                var prompt = await _prompts.Reader.ReadAsync().AsTask().WaitAsync(HangGuard.Bound);
+                if (stop(prompt)) return prompt;
+                GameCommand command = prompt.ExpectedKinds[0] switch
+                {
+                    nameof(MulliganCommand) => new MulliganCommand(true),
+                    nameof(DeclareAttackersCommand) => new DeclareAttackersCommand([]),
+                    nameof(DeclareBlockersCommand) => new DeclareBlockersCommand([]),
+                    nameof(ChooseTargetsCommand) => new ChooseTargetsCommand([_game.Alice.Id]),
+                    nameof(ChooseManaCommand) => new ChooseManaCommand([]),
+                    _ when prompt.ExpectedKinds.Contains(nameof(PassPriorityCommand)) => new PassPriorityCommand(),
+                    _ => throw new InvalidOperationException(string.Join(", ", prompt.ExpectedKinds)),
+                };
+                await Answer(prompt, command);
+            }
+        }
+
+        public void Dispose() => _subscription.Dispose();
     }
 }

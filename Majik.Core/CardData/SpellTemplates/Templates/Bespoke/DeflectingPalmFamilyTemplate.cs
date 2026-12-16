@@ -117,11 +117,14 @@ public sealed class DeflectingPalmFamilyTemplate : ISpellTemplate
             {
                 var you = rc.YouOf(caster);
                 var onPrevent = BuildRider(riderKind, you, (object?)ctx.Card ?? you);
-                bus.Register(new PreventNextDamageFromChosenSourceShield(you, onPrevent, ctx.Card));
+                // The game this resolves in: a simulated copy of the game registers on its own bus (#5822).
+                ResolvingGame.Replacements(rc, bus).Register(new PreventNextDamageFromChosenSourceShield(you, onPrevent, ctx.Card));
             }) });
     }
 
-    private static Action<int, DamageIntent>? BuildRider(string riderKind, Player caster, object spellSource) =>
+    /// <summary>The one build of a shield's rider. It runs once the shield has been used up (CR 614.5, 615.5), so
+    /// the damage it deals is a new event that the shield does not see again.</summary>
+    internal static Action<int, DamageIntent>? BuildRider(string riderKind, Player caster, object spellSource) =>
         riderKind switch
         {
             RiderBounce => (amount, intent) =>

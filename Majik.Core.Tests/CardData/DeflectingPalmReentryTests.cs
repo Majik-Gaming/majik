@@ -1,0 +1,431 @@
+using FluentAssertions;
+using Majik.Core.Abilities;
+using Majik.Core.CardData.Factories;
+using Majik.Core.Cards;
+using Majik.Core.Costs;
+using Majik.Core.Domain.DomainEvents;
+using Majik.Core.Effects;
+using Majik.Core.Game;
+using Majik.Core.Players;
+using Majik.Core.Players.Agents;
+using Majik.Core.Simulation;
+using Majik.Core.Tests.Simulation;
+using Majik.Core.Zones;
+using Majik.TestSupport;
+using Xunit;
+
+namespace Majik.Core.Tests.CardData;
+
+/// <summary>
+/// #5873 — a prevention shield whose rider deals damage. The rider's damage is a new event
+/// (CR 615.5: "the rest of the effect takes place immediately afterward"), offered to the bus again while the
+/// shield's own <c>Replace</c> is still running. A one-shot effect is used up when it applies (CR 614.5), so the
+/// shield no longer sees what it caused. Before the fix, Palm then a Bolt at its own controller recursed until the
+/// process died of a stack overflow.
+/// </summary>
+public class DeflectingPalmReentryTests : IDisposable
+{
+    private readonly TestGame _game = new(carol: new());
+    private Player Alice => _game.Alice;
+    private Player Bob => _game.Bob;
+    private Player Carol => _game.Carol;
+    private ReplacementBus Bus => _game.Services.Replacements;
+
+    public void Dispose() => _game.Dispose();
+
+    private async Task<Card> PalmAsync(Player caster)
+    {
+        _game.SetTurn(caster);
+        var palm = (Card)_game.Place(caster, "Deflecting Palm", ZoneType.Hand);
+        _game.AddMana(caster, "RW");
+        (await _game.CastAsync(caster, palm)).Should().BeTrue();
+        await _game.ResolveAsync();
+        return palm;
+    }
+
+    private async Task BoltAsync(Player caster, Player target)
+    {
+        _game.SetTurn(caster);
+        var bolt = _game.Place(caster, "Lightning Bolt", ZoneType.Hand);
+        _game.AddMana(caster, "R");
+        (await _game.CastAsync(caster, bolt, target)).Should().BeTrue();
+        await _game.ResolveAsync();
+    }
+
+    private int Shields => Bus.Registered<DamageIntent>().OfType<PreventNextDamageFromChosenSourceShield>().Count();
+
+    // CR 614.5, 615.5. The crash: the shield was still registered while its rider dealt damage to the same player.
+    [Fact]
+    public async Task PalmThenBoltYourself_PreventsOnce_AndTheRiderIsANewEventTheShieldDoesNotSee()
+    {
+        var palm = await PalmAsync(Alice);
+        Shields.Should().Be(1);
+        var dealt = _game.Record<DamageDealtEvent>();
+
+        await BoltAsync(Alice, Alice);
+
+        Alice.LifeTotal.Should().Be(17, "the Bolt's 3 is prevented and the Palm deals 3 to Alice as a new event");
+        var hit = dealt.Should().ContainSingle().Subject;
+        hit.TargetPlayer.Should().BeSameAs(Alice);
+        hit.Amount.Should().Be(3);
+        hit.SourceCard.Should().BeSameAs(palm, "the rider's damage is dealt by Deflecting Palm, not by the Bolt (#3991)");
+        Shields.Should().Be(0, "the shield is used up");
+        await BoltAsync(Alice, Alice);
+        Alice.LifeTotal.Should().Be(14, "the next Bolt is not prevented: Palm says the next time");
+    }
+
+    // CR 615.5, 614.5. Two shields: the second prevents the first one's rider damage, then deals its own.
+    [Fact]
+    public async Task TwoPalms_EachPreventsOnce_TheSecondPreventsTheFirstOnesRider()
+    {
+        var first = await PalmAsync(Alice);
+        var second = await PalmAsync(Alice);
+        Shields.Should().Be(2);
+        var dealt = _game.Record<DamageDealtEvent>();
+
+        await BoltAsync(Alice, Alice);
+
+        Alice.LifeTotal.Should().Be(17);
+        Shields.Should().Be(0, "both are used up: the Bolt's damage and the first rider's damage were each prevented once");
+        var hit = dealt.Should().ContainSingle("the first rider's damage was prevented").Subject;
+        hit.SourceCard.Should().BeSameAs(second, "what reached Alice is the second Palm's rider");
+        first.Should().NotBeSameAs(second);
+    }
+
+    // CR 615.5, 614.5. Palm against Palm: each rider is prevented by the other player's shield, then it ends.
+    [Fact]
+    public async Task PalmAgainstPalm_BothShieldsAreUsedAndTheGameGoesOn()
+    {
+        var alicePalm = await PalmAsync(Alice);
+        var bobPalm = await PalmAsync(Bob);
+        var dealt = _game.Record<DamageDealtEvent>();
+
+        await BoltAsync(Bob, Alice);
+
+        Alice.LifeTotal.Should().Be(17, "Alice's Palm prevented the Bolt; Bob's Palm prevented that rider; Palm B dealt 3 to Alice");
+        Bob.LifeTotal.Should().Be(20);
+        Shields.Should().Be(0);
+        var hit = dealt.Should().ContainSingle().Subject;
+        hit.SourceCard.Should().BeSameAs(bobPalm);
+        hit.TargetPlayer.Should().BeSameAs(Alice);
+        alicePalm.Should().NotBeNull();
+        await _game.BeginStepAsync(Majik.Core.StateMachine.StepStateType.End);
+    }
+
+    // CR 614.9, 614.5, 615.5. A one-shot redirection of damage to Bob onto Alice: the same event, then prevented.
+    [Fact]
+    public async Task APalmAgainstAOneShotRedirection_ThePreventedDamageWasRedirectedFirst()
+    {
+        await PalmAsync(Alice);
+        Bus.Register(new LambdaReplacement<DamageIntent>(
+            (intent, _) => ReferenceEquals(intent.TargetPlayer, Bob),
+            (intent, _) => intent with { TargetPlayer = Alice },
+            oneShot: true, tag: "redirect to Alice"));
+
+        await BoltAsync(Alice, Bob);
+
+        Alice.LifeTotal.Should().Be(17, "redirected to Alice, prevented by her Palm, then Palm deals 3 to the Bolt's controller (Alice)");
+        Bob.LifeTotal.Should().Be(20);
+        Shields.Should().Be(0);
+        Bus.Registered<DamageIntent>().Should().BeEmpty("both one-shot effects are used up");
+    }
+
+    // CR 614.5 is per event: a static redirection sees the rider's damage as a new event and redirects it again.
+    [Fact]
+    public async Task AStaticRedirection_SeesTheRidersDamageAsANewEvent_AndRedirectsItBackToTheOriginalTarget()
+    {
+        await PalmAsync(Alice);
+        Bus.Register(new LambdaReplacement<DamageIntent>(
+            (intent, _) => ReferenceEquals(intent.TargetPlayer, Bob),
+            (intent, _) => intent with { TargetPlayer = Alice }, tag: "static redirect"));
+        var dealt = _game.Record<DamageDealtEvent>();
+
+        await BoltAsync(Bob, Bob);
+
+        // The Bolt (to Bob) is redirected to Alice and prevented; the rider deals 3 to Bob, which is redirected to Alice again.
+        Alice.LifeTotal.Should().Be(17);
+        Bob.LifeTotal.Should().Be(20);
+        dealt.Should().ContainSingle().Which.TargetPlayer.Should().BeSameAs(Alice);
+        Bus.Registered<DamageIntent>().Should().ContainSingle("the static redirection stays; the shield is used up");
+    }
+
+    // CR 614.5, 615.5. Three seats: the rider crosses to a third seat's shield and ends there.
+    [Fact]
+    public async Task ThreeSeats_AlicesRiderIsPreventedByCarolsPalm_AndCarolsRiderLandsOnAlice()
+    {
+        await PalmAsync(Alice);
+        await PalmAsync(Carol);
+
+        await BoltAsync(Carol, Alice);
+
+        Alice.LifeTotal.Should().Be(17, "Alice's Palm prevented the Bolt and dealt 3 to Carol; Carol's Palm prevented that and dealt 3 to Alice");
+        Carol.LifeTotal.Should().Be(20);
+        Bob.LifeTotal.Should().Be(20);
+        Shields.Should().Be(0);
+    }
+
+    [Fact]
+    public async Task ThreeSeats_ASeatNotInvolvedKeepsItsShield()
+    {
+        await PalmAsync(Alice);
+        await PalmAsync(Carol);
+
+        await BoltAsync(Bob, Alice);
+
+        Alice.LifeTotal.Should().Be(20, "prevented");
+        Bob.LifeTotal.Should().Be(17, "Alice's Palm dealt 3 to the Bolt's controller");
+        Carol.LifeTotal.Should().Be(20);
+        Shields.Should().Be(1, "Carol's shield was not used");
+        Bus.Registered<DamageIntent>().OfType<PreventNextDamageFromChosenSourceShield>().Single().Beneficiary
+            .Should().BeSameAs(Carol);
+    }
+
+    // CR 608.2h, 800.4a. The prevented source's controller left the game: its damage is prevented, the rider has no one to hit.
+    [Fact]
+    public async Task TheSourcesControllerHasLeftTheGame_TheDamageIsPrevented_AndTheRiderDealsNothing()
+    {
+        await PalmAsync(Alice);
+        var creature = _game.Place(Bob, "Grizzly Bears");
+        using (_game.Game.EnterScope()) _game.Game.Leave(Bob, LeaveReason.Conceded);
+        var dealt = _game.Record<DamageDealtEvent>();
+
+        using (_game.Game.EnterScope()) DamageFunnel.Deal(Alice, 3, creature).Should().Be(0);
+
+        Alice.LifeTotal.Should().Be(20);
+        dealt.Should().BeEmpty();
+        Shields.Should().Be(0, "the shield was used up by the prevention");
+    }
+
+    // CR 608.2h, 113.7a. A source that has left the battlefield: what it was and who controlled it is last known information.
+    [Fact]
+    public async Task TheSourceLeftTheBattlefield_TheRiderStillHitsItsLastKnownController()
+    {
+        await PalmAsync(Alice);
+        _game.SetTurn(Bob);
+        var fanatic = (Creature)_game.Place(Bob, "Mogg Fanatic");
+        var ability = fanatic.Abilities.OfType<ActivatedAbility>()
+            .Single(a => a.Costs.OfType<AdditionalCost>().Any(c => c.CostType == AdditionalCostType.Sacrifice));
+
+        (await _game.ActivateAsync(Bob, ability, Alice)).Should().BeTrue();
+        fanatic.Zone.Should().Be(ZoneType.Graveyard, "it was sacrificed as a cost");
+        await _game.ResolveAsync();
+
+        Alice.LifeTotal.Should().Be(20, "the 1 damage was prevented");
+        Bob.LifeTotal.Should().Be(19, "Palm dealt 1 to the controller the Fanatic had when it left");
+        Shields.Should().Be(0);
+    }
+
+    // The bot's simulation: a copy of the game carries the shield and its Bolt-yourself ends there. The live game is untouched.
+    [Fact]
+    public async Task ASimulationCopy_PreventsOnce_AndTheLiveGameKeepsItsShieldAndItsBolt()
+    {
+        await PalmAsync(Alice);
+        var bolt = _game.Place(Alice, "Lightning Bolt", ZoneType.Hand);
+        _game.AddMana(Alice, "R");
+        (await _game.CastAsync(Alice, bolt, Alice)).Should().BeTrue("the Bolt is on the stack, the shield is waiting");
+        Shields.Should().Be(1);
+
+        using var copy = new GameCopy(_game);
+        copy.Services.Replacements.Registered<DamageIntent>().OfType<PreventNextDamageFromChosenSourceShield>()
+            .Should().ContainSingle("the copy carries the shield");
+        await copy.ResolveAsync();
+
+        copy.Of(Alice).LifeTotal.Should().Be(17, "prevented once in the copy, the rider's damage is a new event");
+        copy.Services.Replacements.Registered<DamageIntent>().Should().BeEmpty();
+        Alice.LifeTotal.Should().Be(20, "the live game saw nothing");
+        Shields.Should().Be(1);
+
+        await _game.ResolveAsync();
+        Alice.LifeTotal.Should().Be(17, "the live game resolves the same Bolt the same way");
+        Shields.Should().Be(0);
+    }
+
+    // A fork taken from inside the rider's own damage: the shield is already used up, so the fork carries none.
+    [Fact]
+    public async Task AForkTakenWhileTheRiderIsBeingDealt_CarriesNoShield_AndTheLiveGameFinishes()
+    {
+        await PalmAsync(Alice);
+        ClonedGame? fork = null;
+        Shields.Should().Be(1);
+        _game.Services.EventBus.Subscribe<DamageDealtEvent>(_ => fork ??= GameStateCloner.Clone(_game.Players));
+
+        await BoltAsync(Alice, Alice);
+
+        Alice.LifeTotal.Should().Be(17);
+        fork.Should().NotBeNull("the rider's damage was announced");
+        fork!.Players[0].Game!.Services.Replacements.Registered<DamageIntent>()
+            .Should().BeEmpty("the shield was used up before the fork was taken");
+        fork.Players[0].LifeTotal.Should().Be(17);
+    }
+
+    // A copy of the game resolving Palm registers the shield on its own bus (the resolving game's), not on the live bus.
+    [Fact]
+    public async Task APalmResolvingInACopy_RegistersOnTheCopysBus_AndPreventsThereOnce()
+    {
+        using var copy = new GameCopy(_game);
+        var palm = copy.Place(Alice, "Deflecting Palm", ZoneType.Hand);
+        var bolt = copy.Place(Alice, "Lightning Bolt", ZoneType.Hand);
+        var before = Bus.Count;
+        using (copy.Game.EnterScope())
+        {
+            StartingMana.AddManaToPool(copy.Of(Alice), Majik.Core.ValueObjects.ManaCost.Parse("RWR"));
+        }
+        copy.Script(Alice).QueueTargets([copy.Of(Alice)]);
+
+        (await copy.ActAsync(Alice, new PriorityAction.CastSpell(palm, []))).Should().BeTrue();
+        await copy.ResolveAsync();
+        copy.Services.Replacements.Registered<DamageIntent>().OfType<PreventNextDamageFromChosenSourceShield>()
+            .Should().ContainSingle("registered on the copy's bus");
+        Bus.Count.Should().Be(before, "the live bus is unchanged");
+
+        (await copy.ActAsync(Alice, new PriorityAction.CastSpell(bolt, []))).Should().BeTrue();
+        await copy.ResolveAsync();
+        copy.Of(Alice).LifeTotal.Should().Be(17);
+        copy.Services.Replacements.Registered<DamageIntent>().Should().BeEmpty();
+        Alice.LifeTotal.Should().Be(20);
+    }
+
+    // CR 616.1, 614.5. Two shields apply to one event: the player's pick is the one used up, the other stays.
+    [Theory]
+    [InlineData("Deflecting Palm")]
+    [InlineData("Reverse Damage")]
+    public async Task TwoDifferentShields_OnlyTheChosenOneIsUsedUp(string chosen)
+    {
+        await PalmAsync(Alice);
+        _game.SetTurn(Alice);
+        var reverse = (Card)_game.Place(Alice, "Reverse Damage", ZoneType.Hand);
+        _game.AddMana(Alice, "1WW");
+        (await _game.CastAsync(Alice, reverse)).Should().BeTrue();
+        await _game.ResolveAsync();
+        Shields.Should().Be(2);
+        IReadOnlyList<string>? offered = null;
+        Bus.OrderChooser = (_, labels) =>
+        {
+            offered = labels;
+            return labels.ToList().FindIndex(label => label.Contains(chosen));
+        };
+
+        await BoltAsync(Bob, Alice);
+
+        offered.Should().NotBeNull("Alice orders the two shields");
+        var left = Bus.Registered<DamageIntent>().OfType<PreventNextDamageFromChosenSourceShield>().Single();
+        if (chosen == "Deflecting Palm")
+        {
+            (Alice.LifeTotal, Bob.LifeTotal).Should().Be((20, 17));
+            left.Source!.Name.Should().Be("Reverse Damage");
+        }
+        else
+        {
+            (Alice.LifeTotal, Bob.LifeTotal).Should().Be((23, 20));
+            left.Source!.Name.Should().Be("Deflecting Palm");
+        }
+    }
+
+    // ── The class: every prevention whose rider deals damage ───────────────────────────────────────────────
+
+    // Reverse Damage and Honorable Passage are bound by the same template and shield as Palm.
+    [Fact]
+    public async Task ReverseDamage_ThenBoltYourself_PreventsOnce_AndGainsTheLifeOnce()
+    {
+        _game.SetTurn(Alice);
+        var card = (Card)_game.Place(Alice, "Reverse Damage", ZoneType.Hand);
+        _game.AddMana(Alice, "1WW");
+        (await _game.CastAsync(Alice, card)).Should().BeTrue();
+        await _game.ResolveAsync();
+        Shields.Should().Be(1);
+
+        await BoltAsync(Alice, Alice);
+
+        Alice.LifeTotal.Should().Be(23, "the Bolt's 3 is prevented and she gains 3 (CR 615.5)");
+        Shields.Should().Be(0);
+    }
+
+    [Fact]
+    public async Task HonorablePassage_ThenBoltYourself_PreventsOnce()
+    {
+        _game.SetTurn(Alice);
+        var card = (Card)_game.Place(Alice, "Honorable Passage", ZoneType.Hand);
+        _game.AddMana(Alice, "1W");
+        (await _game.CastAsync(Alice, card)).Should().BeTrue();
+        await _game.ResolveAsync();
+        Shields.Should().Be(1);
+
+        await BoltAsync(Alice, Alice);
+
+        Alice.LifeTotal.Should().Be(20, "the Bolt's damage is prevented; its red-source rider is a known gap of the template");
+        Shields.Should().Be(0);
+    }
+
+    // The shapes of the pool's other prevention effects with a damage rider. None of these cards is implemented: the
+    // effect classes here are test-only, built the way their text reads, to show the bus is safe for the class.
+    private sealed class Prevention(Func<DamageIntent, bool> applies, Action<int, DamageIntent> rider, bool oneShot)
+        : IDamagePrevention, IEndOfTurnExpirable
+    {
+        public int Prevented { get; private set; }
+        public bool OneShot => oneShot;
+        public object? Tag => this;
+        public bool ExpiresAtEndOfTurn => true;
+        public bool Applies(DamageIntent intent, IReadOnlyList<object> history) => intent.Amount > 0 && applies(intent);
+        public DamageIntent? Preview(DamageIntent intent, IReadOnlyList<object> history) => null;
+        public DamageIntent? Replace(DamageIntent intent, IReadOnlyList<object> history)
+        {
+            Prevented += intent.Amount;
+            rider(intent.Amount, intent);
+            return null;
+        }
+    }
+
+    // Vengeful Archon, Divine Deflection: "prevent the next X damage that would be dealt to you ... deals that much
+    // damage to [target]". One-shot, and the target may be the very player the shield protects.
+    [Fact]
+    public async Task AOneShotPreventionWhoseRiderHitsItsOwnBeneficiary_IsUsedUpFirst()
+    {
+        var archon = new Prevention(i => ReferenceEquals(i.TargetPlayer, Alice),
+            (amount, _) => DamageFunnel.Deal(Alice, amount, Bob), oneShot: true);
+        Bus.Register(archon);
+
+        await BoltAsync(Bob, Alice);
+
+        Alice.LifeTotal.Should().Be(17, "prevented once; the rider's damage is a new event the used-up shield does not see");
+        archon.Prevented.Should().Be(3);
+        Bus.Registered<DamageIntent>().Should().BeEmpty();
+    }
+
+    // Channel Harm: "Prevent all damage that would be dealt to you and permanents you control this turn by sources you
+    // don't control. If damage is prevented this way, deals that much damage to any target." Not one-shot, and it ends
+    // by its own text: the rider's source is Channel Harm, which Alice controls.
+    [Fact]
+    public async Task APreventionThatLastsTheTurn_SeesEachEventOnce_AndItsRiderIsOutsideItsOwnText()
+    {
+        var spell = (Card)_game.Place(Alice, "Lightning Bolt", ZoneType.Stack);
+        var harm = new Prevention(
+            i => ReferenceEquals(i.TargetPlayer, Alice) && !ReferenceEquals(DamageSourceInfo.ControllerOf(i.Source), Alice),
+            (amount, _) => DamageFunnel.Deal(Bob, amount, spell), oneShot: false);
+        Bus.Register(harm);
+
+        await BoltAsync(Bob, Alice);
+        await BoltAsync(Carol, Alice);
+
+        Alice.LifeTotal.Should().Be(20);
+        Bob.LifeTotal.Should().Be(14, "each of the two prevented Bolts was answered once");
+        harm.Prevented.Should().Be(6);
+        Bus.Registered<DamageIntent>().Should().ContainSingle("it lasts the turn");
+    }
+
+    // Phyrexian Vindicator, Rem Karolus: a creature's own prevention with a rider that deals damage to "any other
+    // target" or a source of the player's choice.
+    [Fact]
+    public async Task APreventionOnACreature_WhoseRiderHitsAnotherPlayer_EndsThere()
+    {
+        var vindicator = (Creature)_game.Place(Alice, "Grizzly Bears");
+        var shield = new Prevention(i => ReferenceEquals(i.TargetCreature, vindicator),
+            (amount, _) => DamageFunnel.Deal(Carol, amount, vindicator), oneShot: false);
+        Bus.Register(shield);
+
+        using (_game.Game.EnterScope()) DamageFunnel.Deal(vindicator, 2, Bob).Should().Be(0);
+
+        vindicator.Damage.Should().Be(0);
+        Carol.LifeTotal.Should().Be(18);
+        shield.Prevented.Should().Be(2);
+    }
+}
