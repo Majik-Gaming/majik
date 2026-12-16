@@ -4635,6 +4635,8 @@ fresh
 red_pass 700 '[{"n":520,"contexts":'"$RED_ALL"',"comments":[["<!-- review:start --> Review.",900],["<!-- review:approved '"$(sha_of 520)"' -->",600]]}]'
 check "a red approved head is said once, by the reason it was not enqueued" events_are \
     "NOT-ENQUEUED 520 checks failed on the approved head: bot-server-gate (gate), build-test, core-tests (engine), security/snyk"
+red_pass 790 '[{"n":520,"contexts":'"$RED_ALL"',"labels":["hold"],"labelled":[["hold",-5]],"comments":[["<!-- review:start --> Review.",900],["<!-- review:approved '"$(sha_of 520)"' -->",600]]}]'
+check "a hold put on after that line does not say the failure again" test "$(event_count 'RED 520 ')" == 0
 
 # -- "hold" pauses the watch's own triage, so a held pull request is said even when selected
 for owner in '"auto":true' '"labels":["hold","shepherd"]' '"event":["REMOVED","FAILED_CHECKS",120]'; do

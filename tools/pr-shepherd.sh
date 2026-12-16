@@ -1127,7 +1127,8 @@ for pr in (node for page in prs for node in page['nodes']):
     check_verdict = head_verdict(nodes, checks_complete)
     # Said below, unless the watch's own red triage or NOT-ENQUEUED names the failure.
     red_why = ''
-    if needs_label not in labels and 'draft-red:%d:%s' % (num, sha) not in state:
+    red_noted = any(k.startswith('approval-note:red') and k.endswith(':%d:%s' % (num, sha)) for k in state)
+    if needs_label not in labels and not red_noted and 'draft-red:%d:%s' % (num, sha) not in state:
         red = red_checks(nodes, checks_complete)
         if red:
             red_why = '%s (%s); built by %s' % (red, short(sha), built_by(pr))
