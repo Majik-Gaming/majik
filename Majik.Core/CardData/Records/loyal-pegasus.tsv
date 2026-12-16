@@ -1,0 +1,5 @@
+card	line	proved by	text
+Loyal Pegasus	hash	f5182a0fb28ce64e	
+Loyal Pegasus	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W} Creature — Pegasus 2/1
+Loyal Pegasus	1	family:combat-keyword(flying)	Flying
+Loyal Pegasus	2	family:combat-declaration(cant-attack-or-block-alone)	This creature can't attack or block alone.

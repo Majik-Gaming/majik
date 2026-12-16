@@ -299,6 +299,30 @@ public sealed class BlockRequirementSearchTests(ITestOutputHelper output)
         work.Matchings.Should().BeLessThanOrEqualTo(matchings);
     }
 
+    /// <summary>#6262 — the bound on thirty against thirty holds where the only creature that can obey can't block alone,
+    /// and its company has to share a menace attacker that asks for nothing.</summary>
+    [Theory]
+    [InlineData(29, 20)]
+    [InlineData(2, 20)]
+    [InlineData(1, 0)]
+    public void ThirtyAttackersAndARestrictedBlocker_FindItsCompanyInAFewMatchings(int helpers, int maximum)
+    {
+        using var game = new TestGame();
+        var attackers = Enumerable.Range(0, 30).Select(i =>
+            (Permanent)Make(game, game.Alice, $"A{i}", i < 20 ? [Lure, ("Flying", null)] : [Menace])).ToArray();
+        var guard = (Permanent)game.Place(game.Bob, "Bonded Horncrest");
+        guard.AddAbility(new KeywordAbility("CanBlockOnlyFlying", guard, game.Bob));
+        guard.AddAbility(new KeywordAbility("Reach", guard, game.Bob));
+        game.Services.Effects.Register(RuleEffects.UnlimitedBlocksThisTurn(guard));
+        Permanent[] blockers = [guard, .. Enumerable.Range(0, helpers).Select(_ => (Permanent)game.Place(game.Bob, "Grizzly Bears"))];
+        var request = new BlockRequest(game.Bob, attackers, blockers, game.Services.Effects);
+
+        var work = Search(request, null, maximum);
+
+        work.Matchings.Should().BeLessThanOrEqualTo(12);
+        request.Default.Blockers.Count(d => d.Blocker == guard).Should().Be(maximum);
+    }
+
     [Theory]
     [InlineData(1, 2)]
     [InlineData(2, 3)]
