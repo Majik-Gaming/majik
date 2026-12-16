@@ -92,9 +92,7 @@ public static class SavaiTriomeFactory
         // {T}: Add {R}, {W}, or {B}. CR 605.1 — three mana abilities (no
         // stack). One ManaAbility per produced colour.
         // ----------------------------------------------------------------
-        land.AddAbility(new ManaAbility(land, owner, ManaCost.Parse("R")));
-        land.AddAbility(new ManaAbility(land, owner, ManaCost.Parse("W")));
-        land.AddAbility(new ManaAbility(land, owner, ManaCost.Parse("B")));
+        Majik.Core.Effects.EffectiveManaAbilities.AttachPrintedTypes(land, owner);
 
         // ----------------------------------------------------------------
         // Cycling {3}. CR 702.32 — "{3}, Discard this card: Draw a card."

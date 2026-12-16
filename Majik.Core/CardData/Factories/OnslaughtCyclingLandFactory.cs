@@ -147,7 +147,7 @@ public static class OnslaughtCyclingLandFactory
         // would also feed the L4 mana-derivation pipeline but the
         // shape-only test surface reads the explicit ManaAbility here.
         // ----------------------------------------------------------------
-        land.AddAbility(new ManaAbility(land, owner, ManaCost.Parse(color)));
+        Majik.Core.Effects.EffectiveManaAbilities.AttachPrintedTypes(land, owner);
 
         // ----------------------------------------------------------------
         // Cycling {color}. CR 702.32 — "{color}, Discard this card: Draw

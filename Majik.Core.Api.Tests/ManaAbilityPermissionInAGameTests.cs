@@ -440,15 +440,17 @@ public sealed class ManaAbilityPermissionInAGameTests(ITestOutputHelper output)
             phases.Add(t.Facade.CurrentPhase);
             switch (step++)
             {
-                case 0: return new ActivateManaAbilityCommand(verge.InstanceId, "B");
-                case 1: return new ActivateManaAbilityCommand(verge.InstanceId, "U");
-                case 2: poolAtTheNextPrompt = t.Alice.ManaPool.Blue; return null;
+                case 0:
+                    t.Facade.SubmitAsync(new ActivateManaAbilityCommand(verge.InstanceId, "B")
+                        { PlayerId = p.PlayerId }).IsFaulted.Should().BeTrue();
+                    return new ActivateManaAbilityCommand(verge.InstanceId, "U");
+                case 1: poolAtTheNextPrompt = t.Alice.ManaPool.Blue; return null;
                 default: return null;
             }
         });
 
         t.Problems.Should().BeEmpty();
-        phases.Take(3).Should().AllBeEquivalentTo(phases[0], "the refusal did not pass priority");
+        phases.Take(2).Should().AllBeEquivalentTo(phases[0], "the refusal did not pass priority");
         poolAtTheNextPrompt.Should().Be(1, "the second command in the same window made {U}");
     }
 }

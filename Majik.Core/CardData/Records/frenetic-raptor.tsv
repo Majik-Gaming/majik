@@ -1,0 +1,4 @@
+card	line	proved by	text
+Frenetic Raptor	hash	0e9a2e1ba9662b31	
+Frenetic Raptor	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{R} Creature — Dinosaur Beast 6/6
+Frenetic Raptor	1	family:static-combat-restriction(Beasts;block)	Beasts can't block.

@@ -332,10 +332,7 @@ public sealed class DefinitionGeneratorTests
         CopyEffects.RegisterCopy(game.Services.Effects, land, sea);
         game.Services.Effects.SyncAbilityGrants();
 
-        var mana = ManaOf(game, land).ToList();
-        mana.Distinct().Should().Equal("{B}", "{U}");
-        // #4194 also affects the old binder route when the host shares a type.
-        mana.GroupBy(c => c).Should().OnlyContain(g => g.Count() <= (host == "Forest" ? 1 : 2));
+        ManaOf(game, land).Should().Equal(["{B}", "{U}"], "the copy has none of the host's own mana abilities (CR 707.2)");
     }
 
     [Fact]

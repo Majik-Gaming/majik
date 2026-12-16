@@ -3,9 +3,12 @@ using Majik.Core.Abilities;
 using Majik.Core.CardData;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
+using Majik.Core.Combat;
+using Majik.Core.Counters;
 using Majik.Core.Events;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
+using Majik.Core.Services;
 using Majik.Core.Zones;
 using Majik.TestSupport;
 using Xunit;
@@ -24,6 +27,23 @@ public class ThreeSeatOpponentTests
     private Player Alice => _game.Alice;
     private Player Bob => _game.Bob;
     private Player Carol => _game.Carol;
+
+    [Fact]
+    [ThreeSeatProof("Spitting Dilophosaurus", 2, OpponentWordings.AnOpponent)]
+    public void TheDilophosaurusStopsMarkedCreaturesOfBothOpponents()
+    {
+        var attacker = (Permanent)_game.Place(Alice, "Spitting Dilophosaurus");
+        var bobs = (Permanent)_game.Place(Bob, "Grizzly Bears");
+        var carols = (Permanent)_game.Place(Carol, "Grizzly Bears");
+        foreach (var blocker in new[] { bobs, carols })
+        {
+            Assert.True(BlockLegality.CanBlock(blocker, attacker, out _));
+            CountersService.Add(blocker, CounterType.MinusOneMinusOne);
+            Assert.False(BlockLegality.CanBlock(blocker, attacker, out _));
+        }
+        CountersService.Add(attacker, CounterType.MinusOneMinusOne);
+        Assert.True(BlockLegality.CanBlock(attacker, bobs, out _));
+    }
 
     // ── "each opponent" ─────────────────────────────────────────────────
 

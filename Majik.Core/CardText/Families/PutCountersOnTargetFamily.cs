@@ -156,8 +156,8 @@ public sealed class PutCountersOnTargetFamily : WholeLineFamily, IAbilitySourceW
             + $"            Seq.Of({targetSource})))";
         return target == TargetSpec.CreaturePermanent
             ? AbilitySourceCall.Needing(call, "Majik.Core.Counters", "Majik.Core.Targeting")
-            : AbilitySourceCall.Needing(call, "Majik.Core.Cards.Types", "Majik.Core.CardText.Families",
-                "Majik.Core.Counters", "Majik.Core.Targeting");
+            : AbilitySourceCall.Needing(call, ["Majik.Core.Cards.Types", "Majik.Core.CardText.Families",
+                "Majik.Core.Counters", "Majik.Core.Targeting", .. TargetSpecSource.NamespacesOf(targetSource)]);
     }
 
     // A definition's trigger with any words for the creature, to ask which of the five it is.

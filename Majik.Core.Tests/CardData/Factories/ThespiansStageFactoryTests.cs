@@ -8,6 +8,7 @@ using Majik.Core.Costs;
 using Majik.Core.Effects;
 using Majik.Core.Players;
 using Majik.Core.Zones;
+using Majik.TestSupport;
 using Xunit;
 
 namespace Majik.Core.Tests.CardData.Factories;
@@ -27,9 +28,7 @@ namespace Majik.Core.Tests.CardData.Factories;
 /// - Copy ability shape: cost {2} + tap, 1..1 target-land target request.
 /// - Copy resolution: becomes a PERMANENT copy (no end-of-turn expiry) of the
 ///   chosen target land via <see cref="CopyCharacteristicsEffect"/>.
-/// - "except it has this ability" — the land retains its own ability instances
-///   (the mana ability + the copy ability are runtime instances on the Land
-///   and are NOT stripped by the characteristics copy).
+/// - The copy has the copied mana ability and keeps the Stage's copy ability (CR 707.9a).
 /// </summary>
 [Trait("Color", "C")]
 public class ThespiansStageFactoryTests
@@ -189,23 +188,25 @@ public class ThespiansStageFactoryTests
     }
 
     [Fact]
-    public void CopyAbility_Resolve_RetainsItsOwnAbilities()
+    public void CopyAbility_Resolve_UsesCopiedManaAndRetainsTheCopyAbility()
     {
-        // "except it has this ability" — after copying a vanilla land, Thespian's
-        // Stage keeps its own runtime ability instances (the {C} mana ability +
-        // the copy ability). CopyCharacteristicsEffect rewrites the
-        // characteristics row only; it never strips Land.Abilities.
-        var (land, _) = PlaceWithEffects();
-        var island = AddLandToBattlefield(_alice, "Island", new[] { CardSubtype.Island });
+        using var game = new TestGame();
+        var land = game.Place(game.Alice, ThespiansStageFactory.Create(game.Alice, game.Services.Effects));
+        var island = game.Place(game.Alice, "Island");
 
         var ability = CopyAbility(land);
+        var colorless = ColorlessManaAbility(land);
         ability.SetChosenTargets(new[] { new object[] { island } });
         ability.Resolve();
 
-        land.Abilities.OfType<ManaAbility>().Should().HaveCount(1,
-            "retains its own {T}: Add {C}");
-        land.Abilities.OfType<ActivatedAbility>().Should().HaveCount(1,
-            "retains 'this ability' — the copy ability itself");
+        // CR 707.2, 707.9a, 305.6 — the exception gives the copy ability alone.
+        land.Abilities.Should().NotContain(colorless);
+        var mana = land.Abilities.OfType<ManaAbility>().Should().ContainSingle().Which;
+        mana.Source.Should().BeSameAs(land);
+        mana.GivenBy.Should().Be(CardSubtype.Island);
+        mana.ManaGenerated.Blue.Should().Be(1);
+        EffectiveManaAbilities.For(land, game.Services.Effects).Should().ContainSingle().Which.Should().BeSameAs(mana);
+        land.Abilities.OfType<ActivatedAbility>().Should().ContainSingle().Which.Should().BeSameAs(ability);
     }
 
     [Fact]
