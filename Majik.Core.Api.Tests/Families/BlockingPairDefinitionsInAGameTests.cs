@@ -1,3 +1,5 @@
+using Majik.Bot.Combat;
+using Majik.Bot.Evaluation;
 using Majik.Core.Api.Tests.NodePilot;
 using Majik.Core.CardData;
 using Majik.Core.Cards;
@@ -9,7 +11,9 @@ using Majik.Core.Layers;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
 using Majik.Core.Simulation;
+using Majik.Core.StateMachine;
 using Majik.Core.Tokens;
+using Majik.Core.ValueObjects;
 using Majik.Core.Zones;
 using Majik.TestSupport;
 using Xunit;
@@ -179,6 +183,49 @@ public sealed class BlockingPairDefinitionsInAGameTests
         Assert.Equal(1, ForbiddingRules(game));
     }
 
+    // CR 613.1e, 802.4, 509.1b/h: recoloring a blocker changes the offer before blocks. Afterward, the block stands.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task AtThreeSeatsTheNightstalkerReadsTheBlockersColorAtDeclaration(bool changeController)
+    {
+        var seat = new TestSeat(Deck: ScenarioKit.Library);
+        using var game = new TestGame(seat, seat, seat);
+        var stalker = Put(game, game.Alice, "Prowling Nightstalker");
+        var bears = Put(game, game.Carol, "Grizzly Bears");
+        var color = ColorEffects.BecomesColors(bears, [ManaColor.Black]);
+        game.Script(game.Alice).QueueAttackers(new CombatPlan([new(stalker, game.Carol)]));
+        game.Script(game.Carol).QueueBlockers(new BlockPlan([new(bears, stalker)]));
+        game.Script(game.Alice).QueuePriorityAt(StepStateType.DeclareAttackers, _ =>
+        {
+            Assert.False(Allowed(game, stalker, bears));
+            game.Services.Effects.Register(color);
+            Assert.True(Allowed(game, stalker, bears));
+            return PriorityAction.Pass;
+        });
+        game.Script(game.Alice).QueuePriorityAt(StepStateType.DeclareBlockers, _ =>
+        {
+            game.Services.Effects.Unregister(color);
+            Assert.False(Allowed(game, stalker, bears));
+            var combat = game.Game.Combat!;
+            Assert.True(combat.IsBlocking(bears));
+            if (changeController)
+            {
+                // CR 506.4, 509.1h: the stolen blocker leaves combat and the attacker stays blocked.
+                game.Services.Effects.Register(ControlEffects.Gain(bears, game.Bob));
+                Assert.Same(game.Bob, bears.Controller);
+                Assert.False(combat.IsBlocking(bears));
+                Assert.True(combat.IsBlocked(stalker));
+            }
+            return PriorityAction.Pass;
+        });
+        await game.RunTurnAsync(game.Alice);
+        Assert.Equal(20, game.Carol.LifeTotal);
+        var expectedZone = changeController ? ZoneType.Battlefield : ZoneType.Graveyard;
+        Assert.Equal(expectedZone, bears.Zone);
+        Assert.Equal(expectedZone, stalker.Zone);
+    }
+
     // CR 707.10a analogue for the bot's simulated copies: a copy of a copy judges as the game does and changes nothing in it.
     [Fact]
     public void ASimulatedCopyOfACopyJudgesTheSameAndItsChangesStayInIt()
@@ -258,7 +305,7 @@ public sealed class BlockingPairDefinitionsInAGameTests
         Assert.Equal(ZoneType.Battlefield, veteran.Zone);
     }
 
-    // The plan's scale: 64 attackers against 64 definition-built blockers: the offer, the judge and the repair agree.
+    // 64 attackers against 64 definition-built blockers: the offer, judge, repair and bot agree.
     [Fact]
     public void SixtyFourOrcsAgainstSixtyFourAttackersAreOfferedOnlyWhatTheyMayBlock()
     {
@@ -276,5 +323,14 @@ public sealed class BlockingPairDefinitionsInAGameTests
         Assert.Null(request.Check(request.Repair(illegal)));
         var legalPlan = new BlockPlan([.. blockers.Select((b, i) => new BlockerDeclaration(b, small[i % small.Length]))]);
         Assert.Null(request.Check(legalPlan));
+
+        // With extra toughness the bot would take either block if the restriction did not apply.
+        foreach (var blocker in blockers)
+            game.Services.Effects.Register(PtEffects.PumpUntilEndOfTurn(blocker, 0, 1));
+        var context = game.Context(game.Bob).Declaring(request);
+        var botPlan = new CombatPolicy(ArchetypeWeights.Default).PickBlockers(context, game.Bob, attackers, blockers);
+        Assert.Null(request.Check(botPlan));
+        Assert.Equal(small.Length, botPlan.Blockers.Count);
+        Assert.True(small.ToHashSet().SetEquals(botPlan.Blockers.Select(pair => pair.Attacker)));
     }
 }
