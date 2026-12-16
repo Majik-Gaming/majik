@@ -201,6 +201,23 @@ public sealed partial class BackupLinesInAGameTests
         KeywordsOf(bears).Should().Equal(["Flying"], "a gain newer than a loss of all abilities stands (CR 613.7)");
     }
 
+    /// <summary>CR 702.165a: only "another" creature gains them. A source that backed itself up and lost its
+    /// abilities in response has none afterwards.</summary>
+    [Fact]
+    public async Task ASourceBackingItselfUp_DoesNotRegainWhatItLost()
+    {
+        using var game = new TestGame(bob: new TestSeat(Deck: ["Island", "Island"]));
+        var bearer = (Permanent)game.Enter(game.Alice, Aeronaut);
+        game.Script(game.Alice).QueueTargets([bearer]);
+        await StackPending(game);
+
+        await ScenarioKit.Cast(game, game.Bob, "Dress Down", "1U");
+        await game.ResolveAsync();
+
+        Plus(bearer).Should().Be(1);
+        KeywordsOf(bearer).Should().BeEmpty();
+    }
+
     [Fact]
     public async Task AnAbilityTheSourceGainsInResponse_IsNotGranted()
     {
