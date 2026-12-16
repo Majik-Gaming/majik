@@ -171,8 +171,9 @@ public sealed class BlockingPairAllocationTests(ITestOutputHelper output)
         var withRules = Cost(ruled);
         var withoutRules = Cost(plain);
         output.WriteLine($"{shape}: offer of 16 attackers against 16 blockers: {withRules} B with a rule on each, {withoutRules} B without");
-        // Run alone the two are equal (426232 B each for the keyword shape); in one run of the whole suite the ruled army showed 41 B
-        // more over a whole offer of 256 pairs. The bound allows 64 B an offer, 0.25 B a pair: no cost that grows with the pairs.
-        Assert.True(withRules <= withoutRules + 64, $"{shape}: {withRules} B with a rule on each attacker against {withoutRules} B without");
+        // Run alone the two are equal (426232 B each); in a run of the whole suite the ruled army has shown 41 and 88 B more over a
+        // whole offer of 256 pairs, with other tests keeping the compiler busy. The bound is 0.1 % of the offer, 1.7 B a pair: a
+        // cost of 40 B a pair, as the one this item removed, would be 2.4 %.
+        Assert.True(withRules <= withoutRules + withoutRules / 1000, $"{shape}: {withRules} B with a rule on each attacker against {withoutRules} B without");
     }
 }

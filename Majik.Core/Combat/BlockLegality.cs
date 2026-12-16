@@ -75,7 +75,8 @@ public static class BlockLegality
     public static bool CanBlock(Permanent blocker, Permanent attacker, out string reason, ContinuousEffectsService? effects = null)
     {
         var refusal = Refusal(blocker, attacker, effects);
-        reason = refusal?.Describe(blocker, attacker) ?? string.Empty;
+        // The words of a restriction between the two carry the rule they come from; a fixed reason is as it was written.
+        reason = refusal is { Rule: not null } ? $"{refusal.Value.Describe(blocker, attacker)} (CR 509.1b)" : refusal?.Describe(blocker, attacker) ?? string.Empty;
         return refusal is null;
     }
 

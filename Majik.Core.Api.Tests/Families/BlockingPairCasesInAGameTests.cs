@@ -465,6 +465,11 @@ public sealed class BlockingPairCasesInAGameTests
         Assert.Contains("Ironclaw Orcs can't block a creature that has power 2 or greater", blockerSide);
         Assert.Single(System.Text.RegularExpressions.Regex.Matches(blockerSide, @"\(CR 509\.1b\)"));
 
+        // The reason the judge of a single pair gives carries the citation once too.
+        Assert.False(BlockLegality.CanBlock(bears, steel, out var pairReason, game.Services.Effects));
+        Assert.Contains("Steel Leaf Champion can't be blocked by a creature that has power 2 or less", pairReason);
+        Assert.Single(System.Text.RegularExpressions.Regex.Matches(pairReason, @"\(CR 509\.1b\)"));
+
         bears.MarkFaceDown();
         var hidden = BlockingRestrictionInAGameTests.Request(game, game.Bob, steel).Check(Block(steel, bears))!;
         Assert.Contains("a face-down creature", hidden);

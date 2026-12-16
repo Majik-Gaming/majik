@@ -92,8 +92,8 @@ internal sealed class BlockBoard
             {
                 if (!_eligible.Contains(blocker)) return $"{blocker.Name} can't block because it is not an eligible blocker (CR 509.1a).";
                 if (!_attackers.Contains(attacker)) return $"{attacker.Name} is not attacking this seat (not an attacking creature for this declaration, CR 509.1a).";
-                if (!BlockLegality.CanBlock(blocker, attacker, out var why, _effects))
-                    return $"{BlockRefusal.Seen(blocker)} can't block {BlockRefusal.Seen(attacker)}: {why} (CR 509.1b).";
+                if (BlockLegality.Refusal(blocker, attacker, _effects) is { } refusal)
+                    return $"{BlockRefusal.Seen(blocker)} can't block {BlockRefusal.Seen(attacker)}: {refusal.Describe(blocker, attacker)} (CR 509.1b).";
                 return $"{blocker.Name} can't block because it is not an eligible blocker (CR 509.1a).";
             }
             if (!seen.Add(pair)) return $"{blocker.Name} blocks {attacker.Name} more than once (CR 509.1a).";
