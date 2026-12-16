@@ -2,6 +2,7 @@ using Majik.Core.Abilities;
 using Majik.Core.Cards.Types;
 using Majik.Core.Effects;
 using Majik.Core.Players;
+using Majik.Core.Simulation;
 using Majik.Core.StateMachine;
 using Majik.Core.ValueObjects;
 using Majik.Core.Zones;
@@ -333,8 +334,11 @@ public partial class Card : ICard
     // AsReadOnly() call allocates a fresh wrapper. These properties are read
     // on per-iteration bot-search paths (ability scans, type checks), so the
     // wrapper is created once per card and reused. Behaviour is identical.
+    [NotCopied(CopyRule.Remade, "A lazy view of this card's own types.", ReadBy = "PrintedCardTypes")]
     private System.Collections.ObjectModel.ReadOnlyCollection<CardType>? _cardTypesView;
+    [NotCopied(CopyRule.Remade, "A lazy view of this card's own supertypes.", ReadBy = nameof(Supertypes))]
     private System.Collections.ObjectModel.ReadOnlyCollection<CardSupertype>? _supertypesView;
+    [NotCopied(CopyRule.Remade, "A lazy view of this card's own subtypes.", ReadBy = "PrintedSubtypes")]
     private System.Collections.ObjectModel.ReadOnlyCollection<CardSubtype>? _subtypesView;
 
     /// <summary>
@@ -437,6 +441,7 @@ public partial class Card : ICard
     /// (<see cref="Majik.Core.Simulation.GameStateCloner"/>). The rebinder is
     /// the copy's own, so the card is bound exactly as it would have been.
     /// </summary>
+    [NotCopied(CopyRule.Transient, "A library card materializes its behavior before the next copy (#4148).")]
     private Majik.Core.Simulation.SimRebinder? _pendingBehaviour;
 
     /// <summary>Bind this copy's behaviour later (#4148; see <see cref="_pendingBehaviour"/>).</summary>
@@ -697,16 +702,20 @@ public partial class Card : ICard
         ZoneChanged?.Invoke(from, to);
     }
 
+    [NotCopied(CopyRule.ItsOwn, "Registrations and their undo hooks are installed against the copy (#4441, #5604, #5605).")]
     private BattlefieldRegistrations? _battlefieldRegistrations;
 
+    [NotCopied(CopyRule.Transient, "Only set during a zone move (#3929).")]
     private int _commitDepth;
 
     /// <summary>#3929 — the zone list that holds this card (set as a list
     /// places it, cleared as that list removes it); null while it is in no
     /// list (taken out by a caller, on the stack, a new object).</summary>
+    [field: NotCopied(CopyRule.ItsOwn, "Placement in a copied zone provides its own holder (#3929).")]
     internal Zones.IZone? HeldBy { get; set; }
 
     // Rule 303.4g. A direct add can follow a list removal before the move is offered.
+    [field: NotCopied(CopyRule.Transient, "Placement clears the provisional removal (#3929).")]
     internal (Zones.Zone Zone, int Index)? RemovedFrom { get; set; }
 
     /// <summary>
@@ -815,6 +824,7 @@ public partial class Card : ICard
     /// a player who has left is not created in any zone). Set only by
     /// <see cref="Services.ZoneService.RemoveFromGame"/>.
     /// </summary>
+    [field: NotCopied(CopyRule.Transient, "Cards that left with their owner are no longer in any zone (CR 800.4a).")]
     public bool HasLeftTheGame { get; private set; }
 
     /// <summary>CR 800.4a — the commit of leaving the game: out of the list
@@ -833,6 +843,7 @@ public partial class Card : ICard
 
     internal void BeginCommit() => _commitDepth++;
 
+    [NotCopied(CopyRule.Transient, "Only set during a face-up swap (CR 708.8).")]
     private bool _keepsIdentity;
 
     /// <summary>CR 708.8 — runs <paramref name="change"/> as part of a commit
@@ -869,6 +880,7 @@ public partial class Card : ICard
 
     /// <summary>Raised after every zone change (from, to). The one funnel every
     /// move goes through; services that track a card by zone listen here.</summary>
+    [field: NotCopied(CopyRule.LiveOnly, "Live zone-change subscribers belong to the original game (#3929).")]
     internal event Action<ZoneType, ZoneType>? ZoneChanged;
 
     /// <summary>
@@ -2892,6 +2904,7 @@ public partial class Card : ICard
 
     // Cached live AsReadOnly wrapper — see CardTypes for rationale. Add/Remove
     // mutate the BACKING list, so the cached view always reflects them.
+    [NotCopied(CopyRule.Remade, "A lazy view of this card's own abilities (#4148).", ReadBy = nameof(Abilities))]
     private System.Collections.ObjectModel.ReadOnlyCollection<IAbility>? _abilitiesView;
 
     /// <summary>
