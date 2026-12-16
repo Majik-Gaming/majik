@@ -3,7 +3,7 @@ using System.Collections.Immutable;
 namespace Majik.Core.Api.Tests.Families;
 
 /// <summary>The inventory of the plan on Majik-Gaming/majik#6100, as data the proof checks the reader against: every printed line the
-/// family reads in the pool, by card, keyword and printed cost (the plan's table, rows of PRs 1 and 2). The plan counted them from the
+/// family reads in the pool, by card, keyword and printed cost (the plan's table, all three increments). The plan counted them from the
 /// embedded pool by row before any reader existed, so a reader that claims a line the plan did not count, or misses one, fails.</summary>
 internal static class SelfKeywordGrantInventory
 {
@@ -136,6 +136,35 @@ internal static class SelfKeywordGrantInventory
         ("Seraph of the Scales", "Vigilance", "{W}"),
         ("Towering Thunderfist", "Vigilance", "{W}"),
         ("Windreaver", "Vigilance", "{W}"),
+        ("Advanced Hoverguard", "Shroud", "{U}"),
+        ("Armored Guardian", "Shroud", "{1}{U}{U}"),
+        ("Frost Raptor", "Shroud", "{S}{S}"),
+        ("Giant Crab", "Shroud", "{U}"),
+        ("Glimmering Angel", "Shroud", "{U}"),
+        ("Minotaur Illusionist", "Shroud", "{1}{U}"),
+        ("Morphling", "Shroud", "{U}"),
+        ("Sighted-Caste Sorcerer", "Shroud", "{U}"),
+        ("Sturdy Hatchling", "Shroud", "{G/U}"),
+        ("Horror of the Dim", "Hexproof", "{U}"),
+        ("Reaper of the Wilds", "Hexproof", "{1}{G}"),
+        ("Amaranthine Wall", "Indestructible", "{2}"),
+        ("Bronzehide Lion", "Indestructible", "{G}{W}"),
+        ("Grappling Sundew", "Indestructible", "{4}{G}"),
+        ("Kytheon, Hero of Akros // Gideon, Battle-Forged", "Indestructible", "{2}{W}"),
+        ("Resolute Rider", "Indestructible", "{W/B}{W/B}{W/B}"),
+        ("Sparkhunter Masticore", "Indestructible", "{3}"),
+        ("Thornling", "Indestructible", "{G}"),
+        ("Wily Bandar", "Indestructible", "{2}{G}"),
+        ("Soltari Emissary", "Shadow", "{W}"),
+        ("Hooded Kavu", "Fear", "{B}"),
+        ("Deeptread Merrow", "Islandwalk", "{U}"),
+        ("Shore Snapper", "Islandwalk", "{U}"),
+        ("Enslaved Scout", "Mountainwalk", "{2}"),
+        ("River Merfolk", "Mountainwalk", "{U}"),
+        ("Pestilent Souleater", "Infect", "{B/P}"),
+        ("Vector Asp", "Infect", "{B}"),
+        ("Keeper of Kookus", "Protection from red", "{R}"),
+        ("Thick-Skinned Goblin", "Protection from red", "{R}"),
     ];
 
     /// <summary>The lines that do not say "This creature": what the line calls its card (CR 201.5, 201.5c, 700.7).</summary>
@@ -145,6 +174,7 @@ internal static class SelfKeywordGrantInventory
         ["Cromat"] = "Cromat",
         ["Spectacular Spider-Man"] = "Spectacular Spider-Man",
         ["Crovax the Cursed"] = "Crovax",
+        [SelfKeywordGrantProofTests.Kytheon] = "Kytheon",
         ["Leonardo, Leader in Blue"] = "Leonardo",
         ["Skithiryx, the Blight Dragon"] = "Skithiryx",
         ["Tajic, Legion's Edge"] = "Tajic",

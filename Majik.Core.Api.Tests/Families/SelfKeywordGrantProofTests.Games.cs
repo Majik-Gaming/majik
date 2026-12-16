@@ -57,6 +57,7 @@ public sealed partial class SelfKeywordGrantProofTests
     [InlineData("Mantis Engine", "Flying", "First strike")]
     [InlineData("Death-Hood Cobra", "Reach", "Deathtouch")]
     [InlineData("Thornling", "Haste", "Trample")]
+    [InlineData("Thornling", "Haste", "Indestructible")]
     public async Task TwoEqualCostsCanGrantTwoDistinctKeywords(string name, string first, string second)
     {
         using var game = Table.New();
@@ -171,21 +172,24 @@ public sealed partial class SelfKeywordGrantProofTests
     }
 
     [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
+    [InlineData(Swarm, "Deathtouch", false)]
+    [InlineData(Swarm, "Deathtouch", true)]
+    [InlineData(Keeper, RedProtection, false)]
+    [InlineData(Keeper, RedProtection, true)]
     [ProvesFamily(FamilyId, Scenario.LastKnownInformation, Partition = Marker)]
-    public async Task ADepartedSourceCannotGetTheAbilityEvenIfItReturns(bool returns)
+    [ProvesFamily(FamilyId, Scenario.LastKnownInformation, Partition = ProtectionObject)]
+    public async Task ADepartedSourceCannotGetTheAbilityEvenIfItReturns(string name, string keyword, bool returns)
     {
         using var game = Table.New();
-        var source = (Permanent)game.Place(game.Alice, Swarm);
+        var source = (Permanent)game.Place(game.Alice, name);
         var reference = source.Ref;
-        await Activate(game, game.Alice, source, Reading());
+        await Activate(game, game.Alice, source, Reading(name, keyword));
         ScenarioKit.Leave(game, source, ZoneType.Exile);
         if (returns) game.Services.Zones.MoveCard(source, ZoneType.Exile, ZoneType.Battlefield);
         await game.ResolveAsync();
         source.Ref.Should().NotBe(reference);
         source.Zone.Should().Be(returns ? ZoneType.Battlefield : ZoneType.Exile);
-        CombatAbilities.HasDeathtouch(source).Should().BeFalse();
+        SelfKeywordGrantProof.HasGrant(source, keyword).Should().BeFalse("it returned as a new object (CR 400.7)");
         game.Services.Effects.RegisteredEffects.Should().BeEmpty();
         game.Alice.ManaPool.Total.Should().Be(0);
     }
@@ -204,16 +208,21 @@ public sealed partial class SelfKeywordGrantProofTests
     }
 
     [Theory]
-    [InlineData(false, false)]
-    [InlineData(true, false)]
-    [InlineData(true, true)]
+    [InlineData(Swarm, "Deathtouch", false, false)]
+    [InlineData(Swarm, "Deathtouch", true, false)]
+    [InlineData(Swarm, "Deathtouch", true, true)]
+    [InlineData(Keeper, RedProtection, false, false)]
+    [InlineData(Keeper, RedProtection, true, false)]
+    [InlineData(Keeper, RedProtection, true, true)]
     [ProvesFamily(FamilyId, Scenario.Replacement, Partition = Marker)]
-    public async Task AReplacedDepartureGrantsOnlyIfTheSameObjectStays(bool holdsChoice, bool preventsMove)
+    [ProvesFamily(FamilyId, Scenario.Replacement, Partition = ProtectionObject)]
+    public async Task AReplacedDepartureGrantsOnlyIfTheSameObjectStays(
+        string name, string keyword, bool holdsChoice, bool preventsMove)
     {
         using var game = Table.New();
-        var source = (Permanent)game.Place(game.Alice, Swarm);
+        var source = (Permanent)game.Place(game.Alice, name);
         var reference = source.Ref;
-        await Activate(game, game.Alice, source, Reading());
+        await Activate(game, game.Alice, source, Reading(name, keyword));
         var asked = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var applied = 0;
@@ -253,7 +262,7 @@ public sealed partial class SelfKeywordGrantProofTests
                 source.Ref.Should().Be(reference);
                 source.Zone.Should().Be(ZoneType.Battlefield);
                 resolving.IsCompleted.Should().BeFalse();
-                CombatAbilities.HasDeathtouch(source).Should().BeFalse();
+                SelfKeywordGrantProof.HasGrant(source, keyword).Should().BeFalse();
                 applied.Should().Be(0);
             }
         }
@@ -271,32 +280,34 @@ public sealed partial class SelfKeywordGrantProofTests
             source.Ref.Should().NotBe(reference);
         }
         else source.Ref.Should().Be(reference);
-        CombatAbilities.HasDeathtouch(source).Should().Be(preventsMove);
+        SelfKeywordGrantProof.HasGrant(source, keyword).Should().Be(preventsMove);
     }
 
     [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task LayerSixUsesEachResolutionTimestampEvenAfterATypeChange(bool removeLast)
+    [InlineData(Swarm, "Deathtouch", false)]
+    [InlineData(Swarm, "Deathtouch", true)]
+    [InlineData(Keeper, RedProtection, false)]
+    [InlineData(Keeper, RedProtection, true)]
+    public async Task LayerSixUsesEachResolutionTimestampEvenAfterATypeChange(string name, string keyword, bool removeLast)
     {
         using var game = Table.New();
-        var source = (Permanent)game.Place(game.Alice, Swarm);
-        await Activate(game, game.Alice, source, Reading());
-        await Activate(game, game.Alice, source, Reading());
+        var source = (Permanent)game.Place(game.Alice, name);
+        await Activate(game, game.Alice, source, Reading(name, keyword));
+        await Activate(game, game.Alice, source, Reading(name, keyword));
         game.Services.Effects.Register(TypeEffects.NotACreature(source));
         var markers = new List<bool>();
         game.Services.EventBus.Subscribe<StackObjectResolvedEvent>(_ =>
         {
-            markers.Add(CombatAbilities.HasDeathtouch(source));
+            markers.Add(SelfKeywordGrantProof.HasGrant(source, keyword));
             if (markers.Count != 1 || removeLast) return;
             game.Services.Effects.Register(AbilityEffects.LoseAllUntilEndOfTurn(source));
-            CombatAbilities.HasDeathtouch(source).Should().BeFalse();
+            SelfKeywordGrantProof.HasGrant(source, keyword).Should().BeFalse();
         });
         await game.ResolveAsync();
         markers.Should().Equal(true, true);
-        CombatAbilities.HasDeathtouch(source).Should().BeTrue();
+        SelfKeywordGrantProof.HasGrant(source, keyword).Should().BeTrue();
         if (removeLast) game.Services.Effects.Register(AbilityEffects.LoseAllUntilEndOfTurn(source));
-        CombatAbilities.HasDeathtouch(source).Should().Be(!removeLast);
+        SelfKeywordGrantProof.HasGrant(source, keyword).Should().Be(!removeLast);
     }
 
     [Fact]
@@ -314,65 +325,79 @@ public sealed partial class SelfKeywordGrantProofTests
         combat.Refused.Should().BeEmpty();
     }
 
-    [Fact]
-    public async Task CleanupKeepsTheIndependentIndefiniteGrantAndBlinkShedsBothGrants()
+    [Theory]
+    [InlineData(Swarm, "Deathtouch")]
+    [InlineData(Keeper, RedProtection)]
+    public async Task CleanupKeepsTheIndependentIndefiniteGrantAndBlinkShedsBothGrants(string name, string keyword)
     {
         using var game = Table.New(deck: ScenarioKit.Library);
-        var source = (Permanent)game.Place(game.Alice, Swarm);
+        var source = (Permanent)game.Place(game.Alice, name);
         var reference = source.Ref;
-        CombatAbilities.HasDeathtouch(source).Should().BeFalse();
-        game.Services.Effects.Register(AbilityEffects.Grant(source, "Deathtouch"));
-        await Activate(game, game.Alice, source, Reading());
+        SelfKeywordGrantProof.HasGrant(source, keyword).Should().BeFalse();
+        var indefinite = keyword == RedProtection
+            ? AbilityEffects.Gains(source, GrantedAbility.Protection("red"), untilEndOfTurn: false)
+            : AbilityEffects.Grant(source, keyword);
+        game.Services.Effects.Register(indefinite);
+        await Activate(game, game.Alice, source, Reading(name, keyword));
         await game.ResolveAsync();
         game.Services.Effects.RegisteredEffects.Should().HaveCount(2);
         await game.PlayOnAsync(game.Alice, 1, 1);
         game.Services.Effects.RegisteredEffects.Should().ContainSingle();
-        CombatAbilities.HasDeathtouch(source).Should().BeTrue();
-        await Activate(game, game.Alice, source, Reading());
+        SelfKeywordGrantProof.HasGrant(source, keyword).Should().BeTrue();
+        await Activate(game, game.Alice, source, Reading(name, keyword));
         await game.ResolveAsync();
         game.Services.Effects.RegisteredEffects.Should().HaveCount(2);
         ScenarioKit.Leave(game, source, ZoneType.Exile);
         game.Services.Zones.MoveCard(source, ZoneType.Exile, ZoneType.Battlefield);
         source.Ref.Should().NotBe(reference);
-        CombatAbilities.HasDeathtouch(source).Should().BeFalse();
+        SelfKeywordGrantProof.HasGrant(source, keyword).Should().BeFalse();
         game.Services.Effects.RegisteredEffects.Should().BeEmpty();
     }
 
     [Theory]
-    [InlineData(1, 1)]
-    [InlineData(8, 1)]
-    [InlineData(32, 1)]
-    [InlineData(1, 32)]
-    [InlineData(8, 32)]
-    [InlineData(32, 32)]
-    public async Task EachResolutionRegistersOneGrantAndCleanupReleasesIt(int activations, int bystanders)
+    [InlineData(Swarm, "Deathtouch", 1, 1)]
+    [InlineData(Keeper, RedProtection, 1, 1)]
+    [InlineData(Swarm, "Deathtouch", 8, 1)]
+    [InlineData(Keeper, RedProtection, 8, 1)]
+    [InlineData(Swarm, "Deathtouch", 32, 1)]
+    [InlineData(Keeper, RedProtection, 32, 1)]
+    [InlineData(Swarm, "Deathtouch", 1, 32)]
+    [InlineData(Keeper, RedProtection, 1, 32)]
+    [InlineData(Swarm, "Deathtouch", 8, 32)]
+    [InlineData(Keeper, RedProtection, 8, 32)]
+    [InlineData(Swarm, "Deathtouch", 32, 32)]
+    [InlineData(Keeper, RedProtection, 32, 32)]
+    public async Task EachResolutionRegistersOneGrantAndCleanupReleasesIt(string name, string keyword, int activations, int bystanders)
     {
         using var game = Table.New(deck: ScenarioKit.Library);
         game.SetTurn(game.Bob);
-        var source = (Permanent)game.Place(game.Alice, Swarm);
+        var source = (Permanent)game.Place(game.Alice, name);
         var crowd = Enumerable.Range(0, bystanders).Select(_ => (Permanent)game.Place(game.Bob, "Grizzly Bears")).ToArray();
-        for (var i = 0; i < activations; i++) await Activate(game, game.Alice, source, Reading());
-        CombatAbilities.HasDeathtouch(source).Should().BeFalse();
+        for (var i = 0; i < activations; i++) await Activate(game, game.Alice, source, Reading(name, keyword));
+        SelfKeywordGrantProof.HasGrant(source, keyword).Should().BeFalse();
         var counts = new List<int>();
         game.Services.EventBus.Subscribe<StackObjectResolvedEvent>(_ => counts.Add(game.Services.Effects.RegisteredEffects.Count));
         await game.ResolveAsync();
         counts.Should().Equal(Enumerable.Range(1, activations));
-        CombatAbilities.HasDeathtouch(source).Should().BeTrue();
-        crowd.Should().OnlyContain(bystander => !CombatAbilities.HasDeathtouch(bystander));
+        SelfKeywordGrantProof.HasGrant(source, keyword).Should().BeTrue();
+        crowd.Should().OnlyContain(bystander => !SelfKeywordGrantProof.HasGrant(bystander, keyword));
         await game.PlayOnAsync(game.Bob, 1, 1);
         game.Services.Effects.RegisteredEffects.Should().BeEmpty();
-        CombatAbilities.HasDeathtouch(source).Should().BeFalse();
+        SelfKeywordGrantProof.HasGrant(source, keyword).Should().BeFalse();
     }
 
     [Theory]
-    [InlineData(0)]
-    [InlineData(1)]
-    [InlineData(2)]
-    public async Task ForksHandleTheGrantBeforePaymentWhilePendingAndAfterResolution(int phase)
+    [InlineData(Swarm, "Deathtouch", 0)]
+    [InlineData(Keeper, RedProtection, 0)]
+    [InlineData(Swarm, "Deathtouch", 1)]
+    [InlineData(Keeper, RedProtection, 1)]
+    [InlineData(Swarm, "Deathtouch", 2)]
+    [InlineData(Keeper, RedProtection, 2)]
+    public async Task ForksHandleTheGrantBeforePaymentWhilePendingAndAfterResolution(string name, string keyword, int phase)
     {
         using var game = Table.New();
-        var source = (Permanent)game.Place(game.Alice, Swarm);
-        if (phase > 0) await Activate(game, game.Alice, source, Reading());
+        var source = (Permanent)game.Place(game.Alice, name);
+        if (phase > 0) await Activate(game, game.Alice, source, Reading(name, keyword));
         if (phase == 2) await game.ResolveAsync();
         var fork = SandboxGame.From(game.Players, new GameRandom(6100), _ => new ScriptedAgent { PlainAnswers = true },
             game.Services.Stack, game.Context().TurnState, game.Services.Cards);
@@ -383,20 +408,20 @@ public sealed partial class SelfKeywordGrantProofTests
             issue.Reasons.Should().Be(StackCopyReason.UnsupportedActivation);
             issue.EntryId.Should().Be(game.Services.Stack.TopEntryId!.Value);
             Assert.Throws<IncompleteStackCopyException>(() => fork.Driver);
-            CombatAbilities.HasDeathtouch(copy).Should().BeFalse();
+            SelfKeywordGrantProof.HasGrant(copy, keyword).Should().BeFalse();
             return;
         }
 
         fork.State.StackCopyIssues.Should().BeEmpty();
         using (fork.Driver.Open())
         {
-            CombatAbilities.HasDeathtouch(copy).Should().Be(phase == 2);
+            SelfKeywordGrantProof.HasGrant(copy, keyword).Should().Be(phase == 2);
             var zones = fork.Game.Services.Zones;
             zones.MoveCard(copy, ZoneType.Battlefield, ZoneType.Exile);
             zones.MoveCard(copy, ZoneType.Exile, ZoneType.Battlefield);
-            CombatAbilities.HasDeathtouch(copy).Should().BeFalse();
+            SelfKeywordGrantProof.HasGrant(copy, keyword).Should().BeFalse();
         }
-        CombatAbilities.HasDeathtouch(source).Should().Be(phase == 2);
+        SelfKeywordGrantProof.HasGrant(source, keyword).Should().Be(phase == 2);
         source.Zone.Should().Be(ZoneType.Battlefield);
     }
 }

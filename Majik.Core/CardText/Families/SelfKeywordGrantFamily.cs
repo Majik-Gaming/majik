@@ -11,33 +11,40 @@ namespace Majik.Core.CardText.Families;
 /// <summary>A fixed mana activation that gives its source a keyword until cleanup
 /// (CR 602.2, 400.7, 611.2c, 613.1f, 514.2).</summary>
 /// <remarks>
-/// The family reads a single unconditional creature paragraph on its own face, for the plain keywords of <see cref="Keywords"/>: a keyword
-/// with a value, a choice or a cost is not read, and neither are the protection and landwalk keywords (CR 702.16, 702.14).
+/// The family reads a single unconditional creature paragraph on its own face for the fixed keywords of <see cref="Keywords"/>.
+/// Islandwalk and mountainwalk retain their land type (CR 702.14). Protection from red installs an ability object (CR 702.16).
+/// A keyword that needs a value, choice or cost is outside the family.
 /// The definition uses <c>EffectDef.Grant</c> on <c>Affected.ThisObject</c>. The writer prints the activation label from that frame.
 /// </remarks>
 public sealed class SelfKeywordGrantFamily : WholeLineFamily, IAbilitySourceWriter
 {
     public const string Marker = "keyword-marker";
+    public const string ProtectionObject = "protection-ability-object";
+    internal const string RedProtection = KeywordNames.ProtectionPrefix + "red";
     private const string Duration = " " + UntilEndOfTurnFamily.Words + ".";
     internal static ImmutableArray<string> Keywords { get; } =
     [
         "Deathtouch", "Flying", "First strike", "Double strike", "Reach", "Menace", "Vigilance", "Haste", "Trample", "Lifelink",
+        "Shroud", "Hexproof", "Indestructible", "Shadow", "Fear", "Islandwalk", "Mountainwalk", "Infect", RedProtection,
     ];
-    private static readonly ImmutableArray<string> PrintedEndings =
-        [.. Keywords.Select(keyword => $" gains {keyword.ToLowerInvariant()}{Duration}")];
+    private static readonly ImmutableArray<string> KeywordEndings =
+        [.. Keywords.Select(keyword => $" gains {keyword.ToLowerInvariant()}")];
 
     public SelfKeywordGrantFamily() : base("self-keyword-grant",
         "CR 602.2", "CR 201.5", "CR 400.7", "CR 611.2c", "CR 613.1f", "CR 514.2", "CR 702.2", "CR 702.4", "CR 702.7", "CR 702.9",
-        "CR 702.10", "CR 702.15", "CR 702.17", "CR 702.19", "CR 702.20", "CR 702.111") =>
-        Info = Info with { Item = "Majik-Gaming/majik#6100", Form = ProofForm.Scenarios, Partitions = [Marker] };
+        "CR 613.7", "CR 702.10", "CR 702.11", "CR 702.12", "CR 702.14", "CR 702.15", "CR 702.16", "CR 702.17", "CR 702.18",
+        "CR 702.19", "CR 702.20", "CR 702.28", "CR 702.36", "CR 702.90", "CR 702.111") =>
+        Info = Info with { Item = "Majik-Gaming/majik#6100", Form = ProofForm.Scenarios, Partitions = [Marker, ProtectionObject] };
 
     private static bool Candidate(string text) => text.Contains(':')
         && text.Contains(" gains ", StringComparison.Ordinal) && text.Contains(Duration, StringComparison.Ordinal);
 
     private static bool HasKnownEnding(string line)
     {
-        foreach (var ending in PrintedEndings)
-            if (line.EndsWith(ending, StringComparison.Ordinal)) return true;
+        if (!line.EndsWith(Duration, StringComparison.Ordinal)) return false;
+        var effect = line.AsSpan(0, line.Length - Duration.Length);
+        foreach (var ending in KeywordEndings)
+            if (effect.EndsWith(ending, StringComparison.Ordinal)) return true;
         return false;
     }
 

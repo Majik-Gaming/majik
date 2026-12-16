@@ -9,6 +9,8 @@ namespace Majik.Core.Abilities;
 /// </summary>
 public static class KeywordNames
 {
+    internal const string ProtectionPrefix = "Protection from ";
+
     private static readonly string[] Printed =
     {
         // CR 702.2 - 702.21: the evergreen and long-standing keywords.
@@ -76,7 +78,7 @@ public static class KeywordNames
             printed = char.ToUpperInvariant(k[0]) + k[1..].ToLowerInvariant();
             return true;
         }
-        foreach (var withQuality in new[] { "Protection from ", "Hexproof from " })
+        foreach (var withQuality in new[] { ProtectionPrefix, "Hexproof from " })
         {
             if (k.StartsWith(withQuality, StringComparison.OrdinalIgnoreCase) && k.Length > withQuality.Length)
             {
