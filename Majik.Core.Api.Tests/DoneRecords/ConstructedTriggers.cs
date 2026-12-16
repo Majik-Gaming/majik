@@ -96,6 +96,7 @@ internal static class ConstructedTriggers
         triggers ??= Own(card).ToArray();
         var paragraphs = new int[row.Faces.Count + 1];
         var typedLines = new List<(TextWhen When, string Effect)>();
+        HashSet<EquipActivatedAbility>? extraEquip = null;
         for (var position = 1; position < lines.Count; position++)
         {
             var line = lines[position];
@@ -247,28 +248,43 @@ internal static class ConstructedTriggers
             void Equip(EquipDef definition)
             {
                 string? difference = null;
+                var matched = false;
                 foreach (var live in abilities.OfType<EquipActivatedAbility>().Where(a => !consumed.Contains(a)
                     && FaceOfAbility(card, a) == side && card.PrintedSectionGate(a) == Gate(line.Section)))
                 {
                     difference = EquipDifference(definition, card, live);
                     if (difference is not null) continue;
+                    if (matched)
+                    {
+                        // A later printed occurrence can still claim this identical activation (CR 702.6).
+                        (extraEquip ??= new(ReferenceEqualityComparer.Instance)).Add(live);
+                        continue;
+                    }
                     consumed.Add(live);
                     Count(found.Compared, "equip");
-                    return;
+                    matched = true;
                 }
-                Report($"{difference ?? "no installed equip ability"}; expected {definition}");
+                if (!matched) Report($"{difference ?? "no installed equip ability"}; expected {definition}");
             }
 
             IEnumerable<TriggeredAbility> Open() => triggers.Where(t => !consumed.Contains(t)
                 && FaceOfAbility(card, t) == side && card.PrintedSectionGate(t) == Gate(line.Section));
 
-            void Replay(bool untypedOnly) => found.Replay.Add(new ReplayLine(line.Number, line.RecordText, side,
-                paragraph, claim.ProvedBy, Triggered: true, UntypedOnly: untypedOnly,
-                Events: LineEvents.Of(Word.Replace(SelfReference.Normalise(LineText.Bare(line.Text), row), ""))));
+            void Replay(bool untypedOnly)
+            {
+                var events = LineEvents.Of(Word.Replace(SelfReference.Normalise(LineText.Bare(line.Text), row), ""));
+                if (events is null) Report("cannot distinguish the events of separate trigger sentences");
+                else found.Replay.Add(new ReplayLine(line.Number, line.RecordText, side,
+                    paragraph, claim.ProvedBy, Triggered: true, UntypedOnly: untypedOnly, Events: events));
+            }
 
             void Report(string detail) => found.Problems.Add($"{row.Name} (face {line.Face ?? row.Name}, {line.Section}) " +
                 $"line {line.Number} [{line.RecordText}] {string.Join(",", claim.ProvedBy)}: {detail}");
         }
+
+        if (extraEquip is not null)
+            foreach (var extra in extraEquip.Where(a => !consumed.Contains(a)))
+                found.Problems.Add($"{row.Name}: installed twice: equip {extra.EquipCost}");
 
         // A second installation of what a line already has would trigger twice for one printed ability (CR 603.2).
         var used = triggers.Where(consumed.Contains).Select(t => t.Program).ToArray();

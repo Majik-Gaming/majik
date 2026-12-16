@@ -1,5 +1,6 @@
 using System.Text.RegularExpressions;
 using Majik.Core.Cards;
+using Majik.Core.CardText;
 using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Events;
 using Majik.Core.Zones;
@@ -14,11 +15,11 @@ internal readonly record struct LineEvent(TriggerVerb Verb, bool Self);
 /// <summary>The events a printed triggered line names, and those a firing in a game answered.</summary>
 /// <param name="Alternatives">The events of the line's own trigger condition. One ability may watch several
 /// (CR 603.2), built as one registration or as one for each: a game must depend on every one of them.</param>
-/// <param name="Later">The events of a later "When ..." sentence, a delayed instruction (CR 603.7a): a
-/// registration a game depends on for one belongs to the line, but none is required.</param>
+/// <param name="Later">Events known to be created on resolution (CR 603.7a). A registration a game
+/// depends on for one belongs to the line, but none is required on the original card.</param>
 internal sealed record LineEvents(IReadOnlyList<LineEvent> Alternatives, IReadOnlyList<LineEvent> Later)
 {
-    private static readonly Regex Clause = new(@"(?:^|\. |— )(?:When|Whenever) (?<clause>[^,]+),",
+    private static readonly Regex Clause = new(@"(?:^|\. |— )(?:When|Whenever|At the beginning of) (?<clause>[^,]+),",
         RegexOptions.CultureInvariant);
 
     private static readonly Regex Joined = new(@"\s(?:and|or) when(?:ever)?\s", RegexOptions.CultureInvariant);
@@ -30,11 +31,27 @@ internal sealed record LineEvents(IReadOnlyList<LineEvent> Alternatives, IReadOn
     internal bool NamesSeveral => Alternatives.Count + Later.Count > 1;
 
     /// <param name="text">The line with its self references written "~".</param>
-    internal static LineEvents Of(string text)
+    /// <returns>Null if separate trigger sentences cannot be distinguished by the observed events.</returns>
+    internal static LineEvents? Of(string text)
     {
-        var clauses = Clause.Matches(text).Select(match => In(match.Groups["clause"].Value)).ToArray();
-        return clauses.Length == 0 ? new([], [])
-            : new(clauses[0], clauses.Skip(1).SelectMany(events => events).Except(clauses[0]).ToArray());
+        // A quoted ability belongs to the object receiving it. A paragraph can contain linked triggers
+        // (CR 603.11), so a second sentence alone is no evidence of a delayed instruction.
+        var unquoted = text.Contains('"') ? LineSplitter.OwnAbilityText(text) : text;
+        var clauses = Clause.Matches(unquoted).Select(match => In(match.Groups["clause"].Value)).ToArray();
+        if (clauses.Length == 0) return new([], []);
+        if (clauses.Length == 1) return new(clauses[0], []);
+
+        // The sacrifice refers to the creature the entry effect just put into play and attached to.
+        // That effect must resolve to create the leave trigger (CR 603.7a).
+        if (clauses.Length == 2 && text.StartsWith("When ~ enters, if it's on the battlefield, ", StringComparison.Ordinal)
+            && text.EndsWith("attach ~ to it. When ~ leaves the battlefield, that creature's controller sacrifices it.",
+                StringComparison.Ordinal))
+            return new(clauses[0], clauses[1]);
+
+        var required = clauses.SelectMany(events => events).ToArray();
+        if (clauses.Any(events => events.Length == 0) || required.Distinct().Count() != required.Length)
+            return null;
+        return new(required, []);
     }
 
     private static LineEvent[] In(string clause) => (

@@ -69,6 +69,19 @@ public sealed class ConstructedTriggerTests
             "the attachment target or the cost's provider differs");
     });
 
+    [Theory]
+    [InlineData(Sword)]
+    [InlineData(Plating)]
+    [InlineData("Darksteel Axe")]
+    public void ASecondIdenticalEquipForOneLineFails(string name) => Visit(name, (row, card, record) =>
+    {
+        var abilities = card.AbilitiesOfEveryFace.ToList();
+        var equip = abilities.OfType<EquipActivatedAbility>().Single();
+        abilities.Add(new EquipActivatedAbility((Permanent)card, equip.EquipCost));
+        Check(row, card, record, abilities: abilities).Problems
+            .Should().ContainSingle().Which.Should().Contain("installed twice: equip");
+    });
+
     [Fact]
     public void AFrameTriggerMissingDoubledOrOnAnotherEventFails() => Visit(Familiar, (row, card, record) =>
     {
@@ -199,13 +212,15 @@ public sealed class ConstructedTriggerTests
         problems.Should().ContainSingle().Which.Should().Contain("no game depends on an installed ability for").And.Contain(verb);
     });
 
-    [Fact]
-    public void OneRegistrationForBothEventsIsProvedOnlyByGamesThatNeedEach() => Visit(Merchant, (row, card, record) =>
+    [Theory]
+    [InlineData("When ~ enters or dies, put a +1/+1 counter on target creature you control.")]
+    [InlineData("When ~ enters, put a +1/+1 counter on target creature you control. When ~ dies, do the same.")]
+    public void OneRegistrationForBothEventsIsProvedOnlyByGamesThatNeedEach(string printed) => Visit(Merchant, (row, card, record) =>
     {
         var sites = ActivationReplay.Sites(card).ToDictionary(s => s.Site, s => s.Paragraph);
         sites.Should().ContainSingle();
-        var text = "When this creature enters or dies, put a +1/+1 counter on target creature you control.";
-        var events = LineEvents.Of("When ~ enters or dies, put a +1/+1 counter on target creature you control.");
+        var text = printed.Replace("~", "this creature", StringComparison.Ordinal);
+        var events = Assert.IsType<LineEvents>(LineEvents.Of(printed));
 
         (IReadOnlyDictionary<int, ActivationSite> Matched, IReadOnlyList<string> Problems) With(string game)
         {
@@ -222,7 +237,29 @@ public sealed class ConstructedTriggerTests
     });
 
     [Fact]
-    public void TheBatGameFailsWhenItsConditionForgetsTheLifeGained()
+    public void ADelayedSacrificeAndATokensOwnTriggerAreNotIndependentRegistrations()
+    {
+        var aura = EmbeddedCardRepository.Shared.GetByName("Animate Dead")!;
+        var events = Assert.IsType<LineEvents>(LineEvents.Of(SelfReference.Normalise(PrintedLines.Of(aura)[2].Text, aura)));
+        events.Alternatives.Should().ContainSingle().Which.Should().Be(new LineEvent(TriggerVerb.Enters, true));
+        events.Later.Should().ContainSingle().Which.Should().Be(new LineEvent(TriggerVerb.Leaves, true));
+
+        var token = LineEvents.Of("When ~ enters, create a token with \"Landfall — Whenever a land you control enters, draw a card.\"");
+        Assert.IsType<LineEvents>(token).NamesSeveral.Should().BeFalse();
+    }
+
+    [Theory]
+    [InlineData("When ~ enters, draw a card. Whenever ~ enters, gain 1 life.")]
+    [InlineData("When ~ enters, draw a card. When you gain life, draw a card.")]
+    public void SeparateTriggersThatReplayCannotDistinguishAreRefused(string text)
+    {
+        LineEvents.Of(text).Should().BeNull();
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void TheBatGameFailsWhenItsConditionForgetsEitherTerm(bool forgetGain)
     {
         var claim = DeckValidation.DeckValidation.Attributed().Single(c => c.Item1.Card == Lunar && c.Claim.Test
             .EndsWith(".LunarConvocation_MakesAFlyingBat_WhenYouGainedAndLostLife", StringComparison.Ordinal)).Claim;
@@ -237,7 +274,9 @@ public sealed class ConstructedTriggerTests
                 card.RemoveAbility(bat);
                 card.AddAbility(new TriggeredAbility(card, card.Owner!, bat.Condition, effects: bat.Effects,
                     activeZones: [ZoneType.Battlefield],
-                    interveningIfFor: firing => (firing.SourceController() ?? card.Owner!).LifeLostThisTurn > 0));
+                    interveningIfFor: firing => forgetGain
+                        ? (firing.SourceController() ?? card.Owner!).LifeLostThisTurn > 0
+                        : (firing.SourceController() ?? card.Owner!).LifeGainedThisTurn > 0));
                 weakened++;
             });
 
