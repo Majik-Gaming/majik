@@ -469,11 +469,10 @@ public sealed class ReplacementBus
             var cap = StepsPerEvent + bus._effects.Count;
             var steps = 0;
             var appliedEntryKeywords = 0;
-            BloodthirstReplacement.Entry? bloodthirst = null;
-            UnleashReplacement.Entry? unleash = null;
-            while (Current is { } current && bus.ApplicableNow(current, History, ref bloodthirst, ref unleash) is { } eligible)
+            object? entryKeywords = null;
+            while (Current is { } current && bus.ApplicableNow(current, History, ref entryKeywords) is { } eligible)
             {
-                var allowance = cap + appliedEntryKeywords + (bloodthirst?.Remaining ?? 0) + (unleash?.Remaining ?? 0);
+                var allowance = cap + appliedEntryKeywords + RemainingEntryKeywords(entryKeywords);
                 if (++steps > allowance) throw Endless<TIntent>(allowance, History);
                 Effect = eligible[0];
                 _choices = [];
@@ -547,16 +546,30 @@ public sealed class ReplacementBus
     private static object HistoryKey<TIntent>(IReplacementEffect<TIntent> effect) where TIntent : class =>
         (object?)CopyEntryOf(effect) ?? effect.Tag ?? effect;
 
+    // A single reference in the iterator covers either keyword without growing unrelated replacement steps.
+    // Allocate a pair only when both keywords need to remember their offers for the same entrant.
+    private sealed record EntryKeywords(BloodthirstReplacement.Entry Bloodthirst, UnleashReplacement.Entry Unleash);
+
+    private static BloodthirstReplacement.Entry? BloodthirstEntry(object? entryKeywords) =>
+        entryKeywords as BloodthirstReplacement.Entry ?? (entryKeywords as EntryKeywords)?.Bloodthirst;
+
+    private static int RemainingEntryKeywords(object? entryKeywords) => entryKeywords switch
+    {
+        BloodthirstReplacement.Entry bloodthirst => bloodthirst.Remaining,
+        UnleashReplacement.Entry unleash => unleash.Remaining,
+        EntryKeywords both => both.Bloodthirst.Remaining + both.Unleash.Remaining,
+        _ => 0,
+    };
+
     private List<IReplacementEffect<TIntent>>? ApplicableNow<TIntent>(TIntent intent, IReadOnlyList<object> history)
         where TIntent : class
     {
-        BloodthirstReplacement.Entry? bloodthirst = null;
-        UnleashReplacement.Entry? unleash = null;
-        return ApplicableNow(intent, history, ref bloodthirst, ref unleash);
+        object? entryKeywords = null;
+        return ApplicableNow(intent, history, ref entryKeywords);
     }
 
     private List<IReplacementEffect<TIntent>>? ApplicableNow<TIntent>(TIntent intent, IReadOnlyList<object> history,
-        ref BloodthirstReplacement.Entry? bloodthirst, ref UnleashReplacement.Entry? unleash) where TIntent : class
+        ref object? entryKeywords) where TIntent : class
     {
         var unpreventable = intent is DamageIntent damage && CantBePrevented(damage);
         List<IReplacementEffect<TIntent>>? result = null;
@@ -602,6 +615,8 @@ public sealed class ReplacementBus
         for (int i = 0; i < _effects.Count; i++) Consider(_effects[i], i);
         if (!prohibited && earliest == ReplacementStep.Other && entering is not null && intent is ZoneMoveIntent entry)
         {
+            var bloodthirst = BloodthirstEntry(entryKeywords);
+            var unleash = entryKeywords as UnleashReplacement.Entry ?? (entryKeywords as EntryKeywords)?.Unleash;
             if ((bloodthirst is not null || BloodthirstReplacement.MayApply(entry, entering))
                 && (bloodthirst ??= new()).Next(entry, entering, history, this, ref readEntrant, ref entrant)
                     is IReplacementEffect<TIntent> addition)
@@ -611,6 +626,11 @@ public sealed class ReplacementBus
                 && (unleash ??= new()).Next(entry, entering, history, this, ref readEntrant, ref entrant)
                     is IReplacementEffect<TIntent> optional)
                 (result ??= []).Add(optional);
+
+            if (entryKeywords is not EntryKeywords)
+                entryKeywords = bloodthirst is not null && unleash is not null
+                    ? new EntryKeywords(bloodthirst, unleash)
+                    : (object?)bloodthirst ?? unleash;
         }
         return result;
     }
@@ -768,8 +788,9 @@ public sealed class ReplacementBus
             var first = path.Count > 0 ? path[0] : null;
             var hasBloodthirst = bloodthirst is not null;
             if (!hasBloodthirst && !reached.Add((first, UsedKey(), last, current))) return;
-            UnleashReplacement.Entry? unleash = null;
-            var applicable = ApplicableNow(current, history, ref bloodthirst, ref unleash);
+            object? entryKeywords = bloodthirst;
+            var applicable = ApplicableNow(current, history, ref entryKeywords);
+            bloodthirst = BloodthirstEntry(entryKeywords);
             if (hasBloodthirst && applicable is not [BloodthirstReplacement]
                 && !reached.Add((first, UsedKey(), last, current))) return;
             if (applicable is null)
