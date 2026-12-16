@@ -1,0 +1,4 @@
+card	line	proved by	text
+Jamuraan Lion	hash	1901992848c88858	
+Jamuraan Lion	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Creature — Cat 3/1
+Jamuraan Lion	1	family:combat-restriction-this-turn(activated;{W}+ {T};target creature;can't block)	{W}, {T}: Target creature can't block this turn.

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Coralhelm Guide	hash	2fa27e59807adc85	
+Coralhelm Guide	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Creature — Merfolk Scout Ally 2/1
+Coralhelm Guide	1	family:combat-restriction-this-turn(activated;{4}{U};target creature;can't be blocked)	{4}{U}: Target creature can't be blocked this turn.

@@ -39,7 +39,7 @@ namespace Majik.Core.CardData.Factories;
 /// unblockable" activated ability are hand-attached on top, because the
 /// data-driven <see cref="CardDefinitionFactory"/> does not yet express
 /// token-minting triggers or targeted combat-restriction grants (mirrors
-/// <see cref="RoguesPassageFactory"/> for the unblockable shape and
+/// Rogue's Passage for the unblockable shape and
 /// <see cref="WhirlerVirtuosoFactory"/> for the Thopter token shape).
 ///
 /// ## Implemented (v1)
@@ -64,7 +64,7 @@ namespace Majik.Core.CardData.Factories;
 ///   factory reads <see cref="ActivatedAbility.ChosenTargets"/> and, when the
 ///   choice is a battlefield <see cref="Creature"/>, registers a single-target
 ///   <c>RuleEffects.Cant</c> with
-///   <see cref="CombatRestriction.CannotBeBlocked"/> (CR 509.1c) against the
+///   <see cref="CombatRestriction.CannotBeBlocked"/> (CR 509.1b) against the
 ///   supplied <see cref="ContinuousEffectsService"/>. The restriction carries
 ///   the default <c>expiresAtEndOfTurn = true</c> — "this turn" (CR 514.2
 ///   cleanup-step expiry). Untargeted, non-creature, or off-battlefield
@@ -115,7 +115,7 @@ public static class WhirlerRogueFactory
     /// Construct Whirler Rogue. When <paramref name="effects"/> is supplied,
     /// activating the "tap two untapped artifacts" ability and resolving
     /// against a battlefield <see cref="Creature"/> target registers a
-    /// single-target CR 509.1c "can't be blocked" restriction on that
+    /// single-target CR 509.1b "can't be blocked" restriction on that
     /// creature until end of turn (CR 514.2).
     /// </summary>
     /// <param name="owner">Card owner / initial controller.</param>
@@ -176,7 +176,7 @@ public static class WhirlerRogueFactory
         //   "Tap two untapped artifacts you control: Target creature can't
         //    be blocked this turn."
         // CR 602.2b / 118.12 — printed "Tap …" word is a tap-as-cost.
-        // CR 509.1c — "can't be blocked" combat restriction.
+        // CR 509.1b — "can't be blocked" combat restriction.
         // CR 514.2 — "this turn" wears off at the cleanup step.
         // ----------------------------------------------------------------
         ActivatedAbility? unblockableAbility = null;

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Sneaking Guide	hash	e7a05b071e4986fb	
+Sneaking Guide	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{R} Creature — Goblin Rogue 1/1
+Sneaking Guide	1	family:combat-restriction-this-turn(activated;{2}+ {T};target creature with power 2 or less;can't be blocked)	{2}, {T}: Target creature with power 2 or less can't be blocked this turn.

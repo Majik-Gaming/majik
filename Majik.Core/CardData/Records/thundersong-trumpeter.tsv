@@ -1,0 +1,4 @@
+card	line	proved by	text
+Thundersong Trumpeter	hash	3f5a5f6a9353f71e	
+Thundersong Trumpeter	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{R}{W} Creature — Human Soldier 2/1
+Thundersong Trumpeter	1	family:combat-restriction-this-turn(activated;{T};target creature;can't attack or block)	{T}: Target creature can't attack or block this turn.
