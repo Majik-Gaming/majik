@@ -110,6 +110,7 @@ Majik.Core.Api/**	Majik.Server.Tests	class	OpenApiContractDriftTests	1.338	CLAUD
 Majik.Core.Api/RemoteAgent.cs	Majik.Core.Api.Tests	class	BattleAttackCommandTests	1.39	#5606: defender rejection text lives in RemoteAgent
 Majik.Core.Api/RemoteAgent.cs	Majik.Core.Api.Tests	class	RejectedAnswerKeepsPromptTests	0.769	#5606: defender rejection text lives in RemoteAgent
 Majik.Core.Tests/CardData/uncalled-overload-services.tsv	Majik.Core.Tests	class	CardData.UncalledOverloadGuardTests	19.514	#6231: check the regenerated service inventory
+Majik.Core.Tests/CardData/build-time-service-captures.tsv	Majik.Core.Tests	class	CardData.BuildTimeServiceCaptureGuardTests	-	#6295: check the regenerated capture inventory
 Majik.Core.Tests/Definitions/Cases/*Departure*.cs	Majik.Core.Tests	class	Definitions.CopiedFactoryDepartureTriggersGuardTests	8.328	#6085: named and line departure expectations in the factory copy sweep
 Majik.Core.Tests/Definitions/Cases/*Departure*.cs	Majik.Core.Tests	class	Definitions.DepartureCaseTests	0.049	#6085: case discovery, text and resolution failures
 Majik.Core.Tests/Definitions/Cases/*Departure*.cs	Majik.Core.Tests	class	Definitions.DefinitionFrameCaseTests	-	#6085: independent expectations in case source files
