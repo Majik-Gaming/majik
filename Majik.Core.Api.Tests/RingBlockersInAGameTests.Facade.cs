@@ -106,6 +106,54 @@ public sealed partial class RingBlockersInAGameTests
         sacrifices.Select(e => e.SacrificedCard).Should().BeEquivalentTo(new[] { first, second });
     }
 
+    [Theory] // CR 113.7a, 509.3d: each entry is its own ability in the copy too.
+    [InlineData(false, false)]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    public async Task CounteringOneFiringInACopyLeavesTheOtherAndTheLiveGame(bool counterTop, bool supplied)
+    {
+        using var game = NewGame();
+        var bearer = Body(game, game.Alice, "Bearer", 4, 9);
+        var first = Body(game, game.Bob, "First blocker", 2, 6);
+        var second = Body(game, game.Bob, "Second blocker", 2, 7);
+        Tempt(game, bearer, 3);
+        Fight(game, game.Alice, bearer, first, second);
+        var sacrifices = game.Record<PermanentSacrificedEvent>();
+        var observed = false;
+        AtPriority(game, game.Alice, Blocks, () =>
+        {
+            observed = true;
+            var before = StateFingerprint.Of(game.Players, game.Services.Stack, game.Services.Triggers.PendingCount, includeStackIdentity: true);
+            var copy = SandboxGame.From(game.Players, new GameRandom(1), _ => new ScriptedAgent { PlainAnswers = true },
+                supplied ? game.Services.Stack : null);
+            var sacrificed = new List<PermanentSacrificedEvent>();
+            copy.Game.Services.EventBus.Subscribe<PermanentSacrificedEvent>(sacrificed.Add);
+            var entries = copy.Game.Services.Stack.GetAll().Cast<TriggeredAbility>().ToArray();
+            entries.Should().HaveCount(2);
+            var countered = entries[counterTop ? 1 : 0];
+            var kept = entries[counterTop ? 0 : 1];
+            Task.Run(async () =>
+            {
+                using (copy.Driver.Open())
+                {
+                    Majik.Core.CardData.OracleSpellBinder.CounterSpell(copy.Game.Services.Stack, countered).Should().BeTrue();
+                    copy.Driver.SetPosition(copy.Game.Players[0], 1, Blocks);
+                    await copy.Driver.PriorityRoundAsync();
+                    copy.Driver.BeginStep(StepStateType.EndOfCombat);
+                    await copy.Driver.PriorityRoundAsync();
+                }
+            }).GetAwaiter().GetResult();
+            sacrificed.Select(e => e.SacrificedCard).Should().ContainSingle().Which.Should().BeSameAs(kept.TriggeringObject!.Card);
+            StateFingerprint.Of(game.Players, game.Services.Stack, game.Services.Triggers.PendingCount, includeStackIdentity: true).Should().Be(before);
+        });
+
+        await game.RunTurnAsync(game.Alice);
+
+        observed.Should().BeTrue();
+        sacrifices.Select(e => e.SacrificedCard).Should().BeEquivalentTo(new[] { first, second });
+    }
+
     [Theory]
     [InlineData(false, false)]
     [InlineData(false, true)]

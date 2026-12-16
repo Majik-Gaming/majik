@@ -80,7 +80,10 @@ internal struct TriggerBinder(
         if (original.Program is not { CanBuild: true } program || !original.CarriesOnlyItsProgram) return null;
         var bearer = original.Source switch
         {
-            ICard card => CopyCard(card),
+            // CR 702.40a: storm is the one program of a card that need not be a permanent. Any other
+            // source the copy does not hold as a permanent is reported, never cast to one.
+            ICard spell when program is TriggerProgram.KeywordProgram { Keyword: Keywords.StormHelper.Keyword } => CopyCard(spell),
+            Permanent permanent => CopyCard(permanent) as Permanent,
             Dungeons.Dungeon dungeon when program is TriggerProgram.RuleProgram { Kind: RuleTrigger.DungeonRoom }
                 && Seat(dungeon.Owner) is not null => rebinder.Rebind(dungeon),
             string source when program is TriggerProgram.RuleProgram => source,
