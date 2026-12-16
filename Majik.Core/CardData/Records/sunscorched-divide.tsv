@@ -1,0 +1,4 @@
+card	line	proved by	text
+Sunscorched Divide	hash	59286b41615f7933	
+Sunscorched Divide	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Land
+Sunscorched Divide	1	family:pay-and-tap-for-mana(1;RW)	{1}, {T}: Add {R}{W}.
