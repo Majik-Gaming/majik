@@ -66,6 +66,148 @@ public sealed class BlockCapacityOracleTests(ITestOutputHelper output)
         }
     }
 
+    /// <summary>Seeded boards of up to four a side against every assignment matrix, judged from the facts the board was
+    /// built from: the restrictions, the most requirements a free declaration obeys, and what a choice costs.</summary>
+    [Fact]
+    public void JudgeDefaultAndRepairMatchEveryAssignmentOnSeededBoards()
+    {
+        var random = new System.Random(3774);
+        var plansChecked = 0;
+        for (var board = 0; board < 120; board++)
+        {
+            using var game = new TestGame();
+            var attackers = new Permanent[random.Next(5)];
+            var lured = new bool[attackers.Length];
+            var minimum = new int[attackers.Length];
+            var flies = new bool[attackers.Length];
+            for (var a = 0; a < attackers.Length; a++)
+            {
+                attackers[a] = game.Place(game.Alice, new Creature($"A{a}", "{1}", 2, 2));
+                lured[a] = random.Next(3) > 0;
+                minimum[a] = random.Next(4) switch { 0 => 2, 1 => 3, _ => 1 };
+                flies[a] = random.Next(4) == 0;
+                if (lured[a]) Mark(attackers[a], game.Alice, "MustBeBlockedByAllAble");
+                if (minimum[a] == 2) Mark(attackers[a], game.Alice, "Menace");
+                if (minimum[a] == 3)
+                    attackers[a].AddAbility(new KeywordAbility("CantBeBlockedExceptByMinBlockers", attackers[a], game.Alice, arg: 3));
+                if (flies[a]) Mark(attackers[a], game.Alice, "Flying");
+            }
+
+            var effects = game.Services.Effects;
+            var blockers = new Permanent[random.Next(5)];
+            var alone = new bool[blockers.Length];
+            var reaches = new bool[blockers.Length];
+            var capacity = new int[blockers.Length];
+            var each = new int[blockers.Length];
+            var toll = new bool[blockers.Length];
+            var taxed = new bool[blockers.Length, attackers.Length];
+            for (var b = 0; b < blockers.Length; b++)
+            {
+                blockers[b] = game.Place(game.Bob, new Creature($"B{b}", "{1}", 2, 2));
+                alone[b] = random.Next(3) == 0;
+                reaches[b] = random.Next(3) == 0;
+                capacity[b] = random.Next(5) switch { 0 => 2, 1 => int.MaxValue, _ => 1 };
+                each[b] = random.Next(5) switch { 0 => 1, 1 => 2, _ => 0 };
+                toll[b] = random.Next(8) == 0;
+                if (alone[b]) Mark(blockers[b], game.Bob, "CantBlockAlone");
+                if (reaches[b]) Mark(blockers[b], game.Bob, "Reach");
+                if (capacity[b] == 2) effects.Register(RuleEffects.AdditionalBlocksThisTurn(blockers[b], 1));
+                if (capacity[b] == int.MaxValue) effects.Register(RuleEffects.UnlimitedBlocksThisTurn(blockers[b]));
+                for (var i = 0; i < each[b]; i++) effects.Register(RuleEffects.BlockEachAttackerThisTurn(blockers[b]));
+                for (var a = 0; a < attackers.Length; a++) taxed[b, a] = random.Next(5) == 0;
+            }
+            var lands = random.Next(4);
+            for (var i = 0; i < lands; i++) game.Place(game.Bob, "Wastes");
+            var costs = game.Services.AttackRestrictions;
+            costs.Register(new BlockCost((b, a) => taxed[Array.IndexOf(blockers, b), Array.IndexOf(attackers, a)] ? 1 : 0));
+            costs.Register(BlockCost.PerBlocker(b => toll[Array.IndexOf(blockers, b)] ? 1 : 0));
+
+            var pairs = blockers.Length * attackers.Length;
+            var request = new BlockRequest(game.Bob, attackers, blockers, effects, costs);
+            var max = 0;
+            for (var mask = 0; mask < 1 << pairs; mask++)
+                if (Legal(mask) && Free(mask)) max = Math.Max(max, Obeys(mask));
+
+            request.RequirementsToObey.Should().Be(max, $"board {board}");
+            var standard = MaskOf(request.Default);
+            (Legal(standard) && Free(standard) && Obeys(standard) == max).Should().BeTrue($"board {board}: the default");
+
+            for (var mask = 0; mask < 1 << pairs; mask++)
+            {
+                var plan = PlanOf(mask);
+                var legal = Legal(mask) && Obeys(mask) >= max && Cost(mask) <= lands;
+                var reason = request.Check(plan);
+                if (reason is null != legal) reason.Should().Be(legal ? null : "a reason", $"board {board}, mask {mask}");
+                plansChecked++;
+                if (mask % 97 != 0 && pairs > 8) continue;
+                var repaired = MaskOf(request.Repair(plan));
+                (Legal(repaired) && Obeys(repaired) >= max && Cost(repaired) <= lands).Should().BeTrue($"board {board}: repair of {mask}");
+                if (legal) repaired.Should().Be(mask, $"board {board}: a legal declaration is kept");
+            }
+
+            if (pairs > 0)
+                request.Check(new BlockPlan([new(blockers[0], attackers[0]), new(blockers[0], attackers[0])])).Should().NotBeNull();
+
+            BlockPlan PlanOf(int mask) => new(Enumerable.Range(0, pairs).Where(i => (mask & (1 << i)) != 0)
+                .Select(i => new BlockerDeclaration(blockers[i / attackers.Length], attackers[i % attackers.Length])).ToArray());
+            int MaskOf(BlockPlan plan) => plan.Blockers.Sum(d =>
+                1 << (Array.IndexOf(blockers, d.Blocker) * attackers.Length + Array.IndexOf(attackers, d.Attacker)));
+            bool Has(int mask, int b, int a) => (mask & (1 << (b * attackers.Length + a))) != 0;
+            bool Legal(int mask)
+            {
+                var blocking = 0;
+                var lone = -1;
+                for (var b = 0; b < blockers.Length; b++)
+                {
+                    var count = 0;
+                    for (var a = 0; a < attackers.Length; a++)
+                    {
+                        if (!Has(mask, b, a)) continue;
+                        if (flies[a] && !reaches[b]) return false;
+                        count++;
+                    }
+                    if (count > capacity[b]) return false;
+                    if (count > 0) (blocking, lone) = (blocking + 1, b);
+                }
+                for (var a = 0; a < attackers.Length; a++)
+                {
+                    var count = Enumerable.Range(0, blockers.Length).Count(b => Has(mask, b, a));
+                    if (count > 0 && count < minimum[a]) return false;
+                }
+                return blocking != 1 || !alone[lone];
+            }
+            int Obeys(int mask)
+            {
+                var total = 0;
+                for (var b = 0; b < blockers.Length; b++)
+                    for (var a = 0; a < attackers.Length; a++)
+                        if (Has(mask, b, a)) total += each[b] + (lured[a] ? 1 : 0);
+                return total;
+            }
+            int Cost(int mask)
+            {
+                var total = 0;
+                for (var b = 0; b < blockers.Length; b++)
+                {
+                    var blocks = false;
+                    for (var a = 0; a < attackers.Length; a++)
+                    {
+                        if (!Has(mask, b, a)) continue;
+                        blocks = true;
+                        if (taxed[b, a]) total++;
+                    }
+                    if (blocks && toll[b]) total++;
+                }
+                return total;
+            }
+            bool Free(int mask) => Cost(mask) == 0;
+        }
+        plansChecked.Should().BeGreaterThan(100_000);
+
+        static void Mark(Permanent permanent, Majik.Core.Players.Player player, string keyword) =>
+            permanent.AddAbility(new KeywordAbility(keyword, permanent, player));
+    }
+
     [Fact]
     public void RepairDropsTheLastChargeAndKeepsEveryPairCoveredByTheFirstToll()
     {
