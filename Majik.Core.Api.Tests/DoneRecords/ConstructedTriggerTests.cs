@@ -42,6 +42,24 @@ public sealed class ConstructedTriggerTests
     public void TheBuiltCardHasEveryPrintedOccurrence(string name) =>
         Visit(name, (row, card, record) => Check(row, card, record).Problems.Should().BeEmpty());
 
+    [Theory]
+    [InlineData("Sickle Ripper")]
+    [InlineData("Boggart Ram-Gang")]
+    public void WitherNeedsItsOwnMarkerEvenWhenAnotherKeywordRemains(string name) => Visit(name, (row, card, record) =>
+    {
+        Check(row, card, record).Problems.Should().BeEmpty();
+        var abilities = card.AbilitiesOfEveryFace.ToList();
+        var wither = abilities.OfType<KeywordAbility>().Single(k => k.Keyword == "Wither");
+        abilities.Remove(wither);
+        Check(row, card, record, abilities: abilities).Problems
+            .Should().ContainSingle().Which.Should().Contain("no installed Wither occurrence");
+
+        // Both deal damage to creatures as -1/-1 counters, but infect changes player damage too (CR 120.3).
+        abilities.Add(new KeywordAbility("Infect", card, card.Owner));
+        Check(row, card, record, abilities: abilities).Problems
+            .Should().ContainSingle().Which.Should().Contain("no installed Wither occurrence");
+    });
+
     [Fact]
     public void LosingOneOfTwoProwessTriggersOrMarkersFails() => Visit(Thor, (row, card, record) =>
     {

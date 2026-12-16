@@ -43,7 +43,7 @@ internal static class ConstructedTriggers
     private static readonly HashSet<string> Markers = new(StringComparer.OrdinalIgnoreCase)
     {
         "Flying", "First strike", "Double strike", "Deathtouch", "Haste", "Hexproof", "Indestructible", "Lifelink",
-        "Menace", "Reach", "Trample", "Vigilance", "Defender", "Flash", "Infect",
+        "Menace", "Reach", "Trample", "Vigilance", "Defender", "Flash", "Infect", "Wither",
     };
 
     /// <summary>A keyword that is a triggered ability (CR 702): a marker alone is no credit.</summary>
@@ -204,7 +204,8 @@ internal static class ConstructedTriggers
                     }
                     else if (name == Changeling.Keyword) Marker(name, value);
                     else if (LaterKeywords.ContainsKey(name)) Count(found.NotCompared, $"Keyword, {name} ({LaterKeywords[name]})");
-                    else Report($"the keyword {name} has no comparison");
+                    else Report($"the keyword {name} has no comparison. Add its installation check in " +
+                        $"Majik.Core.Api.Tests/DoneRecords/ConstructedTriggers.cs, {nameof(Check)} → {nameof(Keywords)}()");
                 }
             }
 
