@@ -66,6 +66,7 @@ internal sealed record SpellShape(bool Aims, IReadOnlyList<SpellGroup> Groups, b
 
     private static readonly Regex Reminder = Rx(@"\s*\([^)]*\)");
     private static readonly Regex SentenceBreak = Rx(@"(?<=\.)\s+");
+    private static readonly Regex Aimed = Rx(@"\btargets?\b|\benchanted creature\b");
 
     // Lines that do nothing by themselves as the spell resolves.
     private static readonly Regex Neutral = Rx(@"^(?:flash|split second|convoke|delve|improvise|this spell can't be countered"
@@ -135,9 +136,14 @@ internal sealed record SpellShape(bool Aims, IReadOnlyList<SpellGroup> Groups, b
         foreach (var sentence in sentences)
         {
             if (Neutral.IsMatch(sentence)) continue;
+            var lasting = HelpThatLasts.Any(r => r.IsMatch(sentence));
             if (Also.IsMatch(sentence)) also = true;
-            else if (HelpUntilEndOfTurn.Any(r => r.IsMatch(sentence)) || Harm.Any(r => r.IsMatch(sentence))) aims = true;
-            else if (HelpThatLasts.Any(r => r.IsMatch(sentence))) aims = lasts = true;
+            else if (lasting || HelpUntilEndOfTurn.Any(r => r.IsMatch(sentence)) || Harm.Any(r => r.IsMatch(sentence)))
+            {
+                // "Untap them" follows up on whatever an earlier sentence named.
+                aims |= Aimed.IsMatch(sentence);
+                lasts |= lasting;
+            }
             else if (ReadGroup(sentence) is { } group) groups.Add(group);
             else return null;
         }

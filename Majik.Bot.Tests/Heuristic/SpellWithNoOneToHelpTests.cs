@@ -54,6 +54,7 @@ public sealed class SpellWithNoOneToHelpTests
     [InlineData("Giant Growth", "Forest")]
     [InlineData("Awaken the Bear", "Forest")]
     [InlineData("Mighty Leap", "Plains")]
+    [InlineData("Shriek of Dread", "Swamp")]
     public async Task APumpWithOnlyAnOpposingCreature_StaysInHand(string name, string land)
     {
         using var game = Table(land);
@@ -216,6 +217,23 @@ public sealed class SpellWithNoOneToHelpTests
         EmptySpellRule.DoesNothing(ctx, game.Alice, spell, free: false).Should().BeTrue();
 
         Put(game, game.Alice, member);
+        EmptySpellRule.DoesNothing(ctx, game.Alice, spell, free: false).Should().BeFalse();
+    }
+
+    /// <summary>A follow-up ("Untap them") is about the group, not a target.</summary>
+    [Theory]
+    [InlineData("Rallying Roar")]
+    [InlineData("War Flare")]
+    public void ATeamPumpWithAFollowUp_IsEmptyWithoutACreature(string name)
+    {
+        using var game = Table("Plains");
+        Put(game, game.Bob, Giant);
+        var spell = InHand(game, name);
+        var ctx = game.Context(game.Alice);
+
+        EmptySpellRule.DoesNothing(ctx, game.Alice, spell, free: false).Should().BeTrue();
+
+        Put(game, game.Alice, Bears);
         EmptySpellRule.DoesNothing(ctx, game.Alice, spell, free: false).Should().BeFalse();
     }
 

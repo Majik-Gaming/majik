@@ -83,7 +83,7 @@ internal readonly record struct TargetEffect(
     private static readonly Regex[] Help =
     [
         Rx(@"\+1/\+1 counters? on [^.]*\btarget\b"),
-        Rx(@"\bgains? [^.]*\b(?:hexproof|indestructible|protection from|flying|first strike|double strike|trample|lifelink|vigilance|haste|deathtouch|menace|reach|shroud|ward)\b"),
+        Rx(@"\bgains? [^.]*\b(?:hexproof|indestructible|protection from|flying|first strike|double strike|trample|lifelink|vigilance|haste|deathtouch|menace|reach|shroud|ward|fear|intimidate)\b"),
         Rx(@"\bcan['’]t be blocked\b"),
         Rx(@"\bcan['’]t be the target of spells or abilities your opponents control\b"),
         Rx(@"\bregenerate target\b"),
