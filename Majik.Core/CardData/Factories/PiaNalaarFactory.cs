@@ -52,7 +52,7 @@ namespace Majik.Core.CardData.Factories;
 ///   Defends in depth at resolution: still-on-battlefield + still-an-artifact
 ///   recheck (CR 608.2b illegal-target → no-op).
 /// - <b>{1}, Sacrifice an artifact: Target creature can't block this turn</b>
-///   (CR 602.1, 118.5, 509.1b, 514.2): the frame the line is read as,
+///   (CR 602.2b, 701.21a, 509.1b, 514.2): the frame the line is read as,
 ///   <see cref="CombatRestrictionThisTurnFamily.Printed"/>.
 ///
 /// ## Deferred (v1 gaps)
@@ -199,15 +199,7 @@ public static class PiaNalaarFactory
 
         card.AddAbility(pumpAbility);
 
-        // ----------------------------------------------------------------
-        // {1}, Sacrifice an artifact: Target creature can't block this turn.
-        // CR 602.1 activated ability; CR 118.5 (sacrifice as a cost);
-        // CR 509.1c CannotBlock restriction, CR 514.2 end-of-turn expiry.
-        // SacrificeAnArtifactCost is the Arcbound Ravager / Voltage Surge
-        // primitive (source eligible — Pia herself is NOT an artifact, so the
-        // cost only ever picks a real artifact). RuleEffects.Cant is
-        // the Earthshaker Khenra primitive.
-        // ----------------------------------------------------------------
+        // CR 602.2b, 701.21a: the artifact is sacrificed on activation.
         card.AddAbility(CombatRestrictionThisTurnFamily.Printed(card, owner,
             $"{CantBlockManaCost}, Sacrifice an artifact: Target creature can't block this turn."));
 

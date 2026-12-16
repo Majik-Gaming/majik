@@ -164,28 +164,7 @@ public static class EndbringerFactory
             },
             rebindSafe: true));
 
-        // ----------------------------------------------------------------
-        // {C}, {T}: Target creature can't attack or block this turn.
-        // CR 602 + CR 508.1c (CannotAttack) + CR 509.1c (CannotBlock). Cost
-        // stack: ManaCostCost("{C}") + AdditionalCost.Tap(self). 1..1
-        // "target creature" TargetRequest. Resolution rechecks the chosen
-        // target is still a creature on the battlefield (CR 608.2b —
-        // illegal-on-resolution fails silently) and registers BOTH a
-        // CannotAttack and a CannotBlock RuleEffects.Cant on the
-        // target's ContinuousEffectsService (default EOT expiry — the
-        // printed "this turn", CR 514.2). The combat validator queries those
-        // restrictions directly. When ActiveEffects is null (shape tests),
-        // the grant silently no-ops. Same posture as Earthshaker Khenra.
-        //
-        // RE-SOURCE-SAFE (agatha-bespoke-factory-resolutioncontext-source-
-        // migration): the effect reads its chosen target off the live
-        // ResolutionContext.ChosenTargets rather than capturing the
-        // authoring ability handle. Marked RebindSafe so Agatha's Soul
-        // Cauldron's group-grant re-homes the REAL restriction grant onto a
-        // counter-bearing bearer via ActivatedAbility.RebindTo (CR 707.2 /
-        // 613.1f); the {T} taps the BEARER (Stage-1 cost re-home), never the
-        // exiled Endbringer.
-        // ----------------------------------------------------------------
+        // CR 508.1c, 509.1b: the frame registers each restriction separately.
         card.AddAbility(CombatRestrictionThisTurnFamily.Printed(card, owner,
             $"{ColorlessActivationCost}, {{T}}: Target creature can't attack or block this turn."));
 

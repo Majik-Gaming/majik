@@ -26,7 +26,7 @@ namespace Majik.Core.CardData.Factories;
 ///   returns empty regardless of the {U} pip; the
 ///   <see cref="KeywordAbility"/> marker is attached for ability-scan
 ///   discoverability. Same posture as <see cref="KozileksReturnFactory"/>.
-/// - <b>"Target creature can't be blocked this turn" (CR 509.1c)</b> — a
+/// - <b>"Target creature can't be blocked this turn" (CR 509.1b)</b> — a
 ///   single 1..1 <see cref="TargetRequest"/> resolving into a single-target
 ///   <c>RuleEffects.Cant</c> with
 ///   <see cref="CombatRestriction.CannotBeBlocked"/>, EOT-scoped
@@ -113,7 +113,7 @@ public static class SlipThroughSpaceFactory
     /// Build the resolve-time <see cref="SpellDefinition"/> for Slip Through
     /// Space's spell body — one 1..1 "target creature" request; on
     /// resolution register a single-target CannotBeBlocked combat restriction
-    /// (CR 509.1c) on the chosen creature, EOT-scoped (CR 514.2), then draw a
+    /// (CR 509.1b) on the chosen creature, EOT-scoped (CR 514.2), then draw a
     /// card (CR 121.1).
     ///
     /// CR 608.2b — illegal-target re-check at resolution: if the chosen
@@ -156,7 +156,7 @@ public static class SlipThroughSpaceFactory
     }
 
     /// <summary>
-    /// CR 509.1c — register a single-target CannotBeBlocked restriction on the
+    /// CR 509.1b — register a single-target CannotBeBlocked restriction on the
     /// chosen creature, scoped to this turn (CR 514.2). CR 608.2b — only
     /// applies if the target is still a creature on the battlefield at
     /// resolution. When the target has no live

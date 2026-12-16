@@ -32,7 +32,9 @@ public abstract partial record EffectDef
 
         internal override IEnumerable<LinkDef> Links => Who.Links;
 
-        internal override Cards.BotIntent Intent => Cards.BotIntent.CombatTrick;
+        internal override Cards.BotIntent Intent => Restrictions is [CombatRestriction.CannotBeBlocked]
+            ? BotIntent.Buff | BotIntent.CombatTrick | BotIntent.BenefitsTarget
+            : BotIntent.Removal;
 
         internal override ValueTask Resolve(EffectContext context)
         {

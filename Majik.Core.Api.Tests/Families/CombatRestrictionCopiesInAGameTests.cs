@@ -9,6 +9,7 @@ using Majik.Core.Api.Tests.NodePilot;
 using Majik.Core.Cards;
 using Majik.Core.Combat;
 using Majik.Core.Effects;
+using Majik.Core.Game;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
 using Majik.Core.Random;
@@ -88,7 +89,9 @@ public sealed class CombatRestrictionCopiesInAGameTests
     {
         static LiveTable Position() => LiveTable.Create(
             new Seat(Battlefield: ["Hall Monitor", "Mountain", "Mountain"]), new Seat(Battlefield: ["Grizzly Bears"]));
+        using var ids = DeterministicIdScope.Push(new DeterministicIdSource(6234));
         var table = Position();
+        table.KeepOpeningHands = true;
         using var facade = table.Facade;
         var monitor = (Permanent)table.In(table.Alice, ZoneType.Battlefield, "Hall Monitor");
         var bears = (Permanent)table.In(table.Bob, ZoneType.Battlefield, "Grizzly Bears");
@@ -96,18 +99,30 @@ public sealed class CombatRestrictionCopiesInAGameTests
         table.PreferTargets.Add(bears.InstanceId);
         var activation = Ability(monitor);
         GameSnapshot? saved = null;
+        string? onStack = null;
+        string? resolved = null;
+        static string Fingerprint(GameFacade game) =>
+            StateFingerprint.Of(game.Seats, game.LiveStack, game.Triggers.PendingCount);
         table.Observe = prompt =>
         {
             if (saved is null && prompt.PlayerId == table.Alice.Id && prompt.ExpectedKinds.Contains(nameof(PassPriorityCommand))
                 && table.StackCount == 1)
+            {
                 saved = facade.SaveSnapshot();
+                onStack = Fingerprint(facade);
+            }
+            else if (saved is not null && resolved is null && table.StackCount == 0 &&
+                prompt.ExpectedKinds.Contains(nameof(PassPriorityCommand)))
+                resolved = Fingerprint(facade);
         };
 
         await table.RunAsync(table.InMain(() => new ActivateAbilityCommand(monitor.InstanceId, activation.Id)), maxTurns: 1);
         table.Problems.Should().BeEmpty();
         saved.Should().NotBeNull();
+        resolved.Should().NotBeNull();
 
         var snapshot = JsonSerializer.Deserialize<GameSnapshot>(JsonSerializer.Serialize(saved))!;
+        using var replayIds = DeterministicIdScope.Push(new DeterministicIdSource(6234));
         using var restored = await GameFacade.FromSnapshot(snapshot, () =>
         {
             var again = Position();
@@ -116,6 +131,7 @@ public sealed class CombatRestrictionCopiesInAGameTests
         }).WaitAsync(HangGuard.Bound);
         var rebuilt = restored.Bob.Zones.Battlefield.GetCards().OfType<Permanent>().Single(c => c.Name == "Grizzly Bears");
         restored.LiveStack.GetAll().Should().ContainSingle();
+        Fingerprint(restored).Should().Be(onStack);
         var prompts = Channel.CreateUnbounded<PromptDto>();
         using var subscription = restored.SubscribePrompts(prompt => prompts.Writer.TryWrite(prompt));
         var seat = restored.Seats.Single(player => restored.RemoteAgentOf(player.Id).HasPending).Id;
@@ -126,6 +142,7 @@ public sealed class CombatRestrictionCopiesInAGameTests
         }
 
         restored.Game.Services.Effects.HasRestriction(rebuilt, CombatRestriction.CannotBlock).Should().BeTrue();
+        Fingerprint(restored).Should().Be(resolved);
     }
 
     // The offer a client is sent (#4156): the same creature is left out of EligibleBlockerIds.

@@ -215,18 +215,56 @@ public sealed class CombatRestrictionThisTurnInAGameTests
     }
 
     [Fact]
-    public async Task TheRestrictionHoldsInEveryCombatOfTheTurnAndEndsInCleanup()
+    public async Task ABlockStandsButTheRestrictionAppliesInTheAdditionalCombat()
+    {
+        using var game = WithLibraries();
+        var adept = Put(game, "Passwall Adept");
+        var first = Put(game, "Serra Angel");
+        var second = Put(game, "Serra Angel");
+        var wall = Put(game, "Wall of Denial", game.Bob);
+        await ActivateAndResolve(game, adept, "UCC", first);
+
+        // Both Angels have vigilance. Only the second can be blocked in the first combat.
+        var script = game.Script(game.Alice);
+        var attacks = new CombatPlan([new AttackerDeclaration(first, game.Bob), new AttackerDeclaration(second, game.Bob)]);
+        script.QueueAttackers(attacks);
+        script.QueueAttackers(attacks);
+        var checkedSecondCombat = false;
+        script.QueuePriorityAt(StepStateType.DeclareBlockers, _ =>
+        {
+            AdditionalCombatRegistryProvider.Current.EnqueueAdditional();
+            script.QueuePriorityAt(StepStateType.BeginningOfCombat, _ =>
+            {
+                checkedSecondCombat = true;
+                Offered(game, wall, first).Should().BeFalse("CR 611.2a");
+                Offered(game, wall, second).Should().BeFalse("CR 509.1b");
+                return PriorityAction.Pass;
+            });
+            game.AddMana(game.Alice, "UCC");
+            return new PriorityAction.ActivateAbility(Ability(adept), []);
+        });
+        script.QueueTargets([second]);
+
+        var fought = await CombatKeywordLinesInAGameTests.Fight(game, game.Alice, [], (wall, second));
+
+        checkedSecondCombat.Should().BeTrue();
+        fought.Attacks.Should().HaveCount(4);
+        fought.Blocks.Should().ContainSingle();
+        fought.DealtBy(second, wall).Should().Be(4, "the first block stands under CR 509.1h");
+        fought.DealtBy(first, game.Bob).Should().Be(8);
+        fought.DealtBy(second, game.Bob).Should().Be(4);
+        Offered(game, wall, first).Should().BeTrue("CR 514.2");
+        Offered(game, wall, second).Should().BeTrue("CR 514.2");
+    }
+
+    [Fact]
+    public async Task TheRestrictionLastsThroughTheEndStepAndEndsInCleanup()
     {
         using var game = WithLibraries();
         var adept = Put(game, "Passwall Adept");
         var bears = Put(game, "Grizzly Bears");
         var blocker = Put(game, "Hill Giant", game.Bob);
         await ActivateAndResolve(game, adept, "UCC", bears);
-
-        await game.BeginStepAsync(StepStateType.BeginningOfCombat);
-        Offered(game, blocker, bears).Should().BeFalse("first combat of the turn");
-        await game.BeginStepAsync(StepStateType.BeginningOfCombat);
-        Offered(game, blocker, bears).Should().BeFalse("CR 611.2a: a second combat of the turn");
 
         await game.BeginStepAsync(StepStateType.End);
         Offered(game, blocker, bears).Should().BeFalse("CR 514.2: the effect lasts until cleanup");

@@ -91,6 +91,11 @@ public sealed partial class CombatRestrictionProofTests(ITestOutputHelper output
         // The pool survey of Majik-Gaming/majik#6234: 71 lines, one on each of 71 cards. A card set that adds a line moves this.
         actual.Should().HaveCount(71);
         actual.Select(hit => hit.Card.Name).Should().OnlyHaveUniqueItems();
+        var owned = CatalogOwnerAttribute.Discover([Family], [typeof(CombatRestrictionProofTests)]).Entries
+            .Select(e => e.Key).Where(key => key.StartsWith("row:", StringComparison.Ordinal));
+        var rows = actual.SelectMany(hit => RowNormaliser.Rows(hit.Line, [hit.Card.Name]))
+            .Select(row => "row:" + RowNormaliser.RowId(row.Row)).Distinct();
+        rows.Should().BeEquivalentTo(owned, "every activated row of #6234, and only those rows, must be read");
         foreach (var (card, line, found) in actual)
         {
             Family.TryRender(found!).Should().Be(line.RecordText, card.Name);
@@ -99,6 +104,21 @@ public sealed partial class CombatRestrictionProofTests(ITestOutputHelper output
             frame.Should().NotBeNull($"{card.Name} has a definition form");
             frame!.Value.Should().ContainSingle().Which.Should().Be(
                 Grammar.Engine.ReadLine<ActivatedAbilityDef>(line.Text, card, out _));
+        }
+    }
+
+    [Fact]
+    public void TheManaOnlySelfRowStaysWithItsOwnItem()
+    {
+        var deferred = FamilyCards.PoolLines().SelectMany(row => row.Lines
+            .Where(line => line.Text.EndsWith("This creature can't be blocked this turn.", StringComparison.Ordinal)
+                && RowNormaliser.Rows(line, [row.Card.Name]).Any(r => RowNormaliser.RowId(r.Row) == "5589b6ca06ab"))
+            .Select(line => (row.Card, Line: line))).ToArray();
+        deferred.Should().HaveCount(12, "the separate row of #6101");
+        foreach (var (card, line) in deferred)
+        {
+            Family.Read(card, line.RecordText).Should().BeNull(card.Name);
+            CombatRestrictionThisTurnFamily.ReadFrame(card, line.Text).Should().BeNull(card.Name);
         }
     }
 
