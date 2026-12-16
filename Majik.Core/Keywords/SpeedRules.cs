@@ -4,6 +4,7 @@ using Majik.Core.Cards;
 using Majik.Core.Events;
 using Majik.Core.Game;
 using Majik.Core.Players;
+using Majik.Core.Simulation;
 
 namespace Majik.Core.Keywords;
 
@@ -13,20 +14,20 @@ public static class SpeedRules
     public const string Start = "Start your engines!";
     internal const string MaxSpeed = "Max speed";
     internal const string MaxSpeedPrefix = MaxSpeed + " — ";
-    private sealed class OpponentLosesLife : ICopiableRulesTrigger, IRecordsTriggerFiring
+    private sealed class OpponentLosesLife : IRecordsTriggerFiring
     {
-        private int? _previousTurn;
+        internal int? PreviousTurn { get; set; }
         public Type EventType => typeof(LifeChangedEvent);
         public bool Matches(GameEvent e, ITriggeredAbility ability) =>
             e is LifeChangedEvent change && MatchesLifeLoss(change, ability);
 
         public void Queued(ITriggeredAbility firing)
         {
-            _previousTurn = firing.Controller.LastSpeedTriggerTurn;
+            PreviousTurn = firing.Controller.LastSpeedTriggerTurn;
             firing.Controller.LastSpeedTriggerTurn = firing.Controller.Game!.TurnNumber;
         }
 
-        public void Withdrawn(ITriggeredAbility firing) => firing.Controller.LastSpeedTriggerTurn = _previousTurn;
+        public void Withdrawn(ITriggeredAbility firing) => firing.Controller.LastSpeedTriggerTurn = PreviousTurn;
     }
 
     internal static bool HasStartAbility(Permanent card)
@@ -78,14 +79,23 @@ public static class SpeedRules
     internal static void RegisterTrigger(Player player, GameServices services)
     {
         // A rules source represents this source-less trigger. No card can lose it.
-        var trigger = new TriggeredAbility(
-            source: Start, controller: player,
-            condition: new OpponentLosesLife(),
-            effects: [new IncreaseSpeed()],
-            interveningIfFor: ability => ability.Controller.Speed is > 0 and < 4);
+        var trigger = Build(player);
         // #5823 — a copy of the game makes its own, so this one is not carried into it.
         services.Wiring.Add(trigger);
         services.Triggers.RegisterTriggeredAbility(trigger);
+    }
+
+    internal static TriggeredAbility Build(Player player, TriggerIdentity? restored = null) =>
+        new(restored, Start, player, new OpponentLosesLife(), [new IncreaseSpeed()],
+            interveningIfFor: static ability => ability.Controller.Speed is > 0 and < 4)
+        {
+            Program = TriggerProgram.OfRule(RuleTrigger.IncreaseSpeed),
+        };
+
+    internal static void CopyUndo(TriggeredAbility original, TriggeredAbility restored)
+    {
+        if (original.Condition is OpponentLosesLife before && restored.Condition is OpponentLosesLife after)
+            after.PreviousTurn = before.PreviousTurn;
     }
 
     private sealed class IncreaseSpeed : IEffect
