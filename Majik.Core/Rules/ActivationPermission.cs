@@ -58,7 +58,7 @@ internal static class ActivationPermission
     /// CR 605.3a, 602.2, 113.6 — why <paramref name="player"/> may not begin to activate the mana ability
     /// <paramref name="ability"/> now, or null. The same questions as an activated ability, in the same order:
     /// the source has the ability now, it works from the zone the source is in, and the player is who may
-    /// activate it. A mana ability does not use the stack, so there is no cost-payment step to recheck.
+    /// activate it. It resolves immediately after activation (CR 605.3b).
     /// </summary>
     internal static string? WhyNot(IManaAbility ability, Player player)
     {
@@ -81,8 +81,8 @@ internal static class ActivationPermission
             : $"Only {card.Name}'s owner can activate its ability there (CR 602.2)";
     }
 
-    // CR 305.6 — the ability a basic land type gives is made from the type and attached to no card: the land
-    // has it while it has the type now. Every other mana ability is held by the card it is attached to.
+    // CR 305.6 — a type can give an intrinsic ability through a printed frame or a continuous effect.
+    // Either way the land must still have that type. Other mana abilities must be attached to the card.
     private static bool Has(Card card, IManaAbility ability, Player player) =>
         ability is ManaAbility { GivenBy: { } basic } && card is Permanent land
             && (land.ActiveEffects ?? ContinuousEffectsServiceProvider.Get(player)) is { } layers

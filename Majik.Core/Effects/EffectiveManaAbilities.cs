@@ -153,12 +153,11 @@ public static class EffectiveManaAbilities
     /// <summary>
     /// CR 305.6 — whether <paramref name="permanent"/> has the mana ability of the basic land type
     /// <paramref name="basic"/> now: it is a land that has not lost all abilities and has that type after the
-    /// layers. The one answer for <see cref="ComputeLayered"/>, which lists those abilities, and for the
-    /// permission to activate one (<see cref="Rules.ActivationPermission"/>), which asks it of an ability it is
-    /// handed.
+    /// layers. The type line is settled in layer 4 (CR 613.1d). Read it from the cache here because the
+    /// priority offer asks for each source and a full Compute copies the characteristics even on a cache hit.
     /// </summary>
     internal static bool Gives(Permanent permanent, ContinuousEffectsService layers, CardSubtype basic) =>
-        MayHaveTypeAbilities(permanent, layers.LossOf(permanent)) && layers.Compute(permanent).Subtypes.Contains(basic);
+        MayHaveTypeAbilities(permanent, layers.LossOf(permanent)) && layers.EffectiveSubtypes(permanent).Contains(basic);
 
     // Only lands are subject to the CR 305.6 retyping override. And a permanent that has
     // lost all abilities has no mana ability a land type gives either (CR 613.1f, 613.1d).

@@ -12,8 +12,11 @@ using Majik.Core.Targeting;
 using Majik.Core.Mana;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
+using Majik.Core.Random;
 using Majik.Core.Rules;
 using Majik.Core.Services;
+using Majik.Core.Simulation;
+using Majik.Core.StateMachine;
 using Majik.Core.ValueObjects;
 using Majik.Core.Zones;
 using Majik.TestSupport;
@@ -74,6 +77,9 @@ public sealed class ManaAbilityPermissionInAGameTests(ITestOutputHelper output)
         foreach (var player in game.Players.Where(p => p != game.Alice))
         {
             game.SetTurn(player);
+            // A wrong-seat Altar activation would otherwise have no creatures to choose between.
+            game.Place(player, "Grizzly Bears");
+            game.Place(player, "Hill Giant");
             game.AddMana(player, "1");
             foreach (var source in sources)
             {
@@ -176,18 +182,22 @@ public sealed class ManaAbilityPermissionInAGameTests(ITestOutputHelper output)
     public async Task AnAbilityALandTypeGivesIsHeldOnlyWhileTheLandHasTheType()
     {
         using var game = new TestGame();
-        var held = (Permanent)game.Place(game.Alice, "Wastes");
+        var lands = Enumerable.Range(0, 5).Select(_ => (Permanent)game.Place(game.Alice, "Wastes")).ToArray();
         var gone = (Permanent)game.Place(game.Alice, "Wastes");
         var leyline = game.Enter(game.Alice, "Leyline of the Guildpact");
         IManaAbility Red(Permanent land) => EffectiveManaAbilities.For(land, game.Services.Effects)
             .Single(a => a.ManaGenerated.Equals(ManaCost.Parse("R")));
-        var red = Red(held);
         var redOfTheOther = Red(gone);
-        Assert.Equal(CardSubtypeOf(red), Cards.Types.CardSubtype.Mountain);
+        Assert.Equal(Cards.Types.CardSubtype.Mountain, CardSubtypeOf(redOfTheOther));
 
-        Assert.Null(ActivationPermission.WhyNot(red, game.Alice));
-        Assert.True(await Tap(game, game.Alice, held, red));
-        Assert.Equal(1, game.Alice.ManaPool.Red);
+        foreach (var (land, colour) in lands.Zip("WUBRG"))
+        {
+            var outputMana = ManaCost.Parse(colour.ToString());
+            var ability = EffectiveManaAbilities.For(land, game.Services.Effects).Single(a => a.ManaGenerated.Equals(outputMana));
+            Assert.True(await Tap(game, game.Alice, land, ability));
+        }
+        var pool = game.Alice.ManaPool;
+        Assert.Equal((1, 1, 1, 1, 1), (pool.White, pool.Blue, pool.Black, pool.Red, pool.Green));
 
         game.Leave(leyline, ZoneType.Graveyard);
 
@@ -196,6 +206,56 @@ public sealed class ManaAbilityPermissionInAGameTests(ITestOutputHelper output)
     }
 
     private static Cards.Types.CardSubtype? CardSubtypeOf(IManaAbility ability) => (ability as ManaAbility)?.GivenBy;
+
+    // CR 305.6, 613.1d/f — removing abilities in layer 6 takes even a type's intrinsic ability.
+    [Fact]
+    public async Task LosingAllAbilitiesSuppressesAnIntrinsicAbilityUntilTheEffectEnds()
+    {
+        using var game = new TestGame();
+        var land = (Permanent)game.Place(game.Alice, "Wastes");
+        game.Enter(game.Alice, "Leyline of the Guildpact");
+        var layers = game.Services.Effects;
+        var green = EffectiveManaAbilities.For(land, layers).Single(a => a.ManaGenerated.Green == 1);
+        var loss = AbilityEffects.LoseAll(land);
+        var activator = new ManaAbilityActivator();
+
+        layers.Register(loss);
+        Assert.False(activator.CanActivateManaAbility(green, game.Alice));
+        await Refused(game, game.Alice, land, green);
+        layers.Unregister(loss);
+
+        Assert.True(activator.CanActivateManaAbility(green, game.Alice));
+        Assert.True(await Tap(game, game.Alice, land, green));
+        Assert.Equal(1, game.Alice.ManaPool.Green);
+    }
+
+    // CR 113.6m, 305.6 — both the hand cost and the type are read in the simulated game.
+    [Fact]
+    public async Task AGameForkUsesItsOwnHandAndLandTypes()
+    {
+        using var game = new TestGame();
+        var guide = game.Place(game.Alice, "Simian Spirit Guide", ZoneType.Hand);
+        var land = (Permanent)game.Place(game.Alice, "Wastes");
+        game.Enter(game.Alice, "Leyline of the Guildpact");
+        var fork = SandboxGame.From(game.Players, new GameRandom(6186), _ => new ScriptedAgent { PlainAnswers = true },
+            game.Services.Stack, game.Context().TurnState, game.Services.Cards);
+        var player = fork.State.PlayerFor(game.Alice);
+        var driver = fork.Driver;
+        using var scope = driver.Open();
+        driver.SetPosition(player, 1, StepStateType.PreCombatMain);
+        var copy = (Permanent)fork.State.CardMap[land.InstanceId];
+        var hand = fork.State.CardMap[guide.InstanceId];
+        var red = EffectiveManaAbilities.For(copy, fork.State.Effects).Single(a => a.ManaGenerated.Red == 1);
+
+        Assert.True(await driver.ActAsync(player, new PriorityAction.ActivateManaAbility(hand, ManaOf(hand))));
+        Assert.True(await driver.ActAsync(player, new PriorityAction.ActivateManaAbility(copy, red)));
+        Assert.Equal(2, player.ManaPool.Red);
+        Assert.Equal(ZoneType.Exile, hand.Zone);
+        Assert.True(copy.IsTapped);
+        Assert.Equal(ZoneType.Hand, guide.Zone);
+        Assert.False(land.IsTapped);
+        Assert.Equal(0, game.Alice.ManaPool.Total);
+    }
 
     // CR 305.7 — table 27.
     [Fact]
@@ -243,6 +303,7 @@ public sealed class ManaAbilityPermissionInAGameTests(ITestOutputHelper output)
 
         await Refused(game, game.Bob, tomb, capped);
         Assert.True(await Tap(game, game.Alice, tomb, capped));
+        Assert.Equal(1, game.Alice.ManaPool.Colorless);
         Assert.Equal(1, game.Alice.ManaPool.Total);
     }
 
@@ -336,11 +397,11 @@ public sealed class ManaAbilityPermissionInAGameTests(ITestOutputHelper output)
 
     // The plan's bound: asking costs a list lookup and reference comparisons, and no string unless refused.
     [Theory]
-    [InlineData("Forest", false, 0)]
-    [InlineData("Forest", true, 0)]
-    // Under Leyline of the Guildpact the land's type is computed through the layers (measured: 976 bytes).
-    [InlineData("Wastes", false, 1280)]
-    public void APermittedManaCheckKeepsTheAllocationBound(string name, bool borrowed, int bound)
+    [InlineData("Forest", false)]
+    [InlineData("Forest", true)]
+    // CR 613.1d — a warm check reads the cached type line without copying the full characteristics.
+    [InlineData("Wastes", false)]
+    public void APermittedManaCheckKeepsTheAllocationBound(string name, bool borrowed)
     {
         using var game = new TestGame(carol: new());
         var land = (Permanent)game.Place(game.Alice, name);
@@ -360,7 +421,7 @@ public sealed class ManaAbilityPermissionInAGameTests(ITestOutputHelper output)
             best = Math.Min(best, (GC.GetAllocatedBytesForCurrentThread() - before) / checks);
         }
         output.WriteLine($"{name}{(borrowed ? " (borrowed)" : "")}: {best} bytes/check");
-        Assert.InRange(best, 0, bound);
+        Assert.Equal(0, best);
     }
 
     // CR 605.3a — the refused action is an action that did not happen, and a person is asked again.

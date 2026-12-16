@@ -19,7 +19,7 @@ public class ManaAbility : IManaAbility
     internal bool RequiresAttachment { get; set; }
 
     /// <summary>CR 305.6 — set on the mana ability a basic land type gives (the land's "{T}: Add {G}" for a
-    /// Forest), which is built from the type and never attached as a printed ability is. It is held while the
+    /// Forest), whether attached by a printed frame or synthesized from a layer effect. It is held while the
     /// land has that type now (<see cref="Effects.EffectiveManaAbilities.Gives"/>).</summary>
     internal Cards.Types.CardSubtype? GivenBy { get; init; }
 
