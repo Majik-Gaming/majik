@@ -228,6 +228,19 @@ public sealed class ActivationReplayGames
     }
 
     [Fact]
+    public async Task EquipsBonesplitter()
+    {
+        using var game = Table();
+        var sword = (Permanent)game.Place(game.Alice, "Bonesplitter");
+        var bears = game.Place(game.Alice, "Grizzly Bears");
+        game.AddMana(game.Alice, "C");
+        (await game.ActivateAsync(game.Alice, sword.Abilities.OfType<EquipActivatedAbility>().Single(), bears))
+            .Should().BeTrue();
+        await game.ResolveAsync();
+        sword.AttachedTo.Should().BeSameAs(bears);
+    }
+
+    [Fact]
     public async Task ActivatesAndAssertsOnlyTheCost()
     {
         using var game = Table();

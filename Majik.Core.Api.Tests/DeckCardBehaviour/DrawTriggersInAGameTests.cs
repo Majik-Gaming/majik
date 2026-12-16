@@ -157,7 +157,6 @@ public sealed class DrawTriggersInAGameTests
     [Fact]
     [Validates(Sheoldred, 1)]
     [Validates(Sheoldred, 2)]
-    [Validates(Sheoldred, 3)]
     public async Task SheoldredGainsOnItsControllersDrawAndDrainsOnlyTheOpponentWhoDrew()
     {
         using var game = ThreeSeats(playersGame: true);
@@ -181,6 +180,17 @@ public sealed class DrawTriggersInAGameTests
         Life(game).Should().Be((22, 22, 18), "each draw of the new controller generates its own gain trigger");
         await DrawAsync(game, game.Alice, 1);
         Life(game).Should().Be((20, 22, 18), "the owner is now an opponent");
+    }
+
+    [Fact]
+    [Validates(Sheoldred, 3)]
+    public async Task SheoldredDrainsAnOpponentWhoDraws()
+    {
+        using var game = ThreeSeats(playersGame: true);
+        game.Place(game.Alice, Sheoldred);
+        await DrawAsync(game, game.Bob, 1);
+        game.Bob.LifeTotal.Should().Be(18);
+        game.Carol.LifeTotal.Should().Be(20, "only the player who drew loses life");
     }
 
     [Theory]

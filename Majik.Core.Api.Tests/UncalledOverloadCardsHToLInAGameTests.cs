@@ -697,7 +697,6 @@ public sealed class UncalledOverloadCardsHToLInAGameTests
 
     [Fact]
     [Validates("Lunar Convocation", 1)]
-    [Validates("Lunar Convocation", 2)]
     public async Task LunarConvocation_DrainsIfYouGained_AndMakesABatIfYouAlsoLost()
     {
         using var game = NewGame();
@@ -716,6 +715,21 @@ public sealed class UncalledOverloadCardsHToLInAGameTests
         await game.BeginStepAsync(StepStateType.End);
 
         game.Bob.LifeTotal.Should().Be(18);
+        Count(game.Alice, "Bat").Should().Be(1);
+        ((Permanent)game.Alice.Zones.Battlefield.GetCards().Single(c => c.Name == "Bat"))
+            .HasEffectiveKeyword("Flying").Should().BeTrue();
+    }
+
+    [Fact]
+    [Validates("Lunar Convocation", 2)]
+    public async Task LunarConvocation_MakesAFlyingBat_WhenYouGainedAndLostLife()
+    {
+        using var game = NewGame();
+        Put(game, game.Alice, "Lunar Convocation");
+        await Cast(game, game.Alice, "Chaplain's Blessing", "W");
+        await Cast(game, game.Alice, "Lightning Bolt", "R", game.Alice);
+        await game.BeginStepAsync(StepStateType.End);
+
         Count(game.Alice, "Bat").Should().Be(1);
         ((Permanent)game.Alice.Zones.Battlefield.GetCards().Single(c => c.Name == "Bat"))
             .HasEffectiveKeyword("Flying").Should().BeTrue();

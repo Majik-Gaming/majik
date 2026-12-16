@@ -19,7 +19,7 @@ public static partial class FangOfThePack
         .WithSubtype(CardSubtype.Wolf)
         .WithKeyword("Melee")
         .WithAbility(new TriggeredAbilityDef(new TriggerDef.YourStep(StepStateType.BeginningOfCombat),
-            EffectDef.Grant(new Affected.Target(0), "melee"),
+            EffectDef.Grant(new Affected.Target(0), "Melee"),
             Seq.Of(new TargetSpec(
                 Selector.Permanents(ObjectFilter.Is(CardType.Creature) & ObjectFilter.YouControl), 1, 1,
                 new TargetRules(NotItsSource: true)) { Description = "another target creature you control" })));

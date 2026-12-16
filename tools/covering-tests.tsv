@@ -23,6 +23,11 @@ Majik.Core/CardData/**	Majik.Core.Api.Tests	class	DoneRecords.ConstructedLineGua
 Majik.Core/CardText/**	Majik.Core.Api.Tests	class	DoneRecords.ConstructedLineGuardTests	-	#6312: whole-line readers provide activation obligations
 Majik.Core/Definitions/**	Majik.Core.Api.Tests	class	DoneRecords.ConstructedLineGuardTests	-	#6312: frames must realize their activation obligations
 Majik.Core/Abilities/**	Majik.Core.Api.Tests	class	DoneRecords.ConstructedLineGuardTests	-	#6312: compare the live activation fields
+Majik.Core/Keywords/**	Majik.Core.Api.Tests	class	DoneRecords.ConstructedLineGuardTests	-	#6318: keyword triggers are built and compared here
+Majik.Core/Simulation/TriggerProgram.cs	Majik.Core.Api.Tests	class	DoneRecords.ConstructedLineGuardTests	-	#6318: the typed trigger programs the comparison reads
+Majik.Core/Simulation/TriggerProgram.cs	Majik.Core.Api.Tests	class	DoneRecords.ConstructedTriggerTests	-	#6318: the trigger matcher's deliberate failures
+Majik.Core.Api.Tests/DoneRecords/ConstructedTriggers.cs	Majik.Core.Api.Tests	class	DoneRecords.ConstructedTriggerTests	-	#6318: the trigger matcher's deliberate failures
+Majik.Core/Abilities/EquipActivatedAbility.cs	Majik.Core.Api.Tests	class	DoneRecords.ConstructedTriggerTests	-	#6318: the equip comparison's deliberate failures
 Majik.Core/Costs/**	Majik.Core.Api.Tests	class	DoneRecords.ConstructedLineGuardTests	-	#6312: compare ordered activation costs
 Majik.Core/Targeting/**	Majik.Core.Api.Tests	class	DoneRecords.ConstructedLineGuardTests	-	#6312: compare target requests and links
 Majik.Core/Cards/Card*.cs	Majik.Core.Api.Tests	class	DoneRecords.ConstructedLineGuardTests	-	#6312: inspect the activation on its printed face and in its section
@@ -45,6 +50,7 @@ Majik.Core.Api.Tests/DeckValidation/InstalledActivation.cs	Majik.Core.Api.Tests	
 Majik.TestSupport/ProofCases.cs	Majik.Core.Api.Tests	class	DoneRecords.ActivationReplayTests	-	#6317: the case runner and the harness hook
 Majik.TestSupport/ProofCases.cs	Majik.Core.Api.Tests	class	DoneRecords.ConstructedLineGuardTests	-	#6317: the guard replays named games through the runner
 Majik.TestSupport/ProofCases.cs	Majik.Core.Api.Tests	class	DoneRecords.CardRecordGuardTests	-	#6317: modal claims are replayed through the same runner
+Majik.TestSupport/ModalProofCoverage.cs	Majik.Core.Api.Tests	class	DoneRecords.CardRecordGuardTests	-	#6318: the line claim a replay runs
 Majik.TestSupport/ModalProofReplay.cs	Majik.Core.Api.Tests	class	DoneRecords.CardRecordGuardTests	-	#6317: modal claims are replayed through the same runner
 Majik.TestSupport/TestGame.cs	Majik.Core.Api.Tests	class	DoneRecords.ConstructedLineGuardTests	-	#6317: the harness shows its game to a replay
 Majik.Core.Api.Tests/**/*InAGameTests.cs	Majik.Core.Api.Tests	class	DoneRecords.ConstructedLineGuardTests	-	#6317: a cited game is the evidence for its activation

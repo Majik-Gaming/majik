@@ -230,7 +230,7 @@ public sealed class Fix4699SatyrWayfinderInAGameTests
         }), maxTurns: 1);
 
         t.Problems.Should().BeEmpty();
-        var prompt = t.Prompts.Single(p => p.RevealView is not null);
+        var prompt = t.Prompts.Should().ContainSingle(p => p.RevealView != null).Subject;
         prompt.RevealView!.EligibleInstanceIds.Should().BeEquivalentTo([mountain.InstanceId, swamp.InstanceId]);
         forTheOpponent.Should().Equal("Mountain", "Grizzly Bears", "Swamp", "Shock");
         swamp.Zone.Should().Be(ZoneType.Hand);
