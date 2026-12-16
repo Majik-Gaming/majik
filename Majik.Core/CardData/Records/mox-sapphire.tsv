@@ -1,0 +1,4 @@
+card	line	proved by	text
+Mox Sapphire	hash	e6e3175e799a9ab3	
+Mox Sapphire	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{0} Artifact
+Mox Sapphire	1	family:tap-for-mana(U)	{T}: Add {U}.

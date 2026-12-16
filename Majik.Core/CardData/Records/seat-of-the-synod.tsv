@@ -1,0 +1,4 @@
+card	line	proved by	text
+Seat of the Synod	hash	8f950312bf4ba7c0	
+Seat of the Synod	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Artifact Land
+Seat of the Synod	1	family:tap-for-mana(U)	{T}: Add {U}.

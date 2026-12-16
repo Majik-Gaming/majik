@@ -1,0 +1,4 @@
+card	line	proved by	text
+Troll-Horn Cameo	hash	ff63b8725653ce0b	
+Troll-Horn Cameo	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3} Artifact
+Troll-Horn Cameo	1	family:tap-for-mana(R or G)	{T}: Add {R} or {G}.

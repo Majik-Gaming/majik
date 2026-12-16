@@ -1,0 +1,4 @@
+card	line	proved by	text
+Vault of Whispers	hash	06a5acf1921f3181	
+Vault of Whispers	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Artifact Land
+Vault of Whispers	1	family:tap-for-mana(B)	{T}: Add {B}.

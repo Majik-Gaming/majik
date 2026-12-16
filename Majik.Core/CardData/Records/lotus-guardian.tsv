@@ -1,0 +1,5 @@
+card	line	proved by	text
+Lotus Guardian	hash	1dbf7198c2c81801	
+Lotus Guardian	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{7} Artifact Creature — Dragon 4/4
+Lotus Guardian	1	family:combat-keyword(flying)	Flying
+Lotus Guardian	2	family:tap-for-mana(any color)	{T}: Add one mana of any color.

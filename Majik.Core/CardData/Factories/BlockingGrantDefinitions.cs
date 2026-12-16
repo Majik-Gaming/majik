@@ -49,7 +49,7 @@ public static partial class KembasLegionDefinition
 public static partial class ForiysianTotemDefinition
 {
     public static CardDefinition Definition { get; } = CardDefinition.Artifact("Foriysian Totem", "{3}")
-        .WithAbility(new PrintedTransformCreatureFaces.TapMana(Seq.Of("{R}")))
+        .WithAbility(new TapManaDef(Seq.Of("{R}")))
         .Activated(static cost => cost.Mana("{4}{R}"), static _ => { },
             new EffectDef.AnimateSelf(4, 4, Seq.Of(CardSubtype.Giant), Seq.Of(ManaColor.Red), Seq.Of("Trample"), Seq.Of(CardType.Artifact),
                 ReplaceCreatureSubtypes: true))
