@@ -29,8 +29,8 @@ namespace Majik.Core.CardData.Factories;
 ///   <see cref="Majik.Core.Effects.PtEffects.PumpUntilNextTurnOf"/> with (-2, -1) against
 ///   the first resolved target. The printed duration "until your next turn"
 ///   is modelled precisely (CR 514.2): the effect persists across the
-///   intervening opponent turn(s) and ends at Liliana's controller's NEXT
-///   untap step, not this turn's cleanup. No-resolver / no-effects path:
+///   intervening opponent turn(s) and ends as Liliana's controller's next
+///   turn begins, not in this turn's cleanup. No-resolver / no-effects path:
 ///   legal no-op, loyalty change still applies ("up to one" — CR 700.6).
 /// - <b>-2: Return up to two creature cards from controller's graveyard
 ///   to controller's hand (CR 606 + CR 701.20)</b>: scans controller's
@@ -137,8 +137,8 @@ public static class LilianaTheLastHopeFactory
                 target.ActiveEffects = layers;
             }
             // CR 514.2 — printed duration is "until your next turn": the
-            // controller-keyed expiry primitive (drops at Liliana's controller's
-            // next untap step, NOT this turn's cleanup).
+            // controller-keyed expiry primitive (drops as Liliana's controller's
+            // next turn begins, NOT in this turn's cleanup).
             var controller = abilitySource.Controller ?? owner;
             layers.Register(PtEffects.PumpUntilNextTurnOf(
                 target, Plus1PowerDelta, Plus1ToughnessDelta, controller));

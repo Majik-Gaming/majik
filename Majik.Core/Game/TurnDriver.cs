@@ -408,6 +408,8 @@ public sealed class TurnDriver
         activePlayer.Game?.ForgetUnreferencedObjects();
 
         activePlayer.Game?.ExpireGoads(activePlayer);
+        // CR 611.2a — "until your next turn" ends before that turn is observed or untaps.
+        _continuousEffects?.BeginTurn(activePlayer, turnNumber);
         _eventBus?.Publish(new Majik.Core.Events.TurnStartedEvent(activePlayer, turnNumber));
 
         // CR 305.2 — land drops reset at turn start.
@@ -512,7 +514,7 @@ public sealed class TurnDriver
     internal void TurnOfAPlayerWhoLeftWouldBegin(Player player, int turnNumber)
     {
         player.Game?.ExpireGoads(player);
-        _continuousEffects?.ExpireAtControllersNextUntap(player, turnNumber);
+        _continuousEffects?.ExpireAtControllersNextTurnStart(player, turnNumber);
         // CR 720.1 — nor is that turn controlled by anyone.
         _controlRegistry?.PlayerLeft(player);
         // CR 800.4a — and that player's next untap step never comes.
@@ -545,16 +547,6 @@ public sealed class TurnDriver
         CheckDayNightUntapTransition();
 
         await UntapStep(activePlayer, ct).ConfigureAwait(false);
-
-        // CR 514.2 — "until your next turn" continuous effects whose controller
-        // is the active player end now that this player's turn has begun. The
-        // sweep skips effects created on THIS turn number (their controller's
-        // untap already elapsed when they were registered), so an effect made
-        // during the controller's own turn correctly persists across the
-        // intervening opponent turn(s) and drops only at the controller's NEXT
-        // untap. (Differs from the end-of-turn sweep, which would drop them a
-        // full turn early.)
-        _continuousEffects?.ExpireAtControllersNextUntap(activePlayer, turnNumber);
 
         SetPhase(StepStateType.Upkeep);
         await RemoveSuspendTimeCountersAsync(activePlayer, ct);
