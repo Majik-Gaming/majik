@@ -1,0 +1,5 @@
+card	line	proved by	text
+Air Response Unit	hash	9595f60193418eaf	
+Air Response Unit	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Artifact — Vehicle 3/3
+Air Response Unit	1	family:combat-keyword(flying;vigilance)	Flying, vigilance
+Air Response Unit	2	family:crew(1)	Crew 1

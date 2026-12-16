@@ -1,0 +1,5 @@
+card	line	proved by	text
+Thundersteel Colossus	hash	dbece8329da41958	
+Thundersteel Colossus	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{7} Artifact — Vehicle 7/7
+Thundersteel Colossus	1	family:combat-keyword(trample;haste)	Trample, haste
+Thundersteel Colossus	2	family:crew(2)	Crew 2
