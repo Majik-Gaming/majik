@@ -1,0 +1,5 @@
+card	line	proved by	text
+Belbe's Percher	hash	07112b3300e2b66f	
+Belbe's Percher	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Creature — Bird 2/2
+Belbe's Percher	1	family:combat-keyword(flying)	Flying
+Belbe's Percher	2	family:blocking-restriction(block-only-flyers)	This creature can block only creatures with flying.

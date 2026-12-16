@@ -1,0 +1,5 @@
+card	line	proved by	text
+Cloud Pirates	hash	6764da94f0c3d765	
+Cloud Pirates	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{U} Creature — Human Pirate 1/1
+Cloud Pirates	1	family:combat-keyword(flying)	Flying
+Cloud Pirates	2	family:blocking-restriction(block-only-flyers)	This creature can block only creatures with flying.
