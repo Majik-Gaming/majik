@@ -30,6 +30,7 @@ public sealed class ReplacementBus
     /// shields reach depth two. An unexpectedly deep chain faults the game before the process overflows.</summary>
     private const int MaxNestedReplacements = 64;
 
+    [Simulation.NotCopied(Simulation.CopyRule.Transient, "Counts the calls on this thread's stack; a copy starts with none running (CR 614.5).")]
     private int _replacing;
 
     private readonly List<object> _effects = new();
