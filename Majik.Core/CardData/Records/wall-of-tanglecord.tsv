@@ -1,0 +1,5 @@
+card	line	proved by	text
+Wall of Tanglecord	hash	5555c289962a59bf	
+Wall of Tanglecord	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2} Artifact Creature — Wall 0/6
+Wall of Tanglecord	1	family:combat-keyword(defender)	Defender
+Wall of Tanglecord	2	family:self-keyword-grant({G};Reach)	{G}: This creature gains reach until end of turn.

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Malachite Golem	hash	5c91dd9b2721021e	
+Malachite Golem	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{6} Artifact Creature — Golem 5/3
+Malachite Golem	1	family:self-keyword-grant({1}{G};Trample)	{1}{G}: This creature gains trample until end of turn.

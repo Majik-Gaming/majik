@@ -1,13 +1,15 @@
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
+using Majik.Core.CardText.Families;
 using Majik.Core.Events;
 using Majik.Core.Players;
 using Majik.Core.Targeting;
 
 namespace Majik.Core.CardData.Factories;
 
-/// <summary>Boros Reckoner, a 3/3 Minotaur Wizard with first strike and a damage-received trigger.</summary>
+/// <summary>Boros Reckoner, a 3/3 Minotaur Wizard: "{R/W}: This creature gains first strike until end of turn." (CR 702.7, 611.2c)
+/// and a damage-received trigger. It has no first strike of its own.</summary>
 [CardName("Boros Reckoner")]
 public static class BorosReckonerFactory
 {
@@ -27,7 +29,7 @@ public static class BorosReckonerFactory
             subtypes: new[] { CardSubtype.Minotaur, CardSubtype.Wizard });
         card.SetOwner(owner);
         card.SetController(owner);
-        card.AddAbility(new KeywordAbility("First strike", source: card, controller: owner));
+        card.AddAbility(SelfKeywordGrantFamily.Printed(card, owner, "{R/W}", "First strike", "This creature"));
 
         var trigger = new BorosReckonerTrigger(card, owner);
         card.AddAbility(trigger);

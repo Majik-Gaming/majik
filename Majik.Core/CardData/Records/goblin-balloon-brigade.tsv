@@ -1,0 +1,4 @@
+card	line	proved by	text
+Goblin Balloon Brigade	hash	7dd65c8113d2715d	
+Goblin Balloon Brigade	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{R} Creature — Goblin Warrior 1/1
+Goblin Balloon Brigade	1	family:self-keyword-grant({R};Flying)	{R}: This creature gains flying until end of turn.

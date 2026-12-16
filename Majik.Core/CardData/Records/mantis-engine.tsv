@@ -1,0 +1,5 @@
+card	line	proved by	text
+Mantis Engine	hash	c3b91c37ac4b6249	
+Mantis Engine	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5} Artifact Creature — Insect 3/3
+Mantis Engine	1	family:self-keyword-grant({2};Flying)	{2}: This creature gains flying until end of turn.
+Mantis Engine	2	family:self-keyword-grant({2};First strike)	{2}: This creature gains first strike until end of turn.

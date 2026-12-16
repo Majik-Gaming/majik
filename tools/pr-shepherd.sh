@@ -38,8 +38,12 @@
 # commented on, red or not. A green one (every check on the head concluded as
 # success, neutral or skipped, build-test and dco among them) that GitHub reports
 # as mergeable with main gets READY once per head commit, unless it has the label
-# "needs-agent" (an agent has it) or a review has started; the label "hold" does
+# "needs-agent" (an agent has it) or a review is live; the label "hold" does
 # not hide a draft (a draft is never refreshed, so "hold" changes nothing on it).
+# Returning a pull request to draft ends its earlier review (#6214). The next
+# green head is READY like any other draft, including after a hold or an approval
+# for an older head. The poll reads the newest conversion to draft with the open
+# list (no extra call).
 # When required checks passed on the current head but it conflicts with main,
 # WAKE asks its builder to refresh on the first such pass, once per head (majik.project#214).
 # When only client-contract is red the session is woken to read its log. Every open
@@ -60,7 +64,8 @@
 # so that the session starts the other provider's reviewer. The open-list query carries the inputs for READY, so
 # there is no extra query. If the comment history is longer than the poll reads
 # and holds no review start, the answer is WAITING (an event WAKE): check the older
-# comments for a review start before assigning a reviewer.
+# comments for a review start before assigning a reviewer. When the oldest comment
+# read predates the last conversion to draft, older ones cannot hold a live start.
 # "Once for each head" lives in the state file. A lost state file can repeat one
 # READY for a head the session has not answered yet (a draft; a pull request out
 # of draft that has neither "hold" nor a review start); it never makes the shepherd
@@ -260,8 +265,8 @@
 # (seen held), over:<pr> (reported merged or closed), open:<pr> (seen open
 # again), ready:<pr>:<sha>, contract:<pr>:<sha> and draft-conflict:<pr>:<sha>
 # (reported), watch:limit-since, watch:limit-until and watch:limit-over (a pause: when it
-# began, when the next read is allowed, when reads worked again) and reviewed:<pr> (a
-# review start comment was seen), enqueued:<pr>:<sha>
+# began, when the next read is allowed, when reads worked again), review-started:<pr>
+# (the review comment's creation time), reviewed:<pr> (legacy observation time), enqueued:<pr>:<sha>
 # and approval-note:<reason>:<pr>:<sha> (an approved head enqueued, or said not to be)
 # are kept for good; try:approve:<pr>:<sha> counts the failed merge calls; resume:<kind>:<pr>:<sha> takes back a try. A lost state file repeats
 # at most one READY for a head nobody has answered (see the Reviewers paragraph).
@@ -442,7 +447,7 @@ state_prune() {
     local cutoff quiet tmp=$STATE.$$
     cutoff=$(($(now) - KEEP_STATE))
     quiet=$(($(now) - KEEP_QUIET))
-    awk -v cutoff="$cutoff" -v quiet="$quiet" '$1 ~ /^(track|over|open|ready|contract|draft-conflict|quiet|held|watch|reviewed|review-unknown|enqueued|approval-note|try:approve):/ || $2 + 0 >= ($1 ~ /^(needs|cleared):/ ? quiet : cutoff)' "$STATE" >"$tmp" && mv "$tmp" "$STATE"
+    awk -v cutoff="$cutoff" -v quiet="$quiet" '$1 ~ /^(track|over|open|ready|contract|draft-conflict|quiet|held|watch|review-started|reviewed|review-unknown|enqueued|approval-note|try:approve):/ || $2 + 0 >= ($1 ~ /^(needs|cleared):/ ? quiet : cutoff)' "$STATE" >"$tmp" && mv "$tmp" "$STATE"
 }
 
 # ---- events, processes --------------------------------------------------------
@@ -600,7 +605,7 @@ read_wake_file() {
 # separated by US (\x1f); SHEPHERD_NAMED holds the --wake-on-merge numbers, and
 # the GONE line of one that is not in the answer ends in "named" instead of auto:
 #   PR number state detail action head-sha why auto
-#   REC key            a fact to put in the state file (when this is no dry run)
+#   REC key [epoch]    a fact to put in the state file (when this is no dry run)
 #   TRACK key          a tracking fact to save before writes can be refused
 #   SNAP number hold-hash comment-hash     guards for newly owed writes
 #   OWED number kind reason                replay only if the reason is "-"
@@ -887,12 +892,23 @@ for pr in (node for page in prs for node in page['nodes']):
     mergeability_unknown = not (mergeable or conflicting)
     commit = pr['commits']['nodes'][0]['commit'] if pr['commits']['nodes'] else None
     comments = '\n'.join(c['body'] for c in pr['comments']['nodes'])
-    # A review has started: seen once, remembered when the comment leaves the page.
-    reviewed = 'reviewed:%d' % num in state
-    if not reviewed and any(c['body'].lstrip().startswith(review_marker) for c in pr['comments']['nodes']):
-        out('REC', 'reviewed:%d' % num)
-        reviewed = True
-    review_unknown = not reviewed and pr['comments']['pageInfo']['hasPreviousPage']
+    # A conversion back to draft ends the review (#6214). Record the comment's
+    # creation time so a delayed poll cannot put an older review after the conversion.
+    # Treat a tie as potentially live since GitHub timestamps resolve to seconds.
+    drafted_at = max((epoch(n['createdAt']) for n in pr['drafted']['nodes']), default=0)
+    review_key = 'review-started:%d' % num
+    recorded_at = max(state.get(review_key, [0]))
+    visible_at = max((epoch(c['createdAt']) for c in pr['comments']['nodes']
+                      if c['body'].lstrip().startswith(review_marker)), default=0)
+    if visible_at > recorded_at:
+        out('REC', review_key, visible_at)
+    # The old state format only recorded when the watcher observed the comment.
+    started_at = max(recorded_at, visible_at) or max(state.get('reviewed:%d' % num, [0]))
+    reviewed = started_at > 0 and started_at >= drafted_at
+    # If the oldest visible comment predates the conversion, so do the unread ones.
+    oldest = min((epoch(c['createdAt']) for c in pr['comments']['nodes']), default=None)
+    review_unknown = (not reviewed and pr['comments']['pageInfo']['hasPreviousPage']
+                      and not (oldest is not None and oldest < drafted_at))
     if loop and not held and needs_label not in labels and not pr['isDraft'] and (
             queue is None or queue['state'] == 'UNMERGEABLE'):
         out('LIVE', num, sha)
@@ -1878,6 +1894,9 @@ pass() {
                 timelineItems(last: 1, itemTypes: [ADDED_TO_MERGE_QUEUE_EVENT, REMOVED_FROM_MERGE_QUEUE_EVENT]) {
                   nodes { __typename ... on RemovedFromMergeQueueEvent { reason createdAt } }
                 }
+                drafted: timelineItems(last: 1, itemTypes: [CONVERT_TO_DRAFT_EVENT]) {
+                  nodes { ... on ConvertToDraftEvent { createdAt } }
+                }
                 labelled: timelineItems(last: 20, itemTypes: [LABELED_EVENT]) {
                   nodes { ... on LabeledEvent { id createdAt label { name } } }
                 }
@@ -1982,7 +2001,7 @@ pass() {
 
     while IFS=$us read -r tag number STATE_WORD detail action sha why auto; do
         if [[ $tag == REC ]]; then
-            state_put "$number"
+            state_put_at "$number" "${STATE_WORD:-$(now)}"
             continue
         fi
         [[ $tag == PR ]] || continue

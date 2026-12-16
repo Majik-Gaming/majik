@@ -1,0 +1,4 @@
+card	line	proved by	text
+Moorland Inquisitor	hash	f56535c81fcb8aaf	
+Moorland Inquisitor	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Creature — Human Soldier 2/2
+Moorland Inquisitor	1	family:self-keyword-grant({2}{W};First strike)	{2}{W}: This creature gains first strike until end of turn.

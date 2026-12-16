@@ -1,0 +1,4 @@
+card	line	proved by	text
+Manta Riders	hash	031a0dff6868588d	
+Manta Riders	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{U} Creature — Merfolk 1/1
+Manta Riders	1	family:self-keyword-grant({U};Flying)	{U}: This creature gains flying until end of turn.

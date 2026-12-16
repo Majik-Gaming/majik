@@ -1,0 +1,5 @@
+card	line	proved by	text
+Cloudheath Drake	hash	5ee28a044928bc05	
+Cloudheath Drake	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{U} Artifact Creature — Drake 3/3
+Cloudheath Drake	1	family:combat-keyword(flying)	Flying
+Cloudheath Drake	2	family:self-keyword-grant({1}{W};Vigilance)	{1}{W}: This creature gains vigilance until end of turn.

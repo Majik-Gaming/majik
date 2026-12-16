@@ -1,0 +1,5 @@
+card	line	proved by	text
+Senate Courier	hash	fa30456bf5d75d71	
+Senate Courier	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Creature — Bird 1/4
+Senate Courier	1	family:combat-keyword(flying)	Flying
+Senate Courier	2	family:self-keyword-grant({1}{W};Vigilance)	{1}{W}: This creature gains vigilance until end of turn.
