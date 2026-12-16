@@ -28,6 +28,11 @@ public sealed class StaticCombatRestrictionInAGameTests
 {
     public static readonly IReadOnlyDictionary<string, string> NotYet = new Dictionary<string, string>();
 
+    internal static bool Plays(CardEntity card, Majik.Core.CardText.PrintedLine line) =>
+        !line.Text.StartsWith("Enchanted creature ", StringComparison.Ordinal)
+        && !line.Text.StartsWith("Equipped creature ", StringComparison.Ordinal)
+        || AttachedCombatRestrictionInAGameTests.IsProvedHere(card.Name);
+
     public static TheoryData<string, string, string, bool?> Readings => new()
     {
         { "Bedlam", "Grizzly Bears", "Grizzly Bears", null },

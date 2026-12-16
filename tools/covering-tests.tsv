@@ -137,7 +137,6 @@ Majik.Core.Tests/CardData/build-time-service-captures.tsv	Majik.Core.Tests	class
 Majik.Core.Tests/Definitions/Cases/*Departure*.cs	Majik.Core.Tests	class	Definitions.CopiedFactoryDepartureTriggersGuardTests	8.328	#6085: named and line departure expectations in the factory copy sweep
 Majik.Core.Tests/Definitions/Cases/*Departure*.cs	Majik.Core.Tests	class	Definitions.DepartureCaseTests	0.049	#6085: case discovery, text and resolution failures
 Majik.Core.Tests/Definitions/Cases/*Departure*.cs	Majik.Core.Tests	class	Definitions.DefinitionFrameCaseTests	-	#6085: independent expectations in case source files
-Majik.Core.Tests/Definitions/Cases/Frames/RuleEffectsCases.cs	Majik.Core.Tests	class	Definitions.DefinitionFrameCaseTests	-	#6278: static combat rule frame cases
 Majik.Core.Tests/Definitions/Cases/DefinitionCases.cs	Majik.Core.Tests	class	Definitions.DefinitionCaseRegistryTests	-	#6085: record discovery and shared case instantiation
 Majik.Core.Tests/Definitions/Cases/DefinitionCases.cs	Majik.Core.Tests	class	Definitions.DepartureCaseTests	0.049	#6085: departure discovery and shared case instantiation
 Majik.Core.Tests/Definitions/CopiedFactoryDepartureTriggersGuardTests.cs	Majik.Core.Tests	class	Definitions.CopiedFactoryDepartureTriggersGuardTests	8.328	#6085: factory departure guard
@@ -204,10 +203,20 @@ Majik.Core/CardText/Families/**	Majik.Core.Api.Tests	class	Families.ReaderGuardT
 Majik.Core/CardText/Families/**	Majik.Core.Tests	class	Multiplayer.DesignationWriterGuardTests	2.192	#6049: a family file matched a designation writer (2.2 s)
 Majik.Core/CardText/Families/StaticCombatRestrictionFamily.cs	Majik.Core.Api.Tests	class	Families.StaticCombatRestrictionInAGameTests	-	#6246: live static combat restrictions in games
 Majik.Core/CardText/Families/StaticCombatRestrictionFamily.cs	Majik.Core.Api.Tests	class	Families.StaticCombatRestrictionProofTests	-	#6246: whole-line restriction proofs and negative cases
+Majik.Core/CardText/Families/StaticCombatRestrictionFamily.cs	Majik.Core.Api.Tests	class	Families.AttachedCombatRestrictionInAGameTests	-	#6247: attached restrictions in both card build routes
+Majik.Core/CardText/Families/StaticCombatRestrictionFamily.cs	Majik.Core.Api.Tests	class	Families.AttachedRestrictionDeparturesInAGameTests	-	#6247: requirements, the middle of combat, host changes and departures
+Majik.Core/CardText/Families/EnchantCreatureFamily.cs	Majik.Core.Api.Tests	class	Families.AttachedCombatRestrictionInAGameTests	-	#6247: exact enchant reading, installed abilities and casting
+Majik.Core/CardText/Families/EnchantCreatureFamily.cs	Majik.Core.Tests	class	CardData.PrintedKeywordsGuardTests	-	#6247: a generated Aura installs the exact printed marker
+Majik.Core/CardText/Families/EnchantCreatureFamily.cs	Majik.Core.Tests	class	CardData.AuraEnchantGuardTests	-	#6247: every Aura without a complete proof remains refused
+Majik.Core.Tests/Definitions/Cases/Frames/RuleEffectsCases.cs	Majik.Core.Tests	class	Definitions.DefinitionFrameBuildGuardTests	-	#6247: materialize the enchant marker and attached pair frame
+Majik.Core.Tests/Definitions/Cases/Frames/RuleEffectsCases.cs	Majik.Core.Tests	class	Definitions.CopiedDefinitionCardsGuardTests	-	#6247: copy the enchant marker and attached pair frame
+Majik.Core/CardData/SpellDefinitionResolverFactory.cs	Majik.Core.Api.Tests	class	Families.AttachedCombatRestrictionInAGameTests	-	#6247: a generated Aura casts with its enchant target
+Majik.Core/CardData/SpellDefinitionResolverFactory.cs	Majik.Core.Api.Tests	class	Families.AttachedRestrictionReplayTests	-	#6247: replay the Aura cast and attachment move
 Majik.Core/Effects/ContinuousEffectsService.cs	Majik.Core.Api.Tests	class	Families.BlockingPairAllocationTests	-	#6246: zero per-pair allocation through declaration filters
 Majik.Core/Effects/ContinuousEffectsService.cs	Majik.Core.Api.Tests	class	Families.StaticCombatRestrictionSourceTests	-	#6246: the index of plain rules agrees with the registered effects
 Majik.Core/CardText/Families/StaticCombatRestrictionFamily.cs	Majik.Core.Api.Tests	class	Families.StaticCombatRestrictionSourceTests	-	#6246: sources that leave, return, are copied or change control
 Majik.Core/Counters/CounterCollection.cs	Majik.Core.Tests	class	Counters.CounterCollectionTests	-	#6246: live counter reads through declaration filters
+Majik.Core.Tests/Definitions/Cases/Frames/RuleEffectsCases.cs	Majik.Core.Tests	class	Definitions.DefinitionFrameCaseTests	-	#6278: static combat rule frame cases
 Majik.Core/CardText/Families/BloodthirstKeywordFamily.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.EntersWithCountersGuardTests	31.454	#6149: enters-with-counters lines and saved-game replay
 Majik.Core/CardText/Families/BloodthirstKeywordFamily.cs	Majik.Core.Api.Tests	class	Families.BloodthirstLinesInAGameTests	0.119	#6149: Bloodthirst lines proved in a game
 Majik.Core/CardText/Families/BloodthirstKeywordFamily.cs	Majik.Core.Api.Tests	class	Families.BloodthirstProofTests	0.895	#6149: Bloodthirst lines proved in a game

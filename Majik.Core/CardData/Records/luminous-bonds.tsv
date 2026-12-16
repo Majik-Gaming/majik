@@ -1,0 +1,5 @@
+card	line	proved by	text
+Luminous Bonds	hash	d87082526a62ebc4	
+Luminous Bonds	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Enchantment — Aura
+Luminous Bonds	1	family:enchant-creature(creature)	Enchant creature
+Luminous Bonds	2	family:static-combat-restriction(Enchanted creature;attack or block)	Enchanted creature can't attack or block.
