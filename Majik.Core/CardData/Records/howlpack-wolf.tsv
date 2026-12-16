@@ -1,0 +1,4 @@
+card	line	proved by	text
+Howlpack Wolf	hash	9963b57042651f03	
+Howlpack Wolf	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Creature — Wolf 3/3
+Howlpack Wolf	1	family:conditional-combat-restriction(block-unless;you control another Wolf or Werewolf)	This creature can't block unless you control another Wolf or Werewolf.

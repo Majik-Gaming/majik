@@ -1,0 +1,206 @@
+using System.Globalization;
+using Majik.Core.Abilities;
+using Majik.Core.Api.Tests.DeckValidation;
+using Majik.Core.Api.Tests.Families;
+using Majik.Core.CardData;
+using Majik.Core.CardText;
+using Majik.Core.Cards;
+using Majik.Core.Definitions;
+using Majik.Core.Effects;
+using Majik.Core.Layers;
+
+namespace Majik.Core.Api.Tests.DoneRecords;
+
+/// <summary>Joins claims about printed occurrences to operations retained by a named deck build.</summary>
+internal static class ConstructedLines
+{
+    private static readonly ILookup<string, WholeLineFamily> CitationReaders = FamilyRegistry.LineFamilies
+        .SelectMany(family => family.CitationNames.Select(name => (name, family)))
+        .ToLookup(entry => entry.name, entry => entry.family, StringComparer.Ordinal);
+
+    private static readonly Lazy<HashSet<string>> Generated = new(() => typeof(CardDefinition).Assembly.GetTypes()
+        .Select(DefinitionGenerator.CardOfGenerated).OfType<string>().ToHashSet(StringComparer.Ordinal));
+
+    internal static string Route(ICard card, CardEntity canonical) =>
+        ConstructionAudit.Current?.RouteOf(card) is "definition"
+            ? Generated.Value.Contains(canonical.Name) ? "generated definition" : "hand-authored definition"
+            : ConstructionAudit.Current?.RouteOf(card) ?? "unobserved build";
+
+    internal static IReadOnlyList<string> Check(CardEntity row, Card card, CardRecord record,
+        IReadOnlyList<ActivatedAbility>? retained = null, CardEntity? canonical = null,
+        Action<PrintedLine, CardRecordLine, int>? compared = null)
+    {
+        var problems = new List<string>();
+        var lines = PrintedLines.Of(row);
+        var route = Route(card, canonical ?? row);
+        if (record.Card != row.Name || record.TextHash != CardRecords.TextHash(row))
+            Report(lines[0], "", "record name or printed hash is stale");
+
+        foreach (var unexpected in record.Lines.Where(line => line.Line < 0 || line.Line >= lines.Count))
+            problems.Add($"{row.Name} ({route}) line {unexpected.Line} [{unexpected.Text}]: unexpected record row");
+        foreach (var extra in record.Lines.Skip(lines.Count).Where(line => line.Line >= 0 && line.Line < lines.Count))
+            Report(lines[extra.Line], "", "duplicate record row");
+
+        Dictionary<ActivationSlot, Queue<ActivatedAbility>>? installed = null;
+        Dictionary<(WholeLineFamily Family, string Text, LineSection Section, string Citation), ClaimProjection>? projections = null;
+        var paragraphs = new int[row.Faces.Count + 1];
+        for (var position = 0; position < lines.Count; position++)
+        {
+            var line = lines[position];
+            var face = FaceOf(row, line.Face);
+            var paragraph = new FaceParagraph(position == 0 || face < 0 ? 0 : ++paragraphs[face], line.Text);
+            if (position >= record.Lines.Count || record.Lines[position] is not { IsProved: true } claim
+                || claim.Line != line.Number || claim.Text != line.RecordText)
+            {
+                Report(line, "", "expected one matching, proved record row in printed order");
+                continue;
+            }
+            if (position == 0) continue;
+            IReadOnlyList<ActivatedAbilityDef>? proved = null;
+            foreach (var citation in claim.ProvedBy)
+            {
+                if (!citation.StartsWith(CardRecords.FamilyProofPrefix, StringComparison.Ordinal)) continue;
+                var open = citation.IndexOf('(');
+                var readers = open > CardRecords.FamilyProofPrefix.Length
+                    ? CitationReaders[citation[CardRecords.FamilyProofPrefix.Length..open]] : [];
+                var matched = false;
+                foreach (var family in readers)
+                {
+                    // A reader resolves wording. Each occurrence still consumes
+                    // its own operation, even when its reading can be reused.
+                    projections ??= [];
+                    var key = (family, claim.Text, line.Section, citation);
+                    if (!projections.TryGetValue(key, out var projection))
+                    {
+                        projection = ReadClaim(family, row, line, claim.Text, citation);
+                        projections.Add(key, projection);
+                    }
+                    if (!projection.Exact) continue;
+                    matched = true;
+                    if (projection.Activations is not { } activations)
+                    {
+                        Report(line, citation, "the activation reading does not round trip");
+                        continue;
+                    }
+                    if (activations.Length == 0) continue;
+                    if (proved is not null)
+                    {
+                        if (!proved.SequenceEqual(activations))
+                            Report(line, citation, "the proofs describe different operations for one occurrence");
+                        continue;
+                    }
+                    proved = activations;
+                    installed ??= Index(card, retained);
+                    for (var i = 0; i < activations.Length; i++)
+                    {
+                        var expected = activations[i];
+                        if (Match(installed, face, paragraph, line.Section, expected) is { } difference)
+                            Report(line, citation, $"activation {i + 1}: {difference}; expected {expected}");
+                    }
+                }
+                if (!matched) Report(line, citation, "citation does not read this printed occurrence");
+            }
+            compared?.Invoke(line, claim, proved?.Count ?? 0);
+        }
+        return problems;
+
+        void Report(PrintedLine line, string citation, string detail) =>
+            problems.Add($"{row.Name} ({route}, face {line.Face ?? row.Name}, {line.Section}) " +
+                $"line {line.Number} [{line.RecordText}] {citation}: {detail}");
+    }
+
+    private static ClaimProjection ReadClaim(WholeLineFamily family, CardEntity row, PrintedLine line, string text, string citation)
+    {
+        if (family.Read(row, text) is not { } reading || family.Cite(reading) != citation) return default;
+        var (abilities, _) = DefinitionGenerator.DefineReading(row, line, family, reading);
+        if (abilities.Count == 0) return new(true, []);
+        var activations = abilities.Select(ActivationOf).OfType<ActivatedAbilityDef>().ToArray();
+        return activations.Length == 0 || family.Uncite(citation, row) == reading && family.TryRender(reading) == text
+            ? new(true, activations)
+            : new(true, null);
+    }
+
+    private readonly record struct ClaimProjection(bool Exact, ActivatedAbilityDef[]? Activations);
+
+    private static int FaceOf(CardEntity row, string? face)
+    {
+        if (face is null) return 0;
+        for (var i = 0; i < row.Faces.Count; i++)
+            if (row.Faces[i].Name == face) return i;
+        return -1;
+    }
+
+    internal static string? Match(Dictionary<ActivationSlot, Queue<ActivatedAbility>> installed,
+        int face, FaceParagraph paragraph, LineSection section, ActivatedAbilityDef expected)
+    {
+        SectionGate? gate;
+        switch (section.Kind)
+        {
+            case SectionKind.None:
+                gate = null;
+                break;
+            case SectionKind.ClassLevel when int.TryParse(section.Label, CultureInfo.InvariantCulture, out var level):
+                gate = SectionGate.AtLevel(level);
+                break;
+            case SectionKind.Case when section.Label == "Solved":
+                gate = SectionGate.WhileSolved;
+                break;
+            default:
+                return $"no activation registration can establish the {section} gate";
+        }
+        var key = new ActivationSlot(face, gate, paragraph, Semantic(expected));
+        var found = Consume(installed, key, out var difference)
+            || Consume(installed, key with { Paragraph = null }, out difference, difference);
+        return found ? null : difference ?? "missing installed occurrence";
+    }
+
+    private static ActivatedAbilityDef? ActivationOf(AbilityDef ability) => ability switch
+    {
+        ActivatedAbilityDef activation => activation,
+        MaxSpeedDef { Ability: ActivatedAbilityDef activation } => activation with { MaxSpeed = true },
+        _ => null,
+    };
+
+    private static ActivatedAbilityDef Semantic(ActivatedAbilityDef definition) =>
+        definition.SourceParagraph is null ? definition : definition with { SourceParagraph = null };
+
+    internal readonly record struct ActivationSlot(int Face, SectionGate? Gate, FaceParagraph? Paragraph, ActivatedAbilityDef Operation);
+
+    internal static Dictionary<ActivationSlot, Queue<ActivatedAbility>> Index(Card card, IReadOnlyList<ActivatedAbility>? retained = null)
+    {
+        var slots = new Dictionary<ActivationSlot, Queue<ActivatedAbility>>();
+        var seen = new HashSet<IAbility>(ReferenceEqualityComparer.Instance);
+        foreach (var registration in (IReadOnlyList<IAbility>?)retained ?? card.AbilitiesOfEveryFace)
+        {
+            var grant = registration as ConditionalSelfGrant;
+            var ability = (grant?.Ability ?? registration) as ActivatedAbility;
+            if (ability is null || !ReferenceEquals(ability.Source, card) || !ReferenceEquals(ability.Controller, card.Owner)
+                || ability.GrantedFrom is not null || ability.ActivatedFromId is not null
+                || !seen.Add(ability) || ability.RequiresAttachment != (grant is not null)
+                || InstalledActivation.DefinitionOf(ability) is not { } operation) continue;
+            if (grant is not null && !Keywords.SpeedRules.IsMaxSpeedGrant(grant)) continue;
+            if (grant is not null && !operation.MaxSpeed) operation = operation with { MaxSpeed = true };
+            if (operation.MaxSpeed != (grant is not null)) continue;
+            var face = card.OnPrintedFace(registration, 1, out var paragraph) ? 1 : 0;
+            if (face == 0) card.OnPrintedFace(registration, 0, out paragraph);
+            var slot = new ActivationSlot(face, card.PrintedSectionGate(registration), paragraph, Semantic(operation));
+            if (!slots.TryGetValue(slot, out var entries))
+                slots.Add(slot, entries = new Queue<ActivatedAbility>());
+            entries.Enqueue(ability);
+        }
+        return slots;
+    }
+
+    private static bool Consume(Dictionary<ActivationSlot, Queue<ActivatedAbility>> installed,
+        ActivationSlot key, out string? difference, string? prior = null)
+    {
+        difference = prior;
+        if (!installed.TryGetValue(key, out var entries)) return false;
+        while (entries.TryDequeue(out var live))
+        {
+            difference = InstalledActivation.Difference(key.Operation, live);
+            if (difference is null) return true;
+        }
+        return false;
+    }
+}

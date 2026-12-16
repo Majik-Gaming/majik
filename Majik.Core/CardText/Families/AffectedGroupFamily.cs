@@ -432,7 +432,7 @@ public sealed class AffectedGroupFamily : INodeFamily<Affected.Each>
                 case ObjectFilter.HasCardSubtype or ObjectFilter.Or when types is null && Alternatives(term).All(a => a is ObjectFilter.HasCardSubtype):
                     types = [.. Alternatives(term).Select(a => ((ObjectFilter.HasCardSubtype)a).Subtype)];
                     break;
-                case ObjectFilter.WithCounters c when whole && (c.Kind is null || c.Kind == CounterType.PlusOnePlusOne
+                case ObjectFilter.WithCounters c when whole && c.AtLeast == 1 && (c.Kind is null || c.Kind == CounterType.PlusOnePlusOne
                     || declaration && c.Kind == CounterType.MinusOneMinusOne):
                     Fill(ref qualifier, CounterWords(c.Kind, each)); break;
                 case ObjectFilter.PowerCompared p when whole: Fill(ref qualifier, $"with power {p.Value} or {(p.AtLeast ? "greater" : "less")}"); break;

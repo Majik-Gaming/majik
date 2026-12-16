@@ -506,6 +506,7 @@ public static class DeckCardBuilder
             OracleActivatedAbilityBinder.BindPrinted(card, entity, controller);
             CardText.Families.PrintedSelfBlockingFamily.Bind(card, entity, effects);
             CardText.Families.BlockingPairFamily.Bind(card, entity, effects);
+            CardText.Families.ConditionalCombatRestrictionFamily.Bind(card, entity, effects);
             CardText.Families.StaticCombatRestrictionFamily.Bind(card, entity, effects);
             // ETB replacement chain (CR 614). Reconciles a long-standing
             // asymmetry with ScryfallCardFactory: BindCardAbilities used to

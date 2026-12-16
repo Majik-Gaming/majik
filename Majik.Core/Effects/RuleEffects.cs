@@ -279,7 +279,13 @@ public static class RuleEffects
                 requireAbility: true);
     }
 
-    /// <summary>CR 604.1, 611.3, 613.11. The clauses of one static ability share a marker and a live selector.</summary>
+    /// <summary>
+    /// CR 508.1c, 509.1b, 604.1, 611.3a, 613.11 — "[the selected creatures] can't attack, can't block, can't be blocked",
+    /// one static ability of the source with one rule for each clause, sharing a marker and a live selector. A condition is
+    /// part of the selector: "can't block unless C" is <c>Selector.SourceMatching(!C)</c>, "can't be blocked as long as C"
+    /// is <c>Selector.SourceMatching(C)</c>, asked as the game is when the declaration is checked. It is lost with the
+    /// source's abilities (CR 613.1f), turned off while the source is face down (CR 708.2a) and follows a copy (CR 707.2).
+    /// </summary>
     internal static FrameDef StaticCombatRestrictions(Selector affects, params CombatRestriction[] restrictions)
     {
         ValidateStaticSelector(affects);

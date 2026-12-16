@@ -1,0 +1,5 @@
+card	line	proved by	text
+Detained by Legionnaires	hash	aa97bb426a085342	
+Detained by Legionnaires	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Enchantment — Aura
+Detained by Legionnaires	1	family:enchant-creature(creature)	Enchant creature
+Detained by Legionnaires	2	family:static-combat-restriction(Enchanted creature;attack or block)	Enchanted creature can't attack or block.

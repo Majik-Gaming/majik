@@ -1,6 +1,7 @@
 using FluentAssertions;
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
+using Majik.Core.Cards.Types;
 using Majik.Core.Combat;
 using Majik.Core.Definitions;
 using Majik.Core.Effects;
@@ -25,9 +26,10 @@ public sealed class BlockingPairRulesPropertyTests
 {
     private const int Boards = 300;
 
-    private enum Reads { PowerAtMost, PowerAtLeast, Black, Flying, LessPowerThanIt, MorePowerThanIt }
+    private enum Reads { PowerAtMost, PowerAtLeast, Black, Flying, LessPowerThanIt, MorePowerThanIt, Wall, ArtifactOrWhite }
 
-    private sealed record Facts(int Power, bool Black, bool Flying, bool Lure, bool Menace, bool CantBlockAlone);
+    private sealed record Facts(int Power, bool Black, bool Flying, bool Lure, bool Menace, bool CantBlockAlone,
+        bool Wall = false, bool Artifact = false, bool White = false);
 
     /// <summary>One printed rule: whose it is, which side it restricts, whether it is "except", and what it reads.</summary>
     private sealed record Rule(int Owner, bool OnAttacker, bool Except, Reads Reads, int Value);
@@ -39,7 +41,9 @@ public sealed class BlockingPairRulesPropertyTests
         Reads.Black => ObjectFilter.Is(ManaColor.Black),
         Reads.Flying => ObjectFilter.HasKeyword("Flying"),
         Reads.LessPowerThanIt => ObjectFilter.PowerLessThanSource,
-        _ => ObjectFilter.PowerGreaterThanSource,
+        Reads.MorePowerThanIt => ObjectFilter.PowerGreaterThanSource,
+        Reads.Wall => ObjectFilter.Is(CardSubtype.Wall),
+        _ => ObjectFilter.Is(CardType.Artifact) | ObjectFilter.Is(ManaColor.White),
     };
 
     private static bool Matches(Rule rule, Facts other, Facts subject) => rule.Reads switch
@@ -49,7 +53,9 @@ public sealed class BlockingPairRulesPropertyTests
         Reads.Black => other.Black,
         Reads.Flying => other.Flying,
         Reads.LessPowerThanIt => other.Power < subject.Power,
-        _ => other.Power > subject.Power,
+        Reads.MorePowerThanIt => other.Power > subject.Power,
+        Reads.Wall => other.Wall,
+        _ => other.Artifact || other.White,
     };
 
     private sealed record Board(
@@ -58,7 +64,9 @@ public sealed class BlockingPairRulesPropertyTests
 
     private static Permanent Make(TestGame game, Player player, string name, Facts facts)
     {
-        var creature = new Creature(name, facts.Black ? "{B}" : "{1}", facts.Power, 2);
+        var mana = facts.Black ? facts.White ? "{B}{W}" : "{B}" : facts.White ? "{W}" : "{1}";
+        var creature = new Creature(name, mana, facts.Power, 2, subtypes: facts.Wall ? [CardSubtype.Wall] : []);
+        if (facts.Artifact) creature.AddCardType(CardType.Artifact);
         creature.SetOwner(player);
         creature.SetController(player);
         creature.ClearSummoningSickness();
@@ -85,7 +93,8 @@ public sealed class BlockingPairRulesPropertyTests
         }).ToList();
         var blocking = Enumerable.Range(0, blockers).Select(i =>
         {
-            var f = new Facts(rng.Next(0, 5), rng.Next(3) == 0, rng.Next(4) == 0, false, false, rng.Next(100) < 30);
+            var f = new Facts(rng.Next(0, 5), rng.Next(3) == 0, rng.Next(4) == 0, false, false, rng.Next(100) < 30,
+                Wall: i % 3 == 0, Artifact: i % 2 == 0, White: i % 3 == 1);
             var c = Make(game, game.Bob, $"B{i}", f);
             facts[c] = f;
             return c;
@@ -97,11 +106,20 @@ public sealed class BlockingPairRulesPropertyTests
             var onAttacker = attacking.Contains(creature);
             while (rules.Count < maxPairRules && rng.Next(100) < 55)
             {
-                var reads = (Reads)rng.Next(6);
-                var rule = new Rule(0, onAttacker, onAttacker && rng.Next(3) == 0, reads, rng.Next(0, 5));
+                var reads = (Reads)rng.Next(onAttacker ? 8 : 6);
+                var attached = reads is Reads.Wall or Reads.ArtifactOrWhite;
+                var rule = new Rule(0, onAttacker, attached || onAttacker && rng.Next(3) == 0, reads, rng.Next(0, 5));
                 // "Can't block creatures that ...": the blocker's rule has no "except" form printed in the pool.
                 rules.Add((rule, creature));
-                if (onAttacker)
+                if (attached)
+                {
+                    // CR 303.4, 509.1b: these two exceptions are on the Aura and compare the host's blockers.
+                    var aura = game.Place(game.Alice, new Enchantment("Aura", "{U}", subtypes: [CardSubtype.Aura]));
+                    aura.AttachTo(creature);
+                    RuleEffects.CantBeBlockedExceptBy(Selector.AttachedToMatching(ObjectFilter.Is(CardType.Creature)), FilterOf(rule))
+                        .Materialize(new FrameBuildContext(aura, 0, effects));
+                }
+                else if (onAttacker)
                     effects.Register(rule.Except
                         ? RuleEffects.CantBeBlockedExceptByThisTurn(creature, FilterOf(rule))
                         : RuleEffects.CantBeBlockedByThisTurn(creature, FilterOf(rule)));

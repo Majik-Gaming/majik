@@ -1,0 +1,4 @@
+card	line	proved by	text
+Metathran Elite	hash	ece1a8276e17bd7b	
+Metathran Elite	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U}{U} Creature — Metathran Soldier 2/3
+Metathran Elite	1	family:conditional-combat-restriction(unblockable-while;it's enchanted)	This creature can't be blocked as long as it's enchanted.

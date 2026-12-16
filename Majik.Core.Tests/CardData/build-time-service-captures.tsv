@@ -8,7 +8,6 @@ BattlefieldRegistrations.cs	Not an effect body: the registration behind CardBuil
 BlockLegality.cs	Combat rules, not an effect body: a LINQ predicate reading the game's layers service at declaration (correct; #4187)	1
 BloodthirstyAdversaryFactory.cs	Helper: receives the service as a parameter at resolution; its handler unsubscribes from the bus it subscribed on (correct; #4165)	1
 CaretakersTalentFactory.cs	Class level-up callback OnLevelUp(from, to) has no resolution context (#4165)	3
-CombatDeclarationRules.cs	Combat rules, not an effect body: LINQ predicates reading the game's layers service at declaration (correct; #4187)	1
 EffectDefinition.cs	JSON effect factory delegate has no resolution context (#4165)	1
 FlashbackFactory.cs	Helper: receives the service as a parameter at resolution; its handler unsubscribes from the bus it subscribed on (correct; #4165)	1
 GoryosVengeanceFactory.cs	Splice delegate (controller => ..) has no resolution context (#4165)	2

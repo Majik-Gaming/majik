@@ -1,6 +1,7 @@
 using Majik.Core.CardData;
 using Majik.Core.CardData.Parsing;
 using Majik.Core.Cards.Types;
+using Majik.Core.Counters;
 using Majik.Core.Definitions;
 using Majik.Core.Effects;
 using Majik.Core.Layers;
@@ -159,6 +160,36 @@ internal static class EarlierRecordCases
     internal sealed class ConditionDefYouControlAtLeastCase : RecordCase<ConditionDef.YouControlAtLeast>
     {
         protected override ConditionDef.YouControlAtLeast Make() => new ConditionDef.YouControlAtLeast(3, ObjectFilter.Is(CardType.Artifact));
+    }
+
+    internal sealed class ConditionDefYouControlCase : RecordCase<ConditionDef.YouControl>
+    {
+        protected override ConditionDef.YouControl Make() => new ConditionDef.YouControl(ObjectFilter.Is(CardSubtype.Giant) & ObjectFilter.Other);
+    }
+
+    internal sealed class ConditionDefYouControlNoneCase : RecordCase<ConditionDef.YouControlNone>
+    {
+        protected override ConditionDef.YouControlNone Make() => new ConditionDef.YouControlNone(ObjectFilter.Is(CardType.Creature) & ObjectFilter.Other);
+    }
+
+    internal sealed class ConditionDefHasAttachedCase : RecordCase<ConditionDef.HasAttached>
+    {
+        protected override ConditionDef.HasAttached Make() => new ConditionDef.HasAttached(CardSubtype.Aura);
+    }
+
+    internal sealed class ConditionDefPowerIsCase : RecordCase<ConditionDef.PowerIs>
+    {
+        protected override ConditionDef.PowerIs Make() => new ConditionDef.PowerIs("Her", 1, false);
+    }
+
+    internal sealed class ConditionDefSelfHasCountersCase : RecordCase<ConditionDef.SelfHasCounters>
+    {
+        protected override ConditionDef.SelfHasCounters Make() => new ConditionDef.SelfHasCounters(CounterType.PlusOnePlusOne, 5);
+    }
+
+    internal sealed class ConditionDefAttackingAloneCase : RecordCase<ConditionDef.AttackingAlone>
+    {
+        protected override ConditionDef.AttackingAlone Make() => new ConditionDef.AttackingAlone();
     }
 
     internal sealed class TriggerDefEntersSelfCase : RecordCase<TriggerDef.EntersSelf>

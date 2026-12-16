@@ -139,8 +139,7 @@ public sealed class PumpUntilEndOfTurnFamily : WholeLineFamily, IAbilitySourceWr
             var team = new LineReading(Name, citation[head.Length..^1]);
             return ActivationOf(team) is null ? null : team;
         }
-        var matches = PrintedLines.Of(card).Select(line => Read(card, line.RecordText))
-            .OfType<LineReading>().Where(read => Cite(read) == citation).Distinct().ToArray();
+        var matches = ReadDistinctPrintedLines(card).Where(read => Cite(read) == citation).Distinct().ToArray();
         return matches.Length == 1 ? matches[0] : null;
     }
 

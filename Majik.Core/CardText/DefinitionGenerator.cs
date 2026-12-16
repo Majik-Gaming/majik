@@ -170,17 +170,24 @@ public static class DefinitionGenerator
             return null;
         }
         var family = found[0].Family;
-        var abilities = family.Define(reading);
-        var spell = family.DefineSpell(reading);
-        if (abilities is { Count: > 0 } && spell is not null)
-            throw new InvalidOperationException(
-                $"{row.Name}: line {line.Number}: the family {family.Name} defines both abilities and a spell ability for one reading.");
-        if (abilities is not { Count: > 0 } && spell is null)
+        var (abilities, spell) = DefineReading(row, line, family, reading);
+        if (abilities.Count == 0 && spell is null)
         {
             reasons.Add($"line {line.Number}: the family {family.Name} has no definition form");
             return null;
         }
-        return new(line.Number, reading, family.Cite(reading), abilities ?? Seq<AbilityDef>.Empty, spell);
+        return new(line.Number, reading, family.Cite(reading), abilities, spell);
+    }
+
+    internal static (Seq<AbilityDef> Abilities, SpellDef? Spell) DefineReading(
+        CardEntity row, PrintedLine line, WholeLineFamily family, LineReading reading)
+    {
+        var abilities = family.Define(reading) ?? Seq<AbilityDef>.Empty;
+        var spell = family.DefineSpell(reading);
+        if (abilities.Count > 0 && spell is not null)
+            throw new InvalidOperationException(
+                $"{row.Name}: line {line.Number}: the family {family.Name} defines both abilities and a spell ability for one reading.");
+        return (abilities, spell);
     }
 
     // Line 0: the card data's characteristics, read as the game reads them (SeedFaces).

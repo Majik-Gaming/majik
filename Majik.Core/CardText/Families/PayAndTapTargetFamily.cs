@@ -51,8 +51,7 @@ public sealed class PayAndTapTargetFamily : WholeLineFamily, IAbilitySourceWrite
     {
         var reading = base.Uncite(citation, card);
         if (reading is null || card is null || card.Faces.Count == 0) return reading;
-        var matches = PrintedLines.Of(card).Select(line => ReadLine(line.RecordText, card))
-            .Where(line => line?.Parameters == reading.Parameters).Distinct().ToArray();
+        var matches = ReadDistinctPrintedLines(card).Where(line => line.Parameters == reading.Parameters).Distinct().ToArray();
         return matches.Length == 1 ? matches[0] : null;
     }
 
