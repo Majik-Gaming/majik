@@ -44,6 +44,7 @@ public sealed class ConstructedLineGuardTests(ITestOutputHelper output)
         var routes = new Dictionary<string, int>(StringComparer.Ordinal);
         var problems = new List<string>();
         var activations = 0;
+        var lineCounts = new SortedDictionary<string, int>(StringComparer.Ordinal);
         var notCompared = new SortedDictionary<string, int>(StringComparer.Ordinal);
         var replayed = new List<(string Card, string Route, List<ReplayLine> Lines,
             Dictionary<ActivationSite, FaceParagraph?> Sites, HashSet<ActivationSite> Taken, HashSet<int> UncheckedFaces)>();
@@ -68,6 +69,19 @@ public sealed class ConstructedLineGuardTests(ITestOutputHelper output)
             if (current is not null && !SameRecord(record, current))
                 problems.AddRange(ConstructedLines.Check(declared, card, current, canonical: canonical,
                     compared: record is null ? Count : null, consumed: record is null ? consumed : null));
+            foreach (var checkedRecord in new[] { current ?? record, current is not null && !SameRecord(record, current) ? record : null })
+            {
+                if (checkedRecord is null) continue;
+                var first = checkedRecord == (current ?? record);
+                var triggers = ConstructedTriggers.Check(declared, card, checkedRecord,
+                    first ? consumed : new HashSet<IAbility>(ReferenceEqualityComparer.Instance));
+                problems.AddRange(triggers.Problems);
+                if (!first) continue;
+                named.AddRange(triggers.Replay);
+                uncheckedFaces.UnionWith(triggers.UncheckedFaces);
+                foreach (var (key, count) in triggers.Compared) lineCounts[key] = lineCounts.GetValueOrDefault(key) + count;
+                foreach (var (key, count) in triggers.NotCompared) notCompared[key] = notCompared.GetValueOrDefault(key) + count;
+            }
             if (named.Count > 0 && replayed.All(entry => entry.Card != declared.Name))
             {
                 var sites = ActivationReplay.Sites(card).ToArray();
@@ -113,6 +127,9 @@ public sealed class ConstructedLineGuardTests(ITestOutputHelper output)
         foreach (var missing in complete.Except(visited).Order(StringComparer.Ordinal))
             problems.Add($"{missing} line 0: the complete record names a printing outside the current pool");
 
+        foreach (var (kind, count) in lineCounts)
+            output.WriteLine($"compared: {count} {kind}");
+        output.WriteLine($"{replayed.Sum(entry => entry.Lines.Count(l => l.Triggered))} triggered lines replayed");
         output.WriteLine($"{pool.Count} pool rows, {rows.Length} complete builds, {activations} checked activations");
         foreach (var (route, count) in routes.OrderBy(entry => entry.Key, StringComparer.Ordinal))
             output.WriteLine($"{route}: {count}");

@@ -1,6 +1,8 @@
 using System.Reflection;
 using System.Runtime.CompilerServices;
 using Majik.Core.Abilities;
+using Majik.Core.Api.Tests.Families;
+using Majik.Core.CardData;
 using Majik.Core.Cards;
 using Majik.Core.CardText;
 using Majik.Core.Definitions;
@@ -9,16 +11,19 @@ using Majik.Core.Effects;
 using Majik.Core.Game;
 using Majik.Core.Zones;
 using Majik.TestSupport;
+using Xunit;
 using Xunit.Sdk;
 
 namespace Majik.Core.Api.Tests.DoneRecords;
 
-/// <summary>One of a card's own activated abilities, by face and place among them: the same site on every build
-/// of the card.</summary>
-internal readonly record struct ActivationSite(int Face, int Ordinal, ZoneType Zone = ZoneType.Battlefield);
+/// <summary>One of a card's own activated or triggered abilities, by face and place among those of its kind: the
+/// same site on every build of the card.</summary>
+internal readonly record struct ActivationSite(int Face, int Ordinal, ZoneType Zone = ZoneType.Battlefield,
+    bool Triggered = false, bool Typed = false);
 
-/// <summary>An activated line that only named games prove, on the card as a deck builds it.</summary>
-internal sealed record ReplayLine(int Number, string Text, int Face, FaceParagraph Paragraph, IReadOnlyList<string> Proofs);
+/// <summary>An activated or triggered line with no typed operation to compare, on the card as a deck builds it.</summary>
+internal sealed record ReplayLine(int Number, string Text, int Face, FaceParagraph Paragraph, IReadOnlyList<string> Proofs,
+    bool Triggered = false, bool UntypedOnly = false, LineEvents? Events = null);
 
 /// <summary>What one game did with one site.</summary>
 internal sealed class SiteUse
@@ -26,13 +31,18 @@ internal sealed class SiteUse
     internal int CostsPaid { get; set; }
     internal int TargetsChosen { get; set; }
     internal bool Resolved { get; set; }
+
+    /// <summary>The events a triggered ability's resolved firings answered.</summary>
+    internal HashSet<LineEvent> Events { get; } = [];
 }
 
-/// <summary>Watches the games of one replayed case. <paramref name="suppressed"/> resolves doing nothing;
-/// <paramref name="installed"/> stands in for a build that installed other effects at a site.</summary>
+/// <summary>Watches the games of one replayed case. <paramref name="suppressed"/> resolves doing nothing, or only
+/// its firings for <paramref name="only"/>; <paramref name="installed"/> stands in for a build that installed
+/// other effects at a site.</summary>
 internal sealed class ActivationWatch(
     (string Card, ActivationSite Site)? suppressed = null,
-    Func<string, ActivationSite, List<IEffect>?>? installed = null) : IActivationProbe
+    Func<string, ActivationSite, List<IEffect>?>? installed = null,
+    LineEvent? only = null) : IActivationProbe
 {
     private readonly Dictionary<(string Card, ActivationSite Site), SiteUse> _uses = new();
 
@@ -53,7 +63,22 @@ internal sealed class ActivationWatch(
         {
             if (e.Ability is ActivatedAbility ability) Activated(ability);
         });
+        game.Services.EventBus.Subscribe<TriggeredAbilityTriggeredEvent>(e =>
+        {
+            if (e.Ability is TriggeredAbility firing)
+                lock (_uses) _answered[firing] = LineEvents.Answered(e.TriggeringEvent, firing.Source);
+        });
     }
+
+    // What each queued firing answered. A registration reused after it resolved is queued again, and named again.
+    private readonly Dictionary<TriggeredAbility, IReadOnlyList<LineEvent>> _answered =
+        new(ReferenceEqualityComparer.Instance);
+
+    private IReadOnlyList<LineEvent> Answered(TriggeredAbility firing) =>
+        _answered.TryGetValue(firing, out var events) ? events : [];
+
+    private bool Silenced((string Card, ActivationSite Site) key, TriggeredAbility firing) =>
+        key == suppressed && (only is not { } e || Answered(firing).Contains(e));
 
     private void Activated(ActivatedAbility onStack)
     {
@@ -92,6 +117,34 @@ internal sealed class ActivationWatch(
         return use;
     }
 
+    public List<IEffect>? Resolving(TriggeredAbility firing)
+    {
+        lock (_uses)
+        {
+            if (Find(firing) is not { } key) return null;
+            return Silenced(key, firing) ? [] : installed?.Invoke(key.Card, key.Site);
+        }
+    }
+
+    public void Resolved(TriggeredAbility firing)
+    {
+        lock (_uses)
+        {
+            if (Find(firing) is not { } key) return;
+            if (Silenced(key, firing)) Suppressed = true;
+            else
+            {
+                Use(key).Resolved = true;
+                Use(key).Events.UnionWith(Answered(firing));
+            }
+        }
+    }
+
+    // A firing names the ability registered on the card (CR 603.3). A copy's or a granted ability is at no site.
+    private (string Card, ActivationSite Site)? Find(TriggeredAbility firing) =>
+        firing.Source is Card card && _built.TryGetValue(card, out var sites)
+        && sites.TryGetValue(firing.RegisteredOriginal.Id, out var site) ? (SplitCards.PrintedName(card), site) : null;
+
     // The object on the stack names the ability that was activated (CR 602.2a). A granted or copied
     // ability is not one of the card's own and is at no site.
     private readonly ConditionalWeakTable<Card, Dictionary<Guid, ActivationSite>> _built = new();
@@ -99,7 +152,7 @@ internal sealed class ActivationWatch(
     internal void BuiltForGame(ICard source)
     {
         if (source is not Card card) return;
-        var sites = ActivationReplay.Sites(card).ToDictionary(s => s.Ability.Id, s => s.Site);
+        var sites = ActivationReplay.Sites(card).ToDictionary(s => s.Id, s => s.Site);
         if (sites.Count != 0) _built.Add(card, sites);
     }
 
@@ -126,20 +179,28 @@ internal sealed class ActivationReplay(
 
     private readonly Dictionary<(MethodInfo, DataAttribute?), IReadOnlyList<object[]>> _cases = new();
     private readonly Dictionary<(MethodInfo, int, DataAttribute?), (Exception? Failure, ActivationWatch Watch)> _played = new();
-    private readonly Dictionary<(MethodInfo, int, DataAttribute?, string, ActivationSite), bool> _lost = new();
+    private readonly Dictionary<(MethodInfo, int, DataAttribute?, string, ActivationSite, LineEvent?), bool> _lost = new();
 
     /// <summary>Test cases run, the positive ones and those with a site suppressed.</summary>
     internal int Runs { get; private set; }
 
-    /// <summary>The card's own activated abilities, with the printed paragraph their build registered.</summary>
-    internal static IEnumerable<(ActivationSite Site, ActivatedAbility Ability, FaceParagraph? Paragraph)> Sites(Card card)
+    /// <summary>The card's own activated and triggered abilities, with the printed paragraph their build
+    /// registered.</summary>
+    internal static IEnumerable<(ActivationSite Site, Guid Id, IAbility Ability, FaceParagraph? Paragraph)> Sites(Card card)
     {
         var next = new int[2];
         foreach (var (registration, ability, _) in ConstructedLines.Own(card, card.AbilitiesOfEveryFace))
         {
             var face = card.OnPrintedFace(registration, 1, out var paragraph) ? 1 : 0;
             if (face == 0) card.OnPrintedFace(registration, 0, out paragraph);
-            yield return (new ActivationSite(face, next[face]++, ActivationZone.Of(ability)), ability, paragraph);
+            yield return (new ActivationSite(face, next[face]++, ActivationZone.Of(ability)), ability.Id, ability, paragraph);
+        }
+        next = new int[2];
+        foreach (var ability in ConstructedTriggers.Own(card))
+        {
+            var face = ConstructedTriggers.FaceOfAbility(card, ability);
+            yield return (new ActivationSite(face, next[face]++, Triggered: true, Typed: ability.Program is not null),
+                ability.Id, ability, null);
         }
     }
 
@@ -150,55 +211,109 @@ internal sealed class ActivationReplay(
         IReadOnlySet<ActivationSite> taken, IReadOnlySet<int>? uncheckedFaces = null)
     {
         var candidates = new Dictionary<ReplayLine, HashSet<ActivationSite>>();
+        var shown = new Dictionary<ReplayLine, Dictionary<ActivationSite, HashSet<LineEvent>>>();
         var notes = new Dictionary<ReplayLine, SortedSet<string>>();
         foreach (var line in lines)
         {
             // CR 113.6: a hand ability (e.g. cycling) cannot prove a battlefield activation.
             var zone = PrintedZoneAbilities.LinesOf(line.Paragraph.Text).SingleOrDefault()?.Zone ?? ZoneType.Battlefield;
-            var open = sites.Where(site => site.Key.Face == line.Face && site.Key.Zone == zone && !taken.Contains(site.Key)
-                && (site.Value is { } paragraph ? paragraph == line.Paragraph : uncheckedFaces?.Contains(line.Face) != true))
+            var open = sites.Where(site => site.Key.Triggered == line.Triggered
+                && site.Key.Face == line.Face && site.Key.Zone == zone && !taken.Contains(site.Key)
+                // A line with a typed operation is not proved by another one's (#6318).
+                && !(line.UntypedOnly && site.Key.Typed)
+                && (site.Value is { } paragraph ? paragraph == line.Paragraph
+                    : line.Triggered || uncheckedFaces?.Contains(line.Face) != true))
                 .Select(site => site.Key).ToHashSet();
             notes[line] = new SortedSet<string>(StringComparer.Ordinal);
-            if (open.Count == 0 && uncheckedFaces?.Contains(line.Face) == true)
+            if (open.Count == 0 && !line.Triggered && uncheckedFaces?.Contains(line.Face) == true)
                 notes[line].Add("an unchecked activation on this face requires a registration for this paragraph");
-            candidates[line] = Evidence(card, line, open, notes[line]);
+            shown[line] = Evidence(card, line, open, notes[line]);
+            candidates[line] = shown[line].Keys.ToHashSet();
         }
 
         // No permutation search: a line with one site left takes it, and that may settle another.
         var matched = new Dictionary<int, ActivationSite>();
         var used = new HashSet<ActivationSite>();
-        while (candidates.FirstOrDefault(entry => !matched.ContainsKey(entry.Key.Number)
-                   && entry.Value.Except(used).Count() == 1) is { Key: { } line })
+        for (var settled = -1; settled != matched.Count;)
         {
-            var site = candidates[line].Except(used).Single();
-            matched.Add(line.Number, site);
-            used.Add(site);
+            settled = matched.Count;
+            while (candidates.FirstOrDefault(entry => !matched.ContainsKey(entry.Key.Number) && !Several(entry.Key)
+                       && entry.Value.Except(used).Count() == 1) is { Key: { } line })
+            {
+                var site = candidates[line].Except(used).Single();
+                matched.Add(line.Number, site);
+                used.Add(site);
+            }
+
+            // A line naming several events (CR 603.2) takes every registration its games depend on, one for all of
+            // them or one for each, when they cover each event and no other line could be one of them.
+            foreach (var line in lines.Where(line => Several(line) && !matched.ContainsKey(line.Number)))
+            {
+                var left = candidates[line].Except(used).ToArray();
+                var events = line.Events!;
+                if (left.Length == 0 || left.Length > events.Alternatives.Count + events.Later.Count
+                    || Unshown(line, left).Any() || lines.Any(other => other != line
+                        && !matched.ContainsKey(other.Number) && candidates[other].Overlaps(left))) continue;
+                matched.Add(line.Number, left[0]);
+                used.UnionWith(left);
+            }
         }
 
         var problems = lines.Where(line => !matched.ContainsKey(line.Number)).Select(line =>
         {
             var left = candidates[line].Except(used).Count();
-            var why = left > 1 ? $"its games cannot tell {left} installed abilities apart"
+            var unshown = Several(line) && left > 0 ? Unshown(line, candidates[line].Except(used).ToArray()).ToArray() : [];
+            var why = unshown.Length > 0 ? "no game depends on an installed ability for " +
+                    string.Join(" or ", unshown.Select(e => $"{(e.Self ? "its own " : "")}{e.Verb}"))
+                : left > 1 ? $"its games cannot tell {left} installed abilities apart"
                 : candidates[line].Count > 0 ? "the only ability its games depend on belongs to another line"
-                : sites.Count == 0 ? "the built card has no activated ability of its own"
+                : sites.Keys.All(site => site.Triggered != line.Triggered)
+                    ? $"the built card has no {(line.Triggered ? "triggered" : "activated")} ability of its own"
                 : "no game depends on an installed ability" +
                     (notes[line].Count == 0 ? "" : " (" + string.Join("; ", notes[line]) + ")");
             return $"{card} line {line.Number} [{line.Text}] named game: {why}. Cited: {string.Join(", ", line.Proofs)}";
         }).ToArray();
         return (matched, problems);
+
+        static bool Several(ReplayLine line) => line.Events is { NamesSeveral: true };
+
+        IEnumerable<LineEvent> Unshown(ReplayLine line, IReadOnlyList<ActivationSite> over) =>
+            line.Events!.Alternatives.Where(e => !over.Any(site => shown[line][site].Contains(e)));
     }
 
-    private HashSet<ActivationSite> Evidence(string card, ReplayLine line, HashSet<ActivationSite> open, ISet<string> notes)
+    // A family's per-card theories: each case that names the card is one of its games.
+    private static readonly Lazy<ILookup<string, LineProofClaim>> Families = new(() => (
+        from type in FamilyLines.Sources
+        from family in FamilyLines.DeclaredFamilies(type)
+        from method in type.GetMethods(BindingFlags.Public | BindingFlags.Instance | BindingFlags.Static | BindingFlags.DeclaredOnly)
+        where method.IsDefined(typeof(TheoryAttribute)) && method.GetParameters() is [var first, ..]
+            && first.ParameterType == typeof(string)
+        select (family, claim: new LineProofClaim($"{type.Name}.{method.Name}", [], Method: method, CardCases: true)))
+        .ToLookup(entry => entry.family, entry => entry.claim, StringComparer.Ordinal));
+
+    private static IEnumerable<LineProofClaim> FamilyCases(IReadOnlyList<string> proofs) =>
+        proofs.Where(p => p.StartsWith(CardRecords.FamilyProofPrefix, StringComparison.Ordinal))
+            // A family may cite under other names (the predefined tokens), and is played under its own.
+            .SelectMany(p => ConstructedLines.CitationReaders[p[CardRecords.FamilyProofPrefix.Length..].Split('(')[0]])
+            .Distinct().SelectMany(family => Families.Value[family.Name]);
+
+    /// <summary>The sites a game depends on, and for a line naming several events those it depends on each for.</summary>
+    private Dictionary<ActivationSite, HashSet<LineEvent>> Evidence(string card, ReplayLine line,
+        HashSet<ActivationSite> open, ISet<string> notes)
     {
-        var found = new HashSet<ActivationSite>();
+        var found = new Dictionary<ActivationSite, HashSet<LineEvent>>();
+        var events = line.Events is { NamesSeveral: true } several
+            ? several.Alternatives.Concat(several.Later).ToArray() : null;
         var cited = (claims ?? Named.Value)[(card, line.Number)].Where(claim => !claim.IsRestrictionCheck
-            && line.Proofs.Contains(claim.Test)).ToArray();
+            && line.Proofs.Contains(claim.Test)).Concat(FamilyCases(line.Proofs)).ToArray();
         if (cited.Length == 0) notes.Add("no runnable test is cited");
+        // All eligible sites have witnesses, for every event where the line names several. Further cases cannot
+        // change that, and xUnit still runs every cited case independently.
+        bool Done() => found.Count == open.Count
+            && (events is null || line.Events!.Alternatives.All(e => found.Values.Any(set => set.Contains(e))));
         foreach (var claim in cited)
         {
-            // All eligible sites have witnesses. Further cases cannot change this
-            // candidate set, and xUnit still runs every cited case independently.
-            if (found.Count == open.Count) break;
+            if (Done()) break;
             if (claim.Method is not { } method || !DoneRecords.IsARealGameTest(claim.Test, out _))
             {
                 notes.Add($"{claim.Test} is not a real game");
@@ -215,28 +330,39 @@ internal sealed class ActivationReplay(
                 notes.Add(e.Message);
                 continue;
             }
-            for (var i = 0; i < cases.Count && found.Count < open.Count; i++)
+            for (var i = 0; i < cases.Count && !Done(); i++)
             {
+                if (claim.CardCases && !cases[i].Contains(card)) continue;
                 if (!_played.TryGetValue((method, i, claim.Case), out var played))
                     _played.Add((method, i, claim.Case), played = Play(method, cases[i], claim.Test, new ActivationWatch(installed: installed)));
-                var used = played.Watch.Uses.Where(use => use.Key.Card == card && use.Value.Resolved)
-                    .Select(use => use.Key.Site).Where(open.Contains).Except(found).ToArray();
+                var used = played.Watch.Uses.Where(use => use.Key.Card == card && use.Value.Resolved
+                    && open.Contains(use.Key.Site)).ToArray();
                 if (played.Failure is { } failure)
                 {
                     notes.Add($"{claim.Test} fails: {failure.GetType().Name}");
                     continue;
                 }
                 if (used.Length == 0) notes.Add($"{claim.Test} resolves none of them");
-                foreach (var site in used)
+                foreach (var use in used)
                 {
-                    var key = (method, i, claim.Case, card, site);
-                    if (!_lost.TryGetValue(key, out var lost))
+                    var site = use.Key.Site;
+                    foreach (var only in events is null ? [null] : events.Where(use.Value.Events.Contains).Cast<LineEvent?>())
                     {
-                        var (without, watch) = Play(method, cases[i], claim.Test, new ActivationWatch((card, site), installed));
-                        _lost.Add(key, lost = watch.Suppressed && without is XunitException);
+                        if (found.TryGetValue(site, out var proved) && (only is not { } e || proved.Contains(e))) continue;
+                        var key = (method, i, claim.Case, card, site, only);
+                        if (!_lost.TryGetValue(key, out var lost))
+                        {
+                            var (without, watch) = Play(method, cases[i], claim.Test,
+                                new ActivationWatch((card, site), installed, only));
+                            _lost.Add(key, lost = watch.Suppressed && without is XunitException);
+                        }
+                        if (!lost) notes.Add($"{claim.Test} does not fail an assertion without it");
+                        else
+                        {
+                            if (proved is null) found.Add(site, proved = []);
+                            if (only is { } shownFor) proved.Add(shownFor);
+                        }
                     }
-                    if (lost) found.Add(site);
-                    else notes.Add($"{claim.Test} does not fail an assertion without it");
                 }
             }
         }

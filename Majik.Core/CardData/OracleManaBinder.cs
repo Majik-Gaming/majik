@@ -619,12 +619,7 @@ public static class OracleManaBinder
             var cost = ManaCost.Parse(m.Groups["cost"].Value);
             foreach (var produced in outputs)
             {
-                card.AddAbility(new ManaAbility(
-                    source: permanent,
-                    controller: controller,
-                    manaGenerated: produced,
-                    canActivateCheck: ManaRead.Cost(() => !permanent.IsTapped),
-                    additionalCostPayer: ManaAbilityCosts.PayMana(cost)));
+                card.AddAbility(ManaAbility.ForManaAndTap(permanent, controller, produced, cost));
             }
         }
     }

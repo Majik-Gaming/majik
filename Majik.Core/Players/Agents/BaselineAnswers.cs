@@ -318,7 +318,8 @@ public static class BaselineAnswers
         // Downside intents — always no.
         if (intent.HasAny(BotIntent.LoseLife
                           | BotIntent.DiscardCost
-                          | BotIntent.CostToDecline))
+                          | BotIntent.CostToDecline
+                          | BotIntent.BenefitsOpponent))
         {
             return false;
         }

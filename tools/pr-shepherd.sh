@@ -821,10 +821,6 @@ def reported(number):
 RED = ('FAILURE', 'TIMED_OUT', 'STARTUP_FAILURE')
 CONTRACT = 'client-contract'   # not required: the engine change against the client
 
-def check_nodes(commit):
-    rollup = commit['statusCheckRollup'] if commit else None
-    return [n for n in (rollup['contexts']['nodes'] if rollup else []) if n and ('name' in n or 'context' in n)]
-
 # (name, green, red) of one check run or status context.
 def judge(node):
     if 'name' in node:
@@ -835,13 +831,9 @@ def judge(node):
 
 # 'ready' when all checks are green, 'contract' when only client-contract is
 # red, and 'required' when only required checks are known to have passed.
-def head_verdict(commit, sha, nodes=None):
-    if not commit or commit['oid'] != sha or not commit['statusCheckRollup']:
+def head_verdict(nodes, complete):
+    if not complete:
         return ''
-    if commit['statusCheckRollup']['contexts'].get('pageInfo', {}).get('hasNextPage'):
-        return ''
-    if nodes is None:
-        nodes = check_nodes(commit)
     checks = [judge(n) for n in nodes]
     succeeded = {n['name'] for n in nodes if 'name' in n and n['status'] == 'COMPLETED' and n['conclusion'] == 'SUCCESS'}
     succeeded |= {n['context'] for n in nodes if 'context' in n and n['state'] == 'SUCCESS'}
@@ -860,48 +852,64 @@ def check_suite(node):
 def ci_run(node):
     return (check_suite(node).get('workflowRun') or {}).get('runNumber', 0)
 
+# '' for a check that no Actions workflow made.
+def workflow_of(node):
+    return ((check_suite(node).get('workflowRun') or {}).get('workflow') or {}).get('name') or ''
+
 def check_finished(node):
     return (node['status'] == 'COMPLETED' if 'name' in node
             else node['state'] not in ('PENDING', 'EXPECTED'))
 
-def draft_check_nodes(commit, sha):
-    if not commit or commit['oid'] != sha:
-        return []
-    nodes = check_nodes(commit)
+def current_check_nodes(commit, sha):
+    if not commit or commit['oid'] != sha or not commit['statusCheckRollup']:
+        return [], False
+    contexts = commit['statusCheckRollup']['contexts']
+    nodes = [n for n in contexts['nodes'] if n and ('name' in n or 'context' in n)]
+    complete = len(nodes) == len(contexts['nodes']) and not contexts.get('pageInfo', {}).get('hasNextPage')
     # The same head can have multiple CI runs after a reopen. Use the workflow's
-    # run number so jobs that exist only in an older run cannot make a draft red.
-    latest_run = max((ci_run(n) for n in nodes if ci_re.match(n.get('name', ''))), default=0)
+    # run number to drop jobs that appear only in an older run. Run numbers count
+    # within one workflow, and two workflows may name a job alike.
+    latest_run = {}
+    for n in nodes:
+        if ci_re.match(n.get('name', '')):
+            latest_run[workflow_of(n)] = max(latest_run.get(workflow_of(n), 0), ci_run(n))
     latest = {}
     for n in nodes:
         if 'name' in n:
             name = n['name']
-            if ci_re.match(name) and ci_run(n) < latest_run:
+            if ci_re.match(name) and ci_run(n) < latest_run[workflow_of(n)]:
                 continue
             start = n.get('startedAt')
             # A queued retry in the same suite may have no start time yet.
             rank = (check_suite(n).get('createdAt', ''), not start and not check_finished(n),
                     start or n.get('completedAt') or '')
-            key = ('check', name)
+            key = ('check', workflow_of(n), name)
         else:
             rank = (n.get('createdAt') or '',)
-            key = ('status', n['context'])
+            key = ('status', '', n['context'])
+        # If timing cannot distinguish attempts, a successful result cannot
+        # override a pending or failed result.
+        _, green, red = judge(n)
+        rank += (not check_finished(n), not green, red, n.get('conclusion') != 'SUCCESS')
         if key not in latest or rank > latest[key][0]:
             latest[key] = (rank, n)
 
     # build-test follows the legs. An aggregate from before a newer leg has
     # finished (or while it still runs) cannot tell us how the retry ended.
-    gate = latest.get(('check', 'build-test'))
-    if gate and check_finished(gate[1]):
-        gate_ended = gate[1].get('completedAt') or ''
-        if any(kind == 'check' and name != 'build-test' and ci_re.match(name)
+    for gate_key in [k for k in latest if k[0] == 'check' and k[2] == 'build-test']:
+        gate = latest[gate_key][1]
+        if not check_finished(gate):
+            continue
+        gate_ended = gate.get('completedAt') or ''
+        if any(kind == 'check' and flow == gate_key[1] and name != 'build-test' and ci_re.match(name)
                and (not check_finished(n) or (gate_ended and (n.get('completedAt') or '') > gate_ended))
-               for (kind, name), (_, n) in latest.items()):
-            del latest['check', 'build-test']
-    return [n for _, n in latest.values()]
+               for (kind, flow, name), (_, n) in latest.items()):
+            del latest[gate_key]
+    return [n for _, n in latest.values()], complete
 
 # The failed checks of a draft that are due to be said, as one text; '' for none or
 # not yet. Required are the CI jobs and dco; client-contract is only named beside one.
-def red_checks(commit, nodes):
+def red_checks(nodes, complete):
     checks = [(judge(n), n) for n in nodes]
     failed = [(name, n) for (name, _, red), n in checks
               if red and (ci_re.match(name) or dco_re.match(name))
@@ -910,8 +918,7 @@ def red_checks(commit, nodes):
         return ''
     names_present = {name for (name, _, _), _ in checks}
     finished = (all(map(check_finished, nodes)) and 'build-test' in names_present
-                and any(dco_re.match(name) for name in names_present)
-                and not commit['statusCheckRollup']['contexts'].get('pageInfo', {}).get('hasNextPage'))
+                and any(dco_re.match(name) for name in names_present) and complete)
     ended = [epoch(t) for t in (n.get('completedAt') or n.get('createdAt') for _, n in failed) if t]
     if not finished and not (ended and now - min(ended) >= red_after):
         return ''
@@ -1082,9 +1089,10 @@ for pr in (node for page in prs for node in page['nodes']):
     # A draft that is red is said once for each head (#6369), before anything below
     # can end this pull request's turn; nothing is done to it, so hold and a conflict
     # do not matter.
-    draft_nodes = draft_check_nodes(commit, sha) if pr['isDraft'] else []
+    nodes, checks_complete = current_check_nodes(commit, sha)
+    check_verdict = head_verdict(nodes, checks_complete)
     if pr['isDraft'] and needs_label not in labels and 'draft-red:%d:%s' % (num, sha) not in state:
-        red = red_checks(commit, draft_nodes)
+        red = red_checks(nodes, checks_complete)
         if red:
             why = '%s (%s); built by %s' % (red, short(sha), built_by(pr))
             out('RED', num, sha, why)
@@ -1197,15 +1205,13 @@ for pr in (node for page in prs for node in page['nodes']):
         elif commit and commit['oid'] == sha and approved_at < epoch(commit['committedDate']):
             note('predates', 'approval predates the head commit: check the commit clock and approve again')
         elif commit and commit['oid'] == sha:
-            nodes = check_nodes(commit)
             red = sorted(judge(n)[0] for n in nodes if judge(n)[2] or (
                 n.get('status') == 'COMPLETED' and n.get('conclusion') and not judge(n)[1]))
             if red:
                 note('red', 'checks failed on the approved head: ' + ', '.join(red))
-            elif (mergeable and head_verdict(commit, sha) == 'ready'
+            elif (mergeable and check_verdict == 'ready'
                   and {'build-test', 'dco'} <= {n.get('name') for n in nodes if n.get('conclusion') == 'SUCCESS'}
-                  and any(n.get('name') == CONTRACT for n in nodes)
-                  and len(nodes) == len(commit['statusCheckRollup']['contexts']['nodes'])):
+                  and any(n.get('name') == CONTRACT for n in nodes)):
                 made = state.get('try:approve:%d:%s' % (num, sha), [])
                 if len(made) >= max_tries:
                     out('PR', num, 'WAITING', '(gh pr merge failed %d times; reported)' % len(made), 'none', sha, '', '0')
@@ -1239,7 +1245,6 @@ for pr in (node for page in prs for node in page['nodes']):
             why = 'held head changed %s -> %s, notify reviewer and review again' % (short(held_before), short(sha))
             out('PR', num, 'WAITING', why, 'wake:held-head', sha, why, '0')
 
-    draft_verdict = head_verdict(commit, sha, draft_nodes) if pr['isDraft'] else ''
     if pr['isDraft']:
         branch = pr.get('headRefName') or ''
         def refusal():
@@ -1289,8 +1294,8 @@ for pr in (node for page in prs for node in page['nodes']):
     # Time both agent labels before deciding whether to act on the pull request;
     # and a draft that is red or in conflict, which is its builder's (#203).
     agent_label = needs_label if needs_label in labels else hold_label if held else None
-    red_draft = agent_label is None and pr['isDraft'] and (conflicting or any(judge(n)[2] for n in draft_nodes))
-    verdict = draft_verdict if agent_label is None and mergeable else ''
+    red_draft = agent_label is None and pr['isDraft'] and (conflicting or any(judge(n)[2] for n in nodes))
+    verdict = check_verdict if pr['isDraft'] and agent_label is None and mergeable else ''
     if red_draft and verdict != 'contract':
         agent_label = 'red draft'
     needs_key = 'needs:%d:%s' % (num, sha)
@@ -1333,7 +1338,7 @@ for pr in (node for page in prs for node in page['nodes']):
     if (not pr['isDraft'] and not held and not reviewed
             and not auto and queue is None and not events
             and not labels & {needs_label, watch_label} and mergeable
-            and head_verdict(commit, sha) == 'ready'
+            and check_verdict == 'ready'
             and now - max(epoch(commit['committedDate']), epoch(pr['updatedAt'])) >= grace):
         # Subsequent passes still leave the pull request to the review handoff.
         if 'ready:%d:%s' % (num, sha) in state:
@@ -1438,7 +1443,7 @@ for pr in (node for page in prs for node in page['nodes']):
         continue
 
     contexts = {}
-    for node in check_nodes(commit):
+    for node in nodes:
         if 'name' in node:
             contexts[node['name']] = ('check', node['status'], node['conclusion'] or '')
         else:
@@ -2560,7 +2565,7 @@ pass() {
                   statusCheckRollup { contexts(first: 100) { pageInfo { hasNextPage } nodes {
                     ... on CheckRun {
                       name status conclusion completedAt startedAt
-                      checkSuite { createdAt conclusion workflowRun { runNumber } }
+                      checkSuite { createdAt conclusion workflowRun { runNumber workflow { name } } }
                     }
                     ... on StatusContext { context state createdAt }
                   } } } } } }

@@ -128,6 +128,9 @@ public enum BotIntent : ulong
     /// <summary>The chosen object benefits from the effect. Unlike a general
     /// buff to the controller's board, this describes the target itself.</summary>
     BenefitsTarget = 1UL << 31,
+
+    /// <summary>The optional action benefits an opponent. Bots decline it.</summary>
+    BenefitsOpponent = 1UL << 32,
 }
 
 public static class BotIntentExtensions

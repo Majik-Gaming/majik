@@ -81,6 +81,12 @@ public sealed class EquipActivatedAbility : ActivatedAbility
     /// </summary>
     public TargetRequest TargetCreature { get; }
 
+    /// <summary>Whether the Equipment narrows what it attaches to (CR 702.6e) or prices its own equip: an
+    /// "Equip [cost]" line has neither.</summary>
+    internal bool Restricted { get; }
+
+    internal bool PricesItself { get; }
+
     private readonly Permanent _equipmentSource;
     private readonly Action<Permanent, Permanent>? _onAttached;
 
@@ -137,6 +143,8 @@ public sealed class EquipActivatedAbility : ActivatedAbility
     {
         _equipmentSource = source;
         _onAttached = onAttached;
+        Restricted = attachRestriction is not null;
+        PricesItself = costProvider is not null;
         AttachesSourceToTarget = true;
         EquipCost = cost ?? throw new ArgumentNullException(nameof(cost));
         CostProvider = costProvider ?? ((_, _) => cost);

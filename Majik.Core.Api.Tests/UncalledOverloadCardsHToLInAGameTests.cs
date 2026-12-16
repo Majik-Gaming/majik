@@ -697,7 +697,6 @@ public sealed class UncalledOverloadCardsHToLInAGameTests
 
     [Fact]
     [Validates("Lunar Convocation", 1)]
-    [Validates("Lunar Convocation", 2)]
     public async Task LunarConvocation_DrainsIfYouGained_AndMakesABatIfYouAlsoLost()
     {
         using var game = NewGame();
@@ -716,6 +715,37 @@ public sealed class UncalledOverloadCardsHToLInAGameTests
         await game.BeginStepAsync(StepStateType.End);
 
         game.Bob.LifeTotal.Should().Be(18);
+        Count(game.Alice, "Bat").Should().Be(1);
+        ((Permanent)game.Alice.Zones.Battlefield.GetCards().Single(c => c.Name == "Bat"))
+            .HasEffectiveKeyword("Flying").Should().BeTrue();
+    }
+
+    [Fact]
+    [Validates("Lunar Convocation", 2)]
+    public async Task LunarConvocation_MakesAFlyingBat_WhenYouGainedAndLostLife()
+    {
+        // CR 603.4. Each near miss and the positive case have their own turn's life totals.
+        using (var loss = NewGame())
+        {
+            Put(loss, loss.Alice, "Lunar Convocation");
+            await Cast(loss, loss.Alice, "Lightning Bolt", "R", loss.Alice);
+            await loss.BeginStepAsync(StepStateType.End);
+            Count(loss.Alice, "Bat").Should().Be(0, "life lost and none gained");
+        }
+        using (var gain = NewGame())
+        {
+            Put(gain, gain.Alice, "Lunar Convocation");
+            await Cast(gain, gain.Alice, "Chaplain's Blessing", "W");
+            await gain.BeginStepAsync(StepStateType.End);
+            Count(gain.Alice, "Bat").Should().Be(0, "life gained and none lost");
+        }
+
+        using var game = NewGame();
+        Put(game, game.Alice, "Lunar Convocation");
+        await Cast(game, game.Alice, "Lightning Bolt", "R", game.Alice);
+        await Cast(game, game.Alice, "Chaplain's Blessing", "W");
+        await game.BeginStepAsync(StepStateType.End);
+
         Count(game.Alice, "Bat").Should().Be(1);
         ((Permanent)game.Alice.Zones.Battlefield.GetCards().Single(c => c.Name == "Bat"))
             .HasEffectiveKeyword("Flying").Should().BeTrue();

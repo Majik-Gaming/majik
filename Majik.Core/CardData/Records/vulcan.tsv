@@ -1,0 +1,6 @@
+card	line	proved by	text
+Vulcan	hash	fd85d4d3046a37ec	
+Vulcan	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Land — Planet
+Vulcan	1	family:enters-tapped(this)	This land enters tapped.
+Vulcan	2	family:enters-gain-life(1)	When this land enters, you gain 1 life.
+Vulcan	3	family:tap-for-mana(W or U)	{T}: Add {W} or {U}.

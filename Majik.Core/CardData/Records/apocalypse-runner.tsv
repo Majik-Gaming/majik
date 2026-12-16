@@ -1,0 +1,5 @@
+card	line	proved by	text
+Apocalypse Runner	hash	957c65ee04b57fe7	
+Apocalypse Runner	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B}{R} Artifact — Vehicle 6/5
+Apocalypse Runner	1	family:combat-restriction-this-turn(beside;activated;{T}: Target creature you control with power 2 or less gains lifelink until end of turn and can't be blocked this turn.)	{T}: Target creature you control with power 2 or less gains lifelink until end of turn and can't be blocked this turn.
+Apocalypse Runner	2	family:crew(3)	Crew 3

@@ -1,0 +1,6 @@
+card	line	proved by	text
+Los Diablos Missile Base	hash	b32fadbf84f5dccb	
+Los Diablos Missile Base	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Land
+Los Diablos Missile Base	1	family:enters-tapped(this)	This land enters tapped.
+Los Diablos Missile Base	2	family:enters-gain-life(1)	When this land enters, you gain 1 life.
+Los Diablos Missile Base	3	family:tap-for-mana(R or G)	{T}: Add {R} or {G}.

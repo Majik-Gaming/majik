@@ -10,6 +10,8 @@ When a remote decision reaches review, number, target, trigger order, mode, paym
 
 Giver of Runes declares its target on activation (CR 602.2b). After the stack rechecks the target, `ChosenProtection` asks the activation's controller for one quality during resolution (CR 608.2b–d, 702.16). The mandatory `PickOne` offer lists white, blue, black, red, green and colorless in that order. The client submits one offered value ID via `ChoiceCommand`. The effect holds the target's incarnation across the choice and registers the granted ability through cleanup (CR 400.7, 514.2).
 
+An optional action during resolution is offered only when the player can take it (CR 118.12, 608.2d). Check counter placement with the proposed counter intent so the replacement bus can distinguish a prohibition from a change to the amount (CR 614.16-17). Once the player chooses a legal action, carry it out through the usual service. A replacement of that action leaves the choice in force (CR 118.11).
+
 ## Departures during a choice
 
 A procedure that can rebuild an offer owns its retry. Entry preparation is the first such procedure (CR 104.3a, 614.12, 800.4a). The channel registers the attempt before dispatch, including each retry and correction. Its checkpoint ordinal identifies it even when a seat receives two identical questions. A remote answer and a departure take the game input gate before the seat lock. Whichever reaches acceptance or withdrawal first wins. A withdrawn offer loses its payload and judge immediately. Completion, cancellation and subscriber callbacks run outside the locks.

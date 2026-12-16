@@ -1,0 +1,5 @@
+card	line	proved by	text
+Sea Scryer	hash	5efc9ddfd35db7c0	
+Sea Scryer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Creature — Merfolk Wizard 1/1
+Sea Scryer	1	family:tap-for-mana(C)	{T}: Add {C}.
+Sea Scryer	2	family:pay-and-tap-for-mana(1;U)	{1}, {T}: Add {U}.

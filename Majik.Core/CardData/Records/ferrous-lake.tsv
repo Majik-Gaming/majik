@@ -1,0 +1,4 @@
+card	line	proved by	text
+Ferrous Lake	hash	145f947c1a846642	
+Ferrous Lake	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Land
+Ferrous Lake	1	family:pay-and-tap-for-mana(1;UR)	{1}, {T}: Add {U}{R}.

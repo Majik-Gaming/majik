@@ -14,7 +14,7 @@ namespace Majik.Core.Api.Tests.DoneRecords;
 /// <summary>Joins claims about printed occurrences to operations retained by a named deck build.</summary>
 internal static class ConstructedLines
 {
-    private static readonly ILookup<string, WholeLineFamily> CitationReaders = FamilyRegistry.LineFamilies
+    internal static readonly ILookup<string, WholeLineFamily> CitationReaders = FamilyRegistry.LineFamilies
         .SelectMany(family => family.CitationNames.Select(name => (name, family)))
         .ToLookup(entry => entry.name, entry => entry.family, StringComparer.Ordinal);
 
@@ -123,7 +123,7 @@ internal static class ConstructedLines
 
     private readonly record struct ClaimProjection(bool Exact, ActivatedAbilityDef[]? Activations);
 
-    private static int FaceOf(CardEntity row, string? face)
+    internal static int FaceOf(CardEntity row, string? face)
     {
         if (face is null) return 0;
         for (var i = 0; i < row.Faces.Count; i++)
