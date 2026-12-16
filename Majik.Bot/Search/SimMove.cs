@@ -23,12 +23,13 @@ public sealed class SimMove
     /// <summary>Non-null when this is a Priority move.</summary>
     public PriorityAction? PriorityAction { get; }
 
-    /// <summary>For a priority move captured in a simulated game: which priority window of the
-    /// searched seat it was offered in, counted from 1 since the seat's decision before it. The
-    /// simulation is deterministic, so a replay of the same moves reaches the decision in the
-    /// same window, and need not build the offer of every window to find it. Null when that is
-    /// not known.</summary>
-    internal int? Window { get; }
+    /// <summary>For a priority move captured in a simulated game: the game's root, and which
+    /// priority window of the searched seat the move was offered in, counted from 1 since the
+    /// seat's decision before it. The simulation is deterministic, so a replay of the same moves
+    /// from the same root reaches the decision in the same window, and need not build the offer
+    /// of every window to find it. A replay from another root, such as a cached position in the
+    /// middle of the path, starts counting elsewhere and looks for the offer.</summary>
+    internal (SimState Root, int Number)? Window { get; }
 
     /// <summary>True when this move declares no attackers (pass-attack).</summary>
     public bool IsEmptyAttack => CombatPlan is { } p && p.Attackers.Count == 0;
@@ -55,17 +56,12 @@ public sealed class SimMove
         BlockPlan = plan;
     }
 
-    private SimMove(string key, PriorityAction action, int? window)
+    private SimMove(string key, PriorityAction action, (SimState Root, int Number)? window)
     {
         Key = key;
         PriorityAction = action;
         Window = window;
     }
-
-    /// <summary>This move for a replay that does not start where its window was counted from
-    /// (a resume in the middle of a path).</summary>
-    internal SimMove WithoutWindow() =>
-        PriorityAction is { } action && Window is not null ? new SimMove(Key, action, window: null) : this;
 
     // ── Factory helpers ──────────────────────────────────────────────────────
 
@@ -146,7 +142,8 @@ public sealed class SimMove
         return null;
     }
 
-    internal static SimMove FromPriorityAction(PriorityAction action, int? window = null)
+    internal static SimMove FromPriorityAction(
+        PriorityAction action, (SimState Root, int Number)? window = null)
     {
         var key = action switch
         {

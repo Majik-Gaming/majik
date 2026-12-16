@@ -203,7 +203,7 @@ public sealed class EngineSimulator : ISearchSimulator
 
         var state = StateFromCache(cachedPlayers, ctx, searchedSeatId);
 
-        return WithNullSyncContext(() => DriveWithSnapshotUnsafe(state, FromTheCache(suffix), ctx.LandDropsUsed));
+        return WithNullSyncContext(() => DriveWithSnapshotUnsafe(state, suffix, ctx.LandDropsUsed));
     }
 
     /// <summary>
@@ -250,13 +250,8 @@ public sealed class EngineSimulator : ISearchSimulator
 
         return WithNullSyncContext(
             () => RolloutCoreUnsafe(
-                state, FromTheCache(suffix), depthTurns, rolloutDepth, ctx.LandDropsUsed, anchorTurnNumber));
+                state, suffix, depthTurns, rolloutDepth, ctx.LandDropsUsed, anchorTurnNumber));
     }
-
-    // A cached node resumes at the start of its phase, not at the decision before it, so the first
-    // move's window is not the one it was counted in. The later moves count from the move before.
-    private static IReadOnlyList<SimMove> FromTheCache(IReadOnlyList<SimMove> suffix) =>
-        suffix.Count == 0 ? suffix : [suffix[0].WithoutWindow(), .. suffix.Skip(1)];
 
     /// <summary>
     /// Wraps a cached node state in a SimState so the shared drives can clone
@@ -592,7 +587,8 @@ public sealed class EngineSimulator : ISearchSimulator
             var agent = new SearchAgent(
                 seat: clonedPlayer,
                 script: path,
-                rolloutStrategy: rolloutStrategy);
+                rolloutStrategy: rolloutStrategy,
+                root: root);
             captureRef = agent;
             return agent;
         }

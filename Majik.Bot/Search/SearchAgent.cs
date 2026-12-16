@@ -76,6 +76,9 @@ public sealed class SearchAgent : IPlayerAgent, IEntryDecisionAgent
     /// (<see cref="SimMove.Window"/>), the current one included.</summary>
     private int _windows;
 
+    /// <summary>The root the simulated game was started from; null outside a search.</summary>
+    private readonly SimState? _root;
+
     // ── TCS pair ─────────────────────────────────────────────────────────────
     // _decisionReady uses RunContinuationsAsynchronously: prevents any await-
     // based consumer of NextDecisionAsync() from running its continuation
@@ -165,12 +168,14 @@ public sealed class SearchAgent : IPlayerAgent, IEntryDecisionAgent
     internal SearchAgent(
         Player seat,
         IEnumerable<SimMove>? script,
-        IBotStrategy? rolloutStrategy)
+        IBotStrategy? rolloutStrategy,
+        SimState? root = null)
     {
         _seat = seat ?? throw new ArgumentNullException(nameof(seat));
         _fallback = new DeterministicBotAgent();
         _script = script != null ? new Queue<SimMove>(script) : new Queue<SimMove>();
         _rolloutStrategy = rolloutStrategy;
+        _root = root;
     }
 
     // ── Search-side API ───────────────────────────────────────────────────────
@@ -467,7 +472,7 @@ public sealed class SearchAgent : IPlayerAgent, IEntryDecisionAgent
     /// the move was silently wasted, so multi-window paths replayed as if
     /// their later moves never happened. A move that says which window it was
     /// captured in (<see cref="SimMove.Window"/>) is consumed there without
-    /// building the offers again.
+    /// building the offers again, when this game started from the same root.
     /// </remarks>
     public async Task<PriorityAction> ChoosePriorityActionAsync(
         GameContext ctx,
@@ -486,7 +491,9 @@ public sealed class SearchAgent : IPlayerAgent, IEntryDecisionAgent
         if (_script.Count > 0)
         {
             if (_script.Peek() is not { PriorityAction: not null } next
-                || !(next.Window is { } window ? window == _windows : IsSubstantivePriorityWindow(ctx)))
+                || !(next.Window is { } captured && ReferenceEquals(captured.Root, _root)
+                    ? captured.Number == _windows
+                    : IsSubstantivePriorityWindow(ctx)))
                 return PriorityAction.Pass;
             _windows = 0;
             return RemapPriorityActionToSandbox(_script.Dequeue().PriorityAction!, ctx);
@@ -504,8 +511,9 @@ public sealed class SearchAgent : IPlayerAgent, IEntryDecisionAgent
         // Build full legal move set via LegalActionEnumerator (Task D2).
         // This includes Pass + land drops + castable spells + activated abilities.
         var legalActions = LegalActionEnumerator.ForPriority(ctx, _seat);
+        (SimState, int)? window = _root is null ? null : (_root, _windows);
         var moves = legalActions
-            .Select(action => SimMove.FromPriorityAction(action, _windows))
+            .Select(action => SimMove.FromPriorityAction(action, window))
             .ToList();
 
         // Ensure Pass is always present.

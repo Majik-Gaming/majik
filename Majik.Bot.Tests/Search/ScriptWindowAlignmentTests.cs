@@ -233,10 +233,10 @@ public sealed class ScriptWindowAlignmentTests
     }
 
     private static SimMove[] WithoutWindows(IEnumerable<SimMove> path) =>
-        path.Select(m => m.WithoutWindow()).ToArray();
+        path.Select(m => m.PriorityAction is { } action ? SimMove.FromPriorityAction(action) : m).ToArray();
 
     private static string Position(SimDecision decision, SandboxGame sandbox) =>
-        $"{decision.Kind}:{string.Join(",", decision.LegalMoves.Select(m => $"{m.Key}@{m.Window}"))}"
+        $"{decision.Kind}:{string.Join(",", decision.LegalMoves.Select(m => $"{m.Key}@{m.Window?.Number}"))}"
         + string.Concat(sandbox.State.Players.Select(p =>
             $" | {p.Name} {p.LifeTotal} {p.ManaPool.Total} "
             + string.Join(";", new[] { ZoneType.Hand, ZoneType.Battlefield, ZoneType.Graveyard, ZoneType.Exile }
@@ -274,7 +274,7 @@ public sealed class ScriptWindowAlignmentTests
             foreach (var move in path)
             {
                 kinds.Add(move.PriorityAction?.GetType().Name ?? "Combat");
-                if (move.Window > 1) laterWindows++;
+                if (move.Window?.Number > 1) laterWindows++;
             }
 
             if (path.Length == 3 || byWindow.IsTerminal) continue;
@@ -301,21 +301,21 @@ public sealed class ScriptWindowAlignmentTests
 
         var bolt = MoveByKey(sim.AdvanceWithSandbox(root, []).Decision, "Cast:Lightning Bolt");
         var spike = MoveByKey(sim.AdvanceWithSandbox(root, [bolt]).Decision, "Cast:Lava Spike");
-        bolt.Window.Should().Be(1);
-        spike.Window.Should().Be(2, "the mid-stack re-ask comes first");
+        bolt.Window.Should().Be((root, 1));
+        spike.Window.Should().Be((root, 2), "the mid-stack re-ask comes first");
 
         int BobAfter(params SimMove[] path) => sim.AdvanceWithSandbox(root, path).Sandbox.State.Players
             .Single(p => p.Id == bob.Id).LifeTotal;
 
         BobAfter(bolt, spike).Should().Be(24);
-        BobAfter(bolt, SimMove.FromPriorityAction(spike.PriorityAction!, window: 1)).Should().Be(27);
+        BobAfter(bolt, SimMove.FromPriorityAction(spike.PriorityAction!, window: (root, 1))).Should().Be(27);
     }
 
-    /// <summary>A cached node resumes at the start of its phase, so the first move of the suffix
-    /// is looked for, not counted: after the bolt resolved, the spike's second window is the
+    /// <summary>A cached node resumes at the start of its phase, so the moves of the suffix
+    /// are looked for, not counted: after the bolt resolved, the spike's second window is the
     /// cached position's first.</summary>
     [Fact(Timeout = 120_000)]
-    public async Task AResumeFromACachedNode_DoesNotCountTheFirstMovesWindow()
+    public async Task AReplayFromAnotherRoot_LooksForTheOffer()
     {
         await Task.Yield();
 
@@ -327,7 +327,7 @@ public sealed class ScriptWindowAlignmentTests
         var bolt = MoveByKey(sim.AdvanceFrom(rootPlayers, rootCtx, [], alice.Id).Decision, "Cast:Lightning Bolt");
         var (next, cached) = sim.AdvanceFrom(rootPlayers, rootCtx, [bolt], alice.Id);
         var spike = MoveByKey(next, "Cast:Lava Spike");
-        spike.Window.Should().Be(2);
+        spike.Window!.Value.Number.Should().Be(2);
         cached.Should().NotBeNull();
 
         var (_, resumed) = sim.AdvanceFrom(cached!.Players, cached.Ctx, [spike], alice.Id);
@@ -335,6 +335,6 @@ public sealed class ScriptWindowAlignmentTests
         resumed!.Players.Single(p => p.Id == bob.Id).LifeTotal.Should().Be(24);
         sim.RolloutFrom(cached.Players, cached.Ctx, [spike], alice.Id, depthTurns: 1, anchorTurnNumber: 3)
             .Should().Be(sim.RolloutFrom(
-                cached.Players, cached.Ctx, [spike.WithoutWindow()], alice.Id, depthTurns: 1, anchorTurnNumber: 3));
+                cached.Players, cached.Ctx, WithoutWindows([spike]), alice.Id, depthTurns: 1, anchorTurnNumber: 3));
     }
 }
