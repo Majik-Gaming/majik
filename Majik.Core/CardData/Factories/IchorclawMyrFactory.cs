@@ -1,8 +1,8 @@
 using Majik.Core.Abilities;
 using Majik.Core.CardData.Definitions;
 using Majik.Core.Cards;
-using Majik.Core.Domain.DomainEvents;
-using Majik.Core.Effects;
+using Majik.Core.Definitions;
+using Majik.Core.Layers;
 using Majik.Core.Players;
 using Majik.Core.Zones;
 
@@ -39,27 +39,10 @@ namespace Majik.Core.CardData.Factories;
 ///   the replacement lands. Same posture as
 ///   <see cref="GlistenerElfFactory"/> / <see cref="PlagueStingerFactory"/>.
 /// - <b>"Whenever this creature becomes blocked, it gets +2/+2 until end of
-///   turn" (CR 603.1 / CR 509.1h)</b>: a <see cref="TriggeredAbility"/> over
-///   <see cref="BlockersDeclaredEvent"/>. A creature "becomes blocked" when
-///   one or more creatures are declared to block it (CR 509.1h). The engine
-///   fires a single <see cref="BlockersDeclaredEvent"/> carrying the whole
-///   combat; the trigger condition fires when this card appears in the
-///   combat's attacker list with at least one declared blocker — same
-///   BlockersDeclaredEvent binding pattern as
-///   <see cref="WallOfFrostFactory"/>'s blocks trigger, here filtered to the
-///   attacker side. On resolution the effect registers a self-targeted
-///   <see cref="Majik.Core.Effects.PtEffects.PumpUntilEndOfTurn"/>(+2, +2) on the Myr's own
-///   <see cref="Creature.ActiveEffects"/> (Layer 7c CR 613.1g; expiry
-///   CR 514.2). When <see cref="Creature.ActiveEffects"/> is null (shape-only
-///   tests with no live <see cref="Majik.Core.Services.ContinuousEffectsService"/>)
-///   the registration is a no-op — mirrors <see cref="PlatedGeopedeFactory"/>.
-///
-/// ## Notes
-/// - "Becomes blocked" fires once per combat regardless of how many creatures
-///   block it (CR 509.1h — the trigger condition is the transition to the
-///   blocked state, not per-blocker). The trigger here keys on "this card is a
-///   declared attacker with ≥ 1 blocker", which is true exactly once per
-///   declare-blockers step.
+///   turn" (CR 509.3c)</b>: a <see cref="TriggeredAbility"/> on
+///   <see cref="Triggers.BecomesBlockedSelf"/>: once as it becomes blocked,
+///   however many creatures block it, also when the blocker is put onto the
+///   battlefield blocking. "It" is the object the firing names (CR 400.7).
 ///
 /// ## Overloads
 /// - <see cref="Create(Player)"/> — shape-only (no trigger-manager wiring).
@@ -91,9 +74,8 @@ public static class IchorclawMyrFactory
 
     /// <summary>
     /// Construct Ichorclaw Myr. When <paramref name="triggers"/> is supplied
-    /// the becomes-blocked trigger is registered so a
-    /// <see cref="BlockersDeclaredEvent"/> in which this Myr is a blocked
-    /// attacker automatically queues the +2/+2 ability.
+    /// the becomes-blocked trigger is registered so this Myr becoming blocked
+    /// automatically queues the +2/+2 ability.
     /// </summary>
     public static Creature Create(Player owner, TriggerManager? triggers)
     {
@@ -104,7 +86,6 @@ public static class IchorclawMyrFactory
         // Infect + the becomes-blocked trigger are layered on below.
         var definition = CardDefinitionLoader.FromEmbeddedResource(Slug);
         var card = (Creature)CardDefinitionFactory.Build(definition, owner);
-        Permanent abilitySource = card;
         card.SetOwner(owner);
         card.SetController(owner);
 
@@ -114,35 +95,18 @@ public static class IchorclawMyrFactory
         // consult it once the replacement lands. Same posture as Glistener Elf.
         card.AddAbility(new KeywordAbility("Infect", card, owner));
 
-        // --------------------------------------------------------------------
-        // "Whenever this creature becomes blocked, it gets +2/+2 until end of
-        //  turn." (CR 603.1 / CR 509.1h)
-        //
-        // Engine hook: BlockersDeclaredEvent fires once per declare-blockers
-        // step carrying the full combat. A creature becomes blocked when ≥ 1
-        // creature is declared to block it (CR 509.1h). The condition fires
-        // when this card is a declared attacker with at least one blocker.
-        //
-        // On resolve, register a self-targeted +2/+2 PumpUntilEndOfTurnEffect
-        // (Layer 7c CR 613.1g; expiry CR 514.2) on the Myr's own ActiveEffects.
-        // ActiveEffects is null in shape-only tests (no live
-        // ContinuousEffectsService) — no-op, mirroring Plated Geopede.
-        // --------------------------------------------------------------------
+        // CR 509.3c — "Whenever this creature becomes blocked, it gets +2/+2
+        // until end of turn" (layer 7c, CR 613.4c; CR 514.2).
+        var amount = new QuantityDef.Fixed(PumpAmount);
+        var bonus = new EffectDef.ModifyPt(new Affected.TriggeringPermanent(), amount, amount, DurationDef.UntilEndOfTurn);
         var pumpEffect = new Effect(
             $"{CardName}: becomes blocked — this creature gets +{PumpAmount}/+{PumpAmount} until end of turn",
-            () =>
-            {
-                abilitySource.ActiveEffects?.Register(
-                    PtEffects.PumpUntilEndOfTurn(abilitySource, PumpAmount, PumpAmount));
-            });
+            context => bonus.Resolve(new EffectContext(context, context.SourceCard)));
 
         var becomesBlockedTrigger = new TriggeredAbility(
             source: card,
             controller: owner,
-            condition: new EventTriggerCondition<BlockersDeclaredEvent>((e, _) =>
-                // CR 509.1h — "becomes blocked": this card is an attacking
-                // creature a blocker was declared for.
-                e.Combat.IsBlocked(abilitySource)),
+            condition: Triggers.BecomesBlockedSelf(),
             effects: new IEffect[] { pumpEffect },
             activeZones: new[] { ZoneType.Battlefield });
 

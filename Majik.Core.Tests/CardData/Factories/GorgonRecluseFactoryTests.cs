@@ -81,9 +81,17 @@ public class GorgonRecluseFactoryTests
     {
         var gorgon = (Creature)game.Enter(game.Alice, "Gorgon Recluse");
         var others = names.Select(name => (Creature)game.Place(game.Bob, name)).ToArray();
-        foreach (var other in others)
-            game.Services.EventBus.Publish(blocks
-                ? new CreatureBlocksEvent(gorgon, other) : new CreatureBlocksEvent(other, gorgon));
+        // The combat record raises each block pair (CR 509.3b, 509.3d).
+        if (blocks)
+        {
+            LiveAttack.Declare(game.Bob, game.Alice, others);
+            LiveAttack.Block(gorgon, others);
+        }
+        else
+        {
+            LiveAttack.Declare(game.Alice, game.Bob, gorgon);
+            foreach (var other in others) LiveAttack.Block(other, gorgon);
+        }
         await game.ResolveAsync();
         others.Should().OnlyContain(c => c.Zone == ZoneType.Battlefield, "they are destroyed only at end of combat");
         return others;
@@ -132,7 +140,7 @@ public class GorgonRecluseFactoryTests
 
         // "a nonblack creature" — a black creature in the pairing never triggers.
         trigger.Condition.Matches(
-            new CreatureBlocksEvent(gorgon, blackAttacker), trigger).Should().BeFalse();
+            new AttackerBlockedByCreature(blackAttacker, gorgon, putBlocking: false), trigger).Should().BeFalse();
     }
 
     // ── CR 603.7c: the creature that left is another object ──────────────────

@@ -10,7 +10,7 @@ namespace Majik.Core.Domain.DomainEvents;
 /// can hook a per-attacker condition without needing to walk the whole
 /// CombatPlan.
 /// </summary>
-public class CreatureAttacksEvent : GameEvent
+public class CreatureAttacksEvent : GameEvent, IAttackOrBlockDeclaration
 {
     /// <summary>
     /// The attacking permanent. Typed <see cref="Permanent"/> (not
