@@ -5,12 +5,13 @@ namespace Majik.Core.Effects;
 /// player with protection by a source with the quality is prevented. One
 /// standing rule effect that every <see cref="ReplacementBus"/> applies to
 /// each <see cref="DamageIntent"/> (combat and noncombat alike), asking the one
-/// predicate <see cref="Rules.Protection.IsProtectedFrom"/>. It prevents all of
+/// predicate <see cref="Rules.Protection.IsProtectedFrom"/>. The protected object
+/// can itself be the damage source (CR 120.7). This rule effect prevents all of
 /// that damage in the event (not "the next N"), and, being a prevention
 /// (<see cref="IDamagePrevention"/>), it is skipped where damage can't be
 /// prevented (CR 615.12). Damage assignment is unaffected (CR 510.1; trample
 /// still assigns lethal to a protected blocker), and prevented damage is not
-/// dealt, so lifelink, infect and deathtouch do nothing with it (CR 615.5).
+/// dealt, so lifelink, infect and deathtouch do nothing with it (CR 615.6).
 /// </summary>
 public sealed class ProtectionDamagePrevention : IDamagePrevention
 {
