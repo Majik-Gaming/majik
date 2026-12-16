@@ -50,10 +50,10 @@ public static class SpellSupport
 
     private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, bool> CastableByName = new(StringComparer.Ordinal);
 
-    private static readonly Lazy<(Func<ICard, Player, Majik.Core.Stack.Stack?, SpellDefinition?>? Resolve, Player Caster)> GameDefinitions = new(() =>
+    private static readonly Lazy<(Func<ICard, Player, Majik.Core.Stack.Stack?, SpellDefinition?>? Resolve, Game Game)> GameDefinitions = new(() =>
     {
         var game = GameBuilder.BuildDetached("Caster");
-        return (Majik.Core.CardData.SpellDefinitionResolverFactory.Create(new Majik.Core.CardData.EmbeddedCardRepository(), game.Services), game.Players[0]);
+        return (Majik.Core.CardData.SpellDefinitionResolverFactory.Create(new Majik.Core.CardData.EmbeddedCardRepository(), game.Services), game);
     });
 
     /// <summary>
@@ -72,11 +72,12 @@ public static class SpellSupport
         return CastableByName.GetOrAdd(card.Name, _ =>
         {
             using var ids = DeterministicIdScope.PushOutsideAnyGame();
-            var (resolve, caster) = GameDefinitions.Value;
+            var (resolve, game) = GameDefinitions.Value;
             if (resolve is null) return true;
+            using var scope = game.EnterScope();
             try
             {
-                return resolve(card, caster, null) is not null;
+                return resolve(card, game.Players[0], null) is not null;
             }
             catch (InvalidOperationException)
             {

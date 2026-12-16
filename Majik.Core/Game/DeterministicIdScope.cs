@@ -63,6 +63,11 @@ internal sealed class KeyedIdSource : IDeterministicIdSource
     [DebuggerBrowsable(DebuggerBrowsableState.Never)]
     private ulong _counter;
 
+    internal ulong Cursor
+    {
+        get { lock (_gate) return _counter; }
+    }
+
     internal KeyedIdSource(byte[] key, bool copy = false) => (_key, _copy) = (key, copy);
 
     public Guid NextId()
@@ -87,11 +92,7 @@ internal sealed class KeyedIdSource : IDeterministicIdSource
     /// <summary>Whether this source has minted every one of <paramref name="ids"/>.</summary>
     internal bool HasMinted(IEnumerable<Guid> ids)
     {
-        ulong minted;
-        lock (_gate)
-        {
-            minted = _counter;
-        }
+        var minted = Cursor;
         var left = ids.ToHashSet();
         for (ulong n = 1; n <= minted && left.Count > 0; n++) left.Remove(Compose(n));
         return left.Count == 0;
@@ -123,9 +124,12 @@ public sealed class DeterministicIdSource : IDeterministicIdSource
     /// reproduces the sequence exactly.</param>
     public DeterministicIdSource(int seed) => _seed = seed;
 
-    public Guid NextId()
+    public Guid NextId() => NextId(out _);
+
+    internal Guid NextId(out long liveOrdinal)
     {
         var n = Interlocked.Increment(ref _counter);
+        liveOrdinal = _domain == Domain.Live ? n : 0;
         return _domain == Domain.Live ? Compose(_seed, n) : ComposeForACopy(_seed, n, _domain);
     }
 
@@ -258,13 +262,17 @@ public static class DeterministicIdScope
         return source?.NextId() ?? Guid.NewGuid();
     }
 
+    internal static Guid NewCardId(out long liveOrdinal)
+    {
+        if (Current is DeterministicIdSource source && !GameRandomRegistry.RequiresPrivateSources)
+            return source.NextId(out liveOrdinal);
+        liveOrdinal = 0;
+        return NewId();
+    }
+
     // #6381 — what a process makes once and keeps must take no id of the game that happens to ask first: a
     // game restored in the same process would mint one fewer than the game it replays.
     internal static IDisposable PushOutsideAnyGame() => Push(new KeyedIdSource(RandomNumberGenerator.GetBytes(32)));
-
-    // Legacy loyalty IDs were independent of the integer-seeded ID sequence.
-    internal static Guid NewLoyaltyId() =>
-        Current is KeyedIdSource || GameRandomRegistry.RequiresBinding ? NewId() : Guid.NewGuid();
 
     /// <summary>
     /// Install <paramref name="source"/> as the ambient id source for the
@@ -274,6 +282,11 @@ public static class DeterministicIdScope
     public static IDisposable Push(IDeterministicIdSource source)
     {
         ArgumentNullException.ThrowIfNull(source);
+        return Replace(source);
+    }
+
+    internal static IDisposable Replace(IDeterministicIdSource? source)
+    {
         var previous = _ambient.Value;
         _ambient.Value = source;
         return new Scope(previous);

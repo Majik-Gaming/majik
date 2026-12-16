@@ -2,6 +2,7 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Threading.Channels;
 using FluentAssertions;
+using Majik.Core.Abilities;
 using Majik.Core.Api.Commands;
 using Majik.Core.Api.Dtos;
 using Majik.Core.Api.Tests.DeckCardBehaviour;
@@ -53,6 +54,73 @@ public sealed class SavedGameRecipeTests
         await GameFacade.FromSnapshot(saved, () => Build(seats), restored.Watch).WaitAsync(HangGuard.Bound);
 
         await SameFromHereOn(original, restored, commands: 3 * seats);
+    }
+
+    [Fact]
+    public async Task ASeededBuildResumesAfterIdsAlreadyIssuedByItsScope()
+    {
+        static GameFacade Build()
+        {
+            var repository = EmbeddedCardRepository.Shared;
+            var setup = Table(2);
+            var seats = setup.Seats.Select(seat => seat with
+            {
+                Deck = [.. seat.Deck, DeckCardShellBuilder.Build(repository.GetByName("Liliana of the Veil")!)],
+            }).ToArray();
+            return GameFacade.Create(setup with { Cards = repository, Seats = seats });
+        }
+        using var original = new Seated();
+        GameSnapshot save;
+        using (DeterministicIdScope.Push(new DeterministicIdSource(83)))
+        {
+            _ = DeterministicIdScope.NewId();
+            original.Take(Build());
+            await original.Facade.StartFullGameAsync(1, maxTurns: 3, rng: new GameRandom(0));
+            save = await original.SaveAtThePrompt();
+        }
+
+        using var restored = new Seated();
+        await GameFacade.FromSnapshot(save, Build, restored.Watch).WaitAsync(HangGuard.Bound);
+        restored.Facade.Seats.Select(seat => seat.Id).Should().Equal(save.SeatIds!);
+        static Guid[] LoyaltyIds(GameFacade facade) => facade.Seats.SelectMany(seat =>
+                seat.Zones.Hand.GetCards().Concat(seat.Zones.Library.GetCards()))
+            .SelectMany(card => card.Abilities.OfType<LoyaltyAbility>().Select(ability => ability.Id)).ToArray();
+        LoyaltyIds(original.Facade).Should().NotBeEmpty();
+        LoyaltyIds(restored.Facade).Should().Equal(LoyaltyIds(original.Facade));
+        await SameFromHereOn(original, restored, commands: 6);
+    }
+
+    private sealed class OpaqueIds : IDeterministicIdSource
+    {
+        private readonly DeterministicIdSource _source = new(97);
+        public Guid NextId() => _source.NextId();
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task AnOpaqueIdSourceCannotBeSaved(bool usedToBuild)
+    {
+        using var game = new Seated();
+        using (usedToBuild ? DeterministicIdScope.Push(new OpaqueIds()) : null)
+            game.Take(GameFacade.Create(Table(2)));
+        await game.Facade.StartFullGameAsync(maxTurns: 2, rng: new GameRandom(13),
+            idSource: usedToBuild ? null : new OpaqueIds());
+        await game.Pending();
+
+        Action save = () => game.Facade.SaveSnapshot();
+        save.Should().Throw<InvalidOperationException>().WithMessage("*cannot be saved for replay*");
+    }
+
+    [Fact]
+    public void AGameWithoutARunDoesNotUseTheSavingFlowsIdSource()
+    {
+        using var game = GameFacade.Create(Table(2));
+        var recipe = game.SaveSnapshot().Replay;
+        using var unrelated = DeterministicIdScope.Push(new DeterministicIdSource(83));
+        _ = DeterministicIdScope.NewId();
+
+        Assert.Equal(recipe, game.SaveSnapshot().Replay);
     }
 
     [Theory]
@@ -217,14 +285,168 @@ public sealed class SavedGameRecipeTests
         var built = 0;
         foreach (var other in new[] { Table(2, deck: 19), Table(3), Table(2, first: 1) })
         {
-            var refused = (await FluentActions.Awaiting(() => GameFacade.FromSnapshot(privateSave, () => other, _ => built++))
-                .Should().ThrowAsync<InvalidOperationException>().WithMessage("*different game setup*")).Which;
-            refused.ToString().Should().NotContain(recipe.Root!).And.NotContain(recipe.Setup!);
+            await RefusesOtherSetup(() => GameFacade.FromSnapshot(privateSave, () => other, _ => built++), recipe);
         }
         built.Should().Be(0);
 
         static async Task Refused(Func<Task> restore, string message) =>
             await restore.Should().ThrowAsync<InvalidOperationException>().WithMessage(message);
+    }
+
+    public static TheoryData<bool, string, string?> MalformedRecipeFields()
+    {
+        var cases = new TheoryData<bool, string, string?>();
+        foreach (var mode in new[] { false, true })
+        {
+            (string Path, string WrongType, string? Invalid)[] fields =
+            [
+                ("Replay.Version", "\"1\"", "-1"),
+                ("Replay.Mode", "[]", "\"other\""),
+                ("Replay.MaxTurns", "\"3\"", "-1"),
+                ("Replay.SeatCount", "\"2\"", "1"),
+                ("Replay.ScopedBuild", "1", mode ? "true" : "false"),
+                ("StartingSeat", "true", "2"),
+                ("Seed", "\"12\"", mode ? "12" : "2147483648"),
+                .. (mode
+                    ? new (string, string, string?)[]
+                    {
+                        ("Replay.Root", "[]", "\"truncated\""),
+                        ("Replay.Setup", "[]", "\"incomplete\""),
+                        ("Replay.SetupEnd", "true", "0"),
+                    }
+                    : new (string, string, string?)[]
+                    {
+                        ("Replay.BuildIds", "[]", null),
+                        ("Replay.BuildIds.Seed", "[]", "2147483648"),
+                        ("Replay.BuildIds.Counter", "false", "-1"),
+                        ("Replay.RunIds", "[]", null),
+                        ("Replay.RunIds.Seed", "[]", "2147483648"),
+                        ("Replay.RunIds.Counter", "false", "-1"),
+                    }),
+            ];
+            foreach (var (path, wrongType, invalid) in fields)
+            {
+                cases.Add(mode, path, null); // missing
+                cases.Add(mode, path, "null");
+                cases.Add(mode, path, wrongType);
+                if (invalid is not null) cases.Add(mode, path, invalid);
+            }
+        }
+        return cases;
+    }
+
+    [Theory]
+    [MemberData(nameof(MalformedRecipeFields))]
+    public async Task ADamagedRecipeNeverCallsTheFactory(bool privateGame, string path, string? replacement)
+    {
+        using var original = new Seated();
+        using (DeterministicIdScope.Push(new DeterministicIdSource(83)))
+        {
+            original.Take(privateGame ? GameFacade.CreatePrivate(() => Table(2)) : GameFacade.Create(Table(2)));
+            await original.Facade.StartFullGameAsync(1, maxTurns: 3, rng: privateGame ? null : new GameRandom(12));
+        }
+        var json = JsonSerializer.SerializeToNode(await original.SaveAtThePrompt())!;
+        var parts = path.Split('.');
+        var parent = json;
+        foreach (var part in parts[..^1]) parent = parent[part]!;
+        if (replacement is null) parent.AsObject().Remove(parts[^1]);
+        else parent[parts[^1]] = JsonNode.Parse(replacement);
+
+        var called = false;
+        GameSetup Fresh() { called = true; return Table(2); }
+        var error = await Record.ExceptionAsync(async () =>
+        {
+            var save = json.Deserialize<GameSnapshot>()!;
+            using var restored = await (privateGame ? GameFacade.FromSnapshot(save, Fresh)
+                : GameFacade.FromSnapshot(save, () => GameFacade.Create(Fresh()))).WaitAsync(HangGuard.Bound);
+        });
+        called.Should().BeFalse();
+        error.Should().BeOfType<InvalidOperationException>().Which.Message.Should().Be(GameSnapshot.DifferentVersionMessage);
+    }
+
+    [Theory]
+    [InlineData("before decks")]
+    [InlineData("after decks")]
+    [InlineData("prebuilt")]
+    [InlineData("swap duplicate prints")]
+    [InlineData("swap sideboard copies")]
+    [InlineData("different start rules")]
+    [InlineData("different clock")]
+    public async Task PrivateRestoreRequiresTheOriginalShellIdentitiesAndConstructionCursor(string change)
+    {
+        static GameSetup Setup() => new(Names.Take(2).Select(name => new SeatSetup(name,
+            Enumerable.Range(0, 20).Select(_ => (ICard)new Land("Plains")).ToArray(),
+            new ICard[] { new Land("Island"), new Land("Island") })).ToArray(), null, new GameOptions());
+        var prebuilt = Setup();
+        using var game = new Seated();
+        game.Take(GameFacade.CreatePrivate(Setup));
+        await game.Facade.StartFullGameAsync(maxTurns: 2);
+        var save = await game.SaveAtThePrompt();
+        var builds = 0;
+        GameSetup Fresh()
+        {
+            if (change == "before decks") _ = new Land("unused shell");
+            var setup = change == "prebuilt" ? prebuilt : Setup();
+            if (change == "after decks") _ = new Land("unused shell");
+            if (change == "swap duplicate prints") Array.Reverse((ICard[])setup.Seats[0].Deck, 0, 2);
+            if (change == "swap sideboard copies") Array.Reverse((ICard[])setup.Seats[0].Sideboard!);
+            if (change == "different start rules") setup = setup with { Options = setup.Options with { StartRules = StartRules.Multiplayer } };
+            if (change == "different clock")
+            {
+                var clock = new LogicalClock();
+                clock.NextOrder();
+                setup = setup with { Clock = clock };
+            }
+            return setup with { Options = setup.Options with { Observers = [new BuildCounter(() => builds++)] } };
+        }
+
+        Func<Task> restore = async () =>
+        {
+            using var restored = await GameFacade.FromSnapshot(save, Fresh).WaitAsync(HangGuard.Bound);
+        };
+        Func<Task> rehydrate = async () =>
+        {
+            using var restored = await GameFacade.Rehydrate(Fresh, save.Replay!, save.Log, save.EngineBuildId,
+                save.StartingSeat!.Value).WaitAsync(HangGuard.Bound);
+        };
+        foreach (var attempt in new[] { restore, rehydrate })
+            await RefusesOtherSetup(attempt, save.Replay!);
+        builds.Should().Be(0);
+    }
+
+    private sealed class BuildCounter(Action built) : IGameObserver
+    {
+        public void Attach(Majik.Core.Game.Game game) => built();
+    }
+
+    [Fact]
+    public async Task PrivateRestoreVerifiesTheCursorAfterTheBuilderRuns()
+    {
+        using var game = new Seated();
+        game.Take(GameFacade.CreatePrivate(() => Table(2)));
+        await game.Facade.StartFullGameAsync(maxTurns: 2);
+        var save = await game.SaveAtThePrompt();
+        GameSetup Fresh() => Table(2) with
+        {
+            Options = new GameOptions { Observers = [new BuildCounter(() => DeterministicIdScope.NewId())] },
+        };
+
+        static void BeforeStart(GameFacade _) => throw new Exception("The replay reached the game start.");
+        Func<Task> restore = () => GameFacade.FromSnapshot(save, Fresh, BeforeStart);
+        Func<Task> rehydrate = () => GameFacade.Rehydrate(Fresh, save.Replay!, save.Log, save.EngineBuildId,
+            save.StartingSeat!.Value, BeforeStart);
+        foreach (var attempt in new[] { restore, rehydrate })
+            await RefusesOtherSetup(attempt, save.Replay!);
+    }
+
+    private static async Task RefusesOtherSetup(Func<Task> attempt, ReplayRecipe recipe)
+    {
+        var failure = await Record.ExceptionAsync(attempt);
+        Assert.True(failure is InvalidOperationException { Message: "This save was made from a different game setup." },
+            "The restore must use the setup refusal.");
+        var details = failure!.ToString();
+        Assert.False(details.Contains(recipe.Root!, StringComparison.Ordinal)
+            || details.Contains(recipe.Setup!, StringComparison.Ordinal), "The refusal included trusted recipe data.");
     }
 
     [Fact]

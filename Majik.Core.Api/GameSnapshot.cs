@@ -30,7 +30,7 @@ public sealed record GameSnapshot(
     // The player ids at capture time, in seat order. FromSnapshot rebinds each
     // logged command's PlayerId to the same seat of the rebuilt facade. Null
     // for a snapshot saved before seats were a list (see AliceId / BobId).
-    IReadOnlyList<Guid>? SeatIds = null,
+    [property: JsonConverter(typeof(SaveValueConverter<IReadOnlyList<Guid>?>))] IReadOnlyList<Guid>? SeatIds = null,
     // Map of every card instance id that appeared in the action log (in a
     // command's ids) → that card's name at capture time. FromSnapshot uses it
     // to translate id-bearing commands (PlayLand / Cast / DeclareAttackers /
@@ -40,6 +40,27 @@ public sealed record GameSnapshot(
     IReadOnlyDictionary<Guid, Majik.Core.Game.ReplayInstanceKey>? InstanceKeys = null,
     int? StartingSeat = null)
 {
+    private int? _savedSeed = Seed;
+
+    [JsonConstructor]
+    internal GameSnapshot() : this(null!, null!) => _savedSeed = null;
+
+    [JsonConverter(typeof(SaveValueConverter<int>)), JsonIgnore(Condition = JsonIgnoreCondition.Never)]
+    public int Seed { get => _savedSeed.GetValueOrDefault(); init => _savedSeed = value; }
+
+    [JsonConverter(typeof(SaveValueConverter<int?>)), JsonIgnore(Condition = JsonIgnoreCondition.Never)]
+    public int? StartingSeat { get; init; } = StartingSeat;
+
+    internal int RequireReplayInputs(ReplayRecipe recipe)
+    {
+        recipe.RequireStartingSeat(StartingSeat);
+        if (_savedSeed is null || recipe.Mode == ReplayRecipe.PrivateMode && Seed != 0
+            || SeatIds is null || SeatIds.Count != recipe.SeatCount || SeatIds.Contains(Guid.Empty)
+            || SeatIds.Distinct().Count() != SeatIds.Count || Log is null || State is null)
+            throw new InvalidOperationException(DifferentVersionMessage);
+        return StartingSeat!.Value;
+    }
+
     /// <summary>What restores the game (#6381): set for a full game, and for a seeded game that has not started.
     /// A save without it, a single priority round's among them, is refused.</summary>
     public ReplayRecipe? Replay { get; init; }
@@ -47,6 +68,7 @@ public sealed record GameSnapshot(
     internal const string DifferentVersionMessage = "This save is from a different version of Majik. Start a new game.";
 
     /// <summary>Engine build recorded at capture. Missing on older saves.</summary>
+    [JsonConverter(typeof(SaveValueConverter<string?>))]
     public string? EngineBuildId { get; init; }
 
     /// <summary>Compiler-assigned module IDs cover the rules, embedded pool and replay implementation.</summary>
@@ -66,6 +88,39 @@ public sealed record GameSnapshot(
     /// empty when it carries none.</summary>
     internal IReadOnlyList<Guid> OriginalSeatIds =>
         SeatIds ?? (AliceId == default && BobId == default ? [] : [AliceId, BobId]);
+}
+
+// The trusted save uses strict numbers even when a host uses the web JSON defaults. JSON errors can
+// contain input paths or values. Reply with the same version refusal as for an invalid recipe.
+internal sealed class SaveValueConverter<T> : JsonConverter<T>
+{
+    public override bool HandleNull => true;
+
+    internal static T ReadValue(ref Utf8JsonReader reader, JsonSerializerOptions options)
+    {
+        try
+        {
+            return JsonSerializer.Deserialize<T>(ref reader, ForRecipe(options))!;
+        }
+        catch (JsonException)
+        {
+            throw new InvalidOperationException(GameSnapshot.DifferentVersionMessage);
+        }
+    }
+
+    internal static JsonSerializerOptions ForRecipe(JsonSerializerOptions options) =>
+        options is { NumberHandling: JsonNumberHandling.Strict, AllowDuplicateProperties: false }
+            ? options
+            : new JsonSerializerOptions(options)
+            {
+                NumberHandling = JsonNumberHandling.Strict,
+                AllowDuplicateProperties = false,
+            };
+
+    public override T Read(ref Utf8JsonReader reader, Type type, JsonSerializerOptions options) => ReadValue(ref reader, options);
+
+    public override void Write(Utf8JsonWriter writer, T value, JsonSerializerOptions options) =>
+        JsonSerializer.Serialize(writer, value, ForRecipe(options));
 }
 
 public sealed record LoggedCommand(DateTime At,

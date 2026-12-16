@@ -15,11 +15,16 @@ public sealed class LegacyFaceSaveTests
     {
         using var input = typeof(LegacyFaceSaveTests).Assembly.GetManifestResourceStream(
             "Majik.Core.Api.Tests.Fixtures.legacy-delver-save.json")!;
-        return JsonSerializer.Deserialize<GameSnapshot>(input, JsonSerializerOptions.Web)!
-            with
+        var historical = JsonSerializer.Deserialize<GameSnapshot>(input, JsonSerializerOptions.Web)!;
+        return historical with
         {
             EngineBuildId = GameSnapshot.CurrentEngineBuildId,
-            Replay = new() { Version = ReplayRecipe.CurrentVersion, Mode = ReplayRecipe.SeededMode, MaxTurns = 30 },
+            StartingSeat = 0,
+            Replay = new()
+            {
+                Version = ReplayRecipe.CurrentVersion, Mode = ReplayRecipe.SeededMode, MaxTurns = 30,
+                SeatCount = 2, RunIds = new IdCursor(historical.Seed, 0),
+            },
         };
     }
 
