@@ -137,8 +137,8 @@ public static class CombatDamageAssignment
         {
             var attacker = a.Attacker;
             if (attacker.Zone != ZoneType.Battlefield || !dealsDamage(attacker)) continue;
-            var power = attacker.GetEffectivePower();
-            if (power <= 0) continue;
+            var amount = attacker.CombatDamagePower();
+            if (amount <= 0) continue;
             var attacked = AttackedRecipient(a.Defending);
             // CR 702.19c and CR 702.19f: only the variant can assign beyond an attacked planeswalker.
             var walker = attacked as Permanent;
@@ -149,16 +149,16 @@ public static class CombatDamageAssignment
             var trample = spill is not null || a.WasBlocked && attacked is not null && CombatAbilities.HasTrample(attacker);
             if (choices is null && !a.WasBlocked && spill is null)
             {
-                if (attacked is not null) result.Add(new(attacker, attacked, power));
+                if (attacked is not null) result.Add(new(attacker, attacked, amount));
                 continue;
             }
             if (choices is null && a.Blockers.Count == 1 && !trample)
             {
                 var blocker = a.Blockers[0];
-                if (blocker.Zone == ZoneType.Battlefield) result.Add(new(attacker, blocker, power));
+                if (blocker.Zone == ZoneType.Battlefield) result.Add(new(attacker, blocker, amount));
                 continue;
             }
-            if (AttackerChoice(a, attacked, power, trample, spill) is not { } choice) continue;
+            if (AttackerChoice(a, attacked, amount, trample, spill) is not { } choice) continue;
             if (choices is not null)
                 choices.Add(new(choice, attackingPlayerChooses));
             else if (choice.Recipients.Count == 1)
@@ -174,15 +174,15 @@ public static class CombatDamageAssignment
         foreach (var b in inApnapOrder)
         {
             if (b.Zone != ZoneType.Battlefield || !dealsDamage(b)) continue;
-            var power = b.GetEffectivePower();
+            var amount = b.CombatDamagePower();
             var targets = blocked![b];
-            if (power <= 0 || targets.Count == 0) continue;
+            if (amount <= 0 || targets.Count == 0) continue;
             if (targets.Count == 1 && choices is null)
             {
-                result.Add(new(b, targets[0], power));
+                result.Add(new(b, targets[0], amount));
                 continue;
             }
-            var choice = new CombatDamageChoice(b, power,
+            var choice = new CombatDamageChoice(b, amount,
                 targets.Select(t => new CombatDamageRecipient(t, Lethal(b, t))).ToList(), Trample: false);
             if (choices is null)
                 AddAssignments(result, choice, await DivideAsync(choice, defendingPlayerChooses, ct).ConfigureAwait(false));
@@ -351,13 +351,13 @@ public static class CombatDamageAssignment
     /// (CR 702.19d).
     /// </summary>
     private static CombatDamageChoice? AttackerChoice(
-        AttackingCreature a, object? attacked, int power, bool trample, Player? spill)
+        AttackingCreature a, object? attacked, int amount, bool trample, Player? spill)
     {
         var attacker = a.Attacker;
         if (!a.WasBlocked && spill is null)
         {
             return attacked is null ? null
-                : new CombatDamageChoice(attacker, power, [new CombatDamageRecipient(attacked, null)], Trample: false);
+                : new CombatDamageChoice(attacker, amount, [new CombatDamageRecipient(attacked, null)], Trample: false);
         }
 
         var recipients = new List<CombatDamageRecipient>(a.Blockers.Count + (spill is not null ? 2 : trample ? 1 : 0));
@@ -375,7 +375,7 @@ public static class CombatDamageAssignment
                 recipients[existing] = recipients[existing] with { Loyalty = loyalty };
         }
         if (spill is not null) recipients.Add(new(spill, null));
-        return new CombatDamageChoice(attacker, power, recipients, trample);
+        return new CombatDamageChoice(attacker, amount, recipients, trample);
     }
 
     private static object? AttackedRecipient(object? defending) => defending switch

@@ -90,7 +90,7 @@ public static class LibraryPickPolicy
         var hand = self.Zones.Hand.GetCards().ToList();
         var lands = battlefield.Count(c => c is Land);
         var landsInHand = hand.Count(c => c is Land);
-        var ownPower = battlefield.OfType<Creature>().Sum(c => Math.Max(0, c.Power));
+        var ownPower = battlefield.OfType<Creature>().Sum(c => Math.Max(0, c.CombatDamagePower()));
 
         // Opponent inspection: when a GameContext is threaded through
         // (SearchSpellFactory builds one from ChosenSpellParams.AllPlayers),
@@ -134,8 +134,8 @@ public static class LibraryPickPolicy
             if (ReferenceEquals(p, self)) continue;
             foreach (var c in p.Zones.Battlefield.GetCards())
             {
-                if (c is Creature crt && crt.Power > maxPower)
-                    maxPower = crt.Power;
+                if (c is Creature crt && crt.CombatDamagePower() > maxPower)
+                    maxPower = crt.CombatDamagePower();
             }
         }
         // "Big" = 4-power creature (canonical "must-answer" threshold —

@@ -890,12 +890,15 @@ public sealed record TargetsViewDto(
 /// <param name="RequirementsByDefender">One number per
 /// <paramref name="DefenderIds"/>, in the same order: how many requirements
 /// this creature obeys by attacking that one (CR 508.1d, 802.3a).</param>
+/// <param name="UnblockedCombatDamage">Current potential damage if unblocked, including both strikes.
+/// Null is an older or unavailable estimate. Zero is an estimate of no damage.</param>
 public sealed record AttackOptionDto(
     Guid AttackerId,
     IReadOnlyList<Guid> DefenderIds,
     bool MustAttack,
     bool CantAttackAlone,
-    IReadOnlyList<int>? RequirementsByDefender = null);
+    IReadOnlyList<int>? RequirementsByDefender = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] int? UnblockedCombatDamage = null);
 
 /// <summary>Body of <see cref="PromptDto.BlockOptions"/>.</summary>
 /// <param name="BlockerId">The creature.</param>
@@ -932,10 +935,13 @@ public sealed record BlockOptionDto(
 /// it binds only as far as <see cref="PromptDto.RequirementsToObey"/> says
 /// (for example, not at all when fewer than <see cref="MinBlockers"/>
 /// creatures can block it).</param>
+/// <param name="UnblockedCombatDamage">Current potential damage if unblocked, including both strikes.
+/// Null is an older or unavailable estimate. Zero is an estimate of no damage.</param>
 public sealed record AttackerBlockRuleDto(
     Guid AttackerId,
     int MinBlockers,
-    bool MustBeBlockedByAllAble);
+    bool MustBeBlockedByAllAble,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] int? UnblockedCombatDamage = null);
 
 /// <summary>Body of <see cref="PromptDto.ManaPayment"/>. Display only.</summary>
 /// <remarks>The prompt pays for a spell or for an activated ability's mana

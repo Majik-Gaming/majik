@@ -1,6 +1,7 @@
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
+using Majik.Core.Combat;
 using Majik.Core.Costs;
 using Majik.Core.Game;
 using Majik.Core.Keywords;
@@ -20,7 +21,7 @@ namespace Majik.Core.Players.Agents;
 ///   - Combat (attack): declares every non-sick untapped creature as an
 ///     attacker, swinging at the defender.
 ///   - Combat (block): for each attacker, blocks with the smallest creature
-///     whose toughness strictly exceeds the attacker's power (a "safe"
+///     whose toughness strictly exceeds the attacker's assigned damage (a "safe"
 ///     block that doesn't lose the blocker). If no safe blocker exists,
 ///     doesn't block that attacker.
 ///
@@ -469,7 +470,7 @@ public sealed class HeuristicBotAgent : IPlayerAgent
         var ourLands = ctx.Self.Zones.Battlefield.GetCards()
             .Count(c => CurrentTypes.HasType(c, CardType.Land));
         var oppHasFinisher = OpponentThreat.Others(ctx, ctx.Self)
-            .Any(o => o.Zones.Battlefield.GetCards().Creatures().Any(c => c.GetEffectivePower() >= 5));
+            .Any(o => o.Zones.Battlefield.GetCards().Creatures().Any(c => c.CombatDamagePower() >= 5));
 
         if (CurrentTypes.HasType(card, CardType.Creature) && ourCreatures < 2) bonus += 3;
         if (sorceryWindow)
@@ -785,21 +786,21 @@ public sealed class HeuristicBotAgent : IPlayerAgent
                 return (int)Math.Min(500, OpponentThreat.Score(self, p) / 4);
 
             case Permanent c when c.IsEffectivelyCreature():
-                var bigThreat = c.GetEffectivePower() * 10 + c.GetEffectiveToughness();
+                var bigThreat = c.CombatDamagePower() * 10 + c.GetEffectiveToughness();
                 if (Majik.Core.Combat.CombatAbilities.HasFlying(c)) bigThreat += 5;
                 if (Majik.Core.Combat.CombatAbilities.HasTrample(c)) bigThreat += 5;
                 if (Majik.Core.Combat.CombatAbilities.HasLifelink(c)) bigThreat += 8;
                 if (Majik.Core.Combat.CombatAbilities.HasDeathtouch(c)) bigThreat += 3;
-                // Intent-aware bumps. Removal+Burn double down on raw power so
+                // Intent-aware bumps. Removal+Burn weight combat damage more heavily so
                 // the biggest opposing threat ranks highest. Pump+CombatTrick
-                // prefer our attackers (power) over flat board stats.
+                // prefer our attackers' damage over flat board stats.
                 if (intent.HasAny(BotIntent.Removal | BotIntent.Burn))
                 {
-                    bigThreat += c.GetEffectivePower() * 5;                         // emphasise power
+                    bigThreat += c.CombatDamagePower() * 5;                         // emphasise damage
                 }
                 if (intent.HasAny(BotIntent.Buff | BotIntent.CombatTrick))
                 {
-                    bigThreat += c.GetEffectivePower() * 3;                         // bias toward existing attackers
+                    bigThreat += c.CombatDamagePower() * 3;                         // bias toward existing attackers
                 }
                 // For removal: opponent's biggest is BEST; ours is WORST.
                 // For buff: ours is BEST; opponent's is WORST.
@@ -856,7 +857,7 @@ public sealed class HeuristicBotAgent : IPlayerAgent
     private static object? PickCreatureTarget(GameContext ctx, bool preferSelf) =>
         TargetSide(ctx, preferSelf)
             .SelectMany(p => p.Zones.Battlefield.GetCards().Creatures()
-                .OrderByDescending(c => c.GetEffectivePower() * 10 + c.GetEffectiveToughness()))
+                .OrderByDescending(c => c.CombatDamagePower() * 10 + c.GetEffectiveToughness()))
             .FirstOrDefault();
 
     private static object? PickPermanentTarget(GameContext ctx, bool preferSelf) =>
@@ -1145,28 +1146,27 @@ public sealed class HeuristicBotAgent : IPlayerAgent
         var ourBattlefield = ctx.Self.Zones.Battlefield.GetCards()
             .Creatures().ToList();
 
-        // 1) Lethal this turn? Total attack power vs defender life. If we
+        // 1) Lethal this turn? Total unblocked damage vs defender life. If we
         //    can kill them now (assuming worst-case blocks absorb just
         //    enough to keep them alive), swing with everything — race won.
-        var totalAttackPower = eligibleAttackers.Sum(c => EffectivePower(c))
-            + animatedLandAttackers.Sum(p => p.CombatDamagePower());
-        var reach = totalAttackPower >= defender.LifeTotal;
+        var unblockedDamage = eligibleAttackers.Sum(CombatAbilities.UnblockedCombatDamage)
+            + animatedLandAttackers.Sum(CombatAbilities.UnblockedCombatDamage);
+        var reach = unblockedDamage >= defender.LifeTotal;
 
-        // 2) Are we under threat of lethal next turn? Sum opp's untapped
-        //    power against our life (worst case: they untap + attack with
-        //    everything next turn). When true, we want defenders home.
+        // 2) Are we under threat of lethal next turn? Compare the opposing board's unblocked
+        //    damage with our life, assuming everything untaps and attacks. When true, we want defenders home.
         var oppThreat = defender.Zones.Battlefield.GetCards()
-            .Creatures().Sum(c => c.CombatDamagePower());
+            .Creatures().Sum(CombatAbilities.UnblockedCombatDamage);
         var threatenedNextTurn = oppThreat >= ctx.Self.LifeTotal;
 
-        // 2a) Two-ply race lookahead. We can deal `totalAttackPower` this
+        // 2a) Two-ply race lookahead. We can deal `unblockedDamage` this
         //     turn + same again on our next turn (back-of-envelope; ignores
         //     blocked attackers that die this turn). When 2× our reach >=
         //     opp's life AND opp's race-back (their 2× threat) < our life,
         //     we WIN the race even though it looks tight. Override the
         //     hold-back gate and swing with everything — race math beats
         //     defensive caution.
-        var ourTwoTurnDamage = totalAttackPower * 2;
+        var ourTwoTurnDamage = unblockedDamage * 2;
         var oppTwoTurnDamage = oppThreat * 2;
         var raceWonLookahead = ourTwoTurnDamage >= defender.LifeTotal
             && oppTwoTurnDamage < ctx.Self.LifeTotal;
@@ -1182,7 +1182,7 @@ public sealed class HeuristicBotAgent : IPlayerAgent
             // afford to let through. Greedy: pair our biggest survivors
             // with their biggest attackers.
             var theirAttackersBySize = defenderCreatures
-                .OrderByDescending(c => c.GetEffectivePower()).ToList();
+                .OrderByDescending(c => c.CombatDamagePower()).ToList();
             var ourSurvivorsBySize = eligibleAttackers
                 .Concat(ourBattlefield.Where(c => c.IsTapped))
                 .Distinct()
@@ -1193,7 +1193,7 @@ public sealed class HeuristicBotAgent : IPlayerAgent
                 var blocker = ourSurvivorsBySize
                     .Where(c => !holdBack.Contains(c))
                     .Where(c => !c.IsTapped) // tapped already can't block
-                    .FirstOrDefault(c => c.GetEffectiveToughness() > oppAtk.GetEffectivePower());
+                    .FirstOrDefault(c => c.GetEffectiveToughness() > oppAtk.CombatDamagePower());
                 if (blocker != null) holdBack.Add(blocker);
             }
         }
@@ -1232,13 +1232,6 @@ public sealed class HeuristicBotAgent : IPlayerAgent
         return Task.FromResult(request.Check(plan) is null ? plan : request.Repair(plan));
     }
 
-    private static int EffectivePower(Permanent c)
-    {
-        var p = c.CombatDamagePower();
-        if (Majik.Core.Combat.CombatAbilities.HasDoubleStrike(c)) p *= 2;
-        return p;
-    }
-
     /// <summary>True when EVERY untapped opposing creature can profitably
     /// block this attacker (kill it without dying). Reach honored (defender
     /// flier counts as a potential blocker for our flier).</summary>
@@ -1261,10 +1254,12 @@ public sealed class HeuristicBotAgent : IPlayerAgent
     private static bool DefenderWinsTrade(Permanent atk, Permanent blocker)
     {
         // Defender "wins": blocker survives AND kills attacker.
-        var atkDt = Majik.Core.Combat.CombatAbilities.HasDeathtouch(atk);
-        var bDt = Majik.Core.Combat.CombatAbilities.HasDeathtouch(blocker);
-        var atkKillsBlocker = atkDt || atk.GetEffectivePower() >= blocker.GetEffectiveToughness();
-        var blockerKillsAtk = bDt ? blocker.GetEffectivePower() > 0 : blocker.GetEffectivePower() >= atk.GetEffectiveToughness();
+        var attackDamage = atk.CombatDamagePower();
+        var blockDamage = blocker.CombatDamagePower();
+        var atkKillsBlocker = attackDamage > 0 && (CombatAbilities.HasDeathtouch(atk)
+            || attackDamage >= blocker.GetEffectiveToughness());
+        var blockerKillsAtk = blockDamage > 0 && (CombatAbilities.HasDeathtouch(blocker)
+            || blockDamage >= atk.GetEffectiveToughness());
         return blockerKillsAtk && !atkKillsBlocker;
     }
 
@@ -1287,7 +1282,7 @@ public sealed class HeuristicBotAgent : IPlayerAgent
         var available = eligibleBlockersAll.Where(p => !CurrentTypes.HasType(p, CardType.Land) && p.IsEffectivelyCreature()).ToList();
 
         // Sort attackers biggest-threat-first so best blockers get used on
-        // the most dangerous creatures. Trample + lifelink + raw power
+        // the most dangerous creatures. Trample, lifelink and assignment size
         // weighted into the threat score; ties broken by mana value
         // (proxy for "what the spend is").
         var sorted = attackers
@@ -1303,7 +1298,7 @@ public sealed class HeuristicBotAgent : IPlayerAgent
             var atkFirstStrike = Majik.Core.Combat.CombatAbilities.HasFirstStrike(atk)
                                   || Majik.Core.Combat.CombatAbilities.HasDoubleStrike(atk);
             var atkTrample = Majik.Core.Combat.CombatAbilities.HasTrample(atk);
-            var atkDeathtouch = Majik.Core.Combat.CombatAbilities.HasDeathtouch(atk);
+            var atkDeathtouch = atk.CombatDamagePower() > 0 && CombatAbilities.HasDeathtouch(atk);
             var atkMenace = Majik.Core.Combat.CombatAbilities.HasMenace(atk)
                 || Majik.Core.Combat.CombatDeclarationRules.MinBlockers(atk) > 1;
 
@@ -1315,10 +1310,10 @@ public sealed class HeuristicBotAgent : IPlayerAgent
             //    attacker, except when first-strike would kill the blocker
             //    before its damage applies.
             var dtBlocker = able
-                .Where(b => Majik.Core.Combat.CombatAbilities.HasDeathtouch(b))
+                .Where(b => b.CombatDamagePower() > 0 && CombatAbilities.HasDeathtouch(b))
                 .Where(b => !atkFirstStrike
                     || Majik.Core.Combat.CombatAbilities.HasFirstStrike(b)
-                    || b.GetEffectiveToughness() > atk.GetEffectivePower())
+                    || b.GetEffectiveToughness() > atk.CombatDamagePower())
                 .OrderBy(b => Cmc(b))            // sacrifice cheapest deathtoucher
                 .FirstOrDefault();
 
@@ -1327,7 +1322,7 @@ public sealed class HeuristicBotAgent : IPlayerAgent
             //    blocker before its damage applies (blocker doesn't kill).
             var safeKill = able
                 .Where(b => CanSurvive(b, atk, atkFirstStrike) && CanKill(b, atk, atkDeathtouch))
-                .OrderBy(b => b.GetEffectivePower())            // preserve bigger blockers
+                .OrderBy(b => b.CombatDamagePower())            // preserve bigger blockers
                 .FirstOrDefault();
 
             // Prefer deathtouch when both options exist and trade-cost is
@@ -1362,7 +1357,7 @@ public sealed class HeuristicBotAgent : IPlayerAgent
             }
 
             // 4. Multi-blocker gang kill — pile two or more blockers if
-            //    combined power kills attacker AND it's a profitable trade
+            //    combined damage kills attacker AND it's a profitable trade
             //    (we trade ≤ attacker's CMC worth of creatures). Mandatory
             //    when attacker has menace (CR 702.110a — needs ≥ 2).
             var gangSize = Math.Max(2, Majik.Core.Combat.CombatDeclarationRules.MinBlockers(atk));
@@ -1422,17 +1417,17 @@ public sealed class HeuristicBotAgent : IPlayerAgent
 
     // ----- combat-block helpers -----
 
-    /// <summary>Effective threat used to prioritise blocking order. Power is
+    /// <summary>Effective threat used to prioritise blocking order. Assigned damage is
     /// the dominant axis; trample + lifelink scale up to reflect the urgency
     /// of stopping them.</summary>
     private static int ThreatScore(Permanent c)
     {
-        var p = c.GetEffectivePower();
+        var p = c.CombatDamagePower();
         var score = p;
         if (Majik.Core.Combat.CombatAbilities.HasTrample(c)) score += 2;
         if (Majik.Core.Combat.CombatAbilities.HasLifelink(c)) score += 2;
         if (Majik.Core.Combat.CombatAbilities.HasDoubleStrike(c)) score += p;
-        if (Majik.Core.Combat.CombatAbilities.HasDeathtouch(c)) score += 1;
+        if (p > 0 && CombatAbilities.HasDeathtouch(c)) score += 1;
         return score;
     }
 
@@ -1441,13 +1436,15 @@ public sealed class HeuristicBotAgent : IPlayerAgent
     /// <summary>True when blocker survives combat damage. Honors first-strike
     /// asymmetry: if attacker first-strikes and blocker doesn't, attacker
     /// damage applies before blocker can return fire — blocker dies unless
-    /// its toughness exceeds attacker's power, since it dies before its own
+    /// its toughness exceeds the attacker's damage, since it dies before its own
     /// damage step. (Indestructible short-circuits this.)</summary>
     private static bool CanSurvive(Permanent blocker, Permanent attacker, bool attackerFirstStrike)
     {
         if (Majik.Core.Combat.CombatAbilities.HasIndestructible(blocker)) return true;
-        var atkLethal = Majik.Core.Combat.CombatAbilities.HasDeathtouch(attacker)
-                        || attacker.GetEffectivePower() >= blocker.GetEffectiveToughness();
+        var attackDamage = attacker.CombatDamagePower();
+        var toughness = blocker.GetEffectiveToughness();
+        var deathtouch = attackDamage > 0 && CombatAbilities.HasDeathtouch(attacker);
+        var atkLethal = deathtouch || attackDamage >= toughness;
         if (attackerFirstStrike
             && !Majik.Core.Combat.CombatAbilities.HasFirstStrike(blocker)
             && !Majik.Core.Combat.CombatAbilities.HasDoubleStrike(blocker)
@@ -1455,8 +1452,7 @@ public sealed class HeuristicBotAgent : IPlayerAgent
         {
             return false;
         }
-        return blocker.GetEffectiveToughness() > attacker.GetEffectivePower()
-            && !Majik.Core.Combat.CombatAbilities.HasDeathtouch(attacker);
+        return toughness > attackDamage && !deathtouch;
     }
 
     /// <summary>True when blocker's damage step kills attacker. Deathtouch
@@ -1475,15 +1471,16 @@ public sealed class HeuristicBotAgent : IPlayerAgent
         if (atkFirstStrike && !blockerFirstStrike)
         {
             // Attacker damages blocker first; if lethal, blocker never deals damage.
-            var atkDealsLethal = attackerDeathtouch || attacker.GetEffectivePower() >= blocker.GetEffectiveToughness();
+            var atkDealsLethal = attackerDeathtouch || attacker.CombatDamagePower() >= blocker.GetEffectiveToughness();
             if (atkDealsLethal && !Majik.Core.Combat.CombatAbilities.HasIndestructible(blocker)) return false;
         }
 
-        if (Majik.Core.Combat.CombatAbilities.HasDeathtouch(blocker) && blocker.GetEffectivePower() > 0) return true;
-        return blocker.GetEffectivePower() >= attacker.GetEffectiveToughness();
+        var blockDamage = blocker.CombatDamagePower();
+        return blockDamage > 0 && (CombatAbilities.HasDeathtouch(blocker)
+            || blockDamage >= attacker.GetEffectiveToughness());
     }
 
-    /// <summary>Picks the smallest set of blockers whose combined power kills
+    /// <summary>Picks the smallest set of blockers whose combined damage kills
     /// the attacker. Returns null when no legal gang exists.</summary>
     private static List<Permanent>? PickGangBlock(
         List<Permanent> available, Permanent atk,
@@ -1492,23 +1489,23 @@ public sealed class HeuristicBotAgent : IPlayerAgent
     {
         var pool = available
             .OrderBy(b => Cmc(b))       // cheapest first — minimise loss
-            .ThenBy(b => b.GetEffectivePower())
+            .ThenBy(b => b.CombatDamagePower())
             .ToList();
         if (pool.Count < minSize) return null;
 
         // Deathtouch on attacker means ANY damage from attacker kills its
         // blocker. So all gang blockers die regardless of their toughness.
-        // Greedy: take smallest blockers whose combined power ≥ attacker
+        // Greedy: take smallest blockers whose combined damage ≥ attacker
         // toughness.
         var picked = new List<Permanent>();
-        var combinedPower = 0;
+        var combinedDamage = 0;
         foreach (var b in pool)
         {
             picked.Add(b);
-            combinedPower += b.CombatDamagePower();
-            if (combinedPower >= atk.GetEffectiveToughness() && picked.Count >= minSize) break;
+            combinedDamage += b.CombatDamagePower();
+            if (combinedDamage >= atk.GetEffectiveToughness() && picked.Count >= minSize) break;
         }
-        return combinedPower >= atk.GetEffectiveToughness() && picked.Count >= minSize ? picked : null;
+        return combinedDamage >= atk.GetEffectiveToughness() && picked.Count >= minSize ? picked : null;
     }
 
     /// <summary>Gang-block is worth it if the lost blockers' combined CMC is

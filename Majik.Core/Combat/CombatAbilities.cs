@@ -16,6 +16,13 @@ public static class CombatAbilities
     internal const string CanBlockOnlyFlying = "CanBlockOnlyFlying";
     internal const string AllAbleBlockers = "MustBeBlockedByAllAble";
 
+    /// <summary>Current unblocked combat damage estimate across both strikes (CR 510.4, 702.4b).</summary>
+    public static int UnblockedCombatDamage(Permanent creature)
+    {
+        var amount = creature.CombatDamagePower();
+        return HasDoubleStrike(creature) ? amount * 2 : amount;
+    }
+
     public static bool HasFirstStrike(Permanent c) => Has(c, "First strike");
     public static bool HasDoubleStrike(Permanent c) => Has(c, "Double strike");
     internal static bool HasFirstOrDoubleStrike(Permanent c) => Has(c, "First strike", "Double strike");

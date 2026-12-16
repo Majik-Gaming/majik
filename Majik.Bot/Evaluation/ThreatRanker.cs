@@ -13,6 +13,6 @@ public static class ThreatRanker
     public static IEnumerable<Creature> Rank(Player opponent)
         => opponent.Zones.Battlefield.GetCards()
             .OfType<Creature>()
-            .OrderByDescending(c => c.Power)
+            .OrderByDescending(c => c.CombatDamagePower())
             .ThenByDescending(c => c.Toughness);
 }

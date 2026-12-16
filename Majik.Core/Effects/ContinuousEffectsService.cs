@@ -116,6 +116,7 @@ public sealed partial class ContinuousEffectsService
 
     private List<AttackPairRule>? _attackPairRules;
     private List<ContinuousEffect>? _defenderPermissions;
+    private List<ContinuousEffect>? _assignsByToughness;
 
     private void NoteAttackRule(ContinuousEffect effect)
     {
@@ -130,12 +131,16 @@ public sealed partial class ContinuousEffectsService
             case RuleChange.AttacksAsThoughNoDefender:
                 (_defenderPermissions ??= []).Add(effect);
                 break;
+            case RuleChange.AssignsByToughness:
+                (_assignsByToughness ??= []).Add(effect);
+                break;
         }
     }
 
     private void ForgetAttackRule(ContinuousEffect effect)
     {
         _defenderPermissions?.Remove(effect);
+        _assignsByToughness?.Remove(effect);
         if (_attackPairRules is not { } rules) return;
         for (var i = 0; i < rules.Count; i++)
             if (ReferenceEquals(rules[i].Effect, effect))
@@ -1879,6 +1884,15 @@ public sealed partial class ContinuousEffectsService
             if (_count < 5) _slots[_count++] = (player, forbidden);
             else if (player is not null) (_overflow ??= new(ReferenceEqualityComparer.Instance)).Add(player, forbidden);
         }
+    }
+
+    // CR 613.11: all matches select the same characteristic, regardless of timestamp.
+    internal bool AssignsByToughness(Permanent creature)
+    {
+        if (_assignsByToughness is not { Count: > 0 } rules) return false;
+        foreach (var effect in rules)
+            if (DefinedEffects.PicksAtDeclaration(effect, this, creature) && effect.IsLive()) return true;
+        return false;
     }
 
     internal bool CanIgnoreDefender(Permanent creature)

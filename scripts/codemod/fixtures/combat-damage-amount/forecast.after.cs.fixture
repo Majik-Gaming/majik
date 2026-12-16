@@ -1,0 +1,12 @@
+
+class CombatSearch
+{
+    int ProjectCombatGreedy(Permanent attacker, Permanent blocker)
+    {
+        if (blocker.CombatDamagePower() >= attacker.GetEffectiveToughness())
+            return attacker.GetEffectivePower() + attacker.GetEffectiveToughness();
+        return attacker.CombatDamagePower();
+    }
+
+    int PrintedPower(Permanent creature) => creature.GetEffectivePower();
+}
