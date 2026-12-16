@@ -5,7 +5,7 @@ using Majik.Core.Effects;
 
 namespace Majik.Core.Keywords;
 
-/// <summary>CR 702.93a — undying returns the object with a +1/+1 counter.</summary>
+/// <summary>CR 702.93, 702.93a — undying returns the object with a +1/+1 counter.</summary>
 public static class UndyingFactory
 {
     internal const string Keyword = "Undying";
