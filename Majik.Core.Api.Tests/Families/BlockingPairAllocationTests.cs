@@ -1,8 +1,10 @@
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Combat;
+using Majik.Core.Counters;
 using Majik.Core.Definitions;
 using Majik.Core.Effects;
+using Majik.Core.Services;
 using Majik.Core.Targeting;
 using Majik.Core.Tokens;
 using Majik.Core.ValueObjects;
@@ -24,6 +26,83 @@ namespace Majik.Core.Api.Tests.Families;
 public sealed class BlockingPairAllocationTests(ITestOutputHelper output)
 {
     private const int Checks = 2048;
+
+    [Theory]
+    [InlineData("color", false)]
+    [InlineData("keyword", false)]
+    [InlineData("subtype", false)]
+    [InlineData("power", false)]
+    [InlineData("counters", false)]
+    [InlineData("host", false)]
+    [InlineData("attachments", false)]
+    [InlineData("attachments", true)]
+    public void SettledAffectedSideAndPlainRulesAllocateNothing(string shape, bool copyActive)
+    {
+        using var game = new TestGame();
+        var fx = game.Services.Effects;
+        var attacker = (Permanent)game.Place(game.Alice, "Hill Giant");
+        var other = (Permanent)game.Place(game.Alice, "Memnite");
+        var hit = (Permanent)game.Place(game.Bob, "Rumbling Baloth");
+        var miss = (Permanent)game.Place(game.Bob, "Memnite");
+        var aura = (Permanent)game.Place(game.Bob, "Rancor");
+        aura.AttachTo(hit);
+        var equipment = (Permanent)game.Place(game.Bob, "Bonesplitter");
+        equipment.AttachTo(hit);
+        var source = shape == "host" ? equipment : (Permanent)game.Place(game.Alice, "Mountain");
+        fx.Register(AbilityEffects.Grant(hit, "Flying"));
+        CountersService.Add(hit, CounterType.Stun, 1);
+        if (copyActive) CopyEffects.RegisterCopy(fx, other, attacker);
+
+        var filter = shape switch
+        {
+            "color" or "host" => ObjectFilter.Is(ManaColor.Green),
+            "keyword" => ObjectFilter.HasKeyword("Flying"),
+            "subtype" => ObjectFilter.Is(CardSubtype.Beast),
+            "power" => ObjectFilter.PowerAtLeast(2),
+            "counters" => ObjectFilter.HasCounters(),
+            _ => ObjectFilter.Enchanted,
+        };
+        var host = shape == "host" ? Selector.AttachedToMatching(filter) : Selector.Permanents(filter);
+        var plainHit = WarmTotal(() => BlockLegality.CanBlock(hit, attacker, fx));
+        var plainMiss = WarmTotal(() => BlockLegality.CanBlock(miss, attacker, fx));
+        var empty = WarmTotal(() => fx.ForbiddenBlock(attacker, hit) is not null);
+        RuleEffects.CantBlockCreatures(host, ObjectFilter.Is(ManaColor.Red))
+            .Materialize(new FrameBuildContext(source, 0, fx));
+        Assert.NotNull(fx.ForbiddenBlock(attacker, hit));
+        Assert.Null(fx.ForbiddenBlock(attacker, miss));
+        Assert.Equal(0, empty);
+        Assert.Equal(0, WarmTotal(() => fx.ForbiddenBlock(attacker, hit) is not null));
+        Assert.Equal(0, WarmTotal(() => fx.ForbiddenBlock(attacker, miss) is not null));
+        Assert.Equal(0, WarmTotal(() => fx.ForbiddenBlock(other, hit) is not null));
+        Assert.True(WarmTotal(() => BlockLegality.CanBlock(hit, attacker, fx)) <= plainHit);
+        Assert.Equal(plainMiss, WarmTotal(() => BlockLegality.CanBlock(miss, attacker, fx)));
+
+        RuleEffects.StaticCombatRestrictions(host, CombatRestriction.CannotAttack, CombatRestriction.CannotBlock)
+            .Materialize(new FrameBuildContext(source, 0, fx));
+        Assert.True(fx.HasRestriction(hit, CombatRestriction.CannotBlock));
+        Assert.False(fx.HasRestriction(miss, CombatRestriction.CannotBlock));
+        Assert.Equal(0, WarmTotal(() => fx.HasRestriction(hit, CombatRestriction.CannotBlock)));
+        Assert.Equal(0, WarmTotal(() => fx.HasRestriction(miss, CombatRestriction.CannotBlock)));
+        Assert.True(WarmTotal(() => BlockLegality.CanBlock(hit, attacker, fx)) <= plainHit);
+
+        // The first read after invalidation can refresh characteristics. A warm read is still free.
+        aura.AttachTo(miss);
+        Assert.Equal(0, WarmTotal(() => fx.HasRestriction(miss, CombatRestriction.CannotBlock)));
+        output.WriteLine($"{shape}, copy={copyActive}: 0 B added by either rule over {Checks} checks; control {plainHit}/{plainMiss} bytes");
+    }
+
+    private static long WarmTotal(Func<bool> check)
+    {
+        var smallest = long.MaxValue;
+        for (var pass = 0; pass < 10; pass++)
+        {
+            var before = GC.GetAllocatedBytesForCurrentThread();
+            for (var i = 0; i < Checks; i++) _ = check();
+            var allocated = GC.GetAllocatedBytesForCurrentThread() - before;
+            if (pass >= 5) smallest = Math.Min(smallest, allocated);
+        }
+        return smallest;
+    }
 
     /// <summary>One rule, the creature it is put on, a blocker it refuses and a blocker it allows.</summary>
     public static TheoryData<string> Shapes() =>

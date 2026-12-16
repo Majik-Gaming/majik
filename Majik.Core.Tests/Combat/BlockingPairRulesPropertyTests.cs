@@ -53,7 +53,8 @@ public sealed class BlockingPairRulesPropertyTests
     };
 
     private sealed record Board(
-        TestGame Game, List<Permanent> Attackers, List<Permanent> Blockers, Dictionary<Permanent, Facts> Facts, List<(Rule Rule, Permanent Owner)> Rules);
+        TestGame Game, List<Permanent> Attackers, List<Permanent> Blockers, Dictionary<Permanent, Facts> Facts,
+        List<(Rule Rule, Permanent Owner)> Rules, CombatRestriction? BlackCreaturesRestriction);
 
     private static Permanent Make(TestGame game, Player player, string name, Facts facts)
     {
@@ -70,7 +71,7 @@ public sealed class BlockingPairRulesPropertyTests
         return creature;
     }
 
-    private static Board Deal(System.Random rng, int attackers, int blockers)
+    private static Board Deal(System.Random rng, int attackers, int blockers, CombatRestriction? group)
     {
         var game = new TestGame();
         var effects = game.Services.Effects;
@@ -108,7 +109,10 @@ public sealed class BlockingPairRulesPropertyTests
                     RuleEffects.CantBlockCreatures(Selector.Source, FilterOf(rule)).Materialize(new FrameBuildContext((Card)creature, 0, effects));
             }
         }
-        return new Board(game, attacking, blocking, facts, rules);
+        if (group is { } restriction)
+            RuleEffects.StaticCombatRestrictions(Selector.Permanents(ObjectFilter.Is(ManaColor.Black)), restriction)
+                .Materialize(new FrameBuildContext((Permanent)game.Place(game.Alice, "Mountain"), 0, effects));
+        return new Board(game, attacking, blocking, facts, rules, group);
     }
 
     // ---- the oracle: the printed words over plain facts -------------------
@@ -117,6 +121,8 @@ public sealed class BlockingPairRulesPropertyTests
     {
         var a = board.Facts[attacker];
         var b = board.Facts[blocker];
+        if (a.Black && board.BlackCreaturesRestriction == CombatRestriction.CannotBeBlocked
+            || b.Black && board.BlackCreaturesRestriction == CombatRestriction.CannotBlock) return false;
         if (a.Flying && !b.Flying) return false; // CR 702.9b: nothing here has reach
         foreach (var (rule, owner) in board.Rules)
         {
@@ -163,8 +169,10 @@ public sealed class BlockingPairRulesPropertyTests
     private static string Describe(BlockPlan plan) =>
         plan.Blockers.Count == 0 ? "no blocks" : string.Join(", ", plan.Blockers.Select(d => $"{d.Blocker.Name}->{d.Attacker.Name}"));
 
-    [Fact]
-    public void ADeclarationIsLegalExactlyWhenNoPairRuleIsBrokenAndTheMostLuresAreObeyed()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ADeclarationIsLegalExactlyWhenNoPairRuleIsBrokenAndTheMostLuresAreObeyed(bool groupRules)
     {
         var rng = new System.Random(6138);
         var plans = 0;
@@ -172,7 +180,14 @@ public sealed class BlockingPairRulesPropertyTests
         var boardsWithALureAndARule = 0;
         for (var n = 0; n < Boards; n++)
         {
-            using var board = new BoardScope(Deal(rng, rng.Next(1, 4), rng.Next(1, 6)));
+            CombatRestriction? group = groupRules ? (n % 3) switch
+            {
+                0 => CombatRestriction.CannotBlock,
+                1 => CombatRestriction.CannotBeBlocked,
+                _ => null,
+            } : null;
+            using var board = new BoardScope(groupRules ? Deal(rng, rng.Next(5), rng.Next(5), group)
+                : Deal(rng, rng.Next(1, 4), rng.Next(1, 6), null));
             var b = board.Value;
             var effects = b.Game.Services.Effects;
 
@@ -206,9 +221,10 @@ public sealed class BlockingPairRulesPropertyTests
                 if (plan.Blockers.Any(d => !PairAllowed(b, d.Attacker, d.Blocker))) refusedByAPairRule++;
             }
         }
-        plans.Should().BeGreaterThan(20_000);
+        plans.Should().BeGreaterThan(groupRules ? 1_000 : 20_000);
         refusedByAPairRule.Should().BeGreaterThan(plans / 10, "the generator must produce declarations the pair rules refuse");
-        boardsWithALureAndARule.Should().BeGreaterThan(Boards / 4, "the generator must produce boards with both a lure and a pair rule");
+        if (!groupRules)
+            boardsWithALureAndARule.Should().BeGreaterThan(Boards / 4, "the generator must produce boards with both a lure and a pair rule");
     }
 
     private sealed class BoardScope(Board value) : IDisposable
