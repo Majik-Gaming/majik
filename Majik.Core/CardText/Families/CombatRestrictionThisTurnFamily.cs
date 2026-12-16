@@ -91,8 +91,7 @@ public sealed partial class CombatRestrictionThisTurnFamily : WholeLineFamily, I
             return base.Uncite(citation.StartsWith($"{CardRecords.FamilyProofPrefix}{FamilyName}({ActivatedPartition};", StringComparison.Ordinal)
                 ? citation.Replace('+', ',')
                 : citation.Replace("%2C", ",", StringComparison.Ordinal));
-        var matches = PrintedLines.Of(card).Select(line => Read(card, line.RecordText))
-            .OfType<LineReading>().Where(read => Cite(read) == citation).Distinct().Take(2).ToArray();
+        var matches = ReadDistinctPrintedLines(card).Where(read => Cite(read) == citation).Distinct().Take(2).ToArray();
         return matches is [var only] ? only : null;
     }
 
