@@ -37,10 +37,8 @@ public static class GameStateCloner
     /// Supported programs rebuild effects locally. Inherent rules triggers carry their firing. Card abilities
     /// already on the stack need reconstruction (#5533).</para>
     ///
-    /// <para><b>TurnState Guid keys:</b> <see cref="Player.Id"/> is NOT preserved
-    /// by <see cref="Player.CloneEmpty"/> (the clone gets a fresh Guid); therefore
-    /// all Guid-keyed dictionaries in TurnState are remapped via playerMap so the
-    /// cloned TurnState is keyed on the clone players' Ids.</para>
+    /// <para><b>TurnState Guid keys:</b> the copied players retain their
+    /// <see cref="Player.Id"/> values. Object references point at the copied seats.</para>
     /// </summary>
     public static ClonedGame Clone(
         IReadOnlyList<Player> players,

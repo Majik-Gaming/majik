@@ -498,9 +498,10 @@ public sealed class SandboxPerfTests
         const int N = 50;
         var before = GC.GetAllocatedBytesForCurrentThread();
         for (var i = 0; i < N; i++) _ = GameStateCloner.Clone(players);
-        var perCloneKb = (GC.GetAllocatedBytesForCurrentThread() - before) / 1024.0 / N;
+        var perCloneBytes = (GC.GetAllocatedBytesForCurrentThread() - before) / (double)N;
+        var perCloneKb = perCloneBytes / 1024;
 
-        _out.WriteLine($"[PERF] clone allocates {perCloneKb:F1} KB");
+        _out.WriteLine($"[PERF] clone allocates {perCloneBytes:F0} bytes ({perCloneKb:F1} KiB)");
         perCloneKb.Should().BeLessThan(AllocationBudgetKb, "a clone of this board allocates within its budget");
     }
 
