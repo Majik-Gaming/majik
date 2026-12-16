@@ -168,15 +168,22 @@ public sealed class CombatDamageMeasurements(ITestOutputHelper output)
             Assert.DoesNotContain(offered.Options, option => option.Blocker.Name == "Grizzly Bears");
             Measure(withRule);
             Measure(without);
-            var ruledSamples = new (double CpuMs, long Bytes)[3];
-            var plainSamples = new (double CpuMs, long Bytes)[3];
+            var ruledSamples = new (double CpuMs, long Bytes)[10];
+            var plainSamples = new (double CpuMs, long Bytes)[10];
             for (var trial = 0; trial < ruledSamples.Length; trial++)
             {
-                ruledSamples[trial] = Measure(withRule);
+                if (trial % 2 == 0) ruledSamples[trial] = Measure(withRule);
                 plainSamples[trial] = Measure(without);
+                if (trial % 2 != 0) ruledSamples[trial] = Measure(withRule);
             }
             output.WriteLine(FormattableString.Invariant(
-                $"[COMBAT-MEASURE] pair rule board {size}x64 n={passes} ruled={ruledSamples.Select(s => s.CpuMs).Order().ElementAt(1):F2}ms plain={plainSamples.Select(s => s.CpuMs).Order().ElementAt(1):F2}ms bytes={ruledSamples.Min(s => s.Bytes)}/{plainSamples.Min(s => s.Bytes)}"));
+                $"[COMBAT-MEASURE] pair rule board {size}x64 n={passes} ruled={MedianCpu(ruledSamples):F2}ms plain={MedianCpu(plainSamples):F2}ms bytes={ruledSamples.Min(s => s.Bytes)}/{plainSamples.Min(s => s.Bytes)}"));
+        }
+
+        static double MedianCpu((double CpuMs, long Bytes)[] samples)
+        {
+            var sorted = samples.Select(s => s.CpuMs).Order().ToArray();
+            return (sorted[4] + sorted[5]) / 2;
         }
 
         (double CpuMs, long Bytes) Measure(Permanent[] army)

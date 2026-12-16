@@ -61,6 +61,27 @@ public sealed partial class ContinuousEffectsService
     private readonly record struct PairRule(ContinuousEffect Effect, IDefinedEffect Data, RuleChange.ForbidsBlock Rule, bool OnItsAnchor);
 
     private List<PairRule>? _blockPairRules;
+    private List<PlainCombatRule>? _plainCombatRules;
+
+    private readonly record struct PlainCombatRule(ContinuousEffect Effect, RuleChange Change);
+
+    private void NotePlainCombatRule(ContinuousEffect effect)
+    {
+        var change = DefinedEffects.RuleOf(effect);
+        if (change is RuleChange.CantAttack or RuleChange.CantBlock or RuleChange.CantBeBlocked)
+            (_plainCombatRules ??= []).Add(new(effect, change));
+    }
+
+    private void ForgetPlainCombatRule(ContinuousEffect effect)
+    {
+        if (_plainCombatRules is not { } rules) return;
+        for (var i = 0; i < rules.Count; i++)
+            if (ReferenceEquals(rules[i].Effect, effect))
+            {
+                rules.RemoveAt(i);
+                return;
+            }
+    }
 
     private void NoteBlockPairRule(ContinuousEffect effect)
     {
@@ -632,6 +653,7 @@ public sealed partial class ContinuousEffectsService
         NoteStaticGoad(effect);
         NoteBlockPairRule(effect);
         NoteAttackRule(effect);
+        NotePlainCombatRule(effect);
         NoteAbilityTaker(effect);
         if (DefinedEffects.GrantOf(effect) is not null) _grantEffects.Add(effect);
         TrackSelfAbilityGrant(effect);
@@ -689,6 +711,7 @@ public sealed partial class ContinuousEffectsService
             ForgetStaticGoad(effect);
             ForgetBlockPairRule(effect);
             ForgetAttackRule(effect);
+            ForgetPlainCombatRule(effect);
             _abilityTakers.Remove(effect);
             if (effect is DefinedEffect { Condition: { } duration }) CountDuration(duration, -1);
             _grantEffects.Remove(effect);
@@ -1422,6 +1445,7 @@ public sealed partial class ContinuousEffectsService
         NoteStaticGoad(effect);
         NoteBlockPairRule(effect);
         NoteAttackRule(effect);
+        NotePlainCombatRule(effect);
         NoteAbilityTaker(effect);
         if (effect is DefinedEffect { Condition: { } duration })
         {
@@ -1452,6 +1476,7 @@ public sealed partial class ContinuousEffectsService
             ForgetStaticGoad(e);
             ForgetBlockPairRule(e);
             ForgetAttackRule(e);
+            ForgetPlainCombatRule(e);
             _abilityTakers.Remove(e);
             if (e is DefinedEffect { Condition: { } duration }) CountDuration(duration, -1);
             _grantEffects.Remove(e);
@@ -1749,7 +1774,7 @@ public sealed partial class ContinuousEffectsService
             // Whose rule it is comes first: a rule of another creature is passed over before its ability is checked
             // (IsLive reads the creature's abilities) or the other creature's characteristics are read.
             if (onItsAnchor && !ReferenceEquals(data.Anchor, affected)) continue;
-            if (!effect.AppliesTo(affected) || !effect.IsLive()
+            if (!DefinedEffects.PicksAtDeclaration(effect, this, affected) || !effect.IsLive()
                 || !LiveDefinition.Matches(rule.Other, new LiveScope(data.Anchor, data.You, this) { AtDeclaration = true }, other)) continue;
             return effect;
         }
@@ -1806,12 +1831,7 @@ public sealed partial class ContinuousEffectsService
 
     private bool AttackRuleApplies(in AttackPairRule rule, Permanent attacker) =>
         (!rule.OnItsAnchor || ReferenceEquals(rule.Data.Anchor, attacker))
-        && rule.Effect.IsLive() && RulePicksAtDeclaration(rule.Effect, rule.Data, attacker);
-
-    private bool RulePicksAtDeclaration(ContinuousEffect effect, IDefinedEffect data, Permanent permanent) =>
-        effect is DefinedStaticEffect { Rule.UsesSelector: true }
-            ? LiveDefinition.Picks(data.Def.Affects, new LiveScope(data.Anchor, data.You, this) { AtDeclaration = true }, permanent)
-            : effect.AppliesTo(permanent);
+        && DefinedEffects.PicksAtDeclaration(rule.Effect, this, attacker) && rule.Effect.IsLive();
 
     private static AttackedKinds KindAttacked(object defender) => defender switch
     {
@@ -1871,27 +1891,15 @@ public sealed partial class ContinuousEffectsService
     {
         if (_defenderPermissions is not { Count: > 0 } permissions) return false;
         foreach (var effect in permissions)
-            if (effect is IDefinedEffect data && effect.IsLive() && RulePicksAtDeclaration(effect, data, creature))
-                return true;
+            if (DefinedEffects.PicksAtDeclaration(effect, this, creature) && effect.IsLive()) return true;
         return false;
     }
 
     /// <summary>
-    /// True iff any registered <see cref="RuleEffects.Cant(CombatRestriction, Permanent?, bool)"/>
-    /// effect matches <paramref name="restriction"/> and either targets
-    /// <paramref name="creature"/> directly or has no target (a mass effect
-    /// applying to every creature). Consulted by the combat validator
-    /// before accepting an attack / block declaration.
+    /// Whether a live rule forbids this creature from attacking, blocking or being blocked (CR 508.1c, 509.1b).
     /// </summary>
-    public bool HasRestriction(Creature creature, CombatRestriction restriction)
-    {
-        if (creature == null) throw new ArgumentNullException(nameof(creature));
-        foreach (var e in _effects)
-        {
-            if (MatchesCombatRestriction(e, creature, restriction)) return true;
-        }
-        return false;
-    }
+    public bool HasRestriction(Creature creature, CombatRestriction restriction) =>
+        HasRestriction((Permanent)creature ?? throw new ArgumentNullException(nameof(creature)), restriction);
 
     /// <summary>
     /// <see cref="Permanent"/> overload of
@@ -1902,26 +1910,19 @@ public sealed partial class ContinuousEffectsService
     /// </summary>
     public bool HasRestriction(Permanent permanent, CombatRestriction restriction)
     {
-        if (permanent == null) throw new ArgumentNullException(nameof(permanent));
-        foreach (var e in _effects)
-        {
-            if (MatchesCombatRestriction(e, permanent, restriction)) return true;
-        }
+        ArgumentNullException.ThrowIfNull(permanent);
+        if (_plainCombatRules is not { Count: > 0 } rules) return false;
+        var change = RuleEffects.ChangeFor(restriction);
+        for (var i = 0; i < rules.Count; i++)
+            if (MatchesCombatRestriction(rules[i], permanent, change)) return true;
         return false;
     }
 
-    /// <summary>True iff <paramref name="effect"/> is an active effect of the
-    /// queried <paramref name="restriction"/> that reaches
-    /// <paramref name="creature"/> — either via its dynamic predicate
-    /// (Ensnaring Bridge), a direct target match, or a mass effect
-    /// (no target). #4352 — any permanent: a land animated into a creature
-    /// is restricted like any other creature (CR 508.1c, 509.1b).</summary>
-    private static bool MatchesCombatRestriction(
-        ContinuousEffect effect, Permanent creature, CombatRestriction restriction) =>
-        DefinedEffects.RuleOf(effect) is { } rule
-        && rule == RuleEffects.ChangeFor(restriction)
-        && effect.IsLive()
-        && effect.AppliesTo(creature);
+    // Match a selector before checking its source ability. Legacy and created effects keep their existing order.
+    private bool MatchesCombatRestriction(PlainCombatRule rule, Permanent creature, RuleChange change) =>
+        rule.Change == change && (rule.Effect is DefinedStaticEffect { Rule.UsesSelector: true }
+            ? DefinedEffects.PicksAtDeclaration(rule.Effect, this, creature) && rule.Effect.IsLive()
+            : rule.Effect.IsLive() && rule.Effect.AppliesTo(creature));
 
     /// <summary>
     /// CR 305.7 — true while an effect sets <paramref name="permanent"/>'s land

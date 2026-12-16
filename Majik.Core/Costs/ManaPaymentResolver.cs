@@ -151,14 +151,7 @@ public sealed partial class ManaPaymentResolver
         var optionsPerSource = new List<IReadOnlyList<IManaAbility>>(payment.Sources.Count);
         foreach (var src in payment.Sources)
         {
-            // CR 305.6 — when a Layer 4 retyping effect has changed the
-            // source's land subtypes (Blood Moon, Spreading Seas, …),
-            // EffectiveManaAbilities substitutes basic mana abilities
-            // for the printed ones. Otherwise prints are returned as-is.
-            // Null _layers ⇒ printed path (legacy/tests).
-            var options = src is Permanent perm
-                ? EffectiveManaAbilities.For(perm, _layers).ToList()
-                : src.Abilities.OfType<IManaAbility>().ToList();
+            var options = Payments.Payment.AbilitiesOf(src, _layers ?? Payments.PaymentContext.For(payer).Layers);
             if (options.Count == 0)
                 throw new InvalidOperationException($"{src.Name} has no mana ability.");
             // CR 605.3a — only an ability that can be activated now is a
@@ -169,7 +162,7 @@ public sealed partial class ManaPaymentResolver
             // #4023 — and through one that costs the last life only then;
             // #3949 — an ability that costs mana is judged before the other
             // sources have made the mana for it.
-            var activatable = options.Where(o => (spend is null || !spend.Value.Withholds(o)) && CouldActivateInSequence(o))
+            var activatable = options.Where(o => (spend is null || !spend.Value.Withholds(o)) && CouldActivateInSequence(o, payer))
                 .SelectMany(o => ProjectedManaAbility.For(o, spend, includeFeeders: true, demand: matchCost.MaximumManaPayment))
                 .OrderBy(o => o.CostSacrificesOrDiscards).ThenBy(o => CostsLastLife(o, payer))
                 .ThenBy(CostRank).ToList(); // #4075 — a free ability before one with a cost, the cheapest cost first
@@ -247,6 +240,8 @@ public sealed partial class ManaPaymentResolver
         var chosen = projected?.CostObjects;
         try
         {
+            if (Rules.ActivationPermission.WhyNot(Payments.ManaPaymentState.BaseAbility(original), payer) is not null)
+                return null;
             if (!Payments.ManaPaymentState.Start(payer)
                 .Advance(ability, spend: null, mana: projected?.ActivationPayment, objects: chosen).Any())
                 return null;
@@ -354,7 +349,7 @@ public sealed partial class ManaPaymentResolver
             var all = Payments.Payment.AbilitiesOf(card, _layers);
             bool Allowed(IManaAbility a) => (spend is null || !spend.Value.Withholds(a))
                 && ((!a.CostSacrificesOrDiscards && !CostsLastLife(a, payer)) || alsoAllow?.Invoke(a) == true);
-            var abilities = all.Where(a => Allowed(a) && CouldActivateInSequence(a))
+            var abilities = all.Where(a => Allowed(a) && CouldActivateInSequence(a, payer))
                 .SelectMany(a => ProjectedManaAbility.For(a, spend, includeFeeders: true, demand: cost.MaximumManaPayment)).ToList();
             if (abilities.Count == 0) continue;
 

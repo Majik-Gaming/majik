@@ -75,6 +75,38 @@ public sealed class AttackRuleDeparturesInAGameTests
         Assert.Equal(1, Request(game.Alice).RequirementsToObey);
     }
 
+    // CR 508.1c-d, 604.1, 611.3a — a static "creatures can't attack" of another permanent and the rule about one defender are read
+    // by the same judge: each stops the attack by itself, and the one that stays still applies when the other ends.
+    [Fact]
+    public void AGroupThatCantAttackAndTheRuleAboutOneDefenderBothApply()
+    {
+        using var game = new TestGame(carol: new());
+        var juggernaut = Put(game, game.Alice, "Juggernaut");
+        var giant = Put(game, game.Alice, "Hill Giant");
+        Restrict(juggernaut);
+        game.Place(game.Carol, "Island");
+        var source = Put(game, game.Bob, "Wall of Stone");
+        RuleEffects.StaticCombatRestrictions(
+                Selector.Permanents(ObjectFilter.Is(CardType.Creature) & ObjectFilter.OpponentControls & ObjectFilter.PowerAtLeast(5)),
+                CombatRestriction.CannotAttack)
+            .Materialize(new FrameBuildContext(source, 0, game.Services.Effects));
+
+        var stopped = Request(game.Alice);
+        Assert.Equal([giant], stopped.Eligible);
+        Assert.Equal(0, stopped.RequirementsToObey);
+        Assert.Null(stopped.Check(CombatPlan.None));
+        Assert.NotNull(stopped.Check(Attack(juggernaut, game.Carol)));
+        Assert.Empty(stopped.Repair(Attack(juggernaut, game.Carol)).Attackers);
+
+        game.Leave(source, ZoneType.Graveyard);
+        var freed = Request(game.Alice);
+        Assert.Equal([game.Carol], freed.DefendersFor(juggernaut));
+        Assert.Equal(1, freed.RequirementsToObey);
+        Assert.NotNull(freed.Check(CombatPlan.None));
+        Assert.NotNull(freed.Check(Attack(juggernaut, game.Bob)));
+        Assert.Null(freed.Check(Attack(juggernaut, game.Carol)));
+    }
+
     // CR 506.5, 508.1c-d — "can't attack alone" beside the rule: a companion with no legal defender is no companion.
     [Fact]
     public void ACreatureThatCantAttackAloneNeedsACompanionWithALegalDefender()

@@ -50,10 +50,23 @@ internal sealed class LastKnownStore
     /// made, which never were.</summary>
     public void ForgetFrom(ObjectRef present)
     {
-        var made = _snapshots.Keys
-            .Where(r => r.CardId == present.CardId && r.Incarnation >= present.Incarnation)
-            .ToList();
-        foreach (var reference in made) _snapshots.Remove(reference);
+        Drop(r => r.CardId == present.CardId && r.Incarnation >= present.Incarnation);
+    }
+
+    // What is left keeps the order it left in, and what leaves next comes after it: a dictionary would give the
+    // next record the place of a removed one, and the order would then say that something had been there.
+    private void Drop(Func<ObjectRef, bool> dropped)
+    {
+        var drops = 0;
+        foreach (var reference in _snapshots.Keys)
+            if (dropped(reference)) drops++;
+        if (drops == 0) return;
+        var kept = new KeyValuePair<ObjectRef, ObjectSnapshot>[_snapshots.Count - drops];
+        var next = 0;
+        foreach (var pair in _snapshots)
+            if (!dropped(pair.Key)) kept[next++] = pair;
+        _snapshots.Clear();
+        foreach (var (reference, snapshot) in kept) _snapshots.Add(reference, snapshot);
     }
 
     /// <summary>CR 732.1 — a reversed attempt to cast left no object behind.</summary>
@@ -66,7 +79,7 @@ internal sealed class LastKnownStore
     /// <summary>Drop every record whose object is not in <paramref name="held"/>.</summary>
     public void KeepOnly(IReadOnlySet<ObjectRef> held)
     {
-        foreach (var reference in _snapshots.Keys.Where(r => !held.Contains(r)).ToList()) _snapshots.Remove(reference);
+        Drop(reference => !held.Contains(reference));
         Forget(_latestPermanent);
         Forget(_latestCast);
 

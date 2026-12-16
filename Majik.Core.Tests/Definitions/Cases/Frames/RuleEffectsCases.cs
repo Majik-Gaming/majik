@@ -1,4 +1,5 @@
 using Majik.Core.Definitions;
+using Majik.Core.Cards.Types;
 using Majik.Core.Effects;
 using Majik.Core.Layers;
 using Majik.Core.Targeting;
@@ -32,6 +33,20 @@ internal static class RuleEffectsCases
     {
         protected override RuleEffects.StaticAttackRule Make() =>
             (RuleEffects.StaticAttackRule)RuleEffects.StaticForbidsAttack(Selector.Source, AttackedKinds.Any, ObjectFilter.Any);
+    }
+
+    internal sealed class StaticCombatRuleCase : FrameCase<RuleEffects.StaticCombatRule>
+    {
+        protected override RuleEffects.StaticCombatRule Make() => (RuleEffects.StaticCombatRule)RuleEffects.StaticCombatRestrictions(
+            Selector.Permanents(ObjectFilter.Is(CardType.Creature)), CombatRestriction.CannotAttack, CombatRestriction.CannotBlock);
+
+        protected override Shown<BuiltAbility> Built(RuleEffects.StaticCombatRule frame) =>
+            Shown<BuiltAbility>.Of(BuiltAbility.Of<FrameBuildContext.StaticAbility>());
+
+        protected override Shown<CopySighting> OnACopy(RuleEffects.StaticCombatRule frame) =>
+            Shown<CopySighting>.Of(new CopySighting(CopyReadings.LiveRuleEffects,
+                frame.Changes.Select(change => (object?)new ContinuousEffectDef(
+                    frame.Affects, [new LayerPart.Rule(change)], DurationDef.WhileAbilityExists)).ToArray()));
     }
 
     // The two below are private types a test cannot name: they are made through FrameDef.

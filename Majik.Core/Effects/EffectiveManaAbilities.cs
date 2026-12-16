@@ -23,12 +23,6 @@ namespace Majik.Core.Effects;
 ///
 /// The continuous effects service identifies effects that set basic land types,
 /// including ones that set a land to a subtype it already has.
-///
-/// Non-land permanents and missing-layer-service callers fall through to
-/// the printed-abilities path: the layer system here only reshapes the
-/// land-mana set. Broader rewiring (Pithing Needle, Cursed Totem,
-/// type-changing-to-creature land mana, etc.) is intentionally out of
-/// scope.
 /// </summary>
 public static class EffectiveManaAbilities
 {
@@ -73,110 +67,81 @@ public static class EffectiveManaAbilities
         ContinuousEffectsService? layers,
         Player? controller)
     {
-        // No layer service available (e.g. agent has no path to it yet) —
-        // null-fallback per the PR's scope. Behaviour matches the
-        // pre-Blood-Moon enumeration: just the printed mana abilities.
-        if (layers == null)
-            return permanent.Abilities.OfType<IManaAbility>().ToList();
+        var loss = layers?.LossOf(permanent);
+        var types = layers is not null && loss?.RemovesAll != true
+            && layers.EffectiveTypes(permanent).Contains(CardType.Land)
+            ? layers.EffectiveSubtypes(permanent)
+            : null;
 
-        // CR 613.1f — what the permanent has lost, asked of the service its types are read from.
-        var loss = layers.LossOf(permanent);
+        // CR 305.7: Card.Abilities already leaves only grants after a type-setting
+        // effect. New type abilities precede those grants, in current type order.
+        List<IManaAbility>? result = null;
+        var seen = 0;
+        var retyped = types is not null && layers!.LosesRulesTextAbilities(permanent);
+        if (retyped) AddMissingTypes();
 
-        if (!MayHaveTypeAbilities(permanent, loss))
-            return Listed(permanent, loss);
-
-        // The printed side of the comparison: CR 305.6 gives a mana ability
-        // for a basic land type the land has now and does not print.
-        var printedSubtypes = permanent.Subtypes.ToHashSet();
-        var effective = layers.Compute(permanent).Subtypes;
-
-        // CR 305.7 — an effect that sets the land's subtype (Blood Moon,
-        // Spreading Seas) removes every ability from its rules text and old
-        // types. It keeps granted abilities and has the intrinsic mana ability
-        // of each current basic type, including one it already printed.
-        if (layers.LosesRulesTextAbilities(permanent))
+        foreach (var ability in permanent.Abilities)
         {
-            var holder = controller ?? permanent.Controller
-                ?? throw new InvalidOperationException(
-                    $"Cannot synthesize basic mana ability for {permanent.Name}: no controller set.");
-            return effective
-                .Where(BasicLandManaColors.IsBasicLandSubtype)
-                .Select(st => (IManaAbility)BuildBasicMana(permanent, holder, st))
-                .Concat(Listed(permanent, loss)) // only granted ones are left
-                .ToList();
+            if (ability is not IManaAbility mana || loss?.Takes(ability) == true) continue;
+            if (layers is not null && mana is ManaAbility { GivenBy: { } basic })
+            {
+                var bit = 1 << (int)basic;
+                if (types?.Contains(basic) != true || (seen & bit) != 0) continue;
+                seen |= bit;
+            }
+            (result ??= []).Add(mana);
         }
 
-        // Effective basic-land subtypes the printed card didn't have →
-        // they came from a Layer 4 retyping effect (Blood Moon, Spreading
-        // Seas, etc.). CR 305.6 says the printed abilities are lost and
-        // basic mana abilities are gained instead.
-        var newlyAcquiredBasics = effective
-            .Where(BasicLandManaColors.IsBasicLandSubtype)
-            .Where(st => !printedSubtypes.Contains(st))
-            .ToList();
+        if (types is not null && !retyped) AddMissingTypes();
+        return result ?? (IReadOnlyList<IManaAbility>)Array.Empty<IManaAbility>();
 
-        if (newlyAcquiredBasics.Count == 0)
-            return Listed(permanent, loss);
-
-        // CR 305.6 vs 305.7 — additive (Urborg/Yavimaya) keeps printed
-        // abilities and adds new basic mana; replacement (Blood Moon /
-        // Spreading Seas) drops printed and returns only new basic mana.
-        // Detection: if every printed subtype is still in the effective
-        // subtype set, the Layer 4 effect was additive. Otherwise a
-        // printed subtype was dropped → replacement.
-        var isAdditive = printedSubtypes.All(effective.Contains);
-
-        // Synthesized on demand (not stored on the card); the ability's
-        // controller is the land's current controller, or an explicitly
-        // supplied override.
-        var owner = controller ?? permanent.Controller
-            ?? throw new InvalidOperationException(
-                $"Cannot synthesize basic mana ability for {permanent.Name}: no controller set.");
-
-        var synthesized = newlyAcquiredBasics
-            .Select(st => (IManaAbility)BuildBasicMana(permanent, owner, st));
-
-        if (isAdditive)
+        void AddMissingTypes()
         {
-            // CR 305.7 — printed abilities preserved, basic mana for the
-            // newly granted subtype added on top.
-            return Listed(permanent, loss)
-                .Concat(synthesized)
-                .ToList();
+            foreach (var basic in types!)
+            {
+                if (!BasicLandManaColors.IsBasicLandSubtype(basic)) continue;
+                var bit = 1 << (int)basic;
+                if ((seen & bit) != 0) continue;
+                seen |= bit;
+                var owner = controller ?? permanent.Controller ?? permanent.Owner
+                    ?? throw new InvalidOperationException($"Cannot derive basic mana for {permanent.Name}: no controller set.");
+                (result ??= []).Add(BuildBasicMana(permanent, owner, basic));
+            }
         }
-
-        // CR 305.6 — printed abilities lost, basic mana gained per new
-        // basic land subtype.
-        return synthesized.ToList();
     }
 
-    /// <summary>
-    /// CR 305.6 — whether <paramref name="permanent"/> has the mana ability of the basic land type
-    /// <paramref name="basic"/> now: it is a land that has not lost all abilities and has that type after the
-    /// layers. The type line is settled in layer 4 (CR 613.1d). Read it from the cache here because the
-    /// priority offer asks for each source and a full Compute copies the characteristics even on a cache hit.
-    /// </summary>
+    /// <summary>CR 305.6 and 613.1d/f — whether the source still has the ability given by a land type.</summary>
     internal static bool Gives(Permanent permanent, ContinuousEffectsService layers, CardSubtype basic) =>
-        MayHaveTypeAbilities(permanent, layers.LossOf(permanent)) && layers.EffectiveSubtypes(permanent).Contains(basic);
+        MayHaveTypeAbilities(permanent, layers) && layers.EffectiveSubtypes(permanent).Contains(basic);
 
-    // Only lands are subject to the CR 305.6 retyping override. And a permanent that has
-    // lost all abilities has no mana ability a land type gives either (CR 613.1f, 613.1d).
-    private static bool MayHaveTypeAbilities(Permanent permanent, AbilityLoss? loss) =>
-        CurrentTypes.HasType(permanent, CardType.Land) && loss?.RemovesAll != true;
+    private static bool MayHaveTypeAbilities(Permanent permanent, ContinuousEffectsService layers) =>
+        layers.EffectiveTypes(permanent).Contains(CardType.Land) && layers.LossOf(permanent)?.RemovesAll != true;
 
-    /// <summary>The mana abilities on <paramref name="permanent"/> that <paramref name="loss"/> leaves.</summary>
-    private static List<IManaAbility> Listed(Permanent permanent, AbilityLoss? loss)
+    /// <summary>CR 305.6 — a derived ability's identity is its type on this source (CR 400.7).</summary>
+    internal static bool SameAbility(IManaAbility first, IManaAbility second) =>
+        ReferenceEquals(first, second)
+        || first is ManaAbility { GivenBy: { } basic } && second is ManaAbility { GivenBy: { } other }
+            && basic == other && ReferenceEquals(first.Source, second.Source);
+
+    internal static bool AttachPrintedTypes(Permanent land, Player controller)
     {
-        var listed = permanent.Abilities.OfType<IManaAbility>().ToList();
-        if (loss is not null)
-            listed.RemoveAll(loss.Takes);
-        return listed;
+        var found = false;
+        foreach (var type in land.Subtypes)
+        {
+            if (!BasicLandManaColors.IsBasicLandSubtype(type)) continue;
+            found = true;
+            if (!land.Abilities.OfType<ManaAbility>().Any(a => a.GivenBy == type))
+                land.AddAbility(BuildBasicMana(land, controller, type));
+        }
+        return found;
     }
 
     /// <summary>CR 305.6 — the mana ability of one basic land type, on <paramref name="source"/>.</summary>
     internal static ManaAbility BuildBasicMana(Permanent source, Player controller, CardSubtype basic)
     {
-        var color = BasicLandManaColors.Map[basic];
-        return new ManaAbility(source, controller, ManaCost.Parse(color)) { GivenBy = basic };
+        return new ManaAbility(source, controller, BasicOutputs[basic]) { GivenBy = basic };
     }
+
+    private static readonly IReadOnlyDictionary<CardSubtype, ManaCost> BasicOutputs =
+        BasicLandManaColors.Map.ToDictionary(pair => pair.Key, pair => ManaCost.Parse(pair.Value));
 }

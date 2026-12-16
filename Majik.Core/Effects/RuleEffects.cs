@@ -230,8 +230,7 @@ public static class RuleEffects
     internal sealed record BlockPairRule(ContinuousEffectDef Definition) : FrameDef
     {
         internal override void Materialize(FrameBuildContext context) =>
-            context.WhileOnBattlefield(this, source =>
-                [new DefinedStaticEffect(Definition, Layer.Rules, source, namesSource: false) { Rule = SelectorBinding }],
+            context.WhileOnBattlefield(this, source => [CreateSelectedRule(Definition, source)],
                 requireAbility: true);
     }
 
@@ -276,10 +275,27 @@ public static class RuleEffects
     internal sealed record StaticAttackRule(ContinuousEffectDef Definition) : FrameDef
     {
         internal override void Materialize(FrameBuildContext context) =>
-            context.WhileOnBattlefield(this, source =>
-                [new DefinedStaticEffect(Definition, Layer.Rules, source, namesSource: false) { Rule = SelectorBinding }],
+            context.WhileOnBattlefield(this, source => [CreateSelectedRule(Definition, source)],
                 requireAbility: true);
     }
+
+    /// <summary>CR 604.1, 611.3, 613.11. The clauses of one static ability share a marker and a live selector.</summary>
+    internal static FrameDef StaticCombatRestrictions(Selector affects, params CombatRestriction[] restrictions)
+    {
+        ValidateStaticSelector(affects);
+        return new StaticCombatRule(affects, Seq.Of(restrictions.Select(ChangeFor).ToArray()));
+    }
+
+    internal sealed record StaticCombatRule(Selector Affects, Seq<RuleChange> Changes) : FrameDef
+    {
+        internal override void Materialize(FrameBuildContext context) =>
+            context.WhileOnBattlefield(this, source => Changes.Select(change =>
+                CreateSelectedRule(Definition(Affects, change, DurationDef.WhileAbilityExists), source)).ToArray(),
+                requireAbility: true);
+    }
+
+    private static DefinedStaticEffect CreateSelectedRule(ContinuousEffectDef definition, Permanent source) =>
+        new(definition, Layer.Rules, source, namesSource: false) { Rule = SelectorBinding };
 
     /// <summary>
     /// CR 509.1b, 611.2, 400.7 — "<paramref name="attacker"/> can't be blocked by <paramref name="blockers"/> this turn"

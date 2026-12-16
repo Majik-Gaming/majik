@@ -33,7 +33,7 @@ namespace Majik.Core.Tests.CardData.Factories;
 ///   (tokens / non-artifacts / wrong-mv / opponent's filtered out).
 /// - Copy resolution: becomes a PERMANENT copy (no end-of-turn expiry) of the
 ///   chosen target artifact via <see cref="CopyCharacteristicsEffect"/>.
-/// - The land retains its own ability instances after copying.
+/// - The copy has the artifact’s mana ability after copying (CR 707.2).
 /// </summary>
 [Trait("Color", "C")]
 public class TheMycosynthGardensFactoryTests
@@ -221,22 +221,27 @@ public class TheMycosynthGardensFactoryTests
     }
 
     [Fact]
-    public void CopyAbility_Resolve_RetainsItsOwnAbilities()
+    public void CopyAbility_Resolve_HasTheArtifactManaAbility()
     {
-        var (land, _) = PlaceWithEffects();
-        var artifact = new Artifact("Mind Stone", "{2}")
-            { Owner = _alice, Controller = _alice };
+        var (land, effects) = PlaceWithEffects();
+        var artifact = MindStoneFactory.Create(_alice);
         artifact.SetZone(ZoneType.Battlefield);
         _alice.Zones.Battlefield.AddCard(artifact);
 
+        var originalMana = land.Abilities.OfType<ManaAbility>().ToArray();
         var ability = CopyAbility(land);
         ability.SetChosenTargets(new[] { new object[] { artifact } });
         Majik.Core.Tests.Helpers.ContextResolve.Resolve(ability.WithAnnouncedX(2), _alice, _alice, _bob);
 
-        land.Abilities.OfType<ManaAbility>().Should().HaveCount(6,
-            "retains its own mana abilities — copy rewrites characteristics only");
-        land.Abilities.OfType<ActivatedAbility>().Should().HaveCount(1,
-            "retains the copy ability instance");
+        // CR 707.2 — the Gardens has Mind Stone's free {C} and loses its own filter and free {C}.
+        var mana = land.Abilities.OfType<ManaAbility>().Should().ContainSingle().Which;
+        originalMana.Should().NotContain(mana);
+        mana.Should().NotBeSameAs(artifact.Abilities.OfType<ManaAbility>().Single());
+        mana.Source.Should().BeSameAs(land);
+        mana.ManaGenerated.Colorless.Should().Be(1);
+        mana.ExtraCost.Should().BeNull();
+        EffectiveManaAbilities.For(land, effects).Should().ContainSingle().Which.Should().BeSameAs(mana);
+        land.Abilities.OfType<ActivatedAbility>().Should().ContainSingle(a => a.CopyEffect != default);
     }
 
     [Fact]

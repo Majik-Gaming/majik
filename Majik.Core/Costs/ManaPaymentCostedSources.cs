@@ -458,10 +458,12 @@ public sealed partial class ManaPaymentResolver
             && TrySelectSourcesAllowing(payer, cost, a => CostsLastLife(a, payer) && !a.CostSacrificesOrDiscards, out _);
     }
 
-    internal static bool CouldActivateInSequence(IManaAbility ability)
+    internal static bool CouldActivateInSequence(IManaAbility ability, Players.Player payer)
     {
+        if (Rules.ActivationPermission.WhyNot(ManaPaymentState.BaseAbility(ability), payer) is not null)
+            return false;
         if (ManaPaymentState.BaseAbility(ability) is not ManaAbility { ConditionRead.From: not ManaReadFrom.FixedChoice })
-            return CouldActivate(ability);
+            return CouldActivateWithFeeder(ability);
         // A declared condition can become true during payment. Advance tests it
         // for each occurrence. Intrinsic restrictions still apply to the source.
         return !Rules.ActivatedAbilityRestrictions.IsManaAbilityRestricted(ability) && !ability.IsUsedUpThisTurn
@@ -469,7 +471,11 @@ public sealed partial class ManaPaymentResolver
                 && SummoningSicknessTapGate.CanTapForAbility(ability.Source));
     }
 
-    internal static bool CouldActivate(IManaAbility ability)
+    internal static bool CouldActivate(IManaAbility ability, Players.Player payer) =>
+        Rules.ActivationPermission.WhyNot(ManaPaymentState.BaseAbility(ability), payer) is null
+        && CouldActivateWithFeeder(ability);
+
+    private static bool CouldActivateWithFeeder(IManaAbility ability)
     {
         // CR 605.1a, 602.5 — a mana ability a static says can't be activated is not a source,
         // whatever it costs: this branch skips CanActivate, so it asks the restriction itself.

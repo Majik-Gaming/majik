@@ -494,6 +494,8 @@ public sealed class BloodthirstReplacementTests(ITestOutputHelper output) : IDis
             Deal(_game.Bob, 3, retained);
             return mana;
         }, canActivateCheck: null, additionalCostPayer: payer => Fx.PayLife(payer, 1), printedManaGenerated: mana);
+        first.AddAbility(reversible);
+        retained.AddAbility(irreversible);
         var production = new ProducedMana(_game.Alice);
         var resolver = new ManaPaymentResolver(_game.Services.Effects, _game.Services.EventBus);
         (await production.ActivateAsync(reversible, resolver, _game.Context(), default)).Should().BeTrue();

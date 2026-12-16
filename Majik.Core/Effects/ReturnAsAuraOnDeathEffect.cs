@@ -79,18 +79,23 @@ public static class ReturnAsAuraOnDeathEffect
         {
             foreach (var ability in grantedAbilities)
             {
-                aura.AddBattlefieldRegistration(() =>
-                {
-                    var grant = AbilityEffects.AttachedHas(aura, ability);
-                    grant.Given = true;
-                    continuousEffects.Register(grant);
-                    grant.Sync();
-                    return () => continuousEffects.Unregister(grant);
-                }, given: true); // CR 611.2: the effect gave the Aura these abilities, it does not print them
+                RegisterGivenAbility(aura, ability, continuousEffects);
             }
         }
 
         ZoneService.PutNewObjectOntoBattlefield(aura, controller, zones);
         return aura.Zone == ZoneType.Battlefield ? aura : null;
     }
+
+    // CR 611.2, 613.1f — the effect gave the Aura this ability, it does not print it. A method of its own, so
+    // that the registration holds these three and is typed on a permanent, not on the Aura that was built here.
+    private static void RegisterGivenAbility(Permanent aura, GrantedAbility ability, ContinuousEffectsService effects) =>
+        aura.AddBattlefieldRegistration(() =>
+        {
+            var grant = AbilityEffects.AttachedHas(aura, ability);
+            grant.Given = true;
+            effects.Register(grant);
+            grant.Sync();
+            return () => effects.Unregister(grant);
+        }, given: true);
 }

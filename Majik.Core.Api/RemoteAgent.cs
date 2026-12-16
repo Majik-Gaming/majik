@@ -427,16 +427,22 @@ public sealed class RemoteAgent : IPlayerAgent, Majik.Core.Decisions.ILibraryPic
                 break;
             case ActivateManaAbilityCommand ama:
             {
-                // CR 605 — translate the wire command into the engine's
-                // PriorityAction.ActivateManaAbility. The prompt lists each
-                // permanent whose mana ability can be activated now (#4940);
-                // the colour picks among that permanent's mana abilities.
                 var source = ResolveCard(ama.PermanentInstanceId);
                 RequireOfferedAbility(source, Guid.Empty, PriorityLegalActions.ManaKind);
-                var manaAbilities = source.Abilities.OfType<IManaAbility>().ToList();
-                var chosen = PickManaAbility(source, manaAbilities, ama.Color);
-                complete = Done<PriorityAction>(tcs, 
-                    new PriorityAction.ActivateManaAbility(source, chosen));
+                if (_pendingMana is null || !_pendingMana.TryGetValue(source.InstanceId, out var offer)
+                    || source is not Card manaCard || manaCard.Ref != offer.Source)
+                    throw new InvalidOperationException("This mana source is no longer on the offered object.");
+
+                var dry = new OfferDryRun(_pendingPriorityContext!, Layers);
+                // Permission checks the retained identity, including the current type
+                // for intrinsic abilities and the attached frame for other abilities.
+                var live = offer.Abilities.Where(a => dry.CanActivateMana(source, a)).ToList();
+                var matches = MatchManaAbilities(source, live, ama.Color);
+                complete = Done<PriorityAction>(tcs, new PriorityAction.ActivateManaAbility(source, matches[0])
+                {
+                    OfferedSource = offer.Source,
+                    Alternatives = matches.Count > 1 ? matches : null,
+                });
                 break;
             }
             case ActivateAbilityCommand aac:
@@ -848,39 +854,38 @@ public sealed class RemoteAgent : IPlayerAgent, Majik.Core.Decisions.ILibraryPic
         _ => "(unknown)",
     };
 
-    /// <summary>
-    /// CR 605 — pick which mana ability on <paramref name="permanent"/> the
-    /// wire command's colour code (W/U/B/R/G/C) maps to. Empty string
-    /// resolves to the sole ability when there is exactly one; otherwise
-    /// requires an exact colour match. Throws if no ability produces the
-    /// requested colour or if the empty-string shortcut is ambiguous.
-    /// </summary>
-    private static IManaAbility PickManaAbility(
-        ICard permanent,
-        IReadOnlyList<IManaAbility> abilities,
-        string color)
+    // CR 605.3a — the colour names an output. Several abilities may make it.
+    private static IReadOnlyList<IManaAbility> MatchManaAbilities(
+        ICard source, IReadOnlyList<IManaAbility> abilities, string color)
     {
         if (string.IsNullOrEmpty(color))
         {
-            if (abilities.Count == 1) return abilities[0];
+            if (abilities.Count == 1) return abilities;
+            if (abilities.Count > 1 && SingleManaColor(abilities[0].ManaGenerated) is { } symbol
+                && abilities.All(a => SingleManaColor(a.ManaGenerated) == symbol))
+                return abilities;
             throw new InvalidOperationException(
-                $"Permanent {permanent.Name} has {abilities.Count} mana abilities; " +
-                "ActivateManaAbilityCommand.Color is required to disambiguate.");
+                $"ActivateManaAbilityCommand.Color is required to disambiguate {source.Name}.");
         }
 
         var normalized = color.Trim().ToUpperInvariant();
         var matches = abilities.Where(a => ManaAbilityProducesColor(a, normalized)).ToList();
         if (matches.Count == 0)
-        {
-            throw new InvalidOperationException(
-                $"Permanent {permanent.Name} has no mana ability producing {{{normalized}}}.");
-        }
-        return matches[0];
+            throw new InvalidOperationException($"{source.Name} has no mana ability producing {{{normalized}}}.");
+        return matches;
     }
 
-    /// <summary>Single-symbol colour-of-produced-mana test used by
-    /// <see cref="PickManaAbility"/>. Only the five WUBRG colours plus C
-    /// (colourless, modelled as Generic) are supported in v1.</summary>
+    private static char? SingleManaColor(ManaCost mana)
+    {
+        var coloured = mana.White + mana.Blue + mana.Black + mana.Red + mana.Green;
+        if (coloured == 0) return mana.Generic > 0 ? 'C' : null;
+        if (mana.White == coloured) return 'W';
+        if (mana.Blue == coloured) return 'U';
+        if (mana.Black == coloured) return 'B';
+        if (mana.Red == coloured) return 'R';
+        return mana.Green == coloured ? 'G' : null;
+    }
+
     private static bool ManaAbilityProducesColor(IManaAbility ability, string color)
     {
         var mc = ability.ManaGenerated;
@@ -988,27 +993,24 @@ public sealed class RemoteAgent : IPlayerAgent, Majik.Core.Decisions.ILibraryPic
     {
         ArgumentNullException.ThrowIfNull(ctx);
         if (_pending != null)
-        {
             throw new InvalidOperationException("A prompt is already pending.");
-        }
-        _pendingPayload = new PromptPayload(LegalActions: BuildLegalActions(ctx));
-        _pendingPriorityContext = ctx;
-        AfterPriorityPromptStagedForTest?.Invoke();
-        // CR 117.1 — every listed action can be submitted, also when the
-        // coarse kinds miss it (a cast from the graveyard, a land from exile).
-        var kinds = PriorityKinds.Build(ctx)
-            .Union(KindsListed(_pendingPayload.LegalActions)).ToArray();
+
         try
         {
+            var legal = BuildLegalActions(ctx);
+            _pendingPayload = new PromptPayload(LegalActions: legal);
+            _pendingPriorityContext = ctx;
+            AfterPriorityPromptStagedForTest?.Invoke();
+            var kinds = PriorityKinds.Build(ctx, offeredMana: _pendingMana is { Count: > 0 })
+                .Union(KindsListed(legal)).ToArray();
             return Prompt<PriorityAction>(ct, kinds);
         }
         catch
         {
-            _pendingPayload = null;
-            _pendingCastOptions = null;
-            _pendingPriorityContext = null;
+            ClearPendingState();
             throw;
         }
+
     }
 
     /// <summary>Test seam: runs on the game's flow while a priority prompt is
@@ -1022,13 +1024,15 @@ public sealed class RemoteAgent : IPlayerAgent, Majik.Core.Decisions.ILibraryPic
     private LegalActionsDto? BuildLegalActions(GameContext ctx)
     {
         _pendingCastOptions = null;
+        _pendingMana = null;
         try
         {
-            var offers = PriorityLegalActions.BuildWithOptions(ctx, Layers, ++_priorityOfferNumber);
+            var offers = PriorityLegalActions.BuildWithOptions(ctx, Layers, ++_priorityOfferNumber, keepManaOptions: true);
             var (dto, options) = offers;
             _pendingDoors = offers.Doors;
             _pendingFaceUps = offers.FaceUps;
             _pendingCastOptions = options;
+            _pendingMana = offers.Mana;
             return dto;
         }
         catch (Exception ex)
@@ -2892,6 +2896,7 @@ public sealed class RemoteAgent : IPlayerAgent, Majik.Core.Decisions.ILibraryPic
         _pendingUnits.Clear();
         _pendingPhyrexianPips = Array.Empty<Majik.Core.ValueObjects.ManaColor>();
         _pendingCastOptions = null;
+        _pendingMana = null;
         _pendingPriorityContext = null;
         _pendingDoors = null;
         _pendingFaceUps = null;
@@ -2900,6 +2905,7 @@ public sealed class RemoteAgent : IPlayerAgent, Majik.Core.Decisions.ILibraryPic
     // The cast options offered on the pending priority prompt, with the
     // engine objects each one casts with (CastSpellCommand.CastOptionId).
     private IReadOnlyList<CastOption>? _pendingCastOptions;
+    private IReadOnlyDictionary<Guid, PriorityLegalActions.ManaOffer>? _pendingMana;
     private IReadOnlyDictionary<string, RoomDoor>? _pendingDoors;
     private IReadOnlyDictionary<string, TurnFaceUp>? _pendingFaceUps;
     private long _priorityOfferNumber;

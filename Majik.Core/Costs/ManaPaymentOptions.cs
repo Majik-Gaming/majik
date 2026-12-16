@@ -96,7 +96,7 @@ public sealed partial class ManaPaymentResolver
         var listed = new List<ManaSourceOption>();
         var candidates = Payments.Payment.ManaSources(payer)
             .Where(p => !ReferenceEquals(p, exclude))
-            .Select(p => (Card: p, Abilities: ManualAbilities(p, spend, cost))).Where(c => c.Abilities.Count != 0).ToList();
+            .Select(p => (Card: p, Abilities: ManualAbilities(payer, p, spend, cost))).Where(c => c.Abilities.Count != 0).ToList();
         var options = candidates.Select(c => c.Abilities).ToList();
         var costed = NeedsOrderedSearch(options, spend) || options.Any(group => group.Any(a => a.ExtraCost?.Mana != null));
         // Free sources commute: one successful plan with every helpful source
@@ -160,8 +160,8 @@ public sealed partial class ManaPaymentResolver
         return notes;
     }
 
-    private IReadOnlyList<IManaAbility> ManualAbilities(ICard source, ManaSpendContext? spend, ManaCost cost) =>
-        Payments.Payment.AbilitiesOf(source, _layers).Where(a => (spend is null || !spend.Value.Withholds(a)) && CouldActivateInSequence(a))
+    private IReadOnlyList<IManaAbility> ManualAbilities(Player payer, ICard source, ManaSpendContext? spend, ManaCost cost) =>
+        Payments.Payment.AbilitiesOf(source, _layers).Where(a => (spend is null || !spend.Value.Withholds(a)) && CouldActivateInSequence(a, payer))
             .SelectMany(a => ProjectedManaAbility.For(a, spend, includeFeeders: true, demand: cost.MaximumManaPayment)).ToList();
 
     private static List<IManaAbility>? ManualPlan(Player payer, ManaCost cost, IReadOnlyList<IReadOnlyList<IManaAbility>> options,
@@ -197,7 +197,7 @@ public sealed partial class ManaPaymentResolver
         var controlled = Payments.Payment.ManaSources(payer).ToHashSet();
         if (named.All(controlled.Contains))
         {
-            var options = named.Select(p => ManualAbilities(p, spend, cost)).ToList();
+            var options = named.Select(p => ManualAbilities(payer, p, spend, cost)).ToList();
             if (options.All(o => o.Count > 0) && ManualPlan(payer, cost, options, spend, everySource: true) != null) return null;
         }
         foreach (var source in named)
@@ -215,12 +215,12 @@ public sealed partial class ManaPaymentResolver
             return $"{source.Name} is not a permanent you control, so it cannot pay mana.";
         var all = Payments.Payment.AbilitiesOf(source, _layers);
         if (all.Count == 0) return $"{source.Name} has no mana ability.";
-        var activatable = all.Where(CouldActivate).ToList();
+        var activatable = all.Where(a => CouldActivate(a, payer)).ToList();
         if (activatable.Count == 0)
             return source is Permanent { IsTapped: true } ? $"{source.Name} is tapped." : $"{source.Name}'s mana ability cannot be activated now.";
-        if (HelpingAbilities(source, cost, pool, spend).Count > 0) return null;
+        if (HelpingAbilities(payer, source, cost, pool, spend).Count > 0) return null;
         // Would one of its restricted abilities have helped? Then that is why.
-        var restricted = HelpingAbilities(source, cost, pool, spend: null).Where(a => !Permitted(a, spend)).ToList();
+        var restricted = HelpingAbilities(payer, source, cost, pool, spend: null).Where(a => !Permitted(a, spend)).ToList();
         if (restricted.Count > 0)
             return $"{source.Name}'s {Which(restricted, activatable.Any(a => Permitted(a, spend)))}mana can be spent only on {RestrictionText(restricted)}, not on this (CR 106.4).";
         return $"{source.Name} makes no mana that {cost.ToBraceString()} still needs.";
@@ -229,11 +229,11 @@ public sealed partial class ManaPaymentResolver
     /// <summary>The abilities of <paramref name="perm"/> that can be activated
     /// now, whose mana the payment may spend, and that make mana the cost still
     /// needs after the floating pool (<see cref="WaysWithMana"/>).</summary>
-    private List<IManaAbility> HelpingAbilities(ICard source, ManaCost cost, ManaCounts pool, ManaSpendContext? spend)
+    private List<IManaAbility> HelpingAbilities(Player payer, ICard source, ManaCost cost, ManaCounts pool, ManaSpendContext? spend)
     {
         var ways = WaysWithMana(cost);
         return Payments.Payment.AbilitiesOf(source, _layers)
-            .Where(a => (spend is null || !spend.Value.Withholds(a)) && CouldActivateInSequence(a))
+            .Where(a => (spend is null || !spend.Value.Withholds(a)) && CouldActivateInSequence(a, payer))
             .SelectMany(a => ProjectedManaAbility.For(a, spend, demand: cost.MaximumManaPayment))
             .Where(a => ways.Any(plain => Helps(plain, pool, ProjectedManaAbility.CountsOf(a))))
             .ToList();

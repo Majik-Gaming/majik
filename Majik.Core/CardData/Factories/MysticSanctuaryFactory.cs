@@ -101,7 +101,7 @@ public static class MysticSanctuaryFactory
         // Declared inline because OracleManaBinder only auto-binds the
         // subtype-derived colour for Basic lands.
         // ----------------------------------------------------------------
-        land.AddAbility(new ManaAbility(land, owner, ManaCost.Parse("U")));
+        Majik.Core.Effects.EffectiveManaAbilities.AttachPrintedTypes(land, owner);
 
         // ----------------------------------------------------------------
         // ETB triggered ability with intervening-if (CR 603.4).
@@ -173,7 +173,7 @@ public static class MysticSanctuaryFactory
         land.SetOwner(owner);
         land.SetController(owner);
 
-        land.AddAbility(new ManaAbility(land, owner, ManaCost.Parse("U")));
+        Majik.Core.Effects.EffectiveManaAbilities.AttachPrintedTypes(land, owner);
 
         TriggeredAbility? etb = null;
         var etbEffect = Effect.WithContext(

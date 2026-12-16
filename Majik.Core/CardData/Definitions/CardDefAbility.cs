@@ -1,5 +1,6 @@
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
+using Majik.Core.Cards.Types;
 using Majik.Core.Costs;
 using Majik.Core.Effects;
 using Majik.Core.Players;
@@ -96,14 +97,19 @@ public abstract class CardDefAbility
 /// </summary>
 public sealed class CardDefManaAbility : CardDefAbility
 {
-    private readonly Func<ICard, Player, ManaAbility> _builder;
+    private readonly Func<ICard, Player, ManaAbility>? _builder;
+    private readonly CardSubtype? _givenBy;
 
     internal CardDefManaAbility(Func<ICard, Player, ManaAbility> builder) => _builder = builder;
+
+    internal CardDefManaAbility(CardSubtype givenBy) => _givenBy = givenBy;
 
     internal override IAbility Build(
         ICard card, Player controller, ReplacementBus? replacements,
         ContinuousEffectsService? continuous = null) =>
-        _builder(card, controller);
+        _givenBy is { } type
+            ? EffectiveManaAbilities.BuildBasicMana((Permanent)card, controller, type)
+            : _builder!(card, controller);
 }
 
 /// <summary>
