@@ -2,6 +2,7 @@ using System.Buffers.Binary;
 using System.Diagnostics;
 using System.Globalization;
 using System.Reflection;
+using System.Security.Cryptography;
 using System.Text.Json;
 using Majik.Core.Game;
 using Majik.Core.Random;
@@ -29,7 +30,7 @@ public sealed class PrivateGameRandomnessTests
             var expected = row[2].Split(',');
             if (purpose is RandomPurpose.Ids or RandomPurpose.CopyIds)
             {
-                var ids = sources.GetIds(purpose);
+                var ids = purpose is RandomPurpose.Ids ? sources.GetIds() : sources.NewCopyIds();
                 Assert.Equal(expected.Select(Guid.Parse), expected.Select(_ => ids.NextId()));
             }
             else
@@ -106,6 +107,8 @@ public sealed class PrivateGameRandomnessTests
         var changedOpening = PrivateGameRandomness.FromRoot(new byte[32]).GetStream(RandomPurpose.Opening, 0);
         Assert.False(ShuffleDeck(control.GetStream(RandomPurpose.Opening, 0)).SequenceEqual(ShuffleDeck(changedOpening)));
 
+        var copy = sources.NewCopyIds();
+        var untouchedCopy = control.NewCopyIds();
         for (int i = 0; i < 100; i++)
         {
             Assert.Equal(untouchedStart.Next(seats), start.Next(seats));
@@ -114,8 +117,54 @@ public sealed class PrivateGameRandomnessTests
             foreach (var purpose in new[] { RandomPurpose.Seating, RandomPurpose.Public, RandomPurpose.Deck })
                 Assert.Equal(control.GetStream(purpose).Next(60), sources.GetStream(purpose).Next(60));
             Assert.Equal(control.GetIds().NextId(), sources.GetIds().NextId());
-            Assert.Equal(control.GetIds(RandomPurpose.CopyIds).NextId(), sources.GetIds(RandomPurpose.CopyIds).NextId());
+            Assert.Equal(untouchedCopy.NextId(), copy.NextId());
         }
+    }
+
+    [Fact]
+    public void EachCopyCountsItsOwnIdsAndAdvancesNoOther()
+    {
+        var control = PrivateGameRandomness.FromRoot(VectorRoot());
+        var sources = PrivateGameRandomness.FromRoot(VectorRoot());
+        var first = sources.NewCopyIds();
+        var firstIds = Enumerable.Range(0, 3).Select(_ => first.NextId()).ToArray();
+        var second = sources.NewCopyIds();
+        Assert.Equal(firstIds, Enumerable.Range(0, 3).Select(_ => second.NextId()));
+
+        var live = Enumerable.Range(0, 3).Select(_ => sources.GetIds().NextId()).ToArray();
+        Assert.Equal(Enumerable.Range(0, 3).Select(_ => control.GetIds().NextId()), live);
+        Assert.Empty(live.Intersect(firstIds));
+    }
+
+    [Fact]
+    public void EveryRootIsDrawnWholeFromThePlatformGenerator()
+    {
+        // A fixed root, or a short seed padded to 32 bytes, leaves a bit that never changes.
+        var everSet = new byte[32];
+        var alwaysSet = Enumerable.Repeat((byte)0xff, 32).ToArray();
+        for (int game = 0; game < 128; game++)
+        {
+            var sources = PrivateGameRandomness.Create();
+            var root = (byte[])PrivateField(sources, "_root").GetValue(sources)!;
+            Assert.Equal(32, root.Length);
+            for (int i = 0; i < root.Length; i++)
+            {
+                everSet[i] |= root[i];
+                alwaysSet[i] &= root[i];
+            }
+        }
+        Assert.All(everSet, bits => Assert.Equal(0xff, bits));
+        Assert.All(alwaysSet, bits => Assert.Equal(0, bits));
+
+        // What the bytes look like cannot tell a weak generator from the platform's.
+        var create = typeof(PrivateGameRandomness).GetMethod(
+            nameof(PrivateGameRandomness.Create), BindingFlags.Static | BindingFlags.NonPublic)!;
+        var called = CompiledCode.Instructions(create)
+            .Where(instruction => instruction.Op.FlowControl == System.Reflection.Emit.FlowControl.Call)
+            .Select(instruction => create.Module.ResolveMethod(instruction.Token)!)
+            .Select(method => (method.DeclaringType, method.Name));
+        Assert.Equal([(typeof(RandomNumberGenerator), nameof(RandomNumberGenerator.GetBytes)),
+            (typeof(PrivateGameRandomness), ".ctor")], called);
     }
 
     [Fact]
@@ -162,7 +211,7 @@ public sealed class PrivateGameRandomnessTests
                 sources.GetStream(RandomPurpose.Order, 0).Next(2), sources.GetStream(RandomPurpose.Choice, 0).Next(2),
                 sources.GetStream(RandomPurpose.Public).Next(2), sources.GetStream(RandomPurpose.Bot, 0).Next(2),
                 sources.GetStream(RandomPurpose.Deck).Next(2), idBytes[0] & 1,
-                sources.GetIds(RandomPurpose.CopyIds).NextId().ToByteArray()[0] & 1,
+                sources.NewCopyIds().NextId().ToByteArray()[0] & 1,
             ];
             for (int left = 0; left < bits.Length; left++)
                 for (int right = left + 1; right < bits.Length; right++)
@@ -191,7 +240,6 @@ public sealed class PrivateGameRandomnessTests
         var control = PrivateGameRandomness.FromRoot(VectorRoot());
         Assert.Equal(control.GetStream(RandomPurpose.Opening, VectorSeat).Next(60), stream.Next(60));
         Assert.Equal(control.GetIds().NextId(), ids.NextId());
-        Assert.NotEqual(Guid.Empty, PrivateGameRandomness.Create().GetIds().NextId());
 
         foreach (object source in new object[] { sources, stream, ids })
         {

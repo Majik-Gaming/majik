@@ -25,8 +25,6 @@ internal sealed class PrivateGameRandomness
     [DebuggerBrowsable(DebuggerBrowsableState.Never)]
     private KeyedIdSource? _liveIds;
     [DebuggerBrowsable(DebuggerBrowsableState.Never)]
-    private KeyedIdSource? _copyIds;
-    [DebuggerBrowsable(DebuggerBrowsableState.Never)]
     private readonly Lock _sources = new();
 
     private PrivateGameRandomness(byte[] root) => _root = root;
@@ -58,18 +56,18 @@ internal sealed class PrivateGameRandomness
         }
     }
 
-    internal KeyedIdSource GetIds(RandomPurpose purpose = RandomPurpose.Ids)
+    /// <summary>The one cursor of the live game's IDs.</summary>
+    internal KeyedIdSource GetIds()
     {
         lock (_sources)
         {
-            return purpose switch
-            {
-                RandomPurpose.Ids => _liveIds ??= new(DeriveKey(purpose, null)),
-                RandomPurpose.CopyIds => _copyIds ??= new(DeriveKey(purpose, null)),
-                _ => throw new ArgumentException("A random draw purpose requires a random stream.", nameof(purpose)),
-            };
+            return _liveIds ??= new(DeriveKey(RandomPurpose.Ids, null));
         }
     }
+
+    /// <summary>The IDs of one trusted copy of the game. Every copy has its own cursor from the start, so the
+    /// IDs of a copy do not depend on how many were made before it, and it never holds the live ID key.</summary>
+    internal KeyedIdSource NewCopyIds() => new(DeriveKey(RandomPurpose.CopyIds, null));
 
     private byte[] DeriveKey(RandomPurpose purpose, uint? setupSeat)
     {
