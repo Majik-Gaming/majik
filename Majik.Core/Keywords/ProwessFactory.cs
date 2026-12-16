@@ -4,6 +4,7 @@ using Majik.Core.Definitions;
 using Majik.Core.Effects;
 using Majik.Core.Layers;
 using Majik.Core.Players;
+using Majik.Core.Simulation;
 using Majik.Core.Zones;
 
 namespace Majik.Core.Keywords;
@@ -25,16 +26,18 @@ public static class ProwessFactory
         ArgumentNullException.ThrowIfNull(source);
         ArgumentNullException.ThrowIfNull(effects);
         source.ActiveEffects ??= effects;
-        return Build(source, source.Controller!, effects);
+        return Build(source, source.Controller!, effects, restored: null);
     }
 
-    internal static TriggeredAbility Build(Permanent source, Player controller) =>
-        Build(source, controller, controller.Game?.Services.Effects ?? source.ActiveEffects);
+    internal static TriggeredAbility Build(Permanent source, Player controller) => Build(source, controller, restored: null);
 
-    private static TriggeredAbility Build(Permanent source, Player controller, ContinuousEffectsService? effects)
+    internal static TriggeredAbility Build(Permanent source, Player controller, TriggerIdentity? restored) =>
+        Build(source, controller, controller.Game?.Services.Effects ?? source.ActiveEffects, restored);
+
+    private static TriggeredAbility Build(Permanent source, Player controller, ContinuousEffectsService? effects, TriggerIdentity? restored)
     {
         var trigger = new TriggeredAbility(
-            source,
+            restored, source,
             controller,
             Triggers.OnNonCreatureSpellCastByController(controller),
             // CR 400.7, 611.2c. The firing names the original object and
@@ -43,7 +46,7 @@ public static class ProwessFactory
             activeZones: [ZoneType.Battlefield])
         {
             KeywordName = Keyword,
-            RebindStackEntry = true,
+            Program = TriggerProgram.OfKeyword(Keyword),
         };
         if (effects is not null) BoundServices.AddOrUpdate(trigger, effects);
         return trigger;

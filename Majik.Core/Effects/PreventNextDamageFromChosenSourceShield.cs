@@ -13,7 +13,10 @@ namespace Majik.Core.Effects;
 /// is cancelled, then an optional <see cref="OnPrevent"/> callback runs
 /// with the prevented amount so riders ("deals that much damage to that
 /// source's controller", "you gain life equal to the damage prevented")
-/// can fire. Auto-drops at end of turn via <see cref="IEndOfTurnExpirable"/>.
+/// can fire. The bus uses the shield up before <see cref="Replace"/> runs
+/// (CR 614.5, 615.5), so the damage a rider deals is a new event that this
+/// shield does not see again. Auto-drops at end of turn via
+/// <see cref="IEndOfTurnExpirable"/>.
 ///
 /// "Choose a source" is lossy at v1 — we accept the first qualifying
 /// damage intent rather than gating on a player-selected source. This
@@ -66,6 +69,7 @@ public sealed class PreventNextDamageFromChosenSourceShield
     {
         // CR 615.1 — prevention cancels the damage entirely. Capture the
         // amount BEFORE we return null so the rider sees what was prevented.
+        // CR 615.5 — the rider takes place immediately afterward, with the shield already used up.
         OnPrevent?.Invoke(intent.Amount, intent);
         return null;
     }

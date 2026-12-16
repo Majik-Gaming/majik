@@ -9,6 +9,7 @@ using Majik.Core.Players;
 using Majik.Core.Players.Agents;
 using Majik.Core.Services;
 using Majik.Core.Simulation;
+using Majik.Core.Stack;
 using Majik.Core.Zones;
 using Majik.Core.Targeting;
 
@@ -111,6 +112,9 @@ public class TriggerManager
 
     public int PendingCount => _pending.Count;
 
+    internal bool WaitingNamesStackObject() =>
+        _pending.Exists(static ability => ability is TriggeredAbility trigger && trigger.Firing.NamesStackObject);
+
     /// <summary>The abilities registered now, in the order they are matched.</summary>
     internal IReadOnlyCollection<ITriggeredAbility> Registered => _abilities;
 
@@ -182,8 +186,7 @@ public class TriggerManager
     /// needs. One that cannot be carried, and the operations of <paramref name="source"/> that a copy
     /// cannot resume, are reported in <see cref="CopyIssues"/>, never left out silently (CR 603.3b, 608.2).
     /// </summary>
-    internal void CarryWaitingTriggersFrom(TriggerManager source, TriggerBinder binder,
-        Func<TriggeredAbility, TriggeredAbility> rebind)
+    internal void CarryWaitingTriggersFrom(TriggerManager source, TriggerBinder binder, ForkEntryIndex? entries)
     {
         var inherited = source.CopyIssues;
         // The usual fork has nothing waiting or open: nothing is allocated for it.
@@ -209,11 +212,16 @@ public class TriggerManager
                 {
                     case TriggerCarry.Rebind:
                         // A copy of the game holds no live player or card (CR 113.7a).
-                        if (binder.CanRebind(firing)) carried = rebind(firing);
-                        else reasons = StackCopyReason.UnmappedOperand;
+                        carried = binder.Rebind(firing);
+                        if (carried is null) reasons = StackCopyReason.UnmappedOperand;
                         break;
                     case TriggerCarry.Build:
                         carried = binder.Bind(firing, entryId: null);
+                        if (carried is not null && firing.Firing.NamesStackObject)
+                        {
+                            if (firing.Firing.CastSpell is not null) entries ??= new(0);
+                            if (!binder.BindStackOperands(firing, carried, entries)) carried = null;
+                        }
                         if (carried is null) reasons = StackCopyReason.UnmappedOperand;
                         break;
                     default:
