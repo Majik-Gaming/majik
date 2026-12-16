@@ -125,35 +125,8 @@ public static class SlipThroughSpaceFactory
     /// cantrip card and supplies the target candidate context.</param>
     /// <param name="targetResolver">Maps the agent-supplied raw target token
     /// to the live engine object. Pass <c>o =&gt; o</c> for tests.</param>
-    public static SpellDefinition BuildDefinition(
-        Player caster,
-        Func<object, object> targetResolver)
-    {
-        ArgumentNullException.ThrowIfNull(caster);
-        ArgumentNullException.ThrowIfNull(targetResolver);
-
-        return new SpellDefinition(
-            Modes: Array.Empty<string>(),
-            HasVariableX: false,
-            TargetRequests: new[]
-            {
-                TargetRequest.For(TargetSpec.Creature(), BotIntent.CombatTrick, bringsItsPool: true),
-            },
-            EffectFactory: p =>
-            {
-                var raw = p.Targets[0][0];
-                var resolved = targetResolver(raw);
-                return new IEffect[]
-                {
-                    new Effect(
-                        $"{CardName}: target creature can't be blocked this turn (CR 509.1c)",
-                        () => ApplyCannotBeBlocked(resolved)),
-                    new Effect(
-                        $"{CardName}: draw a card (CR 121.1)",
-                        () => Fx.DrawCards(caster, 1)),
-                };
-            });
-    }
+    public static SpellDefinition BuildDefinition(Player caster, Func<object, object> targetResolver) =>
+        CardText.Families.CombatRestrictionThisTurnFamily.BindFactorySpell(CardName, caster, targetResolver, draws: true);
 
     /// <summary>
     /// CR 509.1b — register a single-target CannotBeBlocked restriction on the
@@ -170,7 +143,8 @@ public static class SlipThroughSpaceFactory
         if (target.ActiveEffects == null) return;
 
         // expiresAtEndOfTurn defaults to true → "this turn" (CR 514.2).
-        target.ActiveEffects.Register(
-            RuleEffects.Cant(CombatRestriction.CannotBeBlocked, target));
+        var restriction = new Majik.Core.Definitions.EffectDef.RestrictCombat(new Majik.Core.Definitions.Affected.Target(0),
+            Majik.Core.Definitions.Seq.Of(CombatRestriction.CannotBeBlocked));
+        restriction.RegisterOn(target);
     }
 }

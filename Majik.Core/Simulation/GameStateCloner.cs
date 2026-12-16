@@ -20,6 +20,8 @@ public static class GameStateCloner
     // ZoneType.None is no zone (#3933): a player has no list for it.
     private static readonly ZoneType[] AllZoneTypes = Enum.GetValues<ZoneType>().Where(z => z != ZoneType.None).ToArray();
 
+    internal static ReadOnlySpan<ZoneType> ZoneTypes => AllZoneTypes;
+
     /// <summary>
     /// A copy of the players only: <see cref="Clone(IReadOnlyList{Player}, Majik.Core.Stack.Stack?, TurnState?)"/>
     /// with no stack and no turn-state.

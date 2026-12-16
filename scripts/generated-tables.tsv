@@ -62,6 +62,7 @@ openapi	Majik.Server.Tests/Snapshots/openapi.v1.json	-	old	MAJIK_REGEN_OPENAPI	M
 funnels	*/BannedApiFunnels.tsv	2	-	-	-	-	-	-	2	permanent
 sourcezones	Majik.Core.Tests/Abilities/source-zone-checks.tsv	1	ratchet	MAJIK_UPDATE_SOURCE_ZONE_CHECKS	Majik.Core.Tests	EntersEffectSourceGuardTests.AnEffect_ChecksItsOwnPermanent_OnlyWhenItActsOnThatPermanent	EntersEffectSourceGuardTests	-	2	deleted with #4631
 notcastable	Majik.Core.Tests/CardData/SpellTemplates/NotCastableSpells.txt	0	ratchet	MAJIK_UPDATE_NOT_CASTABLE	Majik.Core.Tests	PartialTemplateBindsTests.EverySpellBoundWithTextLeftOver_IsListed_AndEveryListedSpellStillIs	PartialTemplateBindsTests	-	2	undecided
+partial-binds	Majik.Core/CardData/SpellTemplates/PartialTemplateBinds.List.cs	-	-	MAJIK_UPDATE_PARTIAL_BINDS	Majik.Core.Tests	PartialTemplateBindsTests.EverySpellBoundWithTextLeftOver_IsListed_AndEveryListedSpellStillIs	PartialTemplateBindsTests	-	1	deleted with #4631
 growth	Majik.TestSupport/ratchet-growth.tsv	2	ratchet	-	-	-	-	-	2	permanent
 layershadow	Majik.TestSupport/layer-shadow-differences.tsv	2	ratchet	MAJIK_UPDATE_LAYER_SHADOW	Majik.Core.Api.Tests	LayerShadowTests.RemoveResolvedMatrixDifferences	LayerShadowTests	-	2	zero by #4479,#5019
 definitions	Majik.Core/CardData/Defined/Generated/*.cs	-	files	MAJIK_UPDATE_DEFINITIONS	Majik.Core.Api.Tests	GeneratedDefinitionGuardTests.EveryGeneratedClass_HasItsFile_AndEveryFileItsClass	GeneratedDefinitionGuardTests	-	1	permanent

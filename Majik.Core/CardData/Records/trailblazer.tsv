@@ -1,0 +1,4 @@
+card	line	proved by	text
+Trailblazer	hash	dfb947994748ca33	
+Trailblazer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G}{G} Instant
+Trailblazer	1	family:combat-restriction-this-turn(spell;Target creature can't be blocked this turn.)	Target creature can't be blocked this turn.

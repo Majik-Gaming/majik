@@ -1,0 +1,4 @@
+card	line	proved by	text
+Cephalid Inkshrouder	hash	f3139a32c7108e9d	
+Cephalid Inkshrouder	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Creature — Octopus 2/1
+Cephalid Inkshrouder	1	family:combat-restriction-this-turn(beside;activated;Discard a card: This creature gains shroud until end of turn and can't be blocked this turn.)	Discard a card: This creature gains shroud until end of turn and can't be blocked this turn.
