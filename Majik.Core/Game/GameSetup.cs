@@ -28,6 +28,9 @@ public sealed record GameSetup(
     /// <c>GameFacade.FirstPlayerSlot</c> draws it (CR 103.1), and the same
     /// seed may be used for both.</summary>
     public int? SeatingSeed { get; init; }
+
+    /// <summary>CR 806.3: draw seating from the private game's seating source.</summary>
+    internal bool RandomizeSeating { get; init; }
 }
 
 /// <summary>One seat of a <see cref="GameSetup"/>.</summary>

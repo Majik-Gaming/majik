@@ -149,6 +149,8 @@ public static class AncientStirringsFactory
 
     /// <summary>A random order from the game's seeded RNG for the cards'
     /// owner (issue 3546), so same-seed games replay.</summary>
-    private static void Shuffle(IList<ICard> list) =>
-        Majik.Core.Random.GameRandomRegistry.Get(list.Count > 0 ? list[0].Owner : null).Shuffle(list);
+    private static void Shuffle(IList<ICard> list)
+    {
+        if (list.Count > 1) Majik.Core.Random.GameRandomRegistry.ForOrder(list[0].Owner).Shuffle(list);
+    }
 }

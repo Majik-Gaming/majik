@@ -67,7 +67,7 @@ internal sealed class PrivateGameRandomness
 
     /// <summary>The IDs of one trusted copy of the game. Every copy has its own cursor from the start, so the
     /// IDs of a copy do not depend on how many were made before it, and it never holds the live ID key.</summary>
-    internal KeyedIdSource NewCopyIds() => new(DeriveKey(RandomPurpose.CopyIds, null));
+    internal KeyedIdSource NewCopyIds() => new(DeriveKey(RandomPurpose.CopyIds, null), copy: true);
 
     private byte[] DeriveKey(RandomPurpose purpose, uint? setupSeat)
     {

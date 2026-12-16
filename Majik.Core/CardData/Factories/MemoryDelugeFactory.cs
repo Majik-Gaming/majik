@@ -205,7 +205,7 @@ public static class MemoryDelugeFactory
                     // library tail is unchanged).
                     if (peeked.Count == 0) return;
                     // The game's seeded RNG at resolution (issue 3546).
-                    (random ?? GameRandomRegistry.Get(caster)).Shuffle(peeked);
+                    GameRandomRegistry.ForOrder(caster, random).Shuffle(peeked);
                     foreach (var card in peeked)
                     {
                         caster.Zones.Library.RemoveCard(card);

@@ -184,13 +184,13 @@ public static class AtraxaGrandUnifierFactory
     {
         // Fisher-Yates via the controller's registered GameRandom (per
         // CR 100.6) so deterministic replay is preserved AND the shuffle uses
-        // THIS game's RNG. Using GameRandomRegistry.Get(controller) — not
+        // THIS game's RNG. Using GameRandomRegistry.ForOrder(controller) — not
         // .Default — is correctness-critical under concurrent matches in one
         // process: .Default resolves the most-recently-constructed game's RNG,
         // so two games' Atraxa resolutions would shuffle with each other's RNG
         // and corrupt both. Falls back to the store's default when no
         // per-player RNG is registered (tests that need determinism call
         // GameRandomRegistry.SetDefault).
-        Majik.Core.Random.GameRandomRegistry.Get(controller).Shuffle(list);
+        Majik.Core.Random.GameRandomRegistry.ForOrder(controller).Shuffle(list);
     }
 }

@@ -73,7 +73,7 @@ namespace Majik.Core.CardData.Factories;
 ///         applied as the permanent enters here at resolution.</item>
 ///       <item>Bottoms the rest in a random order
 ///         (<see cref="GameRandom.Shuffle"/> from
-///         <see cref="GameRandomRegistry.Get"/> — deterministic when tests
+///         <see cref="GameRandomRegistry.ForOrder"/> — deterministic when tests
 ///         seed it), mirroring <see cref="CollectedCompanyFactory"/>.</item>
 ///     </list>
 ///
@@ -245,7 +245,7 @@ public static class TurntimberSymbiosisFactory
         var remainder = peeked.Where(c => !ReferenceEquals(c, pick)).ToList();
         if (remainder.Count > 0)
         {
-            var rng = GameRandomRegistry.Get(caster);
+            var rng = GameRandomRegistry.ForOrder(caster);
             rng.Shuffle(remainder);
 
             // Library.AddCard appends to the bottom; remove-then-add each

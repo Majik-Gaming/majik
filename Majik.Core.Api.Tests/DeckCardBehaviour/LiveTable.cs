@@ -45,6 +45,7 @@ public sealed class LiveTable
 
     /// <summary>The seed of the game's random source (coin flips, shuffles).</summary>
     public int Seed { get; set; } = 1;
+    internal Func<PromptDto, bool>? KeepHand { get; set; }
 
     /// <summary>Keep drawn cards in hand for replay tests. Tidy moves them outside the command log.</summary>
     public bool KeepOpeningHands { get; set; }
@@ -263,7 +264,11 @@ public sealed class LiveTable
 
     internal static LiveTable CreateWithRepository(ICardRepository cardRepo, params Seat[] seats) => Create(seats, cardRepo);
 
-    private static LiveTable Create(Seat[] seats, ICardRepository? cardRepo = null)
+    internal static LiveTable CreatePrivate(PrivateGameRandomness randomness, Majik.Core.Game.KeyedIdSource ids, params Seat[] seats)
+        => Create(seats, privateFactory: setup => GameFacade.CreatePrivate(setup, randomness, ids));
+
+    private static LiveTable Create(Seat[] seats, ICardRepository? cardRepo = null,
+        Func<Func<Majik.Core.Game.GameSetup>, GameFacade>? privateFactory = null)
     {
         var cards = cardRepo ?? Repo;
         List<ICard> Deck(Seat s) =>
@@ -271,11 +276,12 @@ public sealed class LiveTable
                 .Concat((s.Hand ?? []).Concat(s.Battlefield ?? []).Concat(s.Graveyard ?? []).Concat(s.Library ?? [])
                     .Select(name => Shell(name, cards)))
                 .ToList();
-        string[] names = ["Alice", "Bob", "Carol", "Dan"];
-        var facade = GameFacade.Create(new Majik.Core.Game.GameSetup(
+        string[] names = ["Alice", "Bob", "Carol", "Dan", "Eve"];
+        Majik.Core.Game.GameSetup Setup() => new(
             seats.Select((s, i) => new Majik.Core.Game.SeatSetup(names[i], Deck(s))).ToList(),
             cards,
-            new Majik.Core.Game.GameOptions { Observers = LayerMatrix.LayerShadows.ForNewGame() }));
+            new Majik.Core.Game.GameOptions { Observers = LayerMatrix.LayerShadows.ForNewGame() });
+        var facade = privateFactory is null ? GameFacade.Create(Setup()) : privateFactory(Setup);
         var t = new LiveTable(facade);
         for (var i = 0; i < seats.Length; i++) t.Place(facade.Seats[i], seats[i]);
         return t;
@@ -371,7 +377,8 @@ public sealed class LiveTable
         Func<PromptDto, GameCommand?> alice,
         Func<PromptDto, GameCommand?>? bob = null,
         int maxTurns = 1,
-        Func<Player, Majik.Core.Game.IAutoPassPrefsView?>? autoPassPrefs = null)
+        Func<Player, Majik.Core.Game.IAutoPassPrefsView?>? autoPassPrefs = null,
+        int? firstPlayerSlot = 0)
     {
         using var stop = new CancellationTokenSource();
         var unanswered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -379,8 +386,11 @@ public sealed class LiveTable
 
         try
         {
-            await Facade.StartFullGameAsync(firstPlayerSlot: 0, maxTurns: maxTurns, ct: stop.Token,
-                rng: new GameRandom(Seed), autoPassPrefsProvider: autoPassPrefs);
+            if (Facade.Game.UsesPrivateRandomness)
+                await Facade.StartPrivateGameAsync(firstPlayerSlot, maxTurns, stop.Token, autoPassPrefs);
+            else
+                await Facade.StartFullGameAsync(firstPlayerSlot ?? 0, maxTurns, stop.Token,
+                    rng: new GameRandom(Seed), autoPassPrefsProvider: autoPassPrefs);
             var game = Facade.FullGameTask!;
             var finished = await Task.WhenAny(game, unanswered.Task, Task.Delay(HangGuard.Bound, stop.Token));
             if (finished == unanswered.Task)
@@ -473,7 +483,7 @@ public sealed class LiveTable
         StepsSeen.Add(Facade.CurrentPhase);
         if (useScript && Expects(nameof(CancelCastCommand)) && CancelAt?.Invoke(p) == true) return new CancelCastCommand();
         if (Facade.ActivePlayerId == Bob.Id) BobHadATurn = true;
-        if (Expects(nameof(MulliganCommand))) return new MulliganCommand(Keep: true);
+        if (Expects(nameof(MulliganCommand))) return new MulliganCommand(Keep: KeepHand?.Invoke(p) ?? true);
         if (Expects(nameof(PassPriorityCommand)))
         {
             if (useScript && !KeepOpeningHands) Tidy(me);
