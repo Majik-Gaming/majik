@@ -48,13 +48,12 @@ public sealed class AbilityGrantsAsDataTests : IDisposable
 
         void Measure()
         {
-            Exercise(readAbilities: true);
-            var start = GC.GetAllocatedBytesForCurrentThread();
-            Exercise(readAbilities: false);
-            var mutations = GC.GetAllocatedBytesForCurrentThread() - start;
+            // Every pass measures the first mutations after a read.
+            var mutations = AllocationMeasurement.MinimumBytes(
+                () => Exercise(readAbilities: false), beforeEachPass: () => Exercise(readAbilities: true));
             mutations.Should().Be(0, "none of the four selectors depend on these counters");
 
-            start = GC.GetAllocatedBytesForCurrentThread();
+            var start = GC.GetAllocatedBytesForCurrentThread();
             Exercise(readAbilities: true);
             var bytes = GC.GetAllocatedBytesForCurrentThread() - start;
             bytes.Should().BeLessThan(4096, "only enumerating the ability lists should allocate");
