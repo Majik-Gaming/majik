@@ -843,9 +843,12 @@ try:
     pages = data if isinstance(data, list) else [data]
     if not pages or any(p.get('errors') for p in pages):
         raise ValueError('incomplete open list')
-    prs = [p['data']['repository']['pullRequests'] for p in pages]
+    repositories = [p['data']['repository'] for p in pages]
+    prs = [repo['pullRequests'] for repo in repositories]
     if prs[-1]['pageInfo']['hasNextPage']:
         sys.exit('open list ended before the last page')
+    # The last page has the latest read of the branch tip. Use it for every draft.
+    main_oid = ((repositories[-1].get('mainRef') or {}).get('target') or {}).get('oid') or ''
 except (OSError, ValueError, KeyError, TypeError, AttributeError):
     # An answer with errors or missing data. A refusal was told apart before this (refused,
     # from the response); nothing here searches text for one (#6162).
@@ -1139,7 +1142,7 @@ for pr in (node for page in prs for node in page['nodes']):
 
     draft_verdict = head_verdict(commit, sha) if pr['isDraft'] else ''
     if pr['isDraft']:
-        branch, base_oid = pr.get('headRefName') or '', pr.get('baseRefOid') or ''
+        branch = pr.get('headRefName') or ''
         def refusal():
             # Why the watcher must not touch this draft: the answer is said once, for a conflict.
             if os.environ['SHEPHERD_REPO'] != 'Majik-Gaming/majik':
@@ -1151,7 +1154,7 @@ for pr in (node for page in prs for node in page['nodes']):
             if (not re.fullmatch(r'[A-Za-z0-9._/-]{1,200}', branch) or branch[0] in '-/.' or '//' in branch
                     or '..' in branch or branch.endswith(('/', '.', '.lock'))):
                 return 'its branch name is not one the refresh pushes to'
-            if not re.fullmatch(r'[0-9a-f]{40}', sha) or not re.fullmatch(r'[0-9a-f]{40}', base_oid):
+            if not re.fullmatch(r'[0-9a-f]{40}', sha) or not re.fullmatch(r'[0-9a-f]{40}', main_oid):
                 return 'its head or the main commit is unknown'
             if pr['labels']['pageInfo']['hasNextPage']:
                 return 'its labels were not all read'
@@ -1168,18 +1171,18 @@ for pr in (node for page in prs for node in page['nodes']):
         # refresh may go on (go: the head stood 180 s; wait; no, and why) and when the head was
         # first seen. A draft that is not here, or no, loses the preparation made for it.
         if not conflicting or hold_on or needs_label in labels:
-            out('DRAFT', num, sha, branch, base_oid, 'no',
+            out('DRAFT', num, sha, branch, main_oid, 'no',
                 'held' if hold_on else 'needs-agent' if needs_label in labels else 'unknown' if mergeability_unknown else 'mergeable')
         else:
             why = refusal()
             if why:
-                out('DRAFT', num, sha, branch, base_oid, 'no', why)
+                out('DRAFT', num, sha, branch, main_oid, 'no', why)
                 if 'draft-excluded:%d:%s' % (num, sha) not in state:
                     text = 'draft conflicts with main and the watcher does not refresh it (%s): its builder resolves (head %s, built by %s)' % (
                         why, short(sha), built_by(pr))
                     out('PR', num, 'DRAFT-CONFLICT', text, 'wake:draft-excluded', sha, text, '0')
             else:
-                out('DRAFT', num, sha, branch, base_oid, 'go' if now - first_seen >= draft_quiet else 'wait', built_by(pr), str(first_seen))
+                out('DRAFT', num, sha, branch, main_oid, 'go' if now - first_seen >= draft_quiet else 'wait', built_by(pr), str(first_seen))
                 out('PR', num, 'DRAFT-CONFLICT', '(conflicts with main; the watcher refreshes it once its head has stood %d s)' % draft_quiet,
                     'none', sha, '', '0')
             continue
@@ -1927,10 +1930,11 @@ draft_say() {
 }
 
 # draft_wake <PR> <head> <text> — the builder is woken once for each head (state:
-# draft-wake:<PR>:<head>, which survives a restart); never a label or a comment.
+# draft-wake:<PR>:<head>:main-tip, which survives a restart); never a label or a comment.
+# Reassess heads woken by older versions, which could have checked a stale base.
 draft_wake() {
     local pr=$1 sha=$2 text=$3
-    state_put "draft-wake:$pr:$sha"
+    state_put "draft-wake:$pr:$sha:main-tip"
     WOKEN+=("$pr ($text)")
     if [[ $MODE == loop ]]; then emit WAKE "$pr" "$text"; fi
 }
@@ -1956,7 +1960,7 @@ draft_after() {
 }
 
 # draft_tries <PR> <head> <main> — "<count> <time of the last>" of the prepares of that pair,
-# less the ones that were interrupted.
+# less the ones given back after interruption, refusal or a main advance.
 draft_tries() {
     awk -v t="dtry:$1:$2:$3" -v r="dresume:$1:$2:$3" '$1 == t { n++; if ($2 > last) last = $2 } $1 == r { n-- }
         END { if (n < 0) n = 0; print n + 0, last + 0 }' "$STATE" 2>/dev/null || echo "0 0"
@@ -2076,6 +2080,13 @@ draft_finish() {
         draft_say "$pr" "draft refresh discarded: the draft changed while it was prepared (head ${sha:0:7}, main ${base:0:7})"
         return 0
     fi
+    if [[ $D_NOW_BASE != "$base" ]] && { ((valid == 0)) || [[ $JR_outcome != prepared ]]; }; then
+        state_put "dresume:$pr:$sha:$base"
+        drop_job "$job"
+        rm -f "$marker"
+        draft_say "$pr" "draft refresh discarded: main changed while its conflict was checked (head ${sha:0:7})"
+        return 0
+    fi
     # An unreadable result, or none (the child was killed): nothing to publish, and the
     # try is given back.
     if ((valid == 0)); then
@@ -2098,15 +2109,10 @@ draft_finish() {
         fi
         return 0
     fi
-    if [[ $JR_outcome != prepared && $D_NOW_BASE != "$base" ]]; then
-        drop_job "$job"
-        rm -f "$marker"
-        draft_say "$pr" "draft refresh discarded: main changed while its conflict was checked (head ${sha:0:7})"
-        return 0
-    fi
     case $JR_outcome in
         prepared)
-            # The pushes of this head so far, less the ones GitHub refused outright.
+            # Publish attempts count against the head unless GitHub refuses the request
+            # outright or the guard rejects a candidate because main moved.
             read -r tries last <<<"$(awk -v t="dpub:$pr:$sha" -v r="dpubr:$pr:$sha" '$1 == t { n++; if ($2 > last) last = $2 } $1 == r { n-- }
                 END { if (n < 0) n = 0; print n + 0, last + 0 }' "$STATE" 2>/dev/null)"
             if ((tries >= DRAFT_TRIES)); then
@@ -2140,7 +2146,13 @@ draft_finish() {
                     rm -f "$marker"
                     ;;
                 SKIPPED)
-                    if [[ $detail == *"push refused"* ]]; then
+                    if [[ $detail == '(main moved:'* ]]; then
+                        # The guard rejected an old candidate before any push. Prepare on the new tip.
+                        state_put "dpubr:$pr:$sha"
+                        drop_job "$job"
+                        rm -f "$marker"
+                        draft_say "$pr" "draft refresh refused: $detail$(first_publish_note)"
+                    elif [[ $detail == *"push refused"* ]]; then
                         # The candidate is kept; the next pass (RETRY_AFTER later) pushes it again.
                         draft_say "$pr" "draft refresh refused: the push was refused, tried again in $((RETRY_AFTER / 60)) min (head ${sha:0:7}, try $((tries + 1)) of $DRAFT_TRIES)$(first_publish_note)"
                     else
@@ -2260,7 +2272,7 @@ drafts_step() {
     for number in $(printf '%s\n' "${!DRAFTS[@]}" | sort -n); do
         IFS=$'\x1f' read -r sha branch base status _ first <<<"${DRAFTS[$number]}"
         [[ $status == go ]] || continue
-        grep -qF "draft-wake:$number:$sha " "$STATE" 2>/dev/null && continue
+        grep -qF "draft-wake:$number:$sha:main-tip " "$STATE" 2>/dev/null && continue
         # A head that was refreshed is not refreshed again: the new head is judged on its own.
         grep -qF "draft-published:$number:$sha " "$STATE" 2>/dev/null && continue
         read -r tries last <<<"$(draft_tries "$number" "$sha" "$base")"
@@ -2413,11 +2425,12 @@ pass() {
         query($owner: String!, $name: String!, $endCursor: String) {
           rateLimit { cost }
           repository(owner: $owner, name: $name) {
+            mainRef: ref(qualifiedName: "refs/heads/main") { target { oid } }
             pullRequests(states: OPEN, first: 25, after: $endCursor, orderBy: {field: CREATED_AT, direction: DESC}) {
               pageInfo { hasNextPage endCursor }
               nodes {
                 number title body headRefOid isDraft mergeable mergeStateStatus updatedAt
-                baseRefName baseRefOid headRefName isCrossRepository isMergeQueueEnabled
+                baseRefName headRefName isCrossRepository isMergeQueueEnabled
                 files(first: 100) { pageInfo { hasNextPage } nodes { path changeType } }
                 labels(first: 30) { pageInfo { hasNextPage } nodes { name } }
                 autoMergeRequest { enabledAt }

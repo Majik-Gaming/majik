@@ -110,6 +110,7 @@ cat >"$T/bin/pr-refresh" <<'EOF'
 # --publish prints $FAKE_GH/publish-<PR> (REFRESHED ... (published <candidate>) by default)
 # with $FAKE_GH/publish-stderr-<PR> on stderr; --discard removes the job. $FAKE_GH/spans
 # says when each prepare started and ended.
+# A SHA in $FAKE_GH/prepare-current-<PR> is already held by that draft.
 echo "refresh $*" >>"$FAKE_GH/calls"
 if [[ $1 == --jobs-dir ]]; then
     dir=$2 mode=$3 job=$4 pr=$5
@@ -129,6 +130,9 @@ if [[ $1 == --jobs-dir ]]; then
             if [[ -f $FAKE_GH/prepare-$pr ]]; then
                 while IFS='=' read -r k v; do r[$k]=$v; done <"$FAKE_GH/prepare-$pr"
             fi
+            if [[ -f $FAKE_GH/prepare-current-$pr && $main == "$(<"$FAKE_GH/prepare-current-$pr")" ]]; then
+                r[outcome]=current r[kind]=- r[candidate]=-
+            fi
             if [[ -f $FAKE_GH/prepare-nothing-$pr ]]; then
                 echo "end $pr" >>"$FAKE_GH/spans"
                 exit 1
@@ -138,7 +142,11 @@ if [[ $1 == --jobs-dir ]]; then
                 printf 'outcome\t%s\nkind\t%s\nreason\t%s\ncandidate\t%s\nfiles\t%s\nwhat\t%s\n' "${r[outcome]}" "${r[kind]}" "${r[reason]}" "${r[candidate]}" "${r[files]}" "${r[what]}"
             } >"$dir/$job/result.tmp" && mv "$dir/$job/result.tmp" "$dir/$job/result"
             echo "end $pr" >>"$FAKE_GH/spans"
-            echo "PREPARED $pr (${r[kind]}; ${r[candidate]})"
+            if [[ ${r[outcome]} == current ]]; then
+                echo "SKIPPED $pr (up to date with main)"
+            else
+                echo "PREPARED $pr (${r[kind]}; ${r[candidate]})"
+            fi
             exit 0 ;;
         --publish)
             [[ ! -f $FAKE_GH/publish-stops-$pr ]] || kill -TERM "$(head -1 "${dir%/jobs}/pid")"
@@ -189,7 +197,7 @@ export SHEPHERD_PRUNE_GIB=0 SHEPHERD_WAKE_GIB=0
 export SHEPHERD_DIR=$T/dir
 NOW=1800000000
 
-# world <spec> — the pull requests GraphQL answers, from a JSON list. Each entry:
+# world <spec> [main] — the pull requests GraphQL answers, from a JSON list. Each entry:
 # n; draft; auto; queue; queue_state; position; labels; mergeable; mss; committed (seconds ago); updated;
 # contexts ([name, status, conclusion]); comments (a body, or [body, posted seconds ago,
 # edited seconds ago], or {body, posted, assoc} for an author association other than
@@ -246,10 +254,13 @@ for p in json.load(sys.stdin):
         'commits': {'nodes': [{'commit': {'oid': p.get('check_sha', p.get('sha', '%040d' % p['n'])), 'committedDate': iso(p.get('committed', 100000)), 'pushedDate': None,
             'statusCheckRollup': {'contexts': {'nodes': contexts, 'pageInfo': {'hasNextPage': p.get('more_checks', False)}}} if contexts else None}}]},
     })
-print(json.dumps({'data': {'repository': {'pullRequests': {'pageInfo': {'hasNextPage': False}, 'nodes': nodes}}}}))
+main = sys.argv[2]
+print(json.dumps({'data': {'repository': {'mainRef': {'target': {'oid': main}} if main else None,
+                                        'pullRequests': {'pageInfo': {'hasNextPage': False}, 'nodes': nodes}}}}))
 EOF
 PY=$(command -v python || command -v python3)
-world() { printf '%s' "$1" | "$PY" "$T/world.py" "$NOW" >"$FAKE_GH/graphql.json"; }
+# baseRefOid stays at the last PR update when the repository's main moves.
+world() { printf '%s' "$1" | "$PY" "$T/world.py" "$NOW" "${2-bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb}" >"$FAKE_GH/graphql.json"; }
 
 # fresh — nothing recorded, nothing answered
 fresh() { rm -rf "$FAKE_GH" "$T/state" "$T/dir"; mkdir -p "$FAKE_GH/seq" "$FAKE_GH/lookup-seq" "$FAKE_GH/on-sleep"; }
@@ -3602,6 +3613,38 @@ fresh0() { fresh; now_is 1800000000; }
 only_git_work() { ! grep -qvE '^refresh --jobs-dir ' "$FAKE_GH/calls" 2>/dev/null; }
 now_is 1800000000
 
+# A draft already contains the frozen baseRefOid. Only the repository's main has moved.
+fresh0
+preload 309
+old_main=$(printf 'b%.0s' {1..40})
+new_main=$(printf 'a%.0s' {1..40})
+echo "$old_main" >"$FAKE_GH/prepare-current-309"
+world "$(dr 309)" "$new_main"
+loop 2
+check "the pending refresh names the repository's main" test "$(event_count 'REFRESH 309 draft conflicts with main, pending 0000000 on aaaaaaa')" == 1
+check "the stale base does not make the draft appear up to date" test "$(event_count 'REFRESH 309 draft refresh discarded: the branch already holds main')" == 0
+check "the draft is prepared on current main and published" test "$(publishes) $(event_count 'REFRESH 309 draft refreshed')" == "1 1"
+check "the refresh uses one GraphQL read per pass" test "$(cat "$FAKE_GH/graphql-count")" == 2
+
+fresh0
+preload 309
+world "$(dr 309)" "$old_main"
+sed 's/"hasNextPage": false/"hasNextPage": true/' "$FAKE_GH/graphql.json" >"$T/first-page"
+world '[]' "$new_main"
+printf '[%s,%s]\n' "$(cat "$T/first-page")" "$(cat "$FAKE_GH/graphql.json")" >"$FAKE_GH/graphql.json"
+shep --once
+check "the latest page supplies main for drafts on earlier pages" called " --prepare d309-0000000-aaaaaaa-1800000000 309 branch-309 $(sha_of 309) $new_main"
+
+fresh0
+preload 309
+for _ in {1..3}; do printf 'dtry:309:%s:%s %s\n' "$(sha_of 309)" "$old_main" "$NOW"; done >>"$T/state"
+printf 'draft-wake:309:%s %s\n' "$(sha_of 309)" "$NOW" >>"$T/state"
+echo "$old_main" >"$FAKE_GH/prepare-current-309"
+world "$(dr 309)" "$new_main"
+loop 2
+check "an old exhausted retry record and wake do not block a refresh" test "$(prepares) $(publishes) $(event_count 'WAKE 309 ')" == "1 1 0"
+check "the new base gets its own attempt budget" test "$(grep -cF "dtry:309:$(sha_of 309):$new_main " "$T/state")" == 1
+
 # -- the 180 seconds the head must stand
 for variant in '[]' "$CI_GREEN" "$CI_RUNNING" "$CI_RED" "$CI_GREEN|stale" "$CI_GREEN|unknown"; do
     extra=''
@@ -3792,18 +3835,33 @@ for case in head hold ready closed auto review; do
     check "nothing was written to GitHub" only_git_work
     check "and the marker is gone" test -z "$(ls "$T/dir/drafting")"
 done
-# main moves while it waits: the publish is given the main of the moment, and a refusal is only said
+# Main moves while a candidate waits. The guard can refuse it before a push.
 fresh0
 at_s 0 "$(dr 311)"
 at_s 180 "$(dr 311)"
+for _ in {1..2}; do printf 'dpub:311:%s %s\n' "$(sha_of 311)" "$((NOW - 300))"; done >>"$T/state"
 echo 'SKIPPED 311 (main moved: the candidate of job x conflicts with it in Majik.Core/Source.cs)' >"$FAKE_GH/publish-311"
-at_s 270 "$(dr 311 '"base_oid":"'"$(printf 'a%.0s' {1..40})"'"')"
-check "the publish names the main of this poll" called " --publish d311-0000000-bbbbbbb-1800000180 311 branch-311 $(sha_of 311) $(printf 'a%.0s' {1..40})"
+now_is 1800000270
+world "$(dr 311)" "$new_main"
+shep --once
+check "the publish names the main of this poll" called " --publish d311-0000000-bbbbbbb-1800000180 311 branch-311 $(sha_of 311) $new_main"
 check "a candidate that no longer merges is said, dropped and nothing is pushed" test "$(discards)" == 1
 check "with the reason" has "REFRESH 311 draft refresh refused: (main moved: the candidate of job x conflicts with it in Majik.Core/Source.cs)"
 rm -f "$FAKE_GH/publish-311"
-at_s 450 "$(dr 311 '"base_oid":"'"$(printf 'a%.0s' {1..40})"'"')"
+now_is 1800000450
+shep --once
 check "the new main is a new pair: it is prepared again" test "$(prepares)" == 2
+now_is 1800000570
+shep --once
+check "the stale candidate did not use the last push attempt" has 'REFRESH 311 draft refreshed'
+
+fresh0
+at_s 0 "$(dr 311)"
+at_s 180 "$(dr 311)"
+world "$(dr 311)" "$new_main"
+shep --once
+check "a candidate that still merges is published with the moved main checked" called " --publish d311-0000000-bbbbbbb-1800000180 311 branch-311 $(sha_of 311) $new_main"
+check "it is published without rebuilding" test "$(prepares) $(publishes)" == "1 1"
 # the builder pushed meanwhile: it wins, nothing is retried
 fresh0
 at_s 0 "$(dr 312)"
@@ -3830,10 +3888,10 @@ check "then the builder is told, once, and the candidate dropped" last_is "WAKE 
 check "no fourth push" test "$(publishes) $(discards)" == "3 1"
 
 # -- what the watcher must not touch: said once to the builder, nothing prepared
-excluded() { # excluded <label> <reason> <extra fields>
+excluded() { # excluded <label> <reason> <extra fields> [main]
     fresh0
     preload 320
-    world "$(dr 320 "$3")"
+    world "$(dr 320 "$3")" "${@:4}"
     loop 3
     check "$1: not prepared" test "$(prepares)" == 0
     check "$1: its builder is told once, why" test "$(event_count "WAKE 320 draft conflicts with main and the watcher does not refresh it ($2)")" == 1
@@ -3847,7 +3905,7 @@ excluded "a live review" "a review is live" '"comments":["<!-- review:start --> 
 excluded "a branch that looks like an option" "its branch name is not one the refresh pushes to" '"branch":"-x"'
 excluded "a branch with a space" "its branch name is not one the refresh pushes to" '"branch":"a b"'
 excluded "a branch with a double dot" "its branch name is not one the refresh pushes to" '"branch":"a..b"'
-excluded "no main commit" "its head or the main commit is unknown" '"base_oid":""'
+excluded "no main commit" "its head or the main commit is unknown" '' ''
 excluded "labels not all read" "its labels were not all read" '"more_labels":true'
 excluded "older comments unread" "its older comments might hold a review start" '"more_comments":true'
 fresh0
@@ -3950,9 +4008,10 @@ fresh0
 mkjob 350 job-old-conflict
 mkresult 350 job-old-conflict
 sed -i 's/^outcome\t.*/outcome\tconflict/; s/^reason\t.*/reason\tsource/; s/^what\t.*/what\tMajik.Core\/Source.cs/' "$T/dir/jobs/job-old-conflict/result"
-world "$(dr 350 '"base_oid":"'"$(printf 'a%.0s' {1..40})"'"')"
+world "$(dr 350)" "$new_main"
 loop 1
 check "a conflict against superseded main does not wake the builder" test "$(event_count 'WAKE 350 ') $(discards)" == "0 1"
+check "the attempt on superseded main is given back" grep -qF "dresume:350:$(sha_of 350):$old_main " "$T/state"
 fresh0
 preload 351
 world "$(dr 351)"
@@ -4099,8 +4158,8 @@ echo 'outcome=failed
 what=transport' >"$FAKE_GH/prepare-361"
 loop 1
 now_is $((NOW + 90))
-world '[{"n":361,"draft":true,"mergeable":"CONFLICTING","base_oid":"'"$(printf 'a%.0s' {1..40})"'"},
-        {"n":362,"draft":true,"mergeable":"CONFLICTING"}]'
+world '[{"n":361,"draft":true,"mergeable":"CONFLICTING"},
+        {"n":362,"draft":true,"mergeable":"CONFLICTING"}]' "$new_main"
 loop 1
 check "a retry after main moves goes behind the draft that was waiting" test "$(grep '^start ' "$FAKE_GH/spans" | paste -sd' ' -)" == "start 361 start 362"
 
