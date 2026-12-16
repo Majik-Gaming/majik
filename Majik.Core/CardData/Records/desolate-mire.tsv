@@ -1,0 +1,4 @@
+card	line	proved by	text
+Desolate Mire	hash	06e2a1beb1f0fbb7	
+Desolate Mire	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Land
+Desolate Mire	1	family:pay-and-tap-for-mana(1;WB)	{1}, {T}: Add {W}{B}.

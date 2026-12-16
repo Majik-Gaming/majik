@@ -1,0 +1,4 @@
+card	line	proved by	text
+Sungrass Prairie	hash	8625560db2184181	
+Sungrass Prairie	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Land
+Sungrass Prairie	1	family:pay-and-tap-for-mana(1;GW)	{1}, {T}: Add {G}{W}.

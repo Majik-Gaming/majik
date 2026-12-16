@@ -153,9 +153,13 @@ public static class CountersService
     public static bool CanPut(Permanent target, CounterType type, ReplacementBus? replacements = null)
     {
         ArgumentNullException.ThrowIfNull(target);
-        replacements ??= (target.Controller ?? target.Owner)?.Replacements;
-        var intent = new CounterAddIntent(target, type, 1) { ByEffect = false };
-        return replacements?.Registered<CounterAddIntent>()
-            .Any(r => r.IsProhibition && r.Applies(intent, Array.Empty<object>())) != true;
+        return CanPut(new CounterAddIntent(target, type, 1) { ByEffect = false }, replacements);
+    }
+
+    // An optional effect checks the actual placement, including who puts the counters (CR 118.12).
+    internal static bool CanPut(CounterAddIntent intent, ReplacementBus? replacements = null)
+    {
+        replacements ??= (intent.Target.Controller ?? intent.Target.Owner)?.Replacements;
+        return replacements?.Prohibits(intent) != true;
     }
 }

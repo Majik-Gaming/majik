@@ -1,0 +1,4 @@
+card	line	proved by	text
+Darkwater Catacombs	hash	3236421eaca8de74	
+Darkwater Catacombs	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Land
+Darkwater Catacombs	1	family:pay-and-tap-for-mana(1;UB)	{1}, {T}: Add {U}{B}.

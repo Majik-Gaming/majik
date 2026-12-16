@@ -13,4 +13,9 @@ internal interface IActivationProbe
 
     /// <summary>The effects ran to completion.</summary>
     void Resolved(ActivatedAbility onStack);
+
+    /// <summary>As above, for a firing of a triggered ability (CR 603, 608.2).</summary>
+    List<IEffect>? Resolving(TriggeredAbility firing);
+
+    void Resolved(TriggeredAbility firing);
 }

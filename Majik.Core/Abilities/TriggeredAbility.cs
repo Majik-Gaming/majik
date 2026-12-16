@@ -1076,11 +1076,12 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
         Resolving.Value = this;
         try
         {
-            foreach (var effect in _effects)
+            foreach (var effect in Controller.Game?.ProofObservers?.Activation?.Resolving(this) ?? _effects)
             {
                 await effect.ExecuteAsync(rc).ConfigureAwait(false);
                 await rc.AwaitReturnsAsync().ConfigureAwait(false);
             }
+            Controller.Game?.ProofObservers?.Activation?.Resolved(this);
             ModalResolutionTrace.Resolved(Controller, ModalPlay);
         }
         finally

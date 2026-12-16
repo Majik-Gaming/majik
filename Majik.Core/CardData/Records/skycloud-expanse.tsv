@@ -1,0 +1,4 @@
+card	line	proved by	text
+Skycloud Expanse	hash	30fbc289e13c00fa	
+Skycloud Expanse	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Land
+Skycloud Expanse	1	family:pay-and-tap-for-mana(1;WU)	{1}, {T}: Add {W}{U}.

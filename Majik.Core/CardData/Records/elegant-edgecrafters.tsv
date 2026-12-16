@@ -1,0 +1,5 @@
+card	line	proved by	text
+Elegant Edgecrafters	hash	01f95a7be55d9edf	
+Elegant Edgecrafters	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{G}{G} Creature — Elf Artificer 3/4
+Elegant Edgecrafters	1	family:blocking-pair(by;creatures with power 2 or less)	This creature can't be blocked by creatures with power 2 or less.
+Elegant Edgecrafters	2	family:fabricate(2)	Fabricate 2
