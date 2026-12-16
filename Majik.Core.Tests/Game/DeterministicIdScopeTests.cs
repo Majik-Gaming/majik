@@ -203,6 +203,19 @@ public class DeterministicIdScopeTests
         inScope.Should().Be(new DeterministicIdSource(5).NextId());
     }
 
+    // #6381 — the answer is kept for the process, so the build behind it may run inside one game and not inside
+    // the game restored from that game's save. It takes none of the game's ids either time.
+    [Fact]
+    public void AskingWhetherASpellHasADefinition_TakesNoIdOfTheGameThatAsks()
+    {
+        var spell = new Instant("A Spell No Pool Holds", "{U}");
+        var ids = new DeterministicIdSource(5);
+        using (DeterministicIdScope.Push(ids))
+            SpellSupport.HasADefinitionInAGame(spell);
+
+        ids.NextId().Should().Be(new DeterministicIdSource(5).NextId());
+    }
+
     [Fact]
     public void EmblemAndAbilityIds_AlsoDeterministic_UnderScope()
     {

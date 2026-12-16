@@ -10,13 +10,17 @@ namespace Majik.Core.Api.Tests;
 public sealed class LegacyFaceSaveTests
 {
     // These two operand-binding tests deliberately replay a historical command format.
-    // Only the test fixture reader substitutes the build on the in-memory copy.
+    // Only the test fixture reader substitutes the build and a seeded recipe on the in-memory copy.
     private static GameSnapshot DelverFixtureForOperandReplay()
     {
         using var input = typeof(LegacyFaceSaveTests).Assembly.GetManifestResourceStream(
             "Majik.Core.Api.Tests.Fixtures.legacy-delver-save.json")!;
         return JsonSerializer.Deserialize<GameSnapshot>(input, JsonSerializerOptions.Web)!
-            with { EngineBuildId = GameSnapshot.CurrentEngineBuildId };
+            with
+        {
+            EngineBuildId = GameSnapshot.CurrentEngineBuildId,
+            Replay = new() { Version = ReplayRecipe.CurrentVersion, Mode = ReplayRecipe.SeededMode, MaxTurns = 30 },
+        };
     }
 
     private static GameFacade Position(bool another = false) => LiveTable.Create(

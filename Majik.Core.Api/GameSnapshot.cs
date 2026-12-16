@@ -8,24 +8,24 @@ namespace Majik.Core.Api;
 
 /// <summary>
 /// Full save record — current state DTO plus the append-only action log AND
-/// the deterministic-reconstruction inputs (RNG seed + seat ids + an
-/// instance-id → card-name map). Sufficient to reconstitute the game via
-/// <see cref="GameFacade.FromSnapshot"/>: a fresh facade with the SAME
-/// <see cref="Seed"/> + a fresh logical clock, fast-forwarded by re-applying
-/// every <see cref="LoggedCommand"/> through the submit path with event
+/// the deterministic-reconstruction inputs (<see cref="Replay"/>, RNG seed, seat ids and an
+/// instance-id → card-name map). Sufficient to reconstitute a full game via
+/// <see cref="GameFacade.FromSnapshot(GameSnapshot, Func{GameFacade}, Action{GameFacade}?, CancellationToken)"/>
+/// (a private game from its setup instead): the game built again with a fresh logical clock and
+/// fast-forwarded by re-applying every <see cref="LoggedCommand"/> through the submit path with event
 /// fan-out suppressed.
 ///
-/// <para>Host-only. <see cref="SeatIds"/> identifies the original seats. Accepted card operands
+/// <para>Host-only, and secret for a private game (<see cref="ReplayRecipe"/>). <see cref="SeatIds"/> identifies the original seats. Accepted card operands
 /// carry the physical key and zone incarnation needed to select the same object from a fresh
 /// prompt. Saves predating <see cref="InstanceKeys"/> use <see cref="InstanceNames"/>.</para>
 /// </summary>
 public sealed record GameSnapshot(
     GameStateDto State,
     IReadOnlyList<LoggedCommand> Log,
-    // PLAN 08 / Phase 29.x — the pinned per-game RNG seed (Match.gameSeed,
-    // GameRandom.Seed). Re-applied to a fresh GameRandom in FromSnapshot so
-    // shuffles / coin flips / dice replay identically. Defaults to 0 so a
-    // snapshot serialized before the seed plumbing still deserializes.
+    // PLAN 08 / Phase 29.x — the seed of the source the driver ran on (#6381),
+    // supplied by the caller or not. Re-applied to a fresh GameRandom in
+    // FromSnapshot so shuffles / coin flips / dice replay identically. 0 is a
+    // seed like any other; a private game has none and writes 0.
     int Seed = 0,
     // The player ids at capture time, in seat order. FromSnapshot rebinds each
     // logged command's PlayerId to the same seat of the rebuilt facade. Null
@@ -40,6 +40,12 @@ public sealed record GameSnapshot(
     IReadOnlyDictionary<Guid, Majik.Core.Game.ReplayInstanceKey>? InstanceKeys = null,
     int? StartingSeat = null)
 {
+    /// <summary>What restores the game (#6381): set for a full game, and for a seeded game that has not started.
+    /// A save without it, a single priority round's among them, is refused.</summary>
+    public ReplayRecipe? Replay { get; init; }
+
+    internal const string DifferentVersionMessage = "This save is from a different version of Majik. Start a new game.";
+
     /// <summary>Engine build recorded at capture. Missing on older saves.</summary>
     public string? EngineBuildId { get; init; }
 

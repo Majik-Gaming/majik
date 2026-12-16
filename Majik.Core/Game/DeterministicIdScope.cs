@@ -72,11 +72,29 @@ internal sealed class KeyedIdSource : IDeterministicIdSource
         {
             next = _counter = checked(_counter + 1);
         }
+        return Compose(next);
+    }
+
+    private Guid Compose(ulong next)
+    {
         Span<byte> input = stackalloc byte[sizeof(ulong)];
         BinaryPrimitives.WriteUInt64LittleEndian(input, next);
         Span<byte> digest = stackalloc byte[32];
         HMACSHA256.HashData(_key, input, digest);
         return new Guid(digest[..16]);
+    }
+
+    /// <summary>Whether this source has minted every one of <paramref name="ids"/>.</summary>
+    internal bool HasMinted(IEnumerable<Guid> ids)
+    {
+        ulong minted;
+        lock (_gate)
+        {
+            minted = _counter;
+        }
+        var left = ids.ToHashSet();
+        for (ulong n = 1; n <= minted && left.Count > 0; n++) left.Remove(Compose(n));
+        return left.Count == 0;
     }
 
     /// <summary>Continue the copy's cursor in a separate source.</summary>
@@ -110,6 +128,12 @@ public sealed class DeterministicIdSource : IDeterministicIdSource
         var n = Interlocked.Increment(ref _counter);
         return _domain == Domain.Live ? Compose(_seed, n) : ComposeForACopy(_seed, n, _domain);
     }
+
+    // #6381 — what a save keeps to make a live sequence again. A copy's is never saved.
+    internal (int Seed, long Counter)? LiveCursor =>
+        _domain == Domain.Live ? (_seed, Interlocked.Read(ref _counter)) : null;
+
+    internal static DeterministicIdSource At(int seed, long counter) => new(seed, counter, Domain.Live);
 
     // #4757 — the ids of a simulated copy of a game: their own sequence, so a
     // copy never advances the sequence its source game's replay depends on,
@@ -233,6 +257,10 @@ public static class DeterministicIdScope
             throw new InvalidOperationException("The private game has no bound ID source.");
         return source?.NextId() ?? Guid.NewGuid();
     }
+
+    // #6381 — what a process makes once and keeps must take no id of the game that happens to ask first: a
+    // game restored in the same process would mint one fewer than the game it replays.
+    internal static IDisposable PushOutsideAnyGame() => Push(new KeyedIdSource(RandomNumberGenerator.GetBytes(32)));
 
     // Legacy loyalty IDs were independent of the integer-seeded ID sequence.
     internal static Guid NewLoyaltyId() =>

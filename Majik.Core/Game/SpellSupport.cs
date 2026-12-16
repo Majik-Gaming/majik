@@ -71,6 +71,7 @@ public static class SpellSupport
         if (!CurrentTypes.HasType(card, CardType.Instant) && !CurrentTypes.HasType(card, CardType.Sorcery)) return true;
         return CastableByName.GetOrAdd(card.Name, _ =>
         {
+            using var ids = DeterministicIdScope.PushOutsideAnyGame();
             var (resolve, caster) = GameDefinitions.Value;
             if (resolve is null) return true;
             try
