@@ -1,0 +1,5 @@
+card	line	proved by	text
+Boros Keyrune	hash	f65986058a3f1875	
+Boros Keyrune	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3} Artifact
+Boros Keyrune	1	family:tap-for-mana(R or W)	{T}: Add {R} or {W}.
+Boros Keyrune	2	family:artifact-animation({R}{W}: This artifact becomes a 1/1 red and white Soldier artifact creature with double strike until end of turn)	{R}{W}: This artifact becomes a 1/1 red and white Soldier artifact creature with double strike until end of turn.

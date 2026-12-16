@@ -1,0 +1,5 @@
+card	line	proved by	text
+Selesnya Keyrune	hash	6a212330941ff174	
+Selesnya Keyrune	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3} Artifact
+Selesnya Keyrune	1	family:tap-for-mana(G or W)	{T}: Add {G} or {W}.
+Selesnya Keyrune	2	family:artifact-animation({G}{W}: This artifact becomes a 3/3 green and white Wolf artifact creature until end of turn)	{G}{W}: This artifact becomes a 3/3 green and white Wolf artifact creature until end of turn.

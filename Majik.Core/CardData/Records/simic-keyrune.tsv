@@ -1,0 +1,5 @@
+card	line	proved by	text
+Simic Keyrune	hash	4a2266646cf8e19d	
+Simic Keyrune	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3} Artifact
+Simic Keyrune	1	family:tap-for-mana(G or U)	{T}: Add {G} or {U}.
+Simic Keyrune	2	family:artifact-animation({G}{U}: This artifact becomes a 2/3 green and blue Crab artifact creature with hexproof until end of turn)	{G}{U}: This artifact becomes a 2/3 green and blue Crab artifact creature with hexproof until end of turn.

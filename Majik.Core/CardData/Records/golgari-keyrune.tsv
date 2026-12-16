@@ -1,0 +1,5 @@
+card	line	proved by	text
+Golgari Keyrune	hash	39a2d09b3d749190	
+Golgari Keyrune	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3} Artifact
+Golgari Keyrune	1	family:tap-for-mana(B or G)	{T}: Add {B} or {G}.
+Golgari Keyrune	2	family:artifact-animation({B}{G}: This artifact becomes a 2/2 black and green Insect artifact creature with deathtouch until end of turn)	{B}{G}: This artifact becomes a 2/2 black and green Insect artifact creature with deathtouch until end of turn.

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Ojutai Monument	hash	f3a5540a9f0e8080	
+Ojutai Monument	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3} Artifact
+Ojutai Monument	1	family:tap-for-mana(W or U)	{T}: Add {W} or {U}.
+Ojutai Monument	2	family:artifact-animation({4}{W}{U}: This artifact becomes a 4/4 white and blue Dragon artifact creature with flying until end of turn)	{4}{W}{U}: This artifact becomes a 4/4 white and blue Dragon artifact creature with flying until end of turn.

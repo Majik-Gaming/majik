@@ -210,6 +210,9 @@ Majik.Core/CardData/Records/**	Majik.Core.Tests	class	Definitions.DefinitionReco
 Majik.Core/CardData/SpellTemplates/**	Majik.Core.Tests	class	CardData.SpellTemplates.TemplateRefusalGuardTests	5.474	mirror: a scan of that subsystem, left out of @always for its cost (5.474 s) or its game
 Majik.Core/Cards/**	Majik.Bot.Tests	class	FullGameGate.EveryPermanentHasTheGamesServicesTests	4.58	mirror: a scan of that subsystem, left out of @always for its cost (4.58 s) or its game
 Majik.Core/Cards/**	Majik.Core.Api.Tests	class	DeckCardBehaviour.TransformedPermanentGuardTests	1.191	mirror: a scan of that subsystem, left out of @always for its cost (1.191 s) or its game
+Majik.Core/CardText/Families/AnimateArtifactEffectFamily.cs	Majik.Core.Tests	class	Rules.ProtectionQualityGuardTests	2.5	#6240: the protection vocabulary stays in its shared reader
+Majik.Core/Definitions/Effects/RestrictCombat.cs	Majik.Core.Tests	class	Layers.SimultaneousDurationGuardTests	9	#6240: group writes stay inside a duration checkpoint
+Majik.Core/Definitions/Effects/BlockingGrantEffects.cs	Majik.Core.Api.Tests	class	Families.FixedArtifactAnimationInAGameTests	3.031	#6240: fixed artifact animation construction and real games
 Majik.Core/CardText/**	Majik.Core.Tests	class	Definitions.DefinitionRecordsTests	0.476	#6141: definition makers and records
 Majik.Core/CardText/Families/**	Majik.Core.Api.Tests	class	Families.ReaderGuardTests	21.948	#5920: a family's reader against its proofs (21.9 s)
 Majik.Core/CardText/Families/**	Majik.Core.Tests	class	Multiplayer.DesignationWriterGuardTests	2.192	#6049: a family file matched a designation writer (2.2 s)
