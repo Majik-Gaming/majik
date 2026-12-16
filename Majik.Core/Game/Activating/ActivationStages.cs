@@ -316,9 +316,8 @@ internal sealed class ActivationManaAbilities : ManaAbilitiesStage<ActivationPro
 
     protected override void Recheck(ActivationProposal proposal, ActivationStageContext context)
     {
-        if (proposal.What.WhyNot(proposal.Activator, context.Game) is not null)
-            throw new InvalidOperationException("The announced activation is no longer legal (CR 602.2b).");
-
+        // CR 601.5 and 602.2b — the permission to begin was checked as the
+        // activation began. Only the locked costs must still be payable.
         if (!ActivationTotal.IsPayable(proposal.ToPay!, proposal.Costs, proposal.Payer,
                 new ManaAvailability(proposal.Payer), proposal.What.Source as ICard))
             throw new InvalidOperationException("The locked activation cost cannot be paid (CR 601.2g).");

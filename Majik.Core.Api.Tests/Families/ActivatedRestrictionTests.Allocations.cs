@@ -1,4 +1,6 @@
 using Majik.Core.Abilities;
+using Majik.Core.Cards;
+using Majik.Core.Effects;
 using Majik.Core.Rules;
 using Xunit;
 
@@ -13,11 +15,13 @@ public sealed partial class ActivatedRestrictionTests
     [InlineData(YourTurn)]
     [InlineData(YourTurnOnce)]
     [InlineData(SorceryOnce)]
-    public void APlayableActivationCheckKeepsTheAllocationBound(string? rider)
+    [InlineData(Once, true)]
+    public void APlayableActivationCheckKeepsTheAllocationBound(string? rider, bool borrowed = false)
     {
-        using var scene = new Scene();
+        using var scene = borrowed ? new Scene(3) : new Scene();
         var game = scene.Game;
-        var source = (Majik.Core.Cards.Permanent)game.Place(game.Alice, "Grizzly Bears");
+        var source = (Permanent)game.Place(borrowed ? game.Carol : game.Alice, "Grizzly Bears");
+        if (borrowed) game.Services.Effects.Register(ControlEffects.Gain(source, game.Alice));
         var ability = Install(source, game.Alice, rider is null ? Pump : Line(rider));
         var ctx = game.Context(game.Alice);
         Assert.True(ActivationLegality.Check(ability, game.Alice, ctx).IsValid);

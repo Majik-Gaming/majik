@@ -111,6 +111,7 @@ public class SorcerousSpyglassFactoryTests : IDisposable
         ballista.SetZone(ZoneType.Battlefield);
 
         var pingAbility = new ActivatedAbility(ballista, _bob);
+        ballista.AddAbility(pingAbility);
         var action = new ActivateAbilityAction(pingAbility, _bob);
         var validator = new ActionValidator();
 
@@ -136,6 +137,7 @@ public class SorcerousSpyglassFactoryTests : IDisposable
         other.SetController(_bob);
         other.SetZone(ZoneType.Battlefield);
         var ability = new ActivatedAbility(other, _bob);
+        other.AddAbility(ability);
         var action = new ActivateAbilityAction(ability, _bob);
 
         new ActionValidator().ValidateAction(action).IsValid.Should().BeTrue(

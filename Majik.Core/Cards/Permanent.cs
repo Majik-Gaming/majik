@@ -103,7 +103,7 @@ public class Permanent : Card
     /// The legend-rule SBA reads through this so a granted Legendary counts.
     /// </summary>
     public bool HasEffectiveSupertype(Types.CardSupertype supertype) =>
-        GetEffectiveSupertypes().Contains(supertype);
+        ActiveEffects?.ContainsSupertype(this, supertype) ?? GetEffectiveSupertypes().Contains(supertype);
 
     /// <summary>
     /// CR 205.3 / CR 613.1d — this permanent's <em>effective</em> subtype set

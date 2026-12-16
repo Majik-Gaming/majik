@@ -56,6 +56,7 @@ public sealed class ActivationRulesInAGameTests : IDisposable
         var source = _game.Place(Alice, new Artifact("Test Rod", ""));
         var ability = new ActivatedAbility(source, Alice, costs: [new ManaCostCost("X")],
             targetRequests: [new TargetRequest("target player", 1, 1, new object[] { Bob })]);
+        source.AddAbility(ability);
         var mountain = _game.Place(Alice, "Mountain");
         _game.Script(Alice).QueueX(1);
         _game.Script(Alice).QueueTargets([Bob]);
@@ -110,6 +111,7 @@ public sealed class ActivationRulesInAGameTests : IDisposable
     {
         var source = _game.Place(Alice, new Artifact("Test Rod", ""));
         var ability = new ActivatedAbility(source, Alice, costs: [new ManaCostCost("1")]);
+        source.AddAbility(ability);
         var mountain = (Permanent)_game.Place(Alice, "Mountain");
         _game.Script(Alice).QueueManaFrom(mountain);
 

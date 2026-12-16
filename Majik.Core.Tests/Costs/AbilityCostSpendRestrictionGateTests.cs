@@ -187,6 +187,7 @@ public class AbilityCostSpendRestrictionGateTests
             source: artifact,
             controller: _alice,
             costs: new ICost[] { new ManaCostCost("1") });
+        artifact.AddAbility(ability);
 
         _game.SetTurn(_alice);
 
@@ -219,6 +220,7 @@ public class AbilityCostSpendRestrictionGateTests
             source: eldrazi,
             controller: _alice,
             costs: new ICost[] { new ManaCostCost("1") });
+        eldrazi.AddAbility(ability);
 
         _game.SetTurn(_alice);
 

@@ -83,6 +83,7 @@ public class DampingMatrixTests
             "precondition — Pithing Needle is a non-creature artifact");
 
         var ability = new ActivatedAbility(needle, _bob);
+        needle.AddAbility(ability);
         var action = new ActivateAbilityAction(ability, _bob);
 
         var result = new ActionValidator().ValidateAction(action);
@@ -109,6 +110,7 @@ public class DampingMatrixTests
             "precondition — Walking Ballista is an artifact creature");
 
         var ping = new ActivatedAbility(ballista, _bob);
+        ballista.AddAbility(ping);
         var action = new ActivateAbilityAction(ping, _bob);
 
         var result = new ActionValidator().ValidateAction(action);
@@ -129,6 +131,7 @@ public class DampingMatrixTests
         var ballista = _game.Place(_alice, "Walking Ballista");
 
         var ping = new ActivatedAbility(ballista, _alice);
+        ballista.AddAbility(ping);
         var action = new ActivateAbilityAction(ping, _alice);
 
         new ActionValidator().ValidateAction(action).IsValid.Should().BeFalse(
@@ -181,6 +184,7 @@ public class DampingMatrixTests
         enchantment.HasType(CardType.Creature).Should().BeFalse();
 
         var ability = new ActivatedAbility(enchantment, _bob);
+        enchantment.AddAbility(ability);
         var action = new ActivateAbilityAction(ability, _bob);
 
         new ActionValidator().ValidateAction(action).IsValid.Should().BeTrue(
@@ -200,6 +204,7 @@ public class DampingMatrixTests
         // Sanity — static is in effect against Bob's Ballista.
         var ballista = _game.Place(_bob, "Walking Ballista");
         var ping = new ActivatedAbility(ballista, _bob);
+        ballista.AddAbility(ping);
         new ActionValidator().ValidateAction(new ActivateAbilityAction(ping, _bob))
             .IsValid.Should().BeFalse();
 

@@ -142,6 +142,32 @@ public class ContinuousEffectsServiceMemoizationTests
             $"hot P/T cache hits must not clone the layered working set (allocated {allocated} bytes for 30,000 reads)");
     }
 
+    /// <summary>CR 704.3: each check of state-based actions asks every permanent whether it is
+    /// legendary and whether it has daybound or nightbound.</summary>
+    [Fact]
+    public void TheStateChecksReadsOfAFreshResultMakeNoCopy_AndFollowAChange()
+    {
+        var svc = _game.Services.Effects;
+        var board = Enumerable.Range(0, 30)
+            .Select(i => OnBattlefield(new Creature($"C{i}", "1G", 2, 2), svc)).ToList();
+        int Found() => board.Count(c => c.HasEffectiveSupertype(CardSupertype.Legendary)
+            || Majik.Core.Keywords.DayboundNightbound.HasDaybound(c)
+            || Majik.Core.Keywords.DayboundNightbound.HasNightbound(c));
+        for (var pass = 0; pass < 50; pass++) Found().Should().Be(0);
+
+        var before = GC.GetAllocatedBytesForCurrentThread();
+        for (var pass = 0; pass < 500; pass++) Found();
+        (GC.GetAllocatedBytesForCurrentThread() - before).Should().BeLessThan(2 * 1024 * 1024,
+            "45,000 reads of a fresh result make no copy of it and run no layer pass (a copy each takes over 20 MB)");
+
+        svc.Register(TypeEffects.GrantSupertype(board[0], CardSupertype.Legendary));
+        svc.Register(new DefinedStaticEffect(Majik.Core.Layers.ContinuousEffectDef.Of(
+            Majik.Core.Targeting.Selector.Source,
+            new Majik.Core.Layers.LayerPart.Abilities(Majik.Core.Layers.AbilityChange.AddKeywords("Daybound"))),
+            Layer.Abilities, board[1]));
+        Found().Should().Be(2);
+    }
+
     [Fact]
     public void ScalarPt_MatchesLayeredCompute_AcrossCounterAndAnthemAndStrip()
     {

@@ -587,7 +587,8 @@ public sealed class EngineSimulator : ISearchSimulator
             var agent = new SearchAgent(
                 seat: clonedPlayer,
                 script: path,
-                rolloutStrategy: rolloutStrategy);
+                rolloutStrategy: rolloutStrategy,
+                root: root);
             captureRef = agent;
             return agent;
         }

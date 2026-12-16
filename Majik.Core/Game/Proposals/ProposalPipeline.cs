@@ -94,7 +94,13 @@ internal static class ProposalPipeline
     internal static void RequireLiveProposal(IPayingProposal proposal)
     {
         RequireLivePlayer(proposal.PayingPlayer);
-        if (proposal.Source is Card { HasLeftTheGame: true })
+        // CR 113.7a, 601.5, 602.2b — once the activation was found legal
+        // (601.2e) and its total is locked in (601.2f), it can continue after
+        // its source leaves; a cost still needs whatever it asks the player to
+        // pay. Before that the source must still be there to have the ability.
+        // A spell always needs its card.
+        var pastLegality = proposal is Activating.ActivationProposal { ToPay: not null };
+        if (!pastLegality && proposal.Source is Card { HasLeftTheGame: true })
             throw new InvalidOperationException("The proposed action's source left the game (CR 800.4a, 732.1).");
     }
 

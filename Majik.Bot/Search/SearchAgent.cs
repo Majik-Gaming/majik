@@ -72,6 +72,13 @@ public sealed class SearchAgent : IPlayerAgent, IEntryDecisionAgent
     /// </summary>
     private readonly Queue<SimMove> _script;
 
+    /// <summary>The priority windows of this seat since its last decision
+    /// (<see cref="SimMove.Window"/>), the current one included.</summary>
+    private int _windows;
+
+    /// <summary>The root the simulated game was started from; null outside a search.</summary>
+    private readonly SimState? _root;
+
     // ── TCS pair ─────────────────────────────────────────────────────────────
     // _decisionReady uses RunContinuationsAsynchronously: prevents any await-
     // based consumer of NextDecisionAsync() from running its continuation
@@ -161,12 +168,14 @@ public sealed class SearchAgent : IPlayerAgent, IEntryDecisionAgent
     internal SearchAgent(
         Player seat,
         IEnumerable<SimMove>? script,
-        IBotStrategy? rolloutStrategy)
+        IBotStrategy? rolloutStrategy,
+        SimState? root = null)
     {
         _seat = seat ?? throw new ArgumentNullException(nameof(seat));
         _fallback = new DeterministicBotAgent();
         _script = script != null ? new Queue<SimMove>(script) : new Queue<SimMove>();
         _rolloutStrategy = rolloutStrategy;
+        _root = root;
     }
 
     // ── Search-side API ───────────────────────────────────────────────────────
@@ -306,6 +315,7 @@ public sealed class SearchAgent : IPlayerAgent, IEntryDecisionAgent
         var decision = new SimDecision(SimDecisionKind.DeclareAttackers, moves);
 
         var chosen = await DecideAsync(decision, ct).ConfigureAwait(false);
+        _windows = 0;
 
         // Materialize the CombatPlan. The scripted plan may reference
         // creatures from a different sandbox (e.g., the Advance sandbox
@@ -431,6 +441,7 @@ public sealed class SearchAgent : IPlayerAgent, IEntryDecisionAgent
         var decision = new SimDecision(SimDecisionKind.DeclareBlockers, moves);
 
         var chosen = await DecideAsync(decision, ct).ConfigureAwait(false);
+        _windows = 0;
 
         // Materialize the BlockPlan. As with attacks (see DeclareAttackersAsync),
         // the scripted plan may reference creatures from a different sandbox —
@@ -459,12 +470,16 @@ public sealed class SearchAgent : IPlayerAgent, IEntryDecisionAgent
     /// priority ask whatever it was; after a cast that is the mid-stack
     /// re-ask, where a sorcery is rejected (CR 117.1) and treated as a pass —
     /// the move was silently wasted, so multi-window paths replayed as if
-    /// their later moves never happened.
+    /// their later moves never happened. A move that says which window it was
+    /// captured in (<see cref="SimMove.Window"/>) is consumed there without
+    /// building the offers again, when this game started from the same root.
     /// </remarks>
     public async Task<PriorityAction> ChoosePriorityActionAsync(
         GameContext ctx,
         CancellationToken ct = default)
     {
+        _windows++;
+
         // If the script is non-empty:
         //   - If the next scripted move is a Priority move AND this window is
         //     substantive (capture mode would pause here), dequeue and replay it,
@@ -475,9 +490,13 @@ public sealed class SearchAgent : IPlayerAgent, IEntryDecisionAgent
         //     that capture mode would have auto-drained (no tree node here).
         if (_script.Count > 0)
         {
-            if (_script.Peek().PriorityAction != null && IsSubstantivePriorityWindow(ctx))
-                return RemapPriorityActionToSandbox(_script.Dequeue().PriorityAction!, ctx);
-            return PriorityAction.Pass;
+            if (_script.Peek() is not { PriorityAction: not null } next
+                || !(next.Window is { } captured && ReferenceEquals(captured.Root, _root)
+                    ? captured.Number == _windows
+                    : IsSubstantivePriorityWindow(ctx)))
+                return PriorityAction.Pass;
+            _windows = 0;
+            return RemapPriorityActionToSandbox(_script.Dequeue().PriorityAction!, ctx);
         }
 
         // Rollout mode: script exhausted and a rollout strategy is configured.
@@ -492,8 +511,9 @@ public sealed class SearchAgent : IPlayerAgent, IEntryDecisionAgent
         // Build full legal move set via LegalActionEnumerator (Task D2).
         // This includes Pass + land drops + castable spells + activated abilities.
         var legalActions = LegalActionEnumerator.ForPriority(ctx, _seat);
+        (SimState, int)? window = _root is null ? null : (_root, _windows);
         var moves = legalActions
-            .Select(SimMove.FromPriorityAction)
+            .Select(action => SimMove.FromPriorityAction(action, window))
             .ToList();
 
         // Ensure Pass is always present.
@@ -502,6 +522,8 @@ public sealed class SearchAgent : IPlayerAgent, IEntryDecisionAgent
 
         var decision = new SimDecision(SimDecisionKind.Priority, moves);
         var chosen = await DecideAsync(decision, ct).ConfigureAwait(false);
+        // A window that offers only a pass is drained: no tree node, so no decision to count from.
+        if (moves.Count > 1) _windows = 0;
 
         return chosen.PriorityAction ?? PriorityAction.Pass;
     }
@@ -633,19 +655,9 @@ public sealed class SearchAgent : IPlayerAgent, IEntryDecisionAgent
     // ── Priority action sandbox remap ─────────────────────────────────────────
 
     /// <summary>
-    /// Remaps a <see cref="PriorityAction"/> from live objects (authored by the
-    /// MCTS search) to the corresponding sandbox-cloned objects by InstanceId.
-    /// This is necessary because <see cref="SimMove.FromPriorityAction"/> wraps
-    /// the live card references, but the sandbox engine works with cloned copies.
-    ///
-    /// <para>
-    /// For <see cref="PriorityAction.PlayLand"/>: find the cloned land in
-    /// <paramref name="ctx"/>'s seat hand by InstanceId.
-    /// For <see cref="PriorityAction.CastSpell"/>: find the cloned card by InstanceId.
-    /// Other action kinds (Pass, ActivateAbility, etc.) are returned as-is —
-    /// Pass needs no remap; ActivateAbility remap is Phase 2 scope.
-    /// Falls back to Pass on any remap failure.
-    /// </para>
+    /// Rebinds the card or ability in a scripted <see cref="PriorityAction"/> to
+    /// the corresponding object in the destination sandbox. If the action's
+    /// card or ability cannot be rebound, the seat passes.
     /// </summary>
     private PriorityAction RemapPriorityActionToSandbox(PriorityAction action, GameContext ctx)
     {
@@ -679,7 +691,10 @@ public sealed class SearchAgent : IPlayerAgent, IEntryDecisionAgent
             // CR 116.2b — the sandbox's copy of the face-down permanent, never the live one.
             PriorityAction.TurnFaceUp up => SimMove.RebindTurnFaceUp(up, ctx) ?? PriorityAction.Pass,
 
-            _ => action, // Pass, ActivateManaAbility, ActivateAbility: return as-is
+            PriorityAction.ActivateAbility or PriorityAction.ActivateLoyaltyAbility or PriorityAction.ActivateManaAbility =>
+                SimMove.RebindActivation(action, ctx) ?? PriorityAction.Pass,
+
+            _ => action,
         };
     }
 

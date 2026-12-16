@@ -3,6 +3,7 @@ using Majik.Core.Counters;
 using Majik.Core.Effects;
 using Majik.Core.Players;
 using Majik.Core.Services;
+using Majik.Core.Zones;
 
 namespace Majik.Core.Costs;
 
@@ -61,13 +62,11 @@ public sealed class AddCounterCost : ICost, IRebindableCost
             : $"Put {Amount} {CounterType.Name} counters on {_source.Name}";
 
     /// <summary>
-    /// Payable unless counters of this kind can't be put on the source. The
-    /// permanent's zone is NOT gated here — callers (ActionValidator,
-    /// ActivationPipeline) already gate activation on the source being on
-    /// the battlefield via <see cref="Majik.Core.Abilities.ActivatedAbility"/>'s
-    /// active-zones plumbing.
+    /// CR 118.3 — the source must still be the permanent the ability names (it is
+    /// not after it left the battlefield, CR 400.7) and able to receive counters
+    /// when this cost is paid.
     /// </summary>
-    public bool CanPay(Player player) => CountersService.CanPut(_source, CounterType, _replacements);
+    public bool CanPay(Player player) => _source.Zone == ZoneType.Battlefield && CountersService.CanPut(_source, CounterType, _replacements);
 
     public void Pay(Player player)
     {

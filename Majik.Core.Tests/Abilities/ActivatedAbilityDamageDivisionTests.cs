@@ -40,13 +40,15 @@ public class ActivatedAbilityDamageDivisionTests
         var effect = new Effect(
             "deal divided damage",
             rc => { Majik.Core.Primitives.Fx.DealDividedDamageAny(rc, total, source); return ValueTask.CompletedTask; });
-        return new ActivatedAbility(
+        var ability = new ActivatedAbility(
             source: source,
             controller: _alice,
             costs: null,
             effects: new IEffect[] { effect },
             targetRequests: new[] { new TargetRequest("any target", 1, 3, System.Array.Empty<object>()) },
             damageDivision: new DamageDivisionSpec(total, TargetSlotIndex: 0));
+        source.AddAbility(ability);
+        return ability;
     }
 
     [Fact]

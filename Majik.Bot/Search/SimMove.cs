@@ -1,3 +1,4 @@
+using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Game;
 using Majik.Core.Players.Agents;
@@ -21,6 +22,14 @@ public sealed class SimMove
 
     /// <summary>Non-null when this is a Priority move.</summary>
     public PriorityAction? PriorityAction { get; }
+
+    /// <summary>For a priority move captured in a simulated game: the game's root, and which
+    /// priority window of the searched seat the move was offered in, counted from 1 since the
+    /// seat's decision before it. The simulation is deterministic, so a replay of the same moves
+    /// from the same root reaches the decision in the same window, and need not build the offer
+    /// of every window to find it. A replay from another root, such as a cached position in the
+    /// middle of the path, starts counting elsewhere and looks for the offer.</summary>
+    internal (SimState Root, int Number)? Window { get; }
 
     /// <summary>True when this move declares no attackers (pass-attack).</summary>
     public bool IsEmptyAttack => CombatPlan is { } p && p.Attackers.Count == 0;
@@ -47,10 +56,11 @@ public sealed class SimMove
         BlockPlan = plan;
     }
 
-    private SimMove(string key, PriorityAction action)
+    private SimMove(string key, PriorityAction action, (SimState Root, int Number)? window)
     {
         Key = key;
         PriorityAction = action;
+        Window = window;
     }
 
     // ── Factory helpers ──────────────────────────────────────────────────────
@@ -77,7 +87,63 @@ public sealed class SimMove
         return permanent is null ? null : up with { Permanent = permanent };
     }
 
-    internal static SimMove FromPriorityAction(PriorityAction action)
+    internal static PriorityAction? RebindActivation(PriorityAction action, GameContext ctx)
+    {
+        // Scripted search moves let the sandbox choose targets itself.
+        var source = action switch
+        {
+            PriorityAction.ActivateAbility { Targets.Count: 0 } a => a.Ability.Source as ICard,
+            PriorityAction.ActivateLoyaltyAbility { Targets.Count: 0 } l => l.Ability.Source,
+            PriorityAction.ActivateManaAbility m => m.Source,
+            _ => null,
+        };
+        if (source is null || FindActivationSource(ctx, source.InstanceId) is not { } copy) return null;
+
+        // Use the same identifying keys as bot decision replay: a printed
+        // activation id, or the ordinal within the loyalty or mana kind.
+        return action switch
+        {
+            PriorityAction.ActivateAbility a when copy.Abilities.OfType<IActivatedAbility>()
+                .FirstOrDefault(ability => ability.Id == a.Ability.Id) is { } activated => a with { Ability = activated },
+            PriorityAction.ActivateLoyaltyAbility l when AtSamePosition(source, copy, l.Ability) is { } loyalty =>
+                l with { Ability = loyalty },
+            PriorityAction.ActivateManaAbility m when AtSamePosition(source, copy, m.Ability) is { } mana =>
+                m with { Source = copy, Ability = mana },
+            _ => null,
+        };
+    }
+
+    private static ICard? FindActivationSource(GameContext ctx, Guid id)
+    {
+        foreach (var player in ctx.AllPlayers)
+            if (Find(player.Zones.Battlefield.CardsView, id) is { } permanent) return permanent;
+
+        var zones = ctx.Self.Zones;
+        return Find(zones.Hand.CardsView, id) ?? Find(zones.Graveyard.CardsView, id)
+            ?? Find(zones.Exile.CardsView, id) ?? Find(zones.Command.CardsView, id);
+
+        static ICard? Find(IReadOnlyList<ICard> cards, Guid id)
+        {
+            for (var i = 0; i < cards.Count; i++)
+                if (cards[i].InstanceId == id) return cards[i];
+            return null;
+        }
+    }
+
+    private static T? AtSamePosition<T>(ICard source, ICard copy, T ability) where T : class, IAbility
+    {
+        var index = 0;
+        foreach (var candidate in source.Abilities)
+        {
+            if (ReferenceEquals(candidate, ability))
+                return copy.Abilities.OfType<T>().ElementAtOrDefault(index);
+            if (candidate is T) index++;
+        }
+        return null;
+    }
+
+    internal static SimMove FromPriorityAction(
+        PriorityAction action, (SimState Root, int Number)? window = null)
     {
         var key = action switch
         {
@@ -89,7 +155,7 @@ public sealed class SimMove
             PriorityAction.TurnFaceUp up => $"TurnFaceUp:{up.Permanent.InstanceId}",
             _ => action.ToString() ?? "Unknown"
         };
-        return new SimMove(key, action);
+        return new SimMove(key, action, window);
     }
 
     /// <summary>

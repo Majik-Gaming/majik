@@ -202,6 +202,9 @@ public sealed class LoyaltyAbility : IAbility
     internal bool CanActivate(int x)
     {
         if (Source.LoyaltyAbilityActivatedThisTurn) return false;
+        // CR 118.3, 606.4 — the cost is counters on the planeswalker; one that
+        // left the game with its owner (CR 800.4a) can't pay it.
+        if (Source.HasLeftTheGame) return false;
         // CR 606.3, 602.5 — a loyalty ability is an activated ability: a static
         // that says its planeswalker's activated abilities can't be activated
         // (Pithing Needle, Karn, Cursed Totem) stops it.
