@@ -1,0 +1,4 @@
+card	line	proved by	text
+Marauding Boneslasher	hash	74191a3916439860	
+Marauding Boneslasher	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Creature — Zombie Minotaur 3/3
+Marauding Boneslasher	1	family:conditional-combat-restriction(block-unless;you control another Zombie)	This creature can't block unless you control another Zombie.

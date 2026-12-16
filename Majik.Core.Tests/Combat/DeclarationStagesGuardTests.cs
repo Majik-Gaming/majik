@@ -88,6 +88,29 @@ public sealed class DeclarationStagesGuardTests
             "Majik.Core/Combat/Declarations/BlockDeclaring.cs");
     }
 
+    /// <summary>#6261 — a block declaration has one judge (CR 509.1): BlockRequest over BlockBoard. Nothing else
+    /// counts the requirement, and the legacy whole-declaration check only forwards to the request.</summary>
+    [Fact]
+    public void OnlyTheBlockBoard_CountsTheAllAbleRequirement()
+    {
+        var root = RepoRoot();
+        var sources = new[] { "Majik.Core", "Majik.Core.Api", "Majik.Bot", "Majik.Server" }
+            .SelectMany(p => Directory.EnumerateFiles(Path.Combine(root, p), "*.cs", SearchOption.AllDirectories))
+            .Where(f => !f.Replace('\\', '/').Contains("/obj/", StringComparison.Ordinal))
+            .Select(f => (Path: Path.GetRelativePath(root, f).Replace('\\', '/'), Text: File.ReadAllText(f)))
+            .ToArray();
+        string[] Calling(string pattern) =>
+            [.. sources.Where(s => Regex.IsMatch(s.Text, pattern)).Select(s => s.Path)];
+
+        // The definitions live in CombatAbilities; the flag is what the prompt shows beside the judge's weights.
+        Calling(@"\bAllAbleBlockerInstances\b").Should().BeEquivalentTo(
+            "Majik.Core/Combat/CombatAbilities.cs", "Majik.Core/Combat/BlockBoard.cs");
+        Calling(@"\bMustBeBlockedByAllAble\((?!Permanent\? c\))").Should().BeEquivalentTo(
+            "Majik.Core.Api/RemoteAgent.cs");
+        // No engine code asks the legacy validator for a whole declaration.
+        Calling(@"\.IsValidBlockDeclaration\(").Should().BeSubsetOf(["Majik.Core/Combat/CombatValidator.cs"]);
+    }
+
     [Fact]
     public void Factories_DoNotWireTheirOwnFlankingMechanic()
     {

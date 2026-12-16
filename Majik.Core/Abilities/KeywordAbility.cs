@@ -47,8 +47,9 @@ public sealed class KeywordAbility : IStaticAbility
     /// behaviour (<see cref="KeywordMarkers"/>).</summary>
     public bool FromCardData { get; init; }
 
-    // The grant's layer 6 part contributes this numbered occurrence to the working set.
-    internal bool FromNumberedKeywordGrant { get; init; }
+    // The grant's layer 6 part contributes this occurrence to the working set, one the set counts
+    // (CR 702.1), so this object is not a second one (GrantedAbility.IsCountedByInstance, numbered keywords).
+    internal bool FromCountedGrant { get; set; }
 
     public KeywordAbility(string keyword, object? source = null, Player? controller = null, int? arg = null)
     {

@@ -277,7 +277,7 @@ internal static class LegacyBoard
 
     private static BoardState BoardOf(LiveGame game, List<Captured> objects) =>
         new(objects.Select(o => o.ToBoardObject()),
-            game.Players.Select(p => new BoardPlayer(p.Ref, p.LifeTotal, p.SpellsCastThisTurn, p.ManaPool.Counts)))
+            game.Players.Select(p => new BoardPlayer(p.Ref, p.LifeTotal, p.SpellsCastThisTurn, p.ManaPool.Counts, p.HasMaxSpeed)))
         {
             ActivePlayer = game.Services.Effects.ActivePlayer?.Ref,
             CreatureTypes = EveryCreatureType.Value,
@@ -493,7 +493,7 @@ internal static class LegacyBoard
             IEnumerable<int?>? bloodthirst = seed.PrintedBloodthirst;
             if (entry is not null && permanent.HasBloodthirstMarker)
                 bloodthirst = permanent.BloodthirstMarkersOnEntryFace(entry.EnteringFaceOrdinal).OfType<KeywordAbility>()
-                    .Where(k => BloodthirstReplacement.IsMarker(k) && !k.FromNumberedKeywordGrant).Select(k => k.Arg);
+                    .Where(k => BloodthirstReplacement.IsMarker(k) && !k.FromCountedGrant).Select(k => k.Arg);
 
             if (bloodthirst is null)
                 return names.Select(name => AbilityInstance.Printed(new AbilityDef.Keyword(name))).ToImmutableArray();

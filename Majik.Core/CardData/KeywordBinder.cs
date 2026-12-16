@@ -41,6 +41,18 @@ public static class KeywordBinder
             card.AddAbility(new KeywordAbility(CombatAbilities.AttacksEachCombat, card, controller));
     }
 
+    // CR 509.1c, 702.1 — one marker for each printed instance of "All creatures able to block this creature do
+    // so.", counting the ones a factory or a definition already gave the card.
+    private static void BindAllAbleBlockers(ICard card, CardEntity entity, Player controller)
+    {
+        var printed = CombatDeclarationFamily.PrintedInstances(entity);
+        if (printed == 0) return;
+        var have = card.Abilities.OfType<KeywordAbility>().Count(k =>
+            string.Equals(k.Keyword, CombatAbilities.AllAbleBlockers, StringComparison.OrdinalIgnoreCase));
+        for (var i = have; i < printed; i++)
+            card.AddAbility(new KeywordAbility(CombatAbilities.AllAbleBlockers, card, controller));
+    }
+
     private static void BindBlockingRestrictions(ICard card, CardEntity entity, Player controller)
     {
         if (entity.OracleText is not { } text
@@ -130,6 +142,7 @@ public static class KeywordBinder
 
         BindAttackRequirement(card, entity, controller);
         BindBlockingRestrictions(card, entity, controller);
+        BindAllAbleBlockers(card, entity, controller);
         var printedKeywords = PrintedKeywords(entity);
         List<PrintedKeyword>? numbered = null;
         if (card is Permanent permanent) BindBloodthirst(permanent, printedKeywords, controller);
@@ -261,7 +274,7 @@ public static class KeywordBinder
         if (!printed.Any(IsBloodthirst)) return;
         var values = printed.Where(IsBloodthirst).Select(k => k.Arg).ToArray();
         var existing = card.AbilitiesOnUpFace.OfType<KeywordAbility>()
-            .Where(k => BloodthirstReplacement.IsKeyword(k.Keyword) && !k.FromNumberedKeywordGrant).ToArray();
+            .Where(k => BloodthirstReplacement.IsKeyword(k.Keyword) && !k.FromCountedGrant).ToArray();
         if (existing.All(BloodthirstReplacement.IsMarker) && values.SequenceEqual(existing.Select(k => k.Arg))) return;
 
         foreach (var marker in existing) card.RemoveAbility(marker);

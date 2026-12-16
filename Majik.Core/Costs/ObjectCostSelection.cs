@@ -97,6 +97,9 @@ internal sealed class ObjectCostSelection
             case ObjectFilter.YouControlOne control:
                 ValidateFilter(control.Matching);
                 break;
+            case ObjectFilter.YouControlSeveral several:
+                ValidateFilter(several.Matching);
+                break;
         }
     }
 

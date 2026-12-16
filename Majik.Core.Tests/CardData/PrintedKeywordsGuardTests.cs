@@ -217,7 +217,8 @@ public sealed class PrintedKeywordsGuardTests(ITestOutputHelper output)
 
     private static bool Missing(ICard card, PrintedKeyword k) =>
         !card.Abilities.OfType<KeywordAbility>().Any(m =>
-            string.Equals(m.Keyword, k.Name, StringComparison.OrdinalIgnoreCase)
+            (string.Equals(m.Keyword, k.Name, StringComparison.OrdinalIgnoreCase)
+                || k.Name == "Enchant" && string.Equals(m.Keyword, k.Printed, StringComparison.Ordinal))
             && (k.Arg is null || m.Arg == k.Arg));
 
     [Fact]
