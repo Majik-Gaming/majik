@@ -13,37 +13,16 @@ using Xunit;
 
 namespace Majik.Core.Api.Tests.Families;
 
-/// <summary>What can change between the cast of a fixed creature-damage spell (#6121) and its damage, on both routes that
-/// resolve one of the standalone cards: a generated definition (Bathe in Dragonfire), and the damage template that the
-/// three cards with a registered factory still resolve through until PR 4 of the item. Both have to answer the same
-/// (CR 115.1a, 120.3e, 608.2b, 613.1d, 615, 616.1).</summary>
+/// <summary>Changes between the cast and resolution of a generated fixed creature-damage spell (#6121).
+/// CR 115.1a, 120.3e, 608.2b, 613.1d, 615, 616.1.</summary>
 [Trait("Category", "DeckCardBehaviour")]
 [Trait("Category", "Guard")]
 public sealed class TargetedDamageAdversarialGamesTests
 {
-    public static TheoryData<string, int> Routes() => new()
+    public static TheoryData<string, int> Spells() => new()
     {
         { "Bathe in Dragonfire", 4 }, { "Bombard", 4 }, { "Flame Slash", 4 }, { "Scorching Shot", 5 },
     };
-
-    [Theory]
-    [MemberData(nameof(Routes))]
-    public void TheCardsCoverBothRoutes(string name, int amount)
-    {
-        using var game = new TestGame();
-        var card = game.Place(game.Alice, name, ZoneType.Hand);
-        if (name == "Bathe in Dragonfire")
-        {
-            card.Definition!.Faces[0].Spell!.Effect.Should().BeOfType<EffectDef.DealDamage>()
-                .Which.Amount.Should().Be(new QuantityDef.Fixed(amount));
-            return;
-        }
-
-        card.Definition.Should().BeNull("its factory still builds the card");
-        new ScryfallCardFactory(EmbeddedCardRepository.Shared)
-            .LookupSpellDefinitionWithSource(name, game.Alice, static raw => raw, game.Services.Stack, card).Source
-            .Should().Be(ScryfallCardFactory.SpellDefinitionSource.Template);
-    }
 
     private static async Task<Card> Cast(TestGame game, string name, object target)
     {
@@ -61,7 +40,7 @@ public sealed class TargetedDamageAdversarialGamesTests
     }
 
     [Theory]
-    [MemberData(nameof(Routes))]
+    [MemberData(nameof(Spells))]
     public async Task AnAnimatedLand_IsACreature_AndIsDealtTheDamage(string name, int amount)
     {
         foreach (var survives in new[] { true, false })
@@ -80,7 +59,7 @@ public sealed class TargetedDamageAdversarialGamesTests
     }
 
     [Theory]
-    [MemberData(nameof(Routes))]
+    [MemberData(nameof(Spells))]
     public async Task ATargetThatStopsBeingACreature_IsIllegal_AndTheSpellDoesNotResolve(string name, int amount)
     {
         using var game = new TestGame();
@@ -100,7 +79,7 @@ public sealed class TargetedDamageAdversarialGamesTests
     public static TheoryData<string, int, string, bool> Keywords()
     {
         var data = new TheoryData<string, int, string, bool>();
-        foreach (var row in Routes())
+        foreach (var row in Spells())
         {
             data.Add((string)row[0], (int)row[1], "protection from red", false);
             data.Add((string)row[0], (int)row[1], "protection from blue", true);
@@ -130,7 +109,7 @@ public sealed class TargetedDamageAdversarialGamesTests
     }
 
     [Theory]
-    [MemberData(nameof(Routes))]
+    [MemberData(nameof(Spells))]
     public async Task ATargetThatChangesController_IsStillLegal(string name, int amount)
     {
         using var game = new TestGame(carol: new());
@@ -144,7 +123,7 @@ public sealed class TargetedDamageAdversarialGamesTests
     }
 
     [Theory]
-    [MemberData(nameof(Routes))]
+    [MemberData(nameof(Spells))]
     public async Task LethalDamageToAnIndestructibleCreature_IsMarked_AndDoesNotDestroyIt(string name, int amount)
     {
         using var game = new TestGame();
@@ -157,7 +136,7 @@ public sealed class TargetedDamageAdversarialGamesTests
     }
 
     [Theory]
-    [MemberData(nameof(Routes))]
+    [MemberData(nameof(Spells))]
     public async Task PreventedDamage_IsNotDealt(string name, int amount)
     {
         using var game = new TestGame();
@@ -175,7 +154,7 @@ public sealed class TargetedDamageAdversarialGamesTests
     }
 
     [Theory]
-    [MemberData(nameof(Routes))]
+    [MemberData(nameof(Spells))]
     public async Task RedirectedDamage_GoesToTheNewRecipientOnly_AndItsProtectionPreventsIt(string name, int amount)
     {
         foreach (var isProtected in new[] { false, true })
@@ -199,7 +178,7 @@ public sealed class TargetedDamageAdversarialGamesTests
     }
 
     [Theory]
-    [MemberData(nameof(Routes))]
+    [MemberData(nameof(Spells))]
     public async Task TheTargetsControllerOrdersPreventionAndDoubling(string name, int amount)
     {
         var marks = new List<int>();
@@ -223,7 +202,7 @@ public sealed class TargetedDamageAdversarialGamesTests
     }
 
     [Theory]
-    [MemberData(nameof(Routes))]
+    [MemberData(nameof(Spells))]
     public async Task ACopyWithANewTarget_DamagesItsOwn_AndOutlivesTheOriginalsTarget(string name, int amount)
     {
         using var game = new TestGame(carol: new());

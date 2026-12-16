@@ -20,7 +20,7 @@ namespace Majik.Core.CardData.Factories;
 ///
 /// ## Why it gets its own factory
 /// Lightning Axe is the disjunctive-additional-cost cousin of
-/// <see cref="BombardFactory"/> (4-to-creature at {2}{R}) and
+/// Bombard and
 /// <see cref="LavaAxeFactory"/> (5 damage). The 5-to-creature payload is
 /// the simple burn shape; the upgrade — and the reason it can't fall to a
 /// template binder — is the printed additional cost (CR 601.2f): discard a
