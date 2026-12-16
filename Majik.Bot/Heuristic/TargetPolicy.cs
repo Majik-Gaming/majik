@@ -219,7 +219,7 @@ public static class TargetPolicy
                     => Opponent(),
                 _ when label.Contains("creature")
                     => opponents.SelectMany(o => o.Zones.Battlefield.GetCards().OfType<Creature>()
-                            .OrderByDescending(c => c.Power * 10 + c.Toughness))
+                            .OrderByDescending(c => c.CombatDamagePower() * 10 + c.Toughness))
                         .FirstOrDefault(),
                 _ when label.Contains("permanent")
                     => opponents.SelectMany(o => o.Zones.Battlefield.GetCards()
@@ -289,7 +289,7 @@ public static class TargetPolicy
         if (candidate is Creature crt)
         {
             var ownedBySelf = ReferenceEquals(crt.Controller ?? crt.Owner, self);
-            return ownedBySelf ? -100 : crt.Power * 10 + crt.Toughness;
+            return ownedBySelf ? -100 : crt.CombatDamagePower() * 10 + crt.Toughness;
         }
         if (candidate is Player p && !ReferenceEquals(p, self))
             return 5;
@@ -313,7 +313,7 @@ public static class TargetPolicy
             // Damage the creature survives is worth less than the same to the face.
             Creature c when harmful && effect.Damage > 0
                 && (CombatAbilities.HasIndestructible(c) || c.Toughness - c.Damage > effect.Damage) => 1,
-            Creature c => Math.Max(1, c.Power * 10 + c.Toughness),
+            Creature c => Math.Max(1, c.CombatDamagePower() * 10 + c.Toughness),
             // CR 701.5b — countering what can't be countered does nothing.
             ISpell s when effect.Counters && !TargetPoolDefaults.IsCounterable(s) => 0,
             ISpell s => 10 + ManaValue(s.Card),

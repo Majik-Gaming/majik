@@ -48,7 +48,7 @@ public static class BoardEval
         var lifeDelta = self.LifeTotal - opp.LifeTotal;
         var boardPower = SumPower(self);
         var boardToughness = SumToughness(self);
-        var oppThreats = SumPower(opp);
+        var oppThreats = opp.Zones.Battlefield.GetCards().OfType<Creature>().Sum(c => c.CombatDamagePower());
         var manaSources = CountLands(self);
         var handSize = self.Zones.Hand.Count;
         var tempo = !ReferenceEquals(ctx.ActivePlayer, self) ? CountUntappedLands(self) : 0;

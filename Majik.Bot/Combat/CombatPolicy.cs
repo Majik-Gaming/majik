@@ -36,10 +36,10 @@ public sealed class CombatPolicy
     }
 
     /// <summary>
-    /// Greedy blocker selection — for each attacker (descending power),
+    /// Greedy blocker selection — for each attacker (highest assignment first),
     /// pick the smallest hard-block from <paramref name="eligible"/>.
     /// Trade-blocks are NOT taken in v1 (the heuristic above only assigns
-    /// when blocker.Toughness > attacker.Power). Alternatives surfaced
+    /// when the blocker survives the attacker's assignment). Alternatives surfaced
     /// to the sink are constructed by enumerating "what if we'd picked
     /// a different blocker for this attacker" so a human reader can see
     /// the candidate set the bot weighed.
@@ -70,12 +70,12 @@ public sealed class CombatPolicy
         var avail = new List<Permanent>(eligible);
         var remaining = capacity is null ? null : new Dictionary<Permanent, int>(capacity);
         var incoming = capacity is null ? null : new Dictionary<Permanent, int>();
-        foreach (var att in attackers.OrderByDescending(c => c.GetEffectivePower()))
+        foreach (var att in attackers.OrderByDescending(c => c.CombatDamagePower()))
         {
             // CR 509.1b — only legal (blocker, attacker) pairs may block.
             var blocker = avail.Where(b => BlockLegality.CanBlock(b, att, null)
-                                        && b.GetEffectiveToughness() > att.GetEffectivePower() + (incoming?.GetValueOrDefault(b) ?? 0))
-                               .OrderByDescending(b => b.GetEffectivePower()).FirstOrDefault();
+                                        && b.GetEffectiveToughness() > att.CombatDamagePower() + (incoming?.GetValueOrDefault(b) ?? 0))
+                               .OrderByDescending(b => b.CombatDamagePower()).FirstOrDefault();
             if (blocker == null) continue;
             blockers.Add(new BlockerDeclaration(blocker, att));
             if (remaining is null || (remaining[blocker] = remaining.GetValueOrDefault(blocker, 1) - 1) == 0)
@@ -110,9 +110,9 @@ public sealed class CombatPolicy
         {
             var alternativeBlocker = eligible
                 .Where(b => !ReferenceEquals(b, decl.Blocker)
-                    && b.GetEffectiveToughness() > decl.Attacker.GetEffectivePower()
+                    && b.GetEffectiveToughness() > decl.Attacker.CombatDamagePower()
                     && !chosen.Blockers.Any(d => ReferenceEquals(d.Blocker, b)))
-                .OrderByDescending(b => b.GetEffectivePower())
+                .OrderByDescending(b => b.CombatDamagePower())
                 .FirstOrDefault();
             if (alternativeBlocker != null)
             {
@@ -121,7 +121,7 @@ public sealed class CombatPolicy
                 {
                     alts.Add(new BotDecisionAlternative(
                         label,
-                        chosenScore - 0.5));   // rough proxy: runner-up by power
+                        chosenScore - 0.5));   // rough proxy: runner-up by damage
                 }
             }
         }
