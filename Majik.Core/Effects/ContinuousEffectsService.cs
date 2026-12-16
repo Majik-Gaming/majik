@@ -1772,8 +1772,8 @@ public sealed partial class ContinuousEffectsService
         return Restricted(permanent, restriction);
     }
 
-    /// <summary>How many times a printed rule's selector, with its condition if it has one, has been read for a
-    /// creature: an offer reads it once for each creature it asks about, not once for each pair (#6269).</summary>
+    /// <summary>How many times a printed rule's selector, with its condition if it has one, has been read. An offer reads
+    /// a prohibition's once for each creature it asks about, not once for each pair (#6269); a pair rule's, per pair.</summary>
     internal long RuleSelectorReads { get; private set; }
 
     // #4352 — any permanent: a land animated into a creature is restricted like any other creature (CR 508.1c, 509.1b).
