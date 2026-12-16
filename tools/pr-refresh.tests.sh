@@ -1834,6 +1834,142 @@ check "main was never pushed to by any of it" test "$(tip_now main)" == "$B3"
 check "no job left a ref behind" test -z "$(git for-each-ref refs/pr-refresh-jobs)"
 check "no worktree, ref or temporary folder is left at the end" no_leftovers
 
+# -- the result is written whole or not at all (carried from the review of the first pull request, #6210)
+# The writer is stopped half way through, after the first lines are in its temporary
+# file, by a clock that waits; a reader looks, then the writer is killed outright.
+mkdir -p "$JOBS/atomic"
+half_write() { # half_write <outcome>: write_result for job "atomic", held back at its time line
+    rm -f "$T/write-midway" "$T/write-release"
+    (
+        source "$here/pr-refresh.sh"
+        JOBS_DIR=$JOBS J_JOB=atomic J_PR=90 J_BRANCH=j-old J_HEAD=$B2 J_MAIN=$B3
+        now() { : >"$T/write-midway"; while [[ ! -e $T/write-release ]]; do sleep 0.1; done; echo 1800000000; }
+        write_result "$1" refreshed - "$B2" - -
+    ) &
+    writer=$!
+    for _ in $(seq 100); do [[ -e $T/write-midway ]] && break; sleep 0.1; done
+}
+partial_tmp() { local f; for f in "$JOBS"/atomic/result.tmp.*; do [[ -f $f ]] && (($(grep -c . "$f") > 0 && $(grep -c . "$f") < 13)) && return 0; done; return 1; }
+half_write prepared
+check "the writer is half way: its temporary file holds some of the lines" partial_tmp
+check "a reader sees no result while it is" test ! -e "$JOBS/atomic/result"
+kill -KILL "$writer" 2>/dev/null
+: >"$T/write-release"
+wait "$writer" 2>/dev/null
+check "a write that is killed leaves no result" test ! -e "$JOBS/atomic/result"
+check "and nothing a reader could take for one" bash -c 'source "$1"; ! read_result "$2"' _ "$here/pr-refresh.sh" "$JOBS/atomic/result"
+rm -f "$JOBS"/atomic/result.tmp.*
+(
+    source "$here/pr-refresh.sh"
+    JOBS_DIR=$JOBS J_JOB=atomic J_PR=90 J_BRANCH=j-old J_HEAD=$B2 J_MAIN=$B3
+    write_result prepared refreshed - "$B2" - -
+)
+whole=$(sha1sum <"$JOBS/atomic/result")
+check "a whole write is a result a reader accepts" bash -c 'source "$1"; read_result "$2"' _ "$here/pr-refresh.sh" "$JOBS/atomic/result"
+half_write published
+check "a write over a result is half way too" partial_tmp
+check "and the reader still sees the whole old one" test "$(sha1sum <"$JOBS/atomic/result")" == "$whole"
+kill -KILL "$writer" 2>/dev/null
+: >"$T/write-release"
+wait "$writer" 2>/dev/null
+check "a killed rewrite leaves the old result as it was" test "$(sha1sum <"$JOBS/atomic/result")" == "$whole"
+check "still readable" bash -c 'source "$1"; read_result "$2"' _ "$here/pr-refresh.sh" "$JOBS/atomic/result"
+rm -rf "$JOBS/atomic" "$T/write-midway" "$T/write-release"
+
+# -- the pre-push guard, clause by clause (the same hook and environment as the publish)
+# Each case breaks one clause only, so that a hook without it lets the push through.
+GUARD_ORIGIN=$T/guard-origin.git
+GUARD_CLONE=$T/guard-clone
+git init -q "$GUARD_CLONE"
+git -C "$GUARD_CLONE" commit -q --allow-empty -m one && g1=$(git -C "$GUARD_CLONE" rev-parse HEAD)
+git -C "$GUARD_CLONE" commit -q --allow-empty -m two && g2=$(git -C "$GUARD_CLONE" rev-parse HEAD)
+git -C "$GUARD_CLONE" commit -q --allow-empty -m three && g3=$(git -C "$GUARD_CLONE" rev-parse HEAD)
+mkdir -p "$T/guard-hook"
+( source "$here/pr-refresh.sh"; push_guard "$T/guard-hook" )
+guard_origin() { # guard_origin: both branches at the first commit
+    rm -rf "$GUARD_ORIGIN"
+    git init -q --bare "$GUARD_ORIGIN"
+    git -C "$GUARD_CLONE" push -q "$GUARD_ORIGIN" "$g1:refs/heads/guarded" "$g1:refs/heads/other"
+}
+guard_push() { # guard_push <refspec> <branch> <old> <new>: the push guarded_push makes, with those answers
+    env LC_ALL=C "PR_REFRESH_GUARD_BRANCH=$2" "PR_REFRESH_GUARD_OLD=$3" "PR_REFRESH_GUARD_NEW=$4" \
+        GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=core.hooksPath "GIT_CONFIG_VALUE_0=$T/guard-hook" \
+        git -C "$GUARD_CLONE" push --porcelain "$GUARD_ORIGIN" "$1" >"$T/guard-out" 2>&1
+}
+guarded_at() { [[ $(git -C "$GUARD_ORIGIN" rev-parse refs/heads/guarded) == "$1" && $(git -C "$GUARD_ORIGIN" rev-parse refs/heads/other) == "$2" ]]; }
+guard_origin
+guard_push "$g2:refs/heads/guarded" guarded "$g1" "$g2"; code=$?
+check "all three answers right: the push goes through" test "$code" == 0
+check "and moves the branch" guarded_at "$g2" "$g1"
+guard_origin
+guard_push "$g2:refs/heads/other" guarded "$g1" "$g2"; code=$?
+check "another destination than the guarded branch is refused (the remote is at the right head)" test "$code" != 0
+check "with the guard's message" grep -q 'guarded push found an unexpected ref or head' "$T/guard-out"
+check "and neither branch moved" guarded_at "$g1" "$g1"
+guard_origin
+guard_push "$g3:refs/heads/guarded" guarded "$g1" "$g2"; code=$?
+check "another commit than the guarded one is refused (the branch and the head are right)" test "$code" != 0
+check "with the guard's message too" grep -q 'guarded push found an unexpected ref or head' "$T/guard-out"
+check "and the branch did not move" guarded_at "$g1" "$g1"
+guard_origin
+guard_push "$g2:refs/heads/guarded" guarded "$g2" "$g2"; code=$?
+check "a remote that is not at the head the guard expects is refused" test "$code" != 0
+check "and the branch did not move" guarded_at "$g1" "$g1"
+guard_origin
+rm -rf "$GUARD_ORIGIN" "$T/guard-hook" "$GUARD_CLONE"
+
+# -- publishing with the main of the moment: the candidate must still merge with it
+git switch -q main
+git pull -q --ff-only origin main
+echo base >pm-shared.txt
+git add -A && git commit -qm 'a shared file' && git push -q origin main
+branch j-pm-clean 'echo pm >j-pm-clean.txt'
+branch j-pm-conf 'echo branch-side >pm-shared.txt'
+branch j-pm-same 'echo same >j-pm-same.txt'
+branch j-pm-fork 'echo fork >j-pm-fork.txt'
+echo p >pm-base-move.txt
+git add -A && git commit -qm 'main moves after the branches were cut' && git push -q origin main
+Bp=$(git rev-parse main)
+no_drift
+Hc=$(tip_now j-pm-clean); Hx=$(tip_now j-pm-conf); Hs=$(tip_now j-pm-same)
+git -C "$T/clone" fetch -q origin
+prep job-pm-clean 100 j-pm-clean "$Hc" "$Bp"
+prep job-pm-conf 101 j-pm-conf "$Hx" "$Bp"
+prep job-pm-same 102 j-pm-same "$Hs" "$Bp"
+check "the three are prepared" test "$(job_ref job-pm-clean)$(job_ref job-pm-conf)$(job_ref job-pm-same)" != ""
+git -C "$OTHER" fetch -q origin && git -C "$OTHER" switch -q -C main origin/main &&
+    echo main-side >"$OTHER/pm-shared.txt" && echo more >"$OTHER/pm-main-more.txt" && git -C "$OTHER" add -A &&
+    git -C "$OTHER" commit -qm 'main moves while they wait' && git -C "$OTHER" push -q origin main
+Bq=$(git -C "$T/origin.git" rev-parse main)
+rm -f "$T/publish-moved"
+PATH="$T/observe-bin:$PATH" REAL_GIT="$real_git" TRANSPORT_CALLS="$T/publish-moved" pub job-pm-clean 100 j-pm-clean "$Hc" "$Bq"
+check "main moved and the candidate still merges with it: published" line "REFRESHED 100 (published *"
+check "a main that moved costs one fetch, then the push" test "$(paste -sd' ' "$T/publish-moved")" == "fetch push"
+pub job-pm-conf 101 j-pm-conf "$Hx" "$Bq"
+check "main moved and the candidate conflicts with it: refused, naming the file" line "SKIPPED 101 (main moved: the candidate of job job-pm-conf conflicts with it in pm-shared.txt)"
+check "the branch is untouched" test "$(tip_now j-pm-conf)" == "$Hx"
+check "and the candidate is kept for the watcher to discard" test -n "$(job_ref job-pm-conf)"
+rm -f "$T/publish-fetches"
+PATH="$T/observe-bin:$PATH" REAL_GIT="$real_git" TRANSPORT_CALLS="$T/publish-fetches" pub job-pm-same 102 j-pm-same "$Hs" "$Bp"
+echo "     > transport calls: $(paste -sd' ' "$T/publish-fetches")"
+check "the main the candidate holds costs no fetch: the push is the only transport call" test "$(paste -sd' ' "$T/publish-fetches")" == "push"
+check "and is published" line "REFRESHED 102 (published *"
+prep job-pm-fork 103 j-pm-fork "$(tip_now j-pm-fork)" "$Bp"
+pub job-pm-fork 103 j-pm-fork "$(tip_now j-pm-fork)" 0123456789abcdef0123456789abcdef01234567
+check "a main that is no commit of main is refused" line "SKIPPED 103 (main moved: 0123456789abcdef0123456789abcdef01234567 is no commit of main)"
+pub job-pm-fork 103 j-pm-fork "$(tip_now j-pm-fork)" "$Bp^"
+check "a main that is not a full commit id is refused" line "SKIPPED 103 (the current main is a full commit id)"
+pub job-pm-fork 103 j-pm-fork "$(tip_now j-pm-fork)" "$(git rev-parse "$Bp^")"
+check "a main older than the candidate's is refused" line "SKIPPED 103 (main moved: it does not hold the main of job job-pm-fork)"
+tools/pr-refresh.sh --jobs-dir "$JOBS" --publish job-pm-fork 103 j-pm-fork "$(tip_now j-pm-fork)" "$Bq" extra >/dev/null 2>&1; code=$?
+check "a sixth argument is a usage error" test "$code" == 2
+for job in job-pm-clean job-pm-conf job-pm-same job-pm-fork; do disc "$job"; done
+check "no worktree, ref or temporary folder is left" no_leftovers
+
+# -- the branches merge-rows.yml refreshes after a push to main: no draft, no hold, no fork
+if command -v python3 >/dev/null 2>&1; then py=python3; else py=python; fi
+check "the merge-rows branch filter passes its own cases" "$py" "$here/merge-rows-branches.py" --self-test
+
 if ((failures)); then
     echo "pr-refresh: $failures check(s) failed"
     exit 1

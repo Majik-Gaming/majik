@@ -101,7 +101,19 @@
 # last 6 hours (a drop clears auto-merge). The label "needs-agent" takes a pull
 # request out of the watch: an agent has it; remove the label when it is done.
 # "hold" leaves refreshes and triage to the holder, even on a named pull request
-# (on a draft, which is never refreshed, it changes nothing).
+# (a held draft is never refreshed by the watcher).
+#
+# A draft that conflicts with main (#6178): once its head has stood 180 s (from the
+# first pass that saw it) the watcher prepares a merge of main with
+# pr-refresh.sh --prepare, one at a time and one start for each pass, and publishes
+# it on a later pass with --publish after reading the pull request again (same head,
+# same main, still a draft, no hold, no review, no auto-merge or queue entry). It
+# never refreshes one that is from a fork, not based on main, has a live review
+# (a trusted review:start newer than the newest conversion to draft), whose labels
+# or older comments were not all read, or whose branch name is odd; its builder is
+# told once (WAKE). A real source conflict, or a regeneration it cannot finish,
+# wakes the builder once for each head. Nothing is labelled, commented or marked
+# ready. A stop waits for the preparation that runs; the next loop finishes it.
 #
 # An agent may stop without a word (#5851), so either label is timed for every open
 # pull request but a draft and one the merge queue can still merge, whether or not
@@ -112,7 +124,10 @@
 # comment written or edited since. When it reaches --quiet-after the pass prints
 # "<number> NEEDS-AGENT <label>, no activity for <m> min" and wakes, once for
 # each head commit. Only commits and comments count: an agent that is running tests
-# looks quiet, so the wake asks for a check, not for a replacement.
+# looks quiet, so the wake asks for a check, not for a replacement. A hold whose
+# holder's reviewer started a review since the hold went on waits 120 minutes
+# (a review takes that long), not --quiet-after; a due wake is said on the next
+# pass if nothing happened in between.
 #
 # Pull request lines on stdout: <number> <STATE> <detail>, except HELD below.
 #   MERGING     in the merge queue (read from the queue entry: GitHub clears the
@@ -127,7 +142,8 @@
 #               the label and ONE comment naming the failed checks, once for each
 #               head commit
 #   CONFLICT    conflicts with main, so GitHub starts no CI run: pr-refresh.sh
-#   HELD <number> conflicts with main; the holder refreshes (once per head)
+#   HELD <number> conflicts with main; the holder refreshes (head <sha7>, notify its
+#               reviewer now) (once per head)
 #   DROPPED     the merge queue removed it (failed, conflict, timeout): pr-refresh.sh
 #   STUCK       green with auto-merge on, no queue entry 20 minutes after the push:
 #               pr-refresh.sh (brings it up to date, sets auto-merge again); still
@@ -157,7 +173,8 @@
 #   ENQUEUED    an approved head went green and mergeable: gh pr merge --squash
 #               --auto --match-head-commit, then "hold" removed if it was on
 #   NOT-ENQUEUED an approval exists but the head was not enqueued (reason in the line)
-#   DRAFT-CONFLICT  draft conflicts with main after required checks passed
+#   DRAFT-CONFLICT  draft conflicts with main: the watcher refreshes it once its
+#               head has stood 180 s, or says why it does not
 #   DRAFT-RED   a draft is green but for client-contract
 #   GONE        a PR named on the command line that is not open; with
 #               --wake-on-merge, a number GitHub does not know (not found)
@@ -176,9 +193,17 @@
 # The loop and its events (#5975). One writer per repository and state directory. Each event is
 # one line, "<UTC time> <KIND> ...", appended to DIR/events as it happens (and
 # printed). At 1 MiB events rotates to events.1:
-#   WAKE <number> <reason>   labelled needs-agent now, its agent went quiet, or
-#                            a draft conflicts after required checks passed or
-#                            has a red client contract with other checks green
+#   WAKE <number> <reason>   labelled needs-agent now, its agent went quiet, a draft
+#                            conflicts with main in a way the watcher does not
+#                            refresh (why, with the head and its builder), a
+#                            draft refresh failed or could not be pushed three
+#                            times, a held head changed (notify its reviewer), or
+#                            a draft has a red client contract with other checks green
+#   REFRESH <number> <what>  information only: a conflicted draft is pending, was
+#                            refreshed (head -> new head, waiting for CI), or the
+#                            refresh was refused or discarded, and why. The first
+#                            refresh published says so: watch it, record it on
+#                            Majik-Gaming/majik#6178
 #   READY <number> <detail>  green and waiting for a reviewer; the detail names the
 #                            route and the builder's provider
 #   ENQUEUED <number> ...    the approved head was enqueued (and "hold" removed)
@@ -250,8 +275,10 @@
 # Labels and comments go through the REST API, one write a second at most.
 #
 # Files in DIR: events, wake-on-merge, state, pid (the running loop), refreshing/
-# (the marker of a running refresh), pruning (of a running prune), owed/ (writes a
-# refusal left half done) and logs/ (with rate-limit.log).
+# (the marker of a running refresh), drafting/ (one marker for each draft preparation
+# that runs: job, head, branch, main, start, child pid), jobs/ (their folders, for
+# pr-refresh.sh), pruning (of a running prune), owed/ (writes a refusal left half
+# done) and logs/ (with rate-limit.log).
 #
 # It never merges around the queue, closes or force-pushes a pull request, and never enqueues one
 # that has no recorded approval of its current head (above); only pr-refresh.sh
@@ -268,7 +295,11 @@
 # began, when the next read is allowed, when reads worked again), review-started:<pr>
 # (the review comment's creation time), reviewed:<pr> (legacy observation time), enqueued:<pr>:<sha>
 # and approval-note:<reason>:<pr>:<sha> (an approved head enqueued, or said not to be)
-# are kept for good; try:approve:<pr>:<sha> counts the failed merge calls; resume:<kind>:<pr>:<sha> takes back a try. A lost state file repeats
+# are kept for good; hseen:<pr>:<sha> (the first pass that saw a draft's head, from which
+# its 180 s run), dpend, dtry/dresume, dpub/dpubr (the tries of a draft refresh, and the
+# ones given back), draft-published:<pr>:<sha>, draft-wake and draft-excluded (said once)
+# and hhead/hclear/held-head (the head of a held pull request) are kept too;
+# try:approve:<pr>:<sha> counts the failed merge calls; resume:<kind>:<pr>:<sha> takes back a try. A lost state file repeats
 # at most one READY for a head nobody has answered (see the Reviewers paragraph).
 # Tests: tools/pr-shepherd.tests.sh (SHEPHERD_NOW, SHEPHERD_STATE, SHEPHERD_REFRESH,
 # SHEPHERD_SLEEP and SHEPHERD_ROUTES stand in for the clock, the state file,
@@ -296,6 +327,9 @@ DISK_EVERY=3600      # a prune, and a DISK wake, at most this often
 KEEP_QUIET=2592000   # first-seen and cleared timestamps for quiet timers
 EVENT_BYTES=1048576  # rotate at 1 MiB and keep one previous file
 QUIET_AFTER=45       # minutes without a commit or comment before an agent's pull request wakes
+REVIEW_QUIET=120     # minutes before the pull request of a started review wakes (the observed reviews take 40 to 100)
+DRAFT_QUIET=180      # seconds a draft's head stays as it is before the watcher refreshes it
+DRAFT_TRIES=3        # prepares (or publishes) of one head and main before its builder is told
 RESUME_MAX_AGE=3600  # the answer of a killed loop's refresh older than this is not acted on
 NEEDS_LABEL=needs-agent
 HOLD_LABEL=hold   # a person's or agent's: only removed after enqueue
@@ -447,7 +481,7 @@ state_prune() {
     local cutoff quiet tmp=$STATE.$$
     cutoff=$(($(now) - KEEP_STATE))
     quiet=$(($(now) - KEEP_QUIET))
-    awk -v cutoff="$cutoff" -v quiet="$quiet" '$1 ~ /^(track|over|open|ready|contract|draft-conflict|quiet|held|watch|review-started|reviewed|review-unknown|enqueued|approval-note|try:approve):/ || $2 + 0 >= ($1 ~ /^(needs|cleared):/ ? quiet : cutoff)' "$STATE" >"$tmp" && mv "$tmp" "$STATE"
+    awk -v cutoff="$cutoff" -v quiet="$quiet" '$1 ~ /^(track|over|open|ready|contract|draft-conflict|draft-excluded|draft-wake|draft-published|dpend|hseen|hhead|hclear|tstart|quiet|held|held-head|watch|review-started|reviewed|review-unknown|enqueued|approval-note|try:approve):/ || $2 + 0 >= ($1 ~ /^(needs|cleared):/ ? quiet : cutoff)' "$STATE" >"$tmp" && mv "$tmp" "$STATE"
 }
 
 # ---- events, processes --------------------------------------------------------
@@ -536,7 +570,7 @@ stop_loop() {
     if ! alive "$pid" pr-shepherd; then
         wait_for_prune
         local marker child
-        for marker in "$DIR"/refreshing/*; do
+        for marker in "$DIR"/refreshing/* "$DIR"/drafting/*; do
             [[ -f $marker ]] || continue
             child=$(tail -1 "$marker")
             while alive "${child%$'\r'}" pr-shepherd || alive "${child%$'\r'}" "${REFRESH##*/}"; do sleep 1; done
@@ -616,7 +650,7 @@ classify() {
     shift
     local routes=$ROUTES
     [[ $REPO == "$DEFAULT_REPO" ]] || routes=''
-    SHEPHERD_REPO="$REPO" "$PYTHON" -I - "$json" "$STATE" "$(now)" "$CI_JOBS" "$GRACE|$NOCI_AFTER|$BT_AFTER|$STUCK_AFTER|$IDLE_AFTER|$DROP_GRACE|$DROP_MAX_AGE|$RETRY_AFTER|$MAX_TRIES|$NEEDS_LABEL|$WATCH_LABEL|$UNQUEUED_AFTER|$UNMERGEABLE_AFTER|$HOLD_LABEL|$AHEAD_MAX|$((QUIET_AFTER * 60))|$REVIEW_MARKER" "$routes" "$DIR/owed" "$@" <<'PY'
+    SHEPHERD_REPO="$REPO" SHEPHERD_DRY="$DRY_RUN" "$PYTHON" -I - "$json" "$STATE" "$(now)" "$CI_JOBS" "$GRACE|$NOCI_AFTER|$BT_AFTER|$STUCK_AFTER|$IDLE_AFTER|$DROP_GRACE|$DROP_MAX_AGE|$RETRY_AFTER|$MAX_TRIES|$NEEDS_LABEL|$WATCH_LABEL|$UNQUEUED_AFTER|$UNMERGEABLE_AFTER|$HOLD_LABEL|$AHEAD_MAX|$((QUIET_AFTER * 60))|$DRAFT_QUIET|$((REVIEW_QUIET * 60))|$REVIEW_MARKER" "$routes" "$DIR/owed" "$@" <<'PY'
 import hashlib, json, os, re, sys
 from datetime import datetime, timezone
 
@@ -627,8 +661,9 @@ named = {int(a) for a in os.environ.get('SHEPHERD_NAMED', '').split()}
 now = int(now)
 (grace, noci_after, bt_after, stuck_after, idle_after, drop_grace, drop_max, retry_after, max_tries,
  needs_label, watch_label, unqueued_after, unmergeable_after, hold_label, ahead_max, quiet_after,
- review_marker) = knobs.split('|')
-unqueued_after, unmergeable_after, ahead_max, quiet_after = map(int, (unqueued_after, unmergeable_after, ahead_max, quiet_after))
+ draft_quiet, review_quiet, review_marker) = knobs.split('|')
+unqueued_after, unmergeable_after, ahead_max, quiet_after, draft_quiet, review_quiet = map(
+    int, (unqueued_after, unmergeable_after, ahead_max, quiet_after, draft_quiet, review_quiet))
 grace, noci_after, bt_after, stuck_after, idle_after, drop_grace, drop_max, retry_after, max_tries = map(
     int, (grace, noci_after, bt_after, stuck_after, idle_after, drop_grace, drop_max, retry_after, max_tries))
 US = '\x1f'
@@ -694,6 +729,12 @@ def approval_of(pr):
         approval = (match.group(1).lower(), when, valid)
     return approval
 
+def trusted_start(c):
+    login = (c.get('author') or {}).get('login')
+    return bool(login and c.get('authorAssociation') in APPROVERS and c['lastEditedAt'] is None
+                and not c['isMinimized'] and c['createdAt'] == c['updatedAt']
+                and (c['body'] or '').startswith(review_marker))
+
 def built_by(pr):
     body = pr.get('body') or ''
     said = re.search(r'(?im)^[ \t]*(?:built[ -]by:|\*\*built[ -]by:\*\*)[ \t]*(claude|codex)\b', body)
@@ -707,6 +748,10 @@ def ready(pr, number, sha, why, auto):
 
 state = {}
 over = set()
+# What the file says in the order it was written: the head each draft had when it was last
+# seen (hseen, a new line for each change of head, so that A then B then A starts again),
+# and the head each held pull request had (hhead, ended by hclear when the hold went).
+head_seen, held_head = {}, {}
 try:
     with open(state_path, encoding='utf-8') as f:
         for line in f:
@@ -718,6 +763,14 @@ try:
                     over.add(number)
                 elif kind == 'open':
                     over.discard(number)
+                elif kind == 'hseen':
+                    number, _, seen_sha = number.partition(':')
+                    head_seen[int(number)] = (seen_sha, int(when))
+                elif kind == 'hhead':
+                    number, _, seen_sha = number.partition(':')
+                    held_head[int(number)] = seen_sha
+                elif kind == 'hclear':
+                    held_head.pop(int(number), None)
 except FileNotFoundError:
     pass
 
@@ -909,6 +962,29 @@ for pr in (node for page in prs for node in page['nodes']):
     oldest = min((epoch(c['createdAt']) for c in pr['comments']['nodes']), default=None)
     review_unknown = (not reviewed and pr['comments']['pageInfo']['hasPreviousPage']
                       and not (oldest is not None and oldest < drafted_at))
+    # A start that counts as a live review for the quiet time: the same kind of comment
+    # that an approval needs (trusted author, unedited), kept when it scrolls out of sight.
+    visible_trusted = max((epoch(c['createdAt']) for c in pr['comments']['nodes'] if trusted_start(c)), default=0)
+    recorded_trusted = max(state.get('tstart:%d' % num, [0]))
+    if visible_trusted > recorded_trusted:
+        out('REC', 'tstart:%d' % num, visible_trusted)
+    trusted_at = max(visible_trusted, recorded_trusted)
+    hold_on = hold_label in labels
+    # A draft's head is watched from the first pass that sees it, clean or not: the
+    # time it has stood still is what lets the watcher refresh it (#6178).
+    first_seen = now
+    if pr['isDraft']:
+        seen = head_seen.get(num)
+        if seen is None or seen[0] != sha:
+            out('REC', 'hseen:%d:%s' % (num, sha))
+        else:
+            first_seen = seen[1]
+    # The head a held pull request had when it was last seen, for a push that follows.
+    held_before = held_head.get(num) if hold_on else None
+    if hold_on and held_before != sha:
+        out('REC', 'hhead:%d:%s' % (num, sha))
+    elif not hold_on and num in held_head:
+        out('REC', 'hclear:%d' % num)
     if loop and not held and needs_label not in labels and not pr['isDraft'] and (
             queue is None or queue['state'] == 'UNMERGEABLE'):
         out('LIVE', num, sha)
@@ -1042,12 +1118,67 @@ for pr in (node for page in prs for node in page['nodes']):
         if not held and not pr['isDraft'] and (managed or removed_before) and needs_label not in labels:
             continue
 
+    # A held pull request, draft or not, is its holder's (#6178): a conflict is reported
+    # at once, before any quiet timer, and a push to its head is told to the reviewer.
+    if hold_on:
+        if conflicting:
+            key = 'held:%d:%s' % (num, sha)
+            if key not in state:
+                out('REC', key)
+                out('PR', num, 'HELD', 'conflicts with main; the holder refreshes (head %s, notify its reviewer now)' % short(sha),
+                    'none', sha, '', '0')
+            if pr['isDraft']:
+                continue
+        elif held_before and held_before != sha and 'held-head:%d:%s' % (num, sha) not in state:
+            why = 'held head changed %s -> %s, notify reviewer and review again' % (short(held_before), short(sha))
+            out('PR', num, 'WAITING', why, 'wake:held-head', sha, why, '0')
+
     draft_verdict = head_verdict(commit, sha) if pr['isDraft'] else ''
-    if conflicting and draft_verdict:
-        if 'draft-conflict:%d:%s' % (num, sha) not in state:
-            why = 'draft conflicts with main after required checks passed: ask its builder to refresh (%s)' % short(sha)
-            out('PR', num, 'DRAFT-CONFLICT', why, 'wake:draft-conflict', sha, why, '1' if auto else '0')
-        continue
+    if pr['isDraft']:
+        branch, base_oid = pr.get('headRefName') or '', pr.get('baseRefOid') or ''
+        def refusal():
+            # Why the watcher must not touch this draft: the answer is said once, for a conflict.
+            if os.environ['SHEPHERD_REPO'] != 'Majik-Gaming/majik':
+                return 'not the engine repository'
+            if pr['isCrossRepository']:
+                return 'from a fork'
+            if pr['baseRefName'] != 'main':
+                return 'not based on main'
+            if (not re.fullmatch(r'[A-Za-z0-9._/-]{1,200}', branch) or branch[0] in '-/.' or '//' in branch
+                    or '..' in branch or branch.endswith(('/', '.', '.lock'))):
+                return 'its branch name is not one the refresh pushes to'
+            if not re.fullmatch(r'[0-9a-f]{40}', sha) or not re.fullmatch(r'[0-9a-f]{40}', base_oid):
+                return 'its head or the main commit is unknown'
+            if pr['labels']['pageInfo']['hasNextPage']:
+                return 'its labels were not all read'
+            if auto:
+                return 'auto-merge is set'
+            if queue is not None:
+                return 'it has a merge queue entry'
+            if reviewed:
+                return 'a review is live'
+            if review_unknown:
+                return 'its older comments might hold a review start'
+            return ''
+        # What the shell needs of every draft: its head, branch, main commit, whether the
+        # refresh may go on (go: the head stood 180 s; wait; no, and why) and when the head was
+        # first seen. A draft that is not here, or no, loses the preparation made for it.
+        if not conflicting or hold_on or needs_label in labels:
+            out('DRAFT', num, sha, branch, base_oid, 'no',
+                'held' if hold_on else 'needs-agent' if needs_label in labels else 'unknown' if mergeability_unknown else 'mergeable')
+        else:
+            why = refusal()
+            if why:
+                out('DRAFT', num, sha, branch, base_oid, 'no', why)
+                if 'draft-excluded:%d:%s' % (num, sha) not in state:
+                    text = 'draft conflicts with main and the watcher does not refresh it (%s): its builder resolves (head %s, built by %s)' % (
+                        why, short(sha), built_by(pr))
+                    out('PR', num, 'DRAFT-CONFLICT', text, 'wake:draft-excluded', sha, text, '0')
+            else:
+                out('DRAFT', num, sha, branch, base_oid, 'go' if now - first_seen >= draft_quiet else 'wait', built_by(pr), str(first_seen))
+                out('PR', num, 'DRAFT-CONFLICT', '(conflicts with main; the watcher refreshes it once its head has stood %d s)' % draft_quiet,
+                    'none', sha, '', '0')
+            continue
 
     # Time both agent labels before deciding whether to act on the pull request;
     # and a draft that is red or in conflict, which is its builder's (#203).
@@ -1067,8 +1198,23 @@ for pr in (node for page in prs for node in page['nodes']):
         if not timing:
             since = now
             out('REC', needs_key)
-        idle = now - max([since] + [epoch(c['updatedAt']) for c in pr['comments']['nodes']])
-        if idle >= quiet_after and 'quiet:%d:%s' % (num, sha) not in state:
+        # A review that started while this was held is activity of its own, and takes longer
+        # than a stalled agent does: 120 minutes, never less than --quiet-after.
+        live, wait = 0, quiet_after
+        if agent_label == hold_label and not (approval and valid_record and approved_sha == sha.lower()):
+            held_since = max((epoch(h['createdAt']) for h in pr['labelled']['nodes'] if h['label']['name'] == hold_label), default=0)
+            if trusted_at and trusted_at >= held_since:
+                live, wait = trusted_at, max(quiet_after, review_quiet)
+        last_activity = max([since, live] + [epoch(c['updatedAt']) for c in pr['comments']['nodes']])
+        idle = now - last_activity
+        if idle >= wait and 'quiet:%d:%s' % (num, sha) not in state:
+            if agent_label == hold_label and os.environ.get('SHEPHERD_DRY') != '1':
+                # A wake that is due is said on the next pass if it is still due: a review
+                # start posted since this snapshot was read cancels it.
+                due_key = 'quiet-due:%d:%s' % (num, sha)
+                if max(state.get(due_key, [0])) <= last_activity:
+                    out('REC', due_key)
+                    continue
             reason = '%s, no activity for %d min' % (agent_label, idle // 60)
             word = 'DRAFT-RED' if red_draft else 'NEEDS-AGENT'
             out('PR', num, word, reason + ' (no new commit or comment: check its agent, which may still be at work)',
@@ -1096,10 +1242,6 @@ for pr in (node for page in prs for node in page['nodes']):
         continue
 
     if held:
-        key = 'held:%d:%s' % (num, sha)
-        if conflicting and key not in state:
-            out('REC', key)
-            out('PR', num, 'HELD', 'conflicts with main; the holder refreshes', 'none', sha, '', '0')
         continue
 
     if verdict in ('ready', 'contract') and '%s:%d:%s' % (verdict, num, sha) not in state:
@@ -1761,6 +1903,307 @@ resume_refreshes() {
     done
 }
 
+
+# ---- drafts: the watcher brings a conflicted draft up to date (#6178) -------------------
+
+# A draft that conflicts with main and is the watcher's (classify: DRAFT go) is merged
+# with main in two steps by pr-refresh.sh, so that the poll never waits for a build:
+# --prepare in a child process of its own, one at a time, and --publish on a later pass
+# that has read the draft again. DIR/drafting/<PR> is the marker of a job (job name,
+# head, branch, main commit, start time, then the child's process id); the result is
+# DIR/jobs/<job>/result. Nothing is written to GitHub, and a draft is never marked
+# ready, labelled, enqueued or force-pushed.
+
+# clip <text> — one line, no control character, cut short.
+clip() { local t=${1//[[:cntrl:]]/?}; printf '%s' "${t:0:${2:-300}}"; }
+
+# draft_say <PR> <text> — a REFRESH line: informational, nothing for the session to do.
+draft_say() {
+    if [[ $MODE == loop ]]; then emit REFRESH "$1" "$2"; else echo "REFRESH $1 $2"; fi
+}
+
+# draft_wake <PR> <head> <text> — the builder is woken once for each head (state:
+# draft-wake:<PR>:<head>, which survives a restart); never a label or a comment.
+draft_wake() {
+    local pr=$1 sha=$2 text=$3
+    grep -qF "draft-wake:$pr:$sha " "$STATE" 2>/dev/null && return 0
+    state_put "draft-wake:$pr:$sha"
+    WOKEN+=("$pr ($text)")
+    if [[ $MODE == loop ]]; then emit WAKE "$pr" "$text"; fi
+}
+
+# first_publish_note — said until a refresh of a draft was pushed once: nothing has
+# gone through the publish guard to GitHub before.
+first_publish_note() {
+    grep -q '^draft-published:' "$STATE" 2>/dev/null ||
+        printf ' (the first refresh through the publish guard: watch it, record the outcome on Majik-Gaming/majik#6178)'
+}
+
+# draft_tries <PR> <head> <main> — "<count> <time of the last>" of the prepares of that pair,
+# less the ones that were interrupted.
+draft_tries() {
+    awk -v t="dtry:$1:$2:$3" -v r="dresume:$1:$2:$3" '$1 == t { n++; if ($2 > last) last = $2 } $1 == r { n-- }
+        END { if (n < 0) n = 0; print n + 0, last + 0 }' "$STATE" 2>/dev/null || echo "0 0"
+}
+
+# drop_job <job> — --discard, which removes the ref, the result and any worktree.
+drop_job() {
+    "$REFRESH" --jobs-dir "$DIR/jobs" --discard "$1" >/dev/null 2>>"$LOGS/draft-discard.log" </dev/null || true
+}
+
+# read_job_result <file> — JR_<key> from the result of a job; 1 unless it holds every key once.
+read_job_result() {
+    local line key value seen=' ' count=0
+    JR_version='' JR_job='' JR_pr='' JR_branch='' JR_head='' JR_main='' JR_time='' JR_outcome='' JR_kind='' JR_reason='' JR_candidate='' JR_files='' JR_what=''
+    [[ -f $1 ]] || return 1
+    while IFS= read -r line || [[ -n $line ]]; do
+        line=${line%$'\r'}
+        [[ $line == *$'\t'* ]] || return 1
+        key=${line%%$'\t'*} value=${line#*$'\t'}
+        [[ -n $value && $seen != *" $key "* ]] || return 1
+        seen+="$key "
+        count=$((count + 1))
+        case $key in
+            version | job | pr | branch | head | main | time | outcome | kind | reason | candidate | files | what) printf -v "JR_$key" '%s' "$value" ;;
+            *) return 1 ;;
+        esac
+    done <"$1"
+    ((count == 13)) && [[ $JR_version == 1 ]]
+}
+
+# draft_marker <marker> — sets D_PR D_JOB D_SHA D_BRANCH D_BASE D_STARTED D_CHILD.
+draft_marker() {
+    D_PR=${1##*/} D_JOB='' D_SHA='' D_BRANCH='' D_BASE='' D_STARTED='' D_CHILD=''
+    { read -r D_JOB; read -r D_SHA; read -r D_BRANCH; read -r D_BASE; read -r D_STARTED; read -r D_CHILD; } <"$1"
+    D_CHILD=${D_CHILD%$'\r'}
+}
+
+draft_child_alive() { alive "$1" pr-shepherd || alive "$1" "${REFRESH##*/}"; }
+
+# draft_still <PR> <head> <branch> — whether the pass that has just read GitHub still has
+# that draft conflicting, with that head and branch, as the watcher's to refresh (it
+# may have waited a long time, or still be within its 180 s). Sets D_NOW_BASE.
+draft_still() {
+    local record=${DRAFTS[$1]-} sha branch base status
+    D_NOW_BASE=''
+    [[ -n $record ]] || return 1
+    IFS=$'\x1f' read -r sha branch base status _ <<<"$record"
+    [[ $sha == "$2" && $branch == "$3" && ( $status == go || $status == wait ) ]] || return 1
+    D_NOW_BASE=$base
+}
+
+# draft_finish <marker> — a job whose child has ended: act on its result. 0, or 4 when
+# GitHub refused the push.
+draft_finish() {
+    local marker=$1 pr job sha branch base out line word detail tmp cand what tries last builder
+    draft_marker "$marker"
+    pr=$D_PR job=$D_JOB sha=$D_SHA branch=$D_BRANCH base=$D_BASE
+    tmp=$LOGS/draft-$pr
+    local result=$DIR/jobs/$job/result
+    # An unreadable result, or none (the child was killed): nothing to publish, and the
+    # try is given back.
+    if ! read_job_result "$result" || [[ $JR_job != "$job" || $JR_pr != "$pr" || $JR_branch != "$branch" || $JR_head != "$sha" || $JR_main != "$base" ]]; then
+        state_put "dresume:$pr:$sha:$base"
+        drop_job "$job"
+        rm -f "$marker"
+        draft_say "$pr" "draft refresh discarded: the preparation ended without a usable result (head ${sha:0:7})"
+        return 0
+    fi
+    case $JR_outcome in
+        prepared)
+            if ! draft_still "$pr" "$sha" "$branch"; then
+                drop_job "$job"
+                rm -f "$marker"
+                draft_say "$pr" "draft refresh discarded: the draft changed while it was prepared (head ${sha:0:7}, main ${base:0:7})"
+                return 0
+            fi
+            # The pushes of this head so far, less the ones GitHub refused outright.
+            read -r tries last <<<"$(awk -v t="dpub:$pr:$sha" -v r="dpubr:$pr:$sha" '$1 == t { n++; if ($2 > last) last = $2 } $1 == r { n-- }
+                END { if (n < 0) n = 0; print n + 0, last + 0 }' "$STATE" 2>/dev/null)"
+            if ((tries >= DRAFT_TRIES)); then
+                drop_job "$job"
+                rm -f "$marker"
+                draft_wake "$pr" "$sha" "draft refresh could not be pushed $tries times (head ${sha:0:7}): its builder refreshes it"
+                return 0
+            fi
+            ((tries == 0 || $(now) - last >= RETRY_AFTER)) || return 0
+            state_put "dpub:$pr:$sha"
+            out=$(TMPDIR=$tmp "$REFRESH" --jobs-dir "$DIR/jobs" --publish "$job" "$pr" "$branch" "$sha" "$D_NOW_BASE" 2>"$tmp.publish.log" </dev/null)
+            out=${out//$'\r'/}
+            if refused publish github 0 - - "$tmp.publish.log" "$tmp/pr-refresh-logs"/*.log; then
+                # Kept as it is, published on the pass after the pause: the try is given back.
+                state_put "dpubr:$pr:$sha"
+                return 4
+            fi
+            line=$(grep -E "^(REFRESHED|REGENERATED|SKIPPED|NEEDS-AGENT) $pr( |\$)" <<<"$out" | head -1)
+            word=${line%% *}
+            detail=${line#"$word $pr"}
+            detail=$(clip "${detail# }")
+            case $word in
+                REFRESHED | REGENERATED)
+                    cand=${detail#*published }
+                    cand=${cand%%[ )]*}
+                    local note
+                    note=$(first_publish_note)
+                    state_put "draft-published:$pr:$sha"
+                    draft_say "$pr" "draft refreshed ${sha:0:7} -> ${cand:0:7}, waiting for CI$note"
+                    drop_job "$job"
+                    rm -f "$marker"
+                    ;;
+                SKIPPED)
+                    if [[ $detail == *"push refused"* ]]; then
+                        # The candidate is kept; the next pass (RETRY_AFTER later) pushes it again.
+                        draft_say "$pr" "draft refresh refused: the push was refused, tried again in $((RETRY_AFTER / 60)) min (head ${sha:0:7}, try $((tries + 1)) of $DRAFT_TRIES)$(first_publish_note)"
+                    else
+                        drop_job "$job"
+                        rm -f "$marker"
+                        draft_say "$pr" "draft refresh refused: $detail$(first_publish_note)"
+                    fi
+                    ;;
+                *)
+                    drop_job "$job"
+                    rm -f "$marker"
+                    draft_say "$pr" "draft refresh discarded: pr-refresh did not publish it (${line:-no answer})"
+                    ;;
+            esac
+            ;;
+        conflict)
+            drop_job "$job"
+            rm -f "$marker"
+            if ! draft_still "$pr" "$sha" "$branch"; then
+                draft_say "$pr" "draft refresh discarded: the draft changed while its conflict was checked (head ${sha:0:7})"
+                return 0
+            fi
+            what=$(clip "$JR_what")
+            if [[ $JR_reason == source || $JR_reason == rows || $JR_reason == unresolved ]]; then
+                IFS=$'\x1f' read -r _ _ _ _ builder _ <<<"${DRAFTS[$pr]}"
+                draft_wake "$pr" "$sha" "draft conflicts with main in $what: its builder resolves (head ${sha:0:7}, built by $builder)"
+            else
+                draft_wake "$pr" "$sha" "draft regeneration failed or cannot be done by the watcher ($JR_reason: $what), its builder investigates (head ${sha:0:7})"
+            fi
+            ;;
+        current)
+            # GitHub says it conflicts and git says it holds main: the next read settles it.
+            drop_job "$job"
+            rm -f "$marker"
+            draft_say "$pr" "draft refresh discarded: the branch already holds main (head ${sha:0:7})"
+            ;;
+        *)
+            # failed or stale: a transient failure is tried again, a few times.
+            drop_job "$job"
+            rm -f "$marker"
+            if refused prepare github 0 - - "$tmp.log" "$tmp/pr-refresh-logs"/*.log; then
+                state_put "dresume:$pr:$sha:$base"
+                return 4
+            fi
+            what=$(clip "$JR_what")
+            read -r tries last <<<"$(draft_tries "$pr" "$sha" "$base")"
+            if ((tries >= DRAFT_TRIES)); then
+                draft_wake "$pr" "$sha" "draft refresh failed $tries times ($what): its builder refreshes it (head ${sha:0:7})"
+            else
+                draft_say "$pr" "draft refresh discarded: $JR_outcome ($what), tried again later (head ${sha:0:7}, try $tries of $DRAFT_TRIES)"
+            fi
+            ;;
+    esac
+    return 0
+}
+
+# draft_start <PR> — the one preparation this pass starts.
+draft_start() {
+    local pr=$1 sha branch base _status builder first job marker=$DIR/drafting/$1 child
+    IFS=$'\x1f' read -r sha branch base _status builder first <<<"${DRAFTS[$pr]}"
+    job="d$pr-${sha:0:7}-${base:0:7}-$(now)"
+    state_put "dtry:$pr:$sha:$base"
+    printf '%s\n' "$job" "$sha" "$branch" "$base" "$(now)" >"$marker"
+    : >"$LOGS/draft-$pr.out"
+    local prep_tmp=$LOGS/draft-$pr
+    mkdir -p "$prep_tmp" "$DIR/jobs" || return 1
+    rm -f "$prep_tmp/pr-refresh-logs/"*.log
+    TMPDIR="$prep_tmp" run_recorded "$marker" "$REFRESH" --jobs-dir "$DIR/jobs" --prepare "$job" "$pr" "$branch" "$sha" "$base" \
+        >"$LOGS/draft-$pr.out" 2>"$LOGS/draft-$pr.log" </dev/null &
+    child=$!
+    echo "$child" >>"$marker"
+    # A loop goes on polling while the child works; --once has nothing to poll for.
+    if [[ $MODE != loop ]]; then await "$child" || true; fi
+}
+
+# drafts_step — after both reads of a pass worked: finish the job that ended, and start at
+# most one. Sets nothing for the caller but the events; 4 when GitHub refused a git call.
+drafts_step() {
+    local number sha branch base status reason first marker job code=0 pair tries last in_flight=0
+    local scoped=0
+    ((${#TARGETS[@]} + ${#NAMED[@]} == 0)) || scoped=1
+    # The conflicts that are about to be dealt with, said once for each head and main.
+    for number in $(printf '%s\n' "${!DRAFTS[@]}" | sort -n); do
+        IFS=$'\x1f' read -r sha branch base status reason first <<<"${DRAFTS[$number]}"
+        [[ $status == go || $status == wait ]] || continue
+        pair="dpend:$number:$sha:$base"
+        if ! grep -qF "$pair " "$STATE" 2>/dev/null; then
+            [[ $DRY_RUN == 1 ]] || state_put "$pair"
+            if [[ $MODE == loop ]]; then emit_once "$pair" REFRESH "$number" "draft conflicts with main, pending ${sha:0:7} on ${base:0:7}"; fi
+        fi
+    done
+    [[ $DRY_RUN == 0 ]] || return 0
+    for marker in "$DIR"/drafting/*; do
+        [[ -f $marker ]] || continue
+        draft_marker "$marker"
+        in_flight=1
+        # What was named on the command line scopes the pass: other jobs are left alone.
+        if ((scoped)); then
+            local named=0 t
+            for t in "${TARGETS[@]}" "${NAMED[@]}"; do [[ $t != "$D_PR" ]] || named=1; done
+            ((named)) || continue
+        fi
+        if draft_child_alive "$D_CHILD"; then continue; fi
+        ((STOP == 0)) || return 0
+        draft_finish "$marker" || { code=$?; ((code == 4)) && return 4; }
+        [[ -f $marker ]] || in_flight=0
+    done
+    # A job folder nothing records (a pass that was killed between the two) is dropped.
+    for job in "$DIR"/jobs/*; do
+        [[ -d $job ]] || continue
+        local owned=0
+        for marker in "$DIR"/drafting/*; do
+            [[ -f $marker ]] || continue
+            draft_marker "$marker"
+            [[ $D_JOB != "${job##*/}" ]] || owned=1
+        done
+        ((owned)) || drop_job "${job##*/}"
+    done
+    ((STOP == 0 && !in_flight)) || return 0
+    # Oldest head first (the one that has stood longest), by number among equals.
+    local best='' best_first=0
+    for number in $(printf '%s\n' "${!DRAFTS[@]}" | sort -n); do
+        IFS=$'\x1f' read -r sha branch base status reason first <<<"${DRAFTS[$number]}"
+        [[ $status == go ]] || continue
+        if ((scoped)); then
+            local listed=0 t
+            for t in "${TARGETS[@]}" "${NAMED[@]}"; do [[ $t != "$number" ]] || listed=1; done
+            ((listed)) || continue
+        fi
+        grep -qF "draft-wake:$number:$sha " "$STATE" 2>/dev/null && continue
+        # A head that was refreshed is not refreshed again: the new head is judged on its own.
+        grep -qF "draft-published:$number:$sha " "$STATE" 2>/dev/null && continue
+        read -r tries last <<<"$(draft_tries "$number" "$sha" "$base")"
+        ((tries < DRAFT_TRIES)) || continue
+        ((tries == 0 || $(now) - last >= RETRY_AFTER)) || continue
+        if [[ -z $best ]] || ((first < best_first || (first == best_first && number < best))); then best=$number best_first=$first; fi
+    done
+    [[ -z $best ]] || draft_start "$best"
+    return 0
+}
+
+# drafts_drain — on the way out: wait for the preparation that is running, whose result
+# stays for the next loop (nothing is published on the way out).
+drafts_drain() {
+    local marker
+    for marker in "$DIR"/drafting/*; do
+        [[ -f $marker ]] || continue
+        draft_marker "$marker"
+        while draft_child_alive "$D_CHILD"; do sleep 1; done
+    done
+}
+
 # ---- one pass ---------------------------------------------------------------------
 
 # enqueue_pr <PR> <head sha> <hold|free> — an approved, green, mergeable head (#220):
@@ -1885,7 +2328,7 @@ pass() {
               pageInfo { hasNextPage endCursor }
               nodes {
                 number title body headRefOid isDraft mergeable mergeStateStatus updatedAt
-                baseRefName isCrossRepository isMergeQueueEnabled
+                baseRefName baseRefOid headRefName isCrossRepository isMergeQueueEnabled
                 files(first: 100) { pageInfo { hasNextPage } nodes { path changeType } }
                 labels(first: 30) { pageInfo { hasNextPage } nodes { name } }
                 autoMergeRequest { enabledAt }
@@ -1943,6 +2386,7 @@ pass() {
     # is written: a failed lookup ends the pass, and a label added by it would
     # never reach WAKE.
     local absent=() found=''
+    DRAFTS=()
     while IFS=$us read -r tag number STATE_WORD detail action sha why auto; do
         # Save tracking before a refusal can interrupt the pass. A PR may
         # merge while its first hold removal is still outstanding.
@@ -1952,6 +2396,9 @@ pass() {
         elif [[ $tag == SNAP ]]; then
             snapshots[$number-hold]=$STATE_WORD
             snapshots[$number-comment]=$detail
+        elif [[ $tag == DRAFT ]]; then
+            # head, branch, main commit, status (go, wait or no), the builder (or why not), first seen
+            DRAFTS[$number]="$STATE_WORD$us$detail$us$action$us$sha$us$why$us$auto"
         fi
         [[ $tag != PR || $auto != named ]] || absent+=("$number")
     done <<<"$plan"
@@ -1980,6 +2427,8 @@ pass() {
         done <<<"$plan"
         resume_refreshes apply || return $?
     fi
+    # Both reads worked: the conflicted drafts are dealt with before the slow refreshes below.
+    drafts_step || return $?
 
     # A loop says these at once: a refresh below can take a long time.
     if [[ $MODE == loop ]]; then
@@ -2228,7 +2677,7 @@ main() {
         [[ ! -f $PWD/tools/prune-worktrees.mjs ]] || DISK_ROOT=$PWD
     fi
     LOGS=$DIR/logs
-    mkdir -p "$LOGS" "$DIR/refreshing" "$DIR/owed" || { echo "pr-shepherd: cannot write $DIR" >&2; exit 3; }
+    mkdir -p "$LOGS" "$DIR/refreshing" "$DIR/drafting" "$DIR/owed" || { echo "pr-shepherd: cannot write $DIR" >&2; exit 3; }
     EVENTS=$DIR/events
     STATE=${SHEPHERD_STATE:-$DIR/state}
     JSON=$(mktemp "$DIR/answer.XXXXXX") || exit 3
@@ -2236,7 +2685,7 @@ main() {
     RESP=$(mktemp "$DIR/response.XXXXXX") || { rm -f "$JSON" "$ERR"; exit 3; }
     FOUND=$(mktemp "$DIR/lookup.XXXXXX") || { rm -f "$JSON" "$ERR" "$RESP"; exit 3; }
     INTERVAL=$interval
-    declare -gA LAST=() SENT=()
+    declare -gA LAST=() SENT=() DRAFTS=()
     trap cleanup EXIT
     trap 'STOP=1' INT TERM
     if [[ $DRY_RUN == 0 ]]; then
@@ -2327,6 +2776,8 @@ main() {
         fi
         nap "$interval"
     done
+    # A preparation that is running finishes first (its result stays for the next loop).
+    [[ $DRY_RUN == 1 ]] || drafts_drain
     exit 130
 }
 
