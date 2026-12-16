@@ -37,6 +37,11 @@ public static class DeckCardShellBuilder
     {
         ArgumentNullException.ThrowIfNull(entity);
 
+        // A reversible printing ("Island // Island", layout reversible_card) is a row of the pool but no
+        // card: it carries no characteristics, and its faces are the one card's faces printed twice. The
+        // seed links it to the ordinary row of its Oracle card (CardSeed.ToEntities), and a game builds
+        // that card, whatever zone it is built for (#4469). One rule for every printing, never per name.
+        entity = entity.CanonicalRow ?? entity;
         var print = entity.Print;
         // The combined shell name remains the legacy factory's lookup key. Its physical
         // definition already has the individual faces, including on a replacement object.
