@@ -40,6 +40,8 @@ Majik.Core/Definitions/Frames/ActivatedAbilityDef.cs	Majik.Core.Api.Tests	class	
 Majik.Core/CardData/OracleActivatedAbilityBinder.cs	Majik.Core.Api.Tests	class	Families.ActivatedLootProofTests	-	#6312: independent games for text-bound loot frames
 Majik.Core/Definitions/Frames/ActivatedAbilityDef.cs	Majik.Core.Api.Tests	class	DoneRecords.ConstructedActivationTests	-	#6312: deliberate differences in the activation's live fields
 Majik.Core/CardData/ConstructionAudit.cs	Majik.Core.Api.Tests	class	DoneRecords.ConstructedActivationTests	-	#6312: discarded or replaced JSON effects cannot use the old evidence
+Majik.Core.Api.Tests/DoneRecords/ConstructedLines.cs	Majik.Core.Api.Tests	class	DoneRecords.ConstructedActivationTests	-	#6312: the matcher's deliberate failures
+Majik.Core.Api.Tests/DeckValidation/InstalledActivation.cs	Majik.Core.Api.Tests	class	DoneRecords.ConstructedActivationTests	-	#6312: the matcher's deliberate failures
 @always	Majik.Bot.Tests	class	Decks.SemanticImplementationAuditUnitTests	0.175	source/inventory
 @always	Majik.Bot.Tests	class	FullGameGate.GateAllowListPolicyTests	0.12	source/inventory
 @always	Majik.Bot.Tests	class	FullGameGate.NoChangeAllowListShapeTests	0.076	source/inventory

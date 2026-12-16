@@ -15,7 +15,7 @@ What proves a printed line and a card, and the generated tables that record it. 
 
 ### Constructed activation verification (#6312)
 
-The required catalog guard builds the union of cards with complete embedded or freshly derived records into a player's library. It joins each printed activation with a whole-line family definition to one retained activation on the same card and face, in its printed section. It checks the installed effect, ordered costs, timing, zone and targets. An identical line needs a separate installation. For supported JSON activations, the interpreter records the exact effect it materialized in the verification flow. The independent game proofs still run, and deck eligibility continues to read the existing records.
+The required catalog guard builds the union of cards with complete embedded or freshly derived records into a player's library. It joins each printed activation with a whole-line family definition to one retained activation on the same card and face, in its printed section. It checks the installed effect, ordered costs, timing, zone and targets. An identical line needs a separate installation. The guard also counts the activated lines whose proof has no typed operation to compare, and fails on such a proof that its list does not name, so a family cannot leave the comparison unseen. Mana and loyalty abilities, other lines and extra abilities are outside it (#6069, #6317 to #6321). For supported JSON activations, the interpreter records the exact effect it materialized in the verification flow. The independent game proofs still run, and deck eligibility continues to read the existing records.
 
 ### Whole-line family proofs (L10, #5380)
 

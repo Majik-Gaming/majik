@@ -27,7 +27,8 @@ internal static class ConstructedLines
             : ConstructionAudit.Current?.RouteOf(card) ?? "unobserved build";
 
     internal static IReadOnlyList<string> Check(CardEntity row, Card card, CardRecord record,
-        IReadOnlyList<ActivatedAbility>? retained = null, CardEntity? canonical = null, Action<int>? count = null)
+        IReadOnlyList<ActivatedAbility>? retained = null, CardEntity? canonical = null,
+        Action<PrintedLine, CardRecordLine, int>? compared = null)
     {
         var problems = new List<string>();
         var lines = PrintedLines.Of(row);
@@ -43,7 +44,6 @@ internal static class ConstructedLines
         Dictionary<ActivationSlot, Queue<ActivatedAbility>>? installed = null;
         Dictionary<(WholeLineFamily Family, string Text, LineSection Section, string Citation), ClaimProjection>? projections = null;
         var paragraphs = new int[row.Faces.Count + 1];
-        var checkedActivations = 0;
         for (var position = 0; position < lines.Count; position++)
         {
             var line = lines[position];
@@ -94,15 +94,14 @@ internal static class ConstructedLines
                     for (var i = 0; i < activations.Length; i++)
                     {
                         var expected = activations[i];
-                        checkedActivations++;
                         if (Match(installed, face, paragraph, line.Section, expected) is { } difference)
                             Report(line, citation, $"activation {i + 1}: {difference}; expected {expected}");
                     }
                 }
                 if (!matched) Report(line, citation, "citation does not read this printed occurrence");
             }
+            compared?.Invoke(line, claim, proved?.Count ?? 0);
         }
-        count?.Invoke(checkedActivations);
         return problems;
 
         void Report(PrintedLine line, string citation, string detail) =>

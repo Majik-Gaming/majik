@@ -106,13 +106,15 @@ public sealed class ConstructedActivationTests
     [InlineData("target")]
     [InlineData("target count")]
     [InlineData("target link")]
+    [InlineData("target pool")]
+    [InlineData("keyword")]
     [InlineData("quantity")]
     [InlineData("order")]
     public void StaleDefinitionAndLabelCannotProveChangedLiveFields(string field)
     {
         var name = field switch
         {
-            "target" or "target count" or "target link" => "Grixis Battlemage",
+            "target" or "target count" or "target link" or "target pool" => "Grixis Battlemage",
             "quantity" or "order" or "bearer" or "cost kind" or "cost order" => "Grixis Battlemage",
             _ => "Death-Hood Cobra",
         };
@@ -142,13 +144,15 @@ public sealed class ConstructedActivationTests
                     "target" => [TargetRequest.For(TargetSpec.AnyTarget())],
                     "target count" => [requests[0] with { MaxTargets = 2 }],
                     "target link" => [requests[0] with { DistinctFromRequest = 0 }],
+                    "target pool" => [requests[0] with { LegalCandidates = [card], BringsItsPool = true }],
                     _ => null,
                 },
                 effects: steps is null ? null : [new ActivatedAbilityDef.BoundEffect(new EffectDef.Sequence(new Seq<EffectDef>(steps)), card, "same label")],
                 sorcery: field == "speed" ? !original.IsSorcerySpeed : null,
                 gate: field == "gate",
                 limit: field == "limit" ? !original.OnceEachTurn : null,
-                zone: field == "zone" ? ZoneType.Hand : null);
+                zone: field == "zone" ? ZoneType.Hand : null,
+                keyword: field == "keyword" ? "Equip" : null);
             AssertFailure(row, card, record, record.Lines[index + 1], installed);
         });
     }
@@ -280,7 +284,7 @@ public sealed class ConstructedActivationTests
     private static ActivatedAbility Copy(Card card, ActivatedAbility original,
         string? label = null, IReadOnlyList<ICost>? costs = null, IReadOnlyList<IEffect>? effects = null,
         IReadOnlyList<TargetRequest>? requests = null, bool? sorcery = null, bool gate = false,
-        bool? limit = null, ZoneType? zone = null) =>
+        bool? limit = null, ZoneType? zone = null, string? keyword = null) =>
         new(card, original.Controller, costs: costs ?? original.Costs, effects: effects ?? original.Effects,
             targetRequests: requests ?? original.TargetRequests,
             canActivateCheckCtx: gate ? static _ => true : original.CanActivateCheckCtx,
@@ -290,7 +294,7 @@ public sealed class ConstructedActivationTests
             Label = label ?? original.Label,
             OnceEachTurn = limit ?? original.OnceEachTurn,
             ActivatedFrom = zone ?? original.ActivatedFrom,
-            KeywordName = original.KeywordName,
+            KeywordName = keyword ?? original.KeywordName,
         };
 
     private static void AssertFailure(CardEntity row, Card card, CardRecord record, CardRecordLine line,

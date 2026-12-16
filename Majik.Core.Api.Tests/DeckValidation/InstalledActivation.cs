@@ -3,6 +3,7 @@ using Majik.Core.CardData;
 using Majik.Core.Cards;
 using Majik.Core.Costs;
 using Majik.Core.Definitions;
+using Majik.Core.Keywords;
 using Majik.Core.Players.Agents;
 using Majik.Core.Targeting;
 using ManaCost = Majik.Core.ValueObjects.ManaCost;
@@ -35,8 +36,8 @@ internal static class InstalledActivation
             || live.CanActivateCheckCtx != expected.Timing.Gate || live.CanActivateCheck is not null || live.MinimumX != 0)
             return "the activation window differs";
         if (live.OnceEachTurn != (expected.Timing.OnceEachTurn || expected.Boast)
-            || live.IsBoast != expected.Boast || live.TimesEachTurn is not null)
-            return "the turn limit or boast condition differs";
+            || live.KeywordName != (expected.Boast ? BoastAbility.Keyword : null) || live.TimesEachTurn is not null)
+            return "the turn limit or keyword condition differs";
         if (live.ActivatedFrom != expected.ActivatedFrom || live.AlsoActivatedFrom is not null)
             return "the activation zone differs";
 
@@ -50,14 +51,12 @@ internal static class InstalledActivation
             return "the target request count or damage allocation differs";
         for (var i = 0; i < live.TargetRequests.Count; i++)
         {
-            var spec = expected.Targets[i];
-            var request = live.TargetRequests[i];
-            // The JSON selector is executable. Its original request is the one
-            // the interpreter emitted for the typed target in the audit.
-            var expectedSpec = json is null ? spec : json.Requests[i].Spec;
-            if (request.Spec != expectedSpec || request.ModeIndex is not null
-                || request.PrintedMinTargets is { } min && min != spec.Min)
-                return $"target {i + 1} expected {expectedSpec}, installed {request.Spec}";
+            // The whole request, so no field of it can narrow the choice unseen. The
+            // JSON selector is executable: its request is the one the interpreter
+            // emitted for the typed target in the audit.
+            var request = json is null ? TargetRequest.For(expected.Targets[i], expected.Effect.Intent) : json.Requests[i];
+            if (live.TargetRequests[i] != request)
+                return $"target {i + 1} expected {request}, installed {live.TargetRequests[i]}";
         }
         return null;
     }
