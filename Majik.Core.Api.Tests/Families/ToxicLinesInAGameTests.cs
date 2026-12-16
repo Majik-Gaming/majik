@@ -27,7 +27,7 @@ public sealed partial class ToxicLinesInAGameTests
     private static WholeLineFamily Family => FamilyRegistry.LineFamily("toxic");
 
     // The number each card prints, typed from the card and not from the reader.
-    private static readonly (string Card, int Toxic)[] Admissions =
+    private static readonly (string Card, int Toxic)[] NamedCards =
     [
         ("Bilious Skulldweller", 1), ("Blightbelly Rat", 1), ("Branchblight Stalker", 2), ("Flensing Raptor", 1),
         ("Ichorspit Basilisk", 1), ("Jawbone Duelist", 1), ("Myr Convert", 1), ("Paladin of Predation", 6),
@@ -36,10 +36,10 @@ public sealed partial class ToxicLinesInAGameTests
 
     public static TheoryData<string> Cards() => Family.Cards();
 
-    public static TheoryData<string, int> Admitted()
+    public static TheoryData<string, int> Named()
     {
         var data = new TheoryData<string, int>();
-        foreach (var (card, toxic) in Admissions) data.Add(card, toxic);
+        foreach (var (card, toxic) in NamedCards) data.Add(card, toxic);
         return data;
     }
 
@@ -52,8 +52,8 @@ public sealed partial class ToxicLinesInAGameTests
     }
 
     [Theory]
-    [MemberData(nameof(Admitted))]
-    public async Task EachAdmittedCardPoisonsByItsPrintedNumber(string name, int toxic)
+    [MemberData(nameof(Named))]
+    public async Task EachNamedCardPoisonsByItsPrintedNumber(string name, int toxic)
     {
         Family.LinesOf(name).Should().ContainSingle();
         await Hits(name, toxic);
@@ -161,7 +161,8 @@ public sealed partial class ToxicLinesInAGameTests
     [InlineData(3)]
     public void CompleteCardsPassThePlayerDeckGate(int seats)
     {
-        var admitted = Admissions.Select(a => a.Card).ToArray();
+        // Blightbelly Rat's toxic is proved here; its dies trigger is not built (#5391).
+        var admitted = NamedCards.Select(a => a.Card).Where(card => card != "Blightbelly Rat").ToArray();
         Family.PlayedCards().Should().Contain(admitted);
         var deck = admitted.Select(name => new DeckListEntry(name, 1))
             .Append(new DeckListEntry("Swamp", 60 - admitted.Length)).ToArray();

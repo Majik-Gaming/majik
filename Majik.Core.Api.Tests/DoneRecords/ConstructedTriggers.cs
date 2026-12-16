@@ -43,7 +43,7 @@ internal static class ConstructedTriggers
     private static readonly HashSet<string> Markers = new(StringComparer.OrdinalIgnoreCase)
     {
         "Flying", "First strike", "Double strike", "Deathtouch", "Haste", "Hexproof", "Indestructible", "Lifelink",
-        "Menace", "Reach", "Trample", "Vigilance", "Defender", "Flash", "Infect", "Wither",
+        "Menace", "Reach", "Trample", "Vigilance", "Defender", "Flash", "Infect", "Wither", "Toxic",
     };
 
     /// <summary>A keyword that is a triggered ability (CR 702): a marker alone is no credit.</summary>
