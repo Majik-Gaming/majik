@@ -1,10 +1,12 @@
 using FluentAssertions;
 using Majik.Core.Abilities;
+using Majik.Core.Api.Tests.DeckCardBehaviour;
 using Majik.Core.CardData.Factories;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Combat;
 using Majik.Core.Domain.DomainEvents;
+using Majik.Core.Effects;
 using Majik.Core.Events;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
@@ -118,6 +120,52 @@ public sealed class BlockTriggersInAGameTests
 
     // ── CR 509.3b: "blocks a creature" fires once for each attacker ──────
 
+    [Theory] // CR 400.7, 603.10 — a returned source cannot match its former object's pair.
+    [InlineData("Gorgon Recluse", true)]
+    [InlineData("Gorgon Recluse", false)]
+    [InlineData("Wall of Frost", false)]
+    public void ABlockOccurrenceDoesNotBelongToANewObject(string name, bool attacking)
+    {
+        using var game = NewGame();
+        var source = Real(game, game.Alice, name);
+        var other = Body(game, game.Bob, "Other", 1, 3);
+        var pair = attacking ? new AttackerBlockedByCreature(source, other, false)
+            : new AttackerBlockedByCreature(other, source, false);
+
+        Blink(game, source);
+
+        source.Abilities.OfType<TriggeredAbility>().Single().IsTriggered(pair).Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task TheOrderPromptAndStackDistinguishTheWallsTwoFirings()
+    {
+        var table = LiveTable.Create(new Seat(Battlefield: ["Grizzly Bears", "Memnite"]),
+            new Seat(Battlefield: ["Wall of Frost", "High Ground"]), new Seat());
+        using var facade = table.Facade;
+        var wall = table.In(table.Bob, ZoneType.Battlefield, "Wall of Frost");
+        foreach (var name in new[] { "Grizzly Bears", "Memnite" })
+        {
+            var attacker = table.In(table.Alice, ZoneType.Battlefield, name);
+            table.Attack.Add(attacker.InstanceId);
+            table.Blocks.Add((wall.InstanceId, attacker.InstanceId));
+        }
+        string[] order = [], stacked = [];
+        table.Observe = p =>
+        {
+            if (p.TriggerOptions is { Count: 2 } choices) order = choices.Select(o => o.Text).ToArray();
+            if (facade.CurrentPhase == Blocks && table.StackCount == 2)
+                stacked = facade.GetState().Stack.Select(o => o.Description).ToArray();
+        };
+
+        await table.RunAsync(_ => null, maxTurns: 1);
+
+        table.Problems.Should().BeEmpty();
+        order.Should().ContainSingle(text => text.Contains("Grizzly Bears"));
+        order.Should().ContainSingle(text => text.Contains("Memnite"));
+        stacked.Should().BeEquivalentTo(order);
+    }
+
     [Fact]
     public async Task WallOfFrostFiresForEachCreatureItBlocksAndHoldsBoth()
     {
@@ -164,15 +212,17 @@ public sealed class BlockTriggersInAGameTests
     }
 
     [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task BrimazMakesACatBlockingEachCreatureItBlocks(bool stolen)
+    [InlineData(false, false)]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    public async Task BrimazMakesACatBlockingEachCreatureItBlocks(bool stolen, bool doubled)
     {
         using var game = NewGame();
         var brimaz = Real(game, game.Alice, "Brimaz, King of Oreskos");
         var controller = stolen ? game.Carol : game.Alice;
         if (stolen) { brimaz.SetController(controller); brimaz.ClearSummoningSickness(); }
         game.Place(controller, "High Ground");
+        if (doubled) game.Place(controller, "Parallel Lives");
         var first = Body(game, game.Bob, "First attacker", 0, 9);
         var second = Body(game, game.Bob, "Second attacker", 0, 9);
         Attack(game, game.Bob, (first, controller), (second, controller));
@@ -188,7 +238,9 @@ public sealed class BlockTriggersInAGameTests
         await game.RunTurnAsync(game.Bob);
 
         resolved.Should().HaveCount(2);
-        blocked.Should().BeEquivalentTo(new ICard[] { first, second });
+        blocked.Should().BeEquivalentTo(doubled
+            ? new ICard[] { first, first, second, second }
+            : new ICard[] { first, second });
     }
 
     [Theory]
@@ -322,6 +374,27 @@ public sealed class BlockTriggersInAGameTests
         power.Should().Be(3);
     }
 
+    [Fact] // CR 509.3c, d — an effect with no blocker has only the became-blocked occurrence.
+    public async Task BecomingBlockedWithoutACreatureDoesNotMakeAPair()
+    {
+        using var game = NewGame();
+        var myr = Real(game, game.Alice, "Ichorclaw Myr");
+        var gorgon = Real(game, game.Alice, "Gorgon Recluse");
+        var wall = Real(game, game.Bob, "Wall of Frost");
+        Attack(game, game.Alice, (myr, game.Bob), (gorgon, game.Bob));
+        Block(game, game.Bob);
+        var counts = new[] { myr, gorgon, wall }.Select(c => ResolvedFrom(game, c)).ToArray();
+        AtPriority(game, game.Alice, Blocks, () =>
+        {
+            game.Services.Triggers.EvaluateTriggers(new AttackerBecameBlockedEvent(myr.Ref));
+            game.Services.Triggers.EvaluateTriggers(new AttackerBecameBlockedEvent(gorgon.Ref));
+        });
+
+        await game.RunTurnAsync(game.Alice);
+
+        counts.Select(c => c.Count).Should().Equal(1, 0, 0);
+    }
+
     [Fact]
     public async Task ABlinkedIchorclawMyrIsANewObjectAndIsNotPumped()
     {
@@ -341,6 +414,29 @@ public sealed class BlockTriggersInAGameTests
 
     // ── CR 509.3b, 509.3d: "blocks or becomes blocked by a nonblack creature" ──
 
+    [Theory] // CR 509.3f, 613.1e — use the other creature's colour at the block.
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task GorgonRecluseChecksTheEffectiveColourOfACreaturePutBlocking(bool black)
+    {
+        using var game = NewGame();
+        var gorgon = Real(game, game.Alice, "Gorgon Recluse");
+        var blocker = new Creature("Blocker", black ? "{1}" : "{B}", 0, 9);
+        Attack(game, game.Alice, (gorgon, game.Bob));
+        Block(game, game.Bob);
+        AtPriority(game, game.Alice, Blocks, () =>
+        {
+            game.Enter(game.Bob, blocker);
+            game.Services.Effects.Register(ColorEffects.BecomesColors(blocker,
+                [black ? ManaColor.Black : ManaColor.White]));
+            EntersAttacking.Block(blocker, gorgon);
+        });
+
+        await game.RunTurnAsync(game.Alice);
+
+        blocker.Zone.Should().Be(black ? ZoneType.Battlefield : ZoneType.Graveyard);
+    }
+
     [Theory]
     [InlineData(3, false)]
     [InlineData(3, true)]
@@ -350,13 +446,9 @@ public sealed class BlockTriggersInAGameTests
     {
         using var game = NewGame(seats);
         var gorgon = Real(game, game.Alice, "Gorgon Recluse");
-        game.Place(game.Alice, "High Ground");
         var defender = game.Players[seats - 1];
-        var first = Body(game, game.Bob, "First", 0, 9);
         var second = Body(game, defender, "Second", 0, 9);
         var black = game.Place(defender, new Creature("Black", "{B}", 0, 9));
-        Attack(game, game.Bob, (first, game.Alice));
-        game.Script(game.Alice).QueueBlockers(new BlockPlan([new BlockerDeclaration(gorgon, first)]));
         Attack(game, game.Alice, (gorgon, defender));
         Block(game, defender, (second, gorgon), (black, gorgon));
         var named = new List<ICard?>();
@@ -561,6 +653,33 @@ public sealed class BlockTriggersInAGameTests
 
     // ── Copies and forks (#6048, #5533) ──────────────────────────────────
 
+    [Fact] // CR 707.2, 603.3a — the copy fires for its own block and its controller at that time.
+    public async Task TwoDefendersKeepTheirFiringsWhenACopyChangesHands()
+    {
+        using var game = NewGame(4);
+        var original = Real(game, game.Bob, "Brimaz, King of Oreskos");
+        var copy = TokenFactory.CreateCopies(original, game.Carol, zones: game.Services.Zones).Single();
+        var first = Body(game, game.Alice, "First", 0, 9);
+        var second = Body(game, game.Alice, "Second", 0, 9);
+        Attack(game, game.Alice, (first, game.Bob), (second, game.Carol));
+        Block(game, game.Bob, (original, first));
+        Block(game, game.Carol, (copy, second));
+        AtPriority(game, game.Alice, Blocks, () => copy.SetController(game.Players[3]));
+        var blocked = new List<ICard>();
+        AtPriority(game, game.Alice, Damage, () =>
+        {
+            foreach (var defender in new[] { game.Bob, game.Carol })
+            {
+                var cat = defender.Zones.Battlefield.GetCards().OfType<Creature>().Single(c => c.Name == "Cat Soldier");
+                blocked.AddRange(game.Game.Combat!.AttackersBlockedBy(cat));
+            }
+        });
+
+        await game.RunTurnAsync(game.Alice);
+
+        blocked.Should().Equal(first, second);
+    }
+
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
@@ -575,7 +694,6 @@ public sealed class BlockTriggersInAGameTests
         AtPriority(game, game.Alice, Blocks, () =>
         {
             observed = true;
-            var id = game.Services.Stack.GetEntryIds().Single();
             var copy = SandboxGame.From(game.Players, new GameRandom(1),
                 _ => new ScriptedAgent { PlainAnswers = true }, supplied ? game.Services.Stack : null);
 

@@ -115,16 +115,19 @@ public static class BrimazKingOfOreskosFactory
         // CR 509.3b — "Whenever Brimaz blocks a creature, create a 1/1 white
         // Cat Soldier creature token with vigilance that's blocking that
         // creature." One firing for each attacker, naming it.
-        var blockEffect = Effect.WithContext(
+        var blockEffect = new Effect(
             $"{CardName}: create a 1/1 white Cat Soldier (vigilance) blocking that creature",
-            ctx =>
+            async ctx =>
             {
-                var token = TokenFactory.CreateOnBattlefield(
-                    CatSoldierSpec(), ctx.You(abilitySource), ResolvingGame.Zones(ctx, zones));
+                // CR 614.1a — a replacement can make several Cats for one firing.
+                var tokens = await TokenFactory.CreateEntrantsAsync(
+                    CatSoldierSpec(), ctx.You(abilitySource), ctx).ConfigureAwait(false);
                 // CR 509.4, 509.4a — the Cat blocks that creature if it is still the
                 // object named (CR 400.7) and attacking; otherwise it blocks nothing.
-                if (ctx.TriggeringObject is { } named && TrackedObject.Of(named).Current is Permanent attacker)
-                    EntersAttacking.Block(token, attacker);
+                if (ctx.TriggeringObject is not { } named || TrackedObject.Of(named).Current is not Permanent attacker)
+                    return;
+                foreach (var token in tokens)
+                    if (token.Card.Ref == token.Object) EntersAttacking.Block(token.Card, attacker);
             });
 
         var blockTrigger = new TriggeredAbility(

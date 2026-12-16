@@ -237,7 +237,9 @@ A card's "attacks or blocks", "blocks a creature", "becomes blocked" and "blocks
 | `BecomesBlockedByACreature` | for each creature that becomes a blocker of a matching attacker | 509.3d |
 | `BlocksOrBecomesBlockedByACreatureSelf` | for each creature it is declared blocking and each that becomes a blocker of it | 509.3b, 509.3d |
 
-These are card triggers with no restore program, so a game copy reports a waiting or stacked firing as unsupported (Majik-Gaming/majik#5533). A delayed ability such a firing creates ("destroy that creature at end of combat", `EndOfCombat`) is not carried into a copy made before it triggers, and nothing reports it, until that item carries delayed abilities.
+The order prompt and stack show the other creature for each block pair. They use its public name at the time of display, its last known name if it left, or a generic label for a face-down creature (CR 708.2).
+
+The six card factories have no restore program for these triggers, so a game copy reports a waiting or stacked firing as unsupported (Majik-Gaming/majik#5533). A delayed ability such a firing creates ("destroy that creature at end of combat", `EndOfCombat`) is not carried into a copy made before it triggers, and nothing reports it, until that item carries delayed abilities.
 
 Each fixed Bushido instance watches the whole blockers declaration (CR 509.3a, 509.3c, 702.45). An effect that puts a creature onto the battlefield blocking can trigger the attacker's Bushido when it first becomes blocked. Each firing records its bearer's battlefield object and applies its own +N/+N through cleanup, including when the same object leaves combat or changes controller (CR 400.7, 506.4, 514.2). Game copies carry both waiting and stacked firings. Printed numbers and their multiplicity are copiable values. Layer 6 grants add independent instances (CR 613.1f, 707.2).
 

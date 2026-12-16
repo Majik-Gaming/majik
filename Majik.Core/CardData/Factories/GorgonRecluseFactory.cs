@@ -78,7 +78,8 @@ public static class GorgonRecluseFactory
         // CR 509.3b, 509.3d — "Whenever this creature blocks or becomes blocked
         // by a nonblack creature, destroy that creature at end of combat." Each
         // firing keeps its own "that creature".
-        var condition = Triggers.BlocksOrBecomesBlockedByACreatureSelf(other => !IsBlack(other));
+        var condition = Triggers.BlocksOrBecomesBlockedByACreatureSelf(
+            other => !other.GetEffectiveColors().Contains(ManaColor.Black));
 
         var destroyEffect = Effect.WithContext(
             $"{CardName}: destroy that creature at end of combat",
@@ -103,12 +104,4 @@ public static class GorgonRecluseFactory
 
         return card;
     }
-
-    /// <summary>
-    /// CR 105.2 / CR 202.3 — a card is black iff black is among its colors
-    /// (mana-cost pips + colour indicator, surfaced by
-    /// <see cref="CardColors.GetColors"/>).
-    /// </summary>
-    private static bool IsBlack(ICard card) =>
-        CardColors.GetColors(card).Contains(ManaColor.Black);
 }

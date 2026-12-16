@@ -1052,6 +1052,12 @@ public static class StateSnapshotter
         if (RingState.KindOf(trigger) == RingState.BlockedSacrificeKind)
             return $"The Ring — {CreatureController(trigger, "blocking creature")} sacrifices it at end of combat";
 
+        // CR 509.3b, d — ordering or countering two firings of the same ability
+        // requires knowing which creature each one names.
+        if (trigger.Condition.EventType == typeof(Domain.DomainEvents.AttackerBlockedByCreature)
+            && trigger.Source is Permanent { IsFaceDown: false } && NamedCreature(trigger) is { } partner)
+            return $"{EventPayloadBuilder.TriggerText(trigger)} ({partner})";
+
         return MonarchTriggers.KindOf(trigger) switch
         {
             MonarchTriggers.EndStepDrawKind => "Monarch — Draw a card",
@@ -1061,23 +1067,31 @@ public static class StateSnapshotter
         };
     }
 
-    private static string CreatureController(ITriggeredAbility trigger, string unnamed)
+    private static string CreatureController(ITriggeredAbility trigger, string unnamed) =>
+        NamedCreature(trigger) switch
+        {
+            null => $"The {unnamed}’s controller",
+            "face-down creature" => "The face-down creature’s controller",
+            var name => $"The controller of {name}",
+        };
+
+    private static string? NamedCreature(ITriggeredAbility trigger)
     {
         // CR 708.2, 400.7 — use the named object's public characteristics, including last known names.
         if (trigger is TriggeredAbility { TriggeringObject.Object: var reference, Controller.Game: { } game })
         {
             if (game.TryGet(reference) is Permanent { Zone: ZoneType.Battlefield } creature)
             {
-                if (creature.IsFaceDown) return "The face-down creature’s controller";
+                if (creature.IsFaceDown) return "face-down creature";
                 if (CardNames.Current(creature).Display is { Length: > 0 } name)
-                    return $"The controller of {name}";
+                    return name;
             }
             else if (game.LastKnown(reference)?.Names.Display is { Length: > 0 } name)
             {
-                return $"The controller of {name}";
+                return name;
             }
         }
-        return $"The {unnamed}’s controller";
+        return null;
     }
 
     internal static string BuildActivatedAbilityDescription(IActivatedAbility a, Player? viewer)

@@ -307,7 +307,6 @@
 9C499ADD74B5E0EB5B8FA61AFF6910394278FD80C4CE06EB0FAF8AD47651F203.1	#5519	Tapped entry, token, Aura or special entry path (Majik.Core/CardData/Factories/SlingGangLieutenantFactory.cs)
 9DA516AF96F0DCD7F858F20F5B68352F8588DF7B9221D1E69FBF785ED6B717F0.1	#5517	Playable route awaiting its entry-choice conversion (Majik.Core/CardData/Factories/CollectedCompanyFactory.cs)
 9E3724B1119B7B0E7BFD550F803D52DCB557DEBD6507B0A7318FA9BCF89E7003.1	#5518	Existing zone move or fallback with a possible battlefield destination (Majik.Core/CardData/Factories/SqueeDubiousMonarchFactory.cs)
-9F394243DD093FE84CAE2D63B2BE67977318688076ED8FF0971DE34F7B5A67B2.1	#5519	Tapped entry, token, Aura or special entry path (Majik.Core/CardData/Factories/BrimazKingOfOreskosFactory.cs)
 9FB44F4ADFB3C8E250ECC4189C530AC89DD34027103AA90E0DBFE34053ABD071.1	#5519	Tapped entry, token, Aura or special entry path (Majik.Core/CardData/Factories/DeadlyDisputeFactory.cs)
 9FD869217898FA5C5A798FBAEF80D55B2AECB0CB9B12825E86EBBA2B36B9937C.1	#5519	Tapped entry, token, Aura or special entry path (Majik.Core/CardData/Factories/HangarbackWalkerFactory.cs)
 9FDF676A36C615E10A7D8A57BBFAE95C43CB1BF5BCC85064498A4BA3CF06ABF8.1	#5518	Existing zone move or fallback with a possible battlefield destination (Majik.Core/CardData/Factories/EnduringCuriosityFactory.cs)

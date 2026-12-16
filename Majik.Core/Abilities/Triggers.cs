@@ -30,7 +30,7 @@ public static class Triggers
     /// blocking.</summary>
     internal static ITriggerCondition BlocksACreatureSelf(Func<Permanent, bool>? attacker = null) =>
         new EventTriggerCondition<AttackerBlockedByCreature>((pair, ability) =>
-            !pair.PutBlocking && ReferenceEquals(ability.Source, pair.Blocker)
+            !pair.PutBlocking && IsSource(ability, pair.Blocker, pair.BlockerObject)
             && Names(ability, pair.Attacker, pair.AttackerObject, attacker));
 
     /// <summary>CR 509.3c — "whenever this creature becomes blocked": once as it becomes a blocked
@@ -43,10 +43,13 @@ public static class Triggers
     /// creature put blocking the source does block it (509.3d).</summary>
     internal static ITriggerCondition BlocksOrBecomesBlockedByACreatureSelf(Func<Permanent, bool>? other = null) =>
         new EventTriggerCondition<AttackerBlockedByCreature>((pair, ability) =>
-            ReferenceEquals(ability.Source, pair.Attacker)
+            IsSource(ability, pair.Attacker, pair.AttackerObject)
                 ? Names(ability, pair.Blocker, pair.BlockerObject, other)
-                : !pair.PutBlocking && ReferenceEquals(ability.Source, pair.Blocker)
+                : !pair.PutBlocking && IsSource(ability, pair.Blocker, pair.BlockerObject)
                     && Names(ability, pair.Attacker, pair.AttackerObject, other));
+
+    private static bool IsSource(ITriggeredAbility ability, Permanent creature, ObjectRef atBlock) =>
+        ReferenceEquals(ability.Source, creature) && creature.Ref == atBlock;
 
     private static bool Names(ITriggeredAbility ability, Permanent creature, ObjectRef named,
         Func<Permanent, bool>? filter)
