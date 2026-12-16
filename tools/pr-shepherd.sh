@@ -295,10 +295,10 @@
 # began, when the next read is allowed, when reads worked again), review-started:<pr>
 # (the review comment's creation time), reviewed:<pr> (legacy observation time), enqueued:<pr>:<sha>
 # and approval-note:<reason>:<pr>:<sha> (an approved head enqueued, or said not to be)
-# are kept for good; hseen:<pr>:<sha> (the first pass that saw a draft's head, from which
-# its 180 s run), dpend, dtry/dresume, dpub/dpubr (the tries of a draft refresh, and the
-# ones given back), draft-published:<pr>:<sha>, draft-wake and draft-excluded (said once)
-# and hhead/hclear/held-head (the head of a held pull request) are kept too;
+# are kept for good, as are hseen:<pr>:<sha> (the first pass that saw a draft's head, from which
+# its 180 s run), dpend, draft-published:<pr>:<sha>, draft-wake, draft-excluded (said once)
+# and hhead, hclear, held-head (the head of a held pull request). dtry, dresume and dlost
+# (preparations made, interrupted, lost) and dpub, dpubr (pushes made, given back) age out;
 # try:approve:<pr>:<sha> counts the failed merge calls; resume:<kind>:<pr>:<sha> takes back a try. A lost state file repeats
 # at most one READY for a head nobody has answered (see the Reviewers paragraph).
 # Tests: tools/pr-shepherd.tests.sh (SHEPHERD_NOW, SHEPHERD_STATE, SHEPHERD_REFRESH,
@@ -1127,8 +1127,6 @@ for pr in (node for page in prs for node in page['nodes']):
                 out('REC', key)
                 out('PR', num, 'HELD', 'conflicts with main; the holder refreshes (head %s, notify its reviewer now)' % short(sha),
                     'none', sha, '', '0')
-            if pr['isDraft']:
-                continue
         elif held_before and held_before != sha and 'held-head:%d:%s' % (num, sha) not in state:
             why = 'held head changed %s -> %s, notify reviewer and review again' % (short(held_before), short(sha))
             out('PR', num, 'WAITING', why, 'wake:held-head', sha, why, '0')
@@ -1926,7 +1924,6 @@ draft_say() {
 # draft-wake:<PR>:<head>, which survives a restart); never a label or a comment.
 draft_wake() {
     local pr=$1 sha=$2 text=$3
-    grep -qF "draft-wake:$pr:$sha " "$STATE" 2>/dev/null && return 0
     state_put "draft-wake:$pr:$sha"
     WOKEN+=("$pr ($text)")
     if [[ $MODE == loop ]]; then emit WAKE "$pr" "$text"; fi
@@ -1937,6 +1934,19 @@ draft_wake() {
 first_publish_note() {
     grep -q '^draft-published:' "$STATE" 2>/dev/null ||
         printf ' (the first refresh through the publish guard: watch it, record the outcome on Majik-Gaming/majik#6178)'
+}
+
+# draft_after <PR> <head> <main> <why> <said> — a preparation that pushed nothing and may be
+# made again: said, or, at the last try, the builder's from here on (a head woken for is
+# not prepared again, so this is what ends the tries).
+draft_after() {
+    local tries last
+    read -r tries last <<<"$(draft_tries "$1" "$2" "$3")"
+    if ((tries >= DRAFT_TRIES)); then
+        draft_wake "$1" "$2" "draft refresh failed $tries times ($4): its builder refreshes it (head ${2:0:7})"
+    else
+        draft_say "$1" "$5 (head ${2:0:7}, try $tries of $DRAFT_TRIES)"
+    fi
 }
 
 # draft_tries <PR> <head> <main> — "<count> <time of the last>" of the prepares of that pair,
@@ -1995,7 +2005,7 @@ draft_still() {
 # draft_finish <marker> — a job whose child has ended: act on its result. 0, or 4 when
 # GitHub refused the push.
 draft_finish() {
-    local marker=$1 pr job sha branch base out line word detail tmp cand what tries last builder
+    local marker=$1 pr job sha branch base out line word detail tmp cand what tries last builder lost
     draft_marker "$marker"
     pr=$D_PR job=$D_JOB sha=$D_SHA branch=$D_BRANCH base=$D_BASE
     tmp=$LOGS/draft-$pr
@@ -2003,10 +2013,17 @@ draft_finish() {
     # An unreadable result, or none (the child was killed): nothing to publish, and the
     # try is given back.
     if ! read_job_result "$result" || [[ $JR_job != "$job" || $JR_pr != "$pr" || $JR_branch != "$branch" || $JR_head != "$sha" || $JR_main != "$base" ]]; then
+        # A preparation that dies every time (not one that was stopped now and then) is told.
+        lost=$(grep -c "^dlost:$pr:$sha:$base " "$STATE" 2>/dev/null)
         state_put "dresume:$pr:$sha:$base"
+        state_put "dlost:$pr:$sha:$base"
         drop_job "$job"
         rm -f "$marker"
-        draft_say "$pr" "draft refresh discarded: the preparation ended without a usable result (head ${sha:0:7})"
+        if ((${lost:-0} + 1 >= DRAFT_TRIES)); then
+            draft_wake "$pr" "$sha" "draft refresh ended without a result $((lost + 1)) times: its builder refreshes it (head ${sha:0:7})"
+        else
+            draft_say "$pr" "draft refresh discarded: the preparation ended without a usable result (head ${sha:0:7})"
+        fi
         return 0
     fi
     case $JR_outcome in
@@ -2057,13 +2074,13 @@ draft_finish() {
                     else
                         drop_job "$job"
                         rm -f "$marker"
-                        draft_say "$pr" "draft refresh refused: $detail$(first_publish_note)"
+                        draft_after "$pr" "$sha" "$base" "refused: $detail" "draft refresh refused: $detail$(first_publish_note)"
                     fi
                     ;;
                 *)
                     drop_job "$job"
                     rm -f "$marker"
-                    draft_say "$pr" "draft refresh discarded: pr-refresh did not publish it (${line:-no answer})"
+                    draft_after "$pr" "$sha" "$base" "not published: ${line:-no answer}" "draft refresh discarded: pr-refresh did not publish it (${line:-no answer})"
                     ;;
             esac
             ;;
@@ -2086,7 +2103,7 @@ draft_finish() {
             # GitHub says it conflicts and git says it holds main: the next read settles it.
             drop_job "$job"
             rm -f "$marker"
-            draft_say "$pr" "draft refresh discarded: the branch already holds main (head ${sha:0:7})"
+            draft_after "$pr" "$sha" "$base" "the branch already holds main, and GitHub reports a conflict" "draft refresh discarded: the branch already holds main"
             ;;
         *)
             # failed or stale: a transient failure is tried again, a few times.
@@ -2097,12 +2114,7 @@ draft_finish() {
                 return 4
             fi
             what=$(clip "$JR_what")
-            read -r tries last <<<"$(draft_tries "$pr" "$sha" "$base")"
-            if ((tries >= DRAFT_TRIES)); then
-                draft_wake "$pr" "$sha" "draft refresh failed $tries times ($what): its builder refreshes it (head ${sha:0:7})"
-            else
-                draft_say "$pr" "draft refresh discarded: $JR_outcome ($what), tried again later (head ${sha:0:7}, try $tries of $DRAFT_TRIES)"
-            fi
+            draft_after "$pr" "$sha" "$base" "$what" "draft refresh discarded: $JR_outcome ($what), tried again later"
             ;;
     esac
     return 0
@@ -2185,7 +2197,6 @@ drafts_step() {
         # A head that was refreshed is not refreshed again: the new head is judged on its own.
         grep -qF "draft-published:$number:$sha " "$STATE" 2>/dev/null && continue
         read -r tries last <<<"$(draft_tries "$number" "$sha" "$base")"
-        ((tries < DRAFT_TRIES)) || continue
         ((tries == 0 || $(now) - last >= RETRY_AFTER)) || continue
         if [[ -z $best ]] || ((first < best_first || (first == best_first && number < best))); then best=$number best_first=$first; fi
     done

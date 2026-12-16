@@ -3737,6 +3737,26 @@ check "and then its builder is told once" last_is "WAKE 307 (draft refresh faile
 check "and not prepared a fourth time" test "$(prepares)" == 3
 now_is 1800000000
 
+# every way a preparation of one head can be repeated ends in one wake: nothing to merge,
+# a child that dies each time, a publish that is refused each time
+for how in current lost refused; do
+    fresh0
+    preload 308
+    case $how in
+        current) printf 'outcome=current\n' >"$FAKE_GH/prepare-308" ;;
+        lost) : >"$FAKE_GH/prepare-nothing-308" ;;
+        refused) echo 'SKIPPED 308 (the candidate is too old)' >"$FAKE_GH/publish-308" ;;
+    esac
+    for minutes in 0 6 12 18 24 30 36 42; do
+        now_is $((1800000000 + minutes * 60))
+        world "$(dr 308)"
+        shep --once
+    done
+    check "$how: prepared three times and no more" test "$(prepares)" == 3
+    check "$how: its builder is told once" test "$(grep -c '^draft-wake:308:' "$T/state")" == 1
+done
+now_is 1800000000
+
 # -- a preparation that is out of date is dropped, never published
 for case in head hold ready closed auto review; do
     fresh0
