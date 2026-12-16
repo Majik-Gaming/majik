@@ -102,6 +102,25 @@ public class DeterministicIdScopeTests
     }
 
     [Fact]
+    public void CardOrdinalsBelongToTheConstructionSource()
+    {
+        var source = new DeterministicIdSource(83);
+        using var construction = DeterministicIdScope.Push(source);
+        var first = new Land("First shell").InstanceId;
+        using (DeterministicIdScope.PushForGame(source))
+        {
+            var madeDuringPlay = new Land("Made in game").InstanceId;
+            madeDuringPlay.Should().Be(DeterministicIdSource.Compose(83, 2));
+            source.ShellOrdinal(madeDuringPlay).Should().Be(0);
+        }
+        var second = new Land("Second shell").InstanceId;
+
+        source.ShellOrdinal(first).Should().Be(1);
+        source.ShellOrdinal(second).Should().Be(3);
+        source.ForACopy().ShellOrdinal(first).Should().Be(0);
+    }
+
+    [Fact]
     public void Push_NestsAndRestoresPrevious()
     {
         var outer = new DeterministicIdSource(1);

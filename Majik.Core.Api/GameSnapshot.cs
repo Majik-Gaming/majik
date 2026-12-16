@@ -54,9 +54,10 @@ public sealed record GameSnapshot(
     internal int RequireReplayInputs(ReplayRecipe recipe)
     {
         recipe.RequireStartingSeat(StartingSeat);
+        var seats = OriginalSeatIds;
         if (_savedSeed is null || recipe.Mode == ReplayRecipe.PrivateMode && Seed != 0
-            || SeatIds is null || SeatIds.Count != recipe.SeatCount || SeatIds.Contains(Guid.Empty)
-            || SeatIds.Distinct().Count() != SeatIds.Count || Log is null || State is null)
+            || seats.Count != recipe.SeatCount || seats.Contains(Guid.Empty)
+            || seats.Distinct().Count() != seats.Count || Log is null || State is null)
             throw new InvalidOperationException(DifferentVersionMessage);
         return StartingSeat!.Value;
     }

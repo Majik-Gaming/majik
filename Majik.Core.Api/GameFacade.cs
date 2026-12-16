@@ -623,9 +623,9 @@ public sealed partial class GameFacade : IDisposable
         GameFacade? facade = null;
         var source = DeterministicIdScope.Current;
         var buildIds = IdCursor.Of(source);
-        if (buildIds is { } cursor)
+        if (source is DeterministicIdSource seeded && buildIds is { } cursor)
         {
-            var firstOrdinal = Shells(setup).OfType<Card>().Select(card => card.InitialIdOrdinal(cursor.Seed))
+            var firstOrdinal = Shells(setup).Select(card => seeded.ShellOrdinal(card.InstanceId))
                 .Where(ordinal => ordinal > 0 && ordinal <= cursor.Counter).DefaultIfEmpty().Min();
             if (firstOrdinal > 0) buildIds = cursor with { Counter = firstOrdinal - 1 };
         }
@@ -1576,7 +1576,7 @@ public sealed partial class GameFacade : IDisposable
             await cursor.BeforeStartAsync().ConfigureAwait(false);
 
             // The run's ids go on where the original's did, and the replayed commands mint from them too.
-            using var run = runIds is null ? null : DeterministicIdScope.Push(runIds.Source());
+            using var run = runIds is null ? null : DeterministicIdScope.PushForGame(runIds.Source());
             // No clock: the rebuilt game runs on its own, as the original did.
             await facade.StartFullGameAsync(
                 firstPlayerSlot: startingSeat,
