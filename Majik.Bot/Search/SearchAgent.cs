@@ -708,11 +708,11 @@ public sealed class SearchAgent : IPlayerAgent, IEntryDecisionAgent
         // same heuristic CombatSearch uses to avoid pointless 0-power attackers).
         // We still include the empty-attack unconditionally (always legal).
         var usable = eligibleAttackers
-            .Where(c => c.GetEffectivePower() > 0)
+            .Where(c => c.CombatDamagePower() > 0)
             .ToList();
 
         if (usable.Count > TopKAttackers)
-            usable = usable.OrderByDescending(c => c.GetEffectivePower()).Take(TopKAttackers).ToList();
+            usable = usable.OrderByDescending(c => c.CombatDamagePower()).Take(TopKAttackers).ToList();
 
         // The opponent the moves attack; each declaration is brought to its
         // attacker's legal defenders by LegalAttacks.Ensure (CR 802.3).
@@ -743,7 +743,7 @@ public sealed class SearchAgent : IPlayerAgent, IEntryDecisionAgent
         }
 
         // Sort descending by attacker count: all-out attack first, singletons last.
-        // Within same count, order by descending total power so highest-damage
+        // Within same count, order by descending total combat damage so highest-damage
         // subsets lead (kills opponent fastest → highest reward under lethal-proximity eval).
         nonEmptyMoves.Sort((a, b) =>
         {
@@ -752,7 +752,7 @@ public sealed class SearchAgent : IPlayerAgent, IEntryDecisionAgent
             if (ca != cb) return cb.CompareTo(ca); // descending attacker count
             var pa = a.CombatPlan?.Attackers.Sum(d => d.Attacker.CombatDamagePower()) ?? 0;
             var pb = b.CombatPlan?.Attackers.Sum(d => d.Attacker.CombatDamagePower()) ?? 0;
-            return pb.CompareTo(pa); // descending total power
+            return pb.CompareTo(pa); // descending total combat damage
         });
 
         // Build final list: non-empty moves first (high-card first), empty attack last.

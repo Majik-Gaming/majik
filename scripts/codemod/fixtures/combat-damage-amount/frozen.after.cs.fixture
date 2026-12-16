@@ -1,0 +1,6 @@
+namespace Majik.Bot.Frozen.FB1;
+
+class ThreatRanker
+{
+    int Rank(Permanent creature) => creature.Power;
+}

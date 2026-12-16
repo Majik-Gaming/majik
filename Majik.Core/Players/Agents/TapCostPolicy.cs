@@ -1,5 +1,12 @@
+using Majik.Core.Abilities;
 using Majik.Core.Cards;
+using Majik.Core.Combat;
 using Majik.Core.Costs;
+using Majik.Core.Definitions;
+using Majik.Core.Effects;
+using Majik.Core.Game;
+using Majik.Core.Game.Activating;
+using Majik.Core.StateMachine;
 
 namespace Majik.Core.Players.Agents;
 
@@ -10,6 +17,61 @@ namespace Majik.Core.Players.Agents;
 /// </summary>
 public static class TapCostPolicy
 {
+    internal static bool HasCountedTap(IActivatedAbility ability)
+    {
+        if (ability is not ActivatedAbility { Definition: ActivatedAbilityDef frame }) return false;
+        for (var i = 0; i < frame.Costs.Count; i++)
+            if (frame.Costs[i] is CostDef.TapPermanents) return true;
+        return false;
+    }
+
+    // A temporary combat bonus must still have a combatant to help after paying.
+    // Before attacks keep the creatures that could attack. On defense wait until
+    // blocks are declared (CR 509.1h). Tapping a blocker then does not remove it.
+    public static bool WorthActivating(IActivatedAbility ability, GameContext game)
+    {
+        if (ability is not ActivatedAbility { Definition: ActivatedAbilityDef frame, Source: Permanent source } activation
+            || frame.Effect is not (EffectDef.ModifyPt or EffectDef.GrantKeywords
+                or EffectDef.RestrictCombat { Restrictions: [CombatRestriction.CannotBeBlocked] })
+            || !HasCountedTap(activation))
+            return true;
+
+        return HelpsInCombat(activation, frame, source, game);
+    }
+
+    private static bool HelpsInCombat(ActivatedAbility activation, ActivatedAbilityDef frame, Permanent source, GameContext game)
+    {
+        var beforeAttacks = game.CurrentPhase is StepStateType.PreCombatMain or StepStateType.BeginningOfCombat;
+        if (game.CurrentPhase != StepStateType.DeclareBlockers
+            && (game.Self != game.ActivePlayer || !beforeAttacks && game.CurrentPhase != StepStateType.DeclareAttackers))
+            return false;
+        if (game.CurrentPhase == StepStateType.DeclareBlockers
+            && frame.Effect is EffectDef.RestrictCombat or EffectDef.GrantKeywords { Keywords: [{ Name: "Flying" }] })
+            return false;
+
+        if (beforeAttacks)
+        {
+            var tap = activation.Costs.OfType<TapUntappedPermanentsCost>().First();
+            if (tap.EligibleToTap(game.Self).Count(p => Keeps(p) == 0) < tap.Requirement.Count) return false;
+        }
+
+        var effects = game.Self.Game?.Services.Effects;
+        bool Benefits(Permanent creature)
+        {
+            if (creature.Controller != game.Self) return false;
+            if (frame.Effect is EffectDef.GrantKeywords grant
+                && grant.Keywords.All(k => CombatAbilities.HasKeyword(creature, k.Name))) return false;
+            if (frame.Effect is EffectDef.RestrictCombat
+                && effects?.HasRestriction(creature, CombatRestriction.CannotBeBlocked) == true) return false;
+            return beforeAttacks
+                ? CombatDeclarationRules.AttackerReason(creature, game.Self, effects) is null
+                : game.Combat?.IsAttackingOrBlocking(creature) == true;
+        }
+
+        return frame.Targets.Count == 0 ? Benefits(source)
+            : ActivationTargetPreview.Single(activation, game, effects)?.LegalCandidates.OfType<Permanent>().Any(Benefits) == true;
+    }
+
     public static bool TryChoose(ChoiceRequest request, out IReadOnlyList<object> answer)
     {
         ArgumentNullException.ThrowIfNull(request);
@@ -44,7 +106,7 @@ public static class TapCostPolicy
         return true;
     }
 
-    // 0 = tapping it costs no attack: not a creature, or one that arrived this turn.
+    // 0 = tapping it costs no attack: not a creature, or one that arrived this turn without haste.
     private static int Keeps(Permanent p) =>
-        !p.IsEffectivelyCreature() || p.HasSummoningSickness ? 0 : 1;
+        !p.IsEffectivelyCreature() || p.HasSummoningSickness && !CombatAbilities.HasHaste(p) ? 0 : 1;
 }

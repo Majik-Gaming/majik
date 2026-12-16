@@ -1,0 +1,35 @@
+using Majik.Core.Definitions;
+
+namespace Majik.Core.CardText.Families;
+
+/// <summary>The C# of one part of an activation cost, for every family that writes an activated frame whose costs are not
+/// fixed by the family (#6325). One spelling, so no two families write a cost differently.</summary>
+internal static class ActivationCostSource
+{
+    /// <summary>The builder expression of <paramref name="cost"/>, adding what it needs to <paramref name="namespaces"/>; null
+    /// when the cost has no spelling in a definition.</summary>
+    internal static string? Write(CostDef cost, string cardName, SortedSet<string> namespaces)
+    {
+        if (cost is CostDef.Mana mana) return $"new CostDef.Mana({DefinitionLiterals.Literal(mana.Cost)})";
+        if (cost is CostDef.TapSelf) return "new CostDef.TapSelf()";
+        if (cost is CostDef.TapPermanents tap)
+            return $"new CostDef.TapPermanents({DefinitionLiterals.Number(tap.Count)}, {DefinitionLiterals.Literal(tap.Noun)}"
+                + (tap.ExcludeSource ? ", excludeSource: true)" : ")");
+        if (cost is CostDef.SacrificeSelf self) return WriteSacrificeSelf(self, cardName);
+        if (cost is CostDef.Discard { Count: 1, Filter: null, Group: null }) return "new CostDef.Discard(1)";
+        if (cost is not CostDef.Sacrifice { Count: 1, Group: null } other
+            || TargetSpecSource.WriteFilter(other.Filter) is not { } filter) return null;
+        namespaces.UnionWith(["Majik.Core.Targeting", "Majik.Core.Cards.Types", .. TargetSpecSource.NamespacesOf(filter)]);
+        return $"new CostDef.Sacrifice({filter}, 1, {DefinitionLiterals.Literal(other.Noun)})";
+    }
+
+    private static string? WriteSacrificeSelf(CostDef.SacrificeSelf self, string cardName)
+    {
+        if (self == CostDef.SacrificeSelf.ThisArtifact) return "CostDef.SacrificeSelf.ThisArtifact";
+        if (self == CostDef.SacrificeSelf.ThisCreature) return "CostDef.SacrificeSelf.ThisCreature";
+        if (self == CostDef.SacrificeSelf.ThisLand) return "CostDef.SacrificeSelf.ThisLand";
+        return self.PrintedReference is { } reference && cardName.StartsWith(reference, StringComparison.Ordinal)
+            ? $"new CostDef.SacrificeSelf({DefinitionLiterals.SelfReference(reference, cardName)})"
+            : null;
+    }
+}

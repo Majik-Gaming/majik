@@ -1,0 +1,5 @@
+card	line	proved by	text
+Goldfury Strider	hash	26aad0546fd0248c	
+Goldfury Strider	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{R} Artifact Creature — Golem 3/5
+Goldfury Strider	1	family:combat-keyword(trample)	Trample
+Goldfury Strider	2	family:tap-cost-effect(pump;Tap two untapped artifacts and/or creatures you control;target creature;+2/+0;Activate only as a sorcery.)	Tap two untapped artifacts and/or creatures you control: Target creature gets +2/+0 until end of turn. Activate only as a sorcery.

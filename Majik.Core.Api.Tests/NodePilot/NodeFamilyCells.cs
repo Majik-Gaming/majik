@@ -224,6 +224,38 @@ public sealed class DiscardCostCells
 
 [ExpectsRefusedAnswer(typeof(Majik.Core.Decisions.ChooseTargets))]
 [Trait("NotAGuard", "plays the generated games of a family; the family guards check the family")]
+public sealed class TapPermanentsCostCells
+{
+    private const string F = "cost.tap-permanents";
+    private static readonly TapPermanentsCostProof Proof = new();
+
+    [Fact]
+    [ProvesFamily(F, Scenario.Baseline)]
+    public Task Baseline_EveryReadingDoesWhatItSays() => NodeCells.Baseline(Proof);
+
+    [Fact]
+    [ProvesFamily(F, Scenario.ControlChange)]
+    public Task ControlChange_YouIsTheControllerOfTheAbility_NotTheOwner() => NodeCells.Under(Proof, Variant.ControlChange);
+
+    [Fact]
+    [ProvesFamily(F, Scenario.LastKnownInformation)]
+    public async Task LastKnownInformation_TheSourceAndTheTargetsLeaveBeforeItResolves()
+    {
+        await NodeCells.Under(Proof, Variant.SourceLeaves);
+        await NodeCells.Under(Proof, Variant.TargetLeaves);
+    }
+
+    [Fact]
+    [ProvesFamily(F, Scenario.ThreeSeats)]
+    public Task ThreeSeats_TheControllerSitsThird_AndNoOtherSeatChanges() => NodeCells.Under(Proof, Variant.ThreeSeats);
+
+    [Fact]
+    [ProvesFamily(F, Scenario.Copy)]
+    public Task Copy_ACopyOfThePermanentDoesItForItsController() => NodeCells.Copied(Proof);
+}
+
+[ExpectsRefusedAnswer(typeof(Majik.Core.Decisions.ChooseTargets))]
+[Trait("NotAGuard", "plays the generated games of a family; the family guards check the family")]
 public sealed class TargetPhraseCells
 {
     private const string F = "filter.target";

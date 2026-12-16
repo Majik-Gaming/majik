@@ -114,15 +114,30 @@ public sealed class TapCostClassGuardTests
         p.LegalActions!.ActivatableAbilities.Any(a => a.PermanentInstanceId == card.InstanceId && a.AbilityId == ability.Id);
 
     /// <summary>A card with another tap cost: a board on which it can be paid,
-    /// and one on which it is one permanent short.</summary>
-    private sealed record TapCard(string Name, string[] Payable, string[] Short);
+    /// and one on which it is one permanent short. Null where the source pays the
+    /// whole cost itself, so no board is short.</summary>
+    private sealed record TapCard(string Name, string[] Payable, string[]? Short);
 
     private static readonly TapCard[] Activated =
     [
+        new("Black Oak of Odunos", ["Memnite", "Swamp"], ["Swamp"]),
+        new("Bramblesnap", [], null),
+        new("Dwarven Bloodboiler", [], null),
         new("Ghirapur Aether Grid", ["Memnite", "Memnite"], ["Memnite"]),
+        new("Goldfury Strider", ["Memnite"], []),
+        new("Karplusan Giant", ["Snow-Covered Forest"], ["Forest"]),
+        new("Llanowar Behemoth", [], null),
+        new("Lodestone Myr", [], null),
+        new("Mothdust Changeling", [], null),
         new("Persistent Petitioners", ["Persistent Petitioners", "Persistent Petitioners", "Persistent Petitioners"],
             ["Persistent Petitioners", "Persistent Petitioners"]),
+        new("Revelsong Horn", ["Memnite", "Plains"], ["Plains"]),
+        new("Root-Kin Ally", ["Memnite"], []),
+        new("Scotty, Chief Engineer", ["Memnite"], []),
         new("Shacklegeist", ["Shacklegeist"], []),
+        new("Spurred Wolverine", ["Spurred Wolverine"], []),
+        new("Telethopter", [], null),
+        new("Topan Ascetic", [], null),
         new("Tyvar, the Pummeler", ["Memnite"], []),
         new("Warden of the Inner Sky", ["Memnite", "Memnite"], ["Memnite"]),
         new("Whirler Rogue", ["Memnite", "Memnite"], ["Memnite"]),
@@ -170,7 +185,7 @@ public sealed class TapCostClassGuardTests
         var failures = new List<string>();
         foreach (var card in Activated)
         {
-            foreach (var (board, expected) in new[] { (card.Payable, true), (card.Short, false) })
+            foreach (var (board, expected) in Boards(card))
             {
                 var t = Table(card.Name, board);
                 var source = (Permanent)t.In(t.Alice, ZoneType.Battlefield, card.Name);
@@ -199,7 +214,7 @@ public sealed class TapCostClassGuardTests
         var failures = new List<string>();
         foreach (var card in Mana)
         {
-            foreach (var (board, expected) in new[] { (card.Payable, true), (card.Short, false) })
+            foreach (var (board, expected) in Boards(card))
             {
                 var t = Table(card.Name, board);
                 var source = (Permanent)t.In(t.Alice, ZoneType.Battlefield, card.Name);
@@ -216,6 +231,12 @@ public sealed class TapCostClassGuardTests
         }
 
         failures.Should().BeEmpty();
+    }
+
+    private static IEnumerable<(string[] Board, bool Expected)> Boards(TapCard card)
+    {
+        yield return (card.Payable, true);
+        if (card.Short is { } unpayable) yield return (unpayable, false);
     }
 
     private static LiveTable Table(string card, string[] board) =>

@@ -279,7 +279,7 @@ public static class ActivatedAbilityPolicy
         var combined = description + " | " + sourceName;
 
         var oppHasBigThreat = OpponentThreat.Others(ctx, self)
-            .Any(o => o.Zones.Battlefield.GetCards().OfType<Creature>().Any(c => c.Power >= 3));
+            .Any(o => o.Zones.Battlefield.GetCards().OfType<Creature>().Any(c => c.CombatDamagePower() >= 3));
 
         double delta;
 
@@ -443,7 +443,7 @@ public static class ActivatedAbilityPolicy
             .SelectMany(o => o.Zones.Battlefield.GetCards().OfType<Creature>())
             .ToList();
         var oppHasCreature = opposingCreatures.Count > 0;
-        var oppHasBigThreat = opposingCreatures.Any(c => c.Power >= 3);
+        var oppHasBigThreat = opposingCreatures.Any(c => c.CombatDamagePower() >= 3);
         var ourCreatures = self.Zones.Battlefield.GetCards().OfType<Creature>().ToList();
         var ourCreatureCount = ourCreatures.Count;
         var ourLifeLow = self.LifeTotal <= 8;

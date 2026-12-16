@@ -60,9 +60,9 @@ internal static class CombatSearch
         IBotDecisionSink? sink = null, bool accompanied = false)
     {
         sink ??= NullBotDecisionSink.Instance;
-        var usable = eligible.Where(c => c.GetEffectivePower() > 0).ToList();
+        var usable = eligible.Where(c => c.CombatDamagePower() > 0).ToList();
         if (usable.Count > TopKAttackers)
-            usable = usable.OrderByDescending(c => c.GetEffectivePower()).Take(TopKAttackers).ToList();
+            usable = usable.OrderByDescending(c => c.CombatDamagePower()).Take(TopKAttackers).ToList();
 
         // CR 509.1b — tapped creatures can't block (attacker-independent part
         // of BlockLegality.CanBlock); per-pair restrictions (flying,
@@ -326,7 +326,7 @@ internal static class CombatSearch
     }
 
     /// <summary>
-    /// Greedy block projection: for each attacker (highest power first),
+    /// Greedy block projection: for each attacker (highest assignment first),
     /// pick the smallest-acceptable hard-block else a trade-block else
     /// unblocked. Pessimistic-ish but single-pass — does not enumerate
     /// alternative block assignments.
@@ -335,7 +335,7 @@ internal static class CombatSearch
         ProjectCombatGreedy(IReadOnlyList<Permanent> attackers, IReadOnlyList<Permanent> oppBlockers,
             BlockLegalityMemo memo)
     {
-        var ordered = attackers.OrderByDescending(c => c.GetEffectivePower()).ToList();
+        var ordered = attackers.OrderByDescending(c => c.CombatDamagePower()).ToList();
         var avail = new List<Permanent>(oppBlockers);
 
         int oppLifeLost = 0, botPowerKilled = 0, oppPowerKilled = 0;
@@ -344,15 +344,15 @@ internal static class CombatSearch
         foreach (var att in ordered)
         {
             // CR 509.1b — only legal (blocker, attacker) pairs may block.
-            var blocker = avail.Where(b => memo.CanBlock(b, att) && b.GetEffectiveToughness() > att.GetEffectivePower())
-                               .OrderByDescending(b => b.GetEffectivePower()).FirstOrDefault();
+            var blocker = avail.Where(b => memo.CanBlock(b, att) && b.GetEffectiveToughness() > att.CombatDamagePower())
+                               .OrderByDescending(b => b.CombatDamagePower()).FirstOrDefault();
             if (blocker == null)
-                blocker = avail.Where(b => memo.CanBlock(b, att) && b.GetEffectivePower() >= att.GetEffectiveToughness())
-                               .OrderByDescending(b => b.GetEffectivePower()).FirstOrDefault();
+                blocker = avail.Where(b => memo.CanBlock(b, att) && b.CombatDamagePower() >= att.GetEffectiveToughness())
+                               .OrderByDescending(b => b.CombatDamagePower()).FirstOrDefault();
             if (blocker == null) { oppLifeLost += att.CombatDamagePower(); continue; }
             avail.Remove(blocker);
-            if (blocker.GetEffectivePower() >= att.GetEffectiveToughness()) botPowerKilled += att.GetEffectivePower() + att.GetEffectiveToughness();
-            if (att.GetEffectivePower()    >= blocker.GetEffectiveToughness()) oppPowerKilled += blocker.GetEffectivePower() + blocker.GetEffectiveToughness();
+            if (blocker.CombatDamagePower() >= att.GetEffectiveToughness()) botPowerKilled += att.GetEffectivePower() + att.GetEffectiveToughness();
+            if (att.CombatDamagePower()    >= blocker.GetEffectiveToughness()) oppPowerKilled += blocker.GetEffectivePower() + blocker.GetEffectiveToughness();
         }
         return (botLifeLost, oppLifeLost, botPowerKilled, oppPowerKilled);
     }
@@ -361,7 +361,7 @@ internal static class CombatSearch
     /// Project combat outcome given an explicit block assignment.
     /// assignment[i] = -1 (blocker i passes) or j in [0, attackers.Count)
     /// (blocker i blocks attackers[j]). When multiple blockers stack on one
-    /// attacker their power sums for kill determination.
+    /// attacker, their combined damage decides whether it dies.
     /// </summary>
     private static (int botLifeLost, int oppLifeLost, int botPowerKilled, int oppPowerKilled)
         ProjectCombatWithAssignment(
@@ -373,7 +373,7 @@ internal static class CombatSearch
         int botLifeLost = 0;
 
         // For each attacker: collect its blockers, compute damage swap.
-        // Attacker assigns its power across its blockers in best-for-bot
+        // Attacker assigns damage across its blockers in best-for-bot
         // order (kills as many blockers as possible). Even with non-optimal
         // damage assignment by the bot, in this leaf model we assume the
         // bot allocates optimally — opp can already pick the worst block
@@ -387,14 +387,14 @@ internal static class CombatSearch
 
             if (blockersForThis.Count == 0) { oppLifeLost += att.CombatDamagePower(); continue; }
 
-            // Sum blocker power → does it kill attacker?
-            var totalBlockerPower = blockersForThis.Sum(b => b.CombatDamagePower());
-            if (totalBlockerPower >= att.GetEffectiveToughness())
+            // Sum blocker damage → does it kill attacker?
+            var totalBlockerDamage = blockersForThis.Sum(b => b.CombatDamagePower());
+            if (totalBlockerDamage >= att.GetEffectiveToughness())
                 botPowerKilled += att.GetEffectivePower() + att.GetEffectiveToughness();
 
-            // Bot allocates att.Power across blockers; pick blockers in
+            // Bot allocates the attacker's damage across blockers; pick blockers in
             // ascending toughness order, killing as many as possible.
-            int remaining = att.GetEffectivePower();
+            int remaining = att.CombatDamagePower();
             foreach (var blk in blockersForThis.OrderBy(b => b.GetEffectiveToughness()))
             {
                 if (remaining >= blk.GetEffectiveToughness())
