@@ -56,9 +56,6 @@ non-static card lambda	CardData/Factories/AdantoVanguardFactory.cs	2
 non-static card lambda	CardData/Factories/AdaptiveAutomatonFactory.cs	3
 ICard.HasType(CardType)	CardData/Factories/AdelineResplendentCatharFactory.cs	1
 non-static card lambda	CardData/Factories/AdelineResplendentCatharFactory.cs	3
-PtEffects.PumpUntilEndOfTurn(Permanent, int, int)	CardData/Factories/AdventuringGearFactory.cs	1
-class test: Creature	CardData/Factories/AdventuringGearFactory.cs	1
-non-static card lambda	CardData/Factories/AdventuringGearFactory.cs	1
 Card.HasType(CardType)	CardData/Factories/AetherChannelerFactory.cs	2
 non-static card lambda	CardData/Factories/AetherChannelerFactory.cs	1
 non-static card lambda	CardData/Factories/AetherGustFactory.cs	2
@@ -662,8 +659,6 @@ non-static card lambda	CardData/Factories/DarkslickShoresFactory.cs	1
 ICard.HasType(CardType)	CardData/Factories/DarksteelForgeFactory.cs	1
 non-static card lambda	CardData/Factories/DarksteelForgeFactory.cs	1
 non-static card lambda	CardData/Factories/DarksteelReactorFactory.cs	1
-PtEffects.PumpUntilEndOfTurn(Permanent, int, int)	CardData/Factories/DauntlessVeteranFactory.cs	1
-non-static card lambda	CardData/Factories/DauntlessVeteranFactory.cs	1
 non-static card lambda	CardData/Factories/DauthiVoidwalkerFactory.cs	2
 non-static card lambda	CardData/Factories/DayOfJudgmentFactory.cs	1
 Card.HasSubtype(CardSubtype)	CardData/Factories/DaybreakCoronetFactory.cs	1
@@ -1413,8 +1408,6 @@ non-static card lambda	CardData/Factories/HoldoutSettlementFactory.cs	1
 non-static card lambda	CardData/Factories/HollowMarauderFactory.cs	1
 ICard.HasType(CardType)	CardData/Factories/HonestRutsteinFactory.cs	2
 non-static card lambda	CardData/Factories/HonestRutsteinFactory.cs	1
-PtEffects.PumpUntilEndOfTurn(Permanent, int, int)	CardData/Factories/HonoredCropCaptainFactory.cs	1
-non-static card lambda	CardData/Factories/HonoredCropCaptainFactory.cs	1
 non-static card lambda	CardData/Factories/HopeOfGhirapurFactory.cs	2
 non-static card lambda	CardData/Factories/HordelingOutburstFactory.cs	2
 ICard.HasType(CardType)	CardData/Factories/HorizonSpellbombFactory.cs	1
@@ -2045,10 +2038,8 @@ Card.HasType(CardType)	CardData/Factories/OkoThiefOfCrownsFactory.cs	2
 class test: Creature	CardData/Factories/OkoThiefOfCrownsFactory.cs	1
 non-static card lambda	CardData/Factories/OkoThiefOfCrownsFactory.cs	3
 non-static card lambda	CardData/Factories/OldGrowthTrollFactory.cs	3
-AbilityEffects.GrantUntilEndOfTurn(Permanent, string, ObjectTracking)	CardData/Factories/OliphantFactory.cs	1
 ICard.HasSubtype(CardSubtype)	CardData/Factories/OliphantFactory.cs	1
-PtEffects.PumpUntilEndOfTurn(Permanent, int, int)	CardData/Factories/OliphantFactory.cs	1
-non-static card lambda	CardData/Factories/OliphantFactory.cs	2
+non-static card lambda	CardData/Factories/OliphantFactory.cs	1
 class test: Enchantment	CardData/Factories/OmenOfTheSeaFactory.cs	1
 non-static card lambda	CardData/Factories/OmenOfTheSeaFactory.cs	2
 non-static card lambda	CardData/Factories/OmnathLocusOfCreationFactory.cs	3

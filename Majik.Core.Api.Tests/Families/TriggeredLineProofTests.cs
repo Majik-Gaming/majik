@@ -248,7 +248,7 @@ public sealed class TriggeredLineProofTests(ITestOutputHelper output)
 
     // #6312: a claimed line is one construction installs. Every card the family claims is built by the deck's route: a card
     // built from its definition or its text carries the line's frame once, and no card carries more triggered abilities
-    // than it prints. A hand-written factory builds its own ability, which the games above play.
+    // than it prints. This includes hand-written factories for every playable card.
     [Fact]
     public void EveryClaimedCard_IsBuiltWithItsTrigger_Once()
     {
@@ -261,12 +261,15 @@ public sealed class TriggeredLineProofTests(ITestOutputHelper output)
             var printed = PrintedLines.Of(EmbeddedCardRepository.Shared.GetByName(claim.Card)!)
                 .Count(l => l.Number > 0 && PrintedTrigger.IsMatch(l.RecordText));
             if (installed.Length > printed) wrong.Add($"{claim.Card}: {installed.Length} triggered abilities for {printed} lines");
-            if (ImplementedCardNames.HasRealFactory(claim.Card) && NamedCardFactory.DeclaredDefinitionOf(claim.Card) is null) continue;
+            // Only unfinished hand-built cards can still have a legacy trigger (#6318).
+            // Proving the last line puts the factory under the same check as a definition.
+            if (CardRecords.UnprovedOf(claim.Card) is not null && ImplementedCardNames.HasRealFactory(claim.Card)
+                && NamedCardFactory.DeclaredDefinitionOf(claim.Card) is null) continue;
             var frame = TriggeredLineFamily.Frame(claim.Reading)!;
             // Written by hand before the frame read its line, and spelled another way: the same event, and the games above
             // play what it does.
-            var mine = installed.Count(a => a.Program is TriggerProgram.FrameProgram program
-                && (claim.Card == HandSpelled ? program.Frame.When.GetType() == frame.When.GetType() : program.Frame == frame));
+            var mine = installed.Count(a => a.CarriesOnlyItsProgram && a.Program is TriggerProgram.FrameProgram program
+                && (claim.Card == HandSpelled ? program.Frame.When == frame.When && program.Frame.Targets == frame.Targets : program.Frame == frame));
             if (mine != 1) wrong.Add($"{claim.Card}: the frame of '{claim.Text}' is installed {mine} times");
         }
 

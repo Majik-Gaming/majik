@@ -1,17 +1,11 @@
-using System;
-using System.Linq;
 using FluentAssertions;
 using Majik.Core.Abilities;
 using Majik.Core.CardData.Factories;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
-using Majik.Core.Combat;
 using Majik.Core.Domain.DomainEvents;
-using Majik.Core.Effects;
-using Majik.Core.Events;
 using Majik.Core.Players;
 using Majik.Core.ValueObjects;
-using Majik.Core.Zones;
 using Xunit;
 using Majik.TestSupport;
 
@@ -76,61 +70,20 @@ public class HonoredCropCaptainFactoryTests
     // -----------------------------------------------------------------------
 
     [Fact]
-    public void OnAttack_PumpsEachOtherAttackingCreature_NotItself()
+    public async Task OnAttack_PumpsEachOtherAttackingCreature_NotItself()
     {
-        var alice = new Player("Alice", 20);
-        var bob = new Player("Bob", 20);
+        using var game = new TestGame();
+        var captain = (Creature)game.Place(game.Alice, "Honored Crop-Captain");
+        var ally = (Creature)game.Place(game.Alice, "Grizzly Bears");
+        var idle = (Creature)game.Place(game.Alice, "Grizzly Bears");
+        LiveAttack.Declare(game.Alice, game.Bob, captain, ally);
+        game.Services.EventBus.Publish(new CreatureAttacksEvent(captain, game.Bob));
+        await game.ResolveAsync();
 
-        var eventBus = new EventBus();
-        var stack = new Majik.Core.Stack.Stack(eventBus);
-        var triggers = new TriggerManager(stack, eventBus);
-        var attacking = new System.Collections.Generic.List<Creature>();
-        var effects = new ContinuousEffectsService();
-
-        var captain = HonoredCropCaptainFactory.Create(
-            alice,
-            triggers: triggers,
-            attackingCreaturesSource: () => attacking);
-        captain.ActiveEffects = effects;
-        alice.Zones.Battlefield.AddCard(captain);
-        captain.SetZone(ZoneType.Battlefield);
-        captain.ClearSummoningSickness();
-
-        // A second attacker that should be pumped.
-        var ally = new Creature("Grizzly Bears", "{1}{G}", 2, 2);
-        ally.SetOwner(alice);
-        ally.SetController(alice);
-        ally.ActiveEffects = effects;
-        alice.Zones.Battlefield.AddCard(ally);
-        ally.SetZone(ZoneType.Battlefield);
-        ally.ClearSummoningSickness();
-
-        // The declared attackers, as the injected source reports them.
-        attacking.AddRange(new[] { captain, ally });
-        eventBus.Publish(new CreatureAttacksEvent(captain, bob));
-
-        ResolveTriggers(triggers, stack, alice);
-
-        // The other attacker is pumped +1/+0.
         ally.GetPower().Should().Be(3, "other attacking creatures get +1/+0");
-        ally.GetToughness().Should().Be(2, "the pump is +1/+0 — toughness unchanged");
-
-        // Honored Crop-Captain itself is NOT pumped ("other attacking creatures").
-        captain.GetPower().Should().Be(3, "Crop-Captain is not pumped by its own trigger");
+        ally.GetToughness().Should().Be(2);
+        captain.GetPower().Should().Be(3, "the source is excluded");
         captain.GetToughness().Should().Be(2);
-    }
-
-    private static void ResolveTriggers(
-        TriggerManager triggers, Majik.Core.Stack.Stack stack, Player active)
-    {
-        triggers.PutPendingTriggersOnStack(active);
-        while (stack.Count > 0)
-        {
-            var item = stack.Pop();
-            if (item is TriggeredAbility ta)
-            {
-                foreach (var eff in ta.Effects) eff.Execute();
-            }
-        }
+        idle.GetPower().Should().Be(2, "it did not attack");
     }
 }
