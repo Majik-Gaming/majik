@@ -23,6 +23,15 @@ Majik.Core/CardData/**	Majik.Core.Api.Tests	class	DoneRecords.ConstructedLineGua
 Majik.Core/CardText/**	Majik.Core.Api.Tests	class	DoneRecords.ConstructedLineGuardTests	-	#6312: whole-line readers provide activation obligations
 Majik.Core/Definitions/**	Majik.Core.Api.Tests	class	DoneRecords.ConstructedLineGuardTests	-	#6312: frames must realize their activation obligations
 Majik.Core/Abilities/**	Majik.Core.Api.Tests	class	DoneRecords.ConstructedLineGuardTests	-	#6312: compare the live activation fields
+Majik.Core/Keywords/**	Majik.Core.Api.Tests	class	DoneRecords.ConstructedLineGuardTests	-	#6318: keyword triggers are built and compared here
+Majik.Core/Simulation/TriggerProgram.cs	Majik.Core.Api.Tests	class	DoneRecords.ConstructedLineGuardTests	-	#6318: the typed trigger programs the comparison reads
+Majik.Core/Simulation/TriggerProgram.cs	Majik.Core.Api.Tests	class	DoneRecords.ConstructedTriggerTests	-	#6318: the trigger matcher's deliberate failures
+Majik.Core.Api.Tests/DoneRecords/ConstructedTriggers.cs	Majik.Core.Api.Tests	class	DoneRecords.ConstructedTriggerTests	-	#6318: the trigger matcher's deliberate failures
+Majik.Core.Api.Tests/DoneRecords/LiveBinding.cs	Majik.Core.Api.Tests	class	DoneRecords.ConstructedTriggerTests	-	#6318: the binding comparison's deliberate failures
+Majik.Core.Api.Tests/DoneRecords/LineEvents.cs	Majik.Core.Api.Tests	class	DoneRecords.ConstructedTriggerTests	-	#6318: the two-event deliberate failures
+Majik.Core.Api.Tests/DoneRecords/ActivationReplay.cs	Majik.Core.Api.Tests	class	DoneRecords.ConstructedTriggerTests	-	#6318: two-event and mixed-activation replay
+Majik.Core.Api.Tests/DoneRecords/ActivationReplayTests.cs	Majik.Core.Api.Tests	class	DoneRecords.ConstructedTriggerTests	-	#6318: the games its replay fixtures cite
+Majik.Core/Abilities/EquipActivatedAbility.cs	Majik.Core.Api.Tests	class	DoneRecords.ConstructedTriggerTests	-	#6318: the equip comparison's deliberate failures
 Majik.Core/Costs/**	Majik.Core.Api.Tests	class	DoneRecords.ConstructedLineGuardTests	-	#6312: compare ordered activation costs
 Majik.Core/Targeting/**	Majik.Core.Api.Tests	class	DoneRecords.ConstructedLineGuardTests	-	#6312: compare target requests and links
 Majik.Core/Cards/Card*.cs	Majik.Core.Api.Tests	class	DoneRecords.ConstructedLineGuardTests	-	#6312: inspect the activation on its printed face and in its section
@@ -45,6 +54,7 @@ Majik.Core.Api.Tests/DeckValidation/InstalledActivation.cs	Majik.Core.Api.Tests	
 Majik.TestSupport/ProofCases.cs	Majik.Core.Api.Tests	class	DoneRecords.ActivationReplayTests	-	#6317: the case runner and the harness hook
 Majik.TestSupport/ProofCases.cs	Majik.Core.Api.Tests	class	DoneRecords.ConstructedLineGuardTests	-	#6317: the guard replays named games through the runner
 Majik.TestSupport/ProofCases.cs	Majik.Core.Api.Tests	class	DoneRecords.CardRecordGuardTests	-	#6317: modal claims are replayed through the same runner
+Majik.TestSupport/ModalProofCoverage.cs	Majik.Core.Api.Tests	class	DoneRecords.CardRecordGuardTests	-	#6318: the line claim a replay runs
 Majik.TestSupport/ModalProofReplay.cs	Majik.Core.Api.Tests	class	DoneRecords.CardRecordGuardTests	-	#6317: modal claims are replayed through the same runner
 Majik.TestSupport/TestGame.cs	Majik.Core.Api.Tests	class	DoneRecords.ConstructedLineGuardTests	-	#6317: the harness shows its game to a replay
 Majik.Core.Api.Tests/**/*InAGameTests.cs	Majik.Core.Api.Tests	class	DoneRecords.ConstructedLineGuardTests	-	#6317: a cited game is the evidence for its activation
@@ -328,6 +338,14 @@ Majik.Core/Game/DeterministicIdScope.cs	Majik.Core.Tests	class	Game.PrivateGameR
 Majik.Core/Random/*.cs	Majik.Core.Tests	class	Game.PrivateGameRandomnessTests	-	#6384: private sources and independent vectors
 Majik.Core.Tests/Game/private-randomness-v2.tsv	Majik.Core.Tests	class	Game.PrivateGameRandomnessTests	-	#6384: independent v2 vectors
 scripts/private-randomness-vectors.py	Majik.Core.Tests	class	Game.PrivateGameRandomnessTests	-	#6384: independent v2 vector generator
+Majik.Core/Random/*.cs	Majik.Core.Api.Tests	class	PrivateGameThroughFacadeTests	-	#6385: private game routing
+Majik.Core/Game/DeterministicIdScope.cs	Majik.Core.Api.Tests	class	PrivateGameThroughFacadeTests	-	#6385: private game IDs
+Majik.Core/Game/Game*.cs	Majik.Core.Api.Tests	class	PrivateGameThroughFacadeTests	-	#6385: private game setup and run
+Majik.Core.Api/GameFacade.cs	Majik.Core.Api.Tests	class	PrivateGameThroughFacadeTests	-	#6385: private facade start
+Majik.Core.Api/GameRegistry.cs	Majik.Core.Api.Tests	class	PrivateGameThroughFacadeTests	-	#6385: private facade registration
+Majik.Core/Zones/LibraryShuffle.cs	Majik.Core.Api.Tests	class	PrivateGameThroughFacadeTests	-	#6385: per-seat library stream
+Majik.Core/Simulation/SandboxGame.cs	Majik.Core.Api.Tests	class	PrivateGameThroughFacadeTests	-	#6385: world source isolation
+Majik.Core/Simulation/SeatCanonicalForm.cs	Majik.Core.Api.Tests	class	PrivateGameThroughFacadeTests	-	#6385: canonical keyed copies
 Majik.Core/Game/Casting/**	Majik.Core.Api.Tests	class	DeckCardBehaviour.AutoPaySacrificeSourcesInAGameTests	0.875	#6171: focused behaviour or mixed scan and game
 Majik.Core/Game/Casting/ActivateManaAbilities.cs	Majik.Bot.Tests	class	BotPaysWithCardsTests	6.56	#6151: the bot pays with cards
 Majik.Core/Game/Casting/ActivateManaAbilities.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.ConvokeColorChoiceInAGameTests	1.628	#6151: convoke colour choice and pips in a game

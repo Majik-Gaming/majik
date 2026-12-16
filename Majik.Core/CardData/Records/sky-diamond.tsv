@@ -1,0 +1,5 @@
+card	line	proved by	text
+Sky Diamond	hash	9b5ed542262403e3	
+Sky Diamond	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2} Artifact
+Sky Diamond	1	family:enters-tapped(this)	This artifact enters tapped.
+Sky Diamond	2	family:tap-for-mana(U)	{T}: Add {U}.

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Fire Diamond	hash	a7a0848f5b25b912	
+Fire Diamond	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2} Artifact
+Fire Diamond	1	family:enters-tapped(this)	This artifact enters tapped.
+Fire Diamond	2	family:tap-for-mana(R)	{T}: Add {R}.

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Sickle Ripper	hash	2eeef54c4067488d	
+Sickle Ripper	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Creature — Elemental Warrior 2/1
+Sickle Ripper	1	family:wither(this)	Wither

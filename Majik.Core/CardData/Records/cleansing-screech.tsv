@@ -1,0 +1,4 @@
+card	line	proved by	text
+Cleansing Screech	hash	105d4150a278be82	
+Cleansing Screech	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{R} Sorcery
+Cleansing Screech	1	family:damage-to-any-target(4)	Cleansing Screech deals 4 damage to any target.

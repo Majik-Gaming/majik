@@ -1,5 +1,7 @@
 using System.Text.RegularExpressions;
 using Majik.Core.CardData;
+using Majik.Core.Definitions;
+using Majik.Core.Layers;
 
 namespace Majik.Core.CardText;
 
@@ -9,12 +11,12 @@ namespace Majik.Core.CardText;
 /// permanent's own kind (<see cref="LineReading.Self"/>). A condition ("… unless you control two or fewer other lands.",
 /// "If you control two or more other lands, …") is not this family's.
 /// </summary>
-public sealed class EntersTappedFamily() : WholeLineFamily("enters-tapped", "CR 614.1c", "CR 614.12")
+public sealed class EntersTappedFamily() : WholeLineFamily("enters-tapped", "CR 614.1c", "CR 614.12"), IAbilitySourceWriter
 {
     private static readonly string[] Kinds = ["land", "artifact", "creature", "enchantment", "permanent"];
 
     private static readonly Regex Shape = new(
-        @"^This (?<kind>land|artifact|creature|enchantment|permanent) enters tapped\.$", RegexOptions.CultureInvariant);
+        @"^This (?<kind>land|artifact|creature|enchantment|permanent) enters tapped\.\z", RegexOptions.CultureInvariant);
 
     protected override LineReading? ReadLine(string text, CardEntity? card) =>
         Shape.Match(text) is { Success: true } m ? new LineReading(Name, "this", m.Groups["kind"].Value) : null;
@@ -26,4 +28,10 @@ public sealed class EntersTappedFamily() : WholeLineFamily("enters-tapped", "CR 
     protected override string? SelfOf(CardEntity? card) => card is null ? null
         : LineText.IsA(card, "Land") ? "land" : LineText.IsA(card, "Creature") ? "creature"
         : LineText.IsA(card, "Artifact") ? "artifact" : LineText.IsA(card, "Enchantment") ? "enchantment" : "permanent";
+
+    public override Seq<AbilityDef>? Define(LineReading reading) =>
+        reading.Rest is null && TryRender(reading) is not null ? Seq.Of<AbilityDef>(new EntersTappedDef()) : null;
+
+    AbilitySourceCall? IAbilitySourceWriter.TryWriteAbility(AbilityDef ability, string cardName) =>
+        ability is EntersTappedDef ? new AbilitySourceCall("WithAbility(new EntersTappedDef())") : null;
 }

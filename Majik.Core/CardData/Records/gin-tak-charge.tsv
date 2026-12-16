@@ -1,0 +1,4 @@
+card	line	proved by	text
+Gin'tak Charge	hash	a00c78304c2fad3b	
+Gin'tak Charge	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{R} Sorcery
+Gin'tak Charge	1	family:damage-to-any-target(2)	Gin'tak Charge deals 2 damage to any target.

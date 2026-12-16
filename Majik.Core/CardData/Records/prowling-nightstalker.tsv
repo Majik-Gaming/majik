@@ -1,0 +1,4 @@
+card	line	proved by	text
+Prowling Nightstalker	hash	bc1bb805560bfbec	
+Prowling Nightstalker	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B} Creature — Nightstalker 2/2
+Prowling Nightstalker	1	family:blocking-pair(except;black creatures)	This creature can't be blocked except by black creatures.
