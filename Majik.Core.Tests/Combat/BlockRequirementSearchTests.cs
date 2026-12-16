@@ -198,6 +198,45 @@ public sealed class BlockRequirementSearchTests(ITestOutputHelper output)
         work.Candidates.Should().Be(1);
     }
 
+    // The desktop bot's greedy proposal can put one tough blocker on each menace attacker.
+    // At most half those choices can survive repair, even though the relaxation keeps all of them.
+    [Theory]
+    [InlineData(15, 2)]
+    [InlineData(16, 2)]
+    [InlineData(16, 3)]
+    public void RepairBoundsHowManySeparatePreferredAttackersCanBeBlocked(int size, int minimum)
+    {
+        using var game = new TestGame();
+        var attackers = Enumerable.Range(0, size)
+            .Select(i => Make(game, game.Alice, $"A{i}", Lure, minimum == 2 ? Menace : ThreeOrMore)).ToArray();
+        var blockers = Enumerable.Range(0, size).Select(i => Make(game, game.Bob, $"B{i}")).ToArray();
+        var proposal = new BlockPlan(blockers.Select((b, i) => new BlockerDeclaration(b, attackers[i])).ToArray());
+        var work = new CombatDeclarationRules.BlockSearchWork();
+        var board = new BlockBoard(attackers, blockers, game.Services.Effects, null, work);
+        board.Maximum.Should().Be(size);
+        var before = work.Matchings;
+
+        var repaired = board.Repair(proposal);
+
+        board.Check(repaired).Should().BeNull();
+        repaired.Blockers.Intersect(proposal.Blockers).Should().HaveCount(size / minimum);
+        (work.Matchings - before).Should().BeLessThanOrEqualTo(4 * size);
+    }
+
+    [Fact]
+    public void OneUnlimitedBlockerStillNeedsADifferentPartnerForEachMenaceLure()
+    {
+        using var game = new TestGame();
+        const int Size = 16;
+        var attackers = Enumerable.Range(0, Size).Select(i => Make(game, game.Alice, $"A{i}", Lure, Menace)).ToArray();
+        var blockers = Enumerable.Range(0, 1 + Size / 2).Select(i => Make(game, game.Bob, $"B{i}")).ToArray();
+        game.Services.Effects.Register(RuleEffects.UnlimitedBlocksThisTurn(blockers[0]));
+
+        var work = Search(new BlockRequest(game.Bob, attackers, blockers, game.Services.Effects), null, Size);
+
+        work.Matchings.Should().BeLessThanOrEqualTo(4 * Size);
+    }
+
     [Theory]
     [InlineData(false, 3)]
     [InlineData(true, 1)]

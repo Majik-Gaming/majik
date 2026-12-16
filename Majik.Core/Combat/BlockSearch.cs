@@ -34,6 +34,8 @@ internal sealed class BlockSearch
     private readonly int[] _minimums;
     private readonly CombatDeclarationRules.BlockSearchWork? _work;
     private readonly long[] _values;
+    private readonly long _scale;
+    private readonly int _maxKept;
     private readonly bool[] _usable;
     private readonly long _total;
     private readonly int[] _order;
@@ -73,12 +75,38 @@ internal sealed class BlockSearch
             if (i < preferred) kept[a]++;
             if (pairs[i].Weight > 0) obeying[a] = true;
         }
-        var scale = preferred + 1L;
+        _scale = preferred + 1L;
+        _maxKept = preferred;
+        // A relaxed matching can put one preferred blocker on each of many menace attackers. In a
+        // declaration each blocked attacker with a quota consumes at least m slots, at least m-1
+        // of them outside the largest blocker (one pair per creature). Bound how many can open.
+        var m = int.MaxValue;
+        var ordinary = 0;
+        var wanted = 0;
+        for (var a = 0; a < minimums.Length; a++)
+        {
+            if (minimums[a] == 1) ordinary++;
+            else
+            {
+                m = Math.Min(m, minimums[a]);
+                if (kept[a] > 0) wanted++;
+            }
+        }
+        if (ordinary < minimums.Length && capacities.Length > 0)
+        {
+            var slots = capacities.Sum();
+            var open = Math.Min(slots / m, (slots - capacities.Max()) / (m - 1));
+            // Every wanted attacker left unblocked loses at least one preference. No blocker
+            // can be assigned to more distinct attackers than can be blocked in total.
+            _maxKept -= Math.Max(0, wanted - open);
+            if (open < minimums.Length - ordinary && capacities.Max() > ordinary + open)
+                _capacities = capacities.Select(c => Math.Min(c, ordinary + open)).ToArray();
+        }
         for (var i = 0; i < pairs.Count; i++)
         {
             var a = pairs[i].Attacker;
             var counts = i < preferred && (minimums[a] == 1 || obeying[a] || kept[a] >= minimums[a]);
-            _values[i] = checked(pairs[i].Weight * scale + (counts ? 1 : 0));
+            _values[i] = checked(pairs[i].Weight * _scale + (counts ? 1 : 0));
             _total = checked(_total + _values[i]);
             // An attacker with fewer pairs than it needs can't be blocked at all (CR 509.1b).
             _usable[i] = available[a] >= minimums[a];
@@ -137,7 +165,11 @@ internal sealed class BlockSearch
                 if (_work is not null) _work.Candidates++;
                 return;
             }
-            queue.Enqueue((node, attacker), (node.Value, sequence++));
+            // Only cap the preference part of the upper bound. The matching still optimizes
+            // the original weights, and a legal witness is always scored at its actual value.
+            var bound = node.Value - Math.Max(0, node.Value % _scale - _maxKept);
+            if (bound <= bestValue) return;
+            queue.Enqueue((node, attacker), (bound, sequence++));
             if (_work is not null) _work.PeakPending = Math.Max(_work.PeakPending, queue.Count);
         }
     }
