@@ -9,6 +9,7 @@ using Majik.Core.Combat;
 using Majik.Core.Definitions;
 using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Events;
+using Majik.Core.Players.Agents;
 using Majik.Core.StateMachine;
 using Majik.Core.Zones;
 using Majik.TestSupport;
@@ -86,6 +87,37 @@ public sealed class TriggeredLineRulesTests
         await game.ResolveAsync();
 
         marauder.GetEffectivePower().Should().Be(power + 2);
+    }
+
+    // CR 113.7a, 400.7: the source dies with its attack triggers on the stack. A target is still affected; "it" was
+    // that creature, which is gone, and the card in the graveyard is a new object that gets nothing.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ASourceThatDied_WithItsAttackTriggersStacked_StillPumpsATarget_AndItIsNothing(bool threeSeats)
+    {
+        using var game = new TestGame(carol: threeSeats ? new TestSeat() : null);
+        var marauder = (Permanent)game.Place(game.Alice, Marauder);
+        var bearer = WithAbility(game, "Whenever this creature attacks, target creature gets +1/+1 until end of turn.");
+        var target = (Permanent)game.Place(game.Bob, "Craw Wurm");
+        game.Script(game.Alice).QueueTargets([target]);
+        var printed = ((Creature)marauder).Power;
+        await Attacks(game, marauder);
+        await Attacks(game, bearer);
+        using (game.Game.EnterScope())
+        {
+            await game.Services.Triggers.PutPendingTriggersOnStackAsync(game.Alice,
+                game.Players.ToDictionary(player => player, player => (IPlayerAgent)game.Script(player)), game.Context());
+            game.Services.Stack.Count.Should().Be(2);
+            game.Services.Zones.MoveCardsTo([.. new[] { marauder, bearer }.Select(card =>
+                new Majik.Core.Services.ZoneMove(card, ZoneType.Graveyard))]);
+        }
+
+        await game.ResolveAsync();
+
+        target.GetEffectivePower().Should().Be(7);
+        ((Creature)marauder).Power.Should().Be(printed);
+        marauder.Zone.Should().Be(ZoneType.Graveyard);
     }
 
     // CR 508.4: a creature put onto the battlefield attacking was never declared as an attacker.
