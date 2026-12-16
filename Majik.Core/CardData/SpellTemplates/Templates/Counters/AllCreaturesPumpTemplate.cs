@@ -49,5 +49,6 @@ public sealed class AllCreaturesPumpTemplate : ISpellTemplate
         CountersSpellFactory.AllCreaturesPumpSpell(
             int.Parse(@params["p"]),
             int.Parse(@params["t"]),
-            ctx.Caster);
+            ctx.Caster,
+            Majik.Core.Targeting.ObjectFilter.Is(Majik.Core.Cards.Types.CardType.Creature));
 }

@@ -904,7 +904,7 @@ public static class Payment
     // Validation of an ordered manual plan and live payment use the same
     // transition. Units of one colour can have different restrictions and riders.
     internal static IEnumerable<(IManaAbility Step, ManaPool After)> ActivateFrom(ManaPool pool, IManaAbility ability,
-        IReadOnlyList<ManaUnit>? named = null)
+        IReadOnlyList<ManaUnit>? named = null, bool anySource = false)
     {
         var makes = ProjectedManaAbility.UnitsOf(ability);
         if (ability.ExtraCost?.Mana is not { IsZero: false } price)
@@ -920,7 +920,7 @@ public static class Payment
                 yield return (ProjectedManaAbility.Funded(ability, named), rest.Add(makes));
             yield break;
         }
-        foreach (var paid in ManaUnitSelection.Payments(pool, price.ForPaymentBy(ability.Controller), spend))
+        foreach (var paid in ManaUnitSelection.Payments(pool, price.ForPaymentBy(ability.Controller), spend, anySource))
             yield return (ProjectedManaAbility.Funded(ability, paid), pool.Remove(paid).Add(makes));
     }
 

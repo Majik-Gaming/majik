@@ -772,6 +772,7 @@ public sealed class CreaturesYourOpponentsControlDebuffTemplate : ISpellTemplate
             int.Parse(@params["p"]),
             int.Parse(@params["t"]),
             ctx.Caster,
+            Majik.Core.Targeting.ObjectFilter.Is(Majik.Core.Cards.Types.CardType.Creature) & Majik.Core.Targeting.ObjectFilter.OpponentControls,
             SweepDescription.Parse("creatures your opponents control"));
 }
 
@@ -809,6 +810,7 @@ public sealed class AttackingCreaturesPumpTemplate : ISpellTemplate
             int.Parse(@params["p"]),
             int.Parse(@params["t"]),
             ctx.Caster,
+            Majik.Core.Targeting.ObjectFilter.Is(Majik.Core.Cards.Types.CardType.Creature) & Majik.Core.Targeting.ObjectFilter.Attacking,
             Attacking);
 }
 

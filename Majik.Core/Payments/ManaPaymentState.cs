@@ -210,7 +210,7 @@ internal sealed record ManaPaymentState(Player Payer, ManaPool Pool, int Life, i
     public IEnumerable<(IManaAbility Step, ManaPaymentState After)> Advance(IManaAbility ability,
         ManaSpendContext? spend, IReadOnlyList<ManaUnit>? mana = null, IReadOnlyList<ICard>? objects = null,
         bool keepLastLife = false, int reservedLife = 0, Func<ICard, object>? equivalent = null, int demand = 1,
-        IReadOnlyList<ICard>? objectPrefix = null)
+        IReadOnlyList<ICard>? objectPrefix = null, bool anySource = false)
     {
         if (ability.Source is not ICard source || IsUnavailable(source)) yield break;
         var price = ability.ExtraCost;
@@ -266,8 +266,8 @@ internal sealed record ManaPaymentState(Player Payer, ManaPool Pool, int Life, i
 
         var production = HasPaidResource && original?.OutputRead is { } output
             ? ProjectedManaAbility.WithProduction(ability, output.In(this), spend, demand)
-                .SelectMany(projected => Payment.ActivateFrom(Pool, projected, mana))
-            : Payment.ActivateFrom(Pool, ability, mana);
+                .SelectMany(projected => Payment.ActivateFrom(Pool, projected, mana, anySource))
+            : Payment.ActivateFrom(Pool, ability, mana, anySource);
         foreach (var (selected, tap) in next.Choices(ability, spend, objects, equivalent, objectPrefix))
         {
             foreach (var (step, pool) in production)
