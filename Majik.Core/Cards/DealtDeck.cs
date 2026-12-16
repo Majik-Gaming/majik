@@ -50,6 +50,22 @@ internal sealed class DealtDeck
         : new(card.InstanceId, CurrentTypes.HasType(card, CardType.Land),
             Rules.SpellManaValue.Of(card), [.. CurrentTypes.Subtypes(card)]);
 
+    /// <summary>The same list for a copy of a game that renames its identities
+    /// (<see cref="Simulation.SeatCanonicalForm"/>): each card by its new name, in an order that follows from
+    /// what they print and are called now, not from the order the list was written in.</summary>
+    internal DealtDeck Renamed(Func<Guid, Guid> name)
+    {
+        var entries = Array.ConvertAll(_entries, entry => entry with { Id = name(entry.Id) });
+        Array.Sort(entries, static (a, b) =>
+        {
+            var by = a.IsLand.CompareTo(b.IsLand);
+            if (by == 0) by = a.ManaValue.CompareTo(b.ManaValue);
+            if (by == 0) by = a.Subtypes.AsSpan().SequenceCompareTo(b.Subtypes);
+            return by != 0 ? by : a.Id.CompareTo(b.Id);
+        });
+        return new(entries);
+    }
+
     internal int Count => _entries.Length;
 
     internal Entry this[int index] => _entries[index];
