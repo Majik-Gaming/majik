@@ -8,7 +8,7 @@ using Majik.Core.Zones;
 namespace Majik.Core.Keywords;
 
 /// <summary>
-/// CR 702.29a, c–d. Plain cycling pays its price and discards its own card from the hand.
+/// CR 702.29a, CR 702.29c, CR 702.29d. Plain cycling pays its price and discards its own card from the hand.
 /// The tagged discard publishes the cycle event during payment, even if the activation is later countered.
 /// </summary>
 public static class CyclingFactory
