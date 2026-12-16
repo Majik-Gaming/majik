@@ -1,0 +1,4 @@
+card	line	proved by	text
+Young Wei Recruits	hash	53abd5726b3e9b92	
+Young Wei Recruits	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Creature — Human Soldier 2/2
+Young Wei Recruits	1	family:blocking-restriction(cant-block)	This creature can't block.

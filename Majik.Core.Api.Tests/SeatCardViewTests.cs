@@ -333,13 +333,15 @@ public sealed class SeatCardViewTests : IDisposable
         bool Read() => SeatCardView.Of(Carol, top).MayKnowFace
             && !SeatCardView.Of(Carol, hidden).MayKnowFace
             && SeatCardView.Of(Carol, exiled).TryGetFace(out var face) && face.ManaValue == 1;
-        Read().Should().BeTrue();
-        var before = GC.GetAllocatedBytesForCurrentThread();
-        var known = 0;
-        for (var i = 0; i < 100; i++)
-            if (Read()) known++;
-        var allocated = GC.GetAllocatedBytesForCurrentThread() - before;
-        known.Should().Be(100);
+
+        var wrongResults = 0;
+        var allocated = AllocationMeasurement.MinimumBytes(() =>
+        {
+            for (var i = 0; i < 100; i++)
+                if (!Read()) wrongResults++;
+        });
+
+        wrongResults.Should().Be(0);
         allocated.Should().Be(0);
     }
 

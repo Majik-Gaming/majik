@@ -1,0 +1,5 @@
+card	line	proved by	text
+Kyren Glider	hash	81eedcb242296049	
+Kyren Glider	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Creature — Goblin 1/1
+Kyren Glider	1	family:combat-keyword(flying)	Flying
+Kyren Glider	2	family:blocking-restriction(cant-block)	This creature can't block.

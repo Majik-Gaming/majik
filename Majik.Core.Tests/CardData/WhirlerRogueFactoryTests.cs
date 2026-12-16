@@ -8,6 +8,7 @@ using Majik.Core.Costs;
 using Majik.Core.Effects;
 using Majik.Core.Players;
 using Majik.Core.Zones;
+using Majik.TestSupport;
 using Xunit;
 
 namespace Majik.Core.Tests.CardData;
@@ -26,11 +27,11 @@ namespace Majik.Core.Tests.CardData;
 /// - <see cref="NamedCardFactory"/> dispatch.
 /// - ETB trigger mints TWO 1/1 flying Thopter artifact creature tokens.
 /// - "Tap two untapped artifacts" activated ability shape
-///   (<see cref="TapTwoUntappedArtifactsCost"/>, single target).
+///   (the frame its printed line reads as, single target).
 /// - Cost can't be paid with fewer than two untapped artifacts.
 /// - Resolution grants the target creature CR 509.1c "can't be blocked"
 ///   until end of turn (CR 514.2 EOT expiry).
-/// - Shape-only / illegal-target paths no-op.
+/// - A player is no target of the activation.
 /// </summary>
 public class WhirlerRogueFactoryTests
 {
@@ -153,8 +154,8 @@ public class WhirlerRogueFactoryTests
         var card = WhirlerRogueFactory.Create(_alice);
         var activated = card.Abilities.OfType<ActivatedAbility>().Single();
 
-        var cost = activated.Costs.OfType<TapTwoUntappedArtifactsCost>().Single();
-        cost.Count.Should().Be(2, "Tap two untapped artifacts you control");
+        var cost = activated.Costs.OfType<ITapChoiceCost>().Single();
+        cost.Requirement.Count.Should().Be(2, "Tap two untapped artifacts you control");
     }
 
     [Fact]
@@ -229,79 +230,38 @@ public class WhirlerRogueFactoryTests
     // -----------------------------------------------------------------------
 
     [Fact]
-    public void WhirlerRogue_Activate_AgainstCreature_GrantsCantBeBlockedUntilEot()
+    public async Task WhirlerRogue_Activate_TapsTwoArtifactsAndTheTargetCantBeBlockedThisTurn()
     {
-        var bear = new Creature("Grizzly Bears", "{1}{G}", 2, 2);
-        bear.SetOwner(_alice);
-        bear.SetController(_alice);
-        _alice.Zones.Battlefield.AddCard(bear);
-        bear.SetZone(ZoneType.Battlefield);
-
-        var effects = new ContinuousEffectsService();
-        var card = WhirlerRogueFactory.Create(_alice, effects);
-        _alice.Zones.Battlefield.AddCard(card);
-        card.SetZone(ZoneType.Battlefield);
-
+        using var game = new TestGame();
+        var card = (Permanent)game.Place(game.Alice, "Whirler Rogue");
+        var first = (Permanent)game.Place(game.Alice, "Ornithopter");
+        var second = (Permanent)game.Place(game.Alice, "Memnite");
+        var bear = (Permanent)game.Place(game.Bob, "Grizzly Bears");
         var ability = card.Abilities.OfType<ActivatedAbility>().Single();
-        ability.SetChosenTargets(new IReadOnlyList<object>[]
-        {
-            new object[] { bear },
-        });
 
-        foreach (var e in ability.Effects) e.Execute();
+        (await game.ActivateAsync(game.Alice, ability, bear)).Should().BeTrue();
+        first.IsTapped.Should().BeTrue();
+        second.IsTapped.Should().BeTrue();
+        await game.ResolveAsync();
 
-        effects.HasRestriction(bear, CombatRestriction.CannotBeBlocked)
+        game.Services.Effects.HasRestriction(bear, CombatRestriction.CannotBeBlocked)
             .Should().BeTrue("the ability grants the bear unblockable this turn");
-
-        effects.ExpireEndOfTurn();
-
-        effects.HasRestriction(bear, CombatRestriction.CannotBeBlocked)
-            .Should().BeFalse("the grant is only \"this turn\" (CR 514.2 EOT expiry)");
+        game.Services.Effects.ExpireEndOfTurn();
+        game.Services.Effects.HasRestriction(bear, CombatRestriction.CannotBeBlocked)
+            .Should().BeFalse("the grant is only \"this turn\" (CR 514.2)");
     }
 
     [Fact]
-    public void WhirlerRogue_Activate_IllegalTarget_NoRestrictionRegistered()
+    public async Task WhirlerRogue_Activate_APlayerIsNoTarget()
     {
-        // A Player is not a Creature → CR 608.2b no-op.
-        var effects = new ContinuousEffectsService();
-        var card = WhirlerRogueFactory.Create(_alice, effects);
-        _alice.Zones.Battlefield.AddCard(card);
-        card.SetZone(ZoneType.Battlefield);
-
+        using var game = new TestGame();
+        var card = (Permanent)game.Place(game.Alice, "Whirler Rogue");
+        var first = (Permanent)game.Place(game.Alice, "Ornithopter");
+        game.Place(game.Alice, "Memnite");
         var ability = card.Abilities.OfType<ActivatedAbility>().Single();
-        ability.SetChosenTargets(new IReadOnlyList<object>[]
-        {
-            new object[] { _bob },
-        });
 
-        var resolve = () => { foreach (var e in ability.Effects) e.Execute(); };
-        resolve.Should().NotThrow();
-
-        var dummy = new Creature("Dummy", "{G}", 1, 1);
-        effects.HasRestriction(dummy, CombatRestriction.CannotBeBlocked).Should().BeFalse();
-    }
-
-    [Fact]
-    public void WhirlerRogue_Activate_NoEffectsService_NoOp()
-    {
-        var bear = new Creature("Grizzly Bears", "{1}{G}", 2, 2);
-        bear.SetOwner(_alice);
-        bear.SetController(_alice);
-        _alice.Zones.Battlefield.AddCard(bear);
-        bear.SetZone(ZoneType.Battlefield);
-
-        var card = WhirlerRogueFactory.Create(_alice); // effects = null
-        _alice.Zones.Battlefield.AddCard(card);
-        card.SetZone(ZoneType.Battlefield);
-
-        var ability = card.Abilities.OfType<ActivatedAbility>().Single();
-        ability.SetChosenTargets(new IReadOnlyList<object>[]
-        {
-            new object[] { bear },
-        });
-
-        var resolve = () => { foreach (var e in ability.Effects) e.Execute(); };
-        resolve.Should().NotThrow("the shape-only path silently skips the grant");
+        (await game.ActivateAsync(game.Alice, ability, game.Bob)).Should().BeFalse("the line targets a creature (CR 115.1)");
+        first.IsTapped.Should().BeFalse();
     }
 
     // -----------------------------------------------------------------------

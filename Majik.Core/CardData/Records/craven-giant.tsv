@@ -1,0 +1,4 @@
+card	line	proved by	text
+Craven Giant	hash	2f8192b437d441be	
+Craven Giant	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Creature — Giant 4/1
+Craven Giant	1	family:blocking-restriction(cant-block)	This creature can't block.

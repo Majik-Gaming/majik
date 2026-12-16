@@ -50,7 +50,10 @@ public abstract partial record EffectDef
 
         internal override IEnumerable<LinkDef> Links => Who.Links;
 
-        internal override Cards.BotIntent Intent => Cards.BotIntent.Buff | Cards.BotIntent.CombatTrick;
+        internal override Cards.BotIntent Intent => Cards.BotIntent.Buff | Cards.BotIntent.CombatTrick
+            | (Who is Affected.Target && Power is QuantityDef.Fixed { Value: >= 0 } power
+                && Toughness is QuantityDef.Fixed { Value: >= 0 } toughness && (power.Value > 0 || toughness.Value > 0)
+                ? Cards.BotIntent.BenefitsTarget : Cards.BotIntent.None);
 
         // CR 611.2c: resolve the group once before any registration changes the battlefield.
         internal override ValueTask Resolve(EffectContext context) => Change(context, Who.Resolve(context));

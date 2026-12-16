@@ -39,6 +39,7 @@ namespace Majik.Core.Api.Tests.Families;
     "row:1e2461c74ab4", "row:0002100a4c01", "row:7ab4d9fa88d5", "row:1b0680afd725", "row:1091428677b7",
     "row:6dfac0479740", "row:e7099c970ddf", "row:d925edc44303", "row:6680585a2907", "row:c16d6777cab2",
     "row:07bd9bd4851d", "row:96a92d5176e6", "row:f2f8df92e05a")]
+[CatalogOwner(6325, "row:3e78f5caf760", "row:db9ecd1bf012", "row:23ccf69ceef9", "row:526307876ab2", "row:b40281ee5e67")]
 public sealed partial class CombatRestrictionProofTests(ITestOutputHelper output)
 {
     private const string FamilyId = "line." + CombatRestrictionThisTurnFamily.FamilyName;
@@ -96,8 +97,9 @@ public sealed partial class CombatRestrictionProofTests(ITestOutputHelper output
             (row.Card, Line: line, Reading: Family.Read(row.Card, line.RecordText))))
             .Where(hit => hit.Reading is not null && Proof.PartitionOf(hit.Reading) == Partition).ToArray();
         output.WriteLine($"{actual.Length} lines on {actual.Select(hit => hit.Card.Name).Distinct().Count()} cards");
-        // The pool survey of Majik-Gaming/majik#6234: 71 lines, one on each of 71 cards. A card set that adds a line moves this.
-        actual.Should().HaveCount(71);
+        // The pool survey of Majik-Gaming/majik#6234: 71 lines, one on each of 71 cards, and five more paid by tapping
+        // permanents (Majik-Gaming/majik#6325). A card set that adds a line moves this.
+        actual.Should().HaveCount(76);
         actual.Select(hit => hit.Card.Name).Should().OnlyHaveUniqueItems();
         var owned = CatalogOwnerAttribute.Discover([Family], [typeof(CombatRestrictionProofTests)]).Entries
             .Select(e => e.Key).Where(key => key.StartsWith("row:", StringComparison.Ordinal) && !SpellRows.Contains(key));

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Scotty, Chief Engineer	hash	d82786e9b7b0739a	
+Scotty, Chief Engineer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U} Legendary Creature — Human Artificer 3/4
+Scotty, Chief Engineer	1	family:combat-restriction-this-turn(activated;Tap an untapped artifact you control;target creature;can't be blocked)	Tap an untapped artifact you control: Target creature can't be blocked this turn.

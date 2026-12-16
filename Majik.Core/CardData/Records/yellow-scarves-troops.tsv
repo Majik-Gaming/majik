@@ -1,0 +1,4 @@
+card	line	proved by	text
+Yellow Scarves Troops	hash	daf46d8326f263c2	
+Yellow Scarves Troops	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Creature — Human Soldier 2/2
+Yellow Scarves Troops	1	family:blocking-restriction(cant-block)	This creature can't block.

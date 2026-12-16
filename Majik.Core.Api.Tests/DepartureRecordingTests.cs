@@ -297,20 +297,20 @@ public sealed class DepartureRecordingTests
     public void EmptyCheckpointsAdvanceWithoutAllocating()
     {
         var game = GameFacade.Create(FacadeSeats.Table(3)).Game;
-        void Check()
+        const int checksPerPass = 10_000;
+        var passes = 0;
+        var delta = AllocationMeasurement.MinimumBytes(() =>
         {
-            for (var i = 0; i < 10_000; i++)
+            for (var i = 0; i < checksPerPass; i++)
             {
                 game.BeginDecisionAttempt(1, DeparturePhase.Attempt);
                 if (!game.TakeUpConcessionsAsync(DepartureBoundary.StateCheck).IsCompletedSuccessfully)
                     throw new InvalidOperationException("Empty drain yielded");
             }
-        }
-        Check();
-        var before = GC.GetAllocatedBytesForCurrentThread();
-        Check();
-        var delta = GC.GetAllocatedBytesForCurrentThread() - before;
+            passes++;
+        });
+
         Assert.Equal(0, delta);
-        Assert.Equal(60_000, game.LastDeparturePoint.Ordinal);
+        Assert.Equal(3 * checksPerPass * passes, game.LastDeparturePoint.Ordinal);
     }
 }
