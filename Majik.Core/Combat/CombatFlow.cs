@@ -238,7 +238,10 @@ public sealed class CombatFlow
             if ((intake ?? game.PendingCheckpoint(DepartureBoundary.Action, answered: !interrupted)) is not { } point) break;
             await game.DrainDeparturesAsync(point, ct);
             prior = ApnapDecisions.Retain(blocks, prior, static p => p.Request.Defender);
-            var abandon = game.PlayersInGame.Count < 2 || attacker.HasLost;
+            // CR 508.8, 800.4j — the attacking player leaving ends neither this
+            // step nor the combat: their creatures are gone, so nobody is left to
+            // declare blockers, and the steps go on without them.
+            var abandon = game.PlayersInGame.Count < 2; // CR 104.1
             foreach (var defender in prior.Keys.ToArray())
             {
                 if (!abandon && !defender.HasLost && combat.AttackedPlayers.Contains(defender)) continue;

@@ -141,6 +141,45 @@ public sealed class PriorityCombatDepartureTests
         }
     }
 
+    // CR 508.8, 800.4j — the attacking player leaves while a defender chooses blocks.
+    [Theory]
+    [InlineData(3)]
+    [InlineData(4)]
+    public async Task TheActivePlayerConcedesDuringTheBlockChoice_CombatStillFinishes(int seats)
+    {
+        var alice = new Seat(Battlefield: ["Grizzly Bears"]);
+        var bob = new Seat(Battlefield: ["Hill Giant"]);
+        var t = seats == 3 ? LiveTable.Create(alice, bob, new Seat())
+            : LiveTable.Create(alice, bob, new Seat(), new Seat());
+        using var f = t.Facade;
+        t.Attack.Add(t.In(t.Alice, ZoneType.Battlefield, "Grizzly Bears").InstanceId);
+        var steps = new List<StepStateType>();
+        var endedAt = new List<StepStateType>();
+        var declarations = 0;
+        f.EventBus.Subscribe<StepStartedEvent>(e => steps.Add(e.StepType));
+        f.EventBus.Subscribe<CombatEndedEvent>(_ => endedAt.Add(steps[^1]));
+        f.EventBus.Subscribe<BlockersDeclaredEvent>(_ => declarations++);
+        Task? left = null;
+        t.CancelPrompt = p =>
+        {
+            if (p.BlockOptions is null) return false;
+            left = f.ConcedeAsync(t.Alice.Id);
+            return true;
+        };
+
+        await t.RunAsync(_ => null);
+
+        Assert.Empty(t.Problems);
+        Assert.NotNull(left);
+        await left.WaitAsync(HangGuard.Bound);
+        Assert.Single(t.Prompts, p => p.BlockOptions is not null);
+        Assert.Equal([StepStateType.DeclareBlockers, StepStateType.CombatDamage, StepStateType.EndOfCombat],
+            steps.SkipWhile(s => s != StepStateType.DeclareAttackers).Skip(1).Take(3));
+        Assert.Equal([StepStateType.EndOfCombat], endedAt);
+        Assert.Equal(1, declarations);
+        Assert.Equal(20, t.Bob.LifeTotal);
+    }
+
     [Fact]
     public async Task AGameEndingInTheEmptyBlockersStep_DoesNotStartCombatDamage()
     {
