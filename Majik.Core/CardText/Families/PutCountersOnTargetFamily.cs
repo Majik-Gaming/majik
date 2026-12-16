@@ -33,24 +33,6 @@ public sealed class PutCountersOnTargetFamily : WholeLineFamily, IAbilitySourceW
     internal const string EntersOrDies = "enters-or-dies";
     internal const string EntersOrAttacks = "enters-or-attacks";
 
-    /// <summary>One trigger the family reads: the words before the creature, the words after it, the record, and its name in
-    /// a definition's source.</summary>
-    private sealed record Shape(string Partition, string Prefix, string Verb, TriggerDef When, string Source)
-    {
-        internal string Join { get; } = $" {Verb}, ";
-        internal string LeadIn { get; } = $" {Verb}, put ";
-    }
-
-    private static readonly Shape[] Shapes =
-    [
-        new(Enters, "When ", "enters", new TriggerDef.EntersSelf(), nameof(TriggerDef.EntersSelf)),
-        new(Dies, "When ", "dies", new TriggerDef.DiesSelf(), nameof(TriggerDef.DiesSelf)),
-        new(Attacks, "Whenever ", "attacks", new TriggerDef.AttacksSelf(), nameof(TriggerDef.AttacksSelf)),
-        new(EntersOrDies, "When ", "enters or dies", new TriggerDef.EntersOrDiesSelf(), nameof(TriggerDef.EntersOrDiesSelf)),
-        new(EntersOrAttacks, "Whenever ", "enters or attacks", new TriggerDef.EntersOrAttacksSelf(),
-            nameof(TriggerDef.EntersOrAttacksSelf)),
-    ];
-
     private const string Put = ", put ";
 
     public PutCountersOnTargetFamily() : base(FamilyName, "CR 603.6a", "CR 603.6c", "CR 603.2", "CR 603.3d", "CR 608.2b", "CR 122.1a",
@@ -64,13 +46,9 @@ public sealed class PutCountersOnTargetFamily : WholeLineFamily, IAbilitySourceW
     }
 
     // Keep the common binder and catalog misses out of the grammar.
-    internal static bool MayRead(string text)
-    {
-        if (!text.Contains(Put, StringComparison.Ordinal) || !text.Contains("target ", StringComparison.Ordinal)) return false;
-        foreach (var shape in Shapes)
-            if (text.Contains(shape.LeadIn, StringComparison.Ordinal)) return true;
-        return false;
-    }
+    internal static bool MayRead(string text) =>
+        text.Contains(Put, StringComparison.Ordinal) && text.Contains("target ", StringComparison.Ordinal)
+        && text.Contains("When", StringComparison.Ordinal);
 
     protected override LineReading? ReadLine(string text, CardEntity? card)
     {
@@ -98,36 +76,55 @@ public sealed class PutCountersOnTargetFamily : WholeLineFamily, IAbilitySourceW
     private LineReading? ReadTrigger(string text, CardEntity face, string? label = null)
     {
         if (!text.EndsWith('.') || text.Contains('\n') || !LineText.IsA(face, "Creature")) return null;
-        foreach (var shape in Shapes)
-        {
-            if (!text.StartsWith(shape.Prefix, StringComparison.Ordinal)) continue;
-            var join = text.IndexOf(shape.Join, StringComparison.Ordinal);
-            if (join <= shape.Prefix.Length) continue;
-            // The line names the card by its name or "this creature" (CR 201.5); the mark itself is no printed word.
-            var self = text[shape.Prefix.Length..join];
-            if (self == OwnName || !SelfReference.IsWholeReference(self, face)) continue;
+        var join = text.IndexOf(Put, StringComparison.Ordinal);
+        if (join <= 0) return null;
+        // The trigger phrase is the grammar's (one family for each record); a creature's own five are this family's.
+        var head = Grammar.Engine.Start(face).Read<TriggerDef>(NodeKind.Trigger, new Phrase(text[..join], face));
+        if (head is null || Own(head) is not var (partition, when, self)) return null;
 
-            var session = Grammar.Engine.Start();
-            if (session.Read<EffectDef.PutCounters>(NodeKind.Effect, new Phrase(text[(join + shape.Join.Length)..^1])) is not { } put
-                || session.Targets is not [var target]
-                || FrameOf(shape, put.Counter, put.Count, target) is not { } frame || frame.Effect != put
-                || PutCountersEffectFamily.NameOf(put.Counter) is not { } kind) continue;
+        var session = Grammar.Engine.Start();
+        if (session.Read<EffectDef.PutCounters>(NodeKind.Effect, new Phrase(text[(join + 2)..^1])) is not { } put
+            || session.Targets is not [var target]
+            || FrameOf(when, put.Counter, put.Count, target) is not { } frame || frame.Effect != put
+            || PutCountersEffectFamily.NameOf(put.Counter) is not { } kind) return null;
 
-            var parameters = string.Create(CultureInfo.InvariantCulture,
-                $"{PartitionOf(shape, put.Counter, target)};{kind};{put.Count};{session.Render(NodeKind.Filter, target)}");
-            var reading = new LineReading(Name, parameters, self, label);
-            var recordText = label is null ? text : $"{label}: {text}";
-            return PrintLine(reading) == recordText ? reading : null;
-        }
-        return null;
+        var parameters = string.Create(CultureInfo.InvariantCulture,
+            $"{PartitionOf(partition, put.Counter, target)};{kind};{put.Count};{session.Render(NodeKind.Filter, target)}");
+        var reading = new LineReading(Name, parameters, self, label);
+        var recordText = label is null ? text : $"{label}: {text}";
+        return PrintLine(reading) == recordText ? reading : null;
     }
+
+    // The five triggers of a creature's own: the partition, the record a definition holds (the words that name the
+    // creature are the reading's, not the frame's) and those words.
+    private static (string Partition, TriggerDef When, string Self)? Own(TriggerDef when) => when switch
+    {
+        TriggerDef.EntersSelf { PrintedReference: { } self } => (Enters, new TriggerDef.EntersSelf(), self),
+        TriggerDef.DiesSelf { PrintedReference: { } self } => (Dies, new TriggerDef.DiesSelf(), self),
+        TriggerDef.AttacksSelf { PrintedReference: { } self } => (Attacks, new TriggerDef.AttacksSelf(), self),
+        TriggerDef.EntersOrDiesSelf { PrintedReference: { } self } => (EntersOrDies, new TriggerDef.EntersOrDiesSelf(), self),
+        TriggerDef.EntersOrAttacksSelf { PrintedReference: { } self } =>
+            (EntersOrAttacks, new TriggerDef.EntersOrAttacksSelf(), self),
+        _ => null,
+    };
+
+    private static TriggerDef? Named(string partition, string self) => partition switch
+    {
+        Enters or EntersFiltered => new TriggerDef.EntersSelf(self),
+        Dies => new TriggerDef.DiesSelf(self),
+        Attacks => new TriggerDef.AttacksSelf(self),
+        EntersOrDies => new TriggerDef.EntersOrDiesSelf(self),
+        EntersOrAttacks => new TriggerDef.EntersOrAttacksSelf(self),
+        _ => null,
+    };
 
     protected override string? PrintLine(LineReading reading)
     {
-        if (Frame(reading) is not { } frame || ShapeOf(reading) is not { } shape) return null;
+        if (Frame(reading) is not { } frame
+            || Named(reading.Parameters[..reading.Parameters.IndexOf(';')], reading.Self!) is not { } when) return null;
         var renderer = Grammar.Engine.Start();
         renderer.UseTargets(frame.Targets);
-        var text = $"{shape.Prefix}{reading.Self}{shape.Join}{renderer.Render(NodeKind.Effect, frame.Effect)}.";
+        var text = $"{renderer.Render(NodeKind.Trigger, when)}, {renderer.Render(NodeKind.Effect, frame.Effect)}.";
         return reading.Rest is { } label ? $"{label}: {text}" : text;
     }
 
@@ -148,13 +145,13 @@ public sealed class PutCountersOnTargetFamily : WholeLineFamily, IAbilitySourceW
     AbilitySourceCall? IAbilitySourceWriter.TryWriteAbility(AbilityDef ability, string cardName)
     {
         if (ability is not TriggeredAbilityDef { Effect: EffectDef.PutCounters put, Targets: [var target] } frame
-            || Shapes.FirstOrDefault(shape => shape.When == frame.When) is not { } shape
-            || FrameOf(shape, put.Counter, put.Count, target) != frame
+            || Own(Spelled(frame.When)) is not var (_, when, _) || when != frame.When
+            || FrameOf(when, put.Counter, put.Count, target) != frame
             || TargetSpecSource.TryWrite(target) is not { } targetSource) return null;
 
         var who = target.Max > 1 ? "new Affected.Target(0, Distributive: true)" : "new Affected.Target(0)";
         var counter = PutCountersEffectFamily.SourceOf(put.Counter);
-        var call = $"WithAbility(new TriggeredAbilityDef(new TriggerDef.{shape.Source}(),\n"
+        var call = $"WithAbility(new TriggeredAbilityDef(new TriggerDef.{when.GetType().Name}(),\n"
             + $"            new EffectDef.PutCounters({who}, {counter}, {DefinitionLiterals.Number(put.Count)}),\n"
             + $"            Seq.Of({targetSource})))";
         return target == TargetSpec.CreaturePermanent
@@ -163,38 +160,42 @@ public sealed class PutCountersOnTargetFamily : WholeLineFamily, IAbilitySourceW
                 "Majik.Core.Counters", "Majik.Core.Targeting");
     }
 
+    // A definition's trigger with any words for the creature, to ask which of the five it is.
+    private static TriggerDef Spelled(TriggerDef when) => when switch
+    {
+        TriggerDef.EntersSelf => new TriggerDef.EntersSelf(OwnName),
+        TriggerDef.DiesSelf => new TriggerDef.DiesSelf(OwnName),
+        TriggerDef.AttacksSelf => new TriggerDef.AttacksSelf(OwnName),
+        TriggerDef.EntersOrDiesSelf => new TriggerDef.EntersOrDiesSelf(OwnName),
+        TriggerDef.EntersOrAttacksSelf => new TriggerDef.EntersOrAttacksSelf(OwnName),
+        _ => when,
+    };
+
     /// <summary>The frame a reading stands for, whatever its trigger.</summary>
     internal static TriggeredAbilityDef? Frame(LineReading reading)
     {
-        if (reading.Family != FamilyName || string.IsNullOrEmpty(reading.Self) || ShapeOf(reading) is not { } shape
+        if (reading.Family != FamilyName || string.IsNullOrEmpty(reading.Self)
             || reading.Parameters.Split(';') is not [var partition, var kind, var number, var target]
+            || Named(partition, reading.Self) is not { } named || Own(named) is not var (own, when, _)
             || PutCountersEffectFamily.CounterOf(kind) is not { } counter
             || !int.TryParse(number, NumberStyles.None, CultureInfo.InvariantCulture, out var count)
             || number != count.ToString(CultureInfo.InvariantCulture)) return null;
 
         var session = Grammar.Engine.Start();
         return session.Read<TargetSpec>(NodeKind.Filter, new Phrase(target)) is { } spec
-            && session.Render(NodeKind.Filter, spec) == target && PartitionOf(shape, counter, spec) == partition
-            ? FrameOf(shape, counter, count, spec) : null;
-    }
-
-    private static Shape? ShapeOf(LineReading reading)
-    {
-        var end = reading.Parameters.IndexOf(';');
-        if (end <= 0) return null;
-        var partition = reading.Parameters[..end];
-        return Shapes.FirstOrDefault(shape => shape.Partition == partition || shape.Partition == Enters && partition == EntersFiltered);
+            && session.Render(NodeKind.Filter, spec) == target && PartitionOf(own, counter, spec) == partition
+            ? FrameOf(when, counter, count, spec) : null;
     }
 
     /// <summary>A line that enters is plain when it puts +1/+1 counters on any creature, filtered otherwise; each other
     /// trigger is a partition of its own, whatever the counters and the targets.</summary>
-    private static string PartitionOf(Shape shape, CounterType counter, TargetSpec spec) =>
-        shape.Partition != Enters || counter == CounterType.PlusOnePlusOne && spec == TargetSpec.CreaturePermanent
-            ? shape.Partition : EntersFiltered;
+    private static string PartitionOf(string partition, CounterType counter, TargetSpec spec) =>
+        partition != Enters || counter == CounterType.PlusOnePlusOne && spec == TargetSpec.CreaturePermanent
+            ? partition : EntersFiltered;
 
-    private static TriggeredAbilityDef? FrameOf(Shape shape, CounterType counter, int count, TargetSpec target) =>
+    private static TriggeredAbilityDef? FrameOf(TriggerDef when, CounterType counter, int count, TargetSpec target) =>
         PutCountersEffectFamily.NameOf(counter) is { } kind && PutCountersEffectFamily.Number(count, kind) is not null
-            ? new(shape.When,
+            ? new(when,
                 new EffectDef.PutCounters(new Affected.Target(0, Distributive: target.Max > 1), counter, count), Seq.Of(target))
             : null;
 }

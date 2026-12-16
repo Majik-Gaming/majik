@@ -28,6 +28,10 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
     internal const string CreaturesHit = "your-creatures-hit";
     internal const string Step = "your-step";
 
+    // The records a game of a claimable card proves. The frame reads every trigger record; a line of one not listed (no
+    // card of the pool is finished by it yet) is claimed by no proof.
+    private static readonly string[] Proved = [Enters, Dies, Attacks, EntersOrAttacks, LandEnters, Step];
+
     private const char Comma = ',';
     private const char CitedComma = '^';
 
@@ -36,7 +40,7 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
         Info = Info with
         {
             Form = ProofForm.Scenarios, Item = "Majik-Gaming/majik#6296",
-            Partitions = [Enters, Dies, Attacks, EntersOrDies, EntersOrAttacks, LandEnters, CombatDamage, CreaturesHit, Step],
+            Partitions = Proved,
         };
     }
 
@@ -59,7 +63,7 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
             if (family.GetType() != typeof(TriggeredLineFamily) && family.Read(card, bare) is not null) return null;
         // The citation must stand for the same line on its own: a word only this card's row gives a meaning is not read.
         var reading = new LineReading(Name, $"{PartitionOf(frame.When)};{line.Replace(Comma, CitedComma)}", self);
-        return Reread(reading) is null ? null : reading;
+        return Proved.Contains(PartitionOf(frame.When)) && Reread(reading) is not null ? reading : null;
     }
 
     protected override string? PrintLine(LineReading reading) => Reread(reading)?.Printed;
@@ -88,7 +92,7 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
 
     /// <summary>A card that has no more than the words a line calls it: "this land" is a land's, and any other words are
     /// its name (CR 201.5). What a reading is read back on, whatever card it was read from.</summary>
-    private static CardEntity Host(string? self)
+    internal static CardEntity Host(string? self)
     {
         const string This = "this ";
         if (self is null) return new() { Name = "Source", TypeLine = "Creature" };

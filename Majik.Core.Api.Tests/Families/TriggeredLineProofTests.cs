@@ -1,0 +1,378 @@
+using System.Text.RegularExpressions;
+using FluentAssertions;
+using Majik.Core.Abilities;
+using Majik.Core.Api.Tests.Catalog;
+using Majik.Core.Api.Tests.NodePilot;
+using Majik.Core.CardData;
+using Majik.Core.CardText;
+using Majik.Core.CardText.Families;
+using Majik.Core.Cards;
+using Majik.Core.Cards.Types;
+using Majik.Core.Definitions;
+using Majik.Core.Simulation;
+using Majik.Core.Zones;
+using Majik.TestSupport;
+using Xunit;
+using Xunit.Abstractions;
+
+namespace Majik.Core.Api.Tests.Families;
+
+/// <summary>
+/// The proof of <see cref="TriggeredLineFamily"/> (#6296): for every distinct reading, a source with that one ability has its
+/// event and every permanent of a mixed board is afterwards as the printed words say (CR 603.2, 603.3d, 608.2b).
+/// </summary>
+public sealed class TriggeredLineProof : WholeLineProof<TriggeredLineFamily>
+{
+    private const string Expected = "expected";
+
+    /// <summary>The line of a reading with the source as "~", which is how the games read it.</summary>
+    internal static string Line(LineReading node) =>
+        node.Parameters[(node.Parameters.IndexOf(';') + 1)..].Replace('^', ',');
+
+    public override string PartitionOf(LineReading node) => node.Parameters[..node.Parameters.IndexOf(';')];
+
+    protected override CardEntity Host(LineReading node) => TriggeredLineFamily.Host(node.Self);
+
+    public override void Arrange(LineReading node, Scene scene) => scene.Facts[Expected] = TriggeredWords.Of(Line(node));
+
+    public override void Check(LineReading node, Scene scene, Snapshot before, Snapshot after) =>
+        ((TriggeredWords)scene.Facts[Expected]!).Trigger.Should().Be(TriggeredWords.Of(Line(node)).Trigger);
+
+    // What happens is what the words of the arranged reading say; only the ability is the played one's.
+    protected override Task PlayReading(LineReading node, Scene scene, bool omitLine)
+    {
+        var frame = TriggeredLineFamily.Frame(node)
+            ?? throw new NotSupportedException($"{FamilyId} does not read {node.Parameters}.");
+        return Play(scene.Game, (TriggeredWords)scene.Facts[Expected]!, omitLine ? null : frame);
+    }
+
+    /// <summary>A source of the kind the words speak of, with the one ability.</summary>
+    internal static async Task Play(TestGame game, TriggeredWords words, TriggeredAbilityDef? ability,
+        bool sourceLeaves = false, int seats = 2)
+    {
+        var you = game.Alice;
+        // CR 303.4m, 301.5f: "enchanted" and "equipped creature" are what the source is attached to, whatever its subtype.
+        var definition = words.Subject is "equipped creature" or "enchanted creature"
+            ? CardDefinition.Artifact("Fixture Source", "").WithSubtypes(CardSubtype.Equipment)
+            : CardDefinition.Creature("Fixture Source", "", 3, 8);
+        if (ability is not null) definition.WithAbility(ability);
+        var card = (Card)DefinitionBuild.Build(definition.Build(), you);
+        if (words.Trigger.Contains("~ enters", StringComparison.Ordinal))
+        {
+            await TriggeredLineGames.Play(game, you, game.Bob, words, () => (Permanent)game.Enter(you, card), null, sourceLeaves);
+            return;
+        }
+        var source = (Permanent)game.Place(you, card);
+        source.ClearSummoningSickness();
+        await TriggeredLineGames.Play(game, you, game.Bob, words, null, source, sourceLeaves);
+    }
+
+    protected override IEnumerable<LineReading> ParameterMutations(LineReading node)
+    {
+        var at = node.Parameters.IndexOf(';') + 1;
+        var partition = node.Parameters[..at];
+        var line = node.Parameters[at..];
+        LineReading With(string changed) => node with { Parameters = partition + changed };
+        var mutated = Regex.Replace(line, @"\+(\d)/", m => $"+{int.Parse(m.Groups[1].Value) + 1}/");
+        if (mutated != line) yield return With(mutated);
+        mutated = Regex.Replace(line, @" -(\d)/-(\d)", m => $" -{int.Parse(m.Groups[1].Value) + 1}/-{m.Groups[2].Value}");
+        if (mutated != line) yield return With(mutated);
+        mutated = line.Replace("put a +1/+1 counter", "put two +1/+1 counters", StringComparison.Ordinal);
+        if (mutated != line) yield return With(mutated);
+        mutated = Regex.Replace(line, @"\b(gains?) (?!flying)[a-z ]+?(?= until| and |\^)", "$1 flying");
+        if (mutated != line) yield return With(mutated);
+        mutated = Regex.Replace(line, @"\b(gains?) flying\b", "$1 trample");
+        if (mutated != line) yield return With(mutated);
+        mutated = line.Contains("can't block", StringComparison.Ordinal)
+            ? line.Replace("can't block", "can't be blocked", StringComparison.Ordinal)
+            : line.Replace("can't be blocked", "can't block", StringComparison.Ordinal);
+        if (mutated != line) yield return With(mutated);
+        // The partition alone, and then the event with it: neither is the line that was read.
+        var other = partition == TriggeredLineFamily.Attacks + ";" ? TriggeredLineFamily.Enters : TriggeredLineFamily.Attacks;
+        yield return node with { Parameters = $"{other};{line}" };
+        var event_ = partition == TriggeredLineFamily.Step + ";"
+            ? line.Replace("your upkeep", "your end step", StringComparison.Ordinal) : line;
+        if (event_ != line) yield return With(event_);
+    }
+}
+
+/// <summary>
+/// The cells of <see cref="TriggeredLineFamily"/>, each a real game: the baseline plays every reading; control change, three
+/// seats and a token copy are sweeps of every card of each partition; the source leaving and the replacement cells have games
+/// of each partition.
+/// </summary>
+[Trait("Category", "DeckCardBehaviour")]
+[Trait("Category", "Guard")]
+[CatalogOwner(typeof(TriggeredLineFamily), "family:triggered")]
+[PlaysFamily(TriggeredLineFamily.FamilyName)]
+public sealed class TriggeredLineProofTests(ITestOutputHelper output)
+{
+    private const string F = "line." + TriggeredLineFamily.FamilyName;
+    private const string Enters = TriggeredLineFamily.Enters;
+    private const string Dies = TriggeredLineFamily.Dies;
+    private const string Attacks = TriggeredLineFamily.Attacks;
+    private const string EntersOrAttacks = TriggeredLineFamily.EntersOrAttacks;
+    private const string LandEnters = TriggeredLineFamily.LandEnters;
+    private const string Step = TriggeredLineFamily.Step;
+
+    /// <summary>Cards whose line does not hold yet in these games, sorted by name, each value starting with its open item.</summary>
+    public static readonly IReadOnlyDictionary<string, string> NotYet = new Dictionary<string, string>(StringComparer.Ordinal)
+    {
+        ["Plumecreed Escort"] = "Majik-Gaming/majik#6360: its factory reads \"you\" as the card's owner.",
+    };
+
+    private static readonly WholeLineFamily Family = FamilyRegistry.LineFamily(TriggeredLineFamily.FamilyName);
+
+    private static TriggeredLineProof Proof() => new();
+
+    // ── Baseline ────────────────────────────────────────────────────────
+
+    public static TheoryData<string, string?> Readings()
+    {
+        var data = new TheoryData<string, string?>();
+        foreach (var reading in ProofRunner.For(Proof()).Cases.Cast<LineReading>()) data.Add(reading.Parameters, reading.Self);
+        return data;
+    }
+
+    [Theory]
+    [MemberData(nameof(Readings))]
+    [ProvesFamily(F, Scenario.Baseline, Partition = Enters)]
+    [ProvesFamily(F, Scenario.Baseline, Partition = Dies)]
+    [ProvesFamily(F, Scenario.Baseline, Partition = Attacks)]
+    [ProvesFamily(F, Scenario.Baseline, Partition = EntersOrAttacks)]
+    [ProvesFamily(F, Scenario.Baseline, Partition = LandEnters)]
+    [ProvesFamily(F, Scenario.Baseline, Partition = Step)]
+    public async Task Baseline_EveryReadingDoesWhatItsWordsSay(string parameters, string? self) =>
+        await ProofRunner.For(Proof()).Baseline(new LineReading(TriggeredLineFamily.FamilyName, parameters, self));
+
+    [Fact]
+    public async Task EveryReadingAndItsMutants_AreAudited()
+    {
+        var family = FamilyRegistry.Audited.Single(f => f.Id == F);
+        var cells = FamilyRegistry.Cells.Where(c => c.Family == F).ToList();
+
+        FamilyAudit.Cells([family], cells, FamilyRegistry.IsRealGame).Should().BeEmpty();
+        (await FamilyAudit.Readings([family], cells)).Should().BeEmpty();
+        (await FamilyAudit.Mutations([family])).Should().BeEmpty();
+    }
+
+    // ── The per-card game, seated as a scenario says ────────────────────
+
+    /// <summary>Each line the family claims on the card, played by the card itself: its own event, and every permanent as
+    /// the words say.</summary>
+    internal static async Task Plays(string name, Variant variant)
+    {
+        foreach (var line in Family.LinesOf(name))
+        {
+            var words = TriggeredWords.Of(TriggeredLineProof.Line(line.Reading));
+            using var game = Table.New(variant, ScenarioKit.Library);
+            var table = Table.Of(game);
+            if (!words.Trigger.Contains("~ enters", StringComparison.Ordinal))
+            {
+                await TriggeredLineGames.Play(game, table.You, table.Foe, words, null, table.Put(name));
+                continue;
+            }
+            await TriggeredLineGames.Play(game, table.You, table.Foe, words, () => Entry(game, table, name), null);
+        }
+    }
+
+    // The card comes onto your battlefield now: yours from your hand, another player's taken (CR 110.2), or a token copy of
+    // theirs (CR 707.2).
+    private static Permanent Entry(TestGame game, Table table, string name)
+    {
+        if (table.Variant == Variant.Copy)
+        {
+            var mark = game.Services.Triggers.PendingCount;
+            var staged = table.Stage(name);
+            game.Services.Triggers.Withdraw(game.Services.Triggers.QueuedSince(mark));
+            using var copying = game.Game.EnterScope();
+            var copy = Majik.Core.Tokens.TokenFactory.CreateCopies(staged, table.You, zones: game.Services.Zones).Single();
+            game.Services.Zones.MoveCard(staged, ZoneType.Battlefield, ZoneType.Exile);
+            return copy;
+        }
+        var card = (Permanent)game.Place(table.Owner, name, ZoneType.Hand);
+        using var scope = game.Game.EnterScope();
+        game.Services.Zones.MoveCard(card, ZoneType.Hand, ZoneType.Battlefield, table.You);
+        return card;
+    }
+
+    [Theory]
+    [InlineData(Enters)]
+    [InlineData(Dies)]
+    [InlineData(Attacks)]
+    [InlineData(EntersOrAttacks)]
+    [InlineData(LandEnters)]
+    [InlineData(Step)]
+    [ProvesFamily(F, Scenario.ControlChange, Partition = Enters)]
+    [ProvesFamily(F, Scenario.ControlChange, Partition = Dies)]
+    [ProvesFamily(F, Scenario.ControlChange, Partition = Attacks)]
+    [ProvesFamily(F, Scenario.ControlChange, Partition = EntersOrAttacks)]
+    [ProvesFamily(F, Scenario.ControlChange, Partition = LandEnters)]
+    [ProvesFamily(F, Scenario.ControlChange, Partition = Step)]
+    public Task ControlChange_EveryCard_IsTheTakersAbility(string partition) =>
+        Proof().Sweep(partition, Variant.ControlChange, Plays, output);
+
+    [Theory]
+    [InlineData(Enters)]
+    [InlineData(Dies)]
+    [InlineData(Attacks)]
+    [InlineData(EntersOrAttacks)]
+    [InlineData(LandEnters)]
+    [InlineData(Step)]
+    [ProvesFamily(F, Scenario.ThreeSeats, Partition = Enters)]
+    [ProvesFamily(F, Scenario.ThreeSeats, Partition = Dies)]
+    [ProvesFamily(F, Scenario.ThreeSeats, Partition = Attacks)]
+    [ProvesFamily(F, Scenario.ThreeSeats, Partition = EntersOrAttacks)]
+    [ProvesFamily(F, Scenario.ThreeSeats, Partition = LandEnters)]
+    [ProvesFamily(F, Scenario.ThreeSeats, Partition = Step)]
+    public Task ThreeSeats_EveryCard_WorksForTheThirdSeat(string partition) =>
+        Proof().Sweep(partition, Variant.ThreeSeats, Plays, output);
+
+    [Theory]
+    [InlineData(Enters)]
+    [InlineData(Dies)]
+    [InlineData(Attacks)]
+    [InlineData(EntersOrAttacks)]
+    [InlineData(LandEnters)]
+    [InlineData(Step)]
+    [ProvesFamily(F, Scenario.Copy, Partition = Enters)]
+    [ProvesFamily(F, Scenario.Copy, Partition = Dies)]
+    [ProvesFamily(F, Scenario.Copy, Partition = Attacks)]
+    [ProvesFamily(F, Scenario.Copy, Partition = EntersOrAttacks)]
+    [ProvesFamily(F, Scenario.Copy, Partition = LandEnters)]
+    [ProvesFamily(F, Scenario.Copy, Partition = Step)]
+    public Task Copy_EveryCard_HasTheAbilityAsAToken(string partition) =>
+        Proof().Sweep(partition, Variant.Copy, Plays, output);
+
+    // ── The trigger is on the card as built ─────────────────────────────
+
+    // #6312: a claimed line is one construction installs. Every card the family claims is built by the deck's route: a card
+    // built from its text carries the line's frame once, and no card carries more triggered abilities than it prints.
+    [Fact]
+    public void EveryClaimedCard_IsBuiltWithItsTrigger_Once()
+    {
+        var wrong = new List<string>();
+        foreach (var claim in Family.All())
+        {
+            using var game = new TestGame();
+            var card = game.Game.CreateCard(game.Alice, claim.Card);
+            var installed = card.Abilities.OfType<TriggeredAbility>().Where(a => a.KeywordName is null).ToArray();
+            var printed = PrintedLines.Of(EmbeddedCardRepository.Shared.GetByName(claim.Card)!)
+                .Count(l => l.Number > 0 && PrintedTrigger.IsMatch(l.RecordText));
+            if (installed.Length > printed) wrong.Add($"{claim.Card}: {installed.Length} triggered abilities for {printed} lines");
+            if (ImplementedCardNames.HasRealFactory(claim.Card)) continue;
+            var frame = TriggeredLineFamily.Frame(claim.Reading)!;
+            var mine = installed.Count(a => a.Program is TriggerProgram.FrameProgram program && program.Frame == frame);
+            if (mine != 1) wrong.Add($"{claim.Card}: the frame of '{claim.Text}' is installed {mine} times");
+        }
+
+        wrong.Should().BeEmpty();
+    }
+
+    private static readonly Regex PrintedTrigger = new(@"^(?:[^—]+ — )?(?:When|Whenever|At) ");
+
+    // ── The source gone before the ability resolves ─────────────────────
+
+    // CR 113.7a, 400.7, 608.2h: the ability resolves anyway; "it" is no longer anything, a host is remembered, and a change
+    // that lasts while the source is there never starts (CR 611.2b). Every distinct reading of each partition.
+    [Theory]
+    [InlineData(Enters)]
+    [InlineData(Dies)]
+    [InlineData(Attacks)]
+    [InlineData(EntersOrAttacks)]
+    [InlineData(LandEnters)]
+    [InlineData(Step)]
+    [ProvesFamily(F, Scenario.LastKnownInformation, Partition = Enters)]
+    [ProvesFamily(F, Scenario.LastKnownInformation, Partition = Dies)]
+    [ProvesFamily(F, Scenario.LastKnownInformation, Partition = Attacks)]
+    [ProvesFamily(F, Scenario.LastKnownInformation, Partition = EntersOrAttacks)]
+    [ProvesFamily(F, Scenario.LastKnownInformation, Partition = LandEnters)]
+    [ProvesFamily(F, Scenario.LastKnownInformation, Partition = Step)]
+    public async Task LastKnownInformation_TheSourceLeavesWithTheAbilityWaiting(string partition)
+    {
+        var proof = Proof();
+        var readings = proof.PoolReadings.Where(r => proof.PartitionOf(r) == partition).ToArray();
+        readings.Should().NotBeEmpty();
+        foreach (var reading in readings)
+        {
+            using var game = Table.New(deck: ScenarioKit.Library);
+            var words = TriggeredWords.Of(TriggeredLineProof.Line(reading));
+            var play = () => TriggeredLineProof.Play(game, words, TriggeredLineFamily.Frame(reading), sourceLeaves: true);
+            await play.Should().NotThrowAsync(reading.Parameters);
+            if (partition != EntersOrAttacks) continue;
+            // The other of its two events, by a source that was already there.
+            using var second = Table.New(deck: ScenarioKit.Library);
+            var attack = () => TriggeredLineProof.Play(second, words with { Trigger = "Whenever ~ attacks" },
+                TriggeredLineFamily.Frame(reading), sourceLeaves: true);
+            await attack.Should().NotThrowAsync(reading.Parameters);
+        }
+    }
+
+    // ── Replacements ────────────────────────────────────────────────────
+
+    // CR 614.1, 122.6: a replacement of counters applies to what the ability places.
+    [Theory]
+    [InlineData("Restless Bivouac", Attacks)]
+    [InlineData("Bristly Bill, Spine Sower", LandEnters)]
+    [InlineData("Advocate of the Beast", Step)]
+    [ProvesFamily(F, Scenario.Replacement, Partition = Attacks)]
+    [ProvesFamily(F, Scenario.Replacement, Partition = LandEnters)]
+    [ProvesFamily(F, Scenario.Replacement, Partition = Step)]
+    public async Task Replacement_DoublingSeasonDoublesTheCounters(string name, string partition)
+    {
+        var line = Family.LinesOf(name).Single(l => Proof().PartitionOf(l.Reading) == partition);
+        var words = TriggeredWords.Of(TriggeredLineProof.Line(line.Reading));
+        using var game = Table.New(deck: ScenarioKit.Library);
+        var table = Table.Of(game);
+        await ScenarioKit.PutReplacement(game, table.You, "Doubling Season");
+        words.Counters.Should().BePositive($"{name} places counters");
+        var doubled = words with { Doubler = table.You };
+        if (words.Trigger.Contains("~ enters", StringComparison.Ordinal))
+            await TriggeredLineGames.Play(game, table.You, table.Foe, doubled, () => Entry(game, table, name), null);
+        else
+            await TriggeredLineGames.Play(game, table.You, table.Foe, doubled, null, table.Put(name));
+    }
+
+    // CR 614.6, 700.4, 603.2: exiled instead of dying, or with its counters' placement replaced by nothing, there is no
+    // event and no trigger.
+    [Fact]
+    [ProvesFamily(F, Scenario.Replacement, Partition = Enters)]
+    [ProvesFamily(F, Scenario.Replacement, Partition = Dies)]
+    [ProvesFamily(F, Scenario.Replacement, Partition = EntersOrAttacks)]
+    public async Task Replacement_WhatReplacesTheEventLeavesNothingToTrigger()
+    {
+        var proof = Proof();
+        var dies = proof.PoolReadings.First(r => proof.PartitionOf(r) == Dies);
+        using (var game = Table.New(Variant.ThreeSeats, ScenarioKit.Library))
+        {
+            await ScenarioKit.PutReplacement(game, game.Bob, ScenarioKit.GraveyardReplacement);
+            var words = TriggeredWords.Of(TriggeredLineProof.Line(dies));
+            var source = (Permanent)game.Place(game.Alice, (Card)DefinitionBuild.Build(
+                CardDefinition.Creature("Fixture Source", "", 3, 8).WithAbility(TriggeredLineFamily.Frame(dies)!).Build(), game.Alice));
+
+            DiesDrawProof.Kill(game, source);
+
+            game.Services.Triggers.PendingCount.Should().Be(0, $"an exiled creature did not die: {words.Trigger}");
+            source.Zone.Should().Be(ZoneType.Exile);
+        }
+
+        // CR 614.12, 603.6a: an entry replaced by a tapped one is still an entry, and still triggers.
+        foreach (var reading in proof.PoolReadings.Where(r => proof.PartitionOf(r) == Enters))
+        {
+            using var game = Table.New(deck: ScenarioKit.Library);
+            await ScenarioKit.PutReplacement(game, game.Bob, "Imposing Sovereign");
+            var words = TriggeredWords.Of(TriggeredLineProof.Line(reading));
+            await TriggeredLineProof.Play(game, words, TriggeredLineFamily.Frame(reading));
+        }
+
+        // Doubling Season again: the entry and the attack are two firings, each doubled where it places counters, and a
+        // line that only changes what is there is as it was.
+        foreach (var reading in proof.PoolReadings.Where(r => proof.PartitionOf(r) == EntersOrAttacks))
+        {
+            using var game = Table.New(deck: ScenarioKit.Library);
+            await ScenarioKit.PutReplacement(game, game.Alice, "Doubling Season");
+            var words = TriggeredWords.Of(TriggeredLineProof.Line(reading));
+            await TriggeredLineProof.Play(game, words with { Doubler = game.Alice }, TriggeredLineFamily.Frame(reading));
+        }
+    }
+}

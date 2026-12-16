@@ -568,7 +568,10 @@ public static class ManlandBinder
         });
 
         // Restless cycle attack trigger (non-targeted subset only).
-        BindAttackTrigger(land, text, controller, effects, triggers);
+        // #6296 — a line the triggered frame reads is installed from its frame; it is one ability, not two (CR 603.2).
+        var attack = AttackTrigger.Match(text);
+        if (!attack.Success || !OracleTriggeredAbilityBinder.InstallsFrame(entity, attack.Value.Split('\n')[0].TrimEnd()))
+            BindAttackTrigger(land, text, controller, effects, triggers);
 
         return true;
     }
