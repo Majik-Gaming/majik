@@ -4181,6 +4181,8 @@ check "and it wakes after the two hours" last_is "WAKE 405 (hold, no activity fo
 now_is 1800000000
 
 
+check "DELIBERATE FAILURE to prove build-test goes red (#6130); reverted next" false
+
 if ((failures)); then
     echo "pr-shepherd: $failures check(s) failed"
     exit 1
