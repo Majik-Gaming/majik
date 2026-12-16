@@ -5,6 +5,7 @@ using Majik.Core.Combat;
 using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Game;
 using Majik.Core.Players;
+using Majik.Core.Stack;
 using Majik.Core.Targeting;
 using Majik.Core.Zones;
 
@@ -83,7 +84,9 @@ internal static class EmptySpellRule
             var pool = TargetEvaluator.Pool(request.Spec, ctx, new TargetChooser(self, card));
             // A required target the offer found and this read does not: not judged.
             if (pool.Count == 0 && request.MinTargets > 0 && request.ModeIndex is null) return false;
-            if (pool.Any(c => TargetPolicy.ScoreForEffect(c, self, effect) > 0)) return false;
+            // Nor is a candidate with no side to read.
+            if (pool.Any(c => c is not (Player or ICard or IStackObject or StackEntry)
+                || TargetPolicy.ScoreForEffect(c, self, effect) > 0)) return false;
             aimed = true;
             helps |= effect.Polarity == TargetPolarity.Beneficial;
             harms |= effect.Polarity == TargetPolarity.Harmful && request.MinTargets > 0;
