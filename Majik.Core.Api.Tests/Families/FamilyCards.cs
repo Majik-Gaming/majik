@@ -1,5 +1,6 @@
 using Majik.Core.CardData;
 using Majik.Core.CardText;
+using Majik.TestSupport;
 using Records = Majik.Core.Api.Tests.DeckValidation.DeckValidation;
 
 namespace Majik.Core.Api.Tests.Families;
@@ -62,43 +63,39 @@ public static class FamilyCards
     private sealed record Pool(IReadOnlyList<CardEntity> Read, IReadOnlyDictionary<string, string> Refused, IReadOnlyList<CardEntity> Partly,
         IReadOnlyDictionary<string, string> Gate);
 
-    private static Pool Divide()
+    // Building the pool reports a fault for each flashback cost the engine cannot pay;
+    // that is no test's.
+    private static Pool Divide() => OutsideAnyTest.Run(() =>
     {
-        // Building the pool reports a fault for each flashback cost the engine cannot pay;
-        // that is no test's: the work runs where no test's flow can see it.
-        using var _ = ExecutionContext.SuppressFlow();
-        return Task.Run(() =>
+        var repo = EmbeddedCardRepository.Shared;
+        var attributed = Records.Attributed().Select(a => a.Item1).ToHashSet();
+        var read = new List<CardEntity>();
+        var partly = new List<CardEntity>();
+        var refused = new Dictionary<string, string>(StringComparer.Ordinal);
+        var gate = new Dictionary<string, string>(StringComparer.Ordinal);
+        foreach (var chunk in repo.Search(null, implementedOnly: false, limit: int.MaxValue).Chunk(2000))
         {
-            var repo = EmbeddedCardRepository.Shared;
-            var attributed = Records.Attributed().Select(a => a.Item1).ToHashSet();
-            var read = new List<CardEntity>();
-            var partly = new List<CardEntity>();
-            var refused = new Dictionary<string, string>(StringComparer.Ordinal);
-            var gate = new Dictionary<string, string>(StringComparer.Ordinal);
-            foreach (var chunk in repo.Search(null, implementedOnly: false, limit: int.MaxValue).Chunk(2000))
+            var why = Majik.Core.Api.CardPlayability.RefusedIn(chunk.Select(r => r.Name), repo)
+                .ToDictionary(r => r.Name, r => r.Reason, StringComparer.Ordinal);
+            foreach (var (name, reason) in why) gate[name] = reason;
+            foreach (var row in chunk)
             {
-                var why = Majik.Core.Api.CardPlayability.RefusedIn(chunk.Select(r => r.Name), repo)
-                    .ToDictionary(r => r.Name, r => r.Reason, StringComparer.Ordinal);
-                foreach (var (name, reason) in why) gate[name] = reason;
-                foreach (var row in chunk)
+                // A reversible printing is built as the card it prints twice and judged by that card's record.
+                if (row.Layout == "reversible_card" && row.Faces.Count >= 2) continue;
+                if (EmbeddedCardRepository.HasFactory(row.Name)) read.Add(row);
+                // A verdict from either proof table must not hide lines from the families that prove them.
+                else if (why.GetValueOrDefault(row.Name) is { } reason
+                    && reason != CardImplementation.NotProved(row.Name)?.Reason
+                    && reason != UnresolvedManaLines.RefusalOf(row.Name)?.Reason)
+                    refused[row.Name] = reason;
+                else
                 {
-                    // A reversible printing is built as the card it prints twice and judged by that card's record.
-                    if (row.Layout == "reversible_card" && row.Faces.Count >= 2) continue;
-                    if (EmbeddedCardRepository.HasFactory(row.Name)) read.Add(row);
-                    // A verdict from either proof table must not hide lines from the families that prove them.
-                    else if (why.GetValueOrDefault(row.Name) is { } reason
-                        && reason != CardImplementation.NotProved(row.Name)?.Reason
-                        && reason != UnresolvedManaLines.RefusalOf(row.Name)?.Reason)
-                        refused[row.Name] = reason;
-                    else
-                    {
-                        var lines = LinesRead(row);
-                        if (Records.Lines(row).Where(l => l.Line > 0).All(l => lines.Contains(l.Line) || attributed.Contains((row.Name, l.Line)))) read.Add(row);
-                        else partly.Add(row);
-                    }
+                    var lines = LinesRead(row);
+                    if (Records.Lines(row).Where(l => l.Line > 0).All(l => lines.Contains(l.Line) || attributed.Contains((row.Name, l.Line)))) read.Add(row);
+                    else partly.Add(row);
                 }
             }
-            return new Pool(read, refused, partly, gate);
-        }).GetAwaiter().GetResult();
-    }
+        }
+        return new Pool(read, refused, partly, gate);
+    });
 }

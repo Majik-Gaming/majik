@@ -445,3 +445,6 @@ Majik.Core.Api.Tests/Families/CombatRestrictionProof*.cs	Majik.Core.Api.Tests	cl
 Majik.Core.Tests/CardData/SpellTemplates/NotCastableSpells.txt	Majik.Core.Tests	class	CardData.SpellTemplates.PartialTemplateBindsTests	-	#6236: check the generated spell refusals
 Majik.Core.Tests/CardData/SpellTemplates/TemplateTargetFilterAllowList.cs	Majik.Core.Tests	class	CardData.SpellTemplates.TemplateTargetFilterScannerTests	-	#6236: check the generated scanner allowances
 Majik.Core.Tests/Targeting/target-pool-sites.tsv	Majik.Core.Tests	class	TargetingGuards.TargetSpecInFactoriesGuardTests	-	#6236: check the generated target pool sites
+Majik.Core.Api.Tests/xunit.runner.json	Majik.Core.Api.Tests	class	TheoriesAreEnumeratedAsTheyRunGuardTests	-	#6414: the runner setting the guard reads
+Majik.Core.Api.Tests/Majik.Core.Api.Tests.csproj	Majik.Core.Api.Tests	class	TheoriesAreEnumeratedAsTheyRunGuardTests	-	#6414: copies the runner setting beside the assembly
+Majik.TestSupport/OutsideAnyTest.cs	Majik.Core.Api.Tests	class	OutsideAnyTestTests	-	#6414: shared builds are charged to no test
