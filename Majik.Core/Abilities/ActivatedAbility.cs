@@ -697,11 +697,10 @@ public class ActivatedAbility : IActivatedAbility, IHoldsObjects
         var stack = game?.Stack;
         var previousResolutionController = stack?.CurrentResolutionController;
         if (stack is not null) stack.CurrentResolutionController = Controller;
-        var probe = Controller.Game?.ActivationProbe;
         try
         {
             // Resolution logic (Rule 608) — await each effect in order.
-            foreach (var effect in probe?.Resolving(this) ?? _effects)
+            foreach (var effect in Controller.Game?.ProofObservers?.Activation?.Resolving(this) ?? _effects)
             {
                 await effect.ExecuteAsync(rc).ConfigureAwait(false);
                 await rc.AwaitReturnsAsync().ConfigureAwait(false);
@@ -712,7 +711,7 @@ public class ActivatedAbility : IActivatedAbility, IHoldsObjects
             if (stack is not null) stack.CurrentResolutionController = previousResolutionController;
         }
 
-        probe?.Resolved(this);
+        Controller.Game?.ProofObservers?.Activation?.Resolved(this);
         _resolutionState = ResolutionState.Resolved(DateTime.UtcNow);
     }
 }

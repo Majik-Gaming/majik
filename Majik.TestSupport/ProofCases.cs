@@ -1,6 +1,8 @@
 using System.Reflection;
 using System.Runtime.CompilerServices;
 using System.Runtime.ExceptionServices;
+using Majik.Core.CardData;
+using Majik.Core.Cards;
 using Majik.Core.Game;
 using Xunit;
 using Xunit.Abstractions;
@@ -41,7 +43,8 @@ public static class ProofCases
 
     /// <summary>Runs one case on its own flow, with its hooks and lifetime, showing <paramref name="watch"/> every
     /// game a harness attaches. Returns what the test threw, or null when it passed.</summary>
-    public static Exception? Run(MethodInfo method, object[] arguments, Action<Game>? watch, string test)
+    public static Exception? Run(MethodInfo method, object[] arguments, Action<Game>? watch, string test,
+        Action<ICard>? builtForGame = null)
     {
         var type = method.DeclaringType!;
         var hooks = type.Assembly.GetCustomAttributes<BeforeAfterTestAttribute>()
@@ -51,15 +54,17 @@ public static class ProofCases
         using var flow = ExecutionContext.SuppressFlow();
         return Task.Run(async () =>
         {
+            using var audit = builtForGame is null ? null : ConstructionAudit.Begin(builtForGame);
             Watching.Value = watch;
             try
             {
-                await RunCaseAsync(method, arguments, hooks, test).ConfigureAwait(false);
-                return null;
+                return await RunCaseAsync(method, arguments, hooks, test).ConfigureAwait(false);
             }
             catch (Exception e)
             {
-                return e is TargetInvocationException { InnerException: { } inner } ? inner : e;
+                // A hook (notably the contained-fault check), constructor or disposal
+                // can itself assert. That is never a lost game outcome.
+                return new InvalidOperationException($"{test}: proof setup or teardown failed.", e);
             }
         }).GetAwaiter().GetResult();
     }
@@ -74,7 +79,7 @@ public static class ProofCases
         type.GetConstructors().FirstOrDefault(c => c.GetParameters() is var parameters
             && (parameters.Length == 0 || parameters.Length == 1 && parameters[0].ParameterType == typeof(ITestOutputHelper)));
 
-    private static async Task RunCaseAsync(MethodInfo method, object[] arguments,
+    private static async Task<Exception?> RunCaseAsync(MethodInfo method, object[] arguments,
         IReadOnlyList<BeforeAfterTestAttribute> hooks, string test)
     {
         object? instance = null;
@@ -93,18 +98,26 @@ public static class ProofCases
                 hook.Before(method);
                 started.Push(hook);
             }
-            switch (method.Invoke(instance, arguments))
+            try
             {
-                case Task task:
-                    await task.ConfigureAwait(false);
-                    break;
-                case ValueTask task:
-                    await task.ConfigureAwait(false);
-                    break;
-                case null when method.ReturnType == typeof(void):
-                    break;
-                default:
-                    throw new InvalidOperationException($"{test}: unsupported proof return type.");
+                switch (method.Invoke(instance, arguments))
+                {
+                    case Task task:
+                        await task.ConfigureAwait(false);
+                        break;
+                    case ValueTask task:
+                        await task.ConfigureAwait(false);
+                        break;
+                    case null when method.ReturnType == typeof(void):
+                        break;
+                    default:
+                        throw new InvalidOperationException($"{test}: unsupported proof return type.");
+                }
+                return null;
+            }
+            catch (Exception e)
+            {
+                return e is TargetInvocationException { InnerException: { } inner } ? inner : e;
             }
         }
         finally

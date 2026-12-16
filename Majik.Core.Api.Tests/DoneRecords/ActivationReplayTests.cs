@@ -87,6 +87,8 @@ public sealed class ActivationReplayTests
     [Theory]
     [InlineData(nameof(ActivationReplayGames.ActivatesAndAssertsOnlyTheCost), "does not fail an assertion without it")]
     [InlineData(nameof(ActivationReplayGames.CrashesWithoutTheEffect), "does not fail an assertion without it")]
+    [InlineData(nameof(ActivationReplayGames.OnlyTeardownFails), "does not fail an assertion without it")]
+    [InlineData(nameof(ActivationReplayGames.HandBuiltNamesake), "resolves none of them")]
     [InlineData(nameof(ActivationReplayGames.PlaysNoActivation), "resolves none of them")]
     [InlineData(nameof(ActivationReplayGames.HasNoFactAttribute), "is not a real game")]
     public void AGameThatDoesNotDependOnTheAbilityIsNoEvidence(string game, string why)
@@ -129,42 +131,85 @@ public sealed class ActivationReplayTests
     }
 
     [Fact]
+    public void CyclingALandscapeCannotProveItsSearchAbility()
+    {
+        const string card = "Bountiful Landscape";
+        var game = nameof(ActivationReplayGames.CyclesFromHand);
+        var (matched, problems) = Match(Fixture(game, card, 2), card, lines: 2, game, firstLine: 2);
+
+        matched.Should().BeEmpty();
+        problems.Should().ContainSingle().Which.Should().Contain("resolves none of them");
+    }
+
+    [Fact]
+    public void AnUncheckedSiblingCannotLendAnUnmarkedAbilityToANamedGame()
+    {
+        // Pretend only line 1 is replayed, with a game that actually proves line 2.
+        var game = nameof(ActivationReplayGames.NeedsOnlyTheSecondAbility);
+        var (matched, problems) = Match(Fixture(game), Bomb, lines: 1, game, uncheckedFaces: new HashSet<int> { 0 });
+
+        matched.Should().BeEmpty();
+        problems.Should().ContainSingle().Which.Should().Contain("unchecked activation");
+    }
+
+    [Fact]
+    public async Task AStackCopyIsNeitherSuppressedNorEvidenceOfAPaidResolution()
+    {
+        using var game = new TestGame();
+        var watch = new ActivationWatch((Bomb, First));
+        using var audit = ConstructionAudit.Begin(watch.BuiltForGame);
+        watch.Attach(game.Game);
+        var bomb = game.Place(game.Alice, Bomb);
+        Assert.True(await game.ActivateAsync(game.Alice, bomb.Abilities.OfType<ActivatedAbility>().First()));
+        var original = Assert.IsAssignableFrom<ActivatedAbility>(game.Services.Stack.Top);
+        var copy = original.CopyOnStack(game.Alice);
+
+        watch.Resolving(copy).Should().BeNull();
+        watch.Resolved(copy);
+        watch.Suppressed.Should().BeFalse();
+        watch.Uses[(Bomb, First)].Resolved.Should().BeFalse();
+        await game.ResolveAsync();
+        watch.Suppressed.Should().BeTrue();
+    }
+
+    [Fact]
     public void AnOrdinaryRunAndACopyOfAWatchedGameHaveNoProbe()
     {
         using var game = new TestGame();
-        game.Game.ActivationProbe.Should().BeNull();
+        game.Game.ProofObservers.Should().BeNull();
 
-        game.Game.ActivationProbe = new ActivationWatch();
+        new ActivationWatch().Attach(game.Game);
         var copy = SandboxGame.From(game.Game.Players, new GameRandom(1), _ => new ScriptedAgent { PlainAnswers = true });
 
-        copy.Game.ActivationProbe.Should().BeNull();
+        copy.Game.ProofObservers.Should().BeNull();
     }
 
     private static LineProofClaim Claim(string card, string game) => DeckValidation.DeckValidation.Attributed()
         .Single(c => c.Item1.Card == card && c.Claim.Test.EndsWith("." + game, StringComparison.Ordinal)).Claim;
 
     private static Exception? Play(LineProofClaim claim, ActivationWatch watch) => ProofCases.Run(claim.Method!,
-        ProofCases.Of(claim.Method!, claim.Case, claim.Test)[0], game => game.ActivationProbe = watch, claim.Test);
+        ProofCases.Of(claim.Method!, claim.Case, claim.Test)[0], watch.Attach, claim.Test, watch.BuiltForGame);
 
-    private static ActivationReplay Fixture(string game)
+    private static ActivationReplay Fixture(string game, string card = Bomb, int number = 1)
     {
         var method = typeof(ActivationReplayGames).GetMethod(game)!;
         var claim = new LineProofClaim($"{nameof(ActivationReplayGames)}.{game}", [], Method: method);
-        return new ActivationReplay(claims: new[] { claim }.ToLookup(_ => (Bomb, 1)));
+        return new ActivationReplay(claims: new[] { claim }.ToLookup(_ => (card, number)));
     }
 
     private static (IReadOnlyDictionary<int, ActivationSite> Matched, IReadOnlyList<string> Problems) Match(
-        ActivationReplay replay, string card, int lines = int.MaxValue, string? fixture = null, ActivationSite? taken = null)
+        ActivationReplay replay, string card, int lines = int.MaxValue, string? fixture = null, ActivationSite? taken = null,
+        IReadOnlySet<int>? uncheckedFaces = null, int firstLine = 1)
     {
         var row = EmbeddedCardRepository.Shared.GetByName(card)!;
-        var paragraphs = PrintedLines.Of(row).Where(line => line.Number > 0 && line.Number <= lines).Select(line =>
+        var paragraphs = PrintedLines.Of(row).Where(line => line.Number >= firstLine && line.Number <= lines).Select(line =>
             new ReplayLine(line.Number, line.RecordText, 0, new FaceParagraph(line.Number, line.Text),
                 fixture is null ? CardRecords.All[card].Lines[line.Number].ProvedBy
                     : [$"{nameof(ActivationReplayGames)}.{fixture}"])).ToArray();
         IReadOnlyDictionary<ActivationSite, FaceParagraph?> sites = null!;
         NamedDeckBuild.Visit([row], (_, _, built, _) => sites = ActivationReplay.Sites(Assert.IsAssignableFrom<Card>(built))
             .ToDictionary(site => site.Site, site => site.Paragraph));
-        return replay.Match(card, paragraphs, sites, taken is { } used ? [used] : new HashSet<ActivationSite>());
+        return replay.Match(card, paragraphs, sites, taken is { } used ? [used] : new HashSet<ActivationSite>(), uncheckedFaces);
     }
 }
 
@@ -195,6 +240,51 @@ public sealed class ActivationReplayGames
         using var game = Table();
         var bomb = await Tap(game);
         new[] { bomb }.Single(b => b.Counters.Count(CounterType.Charge) == 1).Should().BeSameAs(bomb);
+    }
+
+    [Fact]
+    public async Task OnlyTeardownFails()
+    {
+        using var game = Table();
+        if ((await Tap(game)).Counters.Count(CounterType.Charge) == 0)
+            EngineDiagnostics.Report(new InvalidOperationException(), "fixture for the after-test hook");
+    }
+
+    [Fact]
+    public async Task CyclesFromHand()
+    {
+        using var game = new TestGame(new TestSeat(Deck: ["Forest"]));
+        var land = game.Place(game.Alice, "Bountiful Landscape", ZoneType.Hand);
+        game.AddMana(game.Alice, "GUR");
+        var cycling = land.Abilities.OfType<ActivatedAbility>().Single(a => a.KeywordName == "Cycling");
+        (await game.ActivateAsync(game.Alice, cycling)).Should().BeTrue();
+        await game.ResolveAsync();
+        game.Alice.Zones.Hand.GetCards().Should().ContainSingle(c => c.Name == "Forest");
+    }
+
+    [Fact]
+    public async Task NeedsOnlyTheSecondAbility()
+    {
+        using var game = Table();
+        var target = game.Place(game.Bob, "Ornithopter");
+        await Tap(game, ability: 1);
+        target.Zone.Should().Be(ZoneType.Graveyard);
+    }
+
+    [Fact]
+    public async Task HandBuiltNamesake()
+    {
+        using var game = Table();
+        var fake = game.Place(game.Alice, new Artifact("Ratchet Bomb", "{2}"));
+        var ability = new ActivatedAbility(fake, game.Alice, effects: [new Effect("counter", _ =>
+        {
+            fake.Counters.Add(CounterType.Charge, 1);
+            return ValueTask.CompletedTask;
+        })]);
+        fake.AddAbility(ability);
+        (await game.ActivateAsync(game.Alice, ability)).Should().BeTrue();
+        await game.ResolveAsync();
+        fake.Counters.Count(CounterType.Charge).Should().Be(1);
     }
 
     [Fact]

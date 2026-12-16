@@ -46,7 +46,7 @@ public sealed class ConstructedLineGuardTests(ITestOutputHelper output)
         var activations = 0;
         var notCompared = new SortedDictionary<string, int>(StringComparer.Ordinal);
         var replayed = new List<(string Card, string Route, List<ReplayLine> Lines,
-            Dictionary<ActivationSite, FaceParagraph?> Sites, HashSet<ActivationSite> Taken)>();
+            Dictionary<ActivationSite, FaceParagraph?> Sites, HashSet<ActivationSite> Taken, HashSet<int> UncheckedFaces)>();
         NamedDeckBuild.Visit(rows, (row, canonical, built, _) =>
         {
             var declared = complete.Contains(row.Name) ? row : canonical;
@@ -61,6 +61,7 @@ public sealed class ConstructedLineGuardTests(ITestOutputHelper output)
                 return;
             }
             var named = new List<ReplayLine>();
+            var uncheckedFaces = new HashSet<int>();
             var consumed = new HashSet<IAbility>(ReferenceEqualityComparer.Instance);
             if (record is not null)
                 problems.AddRange(ConstructedLines.Check(declared, card, record, canonical: canonical, compared: Count, consumed: consumed));
@@ -71,7 +72,7 @@ public sealed class ConstructedLineGuardTests(ITestOutputHelper output)
             {
                 var sites = ActivationReplay.Sites(card).ToArray();
                 replayed.Add((declared.Name, route, named, sites.ToDictionary(s => s.Site, s => s.Paragraph),
-                    sites.Where(s => consumed.Contains(s.Ability)).Select(s => s.Site).ToHashSet()));
+                    sites.Where(s => consumed.Contains(s.Ability)).Select(s => s.Site).ToHashSet(), uncheckedFaces));
             }
 
             void Count(PrintedLine line, CardRecordLine claim, int compared, ReplayLine occurrence)
@@ -86,6 +87,7 @@ public sealed class ConstructedLineGuardTests(ITestOutputHelper output)
                     named.Add(occurrence);
                     return;
                 }
+                if (kind == LineKind.Activated) uncheckedFaces.Add(occurrence.Face);
                 foreach (var proof in claim.ProvedBy.Select(ProofName).Distinct())
                 {
                     if (proof == NamedGame && claim.ProvedBy.Any(p => ProofName(p) != NamedGame)) continue;
@@ -101,9 +103,9 @@ public sealed class ConstructedLineGuardTests(ITestOutputHelper output)
             problems.Add($"{stale}: every activated line it proves is compared now; remove it from {nameof(NotComparedYet)}");
         var replay = new ActivationReplay();
         var matched = 0;
-        foreach (var (card, route, lines, sites, taken) in replayed.OrderBy(entry => entry.Card, StringComparer.Ordinal))
+        foreach (var (card, route, lines, sites, taken, uncheckedFaces) in replayed.OrderBy(entry => entry.Card, StringComparer.Ordinal))
         {
-            var (pairs, unmatched) = replay.Match(card, lines, sites, taken);
+            var (pairs, unmatched) = replay.Match(card, lines, sites, taken, uncheckedFaces);
             matched += pairs.Count;
             problems.AddRange(unmatched.Select(problem => $"({route}) {problem}"));
         }

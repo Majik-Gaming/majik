@@ -44,7 +44,6 @@ internal sealed class BecomeActivated : IActivationStage
         // become targeted.
         Majik.Core.Stack.OntoTheStack.Put(context.Stack, onStack, context.Events, new AbilityActivatedEvent(onStack));
         context.Activated = true;
-        proposal.Activator.Game?.ActivationProbe?.Activated(onStack);
         proposal.What.Activated(proposal, onStack, context.Events);
         return Task.FromResult(proposal);
     }

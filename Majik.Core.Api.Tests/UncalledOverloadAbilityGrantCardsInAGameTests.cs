@@ -477,6 +477,7 @@ public sealed class UncalledOverloadAbilityGrantCardsInAGameTests
 
         await LevelTo(game, talent, 3);
         talent.ClassState.CurrentLevel.Should().Be(3);
+        game.Alice.ManaPool.IsEmpty.Should().BeTrue("{3}{G} was paid");
         game.AddMana(game.Alice, "G");
         (await game.ActivateAsync(game.Alice, Abilities(talent)[0])).Should().BeFalse("a level is gained once");
     }

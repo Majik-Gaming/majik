@@ -53,7 +53,8 @@ Majik.Core.Api.Tests/DeckCardBehaviour/LiveTable.cs	Majik.Core.Api.Tests	class	D
 Majik.Core.Api.Tests/DoneRecords/ActivationReplay.cs	Majik.Core.Api.Tests	class	DoneRecords.ActivationReplayTests	-	#6317: the replay's deliberate failures
 Majik.Core/Game/ActivationProbe.cs	Majik.Core.Api.Tests	class	DoneRecords.ActivationReplayTests	-	#6317: what a replay observes
 Majik.Core/Game/ActivationProbe.cs	Majik.Core.Api.Tests	class	DoneRecords.ConstructedLineGuardTests	-	#6317: what a replay observes
-Majik.Core/Game/Activating/BecomeActivated.cs	Majik.Core.Api.Tests	class	DoneRecords.ConstructedLineGuardTests	-	#6317: the replay observes the activation here
+Majik.Core/Game/Activating/BecomeActivated.cs	Majik.Core.Api.Tests	class	DoneRecords.ConstructedLineGuardTests	-	#6317: the replay observes the activation event here
+Majik.Core/Game/Game.cs	Majik.Core.Api.Tests	class	DoneRecords.ActivationReplayTests	-	#6317: ordinary games and copies have no probe
 @always	Majik.Bot.Tests	class	Decks.SemanticImplementationAuditUnitTests	0.175	source/inventory
 @always	Majik.Bot.Tests	class	FullGameGate.GateAllowListPolicyTests	0.12	source/inventory
 @always	Majik.Bot.Tests	class	FullGameGate.NoChangeAllowListShapeTests	0.076	source/inventory

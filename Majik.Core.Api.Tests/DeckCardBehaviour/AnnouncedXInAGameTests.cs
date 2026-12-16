@@ -3,6 +3,8 @@ using Majik.Core.Api.Tests.DeckValidation;
 using FluentAssertions;
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
+using Majik.Core.Cards.Types;
+using Majik.Core.ValueObjects;
 using Majik.Core.Counters;
 using Majik.Core.Game;
 using Majik.Core.Players.Agents;
@@ -116,7 +118,7 @@ public sealed class AnnouncedXInAGameTests
     [Validates("Lavaclaw Reaches", 3)]
     public async Task Lavaclaw_AnimatesThenPaysSeparatelyForItsXPump()
     {
-        using var game = new TestGame();
+        using var game = new TestGame(new TestSeat(Deck: ["Forest"]));
         var land = (Permanent)game.Place(game.Alice, "Lavaclaw Reaches");
         game.AddMana(game.Alice, "3BR");
         (await game.ActivateAsync(game.Alice, Ability(land))).Should().BeTrue();
@@ -124,6 +126,10 @@ public sealed class AnnouncedXInAGameTests
 
         var animated = game.Services.Effects.Compute(land).Should().BeOfType<CreatureCharacteristics>().Subject;
         (animated.Power, animated.Toughness).Should().Be((2, 2));
+        game.Alice.ManaPool.Total.Should().Be(2);
+        CurrentTypes.HasType(land, CardType.Land).Should().BeTrue();
+        land.GetEffectiveSubtypes().Should().Contain(CardSubtype.Elemental);
+        land.GetEffectiveColors().Should().BeEquivalentTo([ManaColor.Black, ManaColor.Red]);
         var pump = land.EffectiveAbilities.OfType<ActivatedAbility>().Should()
             .ContainSingle(a => Majik.Core.Costs.VariableXCostExpansion.HasVariableX(a.Costs)).Subject;
         game.Script(game.Alice).QueueX(2);
@@ -132,6 +138,11 @@ public sealed class AnnouncedXInAGameTests
         ((CreatureCharacteristics)game.Services.Effects.Compute(land)).Power.Should().Be(4);
         ((CreatureCharacteristics)game.Services.Effects.Compute(land)).Toughness.Should().Be(2);
         game.Alice.ManaPool.Total.Should().Be(0);
+
+        await game.RunTurnAsync(game.Alice);
+        land.IsEffectivelyCreature().Should().BeFalse();
+        land.EffectiveAbilities.OfType<ActivatedAbility>().Should()
+            .NotContain(a => Majik.Core.Costs.VariableXCostExpansion.HasVariableX(a.Costs));
     }
 
     [Fact]

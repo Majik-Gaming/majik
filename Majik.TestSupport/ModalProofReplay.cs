@@ -45,7 +45,7 @@ public sealed class ModalProofReplay
     {
         var results = new ConcurrentQueue<ModalResolution>();
         foreach (var arguments in ProofCases.Of(method, which, test))
-            ProofCases.Rethrow(ProofCases.Run(method, arguments, game => game.ObserveModalResolution = results.Enqueue, test));
+            ProofCases.Rethrow(ProofCases.Run(method, arguments, game => game.ProofObservers = new(Modal: results.Enqueue), test));
         return results.ToArray();
     }
 }

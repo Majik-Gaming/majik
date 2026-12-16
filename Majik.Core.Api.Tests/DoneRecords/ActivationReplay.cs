@@ -1,10 +1,13 @@
 using System.Reflection;
+using System.Runtime.CompilerServices;
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.CardText;
 using Majik.Core.Definitions;
+using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Effects;
 using Majik.Core.Game;
+using Majik.Core.Zones;
 using Majik.TestSupport;
 using Xunit.Sdk;
 
@@ -12,7 +15,7 @@ namespace Majik.Core.Api.Tests.DoneRecords;
 
 /// <summary>One of a card's own activated abilities, by face and place among them: the same site on every build
 /// of the card.</summary>
-internal readonly record struct ActivationSite(int Face, int Ordinal);
+internal readonly record struct ActivationSite(int Face, int Ordinal, ZoneType Zone = ZoneType.Battlefield);
 
 /// <summary>An activated line that only named games prove, on the card as a deck builds it.</summary>
 internal sealed record ReplayLine(int Number, string Text, int Face, FaceParagraph Paragraph, IReadOnlyList<string> Proofs);
@@ -38,11 +41,26 @@ internal sealed class ActivationWatch(
     /// <summary>The suppressed operation reached its resolution, so what failed after it failed for it.</summary>
     internal bool Suppressed { get; private set; }
 
-    public void Activated(ActivatedAbility onStack)
+    // A stack copy keeps ActivatedFromId (CR 707.10), but was never activated. Only
+    // the exact object reported after payment can establish or lose an outcome.
+    private readonly Dictionary<ActivatedAbility, (string Card, ActivationSite Site)> _paid =
+        new(ReferenceEqualityComparer.Instance);
+
+    internal void Attach(Majik.Core.Game.Game game)
+    {
+        game.ProofObservers = new(Activation: this);
+        game.Services.EventBus.Subscribe<AbilityActivatedEvent>(e =>
+        {
+            if (e.Ability is ActivatedAbility ability) Activated(ability);
+        });
+    }
+
+    private void Activated(ActivatedAbility onStack)
     {
         if (Find(onStack) is not { } key) return;
         lock (_uses)
         {
+            _paid.Add(onStack, key);
             var use = Use(key);
             use.CostsPaid += onStack.Costs.Count;
             use.TargetsChosen += onStack.ChosenTargets.Sum(slot => slot.Count);
@@ -51,16 +69,21 @@ internal sealed class ActivationWatch(
 
     public List<IEffect>? Resolving(ActivatedAbility onStack)
     {
-        if (Find(onStack) is not { } key) return null;
-        if (key != suppressed) return installed?.Invoke(key.Item1, key.Item2);
-        Suppressed = true;
-        return [];
+        lock (_uses)
+        {
+            if (!_paid.TryGetValue(onStack, out var key)) return null;
+            return key == suppressed ? [] : installed?.Invoke(key.Card, key.Site);
+        }
     }
 
     public void Resolved(ActivatedAbility onStack)
     {
-        if (Find(onStack) is not { } key || key == suppressed) return;
-        lock (_uses) Use(key).Resolved = true;
+        lock (_uses)
+        {
+            if (!_paid.Remove(onStack, out var key)) return;
+            if (key == suppressed) Suppressed = true;
+            else Use(key).Resolved = true;
+        }
     }
 
     private SiteUse Use((string, ActivationSite) key)
@@ -71,12 +94,20 @@ internal sealed class ActivationWatch(
 
     // The object on the stack names the ability that was activated (CR 602.2a). A granted or copied
     // ability is not one of the card's own and is at no site.
-    private static (string, ActivationSite)? Find(ActivatedAbility onStack)
+    private readonly ConditionalWeakTable<Card, Dictionary<Guid, ActivationSite>> _built = new();
+
+    internal void BuiltForGame(ICard source)
     {
-        if (onStack.ActivatedFromId is not { } id || onStack.Source is not Card card) return null;
-        foreach (var (site, ability, _) in ActivationReplay.Sites(card))
-            if (ability.Id == id) return (SplitCards.PrintedName(card), site);
-        return null;
+        if (source is not Card card) return;
+        var sites = ActivationReplay.Sites(card).ToDictionary(s => s.Ability.Id, s => s.Site);
+        if (sites.Count != 0) _built.Add(card, sites);
+    }
+
+    private (string, ActivationSite)? Find(ActivatedAbility onStack)
+    {
+        if (onStack.ActivatedFromId is not { } id || onStack.Source is not Card card
+            || !_built.TryGetValue(card, out var sites) || !sites.TryGetValue(id, out var site)) return null;
+        return (SplitCards.PrintedName(card), site);
     }
 }
 
@@ -108,7 +139,7 @@ internal sealed class ActivationReplay(
         {
             var face = card.OnPrintedFace(registration, 1, out var paragraph) ? 1 : 0;
             if (face == 0) card.OnPrintedFace(registration, 0, out paragraph);
-            yield return (new ActivationSite(face, next[face]++), ability, paragraph);
+            yield return (new ActivationSite(face, next[face]++, ActivationZone.Of(ability)), ability, paragraph);
         }
     }
 
@@ -116,15 +147,20 @@ internal sealed class ActivationReplay(
     /// with their paragraphs; <paramref name="taken"/> already stand for a typed operation.</summary>
     internal (IReadOnlyDictionary<int, ActivationSite> Matched, IReadOnlyList<string> Problems) Match(
         string card, IReadOnlyList<ReplayLine> lines, IReadOnlyDictionary<ActivationSite, FaceParagraph?> sites,
-        IReadOnlySet<ActivationSite> taken)
+        IReadOnlySet<ActivationSite> taken, IReadOnlySet<int>? uncheckedFaces = null)
     {
         var candidates = new Dictionary<ReplayLine, HashSet<ActivationSite>>();
         var notes = new Dictionary<ReplayLine, SortedSet<string>>();
         foreach (var line in lines)
         {
-            var open = sites.Where(site => site.Key.Face == line.Face && !taken.Contains(site.Key)
-                && (site.Value is not { } paragraph || paragraph == line.Paragraph)).Select(site => site.Key).ToHashSet();
+            // CR 113.6: a hand ability (e.g. cycling) cannot prove a battlefield activation.
+            var zone = PrintedZoneAbilities.LinesOf(line.Paragraph.Text).SingleOrDefault()?.Zone ?? ZoneType.Battlefield;
+            var open = sites.Where(site => site.Key.Face == line.Face && site.Key.Zone == zone && !taken.Contains(site.Key)
+                && (site.Value is { } paragraph ? paragraph == line.Paragraph : uncheckedFaces?.Contains(line.Face) != true))
+                .Select(site => site.Key).ToHashSet();
             notes[line] = new SortedSet<string>(StringComparer.Ordinal);
+            if (open.Count == 0 && uncheckedFaces?.Contains(line.Face) == true)
+                notes[line].Add("an unchecked activation on this face requires a registration for this paragraph");
             candidates[line] = Evidence(card, line, open, notes[line]);
         }
 
@@ -160,6 +196,9 @@ internal sealed class ActivationReplay(
         if (cited.Length == 0) notes.Add("no runnable test is cited");
         foreach (var claim in cited)
         {
+            // All eligible sites have witnesses. Further cases cannot change this
+            // candidate set, and xUnit still runs every cited case independently.
+            if (found.Count == open.Count) break;
             if (claim.Method is not { } method || !DoneRecords.IsARealGameTest(claim.Test, out _))
             {
                 notes.Add($"{claim.Test} is not a real game");
@@ -176,7 +215,7 @@ internal sealed class ActivationReplay(
                 notes.Add(e.Message);
                 continue;
             }
-            for (var i = 0; i < cases.Count; i++)
+            for (var i = 0; i < cases.Count && found.Count < open.Count; i++)
             {
                 if (!_played.TryGetValue((method, i, claim.Case), out var played))
                     _played.Add((method, i, claim.Case), played = Play(method, cases[i], claim.Test, new ActivationWatch(installed: installed)));
@@ -207,6 +246,6 @@ internal sealed class ActivationReplay(
     private (Exception? Failure, ActivationWatch Watch) Play(MethodInfo method, object[] arguments, string test, ActivationWatch watch)
     {
         Runs++;
-        return (ProofCases.Run(method, arguments, game => game.ActivationProbe = watch, test), watch);
+        return (ProofCases.Run(method, arguments, watch.Attach, test, watch.BuiltForGame), watch);
     }
 }
