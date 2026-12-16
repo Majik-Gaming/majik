@@ -112,7 +112,7 @@ internal static partial class PrintedTransformCreatureFaces
         if (Grammar.Engine.ReadLine<ActivatedAbilityDef>(line, printed, out _) is { } activation)
             return new PrintedActivation(activation, line);
         var tapMana = OracleManaBinder.ReadUnrestrictedTapManaLine(line);
-        return tapMana.Count > 0 ? new TapMana(new Seq<string>(tapMana.Select(cost => cost.ToBraceString())))
+        return tapMana.Count > 0 ? new TapManaDef(new Seq<string>(tapMana.Select(cost => cost.ToBraceString())))
             : new BinderActivation(line, printed.Name);
     }
 
@@ -140,15 +140,6 @@ internal static partial class PrintedTransformCreatureFaces
 
         internal override void Materialize(FrameBuildContext context) =>
             Ability.Materialize(context, Line);
-    }
-
-    internal sealed record TapMana(Seq<string> Outputs) : FrameDef
-    {
-        internal override void Materialize(FrameBuildContext context)
-        {
-            foreach (var output in Outputs)
-                context.Add(new ManaAbility(context.Card, context.Owner, ManaCost.Parse(output)));
-        }
     }
 
     internal sealed record BinderActivation(string Line, string FaceName) : FrameDef

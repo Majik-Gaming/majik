@@ -1,0 +1,4 @@
+card	line	proved by	text
+Manakin	hash	a1dd095ee3a91490	
+Manakin	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2} Artifact Creature — Construct 1/1
+Manakin	1	family:tap-for-mana(C)	{T}: Add {C}.

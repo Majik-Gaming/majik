@@ -1,0 +1,4 @@
+card	line	proved by	text
+Princess Lucrezia	hash	ab19d04867d7babd	
+Princess Lucrezia	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U}{U}{B} Legendary Creature — Human Wizard 5/4
+Princess Lucrezia	1	family:tap-for-mana(U)	{T}: Add {U}.

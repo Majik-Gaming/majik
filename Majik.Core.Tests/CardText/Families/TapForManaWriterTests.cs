@@ -1,0 +1,134 @@
+using FluentAssertions;
+using Majik.Core.CardData;
+using Majik.Core.CardText;
+using Majik.Core.Definitions;
+using Majik.Core.Layers;
+using Xunit;
+using static Majik.Core.Tests.CardText.WriterTestKit;
+
+namespace Majik.Core.Tests.CardText.Families;
+
+/// <summary>#5894, #6076 — the definition form and the writer of "{T}: Add [mana]." (CR 605.1a, 106.1).</summary>
+[Trait("NotAGuard", "unit tests of one family's writer, the command over a folder of its own")]
+public sealed class TapForManaWriterTests
+{
+    private static readonly WholeLineFamily Family = new TapForManaFamily();
+
+    private static GeneratedCard Card(string line) =>
+        Written(Row("Zz Fixture Stone", "Artifact", line, cost: "{2}", power: null, toughness: null));
+
+    [Theory]
+    [InlineData("{T}: Add {G}.", "{G}")]
+    [InlineData("{T}: Add {C}.", "{C}")]
+    [InlineData("{T}: Add {G}{G}{G}.", "{G}{G}{G}")]
+    [InlineData("{T}: Add {C}{G}.", "{C}{G}")]
+    [InlineData("{T}: Add {B} or {R}.", "{B}|{R}")]
+    [InlineData("{T}: Add {G} or {W}.", "{G}|{W}")]
+    [InlineData("{T}: Add {B}, {G}, or {U}.", "{B}|{G}|{U}")]
+    [InlineData("{T}: Add one mana of any color.", "{W}|{U}|{B}|{R}|{G}")]
+    public void TheLine_IsOneRecordOfItsOutputsInPrintedOrder_AndIsWrittenBack(string line, string outputs)
+    {
+        var card = Card(line);
+
+        var expected = outputs.Split('|');
+        card.Definition.Faces[0].Abilities.Should().ContainSingle().Which.Should().BeOfType<TapManaDef>()
+            .Which.Outputs.Should().Equal(expected);
+        DefinitionSource.Write(card).Should().Contain(
+                $"WithAbility(new TapManaDef(Seq.Of({string.Join(", ", expected.Select(o => $"\"{o}\""))})))")
+            .And.NotContain("Add ");
+    }
+
+    [Theory]
+    [InlineData("B or B")]
+    [InlineData("")]
+    [InlineData("X")]
+    [InlineData("G\n")]
+    [InlineData("G or U\n")]
+    public void ParametersTheFamilyDoesNotRead_HaveNoDefinitionForm(string parameters) =>
+        Family.Define(new LineReading("tap-for-mana", parameters)).Should().BeNull();
+
+    [Fact]
+    public void AReadingWithOtherWords_IsNeverReducedToItsOutput()
+    {
+        Family.Define(new LineReading("another-family", "G")).Should().BeNull();
+        Family.Define(new LineReading("tap-for-mana", "G", Self: "land")).Should().BeNull();
+        Family.Define(new LineReading("tap-for-mana", "any color", Rest: "Activate only once each turn.")).Should().BeNull();
+    }
+
+    [Theory]
+    [InlineData("{1}, {T}: Add one mana of any color.")]
+    [InlineData("{T}: Add {G} or {W}. This land deals 1 damage to you.")]
+    [InlineData("{T}: Add one mana of any color. Spend this mana only to cast creature spells.")]
+    [InlineData("{T}: Add {G}. Activate only if you control a Forest.")]
+    [InlineData("{T}: Add two mana of any one color.")]
+    [InlineData("{T}: Add one mana of any type.")]
+    [InlineData("{T}: Add {C}.\n{T}: Add {G}.")]
+    public void AnotherCostRiderOrAbility_IsNeverPartOfThePlainLine(string text) =>
+        Family.Read((CardEntity?)null, text).Should().BeNull();
+
+    [Fact]
+    public void TwoPrintedAbilities_StaySeparateAndOrdered()
+    {
+        var card = Card("{T}: Add {C}.\n{T}: Add {G} or {W}.");
+
+        card.Definition.Faces[0].Abilities.Should().Equal(
+            new TapManaDef(Seq.Of("{C}")), new TapManaDef(Seq.Of("{G}", "{W}")));
+        DefinitionSource.Write(card).Should().Contain(
+            "WithAbility(new TapManaDef(Seq.Of(\"{C}\")))\n        .WithAbility(new TapManaDef(Seq.Of(\"{G}\", \"{W}\")))");
+    }
+
+    // The writer takes exactly what the family defines: any other list of outputs is another shape.
+    [Theory]
+    [InlineData()]
+    [InlineData("{G}", "{G}")]
+    [InlineData("{C}{C}", "{R}")]
+    [InlineData("{W}", "{U}", "{B}", "{R}")]
+    [InlineData("{G}", "{R}", "{G}")]
+    [InlineData("G")]
+    [InlineData("{2}")]
+    [InlineData("{X}")]
+    public void ARecordTheFamilyDoesNotDefine_HasNoWriter(params string[] outputs)
+    {
+        var write = () => DefinitionSource.Write(Hand(new TapManaDef(new Seq<string>(outputs))));
+
+        write.Should().Throw<NotSupportedException>().Which.Message.Should().Contain("ability 0");
+    }
+
+    // One record for a printed mana ability: the reader of printed transform faces makes the family's (#5894).
+    [Fact]
+    public void ThePrintedTransformReader_MakesTheFamilysRecord()
+    {
+        var checkedLines = 0;
+        foreach (var row in EmbeddedCardRepository.Shared.Search(null, implementedOnly: false, limit: int.MaxValue)
+                     .Where(r => r.Layout == "transform"))
+        {
+            if (row.Print is not { } print || !PrintedTransformCreatureFaces.CanBuild(print)) continue;
+            foreach (var frame in PrintedTransformCreatureFaces.Read(print).Faces.SelectMany(f => f.Abilities).OfType<TapManaDef>())
+            {
+                var paragraph = frame.SourceParagraph!.Value.Text;
+                if (Family.Read((CardEntity?)null, paragraph) is not { } reading) continue;
+                Family.Define(reading)!.Value.Should().Equal([frame with { SourceParagraph = null }], $"{row.Name}: {paragraph}");
+                checkedLines++;
+            }
+        }
+
+        checkedLines.Should().BePositive("a pool transform creature prints a tap-mana line");
+    }
+
+    [Theory]
+    [InlineData("Ancient Den", "WithAbility(new TapManaDef(Seq.Of(\"{W}\")))")]
+    [InlineData("Gumato", "WithKeyword(\"Vigilance\")\n        .WithAbility(new TapManaDef(Seq.Of(\"{G}{G}{G}\")))")]
+    [InlineData("Lotus Guardian", "WithKeyword(\"Flying\")\n        .WithAbility(new TapManaDef(Seq.Of(\"{W}\", \"{U}\", \"{B}\", \"{R}\", \"{G}\")))")]
+    [InlineData("Nantuko Elder", "WithAbility(new TapManaDef(Seq.Of(\"{C}{G}\")))")]
+    [InlineData("Urborg Elf", "WithAbility(new TapManaDef(Seq.Of(\"{B}\", \"{G}\", \"{U}\")))")]
+    public void ACommandRun_WritesThePoolCardsInPrintedOrder(string name, string calls)
+    {
+        using var folder = new GeneratedFolder();
+
+        var run = folder.Run("--card", name);
+
+        run.Exit.Should().Be(0, run.Output);
+        run.Output.Should().Contain("1 written");
+        folder.Read(DefinitionGenerator.ClassName(name) + ".cs").Should().Contain(calls);
+    }
+}

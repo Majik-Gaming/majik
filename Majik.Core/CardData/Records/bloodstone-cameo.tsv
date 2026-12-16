@@ -1,0 +1,4 @@
+card	line	proved by	text
+Bloodstone Cameo	hash	cfb066bd8d942e84	
+Bloodstone Cameo	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3} Artifact
+Bloodstone Cameo	1	family:tap-for-mana(B or R)	{T}: Add {B} or {R}.

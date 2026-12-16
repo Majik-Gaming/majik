@@ -1,0 +1,4 @@
+card	line	proved by	text
+Sisters of the Flame	hash	48e3aa54e7638fcf	
+Sisters of the Flame	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R}{R} Creature — Human Shaman 2/2
+Sisters of the Flame	1	family:tap-for-mana(R)	{T}: Add {R}.
