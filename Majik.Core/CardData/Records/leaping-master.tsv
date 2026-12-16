@@ -1,0 +1,4 @@
+card	line	proved by	text
+Leaping Master	hash	3cb375e4f36ca378	
+Leaping Master	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Creature — Human Monk 2/1
+Leaping Master	1	family:self-keyword-grant({2}{W};Flying)	{2}{W}: This creature gains flying until end of turn.

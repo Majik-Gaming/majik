@@ -1,0 +1,5 @@
+card	line	proved by	text
+Obscura Initiate	hash	4198446b92146f65	
+Obscura Initiate	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Creature — Bird Citizen 2/2
+Obscura Initiate	1	family:combat-keyword(flying)	Flying
+Obscura Initiate	2	family:self-keyword-grant({1}{W/B};Lifelink)	{1}{W/B}: This creature gains lifelink until end of turn.

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Dukhara Peafowl	hash	816efd71c32df924	
+Dukhara Peafowl	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4} Artifact Creature — Bird 2/4
+Dukhara Peafowl	1	family:self-keyword-grant({U};Flying)	{U}: This creature gains flying until end of turn.

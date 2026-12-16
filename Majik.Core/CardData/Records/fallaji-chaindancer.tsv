@@ -1,0 +1,4 @@
+card	line	proved by	text
+Fallaji Chaindancer	hash	dd01611cda2eca00	
+Fallaji Chaindancer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R} Creature — Human Soldier 2/4
+Fallaji Chaindancer	1	family:self-keyword-grant({2};Double strike)	{2}: This creature gains double strike until end of turn.

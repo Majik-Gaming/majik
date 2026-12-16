@@ -1,0 +1,4 @@
+card	line	proved by	text
+Unyielding Krumar	hash	38f97f79f497f63c	
+Unyielding Krumar	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B} Creature — Orc Warrior 3/3
+Unyielding Krumar	1	family:self-keyword-grant({1}{W};First strike)	{1}{W}: This creature gains first strike until end of turn.

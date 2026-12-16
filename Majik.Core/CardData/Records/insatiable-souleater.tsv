@@ -1,0 +1,4 @@
+card	line	proved by	text
+Insatiable Souleater	hash	a6c93def5fd79abd	
+Insatiable Souleater	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4} Artifact Creature — Phyrexian Beast 5/1
+Insatiable Souleater	1	family:self-keyword-grant({G/P};Trample)	{G/P}: This creature gains trample until end of turn.

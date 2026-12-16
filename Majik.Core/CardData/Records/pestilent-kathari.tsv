@@ -1,0 +1,6 @@
+card	line	proved by	text
+Pestilent Kathari	hash	ee5f38c77eec3ba8	
+Pestilent Kathari	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Creature — Bird Warrior 1/1
+Pestilent Kathari	1	family:combat-keyword(flying)	Flying
+Pestilent Kathari	2	family:combat-keyword(deathtouch)	Deathtouch
+Pestilent Kathari	3	family:self-keyword-grant({2}{R};First strike)	{2}{R}: This creature gains first strike until end of turn.

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Blighted Bat	hash	873de357a2f039ba	
+Blighted Bat	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Creature — Zombie Bat 2/1
+Blighted Bat	1	family:combat-keyword(flying)	Flying
+Blighted Bat	2	family:self-keyword-grant({1};Haste)	{1}: This creature gains haste until end of turn.

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Bastion Mastodon	hash	cb4d24bdc347fc72	
+Bastion Mastodon	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5} Artifact Creature — Elephant 4/5
+Bastion Mastodon	1	family:self-keyword-grant({W};Vigilance)	{W}: This creature gains vigilance until end of turn.
