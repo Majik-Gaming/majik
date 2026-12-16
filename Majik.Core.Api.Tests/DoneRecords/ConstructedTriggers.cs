@@ -223,7 +223,7 @@ internal static class ConstructedTriggers
                 var live = Open().FirstOrDefault(t => t.Program is TriggerProgram.KeywordProgram program
                     && string.Equals(program.Keyword, name, StringComparison.OrdinalIgnoreCase)
                     && program.Value == value && t.CarriesOnlyItsProgram);
-                if (live is null) Report($"no installed {name} {value} trigger");
+                if (live is null) Report($"no installed {name} trigger{(value is null ? "" : $" for value {value}")}");
                 else
                 {
                     consumed.Add(live);

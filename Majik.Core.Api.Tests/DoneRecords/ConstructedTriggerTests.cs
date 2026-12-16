@@ -34,7 +34,7 @@ public sealed class ConstructedTriggerTests
     {
         var triggers = ConstructedTriggers.Own(card).ToList();
         Check(row, card, record, triggers: triggers.Skip(1).ToList())
-            .Problems.Should().ContainSingle().Which.Should().Contain("no installed Prowess  trigger");
+            .Problems.Should().ContainSingle().Which.Should().Contain("no installed Prowess trigger");
 
         var abilities = card.AbilitiesOfEveryFace.ToList();
         abilities.Remove(abilities.OfType<KeywordAbility>().Last(k => k.Keyword == "Prowess"));
