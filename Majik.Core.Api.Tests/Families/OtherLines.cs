@@ -2,8 +2,6 @@ using Majik.Core.Abilities;
 using Majik.Core.CardData;
 using Majik.Core.CardText;
 using Majik.Core.CardText.Families;
-using Majik.Core.Domain.DomainEvents;
-using Majik.Core.Events;
 using Majik.Core.Players;
 using Majik.Core.Zones;
 using Majik.TestSupport;
@@ -22,18 +20,15 @@ internal static class OtherLines
     private static readonly PutCountersOnTargetFamily EntryCounters = new();
 
     /// <summary>
-    /// Games about another line can decline unscripted optional actions of a permanent's own entry triggers.
-    /// Match the actual firing so an ability that also fires in combat still needs its combat answer.
+    /// Games about another line choose Servos for a fabricate trigger nobody scripted (CR 702.123a). Only that
+    /// keyword, and only its controller: any other question without an answer still fails the game.
     /// </summary>
-    public static void DeclineUnscriptedEntryChoices(TestGame game)
+    public static void DeclineUnscriptedFabricate(TestGame game)
     {
-        var firings = game.Record<TriggeredAbilityTriggeredEvent>();
         foreach (var player in game.Players)
             game.Script(player).OtherOptionalAnswer = () =>
-                game.Services.Stack.CurrentlyResolving is ITriggeredAbility resolving
-                && firings.LastOrDefault(firing => ReferenceEquals(firing.Ability, resolving))?.TriggeringEvent
-                    is CardMovedEvent { ToZone: ZoneType.Battlefield } entry
-                && ReferenceEquals(resolving.Source, entry.Card) ? false : null;
+                game.Services.Stack.CurrentlyResolving is TriggeredAbility { KeywordName: Fabricate.Keyword } resolving
+                && ReferenceEquals(resolving.Controller, player) ? false : null;
     }
 
     public static void Answer(TestGame game, CardEntity row) => Answer(game, row, game.Alice, game.Bob);

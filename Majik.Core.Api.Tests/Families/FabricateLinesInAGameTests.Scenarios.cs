@@ -48,6 +48,35 @@ public sealed partial class FabricateLinesInAGameTests
     }
 
     [Fact]
+    public async Task OtherLineGamesStillNeedAnAnswerForAnyOtherOptionalEntryTrigger()
+    {
+        using var game = CombatKeywordLinesInAGameTests.NewGame();
+        game.Enter(game.Alice, "Borderland Ranger");
+        var resolve = () => game.ResolveAsync();
+        await resolve.Should().ThrowAsync<InvalidOperationException>().WithMessage("*no response was queued*");
+    }
+
+    /// <summary>CR 614.16, 701.7a: whichever half is chosen is doubled, and only that half.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task DoublingSeasonDoublesTheChosenHalf(bool counters)
+    {
+        using var game = new TestGame();
+        game.Place(game.Alice, "Doubling Season");
+        game.Script(game.Alice).QueueYesNo(counters);
+        var bearer = (Permanent)game.Enter(game.Alice, Augmenter);
+        var placements = game.Record<CounterAddedEvent>();
+        var moves = game.Record<CardMovedEvent>();
+        await game.ResolveAsync();
+
+        game.Script(game.Alice).YesNoAsked.Should().ContainSingle();
+        placements.Select(placement => placement.Amount).Should().Equal(counters ? [4] : Array.Empty<int>());
+        bearer.Counters.Count(CounterType.PlusOnePlusOne).Should().Be(counters ? 4 : 0);
+        AssertServos(moves, game.Alice, counters ? 0 : 4);
+    }
+
+    [Fact]
     public async Task CounteredTriggerGivesNeitherBenefit()
     {
         using var game = new TestGame();
