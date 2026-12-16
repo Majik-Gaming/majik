@@ -1,3 +1,7 @@
+using Majik.Core.Effects;
+using Majik.Core.Layers;
+using Majik.Core.Targeting;
+using Majik.Core.Cards.Types;
 using FluentAssertions;
 using Majik.Core.Cards;
 using Majik.Core.Combat;
@@ -85,8 +89,9 @@ public class MultiDefenderCombatTests
         // CR 802.3a, 508.1c-d — the restriction narrows what Juggernaut may
         // attack; the requirement still has to be obeyed.
         var juggernaut = Creature(Alice, "Juggernaut");
-        _game.Services.AttackRestrictions.Register(
-            new CantAttackRestriction((c, d) => ReferenceEquals(c, juggernaut) && ReferenceEquals(d, Bob)));
+        _game.Place(Bob, "Island");
+        _game.Services.Effects.Register(RuleEffects.ForbidsAttackThisTurn(juggernaut, AttackedKinds.Player,
+            ObjectFilter.For(PlayerRef.DefendingPlayer, ObjectFilter.YouControlA(ObjectFilter.Is(CardSubtype.Island)))));
         var request = Request(juggernaut);
 
         request.DefendersFor(juggernaut).Should().Equal(Carol, Dave);

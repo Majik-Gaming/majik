@@ -110,6 +110,7 @@ Majik.Core.Api/**	Majik.Server.Tests	class	OpenApiContractDriftTests	1.338	CLAUD
 Majik.Core.Api/RemoteAgent.cs	Majik.Core.Api.Tests	class	BattleAttackCommandTests	1.39	#5606: defender rejection text lives in RemoteAgent
 Majik.Core.Api/RemoteAgent.cs	Majik.Core.Api.Tests	class	RejectedAnswerKeepsPromptTests	0.769	#5606: defender rejection text lives in RemoteAgent
 Majik.Core.Tests/CardData/uncalled-overload-services.tsv	Majik.Core.Tests	class	CardData.UncalledOverloadGuardTests	19.514	#6231: check the regenerated service inventory
+Majik.Core.Tests/CardData/build-time-service-captures.tsv	Majik.Core.Tests	class	CardData.BuildTimeServiceCaptureGuardTests	-	#6295: check the regenerated capture inventory
 Majik.Core.Tests/Definitions/Cases/*Departure*.cs	Majik.Core.Tests	class	Definitions.CopiedFactoryDepartureTriggersGuardTests	8.328	#6085: named and line departure expectations in the factory copy sweep
 Majik.Core.Tests/Definitions/Cases/*Departure*.cs	Majik.Core.Tests	class	Definitions.DepartureCaseTests	0.049	#6085: case discovery, text and resolution failures
 Majik.Core.Tests/Definitions/Cases/*Departure*.cs	Majik.Core.Tests	class	Definitions.DefinitionFrameCaseTests	-	#6085: independent expectations in case source files
@@ -183,7 +184,7 @@ Majik.Core/Effects/ContinuousEffectsService.cs	Majik.Core.Api.Tests	class	Famili
 Majik.Core/Effects/ContinuousEffectsService.cs	Majik.Core.Api.Tests	class	Families.StaticCombatRestrictionSourceTests	-	#6246: the index of plain rules agrees with the registered effects
 Majik.Core/CardText/Families/StaticCombatRestrictionFamily.cs	Majik.Core.Api.Tests	class	Families.StaticCombatRestrictionSourceTests	-	#6246: sources that leave, return, are copied or change control
 Majik.Core/Counters/CounterCollection.cs	Majik.Core.Tests	class	Counters.CounterCollectionTests	-	#6246: live counter reads through declaration filters
-Majik.Core.Tests/Definitions/Cases/Frames/RuleEffectsCases.cs	Majik.Core.Tests	class	Definitions.DefinitionFrameCaseTests	-	#6246: copy several rules in the same static frame
+Majik.Core.Tests/Definitions/Cases/Frames/RuleEffectsCases.cs	Majik.Core.Tests	class	Definitions.DefinitionFrameCaseTests	-	#6278: static combat rule frame cases
 Majik.Core/CardText/Families/BloodthirstKeywordFamily.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.EntersWithCountersGuardTests	31.454	#6149: enters-with-counters lines and saved-game replay
 Majik.Core/CardText/Families/BloodthirstKeywordFamily.cs	Majik.Core.Api.Tests	class	Families.BloodthirstLinesInAGameTests	0.119	#6149: Bloodthirst lines proved in a game
 Majik.Core/CardText/Families/BloodthirstKeywordFamily.cs	Majik.Core.Api.Tests	class	Families.BloodthirstProofTests	0.895	#6149: Bloodthirst lines proved in a game
@@ -201,8 +202,11 @@ Majik.Core/Costs/CastFaces.cs	Majik.Core.Api.Tests	class	AskingForABackFaceMakes
 Majik.Core/Domain/DomainEvents/AttackerBlockedByCreature.cs	Majik.Core.Api.Tests	class	RingBlockersInAGameTests	-	block pair occurrences
 Majik.Core/Combat/**	Majik.Core.Api.Tests	class	DeckCardBehaviour.PutAttackingGuardTests	7.021	mirror: a scan of that subsystem, left out of @always for its cost (7.021 s) or its game
 Majik.Core/Combat/**	Majik.Core.Api.Tests	class	GoadInventoryGuardTests	2.632	#6171: focused behaviour or mixed scan and game
+Majik.Core/Combat/**	Majik.Core.Api.Tests	class	Families.AttackRulesInAGameTests	-	#6278: defender offers, declarations, bots, and replay
+Majik.Core/Combat/**	Majik.Core.Api.Tests	class	Families.AttackRuleDeparturesInAGameTests	-	#6278: requirements, costs, control, protectors and departures around an attack rule
 Majik.Core/Combat/**	Majik.Core.Tests	class	CardData.AttackTriggerGuardTests	0.908	#6171: focused behaviour or mixed scan and game
 Majik.Core/Combat/**	Majik.Core.Tests	class	Combat.LegacyCombatGuardTests	3.351	mirror: a scan of that subsystem, left out of @always for its cost (3.351 s) or its game
+Majik.Core/Combat/CombatDeclarationRules.cs	Majik.Core.Tests	class	CardData.BuildTimeServiceCaptureGuardTests	-	#6295: captured-service scan also reads combat declaration lambdas
 Majik.Core/Costs/**	Majik.Core.Api.Tests	class	DeckCardBehaviour.AutoPaySacrificeSourcesInAGameTests	0.875	#6171: focused behaviour or mixed scan and game
 Majik.Core/Costs/**	Majik.Core.Api.Tests	class	OnePipRuleGuardTests	10.566	#6151: one pip per payer (10.6 s)
 Majik.Core/Costs/**	Majik.Core.Api.Tests	class	PaymentResultsAreReadGuardTests	7.028	mirror: a scan of that subsystem, left out of @always for its cost (7.028 s) or its game
@@ -237,6 +241,8 @@ Majik.Core/Definitions/Frames/**	Majik.Core.Api.Tests	class	Families.PutCounters
 Majik.Core/Definitions/Frames/**	Majik.Core.Api.Tests	class	SnapshotReplayTests	2.95	#6161: the trigger-copy path reaches saved-game replay
 Majik.Core/Definitions/Frames/**	Majik.Core.Tests	class	Simulation.FrameTriggersInAForkTests	1.130	#6203: a new trigger record needs a fork case
 Majik.Core/Effects/**	Majik.Core.Api.Tests	class	DeckCardBehaviour.SplinterTwinInAGameTests	1.826	#6161: the trigger-copy path reaches saved-game replay
+Majik.Core/Effects/ContinuousEffectsService.cs	Majik.Core.Api.Tests	class	Families.AttackRulesInAGameTests	-	#6278: attack rule lifetime and copy
+Majik.Core/Effects/ContinuousEffectsService.cs	Majik.Core.Api.Tests	class	Families.AttackRuleDeparturesInAGameTests	-	#6278: requirements, costs, control, protectors and departures around an attack rule
 Majik.Core/Effects/**	Majik.Core.Api.Tests	class	Families.CombatKeywordCells	24.979	#6128: an effect change broke combat keyword lines in a game (three seats, control change, copy)
 Majik.Core/Effects/**	Majik.Core.Api.Tests	class	Families.CombatKeywordLinesInAGameTests	6.444	#6128: an effect change broke combat keyword lines in a game (three seats, control change, copy)
 Majik.Core/Effects/**	Majik.Core.Api.Tests	class	Families.PutCountersOnTargetProofTests	2.066	#6161: the trigger-copy path reaches saved-game replay
@@ -272,6 +278,7 @@ Majik.Core/Layers/**	Majik.Core.Api.Tests	class	LayerMatrix.LayerShadowTests	3.7
 Majik.Core/Layers/**	Majik.Core.Tests	class	Effects.PowerToughnessSublayerGuardTests	3.198	mirror: a scan of that subsystem, left out of @always for its cost (3.198 s) or its game
 Majik.Core/Layers/**	Majik.Core.Tests	class	Layers.DependencyPositionsTests	0.253	#6171: focused behaviour or mixed scan and game
 Majik.Core/Layers/**	Majik.Core.Tests	class	Layers.LayerEngineContractTests	5.23	mirror: a scan of that subsystem, left out of @always for its cost (5.23 s) or its game
+Majik.Core/Layers/ManaPoolRead.cs	Majik.Core.Tests	class	Costs.TriggeredManaBindingGuardTests	-	#6295: pool reads traverse nested expressions
 Majik.Core/Mana/**	Majik.Core.Api.Tests	class	DeckCardBehaviour.ManaRestrictionPaymentMatrixInAGameTests	1.17	mirror: a scan of that subsystem, left out of @always for its cost (1.17 s) or its game
 Majik.Core/Dungeons/Dungeon.cs	Majik.Core.Tests	class	Multiplayer.DungeonTests	-	#6048: room firings and their copies
 Majik.Core.Tests/Zones/zone-funnel-sites.tsv	Majik.Core.Tests	class	Zones.ZoneFunnelScanTests	-	#6048: regenerated zone funnel counts
@@ -328,6 +335,8 @@ Majik.Core/Targeting/**	Majik.Core.Api.Tests	class	SnapshotReplayTests	2.95	#616
 Majik.Core/Targeting/**	Majik.Core.Tests	class	CardData.LoyaltyTargetsGuardTests	0.352	#6171: focused behaviour or mixed scan and game
 Majik.Core/Targeting/**	Majik.Core.Tests	class	StackObjects.BecomesTargetedGuardTests	6.854	mirror: a scan of that subsystem, left out of @always for its cost (6.854 s) or its game
 Majik.Core/Targeting/**	Majik.Core.Tests	class	TargetingGuards.TargetAnswerGuardTests	7.356	mirror: a scan of that subsystem, left out of @always for its cost (7.356 s) or its game
+Majik.Core/Targeting/ObjectFilter.cs	Majik.Core.Tests	class	Costs.TriggeredManaBindingGuardTests	-	#6295: new filter kinds can nest a pool reader
+Majik.Core/Targeting/ObjectFilter.cs	Majik.Core.Tests	class	Layers.PtEffectsAsDataTests	-	#6295: every filter kind needs a live and layered comparison
 Majik.Core/Tokens/**	Majik.Core.Tests	class	Tokens.PredefinedTokenGuardTests	5.482	mirror: a scan of that subsystem, left out of @always for its cost (5.482 s) or its game
 Majik.Core/Zones/**	Majik.Core.Tests	class	Zones.ControlledBattlefieldGuardTests	4.296	mirror: a scan of that subsystem, left out of @always for its cost (4.296 s) or its game
 Majik.Core/Zones/**	Majik.Core.Tests	class	Zones.SimultaneousMoveGuardTests	5.878	mirror: a scan of that subsystem, left out of @always for its cost (5.878 s) or its game

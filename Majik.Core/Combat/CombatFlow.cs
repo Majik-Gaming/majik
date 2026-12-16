@@ -116,7 +116,7 @@ public sealed class CombatFlow
             declaring.ReleaseHeld();
             await game.DrainDeparturesAsync(point, ct);
             if (attacker.HasLost || game.PlayersInGame.Count < 2) return;
-            attackers = CombatDeclarationRules.EligibleAttackers(attacker, _effects);
+            attackers = CombatDeclarationRules.EligibleAttackers(attacker, ctx.AllPlayers, _effects);
             if (attackers.Count == 0) return;
             retained = declaring.Retained as CombatPlan;
             previous = declaring;

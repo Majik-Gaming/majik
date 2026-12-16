@@ -1,3 +1,4 @@
+using Majik.Core.Effects;
 using Majik.Core.Api.Tests.Catalog;
 using System.Text.RegularExpressions;
 using FluentAssertions;
@@ -143,7 +144,7 @@ public sealed class CombatKeywordLinesInAGameTests
         // CR 508.1a — allow attacks in the games of other keywords while leaving defender on the creature.
         public void AllowAttackWithDefender(Permanent card)
         {
-            if (Prints("defender")) card.CanAttackAsThoughItDidntHaveDefenderThisTurn = true;
+            if (Prints("defender")) card.ActiveEffects!.Register(RuleEffects.AttacksAsThoughNoDefenderThisTurn(card));
         }
 
         public void Check(TestGame game, Action check)

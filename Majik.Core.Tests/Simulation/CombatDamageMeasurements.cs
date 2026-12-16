@@ -50,8 +50,9 @@ public sealed class CombatDamageMeasurements(ITestOutputHelper output)
     private async Task Measure(string name, Func<int, bool, Task<Sample>> play, int repeats = 1)
     {
         using var process = Process.GetCurrentProcess();
-        for (var seed = 1; seed <= 4; seed++) await play(seed, false);
         const int games = 20;
+        for (var pass = 0; pass < 5; pass++)
+            for (var i = 0; i < games; i++) await play(101 + i, false);
         var expected = new Sample[games];
         for (var i = 0; i < games; i++) expected[i] = await play(101 + i, true);
         var cpu = process.TotalProcessorTime;
@@ -331,7 +332,7 @@ public sealed class CombatDamageMeasurements(ITestOutputHelper output)
         }
 
         static AttackRequest Request(TestGame game) => new(game.Alice,
-            CombatDeclarationRules.EligibleAttackers(game.Alice, game.Services.Effects), game.Players,
+            CombatDeclarationRules.EligibleAttackers(game.Alice, game.Players, game.Services.Effects), game.Players,
             game.Services.Effects, game.Services.AttackRestrictions);
 
         static TestGame Position(int size, int defenders, bool taxed, bool premarked)
