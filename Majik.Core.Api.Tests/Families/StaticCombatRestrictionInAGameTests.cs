@@ -141,20 +141,23 @@ public sealed class StaticCombatRestrictionInAGameTests
         Assert.False(BlockingPairInAGameTests.Allowed(game, mentor, blocker));
         Assert.True(BlockingPairInAGameTests.Allowed(game, Table.Of(game).Put("Grizzly Bears"), blocker));
         game.Script(game.Alice).QueueAttackers(new CombatPlan([new(merfolk, game.Bob)]));
+        var blanking = AbilityEffects.LoseAll(mentor);
         var sawPriority = false;
         game.Script(game.Alice).QueuePriorityAt(StepStateType.DeclareAttackers, _ =>
         {
             sawPriority = true;
             Assert.False(BlockingPairInAGameTests.Allowed(game, merfolk, blocker));
             if (leaves) ScenarioKit.Leave(game, mentor);
-            else game.Services.Effects.Register(AbilityEffects.LoseAll(mentor));
+            else game.Services.Effects.Register(blanking);
             Assert.True(BlockingPairInAGameTests.Allowed(game, merfolk, blocker));
             return PriorityAction.Pass;
         });
         game.Script(game.Bob).QueueBlockers(new BlockPlan([new(blocker, merfolk)]));
         game.Script(game.Alice).QueuePriorityAt(StepStateType.DeclareBlockers, _ =>
         {
-            Put(game, game.Alice, "Deepchannel Mentor");
+            if (leaves) Put(game, game.Alice, "Deepchannel Mentor");
+            else game.Services.Effects.Unregister(blanking);
+            Assert.False(BlockingPairInAGameTests.Allowed(game, merfolk, blocker));
             Assert.True(game.Game.Combat!.IsBlocking(blocker));
             return PriorityAction.Pass;
         });

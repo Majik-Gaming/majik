@@ -71,7 +71,7 @@ public sealed class BlockingPairRulesPropertyTests
         return creature;
     }
 
-    private static Board Deal(System.Random rng, int attackers, int blockers, CombatRestriction? group)
+    private static Board Deal(System.Random rng, int attackers, int blockers, CombatRestriction? group, int maxPairRules = int.MaxValue)
     {
         var game = new TestGame();
         var effects = game.Services.Effects;
@@ -95,7 +95,7 @@ public sealed class BlockingPairRulesPropertyTests
         foreach (var creature in attacking.Concat(blocking))
         {
             var onAttacker = attacking.Contains(creature);
-            while (rng.Next(100) < 55)
+            while (rules.Count < maxPairRules && rng.Next(100) < 55)
             {
                 var reads = (Reads)rng.Next(6);
                 var rule = new Rule(0, onAttacker, onAttacker && rng.Next(3) == 0, reads, rng.Next(0, 5));
@@ -186,10 +186,13 @@ public sealed class BlockingPairRulesPropertyTests
                 1 => CombatRestriction.CannotBeBlocked,
                 _ => null,
             } : null;
-            using var board = new BoardScope(groupRules ? Deal(rng, rng.Next(5), rng.Next(5), group)
+            using var board = new BoardScope(groupRules ? Deal(rng, rng.Next(5), rng.Next(5), group, group is null ? 4 : 3)
                 : Deal(rng, rng.Next(1, 4), rng.Next(1, 6), null));
             var b = board.Value;
             var effects = b.Game.Services.Effects;
+            var taxes = b.Blockers.SelectMany(blocker => b.Attackers.Select(attacker => (blocker, attacker)))
+                .Where(_ => groupRules && rng.Next(4) == 0).ToHashSet();
+            bool Taxed(Permanent blocker, Permanent attacker) => taxes.Contains((blocker, attacker));
 
             // The offer: every pair the oracle allows is offered, and every pair it forbids is not.
             var offered = CombatDeclarationRules.LegalBlocks(b.Attackers, b.Blockers, effects);
@@ -203,19 +206,20 @@ public sealed class BlockingPairRulesPropertyTests
                 }
 
             var all = AllPlans(b.Attackers, b.Blockers).ToList();
-            var max = all.Where(p => Legal(b, p)).Max(p => Obeyed(b, p));
+            var max = all.Where(p => Legal(b, p) && !p.Blockers.Any(d => Taxed(d.Blocker, d.Attacker))).Max(p => Obeyed(b, p));
             if (max > 0 && b.Rules.Count > 0) boardsWithALureAndARule++;
-            CombatDeclarationRules.MaxBlockRequirements(b.Attackers, b.Blockers, effects)
-                .Should().Be(max, $"board {n}: the most lure requirements a legal declaration obeys");
+            CombatDeclarationRules.MaxBlockRequirements(b.Attackers, b.Blockers, effects, Taxed)
+                .Should().Be(max, $"board {n}: the most lure requirements a free legal declaration obeys");
 
             foreach (var plan in all)
             {
-                var expected = Legal(b, plan) && Obeyed(b, plan) == max;
-                var reason = CombatDeclarationRules.ValidateBlocks(plan, b.Attackers, b.Blockers, effects);
+                var expected = Legal(b, plan) && Obeyed(b, plan) >= max;
+                var reason = CombatDeclarationRules.ValidateBlocks(plan, b.Attackers, b.Blockers, effects, Taxed);
                 (reason is null).Should().Be(expected, $"board {n}, {Describe(plan)}: {reason}");
-                var repaired = CombatDeclarationRules.RepairBlocks(plan, b.Attackers, b.Blockers, effects);
-                CombatDeclarationRules.ValidateBlocks(repaired, b.Attackers, b.Blockers, effects)
+                var repaired = CombatDeclarationRules.RepairBlocks(plan, b.Attackers, b.Blockers, effects, Taxed);
+                CombatDeclarationRules.ValidateBlocks(repaired, b.Attackers, b.Blockers, effects, Taxed)
                     .Should().BeNull($"board {n}: the repair of {Describe(plan)} is {Describe(repaired)}");
+                repaired.Blockers.Where(d => Taxed(d.Blocker, d.Attacker)).Should().BeSubsetOf(plan.Blockers);
                 if (expected) repaired.Blockers.Should().BeEquivalentTo(plan.Blockers, "a legal declaration is kept as it is");
                 plans++;
                 if (plan.Blockers.Any(d => !PairAllowed(b, d.Attacker, d.Blocker))) refusedByAPairRule++;
