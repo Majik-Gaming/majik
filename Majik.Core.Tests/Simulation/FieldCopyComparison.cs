@@ -12,7 +12,8 @@ namespace Majik.Core.Tests.Simulation;
 
 internal static class FieldCopyComparison
 {
-    internal static void Check(FieldInfo field, object live, object copy, Func<Player, Player> playerFor, SimServices? services = null)
+    internal static void Check(FieldInfo field, object live, object copy, Func<Player, Player> playerFor,
+        ClonedGame? state = null, SimServices? services = null)
     {
         var expected = field.GetValue(live);
         var actual = field.GetValue(copy);
@@ -58,23 +59,28 @@ internal static class FieldCopyComparison
                 if (rebuilt is not Majik.Core.CardData.Sagas.SagaState)
                     Assert.True(ReferenceEquals(expected, original) && ReferenceEquals(rebuilt, field.GetValue(copy)),
                         $"{name}: {rule.ReadBy} must read and populate this field.");
-                Equal(original, rebuilt, playerFor, name, services);
+                Equal(original, rebuilt, playerFor, name, state, services);
                 break;
             default:
                 Assert.True(expected is not null, $"{name}: the live specimen needs a value.");
-                Equal(expected, actual, playerFor, name, services);
+                Equal(expected, actual, playerFor, name, state, services);
                 break;
         }
     }
 
-    private static void Equal(object? expected, object? actual, Func<Player, Player> playerFor, string path, SimServices? services)
+    private static void Equal(object? expected, object? actual, Func<Player, Player> playerFor, string path,
+        ClonedGame? state, SimServices? services)
     {
-        var mismatch = Difference(expected, actual, playerFor, path, new(ReferenceEqualityComparer.Instance), services);
+        var mismatch = Difference(expected, actual, playerFor, path, new(ReferenceEqualityComparer.Instance), state, services);
         Assert.True(mismatch is null, mismatch);
     }
 
+    /// <summary>Whether the comparison cannot tell these two values of one game apart.</summary>
+    internal static bool Same(object first, object second) => ReferenceEquals(first, second)
+        || Difference(first, second, player => player, "", new(ReferenceEqualityComparer.Instance), null, null) is null;
+
     private static string? Difference(object? expected, object? actual, Func<Player, Player> playerFor, string path,
-        Dictionary<object, object> seen, SimServices? services)
+        Dictionary<object, object> seen, ClonedGame? state, SimServices? services)
     {
         if (expected is null || actual is null)
             return expected is null && actual is null ? null : $"{path}: value missing on one side.";
@@ -82,6 +88,7 @@ internal static class FieldCopyComparison
             return ReferenceEquals(actual, playerFor(player)) ? null : $"{path}: expected the copy's seat for {player.Name}.";
         if (expected is Card card)
             return actual is Card other && card.InstanceId == other.InstanceId && !ReferenceEquals(card, other)
+                && (state is null || !state.CardMap.TryGetValue(card.InstanceId, out var mapped) || ReferenceEquals(other, mapped))
                 ? null : $"{path}: expected the copy of {card.PrintedName}.";
         var type = expected.GetType();
         if (services is not null && SimServices.Maps(type))
@@ -94,7 +101,7 @@ internal static class FieldCopyComparison
         if (expected is Delegate a)
         {
             if (actual is not Delegate b || a.Method != b.Method) return $"{path}: delegate method changed.";
-            return Difference(a.Target, b.Target, playerFor, path + ".Target", seen, services);
+            return Difference(a.Target, b.Target, playerFor, path + ".Target", seen, state, services);
         }
 
         // Empty collections and immutable values may be shared. A populated
@@ -105,18 +112,11 @@ internal static class FieldCopyComparison
             return null;
         seen[expected] = actual;
 
-        if (expected is CounterCollection counters && actual is CounterCollection copiedCounters)
-        {
-            foreach (var (kind, count) in counters.All)
-                if (copiedCounters.Count(kind) != count || counters.Since(kind) != copiedCounters.Since(kind))
-                    return $"{path}: {kind} count or stamp changed.";
-            return counters.All.Count == copiedCounters.All.Count ? null : $"{path}: counter kinds changed.";
-        }
         if (expected is ZoneManager zones && actual is ZoneManager copiedZones)
         {
             foreach (var zone in Enum.GetValues<ZoneType>().Where(z => z != ZoneType.None))
             {
-                var difference = Difference(zones.GetZone(zone), copiedZones.GetZone(zone), playerFor, $"{path}.{zone}", seen, services);
+                var difference = Difference(zones.GetZone(zone), copiedZones.GetZone(zone), playerFor, $"{path}.{zone}", seen, state, services);
                 if (difference is not null) return difference;
             }
             return null;
@@ -124,7 +124,7 @@ internal static class FieldCopyComparison
         if (expected is IZone sourceZone && actual is IZone targetZone)
         {
             if (sourceZone.Type != targetZone.Type) return $"{path}: zone changed.";
-            return Difference(sourceZone.GetCards(), targetZone.GetCards(), playerFor, path + ".Cards", seen, services);
+            return Difference(sourceZone.GetCards(), targetZone.GetCards(), playerFor, path + ".Cards", seen, state, services);
         }
         if (expected is IEnumerable sequence && actual is IEnumerable otherSequence)
         {
@@ -140,22 +140,29 @@ internal static class FieldCopyComparison
                 var itemPath = $"{path}[{i}]";
                 if (unordered)
                 {
-                    var match = right.FindIndex(value => Difference(left[i], value, playerFor, itemPath, new(seen, seen.Comparer), services) is null);
+                    var match = right.FindIndex(value => Difference(left[i], value, playerFor, itemPath, new(seen, seen.Comparer), state, services) is null);
                     if (match < 0) return $"{itemPath}: no matching set or dictionary entry.";
                     right.RemoveAt(match);
                 }
-                else if (Difference(left[i], right[i], playerFor, itemPath, seen, services) is { } mismatch)
+                else if (Difference(left[i], right[i], playerFor, itemPath, seen, state, services) is { } mismatch)
                     return mismatch;
             }
             return null;
         }
 
         if (actual.GetType() != type) return $"{path}: expected {type.Name}, got {actual.GetType().Name}.";
+        // The sweep fills each member of a state object it knows, and SimRebinder carries every
+        // member of an object it copies. Nothing vouches for one copied in a third way.
+        if (state is not null && !type.IsValueType && !ReferenceEquals(expected, actual) && type.Namespace?.StartsWith("Majik.", StringComparison.Ordinal) == true
+            && !CopyFields.OtherHolders.Contains(type) && !CopyFields.IsOnlyItsConstructor(type)
+            && !ReferenceEquals(state.Rebinder.Held(expected), actual))
+            return $"{path}: {type.Name} is copied by hand. Add it to CopyFields.CopiedByHand so that each of its fields is checked.";
         for (var c = type; c is not null && c != typeof(object); c = c.BaseType)
         foreach (var member in c.GetFields(CopyFields.Declared))
         {
+            if (member.IsDefined(typeof(NotCopiedAttribute), false)) continue;
             var difference = Difference(member.GetValue(expected), member.GetValue(actual), playerFor,
-                $"{path}.{CopyFields.MemberName(member)}", seen, services);
+                $"{path}.{CopyFields.MemberName(member)}", seen, state, services);
             if (difference is not null) return difference;
         }
         return null;

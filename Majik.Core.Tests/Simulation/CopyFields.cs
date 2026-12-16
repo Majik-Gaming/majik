@@ -1,5 +1,6 @@
 using System.Reflection;
 using System.Runtime.CompilerServices;
+using Majik.Core.CardData.MDFCs;
 using Majik.Core.Cards;
 using Majik.Core.Effects;
 using Majik.Core.Counters;
@@ -34,7 +35,24 @@ internal static class CopyFields
     internal static readonly Type[] Records =
         [typeof(CastStamps), typeof(SpellStamps), typeof(CastPermissions), typeof(ExileStatus), typeof(ChoiceSlots)];
 
-    internal static readonly Type[] OtherHolders = [typeof(Player), typeof(ObjectState), typeof(PermanentState), .. Records];
+    // State a holder keeps in an object the copier writes out member by member, so a member
+    // it leaves out is lost. FieldCopyComparison fails on such a type that is missing here.
+    private static readonly Dictionary<Type, Func<Card, Player, object>> CopiedByHand = new()
+    {
+        [typeof(CounterCollection)] = (card, _) => ((Permanent)card).Counters,
+        [typeof(MdfcState)] = (card, _) => card.MdfcState!,
+        [typeof(TrackedObject)] = (card, _) => ((Permanent)card).LiveState.EnchantOnly!,
+        [typeof(VentureState)] = (_, player) => player.Venture,
+    };
+
+    /// <summary>Made again by its one constructor, which takes all it holds. A member added
+    /// beside the parameters ends that.</summary>
+    internal static bool IsOnlyItsConstructor(Type type) =>
+        type.GetConstructors(Declared) is [var only] && only.GetParameters().Length == type.GetFields(Declared).Length
+        && type.BaseType == typeof(object);
+
+    internal static readonly Type[] OtherHolders =
+        [typeof(Player), typeof(ObjectState), typeof(PermanentState), .. Records, .. CopiedByHand.Keys];
 
     internal static readonly FieldInfo[] All = Cards.Keys.Concat(OtherHolders)
         .SelectMany(type => type.GetFields(Declared)).ToArray();
@@ -61,7 +79,8 @@ internal static class CopyFields
 
     internal static readonly HashSet<string> PlacedValues =
         ["Card._zone", "Card.InstanceId", "Card.BackFaceOf", "Permanent._hasBeenOnTheBattlefield",
-         "ManifestedCreature.UnderlyingCard", "PermanentState._goads", "Player.Zones"];
+         "ManifestedCreature.UnderlyingCard", "PermanentState._goads", "Player.Zones",
+         "TrackedObject._card", "TrackedObject._object"];
 
     internal static object Holder(FieldInfo field, Card card, Player player)
     {
@@ -69,6 +88,7 @@ internal static class CopyFields
         if (type == typeof(Player)) return player;
         if (type.IsAssignableFrom(card.GetType())) return card;
         if (type == typeof(PermanentState)) return ((Permanent)card).LiveState;
+        if (CopiedByHand.TryGetValue(type, out var held)) return held(card, player);
         var state = card.TurnLedger;
         return type == typeof(ObjectState) ? state
             : typeof(ObjectState).GetFields(Declared).Single(f => f.FieldType == type).GetValue(state)!;
@@ -98,6 +118,19 @@ internal static class CopyFields
         return (Permanent)Cards.GetValueOrDefault(field.DeclaringType!, Cards[typeof(Creature)])(game, zone);
     }
 
+    /// <summary>Gives the specimen the object that declares <paramref name="field"/>.</summary>
+    internal static void Attach(FieldInfo field, FieldPosition position)
+    {
+        var (type, card) = (field.DeclaringType!, position.Card);
+        if (Records.Contains(type))
+            typeof(ObjectState).GetFields(Declared).Single(f => f.FieldType == type)
+                .SetValue(card.TurnLedger, Activator.CreateInstance(type));
+        else if (type == typeof(MdfcState))
+            card.MdfcState = (MdfcState)FieldValue.Registry.Make(type, position);
+        else if (type == typeof(TrackedObject))
+            card.LiveState.EnchantOnly = TrackedObject.Of(position.Link);
+    }
+
     internal static void Seed(FieldInfo field, FieldPosition position, object holder)
     {
         var card = position.Card;
@@ -111,7 +144,7 @@ internal static class CopyFields
                 if (card.Zone == ZoneType.Library) card.BackFaceOf = position.Link;
                 return;
             case "Card._mdfcState":
-                card.MdfcState = (Majik.Core.CardData.MDFCs.MdfcState)FieldValue.Registry.Make(field, position);
+                card.MdfcState = (MdfcState)FieldValue.Registry.Make(field, position);
                 card.MdfcState.Transform();
                 return;
             case "Card._zone":
@@ -119,6 +152,8 @@ internal static class CopyFields
             case "Permanent._hasBeenOnTheBattlefield":
             case "ManifestedCreature.UnderlyingCard":
             case "Player.Zones":
+            case "TrackedObject._card":
+            case "TrackedObject._object":
                 return;
         }
 
@@ -138,6 +173,9 @@ internal static class CopyFields
                 break;
             case "Card._battlefieldRegistrations":
                 p.Card.AddBattlefieldRegistration(static () => static () => { });
+                break;
+            case "CounterCollection.OnMutated":
+                p.Card.Counters.OnMutated = static () => { };
                 break;
             case "Player.SimCastingRestrictions":
                 p.Game.Alice.SimCastingRestrictions = new CastingRestrictions.Store();

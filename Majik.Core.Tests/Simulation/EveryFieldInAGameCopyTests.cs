@@ -2,6 +2,7 @@ using System.Reflection;
 using Majik.Core.Cards;
 using Majik.Core.Counters;
 using Majik.Core.Simulation;
+using Majik.Core.Tokens;
 using Majik.Core.Zones;
 using Majik.TestSupport;
 using Xunit;
@@ -41,9 +42,7 @@ public sealed class EveryFieldInAGameCopyTests
         var link = (Permanent)game.Place(game.Carol, "Grizzly Bears");
         var position = new FieldPosition(game, card, link);
 
-        var ownerField = typeof(ObjectState).GetFields(CopyFields.Declared)
-            .SingleOrDefault(f => f.FieldType == field.DeclaringType && CopyFields.Records.Contains(f.FieldType));
-        ownerField?.SetValue(card.TurnLedger, Activator.CreateInstance(ownerField.FieldType));
+        CopyFields.Attach(field, position);
         var holder = CopyFields.Holder(field, card, game.Alice);
 
         var rule = field.GetCustomAttribute<NotCopiedAttribute>();
@@ -55,18 +54,19 @@ public sealed class EveryFieldInAGameCopyTests
         var state = copyAgain ? GameStateCloner.Clone(first.Players) : first;
         if (originalState is not null)
         {
-            var parentCard = (Card)originalState.CardMap[card.InstanceId];
+            var parentCard = originalState.CopyOf(card);
+            card = (Permanent)parentCard;
             parentCard.MaterializeBehaviour();
             holder = CopyFields.Holder(field, parentCard, originalState.PlayerFor(game.Alice));
             if (rule?.Rule == CopyRule.Remade)
                 _ = CopyFields.Reader(field, rule)!.GetValue(holder);
         }
 
-        var copied = (Card)state.CardMap[card.InstanceId];
+        var copied = state.CopyOf(card);
         copied.MaterializeBehaviour();
         var player = state.PlayerFor(originalState?.PlayerFor(game.Alice) ?? game.Alice);
         FieldCopyComparison.Check(field, holder, CopyFields.Holder(field, copied, player),
-            state.PlayerFor, new SimServices(player.Game!.Services));
+            state.PlayerFor, state, new SimServices(player.Game!.Services));
     }
 
     [Fact]
@@ -75,6 +75,7 @@ public sealed class EveryFieldInAGameCopyTests
         using var game = new TestGame();
         ACopyOfAGameSharesNothingTests.Arrange(game);
         game.Enter(game.Alice, "The Huntsman's Redemption");
+        TokenFactory.CreateTreasure(game.Bob, game.Services.Zones);
 
         foreach (var field in CopyFields.All.Where(f => f.GetCustomAttribute<NotCopiedAttribute>()?.Rule == CopyRule.Transient))
         {
@@ -101,6 +102,29 @@ public sealed class EveryFieldInAGameCopyTests
         var state = GameStateCloner.Clone(game.Players);
 
         Assert.Null(((Permanent)state.CardMap[card.InstanceId]).ActiveEffects);
+    }
+
+    // CR 800.4a, 800.4d: the copy still names the card, and no effect there can bring it back.
+    [Theory]
+    [InlineData(ZoneType.Exile)]
+    [InlineData(ZoneType.Hand)]
+    public async Task ACardThatLeftWithItsOwnerStaysOutOfACopy(ZoneType to)
+    {
+        using var game = new TestGame(carol: new());
+        var hers = (Permanent)game.Place(game.Carol, "Grizzly Bears");
+        var left = game.Game.ConcedeWhenNextChecked(game.Carol);
+        await game.BeginStepAsync(Majik.Core.StateMachine.StepStateType.PreCombatMain);
+        Assert.True(left.IsCompleted && hers.HasLeftTheGame);
+
+        using var first = new GameCopy(game);
+        using var second = first.Fork();
+        foreach (var (copy, card) in new[] { (first, first.Of(hers)), (second, second.Of(first.Of(hers))) })
+        {
+            await copy.MoveAsync(card, to);
+
+            Assert.Null(card.HeldBy);
+            Assert.DoesNotContain(card, copy.Game.Players.SelectMany(p => p.Zones.GetZone(to).GetCards()));
+        }
     }
 
     [Fact]

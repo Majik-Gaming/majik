@@ -32,7 +32,10 @@ checks its value in a game copy. Add an unsupported value type under
 `Majik.Core.Tests/Simulation/FieldValues/` as a `FieldValue<T>`. A mutable value should
 exercise its state and its links to the game. Fields the copier intentionally does not carry
 use `NotCopied` at the declaration, with a reason. A lazy value also names the property
-that rebuilds it. `ObjectStateClassificationTests` covers what survives a zone change
+that rebuilds it. A collection is filled with two different entries, so a copy that drops or
+reorders one fails. A state object that a copier writes out member by member (`VentureState`,
+`CounterCollection`) is listed in `CopyFields.CopiedByHand`, and then each of its own fields
+is checked; one that is not listed fails. `ObjectStateClassificationTests` covers what survives a zone change
 (CR 400.7).
 
 An explicit stack supplied to a sandbox is restored into the stack its driver reads. Tests can inspect spell

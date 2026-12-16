@@ -8,6 +8,7 @@ using Majik.Core.Cards.Types;
 using Majik.Core.Costs;
 using Majik.Core.Counters;
 using Majik.Core.Definitions;
+using Majik.Core.Dungeons;
 using Majik.Core.Effects;
 using Majik.Core.Game;
 using Majik.Core.Layers;
@@ -150,6 +151,32 @@ internal sealed class BackFaceValue : FieldValue<MdfcState>
         BackFaceCharacteristics.Creature("Copy guard back", 3, 4));
 }
 
+internal sealed class BackFaceCharacteristicsValue : FieldValue<BackFaceCharacteristics>
+{
+    protected override BackFaceCharacteristics Make(FieldPosition p) => BackFaceCharacteristics.Creature("Other back", 5, 6);
+}
+
+internal sealed class CastableFaceValue : FieldValue<MdfcFace>
+{
+    protected override MdfcFace Make(FieldPosition p) => MdfcFace.Land("Copy guard land",
+        static (_, _) => throw new InvalidOperationException("The copy does not play the fixture's back face."));
+}
+
+internal sealed class DungeonValue : FieldValue<Dungeon>
+{
+    protected override Dungeon Make(FieldPosition p)
+    {
+        var dungeon = new Dungeon(DungeonCatalog.All[0], p.Game.Alice);
+        dungeon.MoveTo(1);
+        return dungeon;
+    }
+}
+
+internal sealed class DungeonDefinitionValue : FieldValue<DungeonDefinition>
+{
+    protected override DungeonDefinition Make(FieldPosition p) => DungeonCatalog.All[p.Second ? 1 : 0];
+}
+
 internal sealed class ClassValue : FieldValue<ClassState>
 {
     protected override ClassState Make(FieldPosition p) => new(4);
@@ -224,12 +251,12 @@ internal sealed class ManaPermissionValue : FieldValue<ManaPaymentPermission>
 internal sealed class ReductionValue : FieldValue<SpellCostReductionAbility>
 {
     protected override SpellCostReductionAbility Make(FieldPosition p) =>
-        new(static _ => true, static (_, _) => 2, "Copy guard reduction");
+        new(static _ => true, static (_, _) => 2, p.Second ? "Second reduction" : "Copy guard reduction");
 }
 
 internal sealed class EmblemValue : FieldValue<Emblem>
 {
-    protected override Emblem Make(FieldPosition p) => new(p.Game.Alice, "Copy guard emblem", []);
+    protected override Emblem Make(FieldPosition p) => new(p.Game.Alice, p.Second ? "Second emblem" : "Copy guard emblem", []);
 }
 
 internal sealed class DealtDeckValue : FieldValue<DealtDeck>
@@ -297,5 +324,5 @@ internal sealed class ChoiceSlotsValue : FieldValue<ChoiceSlots>
 
 internal sealed class CounterTypeValue : FieldValue<CounterType>
 {
-    protected override CounterType Make(FieldPosition p) => CounterType.PlusOnePlusOne;
+    protected override CounterType Make(FieldPosition p) => p.Second ? CounterType.MinusOneMinusOne : CounterType.PlusOnePlusOne;
 }

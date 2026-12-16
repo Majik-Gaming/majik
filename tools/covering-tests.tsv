@@ -167,6 +167,7 @@ Majik.Core/CardData/Factories/**	Majik.Core.Tests	class	CardData.StepTriggerYouG
 Majik.Core/CardData/Factories/**	Majik.Core.Tests	class	CardData.UncalledOverloadGuardTests	19.514	#6128: a factory or the build context changed what a service inventory holds (19.5 s)
 Majik.Core/CardData/Factories/**	Majik.Core.Tests	class	Costs.CardCostChoiceInventoryGuardTests	0.146	#6171: focused behaviour or mixed scan and game
 Majik.Core/CardData/Factories/**	Majik.Core.Tests	class	Rules.LegendRuleGuardTests	0.728	#6171: focused behaviour or mixed scan and game
+Majik.Core/CardData/MDFCs/**	Majik.Core.Tests	class	Simulation.EveryFieldInAGameCopyTests	-	#6173: state a game copy writes out member by member
 Majik.Core/CardData/OracleActivatedAbilityBinder.cs	Majik.Core.Tests	class	Snapshots.ScryfallCardFactorySnapshotTests	2.793	#6134: a binder change moved a factory's snapshot
 Majik.Core/CardData/Records/**	Majik.Core.Tests	class	Definitions.DefinitionRecordsTests	0.476	#6141: definition makers and records
 Majik.Core/CardData/SpellTemplates/**	Majik.Core.Tests	class	CardData.SpellTemplates.TemplateRefusalGuardTests	5.474	mirror: a scan of that subsystem, left out of @always for its cost (5.474 s) or its game
@@ -212,6 +213,7 @@ Majik.Core/Costs/Convoke*.cs	Majik.Core.Tests	class	Game.ConvokeCastPromptTests	
 Majik.Core/Costs/Convoke*.cs	Majik.Core.Tests	class	Game.ConvokeTests	0.39	#6151, #6028: convoke payment and its consumers
 Majik.Core/Costs/PartPaymentSearch*.cs	Majik.Core.Tests	class	Costs.PartPaymentSearchBoundTests	-	#6151: the search itself (bound 90.5 s)
 Majik.Core/Costs/PartPaymentSearch*.cs	Majik.Core.Tests	class	Costs.PartPaymentSearchDifferentialTests	7.289	#6151: the search itself (bound 90.5 s)
+Majik.Core/Counters/**	Majik.Core.Tests	class	Simulation.EveryFieldInAGameCopyTests	-	#6173: state a game copy writes out member by member
 Majik.Core/Counters/CounterType.cs	Majik.Core.Tests	class	Rules.KeywordCounterTests	-	#6203: named keyword counters grant abilities in layer 6
 Majik.Core/Decisions/**	Majik.Bot.Tests	class	BotBaselinePromptTests	0.349	#6171: focused behaviour or mixed scan and game
 Majik.Core/Decisions/**	Majik.Core.Api.Tests	class	DeckCardBehaviour.HandChoiceInventoryTests	5.757	mirror: a scan of that subsystem, left out of @always for its cost (5.757 s) or its game
@@ -285,6 +287,7 @@ Majik.Core/Players/**	Majik.Core.Tests	class	Multiplayer.ThreeSeatTableTests	2.4
 Majik.Core/Players/**	Majik.Core.Tests	class	Players.Agents.GraveyardHateInventoryTests	2.73	mirror: a scan of that subsystem
 Majik.Core/Players/Agents/**	Majik.Bot.Tests	class	BotBaselinePromptTests	0.349	#6171: focused behaviour or mixed scan and game
 Majik.Core/Players/Player.cs	Majik.Core.Tests	class	Simulation.EveryFieldInAGameCopyTests	-	#6173: trusted copy field coverage
+Majik.Core/Players/VentureState.cs	Majik.Core.Tests	class	Simulation.EveryFieldInAGameCopyTests	-	#6173: state a game copy writes out member by member
 Majik.Core/Primitives/**	Majik.Core.Tests	class	Primitives.CardDrawScanTests	2.935	mirror: a scan of that subsystem
 Majik.Core/Primitives/**	Majik.Core.Tests	class	Primitives.ExileUntilSourceLeavesGuardTests	3.323	mirror: a scan of that subsystem, left out of @always for its cost (3.323 s) or its game
 Majik.Core/Primitives/**	Majik.Core.Tests	class	Primitives.ResolutionPaymentRoutingGuardTests	9.521	mirror: a scan of that subsystem, left out of @always for its cost (9.521 s) or its game

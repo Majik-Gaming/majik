@@ -1,5 +1,6 @@
 using Majik.Core.Cards;
 using Majik.Core.Simulation;
+using Majik.TestSupport;
 using Xunit;
 using Xunit.Sdk;
 
@@ -22,6 +23,16 @@ public sealed class CopyGuardFailureTests
         public object? Remade = null;
 
         public MissingWitness? Missing = null;
+
+        public List<int> Listed = [3, 4];
+
+        public HandCopied Nested = new();
+    }
+
+    private sealed class HandCopied
+    {
+        public int Copied = 3;
+        public int Forgotten = 0;
     }
 
     private sealed class MissingWitness;
@@ -50,6 +61,31 @@ public sealed class CopyGuardFailureTests
         var field = typeof(Holder).GetField(name, CopyFields.Declared)!;
         var failure = Assert.Throws<TrueException>(() => FieldCopyComparison.Check(field, live, copy, player => player));
         Assert.Contains($"Holder.{name}", failure.Message);
+    }
+
+    [Theory]
+    [InlineData(4, 3)]
+    [InlineData(3)]
+    public void AListThatLosesItsOrderOrAnEntryFails(params int[] copied)
+    {
+        var field = typeof(Holder).GetField(nameof(Holder.Listed), CopyFields.Declared)!;
+
+        var failure = Assert.Throws<TrueException>(() =>
+            FieldCopyComparison.Check(field, new Holder(), new Holder { Listed = [.. copied] }, player => player));
+        Assert.Contains("Holder.Listed", failure.Message);
+    }
+
+    [Fact]
+    public void AStateObjectCopiedByHandFailsUntilItsFieldsAreSwept()
+    {
+        using var game = new TestGame();
+        var state = GameStateCloner.Clone(game.Players);
+        var field = typeof(Holder).GetField(nameof(Holder.Nested), CopyFields.Declared)!;
+
+        // Neither side shows the forgotten member, because the specimen never sets it.
+        var failure = Assert.Throws<TrueException>(() =>
+            FieldCopyComparison.Check(field, new Holder(), new Holder(), state.PlayerFor, state));
+        Assert.Contains("HandCopied is copied by hand", failure.Message);
     }
 
     [Fact]

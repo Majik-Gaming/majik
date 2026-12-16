@@ -1,4 +1,5 @@
 using System.Reflection;
+using System.Runtime.CompilerServices;
 using Majik.Core.Cards;
 using Majik.Core.Players;
 using Majik.TestSupport;
@@ -21,9 +22,13 @@ internal abstract class FieldValue<T> : FieldValue where T : notnull
     protected abstract T Make(FieldPosition position);
 }
 
-internal sealed record FieldPosition(TestGame Game, Permanent Card, Permanent Link)
+/// <param name="Second">For the second entry of a collection: it names the other objects, so
+/// that a copy which drops or reorders entries does not pass.</param>
+internal sealed record FieldPosition(TestGame Game, Permanent Card, Permanent Link, bool Second = false)
 {
-    internal Player Other => Game.Carol;
+    internal Player Other => Second ? Game.Bob : Game.Carol;
+
+    internal FieldPosition Next => new(Game, Link, Card, Second: true);
 }
 
 internal sealed class FieldValueRegistry
@@ -63,7 +68,7 @@ internal sealed class FieldValueRegistry
             : throw new InvalidOperationException(
                 $"{CopyFields.Name(field)} needs a FieldValue<{field.FieldType.Name}> in Simulation/FieldValues.");
 
-    private object Make(Type type, FieldPosition position, object? current = null)
+    internal object Make(Type type, FieldPosition position, object? current = null)
     {
         type = Nullable.GetUnderlyingType(type) ?? type;
         if (_values.TryGetValue(type, out var provider)) return provider.Create(position);
@@ -84,22 +89,30 @@ internal sealed class FieldValueRegistry
         }
 
         var parts = Parts(type)!;
-        var items = parts.Select(part => Make(part, position)).ToArray();
-        if (type.IsArray || type.GetGenericTypeDefinition() == typeof(IReadOnlyList<>))
-        {
-            var array = Array.CreateInstance(parts[0], 1);
-            array.SetValue(items[0], 0);
-            return array;
-        }
-
-        var definition = type.GetGenericTypeDefinition();
+        var tuple = current as ITuple;
+        var items = parts.Select((part, i) => Make(part, position, tuple?[i])).ToArray();
+        var definition = type.IsArray ? null : type.GetGenericTypeDefinition();
         if (definition == typeof(ValueTuple<,>) || definition == typeof(ValueTuple<,,>))
             return Activator.CreateInstance(type, items)!;
+
+        var second = parts.Select((part, i) => Make(part, position.Next, items[i])).ToArray();
+        if (FieldCopyComparison.Same(items[0], second[0]))
+            throw new InvalidOperationException(
+                $"FieldValue<{parts[0].Name}> must make another value for the second entry of a collection.");
+        if (type.IsArray || definition == typeof(IReadOnlyList<>))
+        {
+            var array = Array.CreateInstance(parts[0], 2);
+            array.SetValue(items[0], 0);
+            array.SetValue(second[0], 1);
+            return array;
+        }
         if (definition == typeof(IReadOnlyDictionary<,>))
             type = typeof(Dictionary<,>).MakeGenericType(parts);
 
         var collection = Activator.CreateInstance(type)!;
-        type.GetMethod("Add", parts)!.Invoke(collection, items);
+        var add = type.GetMethod("Add", parts)!;
+        add.Invoke(collection, items);
+        add.Invoke(collection, second);
         return collection;
     }
 

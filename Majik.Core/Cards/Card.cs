@@ -715,7 +715,7 @@ public partial class Card : ICard
     internal Zones.IZone? HeldBy { get; set; }
 
     // Rule 303.4g. A direct add can follow a list removal before the move is offered.
-    [field: NotCopied(CopyRule.Transient, "Placement clears the provisional removal (#3929).")]
+    [field: NotCopied(CopyRule.Transient, "Read only within the direct move that removed the card; an object in no zone can keep a stale one (#3929).")]
     internal (Zones.Zone Zone, int Index)? RemovedFrom { get; set; }
 
     /// <summary>
@@ -824,7 +824,6 @@ public partial class Card : ICard
     /// a player who has left is not created in any zone). Set only by
     /// <see cref="Services.ZoneService.RemoveFromGame"/>.
     /// </summary>
-    [field: NotCopied(CopyRule.Transient, "Cards that left with their owner are no longer in any zone (CR 800.4a).")]
     public bool HasLeftTheGame { get; private set; }
 
     /// <summary>CR 800.4a — the commit of leaving the game: out of the list
@@ -2755,6 +2754,8 @@ public partial class Card : ICard
         _zone = src._zone;
         ZoneChangeCount = src.ZoneChangeCount;
         Timestamp = src.Timestamp;
+        // CR 800.4a, 800.4d: what still names a card that left with its owner names one that cannot come back.
+        HasLeftTheGame = src.HasLeftTheGame;
         // Owner / Controller re-linked later via PlayerMap pass.
         _controller = null;
 

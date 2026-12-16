@@ -261,13 +261,22 @@ public class DeflectingPalmReentryTests : IDisposable
     }
 
     // A fork taken from inside the rider's own damage: the shield is already used up, so the fork carries none.
+    // It holds the record of it that a payment may take back (CR 732.1), and runs none of the live replacements.
     [Fact]
     public async Task AForkTakenWhileTheRiderIsBeingDealt_CarriesNoShield_AndTheLiveGameFinishes()
     {
+        var depth = typeof(Majik.Core.Effects.ReplacementBus).GetField("_replacing", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!;
         await PalmAsync(Alice);
         ClonedGame? fork = null;
+        object? running = null;
         Shields.Should().Be(1);
-        _game.Services.EventBus.Subscribe<DamageDealtEvent>(_ => fork ??= GameStateCloner.Clone(_game.Players));
+        var shield = _game.Services.Replacements.Registered<DamageIntent>().Single();
+        _game.Services.Replacements.UsedSince = [];
+        _game.Services.EventBus.Subscribe<DamageDealtEvent>(_ =>
+        {
+            running ??= depth.GetValue(_game.Services.Replacements);
+            fork ??= GameStateCloner.Clone(_game.Players);
+        });
 
         await BoltAsync(Alice, Alice);
 
@@ -275,6 +284,10 @@ public class DeflectingPalmReentryTests : IDisposable
         fork.Should().NotBeNull("the rider's damage was announced");
         fork!.Players[0].Game!.Services.Replacements.Registered<DamageIntent>()
             .Should().BeEmpty("the shield was used up before the fork was taken");
+        running.Should().Be(1, "the fork was taken inside the shield's Replace");
+        var bus = fork.Players[0].Game!.Services.Replacements;
+        depth.GetValue(bus).Should().Be(0);
+        bus.UsedSince.Should().ContainSingle().Which.Effect.Should().BeOfType(shield.GetType()).And.NotBeSameAs(shield);
         fork.Players[0].LifeTotal.Should().Be(17);
     }
 
