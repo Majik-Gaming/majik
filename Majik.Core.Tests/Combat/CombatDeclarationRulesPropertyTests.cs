@@ -162,6 +162,61 @@ public class CombatDeclarationRulesPropertyTests
         }
     }
 
+    /// <summary>#3774 — more than ten attackers that each need several blockers, over sparse free pairs: the maximum is
+    /// the one found by trying every free attacker for every blocker.</summary>
+    [Fact]
+    public void Blocks_ManyAttackersThatNeedSeveralBlockers_TheMaximumMatchesEveryFreeAssignment()
+    {
+        var rng = new System.Random(6190);
+        for (var board = 0; board < 40; board++)
+        {
+            using var game = new TestGame();
+            var attackers = Enumerable.Range(0, 11 + rng.Next(3)).Select(i =>
+            {
+                var a = Make(game, game.Alice, $"A{i}", rng, Array.Empty<(string, int)>());
+                a.AddAbility(new KeywordAbility("MustBeBlockedByAllAble", a, game.Alice));
+                if (i % 2 == 0) a.AddAbility(new KeywordAbility("Menace", a, game.Alice));
+                else a.AddAbility(new KeywordAbility("CantBeBlockedExceptByMinBlockers", a, game.Alice, arg: 3));
+                return (Permanent)a;
+            }).ToArray();
+            var blockers = Enumerable.Range(0, 7)
+                .Select(i => (Permanent)Make(game, game.Bob, $"B{i}", rng, Array.Empty<(string, int)>())).ToArray();
+            var free = new bool[attackers.Length, blockers.Length];
+            foreach (var a in Enumerable.Range(0, attackers.Length))
+                foreach (var b in Enumerable.Range(0, blockers.Length).OrderBy(_ => rng.Next()).Take(2 + rng.Next(2)))
+                    free[a, b] = true;
+            game.Services.AttackRestrictions.Register(new BlockCost((b, a) =>
+                free[Array.IndexOf(attackers, a), Array.IndexOf(blockers, b)] ? 0 : 1));
+            var choices = blockers.Select((_, b) =>
+                Enumerable.Range(0, attackers.Length).Where(a => free[a, b]).Prepend(-1).ToArray()).ToArray();
+            var minimum = attackers.Select((_, a) => a % 2 == 0 ? 2 : 3).ToArray();
+            var counts = new int[attackers.Length];
+            var best = Best(0, 0);
+
+            var request = new BlockRequest(game.Bob, attackers, blockers, game.Services.Effects, game.Services.AttackRestrictions);
+            request.RequirementsToObey.Should().Be(best, $"board {board}");
+            request.Check(request.Default).Should().BeNull($"board {board}");
+
+            int Best(int blocker, int blocking)
+            {
+                if (blocker == blockers.Length)
+                {
+                    for (var a = 0; a < counts.Length; a++)
+                        if (counts[a] > 0 && counts[a] < minimum[a]) return 0;
+                    return blocking;
+                }
+                var most = 0;
+                foreach (var a in choices[blocker])
+                {
+                    if (a >= 0) counts[a]++;
+                    most = Math.Max(most, Best(blocker + 1, blocking + (a >= 0 ? 1 : 0)));
+                    if (a >= 0) counts[a]--;
+                }
+                return most;
+            }
+        }
+    }
+
     private (List<Permanent> Attackers, List<Permanent> Blockers) ManyLures(int lures, int menaceLures, int blockers)
     {
         var alice = _game.Alice;
@@ -215,6 +270,31 @@ public class CombatDeclarationRulesPropertyTests
             max.Should().Be(20, "each of the 20 blockers can block a Lure-style attacker");
             reason.Should().NotBeNull("blocking nothing obeys none of the 20 requirements");
             CombatDeclarationRules.ValidateBlocks(repaired, attackers, blockers, null).Should().BeNull();
+        });
+    }
+
+    /// <summary>#3774 — 30 against 30 with ten menace Lure attackers, one blocker that blocks each attacker: under
+    /// 100 ms. Time is held only as a benchmark (#3794).</summary>
+    [Theory]
+    [InlineData(10)]
+    [InlineData(30)]
+    [Trait("Category", "Benchmark")]
+    public void Blocks_ThirtyAgainstThirtyWithTenMenaceLures_IsFast(int lures)
+    {
+        var (attackers, blockers) = ManyLures(lures, menaceLures: 10, blockers: 30);
+        for (var i = lures; i < 30; i++)
+            attackers.Add(Make(_game, _game.Alice, $"P{i}", new System.Random(i), Array.Empty<(string, int)>()));
+        var effects = _game.Services.Effects;
+        effects.Register(Majik.Core.Effects.RuleEffects.AdditionalBlocksThisTurn(blockers[0], 1));
+        effects.Register(Majik.Core.Effects.RuleEffects.BlockEachAttackerThisTurn(blockers[0]));
+        var none = new BlockPlan(Array.Empty<BlockerDeclaration>());
+
+        Majik.TestSupport.Benchmark.Within(TimeSpan.FromMilliseconds(100), () =>
+        {
+            var max = CombatDeclarationRules.MaxBlockRequirements(attackers, blockers, effects);
+            var repaired = CombatDeclarationRules.RepairBlocks(none, attackers, blockers, effects);
+            max.Should().BeGreaterThanOrEqualTo(lures == 30 ? 32 : 31);
+            CombatDeclarationRules.ValidateBlocks(repaired, attackers, blockers, effects).Should().BeNull();
         });
     }
 

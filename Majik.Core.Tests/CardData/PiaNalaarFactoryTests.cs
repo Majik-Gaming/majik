@@ -8,6 +8,7 @@ using Majik.Core.Costs;
 using Majik.Core.Effects;
 using Majik.Core.Players;
 using Majik.Core.Zones;
+using Majik.TestSupport;
 using Xunit;
 
 namespace Majik.Core.Tests.CardData;
@@ -242,29 +243,24 @@ public class PiaNalaarFactoryTests
     // -----------------------------------------------------------------------
 
     [Fact]
-    public void PiaNalaar_CantBlockEffect_RegistersCannotBlockOnTarget()
+    public async Task PiaNalaar_CantBlockEffect_RegistersCannotBlockOnTarget()
     {
-        var card = PiaNalaarFactory.Create(_alice);
-        var bob = new Player("Bob", 20);
+        using var game = new TestGame();
+        var card = (Creature)game.Place(game.Alice, "Pia Nalaar");
+        game.Place(game.Alice, "Howling Mine");
+        var target = (Creature)game.Place(game.Bob, "Grizzly Bears");
+        game.AddMana(game.Alice, "C");
 
-        var effects = new ContinuousEffectsService();
-        var target = new Creature("Bear", "1G", 2, 2);
-        target.SetOwner(bob);
-        target.SetController(bob);
-        target.SetZone(ZoneType.Battlefield);
-        target.ActiveEffects = effects;
+        (await game.ActivateAsync(game.Alice, PiaNalaarFactory.GetCantBlockAbility(card), target)).Should().BeTrue();
+        await game.ResolveAsync();
 
-        var cantBlock = PiaNalaarFactory.GetCantBlockAbility(card);
-        cantBlock.SetChosenTargets(new IReadOnlyList<object>[] { new object[] { target } });
-        foreach (var effect in cantBlock.Effects) effect.Execute();
-
+        var effects = game.Services.Effects;
         effects.HasRestriction(target, CombatRestriction.CannotBlock).Should().BeTrue(
-            "the rider locks the chosen creature out of blocking this turn (CR 509.1c)");
+            "the rider locks the chosen creature out of blocking this turn (CR 509.1b)");
 
         // CR 514.2 — restriction expires during cleanup.
         effects.ExpireEndOfTurn();
-        effects.HasRestriction(target, CombatRestriction.CannotBlock).Should().BeFalse(
-            "the 'this turn' rider expires at cleanup");
+        effects.HasRestriction(target, CombatRestriction.CannotBlock).Should().BeFalse("CR 514.2");
     }
 
     [Fact]

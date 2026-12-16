@@ -958,9 +958,6 @@ new ReplacementBus	CardData/Factories/EntersAsCopyGeneralizedTests.cs	12
 new ZoneService	CardData/Factories/EntersAsCopyGeneralizedTests.cs	12
 CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/Factories/EphemerateFactoryTests.cs	1
 new Player	CardData/Factories/EphemerateFactoryTests.cs	2
-CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/Factories/EscapeTunnelFactoryTests.cs	8
-new ContinuousEffectsService	CardData/Factories/EscapeTunnelFactoryTests.cs	3
-new Player	CardData/Factories/EscapeTunnelFactoryTests.cs	2
 CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/Factories/EsperCharmTests.cs	2
 new EventBus	CardData/Factories/EsperCharmTests.cs	1
 new Player	CardData/Factories/EsperCharmTests.cs	2
@@ -3171,9 +3168,6 @@ new Player	CardData/Factories/SanctumWeaverFactoryTests.cs	1
 CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/Factories/SandstormSalvagerFactoryTests.cs	3
 new ContinuousEffectsService	CardData/Factories/SandstormSalvagerFactoryTests.cs	1
 new Player	CardData/Factories/SandstormSalvagerFactoryTests.cs	1
-CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/Factories/SandstormVergeFactoryTests.cs	3
-new ContinuousEffectsService	CardData/Factories/SandstormVergeFactoryTests.cs	2
-new Player	CardData/Factories/SandstormVergeFactoryTests.cs	4
 CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/Factories/SanguineBondFactoryTests.cs	5
 new Player	CardData/Factories/SanguineBondFactoryTests.cs	2
 CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/Factories/SanguineEvangelistFactoryTests.cs	4
@@ -5765,9 +5759,6 @@ new EventBus	CardData/RockfallValeTests.cs	1
 new Player	CardData/RockfallValeTests.cs	2
 new ReplacementBus	CardData/RockfallValeTests.cs	2
 new ZoneService	CardData/RockfallValeTests.cs	1
-CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/RoguesPassageTests.cs	7
-new ContinuousEffectsService	CardData/RoguesPassageTests.cs	3
-new Player	CardData/RoguesPassageTests.cs	2
 CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/RoilEruptionTests.cs	1
 new EventBus	CardData/RoilEruptionTests.cs	1
 new Player	CardData/RoilEruptionTests.cs	2

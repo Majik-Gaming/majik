@@ -1,0 +1,31 @@
+using Majik.Core.Cards.Types;
+using Majik.Core.Definitions;
+using Majik.Core.Effects;
+using Majik.Core.Targeting;
+
+namespace Majik.Core.Tests.Definitions.Cases;
+
+/// <summary>The example of <see cref="EffectDef.RestrictCombat"/> (#6234).</summary>
+internal sealed class EffectDefRestrictCombatCase : RecordCase<EffectDef.RestrictCombat>
+{
+    protected override EffectDef.RestrictCombat Make() =>
+        new(new Affected.Target(0), Seq.Of(CombatRestriction.CannotBlock));
+
+    internal override IEnumerable<object> Different() =>
+    [
+        new EffectDef.RestrictCombat(new Affected.ThisObject(), Seq.Of(CombatRestriction.CannotBlock)),
+        new EffectDef.RestrictCombat(new Affected.Target(0), Seq.Of(CombatRestriction.CannotBeBlocked)),
+        new EffectDef.RestrictCombat(new Affected.Target(0),
+            Seq.Of(CombatRestriction.CannotAttack, CombatRestriction.CannotBlock)),
+    ];
+
+    // A group is judged each time it is asked, which this record does not do (CR 611.2c); the other lists are no printed wording.
+    internal override IEnumerable<Action> Refused() =>
+    [
+        () => _ = new EffectDef.RestrictCombat(new Affected.Each(Selector.Permanents(ObjectFilter.Is(CardType.Creature))), Seq.Of(CombatRestriction.CannotBlock)),
+        () => _ = new EffectDef.RestrictCombat(new Affected.Target(0), Seq.Of<CombatRestriction>()),
+        () => _ = new EffectDef.RestrictCombat(new Affected.Target(0), Seq.Of(CombatRestriction.CannotAttack)),
+        () => _ = new EffectDef.RestrictCombat(new Affected.Target(0),
+            Seq.Of(CombatRestriction.CannotBlock, CombatRestriction.CannotAttack)),
+    ];
+}
