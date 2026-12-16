@@ -1,11 +1,18 @@
+using System.Text.Json;
+using System.Threading.Channels;
+using Majik.Bot;
+using Majik.Core.Api.Dtos;
+using Majik.Core.Api.Tests.DeckCardBehaviour;
 using Majik.Core.Api.Tests.NodePilot;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Combat;
 using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Effects;
+using Majik.Core.Game;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
+using Majik.Core.Random;
 using Majik.Core.Simulation;
 using Majik.Core.Tokens;
 using Majik.Core.ValueObjects;
@@ -143,6 +150,42 @@ public sealed class ConditionalAttackRestrictionInAGameTests
             if (harmless is not null) Put(game, guarded, harmless);
             Assert.Equal(others, Attackable(creature));
         }
+    }
+
+    // CR 508.1c, 509.1b, 613.4: the same current power matters in both directions.
+    [Theory]
+    [InlineData("Goblin Mutant")]
+    [InlineData("Orgg")]
+    public void OnlyTheAttackRestrictionCaresWhetherTheCreatureIsTapped(string name)
+    {
+        using var game = new TestGame();
+        var giant = Put(game, game.Alice, name);
+        var bears = Put(game, game.Bob, "Grizzly Bears");
+        Assert.Equal([game.Bob], Attackable(giant));
+        Assert.True(BlockingPairInAGameTests.Allowed(game, bears, giant));
+        game.Services.Effects.Register(PtEffects.PumpUntilEndOfTurn(bears, 1, 0));
+        Assert.Empty(Attackable(giant));
+        Assert.False(BlockingPairInAGameTests.Allowed(game, bears, giant));
+        using (game.Game.EnterScope()) bears.Tap();
+        Assert.Equal([game.Bob], Attackable(giant));
+        Assert.False(BlockingPairInAGameTests.Allowed(game, bears, giant));
+    }
+
+    [Theory]
+    [InlineData("Branded Brawlers")]
+    [InlineData("Veteran Brawlers")]
+    public void BrawlersReadDifferentPlayersLandsForAttackingAndBlocking(string name)
+    {
+        using var game = new TestGame();
+        var brawlers = Put(game, game.Alice, name);
+        var bears = Put(game, game.Bob, "Grizzly Bears");
+        var mine = Put(game, game.Alice, "Forest");
+        Assert.Equal([game.Bob], Attackable(brawlers));
+        Assert.False(BlockingPairInAGameTests.Allowed(game, bears, brawlers));
+        using (game.Game.EnterScope()) mine.Tap();
+        Put(game, game.Bob, "Island");
+        Assert.Empty(Attackable(brawlers));
+        Assert.True(BlockingPairInAGameTests.Allowed(game, bears, brawlers));
     }
 
     // CR 508.1c, 122.1f: one poison counter is enough, and only the defending player's counts.
@@ -365,7 +408,7 @@ public sealed class ConditionalAttackRestrictionInAGameTests
         Assert.Equal(20, game.Bob.LifeTotal);
     }
 
-    // CR 508.1c, 508.1g-j: the Island that pays the tax was judged before the payment (508.1c comes first).
+    // CR 508.1c, 508.1g-j: the artifact that pays the tax was judged before the payment (508.1c comes first).
     [Fact]
     public async Task TheArtifactThatAllowsTheAttackMayPayItsTax()
     {
@@ -405,25 +448,139 @@ public sealed class ConditionalAttackRestrictionInAGameTests
         Assert.Equal(Attack(monster, game.Players[3]).Attackers, request.Repair(CombatPlan.None).Attackers);
     }
 
+    // CR 508.1c-d, 701.15b: enumerate every declaration, including staying home (seat 0).
+    // Bob goaded both creatures. Each attack satisfies one requirement, plus one if it is against someone else.
+    [Theory]
+    [InlineData(2)]
+    [InlineData(3)]
+    [InlineData(4)]
+    public void MaximumAndRepairAgreeWithEnumeration(int seats)
+    {
+        for (var mask = 0; mask < 1 << (seats - 1); mask++)
+        {
+            using var game = Table(seats);
+            var monster = Put(game, game.Alice, "Sea Monster");
+            var brawlers = Put(game, game.Alice, "Branded Brawlers");
+            bool HasIsland(int seat) => (mask & (1 << (seat - 1))) != 0;
+            for (var seat = 1; seat < seats; seat++)
+                if (HasIsland(seat)) Put(game, game.Players[seat], "Island");
+            using (game.Game.EnterScope())
+            {
+                Assert.True(game.Game.Goad(game.Bob, monster));
+                Assert.True(game.Game.Goad(game.Bob, brawlers));
+            }
+
+            var request = Request(game.Alice);
+            static int Score(int seat) => seat == 0 ? 0 : seat == 1 ? 1 : 2;
+            var choices = Enumerable.Range(0, seats);
+            var plans = (from m in choices from b in choices
+                         select (Monster: m, Brawlers: b, Score: (m == 0 || HasIsland(m)) && (b == 0 || !HasIsland(b))
+                             ? Score(m) + Score(b) : -1)).ToArray();
+            var best = plans.Max(p => p.Score);
+            Assert.Equal(best, request.RequirementsToObey);
+            foreach (var (m, b, score) in plans)
+            {
+                var attacks = new List<AttackerDeclaration>();
+                if (m != 0) attacks.Add(new(monster, game.Players[m]));
+                if (b != 0) attacks.Add(new(brawlers, game.Players[b]));
+                var plan = new CombatPlan(attacks);
+                Assert.Equal(score == best, request.Check(plan) is null);
+                Assert.Null(request.Check(request.Repair(plan)));
+            }
+        }
+    }
+
+    [Theory]
+    [InlineData(3)]
+    [InlineData(4)]
+    public async Task BotsSplitAnAttackAcrossTheOnlyLegalDefenders(int seats)
+    {
+        using var game = Table(seats);
+        var monster = Put(game, game.Alice, "Sea Monster");
+        var brawlers = Put(game, game.Alice, "Veteran Brawlers");
+        Put(game, game.Bob, "Island");
+        if (seats == 4) Put(game, game.Players[3], "Forest");
+        game.Bob.LoseLife(19);
+        game.Carol.LoseLife(19);
+        var request = Request(game.Alice);
+        var context = game.Context().Declaring(request);
+        var bot = new BotPlayerAgent(game.Alice, new BotConfig("Default", Strategy: "heuristic", RandomSeed: 6279));
+        foreach (var plan in new[]
+        {
+            await bot.DeclareAttackersAsync(context, request.Eligible),
+            await new HeuristicBotAgent().DeclareAttackersAsync(context, request.Eligible),
+            request.Repair(new CombatPlan([new(monster, game.Bob), new(brawlers, game.Bob)])),
+        })
+        {
+            Assert.Null(request.Check(plan));
+            Assert.Contains(new AttackerDeclaration(monster, game.Bob), plan.Attackers);
+            Assert.Contains(new AttackerDeclaration(brawlers, game.Carol), plan.Attackers);
+        }
+    }
+
+    [Fact]
+    public async Task SavedAttackPromptReplaysBothDefenderLists()
+    {
+        static GameFacade Position()
+        {
+            using var ids = DeterministicIdScope.Push(new DeterministicIdSource(6279));
+            return LiveTable.Create(new Seat(Battlefield: ["Sea Monster", "Branded Brawlers"]),
+                new Seat(Battlefield: ["Island"]), new Seat()).Facade;
+        }
+
+        static void CheckOffer(GameFacade game, PromptDto prompt)
+        {
+            Assert.Equal(2, prompt.AttackOptions!.Count);
+            foreach (var option in prompt.AttackOptions)
+            {
+                var name = game.Alice.Zones.Battlefield.GetCards().Single(c => c.InstanceId == option.AttackerId).Name;
+                Assert.Equal([name == "Sea Monster" ? game.Bob.Id : game.Seats[2].Id], option.DefenderIds);
+            }
+        }
+
+        using var original = Position();
+        var prompts = Channel.CreateUnbounded<PromptDto>();
+        using var subscription = original.SubscribePrompts(p => prompts.Writer.TryWrite(p));
+        await original.StartFullGameAsync(firstPlayerSlot: 0, maxTurns: 1, rng: new GameRandom(6279));
+        PromptDto prompt;
+        while ((prompt = await prompts.Reader.ReadAsync().AsTask().WaitAsync(HangGuard.Bound)).AttackOptions is null)
+            await original.SubmitAsync(SnapshotReplayTests.NextCommand(original, prompt) with { PlayerId = prompt.PlayerId });
+        CheckOffer(original, prompt);
+        var snapshot = JsonSerializer.Deserialize<GameSnapshot>(JsonSerializer.Serialize(original.SaveSnapshot()))!;
+        var restored = Channel.CreateUnbounded<PromptDto>();
+        using var replay = await GameFacade.FromSnapshot(snapshot, Position, onFacadeCreated: f =>
+            f.SubscribePrompts(p => restored.Writer.TryWrite(p))).WaitAsync(HangGuard.Bound);
+        do { prompt = await restored.Reader.ReadAsync().AsTask().WaitAsync(HangGuard.Bound); }
+        while (prompt.AttackOptions is null);
+        CheckOffer(replay, prompt);
+        static string Fingerprint(GameFacade game) =>
+            StateFingerprint.Of(game.Seats, game.LiveStack, game.Triggers.PendingCount, includeStackIdentity: true);
+        Assert.Equal(Fingerprint(original), Fingerprint(replay));
+    }
+
     // CR 508.1c: the words of a refusal name the printed condition, about the defending player and about "you".
     [Theory]
     [InlineData("Sea Monster", "the defending player controls a permanent that is an Island", "unless")]
     [InlineData("Bog Serpent", "the defending player controls a permanent that is a Swamp", "unless")]
-    [InlineData("Orgg", "the defending player controls a permanent that is untapped and has power 3 or greater", "if")]
-    [InlineData("Mogg Jailer", "the defending player controls a permanent that is untapped and has power 2 or less", "if")]
+    [InlineData("Orgg", "the defending player controls a creature that is untapped and has power 3 or greater", "if")]
+    [InlineData("Mogg Jailer", "the defending player controls a creature that is untapped and has power 2 or less", "if")]
     [InlineData("Branded Brawlers", "the defending player controls a permanent that is a land and is untapped", "if")]
     [InlineData("Chained Throatseeker", "the defending player is poisoned", "unless")]
     [InlineData("Crown-Hunter Hireling", "the defending player is the monarch", "unless")]
     [InlineData("Godhunter Octopus", "the defending player controls a permanent that is an enchantment or has an attached permanent that is an Aura", "unless")]
-    [InlineData("Lurking Green Dragon", "the defending player controls a permanent that has flying", "unless")]
+    [InlineData("Lurking Green Dragon", "the defending player controls a creature that has flying", "unless")]
     [InlineData("Ronom Serpent", "the defending player controls a permanent that is snow and is a land", "unless")]
     [InlineData("Whimwader", "the defending player controls a permanent that is blue", "unless")]
     [InlineData("Desperate Castaways", "you control a permanent that is an artifact", "unless")]
     [InlineData("Mouser Mark III", "you control another permanent that is an artifact", "unless")]
     [InlineData("War Falcon", "you control a permanent that is a Knight or is a Soldier", "unless")]
-    [InlineData("Warden of the Chained", "you control another permanent that has power 4 or greater", "unless")]
-    [InlineData("Lovestruck Beast // Heart's Desire", "you control a permanent that is 1/1", "unless")]
+    [InlineData("Warden of the Chained", "you control another creature that has power 4 or greater", "unless")]
+    [InlineData("Lovestruck Beast // Heart's Desire", "you control a creature that is 1/1", "unless")]
     [InlineData("Glacial Crasher", "there is a permanent that is a Mountain on the battlefield", "unless")]
+    [InlineData("Slumbering Dragon", "the creature has 5 or more +1/+1 counters", "unless")]
+    [InlineData("Bast, Panther Goddess", "you control 3 or more creatures", "unless")]
+    [InlineData("Training Drone", "the creature is equipped", "unless")]
+    [InlineData("Technodrome", "the creature has power 6 or greater", "unless")]
     public void ARefusalNamesTheCondition(string card, string words, string link)
     {
         using var game = new TestGame(carol: new());

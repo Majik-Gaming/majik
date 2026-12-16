@@ -331,8 +331,14 @@ public static class CombatDeclarationRules
             ObjectFilter.And and => $"{AttackCondition(and.A, defending)} and {AttackCondition(and.B, defending)}",
             ObjectFilter.Or or => $"{AttackCondition(or.A, defending)} or {AttackCondition(or.B, defending)}",
             ObjectFilter.YouControlOne one => $"{who} control{verb} {APermanent(one.Matching)}",
+            ObjectFilter.YouControlSeveral { Matching: ObjectFilter.HasCardType type } several =>
+                $"{who} control{verb} {several.Count} or more {type.Type.ToString().ToLowerInvariant()}s",
             ObjectFilter.YouControlSeveral several =>
                 $"{who} control{verb} {several.Count} or more permanents that each {BlockRefusal.Clause(several.Matching)}",
+            ObjectFilter.WithCounters { Kind: { } kind } counters =>
+                $"the creature has {counters.AtLeast} or more {kind.Name} counters",
+            ObjectFilter.WithAttached { Attachment: ObjectFilter.HasCardSubtype { Subtype: Cards.Types.CardSubtype.Equipment } } =>
+                "the creature is equipped",
             ObjectFilter.AnyOnTheBattlefield any => $"there is {APermanent(any.Matching)} on the battlefield",
             ObjectFilter.YouHavePoison => $"{who} {(defending ? "is" : "are")} poisoned",
             ObjectFilter.YouHoldTheCrown => $"{who} {(defending ? "is" : "are")} the monarch",
@@ -341,10 +347,17 @@ public static class CombatDeclarationRules
         };
     }
 
-    private static string APermanent(ObjectFilter matching) =>
-        WithoutOther(matching, out var rest)
-            ? $"another permanent that {BlockRefusal.Clause(rest)}"
-            : $"a permanent that {BlockRefusal.Clause(matching)}";
+    private static string APermanent(ObjectFilter matching)
+    {
+        var article = WithoutOther(matching, out var rest) ? "another" : "a";
+        // Clause omits the leading creature type because a blocker is already a creature.
+        // An attack condition can ask about any permanent, so keep that type in the noun.
+        var first = rest;
+        while (first is ObjectFilter.And and) first = and.A;
+        var noun = rest is ObjectFilter.And && first is ObjectFilter.HasCardType { Type: Cards.Types.CardType.Creature }
+            ? "creature" : "permanent";
+        return $"{article} {noun} that {BlockRefusal.Clause(rest)}";
+    }
 
     // "Another" is said with the noun, wherever the filter holds it.
     private static bool WithoutOther(ObjectFilter filter, out ObjectFilter rest)
