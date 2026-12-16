@@ -135,6 +135,7 @@ public class ManaCylixFactoryTests
     public void ManaCylix_BlueActivation_PaysOneGeneric_TapsSelf_AndAddsBlue()
     {
         var cylix = (Artifact)NamedCardFactory.Create("Mana Cylix", _alice);
+        cylix.Owner!.Zones.Battlefield.AddCard(cylix);
         _alice.AddManaToPool(ManaCost.Parse("1"));
         var blue = cylix.Abilities.OfType<ManaAbility>()
             .Single(a => a.ManaGenerated.Blue == 1);
@@ -159,6 +160,7 @@ public class ManaCylixFactoryTests
     public void ManaCylix_NoAbilityCanActivate_WhenTapped()
     {
         var cylix = (Artifact)NamedCardFactory.Create("Mana Cylix", _alice);
+        cylix.Owner!.Zones.Battlefield.AddCard(cylix);
         // Plenty of mana so any rejection is solely from the tap state.
         _alice.AddManaToPool(ManaCost.Parse("5"));
         var green = cylix.Abilities.OfType<ManaAbility>()

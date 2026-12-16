@@ -134,6 +134,7 @@ public class ManaGeodeTests
     public void ManaGeode_BlueActivation_AddsBlue_AndTapsSelf()
     {
         var geode = (Artifact)NamedCardFactory.Create("Mana Geode", _alice);
+        geode.Owner!.Zones.Battlefield.AddCard(geode);
         var blue = geode.Abilities.OfType<ManaAbility>()
             .Single(a => a.ManaGenerated.Blue == 1);
         var activator = new ManaAbilityActivator();
@@ -153,6 +154,7 @@ public class ManaGeodeTests
     public void ManaGeode_NoAbilityCanActivate_WhenTapped()
     {
         var geode = (Artifact)NamedCardFactory.Create("Mana Geode", _alice);
+        geode.Owner!.Zones.Battlefield.AddCard(geode);
         var white = geode.Abilities.OfType<ManaAbility>()
             .Single(a => a.ManaGenerated.White == 1);
         var activator = new ManaAbilityActivator();

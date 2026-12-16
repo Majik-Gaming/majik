@@ -24,6 +24,7 @@ public static class Registry
         new RenameCastPrice(),
         new DefinitionRecordCases(),
         new AttachActivationFixtures(),
+        new PlaceManaSourceFixtures(),
         new DepartureCases(),
     ];
 }

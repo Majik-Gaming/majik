@@ -30,6 +30,19 @@ public static class ActivationZone
         return ZoneType.Battlefield;
     }
 
+    /// <summary>The zone the mana ability <paramref name="ability"/> is activated from: the battlefield unless
+    /// it declares another (<see cref="ManaAbility.ActivatedFrom"/>).</summary>
+    public static ZoneType Of(IManaAbility ability)
+    {
+        ArgumentNullException.ThrowIfNull(ability);
+        return Effects.DampingSphereCappedManaAbility.Unwrap(ability) is ManaAbility { ActivatedFrom: { } declared }
+            ? declared : ZoneType.Battlefield;
+    }
+
+    /// <summary>CR 113.6 — whether the mana ability <paramref name="ability"/> works while its card is in
+    /// <paramref name="zone"/>.</summary>
+    internal static bool WorksFrom(IManaAbility ability, ZoneType zone) => Of(ability) == zone;
+
     /// <summary>CR 113.6 — whether <paramref name="ability"/> can be activated
     /// while its card is in <paramref name="zone"/>: the zone it is activated
     /// from, or the second one an ability names (commander ninjutsu: the hand
