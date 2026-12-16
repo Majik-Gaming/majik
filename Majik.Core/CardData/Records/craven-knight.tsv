@@ -1,0 +1,4 @@
+card	line	proved by	text
+Craven Knight	hash	0f7e6a2292a1104f	
+Craven Knight	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Creature — Human Knight 2/2
+Craven Knight	1	family:blocking-restriction(cant-block)	This creature can't block.

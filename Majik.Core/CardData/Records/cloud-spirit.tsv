@@ -1,0 +1,5 @@
+card	line	proved by	text
+Cloud Spirit	hash	d20f7a442926386b	
+Cloud Spirit	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Creature — Spirit 3/1
+Cloud Spirit	1	family:combat-keyword(flying)	Flying
+Cloud Spirit	2	family:blocking-restriction(block-only-flyers)	This creature can block only creatures with flying.

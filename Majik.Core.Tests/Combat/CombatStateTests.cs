@@ -107,13 +107,13 @@ public sealed class CombatStateTests : IDisposable
         var second = Bear(Alice);
         var combat = LiveAttack.Declare(Alice, Bob, first);
         combat.DeclareAttackers([new(second, Bob)]);
-        combat.WasDeclaredAlone(first).Should().BeFalse();
 
         var matches = 0;
-        var before = GC.GetAllocatedBytesForCurrentThread();
-        for (var i = 0; i < 100; i++)
-            if (combat.WasDeclaredAlone(first)) matches++;
-        var bytes = GC.GetAllocatedBytesForCurrentThread() - before;
+        var bytes = AllocationMeasurement.MinimumBytes(() =>
+        {
+            for (var i = 0; i < 100; i++)
+                if (combat.WasDeclaredAlone(first)) matches++;
+        });
 
         matches.Should().Be(0);
         bytes.Should().Be(0);

@@ -2,7 +2,7 @@ using Majik.Core.Abilities;
 using Majik.Core.CardData.Definitions;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
-using Majik.Core.Costs;
+using Majik.Core.CardText.Families;
 using Majik.Core.Effects;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
@@ -33,14 +33,9 @@ namespace Majik.Core.CardData.Factories;
 ///
 /// Identity (2/2 Human Rogue Artificer, {2}{U}{U}) is authored in the
 /// embedded JSON definition (<c>Majik.Core/CardData/Cards/whirler-rogue.json</c>)
-/// and materialized through <see cref="CardDefinitionFactory"/> — the same
-/// vanilla-creature shape used across the JSON-backed factories. The ETB
-/// "create two Thopters" trigger and the targeted "tap two artifacts:
-/// unblockable" activated ability are hand-attached on top, because the
-/// data-driven <see cref="CardDefinitionFactory"/> does not yet express
-/// token-minting triggers or targeted combat-restriction grants (mirrors
-/// Rogue's Passage for the unblockable shape and
-/// <see cref="WhirlerVirtuosoFactory"/> for the Thopter token shape).
+/// and materialized through <see cref="CardDefinitionFactory"/>. The ETB
+/// "create two Thopters" trigger is hand-attached on top; the activation is
+/// the frame its printed line reads as.
 ///
 /// ## Implemented (v1)
 ///
@@ -57,19 +52,9 @@ namespace Majik.Core.CardData.Factories;
 ///   additively stamps <see cref="CardType.Artifact"/> on each (CR 111.1 —
 ///   Thopter tokens are artifact creatures; the Token shell is Creature-only,
 ///   same multi-type stamp as Whirler Virtuoso / Animation Module's Servo).
-/// - <b>"Tap two untapped artifacts you control" activated ability</b> (CR
-///   602.1): "Target creature can't be blocked this turn." Cost is a single
-///   <see cref="TapTwoUntappedArtifactsCost"/> for two artifacts (CR 602.2b /
-///   118.12 — printed-word tap-as-cost, not a {T} symbol). On resolution the
-///   factory reads <see cref="ActivatedAbility.ChosenTargets"/> and, when the
-///   choice is a battlefield <see cref="Creature"/>, registers a single-target
-///   <c>RuleEffects.Cant</c> with
-///   <see cref="CombatRestriction.CannotBeBlocked"/> (CR 509.1b) against the
-///   supplied <see cref="ContinuousEffectsService"/>. The restriction carries
-///   the default <c>expiresAtEndOfTurn = true</c> — "this turn" (CR 514.2
-///   cleanup-step expiry). Untargeted, non-creature, or off-battlefield
-///   choices resolve as a no-op (CR 608.2b — illegal target → effect does
-///   nothing).
+/// - <b>"Tap two untapped artifacts you control: Target creature can't be
+///   blocked this turn."</b>: the frame the line reads as
+///   (<see cref="CombatRestrictionThisTurnFamily"/>), bound to the card.
 ///
 /// ## Deferred (v1 gaps)
 ///
@@ -81,13 +66,6 @@ namespace Majik.Core.CardData.Factories;
 ///   <see cref="Majik.Core.Events.CardMovedEvent"/> — Soul-Warden-style
 ///   downstream triggers won't fire (same gap as Animation Module's Servo
 ///   without zones).
-/// - <b>No live continuous-effects service</b>: when <paramref name="effects"/>
-///   is null the unblockable grant no-ops (the tap-two-artifacts cost is
-///   still part of the cost surface). Matches the Rogue's Passage shape-only
-///   path.
-/// - <b>Target legality in ActionValidator</b>: the validator does not yet
-///   filter targets to "any creature" — the resolution-time guard handles
-///   illegal targets (CR 608.2b), same posture as Rogue's Passage.
 /// </summary>
 [CardName("Whirler Rogue")]
 public static class WhirlerRogueFactory
@@ -102,26 +80,10 @@ public static class WhirlerRogueFactory
     private static readonly CardDefinition Definition =
         CardDefinitionLoader.FromEmbeddedResource("whirler-rogue");
 
-    /// <summary>
-    /// Construct Whirler Rogue with no live continuous-effects service. The
-    /// "tap two artifacts" ability is attached for shape observability but
-    /// its "can't be blocked" grant no-ops on resolution. The ETB
-    /// two-Thopter trigger is fully functional. Suitable for dispatcher /
-    /// structural tests.
-    /// </summary>
+    /// <summary>Construct Whirler Rogue with its two-Thopter trigger and its printed activation.</summary>
     public static Creature Create(Player owner) => Create(owner, effects: null);
 
-    /// <summary>
-    /// Construct Whirler Rogue. When <paramref name="effects"/> is supplied,
-    /// activating the "tap two untapped artifacts" ability and resolving
-    /// against a battlefield <see cref="Creature"/> target registers a
-    /// single-target CR 509.1b "can't be blocked" restriction on that
-    /// creature until end of turn (CR 514.2).
-    /// </summary>
-    /// <param name="owner">Card owner / initial controller.</param>
-    /// <param name="effects">Continuous-effects service for the
-    /// can't-be-blocked grant. May be null — the grant is then skipped
-    /// (shape-only path).</param>
+    /// <summary>The same card. Neither ability needs <paramref name="effects"/>: each uses the resolving game's.</summary>
     public static Creature Create(Player owner, ContinuousEffectsService? effects)
     {
         ArgumentNullException.ThrowIfNull(owner);
@@ -171,51 +133,9 @@ public static class WhirlerRogueFactory
 
         card.AddAbility(etbTrigger);
 
-        // ----------------------------------------------------------------
-        // Activated ability — CR 602.1.
-        //   "Tap two untapped artifacts you control: Target creature can't
-        //    be blocked this turn."
-        // CR 602.2b / 118.12 — printed "Tap …" word is a tap-as-cost.
-        // CR 509.1b — "can't be blocked" combat restriction.
-        // CR 514.2 — "this turn" wears off at the cleanup step.
-        // ----------------------------------------------------------------
-        ActivatedAbility? unblockableAbility = null;
-        var unblockableEffect = Effect.WithContext(
-            $"{CardName}: target creature can't be blocked this turn",
-            rc =>
-            {
-                var effectsInPlay = ResolvingGame.Effects(rc, effects);
-                if (effectsInPlay == null) return; // shape-only path
-
-                if (unblockableAbility == null) return;
-                if (unblockableAbility.ChosenTargets.Count == 0) return;
-                if (unblockableAbility.ChosenTargets[0].Count == 0) return;
-
-                if (unblockableAbility.ChosenTargets[0][0] is not Permanent target || !target.IsEffectivelyCreature())
-                    return; // CR 608.2b — illegal / non-creature target → no-op
-                if (target.Zone != ZoneType.Battlefield)
-                    return; // target left the battlefield in response
-
-                // expiresAtEndOfTurn defaults to true → "this turn".
-                effectsInPlay.Register(RuleEffects.Cant(
-                    CombatRestriction.CannotBeBlocked,
-                    target: target));
-            });
-
-        unblockableAbility = new ActivatedAbility(
-            source: card,
-            controller: owner,
-            costs: new ICost[]
-            {
-                new TapTwoUntappedArtifactsCost(ArtifactsToTap),
-            },
-            effects: new IEffect[] { unblockableEffect },
-            targetRequests: new[]
-            {
-                TargetRequest.For(TargetSpec.Creature()),
-            });
-
-        card.AddAbility(unblockableAbility);
+        // CR 602.2b, 509.1b, 514.2: the printed line's own frame pays the tap and restricts the one target.
+        card.AddAbility(CombatRestrictionThisTurnFamily.Printed(card, owner,
+            "Tap two untapped artifacts you control: Target creature can't be blocked this turn."));
 
         return card;
     }

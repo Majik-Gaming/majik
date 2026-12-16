@@ -1,0 +1,4 @@
+card	line	proved by	text
+Hulking Ogre	hash	71af717ee7beb1cf	
+Hulking Ogre	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Creature — Ogre 3/3
+Hulking Ogre	1	family:blocking-restriction(cant-block)	This creature can't block.

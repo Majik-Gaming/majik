@@ -1,0 +1,5 @@
+card	line	proved by	text
+Stronghold Zeppelin	hash	c97e39096d4f4e13	
+Stronghold Zeppelin	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U}{U} Creature — Human 3/3
+Stronghold Zeppelin	1	family:combat-keyword(flying)	Flying
+Stronghold Zeppelin	2	family:blocking-restriction(block-only-flyers)	This creature can block only creatures with flying.

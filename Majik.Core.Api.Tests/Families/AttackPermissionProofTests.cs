@@ -1,6 +1,7 @@
 using System.Collections.Immutable;
 using FluentAssertions;
 using Majik.Core.Api.Tests.Catalog;
+using Majik.Core.Abilities;
 using Majik.Core.Api.Tests.NodePilot;
 using Majik.Core.CardData;
 using Majik.Core.CardText;
@@ -22,8 +23,11 @@ namespace Majik.Core.Api.Tests.Families;
 [PlaysFamily(AttackPermissionThisTurnFamily.FamilyName)]
 [CatalogOwner(typeof(AttackPermissionThisTurnFamily), "family:attack-permission-this-turn",
     "row:9cb4aac38d76", "row:abca40235b41", "row:ee52d7fa55fc", "row:22077ac9d15a")]
+// The line paid by tapping a Merfolk (Majik-Gaming/majik#6325).
+[CatalogOwner(6325, "row:4447287e0aab")]
 public sealed class AttackPermissionProofTests(ITestOutputHelper output)
 {
+    private const string WarMachine = "Vodalian War Machine";
     private static readonly AttackPermissionThisTurnFamily Family = new();
     public static readonly IReadOnlyDictionary<string, string> NotYet = ImmutableDictionary<string, string>.Empty;
     private static readonly string[] Unlocked =
@@ -120,12 +124,41 @@ public sealed class AttackPermissionProofTests(ITestOutputHelper output)
         wall.GetEffectiveToughness().Should().Be(int.Parse(row.Toughness!, System.Globalization.CultureInfo.InvariantCulture));
     }
 
+    /// <summary>CR 302.6, 702.3b: a Merfolk that arrived this turn is tapped for it, and the Machine attacks.</summary>
+    [Theory]
+    [InlineData(Variant.Plain)]
+    [InlineData(Variant.ControlChange)]
+    [InlineData(Variant.Copy)]
+    [InlineData(Variant.ThreeSeats)]
+    internal async Task TheWarMachineAttacksAfterAMerfolkIsTapped(Variant variant)
+    {
+        using var game = Table.New(variant);
+        var table = Table.Of(game);
+        var (you, foe) = (table.You, table.Foe);
+        game.SetTurn(you);
+        var machine = table.Put(WarMachine);
+        var line = PrintedLines.Of(EmbeddedCardRepository.Shared.GetByName(WarMachine)!)
+            .Single(l => l.Text.Contains(AttackPermissionEffectFamily.Words));
+        var ability = machine.Abilities.OfType<ActivatedAbility>().Single(a => a.Label == line.Text);
+        (await game.ActivateAsync(you, ability)).Should().BeFalse("there is no Merfolk to tap");
+
+        var merfolk = (Permanent)game.Place(you, "Merfolk of the Pearl Trident");
+        merfolk.HasSummoningSickness = true;
+        (await game.ActivateAsync(you, ability)).Should().BeTrue();
+        merfolk.IsTapped.Should().BeTrue();
+        await game.ResolveAsync();
+
+        Request(game, you).Eligible.Should().Contain(machine);
+        Request(game, you).Check(Attack(machine, foe)).Should().BeNull();
+    }
+
     [Fact]
     public void ExactlyTheFourRowsRoundTripThroughTheirFramesAndCitations()
     {
         var hits = FamilyCards.PoolLines().SelectMany(row => row.Lines.Select(line =>
             (row.Card, Line: line, Reading: Family.Read(row.Card, line.RecordText)))).Where(hit => hit.Reading is not null).ToArray();
-        hits.Select(hit => hit.Card.Name).Should().BeEquivalentTo(Unlocked);
+        // Vodalian War Machine's line is read; its dies trigger keeps the card out (Majik-Gaming/majik#6325).
+        hits.Select(hit => hit.Card.Name).Should().BeEquivalentTo(Unlocked.Append(WarMachine));
         var owned = CatalogOwnerAttribute.Discover([Family], [typeof(AttackPermissionProofTests)]).Entries
             .Select(e => e.Key).Where(key => key.StartsWith("row:", StringComparison.Ordinal));
         hits.SelectMany(hit => RowNormaliser.Rows(hit.Line, [hit.Card.Name]))
@@ -159,7 +192,7 @@ public sealed class AttackPermissionProofTests(ITestOutputHelper output)
             item.Reason.Should().NotBeNullOrWhiteSpace();
             output.WriteLine($"{item.Name}: {item.Reason}");
         }
-        foreach (var name in deferred.Append("Fight or Flight").Append("Skyclave Squid"))
+        foreach (var name in deferred.Except([WarMachine]).Append("Fight or Flight").Append("Skyclave Squid"))
         {
             var card = repo.GetByName(name)!;
             PrintedLines.Of(card).Should().OnlyContain(line => Family.Read(card, line.RecordText) == null);

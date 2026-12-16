@@ -224,10 +224,12 @@ public class DefinitionStaticAbilityTests
         var effects = _game.Services.Effects;
         CopyGifts.Latest(effects, blade).Should().BeNull();
 
-        var before = GC.GetAllocatedBytesForCurrentThread();
-        for (var i = 0; i < 1000; i++) CopyGifts.Latest(effects, blade);
+        var bytes = AllocationMeasurement.MinimumBytes(() =>
+        {
+            for (var i = 0; i < 1000; i++) CopyGifts.Latest(effects, blade);
+        });
 
-        (GC.GetAllocatedBytesForCurrentThread() - before).Should().Be(0);
+        bytes.Should().Be(0);
     }
 
     [Fact]

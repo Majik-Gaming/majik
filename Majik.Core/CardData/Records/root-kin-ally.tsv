@@ -1,0 +1,5 @@
+card	line	proved by	text
+Root-Kin Ally	hash	e02dc26b97962791	
+Root-Kin Ally	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{G}{G} Creature — Elemental Warrior 3/3
+Root-Kin Ally	1	family:convoke(convoke)	Convoke
+Root-Kin Ally	2	family:tap-cost-effect(pump;Tap two untapped creatures you control;this;+2/+2)	Tap two untapped creatures you control: This creature gets +2/+2 until end of turn.
