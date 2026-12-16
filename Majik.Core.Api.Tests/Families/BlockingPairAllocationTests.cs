@@ -331,6 +331,7 @@ public sealed class BlockingPairAllocationTests(ITestOutputHelper output)
     [
         "max speed", "you control", "you control another", "you control none", "at least two", "equipped", "enchanted",
         "power at least", "counters", "attacking alone", "keyword", "color", "supertype", "untapped land",
+        "poisoned", "monarch", "on the battlefield", "either", "one one", "enchanted permanent",
     ];
 
     // The filter of each condition node (ConditionDef.AsFilter), and the reads LiveDefinition settles at a declaration.
@@ -350,6 +351,13 @@ public sealed class BlockingPairAllocationTests(ITestOutputHelper output)
         "color" => ObjectFilter.YouControlA(ObjectFilter.Is(ManaColor.White)),
         "supertype" => ObjectFilter.YouControlA(ObjectFilter.Is(CardSupertype.Legendary)),
         "untapped land" => ObjectFilter.YouControlA(ObjectFilter.Is(CardType.Land) & !ObjectFilter.Tapped),
+        "poisoned" => ObjectFilter.YouArePoisoned,
+        "monarch" => ObjectFilter.YouAreTheMonarch,
+        "on the battlefield" => ObjectFilter.OnTheBattlefield(ObjectFilter.Is(CardSubtype.Mountain)),
+        "either" => ObjectFilter.YouControlA(ObjectFilter.Is(CardSubtype.Knight) | ObjectFilter.Is(CardSubtype.Soldier)),
+        "one one" => ObjectFilter.YouControlA(ObjectFilter.Is(CardType.Creature) & new ObjectFilter.ExactPt(1, 1)),
+        "enchanted permanent" => ObjectFilter.YouControlA(
+            ObjectFilter.Is(CardType.Enchantment) | ObjectFilter.HasAttached(ObjectFilter.Is(CardSubtype.Aura))),
         _ => throw new ArgumentOutOfRangeException(nameof(shape)),
     };
 
@@ -376,6 +384,12 @@ public sealed class BlockingPairAllocationTests(ITestOutputHelper output)
             case "color": game.Place(player, "Savannah Lions"); break;
             case "supertype": game.Place(player, "Questing Beast"); break;
             case "untapped land": game.Place(player, "Forest"); break;
+            case "poisoned": player.AddPoisonCounters(1, byEffect: false); break;
+            case "monarch": Assert.True(game.Game.BecomeMonarch(player)); break;
+            case "on the battlefield": game.Place(player, "Mountain"); break;
+            case "either": game.Place(player, "Benalish Marshal"); break;
+            case "one one": game.Place(player, "Llanowar Elves"); break;
+            case "enchanted permanent": game.Place(player, "Glorious Anthem"); break;
         }
 
         game.Services.Effects.BumpGeneration();
@@ -422,6 +436,35 @@ public sealed class BlockingPairAllocationTests(ITestOutputHelper output)
                 output.WriteLine($"{shape} ({(made ? "true" : "false")}), {what}: {bytes} B with the rule, {plainBytes} B without");
                 Assert.True(bytes <= plainBytes, $"{shape} ({made}), {what}: {bytes} B against {plainBytes} B");
             }
+        }
+    }
+
+    // The attack question of each node (Majik-Gaming/majik#6279), true and false: a condition of the creature's own, and
+    // the same one about the defending player, is read without a byte (CR 508.1c, 508.5).
+    [Theory]
+    [MemberData(nameof(ConditionShapes))]
+    public void TheAttackQuestionOfAConditionAllocatesNothing(string shape)
+    {
+        foreach (var made in new[] { false, true })
+        {
+            using var game = new TestGame(carol: new(), dave: new());
+            var fx = game.Services.Effects;
+            var own = (Permanent)game.Place(game.Alice, "Memnite");
+            var about = (Permanent)game.Place(game.Alice, "Memnite");
+            for (var i = 0; i < 20; i++) { game.Place(game.Alice, "Grizzly Bears"); game.Place(game.Bob, "Grizzly Bears"); }
+            if (made) { MakeTrue(game, game.Alice, own, shape); MakeTrue(game, game.Bob, about, shape); }
+            using (game.Game.EnterScope())
+            {
+                Forbid(game, own, Condition(shape), CombatRestriction.CannotAttack);
+                RuleEffects.StaticForbidsAttack(Selector.Source, AttackedKinds.Any,
+                        ObjectFilter.For(PlayerRef.DefendingPlayer, Condition(shape)))
+                    .Materialize(new FrameBuildContext(about, 0, fx));
+            }
+
+            var ownBytes = BytesPerCall(() => fx.HasRestriction(own, CombatRestriction.CannotAttack));
+            var aboutBytes = BytesPerCall(() => fx.ForbiddenAttack(about, game.Bob) is not null);
+            output.WriteLine($"{shape} ({(made ? "true" : "false")}): own {ownBytes} B, about the defending player {aboutBytes} B");
+            Assert.Equal([0, 0], [ownBytes, aboutBytes]);
         }
     }
 

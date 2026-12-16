@@ -6,6 +6,7 @@ using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Effects;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
+using Majik.Core.Simulation;
 using Majik.Core.Tokens;
 using Majik.Core.ValueObjects;
 using Majik.Core.Zones;
@@ -445,5 +446,76 @@ public sealed class ConditionalAttackRestrictionInAGameTests
         Put(game, game.Bob, "Grizzly Bears");
         Assert.Contains("if there is another permanent that is a creature on the battlefield",
             Request(game.Alice).Check(Attack(shauku, game.Bob)));
+    }
+
+    // CR 508.5: the defending player of a planeswalker is its controller, and of a battle its protector.
+    [Fact]
+    public async Task APlaneswalkerUsesItsControllerAndASiegeItsProtector()
+    {
+        using var game = new TestGame(carol: new(), dave: new());
+        var monster = Put(game, game.Alice, "Sea Monster");
+        Put(game, game.Carol, "Island");
+        var bobsWalker = (Permanent)game.Place(game.Bob, "Jace Beleren");
+        var carolsWalker = (Permanent)game.Place(game.Carol, "Jace Beleren");
+        game.Script(game.Carol).QueueChoice(_ => [game.Bob]);
+        var bobsSiege = await game.EnterAsync(game.Carol, "Invasion of Gobakhan");
+        game.Script(game.Bob).QueueChoice(_ => [game.Carol]);
+        var carolsSiege = await game.EnterAsync(game.Bob, "Invasion of Gobakhan");
+
+        var request = Request(game.Alice);
+        Assert.Equal(3, request.DefendersFor(monster).Count);
+        foreach (var allowed in new object[] { game.Carol, carolsWalker, carolsSiege })
+        {
+            Assert.Contains(allowed, request.DefendersFor(monster));
+            Assert.Null(request.Check(Attack(monster, allowed)));
+        }
+        foreach (var refused in new object[] { game.Bob, bobsWalker, bobsSiege })
+            Assert.Contains("508.1c", request.Check(Attack(monster, refused)));
+    }
+
+    // CR 708.2a, 708.8: no abilities face down, so no rule; turned up it holds again.
+    [Theory]
+    [InlineData("Sea Monster")]
+    [InlineData("War Falcon")]
+    public void AFaceDownCreatureHasNoRule(string card)
+    {
+        using var game = new TestGame();
+        var creature = Put(game, game.Alice, card);
+        Assert.Empty(Attackable(creature));
+        creature.MarkFaceDown();
+        Assert.Equal([game.Bob], Attackable(creature));
+        creature.TurnFaceUp();
+        Assert.Empty(Attackable(creature));
+    }
+
+    // CR 611.3a: a fork asks its own board, and the original's answer is not moved by the fork.
+    [Fact]
+    public void AForkGivesTheSameAnswerFromItsOwnBoard()
+    {
+        using var game = new TestGame(carol: new());
+        var monster = Put(game, game.Alice, "Sea Monster");
+        var throatseeker = Put(game, game.Alice, "Chained Throatseeker");
+        var hireling = Put(game, game.Alice, "Crown-Hunter Hireling");
+        var island = Put(game, game.Carol, "Island");
+        using (game.Game.EnterScope())
+        {
+            game.Bob.AddPoisonCounters(1, byEffect: false);
+            Assert.True(game.Game.BecomeMonarch(game.Carol));
+        }
+
+        var copy = GameStateCloner.Clone(game.Players);
+        var forkAlice = copy.Players[0];
+        string[] Answers(Player alice, IReadOnlyList<Player> players, params Permanent[] creatures) =>
+        [.. creatures.Select(creature => string.Join(",", Request(alice).DefendersFor(creature).OfType<Player>()
+            .Select(defender => players.ToList().IndexOf(defender))))];
+
+        string[] expected = ["2", "1", "2"];
+        Assert.Equal(expected, Answers(game.Alice, game.Players, monster, throatseeker, hireling));
+        Permanent Forked(Permanent original) => (Permanent)copy.CardMap[original.InstanceId];
+        Assert.Equal(expected, Answers(forkAlice, copy.Players, Forked(monster), Forked(throatseeker), Forked(hireling)));
+
+        game.Services.Zones.MoveCard(island, ZoneType.Battlefield, ZoneType.Graveyard);
+        Assert.Equal(["", "1", "2"], Answers(game.Alice, game.Players, monster, throatseeker, hireling));
+        Assert.Equal(expected, Answers(forkAlice, copy.Players, Forked(monster), Forked(throatseeker), Forked(hireling)));
     }
 }

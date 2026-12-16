@@ -48,22 +48,27 @@ public sealed class InfectLinesInAGameTests
         Family.LinesOf(name).Should().ContainSingle($"{name} prints the line once");
         var canBeBlocked = !(EmbeddedCardRepository.Shared.GetByName(name)!.OracleText ?? "").Contains("can't be blocked", StringComparison.Ordinal);
 
+        // Chained Throatseeker may attack only a poisoned player (CR 508.1c): the defending player starts with a counter
+        // in its games.
+        var before = name == "Chained Throatseeker" ? 1 : 0;
+
         // To a player: poison counters, and no loss of life (CR 702.90b).
         foreach (var attacker in new[] { name, Without })
         {
             using var game = NewGame();
             var card = (Permanent)game.Place(game.Alice, attacker);
+            Poison(game, before);
             var fought = await KeywordLines.Fight(game, game.Alice, [card]);
             var dealt = fought.DealtBy(card, game.Bob);
             dealt.Should().BePositive($"{attacker} attacks unblocked and deals combat damage");
             if (attacker == name)
             {
-                game.Bob.PoisonCounters.Should().Be(dealt, $"{name} has infect: its damage to a player is that many poison counters (CR 702.90b)");
+                game.Bob.PoisonCounters.Should().Be(before + dealt, $"{name} has infect: its damage to a player is that many poison counters (CR 702.90b)");
                 game.Bob.LifeTotal.Should().Be(20, "damage from a source with infect causes no loss of life (CR 120.3b)");
             }
             else
             {
-                game.Bob.PoisonCounters.Should().Be(0);
+                game.Bob.PoisonCounters.Should().Be(before);
                 game.Bob.LifeTotal.Should().Be(20 - dealt, $"{Without} has no infect: its damage is loss of life (CR 120.3a)");
             }
             game.Alice.PoisonCounters.Should().Be(0);
@@ -75,6 +80,7 @@ public sealed class InfectLinesInAGameTests
         {
             using var game = NewGame();
             var card = (Permanent)game.Place(game.Alice, fighter);
+            Poison(game, before);
             Permanent other;
             KeywordLines.Fought fought;
             int marked = 0;
@@ -107,8 +113,15 @@ public sealed class InfectLinesInAGameTests
                 other.Counters.Count(CounterType.MinusOneMinusOne).Should().Be(0);
                 marked.Should().Be(dealt, $"{Without} has no infect: its damage is marked on the creature (CR 120.3e)");
             }
-            (game.Alice.PoisonCounters, game.Bob.PoisonCounters).Should().Be((0, 0));
+            (game.Alice.PoisonCounters, game.Bob.PoisonCounters).Should().Be((0, before));
         }
+    }
+
+    private static void Poison(TestGame game, int counters)
+    {
+        if (counters == 0) return;
+        using var scope = game.Game.EnterScope();
+        game.Bob.AddPoisonCounters(counters, byEffect: false);
     }
 
     private static TestGame NewGame() => new(alice: new(Deck: KeywordLines.Library), bob: new(Deck: KeywordLines.Library));
