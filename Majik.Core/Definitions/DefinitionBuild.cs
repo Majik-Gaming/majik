@@ -123,6 +123,7 @@ public static class DefinitionBuild
         }
         card.PrintedBuild = definition;
         origin.Stamp(card);
+        ConstructionAudit.Current?.RecordRoute(card, "definition");
         return card;
     }
 

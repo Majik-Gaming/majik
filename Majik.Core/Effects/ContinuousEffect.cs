@@ -44,14 +44,13 @@ public abstract class ContinuousEffect : IHoldsObjects
     public virtual bool ChangesCharacteristics => true;
 
     /// <summary>
-    /// CR 514.2 / CR 800.4-class duration — true iff this effect lasts "until
+    /// CR 611.2a, 800.4m — true iff this effect lasts "until
     /// <see cref="ExpiryController"/>'s next turn" rather than merely until end
     /// of turn. The two differ on the opposing turn(s) that immediately follow
     /// the source's turn: an until-end-of-turn effect ends in this turn's
     /// cleanup, whereas an "until your next turn" effect persists across those
     /// intervening turns and ends only when its controller's own next turn
-    /// begins (drained in the untap step — see
-    /// <see cref="ContinuousEffectsService.ExpireAtControllersNextUntap"/>).
+    /// begins (see <see cref="ContinuousEffectsService.ExpireAtControllersNextTurnStart"/>).
     ///
     /// <para>An effect that returns true here MUST also expose a non-null
     /// <see cref="ExpiryController"/>, and MUST leave <see cref="ExpiresAtEndOfTurn"/>
@@ -70,11 +69,11 @@ public abstract class ContinuousEffect : IHoldsObjects
     private Player? _untilNextTurnOf;
 
     /// <summary>
-    /// CR 611.2b, 514.2 — give this effect the duration "until <paramref name="player"/>'s next turn":
+    /// CR 611.2a, 514.2 — give this effect the duration "until <paramref name="player"/>'s next turn":
     /// the one mechanism for every effect with that wording (Karn, Liliana, Vivien, ...). It
     /// replaces an end-of-turn duration the effect would otherwise have (the cleanup sweep leaves
     /// it alone) and ends when the player's next turn begins
-    /// (<see cref="ContinuousEffectsService.ExpireAtControllersNextUntap"/>). Call it before
+    /// (<see cref="ContinuousEffectsService.ExpireAtControllersNextTurnStart"/>). Call it before
     /// registering the effect; returns the effect.
     /// </summary>
     public ContinuousEffect UntilNextTurnOf(Player player)
@@ -109,12 +108,8 @@ public abstract class ContinuousEffect : IHoldsObjects
     /// <summary>
     /// The 1-based turn number on which this effect was registered, stamped by
     /// <see cref="ContinuousEffectsService.Register"/>. The controller-keyed
-    /// expiry sweep skips the untap step of the SAME turn the effect was created
-    /// on (an effect created during its controller's own turn must survive that
-    /// turn's already-elapsed untap and end at the controller's NEXT untap), so
-    /// it compares this against the live turn number. Zero until stamped (effects
-    /// built outside a live game graph — pure unit tests — that never reach the
-    /// untap sweep).
+    /// expiry sweep compares this with the current turn so an effect lasts past
+    /// the turn it was created on. Zero for effects registered before turn one.
     /// </summary>
     internal int CreatedOnTurn { get; set; }
 

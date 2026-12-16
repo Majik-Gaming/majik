@@ -13,6 +13,7 @@ internal sealed class ConditionalSelfGrant(IAbility ability, Func<Permanent, boo
     internal string? Keyword { get; } = keyword;
     internal string Text { get; } = text;
     internal string? GrantedText { get; } = grantedText;
+    internal bool UsesCondition(Func<Permanent, bool> expected) => condition == expected;
     internal int? CopiedFlipFace { get; set; }
     internal Layers.Timestamp GainedAt { get; set; }
 

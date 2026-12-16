@@ -307,11 +307,11 @@ public class KarnTheGreatCreatorTests : IDisposable
         effects.Compute(solRing).Types.Should().Contain(CardType.Creature);
 
         // ... the opponent's untap does not, ...
-        effects.ExpireAtControllersNextUntap(_bob, turnNumber: 2);
+        effects.ExpireAtControllersNextTurnStart(_bob, turnNumber: 2);
         GetRegisteredEffects(effects).TypeAdditions(CardType.Creature).Should().HaveCount(1);
 
         // ... Karn's controller's next turn beginning does.
-        effects.ExpireAtControllersNextUntap(_alice, turnNumber: 3);
+        effects.ExpireAtControllersNextTurnStart(_alice, turnNumber: 3);
         GetRegisteredEffects(effects).TypeAdditions(CardType.Creature).Should().BeEmpty();
         effects.Compute(solRing).Types.Should().NotContain(CardType.Creature);
     }
