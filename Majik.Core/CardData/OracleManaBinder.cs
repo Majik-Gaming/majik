@@ -199,8 +199,8 @@ public static class OracleManaBinder
 
     /// <summary>
     /// Attaches the correct <see cref="ManaAbility"/> to a basic land that
-    /// already has its controller set. Idempotent — if the card is not a
-    /// Basic land with a known subtype, nothing is added.
+    /// already has its controller set. A basic land without a basic land type
+    /// can still have a printed ability, such as Wastes (CR 305.6, 605.1a).
     /// </summary>
     public static bool BindBasicLandMana(ICard card, Player controller)
     {
@@ -215,7 +215,7 @@ public static class OracleManaBinder
         if (entity == null) throw new ArgumentNullException(nameof(entity));
         if (controller == null) throw new ArgumentNullException(nameof(controller));
 
-        if (TryBindBasicLand(card, controller)) return;
+        if (TryBindBasicLand(card, controller, entity)) return;
         TryBindFromOracle(card, entity, controller);
         if (card is Permanent land && CurrentTypes.HasType(card, CardType.Land))
             Effects.EffectiveManaAbilities.AttachPrintedTypes(land, controller);
@@ -310,9 +310,27 @@ public static class OracleManaBinder
     private static readonly Regex LevelBands = new(
         @"^LEVEL \d+(?:-\d+|\+)[ 	]*$[\s\S]*", RegexOptions.Multiline | RegexOptions.CultureInvariant);
 
-    private static bool TryBindBasicLand(ICard card, Player controller) =>
-        card is Permanent land && CurrentTypes.HasType(card, CardType.Land) && card.HasSupertype(CardSupertype.Basic)
-            && Effects.EffectiveManaAbilities.AttachPrintedTypes(land, controller);
+    private static bool TryBindBasicLand(ICard card, Player controller, CardEntity? entity = null)
+    {
+        if (card is not Permanent land || !CurrentTypes.HasType(card, CardType.Land)
+            || !card.HasSupertype(CardSupertype.Basic))
+            return false;
+
+        if (Effects.EffectiveManaAbilities.AttachPrintedTypes(land, controller)) return true;
+        if (!string.IsNullOrWhiteSpace(entity?.OracleText)) return false;
+        if (card.Abilities.OfType<IManaAbility>().Any()) return true;
+
+        // Some load paths supply only a basic land's name and type line. Read
+        // the printed mana clause from the same Oracle data used by a full load.
+        var printed = EmbeddedCardRepository.Shared.GetByName(card.Name);
+        if (printed?.TypeLine is not { } typeLine) return false;
+        var types = TypeLineParser.Parse(typeLine);
+        if (!types.Types.Contains(CardType.Land) || !types.Supertypes.Contains(CardSupertype.Basic))
+            return false;
+
+        TryBindFromOracle(card, printed, controller);
+        return card.Abilities.OfType<IManaAbility>().Any();
+    }
 
     private static readonly Regex IntrinsicLandReminder = new(
         @"\([^()]*\{T\}:\s*Add\s+[^()]+\)", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);

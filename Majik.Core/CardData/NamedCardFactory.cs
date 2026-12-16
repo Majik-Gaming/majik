@@ -1,8 +1,6 @@
-using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Players;
-using Majik.Core.ValueObjects;
 
 namespace Majik.Core.CardData;
 
@@ -163,13 +161,6 @@ public static partial class NamedCardFactory
     private static Land Land(string name, CardSubtype subtype) =>
         new(name, new[] { CardSupertype.Basic }, new[] { subtype });
 
-    private static void AttachBasicLandMana(ICard land, Player controller)
-    {
-        if (land is not Permanent permanent || Effects.EffectiveManaAbilities.AttachPrintedTypes(permanent, controller))
-            return;
-
-        // The legacy Wastes marker identifies its printed colourless ability.
-        if (CurrentTypes.HasSubtype(land, CardSubtype.Wastes) && !land.Abilities.OfType<IManaAbility>().Any())
-            land.AddAbility(new ManaAbility(land, controller, ManaCost.Parse("C")));
-    }
+    private static void AttachBasicLandMana(ICard land, Player controller) =>
+        OracleManaBinder.BindBasicLandMana(land, controller);
 }
