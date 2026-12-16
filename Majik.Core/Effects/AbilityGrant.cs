@@ -150,6 +150,7 @@ internal sealed class AbilityGrant
         ObjectFilter.Or either => Reads(either.A) | Reads(either.B),
         ObjectFilter.Not negated => Reads(negated.A),
         ObjectFilter.YouControlOne any => Reads(any.Matching),
+        ObjectFilter.YouControlSeveral several => Reads(several.Matching),
         ObjectFilter.WithAttached attached => Reads(attached.Attachment),
         ObjectFilter.SourceCounters or ObjectFilter.WithCounters => GrantMutation.Counters,
         ObjectFilter.WithKeyword => GrantMutation.Keywords,

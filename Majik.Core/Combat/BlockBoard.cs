@@ -32,6 +32,9 @@ internal sealed class BlockBoard
         _minimums = _attackers.Select(CombatDeclarationRules.MinBlockers).ToArray();
         var lures = _attackers.Select(CombatAbilities.MustBeBlockedByAllAble).ToArray();
         _eligible = new HashSet<Permanent>(ReferenceEqualityComparer.Instance);
+        // Whether each attacker can't be blocked at all, asked once, when a creature that can block first meets it.
+        var unblockable = new bool?[_attackers.Count];
+        var answers = DeclarationAnswers.ForOneOffer();
         foreach (var blocker in blockers)
         {
             if (defender is not null && !ReferenceEquals(blocker.Controller ?? blocker.Owner, defender)) continue;
@@ -39,10 +42,11 @@ internal sealed class BlockBoard
             var fx = effects ?? blocker.ActiveEffects;
             var required = fx?.BlockEachAttackerRequirements(blocker) ?? 0;
             var legal = new List<Permanent>();
+            if (BlockLegality.BlockerRefusal(blocker, fx, ref answers) is not null) continue;
             for (var a = 0; a < _attackers.Count; a++)
             {
                 var attacker = _attackers[a];
-                if (!BlockLegality.CanBlock(blocker, attacker, effects)) continue;
+                if (!BlockLegality.OfferedPair(blocker, attacker, effects, ref unblockable[a], ref answers)) continue;
                 legal.Add(attacker);
                 _pairs.Add((blocker, attacker), new Pair(Options.Count, a, required + (lures[a] ? 1 : 0),
                     taxed?.Invoke(blocker, attacker) == true));

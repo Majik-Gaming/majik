@@ -1,0 +1,4 @@
+card	line	proved by	text
+Training Drone	hash	9b5f2c1865adfddc	
+Training Drone	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3} Artifact Creature — Drone 4/4
+Training Drone	1	family:conditional-combat-restriction(attack-block-unless;it's equipped)	This creature can't attack or block unless it's equipped.

@@ -324,4 +324,155 @@ public sealed class BlockingPairAllocationTests(ITestOutputHelper output)
         // cost of 40 B a pair, as the one this item removed, would be 2.4 %.
         Assert.True(withRules <= withoutRules + withoutRules / 1000, $"{shape}: {withRules} B with a rule on each attacker against {withoutRules} B without");
     }
+
+    // ---- conditional restrictions (Majik-Gaming/majik#6269): each condition node, true and false ----
+
+    public static TheoryData<string> ConditionShapes() =>
+    [
+        "max speed", "you control", "you control another", "you control none", "at least two", "equipped", "enchanted",
+        "power at least", "counters", "attacking alone", "keyword", "color", "supertype", "untapped land",
+    ];
+
+    // The filter of each condition node (ConditionDef.AsFilter), and the reads LiveDefinition settles at a declaration.
+    private static ObjectFilter Condition(string shape) => shape switch
+    {
+        "max speed" => ObjectFilter.YouHaveMaxSpeed,
+        "you control" => ObjectFilter.YouControlA(ObjectFilter.Is(CardSubtype.Vampire)),
+        "you control another" => ObjectFilter.YouControlA(ObjectFilter.Is(CardSubtype.Giant) & ObjectFilter.Other),
+        "you control none" => !ObjectFilter.YouControlA(ObjectFilter.Is(CardType.Creature) & ObjectFilter.Other),
+        "at least two" => ObjectFilter.YouControlAtLeast(2, ObjectFilter.Is(CardType.Artifact)),
+        "equipped" => ObjectFilter.HasAttached(ObjectFilter.Is(CardSubtype.Equipment)),
+        "enchanted" => ObjectFilter.HasAttached(ObjectFilter.Is(CardSubtype.Aura)),
+        "power at least" => ObjectFilter.PowerAtLeast(3),
+        "counters" => ObjectFilter.HasCounters(Majik.Core.Counters.CounterType.PlusOnePlusOne, 2),
+        "attacking alone" => new ObjectFilter.IsAttackingAlone(),
+        "keyword" => ObjectFilter.YouControlA(ObjectFilter.HasKeyword("Flying")),
+        "color" => ObjectFilter.YouControlA(ObjectFilter.Is(ManaColor.White)),
+        "supertype" => ObjectFilter.YouControlA(ObjectFilter.Is(CardSupertype.Legendary)),
+        "untapped land" => ObjectFilter.YouControlA(ObjectFilter.Is(CardType.Land) & !ObjectFilter.Tapped),
+        _ => throw new ArgumentOutOfRangeException(nameof(shape)),
+    };
+
+    private static void Forbid(TestGame game, Permanent creature, ObjectFilter when, CombatRestriction what) =>
+        RuleEffects.StaticCombatRestrictions(Selector.SourceMatching(when), what)
+            .Materialize(new FrameBuildContext(creature, 0, game.Services.Effects));
+
+    // What makes each condition true, on one side: enough of the named permanents, or the state of the creature itself.
+    private static void MakeTrue(TestGame game, Majik.Core.Players.Player player, Permanent creature, string shape)
+    {
+        using var scope = game.Game.EnterScope();
+        switch (shape)
+        {
+            case "max speed":
+                typeof(Majik.Core.Players.Player).GetProperty("Speed")!.SetValue(player, 4);
+                break;
+            case "you control": game.Place(player, "Vampire Nighthawk"); break;
+            case "you control another": game.Place(player, "Hill Giant"); break;
+            case "at least two": game.Place(player, "Ornithopter"); game.Place(player, "Ornithopter"); break;
+            case "equipped": ((Permanent)game.Place(player, "Bonesplitter")).AttachTo(creature); break;
+            case "enchanted": ((Permanent)game.Place(player, "Holy Strength")).AttachTo(creature); break;
+            case "counters": creature.Counters.Add(Majik.Core.Counters.CounterType.PlusOnePlusOne, 2); break;
+            case "keyword": game.Place(player, "Serra Angel"); break;
+            case "color": game.Place(player, "Savannah Lions"); break;
+            case "supertype": game.Place(player, "Questing Beast"); break;
+            case "untapped land": game.Place(player, "Forest"); break;
+        }
+
+        game.Services.Effects.BumpGeneration();
+    }
+
+    [Theory]
+    [MemberData(nameof(ConditionShapes))]
+    public void AConditionalRuleAllocatesNothingForEachPair(string shape)
+    {
+        foreach (var made in new[] { false, true })
+        {
+            using var ruled = new TestGame();
+            using var plain = new TestGame();
+            (Permanent Attacker, Permanent Blocker) Stage(TestGame game, bool withRule)
+            {
+                var attacker = (Permanent)game.Place(game.Alice, "Memnite");
+                var blocker = (Permanent)game.Place(game.Bob, "Memnite");
+                for (var i = 0; i < 20; i++) { game.Place(game.Alice, "Grizzly Bears"); game.Place(game.Bob, "Grizzly Bears"); }
+                if (made) { MakeTrue(game, game.Alice, attacker, shape); MakeTrue(game, game.Bob, blocker, shape); }
+                if (withRule)
+                {
+                    Forbid(game, attacker, Condition(shape), CombatRestriction.CannotBeBlocked);
+                    Forbid(game, blocker, Condition(shape), CombatRestriction.CannotBlock);
+                }
+
+                return (attacker, blocker);
+            }
+
+            var with = Stage(ruled, withRule: true);
+            var without = Stage(plain, withRule: false);
+            var fx = ruled.Services.Effects;
+            var plainFx = plain.Services.Effects;
+            var costs = new (string What, long With, long Without)[]
+            {
+                ("can't block", BytesPerCall(() => fx.HasRestriction(with.Blocker, CombatRestriction.CannotBlock)),
+                    BytesPerCall(() => plainFx.HasRestriction(without.Blocker, CombatRestriction.CannotBlock))),
+                ("can't be blocked", BytesPerCall(() => fx.HasRestriction(with.Attacker, CombatRestriction.CannotBeBlocked)),
+                    BytesPerCall(() => plainFx.HasRestriction(without.Attacker, CombatRestriction.CannotBeBlocked))),
+                ("pair", BytesPerCall(() => BlockLegality.CanBlock(with.Blocker, with.Attacker, fx)),
+                    BytesPerCall(() => BlockLegality.CanBlock(without.Blocker, without.Attacker, plainFx))),
+            };
+            foreach (var (what, bytes, plainBytes) in costs)
+            {
+                output.WriteLine($"{shape} ({(made ? "true" : "false")}), {what}: {bytes} B with the rule, {plainBytes} B without");
+                Assert.True(bytes <= plainBytes, $"{shape} ({made}), {what}: {bytes} B against {plainBytes} B");
+            }
+        }
+    }
+
+    // The plan's armies (Majik-Gaming/majik#6191): 64 attackers against 64 blockers with a condition on every one, which
+    // fails on each, so that the options are those of the army with no rule and the bytes differ by the rules' reads alone.
+    [Theory]
+    [InlineData("you control", 2)]
+    [InlineData("color", 2)]
+    [InlineData("you control another", 2)] // each creature leaves itself out of what is read once
+    [InlineData("power at least", 128)] // about each creature itself, so never shared
+    public void AnOfferForArmiesWithAConditionOnEveryCreatureCostsWhatArmiesWithNoRuleCost(string shape, int reads)
+    {
+        using var ruled = new TestGame();
+        using var plain = new TestGame();
+        (Permanent[] Attackers, Permanent[] Blockers) Armies(TestGame game, bool withRule)
+        {
+            var attackers = Enumerable.Range(0, 64).Select(_ => (Permanent)game.Place(game.Alice, "Memnite")).ToArray();
+            var blockers = Enumerable.Range(0, 64).Select(_ => (Permanent)game.Place(game.Bob, "Memnite")).ToArray();
+            if (withRule)
+            {
+                foreach (var attacker in attackers) Forbid(game, attacker, Condition(shape), CombatRestriction.CannotBeBlocked);
+                foreach (var blocker in blockers) Forbid(game, blocker, Condition(shape), CombatRestriction.CannotBlock);
+            }
+
+            return (attackers, blockers);
+        }
+
+        var with = Armies(ruled, withRule: true);
+        var without = Armies(plain, withRule: false);
+        var fx = ruled.Services.Effects;
+        var plainFx = plain.Services.Effects;
+        var before = fx.RuleSelectorReads;
+        Assert.All(new BlockBoard(with.Attackers, with.Blockers, fx, null).Options, option => Assert.Equal(64, option.Attackers.Count));
+        Assert.Equal(reads, fx.RuleSelectorReads - before);
+
+        static long Offers((Permanent[] Attackers, Permanent[] Blockers) army, ContinuousEffectsService effects)
+        {
+            _ = BytesPerOffer(army, effects, 20);
+            return BytesPerOffer(army, effects, 100);
+        }
+
+        static long BytesPerOffer((Permanent[] Attackers, Permanent[] Blockers) army, ContinuousEffectsService effects, int offers)
+        {
+            var before = GC.GetAllocatedBytesForCurrentThread();
+            for (var i = 0; i < offers; i++) _ = new BlockBoard(army.Attackers, army.Blockers, effects, null).Options.Count;
+            return (GC.GetAllocatedBytesForCurrentThread() - before) / offers;
+        }
+
+        var costly = Offers(with, fx);
+        var free = Offers(without, plainFx);
+        output.WriteLine($"{shape}: offer of 64 against 64: {costly} B with a rule on each; {free} B without");
+        Assert.True(costly <= free + free / 1000, $"{shape}: {costly} B against {free} B");
+    }
 }
