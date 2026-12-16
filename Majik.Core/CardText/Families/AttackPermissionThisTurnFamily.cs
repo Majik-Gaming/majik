@@ -123,7 +123,8 @@ public sealed class AttackPermissionThisTurnFamily : WholeLineFamily, IAbilitySo
             if (permission?.Who is not Affected.ThisObject { PrintedReference: { Length: > 0 } reference } self
                 || reference == OwnName || reference.AsSpan().IndexOfAny("\r\n:\"“”;") >= 0
                 || (pump is not null && (pump.Who != self || pump.Duration != DurationDef.UntilEndOfTurn
-                    || pump.Power is not QuantityDef.Fixed || pump.Toughness is not QuantityDef.Fixed))
+                    || CombatRestrictionThisTurnFamily.WriteQuantity(pump.Power) is null
+                    || CombatRestrictionThisTurnFamily.WriteQuantity(pump.Toughness) is null))
                 || (grant is not null && (grant.Who != self || grant.Duration != DurationDef.UntilEndOfTurn
                     || grant.Keywords.Count is < 1 or > 2
                     || grant.Keywords.Any(keyword => keyword != new AbilityDef.Keyword(keyword.Name)))))
@@ -131,15 +132,16 @@ public sealed class AttackPermissionThisTurnFamily : WholeLineFamily, IAbilitySo
             return new Activation(mana.Cost, self, frame.Timing, pump, grant);
         }
 
-        internal AbilitySourceCall Write(string cardName)
+        // The subject and the numbers are written as the other this-turn combat effects write them.
+        internal AbilitySourceCall? Write(string cardName)
         {
             const string duration = "DurationDef.UntilEndOfTurn";
-            var who = Self == Affected.ThisObject.ThisCreature ? "Affected.ThisObject.ThisCreature"
-                : $"new Affected.ThisObject({DefinitionLiterals.SelfReference(Self.PrintedReference, cardName)})";
+            if (CombatRestrictionThisTurnFamily.WriteSubject(Self, cardName) is not { } who) return null;
             var effect = $"new EffectDef.AttackAsThoughNoDefender({who})";
             if (Pump is not null)
             {
-                var first = $"new EffectDef.ModifyPt({who}, {Fixed(Pump.Power)}, {Fixed(Pump.Toughness)}, {duration})";
+                var first = $"new EffectDef.ModifyPt({who}, {CombatRestrictionThisTurnFamily.WriteQuantity(Pump.Power)}, "
+                    + $"{CombatRestrictionThisTurnFamily.WriteQuantity(Pump.Toughness)}, {duration})";
                 var middle = "";
                 if (Grant is not null)
                 {
@@ -153,8 +155,5 @@ public sealed class AttackPermissionThisTurnFamily : WholeLineFamily, IAbilitySo
                 + $"            {effect}, {timing}))";
             return Pump is null ? new AbilitySourceCall(call) : AbilitySourceCall.Needing(call, "Majik.Core.Layers");
         }
-
-        private static string Fixed(QuantityDef amount) =>
-            $"new QuantityDef.Fixed({DefinitionLiterals.Number(((QuantityDef.Fixed)amount).Value)})";
     }
 }

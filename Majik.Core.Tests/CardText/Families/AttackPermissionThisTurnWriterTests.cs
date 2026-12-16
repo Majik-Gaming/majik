@@ -35,6 +35,27 @@ public sealed class AttackPermissionThisTurnWriterTests
         DefinitionSource.Write(written).Should().Contain("new EffectDef.AttackAsThoughNoDefender(");
     }
 
+    /// <summary>The printed "-0" keeps its sign, and a subject that is neither "this creature" nor the card's own name is
+    /// not written: a generated file holds no rules text.</summary>
+    [Theory]
+    [InlineData("This creature", true)]
+    [InlineData("Fixture", true)]
+    [InlineData("This artifact creature", false)]
+    public void TheWriterSpellsTheSubjectAndASignedZero(string subject, bool written)
+    {
+        var line = $"{{W}}: {subject} gets +2/-0 until end of turn and {Permission}.";
+        var row = Row("Fixture", text: line);
+        if (Family.Read(row, line) is not { } reading)
+        {
+            written.Should().BeFalse();
+            return;
+        }
+
+        Family.TryRender(reading).Should().Be(line);
+        var call = ((IAbilitySourceWriter)Family).TryWriteAbility(Family.Define(reading)!.Value.Single(), "Fixture");
+        (call is not null).Should().Be(written);
+    }
+
     [Theory]
     [InlineData("{W}: This creature can attack this turn as though they didn't have defender.")]
     [InlineData("{W}: This creature gets +2/+0 until end of turn. It " + Permission + ".")]
