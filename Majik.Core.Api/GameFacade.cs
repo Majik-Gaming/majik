@@ -790,7 +790,7 @@ public sealed partial class GameFacade : IDisposable
 
     // #6381 — the recipe of the game as this start makes it: a seeded game records the source the driver
     // runs on, supplied or not, and where its ids stand; a private one its root and setup.
-    private void CaptureRecipe(int maxTurns, ref Majik.Core.Random.GameRandom? rng, IDeterministicIdSource? idSource)
+    private void CaptureRecipe(int maxTurns, ref Majik.Core.Random.GameRandom? rng, ref IDeterministicIdSource? idSource)
     {
         _gameSeed = null;
         var recipe = new ReplayRecipe { Version = ReplayRecipe.CurrentVersion, MaxTurns = maxTurns, SeatCount = _seats.Length };
@@ -809,6 +809,10 @@ public sealed partial class GameFacade : IDisposable
         if (rng.HasDrawn) _unsaveable ??= "its random source was used before the game started";
         _gameSeed = rng.Seed;
         // The source the driver runs on (GameDriver): the caller's ambient one, the one passed, or the seed's.
+        // Its own source starts the seed's sequence over. A game built in that sequence goes on from its build, so
+        // that nothing made in play takes the id of a player or a card.
+        if (DeterministicIdScope.Current is null && idSource is null && new IdCursor(rng.Seed, 0).Repeats(_builtTo))
+            idSource = _builtTo!.Source();
         var ids = DeterministicIdScope.Current ?? idSource;
         var runIds = ids is null ? new IdCursor(rng.Seed, 0) : IdCursor.Of(ids);
         if (runIds is null) _unsaveable ??= "it started with an unreproducible ID source";
@@ -879,7 +883,7 @@ public sealed partial class GameFacade : IDisposable
         // its own from the rng seed — today's behaviour.
         idSource ??= _pinnedIdSource;
 
-        CaptureRecipe(maxTurns, ref rng, idSource);
+        CaptureRecipe(maxTurns, ref rng, ref idSource);
 
         var orderedPlayers = Enumerable.Range(0, _seats.Length)
             .Select(i => Seats[(firstPlayerSlot + i) % _seats.Length])

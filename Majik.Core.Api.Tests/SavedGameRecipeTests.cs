@@ -396,7 +396,7 @@ public sealed class SavedGameRecipeTests
 
     /// <summary>A token or a spell made in play must not take the id of a player or a card of the decks.</summary>
     [Fact]
-    public async Task ARunThatRepeatsTheBuildsIdsIsNeitherSavedNorRestored()
+    public async Task ARunNeverRepeatsTheBuildsIds()
     {
         using var original = new Seated();
         using (DeterministicIdScope.Push(new DeterministicIdSource(83)))
@@ -409,13 +409,25 @@ public sealed class SavedGameRecipeTests
         Func<Task> restore = () => GameFacade.FromSnapshot(forged, () => GameFacade.Create(Table(2)));
         await restore.Should().ThrowAsync<InvalidOperationException>().WithMessage("This save was made from a different game setup.");
 
-        // The driver's own source, from the same seed as the scope that is gone, starts the sequence over.
-        using var repeating = new Seated();
-        using (DeterministicIdScope.Push(new DeterministicIdSource(12)))
-            repeating.Take(GameFacade.Create(Table(2)));
-        await repeating.Facade.StartFullGameAsync(0, maxTurns: 3, rng: new GameRandom(12));
-        await repeating.Pending();
-        repeating.Facade.Invoking(game => game.SaveSnapshot()).Should().Throw<InvalidOperationException>()
+        // Started with the seed of the scope it was built in, after that scope is gone: the run goes on from the build.
+        var scoped = new DeterministicIdSource(12);
+        async Task<Seated> Start(IDeterministicIdSource? idSource)
+        {
+            var game = new Seated();
+            using (DeterministicIdScope.Push(scoped))
+                game.Take(GameFacade.Create(Table(2)));
+            await game.Facade.StartFullGameAsync(0, maxTurns: 3, rng: new GameRandom(12), idSource: idSource);
+            await game.Pending();
+            return game;
+        }
+        using var continued = await Start(null);
+        var replay = (await continued.SaveAtThePrompt()).Replay!;
+        var built = scoped.LiveCursor!.Value.Counter;
+        replay.RunIds.Should().Be(new IdCursor(12, built));
+        continued.Facade.Game.IdSource!.NextId().Should().Be(DeterministicIdSource.Compose(12, built + 1));
+
+        using var rewound = await Start(new DeterministicIdSource(12));
+        rewound.Facade.Invoking(game => game.SaveSnapshot()).Should().Throw<InvalidOperationException>()
             .WithMessage("*cannot be saved for replay*");
     }
 
