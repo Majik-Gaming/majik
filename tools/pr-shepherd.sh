@@ -38,15 +38,16 @@
 # commented on, red or not (but for the refresh of a conflicted one, below). A red one
 # is said (#6369): a draft without "needs-agent" whose required check (a CI job or
 # dco) failed on the current head gets RED once per head, when every check on the
-# head has finished, build-test among them, or 10 minutes after the first of those
-# failures completed (GitHub's completedAt). "hold", a conflict with main or an
-# approval does not hide it. A failed build-test does not count while a CI job runs
-# (it follows every job, so a newer or re-run is under way); a failure re-run in time
-# is not said, and one still red after it is timed from the new failure. A cancelled
-# check is not a failed one, nor is a check that is not required; client-contract is
+# head has finished, build-test and dco among them, or on the first poll at least
+# 10 minutes after the first of those failures completed (GitHub's completedAt).
+# "hold", a conflict with main or an approval does not hide it. Only the latest
+# CI run counts. An old build-test does not count while a job is re-run or when
+# that job finished after it. A failure a re-run clears in time is not said, and
+# one still red is timed from the new failure. A cancelled check or workflow
+# does not count, nor does a check that is not required; client-contract is
 # named beside a required failure, and alone keeps its own wake (below). A new push
-# re-arms it. A pull request out of draft gets no RED: see RED under the pull
-# request lines. A green one (every check on the head concluded as
+# re-arms it. The event names the head read by the poll. A pull request out of draft
+# gets no RED: see RED under the pull request lines. A green one (every check on the head concluded as
 # success, neutral or skipped, build-test and dco among them) that GitHub reports
 # as mergeable with main gets READY once per head commit, unless it has the label
 # "needs-agent" (an agent has it) or a review is live; the label "hold" does
@@ -656,6 +657,7 @@ read_wake_file() {
 # separated by US (\x1f); SHEPHERD_NAMED holds the --wake-on-merge numbers, and
 # the GONE line of one that is not in the answer ends in "named" instead of auto:
 #   PR number state detail action head-sha why auto
+#   RED number head-sha detail     report a draft failure from the open-list read
 #   REC key [epoch]    a fact to put in the state file (when this is no dry run)
 #   TRACK key          a tracking fact to save before writes can be refused
 #   SNAP number hold-hash comment-hash     guards for newly owed writes
@@ -830,12 +832,13 @@ def judge(node):
 
 # 'ready' when all checks are green, 'contract' when only client-contract is
 # red, and 'required' when only required checks are known to have passed.
-def head_verdict(commit, sha):
+def head_verdict(commit, sha, nodes=None):
     if not commit or commit['oid'] != sha or not commit['statusCheckRollup']:
         return ''
     if commit['statusCheckRollup']['contexts'].get('pageInfo', {}).get('hasNextPage'):
         return ''
-    nodes = check_nodes(commit)
+    if nodes is None:
+        nodes = check_nodes(commit)
     checks = [judge(n) for n in nodes]
     succeeded = {n['name'] for n in nodes if 'name' in n and n['status'] == 'COMPLETED' and n['conclusion'] == 'SUCCESS'}
     succeeded |= {n['context'] for n in nodes if 'context' in n and n['state'] == 'SUCCESS'}
@@ -848,23 +851,63 @@ def head_verdict(commit, sha):
         return 'ready'
     return 'contract' if all(name == CONTRACT and red for name, green, red in rest) else 'required'
 
+def check_suite(node):
+    return node.get('checkSuite') or {}
+
+def ci_run(node):
+    return (check_suite(node).get('workflowRun') or {}).get('runNumber', 0)
+
+def check_finished(node):
+    return (node['status'] == 'COMPLETED' if 'name' in node
+            else node['state'] not in ('PENDING', 'EXPECTED'))
+
+def draft_check_nodes(commit, sha):
+    if not commit or commit['oid'] != sha:
+        return []
+    nodes = check_nodes(commit)
+    # The same head can have multiple CI runs after a reopen. Use the workflow's
+    # run number so jobs that exist only in an older run cannot make a draft red.
+    latest_run = max((ci_run(n) for n in nodes if ci_re.match(n.get('name', ''))), default=0)
+    latest = {}
+    for n in nodes:
+        if 'name' in n:
+            name = n['name']
+            if ci_re.match(name) and ci_run(n) < latest_run:
+                continue
+            start = n.get('startedAt')
+            # A queued retry in the same suite may have no start time yet.
+            rank = (check_suite(n).get('createdAt', ''), not start and not check_finished(n),
+                    start or n.get('completedAt') or '')
+            key = ('check', name)
+        else:
+            rank = (n.get('createdAt') or '',)
+            key = ('status', n['context'])
+        if key not in latest or rank > latest[key][0]:
+            latest[key] = (rank, n)
+
+    # build-test follows the legs. An aggregate from before a newer leg has
+    # finished (or while it still runs) cannot tell us how the retry ended.
+    gate = latest.get(('check', 'build-test'))
+    if gate and check_finished(gate[1]):
+        gate_ended = gate[1].get('completedAt') or ''
+        if any(kind == 'check' and name != 'build-test' and ci_re.match(name)
+               and (not check_finished(n) or (gate_ended and (n.get('completedAt') or '') > gate_ended))
+               for (kind, name), (_, n) in latest.items()):
+            del latest['check', 'build-test']
+    return [n for _, n in latest.values()]
+
 # The failed checks of a draft that are due to be said, as one text; '' for none or
 # not yet. Required are the CI jobs and dco; client-contract is only named beside one.
-def red_checks(commit, sha):
-    if not commit or commit['oid'] != sha:
-        return ''
-    nodes = check_nodes(commit)
+def red_checks(commit, nodes):
     checks = [(judge(n), n) for n in nodes]
-    done = [n['status'] == 'COMPLETED' if 'name' in n else n['state'] not in ('PENDING', 'EXPECTED') for n in nodes]
-    ci_running = any(ci_re.match(name) and name != 'build-test' and not finished
-                     for ((name, _, _), _), finished in zip(checks, done))
     failed = [(name, n) for (name, _, red), n in checks
               if red and (ci_re.match(name) or dco_re.match(name))
-              and not (name == 'build-test' and ci_running)]
+              and check_suite(n).get('conclusion') != 'CANCELLED']
     if not failed:
         return ''
-    # build-test reports last, so without it CI has not finished, whatever else has.
-    finished = (all(done) and any(name == 'build-test' for (name, _, _), _ in checks)
+    names_present = {name for (name, _, _), _ in checks}
+    finished = (all(map(check_finished, nodes)) and 'build-test' in names_present
+                and any(dco_re.match(name) for name in names_present)
                 and not commit['statusCheckRollup']['contexts'].get('pageInfo', {}).get('hasNextPage'))
     ended = [epoch(t) for t in (n.get('completedAt') or n.get('createdAt') for _, n in failed) if t]
     if not finished and not (ended and now - min(ended) >= red_after):
@@ -1033,11 +1076,12 @@ for pr in (node for page in prs for node in page['nodes']):
     # A draft that is red is said once for each head (#6369), before anything below
     # can end this pull request's turn; nothing is done to it, so hold and a conflict
     # do not matter.
+    draft_nodes = draft_check_nodes(commit, sha) if pr['isDraft'] else []
     if pr['isDraft'] and needs_label not in labels and 'draft-red:%d:%s' % (num, sha) not in state:
-        red = red_checks(commit, sha)
+        red = red_checks(commit, draft_nodes)
         if red:
             why = '%s (%s); built by %s' % (red, short(sha), built_by(pr))
-            out('PR', num, 'RED', why, 'wake:draft-red', sha, why, '1' if auto else '0')
+            out('RED', num, sha, why)
 
     if loop and not held and needs_label not in labels and not pr['isDraft'] and (
             queue is None or queue['state'] == 'UNMERGEABLE'):
@@ -1189,7 +1233,7 @@ for pr in (node for page in prs for node in page['nodes']):
             why = 'held head changed %s -> %s, notify reviewer and review again' % (short(held_before), short(sha))
             out('PR', num, 'WAITING', why, 'wake:held-head', sha, why, '0')
 
-    draft_verdict = head_verdict(commit, sha) if pr['isDraft'] else ''
+    draft_verdict = head_verdict(commit, sha, draft_nodes) if pr['isDraft'] else ''
     if pr['isDraft']:
         branch, base_oid = pr.get('headRefName') or '', pr.get('baseRefOid') or ''
         def refusal():
@@ -1239,7 +1283,7 @@ for pr in (node for page in prs for node in page['nodes']):
     # Time both agent labels before deciding whether to act on the pull request;
     # and a draft that is red or in conflict, which is its builder's (#203).
     agent_label = needs_label if needs_label in labels else hold_label if held else None
-    red_draft = agent_label is None and pr['isDraft'] and (conflicting or any(judge(n)[2] for n in check_nodes(commit)))
+    red_draft = agent_label is None and pr['isDraft'] and (conflicting or any(judge(n)[2] for n in draft_nodes))
     verdict = draft_verdict if agent_label is None and mergeable else ''
     if red_draft and verdict != 'contract':
         agent_label = 'red draft'
@@ -2497,7 +2541,10 @@ pass() {
                 }
                 commits(last: 1) { nodes { commit { oid committedDate pushedDate
                   statusCheckRollup { contexts(first: 100) { pageInfo { hasNextPage } nodes {
-                    ... on CheckRun { name status conclusion completedAt }
+                    ... on CheckRun {
+                      name status conclusion completedAt startedAt
+                      checkSuite { createdAt conclusion workflowRun { runNumber } }
+                    }
                     ... on StatusContext { context state createdAt }
                   } } } } } }
               }
@@ -2521,7 +2568,7 @@ pass() {
     plan=${plan//$'\r'/}
     local -A snapshots=()
 
-    local us=$'\x1f' tag number STATE_WORD detail action sha why auto kind line event NOTE
+    local us=$'\x1f' tag number STATE_WORD detail action sha why auto kind line event NOTE red_key
 
     # The named pull requests that are not in the answer, looked up before anything
     # is written: a failed lookup ends the pass, and a label added by it would
@@ -2540,6 +2587,16 @@ pass() {
         elif [[ $tag == DRAFT ]]; then
             # head, branch, main commit, status (go, wait or no), the builder (or why not), first seen
             DRAFTS[$number]="$STATE_WORD$us$detail$us$action$us$sha$us$why$us$auto"
+        elif [[ $tag == RED ]]; then
+            # Use the head from the open list, before lookups, enqueues or
+            # refreshes can make that snapshot any older.
+            red_key="draft-red:$number:$STATE_WORD"
+            [[ -z ${SENT[$red_key]-} ]] || continue
+            [[ $MODE != loop ]] || emit RED "$number" "$detail" || return 1
+            SENT[$red_key]=1
+            state_put "$red_key"
+            WOKEN+=("$number ($detail)")
+            echo "$number RED $detail"
         fi
         [[ $tag != PR || $auto != named ]] || absent+=("$number")
     done <<<"$plan"
@@ -2613,7 +2670,6 @@ pass() {
                 WOKEN+=("$number ($why)")
                 event=WAKE
                 [[ $kind != ready ]] || event=READY
-                [[ $kind != draft-red ]] || event=RED
                 [[ $MODE != loop ]] || emit_once "$kind:$number:$sha" "$event" "$number" "$why"
                 ;;
             label:*) label_pr "$number" "$kind" "$sha" "$why" "$auto" || { [[ $? != 4 ]] || return 4; } ;;

@@ -59,6 +59,7 @@ case "$1 $2" in
         [[ ! -f $FAKE_GH/seq/$n ]] || file=$FAKE_GH/seq/$n
         if [[ $(head -c 6 "$file") == ERROR\  ]]; then tail -c +7 "$file" >&2; exit 1; fi
         cat "$file"
+        [[ ! -f $FAKE_GH/next-open ]] || mv "$FAKE_GH/next-open" "$FAKE_GH/graphql.json"
         [[ ! -f $file.err ]] || cat "$file.err" >&2
         exit "$(cat "$file.exit" 2>/dev/null || echo 0)"
         ;;
@@ -195,7 +196,8 @@ NOW=1800000000
 # edited seconds ago], or {body, posted, assoc} for an author association other than
 # MEMBER); event ([type, reason, seconds ago]); labelled ([label, seconds ago]);
 # statuses ([context, state, seconds ago]); a context may end in "seconds ago it completed"
-# (now, when absent);
+# (now, when absent), then "seconds ago it started". ci_runs are
+# [run number, suite conclusion, seconds ago it began, contexts].
 # drafted (seconds since the last conversion to draft; absent when it never happened).
 cat >"$T/world.py" <<'EOF'
 import json, sys
@@ -203,12 +205,18 @@ from datetime import datetime, timezone
 now = int(sys.argv[1])
 def iso(ago):
     return datetime.fromtimestamp(now - ago, timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')
+def check(fields, suite=None):
+    name, status, conclusion, *times = fields
+    return {'name': name, 'status': status, 'conclusion': conclusion,
+            'completedAt': iso(times[0] if times else 0) if status == 'COMPLETED' else None,
+            'startedAt': iso(times[1]) if len(times) > 1 else None,
+            'checkSuite': suite}
 nodes = []
 for p in json.load(sys.stdin):
-    contexts = []
-    for name, status, conclusion, *ago in p.get('contexts', []):
-        contexts.append({'name': name, 'status': status, 'conclusion': conclusion,
-                         'completedAt': iso(ago[0] if ago else 0) if status == 'COMPLETED' else None})
+    contexts = [check(fields) for fields in p.get('contexts', [])]
+    for number, conclusion, ago, jobs in p.get('ci_runs', []):
+        suite = {'createdAt': iso(ago), 'conclusion': conclusion, 'workflowRun': {'runNumber': number}}
+        contexts.extend(check(fields, suite) for fields in jobs)
     for name, state, ago in p.get('statuses', []):
         contexts.append({'context': name, 'state': state, 'createdAt': iso(ago)})
     comments = []
@@ -4221,6 +4229,8 @@ red_pass() {
 fresh
 red_pass 0 "$(draft 500 "$RED_ALL")"
 check "a red draft with every check finished: RED at once, its required jobs named" events_are "RED 500 $JOBS"
+check "the event has a UTC timestamp and exactly the pass's reason" grep -Fxq \
+    "$(date -u -d @1800000000 +%Y-%m-%dT%H:%M:%SZ) RED 500 $JOBS" "$T/dir/events"
 check "nothing is written to GitHub for it" test ! -s "$FAKE_GH/calls"
 check "it prints the same line in the pass" has "500 RED $JOBS"
 check "from the one open-list query, which asks when each check ended" test "$(cat "$FAKE_GH/graphql-count") $(grep -c 'name status conclusion completedAt' "$FAKE_GH/queries")" == "1 1"
@@ -4263,6 +4273,12 @@ check "dco failed before CI reported anything: not yet all finished" events_are 
 red_pass 600 "$(draft 505 "$DCO_ONLY")"
 check "and after ten minutes it is said" events_are "RED 505 dco (0000000); built by unknown"
 fresh
+spec=$(draft 505 '[["build-test","COMPLETED","FAILURE",0]]')
+red_pass 599 "$spec"
+check "build-test failed before dco reported anything: not yet all finished" events_are ""
+red_pass 600 "$spec"
+check "the deadline applies with dco absent" events_are "RED 505 build-test (0000000); built by unknown"
+fresh
 spec=$(draft 505 "$(red_checks SUCCESS SUCCESS SUCCESS SUCCESS)" '"statuses":[["DCO","ERROR",0]]')
 red_pass 0 "$spec"
 check "a failed status context counts too" events_are "RED 505 DCO (0000000); built by unknown"
@@ -4293,8 +4309,21 @@ fresh
 red_pass 0 "$(draft 507 "$RED_ALL" '"check_sha":"previous"')"
 check "checks of an earlier head are not this head's" events_are ""
 fresh
+world "$(draft 507 "$(red_checks SUCCESS SUCCESS SUCCESS SUCCESS)" '"sha":"beef123456"')"
+mv "$FAKE_GH/graphql.json" "$FAKE_GH/next-open"
+world "$(draft 507 "$RED_ALL")"
+loop 2
+check "a push just after the read leaves the event tied to the head that failed" test \
+    "$(event_count 'RED 507 .* (0000000)') $(event_count 'RED 507 .* (beef123)')" == "1 0"
+check "each pass still makes one read" test "$(cat "$FAKE_GH/graphql-count")" == 2
+fresh
 red_pass 0 "$(draft 508 "$(red_checks CANCELLED SUCCESS SUCCESS FAILURE)")"
 check "a cancelled leg (time limit) that fails build-test is red" events_are "RED 508 build-test (0000000); built by unknown"
+fresh
+spec=$(draft 508 '[["dco","COMPLETED","SUCCESS"]]' \
+    '"ci_runs":[[1,"CANCELLED",1000,[["core-tests (engine)","COMPLETED","FAILURE",900],["build-test","COMPLETED","FAILURE",800]]]]')
+red_pass 700 "$spec"
+check "a cancelled workflow's earlier failures do not emit RED" test "$(event_count 'RED ')" == 0
 fresh
 red_pass 0 "$(draft 509 "$(red_checks SUCCESS SUCCESS SUCCESS FAILURE '["client-contract","COMPLETED","FAILURE",0]')")"
 check "with a required check red, a red client contract is named with it, and has no wake of its own" events_are \
@@ -4314,6 +4343,42 @@ red_pass 700 "$(draft 511 "$AGAIN")"
 check "still red after the re-run: the ten minutes run from the new failure" events_are ""
 red_pass 1000 "$(draft 511 "$AGAIN")"
 check "and then it is said" test "$(event_count 'RED 511 ')" == 1
+
+# GitHub can show checks from two workflows on a reopened PR, or jobs left
+# over from a previous attempt while a failed job is rerun in the same suite.
+OLD_CI='[1,"FAILURE",1200,[["core-tests (retired leg)","COMPLETED","FAILURE",10],["core-tests (engine)","COMPLETED","FAILURE",10],["build-test","COMPLETED","FAILURE",10]]]'
+NEW_CI='[2,"SUCCESS",1000,[["core-tests (engine)","COMPLETED","SUCCESS",900],["build-test","COMPLETED","SUCCESS",800]]]'
+for runs in "$OLD_CI,$NEW_CI" "$NEW_CI,$OLD_CI"; do
+    fresh
+    red_pass 700 "$(draft 522 '[["dco","COMPLETED","SUCCESS"]]' "\"ci_runs\":[$runs]")"
+    check "a later green CI run on the same head supersedes old failed checks in either order" events_are \
+        "READY 522 draft is green: ready for review (0000000); $UNSAID"
+done
+fresh
+NEW_CI='[2,null,100,[["core-tests (engine)","IN_PROGRESS",""]]]'
+red_pass 700 "$(draft 523 '[["dco","COMPLETED","SUCCESS"]]' "\"ci_runs\":[$OLD_CI,$NEW_CI]")"
+check "current CI is running and only the older run failed" events_are ""
+
+fresh
+world '[{"n":524,"auto":true,"contexts":'"$RED_ALL"'}]'
+echo 'RERAN 524 (Majik.X.Flaky)' >"$FAKE_GH/refresh-524"
+loop 1
+check "the watcher asks pr-refresh to rerun the flaky job while the PR is out of draft" called 'refresh --rerun-flaky 524'
+RETRY_CI='[1,null,1200,[["core-tests (engine)","COMPLETED","FAILURE",900,1000],["build-test","COMPLETED","FAILURE",850,900],["core-tests (engine)","QUEUED",""]]]'
+red_pass 700 "$(draft 524 '[["dco","COMPLETED","SUCCESS"]]' "\"ci_runs\":[$RETRY_CI]")"
+check "a draft with the rerun queued does not report the earlier failure" test "$(event_count 'RED ')" == 0
+RETRY_CI='[1,"FAILURE",1200,[["core-tests (engine)","COMPLETED","FAILURE",900,1000],["build-test","COMPLETED","FAILURE",850,900],["core-tests (engine)","COMPLETED","FAILURE",-700,-600]]]'
+red_pass 700 "$(draft 524 '[["dco","COMPLETED","SUCCESS"]]' "\"ci_runs\":[$RETRY_CI]")"
+check "a re-failed job must wait for the aggregate check to catch up or ten minutes" test "$(event_count 'RED ')" == 0
+red_pass 1300 "$(draft 524 '[["dco","COMPLETED","SUCCESS"]]' "\"ci_runs\":[$RETRY_CI]")"
+check "only the current failure is reported at the deadline" events_are \
+    "RED 524 core-tests (engine) (0000000); built by unknown"
+
+fresh
+world "[{\"n\":525,\"draft\":true,\"contexts\":$RED_ALL},{\"n\":526,\"draft\":true,\"contexts\":$RED_ALL},{\"n\":527,\"draft\":true,\"contexts\":$RED_SHARD}]"
+loop 1
+check "a new loop reports each completed red draft once from the batched read" events_are "RED 525 $JOBS|RED 526 $JOBS"
+check "the first pass uses a single open-list call for all drafts" test "$(cat "$FAKE_GH/graphql-count")" == 1
 
 # -- labels, holds, conflicts, approvals
 fresh

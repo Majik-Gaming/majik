@@ -207,12 +207,12 @@ new commit or comment, unless the failing client contract has its own wake. The 
 <a id="red-drafts"></a>**A draft that goes red** (#6369) gets one `RED` event per head, so that a failure does not wait for that
 quiet timer (a builder that cannot wait for CI has ended its turn by then). Nothing is done to the draft.
 
-- **What counts:** a failed CI job or `dco` on the current head (failure, time-out or start-up failure). A cancelled
-  check does not, nor does a check that is not required. A failed `build-test` does not count while a CI job runs: it
-  follows every job, so a newer run or a re-run is under way.
-- **When:** as soon as every check on the head has finished and `build-test` is among them, or 10 minutes after the
-  first of those failures completed, so that a long shard does not delay it. A failure that a re-run clears in that
-  time is never said; one still red is timed from the new failure.
+- **What counts:** a failed job from the latest CI run or a failed `dco` on the head read by the poll (failure, time-out
+  or start-up failure). Cancelled checks and failures from cancelled workflows are ignored. A `build-test`
+  from before a job was re-run does not count while that job is running or after it completes.
+- **When:** on the first poll where every current check, including `build-test` and `dco`, has finished, or at least
+  10 minutes have passed since the first current failure. A re-run that clears a failure before the poll prevents
+  that failure from being reported. A re-run that fails starts a new timer for that job.
 - **What is listed:** the failed required checks, and `client-contract` if it failed too. A head red only for
   `client-contract` keeps its own `WAKE` and gets no `RED`.
 - `needs-agent` suppresses it (said when the label goes, if the head is still red). `hold`, a conflict with `main` and
