@@ -609,6 +609,9 @@ public sealed partial class GameFacade : IDisposable
     /// <summary>The ID source before the first shell, or before building a game with no scoped shells.</summary>
     private IdCursor? _buildIds;
 
+    /// <summary>That source's position when the game was built: a run in the same sequence goes on from here.</summary>
+    private IdCursor? _builtTo;
+
     /// <summary>Test seam: the seed of the source a game started without one runs on.</summary>
     internal int? DefaultSeed { get; set; }
 
@@ -631,6 +634,7 @@ public sealed partial class GameFacade : IDisposable
         }
         GameBuilder.Build(setup, host: game => facade = new GameFacade(game), randomness);
         facade!._buildIds = buildIds;
+        facade._builtTo = IdCursor.Of(source);
         if (randomness is null && source is not null && buildIds is null)
             facade._unsaveable = "it was built with an unreproducible ID source";
         return facade;
@@ -808,6 +812,7 @@ public sealed partial class GameFacade : IDisposable
         var ids = DeterministicIdScope.Current ?? idSource;
         var runIds = ids is null ? new IdCursor(rng.Seed, 0) : IdCursor.Of(ids);
         if (runIds is null) _unsaveable ??= "it started with an unreproducible ID source";
+        else if (runIds.Repeats(_builtTo)) _unsaveable ??= "its run repeats the ids it was built with";
         _replay = recipe with
         {
             Mode = ReplayRecipe.SeededMode,
@@ -1268,7 +1273,7 @@ public sealed partial class GameFacade : IDisposable
                 SeatCount = _seats.Length,
                 ScopedBuild = _buildIds is not null,
                 BuildIds = _buildIds,
-                RunIds = new IdCursor(0, 0),
+                RunIds = _builtTo ?? new IdCursor(0, 0),
             }
             : null;
 
@@ -1368,7 +1373,8 @@ public sealed partial class GameFacade : IDisposable
         GameFacade Build()
         {
             var facade = buildFreshFacade();
-            if (recipe.BuildIds is null || facade.Seats.Select(seat => seat.Id).SequenceEqual(snapshot.OriginalSeatIds))
+            if (recipe.BuildIds is null || facade.Seats.Select(seat => seat.Id).SequenceEqual(snapshot.OriginalSeatIds)
+                && !recipe.RunIds!.Repeats(facade._builtTo))
                 return facade;
             facade.Dispose();
             throw new InvalidOperationException("This save was made from a different game setup.");
@@ -1512,6 +1518,12 @@ public sealed partial class GameFacade : IDisposable
             ct: ct).ConfigureAwait(false);
     }
 
+    private static void RequireThisBuild(string? engineBuildId)
+    {
+        if (engineBuildId != GameSnapshot.CurrentEngineBuildId)
+            throw new InvalidOperationException(GameSnapshot.DifferentVersionMessage);
+    }
+
     /// <summary>
     /// Shared replay engine behind <see cref="FromSnapshot"/> and
     /// <see cref="Rehydrate"/>: build a fresh facade, start it with the given
@@ -1519,12 +1531,6 @@ public sealed partial class GameFacade : IDisposable
     /// command (rebinding nondeterministic ids when a seat/name map is supplied —
     /// a no-op under an id-identical rehydrate) with event fan-out suppressed.
     /// </summary>
-    private static void RequireThisBuild(string? engineBuildId)
-    {
-        if (engineBuildId != GameSnapshot.CurrentEngineBuildId)
-            throw new InvalidOperationException(GameSnapshot.DifferentVersionMessage);
-    }
-
     private static async Task<GameFacade> ReplayInternalAsync(
         Func<GameFacade> buildFreshFacade,
         string? engineBuildId,
@@ -1541,6 +1547,9 @@ public sealed partial class GameFacade : IDisposable
     {
         ct.ThrowIfCancellationRequested();
         RequireThisBuild(engineBuildId);
+        // An empty entry would end the replay early and pass off an earlier position as the saved one.
+        if (log.Any(entry => entry?.Command is null))
+            throw new InvalidOperationException(GameSnapshot.DifferentVersionMessage);
 
         var facade = buildFreshFacade();
         onFacadeCreated?.Invoke(facade);

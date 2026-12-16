@@ -217,6 +217,10 @@ internal sealed record IdCursor(
 {
     internal bool IsValid => Counter is >= 0 and < long.MaxValue;
 
+    /// <summary>Whether a run from here mints ids again that the build up to <paramref name="built"/> gave its
+    /// players and cards: an object made in play would share its id with one of them.</summary>
+    internal bool Repeats(IdCursor? built) => built is not null && Seed == built.Seed && Counter < built.Counter;
+
     internal static IdCursor? Of(IDeterministicIdSource? source) =>
         source is DeterministicIdSource { LiveCursor: { } at } ? new(at.Seed, at.Counter) : null;
 

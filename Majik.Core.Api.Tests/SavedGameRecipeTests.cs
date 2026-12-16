@@ -364,6 +364,76 @@ public sealed class SavedGameRecipeTests
         error.Should().BeOfType<InvalidOperationException>().Which.Message.Should().Be(GameSnapshot.DifferentVersionMessage);
     }
 
+    /// <summary>An empty log entry once ended the replay there, so an earlier position loaded as the saved one.</summary>
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    public async Task ALogWithAnEmptyEntryNeverCallsTheFactory(bool privateGame, bool onlyTheCommand)
+    {
+        using var original = new Seated();
+        original.Take(privateGame ? GameFacade.CreatePrivate(() => Table(2)) : GameFacade.Create(Table(2)));
+        await original.Facade.StartFullGameAsync(1, maxTurns: 3, rng: privateGame ? null : new GameRandom(12));
+        await original.Play(4);
+        var json = JsonSerializer.SerializeToNode(await original.SaveAtThePrompt())!;
+        if (onlyTheCommand) json["Log"]![1]!["Command"] = null;
+        else json["Log"]![1] = null;
+        var save = json.Deserialize<GameSnapshot>()!;
+
+        var called = false;
+        GameSetup Fresh() { called = true; return Table(2); }
+        GameFacade FreshFacade() => GameFacade.Create(Fresh());
+        Func<Task>[] entries = privateGame
+            ? [() => GameFacade.FromSnapshot(save, Fresh),
+               () => GameFacade.Rehydrate(Fresh, save.Replay!, save.Log, save.EngineBuildId, 1)]
+            : [() => GameFacade.FromSnapshot(save, FreshFacade),
+               () => GameFacade.Rehydrate(FreshFacade, 12, save.Log, save.EngineBuildId, 1)];
+        foreach (var restore in entries)
+            await restore.Should().ThrowAsync<InvalidOperationException>().WithMessage(GameSnapshot.DifferentVersionMessage);
+        called.Should().BeFalse();
+    }
+
+    /// <summary>A token or a spell made in play must not take the id of a player or a card of the decks.</summary>
+    [Fact]
+    public async Task ARunThatRepeatsTheBuildsIdsIsNeitherSavedNorRestored()
+    {
+        using var original = new Seated();
+        using (DeterministicIdScope.Push(new DeterministicIdSource(83)))
+        {
+            original.Take(GameFacade.Create(Table(2)));
+            await original.Facade.StartFullGameAsync(0, maxTurns: 3, rng: new GameRandom(12));
+        }
+        var save = await original.SaveAtThePrompt();
+        var forged = save with { Replay = save.Replay! with { RunIds = save.Replay.BuildIds } };
+        Func<Task> restore = () => GameFacade.FromSnapshot(forged, () => GameFacade.Create(Table(2)));
+        await restore.Should().ThrowAsync<InvalidOperationException>().WithMessage("This save was made from a different game setup.");
+
+        // The driver's own source, from the same seed as the scope that is gone, starts the sequence over.
+        using var repeating = new Seated();
+        using (DeterministicIdScope.Push(new DeterministicIdSource(12)))
+            repeating.Take(GameFacade.Create(Table(2)));
+        await repeating.Facade.StartFullGameAsync(0, maxTurns: 3, rng: new GameRandom(12));
+        await repeating.Pending();
+        repeating.Facade.Invoking(game => game.SaveSnapshot()).Should().Throw<InvalidOperationException>()
+            .WithMessage("*cannot be saved for replay*");
+    }
+
+    /// <summary>Not started, in the sequence an unstarted game's recipe would otherwise begin (seed 0).</summary>
+    [Fact]
+    public async Task AnUnstartedGameIsRestoredWithIdsPastItsBuild()
+    {
+        GameSnapshot save;
+        using (DeterministicIdScope.Push(new DeterministicIdSource(0)))
+        using (var waiting = GameFacade.Create(Table(2)))
+            save = JsonSerializer.Deserialize<GameSnapshot>(JsonSerializer.Serialize(waiting.SaveSnapshot()))!;
+
+        using var restored = new Seated();
+        await GameFacade.FromSnapshot(save, () => GameFacade.Create(Table(2)), restored.Watch).WaitAsync(HangGuard.Bound);
+        restored.Facade.Seats.Select(seat => seat.Id).Should().Equal(save.SeatIds!);
+        save.Replay!.RunIds!.Counter.Should().BeGreaterThanOrEqualTo(42, "two players and forty cards have ids");
+    }
+
     [Theory]
     [InlineData("before decks")]
     [InlineData("after decks")]
