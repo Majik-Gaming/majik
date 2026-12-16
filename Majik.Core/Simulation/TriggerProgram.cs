@@ -1,6 +1,7 @@
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Players;
+using Majik.Core.Keywords;
 
 namespace Majik.Core.Simulation;
 
@@ -22,11 +23,28 @@ internal enum TriggerCarry
 {
     /// <summary>Not at all: it is reported where the route reports.</summary>
     Unsupported,
-    /// <summary>Its behaviour is copied, the way an inherent rules trigger always has been.</summary>
+    /// <summary>A legacy firing is copied under its remaining registration or stack flag.</summary>
     Rebind,
     /// <summary>A <see cref="TriggerProgram"/> builds it again for the copy's seats and cards
     /// (<see cref="TriggerBinder"/>).</summary>
     Build,
+}
+
+/// <summary>Inherent triggers that carry a rule key and any fixed operands.</summary>
+internal enum RuleTrigger
+{
+    IncreaseSpeed,
+    SiegeDefeat,
+    MonarchDraw,
+    MonarchTransfer,
+    InitiativeUpkeep,
+    InitiativeTaken,
+    InitiativeTakeover,
+    DungeonRoom,
+    Flanking,
+    RingAttack,
+    RingBlocked,
+    RingCombatDamage,
 }
 
 /// <summary>
@@ -78,6 +96,9 @@ internal abstract record TriggerProgram
     /// <summary>The program of the keyword trigger <paramref name="keyword"/> (<see cref="KeywordTriggers"/>).</summary>
     internal static TriggerProgram OfKeyword(string keyword, int? value = null) => new KeywordProgram(keyword, value);
 
+    internal static TriggerProgram OfRule(RuleTrigger kind, int roomIndex = 0, int targets = 0) =>
+        new RuleProgram(kind, roomIndex, targets);
+
     /// <summary>The program of a definition's triggered ability (<see cref="Definitions.TriggeredAbilityDef"/>):
     /// its frame, the immutable record the card printed.</summary>
     internal static TriggerProgram OfFrame(Definitions.TriggeredAbilityDef frame) => new FrameProgram(frame);
@@ -97,9 +118,11 @@ internal abstract record TriggerProgram
     /// target, mode, division, "may" or limit it has.</summary>
     internal abstract bool CanBuild { get; }
 
+    internal virtual bool HasInterveningIf => false;
+
     /// <summary>The ability this program stands for, with <paramref name="bearer"/> as its source and,
     /// when <paramref name="identity"/> is given, the identity of the firing a copy of the game carries.</summary>
-    internal abstract TriggeredAbility Build(Permanent bearer, Player builtFor, TriggerIdentity? identity);
+    internal abstract TriggeredAbility Build(object bearer, Player builtFor, TriggerIdentity? identity);
 
     /// <summary>How many target requirements this program builds (CR 603.3d): what the ability
     /// holds beyond them was chosen for the firing, and is not the program's.</summary>
@@ -110,12 +133,72 @@ internal abstract record TriggerProgram
     /// <param name="Value">The number of a keyword that takes one, else null.</param>
     internal sealed record KeywordProgram(string Keyword, int? Value) : TriggerProgram
     {
-        internal override bool CanBuild => KeywordTriggers.CanRestore(Keyword);
+        internal override bool CanBuild => Keyword is StormHelper.Keyword or PersistFactory.Keyword or UndyingFactory.Keyword or EvokeFactory.Keyword
+            || EquipmentEntry.PrintedToken(Keyword) is not null || KeywordTriggers.CanRestore(Keyword);
 
+        internal override int Targets => Keyword == Soulshift.Keyword ? 1 : 0;
+        internal override OptionalTriggerPrompt? Optional => Keyword == Soulshift.Keyword ? Soulshift.Prompt : null;
+        internal override bool HasInterveningIf => Keyword is PersistFactory.Keyword or UndyingFactory.Keyword or EvokeFactory.Keyword;
+
+        internal override TriggeredAbility Build(object bearer, Player builtFor, TriggerIdentity? identity)
+        {
+            var restored = identity ?? throw new ArgumentNullException(nameof(identity));
+            return Keyword switch
+            {
+                StormHelper.Keyword => StormHelper.Build((ICard)bearer, builtFor, restored),
+                PersistFactory.Keyword => ReturnOnDeath.Build((Permanent)bearer, builtFor, Keyword, Counters.CounterType.MinusOneMinusOne, null, restored),
+                UndyingFactory.Keyword => ReturnOnDeath.Build((Permanent)bearer, builtFor, Keyword, Counters.CounterType.PlusOnePlusOne, null, restored),
+                EvokeFactory.Keyword => EvokeFactory.Build((Permanent)bearer, builtFor, restored),
+                _ when EquipmentEntry.PrintedToken(Keyword) is { } token =>
+                    EquipmentEntry.Build((Permanent)bearer, builtFor, Keyword, token, restored),
+                _ => KeywordTriggers.Build(Keyword, (Permanent)bearer, builtFor, Value, restored),
+            };
+        }
+    }
+
+    internal sealed record WardProgram(WardTriggerWiring.WardTriggerKind Kind, WardTriggerWiring.WardPayment Payment,
+        ValueObjects.ManaCost? Mana = null, int Amount = 0) : TriggerProgram
+    {
+        internal override bool CanBuild => true;
         internal override int Targets => 0;
 
-        internal override TriggeredAbility Build(Permanent bearer, Player builtFor, TriggerIdentity? identity) =>
-            KeywordTriggers.Build(Keyword, bearer, builtFor, Value, identity ?? throw new ArgumentNullException(nameof(identity)));
+        internal override TriggeredAbility Build(object bearer, Player builtFor, TriggerIdentity? identity)
+        {
+            var permanent = (Permanent)bearer;
+            Costs.ICost cost = Payment switch
+            {
+                WardTriggerWiring.WardPayment.Mana => new Costs.ManaCostCost(Mana!),
+                WardTriggerWiring.WardPayment.Life => new Costs.PayLifeCost(Amount),
+                WardTriggerWiring.WardPayment.Discard => new Costs.DiscardACardCost(),
+                WardTriggerWiring.WardPayment.SacrificeNonland => Costs.SacrificeFilteredCost.Nonland(Amount, source: permanent),
+                _ => throw new ArgumentOutOfRangeException(nameof(Payment)),
+            };
+            return WardTriggerWiring.Build(new WardEffect(permanent, cost), builtFor, Kind, stackFallback: null, identity);
+        }
+    }
+
+    internal sealed record RuleProgram(RuleTrigger Kind, int RoomIndex, int TargetCount) : TriggerProgram
+    {
+        internal override bool CanBuild => true;
+        internal override int Targets => TargetCount;
+        internal override bool HasInterveningIf => Kind == RuleTrigger.IncreaseSpeed;
+
+        internal override TriggeredAbility Build(object bearer, Player builtFor, TriggerIdentity? identity) => Kind switch
+        {
+            RuleTrigger.IncreaseSpeed => SpeedRules.Build(builtFor, identity),
+            RuleTrigger.SiegeDefeat => Services.SiegeDefeat.Ability((Permanent)bearer, builtFor, identity),
+            RuleTrigger.MonarchDraw => Game.MonarchTriggers.EndStepDraw(builtFor, identity),
+            RuleTrigger.MonarchTransfer => Game.MonarchTriggers.CombatDamageTransfer(builtFor, identity),
+            RuleTrigger.InitiativeUpkeep => Game.InitiativeTriggers.Upkeep(builtFor, identity),
+            RuleTrigger.InitiativeTaken => Game.InitiativeTriggers.Taken(builtFor, identity),
+            RuleTrigger.InitiativeTakeover => Game.InitiativeTriggers.Takeover(builtFor, identity),
+            RuleTrigger.DungeonRoom => ((Dungeons.Dungeon)bearer).RoomAbility(RoomIndex, identity),
+            RuleTrigger.Flanking => Combat.Flanking.Build((Permanent)bearer, builtFor, identity),
+            RuleTrigger.RingAttack => RingState.AttackDrawDiscard(builtFor, identity),
+            RuleTrigger.RingBlocked => RingState.BlockedSacrifice(builtFor, identity),
+            RuleTrigger.RingCombatDamage => RingState.CombatDamageLifeLoss(builtFor, identity),
+            _ => throw new ArgumentOutOfRangeException(nameof(Kind)),
+        };
     }
 
     /// <summary>A definition's "When/Whenever/At [event], [effect]" (CR 603.1): the frame is the whole of
@@ -127,8 +210,8 @@ internal abstract record TriggerProgram
 
         internal override int Targets => Frame.Targets.Count;
 
-        internal override TriggeredAbility Build(Permanent bearer, Player builtFor, TriggerIdentity? identity) =>
-            Frame.Build(bearer, builtFor, identity ?? throw new ArgumentNullException(nameof(identity)));
+        internal override TriggeredAbility Build(object bearer, Player builtFor, TriggerIdentity? identity) =>
+            Frame.Build((Permanent)bearer, builtFor, identity ?? throw new ArgumentNullException(nameof(identity)));
     }
 
     /// <summary>A line of a card's text, read as the one shape of "When/Whenever/At [event], [effect]" it is: the effect
@@ -147,8 +230,8 @@ internal abstract record TriggerProgram
 
         internal override OptionalTriggerPrompt? Optional => Prompt;
 
-        internal override TriggeredAbility Build(Permanent bearer, Player builtFor, TriggerIdentity? identity) =>
-            CardData.OracleTriggeredAbilityBinder.BuildText(this, bearer, builtFor, allPlayers: null,
+        internal override TriggeredAbility Build(object bearer, Player builtFor, TriggerIdentity? identity) =>
+            CardData.OracleTriggeredAbilityBinder.BuildText(this, (Permanent)bearer, builtFor, allPlayers: null,
                 identity ?? throw new ArgumentNullException(nameof(identity)))
             ?? throw new InvalidOperationException($"The text of {When} \"{Effect}\" built an ability once and builds none now.");
     }
@@ -176,9 +259,9 @@ internal abstract record TriggerProgram
         var rebinds = site switch
         {
             // CR 113.7a, 603.3 — a queued firing is independent of the grant that produced it.
-            TriggerSite.Waiting => firing.Condition is ICopiableRulesTrigger || firing.GrantedByConditionalSelfGrant,
-            TriggerSite.StackSupplied => firing.RebindStackEntry || firing.Condition is ICopiableRulesTrigger,
-            _ => firing.Condition is ICopiableRulesTrigger,
+            TriggerSite.Waiting => firing.GrantedByConditionalSelfGrant,
+            TriggerSite.StackSupplied => firing.RebindStackEntry,
+            _ => false,
         };
         return rebinds ? TriggerCarry.Rebind : TriggerCarry.Unsupported;
     }
