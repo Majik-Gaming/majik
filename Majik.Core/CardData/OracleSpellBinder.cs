@@ -147,8 +147,6 @@ public static class OracleSpellBinder
             new SpellTemplates.Templates.Tokens.AmassTemplate(),
             new SpellTemplates.Templates.Tokens.CreateTokensTemplate(),
             new SpellTemplates.Templates.Misc.FogTemplate(),
-            new SpellTemplates.Templates.Misc.TargetCantBeBlockedTemplate(),
-            new SpellTemplates.Templates.Misc.UpToNCantBlockTemplate(),
             new SpellTemplates.Templates.Misc.UntapAllYourCreaturesTemplate(),
             new SpellTemplates.Templates.Misc.TargetPlayerSacrificesCreatureTemplate(),
             new SpellTemplates.Templates.Misc.PlusOneCounterEachYouControlTemplate(),
@@ -267,7 +265,8 @@ public static class OracleSpellBinder
         ArgumentNullException.ThrowIfNull(resolver);
         // #3991 — the spell's card goes with the context, so a template that
         // names the spell as a source (Deflecting Palm's return damage) has it.
-        return Registry.TryBind(new SpellBindContext(
+        return CardText.Families.CombatRestrictionThisTurnFamily.BindCompleteSpell(entity, caster, resolver, card)
+            ?? Registry.TryBind(new SpellBindContext(
             entity, caster, resolver, effects, stack, replacements,
             triggers, eventBus, zones, card), allowPartial);
     }
@@ -315,7 +314,7 @@ public static class OracleSpellBinder
         {
             // Compiled DB references a template this build doesn't know
             // about — fall back to live walk so the request still resolves.
-            return Registry.TryBind(ctx);
+            return Bind(entity, caster, resolver, effects, stack, replacements, triggers, eventBus, zones);
         }
 
         if (!template.CanBind(ctx)) return null;

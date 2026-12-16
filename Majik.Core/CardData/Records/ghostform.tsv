@@ -1,0 +1,4 @@
+card	line	proved by	text
+Ghostform	hash	69d27cb641a27fa7	
+Ghostform	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Sorcery
+Ghostform	1	family:combat-restriction-this-turn(spell;Up to two target creatures can't be blocked this turn.)	Up to two target creatures can't be blocked this turn.

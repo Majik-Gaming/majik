@@ -162,6 +162,10 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
 
     public DateTime Timestamp { get; private set; }
     internal int? ReplayTriggerSlot { get; private set; }
+
+    /// <summary>The slot's number in a copy of a game that renames its identities
+    /// (<see cref="Simulation.SeatCanonicalForm"/>).</summary>
+    internal void RenumberReplaySlot(int slot) => ReplayTriggerSlot = slot;
     public object Source { get; }
     public IReadOnlyList<ITarget> Targets => _targets.AsReadOnly();
     public IReadOnlyList<IEffect> Effects => _effects.AsReadOnly();

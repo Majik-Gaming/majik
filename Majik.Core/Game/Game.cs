@@ -290,8 +290,13 @@ public sealed partial class Game
             }
         }
 
+        SetUpEnds = (Clock as LogicalClock)?.Now ?? 0;
         return Clock;
     }
+
+    /// <summary>The last moment of <see cref="Clock"/> the cards of the decks were made by. What has an earlier
+    /// one was stamped in the order of the deck lists, which is no public order (CR 401.2).</summary>
+    internal long SetUpEnds { get; set; }
 
     /// <summary>The id source the game is started with. Before that (the deck
     /// build) the caller's ambient one applies, which is what fixes a replay's
@@ -307,7 +312,9 @@ public sealed partial class Game
     /// <summary>The id source a run of this game uses whatever the caller's
     /// ambient one is: a simulated copy's own (#4757). Null in every other
     /// game.</summary>
-    internal IDeterministicIdSource? CopyIdSource { get; private init; }
+    internal IDeterministicIdSource? CopyIdSource => _isCopy ? _idSource : null;
+    // A copy never changes its source. Keep one reference so the full setup clock fits in the same space.
+    private bool _isCopy;
 
     /// <summary>The id source this game mints from once started; before that,
     /// null (the caller's ambient one applies).</summary>
@@ -321,8 +328,9 @@ public sealed partial class Game
     {
         var game = new Game(players, services, options, clock)
         {
-            CopyIdSource = ids, _idSource = ids, Commanders = commanders,
+            _isCopy = true, _idSource = ids, Commanders = commanders,
             TeamsByPlayer = source?.TeamsByPlayer,
+            SetUpEnds = source?.SetUpEnds ?? 0,
         };
         if (source is not null) game.DayNight.RestoreDesignation(source.DayNight.Designation);
         // CR 506 — a copy made during a combat is in that combat: the record

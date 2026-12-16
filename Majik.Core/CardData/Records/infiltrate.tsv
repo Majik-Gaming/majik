@@ -1,0 +1,4 @@
+card	line	proved by	text
+Infiltrate	hash	5f0c3ced968f3990	
+Infiltrate	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{U} Instant
+Infiltrate	1	family:combat-restriction-this-turn(spell;Target creature can't be blocked this turn.)	Target creature can't be blocked this turn.

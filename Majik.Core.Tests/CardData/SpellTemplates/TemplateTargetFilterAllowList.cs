@@ -102,7 +102,6 @@ internal static class TemplateTargetFilterAllowList
         "Controller|Snakeskin Veil|spell|target creature|target creature",
         "Controller|Spectacular Tactics|mode 0|target creature|target creature",
         "Controller|Splash Portal|spell|target creature|target creature",
-        "Controller|Stealth Mission|spell|target creature|target creature",
         "Controller|Stew the Coneys|spell|target creature|target creature",
         "Controller|Stony Strength|spell|target creature|target creature",
         "Controller|Storyweave|mode 0|target creature|target creature",
