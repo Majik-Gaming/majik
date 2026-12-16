@@ -1,0 +1,5 @@
+card	line	proved by	text
+Renegade Freighter	hash	8a70b8951b4c0cb5	
+Renegade Freighter	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3} Artifact — Vehicle 4/3
+Renegade Freighter	1	family:triggered(attacks;Whenever ~ attacks^ it gets +1/+1 and gains trample until end of turn.)	Whenever this Vehicle attacks, it gets +1/+1 and gains trample until end of turn.
+Renegade Freighter	2	family:crew(2)	Crew 2

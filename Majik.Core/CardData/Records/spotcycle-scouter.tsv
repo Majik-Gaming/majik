@@ -1,0 +1,5 @@
+card	line	proved by	text
+Spotcycle Scouter	hash	03881aebfcdf9189	
+Spotcycle Scouter	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Artifact — Vehicle 3/2
+Spotcycle Scouter	1	family:scry(you;2;this enters)	When this Vehicle enters, scry 2.
+Spotcycle Scouter	2	family:crew(1)	Crew 1

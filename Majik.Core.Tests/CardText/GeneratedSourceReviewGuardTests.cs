@@ -80,7 +80,7 @@ public sealed class GeneratedSourceReviewGuardTests(ITestOutputHelper output)
     public void ASourceNounAndAKeywordOfARecordAreBuilderData() =>
         Assert.Empty(UnexpectedText("new TriggerDef.AttacksSelf(\"this creature\"); new Affected.ThisObject(\"this land\"); "
             + "new DurationDef.Conditional(conditions, \"this creature\"); new AbilityDef.Keyword(\"Flying\"); "
-            + "new TriggeredAbilityDef(when, effect) { Word = \"Landfall\" }; ObjectFilter.HasKeyword(\"flying\");"));
+            + "new TriggeredAbilityDef(when, effect) { Word = \"Landfall\" }; ObjectFilter.HasKeyword(\"flying\"); new TriggerDef.AttacksSelf(\"this Vehicle\");"));
 
     [Fact]
     public void AGrantTakesKeywordData()
@@ -151,7 +151,8 @@ public sealed class GeneratedSourceReviewGuardTests(ITestOutputHelper output)
                     or "TriggerDef.EntersOrDiesSelf" or "TriggerDef.EntersOrAttacksSelf", 0):
                 case ("TriggerDef.CombatDamageSelf" or "DurationDef.Conditional", 1):
                     return value is "this creature" or "this land" or "this artifact" or "this enchantment"
-                        or "this permanent" or "this planeswalker" or "this battle" or "this Equipment" or "this Aura";
+                        or "this permanent" or "this planeswalker" or "this battle" or "this Equipment" or "this Aura"
+                        or "this Vehicle";
                 case ("AbilityDef.Keyword", 0):
                     return KeywordNames.All.Contains(value, StringComparer.Ordinal) || IsProtection(value);
             }
