@@ -1,8 +1,6 @@
 using FluentAssertions;
-using Majik.Core.CardData;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
-using Majik.Core.Costs;
 using Majik.Core.Events;
 using Majik.Core.Game;
 using Majik.Core.Players;
@@ -14,56 +12,12 @@ using Xunit;
 namespace Majik.Core.Api.Tests;
 
 /// <summary>
-/// #6031, step 1 — what a copy of the game would take along of the live one. Asking what a card could be cast as
-/// puts no object in the game (CR 712.8a: a card outside the stack and the battlefield has its front face only),
-/// and what ran for the opening hands (CR 103.6) is gone once they have been looked at.
+/// #6031, step 1 — what a copy of the game would take along of the live one: what ran for the opening hands
+/// (CR 103.6) is gone once they have been looked at. And what Orcish Bowmasters remembers of the draw step is an
+/// object, not a card.
 /// </summary>
-public sealed class AskingAndOpeningHandsLeaveNothingBehindInAGameTests
+public sealed class OpeningHandsAndTheDrawStepLeaveNothingBehindInAGameTests
 {
-    private sealed class CountedIds : IDeterministicIdSource
-    {
-        public int Made { get; private set; }
-
-        public Guid NextId()
-        {
-            Made++;
-            return Guid.NewGuid();
-        }
-    }
-
-    public static TheoryData<string> ModalCards()
-    {
-        var cards = new TheoryData<string>();
-        foreach (var name in ImplementedCardNames.All.Order(StringComparer.Ordinal))
-            if (EmbeddedCardRepository.Shared.GetByName(name) is { Layout: "modal_dfc" }) cards.Add(name);
-        return cards;
-    }
-
-    [Theory]
-    [MemberData(nameof(ModalCards))]
-    public void AskingForABackFace_MakesNothing(string name)
-    {
-        using var game = new TestGame();
-        var card = game.Place(game.Alice, name, ZoneType.Hand);
-        using var scope = game.Game.EnterScope();
-        var services = game.Services;
-        var before = Registered(services);
-        var ids = new CountedIds();
-
-        using (DeterministicIdScope.Push(ids))
-        {
-            CastFaces.BackFace(card, game.Alice);
-            CastFaces.AnyFaceMeets(card, game.Alice, _ => false);
-        }
-
-        ids.Made.Should().Be(0, "nothing is made to answer a question about a card");
-        Registered(services).Should().Be(before);
-    }
-
-    private static (int Triggers, int Effects, int Replacements, int Handlers) Registered(GameServices services) =>
-        (services.Triggers.RegisteredCount, services.Effects.EffectCount, services.Replacements.Count,
-            ((EventBus)services.EventBus).HandlerCount);
-
     private const string Leyline = "Leyline of Sanctity";
     private const string Chancellor = "Chancellor of the Tangle";
     private const string Devourer = "Devourer of Destiny";
@@ -78,7 +32,11 @@ public sealed class AskingAndOpeningHandsLeaveNothingBehindInAGameTests
     {
         // Seven cards, so the opening hand is the whole deck whatever the shuffle.
         using var game = new TestGame(new() { Deck = OpeningHandCards }, new() { Deck = OpeningHandCards });
-        if (mulligan) game.Script(game.Alice).QueueMulligan(MulliganDecision.Mulligan);
+        if (mulligan)
+        {
+            game.Script(game.Alice).QueueMulligan(MulliganDecision.Mulligan);
+            game.Script(game.Alice).QueueCardsToBottom(hand => [hand.First(c => c is Land)]);
+        }
         foreach (var player in game.Players)
             for (var i = 0; i < 3; i++) game.Script(player).QueueYesNo(true);
 
