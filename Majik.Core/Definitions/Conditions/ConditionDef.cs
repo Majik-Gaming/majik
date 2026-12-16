@@ -1,4 +1,6 @@
 using Majik.Core.Cards;
+using Majik.Core.Cards.Types;
+using Majik.Core.Counters;
 using Majik.Core.Effects;
 using Majik.Core.Layers;
 using Majik.Core.Players;
@@ -6,28 +8,70 @@ using Majik.Core.Targeting;
 
 namespace Majik.Core.Definitions;
 
-/// <summary>A condition printed on a card, as data: what an "if" or a Case's "To solve" asks
-/// (CR 603.4, 719.3a). It reads the game as it is when asked. A condition about a number compares a
-/// <see cref="Quantity"/>, read by <see cref="LiveDefinition"/>: it counts nothing itself.</summary>
+/// <summary>A condition printed on a card, as data: what an "if", a Case's "To solve" or a restriction's "unless" asks
+/// (CR 603.4, 719.3a, 604.1). It reads the game as it is when asked.
+/// <para>A condition takes no side: it is judged for one object, the creature or permanent the line speaks about, with
+/// that object's controller as "you" (CR 109.5). No attacker or blocker is part of it. <see cref="AsFilter"/> is the
+/// condition itself, so a rule asks it wherever it asks a filter; one about another player asks it with that player as
+/// "you".</para></summary>
 public abstract record ConditionDef : IDefinitionData
 {
     private ConditionDef() { }
 
-    internal abstract bool Holds(Permanent source, Player you);
+    /// <summary>The condition as a filter over the judged object. A filter about "you control" or "you have" answers
+    /// the same whatever object it is asked about.</summary>
+    internal abstract ObjectFilter AsFilter();
+
+    internal bool Holds(Permanent source, Player you) =>
+        LiveDefinition.Matches(AsFilter(), new LiveScope(source, you, source.ActiveEffects), source);
 
     /// <summary>CR 702.179e. “You have max speed.”</summary>
     public sealed record MaxSpeed : ConditionDef
     {
-        internal override bool Holds(Permanent source, Player you) => you.HasMaxSpeed;
+        internal override ObjectFilter AsFilter() => ObjectFilter.YouHaveMaxSpeed;
     }
 
     /// <summary>"You control three or more artifacts."</summary>
     public sealed record YouControlAtLeast(int Count, ObjectFilter Filter) : ConditionDef
     {
-        internal override bool Holds(Permanent source, Player you)
-        {
-            var controlled = Quantity.Count(Selector.Permanents(ObjectFilter.YouControl & Filter));
-            return LiveDefinition.Evaluate(controlled, new LiveScope(source, you, source.ActiveEffects)) >= Count;
-        }
+        internal override ObjectFilter AsFilter() => ObjectFilter.YouControlAtLeast(Count, Filter);
+    }
+
+    /// <summary>"You control a Vampire", "you control another Giant": <paramref name="Filter"/> names the permanent,
+    /// with "another" as part of it (CR 109.5).</summary>
+    public sealed record YouControl(ObjectFilter Filter) : ConditionDef
+    {
+        internal override ObjectFilter AsFilter() => ObjectFilter.YouControlA(Filter);
+    }
+
+    /// <summary>"You control no other creatures": <paramref name="Filter"/> is the "other creature" there is none of.</summary>
+    public sealed record YouControlNone(ObjectFilter Filter) : ConditionDef
+    {
+        internal override ObjectFilter AsFilter() => !ObjectFilter.YouControlA(Filter);
+    }
+
+    /// <summary>"It's equipped", "it's enchanted": an <paramref name="Attachment"/> is attached to it (CR 301.5, 303.4b).</summary>
+    public sealed record HasAttached(CardSubtype Attachment) : ConditionDef
+    {
+        internal override ObjectFilter AsFilter() => ObjectFilter.HasAttached(ObjectFilter.Is(Attachment));
+    }
+
+    /// <summary>"Its power is 6 or greater", "her power is 1 or less" (CR 208.1, 613.4). <paramref name="Whose"/> is the
+    /// printed pronoun.</summary>
+    public sealed record PowerIs(string Whose, int Value, bool AtLeast) : ConditionDef
+    {
+        internal override ObjectFilter AsFilter() => AtLeast ? ObjectFilter.PowerAtLeast(Value) : ObjectFilter.PowerAtMost(Value);
+    }
+
+    /// <summary>"It has five or more +1/+1 counters on it" (CR 122.1).</summary>
+    public sealed record SelfHasCounters(CounterType Kind, int AtLeast) : ConditionDef
+    {
+        internal override ObjectFilter AsFilter() => ObjectFilter.HasCounters(Kind, AtLeast);
+    }
+
+    /// <summary>"It's attacking alone" (CR 506.5).</summary>
+    public sealed record AttackingAlone : ConditionDef
+    {
+        internal override ObjectFilter AsFilter() => new ObjectFilter.IsAttackingAlone();
     }
 }

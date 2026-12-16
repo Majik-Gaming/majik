@@ -96,4 +96,15 @@ public sealed class CounterCollection
     }
 
     public bool HasAny => _counts.Values.Any(n => n > 0);
+
+    // The counters of every kind together, without an enumerator on the heap: a condition asks it at each declaration.
+    internal int Total
+    {
+        get
+        {
+            var total = 0;
+            foreach (var count in _counts.Values) total += count;
+            return total;
+        }
+    }
 }

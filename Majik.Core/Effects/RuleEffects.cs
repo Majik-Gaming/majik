@@ -191,6 +191,31 @@ public static class RuleEffects
             throw new ArgumentException("A static rule requires a supported battlefield selector.", nameof(which));
     }
 
+    /// <summary>
+    /// CR 508.1c, 509.1b, 611.3a — "[the selected creature] can't attack, can't block, can't be blocked", one static
+    /// ability of the source with one rule for each prohibition. A condition is part of the selector: "can't block unless
+    /// C" is <c>Selector.SourceMatching(!C)</c>, "can't be blocked as long as C" is <c>Selector.SourceMatching(C)</c>, asked
+    /// as the game is when the declaration is checked. It is lost with the source's abilities (CR 613.1f), turned off
+    /// while the source is face down (CR 708.2a) and follows a copy (CR 707.2).
+    /// </summary>
+    public static FrameDef Prohibitions(Selector affects, params CombatRestriction[] restrictions)
+    {
+        ValidateStaticSelector(affects);
+        ArgumentNullException.ThrowIfNull(restrictions);
+        ArgumentOutOfRangeException.ThrowIfZero(restrictions.Length);
+        return new ProhibitionRules(new Seq<ContinuousEffectDef>(restrictions.Select(restriction =>
+            Definition(affects, ChangeFor(restriction), DurationDef.WhileAbilityExists))));
+    }
+
+    internal sealed record ProhibitionRules(Seq<ContinuousEffectDef> Definitions) : FrameDef
+    {
+        internal override void Materialize(FrameBuildContext context) =>
+            context.WhileOnBattlefield(this, source =>
+                [.. Definitions.Select(definition =>
+                    new DefinedStaticEffect(definition, Layer.Rules, source, namesSource: false) { Rule = SelectorBinding })],
+                requireAbility: true);
+    }
+
     /// <summary>Rule 303.4c. A static prohibition can expressly preserve existing Auras.</summary>
     public static DefinedStaticEffect CantBeEnchanted(Permanent source, Func<Permanent, bool> which, bool keepsExisting = false) =>
         Static(source, new RuleChange.CantBeEnchanted(keepsExisting), new RuleBinding(which));

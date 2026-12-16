@@ -38,6 +38,7 @@ internal static class LiveDefinition
         ObjectFilter.Not f => Supports(f.A),
         ObjectFilter.WithAttached f => Supports(f.Attachment),
         ObjectFilter.YouControlOne f => Supports(f.Matching),
+        ObjectFilter.YouControlSeveral f => Supports(f.Matching),
         ObjectFilter.AnyObject or ObjectFilter.HasCardType or ObjectFilter.HasCardSubtype or ObjectFilter.HasCardSupertype
             or ObjectFilter.SourceIsAttached or ObjectFilter.IsAttachedToTheSource or ObjectFilter.UnspentManaBelow
             or ObjectFilter.DevotionBelow or ObjectFilter.HasColor or ObjectFilter.WithKeyword or ObjectFilter.PowerCompared
@@ -48,7 +49,7 @@ internal static class LiveDefinition
             or ObjectFilter.IsAttackingAlone or ObjectFilter.BlocksSource or ObjectFilter.IsCommander or ObjectFilter.ExactPt
             or ObjectFilter.InYourTurn or ObjectFilter.NoSpellCastByYouThisTurn or ObjectFilter.OwnedByTheController
             or ObjectFilter.SourceCounters or ObjectFilter.WithCounters or ObjectFilter.IsTheAttachedHost
-            or ObjectFilter.SharesTypeWithHost => true,
+            or ObjectFilter.SharesTypeWithHost or ObjectFilter.YouAreAtMaxSpeed => true,
         _ => false,
     };
 
@@ -65,7 +66,9 @@ internal static class LiveDefinition
             ? ContinuousEffectsService.SeedHasSupertype(obj, f.Supertype)
             : scope.AtDeclaration ? LiveRead.HasSettledSupertype(obj, f.Supertype) : LiveRead.HasSupertype(obj, f.Supertype),
         ObjectFilter.SourceIsAttached => scope.Source?.AttachedTo is not null,
-        ObjectFilter.YouControlOne f => YouControl(f.Matching, scope),
+        ObjectFilter.YouControlOne f => YouControl(f.Matching, 1, scope),
+        ObjectFilter.YouControlSeveral f => YouControl(f.Matching, f.Count, scope),
+        ObjectFilter.YouAreAtMaxSpeed => scope.You is { HasMaxSpeed: true },
         ObjectFilter.IsAttachedToTheSource => obj is Permanent { AttachedTo: { } host } && ReferenceEquals(host, scope.Source),
         ObjectFilter.UnspentManaBelow f => (long)Evaluate(f.Amount, scope) - (f.Relative == null ? 0 : Evaluate(f.Relative, scope)) < f.Threshold,
         ObjectFilter.DevotionBelow f => Devotion.To(scope.You, f.Colors.AsSpan()) < f.Threshold,
@@ -109,7 +112,8 @@ internal static class LiveDefinition
         ObjectFilter.OwnedByTheController => ReferenceEquals(obj.Owner, scope.You),
         ObjectFilter.SourceCounters f => Within(scope.Source?.Counters.Count(f.Kind) ?? 0, f.Min, f.Max),
         ObjectFilter.WithCounters f => obj is Permanent counted
-            && (f.Kind is { } kind ? counted.Counters.Count(kind) > 0 : counted.Counters.HasAny),
+            && (f.Kind is { } kind ? counted.Counters.Count(kind) >= f.AtLeast
+                : f.AtLeast == 1 ? counted.Counters.HasAny : counted.Counters.Total >= f.AtLeast),
         ObjectFilter.IsTheAttachedHost => ReferenceEquals(scope.HostOfSource, obj),
         ObjectFilter.SharesTypeWithHost => SharesCreatureType(scope.HostOfSource, obj),
         _ => throw Refused(filter),
@@ -271,12 +275,14 @@ internal static class LiveDefinition
         return count;
     }
 
-    private static bool YouControl(ObjectFilter matching, in LiveScope scope)
+    // CR 109.5: "you control" is the battlefield list of the player, which holds the permanents they control now.
+    private static bool YouControl(ObjectFilter matching, int atLeast, in LiveScope scope)
     {
         if (scope.You is not { } you) return false;
         var cards = you.Zones.Battlefield.CardsView;
+        var found = 0;
         for (var i = 0; i < cards.Count; i++)
-            if (cards[i] is Card card && Matches(matching, scope, card)) return true;
+            if (cards[i] is Card card && Matches(matching, scope, card) && ++found >= atLeast) return true;
         return false;
     }
 

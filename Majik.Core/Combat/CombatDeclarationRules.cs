@@ -314,9 +314,19 @@ public static class CombatDeclarationRules
         IReadOnlyList<Permanent> attackers, IReadOnlyList<Permanent> eligibleBlockers, ContinuousEffectsService? effects)
     {
         var result = new Dictionary<Permanent, IReadOnlyList<Permanent>>(ReferenceEqualityComparer.Instance);
+        // Whether each attacker can't be blocked at all, asked once, not once for each blocker.
+        var unblockable = new bool?[attackers.Count];
         foreach (var b in eligibleBlockers.Distinct(ReferenceEqualityComparer.Instance).Cast<Permanent>())
         {
-            var legal = attackers.Where(a => BlockLegality.CanBlock(b, a, effects)).ToList();
+            var fx = effects ?? b.ActiveEffects;
+            if (BlockLegality.BlockerRefusal(b, fx) is not null) continue;
+            var legal = new List<Permanent>();
+            for (var a = 0; a < attackers.Count; a++)
+            {
+                var pairEffects = fx ?? attackers[a].ActiveEffects;
+                if (!(unblockable[a] ??= BlockLegality.CannotBeBlocked(attackers[a], pairEffects))
+                    && BlockLegality.PairRefusal(b, attackers[a], pairEffects) is null) legal.Add(attackers[a]);
+            }
             if (legal.Count > 0) result[b] = legal;
         }
         return result;

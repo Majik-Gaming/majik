@@ -118,10 +118,14 @@ public abstract record ObjectFilter
     public static ObjectFilter SourceHasCounters(CounterType kind, int min, int max = int.MaxValue) =>
         new SourceCounters(kind, min, max);
 
-    /// <summary>The object has a counter of <paramref name="kind"/> on it, or any
-    /// counter when no kind is given ("creatures you control with +1/+1 counters
-    /// on them").</summary>
-    public static ObjectFilter HasCounters(CounterType? kind = null) => new WithCounters(kind);
+    /// <summary>The object has at least <paramref name="atLeast"/> counters of <paramref name="kind"/> on it, or of any
+    /// kind together when no kind is given ("creatures you control with +1/+1 counters
+    /// on them"; "it has five or more +1/+1 counters on it").</summary>
+    public static ObjectFilter HasCounters(CounterType? kind = null, int atLeast = 1)
+    {
+        ArgumentOutOfRangeException.ThrowIfLessThan(atLeast, 1);
+        return new WithCounters(kind, atLeast);
+    }
 
     /// <summary>The object the source is attached to ("equipped creature").</summary>
     public static ObjectFilter AttachedHost { get; } = new IsTheAttachedHost();
@@ -142,6 +146,18 @@ public abstract record ObjectFilter
     /// <paramref name="matching"/> ("as long as you control a Forest"), whatever
     /// object is asked about: a condition on the effect's source.</summary>
     public static ObjectFilter YouControlA(ObjectFilter matching) => new YouControlOne(matching);
+
+    /// <summary>True while you control at least <paramref name="count"/> permanents that match
+    /// <paramref name="matching"/> ("you control three or more artifacts", CR 109.5), whatever object is asked about.</summary>
+    public static ObjectFilter YouControlAtLeast(int count, ObjectFilter matching)
+    {
+        ArgumentOutOfRangeException.ThrowIfLessThan(count, 1);
+        ArgumentNullException.ThrowIfNull(matching);
+        return new YouControlSeveral(count, matching);
+    }
+
+    /// <summary>"You have max speed" (CR 702.179e): a condition on the player, whatever object is asked about.</summary>
+    public static ObjectFilter YouHaveMaxSpeed { get; } = new YouAreAtMaxSpeed();
 
     /// <summary>The objects attached to the source ("for each Aura attached to
     /// it", CR 303.4, 301.5).</summary>
@@ -393,10 +409,16 @@ public abstract record ObjectFilter
         internal override CharacteristicSet Reads => CharacteristicSet.None;
     }
 
-    internal sealed record WithCounters(CounterType? Kind) : ObjectFilter
+    internal sealed record WithCounters(CounterType? Kind, int AtLeast = 1) : ObjectFilter
     {
-        public override bool Matches(EffectScope scope, BoardObject obj, ObjectCharacteristics now) =>
-            Kind is { } kind ? obj.CountOf(kind) > 0 : !obj.Counters.IsDefaultOrEmpty;
+        public override bool Matches(EffectScope scope, BoardObject obj, ObjectCharacteristics now)
+        {
+            if (Kind is { } kind) return obj.CountOf(kind) >= AtLeast;
+            if (obj.Counters.IsDefaultOrEmpty) return false;
+            var total = 0;
+            foreach (var counter in obj.Counters) total += counter.Count;
+            return total >= AtLeast;
+        }
 
         internal override CharacteristicSet Reads => CharacteristicSet.None;
     }
@@ -444,6 +466,31 @@ public abstract record ObjectFilter
         }
 
         internal override CharacteristicSet Reads => Matching.Reads | CharacteristicSet.Controller;
+    }
+
+    internal sealed record YouControlSeveral(int Count, ObjectFilter Matching) : ObjectFilter
+    {
+        public override bool Matches(EffectScope scope, BoardObject obj, ObjectCharacteristics now)
+        {
+            var found = 0;
+            foreach (var index in scope.View.Board.IndexesIn(ZoneType.Battlefield))
+            {
+                var row = scope.View.Row(index);
+                if (row.Controller == scope.You && Matching.Matches(scope, scope.View.Board.Objects[index], row) && ++found >= Count)
+                    return true;
+            }
+            return false;
+        }
+
+        internal override CharacteristicSet Reads => Matching.Reads | CharacteristicSet.Controller;
+    }
+
+    internal sealed record YouAreAtMaxSpeed : ObjectFilter
+    {
+        public override bool Matches(EffectScope scope, BoardObject obj, ObjectCharacteristics now) =>
+            scope.View.Board.Find(scope.You) is { MaxSpeed: true };
+
+        internal override CharacteristicSet Reads => CharacteristicSet.None;
     }
 
     internal sealed record IsAttachedToTheSource : ObjectFilter

@@ -60,17 +60,43 @@ public sealed partial class ContinuousEffectsService
 
     private List<PairRule>? _blockPairRules;
 
+    // CR 508.1c, 509.1b — "can't attack", "can't block" and "can't be blocked", kept apart for the same reason: a
+    // declaration asks about each creature and reads only these.
+    private readonly record struct CombatRule(ContinuousEffect Effect, IDefinedEffect Data, RuleChange Rule, bool OnItsAnchor);
+
+    private List<CombatRule>? _combatRules;
+
+    // Whether a rule can apply only to the creature it is anchored to: a printed or this-turn restriction of one creature.
+    private static bool AppliesOnlyToItsAnchor(ContinuousEffect effect, IDefinedEffect data) => data.Anchor is not null && effect switch
+    {
+        DefinedStaticEffect { Rule.UsesSelector: true } printed => printed.Def.Affects is Targeting.SourceSelector,
+        DefinedEffect { Rule: { Which: null } } created => created.Anchor is not null,
+        _ => false,
+    };
+
+    private void NoteCombatRule(ContinuousEffect effect)
+    {
+        if (effect is not IDefinedEffect data || DefinedEffects.RuleOf(effect) is not { } rule
+            || rule is not (RuleChange.CantAttack or RuleChange.CantBlock or RuleChange.CantBeBlocked)) return;
+        (_combatRules ??= []).Add(new(effect, data, rule, AppliesOnlyToItsAnchor(effect, data)));
+    }
+
+    private void ForgetCombatRule(ContinuousEffect effect)
+    {
+        if (_combatRules is not { } rules) return;
+        for (var i = 0; i < rules.Count; i++)
+            if (ReferenceEquals(rules[i].Effect, effect))
+            {
+                rules.RemoveAt(i);
+                return;
+            }
+    }
+
     private void NoteBlockPairRule(ContinuousEffect effect)
     {
         if (effect.Layer != Layer.Rules || effect is not IDefinedEffect data
             || DefinedEffects.RuleOf(effect) is not RuleChange.ForbidsBlock rule) return;
-        var onItsAnchor = data.Anchor is not null && effect switch
-        {
-            DefinedStaticEffect { Rule.UsesSelector: true } printed => printed.Def.Affects is Targeting.SourceSelector,
-            DefinedEffect { Rule: { Which: null } } created => created.Anchor is not null,
-            _ => false,
-        };
-        (_blockPairRules ??= []).Add(new(effect, data, rule, onItsAnchor));
+        (_blockPairRules ??= []).Add(new(effect, data, rule, AppliesOnlyToItsAnchor(effect, data)));
     }
 
     private void ForgetBlockPairRule(ContinuousEffect effect)
@@ -594,6 +620,7 @@ public sealed partial class ContinuousEffectsService
         if (effect is IDefinedEffect defined && defined.Def.ManaRead.ReadsPool) _hadPoolReader = true;
         _effects.Add(effect);
         NoteStaticGoad(effect);
+        NoteCombatRule(effect);
         NoteBlockPairRule(effect);
         NoteAbilityTaker(effect);
         if (DefinedEffects.GrantOf(effect) is not null) _grantEffects.Add(effect);
@@ -650,6 +677,7 @@ public sealed partial class ContinuousEffectsService
         {
             if (BloodthirstReplacement.Grants(effect)) _bloodthirstGrants--;
             ForgetStaticGoad(effect);
+            ForgetCombatRule(effect);
             ForgetBlockPairRule(effect);
             _abilityTakers.Remove(effect);
             if (effect is DefinedEffect { Condition: { } duration }) CountDuration(duration, -1);
@@ -1382,6 +1410,7 @@ public sealed partial class ContinuousEffectsService
         _effects.Add(effect);
         if (BloodthirstReplacement.Grants(effect)) _bloodthirstGrants++;
         NoteStaticGoad(effect);
+        NoteCombatRule(effect);
         NoteBlockPairRule(effect);
         NoteAbilityTaker(effect);
         if (effect is DefinedEffect { Condition: { } duration })
@@ -1411,6 +1440,7 @@ public sealed partial class ContinuousEffectsService
             dropped.Add(e);
             if (BloodthirstReplacement.Grants(e)) _bloodthirstGrants--;
             ForgetStaticGoad(e);
+            ForgetCombatRule(e);
             ForgetBlockPairRule(e);
             _abilityTakers.Remove(e);
             if (e is DefinedEffect { Condition: { } duration }) CountDuration(duration, -1);
@@ -1709,7 +1739,7 @@ public sealed partial class ContinuousEffectsService
             // Whose rule it is comes first: a rule of another creature is passed over before its ability is checked
             // (IsLive reads the creature's abilities) or the other creature's characteristics are read.
             if (onItsAnchor && !ReferenceEquals(data.Anchor, affected)) continue;
-            if (!effect.AppliesTo(affected) || !effect.IsLive()
+            if (!Reaches(effect, data, affected) || !effect.IsLive()
                 || !LiveDefinition.Matches(rule.Other, new LiveScope(data.Anchor, data.You, this) { AtDeclaration = true }, other)) continue;
             return effect;
         }
@@ -1726,11 +1756,7 @@ public sealed partial class ContinuousEffectsService
     public bool HasRestriction(Creature creature, CombatRestriction restriction)
     {
         if (creature == null) throw new ArgumentNullException(nameof(creature));
-        foreach (var e in _effects)
-        {
-            if (MatchesCombatRestriction(e, creature, restriction)) return true;
-        }
-        return false;
+        return Restricted(creature, restriction);
     }
 
     /// <summary>
@@ -1743,25 +1769,37 @@ public sealed partial class ContinuousEffectsService
     public bool HasRestriction(Permanent permanent, CombatRestriction restriction)
     {
         if (permanent == null) throw new ArgumentNullException(nameof(permanent));
-        foreach (var e in _effects)
+        return Restricted(permanent, restriction);
+    }
+
+    /// <summary>How many times a printed rule's selector, with its condition if it has one, has been read for a
+    /// creature: an offer reads it once for each creature it asks about, not once for each pair (#6269).</summary>
+    internal long RuleSelectorReads { get; private set; }
+
+    // #4352 — any permanent: a land animated into a creature is restricted like any other creature (CR 508.1c, 509.1b).
+    private bool Restricted(Permanent permanent, CombatRestriction restriction)
+    {
+        if (_combatRules is not { Count: > 0 } rules) return false;
+        var change = RuleEffects.ChangeFor(restriction);
+        for (var i = 0; i < rules.Count; i++)
         {
-            if (MatchesCombatRestriction(e, permanent, restriction)) return true;
+            var (effect, data, rule, onItsAnchor) = rules[i];
+            if (rule != change || onItsAnchor && !ReferenceEquals(data.Anchor, permanent)) continue;
+            if (effect.IsLive() && Reaches(effect, data, permanent)) return true;
         }
         return false;
     }
 
-    /// <summary>True iff <paramref name="effect"/> is an active effect of the
-    /// queried <paramref name="restriction"/> that reaches
-    /// <paramref name="creature"/> — either via its dynamic predicate
-    /// (Ensnaring Bridge), a direct target match, or a mass effect
-    /// (no target). #4352 — any permanent: a land animated into a creature
-    /// is restricted like any other creature (CR 508.1c, 509.1b).</summary>
-    private static bool MatchesCombatRestriction(
-        ContinuousEffect effect, Permanent creature, CombatRestriction restriction) =>
-        DefinedEffects.RuleOf(effect) is { } rule
-        && rule == RuleEffects.ChangeFor(restriction)
-        && effect.IsLive()
-        && effect.AppliesTo(creature);
+    // Whether a rule reaches the creature, as a declaration is checked (CR 508.1c, 509.1b). A printed rule picks it with a
+    // selector, whose condition ("as long as you control ...") is read as the game is now and with the settled
+    // characteristics (LiveScope.AtDeclaration). Any other rule answers as it was made to.
+    private bool Reaches(ContinuousEffect effect, IDefinedEffect data, Permanent permanent)
+    {
+        if (effect is not DefinedStaticEffect { Rule.UsesSelector: true }) return effect.AppliesTo(permanent);
+        RuleSelectorReads++;
+        return LiveDefinition.Picks(data.Def.Affects,
+            new LiveScope(data.Anchor, data.You, this) { AtDeclaration = true }, permanent);
+    }
 
     /// <summary>
     /// CR 305.7 — true while an effect sets <paramref name="permanent"/>'s land
