@@ -35,19 +35,21 @@
 #   PR...         limit the pass to these pull requests (drafts included)
 #
 # A draft is its builder's (majik.project#203): never refreshed, labelled or
-# commented on, red or not (but for the refresh of a conflicted one, below). A red one
-# is said (#6369): a draft without "needs-agent" whose required check (a CI job or
-# dco) failed on the current head gets RED once per head, when every check on the
+# commented on, red or not (but for the refresh of a conflicted one, below).
+# Failed required checks (#6369, #6394): drafts, held pull requests and pull
+# requests outside the active watch get RED once per head. An approved head whose
+# NOT-ENQUEUED line names the failed checks gets that line only.
+# The event names failed CI jobs or dco on the current head when every check on the
 # head has finished, build-test and dco among them, or on the first poll at least
 # 10 minutes after the first of those failures completed (GitHub's completedAt).
-# "hold", a conflict with main or an approval does not hide it. Only the latest
-# CI run counts. An old build-test does not count while a job is re-run or when
+# "needs-agent" suppresses the event. Only the latest CI run counts.
+# An old build-test does not count while a job is re-run or when
 # that job finished after it. A failure a re-run clears in time is not said, and
 # one still red is timed from the new failure. A cancelled check or workflow
 # does not count, nor does a check that is not required; client-contract is
 # named beside a required failure, and alone keeps its own wake (below). A new push
-# re-arms it. The event names the head read by the poll. A pull request out of draft
-# gets no RED: see RED under the pull request lines. A green one (every check on the head concluded as
+# re-arms it. The event uses the open-list read and writes nothing to GitHub.
+# A green draft (every check on the head concluded as
 # success, neutral or skipped, build-test and dco among them) that GitHub reports
 # as mergeable with main gets READY once per head commit, unless it has the label
 # "needs-agent" (an agent has it) or a review is live; the label "hold" does
@@ -150,9 +152,9 @@
 #   WAITING     checks running, or within the grace period of a push (90 s), or
 #               left the queue less than a minute ago
 #   OK          every check is green and nothing is wanted of it
-#   RED         a required check failed (CI job or dco). On a draft it is the event
-#               above, and nothing is done to the draft. A pull request out of draft with a
-#               failed check keeps auto-merge on and never queues. Runs
+#   RED         a required check failed (CI job or dco). Drafts, held pull requests
+#               and those outside the active watch get the read-only event above. A watched
+#               pull request with a failed check keeps auto-merge on and never queues. Runs
 #               pr-refresh.sh --rerun-flaky once (re-runs a known flaky failure,
 #               rebuilds drifted tables, merges main); what it cannot fix gets
 #               the label and ONE comment naming the failed checks, once for each
@@ -213,10 +215,12 @@
 #                            conflicts with main in a way the watcher does not
 #                            refresh (why, with the head and its builder), a
 #                            draft refresh failed or could not be pushed three
-#                            times, a held head changed (notify its reviewer), or
+#                            times, a held head changed that no live review or
+#                            approval covers (live: a review start with no later
+#                            comment, for at most the review quiet time), or
 #                            a draft has a red client contract with other checks green
 #   RED <number> <failed jobs> (<short head>); built by <provider>
-#                            a required check of a draft failed; once for each head
+#                            a required check failed; once for each head
 #   REFRESH <number> <what>  information only: a conflicted draft is pending, was
 #                            refreshed (head -> new head, waiting for CI), or the
 #                            refresh was refused or discarded, and why. The first
@@ -660,7 +664,7 @@ read_wake_file() {
 # separated by US (\x1f); SHEPHERD_NAMED holds the --wake-on-merge numbers, and
 # the GONE line of one that is not in the answer ends in "named" instead of auto:
 #   PR number state detail action head-sha why auto
-#   RED number head-sha detail     report a draft failure from the open-list read
+#   RED number head-sha detail     report a required failure from the open-list read
 #   REC key [epoch]    a fact to put in the state file (when this is no dry run)
 #   TRACK key          a tracking fact to save before writes can be refused
 #   SNAP number hold-hash comment-hash     guards for newly owed writes
@@ -907,7 +911,7 @@ def current_check_nodes(commit, sha):
             del latest[gate_key]
     return [n for _, n in latest.values()], complete
 
-# The failed checks of a draft that are due to be said, as one text; '' for none or
+# The failed checks that are due to be said, as one text; '' for none or
 # not yet. Required are the CI jobs and dco; client-contract is only named beside one.
 def red_checks(nodes, complete):
     checks = [(judge(n), n) for n in nodes]
@@ -1086,17 +1090,6 @@ for pr in (node for page in prs for node in page['nodes']):
         out('REC', 'hhead:%d:%s' % (num, sha))
     elif not hold_on and num in held_head:
         out('REC', 'hclear:%d' % num)
-    # A draft that is red is said once for each head (#6369), before anything below
-    # can end this pull request's turn; nothing is done to it, so hold and a conflict
-    # do not matter.
-    nodes, checks_complete = current_check_nodes(commit, sha)
-    check_verdict = head_verdict(nodes, checks_complete)
-    if pr['isDraft'] and needs_label not in labels and 'draft-red:%d:%s' % (num, sha) not in state:
-        red = red_checks(nodes, checks_complete)
-        if red:
-            why = '%s (%s); built by %s' % (red, short(sha), built_by(pr))
-            out('RED', num, sha, why)
-
     if loop and not held and needs_label not in labels and not pr['isDraft'] and (
             queue is None or queue['state'] == 'UNMERGEABLE'):
         out('LIVE', num, sha)
@@ -1129,8 +1122,19 @@ for pr in (node for page in prs for node in page['nodes']):
     watched_anyway = watched
     if explicit or num in named:
         watched = True
-    # Not watched, but open and not a draft: only one thing is looked for, a green
-    # pull request that nobody queued (#173). Labels needs-agent and hold opt out.
+    # Keep the same state key when a pull request leaves or returns to draft.
+    nodes, checks_complete = current_check_nodes(commit, sha)
+    check_verdict = head_verdict(nodes, checks_complete)
+    # Said below, unless the watch's own red triage or NOT-ENQUEUED names the failure.
+    red_why = ''
+    red_noted = any(k.startswith('approval-note:red') and k.endswith(':%d:%s' % (num, sha)) for k in state)
+    if needs_label not in labels and not red_noted and 'draft-red:%d:%s' % (num, sha) not in state:
+        red = red_checks(nodes, checks_complete)
+        if red:
+            red_why = '%s (%s); built by %s' % (red, short(sha), built_by(pr))
+
+    # Outside the watch, probe for a green pull request that nobody queued (#173).
+    # Labels needs-agent and hold opt out.
     # A pull request taken out of the queue by a person, or dropped long ago, was
     # left alone on purpose.
     removed_before = bool(events) and events[0]['__typename'] == 'RemovedFromMergeQueueEvent'
@@ -1209,6 +1213,7 @@ for pr in (node for page in prs for node in page['nodes']):
                 n.get('status') == 'COMPLETED' and n.get('conclusion') and not judge(n)[1]))
             if red:
                 note('red', 'checks failed on the approved head: ' + ', '.join(red))
+                red_why = ''
             elif (mergeable and check_verdict == 'ready'
                   and {'build-test', 'dco'} <= {n.get('name') for n in nodes if n.get('conclusion') == 'SUCCESS'}
                   and any(n.get('name') == CONTRACT for n in nodes)):
@@ -1226,10 +1231,32 @@ for pr in (node for page in prs for node in page['nodes']):
                 note('waiting', 'approved, but still waiting after an hour: checks are missing or running, or mergeability is unknown')
         # Held/draft PRs still take their usual HELD, READY and quiet-wake paths.
         if not held and not pr['isDraft'] and (managed or removed_before) and needs_label not in labels:
+            # The watch's own triage is skipped from here on.
+            if red_why:
+                out('RED', num, sha, red_why)
             continue
 
-    # A held pull request, draft or not, is its holder's (#6178): a conflict is reported
-    # at once, before any quiet timer, and a push to its head is told to the reviewer.
+    # "hold" pauses the watch, so a held pull request is said here even when it is watched.
+    if red_why and (pr['isDraft'] or held or not watched):
+        out('RED', num, sha, red_why)
+
+    # A trusted start after this hold and the last return to draft still counts
+    # as live until the reviewer approves the current head.
+    live_review_at = 0
+    if hold_on and not (valid_record and approved_sha == sha.lower()):
+        held_since = max((epoch(h['createdAt']) for h in pr['labelled']['nodes'] if h['label']['name'] == hold_label), default=0)
+        if trusted_at >= max(held_since, drafted_at):
+            live_review_at = trusted_at
+
+    # For the head-change wake a review is over sooner: any comment after its start
+    # (a verdict, a decline) or the review wait without a new start ends it. A head
+    # that the approval already names needs no new review.
+    reviewing = (live_review_at and now - live_review_at < max(quiet_after, review_quiet)
+                 and not any(epoch(c['createdAt']) > live_review_at for c in pr['comments']['nodes']))
+    approved_here = valid_record and approved_sha == sha.lower()
+
+    # A held pull request, draft or not, is its holder's (#6178). Report a conflict
+    # at once, or a new head that no live review or approval covers.
     if hold_on:
         if conflicting:
             key = 'held:%d:%s' % (num, sha)
@@ -1241,7 +1268,7 @@ for pr in (node for page in prs for node in page['nodes']):
             # whose quiet timer is its builder's.
             if pr['isDraft']:
                 continue
-        elif held_before and held_before != sha and 'held-head:%d:%s' % (num, sha) not in state:
+        elif not (reviewing or approved_here) and held_before and held_before != sha and 'held-head:%d:%s' % (num, sha) not in state:
             why = 'held head changed %s -> %s, notify reviewer and review again' % (short(held_before), short(sha))
             out('PR', num, 'WAITING', why, 'wake:held-head', sha, why, '0')
 
@@ -1311,11 +1338,8 @@ for pr in (node for page in prs for node in page['nodes']):
             out('REC', needs_key)
         # A review that started while this was held is activity of its own, and takes longer
         # than a stalled agent does: 120 minutes, never less than --quiet-after.
-        live, wait = 0, quiet_after
-        if agent_label == hold_label and not (approval and valid_record and approved_sha == sha.lower()):
-            held_since = max((epoch(h['createdAt']) for h in pr['labelled']['nodes'] if h['label']['name'] == hold_label), default=0)
-            if trusted_at and trusted_at >= held_since:
-                live, wait = trusted_at, max(quiet_after, review_quiet)
+        live = live_review_at if agent_label == hold_label else 0
+        wait = max(quiet_after, review_quiet) if live else quiet_after
         last_activity = max([since, live] + [epoch(c['updatedAt']) for c in pr['comments']['nodes']])
         idle = now - last_activity
         if idle >= wait and 'quiet:%d:%s' % (num, sha) not in state:

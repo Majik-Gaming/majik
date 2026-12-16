@@ -1,0 +1,4 @@
+card	line	proved by	text
+Barkhide Mauler	hash	1499497f3cfa18a9	
+Barkhide Mauler	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{G} Creature — Beast 4/4
+Barkhide Mauler	1	family:cycling({2})	Cycling {2}

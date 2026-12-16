@@ -1,0 +1,6 @@
+card	line	proved by	text
+Orion	hash	b7658790446f49f2	
+Orion	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Land — Planet
+Orion	1	family:enters-tapped(this)	This land enters tapped.
+Orion	2	family:enters-gain-life(1)	When this land enters, you gain 1 life.
+Orion	3	family:tap-for-mana(R or G)	{T}: Add {R} or {G}.

@@ -5,7 +5,9 @@ using Majik.Core.CardData;
 using Majik.Core.CardText;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
+using Majik.Core.Costs;
 using Majik.Core.Definitions;
+using Majik.Core.Keywords;
 using Majik.Core.Layers;
 using Majik.Core.Players.Agents;
 using Majik.Core.Simulation;
@@ -97,6 +99,7 @@ internal static class ConstructedTriggers
         var paragraphs = new int[row.Faces.Count + 1];
         var typedLines = new List<(TextWhen When, string Effect)>();
         HashSet<EquipActivatedAbility>? extraEquip = null;
+        var checkedCycling = false;
         for (var position = 1; position < lines.Count; position++)
         {
             var line = lines[position];
@@ -208,6 +211,12 @@ internal static class ConstructedTriggers
                         Marker(name, value);
                         if (!definitions.OfType<EquipDef>().Any()) Report("Equip has no typed cost");
                     }
+                    else if (name == ZoneKeywords.Cycling && definitions.OfType<CyclingDef>().FirstOrDefault() is { } cycling
+                        && ConstructedLines.Route(card, row.CanonicalRow ?? row) == "generated definition")
+                    {
+                        Marker(name, null);
+                        Cycling(cycling);
+                    }
                     else if (name == Changeling.Keyword) Marker(name, value);
                     else if (LaterKeywords.ContainsKey(name)) Count(found.NotCompared, $"Keyword, {name} ({LaterKeywords[name]})");
                     else Report($"the keyword {name} has no comparison. Add its installation check in " +
@@ -244,6 +253,22 @@ internal static class ConstructedTriggers
                 }
                 Report($"no installed {name} trigger{(value is null ? "" : $" for value {value}")}" +
                     (difference is null ? "" : $": {difference}"));
+            }
+
+            void Cycling(CyclingDef definition)
+            {
+                checkedCycling = true;
+                string? difference = null;
+                foreach (var live in abilities.OfType<ActivatedAbility>().Where(a => !consumed.Contains(a)
+                    && a.Definition is CyclingDef && FaceOfAbility(card, a) == side && card.PrintedSectionGate(a) == Gate(line.Section)))
+                {
+                    difference = CyclingDifference(definition, card, live);
+                    if (difference is not null) continue;
+                    consumed.Add(live);
+                    Count(found.Compared, "cycling");
+                    return;
+                }
+                Report($"{difference ?? "no installed cycling ability"}; expected {definition}");
             }
 
             void Characteristic()
@@ -293,6 +318,11 @@ internal static class ConstructedTriggers
             foreach (var extra in extraEquip.Where(a => !consumed.Contains(a)))
                 found.Problems.Add($"{row.Name}: installed twice: equip {extra.EquipCost}");
 
+        if (checkedCycling)
+            foreach (var extra in abilities.OfType<ActivatedAbility>().Where(a => !consumed.Contains(a)
+                && (a.Definition is CyclingDef || a.KeywordName == ZoneKeywords.Cycling)))
+                found.Problems.Add($"{row.Name}: unmatched cycling installation");
+
         // A second installation of what a line already has would trigger twice for one printed ability (CR 603.2).
         var used = triggers.Where(consumed.Contains).Select(t => t.Program).ToArray();
         foreach (var extra in triggers.Where(t => !consumed.Contains(t)))
@@ -300,6 +330,31 @@ internal static class ConstructedTriggers
                 || program is TriggerProgram.TextProgram text && typedLines.Contains((text.When, Sentence(text.Effect)))))
                 found.Problems.Add($"{row.Name}: installed twice: {program}");
         return found;
+    }
+
+    private static string? CyclingDifference(CyclingDef definition, Card source, ActivatedAbility live)
+    {
+        if (!ReferenceEquals(live.Source, source) || !ReferenceEquals(live.Controller, source.Owner)
+            || live.GrantedFrom is not null || live.ActivatedFromId is not null)
+            return "cycling is not the card's own activation";
+        if (live.ActivatedFrom != ZoneType.Hand || live.AlsoActivatedFrom is not null || live.IsSorcerySpeed
+            || live.OnceEachTurn || live.TimesEachTurn is not null || live.CanActivateCheck is not null || live.CanActivateCheckCtx is not null
+            || live.KeywordName != ZoneKeywords.Cycling || live.RequiresAttachment || live.TargetRequests.Count != 0
+            || live.DamageDivision is not null || live.MinimumX != 0)
+            return "cycling's permission, timing or targeting differs";
+        if (live.Costs is not [var price, DiscardSelfCost { Cycling: true } discard] || !ReferenceEquals(discard.Self, source))
+            return "cycling must pay the price, then discard its source as a cycling cost";
+        if ((definition.Price, price) switch
+        {
+            (CostDef.Mana expected, ManaCostCost paid) => ManaCost.Parse(expected.Cost) != paid.Cost,
+            (CostDef.Life expected, PayLifeCost paid) => expected.Amount != paid.Amount,
+            _ => true,
+        })
+            return "cycling's price differs";
+        if (live.Effects is not [ActivatedAbilityDef.BoundEffect draw] || !ReferenceEquals(draw.Source, source)
+            || draw.Node != new EffectDef.Draw(QuantityDef.Of(1)))
+            return "cycling must draw one card for the controller on resolution";
+        return null;
     }
 
     private static void Count(Dictionary<string, int> counts, string key) =>

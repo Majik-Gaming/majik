@@ -1,0 +1,6 @@
+card	line	proved by	text
+Pym Technologies	hash	5de8aca1447a96ca	
+Pym Technologies	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Land
+Pym Technologies	1	family:enters-tapped(this)	This land enters tapped.
+Pym Technologies	2	family:enters-gain-life(1)	When this land enters, you gain 1 life.
+Pym Technologies	3	family:tap-for-mana(G or U)	{T}: Add {G} or {U}.
