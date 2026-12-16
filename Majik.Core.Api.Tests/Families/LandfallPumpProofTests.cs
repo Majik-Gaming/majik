@@ -122,7 +122,8 @@ public sealed class LandfallPumpProofTests(ITestOutputHelper output)
         {
             var result = DefinitionGenerator.Generate(repo.GetByName(name)!);
             result.Card.Should().BeNull();
-            result.Refusals.Should().Contain(r => r.Contains($"line {line} ", StringComparison.Ordinal), name);
+            // Brushfire Elemental's line 2 is read now, by the blocking-pair family, which has no definition form yet.
+            result.Refusals.Should().Contain(r => r.StartsWith($"line {line}", StringComparison.Ordinal), name);
             output.WriteLine($"{name} — {string.Join(", ", result.Refusals)}");
         }
         var unclaimed = unread.Select(pair => pair.Name).ToList();

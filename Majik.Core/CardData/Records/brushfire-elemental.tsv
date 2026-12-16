@@ -1,6 +1,0 @@
-card	line	proved by	text
-Brushfire Elemental	hash	8f8e8e0f35e4b351	
-Brushfire Elemental	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{R}{G} Creature — Elemental 1/1
-Brushfire Elemental	1	family:combat-keyword(haste)	Haste
-Brushfire Elemental	2	family:blocking-pair(by;creatures with power 2 or less)	This creature can't be blocked by creatures with power 2 or less.
-Brushfire Elemental	3	family:landfall-pump(2;2)	Landfall — Whenever a land you control enters, this creature gets +2/+2 until end of turn.

@@ -28,6 +28,8 @@ public sealed class CantBePreventedInventoryTests
     /// <summary>Shrink-only: cards that say it and do not register it yet.</summary>
     private static readonly Dictionary<string, string> NotYet = new(StringComparer.Ordinal)
     {
+        // Its restriction line is built now (CR 509.1b); the prevention suppression of its third line is the item's PR 3.
+        ["Questing Beast"] = "Majik-Gaming/majik#6138",
     };
 
     [Fact]
