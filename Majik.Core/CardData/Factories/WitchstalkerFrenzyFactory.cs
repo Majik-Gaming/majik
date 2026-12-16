@@ -55,8 +55,7 @@ namespace Majik.Core.CardData.Factories;
 /// - <b>5 damage to target creature (CR 119 / 120.3)</b>: the resolve body
 ///   lives in <see cref="BuildSpellDefinition"/> (single 1..1 "target
 ///   creature" request; <see cref="Fx.DealDamageAny(object, int)"/> for 5;
-///   non-creature resolved target is a no-op per CR 608.2b). Same payload
-///   shape as <see cref="BombardFactory"/> at 5 damage instead of 4.
+///   non-creature resolved target is a no-op per CR 608.2b).
 ///
 /// ## Wiring overloads
 ///
@@ -71,11 +70,7 @@ namespace Majik.Core.CardData.Factories;
 ///
 /// In live play the 5-damage body is bound from the card's oracle text by
 /// <see cref="Majik.Core.CardData.SpellTemplates.Templates.Damage.DamageCreatureTemplate"/>
-/// (the "deals N damage to target creature" template) at cast time — the same
-/// template path every burn-to-creature spell uses;
-/// <see cref="BuildSpellDefinition"/> mirrors that body so the unique
-/// behaviour is unit-testable in isolation (same posture as
-/// <see cref="BombardFactory"/>).
+/// at cast time. <see cref="BuildSpellDefinition"/> mirrors that body for its unit tests.
 /// </summary>
 [CardName("Witchstalker Frenzy")]
 public static class WitchstalkerFrenzyFactory

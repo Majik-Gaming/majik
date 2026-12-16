@@ -27,9 +27,8 @@ namespace Majik.Core.CardData.Factories;
 /// <see cref="ArchmagesCharmFactory"/>).
 ///
 /// Mode 0 — "Rip Apart deals 3 damage to target creature or planeswalker":
-/// mirrors <see cref="FlameSlashFactory"/>'s 3-to-creature shape extended to
-/// planeswalkers (same target shape as <see cref="BoneShardsFactory"/>'s
-/// destroy clause). On resolution deals <see cref="Damage"/> (3) damage via
+/// uses the same target shape as <see cref="BoneShardsFactory"/>'s
+/// destroy clause. On resolution deals <see cref="Damage"/> (3) damage via
 /// <see cref="Fx.DealDamageAny(object, int)"/> (CR 119 / CR 306.7 — damage to
 /// a planeswalker removes that much loyalty). CR 608.2b — if the resolved
 /// object is neither a creature nor a planeswalker (illegal target due to a

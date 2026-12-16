@@ -27,7 +27,7 @@ namespace Majik.Core.CardData.Factories;
 ///   <see cref="DredgersInsightFactory"/>). The targeted-damage resolution
 ///   is supplied in code via <see cref="BuildSpellDefinition"/> because the
 ///   JSON ability schema does not yet model a sorcery's targeted spell
-///   effect (same posture as <see cref="FlameSlashFactory"/>).
+///   effect.
 /// - Single 1..1 "target creature without flying" request. CR 115.4 — the
 ///   "without flying" clause is a targeting restriction, so the candidate
 ///   gatherer excludes any creature with flying
@@ -41,8 +41,6 @@ namespace Majik.Core.CardData.Factories;
 ///   redirecting damage.
 ///
 /// ## References
-/// - <see cref="FlameSlashFactory"/> — same {target creature} damage-spell
-///   shape ("Flame Slash deals 4 damage to target creature").
 /// - <see cref="CombatAbilities.HasFlying"/> — flying keyword query reused
 ///   from the combat subsystem.
 /// </summary>

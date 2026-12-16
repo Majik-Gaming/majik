@@ -316,9 +316,6 @@ CardDef.Sorcery(string, string)	CardData/Factories/BoltOfKeranosFactory.cs	1
 non-static card lambda	CardData/Factories/BoltOfKeranosFactory.cs	2
 non-static card lambda	CardData/Factories/BoltwaveFactory.cs	1
 non-static card lambda	CardData/Factories/BomatCourierFactory.cs	2
-CardDef.Instant(string, string)	CardData/Factories/BombardFactory.cs	1
-class test: Creature	CardData/Factories/BombardFactory.cs	1
-non-static card lambda	CardData/Factories/BombardFactory.cs	2
 class test: Creature	CardData/Factories/BondersEnclaveFactory.cs	1
 Card.HasType(CardType)	CardData/Factories/BoneShardsFactory.cs	2
 ICard.HasType(CardType)	CardData/Factories/BoneShardsFactory.cs	2
@@ -1062,7 +1059,6 @@ class test: Creature	CardData/Factories/FlameOfAnorFactory.cs	1
 non-static card lambda	CardData/Factories/FlameOfAnorFactory.cs	4
 CardDef.Sorcery(string, string)	CardData/Factories/FlameRiftFactory.cs	1
 non-static card lambda	CardData/Factories/FlameRiftFactory.cs	1
-non-static card lambda	CardData/Factories/FlameSlashFactory.cs	2
 CardDef.Instant(string, string)	CardData/Factories/FlameSweepFactory.cs	1
 non-static card lambda	CardData/Factories/FlameSweepFactory.cs	1
 PtEffects.PumpUntilEndOfTurn(Permanent, int, int)	CardData/Factories/FlamebladeAdeptFactory.cs	2
@@ -2479,7 +2475,6 @@ ICard.HasType(CardType)	CardData/Factories/ScorchingDragonfireFactory.cs	2
 class test: Creature	CardData/Factories/ScorchingDragonfireFactory.cs	2
 class test: Planeswalker	CardData/Factories/ScorchingDragonfireFactory.cs	1
 non-static card lambda	CardData/Factories/ScorchingDragonfireFactory.cs	2
-non-static card lambda	CardData/Factories/ScorchingShotFactory.cs	2
 non-static card lambda	CardData/Factories/ScourgeOfTheSkyclavesFactory.cs	4
 ICard.HasType(CardType)	CardData/Factories/ScrapheapScroungerFactory.cs	1
 non-static card lambda	CardData/Factories/ScrapheapScroungerFactory.cs	2
