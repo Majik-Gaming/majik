@@ -1,5 +1,6 @@
 using Majik.Core.Abilities;
 using Majik.Core.CardData;
+using Majik.Core.Cards.Types;
 using Majik.Core.Definitions;
 
 namespace Majik.Core.CardText.Families;
@@ -7,13 +8,18 @@ namespace Majik.Core.CardText.Families;
 public sealed partial class CombatRestrictionThisTurnFamily
 {
     internal const string AnimationPartition = "artifact-animation";
+    internal const string LandAnimationPartition = "land-animation";
     private const string AnimationRider = " and can't be blocked this turn";
+    private const string LandAnimationRider = " It can't be blocked this turn";
 
     private static ActivatedAbilityDef? ReadAnimationRider(CardEntity? card, string line)
     {
-        if (!line.EndsWith(AnimationRider + ".", StringComparison.Ordinal)
-            || ArtifactAnimationFamily.ReadFrame(card, line[..^(AnimationRider.Length + 1)] + ".") is not { } plain)
-            return null;
+        var plain = line.EndsWith(LandAnimationRider + ".", StringComparison.Ordinal)
+            ? LandAnimationFamily.ReadFrame(card, line[..^(LandAnimationRider.Length + 1)])
+            : line.EndsWith(AnimationRider + ".", StringComparison.Ordinal)
+                ? ArtifactAnimationFamily.ReadFrame(card, line[..^(AnimationRider.Length + 1)] + ".")
+                : null;
+        if (plain is null) return null;
 
         var restriction = new EffectDef.RestrictCombat(new Affected.ThisObject(), RestrictCombatEffectFamily.Verbs[0].Restrictions);
         return new ActivatedAbilityDef(plain.Costs, default,
@@ -34,6 +40,10 @@ public sealed partial class CombatRestrictionThisTurnFamily
             return null;
 
         var plain = new ActivatedAbilityDef(frame.Costs, default, animation, TimingDef.AnyTime);
-        return ArtifactAnimationFamily.ReadFrame(null, ArtifactAnimationFamily.Render(plain)) == plain ? plain : null;
+        var sourceType = animation.RetainedType ?? CardType.Artifact;
+        return FixedAnimationFamily.ReadFrame(null, FixedAnimationFamily.Render(plain), sourceType) == plain ? plain : null;
     }
+
+    private static bool RetainsLand(ActivatedAbilityDef animation) =>
+        animation.Effect is EffectDef.AnimateSelf { RetainedType: CardType.Land };
 }

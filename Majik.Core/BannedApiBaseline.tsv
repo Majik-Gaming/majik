@@ -603,7 +603,6 @@ PtEffects.PumpUntilEndOfTurn(Permanent, int, int)	CardData/Factories/CraterhoofB
 non-static card lambda	CardData/Factories/CraterhoofBehemothFactory.cs	2
 non-static card lambda	CardData/Factories/CrawlingBarrensFactory.cs	1
 non-static card lambda	CardData/Factories/CreepingChillFactory.cs	3
-non-static card lambda	CardData/Factories/CreepingTarPitFactory.cs	1
 ICard.HasType(CardType)	CardData/Factories/CrimeNovelistFactory.cs	1
 class test: Creature	CardData/Factories/CrimeNovelistFactory.cs	1
 non-static card lambda	CardData/Factories/CrimeNovelistFactory.cs	2

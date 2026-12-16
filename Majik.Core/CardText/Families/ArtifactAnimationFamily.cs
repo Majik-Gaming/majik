@@ -1,45 +1,61 @@
 using Majik.Core.Abilities;
 using Majik.Core.CardData;
+using Majik.Core.Cards.Types;
 using Majik.Core.Definitions;
 using Majik.Core.Layers;
 
 namespace Majik.Core.CardText.Families;
 
 /// <summary>A permanent's fixed mana activation that makes it an artifact creature until cleanup.</summary>
-public sealed class ArtifactAnimationFamily : WholeLineFamily, IAbilitySourceWriter
+public sealed class ArtifactAnimationFamily() : FixedAnimationFamily(FamilyName, CardType.Artifact, "Majik-Gaming/majik#6240")
 {
     public const string FamilyName = "artifact-animation";
-    private const string Duration = " until end of turn.";
 
-    public ArtifactAnimationFamily() : base(FamilyName,
-        "CR 205.1b", "CR 400.7", "CR 602.2", "CR 611.2c", "CR 613.1d", "CR 613.1e", "CR 613.1f", "CR 613.4b", "CR 514.2") =>
+    internal static bool Candidate(string text) => IsCandidate(text, CardType.Artifact);
+
+    internal static ActivatedAbilityDef? ReadFrame(CardEntity? card, string line) =>
+        ReadFrame(card, line, CardType.Artifact);
+}
+
+/// <summary>The whole-line frame, citation and writer shared by fixed artifact and land animations.</summary>
+public abstract class FixedAnimationFamily : WholeLineFamily, IAbilitySourceWriter
+{
+    private readonly CardType _sourceType;
+
+    private protected FixedAnimationFamily(string name, CardType sourceType, string item) : base(name,
+        "CR 205.1b", "CR 400.7", "CR 602.2", "CR 611.2c", "CR 613.1d", "CR 613.1e", "CR 613.1f", "CR 613.4b", "CR 514.2")
+    {
+        _sourceType = sourceType;
         Info = Info with
         {
-            Item = "Majik-Gaming/majik#6240",
+            Item = item,
             Form = ProofForm.Scenarios,
             Exclusions = [new(Scenario.Replacement, "CR 611.1, 614.1: changing characteristics creates no event to replace.")],
         };
+    }
 
-    internal static bool Candidate(string text) => text.StartsWith('{')
-        && text.Contains(": " + AnimateArtifactEffectFamily.Subject, StringComparison.Ordinal);
+    internal static bool IsCandidate(string text, CardType sourceType) => text.StartsWith('{')
+        && text.Contains(sourceType == CardType.Land ? ": " + AnimateArtifactEffectFamily.LandSubject
+            : ": " + AnimateArtifactEffectFamily.Subject, StringComparison.Ordinal);
 
     // The binder has already isolated an unconditional paragraph of the face.
-    internal static ActivatedAbilityDef? ReadFrame(CardEntity? card, string line)
+    internal static ActivatedAbilityDef? ReadFrame(CardEntity? card, string line, CardType sourceType)
     {
-        if (!Candidate(line) || !line.EndsWith(Duration, StringComparison.Ordinal)
-            || (card is not null && !LineText.IsA(card, "Artifact")))
+        if (!IsCandidate(line, sourceType)
+            || !line.EndsWith(sourceType == CardType.Land ? AnimateArtifactEffectFamily.LandRetention + "." : " until end of turn.", StringComparison.Ordinal)
+            || (card is not null && !LineText.IsA(card, sourceType == CardType.Land ? "Land" : "Artifact")))
             return null;
 
         var grammar = Grammar.Engine.Start(card);
         var frame = grammar.Read<ActivatedAbilityDef>(NodeKind.Ability, new Phrase(line, card));
-        return frame is not null && Plain(frame) && grammar.Render(NodeKind.Ability, frame) == line ? frame : null;
+        return frame is not null && Plain(frame, sourceType) && grammar.Render(NodeKind.Ability, frame) == line ? frame : null;
     }
 
     protected override LineReading? ReadLine(string text, CardEntity? card)
     {
-        if (card is null || !Candidate(text)) return null;
+        if (card is null || !IsCandidate(text, _sourceType)) return null;
         var line = LineText.Bare(text);
-        return LineText.UnconditionalParagraph(card, line) is { Face: null } paragraph && ReadFrame(card, paragraph.Text) is not null
+        return LineText.UnconditionalParagraph(card, line) is { Face: null } paragraph && ReadFrame(card, paragraph.Text, _sourceType) is not null
             ? new LineReading(Name, paragraph.Text[..^1]) : null;
     }
 
@@ -53,24 +69,27 @@ public sealed class ArtifactAnimationFamily : WholeLineFamily, IAbilitySourceWri
     public override Seq<AbilityDef>? Define(LineReading reading) =>
         FrameOf(reading) is { } frame ? Seq.Of<AbilityDef>(frame) : null;
 
-    private static ActivatedAbilityDef? FrameOf(LineReading reading) =>
-        reading is { Family: FamilyName, Self: null, Rest: null } ? ReadFrame(null, reading.Parameters + ".") : null;
+    private ActivatedAbilityDef? FrameOf(LineReading reading) =>
+        reading is { Self: null, Rest: null } && reading.Family == Name ? ReadFrame(null, reading.Parameters + ".", _sourceType) : null;
 
-    private static bool Plain(ActivatedAbilityDef frame) => frame is
+    private static bool Plain(ActivatedAbilityDef frame, CardType sourceType) => frame is
         {
             Effect: EffectDef.AnimateSelf animation, Costs: [CostDef.Mana mana], Targets.Count: 0,
             FlavorWord: null, ActivatedFrom: null, Boast: false, MaxSpeed: false,
         }
         && frame.Timing == TimingDef.AnyTime && ManaCostFamily.IsFixedCost(mana.Cost)
-        && animation.ReplaceCreatureSubtypes == (animation.Subtypes.Count != 0);
+        && animation.ReplaceCreatureSubtypes == (animation.Subtypes.Count != 0)
+        && (sourceType == CardType.Land
+            ? animation.RetainedType == CardType.Land && animation.AddedTypes is [] or [CardType.Artifact]
+            : animation.RetainedType is null && animation.AddedTypes is [CardType.Artifact]);
 
     internal static string Render(ActivatedAbilityDef plain) => Grammar.Engine.Start().Render(NodeKind.Ability, plain);
 
     string? IAbilitySourceWriter.TryPrintAbility(AbilityDef ability) =>
-        ability is ActivatedAbilityDef frame && Plain(frame) && ReadFrame(null, Render(frame)) == frame ? Render(frame) : null;
+        ability is ActivatedAbilityDef frame && Plain(frame, _sourceType) && ReadFrame(null, Render(frame), _sourceType) == frame ? Render(frame) : null;
 
     AbilitySourceCall? IAbilitySourceWriter.TryWriteAbility(AbilityDef ability, string cardName) =>
-        ability is ActivatedAbilityDef frame && Plain(frame) && ReadFrame(null, Render(frame)) == frame
+        ability is ActivatedAbilityDef frame && Plain(frame, _sourceType) && ReadFrame(null, Render(frame), _sourceType) == frame
             ? Write(frame, null) : null;
 
     internal static AbilitySourceCall Write(ActivatedAbilityDef plain, string? rider)
@@ -80,7 +99,9 @@ public sealed class ArtifactAnimationFamily : WholeLineFamily, IAbilitySourceWri
         var effect = $"new EffectDef.AnimateSelf({DefinitionLiterals.Number(animation.Power)}, "
             + $"{DefinitionLiterals.Number(animation.Toughness)}, {WriteList(animation.Subtypes, type => $"CardSubtype.{type}")}, "
             + $"{WriteList(animation.Colors, color => $"ManaColor.{color}")}, {WriteList(animation.Keywords, DefinitionLiterals.Literal)}, "
-            + $"ReplaceCreatureSubtypes: {(animation.ReplaceCreatureSubtypes ? "true" : "false")})";
+            + $"{WriteList(animation.AddedTypes, type => $"CardType.{type}")}, "
+            + $"ReplaceCreatureSubtypes: {(animation.ReplaceCreatureSubtypes ? "true" : "false")}"
+            + (animation.RetainedType is { } retained ? $", RetainedType: CardType.{retained})" : ")");
         if (rider is not null) effect = $"new EffectDef.Sequence(Seq.Of<EffectDef>({effect}, {rider}))";
         var call = $"Activated(static c => c.Mana({DefinitionLiterals.Literal(mana.Cost)}), static _ => {{ }}, {effect})";
         return AbilitySourceCall.Needing(call, rider is null

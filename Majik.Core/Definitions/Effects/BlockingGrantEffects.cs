@@ -28,9 +28,11 @@ public abstract partial record EffectDef
         }
     }
 
-    /// <summary>CR 400.7, 611.2a and 613.1d–g. Animate the same object through cleanup.</summary>
+    /// <summary>CR 205.1b, 400.7, 611.2a and 613.1d–g. Animate the same object through cleanup.
+    /// RetainedType records an explicit retention sentence. The type change is additive, so it
+    /// preserves all existing card types, supertypes and noncreature subtypes.</summary>
     public sealed record AnimateSelf(int Power, int Toughness, Seq<CardSubtype> Subtypes, Seq<ManaColor> Colors,
-        Seq<string> Keywords, bool ReplaceCreatureSubtypes) : EffectDef
+        Seq<string> Keywords, Seq<CardType> AddedTypes, bool ReplaceCreatureSubtypes, CardType? RetainedType = null) : EffectDef
     {
         internal override ValueTask Resolve(EffectContext context)
         {
@@ -40,7 +42,7 @@ public abstract partial record EffectDef
 
             using var change = Fx.ChangeTogether(effects);
             effects.Register(TypeEffects.Animation(source, Subtypes, Keywords,
-                extraTypes: [CardType.Artifact], replaceCreatureSubtypes: ReplaceCreatureSubtypes));
+                extraTypes: AddedTypes, replaceCreatureSubtypes: ReplaceCreatureSubtypes));
             if (Colors.Count != 0)
                 effects.Register(ColorEffects.BecomesColors(source, Colors));
             effects.Register(PtEffects.AnimatedBasePt(source, Power, Toughness));

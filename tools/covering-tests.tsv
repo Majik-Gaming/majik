@@ -202,6 +202,13 @@ Majik.Core/Cards/**	Majik.Core.Api.Tests	class	DeckCardBehaviour.TransformedPerm
 Majik.Core/CardText/Families/AnimateArtifactEffectFamily.cs	Majik.Core.Tests	class	Rules.ProtectionQualityGuardTests	2.5	#6240: the protection vocabulary stays in its shared reader
 Majik.Core/Definitions/Effects/RestrictCombat.cs	Majik.Core.Tests	class	Layers.SimultaneousDurationGuardTests	9	#6240: group writes stay inside a duration checkpoint
 Majik.Core/Definitions/Effects/BlockingGrantEffects.cs	Majik.Core.Api.Tests	class	Families.FixedArtifactAnimationInAGameTests	3.031	#6240: fixed artifact animation construction and real games
+Majik.Core/Definitions/Effects/BlockingGrantEffects.cs	Majik.Core.Api.Tests	class	Families.FixedLandAnimationInAGameTests	4.411	#6326: fixed land animation construction, combat and cleanup
+Majik.Core/CardText/Families/LandAnimationFamily.cs	Majik.Core.Api.Tests	class	Families.FixedLandAnimationInAGameTests	4.411	#6326: whole land animation paragraphs, refusals and source
+Majik.Core/CardData/ManlandBinder.cs	Majik.Core.Api.Tests	class	Families.FixedLandAnimationInAGameTests	4.411	#6326: install the whole program once with the printed mana modes
+Majik.Core/CardData/ManlandBinder.cs	Majik.Core.Api.Tests	class	ManlandBinderPipelineTests	-	#6326: preserve the existing land binder routes
+Majik.Core/CardData/ManlandBinder.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.NextUntapStepInAGameTests	-	#6326: Frostwalk Bastion still freezes combat damage recipients
+Majik.Core.Api.Tests/Families/CombatRestrictionProof*.cs	Majik.Core.Api.Tests	class	Families.FamilyProofGuardTests	-	#6326: check the combat animation partitions and their mutations
+Majik.Core.Api.Tests/Families/LandAnimationProof.cs	Majik.Core.Api.Tests	class	Families.FamilyProofGuardTests	-	#6326: check the land animation proof and its mutations
 Majik.Core/CardText/**	Majik.Core.Tests	class	Definitions.DefinitionRecordsTests	0.476	#6141: definition makers and records
 Majik.Core/CardText/Families/**	Majik.Core.Api.Tests	class	Families.ReaderGuardTests	21.948	#5920: a family's reader against its proofs (21.9 s)
 Majik.Core/CardText/Families/**	Majik.Core.Tests	class	Multiplayer.DesignationWriterGuardTests	2.192	#6049: a family file matched a designation writer (2.2 s)
