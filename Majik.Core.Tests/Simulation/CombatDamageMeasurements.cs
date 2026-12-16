@@ -6,6 +6,7 @@ using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Combat;
 using Majik.Core.Domain.DomainEvents;
+using Majik.Core.Effects;
 using Majik.Core.Events;
 using Majik.Core.Game;
 using Majik.Core.Players.Agents;
@@ -184,6 +185,89 @@ public sealed class CombatDamageMeasurements(ITestOutputHelper output)
             for (var pass = 0; pass < passes; pass++) _ = new BlockBoard(army, blockers, effects, null);
             var allocated = GC.GetAllocatedBytesForCurrentThread() - bytes;
             return ((process.TotalProcessorTime - cpu).TotalMilliseconds, allocated);
+        }
+    }
+
+    /// <summary>CR 509.1c: a fresh block board's judge, with its maximum and default, then a check and a repair of
+    /// blocking with everything on the first attacker, and reading them again. The same test runs on main.</summary>
+    [Fact]
+    [Trait("Category", "Measurement")]
+    public void BlockRequirements_ReportSearchCost()
+    {
+        if (Environment.GetEnvironmentVariable("MAJIK_COMBAT_MEASURE") != "1") return;
+        using var process = Process.GetCurrentProcess();
+        foreach (var (name, attackerCount, blockerCount, lures, menaced, passes) in new[]
+        {
+            ("no requirements 8x8, two menace", 8, 8, 0, 2, 4_000),
+            ("no requirements 16x16", 16, 16, 0, 0, 2_000),
+            ("one lure 8x8", 8, 8, 1, 0, 4_000),
+            ("twenty lures 20x20, three menace", 20, 20, 20, 3, 500),
+            ("thirty lures 30x30, ten menace", 30, 30, 30, 10, 200),
+            ("ten menace lures of 30x30, one blocks each", 30, 30, -10, 10, 200),
+            ("24 creatures", 11, 13, 11, 8, 500),
+        })
+        {
+            using var game = new TestGame();
+            var effects = game.Services.Effects;
+            var attackers = Enumerable.Range(0, attackerCount)
+                .Select(i => (Permanent)game.Place(game.Alice, new Creature($"A{i}", "{1}", 2, 2))).ToArray();
+            var blockers = Enumerable.Range(0, blockerCount)
+                .Select(i => (Permanent)game.Place(game.Bob, new Creature($"B{i}", "{1}", 2, 2))).ToArray();
+            Func<Permanent, Permanent, bool>? taxed = null;
+            foreach (var attacker in attackers.Take(Math.Abs(lures)))
+                attacker.AddAbility(new KeywordAbility("MustBeBlockedByAllAble", attacker, game.Alice));
+            if (name == "24 creatures")
+            {
+                int[][] free = [[0, 1, 2], [0, 3, 4], [1, 5, 6]];
+                foreach (var attacker in attackers.Take(3))
+                    attacker.AddAbility(new KeywordAbility("CantBeBlockedExceptByMinBlockers", attacker, game.Alice, arg: 3));
+                foreach (var attacker in attackers.Skip(3))
+                    attacker.AddAbility(new KeywordAbility("Menace", attacker, game.Alice));
+                taxed = (b, a) => Array.IndexOf(attackers, a) is var at && Array.IndexOf(blockers, b) is var by
+                    && (at < 3 ? !free[at].Contains(by) : by is not (2 or 7));
+            }
+            else
+            {
+                foreach (var attacker in attackers.Take(menaced))
+                    attacker.AddAbility(new KeywordAbility("Menace", attacker, game.Alice));
+                if (lures < 0)
+                {
+                    effects.Register(RuleEffects.AdditionalBlocksThisTurn(blockers[0], 1));
+                    effects.Register(RuleEffects.BlockEachAttackerThisTurn(blockers[0]));
+                }
+            }
+            var everyone = new BlockPlan(blockers.Select(b => new BlockerDeclaration(b, attackers[0])).ToArray());
+            var lone = new BlockPlan([new(blockers[0], attackers[0])]);
+
+            var obeyed = 0;
+            void Judge()
+            {
+                var board = new BlockBoard(attackers, blockers, effects, taxed);
+                obeyed = board.Maximum;
+                _ = board.Check(everyone);
+                _ = board.Repair(lone);
+            }
+
+            for (var pass = 0; pass < passes / 4; pass++) Judge();
+            var samples = new (double CpuMs, long Bytes)[5];
+            for (var trial = 0; trial < samples.Length; trial++)
+            {
+                var cpu = process.TotalProcessorTime;
+                var bytes = GC.GetAllocatedBytesForCurrentThread();
+                for (var pass = 0; pass < passes; pass++) Judge();
+                samples[trial] = ((process.TotalProcessorTime - cpu).TotalMilliseconds / passes,
+                    (GC.GetAllocatedBytesForCurrentThread() - bytes) / passes);
+            }
+
+            var cached = new BlockBoard(attackers, blockers, effects, taxed);
+            _ = cached.Maximum;
+            var reread = GC.GetAllocatedBytesForCurrentThread();
+            for (var pass = 0; pass < passes; pass++) { _ = cached.Maximum; _ = cached.Default; }
+            reread = GC.GetAllocatedBytesForCurrentThread() - reread;
+
+            var ordered = samples.Select(s => s.CpuMs).Order().ToArray();
+            output.WriteLine(FormattableString.Invariant(
+                $"[COMBAT-MEASURE] search '{name}' obeyed={obeyed} cpuMs={ordered[2]:F4} range={ordered[0]:F4}..{ordered[4]:F4} bytes={samples.Min(s => s.Bytes)} rereadBytes={reread}"));
         }
     }
 

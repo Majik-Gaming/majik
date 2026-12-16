@@ -1,0 +1,5 @@
+card	line	proved by	text
+Siegebreaker Giant	hash	0dee8c33da7e48da	
+Siegebreaker Giant	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R}{R} Creature — Giant Warrior 6/3
+Siegebreaker Giant	1	family:combat-keyword(trample)	Trample
+Siegebreaker Giant	2	family:combat-restriction-this-turn(activated;{3}{R};target creature;can't block)	{3}{R}: Target creature can't block this turn.

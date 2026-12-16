@@ -226,6 +226,20 @@ public sealed class GeneratedDefinitionGuardTests
     }
 
     [Fact]
+    public void AWrongSacrificeNounOrFilterFailsThePrintedLineCheck()
+    {
+        const string printed = "{R}, Sacrifice an artifact: Target creature can't block this turn.";
+        var card = Generated(printed);
+        var wrong = Generated(printed.Replace("an artifact", "a creature", StringComparison.Ordinal));
+        var wrongFile = DefinitionSource.Write(card).Replace("\"an artifact\"", "\"a creature\"", StringComparison.Ordinal);
+
+        Check(printed, card.Definition, wrongFile, 1)
+            .Should().ContainSingle().Which.Should().StartWith("check 2").And.Contain("its file");
+        Check(printed, wrong.Definition, DefinitionSource.Write(card), 1)
+            .Should().Contain(p => p.StartsWith("check 5", StringComparison.Ordinal) && p.Contains("line 1"));
+    }
+
+    [Fact]
     public void AnEditedFile_FailsCheck2()
     {
         var card = Generated("Flying");

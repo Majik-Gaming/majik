@@ -1,0 +1,4 @@
+card	line	proved by	text
+Elvenking's Harper	hash	a052043c2165634b	
+Elvenking's Harper	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Creature — Elf Bard 2/2
+Elvenking's Harper	1	family:combat-restriction-this-turn(activated;{4}{U};target creature;can't be blocked)	{4}{U}: Target creature can't be blocked this turn.

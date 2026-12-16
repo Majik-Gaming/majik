@@ -1,0 +1,4 @@
+card	line	proved by	text
+Lambholt Harrier	hash	d61aea3727a1f4b3	
+Lambholt Harrier	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Creature — Wolf 2/2
+Lambholt Harrier	1	family:combat-restriction-this-turn(activated;{3}{R};target creature;can't block)	{3}{R}: Target creature can't block this turn.
