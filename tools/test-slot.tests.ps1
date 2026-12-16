@@ -2,9 +2,10 @@
 Tests of test-slot.ps1, with trivial child commands and a private slot folder
 (real test runs on the machine are neither blocked nor counted).
 
-  pwsh -NoProfile -File tools/test-slot.tests.ps1
+  tools/test-slot.sh --light -- pwsh -NoProfile -File tools/test-slot.tests.ps1
 
-Takes about two minutes. Windows only. Keep this file ASCII.
+Takes about six minutes. Windows only. It starts no testhost: run it with
+"tools/test-slot.sh --light". Keep this file ASCII.
 #>
 
 $ErrorActionPreference = 'Stop'
@@ -18,6 +19,12 @@ $env:MAJIK_TEST_SLOT_DIR = Join-Path $work 'slots'
 $env:MAJIK_TEST_SLOTS = $null
 $env:MAJIK_TEST_SLOT_HELD = $null
 $env:MAJIK_TEST_SLOT_LIMIT = $null
+$env:MAJIK_TEST_SLOTS_LIGHT = $null
+$env:MAJIK_TEST_SLOT_LIGHT_HELD = $null
+$env:MAJIK_TEST_SLOT_LIGHT_LIMIT = $null
+$env:MAJIK_TEST_SLOT_CLOCK = $null
+# Not "testhost": no real one is ever started, stopped or counted here.
+$env:MAJIK_TEST_SLOT_HOSTS = 'majik-fake-host'
 
 # Holds until told to let go (or 90 s, so a failed test leaves nothing behind).
 $holdScript = Join-Path $work 'hold.ps1'
@@ -83,6 +90,18 @@ function Start-Holder([string] $Name, [string[]] $Options = @(), [string] $Scrip
     return $process
 }
 
+# The same through test-slot.sh.
+function Start-BashHolder([string] $Name, [string[]] $Options = @()) {
+    $arguments = @($bashWrapper) + $Options +
+        @('--', $shell, '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', $holdScript, $work, $Name)
+    $process = Start-Process $gitBash -PassThru -NoNewWindow `
+        -ArgumentList ($arguments | ForEach-Object { '"' + $_.Replace('\', '/') + '"' }) `
+        -RedirectStandardError (Join-Path $work "$Name.err") -RedirectStandardOutput (Join-Path $work "$Name.out")
+    $null = $process.Handle
+    $started.Add($process)
+    return $process
+}
+
 function Test-Running([string] $Name) { Test-Path (Join-Path $work "$Name.started") }
 function Release([string] $Name) { Set-Content (Join-Path $work "$Name.release") x }
 function Get-Id([string] $File) { [int](Get-Content (Join-Path $work $File)) }
@@ -95,6 +114,9 @@ function Get-Waiting([string] $Name) {
     $path = Join-Path $work "$Name.err"
     if (Test-Path $path) { @(Get-Content $path | Where-Object { $_ -like 'test-slot: waiting*' }) } else { @() }
 }
+
+# <Git>\mingw64\libexec\git-core -> <Git>\bin\bash.exe (the bash on PATH may be WSL's)
+$gitBash = Join-Path ([IO.Path]::GetFullPath((Join-Path (& git --exec-path) '..\..\..'))) 'bin\bash.exe'
 
 try {
     $env:MAJIK_TEST_SLOTS = '2'   # the cases below are written for two slots, whatever the default
@@ -425,10 +447,236 @@ Start-Sleep -Seconds 1
     Assert ($got -ceq 'build P') "only for test: $got"
     $env:MAJIK_TEST_SLOT_DIR = Join-Path $work 'slots'
 
+    Write-Host 'Light runs are a class of their own (#6286)'
+    $env:MAJIK_TEST_SLOT_DIR = Join-Path $work 'classes'
+    $light = 1..4 | ForEach-Object { Start-Holder "l$_" @('--light') }
+    Assert (Wait-Until { @(1..4 | Where-Object { Test-Running "l$_" }).Count -eq 4 }) 'four light runs run by default'
+    $fifth = Start-Holder 'l5' @('-Light')
+    Assert (Wait-Until { (Get-Waiting 'l5').Count -gt 0 }) 'a fifth waits (-Light is the same option)'
+    $line = @(Get-Waiting 'l5')[0]
+    Assert ($line -match 'waiting for a light slot \(4 of 4 busy\)') "and says which class: $line"
+    $normal = 1..3 | ForEach-Object { Start-Holder "s$_" }
+    Assert (Wait-Until { @(1..3 | Where-Object { Test-Running "s$_" }).Count -eq 3 }) `
+        'with every light slot taken, three normal runs still start'
+    $more = Start-Holder 's4'
+    Assert ((Wait-Until { (Get-Waiting 's4').Count -gt 0 }) -and -not (Test-Running 's4')) 'and the normal limit is still 3'
+    $line = @(Get-Waiting 's4')[0]
+    Assert ($line -match 'waiting for a slot \(3 of 3 busy\)') "it says so: $line"
+    Assert (-not (Test-Running 'l5')) 'a free normal slot is not given to a light run, nor a light one to it'
+    & taskkill /T /F /PID $light[0].Id | Out-Null
+    Assert (Wait-Until { Test-Running 'l5' } 15) 'a killed light holder frees its slot'
+    Assert (-not (Test-Running 's4')) 'which the normal run does not get'
+    1..5 | ForEach-Object { Release "l$_" }
+    1..4 | ForEach-Object { Release "s$_" }
+    foreach ($process in @($light) + $fifth + @($normal) + $more) { $null = $process.WaitForExit(30000) }
+
+    Write-Host 'Both wrappers share both classes'
+    $env:MAJIK_TEST_SLOT_DIR = Join-Path $work 'both'
+    foreach ($class in @(@(), @('--light'))) {
+        $of = if ($class) { 'light' } else { 'normal' }
+        $options = $class + @('-Slots', '1')
+        $sh = Start-BashHolder "${of}1" $options
+        Assert (Wait-Until { Test-Running "${of}1" }) "${of}: a run of test-slot.sh runs"
+        $ps = Start-Holder "${of}2" $options
+        Assert ((Wait-Until { (Get-Waiting "${of}2").Count -gt 0 }) -and -not (Test-Running "${of}2")) "${of}: test-slot.ps1 waits for it"
+        Release "${of}1"
+        Assert (Wait-Until { Test-Running "${of}2" } 15) "${of}: and runs after it"
+        $sh2 = Start-BashHolder "${of}3" $options
+        Assert ((Wait-Until { (Get-Waiting "${of}3").Count -gt 0 }) -and -not (Test-Running "${of}3")) "${of}: test-slot.sh waits for test-slot.ps1"
+        Release "${of}2"
+        Assert (Wait-Until { Test-Running "${of}3" } 15) "${of}: and runs after it"
+        Release "${of}3"
+        foreach ($process in $sh, $ps, $sh2) { $null = $process.WaitForExit(30000) }
+    }
+
+    Write-Host 'A normal call inside a light run takes a normal slot'
+    $env:MAJIK_TEST_SLOT_DIR = Join-Path $work 'nest'
+    $loopScript = Join-Path $work 'loop.ps1'
+    # A mutation loop: each mutant's command goes through the wrapper.
+    # The wrapper's path goes in the environment: as an argument it would be taken
+    # for this process's own start of the wrapper.
+    Set-Content $loopScript @'
+param($Hold, $Dir)
+$Wrapper = $env:SLOT_TEST_WRAPPER
+"held=[$env:MAJIK_TEST_SLOT_HELD]" | Set-Content (Join-Path $Dir 'loop.env')
+& $Wrapper -Slots 1 -- $Hold $Dir mutant1
+Set-Content (Join-Path $Dir 'between.started') x
+while (-not (Test-Path (Join-Path $Dir 'between.release'))) { Start-Sleep -Milliseconds 100 }
+& $Wrapper -Slots 1 -- $Hold $Dir mutant2
+'@
+    $first = Start-Holder 'q' @('-Slots', '1')
+    Assert (Wait-Until { Test-Running 'q' }) 'the one normal slot is taken'
+    $arguments = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', "`"$wrapper`"", '--light', '-Slots', '1', '--',
+        "`"$loopScript`"", "`"$holdScript`"", "`"$work`"")
+    $env:SLOT_TEST_WRAPPER = $wrapper
+    $loop = Start-Process $shell -ArgumentList $arguments -PassThru -NoNewWindow `
+        -RedirectStandardError (Join-Path $work 'loop.err') -RedirectStandardOutput (Join-Path $work 'loop.out')
+    $null = $loop.Handle
+    $started.Add($loop)
+    Assert (Wait-Until { (Get-Waiting 'loop').Count -gt 0 }) 'the first mutant waits for it'
+    Assert (-not (Test-Running 'mutant1')) 'and does not run in the light slot'
+    Assert ((Get-Content (Join-Path $work 'loop.env')) -ceq 'held=[]') `
+        'a light run does not claim to hold a normal slot (an older wrapper inside it takes one too)'
+    Release 'q'
+    Assert (Wait-Until { Test-Running 'mutant1' } 15) 'it runs once the slot is free'
+    Release 'mutant1'
+    Assert (Wait-Until { Test-Running 'between' } 15) 'the loop goes on'
+    $other = Start-Holder 'r' @('-Slots', '1')
+    Assert (Wait-Until { Test-Running 'r' } 20) 'between mutants the loop holds no normal slot'
+    Release 'between'
+    Assert ((Wait-Until { (Get-Waiting 'loop').Count -gt 1 }) -and -not (Test-Running 'mutant2')) 'the next mutant waits its turn'
+    Release 'r'
+    Assert (Wait-Until { Test-Running 'mutant2' } 15) 'and runs'
+    Release 'mutant2'
+    Assert ($loop.WaitForExit(30000) -and $loop.ExitCode -eq 0) 'the loop ends with exit code 0'
+    $env:SLOT_TEST_WRAPPER = $null
+    foreach ($process in $first, $other) { $null = $process.WaitForExit(30000) }
+    foreach ($case in @(@('a light call inside a normal run', @(), '--light', 'slot-1.lock'),
+            @('a light call inside a light run', @('--light'), '--light', 'light-1.lock'))) {
+        $env:MAJIK_TEST_SLOT_DIR = Join-Path $work "in-$($case[3])"
+        $outer = @($case[1])
+        $null = & $shell -NoProfile -ExecutionPolicy Bypass -File $wrapper @outer -Slots 1 -Timeout 20s -- `
+            $shell -NoProfile -ExecutionPolicy Bypass -File $wrapper $case[2] -Slots 1 -- cmd /c exit 3 2>$null
+        $code = $LASTEXITCODE
+        $files = @(Get-ChildItem $env:MAJIK_TEST_SLOT_DIR).Name -join ' '
+        Assert ($code -eq 3 -and $files -ceq $case[3]) "$($case[0]) uses that slot: exit $code, $files"
+    }
+
+    Write-Host '--light is refused for a test run'
+    $env:MAJIK_TEST_SLOT_DIR = Join-Path $work 'refused'
+    foreach ($refused in @(
+            @('dotnet', 'test', 'P'), @('dotnet.exe', 'vstest', 'P.dll'), @('dotnet', '-d', 'test'),
+            @($stubDotnet, 'test'), @('dotnet', 'x/vstest.console.dll'), @('dotnet', 'build', 'P', '-t:Test'),
+            @('dotnet', 'msbuild', '/t:Build;VSTest'), @('vstest.console.exe', 'P.dll'), @('testhost', 'P.dll'),
+            @('bash', '-c', 'cd x && dotnet test P'), @('cmd', '/c', 'dotnet', 'test'), @('env', 'dotnet', 'vstest'),
+            @('pwsh', '-Command', 'dotnet test'))) {
+        $said = & $shell -NoProfile -ExecutionPolicy Bypass -File $wrapper --light -- @refused 2>&1
+        Assert ($LASTEXITCODE -eq 2 -and "$said" -match 'start no testhost') "$($refused -join ' '): exit $LASTEXITCODE"
+    }
+    Assert (-not (Test-Path $env:MAJIK_TEST_SLOT_DIR)) 'no slot is taken for any of them'
+    foreach ($allowed in @(@('build', 'P'), @('run', '--project', 'scripts/codemod', '--', '--self-test'), @('tool', 'test-report'))) {
+        $got = & $shell -NoProfile -ExecutionPolicy Bypass -File $wrapper --light -- $stubDotnet @allowed 2>$null
+        Assert ($LASTEXITCODE -eq 0 -and $got -ceq ($allowed -join ' ')) "dotnet $($allowed -join ' ') is allowed, with no hang options: $got"
+    }
+    $null = & $wrapper --light -- cmd /c exit 0 2>&1
+    Assert ($LASTEXITCODE -eq 0) 'and --light works from a PowerShell session'
+
+    Write-Host 'A light run that starts a testhost after all'
+    $env:MAJIK_TEST_SLOT_DIR = Join-Path $work 'sneaky'
+    $fake = Join-Path $work 'majik-fake-host.exe'
+    Copy-Item (Join-Path ([Environment]::SystemDirectory) 'PING.EXE') $fake
+    $sneaky = Join-Path $work 'sneaky.ps1'
+    Set-Content $sneaky @'
+param($Fake, $Dir, $Name, [int] $Seconds)
+$child = Start-Process $Fake -ArgumentList '-n', $Seconds, '127.0.0.1' -PassThru -WindowStyle Hidden
+Set-Content (Join-Path $Dir "$Name.host") $child.Id
+$child.WaitForExit()
+'@
+    $run = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', $sneaky, $fake, $work)
+    $said = & $shell -NoProfile -ExecutionPolicy Bypass -File $wrapper --light -Slots 1 -Timeout 60s -- $shell @run caught 30 2>&1
+    $code = $LASTEXITCODE
+    Assert ($code -eq 2 -and "$said" -match 'a testhost started in a --light run') "it is stopped with 2: exit $code, $said"
+    Assert (-not (Test-Alive (Get-Id 'caught.host'))) 'and its testhost is gone'
+    $null = & $wrapper --light -Slots 1 -Timeout 20s -- cmd /c exit 0 2>&1
+    Assert ($LASTEXITCODE -eq 0) 'the light slot is free again'
+    $said = & $shell -NoProfile -ExecutionPolicy Bypass -File $wrapper --light -Timeout 60s -- `
+        $shell -NoProfile -ExecutionPolicy Bypass -File $wrapper -Slots 1 -- $shell @run slotted 4 2>&1
+    Assert ($LASTEXITCODE -eq 0) "one started through a normal slot inside a light run is left alone: exit $LASTEXITCODE $said"
+    $said = & $shell -NoProfile -ExecutionPolicy Bypass -File $wrapper -Slots 1 -Timeout 60s -- $shell @run usual 3 2>&1
+    Assert ($LASTEXITCODE -eq 0) "and so is one in a normal run: exit $LASTEXITCODE $said"
+    $null = & $wrapper --light -Timeout 5s -- $shell -NoProfile -Command 'Start-Sleep 60' 2>&1
+    Assert ($LASTEXITCODE -eq 124) "a light run has a time limit too: exit $LASTEXITCODE"
+
+    Write-Host 'The first words of a command, with no paths'
+    $source = [Management.Automation.Language.Parser]::ParseFile($wrapper, [ref]$null, [ref]$null)
+    foreach ($function in $source.FindAll({ param($node) $node -is [Management.Automation.Language.FunctionDefinitionAst] -and
+                    $node.Name -in 'Format-Words', 'Format-OldCommand' }, $true)) {
+        . ([scriptblock]::Create($function.Extent.Text))
+    }
+    foreach ($case in @(
+            @(@('dotnet', 'test', 'Majik.Core.Tests', '--no-build', '--filter', 'A~b'), 'dotnet test Majik.Core.Tests --no-build'),
+            @(@('tools/pr-shepherd.tests.sh'), 'pr-shepherd.tests.sh'),
+            @(@('C:\Program Files\Git\bin\bash.exe', 'C:\Users\Some Body\repo\tools\test-slot.sh', '--guards-held'), 'bash.exe test-slot.sh --guards-held'),
+            @(@('pwsh', '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', '/home/somebody/x.ps1'), 'pwsh x.ps1'),
+            @(@('cmd', '/c', 'dir', 'C:\Users\somebody'), 'cmd /c dir <path>'),
+            @(@('tool', '-p:Out=D:\work\somebody', '--to=/home/somebody', '~/somebody'), 'tool <path> <path> <path>'),
+            @(@('bash', '-c', 'cd /home/somebody'), 'bash -c'),
+            @(@('bash', '-c', 'echo a; echo b'), 'bash -c'))) {
+        $got = Format-Words $case[0]
+        Assert ($got -ceq $case[1]) "'$got' is '$($case[1])'"
+    }
+    foreach ($case in @(
+            @('dotnet test Majik.Core.Tests/X.csproj --no-build', 'dotnet test X.csproj'),
+            @('bash tools/loop.sh 3', 'bash loop.sh'),
+            @('make -C /home/somebody', 'make -C'),
+            @('C:\Program Files\Git\bin\bash.exe C:\Users\Some Body\t.sh', 'bash.exe'),
+            @('tools/pr-refresh.tests.sh', 'pr-refresh.tests.sh'),
+            @('C:\Users\Some Body\thing', 'a command given by path'))) {
+        $got = Format-OldCommand $case[0]
+        Assert ($got -ceq $case[1]) "an older wrapper's '$($case[0])': '$got'"
+    }
+
+    Write-Host 'A run that goes on waiting says who holds the slots every five minutes (a fake clock)'
+    $env:MAJIK_TEST_SLOT_DIR = Join-Path $work 'clock'
+    [void][IO.Directory]::CreateDirectory($env:MAJIK_TEST_SLOT_DIR)
+    $env:MAJIK_TEST_SLOT_CLOCK = Join-Path $work 'now.txt'
+    $now = [DateTime]::UtcNow
+    function Set-Clock([int] $Seconds) { Set-Content $env:MAJIK_TEST_SLOT_CLOCK $now.AddSeconds($Seconds).Ticks }
+    Set-Clock 0
+    $held = @(
+        (Lock-Slot 1 @{ pid = 31; since = $now.AddMinutes(-2).Ticks; cwd = 'C:\Users\somebody\a'; limit = 7200
+                command = 'C:\Program Files\Git\bin\bash.exe C:\Users\somebody\a\loop.sh'; words = 'bash.exe loop.sh' }),
+        (Lock-Slot 2 @{ pid = 32; since = $now.Ticks; cwd = 'C:\Users\somebody\b'; limit = 7200
+                command = 'dotnet test C:\Users\somebody\b\P.csproj' }))
+    try {
+        $y = Start-Holder 'z' @('-Slots', '2')
+        Assert (Wait-Until { (Get-Waiting 'z').Count -gt 0 }) 'it says at once that it waits'
+        Set-Clock 299
+        Start-Sleep -Seconds 3
+        Assert (@(Get-Waiting 'z').Count -eq 1) 'and no more in the first five minutes'
+        foreach ($case in @(@(301, 2, 5), @(599, 2, 5), @(601, 3, 10), @(1900, 4, 31))) {
+            Set-Clock $case[0]
+            $null = Wait-Until { (Get-Waiting 'z').Count -ge $case[1] } 15
+            Start-Sleep -Seconds 2
+            $lines = @(Get-Waiting 'z')
+            Assert ($lines.Count -eq $case[1] -and ($lines.Count -eq 1 -or $lines[-1] -match "for $($case[2]) min \(2 of 2 busy\)")) `
+                "at $($case[0]) s: $($lines.Count) lines, the last: $($lines[-1])"
+        }
+        $line = @(Get-Waiting 'z')[1]
+        $at = $now.ToLocalTime().ToString('HH:mm:ss')
+        Assert ($line -match 'pid 31 since \d\d:\d\d:\d\d, 7 min ago \(bash\.exe loop\.sh\)') "start time, age and first words: $line"
+        Assert ($line -match "pid 32 since $at, 5 min ago \(dotnet test P\.csproj\)") 'for a holder from an older wrapper too'
+        $all = @(Get-Waiting 'z') -join "`n"
+        Assert ($all -notmatch 'somebody|Users|Program|\\|[A-Za-z]:/') 'no line holds a path or a name from one'
+    } finally {
+        $held | ForEach-Object { $_.Dispose() }
+        $env:MAJIK_TEST_SLOT_CLOCK = $null
+    }
+    Assert (Wait-Until { Test-Running 'z' } 15) 'it runs once a slot frees'
+    Release 'z'
+    $null = $y.WaitForExit(30000)
+
     Write-Host 'Git Bash'
-    # <Git>\mingw64\libexec\git-core -> <Git>\bin\bash.exe (the bash on PATH may be WSL's)
-    $gitBash = Join-Path ([IO.Path]::GetFullPath((Join-Path (& git --exec-path) '..\..\..'))) 'bin\bash.exe'
     if (Test-Path $gitBash) {
+        # A Linux CI job has no slots: the runner is its own machine.
+        $env:MAJIK_TEST_SLOT_DIR = Join-Path $work 'linux'
+        $os = $env:OSTYPE
+        $ci = $env:GITHUB_ACTIONS
+        $env:OSTYPE = 'linux-gnu'
+        $env:GITHUB_ACTIONS = 'true'
+        try {
+            $out = & $gitBash $bashWrapper --light -Timeout 5m -Slots:2 -- printf '<%s>' 'a b' '--' 2>&1
+            $code = $LASTEXITCODE
+            Assert ($code -eq 0 -and "$out" -ceq '<a b><-->' -and -not (Test-Path $env:MAJIK_TEST_SLOT_DIR)) `
+                "a --light command runs directly there: exit $code, $out"
+        } finally {
+            $env:OSTYPE = $os
+            $env:GITHUB_ACTIONS = $ci
+        }
+        $null = & $gitBash $bashWrapper --light --guards 2>&1
+        Assert ($LASTEXITCODE -eq 2) "--guards cannot be --light (got $LASTEXITCODE)"
+        $env:MAJIK_TEST_SLOT_DIR = Join-Path $work 'slots'
+
         $bashScript = Join-Path $work 'emit marker.sh'
         [IO.File]::WriteAllText($bashScript, 'printf "shell-marker<%s>\n" "$1"' + "`nexit 3`n")
         $out = & $wrapper -Timeout 20s -- $bashScript 'with space' 2>$null
@@ -561,7 +809,9 @@ Start-Sleep -Seconds 1
     foreach ($process in $started) {
         if (-not $process.HasExited) { & taskkill /T /F /PID $process.Id 2>$null | Out-Null }
     }
-    foreach ($name in 'a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'j', 'k', 'l', 'm', 'n', 'o', 'p', 't', 'u', 'v', 'w', 'x', 'y') { Release $name }
+    foreach ($name in @('a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'j', 'k', 'l', 'm', 'n', 'o', 'p', 'q', 'r', 't', 'u', 'v', 'w', 'x', 'y', 'z',
+            'mutant1', 'mutant2', 'between') + @(1..5 | ForEach-Object { "l$_"; "s$_" }) +
+            @(1..3 | ForEach-Object { "normal$_"; "light$_" })) { Release $name }
     foreach ($file in Get-ChildItem $work -Include *.grandchild, *.server -Recurse) {
         $left = Get-Process -Id ([int](Get-Content $file)) -ErrorAction SilentlyContinue
         # Started after the file was written: the id was reused, not ours.

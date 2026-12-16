@@ -1,6 +1,9 @@
 #!/usr/bin/env bash
 # Git Bash front end for test-slot.ps1; see that file.
 #   tools/test-slot.sh [-Slots N] [-Timeout <n>[s|m|h]] -- dotnet test <args>
+#   tools/test-slot.sh --light [-Timeout ...] -- tools/<name>.tests.sh
+# --light is for a run that starts no testhost: its own class of slots (#6286).
+# A mutation loop calls this once for each mutant, never once around the loop.
 #
 #   tools/test-slot.sh [-Slots N] [-Timeout ...] --guards [--no-build] [--project <Name>]... [--shard <name>] [dotnet args, e.g. -c Release]
 # CI runs it on every pull request head and merge queue entry (ci.yml, the
@@ -14,7 +17,8 @@
 # again between projects; the build is outside the slot. The whole sweep may
 # hold it for 60 minutes (#5795; -Timeout changes that). In a GitHub Actions
 # job on Linux there is no slot: the runner is its own machine and the slot
-# wrapper is Windows only, so the same projects and filter run directly.
+# wrapper is Windows only, so the same projects and filter run directly, and so
+# does a --light command.
 #
 # --project <Name> (repeatable) limits the sweep to those test projects.
 # --shard <name>, with --project, runs one shard of each of them (it must be
@@ -28,15 +32,32 @@ set -euo pipefail
 dir=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 
 guards=
+light=
 for argument in "$@"; do
     [[ $argument == -- ]] && break
     # --guards-held is this script calling itself inside the slot (below).
     [[ $argument == --guards || $argument == --guards-held ]] && guards=$argument
+    [[ ${argument,,} == --light || ${argument,,} == -light ]] && light=1
 done
+if [[ $guards && $light ]]; then
+    echo "test-slot: --guards runs dotnet test, so it cannot be --light" >&2
+    exit 2
+fi
 
 unslotted=
-[[ $guards && ${GITHUB_ACTIONS-} == true && $OSTYPE == linux* ]] && unslotted=1
-if [[ $unslotted ]]; then
+[[ ($guards || $light) && ${GITHUB_ACTIONS-} == true && $OSTYPE == linux* ]] && unslotted=1
+if [[ $unslotted && $light ]]; then
+    # The wrapper's own options go; what is left is the command.
+    while (($#)); do
+        case ${1,,} in
+            --light | -light | -slots:* | -timeout:*) shift ;;
+            -slots | -timeout) shift 2 ;;
+            --) shift; break ;;
+            *) break ;;
+        esac
+    done
+    exec "$@"
+elif [[ $unslotted ]]; then
     wrapper=(env) # "env -- <command>" just runs the command
 else
     # The calling shell as a Windows process id, so the run stops when that shell dies
