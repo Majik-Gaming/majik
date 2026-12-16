@@ -53,16 +53,36 @@ public sealed partial class ContinuousEffectsService
     }
 
     // CR 509.1b — the restrictions between an attacker and a blocker, kept apart so that the block legality check, which
-    // asks once for each pair of every offer, reads only them (and nothing at all when none is in play).
-    private List<ContinuousEffect>? _blockPairRules;
+    // asks once for each pair of every offer, reads only them (and nothing at all when none is in play). Each is kept with what
+    // the check needs of it, worked out once as it is registered: the rule, its data, and whether it can apply only to the
+    // creature it is anchored to (a printed or this-turn restriction of one creature), which the check tests first.
+    private readonly record struct PairRule(ContinuousEffect Effect, IDefinedEffect Data, RuleChange.ForbidsBlock Rule, bool OnItsAnchor);
+
+    private List<PairRule>? _blockPairRules;
 
     private void NoteBlockPairRule(ContinuousEffect effect)
     {
-        if (effect.Layer == Layer.Rules && DefinedEffects.RuleOf(effect) is RuleChange.ForbidsBlock)
-            (_blockPairRules ??= []).Add(effect);
+        if (effect.Layer != Layer.Rules || effect is not IDefinedEffect data
+            || DefinedEffects.RuleOf(effect) is not RuleChange.ForbidsBlock rule) return;
+        var onItsAnchor = data.Anchor is not null && effect switch
+        {
+            DefinedStaticEffect { Rule.UsesSelector: true } printed => printed.Def.Affects is Targeting.SourceSelector,
+            DefinedEffect { Rule: { Which: null } } created => created.Anchor is not null,
+            _ => false,
+        };
+        (_blockPairRules ??= []).Add(new(effect, data, rule, onItsAnchor));
     }
 
-    private void ForgetBlockPairRule(ContinuousEffect effect) => _blockPairRules?.Remove(effect);
+    private void ForgetBlockPairRule(ContinuousEffect effect)
+    {
+        if (_blockPairRules is not { } rules) return;
+        for (var i = 0; i < rules.Count; i++)
+            if (ReferenceEquals(rules[i].Effect, effect))
+            {
+                rules.RemoveAt(i);
+                return;
+            }
+    }
     private GrantMutation _grantInputs = GrantMutation.All;
     private HashSet<Permanent>? _desiredBearers;
 
@@ -729,6 +749,18 @@ public sealed partial class ContinuousEffectsService
     private KeywordSet KeywordsForRead(Permanent permanent) =>
         _cache.TryGetValue(permanent, out var cached) && cached.gen == _generation
             ? cached.chars.Keywords : Compute(permanent).Keywords;
+
+    // CR 509.1b, 613.4 — what a declaration reads of an object is its layer result as it is now, the one the cache holds for
+    // this generation (every change to the layers advances it), not a pass worked out again for each pair of an offer. A read
+    // with no fresh result computes and keeps one.
+    private PermanentCharacteristics Settled(Permanent permanent) =>
+        _cache.TryGetValue(permanent, out var cached) && cached.gen == _generation ? cached.chars : Compute(permanent);
+
+    internal bool HasSettledColor(Permanent permanent, Majik.Core.ValueObjects.ManaColor color) =>
+        Settled(permanent).Colors.Contains(color);
+
+    internal bool HasSettledSupertype(Permanent permanent, Majik.Core.Cards.Types.CardSupertype supertype) =>
+        Settled(permanent).Supertypes.Contains(supertype);
 
     private enum PassKind { Full, Keywords, Colors, Types, Names }
 
@@ -1652,30 +1684,27 @@ public sealed partial class ContinuousEffectsService
         return count;
     }
 
-    private const string AttackerRefusal = "a restriction says the attacker can't be blocked by this creature (CR 509.1b)";
-    private const string BlockerRefusal = "a restriction says the blocker can't block this creature (CR 509.1b)";
-
     /// <summary>
-    /// CR 509.1b — whether a restriction between the two creatures forbids <paramref name="blocker"/> from blocking
-    /// <paramref name="attacker"/>: the words of the first live <see cref="RuleChange.ForbidsBlock"/> that does, or null
-    /// when none does. The rule's selector picks the affected creature (the attacker or the blocker); its filter is read
-    /// against the creature on the other side as both are now (CR 613.4), with the rule's source as its source. Restrictions
-    /// intersect: any one that forbids the pair forbids it (CR 509.1b). It is asked as blockers are declared and never again
-    /// (CR 509.1h): a creature already blocking stays blocking.
+    /// CR 509.1b — the restriction between the two creatures that forbids <paramref name="blocker"/> from blocking
+    /// <paramref name="attacker"/>, or null when none does. The rule's selector picks the affected creature (the attacker or
+    /// the blocker); its filter is read against the creature on the other side as both are now (CR 613.4), with the rule's
+    /// source as its source. Restrictions intersect: any one that forbids the pair forbids it. It is asked as blockers are
+    /// declared and never again (CR 509.1h): a creature already blocking stays blocking. It builds no text: the refusal is
+    /// worded by <see cref="Combat.BlockRefusal.Describe"/> when it is reported.
     /// </summary>
-    internal string? ForbiddenBlock(Permanent attacker, Permanent blocker)
+    internal ContinuousEffect? ForbiddenBlock(Permanent attacker, Permanent blocker)
     {
         if (_blockPairRules is not { Count: > 0 } rules) return null;
         for (var i = 0; i < rules.Count; i++)
         {
-            var effect = rules[i];
-            if (effect is not IDefinedEffect data || DefinedEffects.RuleOf(effect) is not RuleChange.ForbidsBlock rule
-                || !effect.IsLive()) continue;
+            var (effect, data, rule, onItsAnchor) = rules[i];
             var (affected, other) = rule.Affected == BlockSide.Attacker ? (attacker, blocker) : (blocker, attacker);
-            if (!effect.AppliesTo(affected)
-                || !LiveDefinition.Matches(rule.Other, new LiveScope(data.Anchor, data.You, this), other)) continue;
-            // Constant text: every refused pair of an offer asks, and a reason built for each would allocate for each.
-            return rule.Affected == BlockSide.Attacker ? AttackerRefusal : BlockerRefusal;
+            // Whose rule it is comes first: a rule of another creature is passed over before its ability is checked
+            // (IsLive reads the creature's abilities) or the other creature's characteristics are read.
+            if (onItsAnchor && !ReferenceEquals(data.Anchor, affected)) continue;
+            if (!effect.AppliesTo(affected) || !effect.IsLive()
+                || !LiveDefinition.Matches(rule.Other, new LiveScope(data.Anchor, data.You, this) { AtDeclaration = true }, other)) continue;
+            return effect;
         }
         return null;
     }

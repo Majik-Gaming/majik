@@ -18,7 +18,7 @@ internal sealed class BlockLegalityMemo
         var key = (blocker.InstanceId, attacker.InstanceId);
         if (!_memo.TryGetValue(key, out var ok))
         {
-            ok = Majik.Core.Combat.BlockLegality.CanBlock(blocker, attacker, out _);
+            ok = Majik.Core.Combat.BlockLegality.CanBlock(blocker, attacker, null);
             _memo[key] = ok;
         }
         return ok;

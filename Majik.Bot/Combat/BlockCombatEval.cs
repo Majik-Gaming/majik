@@ -56,7 +56,7 @@ internal static class BlockCombatEval
         {
             foreach (var blocker in eligibleBlockers)
             {
-                if (!BlockLegality.CanBlock(blocker, attacker, out _, request?.Effects)) continue;
+                if (!BlockLegality.CanBlock(blocker, attacker, request?.Effects)) continue;
                 Add(new BlockPlan([new(blocker, attacker)]));
                 if (++attempts == limit) goto done;
             }
@@ -67,11 +67,11 @@ internal static class BlockCombatEval
             for (var i = 0; i < eligibleBlockers.Count; i++)
             {
                 var first = eligibleBlockers[i];
-                if (!BlockLegality.CanBlock(first, attacker, out _, request?.Effects)) continue;
+                if (!BlockLegality.CanBlock(first, attacker, request?.Effects)) continue;
                 for (var j = i + 1; j < eligibleBlockers.Count; j++)
                 {
                     var second = eligibleBlockers[j];
-                    if (!BlockLegality.CanBlock(second, attacker, out _, request?.Effects)) continue;
+                    if (!BlockLegality.CanBlock(second, attacker, request?.Effects)) continue;
                     Add(new BlockPlan([new(first, attacker), new(second, attacker)]));
                     if (++attempts == limit) goto done;
                 }

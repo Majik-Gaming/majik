@@ -49,6 +49,16 @@ public sealed class BlockingPairProof : WholeLineProof<BlockingPairFamily>
         new("Probe Horror", "{1}{B}{R}", 3, 2, "BR", Subtype: "Glimmer"),
         new("Probe Guard", "{W}{U}", 2, 2, "WU", Artifact: true, Subtype: "Saproling"),
         new("Probe Token", "{1}{G}", 2, 2, "G", Token: true, Subtype: "Bear"),
+        // A property in each of these is apart from the ones that go with it above (the only Human is no longer the only
+        // legendary creature, the only defender the only Wall, the only Dinosaur the only creature of power five), so
+        // a reading turned into the one it is printed beside is answered differently.
+        new("Probe Villager", "{1}{W}", 2, 1, "W", Subtype: "Human"),
+        new("Probe Legend", "{2}{G}{G}", 3, 3, "G", Legendary: true, Subtype: "Elf"),
+        new("Probe Raptor", "{2}{R}", 2, 2, "R", Subtype: "Dinosaur"),
+        new("Probe Titan", "{5}", 5, 5, Artifact: false, Subtype: "Giant"),
+        new("Probe Sentinel", "{2}", 1, 3, "", Subtype: "Bear", Keyword: "Defender"),
+        new("Probe Barrier", "{1}", 1, 4, "", Subtype: "Wall"),
+        new("Probe Wisp", "{W}", 0, 1, "W", Subtype: "Spirit"),
     ];
 
     private static readonly string[] Kinds = ["by", "except", "block", "both"];
@@ -100,14 +110,26 @@ public sealed class BlockingPairProof : WholeLineProof<BlockingPairFamily>
     protected override IEnumerable<LineReading> ParameterMutations(LineReading node)
     {
         var original = Answers(node.Parameters, HostPower);
-        return Candidates(node.Parameters)
-            .Where(parameters => parameters != node.Parameters)
-            .Where(parameters => !Answers(parameters, HostPower).SequenceEqual(original))
-            .Select(parameters => node with { Parameters = parameters })
-            .Where(mutant => Family.TryRender(mutant) is { } line && mutant.Equals(Family.Read(Host(mutant), line)));
+        foreach (var parameters in Candidates(node.Parameters).Where(parameters => parameters != node.Parameters).Distinct())
+        {
+            var mutant = node with { Parameters = parameters };
+            // A mutant that is not a line the family reads and prints back is no rule a card could print.
+            if (Family.TryRender(mutant) is not { } line || !mutant.Equals(Family.Read(Host(mutant), line))) continue;
+            // A mutant the probes answer as they answer the original would survive. Unless it is the same rule written another
+            // way (no mutant at all), it is a fault of the probes, never skipped: a probe is to be added that tells the two apart.
+            if (Answers(parameters, HostPower).SequenceEqual(original))
+            {
+                if (SameRule(parameters, node.Parameters, universe.Value)) continue;
+                throw new InvalidOperationException(
+                    $"The probes answer \"{parameters}\" as they answer \"{node.Parameters}\": no probe tells the two readings apart.");
+            }
+            yield return mutant;
+        }
     }
 
-    private static IEnumerable<string> Candidates(string parameters)
+    /// <summary>The readings that can be taken for this one: its parameters with each other kind, each other group of
+    /// the printed pool and of the neighbours (the near misses of a group), and a step of a threshold.</summary>
+    private IEnumerable<string> Candidates(string parameters)
     {
         if (parameters is "lower" or "higher")
         {
@@ -120,7 +142,7 @@ public sealed class BlockingPairProof : WholeLineProof<BlockingPairFamily>
         var kind = parameters[..split];
         var phrase = parameters[(split + 1)..];
         foreach (var other in Kinds) yield return $"{other};{phrase}";
-        foreach (var near in Neighbours) yield return $"{kind};{near}";
+        foreach (var near in Neighbours.Concat(PoolPhrases())) yield return $"{kind};{near}";
         if (PowerTest.Match(phrase) is { Success: true } power)
         {
             var n = int.Parse(power.Groups[2].Value, CultureInfo.InvariantCulture);
@@ -131,6 +153,26 @@ public sealed class BlockingPairProof : WholeLineProof<BlockingPairFamily>
             yield return $"{kind};{prefix}creatures with power {n} or {flipped}";
         }
     }
+
+    /// <summary>Whether the reading is a line the family reads and prints back: a mutant of it is a rule a card could print.</summary>
+    internal bool IsAReading(string parameters)
+    {
+        var reading = new LineReading(BlockingPairFamily.FamilyName, parameters, Self: "This creature");
+        return Family.TryRender(reading) is { } line && reading.Equals(Family.Read(Host(reading), line));
+    }
+
+    /// <summary>Every group the pool prints in a pair rule, as the words say it.</summary>
+    internal IEnumerable<string> PoolPhrases() =>
+        PoolReadings.Select(reading => reading.Parameters).Where(parameters => parameters.Contains(';'))
+            .Select(parameters => parameters[(parameters.IndexOf(';') + 1)..]).Distinct(StringComparer.Ordinal);
+
+    /// <summary>Every reading the proof can be asked to tell from another: each printed one, each kind of each printed group and
+    /// of each neighbour, and the two source-relative ones.</summary>
+    internal IEnumerable<string> EveryReading() =>
+        Kinds.SelectMany(kind => PoolPhrases().Concat(Neighbours).Select(phrase => $"{kind};{phrase}"))
+            .Concat(PoolReadings.Select(reading => reading.Parameters))
+            .Concat(PoolReadings.SelectMany(reading => Candidates(reading.Parameters)))
+            .Concat(["lower", "higher"]).Distinct(StringComparer.Ordinal);
 
     /// <summary>What a probe is answered, worked out from the words of the reading alone: whether the probe may block the
     /// creature, and whether the creature may block the probe.</summary>
@@ -153,13 +195,37 @@ public sealed class BlockingPairProof : WholeLineProof<BlockingPairFamily>
         };
     }
 
+    private static readonly Lazy<PairProbe[]> universe = new(() => [.. Universe()]);
+
+    /// <summary>Every creature, in the properties a printed group reads, that a rule could be asked about: a power from 0 to 6, no
+    /// color, each one, and two, an artifact or not, legendary or not, a token or not, each subtype of the groups and none, each
+    /// keyword of the groups and none.</summary>
+    internal static IEnumerable<PairProbe> Universe()
+    {
+        string[] colors = ["", "W", "U", "B", "R", "G", "WU", "BR"];
+        var subtypes = new[] { "" }.Concat(Plurals.Values).Concat(["Giant", "Bear", "Elf"]).Distinct().ToArray();
+        string[] keywords = ["", "Flying", "Reach", "Defender", "Horsemanship"];
+        for (var power = 0; power <= 6; power++)
+            foreach (var color in colors)
+                foreach (var artifact in new[] { false, true })
+                    foreach (var legendary in new[] { false, true })
+                        foreach (var token in new[] { false, true })
+                            foreach (var subtype in subtypes)
+                                foreach (var keyword in keywords)
+                                    yield return new PairProbe("u", "{1}", power, 1, color, artifact, legendary, token, subtype, keyword);
+    }
+
+    /// <summary>Whether two readings answer every creature alike: the same rule, written two ways.</summary>
+    internal static bool SameRule(string one, string other, IReadOnlyList<PairProbe> universe) =>
+        universe.All(creature => Expected(one, HostPower, creature) == Expected(other, HostPower, creature));
+
     internal static string[] Answers(string parameters, int sourcePower) =>
         [.. Probes.Select(probe => Line(probe, Expected(parameters, sourcePower, probe)))];
 
     private static string Line(PairProbe probe, (bool ProbeMayBlockIt, bool ItMayBlockProbe) answer) =>
         $"{probe.Name}: blocks it {answer.ProbeMayBlockIt}, blocked by it {answer.ItMayBlockProbe}";
 
-    private static bool Matches(string phrase, PairProbe probe, int sourcePower)
+    internal static bool Matches(string phrase, PairProbe probe, int sourcePower)
     {
         if (phrase.Contains(" and/or ", StringComparison.Ordinal))
             return phrase.Split(" and/or ").Any(part => Matches(part, probe, sourcePower));
@@ -291,6 +357,83 @@ public sealed class BlockingPairProofTests(ITestOutputHelper output)
         foreach (var kind in new[] { "by;", "except;", "block;", "both;" })
             Assert.Contains(hits, hit => hit.Reading!.Parameters.StartsWith(kind, StringComparison.Ordinal));
         Assert.DoesNotContain(hits, hit => hit.Card.Faces.Count > 0);
+    }
+
+    // The audit of the kit: every changed reading is killed by the games, those that the pool prints beside each other included
+    // (the reading "creatures with defender" taken for "Walls", the Humans for the legendary creatures).
+    [Fact]
+    public async Task TheAuditKillsEveryChangedReadingAndOmittedLine()
+    {
+        var proof = new BlockingPairProof();
+        foreach (var (printed, taken) in new[]
+        {
+            ("except;creatures with defender", "except;Walls"), ("except;Walls", "except;creatures with defender"),
+            ("by;Humans", "by;legendary creatures"), ("by;legendary creatures", "by;Humans"),
+            ("by;Dinosaurs", "by;creatures with greater power"),
+        })
+        {
+            var reading = proof.PoolReadings.FirstOrDefault(r => r.Parameters == printed);
+            if (reading is null) continue;
+            Assert.Contains(proof.Mutations(reading), mutant => mutant.Parameters == taken);
+        }
+        var family = FamilyRegistry.Audited.Single(f => f.Id == FamilyId);
+        Assert.Empty(await FamilyAudit.Mutations([family]));
+        Assert.Empty(await FamilyAudit.LineRemovals([family]));
+    }
+
+    // CR 509.1b: the proof is worth what its probes can tell apart. Any reading could be taken for any other by a faulty
+    // build (a group widened, narrowed, turned round, or read as the one that goes with it in the pool), so two readings that are
+    // answered alike must be the same rule written two ways ("by power 3 or greater", "except by power 2 or less"). A pair that
+    // is answered alike and is not the same rule would survive as a mutant: changing "creatures with defender" to "Walls" did
+    // while the only defender was the only Wall.
+    [Fact]
+    public void NoTwoReadingsAreAnsweredAlikeUnlessTheyAreTheSameRule()
+    {
+        var proof = new BlockingPairProof();
+        var readings = proof.EveryReading().Where(proof.IsAReading).ToArray();
+        Assert.True(readings.Length > 100, $"{readings.Length} readings");
+        var universe = BlockingPairProof.Universe().ToArray();
+        var clashes = new List<string>();
+        foreach (var group in readings.GroupBy(r => string.Join('|', BlockingPairProof.Answers(r, BlockingPairProof.HostPower))))
+            foreach (var one in group)
+                foreach (var other in group)
+                    if (string.CompareOrdinal(one, other) < 0 && !BlockingPairProof.SameRule(one, other, universe))
+                        clashes.Add($"{one}  vs  {other}");
+        Assert.True(clashes.Count == 0, "Answered alike by every probe, though they are not the same rule:\n" + string.Join('\n', clashes));
+    }
+
+    [Fact]
+    public void TheRuleOfTwoReadingsIsToldApartOnEveryCreatureThereCouldBe()
+    {
+        var universe = BlockingPairProof.Universe().ToArray();
+        Assert.True(universe.Length > 10_000, $"{universe.Length} creatures");
+        Assert.True(BlockingPairProof.SameRule("by;creatures with power 3 or greater", "except;creatures with power 2 or less", universe));
+        Assert.False(BlockingPairProof.SameRule("except;creatures with defender", "except;Walls", universe));
+        Assert.False(BlockingPairProof.SameRule("by;Humans", "by;legendary creatures", universe));
+        Assert.False(BlockingPairProof.SameRule("by;creatures with defender", "by;creatures with power 0 or less", universe));
+    }
+
+    // Matching and near-miss coverage from the words alone: each printed group is matched by a probe and missed by another, and a
+    // threshold has a probe on it and a probe on each side.
+    [Fact]
+    public void EveryPrintedGroupIsMatchedBySomeProbeAndMissedByAnother()
+    {
+        var proof = new BlockingPairProof();
+        foreach (var phrase in proof.PoolPhrases().Concat(["creatures with greater power"]))
+        {
+            var matched = BlockingPairProof.Probes.Count(p => BlockingPairProof.Matches(phrase, p, BlockingPairProof.HostPower));
+            Assert.True(matched > 0 && matched < BlockingPairProof.Probes.Length, $"\"{phrase}\" matches {matched} of {BlockingPairProof.Probes.Length} probes");
+            if (Regex.Match(phrase, @"power (\d+) or (less|greater)$") is { Success: true } power)
+            {
+                var n = int.Parse(power.Groups[1].Value, CultureInfo.InvariantCulture);
+                foreach (var power3 in new[] { n - 1, n, n + 1 })
+                    Assert.Contains(BlockingPairProof.Probes, p => p.Power == power3);
+            }
+        }
+        // "creatures with greater power" is read against the host's power of four: a probe equal to it, one above and one below.
+        Assert.Contains(BlockingPairProof.Probes, p => p.Power == BlockingPairProof.HostPower);
+        Assert.Contains(BlockingPairProof.Probes, p => p.Power == BlockingPairProof.HostPower + 1);
+        Assert.Contains(BlockingPairProof.Probes, p => p.Power == BlockingPairProof.HostPower - 1);
     }
 
     [Theory]
