@@ -1,0 +1,5 @@
+card	line	proved by	text
+Intrepid Provisioner	hash	abe1a9e26b2d343b	
+Intrepid Provisioner	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G} Creature — Human Scout 3/3
+Intrepid Provisioner	1	family:combat-keyword(trample)	Trample
+Intrepid Provisioner	2	family:triggered(enters;When ~ enters^ another target Human you control gets +2/+2 until end of turn.)	When this creature enters, another target Human you control gets +2/+2 until end of turn.

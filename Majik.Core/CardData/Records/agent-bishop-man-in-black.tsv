@@ -1,0 +1,4 @@
+card	line	proved by	text
+Agent Bishop, Man in Black	hash	15661d7754ee1778	
+Agent Bishop, Man in Black	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Legendary Creature — Human Soldier 1/2
+Agent Bishop, Man in Black	1	family:triggered(your-step;At the beginning of combat on your turn^ put a +1/+1 counter on each of up to two target creatures.)	At the beginning of combat on your turn, put a +1/+1 counter on each of up to two target creatures.

@@ -1,0 +1,6 @@
+card	line	proved by	text
+Glacier Godmaw	hash	52388ab4711e5c7e	
+Glacier Godmaw	0	-	{5}{G}{G} Creature — Leviathan 6/6
+Glacier Godmaw	1	family:combat-keyword(trample)	Trample
+Glacier Godmaw	2	-	When this creature enters, create a Lander token.
+Glacier Godmaw	3	family:triggered(land-enters;Landfall — Whenever a land you control enters^ creatures you control get +1/+1 and gain vigilance and haste until end of turn.)	Landfall — Whenever a land you control enters, creatures you control get +1/+1 and gain vigilance and haste until end of turn.

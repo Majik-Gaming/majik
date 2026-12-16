@@ -1,0 +1,4 @@
+card	line	proved by	text
+Fledgling Griffin	hash	d188fb7d00b281cc	
+Fledgling Griffin	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Creature — Griffin 2/2
+Fledgling Griffin	1	family:triggered(land-enters;Landfall — Whenever a land you control enters^ ~ gains flying until end of turn.)	Landfall — Whenever a land you control enters, this creature gains flying until end of turn.

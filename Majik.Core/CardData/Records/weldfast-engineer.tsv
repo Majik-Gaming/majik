@@ -1,0 +1,4 @@
+card	line	proved by	text
+Weldfast Engineer	hash	194056497e0c4b9e	
+Weldfast Engineer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B}{R} Creature — Human Artificer 3/3
+Weldfast Engineer	1	family:triggered(your-step;At the beginning of combat on your turn^ target artifact creature you control gets +2/+0 until end of turn.)	At the beginning of combat on your turn, target artifact creature you control gets +2/+0 until end of turn.

@@ -179,6 +179,9 @@ internal sealed class SimRebinder
         // CR 401.2 — the list a player was dealt: ids and printed values, written
         // once as it is built. A copy of the game has the same list.
         typeof(Majik.Core.Cards.DealtDeck),
+        // A zone and a filter of values, read off a definition's target spec (#6296): a firing rebuilt from its
+        // frame holds the same one.
+        typeof(Majik.Core.Targeting.ZoneSelector),
     ];
 
     /// <summary>The treatment of <paramref name="t"/> (cached).</summary>

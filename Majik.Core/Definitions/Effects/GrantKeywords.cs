@@ -1,5 +1,6 @@
 using Majik.Core.Effects;
 using Majik.Core.Layers;
+using Majik.Core.CardText;
 
 namespace Majik.Core.Definitions;
 
@@ -27,6 +28,15 @@ public abstract partial record EffectDef
         public Seq<AbilityDef.Keyword> Keywords { get; }
 
         public DurationDef Duration { get; }
+
+        internal override string? SelfWords => Who.SelfWords ?? (Duration as DurationDef.Conditional)?.SourceWords;
+
+        internal override string? SourceIn(DefinitionSourceWriter writer) =>
+            writer.Duration(Duration) is { } lasts && Who.SourceIn(writer) is { } who
+                ? writer.Using("Majik.Core.Layers", $"new EffectDef.GrantKeywords({who}, Seq.Of("
+                    + string.Join(", ", Keywords.Select(k => $"new AbilityDef.Keyword({DefinitionLiterals.Literal(k.Name)})"))
+                    + $"), {lasts})")
+                : null;
 
         internal override IEnumerable<LinkDef> Links => Who.Links;
 

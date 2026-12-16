@@ -1,0 +1,4 @@
+card	line	proved by	text
+Angelheart Protector	hash	3d499c5f7557501e	
+Angelheart Protector	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Creature — Human Cleric 3/2
+Angelheart Protector	1	family:triggered(enters;When ~ enters^ target creature you control gains indestructible until end of turn.)	When this creature enters, target creature you control gains indestructible until end of turn.

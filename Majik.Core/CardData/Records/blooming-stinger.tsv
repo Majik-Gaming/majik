@@ -1,0 +1,5 @@
+card	line	proved by	text
+Blooming Stinger	hash	6536d0fbdb909f3d	
+Blooming Stinger	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Creature — Plant Scorpion 2/2
+Blooming Stinger	1	family:combat-keyword(deathtouch)	Deathtouch
+Blooming Stinger	2	family:triggered(enters;When ~ enters^ another target creature you control gains deathtouch until end of turn.)	When this creature enters, another target creature you control gains deathtouch until end of turn.

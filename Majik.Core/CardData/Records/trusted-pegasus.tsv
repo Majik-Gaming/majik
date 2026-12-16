@@ -1,0 +1,5 @@
+card	line	proved by	text
+Trusted Pegasus	hash	808434f9af08f868	
+Trusted Pegasus	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Creature — Pegasus 2/2
+Trusted Pegasus	1	family:combat-keyword(flying)	Flying
+Trusted Pegasus	2	family:triggered(attacks;Whenever ~ attacks^ target attacking creature without flying gains flying until end of turn.)	Whenever this creature attacks, target attacking creature without flying gains flying until end of turn.

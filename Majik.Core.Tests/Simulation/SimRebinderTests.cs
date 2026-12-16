@@ -8,6 +8,7 @@ using Majik.Core.Game;
 using Majik.Core.Players;
 using Majik.Core.Rules;
 using Majik.Core.Simulation;
+using Majik.Core.Targeting;
 using Xunit;
 using Majik.TestSupport;
 
@@ -235,6 +236,11 @@ public sealed class SimRebinderTests
             // CR 401.2: the dealt list. Its array and index are filled in its
             // constructor and hand out only values; the graph tests walk them.
             if (t == typeof(Majik.Core.Cards.DealtDeck) && AllReadonly(t)) continue;
+            // #6296. A readonly field can still hold a live player, card, collection or closure.
+            // Check the entire closed filter tree, including any future branches.
+            if (t == typeof(ZoneSelector) && IsSelectorData(t)
+                && typeof(ObjectFilter).Assembly.GetTypes().Where(f => f.IsSubclassOf(typeof(ObjectFilter))).All(IsSelectorData))
+                continue;
             wrong.Add(t.FullName!);
         }
         wrong.Should().BeEmpty("a type shared by every copy as immutable must be immutable (#4148)");
@@ -253,6 +259,13 @@ public sealed class SimRebinderTests
             Assert.True(room.Resolve.Target?.GetType().GetFields(fields).Length is null or 0, room.Name);
         }
     }
+
+    private static bool IsSelectorData(Type type) =>
+        AllReadonly(type) && SimRebinder.Fields(type).All(field =>
+            field.FieldType == typeof(ObjectFilter)
+            || field.FieldType == typeof(System.Collections.Immutable.ImmutableArray<Majik.Core.ValueObjects.ManaColor>)
+            || field.FieldType.IsSealed && SimRebinder.Classify(field.FieldType) == SimRebinder.Kind.Leaf
+                && SimRebinder.IsDeeplyImmutable(field.FieldType));
 
     /// <summary>Writable fields that only memoise a value derived from the readonly ones.</summary>
     private static readonly HashSet<string> DerivedCaches = ["_hybridResolutions"];

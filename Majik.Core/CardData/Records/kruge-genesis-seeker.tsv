@@ -1,0 +1,4 @@
+card	line	proved by	text
+Kruge, Genesis Seeker	hash	38a3cd9083e73a2b	
+Kruge, Genesis Seeker	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Legendary Creature — Klingon Officer 2/2
+Kruge, Genesis Seeker	1	family:triggered(attacks;Whenever ~ attacks^ attacking Klingons you control get +1/+1 until end of turn.)	Whenever Kruge attacks, attacking Klingons you control get +1/+1 until end of turn.

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Nori, Teller of Tales	hash	9fceebd6c0ba692d	
+Nori, Teller of Tales	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R/W} Legendary Creature — Dwarf Bard 2/2
+Nori, Teller of Tales	1	family:triggered(attacks;Whenever ~ attacks^ target attacking creature gains first strike until end of turn.)	Whenever Nori attacks, target attacking creature gains first strike until end of turn.

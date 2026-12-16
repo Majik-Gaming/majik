@@ -7,7 +7,7 @@ using Majik.Core.Cards.Types;
 using Majik.Core.Combat;
 using Majik.Core.Costs;
 using Majik.Core.Domain.DomainEvents;
-using Majik.Core.Effects;
+using Majik.TestSupport;
 using Majik.Core.Events;
 using Majik.Core.Players;
 using Majik.Core.ValueObjects;
@@ -125,104 +125,44 @@ public class OliphantFactoryTests
             "one target request: another target creature you control");
     }
 
-    [Fact]
-    public void Oliphaunt_AttackTrigger_FiresOnSelfAttack()
+    [Theory]
+    [InlineData(true, 1)]
+    [InlineData(false, 0)]
+    public void Oliphaunt_AttackTrigger_FiresOnlyOnSelfAttack(bool self, int pending)
     {
-        var bus = new EventBus();
-        var stack = new Majik.Core.Stack.Stack(bus);
-        var triggers = new TriggerManager(stack, bus);
-
-        var oliphaunt = OliphantFactory.Create(_alice, triggers: triggers);
-        oliphaunt.SetZone(ZoneType.Battlefield);
-
-        var bob = new Player("Bob", 20);
-        bus.Publish(new CreatureAttacksEvent(oliphaunt, bob));
-
-        triggers.PendingCount.Should().Be(1, "attack trigger must fire when Oliphaunt attacks");
+        using var game = new TestGame();
+        var elephant = (Creature)game.Place(game.Alice, "Oliphaunt");
+        var ally = (Creature)game.Place(game.Alice, "Grizzly Bears");
+        game.Services.EventBus.Publish(new CreatureAttacksEvent(self ? elephant : ally, game.Bob));
+        game.Services.Triggers.PendingCount.Should().Be(pending);
     }
 
     [Fact]
-    public void Oliphaunt_AttackTrigger_DoesNotFireOnOtherAttacker()
+    public async Task AttackTrigger_PumpsAnotherCreaturePlus2Plus0_AndGrantsTrample()
     {
-        var bus = new EventBus();
-        var stack = new Majik.Core.Stack.Stack(bus);
-        var triggers = new TriggerManager(stack, bus);
+        using var game = new TestGame();
+        var elephant = (Creature)game.Place(game.Alice, "Oliphaunt");
+        var ally = (Creature)game.Place(game.Alice, "Grizzly Bears");
+        game.Script(game.Alice).QueueTargets([ally]);
+        game.Services.EventBus.Publish(new CreatureAttacksEvent(elephant, game.Bob));
+        await game.ResolveAsync();
 
-        var oliphaunt = OliphantFactory.Create(_alice, triggers: triggers);
-        oliphaunt.SetZone(ZoneType.Battlefield);
-
-        var otherCreature = new Creature("Grizzly Bears", "{1}{G}", 2, 2);
-        otherCreature.SetOwner(_alice);
-        otherCreature.SetController(_alice);
-
-        var bob = new Player("Bob", 20);
-        bus.Publish(new CreatureAttacksEvent(otherCreature, bob));
-
-        triggers.PendingCount.Should().Be(0, "attack trigger must NOT fire for another attacker");
-    }
-
-    // -----------------------------------------------------------------------
-    // Attack trigger end-to-end: +2/+0 + Trample grant to ANOTHER creature
-    // -----------------------------------------------------------------------
-
-    [Fact]
-    public void AttackTrigger_PumpsAnotherCreaturePlus2Plus0_AndGrantsTrample()
-    {
-        var effects = new ContinuousEffectsService();
-
-        var oliphaunt = OliphantFactory.Create(_alice);
-        oliphaunt.SetZone(ZoneType.Battlefield);
-        _alice.Zones.Battlefield.AddCard(oliphaunt);
-
-        // A second creature that will receive the pump.
-        var ally = new Creature("Ally Bear", "{1}{G}", 2, 2);
-        ally.SetOwner(_alice);
-        ally.SetController(_alice);
-        ally.SetZone(ZoneType.Battlefield);
-        _alice.Zones.Battlefield.AddCard(ally);
-        ally.ActiveEffects = effects;
-
-        // Obtain the attack trigger and wire the chosen target directly.
-        var trigger = oliphaunt.Abilities.OfType<TriggeredAbility>().Single();
-        trigger.SetChosenTargets(new IReadOnlyList<object>[]
-        {
-            new object[] { ally },
-        });
-
-        foreach (var eff in trigger.Effects) eff.Execute();
-
-        // Ally gets +2/+0 until end of turn (CR 613.1g Layer 7c).
-        ally.Power.Should().Be(4,  "base 2 + pump +2");
-        ally.Toughness.Should().Be(2, "toughness unchanged by +2/+0");
-
-        // Ally gains Trample until end of turn (CR 702.19 / CR 613.1c Layer 6).
-        effects.Compute(ally).Keywords.Should().Contain("Trample",
-            "Oliphaunt's attack trigger grants Trample until end of turn");
+        ally.GetPower().Should().Be(4);
+        ally.GetToughness().Should().Be(2);
+        game.Services.Effects.Compute(ally).Keywords.Should().Contain("Trample");
     }
 
     [Fact]
-    public void AttackTrigger_TargetIsOliphantItself_IsNoOp()
+    public async Task AttackTrigger_AloneWithOpposingCreature_HasNoLegalTarget()
     {
-        // Oracle text says "ANOTHER target creature you control" — Oliphaunt
-        // cannot be the target of its own attack trigger.
-        var effects = new ContinuousEffectsService();
+        using var game = new TestGame();
+        var elephant = (Creature)game.Place(game.Alice, "Oliphaunt");
+        var opposing = (Creature)game.Place(game.Bob, "Grizzly Bears");
+        game.Services.EventBus.Publish(new CreatureAttacksEvent(elephant, game.Bob));
+        await game.ResolveAsync();
 
-        var oliphaunt = OliphantFactory.Create(_alice);
-        oliphaunt.SetZone(ZoneType.Battlefield);
-        _alice.Zones.Battlefield.AddCard(oliphaunt);
-        oliphaunt.ActiveEffects = effects;
-
-        var trigger = oliphaunt.Abilities.OfType<TriggeredAbility>().Single();
-        trigger.SetChosenTargets(new IReadOnlyList<object>[]
-        {
-            new object[] { oliphaunt },
-        });
-
-        foreach (var eff in trigger.Effects) eff.Execute();
-
-        // Self-targeting is a no-op — base P/T unchanged.
-        oliphaunt.BasePower.Should().Be(6,   "Oliphaunt is excluded from its own attack trigger");
-        oliphaunt.BaseToughness.Should().Be(4, "Oliphaunt is excluded from its own attack trigger");
+        elephant.GetPower().Should().Be(6, "another excludes the source");
+        opposing.GetPower().Should().Be(2, "you control excludes the opponent's creature");
     }
 
     // -----------------------------------------------------------------------

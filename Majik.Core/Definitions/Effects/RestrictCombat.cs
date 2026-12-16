@@ -1,5 +1,6 @@
 using Majik.Core.Cards;
 using Majik.Core.Effects;
+using Majik.Core.CardText;
 
 namespace Majik.Core.Definitions;
 
@@ -29,6 +30,13 @@ public abstract partial record EffectDef
         public Affected Who { get; }
 
         public Seq<CombatRestriction> Restrictions { get; }
+
+        internal override string? SelfWords => Who.SelfWords;
+
+        internal override string? SourceIn(DefinitionSourceWriter writer) => Who.SourceIn(writer) is { } who
+            ? writer.Using("Majik.Core.Effects", $"new EffectDef.RestrictCombat({who}, Seq.Of("
+                + string.Join(", ", Restrictions.Select(r => $"CombatRestriction.{r}")) + "))")
+            : null;
 
         internal override IEnumerable<LinkDef> Links => Who.Links;
 

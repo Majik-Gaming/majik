@@ -1,0 +1,4 @@
+card	line	proved by	text
+Aethershield Artificer	hash	1d1dce995ca17b46	
+Aethershield Artificer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Creature — Dwarf Artificer 3/3
+Aethershield Artificer	1	family:triggered(your-step;At the beginning of combat on your turn^ target artifact creature you control gets +2/+2 and gains indestructible until end of turn.)	At the beginning of combat on your turn, target artifact creature you control gets +2/+2 and gains indestructible until end of turn.

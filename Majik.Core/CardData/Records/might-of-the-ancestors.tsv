@@ -1,0 +1,4 @@
+card	line	proved by	text
+Might of the Ancestors	hash	6136ea83433f8226	
+Might of the Ancestors	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Enchantment
+Might of the Ancestors	1	family:triggered(your-step;At the beginning of combat on your turn^ target creature you control gets +2/+0 and gains vigilance until end of turn.)	At the beginning of combat on your turn, target creature you control gets +2/+0 and gains vigilance until end of turn.

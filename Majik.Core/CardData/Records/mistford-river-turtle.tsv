@@ -1,0 +1,4 @@
+card	line	proved by	text
+Mistford River Turtle	hash	d3427958ae3f22a5	
+Mistford River Turtle	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U} Creature — Turtle 1/5
+Mistford River Turtle	1	family:triggered(attacks;Whenever ~ attacks^ another target attacking non-Human creature can't be blocked this turn.)	Whenever this creature attacks, another target attacking non-Human creature can't be blocked this turn.

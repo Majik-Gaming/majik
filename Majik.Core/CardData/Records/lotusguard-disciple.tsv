@@ -1,0 +1,5 @@
+card	line	proved by	text
+Lotusguard Disciple	hash	7255baa83a9a4b20	
+Lotusguard Disciple	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Creature — Bird Cleric 2/2
+Lotusguard Disciple	1	family:combat-keyword(flying)	Flying
+Lotusguard Disciple	2	family:triggered(enters;When ~ enters^ target creature or Vehicle gains lifelink and indestructible until end of turn.)	When this creature enters, target creature or Vehicle gains lifelink and indestructible until end of turn.

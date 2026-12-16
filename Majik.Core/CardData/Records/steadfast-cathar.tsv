@@ -1,0 +1,4 @@
+card	line	proved by	text
+Steadfast Cathar	hash	17d763fc6e1e0b79	
+Steadfast Cathar	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Creature — Human Soldier 2/1
+Steadfast Cathar	1	family:triggered(attacks;Whenever ~ attacks^ it gets +0/+2 until end of turn.)	Whenever this creature attacks, it gets +0/+2 until end of turn.

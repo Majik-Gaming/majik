@@ -46,6 +46,16 @@ public sealed class GeneratedSourceReviewGuardTests(ITestOutputHelper output)
     [InlineData("var line = $\"Flying {answer}\";", "interpolated string")]
     [InlineData("definition.WithAbility(new EquipDef(\"Equip {1}\"));", "string")]
     [InlineData("new CostDef.Sacrifice(filter, 1, \"a creature you control with power 2 or less\");", "string")]
+    [InlineData("new TriggerDef.EntersSelf(\"When this creature enters\");", "string")]
+    [InlineData("new Affected.ThisObject(\"this creature gets +1/+1\");", "string")]
+    [InlineData("new AbilityDef.Keyword(\"Flying until end of turn.\");", "string")]
+    [InlineData("new TriggeredAbilityDef(when, effect) { Word = \"Draw a card.\" };", "string")]
+    [InlineData("ObjectFilter.HasKeyword(\"flying or reach\");", "string")]
+    [InlineData("new TriggeredAbilityDef(when, effect) { Word = \"Draw a card\" };", "string")]
+    [InlineData("new Other { Word = \"Landfall\" };", "string")]
+    [InlineData("new TriggerDef.EntersSelf(\"this turn\");", "string")]
+    [InlineData("new TriggerDef.YourStep(\"this creature\");", "string")]
+    [InlineData("new Affected.ThisObject(\"this way\");", "string")]
     [InlineData("new CostDef.TapPermanents(1, \"creature you control gets +1/+1\");", "string")]
     public void RulesTextIsRejectedEvenIfTheWriterEmitsIt(string source, string kind) =>
         Assert.Contains(UnexpectedText(source), issue => issue.Contains(kind, StringComparison.Ordinal));
@@ -64,6 +74,12 @@ public sealed class GeneratedSourceReviewGuardTests(ITestOutputHelper output)
     [Fact]
     public void TheNounOfATapCostIsBuilderData() =>
         Assert.Empty(UnexpectedText("new CostDef.TapPermanents(2, \"artifacts and/or creatures\");"));
+
+    [Fact]
+    public void ASourceNounAndAKeywordOfARecordAreBuilderData() =>
+        Assert.Empty(UnexpectedText("new TriggerDef.AttacksSelf(\"this creature\"); new Affected.ThisObject(\"this land\"); "
+            + "new DurationDef.Conditional(conditions, \"this creature\"); new AbilityDef.Keyword(\"Flying\"); "
+            + "new TriggeredAbilityDef(when, effect) { Word = \"Landfall\" }; ObjectFilter.HasKeyword(\"flying\");"));
 
     [Fact]
     public void AGrantTakesKeywordData()
@@ -116,6 +132,29 @@ public sealed class GeneratedSourceReviewGuardTests(ITestOutputHelper output)
         if (literal.Parent is ArgumentSyntax { Parent: ArgumentListSyntax { Parent: ObjectCreationExpressionSyntax tap } taps } named
             && tap.Type.ToString() == "CostDef.TapPermanents" && taps.Arguments.IndexOf(named) == 1)
             return PermanentNoun.Parse(value) is not null;
+        // CR 207.2c-d. A flavor word can be several words long. Check it against the card's actual
+        // label, since a word count would also accept instructions such as "Draw a card".
+        if (literal.Parent is AssignmentExpressionSyntax
+            { Left: IdentifierNameSyntax { Identifier.ValueText: "Word" },
+              Parent: InitializerExpressionSyntax { Parent: ObjectCreationExpressionSyntax initializer } })
+            return initializer.Type.ToString() == "TriggeredAbilityDef"
+                && (ActivatedFrameFamily.IsAbilityWord(value) || PrintedLabel(initializer, value));
+        if (literal.Parent is ArgumentSyntax { Parent: ArgumentListSyntax { Parent: ObjectCreationExpressionSyntax record } args } fieldArg)
+        {
+            var slot = args.Arguments.IndexOf(fieldArg);
+            switch (record.Type.ToString(), slot)
+            {
+                case ("Affected.ThisObject", 0) when value == "it":
+                    return true;
+                case ("Affected.ThisObject" or "TriggerDef.EntersSelf" or "TriggerDef.DiesSelf" or "TriggerDef.AttacksSelf"
+                    or "TriggerDef.EntersOrDiesSelf" or "TriggerDef.EntersOrAttacksSelf", 0):
+                case ("TriggerDef.CombatDamageSelf" or "DurationDef.Conditional", 1):
+                    return value is "this creature" or "this land" or "this artifact" or "this enchantment"
+                        or "this permanent" or "this planeswalker" or "this battle" or "this Equipment" or "this Aura";
+                case ("AbilityDef.Keyword", 0):
+                    return KeywordNames.All.Contains(value, StringComparer.Ordinal) || IsProtection(value);
+            }
+        }
         if (literal.Parent is not ArgumentSyntax { Parent: ArgumentListSyntax arguments } argument)
             return false;
         if (arguments.Parent is not InvocationExpressionSyntax { Expression: MemberAccessExpressionSyntax member })
@@ -127,10 +166,21 @@ public sealed class GeneratedSourceReviewGuardTests(ITestOutputHelper output)
             ("Grant", > 0) when member.Expression is IdentifierNameSyntax { Identifier.ValueText: "EffectDef" }
                 => KeywordNames.All.Contains(value, StringComparer.Ordinal) || IsProtection(value),
             ("Target", 0) => value == "target creature",
+            ("HasKeyword", 0) when member.Expression is IdentifierNameSyntax { Identifier.ValueText: "ObjectFilter" }
+                => KeywordNames.All.Contains(value, StringComparer.OrdinalIgnoreCase),
             (_, 1) when member.Expression is IdentifierNameSyntax { Identifier.ValueText: "CardDefinition" }
                 => value.Length == 0,
             _ => false,
         };
+    }
+
+    private static bool PrintedLabel(ObjectCreationExpressionSyntax initializer, string value)
+    {
+        var name = initializer.FirstAncestorOrSelf<ClassDeclarationSyntax>()?.Members.OfType<FieldDeclarationSyntax>()
+            .SelectMany(field => field.Declaration.Variables).FirstOrDefault(v => v.Identifier.ValueText == "CardName");
+        return name?.Initializer?.Value is LiteralExpressionSyntax literal
+            && EmbeddedCardRepository.Shared.GetByName(literal.Token.ValueText) is { } card
+            && PrintedLines.Of(card).Any(line => line.RecordText.StartsWith(value + " — ", StringComparison.Ordinal));
     }
 
     // "Protection from red": a keyword with qualities the engine reads (Rule 702.16a), and no sentence around it.

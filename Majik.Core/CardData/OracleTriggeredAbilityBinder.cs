@@ -344,8 +344,16 @@ public static class OracleTriggeredAbilityBinder
         if (PutCountersOnTargetFamily.MayRead(paragraph)
             && new PutCountersOnTargetFamily().Read(entity, paragraph) is { } counters)
             return PutCountersOnTargetFamily.Frame(counters);
+        // #6296 — any other line that is one triggered frame: the frame the line is claimed for is the ability installed.
+        if (TriggeredLineFamily.MayRead(paragraph)
+            && new TriggeredLineFamily().Read(entity, paragraph) is { } triggered)
+            return TriggeredLineFamily.Frame(triggered);
         return null;
     }
+
+    /// <summary>Whether <see cref="Bind"/> installs <paramref name="paragraph"/> from a typed frame: no other binder
+    /// binds that line.</summary>
+    internal static bool InstallsFrame(CardEntity entity, string paragraph) => EntryFrame(entity, paragraph) is not null;
 
     public static IEnumerable<TriggeredAbility> Bind(
         ICard source, CardEntity entity, Player? controller = null,
@@ -369,7 +377,8 @@ public static class OracleTriggeredAbilityBinder
         var text = CardText.LineSplitter.OwnAbilityText(entity.OracleText, CardText.PrintedLines.IsClass(entity.TypeLine));
         // CR 603.3d, 608.2b: a typed frame keeps the target chosen on the stack. Each family consumes the whole paragraph
         // it reads, so the legacy ETB scan below cannot bind it again.
-        if (PumpUntilEndOfTurnFamily.MayRead(text) || PutCountersOnTargetFamily.MayRead(text))
+        if (PumpUntilEndOfTurnFamily.MayRead(text) || PutCountersOnTargetFamily.MayRead(text)
+            || TriggeredLineFamily.MayReadALine(text))
         {
             var paragraphs = text.Split('\n');
             for (var i = 0; i < paragraphs.Length; i++)

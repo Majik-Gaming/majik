@@ -1,0 +1,5 @@
+card	line	proved by	text
+Appa, Aang's Companion	hash	7f6cd68678a5a53f	
+Appa, Aang's Companion	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Legendary Creature — Bison Ally 2/4
+Appa, Aang's Companion	1	family:combat-keyword(flying)	Flying
+Appa, Aang's Companion	2	family:triggered(attacks;Whenever ~ attacks^ another target attacking creature without flying gains flying until end of turn.)	Whenever Appa attacks, another target attacking creature without flying gains flying until end of turn.

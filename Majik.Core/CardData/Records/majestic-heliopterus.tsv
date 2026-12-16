@@ -1,0 +1,5 @@
+card	line	proved by	text
+Majestic Heliopterus	hash	863b15deaacc03fc	
+Majestic Heliopterus	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Creature — Dinosaur 2/2
+Majestic Heliopterus	1	family:combat-keyword(flying)	Flying
+Majestic Heliopterus	2	family:triggered(attacks;Whenever ~ attacks^ another target Dinosaur you control gains flying until end of turn.)	Whenever this creature attacks, another target Dinosaur you control gains flying until end of turn.

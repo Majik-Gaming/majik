@@ -1,0 +1,5 @@
+card	line	proved by	text
+Cavalry Pegasus	hash	3f286cb9b80ef172	
+Cavalry Pegasus	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Creature — Pegasus 1/1
+Cavalry Pegasus	1	family:combat-keyword(flying)	Flying
+Cavalry Pegasus	2	family:triggered(attacks;Whenever ~ attacks^ each attacking Human gains flying until end of turn.)	Whenever this creature attacks, each attacking Human gains flying until end of turn.

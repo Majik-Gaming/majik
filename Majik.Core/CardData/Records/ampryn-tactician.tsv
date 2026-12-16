@@ -1,0 +1,4 @@
+card	line	proved by	text
+Ampryn Tactician	hash	0a550cdd40b74846	
+Ampryn Tactician	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W}{W} Creature — Human Soldier 3/3
+Ampryn Tactician	1	family:triggered(enters;When ~ enters^ creatures you control get +1/+1 until end of turn.)	When this creature enters, creatures you control get +1/+1 until end of turn.

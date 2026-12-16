@@ -1,0 +1,5 @@
+card	line	proved by	text
+Viashino Firstblade	hash	ff79355fc4124a0c	
+Viashino Firstblade	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R}{W} Creature — Lizard Soldier 2/2
+Viashino Firstblade	1	family:combat-keyword(haste)	Haste
+Viashino Firstblade	2	family:triggered(enters;When ~ enters^ it gets +2/+2 until end of turn.)	When this creature enters, it gets +2/+2 until end of turn.

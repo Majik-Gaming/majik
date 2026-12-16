@@ -1,0 +1,5 @@
+card	line	proved by	text
+Spirit of the Hunt	hash	28d176d4fc286e2b	
+Spirit of the Hunt	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G}{G} Creature — Wolf Spirit 3/3
+Spirit of the Hunt	1	family:flash(this)	Flash
+Spirit of the Hunt	2	family:triggered(enters;When ~ enters^ each other creature you control that's a Wolf or a Werewolf gets +0/+3 until end of turn.)	When this creature enters, each other creature you control that's a Wolf or a Werewolf gets +0/+3 until end of turn.

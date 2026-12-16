@@ -1,0 +1,5 @@
+card	line	proved by	text
+Loxodon Sergeant	hash	c25ada5f448a9d98	
+Loxodon Sergeant	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Creature — Elephant Soldier 3/3
+Loxodon Sergeant	1	family:combat-keyword(vigilance)	Vigilance
+Loxodon Sergeant	2	family:triggered(enters;When ~ enters^ other creatures you control gain vigilance until end of turn.)	When this creature enters, other creatures you control gain vigilance until end of turn.

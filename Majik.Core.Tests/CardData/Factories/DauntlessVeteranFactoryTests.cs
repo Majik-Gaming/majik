@@ -3,9 +3,9 @@ using Majik.Core.Abilities;
 using Majik.Core.CardData.Factories;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
-using Majik.Core.Effects;
+using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Players;
-using Majik.Core.Zones;
+using Majik.TestSupport;
 using Xunit;
 
 namespace Majik.Core.Tests.CardData.Factories;
@@ -61,21 +61,15 @@ public class DauntlessVeteranFactoryTests
     }
 
     [Fact]
-    public void DauntlessVeteran_AttackTrigger_PumpsAllCreatures_IncludingItself()
+    public async Task DauntlessVeteran_AttackTrigger_PumpsAllCreatures_IncludingItself()
     {
-        var effects = new ContinuousEffectsService();
-        var card = DauntlessVeteranFactory.Create(_alice, effects, triggers: null);
-        _alice.Zones.Battlefield.AddCard(card);
-        card.SetZone(ZoneType.Battlefield);
-
-        var bear = new Creature("Grizzly Bears", "{1}{G}", 2, 2);
-        bear.SetOwner(_alice);
-        bear.SetController(_alice);
-        _alice.Zones.Battlefield.AddCard(bear);
-        bear.SetZone(ZoneType.Battlefield);
-
-        var trigger = card.Abilities.OfType<TriggeredAbility>().Single();
-        foreach (var e in trigger.Effects) e.Execute();
+        using var game = new TestGame();
+        var effects = game.Services.Effects;
+        var card = (Creature)game.Place(game.Alice, "Dauntless Veteran");
+        var bear = (Creature)game.Place(game.Alice, "Grizzly Bears");
+        LiveAttack.Declare(game.Alice, game.Bob, card);
+        game.Services.EventBus.Publish(new CreatureAttacksEvent(card, game.Bob));
+        await game.ResolveAsync();
 
         // No "other" qualifier — the Veteran pumps itself too.
         effects.Compute(card).Power.Should().Be(3, "base 2 + 1 from its own +1/+1");

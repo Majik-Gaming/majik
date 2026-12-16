@@ -1,0 +1,5 @@
+card	line	proved by	text
+Steel-Plume Marshal	hash	67c80829b06cb000	
+Steel-Plume Marshal	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W}{W} Creature — Bird Soldier 3/3
+Steel-Plume Marshal	1	family:combat-keyword(flying)	Flying
+Steel-Plume Marshal	2	family:triggered(attacks;Whenever ~ attacks^ other attacking creatures you control with flying get +2/+2 until end of turn.)	Whenever this creature attacks, other attacking creatures you control with flying get +2/+2 until end of turn.

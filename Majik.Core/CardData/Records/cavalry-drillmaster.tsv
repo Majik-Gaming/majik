@@ -1,0 +1,4 @@
+card	line	proved by	text
+Cavalry Drillmaster	hash	df98e775d06cc977	
+Cavalry Drillmaster	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Creature — Human Knight 2/1
+Cavalry Drillmaster	1	family:triggered(enters;When ~ enters^ target creature gets +2/+0 and gains first strike until end of turn.)	When this creature enters, target creature gets +2/+0 and gains first strike until end of turn.

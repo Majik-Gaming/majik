@@ -1,3 +1,5 @@
+using Majik.Core.CardText;
+
 namespace Majik.Core.Definitions;
 
 public abstract partial record QuantityDef
@@ -6,5 +8,8 @@ public abstract partial record QuantityDef
     public sealed record Fixed(int Value) : QuantityDef
     {
         internal override int Evaluate(EffectContext context) => Value;
+
+        internal override string? SourceIn(DefinitionSourceWriter writer) =>
+            $"new QuantityDef.Fixed({DefinitionLiterals.Number(Value)})";
     }
 }

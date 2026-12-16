@@ -1,0 +1,5 @@
+card	line	proved by	text
+Voldaren Duelist	hash	5f318978dc796953	
+Voldaren Duelist	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R} Creature — Vampire Warrior 3/2
+Voldaren Duelist	1	family:combat-keyword(haste)	Haste
+Voldaren Duelist	2	family:triggered(enters;When ~ enters^ target creature can't block this turn.)	When this creature enters, target creature can't block this turn.

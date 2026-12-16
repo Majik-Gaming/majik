@@ -1,0 +1,5 @@
+card	line	proved by	text
+Drogskol Shieldmate	hash	77124d759278c8bb	
+Drogskol Shieldmate	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Creature — Spirit Soldier 2/3
+Drogskol Shieldmate	1	family:flash(this)	Flash
+Drogskol Shieldmate	2	family:triggered(enters;When ~ enters^ other creatures you control get +0/+1 until end of turn.)	When this creature enters, other creatures you control get +0/+1 until end of turn.

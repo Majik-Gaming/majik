@@ -1,0 +1,4 @@
+card	line	proved by	text
+Goblin Shortcutter	hash	d4dcb0801da9a772	
+Goblin Shortcutter	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Creature — Goblin Scout 2/1
+Goblin Shortcutter	1	family:triggered(enters;When ~ enters^ target creature can't block this turn.)	When this creature enters, target creature can't block this turn.
