@@ -59,14 +59,14 @@ public sealed class CyclingFamily() : WholeLineFamily("cycling", "CR 702.29", "C
         }
     }
 
-    AbilitySourceCall? IAbilitySourceWriter.TryWriteAbility(AbilityDef ability, string cardName) => ability switch
+    AbilitySourceCall? IAbilitySourceWriter.TryWriteAbility(AbilityDef ability, string cardName)
     {
-        CyclingDef { Price: CostDef.Mana mana } =>
-            new($"WithAbility(new CyclingDef(new CostDef.Mana({DefinitionLiterals.Literal(mana.Cost)})))"),
-        CyclingDef { Price: CostDef.Life life } =>
-            new($"WithAbility(new CyclingDef(new CostDef.Life({DefinitionLiterals.Number(life.Amount)})))"),
-        _ => null,
-    };
+        if (ability is not CyclingDef cycling) return null;
+        var namespaces = new SortedSet<string>(StringComparer.Ordinal);
+        return ActivationCostSource.Write(cycling.Price, cardName, namespaces) is { } price
+            ? AbilitySourceCall.Needing($"WithAbility(new CyclingDef({price}))", [.. namespaces])
+            : null;
+    }
 
     string? IAbilitySourceWriter.TryPrintAbility(AbilityDef ability) => ability switch
     {

@@ -312,6 +312,77 @@ public sealed class GeneratedCyclingInAGameTests
         game.Alice.Zones.Hand.GetCards().Should().HaveCount(count);
     }
 
+    /// <summary>CR 305.6, 614.1c: the lands of the cohort are still played as lands. Cycling is only another thing to do
+    /// with the card in hand.</summary>
+    [Theory]
+    [InlineData("Coastal Peak", true, "UR")]
+    [InlineData("Festering Thicket", true, "BG")]
+    [InlineData("Glittering Massif", true, "RW")]
+    [InlineData("Rain-Slicked Copse", true, "GU")]
+    [InlineData("Umbral Expanse", true, "WB")]
+    [InlineData("Polluted Mire", true, "B")]
+    [InlineData("Blasted Landscape", false, "C")]
+    public async Task ALandIsStillPlayed_AndMakesItsPrintedMana(string name, bool tapped, string colors)
+    {
+        var table = LiveTable.Create(new Seat(Hand: [name]), new Seat());
+        using var facade = table.Facade;
+        var land = (Land)table.In(table.Alice, ZoneType.Hand, name);
+        var cycles = 0;
+        facade.EventBus.Subscribe<CardCycledEvent>(_ => cycles++);
+        (bool Tapped, string Colors)? entered = null;
+        await table.RunAsync(table.InMain(() => new PlayLandCommand(land.InstanceId), () =>
+        {
+            entered = (land.IsTapped, facade.GetState().Players.SelectMany(p => p.Battlefield.Cards!)
+                .Single(c => c.InstanceId == land.InstanceId).ProducedManaColors);
+            return null;
+        }));
+
+        table.Problems.Should().BeEmpty();
+        entered.Should().NotBeNull();
+        entered!.Value.Tapped.Should().Be(tapped);
+        entered.Value.Colors.Order().Should().Equal(colors.Order());
+        cycles.Should().Be(0);
+    }
+
+    /// <summary>CR 732.1, 400.2: backing out while paying returns everything, and the opponent has seen neither the
+    /// activation nor the card. Paying then discards it in public.</summary>
+    [Fact]
+    public async Task ACancelledPaymentKeepsTheCardHidden_AndItCanBeCycledAfterwards()
+    {
+        var table = LiveTable.Create(new Seat(Hand: [Mauler], Battlefield: ["Forest", "Forest", "Island"]), new Seat());
+        table.KeepOpeningHands = true;
+        using var facade = table.Facade;
+        var card = (Card)table.In(table.Alice, ZoneType.Hand, Mauler);
+        var log = new List<string>();
+        facade.EventBus.Subscribe<CardCycledEvent>(e => { if (e.Card == card) log.Add("cycled"); });
+        facade.EventBus.Subscribe<DiscardedEvent>(e => { if (e.Card == card) log.Add("discarded"); });
+        PlayerDto SeenByBob() => facade.GetStateFor(table.Bob.Id)!.Players.Single(p => p.Id == table.Alice.Id);
+        bool Hidden() => SeenByBob() is var alice && alice.Hand.Cards.All(c => c.Name == "(hidden)")
+            && !alice.Graveyard.Cards.Any(c => c.Name == Mauler);
+        var cancelled = 0;
+        table.CancelAt = prompt =>
+        {
+            if (cancelled > 0) return false;
+            Hidden().Should().BeTrue("nothing has been paid");
+            cancelled++;
+            return true;
+        };
+        (ZoneType Zone, bool Hidden, int Tapped, int Events)? after = null;
+        await table.RunAsync(table.InMain(
+            () => new ActivateAbilityCommand(card.InstanceId, Cycling(card).Id),
+            () =>
+            {
+                after = (card.Zone, Hidden(), table.Alice.Zones.Battlefield.GetCards().OfType<Land>().Count(l => l.IsTapped), log.Count);
+                return new ActivateAbilityCommand(card.InstanceId, Cycling(card).Id);
+            }));
+
+        table.Problems.Should().BeEmpty();
+        cancelled.Should().Be(1);
+        after.Should().Be((ZoneType.Hand, true, 0, 0));
+        log.Should().Equal("discarded", "cycled");
+        SeenByBob().Graveyard.Cards.Should().ContainSingle(c => c.Name == Mauler);
+    }
+
     private static ActivatedAbility Cycling(Card card) => card.Abilities.OfType<ActivatedAbility>()
         .Should().ContainSingle(a => a.Definition is CyclingDef).Which;
 
