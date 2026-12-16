@@ -20,12 +20,12 @@ public sealed class DestroyTargetWriterTests
     [InlineData("Destroy target permanent.", "TargetSpec.Permanent()")]
     [InlineData("Destroy target nonland permanent.", "TargetSpec.NonlandPermanent()")]
     [InlineData("Destroy target creature.", "TargetSpec.CreaturePermanent")]
-    [InlineData("Destroy target land.", "ObjectFilter.Is(CardType.Land)")]
-    [InlineData("Destroy target artifact.", "ObjectFilter.Is(CardType.Artifact)")]
-    [InlineData("Destroy target battle.", "ObjectFilter.Is(CardType.Battle)")]
-    [InlineData("Destroy target creature or land.", "ObjectFilter.Is(CardType.Creature) | ObjectFilter.Is(CardType.Land)")]
+    [InlineData("Destroy target land.", "DestroyTargetFamily.OfTypes(CardType.Land)")]
+    [InlineData("Destroy target artifact.", "DestroyTargetFamily.OfTypes(CardType.Artifact)")]
+    [InlineData("Destroy target battle.", "DestroyTargetFamily.OfTypes(CardType.Battle)")]
+    [InlineData("Destroy target creature or land.", "DestroyTargetFamily.OfTypes(CardType.Creature, CardType.Land)")]
     [InlineData("Destroy target artifact, enchantment, or planeswalker.",
-        "ObjectFilter.Is(CardType.Artifact) | ObjectFilter.Is(CardType.Enchantment) | ObjectFilter.Is(CardType.Planeswalker)")]
+        "DestroyTargetFamily.OfTypes(CardType.Artifact, CardType.Enchantment, CardType.Planeswalker)")]
     public void AReadingRoundTripsAndIsWritten(string text, string filter)
     {
         var card = Sorcery(text);
@@ -35,7 +35,8 @@ public sealed class DestroyTargetWriterTests
         var source = Writer.TryWriteSpell(spell, card.Name);
         source.Should().NotBeNull($"{text} is written");
         source!.Value.Call.Should().Contain(filter).And.Contain("new EffectDef.Destroy(new Affected.Target(0))");
-        source.Value.Namespaces.Should().Contain("Majik.Core.Targeting");
+        source.Value.Namespaces.Should().NotBeEmpty();
+        spell.Targets.Should().ContainSingle().Which.Description.Should().Be(text["Destroy ".Length..^1]);
     }
 
     [Theory]

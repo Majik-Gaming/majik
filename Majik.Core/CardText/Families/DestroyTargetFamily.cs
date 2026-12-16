@@ -67,17 +67,21 @@ public sealed class DestroyTargetFamily() : WholeLineFamily("destroy-target", "C
     private static SpellDef SpellFor(TargetSpec target) =>
         new(Seq.Of(target), new EffectDef.Destroy(new Affected.Target(0)));
 
-    private static TargetSpec TargetOf(IReadOnlyList<string> kinds)
+    private static TargetSpec TargetOf(IReadOnlyList<string> kinds) => PhraseOf(kinds) switch
     {
-        var phrase = PhraseOf(kinds);
-        if (phrase == "permanent") return TargetSpec.Permanent();
-        if (phrase == "nonland permanent") return TargetSpec.NonlandPermanent();
-        if (phrase == "creature") return TargetSpec.CreaturePermanent;
-        var filter = kinds.Select(kind => ObjectFilter.Is(TypeOf(kind))).Aggregate((left, right) => left | right);
-        return new TargetSpec(Selector.Permanents(filter), 1, 1, new()) { Description = "target " + phrase };
-    }
+        "permanent" => TargetSpec.Permanent(),
+        "nonland permanent" => TargetSpec.NonlandPermanent(),
+        "creature" => TargetSpec.CreaturePermanent,
+        _ => OfTypes([.. kinds.Select(kind => Enum.Parse<CardType>(kind, ignoreCase: true))]),
+    };
 
-    private static CardType TypeOf(string kind) => Enum.Parse<CardType>(kind, ignoreCase: true);
+    /// <summary>One permanent of any of <paramref name="types"/>, with the label those types print. A generated definition
+    /// names the types only and carries no printed words.</summary>
+    internal static TargetSpec OfTypes(params CardType[] types) =>
+        new(Selector.Permanents(types.Select(ObjectFilter.Is).Aggregate((left, right) => left | right)), 1, 1, new())
+        {
+            Description = "target " + PhraseOf([.. types.Select(type => type.ToString().ToLowerInvariant())]),
+        };
 
     // Only the target specs TargetOf makes, so a spec with other terms, counts or rules is written by no one.
     private static string? SourceOf(TargetSpec target)
@@ -85,22 +89,21 @@ public sealed class DestroyTargetFamily() : WholeLineFamily("destroy-target", "C
         if (target == TargetSpec.Permanent()) return "TargetSpec.Permanent()";
         if (target == TargetSpec.NonlandPermanent()) return "TargetSpec.NonlandPermanent()";
         if (target == TargetSpec.CreaturePermanent) return "TargetSpec.CreaturePermanent";
-        if (target.Filter is not ZoneSelector { Zone: ZoneType.Battlefield } selector
-            || KindsOf(selector.Filter) is not { } kinds || !Valid(kinds) || TargetOf(kinds) != target) return null;
-        var filter = string.Join(" | ", kinds.Select(kind => $"ObjectFilter.Is(CardType.{TypeOf(kind)})"));
-        return $"new TargetSpec(Selector.Permanents({filter}), 1, 1, new()) "
-            + $"{{ Description = {DefinitionLiterals.Literal(target.Description)} }}";
+        return target.Filter is ZoneSelector { Zone: ZoneType.Battlefield } selector
+            && TypesOf(selector.Filter) is { } types && types.Distinct().Count() == types.Count && OfTypes([.. types]) == target
+            ? $"DestroyTargetFamily.OfTypes({string.Join(", ", types.Select(type => $"CardType.{type}"))})"
+            : null;
     }
 
-    private static List<string>? KindsOf(ObjectFilter filter) => filter switch
+    private static List<CardType>? TypesOf(ObjectFilter filter) => filter switch
     {
-        ObjectFilter.HasCardType { Type: var type } => [type.ToString().ToLowerInvariant()],
-        ObjectFilter.Or(var left, var right) when KindsOf(left) is { } a && KindsOf(right) is { } b => [.. a, .. b],
+        ObjectFilter.HasCardType { Type: var type } => [type],
+        ObjectFilter.Or(var left, var right) when TypesOf(left) is { } a && TypesOf(right) is { } b => [.. a, .. b],
         _ => null,
     };
 
     private static string[] NamespacesOf(string source) =>
         source.Contains("CardType.", StringComparison.Ordinal)
-            ? ["Majik.Core.Targeting", "Majik.Core.Cards.Types"]
+            ? ["Majik.Core.CardText", "Majik.Core.Cards.Types"]
             : ["Majik.Core.Targeting"];
 }
