@@ -1565,8 +1565,6 @@ public sealed class TurnDriver
             // CR 514.2 — damage is removed from every permanent, a creature
             // by class or only while crewed or animated.
             permanent.ClearMarkedDamage();
-            // CR 514.2 — "attack as though it didn't have defender this
-            // turn" grants (Nivix Cyclops) expire at cleanup.
             permanent.ExertedThisTurn = false; // CR 701.43
             // CR 514.2 — the per-turn "was dealt damage this turn" flag
             // (Needle Drop etc., CR 120.3) clears alongside marked damage.
