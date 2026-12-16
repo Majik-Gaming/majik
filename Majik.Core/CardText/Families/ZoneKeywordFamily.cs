@@ -1,7 +1,9 @@
 using System.Text.RegularExpressions;
 using Majik.Core.CardData;
 using Majik.Core.CardData.Parsing;
-using Majik.Core.Cards.Types;
+using Majik.Core.CardText.Families;
+using Majik.Core.Definitions;
+using Majik.Core.Layers;
 
 namespace Majik.Core.CardText;
 
@@ -14,11 +16,16 @@ namespace Majik.Core.CardText;
 /// with "+", each as <c>family:unearth({1}{B})</c>, <c>family:typecycling(Swampcycling;{2})</c>,
 /// <c>family:reinforce(1;{1}{W})</c> or <c>family:eternalize({2}{W}{W};Discard a card)</c>. The parameters of a citation are the
 /// keywords' (<see cref="LineReading.Parameters"/> is the whole citation after "family:").
+/// Generation supports one typecycling keyword with a mana price. Other zone keywords and mixed lists still
+/// need definition forms for all their occurrences.
 /// </summary>
-public sealed class ZoneKeywordFamily() : WholeLineFamily(
-    "zone-keyword", ["cycling", "typecycling", "transmute", "reinforce", "unearth", "embalm", "eternalize", "scavenge"],
-    ["CR 113.6", "CR 602.2", "CR 702.29", "CR 702.53", "CR 702.77", "CR 702.84", "CR 702.97", "CR 702.128", "CR 702.129"])
+public sealed class ZoneKeywordFamily : WholeLineFamily, IAbilitySourceWriter
 {
+    public ZoneKeywordFamily() : base(
+        "zone-keyword", ["cycling", "typecycling", "transmute", "reinforce", "unearth", "embalm", "eternalize", "scavenge"],
+        ["CR 113.6", "CR 602.2", "CR 702.29", "CR 702.53", "CR 702.77", "CR 702.84", "CR 702.97", "CR 702.128", "CR 702.129"]) =>
+        Info = Info with { Item = "Majik-Gaming/majik#6105" };
+
     private const string Cycling = "Cycling";
     private const string Typecycling = "Typecycling";
     private const string Reinforce = "Reinforce";
@@ -26,9 +33,6 @@ public sealed class ZoneKeywordFamily() : WholeLineFamily(
     private static readonly string[] Plain = ["Cycling", "Transmute", "Unearth", "Embalm", "Eternalize", "Scavenge"];
 
     private readonly CyclingFamily _bareCycling = new();
-
-    private static readonly Regex TypedCycling = new(
-        @"^(?<name>(?:[A-Za-z]+ )?[A-Za-z]+cycling) (?<cost>(?:\{[^}]+\})+)$", RegexOptions.CultureInvariant | RegexOptions.IgnoreCase);
 
     private static readonly Regex PlainCost = new(@"^(?<name>[A-Z][a-z]+) (?<cost>(?:\{[^}]+\})+)$", RegexOptions.CultureInvariant);
 
@@ -38,7 +42,7 @@ public sealed class ZoneKeywordFamily() : WholeLineFamily(
 
     private static readonly Regex PayLife = new(@"^Pay (\d+) life$", RegexOptions.CultureInvariant | RegexOptions.IgnoreCase);
 
-    private const string CyclingSuffix = "cycling";
+    private const string CyclingSuffix = CyclingQuality.Suffix;
 
     /// <summary>The family a printed keyword name belongs to ("Unearth", "Swampcycling"); null for any other name.</summary>
     public static string? KeywordOf(string name) =>
@@ -87,11 +91,7 @@ public sealed class ZoneKeywordFamily() : WholeLineFamily(
     private static PrintedKeyword? ReadPart(string part, bool first)
     {
         if (part.Length == 0 || char.IsUpper(part[0]) != first) return null;
-        if (TypedCycling.Match(part) is { Success: true } typed && !typed.Groups["name"].Value.Equals(Cycling, StringComparison.OrdinalIgnoreCase))
-        {
-            var name = typed.Groups["name"].Value;
-            return new PrintedKeyword(char.ToUpperInvariant(name[0]) + name[1..].ToLowerInvariant(), typed.Groups["cost"].Value, null);
-        }
+        if (PrintedKeywordLines.ReadTypecycling(part) is { } typed) return typed;
         if (!first) return null;
         if (ReinforcePart.Match(part) is { Success: true } reinforce)
             return new PrintedKeyword(Reinforce, part[(Reinforce.Length + 1)..], int.TryParse(reinforce.Groups["n"].Value, out var n) ? n : null);
@@ -132,7 +132,7 @@ public sealed class ZoneKeywordFamily() : WholeLineFamily(
         return family switch
         {
             Cycling => list.Count == 1,
-            Typecycling => list.Count == 1 && QualityOf(keyword.Name),
+            Typecycling => list.Count == 1 && CyclingQuality.ReadKeyword(keyword.Name).Count != 0,
             _ => true,
         };
     }
@@ -149,14 +149,37 @@ public sealed class ZoneKeywordFamily() : WholeLineFamily(
         return costs.Count > 0;
     }
 
-    // CR 702.29e — "[Type]cycling": each word of the quality is a supertype, a card type or a subtype.
-    private static bool QualityOf(string typedKeyword)
+    // Only a standalone typecycling occurrence has a definition form (CR 702.29e).
+    public override Seq<AbilityDef>? Define(LineReading reading)
     {
-        var words = typedKeyword[..^CyclingSuffix.Length].Split(' ', StringSplitOptions.RemoveEmptyEntries);
-        return words.Length > 0 && words.All(w => w.All(char.IsLetter)
-            && (Enum.TryParse<CardSupertype>(w, ignoreCase: true, out _) || Enum.TryParse<CardType>(w, ignoreCase: true, out _)
-                || Enum.TryParse<CardSubtype>(w, ignoreCase: true, out _)));
+        if (reading.Family != Name || reading.Self is not null || reading.Rest is not null
+            || PrintLine(reading) is not { } line
+            || PrintedKeywordLines.ReadTypecycling(line) is not { Parameter: { } mana } keyword
+            || CyclingFamily.ManaPrice(mana) is not { } price) return null;
+        var quality = CyclingQuality.ReadKeyword(keyword.Name);
+        return quality.Count == 0 ? null : Seq.Of<AbilityDef>(new CyclingDef(price, quality.ToArray()));
     }
+
+    AbilitySourceCall? IAbilitySourceWriter.TryWriteAbility(AbilityDef ability, string cardName)
+    {
+        if (ability is not CyclingDef { Quality.Count: > 0 } cycling) return null;
+        var namespaces = new SortedSet<string>(StringComparer.Ordinal) { "Majik.Core.Cards.Types" };
+        if (ActivationCostSource.Write(cycling.Price, cardName, namespaces) is not { } price) return null;
+        var quality = string.Join(", ", cycling.Quality.Select(WriteTerm));
+        return AbilitySourceCall.Needing($"WithAbility(new CyclingDef({price}, {quality}))", [.. namespaces]);
+
+        static string WriteTerm(CyclingQuality term) => term switch
+        {
+            CyclingQuality.Supertype(var value) => $"new CyclingQuality.Supertype(CardSupertype.{value})",
+            CyclingQuality.Type(var value) => $"new CyclingQuality.Type(CardType.{value})",
+            CyclingQuality.Subtype(var value) => $"new CyclingQuality.Subtype(CardSubtype.{value})",
+            _ => throw new InvalidOperationException($"Unknown typecycling quality {term}."),
+        };
+    }
+
+    string? IAbilitySourceWriter.TryPrintAbility(AbilityDef ability) =>
+        ability is CyclingDef { Quality.Count: > 0, Price: CostDef.Mana mana } cycling
+            ? $"{cycling.KeywordName} {mana.Cost}" : null;
 
     /// <summary>The citation of one keyword: <c>unearth({1}{B})</c>, <c>typecycling(Swampcycling;{2})</c>.</summary>
     public static string CiteKeyword(PrintedKeyword keyword)

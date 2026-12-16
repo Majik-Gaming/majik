@@ -1,0 +1,5 @@
+card	line	proved by	text
+Shoreline Ranger	hash	b67adbe896c23e3d	
+Shoreline Ranger	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{U} Creature — Bird Soldier Ranger 3/4
+Shoreline Ranger	1	family:combat-keyword(flying)	Flying
+Shoreline Ranger	2	family:typecycling(Islandcycling;{2})	Islandcycling {2}

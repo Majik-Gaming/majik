@@ -44,6 +44,11 @@ public sealed class CyclingFamily() : WholeLineFamily("cycling", "CR 702.29", "C
             && int.TryParse(life.Groups[1].Value, NumberStyles.None, CultureInfo.InvariantCulture, out var amount))
             return Seq.Of<AbilityDef>(new CyclingDef(new CostDef.Life(amount)));
 
+        return ManaPrice(price) is { } mana ? Seq.Of<AbilityDef>(new CyclingDef(mana)) : null;
+    }
+
+    internal static CostDef.Mana? ManaPrice(string price)
+    {
         // A single printed mana price has at most one generic symbol. The payment parser also accepts
         // legacy unbraced strings and would read adjacent numbers as one number.
         if (!Mana.IsMatch(price) || !ManaCostFamily.IsCost(price) || GenericPip.Count(price) > 1) return null;
@@ -51,7 +56,7 @@ public sealed class CyclingFamily() : WholeLineFamily("cycling", "CR 702.29", "C
         {
             var parsed = ManaCost.Parse(price);
             if (parsed.Generic < parsed.Colorless + parsed.Snow || parsed.TotalValue < 0) return null;
-            return Seq.Of<AbilityDef>(new CyclingDef(new CostDef.Mana(price)));
+            return new CostDef.Mana(price);
         }
         catch (Exception ex) when (ex is OverflowException or FormatException)
         {
@@ -61,7 +66,7 @@ public sealed class CyclingFamily() : WholeLineFamily("cycling", "CR 702.29", "C
 
     AbilitySourceCall? IAbilitySourceWriter.TryWriteAbility(AbilityDef ability, string cardName)
     {
-        if (ability is not CyclingDef cycling) return null;
+        if (ability is not CyclingDef { Quality.Count: 0 } cycling) return null;
         var namespaces = new SortedSet<string>(StringComparer.Ordinal);
         return ActivationCostSource.Write(cycling.Price, cardName, namespaces) is { } price
             ? AbilitySourceCall.Needing($"WithAbility(new CyclingDef({price}))", [.. namespaces])
@@ -70,7 +75,7 @@ public sealed class CyclingFamily() : WholeLineFamily("cycling", "CR 702.29", "C
 
     string? IAbilitySourceWriter.TryPrintAbility(AbilityDef ability) => ability switch
     {
-        CyclingDef { Price: CostDef.Mana mana } => $"Cycling {mana.Cost}",
+        CyclingDef { Quality.Count: 0, Price: CostDef.Mana mana } => $"Cycling {mana.Cost}",
         CyclingDef { Price: CostDef.Life life } => $"Cycling—Pay {DefinitionLiterals.Number(life.Amount)} life.",
         _ => null,
     };

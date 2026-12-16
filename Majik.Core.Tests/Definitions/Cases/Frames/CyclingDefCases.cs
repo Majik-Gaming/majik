@@ -1,5 +1,6 @@
 using Majik.Core.Abilities;
 using Majik.Core.Costs;
+using Majik.Core.Cards.Types;
 using Majik.Core.Definitions;
 using Majik.Core.Zones;
 
@@ -26,7 +27,12 @@ internal sealed class CyclingDefCase : FrameCase<CyclingDef>
     protected override Shown<CopySighting> OnACopy(CyclingDef frame) =>
         Shown<CopySighting>.Of(new CopySighting(Cycling, ZoneType.Hand), new CopySighting(Marker, "Cycling"));
 
-    internal override IEnumerable<object> Different() => [new CyclingDef(new CostDef.Life(2))];
+    internal override IEnumerable<object> Different() =>
+    [
+        new CyclingDef(new CostDef.Life(2)),
+        new CyclingDef(new CostDef.Mana("{2}"), new CyclingQuality.Subtype(CardSubtype.Island)),
+        new CyclingDef(new CostDef.Mana("{2}"), new CyclingQuality.Type(CardType.Land), new CyclingQuality.Supertype(CardSupertype.Basic)),
+    ];
 }
 
 internal sealed class LifePriceCase : RecordCase<CostDef.Life>

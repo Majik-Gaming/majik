@@ -1,0 +1,5 @@
+card	line	proved by	text
+Ash Barrens	hash	bdc60ca91f708c10	
+Ash Barrens	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Land
+Ash Barrens	1	family:tap-for-mana(C)	{T}: Add {C}.
+Ash Barrens	2	family:typecycling(Basic landcycling;{1})	Basic landcycling {1}
