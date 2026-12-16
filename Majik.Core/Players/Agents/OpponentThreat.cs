@@ -87,7 +87,7 @@ public static class OpponentThreat
     /// <paramref name="self"/> with one unblocked attack: by damage (CR 704.5a),
     /// by poison counters (CR 704.5c) or by one commander's combat damage
     /// (CR 704.6c). Defender stops each creature unless an effect grants permission
-    /// (CR 702.3b); tapped ones untap first.
+    /// (CR 702.3b). Tapped creatures untap first.
     /// </summary>
     public static bool CanWinSoon(Player self, Player opponent)
     {

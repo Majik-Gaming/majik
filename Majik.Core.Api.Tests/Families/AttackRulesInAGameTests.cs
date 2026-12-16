@@ -232,7 +232,7 @@ public sealed class AttackRulesInAGameTests
         game.SetTurn(game.Alice, StepStateType.DeclareAttackers);
         var request = Request(game.Alice);
         var bot = new BotPlayerAgent(game.Alice, new BotConfig("Default", Strategy: "mcts", RandomSeed: 6278,
-            MaxMctsIterations: 4, MaxMctsBudgetMs: 100));
+            MaxMctsIterations: 4));
 
         var plan = await bot.DeclareAttackersAsync(game.Context().Declaring(request), request.Eligible).WaitAsync(HangGuard.Bound);
 
