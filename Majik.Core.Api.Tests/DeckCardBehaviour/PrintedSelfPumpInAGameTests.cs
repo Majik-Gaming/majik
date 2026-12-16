@@ -204,9 +204,11 @@ public sealed class PrintedSelfPumpInAGameTests
 
     // Cost parts the binder does not read yet (#5154).
     private static readonly Regex UnreadCost = new(
-        @"\{S\}|\{Q\}|\{E\}|/P\}|^Tap (an|another|two|three|any) |^Exile |^Put a card "
+        @"\{S\}|\{Q\}|\{E\}|/P\}|^Tap any number |^Exile |^Put a card "
         + @"|^Discard (a card at random|an? \w+ card)|^Remove (?!(a|one|two|three|four|five|\d+) \+1/\+1 counters? from this creature)"
         + @"|^Sacrifice another nonland permanent$|^Sacrifice another creature or an enchantment$");
+
+    private static readonly Regex CountedTapCost = new(@"(^|, )[Tt]ap (an|another|two|three) ");
 
     // "where X is …" phrases the binder does not read yet (#5154).
     private static readonly Regex UnreadX = new(@"^the sacrificed enchantment's mana value$");
@@ -232,6 +234,9 @@ public sealed class PrintedSelfPumpInAGameTests
                         || row.Name == m.Groups["subject"].Value
                         || row.Name.StartsWith(m.Groups["subject"].Value + ",", StringComparison.Ordinal))
                     && !m.Groups["cost"].Value.Split(", ").Any(UnreadCost.IsMatch)
+                    // A counted tap cost is read with a plain change, not with a second clause (#5154).
+                    && !(CountedTapCost.IsMatch(m.Groups["cost"].Value)
+                        && (m.Groups["x"].Success || m.Value.Contains(" and gains ", StringComparison.Ordinal)))
                     && !UnreadX.IsMatch(m.Groups["x"].Value));
             if (lines == 0) continue;
 
