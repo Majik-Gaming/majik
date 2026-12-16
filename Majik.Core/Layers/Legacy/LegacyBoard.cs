@@ -491,13 +491,12 @@ internal static class LegacyBoard
             PermanentCharacteristics seed, ZoneMoveIntent? entry)
         {
             var names = seed.Keywords.AsEnumerable();
-            // CR 702.98a: each Unleash instance offers its own entry choice.
-            // Use the selected face when entering and preserve the printed multiplicity.
-            if (seed.Keywords.Contains(UnleashReplacement.Keyword) || entry is not null && permanent.HasUnleashMarker)
+            // CR 702.98a: each Unleash instance of the entering face offers its own choice. Only the
+            // entrant is asked, so a permanent already there needs no count.
+            if (entry is not null && permanent.HasUnleashMarker)
             {
-                var count = entry is null ? seed.Keywords.InstancesOf(UnleashReplacement.Keyword)
-                    : permanent.AbilitiesOnEntryFace(entry.EnteringFaceOrdinal).Count(a =>
-                        a is KeywordAbility marker && UnleashReplacement.IsMarker(marker) && !marker.FromCountedGrant);
+                var count = permanent.AbilitiesOnEntryFace(entry.EnteringFaceOrdinal).Count(a =>
+                    a is KeywordAbility marker && UnleashReplacement.IsMarker(marker) && !marker.FromCountedGrant);
                 names = names.Where(name => !UnleashReplacement.IsKeyword(name))
                     .Concat(Enumerable.Repeat(UnleashReplacement.Keyword, count));
             }

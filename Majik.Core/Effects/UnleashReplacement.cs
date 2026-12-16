@@ -52,6 +52,7 @@ internal sealed class UnleashReplacement(Permanent card, string name, object key
         {
             View = ctx.Game,
             SourceName = name,
+            HiddenWithEntrant = true,
         };
         var accepted = await EntryBatch.Ask(decisions, new YesNo(controller, question), key, ctx.Ct).ConfigureAwait(false);
         ctx.Ct.ThrowIfCancellationRequested();

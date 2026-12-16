@@ -196,6 +196,7 @@ internal sealed class EntryBatch(EntryAnswers given)
 
         private string? PublicAction(Decision decision, object? response) => (decision, response) switch
         {
+            (YesNo { Context.HiddenWithEntrant: true }, _) => null,
             (YesNo { Offer: not null } or YesNo { Context.Reason: DecisionReason.AsEnters or DecisionReason.PayCost }, bool yes) =>
                 $"{(yes ? "yes" : "no")} to \"{Public(decision.Context.Prompt)}\"",
             (ChooseOne<ICard> { Context.Reason: DecisionReason.RevealFromHand }, ICard card) => $"to reveal {card.Name}",

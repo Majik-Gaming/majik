@@ -229,6 +229,83 @@ public sealed partial class UnleashEntryInAGameTests
         Assert.Equal(new[] { (1, 0), (1, 0) }, entryViews);
     }
 
+    /// <summary>CR 101.4a, 101.4b — a later chooser is told the answer for a card everybody sees. For one
+    /// still hidden in a hand, the question would give away its ability or what it copies.</summary>
+    [Theory]
+    [InlineData(Cackler, ZoneType.Graveyard, true)]
+    [InlineData(Cackler, ZoneType.Hand, false)]
+    [InlineData("Clone", ZoneType.Hand, false)]
+    public async Task ALaterChooserIsToldTheAnswerOnlyForAVisibleCard(string name, ZoneType from, bool told)
+    {
+        using var game = new TestGame();
+        if (name == "Clone") game.Script(game.Alice).QueueFromPile(game.Place(game.Alice, Cackler));
+        var first = (Permanent)game.Place(game.Alice, name, from);
+        var second = (Permanent)game.Place(game.Bob, "Gore-House Chainwalker", ZoneType.Hand);
+        game.Script(game.Alice).QueueYesNo(true);
+        game.Script(game.Bob).QueueYesNo(false);
+        var choices = Choices(game);
+
+        await game.Services.Zones.MoveCardsToAsync(
+            [new(first, ZoneType.Battlefield, game.Alice), new(second, ZoneType.Battlefield, game.Bob)], Context(game));
+
+        Assert.Equal(new[] { game.Alice, game.Bob }, choices.Select(c => c.For));
+        Assert.Equal(told, choices[1].Context.EarlierEntryChoices?.Contains("chose yes to \"Unleash:") == true);
+        if (!told) Assert.Null(choices[1].Context.EarlierEntryChoices);
+        Assert.Equal((1, 0), (CountersOn(first), CountersOn(second)));
+    }
+
+    /// <summary>CR 707.2 — a token copy has every printed instance, and no counter of the original.</summary>
+    [Fact]
+    public async Task ATokenCopyAsksForEveryCopiedInstance()
+    {
+        using var game = new TestGame();
+        var original = (Permanent)game.Place(game.Alice, Cackler);
+        original.AddAbility(new KeywordAbility("Unleash", original, game.Alice));
+        CountersService.Add(original, CounterType.PlusOnePlusOne, 3);
+        var choices = Choices(game);
+        game.Script(game.Alice).QueueYesNo(true);
+        game.Script(game.Alice).QueueYesNo(true);
+
+        await Tokens.TokenFactory.CreateCopiesAsync(original, game.Alice, Context(game), zones: game.Services.Zones);
+
+        var token = (Permanent)game.Alice.Zones.Battlefield.GetCards().Single(c => c != original);
+        Assert.Equal((2, 2), (choices.Count, CountersOn(token)));
+    }
+
+    /// <summary>CR 616.1c — the copy applies first, so the entrant no longer has its own Unleash.</summary>
+    [Fact]
+    public async Task AnEntrantThatCopiesACreatureWithoutUnleashIsNotAsked()
+    {
+        using var game = new TestGame();
+        var clone = (Permanent)game.Place(game.Bob, "Clone", ZoneType.Graveyard);
+        clone.AddAbility(new KeywordAbility("Unleash", clone, game.Bob));
+        game.Script(game.Bob).QueueFromPile(game.Place(game.Alice, "Grizzly Bears"));
+        var choices = Choices(game);
+
+        await Enter(game, clone, game.Bob);
+
+        Assert.Equal("Grizzly Bears", clone.GetEffectiveName());
+        Assert.Equal((0, 0), (choices.Count, CountersOn(clone)));
+    }
+
+    /// <summary>CR 400.7 — a permanent that returns is a new object with a new choice.</summary>
+    [Fact]
+    public async Task APermanentThatReturnsAsksAgain()
+    {
+        using var game = new TestGame();
+        var card = (Permanent)game.Place(game.Alice, Cackler, ZoneType.Graveyard);
+        var choices = Choices(game);
+        game.Script(game.Alice).QueueYesNo(true);
+        await Enter(game, card, game.Alice);
+        Assert.Equal(1, CountersOn(card));
+
+        game.Leave(card, ZoneType.Exile);
+        game.Script(game.Alice).QueueYesNo(false);
+        await Enter(game, card, game.Alice);
+
+        Assert.Equal((2, 0), (choices.Count, CountersOn(card)));
+    }
+
     private static List<YesNo> Choices(TestGame game)
     {
         var choices = new List<YesNo>();
