@@ -1,3 +1,4 @@
+using Majik.Core.Api.Tests.Families;
 using Majik.Core.CardText.Families;
 using Majik.Core.Cards.Types;
 using Majik.Core.Costs;
@@ -116,6 +117,36 @@ public sealed class DiscardCostProof : TreeProof<CostDef.Discard>
         yield return new(node.Count + 1, node.Filter);
         yield return new(node.Count, ObjectFilter.Is(CardType.Land));
         yield return new(node.Count, node.Filter, new ObjectCostGroup(MinimumTotalPower: int.MaxValue));
+    }
+}
+
+public sealed class TapPermanentsCostProof : TreeProof<CostDef.TapPermanents>
+{
+    public override string FamilyId => "cost.tap-permanents";
+
+    // The pilot's slice holds no tap cost, so the pool's cost parts are read here (Majik-Gaming/majik#6325).
+    private static readonly Lazy<IReadOnlyList<CostDef.TapPermanents>> Printed = new(() =>
+    [
+        .. FamilyCards.PoolLines().SelectMany(card => card.Lines).Select(line => line.Text)
+            .Where(text => text.Contains(" untapped ", StringComparison.Ordinal) && text.Contains(':', StringComparison.Ordinal))
+            .SelectMany(text => text[..text.IndexOf(':', StringComparison.Ordinal)].Split(", ")).Distinct(StringComparer.Ordinal)
+            .Select(part => Majik.Core.CardText.Grammar.Engine.Start()
+                .Read<CostDef>(Majik.Core.CardText.NodeKind.Cost, new(part)))
+            .OfType<CostDef.TapPermanents>().Distinct().OrderBy(cost => cost.Object, StringComparer.Ordinal),
+    ]);
+
+    public override IEnumerable<CostDef.TapPermanents> PoolReadings => Printed.Value;
+
+    public override ActivatedAbilityDef Wrap(CostDef.TapPermanents node) => Ability([node], [], PumpThis);
+
+    public override IEnumerable<CostDef.TapPermanents> Mutations(CostDef.TapPermanents node)
+    {
+        // No printed plural of "Octopus" is read, and no card of the pool taps two.
+        // Ten is the most a card says in words.
+        if (node.Noun != "Octopus" && node.Count < 10) yield return new(node.Count + 1, TapNouns.Number(node.Noun, plural: true), node.ExcludeSource);
+        yield return new(node.Count, TapNouns.Number("enchantment", node.Count > 1), node.ExcludeSource);
+        // The pilot's source is a creature: only of a creature does "another" say something here.
+        if (node.Noun is "creature" or "creatures") yield return new(node.Count, node.Noun, !node.ExcludeSource);
     }
 }
 

@@ -326,17 +326,17 @@ public sealed class RuleEffectsAsDataTests : IDisposable
         var other = (Permanent)_game.Place(_game.Bob, "Runeclaw Bear");
         EnterAttached(_game, aura, bear);
         var effects = _game.Services.Effects;
-        effects.HasRestriction(bear, CombatRestriction.CannotBlock).Should().BeTrue();
-        effects.HasRestriction(other, CombatRestriction.CannotBlock).Should().BeFalse();
-        var hits = 0;
-        var before = GC.GetAllocatedBytesForCurrentThread();
-        for (var i = 0; i < 1000; i++)
+        var wrongResults = 0;
+        var bytes = AllocationMeasurement.MinimumBytes(() =>
         {
-            if (effects.HasRestriction(bear, CombatRestriction.CannotBlock)) hits++;
-            if (effects.HasRestriction(other, CombatRestriction.CannotBlock)) hits++;
-        }
-        var bytes = GC.GetAllocatedBytesForCurrentThread() - before;
-        hits.Should().Be(1000);
+            for (var i = 0; i < 1000; i++)
+            {
+                if (!effects.HasRestriction(bear, CombatRestriction.CannotBlock)) wrongResults++;
+                if (effects.HasRestriction(other, CombatRestriction.CannotBlock)) wrongResults++;
+            }
+        });
+
+        wrongResults.Should().Be(0);
         bytes.Should().Be(0);
     }
 

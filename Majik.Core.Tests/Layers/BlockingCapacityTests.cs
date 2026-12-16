@@ -217,12 +217,15 @@ public sealed class BlockingCapacityTests : IDisposable
             effects.Register(RuleEffects.Cant(CombatRestriction.CannotBlock, guard));
             effects.Register(AbilityEffects.LoseAll(guard));
         }
-        effects.BlockingCapacity(guard).Should().Be(1L);
-        long? sum = 0;
-        var before = GC.GetAllocatedBytesForCurrentThread();
-        for (var i = 0; i < 1000; ++i) sum += effects.BlockingCapacity(guard);
-        var bytes = GC.GetAllocatedBytesForCurrentThread() - before;
-        sum.Should().Be(1000L);
+
+        var wrongResults = 0;
+        var bytes = AllocationMeasurement.MinimumBytes(() =>
+        {
+            for (var i = 0; i < 1000; i++)
+                if (effects.BlockingCapacity(guard) != 1L) wrongResults++;
+        });
+
+        wrongResults.Should().Be(0);
         bytes.Should().Be(0);
     }
 

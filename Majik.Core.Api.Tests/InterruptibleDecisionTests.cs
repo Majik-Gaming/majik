@@ -301,10 +301,8 @@ public sealed class InterruptibleDecisionTests
                 if (!channel.AskOf(seat, SeatKind.Bot, question, stop.Token).IsCompletedSuccessfully)
                     throw new InvalidOperationException("A synchronous answer yielded");
         }
-        Run();
-        var before = GC.GetAllocatedBytesForCurrentThread();
-        Run();
-        Assert.Equal(0, GC.GetAllocatedBytesForCurrentThread() - before);
+
+        Assert.Equal(0, AllocationMeasurement.MinimumBytes(Run));
     }
 
     private sealed class Examiner : IDecider, ICorrectionDecider

@@ -1,0 +1,52 @@
+using Majik.Core.Cards;
+using Majik.Core.Costs;
+
+namespace Majik.Core.Definitions;
+
+public abstract partial record CostDef
+{
+    /// <summary>"Tap an untapped creature you control", "Tap two untapped artifacts you control": tap untapped permanents
+    /// you control that the noun names (CR 602.2b, 701.26a). It is not {T}: a creature that has not been under your control
+    /// since your turn began can be tapped for it (CR 302.6, 107.5). <see cref="Noun"/> is the printed noun ("artifacts and/or
+    /// creatures"); <see cref="ExcludeSource"/> is "another" or "other".</summary>
+    public sealed record TapPermanents : CostDef
+    {
+        /// <summary>The counts a card prints as words, from one.</summary>
+        internal static readonly string[] CountWords =
+            ["one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"];
+
+        public TapPermanents(int count, string noun, bool excludeSource = false)
+        {
+            ArgumentException.ThrowIfNullOrWhiteSpace(noun);
+            ArgumentOutOfRangeException.ThrowIfLessThan(count, 1);
+            ArgumentOutOfRangeException.ThrowIfGreaterThan(count, CountWords.Length);
+            if (PermanentNoun.Parse(noun) is not { } read || !read.AgreesWith(count))
+                throw new ArgumentException($"'{noun}' does not name {count} permanent(s).", nameof(noun));
+            Count = count;
+            Noun = noun;
+            ExcludeSource = excludeSource;
+        }
+
+        public int Count { get; }
+
+        public string Noun { get; }
+
+        public bool ExcludeSource { get; }
+
+        /// <summary>What follows "Tap" on the card: "an untapped creature you control", "two other untapped Halflings you control".</summary>
+        internal string Object
+        {
+            get
+            {
+                var amount = Count == 1
+                    ? ExcludeSource ? "another" : "an"
+                    : CountWords[Count - 1] + (ExcludeSource ? " other" : "");
+                return $"{amount} untapped {Noun} you control";
+            }
+        }
+
+        internal override ICost Bind(CostContext context) =>
+            new TapUntappedPermanentsCost(Count, PermanentNoun.Parse(Noun)!,
+                ExcludeSource || context.TapsSource ? context.Card as Permanent : null, "tap " + Object);
+    }
+}

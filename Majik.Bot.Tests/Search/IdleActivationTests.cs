@@ -1,4 +1,5 @@
 using FluentAssertions;
+using Majik.Bot.Heuristic;
 using Majik.Bot.Search;
 using Majik.Bot.Tests.Helpers;
 using Majik.Core.Abilities;
@@ -8,6 +9,7 @@ using Majik.Core.Combat;
 using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Effects;
 using Majik.Core.Game;
+using Majik.Core.Game.Activating;
 using Majik.Core.Players;
 using Majik.Core.StateMachine;
 using Majik.Core.Players.Agents;
@@ -34,6 +36,96 @@ public class IdleActivationTests
             .OfType<PriorityAction.ActivateAbility>()
             .Where(a => ReferenceEquals(a.Ability.Source, source))
             .Select(a => a.Ability);
+
+    [Theory]
+    [InlineData("Bramblesnap", StepStateType.PreCombatMain, false, false)]
+    [InlineData("Bramblesnap", StepStateType.PreCombatMain, true, true)]
+    [InlineData("Bramblesnap", StepStateType.PostCombatMain, true, false)]
+    [InlineData("Telethopter", StepStateType.PreCombatMain, false, false)]
+    [InlineData("Telethopter", StepStateType.PreCombatMain, true, true)]
+    [InlineData("Root-Kin Ally", StepStateType.PreCombatMain, true, false)]
+    [InlineData("Bramblesnap", StepStateType.DeclareAttackers, true, false)]
+    [InlineData("Bramblesnap", StepStateType.End, true, false)]
+    public async Task CountedTapPreservesAttackersAndBlockers(string name, StepStateType step, bool spare, bool useful)
+    {
+        using var game = new TestGame();
+        var source = (Permanent)game.Place(game.Alice, name);
+        source.ClearSummoningSickness();
+        if (spare) ((Permanent)game.Place(game.Alice, "Memnite")).HasSummoningSickness = true;
+        game.SetTurn(step.IsMain() ? game.Alice : game.Bob, step);
+        var ctx = game.Context(game.Alice);
+        var action = await new HeuristicBotAgent().ChoosePriorityActionAsync(ctx);
+        (action is PriorityAction.ActivateAbility).Should().Be(useful);
+        Activations(ctx, game.Alice, source).Any().Should().Be(useful);
+        // Bot policy may decline a legal payment. A human may still tap the source.
+        (await game.ActivateAsync(game.Alice, source.Abilities.OfType<ActivatedAbility>().Single())).Should().BeTrue();
+    }
+
+    [Theory]
+    [InlineData("Ornithopter", false)]
+    [InlineData("Howling Mine", true)]
+    public async Task EvasionDoesNotCostAnAttacker(string artifact, bool useful)
+    {
+        using var game = new TestGame();
+        var source = (Permanent)game.Place(game.Alice, "Scotty, Chief Engineer");
+        source.ClearSummoningSickness();
+        ((Permanent)game.Place(game.Alice, artifact)).ClearSummoningSickness();
+        game.Place(game.Bob, "Hill Giant");
+        var ctx = game.Context(game.Alice);
+        Activations(ctx, game.Alice, source).Any().Should().Be(useful);
+        var action = await new HeuristicBotAgent().ChoosePriorityActionAsync(ctx);
+        (action is PriorityAction.ActivateAbility).Should().Be(useful);
+    }
+
+    [Theory]
+    [InlineData("Goldfury Strider")]
+    [InlineData("Spurred Wolverine")]
+    public void TheBotAimsTheCombatBonusAtItsOwnCreature(string name)
+    {
+        using var game = new TestGame();
+        var source = (Permanent)game.Place(game.Alice, name);
+        source.ClearSummoningSickness();
+        for (var i = 0; i < 2; i++)
+            ((Permanent)game.Place(game.Alice, "Mothdust Changeling")).HasSummoningSickness = true;
+        game.Place(game.Bob, "Craw Wurm");
+        var ctx = game.Context(game.Alice);
+        var ability = Assert.IsType<ActivatedAbility>(Assert.Single(Activations(ctx, game.Alice, source)));
+        var request = ActivationTargetPreview.Single(ability, ctx, game.Services.Effects)!;
+        TargetPolicy.Pick(ctx, game.Alice, request).Should().ContainSingle().Which.Should().BeSameAs(source);
+    }
+
+    // CR 509.1h, 506.4b. Once it has blocked, the creature can safely tap for its own pump.
+    [Fact]
+    public async Task TheBotWaitsUntilItHasBlockedToTapItsOnlyBlocker()
+    {
+        using var game = new TestGame(seed: 6325);
+        var blocker = (Permanent)game.Place(game.Alice, "Bramblesnap");
+        var attacker = (Permanent)game.Place(game.Bob, "Elvish Visionary");
+        game.Place(game.Bob, "Forest", ZoneType.Library);
+        game.SetAgent(game.Alice, new HeuristicBotAgent());
+        game.Script(game.Bob).QueueAttackers(new CombatPlan([new AttackerDeclaration(attacker, game.Alice)]));
+        var activated = game.Record<AbilityActivatedEvent>();
+
+        await game.RunTurnAsync(game.Bob);
+
+        game.Alice.LifeTotal.Should().Be(20);
+        activated.Should().ContainSingle(e => ReferenceEquals(e.Ability.Source, blocker));
+        attacker.Zone.Should().Be(ZoneType.Graveyard);
+        blocker.Zone.Should().Be(ZoneType.Battlefield);
+        blocker.IsTapped.Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task CountedTapDoesNotSpendTheOnlyCreatureTwiceForManaAndTheTap()
+    {
+        using var game = new TestGame();
+        var horn = (Permanent)game.Place(game.Alice, "Revelsong Horn");
+        var elves = (Permanent)game.Place(game.Alice, "Llanowar Elves");
+        elves.ClearSummoningSickness();
+        var ctx = game.Context(game.Alice);
+        Activations(ctx, game.Alice, horn).Should().BeEmpty();
+        (await new HeuristicBotAgent().ChoosePriorityActionAsync(ctx)).Should().NotBeOfType<PriorityAction.ActivateAbility>();
+    }
 
     [Theory]
     [InlineData("before combat", true)]
