@@ -6,6 +6,7 @@ using Majik.Core.Effects;
 using Majik.Core.ValueObjects;
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
+using Majik.Core.Players;
 using Majik.Core.Players.Agents;
 using Majik.Core.CardData.Factories;
 using Majik.TestSupport;
@@ -105,6 +106,20 @@ public sealed class TriggeredManaBindingGuardTests
             .Should().BeGreaterThanOrEqualTo(baseline + 1700 + 300 + 600 + 1);
         effects.Clear();
         effects.ManaReaderRevision.Should().NotBe(revision);
+    }
+
+    [Fact]
+    public void ObservationIncludesThePoolReadInsideAnAttackRule()
+    {
+        using var game = new TestGame();
+        var attacker = (Permanent)game.Place(game.Alice, "Grizzly Bears");
+        var effects = game.Services.Effects;
+        var baseline = Majik.Core.Mana.ManaPoolReaders.ObservationCycles(game.Game.Players, effects);
+        var filter = ObjectFilter.For(PlayerRef.DefendingPlayer, ObjectFilter.UnspentBelow(ManaColor.Green, 1700));
+        effects.Register(RuleEffects.ForbidsAttackThisTurn(attacker, AttackedKinds.Player, filter));
+
+        Majik.Core.Mana.ManaPoolReaders.ObservationCycles(game.Game.Players, effects)
+            .Should().BeGreaterThanOrEqualTo(baseline + 1700);
     }
 
     [Fact]
