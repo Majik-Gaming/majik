@@ -1,0 +1,5 @@
+card	line	proved by	text
+Volcano Imp	hash	a73dd1cb36625e8a	
+Volcano Imp	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B} Creature — Imp 2/2
+Volcano Imp	1	family:combat-keyword(flying)	Flying
+Volcano Imp	2	family:self-keyword-grant({1}{R};First strike)	{1}{R}: This creature gains first strike until end of turn.

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Kor Sky Climber	hash	ebb0c87ff2db6137	
+Kor Sky Climber	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Creature — Kor Soldier Ally 3/2
+Kor Sky Climber	1	family:self-keyword-grant({1}{W};Flying)	{1}{W}: This creature gains flying until end of turn.

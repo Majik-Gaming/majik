@@ -4,6 +4,8 @@ using Majik.Bot.Search;
 using Majik.Core.CardData;
 using Majik.Core.Cards;
 using Majik.Core.Players;
+using Majik.Core.Players.Agents;
+using Majik.Core.Simulation;
 using Majik.Core.StateMachine;
 using Majik.Core.Zones;
 using Xunit;
@@ -193,5 +195,146 @@ public sealed class ScriptWindowAlignmentTests
             "spike may not be consumed at a pass-only combat window");
         aliceAtEnd.Zones.GetZone(ZoneType.Graveyard).GetCards()
             .Select(c => c.Name).Should().Contain("Lava Spike");
+    }
+
+    // ── The recorded window (SimMove.Window) ──────────────────────────────────
+
+    /// <summary>A land, an instant, a sorcery, an activated ability and a creature that can
+    /// attack: paths over it cross mid-stack, combat and post-combat windows.</summary>
+    private static (SimState Root, Player Alice, Player Bob) ManyWindows()
+    {
+        var game = new TestGame(bob: new(Life: 30));
+        var alice = game.Alice;
+        var bob = game.Bob;
+        AddMountains(alice, 2);
+        AddToHand(alice, "Mountain");
+        AddToHand(alice, "Lightning Bolt");
+        AddToHand(alice, "Lava Spike");
+        alice.Game!.Place(alice, alice.Game.CreateCard(alice, "Mogg Fanatic"), ZoneType.Battlefield);
+        AddReadyCreature(alice, "Grizzly Bears", "{1}{G}", 2, 2);
+        PadLibrary(alice);
+        PadLibrary(bob);
+        return (SimState.Capture(
+            new[] { alice, bob }, activePlayer: alice, turnNumber: 3,
+            phase: PhaseStateType.PreCombatMain, searchedSeat: alice), alice, bob);
+    }
+
+    private static (SimState Root, Player Alice, Player Bob) BoltThenSpike()
+    {
+        var game = new TestGame(bob: new(Life: 30));
+        AddMountains(game.Alice, 2);
+        AddToHand(game.Alice, "Lightning Bolt");
+        AddToHand(game.Alice, "Lava Spike");
+        PadLibrary(game.Alice);
+        PadLibrary(game.Bob);
+        return (SimState.Capture(
+            new[] { game.Alice, game.Bob }, activePlayer: game.Alice, turnNumber: 3,
+            phase: PhaseStateType.PreCombatMain, searchedSeat: game.Alice), game.Alice, game.Bob);
+    }
+
+    private static SimMove[] WithoutWindows(IEnumerable<SimMove> path) =>
+        path.Select(m => m.PriorityAction is { } action ? SimMove.FromPriorityAction(action) : m).ToArray();
+
+    private static string Position(SimDecision decision, SandboxGame sandbox) =>
+        $"{decision.Kind}:{string.Join(",", decision.LegalMoves.Select(m => $"{m.Key}@{m.Window?.Number}"))}"
+        + string.Concat(sandbox.State.Players.Select(p =>
+            $" | {p.Name} {p.LifeTotal} {p.ManaPool.Total} "
+            + string.Join(";", new[] { ZoneType.Hand, ZoneType.Battlefield, ZoneType.Graveyard, ZoneType.Exile }
+                .Select(z => string.Join(",", p.Zones.GetZone(z).GetCards()
+                    .Select(c => c is Permanent { IsTapped: true } ? c.Name + "(T)" : c.Name)
+                    .OrderBy(n => n, StringComparer.Ordinal))))));
+
+    /// <summary>
+    /// A move that records its window is consumed where a move that looks for the next window
+    /// with an offer is consumed: every path of three moves reaches the same decision, the same
+    /// position and the same playout value either way.
+    /// </summary>
+    [Fact(Timeout = 120_000)]
+    public async Task RecordedWindows_ReachTheSamePositions_AsLookingForTheOffer()
+    {
+        await Task.Yield();
+
+        var (root, _, _) = ManyWindows();
+        var sim = NewSim();
+        var pending = new Stack<SimMove[]>();
+        pending.Push([]);
+        var kinds = new HashSet<string>();
+        var laterWindows = 0;
+
+        while (pending.TryPop(out var path))
+        {
+            var (byWindow, windowSandbox) = sim.AdvanceWithSandbox(root, path);
+            var (byOffer, offerSandbox) = sim.AdvanceWithSandbox(root, WithoutWindows(path));
+            var line = string.Join(" > ", path.Select(m => m.Key));
+
+            Position(byWindow, windowSandbox).Should().Be(Position(byOffer, offerSandbox), line);
+            sim.Rollout(root, path, depthTurns: 1).Should().Be(
+                sim.Rollout(root, WithoutWindows(path), depthTurns: 1), line);
+
+            foreach (var move in path)
+            {
+                kinds.Add(move.PriorityAction?.GetType().Name ?? "Combat");
+                if (move.Window?.Number > 1) laterWindows++;
+            }
+
+            if (path.Length == 3 || byWindow.IsTerminal) continue;
+            foreach (var move in byWindow.LegalMoves) pending.Push([.. path, move]);
+        }
+
+        kinds.Should().Contain(
+        [
+            nameof(PriorityAction.PassAction), nameof(PriorityAction.PlayLand), nameof(PriorityAction.CastSpell),
+            nameof(PriorityAction.ActivateAbility), "Combat",
+        ]);
+        laterWindows.Should().BePositive("the paths must cross windows that offer only a pass");
+    }
+
+    /// <summary>The recorded window is what decides: the same sorcery recorded one window
+    /// earlier is spent at the mid-stack re-ask, where it is refused (Rule 307.1).</summary>
+    [Fact(Timeout = 120_000)]
+    public async Task ARecordedWindow_IsTheWindowTheMoveIsConsumedIn()
+    {
+        await Task.Yield();
+
+        var (root, _, bob) = BoltThenSpike();
+        var sim = NewSim();
+
+        var bolt = MoveByKey(sim.AdvanceWithSandbox(root, []).Decision, "Cast:Lightning Bolt");
+        var spike = MoveByKey(sim.AdvanceWithSandbox(root, [bolt]).Decision, "Cast:Lava Spike");
+        bolt.Window.Should().Be((root, 1));
+        spike.Window.Should().Be((root, 2), "the mid-stack re-ask comes first");
+
+        int BobAfter(params SimMove[] path) => sim.AdvanceWithSandbox(root, path).Sandbox.State.Players
+            .Single(p => p.Id == bob.Id).LifeTotal;
+
+        BobAfter(bolt, spike).Should().Be(24);
+        BobAfter(bolt, SimMove.FromPriorityAction(spike.PriorityAction!, window: (root, 1))).Should().Be(27);
+    }
+
+    /// <summary>A cached node resumes at the start of its phase, so the moves of the suffix
+    /// are looked for, not counted: after the bolt resolved, the spike's second window is the
+    /// cached position's first.</summary>
+    [Fact(Timeout = 120_000)]
+    public async Task AReplayFromAnotherRoot_LooksForTheOffer()
+    {
+        await Task.Yield();
+
+        var (root, alice, bob) = BoltThenSpike();
+        var sim = NewSim();
+        var rootPlayers = EngineSimulator.ResolveCloneSource(root);
+        var rootCtx = ResumeCtx.ForRoot(root);
+
+        var bolt = MoveByKey(sim.AdvanceFrom(rootPlayers, rootCtx, [], alice.Id).Decision, "Cast:Lightning Bolt");
+        var (next, cached) = sim.AdvanceFrom(rootPlayers, rootCtx, [bolt], alice.Id);
+        var spike = MoveByKey(next, "Cast:Lava Spike");
+        spike.Window!.Value.Number.Should().Be(2);
+        cached.Should().NotBeNull();
+
+        var (_, resumed) = sim.AdvanceFrom(cached!.Players, cached.Ctx, [spike], alice.Id);
+
+        resumed!.Players.Single(p => p.Id == bob.Id).LifeTotal.Should().Be(24);
+        sim.RolloutFrom(cached.Players, cached.Ctx, [spike], alice.Id, depthTurns: 1, anchorTurnNumber: 3)
+            .Should().Be(sim.RolloutFrom(
+                cached.Players, cached.Ctx, WithoutWindows([spike]), alice.Id, depthTurns: 1, anchorTurnNumber: 3));
     }
 }

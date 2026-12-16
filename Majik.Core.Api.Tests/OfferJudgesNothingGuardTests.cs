@@ -38,6 +38,17 @@ public sealed class OfferJudgesNothingGuardTests
         found.Should().BeEmpty("legality belongs to the stage that would do the action, whose dry run is the offer");
     }
 
+    [Fact]
+    public void TheAbilityOfferUsesSharedActivationPermission()
+    {
+        var path = Path.Combine(RepoRoot(), "Majik.Core.Api/PriorityLegalActions.cs");
+        var controllerRead = new Regex(@"\.Controller\b");
+        var found = Code(path).Where(line => controllerRead.IsMatch(line.Text)
+            && !line.Text.Contains("ReferenceEquals(mana.Controller, self)", StringComparison.Ordinal));
+
+        found.Should().BeEmpty("the offer uses the activation permission rule to list activated and loyalty abilities");
+    }
+
     /// <summary>#4102 — an effect that casts a card while it resolves asks
     /// whether that cast would be refused before offering it to the player.</summary>
     [Fact]

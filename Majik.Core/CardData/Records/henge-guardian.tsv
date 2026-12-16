@@ -1,0 +1,4 @@
+card	line	proved by	text
+Henge Guardian	hash	2ecbbb7fe3afd2b5	
+Henge Guardian	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5} Artifact Creature — Dragon Wurm 3/4
+Henge Guardian	1	family:self-keyword-grant({2};Trample)	{2}: This creature gains trample until end of turn.

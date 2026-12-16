@@ -25,7 +25,6 @@ public sealed class CombatDamageMeasurements(ITestOutputHelper output)
     public async Task SeededBotGamesAndArmySizes_ReportCpuAllocationsAndRounds()
     {
         if (Environment.GetEnvironmentVariable("MAJIK_COMBAT_MEASURE") != "1") return;
-        using var process = Process.GetCurrentProcess();
         foreach (var seats in new[] { 2, 4 })
         {
             await Measure($"burn seats={seats}", (seed, fingerprint) => Play(seats, seed, "burn", 0, 0, fingerprint));
@@ -36,24 +35,39 @@ public sealed class CombatDamageMeasurements(ITestOutputHelper output)
         foreach (var strikers in new[] { 0, 1, army }.Distinct())
             await Measure($"army={army} strikers={strikers}",
                 (seed, fingerprint) => Play(2, seed, "army", army, strikers, fingerprint));
+    }
 
-        async Task Measure(string name, Func<int, bool, Task<Sample>> play)
-        {
-            for (var seed = 1; seed <= 4; seed++) await play(seed, false);
-            const int games = 20;
-            var expected = new Sample[games];
-            for (var i = 0; i < games; i++) expected[i] = await play(101 + i, true);
-            var cpu = process.TotalProcessorTime;
-            var bytes = GC.GetTotalAllocatedBytes(precise: true);
-            for (var i = 0; i < games; i++) await play(101 + i, false);
-            var allocated = (GC.GetTotalAllocatedBytes(precise: true) - bytes) / games;
-            var cpuMs = (process.TotalProcessorTime - cpu).TotalMilliseconds / games;
-            for (var i = 0; i < games; i++) Assert.Equal(expected[i], await play(101 + i, true));
-            var fingerprint = Convert.ToHexString(SHA256.HashData(
-                Encoding.UTF8.GetBytes(string.Join('\n', expected.Select(s => s.Fingerprint)))))[..16];
-            output.WriteLine(FormattableString.Invariant(
-                $"[COMBAT-MEASURE] {name} n={games} cpuMs={cpuMs:F4} bytes={allocated} steps={expected.Sum(s => s.Steps)} rounds={expected.Sum(s => s.Rounds)} fingerprint={fingerprint}"));
-        }
+    [Fact]
+    [Trait("Category", "Measurement")]
+    public async Task FiftyBlockPairsWithTwoHundredRegistrations_ReportCpuAndAllocations()
+    {
+        if (Environment.GetEnvironmentVariable("MAJIK_COMBAT_MEASURE") != "1") return;
+        await Measure("blocks=50x50 registrations=200",
+            (seed, fingerprint) => Play(2, seed, "block scale", 50, 0, fingerprint), repeats: 24);
+    }
+
+    private async Task Measure(string name, Func<int, bool, Task<Sample>> play, int repeats = 1)
+    {
+        using var process = Process.GetCurrentProcess();
+        for (var seed = 1; seed <= 4; seed++) await play(seed, false);
+        const int games = 20;
+        var expected = new Sample[games];
+        for (var i = 0; i < games; i++) expected[i] = await play(101 + i, true);
+        var cpu = process.TotalProcessorTime;
+        var bytes = GC.GetTotalAllocatedBytes(precise: true);
+        // The scale case needs several seconds of CPU so one Windows clock tick does
+        // not exceed the performance budget. Measure the same verified seeds each time.
+        for (var repeat = 0; repeat < repeats; repeat++)
+            for (var i = 0; i < games; i++)
+                await play(101 + i, false);
+        var samples = games * repeats;
+        var allocated = (GC.GetTotalAllocatedBytes(precise: true) - bytes) / samples;
+        var cpuMs = (process.TotalProcessorTime - cpu).TotalMilliseconds / samples;
+        for (var i = 0; i < games; i++) Assert.Equal(expected[i], await play(101 + i, true));
+        var fingerprint = Convert.ToHexString(SHA256.HashData(
+            Encoding.UTF8.GetBytes(string.Join('\n', expected.Select(s => s.Fingerprint)))))[..16];
+        output.WriteLine(FormattableString.Invariant(
+            $"[COMBAT-MEASURE] {name} n={samples} cpuMs={cpuMs:F4} bytes={allocated} steps={expected.Sum(s => s.Steps)} rounds={expected.Sum(s => s.Rounds)} fingerprint={fingerprint}"));
     }
 
     [Fact]
@@ -288,6 +302,20 @@ public sealed class CombatDamageMeasurements(ITestOutputHelper output)
                 attackers[i] = new(card, table.Bob);
             }
             table.Script(table.Alice).QueueAttackers(new CombatPlan(attackers));
+            if (mode == "block scale")
+            {
+                var blocks = new BlockerDeclaration[army];
+                for (var i = 0; i < army; i++)
+                {
+                    var blocker = table.Place(table.Bob, new Creature("Blocker", "{1}", 0, 2));
+                    blocks[i] = new(blocker, attackers[i].Attacker);
+                }
+                table.Script(table.Bob).QueueBlockers(new BlockPlan(blocks));
+                for (var i = 0; i < 200; i++)
+                    table.Services.Triggers.RegisterTriggeredAbility(new TriggeredAbility(
+                        attackers[i % army].Attacker, table.Alice,
+                        new EventTriggerCondition<CreatureBlocksEvent>((_, _) => false), effects: []));
+            }
             await table.RunTurnAsync(table.Alice);
             result = table.Bob.LifeTotal.ToString();
         }

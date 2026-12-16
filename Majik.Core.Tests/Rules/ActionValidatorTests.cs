@@ -65,6 +65,7 @@ public class ActionValidatorTests
         var player = _game.Alice;
         var artifact = _game.Place(player, new Artifact("Staff", ""));
         var ability = new ActivatedAbility(artifact, player, null, new List<ICost>(), new List<IEffect>());
+        artifact.AddAbility(ability);
         var action = new ActivateAbilityAction(ability, player);
 
         // Act

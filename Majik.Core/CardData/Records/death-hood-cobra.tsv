@@ -1,0 +1,5 @@
+card	line	proved by	text
+Death-Hood Cobra	hash	449a66e6753d6b6c	
+Death-Hood Cobra	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Creature — Phyrexian Snake 2/2
+Death-Hood Cobra	1	family:self-keyword-grant({1}{G};Reach)	{1}{G}: This creature gains reach until end of turn.
+Death-Hood Cobra	2	family:self-keyword-grant({1}{G};Deathtouch)	{1}{G}: This creature gains deathtouch until end of turn.

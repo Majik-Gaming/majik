@@ -243,10 +243,9 @@ public class RingStateTests
         alice.Ring!.TemptCount.Should().Be(3);
 
         // Build a combat with bearer attacking, blocker blocking it.
-        var combat = LiveAttack.Declare(alice, bob, bearer);
-        LiveAttack.Block(blocker, bearer);
+        LiveAttack.Declare(alice, bob, bearer);
+        LiveAttack.Block(blocker, bearer); // CR 509.3d — this forms and reports the pair.
 
-        bus.Publish(new BlockersDeclaredEvent(combat));
         triggers.PendingCount.Should().Be(1, "3+ tempts — Ring-bearer-blocked trigger fires");
         triggers.PutPendingTriggersOnStack(alice);
         stack.Pop()!.Resolve();

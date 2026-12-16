@@ -108,6 +108,7 @@ public class RegenerateSelfLineProof : WholeLineProof<RegenerateSelfFamily>
             CountersService.Add(creature, CounterType.PlusOnePlusOne, 1 - creature.Toughness);
         }
         scene.Facts["creature"] = creature;
+        scene.Facts["printed regeneration"] = Frame(node);
         scene.Facts["near"] = RegenerationCosts.NearMiss(node.Parameters).Select(land => (Permanent)game.Place(you, land)).ToList();
         scene.Facts["ways"] = RegenerationCosts.Ways(node.Parameters);
     }
@@ -121,10 +122,16 @@ public class RegenerateSelfLineProof : WholeLineProof<RegenerateSelfFamily>
         var near = (List<Permanent>)scene.Facts["near"]!;
         var line = Family.TryRender(node)!;
         // The card's own ability where it prints this very line; a mutant's is bound from its line, as a text card binds it.
-        var frame = Grammar.Engine.ReadLine<ActivatedAbilityDef>(line, Host(node), out _)!;
-        var printed = creature.Abilities.OfType<ActivatedAbility>().SingleOrDefault(a => a.Definition == frame);
-        if (omitLine && printed is not null) creature.RemoveAbility(printed);
-        var ability = omitLine ? null : printed ?? frame.Bind(creature, you, line);
+        var frame = Frame(node);
+        var original = (ActivatedAbilityDef)scene.Facts["printed regeneration"]!;
+        var printed = creature.Abilities.OfType<ActivatedAbility>().SingleOrDefault(a => a.Definition == original);
+        if (printed is not null && (omitLine || printed.Definition != frame)) creature.RemoveAbility(printed);
+        ActivatedAbility? ability = null;
+        if (!omitLine)
+        {
+            ability = printed?.Definition == frame ? printed : frame.Bind(creature, you, line);
+            if (!ReferenceEquals(ability, printed)) creature.AddAbility(ability);
+        }
 
         scene.Facts["near refused"] = ability is null || !await game.ActivateAsync(you, ability);
         await game.ResolveAsync();
@@ -144,6 +151,9 @@ public class RegenerateSelfLineProof : WholeLineProof<RegenerateSelfFamily>
         Destroy(game, you, creature);
         await game.ResolveAsync();
     }
+
+    private ActivatedAbilityDef Frame(LineReading node) =>
+        Grammar.Engine.ReadLine<ActivatedAbilityDef>(Family.TryRender(node)!, Host(node), out _)!;
 
     public static void Destroy(TestGame game, Player controller, Permanent creature) =>
         game.PushSpell(controller, game.Game.CreateCard(controller, "Shock"),

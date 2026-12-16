@@ -1,0 +1,4 @@
+card	line	proved by	text
+Igneous Golem	hash	5e1c6b5efdd120f9	
+Igneous Golem	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5} Artifact Creature — Golem 3/4
+Igneous Golem	1	family:self-keyword-grant({2};Trample)	{2}: This creature gains trample until end of turn.

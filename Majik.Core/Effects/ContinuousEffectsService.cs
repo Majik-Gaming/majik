@@ -746,9 +746,16 @@ public sealed partial class ContinuousEffectsService
     internal int CountKeywordInstances(Permanent permanent, string keyword) =>
         KeywordsForRead(permanent).InstancesOf(keyword);
 
-    private KeywordSet KeywordsForRead(Permanent permanent) =>
+    // Counters add no supertype, so the same read serves the supertypes.
+    internal bool ContainsSupertype(Permanent permanent, CardSupertype supertype) =>
+        LayeredForRead(permanent).Supertypes.Contains(supertype);
+
+    private KeywordSet KeywordsForRead(Permanent permanent) => LayeredForRead(permanent).Keywords;
+
+    // Read only: a fresh result is the cached one itself, not a copy.
+    private PermanentCharacteristics LayeredForRead(Permanent permanent) =>
         _cache.TryGetValue(permanent, out var cached) && cached.gen == _generation
-            ? cached.chars.Keywords : Compute(permanent).Keywords;
+            ? cached.chars : Compute(permanent);
 
     // CR 509.1b, 613.4 — what a declaration reads of an object is its layer result as it is now, the one the cache holds for
     // this generation (every change to the layers advances it), not a pass worked out again for each pair of an offer. A read

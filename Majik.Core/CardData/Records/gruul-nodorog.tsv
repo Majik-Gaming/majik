@@ -1,0 +1,4 @@
+card	line	proved by	text
+Gruul Nodorog	hash	2ec462df223f2f14	
+Gruul Nodorog	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{G}{G} Creature — Beast 4/4
+Gruul Nodorog	1	family:self-keyword-grant({R};Menace)	{R}: This creature gains menace until end of turn.

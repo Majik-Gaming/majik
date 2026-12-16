@@ -103,7 +103,7 @@ public class Permanent : Card
     /// The legend-rule SBA reads through this so a granted Legendary counts.
     /// </summary>
     public bool HasEffectiveSupertype(Types.CardSupertype supertype) =>
-        GetEffectiveSupertypes().Contains(supertype);
+        ActiveEffects?.ContainsSupertype(this, supertype) ?? GetEffectiveSupertypes().Contains(supertype);
 
     /// <summary>
     /// CR 205.3 / CR 613.1d — this permanent's <em>effective</em> subtype set
@@ -659,6 +659,10 @@ public class Permanent : Card
     {
         State.ControlChangeCount++;
         held.HandOver(this, (Majik.Core.Zones.Zone)controller.Zones.Battlefield);
+        // CR 701.54a — regaining control later does not restore the designation.
+        if (controller.Game is { } game)
+            foreach (var seat in game.Players)
+                seat.Ring?.BearerChangedControl(this);
         // CR 302.6 — its new controller has not controlled it continuously
         // since their most recent turn began.
         HasSummoningSickness = true;

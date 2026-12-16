@@ -3,6 +3,7 @@ using System.Runtime.ExceptionServices;
 using Majik.Core.Abilities;
 using Majik.Core.Api;
 using Majik.Core.Cards;
+using Majik.Core.Rules;
 using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Events;
 using Majik.Core.Game;
@@ -197,6 +198,8 @@ public sealed class InvariantMonitor : IGameObserver
             ByChaos = byChaos,
             Card = card,
             ZoneBefore = card?.Zone,
+            ActivatorBefore = card is not null && action is (PriorityAction.ActivateAbility or PriorityAction.ActivateLoyaltyAbility)
+                ? ActivationPermission.DefaultActivator(card) : null,
             StateBefore = action is PriorityAction.CastSpell or PriorityAction.ActivateAbility
                 or PriorityAction.ActivateLoyaltyAbility ? _game.Fingerprint(ctx.Stack) : null,
             Turn = ctx.TurnNumber,

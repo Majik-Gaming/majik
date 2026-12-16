@@ -1,0 +1,5 @@
+card	line	proved by	text
+Boreal Griffin	hash	ff9e00a2d1c8ab51	
+Boreal Griffin	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W}{W} Snow Creature — Griffin 3/2
+Boreal Griffin	1	family:combat-keyword(flying)	Flying
+Boreal Griffin	2	family:self-keyword-grant({S};First strike)	{S}: This creature gains first strike until end of turn.

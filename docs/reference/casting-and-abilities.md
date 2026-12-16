@@ -87,6 +87,8 @@ object announces only objects that became targets of it.
 
 ## Activating an ability (CR 602.2, 606; #4605)
 
+`ActivationPermission` checks that the source still has the activated or loyalty ability, that the ability works from its current zone, and that the player may activate it (CR 113.6, 602.2, 606.3). The controller activates abilities of permanents and objects on the stack, with the owner as the fallback when there is no controller. In other zones the owner activates. The priority offer and dispatch use the same permission check. The activation establishes permission during the announcement, before costs are determined and paid (CR 601.2e, 601.5, 602.2b). If control changes or the source leaves while the player pays, the locked costs still need to be payable.
+
 The priority offer and the activation pipeline pass the activating player to
 the same condition check (CR 602.5b, 109.5). On the battlefield this player
 is the source's current controller. In a graveyard the card has no
@@ -212,6 +214,12 @@ Sublime Archangel uses the same battlefield grant lifecycle for other creatures 
 Each printed or granted Prowess instance has a separate battlefield trigger (CR 702.108). The printed binder counts occurrences and fills any deficit after checking the factory bindings. The definition materializer builds a trigger for each keyword entry, and token copies keep the intrinsic instances (CR 111.4, 613.1f, 707.2). Each firing names its source object so its layer 7c bonus applies only to that object and expires in cleanup (CR 400.7, 514.2, 613.4c). An explicit simulation stack snapshot carries each firing with its source and controller (CR 603.3a).
 
 Exalted requires exactly one declared attacker in the combat. The source's current controller must control that attacker (CR 506.5, 508.4, 702.83). Each firing records that attacker's object reference. It gives that object +1/+1 through cleanup even if the creature left combat or the trigger's source left the battlefield (CR 113.7a, 514.2, 611.2c). A game copy rebinds the firing to its own attacker. A creature that returns to the battlefield after a zone change has a new object reference (CR 400.7).
+
+### Block triggers and flanking
+
+Combat reports one internal `AttackerBlockedByCreature` occurrence per new attacker and blocker pair after recording the block (CR 509.3d). It records both battlefield object references. A creature put onto the battlefield blocking forms a pair under CR 509.4. The occurrence marks that entry separately from a declared block.
+
+Flanking creates one ability per instance in each pair whose blocker lacks flanking (CR 702.25). The Ring at three or more tempts uses the same event for its bearer. Each firing keeps its own blocker and can be countered independently. Its delayed sacrifice names that battlefield object until the end of combat (CR 400.7, 511.2, 603.7c).
 
 Each fixed Bushido instance watches the whole blockers declaration (CR 509.3a, 509.3c, 702.45). An effect that puts a creature onto the battlefield blocking can trigger the attacker's Bushido when it first becomes blocked. Each firing records its bearer's battlefield object and applies its own +N/+N through cleanup, including when the same object leaves combat or changes controller (CR 400.7, 506.4, 514.2). Game copies carry both waiting and stacked firings. Printed numbers and their multiplicity are copiable values. Layer 6 grants add independent instances (CR 613.1f, 707.2).
 

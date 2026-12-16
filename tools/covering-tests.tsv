@@ -92,6 +92,9 @@
 Majik.Bot.Tests.Integration/**	Majik.Bot.Tests.Integration	class	GuardTraitTests	-	every guard class of the project carries the trait
 Majik.Bot.Tests.Integration/**/*.cs	Majik.Bot.Tests.Integration	touched	-	-	the classes of a changed test file run
 Majik.Bot.Tests/**/*.cs	Majik.Bot.Tests	touched	-	-	the classes of a changed test file run
+Majik.Bot.Tests/Invariants/*.cs	Majik.Bot.Tests	class	Invariants.CommanderInvariantTests	-	#6186: exercises the shared bot-game invariants
+Majik.Bot.Tests/Invariants/*.cs	Majik.Bot.Tests	class	Invariants.InvariantDetectionTests	-	#6186: checks the invariant monitor and its catalog
+Majik.Bot.Tests/Invariants/*.cs	Majik.Bot.Tests	class	Invariants.LeavingTheGameInvariantTests	-	#6186: multiplayer bot games exercise the shared invariants through departures
 Majik.Bot/**	Majik.Bot.Tests	class	BotBaselinePromptTests	0.349	#6171: focused behaviour or mixed scan and game
 Majik.Bot/**	Majik.Bot.Tests	class	BotDecidesByWorkNotTimeGuardTests	1.161	mirror: a scan of that subsystem, left out of @always for its cost (1.161 s) or its game
 Majik.Bot/**	Majik.Bot.Tests	class	Decks.BotDeckImplementationAuditTests	5.121	mirror: audits the bot's decks (Majik.Bot)
@@ -173,6 +176,7 @@ Majik.Core/CardText/Families/BushidoKeywordFamily.cs	Majik.Core.Api.Tests	class	
 Majik.Core/CardText/Families/BushidoKeywordFamily.cs	Majik.Core.Api.Tests	class	Families.BushidoProofTests	1.198	#6149: Bushido lines proved in a game
 Majik.Core/CardText/Families/CombatKeywordFamily.cs	Majik.Core.Api.Tests	class	Families.CombatKeywordCells	24.979	#6149: combat keyword lines proved in a game
 Majik.Core/CardText/Families/CombatKeywordFamily.cs	Majik.Core.Api.Tests	class	Families.CombatKeywordLinesInAGameTests	6.444	#6149: combat keyword lines proved in a game
+Majik.Core/Domain/DomainEvents/AttackerBlockedByCreature.cs	Majik.Core.Api.Tests	class	RingBlockersInAGameTests	-	block pair occurrences
 Majik.Core/Combat/**	Majik.Core.Api.Tests	class	DeckCardBehaviour.PutAttackingGuardTests	7.021	mirror: a scan of that subsystem, left out of @always for its cost (7.021 s) or its game
 Majik.Core/Combat/**	Majik.Core.Api.Tests	class	GoadInventoryGuardTests	2.632	#6171: focused behaviour or mixed scan and game
 Majik.Core/Combat/**	Majik.Core.Tests	class	CardData.AttackTriggerGuardTests	0.908	#6171: focused behaviour or mixed scan and game
@@ -267,6 +271,7 @@ Majik.Core/Primitives/**	Majik.Core.Tests	class	Primitives.ResolutionPaymentRout
 Majik.Core/Primitives/**	Majik.Core.Tests	class	Primitives.TransformingGuardTests	1.546	mirror: a scan of that subsystem, left out of @always for its cost (1.546 s) or its game
 Majik.Core/Rules/**	Majik.Core.Tests	class	Rules.LegendRuleGuardTests	0.728	#6171: focused behaviour or mixed scan and game
 Majik.Core/Rules/**	Majik.Core.Tests	class	Rules.ProtectionQualityGuardTests	6.278	mirror: a scan of that subsystem, left out of @always for its cost (6.278 s) or its game
+Majik.Core/Rules/ActivationPermission.cs	Majik.Core.Api.Tests	class	ActivationPermissionInAGameTests	-	#6186: offer and dispatch agree on the source, its zone, and the activator
 Majik.Core/Rules/Sba/**	Majik.Core.Tests	class	Rules.SbaStrategyTests	0.089	#5807: the dungeon check must stay in rule 704 order
 Majik.Core/Rules/StateBasedActions.cs	Majik.Core.Tests	class	Rules.SbaStrategyTests	0.089	#5807: the dungeon check must stay in rule 704 order
 Majik.Core/Simulation/**	Majik.Core.Api.Tests	class	DeckCardBehaviour.SplinterTwinInAGameTests	1.826	#6161: the trigger-copy path reaches saved-game replay
