@@ -1,0 +1,4 @@
+card	line	proved by	text
+Ember Beast	hash	6a9f2775a2db00d6	
+Ember Beast	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Creature — Beast 3/4
+Ember Beast	1	family:combat-declaration(cant-attack-or-block-alone)	This creature can't attack or block alone.

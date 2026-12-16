@@ -60,7 +60,9 @@ public static class KeywordMarkers
         || string.Equals(keyword, CombatAbilities.Unblockable, StringComparison.OrdinalIgnoreCase)
         || string.Equals(keyword, CombatAbilities.CantBlock, StringComparison.OrdinalIgnoreCase)
         || string.Equals(keyword, CombatAbilities.CanBlockOnlyFlying, StringComparison.OrdinalIgnoreCase)
-        || string.Equals(keyword, CombatAbilities.AllAbleBlockers, StringComparison.OrdinalIgnoreCase);
+        || string.Equals(keyword, CombatAbilities.AllAbleBlockers, StringComparison.OrdinalIgnoreCase)
+        || string.Equals(keyword, CombatDeclarationRules.CantAttackAloneKeyword, StringComparison.OrdinalIgnoreCase)
+        || string.Equals(keyword, CombatDeclarationRules.CantBlockAloneKeyword, StringComparison.OrdinalIgnoreCase);
 
     /// <summary>The keywords the binder builds a triggered ability for.</summary>
     public static bool IsBuiltByBinder(string keyword) => TriggerBuiltByBinder.Contains(keyword);

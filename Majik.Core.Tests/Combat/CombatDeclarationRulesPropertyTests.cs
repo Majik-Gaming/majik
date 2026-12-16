@@ -333,43 +333,49 @@ public class CombatDeclarationRulesPropertyTests
 
     // ---- attacks -----------------------------------------------------------
 
-    private static readonly (string, int)[] AttackKeywords =
+    [Theory]
+    [InlineData(5081, false)]
+    [InlineData(6262, true)]
+    public void Attacks_LegalExactlyWhenNoRestrictionIsBroken_AndTheMostRequirementsAreObeyed(int seed, bool threeSeats)
     {
-        ("AttacksEachCombat", 40), ("CantAttackAlone", 40),
-    };
-
-    [Fact]
-    public void Attacks_LegalExactlyWhenNoRestrictionIsBroken_AndTheMostRequirementsAreObeyed()
-    {
-        var rng = new System.Random(5081);
+        var rng = new System.Random(seed);
         for (var board = 0; board < Boards; board++)
         {
-            using var game = new TestGame();
+            using var game = new TestGame(carol: threeSeats ? new TestSeat() : null);
             var alice = game.Alice;
-            var bob = game.Bob;
-            var players = new[] { alice, bob };
-            var eligible = Enumerable.Range(0, rng.Next(1, 6))
-                .Select(i => (Permanent)Make(game, alice, $"C{i}", rng, AttackKeywords)).ToList();
+            var defenders = game.Players.Where(p => p != alice).ToArray();
+            var candidates = Enumerable.Range(0, rng.Next(5)).Select(_ =>
+            {
+                var mustAttack = rng.Next(100) < 40;
+                var needsCompanion = rng.Next(100) < 40;
+                var card = (Permanent)game.Place(alice, needsCompanion ? "Bonded Horncrest" : "Craven Hulk");
+                card.ClearSummoningSickness();
+                if (mustAttack) card.AddAbility(new KeywordAbility("AttacksEachCombat", card, alice));
+                return (Card: card, MustAttack: mustAttack, NeedsCompanion: needsCompanion);
+            }).ToDictionary(c => c.Card);
+            var request = new AttackRequest(alice, candidates.Keys.ToArray(), game.Players, game.Services.Effects);
+            bool RestrictionsOk(CombatPlan plan) =>
+                plan.Attackers.Count != 1 || !candidates[plan.Attackers[0].Attacker].NeedsCompanion;
+            int Obeyed(CombatPlan plan) => plan.Attackers.Count(d => candidates[d.Attacker].MustAttack);
 
-            bool RestrictionsOk(CombatPlan p) =>
-                !(p.Attackers.Count == 1 && p.Attackers[0].Attacker.Abilities.OfType<KeywordAbility>().Any(k => k.Keyword == "CantAttackAlone"));
-            int Obeyed(CombatPlan p) => p.Attackers.Count(d => Majik.Core.Combat.CombatAbilities.MustAttackEachCombat(d.Attacker));
-
-            var plans = new List<CombatPlan>();
-            for (var mask = 0; mask < 1 << eligible.Count; mask++)
-                plans.Add(new CombatPlan(eligible.Where((_, i) => (mask & (1 << i)) != 0)
-                    .Select(c => new AttackerDeclaration(c, bob)).ToList()));
+            var plans = new List<CombatPlan> { CombatPlan.None };
+            foreach (var candidate in candidates.Keys)
+            {
+                var expanded = plans.SelectMany(plan => defenders.Select(defender =>
+                    new CombatPlan([.. plan.Attackers, new(candidate, defender)]))).ToArray();
+                plans.AddRange(expanded);
+            }
             var max = plans.Where(RestrictionsOk).Max(Obeyed);
 
-            CombatDeclarationRules.MaxAttackRequirements(eligible, alice, players, null, null).Should().Be(max, $"board {board}");
+            request.RequirementsToObey.Should().Be(max, $"board {board}");
             foreach (var plan in plans)
             {
                 var expected = RestrictionsOk(plan) && Obeyed(plan) == max;
-                var reason = CombatDeclarationRules.ValidateAttacks(plan, eligible, alice, players, null, null);
+                var reason = request.Check(plan);
                 (reason is null).Should().Be(expected, $"board {board}: {reason}");
-                var repaired = CombatDeclarationRules.RepairAttacks(plan, eligible, alice, players, null, null);
-                CombatDeclarationRules.ValidateAttacks(repaired, eligible, alice, players, null, null)
-                    .Should().BeNull($"board {board}: the repair must be legal");
+                var repaired = request.Repair(plan);
+                (RestrictionsOk(repaired) && Obeyed(repaired) == max).Should().BeTrue($"board {board}: the repair must be legal");
+                if (expected) repaired.Attackers.Should().Equal(plan.Attackers);
             }
         }
     }
