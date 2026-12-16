@@ -63,7 +63,7 @@ public static class CombatAbilities
     public static bool HasWither(Permanent c) => Has(c, "Wither");
 
     /// <summary>
-    /// CR 702.90c — Infect. A source with infect deals damage to creatures
+    /// CR 702.90a, 702.90c — Infect. A source with infect deals damage to creatures
     /// in the form of -1/-1 counters (identical creature-damage form as
     /// wither) and to players in the form of poison counters. Only the
     /// creature-damage form is consumed by
