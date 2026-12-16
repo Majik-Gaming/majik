@@ -18,6 +18,21 @@ public class OracleTriggeredAbilityBinderTests
     private readonly Player _alice = new("Alice", 20);
     private readonly Player _bob = new("Bob", 20);
 
+    [Theory]
+    [InlineData("Adventurer's Airship")]
+    [InlineData("Colossal Plow")]
+    [InlineData("Debris Beetle")]
+    [InlineData("Hoard Hauler")]
+    [InlineData("Luxurious Locomotive")]
+    public void VehicleSelfReferenceDoesNotInstallPartOfATrigger(string name)
+    {
+        // CR 603.1, 608.2c. A draw without the discard, life without the other instructions,
+        // or one Treasure in place of a variable number is not the printed ability.
+        var row = EmbeddedCardRepository.Shared.GetByName(name)!;
+        var vehicle = DeckCardShellBuilder.Build(row);
+        OracleTriggeredAbilityBinder.Bind(vehicle, row, _alice).Should().BeEmpty();
+    }
+
     [Fact]
     public void ETB_GainLife_BindsAndFires()
     {
