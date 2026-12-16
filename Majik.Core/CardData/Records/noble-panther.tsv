@@ -1,0 +1,4 @@
+card	line	proved by	text
+Noble Panther	hash	558ad20606e93cac	
+Noble Panther	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G}{W} Creature — Cat 3/3
+Noble Panther	1	family:self-keyword-grant({1};First strike)	{1}: This creature gains first strike until end of turn.

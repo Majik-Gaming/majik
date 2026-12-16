@@ -1,0 +1,4 @@
+card	line	proved by	text
+Prakhata Pillar-Bug	hash	13ef94debe1d2f0e	
+Prakhata Pillar-Bug	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3} Artifact Creature — Insect 2/3
+Prakhata Pillar-Bug	1	family:self-keyword-grant({B};Lifelink)	{B}: This creature gains lifelink until end of turn.

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Moopsy	hash	0f71338be79f5f4c	
+Moopsy	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G} Creature — Beast 1/1
+Moopsy	1	family:combat-keyword(deathtouch)	Deathtouch
+Moopsy	2	family:self-keyword-grant({2};Reach)	{2}: This creature gains reach until end of turn.

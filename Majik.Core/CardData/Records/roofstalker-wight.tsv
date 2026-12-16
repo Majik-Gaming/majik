@@ -1,0 +1,4 @@
+card	line	proved by	text
+Roofstalker Wight	hash	2c0d586b40f10e67	
+Roofstalker Wight	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Creature — Zombie 2/1
+Roofstalker Wight	1	family:self-keyword-grant({1}{U};Flying)	{1}{U}: This creature gains flying until end of turn.

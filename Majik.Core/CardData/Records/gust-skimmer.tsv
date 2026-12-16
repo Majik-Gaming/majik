@@ -1,0 +1,4 @@
+card	line	proved by	text
+Gust-Skimmer	hash	3654bbdd209c14a1	
+Gust-Skimmer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2} Artifact Creature — Insect 2/1
+Gust-Skimmer	1	family:self-keyword-grant({U};Flying)	{U}: This creature gains flying until end of turn.

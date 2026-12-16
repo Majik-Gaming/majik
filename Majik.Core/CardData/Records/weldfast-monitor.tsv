@@ -1,0 +1,4 @@
+card	line	proved by	text
+Weldfast Monitor	hash	8233e05e6cca760f	
+Weldfast Monitor	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3} Artifact Creature — Lizard 3/2
+Weldfast Monitor	1	family:self-keyword-grant({R};Menace)	{R}: This creature gains menace until end of turn.

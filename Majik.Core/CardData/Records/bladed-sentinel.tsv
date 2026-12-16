@@ -1,0 +1,4 @@
+card	line	proved by	text
+Bladed Sentinel	hash	04bf374bc17b18c4	
+Bladed Sentinel	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4} Artifact Creature — Construct 2/4
+Bladed Sentinel	1	family:self-keyword-grant({W};Vigilance)	{W}: This creature gains vigilance until end of turn.

@@ -1,6 +1,7 @@
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
+using Majik.Core.CardText.Families;
 using Majik.Core.Costs;
 using Majik.Core.Effects;
 using Majik.Core.Players;
@@ -33,18 +34,10 @@ namespace Majik.Core.CardData.Factories;
 ///   Infect primitive picks Skithiryx up without re-touching the
 ///   factory (same posture as <see cref="PhyrexianCrusaderFactory"/> /
 ///   <see cref="BlightedAgentFactory"/> / <see cref="PlagueMyrFactory"/>).
-/// - <b>{B}: gains Haste until end of turn (CR 702.10 / 613.1f)</b>: wired
-///   as an <see cref="ActivatedAbility"/> with a single
-///   <see cref="ManaCostCost"/> <c>{B}</c>. Resolution registers a
-///   <see cref="AbilityEffects.GrantUntilEndOfTurn"/> "Haste" on Skithiryx's
-///   own <see cref="Creature.ActiveEffects"/> (Layer 6 keyword grant,
-///   expires at cleanup per CR 514.2). The summoning-sickness gate
-///   (CR 302.1) reads the post-Layer-6 effective keyword set, so the
-///   granted Haste lets it attack / tap-activate the turn it enters once
-///   the ability resolves. Mirrors the
-///   <see cref="OracleActivatedAbilityBinder"/> self-keyword-grant shape
-///   (the printed line names the creature, which the binder's
-///   "this creature" form can't reconstruct from text).
+/// - <b>{B}: gains Haste until end of turn (CR 702.10, 611.2c, 613.1f)</b>: the typed frame of the
+///   <c>self-keyword-grant</c> line family (<see cref="SelfKeywordGrantFamily.Printed"/>). Resolution registers a
+///   layer 6 grant on the same object while it is still on the battlefield (CR 400.7); it ends in cleanup (CR 514.2).
+///   The summoning-sickness gate (CR 302.1) reads the effective keyword set, so the grant lets it attack the turn it enters.
 /// - <b>{B}{B}: Regenerate self (CR 701.18 / 701.15a)</b>: wired as an
 ///   <see cref="ActivatedAbility"/> with a single
 ///   <see cref="ManaCostCost"/> <c>{B}{B}</c>. Resolution calls
@@ -85,8 +78,6 @@ public static class SkithiryxTheBlightDragonFactory
                 CardSubtype.Skeleton,
                 CardSubtype.Dragon,
             });
-        Permanent abilitySource = card;
-
         card.SetOwner(owner);
         card.SetController(owner);
 
@@ -97,45 +88,10 @@ public static class SkithiryxTheBlightDragonFactory
         // is deferred (see class xmldoc).
         card.AddAbility(new KeywordAbility("Infect", card, owner));
 
-        // ----------------------------------------------------------------
-        // {B}: Skithiryx, the Blight Dragon gains haste until end of turn.
-        // CR 702.10 — Haste; CR 613.1f Layer 6 keyword grant; CR 514.2 EOT
-        // expiry. Activated ability, regular speed, any number of times per
-        // turn. Resolution registers a AbilityEffects.GrantUntilEndOfTurn on the
-        // creature's own ActiveEffects so the summoning-sickness gate (CR 302.1,
-        // which reads the post-Layer-6 effective keyword set) sees Haste once
-        // it resolves. The current printing has NO static Haste — it is bought
-        // each turn with {B}.
-        //
-        // RE-SOURCE-SAFE (agatha-bespoke-factory-resolutioncontext-source-
-        // migration): the grant targets the live ResolutionContext.Source (the
-        // ability's own Source at resolution) rather than capturing `card`,
-        // falling back to `card` only on the context-less legacy sync path
-        // (ResolutionContext.Legacy, where Source is null). Marked RebindSafe so
-        // Agatha's Soul Cauldron's group-grant re-homes this ability to each
-        // counter-bearing creature via ActivatedAbility.RebindTo (CR 707.2 /
-        // 613.1f) — necessary here because the printed line names the creature
-        // ("Skithiryx ... gains haste"), which the OracleActivatedAbilityBinder
-        // self-grant's "this creature" form cannot reconstruct from text. The
-        // null-ActiveEffects shape-only path silently no-ops, the same posture
-        // as the binder's self-keyword grant.
-        // ----------------------------------------------------------------
-        var gainHasteEffect = new Effect(
-            $"{CardName}: gains haste until end of turn (CR 702.10 / 613.1f)",
-            ctx =>
-            {
-                var subject = (ctx.Source as Creature) ?? abilitySource;
-                subject.ActiveEffects?.Register(
-                    AbilityEffects.GrantUntilEndOfTurn(subject, "Haste"));
-                return ValueTask.CompletedTask;
-            });
-
-        card.AddAbility(new ActivatedAbility(
-            source: card,
-            controller: owner,
-            costs: new ICost[] { new ManaCostCost("{B}") },
-            effects: new IEffect[] { gainHasteEffect },
-            rebindSafe: true));
+        // {B}: Skithiryx gains haste until end of turn (CR 702.10, 611.2c, 613.1f, 514.2): the line's typed frame, which grants the
+        // keyword to this object while it is still on the battlefield (CR 400.7). The frame is re-sourceable, so Agatha's Soul
+        // Cauldron's group grant gives it to each bearer (CR 707.2). The current printing has no static Haste.
+        card.AddAbility(SelfKeywordGrantFamily.Printed(card, owner, "{B}", "Haste", "Skithiryx"));
 
         // ----------------------------------------------------------------
         // {B}{B}: Regenerate Skithiryx, the Blight Dragon.

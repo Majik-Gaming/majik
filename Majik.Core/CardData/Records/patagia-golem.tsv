@@ -1,0 +1,4 @@
+card	line	proved by	text
+Patagia Golem	hash	a8b83ed1a8de7247	
+Patagia Golem	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4} Artifact Creature — Golem 2/3
+Patagia Golem	1	family:self-keyword-grant({3};Flying)	{3}: This creature gains flying until end of turn.

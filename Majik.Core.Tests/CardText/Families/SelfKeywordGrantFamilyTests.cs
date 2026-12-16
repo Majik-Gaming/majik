@@ -32,6 +32,50 @@ public sealed class SelfKeywordGrantFamilyTests
     }
 
     [Theory]
+    [InlineData("Deathtouch")]
+    [InlineData("Flying")]
+    [InlineData("First strike")]
+    [InlineData("Double strike")]
+    [InlineData("Reach")]
+    [InlineData("Menace")]
+    [InlineData("Vigilance")]
+    [InlineData("Haste")]
+    [InlineData("Trample")]
+    [InlineData("Lifelink")]
+    public void ReadsEachPlainKeywordTheFamilyOwnsInItsPrintedSpelling(string keyword)
+    {
+        var text = $"{{1}}{{R/W}}: This creature gains {keyword.ToLowerInvariant()} until end of turn.";
+        var reading = new LineReading("self-keyword-grant", "{1}{R/W};" + keyword, "This creature");
+        _family.Read(Creature(text), text).Should().Be(reading);
+        _family.TryRender(reading).Should().Be(text);
+        _family.Define(reading)!.Value.Should().ContainSingle().Which.Should().Be(
+            new ActivatedAbilityDef(Seq.Of<CostDef>(new CostDef.Mana("{1}{R/W}")), default,
+                EffectDef.Grant(Affected.ThisObject.ThisCreature, keyword), TimingDef.AnyTime));
+    }
+
+    [Theory]
+    [InlineData("Fixture, the Guardian", "Fixture, the Guardian")]
+    [InlineData("Fixture", "Fixture, the Guardian")]
+    [InlineData("Fixture", "Fixture the Guardian")]
+    public void ReadsTheCardsOwnNameOrItsShortenedNameAsTheSource(string spelling, string name)
+    {
+        var text = $"{{W}}: {spelling} gains first strike until end of turn.";
+        var card = new CardEntity { Name = name, TypeLine = "Legendary Creature — Bird", OracleText = text };
+        var reading = new LineReading("self-keyword-grant", "{W};First strike", spelling);
+        _family.Read(card, text).Should().Be(reading);
+        _family.TryRender(reading).Should().Be(text);
+        _family.Uncite("family:self-keyword-grant({W};First strike)", card).Should().Be(reading);
+    }
+
+    [Theory]
+    [InlineData("Another Name")]
+    [InlineData("Fixture, the")]
+    [InlineData("Guardian")]
+    public void ANameThatIsNotTheCardsOwnIsNotTheSource(string spelling) =>
+        _family.Read(new CardEntity { Name = "Fixture, the Guardian", TypeLine = "Legendary Creature — Bird" },
+            $"{{W}}: {spelling} gains first strike until end of turn.").Should().BeNull();
+
+    [Theory]
     [InlineData("{X}")]
     [InlineData("{T}")]
     [InlineData("{E}")]
@@ -57,7 +101,26 @@ public sealed class SelfKeywordGrantFamilyTests
     [InlineData("This creature gains deathtouch until end of turn. Activate only as a sorcery.")]
     [InlineData("This creature gains deathtouch until end of turn and you draw a card.")]
     [InlineData("This creature gets +1/+1 and gains deathtouch until end of turn.")]
-    [InlineData("This creature gains first strike until end of turn.")]
+    [InlineData("This creature gains first strike and double strike until end of turn.")]
+    [InlineData("This creature gains flying and reach until end of turn.")]
+    [InlineData("This creature gains first strike until your next turn.")]
+    [InlineData("This creature gains first strike until end of combat.")]
+    [InlineData("This creature gains first strike this turn.")]
+    [InlineData("This creature gains “flying” until end of turn.")]
+    [InlineData("Creatures you control gain flying until end of turn.")]
+    [InlineData("This creature gains flying until end of turn if you control a Mountain.")]
+    [InlineData("This creature gains hexproof until end of turn.")]
+    [InlineData("This creature gains shroud until end of turn.")]
+    [InlineData("This creature gains indestructible until end of turn.")]
+    [InlineData("This creature gains shadow until end of turn.")]
+    [InlineData("This creature gains fear until end of turn.")]
+    [InlineData("This creature gains infect until end of turn.")]
+    [InlineData("This creature gains islandwalk until end of turn.")]
+    [InlineData("This creature gains protection from red until end of turn.")]
+    [InlineData("This creature gains bushido 1 until end of turn.")]
+    [InlineData("This creature gains ward {2} until end of turn.")]
+    [InlineData("This creature gains banding until end of turn.")]
+    [InlineData("This creature gains Flying until end of turn.")]
     public void RefusesOtherEffects(string effect) => Refuses("{B}: " + effect);
 
     [Theory]

@@ -36,8 +36,8 @@ public class BorosReckonerTests : IDisposable
         rec.Owner.Should().BeSameAs(_alice);
         rec.Controller.Should().BeSameAs(_alice);
 
-        CombatAbilities.HasFirstStrike(rec).Should().BeTrue(
-            "First strike keyword marker is wired (CR 702.7)");
+        CombatAbilities.HasFirstStrike(rec).Should().BeFalse(
+            "first strike is only given by the paid activation until end of turn (CR 702.7, 611.2c)");
     }
 
     [Fact]
@@ -54,9 +54,9 @@ public class BorosReckonerTests : IDisposable
         card.Owner.Should().Be(_alice);
         card.Abilities.OfType<TriggeredAbility>().Should().HaveCount(1,
             "damage-received trigger is wired");
-        card.Abilities.OfType<KeywordAbility>().Should().ContainSingle(k =>
-            string.Equals(k.Keyword, "First strike", System.StringComparison.OrdinalIgnoreCase),
-            "First strike keyword marker is wired");
+        card.Abilities.OfType<KeywordAbility>().Should().BeEmpty("it has no keyword of its own");
+        card.Abilities.OfType<ActivatedAbility>().Should().ContainSingle().Which.Label
+            .Should().Be("{R/W}: This creature gains first strike until end of turn.");
     }
 
     [Fact]
@@ -112,6 +112,27 @@ public class BorosReckonerTests : IDisposable
 
         _game.Script(_alice).TargetRequestsSeen.Should().HaveCount(reflected > 0 ? 1 : 0);
         _bob.LifeTotal.Should().Be(20 - reflected);
+    }
+
+    [Theory]
+    [InlineData("R")]
+    [InlineData("W")]
+    public async Task FirstStrikeComesOnlyFromThePaidActivationAndEndsInCleanup(string mana)
+    {
+        var source = (Permanent)_game.Place(_alice, "Boros Reckoner");
+        var activation = source.Abilities.OfType<ActivatedAbility>().Single();
+        CombatAbilities.HasFirstStrike(source).Should().BeFalse();
+
+        _game.AddMana(_alice, "B");
+        (await _game.ActivateAsync(_alice, activation)).Should().BeFalse("black mana pays neither half of {R/W}");
+        _alice.EmptyManaPool();
+        _game.AddMana(_alice, mana);
+        (await _game.ActivateAsync(_alice, activation)).Should().BeTrue();
+        CombatAbilities.HasFirstStrike(source).Should().BeFalse("the activation is on the stack");
+        await _game.ResolveAsync();
+
+        CombatAbilities.HasFirstStrike(source).Should().BeTrue();
+        _game.Services.Effects.RegisteredEffects.Should().ContainSingle();
     }
 
     public void Dispose() => _game.Dispose();
