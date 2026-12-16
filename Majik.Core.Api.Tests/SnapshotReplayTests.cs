@@ -346,8 +346,8 @@ public class SnapshotReplayTests
         }).WaitAsync(HangGuard.Bound);
         restoredEvents.Should().BeEmpty();
         var restoredBlock = await FindBlock(restoredPrompts.Reader);
-        Pairs(original, block).Should().BeEquivalentTo(Pairs(restored, restoredBlock));
-        Pairs(restored, restoredBlock).Should().Equal("Grizzly Bears/Hill Giant");
+        BlockPairs(original, block).Should().BeEquivalentTo(BlockPairs(restored, restoredBlock));
+        BlockPairs(restored, restoredBlock).Should().Equal("Grizzly Bears/Hill Giant");
 
         var attacker = (Permanent)restored.Alice.Zones.Battlefield.GetCards().Single(c => c.Name == attackerName);
         var steel = (Permanent)restored.Alice.Zones.Battlefield.GetCards().Single(c => c.Name == auraName);
@@ -362,8 +362,8 @@ public class SnapshotReplayTests
 
         var originalEvents = new List<string>();
         using var events = original.Subscribe(e => originalEvents.Add(e.Type));
-        await Finish(original, originalPrompts.Reader, block);
-        await Finish(restored, restoredPrompts.Reader, restoredBlock);
+        await FinishFrom(original, originalPrompts.Reader, block);
+        await FinishFrom(restored, restoredPrompts.Reader, restoredBlock);
         restoredEvents.Should().Equal(originalEvents);
         Structural(restored.GetState()).Should().BeEquivalentTo(Structural(original.GetState()));
         var result = await original.FullGameTask!;
@@ -384,34 +384,81 @@ public class SnapshotReplayTests
         static int CountSteelRules(ContinuousEffectsService effects, Permanent source) =>
             effects.RegisteredEffects.OfType<DefinedStaticEffect>()
                 .Count(e => e.Layer == Layer.Rules && ReferenceEquals(e.Anchor, source));
+    }
 
-        static IEnumerable<string> Pairs(GameFacade facade, PromptDto prompt)
-        {
-            var names = facade.GetState().Players.SelectMany(p => p.Battlefield.Cards).ToDictionary(c => c.InstanceId, c => c.Name);
-            return prompt.BlockOptions!.SelectMany(b => b.AttackerIds.Select(a => $"{names[b.BlockerId]}/{names[a]}"));
-        }
+    private static IEnumerable<string> BlockPairs(GameFacade facade, PromptDto prompt)
+    {
+        var names = facade.GetState().Players.SelectMany(p => p.Battlefield.Cards).ToDictionary(c => c.InstanceId, c => c.Name);
+        return prompt.BlockOptions!.SelectMany(b => b.AttackerIds.Select(a => $"{names[b.BlockerId]}/{names[a]}"));
+    }
 
-        static async Task<PromptDto> FindBlock(ChannelReader<PromptDto> prompts)
-        {
-            PromptDto prompt;
-            do { prompt = await prompts.ReadAsync().AsTask().WaitAsync(HangGuard.Bound); }
-            while (prompt.BlockOptions is null);
-            return prompt;
-        }
+    private static async Task<PromptDto> FindBlock(ChannelReader<PromptDto> prompts)
+    {
+        PromptDto prompt;
+        do { prompt = await prompts.ReadAsync().AsTask().WaitAsync(HangGuard.Bound); }
+        while (prompt.BlockOptions is null);
+        return prompt;
+    }
 
-        static async Task Finish(GameFacade facade, ChannelReader<PromptDto> prompts, PromptDto block)
+    private static async Task FinishFrom(GameFacade facade, ChannelReader<PromptDto> prompts, PromptDto block)
+    {
+        var game = facade.FullGameTask!;
+        await facade.SubmitAsync(NextCommand(facade, block) with { PlayerId = block.PlayerId });
+        while (!game.IsCompleted)
         {
-            var game = facade.FullGameTask!;
-            await facade.SubmitAsync(NextCommand(facade, block) with { PlayerId = block.PlayerId });
-            while (!game.IsCompleted)
-            {
-                var read = prompts.ReadAsync().AsTask();
-                if (await Task.WhenAny(game, read).WaitAsync(HangGuard.Bound) == game) break;
-                var prompt = await read;
-                await facade.SubmitAsync(NextCommand(facade, prompt) with { PlayerId = prompt.PlayerId });
-            }
-            await game.WaitAsync(HangGuard.Bound);
+            var read = prompts.ReadAsync().AsTask();
+            if (await Task.WhenAny(game, read).WaitAsync(HangGuard.Bound) == game) break;
+            var prompt = await read;
+            await facade.SubmitAsync(NextCommand(facade, prompt) with { PlayerId = prompt.PlayerId });
         }
+        await game.WaitAsync(HangGuard.Bound);
+    }
+
+    // CR 509.1b, 611.3a (#6269): a game saved with attackers declared and replayed to the declare blockers step offers the
+    // same pairs under conditional restrictions, and goes on the same from there.
+    [Fact]
+    public async Task ConditionalRestrictionsOfferTheSameBlocksAfterReplayBetweenAttackersAndBlockers()
+    {
+        var originalPrompts = Channel.CreateUnbounded<PromptDto>();
+        var restoredPrompts = Channel.CreateUnbounded<PromptDto>();
+        using var original = Position();
+        using var originalSub = original.SubscribePrompts(p => originalPrompts.Writer.TryWrite(p));
+        await original.StartFullGameAsync(maxTurns: 30, rng: new GameRandom(Seed));
+        PromptDto block;
+        do
+        {
+            block = await originalPrompts.Reader.ReadAsync().AsTask().WaitAsync(HangGuard.Bound);
+            if (block.BlockOptions is null)
+                await original.SubmitAsync(NextCommand(original, block) with { PlayerId = block.PlayerId });
+        } while (block.BlockOptions is null);
+
+        var snapshot = original.SaveSnapshot();
+        var restoredEvents = new List<string>();
+        using var restored = await GameFacade.FromSnapshot(snapshot, Position, onFacadeCreated: f =>
+        {
+            f.SubscribePrompts(p => restoredPrompts.Writer.TryWrite(p));
+            f.Subscribe(e => restoredEvents.Add(e.Type));
+        }).WaitAsync(HangGuard.Bound);
+        var restoredBlock = await FindBlock(restoredPrompts.Reader);
+        // Mindless Null has no Vampire to block with; the Brawler has its other Minotaur, and the Infiltrator its company.
+        string[] expected =
+        [
+            "Felhide Brawler/Jeskai Infiltrator", "Felhide Brawler/Grizzly Bears",
+            "Hurloon Minotaur/Jeskai Infiltrator", "Hurloon Minotaur/Grizzly Bears",
+        ];
+        BlockPairs(original, block).Should().BeEquivalentTo(expected);
+        BlockPairs(restored, restoredBlock).Should().BeEquivalentTo(expected);
+
+        var originalEvents = new List<string>();
+        using var events = original.Subscribe(e => originalEvents.Add(e.Type));
+        await FinishFrom(original, originalPrompts.Reader, block);
+        await FinishFrom(restored, restoredPrompts.Reader, restoredBlock);
+        restoredEvents.Should().Equal(originalEvents);
+        Structural(restored.GetState()).Should().BeEquivalentTo(Structural(original.GetState()));
+
+        static GameFacade Position() => LiveTable.Create(
+            new Seat(Battlefield: ["Jeskai Infiltrator", "Grizzly Bears"]),
+            new Seat(Battlefield: ["Mindless Null", "Felhide Brawler", "Hurloon Minotaur"])).Facade;
     }
 
     [Fact]

@@ -1739,7 +1739,8 @@ public sealed partial class ContinuousEffectsService
             // Whose rule it is comes first: a rule of another creature is passed over before its ability is checked
             // (IsLive reads the creature's abilities) or the other creature's characteristics are read.
             if (onItsAnchor && !ReferenceEquals(data.Anchor, affected)) continue;
-            if (!Reaches(effect, data, affected) || !effect.IsLive()
+            var single = default(DeclarationAnswers);
+            if (!Reaches(effect, data, affected, ref single) || !effect.IsLive()
                 || !LiveDefinition.Matches(rule.Other, new LiveScope(data.Anchor, data.You, this) { AtDeclaration = true }, other)) continue;
             return effect;
         }
@@ -1756,7 +1757,8 @@ public sealed partial class ContinuousEffectsService
     public bool HasRestriction(Creature creature, CombatRestriction restriction)
     {
         if (creature == null) throw new ArgumentNullException(nameof(creature));
-        return Restricted(creature, restriction);
+        var single = default(DeclarationAnswers);
+        return Restricted(creature, restriction, ref single);
     }
 
     /// <summary>
@@ -1769,15 +1771,23 @@ public sealed partial class ContinuousEffectsService
     public bool HasRestriction(Permanent permanent, CombatRestriction restriction)
     {
         if (permanent == null) throw new ArgumentNullException(nameof(permanent));
-        return Restricted(permanent, restriction);
+        var single = default(DeclarationAnswers);
+        return Restricted(permanent, restriction, ref single);
     }
 
-    /// <summary>How many times a printed rule's selector, with its condition if it has one, has been read. An offer reads
-    /// a prohibition's once for each creature it asks about, not once for each pair (#6269); a pair rule's, per pair.</summary>
-    internal long RuleSelectorReads { get; private set; }
+    // The same question inside one offer of a declaration, which shares what its conditions have read (#6269).
+    internal bool HasRestriction(Permanent permanent, CombatRestriction restriction, ref DeclarationAnswers answers) =>
+        Restricted(permanent, restriction, ref answers);
+
+    /// <summary>How many times a printed rule's selector, with its condition if it has one, has been read from the game.
+    /// An offer reads a prohibition's once for each creature it asks about, and one that asks only about a player once for
+    /// that player (<see cref="DeclarationAnswers"/>, #6269); a pair rule's, per pair.</summary>
+    internal long RuleSelectorReads => _ruleSelectorReads;
+
+    private long _ruleSelectorReads;
 
     // #4352 — any permanent: a land animated into a creature is restricted like any other creature (CR 508.1c, 509.1b).
-    private bool Restricted(Permanent permanent, CombatRestriction restriction)
+    private bool Restricted(Permanent permanent, CombatRestriction restriction, ref DeclarationAnswers answers)
     {
         if (_combatRules is not { Count: > 0 } rules) return false;
         var change = RuleEffects.ChangeFor(restriction);
@@ -1785,7 +1795,7 @@ public sealed partial class ContinuousEffectsService
         {
             var (effect, data, rule, onItsAnchor) = rules[i];
             if (rule != change || onItsAnchor && !ReferenceEquals(data.Anchor, permanent)) continue;
-            if (effect.IsLive() && Reaches(effect, data, permanent)) return true;
+            if (effect.IsLive() && Reaches(effect, data, permanent, ref answers)) return true;
         }
         return false;
     }
@@ -1793,12 +1803,11 @@ public sealed partial class ContinuousEffectsService
     // Whether a rule reaches the creature, as a declaration is checked (CR 508.1c, 509.1b). A printed rule picks it with a
     // selector, whose condition ("as long as you control ...") is read as the game is now and with the settled
     // characteristics (LiveScope.AtDeclaration). Any other rule answers as it was made to.
-    private bool Reaches(ContinuousEffect effect, IDefinedEffect data, Permanent permanent)
+    private bool Reaches(ContinuousEffect effect, IDefinedEffect data, Permanent permanent, ref DeclarationAnswers answers)
     {
         if (effect is not DefinedStaticEffect { Rule.UsesSelector: true }) return effect.AppliesTo(permanent);
-        RuleSelectorReads++;
-        return LiveDefinition.Picks(data.Def.Affects,
-            new LiveScope(data.Anchor, data.You, this) { AtDeclaration = true }, permanent);
+        return answers.Picks(data.Def.Affects,
+            new LiveScope(data.Anchor, data.You, this) { AtDeclaration = true }, permanent, ref _ruleSelectorReads);
     }
 
     /// <summary>

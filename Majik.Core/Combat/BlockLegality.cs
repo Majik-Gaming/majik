@@ -90,26 +90,30 @@ public static class BlockLegality
     internal static BlockRefusal? Refusal(Permanent blocker, Permanent attacker, ContinuousEffectsService? effects)
     {
         var fx = effects ?? blocker.ActiveEffects ?? attacker.ActiveEffects;
-        return BlockerRefusal(blocker, fx)
-            ?? (CannotBeBlocked(attacker, fx) ? new BlockRefusal("attacker can't be blocked") : PairRefusal(blocker, attacker, fx));
+        var single = default(DeclarationAnswers);
+        return BlockerRefusal(blocker, fx, ref single)
+            ?? (CannotBeBlocked(attacker, fx, ref single)
+                ? new BlockRefusal("attacker can't be blocked")
+                : PairRefusal(blocker, attacker, fx));
     }
 
     // CR 509.1a–b — the part of Refusal that is about the blocker alone, whatever it would block, and the part about the
     // attacker alone. An offer asks each once for each creature (BlockBoard), so a restriction with a condition ("can't
     // block unless you control ...") is read once, not once for every pair.
-    internal static BlockRefusal? BlockerRefusal(Permanent blocker, ContinuousEffectsService? fx)
+    internal static BlockRefusal? BlockerRefusal(Permanent blocker, ContinuousEffectsService? fx, ref DeclarationAnswers answers)
     {
         if (blocker.IsBattle) return new("a battle can't block");
         if (!blocker.IsEffectivelyCreature()) return new("blocker is not a creature");
         if (blocker.IsTapped) return new("blocker is tapped");
         if (CombatAbilities.HasCantBlock(blocker)) return new("blocker can't block");
-        return fx?.HasRestriction(blocker, CombatRestriction.CannotBlock) == true
+        return fx is not null && fx.HasRestriction(blocker, CombatRestriction.CannotBlock, ref answers)
             ? new("an effect says the blocker can't block")
             : null;
     }
 
-    internal static bool CannotBeBlocked(Permanent attacker, ContinuousEffectsService? fx) =>
-        fx?.HasRestriction(attacker, CombatRestriction.CannotBeBlocked) == true || CombatAbilities.CantBeBlocked(attacker);
+    internal static bool CannotBeBlocked(Permanent attacker, ContinuousEffectsService? fx, ref DeclarationAnswers answers) =>
+        fx is not null && fx.HasRestriction(attacker, CombatRestriction.CannotBeBlocked, ref answers)
+        || CombatAbilities.CantBeBlocked(attacker);
 
     // The part about the two together, for a blocker and an attacker the two parts above let through.
     internal static BlockRefusal? PairRefusal(Permanent blocker, Permanent attacker, ContinuousEffectsService? fx)

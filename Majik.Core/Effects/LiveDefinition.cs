@@ -30,6 +30,44 @@ internal static class LiveDefinition
         _ => throw Refused(selector),
     };
 
+    /// <summary>Whether a condition asks only what its "you" controls, so that one reading of those permanents answers it
+    /// for every creature that carries it (<see cref="DeclarationAnswers"/>): nothing of the creature itself but
+    /// "another" (CR 109.5).</summary>
+    public static bool AsksOnlyWhatYouControl(ObjectFilter filter) => filter switch
+    {
+        ObjectFilter.YouControlOne f => LeavesTheSourceOut(f.Matching) || ReadsNoSource(f.Matching),
+        ObjectFilter.YouControlSeveral f => ReadsNoSource(f.Matching),
+        ObjectFilter.And f => AsksOnlyWhatYouControl(f.A) && AsksOnlyWhatYouControl(f.B),
+        ObjectFilter.Or f => AsksOnlyWhatYouControl(f.A) && AsksOnlyWhatYouControl(f.B),
+        ObjectFilter.Not f => AsksOnlyWhatYouControl(f.A),
+        _ => false,
+    };
+
+    /// <summary>Whether a filter is "another" and, with it, only what reads nothing of the source: "another Giant". An
+    /// "other" under an "or" or a "not" is not that.</summary>
+    public static bool LeavesTheSourceOut(ObjectFilter filter) => filter switch
+    {
+        ObjectFilter.NotTheSource => true,
+        ObjectFilter.And f => LeavesTheSourceOut(f.A) && (LeavesTheSourceOut(f.B) || ReadsNoSource(f.B))
+            || ReadsNoSource(f.A) && LeavesTheSourceOut(f.B),
+        _ => false,
+    };
+
+    // Whether what a filter says of an object is the same whichever effect's source is asking. A kind not listed here is
+    // taken to read the source.
+    private static bool ReadsNoSource(ObjectFilter filter) => filter switch
+    {
+        ObjectFilter.And f => ReadsNoSource(f.A) && ReadsNoSource(f.B),
+        ObjectFilter.Or f => ReadsNoSource(f.A) && ReadsNoSource(f.B),
+        ObjectFilter.Not f => ReadsNoSource(f.A),
+        ObjectFilter.WithAttached f => ReadsNoSource(f.Attachment),
+        ObjectFilter.AnyObject or ObjectFilter.HasCardType or ObjectFilter.HasCardSubtype or ObjectFilter.HasCardSupertype
+            or ObjectFilter.HasColor or ObjectFilter.WithKeyword or ObjectFilter.PowerCompared or ObjectFilter.ExactPt
+            or ObjectFilter.WithCounters or ObjectFilter.IsAToken or ObjectFilter.IsTappedNow or ObjectFilter.IsMonstrous
+            or ObjectFilter.IsAttackingNow or ObjectFilter.Blocking or ObjectFilter.IsBlockedNow or ObjectFilter.HasName => true,
+        _ => false,
+    };
+
     /// <summary>Whether <see cref="Matches"/> can read this whole filter from the live game.</summary>
     public static bool Supports(ObjectFilter? filter) => filter switch
     {
@@ -276,14 +314,25 @@ internal static class LiveDefinition
     }
 
     // CR 109.5: "you control" is the battlefield list of the player, which holds the permanents they control now.
-    private static bool YouControl(ObjectFilter matching, int atLeast, in LiveScope scope)
+    private static bool YouControl(ObjectFilter matching, int atLeast, in LiveScope scope) =>
+        scope.You is not null && CountControlled(matching, atLeast, scope, out _) >= atLeast;
+
+    /// <summary>How many permanents "you" control match, counted no further than <paramref name="cap"/>, and the first
+    /// of them.</summary>
+    public static int CountControlled(ObjectFilter matching, int cap, in LiveScope scope, out Card? first)
     {
-        if (scope.You is not { } you) return false;
+        first = null;
+        if (scope.You is not { } you) return 0;
         var cards = you.Zones.Battlefield.CardsView;
         var found = 0;
-        for (var i = 0; i < cards.Count; i++)
-            if (cards[i] is Card card && Matches(matching, scope, card) && ++found >= atLeast) return true;
-        return false;
+        for (var i = 0; i < cards.Count && found < cap; i++)
+            if (cards[i] is Card card && Matches(matching, scope, card))
+            {
+                first ??= card;
+                found++;
+            }
+
+        return found;
     }
 
     private static bool SharesCreatureType(Permanent? host, Card obj)

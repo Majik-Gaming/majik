@@ -297,13 +297,25 @@ public static class CombatDeclarationRules
     /// says can't block. Read as the declare blockers step begins
     /// (<see cref="CombatFlow"/>), never earlier: a creature can arrive, leave,
     /// tap, untap or stop being a creature in the declare attackers step.</summary>
-    public static IReadOnlyList<Permanent> EligibleBlockers(Player defender, ContinuousEffectsService? effects) =>
-        defender.Zones.Battlefield.GetCards()
+    public static IReadOnlyList<Permanent> EligibleBlockers(Player defender, ContinuousEffectsService? effects)
+    {
+        var eligible = defender.Zones.Battlefield.GetCards()
             .OfType<Permanent>()
-            .Where(c => c.IsEffectivelyCreature() && !c.IsBattle && !c.IsTapped
-                && !CombatAbilities.HasCantBlock(c)
-                && (effects ?? c.ActiveEffects)?.HasRestriction(c, CombatRestriction.CannotBlock) != true)
+            .Where(c => c.IsEffectivelyCreature() && !c.IsBattle && !c.IsTapped && !CombatAbilities.HasCantBlock(c))
             .ToList();
+        var answers = DeclarationAnswers.ForOneOffer();
+        var kept = 0;
+        for (var i = 0; i < eligible.Count; i++)
+        {
+            var creature = eligible[i];
+            var fx = effects ?? creature.ActiveEffects;
+            if (fx is null || !fx.HasRestriction(creature, CombatRestriction.CannotBlock, ref answers))
+                eligible[kept++] = creature;
+        }
+
+        eligible.RemoveRange(kept, eligible.Count - kept);
+        return eligible;
+    }
 
     /// <summary>CR 509.1a / 509.1b — for each creature in
     /// <paramref name="eligibleBlockers"/>, the attackers it may block (every
@@ -316,15 +328,16 @@ public static class CombatDeclarationRules
         var result = new Dictionary<Permanent, IReadOnlyList<Permanent>>(ReferenceEqualityComparer.Instance);
         // Whether each attacker can't be blocked at all, asked once, not once for each blocker.
         var unblockable = new bool?[attackers.Count];
+        var answers = DeclarationAnswers.ForOneOffer();
         foreach (var b in eligibleBlockers.Distinct(ReferenceEqualityComparer.Instance).Cast<Permanent>())
         {
             var fx = effects ?? b.ActiveEffects;
-            if (BlockLegality.BlockerRefusal(b, fx) is not null) continue;
+            if (BlockLegality.BlockerRefusal(b, fx, ref answers) is not null) continue;
             var legal = new List<Permanent>();
             for (var a = 0; a < attackers.Count; a++)
             {
                 var pairEffects = fx ?? attackers[a].ActiveEffects;
-                if (!(unblockable[a] ??= BlockLegality.CannotBeBlocked(attackers[a], pairEffects))
+                if (!(unblockable[a] ??= BlockLegality.CannotBeBlocked(attackers[a], pairEffects, ref answers))
                     && BlockLegality.PairRefusal(b, attackers[a], pairEffects) is null) legal.Add(attackers[a]);
             }
             if (legal.Count > 0) result[b] = legal;

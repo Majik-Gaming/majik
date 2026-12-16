@@ -280,10 +280,11 @@ public sealed class BlockingPairAllocationTests(ITestOutputHelper output)
     // The plan's armies (Majik-Gaming/majik#6191): 64 attackers against 64 blockers with a condition on every one, which
     // fails on each, so that the options are those of the army with no rule and the bytes differ by the rules' reads alone.
     [Theory]
-    [InlineData("you control")]
-    [InlineData("color")]
-    [InlineData("power at least")]
-    public void AnOfferForArmiesWithAConditionOnEveryCreatureCostsWhatArmiesWithNoRuleCost(string shape)
+    [InlineData("you control", 2)]
+    [InlineData("color", 2)]
+    [InlineData("you control another", 2)] // each creature leaves itself out of what is read once
+    [InlineData("power at least", 128)] // about each creature itself, so never shared
+    public void AnOfferForArmiesWithAConditionOnEveryCreatureCostsWhatArmiesWithNoRuleCost(string shape, int reads)
     {
         using var ruled = new TestGame();
         using var plain = new TestGame();
@@ -304,9 +305,9 @@ public sealed class BlockingPairAllocationTests(ITestOutputHelper output)
         var without = Armies(plain, withRule: false);
         var fx = ruled.Services.Effects;
         var plainFx = plain.Services.Effects;
-        var reads = fx.RuleSelectorReads;
+        var before = fx.RuleSelectorReads;
         Assert.All(new BlockBoard(with.Attackers, with.Blockers, fx, null).Options, option => Assert.Equal(64, option.Attackers.Count));
-        Assert.Equal(128, fx.RuleSelectorReads - reads);
+        Assert.Equal(reads, fx.RuleSelectorReads - before);
 
         static long Offers((Permanent[] Attackers, Permanent[] Blockers) army, ContinuousEffectsService effects)
         {

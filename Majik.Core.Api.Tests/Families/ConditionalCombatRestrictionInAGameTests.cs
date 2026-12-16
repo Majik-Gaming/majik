@@ -5,12 +5,14 @@ using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.CardText.Families;
 using Majik.Core.Combat;
+using Majik.Core.Definitions;
 using Majik.Core.Effects;
 using Majik.Core.Layers;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
 using Majik.Core.Rules;
 using Majik.Core.StateMachine;
+using Majik.Core.Targeting;
 using Majik.Core.Tokens;
 using Majik.Core.Zones;
 using Majik.TestSupport;
@@ -613,18 +615,175 @@ public sealed class ConditionalCombatRestrictionInAGameTests
         Assert.True(Blocks(wurm, infiltrator), "the game: she still does");
     }
 
-    // The bound of the plan: an offer reads each creature's condition once, not once for each pair.
+    private static void Forbid(TestGame game, Permanent creature, ObjectFilter when, CombatRestriction what) =>
+        RuleEffects.Prohibitions(Selector.SourceMatching(when), what)
+            .Materialize(new FrameBuildContext(creature, 0, game.Services.Effects));
+
+    private static long Reads(TestGame game, Action offer)
+    {
+        var before = game.Services.Effects.RuleSelectorReads;
+        offer();
+        return game.Services.Effects.RuleSelectorReads - before;
+    }
+
+    // The bound of the plan: an offer reads a condition that asks only about a player once for that player, however many
+    // creatures carry it, and never once for each pair.
     [Fact]
-    public void AnOfferReadsEachConditionOncePerCreature()
+    public void AnOfferReadsAConditionAboutAPlayerOnceForThatPlayer()
     {
         using var game = new TestGame();
-        var attackers = Enumerable.Range(0, 3).Select(_ => Put(game, game.Alice, "Jeskai Infiltrator")).ToArray();
-        var blockers = Enumerable.Range(0, 4).Select(_ => Put(game, game.Bob, "Felhide Brawler")).ToArray();
-        Put(game, game.Bob, "Hurloon Minotaur");
-        var effects = game.Services.Effects;
-        var before = effects.RuleSelectorReads;
-        var request = new BlockRequest(game.Bob, attackers, blockers, effects);
-        Assert.Equal(0, request.RequirementsToObey);
-        Assert.Equal(attackers.Length + blockers.Length, effects.RuleSelectorReads - before);
+        var attackers = Enumerable.Range(0, 3).Select(_ => Put(game, game.Alice, "Grizzly Bears")).ToArray();
+        var flyer = ObjectFilter.YouControlA(ObjectFilter.HasKeyword("Flying"));
+        foreach (var attacker in attackers) Forbid(game, attacker, flyer, CombatRestriction.CannotBeBlocked);
+        var blockers = Enumerable.Range(0, 4).Select(_ => Put(game, game.Bob, "Mindless Null")).ToArray();
+        Put(game, game.Bob, "Vampire Nighthawk");
+
+        Assert.Equal(1, Reads(game, () => CombatDeclarationRules.EligibleBlockers(game.Bob, game.Services.Effects)));
+        Assert.Equal(2, Reads(game, () => Assert.Equal(0,
+            new BlockRequest(game.Bob, attackers, blockers, game.Services.Effects).RequirementsToObey)));
+        Assert.Equal(2, Reads(game, () => Assert.Equal(4,
+            CombatDeclarationRules.LegalBlocks(attackers, blockers, game.Services.Effects).Count)));
+    }
+
+    // A condition about the creature itself ("counters on it") is read for each creature.
+    [Fact]
+    public void AnOfferReadsAConditionAboutTheCreatureForEachCreature()
+    {
+        using var game = new TestGame();
+        var attacker = Put(game, game.Alice, "Grizzly Bears");
+        var blockers = Enumerable.Range(0, 4).Select(_ => Put(game, game.Bob, "Vigean Hydropon")).ToArray();
+        Assert.Equal(4, Reads(game, () => _ = new BlockRequest(game.Bob, [attacker], blockers, game.Services.Effects).RequirementsToObey));
+    }
+
+    // "Another" is about the creature too, but what it counts is its controller's: the permanents are read once for the
+    // player, and each creature only leaves itself out (CR 109.5).
+    [Theory]
+    [InlineData("Felhide Brawler", "Hurloon Minotaur")]
+    [InlineData("Howlpack Wolf", "Howlpack Wolf")]
+    [InlineData("Marauding Boneslasher", "Marauding Boneslasher")]
+    public void AnOfferReadsWhatAnotherCountsOnceForThePlayer(string name, string enabler)
+    {
+        using var game = new TestGame();
+        var attacker = Put(game, game.Alice, "Grizzly Bears");
+        var blockers = Enumerable.Range(0, 4).Select(_ => Put(game, game.Bob, name)).ToArray();
+        Put(game, game.Bob, enabler);
+        Assert.Equal(1, Reads(game, () => Assert.Equal(4,
+            CombatDeclarationRules.LegalBlocks([attacker], blockers, game.Services.Effects).Count)));
+    }
+
+    // The one permanent that matches is the creature itself for one of them and another for the rest.
+    [Fact]
+    public void TheOnlyMatchIsAnotherForEveryCreatureButItself()
+    {
+        using var game = new TestGame();
+        var attacker = Put(game, game.Alice, "Grizzly Bears");
+        var giant = Put(game, game.Bob, "Blind-Spot Giant");
+        var others = Enumerable.Range(0, 2).Select(_ => Put(game, game.Bob, "Grizzly Bears")).ToArray();
+        var noOtherGiant = !ObjectFilter.YouControlA(ObjectFilter.Is(CardSubtype.Giant) & ObjectFilter.Other);
+        foreach (var bears in others) Forbid(game, bears, noOtherGiant, CombatRestriction.CannotBlock);
+        Assert.Equal(1, Reads(game, () => Assert.Equal(others,
+            CombatDeclarationRules.LegalBlocks([attacker], [giant, .. others], game.Services.Effects).Keys)));
+    }
+
+    // CR 109.5: the same words on two creatures answer differently when they speak of "another": the Giant is not another
+    // Giant for itself, and is one for the creature beside it. Neither order of the offer may lend one the other's answer.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void AnAnswerAboutOneCreatureIsNotGivenToAnother(bool giantLast)
+    {
+        using var game = new TestGame();
+        var attacker = Put(game, game.Alice, "Grizzly Bears");
+        var giant = Put(game, game.Bob, "Hill Giant");
+        var bears = Put(game, game.Bob, "Grizzly Bears");
+        var noOtherGiant = !ObjectFilter.YouControlA(ObjectFilter.Is(CardSubtype.Giant) & ObjectFilter.Other);
+        Forbid(game, giant, noOtherGiant, CombatRestriction.CannotBlock);
+        Forbid(game, bears, noOtherGiant, CombatRestriction.CannotBlock);
+        Permanent[] offered = giantLast ? [bears, giant] : [giant, bears];
+        var blocks = CombatDeclarationRules.LegalBlocks([attacker], offered, game.Services.Effects);
+        Assert.Equal([bears], blocks.Keys);
+        Assert.Equal([bears], CombatDeclarationRules.EligibleBlockers(game.Bob, game.Services.Effects));
+    }
+
+    // CR 109.5: the same words read for two players are two answers.
+    [Fact]
+    public void AnAnswerAboutOnePlayerIsNotGivenToAnother()
+    {
+        using var game = new TestGame();
+        var attacker = Put(game, game.Alice, "Grizzly Bears");
+        var blocker = Put(game, game.Bob, "Grizzly Bears");
+        Put(game, game.Bob, "Vampire Nighthawk");
+        var noFlyer = !ObjectFilter.YouControlA(ObjectFilter.HasKeyword("Flying"));
+        Forbid(game, blocker, noFlyer, CombatRestriction.CannotBlock);
+        Forbid(game, attacker, noFlyer, CombatRestriction.CannotBeBlocked);
+        Assert.Empty(CombatDeclarationRules.LegalBlocks([attacker], [blocker], game.Services.Effects));
+        Assert.Empty(new BlockRequest(game.Bob, [attacker], [blocker], game.Services.Effects).Default.Blockers);
+        Put(game, game.Alice, "Vampire Nighthawk");
+        Assert.Single(CombatDeclarationRules.LegalBlocks([attacker], [blocker], game.Services.Effects));
+    }
+
+    // An answer lasts one offer: the next one reads the game as it is then, through the same request too.
+    [Fact]
+    public void TheNextOfferReadsTheGameAsItIsThen()
+    {
+        using var game = new TestGame();
+        var attacker = Put(game, game.Alice, "Grizzly Bears");
+        var brawlers = Put(game, game.Bob, "Branded Brawlers");
+        var land = Put(game, game.Bob, "Forest");
+        var request = new BlockRequest(game.Bob, [attacker], [brawlers], game.Services.Effects);
+        Assert.NotNull(request.Check(new BlockPlan([new(brawlers, attacker)])));
+        using (game.Game.EnterScope()) land.Tap();
+        Assert.Null(request.Check(new BlockPlan([new(brawlers, attacker)])));
+    }
+
+    // CR 509.1b–c: a creature its own condition keeps from blocking is left out before requirements are counted. A lure on
+    // an attacker with menace can be obeyed only by two blockers, so one restricted creature leaves no requirement at all.
+    [Fact]
+    public void ALureCountsOnlyTheBlockersTheirConditionsAllow()
+    {
+        using var game = new TestGame();
+        var lure = Put(game, game.Alice, "Craw Wurm");
+        game.Services.Effects.Register(AbilityEffects.Grant(lure, "MustBeBlockedByAllAble"));
+        game.Services.Effects.Register(AbilityEffects.Grant(lure, "Menace"));
+        LiveAttack.Declare(game.Alice, game.Bob, lure);
+        var restricted = Put(game, game.Bob, "Mindless Null");
+        var free = Put(game, game.Bob, "Grizzly Bears");
+        BlockRequest Ask() => new(game.Bob, [lure], CombatDeclarationRules.EligibleBlockers(game.Bob, game.Services.Effects),
+            game.Services.Effects);
+
+        var without = Ask();
+        Assert.Equal(0, without.RequirementsToObey);
+        Assert.Empty(without.Default.Blockers);
+        Assert.Null(without.Check(BlockPlan.None));
+        Assert.NotNull(without.Check(new BlockPlan([new(restricted, lure), new(free, lure)])));
+
+        Put(game, game.Bob, "Vampire Nighthawk");
+        var with = Ask();
+        Assert.Equal(3, with.RequirementsToObey);
+        Assert.NotNull(with.Check(BlockPlan.None));
+        Assert.Null(with.Check(with.Default));
+        Assert.Contains(with.Default.Blockers, d => ReferenceEquals(d.Blocker, restricted));
+    }
+
+    // CR 509.1h, 704.3: the two that enable each other die in the same combat damage event. The block stands to the end of
+    // combat, nothing reads a board with one of them gone, and the next offer finds neither.
+    [Fact]
+    public async Task TwoCreaturesThatMattersToTheConditionDieInTheSameCombatDamage()
+    {
+        using var game = Table.New(deck: ScenarioKit.Library);
+        var first = Table.Of(game).Put("Craw Wurm");
+        var second = Table.Of(game).Put("Craw Wurm");
+        var brawler = Put(game, game.Bob, "Felhide Brawler");
+        var minotaur = Put(game, game.Bob, "Hurloon Minotaur");
+        game.Script(game.Alice).QueueAttackers(new CombatPlan([new(first, game.Bob), new(second, game.Bob)]));
+        game.Script(game.Bob).QueueBlockers(new BlockPlan([new(brawler, first), new(minotaur, second)]));
+        await game.RunTurnAsync(game.Alice);
+
+        Assert.Equal(ZoneType.Graveyard, brawler.Zone);
+        Assert.Equal(ZoneType.Graveyard, minotaur.Zone);
+        Assert.Equal(20, game.Bob.LifeTotal);
+        Assert.Equal(0, Rules(game, brawler));
+        var next = Put(game, game.Bob, "Felhide Brawler");
+        Assert.False(CanBlock(game, next, first), "the Minotaur and the other Brawler are gone");
     }
 }
