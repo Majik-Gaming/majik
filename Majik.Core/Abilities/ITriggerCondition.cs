@@ -38,8 +38,8 @@ public interface ITriggerCondition
     bool Matches(GameEvent e, ITriggeredAbility ability);
 }
 
-/// <summary>An inherent rules trigger whose firing can be rebound to a game copy,
-/// including while it is waiting for the stack.</summary>
+/// <summary>A look-back condition with the predicate invariant required by definition records.
+/// A firing needs its own executable origin to be carried.</summary>
 internal interface ICopiableRulesTrigger : ITriggerCondition;
 
 /// <summary>A trigger that records an actual firing. A legality query must leave

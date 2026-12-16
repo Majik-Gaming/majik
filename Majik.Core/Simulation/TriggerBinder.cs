@@ -1,6 +1,9 @@
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Players;
+using Majik.Core.Spells;
+using Majik.Core.Stack;
+using Spell = Majik.Core.Spells.Spell;
 using Majik.Core.Targeting;
 
 namespace Majik.Core.Simulation;
@@ -21,7 +24,8 @@ namespace Majik.Core.Simulation;
 internal struct TriggerBinder(
     IReadOnlyDictionary<Guid, ICard> cards,
     IReadOnlyDictionary<Player, Player> players,
-    SimRebinder rebinder)
+    SimRebinder rebinder,
+    Game.GameServices services)
 {
     // Only a repeated reference in the waiting list needs a cursor. The usual case, including
     // an empty copy, allocates no binder or index.
@@ -48,10 +52,12 @@ internal struct TriggerBinder(
         && (firing.Source is not Card source || CopyCard(source) is not null)
         // The legacy rebinder leaves an unseated player as the original. Validate the
         // event's operands too (e.g. the attacking player who would take the initiative).
-        // Storm keeps its existing spell binding until the stack operand migration.
-        && TryMap(firing.Firing with { CastSpell = null }, out _)
-        && (firing.Firing.CastSpell is not { } cast || players.ContainsKey(cast.Controller))
+        && TryMap(firing.Firing, out _)
+        && firing.Firing is { CastSpell: null, TargetingEntry: null }
         && CanRebindTargets(firing);
+
+    internal TriggeredAbility? Rebind(TriggeredAbility firing) =>
+        CanRebind(firing) ? (TriggeredAbility)rebinder.Rebind(firing)! : null;
 
     private bool CanRebindTargets(TriggeredAbility firing)
     {
@@ -72,7 +78,19 @@ internal struct TriggerBinder(
     internal TriggeredAbility? Bind(TriggeredAbility original, Guid? entryId)
     {
         if (original.Program is not { CanBuild: true } program || !original.CarriesOnlyItsProgram) return null;
-        if (original.Source is not Permanent source || CopyCard(source) is not Permanent bearer) return null;
+        var bearer = original.Source switch
+        {
+            // CR 702.40a: storm is the one program of a card that need not be a permanent. Any other
+            // source the copy does not hold as a permanent is reported, never cast to one.
+            ICard spell when program is TriggerProgram.KeywordProgram { Keyword: Keywords.StormHelper.Keyword } => CopyCard(spell),
+            Permanent permanent => CopyCard(permanent) as Permanent,
+            Dungeons.Dungeon dungeon when program is TriggerProgram.RuleProgram { Kind: RuleTrigger.DungeonRoom }
+                && Seat(dungeon.Owner) is not null => rebinder.Rebind(dungeon),
+            string source when program is TriggerProgram.RuleProgram => source,
+            Player source when program is TriggerProgram.RuleProgram => Seat(source),
+            _ => null,
+        };
+        if (bearer is null) return null;
         if (Seat(original.BuiltFor) is not { } builtFor) return null;
 
         var occurrence = original.ExportOccurrence(entryId, ref _remaining);
@@ -93,6 +111,8 @@ internal struct TriggerBinder(
         // the copy's registration is the one the copy carried. A source that has left has none.
         var registered = rebinder.Held(original.RegisteredOriginal) as TriggeredAbility;
         shell.ImportOccurrence(occurrence, controller, firing, registered, targets);
+        if (program is TriggerProgram.RuleProgram { Kind: RuleTrigger.IncreaseSpeed })
+            Keywords.SpeedRules.CopyUndo(original, shell);
         return shell;
     }
 
@@ -131,9 +151,6 @@ internal struct TriggerBinder(
     private bool TryMap(TriggerFiring firing, out TriggerFiring mapped)
     {
         mapped = default;
-        // Both are objects of the live stack, bound by the route that holds the stack's entries.
-        if (firing.TargetingEntry is not null || firing.CastSpell is not null) return false;
-
         var player = Seat(firing.Player);
         var previousMonarch = Seat(firing.PreviousMonarch);
         if ((firing.Player is not null && player is null) || (firing.PreviousMonarch is not null && previousMonarch is null))
@@ -172,8 +189,79 @@ internal struct TriggerBinder(
         mapped = firing with
         {
             Player = player, PreviousMonarch = previousMonarch, Object = named, Objects = together, Attack = attack,
+            TargetingEntry = null, CastSpell = null,
         };
         return true;
+    }
+
+    // CR 603.3, 608.2h: the operands are restored only after every selected stack entry has a shell.
+    internal bool BindStackOperands(TriggeredAbility original, TriggeredAbility copy, ForkEntryIndex? entries)
+    {
+        var firing = original.Firing;
+        if (firing is { TargetingEntry: null, CastSpell: null }) return true;
+
+        IStackObject? targeting = null;
+        if (firing.TargetingEntry is { } target)
+        {
+            if (original.Program is not TriggerProgram.WardProgram) return false;
+            var present = false;
+            targeting = entries?.Find(target, out present);
+            if (targeting is null && present) return false;
+        }
+
+        ISpell? cast = null;
+        if (firing.CastSpell is { } spell)
+        {
+            if (original.Program is not TriggerProgram.KeywordProgram { Keyword: Keywords.StormHelper.Keyword }) return false;
+            var present = false;
+            cast = entries?.Find(spell, out present) as Spell;
+            if (cast is Spell { Program: null }) return false;
+            if (cast is null && !present && spell is Spell departed) cast = CopyDepartedSpell(departed, entries);
+            if (cast is null) return false;
+        }
+
+        copy.RestoreFiring(copy.Firing with { TargetingEntry = targeting, CastSpell = cast });
+        return true;
+    }
+
+    private Spell? CopyDepartedSpell(Spell spell, ForkEntryIndex? entries)
+    {
+        if (entries?.TryGetDeparted(spell, out var cached) == true) return cached;
+        Spell? copy = null;
+        if (spell.Program is { } program && spell.PermanentCopy?.CreateAbilities is null
+            && CopyCard(spell.Card) is { } card && Seat(spell.Controller) is { } controller)
+        {
+            var shell = Stack.Stack.RestoreSpell(spell, card, controller, players, rebinder);
+            if ((spell.GiftRecipient is null || shell.GiftRecipient is not null)
+                && CopySpellTargets(spell, shell, entries) && program.Restore(shell, services))
+                copy = shell;
+        }
+        entries?.RememberDeparted(spell, copy);
+        return copy;
+    }
+
+    internal bool CopySpellTargets(Spell spell, Spell copy, ForkEntryIndex? entries)
+    {
+        var binder = this;
+        var complete = true;
+        spell.CopyTargetsInto(copy, (raw, _) => Remap(raw), target => new Target(target.Id, target.TargetType,
+            target is Target { TargetObject: { } raw } ? Remap(raw) : Missing(null)));
+        return complete;
+
+        object Missing(Guid? stackId)
+        {
+            complete = false;
+            return new UnmappedStackOperand(stackId);
+        }
+
+        object Remap(object raw) => raw switch
+        {
+            IStackObject onStack => entries?.Find(onStack, out _) ?? Missing(onStack.Id),
+            Player player => binder.Seat(player) is { } mapped ? mapped : Missing(null),
+            ICard card => binder.CopyCard(card) is { } mapped ? mapped : Missing(null),
+            UnmappedStackOperand missing => Missing(missing.StackObject),
+            _ => Missing(null),
+        };
     }
 
     private TriggeringObject? Named(TriggeringObject original) =>
