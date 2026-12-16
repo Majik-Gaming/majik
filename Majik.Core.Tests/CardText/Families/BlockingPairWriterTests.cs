@@ -20,11 +20,9 @@ public sealed class BlockingPairWriterTests
     private static readonly BlockingPairFamily Family = new();
     private readonly IAbilitySourceWriter _writer = Family;
 
-    private static readonly ObjectFilter Creature = ObjectFilter.Is(CardType.Creature);
-
     [Theory]
     [InlineData("This creature can't be blocked by Walls.",
-        "CantBeBlockedBy(Selector.Source, (ObjectFilter.Is(CardType.Creature) & ObjectFilter.Is(CardSubtype.Wall)))")]
+        "CantBeBlockedBy(Selector.Source, ObjectFilter.Is(CardSubtype.Wall))")]
     [InlineData("This creature can't be blocked except by black creatures.",
         "CantBeBlockedExceptBy(Selector.Source, (ObjectFilter.Is(CardType.Creature) & ObjectFilter.Is(ManaColor.Black)))")]
     [InlineData("This creature can't block creatures with power 2 or greater.",
@@ -73,9 +71,9 @@ public sealed class BlockingPairWriterTests
     [Fact]
     public void RefusesAnotherSubjectAndAnotherLifetime()
     {
-        var walls = Creature & ObjectFilter.Is(CardSubtype.Wall);
+        var walls = ObjectFilter.Is(CardSubtype.Wall);
         _writer.TryWriteAbility(
-            RuleEffects.CantBeBlockedBy(Selector.AttachedToMatching(Creature), walls), "Fixture").Should().BeNull();
+            RuleEffects.CantBeBlockedBy(Selector.AttachedToMatching(ObjectFilter.Is(CardType.Creature)), walls), "Fixture").Should().BeNull();
         var frame = (RuleEffects.BlockPairRule)RuleEffects.CantBeBlockedBy(Selector.Source, walls);
         var until = new ContinuousEffectDef(Selector.Source, frame.Definition.Parts, DurationDef.UntilEndOfTurn);
         _writer.TryWriteAbility(new RuleEffects.BlockPairRule(until), "Fixture").Should().BeNull();

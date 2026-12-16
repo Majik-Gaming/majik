@@ -50,11 +50,11 @@ public sealed class BlockingPairDefinitionsInAGameTests
         { "Sacred Knight", "Walking Corpse", false }, { "Sacred Knight", "Hill Giant", false },
         { "Sacred Knight", "Savannah Lions", true },
         { "Prowling Nightstalker", "Walking Corpse", true }, { "Prowling Nightstalker", "Grizzly Bears", false },
-        { "Stone Spirit", "Welkin Tern", false }, { "Stone Spirit", "Hill Giant", true },
+        { "Stone Spirit", "Serra Angel", false }, { "Stone Spirit", "Hill Giant", true },
         // "Except by creatures with flying": reach is not flying (CR 702.17b).
-        { "Treetop Rangers", "Welkin Tern", true }, { "Treetop Rangers", "Gloomwidow", false },
+        { "Treetop Rangers", "Serra Angel", true }, { "Treetop Rangers", "Gloomwidow", false },
         { "Treetop Rangers", "Hill Giant", false },
-        { "Treetop Scout", "Welkin Tern", true }, { "Treetop Scout", "Gloomwidow", false },
+        { "Treetop Scout", "Serra Angel", true }, { "Treetop Scout", "Gloomwidow", false },
     };
 
     [Theory]
@@ -141,7 +141,7 @@ public sealed class BlockingPairDefinitionsInAGameTests
 
     // CR 109.5, 400.7: a new controller's blockers are judged by the same rule, and a returned creature has it once.
     [Theory]
-    [InlineData("Treetop Scout", "Hill Giant", "Welkin Tern")]
+    [InlineData("Treetop Scout", "Hill Giant", "Serra Angel")]
     [InlineData("Prowling Nightstalker", "Grizzly Bears", "Walking Corpse")]
     public void TheRuleFollowsControlAndReturnsOnceAfterABlink(string attackerName, string mayNot, string may)
     {
@@ -169,7 +169,7 @@ public sealed class BlockingPairDefinitionsInAGameTests
         var rangers = Put(game, game.Alice, "Treetop Rangers");
         var bears = Put(game, game.Alice, "Grizzly Bears");
         Assert.False(Allowed(game, rangers, Put(game, game.Bob, "Hill Giant")));
-        Assert.True(Allowed(game, rangers, Put(game, game.Bob, "Welkin Tern")));
+        Assert.True(Allowed(game, rangers, Put(game, game.Bob, "Serra Angel")));
         Assert.False(Allowed(game, rangers, orcs));
         Assert.False(Allowed(game, bears, orcs));
         Assert.Equal(2, ForbiddingRules(game));
@@ -229,7 +229,7 @@ public sealed class BlockingPairDefinitionsInAGameTests
     [Fact]
     public async Task OrcishVeteranStrikesFirstWhenItBlocksACreatureItMay()
     {
-        using var game = new TestGame();
+        using var game = Table.New(deck: ScenarioKit.Library);
         var veteran = Put(game, game.Bob, "Orcish Veteran");
         var vanguard = Put(game, game.Alice, "Walking Corpse");
         ManaPayment.Add(game, game.Bob, ManaPayment.Pay("{R}", 0, 0).Units);
