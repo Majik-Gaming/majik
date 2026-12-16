@@ -120,6 +120,15 @@ public sealed class ActivationReplayTests
     }
 
     [Fact]
+    public void AnAbilityATypedLineUsedIsNotOfferedAgain()
+    {
+        var (matched, problems) = Match(new ActivationReplay(), Bomb, taken: First);
+
+        matched.Should().Equal(new Dictionary<int, ActivationSite> { [2] = Second });
+        problems.Should().ContainSingle().Which.Should().StartWith($"{Bomb} line 1 [");
+    }
+
+    [Fact]
     public void AnOrdinaryRunAndACopyOfAWatchedGameHaveNoProbe()
     {
         using var game = new TestGame();
@@ -145,7 +154,7 @@ public sealed class ActivationReplayTests
     }
 
     private static (IReadOnlyDictionary<int, ActivationSite> Matched, IReadOnlyList<string> Problems) Match(
-        ActivationReplay replay, string card, int lines = int.MaxValue, string? fixture = null)
+        ActivationReplay replay, string card, int lines = int.MaxValue, string? fixture = null, ActivationSite? taken = null)
     {
         var row = EmbeddedCardRepository.Shared.GetByName(card)!;
         var paragraphs = PrintedLines.Of(row).Where(line => line.Number > 0 && line.Number <= lines).Select(line =>
@@ -155,7 +164,7 @@ public sealed class ActivationReplayTests
         IReadOnlyDictionary<ActivationSite, FaceParagraph?> sites = null!;
         NamedDeckBuild.Visit([row], (_, _, built, _) => sites = ActivationReplay.Sites(Assert.IsAssignableFrom<Card>(built))
             .ToDictionary(site => site.Site, site => site.Paragraph));
-        return replay.Match(card, paragraphs, sites, new HashSet<ActivationSite>());
+        return replay.Match(card, paragraphs, sites, taken is { } used ? [used] : new HashSet<ActivationSite>());
     }
 }
 
