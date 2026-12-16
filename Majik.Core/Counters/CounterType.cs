@@ -206,4 +206,30 @@ public sealed record CounterType(string Name)
     public static readonly CounterType Fellowship = new("Fellowship");
     /// <summary>CR 122. Ki counters are markers used by Spirit and Arcane abilities.</summary>
     public static readonly CounterType Ki = new("Ki");
+    /// <summary>CR 122.1b. A keyword counter: the permanent has the keyword while it has one.</summary>
+    public static readonly CounterType Flying = new("Flying");
+    /// <inheritdoc cref="Flying"/>
+    public static readonly CounterType FirstStrike = new("First strike");
+    /// <inheritdoc cref="Flying"/>
+    public static readonly CounterType DoubleStrike = new("Double strike");
+    /// <inheritdoc cref="Flying"/>
+    public static readonly CounterType Deathtouch = new("Deathtouch");
+    /// <inheritdoc cref="Flying"/>
+    public static readonly CounterType Haste = new("Haste");
+    /// <inheritdoc cref="Flying"/>
+    public static readonly CounterType Hexproof = new("Hexproof");
+    /// <inheritdoc cref="Flying"/>
+    public static readonly CounterType Indestructible = new("Indestructible");
+    /// <inheritdoc cref="Flying"/>
+    public static readonly CounterType Lifelink = new("Lifelink");
+    /// <inheritdoc cref="Flying"/>
+    public static readonly CounterType Menace = new("Menace");
+    /// <inheritdoc cref="Flying"/>
+    public static readonly CounterType Reach = new("Reach");
+    /// <inheritdoc cref="Flying"/>
+    public static readonly CounterType Shadow = new("Shadow");
+    /// <inheritdoc cref="Flying"/>
+    public static readonly CounterType Trample = new("Trample");
+    /// <inheritdoc cref="Flying"/>
+    public static readonly CounterType Vigilance = new("Vigilance");
 }

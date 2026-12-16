@@ -343,7 +343,7 @@ public static class OracleTriggeredAbilityBinder
             return PumpUntilEndOfTurnFamily.EntersFrame(pump);
         if (PutCountersOnTargetFamily.MayRead(paragraph)
             && new PutCountersOnTargetFamily().Read(entity, paragraph) is { } counters)
-            return PutCountersOnTargetFamily.EntersFrame(counters);
+            return PutCountersOnTargetFamily.Frame(counters);
         return null;
     }
 
