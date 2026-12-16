@@ -3,15 +3,14 @@ using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Counters;
+using Majik.Core.Decisions;
 using Majik.Core.Effects;
 using Majik.Core.Events;
 using Majik.Core.Players;
-using Majik.Core.Players.Agents;
 using Majik.Core.Services;
 using Majik.Core.Targeting;
 using Majik.Core.Zones;
 using Majik.TestSupport;
-using Moq;
 using Xunit;
 
 namespace Majik.Core.Api.Tests.Families;
@@ -31,8 +30,8 @@ public sealed partial class UnleashEntryInAGameTests
         using var game = new TestGame();
         if (replacement is not null) await game.EnterAsync(game.Bob, replacement);
         var card = (Permanent)game.Place(game.Alice, Cackler, ZoneType.Graveyard);
-        var script = game.Script(game.Bob);
-        script.QueueYesNo(accept);
+        var choices = Choices(game);
+        game.Script(game.Bob).QueueYesNo(accept);
         var observed = new List<int>();
         game.Services.EventBus.Subscribe<CardMovedEvent>(move =>
         {
@@ -44,8 +43,7 @@ public sealed partial class UnleashEntryInAGameTests
         Assert.Equal(new[] { expected }, observed);
         Assert.Equal(expected, CountersOn(card));
         Assert.Same(game.Bob, card.Controller);
-        Assert.Single(script.YesNoAsked);
-        Assert.Empty(game.Script(game.Alice).YesNoAsked);
+        Assert.Same(game.Bob, Assert.Single(choices).For);
         Assert.Equal(0, game.Services.Triggers.PendingCount);
     }
 
@@ -61,6 +59,7 @@ public sealed partial class UnleashEntryInAGameTests
             (entry, _) => entry with { PlusOneCountersOnEnter = entry.PlusOneCountersOnEnter + 2 },
             oneShot: true, tag: "Other entry counters");
         game.Services.Replacements.Register(other);
+        var choices = Choices(game);
         var script = game.Script(game.Alice);
         script.QueueReplacementOrder(unleashFirst ? 1 : 0);
         script.QueueYesNo(false);
@@ -68,7 +67,7 @@ public sealed partial class UnleashEntryInAGameTests
         await Enter(game, card, game.Alice);
 
         Assert.Equal(2, CountersOn(card));
-        Assert.Single(script.YesNoAsked);
+        Assert.Single(choices);
         Assert.Equal(2, Assert.Single(script.ReplacementOrdersAsked).Count);
         Assert.DoesNotContain(other, game.Services.Replacements.Registered<ZoneMoveIntent>());
     }
@@ -88,6 +87,7 @@ public sealed partial class UnleashEntryInAGameTests
             game.Services.Effects.Register(AbilityEffects.PermanentsHave(source,
                 new ObjectFilter.HasCardType(CardType.Creature), GrantedAbility.Keyword(granted ? "Unleash" : "Flying")));
         }
+        var choices = Choices(game);
         var script = game.Script(game.Alice);
         script.QueueYesNo(false);
         script.QueueYesNo(true);
@@ -95,7 +95,7 @@ public sealed partial class UnleashEntryInAGameTests
         await Enter(game, card, game.Alice);
 
         Assert.Equal(1, CountersOn(card));
-        Assert.Equal(2, script.YesNoAsked.Count);
+        Assert.Equal(2, choices.Count);
         Assert.Empty(script.ReplacementOrdersAsked);
     }
 
@@ -109,14 +109,34 @@ public sealed partial class UnleashEntryInAGameTests
         game.Services.Effects.Register(AbilityEffects.PermanentsHave(source,
             new ObjectFilter.WithCounters(CounterType.PlusOnePlusOne), GrantedAbility.Keyword("Unleash")));
         var card = (Permanent)game.Place(game.Alice, Cackler, ZoneType.Graveyard);
+        var choices = Choices(game);
         var script = game.Script(game.Alice);
         script.QueueYesNo(accept);
         script.QueueYesNo(true);
 
         await Enter(game, card, game.Alice);
 
-        Assert.Equal(questions, script.YesNoAsked.Count);
+        Assert.Equal(questions, choices.Count);
         Assert.Equal(counters, CountersOn(card));
+    }
+
+    [Fact]
+    public async Task AGrantAloneOffersAChoiceOnlyToTheEntrant()
+    {
+        using var game = new TestGame();
+        var alreadyThere = (Permanent)game.Place(game.Alice, "Grizzly Bears");
+        var card = (Permanent)game.Place(game.Alice, "Grizzly Bears", ZoneType.Graveyard);
+        var source = (Permanent)game.Place(game.Alice, "Wastes");
+        var choices = Choices(game);
+        game.Services.Effects.Register(AbilityEffects.PermanentsHave(source,
+            new ObjectFilter.HasCardType(CardType.Creature), GrantedAbility.Keyword("Unleash")));
+        game.Script(game.Alice).QueueYesNo(true);
+
+        await Enter(game, card, game.Alice);
+
+        Assert.Same(card, Assert.Single(choices).Context.Entering);
+        Assert.Equal(1, CountersOn(card));
+        Assert.Equal(0, CountersOn(alreadyThere));
     }
 
     [Fact]
@@ -128,9 +148,11 @@ public sealed partial class UnleashEntryInAGameTests
             new ObjectFilter.HasCardType(CardType.Creature)));
         var card = (Permanent)game.Place(game.Alice, Cackler, ZoneType.Graveyard);
 
+        var choices = Choices(game);
+
         await Enter(game, card, game.Alice);
 
-        Assert.Empty(game.Script(game.Alice).YesNoAsked);
+        Assert.Empty(choices);
         Assert.Equal(0, CountersOn(card));
     }
 
@@ -140,13 +162,14 @@ public sealed partial class UnleashEntryInAGameTests
         using var game = new TestGame();
         var original = (Permanent)game.Place(game.Alice, Cackler);
         CountersService.Add(original, CounterType.PlusOnePlusOne, 3);
+        var choices = Choices(game);
         var script = game.Script(game.Bob);
         script.QueueFromPile(original);
         script.QueueYesNo(true);
         var clone = (Permanent)await game.EnterAsync(game.Bob, "Clone");
 
         Assert.Equal(Cackler, clone.GetEffectiveName());
-        Assert.Single(script.YesNoAsked);
+        Assert.Single(choices);
         Assert.Equal(1, CountersOn(clone));
         Assert.Equal(3, CountersOn(original));
     }
@@ -157,9 +180,14 @@ public sealed partial class UnleashEntryInAGameTests
         using var game = new TestGame(carol: new());
         var first = (Permanent)game.Place(game.Bob, Cackler, ZoneType.Graveyard);
         var second = (Permanent)game.Place(game.Alice, "Gore-House Chainwalker", ZoneType.Graveyard);
-        var asked = new List<Player>();
-        game.SetAgent(game.Alice, Answer(game.Alice, true));
-        game.SetAgent(game.Carol, Answer(game.Carol, false));
+        var asked = new List<(Player, ZoneType, ZoneType)>();
+        game.Script(game.Alice).QueueYesNo(true);
+        game.Script(game.Carol).QueueYesNo(false);
+        game.Services.Decisions.Decided += answer =>
+        {
+            if (answer.Decision is YesNo { Context.Reason: DecisionReason.AsEnters } choice)
+                asked.Add((choice.For, first.Zone, second.Zone));
+        };
         var entryViews = new List<(int, int)>();
         game.Services.EventBus.Subscribe<CardMovedEvent>(move =>
         {
@@ -171,23 +199,22 @@ public sealed partial class UnleashEntryInAGameTests
             [new(second, ZoneType.Battlefield, game.Carol), new(first, ZoneType.Battlefield, game.Alice)],
             Context(game));
 
-        Assert.Equal(new[] { game.Alice, game.Carol }, asked);
-        Assert.Equal(new[] { (1, 0), (1, 0) }, entryViews);
-
-        IPlayerAgent Answer(Player player, bool yes)
+        Assert.Equal(new[]
         {
-            var agent = new Mock<IPlayerAgent>(MockBehavior.Strict);
-            agent.Setup(a => a.ChooseYesNoAsync(It.IsAny<Majik.Core.Game.GameContext>(), It.IsAny<string>(),
-                    It.IsAny<string>(), It.IsAny<CancellationToken>()))
-                .ReturnsAsync(() =>
-                {
-                    Assert.Equal(ZoneType.Graveyard, first.Zone);
-                    Assert.Equal(ZoneType.Graveyard, second.Zone);
-                    asked.Add(player);
-                    return yes;
-                });
-            return agent.Object;
-        }
+            (game.Alice, ZoneType.Graveyard, ZoneType.Graveyard),
+            (game.Carol, ZoneType.Graveyard, ZoneType.Graveyard),
+        }, asked);
+        Assert.Equal(new[] { (1, 0), (1, 0) }, entryViews);
+    }
+
+    private static List<YesNo> Choices(TestGame game)
+    {
+        var choices = new List<YesNo>();
+        game.Services.Decisions.Decided += answer =>
+        {
+            if (answer.Decision is YesNo { Context.Reason: DecisionReason.AsEnters } choice) choices.Add(choice);
+        };
+        return choices;
     }
 
     private static int CountersOn(Permanent card) => card.Counters.Count(CounterType.PlusOnePlusOne);

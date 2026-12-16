@@ -7,6 +7,7 @@ using Majik.Core.Api.Commands;
 using Majik.Core.Api.Dtos;
 using Majik.Core.Api.Tests.DeckCardBehaviour;
 using Majik.Core.Cards;
+using Majik.Core.Decisions;
 using Majik.Core.Events;
 using Majik.Core.Players.Agents;
 using Majik.Core.Game;
@@ -121,6 +122,7 @@ public sealed partial class UnleashEntryInAGameTests
         var asked = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var answer = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
         var agent = new Mock<IPlayerAgent>(MockBehavior.Strict);
+        agent.SetupGet(a => a.Kind).Returns(SeatKind.Bot);
         agent.Setup(a => a.ChooseYesNoAsync(It.IsAny<Majik.Core.Game.GameContext>(), It.IsAny<string>(),
                 It.IsAny<string>(), It.IsAny<CancellationToken>()))
             .Returns((Majik.Core.Game.GameContext _, string _, string _, CancellationToken token) =>
@@ -133,7 +135,7 @@ public sealed partial class UnleashEntryInAGameTests
 
         var move = game.Services.Zones.MoveCardAsync(card, ZoneType.Graveyard, ZoneType.Battlefield,
             Context(game, cancel.Token), game.Alice).AsTask();
-        await asked.Task.WaitAsync(HangGuard.Bound);
+        Assert.Same(asked.Task, await Task.WhenAny(asked.Task, move).WaitAsync(HangGuard.Bound));
         cancel.Cancel();
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => move.WaitAsync(HangGuard.Bound));
 
@@ -145,25 +147,35 @@ public sealed partial class UnleashEntryInAGameTests
     [Fact]
     public async Task TheExistingBotYesNoStreamAcceptsOrReplaysADecline()
     {
-        using var game = new TestGame(seed: ReplaySeed);
         var recorded = new List<BotDecisionRecord>();
-        game.SetAgent(game.Alice, new RecordingPlayerAgent(BotSeat.Create(game.Alice, "Unleash proof", seed: ReplaySeed), r =>
-        {
-            recorded.Add(r);
-            return Task.CompletedTask;
-        }));
-        var card = (Permanent)game.Place(game.Alice, Cackler, ZoneType.Graveyard);
-        await Enter(game, card, game.Alice);
+        var (original, firstCounters) = await Play(player => new RecordingPlayerAgent(
+            BotSeat.Create(player, "Unleash proof", seed: ReplaySeed), r =>
+            {
+                recorded.Add(r);
+                return Task.CompletedTask;
+            }));
 
         var decision = Assert.Single(recorded);
-        Assert.Equal(BotDecisionKind.YesNo, decision.Kind);
-        Assert.True(Assert.IsType<YesNoPayload>(decision.Payload).Answer);
-        Assert.Equal(1, CountersOn(card));
+        Assert.Equal(BotDecisionKind.Entry, decision.Kind);
+        var payload = Assert.IsType<EntryPayload>(decision.Payload);
+        Assert.Equal((int)DecisionReason.AsEnters, payload.Prompt[0].IntValue);
+        Assert.True(Assert.Single(payload.Answer).BoolValue);
+        Assert.Equal(1, firstCounters);
 
-        game.SetAgent(game.Alice, new ScriptedPlayerAgent([decision with { Payload = new YesNoPayload(false) }]));
-        var next = (Permanent)game.Place(game.Alice, Cackler, ZoneType.Graveyard);
-        await Enter(game, next, game.Alice);
-        Assert.Equal(0, CountersOn(next));
+        var decline = decision with { Payload = payload with { Answer = BotDecisionCodec.EncodeEntryAnswer(false) } };
+        var (replayed, secondCounters) = await Play(_ => new ScriptedPlayerAgent([decline]));
+        Assert.Equal(original, replayed);
+        Assert.Equal(0, secondCounters);
+
+        static async Task<(ObjectRef, int)> Play(Func<Majik.Core.Players.Player, IPlayerAgent> agent)
+        {
+            using var ids = DeterministicIdScope.Push(new DeterministicIdSource(ReplaySeed));
+            using var game = new TestGame(seed: ReplaySeed);
+            game.SetAgent(game.Alice, agent(game.Alice));
+            var card = (Permanent)game.Place(game.Alice, Cackler, ZoneType.Graveyard);
+            await Enter(game, card, game.Alice);
+            return (card.Ref, CountersOn(card));
+        }
     }
 
     private static bool IsUnleash(PromptDto prompt) => prompt.YesNoView?.Question.StartsWith("Unleash:", StringComparison.Ordinal) == true;

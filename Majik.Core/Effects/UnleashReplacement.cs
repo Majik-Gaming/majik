@@ -18,7 +18,9 @@ internal sealed class UnleashReplacement(Permanent card, string name, object key
 
     internal static bool IsMarker(KeywordAbility marker) => marker.Arg is null && IsKeyword(marker.Keyword);
 
-    internal static bool Grants(ContinuousEffect effect) => effect is IDefinedEffect defined
+    // The copy path supplies copiable values through the entry projection.
+    internal static bool Grants(ContinuousEffect effect) =>
+        effect is IDefinedEffect defined and not DefinedEffect { Copy: not null }
         && defined.Def.Parts.Any(p => p is LayerPart.Abilities { Change: AbilityChange.AddAbilities add }
             && add.Added.Any(a => a is AbilityDef.Keyword { Value: null } k && IsKeyword(k.Name)));
 
