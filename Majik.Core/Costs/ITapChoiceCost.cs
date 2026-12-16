@@ -150,6 +150,10 @@ public sealed class TapCreaturesWithTotalPowerCost : TapPermanentsCost, IRebinda
 
     public override TapRequirement Requirement { get; }
 
+    /// <summary>Whether this is the cost a definition means: that total power, that kind of keyword, on that source.</summary>
+    internal bool Matches(int power, bool crews, Permanent? source) =>
+        Requirement.TotalPower == power && _crews == crews && ReferenceEquals(_source, source);
+
     public override string Description =>
         $"tap any number of other untapped creatures you control with total power {Requirement.TotalPower} or more";
 

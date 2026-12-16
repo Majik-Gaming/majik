@@ -1,0 +1,6 @@
+card	line	proved by	text
+Veloheart Bike	hash	944012d4fb8ab4c3	
+Veloheart Bike	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Artifact — Vehicle 4/2
+Veloheart Bike	1	family:enters-gain-life(2)	When this Vehicle enters, you gain 2 life.
+Veloheart Bike	2	family:tap-for-mana(any color)	{T}: Add one mana of any color.
+Veloheart Bike	3	family:crew(2)	Crew 2
