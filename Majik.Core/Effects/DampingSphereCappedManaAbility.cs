@@ -42,6 +42,10 @@ public sealed class DampingSphereCappedManaAbility : IManaAbility
 
     internal IManaAbility Inner => _inner;
 
+    /// <summary>The ability <paramref name="ability"/> caps, or itself when it caps none.</summary>
+    internal static IManaAbility Unwrap(IManaAbility ability) =>
+        ability is DampingSphereCappedManaAbility capped ? capped._inner : ability;
+
     public object Source => _inner.Source;
     public Player Controller => _inner.Controller;
     public ManaCost ManaGenerated => Cap(_inner.ManaGenerated);

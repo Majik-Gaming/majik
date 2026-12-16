@@ -125,6 +125,8 @@ Majik.Core/Abilities/**	Majik.Core.Tests	class	CardData.AuraOwnTriggerController
 Majik.Core/Abilities/**	Majik.Core.Tests	class	CardData.ClassLevelUpGuardTests	0.671	#6171: focused behaviour or mixed scan and game
 Majik.Core/Abilities/**	Majik.Core.Tests	class	CardData.LoyaltyTargetsGuardTests	0.352	#6171: focused behaviour or mixed scan and game
 Majik.Core/Abilities/ActivatedAbility.cs	Majik.Core.Tests	class	StackObjects.BecomesTargetedGuardTests	6.854	#6189: the guard checks held-target writes in both ability classes
+Majik.Core/Abilities/ActivationZone.cs	Majik.Core.Api.Tests	class	ManaAbilityPermissionInAGameTests	-	#6186: a mana ability works only from the zone it declares (CR 113.6)
+Majik.Core/Abilities/ManaAbility.cs	Majik.Core.Api.Tests	class	ManaAbilityPermissionInAGameTests	-	#6186: GivenBy and ActivatedFrom decide whether a mana ability is held and where it works
 Majik.Core/Abilities/TriggeredAbility.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.SplinterTwinInAGameTests	1.826	#6161: the trigger-copy path reaches saved-game replay
 Majik.Core/Abilities/TriggeredAbility.cs	Majik.Core.Api.Tests	class	Families.CombatKeywordCells	24.979	#6128: an effect change broke combat keyword lines in a game (three seats, control change, copy)
 Majik.Core/Abilities/TriggeredAbility.cs	Majik.Core.Api.Tests	class	Families.CombatKeywordLinesInAGameTests	6.444	#6128: an effect change broke combat keyword lines in a game (three seats, control change, copy)
@@ -224,6 +226,7 @@ Majik.Core/Effects/**	Majik.Core.Tests	class	CardData.ReplacementRegistrationInv
 Majik.Core/Effects/**	Majik.Core.Tests	class	CardData.ResolverNullInertEffectAuditTests	13.792	mirror: a scan of that subsystem
 Majik.Core/Effects/**	Majik.Core.Tests	class	Effects.NextUntapRestrictionGuardTests	6.064	mirror: a scan of that subsystem, left out of @always for its cost (6.064 s) or its game
 Majik.Core/Effects/**	Majik.Core.Tests	class	Effects.PowerToughnessSublayerGuardTests	3.198	mirror: a scan of that subsystem, left out of @always for its cost (3.198 s) or its game
+Majik.Core/Effects/EffectiveManaAbilities.cs	Majik.Core.Api.Tests	class	ManaAbilityPermissionInAGameTests	-	#6186: the list of a land's mana abilities and the permission to use one are the same answer
 Majik.Core/Game/**	Majik.Bot.Tests	class	FullGameGate.EveryPermanentHasTheGamesServicesTests	4.58	mirror: a scan of that subsystem, left out of @always for its cost (4.58 s) or its game
 Majik.Core/Game/**	Majik.Core.Api.Tests	class	DeckCardBehaviour.StartingPositionGuardTests	0.917	#6171: focused behaviour or mixed scan and game
 Majik.Core/Game/**	Majik.Core.Api.Tests	class	PlayerReplacementWiringGuardTests	0.836	#6171: focused behaviour or mixed scan and game
@@ -274,6 +277,7 @@ Majik.Core/Rules/**	Majik.Core.Tests	class	Rules.ProtectionQualityGuardTests	6.2
 Majik.Core/Rules/ActivationPermission.cs	Majik.Core.Api.Tests	class	ActivationPermissionInAGameTests	-	#6186: offer and dispatch agree on the source, its zone, and the activator
 Majik.Core/Rules/Sba/**	Majik.Core.Tests	class	Rules.SbaStrategyTests	0.089	#5807: the dungeon check must stay in rule 704 order
 Majik.Core/Rules/StateBasedActions.cs	Majik.Core.Tests	class	Rules.SbaStrategyTests	0.089	#5807: the dungeon check must stay in rule 704 order
+Majik.Core/Services/ManaAbilityActivator.cs	Majik.Core.Api.Tests	class	ManaAbilityPermissionInAGameTests	-	#6186: who may activate a mana ability; offer and dispatch agree
 Majik.Core/Simulation/**	Majik.Core.Api.Tests	class	DeckCardBehaviour.SplinterTwinInAGameTests	1.826	#6161: the trigger-copy path reaches saved-game replay
 Majik.Core/Simulation/**	Majik.Core.Api.Tests	class	Families.CombatKeywordCells	24.979	#6128: an effect change broke combat keyword lines in a game (three seats, control change, copy)
 Majik.Core/Simulation/**	Majik.Core.Api.Tests	class	Families.CombatKeywordLinesInAGameTests	6.444	#6128: an effect change broke combat keyword lines in a game (three seats, control change, copy)

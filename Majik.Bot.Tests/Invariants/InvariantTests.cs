@@ -251,6 +251,17 @@ public class InvariantDetectionTests
 
         ActivatedWhenItMayBeBy(_facade.Alice).Should().BeEmpty();
         ActivatedWhenItMayBeBy(_facade.Bob).Should().Equal("activation without permission");
+
+        IEnumerable<string> TappedWhenItMayBeBy(Player activator)
+        {
+            game.CompletedAction = Taken(new PriorityAction.ActivateManaAbility(card, new ManaAbility(card, _facade.Alice, ManaCost.Parse("G"))),
+                card, StepStateType.PreCombatMain, activatorBefore: activator);
+            game.CompletedAction.Announced = true;
+            return Kinds(new ActivationPermissionInvariant(), game).ToList();
+        }
+
+        TappedWhenItMayBeBy(_facade.Alice).Should().BeEmpty();
+        TappedWhenItMayBeBy(_facade.Bob).Should().Equal("activation without permission");
         InvariantCatalog.ForOneGame().Should().ContainSingle(i => i is ActivationPermissionInvariant);
     }
 

@@ -1308,22 +1308,32 @@ public sealed class TurnDriver
             Activate(actor, Activatable.Of(activate.Ability), ctx);
 
         var manaActivator = new Majik.Core.Services.ManaAbilityActivator(_eventBus);
-        async Task DispatchManaAbility(Player actor, PriorityAction.ActivateManaAbility ma, GameContext ctx)
+        async Task<bool> DispatchManaAbility(Player actor, PriorityAction.ActivateManaAbility ma, GameContext ctx)
         {
+            // CR 602.2, 605.3a, 113.6 — judged before the player is asked anything: who may activate it, that its
+            // source has it and is where it works from, and its own gates. A refused one spends nothing.
+            if (!Majik.Core.Services.ManaAbilityActivator.Allows(ma.Ability, actor)) return false;
+
+            // CR 605.3a / 701.21a — a cost that sacrifices a permanent the player chooses (Phyrexian Tower,
+            // Phyrexian Altar, Gilded Goose) is chosen first, with Cancel (CR 732.1): the cancel is not
+            // swallowed below.
+            await Majik.Core.Payments.Payment.ChooseManaAbilityCostAsync(ma.Ability, actor,
+                Majik.Core.Decisions.AgentDecisions.Of(_agents[actor]), ctx, ct).ConfigureAwait(false);
             try
             {
                 await manaActivator.ActivateManaAbilityAsync(ma.Ability, actor, ctx, ct).ConfigureAwait(false);
+                return true;
             }
             catch (InvalidOperationException)
             {
-                // Mirror DispatchActivate's posture: swallow validation
-                // failures (wrong controller / CanActivate false) so the
-                // pump keeps moving instead of tearing down the round.
+                // Mirror DispatchActivate's posture: a validation failure is an action that did not happen,
+                // so the pump keeps moving instead of tearing down the round.
+                return false;
             }
             catch (Majik.Core.Domain.Exceptions.InvalidPlayerActionException)
             {
-                // ManaAbilityActivator's own validation throw — same
-                // posture as above.
+                // ManaAbilityActivator's own validation throw — same posture as above.
+                return false;
             }
         }
 

@@ -198,7 +198,7 @@ public sealed class InvariantMonitor : IGameObserver
             ByChaos = byChaos,
             Card = card,
             ZoneBefore = card?.Zone,
-            ActivatorBefore = card is not null && action is (PriorityAction.ActivateAbility or PriorityAction.ActivateLoyaltyAbility)
+            ActivatorBefore = card is not null && action is (PriorityAction.ActivateAbility or PriorityAction.ActivateLoyaltyAbility or PriorityAction.ActivateManaAbility)
                 ? ActivationPermission.DefaultActivator(card) : null,
             StateBefore = action is PriorityAction.CastSpell or PriorityAction.ActivateAbility
                 or PriorityAction.ActivateLoyaltyAbility ? _game.Fingerprint(ctx.Stack) : null,

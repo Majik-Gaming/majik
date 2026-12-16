@@ -1,0 +1,46 @@
+namespace Majik.Core.Services
+{
+    public class ManaAbilityActivator
+    {
+        public void ActivateManaAbility(object ability, object player) { }
+    }
+}
+
+namespace Majik.Core.Cards
+{
+    public class Permanent
+    {
+        public StubPlayer? Owner { get; set; }
+        public object Ability => new object();
+    }
+
+    public class Land : Permanent { }
+
+    public class StubPlayer
+    {
+        public StubZones Zones => new();
+    }
+
+    public class StubZones
+    {
+        public StubZone Battlefield => new();
+    }
+
+    public class StubZone
+    {
+        public void AddCard(Permanent card) { }
+    }
+}
+
+namespace Majik.TestSupport
+{
+    public class TestGame
+    {
+        public void Place(Majik.Core.Cards.StubPlayer player, Majik.Core.Cards.Permanent card, Majik.Core.Zones.ZoneType zone) { }
+    }
+}
+
+namespace Majik.Core.Zones
+{
+    public enum ZoneType { Battlefield }
+}

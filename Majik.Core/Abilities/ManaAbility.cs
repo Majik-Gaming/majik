@@ -18,6 +18,16 @@ public class ManaAbility : IManaAbility
 
     internal bool RequiresAttachment { get; set; }
 
+    /// <summary>CR 305.6 — set on the mana ability a basic land type gives (the land's "{T}: Add {G}" for a
+    /// Forest), which is built from the type and never attached as a printed ability is. It is held while the
+    /// land has that type now (<see cref="Effects.EffectiveManaAbilities.Gives"/>).</summary>
+    internal Cards.Types.CardSubtype? GivenBy { get; init; }
+
+    /// <summary>CR 113.6 — the zone the ability works from; null is the battlefield. Simian Spirit Guide's
+    /// "Exile this card from your hand: Add {R}" works from the hand
+    /// (<see cref="ActivationZone.Of(IManaAbility)"/>).</summary>
+    internal Zones.ZoneType? ActivatedFrom { get; init; }
+
     public object Source { get; }
 
     private readonly Player _controller;

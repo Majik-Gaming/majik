@@ -236,6 +236,7 @@ public class ArenaOfGloryFactoryTests : IDisposable
         var alice = _game.Alice;
         alice.AddManaToPool(ManaCost.Parse("R"));
         var land = (Land)_game.Game.CreateCard(alice, "Arena of Glory");
+        _game.Place(land.Owner!, land, Majik.Core.Zones.ZoneType.Battlefield);
         var activator = new ManaAbilityActivator();
 
         var produced = activator.ActivateManaAbility(ExertDoubleRed(land), alice);
@@ -274,6 +275,7 @@ public class ArenaOfGloryFactoryTests : IDisposable
         var alice = _game.Alice;
         alice.AddManaToPool(ManaCost.Parse("R"));
         var land = (Land)_game.Game.CreateCard(alice, "Arena of Glory");
+        _game.Place(land.Owner!, land, Majik.Core.Zones.ZoneType.Battlefield);
         var exert = ExertDoubleRed(land);
 
         RiderUnits(alice).Should().BeEmpty();
@@ -294,6 +296,7 @@ public class ArenaOfGloryFactoryTests : IDisposable
         var alice = _game.Alice;
         alice.AddManaToPool(ManaCost.Parse("R"));
         var land = (Land)_game.Game.CreateCard(alice, "Arena of Glory");
+        _game.Place(land.Owner!, land, Majik.Core.Zones.ZoneType.Battlefield);
 
         // Exert: produces {R}{R} provenance-tagged for haste.
         new ManaAbilityActivator().ActivateManaAbility(ExertDoubleRed(land), alice);
@@ -317,6 +320,7 @@ CombatAbilities.HasHaste(goblin).Should().BeTrue(
         var alice = _game.Alice;
         alice.AddManaToPool(ManaCost.Parse("R"));
         var land = (Land)_game.Game.CreateCard(alice, "Arena of Glory");
+        _game.Place(land.Owner!, land, Majik.Core.Zones.ZoneType.Battlefield);
         new ManaAbilityActivator().ActivateManaAbility(ExertDoubleRed(land), alice);
 
         var bolt = new Instant("Bolt", "R") { Owner = alice };
@@ -360,6 +364,7 @@ CombatAbilities.HasHaste(goblin).Should().BeFalse(
         var alice = _game.Alice;
         alice.AddManaToPool(ManaCost.Parse("R"));
         var land = (Land)_game.Game.CreateCard(alice, "Arena of Glory");
+        _game.Place(land.Owner!, land, Majik.Core.Zones.ZoneType.Battlefield);
         new ManaAbilityActivator().ActivateManaAbility(ExertDoubleRed(land), alice);
 
         var resolver = new ManaPaymentResolver();
@@ -396,6 +401,7 @@ CombatAbilities.HasHaste(creature2).Should().BeFalse(
         // does not. Strict per-source provenance.
         var alice = _game.Alice;
         var land = (Land)_game.Game.CreateCard(alice, "Arena of Glory");
+        _game.Place(land.Owner!, land, Majik.Core.Zones.ZoneType.Battlefield);
         alice.AddManaToPool(ManaCost.Parse("R")); // for the exert's {R} cost
         new ManaAbilityActivator().ActivateManaAbility(ExertDoubleRed(land), alice);
         // Now pool = {R}{R} both tagged by the exert (source A).
@@ -426,6 +432,7 @@ CombatAbilities.HasHaste(goblin).Should().BeTrue(
         var alice = _game.Alice;
         alice.AddManaToPool(ManaCost.Parse("R"));
         var land = (Land)_game.Game.CreateCard(alice, "Arena of Glory");
+        _game.Place(land.Owner!, land, Majik.Core.Zones.ZoneType.Battlefield);
         new ManaAbilityActivator().ActivateManaAbility(ExertDoubleRed(land), alice);
         RiderUnits(alice).Should().HaveCount(2);
 

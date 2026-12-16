@@ -111,6 +111,7 @@ public class IzzetSignetFactoryTests
     public void IzzetSignet_Activation_PaysOneGeneric_TapsSelf_AndAddsUR()
     {
         var signet = (Artifact)NamedCardFactory.Create("Izzet Signet", _alice);
+        signet.Owner!.Zones.Battlefield.AddCard(signet);
         // Seed pool with {1} (the signet's additional cost).
         _alice.AddManaToPool(ManaCost.Parse("1"));
         var mana = signet.Abilities.OfType<ManaAbility>().Single();
@@ -136,6 +137,7 @@ public class IzzetSignetFactoryTests
     public void IzzetSignet_CannotActivate_WhenTapped()
     {
         var signet = (Artifact)NamedCardFactory.Create("Izzet Signet", _alice);
+        signet.Owner!.Zones.Battlefield.AddCard(signet);
         _alice.AddManaToPool(ManaCost.Parse("1"));
         var mana = signet.Abilities.OfType<ManaAbility>().Single();
         var activator = new ManaAbilityActivator();

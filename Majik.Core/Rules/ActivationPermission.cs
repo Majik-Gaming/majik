@@ -1,6 +1,8 @@
 using Majik.Core.Abilities;
 using Majik.Core.CardData;
 using Majik.Core.Cards;
+using Majik.Core.Effects;
+using Majik.Core.Mana;
 using Majik.Core.Players;
 using Majik.Core.Zones;
 
@@ -51,6 +53,41 @@ internal static class ActivationPermission
         if (card.Zone != ZoneType.Battlefield) return BattlefieldOnly(card);
         return ReferenceEquals(DefaultActivator(card), player) ? null : ControllerOnly(card);
     }
+
+    /// <summary>
+    /// CR 605.3a, 602.2, 113.6 — why <paramref name="player"/> may not begin to activate the mana ability
+    /// <paramref name="ability"/> now, or null. The same questions as an activated ability, in the same order:
+    /// the source has the ability now, it works from the zone the source is in, and the player is who may
+    /// activate it. A mana ability does not use the stack, so there is no cost-payment step to recheck.
+    /// </summary>
+    internal static string? WhyNot(IManaAbility ability, Player player)
+    {
+        var mana = DampingSphereCappedManaAbility.Unwrap(ability);
+        // A permission to pay life for mana belongs to the one player it was granted to and is in no zone.
+        // Any other source that is not a card (an ability built for a player) has only its controller.
+        if (mana.Source is ManaPaymentPermission or not Card)
+            return ReferenceEquals(mana.Controller, player) ? null : "Player does not control this mana ability (CR 602.2)";
+
+        var card = (Card)mana.Source;
+        if (!Has(card, mana, player)) return MissingAbility(card);
+        if (!ActivationZone.WorksFrom(mana, card.Zone))
+        {
+            var zone = ActivationZone.Of(mana);
+            return zone == ZoneType.Battlefield ? BattlefieldOnly(card)
+                : $"{card.Name}'s ability works only from the {zone.ToString().ToLowerInvariant()} (CR 113.6)";
+        }
+        if (ReferenceEquals(DefaultActivator(card), player)) return null;
+        return card.Zone is ZoneType.Battlefield or ZoneType.Stack ? ControllerOnly(card)
+            : $"Only {card.Name}'s owner can activate its ability there (CR 602.2)";
+    }
+
+    // CR 305.6 — the ability a basic land type gives is made from the type and attached to no card: the land
+    // has it while it has the type now. Every other mana ability is held by the card it is attached to.
+    private static bool Has(Card card, IManaAbility ability, Player player) =>
+        ability is ManaAbility { GivenBy: { } basic } && card is Permanent land
+            && (land.ActiveEffects ?? ContinuousEffectsServiceProvider.Get(player)) is { } layers
+            ? EffectiveManaAbilities.Gives(land, layers, basic)
+            : card.HasAttachedAbility(ability);
 
     private static string MissingAbility(Card card) => $"{card.Name} does not have that ability (CR 113.6)";
     private static string BattlefieldOnly(Card card) => $"{card.Name}'s ability works only on the battlefield (CR 113.6)";
