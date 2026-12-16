@@ -1,0 +1,4 @@
+card	line	proved by	text
+Mogg Jailer	hash	e95d37d4c564f18b	
+Mogg Jailer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Creature — Goblin 2/2
+Mogg Jailer	1	family:conditional-combat-restriction(attack-if;defending player controls an untapped creature with power 2 or less)	This creature can't attack if defending player controls an untapped creature with power 2 or less.

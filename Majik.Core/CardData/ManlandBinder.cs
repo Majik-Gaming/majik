@@ -4,6 +4,8 @@ using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.CardData;
+using Majik.Core.CardText;
+using Majik.Core.CardText.Families;
 using Majik.Core.Costs;
 using Majik.Core.Effects;
 using Majik.Core.Players;
@@ -23,7 +25,7 @@ namespace Majik.Core.CardData;
 /// <b>"Whenever this land attacks, …" trigger</b> directly from oracle text.
 ///
 /// <para><b>Why this binder exists.</b> Manlands ship per-card
-/// <c>[CardName]</c> factories (CreepingTarPitFactory, RestlessVentsFactory,
+/// <c>[CardName]</c> factories (RestlessVentsFactory,
 /// CelestialColonnadeFactory, …) that wire these abilities — but
 /// <see cref="Majik.Core.Api.GameFacade"/>'s deck-build path
 /// (<c>BuildDeckCard</c>) NEVER routes a Land through its named factory (the
@@ -315,6 +317,12 @@ public static class ManlandBinder
         var text = entity.OracleText;
         if (string.IsNullOrWhiteSpace(text)) return false;
 
+        if (BindFixedAnimation(land, entity, controller, text))
+        {
+            BindAttackTrigger(land, text, controller, effects, triggers);
+            return true;
+        }
+
         var m = AnimateLine.Match(text);
         if (!m.Success) return false;
 
@@ -574,6 +582,26 @@ public static class ManlandBinder
             BindAttackTrigger(land, text, controller, effects, triggers);
 
         return true;
+    }
+
+    private static bool BindFixedAnimation(Permanent land, CardEntity entity, Player controller, string text)
+    {
+        if (!text.Contains(": " + AnimateArtifactEffectFamily.LandSubject, StringComparison.Ordinal)
+            || !LineText.HasOneFace(entity)) return false;
+
+        var bound = false;
+        foreach (var paragraph in PrintedLines.Of(entity))
+        {
+            if (LineSplitter.IsStationBoundary(paragraph.Text)) break;
+            if (paragraph.Number == 0 || !LineText.IsUnconditional(paragraph) || !LandAnimationFamily.Candidate(paragraph.Text))
+                continue;
+            var frame = LandAnimationFamily.ReadFrame(entity, paragraph.Text)
+                ?? CombatRestrictionThisTurnFamily.ReadFrame(entity, paragraph.Text);
+            if (frame is null) continue;
+            land.AddAbility(frame.Bind(land, controller, paragraph.Text));
+            bound = true;
+        }
+        return bound;
     }
 
     /// <summary>

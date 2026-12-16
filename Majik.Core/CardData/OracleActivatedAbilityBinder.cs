@@ -1523,6 +1523,8 @@ public static class OracleActivatedAbilityBinder
             // CR 721.2: a station symbol starts a conditional block, including subsequent paragraphs.
             if (CardText.LineSplitter.IsStationBoundary(line)) break;
             if (printed.Section.Kind != CardText.SectionKind.None || printed.IsModal || !line.Contains(':')) continue;
+            // ManlandBinder owns these paragraphs, including the animation's combat rider.
+            if (CardText.Families.LandAnimationFamily.Candidate(line)) continue;
             // A named factory owns its whole card. Text-built artifacts keep the other lines bound independently,
             // including any tap-for-mana line installed by OracleManaBinder (CR 113.3, 605.1a).
             if (CardText.Families.ArtifactAnimationFamily.Candidate(line))

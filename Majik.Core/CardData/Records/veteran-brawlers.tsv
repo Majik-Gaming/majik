@@ -1,0 +1,5 @@
+card	line	proved by	text
+Veteran Brawlers	hash	aeb51f9928bdb8fd	
+Veteran Brawlers	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Creature — Human Soldier 4/4
+Veteran Brawlers	1	family:conditional-combat-restriction(attack-if;defending player controls an untapped land)	This creature can't attack if defending player controls an untapped land.
+Veteran Brawlers	2	family:conditional-combat-restriction(block-if;you control an untapped land)	This creature can't block if you control an untapped land.

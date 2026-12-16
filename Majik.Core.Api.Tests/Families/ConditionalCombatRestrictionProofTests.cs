@@ -53,7 +53,9 @@ public sealed class ConditionalCombatRestrictionProofTests(ITestOutputHelper out
     // The card itself in each board state.
     private static Task Plays(string name, Variant variant, bool omitLine = false)
     {
-        var reading = Assert.Single(Family.LinesOf(name)).Reading;
+        // A card may print two of these rules: what either forbids is forbidden (CR 508.1c, 509.1b).
+        var readings = Family.LinesOf(name).Select(line => line.Reading).ToArray();
+        Assert.NotEmpty(readings);
         var expected = new List<string>();
         var observed = new List<string>();
         foreach (var world in ConditionalCombatRestrictionProof.Worlds)
@@ -67,11 +69,15 @@ public sealed class ConditionalCombatRestrictionProofTests(ITestOutputHelper out
             foreach (var keyword in card.Abilities.OfType<Majik.Core.Abilities.KeywordAbility>().ToArray())
                 effects.Register(AbilityEffects.RemoveUntilEndOfTurn(card, keyword.Keyword));
             effects.Register(AbilityEffects.Grant(card, "Reach"));
-            var host = new Thing(name, "creature",
+            // An artifact creature is printed as one.
+            var printed = card.CardTypes.Contains(Core.Cards.Types.CardType.Artifact) ? "creature artifact" : "creature";
+            var host = new Thing(name, ConditionalCombatRestrictionProof.HostTypes(printed, world),
                 $"{string.Join(' ', card.GetEffectiveSubtypes())} {world.HostSubtype}".Trim(),
                 (world.Power ?? card.GetEffectivePower()) + world.Counters);
+            var answers = readings.Select(reading => ConditionalCombatRestrictionProof.Expected(reading.Parameters, host, world))
+                .ToArray();
             expected.Add(ConditionalCombatRestrictionProof.Line(world,
-                ConditionalCombatRestrictionProof.Expected(reading.Parameters, host, world)));
+                (answers.All(a => a.Attacks), answers.All(a => a.Blocks), answers.All(a => a.IsBlocked))));
             observed.Add(ConditionalCombatRestrictionProof.Line(world,
                 ConditionalCombatRestrictionProof.Observe(game, table.You, table.Foe, card, world)));
         }
@@ -89,14 +95,17 @@ public sealed class ConditionalCombatRestrictionProofTests(ITestOutputHelper out
         Assert.NotEmpty(hits);
         foreach (var hit in hits)
         {
-            Assert.Equal(hit.Line.Text, Family.TryRender(hit.Reading!));
+            Assert.Equal(hit.Line.RecordText, Family.TryRender(hit.Reading!));
             Assert.Equal(hit.Reading, Family.Uncite(Family.Cite(hit.Reading!), hit.Card));
         }
 
-        Assert.DoesNotContain(hits, hit => hit.Card.Faces.Count > 0);
+        // A face of a double-faced card is read only for an attack restriction.
+        Assert.All(hits.Where(hit => hit.Card.Faces.Count > 0),
+            hit => Assert.StartsWith("attack-unless;", hit.Reading!.Parameters, StringComparison.Ordinal));
         foreach (var form in new[]
         {
-            "attack-block", "attack-block-unless;", "block-unless;", "block-if;", "unblockable-while;", "unblockable-if;",
+            "attack-block", "attack-block-unless;", "attack-unless;", "attack-if;", "block-unless;", "block-if;",
+            "unblockable-while;", "unblockable-if;",
         })
             Assert.Contains(hits, hit => hit.Reading!.Parameters.StartsWith(form, StringComparison.Ordinal));
     }
@@ -112,9 +121,21 @@ public sealed class ConditionalCombatRestrictionProofTests(ITestOutputHelper out
             ("unblockable-while;you control no other creatures", "unblockable-while;you control no other artifacts"),
             ("block-if;you control an untapped land", "block-if;you control a land"),
             ("block-unless;you control a Vampire", "block-unless;you control another Vampire"),
+            ("attack-unless;defending player controls an Island", "attack-if;defending player controls an Island"),
+            ("attack-unless;defending player controls an Island", "attack-unless;you control an Island"),
+            ("attack-if;defending player controls an untapped creature with power 3 or greater",
+                "attack-if;defending player controls a creature with power 3 or greater"),
+            ("attack-if;defending player controls an untapped creature with power 3 or greater",
+                "attack-if;defending player controls an untapped creature with power 2 or less"),
+            ("attack-unless;defending player controls an enchantment or an enchanted permanent",
+                "attack-unless;defending player controls an enchantment"),
+            ("attack-unless;defending player is poisoned", "attack-unless;you're poisoned"),
+            ("attack-unless;defending player is the monarch", "attack-unless;you're the monarch"),
+            ("attack-unless;there is a Mountain on the battlefield", "attack-unless;you control a Mountain"),
+            ("attack-unless;you control another artifact", "attack-unless;you control an artifact"),
         })
         {
-            var reading = proof.PoolReadings.Single(r => r.Parameters == printed);
+            var reading = proof.PoolReadings.First(r => r.Parameters == printed);
             Assert.Contains(proof.Mutations(reading), mutant => mutant.Parameters == taken);
         }
 
@@ -123,7 +144,7 @@ public sealed class ConditionalCombatRestrictionProofTests(ITestOutputHelper out
         Assert.Empty(await FamilyAudit.LineRemovals([family]));
     }
 
-    // Random boards against the judge written from the words (CR 508.1c, 509.1b).
+    // Random boards against the judge written from the words (CR 508.1c, 508.5, 509.1b).
     [Fact]
     public void RandomBoardsAgreeWithTheWordsOfEveryPrintedCondition()
     {
@@ -136,6 +157,10 @@ public sealed class ConditionalCombatRestrictionProofTests(ITestOutputHelper out
                 Thing[] Some() => [.. things.Where(_ => random.Next(8) == 0)];
                 var world = new World($"board {board}", Some(), Some())
                 {
+                    Poisoned = random.Next(3) == 0,
+                    HostArtifact = random.Next(4) == 0,
+                    TheyArePoisoned = random.Next(3) == 0,
+                    Monarch = new[] { "", "you", "they" }[random.Next(3)],
                     Counters = random.Next(8),
                     Attached = new[] { "", "Equipment", "Aura" }[random.Next(3)],
                     Attacking = random.Next(2) == 0,
@@ -149,7 +174,8 @@ public sealed class ConditionalCombatRestrictionProofTests(ITestOutputHelper out
                 var entity = new CardEntity { Name = "Fixture Bird", TypeLine = "Creature — Bird" };
                 ConditionalCombatRestrictionFamily.Give(reading with { Self = "This creature" }, entity, host,
                     game.Services.Effects, 1, "rule");
-                var facts = new Thing("Fixture", "creature", "Bird", 4 + world.Counters);
+                var facts = new Thing("Fixture", ConditionalCombatRestrictionProof.HostTypes("creature", world), "Bird",
+                    4 + world.Counters);
                 Assert.Equal(
                     ConditionalCombatRestrictionProof.Line(world,
                         ConditionalCombatRestrictionProof.Expected(reading.Parameters, facts, world)) + $" [{reading.Parameters}]",
@@ -159,7 +185,19 @@ public sealed class ConditionalCombatRestrictionProofTests(ITestOutputHelper out
     }
 
     [Theory]
-    [InlineData("This creature can't attack unless you control another Giant.")]
+    [InlineData("This creature can't block unless defending player controls an Island.")]
+    [InlineData("This creature can't attack or block unless defending player controls an Island.")]
+    [InlineData("This creature can't attack unless an opponent controls an Island.")]
+    [InlineData("This creature can't attack unless defending player has seven or more cards in their graveyard.")]
+    [InlineData("This creature can't attack unless there are five or more Islands on the battlefield.")]
+    [InlineData("This creature can't attack unless you control more creatures than defending player.")]
+    [InlineData("This creature can't attack unless you control two or more other Wolves.")]
+    [InlineData("This creature can't attack unless defending player controls an Island and a Swamp.")]
+    [InlineData("This creature can't attack unless defending player has been dealt damage this turn.")]
+    [InlineData("This creature can't attack if it attacked during your last turn.")]
+    [InlineData("This creature can't attack unless you sacrifice a land.")]
+    [InlineData("This creature can't attack alone.")]
+    [InlineData("Enchanted creature can't attack unless defending player controls an Island.")]
     [InlineData("This creature can't attack or block unless you pay {1}.")]
     [InlineData("This creature can't block unless you control two or more other Wolves.")]
     [InlineData("This creature can't block unless a creature died under your control this turn.")]
@@ -191,6 +229,14 @@ public sealed class ConditionalCombatRestrictionProofTests(ITestOutputHelper out
     [InlineData("This creature can't be blocked as long as it's enchanted.", "unblockable-while;it's enchanted")]
     [InlineData("This creature can't be blocked if her power is 1 or less.", "unblockable-if;her power is 1 or less")]
     [InlineData("This creature can't attack or block unless you have max speed.", "attack-block-unless;you have max speed")]
+    [InlineData("This creature can't attack unless you control another Giant.", "attack-unless;you control another Giant")]
+    [InlineData("This creature can't attack unless defending player controls a snow land.",
+        "attack-unless;defending player controls a snow land")]
+    [InlineData("This creature can't attack if defending player controls an untapped land.",
+        "attack-if;defending player controls an untapped land")]
+    [InlineData("This creature can't attack unless defending player is poisoned.", "attack-unless;defending player is poisoned")]
+    [InlineData("This creature can't attack unless there is a Mountain on the battlefield.",
+        "attack-unless;there is a Mountain on the battlefield")]
     public void ReaderReadsEachShape(string text, string parameters) =>
         Assert.Equal(parameters, Family.Read(new CardEntity { Name = "Fixture", TypeLine = "Creature" }, text)?.Parameters);
 

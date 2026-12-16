@@ -1,0 +1,5 @@
+card	line	proved by	text
+Ethereal Whiskergill	hash	4536ca824499b960	
+Ethereal Whiskergill	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U} Creature — Elemental 4/3
+Ethereal Whiskergill	1	family:combat-keyword(flying)	Flying
+Ethereal Whiskergill	2	family:conditional-combat-restriction(attack-unless;defending player controls an Island)	This creature can't attack unless defending player controls an Island.

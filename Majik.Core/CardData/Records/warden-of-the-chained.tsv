@@ -1,0 +1,5 @@
+card	line	proved by	text
+Warden of the Chained	hash	d68daeec8788890e	
+Warden of the Chained	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R}{G} Creature — Minotaur Warrior 4/4
+Warden of the Chained	1	family:combat-keyword(trample)	Trample
+Warden of the Chained	2	family:conditional-combat-restriction(attack-unless;you control another creature with power 4 or greater)	This creature can't attack unless you control another creature with power 4 or greater.

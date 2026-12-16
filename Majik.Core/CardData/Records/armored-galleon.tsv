@@ -1,0 +1,4 @@
+card	line	proved by	text
+Armored Galleon	hash	4d0ede0e54bc2d0c	
+Armored Galleon	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{U} Creature — Human Pirate 5/4
+Armored Galleon	1	family:conditional-combat-restriction(attack-unless;defending player controls an Island)	This creature can't attack unless defending player controls an Island.

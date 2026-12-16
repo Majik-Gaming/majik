@@ -1,0 +1,4 @@
+card	line	proved by	text
+Whimwader	hash	c9897d354afc5be6	
+Whimwader	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{U} Creature — Elemental 6/4
+Whimwader	1	family:conditional-combat-restriction(attack-unless;defending player controls a blue permanent)	This creature can't attack unless defending player controls a blue permanent.

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Wu Warship	hash	127698720807fea1	
+Wu Warship	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Creature — Human Soldier 3/3
+Wu Warship	1	family:conditional-combat-restriction(attack-unless;defending player controls an Island)	This creature can't attack unless defending player controls an Island.

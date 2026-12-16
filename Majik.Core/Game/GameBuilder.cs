@@ -132,9 +132,17 @@ public static class GameBuilder
     /// its observers: a watcher watches one game, never the bot's copies.
     /// Players seated in no game (a hand-made position) give a copy with
     /// default options.
+    ///
+    /// <para>#6382 — a copy is of the whole game: what is in force is carried,
+    /// whoever it belongs to (#5822), so a copy of some of the seats would
+    /// reach the omitted players and their cards in the game. It is refused.
+    /// A player who has left the game (CR 800.4a) is still one of its
+    /// seats.</para>
     /// </summary>
     /// <param name="cards">The card data the copy casts from; null casts no
     /// instant or sorcery.</param>
+    /// <exception cref="ArgumentException">The players are seated in a game and
+    /// are not every seat of it, each once.</exception>
     internal static (Game Game, ClonedGame State) BuildCopy(
         IReadOnlyList<Player> players,
         Majik.Core.Stack.Stack? liveStack = null,
@@ -147,6 +155,7 @@ public static class GameBuilder
         // flow of the game it copies (the bot is asked for a decision inside
         // the live run), where that game's are the ambient ones.
         var source = players.Select(p => p.Game).FirstOrDefault(g => g is not null);
+        if (source is not null) RequireEverySeat(players, source);
         var ids = (source?.IdSource ?? DeterministicIdScope.Current) switch
         {
             KeyedIdSource when source?.UsesPrivateRandomness == true => source.NewPrivateCopyIds(),
@@ -237,6 +246,22 @@ public static class GameBuilder
         if (source is not null && source.Services.Stack != liveStack)
             services.Triggers.ReportResolution(source.Services.Stack);
         return (game, state);
+    }
+
+    // #6382 — indexed, by reference: nothing is allocated on the way to a copy.
+    private static void RequireEverySeat(IReadOnlyList<Player> players, Game source)
+    {
+        var seats = source.Players;
+        var all = players.Count == seats.Count;
+        for (var seat = 0; all && seat < seats.Count; seat++)
+        {
+            all = false;
+            for (var i = 0; !all && i < players.Count; i++) all = ReferenceEquals(players[i], seats[seat]);
+        }
+        if (!all)
+            throw new ArgumentException(
+                $"A copy takes every seat of its game, each once ({string.Join(", ", seats.Select(p => p.Name))}); "
+                + $"given {string.Join(", ", players.Select(p => p.Name))} (#6382).", nameof(players));
     }
 
     /// <summary>

@@ -67,8 +67,8 @@ internal static class EarlierRecordCases
 
     internal sealed class EffectDefAnimateSelfCase : RecordCase<EffectDef.AnimateSelf>
     {
-        protected override EffectDef.AnimateSelf Make() => new EffectDef.AnimateSelf(4, 4, Seq.Of(CardSubtype.Giant), Seq.Of(ManaColor.Red), Seq.Of("Trample"),
-                ReplaceCreatureSubtypes: true);
+        protected override EffectDef.AnimateSelf Make() => new EffectDef.AnimateSelf(4, 4, Seq.Of(CardSubtype.Giant),
+            Seq.Of(ManaColor.Red), Seq.Of("Trample"), Seq.Of(CardType.Artifact), ReplaceCreatureSubtypes: true, RetainedType: CardType.Land);
     }
 
     internal sealed class EffectDefTapCase : RecordCase<EffectDef.Tap>
@@ -166,6 +166,9 @@ internal static class EarlierRecordCases
     internal sealed class ConditionDefYouControlCase : RecordCase<ConditionDef.YouControl>
     {
         protected override ConditionDef.YouControl Make() => new ConditionDef.YouControl(ObjectFilter.Is(CardSubtype.Giant) & ObjectFilter.Other);
+
+        internal override IEnumerable<object> Different() =>
+            [new ConditionDef.YouControl(ObjectFilter.Is(CardSubtype.Giant) & ObjectFilter.Other, ArticleEach: true)];
     }
 
     internal sealed class ConditionDefYouControlNoneCase : RecordCase<ConditionDef.YouControlNone>
