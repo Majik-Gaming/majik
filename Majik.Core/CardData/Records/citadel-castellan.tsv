@@ -1,0 +1,5 @@
+card	line	proved by	text
+Citadel Castellan	hash	64b93ff49fb7c4e8	
+Citadel Castellan	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G}{W} Creature — Human Knight 2/3
+Citadel Castellan	1	family:combat-keyword(vigilance)	Vigilance
+Citadel Castellan	2	family:renown(2)	Renown 2

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Stalwart Aven	hash	8842c5249163c855	
+Stalwart Aven	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Creature — Bird Soldier 1/3
+Stalwart Aven	1	family:combat-keyword(flying)	Flying
+Stalwart Aven	2	family:renown(1)	Renown 1
