@@ -119,32 +119,41 @@ public sealed class NextTurnExpiryInAGameTests
             starts.Should().Equal((t.Alice, false), (t.Bob, true), (t.Bob, true), (t.Alice, false));
     }
 
-    [Fact]
-    public async Task PreventingEveryUntapDoesNotExtendTheAnimation()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true, Skip = "Blocked by Majik-Gaming/majik#5324")]
+    public async Task APreventedOrSkippedUntapDoesNotExtendTheAnimation(bool skipStep)
     {
-        var t = LiveTable.Create(new Seat(Hand: [KarnName], Battlefield: [EquipmentName, .. Enumerable.Repeat("Island", 4)]), new Seat());
+        var hand = skipStep ? new[] { KarnName, "Stasis" } : [KarnName];
+        var islands = skipStep ? 6 : 4;
+        var t = LiveTable.Create(new Seat(Hand: hand, Battlefield: [EquipmentName, .. Enumerable.Repeat("Island", islands)]), new Seat());
         using var facade = t.Facade;
         var karn = (Planeswalker)t.In(t.Alice, ZoneType.Hand, KarnName);
         var equipment = Equipment(facade);
         t.PreferTargets.Add(equipment.InstanceId);
         var starts = new List<bool>();
+        var untapStarted = false;
         var islandsTappedAtUpkeep = false;
         facade.EventBus.Subscribe<TurnStartedEvent>(_ => starts.Add(equipment.IsEffectivelyCreature()));
         facade.EventBus.Subscribe<StepStartedEvent>(e =>
         {
-            if (facade.CurrentTurn == 3 && e.StepType == StepStateType.Upkeep)
+            if (facade.CurrentTurn != 3) return;
+            if (e.StepType == StepStateType.Untap) untapStarted = true;
+            if (e.StepType == StepStateType.Upkeep)
                 islandsTappedAtUpkeep = t.Alice.Zones.Battlefield.GetCards().OfType<Permanent>()
-                    .Count(p => p.Name == "Island" && p.IsTapped) == 4;
+                    .Count(p => p.Name == "Island" && p.IsTapped) == islands;
         });
 
         await t.RunAsync(t.InMain(() => LiveTable.Cast(karn), () => Animate(karn), () =>
         {
+            if (skipStep) return LiveTable.Cast(t.In(t.Alice, ZoneType.Hand, "Stasis"));
             // The same cap currently used by Stasis. A real skipped step needs #5324.
             UntapStepRestrictions.MarkUntapCountCap(karn, 0, _ => true, () => true);
             return null;
         }), maxTurns: 3);
 
         t.Problems.Should().BeEmpty();
+        untapStarted.Should().Be(!skipStep);
         islandsTappedAtUpkeep.Should().BeTrue();
         starts.Should().Equal(false, true, false);
     }
@@ -215,8 +224,10 @@ public sealed class NextTurnExpiryInAGameTests
         expiryCount.Should().Be(1);
     }
 
-    [Fact]
-    public async Task AChangeOfSourceControllerAfterResolutionDoesNotChangeWhoseTurnEndsTheEffect()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true, Skip = "Blocked by Majik-Gaming/majik#6362")]
+    public async Task AChangeOfSourceControllerDoesNotChangeWhoseTurnEndsTheEffect(bool beforeResolution)
     {
         var t = KarnTable();
         using var facade = t.Facade;
@@ -225,10 +236,16 @@ public sealed class NextTurnExpiryInAGameTests
         t.PreferTargets.Add(equipment.InstanceId);
         var starts = new List<(Player, bool)>();
         facade.EventBus.Subscribe<TurnStartedEvent>(_ => starts.Add((karn.Controller!, equipment.IsEffectivelyCreature())));
+        t.Observe = p =>
+        {
+            if (beforeResolution && t.StackCount == 1 && karn.Controller == t.Alice
+                && p.ExpectedKinds.Contains(nameof(PassPriorityCommand)))
+                facade.Services.Effects.Register(ControlEffects.Gain(karn, t.Bob));
+        };
 
         await t.RunAsync(t.InMain(() => Animate(karn), () =>
         {
-            facade.Services.Effects.Register(ControlEffects.Gain(karn, t.Bob));
+            if (!beforeResolution) facade.Services.Effects.Register(ControlEffects.Gain(karn, t.Bob));
             return null;
         }), maxTurns: 3);
 
