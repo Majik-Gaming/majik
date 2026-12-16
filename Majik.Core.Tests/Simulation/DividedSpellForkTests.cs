@@ -19,6 +19,33 @@ namespace Majik.Core.Tests.Simulation;
 public class DividedSpellForkTests
 {
     [Fact]
+    public void AShareNamesTheObjectInItsOwnSlotAfterAReturn()
+    {
+        using var game = new TestGame();
+        var bear = (Card)game.Place(game.Bob, "Grizzly Bears");
+        var spell = new Spell(game.Place(game.Alice, "Arc Lightning", ZoneType.Hand), game.Alice);
+        spell.AnnouncedTargets = [[bear], [game.Bob]];
+        var before = bear.Ref;
+        game.Leave(bear, ZoneType.Exile);
+        game.Services.Zones.MoveCard(bear, ZoneType.Exile, ZoneType.Battlefield);
+        // CR 115.3, 115.7, 400.7. A second instance of "target" now names the returned bear.
+        spell.ChosenTargets[1] = bear;
+        spell.DamageDivisionSlot = 1;
+        spell.ChosenDamageDivision = [new DamageAllocation(bear, 0, 3)];
+        var stamps = new List<ObjectRef?>();
+        var copy = new Spell(spell.Card, game.Alice);
+        spell.CopyTargetsInto(copy, (chosen, stamp) =>
+        {
+            stamps.Add(stamp);
+            return chosen;
+        });
+        Assert.NotEqual(before, bear.Ref);
+        Assert.Equal(new ObjectRef?[] { before, bear.Ref, bear.Ref }, stamps);
+        Assert.Null(copy.HeldTargetsForChange().Slots[0][0].Current);
+        Assert.Same(bear, copy.HeldTargetsForChange().Slots[1][0].Current);
+    }
+
+    [Fact]
     [StackWitness(typeof(Spell))]
     public async Task ArcLightning_ResolvesAnnouncedSharesInTheFork()
     {

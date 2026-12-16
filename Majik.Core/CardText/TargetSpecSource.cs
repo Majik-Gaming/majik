@@ -30,12 +30,31 @@ internal static class TargetSpecSource
         return $"TargetPhraseFamily.Describe(new TargetSpec(Selector.Permanents({filter}), {min}, {max}, {rules}))";
     }
 
-    private static string? WriteFilter(ObjectFilter filter) => filter switch
+    /// <summary>The namespaces a written filter's own terms need, besides the ones of every target spec: a writer that takes
+    /// a filter from here asks for these too, or the generated file does not compile.</summary>
+    internal static IEnumerable<string> NamespacesOf(string source)
+    {
+        if (source.Contains("ManaColor.", StringComparison.Ordinal)) yield return "Majik.Core.ValueObjects";
+        if (source.Contains("CounterType.", StringComparison.Ordinal)) yield return "Majik.Core.Counters";
+    }
+
+    internal static string? WriteFilter(ObjectFilter filter) => filter switch
     {
         ObjectFilter.HasCardType { Type: var type } => $"ObjectFilter.Is(CardType.{type})",
+        ObjectFilter.HasCardSupertype { Supertype: var supertype } => $"ObjectFilter.Is(CardSupertype.{supertype})",
+        ObjectFilter.IsAToken => "ObjectFilter.Token",
         ObjectFilter.HasCardSubtype { Subtype: var subtype } => $"ObjectFilter.Is(CardSubtype.{subtype})",
         ObjectFilter.Not { A: ObjectFilter.HasCardSubtype subtype } => $"!{WriteFilter(subtype)}",
         ObjectFilter.ControlledByYou => "ObjectFilter.YouControl",
+        ObjectFilter.Not { A: ObjectFilter.ControlledByYou } => "ObjectFilter.OpponentControls",
+        ObjectFilter.HasColor { Color: var color } => $"ObjectFilter.Is(ManaColor.{color})",
+        ObjectFilter.WithCounters { Kind: null } => "ObjectFilter.HasCounters()",
+        ObjectFilter.WithCounters { Kind: var counter } when counter == Counters.CounterType.PlusOnePlusOne =>
+            "ObjectFilter.HasCounters(CounterType.PlusOnePlusOne)",
+        ObjectFilter.WithCounters { Kind: var counter } when counter == Counters.CounterType.MinusOneMinusOne =>
+            "ObjectFilter.HasCounters(CounterType.MinusOneMinusOne)",
+        ObjectFilter.WithAttached { Attachment: ObjectFilter.HasCardSubtype { Subtype: Cards.Types.CardSubtype.Aura } } =>
+            "ObjectFilter.Enchanted",
         ObjectFilter.IsAttackingNow => "ObjectFilter.Attacking",
         ObjectFilter.IsTappedNow => "ObjectFilter.Tapped",
         ObjectFilter.PowerCompared { Value: var value, AtLeast: var atLeast } =>

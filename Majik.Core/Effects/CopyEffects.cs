@@ -40,6 +40,9 @@ public sealed record CopyExceptions(
 {
     internal CopyTypeLine? SetTypeLine { get; init; }
 
+    /// <summary>CR 707.9a: 'it has "{T}: Add {U}."', each as the mana it adds.</summary>
+    internal ImmutableArray<string> AddTapMana { get; init; } = [];
+
     internal CopySpec ApplyTo(CopySpec copied)
     {
         var values = copied.Values;
@@ -91,10 +94,19 @@ public static class CopyEffects
         internal bool SameOnBothFaces { get; init; }
         internal ImmutableArray<CopyExceptions> FaceExceptions { get; init; } = [];
 
+        // CR 707.9a, 707.9b: the mana abilities the exceptions add, copiable like the rest.
+        private ImmutableArray<string> AddedTapMana { get; init; } = [];
+
+        internal IEnumerable<IAbility> AddedAbilities(Permanent bearer, Players.Player controller) =>
+            AddedTapMana.Select(mana => new ManaAbility(bearer, controller, ValueObjects.ManaCost.Parse(mana)));
+
         internal Snapshot Apply(CopyExceptions except) => this with
         {
             Spec = except.ApplyTo(Spec) with { Faces = Spec.Faces?.WithExceptions(except) },
             FaceExceptions = BackFaceUp.HasValue ? FaceExceptions.Add(except) : [],
+            AddedTapMana = AddedTapMana.AddRange(except.AddTapMana),
+            // An object with no build and no ability of its own: the next copy must not read the added ones as such.
+            CreateAbilities = CreateAbilities ?? (PrintedBuild is null && !except.AddTapMana.IsEmpty ? static (_, _) => [] : null),
         };
     }
 
@@ -167,6 +179,8 @@ public static class CopyEffects
                     gifts.Add(ability);
                 build?.Give(gifts);
             }
+            foreach (var ability in copied.AddedAbilities(target, (target.Controller ?? target.Owner)!))
+                gifts.Add(ability);
         }
 
         // Becoming a copy changes this object's visible characteristics. It does not give it another face.

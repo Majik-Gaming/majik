@@ -1,0 +1,4 @@
+card	line	proved by	text
+River Darter	hash	bfc3be38e6b45f48	
+River Darter	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Creature — Merfolk Warrior 2/3
+River Darter	1	family:blocking-pair(by;Dinosaurs)	This creature can't be blocked by Dinosaurs.

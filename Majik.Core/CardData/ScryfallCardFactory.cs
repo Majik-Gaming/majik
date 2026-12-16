@@ -158,6 +158,8 @@ public sealed class ScryfallCardFactory
         // #5140 — a "{cost}: This creature gets ±N/±N until end of turn." line.
         OracleActivatedAbilityBinder.BindPrinted(card, entity, owner);
         CardText.Families.PrintedSelfBlockingFamily.Bind(card, entity, effects);
+        CardText.Families.BlockingPairFamily.Bind(card, entity, effects);
+        CardText.Families.StaticCombatRestrictionFamily.Bind(card, entity, effects);
         if (replacements != null)
         {
             Effects.LibraryActionReplacement.Bind(card, entity.OracleText, replacements);

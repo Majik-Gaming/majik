@@ -2,6 +2,57 @@
  "_comment": "Failed CI heads and diffs replayed by scripts/covering-tests.py --self-test (#6171). paths = git diff --no-renames --name-only -z <base> <head> -- (sorted); digest = sha256 of the sorted paths joined by NUL; touched = the classes of the changed test files at <head>. See README.md.",
  "fixtures": [
   {
+   "name": "pr6231-c022a807e",
+   "pr": 6231,
+   "base": "1d354e9709e9cb8e1b39bc011275141c5ba7c828",
+   "head": "c022a807ef5c561d28e494a4f6d38a6f0d860d90",
+   "digest": "57d8188b131858e920969aab60ace0f1a315578bada9bd9db932d31ed0199994",
+   "logged": false,
+   "touched": [
+    {
+     "project": "Majik.Core.Api.Tests",
+     "class": "DoneRecords.CardRecordGuardTests"
+    },
+    {
+     "project": "Majik.Core.Tests",
+     "class": "CardData.ReversiblePrintingsBuildTheirCardTests"
+    },
+    {
+     "project": "Majik.Core.Tests",
+     "class": "Simulation.StandingRegistrationsGuardTests"
+    }
+   ],
+   "expect": [
+    {
+     "project": "Majik.Core.Tests",
+     "class": "CardData.UncalledOverloadGuardTests",
+     "methods": [
+      "UnavailableServiceInventory_IsCurrentAndOnlyShrinks"
+     ],
+     "via": "path"
+    }
+   ],
+   "paths": [
+    "Majik.Core.Api.Tests/DoneRecords/CardRecordGuardTests.cs",
+    "Majik.Core.Tests/CardData/ReversiblePrintingsBuildTheirCardTests.cs",
+    "Majik.Core.Tests/Simulation/StandingRegistrationsGuardTests.cs",
+    "Majik.Core/CardData/DeckCardShellBuilder.cs",
+    "Majik.Core/CardData/Records/blood-crypt-blood-crypt.tsv",
+    "Majik.Core/CardData/Records/command-tower-command-tower.tsv",
+    "Majik.Core/CardData/Records/forest-forest.tsv",
+    "Majik.Core/CardData/Records/hallowed-fountain-hallowed-fountain.tsv",
+    "Majik.Core/CardData/Records/island-island.tsv",
+    "Majik.Core/CardData/Records/mountain-mountain.tsv",
+    "Majik.Core/CardData/Records/overgrown-tomb-overgrown-tomb.tsv",
+    "Majik.Core/CardData/Records/plains-plains.tsv",
+    "Majik.Core/CardData/Records/steam-vents-steam-vents.tsv",
+    "Majik.Core/CardData/Records/swamp-swamp.tsv",
+    "Majik.Core/CardData/Records/temple-garden-temple-garden.tsv",
+    "docs/reference/card-data.md"
+   ],
+   "run": 49721274642
+  },
+  {
    "name": "pr6189-79085007b",
    "pr": 6189,
    "base": "415dd19f695280b552c1f10691ab3aa8b8f29d5f",
@@ -1765,6 +1816,134 @@
     "docs/reference/proofs.md"
    ],
    "run": 49661952532
+  },
+  {
+   "name": "pr6287-66bd5a989",
+   "pr": 6287,
+   "base": "513bcb2dd747bf426b0617ded576d6169c8da8f7",
+   "head": "66bd5a9897430069b1b3f286286aa317fdb4d88f",
+   "digest": "3d6f104a0f08426084ad8d9975aef5f2dc8c104ca521c4fac8ebcd1590212376",
+   "logged": true,
+   "touched": [
+    {
+     "project": "Majik.Bot.Tests",
+     "class": "Search.LegalActionEnumeratorTests"
+    },
+    {
+     "project": "Majik.Core.Api.Tests",
+     "class": "DeckCardBehaviour.IntrinsicManaAtPriorityInAGameTests"
+    },
+    {
+     "project": "Majik.Core.Api.Tests",
+     "class": "ManaAbilityPermissionInAGameTests"
+    },
+    {
+     "project": "Majik.Core.Api.Tests",
+     "class": "ManaEmptiesAsStepsEndInAGameTests"
+    },
+    {
+     "project": "Majik.Core.Api.Tests",
+     "class": "OfferJudgesNothingGuardTests"
+    },
+    {
+     "project": "Majik.Core.Tests",
+     "class": "Costs.ManaPaymentOrderFreePhaseTests"
+    },
+    {
+     "project": "Majik.Core.Tests",
+     "class": "Costs.ManaPaymentPlainPhaseDifferentialTests"
+    },
+    {
+     "project": "Majik.Core.Tests",
+     "class": "Costs.ManaPaymentResourceSearchTests"
+    },
+    {
+     "project": "Majik.Core.Tests",
+     "class": "Effects.BloodthirstReplacementTests"
+    }
+   ],
+   "expect": [
+    {
+     "project": "Majik.Core.Tests",
+     "class": "CardData.BloodMoonTests",
+     "methods": [
+      "NonbasicLand_AfterBloodMoonLeaves_RegainsPrintedAbilities",
+      "NonbasicLand_UnderBloodMoon_TapsForRed"
+     ],
+     "via": "path"
+    },
+    {
+     "project": "Majik.Core.Tests",
+     "class": "CardData.Factories.TheMycosynthGardensFactoryTests",
+     "methods": [
+      "CopyAbility_Resolve_RetainsItsOwnAbilities"
+     ],
+     "via": "path"
+    },
+    {
+     "project": "Majik.Core.Tests",
+     "class": "CardData.Factories.ThespiansStageFactoryTests",
+     "methods": [
+      "CopyAbility_Resolve_RetainsItsOwnAbilities"
+     ],
+     "via": "path"
+    },
+    {
+     "project": "Majik.Server.Tests",
+     "class": "Decks.RealDeckLoaderBasicLandTests",
+     "methods": [
+      "BindBasicLandMana_AttachesCorrectColor",
+      "GameFacade_Create_BasicLand_HasManaAbility",
+      "LoadAsync_BasicLand_GameFacade_HasManaAbility"
+     ],
+     "via": "path"
+    }
+   ],
+   "paths": [
+    "Majik.Bot.Tests/Search/LegalActionEnumeratorTests.cs",
+    "Majik.Core.Api.Tests/DeckCardBehaviour/IntrinsicManaAtPriorityInAGameTests.cs",
+    "Majik.Core.Api.Tests/DeckCardBehaviour/LiveTable.cs",
+    "Majik.Core.Api.Tests/ManaAbilityPermissionInAGameTests.cs",
+    "Majik.Core.Api.Tests/ManaEmptiesAsStepsEndInAGameTests.cs",
+    "Majik.Core.Api.Tests/OfferJudgesNothingGuardTests.cs",
+    "Majik.Core.Api/OfferedPriorityActions.cs",
+    "Majik.Core.Api/PriorityKinds.cs",
+    "Majik.Core.Api/PriorityLegalActions.cs",
+    "Majik.Core.Api/RemoteAgent.cs",
+    "Majik.Core.Api/StateSnapshotter.cs",
+    "Majik.Core.Tests/Costs/ManaPaymentOrderFreePhaseTests.cs",
+    "Majik.Core.Tests/Costs/ManaPaymentPlainPhaseDifferentialTests.cs",
+    "Majik.Core.Tests/Costs/ManaPaymentResourceSearchTests.cs",
+    "Majik.Core.Tests/Effects/BloodthirstReplacementTests.cs",
+    "Majik.Core/CardData/Definitions/CardDefAbility.cs",
+    "Majik.Core/CardData/Definitions/CardDefinition.cs",
+    "Majik.Core/CardData/Factories/CanyonSloughFactory.cs",
+    "Majik.Core/CardData/Factories/FetidPoolsFactory.cs",
+    "Majik.Core/CardData/Factories/JetmirsGardenFactory.cs",
+    "Majik.Core/CardData/Factories/MysticSanctuaryFactory.cs",
+    "Majik.Core/CardData/Factories/OnslaughtCyclingLandFactory.cs",
+    "Majik.Core/CardData/Factories/SavaiTriomeFactory.cs",
+    "Majik.Core/CardData/Factories/ScatteredGrovesFactory.cs",
+    "Majik.Core/CardData/Factories/ShockLandCycleFactory.cs",
+    "Majik.Core/CardData/NamedCardFactory.cs",
+    "Majik.Core/CardData/OracleManaBinder.cs",
+    "Majik.Core/Cards/Card.TransformedFace.cs",
+    "Majik.Core/Cards/Types/BasicLandManaColors.cs",
+    "Majik.Core/Costs/ManaPaymentCostedSources.cs",
+    "Majik.Core/Costs/ManaPaymentOptions.cs",
+    "Majik.Core/Costs/ManaPaymentResolver.cs",
+    "Majik.Core/Effects/ContinuousEffectsService.LostAbilities.cs",
+    "Majik.Core/Effects/EffectiveManaAbilities.cs",
+    "Majik.Core/Game/Offering/OfferDryRun.cs",
+    "Majik.Core/Game/TurnDriver.cs",
+    "Majik.Core/Payments/ManaAvailability.cs",
+    "Majik.Core/Payments/Payment.cs",
+    "Majik.Core/Players/Agents/HeuristicBotAgent.cs",
+    "Majik.Core/Players/Agents/PriorityAction.cs",
+    "docs/reference/casting-and-abilities.md",
+    "tools/covering-tests.tsv"
+   ],
+   "run": 49740164173
   }
  ]
 }

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Bola Warrior	hash	29f5fbd4626af36d	
+Bola Warrior	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Creature — Human Spellshaper Warrior 1/1
+Bola Warrior	1	family:combat-restriction-this-turn(activated;{R}+ {T}+ Discard a card;target creature;can't block)	{R}, {T}, Discard a card: Target creature can't block this turn.

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Skirk Shaman	hash	4dbedb38bcce4e64	
+Skirk Shaman	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R}{R} Creature — Goblin Shaman 2/2
+Skirk Shaman	1	family:blocking-pair(except;artifact creatures and/or red creatures)	This creature can't be blocked except by artifact creatures and/or red creatures.

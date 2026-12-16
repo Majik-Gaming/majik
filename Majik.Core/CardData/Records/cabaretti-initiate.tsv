@@ -1,0 +1,4 @@
+card	line	proved by	text
+Cabaretti Initiate	hash	dbc8b4df9e3da3cd	
+Cabaretti Initiate	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G} Creature — Raccoon Citizen 1/2
+Cabaretti Initiate	1	family:self-keyword-grant({2}{R/W};Double strike)	{2}{R/W}: This creature gains double strike until end of turn.

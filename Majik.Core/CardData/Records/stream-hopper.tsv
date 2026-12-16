@@ -1,0 +1,4 @@
+card	line	proved by	text
+Stream Hopper	hash	1460bdb43387c2fe	
+Stream Hopper	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{U/R} Creature — Goblin 1/1
+Stream Hopper	1	family:self-keyword-grant({U/R};Flying)	{U/R}: This creature gains flying until end of turn.

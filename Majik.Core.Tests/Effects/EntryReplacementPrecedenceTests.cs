@@ -101,6 +101,27 @@ public sealed class EntryReplacementPrecedenceTests
         entrant.Zone.Should().Be(ZoneType.Hand);
     }
 
+    /// <summary>CR 611.3a, 614.12: a static ability of a card outside the battlefield writes nothing
+    /// to the entrant, so the layers are not run for it. Once it is in force it is read.</summary>
+    [Fact]
+    public void AnEntryReadsAStaticAbilityOnlyWhileItIsInForce()
+    {
+        using var game = new TestGame();
+        var source = (Permanent)game.Place(game.Alice, "Grizzly Bears", ZoneType.Library);
+        var entrant = (Permanent)game.Place(game.Alice, "Forest", ZoneType.Hand);
+        var lands = Selector.Permanents(ObjectFilter.Is(CardType.Land));
+        game.Services.Effects.Register(new DefinedStaticEffect(
+            ContinuousEffectDef.Of(lands, new LayerPart.Type(TypeChange.Add(subtypes: [CardSubtype.Saga]))), Layer.Type, source));
+        var move = new ZoneMoveIntent(entrant, ZoneType.Hand, ZoneType.Battlefield, game.Alice);
+
+        Majik.Core.Layers.Legacy.LegacyBoard.EntryCharacteristics(move, CharacteristicSet.Subtypes).Should().BeNull();
+        move.EntersWithSubtype(CardSubtype.Saga).Should().BeFalse();
+
+        game.Services.Zones.MoveCardTo(source, ZoneType.Battlefield);
+        move.EntersWithSubtype(CardSubtype.Saga).Should().BeTrue();
+        move.EntersWithSubtype(CardSubtype.Forest).Should().BeTrue();
+    }
+
     [Fact]
     public async Task BloodMoonRemovesTheIncomingLandsPrintedTappedAbility()
     {

@@ -316,7 +316,7 @@ public static class CombatDeclarationRules
         var result = new Dictionary<Permanent, IReadOnlyList<Permanent>>(ReferenceEqualityComparer.Instance);
         foreach (var b in eligibleBlockers.Distinct(ReferenceEqualityComparer.Instance).Cast<Permanent>())
         {
-            var legal = attackers.Where(a => BlockLegality.CanBlock(b, a, out _, effects)).ToList();
+            var legal = attackers.Where(a => BlockLegality.CanBlock(b, a, effects)).ToList();
             if (legal.Count > 0) result[b] = legal;
         }
         return result;
@@ -331,7 +331,8 @@ public static class CombatDeclarationRules
         return Math.Max(n, CombatAbilities.GetMinBlockerRestriction(attacker) ?? 1);
     }
 
-    /// <summary>CR 509.1c — the largest number of requirements obeyed by free, legal blocks.</summary>
+    /// <summary>CR 509.1c — the largest number of requirements obeyed by free, legal blocks: exact, however many
+    /// attackers need several blockers (<see cref="BlockSearch"/>).</summary>
     public static int MaxBlockRequirements(
         IReadOnlyList<Permanent> attackers, IReadOnlyList<Permanent> eligibleBlockers, ContinuousEffectsService? effects,
         Func<Permanent, Permanent, bool>? taxed = null) =>
@@ -353,13 +354,26 @@ public static class CombatDeclarationRules
         ContinuousEffectsService? effects, Func<Permanent, Permanent, bool>? taxed = null) =>
         new BlockBoard(attackers, eligibleBlockers, effects, taxed).Repair(plan);
 
-    internal const int ExactMultiBlockerLures = 10;
-
     /// <summary>#3794 — count work on large boards without a clock.</summary>
     internal sealed class BlockSearchWork
     {
+        /// <summary>Relaxed matchings solved (<see cref="BlockSearch"/>).</summary>
         public long Matchings { get; set; }
+
+        /// <summary>Pairs scanned and flow arcs examined.</summary>
         public long Steps { get; set; }
+
+        /// <summary>Units of flow pushed, or pairs taken without a flow.</summary>
+        public long Augmentations { get; set; }
+
+        /// <summary>Legal declarations the search found on the way to the best one.</summary>
+        public long Candidates { get; set; }
+
+        /// <summary>The most nodes waiting at once.</summary>
+        public int PeakPending { get; set; }
+
+        /// <summary>The arcs of the largest flow graph, reverse arcs included.</summary>
+        public int PeakArcs { get; set; }
     }
 
     /// <summary>Whether <paramref name="c"/> has the marker keyword, printed or granted.</summary>

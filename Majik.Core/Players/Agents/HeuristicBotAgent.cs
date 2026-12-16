@@ -591,11 +591,11 @@ public sealed class HeuristicBotAgent : IPlayerAgent
     /// payment rejects it (#3673).
     /// </summary>
     private static IEnumerable<IManaAbility> ActivatableManaAbilities(Permanent p, Majik.Core.Mana.ManaSpendContext spend)
-        => Majik.Core.Effects.EffectiveManaAbilities.For(p, Majik.Core.Effects.ContinuousEffectsServiceProvider.Get(p.Controller)).Where(a => spend.Permits((a as Majik.Core.Abilities.ManaAbility)?.SpendRestriction)).Where(a =>
-        {
-            try { return a.CanActivate(); }
-            catch (InvalidOperationException) { return false; }
-        });
+    {
+        if ((p.Controller ?? p.Owner) is not { } payer) return [];
+        return new Majik.Core.Payments.ManaAvailability(Majik.Core.Payments.PaymentContext.For(payer))
+            .ImmediateAbilities(p).Where(a => spend.Permits(a.SpendRestriction));
+    }
 
     private static bool HasActivatableManaAbility(Permanent p, Majik.Core.Mana.ManaSpendContext spend) => ActivatableManaAbilities(p, spend).Any();
     private static List<ICard>? TryPickManaSources(Player self, ManaCost cost, Majik.Core.Mana.ManaSpendContext spend)
@@ -1309,7 +1309,7 @@ public sealed class HeuristicBotAgent : IPlayerAgent
 
             // CR 509.1b — only creatures that may legally block this attacker
             // (flying and reach, protection, "can't be blocked" effects, …).
-            var able = available.Where(b => Majik.Core.Combat.BlockLegality.CanBlock(b, atk, out _)).ToList();
+            var able = available.Where(b => Majik.Core.Combat.BlockLegality.CanBlock(b, atk, null)).ToList();
 
             // 1. Deathtouch blocker (any toughness ≥ 1) profitably kills any
             //    attacker, except when first-strike would kill the blocker

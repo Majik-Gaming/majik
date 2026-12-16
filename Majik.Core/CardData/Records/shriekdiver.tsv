@@ -1,0 +1,5 @@
+card	line	proved by	text
+Shriekdiver	hash	69be58f27226b5ac	
+Shriekdiver	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Creature — Zombie Bird Warrior 2/1
+Shriekdiver	1	family:combat-keyword(flying)	Flying
+Shriekdiver	2	family:self-keyword-grant({1};Haste)	{1}: This creature gains haste until end of turn.

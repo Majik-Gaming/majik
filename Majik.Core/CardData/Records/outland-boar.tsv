@@ -1,0 +1,4 @@
+card	line	proved by	text
+Outland Boar	hash	f157d338d4d125cd	
+Outland Boar	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R}{G} Creature — Boar 4/4
+Outland Boar	1	family:blocking-pair(by;creatures with power 2 or less)	This creature can't be blocked by creatures with power 2 or less.

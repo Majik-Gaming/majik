@@ -2,6 +2,7 @@ using Majik.Core.Abilities;
 using Majik.Core.Events;
 using Majik.Core.Players;
 using Majik.Core.StateMachine;
+using Majik.Core.Simulation;
 
 namespace Majik.Core.Game;
 
@@ -21,29 +22,32 @@ internal static class InitiativeTriggers
         _ => null,
     };
 
-    internal static TriggeredAbility Upkeep(Player holder) => new(
+    internal static TriggeredAbility Upkeep(Player holder, TriggerIdentity? restored = null) => new(
+        restored,
         source: "The initiative",
         controller: holder,
         condition: new HolderUpkeep(),
-        effects: [VentureEffect.ForEventPlayer(VentureQuality.Undercity)]);
+        effects: [VentureEffect.ForEventPlayer(VentureQuality.Undercity)]) { Program = TriggerProgram.OfRule(RuleTrigger.InitiativeUpkeep) };
 
-    internal static TriggeredAbility Taken(Player holder) => new(
+    internal static TriggeredAbility Taken(Player holder, TriggerIdentity? restored = null) => new(
+        restored,
         source: "The initiative",
         controller: holder,
         condition: new HolderTookIt(),
-        effects: [VentureEffect.ForEventPlayer(VentureQuality.Undercity)]);
+        effects: [VentureEffect.ForEventPlayer(VentureQuality.Undercity)]) { Program = TriggerProgram.OfRule(RuleTrigger.InitiativeTaken) };
 
-    internal static TriggeredAbility Takeover(Player holder) => new(
+    internal static TriggeredAbility Takeover(Player holder, TriggerIdentity? restored = null) => new(
+        restored,
         source: "The initiative",
         controller: holder,
         condition: new CreaturesHitHolder(),
-        effects: [new TakeAsThatPlayer()]);
+        effects: [new TakeAsThatPlayer()]) { Program = TriggerProgram.OfRule(RuleTrigger.InitiativeTakeover) };
 
     // CR 510.2, 603.2c. One event per controller and damaged player for a
     // damage step, after redirection and prevention. "That player" is the one
     // who controlled the creatures then: the event names a player, so a later
     // control change does not alter it.
-    private sealed class CreaturesHitHolder : ICopiableRulesTrigger
+    private sealed class CreaturesHitHolder : ITriggerCondition
     {
         public Type EventType => typeof(CreaturesHitPlayer);
 
@@ -61,7 +65,7 @@ internal static class InitiativeTriggers
 
     // CR 725.2 — "at the beginning of the upkeep of the player who has the
     // initiative, that player ventures into Undercity".
-    private sealed class HolderUpkeep : ICopiableRulesTrigger
+    private sealed class HolderUpkeep : ITriggerCondition
     {
         public Type EventType => typeof(StepStartedEvent);
 
@@ -80,7 +84,7 @@ internal static class InitiativeTriggers
     // CR 725.2, 725.4-5 — "whenever a player takes the initiative, that player
     // ventures into Undercity": a change, a retake and a succession alike. The
     // taker holds it, and its listeners are installed, when the event is raised.
-    private sealed class HolderTookIt : ICopiableRulesTrigger
+    private sealed class HolderTookIt : ITriggerCondition
     {
         public Type EventType => typeof(InitiativeTakenEvent);
 

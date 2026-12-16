@@ -1,0 +1,4 @@
+card	line	proved by	text
+Dwarven Nomad	hash	058ce09bda9bd98b	
+Dwarven Nomad	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Creature — Dwarf Nomad 1/1
+Dwarven Nomad	1	family:combat-restriction-this-turn(activated;{T};target creature with power 2 or less;can't be blocked)	{T}: Target creature with power 2 or less can't be blocked this turn.

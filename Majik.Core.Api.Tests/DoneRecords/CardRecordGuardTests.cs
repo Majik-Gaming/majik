@@ -265,6 +265,10 @@ public sealed class CardRecordGuardTests(ITestOutputHelper output)
         printings.Should().NotBeEmpty();
         var refused = CardPlayability.RefusedIn(printings.Select(p => p.Row.Name), repo).Select(r => r.Name).ToHashSet(StringComparer.Ordinal);
         var played = printings.Where(p => !refused.Contains(p.Row.Name)).ToList();
+        // #4469 — a printing is refused for the card's own reasons and no other: never for being built as a bare card.
+        var refusedCards = CardPlayability.RefusedIn(printings.Select(p => p.Card!.Name), repo).Select(r => r.Name).ToHashSet(StringComparer.Ordinal);
+        printings.Where(p => refused.Contains(p.Row.Name) != refusedCards.Contains(p.Card!.Name))
+            .Select(p => p.Row.Name).Should().BeEmpty("a printing is as playable as the card it prints");
         foreach (var (row, card) in played)
         {
             CardImplementation.NotProved(card!.Name).Should().BeNull($"{row.Name} is played, so {card.Name} is proved");

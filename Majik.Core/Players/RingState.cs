@@ -5,6 +5,9 @@ using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Effects;
 using Majik.Core.Events;
 using Majik.Core.Primitives;
+using Majik.Core.CardData;
+using Majik.Core.Simulation;
+using Majik.Core.Targeting;
 using Majik.Core.Zones;
 
 namespace Majik.Core.Players;
@@ -41,11 +44,8 @@ namespace Majik.Core.Players;
 ///   <c>RuleEffects.BlockableOnlyBy</c> on the current Ring-bearer
 ///   (predicate: blocker power ≤ Ring-bearer power, CR 509.1b). The
 ///   effect follows the designation — it is moved when the bearer changes
-///   (<see cref="DesignateRingBearer"/>). The "is legendary" half is a
-///   designation property surfaced via <see cref="RingBearerIsLegendary"/>
-///   (the legend rule consults Ring-bearer designation, CR 704.5j); the
-///   engine does not yet layer-mutate the supertype list, matching the
-///   shape-only legendary posture used elsewhere.
+///   (<see cref="DesignateRingBearer"/>). The layered grant of the legendary
+///   supertype is visible to the legend rule (CR 704.5j).
 /// - <b>(2+)</b> "Whenever your Ring-bearer attacks, draw a card, then
 ///   discard a card."
 /// - <b>(3+)</b> "Whenever your Ring-bearer becomes blocked by a creature,
@@ -61,6 +61,7 @@ public sealed class RingState
     private readonly Func<IReadOnlyList<Player>>? _allPlayersResolver;
 
     private Permanent? _ringBearer;
+    private ObjectRef _ringBearerObject;
     private DefinedEffect? _bearerBlockRestriction;
     private DefinedStaticEffect? _bearerLegendaryGrant;
 
@@ -91,7 +92,7 @@ public sealed class RingState
     /// <summary>CR 701.54b — the permanent currently carrying the Ring-bearer
     /// designation, or null if the player has no Ring-bearer. Not a copiable
     /// value.</summary>
-    public Permanent? RingBearer => _ringBearer;
+    public Permanent? RingBearer => _ringBearer is { } bearer && IsRingBearer(bearer) ? bearer : null;
 
     /// <summary>CR 701.54c — the always-on emblem clause makes the Ring-bearer
     /// legendary. True iff a Ring-bearer is designated. The actual supertype
@@ -100,7 +101,7 @@ public sealed class RingState
     /// <see cref="CardSupertype.Legendary"/> to the bearer, so the legend-rule
     /// SBA observes it via the effective supertype set (CR 704.5k). This
     /// property remains as the convenience designation read.</summary>
-    public bool RingBearerIsLegendary => _ringBearer != null;
+    public bool RingBearerIsLegendary => RingBearer != null;
 
     /// <summary>CR 701.54e — true iff <paramref name="permanent"/> is on the
     /// battlefield under this player's control AND currently carries the
@@ -108,7 +109,7 @@ public sealed class RingState
     public bool IsRingBearer(Permanent permanent)
     {
         if (permanent == null) return false;
-        if (!ReferenceEquals(_ringBearer, permanent)) return false;
+        if (!ReferenceEquals(_ringBearer, permanent) || permanent.Ref != _ringBearerObject) return false;
         return permanent.Zone == ZoneType.Battlefield
                && ReferenceEquals(permanent.Controller, _owner);
     }
@@ -141,46 +142,15 @@ public sealed class RingState
     {
         ArgumentNullException.ThrowIfNull(bearer);
 
-        // Move the "can't be blocked by greater power" restriction off the
-        // old bearer and onto the new one.
-        if (_ringBearer is { } oldBearer && _bearerBlockRestriction != null)
-        {
-            oldBearer.ActiveEffects?.Unregister(_bearerBlockRestriction);
-        }
-        _bearerBlockRestriction = null;
-
-        // CR 701.54c / CR 205.4 — move the "is legendary" supertype grant off
-        // the old bearer (revoking the granted Legendary) before re-anchoring
-        // it on the new one. The legend rule reads effective supertypes, so an
-        // ex-bearer immediately stops counting as legendary.
-        if (_ringBearer != null && _bearerLegendaryGrant != null)
-        {
-            _ringBearer.ActiveEffects?.Unregister(_bearerLegendaryGrant);
-        }
-        _bearerLegendaryGrant = null;
-
+        ClearDesignation();
         _ringBearer = bearer;
+        _ringBearerObject = bearer.Ref;
 
         // CR 701.54c — "Your Ring-bearer is legendary." Layer-4 supertype
         // grant on the new bearer (any permanent type). Routed through
         // TypeEffects.GrantSupertype so LegendRuleCheck's effective-supertype read
         // sees it (closes the v1 designation-property gap).
-        // Mint the bearer's layers service BUS-WIRED when a bus is available so
-        // its generation cache invalidates on external events (CR 613
-        // memoization). The Ring-bearer can be ANY permanent the controller
-        // designates, including a CDA (Tarmogoyf, Death's Shadow, …) whose P/T
-        // reads external state via this same ActiveEffects instance; a busless
-        // one would serve a stale cached P/T after, e.g., a graveyard or
-        // life-total change. Busless only when no bus was supplied (standalone
-        // construction).
-        // Mint the bearer's layers service BUS-WIRED when a bus is available so
-        // its generation cache invalidates on external events (CR 613
-        // memoization). The Ring-bearer can be ANY permanent the controller
-        // designates, including a CDA (Tarmogoyf, Death's Shadow, …) whose P/T
-        // reads external state via this same ActiveEffects instance; a busless
-        // one would serve a stale cached P/T after, e.g., a graveyard or
-        // life-total change. Busless only when no bus was supplied (standalone
-        // construction).
+        // Invalidate cached characteristics when external game state changes (CR 613).
         bearer.ActiveEffects ??= _eventBus != null
             ? new ContinuousEffectsService(_eventBus)
             : new ContinuousEffectsService();
@@ -192,10 +162,26 @@ public sealed class RingState
         // A would-be blocker is legal iff its power ≤ the Ring-bearer's, both
         // as they are now (CR 613.4): the bearer is whatever creature was
         // chosen, a land animated into one included.
-        _bearerBlockRestriction = RuleEffects.BlockableOnlyBy(
-            source: bearer,
-            blocker => blocker is Permanent c && c.GetEffectivePower() <= bearer.GetEffectivePower());
+        _bearerBlockRestriction = RuleEffects.CantBeBlockedByThisTurn(
+            bearer, ObjectFilter.PowerGreaterThanSource, untilEndOfTurn: false);
         bearer.ActiveEffects.Register(_bearerBlockRestriction);
+    }
+
+    internal void BearerChangedControl(Permanent permanent)
+    {
+        if (ReferenceEquals(_ringBearer, permanent) && !ReferenceEquals(permanent.Controller, _owner))
+            ClearDesignation();
+    }
+
+    private void ClearDesignation()
+    {
+        var effects = _ringBearer?.ActiveEffects;
+        if (_bearerBlockRestriction != null) effects?.Unregister(_bearerBlockRestriction);
+        if (_bearerLegendaryGrant != null) effects?.Unregister(_bearerLegendaryGrant);
+        _bearerBlockRestriction = null;
+        _bearerLegendaryGrant = null;
+        _ringBearer = null;
+        _ringBearerObject = default;
     }
 
     // ------------------------------------------------------------------
@@ -212,100 +198,81 @@ public sealed class RingState
         RegisterCombatDamageLifeLossTrigger();
     }
 
-    /// <summary>CR 701.54c (2+) — "Whenever your Ring-bearer attacks, draw a
-    /// card, then discard a card." (CR 508.1f). Guards on the live
-    /// <see cref="TemptCount"/> threshold at fire time.</summary>
-    private void RegisterAttackDrawDiscardTrigger()
+    private void RegisterAttackDrawDiscardTrigger() =>
+        _triggers!.RegisterTriggeredAbility(AttackDrawDiscard(_owner, ring: this));
+
+    // CR 701.54c, 701.9a: the owner draws and discards even if the designation changed.
+    internal static TriggeredAbility AttackDrawDiscard(Player owner, TriggerIdentity? restored = null, RingState? ring = null) =>
+        new(restored, owner, owner, new EventTriggerCondition<CreatureAttacksEvent>(
+                (e, _) => (ring ?? owner.Ring) is { TemptCount: >= 2 } current && current.IsRingBearer(e.Attacker)),
+            [new Effect("The Ring (2+): draw a card, then discard a card", async rc =>
+            {
+                var player = rc.YouOf(owner);
+                await Fx.DrawCardsAsync(player, 1, rc).ConfigureAwait(false);
+                await DiscardChoice.DiscardAsync(rc, player, 1).ConfigureAwait(false);
+            })],
+            activeZones: [ZoneType.Command])
+        {
+            Program = TriggerProgram.OfRule(RuleTrigger.RingAttack),
+        };
+
+    private void RegisterBlockedSacrificeTrigger() => _triggers!.RegisterTriggeredAbility(BlockedSacrifice(_owner, ring: this));
+
+    internal const string BlockedSacrificeKind = "RingBlockedSacrifice";
+
+    internal static string? KindOf(ITriggeredAbility trigger) =>
+        trigger is TriggeredAbility { Source: Player } ability
+        && ability.Effects.FirstOrDefault() is SacrificeBlockerAtEndOfCombat
+            ? BlockedSacrificeKind : null;
+
+    /// <summary>CR 701.54c, 509.3d — one firing and a delayed sacrifice for each blocker.</summary>
+    internal static TriggeredAbility BlockedSacrifice(Player owner, TriggerIdentity? restored = null, RingState? ring = null) =>
+        new(restored, owner, owner,
+            Triggers.BecomesBlockedByACreature(attacker =>
+                (ring ?? owner.Ring) is { TemptCount: >= 3 } current && current.IsRingBearer(attacker)),
+            [new SacrificeBlockerAtEndOfCombat(owner)],
+            activeZones: [ZoneType.Command])
+        {
+            Program = TriggerProgram.OfRule(RuleTrigger.RingBlocked),
+        };
+
+    private sealed class SacrificeBlockerAtEndOfCombat(Player owner) : IEffect
     {
-        var attackTrigger = new TriggeredAbility(
-            source: _owner,
-            controller: _owner,
-            condition: new EventTriggerCondition<CreatureAttacksEvent>((e, _) =>
-            {
-                if (TemptCount < 2) return false;
-                return IsRingBearer(e.Attacker);
-            }),
-            effects: new IEffect[]
-            {
-                new Effect("The Ring (2+): draw a card, then discard a card", async rc =>
-                {
-                    var you = rc.YouOf(_owner);
-                    var drawn = Majik.Core.Primitives.Fx.DrawCards(you, 1);
-                    if (drawn.Count == 0) return;
-                    // CR 701.9a — the Ring-bearer's controller chooses the card.
-                    await Majik.Core.Primitives.DiscardChoice.DiscardAsync(rc, you, 1).ConfigureAwait(false);
-                }),
-            },
-            activeZones: new[] { ZoneType.Battlefield, ZoneType.Command });
-        _triggers!.RegisterTriggeredAbility(attackTrigger);
+        public string Description => "The Ring — Sacrifice the blocking creature at end of combat";
+
+        public ValueTask ExecuteAsync(ResolutionContext rc)
+        {
+            var you = rc.YouOf(owner);
+            if (rc.TriggeringObject is { } blocker && you.Game?.Services.Triggers is { } triggers)
+                EndOfCombat.Do("The Ring — Sacrifice the blocking creature", you, you, triggers, blocker, Sacrifice);
+            return ValueTask.CompletedTask;
+        }
+
+        private static async ValueTask Sacrifice(ICard card, ResolutionContext rc)
+        {
+            if (card.Controller is { } controller)
+                await Fx.SacrificeIfYouControlAsync(card, controller, rc).ConfigureAwait(false);
+        }
     }
 
-    /// <summary>CR 701.54c (3+) / CR 509.1g — "Whenever your Ring-bearer
-    /// becomes blocked by a creature, the blocking creature's controller
-    /// sacrifices it at end of combat." Each blocking creature gets a delayed triggered
-    /// ability (CR 603.7, <see cref="EndOfCombat"/>).</summary>
-    private void RegisterBlockedSacrificeTrigger()
-    {
-        var blockedTrigger = new TriggeredAbility(
-            source: _owner,
-            controller: _owner,
-            condition: new EventTriggerCondition<BlockersDeclaredEvent>((e, _) =>
-            {
-                if (TemptCount < 3) return false;
-                // CR 509.1h — the Ring-bearer is attacking and a blocker was
-                // declared for it.
-                return _ringBearer != null && e.Combat.IsBlocked(_ringBearer);
-            }),
-            effects: new IEffect[]
-            {
-                Effect.WithContext("The Ring (3+): each blocker is sacrificed at end of combat", rc =>
-                {
-                    if (_ringBearer == null || _lastBlockedCombat == null) return;
-                    // CR 603.7, 701.54c — each blocking creature's controller sacrifices it.
-                    foreach (var blocker in _lastBlockedCombat.BlockersOf(_ringBearer))
-                        EndOfCombat.Do("The Ring (3+): sacrifice the blocking creature", _owner, _owner,
-                            ResolvingGame.Triggers(rc, _triggers)!, blocker, Fx.SacrificeAsync);
-                }),
-            },
-            activeZones: new[] { ZoneType.Battlefield, ZoneType.Command });
-        _triggers!.RegisterTriggeredAbility(blockedTrigger);
+    private void RegisterCombatDamageLifeLossTrigger() =>
+        _triggers!.RegisterTriggeredAbility(CombatDamageLifeLoss(_owner, ring: this));
 
-        // Capture the Combat handle so the effect closure can read blockers.
-        _eventBus?.Subscribe<BlockersDeclaredEvent>(e => _lastBlockedCombat = e.Combat);
-    }
-
-    /// <summary>CR 701.54c (4+) / CR 510 — "Whenever your Ring-bearer deals
-    /// combat damage to a player, each opponent loses 3 life."</summary>
-    private void RegisterCombatDamageLifeLossTrigger()
-    {
-        var combatDamageTrigger = new TriggeredAbility(
-            source: _owner,
-            controller: _owner,
-            condition: new EventTriggerCondition<CombatDamageDealtEvent>((e, _) =>
+    // CR 701.54c, 510.2: the owner's opponents lose life after the qualifying hit.
+    internal static TriggeredAbility CombatDamageLifeLoss(Player owner, TriggerIdentity? restored = null, RingState? ring = null) =>
+        new(restored, owner, owner, new EventTriggerCondition<CombatDamageDealtEvent>((e, _) =>
+                e.TargetPlayer is not null && (ring ?? owner.Ring) is { TemptCount: >= 4 } current && current.IsRingBearer(e.Source)),
+            [new Effect("The Ring (4+): each opponent loses 3 life", rc =>
             {
-                if (TemptCount < 4) return false;
-                if (_ringBearer == null) return false;
-                if (!ReferenceEquals(e.Source, _ringBearer)) return false;
-                return e.TargetPlayer != null;
-            }),
-            effects: new IEffect[]
-            {
-                new Effect("The Ring (4+): each opponent loses 3 life", () =>
-                {
-                    var everyone = _allPlayersResolver?.Invoke()
-                        ?? (IReadOnlyList<Player>)new[] { _owner };
-                    using var change = Fx.ChangeTogether(_owner);
-                    foreach (var p in everyone)
-                    {
-                        if (ReferenceEquals(p, _owner)) continue;
-                        if (p.HasLost) continue;
-                        Fx.LoseLife(p, 3);
-                    }
-                }),
-            },
-            activeZones: new[] { ZoneType.Battlefield, ZoneType.Command });
-        _triggers!.RegisterTriggeredAbility(combatDamageTrigger);
-    }
-
-    private Majik.Core.Combat.CombatState? _lastBlockedCombat;
+                var player = rc.YouOf(owner);
+                var players = ring?._allPlayersResolver?.Invoke() ?? player.Game?.Players ?? [player];
+                using var change = Fx.ChangeTogether(player);
+                foreach (var opponent in ContextOpponents.Of(players, player))
+                    Fx.LoseLife(opponent, 3);
+                return ValueTask.CompletedTask;
+            })],
+            activeZones: [ZoneType.Command])
+        {
+            Program = TriggerProgram.OfRule(RuleTrigger.RingCombatDamage),
+        };
 }

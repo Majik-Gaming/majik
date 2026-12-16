@@ -2,6 +2,7 @@ using Majik.Core.Abilities;
 using Majik.Core.Events;
 using Majik.Core.Game;
 using Majik.Core.Players;
+using Majik.Core.Simulation;
 
 namespace Majik.Core.Dungeons;
 
@@ -19,7 +20,7 @@ internal sealed class Dungeon
         Id = DeterministicIdScope.NewId();
         Definition = definition;
         Owner = owner;
-        _roomAbilities = definition.Rooms.Select(RoomAbility).ToArray();
+        _roomAbilities = Enumerable.Range(0, definition.Rooms.Count).Select(index => RoomAbility(index)).ToArray();
     }
 
     public Guid Id { get; }
@@ -37,14 +38,17 @@ internal sealed class Dungeon
     internal void MoveTo(int room) => Room = room;
 
     // CR 309.4c — "When you move your venture marker into this room, [effect]."
-    private TriggeredAbility RoomAbility(DungeonRoomDefinition room, int index) => new(
-        source: this,
-        controller: Owner,
-        condition: new RoomEntered(index),
-        effects: [new Effect(room.Text, room.Resolve)],
-        targetRequests: room.Targets);
+    internal TriggeredAbility RoomAbility(int index, TriggerIdentity? restored = null)
+    {
+        var room = Definition.Rooms[index];
+        return new(restored, this, Owner, new RoomEntered(index), [new Effect(room.Text, room.Resolve)],
+            targetRequests: room.Targets)
+        {
+            Program = TriggerProgram.OfRule(RuleTrigger.DungeonRoom, index, room.Targets?.Count ?? 0),
+        };
+    }
 
-    private sealed record RoomEntered(int Index) : ICopiableRulesTrigger
+    private sealed record RoomEntered(int Index) : ITriggerCondition
     {
         public Type EventType => typeof(VentureMarkerMovedEvent);
 

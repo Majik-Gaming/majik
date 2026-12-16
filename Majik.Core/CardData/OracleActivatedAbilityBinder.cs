@@ -1533,6 +1533,7 @@ public static class OracleActivatedAbilityBinder
                 || line.StartsWith(Keywords.SpeedRules.MaxSpeedPrefix, StringComparison.Ordinal);
             var frame = CardText.Families.PumpUntilEndOfTurnFamily.ReadFrame(entity, line)
                 ?? CardText.Families.SelfKeywordGrantFamily.ReadFrame(entity, line)
+                ?? CardText.Families.CombatRestrictionThisTurnFamily.ReadFrame(entity, line)
                 ?? (CardText.Families.ActivatedSelfBlockingFamily.EndsWithEffect(line)
                 || CardText.RegenerateSelfFamily.IsLine(entity, line)
                 || ((useFrames || restricted) && line.EndsWith(" until end of turn.", StringComparison.Ordinal))

@@ -91,6 +91,29 @@ public sealed class ReversedProposalInvariant : IInvariant
     }
 }
 
+/// <summary>
+/// CR 602.2, 605.3a — an ability that went on the stack, or a mana ability that was activated, was activated
+/// by the player who might activate it as the activation began. Control may change while the costs are paid
+/// (CR 601.5).
+/// </summary>
+public sealed class ActivationPermissionInvariant : IInvariant
+{
+    public string Rule => "602.2";
+    public string Description => "A stacked activation began with its source's allowed activator";
+    public CheckPoint When => CheckPoint.Priority;
+
+    public IEnumerable<Finding> Check(InvariantContext game)
+    {
+        if (game.CompletedAction is not { Announced: true, Card: { } source } taken
+            || taken.Action is not (PriorityAction.ActivateAbility or PriorityAction.ActivateLoyaltyAbility
+                or PriorityAction.ActivateManaAbility)
+            || ReferenceEquals(taken.Actor, taken.ActivatorBefore)) yield break;
+
+        yield return new("activation without permission", $"{source.InstanceId} turn {taken.Turn}",
+            $"{taken.Actor.Name} activated {source.Name}, whose allowed activator was {taken.ActivatorBefore?.Name}");
+    }
+}
+
 /// <summary>The invariants a game is checked against.</summary>
 public static class InvariantCatalog
 {
@@ -110,6 +133,7 @@ public static class InvariantCatalog
         new StackEmptyAtStepEndInvariant(),
         new LandPlayInvariant(),
         new OfferedIsExecutableInvariant(),
+        new ActivationPermissionInvariant(),
         new ReversedProposalInvariant(),
         new ReversedDeclarationInvariant(),
     };

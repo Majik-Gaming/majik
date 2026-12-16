@@ -1,4 +1,5 @@
 using Majik.Core.Abilities;
+using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Costs;
@@ -43,17 +44,9 @@ namespace Majik.Core.CardData.Factories;
 ///   <see cref="Fx.DealDamageAny"/> (Player / Creature / Planeswalker
 ///   funnel per CR 119.3 / CR 306.7), same posture as Pyrite Spellbomb /
 ///   Walking Ballista.
-/// - <b>{C}, {T}: Target creature can't attack or block this turn (CR 602 +
-///   CR 508.1c / 509.1c)</b>: <see cref="ActivatedAbility"/> with cost
-///   stack <c>[ManaCostCost("{C}"), AdditionalCost.Tap(self)]</c> + 1..1
-///   "target creature" <see cref="TargetRequest"/>. Resolution rechecks the
-///   target is still a creature on the battlefield (CR 608.2b) and registers
-///   BOTH a <see cref="CombatRestriction.CannotAttack"/> and a
-///   <see cref="CombatRestriction.CannotBlock"/>
-///   <c>RuleEffects.Cant</c> on the target's
-///   <see cref="Permanent.ActiveEffects"/> (default EOT expiry — the printed
-///   "this turn", CR 514.2). Same posture as Earthshaker Khenra's
-///   "can't block this turn".
+/// - <b>{C}, {T}: Target creature can't attack or block this turn</b>
+///   (CR 602, 508.1c, 509.1b, 514.2): the frame the line is read as,
+///   <see cref="CombatRestrictionThisTurnFamily.Printed"/>.
 /// - <b>{C}{C}, {T}: Draw a card (CR 602)</b>:
 ///   <see cref="ActivatedAbility"/> with cost stack
 ///   <c>[ManaCostCost("{C}{C}"), AdditionalCost.Tap(self)]</c>, no target.
@@ -171,83 +164,10 @@ public static class EndbringerFactory
             },
             rebindSafe: true));
 
-        // ----------------------------------------------------------------
-        // {C}, {T}: Target creature can't attack or block this turn.
-        // CR 602 + CR 508.1c (CannotAttack) + CR 509.1c (CannotBlock). Cost
-        // stack: ManaCostCost("{C}") + AdditionalCost.Tap(self). 1..1
-        // "target creature" TargetRequest. Resolution rechecks the chosen
-        // target is still a creature on the battlefield (CR 608.2b —
-        // illegal-on-resolution fails silently) and registers BOTH a
-        // CannotAttack and a CannotBlock RuleEffects.Cant on the
-        // target's ContinuousEffectsService (default EOT expiry — the
-        // printed "this turn", CR 514.2). The combat validator queries those
-        // restrictions directly. When ActiveEffects is null (shape tests),
-        // the grant silently no-ops. Same posture as Earthshaker Khenra.
-        //
-        // RE-SOURCE-SAFE (agatha-bespoke-factory-resolutioncontext-source-
-        // migration): the effect reads its chosen target off the live
-        // ResolutionContext.ChosenTargets rather than capturing the
-        // authoring ability handle. Marked RebindSafe so Agatha's Soul
-        // Cauldron's group-grant re-homes the REAL restriction grant onto a
-        // counter-bearing bearer via ActivatedAbility.RebindTo (CR 707.2 /
-        // 613.1f); the {T} taps the BEARER (Stage-1 cost re-home), never the
-        // exiled Endbringer.
-        // ----------------------------------------------------------------
-        var cantAttackOrBlockEffect = new Effect(
-            $"{CardName}: target creature can't attack or block this turn",
-            ctx =>
-            {
-                if (ctx.ChosenTargets.Count == 0
-                    || ctx.ChosenTargets[0].Count == 0
-                    || ctx.ChosenTargets[0][0] is not Permanent target || !target.IsEffectivelyCreature())
-                {
-                    return ValueTask.CompletedTask;
-                }
+        // CR 508.1c, 509.1b: the frame registers each restriction separately.
+        card.AddAbility(CombatRestrictionThisTurnFamily.Printed(card, owner,
+            $"{ColorlessActivationCost}, {{T}}: Target creature can't attack or block this turn."));
 
-                // CR 608.2b — recheck legality at resolution.
-                if (!target.HasType(CardType.Creature)) return ValueTask.CompletedTask;
-                if (target.Zone != ZoneType.Battlefield) return ValueTask.CompletedTask;
-                if (target.ActiveEffects == null) return ValueTask.CompletedTask;
-
-                target.ActiveEffects.Register(
-                    RuleEffects.Cant(CombatRestriction.CannotAttack, target));
-                target.ActiveEffects.Register(
-                    RuleEffects.Cant(CombatRestriction.CannotBlock, target));
-                return ValueTask.CompletedTask;
-            });
-
-        card.AddAbility(new ActivatedAbility(
-            source: card,
-            controller: owner,
-            costs: new ICost[]
-            {
-                new ManaCostCost(ColorlessActivationCost),
-                AdditionalCost.Tap(card),
-            },
-            effects: new IEffect[] { cantAttackOrBlockEffect },
-            targetRequests: new[]
-            {
-                TargetRequest.For(TargetSpec.Creature(), BotIntent.Removal),
-            },
-            rebindSafe: true));
-
-        // ----------------------------------------------------------------
-        // {C}{C}, {T}: Draw a card.
-        // CR 602 — activated ability. Cost stack: ManaCostCost("{C}{C}") +
-        // AdditionalCost.Tap(self). No target. Resolution draws one card for
-        // the ability's controller (ResolutionContext.Controller) through
-        // Fx.DrawCards so DrawCardIntent replacement subscribers (Dredge /
-        // future replacement primitives) participate.
-        //
-        // RE-SOURCE-SAFE (agatha-bespoke-factory-resolutioncontext-source-
-        // migration): the drawing player is read off ResolutionContext.
-        // Controller (the activator) rather than capturing `owner`. Marked
-        // RebindSafe so Agatha's Soul Cauldron's group-grant re-homes the
-        // REAL draw onto a counter-bearing bearer via ActivatedAbility.
-        // RebindTo (CR 707.2 / 613.1f); the {T} taps the BEARER (Stage-1
-        // cost re-home), never the exiled Endbringer. The card is drawn by
-        // the bearer's controller, never the exiled Endbringer's owner.
-        // ----------------------------------------------------------------
         var drawEffect = new Effect(
             $"{CardName}: draw a card",
             ctx =>

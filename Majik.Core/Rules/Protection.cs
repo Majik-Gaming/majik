@@ -31,17 +31,25 @@ public static class Protection
     /// (702.16e, via <see cref="Effects.ProtectionDamagePrevention"/>),
     /// enchant/equip/fortify and the state-based unattach (702.16c-d,
     /// 704.5m-n), blocking (702.16f) and targeting (702.16b) all ask this.
+    /// A permanent with the stated quality can't target itself with its
+    /// abilities (Rule 702.16b). It is the source of its own damage (Rule 120.7),
+    /// so protection prevents that damage when it can be prevented
+    /// (Rules 702.16e and 615.12).
+    /// Attachment legality independently forbids self-attachment for Auras
+    /// and Equipment (Rules 303.4d and 301.5c).
     /// </summary>
     public static bool IsProtectedFrom(object? protectedObject, object? source)
     {
         if (protectedObject is null || source is null) return false;
-        if (ReferenceEquals(protectedObject, source)) return false;
         switch (protectedObject)
         {
             case ICard card:
-                foreach (var p in card.Abilities.OfType<ProtectionAbility>())
+                // Asked for each pair of every block offer (CR 509.1b, 702.16b): an index loop, because a LINQ iterator and a
+                // boxed list enumerator would allocate for each ability the creature has.
+                var abilities = card.Abilities;
+                for (var i = 0; i < abilities.Count; i++)
                 {
-                    if (!p.IsCurrentlyActive) continue;
+                    if (abilities[i] is not ProtectionAbility { IsCurrentlyActive: true } p) continue;
                     foreach (var q in p.Qualities)
                         if (q.Matches(source)) return true;
                 }

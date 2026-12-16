@@ -1,0 +1,5 @@
+card	line	proved by	text
+Silhana Ledgewalker	hash	56f45d9f90f4974c	
+Silhana Ledgewalker	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Creature — Elf Rogue 1/1
+Silhana Ledgewalker	1	family:static-keyword(hexproof)	Hexproof
+Silhana Ledgewalker	2	family:blocking-pair(except;creatures with flying)	This creature can't be blocked except by creatures with flying.

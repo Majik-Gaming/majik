@@ -197,6 +197,7 @@ public class FilterLandCycleFactoryTests
         _ = b;
         var alice = new Player("Alice", 20);
         var land = FilterLandCycleFactory.Create(alice, new[] { cardName, a, b });
+        land.Owner!.Zones.Battlefield.AddCard(land);
         // Seed pool with {1} (the filter cost) — coloured mana would also
         // pay {1}, but using {1} keeps the post-pay pool check unambiguous.
         alice.AddManaToPool(ManaCost.Parse("1"));
@@ -223,6 +224,7 @@ public class FilterLandCycleFactoryTests
     {
         var alice = new Player("Alice", 20);
         var land = FilterLandCycleFactory.Create(alice, new[] { cardName, a, b });
+        land.Owner!.Zones.Battlefield.AddCard(land);
         alice.AddManaToPool(ManaCost.Parse("1"));
         var mode = FindFilterMode(land, a + b)!;
         var activator = new ManaAbilityActivator();
@@ -246,6 +248,7 @@ public class FilterLandCycleFactoryTests
         _ = a;
         var alice = new Player("Alice", 20);
         var land = FilterLandCycleFactory.Create(alice, new[] { cardName, a, b });
+        land.Owner!.Zones.Battlefield.AddCard(land);
         alice.AddManaToPool(ManaCost.Parse("1"));
         var mode = FindFilterMode(land, b + b)!;
         var activator = new ManaAbilityActivator();
@@ -268,6 +271,7 @@ public class FilterLandCycleFactoryTests
     {
         var alice = new Player("Alice", 20);
         var land = FilterLandCycleFactory.Create(alice, new[] { cardName, a, b });
+        land.Owner!.Zones.Battlefield.AddCard(land);
         var colorless = land.Abilities.OfType<ManaAbility>().Single(IsColorlessOnly);
         var activator = new ManaAbilityActivator();
 
@@ -291,6 +295,7 @@ public class FilterLandCycleFactoryTests
     {
         var alice = new Player("Alice", 20);
         var land = FilterLandCycleFactory.Create(alice, new[] { cardName, a, b });
+        land.Owner!.Zones.Battlefield.AddCard(land);
         alice.AddManaToPool(ManaCost.Parse("1"));
         // Pre-tap by activating the {C} mode (no {1} cost — leaves the
         // seeded {1} in the pool so we know the filter-mode rejection

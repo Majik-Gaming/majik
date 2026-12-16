@@ -188,6 +188,7 @@ public class ActionValidatorDeclaredTargetTests
             source, _alice, null,
             new System.Collections.Generic.List<ICost>(),
             new System.Collections.Generic.List<IEffect>());
+        source.AddAbility(ability);
         var spec = new TargetTypeFilter("target creature").Creatures();
 
         var action = new ActivateAbilityAction(
@@ -208,6 +209,7 @@ public class ActionValidatorDeclaredTargetTests
             source, _alice, null,
             new System.Collections.Generic.List<ICost>(),
             new System.Collections.Generic.List<IEffect>());
+        source.AddAbility(ability);
         var bear = BattlefieldBear(_alice);
         var spec = new TargetTypeFilter("target creature").Creatures();
 

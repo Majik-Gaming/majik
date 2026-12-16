@@ -28,6 +28,8 @@ public sealed class CantBePreventedInventoryTests
     /// <summary>Shrink-only: cards that say it and do not register it yet.</summary>
     private static readonly Dictionary<string, string> NotYet = new(StringComparer.Ordinal)
     {
+        // Its restriction line is built now (CR 509.1b); the prevention suppression of its third line is the item's PR 3.
+        ["Questing Beast"] = "Majik-Gaming/majik#6138",
     };
 
     [Fact]
@@ -42,5 +44,23 @@ public sealed class CantBePreventedInventoryTests
             "a card that says damage can't be prevented registers the suppression (CR 615.12) or is listed with its issue");
         NotYet.Keys.Except(saying).Should().BeEmpty("the list is shrink-only: remove a card once it is wired");
         NotYet.Keys.Intersect(Wired).Should().BeEmpty();
+    }
+
+    /// <summary>A card listed here is listed because its prevention line is not built. It stays refused, with that line unproved,
+    /// until the suppression is registered and proved: its other lines being proved (Questing Beast's restriction line is) must
+    /// not let it into a deck, nor let its record claim the line.</summary>
+    [Fact]
+    public void EveryListedCard_StaysRefusedWithItsPreventionLineUnproved()
+    {
+        foreach (var name in NotYet.Keys)
+        {
+            var row = Repo.GetByName(name)!;
+            var record = CardRecords.All[name];
+            var preventionLines = record.Lines.Where(l => l.Text.Contains("can't be prevented", StringComparison.OrdinalIgnoreCase)).ToList();
+            preventionLines.Should().NotBeEmpty($"{name}: the record has the line");
+            preventionLines.Should().OnlyContain(l => !l.IsProved, $"{name}: nothing proves the prevention line yet");
+            CardRecords.Judge(row, record).Should().NotBeNull($"{name} is refused while a printed line is unproved");
+            CardRecords.Judge(row, record)!.Lines.Should().Contain(preventionLines.Select(l => l.Line), $"{name}: the refusal names the prevention line");
+        }
     }
 }

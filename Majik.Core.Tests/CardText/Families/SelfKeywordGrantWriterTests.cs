@@ -29,11 +29,46 @@ public sealed class SelfKeywordGrantWriterTests
         FileOf(card).Should().Contain("." + call).And.NotContain("using Majik.Core.Layers;").And.NotContain("using Majik.Core.Targeting;");
     }
 
-    [Fact]
-    public void TheGeneratedBattleflyDefinitionHasNoDrift()
+    [Theory]
+    [InlineData("Deathtouch")]
+    [InlineData("Flying")]
+    [InlineData("First strike")]
+    [InlineData("Double strike")]
+    [InlineData("Reach")]
+    [InlineData("Menace")]
+    [InlineData("Vigilance")]
+    [InlineData("Haste")]
+    [InlineData("Trample")]
+    [InlineData("Lifelink")]
+    [InlineData("Shroud")]
+    [InlineData("Hexproof")]
+    [InlineData("Indestructible")]
+    [InlineData("Shadow")]
+    [InlineData("Fear")]
+    [InlineData("Islandwalk")]
+    [InlineData("Mountainwalk")]
+    [InlineData("Infect")]
+    [InlineData("Protection from red")]
+    public void WritesAndPrintsEachKeywordTheFamilyOwns(string keyword)
+    {
+        var frame = new ActivatedAbilityDef(Seq.Of<CostDef>(new CostDef.Mana("{1}{R/W}")), default,
+            EffectDef.Grant(Affected.ThisObject.ThisCreature, keyword), TimingDef.AnyTime);
+        _writer.TryWriteAbility(frame, "Fixture")!.Value.Call.Should().Be(
+            $"Activated(static c => c.Mana(\"{{1}}{{R/W}}\"), static t => {{ }}, EffectDef.Grant(Affected.ThisObject.ThisCreature, \"{keyword}\"))");
+        _writer.TryPrintAbility(frame).Should().Be($"{{1}}{{R/W}}: This creature gains {keyword.ToLowerInvariant()} until end of turn.");
+    }
+
+    [Theory]
+    [InlineData("Battlefly Swarm")]
+    [InlineData("Mantis Engine")]
+    [InlineData("Insatiable Souleater")]
+    [InlineData("Death-Hood Cobra")]
+    [InlineData("Frost Raptor")]
+    [InlineData("Pestilent Souleater")]
+    public void TheGeneratedDefinitionHasNoDrift(string name)
     {
         using var folder = new GeneratedFolder();
-        var run = folder.Run("--card", "Battlefly Swarm");
+        var run = folder.Run("--card", name);
         run.Exit.Should().Be(0, run.Output);
         run.Output.Should().Contain("1 written");
         var file = Directory.GetFiles(folder.Path).Select(Path.GetFileName).Single()!;
@@ -63,7 +98,10 @@ public sealed class SelfKeywordGrantWriterTests
                 default, frame.Effect, frame.Timing),
             new ActivatedAbilityDef(frame.Costs, default, EffectDef.Grant(self, "Deathtouch", "Reach"), frame.Timing),
             new ActivatedAbilityDef(frame.Costs, default, EffectDef.Grant(self, "deathtouch"), frame.Timing),
-            new ActivatedAbilityDef(frame.Costs, default, EffectDef.Grant(self, "Reach"), frame.Timing),
+            new ActivatedAbilityDef(frame.Costs, default, EffectDef.Grant(self, "Protection from white"), frame.Timing),
+            new ActivatedAbilityDef(frame.Costs, default, EffectDef.Grant(self, "First strike", "Double strike"), frame.Timing),
+            new ActivatedAbilityDef(frame.Costs, default, EffectDef.Grant(self, "first strike"), frame.Timing),
+            new ActivatedAbilityDef(frame.Costs, default, EffectDef.Grant(self, "Bushido"), frame.Timing),
             Frame(new Affected.Target(0)),
             new ActivatedAbilityDef(frame.Costs, default,
                 new EffectDef.GrantKeywords(self, Seq.Of(new AbilityDef.Keyword("Deathtouch")),

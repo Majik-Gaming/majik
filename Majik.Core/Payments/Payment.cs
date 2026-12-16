@@ -542,7 +542,7 @@ public static class Payment
             for (var i = 0; i < abilities.Count; i++)
             {
                 var ability = abilities[i];
-                if (spend.Withholds(ability) || !ManaPaymentResolver.CouldActivate(ability)) continue;
+                if (spend.Withholds(ability) || !ManaPaymentResolver.CouldActivate(ability, context.Payer)) continue;
                 foreach (var output in ProjectedManaAbility.For(ability, spend: null, demand: cost.Match.MaximumManaPayment))
                 {
                     // A mana filter may first need a feeder. The ordered source
@@ -732,7 +732,7 @@ public static class Payment
             if (cost.Spend.Withholds(ability))
                 return new(ManaPaymentProblemKind.SourceSpentByCost, new[] { source },
                     $"{source.Name} is used by another cost of {cost.What}, so it cannot also pay its mana (CR 601.2h).");
-            if (!ManaPaymentResolver.CouldActivateInSequence(ability))
+            if (!ManaPaymentResolver.CouldActivateInSequence(ability, payer))
                 return new(ManaPaymentProblemKind.SourceCannotPay, new[] { source },
                     $"{source.Name}'s mana ability cannot be activated now (CR 605.3a).");
             uses.Add((source, ability));
@@ -1006,7 +1006,8 @@ public static class Payment
     {
         ArgumentNullException.ThrowIfNull(source);
         return source is Permanent permanent
-            ? EffectiveManaAbilities.For(permanent, layers)
+            ? EffectiveManaAbilities.For(permanent, layers ?? permanent.ActiveEffects
+                ?? ContinuousEffectsServiceProvider.Get(permanent.Controller ?? permanent.Owner))
             : source.Abilities.OfType<IManaAbility>().ToList();
     }
 
@@ -1022,23 +1023,21 @@ public static class Payment
         {
             if (ReferenceEquals(Underlying(abilities[i]), Underlying(ability))) return Use(i);
         }
-        // CR 305.6 — the ability a basic land type gives is built anew on each
-        // read, so it is found by what it makes. Those follow the printed ones.
+        // CR 305.6 — a synthesized ability is rebuilt on each read. Match
+        // its source and subtype without conflating it with another ability.
         for (var i = abilities.Count - 1; i >= 0; i--)
         {
-            if (IsPlain(Underlying(abilities[i])) && IsPlain(Underlying(ability)) && abilities[i].ManaGenerated.Equals(ability.ManaGenerated))
+            if (EffectiveManaAbilities.SameAbility(Underlying(abilities[i]), Underlying(ability)))
                 return Use(i);
         }
-        return Use(0);
+        // A held intrinsic ability can lose its type while the payer is
+        // deciding. Its old position must not name a different ability.
+        return Use(Underlying(ability) is ManaAbility { GivenBy: not null } ? -1 : 0);
 
         ManaAbilityUse Use(int index) => new(RefOf(source), index) { Output = projected?.ChoiceIndex, Choices = projected?.Bundle.Choices, ActivationPayment = projected?.ActivationPayment, CostObjects = projected?.CostObjects };
     }
 
-    private static IManaAbility Underlying(IManaAbility ability) =>
-        ability is DampingSphereCappedManaAbility capped ? capped.Inner : ability;
-
-    private static bool IsPlain(IManaAbility ability) =>
-        ability is ManaAbility { ExtraCost: null, SpendRestriction: null };
+    private static IManaAbility Underlying(IManaAbility ability) => DampingSphereCappedManaAbility.Unwrap(ability);
 
     private static ObjectRef RefOf(ICard card) => card is Card concrete ? concrete.Ref : default;
 

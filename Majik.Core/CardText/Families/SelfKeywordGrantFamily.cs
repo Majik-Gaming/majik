@@ -1,35 +1,50 @@
 using System.Collections.Immutable;
+using Majik.Core.Abilities;
 using Majik.Core.CardData;
+using Majik.Core.Cards;
 using Majik.Core.Definitions;
 using Majik.Core.Layers;
+using Majik.Core.Players;
 
 namespace Majik.Core.CardText.Families;
 
 /// <summary>A fixed mana activation that gives its source a keyword until cleanup
 /// (CR 602.2, 400.7, 611.2c, 613.1f, 514.2).</summary>
 /// <remarks>
-/// The family reads a single unconditional creature paragraph on its own face. It currently reads deathtouch (CR 702.2).
+/// The family reads a single unconditional creature paragraph on its own face for the fixed keywords of <see cref="Keywords"/>.
+/// Islandwalk and mountainwalk retain their land type (CR 702.14). Protection from red installs an ability object (CR 702.16).
+/// A keyword that needs a value, choice or cost is outside the family.
 /// The definition uses <c>EffectDef.Grant</c> on <c>Affected.ThisObject</c>. The writer prints the activation label from that frame.
 /// </remarks>
 public sealed class SelfKeywordGrantFamily : WholeLineFamily, IAbilitySourceWriter
 {
     public const string Marker = "keyword-marker";
+    public const string ProtectionObject = "protection-ability-object";
+    internal const string RedProtection = KeywordNames.ProtectionPrefix + "red";
     private const string Duration = " " + UntilEndOfTurnFamily.Words + ".";
-    internal static ImmutableArray<string> Keywords { get; } = ["Deathtouch"];
-    private static readonly ImmutableArray<string> PrintedEndings =
-        [.. Keywords.Select(keyword => $" gains {keyword.ToLowerInvariant()}{Duration}")];
+    internal static ImmutableArray<string> Keywords { get; } =
+    [
+        "Deathtouch", "Flying", "First strike", "Double strike", "Reach", "Menace", "Vigilance", "Haste", "Trample", "Lifelink",
+        "Shroud", "Hexproof", "Indestructible", "Shadow", "Fear", "Islandwalk", "Mountainwalk", "Infect", RedProtection,
+    ];
+    private static readonly ImmutableArray<string> KeywordEndings =
+        [.. Keywords.Select(keyword => $" gains {keyword.ToLowerInvariant()}")];
 
     public SelfKeywordGrantFamily() : base("self-keyword-grant",
-        "CR 602.2", "CR 201.5", "CR 400.7", "CR 611.2c", "CR 613.1f", "CR 514.2", "CR 702.2") =>
-        Info = Info with { Item = "Majik-Gaming/majik#6100", Form = ProofForm.Scenarios, Partitions = [Marker] };
+        "CR 602.2", "CR 201.5", "CR 400.7", "CR 611.2c", "CR 613.1f", "CR 514.2", "CR 702.2", "CR 702.4", "CR 702.7", "CR 702.9",
+        "CR 613.7", "CR 702.10", "CR 702.11", "CR 702.12", "CR 702.14", "CR 702.15", "CR 702.16", "CR 702.17", "CR 702.18",
+        "CR 702.19", "CR 702.20", "CR 702.28", "CR 702.36", "CR 702.90", "CR 702.111") =>
+        Info = Info with { Item = "Majik-Gaming/majik#6100", Form = ProofForm.Scenarios, Partitions = [Marker, ProtectionObject] };
 
     private static bool Candidate(string text) => text.Contains(':')
         && text.Contains(" gains ", StringComparison.Ordinal) && text.Contains(Duration, StringComparison.Ordinal);
 
     private static bool HasKnownEnding(string line)
     {
-        foreach (var ending in PrintedEndings)
-            if (line.EndsWith(ending, StringComparison.Ordinal)) return true;
+        if (!line.EndsWith(Duration, StringComparison.Ordinal)) return false;
+        var effect = line.AsSpan(0, line.Length - Duration.Length);
+        foreach (var ending in KeywordEndings)
+            if (effect.EndsWith(ending, StringComparison.Ordinal)) return true;
         return false;
     }
 
@@ -41,6 +56,15 @@ public sealed class SelfKeywordGrantFamily : WholeLineFamily, IAbilitySourceWrit
             return null;
 
         return ReadFrame(host, paragraph.Text, out var grant) is not null ? grant.Reading(Name, paragraph.Face) : null;
+    }
+
+    /// <summary>The ability a card prints, on a card that is not built from that line (a named-card factory): the same typed frame
+    /// as the reader's, bound to <paramref name="card"/>. <paramref name="self"/> is what the printed line calls the card (CR 201.5).</summary>
+    internal static ActivatedAbility Printed(ICard card, Player owner, string cost, string keyword, string self)
+    {
+        if (!Keywords.Contains(keyword) || !ManaCostFamily.IsFixedCost(cost) || !IsPrintedReference(self))
+            throw new ArgumentException($"{cost}: {self} gains {keyword} is not a line this family reads.");
+        return new Grant(cost, self, keyword).Frame().Bind(card, owner);
     }
 
     // The binder already has a single face and has checked its paragraph boundaries.

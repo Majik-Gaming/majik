@@ -4,6 +4,7 @@ using Majik.Core.Events;
 using Majik.Core.Game;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
+using Majik.Core.Stack;
 using Majik.Core.Targeting;
 using Majik.Core.Zones;
 
@@ -60,8 +61,7 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
     /// (<see cref="TriggerManager"/>): counted as it triggers, so a countered
     /// one is used, and not when an intervening "if" or a suppression keeps it
     /// from triggering. A new object has used none (CR 400.7), a copy keeps its
-    /// own count (CR 707.2). An ability granted to a permanent puts its
-    /// granting object's id in the line, so two grants count apart.</summary>
+    /// own count (CR 707.2). The line contains only printed text.</summary>
     public string? OnceEachTurnLine
     {
         get => _onceEachTurnLine;
@@ -69,14 +69,14 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
     }
 
     private readonly string? _onceEachTurnLine;
-    private readonly string? _turnUseKey;
+    private readonly AbilityUseKey? _turnUseKey;
 
     /// <summary>How often a turn an ability with <see cref="OnceEachTurnLine"/>
     /// triggers.</summary>
     public int TimesEachTurn { get; init; } = 1;
 
     // Built with the line: asked at every match, so it allocates nothing there.
-    internal string TurnUseKey => _turnUseKey!;
+    internal AbilityUseKey TurnUseKey => _turnUseKey!;
 
     /// <summary>
     /// CR 603.3a — the controller of a triggered ability is the player who
@@ -156,7 +156,9 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
         && OptionalPrompt == program.Optional && OnceEachTurnLine is null && RoomDoorOrdinal is null && !IsReflexive
         && TargetRequests.Count == program.Targets && ModeRequest is null && DamageDivision is null && _targets.Count == 0
         && (_held.Slots.Count == 0 || _held.Slots.Count == program.Targets)
-        && InterveningIf is null && ActiveWhen is null && _targetRequestsFor is null && _interveningIfFor is null;
+        && ActiveWhen is null && _targetRequestsFor is null
+        && (_interveningIfFor is not null) == program.HasInterveningIf
+        && (InterveningIf is not null) == program.HasInterveningIf;
 
     public DateTime Timestamp { get; private set; }
     internal int? ReplayTriggerSlot { get; private set; }
@@ -463,6 +465,9 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
             if (SourceObject is { } current) held.Add(current);
             if (TriggeringObject is { } named) held.Add(named.Object);
             foreach (var item in TriggeringObjects) held.Add(item.Object);
+            if (Firing.Attack?.AttackedObject is { } attacked) held.Add(attacked);
+            if (Firing.CastSpell is IHoldsObjects spell) held.AddRange(spell.HeldObjects);
+            if (Firing.TargetingEntry is StackEntry entry && StackEntry.SourceObjectOf(entry) is { } target) held.Add(target);
             held.AddRange(_held.Objects);
             held.AddRange(AlsoHeld);
             lock (_firingStamps)
@@ -584,6 +589,21 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
     /// <summary>The ability built for a copy of the game to carry a firing (#6048): with
     /// <paramref name="restored"/>, the identity that firing had, and none taken from the copy's own id
     /// sequence, replay slots or clock. Null is the ordinary construction.</summary>
+    internal TriggeredAbility(
+        Simulation.TriggerIdentity? restored,
+        object source,
+        Player controller,
+        ITriggerCondition condition,
+        IEnumerable<IEffect> effects,
+        IEnumerable<ZoneType>? activeZones = null,
+        IEnumerable<TargetRequest>? targetRequests = null,
+        OptionalTriggerPrompt? optionalPrompt = null,
+        Func<TriggeredAbility, bool>? interveningIfFor = null)
+        : this(source, controller, condition, null, effects, null, activeZones, targetRequests, null,
+            null, null, optionalPrompt, interveningIfFor, null, restored)
+    {
+    }
+
     internal TriggeredAbility(
         object source,
         Player controller,

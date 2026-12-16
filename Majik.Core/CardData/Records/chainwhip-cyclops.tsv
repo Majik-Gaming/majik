@@ -1,0 +1,4 @@
+card	line	proved by	text
+Chainwhip Cyclops	hash	a2fb78d8a3eabf24	
+Chainwhip Cyclops	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{R} Creature — Cyclops Warrior 4/4
+Chainwhip Cyclops	1	family:combat-restriction-this-turn(activated;{3}{R};target creature;can't block)	{3}{R}: Target creature can't block this turn.

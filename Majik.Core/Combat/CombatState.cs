@@ -80,8 +80,8 @@ public sealed record Block(ObjectRef Blocker, ObjectRef Attacker, bool Declared)
 
 /// <summary>
 /// CR 506 to 511 — one combat as data of the game
-/// (<see cref="Majik.Core.Game.Game.Combat"/>; null when no creature is
-/// attacking): who the attacking player is, what each attacking creature
+/// (<see cref="Majik.Core.Game.Game.Combat"/>; from the declaration to the end of
+/// combat, also once every attacker has left): who the attacking player is, what each attacking creature
 /// attacks, which creatures block which, which attackers are blocked, and what
 /// attacked and blocked earlier in this combat. <see cref="CombatFlow"/>
 /// writes it and everything else reads it.
@@ -331,9 +331,14 @@ public sealed class CombatState
     /// <summary>CR 509.3a,c — membership in the most recent declaration, by object identity.</summary>
     internal bool BlockedOrBecameBlockedInDeclaration(ObjectRef creature)
     {
-        var data = _data;
-        return data.DeclaredBlockers.Contains(creature) || data.NewlyBlockedAttackers.Contains(creature);
+        return DeclaredAsBlocker(creature) || BecameBlockedInDeclaration(creature);
     }
+
+    /// <summary>CR 509.3a — a creature of the most recent block declaration, by object identity.</summary>
+    internal bool DeclaredAsBlocker(ObjectRef creature) => _data.DeclaredBlockers.Contains(creature);
+
+    /// <summary>CR 509.3c — an attacker the most recent block declaration made a blocked creature.</summary>
+    internal bool BecameBlockedInDeclaration(ObjectRef creature) => _data.NewlyBlockedAttackers.Contains(creature);
 
     /// <summary>CR 509.1h — <paramref name="creature"/> is an unblocked
     /// creature: it is attacking, blockers have been declared, and none was
@@ -526,7 +531,7 @@ public sealed class CombatState
             NewlyBlockedAttackers = newlyBlocked?.ToImmutable() ?? _data.Blocked,
         };
         foreach (var (blocker, attacker) in added)
-            Flanking.OnBlocked(Game.Services.Triggers, attacker, blocker);
+            Game.Services.Triggers.EvaluateTriggers(new AttackerBlockedByCreature(attacker, blocker, putBlocking: false));
     }
 
     /// <summary>CR 509.4 — <paramref name="blocker"/>, just put onto the
@@ -536,7 +541,7 @@ public sealed class CombatState
     {
         if (!AddBlock(blocker, attacker, declared: false, out var becameBlocked)) return;
         var triggers = Game.Services.Triggers;
-        Flanking.OnBlocked(triggers, attacker, blocker);
+        triggers.EvaluateTriggers(new AttackerBlockedByCreature(attacker, blocker, putBlocking: true));
         if (becameBlocked && _data.BlockersDeclared)
             triggers.EvaluateTriggers(new AttackerBecameBlockedEvent(attacker.Ref));
     }

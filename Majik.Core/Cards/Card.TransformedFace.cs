@@ -146,8 +146,9 @@ public partial class Card
         {
             if (_pendingBehaviour is not null) MaterializeBehaviour();
             if (HiddenFaceAbilities is not null || _sectionAbilities is not null
-                || (this is Permanent { ActiveEffects.HasRegisteredCopyEffect: true }
-                    && (_selfGrants is { Count: > 0 } || _abilities.Any(a => a is FrameBuildContext.StaticAbility)))
+                || (this is Permanent { ActiveEffects: { HasRegisteredCopyEffect: true } layers } bearer
+                    && (_selfGrants is { Count: > 0 } || _abilities.Any(a => a is FrameBuildContext.StaticAbility)
+                        || _abilities.Any(a => a is IManaAbility) && Effects.CopyGifts.Latest(layers, bearer) is not null))
                 || _abilities.Any(a => CopiedFlipFace(a) is not null || a is Abilities.TriggeredAbility { RoomDoorOrdinal: not null }))
                 return _abilities.Where(IsOnShownFace).ToList().AsReadOnly();
             return _abilitiesView ??= _abilities.AsReadOnly();
@@ -214,6 +215,9 @@ public partial class Card
         if (ability is Effects.ConditionalSelfGrant or FrameBuildContext.StaticAbility
             && this is Permanent { ActiveEffects: { } effects } permanent
             && Effects.CopyGifts.Latest(effects, permanent)?.Copy is { } copy && !copy.Abilities.Contains(ability))
+            return false;
+        if (ability is IManaAbility && this is Permanent { ActiveEffects: { } layers } bearer
+            && !layers.KeepsManaAbilityOnCopy(bearer, ability))
             return false;
         if (CopiedFlipFace(ability) is { } half)
             return half == (this is Permanent { IsFlipped: true } ? 1 : 0);

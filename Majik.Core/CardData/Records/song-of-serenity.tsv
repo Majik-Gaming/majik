@@ -1,0 +1,4 @@
+card	line	proved by	text
+Song of Serenity	hash	b8ff37c6b0e3e179	
+Song of Serenity	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Enchantment
+Song of Serenity	1	family:static-combat-restriction(Creatures that are enchanted;attack or block)	Creatures that are enchanted can't attack or block.

@@ -124,6 +124,10 @@ public enum BotIntent : ulong
     /// beyond that, only what their mana cannot pay
     /// (<see cref="Majik.Core.Players.Agents.TotalCostPaymentPolicy"/>).</summary>
     TotalCostPayment = 1UL << 30,
+
+    /// <summary>The chosen object benefits from the effect. Unlike a general
+    /// buff to the controller's board, this describes the target itself.</summary>
+    BenefitsTarget = 1UL << 31,
 }
 
 public static class BotIntentExtensions

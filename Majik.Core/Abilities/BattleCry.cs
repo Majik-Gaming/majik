@@ -2,6 +2,7 @@ using Majik.Core.Cards;
 using Majik.Core.Effects;
 using Majik.Core.Players;
 using Majik.Core.Zones;
+using Majik.Core.Simulation;
 
 namespace Majik.Core.Abilities;
 
@@ -25,11 +26,14 @@ public static class BattleCry
     }
 
     /// <summary>The battle cry trigger of <paramref name="card"/>.</summary>
-    public static TriggeredAbility Build(Permanent card, Player owner)
+    public static TriggeredAbility Build(Permanent card, Player owner) => Build(card, owner, restored: null);
+
+    internal static TriggeredAbility Build(Permanent card, Player owner, TriggerIdentity? restored)
     {
         ArgumentNullException.ThrowIfNull(card);
         ArgumentNullException.ThrowIfNull(owner);
         return new TriggeredAbility(
+            restored,
             source: card,
             controller: owner,
             condition: Triggers.OnAttackSelf(card),
@@ -46,6 +50,6 @@ public static class BattleCry
                     }
                 }),
             },
-            activeZones: new[] { ZoneType.Battlefield }) { KeywordName = "Battle cry" };
+            activeZones: new[] { ZoneType.Battlefield }) { KeywordName = "Battle cry", Program = TriggerProgram.OfKeyword("Battle cry") };
     }
 }

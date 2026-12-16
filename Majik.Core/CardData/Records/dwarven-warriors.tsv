@@ -1,0 +1,4 @@
+card	line	proved by	text
+Dwarven Warriors	hash	8a969852a908abe3	
+Dwarven Warriors	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Creature — Dwarf Warrior 1/1
+Dwarven Warriors	1	family:combat-restriction-this-turn(activated;{T};target creature with power 2 or less;can't be blocked)	{T}: Target creature with power 2 or less can't be blocked this turn.

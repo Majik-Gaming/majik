@@ -29,9 +29,9 @@ namespace Majik.Core.CardData.Factories;
 ///   expires in cleanup).
 /// - The <b>can't-be-blocked-this-turn rider</b> mirrors
 ///   <see cref="EarthshakerKhenraFactory"/> /
-///   <see cref="RoguesPassageFactory"/> — a single-target
+///   Rogue's Passage — a single-target
 ///   <c>RuleEffects.Cant</c> with
-///   <see cref="CombatRestriction.CannotBeBlocked"/> (CR 509.1c / CR 702.x)
+///   <see cref="CombatRestriction.CannotBeBlocked"/> (CR 509.1b)
 ///   registered on the target's <see cref="Creature.ActiveEffects"/>. The
 ///   default <c>expiresAtEndOfTurn = true</c> matches the printed "this
 ///   turn" rider (CR 514.2).
@@ -104,7 +104,7 @@ public static class DistortionStrikeFactory
     /// Build the <see cref="SpellDefinition"/> used when Distortion Strike is
     /// cast. Single 1..1 "target creature" request, no modes, no X. On
     /// resolution: pump the target +1/+0 until end of turn (CR 514.2) and grant
-    /// it can't-be-blocked-this-turn (CR 509.1c / CR 702.x). The Rebound
+    /// it can't-be-blocked-this-turn (CR 509.1b). The Rebound
     /// exile-on-resolve rider is NOT modelled at this surface (see class
     /// xmldoc gap).
     /// </summary>
@@ -145,7 +145,7 @@ public static class DistortionStrikeFactory
         creature.ActiveEffects.Register(
             PtEffects.PumpUntilEndOfTurn(creature, PumpPower, PumpToughness));
 
-        // CR 509.1c / CR 702.x — single-target "can't be blocked" restriction.
+        // CR 509.1b — single-target "can't be blocked" restriction.
         // expiresAtEndOfTurn defaults to true → "this turn" (CR 514.2).
         creature.ActiveEffects.Register(
             RuleEffects.Cant(CombatRestriction.CannotBeBlocked, creature));

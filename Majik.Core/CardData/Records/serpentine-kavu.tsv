@@ -1,0 +1,4 @@
+card	line	proved by	text
+Serpentine Kavu	hash	8eae0cb08334eea4	
+Serpentine Kavu	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{G} Creature — Kavu 4/4
+Serpentine Kavu	1	family:self-keyword-grant({R};Haste)	{R}: This creature gains haste until end of turn.

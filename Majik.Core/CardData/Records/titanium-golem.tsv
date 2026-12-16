@@ -1,0 +1,4 @@
+card	line	proved by	text
+Titanium Golem	hash	7b5694ac68161d4e	
+Titanium Golem	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5} Artifact Creature — Golem 3/3
+Titanium Golem	1	family:self-keyword-grant({1}{W};First strike)	{1}{W}: This creature gains first strike until end of turn.

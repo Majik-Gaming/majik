@@ -3,10 +3,12 @@ using Majik.Core.CardData;
 using Majik.Core.CardText;
 using Majik.Core.CardText.Families;
 using Majik.Core.Combat;
+using Majik.Core.Rules;
 using Majik.TestSupport;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
+using System.Text.RegularExpressions;
 using Xunit;
 using Xunit.Abstractions;
 
@@ -39,8 +41,10 @@ public sealed class GeneratedSourceReviewGuardTests(ITestOutputHelper output)
     [InlineData("definition.WithKeyword(\"When this creature enters, draw a card.\");", "string")]
     [InlineData("definition.WithKeyword(\"Hexproof from a whole sentence.\");", "string")]
     [InlineData("EffectDef.Grant(who, \"This creature gains flying until end of turn.\");", "string")]
+    [InlineData("EffectDef.Grant(who, \"Protection from red until end of turn.\");", "string")]
     [InlineData("var line = $\"Flying {answer}\";", "interpolated string")]
     [InlineData("definition.WithAbility(new EquipDef(\"Equip {1}\"));", "string")]
+    [InlineData("new CostDef.Sacrifice(filter, 1, \"a creature you control with power 2 or less\");", "string")]
     public void RulesTextIsRejectedEvenIfTheWriterEmitsIt(string source, string kind) =>
         Assert.Contains(UnexpectedText(source), issue => issue.Contains(kind, StringComparison.Ordinal));
 
@@ -52,9 +56,14 @@ public sealed class GeneratedSourceReviewGuardTests(ITestOutputHelper output)
         Assert.Empty(UnexpectedText($"definition.WithKeyword(\"{marker}\");"));
 
     [Fact]
+    public void TheNounOfASacrificeCostIsBuilderData() =>
+        Assert.Empty(UnexpectedText("new CostDef.Sacrifice(filter, 1, \"an artifact\");"));
+
+    [Fact]
     public void AGrantTakesKeywordData()
     {
         Assert.Empty(UnexpectedText("EffectDef.Grant(who, \"Flying\", \"Deathtouch\");"));
+        Assert.Empty(UnexpectedText("EffectDef.Grant(who, \"Protection from red\");"));
         Assert.Contains(UnexpectedText("AnotherClass.Grant(who, \"Deathtouch\");"), issue => issue.Contains("string", StringComparison.Ordinal));
     }
 
@@ -93,6 +102,10 @@ public sealed class GeneratedSourceReviewGuardTests(ITestOutputHelper output)
         // A mana cost is data wherever it is written (a card's cost, an ability's, Equip's), never rules text.
         var value = literal.Token.ValueText;
         if (ManaCostFamily.IsCost(value)) return true;
+        // The noun of a filtered sacrifice cost is a field of the record ("an artifact", "a Goblin"): one word, no sentence.
+        if (literal.Parent is ArgumentSyntax { Parent: ArgumentListSyntax { Parent: ObjectCreationExpressionSyntax created } list } noun
+            && created.Type.ToString() == "CostDef.Sacrifice" && list.Arguments.IndexOf(noun) == 2)
+            return Regex.IsMatch(value, "^an? [A-Za-z]+$");
         if (literal.Parent is not ArgumentSyntax { Parent: ArgumentListSyntax arguments } argument)
             return false;
         if (arguments.Parent is not InvocationExpressionSyntax { Expression: MemberAccessExpressionSyntax member })
@@ -102,13 +115,17 @@ public sealed class GeneratedSourceReviewGuardTests(ITestOutputHelper output)
         {
             ("WithKeyword", 0) => KeywordMarkers.IsIntrinsicCombatMarker(value) || KeywordNames.All.Contains(value, StringComparer.Ordinal),
             ("Grant", > 0) when member.Expression is IdentifierNameSyntax { Identifier.ValueText: "EffectDef" }
-                => KeywordNames.All.Contains(value, StringComparer.Ordinal),
+                => KeywordNames.All.Contains(value, StringComparer.Ordinal) || IsProtection(value),
             ("Target", 0) => value == "target creature",
             (_, 1) when member.Expression is IdentifierNameSyntax { Identifier.ValueText: "CardDefinition" }
                 => value.Length == 0,
             _ => false,
         };
     }
+
+    // "Protection from red": a keyword with qualities the engine reads (Rule 702.16a), and no sentence around it.
+    private static bool IsProtection(string value) =>
+        value.StartsWith(KeywordNames.ProtectionPrefix, StringComparison.Ordinal) && ProtectionQuality.Parse(value).All(quality => quality.IsKnown);
 
     [Fact]
     public void EveryGeneratorRefusalForCardsAwaitingDefinitionsHasAReason()

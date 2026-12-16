@@ -1,0 +1,4 @@
+card	line	proved by	text
+Eardrum Rattler	hash	0cd234ade128a0e1	
+Eardrum Rattler	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Creature — Human Bard 2/2
+Eardrum Rattler	1	family:combat-restriction-this-turn(activated;{1}+ {T};another target creature you control with power 2 or less;can't be blocked)	{1}, {T}: Another target creature you control with power 2 or less can't be blocked this turn.

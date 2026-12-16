@@ -280,7 +280,6 @@ own-pool	CardData/Factories/RegrowthFactory.cs	1
 own-pool	CardData/Factories/RestorationAngelFactory.cs	1
 own-pool	CardData/Factories/RevolutionistFactory.cs	1
 own-pool	CardData/Factories/RiftwingCloudskateFactory.cs	1
-own-pool	CardData/Factories/SandstormVergeFactory.cs	1
 own-pool	CardData/Factories/SavorFactory.cs	1
 own-pool	CardData/Factories/ServantOfTheScaleFactory.cs	1
 own-pool	CardData/Factories/ShiftingWoodlandFactory.cs	1

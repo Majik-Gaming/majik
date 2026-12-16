@@ -2,11 +2,8 @@ using Majik.Core.Abilities;
 using Majik.Core.CardData.Definitions;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
-using Majik.Core.Domain.DomainEvents;
-using Majik.Core.Events;
 using Majik.Core.Players;
 using Majik.Core.Primitives;
-using Majik.Core.StateMachine;
 using Majik.Core.ValueObjects;
 using Majik.Core.Zones;
 
@@ -35,28 +32,15 @@ namespace Majik.Core.CardData.Factories;
 ///
 /// ## Implemented (v1)
 /// - <b>2/4 Creature — Gorgon</b>, mana cost {3}{B}{B}.
-/// - <b>Combat trigger (CR 509.1 — block declaration; CR 603.2)</b>:
-///   "Whenever this creature blocks or becomes blocked by a nonblack creature,
-///   destroy that creature at end of combat." Each blocker→attacker pairing
-///   fires one <see cref="CreatureBlocksEvent"/> (carrying both creatures), so
-///   the condition matches when Gorgon Recluse is EITHER the
-///   <see cref="CreatureBlocksEvent.Blocker"/> (it blocks) OR the
-///   <see cref="CreatureBlocksEvent.BlockedAttacker"/> (it becomes blocked by)
-///   — and "that creature" (the OTHER creature in the pairing) is nonblack
-///   (CR 105.2 / CR 202.3, colour from mana cost + colour indicator via
-///   <see cref="CardColors"/>). A black creature in the pairing never triggers.
-/// - <b>"destroy that creature at end of combat"</b> is a delayed effect
-///   (CR 603.7). When the trigger resolves it does NOT destroy immediately;
-///   instead it subscribes a one-shot handler to the controller's
-///   <see cref="StepStateType.EndOfCombat"/> <see cref="StepStartedEvent"/>
-///   that destroys the captured creature then. A resolution-time legality
-///   re-check (CR 608.2b) makes a creature that already left the battlefield a
-///   clean no-op. Destroy goes through <see cref="Fx.MoveToGraveyard"/> with
-///   <see cref="ZoneMoveReason.Destroy"/> — a plain destroy (no
-///   "can't be regenerated" rider), so indestructible (CR 702.12) and an
-///   active regeneration shield (CR 701.15) both still apply. Same one-shot
-///   end-of-combat subscribe/unsubscribe shape as
-///   <see cref="AvatarRokuFactory.AttachFirebending"/>.
+/// - <b>Combat trigger (CR 509.3b, 509.3d)</b>: "Whenever this creature blocks
+///   or becomes blocked by a nonblack creature, destroy that creature at end of
+///   combat." <see cref="Triggers.BlocksOrBecomesBlockedByACreatureSelf"/>: once
+///   for each nonblack creature of a new pair, that creature the firing's object;
+///   its colour is read as the pair is made (CR 509.3f).
+/// - <b>"destroy that creature at end of combat"</b> (CR 603.7, 511.2): the
+///   resolving trigger creates a delayed triggered ability
+///   (<see cref="EndOfCombat"/>) for the object it named. A destroy, so
+///   indestructible (CR 702.12b) and regeneration (CR 701.19) apply.
 ///
 /// The destroy is a delayed triggered ability of the resolving game (CR 603.7).
 /// </summary>
@@ -79,8 +63,7 @@ public static class GorgonRecluseFactory
     /// </summary>
     /// <param name="owner">Card owner / initial controller.</param>
     /// <param name="triggers">When supplied, registers the combat trigger so a
-    /// matching <see cref="CreatureBlocksEvent"/> lands it on the stack
-    /// automatically.</param>
+    /// matching block lands it on the stack automatically.</param>
     public static Creature Create(Player owner, TriggerManager? triggers)
     {
         ArgumentNullException.ThrowIfNull(owner);
@@ -92,32 +75,11 @@ public static class GorgonRecluseFactory
         var card = (Creature)CardDefinitionFactory.Build(definition, owner);
         Permanent abilitySource = card;
 
-        // ----------------------------------------------------------------
-        // CR 509.1 / CR 603.2 — "Whenever this creature blocks or becomes
-        // blocked by a nonblack creature, destroy that creature at end of
-        // combat." One CreatureBlocksEvent fires per blocker→attacker pairing
-        // (carrying both creatures). The condition matches when Gorgon Recluse
-        // is EITHER the blocker (it blocks) OR the blocked attacker (it becomes
-        // blocked by), and "that creature" (the OTHER creature) is nonblack.
-        // Each trigger keeps its own "that creature".
-        // ----------------------------------------------------------------
-        var condition = new EventTriggerCondition<CreatureBlocksEvent>((e, ability) =>
-        {
-            Permanent thatCreature;
-            if (ReferenceEquals(e.Blocker, abilitySource))
-                thatCreature = e.BlockedAttacker;        // Gorgon Recluse blocks.
-            else if (ReferenceEquals(e.BlockedAttacker, abilitySource))
-                thatCreature = e.Blocker;                // Gorgon Recluse becomes blocked by.
-            else
-                return false;                            // Not involving this creature.
-
-            // "a nonblack creature" — a black creature in the pairing never
-            // triggers the ability (CR 105.2 / CR 202.3).
-            if (IsBlack(thatCreature)) return false;
-
-            (ability as TriggeredAbility)?.SetTriggeringObject(thatCreature);
-            return true;
-        });
+        // CR 509.3b, 509.3d — "Whenever this creature blocks or becomes blocked
+        // by a nonblack creature, destroy that creature at end of combat." Each
+        // firing keeps its own "that creature".
+        var condition = Triggers.BlocksOrBecomesBlockedByACreatureSelf(
+            other => !other.GetEffectiveColors().Contains(ManaColor.Black));
 
         var destroyEffect = Effect.WithContext(
             $"{CardName}: destroy that creature at end of combat",
@@ -125,7 +87,7 @@ public static class GorgonRecluseFactory
             {
                 // CR 603.7 — a delayed triggered ability for the next end of combat step.
                 if (ResolvingGame.Triggers(rc, triggers) is { } inPlay
-                    && rc.TriggeringObject?.Card is Permanent thatCreature)
+                    && rc.TriggeringObject is { } thatCreature)
                     EndOfCombat.Do($"{CardName}: destroy that creature", abilitySource, rc.You(abilitySource)!,
                         inPlay, thatCreature, Fx.MoveToGraveyardAsync);
             });
@@ -142,12 +104,4 @@ public static class GorgonRecluseFactory
 
         return card;
     }
-
-    /// <summary>
-    /// CR 105.2 / CR 202.3 — a card is black iff black is among its colors
-    /// (mana-cost pips + colour indicator, surfaced by
-    /// <see cref="CardColors.GetColors"/>).
-    /// </summary>
-    private static bool IsBlack(ICard card) =>
-        CardColors.GetColors(card).Contains(ManaColor.Black);
 }

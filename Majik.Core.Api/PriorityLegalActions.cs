@@ -35,8 +35,7 @@ namespace Majik.Core.Api;
 /// <see cref="AbilityRefDto.PermanentInstanceId"/> is then the card's instance
 /// id in that zone.</item>
 /// <item><b>Mana</b> — CR 605.3a: one entry per permanent Self controls with at
-/// least one <see cref="IManaAbility"/> whose <c>CanActivate()</c> holds, the
-/// check its activation makes.
+/// least one effective <see cref="IManaAbility"/> the dry run lets them activate.
 /// <see cref="AbilityRefDto.AbilityId"/> is <see cref="Guid.Empty"/>; the
 /// client sends <c>ActivateManaAbilityCommand(permanent, colour)</c>.</item>
 /// </list>
@@ -68,15 +67,18 @@ public static class PriorityLegalActions
     /// option, so a submitted <c>CastSpellCommand.CastOptionId</c> can be
     /// turned into the exact cast that was offered.
     /// </summary>
+    internal sealed record ManaOffer(ObjectRef Source, IReadOnlyList<IManaAbility> Abilities);
+
     internal sealed record Offers(LegalActionsDto Dto, IReadOnlyList<CastOption> CastOptions,
-        IReadOnlyDictionary<string, RoomDoor> Doors, IReadOnlyDictionary<string, TurnFaceUp> FaceUps)
+        IReadOnlyDictionary<string, RoomDoor> Doors, IReadOnlyDictionary<string, TurnFaceUp> FaceUps,
+        IReadOnlyDictionary<Guid, ManaOffer>? Mana = null)
     {
         public void Deconstruct(out LegalActionsDto dto, out IReadOnlyList<CastOption> options)
             => (dto, options) = (Dto, CastOptions);
     }
 
     internal static Offers BuildWithOptions(GameContext ctx, ContinuousEffectsService? layers = null,
-        long promptNumber = 0)
+        long promptNumber = 0, bool includeStandaloneMana = true, bool keepManaOptions = false)
     {
         ArgumentNullException.ThrowIfNull(ctx);
         var self = ctx.Self;
@@ -89,6 +91,7 @@ public static class PriorityLegalActions
         // CR 117.1 — the offer is the dry run of the stages: one for this
         // window, which reads the board's mana once.
         var dry = new OfferDryRun(ctx, layers);
+        if (includeStandaloneMana && keepManaOptions) dry.Mana.RetainRawAbilities();
         var sorceryWindow = dry.SorceryWindow;
 
         var lands = new List<Guid>();
@@ -99,6 +102,7 @@ public static class PriorityLegalActions
         var doorOptions = new List<UnlockDoorOptionDto>();
         Dictionary<string, TurnFaceUp>? faceUps = null;
         List<TurnFaceUpOptionDto>? faceUpOptions = null;
+        Dictionary<Guid, ManaOffer>? mana = null;
 
         // CR 305.1 / 305.2 — land plays.
         if (sorceryWindow && ctx.LandPlayAvailable)
@@ -136,17 +140,16 @@ public static class PriorityLegalActions
             if (!casts.Contains(option.Card.InstanceId)) casts.Add(option.Card.InstanceId);
         }
 
-        // CR 602 / 605 / 606 — abilities of permanents Self controls (CR 602.2:
-        // only an object's controller can activate its abilities).
+        // CR 602 / 605 / 606 — list candidates for this seat, then ask the dry run.
         foreach (var player in ctx.AllPlayers)
         {
             foreach (var card in player.Zones.Battlefield.GetCards())
             {
                 if (card is not Permanent permanent) continue;
-                var controller = permanent.Controller ?? permanent.Owner;
-                if (!ReferenceEquals(controller, self)) continue;
-                var list = Guard<IReadOnlyList<IAbility>>(permanent, "abilities", () => permanent.Abilities.ToList(), fallback: Array.Empty<IAbility>());
-                CollectAbilities(permanent, list, self, dry, abilities, unavailable);
+                if (!ReferenceEquals(ActivationPermission.DefaultActivator(permanent), self)) continue;
+                var list = Guard<IReadOnlyList<IAbility>>(permanent, "abilities", () => permanent.Abilities, fallback: Array.Empty<IAbility>());
+                var manaPosition = CollectAbilities(permanent, list, dry, abilities, unavailable);
+                if (includeStandaloneMana) OfferMana(permanent, manaPosition);
                 // CR 116.2b — a special action at any priority, so before the sorcery-speed ones.
                 if (permanent.IsFaceDown)
                 {
@@ -188,14 +191,27 @@ public static class PriorityLegalActions
             }
         }
 
-        foreach (var permission in self.ManaPaymentPermissions)
-        {
-            if (permission.Abilities.OfType<IManaAbility>().Any(SafeCanActivate))
-                abilities.Add(new AbilityRefDto(permission.InstanceId, Guid.Empty, ManaKind));
-        }
+        if (includeStandaloneMana)
+            foreach (var permission in self.ManaPaymentPermissions)
+                OfferMana(permission, abilities.Count);
 
         return new(new LegalActionsDto(lands, casts, abilities, castOptions.Select(ToDto).ToList(), unavailable,
-            doorOptions, faceUpOptions), castOptions, doors, faceUps ?? NoFaceUps);
+            doorOptions, faceUpOptions), castOptions, doors, faceUps ?? NoFaceUps, mana);
+
+        void OfferMana(Card source, int position)
+        {
+            if (keepManaOptions)
+            {
+                var options = Guard(source, "mana abilities", () => dry.ImmediateMana(source), fallback: []);
+                if (options.Count == 0) return;
+                (mana ??= []).Add(source.InstanceId, new ManaOffer(source.Ref, options));
+            }
+            else if (!Guard(source, "mana abilities", () => dry.HasImmediateMana(source)))
+            {
+                return;
+            }
+            abilities.Insert(position, new AbilityRefDto(source.InstanceId, Guid.Empty, ManaKind));
+        }
     }
 
     private static readonly IReadOnlyDictionary<string, TurnFaceUp> NoFaceUps =
@@ -228,32 +244,30 @@ public static class PriorityLegalActions
         _ => subject.GetType().Name,
     };
 
-    private static void CollectAbilities(
-        Permanent permanent, IEnumerable<IAbility> abilities, Player self,
+    private static int CollectAbilities(
+        Permanent permanent, IReadOnlyList<IAbility> abilities,
         OfferDryRun dry, List<AbilityRefDto> into, List<UnavailableAbilityDto> unavailable)
     {
-        var manaListed = false;
-        foreach (var ability in abilities)
+        int? manaPosition = null;
+        for (var i = 0; i < abilities.Count; i++)
         {
+            var ability = abilities[i];
+            if (ability is IManaAbility)
+            {
+                manaPosition ??= into.Count;
+                continue;
+            }
             // An ability is added only after all of its checks passed, so a
             // throw mid-check leaves nothing half-listed.
             Guard(permanent, "ability", () => { CollectAbility(ability); return true; }, fallback: false);
         }
 
+        return manaPosition ?? into.Count;
+
         void CollectAbility(IAbility ability)
         {
             switch (ability)
             {
-                case IManaAbility mana:
-                    // CR 605.3a — mana abilities can be activated whenever the
-                    // player has priority; ManaAbilityActivator requires the
-                    // controller and CanActivate (untapped / CR 302.6).
-                    if (!manaListed && ReferenceEquals(mana.Controller, self) && SafeCanActivate(mana))
-                    {
-                        into.Add(new AbilityRefDto(permanent.InstanceId, Guid.Empty, ManaKind));
-                        manaListed = true;
-                    }
-                    break;
                 case LoyaltyAbility loyalty:
                     Offer(loyalty.Id, LoyaltyKind, dry.WhyNotActivate(loyalty));
                     break;
@@ -271,12 +285,6 @@ public static class PriorityLegalActions
             if (why is null) into.Add(new AbilityRefDto(permanent.InstanceId, id, kind));
             else unavailable.Add(new UnavailableAbilityDto(permanent.InstanceId, id, kind, why));
         }
-    }
-
-    private static bool SafeCanActivate(IManaAbility mana)
-    {
-        try { return mana.CanActivate(); }
-        catch (InvalidOperationException) { return false; }
     }
 
     /// <summary>

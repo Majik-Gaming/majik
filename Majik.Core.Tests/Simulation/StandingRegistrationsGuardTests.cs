@@ -158,11 +158,6 @@ public sealed partial class StandingRegistrationsGuardTests(ITestOutputHelper ou
             .Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal).ToList();
         names.Should().HaveCountGreaterThan(2000);
 
-        // #4469 — a reversible card's row ("Forest // Forest") builds a card that
-        // cannot be copied at all. Remove with that item.
-        var uncopyable = names.RemoveAll(IsReversibleRow);
-        uncopyable.Should().BeGreaterThan(0, "drop the exclusion once #4469 is closed");
-
         var failures = new List<string>();
         foreach (var name in names)
         {
@@ -180,9 +175,6 @@ public sealed partial class StandingRegistrationsGuardTests(ITestOutputHelper ou
         foreach (var failure in failures) output.WriteLine(failure);
         failures.Should().BeEmpty();
     }
-
-    private static bool IsReversibleRow(string name) =>
-        name.Split(" // ") is [var front, var back] && front == back;
 
     private static async Task Check(string name, List<string> failures)
     {

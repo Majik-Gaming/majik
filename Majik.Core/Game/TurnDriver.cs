@@ -30,6 +30,21 @@ namespace Majik.Core.Game;
 /// </summary>
 public sealed class TurnDriver
 {
+    private sealed record ManaAbilityChoice(ICard Source, IManaAbility Ability)
+    {
+        public override string ToString()
+        {
+            var origin = Ability is ManaAbility { GivenBy: { } type } ? $"{type} ability" : "Printed or granted ability";
+            var label = $"{Source.Name} — {origin}, add {Ability.ManaGenerated.ToBraceString()}";
+            if (Ability.ExtraCost is { Note.Length: > 0 } cost) label += $". {cost.Note}";
+            if (Ability.CostSacrificesOrDiscards && Ability.ExtraCost is not { Note.Length: > 0 })
+                label += ". Sacrifice or discard";
+            if (Ability.SpendRestriction is { } restriction) label += $". {restriction.Description}";
+            if (Ability.Rider is { } rider) label += $". {rider.Description}";
+            return label;
+        }
+    }
+
     private readonly IReadOnlyList<Player> _players;
     private readonly IReadOnlyDictionary<Player, IPlayerAgent> _agents;
     private readonly Majik.Core.Stack.Stack _stack;
@@ -685,8 +700,8 @@ public sealed class TurnDriver
         _currentPhase = StepStateType.DeclareBlockers;
         _stepInProgress = true;
 
-        // No creature is attacking in the copy: there is no combat to resume.
-        if (activePlayer.Game?.Combat is not { } combat || combat.AttackingCreatures().Count == 0) return;
+        // CR 508.8 — resume the declared combat even if its attackers have left.
+        if (activePlayer.Game?.Combat is null) return;
 
         var ctx = new GameContext(
             activePlayer, _players, activePlayer, _currentTurnNumber, _currentPhase, _stack) { RefusesUnimplementedCards = true };
@@ -1141,7 +1156,7 @@ public sealed class TurnDriver
 
                     // CR 601.3e — a face an effect says can't be cast is
                     // refused before the card in hand is swapped for it.
-                    if (Majik.Core.Rules.ActionValidator.WhyCantBeginToCast(castCard, actor, chosenFace.SpellFace(actor)) is { } whyBack)
+                    if (Majik.Core.Rules.ActionValidator.WhyCantBeginToCast(castCard, actor, chosenFace.SpellFace) is { } whyBack)
                     {
                         _agents[actor].NotifyActionReversed(whyBack);
                         return false;
@@ -1308,22 +1323,74 @@ public sealed class TurnDriver
             Activate(actor, Activatable.Of(activate.Ability), ctx);
 
         var manaActivator = new Majik.Core.Services.ManaAbilityActivator(_eventBus);
-        async Task DispatchManaAbility(Player actor, PriorityAction.ActivateManaAbility ma, GameContext ctx)
+        async Task<bool> DispatchManaAbility(Player actor, PriorityAction.ActivateManaAbility ma, GameContext ctx)
         {
+            // The priority decision has finished. A colour shared by several
+            // abilities opens its own interruptible choice before any cost.
+            var ability = ma.Ability;
+            if (ma.Alternatives is { } alternatives)
+            {
+                ChoiceRequest Request() => new(ChoiceKind.PickOne, $"Choose a mana ability of {ma.Source.Name}", 1, 1,
+                    ma.NamesSameObject ? alternatives.Where(a => manaActivator.CanActivateManaAbility(a, actor))
+                        .Select(a => new ManaAbilityChoice(ma.Source, a))
+                        // Two of one kind that only tap the source (two Chromatic Lanterns) read and act the same.
+                        .DistinctBy(c => c.Ability is { CostOnlyTaps: true, SpendRestriction: null, Rider: null }
+                            ? c.ToString() : (object)c.Ability).ToArray() : []);
+
+                var request = Request();
+                if (request.Candidates.Count == 0) return false;
+                if (request.Candidates.Count == 1)
+                {
+                    ability = ((ManaAbilityChoice)request.Candidates[0]).Ability;
+                }
+                else
+                {
+                    var decision = new Majik.Core.Decisions.DeclarativeChoice(actor,
+                        new Majik.Core.Decisions.DecisionContext(Majik.Core.Decisions.DecisionReason.Declarative)
+                        {
+                            View = ctx,
+                            Origin = Majik.Core.Decisions.ChoiceOrigin.Cost,
+                        }, request)
+                    {
+                        RebuildAfterDeparture = original =>
+                        {
+                            var refreshed = Request();
+                            return refreshed.Candidates.Count > 1
+                                ? ((Majik.Core.Decisions.DeclarativeChoice)original) with { Request = refreshed }
+                                : null;
+                        },
+                    };
+                    var choices = await Majik.Core.Decisions.AgentDecisions.Of(_agents[actor]).Ask(decision, ct).ConfigureAwait(false);
+                    if (choices?.FirstOrDefault() is not ManaAbilityChoice chosen) return false;
+                    ability = chosen.Ability;
+                }
+            }
+
+            // CR 602.2, 605.3a, 113.6 — judge the chosen ability on the same
+            // source before asking for another decision or committing a cost.
+            if (!ma.NamesSameObject || !manaActivator.CanActivateManaAbility(ability, actor)) return false;
+
+            // CR 605.3a / 701.21a — a cost that sacrifices a permanent the player chooses (Phyrexian Tower,
+            // Phyrexian Altar, Gilded Goose) is chosen first, with Cancel (CR 732.1): the cancel is not
+            // swallowed below.
+            await Majik.Core.Payments.Payment.ChooseManaAbilityCostAsync(ability, actor,
+                Majik.Core.Decisions.AgentDecisions.Of(_agents[actor]), ctx, ct).ConfigureAwait(false);
             try
             {
-                await manaActivator.ActivateManaAbilityAsync(ma.Ability, actor, ctx, ct).ConfigureAwait(false);
+                if (!ma.NamesSameObject) return false;
+                await manaActivator.ActivateManaAbilityAsync(ability, actor, ctx, ct).ConfigureAwait(false);
+                return true;
             }
             catch (InvalidOperationException)
             {
-                // Mirror DispatchActivate's posture: swallow validation
-                // failures (wrong controller / CanActivate false) so the
-                // pump keeps moving instead of tearing down the round.
+                // Mirror DispatchActivate's posture: a validation failure is an action that did not happen,
+                // so the pump keeps moving instead of tearing down the round.
+                return false;
             }
             catch (Majik.Core.Domain.Exceptions.InvalidPlayerActionException)
             {
-                // ManaAbilityActivator's own validation throw — same
-                // posture as above.
+                // ManaAbilityActivator's own validation throw — same posture as above.
+                return false;
             }
         }
 

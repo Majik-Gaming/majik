@@ -10,12 +10,10 @@ namespace Majik.Core.Effects;
 /// <summary>What an effect on the rules asks of the live game (CR 613.11).</summary>
 /// <param name="Which">The permanents it reaches; null means the one it is
 /// bound to, or every permanent when it is bound to none.</param>
-/// <param name="Blockers">The creatures that may still block.</param>
 /// <param name="OnEnd">Removes what another registry holds for as long as the effect lasts.</param>
 /// <param name="UsesSelector">Read the affected set from the static effect's definition.</param>
 internal sealed record RuleBinding(
-    Func<Permanent, bool>? Which = null, Func<ICard, bool>? Blockers = null, Action? OnEnd = null,
-    bool UsesSelector = false);
+    Func<Permanent, bool>? Which = null, Action? OnEnd = null, bool UsesSelector = false);
 
 /// <summary>
 /// CR 613.11 — the effects that change the rules of the game instead of an
@@ -197,26 +195,89 @@ public static class RuleEffects
     public static DefinedStaticEffect CantBeEnchanted(Permanent source, Func<Permanent, bool> which, bool keepsExisting = false) =>
         Static(source, new RuleChange.CantBeEnchanted(keepsExisting), new RuleBinding(which));
 
-    /// <summary>CR 509.1b — "<paramref name="source"/> can't be blocked except by
-    /// ...". "This turn" applies to the creature as it is now (CR 611.2);
-    /// for a printed ability use <see cref="StaticBlockableOnlyBy"/>.</summary>
-    public static DefinedEffect BlockableOnlyBy(
-        Permanent source, Func<ICard, bool> blockers, bool untilEndOfTurn = false)
+    /// <summary>
+    /// CR 509.1b — "[the selected creatures] can't be blocked by <paramref name="blockers"/>", a static ability
+    /// of the source. One rule as data (<see cref="RuleChange.ForbidsBlock"/>): the block legality check reads it once
+    /// for each attacker and blocker pair. It is lost with the source's abilities (CR 613.1f), turned off while the source
+    /// is face down (CR 708.2a), and it follows a copy (CR 707.2). The filter reads the blocker as it is now (CR 613.4).
+    /// </summary>
+    public static FrameDef CantBeBlockedBy(Selector affects, ObjectFilter blockers) =>
+        PairRule(affects, BlockSide.Attacker, blockers);
+
+    /// <summary>CR 509.1b — "[the selected creatures] can't be blocked except by <paramref name="blockers"/>": the
+    /// same rule with the complement of the filter.</summary>
+    public static FrameDef CantBeBlockedExceptBy(Selector affects, ObjectFilter blockers)
     {
-        ArgumentNullException.ThrowIfNull(source);
         ArgumentNullException.ThrowIfNull(blockers);
-        return Created(new RuleChange.BlockableOnlyBy(), source, untilEndOfTurn, new RuleBinding(Blockers: blockers),
-            untilEndOfTurn ? ObjectTracking.ThisObject : ObjectTracking.None, fromItself: true);
+        return PairRule(affects, BlockSide.Attacker, !blockers);
     }
 
-    /// <summary>CR 509.1b, 611.3 — "<paramref name="source"/> can't be blocked except by ...",
-    /// as the static ability of <paramref name="source"/>: it applies while it is on the battlefield
-    /// and face up (CR 708.2a).</summary>
-    public static DefinedStaticEffect StaticBlockableOnlyBy(Permanent source, Func<ICard, bool> blockers)
+    /// <summary>CR 509.1b — "[the selected creatures] can't block <paramref name="attackers"/>", a static ability of the
+    /// source. "Can't block or be blocked by" is this and <see cref="CantBeBlockedBy"/> in one frame.</summary>
+    public static FrameDef CantBlockCreatures(Selector affects, ObjectFilter attackers) =>
+        PairRule(affects, BlockSide.Blocker, attackers);
+
+    private static FrameDef PairRule(Selector affects, BlockSide side, ObjectFilter other)
     {
-        ArgumentNullException.ThrowIfNull(source);
+        ValidateStaticSelector(affects);
+        ArgumentNullException.ThrowIfNull(other);
+        if (!LiveDefinition.Supports(other))
+            throw new ArgumentException("A block restriction requires a filter the live game can read.", nameof(other));
+        return new BlockPairRule(Definition(affects, new RuleChange.ForbidsBlock(side, other), DurationDef.WhileAbilityExists));
+    }
+
+    internal sealed record BlockPairRule(ContinuousEffectDef Definition) : FrameDef
+    {
+        internal override void Materialize(FrameBuildContext context) =>
+            context.WhileOnBattlefield(this, source => [CreateSelectedRule(Definition, source)],
+                requireAbility: true);
+    }
+
+    /// <summary>CR 604.1, 611.3, 613.11. The clauses of one static ability share a marker and a live selector.</summary>
+    internal static FrameDef StaticCombatRestrictions(Selector affects, params CombatRestriction[] restrictions)
+    {
+        ValidateStaticSelector(affects);
+        return new StaticCombatRule(affects, Seq.Of(restrictions.Select(ChangeFor).ToArray()));
+    }
+
+    internal sealed record StaticCombatRule(Selector Affects, Seq<RuleChange> Changes) : FrameDef
+    {
+        internal override void Materialize(FrameBuildContext context) =>
+            context.WhileOnBattlefield(this, source => Changes.Select(change =>
+                CreateSelectedRule(Definition(Affects, change, DurationDef.WhileAbilityExists), source)).ToArray(),
+                requireAbility: true);
+    }
+
+    private static DefinedStaticEffect CreateSelectedRule(ContinuousEffectDef definition, Permanent source) =>
+        new(definition, Layer.Rules, source, namesSource: false) { Rule = SelectorBinding };
+
+    /// <summary>
+    /// CR 509.1b, 611.2, 400.7 — "<paramref name="attacker"/> can't be blocked by <paramref name="blockers"/> this turn"
+    /// (or, with <paramref name="untilEndOfTurn"/> false, until the effect is unregistered: the Ring-bearer, CR 701.54c).
+    /// It applies to that object only, as it is now, and is not an ability of it: the object losing its abilities does
+    /// not end it (CR 611.2c). The same rule as the static frames.
+    /// </summary>
+    public static DefinedEffect CantBeBlockedByThisTurn(
+        Permanent attacker, ObjectFilter blockers, bool untilEndOfTurn = true) =>
+        PairRuleOf(attacker, BlockSide.Attacker, blockers, untilEndOfTurn);
+
+    /// <summary>CR 509.1b, 611.2, 400.7 — "<paramref name="attacker"/> can't be blocked except by
+    /// <paramref name="blockers"/> this turn".</summary>
+    public static DefinedEffect CantBeBlockedExceptByThisTurn(
+        Permanent attacker, ObjectFilter blockers, bool untilEndOfTurn = true)
+    {
         ArgumentNullException.ThrowIfNull(blockers);
-        return Static(source, new RuleChange.BlockableOnlyBy(), new RuleBinding(Blockers: blockers));
+        return PairRuleOf(attacker, BlockSide.Attacker, !blockers, untilEndOfTurn);
+    }
+
+    private static DefinedEffect PairRuleOf(Permanent target, BlockSide side, ObjectFilter other, bool untilEndOfTurn)
+    {
+        ArgumentNullException.ThrowIfNull(target);
+        ArgumentNullException.ThrowIfNull(other);
+        if (!LiveDefinition.Supports(other))
+            throw new ArgumentException("A block restriction requires a filter the live game can read.", nameof(other));
+        return Created(new RuleChange.ForbidsBlock(side, other), target, untilEndOfTurn, new RuleBinding(),
+            ObjectTracking.ThisObject, fromItself: true);
     }
 
     /// <summary>CR 602.5 — "[target]'s activated abilities can't be activated";

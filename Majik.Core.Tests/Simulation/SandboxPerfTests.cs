@@ -110,6 +110,47 @@ public sealed class SandboxPerfTests
                 sandbox.Game.Players, stack, sandbox.Game.Services.Triggers.PendingCount, includeStackIdentity: true))))[..16];
     }
 
+    [Fact]
+    [Trait("Category", "Measurement")]
+    public async Task SeededForks_WithReturnFirings_ReportProcessCpuAndAllocations()
+    {
+        if (Environment.GetEnvironmentVariable("MAJIK_FORK_MEASURE") != "1") return;
+        using var process = Process.GetCurrentProcess();
+        foreach (var seed in new[] { 103, 271 })
+        foreach (var deaths in new[] { 1, 10, 50 })
+        {
+            var deck = Enumerable.Repeat("Forest", 20).ToArray();
+            using var game = new TestGame(alice: new(Deck: deck), bob: new(Deck: deck), carol: new(Deck: deck), seed: seed);
+            var dying = Enumerable.Range(0, deaths).Select(i =>
+                game.Place(game.Players[i % 3], i % 2 == 0 ? "Kitchen Finks" : "Young Wolf")).ToArray();
+            using (game.Game.EnterScope())
+                await game.Services.Zones.MoveCardsToAsync(
+                    dying.Select(card => new Majik.Core.Services.ZoneMove(card, ZoneType.Graveyard)).ToArray(),
+                    Majik.Core.Abilities.ResolutionContext.For(game.Alice, null, game.Context(), chosenTargets: null));
+            game.Services.Triggers.PendingCount.Should().Be(deaths);
+
+            foreach (var stacked in new[] { false, true })
+            {
+                if (stacked) game.Services.Triggers.PutPendingTriggersOnStack(game.Alice);
+                foreach (var supplied in new[] { false, true })
+                {
+                    SandboxGame Fork() => SandboxGame.From(game.Players, new GameRandom(seed), _ => new DeterministicBotAgent(),
+                        supplied ? game.Services.Stack : null, game.Services.TurnState, game.Services.Cards);
+
+                    for (var i = 0; i < 20; i++) _ = Fork();
+                    var sample = Fork();
+                    var carried = sample.Game.Services.Triggers.PendingCount + sample.Game.Services.Stack.Count;
+                    const int forks = 150;
+                    var bytes = GC.GetTotalAllocatedBytes(precise: true);
+                    var cpu = process.TotalProcessorTime;
+                    for (var i = 0; i < forks; i++) _ = Fork();
+                    _out.WriteLine(FormattableString.Invariant(
+                        $"[FORK-RETURN] stacked={stacked} supplied={supplied} deaths={deaths} seed={seed} carried={carried} n={forks} cpuMs={(process.TotalProcessorTime - cpu).TotalMilliseconds / forks:F4} bytes={(GC.GetTotalAllocatedBytes(precise: true) - bytes) / forks}"));
+                }
+            }
+        }
+    }
+
     /// <summary>
     /// #6048 — what carrying triggered abilities that have triggered costs a fork: N melee firings, waiting or on the
     /// stack, forked with the stack supplied and with the one the game is seated with. Time and bytes per fork are
@@ -457,9 +498,10 @@ public sealed class SandboxPerfTests
         const int N = 50;
         var before = GC.GetAllocatedBytesForCurrentThread();
         for (var i = 0; i < N; i++) _ = GameStateCloner.Clone(players);
-        var perCloneKb = (GC.GetAllocatedBytesForCurrentThread() - before) / 1024.0 / N;
+        var perCloneBytes = (GC.GetAllocatedBytesForCurrentThread() - before) / (double)N;
+        var perCloneKb = perCloneBytes / 1024;
 
-        _out.WriteLine($"[PERF] clone allocates {perCloneKb:F1} KB");
+        _out.WriteLine($"[PERF] clone allocates {perCloneBytes:F0} bytes ({perCloneKb:F1} KiB)");
         perCloneKb.Should().BeLessThan(AllocationBudgetKb, "a clone of this board allocates within its budget");
     }
 

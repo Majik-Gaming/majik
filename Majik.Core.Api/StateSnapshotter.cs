@@ -587,7 +587,7 @@ public static class StateSnapshotter
             Tapped: tapped,
             SummoningSickness: summoningSickness,
             Abilities: SnapshotAbilities(card, card.Abilities, viewer),
-            ProducedManaColors: ComputeProducedManaColors(card),
+            ProducedManaColors: ComputeProducedManaColors(card, zone ?? card.Zone),
             Counters: counters);
     }
 
@@ -638,10 +638,13 @@ public static class StateSnapshotter
     /// Order is fixed WUBRG then C. Hybrid / generic / X / Snow are
     /// excluded from v1; only the five colours plus pure {C} are emitted.
     /// </summary>
-    private static string ComputeProducedManaColors(ICard card)
+    private static string ComputeProducedManaColors(ICard card, ZoneType zone)
     {
         var w = false; var u = false; var b = false; var r = false; var g = false; var c = false;
-        foreach (var ma in card.Abilities.OfType<IManaAbility>())
+        var abilities = zone == ZoneType.Battlefield && card is Permanent permanent
+            ? Majik.Core.Payments.Payment.AbilitiesOf(permanent, layers: null)
+            : card.Abilities.OfType<IManaAbility>();
+        foreach (var ma in abilities)
         {
             var mc = ma.ManaGenerated;
             if (mc == null) continue;
@@ -1021,7 +1024,7 @@ public static class StateSnapshotter
             Id: t.Id,
             Kind: "TriggeredAbility",
             ControllerId: t.Controller.Id,
-            Description: DescribeMonarchTrigger(t) ?? DisplayName(t.Source as ICard, viewer) + " trigger")
+            Description: DescribeRulesTrigger(t) ?? DisplayName(t.Source as ICard, viewer) + " trigger")
         {
             SourceIsToken = IsVisibleToken(t.Source as ICard, viewer),
         },
@@ -1047,28 +1050,51 @@ public static class StateSnapshotter
         _ => new StackObjectDto(obj.Id, obj.GetType().Name, null, obj.GetType().Name),
     };
 
-    internal static string? DescribeMonarchTrigger(ITriggeredAbility trigger)
+    internal static string? DescribeRulesTrigger(ITriggeredAbility trigger)
     {
-        var kind = MonarchTriggers.KindOf(trigger);
-        if (kind == MonarchTriggers.EndStepDrawKind) return "Monarch — Draw a card";
-        if (kind != MonarchTriggers.CombatDamageTransferKind) return null;
+        if (RingState.KindOf(trigger) == RingState.BlockedSacrificeKind)
+            return $"The Ring — {CreatureController(trigger, "blocking creature")} sacrifices it at end of combat";
 
-        // CR 708.2, 400.7. Keep the public name of the creature that actually
-        // dealt damage, including when the physical card has changed zones.
-        if (trigger is TriggeredAbility { TriggeringObject: { Object: var reference }, Controller.Game: { } game })
+        // CR 509.3b, d — ordering or countering two firings of the same ability
+        // requires knowing which creature each one names.
+        if (trigger.Condition.EventType == typeof(Domain.DomainEvents.AttackerBlockedByCreature)
+            && trigger.Source is Permanent { IsFaceDown: false } && NamedCreature(trigger) is { } partner)
+            return $"{EventPayloadBuilder.TriggerText(trigger)} ({partner})";
+
+        return MonarchTriggers.KindOf(trigger) switch
+        {
+            MonarchTriggers.EndStepDrawKind => "Monarch — Draw a card",
+            MonarchTriggers.CombatDamageTransferKind =>
+                $"Monarch — {CreatureController(trigger, "damaging creature")} becomes the monarch",
+            _ => null,
+        };
+    }
+
+    private static string CreatureController(ITriggeredAbility trigger, string unnamed) =>
+        NamedCreature(trigger) switch
+        {
+            null => $"The {unnamed}’s controller",
+            "face-down creature" => "The face-down creature’s controller",
+            var name => $"The controller of {name}",
+        };
+
+    private static string? NamedCreature(ITriggeredAbility trigger)
+    {
+        // CR 708.2, 400.7 — use the named object's public characteristics, including last known names.
+        if (trigger is TriggeredAbility { TriggeringObject.Object: var reference, Controller.Game: { } game })
         {
             if (game.TryGet(reference) is Permanent { Zone: ZoneType.Battlefield } creature)
             {
-                if (creature.IsFaceDown) return "Monarch — The face-down creature’s controller becomes the monarch";
+                if (creature.IsFaceDown) return "face-down creature";
                 if (CardNames.Current(creature).Display is { Length: > 0 } name)
-                    return $"Monarch — The controller of {name} becomes the monarch";
+                    return name;
             }
-            else if (game.LastKnown(reference)?.Names.Display is { Length: > 0 } lastName)
+            else if (game.LastKnown(reference)?.Names.Display is { Length: > 0 } name)
             {
-                return $"Monarch — The controller of {lastName} becomes the monarch";
+                return name;
             }
         }
-        return "Monarch — The damaging creature’s controller becomes the monarch";
+        return null;
     }
 
     internal static string BuildActivatedAbilityDescription(IActivatedAbility a, Player? viewer)

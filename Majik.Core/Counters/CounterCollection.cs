@@ -1,5 +1,6 @@
 using Majik.Core.Game;
 using Majik.Core.Layers;
+using Majik.Core.Simulation;
 
 namespace Majik.Core.Counters;
 
@@ -19,6 +20,7 @@ public sealed class CounterCollection
     /// CR 613.7c — the game's timestamp authority, wired by the object the
     /// counters are on; unset, the one of the game the current flow is in.
     /// </summary>
+    [field: NotCopied(CopyRule.ItsOwn, "The copied permanent's state names its own game's authority (CR 613.7c).")]
     internal Func<TimestampAuthority>? Stamps { get; set; }
 
     /// <summary>
@@ -30,9 +32,11 @@ public sealed class CounterCollection
         _since is not null && _since.TryGetValue(type, out var stamp) ? stamp : default;
 
     /// <summary>Optional observer called after the game has applied the counter change.</summary>
+    [field: NotCopied(CopyRule.LiveOnly, "An observer watches the game it was attached in.")]
     public Action? OnMutated { get; set; }
 
     // The owner receives the kind before observers run. Clearing the bag changes any kind.
+    [field: NotCopied(CopyRule.ItsOwn, "The copied permanent's state invalidates its own layer service (CR 613).")]
     internal Action<CounterType?>? InvalidateCharacteristics { get; set; }
 
     private void Changed(CounterType? kind)
@@ -95,5 +99,13 @@ public sealed class CounterCollection
         return copy;
     }
 
-    public bool HasAny => _counts.Values.Any(n => n > 0);
+    public bool HasAny
+    {
+        get
+        {
+            foreach (var (_, count) in _counts)
+                if (count > 0) return true;
+            return false;
+        }
+    }
 }

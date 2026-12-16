@@ -75,11 +75,10 @@ public sealed partial class Game
     public CommanderState Commanders { get; internal init; } = new();
 
     /// <summary>
-    /// CR 506 to 511 — the combat being fought: what each attacking creature
-    /// attacks, who blocks whom, which attackers are blocked. Null when no
-    /// creature is attacking: before attackers are declared (CR 508.1k) and
-    /// once every creature has been removed from combat (CR 511.3). A
-    /// simulated copy made during a combat is in that combat.
+    /// CR 506 to 511 — what each creature attacks and which creatures block.
+    /// The record begins with the attack declaration (CR 508.1k) and survives
+    /// through the end of combat step even if all attackers have left
+    /// (CR 508.8, 511.3). A simulated copy retains the record.
     /// </summary>
     public Majik.Core.Combat.CombatState? Combat { get; private set; }
 

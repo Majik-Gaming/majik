@@ -1,0 +1,4 @@
+card	line	proved by	text
+Wormhole Serpent	hash	6aa3657d63f67ccd	
+Wormhole Serpent	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{U} Creature — Serpent 3/5
+Wormhole Serpent	1	family:combat-restriction-this-turn(activated;{3}{U};target creature;can't be blocked)	{3}{U}: Target creature can't be blocked this turn.

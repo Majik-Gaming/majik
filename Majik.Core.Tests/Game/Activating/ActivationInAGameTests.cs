@@ -31,7 +31,9 @@ public sealed class ActivationInAGameTests : IDisposable
         ICost[]? costs = null, IEffect[]? effects = null, TargetRequest[]? targets = null)
     {
         var source = _game.Place(Alice, new Artifact("Staff of Fire", ""));
-        return new ActivatedAbility(source, Alice, costs: costs, effects: effects, targetRequests: targets);
+        var ability = new ActivatedAbility(source, Alice, costs: costs, effects: effects, targetRequests: targets);
+        source.AddAbility(ability);
+        return ability;
     }
 
     private static TargetRequest APlayer(Player player) => new("target player", 1, 1, new object[] { player });
@@ -140,6 +142,7 @@ public sealed class ActivationInAGameTests : IDisposable
         var source = _game.Place(Alice, new Creature("Mogg Fanatic", "R", 1, 1));
         ICost sacrifice = bound ? new SacrificeSelfCost(source) : AdditionalCost.Sacrifice(source);
         var ability = new ActivatedAbility(source, Alice, costs: [sacrifice]);
+        source.AddAbility(ability);
         var sacrificed = _game.Record<PermanentSacrificedEvent>();
 
         await _game.ActivateAsync(Alice, ability);

@@ -3,6 +3,7 @@ using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Events;
 using Majik.Core.Game;
+using Majik.Core.Zones;
 using Majik.Core.Simulation;
 using Majik.TestSupport;
 using Xunit;
@@ -17,32 +18,30 @@ namespace Majik.Core.Tests.Simulation;
 // The theories take the site and carry as numbers (TriggerSite, TriggerCarry are internal).
 public sealed class TriggerProgramTests
 {
-    private sealed class RulesCondition : ICopiableRulesTrigger
-    {
-        public Type EventType => typeof(GameEvent);
-        public bool Matches(GameEvent e, ITriggeredAbility ability) => false;
-    }
-
     private sealed class PlainCondition : ITriggerCondition
     {
         public Type EventType => typeof(GameEvent);
         public bool Matches(GameEvent e, ITriggeredAbility ability) => false;
     }
 
-    private static TriggeredAbility Trigger(TestGame game, ITriggerCondition condition, bool rebindStackEntry = false) =>
-        new(game.Place(game.Alice, "Grizzly Bears"), game.Alice, condition) { RebindStackEntry = rebindStackEntry };
+    private static TriggeredAbility Trigger(TestGame game, ITriggerCondition condition) =>
+        new(game.Place(game.Alice, "Grizzly Bears"), game.Alice, condition);
 
-    [Theory] // Before: an inherent rules trigger goes on every route; the flag only with a supplied stack.
-    [InlineData(0, 1, 0)]
-    [InlineData(1, 1, 1)]
-    [InlineData(2, 1, 0)]
-    public void TheOlderMarkersAllowWhatTheyAllowedBefore(int where, int onRules, int onFlag)
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    [InlineData(2)]
+    public void ASharedDeathConditionCannotMakeAnUnknownEffectExecutable(int where)
     {
-        var (site, rules, flagged) = ((TriggerSite)where, (TriggerCarry)onRules, (TriggerCarry)onFlag);
         using var game = new TestGame();
-        TriggerProgram.Select(Trigger(game, new RulesCondition()), site).Should().Be(rules);
-        TriggerProgram.Select(Trigger(game, new PlainCondition(), rebindStackEntry: true), site).Should().Be(flagged);
-        TriggerProgram.Select(Trigger(game, new PlainCondition()), site).Should().Be(TriggerCarry.Unsupported);
+        var bearer = game.Place(game.Alice, "Grizzly Bears");
+        var legacy = new TriggeredAbility(bearer, game.Alice, Triggers.OnDies(bearer));
+        var shared = new TriggeredAbility(bearer, game.Alice, ThisLeavesTheBattlefield.Dies);
+        foreach (var trigger in new[] { legacy, shared })
+        {
+            trigger.IsTriggered(new CardMovedEvent(bearer, ZoneType.Battlefield, ZoneType.Graveyard)).Should().BeTrue();
+            TriggerProgram.Select(trigger, (TriggerSite)where).Should().Be(TriggerCarry.Unsupported);
+        }
     }
 
     [Theory] // A grant that holds a firing waiting keeps it waiting only.

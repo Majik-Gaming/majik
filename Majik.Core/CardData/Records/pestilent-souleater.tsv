@@ -1,0 +1,4 @@
+card	line	proved by	text
+Pestilent Souleater	hash	98d0c2332a0c1b00	
+Pestilent Souleater	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5} Artifact Creature — Phyrexian Insect 3/3
+Pestilent Souleater	1	family:self-keyword-grant({B/P};Infect)	{B/P}: This creature gains infect until end of turn.

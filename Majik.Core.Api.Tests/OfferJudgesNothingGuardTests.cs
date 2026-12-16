@@ -38,6 +38,27 @@ public sealed class OfferJudgesNothingGuardTests
         found.Should().BeEmpty("legality belongs to the stage that would do the action, whose dry run is the offer");
     }
 
+    [Fact]
+    public void ManaOffersAskTheDryRunForTheEffectiveSource()
+    {
+        var manaVerdict = new Regex(@"\b(EffectiveManaAbilities|ManaAbilityActivator|CanActivateManaAbility)\b|\.OfType<IManaAbility>");
+        var found = new[] { "PriorityLegalActions.cs", "PriorityKinds.cs" }
+            .SelectMany(file => Code(Path.Combine(RepoRoot(), "Majik.Core.Api", file)))
+            .Where(line => manaVerdict.IsMatch(line.Text));
+        found.Should().BeEmpty("CR 605.3a: the offer and pass-only gate both ask OfferDryRun");
+    }
+
+    [Fact]
+    public void TheAbilityOfferUsesSharedActivationPermission()
+    {
+        var path = Path.Combine(RepoRoot(), "Majik.Core.Api/PriorityLegalActions.cs");
+        var controllerRead = new Regex(@"\.Controller\b");
+        var found = Code(path).Where(line => controllerRead.IsMatch(line.Text));
+
+        found.Should().BeEmpty("the offer asks the activation permission rule, through the dry run, for activated, "
+            + "loyalty and mana abilities alike");
+    }
+
     /// <summary>#4102 — an effect that casts a card while it resolves asks
     /// whether that cast would be refused before offering it to the player.</summary>
     [Fact]

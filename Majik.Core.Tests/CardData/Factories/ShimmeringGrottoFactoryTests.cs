@@ -140,6 +140,7 @@ public class ShimmeringGrottoFactoryTests
         // The {C} mode carries no {1} rider — it is a plain {T} mana ability.
         var alice = new Player("Alice", 20);
         var land = ShimmeringGrottoFactory.Create(alice);
+        land.Owner!.Zones.Battlefield.AddCard(land);
         var colorless = FindColorlessAbility(land);
 
         colorless.CanActivate().Should().BeTrue(
@@ -185,6 +186,7 @@ public class ShimmeringGrottoFactoryTests
     {
         var alice = new Player("Alice", 20);
         var land = ShimmeringGrottoFactory.Create(alice);
+        land.Owner!.Zones.Battlefield.AddCard(land);
         // Seed the pool with {1} (the any-colour cost).
         alice.AddManaToPool(ManaCost.Parse("1"));
         var mode = FindColoredAbility(land, color);
@@ -212,6 +214,7 @@ public class ShimmeringGrottoFactoryTests
     {
         var alice = new Player("Alice", 20);
         var land = ShimmeringGrottoFactory.Create(alice);
+        land.Owner!.Zones.Battlefield.AddCard(land);
         alice.AddManaToPool(ManaCost.Parse("1"));
 
         // Activate the {C} mode first — taps the land.

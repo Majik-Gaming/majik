@@ -1,0 +1,5 @@
+card	line	proved by	text
+Goblin Rimerunner	hash	ae8ba4030ec92fd4	
+Goblin Rimerunner	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Snow Creature — Goblin Warrior 2/2
+Goblin Rimerunner	1	family:combat-restriction-this-turn(activated;{T};target creature;can't block)	{T}: Target creature can't block this turn.
+Goblin Rimerunner	2	family:self-keyword-grant({S};Haste)	{S}: This creature gains haste until end of turn.

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Tawnos's Wand	hash	8e1d063d351b11a2	
+Tawnos's Wand	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4} Artifact
+Tawnos's Wand	1	family:combat-restriction-this-turn(activated;{2}+ {T};target creature with power 2 or less;can't be blocked)	{2}, {T}: Target creature with power 2 or less can't be blocked this turn.
