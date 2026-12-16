@@ -1,0 +1,4 @@
+card	line	proved by	text
+Amrou Kithkin	hash	0e04a9511efe9bea	
+Amrou Kithkin	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W}{W} Creature — Kithkin 1/1
+Amrou Kithkin	1	family:blocking-pair(by;creatures with power 3 or greater)	This creature can't be blocked by creatures with power 3 or greater.

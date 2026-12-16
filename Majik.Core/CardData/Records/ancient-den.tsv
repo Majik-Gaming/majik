@@ -1,0 +1,4 @@
+card	line	proved by	text
+Ancient Den	hash	fa52139e5cc474d2	
+Ancient Den	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Artifact Land
+Ancient Den	1	family:tap-for-mana(W)	{T}: Add {W}.

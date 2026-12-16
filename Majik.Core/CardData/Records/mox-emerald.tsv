@@ -1,0 +1,4 @@
+card	line	proved by	text
+Mox Emerald	hash	a8673796bcca1527	
+Mox Emerald	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{0} Artifact
+Mox Emerald	1	family:tap-for-mana(G)	{T}: Add {G}.

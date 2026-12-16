@@ -7,14 +7,14 @@ using Majik.Core.Targeting;
 namespace Majik.Core.CardText.Families;
 
 /// <summary>Fixed power and toughness until cleanup (CR 613.4c, 514.2): targeted entry,
-/// mana-only team activations, and mana-only self activations limited to one each turn.</summary>
+/// mana-only team and limited self activations, and fixed team or targeted spells with one keyword.</summary>
 /// <remarks>
 /// The creature's own entry reads one unrestricted creature target and fixed nonnegative power and toughness changes (#5991).
 /// Generated definitions and printed cards use the same triggered frame. The controller chooses the target as the ability goes
 /// on the stack, and the shared power and toughness effect applies only if that target is still legal (CR 603.3d, 608.2b,
 /// 613.4c). Other printed lines of the card need their own evidence.
 /// </remarks>
-public sealed class PumpUntilEndOfTurnFamily : WholeLineFamily, IAbilitySourceWriter
+public sealed partial class PumpUntilEndOfTurnFamily : WholeLineFamily, IAbilitySourceWriter
 {
     public const string FamilyName = "pump-until-end-of-turn";
     internal const string Enters = "enters";
@@ -28,7 +28,7 @@ public sealed class PumpUntilEndOfTurnFamily : WholeLineFamily, IAbilitySourceWr
 
     public PumpUntilEndOfTurnFamily() : base(FamilyName, "CR 603.6a", "CR 603.3d", "CR 608.2b", "CR 613.4c", "CR 514.2", "CR 602.2", "CR 602.5b", "CR 611.2c")
     {
-        Info = Info with { Form = ProofForm.Scenarios, Item = "Majik-Gaming/majik#5991", Partitions = [Enters, Team, LimitedSelf] };
+        Info = Info with { Form = ProofForm.Scenarios, Item = "Majik-Gaming/majik#5991", Partitions = [Enters, Team, LimitedSelf, SpellTeam, SpellTrample, SpellFirstStrike, SpellGrant] };
     }
 
     // Keep the common binder and catalog misses out of the grammar.
@@ -41,7 +41,7 @@ public sealed class PumpUntilEndOfTurnFamily : WholeLineFamily, IAbilitySourceWr
 
     protected override LineReading? ReadLine(string text, CardEntity? card)
     {
-        if (card is null || (!MayRead(text) && !MayActivate(text))) return null;
+        if (card is null || (!MayRead(text) && !MayActivate(text) && !MaySpell(text))) return null;
         var bare = LineText.Bare(text);
         var lines = PrintedLines.Of(card);
         var printed = lines.Where(line => line.Number > 0 && line.RecordText == bare).ToArray();
@@ -64,6 +64,7 @@ public sealed class PumpUntilEndOfTurnFamily : WholeLineFamily, IAbilitySourceWr
 
     private LineReading? ReadBody(string text, CardEntity face, string? label = null)
     {
+        if (LineText.IsA(face, "Instant") || LineText.IsA(face, "Sorcery")) return ReadSpell(text, label);
         if (!text.StartsWith('{')) return ReadEnters(text, face, label);
         if (ReadActivation(face, text) is not { } activation) return null;
         return new LineReading(Name,
@@ -116,7 +117,8 @@ public sealed class PumpUntilEndOfTurnFamily : WholeLineFamily, IAbilitySourceWr
     protected override string? PrintLine(LineReading reading)
     {
         string text;
-        if (ActivationOf(reading) is { } activation)
+        if (SpellPump.From(reading) is { } spell) text = spell.Render();
+        else if (ActivationOf(reading) is { } activation)
             text = activation.Render();
         else if (EntersFrame(reading) is { } frame)
         {
@@ -135,9 +137,9 @@ public sealed class PumpUntilEndOfTurnFamily : WholeLineFamily, IAbilitySourceWr
         if (card is null)
         {
             var head = $"family:{Name}(";
-            if (!citation.StartsWith(head + Team + ";", StringComparison.Ordinal) || !citation.EndsWith(')')) return base.Uncite(citation);
+            if (!citation.StartsWith(head, StringComparison.Ordinal) || !citation.EndsWith(')')) return null;
             var team = new LineReading(Name, citation[head.Length..^1]);
-            return ActivationOf(team) is null ? null : team;
+            return ActivationOf(team) is not null || SpellPump.From(team) is not null ? team : base.Uncite(citation);
         }
         var matches = ReadDistinctPrintedLines(card).Where(read => Cite(read) == citation).Distinct().ToArray();
         return matches.Length == 1 ? matches[0] : null;

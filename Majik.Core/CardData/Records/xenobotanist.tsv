@@ -1,0 +1,4 @@
+card	line	proved by	text
+Xenobotanist	hash	522c8c6a2f66634b	
+Xenobotanist	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Creature — Vulcan Scientist 1/3
+Xenobotanist	1	family:tap-for-mana(any color)	{T}: Add one mana of any color.

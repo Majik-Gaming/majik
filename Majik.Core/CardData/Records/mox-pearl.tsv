@@ -1,0 +1,4 @@
+card	line	proved by	text
+Mox Pearl	hash	f9347cd9ac1cd07e	
+Mox Pearl	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{0} Artifact
+Mox Pearl	1	family:tap-for-mana(W)	{T}: Add {W}.

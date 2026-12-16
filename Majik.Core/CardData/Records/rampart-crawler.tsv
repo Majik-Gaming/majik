@@ -1,0 +1,4 @@
+card	line	proved by	text
+Rampart Crawler	hash	4fc4532aa7142124	
+Rampart Crawler	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{B} Creature — Lizard Mercenary 1/1
+Rampart Crawler	1	family:blocking-pair(by;Walls)	This creature can't be blocked by Walls.

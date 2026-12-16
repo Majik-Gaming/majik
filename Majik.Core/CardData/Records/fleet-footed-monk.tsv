@@ -1,0 +1,4 @@
+card	line	proved by	text
+Fleet-Footed Monk	hash	f0a9e3911ef4ffab	
+Fleet-Footed Monk	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Creature — Human Monk 1/1
+Fleet-Footed Monk	1	family:blocking-pair(by;creatures with power 2 or greater)	This creature can't be blocked by creatures with power 2 or greater.

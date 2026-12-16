@@ -127,7 +127,7 @@ public static class NarsetParterOfVeilsFactory
         // that order.
         if (top.Count > 0)
         {
-            var rng = GameRandomRegistry.Get(owner);
+            var rng = GameRandomRegistry.ForOrder(owner);
             rng.Shuffle(top);
             foreach (var c in top)
             {

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Tread Upon	hash	5cfbd3080dc7105f	
+Tread Upon	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Instant
+Tread Upon	1	family:pump-until-end-of-turn(spell-trample;2;2;Trample)	Target creature gets +2/+2 and gains trample until end of turn.

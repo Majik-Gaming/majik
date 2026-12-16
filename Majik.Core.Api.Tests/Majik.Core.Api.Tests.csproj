@@ -48,6 +48,9 @@
   <Import Project="..\Majik.Core.Analyzers\BannedApi.Tests.props" />
 
   <ItemGroup>
+    <!-- #6414: theories are enumerated as they run, not at discovery, so a filtered run starts in
+         seconds. TheoriesAreEnumeratedAsTheyRunGuardTests fails without it. -->
+    <None Update="xunit.runner.json" CopyToOutputDirectory="PreserveNewest" />
     <None Update="NodePilot/part1-faces.json.gz" CopyToOutputDirectory="PreserveNewest" />
     <None Update="NodePilot/part1-lines.tsv" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>

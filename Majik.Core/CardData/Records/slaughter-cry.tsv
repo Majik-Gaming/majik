@@ -1,0 +1,4 @@
+card	line	proved by	text
+Slaughter Cry	hash	98a7810e99624351	
+Slaughter Cry	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Instant
+Slaughter Cry	1	family:pump-until-end-of-turn(spell-first-strike;3;0;First strike)	Target creature gets +3/+0 and gains first strike until end of turn.

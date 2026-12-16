@@ -127,10 +127,14 @@ internal static class KeywordLines
 
     /// <summary>One turn of <paramref name="attacker"/>'s: the creatures are
     /// declared as attackers and the blocks as blocks (CR 508.1, 509.1).</summary>
+    public static Task<Fought> Fight(
+        TestGame g, Player attacker, IReadOnlyList<Permanent> attackers, params (Permanent Blocker, Permanent Attacker)[] blocks) =>
+        Fight(g, attacker, attacker == g.Alice ? g.Bob : g.Alice, attackers, blocks);
+
     public static async Task<Fought> Fight(
-        TestGame g, Player attacker, IReadOnlyList<Permanent> attackers, params (Permanent Blocker, Permanent Attacker)[] blocks)
+        TestGame g, Player attacker, Player defender, IReadOnlyList<Permanent> attackers,
+        params (Permanent Blocker, Permanent Attacker)[] blocks)
     {
-        var defender = attacker == g.Alice ? g.Bob : g.Alice;
         var attacks = g.Record<CreatureAttacksEvent>();
         var blocked = g.Record<CreatureBlocksEvent>();
         var damage = g.Record<CombatDamageDealtEvent>();

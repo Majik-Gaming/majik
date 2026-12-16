@@ -1,0 +1,4 @@
+card	line	proved by	text
+Seashell Cameo	hash	00f06d90d60b56a5	
+Seashell Cameo	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3} Artifact
+Seashell Cameo	1	family:tap-for-mana(W or U)	{T}: Add {W} or {U}.

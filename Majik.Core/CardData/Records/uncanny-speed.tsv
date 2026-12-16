@@ -1,0 +1,4 @@
+card	line	proved by	text
+Uncanny Speed	hash	1d41c0400c3ccf52	
+Uncanny Speed	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Instant
+Uncanny Speed	1	family:pump-until-end-of-turn(spell-grant;3;0;Haste)	Target creature gets +3/+0 and gains haste until end of turn.

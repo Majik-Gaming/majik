@@ -1,0 +1,4 @@
+card	line	proved by	text
+Tigereye Cameo	hash	8d9bdc58fd9314c7	
+Tigereye Cameo	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3} Artifact
+Tigereye Cameo	1	family:tap-for-mana(G or W)	{T}: Add {G} or {W}.

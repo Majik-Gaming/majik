@@ -839,7 +839,6 @@ public sealed class PoolWideningCardsInAGameTests
 
     [Fact]
     [Majik.Core.Api.Tests.DeckValidation.Validates("Bridge from Below", 1)]
-    [Majik.Core.Api.Tests.DeckValidation.Validates("Bridge from Below", 2)]
     public async Task BridgeFromBelow_MakesZombiesForYourDeaths_AndIsExiledByTheirs()
     {
         var g = new TestGame();

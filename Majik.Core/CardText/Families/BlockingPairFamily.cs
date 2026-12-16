@@ -4,6 +4,7 @@ using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Definitions;
 using Majik.Core.Effects;
+using Majik.Core.Layers;
 using Majik.Core.Targeting;
 
 namespace Majik.Core.CardText.Families;
@@ -28,7 +29,7 @@ namespace Majik.Core.CardText.Families;
 /// included. A restriction of a creature one player controls is read against the creatures of the player it is attacking
 /// (CR 506.2) at each seat (CR 802.4).</para>
 /// </summary>
-public sealed class BlockingPairFamily : WholeLineFamily
+public sealed class BlockingPairFamily : WholeLineFamily, IAbilitySourceWriter
 {
     public const string FamilyName = "blocking-pair";
 
@@ -179,6 +180,30 @@ public sealed class BlockingPairFamily : WholeLineFamily
             "both" => [RuleEffects.CantBlockCreatures(Selector.Source, filter), RuleEffects.CantBeBlockedBy(Selector.Source, filter)],
             _ => null,
         };
+    }
+
+    /// <summary>The reading's frames as the abilities of a definition (#4625): the same records the text binder
+    /// gives a card, so a generated card and a card built from its text play alike.</summary>
+    public override Seq<AbilityDef>? Define(LineReading reading) =>
+        Frames(reading) is { } frames ? new Seq<AbilityDef>(frames) : null;
+
+    AbilitySourceCall? IAbilitySourceWriter.TryWriteAbility(AbilityDef ability, string cardName)
+    {
+        if (ability is not RuleEffects.BlockPairRule
+            { Definition: { Parts: [LayerPart.Rule { Change: RuleChange.ForbidsBlock(var side, var other) }] } definition })
+            return null;
+        // "Except by" is the complement (CR 509.1b): the builder writes the filter the line names.
+        var (method, named, frame) = side == BlockSide.Blocker
+            ? (nameof(RuleEffects.CantBlockCreatures), other, RuleEffects.CantBlockCreatures(Selector.Source, other))
+            : other is ObjectFilter.Not(var excepted)
+                ? (nameof(RuleEffects.CantBeBlockedExceptBy), excepted, RuleEffects.CantBeBlockedExceptBy(Selector.Source, excepted))
+                : (nameof(RuleEffects.CantBeBlockedBy), other, RuleEffects.CantBeBlockedBy(Selector.Source, other));
+        // The whole rule: another subject or lifetime is not this family's frame.
+        if (((RuleEffects.BlockPairRule)frame).Definition != definition) return null;
+        var writer = new DefinitionSourceWriter(cardName);
+        if (writer.Filter(named) is not { } filter) return null;
+        writer.Namespaces.UnionWith(["Majik.Core.Effects", "Majik.Core.Targeting"]);
+        return AbilitySourceCall.Needing($"WithAbility(RuleEffects.{method}(Selector.Source, {filter}))", [.. writer.Namespaces]);
     }
 
     protected override string? PrintLine(LineReading reading)

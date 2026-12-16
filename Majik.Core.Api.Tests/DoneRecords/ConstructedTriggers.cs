@@ -1,0 +1,376 @@
+using System.Globalization;
+using System.Text.RegularExpressions;
+using Majik.Core.Abilities;
+using Majik.Core.CardData;
+using Majik.Core.CardText;
+using Majik.Core.Cards;
+using Majik.Core.Cards.Types;
+using Majik.Core.Definitions;
+using Majik.Core.Layers;
+using Majik.Core.Players.Agents;
+using Majik.Core.Simulation;
+using Majik.Core.Targeting;
+using Majik.Core.Zones;
+using ManaCost = Majik.Core.ValueObjects.ManaCost;
+
+namespace Majik.Core.Api.Tests.DoneRecords;
+
+/// <summary>What <see cref="ConstructedTriggers"/> found on one card.</summary>
+internal sealed class TriggerFindings
+{
+    internal List<string> Problems { get; } = [];
+
+    /// <summary>Lines with no typed operation: <see cref="ActivationReplay"/> finds their installation.</summary>
+    internal List<ReplayLine> Replay { get; } = [];
+
+    /// <summary>Activated keywords the check cannot type, so an unmarked registration on these faces is not
+    /// lent to a named line.</summary>
+    internal HashSet<int> UncheckedFaces { get; } = [];
+
+    internal Dictionary<string, int> Compared { get; } = new(StringComparer.Ordinal);
+
+    internal Dictionary<string, int> NotCompared { get; } = new(StringComparer.Ordinal);
+}
+
+/// <summary>
+/// #6318 — the triggered abilities (CR 603), keyword instances (CR 702) and equip abilities (CR 702.6) of a
+/// complete record against the card a deck builds. Each printed occurrence uses up its own installation
+/// (CR 113.2c).
+/// </summary>
+internal static class ConstructedTriggers
+{
+    /// <summary>A keyword whose marker is what the rules read: no ability of its own goes beside it.</summary>
+    private static readonly HashSet<string> Markers = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "Flying", "First strike", "Double strike", "Deathtouch", "Haste", "Hexproof", "Indestructible", "Lifelink",
+        "Menace", "Reach", "Trample", "Vigilance", "Defender", "Flash", "Infect", "Wither",
+    };
+
+    /// <summary>A keyword that is a triggered ability (CR 702): a marker alone is no credit.</summary>
+    private static readonly HashSet<string> Triggering = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "Prowess", "Exalted", "Melee", "Bushido", "Soulshift", "Storm", "Undying", "Persist", "Living weapon",
+        "Battle cry", "Ingest", "Evoke",
+    };
+
+    /// <summary>The keywords whose behaviour a later item compares. One not listed here fails.</summary>
+    private static readonly Dictionary<string, string> LaterKeywords = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["Channel"] = "#6319", ["Cycling"] = "#6319", ["Embalm"] = "#6319", ["Eternalize"] = "#6319",
+        ["Scavenge"] = "#6319", ["Transmute"] = "#6319", ["Unearth"] = "#6319",
+        ["Convoke"] = "#6320", ["Affinity"] = "#6320", ["Delve"] = "#6320", ["Improvise"] = "#6320",
+        ["Flashback"] = "#6320", ["Spectacle"] = "#6320", ["Fuse"] = "#6320",
+        ["Enchant"] = "#6321", ["Protection"] = "#6321", ["Bloodthirst"] = "#6321", ["Sunburst"] = "#6321",
+        ["Madness"] = "#6321",
+    };
+
+    /// <summary>Keywords that activate from the battlefield (CR 602): their unmarked registrations stay theirs.</summary>
+    private static readonly HashSet<string> BattlefieldActivations = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "Crew", "Fortify", "Level up", "Outlast", "Reconfigure", "Saddle", "Station",
+    };
+
+    private static readonly Regex Number = new(@"\s(\d+)$", RegexOptions.CultureInvariant);
+
+    private static readonly Regex AddsMana = new(@"\badds?\b", RegexOptions.CultureInvariant);
+
+    private static readonly Regex Word = new(@"^[A-Z][A-Za-z' ]+ — ", RegexOptions.CultureInvariant);
+
+    // An identity for the expected abilities, so that building one takes none from the card's own sequences.
+    private static readonly TriggerIdentity Rebuilt = new(Guid.Empty, default, null);
+
+    internal static IEnumerable<TriggeredAbility> Own(Card card) =>
+        card.AbilitiesOfEveryFace.OfType<TriggeredAbility>().Where(t => ReferenceEquals(t.Source, card)
+            && ReferenceEquals(t.Controller, card.Owner) && t is not DelayedTriggeredAbility
+            && !t.GrantedByConditionalSelfGrant && t is not TriggeredManaAbility);
+
+    internal static int FaceOfAbility(Card card, IAbility ability) => card.OnPrintedFace(ability, 1, out _) ? 1 : 0;
+
+    /// <param name="consumed">Gets each installation a line used up, so no other line is offered it.</param>
+    internal static TriggerFindings Check(CardEntity row, Card card, CardRecord record, ICollection<IAbility> consumed,
+        IReadOnlyList<TriggeredAbility>? triggers = null, IReadOnlyList<IAbility>? abilities = null)
+    {
+        var found = new TriggerFindings();
+        var lines = PrintedLines.Of(row);
+        abilities ??= card.AbilitiesOfEveryFace;
+        triggers ??= Own(card).ToArray();
+        var paragraphs = new int[row.Faces.Count + 1];
+        var typedLines = new List<(TextWhen When, string Effect)>();
+        HashSet<EquipActivatedAbility>? extraEquip = null;
+        for (var position = 1; position < lines.Count; position++)
+        {
+            var line = lines[position];
+            var face = ConstructedLines.FaceOf(row, line.Face);
+            var paragraph = new FaceParagraph(face < 0 ? 0 : ++paragraphs[face], line.Text);
+            // The activation check reports a row that does not match its line.
+            if (position >= record.Lines.Count || record.Lines[position] is not { IsProved: true } claim
+                || claim.Line != line.Number || claim.Text != line.RecordText) continue;
+            var side = Math.Max(face, 0);
+            var definitions = Definitions(row, line, claim);
+            var keywords = OracleLines.Classify(line.Text, isInstantOrSorcery: false);
+            var kind = keywords[0].Kind;
+            var frames = definitions.OfType<TriggeredAbilityDef>().ToArray();
+
+            if (definitions.OfType<EquipDef>().FirstOrDefault() is { } equip)
+                Equip(equip);
+            if (definitions.OfType<AbilityDef.Keyword>().Any(k => k.Name == Changeling.Keyword))
+                Characteristic();
+            if (kind == LineKind.Keyword) Keywords();
+            if (frames.Length > 0)
+                foreach (var frame in frames) Frame(frame);
+            else if (kind == LineKind.Triggered && ManaTrigger()) Count(found.NotCompared, "Triggered, mana ability (#6319)");
+            // CR 603.7: what a spell's text sets up is its resolution, not an ability of the card.
+            else if (kind == LineKind.Triggered && (card is Instant || card is Sorcery))
+                Count(found.NotCompared, "Triggered, spell text (#6320)");
+            else if (kind == LineKind.Triggered) Untyped();
+            else if (kind == LineKind.Chapter) Count(found.NotCompared, "Chapter");
+
+            // CR 605.1b — a triggered mana ability never uses the stack: #6319 compares it.
+            bool ManaTrigger()
+            {
+                var mana = abilities.OfType<TriggeredManaAbility>().FirstOrDefault(a => !consumed.Contains(a));
+                if (mana is null || !AddsMana.IsMatch(line.Text)) return false;
+                consumed.Add(mana);
+                return true;
+            }
+
+            void Frame(TriggeredAbilityDef frame)
+            {
+                var text = TextOf(row, line);
+                if (text is { } printed) typedLines.Add(printed);
+                string? difference = null;
+                foreach (var live in Open().Where(t => t.Program is TriggerProgram.FrameProgram p && p.Frame == frame))
+                {
+                    difference = Difference(frame, card, live);
+                    if (difference is not null) continue;
+                    consumed.Add(live);
+                    Count(found.Compared, "triggered: frame");
+                    return;
+                }
+                if (difference is null && Text(text)) return;
+                // A factory's closure has no program to read: its games must depend on it.
+                if (difference is null && Open().Any(t => t.Program is null))
+                    Replay(untypedOnly: true);
+                else Report($"{difference ?? "no installed trigger is this one"}; expected {frame}");
+            }
+
+            void Untyped()
+            {
+                var text = TextOf(row, line);
+                if (text is { } printed) typedLines.Add(printed);
+                if (!Text(text)) Replay(untypedOnly: false);
+            }
+
+            bool Text((TextWhen When, string Effect)? expected)
+            {
+                if (expected is not { } printed) return false;
+                var live = Open().FirstOrDefault(t => t.Program is TriggerProgram.TextProgram program
+                    && program.When == printed.When && Sentence(program.Effect) == printed.Effect
+                    && t.CarriesOnlyItsProgram && t.InterveningIf is null && card is Permanent bearer
+                    // CR 603.5 — the program asks "may" only where the line does, and always where it does.
+                    && program.Prompt is not null == printed.Effect.Contains("you may", StringComparison.OrdinalIgnoreCase)
+                    && LiveBinding.Difference(program.Build(bearer, card.Owner!, Rebuilt), t) is null);
+                if (live is null) return false;
+                consumed.Add(live);
+                Count(found.Compared, "triggered: text binder");
+                return true;
+            }
+
+            void Keywords()
+            {
+                var pieces = LineText.Bare(line.Text).TrimEnd('.').Split([", ", "; "], StringSplitOptions.RemoveEmptyEntries);
+                for (var i = 0; i < keywords.Count; i++)
+                {
+                    var name = keywords[i].Keyword!;
+                    int? value = i < pieces.Length && Number.Match(pieces[i]) is { Success: true } m
+                        ? int.Parse(m.Groups[1].Value, CultureInfo.InvariantCulture) : null;
+                    if (BattlefieldActivations.Contains(name)) found.UncheckedFaces.Add(side);
+                    if (name == "Evoke")
+                    {
+                        // CR 702.74a: the sacrifice trigger; the alternative cost is #6320's.
+                        KeywordTrigger(name, value);
+                        Count(found.NotCompared, "Keyword, Evoke cost (#6320)");
+                    }
+                    else if (Triggering.Contains(name))
+                    {
+                        Marker(name, value);
+                        KeywordTrigger(name, value);
+                    }
+                    else if (Markers.Contains(name)) Marker(name, value);
+                    else if (name == "Equip")
+                    {
+                        Marker(name, value);
+                        if (!definitions.OfType<EquipDef>().Any()) Report("Equip has no typed cost");
+                    }
+                    else if (name == Changeling.Keyword) Marker(name, value);
+                    else if (LaterKeywords.ContainsKey(name)) Count(found.NotCompared, $"Keyword, {name} ({LaterKeywords[name]})");
+                    else Report($"the keyword {name} has no comparison. Add its installation check in " +
+                        $"Majik.Core.Api.Tests/DoneRecords/ConstructedTriggers.cs, {nameof(Check)} → {nameof(Keywords)}()");
+                }
+            }
+
+            void Marker(string name, int? value)
+            {
+                var marker = abilities.OfType<KeywordAbility>().FirstOrDefault(k => !consumed.Contains(k)
+                    && string.Equals(k.Keyword, name, StringComparison.OrdinalIgnoreCase)
+                    && ReferenceEquals(k.Source, card) && ReferenceEquals(k.Controller, card.Owner) && k.Arg == value
+                    && FaceOfAbility(card, k) == side && card.PrintedSectionGate(k) == Gate(line.Section));
+                if (marker is null) Report($"no installed {name} occurrence{(value is null ? "" : $" for value {value}")}");
+                else
+                {
+                    consumed.Add(marker);
+                    Count(found.Compared, "keyword marker");
+                }
+            }
+
+            void KeywordTrigger(string name, int? value)
+            {
+                string? difference = null;
+                foreach (var live in Open().Where(t => t.Program is TriggerProgram.KeywordProgram program
+                    && string.Equals(program.Keyword, name, StringComparison.OrdinalIgnoreCase)
+                    && program.Value == value && t.CarriesOnlyItsProgram))
+                {
+                    difference = LiveBinding.Difference(live.Program!.Build(card, card.Owner!, Rebuilt), live);
+                    if (difference is not null) continue;
+                    consumed.Add(live);
+                    Count(found.Compared, "keyword trigger");
+                    return;
+                }
+                Report($"no installed {name} trigger{(value is null ? "" : $" for value {value}")}" +
+                    (difference is null ? "" : $": {difference}"));
+            }
+
+            void Characteristic()
+            {
+                if (!Changeling.IsEveryCreatureType(card)) Report("the card is not every creature type");
+                else Count(found.Compared, "changeling types");
+            }
+
+            void Equip(EquipDef definition)
+            {
+                string? difference = null;
+                var matched = false;
+                foreach (var live in abilities.OfType<EquipActivatedAbility>().Where(a => !consumed.Contains(a)
+                    && FaceOfAbility(card, a) == side && card.PrintedSectionGate(a) == Gate(line.Section)))
+                {
+                    difference = EquipDifference(definition, card, live);
+                    if (difference is not null) continue;
+                    if (matched)
+                    {
+                        // A later printed occurrence can still claim this identical activation (CR 702.6).
+                        (extraEquip ??= new(ReferenceEqualityComparer.Instance)).Add(live);
+                        continue;
+                    }
+                    consumed.Add(live);
+                    Count(found.Compared, "equip");
+                    matched = true;
+                }
+                if (!matched) Report($"{difference ?? "no installed equip ability"}; expected {definition}");
+            }
+
+            IEnumerable<TriggeredAbility> Open() => triggers.Where(t => !consumed.Contains(t)
+                && FaceOfAbility(card, t) == side && card.PrintedSectionGate(t) == Gate(line.Section));
+
+            void Replay(bool untypedOnly)
+            {
+                var events = LineEvents.Of(Word.Replace(SelfReference.Normalise(LineText.Bare(line.Text), row), ""));
+                if (events is null) Report("cannot distinguish the events of separate trigger sentences");
+                else found.Replay.Add(new ReplayLine(line.Number, line.RecordText, side,
+                    paragraph, claim.ProvedBy, Triggered: true, UntypedOnly: untypedOnly, Events: events));
+            }
+
+            void Report(string detail) => found.Problems.Add($"{row.Name} (face {line.Face ?? row.Name}, {line.Section}) " +
+                $"line {line.Number} [{line.RecordText}] {string.Join(",", claim.ProvedBy)}: {detail}");
+        }
+
+        if (extraEquip is not null)
+            foreach (var extra in extraEquip.Where(a => !consumed.Contains(a)))
+                found.Problems.Add($"{row.Name}: installed twice: equip {extra.EquipCost}");
+
+        // A second installation of what a line already has would trigger twice for one printed ability (CR 603.2).
+        var used = triggers.Where(consumed.Contains).Select(t => t.Program).ToArray();
+        foreach (var extra in triggers.Where(t => !consumed.Contains(t)))
+            if (extra.Program is { } program && (used.Contains(program)
+                || program is TriggerProgram.TextProgram text && typedLines.Contains((text.When, Sentence(text.Effect)))))
+                found.Problems.Add($"{row.Name}: installed twice: {program}");
+        return found;
+    }
+
+    private static void Count(Dictionary<string, int> counts, string key) =>
+        counts[key] = counts.GetValueOrDefault(key) + 1;
+
+    private static SectionGate? Gate(LineSection section) => section.Kind switch
+    {
+        SectionKind.ClassLevel when int.TryParse(section.Label, CultureInfo.InvariantCulture, out var level) =>
+            SectionGate.AtLevel(level),
+        SectionKind.Case when section.Label == "Solved" => SectionGate.WhileSolved,
+        _ => null,
+    };
+
+    /// <summary>The records the line's family proofs stand for.</summary>
+    private static List<AbilityDef> Definitions(CardEntity row, PrintedLine line, CardRecordLine claim)
+    {
+        var definitions = new List<AbilityDef>();
+        foreach (var citation in claim.ProvedBy)
+        {
+            var open = citation.IndexOf('(');
+            if (!citation.StartsWith(CardRecords.FamilyProofPrefix, StringComparison.Ordinal)
+                || open <= CardRecords.FamilyProofPrefix.Length) continue;
+            foreach (var family in ConstructedLines.CitationReaders[citation[CardRecords.FamilyProofPrefix.Length..open]])
+            {
+                if (family.Read(row, claim.Text) is not { } reading || family.Cite(reading) != citation) continue;
+                var (read, _) = DefinitionGenerator.DefineReading(row, line, family, reading);
+                definitions.AddRange(read.Where(d => !definitions.Contains(d)));
+            }
+        }
+        return definitions;
+    }
+
+    // The event and effect of a line the text binder reads (CR 603.1), from the printed words alone.
+    private static (TextWhen When, string Effect)? TextOf(CardEntity row, PrintedLine line)
+    {
+        var text = Word.Replace(SelfReference.Normalise(LineText.Bare(line.Text), row), "");
+        var comma = text.IndexOf(", ", StringComparison.Ordinal);
+        if (comma < 0) return null;
+        TextWhen? when = text[..comma] switch
+        {
+            "When ~ enters" => TextWhen.EntersSelf,
+            "When ~ dies" => TextWhen.DiesSelf,
+            "Whenever ~ attacks" => TextWhen.AttacksSelf,
+            "Whenever ~ deals combat damage to a player" => TextWhen.DealsCombatDamageToAPlayerSelf,
+            "At the beginning of your upkeep" => TextWhen.YourUpkeep,
+            "At the beginning of your end step" => TextWhen.YourEndStep,
+            "Whenever a land you control enters" or "Whenever a land enters under your control" =>
+                TextWhen.LandEntersUnderYourControl,
+            "Whenever another creature you control enters" or "Whenever another creature enters under your control" =>
+                TextWhen.AnotherCreatureYouControlEnters,
+            _ => null,
+        };
+        return when is { } known ? (known, Sentence(text[(comma + 2)..])) : null;
+    }
+
+    private static string Sentence(string effect) => LineText.Bare(effect).Trim().TrimEnd('.').TrimEnd();
+
+    internal static string? Difference(TriggeredAbilityDef frame, Card card, TriggeredAbility live) =>
+        !live.CarriesOnlyItsProgram ? "the ability holds more than its frame"
+        : LiveBinding.Difference(frame.Build(card, card.Owner!, Rebuilt), live);
+
+    private static string? EquipDifference(EquipDef definition, Card card, EquipActivatedAbility live)
+    {
+        var cost = ManaCost.Parse(definition.Cost);
+        if (!ReferenceEquals(live.Source, card) || card is not Permanent) return "the source differs";
+        if (live.EquipCost != cost || live.Costs is not [Costs.ManaCostCost paid] || paid.Cost != cost)
+            return $"the cost differs: {live.EquipCost}";
+        if (!live.IsSorcerySpeed || !live.AttachesSourceToTarget) return "the window or attachment differs";
+        if (ActivationZone.Of(live) != ZoneType.Battlefield) return "the activation zone differs";
+        if (!ReferenceEquals(live.Controller, card.Owner)) return "the controller differs";
+        // CR 702.6a — the one request is the class's own "creature you control", with no restriction of the card's.
+        if (live.Restricted || live.PricesItself
+            || live.TargetRequests is not [var request] || !ReferenceEquals(request, live.TargetCreature))
+            return "the attachment target or the cost's provider differs";
+        var printed = new EquipActivatedAbility((Permanent)card, cost);
+        if (!LiveBinding.Same(printed.TargetCreature, live.TargetCreature)) return "the attachment target differs";
+        return live.Effects.Count == 1 && LiveBinding.Same(printed.Effects[0], live.Effects[0])
+            ? null : "the effect differs";
+    }
+}

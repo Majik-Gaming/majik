@@ -1,0 +1,4 @@
+card	line	proved by	text
+Riven Turnbull	hash	c0a96fb34bb61781	
+Riven Turnbull	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{U}{B} Legendary Creature — Human Advisor 5/7
+Riven Turnbull	1	family:tap-for-mana(B)	{T}: Add {B}.

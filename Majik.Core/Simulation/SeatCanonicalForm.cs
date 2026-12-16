@@ -107,13 +107,16 @@ internal sealed class SeatCanonicalForm
     internal static IReadOnlyDictionary<Guid, Guid> Apply(Game.Game copy)
     {
         ArgumentNullException.ThrowIfNull(copy);
-        if (copy.CopyIdSource is not DeterministicIdSource ids || copy.Clock is not LogicalClock clock)
+        if (copy.CopyIdSource is not (DeterministicIdSource or KeyedIdSource) || copy.Clock is not LogicalClock clock)
             throw new InvalidOperationException("Only a copy of a game is renamed.");
 
         using var scope = copy.EnterScope();
-        var form = new SeatCanonicalForm(copy, ids.ForNames(), clock.Now);
+        var ids = copy.CopyIdSource as DeterministicIdSource;
+        var names = (ids ?? DeterministicIdSource.ForACopyOfNoSource()).ForNames();
+        var form = new SeatCanonicalForm(copy, names, clock.Now);
         form.Run();
-        ids.GoOnFrom(form._names);
+        if (ids is not null) ids.GoOnFrom(names);
+        else copy.UseCanonicalCopyIds(names);
         clock.GoOnFrom(form._base + form._moments.Count);
         copy.SetUpEnds = 0;
         return form._ids;

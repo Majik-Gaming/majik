@@ -1,0 +1,4 @@
+card	line	proved by	text
+Bog Rats	hash	695ecdb22487be97	
+Bog Rats	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{B} Creature — Rat 1/1
+Bog Rats	1	family:blocking-pair(by;Walls)	This creature can't be blocked by Walls.

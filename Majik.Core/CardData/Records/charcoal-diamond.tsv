@@ -1,0 +1,5 @@
+card	line	proved by	text
+Charcoal Diamond	hash	3688a9da10d3b2e4	
+Charcoal Diamond	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2} Artifact
+Charcoal Diamond	1	family:enters-tapped(this)	This artifact enters tapped.
+Charcoal Diamond	2	family:tap-for-mana(B)	{T}: Add {B}.

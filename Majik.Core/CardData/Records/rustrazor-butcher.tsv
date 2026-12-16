@@ -1,0 +1,5 @@
+card	line	proved by	text
+Rustrazor Butcher	hash	45b78d81aba5ce13	
+Rustrazor Butcher	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Creature — Goblin Warrior 1/2
+Rustrazor Butcher	1	family:combat-keyword(first strike)	First strike
+Rustrazor Butcher	2	family:wither(this)	Wither

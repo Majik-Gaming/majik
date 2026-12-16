@@ -1,0 +1,4 @@
+card	line	proved by	text
+Rise to the Challenge	hash	a1ef7025ab0a1554	
+Rise to the Challenge	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Instant
+Rise to the Challenge	1	family:pump-until-end-of-turn(spell-first-strike;2;0;First strike)	Target creature gets +2/+0 and gains first strike until end of turn.

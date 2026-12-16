@@ -1,0 +1,4 @@
+card	line	proved by	text
+Gift of Strength	hash	7178665f2be93e06	
+Gift of Strength	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Instant
+Gift of Strength	1	family:pump-until-end-of-turn(spell-grant;3;3;Reach)	Target creature gets +3/+3 and gains reach until end of turn.
