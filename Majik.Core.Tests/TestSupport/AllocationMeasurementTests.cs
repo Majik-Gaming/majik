@@ -31,4 +31,20 @@ public sealed class AllocationMeasurementTests
         GC.KeepAlive(allocation);
         Assert.True(bytes > 0);
     }
+
+    [Fact]
+    public void AnAllocationOnTheFirstCallAfterAChangeShowsInEveryPass()
+    {
+        var changed = false;
+        byte[]? allocation = null;
+
+        var bytes = AllocationMeasurement.MinimumBytes(() =>
+        {
+            if (changed) allocation = new byte[1];
+            changed = false;
+        }, beforeEachPass: () => changed = true);
+
+        GC.KeepAlive(allocation);
+        Assert.True(bytes > 0);
+    }
 }

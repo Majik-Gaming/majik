@@ -23,7 +23,10 @@ public sealed class PutCountersOnTargetWriterTests
     public void TheBinderRejectsUnrelatedTextWithoutAllocating(string text)
     {
         var accepted = false;
-        var bytes = AllocationMeasurement.MinimumBytes(() => accepted |= PutCountersOnTargetFamily.MayRead(text));
+        var bytes = AllocationMeasurement.MinimumBytes(() =>
+        {
+            for (var i = 0; i < 100; i++) accepted |= PutCountersOnTargetFamily.MayRead(text);
+        });
         accepted.Should().BeFalse();
         bytes.Should().Be(0);
     }
