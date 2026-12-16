@@ -1,0 +1,5 @@
+card	line	proved by	text
+Roving Keep	hash	744f068f318acae5	
+Roving Keep	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{7} Artifact Creature — Wall 5/7
+Roving Keep	1	family:combat-keyword(defender)	Defender
+Roving Keep	2	family:attack-permission-this-turn(beside;{7};+2/+0;trample;)	{7}: This creature gets +2/+0 and gains trample until end of turn. It can attack this turn as though it didn't have defender.
