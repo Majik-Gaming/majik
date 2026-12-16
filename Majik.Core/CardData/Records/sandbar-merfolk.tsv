@@ -1,0 +1,4 @@
+card	line	proved by	text
+Sandbar Merfolk	hash	fa85091cc93138fe	
+Sandbar Merfolk	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{U} Creature — Merfolk 1/1
+Sandbar Merfolk	1	family:cycling({2})	Cycling {2}

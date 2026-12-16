@@ -1,0 +1,5 @@
+card	line	proved by	text
+Blasted Landscape	hash	6d2bf1f1e8c0ccac	
+Blasted Landscape	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Land
+Blasted Landscape	1	family:tap-for-mana(C)	{T}: Add {C}.
+Blasted Landscape	2	family:cycling({2})	Cycling {2}
