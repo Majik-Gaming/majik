@@ -18,6 +18,8 @@ public sealed class RenownWriterTests
     [InlineData("Renown 2. Draw a card.")]
     [InlineData("Renown 2, flying")]
     [InlineData("Renown X")]
+    [InlineData("Renown (Reminder text)")]
+    [InlineData("Renown (Reminder text)12")]
     [InlineData("Renown 2147483648")]
     [InlineData("Renown 0")]
     [InlineData("Renown 02")]

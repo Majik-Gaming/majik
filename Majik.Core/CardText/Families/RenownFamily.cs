@@ -24,6 +24,7 @@ public sealed class RenownFamily : WholeLineFamily
             || card.Faces.Count > 1 || !LineText.HasOneFace(card)) return null;
 
         var line = LineText.Bare(text);
+        if (!line.StartsWith(Prefix, StringComparison.Ordinal)) return null;
         var parameter = line[Prefix.Length..];
         if (!TryValue(parameter, out _) || !TypeLineParser.Parse(card.TypeLine).Types.Contains(CardType.Creature))
             return null;
