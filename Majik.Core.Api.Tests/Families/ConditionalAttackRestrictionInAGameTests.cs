@@ -518,4 +518,21 @@ public sealed class ConditionalAttackRestrictionInAGameTests
         Assert.Equal(["", "1", "2"], Answers(game.Alice, game.Players, monster, throatseeker, hireling));
         Assert.Equal(expected, Answers(forkAlice, copy.Players, Forked(monster), Forked(throatseeker), Forked(hireling)));
     }
+
+    // CR 508.1c: two restrictions are both obeyed. A creature that can't attack alone needs a second attacker, and one
+    // that may attack nobody is not one.
+    [Fact]
+    public void ACreatureThatMayAttackNobodyIsNoCompanionForOneThatCantAttackAlone()
+    {
+        using var game = new TestGame(carol: new());
+        var monster = Put(game, game.Alice, "Sea Monster");
+        var flunkies = Put(game, game.Alice, "Mogg Flunkies");
+        CombatPlan Both(Player monsterAt) => new([new(monster, monsterAt), new(flunkies, game.Bob)]);
+
+        Assert.NotNull(Request(game.Alice).Check(Attack(flunkies, game.Bob)));
+        Assert.NotNull(Request(game.Alice).Check(Both(game.Carol)));
+        Put(game, game.Carol, "Island");
+        Assert.Null(Request(game.Alice).Check(Both(game.Carol)));
+        Assert.NotNull(Request(game.Alice).Check(Both(game.Bob)));
+    }
 }
