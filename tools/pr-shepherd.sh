@@ -340,7 +340,7 @@ REVIEW_MARKER='<!-- review:start -->'   # the first comment of a reviewer
 # The checks that decide whether CI ran: the jobs of ci.yml (the sharded ones
 # carry a suffix) and the aggregate build-test. dco is the other required check.
 # tools/pr-shepherd.tests.sh checks this against ci.yml.
-CI_JOBS='core-tests|api-tests|bot-server-gate|build-test'
+CI_JOBS='script-suites|core-tests|api-tests|bot-server-gate|build-test'
 
 REFRESH=${SHEPHERD_REFRESH:-$SCRIPT_DIR/pr-refresh.sh}
 ROUTES=${SHEPHERD_ROUTES:-$SCRIPT_DIR/review-routes.txt}
