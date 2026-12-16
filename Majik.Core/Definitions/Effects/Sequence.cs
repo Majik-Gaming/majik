@@ -1,5 +1,3 @@
-using Majik.Core.Primitives;
-
 namespace Majik.Core.Definitions;
 
 public abstract partial record EffectDef
@@ -22,19 +20,6 @@ public abstract partial record EffectDef
 
         internal override async ValueTask Resolve(EffectContext context)
         {
-            // An animation and its own combat rider are synchronous changes to the same object.
-            // Register both in one batch so observers see the completed animation and its restriction.
-            if (Steps is [AnimateSelf animation, RestrictCombat { Who: Affected.ThisObject } restriction])
-            {
-                if (context.CurrentSource is { Zone: Zones.ZoneType.Battlefield, ActiveEffects: { } effects } source)
-                {
-                    using var batch = Fx.ChangeTogether(effects);
-                    animation.Register(source, effects);
-                    restriction.Apply(context);
-                }
-                return;
-            }
-
             Affected? who = null;
             IReadOnlyList<object> group = [];
             foreach (var step in Steps)

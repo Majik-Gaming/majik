@@ -39,17 +39,12 @@ public abstract partial record EffectDef
                 return ValueTask.CompletedTask;
 
             using var change = Fx.ChangeTogether(effects);
-            Register(source, effects);
-            return ValueTask.CompletedTask;
-        }
-
-        internal void Register(Permanent source, ContinuousEffectsService effects)
-        {
             effects.Register(TypeEffects.Animation(source, Subtypes, Keywords,
                 extraTypes: [CardType.Artifact], replaceCreatureSubtypes: ReplaceCreatureSubtypes));
             if (Colors.Count != 0)
                 effects.Register(ColorEffects.BecomesColors(source, Colors));
             effects.Register(PtEffects.AnimatedBasePt(source, Power, Toughness));
+            return ValueTask.CompletedTask;
         }
     }
 }

@@ -123,6 +123,8 @@ public sealed partial class FixedArtifactAnimationInAGameTests
         }
         await game.RunTurnAsync(you);
         AssertReverted(game, source, expected.Keywords);
+        game.Services.Effects.Register(TypeEffects.Animation(source, []));
+        (source.GetEffectivePower(), source.GetEffectiveToughness()).Should().Be((0, 0), "the base power and toughness ended too");
     }
 
     internal static ActivatedAbility AnimationOf(Permanent card) =>
