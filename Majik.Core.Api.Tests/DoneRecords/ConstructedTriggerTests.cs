@@ -210,6 +210,28 @@ public sealed class ConstructedTriggerTests
             .Should().ContainSingle().Which.Should().Contain("no installed Fabricate occurrence for value 2");
     });
 
+    /// <summary>CR 702.165a: a generated definition and a text build each need the backup trigger of their number.</summary>
+    [Theory]
+    [InlineData("Sigiled Sentinel", 1)]
+    [InlineData("Cragsmasher Yeti", 2)]
+    public void BackupNeedsItsOwnTrigger(string name, int number) => Visit(name, (row, card, record) =>
+    {
+        Check(row, card, record).Problems.Should().BeEmpty();
+
+        var triggers = ConstructedTriggers.Own(card).ToList();
+        var backup = triggers.Single();
+        Check(row, card, record, triggers: []).Problems
+            .Should().ContainSingle().Which.Should().Contain("no installed trigger is this one");
+
+        var frame = (TriggeredAbilityDef)((TriggerProgram.FrameProgram)backup.Program!).Frame;
+        var effect = (EffectDef.Backup)frame.Effect;
+        var other = new TriggeredAbilityDef(frame.When,
+            new EffectDef.Backup(number + 1, effect.Abilities), frame.Targets)
+            .Build(card, card.Owner!);
+        Check(row, card, record, triggers: [other]).Problems
+            .Should().ContainSingle().Which.Should().Contain($"expected");
+    });
+
     [Fact]
     public void AFrameTriggerBoundToAnotherStepFails() => Visit(Fang, (row, card, record) =>
     {

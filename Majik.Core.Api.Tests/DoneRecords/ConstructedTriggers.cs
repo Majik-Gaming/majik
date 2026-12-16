@@ -196,6 +196,12 @@ internal static class ConstructedTriggers
                         Marker(name, value);
                         KeywordTrigger(name, value);
                     }
+                    else if (name == "Backup")
+                    {
+                        // CR 702.165a: the trigger is the line's typed frame, compared below. A built definition has no marker.
+                        if (!frames.Any(f => f.Effect is EffectDef.Backup backup && backup.Count == value))
+                            Report($"no typed Backup trigger for value {value}");
+                    }
                     else if (Markers.Contains(name)) Marker(name, value);
                     else if (name == "Equip")
                     {
