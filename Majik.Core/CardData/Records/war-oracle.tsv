@@ -1,0 +1,5 @@
+card	line	proved by	text
+War Oracle	hash	33fc189563fa9acb	
+War Oracle	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W}{W} Creature — Human Cleric 3/3
+War Oracle	1	family:combat-keyword(lifelink)	Lifelink
+War Oracle	2	family:renown(1)	Renown 1

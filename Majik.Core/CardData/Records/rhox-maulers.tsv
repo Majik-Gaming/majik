@@ -1,0 +1,5 @@
+card	line	proved by	text
+Rhox Maulers	hash	3b915140c9a1896b	
+Rhox Maulers	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{G} Creature — Rhino Soldier 4/4
+Rhox Maulers	1	family:combat-keyword(trample)	Trample
+Rhox Maulers	2	family:renown(2)	Renown 2

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Akroan Sergeant	hash	a67714af5a078db1	
+Akroan Sergeant	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Creature — Human Soldier 2/2
+Akroan Sergeant	1	family:combat-keyword(first strike)	First strike
+Akroan Sergeant	2	family:renown(1)	Renown 1
