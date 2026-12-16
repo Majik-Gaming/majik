@@ -1694,7 +1694,7 @@ public sealed class HeuristicBotAgent : IPlayerAgent
             return Task.FromResult(true);
         }
         // Hard decline on pure-downside intents.
-        if (intent.HasAny(BotIntent.LoseLife | BotIntent.DiscardCost))
+        if (intent.HasAny(BotIntent.LoseLife | BotIntent.DiscardCost | BotIntent.BenefitsOpponent))
         {
             return Task.FromResult(false);
         }
