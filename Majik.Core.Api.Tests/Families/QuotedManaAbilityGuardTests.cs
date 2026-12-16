@@ -30,7 +30,7 @@ public sealed class QuotedManaAbilityGuardTests(ITestOutputHelper output)
     /// engine does not hold them to (#5039).</summary>
     private static readonly string[] QuotesItsOwn =
     [
-        "Dryad Arbor", "Honored Hierarch", "Machine God's Effigy",
+        "Dryad Arbor", "Honored Hierarch",
         "Orochi Merge-Keeper",
     ];
 

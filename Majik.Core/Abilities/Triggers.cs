@@ -14,6 +14,82 @@ namespace Majik.Core.Abilities;
 /// </summary>
 public static class Triggers
 {
+    // ── Attack and block conditions ─────────────────────────────────────
+    // Each stamps the firing with the creature it names (CR 113.7a, 400.7), and
+    // is "self" relative to the ability's source, so it holds for a granted or
+    // copied ability too. An optional filter on the other creature is read as
+    // the pair is made (CR 509.3f).
+
+    /// <summary>CR 508.3a, 509.3a — "whenever this creature attacks or blocks": once for its attack,
+    /// or once for the declaration it blocks in, however many creatures it blocks. One put onto the
+    /// battlefield attacking or blocking did neither. The firing names the creature itself.</summary>
+    internal static ITriggerCondition AttacksOrBlocksSelf() => AttacksOrBlocks.Instance;
+
+    /// <summary>CR 509.3b — "whenever this creature blocks a creature": once for each attacker it is
+    /// declared blocking, that attacker the firing's object. Not for one put onto the battlefield
+    /// blocking.</summary>
+    internal static ITriggerCondition BlocksACreatureSelf(Func<Permanent, bool>? attacker = null) =>
+        new EventTriggerCondition<AttackerBlockedByCreature>((pair, ability) =>
+            !pair.PutBlocking && IsSource(ability, pair.Blocker, pair.BlockerObject)
+            && Names(ability, pair.Attacker, pair.AttackerObject, attacker));
+
+    /// <summary>CR 509.3c — "whenever this creature becomes blocked": once as it becomes a blocked
+    /// creature, however many block it. The firing names the creature itself.</summary>
+    internal static ITriggerCondition BecomesBlockedSelf() => BecomesBlocked.Instance;
+
+    /// <summary>CR 509.3b, 509.3d — "whenever this creature blocks or becomes blocked by a
+    /// [creature]": once for each creature on the other side of a new pair, that creature the
+    /// firing's object. A source put onto the battlefield blocking did not block (509.3b); a
+    /// creature put blocking the source does block it (509.3d).</summary>
+    internal static ITriggerCondition BlocksOrBecomesBlockedByACreatureSelf(Func<Permanent, bool>? other = null) =>
+        new EventTriggerCondition<AttackerBlockedByCreature>((pair, ability) =>
+            IsSource(ability, pair.Attacker, pair.AttackerObject)
+                ? Names(ability, pair.Blocker, pair.BlockerObject, other)
+                : !pair.PutBlocking && IsSource(ability, pair.Blocker, pair.BlockerObject)
+                    && Names(ability, pair.Attacker, pair.AttackerObject, other));
+
+    private static bool IsSource(ITriggeredAbility ability, Permanent creature, ObjectRef atBlock) =>
+        ReferenceEquals(ability.Source, creature) && creature.Ref == atBlock;
+
+    private static bool Names(ITriggeredAbility ability, Permanent creature, ObjectRef named,
+        Func<Permanent, bool>? filter)
+    {
+        if (ability is not TriggeredAbility firing || filter?.Invoke(creature) == false) return false;
+        firing.SetTriggeringObject(creature, named);
+        return true;
+    }
+
+    // A condition over a marker two events share, which EventTriggerCondition<T> cannot name.
+    private sealed class AttacksOrBlocks : ITriggerCondition
+    {
+        internal static readonly AttacksOrBlocks Instance = new();
+
+        public Type EventType => typeof(IAttackOrBlockDeclaration);
+
+        public bool Matches(GameEvent e, ITriggeredAbility ability) =>
+            ability is TriggeredAbility { Source: Permanent bearer } firing && e switch
+            {
+                CreatureAttacksEvent attack => ReferenceEquals(attack.Attacker, bearer),
+                BlockersDeclaredEvent declared => declared.Combat.DeclaredAsBlocker(bearer.Ref),
+                _ => false,
+            } && Names(firing, bearer, bearer.Ref, filter: null);
+    }
+
+    private sealed class BecomesBlocked : ITriggerCondition
+    {
+        internal static readonly BecomesBlocked Instance = new();
+
+        public Type EventType => typeof(ICombatBlockEvent);
+
+        public bool Matches(GameEvent e, ITriggeredAbility ability) =>
+            ability is TriggeredAbility { Source: Permanent bearer } firing && e switch
+            {
+                BlockersDeclaredEvent declared => declared.Combat.BecameBlockedInDeclaration(bearer.Ref),
+                AttackerBecameBlockedEvent blocked => bearer.Ref == blocked.Attacker,
+                _ => false,
+            } && Names(firing, bearer, bearer.Ref, filter: null);
+    }
+
     /// <summary>CR 509.3d — fire for each creature that becomes a blocker of a matching attacker.</summary>
     internal static ITriggerCondition BecomesBlockedByACreature(Func<Permanent, bool> attacker) =>
         new EventTriggerCondition<AttackerBlockedByCreature>((pair, ability) =>
@@ -347,19 +423,6 @@ public static class Triggers
     {
         return new EventTriggerCondition<Majik.Core.Domain.DomainEvents.CombatDamageDealtEvent>(
             (e, _) => ReferenceEquals(e.Source, source) && e.TargetPlayer != null);
-    }
-
-    /// <summary>
-    /// CR 509.1h — "Whenever ~ blocks a creature, …" per-blocker trigger. Fires
-    /// on <see cref="Majik.Core.Domain.DomainEvents.CreatureBlocksEvent"/> whose
-    /// <c>Blocker</c> IS <paramref name="source"/> (reference match). The
-    /// blocked attacker travels on the event so the trigger's effect can act on
-    /// that specific creature (Brimaz — "create a token blocking that creature").
-    /// </summary>
-    public static ITriggerCondition OnBlockSelf(Majik.Core.Cards.ICard source)
-    {
-        return new EventTriggerCondition<Majik.Core.Domain.DomainEvents.CreatureBlocksEvent>(
-            (e, _) => ReferenceEquals(e.Blocker, source));
     }
 
     /// <summary>

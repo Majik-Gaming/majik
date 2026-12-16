@@ -90,7 +90,7 @@ public static class GrantedActivatedAbilities
                     var text = ability.Definition is not null && ability.Label is { } label ? label : lines.Count == own.Count
                         ? lines[own.IndexOf(ability)]
                         : ComposedText(ability, card.Name);
-                    rebound.MarkGrantedFrom(Origin(text, card, bearer, grantedBy, ability.Id.ToString()));
+                    rebound.MarkGrantedFrom(Origin(text, card, bearer, grantedBy, "", ability.Id));
                     granted.Add(rebound);
                 }
                 continue;
@@ -161,11 +161,13 @@ public static class GrantedActivatedAbilities
         return lines;
     }
 
-    private static GrantedAbilityOrigin Origin(string text, ICard from, Permanent bearer, ICard grantedBy, string slot) =>
+    private static GrantedAbilityOrigin Origin(string text, ICard from, Permanent bearer, ICard grantedBy, string slot, Guid? ability = null) =>
         new(AsTheBearer(text, from.Name, bearer.Name), from.Name, from.InstanceId, grantedBy.Name, grantedBy.InstanceId)
         {
-            UseKey = $"{grantedBy.InstanceId}:{(grantedBy as Card)?.Ref.Incarnation}:{from.InstanceId}:{(from as Card)?.Ref.Incarnation}:{slot}",
+            UseKey = new(slot, ObjectOf(grantedBy), ObjectOf(from), ability),
         };
+
+    private static ObjectRef ObjectOf(ICard card) => (card as Card)?.Ref ?? new(card.InstanceId, 0);
 
     /// <summary>CR 201.5 — in a granted ability, the name of the card it came
     /// from means the object that has it.</summary>

@@ -204,7 +204,7 @@ public sealed class TurnFlag
 {
     private readonly Player? _player;
     private readonly Majik.Core.Cards.Card? _card;
-    private readonly string? _key;
+    private readonly Cards.AbilityUseKey? _key;
     private int? _setOn;
 
     public TurnFlag()

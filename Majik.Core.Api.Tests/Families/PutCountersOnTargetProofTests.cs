@@ -114,14 +114,14 @@ public sealed partial class PutCountersOnTargetProofTests(ITestOutputHelper outp
     [
         "Avenging Huntbonder", "Bile-Vial Boggart", "Goblin Assault Team", "Guul Draz Mucklord", "Haazda Vigilante",
         "Lawless Broker", "Picard, Steadfast Captain", "Reputable Merchant", "Seven-Tail Mentor", "Sparring Construct",
-        "Spinal Centipede", "Steadfast Sentry", "Venerable Knight",
+        "Spinal Centipede", "Spitting Dilophosaurus", "Steadfast Sentry", "Venerable Knight",
     ];
 
     // Each card has another printed line no family reads yet.
     private static readonly string[] RefusedTriggers =
     [
         "Anafenza, the Foremost", "Bifur, Melodic Rider", "Casey Jones, Back Alley Brute", "Haliya, Ascendant Cadet",
-        "Hunting Moa", "Jet, Freedom Fighter", "Spitting Dilophosaurus",
+        "Hunting Moa", "Jet, Freedom Fighter",
     ];
 
     private static readonly PutCountersOnTargetFamily Reader = new();

@@ -370,7 +370,8 @@ public sealed class LiveTable
     public async Task RunAsync(
         Func<PromptDto, GameCommand?> alice,
         Func<PromptDto, GameCommand?>? bob = null,
-        int maxTurns = 1)
+        int maxTurns = 1,
+        Func<Player, Majik.Core.Game.IAutoPassPrefsView?>? autoPassPrefs = null)
     {
         using var stop = new CancellationTokenSource();
         var unanswered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -378,7 +379,8 @@ public sealed class LiveTable
 
         try
         {
-            await Facade.StartFullGameAsync(firstPlayerSlot: 0, maxTurns: maxTurns, ct: stop.Token, rng: new GameRandom(Seed));
+            await Facade.StartFullGameAsync(firstPlayerSlot: 0, maxTurns: maxTurns, ct: stop.Token,
+                rng: new GameRandom(Seed), autoPassPrefsProvider: autoPassPrefs);
             var game = Facade.FullGameTask!;
             var finished = await Task.WhenAny(game, unanswered.Task, Task.Delay(HangGuard.Bound, stop.Token));
             if (finished == unanswered.Task)

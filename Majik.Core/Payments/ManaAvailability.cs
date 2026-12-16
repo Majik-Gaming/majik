@@ -25,6 +25,8 @@ internal sealed class ManaAvailability
     private readonly PaymentContext _context;
     private readonly Func<IManaAbility, bool>? _abilities;
     private List<Source>? _sources;
+    private Dictionary<ICard, IReadOnlyList<IManaAbility>>? _raw;
+    private bool _retainRaw;
     private Dictionary<ICard, Source>? _byCard;
     private ManaCounts[][]? _unrestrictedTaps;
 
@@ -64,6 +66,7 @@ internal sealed class ManaAvailability
     internal void Invalidate()
     {
         _sources = null;
+        _raw?.Clear();
         _byCard = null;
         _unrestrictedTaps = null;
     }
@@ -90,17 +93,77 @@ internal sealed class ManaAvailability
             ? source.Outputs(1).Select(ProjectedManaAbility.CountsOf) : [];
     }
 
+    internal void RetainRawAbilities() => _retainRaw = true;
+
+    private IReadOnlyList<IManaAbility> RawAbilities(ICard card)
+    {
+        if (_raw is null) return Payment.AbilitiesOf(card, _context.Layers);
+        if (!_raw.TryGetValue(card, out var abilities))
+            _raw.Add(card, abilities = Payment.AbilitiesOf(card, _context.Layers));
+        return abilities;
+    }
+
+    // CR 605.3a: a priority action must be possible now. Payment can first
+    // activate a feeder, so its projected and sequenced options stay separate.
+    internal bool HasImmediateAbility(ICard card)
+    {
+        try
+        {
+            foreach (var ability in RawAbilities(card))
+                if (AllowsImmediately(card, ability)) return true;
+            return false;
+        }
+        catch (Exception ex)
+        {
+            EngineDiagnostics.ReportOnce(card, "ManaAvailability:priority source", ex,
+                $"The mana abilities of '{card.Name}' could not be read");
+            return false;
+        }
+    }
+
+    internal IReadOnlyList<IManaAbility> ImmediateAbilities(ICard card)
+    {
+        var raw = RawAbilities(card);
+        List<IManaAbility>? filtered = null;
+        for (var i = 0; i < raw.Count; i++)
+        {
+            var ability = raw[i];
+            if (AllowsImmediately(card, ability))
+            {
+                filtered?.Add(ability);
+            }
+            else if (filtered is null)
+            {
+                filtered = new(i);
+                for (var j = 0; j < i; j++) filtered.Add(raw[j]);
+            }
+        }
+        return filtered ?? raw;
+    }
+
+    internal bool AllowsImmediately(ICard card, IManaAbility ability)
+    {
+        try { return Services.ManaAbilityActivator.Allows(ability, _payer); }
+        catch (Exception ex)
+        {
+            EngineDiagnostics.ReportOnce(card, "ManaAvailability:priority", ex,
+                $"A mana ability of '{card.Name}' threw while checking activation");
+            return false;
+        }
+    }
+
     private List<Source> Sources => _sources ??= Read();
 
     private List<Source> Read()
     {
+        if (_retainRaw) _raw ??= new(ReferenceEqualityComparer.Instance);
         var list = new List<Source>();
         foreach (var card in Payment.ManaSources(_payer))
         {
             try
             {
-                var abilities = Payment.AbilitiesOf(card, _context.Layers)
-                    .Where(ManaPaymentResolver.CouldActivateInSequence)
+                var abilities = RawAbilities(card)
+                    .Where(a => ManaPaymentResolver.CouldActivateInSequence(a, _payer))
                     // #4115 — a bot does not count a source that costs its last life.
                     .Where(a => !_payer.DeclinesLastLifeFor(a))
                     .Where(a => _abilities is null || _abilities(a))

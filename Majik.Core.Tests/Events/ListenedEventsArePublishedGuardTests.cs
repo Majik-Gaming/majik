@@ -29,19 +29,28 @@ public sealed class ListenedEventsArePublishedGuardTests
             .Where(f => !InBuildOutput(Path.GetRelativePath(root, f)))
             .Select(f => (File: Path.GetRelativePath(root, f).Replace('\\', '/'), Code: WithoutLineComments(File.ReadAllText(f))))
             .ToList();
+        var all = string.Join("\n", code.Select(c => c.Code));
+        // An event is named "…Event", or is declared as a GameEvent under another
+        // name (AttackerBlockedByCreature, the pair every block trigger listens to).
+        var events = string.Join('|', new[] { @"\w+Event" }.Concat(
+            Regex.Matches(all, @"\bclass\s+(\w+)\s*(?:\([^{};]*?\))?\s*:\s*GameEvent\b").Select(m => m.Groups[1].Value)));
         // A listener names its event as a type argument (EventTriggerCondition<T>,
         // Subscribe<T>) or, in a hand-written ITriggerCondition, by type test
         // (typeof(T), `case T`, `is T`: Smuggler's Copter's attack-or-block).
         var listens = new Regex(
-            @"(?:\b(?:EventTriggerCondition|Subscribe)<\s*|\btypeof\(\s*|\bcase\s+|\bis\s+(?:not\s+)?)(?:[\w.]+\.)?(\w+Event)\b");
+            @"(?:\b(?:EventTriggerCondition|Subscribe)<\s*|\btypeof\(\s*|\bcase\s+|\bis\s+(?:not\s+)?)(?:[\w.]+\.)?(" + events + @")\b");
+        // In the engine a switch arm (`T name =>`) is such a test too. The API's
+        // switch arms describe an event for the client; they do not listen for one.
+        var arm = new Regex(@"\b(" + events + @")\s+\w+\s*=>");
         var listened = code
-            .SelectMany(c => listens.Matches(c.Code).Select(m => (Event: m.Groups[1].Value, c.File)))
+            .SelectMany(c => listens.Matches(c.Code)
+                .Concat(c.File.StartsWith("Majik.Core/", StringComparison.Ordinal) ? arm.Matches(c.Code) : [])
+                .Select(m => (Event: m.Groups[1].Value, c.File)))
             .Where(l => !NotOneEvent.Contains(l.Event, StringComparer.Ordinal))
             // An interface (IReplaceableEvent) is a kind of event, not one.
             .Where(l => !Regex.IsMatch(l.Event, "^I[A-Z]"))
             .GroupBy(l => l.Event, StringComparer.Ordinal)
             .ToDictionary(g => g.Key, g => g.Select(l => l.File).Distinct().OrderBy(f => f, StringComparer.Ordinal).ToList());
-        var all = string.Join("\n", code.Select(c => c.Code));
 
         var neverPublished = listened
             .Where(l => !Regex.IsMatch(all, @"\bnew\s+(?:[\w.]+\.)?" + Regex.Escape(l.Key) + @"\s*[({]"))
@@ -49,7 +58,7 @@ public sealed class ListenedEventsArePublishedGuardTests
             .OrderBy(l => l, StringComparer.Ordinal)
             .ToList();
 
-        listened.Should().ContainKeys("AttackersDeclaredEvent", "BlockersDeclaredEvent", "CreatureBlocksEvent");
+        listened.Should().ContainKeys("AttackersDeclaredEvent", "BlockersDeclaredEvent", "AttackerBlockedByCreature");
         neverPublished.Should().BeEmpty(
             "an event nothing in the engine constructs is never published in a game, so what listens for it never happens: " +
             "publish it from the flow that performs the action, or listen for an event that is published");

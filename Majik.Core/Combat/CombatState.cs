@@ -331,9 +331,14 @@ public sealed class CombatState
     /// <summary>CR 509.3a,c — membership in the most recent declaration, by object identity.</summary>
     internal bool BlockedOrBecameBlockedInDeclaration(ObjectRef creature)
     {
-        var data = _data;
-        return data.DeclaredBlockers.Contains(creature) || data.NewlyBlockedAttackers.Contains(creature);
+        return DeclaredAsBlocker(creature) || BecameBlockedInDeclaration(creature);
     }
+
+    /// <summary>CR 509.3a — a creature of the most recent block declaration, by object identity.</summary>
+    internal bool DeclaredAsBlocker(ObjectRef creature) => _data.DeclaredBlockers.Contains(creature);
+
+    /// <summary>CR 509.3c — an attacker the most recent block declaration made a blocked creature.</summary>
+    internal bool BecameBlockedInDeclaration(ObjectRef creature) => _data.NewlyBlockedAttackers.Contains(creature);
 
     /// <summary>CR 509.1h — <paramref name="creature"/> is an unblocked
     /// creature: it is attacking, blockers have been declared, and none was

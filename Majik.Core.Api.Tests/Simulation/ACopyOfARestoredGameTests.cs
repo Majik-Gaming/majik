@@ -31,7 +31,7 @@ public sealed partial class ACopyOfARestoredGameTests
             var table = LiveTable.Create(
                 new Seat(Hand: ["Monastery Swiftspear"], Battlefield: ["Leyline of the Void", "Mountain"]),
                 new Seat(Battlefield: ["Blood Moon", "Breeding Pool"]),
-                new Seat(Battlefield: ["Laboratory Maniac"]));
+                new Seat(Battlefield: ["Laboratory Maniac", "Bloodsoaked Champion"]));
             return table.Facade;
         }
 

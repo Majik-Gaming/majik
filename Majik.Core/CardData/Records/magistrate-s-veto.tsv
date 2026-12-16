@@ -1,0 +1,4 @@
+card	line	proved by	text
+Magistrate's Veto	hash	cb5343992a02a2d4	
+Magistrate's Veto	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Enchantment
+Magistrate's Veto	1	family:static-combat-restriction(White creatures and blue creatures;block)	White creatures and blue creatures can't block.

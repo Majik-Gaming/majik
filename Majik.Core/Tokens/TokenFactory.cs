@@ -249,7 +249,8 @@ public static class TokenFactory
             Abilities: (token, controller) => numbered
                 .Select(k => (IAbility)new KeywordAbility(k.Keyword, token, controller, arg: k.Value))
                 .Concat(bloodthirst.Select(k => BloodthirstReplacement.Marker(token, controller, k.Value)))
-                .Concat(makeAbilities?.Invoke(token, controller).Where(a => a is not KeywordAbility) ?? []));
+                .Concat(makeAbilities?.Invoke(token, controller).Where(a => a is not KeywordAbility) ?? [])
+                .Concat(snapshot.AddedAbilities(token, controller)));
     }
 
     /// <summary>
@@ -394,6 +395,9 @@ public static class TokenFactory
         // rules name for a face-up copy of a face-down object (Rules 707.2, 708.2a).
         var token = donor ?? BuildToken(spec.Name.Length == 0 ? spec with { Name = "Token" } : spec, controller);
         var otherFace = PrepareCopyFaces(token, copied);
+        // CR 707.9b: the printed build has none of the exceptions' abilities.
+        if (donor is not null)
+            foreach (var ability in copied!.AddedAbilities(token, controller)) token.AddAbility(ability);
         token.IsToken = true;
         token.HasSummoningSickness = true;
         // Rule 111.3: the creation instruction supplies the token's own printed characteristics.

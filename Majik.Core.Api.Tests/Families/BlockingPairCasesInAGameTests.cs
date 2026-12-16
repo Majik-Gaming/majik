@@ -392,40 +392,46 @@ public sealed class BlockingPairCasesInAGameTests
 
     private const int Seed = 6138;
 
-    private static GameFacade Position() => LiveTable.Create(
-        new Seat(Battlefield: ["Steel Leaf Champion"]),
-        new Seat(Battlefield: ["Grizzly Bears", "Hill Giant"])).Facade;
+    private static GameFacade Position(bool staticGroup) => LiveTable.Create(
+        new Seat(Battlefield: staticGroup ? ["Magistrate's Veto", "Hill Giant"] : ["Steel Leaf Champion"]),
+        new Seat(Battlefield: [staticGroup ? "Merfolk of the Pearl Trident" : "Grizzly Bears", "Hill Giant"])).Facade;
 
     private static string Fingerprint(GameFacade game) =>
         StateFingerprint.Of(game.Seats, game.LiveStack, game.Triggers.PendingCount, includeStackIdentity: true);
 
-    [Fact]
-    public async Task AnIllegalPairSubmittedAsACommandIsRefusedByNameAndAReplayRefusesItTheSame()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task AnIllegalPairSubmittedAsACommandIsRefusedAndAReplayRefusesItTheSame(bool staticGroup)
     {
         using var ids = DeterministicIdScope.Push(new DeterministicIdSource(Seed));
-        using var original = Position();
+        using var original = Position(staticGroup);
         var queue = Channel.CreateUnbounded<PromptDto>();
         using var subscription = original.SubscribePrompts(p => queue.Writer.TryWrite(p));
         await original.StartFullGameAsync(firstPlayerSlot: 0, maxTurns: 1, rng: new GameRandom(Seed));
         var attacks = await Until(original, queue.Reader, p => p.AttackOptions is not null);
-        var steel = original.Alice.Zones.Battlefield.GetCards().Single().InstanceId;
-        await Submit(original, attacks, new DeclareAttackersCommand([new(steel, original.Bob.Id)]));
+        var attacker = original.Alice.Zones.Battlefield.GetCards().OfType<Creature>().Single().InstanceId;
+        await Submit(original, attacks, new DeclareAttackersCommand([new(attacker, original.Bob.Id)]));
         var blocks = await Until(original, queue.Reader, p => p.BlockOptions is not null);
-        var bears = original.Bob.Zones.Battlefield.GetCards().Single(c => c.Name == "Grizzly Bears").InstanceId;
+        var refused = original.Bob.Zones.Battlefield.GetCards().Single(c => c.Name != "Hill Giant").InstanceId;
         var giant = original.Bob.Zones.Battlefield.GetCards().Single(c => c.Name == "Hill Giant").InstanceId;
         var saved = JsonSerializer.Deserialize<GameSnapshot>(JsonSerializer.Serialize(original.SaveSnapshot()))!;
 
         var before = Fingerprint(original);
         var refusal = await Assert.ThrowsAsync<InvalidOperationException>(() =>
-            Submit(original, blocks, new DeclareBlockersCommand([new(bears, steel)])));
-        Assert.Contains("Steel Leaf Champion can't be blocked by a creature that has power 2 or less", refusal.Message);
-        Assert.Single(System.Text.RegularExpressions.Regex.Matches(refusal.Message, @"\(CR 509\.1b\)"));
+            Submit(original, blocks, new DeclareBlockersCommand([new(refused, attacker)])));
+        if (!staticGroup)
+        {
+            Assert.Contains("Steel Leaf Champion can't be blocked by a creature that has power 2 or less", refusal.Message);
+            Assert.Single(System.Text.RegularExpressions.Regex.Matches(refusal.Message, @"\(CR 509\.1b\)"));
+        }
         Assert.Equal(before, Fingerprint(original));
+        Assert.Equal(saved.Log.Count, original.SaveSnapshot().Log.Count);
         Assert.Null(original.Game.Combat!.BlockingCreatures().FirstOrDefault());
 
         using var replayIds = DeterministicIdScope.Push(new DeterministicIdSource(Seed));
         var replayQueue = Channel.CreateUnbounded<PromptDto>();
-        using var replay = await GameFacade.FromSnapshot(saved, Position,
+        using var replay = await GameFacade.FromSnapshot(saved, () => Position(staticGroup),
             onFacadeCreated: f => f.SubscribePrompts(p => replayQueue.Writer.TryWrite(p))).WaitAsync(HangGuard.Bound);
         PromptDto replayBlocks;
         do
@@ -433,12 +439,12 @@ public sealed class BlockingPairCasesInAGameTests
             replayBlocks = await replayQueue.Reader.ReadAsync().AsTask().WaitAsync(HangGuard.Bound);
         } while (replayBlocks.BlockOptions is null);
         var replayRefusal = await Assert.ThrowsAsync<InvalidOperationException>(() =>
-            Submit(replay, replayBlocks, new DeclareBlockersCommand([new(bears, steel)])));
+            Submit(replay, replayBlocks, new DeclareBlockersCommand([new(refused, attacker)])));
         Assert.Equal(refusal.Message, replayRefusal.Message);
         Assert.Equal(Fingerprint(original), Fingerprint(replay));
 
-        await Submit(original, blocks, new DeclareBlockersCommand([new(giant, steel)]));
-        await Submit(replay, replayBlocks, new DeclareBlockersCommand([new(giant, steel)]));
+        await Submit(original, blocks, new DeclareBlockersCommand([new(giant, attacker)]));
+        await Submit(replay, replayBlocks, new DeclareBlockersCommand([new(giant, attacker)]));
         Assert.Equal(Fingerprint(original), Fingerprint(replay));
     }
 

@@ -244,7 +244,7 @@ internal struct TriggerBinder(
     {
         var binder = this;
         var complete = true;
-        spell.CopyTargetsInto(copy, Remap, target => new Target(target.Id, target.TargetType,
+        spell.CopyTargetsInto(copy, (raw, _) => Remap(raw), target => new Target(target.Id, target.TargetType,
             target is Target { TargetObject: { } raw } ? Remap(raw) : Missing(null)));
         return complete;
 
