@@ -579,6 +579,7 @@ public sealed class CombatKeywordLinesInAGameTests
     internal static TestGame NewGame(Variant v = Variant.Plain)
     {
         var game = Table.New(v, Library);
+        OtherLines.DeclineUnscriptedFabricate(game);
         if (v == Variant.ThreeSeats)
         {
             game.Place(game.Bob, "Mountain");

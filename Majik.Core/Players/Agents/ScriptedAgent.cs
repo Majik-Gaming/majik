@@ -34,6 +34,9 @@ public sealed class ScriptedAgent : IPlayerAgent
     /// </summary>
     public Func<TargetRequest, IReadOnlyList<object>>? OtherTargets { get; set; }
 
+    /// <summary>Fallback for an optional action with no queued answer. Null keeps the question strict.</summary>
+    internal Func<bool?>? OtherOptionalAnswer { get; set; }
+
     private readonly Queue<PriorityAction> _priorityActions = new();
     private readonly Queue<MulliganDecision> _mulligans = new();
     private readonly Queue<IReadOnlyList<object>> _targets = new();
@@ -414,9 +417,14 @@ public sealed class ScriptedAgent : IPlayerAgent
 
     public Task<bool> ChooseYesNoAsync(
         string question, BotIntent intent, CancellationToken ct = default)
+        => Task.FromResult(AnswerYesNo(question));
+
+    private bool AnswerYesNo(string question, Func<bool?>? fallback = null)
     {
         YesNoAsked.Add(question);
-        return Task.FromResult(Pop(_yesNoAnswers, $"yes/no ({question})"));
+        return _yesNoAnswers.Count == 0 && fallback?.Invoke() is { } answer
+            ? answer
+            : Pop(_yesNoAnswers, $"yes/no ({question})");
     }
 
     /// <summary>
@@ -580,7 +588,7 @@ public sealed class ScriptedAgent : IPlayerAgent
         BaselineAnswers.ChooseYesNoAsync(this, ctx, question, sourceCardName, ct);
 
     public Task<bool> ChooseOptionalAsync(string question, BotIntent intent, string? sourceCardName, CancellationToken ct = default) =>
-        BaselineAnswers.ChooseOptionalAsync(this, question, intent, sourceCardName, ct);
+        Task.FromResult(AnswerYesNo(question, OtherOptionalAnswer));
 
     public Task<bool> ChooseToPayAsync(GameContext? ctx, PaymentOffer offer, CancellationToken ct = default) =>
         BaselineAnswers.ChooseToPayAsync(this, ctx, offer, ct);

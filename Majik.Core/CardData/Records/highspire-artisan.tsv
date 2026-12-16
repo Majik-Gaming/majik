@@ -1,0 +1,5 @@
+card	line	proved by	text
+Highspire Artisan	hash	cae848dfa8e5de92	
+Highspire Artisan	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Creature — Elf Artificer 0/3
+Highspire Artisan	1	family:combat-keyword(reach)	Reach
+Highspire Artisan	2	family:fabricate(1)	Fabricate 1

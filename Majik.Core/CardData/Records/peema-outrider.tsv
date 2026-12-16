@@ -1,0 +1,5 @@
+card	line	proved by	text
+Peema Outrider	hash	f8ea09ea681b4b25	
+Peema Outrider	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G}{G} Creature — Elf Artificer 3/3
+Peema Outrider	1	family:combat-keyword(trample)	Trample
+Peema Outrider	2	family:fabricate(1)	Fabricate 1

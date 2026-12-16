@@ -1,0 +1,5 @@
+card	line	proved by	text
+Iron League Steed	hash	842a7ee79ed23480	
+Iron League Steed	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4} Artifact Creature — Construct 2/2
+Iron League Steed	1	family:combat-keyword(haste)	Haste
+Iron League Steed	2	family:fabricate(1)	Fabricate 1

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Propeller Pioneer	hash	68f7efda755e66fc	
+Propeller Pioneer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Creature — Human Artificer 2/1
+Propeller Pioneer	1	family:combat-keyword(flying)	Flying
+Propeller Pioneer	2	family:fabricate(1)	Fabricate 1
