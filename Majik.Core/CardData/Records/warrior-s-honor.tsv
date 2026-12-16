@@ -1,0 +1,4 @@
+card	line	proved by	text
+Warrior's Honor	hash	34237afa65cb3cd0	
+Warrior's Honor	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Instant
+Warrior's Honor	1	family:pump-until-end-of-turn(spell-team;1;1)	Creatures you control get +1/+1 until end of turn.

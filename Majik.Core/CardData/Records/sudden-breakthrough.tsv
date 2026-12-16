@@ -1,0 +1,5 @@
+card	line	proved by	text
+Sudden Breakthrough	hash	e20a2ff0e40ba720	
+Sudden Breakthrough	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Instant
+Sudden Breakthrough	1	family:pump-until-end-of-turn(spell-first-strike;2;0;First strike)	Target creature gets +2/+0 and gains first strike until end of turn.
+Sudden Breakthrough	2	family:treasure(you;1)	Create a Treasure token.

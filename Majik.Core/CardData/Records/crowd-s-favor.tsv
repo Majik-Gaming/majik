@@ -1,0 +1,5 @@
+card	line	proved by	text
+Crowd's Favor	hash	01333fc6aa9482c6	
+Crowd's Favor	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{R} Instant
+Crowd's Favor	1	family:convoke(convoke)	Convoke
+Crowd's Favor	2	family:pump-until-end-of-turn(spell-first-strike;1;0;First strike)	Target creature gets +1/+0 and gains first strike until end of turn.

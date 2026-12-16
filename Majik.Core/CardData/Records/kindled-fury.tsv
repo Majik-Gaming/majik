@@ -1,0 +1,4 @@
+card	line	proved by	text
+Kindled Fury	hash	99766c4a2e16fa73	
+Kindled Fury	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{R} Instant
+Kindled Fury	1	family:pump-until-end-of-turn(spell-first-strike;1;0;First strike)	Target creature gets +1/+0 and gains first strike until end of turn.

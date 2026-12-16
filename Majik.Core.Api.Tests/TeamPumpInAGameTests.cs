@@ -185,7 +185,14 @@ public sealed class TeamPumpInAGameTests
         game.AddMana(game.Alice, mana);
         Assert.True(await game.CastAsync(game.Alice, card));
         var spell = Assert.IsType<Spell>(game.Services.Stack.Top);
-        Assert.Equal(ScryfallCardFactory.SpellDefinitionSource.Template, spell.Program?.Origin.Route);
+        Assert.NotNull(spell.Program);
+        if (name == "On the Job")
+            Assert.Equal(ScryfallCardFactory.SpellDefinitionSource.Template, spell.Program.Origin.Route);
+        else
+        {
+            Assert.NotNull(card.Definition);
+            Assert.Same(card.Definition.Faces[0], spell.Program.Origin.Face);
+        }
         return spell;
     }
 }

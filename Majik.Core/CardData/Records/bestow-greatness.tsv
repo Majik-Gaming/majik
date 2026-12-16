@@ -1,0 +1,4 @@
+card	line	proved by	text
+Bestow Greatness	hash	499ee3bedf1f6f71	
+Bestow Greatness	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Instant
+Bestow Greatness	1	family:pump-until-end-of-turn(spell-trample;4;4;Trample)	Target creature gets +4/+4 and gains trample until end of turn.

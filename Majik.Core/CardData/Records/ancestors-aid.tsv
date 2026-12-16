@@ -1,0 +1,5 @@
+card	line	proved by	text
+Ancestors' Aid	hash	8ebf7f4b16c48bbb	
+Ancestors' Aid	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Instant
+Ancestors' Aid	1	family:pump-until-end-of-turn(spell-first-strike;2;0;First strike)	Target creature gets +2/+0 and gains first strike until end of turn.
+Ancestors' Aid	2	family:treasure(you;1)	Create a Treasure token.
