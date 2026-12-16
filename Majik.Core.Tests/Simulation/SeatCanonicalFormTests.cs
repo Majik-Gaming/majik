@@ -24,12 +24,13 @@ namespace Majik.Core.Tests.Simulation;
 /// <summary>#6031, step 2 — a copy of a game that takes its own identities: <see cref="SeatCanonicalForm"/>.
 /// What the game called anything is left in none of it, what was one stays one, and it plays on as the game
 /// would.</summary>
+[Trait("NotAGuard", "reads the fields of copies of set positions to compare them; scans no type and no source")]
 public sealed class SeatCanonicalFormTests
 {
     public static TheoryData<string> Positions => new()
     {
         "board", "waiting storm", "stacked storm", "departed storm", "waiting ward", "stacked ward",
-        "two entries of one ability", "paid object",
+        "two entries of one ability", "paid object", "returned target", "first draw", "face down",
     };
 
     [Theory]
@@ -342,6 +343,66 @@ public sealed class SeatCanonicalFormTests
         bears.InstanceId.Should().Be(id);
     }
 
+    // What an object's triggered abilities are told apart by counts every one made before (the game's history).
+    [Fact]
+    public async Task ReplaySlotsAreNumberedFromTheCopysOwn()
+    {
+        using var live = new TestGame();
+        var terror = (Card)live.Place(live.Bob, "Tolarian Terror");
+        // As on a card whose text made five abilities before this one.
+        for (var i = 0; i < 5; i++) terror.NextReplayTriggerSlot();
+        terror.Abilities.OfType<TriggeredAbility>().Single().RenumberReplaySlot(5);
+        var shock = (Card)live.Place(live.Alice, "Shock", ZoneType.Hand);
+        live.SetTurn(live.Alice);
+        live.AddMana(live.Alice, "R");
+        (await live.CastAsync(live.Alice, shock, terror)).Should().BeTrue();
+        var (game, state) = Copy(live);
+        var firing = (TriggeredAbility)game.Services.Triggers.WaitingOrDelayed.Single();
+        firing.ReplayTriggerSlot.Should().BeGreaterThanOrEqualTo(5);
+
+        SeatCanonicalForm.Apply(game);
+
+        firing.ReplayTriggerSlot.Should().Be(0);
+        state.CopyOf(terror).NextReplayTriggerSlot().Should().Be(1);
+    }
+
+    // CR 603.10a — last known information keeps the order the objects left in, under the new names.
+    [Fact]
+    public void DepartedObjectsKeepTheOrderTheyLeftIn()
+    {
+        using var live = new TestGame();
+        var left = new[] { "Walking Corpse", "Grizzly Bears", "Llanowar Elves", "Soul Warden" }
+            .Select(name => (Card)live.Place(live.Alice, name)).ToArray();
+        foreach (var card in left) live.Services.Zones.MoveCard(card, ZoneType.Battlefield, ZoneType.Graveyard);
+        var (game, _) = Copy(live);
+        var before = game.Memory.DepartedNames()!.ToArray();
+
+        var names = SeatCanonicalForm.Apply(game);
+
+        var after = game.Memory.DepartedNames()!.ToArray();
+        after.Select(one => one.Value.ToString()).Should().Equal(before.Select(one => one.Value.ToString()));
+        after.Select(one => one.Key.CardId).Should().Equal(before.Select(one => names[one.Key.CardId]));
+    }
+
+    // What a copy could not carry is reported by the ids of the copy, which are renamed with it.
+    [Fact]
+    public async Task WhatAnIncompleteCopyReports_IsRenamedToo()
+    {
+        using var live = await Position("two entries of one ability");
+        var ward = (TriggeredAbility)live.Services.Triggers.WaitingOrDelayed.Single();
+        using (live.Game.EnterScope())
+            ward.RestoreFiring(ward.Firing with { TargetingEntry = live.Services.Stack.Top });
+        var (game, _) = GameBuilder.BuildCopy(live.Players, live.Services.Stack, live.Services.TurnState,
+            live.Services.Cards);
+        var issues = game.Services.Triggers.CopyIssues;
+        issues.Should().NotBeEmpty();
+
+        var names = SeatCanonicalForm.Apply(game);
+
+        game.Services.Triggers.CopyIssues.Select(issue => issue.FiringId)
+            .Should().Equal(issues.Select(issue => names[issue.FiringId]));
+    }
+
     [Fact]
     public void TheReadoutReadsAnArrayOfTheEnginesOwnTypes()
     {
@@ -417,6 +478,30 @@ public sealed class SeatCanonicalFormTests
                         TargetingEntry = new StackEntry(shared, live.Services.Stack.TopEntryId!.Value),
                     });
                     live.Services.Triggers.EnqueuePending(ward);
+                }
+
+                break;
+            case "returned target":
+                var returns = (Card)live.Place(live.Carol, "Llanowar Elves");
+                var early = (Card)live.Place(live.Alice, "Shock", ZoneType.Hand);
+                live.AddMana(live.Alice, "R");
+                (await live.CastAsync(live.Alice, early, returns)).Should().BeTrue();
+                // CR 400.7 — the same card, another object: the spell no longer has its target.
+                live.Services.Zones.MoveCard(returns, ZoneType.Battlefield, ZoneType.Exile);
+                live.Services.Zones.MoveCard(returns, ZoneType.Exile, ZoneType.Battlefield);
+                break;
+            case "first draw":
+                live.Place(live.Alice, "Orcish Bowmasters");
+                live.SetTurn(live.Bob);
+                await live.BeginStepAsync(StepStateType.Draw);
+                break;
+            case "face down":
+                var hidden = (Permanent)live.Place(live.Bob, "Grizzly Bears");
+                var exiled = (Card)live.Place(live.Carol, "Soul Warden", ZoneType.Exile);
+                using (live.Game.EnterScope())
+                {
+                    hidden.MarkFaceDown();
+                    exiled.MarkExiledFaceDown([live.Carol]);
                 }
 
                 break;
