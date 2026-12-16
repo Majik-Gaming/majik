@@ -139,7 +139,6 @@ that stay in C#, with the reason:
 
 | List | Why it stays |
 | --- | --- |
-| `MutableFieldTripwireTests.Known` | Classifies engine fields by type: engine pull requests that add state edit it, and each entry is a design note reviewed with the field. |
 | `BannedApiBaselineTests` | No list of its own: the counts are in the generated, row-merged `BannedApiBaseline.tsv`; its rows are test data. |
 | `CharacteristicsInAGameTests.CoverageCannotSeeTheEffect` | No entry has left it since 2026-12-01, so it is under the threshold; it moves to a data file if that changes. |
 | The `NotYet` dictionaries of the line families (`Families/`) | One small dictionary for each family, each with fewer than two removals in the surveyed week, so two pull requests rarely meet in one. |

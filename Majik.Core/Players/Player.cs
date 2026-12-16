@@ -1,5 +1,6 @@
 using Majik.Core.Effects;
 using Majik.Core.Events;
+using Majik.Core.Simulation;
 using Majik.Core.ValueObjects;
 using Majik.Core.Zones;
 
@@ -599,6 +600,7 @@ public class Player
     /// Used by static "players can't gain life" effects (Roiling Vortex /
     /// Sulfuric Vortex / Leyline of Punishment).
     /// </summary>
+    [field: NotCopied(CopyRule.ItsOwn, "The copied game supplies its own replacement bus (CR 614).")]
     public ReplacementBus? Replacements { get; private set; }
 
     /// <summary>Attach a replacement bus so subsequent life-change
@@ -618,6 +620,7 @@ public class Player
     /// captured when the card was built. Null outside a game.
     /// Not copied by <see cref="CloneEmpty"/>: the sandbox attaches its own.
     /// </summary>
+    [field: NotCopied(CopyRule.ItsOwn, "BuildCopy seats the player in its own game (#4513).")]
     public Majik.Core.Game.Game? Game { get; private set; }
 
     /// <summary>The deck this player was dealt, the one thing they know of
@@ -633,12 +636,14 @@ public class Player
 
     internal int? LastSpeedTriggerTurn { get; set; }
 
+    [NotCopied(CopyRule.Transient, "Only used before the player is seated in a game (#4576).")]
     private Cards.LastKnownStore? _detachedMemory;
 
     /// <summary>CR 608.2h — the last known information of this player's cards:
     /// the game's, or the player's own for one seated in no game.</summary>
     internal Cards.LastKnownStore Memory => Game?.Memory ?? (_detachedMemory ??= new Cards.LastKnownStore());
 
+    [NotCopied(CopyRule.Transient, "Only used before the player is seated in a game (#4577).")]
     private Cards.ExileLinks? _detachedExileLinks;
 
     /// <summary>CR 607.2a — what objects of this player's cards have exiled:
@@ -658,11 +663,13 @@ public class Player
     /// <summary>#4441 — a simulated copy's casting restrictions
     /// (<see cref="Simulation.GameStateCloner"/>): its run installs them and a
     /// copy of it starts from them. Null in a live game.</summary>
+    [field: NotCopied(CopyRule.ItsOwn, "The cloner installs the copy's own casting restrictions (#4441).")]
     internal Rules.CastingRestrictions.Store? SimCastingRestrictions { get; set; }
 
     // ── CR 702.131 — Ascend / city's blessing ───────────────────────────────
 
     private bool _hasCitysBlessing;
+    [NotCopied(CopyRule.LiveOnly, "Live city's blessing subscribers belong to the original game (CR 702.131).")]
     private IEventBus? _citysBlessingBus;
 
     /// <summary>The game's event bus attached by <see cref="AttachEventBus"/>,

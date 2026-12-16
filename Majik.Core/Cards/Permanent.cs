@@ -3,6 +3,7 @@ using Majik.Core.Counters;
 using Majik.Core.Cards.Types;
 using Majik.Core.Game;
 using Majik.Core.Players;
+using Majik.Core.Simulation;
 using Majik.Core.ValueObjects;
 using Majik.Core.Zones;
 
@@ -57,6 +58,7 @@ public class Permanent : Card
     /// <see cref="GetEffectiveColors"/> on any permanent) consult it (CR
     /// 613). When null, printed/static values are returned.
     /// </summary>
+    [field: NotCopied(CopyRule.ItsOwn, "The copied battlefield uses its game's layer service (CR 613).")]
     public Majik.Core.Effects.ContinuousEffectsService? ActiveEffects { get; set; }
 
     /// <summary>
@@ -209,6 +211,7 @@ public class Permanent : Card
 
     /// <summary>Optional Saga-card tracker. SBA 704.5r consults this.
     /// Set via <see cref="AttachSagaState"/>.</summary>
+    [field: NotCopied(CopyRule.Remade, "The tracker is rebuilt from chapters and lore counters (CR 714.2–3).", ReadBy = nameof(SagaState))]
     public Majik.Core.CardData.Sagas.SagaState? SagaState
     {
         get => !IsFaceDown && CurrentTypes.HasSubtype(this, CardSubtype.Saga) ? field ?? new(this) : null;
@@ -540,10 +543,7 @@ public class Permanent : Card
     /// <summary>
     /// Simulation copy constructor. Chains to <see cref="Card(Card)"/> for the
     /// base state, then copies Permanent-level runtime state.
-    /// Tap state, counters, summoning sickness, and attachment links are copied
-    /// here as shallow scalars. <see cref="ActiveEffects"/> is intentionally
-    /// left null — the cloned game does not wire up the layer service
-    /// (simulation reads base characteristics directly).
+    /// The cloned battlefield supplies its own layer service and attachment links.
     /// </summary>
     protected Permanent(Permanent src) : base(src)
     {
@@ -556,13 +556,13 @@ public class Permanent : Card
         // setter there writes the face's loyalty; the source's stands.
         State.LoyaltyBody = src.State.LoyaltyBody;
         _hasBeenOnTheBattlefield = src._hasBeenOnTheBattlefield;
+        // CR 701.58a, 708.2: preserve which abilities belong to the face-down object.
+        _faceDownIntrinsicAbilities.UnionWith(src._faceDownIntrinsicAbilities);
         AdditionalLandPlaysGranted = src.AdditionalLandPlaysGranted;
         IsToken = src.IsToken;
         TokenDefinition = src.TokenDefinition; // immutable record
-        // ActiveEffects: left null — cloned game does not wire up the layer service.
         ClassState = src.ClassState; // CR 716.2b: shared until RebindBehaviour gives the copy its own.
-        // SagaState: a complex attached tracker — skipped for sim v1.
-        // AttachedTo / Attachments: re-linked in a later pass (Task 5).
+        // SagaState is rebuilt on read from the copy's chapters and counters (CR 714.2–3).
     }
 
     /// <summary>
@@ -769,6 +769,7 @@ public class Permanent : Card
     internal readonly record struct Departure(
         (int? Power, int? Toughness) Body, Effects.CopyEffects.Snapshot Copiable, ObjectNames Names);
 
+    [NotCopied(CopyRule.Transient, "Only held during a simultaneous move (#5293).")]
     private Departure? _heldAsItLeaves;
 
     private Departure ReadDeparture() =>

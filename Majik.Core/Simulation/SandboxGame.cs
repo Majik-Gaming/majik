@@ -48,14 +48,6 @@ namespace Majik.Core.Simulation;
 ///       inspection only (#5533, #6048).
 ///     </description>
 ///   </item>
-///   <item>
-///     <description>
-///       <b>Several state groups are not cloned</b> (see
-///       <c>MutableFieldTripwireTests</c> SKIPPED-DEFER allow-list):
-///       MDFC back-face state, face-down intrinsic abilities, battle/saga/class
-///       state, and player Replacements.
-///     </description>
-///   </item>
 /// </list>
 /// </remarks>
 public sealed class SandboxGame
