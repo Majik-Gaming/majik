@@ -534,22 +534,6 @@ public sealed class FrameTriggersInAForkTests
         agents.BySeat.Values.Sum(agent => agent.TargetRequestsSeen.Count).Should().Be(0);
     }
 
-    [Fact] // No ghost: a target of a seat the copy lacks ends the attempt, and is said.
-    public async Task ATargetOfASeatTheCopyLacks_IsReported_AndNeverReadFromTheLiveGame()
-    {
-        using var live = Game();
-        var victim = (Permanent)live.Place(live.Carol, "Grizzly Bears");
-        live.Script(live.Alice).QueueTargets([victim]);
-        live.Enter(live.Alice, TargetedBearer(live.Alice));
-        await StackAsync(live);
-
-        var (copy, state) = GameBuilder.BuildCopy([live.Alice, live.Bob], live.Services.Stack);
-        copy.Services.Stack.Count.Should().Be(0);
-        var issue = state.StackCopyIssues.Should().ContainSingle().Which;
-        (issue.Kind, issue.Reasons).Should().Be((StackCopyKind.Trigger, StackCopyReason.UnmappedOperand));
-        state.IsComplete.Should().BeFalse();
-    }
-
     [Theory] // The frame is the program, nothing more: a prompt or limit another builder added is not invented in the copy.
     [InlineData(false)]
     [InlineData(true)]
@@ -615,6 +599,7 @@ public sealed class FrameTriggersInAForkTests
     [InlineData("empty required slot")]
     [InlineData("too many")]
     [InlineData("stack")]
+    [InlineData("foreign card")]
     public void AStackedFrame_ReportsTargetsItCannotCarry(string choice)
     {
         using var live = Game();
@@ -624,12 +609,14 @@ public sealed class FrameTriggersInAForkTests
         if (choice == "empty required slot") ability.SetChosenTargets([[]]);
         if (choice == "too many") ability.SetChosenTargets([[card, live.Place(live.Bob, "Grizzly Bears")]]);
         if (choice == "stack") ability.SetChosenTargets([[new Majik.Core.Stack.StackEntry(ability, Guid.NewGuid())]]);
+        if (choice == "foreign card")
+            ability.SetChosenTargets([[new Creature("Visitor", "", 2, 2) { Owner = live.Carol.CloneEmpty() }]]);
         live.Services.Stack.Push(ability);
         foreach (var supplied in new[] { false, true })
         {
             var copy = Copy(live.Game, supplied);
             copy.State.StackCopyIssues.Should().ContainSingle().Which.Reasons.Should().Be(
-                choice == "stack" ? StackCopyReason.UnmappedOperand : StackCopyReason.UnsupportedTrigger);
+                choice is "stack" or "foreign card" ? StackCopyReason.UnmappedOperand : StackCopyReason.UnsupportedTrigger);
             copy.Game.Services.Stack.Count.Should().Be(0);
         }
     }
@@ -649,8 +636,10 @@ public sealed class FrameTriggersInAForkTests
         carried.ChosenTargets[0].Should().BeEmpty();
         carried.ChosenTargets[1][0].Should().BeSameAs(copy.State.PlayerFor(live.Carol));
         carried.ChosenTargets[1][1].Should().BeSameAs(copy.State.PlayerFor(live.Bob));
-        var (_, partial) = GameBuilder.BuildCopy([live.Alice, live.Bob], live.Services.Stack);
-        partial.StackCopyIssues.Should().ContainSingle().Which.Reasons.Should().Be(StackCopyReason.UnmappedOperand);
+        // Same id as Carol, but the player belongs to the first copy.
+        ability.SetChosenTargets([[], [copy.State.PlayerFor(live.Carol), live.Bob]]);
+        Copy(live.Game, supplied: true).State.StackCopyIssues.Should().ContainSingle().Which.Reasons
+            .Should().Be(StackCopyReason.UnmappedOperand);
         ability.SetChosenTargets([[card], [live.Alice]]);
         carried.ChosenTargets[0].Should().BeEmpty();
         carried.ChosenTargets[1].Should().HaveCount(2);
@@ -673,7 +662,7 @@ public sealed class FrameTriggersInAForkTests
         first.ChosenTargets.Single().Single().Should().BeSameAs(victim);
         live.Services.Stack.Remove(first).Should().BeTrue();
         await Evaluate(live, new CreatureAttacksEvent(card, live.Bob));
-        var (copy, state) = GameBuilder.BuildCopy([live.Alice, live.Bob], live.Services.Stack);
+        var (copy, state) = GameBuilder.BuildCopy(live.Players, live.Services.Stack);
         state.IsComplete.Should().BeTrue("the next firing has yet to choose a target");
         ((TriggeredAbility)copy.Services.Triggers.WaitingOrDelayed.Single()).ChosenTargets.Should().BeEmpty();
     }
