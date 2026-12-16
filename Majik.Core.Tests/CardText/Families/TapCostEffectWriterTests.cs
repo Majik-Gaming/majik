@@ -37,6 +37,23 @@ public sealed class TapCostEffectWriterTests
         Grammar.Engine.Start().Render(NodeKind.Cost, cost).Should().Be(line);
     }
 
+    /// <summary>CR 601.2h: a permanent tapped by its own {T} is not also the permanent the noun names.</summary>
+    [Fact]
+    public void ASourceTappedByItsOwnSymbolIsNotTheOtherPermanent()
+    {
+        using var game = new TestGame();
+        var elves = (Permanent)game.Place(game.Alice, "Llanowar Elves");
+        elves.ClearSummoningSickness();
+        var frame = Grammar.Engine.ReadLine<ActivatedAbilityDef>(
+            "{T}, Tap an untapped creature you control: This creature gets +1/+1 until end of turn.",
+            EmbeddedCardRepository.Shared.GetByName("Llanowar Elves")!, out _);
+        var tap = frame!.Bind(elves, game.Alice).Costs.Single(cost => cost is ITapChoiceCost);
+
+        tap.CanPay(game.Alice).Should().BeFalse("the only creature is the source, which its {T} taps");
+        game.Place(game.Alice, "Grizzly Bears");
+        tap.CanPay(game.Alice).Should().BeTrue();
+    }
+
     [Theory]
     [InlineData("Tap an untapped creatures you control")]
     [InlineData("Tap two untapped creature you control")]
