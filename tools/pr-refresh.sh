@@ -1036,6 +1036,17 @@ valid_branch() {
     [[ -n $1 && $1 != -* ]] && ! protected_branch "$1" && git check-ref-format "refs/heads/$1" 2>/dev/null
 }
 
+# The watcher supplies the repository from its GitHub read. Check the effective
+# fetch and push URLs (including Git rewrites). A watched push uses this named
+# remote, with the hook checking the actual URL again.
+verify_job_origin() {
+    [[ -n ${PR_REFRESH_EXPECT_ORIGIN:-} ]] || return 0
+    local expected="https://github.com/${PR_REFRESH_EXPECT_ORIGIN,,}"
+    JOB_PUSH_URL=$(git -C "$ROOT" remote get-url --push --all origin) || return 1
+    [[ ${URL,,} == "$expected" || ${URL,,} == "$expected.git" ]] &&
+        [[ ${JOB_PUSH_URL,,} == "$expected" || ${JOB_PUSH_URL,,} == "$expected.git" ]]
+}
+
 # A killed prepare leaves a job-specific worktree and fetch ref that discard can find.
 remove_job_worktree() {
     git -C "$ROOT" worktree remove --force "$1/wt" >>"$LOG" 2>&1 || [[ ! -e $1/wt/.git ]]
@@ -1106,6 +1117,10 @@ read_result() {
 push_guard() {
     cat >"$1/pre-push" <<'HOOK'
 #!/bin/sh
+if [ -n "$PR_REFRESH_GUARD_URL" ] && [ "$2" != "$PR_REFRESH_GUARD_URL" ]; then
+    echo "pr-refresh: guarded push found an unexpected ref or head" >&2
+    exit 1
+fi
 count=0
 while read -r local_ref local_oid remote_ref remote_oid; do
     count=$((count + 1))
@@ -1130,6 +1145,7 @@ guarded_push() {
     GUARD_DIR=$(mktemp -d "${5:-${TMPDIR:-/tmp}}/pr-refresh-guard.XXXXXX") || return 1
     push_guard "$GUARD_DIR" || { rm -rf "$GUARD_DIR"; GUARD_DIR=''; return 1; }
     env LC_ALL=C "PR_REFRESH_GUARD_BRANCH=$2" "PR_REFRESH_GUARD_OLD=$4" "PR_REFRESH_GUARD_NEW=$3" \
+        "PR_REFRESH_GUARD_URL=${JOB_PUSH_URL:-}" \
         "GIT_CONFIG_COUNT=$((n + 1))" "GIT_CONFIG_KEY_$n=core.hooksPath" "GIT_CONFIG_VALUE_$n=$GUARD_DIR" \
         git -C "$1" -c push.followTags=false push --porcelain "$URL" "$3:refs/heads/$2" >>"$LOG" 2>&1 || status=$?
     rm -rf "$GUARD_DIR"
@@ -1607,6 +1623,7 @@ main() {
     (( !jobs && !merge_only || !RERUN_FLAKY )) || usage
     (( !merge_only )) || [[ $REGEN != force ]] || usage
     if ((jobs)); then
+        JOB_PUSH_URL=''
         # A job's arguments are used as given. Only prepare chooses regeneration scope.
         [[ $DRY_RUN == 0 && ( $REGEN == on || $prepare == 1 && $REGEN == off ) ]] || usage
         ((${#targets[@]} == (prepare * 5 + publish * 4 + discard) || publish && ${#targets[@]} == 5)) || usage
@@ -1642,6 +1659,12 @@ main() {
     if ((jobs)); then
         LOG=$logs/job-${targets[0]//[^A-Za-z0-9._-]/_}-$(date +%Y%m%d-%H%M%S)-$$.log
         : >"$LOG"
+        if ((prepare || publish)) && ! verify_job_origin; then
+            ID=${targets[1]}
+            report SKIPPED "(origin does not match the repository of the pull request)"
+            exit 1
+        fi
+        [[ -z $JOB_PUSH_URL ]] || URL=origin
         if ((prepare)); then prepare_job "${targets[@]}"
         elif ((publish)); then publish_job "${targets[@]}"
         else discard_job "${targets[0]}"

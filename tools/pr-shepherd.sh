@@ -330,6 +330,8 @@ QUIET_AFTER=45       # minutes without a commit or comment before an agent's pul
 REVIEW_QUIET=120     # minutes before the pull request of a started review wakes (the observed reviews take 40 to 100)
 DRAFT_QUIET=180      # seconds a draft's head stays as it is before the watcher refreshes it
 DRAFT_TRIES=3        # prepares (or publishes) of one head and main before its builder is told
+DRAFT_TIMEOUT=${SHEPHERD_DRAFT_TIMEOUT:-2700} # wall-clock seconds, including builds and slot waits
+DRAFT_PUBLISH_TIMEOUT=120 # a stalled Git transport must release the writer
 RESUME_MAX_AGE=3600  # the answer of a killed loop's refresh older than this is not acted on
 NEEDS_LABEL=needs-agent
 HOLD_LABEL=hold   # a person's or agent's: only removed after enqueue
@@ -535,12 +537,12 @@ await() {
 
 # A child whose parent dies before recording its PID never starts work.
 run_recorded() {
-    local marker=$1 recorded child=$BASHPID
+    local marker=$1 recorded child=$BASHPID latest=$((SECONDS + 10))
     shift
     while :; do
         recorded=$(tail -1 "$marker" 2>/dev/null)
         [[ ${recorded%$'\r'} != "$child" ]] || break
-        kill -0 "$$" 2>/dev/null || return 1
+        ((SECONDS < latest)) && kill -0 "$$" 2>/dev/null || return 1
         sleep 0.1
     done
     exec "$@"
@@ -573,7 +575,7 @@ stop_loop() {
         for marker in "$DIR"/refreshing/* "$DIR"/drafting/*; do
             [[ -f $marker ]] || continue
             child=$(tail -1 "$marker")
-            while alive "${child%$'\r'}" pr-shepherd || alive "${child%$'\r'}" "${REFRESH##*/}"; do sleep 1; done
+            while draft_child_alive "${child%$'\r'}"; do sleep 1; done
         done
         say "no loop is running on $DIR"
         return 0
@@ -1996,6 +1998,35 @@ draft_marker() {
 
 draft_child_alive() { alive "$1" pr-shepherd || alive "$1" "${REFRESH##*/}"; }
 
+# Record the supervisor before it starts Git or a build. A restart can see it
+# even if the original loop died waiting for a push.
+draft_launch() {
+    local operation=$1 pr=$2 job=$3 branch=$4 sha=$5 base=$6 timeout output marker tmp command_tmp action
+    shift 6
+    output=$LOGS/draft-$pr
+    marker=$DIR/drafting/$pr
+    tmp=$output.marker
+    command_tmp=$output
+    if [[ $operation == prepare ]]; then
+        timeout=$DRAFT_TIMEOUT
+        action=preparation
+    else
+        timeout=$DRAFT_PUBLISH_TIMEOUT
+        action=publish
+        command_tmp+=/publish
+        output+=.publish
+    fi
+    mkdir -p "$command_tmp" || return 1
+    rm -f "$command_tmp/pr-refresh-logs/"*.log
+    TMPDIR="$command_tmp" PR_REFRESH_EXPECT_ORIGIN=$REPO run_recorded "$marker" \
+        "$PYTHON" -I "$SCRIPT_DIR/pr-shepherd-worker.py" "$timeout" "$action" "$BASH" "$REFRESH" \
+        --jobs-dir "$DIR/jobs" "--$operation" "$job" "$pr" "$branch" "$sha" "$@" \
+        >"$output.out" 2>"$output.log" </dev/null &
+    D_CHILD=$!
+    printf '%s\n' "$job" "$sha" "$branch" "$base" "$(now)" "$D_CHILD" >"$tmp" &&
+        mv -f "$tmp" "$marker"
+}
+
 # draft_still <PR> <head> <branch> — whether the pass that has just read GitHub still has
 # that draft conflicting, with that head and branch, as the watcher's to refresh (it
 # may have waited a long time, or still be within its 180 s). Sets D_NOW_BASE.
@@ -2008,17 +2039,52 @@ draft_still() {
     D_NOW_BASE=$base
 }
 
+draft_published() {
+    local pr=$1 sha=$2 cand=$3 note
+    note=$(first_publish_note)
+    state_put "draft-published:$pr:$sha"
+    draft_say "$pr" "draft refreshed ${sha:0:7} -> ${cand:0:7}, waiting for CI$note"
+}
+
 # draft_finish <marker> — a job whose child has ended: act on its result. 0, or 4 when
 # GitHub refused the push.
 draft_finish() {
-    local marker=$1 pr job sha branch base out line word detail tmp cand what tries last builder lost
+    local marker=$1 pr job sha branch base out line word detail tmp cand what tries last builder lost valid=0
     draft_marker "$marker"
     pr=$D_PR job=$D_JOB sha=$D_SHA branch=$D_BRANCH base=$D_BASE
     tmp=$LOGS/draft-$pr
     local result=$DIR/jobs/$job/result
+    if read_job_result "$result" && [[ $JR_job == "$job" && $JR_pr == "$pr" && $JR_branch == "$branch" && $JR_head == "$sha" && $JR_main == "$base" ]]; then
+        valid=1
+    fi
+    # Git may have accepted the push before this loop could record it. The
+    # worker's result or a later snapshot can confirm it without another push.
+    if ((valid)) && [[ ($JR_outcome == prepared || $JR_outcome == published) &&
+            $JR_candidate =~ ^[0-9a-f]{40}$ ]] && (( $(state_last "dpub:$pr:$sha") > 0 )); then
+        local current_head current_branch
+        IFS=$'\x1f' read -r current_head current_branch _ <<<"${DRAFTS[$pr]-}"
+        if [[ $JR_outcome == published || ($current_head == "$JR_candidate" && $current_branch == "$branch") ]]; then
+            draft_published "$pr" "$sha" "$JR_candidate"
+            drop_job "$job"
+            rm -f "$marker"
+            return 0
+        fi
+    fi
+    if ! draft_still "$pr" "$sha" "$branch"; then
+        drop_job "$job"
+        rm -f "$marker"
+        draft_say "$pr" "draft refresh discarded: the draft changed while it was prepared (head ${sha:0:7}, main ${base:0:7})"
+        return 0
+    fi
     # An unreadable result, or none (the child was killed): nothing to publish, and the
     # try is given back.
-    if ! read_job_result "$result" || [[ $JR_job != "$job" || $JR_pr != "$pr" || $JR_branch != "$branch" || $JR_head != "$sha" || $JR_main != "$base" ]]; then
+    if ((valid == 0)); then
+        if grep -Fxq "SKIPPED $pr (origin does not match the repository of the pull request)" "$tmp.out"; then
+            drop_job "$job"
+            rm -f "$marker"
+            draft_wake "$pr" "$sha" "draft refresh refused: origin does not match the repository of the pull request (head ${sha:0:7})"
+            return 0
+        fi
         # A preparation that dies every time (not one that was stopped now and then) is told.
         lost=$(grep -c "^dlost:$pr:$sha:$base " "$STATE" 2>/dev/null)
         state_put "dresume:$pr:$sha:$base"
@@ -2032,14 +2098,14 @@ draft_finish() {
         fi
         return 0
     fi
+    if [[ $JR_outcome != prepared && $D_NOW_BASE != "$base" ]]; then
+        drop_job "$job"
+        rm -f "$marker"
+        draft_say "$pr" "draft refresh discarded: main changed while its conflict was checked (head ${sha:0:7})"
+        return 0
+    fi
     case $JR_outcome in
         prepared)
-            if ! draft_still "$pr" "$sha" "$branch"; then
-                drop_job "$job"
-                rm -f "$marker"
-                draft_say "$pr" "draft refresh discarded: the draft changed while it was prepared (head ${sha:0:7}, main ${base:0:7})"
-                return 0
-            fi
             # The pushes of this head so far, less the ones GitHub refused outright.
             read -r tries last <<<"$(awk -v t="dpub:$pr:$sha" -v r="dpubr:$pr:$sha" '$1 == t { n++; if ($2 > last) last = $2 } $1 == r { n-- }
                 END { if (n < 0) n = 0; print n + 0, last + 0 }' "$STATE" 2>/dev/null)"
@@ -2050,10 +2116,13 @@ draft_finish() {
                 return 0
             fi
             ((tries == 0 || $(now) - last >= RETRY_AFTER)) || return 0
+            ((STOP == 0)) || return 0
             state_put "dpub:$pr:$sha"
-            out=$(TMPDIR=$tmp "$REFRESH" --jobs-dir "$DIR/jobs" --publish "$job" "$pr" "$branch" "$sha" "$D_NOW_BASE" 2>"$tmp.publish.log" </dev/null)
+            draft_launch publish "$pr" "$job" "$branch" "$sha" "$base" "$D_NOW_BASE" || return 0
+            await "$D_CHILD" || true
+            out=$(<"$tmp.publish.out")
             out=${out//$'\r'/}
-            if refused publish github 0 - - "$tmp.publish.log" "$tmp/pr-refresh-logs"/*.log; then
+            if refused publish github 0 - - "$tmp.publish.log" "$tmp/publish/pr-refresh-logs"/*.log; then
                 # Kept as it is, published on the pass after the pause: the try is given back.
                 state_put "dpubr:$pr:$sha"
                 return 4
@@ -2066,10 +2135,7 @@ draft_finish() {
                 REFRESHED | REGENERATED)
                     cand=${detail#*published }
                     cand=${cand%%[ )]*}
-                    local note
-                    note=$(first_publish_note)
-                    state_put "draft-published:$pr:$sha"
-                    draft_say "$pr" "draft refreshed ${sha:0:7} -> ${cand:0:7}, waiting for CI$note"
+                    draft_published "$pr" "$sha" "$cand"
                     drop_job "$job"
                     rm -f "$marker"
                     ;;
@@ -2083,6 +2149,11 @@ draft_finish() {
                         draft_after "$pr" "$sha" "$base" "refused: $detail" "draft refresh refused: $detail$(first_publish_note)"
                     fi
                     ;;
+                '')
+                    # A stopped transport may already have updated the remote.
+                    # Keep the candidate for comparison with the next read.
+                    draft_say "$pr" "draft publish returned no result: checking the next snapshot (head ${sha:0:7})"
+                    ;;
                 *)
                     drop_job "$job"
                     rm -f "$marker"
@@ -2093,10 +2164,6 @@ draft_finish() {
         conflict)
             drop_job "$job"
             rm -f "$marker"
-            if ! draft_still "$pr" "$sha" "$branch"; then
-                draft_say "$pr" "draft refresh discarded: the draft changed while its conflict was checked (head ${sha:0:7})"
-                return 0
-            fi
             what=$(clip "$JR_what")
             if [[ $JR_reason == source || $JR_reason == rows || $JR_reason == unresolved ]]; then
                 IFS=$'\x1f' read -r _ _ _ _ builder _ <<<"${DRAFTS[$pr]}"
@@ -2128,27 +2195,21 @@ draft_finish() {
 
 # draft_start <PR> — the one preparation this pass starts.
 draft_start() {
-    local pr=$1 sha branch base _status builder first job marker=$DIR/drafting/$1 child
+    local pr=$1 sha branch base _status builder first job
     IFS=$'\x1f' read -r sha branch base _status builder first <<<"${DRAFTS[$pr]}"
     job="d$pr-${sha:0:7}-${base:0:7}-$(now)"
     state_put "dtry:$pr:$sha:$base"
-    printf '%s\n' "$job" "$sha" "$branch" "$base" "$(now)" >"$marker"
-    : >"$LOGS/draft-$pr.out"
-    local prep_tmp=$LOGS/draft-$pr
-    mkdir -p "$prep_tmp" "$DIR/jobs" || return 1
-    rm -f "$prep_tmp/pr-refresh-logs/"*.log
-    TMPDIR="$prep_tmp" run_recorded "$marker" "$REFRESH" --jobs-dir "$DIR/jobs" --prepare "$job" "$pr" "$branch" "$sha" "$base" \
-        >"$LOGS/draft-$pr.out" 2>"$LOGS/draft-$pr.log" </dev/null &
-    child=$!
-    echo "$child" >>"$marker"
+    state_put "dstart:$pr:$sha"
+    mkdir -p "$DIR/jobs" || return 1
+    draft_launch prepare "$pr" "$job" "$branch" "$sha" "$base" "$base" || return 1
     # A loop goes on polling while the child works; --once has nothing to poll for.
-    if [[ $MODE != loop ]]; then await "$child" || true; fi
+    if [[ $MODE != loop ]]; then await "$D_CHILD" || true; fi
 }
 
 # drafts_step — after both reads of a pass worked: finish the job that ended, and start at
 # most one. Sets nothing for the caller but the events; 4 when GitHub refused a git call.
 drafts_step() {
-    local number sha branch base status first marker job code=0 pair tries last in_flight=0
+    local number sha branch base status first marker job code=0 pair tries last last_start in_flight=0
     # Numbers on the command line limit the pass to them (and the ones it tracks to their
     # merge); --wake-on-merge alone limits nothing.
     local scoped=0
@@ -2176,7 +2237,6 @@ drafts_step() {
         fi
         if draft_child_alive "$D_CHILD"; then continue; fi
         draft_finish "$marker" || { code=$?; ((code == 4)) && return 4; }
-        [[ -f $marker ]] || in_flight=0
     done
     # A job folder nothing records (a pass that was killed between the two) is dropped.
     for job in "$DIR"/jobs/*; do
@@ -2189,8 +2249,13 @@ drafts_step() {
         done
         ((owned)) || drop_job "${job##*/}"
     done
-    ((STOP == 0 && !in_flight)) || return 0
-    # Oldest head first (the one that has stood longest), by number among equals.
+    # A completed job may leave room for another draft but still takes priority
+    # over legacy refreshes this pass. A surviving worker blocks both kinds.
+    ((in_flight == 0)) || draft_activity=1
+    for marker in "$DIR"/drafting/*; do [[ ! -f $marker ]] || return 0; done
+    ((STOP == 0)) || return 0
+    # Oldest waiting head first, by number among equals. An attempt puts a head
+    # behind drafts already waiting, even if the base changes.
     local best='' best_first=0
     for number in $(printf '%s\n' "${!DRAFTS[@]}" | sort -n); do
         IFS=$'\x1f' read -r sha branch base status _ first <<<"${DRAFTS[$number]}"
@@ -2200,9 +2265,14 @@ drafts_step() {
         grep -qF "draft-published:$number:$sha " "$STATE" 2>/dev/null && continue
         read -r tries last <<<"$(draft_tries "$number" "$sha" "$base")"
         ((tries == 0 || $(now) - last >= RETRY_AFTER)) || continue
+        last_start=$(state_last "dstart:$number:$sha")
+        ((last_start <= first)) || first=$last_start
         if [[ -z $best ]] || ((first < best_first || (first == best_first && number < best))); then best=$number best_first=$first; fi
     done
-    [[ -z $best ]] || draft_start "$best"
+    if [[ -n $best ]]; then
+        draft_activity=1
+        draft_start "$best"
+    fi
     return 0
 }
 
@@ -2214,6 +2284,12 @@ drafts_drain() {
         [[ -f $marker ]] || continue
         draft_marker "$marker"
         while draft_child_alive "$D_CHILD"; do sleep 1; done
+        if [[ -n $D_JOB && ! -f $DIR/jobs/$D_JOB/result ]] &&
+            grep -Eq $'^pr-shepherd: preparation exceeded [0-9]+ seconds\r?$' "$LOGS/draft-$D_PR.log" 2>/dev/null; then
+            state_put "dresume:$D_PR:$D_SHA:$D_BASE"
+            drop_job "$D_JOB"
+            rm -f "$marker"
+        fi
     done
 }
 
@@ -2440,9 +2516,6 @@ pass() {
         done <<<"$plan"
         resume_refreshes apply || return $?
     fi
-    # Both reads worked: the conflicted drafts are dealt with before the slow refreshes below.
-    drafts_step || return $?
-
     # A loop says these at once: a refresh below can take a long time.
     if [[ $MODE == loop ]]; then
         for number in "${absent[@]}"; do
@@ -2461,7 +2534,9 @@ pass() {
         done
     fi
 
-    while IFS=$us read -r tag number STATE_WORD detail action sha why auto; do
+    local legacy=() draft_activity=0
+    while IFS= read -r line; do
+        IFS=$us read -r tag number STATE_WORD detail action sha why auto <<<"$line"
         if [[ $tag == REC ]]; then
             state_put_at "$number" "${STATE_WORD:-$(now)}"
             continue
@@ -2495,7 +2570,7 @@ pass() {
                 state_put "approval-note:$kind:$number:$sha"
                 [[ $MODE != loop ]] || emit_once "approval-note:$kind:$number:$sha" NOT-ENQUEUED "$number" "$detail"
                 ;;
-            refresh:*) refresh_pr "$number" "$kind" "$sha" "$why" "$auto" || { [[ $? != 4 ]] || return 4; } ;;
+            refresh:*) legacy+=("$line"); continue ;;
         esac
         if [[ $STATE_WORD == HELD ]]; then
             # Once for each head. classify sees to that through the state file,
@@ -2511,6 +2586,23 @@ pass() {
         if [[ $MODE == once || ${LAST[$number]-} != "$line" ]]; then echo "$line"; fi
         LAST[$number]=$line
     done <<<"$plan"
+    # Report and enqueue approved heads before attempting a draft publish, which
+    # can wait on Git transport. A legacy refresh can build the same projects,
+    # so leave it for a pass without any draft refresh work.
+    ((STOP == 0)) || return 0
+    drafts_step || return $?
+    for line in "${legacy[@]}"; do
+        ((STOP == 0)) || break
+        IFS=$us read -r tag number STATE_WORD detail action sha why auto <<<"$line"
+        NOTE="waiting for draft refresh"
+        if ((draft_activity == 0)); then
+            NOTE=''
+            refresh_pr "$number" "${action#*:}" "$sha" "$why" "$auto" || { [[ $? != 4 ]] || return 4; }
+        fi
+        line="$number $STATE_WORD $detail${NOTE:+; $NOTE}"
+        if [[ $MODE == once || ${LAST[$number]-} != "$line" ]]; then echo "$line"; fi
+        LAST[$number]=$line
+    done
     return 0
 }
 
@@ -2678,6 +2770,10 @@ main() {
 
     PYTHON=$(command -v python || command -v python3) || { echo "pr-shepherd: python is not on PATH" >&2; exit 3; }
     command -v gh >/dev/null || { echo "pr-shepherd: gh is not on PATH" >&2; exit 3; }
+    if ! [[ $DRAFT_TIMEOUT =~ ^[1-9][0-9]{0,5}$ ]]; then
+        say "draft preparation timeout must be a positive whole number of seconds"
+        exit 2
+    fi
     PRUNE_GIB=${SHEPHERD_PRUNE_GIB:-30} WAKE_GIB=${SHEPHERD_WAKE_GIB:-10}
     if ! [[ $PRUNE_GIB =~ ^(0|[1-9][0-9]{0,8})$ && $WAKE_GIB =~ ^(0|[1-9][0-9]{0,8})$ ]] ||
         ((WAKE_GIB > PRUNE_GIB)); then

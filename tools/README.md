@@ -149,14 +149,17 @@ closed, also after the label is gone; this alone never refreshes or labels it.
 
 **Drafts that conflict with main (#6178).** A draft whose head has stood 180 seconds (first seen by the watcher, for each
 head) and conflicts with `main` is refreshed by the watcher with `pr-refresh.sh --prepare`, then `--publish` on the next pass:
-one preparation is started for each pass, the oldest head first, and the loop keeps polling while it runs. The watcher never
+one preparation is started for each pass, the draft waiting longest first, and the loop keeps polling while it runs.
+A retry goes behind drafts already waiting. Legacy refreshes wait while a draft refresh is active. The watcher never
 refreshes a draft that is from a fork, not based on `main`, has auto-merge set or a queue entry, has a live review (a trusted
 `review:start` newer than the newest conversion to draft), has the label `hold` or `needs-agent`, or whose labels or older
 comments were not all read; the builder is told once. Before it publishes, the head, the main commit and those conditions are read again
-from the newest poll; a preparation that is out of date is discarded. A real source conflict wakes the builder (once per head),
+from the newest poll. Prepare and publish verify that Git's effective destination matches the watched repository. A preparation
+that is out of date is discarded. A real source conflict wakes the builder (once per head),
 a refresh the watcher cannot do (a regeneration that gets worse) wakes it too, a failed one is tried three times, five minutes
-apart. A stopped loop waits for its preparation; the next loop publishes or discards what it left (`drafting/` and `jobs/` in
-its directory). Until the first refresh it published, its `REFRESH` event says that it is the first (to be watched and recorded on #6178).
+apart. A stopped loop waits for its preparation, which has a 45-minute wall-clock limit including builds and slot waits.
+It cleans up a timed-out preparation. The next loop revalidates any completed result before publishing.
+Until the first refresh it publishes, its `REFRESH` event says that it is the first (to be watched and recorded on #6178).
 
 ### One loop, and the events it writes
 

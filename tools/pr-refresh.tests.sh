@@ -1353,6 +1353,25 @@ check "the result is versioned and says what it is for" test "$(field job-clean 
 check "no worktree, per-process ref or temporary folder is left" no_leftovers
 check "the generators were asked, not run (nothing drifted)" test -z "$(ran_switches)"
 
+PR_REFRESH_EXPECT_ORIGIN=Majik-Gaming/majik GH_FORBID=1 prep job-wrong-origin 41 j-clean "$H" "$B"
+check "a watched prepare refuses a different fetch origin" line "SKIPPED 41 (origin does not match the repository of the pull request)"
+check "a refused prepare leaves no job or branch change" test ! -e "$JOBS/job-wrong-origin" -a "$(tip_now j-clean)" == "$H"
+PR_REFRESH_EXPECT_ORIGIN=Majik-Gaming/majik GH_FORBID=1 pub job-clean 41 j-clean "$H"
+check "a watched publish also refuses a different origin" line "SKIPPED 41 (origin does not match the repository of the pull request)"
+check "the prepared candidate and branch are unchanged" test "$(field job-clean outcome)/$(tip_now j-clean)" == "prepared/$H"
+check_origin() (
+    # shellcheck disable=SC1091
+    source "$here/pr-refresh.sh"
+    ROOT=$T/verify-origin URL=https://github.com/Majik-Gaming/majik.git
+    git init -q "$ROOT" && git -C "$ROOT" remote add origin "$URL" || exit 1
+    PR_REFRESH_EXPECT_ORIGIN=Majik-Gaming/majik
+    verify_job_origin || exit 1
+    export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=url.https://example.invalid/.pushInsteadOf
+    export GIT_CONFIG_VALUE_0=https://github.com/
+    ! verify_job_origin
+)
+check "a matching origin is accepted, but a push rewrite to another server is refused" check_origin
+
 GH_FORBID=1 pub job-clean 41 j-clean "$H"
 cand=$(field job-clean candidate)
 check "a prepared candidate is published" line "REFRESHED 41 (published $cand)"
@@ -1916,6 +1935,9 @@ guard_origin
 guard_push "$g2:refs/heads/guarded" guarded "$g2" "$g2"; code=$?
 check "a remote that is not at the head the guard expects is refused" test "$code" != 0
 check "and the branch did not move" guarded_at "$g1" "$g1"
+PR_REFRESH_GUARD_URL=https://github.com/Majik-Gaming/majik.git guard_push "$g2:refs/heads/guarded" guarded "$g1" "$g2"; code=$?
+check "the actual destination URL is checked before any ref moves" test "$code" != 0
+check "and neither branch moved when only the URL differs" guarded_at "$g1" "$g1"
 guard_origin
 rm -rf "$GUARD_ORIGIN" "$T/guard-hook" "$GUARD_CLONE"
 

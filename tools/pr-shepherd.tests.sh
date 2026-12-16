@@ -117,6 +117,12 @@ if [[ $1 == --jobs-dir ]]; then
         --prepare)
             branch=$6 head=$7 main=$8
             echo "start $pr" >>"$FAKE_GH/spans"
+            if [[ -f $FAKE_GH/prepare-hang-$pr ]]; then
+                mkdir -p "$dir/$job"
+                bash -c 'sleep 8; touch "$FAKE_GH/prepare-survived"' &
+                echo "$!" >"$FAKE_GH/prepare-grandchild"
+                wait
+            fi
             [[ ! -f $FAKE_GH/prepare-delay-$pr ]] || sleep "$(cat "$FAKE_GH/prepare-delay-$pr")"
             mkdir -p "$dir/$job"
             declare -A r=([outcome]=prepared [kind]=refreshed [reason]=- [candidate]=cccccccccccccccccccccccccccccccccccccccc [files]=- [what]=-)
@@ -1893,7 +1899,7 @@ excluded_111='draft conflicts with main and the watcher does not refresh it (aut
 held_112='conflicts with main; the holder refreshes (head 0000000, notify its reviewer now)'
 loop 1
 check "the first poll says each draft's conflict once, without READY" events_are \
-    "REFRESH 113 draft conflicts with main, pending 0000000 on bbbbbbb|WAKE 111 $excluded_111|HELD 112 $held_112"
+    "WAKE 111 $excluded_111|HELD 112 $held_112|REFRESH 113 draft conflicts with main, pending 0000000 on bbbbbbb"
 check "the conflict events only use the open-list poll" test "$(cat "$FAKE_GH/graphql-count")" == 1
 loop 2
 check "later passes and restarts do not repeat them" test "$(event_count WAKE) $(event_count HELD) $(event_count REFRESH)" == "1 1 1"
@@ -3923,6 +3929,31 @@ loop 1
 check "a job a stopped loop finished is published by the next one" test "$(publishes) $(prepares)" == "1 0"
 check "and said" test "$(event_count 'REFRESH 350 draft refreshed')" == 1
 fresh0
+mkjob 350 job-push-accepted
+mkresult 350 job-push-accepted
+printf 'dpub:350:%s %s\n' "$(sha_of 350)" "$NOW" >>"$T/state"
+world "$(dr 350 '"sha":"cccccccccccccccccccccccccccccccccccccccc","mergeable":"MERGEABLE","mss":"CLEAN"')"
+loop 2
+check "a later snapshot can confirm a push after the previous writer died" test "$(event_count 'REFRESH 350 draft refreshed') $(publishes)" == "1 0"
+check "the recovered publication is recorded and the job cleaned" test "$(discards)" == 1 -a ! -e "$T/dir/drafting/350"
+fresh0
+mkjob 350 job-push-unknown
+mkresult 350 job-push-unknown
+: >"$FAKE_GH/publish-350"
+world "$(dr 350)"
+loop 1
+check "a push with no answer keeps its candidate until the next read" test "$(publishes) $(discards)" == "1 0"
+world "$(dr 350 '"sha":"cccccccccccccccccccccccccccccccccccccccc","mergeable":"MERGEABLE","mss":"CLEAN"')"
+loop 1
+check "the saved candidate confirms an ambiguous push without a second push" test "$(event_count 'REFRESH 350 draft refreshed') $(publishes) $(discards)" == "1 1 1"
+fresh0
+mkjob 350 job-old-conflict
+mkresult 350 job-old-conflict
+sed -i 's/^outcome\t.*/outcome\tconflict/; s/^reason\t.*/reason\tsource/; s/^what\t.*/what\tMajik.Core\/Source.cs/' "$T/dir/jobs/job-old-conflict/result"
+world "$(dr 350 '"base_oid":"'"$(printf 'a%.0s' {1..40})"'"')"
+loop 1
+check "a conflict against superseded main does not wake the builder" test "$(event_count 'WAKE 350 ') $(discards)" == "0 1"
+fresh0
 preload 351
 world "$(dr 351)"
 mkjob 351 job-killed
@@ -4007,6 +4038,67 @@ check "the marker stays for the next loop" test -f "$T/dir/drafting/355"
 rm -f "$FAKE_GH/no-child-wait" "$FAKE_GH/stop-after" "$FAKE_GH/naps"
 loop 1
 check "the next loop publishes it" test "$(publishes) $(event_count 'REFRESH 355 draft refreshed')" == "1 1"
+
+# A refusal during draft publish used to abort the pass before approved work.
+fresh0
+preload 363
+mkjob 363 job-approval-order
+mkresult 363 job-approval-order
+echo 'HTTP 429: secondary rate limit' >"$FAKE_GH/publish-stderr-363"
+world "[$(dr 363 | sed 's/^\[//; s/\]$//'),$(apr 364 | sed 's/^\[//; s/\]$//')]"
+loop 1
+check "an approved head is enqueued before a refusal can pause draft publication" \
+    test "$(sed -n '/^pr merge\| --publish /p' "$FAKE_GH/calls" | head -1 | cut -d' ' -f1-3)" == "pr merge 364"
+
+# A never-finishing draft worker cannot hold shutdown or leave its subprocesses
+# and partial job behind. Use the real Windows/POSIX supervisor around the stub.
+fresh0
+preload 358
+world "$(dr 358)"
+: >"$FAKE_GH/prepare-hang-358"
+: >"$FAKE_GH/no-child-wait"
+SHEPHERD_DRAFT_TIMEOUT=3 loop 1
+check "a timed out preparation ends a graceful stop" test "$CODE" == 130
+check "the timeout cleans the partial job and marker without publishing" test "$(discards) $(publishes)" == "1 0" -a ! -e "$T/dir/drafting/358"
+check "the worker deadline, not the fixture's natural end, stopped the process tree" grep -q 'preparation exceeded 3 seconds' "$T/dir/logs/draft-358.log"
+check "the timed out worker started a grandchild" test -s "$FAKE_GH/prepare-grandchild"
+check "the grandchild is gone too" bash -c '
+    for _ in {1..20}; do
+        kill -0 "$(cat "$1")" 2>/dev/null || exit 0
+        [[ -r /proc/$(cat "$1")/stat ]] && [[ $(cut -d" " -f3 /proc/"$(cat "$1")"/stat) == Z ]] && exit 0
+        sleep 0.1
+    done
+    exit 1
+' _ "$FAKE_GH/prepare-grandchild"
+
+# Defer legacy work while a draft is preparing, then run it when the slot is free.
+fresh0
+preload 359
+world '[{"n":359,"draft":true,"mergeable":"CONFLICTING","contexts":'"$CI_GREEN"'},
+        {"n":360,"auto":true,"contexts":'"$CI_RED"'}]'
+echo 'REFRESHED 360 (done)' >"$FAKE_GH/refresh-360"
+echo 2 >"$FAKE_GH/prepare-delay-359"
+: >"$FAKE_GH/no-child-wait"
+loop 1
+check "legacy and draft refreshes do not start in the same pass" uncalled 'refresh --rerun-flaky 360'
+loop 3
+check "the deferred legacy action runs after the draft finishes" called 'refresh --rerun-flaky 360'
+
+# An older draft that failed does not keep its place ahead of one still waiting,
+# even on a new base where the old retry counters no longer apply.
+fresh0
+preload 361 600
+preload 362 500
+world '[{"n":361,"draft":true,"mergeable":"CONFLICTING"},
+        {"n":362,"draft":true,"mergeable":"CONFLICTING"}]'
+echo 'outcome=failed
+what=transport' >"$FAKE_GH/prepare-361"
+loop 1
+now_is $((NOW + 90))
+world '[{"n":361,"draft":true,"mergeable":"CONFLICTING","base_oid":"'"$(printf 'a%.0s' {1..40})"'"},
+        {"n":362,"draft":true,"mergeable":"CONFLICTING"}]'
+loop 1
+check "a retry after main moves goes behind the draft that was waiting" test "$(grep '^start ' "$FAKE_GH/spans" | paste -sd' ' -)" == "start 361 start 362"
 
 # -- a held pull request: the holder's, said at once, and a push to it is told
 fresh0
