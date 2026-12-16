@@ -300,6 +300,9 @@ jobs:
         run: dotnet build Majik.Core.Api.Tests/Majik.Core.Api.Tests.csproj --configuration Release
 
       - name: Test Majik.Core.Api.Tests
+        # #6414: the Api tests do not pre-enumerate theories, so a whole theory is one
+        # test case to --blame-hang and its rows share the inactivity limit. The longest
+        # took 222 s here on 2026-12-16; 420 s still names a hang inside the job limit.
         run: |
           SHARD_FILTER="$(python3 scripts/ci-shard.py filter Majik.Core.Api.Tests '${{ matrix.shard }}')"
           export MAJIK_RULES_MAP_EVIDENCE="$RUNNER_TEMP/rules-map"
@@ -308,7 +311,7 @@ jobs:
           fi
           dotnet test Majik.Core.Api.Tests/Majik.Core.Api.Tests.csproj --no-build --configuration Release --verbosity normal \
             --filter "(Category!=DeckCoverage)&($SHARD_FILTER)" \
-            --blame-hang --blame-hang-timeout 330s --blame-hang-dump-type none \
+            --blame-hang --blame-hang-timeout 420s --blame-hang-dump-type none \
             --logger "trx" --results-directory "$RUNNER_TEMP/trx"
 
       - name: Rules map changes
@@ -545,6 +548,8 @@ jobs:
         run: |
           # #6058: share the remaining budget between the Debug build and tests.
           # Leave two minutes for the summary, blame files and runner cleanup.
+          # #6414: 420 s of inactivity, as the api-tests legs: an Api theory is one
+          # test case to --blame-hang, its rows together.
           left=$(( JOB_LIMIT_MIN * 60 - ($(date +%s) - JOB_START) - 120 ))
           status=0
           if (( left <= 0 )); then
@@ -554,7 +559,7 @@ jobs:
               env -u GITHUB_TOKEN dotnet build "$1" --configuration Debug --nologo -v quiet || exit 1
               shift
               tools/test-slot.sh --guards --no-build "$@" --configuration Debug \
-                --blame-hang --blame-hang-timeout 330s --blame-hang-dump-type none \
+                --blame-hang --blame-hang-timeout 420s --blame-hang-dump-type none \
                 --logger trx --results-directory "$RUNNER_TEMP/trx" || exit 1
             ' bash "${{ matrix.build }}" ${{ matrix.guards }} || status=$?
           fi
