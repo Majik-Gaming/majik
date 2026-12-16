@@ -198,6 +198,17 @@ public partial class FactorySpellsInAGameTests
     }
 
     [Fact]
+    // Toxic N gives a player dealt combat damage N poison counters as well (CR 702.164c, 120.3g).
+    [ProvesKeywordMechanism(KE.Combat, "Myr Convert", "Toxic")]
+    public async Task MyrConvert_Unblocked_AlsoGivesAPoisonCounter()
+    {
+        var (t, _) = await Attack("Myr Convert", [], []);
+
+        t.Bob.LifeTotal.Should().Be(18);
+        t.Bob.PoisonCounters.Should().Be(1, "toxic 1 adds a poison counter to the combat damage");
+    }
+
+    [Fact]
     [ProvesKeywordMechanism(KE.Combat, "Severed Legion", "Fear")]
     public async Task SeveredLegion_CannotBeBlockedByGreenBears()
     {

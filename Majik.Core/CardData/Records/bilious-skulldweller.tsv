@@ -1,0 +1,5 @@
+card	line	proved by	text
+Bilious Skulldweller	hash	d6129f5744181387	
+Bilious Skulldweller	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{B} Creature — Phyrexian Insect 1/1
+Bilious Skulldweller	1	family:combat-keyword(deathtouch)	Deathtouch
+Bilious Skulldweller	2	family:toxic(1)	Toxic 1

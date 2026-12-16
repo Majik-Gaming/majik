@@ -820,6 +820,10 @@ public sealed partial class ContinuousEffectsService
     internal int CountKeywordInstances(Permanent permanent, string keyword) =>
         KeywordsForRead(permanent).InstancesOf(keyword);
 
+    // Like the keyword names, their numbers are final before the P/T counter postlude.
+    internal IEnumerable<int> KeywordValuesOf(Permanent permanent, string keyword) =>
+        LayeredForRead(permanent).ValuesOf(keyword);
+
     // Counters add no supertype, so the same read serves the supertypes.
     internal bool ContainsSupertype(Permanent permanent, CardSupertype supertype) =>
         LayeredForRead(permanent).Supertypes.Contains(supertype);

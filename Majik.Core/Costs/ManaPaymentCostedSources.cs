@@ -68,6 +68,8 @@ public sealed partial class ManaPaymentResolver
         if (!ordered && !filters) return null;
         if (!options.Any(g => ManaPaymentState.CanUseMoreThanOnce(g) || g.Any(ManaPaymentState.CanShowMoreLater)))
         {
+            // #6467 — a price is mana the payment does not get back.
+            if (filters && !GroupingOff.Value && opening.Units.Length + MostNet(options) < cost.CheapestTotal) return null;
             // Ignoring activation prices and resource conflicts is an upper
             // bound. If even that cannot pay, ordering cannot help.
             var affordable = options.Select(group => (IReadOnlyList<IManaAbility>)group.Where(CanPayItsLife).ToArray()).ToArray();
@@ -203,16 +205,6 @@ public sealed partial class ManaPaymentResolver
         var readsBoard = groups.Any(g => g.Abilities.Any(a =>
             ManaPaymentState.BaseAbility(a) is ManaAbility { ReadsPaymentState: true }));
         var equivalent = new Dictionary<ICard, object>();
-        var interchangeableTaps = new Dictionary<ICard, (string Name, ManaColor Color, ManaDuration Lasts, bool Snow)>();
-        foreach (var (source, abilities, requiredUses, _) in groups)
-        {
-            if (requiredUses != 0 || abilities.Count != 1 || !source.Supertypes.Contains(CardSupertype.Basic)
-                || !abilities[0].TapsAsCost || abilities[0].HasAdditionalCost
-                || abilities[0] is ProjectedManaAbility { Bundle.Choices.Count: > 0 }
-                || sacrificeEligible.Concat(tapEligible).Any(set => set.Contains(source))) continue;
-            if (ProjectedManaAbility.UnitsOf(abilities[0]) is [{ Restriction: null, Rider: null } unit])
-                interchangeableTaps.Add(source, (source.Name, unit.Color, unit.Lasts, unit.Snow));
-        }
 
         // #5808, #5862, CR 601.2g — plain and order-free sources are decided
         // first, once (PlainFrontier); the search in order is over the rest only.
@@ -229,6 +221,23 @@ public sealed partial class ManaPaymentResolver
             groups, payer, keepLastLife, lifeKeptBack);
         var ordered = groups.Where(g => !plainGroups.Any(p => ReferenceEquals(p.Source, g.Source))).ToArray();
         var pending = ordered.ToDictionary(group => group.Source, group => group.Required);
+        var alike = GroupAlike(ordered, opening, chosenFromElsewhere);
+        // What each ability shows stands through the search: the board does not
+        // change while it looks. Reading it asks the layers, so ask once.
+        var shown = ordered.SelectMany(group => group.Abilities.Select((ability, at) =>
+            (group.Source, Ability: ability, Makes: ProjectedManaAbility.CountsOf(ability), At: at))).ToArray();
+        // #6467 — a manual payment is refused when a named source's mana is
+        // spent on nothing; while generic mana is unpaid, any mana pays it.
+        var anySource = filters.Length > 0 && !readsBoard && !GroupingOff.Value
+            && (!manual || cost.HybridResolutions().All(way => way.PlainGeneric > Count(opening).Total));
+        // Keep the original first visit to an identical pool. When a source
+        // can tap for free or as part of a cost, its tapped bit no longer says
+        // which happened. Merging different pools could then hide a better
+        // rank, but revisiting identical ones would change the chosen plan.
+        var apart = anySource && (firstWitness || plainGroups.Length == 0 || !ordered.Any(g =>
+                g.Abilities.Any(FreeTap) && (chosenFromElsewhere.Contains(g.Source) || !g.Abilities.All(FreeTap))))
+            ? KeptApart(cost, filters.Select(a => a.ExtraCost!.Mana!.ForPaymentBy(a.Controller)))
+            : null;
         var starts = new List<IManaAbility[]> { Array.Empty<IManaAbility>() };
         if (plainGroups.Length > 0)
         {
@@ -302,12 +311,15 @@ public sealed partial class ManaPaymentResolver
             plainGroups.Length == 0 ? (total, 0, 0, 0)
             : (total, initial.Life - state.Life + state.Damage, initial.Energy - state.Energy, Spending());
 
+        static bool FreeTap(IManaAbility step) =>
+            step.TapsAsCost && IsFree(step) && ManaPaymentState.ReasonFor(step) == OrderedReason.None;
+
         // The steps so far that are more than a tap for mana.
         int Spending()
         {
             var count = 0;
             foreach (var step in path)
-                if (!step.TapsAsCost || !IsFree(step) || ManaPaymentState.ReasonFor(step) != OrderedReason.None) count++;
+                if (!FreeTap(step)) count++;
             return count;
         }
 
@@ -348,25 +360,26 @@ public sealed partial class ManaPaymentResolver
             // Find a short witness before exploring ways to build up filter mana.
             // In particular, a ready filter and an Island can pay {U}{U} without
             // trying every subset of the other lands that could also feed it.
-            var candidates = ordered.SelectMany(group => group.Abilities.Select(ability =>
+            var candidates = shown.Select(step =>
             {
-                var contributes = !pays && cost.HybridResolutions().Any(plain => Helps(plain, counts, ProjectedManaAbility.CountsOf(ability)));
-                return (group.Source, Ability: ability, Required: pending[group.Source] > 0, Contributes: contributes);
-            })).OrderByDescending(step => step.Required).ThenByDescending(step => step.Contributes)
+                var contributes = !pays && cost.HybridResolutions().Any(plain => Helps(plain, counts, step.Makes));
+                return (step.Source, step.Ability, Required: pending[step.Source] > 0, Contributes: contributes, step.At);
+            }).OrderByDescending(step => step.Required).ThenByDescending(step => step.Contributes)
                 .ThenByDescending(step => step.Ability.ExtraCost?.Mana != null).ToList();
-            var triedTaps = new HashSet<(string, ManaColor, ManaDuration, bool)>();
-            foreach (var (source, ability, stillRequired, contributes) in candidates)
+            var triedTaps = new HashSet<(int Group, int Ability)>();
+            foreach (var (source, ability, stillRequired, contributes, at) in candidates)
             {
                 if (firstWitness && best != null) break;
                 if (state.IsUnavailable(source) || (ability.TapsAsCost && state.Tapped.Contains(source))) continue;
-                if (interchangeableTaps.TryGetValue(source, out var tap) && !triedTaps.Add(tap)) continue;
+                if (alike.TryGetValue(source, out var same) && !triedTaps.Add((same, at))) continue;
                 if (!stillRequired && IsSaturated(state, ability)) continue;
                 if (!contributes && !(state.HasPaidResource && ManaPaymentState.HasVariableOutput(ability))
                     && !ProjectedManaAbility.UnitsOf(ability).Any(u => filterSpends.Any(u.CanSpendOn))
                     && (!stillRequired || manual && !cost.HybridResolutions().Any(plain => Helps(plain, Count(opening), ProjectedManaAbility.CountsOf(ability)))))
                     continue;
                 foreach (var (step, next) in state.Advance(ability, spend, keepLastLife: keepLastLife,
-                             reservedLife: reservedLife, equivalent: Equivalence, demand: cost.MaximumManaPayment))
+                             reservedLife: reservedLife, equivalent: Equivalence, demand: cost.MaximumManaPayment,
+                             anySource: anySource))
                 {
                     // A neutral conversion must change a resource or the
                     // usable pool. Clamping the count also bounds a loop
@@ -424,7 +437,7 @@ public sealed partial class ManaPaymentResolver
             foreach (var line in state.UsedThisTurn.OrderBy(line => Ordinal(line.Item1)).ThenBy(line => line.Item2, StringComparer.Ordinal))
                 key.Append(Ordinal(line.Item1)).Append('/').Append(line.Item2).Append(',');
             key.Append(':');
-            foreach (var group in state.Pool.Units.GroupBy(u => ((int)u.Color, Restriction(u.Restriction), u.Snow))
+            foreach (var group in state.Pool.Units.GroupBy(u => (Kind(u), Restriction(u.Restriction), u.Snow))
                          .OrderBy(group => group.Key.Item1).ThenBy(group => group.Key.Item2).ThenBy(group => group.Key.Snow))
                 key.Append(group.Key.Item1).Append('/').Append(group.Key.Item2).Append(group.Key.Snow ? "s" : "").Append('/')
                     .Append(Math.Min(reserve, group.Count())).Append(',');
@@ -433,9 +446,13 @@ public sealed partial class ManaPaymentResolver
             return key.ToString();
         }
 
+        // The mana type as the state tells it: -1 for one only its amount matters.
+        int Kind(ManaUnit unit) =>
+            apart is null || unit.Restriction is not null || apart[Array.IndexOf(ManaTypes, unit.Color)] ? (int)unit.Color : -1;
+
         int Ordinal(ICard source)
         {
-            object key = interchangeableTaps.TryGetValue(source, out var tap) ? tap : source;
+            object key = alike.TryGetValue(source, out var same) ? same : source;
             if (!ordinals.TryGetValue(key, out var id)) ordinals.Add(key, id = ordinals.Count);
             return id;
         }

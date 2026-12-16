@@ -714,7 +714,12 @@ public sealed partial class AbilityRun
         var builder = CardDefinition.Creature(SourceName, cost, traits.Power, traits.Toughness).WithSubtypes([.. traits.Subtypes]);
         foreach (var supertype in traits.Supertypes) builder = builder.WithSupertype(supertype);
         foreach (var type in traits.Extra) builder = builder.WithType(type);
-        if (traits.Keyword is { } keyword) builder = builder.WithKeyword(char.ToUpperInvariant(keyword[0]) + keyword[1..]);
+        if (traits.Keyword is { } keyword)
+        {
+            var name = char.ToUpperInvariant(keyword[0]) + keyword[1..];
+            // Toxic is installed with its number, as in the zoo: a bare marker is refused (CR 702.164a).
+            builder = keyword == "toxic" ? builder.WithKeyword(name, 1) : builder.WithKeyword(name);
+        }
         if (_linkedCreature is not null)
             builder.WithAbility(new AsEntersChoiceDef(ChoiceSlot.Creature,
                 ObjectFilter.Is(CardType.Creature) & ObjectFilter.YouControl & ObjectFilter.Other, "Choose another creature you control."));
