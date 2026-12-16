@@ -108,6 +108,13 @@ internal static class DefinedEffects
             new LiveScope(effect.Anchor, effect.You, effects, ((ContinuousEffect)effect).Layer <= Layer.Type),
             permanent);
 
+    // CR 613.11: selectors of rules see characteristics after all layers have settled.
+    internal static bool PicksAtDeclaration(ContinuousEffect effect, ContinuousEffectsService effects, Permanent permanent) =>
+        effect is DefinedStaticEffect { Rule.UsesSelector: true } printed
+            ? LiveDefinition.Picks(printed.Def.Affects,
+                new LiveScope(printed.Anchor, ((IDefinedEffect)printed).You, effects) { AtDeclaration = true }, permanent)
+            : effect.AppliesTo(permanent);
+
     /// <summary>CR 613.11 — what the effect changes about the rules; null for
     /// an effect on characteristics.</summary>
     public static RuleChange? RuleOf(ContinuousEffect effect) =>
