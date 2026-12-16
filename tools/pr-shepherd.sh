@@ -35,7 +35,18 @@
 #   PR...         limit the pass to these pull requests (drafts included)
 #
 # A draft is its builder's (majik.project#203): never refreshed, labelled or
-# commented on, red or not. A green one (every check on the head concluded as
+# commented on, red or not (but for the refresh of a conflicted one, below). A red one
+# is said (#6369): a draft without "needs-agent" whose required check (a CI job or
+# dco) failed on the current head gets RED once per head, when every check on the
+# head has finished, build-test among them, or 10 minutes after the first of those
+# failures completed (GitHub's completedAt). "hold", a conflict with main or an
+# approval does not hide it. A failed build-test does not count while a CI job runs
+# (it follows every job, so a newer or re-run is under way); a failure re-run in time
+# is not said, and one still red after it is timed from the new failure. A cancelled
+# check is not a failed one, nor is a check that is not required; client-contract is
+# named beside a required failure, and alone keeps its own wake (below). A new push
+# re-arms it. A pull request out of draft gets no RED: see RED under the pull
+# request lines. A green one (every check on the head concluded as
 # success, neutral or skipped, build-test and dco among them) that GitHub reports
 # as mergeable with main gets READY once per head commit, unless it has the label
 # "needs-agent" (an agent has it) or a review is live; the label "hold" does
@@ -135,7 +146,8 @@
 #   WAITING     checks running, or within the grace period of a push (90 s), or
 #               left the queue less than a minute ago
 #   OK          every check is green and nothing is wanted of it
-#   RED         a required check failed (CI job or dco). A pull request with a
+#   RED         a required check failed (CI job or dco). On a draft it is the event
+#               above, and nothing is done to the draft. A pull request out of draft with a
 #               failed check keeps auto-merge on and never queues. Runs
 #               pr-refresh.sh --rerun-flaky once (re-runs a known flaky failure,
 #               rebuilds drifted tables, merges main); what it cannot fix gets
@@ -199,6 +211,8 @@
 #                            draft refresh failed or could not be pushed three
 #                            times, a held head changed (notify its reviewer), or
 #                            a draft has a red client contract with other checks green
+#   RED <number> <failed jobs> (<short head>); built by <provider>
+#                            a required check of a draft failed; once for each head
 #   REFRESH <number> <what>  information only: a conflicted draft is pending, was
 #                            refreshed (head -> new head, waiting for CI), or the
 #                            refresh was refused or discarded, and why. The first
@@ -290,7 +304,7 @@
 # was first seen, cleared:<pr>:<sha> that both were seen gone, quiet:<pr>:<sha> that
 # the wake was given. The wake and held conflict records survive restarts. track:<pr>
 # (seen held), over:<pr> (reported merged or closed), open:<pr> (seen open
-# again), ready:<pr>:<sha>, contract:<pr>:<sha> and draft-conflict:<pr>:<sha>
+# again), ready:<pr>:<sha>, contract:<pr>:<sha>, draft-red:<pr>:<sha> and draft-conflict:<pr>:<sha>
 # (reported), watch:limit-since, watch:limit-until and watch:limit-over (a pause: when it
 # began, when the next read is allowed, when reads worked again), review-started:<pr>
 # (the review comment's creation time), reviewed:<pr> (legacy observation time), enqueued:<pr>:<sha>
@@ -327,6 +341,7 @@ DISK_EVERY=3600      # a prune, and a DISK wake, at most this often
 KEEP_QUIET=2592000   # first-seen and cleared timestamps for quiet timers
 EVENT_BYTES=1048576  # rotate at 1 MiB and keep one previous file
 QUIET_AFTER=45       # minutes without a commit or comment before an agent's pull request wakes
+RED_AFTER=600        # a failed required check of a draft is said this long after it, checks running or not
 REVIEW_QUIET=120     # minutes before the pull request of a started review wakes (the observed reviews take 40 to 100)
 DRAFT_QUIET=180      # seconds a draft's head stays as it is before the watcher refreshes it
 DRAFT_TRIES=3        # prepares (or publishes) of one head and main before its builder is told
@@ -483,7 +498,7 @@ state_prune() {
     local cutoff quiet tmp=$STATE.$$
     cutoff=$(($(now) - KEEP_STATE))
     quiet=$(($(now) - KEEP_QUIET))
-    awk -v cutoff="$cutoff" -v quiet="$quiet" '$1 ~ /^(track|over|open|ready|contract|draft-conflict|draft-excluded|draft-wake|draft-published|dpend|hseen|hhead|hclear|tstart|quiet|held|held-head|watch|review-started|reviewed|review-unknown|enqueued|approval-note|try:approve):/ || $2 + 0 >= ($1 ~ /^(needs|cleared):/ ? quiet : cutoff)' "$STATE" >"$tmp" && mv "$tmp" "$STATE"
+    awk -v cutoff="$cutoff" -v quiet="$quiet" '$1 ~ /^(track|over|open|ready|contract|draft-red|draft-conflict|draft-excluded|draft-wake|draft-published|dpend|hseen|hhead|hclear|tstart|quiet|held|held-head|watch|review-started|reviewed|review-unknown|enqueued|approval-note|try:approve):/ || $2 + 0 >= ($1 ~ /^(needs|cleared):/ ? quiet : cutoff)' "$STATE" >"$tmp" && mv "$tmp" "$STATE"
 }
 
 # ---- events, processes --------------------------------------------------------
@@ -652,7 +667,7 @@ classify() {
     shift
     local routes=$ROUTES
     [[ $REPO == "$DEFAULT_REPO" ]] || routes=''
-    SHEPHERD_REPO="$REPO" SHEPHERD_DRY="$DRY_RUN" "$PYTHON" -I - "$json" "$STATE" "$(now)" "$CI_JOBS" "$GRACE|$NOCI_AFTER|$BT_AFTER|$STUCK_AFTER|$IDLE_AFTER|$DROP_GRACE|$DROP_MAX_AGE|$RETRY_AFTER|$MAX_TRIES|$NEEDS_LABEL|$WATCH_LABEL|$UNQUEUED_AFTER|$UNMERGEABLE_AFTER|$HOLD_LABEL|$AHEAD_MAX|$((QUIET_AFTER * 60))|$DRAFT_QUIET|$((REVIEW_QUIET * 60))|$REVIEW_MARKER" "$routes" "$DIR/owed" "$@" <<'PY'
+    SHEPHERD_REPO="$REPO" SHEPHERD_DRY="$DRY_RUN" "$PYTHON" -I - "$json" "$STATE" "$(now)" "$CI_JOBS" "$GRACE|$NOCI_AFTER|$BT_AFTER|$STUCK_AFTER|$IDLE_AFTER|$DROP_GRACE|$DROP_MAX_AGE|$RETRY_AFTER|$MAX_TRIES|$NEEDS_LABEL|$WATCH_LABEL|$UNQUEUED_AFTER|$UNMERGEABLE_AFTER|$HOLD_LABEL|$AHEAD_MAX|$((QUIET_AFTER * 60))|$DRAFT_QUIET|$((REVIEW_QUIET * 60))|$REVIEW_MARKER|$RED_AFTER" "$routes" "$DIR/owed" "$@" <<'PY'
 import hashlib, json, os, re, sys
 from datetime import datetime, timezone
 
@@ -663,9 +678,9 @@ named = {int(a) for a in os.environ.get('SHEPHERD_NAMED', '').split()}
 now = int(now)
 (grace, noci_after, bt_after, stuck_after, idle_after, drop_grace, drop_max, retry_after, max_tries,
  needs_label, watch_label, unqueued_after, unmergeable_after, hold_label, ahead_max, quiet_after,
- draft_quiet, review_quiet, review_marker) = knobs.split('|')
-unqueued_after, unmergeable_after, ahead_max, quiet_after, draft_quiet, review_quiet = map(
-    int, (unqueued_after, unmergeable_after, ahead_max, quiet_after, draft_quiet, review_quiet))
+ draft_quiet, review_quiet, review_marker, red_after) = knobs.split('|')
+unqueued_after, unmergeable_after, ahead_max, quiet_after, draft_quiet, review_quiet, red_after = map(
+    int, (unqueued_after, unmergeable_after, ahead_max, quiet_after, draft_quiet, review_quiet, red_after))
 grace, noci_after, bt_after, stuck_after, idle_after, drop_grace, drop_max, retry_after, max_tries = map(
     int, (grace, noci_after, bt_after, stuck_after, idle_after, drop_grace, drop_max, retry_after, max_tries))
 US = '\x1f'
@@ -832,6 +847,34 @@ def head_verdict(commit, sha):
     if not rest:
         return 'ready'
     return 'contract' if all(name == CONTRACT and red for name, green, red in rest) else 'required'
+
+# The failed checks of a draft that are due to be said, as one text; '' for none or
+# not yet. Required are the CI jobs and dco; client-contract is only named beside one.
+def red_checks(commit, sha):
+    if not commit or commit['oid'] != sha:
+        return ''
+    nodes = check_nodes(commit)
+    checks = [(judge(n), n) for n in nodes]
+    done = [n['status'] == 'COMPLETED' if 'name' in n else n['state'] not in ('PENDING', 'EXPECTED') for n in nodes]
+    ci_running = any(ci_re.match(name) and name != 'build-test' and not finished
+                     for ((name, _, _), _), finished in zip(checks, done))
+    failed = [(name, n) for (name, _, red), n in checks
+              if red and (ci_re.match(name) or dco_re.match(name))
+              and not (name == 'build-test' and ci_running)]
+    if not failed:
+        return ''
+    # build-test reports last, so without it CI has not finished, whatever else has.
+    finished = (all(done) and any(name == 'build-test' for (name, _, _), _ in checks)
+                and not commit['statusCheckRollup']['contexts'].get('pageInfo', {}).get('hasNextPage'))
+    ended = [epoch(t) for t in (n.get('completedAt') or n.get('createdAt') for _, n in failed) if t]
+    if not finished and not (ended and now - min(ended) >= red_after):
+        return ''
+    names = sorted({name for name, _ in failed} | {name for (name, _, red), _ in checks if red and name == CONTRACT})
+    return listed(names)
+
+def listed(names):
+    return ', '.join(names[:8]) + (' and %d more' % (len(names) - 8) if len(names) > 8 else '')
+
 enqueued_prs = {int(k.split(':')[1]) for k in state if k.startswith('enqueued:')}
 tracked = {int(k.split(':')[1]) for k in state if k.startswith('track:')} if loop else set()
 if explicit:
@@ -987,6 +1030,15 @@ for pr in (node for page in prs for node in page['nodes']):
         out('REC', 'hhead:%d:%s' % (num, sha))
     elif not hold_on and num in held_head:
         out('REC', 'hclear:%d' % num)
+    # A draft that is red is said once for each head (#6369), before anything below
+    # can end this pull request's turn; nothing is done to it, so hold and a conflict
+    # do not matter.
+    if pr['isDraft'] and needs_label not in labels and 'draft-red:%d:%s' % (num, sha) not in state:
+        red = red_checks(commit, sha)
+        if red:
+            why = '%s (%s); built by %s' % (red, short(sha), built_by(pr))
+            out('PR', num, 'RED', why, 'wake:draft-red', sha, why, '1' if auto else '0')
+
     if loop and not held and needs_label not in labels and not pr['isDraft'] and (
             queue is None or queue['state'] == 'UNMERGEABLE'):
         out('LIVE', num, sha)
@@ -1349,7 +1401,7 @@ for pr in (node for page in prs for node in page['nodes']):
                      if (kind == 'check' and status != 'COMPLETED') or (kind == 'status' and status in ('PENDING', 'EXPECTED')))
     ci_present = [n for n in required if ci_re.match(n)]
     dco_present = any(dco_re.match(n) for n in required)
-    names = ', '.join(failed[:8]) + (' and %d more' % (len(failed) - 8) if len(failed) > 8 else '')
+    names = listed(failed)
 
     green = (not failed and not running and not queue and not auto
              and required.get('build-test', ('', '', ''))[2] == 'SUCCESS'
@@ -2445,8 +2497,8 @@ pass() {
                 }
                 commits(last: 1) { nodes { commit { oid committedDate pushedDate
                   statusCheckRollup { contexts(first: 100) { pageInfo { hasNextPage } nodes {
-                    ... on CheckRun { name status conclusion }
-                    ... on StatusContext { context state }
+                    ... on CheckRun { name status conclusion completedAt }
+                    ... on StatusContext { context state createdAt }
                   } } } } } }
               }
             }
@@ -2561,6 +2613,7 @@ pass() {
                 WOKEN+=("$number ($why)")
                 event=WAKE
                 [[ $kind != ready ]] || event=READY
+                [[ $kind != draft-red ]] || event=RED
                 [[ $MODE != loop ]] || emit_once "$kind:$number:$sha" "$event" "$number" "$why"
                 ;;
             label:*) label_pr "$number" "$kind" "$sha" "$why" "$auto" || { [[ $? != 4 ]] || return 4; } ;;
