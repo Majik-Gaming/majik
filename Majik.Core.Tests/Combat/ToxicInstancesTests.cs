@@ -54,6 +54,20 @@ public sealed class ToxicInstancesTests
     }
 
     [Fact]
+    public void TheKeywordNameListDoesNotReplaceThePrintedNumbers()
+    {
+        using var game = Table();
+        var creature = Fixture(game);
+        var row = Row(creature.Name, text: "Toxic 1\nToxic 2");
+        row.Keywords = "[\"Toxic\"]";
+        using var scope = game.Game.EnterScope();
+
+        KeywordBinder.Bind(creature, row, game.Alice, game.Services.Effects);
+
+        Numbers(creature).Should().BeEquivalentTo(new[] { 1, 2 });
+    }
+
+    [Fact]
     public void AGrantedInstanceIsNotCountedAsAPrintedOne()
     {
         using var game = Table();

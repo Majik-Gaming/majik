@@ -90,15 +90,18 @@ public sealed class ToxicFamilyWriterTests
         Family.Define(new LineReading("infect", "1")).Should().BeNull();
     }
 
-    [Fact]
-    public void TheWriterWritesNumberedMarkersAndNoOtherKeyword()
+    [Theory]
+    [InlineData("Toxic", null)]
+    [InlineData("toxic", 0)]
+    [InlineData("Toxic", -1)]
+    [InlineData("Flying", 1)]
+    public void NoWriterAcceptsAnUnsupportedMarker(string name, int? value)
     {
-        IAbilitySourceWriter writer = Family;
-        writer.TryWriteAbility(new AbilityDef.Keyword("Toxic") { Value = 4 }, "Fixture")!.Value.Call
-            .Should().Be("WithKeyword(\"Toxic\", 4)");
-        writer.TryWriteAbility(new AbilityDef.Keyword("Toxic"), "Fixture").Should().BeNull();
-        writer.TryWriteAbility(new AbilityDef.Keyword("Toxic") { Value = 0 }, "Fixture").Should().BeNull();
-        writer.TryWriteAbility(new AbilityDef.Keyword("Bushido") { Value = 1 }, "Fixture").Should().BeNull();
-        writer.TryWriteAbility(new AbilityDef.Keyword("Flying"), "Fixture").Should().BeNull();
+        var marker = new AbilityDef.Keyword(name) { Value = value };
+        Assert.Throws<NotSupportedException>(() => AbilitySource.Write("Fixture", 0, marker, AbilitySource.Writers));
     }
+
+    [Fact]
+    public void TyrranaxRexReadsFourEvenThoughOtherLinesRemainUnproved() =>
+        Family.Read(Pool("Tyrranax Rex"), "Toxic 4").Should().Be(new LineReading("toxic", "4"));
 }

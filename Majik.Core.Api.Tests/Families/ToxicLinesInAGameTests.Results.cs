@@ -19,6 +19,44 @@ namespace Majik.Core.Api.Tests.Families;
 /// <summary>Which damage gives toxic poison, and which instances a creature has (CR 120.3, 510, 613, 702.164).</summary>
 public sealed partial class ToxicLinesInAGameTests
 {
+    /// <summary>CR 120.3f–g, 702.19b: lifelink counts both assignments, toxic only the hit on the player.</summary>
+    [Fact]
+    public async Task TramplePoisonsOnceAndLifelinkCountsAllDamage()
+    {
+        using var game = NewGame();
+        var source = (Permanent)game.Place(game.Alice, "Tyrranax Atrocity");
+        var blocker = (Permanent)game.Place(game.Bob, "Grizzly Bears");
+        game.Services.Effects.Register(AbilityEffects.Grant(source, "Trample"));
+        game.Services.Effects.Register(AbilityEffects.Grant(source, "Lifelink"));
+
+        var combat = await KeywordLines.Fight(game, game.Alice, [source], (blocker, source));
+
+        combat.DealtBy(source, blocker).Should().Be(2);
+        combat.DealtBy(source, game.Bob).Should().Be(2);
+        (game.Alice.LifeTotal, game.Bob.LifeTotal, game.Bob.PoisonCounters).Should().Be((24, 18, 3));
+    }
+
+    /// <summary>CR 506.4, 510.4, 613.1f: the second step uses the attacker and abilities still present.</summary>
+    [Theory]
+    [InlineData(true, 19)]
+    [InlineData(false, 18)]
+    public async Task LosingToxicOrLeavingBetweenDamageStepsStopsTheSecondPoison(bool leaves, int life)
+    {
+        using var game = NewGame();
+        var source = (Permanent)game.Place(game.Alice, "Jawbone Duelist");
+        game.Script(game.Alice).QueuePriorityAt(StepStateType.CombatDamage, _ =>
+        {
+            (game.Bob.LifeTotal, game.Bob.PoisonCounters).Should().Be((19, 1));
+            if (leaves) ScenarioKit.Leave(game, source, ZoneType.Exile);
+            else game.Services.Effects.Register(AbilityEffects.RemoveUntilEndOfTurn(source, "Toxic"));
+            return PriorityAction.Pass;
+        });
+
+        await KeywordLines.Fight(game, game.Alice, [source]);
+
+        (game.Bob.LifeTotal, game.Bob.PoisonCounters).Should().Be((life, 1));
+    }
+
     [Fact]
     public async Task APumpChangesTheDamageAndNotThePoison()
     {
@@ -155,6 +193,8 @@ public sealed partial class ToxicLinesInAGameTests
     {
         using var game = NewGame();
         var original = (Permanent)game.Place(game.Bob, "Tyrranax Atrocity");
+        Grant(game, original, "Toxic", 3);
+        CombatAbilities.GetToxic(original).Should().Be(6);
         Permanent token;
         using (game.Game.EnterScope())
             token = TokenFactory.CreateCopies(original, game.Alice).Single();

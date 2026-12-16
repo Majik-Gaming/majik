@@ -1,5 +1,4 @@
 using System.Globalization;
-using Majik.Core.Abilities;
 using Majik.Core.CardData;
 using Majik.Core.Definitions;
 using Majik.Core.Layers;
@@ -8,13 +7,12 @@ namespace Majik.Core.CardText;
 
 /// <summary>
 /// Standalone "Toxic N" on a single-face creature (CR 702.164a). The citation carries the number.
-/// Also writes the definition call of every numbered keyword read from its markers.
 /// </summary>
 /// <remarks>
 /// A line with another keyword, a grant, a token's text, "Toxic X" and a scoped line are not read. Each instance is its
 /// own ability and the numbers add up (CR 702.164b); the poison is a result of combat damage to a player (CR 702.164c).
 /// </remarks>
-public sealed class ToxicFamily : WholeLineFamily, IAbilitySourceWriter
+public sealed class ToxicFamily : WholeLineFamily
 {
     private const string Keyword = "Toxic";
 
@@ -41,12 +39,6 @@ public sealed class ToxicFamily : WholeLineFamily, IAbilitySourceWriter
     public override Seq<AbilityDef>? Define(LineReading reading) =>
         reading.Family == Name && PrintLine(reading) is not null && TryValue(reading.Parameters, out var value)
             ? Seq.Of<AbilityDef>(new AbilityDef.Keyword(Keyword) { Value = value })
-            : null;
-
-    // The one writer of a numbered marker: a later numbered keyword is read by its own family and written here.
-    AbilitySourceCall? IAbilitySourceWriter.TryWriteAbility(AbilityDef ability, string cardName) =>
-        ability is AbilityDef.Keyword { Value: > 0 and int value } keyword && KeywordMarkers.IsNumbered(keyword.Name)
-            ? new AbilitySourceCall($"WithKeyword({DefinitionLiterals.Literal(keyword.Name)}, {DefinitionLiterals.Number(value)})")
             : null;
 
     private static bool TryValue(ReadOnlySpan<char> text, out int value) =>
