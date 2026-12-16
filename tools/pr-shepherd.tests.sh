@@ -4062,14 +4062,18 @@ check "a timed out preparation ends a graceful stop" test "$CODE" == 130
 check "the timeout cleans the partial job and marker without publishing" test "$(discards) $(publishes)" == "1 0" -a ! -e "$T/dir/drafting/358"
 check "the worker deadline, not the fixture's natural end, stopped the process tree" grep -q 'preparation exceeded 3 seconds' "$T/dir/logs/draft-358.log"
 check "the timed out worker started a grandchild" test -s "$FAKE_GH/prepare-grandchild"
-check "the grandchild is gone too" bash -c '
+grandchild_gone() {
+    local pid stat
+    read -r pid <"$1" || return 1
+    stat=/proc/$pid/stat
     for _ in {1..20}; do
-        kill -0 "$(cat "$1")" 2>/dev/null || exit 0
-        [[ -r /proc/$(cat "$1")/stat ]] && [[ $(cut -d" " -f3 /proc/"$(cat "$1")"/stat) == Z ]] && exit 0
+        kill -0 "$pid" 2>/dev/null || return 0
+        [[ -r $stat ]] && [[ $(cut -d' ' -f3 "$stat") == Z ]] && return 0
         sleep 0.1
     done
-    exit 1
-' _ "$FAKE_GH/prepare-grandchild"
+    return 1
+}
+check "the grandchild is gone too" grandchild_gone "$FAKE_GH/prepare-grandchild"
 
 # Defer legacy work while a draft is preparing, then run it when the slot is free.
 fresh0
