@@ -185,6 +185,9 @@ public sealed class GeneratedSourceReviewGuardTests(ITestOutputHelper output)
         // the bulk selection used for new work without running the generator over old cards every PR.
         var rows = pool.Where(card => NewCards.AwaitsDefinition(card.Name)).ToArray();
         Assert.NotEmpty(rows);
+        // A scan of every card is what this selection avoids. About a third of the pool awaits a definition.
+        Assert.True(rows.Length <= pool.Count / 2,
+            $"The refusal scan covers {rows.Length:N0} of {pool.Count:N0} cards; it should read only those that await a definition.");
         _ = DefinitionGenerator.Generate(rows[0]); // Initialize the generator's indexes outside the scan budget.
         var before = GC.GetAllocatedBytesForCurrentThread();
         var refused = 0;
@@ -198,14 +201,15 @@ public sealed class GeneratedSourceReviewGuardTests(ITestOutputHelper output)
                 missing.Add(row.Name);
         }
         var allocated = GC.GetAllocatedBytesForCurrentThread() - before;
-        // About 274 MiB for 10,260 candidates. Leave room for pool growth while
-        // catching a return to a generator pass over all 32,699 cards.
-        const long allocationBudget = 384L * 1024 * 1024;
+        // For each card, so that the number of cards awaiting a definition does not matter:
+        // about 40 KB each for 10,109 candidates once the triggered frame was read (#6365).
+        const long bytesPerCard = 64L * 1024;
+        var allocationBudget = bytesPerCard * rows.Length;
         output.WriteLine($"{rows.Length:N0} cards, {refused:N0} refused, {allocated:N0} bytes allocated during the generator scan.");
         Assert.True(refused > 0, "The generator scan must exercise refusal paths.");
         Assert.True(missing.Count == 0, "The definition generator refused these cards without a non-empty reason: "
             + string.Join(", ", missing.Take(20)));
         Assert.True(allocated <= allocationBudget,
-            $"Definition refusal scan allocated {allocated:N0} bytes (budget {allocationBudget:N0}).");
+            $"Definition refusal scan allocated {allocated:N0} bytes for {rows.Length:N0} cards (budget {allocationBudget:N0}, {bytesPerCard:N0} for each).");
     }
 }
