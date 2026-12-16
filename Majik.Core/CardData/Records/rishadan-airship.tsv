@@ -1,0 +1,5 @@
+card	line	proved by	text
+Rishadan Airship	hash	0476a49b47447974	
+Rishadan Airship	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Creature — Human Pirate 3/1
+Rishadan Airship	1	family:combat-keyword(flying)	Flying
+Rishadan Airship	2	family:blocking-restriction(block-only-flyers)	This creature can block only creatures with flying.
