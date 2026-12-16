@@ -7,6 +7,7 @@ using Majik.Core.Definitions;
 using Majik.Core.Events;
 using Majik.Core.Game;
 using Majik.Core.Players;
+using Majik.Core.Simulation;
 using Majik.Core.Zones;
 
 namespace Majik.Core.Services;
@@ -32,10 +33,10 @@ internal static class SiegeDefeat
                 : null;
     }
 
-    private static TriggeredAbility Ability(Permanent siege, Player controller) =>
-        new(siege, controller, new SiegeDefeated(),
+    internal static TriggeredAbility Ability(Permanent siege, Player controller, TriggerIdentity? restored = null) =>
+        new(restored, siege, controller, new SiegeDefeated(),
             effects: [new Effect($"{siege.Name}: defeated", rc => ResolveAsync(rc, siege))],
-            activeZones: [ZoneType.Battlefield]);
+            activeZones: [ZoneType.Battlefield]) { Program = TriggerProgram.OfRule(RuleTrigger.SiegeDefeat) };
 
     private static async ValueTask ResolveAsync(ResolutionContext rc, Permanent siege)
     {
@@ -72,7 +73,7 @@ internal static class SiegeDefeat
 
 /// <summary>CR 310.11b. The condition of <see cref="SiegeDefeat"/>: the ability is built for the
 /// removal that meets it.</summary>
-internal sealed record SiegeDefeated : ICopiableRulesTrigger
+internal sealed record SiegeDefeated : ITriggerCondition
 {
     public Type EventType => typeof(CountersRemovedEvent);
 

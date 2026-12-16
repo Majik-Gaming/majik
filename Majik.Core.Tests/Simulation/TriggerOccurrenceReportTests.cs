@@ -158,7 +158,7 @@ public sealed class TriggerOccurrenceReportTests
             var (kind, reasons) = entries[i] switch
             {
                 Majik.Core.Spells.Spell => (StackCopyKind.Spell, StackCopyReason.UnsupportedType),
-                TriggeredAbility { Condition: ICopiableRulesTrigger } => (StackCopyKind.Trigger, StackCopyReason.None),
+                TriggeredAbility { Program: TriggerProgram.RuleProgram } => (StackCopyKind.Trigger, StackCopyReason.None),
                 _ => (StackCopyKind.Trigger, StackCopyReason.UnsupportedTrigger),
             };
             if (kind == StackCopyKind.Spell && supplied) reasons = StackCopyReason.None;
@@ -384,8 +384,9 @@ public sealed class TriggerOccurrenceReportTests
     {
         using var live = Table();
         var source = live.Place(live.Alice, "Grizzly Bears");
-        var targeted = new TriggeredAbility(source, live.Alice, ThisLeavesTheBattlefield.Dies,
-            targetRequests: [new TargetRequest("target player", 1, 1, [live.Bob])]);
+        var targeted = new Majik.Core.Definitions.TriggeredAbilityDef(new Majik.Core.Definitions.TriggerDef.DiesSelf(),
+            new Majik.Core.Definitions.EffectDef.Draw(new Majik.Core.Definitions.QuantityDef.Fixed(1)),
+            Majik.Core.Definitions.Seq.Of(Majik.Core.Targeting.TargetSpec.Player())).Build(source, live.Alice);
         live.Services.Triggers.EnqueuePending(targeted);
         var first = Die(live, live.Alice);
         SandboxGame? ordering = null, targeting = null;
@@ -417,7 +418,7 @@ public sealed class TriggerOccurrenceReportTests
         }
     }
 
-    [Theory] // Until the stack operands are bound, a rebuilt program must refuse either one.
+    [Theory] // An operand this program never produced is still refused.
     [InlineData(false)]
     [InlineData(true)]
     public async Task AnUnboundStackOperandIsReportedEvenWhenItsSpellWasSelected(bool castSpell)

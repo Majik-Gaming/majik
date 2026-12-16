@@ -21,19 +21,25 @@ public static class KeywordTriggers
         Func<Permanent, Player, int, TriggeredAbility>? BuildNumbered = null,
         // The builder a copy of the game uses to carry a firing of it (#6048): the same ability, with the
         // identity the firing had. Only a keyword whose whole behaviour is known to be restored has one.
-        Func<Permanent, Player, TriggerIdentity?, TriggeredAbility>? BuildRestoring = null);
+        Func<Permanent, Player, int?, TriggerIdentity, TriggeredAbility>? BuildRestoring = null);
 
     private static readonly FrozenDictionary<string, Entry> ByName =
         new Dictionary<string, Entry>(StringComparer.OrdinalIgnoreCase)
         {
-            ["Melee"] = new(Melee.Build, OnAnyPermanent: false, BuildRestoring: Melee.Build), // CR 702.121a
-            [ProwessFactory.Keyword] = new(ProwessFactory.Build, OnAnyPermanent: false), // CR 702.108a
+            ["Melee"] = new(Melee.Build, OnAnyPermanent: false, BuildRestoring: static (p, c, _, id) => Melee.Build(p, c, id)), // CR 702.121a
+            [ProwessFactory.Keyword] = new(ProwessFactory.Build, OnAnyPermanent: false,
+                BuildRestoring: static (p, c, _, id) => ProwessFactory.Build(p, c, id)), // CR 702.108a
             // CR 702.83a — a permanent's: Cathedral of War is a land.
-            ["Exalted"] = new(static (source, controller) => Exalted.Build(source, controller), OnAnyPermanent: true),
-            ["Battle cry"] = new(BattleCry.Build, OnAnyPermanent: false), // CR 702.91a
-            [Bushido.Keyword] = new(null, OnAnyPermanent: false, Bushido.Build), // CR 702.45a
-            [Soulshift.Keyword] = new(null, OnAnyPermanent: true, Soulshift.Build), // CR 702.46a
-            ["Ingest"] = new(Ingest.Build, OnAnyPermanent: false), // CR 702.115a
+            ["Exalted"] = new(Exalted.Build, OnAnyPermanent: true,
+                BuildRestoring: static (p, c, _, id) => Exalted.Build(p, c, id)),
+            ["Battle cry"] = new(BattleCry.Build, OnAnyPermanent: false,
+                BuildRestoring: static (p, c, _, id) => BattleCry.Build(p, c, id)), // CR 702.91a
+            [Bushido.Keyword] = new(null, OnAnyPermanent: false, Bushido.Build,
+                static (p, c, value, id) => Bushido.Build(p, c, value!.Value, id)), // CR 702.45a
+            [Soulshift.Keyword] = new(null, OnAnyPermanent: true, Soulshift.Build,
+                static (p, c, value, id) => Soulshift.Build(p, c, value!.Value, id)), // CR 702.46a
+            ["Ingest"] = new(Ingest.Build, OnAnyPermanent: false,
+                BuildRestoring: static (p, c, _, id) => Ingest.Build(p, c, id)), // CR 702.115a
         }.ToFrozenDictionary(StringComparer.OrdinalIgnoreCase);
 
     /// <summary>True when <paramref name="keyword"/> is one of these.</summary>
@@ -73,8 +79,8 @@ public static class KeywordTriggers
         if (!ByName.TryGetValue(keyword, out var entry))
             throw new ArgumentException($"{keyword} is not a keyword trigger built from its bearer.", nameof(keyword));
         ValidateValue(keyword, value);
-        if (restored is not null)
-            return (entry.BuildRestoring ?? throw new ArgumentException($"{keyword} is not restored by a copy of the game.", nameof(keyword)))(bearer, controller, restored);
+        if (restored is { } identity)
+            return (entry.BuildRestoring ?? throw new ArgumentException($"{keyword} is not restored by a copy of the game.", nameof(keyword)))(bearer, controller, value, identity);
         return entry.BuildNumbered is { } build ? build(bearer, controller, value!.Value) : entry.Build!(bearer, controller);
     }
 }

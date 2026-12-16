@@ -132,6 +132,11 @@ public class SacrificeFilteredCost : IChoosePermanentToSacrificeCost, IAdditiona
         new(ObjectFilter.Is(CardType.Artifact) & (excludeSource is null ? ObjectFilter.Any : ObjectFilter.Other),
             2, excludeSource is null ? "sacrifice two artifacts" : $"sacrifice two artifacts other than {excludeSource.Name}", excludeSource);
 
+    internal bool IsNonlandSacrificeOf(Permanent source) =>
+        GetType() == typeof(SacrificeFilteredCost) && _legacy is null && _group is null
+        && ReferenceEquals(_source, source) && ReferenceEquals(Source, source)
+        && _filter == !ObjectFilter.Is(CardType.Land);
+
     public static SacrificeFilteredCost Nonland(int count, IEventBus? eventBus = null, ICard? source = null) =>
         new(!ObjectFilter.Is(CardType.Land), count, $"sacrifice {count} nonland permanents", source);
 

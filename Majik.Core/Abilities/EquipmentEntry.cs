@@ -5,6 +5,7 @@ using Majik.Core.Decisions;
 using Majik.Core.Players;
 using Majik.Core.Rules.Sba.Checks;
 using Majik.Core.Tokens;
+using Majik.Core.Simulation;
 using Majik.Core.ValueObjects;
 using Majik.Core.Zones;
 
@@ -38,10 +39,15 @@ internal static class EquipmentEntry
         _ => null,
     };
 
-    internal static TriggeredAbility Build(Permanent source, Player controller, string keyword, TokenFactory.TokenSpec token) =>
-        new(source, controller, Triggers.OnEnterBattlefieldSelf(source),
+    internal static TriggeredAbility Build(Permanent source, Player controller, string keyword,
+        TokenFactory.TokenSpec token, TriggerIdentity? restored = null) =>
+        new(restored, source, controller, Triggers.OnEnterBattlefieldSelf(source),
             effects: [new Effect(keyword, ctx => CreateAndAttachAsync(ctx, token))],
-            activeZones: [ZoneType.Battlefield]) { KeywordName = keyword };
+            activeZones: [ZoneType.Battlefield])
+        {
+            KeywordName = keyword,
+            Program = PrintedToken(keyword) == token ? TriggerProgram.OfKeyword(keyword) : null,
+        };
 
     internal static async ValueTask CreateAndAttachAsync(ResolutionContext ctx, TokenFactory.TokenSpec token)
     {

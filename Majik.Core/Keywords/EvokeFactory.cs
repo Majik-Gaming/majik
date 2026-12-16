@@ -1,6 +1,8 @@
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Events;
+using Majik.Core.Players;
+using Majik.Core.Simulation;
 using Majik.Core.Zones;
 
 namespace Majik.Core.Keywords;
@@ -26,10 +28,18 @@ namespace Majik.Core.Keywords;
 /// </summary>
 public static class EvokeFactory
 {
+    internal const string Keyword = "Evoke";
+
     public static TriggeredAbility Build(Permanent source)
     {
-        if (source == null) throw new ArgumentNullException(nameof(source));
+        ArgumentNullException.ThrowIfNull(source);
+        var controller = source.Controller ?? source.Owner
+            ?? throw new InvalidOperationException("Evoke source must have a controller or owner");
+        return Build(source, controller);
+    }
 
+    internal static TriggeredAbility Build(Permanent source, Player controller, TriggerIdentity? restored = null)
+    {
         var condition = Triggers.AfterZoneChange(
             (e, _) => ReferenceEquals(e.Card, source) && e.ToZone == ZoneType.Battlefield);
 
@@ -46,16 +56,12 @@ public static class EvokeFactory
             await Majik.Core.Primitives.Fx.SacrificeAsync(source, ctx).ConfigureAwait(false);
         });
 
-        return new TriggeredAbility(
-            source,
-            source.Controller ?? source.Owner
-                ?? throw new InvalidOperationException("Evoke source must have a controller or owner"),
-            condition,
-            effects: new[] { effect },
-            interveningIf: () => source.EvokeWasPaid,
-            // Active on Battlefield (where ETB fires); also on Graveyard so the
-            // TriggerManager's zone-guard (IsTriggered) doesn't drop the trigger
-            // after the sacrifice has moved the card to the graveyard.
-            activeZones: [ZoneType.Battlefield]) { KeywordName = "Evoke" };
+        return new TriggeredAbility(restored, source, controller, condition, [effect],
+            activeZones: [ZoneType.Battlefield],
+            interveningIfFor: _ => source.EvokeWasPaid)
+        {
+            KeywordName = Keyword,
+            Program = TriggerProgram.OfKeyword(Keyword),
+        };
     }
 }
