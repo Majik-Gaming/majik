@@ -106,7 +106,7 @@ line per pull request, `<number> <STATE> <detail>`, and acts on these cases:
 | `MERGING` | In the merge queue (read from the queue entry; GitHub clears the auto-merge flag when it queues) | nothing |
 | `WAITING` | GitHub is computing mergeability, checks are running, the push was less than 90 s ago, or the pull request recently left the queue | nothing |
 | `OK` | All green, nothing wanted | nothing |
-| `RED` | A required check failed (a CI job or `dco`). A pull request with a failed check keeps auto-merge on and never queues | runs `pr-refresh.sh --rerun-flaky` (known flaky failures, table drift); what it cannot fix gets the label `needs-agent` and one comment naming the failed checks |
+| `RED` | A required check failed (a CI job or `dco`). On a draft, see [Drafts](#red-drafts): the event and nothing else. A pull request out of draft with a failed check keeps auto-merge on and never queues | runs `pr-refresh.sh --rerun-flaky` (known flaky failures, table drift); what it cannot fix gets the label `needs-agent` and one comment naming the failed checks |
 | `CONFLICT` | Conflicts with `main`, so GitHub starts no CI run | runs `pr-refresh.sh`; `NEEDS-AGENT` from it gets the label |
 | `DROPPED` | The merge queue removed it (failed check, conflict, timeout) in the last 6 hours | runs `pr-refresh.sh` for ordinary drops. [Recorded approvals](#approved-heads) have separate recovery rules |
 | `NO-CI` | 10 minutes after the head commit (or the last update of the pull request) CI or `dco` never started, or the CI jobs finished and `build-test` never reported | label `needs-agent` and a comment "CI never started for <sha>" |
@@ -179,6 +179,7 @@ Each wake is appended as a line to `events`. The file rotates at 1 MiB and the p
 | Event line (after the UTC time) | Meaning, and what the session does |
 | --- | --- |
 | `WAKE <number> <reason>` | Labelled `needs-agent` now: start an agent. With `..., no activity for <m> min`: check its agent has stopped before replacing it. `draft conflicts with main in <files>: its builder resolves (head <sha7>, built by <provider>)`: a real conflict or a refresh the watcher cannot do; tell the builder, once for each head. `draft conflicts with main and the watcher does not refresh it (<why>)`: a draft the watcher leaves alone (fork, auto-merge, queue entry, live review, ...); its builder refreshes it. `held head changed <old> -> <new>, notify reviewer and review again`: a push to a held pull request, tell its reviewer. `draft is green but client-contract is red`: read that log |
+| `RED <number> <failed jobs> (<sha7>); built by <provider>` | A [draft's required check failed](#red-drafts): make sure its builder, or a fix agent on that provider, is working on it. Once per head |
 | `REFRESH <number> <what>` | Information only, nothing to do: a conflicted draft is `pending` (once per head and main), `draft refreshed <old> -> <new>, waiting for CI`, `draft refresh refused: <why>` or `draft refresh discarded: <why>`. The first refresh the watcher publishes says so, and is to be watched and recorded on Majik-Gaming/majik#6178 |
 | `ENQUEUED <number> approved head <sha> is green: enqueued[, hold removed]` | The queue command succeeded. Check the line for a failed label removal. Tracked PRs get a separate merge or closure event |
 | `NOT-ENQUEUED <number> <reason>` | Check the reason. Send changed heads or incomplete records to a reviewer, failed checks to the builder and conflicts to the holder. Investigate drops and exhausted retries. Once per head and reason |
@@ -202,6 +203,21 @@ the conflict wakes the session so the builder can refresh. The wake is recorded 
 The shepherd waits for a scheduled pass to confirm mergeability before reporting `READY`.
 Other red or conflicted drafts without `needs-agent` wake once per head after `--quiet-after` minutes without a
 new commit or comment, unless the failing client contract has its own wake. The shepherd never marks a draft ready.
+
+<a id="red-drafts"></a>**A draft that goes red** (#6369) gets one `RED` event per head, so that a failure does not wait for that
+quiet timer (a builder that cannot wait for CI has ended its turn by then). Nothing is done to the draft.
+
+- **What counts:** a failed job from the latest CI run or a failed `dco` on the head read by the poll (failure, time-out
+  or start-up failure). Cancelled checks and failures from cancelled workflows are ignored. A `build-test`
+  from before a job was re-run does not count while that job is running or after it completes.
+- **When:** on the first poll where every current check, including `build-test` and `dco`, has finished, or at least
+  10 minutes have passed since the first current failure. A re-run that clears a failure before the poll prevents
+  that failure from being reported. A re-run that fails starts a new timer for that job.
+- **What is listed:** the failed required checks, and `client-contract` if it failed too. A head red only for
+  `client-contract` keeps its own `WAKE` and gets no `RED`.
+- `needs-agent` suppresses it (said when the label goes, if the head is still red). `hold`, a conflict with `main` and
+  an approval do not. A new push re-arms it, the watcher's own refresh included.
+- A pull request out of draft gets no `RED`: the watched ones are handled as in the table above, and a `hold` is timed.
 
 **Reviewers** (`Majik-Gaming/majik.project#204`).
 
@@ -361,5 +377,5 @@ It never merges, closes or force-pushes, and never enqueues a pull request that 
 already set to auto-merge; only `pr-refresh.sh` pushes, enqueues or dequeues, by its own rules.
 It puts one label on, `needs-agent`, and writes one comment with it. Labels and comments go through the REST API, a second apart.
 
-Tests: `tools/pr-shepherd.tests.sh` (canned answers; no network). CI runs it in the
-`factories` shard of `core-tests` (the script checks need no test run of their own, #6111).
+Tests: `tools/pr-shepherd.tests.sh` (canned answers; no network). CI runs it in
+`script-suites (shepherd)`, a job with no engine build (#6130).

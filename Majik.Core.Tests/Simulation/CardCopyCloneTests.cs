@@ -26,7 +26,7 @@ public sealed class CardCopyCloneTests
         copy.IsCardCopy = true;
         _game.Place(alice, copy, ZoneType.Exile);
 
-        var cloned = GameStateCloner.Clone(new[] { alice });
+        var cloned = GameStateCloner.Clone(_game.Players);
 
         var simulated = (Card)cloned.CardMap[demilich.InstanceId];
         simulated.Should().NotBeSameAs(demilich);

@@ -65,7 +65,7 @@ public static class OpponentThreat
             if (card is not Permanent permanent) continue;
             if (permanent.IsEffectivelyCreature())
             {
-                score += PerPower * Math.Max(0, permanent.GetEffectivePower())
+                score += PerPower * permanent.CombatDamagePower()
                     + PerToughness * Math.Max(0, permanent.GetEffectiveToughness());
             }
             else if (permanent.IsEffectivePlaneswalker())
@@ -114,24 +114,20 @@ public static class OpponentThreat
 
     /// <summary>The combat damage <paramref name="attacker"/> deals unblocked
     /// (CR 702.4b: twice with double strike).</summary>
-    public static int AttackDamage(Permanent attacker)
-    {
-        var power = Math.Max(0, attacker.GetEffectivePower());
-        return CombatAbilities.HasDoubleStrike(attacker) ? power * 2 : power;
-    }
+    public static int AttackDamage(Permanent attacker) => CombatDamageAssignment.EstimateUnblockedDamage(attacker);
 
     /// <summary>
     /// What <paramref name="through"/> of <paramref name="attacker"/>'s combat
     /// damage does to the player it reaches, read as the engine deals it:
     /// poison counters instead of life with infect (CR 702.90b), and its total
     /// toxic value on top each time it deals damage (CR 702.164c). A double
-    /// striker deals it twice when more than its power gets through.
+    /// striker deals it twice when more than one strike's assignment gets through.
     /// </summary>
     public static Harm HarmOf(Permanent attacker, int through)
     {
         if (through <= 0) return default;
         var asPoison = CombatAbilities.DealsPlayerDamageAsPoison(attacker);
-        var hits = CombatAbilities.HasDoubleStrike(attacker) && through > attacker.GetEffectivePower() ? 2 : 1;
+        var hits = CombatAbilities.HasDoubleStrike(attacker) && through > attacker.CombatDamagePower() ? 2 : 1;
         var toxic = CombatAbilities.GetToxic(attacker) * hits;
         return asPoison ? new Harm(0, through + toxic) : new Harm(through, toxic);
     }

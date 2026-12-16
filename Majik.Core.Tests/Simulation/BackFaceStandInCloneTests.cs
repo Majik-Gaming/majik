@@ -31,7 +31,7 @@ public sealed class BackFaceStandInCloneTests
         ZoneService.StandInFace(front, back);
         _game.Services.Zones.MoveCard(back, ZoneType.Hand, ZoneType.Battlefield, alice);
 
-        var cloned = GameStateCloner.Clone(new[] { alice });
+        var cloned = GameStateCloner.Clone(_game.Players);
         var copy = cloned.PlayerFor(alice);
         var copiedBack = copy.Zones.Battlefield.GetCards().Single();
         copy.Game!.Services.Zones.MoveCard(copiedBack, ZoneType.Battlefield, ZoneType.Graveyard);

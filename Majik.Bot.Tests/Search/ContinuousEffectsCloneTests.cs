@@ -81,7 +81,7 @@ public sealed class ContinuousEffectsCloneTests
         bear.ActiveEffects = null;
         game.Dispose();
 
-        var cloned = GameStateCloner.Clone(new[] { alice });
+        var cloned = GameStateCloner.Clone(game.Players);
         var clonedBear = (Creature)cloned.CardMap[bear.InstanceId];
 
         clonedBear.ActiveEffects.Should().BeNull(
