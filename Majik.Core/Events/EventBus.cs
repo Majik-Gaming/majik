@@ -181,7 +181,8 @@ public class EventBus : IEventBus
         EventBus copy, Simulation.SimRebinder rebinder, IReadOnlySet<object> wiring, bool async, Simulation.SeatFork? seat)
     {
         Dictionary<Type, IReadOnlyList<Delegate>>? next = null;
-        foreach (var (type, handlers) in source)
+        // CR 400.2 — which kind of event was listened for first can be a hidden card's doing.
+        foreach (var (type, handlers) in seat is null ? source : source.OrderBy(entry => entry.Key.FullName, StringComparer.Ordinal).AsEnumerable())
         {
             var owners = _origins?.GetValueOrDefault((type, async));
             List<Cards.Card?>? copiedOwners = null;

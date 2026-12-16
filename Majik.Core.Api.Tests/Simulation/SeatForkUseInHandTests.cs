@@ -1,9 +1,12 @@
 using Majik.Core.CardData;
 using Majik.Core.Cards;
 using Majik.Core.Effects;
+using Majik.Core.Events;
 using Majik.Core.Game;
 using Majik.Core.Players.Agents;
+using Majik.Core.Primitives;
 using Majik.Core.Simulation;
+using Majik.Core.StateMachine;
 using Majik.Core.Zones;
 using Majik.TestSupport;
 using Xunit;
@@ -45,6 +48,20 @@ public sealed class SeatForkUseInHandTests
     [InlineData(3)]
     public Task TheOrderInWhichCardsWereBuiltIsNotInTheFork(int part) =>
         CompareAsync(part, cards => Task.FromResult(Build(cards, backwards: false)), cards => Task.FromResult(Build(cards, backwards: true)));
+
+    /// <summary>Which card a player drew, with each card of the pool in play to see it drawn: the first of a draw step
+    /// and one more.</summary>
+    [Theory]
+    [InlineData(0, 0)]
+    [InlineData(1, 0)]
+    [InlineData(2, 0)]
+    [InlineData(3, 0)]
+    [InlineData(0, 1)]
+    [InlineData(1, 1)]
+    [InlineData(2, 1)]
+    [InlineData(3, 1)]
+    public Task WhichCardWasDrawnIsNotInTheFork(int part, int controller) =>
+        CompareAsync(part, cards => Task.FromResult(Draw(cards, controller, "Forest", "Island")), cards => Task.FromResult(Draw(cards, controller, "Orcish Bowmasters", "Leyline of the Void")));
 
     /// <summary>Which card it is that the seat cannot see.</summary>
     [Theory]
@@ -101,6 +118,24 @@ public sealed class SeatForkUseInHandTests
         using var scope = game.Game.EnterScope();
         foreach (var card in built)
             game.Services.Zones.MoveCard(card, ZoneType.Library, card is Permanent ? ZoneType.Battlefield : ZoneType.Graveyard, game.Bob);
+        return Read(game);
+    }
+
+    private static string Draw(string[] cards, int controller, params string[] drawn)
+    {
+        using var ids = DeterministicIdScope.Push(new DeterministicIdSource(7));
+        using var game = new TestGame(bob: new(Deck: [.. drawn, "Swamp"]));
+        foreach (var name in cards)
+        {
+            var card = game.Game.CreateCard(game.Players[controller], name);
+            if (card is Permanent) game.Place(game.Players[controller], card);
+        }
+        game.SetTurn(game.Bob, StepStateType.Draw, turn: 2);
+        using var scope = game.Game.EnterScope();
+        game.Services.EventBus.Publish(new StepStartedEvent(StepStateType.Draw, game.Bob));
+        foreach (var _ in drawn) Fx.DrawCards(game.Bob, 1);
+        // Some of them let a player draw only one card each turn.
+        Assert.InRange(game.Bob.Zones.Hand.CardsView.Count, 1, 2);
         return Read(game);
     }
 

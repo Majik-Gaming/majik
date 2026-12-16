@@ -98,8 +98,7 @@ internal sealed class CopiedRegistrations(GameServices services)
             copiedReplacements.Add(again);
             // A rule of the game that the card introduces (finality counters, CR 122.1h) is the game's here too.
             var ofTheGame = services.Replacements.IsOfTheGame(replacement);
-            registrations.Add((() => replacements.RegisterAny(again, madeFor: ofTheGame ? null : owner, ofTheGame: ofTheGame),
-                () => replacements.UnregisterAny(again)));
+            registrations.Add(OfReplacement(replacements, again, ofTheGame ? null : owner, ofTheGame));
         }
 
         foreach (var effect in services.Effects.RegisteredEffects.Except(_effectsBefore))
@@ -113,7 +112,7 @@ internal sealed class CopiedRegistrations(GameServices services)
             foreach (var (eventType, handler) in Handlers(services).Where(h => !_handlersBefore.Any(b => ReferenceEquals(b.Handler, h.Handler))))
             {
                 if (!Rebound($"handler for {eventType.Name}", handler, out Delegate again)) continue;
-                registrations.Add((() => bus.SubscribeTyped(eventType, again, owner), () => bus.UnsubscribeTyped(eventType, again)));
+                registrations.Add(OfHandler(bus, eventType, again, owner));
             }
         }
 
@@ -136,6 +135,14 @@ internal sealed class CopiedRegistrations(GameServices services)
 
         return new Outcome(found, found, []);
     }
+
+    // Made apart from the build: code that also held what Collect works with would keep the template game, and every copy
+    // of this game would then carry that one too.
+    private static (Action Give, Action Take) OfReplacement(ReplacementBus bus, IReplacementEffect effect, Card? madeFor, bool ofTheGame) =>
+        (() => bus.RegisterAny(effect, madeFor: madeFor, ofTheGame: ofTheGame), () => bus.UnregisterAny(effect));
+
+    private static (Action Give, Action Take) OfHandler(EventBus bus, Type eventType, Delegate handler, Card madeFor) =>
+        (() => bus.SubscribeTyped(eventType, handler, madeFor), () => bus.UnsubscribeTyped(eventType, handler));
 
     /// <summary>What a copy was given: <paramref name="Found"/> registrations the card's build makes, <paramref name="Made"/> of them made for the copy, and a description of each of the others.</summary>
     internal sealed record Outcome(int Found, int Made, IReadOnlyList<string> NotCarried);

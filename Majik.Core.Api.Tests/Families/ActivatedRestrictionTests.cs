@@ -112,7 +112,7 @@ public sealed partial class ActivatedRestrictionTests(ITestOutputHelper output)
         Assert.True(await game.ActivateAsync(game.Alice, ability));
         var stack = game.Services.Stack;
         OntoTheStack.CopyActivation(stack, (StackActivation)stack.Top!, game.Carol, game.Services.EventBus);
-        Assert.Equal(1, source.TimesActivatedOnTurn(ability.Id.ToString(), 1));
+        Assert.Equal(1, source.TimesActivatedOnTurn(new AbilityUseKey("", Ability: ability.Id), 1));
         await game.ResolveAsync();
         var copy = TokenFactory.CreateCopies(source, game.Carol, 1, game.Services.Zones).Single();
         var copied = Assert.Single(copy.EffectiveAbilities.OfType<ActivatedAbility>());

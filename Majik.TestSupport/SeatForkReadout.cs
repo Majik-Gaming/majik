@@ -36,10 +36,15 @@ public static class SeatForkReadout
     }
 
     /// <summary>Every card the seat cannot see, with the print it is given.</summary>
-    public static SeatForkPlan Plan(Game game, int viewer, Func<ICard, string> assigned) => new(game.Players[viewer], game.Players
-        .SelectMany(p => Enum.GetValues<ZoneType>().Where(z => z != ZoneType.None).SelectMany(z => p.Zones.GetZone(z).CardsView))
-        .Where(card => !SeatCardView.Of(game.Players[viewer], card).MayKnowFace)
-        .ToDictionary(card => card, assigned));
+    public static SeatForkPlan Plan(Game game, int viewer, Func<ICard, string> assigned)
+    {
+        // CR 401.2 — whether the top card of a library is revealed is read in the game's scope.
+        using var scope = game.EnterScope();
+        return new(game.Players[viewer], game.Players
+            .SelectMany(p => Enum.GetValues<ZoneType>().Where(z => z != ZoneType.None).SelectMany(z => p.Zones.GetZone(z).CardsView))
+            .Where(card => !SeatCardView.Of(game.Players[viewer], card).MayKnowFace)
+            .ToDictionary(card => card, assigned));
+    }
 
     public static string Of(params object[] roots)
     {
