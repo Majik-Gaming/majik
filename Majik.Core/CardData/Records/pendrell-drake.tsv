@@ -1,0 +1,5 @@
+card	line	proved by	text
+Pendrell Drake	hash	9cdd2f01115df8bb	
+Pendrell Drake	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U} Creature — Drake 2/3
+Pendrell Drake	1	family:combat-keyword(flying)	Flying
+Pendrell Drake	2	family:cycling({2})	Cycling {2}
