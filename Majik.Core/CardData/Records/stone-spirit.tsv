@@ -1,0 +1,4 @@
+card	line	proved by	text
+Stone Spirit	hash	5c848a72baacb785	
+Stone Spirit	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{R} Creature — Elemental Spirit 4/3
+Stone Spirit	1	family:blocking-pair(by;creatures with flying)	This creature can't be blocked by creatures with flying.

@@ -91,7 +91,7 @@ public sealed class LandfallPumpProofTests(ITestOutputHelper output)
             "Akoum Hellhound", "Canopy Baloth", "Geyserfield Stalker", "Grove Rumbler", "Hedron Rover", "Hedron Scrabbler", "Icecave Crasher",
             "Makindi Sliderunner", "Ondu Greathorn", "Plated Geopede", "Remnant Elemental", "Scythe Leopard", "Skyclave Geopede",
             "Snapping Gnarlid", "Steppe Lynx", "Territorial Baloth", "Valakut Predator", "Wave-Wing Elemental", "Windrider Eel",
-            "Attercop", "Planetary Patrol", "Hagra Crocodile", "Kazandu Mammoth // Kazandu Valley",
+            "Attercop", "Planetary Patrol", "Hagra Crocodile", "Kazandu Mammoth // Kazandu Valley", "Brushfire Elemental",
         ]);
         output.WriteLine($"{family.PlayedCards().Count} cards: {string.Join(", ", family.PlayedCards())}");
     }
@@ -113,13 +113,11 @@ public sealed class LandfallPumpProofTests(ITestOutputHelper output)
                 missing.Should().BeNull(name);
         }
 
-        // Each is refused for its landfall line, and for the reason it has: no family reads the line whole, or (Brushfire Elemental's
-        // other line, a pair blocking rule, which the blocking-pair family reads) the family has no definition form yet.
+        // Each is refused for a line no family reads whole.
         const string NoFamily = "is not read whole by any family";
         (string Name, int Line, string Refusal)[] unread =
         [
             ("Boughside Wanderers", 1, $"line 1 {NoFamily}"),
-            ("Brushfire Elemental", 2, "line 2: the family blocking-pair has no definition form"),
             ("Saurian Explorer", 2, $"line 2 {NoFamily}"),
             ("Sunstar Expansionist", 1, $"line 1 {NoFamily}"),
             ("Ambrosia Whiteheart", 2, $"line 2 {NoFamily}"),

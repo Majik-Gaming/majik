@@ -1,0 +1,4 @@
+card	line	proved by	text
+Treetop Rangers	hash	112a3b1db2e0befa	
+Treetop Rangers	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Creature — Elf Ranger 2/2
+Treetop Rangers	1	family:blocking-pair(except;creatures with flying)	This creature can't be blocked except by creatures with flying.
