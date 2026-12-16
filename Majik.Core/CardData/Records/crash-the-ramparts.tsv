@@ -1,0 +1,4 @@
+card	line	proved by	text
+Crash the Ramparts	hash	1e1cc65a4bc53735	
+Crash the Ramparts	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Instant
+Crash the Ramparts	1	family:pump-until-end-of-turn(spell-trample;3;3;Trample)	Target creature gets +3/+3 and gains trample until end of turn.

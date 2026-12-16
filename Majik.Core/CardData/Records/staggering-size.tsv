@@ -1,0 +1,4 @@
+card	line	proved by	text
+Staggering Size	hash	a83cc2faa04b3b4e	
+Staggering Size	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Instant
+Staggering Size	1	family:pump-until-end-of-turn(spell-trample;3;3;Trample)	Target creature gets +3/+3 and gains trample until end of turn.

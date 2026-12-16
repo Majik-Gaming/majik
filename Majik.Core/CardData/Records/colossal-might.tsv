@@ -1,0 +1,4 @@
+card	line	proved by	text
+Colossal Might	hash	e9d0128148a6968e	
+Colossal Might	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{R}{G} Instant
+Colossal Might	1	family:pump-until-end-of-turn(spell-trample;4;2;Trample)	Target creature gets +4/+2 and gains trample until end of turn.

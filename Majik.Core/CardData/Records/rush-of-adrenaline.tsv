@@ -1,0 +1,4 @@
+card	line	proved by	text
+Rush of Adrenaline	hash	2af282dfdb202462	
+Rush of Adrenaline	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{R} Instant
+Rush of Adrenaline	1	family:pump-until-end-of-turn(spell-trample;2;1;Trample)	Target creature gets +2/+1 and gains trample until end of turn.

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Interjection	hash	d29aced148ff3e9a	
+Interjection	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W} Instant
+Interjection	1	family:pump-until-end-of-turn(spell-first-strike;2;2;First strike)	Target creature gets +2/+2 and gains first strike until end of turn.

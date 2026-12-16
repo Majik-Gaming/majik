@@ -1,0 +1,4 @@
+card	line	proved by	text
+Silk Net	hash	c4734690efb4cb94	
+Silk Net	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G} Instant
+Silk Net	1	family:pump-until-end-of-turn(spell-grant;1;1;Reach)	Target creature gets +1/+1 and gains reach until end of turn.

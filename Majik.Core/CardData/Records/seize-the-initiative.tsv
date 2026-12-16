@@ -1,0 +1,4 @@
+card	line	proved by	text
+Seize the Initiative	hash	487a117366433015	
+Seize the Initiative	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W} Instant
+Seize the Initiative	1	family:pump-until-end-of-turn(spell-first-strike;1;1;First strike)	Target creature gets +1/+1 and gains first strike until end of turn.

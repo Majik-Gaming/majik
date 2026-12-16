@@ -1,0 +1,4 @@
+card	line	proved by	text
+Blitzball Shot	hash	d40c44e6af4365e8	
+Blitzball Shot	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Instant
+Blitzball Shot	1	family:pump-until-end-of-turn(spell-trample;3;3;Trample)	Target creature gets +3/+3 and gains trample until end of turn.

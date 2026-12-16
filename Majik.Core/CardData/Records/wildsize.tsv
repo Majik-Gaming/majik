@@ -1,0 +1,5 @@
+card	line	proved by	text
+Wildsize	hash	7599d512f7488c23	
+Wildsize	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Instant
+Wildsize	1	family:pump-until-end-of-turn(spell-trample;2;2;Trample)	Target creature gets +2/+2 and gains trample until end of turn.
+Wildsize	2	family:draw-cards(1)	Draw a card.

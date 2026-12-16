@@ -1,0 +1,4 @@
+card	line	proved by	text
+Desperate Charge	hash	2029f42eff907ca5	
+Desperate Charge	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Sorcery
+Desperate Charge	1	family:pump-until-end-of-turn(spell-team;2;0)	Creatures you control get +2/+0 until end of turn.

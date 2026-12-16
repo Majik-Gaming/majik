@@ -1,0 +1,4 @@
+card	line	proved by	text
+Brute Strength	hash	8771dc698a3a8135	
+Brute Strength	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Instant
+Brute Strength	1	family:pump-until-end-of-turn(spell-trample;3;1;Trample)	Target creature gets +3/+1 and gains trample until end of turn.
