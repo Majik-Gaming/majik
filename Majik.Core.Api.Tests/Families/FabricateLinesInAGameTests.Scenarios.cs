@@ -5,6 +5,7 @@ using Majik.Core.Abilities;
 using Majik.Core.Api.Commands;
 using Majik.Core.Api.Dtos;
 using Majik.Core.Api.Tests.DeckCardBehaviour;
+using Majik.Core.Api.Tests.NodePilot;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Counters;
@@ -25,6 +26,27 @@ namespace Majik.Core.Api.Tests.Families;
 
 public sealed partial class FabricateLinesInAGameTests
 {
+    [Fact]
+    public async Task OtherLineGamesCanResolveLaterEntryChoicesWithoutAQueue()
+    {
+        using var game = CombatKeywordLinesInAGameTests.NewGame(Variant.ThreeSeats);
+        var first = (Permanent)game.Enter(game.Carol, Augmenter);
+        await game.ResolveAsync();
+        var later = (Permanent)game.Enter(game.Bob, "Glint-Sleeve Artisan");
+        await game.ResolveAsync();
+
+        Servos(game.Carol).Should().HaveCount(2);
+        Servos(game.Bob).Should().ContainSingle();
+        first.Counters.Count(CounterType.PlusOnePlusOne).Should().Be(0);
+        later.Counters.Count(CounterType.PlusOnePlusOne).Should().Be(0);
+
+        game.Script(game.Bob).QueueYesNo(true);
+        var scripted = (Permanent)game.Enter(game.Bob, Augmenter);
+        await game.ResolveAsync();
+        scripted.Counters.Count(CounterType.PlusOnePlusOne).Should().Be(2);
+        Servos(game.Bob).Should().ContainSingle();
+    }
+
     [Fact]
     public async Task CounteredTriggerGivesNeitherBenefit()
     {
