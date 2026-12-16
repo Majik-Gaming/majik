@@ -40,7 +40,7 @@ public sealed class ConditionalCombatRestrictionInAGameTests
     {
         var attacker = creature.Controller!;
         var effects = game.Services.Effects;
-        var eligible = CombatDeclarationRules.EligibleAttackers(attacker, effects);
+        var eligible = CombatDeclarationRules.EligibleAttackers(attacker, game.Players, effects);
         var offered = eligible.Contains(creature);
         var defender = game.Players.First(p => !ReferenceEquals(p, attacker));
         var request = new AttackRequest(attacker, eligible, game.Players, effects, game.Services.AttackRestrictions);
@@ -337,7 +337,7 @@ public sealed class ConditionalCombatRestrictionInAGameTests
         using var game = new TestGame();
         var one = Put(game, game.Alice, "Blind-Spot Giant");
         var two = Put(game, game.Alice, "Blind-Spot Giant");
-        var request = new AttackRequest(game.Alice, CombatDeclarationRules.EligibleAttackers(game.Alice, game.Services.Effects),
+        var request = new AttackRequest(game.Alice, CombatDeclarationRules.EligibleAttackers(game.Alice, game.Players, game.Services.Effects),
             game.Players, game.Services.Effects, game.Services.AttackRestrictions);
         Assert.Null(request.Check(new CombatPlan([new(one, game.Bob), new(two, game.Bob)])));
     }
@@ -800,7 +800,7 @@ public sealed class ConditionalCombatRestrictionInAGameTests
         fx.Register(AbilityEffects.Grant(giant, "AttacksEachCombat"));
         fx.Register(AbilityEffects.Grant(bears, "AttacksEachCombat"));
 
-        Assert.Equal(1, Reads(game, () => Assert.Equal([bears], CombatDeclarationRules.EligibleAttackers(game.Alice, fx))));
+        Assert.Equal(1, Reads(game, () => Assert.Equal([bears], CombatDeclarationRules.EligibleAttackers(game.Alice, game.Players, fx))));
         // A judge given both candidates must still apply CR 508.1c before maximizing under CR 508.1d.
         var request = new AttackRequest(game.Alice, [giant, bears], game.Players, fx, game.Services.AttackRestrictions);
         Assert.Equal(1, request.RequirementsToObey);

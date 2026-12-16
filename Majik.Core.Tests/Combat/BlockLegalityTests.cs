@@ -83,7 +83,8 @@ public class BlockLegalityTests
         // "attack as though it didn't have defender this turn" may be declared.
         var wall = Make("Wall", "Defender", _alice);
         wall.HasSummoningSickness = false;
-        wall.CanAttackAsThoughItDidntHaveDefenderThisTurn = true;
+        _game.Place(_alice, wall);
+        _game.Services.Effects.Register(RuleEffects.AttacksAsThoughNoDefenderThisTurn(wall));
 
         BlockLegality.CanAttack(wall, out _).Should().BeTrue(
             "the per-turn grant relaxes the defender can't-attack rule (CR 702.3b)");
@@ -96,7 +97,8 @@ public class BlockLegalityTests
         // applies (CR 508.1a). A tapped granted-defender still can't attack.
         var wall = Make("Wall", "Defender", _alice);
         wall.HasSummoningSickness = false;
-        wall.CanAttackAsThoughItDidntHaveDefenderThisTurn = true;
+        _game.Place(_alice, wall);
+        _game.Services.Effects.Register(RuleEffects.AttacksAsThoughNoDefenderThisTurn(wall));
         wall.Tap();
 
         BlockLegality.CanAttack(wall, out var reason).Should().BeFalse();

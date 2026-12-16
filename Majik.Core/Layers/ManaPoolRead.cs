@@ -23,6 +23,7 @@ internal readonly record struct ManaPoolRead(bool ReadsPool, long Constants)
         ObjectFilter.YouControlOne f => Of(f.Matching),
         ObjectFilter.YouControlSeveral f => Number(f.Count) + Of(f.Matching),
         ObjectFilter.WithCounters f when f.AtLeast > 1 => Number(f.AtLeast),
+        ObjectFilter.ReadAs f => Of(f.Condition),
         ObjectFilter.WithAttached f => Of(f.Attachment),
         ObjectFilter.And f => Of(f.A) + Of(f.B),
         ObjectFilter.Or f => Of(f.A) + Of(f.B),
@@ -30,6 +31,7 @@ internal readonly record struct ManaPoolRead(bool ReadsPool, long Constants)
         LayerPart.PtCda p => Of(p.Formula),
         LayerPart.PtSet p => Of(p.Formula),
         LayerPart.PtModify p => Of(p.Delta),
+        LayerPart.Rule p when p.Change is RuleChange.ForbidsAttack rule => Of(rule.When),
         PtFormula p => Of(p.Power) + Of(p.Toughness),
         LayerPart.Abilities p when p.Change is AbilityChange.AddAbilities add =>
             add.Added.Aggregate(default(ManaPoolRead), (sum, a) => sum + Of(a)),

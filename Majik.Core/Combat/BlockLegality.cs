@@ -12,6 +12,11 @@ namespace Majik.Core.Combat;
 /// </summary>
 public static class BlockLegality
 {
+    /// <summary>CR 702.3b — defender stops this attack unless a rule grants permission.</summary>
+    public static bool DefenderStopsAttack(Permanent creature, ContinuousEffectsService? effects = null) =>
+        CombatAbilities.HasDefender(creature)
+        && (effects ?? creature.ActiveEffects)?.CanIgnoreDefender(creature) != true;
+
     /// <summary>
     /// CR 508.1a / 508.1c — a creature can attack unless it has defender or
     /// summoning sickness (without haste), is tapped, or is under a "can't
@@ -42,13 +47,7 @@ public static class BlockLegality
             reason = "an effect says it can't attack";
             return false;
         }
-        // CR 702.3b — defender forbids attacking, UNLESS an effect lets this
-        // creature attack "as though it didn't have defender" this turn
-        // (CR 508.1a relaxation — Nivix Cyclops). The flag is a per-turn
-        // permission grant; the creature still has the defender keyword, it is
-        // merely permitted to be declared as an attacker.
-        if (CombatAbilities.HasDefender(creature)
-            && !creature.CanAttackAsThoughItDidntHaveDefenderThisTurn)
+        if (DefenderStopsAttack(creature, effects))
         {
             reason = "creature has defender";
             return false;

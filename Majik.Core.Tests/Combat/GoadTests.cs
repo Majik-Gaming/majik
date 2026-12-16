@@ -1,3 +1,7 @@
+using Majik.Core.Effects;
+using Majik.Core.Layers;
+using Majik.Core.Targeting;
+using Majik.Core.Cards.Types;
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Combat;
@@ -133,20 +137,22 @@ public sealed partial class GoadTests
         switch (scenario)
         {
             case "goader":
-                registry.Register(new CantAttackRestriction((_, defender) => ReferenceEquals(defender, table.Carol)));
+                table.Place(table.Carol, "Island");
+                table.Services.Effects.Register(RuleEffects.ForbidsAttackThisTurn(creature, AttackedKinds.Player,
+                    ObjectFilter.For(PlayerRef.DefendingPlayer, ObjectFilter.YouControlA(ObjectFilter.Is(CardSubtype.Island)))));
                 break;
             case "planeswalker":
                 expected = table.Place(table.Carol, new Planeswalker("Test walker", "", 3));
-                registry.Register(new CantAttackRestriction((_, defender) => defender is Player));
+                table.Services.Effects.Register(RuleEffects.ForbidsAttackThisTurn(creature, AttackedKinds.Player, ObjectFilter.Any));
                 break;
             case "battle":
                 table.Script(a).QueueChoice(_ => [table.Carol]);
                 expected = await table.EnterAsync(a, "Invasion of Gobakhan // Lightshield Array");
-                registry.Register(new CantAttackRestriction((_, defender) => defender is Player));
+                table.Services.Effects.Register(RuleEffects.ForbidsAttackThisTurn(creature, AttackedKinds.Player, ObjectFilter.Any));
                 break;
             case "forbidden":
                 expected = null;
-                registry.Register(new CantAttackRestriction((_, _) => true));
+                table.Services.Effects.Register(RuleEffects.ForbidsAttackThisTurn(creature, AttackedKinds.Any, ObjectFilter.Any));
                 break;
             case "tax-all":
                 expected = null;

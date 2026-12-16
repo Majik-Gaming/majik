@@ -200,6 +200,8 @@ public sealed class CharacteristicSetGuardTests
         { "colour", ObjectFilter.Is(ManaColor.Red), (int)(CharacteristicSet.Colors) },
         { "keyword", ObjectFilter.HasKeyword("Flying"), (int)(CharacteristicSet.Abilities) },
         { "you control", ObjectFilter.YouControl, (int)(CharacteristicSet.Controller) },
+        { "read for another player", ObjectFilter.For(new LayerBoard().Bob, ObjectFilter.YouControl & Creatures),
+            (int)(CharacteristicSet.Controller | CharacteristicSet.Types) },
         { "with counters", ObjectFilter.HasCounters(), (int)(CharacteristicSet.None) },
         { "an opponent controls", ObjectFilter.OpponentControls, (int)(CharacteristicSet.Controller) },
         { "other", ObjectFilter.Other, (int)(CharacteristicSet.None) },

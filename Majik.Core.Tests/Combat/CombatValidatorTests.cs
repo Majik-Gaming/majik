@@ -1,3 +1,4 @@
+using Majik.Core.Effects;
 using FluentAssertions;
 using Majik.Core.Cards;
 using Majik.Core.Combat;
@@ -151,7 +152,7 @@ public class CombatValidatorTests
         _game.Place(player, wall);
         wall.HasSummoningSickness = false;
         wall.AddAbility(new Majik.Core.Abilities.KeywordAbility("Defender", wall, player));
-        wall.CanAttackAsThoughItDidntHaveDefenderThisTurn = true;
+        _game.Services.Effects.Register(RuleEffects.AttacksAsThoughNoDefenderThisTurn(wall));
 
         _validator.CanAttack(wall, player).Should().BeTrue();
     }

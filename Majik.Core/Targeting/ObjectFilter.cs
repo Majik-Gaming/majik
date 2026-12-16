@@ -3,6 +3,7 @@ using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Counters;
 using Majik.Core.Layers;
+using Majik.Core.Players;
 using Majik.Core.ValueObjects;
 using Majik.Core.Zones;
 
@@ -158,6 +159,20 @@ public abstract record ObjectFilter
 
     /// <summary>"You have max speed" (CR 702.179e): a condition on the player, whatever object is asked about.</summary>
     public static ObjectFilter YouHaveMaxSpeed { get; } = new YouAreAtMaxSpeed();
+
+    /// <summary>Read the condition with the named player as "you".</summary>
+    internal static ObjectFilter For(PlayerRef who, ObjectFilter condition) =>
+        new ReadAs(who, condition ?? throw new ArgumentNullException(nameof(condition)));
+
+    internal sealed record ReadAs(PlayerRef Who, ObjectFilter Condition) : ObjectFilter
+    {
+        public override bool Matches(EffectScope scope, BoardObject obj, ObjectCharacteristics now) =>
+            Who == PlayerRef.DefendingPlayer
+                ? throw new InvalidOperationException("The defending player requires an attack declaration.")
+                : Condition.Matches(scope with { You = Who }, obj, now);
+
+        internal override CharacteristicSet Reads => Condition.Reads;
+    }
 
     /// <summary>The objects attached to the source ("for each Aura attached to
     /// it", CR 303.4, 301.5).</summary>
