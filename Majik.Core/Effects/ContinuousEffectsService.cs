@@ -536,11 +536,8 @@ public sealed partial class ContinuousEffectsService
         effect.CreatedOnTurn = _currentTurnNumber;
         // CR 609.7 — the object whose spell or ability is resolving made it; the
         // origin of the abilities it adds (AbilityOrigin).
-        if (effect.CreatedBy is null)
-        {
-            effect.CreatedBy = DamageSourceScope.SourceOf(DamageSourceScope.Current) as Majik.Core.Cards.ICard;
-            if (effect.CreatedBy is not null) effect.CreatedByObject = DamageSourceScope.ObjectOf(DamageSourceScope.Current);
-        }
+        if (effect.CreatedBy is null && DamageSourceScope.SourceOf(DamageSourceScope.Current) is Majik.Core.Cards.ICard creator)
+            effect.CreatedBy = new(creator, DamageSourceScope.ObjectOf(DamageSourceScope.Current));
         // CR 400.7 / 611.3a — a static ability's effect remembers whether its
         // source was on the battlefield as it was registered (see
         // StaticAbilityEffect.HasEnded).

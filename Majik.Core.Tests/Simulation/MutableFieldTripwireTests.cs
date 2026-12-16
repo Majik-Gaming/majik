@@ -73,7 +73,6 @@ public sealed class MutableFieldTripwireTests
             "_zone",                                // COPIED (_zone = src._zone)
             "_legacyPrint",                         // immutable physical face record shared with the copy
             "ZoneChangeCount",                      // COPIED (ZoneChangeCount = src.ZoneChangeCount)
-            "InSightSince",                         // COPIED (CR 400.2: since when all see the card)
             "Timestamp",                            // COPIED (Timestamp = src.Timestamp; CR 613.7, replaced on every zone change)
 
             // ── auto-property backing fields (normalized to PropName) ────────

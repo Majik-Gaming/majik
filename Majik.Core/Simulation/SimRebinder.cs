@@ -358,13 +358,15 @@ internal sealed class SimRebinder
 
     private static readonly ConcurrentDictionary<Type, FieldInfo[]> NamingFields = new();
 
-    // What says which object a card is to the things one object holds: its own ObjectRefs and TrackedObjects.
+    // What says which object a card is to the things one object holds: its own ObjectRefs and TrackedObjects, and for an
+    // effect the object that made it.
     private static FieldInfo[] FieldsThatName(Type t) => NamingFields.GetOrAdd(t, static type =>
     {
         var naming = new List<FieldInfo>();
         for (var c = type; c is not null && c != typeof(object); c = c.BaseType)
             naming.AddRange(c.GetFields(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly)
-                .Where(f => f.FieldType == typeof(ObjectRef) || f.FieldType == typeof(ObjectRef?) || f.FieldType == typeof(TrackedObject)));
+                .Where(f => f.FieldType == typeof(ObjectRef) || f.FieldType == typeof(ObjectRef?) || f.FieldType == typeof(TrackedObject)
+                    || f.FieldType == typeof(Effects.ContinuousEffect.Creator)));
         return [.. naming];
     });
 
@@ -378,7 +380,7 @@ internal sealed class SimRebinder
         if (holder is TrackedObject { Life: var tracked }) Take(tracked);
         else
             foreach (var field in FieldsThatName(holder.GetType()))
-                if ((field.GetValue(holder) switch { ObjectRef one => one, TrackedObject it => it.Life, _ => (ObjectRef?)null }) is { } named)
+                if ((field.GetValue(holder) switch { ObjectRef one => one, TrackedObject it => it.Life, Effects.ContinuousEffect.Creator by => by.Object, _ => (ObjectRef?)null }) is { } named)
                     Take(named);
         if (ReferenceEquals(_lives, outside.Lives)) return outside;
         _memo = _atRest;

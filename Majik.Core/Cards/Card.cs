@@ -484,6 +484,7 @@ public partial class Card : ICard
             Permissions = source._object?.Permissions?.Copy(),
             Exile = source._object?.Exile?.Copy(),
             AttackedOnTurn = source._object?.AttackedOnTurn,
+            InSightSince = source._object?.InSightSince ?? default,
         };
     }
 
@@ -581,7 +582,7 @@ public partial class Card : ICard
     {
         // It is exiled face down by the move itself: had it been in sight before, it goes out of it now.
         if (InSightSince != Timestamp) GoesOutOfSight(wasInSight: true);
-        InSightSince = default;
+        SeenSince(default);
         ExileWrite.ExiledFaceDown = true;
         ExileWrite.FaceDownId ??= Majik.Core.Game.DeterministicIdScope.NewId();
         ExileWrite.FaceDownLookers = mayLook.Distinct().ToArray();
@@ -627,7 +628,15 @@ public partial class Card : ICard
 
     /// <summary>CR 400.2, 400.7 — since when every player has been able to follow this card from one public zone
     /// to the next. Default in a hidden zone.</summary>
-    internal Majik.Core.Layers.Timestamp InSightSince { get; private set; }
+    internal Majik.Core.Layers.Timestamp InSightSince =>
+        !IsInSight ? default : _object is { InSightSince: var since } && since != default ? since : Timestamp;
+
+    // Most cards are seen since they entered the zone they are in, and say nothing more.
+    private void SeenSince(Majik.Core.Layers.Timestamp since)
+    {
+        if (since != default && since != Timestamp) CurrentObject.InSightSince = since;
+        else if (_object is { } state) state.InSightSince = default;
+    }
 
     /// <summary>The authority gives this object <paramref name="stamp"/>: its
     /// place among objects that entered at once (CR 613.7m). Called by
@@ -641,7 +650,12 @@ public partial class Card : ICard
     internal void StampAsSetUp(Majik.Core.Game.TimestampAuthority by) => Timestamp = by.ForAnObjectEntering(this);
 
     /// <summary>CR 613.7e-g — this permanent is stamped again.</summary>
-    private protected void StampAgain(Majik.Core.Layers.Timestamp stamp) => Timestamp = stamp;
+    private protected void StampAgain(Majik.Core.Layers.Timestamp stamp)
+    {
+        var since = InSightSince;
+        Timestamp = stamp;
+        SeenSince(since);
+    }
 
     /// <summary>The card whose object this is: itself, except for a face-down
     /// permanent (<see cref="ManifestedCreature"/>).</summary>
@@ -656,7 +670,7 @@ public partial class Card : ICard
     internal void ChangeZone(ZoneType value, object? enchant, bool deferEntryNotification = false, bool entersFlipped = false)
     {
         var previousZone = _zone;
-        var wasInSight = IsInSight;
+        var (wasInSight, since) = (IsInSight, InSightSince);
         if (_pendingBehaviour is not null && previousZone != value) MaterializeBehaviour();
         if (previousZone != value && _commitDepth == 0 && Owner is { } liveOwner
             && Services.ZoneServiceRegistry.Get(liveOwner) is { } live)
@@ -716,7 +730,7 @@ public partial class Card : ICard
                 (this as Permanent)?.NameAgainOnItsHost();
             }
         }
-        if (previousZone != value) FollowInSight(wasInSight, previousZone, value);
+        if (previousZone != value) FollowInSight(wasInSight, since, previousZone, value);
         if (leaving is { IsToken: true }) Effects.CopyGifts.RestoreTokenText(leaving);
         // CR 400.7 / 120.6 — a permanent that enters the battlefield is a
         // new object with no damage marked on it, including a card set up
@@ -751,10 +765,9 @@ public partial class Card : ICard
     private bool IsInSight => _zone is ZoneType.Battlefield or ZoneType.Stack or ZoneType.Graveyard or ZoneType.Command
         || _zone == ZoneType.Exile && !IsExiledFaceDown;
 
-    private void FollowInSight(bool wasInSight, ZoneType from, ZoneType to)
+    private void FollowInSight(bool wasInSight, Majik.Core.Layers.Timestamp since, ZoneType from, ZoneType to)
     {
-        if (!IsInSight) InSightSince = default;
-        else if (!wasInSight) InSightSince = Timestamp;
+        SeenSince(IsInSight ? since : default);
         if (to is ZoneType.Hand or ZoneType.Library && (wasInSight || from == ZoneType.Hand)) GoesOutOfSight(wasInSight);
     }
 
@@ -823,11 +836,11 @@ public partial class Card : ICard
     /// gives back.</summary>
     internal sealed record BeforeCast(
         CastPermissions? Permissions, ExileStatus? Exile, ObjectSnapshot? LatestCast, ObjectRef Object,
-        Majik.Core.Layers.Timestamp Stamp, Sight Seen);
+        Majik.Core.Layers.Timestamp Stamp, Majik.Core.Layers.Timestamp InSightSince, LastKnownStore.OutOfSight? Lost);
 
     /// <summary>What the card has before an attempt to cast it begins.</summary>
     internal BeforeCast RememberBeforeCast() =>
-        new(_object?.Permissions?.Copy(), _object?.Exile?.Copy(), Memory?.LatestCast(InstanceId), Ref, Timestamp, RememberSight());
+        new(_object?.Permissions?.Copy(), _object?.Exile?.Copy(), Memory?.LatestCast(InstanceId), Ref, Timestamp, InSightSince, LostSight);
 
     /// <summary>
     /// CR 732.1 — the attempt is reversed: nothing it announced or paid stays on
@@ -845,8 +858,9 @@ public partial class Card : ICard
             ZoneChangeCount = before.Object.Incarnation;
             // CR 613.7d — the object it was there entered when that one did.
             Timestamp = before.Stamp;
+            SeenSince(before.InSightSince);
             Memory?.ForgetFrom(before.Object);
-            SeeAgain(before.Seen);
+            NeverLost(before.Lost);
         }
 
         Memory?.RestoreLatestCast(InstanceId, before.LatestCast);
@@ -861,25 +875,22 @@ public partial class Card : ICard
     /// is undone (<see cref="Majik.Core.Game.Proposals.PaidCosts"/>).</summary>
     internal sealed record ObjectBefore(
         Card Card, ObjectState? State, ObjectRef Object, Majik.Core.Layers.Timestamp Stamp, ZoneType Zone,
-        Player? Controller, Card? BackFaceOf, ObjectSnapshot? LatestCast, Sight Seen);
+        Player? Controller, Card? BackFaceOf, ObjectSnapshot? LatestCast, LastKnownStore.OutOfSight? Lost);
 
-    /// <summary>CR 400.2 — since when all see this card, and when one of its print was lost sight of. A move that is
-    /// taken back showed and hid nothing (CR 732.1).</summary>
-    internal readonly record struct Sight(Majik.Core.Layers.Timestamp Since, LastKnownStore.OutOfSight? Lost);
+    /// <summary>When a card of this one's print was lost sight of (CR 400.2).</summary>
+    private LastKnownStore.OutOfSight? LostSight => Owner is { } owner ? Memory?.LostSightOf(owner, PrintedName) : null;
 
-    private Sight RememberSight() => new(InSightSince, Owner is { } owner ? Memory?.LostSightOf(owner, PrintedName) : null);
-
-    private void SeeAgain(Sight before)
+    /// <summary>CR 732.1 — a move that is taken back hid nothing: it is as <paramref name="before"/> again.</summary>
+    private void NeverLost(LastKnownStore.OutOfSight? before)
     {
-        InSightSince = before.Since;
-        if (Owner is { } owner) Memory?.RestoreOutOfSight(owner, PrintedName, before.Lost);
+        if (Owner is { } owner) Memory?.RestoreOutOfSight(owner, PrintedName, before);
     }
 
     /// <summary>What <see cref="BecomeAgain"/> needs. The state of a permanent changes in
     /// place, so it is copied; another card's is replaced when it moves.</summary>
     internal ObjectBefore RememberObject() => new(this,
         Zone == ZoneType.Battlefield ? _object?.CopyInPlace(this as Permanent) : _object,
-        OwnObject, Timestamp, Zone, _controller, BackFaceOf, Memory?.LatestCast(InstanceId), RememberSight());
+        OwnObject, Timestamp, Zone, _controller, BackFaceOf, Memory?.LatestCast(InstanceId), LostSight);
 
     /// <summary>It is the object <paramref name="before"/> was again, with everything that
     /// belonged to it. Not a move: nothing is announced (CR 732.1). The caller has put it back
@@ -890,7 +901,7 @@ public partial class Card : ICard
         {
             Memory?.ForgetFrom(before.Object);
             Memory?.RestoreLatestCast(InstanceId, before.LatestCast);
-            SeeAgain(before.Seen);
+            NeverLost(before.Lost);
         }
         _object = before.State;
         ZoneChangeCount = before.Object.Incarnation;
@@ -2836,7 +2847,6 @@ public partial class Card : ICard
         _zone = src._zone;
         ZoneChangeCount = src.ZoneChangeCount;
         Timestamp = src.Timestamp;
-        InSightSince = src.InSightSince;
         // Owner / Controller re-linked later via PlayerMap pass.
         _controller = null;
 

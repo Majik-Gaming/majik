@@ -182,17 +182,19 @@ public class EventBus : IEventBus
     {
         Dictionary<Type, IReadOnlyList<Delegate>>? next = null;
         // CR 400.2 — which kind of event was listened for first can be a hidden card's doing.
-        foreach (var (type, handlers) in seat is null ? source : source.OrderBy(entry => entry.Key.FullName, StringComparer.Ordinal).AsEnumerable())
+        if (seat is not null) source = new(source.OrderBy(entry => entry.Key.FullName, StringComparer.Ordinal));
+        foreach (var (type, handlers) in source)
         {
             var owners = _origins?.GetValueOrDefault((type, async));
             List<Cards.Card?>? copiedOwners = null;
             List<Delegate>? list = null;
-            Cards.Card? OwnerAt(int i) => owners is not null && i < owners.Count ? owners[i] : null;
-            foreach (var i in seat?.InOrder(Enumerable.Range(0, handlers.Count), i => OwnerAt(i)) ?? Enumerable.Range(0, handlers.Count))
+            var order = seat is null ? null : InOrder(seat, handlers.Count, owners);
+            for (var at = 0; at < handlers.Count; at++)
             {
+                var i = order?[at] ?? at;
                 var handler = handlers[i];
                 if (wiring.Contains(handler) || handler.Method.Module.Assembly != typeof(EventBus).Assembly) continue;
-                var owner = OwnerAt(i);
+                var owner = OwnerAt(owners, i);
                 if (seat?.Conceals(owner) == true) continue;
                 if (list is null)
                 {
@@ -214,6 +216,11 @@ public class EventBus : IEventBus
         }
         return next ?? target;
     }
+
+    private static Cards.Card? OwnerAt(List<Cards.Card?>? owners, int i) => owners is not null && i < owners.Count ? owners[i] : null;
+
+    private static int[] InOrder(Simulation.SeatFork seat, int count, List<Cards.Card?>? owners) =>
+        [.. seat.InOrder(Enumerable.Range(0, count), i => OwnerAt(owners, i))];
 
     public void SubscribeObserver(Action<GameEvent> handler)
     {

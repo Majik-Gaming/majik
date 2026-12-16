@@ -94,9 +94,12 @@ public abstract class ContinuousEffect : IHoldsObjects
     {
         CreatedAt = original.CreatedAt;
         CreatedOnTurn = original.CreatedOnTurn;
-        CreatedByObject = original.CreatedByObject;
-        CreatedBy = original is { CreatedBy: Card creator, CreatedByObject: { } then }
-            ? rebinder.CopyOf(creator, then) : (Majik.Core.Cards.ICard?)rebinder.Rebind(original.CreatedBy);
+        if (original.CreatedBy is { } creator)
+            CreatedBy = creator with
+            {
+                Card = creator is { Card: Card card, Object: { } then }
+                    ? rebinder.CopyOf(card, then) : (Majik.Core.Cards.ICard)rebinder.Rebind(creator.Card)!,
+            };
         if (original._untilNextTurnOf is { } player) _untilNextTurnOf = (Player)rebinder.Rebind(player)!;
         Given = original.Given;
         if (original.RequiredAbility is { } required)
@@ -211,10 +214,11 @@ public abstract class ContinuousEffect : IHoldsObjects
     /// of a spell, the source of an ability. Null for an effect made outside any
     /// resolution (a replacement as an object enters, a test).
     /// </summary>
-    internal Majik.Core.Cards.ICard? CreatedBy { get; set; }
+    internal Creator? CreatedBy { get; set; }
 
-    /// <summary>CR 400.7 — the object <see cref="CreatedBy"/> was then; null where the resolving object named none.</summary>
-    internal Majik.Core.Cards.ObjectRef? CreatedByObject { get; set; }
+    /// <summary>The card of the object that made an effect.</summary>
+    /// <param name="Object">CR 400.7 — the object it was then; null where the resolving object named none.</param>
+    internal sealed record Creator(Majik.Core.Cards.ICard Card, Majik.Core.Cards.ObjectRef? Object);
 
     /// <summary>
     /// CR 113.7, 611.3 — the object this effect comes from, for saying where an
@@ -224,7 +228,7 @@ public abstract class ContinuousEffect : IHoldsObjects
     /// every effect, whatever its class.
     /// </summary>
     internal Majik.Core.Cards.ICard? OriginObject =>
-        (this as StaticAbilityEffect)?.StaticSource ?? CreatedBy ?? Source;
+        (this as StaticAbilityEffect)?.StaticSource ?? CreatedBy?.Card ?? Source;
 
     private AbilityOrigin? _origin;
 

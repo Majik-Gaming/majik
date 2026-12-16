@@ -45,7 +45,7 @@ public class ObjectStateClassificationTests
         "Card.PrintedKickerCost", "Card.PrintedSpectacleCost", "Card.PrintedDiscardedThisTurnCost", "Card.PrintedSplice", "Card.PrintedAlternativeCost", "Card.UnreadAlternativeCost", "Card.PrintedSuspend", "Card.PrintedEscape", "Card.MiracleCost", "Card.PrintedGraveyardCastCost",
         // what the object is in every zone, until it ceases to exist (CR 707.12, 704.5e)
         "Card.IsCardCopy",
-        "Card.Intensity", "Card.DefaultChosenColor", "Card._zone", "Card.ZoneChangeCount", "Card.Timestamp", "Card.InSightSince", "Card.ZoneChanged", "Card.HeldBy", "Card.RemovedFrom",
+        "Card.Intensity", "Card.DefaultChosenColor", "Card._zone", "Card.ZoneChangeCount", "Card.Timestamp", "Card.ZoneChanged", "Card.HeldBy", "Card.RemovedFrom",
         "Card._commitDepth", "Card._keepsIdentity", "Card.HasLeftTheGame",
         // zone bookkeeping: what it was as it leaves, held during a simultaneous move (#5293)
         "Permanent._heldAsItLeaves",

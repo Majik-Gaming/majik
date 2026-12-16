@@ -212,8 +212,10 @@ public sealed class ReplacementBus
             copy._effects.EnsureCapacity(copy._effects.Count + _effects.Count);
             if (_madeFor.Count > 0) copy._madeFor.EnsureCapacity(copy._madeFor.Count + _madeFor.Count);
         }
-        foreach (var effect in seat?.InOrder(_effects, OwnerOf) ?? _effects)
+        var effects = seat is null ? _effects : [.. seat.InOrder(_effects, OwnerOf)];
+        for (var i = 0; i < effects.Count; i++)
         {
+            var effect = effects[i];
             if (wiring?.Contains(effect) == true
                 // CR 400.2 — what waits on a card the seat cannot see, and the game's own rules, which are there
                 // once a card that needs them was built: the seat's copy has those rules always (StandingRegistrations).

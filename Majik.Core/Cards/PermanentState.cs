@@ -148,7 +148,10 @@ public sealed class PermanentState
     // CR 603.10a — the links of an object that has ended, as they were when it
     // ended: its last known information does not change with what happens to
     // the other objects afterwards.
-    private (object? Host, ObjectRef? HostRef, IReadOnlyList<Permanent> Attachments, IReadOnlyList<ObjectRef> Attached)? _asItEnded;
+    private EndedLinks? _asItEnded;
+
+    private sealed record EndedLinks(
+        object? Host, ObjectRef? HostRef, IReadOnlyList<Permanent> Attachments, IReadOnlyList<ObjectRef> Attached);
 
     // CR 400.7: the returned card is a new object, even if this link remembers the old host.
     internal Permanent? CurrentHost => _asItEnded is { } ended
@@ -158,7 +161,7 @@ public sealed class PermanentState
     internal void EndLinks()
     {
         var attachments = Attachments;
-        _asItEnded = (Enchanted, AttachedTo?.Ref, attachments, attachments.Count == 0 ? [] : attachments.Select(a => a.Ref).ToArray());
+        _asItEnded = new(Enchanted, AttachedTo?.Ref, attachments, attachments.Count == 0 ? [] : attachments.Select(a => a.Ref).ToArray());
         // Last known information keeps the goader mask (CR 608.2h). The
         // departed object no longer holds live duration bindings.
         if (!ConditionalGoads.IsEmpty) ConditionalGoads = [];
@@ -269,7 +272,7 @@ public sealed class PermanentState
         foreach (var attached in source.AttachmentList) AttachmentList.Add(attached.CopyFor(copyOf));
         if (source._asItEnded is { } ended)
         {
-            _asItEnded = (
+            _asItEnded = new(
                 ended.Host switch { Card host => copyOf(host, ended.HostRef ?? host.Ref), Players.Player player => players[player], _ => null },
                 ended.HostRef,
                 ended.Attachments.Select((a, i) => (Permanent)copyOf(a, ended.Attached[i])).ToList(), ended.Attached);

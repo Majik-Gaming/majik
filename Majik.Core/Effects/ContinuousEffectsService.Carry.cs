@@ -29,7 +29,7 @@ public sealed partial class ContinuousEffectsService
 
         List<(DefinedEffect Effect, CopyGifts Gifts)>? copiesToBind = null;
         // CR 400.2 — a permanent's own effects are made with the card. The rest keep the order they came in.
-        foreach (var effect in seat?.InOrder(_effects, effect => (effect as StaticAbilityEffect)?.StaticSource) ?? _effects)
+        foreach (var effect in seat is null ? _effects : [.. seat.InOrder(_effects, effect => (effect as StaticAbilityEffect)?.StaticSource)])
         {
             // An effect that is over for good is not in force (the same test
             // Prune uses, #3805). One that only does not apply now is carried.

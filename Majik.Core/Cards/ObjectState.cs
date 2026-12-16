@@ -51,6 +51,10 @@ internal sealed class ObjectState
     /// attacker.</summary>
     public int? AttackedOnTurn;
 
+    /// <summary>CR 400.2, 400.7 — since when all have been able to follow the card here (<see cref="Card.InSightSince"/>),
+    /// when that is longer than it has its timestamp.</summary>
+    public Layers.Timestamp InSightSince;
+
     /// <summary>How often <paramref name="key"/> was done on turn
     /// <paramref name="turn"/> (<see cref="TurnUses"/>).</summary>
     public int TimesUsedOnTurn(AbilityUseKey key, int turn) =>
@@ -193,6 +197,7 @@ internal sealed class ObjectState
         Choices = Choices?.Copy(),
         TurnUses = TurnUses is null ? null : new(TurnUses),
         AttackedOnTurn = AttackedOnTurn,
+        InSightSince = InSightSince,
     };
 }
 

@@ -162,7 +162,7 @@ public sealed class SeatForkGuardTests
     public void EachObjectStateFieldHasASeatForkDisposition()
     {
         Check(typeof(ObjectState),
-            ["Permanent", "Reveals", "Permissions", "Exile", "AttackedOnTurn"],
+            ["Permanent", "Reveals", "Permissions", "Exile", "AttackedOnTurn", "InSightSince"],
             ["Cast", "Spell", "Choices", "TurnUses"]);
         Check(typeof(PermanentState),
             ["ReturnsOnDeparture", "Counters", "IsTapped", "UntapCount", "ControlChangeCount",
