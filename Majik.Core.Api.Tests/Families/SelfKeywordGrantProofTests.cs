@@ -142,6 +142,8 @@ public sealed partial class SelfKeywordGrantProofTests(ITestOutputHelper output)
         "Vector Asp", "Wily Bandar",
         // Built by a factory or by the existing runtime; their grant line is now the family's.
         "Flinthoof Boar", "Frog Butler", "Skithiryx, the Blight Dragon",
+        // Its other line, "Target creature can't block this turn", is read now (Majik-Gaming/majik#6234).
+        "Goblin Rimerunner",
         // Its other line is a pair blocking restriction ("can't block creatures with power 2 or greater", CR 509.1b), proved by
         // the blocking-pair family: with both lines proved the card is complete.
         "Ironclaw Buzzardiers",

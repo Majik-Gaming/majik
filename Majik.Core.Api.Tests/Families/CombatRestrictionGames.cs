@@ -55,7 +55,8 @@ internal static class CombatRestrictionGames
         if (costs.Contains("Discard a card", StringComparison.Ordinal)) game.Place(you, "Forest", ZoneType.Hand);
         // An artifact with no mana ability: one that made mana would pay a cost the game means to leave short.
         if (costs.Contains("Sacrifice an artifact", StringComparison.Ordinal)) game.Place(you, "Howling Mine");
-        if (costs.Contains("Sacrifice an Island", StringComparison.Ordinal)) game.Place(you, "Island");
+        // Tapped: an untapped one would pay a mana of the cost before it is sacrificed (CR 601.2g).
+        if (costs.Contains("Sacrifice an Island", StringComparison.Ordinal)) ((Permanent)game.Place(you, "Island")).Tap();
     }
 
     /// <summary>The mana symbols among the printed costs ({T} is a cost that is no mana).</summary>
