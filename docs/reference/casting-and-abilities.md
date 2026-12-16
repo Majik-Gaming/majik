@@ -184,6 +184,10 @@ and the resolution waits for the answer with nothing dealt and no change checkpo
 (recipient, amount) is committed once by the code the synchronous entry commits with, after checking the recipient is still
 there. While a spell resolves, the controller of its damage is the spell's, so a copy made by another player is that player's
 (CR 707.10): lifelink's gain, infect's poison and "sources you control" read it from `DamageSourceInfo`.
+While the affected seat is asked, the question is part of the saved game: a snapshot taken there resumes at the same question
+and deals the damage once, a sandbox fork answers it on its own copy of the replacements and shields, and a seat that leaves
+while it waits withdraws the question and the damage is not dealt (CR 800.4a). A fixed-damage spell record is generated into
+this effect and proved in real games, beside the spell frame's proof, so no card writes this damage by hand.
 
 A player loses life or gets poison counters from an infect source (CR 120.3a-b). For a permanent,
 `DamageFunnel.RecipientKindsOf` reads the current types (CR 613.1d, 712.8e). One `DamageIntent` names
