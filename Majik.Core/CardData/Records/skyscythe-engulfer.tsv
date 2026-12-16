@@ -1,0 +1,5 @@
+card	line	proved by	text
+Skyscythe Engulfer	hash	7806909050359495	
+Skyscythe Engulfer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{G} Creature — Phyrexian Beast 6/5
+Skyscythe Engulfer	1	family:combat-keyword(reach;trample)	Reach, trample
+Skyscythe Engulfer	2	family:blocking-pair(by;creatures with flying)	This creature can't be blocked by creatures with flying.

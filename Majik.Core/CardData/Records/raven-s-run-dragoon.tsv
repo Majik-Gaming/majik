@@ -1,0 +1,4 @@
+card	line	proved by	text
+Raven's Run Dragoon	hash	e56aa1a76510981c	
+Raven's Run Dragoon	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G/W}{G/W} Creature — Elf Knight 3/3
+Raven's Run Dragoon	1	family:blocking-pair(by;black creatures)	This creature can't be blocked by black creatures.

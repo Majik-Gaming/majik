@@ -88,7 +88,7 @@ public sealed partial class SelfKeywordGrantProofTests
         game.Services.Stack.Count.Should().Be(0);
     }
 
-    [Fact(Skip = "Blocked by Majik-Gaming/majik#6221")]
+    [Fact]
     public async Task RedProtectionAlsoPreventsTheCreaturesOwnDamage()
     {
         using var game = Table.New();

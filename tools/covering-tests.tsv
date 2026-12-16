@@ -110,6 +110,7 @@ Majik.Core.Api/**	Majik.Core.Tests	class	CardData.DeckCardBuilderParityTests	0.6
 Majik.Core.Api/**	Majik.Server.Tests	class	OpenApiContractDriftTests	1.338	CLAUDE.md: the contract-drift gate fails when a DTO, event or endpoint changes the document
 Majik.Core.Api/RemoteAgent.cs	Majik.Core.Api.Tests	class	BattleAttackCommandTests	1.39	#5606: defender rejection text lives in RemoteAgent
 Majik.Core.Api/RemoteAgent.cs	Majik.Core.Api.Tests	class	RejectedAnswerKeepsPromptTests	0.769	#5606: defender rejection text lives in RemoteAgent
+Majik.Core.Tests/CardData/uncalled-overload-services.tsv	Majik.Core.Tests	class	CardData.UncalledOverloadGuardTests	19.514	#6231: check the regenerated service inventory
 Majik.Core.Tests/Definitions/Cases/*Departure*.cs	Majik.Core.Tests	class	Definitions.CopiedFactoryDepartureTriggersGuardTests	8.328	#6085: named and line departure expectations in the factory copy sweep
 Majik.Core.Tests/Definitions/Cases/*Departure*.cs	Majik.Core.Tests	class	Definitions.DepartureCaseTests	0.049	#6085: case discovery, text and resolution failures
 Majik.Core.Tests/Definitions/Cases/*Departure*.cs	Majik.Core.Tests	class	Definitions.DefinitionFrameCaseTests	-	#6085: independent expectations in case source files
@@ -138,6 +139,8 @@ Majik.Core/CardData/**	Majik.Core.Tests	class	CardData.DeckCardBuilderParityTest
 Majik.Core/CardData/**	Majik.Core.Tests	class	CardData.GraveyardExileInventoryTests	0.09	#6171: focused behaviour or mixed scan and game
 Majik.Core/CardData/CardBuildContext.cs	Majik.Core.Tests	class	CardData.UncalledOverloadGuardTests	19.514	#6128: a factory or the build context changed what a service inventory holds (19.5 s)
 Majik.Core/CardData/Catalog/Facts/**	Majik.Core.Api.Tests	class	Catalog.CatalogFactGuardTests	30.784	the catalog facts are regenerated with tools/catalog.sh --update-facts (30.8 s)
+Majik.Core/CardData/DeckCardShellBuilder.cs	Majik.Core.Tests	class	CardData.ReversiblePrintingsBuildTheirCardTests	4.449	#6231: build and copy every reversible printing in each zone
+Majik.Core/CardData/DeckCardShellBuilder.cs	Majik.Core.Tests	class	CardData.UncalledOverloadGuardTests	19.514	#6231: the shell name selects the factory route in the service inventory
 Majik.Core/CardData/Defined/**	Majik.Core.Tests	class	Definitions.DefinitionRecordsTests	0.476	#6141: definition makers and records
 Majik.Core/CardData/Defined/**	Majik.Core.Tests	class	Definitions.CopiedFactoryDepartureTriggersGuardTests	11.443	#6203: a new definition with a dies or leaves trigger changed what a token copy fires on departure (11.4 s)
 Majik.Core/CardData/Definitions/**	Majik.Core.Tests	class	CardData.Definitions.FilelessJsonDispatchTests	2.775	mirror: a scan of that subsystem, left out of @always for its cost (2.775 s) or its game

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Hinterland Drake	hash	8db8e3eb7b104648	
+Hinterland Drake	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Creature — Drake 2/3
+Hinterland Drake	1	family:combat-keyword(flying)	Flying
+Hinterland Drake	2	family:blocking-pair(block;artifact creatures)	This creature can't block artifact creatures.

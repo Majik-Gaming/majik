@@ -61,6 +61,7 @@ public sealed class PtEffectsAsDataTests
         ObjectFilter.PowerAtLeast(3),
         ObjectFilter.PowerAtMost(2),
         ObjectFilter.PowerLessThanSource,
+        ObjectFilter.PowerGreaterThanSource,
         ObjectFilter.AttachedHost,
         ObjectFilter.SharesCreatureTypeWithAttachedHost,
         ObjectFilter.SourceAttached,

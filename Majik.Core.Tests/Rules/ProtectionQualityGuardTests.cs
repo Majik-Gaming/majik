@@ -1,8 +1,12 @@
 using System.Text.RegularExpressions;
 using FluentAssertions;
+using Majik.Core.Abilities;
 using Majik.Core.CardData;
 using Majik.Core.CardData.Factories;
+using Majik.Core.Cards;
+using Majik.Core.Cards.Types;
 using Majik.Core.Rules;
+using Majik.TestSupport;
 using Xunit;
 
 namespace Majik.Core.Tests.Rules;
@@ -19,6 +23,61 @@ namespace Majik.Core.Tests.Rules;
 public sealed class ProtectionQualityGuardTests
 {
     private static readonly EmbeddedCardRepository Repo = new();
+
+    [Fact]
+    public void EveryQualityAppliesToItsBearerAccordingToThatQuality()
+    {
+        using var game = new TestGame();
+        var red = game.Place(game.Alice, new Creature("Red Warrior", "{2}{R}", 3, 4,
+            subtypes: [CardSubtype.Human], supertypes: [CardSupertype.Snow]));
+        var colorless = game.Place(game.Bob, new Artifact("Relic", "{1}"));
+        var multicolored = game.Place(game.Bob, new Creature("Multicolored", "{R}{G}", 3, 3));
+
+        foreach (var kind in typeof(ProtectionQuality).Assembly.GetTypes()
+                     .Where(t => !t.IsAbstract && t.IsSubclassOf(typeof(ProtectionQuality))))
+        {
+            var ability = kind.Name switch
+            {
+                nameof(ProtectionQuality.OfColor) => new ProtectionAbility("red"),
+                nameof(ProtectionQuality.AnyColor) => new ProtectionAbility("all colors"),
+                nameof(ProtectionQuality.Colorless) => new ProtectionAbility("colorless"),
+                nameof(ProtectionQuality.Multicolored) => new ProtectionAbility("multicolored"),
+                nameof(ProtectionQuality.Monocolored) => new ProtectionAbility("monocolored"),
+                nameof(ProtectionQuality.OfCardType) => new ProtectionAbility("creatures"),
+                nameof(ProtectionQuality.OfSubtype) => new ProtectionAbility("humans"),
+                nameof(ProtectionQuality.CreaturesWithoutSubtype) => new ProtectionAbility("non-Spirit creatures"),
+                nameof(ProtectionQuality.OfSupertype) => new ProtectionAbility("snow"),
+                nameof(ProtectionQuality.ManaValueAtLeast) => new ProtectionAbility("mana value 2 or greater"),
+                nameof(ProtectionQuality.Everything) => new ProtectionAbility("everything"),
+                nameof(ProtectionQuality.FromPlayer) => WithQuality(new ProtectionQuality.FromPlayer(game.Alice)),
+                nameof(ProtectionQuality.Named) => WithQuality(new ProtectionQuality.Named(red.Name)),
+                nameof(ProtectionQuality.SpellsOnly) => new ProtectionAbility("spells"),
+                nameof(ProtectionQuality.SpellPredicate) => new ProtectionAbility("test predicate", _ => true),
+                nameof(ProtectionQuality.Abilities) => new ProtectionAbility("abilities"),
+                nameof(ProtectionQuality.Unknown) => new ProtectionAbility("mana value above two"),
+                _ => throw new InvalidOperationException($"Add a self-protection fixture for {kind.Name}."),
+            };
+            var quality = ability.Qualities.Should().ContainSingle().Which;
+            quality.GetType().Should().Be(kind);
+
+            foreach (var bearer in new Permanent[] { red, colorless, multicolored })
+            {
+                bearer.AddAbility(ability);
+                Protection.IsProtectedFrom(bearer, bearer).Should().Be(quality.Matches(bearer),
+                    "{0} should apply to its own bearer, {1}, according to its characteristics", kind.Name, bearer.Name);
+                bearer.RemoveAbility(ability);
+            }
+        }
+
+        static ProtectionAbility WithQuality(ProtectionQuality quality)
+        {
+            // The text parser cannot bind a chosen player or card name.
+            var ability = new ProtectionAbility("test quality");
+            var qualities = (List<ProtectionQuality>)ability.Qualities;
+            qualities[0] = quality;
+            return ability;
+        }
+    }
 
     /// <summary>Printed qualities the model does not read yet. Shrink-only.</summary>
     private static readonly Dictionary<string, int> UnreadPrinted = new(StringComparer.OrdinalIgnoreCase)
@@ -91,6 +150,11 @@ public sealed class ProtectionQualityGuardTests
         @"HasProtectionFrom\w*\s*\(|OfType<\s*(?:[\w.]+\.)?ProtectionAbility\s*>|\b(?:is|as)\s+(?:[\w.]+\.)?ProtectionAbility\b|\.Qualities\b|""Protection from |\bProtectionQuality\s*\.\s*Parse",
         RegexOptions.Compiled);
 
+    /// <summary>A definition that grants protection as data ("gains protection from red"): it names
+    /// the quality it gives and asks nobody whether an object is protected.</summary>
+    private static readonly Regex ProtectionGrantedAsData = new(
+        @"\bEffectDef\.Grant\([^()""]*""Protection from [^""]*""\)", RegexOptions.Compiled);
+
     /// <summary>The files that may read protection, with why. Exact: a file
     /// leaves when it no longer reads. Everything else asks
     /// <see cref="Protection.IsProtectedFrom"/>.</summary>
@@ -115,7 +179,8 @@ public sealed class ProtectionQualityGuardTests
         {
             var rel = Path.GetRelativePath(root, file).Replace('\\', '/');
             if (rel.StartsWith("obj/", StringComparison.Ordinal) || rel.StartsWith("bin/", StringComparison.Ordinal)) continue;
-            if (ProtectionRead.IsMatch(StripComments(File.ReadAllText(file)))) readers.Add(rel);
+            var code = ProtectionGrantedAsData.Replace(StripComments(File.ReadAllText(file)), string.Empty);
+            if (ProtectionRead.IsMatch(code)) readers.Add(rel);
         }
         readers.Except(MayReadProtection.Keys).Should().BeEmpty(
             "targeting, blocking, attachment and damage ask Protection.IsProtectedFrom; nothing else reads protection (CR 702.16, #3892)");

@@ -70,7 +70,7 @@ Per-card behaviour lives in the named factories under `Majik.Core/CardData/Facto
 
 ### Printed faces on a built card
 
-A deck card, sideboard card or card built by name carries its physical print in `Card.PrintedDefinition`. The definition key is the pool Oracle ID. Index `Faces` in seed order. Reversible printings resolve to the ordinary row with that Oracle ID, including the three Dragon/Omen printings. A simulated copy of the game shares the record.
+A deck card, sideboard card or card built by name carries its physical print in `Card.PrintedDefinition`. The definition key is the pool Oracle ID. Index `Faces` in seed order. Reversible printings resolve to the ordinary row with that Oracle ID, including the three Dragon/Omen printings. A game builds a reversible printing as that card, in every zone (`DeckCardShellBuilder.Build` follows the link): `Island // Island` is the card `Island`, and the three Dragon/Omen printings are the Adventure cards they print. No printing is a card of its own (#4469). A simulated copy of the game shares the record.
 
 Flip printings (CR 710) build both halves through the face materializer. The battlefield object's flipped status selects its alternate name, types, text and stats. Its top half supplies its mana cost and colors. Copies carry both halves and select using the receiving permanent's own status. The missing-face ledger lists each unsupported printed paragraph.
 
