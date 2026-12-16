@@ -216,6 +216,30 @@ public sealed class TapManaDefinitionInAGameTests
         Outputs(elf).Should().Equal("{B}", "{G}", "{U}");
     }
 
+    /// <summary>The 31 cards #5894 wrote, all of them.</summary>
+    private static readonly string[] Cohort =
+    [
+        "Ancient Den", "Bloodstone Cameo", "Drake-Skull Cameo", "Fyndhorn Elves", "Great Furnace", "Gumato",
+        "Llanowar Dead", "Lotus Guardian", "Manakin", "Mox Emerald", "Mox Jet", "Mox Pearl", "Mox Ruby",
+        "Mox Sapphire", "Nantuko Elder", "Princess Lucrezia", "Riven Turnbull", "Seashell Cameo",
+        "Seat of the Synod", "Sisay's Ring", "Sisters of the Flame", "Skyshroud Troopers", "Sunastian Falconer",
+        "Thran Dynamo", "Tigereye Cameo", "Tree of Tales", "Troll-Horn Cameo", "Urborg Elf", "Vault of Whispers",
+        "Wirewood Elf", "Xenobotanist",
+    ];
+
+    // The deck check at two and three seats, and a player's game, which refuses an unproved card, builds each one.
+    [Fact]
+    public void EveryWrittenCard_PassesTheDeckCheck_AndAPlayersGameBuildsIt()
+    {
+        Cohort.Should().HaveCount(31).And.OnlyHaveUniqueItems();
+        CardPlayability.RefusedIn(Cohort, EmbeddedCardRepository.Shared, seats: 2).Should().BeEmpty();
+        CardPlayability.RefusedIn(Cohort, EmbeddedCardRepository.Shared, seats: 3).Should().BeEmpty();
+
+        using var game = new TestGame(carol: new(), playersGame: true);
+        foreach (var name in Cohort)
+            ((Card)game.Place(game.Carol, name)).Definition.Should().NotBeNull(name);
+    }
+
     // #5894's scale case: 100 sources of five alternatives are 500 abilities, one each, and no stack entry.
     [Theory]
     [InlineData(50)]
