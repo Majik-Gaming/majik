@@ -1,7 +1,9 @@
 using FluentAssertions;
 using Majik.Core.CardText;
+using Majik.Core.Cards.Types;
 using Majik.Core.Definitions;
 using Majik.Core.Effects;
+using Majik.Core.Targeting;
 using Xunit;
 using static Majik.Core.Tests.CardText.WriterTestKit;
 
@@ -11,6 +13,10 @@ namespace Majik.Core.Tests.CardText.Families;
 public sealed class EntersTappedUnlessBasicLandsWriterTests
 {
     private static readonly EntersTappedUnlessBasicLandsFamily Family = new();
+
+    private static readonly ObjectFilter Basic = ObjectFilter.Is(CardType.Land) & ObjectFilter.Is(CardSupertype.Basic);
+
+    private static PermanentsControlled AtLeast(int number) => new(CountedControl.You, number, Basic);
 
     [Theory]
     [InlineData(2, "two")]
@@ -22,8 +28,9 @@ public sealed class EntersTappedUnlessBasicLandsWriterTests
             cost: null, power: null, toughness: null));
 
         card.Definition.Faces[0].Abilities.Should().ContainSingle()
-            .Which.Should().Be(new EntersTappedUnlessDef(new YouControlAtLeastBasicLands(number)));
-        DefinitionSource.Write(card).Should().Contain($"WithAbility(new EntersTappedUnlessDef(new Effects.YouControlAtLeastBasicLands({number})))");
+            .Which.Should().Be(new EntersTappedUnlessDef(AtLeast(number)));
+        DefinitionSource.Write(card).Should().Contain("WithAbility(new EntersTappedUnlessDef(new Effects.PermanentsControlled("
+            + $"Effects.CountedControl.You, {number}, (ObjectFilter.Is(CardType.Land) & ObjectFilter.Is(CardSupertype.Basic)))))");
     }
 
     [Theory]
@@ -31,7 +38,16 @@ public sealed class EntersTappedUnlessBasicLandsWriterTests
     [InlineData(6)]
     public void ANumberNoLineSpells_IsNotWritten(int number) =>
         ((IAbilitySourceWriter)Family).TryWriteAbility(
-            new EntersTappedUnlessDef(new YouControlAtLeastBasicLands(number)), "Zz Fixture Land").Should().BeNull();
+            new EntersTappedUnlessDef(AtLeast(number)), "Zz Fixture Land").Should().BeNull();
+
+    /// <summary>"or fewer", and any land where the line asks for basic ones.</summary>
+    [Theory]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    public void AnotherCount_IsNotWritten(bool atMost, bool anyLand) =>
+        ((IAbilitySourceWriter)Family).TryWriteAbility(
+            new EntersTappedUnlessDef(new PermanentsControlled(CountedControl.You, 2,
+                anyLand ? ObjectFilter.Is(CardType.Land) : Basic, atMost)), "Zz Fixture Land").Should().BeNull();
 
     [Fact]
     public void AnotherCondition_IsNotWritten() =>

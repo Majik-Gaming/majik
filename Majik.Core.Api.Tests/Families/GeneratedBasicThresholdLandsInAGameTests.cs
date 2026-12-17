@@ -15,6 +15,7 @@ using Majik.Core.Players.Agents;
 using Majik.Core.Random;
 using Majik.Core.Services;
 using Majik.Core.Simulation;
+using Majik.Core.Targeting;
 using Majik.Core.Tokens;
 using Majik.Core.ValueObjects;
 using Majik.Core.Zones;
@@ -78,7 +79,9 @@ public sealed class GeneratedBasicThresholdLandsInAGameTests
         game.Services.Replacements.Registered<ZoneMoveIntent>()
             .Should().ContainSingle(r => ReferenceEquals(r.EntryAbilitySource, card))
             .Which.Tag.Should().BeOfType<ConditionalEntersTappedReplacement>()
-            .Which.Condition.Should().Be(new YouControlAtLeastBasicLands(2));
+            .Which.Condition.Should().Be(new PermanentsControlled(CountedControl.You, 2,
+                ObjectFilter.Is(Majik.Core.Cards.Types.CardType.Land)
+                & ObjectFilter.Is(Majik.Core.Cards.Types.CardSupertype.Basic)));
     }
 
     /// <summary>CR 305.6, 605.1a — tapped it pays nothing; untapped, each of its two land types pays once.</summary>

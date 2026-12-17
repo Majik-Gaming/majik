@@ -2,8 +2,10 @@ using System.Globalization;
 using Majik.Core.CardData;
 using Majik.Core.CardText;
 using Majik.Core.Cards;
+using Majik.Core.Cards.Types;
 using Majik.Core.Definitions;
 using Majik.Core.Effects;
+using Majik.Core.Targeting;
 using Majik.Core.Zones;
 using Majik.TestSupport;
 
@@ -83,9 +85,11 @@ internal static class ConstructedEntryReplacements
             return live.Condition is APlayerHasLifeAtMost condition
                 && condition.Life == int.Parse(reading.Parameters, CultureInfo.InvariantCulture);
 
-        if (live.Condition is YouControlAtLeastBasicLands basic)
-            return BasicLands.Read(row, line.RecordText) is { } counted
-                && basic.Count == int.Parse(counted.Parameters, CultureInfo.InvariantCulture);
+        // By value: the side, the number, the filter and "or fewer" each. A condition no line here reads fails.
+        if (BasicLands.Read(row, line.RecordText) is { } counted && live.Condition is PermanentsControlled)
+            return live.Condition.Equals(new PermanentsControlled(CountedControl.You,
+                int.Parse(counted.Parameters, CultureInfo.InvariantCulture),
+                ObjectFilter.Is(CardType.Land) & ObjectFilter.Is(CardSupertype.Basic)));
 
         // Pre-definition lands still use delegates. Exercise the actual registration on both sides of
         // the printed boundary. Unknown predicates fail closed until their comparisons are supplied.

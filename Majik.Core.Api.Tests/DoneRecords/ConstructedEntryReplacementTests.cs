@@ -1,8 +1,10 @@
 using FluentAssertions;
 using Majik.Core.CardData;
 using Majik.Core.Cards;
+using Majik.Core.Cards.Types;
 using Majik.Core.Definitions;
 using Majik.Core.Effects;
+using Majik.Core.Targeting;
 using Majik.Core.Zones;
 using Majik.TestSupport;
 using Xunit;
@@ -75,6 +77,8 @@ public sealed class ConstructedEntryReplacementTests
     [InlineData("installed twice")]
     [InlineData("one less")]
     [InlineData("one more")]
+    [InlineData("or fewer")]
+    [InlineData("any land")]
     [InlineData("another condition")]
     public void ABrokenBasicLandCount_NamesTheCardAndTheLine(string mutation)
     {
@@ -86,8 +90,10 @@ public sealed class ConstructedEntryReplacementTests
         ConstructedEntryReplacements.Check(row, card, installed, unconditional: true).Should().BeEquivalentTo(
             (new List<string>(), 1));
 
-        IReplacementEffect<ZoneMoveIntent> Counting(int count) =>
-            On(card, 0, new ConditionalEntersTappedReplacement(card, new YouControlAtLeastBasicLands(count)));
+        var basic = ObjectFilter.Is(CardType.Land) & ObjectFilter.Is(CardSupertype.Basic);
+        IReplacementEffect<ZoneMoveIntent> Counting(int count, ObjectFilter? filter = null, bool atMost = false) =>
+            On(card, 0, new ConditionalEntersTappedReplacement(card,
+                new PermanentsControlled(CountedControl.You, count, filter ?? basic, atMost)));
 
         List<IReplacementEffect<ZoneMoveIntent>> broken = mutation switch
         {
@@ -95,6 +101,8 @@ public sealed class ConstructedEntryReplacementTests
             "installed twice" => [.. installed, Counting(2)],
             "one less" => [Counting(1)],
             "one more" => [Counting(3)],
+            "or fewer" => [Counting(2, atMost: true)],
+            "any land" => [Counting(2, ObjectFilter.Is(CardType.Land))],
             _ => [On(card, 0, Condition(card, 2))],
         };
 

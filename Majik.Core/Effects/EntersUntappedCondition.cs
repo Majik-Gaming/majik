@@ -1,5 +1,6 @@
 using Majik.Core.Cards;
 using Majik.Core.Players;
+using Majik.Core.Targeting;
 
 namespace Majik.Core.Effects;
 
@@ -31,16 +32,34 @@ public sealed record APlayerHasLifeAtMost(int Life) : EntersUntappedCondition
     private bool Qualifies(Player player) => player.IsInGame && player.LifeTotal <= Life;
 }
 
-/// <summary>"… unless you control <paramref name="Count"/> or more basic lands." Counted as the permanent would
-/// enter (CR 614.12), so a land entering at the same time is not there yet, and the entering one is never its own.
+/// <summary>Whose permanents <see cref="PermanentsControlled"/> counts.</summary>
+public enum CountedControl
+{
+    /// <summary>The controller of the entering permanent (CR 109.5).</summary>
+    You,
+}
+
+/// <summary>"… unless you control <paramref name="Count"/> or more basic lands": the permanents
+/// <paramref name="Filter"/> picks among those <paramref name="Whose"/> names, <paramref name="Count"/> or more of them,
+/// or with <paramref name="AtMost"/> that many or fewer. Each is read as it is now (CR 613), as the entering permanent
+/// would enter (CR 614.12): one entering at the same time is not there yet, and the entering one is never counted.
 /// A basic land has the basic supertype; a basic land type does not give it (CR 205.4c, 305.6).</summary>
-public sealed record YouControlAtLeastBasicLands(int Count) : EntersUntappedCondition
+public sealed record PermanentsControlled(CountedControl Whose, int Count, ObjectFilter Filter, bool AtMost = false)
+    : EntersUntappedCondition
 {
     internal override bool Holds(Player controller, ICard card)
     {
+        var entering = card as Permanent;
+        var scope = new LiveScope(entering, controller, entering?.ActiveEffects);
+        var enough = AtMost ? Count + 1 : Count;
         var found = 0;
         foreach (var permanent in BattlefieldGroupGatherer.ControlledBy(controller))
-            if (!ReferenceEquals(permanent, card) && BasicLand.Is(permanent) && ++found >= Count) return true;
-        return false;
+        {
+            if (found >= enough) break;
+            if (!ReferenceEquals(permanent, card) && permanent is Card counted && LiveDefinition.Matches(Filter, scope, counted))
+                found++;
+        }
+
+        return AtMost ? found <= Count : found >= Count;
     }
 }
