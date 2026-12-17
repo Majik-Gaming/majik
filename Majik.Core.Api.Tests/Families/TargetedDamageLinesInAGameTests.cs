@@ -1,6 +1,7 @@
 using System.Collections.Immutable;
 using FluentAssertions;
 using Majik.Core.Api.Tests.Catalog;
+using Majik.Core.Api.Tests.NodePilot;
 using Majik.Core.CardData;
 using Majik.Core.CardData.Parsing;
 using Majik.Core.CardText;
@@ -26,6 +27,7 @@ namespace Majik.Core.Api.Tests.Families;
 [Trait("Category", "DeckCardBehaviour")]
 [Trait("Category", "Guard")]
 [CatalogOwner(typeof(TargetedDamageFamily), "family:targeted-damage", "row:d45bd08ad973")]
+[CatalogOwner(6487, "row:9e725d73caf3")]
 [PlaysFamily(TargetedDamageFamily.FamilyName)]
 public sealed class TargetedDamageLinesInAGameTests
 {
@@ -85,7 +87,35 @@ public sealed class TargetedDamageLinesInAGameTests
     [Fact]
     public void TheClaimedCardsAreExactlyThoseWithGames() =>
         Family.PlayedCards().Should().BeEquivalentTo(Standalones().Select(row => (string)row[0])
-            .Concat(WithTypecycling().Select(row => (string)row[0])));
+            .Concat(WithTypecycling().Select(row => (string)row[0]))
+            .Concat(CombatInstants().Select(row => (string)row[0])));
+
+    public static TheoryData<string, int, string> CombatInstants() => new()
+    {
+        { "Arrows of Justice", 4, "{2}{R/W}" },
+        { "Cosmium Blast", 4, "{1}{W}" },
+        { "Divine Arrow", 4, "{1}{W}" },
+        { "Dragon's Presence", 5, "{2}{W}" },
+        { "Gideon's Reproach", 4, "{1}{W}" },
+        { "Hamato Ninpō", 4, "{1}{W}" },
+        { "Impeccable Timing", 3, "{1}{W}" },
+        { "Righteous Blow", 2, "{W}" },
+        { "Sandblast", 5, "{2}{W}" },
+        { "Slash of Talons", 2, "{W}" },
+        { "Wanderer's Intervention", 4, "{1}{W}" },
+    };
+
+    [Theory]
+    [MemberData(nameof(CombatInstants))]
+    public async Task TheInstantPaysItsPrintedCostAndDamagesItsCombatTarget(string name, int amount, string cost)
+    {
+        var row = EmbeddedCardRepository.Shared.GetByName(name)!;
+        (row.ManaCost, row.TypeLine).Should().Be((cost, "Instant"));
+        TargetedDamageSpellGame.AmountOf(name).Should().Be(amount);
+        NamedCardFactory.DeclaredDefinitionOf(name).Should().NotBeNull();
+        await TargetedDamageSpellGame.Plays(name, Variant.Plain);
+        await TargetedDamageSpellGame.Plays(name, Variant.ThreeSeats);
+    }
 
     [Fact]
     public void TheTypecyclingCohortIncludesMarvelousMelee() =>

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Wanderer's Intervention	hash	37f655e66d763360	
+Wanderer's Intervention	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Instant
+Wanderer's Intervention	1	family:targeted-damage(spell;4;attacking-or-blocking-creature)	Wanderer's Intervention deals 4 damage to target attacking or blocking creature.

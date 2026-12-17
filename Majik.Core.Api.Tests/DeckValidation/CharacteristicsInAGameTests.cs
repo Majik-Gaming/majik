@@ -13,6 +13,7 @@ using Majik.Core.Counters;
 using Majik.Core.Definitions;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
+using Majik.Core.StateMachine;
 using Majik.Core.Zones;
 using Xunit;
 using Majik.TestSupport;
@@ -179,7 +180,7 @@ public sealed class CharacteristicsInAGameTests
         var t = Table(printed, PayingLands(printed));
         var card = t.In(t.Alice, ZoneType.Hand, printed.Name);
         // A newly cast creature with haste can already have a binding attack requirement (CR 508.1d, 702.10).
-        t.AttackAnswer = p =>
+        t.AttackAnswer ??= p =>
         {
             if (p.RequirementsToObey is not > 0) return null;
             var active = t.Facade.Seats.Single(seat => seat.Id == p.PlayerId);
@@ -204,7 +205,7 @@ public sealed class CharacteristicsInAGameTests
 
         GameCommand? Alice(PromptDto p)
         {
-            if (!t.AliceTurn || !t.IsMain) return null;
+            if (!t.AliceTurn || !AtCastStep(t, printed)) return null;
             if (first.Cast(t) is { } before) return before;
             if (!sent && t.StackCount == first.StackBefore)
             {
@@ -268,7 +269,7 @@ public sealed class CharacteristicsInAGameTests
 
         await t.RunAsync(p =>
         {
-            if (!t.AliceTurn || !t.IsMain) return null;
+            if (!t.AliceTurn || !AtCastStep(t, printed)) return null;
             if (first.Cast(t) is { } before) return before;
             if (sent || t.StackCount != first.StackBefore) return null;
             sent = true;
@@ -425,19 +426,26 @@ public sealed class CharacteristicsInAGameTests
 
     // ── the game ────────────────────────────────────────────────────────
 
+    private static bool NeedsCombatTarget(Printed printed) =>
+        Repo.GetByName(printed.Name)?.OracleText?.Contains("damage to target attacking or blocking creature.", StringComparison.Ordinal) == true;
+
+    private static bool AtCastStep(LiveTable table, Printed printed) =>
+        NeedsCombatTarget(printed) ? table.Facade.CurrentPhase == StepStateType.DeclareAttackers : table.IsMain;
+
     /// <summary>Alice has the card in hand and <paramref name="lands"/>; Bob
     /// has creatures for targets unless they would reduce the printed price
     /// under test, and an enchantment when the spell aims at one.</summary>
     private static LiveTable Table(Printed printed, IReadOnlyList<string> lands, params string[] bobAlso)
     {
         var text = Repo.GetByName(printed.Name)?.OracleText ?? "";
+        var combat = NeedsCombatTarget(printed);
         // A fight spell also needs a creature of its caster's (#4888, Prey Upon),
         // and an additional cost something to be paid with (CR 601.2f).
         var spare = text.Contains("additional cost to cast this spell, discard a card", StringComparison.Ordinal)
             ? new[] { "Wastes" } : [];
         var fodder = text.Contains("target creature you control", StringComparison.OrdinalIgnoreCase)
             || text.Contains("additional cost to cast this spell, sacrifice an artifact or creature", StringComparison.Ordinal)
-            || text.Contains("Enchant creature you control", StringComparison.Ordinal)
+            || text.Contains("Enchant creature you control", StringComparison.Ordinal) || combat
             ? new[] { "Memnite" } : [];
         // A God shows its printed types only with its devotion (CR 700.5).
         var devotion = text.Contains("your devotion to white is less than five", StringComparison.Ordinal)
@@ -465,6 +473,13 @@ public sealed class CharacteristicsInAGameTests
                 Battlefield: [.. lands, .. fodder, .. devotion, .. AnsweredSpellLand(text)]),
             new Seat(Battlefield: [.. opposingCreatures, .. enchantment, .. blue, .. bobAlso], Graveyard: graveyard));
         t.PreferTargets.Add(t.Bob.Id);
+        if (combat)
+        {
+            var attacker = t.In(t.Alice, ZoneType.Battlefield, "Memnite");
+            t.AttackAnswer = p => p.PlayerId == t.Alice.Id
+                ? new DeclareAttackersCommand([new AttackerDeclarationDto(attacker.InstanceId, t.Bob.Id)]) : null;
+            t.PreferTargets.Add(attacker.InstanceId);
+        }
         // Direct harmful entry choices toward a legal opposing creature so the characteristics
         // check can observe the source after its ability resolves (CR 603.3d, 704.5f).
         if (text.Contains("among any number of target creatures", StringComparison.Ordinal)

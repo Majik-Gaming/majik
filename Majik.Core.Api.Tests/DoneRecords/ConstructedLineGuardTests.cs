@@ -4,6 +4,8 @@ using Majik.Core.CardData;
 using Majik.Core.CardText;
 using Majik.Core.Cards;
 using Majik.Core.Definitions;
+using Majik.Core.Players.Agents;
+using Majik.Core.Targeting;
 using Xunit;
 using Xunit.Abstractions;
 
@@ -48,7 +50,7 @@ public sealed class ConstructedLineGuardTests(ITestOutputHelper output)
         var notCompared = new SortedDictionary<string, int>(StringComparer.Ordinal);
         var replayed = new List<(string Card, string Route, List<ReplayLine> Lines,
             Dictionary<ActivationSite, FaceParagraph?> Sites, HashSet<ActivationSite> Taken, HashSet<int> UncheckedFaces)>();
-        NamedDeckBuild.Visit(rows, (row, canonical, built, _) =>
+        NamedDeckBuild.Visit(rows, (row, canonical, built, seat) =>
         {
             var declared = complete.Contains(row.Name) ? row : canonical;
             visited.Add(declared.Name);
@@ -64,11 +66,15 @@ public sealed class ConstructedLineGuardTests(ITestOutputHelper output)
             var named = new List<ReplayLine>();
             var uncheckedFaces = new HashSet<int>();
             var consumed = new HashSet<IAbility>(ReferenceEqualityComparer.Instance);
+            var services = seat.Game!.Services;
+            Majik.Core.Game.SpellDefinition? ResolveSpell() => SpellDefinitionResolverFactory.Create(repo, services)!
+                (card, seat, services.Stack);
             if (record is not null)
-                problems.AddRange(ConstructedLines.Check(declared, card, record, canonical: canonical, compared: Count, consumed: consumed));
+                problems.AddRange(ConstructedLines.Check(declared, card, record, canonical: canonical, compared: Count,
+                    consumed: consumed, resolveSpell: ResolveSpell));
             if (current is not null && !SameRecord(record, current))
                 problems.AddRange(ConstructedLines.Check(declared, card, current, canonical: canonical,
-                    compared: record is null ? Count : null, consumed: record is null ? consumed : null));
+                    compared: record is null ? Count : null, consumed: record is null ? consumed : null, resolveSpell: ResolveSpell));
             foreach (var checkedRecord in new[] { current ?? record, current is not null && !SameRecord(record, current) ? record : null })
             {
                 if (checkedRecord is null) continue;
@@ -141,6 +147,33 @@ public sealed class ConstructedLineGuardTests(ITestOutputHelper output)
     private static string ProofName(string citation) =>
         !citation.StartsWith(CardRecords.FamilyProofPrefix, StringComparison.Ordinal) ? NamedGame
         : citation[CardRecords.FamilyProofPrefix.Length..].Split('(')[0];
+
+    [Fact]
+    public void APrintedDamageClaimDetectsChangesToTheInstalledSpell()
+    {
+        var family = new TargetedDamageFamily();
+        var printed = family.DefineSpell(new LineReading(family.Name, "spell;2;attacking-or-blocking-creature", "Fixture"))!;
+        var installed = printed.ToSpellDefinition(card: null, "Fixture", "{W}");
+
+        Assert.Null(ConstructedLines.SpellDifference(printed, installed));
+        Assert.NotNull(ConstructedLines.SpellDifference(printed, null));
+        Assert.NotNull(ConstructedLines.SpellDifference(printed, installed with
+        {
+            Effect = new EffectDef.Sequence(Seq.Of(printed.Effect, printed.Effect)),
+        }));
+        Assert.NotNull(ConstructedLines.SpellDifference(printed, installed with
+        {
+            Effect = new EffectDef.DealDamage(new Affected.Target(0), new QuantityDef.Fixed(3)),
+        }));
+        Assert.NotNull(ConstructedLines.SpellDifference(printed, installed with
+        {
+            TargetRequests = [TargetRequest.For(TargetSpec.CreaturePermanent, printed.Effect.Intent)],
+        }));
+        Assert.NotNull(ConstructedLines.SpellDifference(printed, installed with
+        {
+            TargetRequests = [installed.TargetRequests[0], installed.TargetRequests[0]],
+        }));
+    }
 
     private static bool SameRecord(CardRecord? left, CardRecord right)
     {
