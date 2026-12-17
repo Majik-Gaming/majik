@@ -484,6 +484,8 @@ public sealed partial class ContinuousEffectsService
     internal bool HasRegisteredCopyEffect { get; private set; }
     private int _bloodthirstGrants;
     internal bool HasRegisteredBloodthirstGrant => _bloodthirstGrants > 0;
+    private int _unleashGrants;
+    internal bool HasRegisteredUnleashGrant => _unleashGrants > 0;
 
     internal bool EntryAbilitiesReadCounters()
     {
@@ -672,6 +674,7 @@ public sealed partial class ContinuousEffectsService
         TrackSelfAbilityGrant(effect);
         if (effect.Layer == Layer.Copy) HasRegisteredCopyEffect = true;
         if (BloodthirstReplacement.Grants(effect)) _bloodthirstGrants++;
+        if (UnleashReplacement.Grants(effect)) _unleashGrants++;
         if (effect.Layer == Layer.Text || effect.Layer == Layer.Copy && effect is not DefinedEffect { Copy: not null })
             _hasNameLayerEffect = true;
         effect.OnRegistered(this);
@@ -721,6 +724,7 @@ public sealed partial class ContinuousEffectsService
         if (_effects.Remove(effect))
         {
             if (BloodthirstReplacement.Grants(effect)) _bloodthirstGrants--;
+            if (UnleashReplacement.Grants(effect)) _unleashGrants--;
             ForgetStaticGoad(effect);
             ForgetBlockPairRule(effect);
             ForgetAttackRule(effect);
@@ -1459,6 +1463,7 @@ public sealed partial class ContinuousEffectsService
         if (_effects.Contains(effect)) return;
         _effects.Add(effect);
         if (BloodthirstReplacement.Grants(effect)) _bloodthirstGrants++;
+        if (UnleashReplacement.Grants(effect)) _unleashGrants++;
         NoteStaticGoad(effect);
         NoteBlockPairRule(effect);
         NoteAttackRule(effect);
@@ -1490,6 +1495,7 @@ public sealed partial class ContinuousEffectsService
             if (!ended(e)) return false;
             dropped.Add(e);
             if (BloodthirstReplacement.Grants(e)) _bloodthirstGrants--;
+            if (UnleashReplacement.Grants(e)) _unleashGrants--;
             ForgetStaticGoad(e);
             ForgetBlockPairRule(e);
             ForgetAttackRule(e);
