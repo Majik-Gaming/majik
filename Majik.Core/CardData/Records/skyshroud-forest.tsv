@@ -1,0 +1,6 @@
+card	line	proved by	text
+Skyshroud Forest	hash	a49605c765c12dd1	
+Skyshroud Forest	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Land
+Skyshroud Forest	1	family:enters-tapped(this)	This land enters tapped.
+Skyshroud Forest	2	family:tap-for-mana(C)	{T}: Add {C}.
+Skyshroud Forest	3	family:tap-for-mana-and-damage(G or U;1)	{T}: Add {G} or {U}. This land deals 1 damage to you.
