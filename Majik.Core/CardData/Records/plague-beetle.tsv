@@ -1,0 +1,4 @@
+card	line	proved by	text
+Plague Beetle	hash	29282fe23d68b1a5	
+Plague Beetle	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{B} Creature — Insect 1/1
+Plague Beetle	1	family:landwalk(swampwalk)	Swampwalk

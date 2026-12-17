@@ -1,0 +1,4 @@
+card	line	proved by	text
+Zodiac Snake	hash	26f5e6203fe57eb2	
+Zodiac Snake	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Creature — Snake 2/2
+Zodiac Snake	1	family:landwalk(swampwalk)	Swampwalk

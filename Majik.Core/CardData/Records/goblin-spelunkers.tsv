@@ -1,0 +1,4 @@
+card	line	proved by	text
+Goblin Spelunkers	hash	05ce8c137f580aeb	
+Goblin Spelunkers	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Creature — Goblin Warrior 2/2
+Goblin Spelunkers	1	family:landwalk(mountainwalk)	Mountainwalk

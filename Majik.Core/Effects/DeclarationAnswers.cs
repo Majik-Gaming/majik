@@ -1,4 +1,5 @@
 using Majik.Core.Cards;
+using Majik.Core.Combat;
 using Majik.Core.Players;
 using Majik.Core.Targeting;
 
@@ -15,6 +16,22 @@ internal struct DeclarationAnswers
 {
     private readonly bool _shares;
     private Counts? _counts;
+    private Player? _landwalkDefender;
+    private ContinuousEffectsService? _landwalkEffects;
+    private uint _landwalkMatches;
+
+    public uint LandsForLandwalk(Player defender, ContinuousEffectsService? effects)
+    {
+        if (!_shares || effects is null) return LandwalkEvasion.LandsOf(defender, effects);
+        if (!ReferenceEquals(_landwalkDefender, defender) || !ReferenceEquals(_landwalkEffects, effects))
+        {
+            _landwalkMatches = LandwalkEvasion.LandsOf(defender, effects);
+            _landwalkDefender = defender;
+            _landwalkEffects = effects;
+        }
+        return _landwalkMatches;
+    }
+
 
     private DeclarationAnswers(bool shares) => _shares = shares;
 

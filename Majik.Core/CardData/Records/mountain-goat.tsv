@@ -1,0 +1,4 @@
+card	line	proved by	text
+Mountain Goat	hash	6a3525998f154ae1	
+Mountain Goat	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{R} Creature — Goat 1/1
+Mountain Goat	1	family:landwalk(mountainwalk)	Mountainwalk

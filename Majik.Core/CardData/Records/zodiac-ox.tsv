@@ -1,0 +1,4 @@
+card	line	proved by	text
+Zodiac Ox	hash	cf7ad83b603f7184	
+Zodiac Ox	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G} Creature — Ox 3/3
+Zodiac Ox	1	family:landwalk(swampwalk)	Swampwalk

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Warthog	hash	8535a57c962ed1fc	
+Warthog	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G}{G} Creature — Boar 3/2
+Warthog	1	family:landwalk(swampwalk)	Swampwalk

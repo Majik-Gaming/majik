@@ -1,0 +1,4 @@
+card	line	proved by	text
+Canyon Wildcat	hash	e956550aeb94a4d1	
+Canyon Wildcat	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Creature — Cat 2/1
+Canyon Wildcat	1	family:landwalk(mountainwalk)	Mountainwalk

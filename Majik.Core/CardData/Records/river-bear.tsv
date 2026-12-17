@@ -1,0 +1,4 @@
+card	line	proved by	text
+River Bear	hash	155cd260040704d2	
+River Bear	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G} Creature — Bear 3/3
+River Bear	1	family:landwalk(islandwalk)	Islandwalk
