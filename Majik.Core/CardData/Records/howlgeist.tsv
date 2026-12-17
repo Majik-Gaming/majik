@@ -1,0 +1,5 @@
+card	line	proved by	text
+Howlgeist	hash	3d7d0b72fbb94482	
+Howlgeist	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{G} Creature — Spirit Wolf 4/2
+Howlgeist	1	family:blocking-pair(lower)	Creatures with power less than this creature's power can't block it.
+Howlgeist	2	family:undying(this)	Undying

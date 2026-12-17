@@ -1,0 +1,5 @@
+card	line	proved by	text
+Redcap Heelslasher	hash	db45ae33117a96a0	
+Redcap Heelslasher	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R} Creature — Goblin Rogue 2/3
+Redcap Heelslasher	1	family:backup(1)	Backup 1
+Redcap Heelslasher	2	family:combat-keyword(first strike)	First strike
