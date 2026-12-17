@@ -458,7 +458,7 @@ public class ManaAbility : IManaAbility
     {
         if (!CanActivate())
         {
-            throw new InvalidOperationException("Cannot activate mana ability");
+            throw new ManaActivationRefused("Cannot activate mana ability");
         }
 
         // CR 109.5, 605.3 — the activating player remains the ability's
@@ -517,7 +517,7 @@ public class ManaAbility : IManaAbility
                     PaymentContext.For(controller), units).Paid)
             || !controller.PayEnergy(cost.Energy))
         {
-            throw new InvalidOperationException("Cannot pay the mana ability's cost");
+            throw new ManaActivationRefused("Cannot pay the mana ability's cost");
         }
     }
 }

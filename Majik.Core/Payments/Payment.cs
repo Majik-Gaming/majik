@@ -421,12 +421,14 @@ public static class Payment
         return cost;
     }
 
-    internal static async Task ChooseManaAbilityCostAsync(IManaAbility ability, Player payer, IDecisions decisions,
+    /// <returns>True if this activation had an object cost to choose.</returns>
+    internal static async Task<bool> ChooseManaAbilityCostAsync(IManaAbility ability, Player payer, IDecisions decisions,
         GameContext game, CancellationToken ct)
     {
-        if (ManaPaymentState.CardChoiceOf(ability, payer)?.Cost is not ICost selected) return;
+        if (ManaPaymentState.CardChoiceOf(ability, payer)?.Cost is not ICost selected) return false;
         await ChooseObjectPartsAsync(TotalCost.Of([selected], payer, ManaSpendContext.ForAbilityCost(ability.Source as ICard)),
             PaymentContext.For(payer), ability.Source, decisions, game, ct).ConfigureAwait(false);
+        return true;
     }
 
     /// <summary>

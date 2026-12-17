@@ -256,7 +256,7 @@ public sealed class PainManaDefinitionInAGameTests
         table.Alice.LifeTotal.Should().Be(20 - amount);
     }
 
-    [Fact(Skip = "Blocked by Majik-Gaming/majik#6499")]
+    [Fact]
     public async Task ConcedingAtTheDamageChoice_ReturnsTheBorrowedLandAndRemovesTheDepartingPlayersSpell()
     {
         var table = LiveTable.Create(new Seat(Hand: ["Savannah Lions"]),

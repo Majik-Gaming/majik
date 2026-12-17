@@ -6,6 +6,10 @@ using Majik.Core.ValueObjects;
 
 namespace Majik.Core.Abilities;
 
+// CR 602.2b, 732.1. Only a refused activation is a short payment. A failure inside
+// a replacement, game checkpoint or trigger must reach the driver.
+internal sealed class ManaActivationRefused(string? message) : InvalidOperationException(message);
+
 /// <summary>
 /// #4023 / #3949 — what a mana ability costs beyond tapping its source
 /// (CR 605.1, 602.2b): mana, life, or something else (a counter, energy,
@@ -158,7 +162,7 @@ public static class ManaAbilityCosts
     {
         var receipt = Payments.Payment.PayFromPool(
             Payments.TotalCost.Of([cost], player, spend), Payments.PaymentContext.For(player));
-        if (!receipt.Paid) throw new InvalidOperationException(receipt.Failure);
+        if (!receipt.Paid) throw new ManaActivationRefused(receipt.Failure);
     }
 
     /// <summary>The declaration <paramref name="payer"/> carries; null for a
