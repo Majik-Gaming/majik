@@ -23,7 +23,7 @@ public static class NodeSplitter
         "flying", "first strike", "double strike", "deathtouch", "haste", "hexproof", "indestructible", "lifelink", "menace",
         "reach", "trample", "vigilance", "shroud", "fear", "intimidate", "defender", "flash", "prowess", "shadow", "flanking",
         "horsemanship", "skulk", "wither", "infect", "banding", "protection from [a-z]+(?: and from [a-z]+)?", @"ward \{M\}",
-        "islandwalk", "swampwalk", "forestwalk", "mountainwalk", "plainswalk",
+        "islandwalk", "swampwalk", "forestwalk", "mountainwalk", "plainswalk", "desertwalk",
     ];
 
     private static readonly string Kw = "(?:" + string.Join('|', Keywords) + ")";

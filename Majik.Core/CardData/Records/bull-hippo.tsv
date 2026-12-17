@@ -1,0 +1,4 @@
+card	line	proved by	text
+Bull Hippo	hash	4cfef8f0cc8a1762	
+Bull Hippo	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G} Creature — Hippo 3/3
+Bull Hippo	1	family:landwalk(islandwalk)	Islandwalk

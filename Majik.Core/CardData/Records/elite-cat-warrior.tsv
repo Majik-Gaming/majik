@@ -1,0 +1,4 @@
+card	line	proved by	text
+Elite Cat Warrior	hash	7f7191a275c2dad0	
+Elite Cat Warrior	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Creature — Cat Warrior 2/3
+Elite Cat Warrior	1	family:landwalk(forestwalk)	Forestwalk

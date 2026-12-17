@@ -1,0 +1,5 @@
+card	line	proved by	text
+Mire Boa	hash	ec54bce6cf028532	
+Mire Boa	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Creature — Snake 2/1
+Mire Boa	1	family:landwalk(swampwalk)	Swampwalk
+Mire Boa	2	family:regenerate-self({G})	{G}: Regenerate this creature.

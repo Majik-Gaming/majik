@@ -1,0 +1,4 @@
+card	line	proved by	text
+Segovian Leviathan	hash	1ca762da23f046ba	
+Segovian Leviathan	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{U} Creature — Leviathan 3/3
+Segovian Leviathan	1	family:landwalk(islandwalk)	Islandwalk

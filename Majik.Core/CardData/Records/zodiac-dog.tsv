@@ -1,0 +1,4 @@
+card	line	proved by	text
+Zodiac Dog	hash	ec975c3efe537c71	
+Zodiac Dog	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Creature — Dog 2/2
+Zodiac Dog	1	family:landwalk(mountainwalk)	Mountainwalk

@@ -1,3 +1,4 @@
+using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Effects;
 using Majik.Core.Layers;
@@ -10,12 +11,14 @@ namespace Majik.Core.Combat;
 /// (<see cref="RuleChange.ForbidsBlock"/>) as the effect that holds it. An offer asks this for every pair and writes nothing
 /// for the pairs it leaves out; the words are written by <see cref="Describe"/> only when a refusal is reported.
 /// </summary>
-internal readonly record struct BlockRefusal(string? Text = null, ContinuousEffect? Rule = null)
+internal readonly record struct BlockRefusal(string? Text = null, ContinuousEffect? Rule = null, Landwalk? Walk = null)
 {
     /// <summary>The refusal in words, for the player or the log: for a restriction, whose it is and what it says, naming the
     /// threshold or group it reads. It names the creatures by what a player can see of them (a face-down creature as such).</summary>
     public string Describe(Permanent blocker, Permanent attacker)
     {
+        if (Walk is { } walk)
+            return $"attacker has {walk.Marker.ToLowerInvariant()} and the defending player controls a {walk.Subtypes[0]} (CR 702.14c)";
         if (Rule is not IDefinedEffect data || DefinedEffects.RuleOf(Rule) is not RuleChange.ForbidsBlock rule)
             return Text ?? string.Empty;
         var subject = rule.Affected == BlockSide.Attacker ? attacker : blocker;

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Zodiac Rat	hash	b7e37124559e8fb5	
+Zodiac Rat	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{B} Creature — Rat 1/1
+Zodiac Rat	1	family:landwalk(swampwalk)	Swampwalk

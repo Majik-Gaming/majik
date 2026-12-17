@@ -63,7 +63,7 @@ public static class OracleLines
         "Bloodthirst", "Devour", "Enlist", "Backup", "Read ahead", "Daybound", "Nightbound", "Decayed", "Echo",
         "Fading", "Vanishing", "Cumulative upkeep", "Phasing", "Flanking", "Soulbond", "Hideaway", "Champion", "Bushido", "Soulshift",
         "Partner", "Companion", "Ingest", "Awaken", "Prototype", "Freerunning", "Gift", "Impending", "Saddle",
-        "Enchant", "Landwalk", "Islandwalk", "Swampwalk", "Forestwalk", "Mountainwalk", "Plainswalk", "Scavenge",
+        "Enchant", "Landwalk", "Islandwalk", "Swampwalk", "Forestwalk", "Mountainwalk", "Plainswalk", "Desertwalk", "Scavenge",
         "Exploit", "Outlast", "Renown", "Prowl", "Miracle", "Forecast", "Aftermath", "Fuse", "Hexproof from",
         "Demonstrate", "Mobilize", "Station", "Warp", "Sneak", "Specialize", "Boast", "Channel",
     }.OrderByDescending(k => k.Length).ToArray();

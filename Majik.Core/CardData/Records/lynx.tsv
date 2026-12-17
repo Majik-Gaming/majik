@@ -1,0 +1,4 @@
+card	line	proved by	text
+Lynx	hash	d689e50752c5bea8	
+Lynx	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Creature — Cat 2/1
+Lynx	1	family:landwalk(forestwalk)	Forestwalk

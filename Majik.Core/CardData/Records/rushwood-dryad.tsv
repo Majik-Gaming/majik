@@ -1,0 +1,4 @@
+card	line	proved by	text
+Rushwood Dryad	hash	fdfa3c7e58321734	
+Rushwood Dryad	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Creature — Dryad 2/1
+Rushwood Dryad	1	family:landwalk(forestwalk)	Forestwalk

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Pale Bears	hash	da76fc3b45dc266f	
+Pale Bears	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Creature — Bear 2/2
+Pale Bears	1	family:landwalk(islandwalk)	Islandwalk

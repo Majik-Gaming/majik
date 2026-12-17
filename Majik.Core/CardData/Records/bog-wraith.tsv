@@ -1,0 +1,4 @@
+card	line	proved by	text
+Bog Wraith	hash	c88d9c47a89d7cee	
+Bog Wraith	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B} Creature — Wraith 3/3
+Bog Wraith	1	family:landwalk(swampwalk)	Swampwalk
