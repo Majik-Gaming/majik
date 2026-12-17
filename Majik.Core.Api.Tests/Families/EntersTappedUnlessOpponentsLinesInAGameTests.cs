@@ -76,6 +76,42 @@ public sealed class EntersTappedUnlessOpponentsLinesInAGameTests
         }
     }
 
+    /// <summary>CR 102.3, 810.2: a teammate is no opponent. At a table of four in two teams of two, the two players
+    /// of the other team are the opponents; your teammate and their lands are never counted.</summary>
+    [Fact]
+    public void ATeammate_IsNotCountedAsAnOpponent_NorAreTheirLands()
+    {
+        // Alice and Bob against Carol and Dave.
+        static TestGame Teams() => new(carol: new(), dave: new(),
+            seatTeams: System.Collections.Immutable.ImmutableDictionary<int, int>.Empty.Add(0, 1).Add(1, 1).Add(2, 2).Add(3, 2));
+
+        bool Enters(string name, Action<TestGame> arrange)
+        {
+            using var game = Teams();
+            arrange(game);
+            var card = (Permanent)game.Place(game.Alice, name, ZoneType.Hand);
+            using (game.Game.EnterScope())
+                game.Services.Zones.MoveCard(card, ZoneType.Hand, ZoneType.Battlefield, game.Alice);
+            card.Zone.Should().Be(ZoneType.Battlefield);
+            return card.IsTapped;
+        }
+
+        // Two opponents (Carol, Dave): "two or more opponents" holds.
+        Enters("Bountiful Promenade", _ => { }).Should().BeFalse("the other team is two opponents");
+        // Dave leaves: one opponent, and Bob is a teammate, not a second one.
+        Enters("Bountiful Promenade", g => g.Game.Leave(g.Players[3], LeaveReason.Conceded))
+            .Should().BeTrue("a teammate is no opponent (CR 102.3)");
+
+        // Bob's eight lands are a teammate's: not counted.
+        Enters("Turbulent Fen", g => { for (var i = 0; i < 8; i++) g.Place(g.Bob, "Forest"); })
+            .Should().BeTrue("a teammate's lands are not an opponent's");
+        // Four each for Carol and Dave: eight among the opponents.
+        Enters("Turbulent Fen", g =>
+        {
+            for (var i = 0; i < 4; i++) { g.Place(g.Carol, "Forest"); g.Place(g.Players[3], "Forest"); }
+        }).Should().BeFalse("the opponents' lands are added up");
+    }
+
     /// <summary>One game of a card under a generated scenario, on each side of its number.</summary>
     internal static Task Plays(string name, Variant variant)
     {
