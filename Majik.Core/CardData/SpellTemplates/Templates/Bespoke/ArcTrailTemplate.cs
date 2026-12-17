@@ -68,14 +68,10 @@ public sealed class ArcTrailTemplate : ISpellTemplate
                 var minor = resolver(chosen.Targets[1][0]);
                 return new IEffect[]
                 {
-                    Fx.Inline(
+                    new Effect(
                         $"Arc Trail: {MajorDamage} damage to any target and {MinorDamage} to any other target",
-                        () =>
-                        {
-                            using var damage = Effects.DamageFunnel.Simultaneously();
-                            Fx.DealDamageAny(major, MajorDamage);
-                            Fx.DealDamageAny(minor, MinorDamage);
-                        }),
+                        async context => await Effects.DamageFunnel.DealTogetherAsync(
+                            [new(major, MajorDamage), new(minor, MinorDamage)], context).ConfigureAwait(false)),
                 };
             });
     }

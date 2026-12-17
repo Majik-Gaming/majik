@@ -184,7 +184,8 @@ public sealed class WorshipDamageReplacement : IReplacementEffect<DamageIntent>,
         // "to less than 1" — only fires when the incoming damage would
         // drop life below 1. If post-damage life is already >= 1, no
         // replacement needed (also keeps history-replay idempotent).
-        if (controller.LifeTotal - intent.Amount >= 1) return false;
+        // Other damage of the same event takes life too (CR 120.4).
+        if (controller.LifeTotal - intent.LifeAlreadyAtStake - intent.Amount >= 1) return false;
 
         return true;
     }
@@ -199,7 +200,7 @@ public sealed class WorshipDamageReplacement : IReplacementEffect<DamageIntent>,
         // reduction possible). CR 119.3 — life loss commits at the caller
         // site after replacement; the cap is computed against the
         // current LifeTotal snapshot.
-        var allowed = Math.Max(0, controller.LifeTotal - 1);
+        var allowed = Math.Max(0, controller.LifeTotal - intent.LifeAlreadyAtStake - 1);
         return intent with { Amount = allowed };
     }
 }

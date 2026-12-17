@@ -39,7 +39,7 @@ public class ActivatedAbilityDamageDivisionTests
     {
         var effect = new Effect(
             "deal divided damage",
-            rc => { Majik.Core.Primitives.Fx.DealDividedDamageAny(rc, total, source); return ValueTask.CompletedTask; });
+            async rc => await Majik.Core.Primitives.Fx.DealDividedDamageAnyAsync(rc, total, source));
         var ability = new ActivatedAbility(
             source: source,
             controller: _alice,
@@ -133,7 +133,7 @@ public class ActivatedAbilityDamageDivisionTests
     public async Task ResolveAsync_NoChosenDivision_FallsBackToEvenSplit()
     {
         // No SetChosenDamageDivision (the no-agent dispatcher path / single
-        // target). Fx.DealDividedDamageAny degenerates to the even split:
+        // target). Fx.DealDividedDamageAnyAsync degenerates to the even split:
         // 3 among two targets → 2/1 (remainder front-loaded).
         var source = _game.Place(_alice, new Creature("Titan", "4RR", 6, 6));
         var ability = BuildDividedDamageAbility(source, 3);

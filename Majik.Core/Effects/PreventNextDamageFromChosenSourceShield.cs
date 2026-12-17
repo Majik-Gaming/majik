@@ -69,8 +69,9 @@ public sealed class PreventNextDamageFromChosenSourceShield
     {
         // CR 615.1 — prevention cancels the damage entirely. Capture the
         // amount BEFORE we return null so the rider sees what was prevented.
-        // CR 615.5 — the rider takes place immediately afterward, with the shield already used up.
-        OnPrevent?.Invoke(intent.Amount, intent);
+        // CR 615.5 — the rider takes place immediately afterward, with the shield already used up: after all of
+        // the damage event this one is part of (CR 120.4).
+        if (OnPrevent is { } rider) intent.Afterwards(() => rider(intent.Amount, intent));
         return null;
     }
 }

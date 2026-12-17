@@ -71,7 +71,7 @@ namespace Majik.Core.CardData.Factories;
 /// divide-damage seam (<c>SpellCastFlow.DivideDamageAsync</c>). The recorded
 /// split rides on <see cref="ResolutionContext.DamageDivision"/> and the
 /// resolve body deals the announced amounts via
-/// <see cref="Fx.DealDividedDamageAny"/>, falling back to an even split only
+/// <see cref="Fx.DealDividedDamageAnyAsync"/>, falling back to an even split only
 /// when no agent answered (e.g. a single legal target, or the no-agent
 /// dispatcher path). The legacy <see cref="DealDividedDamage"/> /
 /// <see cref="DefaultAllocation"/> helpers remain for direct/test callers.
@@ -176,17 +176,14 @@ public static class InfernoTitanFactory
     // request + the DamageDivisionSpec(3) so TriggerManager prompts the agent
     // for the per-target split at stack entry (Rule 603.3). The resolve body
     // reads the announced split off the ResolutionContext and deals the amounts
-    // via Fx.DealDividedDamageAny (even split when no agent answered).
+    // via Fx.DealDividedDamageAnyAsync (even split when no agent answered).
     private static TriggeredAbility BuildDividedDamageTrigger(
         Permanent card, Player owner, ITriggerCondition condition, string description,
         Func<IReadOnlyList<object>, int, IReadOnlyDictionary<object, int>>? distribute)
     {
         IEffect effect = distribute is null
-            ? new Effect(description, rc =>
-            {
-                Fx.DealDividedDamageAny(rc, DamageTotal, source: card);
-                return System.Threading.Tasks.ValueTask.CompletedTask;
-            })
+            ? new Effect(description, async rc =>
+                await Fx.DealDividedDamageAnyAsync(rc, DamageTotal, source: card).ConfigureAwait(false))
             // A caller-supplied distribute strategy (test / bespoke override)
             // wins over the agent prompt: deal off the live ChosenTargets using
             // the legacy helper so direct callers keep their behaviour.

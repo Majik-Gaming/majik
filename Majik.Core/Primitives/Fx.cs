@@ -113,7 +113,7 @@ public static class Fx
     /// amounts.
     /// </para>
     /// </summary>
-    public static void DealDividedDamageAny(
+    public static async ValueTask DealDividedDamageAnyAsync(
         ResolutionContext rc, int totalDamage, Permanent? source = null, int targetSlotIndex = 0)
     {
         ArgumentNullException.ThrowIfNull(rc);
@@ -144,12 +144,10 @@ public static class Fx
             for (var i = 0; i < perPosition.Length; i++) perPosition[i] = even[i];
         }
 
-        for (var i = 0; i < targets.Count; i++)
-        {
-            var share = perPosition[i];
-            if (share <= 0) continue; // illegal-at-resolution slot or 0 allocation
-            DealDamageAny(targets[i], share, source);
-        }
+        // CR 120.4 — the shares are dealt at once. A 0 share is an illegal-at-resolution slot or nothing allotted.
+        var damage = new List<DamageToDeal>(targets.Count);
+        for (var i = 0; i < targets.Count; i++) damage.Add(new(targets[i], perPosition[i], source));
+        await DamageFunnel.DealTogetherAsync(damage, rc).ConfigureAwait(false);
     }
 
     /// <summary>

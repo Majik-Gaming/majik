@@ -8,6 +8,10 @@ using Majik.Core.Players;
 
 namespace Majik.Core.Effects;
 
+/// <summary>One damage of a <see cref="DamageFunnel.DealTogetherAsync"/> call: what is dealt it, how much, and the
+/// source when it is not the resolving object's (CR 120.1).</summary>
+internal readonly record struct DamageToDeal(object Recipient, int Amount, object? Source = null);
+
 /// <summary>
 /// #3991 — the one damage funnel (CR 120). Every damage event, combat and
 /// noncombat, comes here once:
@@ -25,7 +29,8 @@ namespace Majik.Core.Effects;
 ///   loyalty, life loss or poison (infect, toxic), with deathtouch and lifelink
 ///   (CR 120.3, 702.2b, 702.15b, 702.80a, 702.90b-c, 702.164c).</item>
 /// </list>
-/// Returns the damage dealt (0 when it was prevented).
+/// Returns the damage dealt (0 when it was prevented). Damage a resolving instruction deals to several recipients at
+/// once is one call of <see cref="DealTogetherAsync"/> (CR 120.4).
 /// </summary>
 public static class DamageFunnel
 {
@@ -168,12 +173,9 @@ public static class DamageFunnel
     }
 
     /// <summary>
-    /// Damage a resolving spell or ability deals, with the replacement step awaited (CR 120.4, 614.5, 615, 616): the
-    /// bus is asked once, through <see cref="ReplacementBus.ApplyAsync{TIntent}"/> and the resolution
-    /// <paramref name="context"/>, so a player who has to order two replacements of this damage is asked and the
-    /// resolution waits for the answer, with no damage dealt in the meantime. What is dealt is committed once, after
-    /// the answer, to the recipient and amount the replacements left, by the code the synchronous entry commits with.
-    /// The source is the resolving object's (<see cref="DamageSourceScope"/>) unless <paramref name="source"/> names one.
+    /// <see cref="DealTogetherAsync"/> for one recipient: damage a resolving spell or ability deals, with the
+    /// replacement step awaited (CR 120.4, 614.5, 615, 616). The source is the resolving object's
+    /// (<see cref="DamageSourceScope"/>) unless <paramref name="source"/> names one.
     /// </summary>
     internal static async ValueTask<(int Amount, object? Recipient)> DealWithResultAsync(
         object target,
@@ -181,35 +183,151 @@ public static class DamageFunnel
         ResolutionContext context,
         object? source = null,
         IEventBus? events = null,
-        bool spell = false)
+        bool spell = false) =>
+        (await DealTogetherAsync([new DamageToDeal(target, amount, source)], context, events, spell)
+            .ConfigureAwait(false))[0];
+
+    /// <summary>
+    /// CR 120.4 — the noncombat damage one instruction deals to several recipients at once is one event. Every
+    /// replacement and prevention effect is applied first, recipient by recipient in the APNAP order of whoever
+    /// orders them (CR 101.4, 616.1), through <see cref="ReplacementBus.ApplyAsync{TIntent}"/> and the resolution
+    /// <paramref name="context"/>: whoever is asked is asked before any damage is dealt, and no effect of one
+    /// recipient's damage is there to change what applies to another's. Then all of it is dealt; then it is
+    /// recorded and announced, so whatever reads an event of it finds every recipient already dealt its damage
+    /// (CR 603.2, 603.10a). One lifelink source gains life once (CR 119.9, 702.15b). State-based actions wait for
+    /// the resolution to end (CR 704.3, 704.4).
+    /// <para>
+    /// Each recipient gets one entry, at its position in <paramref name="damage"/>: the recipient and amount the
+    /// replacements left, or the default when it was dealt none (prevented, not a legal recipient, or gone by the
+    /// time the damage was dealt: CR 800.4a, 400.7). Two entries may name one recipient, as two damage events of it.
+    /// </para>
+    /// </summary>
+    /// <param name="replacements">The bus to ask, for an effect built with one; else the recipient's game's.</param>
+    internal static async ValueTask<(int Amount, object? Recipient)[]> DealTogetherAsync(
+        IReadOnlyList<DamageToDeal> damage,
+        ResolutionContext context,
+        IEventBus? events = null,
+        bool spell = false,
+        ReplacementBus? replacements = null)
     {
-        ArgumentNullException.ThrowIfNull(target);
+        ArgumentNullException.ThrowIfNull(damage);
         ArgumentNullException.ThrowIfNull(context);
-        if (target is Spells.IllegalTarget || !CanBeDealt(target, amount)) return default;
+        var results = new (int Amount, object? Recipient)[damage.Count];
 
-        source ??= DamageSourceScope.SourceOf(DamageSourceScope.Current);
-        var info = source is null ? null : DamageSourceInfo.Of(source);
-        if (source is null)
+        // What deals it, how much and to which objects are all read before anyone is asked anything.
+        var hits = new List<Hit>(damage.Count);
+        var resolving = DamageSourceScope.SourceOf(DamageSourceScope.Current);
+        object? read = null;
+        DamageSourceInfo? info = null;
+        for (var i = 0; i < damage.Count; i++)
         {
-            ReportWithoutSource(target, amount);
+            var (recipient, amount, named) = damage[i];
+            ArgumentNullException.ThrowIfNull(recipient, nameof(damage));
+            if (recipient is Spells.IllegalTarget || !CanBeDealt(recipient, amount)) continue;
+            var source = named ?? resolving;
+            if (!ReferenceEquals(source, read))
+            {
+                read = source;
+                info = source is null ? null : DamageSourceInfo.Of(source);
+            }
+            hits.Add(new Hit(i, recipient, Cards.TrackedObject.Of(recipient as Permanent), amount, source, info));
         }
-        else if (BusFor(target) is { } bus && IntentFor(target, amount, source, combat: false, info!) is { } intent)
+
+        var judged = new DamageGroup();
+        var ready = new List<Hit>(hits.Count);
+        foreach (var hit in InApnapOrder(hits, context))
         {
-            // No change checkpoint is held while a player may be asked.
-            var replaced = await bus.ApplyAsync(intent, context).ConfigureAwait(false);
-            if (replaced is null || replaced.Amount <= 0) return default;
-            amount = replaced.Amount;
-            // A replacement may redirect the damage (CR 614.9, 616).
-            target = replaced.Target ?? target;
             // Whoever was asked took time: the recipient may be gone (CR 800.4a, 400.7).
-            if (!CanBeDealt(target, amount)) return default;
+            if (!hit.CanStillBeDealt) continue;
+            var next = hit;
+            if (next.Source is null)
+            {
+                ReportWithoutSource(next.Recipient, next.Amount);
+            }
+            else if ((replacements ?? BusFor(next.Recipient)) is { } bus
+                && IntentFor(next.Recipient, next.Amount, next.Source, combat: false, next.Info!) is { } intent)
+            {
+                // No change checkpoint is held while a player may be asked.
+                var replaced = await bus.ApplyAsync(intent with { Group = judged }, context).ConfigureAwait(false);
+                if (replaced is null || replaced.Amount <= 0) continue;
+                // A replacement may redirect the damage (CR 614.9, 616).
+                var target = replaced.Target ?? next.Recipient;
+                next = next with
+                {
+                    Amount = replaced.Amount,
+                    Recipient = target,
+                    Object = ReferenceEquals(target, next.Recipient) ? next.Object : Cards.TrackedObject.Of(target as Permanent),
+                };
+            }
+            judged.Expect(next.Recipient, next.Amount, next.Info);
+            ready.Add(next);
         }
 
-        var group = Open.Value;
-        group?.Include(target);
-        using var changeTogether = group is null ? Primitives.Fx.ChangeTogether(target) : null;
-        return Commit(target, amount, source, combat: false, info, events, spell, firstStrike: false);
+        Commit(ready, judged, results, events, spell);
+        judged.DealWhatFollows();
+        return results;
     }
+
+    /// <summary>One damage of a group: its place in the caller's list, and what was read of it.</summary>
+    private readonly record struct Hit(
+        int Index, object Recipient, Cards.TrackedObject? Object, int Amount, object? Source, DamageSourceInfo? Info)
+    {
+        public bool CanStillBeDealt => Object?.IsGone != true && CanBeDealt(Recipient, Amount);
+    }
+
+    // CR 101.4, 616.1 — the player affected, or the controller of the object affected, orders its replacements.
+    private static IReadOnlyList<Hit> InApnapOrder(List<Hit> hits, ResolutionContext context)
+    {
+        if (hits.Count < 2 || (context.Controller?.Game?.Players ?? context.Game?.AllPlayers) is not { } seats) return hits;
+        return Services.ApnapOrdering.By(hits, static hit => PlayerAffected(hit.Recipient), seats,
+            Services.ApnapOrdering.ActiveAmong(seats));
+    }
+
+    // CR 120.4b-d — all of it is dealt at once. Nothing here waits for anyone.
+    private static void Commit(
+        List<Hit> ready, DamageGroup judged, (int Amount, object? Recipient)[] results, IEventBus? events, bool spell)
+    {
+        using var together = Simultaneously();
+        var group = Open.Value!;
+        ready.RemoveAll(static hit => !hit.CanStillBeDealt);
+        // What each recipient is, read before any counter goes on or comes off (CR 120.4c).
+        var kinds = new RecipientKinds[ready.Count];
+        for (var i = 0; i < ready.Count; i++)
+        {
+            group.Include(ready[i].Recipient);
+            if (ready[i].Recipient is Permanent permanent) kinds[i] = RecipientKindsOf(permanent);
+        }
+
+        // What a replacement does in place of damage is part of the event (CR 614.6).
+        judged.DealInstead();
+        var lifeChanges = new List<LifeChangedEvent>();
+        var dealt = new int[ready.Count];
+        for (var i = 0; i < ready.Count; i++)
+        {
+            var hit = ready[i];
+            dealt[i] = Mark(hit.Recipient, kinds[i], hit.Amount, hit.Source, combat: false, hit.Info, lifeChanges);
+        }
+        // CR 608.2h — the turn's history of damage has all of it before anything is announced.
+        for (var i = 0; i < ready.Count; i++)
+        {
+            if (dealt[i] <= 0) continue;
+            Record(ready[i].Source, ready[i].Recipient, dealt[i], combat: false);
+            results[ready[i].Index] = (dealt[i], ready[i].Recipient);
+        }
+        // CR 120.3 — one damage event per recipient and source.
+        for (var i = 0; i < ready.Count; i++)
+            if (dealt[i] > 0)
+                Publish(ready[i].Source, ready[i].Recipient, dealt[i], combat: false, spell, events, firstStrike: false);
+        // CR 120.3a — then the life the damage took, and (as the group closes) the life it gave.
+        foreach (var change in lifeChanges) change.Player.AnnounceLifeChange(change);
+    }
+
+    private static Player? PlayerAffected(object target) => target switch
+    {
+        Player player => player,
+        ICard card => card.Controller ?? card.Owner,
+        _ => null,
+    };
 
     /// <summary>Whether <paramref name="amount"/> damage can still be dealt to <paramref name="target"/>.</summary>
     private static bool CanBeDealt(object target, int amount) =>
@@ -220,22 +338,14 @@ public static class DamageFunnel
         // cost) is to an object that no longer exists.
         && target is not Permanent { HasLeftTheBattlefield: true };
 
-    /// <summary>Deals the damage the replacements left, records and announces it. The one commit of both entries.</summary>
+    /// <summary>Deals one damage the replacements left, records and announces it: the commit of the synchronous entry.</summary>
     private static (int Amount, object? Recipient) Commit(
         object target, int amount, object? source, bool combat, DamageSourceInfo? info,
         IEventBus? events, bool spell, bool firstStrike)
     {
-        int dealt;
         var lifeChanges = new List<LifeChangedEvent>(2);
-        Depth.Value++;
-        try
-        {
-            dealt = Apply(target, amount, source, combat, info, lifeChanges);
-        }
-        finally
-        {
-            Depth.Value--;
-        }
+        var kinds = target is Permanent permanent ? RecipientKindsOf(permanent) : RecipientKinds.None;
+        var dealt = Mark(target, kinds, amount, source, combat, info, lifeChanges);
 
         // CR 903.10a — before the damage is announced, so whatever reads the
         // event sees the total that includes it.
@@ -250,6 +360,21 @@ public static class DamageFunnel
         // own event (CR 119.9): what a reader of the log sees caused first.
         foreach (var change in lifeChanges) change.Player.AnnounceLifeChange(change);
         return dealt > 0 ? (dealt, target) : default;
+    }
+
+    private static int Mark(
+        object target, RecipientKinds kinds, int amount, object? source, bool combat, DamageSourceInfo? info,
+        List<LifeChangedEvent> lifeChanges)
+    {
+        Depth.Value++;
+        try
+        {
+            return Apply(target, kinds, amount, source, combat, info, lifeChanges);
+        }
+        finally
+        {
+            Depth.Value--;
+        }
     }
 
     /// <summary>
@@ -376,7 +501,9 @@ public static class DamageFunnel
         return kinds;
     }
 
-    private static int Apply(object target, int amount, object? source, bool combat, DamageSourceInfo? info, List<LifeChangedEvent> lifeChanges)
+    private static int Apply(
+        object target, RecipientKinds kinds, int amount, object? source, bool combat, DamageSourceInfo? info,
+        List<LifeChangedEvent> lifeChanges)
     {
         switch (target)
         {
@@ -394,7 +521,6 @@ public static class DamageFunnel
                 if (poison > 0) p.AddPoisonCounters(poison, putBy: info?.Controller, byEffect: false);
                 break;
             case Permanent p:
-                var kinds = RecipientKindsOf(p);
                 if (kinds == RecipientKinds.None) return 0; // CR 120.1a
                 ApplyToPermanent(p, kinds, amount, info);
                 break;

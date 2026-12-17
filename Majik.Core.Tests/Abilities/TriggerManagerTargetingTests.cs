@@ -354,7 +354,7 @@ public class TriggerManagerTargetingTests
     public async Task PutPendingTriggersOnStackAsync_AnnouncedSplit_ThreadedAndDealtVerbatim()
     {
         // End-to-end: the recorded split is threaded into
-        // ResolutionContext.DamageDivision and Fx.DealDividedDamageAny deals
+        // ResolutionContext.DamageDivision and Fx.DealDividedDamageAnyAsync deals
         // the announced amounts (Alice 1, Bob 2 — a skew the even split for two
         // targets would NOT produce).
         var grizzly = _game.Place(_bob, new Creature("Grizzly Bears", "1G", 2, 2));
@@ -364,7 +364,7 @@ public class TriggerManagerTargetingTests
 
         var source = _game.Place(_alice, new Creature($"Titan-{Guid.NewGuid()}", "4RR", 6, 6));
         var effect = new Effect("deal 3 divided",
-            rc => { Majik.Core.Primitives.Fx.DealDividedDamageAny(rc, 3, source); return ValueTask.CompletedTask; });
+            async rc => await Majik.Core.Primitives.Fx.DealDividedDamageAnyAsync(rc, 3, source));
         var ability = new TriggeredAbility(
             source, _alice,
             Triggers.OnEnterBattlefieldSelf(source),
