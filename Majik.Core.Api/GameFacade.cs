@@ -541,22 +541,79 @@ public sealed partial class GameFacade : IDisposable
     /// <exception cref="ArgumentException">Too few or too many seats.</exception>
     public static GameFacade Create(GameSetup setup) => Build(setup, null);
 
-    internal static GameFacade CreatePrivate(Func<GameSetup> freshSetup) =>
+    /// <summary>
+    /// A game whose ids and random draws all come from a fresh secret root: the way to host a game whose
+    /// libraries another player must not be able to work out (CR 401.2). <paramref name="freshSetup"/> is
+    /// called once, now, and must make every card of the game itself (sideboards included, in
+    /// <see cref="SeatSetup.Sideboard"/>); restoring a save calls an equal one again. Adding an outside card
+    /// with <see cref="Place"/> or <see cref="PopulateSideboard(Player, IReadOnlyList{ICard})"/> makes the game
+    /// unsaveable, as does supplying a prebuilt shell. The replayable setup uses fresh shells,
+    /// the embedded card pool or plain cards, and a fresh engine clock.
+    ///
+    /// <para>Its save holds the root (<see cref="ReplayRecipe"/>): keep it on the trusted host. No seat or
+    /// spectator view, event or prompt carries it.</para>
+    /// </summary>
+    /// <exception cref="ArgumentException">Too few or too many seats.</exception>
+    public static GameFacade CreatePrivate(Func<GameSetup> freshSetup) =>
         CreatePrivate(freshSetup, PrivateGameRandomness.Create());
 
     internal static GameFacade CreatePrivate(Func<GameSetup> freshSetup, PrivateGameRandomness randomness,
-        KeyedIdSource? ids = null)
+        KeyedIdSource? ids = null, ReplayRecipe? expectedRecipe = null)
     {
         ArgumentNullException.ThrowIfNull(freshSetup);
         ArgumentNullException.ThrowIfNull(randomness);
-        using var scope = DeterministicIdScope.Push(ids ?? randomness.GetIds());
-        var facade = Build(freshSetup(), randomness);
+        var minted = ids ?? randomness.GetIds();
+        using var scope = DeterministicIdScope.Push(minted);
+        using var clock = LogicalClockScope.Push(new LogicalClock());
+        var setup = freshSetup();
+        ArgumentNullException.ThrowIfNull(setup);
+        var shells = Shells(setup);
+        var freshShells = minted.HasMinted(shells.Select(card => card.InstanceId));
+        var reproducible = ReplayRecipe.CanFingerprint(setup, shells);
+        var digest = reproducible && freshShells ? ReplayRecipe.DigestOf(setup, minted.Cursor) : null;
+        if (expectedRecipe is not null && (digest != expectedRecipe.Setup || setup.Seats.Count != expectedRecipe.SeatCount))
+            throw new InvalidOperationException("This save was made from a different game setup.");
+
+        var facade = Build(setup, randomness);
         facade._privateRandomness = randomness;
+        facade._setupDigest = digest;
+        facade._setupEnd = minted.Cursor;
+        // A card made outside this call has an id the root cannot make again. Test id keys are never saved.
+        if (ids is not null) facade._unsaveable = "it was built with a test id source";
+        else if (!freshShells || !minted.HasMinted(facade.Seats.SelectMany(seat => Enum.GetValues<ZoneType>()
+                     .Where(zone => zone != ZoneType.None)
+                     .SelectMany(zone => seat.Zones.GetZone(zone).GetCards())).Select(card => card.InstanceId)))
+            facade._unsaveable = "its setup factory did not make all of its cards";
+        else if (!reproducible) facade._unsaveable = "its setup has card data, behavior or a clock the replay cannot reproduce";
+        if (expectedRecipe is not null && (facade._unsaveable is not null || facade._setupEnd != expectedRecipe.SetupEnd))
+        {
+            facade.Dispose();
+            throw new InvalidOperationException("This save was made from a different game setup.");
+        }
         return facade;
     }
 
+    private static IEnumerable<ICard> Shells(GameSetup setup) =>
+        setup.Seats.SelectMany(seat => seat.Deck.Concat(seat.Sideboard ?? []));
+
     // Retained with the trusted facade for the private replay recipe.
     private PrivateGameRandomness? _privateRandomness;
+    private string? _setupDigest;
+    private ulong _setupEnd;
+
+    // #6381 — what SaveSnapshot writes: the recipe of the full game as it was started, or why the game
+    // cannot be made again.
+    private ReplayRecipe? _replay;
+    private string? _unsaveable;
+
+    /// <summary>The ID source before the first shell, or before building a game with no scoped shells.</summary>
+    private IdCursor? _buildIds;
+
+    /// <summary>That source's position when the game was built: a run in the same sequence goes on from here.</summary>
+    private IdCursor? _builtTo;
+
+    /// <summary>Test seam: the seed of the source a game started without one runs on.</summary>
+    internal int? DefaultSeed { get; set; }
 
     private static GameFacade Build(GameSetup setup, PrivateGameRandomness? randomness)
     {
@@ -567,8 +624,20 @@ public sealed partial class GameFacade : IDisposable
                 $"A GameFacade seats {MinSeats} to {MaxSeats} players, not {setup.Seats.Count}.", nameof(setup));
         }
         GameFacade? facade = null;
+        var source = DeterministicIdScope.Current;
+        var buildIds = IdCursor.Of(source);
+        if (source is DeterministicIdSource seeded && buildIds is { } cursor)
+        {
+            var firstOrdinal = Shells(setup).Select(card => seeded.ShellOrdinal(card.InstanceId))
+                .Where(ordinal => ordinal > 0 && ordinal <= cursor.Counter).DefaultIfEmpty().Min();
+            if (firstOrdinal > 0) buildIds = cursor with { Counter = firstOrdinal - 1 };
+        }
         GameBuilder.Build(setup, host: game => facade = new GameFacade(game), randomness);
-        return facade!;
+        facade!._buildIds = buildIds;
+        facade._builtTo = IdCursor.Of(source);
+        if (randomness is null && source is not null && buildIds is null)
+            facade._unsaveable = "it was built with an unreproducible ID source";
+        return facade;
     }
 
     /// <summary>
@@ -614,6 +683,7 @@ public sealed partial class GameFacade : IDisposable
         }
         if (sideboard == null || sideboard.Count == 0) return;
 
+        AddedFromOutsideTheSetup();
         using var scope = _game.EnterScope();
         GameBuilder.AddToSideboard(_game, seat, sideboard);
     }
@@ -633,7 +703,17 @@ public sealed partial class GameFacade : IDisposable
     /// <see cref="StartFullGameAsync"/>, or while the engine waits on a prompt.
     /// </summary>
     /// <returns><paramref name="card"/>.</returns>
-    public ICard Place(Player seat, ICard card, ZoneType zone) => _game.Place(seat, card, zone);
+    public ICard Place(Player seat, ICard card, ZoneType zone)
+    {
+        AddedFromOutsideTheSetup();
+        return _game.Place(seat, card, zone);
+    }
+
+    // #6381 — a private game is saved as its setup, so what is added to it afterwards would be lost.
+    private void AddedFromOutsideTheSetup()
+    {
+        if (_privateRandomness is not null) _unsaveable ??= "a card was added after it was built";
+    }
 
     /// <summary>
     /// Kicks off the priority round. Returns immediately; the loop awaits on
@@ -688,13 +768,16 @@ public sealed partial class GameFacade : IDisposable
     ///
     /// <para>Turn order is the seat order starting at
     /// <paramref name="firstPlayerSlot"/>, an index into <see cref="Seats"/>
-    /// (CR 103.1, 800.1). When no one chose who starts, pass
-    /// <see cref="FirstPlayerSlot"/>.</para>
+    /// (CR 103.1, 800.1). When no one chose who starts, pass nothing for a
+    /// private game (<see cref="CreatePrivate(Func{GameSetup})"/>), which draws
+    /// the starting player from its root; in a seeded game nothing means the
+    /// first seat, so pass <see cref="FirstPlayerSlot"/>. A private game takes
+    /// no <paramref name="rng"/> or <paramref name="idSource"/>.</para>
     /// </summary>
     /// <exception cref="ArgumentOutOfRangeException">No seat has that index.</exception>
     public Task StartFullGameAsync(
-        int firstPlayerSlot = 0,
-        int maxTurns = 30,
+        int? firstPlayerSlot = null,
+        int maxTurns = DefaultMaxTurns,
         CancellationToken ct = default,
         Majik.Core.Random.GameRandom? rng = null,
         Func<Player, Majik.Core.Game.IAutoPassPrefsView?>? autoPassPrefsProvider = null,
@@ -703,18 +786,51 @@ public sealed partial class GameFacade : IDisposable
         Majik.Core.Game.IDeterministicIdSource? idSource = null) =>
         StartFullGame(firstPlayerSlot, maxTurns, ct, rng, autoPassPrefsProvider, clock, logicalClock, idSource);
 
-    internal Task StartPrivateGameAsync(int? firstPlayerSlot = null, int maxTurns = 30,
-        CancellationToken ct = default, Func<Player, IAutoPassPrefsView?>? autoPassPrefsProvider = null)
+    private const int DefaultMaxTurns = 30;
+
+    // #6381 — the recipe of the game as this start makes it: a seeded game records the source the driver
+    // runs on, supplied or not, and where its ids stand; a private one its root and setup.
+    private void CaptureRecipe(int maxTurns, ref Majik.Core.Random.GameRandom? rng, ref IDeterministicIdSource? idSource)
     {
-        if (_privateRandomness is null)
-            throw new InvalidOperationException("The game was not built with private randomness.");
-        return StartFullGame(firstPlayerSlot, maxTurns, ct, null, autoPassPrefsProvider, null, null, null);
+        _gameSeed = null;
+        var recipe = new ReplayRecipe { Version = ReplayRecipe.CurrentVersion, MaxTurns = maxTurns, SeatCount = _seats.Length };
+        if (_privateRandomness is { } randomness)
+        {
+            if (((KeyedIdSource)_game.IdSource!).Cursor != _setupEnd)
+                _unsaveable ??= "its ID source was used between building and starting the game";
+            _replay = recipe with
+            {
+                Mode = ReplayRecipe.PrivateMode, Root = randomness.ExportRoot(), Setup = _setupDigest, SetupEnd = _setupEnd,
+            };
+            return;
+        }
+
+        rng ??= GameRandom.Legacy(DefaultSeed);
+        if (rng.HasDrawn) _unsaveable ??= "its random source was used before the game started";
+        _gameSeed = rng.Seed;
+        // The source the driver runs on (GameDriver): the caller's ambient one, the one passed, or the seed's.
+        // Its own source starts the seed's sequence over. A game built in that sequence goes on from its build, so
+        // that nothing made in play takes the id of a player or a card.
+        if (DeterministicIdScope.Current is null && idSource is null && new IdCursor(rng.Seed, 0).Repeats(_builtTo))
+            idSource = _builtTo!.Source();
+        var ids = DeterministicIdScope.Current ?? idSource;
+        var runIds = ids is null ? new IdCursor(rng.Seed, 0) : IdCursor.Of(ids);
+        if (runIds is null) _unsaveable ??= "it started with an unreproducible ID source";
+        else if (runIds.Repeats(_builtTo)) _unsaveable ??= "its run repeats the ids it was built with";
+        _replay = recipe with
+        {
+            Mode = ReplayRecipe.SeededMode,
+            ScopedBuild = _buildIds is not null,
+            BuildIds = _buildIds,
+            RunIds = runIds,
+        };
     }
 
     private Task StartFullGame(int? firstPlayerSlot, int maxTurns, CancellationToken ct, GameRandom? rng,
         Func<Player, IAutoPassPrefsView?>? autoPassPrefsProvider, Func<DateTime>? clock,
         ILogicalClock? logicalClock, IDeterministicIdSource? idSource)
     {
+        ArgumentOutOfRangeException.ThrowIfNegative(maxTurns);
         if (firstPlayerSlot is { } chosen)
         {
             ArgumentOutOfRangeException.ThrowIfNegative(chosen, nameof(firstPlayerSlot));
@@ -737,7 +853,7 @@ public sealed partial class GameFacade : IDisposable
         {
             try
             {
-                var starter = firstPlayerSlot ?? PreviewPrivateFirstPlayerSlot();
+                var starter = firstPlayerSlot ?? (_privateRandomness is null ? 0 : PreviewPrivateFirstPlayerSlot());
                 return StartFullGameCore(starter, maxTurns, ct, rng, autoPassPrefsProvider,
                     clock, logicalClock, idSource);
             }
@@ -755,12 +871,10 @@ public sealed partial class GameFacade : IDisposable
         Majik.Core.Random.GameRandom? rng, Func<Player, IAutoPassPrefsView?>? autoPassPrefsProvider,
         Func<DateTime>? clock, ILogicalClock? logicalClock, IDeterministicIdSource? idSource)
     {
-        // PLAN 08 / Phase 29.x — remember the seed so SaveSnapshot can capture
-        // it and FromSnapshot can rebuild deterministically. When no rng is
-        // supplied the driver mints its own random seed (non-reproducible);
-        // record 0 (unknown) in that case.
-        _gameSeed = rng?.Seed;
         _startingSeat = firstPlayerSlot;
+
+        if (_privateRandomness is not null && logicalClock is not null && !ReferenceEquals(logicalClock, _game.Clock))
+            _unsaveable ??= "it started with a different logical clock";
 
         // PLAN 08 (body) — if the caller didn't pass an id source but pinned one
         // at construction (server create-under-id-scope path), forward THAT same
@@ -768,6 +882,8 @@ public sealed partial class GameFacade : IDisposable
         // (id-identity across board+run). When neither is set the driver seeds
         // its own from the rng seed — today's behaviour.
         idSource ??= _pinnedIdSource;
+
+        CaptureRecipe(maxTurns, ref rng, ref idSource);
 
         var orderedPlayers = Enumerable.Range(0, _seats.Length)
             .Select(i => Seats[(firstPlayerSlot + i) % _seats.Length])
@@ -1138,15 +1254,32 @@ public sealed partial class GameFacade : IDisposable
     /// </summary>
     public GameSnapshot SaveSnapshot()
     {
-        if (_privateRandomness is not null)
-            throw new InvalidOperationException("Private games do not support snapshots yet.");
+        if (_unsaveable is not null)
+            throw new InvalidOperationException($"This game cannot be saved for replay: {_unsaveable}.");
         RecoveryBoundary boundary;
         lock (_liveReadLock)
             boundary = _engineRunning ? Volatile.Read(ref _recovery)! : CaptureBoundary(BuildState(null));
         return new(boundary.State, _log.Through(boundary.Accepted), _gameSeed ?? 0,
             Seats.Select(p => p.Id).ToArray(), boundary.Names, boundary.Keys, _startingSeat)
-        { EngineBuildId = GameSnapshot.CurrentEngineBuildId };
+        { EngineBuildId = GameSnapshot.CurrentEngineBuildId, Replay = _replay ?? NotStartedRecipe() };
     }
+
+    // #6381 — a seeded game that has not started has drawn nothing, so no seed of its own is lost: its
+    // departures (CR 104.3a) replay into a game started as usual. A single priority round gets no recipe, and
+    // a private game's restore needs the starting seat a full game records.
+    private ReplayRecipe? NotStartedRecipe() =>
+        _run is null && _privateRandomness is null
+            ? new ReplayRecipe
+            {
+                Version = ReplayRecipe.CurrentVersion,
+                Mode = ReplayRecipe.SeededMode,
+                MaxTurns = DefaultMaxTurns,
+                SeatCount = _seats.Length,
+                ScopedBuild = _buildIds is not null,
+                BuildIds = _buildIds,
+                RunIds = _builtTo ?? new IdCursor(0, 0),
+            }
+            : null;
 
     private sealed record RecoveryBoundary(GameStateDto State, int Accepted, IReadOnlyDictionary<Guid, string> Names,
         IReadOnlyDictionary<Guid, ReplayInstanceKey> Keys);
@@ -1196,6 +1329,7 @@ public sealed partial class GameFacade : IDisposable
     /// initial position matches. The game is then started with the SAME
     /// <see cref="GameSnapshot.Seed"/> + a FRESH <see cref="LogicalClock"/>, so
     /// shuffles, draws, and order-determining timestamps replay identically.
+    /// This is a seeded game's save; a private game's is restored from its setup.
     /// As each prompt arrives we pop the next logged command, rebind its
     /// nondeterministic ids (seat + card-by-name) onto the rebuilt facade's
     /// live objects, and submit it using the same command acceptance as
@@ -1203,9 +1337,9 @@ public sealed partial class GameFacade : IDisposable
     /// facade is a normal LIVE facade (its subscribers simply saw none of the
     /// replayed history).</para>
     ///
-    /// <para>Replay is STRUCTURAL, not id-identical — the rebuilt facade mints
-    /// new Guids. Full id-identical replay (client-facing rehydration) needs
-    /// the deferred id-reseeding step.</para>
+    /// <para>A game built under a <see cref="DeterministicIdScope"/> comes back with
+    /// the same ids (the save keeps what makes the sequence again, #6381). One built
+    /// without comes back with new ids, its commands bound to the rebuilt objects.</para>
     /// </summary>
     /// <param name="snapshot">The saved game (seed + ordered command log).</param>
     /// <param name="buildFreshFacade">Builds a fresh facade with the SAME
@@ -1221,18 +1355,104 @@ public sealed partial class GameFacade : IDisposable
     {
         ArgumentNullException.ThrowIfNull(snapshot);
         ArgumentNullException.ThrowIfNull(buildFreshFacade);
+        RequireThisBuild(snapshot.EngineBuildId);
+        var recipe = ReplayRecipe.Require(snapshot.Replay, ReplayRecipe.SeededMode);
+        var startingSeat = snapshot.RequireReplayInputs(recipe);
 
+        using var buildIds = DeterministicIdScope.Replace(recipe.BuildIds?.Source());
         return await ReplayInternalAsync(
-            buildFreshFacade,
+            Build,
             engineBuildId: snapshot.EngineBuildId,
-            seed: snapshot.Seed,
-            startingSeat: snapshot.StartingSeat ?? 0,
+            rng: new GameRandom(snapshot.Seed),
+            maxTurns: recipe.MaxTurns,
+            runIds: recipe.RunIds,
+            startingSeat: startingSeat,
             originalSeatIds: snapshot.OriginalSeatIds,
             instanceNames: snapshot.InstanceNames,
             instanceKeys: snapshot.InstanceKeys,
             log: snapshot.Log,
             onFacadeCreated: onFacadeCreated,
             ct: ct).ConfigureAwait(false);
+
+        GameFacade Build()
+        {
+            var facade = buildFreshFacade();
+            if (recipe.BuildIds is null || facade.Seats.Select(seat => seat.Id).SequenceEqual(snapshot.OriginalSeatIds)
+                && !recipe.RunIds!.Repeats(facade._builtTo))
+                return facade;
+            facade.Dispose();
+            throw new InvalidOperationException("This save was made from a different game setup.");
+        }
+    }
+
+    /// <summary>
+    /// Restore a private game's save (#6381): the game is built again from the root in
+    /// <see cref="GameSnapshot.Replay"/>, so every id and draw is the same, and fast-forwarded as
+    /// <see cref="FromSnapshot(GameSnapshot, Func{GameFacade}, Action{GameFacade}?, CancellationToken)"/> does.
+    /// </summary>
+    /// <param name="snapshot">A private game's save.</param>
+    /// <param name="freshSetup">Makes a setup equal to the one the game was created from, cards and all
+    /// (<see cref="CreatePrivate(Func{GameSetup})"/>).</param>
+    /// <param name="onFacadeCreated">Invoked before the replay starts: a host puts its bot seats back here.</param>
+    /// <exception cref="InvalidOperationException">The save is of another build, has no sound recipe or no
+    /// starting seat, or the setup is not the one it was made from. No game is built.</exception>
+    public static Task<GameFacade> FromSnapshot(
+        GameSnapshot snapshot,
+        Func<GameSetup> freshSetup,
+        Action<GameFacade>? onFacadeCreated = null,
+        CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(snapshot);
+        ArgumentNullException.ThrowIfNull(freshSetup);
+        RequireThisBuild(snapshot.EngineBuildId);
+        var recipe = ReplayRecipe.Require(snapshot.Replay, ReplayRecipe.PrivateMode);
+        var startingSeat = snapshot.RequireReplayInputs(recipe);
+
+        return ReplayPrivateAsync(freshSetup, recipe, snapshot.EngineBuildId, startingSeat,
+            snapshot.OriginalSeatIds, snapshot.InstanceNames, snapshot.InstanceKeys, snapshot.Log,
+            onFacadeCreated, ct);
+    }
+
+    /// <summary>
+    /// <see cref="FromSnapshot(GameSnapshot, Func{GameSetup}, Action{GameFacade}?, CancellationToken)"/> for a
+    /// host that keeps a private game's recipe and command log apart.
+    /// </summary>
+    /// <param name="freshSetup">Makes a setup equal to the one the game was created from.</param>
+    /// <param name="replay">The recipe of the game's save: secret, kept on the trusted host.</param>
+    /// <param name="commandsSinceCheckpoint">The whole ordered command log.</param>
+    /// <param name="engineBuildId">The engine build recorded for the game.</param>
+    /// <param name="startingSeat">The save's <see cref="GameSnapshot.StartingSeat"/>.</param>
+    /// <param name="onFacadeCreated">Invoked before the replay starts.</param>
+    public static Task<GameFacade> Rehydrate(
+        Func<GameSetup> freshSetup,
+        ReplayRecipe replay,
+        IReadOnlyList<LoggedCommand> commandsSinceCheckpoint,
+        string? engineBuildId,
+        int startingSeat,
+        Action<GameFacade>? onFacadeCreated = null,
+        CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(freshSetup);
+        ArgumentNullException.ThrowIfNull(commandsSinceCheckpoint);
+        RequireThisBuild(engineBuildId);
+        var recipe = ReplayRecipe.Require(replay, ReplayRecipe.PrivateMode);
+        recipe.RequireStartingSeat(startingSeat);
+
+        return ReplayPrivateAsync(freshSetup, recipe, engineBuildId, startingSeat, [], null, null,
+            commandsSinceCheckpoint, onFacadeCreated, ct);
+    }
+
+    private static Task<GameFacade> ReplayPrivateAsync(
+        Func<GameSetup> freshSetup, ReplayRecipe recipe, string? engineBuildId, int startingSeat,
+        IReadOnlyList<Guid> originalSeatIds, IReadOnlyDictionary<Guid, string>? instanceNames,
+        IReadOnlyDictionary<Guid, ReplayInstanceKey>? instanceKeys, IReadOnlyList<LoggedCommand> log,
+        Action<GameFacade>? onFacadeCreated, CancellationToken ct)
+    {
+        var randomness = PrivateGameRandomness.FromRoot(recipe.RootBytes()!);
+        GameFacade Build() => CreatePrivate(freshSetup, randomness, expectedRecipe: recipe);
+
+        return ReplayInternalAsync(Build, engineBuildId, rng: null, recipe.MaxTurns, runIds: null, startingSeat,
+            originalSeatIds, instanceNames, instanceKeys, log, onFacadeCreated, ct);
     }
 
     /// <summary>
@@ -1278,6 +1498,7 @@ public sealed partial class GameFacade : IDisposable
     {
         ArgumentNullException.ThrowIfNull(buildFreshFacade);
         ArgumentNullException.ThrowIfNull(commandsSinceCheckpoint);
+        RequireThisBuild(engineBuildId);
 
         // OWN the id scope so the caller doesn't have to: install a per-game
         // deterministic id source seeded from the game seed around BOTH the
@@ -1289,7 +1510,9 @@ public sealed partial class GameFacade : IDisposable
         return await ReplayInternalAsync(
             buildFreshFacade,
             engineBuildId: engineBuildId,
-            seed: seed,
+            rng: new GameRandom(seed),
+            maxTurns: DefaultMaxTurns,
+            runIds: null,
             startingSeat: startingSeat,
             originalSeatIds: [],
             instanceNames: null,
@@ -1297,6 +1520,12 @@ public sealed partial class GameFacade : IDisposable
             log: commandsSinceCheckpoint,
             onFacadeCreated: onFacadeCreated,
             ct: ct).ConfigureAwait(false);
+    }
+
+    private static void RequireThisBuild(string? engineBuildId)
+    {
+        if (engineBuildId != GameSnapshot.CurrentEngineBuildId)
+            throw new InvalidOperationException(GameSnapshot.DifferentVersionMessage);
     }
 
     /// <summary>
@@ -1309,7 +1538,9 @@ public sealed partial class GameFacade : IDisposable
     private static async Task<GameFacade> ReplayInternalAsync(
         Func<GameFacade> buildFreshFacade,
         string? engineBuildId,
-        int seed,
+        Majik.Core.Random.GameRandom? rng,
+        int maxTurns,
+        IdCursor? runIds,
         int startingSeat,
         IReadOnlyList<Guid> originalSeatIds,
         IReadOnlyDictionary<Guid, string>? instanceNames,
@@ -1319,8 +1550,10 @@ public sealed partial class GameFacade : IDisposable
         CancellationToken ct)
     {
         ct.ThrowIfCancellationRequested();
-        if (engineBuildId != GameSnapshot.CurrentEngineBuildId)
-            throw new InvalidOperationException("This save is from a different version of Majik. Start a new game.");
+        RequireThisBuild(engineBuildId);
+        // An empty entry would end the replay early and pass off an earlier position as the saved one.
+        if (log.Any(entry => entry?.Command is null))
+            throw new InvalidOperationException(GameSnapshot.DifferentVersionMessage);
 
         var facade = buildFreshFacade();
         onFacadeCreated?.Invoke(facade);
@@ -1355,11 +1588,13 @@ public sealed partial class GameFacade : IDisposable
             var cursor = new ReplayCursor(facade, log);
             await cursor.BeforeStartAsync().ConfigureAwait(false);
 
+            // The run's ids go on where the original's did, and the replayed commands mint from them too.
+            using var run = runIds is null ? null : DeterministicIdScope.PushForGame(runIds.Source());
             // No clock: the rebuilt game runs on its own, as the original did.
             await facade.StartFullGameAsync(
                 firstPlayerSlot: startingSeat,
-                maxTurns: 30,
-                rng: new Majik.Core.Random.GameRandom(seed),
+                maxTurns: maxTurns,
+                rng: rng,
                 ct: lifetime.Token).WaitAsync(ct).ConfigureAwait(false);
 
             var game = facade._fullGameTask!;
