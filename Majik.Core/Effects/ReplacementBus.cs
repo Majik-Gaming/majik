@@ -418,6 +418,7 @@ public sealed class ReplacementBus
     private static bool Abandoned(object intent, Cards.TrackedObject? recipient, Players.Player? asked) =>
         recipient?.IsGone == true
         || intent is DamageIntent { TargetPlayer.HasLost: true }
+        || intent is LifeLossIntent { Target.HasLost: true } or LifeGainIntent { Target.HasLost: true }
         || intent is ZoneMoveIntent { Sacrificed: true } && asked?.HasLost == true;
 
     // Where a used-up effect was, held on the stack of the step that runs it: no allocation.

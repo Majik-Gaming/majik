@@ -1362,27 +1362,25 @@ public sealed class TurnDriver
             // source before asking for another decision or committing a cost.
             if (!ma.NamesSameObject || !manaActivator.CanActivateManaAbility(ability, actor)) return false;
 
-            // CR 605.3a / 701.21a — a cost that sacrifices a permanent the player chooses (Phyrexian Tower,
-            // Phyrexian Altar, Gilded Goose) is chosen first, with Cancel (CR 732.1): the cancel is not
-            // swallowed below.
-            await Majik.Core.Payments.Payment.ChooseManaAbilityCostAsync(ability, actor,
-                Majik.Core.Decisions.AgentDecisions.Of(_agents[actor]), ctx, ct).ConfigureAwait(false);
-            try
+            // CR 601.2h, 605.3a, 800.4a. The priority action owns this cost choice just as a
+            // cast owns its mana choices. No cost has been paid when the offer is withdrawn.
+            while (true)
             {
-                if (!ma.NamesSameObject) return false;
-                return await manaActivator.ActivateManaAbilityAsync(ability, actor, ctx, ct).ConfigureAwait(false) is not null;
+                var answered = false;
+                try
+                {
+                    using var choices = new ProposalPipeline.ChoiceScope(actor);
+                    if (!await Majik.Core.Payments.Payment.ChooseManaAbilityCostAsync(ability, actor,
+                        Majik.Core.Decisions.AgentDecisions.Of(_agents[actor]), ctx, ct).ConfigureAwait(false)) break;
+                    answered = true;
+                }
+                catch (Decisions.DecisionInterrupted) { }
+                if (!await ProposalPipeline.RefreshAsync(actor, answered, ct).ConfigureAwait(false)) break;
+                if (actor.HasLost || !ma.NamesSameObject || !manaActivator.CanActivateManaAbility(ability, actor))
+                    return false;
             }
-            catch (InvalidOperationException)
-            {
-                // Mirror DispatchActivate's posture: a validation failure is an action that did not happen,
-                // so the pump keeps moving instead of tearing down the round.
-                return false;
-            }
-            catch (Majik.Core.Domain.Exceptions.InvalidPlayerActionException)
-            {
-                // ManaAbilityActivator's own validation throw — same posture as above.
-                return false;
-            }
+            if (!ma.NamesSameObject) return false;
+            return await manaActivator.ActivateManaAbilityAsync(ability, actor, ctx, ct).ConfigureAwait(false) is not null;
         }
 
         var loop = new PriorityLoop(

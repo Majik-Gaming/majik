@@ -38,12 +38,12 @@ public class ManaAbilityActivator
         return made.Mana;
     }
 
-    /// <returns>The mana made; null when <paramref name="player"/> left the game before it was added
-    /// (<see cref="ProduceAsync"/>).</returns>
+    /// <returns>The mana made, or null if the activation was refused or the player left before
+    /// the mana was added (<see cref="ProduceAsync"/>).</returns>
     internal async ValueTask<ManaCost?> ActivateManaAbilityAsync(IManaAbility ability, Player player,
         GameContext? view = null, CancellationToken ct = default)
     {
-        Validate(ability, player);
+        if (player.HasLost || !Allows(ability, player)) return null;
         return await ProduceAsync(ability, player, _eventBus, view: view, ct: ct).ConfigureAwait(false);
     }
 
@@ -100,15 +100,26 @@ public class ManaAbilityActivator
         var choices = selections is null ? null : new Queue<ManaSelection>(selections);
         var source = ManaUnit.SourceOf(ability);
         var snow = ManaUnit.IsSnowSource(ability);
-        var produced = ability.ActivateWithPayment(activationPayment);
-        if (player.Game is { } game)
+        try
         {
-            await game.Services.Triggers.DrainReturnsAsync(ct: ct).ConfigureAwait(false);
-            await game.TakeUpConcessionsAsync(DepartureBoundary.Mana, ct).ConfigureAwait(false);
+            var produced = ability.ActivateWithPayment(activationPayment);
+            if (player.Game is { } game)
+            {
+                await game.Services.Triggers.DrainReturnsAsync(ct: ct).ConfigureAwait(false);
+                await game.TakeUpConcessionsAsync(DepartureBoundary.Mana, ct).ConfigureAwait(false);
+            }
+            if (Deposit(ability, player, eventBus, null, choices, source, snow, produced) is not { } made) return null;
+            await TriggeredMana.ResolveAsync(made.Firings, choices, view, ct, player, retain).ConfigureAwait(false);
+            return made.Mana;
         }
-        if (Deposit(ability, player, eventBus, null, choices, source, snow, produced) is not { } made) return null;
-        await TriggeredMana.ResolveAsync(made.Firings, choices, view, ct, player, retain).ConfigureAwait(false);
-        return made.Mana;
+        catch (ManaActivationRefused) { return null; }
+        // The proposal dispatchers treat InvalidOperationException as a reversible action.
+        // A failure inside a replacement, departure, replay or trigger is an engine fault.
+        catch (Exception ex) when (ex is (InvalidOperationException or InvalidPlayerActionException)
+            and not Players.Agents.CastCancelledException)
+        {
+            throw new InvalidGameStateException("Mana production failed.", ex);
+        }
     }
 
     private static (ManaCost Mana, IReadOnlyList<ManaFiring> Firings)? ProduceBase(
