@@ -1,0 +1,4 @@
+card	line	proved by	text
+Eclipsed Steppe	hash	e9678a5cd0bb9636	
+Eclipsed Steppe	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Land — Plains Swamp
+Eclipsed Steppe	1	family:enters-tapped-unless-basic-lands(2)	This land enters tapped unless you control two or more basic lands.

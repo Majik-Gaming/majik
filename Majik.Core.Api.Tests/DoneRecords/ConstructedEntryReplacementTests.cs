@@ -70,6 +70,38 @@ public sealed class ConstructedEntryReplacementTests
         ConstructedEntryReplacements.Check(row, card, [wrong], unconditional: false).Problems.Should().NotBeEmpty();
     }
 
+    [Theory]
+    [InlineData("omitted")]
+    [InlineData("installed twice")]
+    [InlineData("one less")]
+    [InlineData("one more")]
+    [InlineData("another condition")]
+    public void ABrokenBasicLandCount_NamesTheCardAndTheLine(string mutation)
+    {
+        const string name = "Vernal Fen";
+        using var game = new TestGame();
+        var card = game.Place(game.Alice, name, ZoneType.Hand);
+        var row = EmbeddedCardRepository.Shared.GetByName(name)!;
+        var installed = ConstructedEntryReplacements.Index(game.Services.Replacements)[card].ToList();
+        ConstructedEntryReplacements.Check(row, card, installed, unconditional: true).Should().BeEquivalentTo(
+            (new List<string>(), 1));
+
+        IReplacementEffect<ZoneMoveIntent> Counting(int count) =>
+            On(card, 0, new ConditionalEntersTappedReplacement(card, new YouControlAtLeastBasicLands(count)));
+
+        List<IReplacementEffect<ZoneMoveIntent>> broken = mutation switch
+        {
+            "omitted" => [],
+            "installed twice" => [.. installed, Counting(2)],
+            "one less" => [Counting(1)],
+            "one more" => [Counting(3)],
+            _ => [On(card, 0, Condition(card, 2))],
+        };
+
+        ConstructedEntryReplacements.Check(row, card, broken, unconditional: true).Problems.Should()
+            .Contain(p => p.Contains(name, StringComparison.Ordinal) && p.Contains("line 1", StringComparison.Ordinal));
+    }
+
     private static ConditionalEntersTappedReplacement Condition(Card card, int life) => new(card, new APlayerHasLifeAtMost(life));
 
     private static IReplacementEffect<ZoneMoveIntent> On(Card card, int face, IReplacementEffect<ZoneMoveIntent> effect) =>

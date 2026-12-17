@@ -10,14 +10,15 @@ using Majik.TestSupport;
 namespace Majik.Core.Api.Tests.DoneRecords;
 
 /// <summary>
-/// #6489 — the printed tapped-entry lines of a complete record against the replacements the named build registered
-/// (CR 614.1d, 614.12): the life condition by its number, and on a generated definition the unconditional line too.
+/// #6489, #6425 — the printed tapped-entry lines of a complete record against the replacements the named build registered
+/// (CR 614.1d, 614.12): a condition held as data by its number, and on a generated definition the unconditional line too.
 /// Each occurrence uses its own registration. Legacy land-count and subtype predicates are probed on boards
 /// that separate the printed conditions. The general comparison of static and replacement lines is #6321's.
 /// </summary>
 internal static class ConstructedEntryReplacements
 {
     private static readonly EntersTappedUnlessPlayerLifeFamily Life = new();
+    private static readonly EntersTappedUnlessBasicLandsFamily BasicLands = new();
     private static readonly EntersTappedFamily Tapped = new();
 
     /// <summary>The entry replacements of one build by the card each belongs to: read once for each build.</summary>
@@ -80,6 +81,10 @@ internal static class ConstructedEntryReplacements
         if (Life.Read(row, line.RecordText) is { } reading)
             return live.Condition is APlayerHasLifeAtMost condition
                 && condition.Life == int.Parse(reading.Parameters, CultureInfo.InvariantCulture);
+
+        if (live.Condition is YouControlAtLeastBasicLands basic)
+            return BasicLands.Read(row, line.RecordText) is { } counted
+                && basic.Count == int.Parse(counted.Parameters, CultureInfo.InvariantCulture);
 
         // Pre-definition lands still use delegates. Exercise the actual registration on both sides of
         // the printed boundary. Unknown predicates fail closed until their comparisons are supplied.

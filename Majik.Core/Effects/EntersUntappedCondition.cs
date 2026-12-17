@@ -30,3 +30,17 @@ public sealed record APlayerHasLifeAtMost(int Life) : EntersUntappedCondition
 
     private bool Qualifies(Player player) => player.IsInGame && player.LifeTotal <= Life;
 }
+
+/// <summary>"… unless you control <paramref name="Count"/> or more basic lands." Counted as the permanent would
+/// enter (CR 614.12), so a land entering at the same time is not there yet, and the entering one is never its own.
+/// A basic land has the basic supertype; a basic land type does not give it (CR 205.4c, 305.6).</summary>
+public sealed record YouControlAtLeastBasicLands(int Count) : EntersUntappedCondition
+{
+    internal override bool Holds(Player controller, ICard card)
+    {
+        var found = 0;
+        foreach (var permanent in BattlefieldGroupGatherer.ControlledBy(controller))
+            if (!ReferenceEquals(permanent, card) && BasicLand.Is(permanent) && ++found >= Count) return true;
+        return false;
+    }
+}

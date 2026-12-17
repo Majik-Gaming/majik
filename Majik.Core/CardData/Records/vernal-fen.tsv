@@ -1,0 +1,4 @@
+card	line	proved by	text
+Vernal Fen	hash	50d6af79ec2e1d3d	
+Vernal Fen	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Land — Swamp Forest
+Vernal Fen	1	family:enters-tapped-unless-basic-lands(2)	This land enters tapped unless you control two or more basic lands.

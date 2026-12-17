@@ -1,0 +1,4 @@
+card	line	proved by	text
+Radiant Summit	hash	b0a98d931c2e1448	
+Radiant Summit	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Land — Mountain Plains
+Radiant Summit	1	family:enters-tapped-unless-basic-lands(2)	This land enters tapped unless you control two or more basic lands.

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Scorched Geyser	hash	7771f4b25c85d8c1	
+Scorched Geyser	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Land — Island Mountain
+Scorched Geyser	1	family:enters-tapped-unless-basic-lands(2)	This land enters tapped unless you control two or more basic lands.
