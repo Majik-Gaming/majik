@@ -257,14 +257,9 @@ internal static class EffectQuestions
     {
         var library = searcher.Zones.Library.GetCards().ToList();
         library.AddRange(candidates.Except(library).ToList());
-        return SearchLibraryAsync(decisions, searcher, view, library, candidates, label, ct, mayDecline);
+        return decisions.Ask(
+            LibraryCard(DecisionReason.LibrarySearch, searcher, view, library, candidates, label, mayDecline), ct);
     }
-
-    // A search whose candidates were already filtered from the shown library snapshot.
-    internal static Task<ICard?> SearchLibraryAsync(
-        this IDecisions decisions, Player searcher, GameContext? view, IReadOnlyList<ICard> library,
-        IReadOnlyList<ICard> candidates, string label, CancellationToken ct, bool mayDecline = true) =>
-        decisions.Ask(LibraryCard(DecisionReason.LibrarySearch, searcher, view, library, candidates, label, mayDecline), ct);
 
     /// <summary>
     /// CR 701.20e — one of <paramref name="candidates"/> among

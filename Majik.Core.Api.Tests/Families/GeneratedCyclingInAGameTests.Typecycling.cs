@@ -195,6 +195,38 @@ public sealed partial class GeneratedCyclingInAGameTests
         Fingerprint(replay).Should().Be(after);
     }
 
+    /// <summary>CR 401.2, 701.23a, 701.23b. Only the searching seat is asked and shown the library, and it is asked
+    /// when no card qualifies. The other seats see a card only once it is revealed.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task OnlyTheSearchingSeatIsShownTheLibrary(bool hasMatch)
+    {
+        string[] others = ["Mountain", "Sacred Foundry", "Grizzly Bears", "Darksteel Citadel"];
+        var table = LiveTable.Create(new Seat(Hand: ["Shoreline Ranger"], Battlefield: ["Forest", "Forest"],
+            Library: [.. others, .. others, .. hasMatch ? new[] { "Steam Vents" } : []]), new Seat(), new Seat());
+        using var facade = table.Facade;
+        var card = (Card)table.In(table.Alice, ZoneType.Hand, "Shoreline Ranger");
+        var library = new List<Guid>();
+        table.Observe = prompt =>
+        {
+            if (prompt.ExpectedKinds.Contains(nameof(ChooseLibraryPickCommand)))
+                library.AddRange(table.Alice.Zones.Library.GetCards().Select(c => c.InstanceId));
+        };
+
+        await table.RunAsync(table.InMain(() => new ActivateAbilityCommand(card.InstanceId, Cycling(card).Id)));
+
+        table.Problems.Should().BeEmpty();
+        var asked = table.Prompts.Where(p => p.LibraryView is not null).Should().ContainSingle().Which;
+        asked.PlayerId.Should().Be(table.Alice.Id);
+        asked.SearchedLibraryOf.Should().Be(table.Alice.Id);
+        asked.ChoiceView!.Min.Should().Be(0, "a search for a card with a stated quality may find nothing");
+        asked.LibraryView!.Select(c => c.InstanceId).Should().Equal(library);
+        asked.Candidates!.Select(c => c.Name).Distinct().Should().Equal(hasMatch ? ["Steam Vents"] : []);
+        table.Prompts.Where(p => p.PlayerId != table.Alice.Id).Should().NotBeEmpty()
+            .And.OnlyContain(p => p.LibraryView == null && p.SearchedLibraryOf == null);
+    }
+
     [Fact]
     public async Task ASearcherCanConcedeWhileTheLibraryChoiceIsPending()
     {

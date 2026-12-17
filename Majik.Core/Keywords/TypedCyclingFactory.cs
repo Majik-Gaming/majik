@@ -3,11 +3,9 @@ using Majik.Core.Cards;
 using Majik.Core.Costs;
 using Majik.Core.Events;
 using Majik.Core.Definitions;
-using Majik.Core.Decisions;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
 using Majik.Core.Primitives;
-using Majik.Core.Services;
 using Majik.Core.Zones;
 
 namespace Majik.Core.Keywords;
@@ -241,34 +239,8 @@ public static class TypedCyclingFactory
         ArgumentNullException.ThrowIfNull(owner);
         ArgumentNullException.ThrowIfNull(predicate);
 
-        var cards = owner.Zones.Library.CardsView;
-        var library = new List<ICard>(cards.Count);
-        var candidates = new List<ICard>();
-        foreach (var card in cards)
-        {
-            library.Add(card);
-            if (predicate(card)) candidates.Add(card);
-        }
-
-        // CR 701.23b — the player may look through the whole library even if no card qualifies,
-        // and may choose to find nothing even if some qualify.
-        var decisions = ctx.DecisionsOf(owner);
-        var pick = decisions is not null
-            ? await decisions.SearchLibraryAsync(owner, ctx.Game, library, candidates, kindLabel, ctx.Ct).ConfigureAwait(false)
-            : candidates.FirstOrDefault();
-
-        if (pick is not null)
-        {
-            LibrarySearch.PublishRevealIfRequested(owner, pick, revealReason);
-            if ((ResolvingGame.Zones(ctx, null) ?? ZoneServiceRegistry.Get(owner)) is { } zones)
-                await zones.MoveCardToAsync(pick, ZoneType.Hand, ctx, owner).ConfigureAwait(false);
-            else
-                ZoneService.MoveNonbattlefieldCards([pick], ZoneType.Hand);
-        }
-
-        // CR 701.24a — shuffle after the search resolves.
-        LibraryShuffle.ShuffleLibrary(owner, shuffleReason);
-        return pick;
+        return await LibrarySearch.RevealToHandAndShuffleAsync(
+            ctx, owner, predicate, kindLabel, revealReason, shuffleReason).ConfigureAwait(false);
     }
 
     /// <summary>
