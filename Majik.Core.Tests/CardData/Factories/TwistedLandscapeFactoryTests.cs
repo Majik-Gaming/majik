@@ -27,7 +27,7 @@ namespace Majik.Core.Tests.CardData.Factories;
 /// - <c>{T}: Add {C}</c> vanilla <see cref="ManaAbility"/> (same {C} posture
 ///   as <see cref="AetherHubFactory"/> — CR 107.4c, modeled as +1 generic).
 /// - The Evolving Wilds tutor-onto-battlefield-tapped idiom
-///   (<see cref="EvolvingWildsFactory"/>) narrowed to basic Swamp / Mountain /
+///   (<c>EvolvingWilds</c>) narrowed to basic Swamp / Mountain /
 ///   Forest (CR 205.4a — Basic supertype + one of those land subtypes).
 /// - Cycling {B}{R}{G} via the shared
 ///   <see cref="Majik.Core.Keywords.CyclingFactory.Build"/> primitive

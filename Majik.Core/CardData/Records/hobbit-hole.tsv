@@ -1,0 +1,5 @@
+card	line	proved by	text
+Hobbit Hole	hash	8e1497f7d7f8d7b9	
+Hobbit Hole	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Land
+Hobbit Hole	1	family:sacrifice-for-a-basic-land(0;tapped)	{T}, Sacrifice this land: Search your library for a basic land card, put it onto the battlefield tapped, then shuffle.
+Hobbit Hole	2	family:typecycling(Halflingcycling;{4})	Halflingcycling {4}

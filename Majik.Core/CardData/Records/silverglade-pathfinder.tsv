@@ -1,0 +1,4 @@
+card	line	proved by	text
+Silverglade Pathfinder	hash	11c4c2badad951a5	
+Silverglade Pathfinder	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Creature — Dryad Spellshaper 1/1
+Silverglade Pathfinder	1	family:land-search-activation(tapped;{1}{G}+{T}+Discard a card;basic land;that card)	{1}{G}, {T}, Discard a card: Search your library for a basic land card, put that card onto the battlefield tapped, then shuffle.

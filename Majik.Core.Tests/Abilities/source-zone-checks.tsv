@@ -32,7 +32,6 @@ GlissaSunslayerFactory.cs	1	acts only on itself (counters, transform, tap, sacri
 GraspingDunesFactory.cs	1	sacrifices, exiles or moves itself
 HangarbackWalkerFactory.cs	1	acts only on itself (counters, transform, tap, sacrifice, exile)
 HeartfireHeroFactory.cs	1	acts only on itself (a +1/+1 counter)
-HedronArchiveFactory.cs	1	sacrifices, exiles or moves itself
 HellsparkElementalFactory.cs	2	acts only on itself (counters, transform, tap, sacrifice, exile); sacrifices, exiles or moves itself
 HorizonSpellbombFactory.cs	1	sacrifices, exiles or moves itself
 IfnirDeadlandsFactory.cs	1	sacrifices, exiles or moves itself
@@ -45,7 +44,6 @@ LanternOfInsightFactory.cs	1	sacrifices, exiles or moves itself
 LifesparkSpellbombFactory.cs	1	sacrifices, exiles or moves itself
 MausoleumWandererFactory.cs	1	sacrifices, exiles or moves itself
 MimeoplasmReveredOneFactory.cs	1	exiles cards to put counters on itself as it enters
-MindStoneFactory.cs	1	sacrifices, exiles or moves itself
 MirrodinsCoreFactory.cs	1	acts only on itself (counters, transform, tap, sacrifice, exile)
 MistbreathElderFactory.cs	1	returns itself or puts a counter on itself
 NahiriTheHarbingerFactory.cs	1	checks a target or another object, not the source
@@ -67,7 +65,6 @@ RatchetBombFactory.cs	1	acts only on itself (counters, transform, tap, sacrifice
 ReckonerBankbusterFactory.cs	1	acts only on itself (counters, transform, tap, sacrifice, exile)
 RenegadeMapFactory.cs	1	sacrifices, exiles or moves itself
 RoadsideReliquaryFactory.cs	1	sacrifices, exiles or moves itself
-SakuraTribeElderFactory.cs	1	sacrifices, exiles or moves itself
 SanctumOfUginFactory.cs	1	"you may sacrifice this land. If you do": nothing to sacrifice once it has left
 SealOfCleansingFactory.cs	1	sacrifices, exiles or moves itself
 SearingBloodFactory.cs	1	checks a target or another object, not the source
@@ -76,10 +73,8 @@ ShefetDunesFactory.cs	1	sacrifices, exiles or moves itself
 ShrineOfBurningRageFactory.cs	1	acts only on itself (counters, transform, tap, sacrifice, exile)
 SleepCursedFaerieFactory.cs	1	acts only on itself (counters, transform, tap, sacrifice, exile)
 SojournersCompanionFactory.cs	1	sacrifices, exiles or moves itself
-SoulGuideLanternFactory.cs	1	sacrifices, exiles or moves itself
 StormsplitterFactory.cs	2	acts only on itself (counters, transform, tap, sacrifice, exile)
 SunbeamSpellbombFactory.cs	1	sacrifices, exiles or moves itself
-SungoldSentinelFactory.cs	1	pumps or grants abilities to itself
 TheStoneBrainFactory.cs	1	sacrifices, exiles or moves itself
 TheUnderworldCookbookFactory.cs	1	sacrifices, exiles or moves itself
 TravelersAmuletFactory.cs	1	sacrifices, exiles or moves itself
@@ -87,7 +82,6 @@ TwitchingDollFactory.cs	1	acts only on itself (counters, transform, tap, sacrifi
 UmezawasJitteFactory.cs	1	acts only on itself (counters, transform, tap, sacrifice, exile)
 UnderworldBreachFactory.cs	1	its static escape grant to a card arriving in the graveyard functions only while it is on the battlefield (CR 113.6, 611.3a)
 UroTitanFactory.cs	1	acts only on itself (counters, transform, tap, sacrifice, exile)
-WayfarersBaubleFactory.cs	1	sacrifices, exiles or moves itself
 WeddingAnnouncementFactory.cs	1	acts only on itself (counters, transform, tap, sacrifice, exile)
 WeddingInvitationFactory.cs	1	sacrifices, exiles or moves itself
 WickedWolfFactory.cs	1	fights (CR 701.14b: no fight once it has left)

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Silkwing Scout	hash	d4f4c468bbe9f0be	
+Silkwing Scout	0	-	{2}{U} Creature — Faerie Scout 2/1
+Silkwing Scout	1	family:combat-keyword(flying)	Flying
+Silkwing Scout	2	-	{G}, Sacrifice this creature: Search your library for a basic land card, put that card onto the battlefield tapped, then shuffle.

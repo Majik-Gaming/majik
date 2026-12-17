@@ -6629,14 +6629,11 @@ public class AgathasSoulCauldronTests
     [Fact]
     public async Task Grant_RebindsBespokeFactoryCreature_SakuraTribeElder_SacrificesBearerTutorsForController()
     {
-        // agatha-bespoke-source-migration-tail — Sakura-Tribe Elder's
-        // "Sacrifice this creature: Search your library for a basic land card,
-        // put that card onto the battlefield tapped, then shuffle." The "this
-        // creature" half now reads ResolutionContext.Source (the re-homed bearer
-        // under Agatha), and the AdditionalCost.Sacrifice cost re-homes via
-        // AdditionalCost.RebindSource. So Agatha's group-grant re-homes the REAL
-        // ability to the BEARER: the BEARER is sacrificed and ITS controller
-        // tutors the basic land, never the exiled Elder.
+        // Sakura-Tribe Elder's "Sacrifice this creature: Search your library for a
+        // basic land card, put that card onto the battlefield tapped, then
+        // shuffle." Agatha's group-grant re-homes the printed ability to the
+        // BEARER: the BEARER is sacrificed as the cost (CR 602.2b) and ITS
+        // controller searches, never the exiled Elder.
         var alice = _game.Alice;
         var effects = _game.Services.Effects;
         var zones = _game.Services.Zones;
@@ -6648,7 +6645,7 @@ public class AgathasSoulCauldronTests
         realAbilities.Should().ContainSingle(
             "Sakura-Tribe Elder has exactly one non-mana activated ability — the sac-then-tutor");
         realAbilities.Should().OnlyContain(a => a.RebindSafe,
-            "the migrated Elder ability reads ResolutionContext.Source and is RebindSafe");
+            "the Elder ability is read from its frame and is RebindSafe");
         _game.Place(alice, elder, ZoneType.Graveyard);
 
         // A basic land in Alice's library to be tutored to the battlefield.
@@ -6674,10 +6671,10 @@ public class AgathasSoulCauldronTests
             .Should().ContainSingle(c => c.CostType == AdditionalCostType.Sacrifice,
                 "the re-homed Sacrifice cost targets the BEARER (AdditionalCost.RebindSource)");
 
-        await sac.ResolveAsync(agent: null, game: null);
-
+        (await _game.ActivateAsync(alice, sac)).Should().BeTrue();
         bearer.Zone.Should().Be(ZoneType.Graveyard,
             "the re-homed sacrifice put the BEARER into its owner's graveyard, never the exiled Elder");
+        await _game.ResolveAsync();
         alice.Zones.Graveyard.GetCards().Should().Contain(bearer,
             "the bearer is sacrificed to its OWNER's graveyard (CR 701.16)");
         forest.Zone.Should().Be(ZoneType.Battlefield,
@@ -6690,10 +6687,8 @@ public class AgathasSoulCauldronTests
     [Fact]
     public async Task BespokeSakuraTribeElder_SacrificesOwnSourceWhenNotRebound()
     {
-        // Un-rebound posture: the legacy ResolutionContext (Source = the
-        // ability's own un-rebound source) sacrifices Sakura-Tribe Elder itself
-        // and tutors for its own controller — the resolve path is unchanged by
-        // the migration.
+        // Un-rebound: the ability sacrifices Sakura-Tribe Elder itself as its
+        // cost and its own controller searches.
         var alice = _game.Alice;
         var zones = _game.Services.Zones;
 
@@ -6708,9 +6703,8 @@ public class AgathasSoulCauldronTests
         var sac = elder.Abilities.OfType<ActivatedAbility>()
             .Single(a => a is not IManaAbility);
 
-        // ResolveAsync with game: null threads ResolutionContext.Source = the
-        // ability's own (un-rebound) source, so it sacrifices Sakura-Tribe Elder.
-        await sac.ResolveAsync(agent: null, game: null);
+        (await _game.ActivateAsync(alice, sac)).Should().BeTrue();
+        await _game.ResolveAsync();
 
         elder.Zone.Should().Be(ZoneType.Graveyard,
             "the un-rebound ability sacrifices its own source");

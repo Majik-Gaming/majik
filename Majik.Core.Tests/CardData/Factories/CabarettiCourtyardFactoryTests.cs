@@ -20,7 +20,7 @@ namespace Majik.Core.Tests.CardData.Factories;
 ///   tapped, then shuffle and you gain 1 life.</c>
 ///
 /// Same fetch-onto-battlefield-tapped + shuffle idiom as
-/// <see cref="FabledPassageFactory"/> / <see cref="EsperPanoramaFactory"/>, but
+/// <c>FabledPassage</c> / <see cref="EsperPanoramaFactory"/>, but
 /// the fetch sits on an ETB-sacrifice TRIGGER (not an activated ability),
 /// narrows to basic Mountain / Forest / Plains (CR 205.3), and carries the
 /// "you gain 1 life" rider (CR 119.3).

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Bad River	hash	0e6eb466fd94d60b	
+Bad River	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Land
+Bad River	1	family:enters-tapped(this)	This land enters tapped.
+Bad River	2	family:land-search-activation(battlefield;{T}+Sacrifice this land;Island|Swamp;it)	{T}, Sacrifice this land: Search your library for an Island or Swamp card, put it onto the battlefield, then shuffle.

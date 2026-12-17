@@ -37,10 +37,10 @@ public sealed class GenerateDefinitionsCommandTests : IDisposable
     [Fact]
     public void ARefusedCard_IsReportedWithItsReason_AndNoFileIsWritten()
     {
-        var run = Run("--card", "Hobbit Hole");
+        var run = Run("--card", "Diligent Farmhand");
 
         run.Exit.Should().Be(0, "a refusal is the report, not a failure");
-        run.Output.Should().Contain("Hobbit Hole").And.Contain("sacrifice-for-a-basic-land").And.Contain("1 refused");
+        run.Output.Should().Contain("Diligent Farmhand").And.Contain("line 2 is not read whole by any family").And.Contain("1 refused");
         Directory.GetFiles(_folder).Should().BeEmpty();
     }
 
@@ -83,8 +83,8 @@ public sealed class GenerateDefinitionsCommandTests : IDisposable
     [Fact]
     public void AFileOfACardThatNoLongerGenerates_IsDeletedByExisting()
     {
-        var path = Path.Combine(_folder, "HobbitHole.cs");
-        File.WriteAllText(path, "public const string CardName = \"Hobbit Hole\";\n");
+        var path = Path.Combine(_folder, "PollutedDelta.cs");
+        File.WriteAllText(path, "public const string CardName = \"Polluted Delta\";\n");
 
         var check = Run("--existing", "--check");
         check.Exit.Should().Be(1);
@@ -93,7 +93,7 @@ public sealed class GenerateDefinitionsCommandTests : IDisposable
         var run = Run("--existing");
 
         run.Exit.Should().Be(0, run.Output);
-        run.Output.Should().Contain("Hobbit Hole").And.Contain("1 deleted");
+        run.Output.Should().Contain("Polluted Delta").And.Contain("1 deleted");
         File.Exists(path).Should().BeFalse();
     }
 

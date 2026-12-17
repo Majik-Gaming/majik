@@ -35,11 +35,11 @@ namespace Majik.Core.CardData.Factories;
 ///   <see cref="AetherHubFactory"/> / Urza's Saga.
 /// - <b>{T}, Sacrifice this land: tutor a basic Swamp/Mountain/Forest onto the
 ///   battlefield tapped, then shuffle</b> — the Evolving Wilds idiom
-///   (<see cref="EvolvingWildsFactory"/>) narrowed to those three basic
+///   (<c>EvolvingWilds</c>) narrowed to those three basic
 ///   subtypes (CR 205.4a — Basic supertype + one of the named land subtypes).
 ///   <see cref="AdditionalCost.Tap"/> is the declared cost so the ability's
 ///   <c>CanPay</c> gate reads correctly; the self-sacrifice is inlined in the
-///   resolve closure (same posture as <see cref="EvolvingWildsFactory"/>,
+///   resolve closure (same posture as <c>EvolvingWilds</c>,
 ///   because <see cref="AdditionalCost.Sacrifice"/>.Pay() is a no-op stub) and
 ///   happens before the search so this land is off the battlefield during the
 ///   tutor. The Library → Battlefield move routes through

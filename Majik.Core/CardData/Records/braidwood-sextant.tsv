@@ -1,0 +1,4 @@
+card	line	proved by	text
+Braidwood Sextant	hash	f3ee01dc40972b8b	
+Braidwood Sextant	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1} Artifact
+Braidwood Sextant	1	family:land-search-activation(hand;{2}+{T}+Sacrifice this artifact;basic land;that card)	{2}, {T}, Sacrifice this artifact: Search your library for a basic land card, reveal that card, put it into your hand, then shuffle.

@@ -23,7 +23,7 @@ namespace Majik.Core.CardData.Factories;
 /// no mana on its own; CR 305.6) is loaded from
 /// <c>Majik.Core/CardData/Cards/maestros-theater.json</c> via
 /// <see cref="CardDefinitionFactory"/> — same posture as
-/// <see cref="FabledPassageFactory"/> / <see cref="TerramorphicExpanseFactory"/>.
+/// <c>FabledPassage</c> / <c>TerramorphicExpanse</c>.
 /// The behaviour is then attached in code because the JSON ability schema does
 /// not model a single "ETB → sacrifice self → subtype-restricted fetch tapped →
 /// gain life" shape; the suggested analogue <see cref="EsperPanoramaFactory"/>
@@ -43,7 +43,7 @@ namespace Majik.Core.CardData.Factories;
 ///   battlefield tapped (CR 305 / 614), then shuffle (CR 701.20a) and gain
 ///   1 life (CR 119.3).
 /// - Self-sacrifice inlined in the resolve closure (same trick as
-///   <see cref="TerramorphicExpanseFactory"/> / <see cref="FabledPassageFactory"/>)
+///   <c>TerramorphicExpanse</c> / <c>FabledPassage</c>)
 ///   because the generic <c>AdditionalCost.Sacrifice</c> payment is a no-op
 ///   stub.
 /// - Library → Battlefield routed through <see cref="ZoneServiceRegistry"/> so

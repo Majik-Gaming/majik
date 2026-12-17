@@ -89,8 +89,9 @@ public sealed class BasicLandSearchLinesInAGameTests
     }
 
     private static IActivatedAbility Search(ICard land) =>
-        // A card's other activated ability, if it has one, targets (Escape Tunnel); the search does not.
-        land.Abilities.OfType<ActivatedAbility>().Where(a => a is not IManaAbility && a.TargetRequests.Count == 0)
+        // A card's other activated ability, if it has one, targets (Escape Tunnel) or works from the hand (Hobbit Hole).
+        land.Abilities.OfType<ActivatedAbility>().Where(a => a is not IManaAbility && a.TargetRequests.Count == 0
+                && a.ActivatedFrom is null or ZoneType.Battlefield)
             .Should().ContainSingle($"{land.Name} has the one ability that searches for a basic land").Subject;
 
     /// <summary>The land is activated with <paramref name="library"/> as its

@@ -22,7 +22,7 @@ namespace Majik.Core.CardData.Factories;
 /// mana on its own; CR 305.6) is loaded from
 /// <c>Majik.Core/CardData/Cards/cabaretti-courtyard.json</c> via
 /// <see cref="CardDefinitionFactory"/> — same posture as
-/// <see cref="FabledPassageFactory"/>. The ETB-sacrifice fetch ability is then
+/// <c>FabledPassage</c>. The ETB-sacrifice fetch ability is then
 /// attached in code because the declarative JSON
 /// <see cref="AbilityDefinition"/> schema does not model the
 /// "sacrifice self → search → battlefield-tapped + shuffle + gain life"
@@ -43,7 +43,7 @@ namespace Majik.Core.CardData.Factories;
 ///   battlefield tapped, shuffles (CR 701.20a), and the controller gains
 ///   1 life (CR 119.3).
 /// - Self-sacrifice inlined in the resolve closure (same trick as
-///   <see cref="FabledPassageFactory"/>): the land moves Battlefield →
+///   <c>FabledPassage</c>): the land moves Battlefield →
 ///   owner's Graveyard (CR 701.21).
 /// - Library → Battlefield routed through <see cref="ZoneServiceRegistry"/> so
 ///   ETB-tapped replacements and CardMovedEvent subscribers fire on the tutored

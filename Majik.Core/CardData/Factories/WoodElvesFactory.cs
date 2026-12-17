@@ -37,7 +37,7 @@ namespace Majik.Core.CardData.Factories;
 ///   <see cref="GenerousEntFactory"/> Forestcycling tutor uses.
 /// - The picked Forest is put onto the battlefield <b>untapped</b> — Wood
 ///   Elves' oracle text carries no "tapped" qualifier (contrast
-///   <see cref="SakuraTribeElderFactory"/>, which prints "tapped"). The
+///   <c>SakuraTribeElder</c>, which prints "tapped"). The
 ///   move routes through <see cref="ZoneServiceRegistry"/> so ETB triggers
 ///   / enters-tapped replacements (snow basics) fire on the tutored land;
 ///   raw-zone fallback when no live service is wired (shape-test path).
