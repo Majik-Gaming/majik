@@ -1,0 +1,117 @@
+using System.Globalization;
+using Majik.Core.CardData;
+using Majik.Core.CardText;
+using Majik.Core.Cards;
+using Majik.Core.Definitions;
+using Majik.Core.Effects;
+using Majik.Core.Zones;
+using Majik.TestSupport;
+
+namespace Majik.Core.Api.Tests.DoneRecords;
+
+/// <summary>
+/// #6489 — the printed tapped-entry lines of a complete record against the replacements the named build registered
+/// (CR 614.1d, 614.12): the life condition by its number, and on a generated definition the unconditional line too.
+/// Each occurrence uses its own registration. Legacy land-count and subtype predicates are probed on boards
+/// that separate the printed conditions. The general comparison of static and replacement lines is #6321's.
+/// </summary>
+internal static class ConstructedEntryReplacements
+{
+    private static readonly EntersTappedUnlessPlayerLifeFamily Life = new();
+    private static readonly EntersTappedFamily Tapped = new();
+
+    /// <summary>The entry replacements of one build by the card each belongs to: read once for each build.</summary>
+    internal static ILookup<Card, IReplacementEffect<ZoneMoveIntent>> Index(ReplacementBus bus) =>
+        bus.Registered<ZoneMoveIntent>().Select(r => (Card: bus.MadeFor(r), Replacement: r))
+            .Where(entry => entry.Card is not null)
+            .ToLookup(entry => entry.Card!, entry => entry.Replacement, EqualityComparer<Card>.Default);
+
+    /// <param name="installed">The card's own registrations.</param>
+    /// <param name="unconditional">Whether the unconditional line is compared too: the card is a generated
+    /// definition.</param>
+    internal static (List<string> Problems, int Compared) Check(CardEntity row, Card card,
+        IEnumerable<IReplacementEffect<ZoneMoveIntent>> installed, bool unconditional)
+    {
+        var problems = new List<string>();
+        var compared = 0;
+        var open = installed.ToList();
+        // Read the printed words independently of both the citation and the frame the generator produced.
+        foreach (var line in PrintedLines.Of(row).Skip(1))
+        {
+            var conditional = line.Text.StartsWith("This land enters tapped unless ", StringComparison.Ordinal);
+            if (!conditional && !(unconditional && Tapped.Read(row, line.RecordText) is not null)) continue;
+
+            compared++;
+            var face = ConstructedLines.FaceOf(row, line.Face);
+            bool Matches(IReplacementEffect<ZoneMoveIntent> live)
+            {
+                if (live.OneShot || live.RequiresChoice || !ReferenceEquals(live.EntryAbilitySource, card)) return false;
+                if (live is FaceReplacement<ZoneMoveIntent> f)
+                {
+                    if (f.FaceOrdinal != face || !ReferenceEquals(f.Source, card) || !ReferenceEquals(f.Inner, f.Tag))
+                        return false;
+                    return conditional ? MatchesCondition(row, line, card, f.Inner) : f.Inner is EntersTappedReplacement;
+                }
+
+                // Single-face legacy factories register the callback directly, without a face wrapper.
+                return conditional && LineText.HasOneFace(row) && face == 0
+                    && live is ConditionalEntersTappedReplacement { Condition: null }
+                    && MatchesCondition(row, line, card, live);
+            }
+
+            var matches = open.Where(Matches).ToList();
+            if (matches.Count != 1)
+                problems.Add($"{row.Name} (face {line.Face ?? row.Name}, {line.Section}) line {line.Number} " +
+                    $"[{line.RecordText}]: expected one matching installed replacement, found {matches.Count}");
+            else open.Remove(matches[0]);
+        }
+
+        // Even a card with no printed entry must not acquire the typed condition.
+        foreach (var extra in open.Where(r => r.Tag is ConditionalEntersTappedReplacement { Condition: not null }
+            || (compared > 0 && r.Tag is EntersTappedReplacement or ConditionalEntersTappedReplacement)))
+            problems.Add($"{row.Name}: a tapped-entry replacement no line accounts for: " +
+                $"{(extra.Tag as ConditionalEntersTappedReplacement)?.Condition?.ToString() ?? extra.Tag?.GetType().Name}");
+        return (problems, compared);
+    }
+
+    private static bool MatchesCondition(CardEntity row, PrintedLine line, Card card, IReplacementEffect<ZoneMoveIntent> effect)
+    {
+        if (effect is not ConditionalEntersTappedReplacement live) return false;
+        if (Life.Read(row, line.RecordText) is { } reading)
+            return live.Condition is APlayerHasLifeAtMost condition
+                && condition.Life == int.Parse(reading.Parameters, CultureInfo.InvariantCulture);
+
+        // Pre-definition lands still use delegates. Exercise the actual registration on both sides of
+        // the printed boundary. Unknown predicates fail closed until their comparisons are supplied.
+        if (live.Condition is not null) return false;
+        bool Taps(params string[] lands)
+        {
+            using var game = new TestGame();
+            foreach (var land in lands) game.Place(game.Alice, land);
+            var move = new ZoneMoveIntent(card, ZoneType.Library, ZoneType.Battlefield, game.Alice);
+            return live.Preview(move, [])!.EntersTapped;
+        }
+
+        const string prefix = "This land enters tapped unless you control ";
+        if (!line.Text.StartsWith(prefix, StringComparison.Ordinal)) return false;
+        var words = line.Text[prefix.Length..];
+        switch (words)
+        {
+            case "two or fewer other lands.":
+                return !Taps() && !Taps("Forest", "Wastes") && Taps("Forest", "Wastes", "Mutavault");
+            case "two or more other lands.":
+                return Taps() && Taps("Forest") && !Taps("Forest", "Mutavault");
+            case "two or more basic lands.":
+                return Taps("Forest") && Taps("Forest", "Mutavault") && !Taps("Forest", "Wastes");
+            case "three or more other Forests.":
+                return Taps("Forest", "Forest", "Island") && !Taps("Forest", "Forest", "Forest");
+        }
+
+        string[] types = ["Plains", "Island", "Swamp", "Mountain", "Forest"];
+        var allowed = types.Where(type => words.Contains(type, StringComparison.Ordinal)).ToArray();
+        var printed = words.TrimEnd('.').Split(" or ");
+        return printed.Length is 1 or 2 && allowed.Length == printed.Length
+            && allowed.All(type => printed.Contains($"{LineText.Article(type)} {type}"))
+            && Taps() && types.All(type => Taps(type) != allowed.Contains(type));
+    }
+}
