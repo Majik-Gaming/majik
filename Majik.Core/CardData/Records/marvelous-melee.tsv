@@ -1,0 +1,5 @@
+card	line	proved by	text
+Marvelous Melee	hash	3cd0a9a3993ae36d	
+Marvelous Melee	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{R} Instant
+Marvelous Melee	1	family:targeted-damage(spell;6;creature)	Marvelous Melee deals 6 damage to target creature.
+Marvelous Melee	2	family:typecycling(Basic landcycling;{2})	Basic landcycling {2}

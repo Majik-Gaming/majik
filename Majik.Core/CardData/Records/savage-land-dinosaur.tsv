@@ -1,0 +1,5 @@
+card	line	proved by	text
+Savage Land Dinosaur	hash	3aeb8e8fb9479bb1	
+Savage Land Dinosaur	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{G}{G} Creature — Dinosaur 7/6
+Savage Land Dinosaur	1	family:combat-keyword(trample)	Trample
+Savage Land Dinosaur	2	family:typecycling(Basic landcycling;{2})	Basic landcycling {2}

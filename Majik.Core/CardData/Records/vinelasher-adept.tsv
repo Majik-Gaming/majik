@@ -1,0 +1,6 @@
+card	line	proved by	text
+Vinelasher Adept	hash	e5fe7b17f2dc0bb6	
+Vinelasher Adept	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{G}{G} Creature — Rhino Soldier 2/4
+Vinelasher Adept	1	family:combat-keyword(reach)	Reach
+Vinelasher Adept	2	family:put-counters-on-target(enters;+1/+1;3;target creature)	When this creature enters, put three +1/+1 counters on target creature.
+Vinelasher Adept	3	family:typecycling(Basic landcycling;{2})	Basic landcycling {2}

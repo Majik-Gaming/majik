@@ -39,7 +39,7 @@ public static class PrintedKeywordLines
     private static readonly Regex ReinforceX = new(@"^ X\s?—.+$", RegexOptions.Compiled);
     private static readonly Regex Cost = new(@"^ ?(\{[^}]+\})+( and/or (\{[^}]+\})+)?$", RegexOptions.Compiled);
     private static readonly Regex DashText = new(@"^\s?—\s?.+$", RegexOptions.Compiled);
-    private static readonly Regex Cycling = new(@"^(?<name>(?:[A-Za-z]+ )?[A-Za-z]+cycling) (?<cost>(\{[^}]+\})+)$",
+    private static readonly Regex Cycling = new(@"^(?<name>(?:[A-Za-z]+ )*[A-Za-z]+cycling) (?<cost>(\{[^{}]+\})+)\z",
         RegexOptions.Compiled | RegexOptions.IgnoreCase);
     private static readonly Regex SingleGeneric = new(@"^\{(\d+)\}$", RegexOptions.Compiled);
     private static readonly Regex ConditionalSection = new(@"^(LEVEL \d|STATION \d|\{[^}]*\}(\{[^}]*\})*: Level \d)",
@@ -117,17 +117,23 @@ public static class PrintedKeywordLines
         yield return line[start..].Trim();
     }
 
+    internal static PrintedKeyword? ReadTypecycling(string part)
+    {
+        if (!part.EndsWith('}') || !part.Contains("cycling ", StringComparison.OrdinalIgnoreCase)) return null;
+        if (Cycling.Match(part) is not { Success: true } match) return null;
+        var name = match.Groups["name"].Value;
+        return new PrintedKeyword(char.ToUpperInvariant(name[0]) + name[1..].ToLowerInvariant(),
+            match.Groups["cost"].Value, null);
+    }
+
     private static bool TryParsePart(string part, out PrintedKeyword keyword)
     {
         keyword = null!;
         if (part.Length == 0) return false;
 
-        var cycling = Cycling.Match(part);
-        if (cycling.Success)
+        if (ReadTypecycling(part) is { } typecycling)
         {
-            var name = cycling.Groups["name"].Value;
-            keyword = new PrintedKeyword(char.ToUpperInvariant(name[0]) + name[1..].ToLowerInvariant(),
-                cycling.Groups["cost"].Value, null);
+            keyword = typecycling;
             return true;
         }
 

@@ -72,19 +72,19 @@ public sealed partial class PutCountersOnTargetProofTests(ITestOutputHelper outp
     // Every card the family reads a line of, split by whether a game plays it today.
     private static readonly string[] Expected =
     [
-        "Backup Agent", Beetle, Moogle, "Dauntless Survivor", "Guardian Gladewalker", Bully, "Ironpaw Aspirant",
-        "Ironshell Beetle", "Jeong Jeong's Deserters", "Satyr Grovedancer", "Supply-Line Cranes", "Timberland Guide",
+        "Backup Agent", Beetle, Moogle, "Cold-Blooded Crew", "Dauntless Survivor", "Guardian Gladewalker", Bully,
+        "Ironpaw Aspirant", "Ironshell Beetle", "Jeong Jeong's Deserters", "Satyr Grovedancer", "Supply-Line Cranes",
+        "Timberland Guide", "Vinelasher Adept",
     ];
 
     public static readonly IReadOnlyDictionary<string, string> NotYet = new Dictionary<string, string>();
 
-    // Each card has another printed line that is not proved or built yet: Blitz (#4859), Warp (#4162), Plainscycling
-    // as a definition (#6105), a second line no family reads.
+    // Each card has another printed line that still needs proof or a definition, including Blitz (#4859) and Warp (#4162).
     internal static readonly string[] Refused =
     [
-        "Caldaia Strongarm", "Cold-Blooded Crew", "Dominion Supervisor", "Drix Fatemaker", "Dueling Coach", "Duskshell Crawler",
+        "Caldaia Strongarm", "Dominion Supervisor", "Drix Fatemaker", "Dueling Coach", "Duskshell Crawler",
         "Duskwatch Hunter", "Kinsbaile Courier", "Obsessive Skinner", "Sage of the Fang", "SP//dr, Piloted by Peni",
-        "Tenured Inkcaster", "Urdnan, Dromoka Warrior", "Vinelasher Adept",
+        "Tenured Inkcaster", "Urdnan, Dromoka Warrior",
     ];
 
     private static readonly string[] ExpectedFiltered =

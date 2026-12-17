@@ -1,0 +1,6 @@
+card	line	proved by	text
+Cold-Blooded Crew	hash	03e534f861e368f2	
+Cold-Blooded Crew	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{G}{G} Creature — Gorn Warrior 4/4
+Cold-Blooded Crew	1	family:put-counters-on-target(enters;+1/+1;2;target creature)	When this creature enters, put two +1/+1 counters on target creature.
+Cold-Blooded Crew	2	family:blocking-pair(by;creatures with power 2 or less)	This creature can't be blocked by creatures with power 2 or less.
+Cold-Blooded Crew	3	family:typecycling(Basic landcycling;{2})	Basic landcycling {2}

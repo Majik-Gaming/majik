@@ -1,0 +1,5 @@
+card	line	proved by	text
+Horta	hash	7fc9fa35ea27ddd8	
+Horta	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{R}{R} Creature — Elemental 7/6
+Horta	1	family:combat-keyword(trample)	Trample
+Horta	2	family:typecycling(Basic landcycling;{2})	Basic landcycling {2}
