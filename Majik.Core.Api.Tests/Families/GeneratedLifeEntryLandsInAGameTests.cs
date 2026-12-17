@@ -335,9 +335,7 @@ public sealed class GeneratedLifeEntryLandsInAGameTests(ITestOutputHelper output
         foreach (var count in new[] { 1, 10, 100 })
         foreach (var qualifies in new[] { false, true })
         {
-            using var game = seats == 2
-                ? new TestGame()
-                : new TestGame(carol: new TestSeat());
+            using var game = Seats(seats);
             if (qualifies) game.Players[^1].LoseLife(7);
             var lands = Enumerable.Range(0, count)
                 .Select(_ => (Permanent)game.Place(game.Alice, Campground, ZoneType.Hand)).ToArray();
@@ -356,6 +354,33 @@ public sealed class GeneratedLifeEntryLandsInAGameTests(ITestOutputHelper output
             output.WriteLine($"{seats} seats, {count} entries, qualifies={qualifies}: {moved.Count} moves, 0 prompts");
         }
     }
+
+    /// <summary>The check reads each seat in place: asked with only the last of five qualifying, it allocates
+    /// nothing.</summary>
+    [Fact]
+    public void TheCheckItself_AllocatesNothing()
+    {
+        using var game = Seats(5);
+        game.Players[^1].LoseLife(7);
+        var card = (Permanent)game.Place(game.Alice, Campground, ZoneType.Hand);
+        var replacement = game.Services.Replacements.Registered<ZoneMoveIntent>()
+            .Single(r => ReferenceEquals(r.EntryAbilitySource, card));
+        var move = new ZoneMoveIntent(card, ZoneType.Hand, ZoneType.Battlefield, game.Alice);
+        var unchanged = 0;
+
+        var bytes = AllocationMeasurement.MinimumBytes(() =>
+        {
+            for (var i = 0; i < 1_000; i++)
+                if (ReferenceEquals(replacement.Preview(move, []), move)) unchanged++;
+        });
+
+        unchanged.Should().Be(6_000);
+        bytes.Should().Be(0);
+    }
+
+    private static TestGame Seats(int seats) => seats == 2
+        ? new TestGame()
+        : new TestGame(carol: new TestSeat(), dave: new TestSeat(), erin: new TestSeat());
 
     private static ManaAbility Tap(ICard card, string mana) =>
         card.Abilities.OfType<ManaAbility>().Single(a => a.ManaGenerated == ManaCost.Parse(mana));

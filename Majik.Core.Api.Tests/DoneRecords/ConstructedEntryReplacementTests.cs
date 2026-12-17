@@ -10,6 +10,7 @@ using Xunit;
 namespace Majik.Core.Api.Tests.DoneRecords;
 
 /// <summary>#6489 — what <see cref="ConstructedEntryReplacements"/> refuses of an installed tapped entry.</summary>
+[Trait("Category", "Guard")]
 public sealed class ConstructedEntryReplacementTests
 {
     private const string Name = "Abandoned Campground";

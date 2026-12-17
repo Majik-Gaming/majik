@@ -17,7 +17,8 @@ public sealed class EntersTappedUnlessPlayerLifeWriterTests
     [InlineData(2)]
     public void TheNumberIsWritten(int number)
     {
-        var card = Written(Row("Zz Fixture Land", "Land", $"This land enters tapped unless a player has {number} or less life."));
+        var card = Written(Row("Zz Fixture Land", "Land", $"This land enters tapped unless a player has {number} or less life.",
+            cost: null, power: null, toughness: null));
 
         card.Definition.Faces[0].Abilities.Should().ContainSingle()
             .Which.Should().Be(new EntersTappedUnlessPlayerLifeDef(number));
