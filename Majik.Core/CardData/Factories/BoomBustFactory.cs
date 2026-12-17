@@ -55,12 +55,12 @@ namespace Majik.Core.CardData.Factories;
 ///   control" land must not be — an illegal pick for either slot simply does
 ///   nothing for that slot. Same control-relative-to-caster filtering shape
 ///   as <see cref="SinkIntoStuporFactory"/>; the destroy body mirrors the
-///   land-destruction <see cref="StoneRainFactory"/> / <see cref="BoilFactory"/>
+///   land-destruction <see cref="StoneRainFactory"/> / Boil
 ///   posture.
 /// - <b>Bust</b> — "Destroy all lands." Symmetric Armageddon-style sweep
 ///   (CR 700.3 — no controller restriction). <see cref="BuildBustResolveEffect"/>
 ///   snapshots every supplied player's lands and routes each to its owner's
-///   graveyard. Same shape as <see cref="BoilFactory.BuildResolveEffect"/>
+///   graveyard. Same shape as Boil
 ///   (the only delta: filter on <see cref="CardType.Land"/> rather than the
 ///   Island subtype).
 ///
@@ -160,7 +160,7 @@ public static class BoomBustFactory
     /// <see cref="OracleSpellBinder.MoveToGraveyard"/> (CR 701.7 — plain
     /// Destroy; Indestructible CR 702.12 cancels and regeneration CR 701.15
     /// is honoured, matching the printed text which has no "can't be
-    /// regenerated" rider). Mirrors <see cref="BoilFactory.BuildResolveEffect"/>.
+    /// regenerated" rider). Mirrors Boil.
     /// </summary>
     /// <param name="allPlayers">All players whose battlefields are swept —
     /// typically <c>Game.Players</c>.</param>

@@ -6,5 +6,6 @@ public abstract partial record QuantityDef
     public sealed record X : QuantityDef
     {
         internal override int Evaluate(EffectContext context) => context.X;
+        internal override string? SourceIn(CardText.DefinitionSourceWriter writer) => "QuantityDef.AnnouncedX";
     }
 }

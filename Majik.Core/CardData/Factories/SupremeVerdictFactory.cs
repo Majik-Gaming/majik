@@ -32,8 +32,8 @@ namespace Majik.Core.CardData.Factories;
 ///   <see cref="OracleSpellBinder.MoveToGraveyard"/>. Snapshotting up
 ///   front avoids "collection modified" on the in-place zone mutation.
 ///
-/// ## Distinction from <see cref="WrathOfGodFactory"/>
-/// Supreme Verdict, like <see cref="DayOfJudgmentFactory"/>, reads a plain
+/// ## Distinction from Wrath of God
+/// Supreme Verdict, like Day of Judgment, reads a plain
 /// "Destroy all creatures" with NO "they can't be regenerated" rider — a
 /// creature with an active regeneration shield (CR 701.15) at resolution
 /// is regenerated rather than destroyed. The sweep therefore passes
@@ -83,7 +83,7 @@ public static class SupremeVerdictFactory
     /// <see cref="OracleSpellBinder.MoveToGraveyard"/> with
     /// <see cref="Majik.Core.Zones.ZoneMoveReason.Destroy"/> — regeneration
     /// shields are honoured (CR 701.15) and indestructible creatures
-    /// survive (CR 702.12b). Matches <see cref="DayOfJudgmentFactory"/>;
+    /// survive (CR 702.12b). Matches Day of Judgment;
     /// Supreme Verdict's only printed rider is "can't be countered", not
     /// "can't be regenerated".
     /// </summary>

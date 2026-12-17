@@ -47,7 +47,8 @@ public class PartialTemplateBindsTests(ITestOutputHelper output)
     // ask the "may" the template dropped (-2).
     // #5651: Of One Mind and Pearl of Wisdom account for their printed reductions (-2).
     private const int ImplementedCount = 68;
-    private const int BuiltInDeckCount = 16;
+    // #6518: Damnation and Wrath of God are definitions now (-2).
+    private const int BuiltInDeckCount = 14;
     private const int KeptForTheBusCount = 39;
 
     [Fact]

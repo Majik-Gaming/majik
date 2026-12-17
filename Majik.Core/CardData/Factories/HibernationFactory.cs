@@ -27,7 +27,7 @@ namespace Majik.Core.CardData.Factories;
 /// - Symmetric — Hibernation hits every green creature regardless of
 ///   controller (printed text is unqualified). Snapshotting up front
 ///   avoids "collection modified" on in-place zone mutation, same pattern
-///   as <see cref="WrathOfGodFactory.BuildResolveEffect"/>.
+///   as Wrath of God.
 ///
 /// ## CR alignment
 /// - <b>CR 105 / CardColors.GetColors</b>: colour is computed from the

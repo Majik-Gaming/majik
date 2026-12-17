@@ -186,6 +186,178 @@ public sealed class AffectedGroupFamily : INodeFamily<Affected.Each>
         }
     }
 
+    private const string AndNotEnchanted = "that aren't enchanted";
+    private const string NotEnchanted = "that isn't enchanted";
+
+    private static readonly System.Text.RegularExpressions.Regex ManaValueWords = new(
+        @"^(?<group>.+) with mana value (?<n>X|\d+) or (?<way>less|greater)$", System.Text.RegularExpressions.RegexOptions.CultureInvariant);
+
+    // "artifacts and enchantments", "artifacts, creatures, and lands": bare type nouns, all plural or all singular.
+    private const string ListNoun = "(?:artifact|creature|enchantment|land|planeswalker)";
+    private static readonly System.Text.RegularExpressions.Regex NounList = new(
+        $"^(?:{ListNoun}(?<s>s?) and {ListNoun}\\k<s>|{ListNoun}(?<p>s?)(?:, {ListNoun}\\k<p>)+, and {ListNoun}\\k<p>)(?= |$)",
+        System.Text.RegularExpressions.RegexOptions.CultureInvariant);
+
+    private static readonly (string Words, ObjectFilter Controller)[] Controllers =
+    [
+        ("you control", ObjectFilter.YouControl),
+        ("you don't control", ObjectFilter.OpponentControls),
+        ("your opponents control", ObjectFilter.OpponentControls),
+    ];
+
+    /// <summary>
+    /// The group a sweep names: the words of "Destroy [words]." that begin with "all" or "each" (CR 608.2c), with an
+    /// optional "other", one group or a list of type nouns, an optional controller ("you control", "you don't control",
+    /// "your opponents control") and one qualifier, which may be a mana value bound. Null unless the reading prints back as
+    /// exactly these words, so no word of them is dropped or widened. This is its own reader: the group of
+    /// <see cref="Read"/> is what other families claim lines by.
+    /// </summary>
+    internal static Affected.Each? ReadSweepGroup(string text, Majik.Core.CardData.CardEntity? card = null)
+    {
+        var words = text.Split(' ');
+        if (words is not [var head, ..] || head is not ("all" or "each")) return null;
+        var each = head == "each";
+        var rest = text.Length > head.Length ? text[(head.Length + 1)..] : "";
+        ManaValueBound? manaValue = null;
+        if (ManaValueWords.Match(rest) is { Success: true } bounded)
+        {
+            var n = bounded.Groups["n"].Value;
+            QuantityDef value;
+            if (n == "X") value = QuantityDef.AnnouncedX;
+            else if (Number(n) is { } printed) value = QuantityDef.Of(printed);
+            else return null;
+            manaValue = new ManaValueBound(value, AtLeast: bounded.Groups["way"].Value == "greater");
+            rest = bounded.Groups["group"].Value;
+        }
+
+        var other = rest.StartsWith("other ", StringComparison.Ordinal);
+        if (other) rest = rest["other ".Length..];
+        if (SweepGroup(rest, each, new Phrase(rest, card)) is not { } filter) return null;
+        if (other) filter &= ObjectFilter.Other;
+        var group = new Affected.Each(Selector.Permanents(filter), distributive: each) { ManaValue = manaValue };
+        var opponents = text.Contains("your opponents control", StringComparison.Ordinal);
+        return PrintSweepGroup(group, opponents) == text ? group : null;
+    }
+
+    // One group after "all"/"each" and "other": members, then the controller, then one qualifier.
+    private static ObjectFilter? SweepGroup(string text, bool each, Phrase phrase)
+    {
+        if (text.Length == 0) return null;
+        ObjectFilter filter;
+        string tail;
+        if (NounList.Match(text) is { Success: true } list)
+        {
+            var nouns = list.Value.Split([", and ", " and ", ", "], StringSplitOptions.None);
+            var types = new List<ObjectFilter>(nouns.Length);
+            foreach (var noun in nouns)
+            {
+                var singular = each || !noun.EndsWith('s') ? noun : noun[..^1];
+                if (!CardTypeWords.TryParse(singular, out var type) || noun != (each ? singular : singular + "s")) return null;
+                types.Add(ObjectFilter.Is(type));
+            }
+            if (types.Distinct().Count() != types.Count) return null;
+            filter = types.Aggregate((a, b) => a | b);
+            tail = text[list.Length..].TrimStart();
+        }
+        else
+        {
+            var words = text.Split(' ');
+            var i = 0;
+            if (Member(words, ref i, each, sweep: true) is not { } member) return null;
+            filter = member.Filter;
+            tail = string.Join(' ', words[i..]);
+        }
+
+        foreach (var (spelling, controller) in Controllers)
+        {
+            if (tail != spelling && !tail.StartsWith(spelling + " ", StringComparison.Ordinal)) continue;
+            filter &= controller;
+            tail = tail[spelling.Length..].TrimStart();
+            break;
+        }
+        if (tail.Length == 0) return filter;
+        return SweepQualifier(tail, each, phrase) is { } qualifier ? filter & qualifier : null;
+    }
+
+    private static ObjectFilter? SweepQualifier(string text, bool each, Phrase phrase)
+    {
+        if (text == (each ? NotEnchanted : AndNotEnchanted)) return !Enchanted;
+        if (text == (each ? "with no counters on it" : "with no counters on them")) return !ObjectFilter.HasCounters();
+        var grammar = Grammar.Engine.Start();
+        if (text.StartsWith("without ", StringComparison.Ordinal))
+        {
+            var keyword = text["without ".Length..];
+            return keyword.StartsWith("protection from ", StringComparison.Ordinal)
+                || grammar.Read<Layers.AbilityDef.Keyword>(NodeKind.Keyword, phrase with { Text = keyword }) is null
+                ? null : !ObjectFilter.HasKeyword(keyword);
+        }
+        // The other qualifiers are the ones a group of any effect takes; a card's own name is not a sweep's.
+        return text.StartsWith("named ", StringComparison.Ordinal)
+            ? null
+            : Qualifier(text, new Words(ObjectFilter.Any, null, false, false), each, phrase, grammar, declaration: false);
+    }
+
+    /// <summary>The word before a noun that only a sweep's group takes: "tapped", or "non" and what the permanents
+    /// must not be ("nonland", "nontoken", "nonbasic", "nonwhite", "non-Aura").</summary>
+    private static ObjectFilter? SweepModifier(string word)
+    {
+        if (word == "tapped") return ObjectFilter.Tapped;
+        if (word.StartsWith("non-", StringComparison.Ordinal))
+            return SubtypeOf(word["non-".Length..]) is { } subtype ? !ObjectFilter.Is(subtype) : null;
+        if (!word.StartsWith("non", StringComparison.Ordinal)) return null;
+        return Denied(word["non".Length..]) is { } denied ? !denied : null;
+    }
+
+    private static ObjectFilter? Denied(string word) => word switch
+    {
+        "artifact" => ObjectFilter.Is(CardType.Artifact),
+        "creature" => Creature,
+        "enchantment" => ObjectFilter.Is(CardType.Enchantment),
+        "land" => ObjectFilter.Is(CardType.Land),
+        "token" => ObjectFilter.Token,
+        "basic" => ObjectFilter.Is(CardSupertype.Basic),
+        _ => Colors.Contains(word) ? ObjectFilter.Is(Enum.Parse<ManaColor>(word, ignoreCase: true)) : null,
+    };
+
+    private static string? DeniedWord(ObjectFilter filter) => filter switch
+    {
+        ObjectFilter.HasCardType { Type: CardType.Artifact } => "nonartifact",
+        ObjectFilter.HasCardType { Type: CardType.Creature } => "noncreature",
+        ObjectFilter.HasCardType { Type: CardType.Enchantment } => "nonenchantment",
+        ObjectFilter.HasCardType { Type: CardType.Land } => "nonland",
+        ObjectFilter.IsAToken => "nontoken",
+        ObjectFilter.HasCardSupertype { Supertype: CardSupertype.Basic } => "nonbasic",
+        ObjectFilter.HasColor c => "non" + c.Color.ToString().ToLowerInvariant(),
+        ObjectFilter.HasCardSubtype s => "non-" + s.Subtype,
+        _ => null,
+    };
+
+    /// <summary>The words <see cref="ReadSweepGroup"/> reads as this group, or null when it has none.
+    /// <paramref name="opponents"/> picks "your opponents control" over "you don't control", two spellings of one filter.</summary>
+    internal static string? PrintSweepGroup(Affected.Each group, bool opponents = false)
+    {
+        if (group.Filter is not ZoneSelector { Zone: Zones.ZoneType.Battlefield } selector) return null;
+        var terms = Terms(selector.Filter).ToList();
+        var other = terms.Remove(ObjectFilter.Other);
+        var bound = "";
+        if (group.ManaValue is { } manaValue)
+        {
+            var n = manaValue.Value == QuantityDef.AnnouncedX ? "X" : manaValue.Value.Printed is >= 0 and var printed
+                ? printed.ToString(System.Globalization.CultureInfo.InvariantCulture) : null;
+            if (n is null) return null;
+            bound = $" with mana value {n} or {(manaValue.AtLeast ? "greater" : "less")}";
+        }
+        try
+        {
+            var words = Phrased(terms, group.Distributive, whole: true, sweep: true, opponents: opponents);
+            return $"{(group.Distributive ? "each " : "all ")}{(other ? "other " : "")}{words}{bound}";
+        }
+        catch (InvalidOperationException)
+        {
+            return null;
+        }
+    }
+
     /// <summary>Two groups that share one "you control": the union, so a permanent that is in both is in it once.</summary>
     private static ObjectFilter? Joined(string[] words, bool each)
     {
@@ -220,11 +392,11 @@ public sealed class AffectedGroupFamily : INodeFamily<Affected.Each>
         }
     }
 
-    private static Words? Member(string[] words, ref int i, bool each)
+    private static Words? Member(string[] words, ref int i, bool each, bool sweep = false)
     {
         if (i >= words.Length) return null;
         var modifier = words[i] == "artifact" && (i + 1 == words.Length || words[i + 1] is "and" or "you" or "with" or "named")
-            ? null : Modifier(words[i]);
+            ? null : Modifier(words[i]) ?? (sweep ? SweepModifier(words[i]) : null);
         if (modifier is not null) i++;
         if (i >= words.Length) return null;
 
@@ -396,12 +568,14 @@ public sealed class AffectedGroupFamily : INodeFamily<Affected.Each>
 
     /// <summary>The words of one group's terms. Each term has one place in the phrase: a second one for a place, or a term with
     /// none, is a filter these words do not say.</summary>
-    private static string Phrased(IEnumerable<ObjectFilter> terms, bool each, bool whole = false, bool declaration = false)
+    private static string Phrased(IEnumerable<ObjectFilter> terms, bool each, bool whole = false, bool declaration = false,
+        bool sweep = false, bool opponents = false)
     {
         bool other = false, mine = false, token = false, creature = false, permanent = false, artifact = false;
         CardType? cardType = null;
         string? mod = null, qualifier = null, controller = null;
         List<CardSubtype>? types = null;
+        List<CardType>? listed = null;
         void Fill(ref string? place, string words) =>
             place = place is null ? words : throw new InvalidOperationException($"\"{place}\" and \"{words}\" have one place in a group.");
         foreach (var term in terms)
@@ -413,6 +587,17 @@ public sealed class AffectedGroupFamily : INodeFamily<Affected.Each>
                 case ObjectFilter.ControlledByYou when whole && !mine: mine = true; Fill(ref controller, "you control"); break;
                 case ObjectFilter.Not { A: ObjectFilter.ControlledByYou } when declaration && whole:
                     Fill(ref controller, "your opponents control"); break;
+                case ObjectFilter.Not { A: ObjectFilter.ControlledByYou } when sweep:
+                    Fill(ref controller, opponents ? "your opponents control" : "you don't control"); break;
+                case ObjectFilter.Not { A: ObjectFilter.WithAttached a } when sweep && a.Equals(Enchanted):
+                    Fill(ref qualifier, each ? NotEnchanted : AndNotEnchanted); break;
+                case ObjectFilter.Not { A: ObjectFilter.WithCounters { Kind: null, AtLeast: 1 } } when sweep:
+                    Fill(ref qualifier, each ? "with no counters on it" : "with no counters on them"); break;
+                case ObjectFilter.Not { A: ObjectFilter.WithKeyword k } when sweep: Fill(ref qualifier, "without " + k.Keyword); break;
+                case ObjectFilter.Not n when sweep && DeniedWord(n.A) is { } denied: Fill(ref mod, denied); break;
+                case ObjectFilter.IsTappedNow when sweep: Fill(ref mod, "tapped"); break;
+                case ObjectFilter.Or when sweep && listed is null && Alternatives(term).All(a => a is ObjectFilter.HasCardType):
+                    listed = [.. Alternatives(term).Select(a => ((ObjectFilter.HasCardType)a).Type)]; break;
                 case ObjectFilter.IsAToken when !token: token = true; break;
                 case ObjectFilter.IsAttackingNow: Fill(ref mod, "attacking"); break;
                 case ObjectFilter.Blocking: Fill(ref mod, "blocking"); break;
@@ -456,7 +641,16 @@ public sealed class AffectedGroupFamily : INodeFamily<Affected.Each>
 
         string noun;
         var byName = types is not null && !creature;
-        if (byName)
+        if (listed is not null)
+        {
+            if (creature || permanent || token || artifact || cardType is not null || types is not null || mod is not null)
+                throw new InvalidOperationException("A list of types takes no other noun or word before it.");
+            var names = listed.Select(t => t.ToString().ToLowerInvariant() + (each ? "" : "s")).ToList();
+            noun = names.Count == 2
+                ? $"{names[0]} and {names[1]}"
+                : $"{string.Join(", ", names.Take(names.Count - 1))}, and {names[^1]}";
+        }
+        else if (byName)
             noun = string.Join(" and ", types!.Select(t => each ? t.ToString() : Plural(t)));
         else if (types is { Count: 1 }) noun = $"{types[0]} {(each ? "creature" : "creatures")}";
         else if (types is { Count: 2 } && each && qualifier is null)
@@ -471,7 +665,7 @@ public sealed class AffectedGroupFamily : INodeFamily<Affected.Each>
         else throw new InvalidOperationException("A group has a noun.");
 
         // "All" says a group that nothing else says is one: all creatures, or all of a creature type.
-        var all = !declaration && whole && !each && !mine && mod is null
+        var all = !declaration && !sweep && whole && !each && !mine && mod is null
             && (byName || !other && !token && !permanent && types is null && (qualifier is null || qualifier.StartsWith("with ", StringComparison.Ordinal)));
         return string.Join(' ', new[] { all ? "all" : null, other ? "other" : null, mod, noun, controller, qualifier }
             .Where(w => w is not null));
