@@ -1,0 +1,5 @@
+card	line	proved by	text
+Bloodcrazed Neonate	hash	628cedd716e84156	
+Bloodcrazed Neonate	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Creature — Vampire 2/1
+Bloodcrazed Neonate	1	family:attack-each-combat(this)	This creature attacks each combat if able.
+Bloodcrazed Neonate	2	family:triggered(combat-damage;Whenever ~ deals combat damage to a player^ put a +1/+1 counter on it.)	Whenever this creature deals combat damage to a player, put a +1/+1 counter on it.

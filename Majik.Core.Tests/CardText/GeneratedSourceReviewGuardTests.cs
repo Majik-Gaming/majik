@@ -53,6 +53,7 @@ public sealed class GeneratedSourceReviewGuardTests(ITestOutputHelper output)
     [InlineData("new TriggeredAbilityDef(when, effect) { Word = \"Draw a card.\" };", "string")]
     [InlineData("ObjectFilter.HasKeyword(\"flying or reach\");", "string")]
     [InlineData("new TriggeredAbilityDef(when, effect) { Word = \"Draw a card\" };", "string")]
+    [InlineData("new ActivatedAbilityDef(costs, targets, effect, timing, \"Draw a card\");", "string")]
     [InlineData("new Other { Word = \"Landfall\" };", "string")]
     [InlineData("new TriggerDef.EntersSelf(\"this turn\");", "string")]
     [InlineData("new TriggerDef.YourStep(\"this creature\");", "string")]
@@ -88,6 +89,20 @@ public sealed class GeneratedSourceReviewGuardTests(ITestOutputHelper output)
         Assert.Empty(UnexpectedText("EffectDef.Grant(who, \"Flying\", \"Deathtouch\");"));
         Assert.Empty(UnexpectedText("EffectDef.Grant(who, \"Protection from red\");"));
         Assert.Contains(UnexpectedText("AnotherClass.Grant(who, \"Deathtouch\");"), issue => issue.Contains("string", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void AnActivationTakesItsPrintedFlavorWordInTheFlavorWordField()
+    {
+        const string source = """
+            class Fixture
+            {
+                public const string CardName = "Guild Thief";
+                void Build() => new ActivatedAbilityDef(costs, targets, effect, timing, "Cunning Action");
+            }
+            """;
+        Assert.Empty(UnexpectedText(source));
+        Assert.NotEmpty(UnexpectedText(source.Replace("Cunning Action", "Unprinted Label", StringComparison.Ordinal)));
     }
 
     private static IEnumerable<string> UnexpectedText(string source)
@@ -155,6 +170,8 @@ public sealed class GeneratedSourceReviewGuardTests(ITestOutputHelper output)
                         or "this Vehicle";
                 case ("AbilityDef.Keyword", 0):
                     return KeywordNames.All.Contains(value, StringComparer.Ordinal) || IsProtection(value);
+                case ("ActivatedAbilityDef", 4):
+                    return ActivatedFrameFamily.IsAbilityWord(value) || PrintedLabel(record, value);
             }
         }
         if (literal.Parent is not ArgumentSyntax { Parent: ArgumentListSyntax arguments } argument)

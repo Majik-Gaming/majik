@@ -8,8 +8,8 @@ namespace Majik.Core.CardText.Families;
 /// <summary>"Put a +1/+1 counter on target creature", "put two +1/+1 counters on target creature", "put a flying counter on
 /// target creature": the counters the number and the kind give, put on the object an ability's target names, all at once
 /// through the one placement path so a replacement applies to them as one event (CR 122.1a, 122.1b, 122.6, 614.16, 616.1).
-/// The kinds are +1/+1, -1/-1 and the keyword counters of rule 122.1b the engine runs. The target is read through the grammar
-/// and declared as the ability's own (CR 115.1); another subject is not read here.</summary>
+/// A target takes +1/+1, -1/-1 and the supported keyword counters (CR 115.1, 122.1b). A printed reference to the
+/// source takes fixed +1/+1 counters without declaring a target (CR 201.5, 400.7).</summary>
 public sealed class PutCountersEffectFamily : INodeFamily<EffectDef.PutCounters>
 {
     private const string Put = "put ";
@@ -90,6 +90,11 @@ public sealed class PutCountersEffectFamily : INodeFamily<EffectDef.PutCounters>
         var count = number is "a" or "an" ? 1 : LineText.NumberOf(number);
         if (count is < 1 or > Largest || Number(count, kind) != number || noun != (count == 1 ? "counter" : "counters")) return null;
         var subject = text[(on + On.Length)..];
+        if (counter == CounterType.PlusOnePlusOne
+            && (subject == "it" || SelfReference.IsWholeReference(subject, phrase.Card))
+            && EffectPhrases.Subject(grammar, phrase, subject) is Affected.ThisObject { PrintedReference: not null } self)
+            return new EffectDef.PutCounters(self, counter, count);
+
         var distributive = subject.StartsWith(EachOf, StringComparison.Ordinal);
         var target = distributive ? subject[EachOf.Length..] : subject;
         if (grammar.Read<TargetSpec>(NodeKind.Filter, phrase with { Text = target }) is not { } spec
@@ -99,15 +104,25 @@ public sealed class PutCountersEffectFamily : INodeFamily<EffectDef.PutCounters>
 
     public string Render(EffectDef.PutCounters node, IRenderer renderer)
     {
-        if (node.Who is not Affected.Target { JoinedSource: null } who
-            || NameOf(node.Counter) is not { } kind || Number(node.Count, kind) is not { } number)
+        if (NameOf(node.Counter) is not { } kind || Number(node.Count, kind) is not { } number)
             throw new InvalidOperationException($"{Id} does not write {node}.");
+        string subject;
+        if (node.Who is Affected.ThisObject { PrintedReference: not null } self && node.Counter == CounterType.PlusOnePlusOne)
+            subject = renderer.Render(NodeKind.Filter, self);
+        else if (node.Who is Affected.Target { JoinedSource: null } who)
+            subject = RenderTarget(who, renderer);
+        else
+            throw new InvalidOperationException($"{Id} does not write {node}.");
+        var noun = node.Count == 1 ? "counter" : "counters";
+        return string.Create(CultureInfo.InvariantCulture,
+            $"{Put}{number} {kind} {noun}{On}{subject}");
+    }
+
+    private string RenderTarget(Affected.Target who, IRenderer renderer)
+    {
         var target = renderer.Target(who.Slot);
         if (who.Distributive != (target.Max > 1))
             throw new InvalidOperationException($"{Id} cannot distribute counters over {target}.");
-        var prefix = who.Distributive ? EachOf : "";
-        var noun = node.Count == 1 ? "counter" : "counters";
-        return string.Create(CultureInfo.InvariantCulture,
-            $"{Put}{number} {kind} {noun}{On}{prefix}{renderer.Render(NodeKind.Filter, target)}");
+        return (who.Distributive ? EachOf : "") + renderer.Render(NodeKind.Filter, target);
     }
 }

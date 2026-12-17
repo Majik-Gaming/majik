@@ -1,0 +1,5 @@
+card	line	proved by	text
+Slith Ascendant	hash	850f228c3d658618	
+Slith Ascendant	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W}{W} Creature — Slith 1/1
+Slith Ascendant	1	family:combat-keyword(flying)	Flying
+Slith Ascendant	2	family:triggered(combat-damage;Whenever ~ deals combat damage to a player^ put a +1/+1 counter on it.)	Whenever this creature deals combat damage to a player, put a +1/+1 counter on it.

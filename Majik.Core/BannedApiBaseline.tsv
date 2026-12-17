@@ -287,7 +287,6 @@ non-static card lambda	CardData/Factories/BloodchiefsThirstFactory.cs	2
 ICard.HasType(CardType)	CardData/Factories/BloodghastFactory.cs	1
 non-static card lambda	CardData/Factories/BloodghastFactory.cs	4
 non-static card lambda	CardData/Factories/BloodhallPriestFactory.cs	2
-non-static card lambda	CardData/Factories/BloodmadVampireFactory.cs	2
 non-static card lambda	CardData/Factories/BloodsoakedChampionFactory.cs	3
 Card.HasType(CardType)	CardData/Factories/BloodthirstyAdversaryFactory.cs	2
 non-static card lambda	CardData/Factories/BloodthirstyAdversaryFactory.cs	3
