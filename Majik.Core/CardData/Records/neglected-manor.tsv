@@ -1,0 +1,5 @@
+card	line	proved by	text
+Neglected Manor	hash	5fe0be6f7ff20613	
+Neglected Manor	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Land
+Neglected Manor	1	family:enters-tapped-unless-a-player-life(13)	This land enters tapped unless a player has 13 or less life.
+Neglected Manor	2	family:tap-for-mana(W or B)	{T}: Add {W} or {B}.

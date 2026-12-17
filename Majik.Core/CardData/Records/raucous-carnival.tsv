@@ -1,0 +1,5 @@
+card	line	proved by	text
+Raucous Carnival	hash	72a3651b45d44682	
+Raucous Carnival	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Land
+Raucous Carnival	1	family:enters-tapped-unless-a-player-life(13)	This land enters tapped unless a player has 13 or less life.
+Raucous Carnival	2	family:tap-for-mana(R or W)	{T}: Add {R} or {W}.

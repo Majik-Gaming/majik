@@ -1,0 +1,4 @@
+card	line	proved by	text
+Desert Twister	hash	2d0379be1456f861	
+Desert Twister	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{G}{G} Sorcery
+Desert Twister	1	family:destroy-target(artifact or battle or creature or enchantment or land or planeswalker)	Destroy target permanent.

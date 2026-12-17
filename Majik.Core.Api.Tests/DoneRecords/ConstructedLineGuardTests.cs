@@ -4,6 +4,8 @@ using Majik.Core.CardData;
 using Majik.Core.CardText;
 using Majik.Core.Cards;
 using Majik.Core.Definitions;
+using Majik.Core.Effects;
+using Majik.Core.Zones;
 using Xunit;
 using Xunit.Abstractions;
 
@@ -44,11 +46,14 @@ public sealed class ConstructedLineGuardTests(ITestOutputHelper output)
         var routes = new Dictionary<string, int>(StringComparer.Ordinal);
         var problems = new List<string>();
         var activations = 0;
+        var entries = 0;
+        // #6489 — the entry replacements of the build being visited, read once for each build.
+        (Majik.Core.Players.Player Seat, ILookup<Card, IReplacementEffect<ZoneMoveIntent>> Installed)? entry = null;
         var lineCounts = new SortedDictionary<string, int>(StringComparer.Ordinal);
         var notCompared = new SortedDictionary<string, int>(StringComparer.Ordinal);
         var replayed = new List<(string Card, string Route, List<ReplayLine> Lines,
             Dictionary<ActivationSite, FaceParagraph?> Sites, HashSet<ActivationSite> Taken, HashSet<int> UncheckedFaces)>();
-        NamedDeckBuild.Visit(rows, (row, canonical, built, _) =>
+        NamedDeckBuild.Visit(rows, (row, canonical, built, seat) =>
         {
             var declared = complete.Contains(row.Name) ? row : canonical;
             visited.Add(declared.Name);
@@ -69,6 +74,12 @@ public sealed class ConstructedLineGuardTests(ITestOutputHelper output)
             if (current is not null && !SameRecord(record, current))
                 problems.AddRange(ConstructedLines.Check(declared, card, current, canonical: canonical,
                     compared: record is null ? Count : null, consumed: record is null ? consumed : null));
+            if (entry is not { } index || !ReferenceEquals(index.Seat, seat))
+                entry = index = (seat, ConstructedEntryReplacements.Index(seat.Game!.Services.Replacements));
+            var replaced = ConstructedEntryReplacements.Check(declared, card, index.Installed[card],
+                unconditional: route == "generated definition");
+            problems.AddRange(replaced.Problems);
+            entries += replaced.Compared;
             foreach (var checkedRecord in new[] { current ?? record, current is not null && !SameRecord(record, current) ? record : null })
             {
                 if (checkedRecord is null) continue;
@@ -129,6 +140,8 @@ public sealed class ConstructedLineGuardTests(ITestOutputHelper output)
 
         foreach (var (kind, count) in lineCounts)
             output.WriteLine($"compared: {count} {kind}");
+        output.WriteLine($"{entries} tapped-entry lines compared with their installed replacements");
+        Assert.True(entries > 0, "no tapped-entry line was compared");
         output.WriteLine($"{replayed.Sum(entry => entry.Lines.Count(l => l.Triggered))} triggered lines replayed");
         output.WriteLine($"{pool.Count} pool rows, {rows.Length} complete builds, {activations} checked activations");
         foreach (var (route, count) in routes.OrderBy(entry => entry.Key, StringComparer.Ordinal))
