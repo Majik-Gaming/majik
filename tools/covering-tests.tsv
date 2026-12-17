@@ -207,7 +207,6 @@ Majik.Core/CardData/Factories/**	Majik.Core.Api.Tests	class	PlayerReplacementWir
 Majik.Core/CardData/Factories/**	Majik.Core.Tests	class	CardData.AttackTriggerGuardTests	0.908	#6171: focused behaviour or mixed scan and game
 Majik.Core/CardData/Factories/**	Majik.Core.Tests	class	CardData.AuraOwnTriggerControllerGuardTests	0.27	#6171: focused behaviour or mixed scan and game
 Majik.Core/CardData/Factories/**	Majik.Core.Tests	class	CardData.ClassLevelUpGuardTests	0.671	#6171: focused behaviour or mixed scan and game
-Majik.Core/CardData/Factories/**	Majik.Core.Tests	class	CardData.Factories.ReprintConsolidationTests	0.034	#6171: focused behaviour or mixed scan and game
 Majik.Core/CardData/Factories/**	Majik.Core.Tests	class	CardData.FactoryLiveStackScanTests	4.077	mirror: a scan of that subsystem
 Majik.Core/CardData/Factories/**	Majik.Core.Tests	class	CardData.LookAtGuardTests	3.983	mirror: a scan of that subsystem, left out of @always for its cost (3.983 s) or its game
 Majik.Core/CardData/Factories/**	Majik.Core.Tests	class	CardData.LoyaltyTargetsGuardTests	0.352	#6171: focused behaviour or mixed scan and game

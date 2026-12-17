@@ -69,6 +69,7 @@ public sealed class DestroyAllPermanentsTemplate : ISpellTemplate
 
     public SpellDefinition Rehydrate(IReadOnlyDictionary<string, string> @params, SpellBindContext ctx)
     {
+        if (DestroySpellFactory.FromTheReadLine(ctx) is { } read) return read;
         var who = SweepDescription.ParsePermanents(@params["who"])
             ?? throw new NotSupportedException($"destroy all {@params["who"]}: not a description this template reads");
         return DestroySpellFactory.DestroyAllPermanentsSpell(

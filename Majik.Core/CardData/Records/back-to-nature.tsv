@@ -1,0 +1,4 @@
+card	line	proved by	text
+Back to Nature	hash	c3dd67eb46493704	
+Back to Nature	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Instant
+Back to Nature	1	family:group-removal(destroy;all enchantments)	Destroy all enchantments.

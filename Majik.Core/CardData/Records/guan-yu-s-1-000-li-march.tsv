@@ -1,0 +1,4 @@
+card	line	proved by	text
+Guan Yu's 1,000-Li March	hash	29e216ceedc8af47	
+Guan Yu's 1,000-Li March	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{W}{W} Sorcery
+Guan Yu's 1,000-Li March	1	family:group-removal(destroy;all tapped creatures)	Destroy all tapped creatures.

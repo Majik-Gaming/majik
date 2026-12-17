@@ -1,4 +1,4 @@
 card	line	proved by	text
 Damnation	hash	b3cf5214b8a84bef	
-Damnation	0	-	{2}{B}{B} Sorcery
-Damnation	1	-	Destroy all creatures. They can't be regenerated.
+Damnation	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B}{B} Sorcery
+Damnation	1	family:group-removal(destroy-no-regeneration;all creatures)	Destroy all creatures. They can't be regenerated.

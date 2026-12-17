@@ -33,6 +33,10 @@ public abstract partial record EffectDef : IDefinitionData
     /// <summary>What the bot is told the instruction is for, when it is asked to choose its target.</summary>
     internal virtual Cards.BotIntent Intent => Cards.BotIntent.None;
 
+    /// <summary>The group of permanents the instruction takes off the battlefield, picked as it resolves; null for an
+    /// instruction that takes none.</summary>
+    internal virtual Affected.Each? Removes => null;
+
     /// <summary>A known effect on a target or group, as seen by the recipient's controller.</summary>
     public readonly record struct RecipientChange(Affected Who, bool Helps, bool Temporary, int? Damage = 0);
 

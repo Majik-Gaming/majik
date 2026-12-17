@@ -50,7 +50,7 @@ namespace Majik.Core.CardData.Factories;
 ///   <c>ChosenSpellParams.X</c> as the mana-value ceiling.
 /// - Single-arg dispatcher path produces the card shape only — the
 ///   resolve effect / spell definition are built on demand (same posture
-///   as <see cref="WrathOfGodFactory"/> / <see cref="AngerOfTheGodsFactory"/>).
+///   as Wrath of God / <see cref="AngerOfTheGodsFactory"/>).
 ///
 /// ## Energy alternative cost — printed-cost / X interaction
 ///

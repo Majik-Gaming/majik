@@ -14,5 +14,6 @@ internal sealed class EffectDefDestroyCase : RecordCase<EffectDef.Destroy>
         new EffectDef.Destroy(new Affected.Target(1)),
         new EffectDef.Destroy(new Affected.ThisObject()),
         new EffectDef.Destroy(new Affected.Each(Selector.Permanents(ObjectFilter.Is(CardType.Creature)))),
+        new EffectDef.Destroy(new Affected.Target(0)) { CantBeRegenerated = true },
     ];
 }

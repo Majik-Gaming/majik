@@ -24,7 +24,7 @@ namespace Majik.Core.CardData.Factories;
 ///   <item><b>Symmetric mass destroy</b> — every creature is routed to its
 ///   owner's graveyard via <see cref="OracleSpellBinder.MoveToGraveyard"/>
 ///   (CR 701.7), the same board-wipe posture as
-///   <see cref="WrathOfGodFactory"/> / <see cref="DayOfJudgmentFactory"/> /
+///   Wrath of God / Day of Judgment /
 ///   <see cref="CruxOfFateFactory"/>.</item>
 ///   <item><b>Count-destroyed rider</b> — the caster gains 1 life per
 ///   creature that ACTUALLY moved to the graveyard, the same "destroyed

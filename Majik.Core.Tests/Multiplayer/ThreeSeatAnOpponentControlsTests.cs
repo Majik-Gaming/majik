@@ -669,6 +669,26 @@ public class ThreeSeatAnOpponentControlsTests
         (await BoltAsync(Alice, Bob)).Should().BeTrue("Alice's own spells cost what they print");
     }
 
+    // ── A group of what your opponents control (#6518) ──────────────────
+
+    [Fact]
+    [ThreeSeatProof("Ruinous Ultimatum", 1, An)]
+    public async Task RuinousUltimatum_DestroysTheNonlandPermanentsOfBothOpponents()
+    {
+        var each = GiveEach("Mind Stone");
+        var lands = GiveEach("Forest");
+        var ultimatum = _game.Place(Alice, "Ruinous Ultimatum", ZoneType.Hand);
+        _game.AddMana(Alice, "RRWWWBB");
+
+        (await _game.CastAsync(Alice, ultimatum)).Should().BeTrue();
+        await _game.ResolveAsync();
+
+        WasHit(each[Bob], Hit.Destroyed);
+        WasHit(each[Carol], Hit.Destroyed);
+        Untouched(each[Alice], Alice, tapped: false);
+        foreach (var player in Everyone) Untouched(lands[player], player, tapped: false);
+    }
+
     // ── Your opponents can't block ──────────────────────────────────────
 
     [Fact]

@@ -58,10 +58,10 @@ namespace Majik.Core.CardData.Factories;
 ///   destroyed permanents go to their owner's graveyard). Same nonland-sweep
 ///   shape as <see cref="WrathOfTheSkiesFactory"/> minus the mana-value
 ///   ceiling, and the same multi-player snapshot posture as
-///   <see cref="WrathOfGodFactory"/>.
+///   Wrath of God.
 /// - Single-arg dispatcher path produces the card shape only — the resolve
 ///   effect / spell definition are built on demand (same posture as
-///   <see cref="EmeriasCallFactory"/> / <see cref="WrathOfGodFactory"/>).
+///   <see cref="EmeriasCallFactory"/> / Wrath of God).
 ///
 /// ## Destroy semantics
 ///

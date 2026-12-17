@@ -266,7 +266,7 @@ DimirMidrange	main	Thoughtseize	4	works
 DimirMidrange	main	Undercity Sewers	2	works	
 DimirMidrange	main	Watery Grave	2	works	
 DimirMidrange	sideboard	Counterspell	1	works	
-DimirMidrange	sideboard	Damnation	2	cannot be cast	not playable: Damnation is not implemented in full: bound by a template that drops "They can't be regenerated." (#3939).
+DimirMidrange	sideboard	Damnation	2	works	
 DimirMidrange	sideboard	Dispel	1	works	
 DimirMidrange	sideboard	Go for the Throat	2	works	
 DimirMidrange	sideboard	Mystical Dispute	2	cannot tell	line 1 This spell costs {2} less to cast if it targets a blue sp...
@@ -403,7 +403,7 @@ EsperBlink	sideboard	Prismatic Ending	2	works
 EsperBlink	sideboard	Rest in Peace	2	cannot tell	line 2 If a card or token would be put into a graveyard from any...
 EsperBlink	sideboard	Sheoldred's Edict	1	works	
 EsperBlink	sideboard	Subtlety	2	cannot be cast	not playable: Subtlety is not implemented in full: "When this creature enters, choose up to one target creature spell or planeswalker spell. Its owner puts it on their choice of the top or bottom of their library." is not run (#4913).
-EsperBlink	sideboard	Wrath of God	1	cannot be cast	not playable: Wrath of God is not implemented in full: bound by a template that drops "They can't be regenerated." (#3939).
+EsperBlink	sideboard	Wrath of God	1	works	
 GoryoVengeance	main	Atraxa, Grand Unifier	4	works	
 GoryoVengeance	main	Breeding Pool	1	works	
 GoryoVengeance	main	Emperor of Bones	1	works	

@@ -78,7 +78,7 @@ public sealed class DestroyAllCreaturesTemplate : ISpellTemplate
         @"can'?t\s+be\s+regenerated", RegexOptions.IgnoreCase);
 
     public SpellDefinition Rehydrate(IReadOnlyDictionary<string, string> @params, SpellBindContext ctx) =>
-        DestroySpellFactory.DestroyAllCreaturesSpell(
+        DestroySpellFactory.FromTheReadLine(ctx) ?? DestroySpellFactory.DestroyAllCreaturesSpell(
             ctx.Caster,
             SweepDescription.Parse(@params["who"]),
             @params["cantBeRegenerated"] == "true");

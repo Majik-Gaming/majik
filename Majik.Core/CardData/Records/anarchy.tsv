@@ -1,0 +1,4 @@
+card	line	proved by	text
+Anarchy	hash	2339e23fc6bf07fa	
+Anarchy	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R}{R} Sorcery
+Anarchy	1	family:group-removal(destroy;all white permanents)	Destroy all white permanents.

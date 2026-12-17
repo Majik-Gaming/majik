@@ -21,7 +21,7 @@ namespace Majik.Core.CardData.Factories;
 /// - <b>Tuck-to-bottom sweep</b>: every <see cref="Creature"/> on every
 ///   supplied player's battlefield is moved to the BOTTOM of its
 ///   <em>owner's</em> library. This is the tuck-to-bottom analogue of the
-///   <see cref="WrathOfGodFactory"/> destroy-all-creatures sweep — same
+///   Wrath of God destroy-all-creatures sweep — same
 ///   snapshot-then-iterate shape, but the destination is the owner's
 ///   library bottom rather than the owner's graveyard.
 /// - <b>Miracle {W} (CR 702.94)</b> — wired as a real alternative cost.

@@ -1,4 +1,4 @@
 card	line	proved by	text
 Day of Judgment	hash	de5949c4d3c8a8ea	
-Day of Judgment	0	-	{2}{W}{W} Sorcery
-Day of Judgment	1	-	Destroy all creatures.
+Day of Judgment	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W}{W} Sorcery
+Day of Judgment	1	family:group-removal(destroy;all creatures)	Destroy all creatures.

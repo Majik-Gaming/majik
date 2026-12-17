@@ -39,6 +39,11 @@ public class EmptySpellTests
         new object[] { "Wrath of the Skies", false, "creature" },
         new object[] { "Shatterskull Smashing", false, "creature" },
         new object[] { "Living End", true, "graveyard" },
+        // #6518: a group spell with no permanent in its group.
+        new object[] { "Day of Judgment", false, "creature" },
+        new object[] { "Final Judgment", false, "creature" },
+        new object[] { "Gaze of Granite", false, "creature" },
+        new object[] { "Ruinous Ultimatum", false, "creature" },
     };
 
     [Theory]
@@ -57,6 +62,23 @@ public class EmptySpellTests
         else
             AddBear(s, s.Opponent);
         EmptySpellRule.DoesNothing(ctx, s.Self, card, free: free).Should().BeFalse($"{name} has a creature to act on");
+    }
+
+    /// <summary>#6518: a sweeper with only the bot's own creature in its group, and the bot passes rather than cast it.</summary>
+    [Theory]
+    [InlineData("Day of Judgment")]
+    [InlineData("Final Judgment")]
+    public async Task TheBotDoesNotCastASweeperOntoOnlyItsOwnCreatures(string name)
+    {
+        var s = new BotTestScenario();
+        for (var i = 0; i < 6; i++) s.AddLandToBattlefield(s.Self, "Plains" + i);
+        AddBear(s, s.Self);
+        var sweeper = InHand(s, name);
+        var bot = new BotPlayerAgent(s.Self, new BotConfig("Default", Strategy: "heuristic", RandomSeed: 1));
+
+        var chosen = await bot.ChoosePriorityActionAsync(Context(s));
+
+        (chosen is PriorityAction.CastSpell cast && ReferenceEquals(cast.Card, sweeper)).Should().BeFalse();
     }
 
     [Fact]

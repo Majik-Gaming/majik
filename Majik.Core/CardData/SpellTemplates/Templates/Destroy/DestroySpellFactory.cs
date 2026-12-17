@@ -143,6 +143,12 @@ internal static class DestroySpellFactory
                     Majik.Core.Zones.ZoneMoveReason.Destroy, rc)) };
         });
 
+    /// <summary>The spell of the card's sweep line as <see cref="CardText.Families.GroupRemovalFamily"/> reads it, the same
+    /// effect a generated definition has; null for a line it does not read, which the templates bind as before.</summary>
+    internal static SpellDefinition? FromTheReadLine(SpellBindContext ctx) =>
+        CardText.Families.GroupRemovalFamily.SpellOf(ctx.Entity)
+            ?.ToSpellDefinition(ctx.Card, ctx.Entity.Name, ctx.Entity.ManaCost, builtFor: ctx.Caster);
+
     // Wrath-style sweep (CR 701.7) — destroys every creature on the
     // battlefield that the text names, whoever controls it (#4005).
     // Indestructible is honoured by MoveToGraveyard (CR 702.12b); a

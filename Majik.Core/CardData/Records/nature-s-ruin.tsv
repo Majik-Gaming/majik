@@ -1,0 +1,4 @@
+card	line	proved by	text
+Nature's Ruin	hash	d1d7fd2526c7173a	
+Nature's Ruin	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Sorcery
+Nature's Ruin	1	family:group-removal(destroy;all green creatures)	Destroy all green creatures.

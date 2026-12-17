@@ -21,7 +21,7 @@ namespace Majik.Core.Tests.CardData;
 /// Island count. The bounce analogue of a board sweep:
 ///   - Like <see cref="EchoingTruthFactory"/> it returns permanents to their
 ///     owners' hands (CR 701.10), each to ITS OWN owner's hand.
-///   - Like <see cref="BoilFactory"/> / <see cref="PyroclasmFactory"/> it
+///   - Like Boil / <see cref="PyroclasmFactory"/> it
 ///     sweeps every battlefield (controller-agnostic on the creatures
 ///     bounced), exposing a positional <c>BuildResolveEffect(caster,
 ///     allPlayers)</c> so tests / bot probes can fire it without the full

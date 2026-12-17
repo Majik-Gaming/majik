@@ -56,7 +56,7 @@ namespace Majik.Core.CardData.Factories;
 /// are consumed normally, and indestructible (CR 702.12) gates as
 /// usual at the binder.
 ///
-/// Distinct from <see cref="WrathOfGodFactory"/> in one detail: Wrath /
+/// Distinct from Wrath of God in one detail: Wrath /
 /// Damnation use <see cref="Majik.Core.Zones.ZoneMoveReason.DestroyNoRegeneration"/>
 /// to honour their "They can't be regenerated." rider; Doomskar's
 /// printed text lacks that line, so regen shields apply. Snapshotting

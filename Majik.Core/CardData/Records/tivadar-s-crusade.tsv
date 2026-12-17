@@ -1,0 +1,4 @@
+card	line	proved by	text
+Tivadar's Crusade	hash	4c8144b64904502f	
+Tivadar's Crusade	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W}{W} Sorcery
+Tivadar's Crusade	1	family:group-removal(destroy;all Goblins)	Destroy all Goblins.

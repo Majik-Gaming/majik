@@ -2391,7 +2391,6 @@ public static partial class PartialTemplateBinds
     /// item that fixes each and the dropped text.</summary>
     private static readonly Dictionary<string, PartialBind> BuiltInDeck = new(StringComparer.Ordinal)
     {
-        [@"Damnation"] = new(3939, @"They can't be regenerated."),
         [@"Expressive Iteration"] = new(3942, @"You may play the exiled card this turn."),
         [@"Galvanic Blast"] = new(4232, @"~ deals 4 damage instead if you control three or more artifacts."),
         [@"Glimpse the Impossible"] = new(3943, @"Exile the top three cards of your library. You may play those cards this turn. At the beginning of the next end step, if any of those cards remain exiled, put them into your graveyard, then … for each card put into your graveyard this way. Those tokens have ""Sacrifice this token: Add {C}."""),
@@ -2406,6 +2405,5 @@ public static partial class PartialTemplateBinds
         [@"Tear Asunder"] = new(3946, @"artifact or … If this spell was kicked, exile target nonland permanent instead."),
         [@"Thraben Charm"] = new(4233, @"• ~ deals damage equal to twice the number of creatures you control to target creature … • Exile any number of target players' graveyards"),
         [@"Veil of Summer"] = new(3947, @"if an opponent has cast a blue or black spell this turn. Spells you control can't be countered this turn. You and permanents you control gain hexproof from blue and from black until end of turn."),
-        [@"Wrath of God"] = new(3939, @"They can't be regenerated."),
     };
 }

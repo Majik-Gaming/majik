@@ -1,0 +1,5 @@
+card	line	proved by	text
+Hour of Reckoning	hash	21d8836fa93716e7	
+Hour of Reckoning	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{W}{W}{W} Sorcery
+Hour of Reckoning	1	family:convoke(convoke)	Convoke
+Hour of Reckoning	2	family:group-removal(destroy;all nontoken creatures)	Destroy all nontoken creatures.

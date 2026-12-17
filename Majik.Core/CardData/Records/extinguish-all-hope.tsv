@@ -1,0 +1,4 @@
+card	line	proved by	text
+Extinguish All Hope	hash	e539eee13cf30dbb	
+Extinguish All Hope	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{B}{B} Sorcery
+Extinguish All Hope	1	family:group-removal(destroy;all nonenchantment creatures)	Destroy all nonenchantment creatures.
