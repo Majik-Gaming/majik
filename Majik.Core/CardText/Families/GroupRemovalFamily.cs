@@ -12,7 +12,8 @@ namespace Majik.Core.CardText.Families;
 /// is part of the line (CR 701.19c). A group is read by <see cref="AffectedGroupFamily.ReadSweepGroup"/>; a line with a
 /// word it does not take ("except for", "of the chosen type", a target) is not read. A group of "mana value X or less" is
 /// read only on a card whose cost has an X to announce (CR 107.3a).
-/// <para>The citation is <c>family:group-removal(destroy;all creatures)</c>: the verb and the group's words.</para>
+/// <para>The citation is <c>family:group-removal(destroy;all creatures)</c>: the verb and the group's words, a list's commas
+/// written "+".</para>
 /// </summary>
 public sealed class GroupRemovalFamily : WholeLineFamily, IAbilitySourceWriter
 {
@@ -29,6 +30,10 @@ public sealed class GroupRemovalFamily : WholeLineFamily, IAbilitySourceWriter
     public GroupRemovalFamily() : base(FamilyName, "CR 608.2c", "CR 608.2h", "CR 603.10a", "CR 701.8", "CR 701.13",
         "CR 701.19c", "CR 702.12b", "CR 109.5", "CR 202.3") =>
         Info = Info with { Item = "Majik-Gaming/majik#6518", Partitions = [Destroy, NoRegeneration, Exile] };
+
+    public override string Cite(LineReading reading) => base.Cite(reading).Replace(',', '+');
+
+    public override LineReading? Uncite(string citation, CardEntity? card = null) => base.Uncite(citation.Replace('+', ','), card);
 
     protected override LineReading? ReadLine(string text, CardEntity? card)
     {

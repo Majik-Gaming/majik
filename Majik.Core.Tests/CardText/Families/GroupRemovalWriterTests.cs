@@ -25,6 +25,7 @@ public sealed class GroupRemovalWriterTests
         var card = Sorcery(text, cost);
         var reading = Family.Read(card, text).Should().NotBeNull($"{text} is read").And.Subject.As<LineReading>();
         Family.TryRender(reading).Should().Be(text);
+        Family.Cite(reading).Should().NotContain(",", "a record's citation holds none");
         Family.Uncite(Family.Cite(reading), card).Should().Be(reading);
         return Family.DefineSpell(reading)!;
     }

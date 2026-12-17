@@ -1,0 +1,4 @@
+card	line	proved by	text
+Retribution of the Meek	hash	105d37125e367396	
+Retribution of the Meek	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Sorcery
+Retribution of the Meek	1	family:group-removal(destroy-no-regeneration;all creatures with power 4 or greater)	Destroy all creatures with power 4 or greater. They can't be regenerated.

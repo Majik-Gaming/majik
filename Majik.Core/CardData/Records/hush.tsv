@@ -1,0 +1,5 @@
+card	line	proved by	text
+Hush	hash	f05c20ecf9747afa	
+Hush	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G} Sorcery
+Hush	1	family:group-removal(destroy;all enchantments)	Destroy all enchantments.
+Hush	2	family:cycling({2})	Cycling {2}

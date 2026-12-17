@@ -1,0 +1,4 @@
+card	line	proved by	text
+Forced March	hash	31af32357df8caad	
+Forced March	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{X}{B}{B}{B} Sorcery
+Forced March	1	family:group-removal(destroy;all creatures with mana value X or less)	Destroy all creatures with mana value X or less.

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Devastation	hash	20e7f18537e8051d	
+Devastation	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{R}{R} Sorcery
+Devastation	1	family:group-removal(destroy;all creatures and lands)	Destroy all creatures and lands.

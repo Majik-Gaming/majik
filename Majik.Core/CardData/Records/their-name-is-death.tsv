@@ -1,0 +1,4 @@
+card	line	proved by	text
+Their Name Is Death	hash	2fd13fc0eb37d0f2	
+Their Name Is Death	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B}{B}{B} Sorcery
+Their Name Is Death	1	family:group-removal(destroy;all nonartifact creatures)	Destroy all nonartifact creatures.

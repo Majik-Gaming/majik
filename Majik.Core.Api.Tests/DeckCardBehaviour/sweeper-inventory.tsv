@@ -1,5 +1,9 @@
 # card	verdict	caster's side changed	opponent's side changed (#4005; MAJIK_UPDATE_SWEEPER_INVENTORY=1)
+Acid Rain	both	Forest+Forest+Forest	Forest+Forest+Forest
+Akroma's Vengeance	both	Ghostly Prison+Grizzly Bears+Hill Giant+Mind Stone+Ornithopter	Ghostly Prison+Grizzly Bears+Hill Giant+Mind Stone+Ornithopter
+Anarchy	both	Ghostly Prison	Ghostly Prison
 Anger of the Gods	both	Grizzly Bears+Hazoret the Fervent+Hill Giant+Ornithopter	Grizzly Bears+Hazoret the Fervent+Hill Giant+Ornithopter
+Armageddon	both	Forest+Forest+Forest+Island+Island+Island+Mountain+Mountain+Mountain+Plains+Plains+Plains+Swamp+Swamp+Swamp+Wastes+Wastes	Forest+Forest+Forest+Island+Island+Island+Mountain+Mountain+Mountain+Plains+Plains+Plains+Swamp+Swamp+Swamp+Wastes+Wastes
 Biting Rain	both	Grizzly Bears+Hazoret the Fervent+Hill Giant+Ornithopter	Grizzly Bears+Hazoret the Fervent+Hill Giant+Ornithopter
 Boil	both	Island+Island+Island	Island+Island+Island
 Bontu's Last Reckoning	both	Grizzly Bears+Hill Giant+Ornithopter	Grizzly Bears+Hill Giant+Ornithopter
@@ -9,19 +13,37 @@ Crux of Fate	none
 Damnation	both	Grizzly Bears+Hill Giant+Ornithopter	Grizzly Bears+Hill Giant+Ornithopter
 Damning Verdict	both	Grizzly Bears+Hill Giant+Ornithopter	Grizzly Bears+Hill Giant+Ornithopter
 Day of Judgment	both	Grizzly Bears+Hill Giant+Ornithopter	Grizzly Bears+Hill Giant+Ornithopter
+Devastation	both	Forest+Forest+Forest+Grizzly Bears+Hill Giant+Island+Island+Island+Mountain+Mountain+Mountain+Ornithopter+Plains+Plains+Plains+Swamp+Swamp+Swamp+Wastes+Wastes	Forest+Forest+Forest+Grizzly Bears+Hill Giant+Island+Island+Island+Mountain+Mountain+Mountain+Ornithopter+Plains+Plains+Plains+Swamp+Swamp+Swamp+Wastes+Wastes
 Earthquake	both	Grizzly Bears+Hazoret the Fervent+Hill Giant	Grizzly Bears+Hazoret the Fervent+Hill Giant
 Fiery Cannonade	both	Grizzly Bears+Hazoret the Fervent+Hill Giant+Ornithopter	Grizzly Bears+Hazoret the Fervent+Hill Giant+Ornithopter
 Final Judgment	both	Grizzly Bears+Hazoret the Fervent+Hill Giant+Ornithopter	Grizzly Bears+Hazoret the Fervent+Hill Giant+Ornithopter
 Force of Despair	none		
+Forced March	both	Grizzly Bears+Ornithopter	Grizzly Bears+Ornithopter
 Fumigate	both	Grizzly Bears+Hill Giant+Ornithopter	Grizzly Bears+Hill Giant+Ornithopter
 Hibernation	both	Grizzly Bears	Grizzly Bears
 Hour of Reckoning	both	Grizzly Bears+Hill Giant+Ornithopter	Grizzly Bears+Hill Giant+Ornithopter
+Hush	both	Ghostly Prison	Ghostly Prison
+Jokulhaups	both	Forest+Forest+Forest+Grizzly Bears+Hill Giant+Island+Island+Island+Mind Stone+Mountain+Mountain+Mountain+Ornithopter+Plains+Plains+Plains+Swamp+Swamp+Swamp+Wastes+Wastes	Forest+Forest+Forest+Grizzly Bears+Hill Giant+Island+Island+Island+Mind Stone+Mountain+Mountain+Mountain+Ornithopter+Plains+Plains+Plains+Swamp+Swamp+Swamp+Wastes+Wastes
 Languish	both	Grizzly Bears+Hazoret the Fervent+Hill Giant+Ornithopter	Grizzly Bears+Hazoret the Fervent+Hill Giant+Ornithopter
+Nature's Ruin	both	Grizzly Bears	Grizzly Bears
+Perish	both	Grizzly Bears	Grizzly Bears
 Pest Control	both	Ornithopter	Ornithopter
+Purify	both	Ghostly Prison+Mind Stone+Ornithopter	Ghostly Prison+Mind Stone+Ornithopter
 Pyroclasm	both	Grizzly Bears+Hazoret the Fervent+Hill Giant+Ornithopter	Grizzly Bears+Hazoret the Fervent+Hill Giant+Ornithopter
+Ravages of War	both	Forest+Forest+Forest+Island+Island+Island+Mountain+Mountain+Mountain+Plains+Plains+Plains+Swamp+Swamp+Swamp+Wastes+Wastes	Forest+Forest+Forest+Island+Island+Island+Mountain+Mountain+Mountain+Plains+Plains+Plains+Swamp+Swamp+Swamp+Wastes+Wastes
+Retribution of the Meek	none		
+Ruination	none		
+Serene Heart	none		
 Slagstorm	both	Grizzly Bears+Hazoret the Fervent+Hill Giant+Ornithopter	Grizzly Bears+Hazoret the Fervent+Hill Giant+Ornithopter
 Sweltering Suns	both	Grizzly Bears+Hazoret the Fervent+Hill Giant+Ornithopter	Grizzly Bears+Hazoret the Fervent+Hill Giant+Ornithopter
+Their Name Is Death	both	Grizzly Bears+Hill Giant	Grizzly Bears+Hill Giant
+Tivadar's Crusade	none		
 Toxic Deluge	both	Grizzly Bears+Hazoret the Fervent+Hill Giant+Ornithopter	Grizzly Bears+Hazoret the Fervent+Hill Giant+Ornithopter
+Tranquil Domain	both	Ghostly Prison	Ghostly Prison
+Tranquility	both	Ghostly Prison	Ghostly Prison
+Tsunami	both	Island+Island+Island	Island+Island+Island
 Vicious Rivalry	both	Grizzly Bears+Mind Stone+Ornithopter	Grizzly Bears+Mind Stone+Ornithopter
+Virtue's Ruin	none		
+Whirlwind	both	Ornithopter	Ornithopter
 Winds of Rath	both	Grizzly Bears+Hill Giant+Ornithopter	Grizzly Bears+Hill Giant+Ornithopter
 Wrath of God	both	Grizzly Bears+Hill Giant+Ornithopter	Grizzly Bears+Hill Giant+Ornithopter

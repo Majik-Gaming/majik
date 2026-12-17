@@ -1,0 +1,4 @@
+card	line	proved by	text
+Acid Rain	hash	4a86152b99ab0bf3	
+Acid Rain	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U} Sorcery
+Acid Rain	1	family:group-removal(destroy;all Forests)	Destroy all Forests.

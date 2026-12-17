@@ -25,6 +25,13 @@ public class XCostClassTests(ITestOutputHelper output)
     private readonly TestGame _game = new();
     private static readonly EmbeddedCardRepository Repo = new();
 
+    /// <summary>The spell a game casts this card as: a definition card's is its definition's (#6518), any other's the
+    /// lookup by name.</summary>
+    private SpellDefinition? BoundSpell(ScryfallCardFactory factory, string name, Majik.Core.Cards.ICard card) =>
+        NamedCardFactory.DefinitionOf(name) is null
+            ? factory.LookupSpellDefinition(name, _game.Alice, x => x, card: card)
+            : _game.Context().SpellDefinitions!.Invoke(card, _game.Alice);
+
     private static int XSymbolsIn(string cost) =>
         (cost.Length - cost.Replace("{X}", "", StringComparison.Ordinal).Length) / 3;
 
@@ -68,7 +75,7 @@ public class XCostClassTests(ITestOutputHelper output)
             try { card = factory.Create(entity.Name, caster); }
             catch (Exception) { continue; }
             checkedCount++;
-            var def = factory.LookupSpellDefinition(entity.Name, caster, x => x, card: card);
+            var def = BoundSpell(factory, entity.Name, card);
             var cost = Majik.Core.Costs.CostReduction.TotalCost(card, caster, [caster]);
             if (!SpellX.IsAnnounced(def, cost) || cost.XSymbols != XSymbolsIn(entity.ManaCost!))
                 silent.Add($"{entity.Name}: {entity.ManaCost} -> {cost.ToBraceString()}");
@@ -125,7 +132,7 @@ public class XCostClassTests(ITestOutputHelper output)
         var ignoresX = new List<string>();
         foreach (var entity in XCards().Where(c => c.IsImplemented && IsInstantOrSorcery(c)))
         {
-            var def = factory.LookupSpellDefinition(entity.Name, caster, x => x, card: factory.Create(entity.Name, caster));
+            var def = BoundSpell(factory, entity.Name, factory.Create(entity.Name, caster));
             if (def is { HasVariableX: false }) ignoresX.Add(entity.Name);
         }
 
