@@ -42,13 +42,6 @@ internal sealed class TriggerFindings
 /// </summary>
 internal static class ConstructedTriggers
 {
-    /// <summary>A keyword whose marker is what the rules read: no ability of its own goes beside it.</summary>
-    private static readonly HashSet<string> Markers = new(StringComparer.OrdinalIgnoreCase)
-    {
-        "Flying", "First strike", "Double strike", "Deathtouch", "Haste", "Hexproof", "Indestructible", "Lifelink",
-        "Menace", "Reach", "Trample", "Vigilance", "Defender", "Flash", "Infect", "Wither", "Toxic", "Unleash",
-    };
-
     /// <summary>A keyword that is a triggered ability (CR 702): a marker alone is no credit.</summary>
     private static readonly HashSet<string> Triggering = new(StringComparer.OrdinalIgnoreCase)
     {
@@ -91,7 +84,8 @@ internal static class ConstructedTriggers
 
     /// <param name="consumed">Gets each installation a line used up, so no other line is offered it.</param>
     internal static TriggerFindings Check(CardEntity row, Card card, CardRecord record, ICollection<IAbility> consumed,
-        IReadOnlyList<TriggeredAbility>? triggers = null, IReadOnlyList<IAbility>? abilities = null)
+        IReadOnlyList<TriggeredAbility>? triggers = null, IReadOnlyList<IAbility>? abilities = null,
+        Action<int>? claimLine = null)
     {
         var found = new TriggerFindings();
         var lines = PrintedLines.Of(row);
@@ -147,6 +141,7 @@ internal static class ConstructedTriggers
 
             void Frame(TriggeredAbilityDef frame)
             {
+                claimLine?.Invoke(line.Number);
                 var text = TextOf(row, line);
                 if (text is { } printed) typedLines.Add(printed);
                 string? difference = null;
@@ -158,15 +153,18 @@ internal static class ConstructedTriggers
                     Count(found.Compared, "triggered: frame");
                     return;
                 }
-                if (difference is null && Text(text)) return;
-                // A factory's closure has no program to read: its games must depend on it.
-                if (difference is null && Open().Any(t => t.Program is null))
+                // A generated line with a typed frame must have that frame on the card. Older build routes
+                // can still prove the same line through a text binding or a factory's closure.
+                var generated = ConstructedLines.Route(card, row.CanonicalRow ?? row) == "generated definition";
+                if (!generated && difference is null && Text(text)) return;
+                if (!generated && difference is null && Open().Any(t => t.Program is null))
                     Replay(untypedOnly: true);
                 else Report($"{difference ?? "no installed trigger is this one"}; expected {frame}");
             }
 
             void Untyped()
             {
+                claimLine?.Invoke(line.Number);
                 var text = TextOf(row, line);
                 if (text is { } printed) typedLines.Add(printed);
                 if (!Text(text)) Replay(untypedOnly: false);
@@ -214,7 +212,7 @@ internal static class ConstructedTriggers
                         if (!frames.Any(f => f.Effect is EffectDef.Backup backup && backup.Count == value))
                             Report($"no typed Backup trigger for value {value}");
                     }
-                    else if (Markers.Contains(name)) Marker(name, value);
+                    else if (ConstructedKeywordMarkers.IsPlain(name)) Marker(name, value);
                     else if (name == "Morph")
                     {
                         Marker(name, value);
@@ -248,10 +246,8 @@ internal static class ConstructedTriggers
 
             void Marker(string name, int? value)
             {
-                var marker = abilities.OfType<KeywordAbility>().FirstOrDefault(k => !consumed.Contains(k)
-                    && string.Equals(k.Keyword, name, StringComparison.OrdinalIgnoreCase)
-                    && ReferenceEquals(k.Source, card) && ReferenceEquals(k.Controller, card.Owner) && k.Arg == value
-                    && FaceOfAbility(card, k) == side && card.PrintedSectionGate(k) == Gate(line.Section));
+                claimLine?.Invoke(line.Number);
+                var marker = ConstructedKeywordMarkers.Find(abilities, consumed, card, side, Gate(line.Section), name, value);
                 if (marker is null) Report($"no installed {name} occurrence{(value is null ? "" : $" for value {value}")}");
                 else
                 {
@@ -262,6 +258,7 @@ internal static class ConstructedTriggers
 
             void KeywordTrigger(string name, int? value)
             {
+                claimLine?.Invoke(line.Number);
                 string? difference = null;
                 foreach (var live in Open().Where(t => t.Program is TriggerProgram.KeywordProgram program
                     && string.Equals(program.Keyword, name, StringComparison.OrdinalIgnoreCase)
@@ -279,6 +276,7 @@ internal static class ConstructedTriggers
 
             void Cycling(CyclingDef definition)
             {
+                claimLine?.Invoke(line.Number);
                 checkedCycling = true;
                 string? difference = null;
                 foreach (var live in abilities.OfType<ActivatedAbility>().Where(a => !consumed.Contains(a)
@@ -295,12 +293,14 @@ internal static class ConstructedTriggers
 
             void Characteristic()
             {
+                claimLine?.Invoke(line.Number);
                 if (!Changeling.IsEveryCreatureType(card)) Report("the card is not every creature type");
                 else Count(found.Compared, "changeling types");
             }
 
             void Equip(EquipDef definition)
             {
+                claimLine?.Invoke(line.Number);
                 string? difference = null;
                 var matched = false;
                 foreach (var live in abilities.OfType<EquipActivatedAbility>().Where(a => !consumed.Contains(a)

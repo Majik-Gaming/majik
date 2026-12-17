@@ -689,7 +689,8 @@ public static class EventPayloadBuilder
         }
 
         if (x.EnteredFaceDown is { } entered
-            && (card is not Card current || current.FaceDownId != entered.Id
+            && (card.Zone != x.ToZone || !EntersFaceDown(x)
+                || card is not Card current || current.FaceDownId != entered.Id
                 || viewer is not null && StateSnapshotter.MayLookAt(card, viewer) != entered.Lookers.Contains(viewer)))
         {
             return SerializeCard(new CardMovedPayload(x.FromZone.ToString(), x.ToZone.ToString(), ownerId,

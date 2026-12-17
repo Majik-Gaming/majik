@@ -1,0 +1,4 @@
+card	line	proved by	text
+Wild Ox	hash	b5588b2c14ed11a1	
+Wild Ox	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G} Creature — Ox 3/3
+Wild Ox	1	family:landwalk(swampwalk)	Swampwalk

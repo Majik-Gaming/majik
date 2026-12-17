@@ -1,0 +1,4 @@
+card	line	proved by	text
+Shanodin Dryads	hash	34a5810f32d4f6f6	
+Shanodin Dryads	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G} Creature — Nymph Dryad 1/1
+Shanodin Dryads	1	family:landwalk(forestwalk)	Forestwalk

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Pygmy Allosaurus	hash	41c267acc9b6f485	
+Pygmy Allosaurus	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Creature — Dinosaur 2/2
+Pygmy Allosaurus	1	family:landwalk(swampwalk)	Swampwalk

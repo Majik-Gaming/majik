@@ -1,0 +1,4 @@
+card	line	proved by	text
+Lost Soul	hash	403920f1bd882021	
+Lost Soul	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B}{B} Creature — Spirit Minion 2/1
+Lost Soul	1	family:landwalk(swampwalk)	Swampwalk

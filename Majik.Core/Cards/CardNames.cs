@@ -56,7 +56,7 @@ public static class CardNames
     internal static ObjectNames Printed(ICard card, SelectedFaces? selected = null)
     {
         if (card is not Card concrete) return new(card.Name);
-        if (concrete is Permanent { IsFaceDown: true } || concrete.IsExiledFaceDown) return default;
+        if (concrete is Permanent { IsFaceDown: true } || concrete.IsExiledFaceDown || concrete.HasFaceDownCastFace) return default;
         if ((selected?.ActiveNames ?? SelectedFaces.PhysicalNames(concrete)) is { } names) return names;
         if (concrete.CastFace is not { Selection: not FaceSelection.Both }
             && (concrete.SplitSpec ?? (concrete.PrintedDefinition is null ? Game.SplitCards.For(concrete) : null)) is { } split)

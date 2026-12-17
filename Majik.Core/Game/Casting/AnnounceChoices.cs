@@ -57,7 +57,8 @@ internal sealed class AnnounceChoices : ICastStage, IAnnouncesProposal
         }
 
         // CR 702.174 — a promised gift can change the targets, so it comes first.
-        var giftRecipient = await PromptForGiftRecipientAsync(card, caster, ctx, agent, ct);
+        var giftRecipient = alternative is FaceDownCastCost ? null
+            : await PromptForGiftRecipientAsync(card, caster, ctx, agent, ct);
 
         // CR 700.2 — modes. CR 702.120a — escalate costs for each mode beyond the first.
         var modes = await PromptForModesAsync(definition, card, caster, ctx, agent, ct);

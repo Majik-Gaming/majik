@@ -1,0 +1,6 @@
+card	line	proved by	text
+Jagged Barrens	hash	ef3346e61e7c1d18	
+Jagged Barrens	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Land — Desert
+Jagged Barrens	1	family:enters-tapped(this)	This land enters tapped.
+Jagged Barrens	2	family:enters-damage-target-opponent(1)	When this land enters, it deals 1 damage to target opponent.
+Jagged Barrens	3	family:tap-for-mana(B or R)	{T}: Add {B} or {R}.

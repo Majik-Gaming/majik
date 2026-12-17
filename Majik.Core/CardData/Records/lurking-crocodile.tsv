@@ -1,0 +1,5 @@
+card	line	proved by	text
+Lurking Crocodile	hash	1e579f8c83c021aa	
+Lurking Crocodile	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Creature — Crocodile 2/2
+Lurking Crocodile	1	family:bloodthirst(1)	Bloodthirst 1
+Lurking Crocodile	2	family:landwalk(islandwalk)	Islandwalk

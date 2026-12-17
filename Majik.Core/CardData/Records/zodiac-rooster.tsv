@@ -1,0 +1,4 @@
+card	line	proved by	text
+Zodiac Rooster	hash	cda7de962a834539	
+Zodiac Rooster	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Creature — Bird 2/1
+Zodiac Rooster	1	family:landwalk(plainswalk)	Plainswalk

@@ -69,7 +69,8 @@ public static partial class BotDecisionCodec
             cs.HoldPriority,
             cs.AlternativeCost is IFaceCastCost ? null : EncodeAltCost(cs.AlternativeCost),
             EncodeAdditionalCosts(cs.AdditionalCosts),
-            FaceSelectionOf(cs)),
+            FaceSelectionOf(cs),
+            (cs.AlternativeCost as FaceDownCastCost)?.OptionId),
 
         PriorityAction.UnlockDoor door => new UnlockDoorPayload(door.Room.InstanceId, door.DoorOrdinal),
 
@@ -163,6 +164,10 @@ public static partial class BotDecisionCodec
                 .Single(a => a.Room.InstanceId == door.PermanentId && a.DoorOrdinal == door.DoorOrdinal),
             TurnFaceUpPayload turnUp => OfferedPriorityActions.For(ctx).OfType<PriorityAction.TurnFaceUp>()
                 .Single(a => a.Permanent.InstanceId == turnUp.PermanentId && (turnUp.Cost is null || a.Cost == turnUp.Cost)),
+            CastSpellPayload { FaceDownCastOptionId: { } option } cs => OfferedPriorityActions.For(ctx)
+                .OfType<PriorityAction.CastSpell>().Single(c => c.Card.InstanceId == cs.CardId
+                    && c.AlternativeCost is FaceDownCastCost morph && morph.OptionId == option)
+                with { HoldPriority = cs.HoldPriority, Targets = DecodeRefs(cs.Targets, ctx) },
             CastSpellPayload { FaceSelection: { } face } cs => OfferedPriorityActions.For(ctx)
                 .OfType<PriorityAction.CastSpell>().Single(c => c.Card.InstanceId == cs.CardId
                     && FaceSelectionOf(c) == face) with { HoldPriority = cs.HoldPriority, Targets = DecodeRefs(cs.Targets, ctx) },
@@ -375,6 +380,7 @@ public static partial class BotDecisionCodec
     private static int? FaceSelectionOf(PriorityAction.CastSpell cast) => cast switch
     {
         { MdfcBackFace: { } back } => back ? 1 : 0,
+        { AlternativeCost: FaceDownCastCost } => null,
         { AlternativeCost: IFaceCastCost face } => face.Face(cast.Card)?.Selection switch
         {
             Definitions.FaceSelection.Both => 2, Definitions.FaceSelection.Back => 1, _ => 0,

@@ -588,6 +588,10 @@ public class TriggerManager
         SyncCardRegistration(card);
     }
 
+    /// <summary>Stop tracking a card that has left the game. Its abilities
+    /// that already triggered are independent of it (CR 113.7a, 603.3a).
+    /// <see cref="PlayerLeft"/> removes the departing controller's firings.
+    /// </summary>
     public void UnbindCard(ICard card)
     {
         if (card == null)
@@ -598,7 +602,7 @@ public class TriggerManager
         _boundCards.Remove(card);
         foreach (var ability in OfEveryFace(card))
         {
-            UnregisterTriggeredAbility(ability);
+            RetireTriggeredAbility(ability);
         }
     }
 

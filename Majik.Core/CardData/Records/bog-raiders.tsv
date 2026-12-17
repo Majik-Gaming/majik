@@ -1,0 +1,4 @@
+card	line	proved by	text
+Bog Raiders	hash	42ca9ae40b94c248	
+Bog Raiders	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Creature — Zombie 2/2
+Bog Raiders	1	family:landwalk(swampwalk)	Swampwalk

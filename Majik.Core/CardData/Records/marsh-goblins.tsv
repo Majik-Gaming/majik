@@ -1,0 +1,4 @@
+card	line	proved by	text
+Marsh Goblins	hash	53854b22e7d8930b	
+Marsh Goblins	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{B}{R} Creature — Goblin 1/1
+Marsh Goblins	1	family:landwalk(swampwalk)	Swampwalk

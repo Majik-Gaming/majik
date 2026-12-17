@@ -1,0 +1,4 @@
+card	line	proved by	text
+Willow Dryad	hash	589dea7513f0cc3a	
+Willow Dryad	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G} Creature — Dryad 1/1
+Willow Dryad	1	family:landwalk(forestwalk)	Forestwalk

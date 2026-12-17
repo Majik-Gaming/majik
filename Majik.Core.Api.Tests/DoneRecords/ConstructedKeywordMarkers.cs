@@ -1,0 +1,25 @@
+using Majik.Core.Abilities;
+using Majik.Core.Cards;
+using Majik.Core.Zones;
+
+namespace Majik.Core.Api.Tests.DoneRecords;
+
+/// <summary>Compares each printed keyword occurrence to its own constructed marker (CR 113.2c, 702).</summary>
+internal static class ConstructedKeywordMarkers
+{
+    private static readonly HashSet<string> Plain = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "Flying", "First strike", "Double strike", "Deathtouch", "Haste", "Hexproof", "Indestructible", "Lifelink",
+        "Menace", "Reach", "Trample", "Vigilance", "Defender", "Flash", "Infect", "Wither", "Toxic", "Unleash",
+    };
+
+    // CR 702.14: a concrete landwalk marker is itself the installed static restriction.
+    internal static bool IsPlain(string keyword) => Plain.Contains(keyword) || Landwalk.Find(keyword) is not null;
+
+    internal static KeywordAbility? Find(IEnumerable<IAbility> abilities, ICollection<IAbility> consumed, Card card,
+        int side, SectionGate? gate, string keyword, int? value) =>
+        abilities.OfType<KeywordAbility>().FirstOrDefault(marker => !consumed.Contains(marker)
+            && string.Equals(marker.Keyword, keyword, StringComparison.OrdinalIgnoreCase)
+            && ReferenceEquals(marker.Source, card) && ReferenceEquals(marker.Controller, card.Owner) && marker.Arg == value
+            && ConstructedTriggers.FaceOfAbility(card, marker) == side && card.PrintedSectionGate(marker) == gate);
+}

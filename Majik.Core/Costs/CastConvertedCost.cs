@@ -29,6 +29,7 @@ internal sealed record CastConvertedCost(CardDefinition Print, ManaCost Alternat
     public string FaceName => Print.Faces[1].Printed.Name;
     public bool IsSorcerySpeed => true;
     public bool WithoutPayingManaCost => false;
+    public bool UsesFaceManaCost => false;
     public bool CanCastFor(ICard card, Player caster) => Equals(Of(card));
     public SpellFace Face(ICard card) => new SelectedFaces(Print, FaceSelection.Back).AsSpellFace();
     public SpellDefinition Definition(ICard card, Player caster, GameContext ctx) => SpellDefinition.Vanilla(static _ => []);
