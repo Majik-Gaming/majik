@@ -1,0 +1,4 @@
+card	line	proved by	text
+Qilin's Blessing	hash	1d0230b68260e9a8	
+Qilin's Blessing	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W} Instant
+Qilin's Blessing	1	family:target-creature-gets(+2/+2)	Target creature gets +2/+2 until end of turn.

@@ -34,6 +34,12 @@ The same guard runs `DoneRecords/ConstructedTriggers.cs` on each complete card. 
 
 A game that cannot tell two of a card's triggers apart is too weak: give each line a game that asserts only its own outcome.
 
+#### Adding a constructed-line comparison (#6506)
+
+Add one class in its own file under `Majik.Core.Api.Tests/DoneRecords/` implementing `IConstructedLineComparison`. Give it a public parameterless constructor. `ConstructedLineGuardTests` discovers it and passes the printed row, its records, and the built card and seat during the existing library visit. Use `build.Claim(line.Number)` for each line the comparison checks, including lines it submits for replay. Report diagnostics and counts through `ConstructedLineReport`. The guard requires each comparison to claim at least one line and gives each printed occurrence one owner. A comparison can check several parts of its own line.
+
+The comparisons run by ascending `Order`, with ties sorted by fully qualified type name using ordinal comparison. The existing activation, tapped-entry and trigger comparisons run in that order, followed by the default order for new comparisons. Use `build.Consumed` to share the installed abilities each comparison uses up. For a line that an existing comparison already owns, extend that comparison or move the whole line's check together.
+
 ### Whole-line family proofs (L10, #5380)
 
 1. Define a public concrete `WholeLineFamily` with a public parameterless constructor. In its source file declare the rules, issue, and any partitions and exclusions. It reads and renders the full printed line. The reader defaults to `ProofForm.PerCardGames`.

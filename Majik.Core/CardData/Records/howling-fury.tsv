@@ -1,0 +1,4 @@
+card	line	proved by	text
+Howling Fury	hash	e0b63f731ca72692	
+Howling Fury	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Sorcery
+Howling Fury	1	family:target-creature-gets(+4/+0)	Target creature gets +4/+0 until end of turn.

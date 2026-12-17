@@ -1,0 +1,5 @@
+card	line	proved by	text
+Arcum's Astrolabe	hash	5bd0ec058e1bd8eb	
+Arcum's Astrolabe	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{S} Snow Artifact
+Arcum's Astrolabe	1	family:enters-draw(1)	When this artifact enters, draw a card.
+Arcum's Astrolabe	2	family:pay-and-tap-for-mana(1;any color)	{1}, {T}: Add one mana of any color.

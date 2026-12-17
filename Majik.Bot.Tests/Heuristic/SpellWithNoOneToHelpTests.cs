@@ -170,11 +170,12 @@ public sealed class SpellWithNoOneToHelpTests
     }
 
     [Theory]
-    [InlineData("Glorious Charge", false)]
-    [InlineData("Glorious Charge", true)]
-    [InlineData("Giant Growth", false)]
-    [InlineData("Giant Growth", true)]
-    public void AnEmblemsCastTriggerLeavesAnEmptyBoostEligible(string name, bool emblem)
+    [InlineData("Glorious Charge", false, true)]
+    [InlineData("Glorious Charge", true, false)]
+    [InlineData("Giant Growth", false, true)]
+    [InlineData("Giant Growth", true, true)]
+    public void AnEmblemsCastTriggerCanJustifyAnEmptyBoostButNotARequiredOpposingTarget(
+        string name, bool emblem, bool held)
     {
         using var game = Table("Plains");
         game.Place(game.Bob, "Hill Giant");
@@ -186,7 +187,7 @@ public sealed class SpellWithNoOneToHelpTests
             game.Alice.AddEmblem(new Emblem(game.Alice, "test emblem", [trigger]));
         }
 
-        EmptySpellRule.DoesNothing(game.Context(game.Alice), game.Alice, spell, free: false).Should().Be(!emblem);
+        EmptySpellRule.DoesNothing(game.Context(game.Alice), game.Alice, spell, free: false).Should().Be(held);
     }
 
     [Fact]

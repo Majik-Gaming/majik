@@ -1,0 +1,4 @@
+card	line	proved by	text
+Hamato Ninpō	hash	79af17a553b43bed	
+Hamato Ninpō	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Instant
+Hamato Ninpō	1	family:targeted-damage(spell;4;attacking-or-blocking-creature)	Hamato Ninpō deals 4 damage to target attacking or blocking creature.

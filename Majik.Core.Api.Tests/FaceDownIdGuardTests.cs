@@ -169,6 +169,33 @@ public class FaceDownIdGuardTests
     }
 
     [Theory]
+    [InlineData(ZoneType.Stack)]
+    [InlineData(ZoneType.Battlefield)]
+    public void AHiddenMorphCard_GivesAwayNeitherAbilityCountNorPrice(ZoneType zone)
+    {
+        using var scope = _game.Game.EnterScope();
+        var card = (Permanent)_game.Place(Alice, "Willbender", ZoneType.Hand);
+        card.Abilities.OfType<FaceDownCastAbility>().Should().ContainSingle();
+        card.MarkFaceDown();
+        _game.Services.Zones.MoveCard(card, ZoneType.Hand, ZoneType.Stack, Alice);
+        var spell = new Spell(card, Alice);
+        if (zone == ZoneType.Stack) _game.Services.Stack.Push(spell);
+        else _game.Services.Zones.MoveCard(card, ZoneType.Stack, ZoneType.Battlefield, Alice);
+
+        foreach (var viewer in new[] { Bob, Carol, _game.Game.Spectator! })
+        {
+            var state = StateSnapshotter.Snapshot(Guid.NewGuid(), 1, null, Alice,
+                new[] { Alice, Bob, Carol }, _game.Services.Stack, viewer);
+            var hidden = zone == ZoneType.Stack ? state.Stack.Single().Card!
+                : state.Players.Single(p => p.Id == Alice.Id).Battlefield.Cards.Single();
+            hidden.IsFaceDown.Should().BeTrue();
+            hidden.FaceDownCard.Should().BeNull();
+            hidden.Abilities.Should().BeEmpty("even the number of static abilities is private (CR 708.5)");
+            JsonSerializer.Serialize(hidden).Should().NotContain("Willbender").And.NotContain("Morph").And.NotContain("{1}{U}");
+        }
+    }
+
+    [Theory]
     [MemberData(nameof(Kinds))]
     public void NoOpponentsView_CarriesTheCardBehindAFaceDownObject(string kind)
     {

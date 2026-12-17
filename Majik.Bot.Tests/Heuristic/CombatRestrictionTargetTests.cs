@@ -1,6 +1,10 @@
 using Majik.Core.Abilities;
+using Majik.Bot.Heuristic;
+using Majik.Core.CardText;
 using Majik.Core.Cards;
+using Majik.Core.Definitions;
 using Majik.Core.Effects;
+using Majik.Core.Players.Agents;
 using Majik.TestSupport;
 using Xunit;
 
@@ -8,6 +12,21 @@ namespace Majik.Bot.Tests.Heuristic;
 
 public sealed class CombatRestrictionTargetTests
 {
+    [Fact]
+    public void FixedDamageToACombatCreatureIsJudgedFromTheDefinedSpell()
+    {
+        using var game = new TestGame();
+        const string name = "Fixture with no Oracle entry";
+        var family = new TargetedDamageFamily();
+        var spell = family.DefineSpell(new LineReading(family.Name, "spell;4;attacking-or-blocking-creature", name))!;
+        var definition = CardDefinition.Instant(name, "{W}");
+        definition.WithSpell(spell);
+        var card = DefinitionBuild.Build(definition.Build(), game.Alice);
+        var request = TargetRequest.For(spell.Targets[0]);
+
+        Assert.Equal(new TargetEffect(TargetPolarity.Harmful, Damage: 4), TargetEffect.OfSpell(card, request, 0, 1));
+    }
+
     // CR 602.2b. Both players have legal targets. Let the desktop bot answer
     // the real target prompt, then inspect the effect of the chosen activation.
     [Theory]

@@ -31,7 +31,7 @@ internal static class ConstructedEntryReplacements
     /// <param name="unconditional">Whether the unconditional line is compared too: the card is a generated
     /// definition.</param>
     internal static (List<string> Problems, int Compared) Check(CardEntity row, Card card,
-        IEnumerable<IReplacementEffect<ZoneMoveIntent>> installed, bool unconditional)
+        IEnumerable<IReplacementEffect<ZoneMoveIntent>> installed, bool unconditional, Action<int>? claimLine = null)
     {
         var problems = new List<string>();
         var compared = 0;
@@ -43,6 +43,7 @@ internal static class ConstructedEntryReplacements
             if (!conditional && !(unconditional && Tapped.Read(row, line.RecordText) is not null)) continue;
 
             compared++;
+            claimLine?.Invoke(line.Number);
             var face = ConstructedLines.FaceOf(row, line.Face);
             bool Matches(IReplacementEffect<ZoneMoveIntent> live)
             {

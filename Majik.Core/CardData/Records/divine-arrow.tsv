@@ -1,0 +1,4 @@
+card	line	proved by	text
+Divine Arrow	hash	1618bbd328b27122	
+Divine Arrow	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Instant
+Divine Arrow	1	family:targeted-damage(spell;4;attacking-or-blocking-creature)	Divine Arrow deals 4 damage to target attacking or blocking creature.

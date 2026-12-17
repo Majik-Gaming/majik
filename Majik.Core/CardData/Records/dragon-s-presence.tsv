@@ -1,0 +1,4 @@
+card	line	proved by	text
+Dragon's Presence	hash	582a78ff7b9081a3	
+Dragon's Presence	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Instant
+Dragon's Presence	1	family:targeted-damage(spell;5;attacking-or-blocking-creature)	Dragon's Presence deals 5 damage to target attacking or blocking creature.
