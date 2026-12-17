@@ -1,0 +1,5 @@
+card	line	proved by	text
+Sightless Ghoul	hash	50ec3afaeb3f4ad6	
+Sightless Ghoul	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B} Creature — Zombie Soldier 2/2
+Sightless Ghoul	1	family:blocking-restriction(cant-block)	This creature can't block.
+Sightless Ghoul	2	family:undying(this)	Undying

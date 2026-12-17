@@ -73,7 +73,6 @@ internal sealed class EarlierDepartures : DepartureCase.Named
         new("Fear of Lost Teeth", DepartureFirings.Dies),
         new("Festering Mummy", DepartureFirings.Dies),
         new("Flagstones of Trokair", DepartureFirings.Dies),
-        new("Geralf's Messenger", DepartureFirings.Dies),
         new("Glen Elendra Archmage", DepartureFirings.Dies),
         new("Goldvein Hydra", DepartureFirings.Dies),
         new("Hangarback Walker", DepartureFirings.Dies),
@@ -106,7 +105,6 @@ internal sealed class EarlierDepartures : DepartureCase.Named
         new("Solemn Simulacrum", DepartureFirings.Dies),
         new("Star Pupil", DepartureFirings.Dies),
         new("Stitcher's Supplier", DepartureFirings.Dies),
-        new("Strangleroot Geist", DepartureFirings.Dies),
         new("Terrarion", DepartureFirings.Dies),
         new("Unstoppable Slasher", DepartureFirings.Dies),
         new("Vengeful Bloodwitch", DepartureFirings.Dies),
@@ -116,7 +114,6 @@ internal sealed class EarlierDepartures : DepartureCase.Named
         new("Wary Watchdog", DepartureFirings.Dies),
         new("Wurmcoil Engine", DepartureFirings.Dies),
         new("Yavimaya Elder", DepartureFirings.Dies),
-        new("Young Wolf", DepartureFirings.Dies),
         new("Zulaport Cutthroat", DepartureFirings.Dies),
     ];
 }

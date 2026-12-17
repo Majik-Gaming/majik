@@ -1,0 +1,5 @@
+card	line	proved by	text
+Ovalchase Dragster	hash	9d9165323bd6c601	
+Ovalchase Dragster	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4} Artifact — Vehicle 6/1
+Ovalchase Dragster	1	family:combat-keyword(trample;haste)	Trample, haste
+Ovalchase Dragster	2	family:crew(1)	Crew 1
