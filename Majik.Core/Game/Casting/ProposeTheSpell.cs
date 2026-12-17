@@ -43,9 +43,6 @@ internal sealed class ProposeTheSpell : ICastStage
         var checkpoint = CastCheckpoint.Of(card);
         var triggers = caster.Game?.Services.Triggers;
         IReadOnlyList<ITriggeredAbility> fired = Array.Empty<ITriggeredAbility>();
-        // Registered before the move, so the move's CardMovedEvent can name the
-        // stack entry the card becomes.
-        context.Stack.BeginCast(card, caster, context.NextId(), proposal.Alternative);
         context.Journal.Record(() =>
         {
             context.Stack.EndCast(card);
@@ -56,6 +53,15 @@ internal sealed class ProposeTheSpell : ICastStage
             triggers?.Withdraw(triggers.QueuedSince(before));
             triggers?.Withdraw(fired);
         });
+
+        // CR 702.37c, 708.3. Record the rollback first, then conceal the
+        // permanent before a stack entry or zone move can be observed.
+        if (proposal.Alternative is FaceDownCastCost && card is Permanent permanent)
+        {
+            permanent.SetCastFace(SpellFace.FaceDown);
+            permanent.MarkFaceDown();
+        }
+        context.Stack.BeginCast(card, caster, context.NextId(), proposal.Alternative);
         if (from == ZoneType.Hand)
         {
             var queued = triggers?.PendingCount ?? 0;
@@ -79,6 +85,11 @@ internal sealed class ProposeTheSpell : ICastStage
     private static string? WhyCantBegin(CastProposal proposal, GameContext ctx, bool stackIsEmpty)
     {
         var (card, caster, alternativeCost) = (proposal.Card, proposal.Caster, proposal.Alternative);
+        if (alternativeCost is FaceDownCastCost faceDown && !faceDown.CanCastFor(card, caster))
+            return "This card has no face-down cast of that kind (CR 702.37).";
+
+        using var hiddenFace = alternativeCost is FaceDownCastCost && card is Card concrete
+            ? concrete.ReadAsFace(SpellFace.FaceDown) : null;
         // CR 305.9 — a land is played, never cast, whatever else it is and
         // whatever cost a permission names; casting one would pass by the land
         // play (#4867).
@@ -102,7 +113,7 @@ internal sealed class ProposeTheSpell : ICastStage
 
         // Alternative cost legality check (CR 118.9 — zone restriction etc.).
         // An effect casts the card from where it found it (CR 608.2g).
-        if (alternativeCost != null && !(proposal.WhileResolving
+        if (alternativeCost is not (null or FaceDownCastCost) && !(proposal.WhileResolving
                 ? alternativeCost.ConditionsHold(card, caster)
                 : alternativeCost.CanCastFor(card, caster)))
         {

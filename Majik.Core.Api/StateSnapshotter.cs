@@ -255,7 +255,7 @@ public static class StateSnapshotter
     {
         if (card is null) return "";
         if (IsFaceDownTo(card, viewer)) return IsExiledFaceDown(card) ? FaceDownExileName : FaceDownName;
-        return IsFaceDown(card) ? RepresentedCard(card).Name : card.Name;
+        return IsFaceDown(card) ? new SeatCardFace(RepresentedCard(card)).Name : card.Name;
     }
 
     /// <summary>Snapshot of <paramref name="card"/> as <paramref name="viewer"/>
@@ -298,7 +298,7 @@ public static class StateSnapshotter
         // CR 406.3 — same shape as a face-down permanent (CR 708.2): the object
         // has no characteristics; IsFaceDown; the real card (name + FaceDownCard)
         // only for a player the exiling effect lets look at it.
-        if (card is Card { IsExiledFaceDown: true } exiledFaceDown)
+        if (card is Card { IsExiledFaceDown: true, HasFaceDownCastFace: false } exiledFaceDown)
         {
             var looks = MayLookAt(exiledFaceDown, viewer);
             return new CardSnapshotDto(
@@ -388,7 +388,7 @@ public static class StateSnapshotter
         var face = shape?.Printed.FirstOrDefault();
         // Rule 708.6. This authorized inspection reads the underlying print of a legacy card.
         var types = face?.Types.AsEnumerable() ?? card.TypesForPrintInspection;
-        return new CardSnapshotDto(card.InstanceId, face?.Name ?? card.PrintedName, face?.ManaCost ?? card.ManaCost,
+        return new CardSnapshotDto(card.InstanceId, face?.Name ?? card.PrintedName, face?.ManaCost ?? card.ManaCostForPrintInspection,
             types.Select(t => t.ToString()).ToArray(),
             face?.Power ?? card.PrintedPowerToughness?.Power, face?.Toughness ?? card.PrintedPowerToughness?.Toughness,
             false, false, [], PrintedFaces: shape is null ? null : Print(shape.Definition),
@@ -484,6 +484,7 @@ public static class StateSnapshotter
             Colors: layered?.Colors.OrderBy(c => System.Array.IndexOf(ColorOrder, c)).Select(c => c.ToString()).ToArray() ?? [],
             Supertypes: layered?.Supertypes.Select(t => t.ToString()).ToArray() ?? [],
             Subtypes: layered?.Subtypes.Select(t => t.ToString()).ToArray() ?? [],
+            ManaValue: onBattlefield ? perm.GetEffectiveManaValue() : 0,
             FaceDownCard: looks ? ReferenceEquals(represented, perm)
                 ? ConcealedPrint(perm) : SnapshotCard(represented, includeImprints: false, viewer: null) : null);
     }
@@ -905,7 +906,9 @@ public static class StateSnapshotter
     private static StackObjectDto SnapshotBeingCast(Majik.Core.Stack.CastInProgress cast, Player? viewer,
         IReadOnlyDictionary<IStackObject, List<Guid>>? entryIds)
     {
-        var card = IsHiddenFrom(cast.Card, viewer) ? null : SnapshotCard(cast.Card, includeImprints: false, viewer);
+        var card = !IsFaceDown(cast.Card) && IsHiddenFrom(cast.Card, viewer)
+            ? null
+            : SnapshotCard(cast.Card, includeImprints: false, viewer) with { Zone = ZoneType.Stack.ToString() };
         if (card is { IsFaceDown: false } && cast.AnnouncedManaValue is int value)
             card = card with { ManaValue = value };
         return new(Id: cast.Id,
@@ -976,7 +979,7 @@ public static class StateSnapshotter
     // hand from everyone but its owner; a null viewer is the all-revealed view.
     internal static bool IsHiddenFrom(ICard card, Player? viewer)
     {
-        if (viewer is null) return false;
+        if (viewer is null || IsFaceDown(card)) return false;
         return card.Zone switch
         {
             ZoneType.Library => true,

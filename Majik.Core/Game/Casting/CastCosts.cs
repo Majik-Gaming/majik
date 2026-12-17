@@ -36,6 +36,8 @@ internal static class CastCosts
         CastProposal proposal, GameContext game, out IReadOnlyList<IAdditionalCost> announced)
     {
         announced = proposal.Offered;
+        if (proposal.Alternative is FaceDownCastCost && proposal.Offered.Count != 0)
+            return "A face-down spell has no printed additional costs to announce (CR 708.2).";
         if (!proposal.WithPriority && !proposal.WhileResolving) return null;
         var (card, caster, alternative) = (proposal.Card, proposal.Caster, proposal.Alternative);
 
@@ -167,6 +169,8 @@ internal static class CastCosts
             // CR 715.3 — its own adventure.
             AdventureAlternativeCost adventure => !adventure.WithoutPayingManaCost && IsAdventureOf(adventure, card),
             CastConvertedCost converted => converted.CanCastFor(card, caster),
+            // The keyword was checked before proposal, while the card could still have it.
+            FaceDownCastCost => true,
             // CR 702.74a
             EvokeAlternativeCost evoke => PrintedCastCosts.Evokes(card, caster).Any(own =>
                 own.AlternativeManaCost.Equals(evoke.AlternativeManaCost)

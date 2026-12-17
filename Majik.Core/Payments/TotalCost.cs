@@ -125,7 +125,9 @@ public sealed record TotalCost
             PaidAnotherWay = parts,
             ManaToPay = TotalCostPayments.Remaining(mana, parts),
             Additional = (additional ?? []).ToImmutableArray(),
-            Alternative = alternative,
+            // Morph sets the mana price. Payment still applies the zone grant's
+            // riders, such as paying life or using its once-per-turn permission.
+            Alternative = alternative is FaceDownCastCost morph ? morph.Grant?.Cost : alternative,
             Spend = CastSpend.For(card, caster, alternative, additional, chosenX: x),
             SpendAsAnyColor = spendAsAnyColor,
             Spell = card,

@@ -41,4 +41,7 @@ public interface IFaceCastCost : IAlternativeCost
     /// <summary>An effect casts the face without paying its mana cost
     /// (CR 118.9a): the total starts from nothing, not the face's cost.</summary>
     bool WithoutPayingManaCost { get; }
+
+    /// <summary>Whether this way pays the face's mana cost (CR 118.9).</summary>
+    bool UsesFaceManaCost => !WithoutPayingManaCost;
 }

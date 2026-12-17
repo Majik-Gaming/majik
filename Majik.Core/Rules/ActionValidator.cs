@@ -102,8 +102,8 @@ public class ActionValidator
     /// mana value N or less") judges it with the X announced.</summary>
     private static ValidationResult? CheckPermissionGate(
         ICard card, Player? player, IAlternativeCost? alternative, int announcedX) =>
-        player is not null && alternative is GraveyardCastAlternativeCost graveyard
-            && !graveyard.AllowsAnnouncement(card, player, announcedX)
+        player is not null && (alternative is FaceDownCastCost morph ? morph.Grant?.Cost : alternative)
+            is GraveyardCastAlternativeCost graveyard && !graveyard.AllowsAnnouncement(card, player, announcedX)
             ? ValidationResult.Invalid(
                 $"Cannot cast {card.Name}: its graveyard permission does not allow this spell (CR 601.2e).",
                 new RuleViolation("601.2e", "the permission does not allow the proposed spell"))
@@ -190,7 +190,7 @@ public class ActionValidator
     private static ValidationResult? CheckCastZoneGates(CastSpellAction action)
     {
         // CR 601.2a / 117.6 — card-baked restricted zones (Hogaak).
-        if (action.Card is Card concreteCard
+        if (action.Card is Card { HasFaceDownCastFace: false } concreteCard
             && action.FromZone.HasValue
             && concreteCard.RestrictedCastZones.Contains(action.FromZone.Value))
         {

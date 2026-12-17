@@ -18,7 +18,10 @@ public sealed record SpellFace(
     Majik.Core.Definitions.FaceSelection Selection = Majik.Core.Definitions.FaceSelection.Front)
 {
     /// <summary>The mana cost in brace form ("{1}{U}"), as <see cref="Card.ManaCost"/> reports it.</summary>
-    public string ManaCostText { get; } = ManaCost.ToBraceString();
+    public string ManaCostText { get; private init; } = ManaCost.ToBraceString();
+
+    internal static SpellFace FaceDown { get; } =
+        Spell("", ValueObjects.ManaCost.Zero, CardType.Creature) with { ManaCostText = "" };
 
     /// <summary>An instant or sorcery face with no subtypes.</summary>
     public static SpellFace Spell(string name, ValueObjects.ManaCost cost, CardType type) =>

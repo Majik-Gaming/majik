@@ -27,7 +27,7 @@ internal sealed record CastOption(
     IReadOnlyList<IAdditionalCost>? Additional,
     bool? BackFace = null)
 {
-    internal FaceSelection? SelectedFace => BackFace switch
+    internal FaceSelection? SelectedFace => Alternative is FaceDownCastCost ? null : BackFace switch
     {
         true => FaceSelection.Back,
         false => FaceSelection.Front,
@@ -45,6 +45,7 @@ internal sealed record CastOption(
 internal static class CastOptions
 {
     public const string NormalKind = "Normal";
+    public const string MorphKind = "Morph";
     public const string FlashbackKind = "Flashback";
     public const string PitchKind = "Pitch";
     /// <summary>CR 118.9 — cast for the card's printed "You may [cost] rather
@@ -116,8 +117,6 @@ internal static class CastOptions
     {
         foreach (var card in self.Zones.Hand.GetCards())
         {
-            if (CurrentTypes.HasType(card, CardType.Land)
-                && card is not Card { MdfcState.CanCastEitherFace: true }) continue;
             foreach (var option in FromHand(card, self, ctx))
             {
                 if (WithTotalCost(option, self, ctx) is { } priced) yield return priced;
@@ -193,6 +192,10 @@ internal static class CastOptions
     private static IEnumerable<CastOption> From(PermittedCast permitted, Player self, GameContext ctx)
     {
         var card = permitted.Card;
+        if (FaceDownCastCost.CanUse(permitted) && FaceDownCastCost.Of(card) is { } faceDown)
+        {
+            yield return FaceDown(card, faceDown with { Grant = permitted });
+        }
         if (permitted.Cost is not { } cost)
         {
             // The card's own costs, as from the hand (CR 118.9a), faces included:
@@ -205,7 +208,7 @@ internal static class CastOptions
             var from = permitted.Zone == ZoneType.Command ? "from the command zone" : "from the top of your library";
             foreach (var option in FromHand(card, self, ctx))
             {
-                if (option.Kind is SuspendKind or FuseKind) continue;
+                if (option.Kind is SuspendKind or FuseKind or MorphKind) continue;
                 if (option.Kind is BackFaceKind && card is Card { MdfcState.CastableBackFace.IsLand: true }) continue;
                 yield return option with { Zone = permitted.Zone, Label = $"{option.Label} {from}" };
             }
@@ -263,15 +266,24 @@ internal static class CastOptions
     internal static ManaCost TotalCostOf(CastOption option, Player self, GameContext ctx, int? x = null)
     {
         // A printed "or pay {N}" cost paid with mana is in the total (#4014).
-        var printed = ctx.SpellDefinitions?.Invoke(option.Card, self)?.AdditionalCosts;
+        var printed = option.Alternative is FaceDownCastCost
+            ? null
+            : ctx.SpellDefinitions?.Invoke(option.Card, self)?.AdditionalCosts;
         return CostReduction.TotalCost(option.Card, self, ctx.AllPlayers, option.Alternative,
             PrintedCostMana.With(option.Additional, printed),
             face: option.BackFace == true ? CastFaces.BackFace(option.Card, self) : null,
             xValue: x, activePlayer: ctx.ActivePlayer);
     }
 
+    private static CastOption FaceDown(ICard card, FaceDownCastCost cost) =>
+        new(cost.OptionId, card, cost.Grant?.Zone ?? ZoneType.Hand, MorphKind, cost.AlternativeManaCost,
+            $"Cast {card.Name} face down (Morph)", cost, Additional: null);
+
     private static IEnumerable<CastOption> FromHand(ICard card, Player self, GameContext ctx)
     {
+        if (FaceDownCastCost.Of(card) is { } faceDown) yield return FaceDown(card, faceDown);
+        if (CurrentTypes.HasType(card, CardType.Land)
+            && card is not Card { MdfcState.CanCastEitherFace: true }) yield break;
         var printed = card is Card concrete ? concrete.ManaCostValue : ManaCost.Zero;
 
         // A modal double-faced card offers each face: the front face cast for

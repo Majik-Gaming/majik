@@ -7,7 +7,7 @@ namespace Majik.Core.Abilities;
 /// <summary>
 /// CR 702.37a — the static ability of a face-down keyword on one object, holding the price that turns it face up
 /// (CR 702.37e). A face-down permanent doesn't have it (CR 708.2) and a face-up copy of its card has one of its own
-/// (CR 707.2). Nothing casts or turns up from it yet (#5979, #5980).
+/// (CR 707.2). The cast and turn-up actions read the binding separately.
 /// </summary>
 public sealed class FaceDownCastAbility(ICard source, Player controller, FaceDownCastDef definition) : IStaticAbility
 {

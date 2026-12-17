@@ -316,18 +316,18 @@ public class MissingCastWaysAreRefusedTests
     /// Guard (#4847): a keyword is listed because a player is never offered
     /// it. In a real game, with every card of the pool that prints a listed
     /// keyword in hand and mana for all of it, the ways to cast the game
-    /// builds (before any refusal) hold none for a listed keyword: no option
-    /// of that kind, with that label, alternative cost or additional cost.
-    /// The day a keyword is offered this fails, and the keyword leaves the
-    /// list, which makes every card that prints it playable again.
+    /// builds for a player hold none for a listed keyword: no option of that
+    /// kind, with that label, alternative cost or additional cost. Morph has
+    /// an engine candidate for fixtures (#5979). The offer's refusal must
+    /// still hide it for every card that prints it until #5981.
     /// </summary>
     [Fact]
     public void NoListedKeyword_IsOfferedForAnyCardThatPrintsIt_InARealGame()
     {
         typeof(CastOptions).GetFields().Where(f => f.IsLiteral && f.Name.EndsWith("Kind", StringComparison.Ordinal))
             .Select(f => (string)f.GetRawConstantValue()!)
-            .Where(UnimplementedCards.CastWayKeywords.ContainsKey).Should().BeEmpty(
-                "a keyword with a cast option kind is offered: it leaves CastWayKeywords");
+            .Where(kind => kind != CastOptions.MorphKind && UnimplementedCards.CastWayKeywords.ContainsKey(kind))
+            .Should().BeEmpty("a keyword with a cast option kind is offered: it leaves CastWayKeywords");
 
         using var game = new TestGame();
         var alice = game.Alice;
@@ -340,7 +340,11 @@ public class MissingCastWaysAreRefusedTests
         foreach (var colour in new[] { "W", "U", "B", "R", "G" }) game.AddMana(alice, string.Concat(Enumerable.Repeat(colour, 12)));
         game.SetTurn(alice);
 
-        var options = CastOptions.Candidates(alice, game.Context(alice)).Where(o => inHand.Contains(o.Card.InstanceId)).ToList();
+        var context = game.Context(alice);
+        var dry = new OfferDryRun(context, game.Services.Effects);
+        var options = CastOptions.Candidates(alice, context).Where(o => inHand.Contains(o.Card.InstanceId))
+            .Where(o => o.Kind != CastOptions.MorphKind || dry.WhyNotCast(o.Card, o.Alternative, o.Additional) is null)
+            .ToList();
 
         options.Select(o => o.Card.InstanceId).Distinct().Count().Should().BeGreaterThan(150, "the cards are castable for their mana cost, so the options are built");
         // A pitch option's label names another card, and a card's name may

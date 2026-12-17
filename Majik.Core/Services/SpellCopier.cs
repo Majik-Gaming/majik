@@ -1,10 +1,12 @@
 using Majik.Core.Decisions;
 using Majik.Core.Abilities;
+using Majik.Core.Cards;
 using Majik.Core.Game;
 using Majik.Core.Players;
 using Majik.Core.Spells;
 using Majik.Core.Stack;
 using Majik.Core.Targeting;
+using Spell = Majik.Core.Spells.Spell;
 
 namespace Majik.Core.Services;
 
@@ -26,8 +28,8 @@ namespace Majik.Core.Services;
 ///     (observable via <see cref="Majik.Core.Domain.DomainEvents.StackObjectAddedEvent"/>
 ///     and <see cref="Majik.Core.Stack.Stack.Count"/>);
 ///   - snapshots the original's copiable characteristics — it shares the
-///     original's <see cref="ICard"/> (the card's printed characteristics are
-///     the snapshot, CR 707.2) and copies its choices and targets
+///     original's <see cref="ICard"/> when face up and uses an anonymous
+///     card when face down (CR 707.2). It copies choices and targets
 ///     (CR 707.10), and is controlled by the copying effect's controller;
 ///   - has its OWN effects, built by the original cast's effect pipeline for
 ///     the copy's targets and controller (#4435): new targets are acted on
@@ -145,7 +147,12 @@ public static class SpellCopier
     /// </summary>
     private static Spell BuildCopy(Spell spell, Player? copyController)
     {
-        var copy = new Spell(spell.Card, copyController ?? spell.Controller)
+        var controller = copyController ?? spell.Controller;
+        // CR 707.2, 707.10. A rules copy of a face-down spell has the
+        // anonymous copiable values. It has no private print or looker.
+        var copiesHiddenSpell = spell.Card is Permanent { IsFaceDown: true };
+        var card = copiesHiddenSpell ? AnonymousSpell(controller) : spell.Card;
+        var copy = new Spell(card, controller)
         {
             IsCopy = true,
             Program = spell.Program,
@@ -158,16 +165,27 @@ public static class SpellCopier
             CopiedManaValueBasis = !spell.IsCopy && IsTransformed(spell.Card)
                 ? ValueObjects.ManaCost.Zero
                 : Rules.SpellManaValue.BasisOf(spell),
-            CopiedAppearance = spell.CopiedAppearance ?? spell.Controller.Game?.ObserveCard?.Invoke(spell.Card, Zones.ZoneType.Stack),
+            CopiedAppearance = copiesHiddenSpell ? null
+                : spell.CopiedAppearance ?? spell.Controller.Game?.ObserveCard?.Invoke(spell.Card, Zones.ZoneType.Stack),
             PermanentCopy = spell.IsCopy ? spell.PermanentCopy : (spell.Card is Cards.Permanent permanent
                 && !Cards.CurrentTypes.HasType(permanent, Cards.Types.CardType.Instant)
                 && !Cards.CurrentTypes.HasType(permanent, Cards.Types.CardType.Sorcery)
                 ? Effects.CopyEffects.CopiableValuesOf(permanent) : null),
-            SourceObject = spell.SourceObject,
+            SourceObject = copiesHiddenSpell ? null : spell.SourceObject,
             PaidObjects = spell.PaidObjects,
         };
         copy.CopyTargetsFrom(spell);
         return copy;
+    }
+
+    private static Creature AnonymousSpell(Player controller)
+    {
+        const int size = Effects.ContinuousEffectsService.FaceDownSize;
+        var card = new Creature("Face-down spell copy", "", size, size);
+        card.SetOwner(controller);
+        card.SetCastFace(SpellFace.FaceDown);
+        card.Zone = Zones.ZoneType.Stack;
+        return card;
     }
 
     private static bool IsTransformed(Cards.ICard card) => card is Cards.Card

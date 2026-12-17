@@ -195,9 +195,10 @@ public partial class Card : ICard
     /// (CR 709.4a); otherwise <see cref="PrintedName"/>.</summary>
     internal IReadOnlyList<CardType> TypesForPrintInspection => _cardTypes;
     internal IReadOnlyList<CardSubtype> SubtypesForPrintInspection => _subtypes;
+    internal string ManaCostForPrintInspection => _printedManaCost;
     internal int ManaValueForPrintInspection => (_splitCombinedCost?.Value ?? _printedManaCostValue).TotalValue;
 
-    internal Definitions.SelectedFaces? SelectedPrint => Definitions.SelectedFaces.Multi(this);
+    internal Definitions.SelectedFaces? SelectedPrint => HasFaceDownCastFace ? null : Definitions.SelectedFaces.Multi(this);
     public string Name => SelectedPrint is { } faces ? faces.ActiveNames.Display
         : FaceBeingCast?.Name ?? TransformingFaceName ?? SplitSpec?.Name ?? PrintedName;
 
@@ -229,7 +230,7 @@ public partial class Card : ICard
     // when the card leaves the stack. Null for every other card.
     private SpellFace? FaceBeingCast
     {
-        get => _object?.Spell?.CastFace;
+        get => _projectedFace is { } projection ? projection.Face : _object?.Spell?.CastFace;
         set
         {
             if (value is not null || _object?.Spell is not null) SpellWrite.CastFace = value;
@@ -278,21 +279,30 @@ public partial class Card : ICard
     /// check see the spell a cast option would put on the stack (CR 601.2f
     /// applies cost changes to that spell).
     /// </summary>
+    [NotCopied(CopyRule.Transient, "A synchronous calculation's view of the proposed spell.")]
+    private FaceScope? _projectedFace;
+
+    internal bool HasFaceDownCastFace => ReferenceEquals(CastFace, SpellFace.FaceDown);
+
+    internal bool HasFaceDownState => _object?.Permanent?.IsFaceDown == true;
+
     public IDisposable ReadAsFace(SpellFace? face)
     {
-        var previous = FaceBeingCast;
-        FaceBeingCast = face;
-        return new FaceScope(this, previous);
+        var scope = new FaceScope(this, face, _projectedFace);
+        _projectedFace = scope;
+        return scope;
     }
 
-    private sealed class FaceScope(Card card, SpellFace? previous) : IDisposable
+    private sealed class FaceScope(Card card, SpellFace? face, FaceScope? previous) : IDisposable
     {
         private bool _done;
+        public SpellFace? Face { get; } = face;
+
         public void Dispose()
         {
             if (_done) return;
             _done = true;
-            card.FaceBeingCast = previous;
+            card._projectedFace = previous;
         }
     }
 
@@ -532,7 +542,7 @@ public partial class Card : ICard
     /// the rules go by <see cref="InstanceId"/>.
     /// </summary>
     internal Guid? FaceDownId =>
-        IsExiledFaceDown ? _object!.Exile!.FaceDownId : _object?.Permanent?.FaceDownId;
+        IsExiledFaceDown && !HasFaceDownCastFace ? _object!.Exile!.FaceDownId : _object?.Permanent?.FaceDownId;
 
     /// <summary>Stamp the face-down state on a card just put into exile.</summary>
     internal void MarkExiledFaceDown(IEnumerable<Player> mayLook)
@@ -767,11 +777,12 @@ public partial class Card : ICard
     /// gives back.</summary>
     internal sealed record BeforeCast(
         CastPermissions? Permissions, ExileStatus? Exile, ObjectSnapshot? LatestCast, ObjectRef Object,
-        Majik.Core.Layers.Timestamp Stamp);
+        Majik.Core.Layers.Timestamp Stamp, bool IsFaceDown, Guid? PermanentAlias);
 
     /// <summary>What the card has before an attempt to cast it begins.</summary>
     internal BeforeCast RememberBeforeCast() =>
-        new(_object?.Permissions?.Copy(), _object?.Exile?.Copy(), Memory?.LatestCast(InstanceId), Ref, Timestamp);
+        new(_object?.Permissions?.Copy(), _object?.Exile?.Copy(), Memory?.LatestCast(InstanceId), Ref, Timestamp,
+            _object?.Permanent?.IsFaceDown == true, _object?.Permanent?.FaceDownId);
 
     /// <summary>
     /// CR 732.1 — the attempt is reversed: nothing it announced or paid stays on
@@ -798,6 +809,11 @@ public partial class Card : ICard
         CurrentObject.Spell = null;
         CurrentObject.Permissions = before.Permissions?.Copy();
         CurrentObject.Exile = before.Exile?.Copy();
+        if (CurrentObject.Permanent is { } permanent)
+        {
+            permanent.IsFaceDown = before.IsFaceDown;
+            permanent.FaceDownId = before.PermanentAlias;
+        }
     }
 
     /// <summary>CR 732.1 — this object as it is now, to become again when what is done next
@@ -2901,7 +2917,7 @@ public partial class Card : ICard
         get
         {
             if (_pendingBehaviour is not null) MaterializeBehaviour();
-            return _castTimingRestriction;
+            return HasFaceDownCastFace ? null : _castTimingRestriction;
         }
     }
 
@@ -2931,6 +2947,7 @@ public partial class Card : ICard
     {
         get
         {
+            if (HasFaceDownCastFace) return Array.Empty<IAbility>();
             if (_pendingBehaviour is not null) MaterializeBehaviour();
             var permanent = this as Permanent;
             if (permanent?.ActiveEffects is { } effects) effects.SyncSelfAbilityGrants(permanent);
