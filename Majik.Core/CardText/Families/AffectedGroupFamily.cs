@@ -63,7 +63,7 @@ public sealed class AffectedGroupFamily : INodeFamily<Affected.Each>
         var name = type.ToString();
         return name switch
         {
-            "Equipment" => "Equipment",
+            "Equipment" => "Equipment", "Plains" => "Plains",
             "Elf" => "Elves", "Wolf" => "Wolves", "Werewolf" => "Werewolves", "Dwarf" => "Dwarves", "Fungus" => "Fungi",
             _ when name.EndsWith('y') && !"aeiou".Contains(name[^2]) => name[..^1] + "ies",
             _ when name.EndsWith('x') || name.EndsWith("sh", StringComparison.Ordinal) || name.EndsWith("ch", StringComparison.Ordinal) => name + "es",

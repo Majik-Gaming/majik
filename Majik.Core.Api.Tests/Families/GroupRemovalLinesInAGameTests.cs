@@ -34,7 +34,7 @@ public sealed class GroupRemovalLinesInAGameTests
     private const int X = 3;
 
     private sealed record Member(string Name, int Mv, string Types, bool White = false, bool Token = false, bool Counter = false,
-        bool Enchanted = false, bool Indestructible = false, bool Shield = false, bool Island = false, bool Aura = false)
+        bool Enchanted = false, bool Indestructible = false, bool Shield = false, bool Island = false, bool Aura = false, bool Plains = false)
     {
         public bool Is(string type) => Types.Split(' ').Contains(type);
         public bool Creature => Is("creature");
@@ -60,6 +60,7 @@ public sealed class GroupRemovalLinesInAGameTests
         new("Karn Liberated", 7, "planeswalker"),
         new("Forest", 0, "land"),
         new("Tropical Island", 0, "land", Island: true),
+        new("Plains", 0, "land", Plains: true),
     ];
 
     /// <summary>The printed line, and whether it takes a permanent; <c>opposing</c> is "the caster does not control it".</summary>
@@ -71,6 +72,7 @@ public sealed class GroupRemovalLinesInAGameTests
         ["Destroy all artifacts."] = (m, _) => m.Is("artifact"),
         ["Destroy all enchantments."] = (m, _) => m.Is("enchantment"),
         ["Destroy all Islands."] = (m, _) => m.Island,
+        ["Destroy all Plains."] = (m, _) => m.Plains,
         ["Destroy all nontoken creatures."] = (m, _) => m.Creature && !m.Token,
         ["Destroy all nonwhite creatures."] = (m, _) => m.Creature && !m.White,
         ["Destroy all nonenchantment creatures."] = (m, _) => m.Creature && !m.Is("enchantment"),
