@@ -39,8 +39,10 @@
       "list": []
     },
     "static": {
-      "count": 0,
-      "list": []
+      "count": 1,
+      "list": [
+        "static:Morph {3}{R}{R}{R}"
+      ]
     },
     "other": {
       "count": 0,
