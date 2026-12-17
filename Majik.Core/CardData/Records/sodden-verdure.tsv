@@ -1,0 +1,4 @@
+card	line	proved by	text
+Sodden Verdure	hash	53b87799e315a89b	
+Sodden Verdure	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Land — Forest Island
+Sodden Verdure	1	family:enters-tapped-unless-basic-lands(2)	This land enters tapped unless you control two or more basic lands.

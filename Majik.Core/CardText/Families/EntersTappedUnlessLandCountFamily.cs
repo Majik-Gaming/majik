@@ -1,6 +1,11 @@
 using System.Globalization;
 using System.Text.RegularExpressions;
 using Majik.Core.CardData;
+using Majik.Core.Cards.Types;
+using Majik.Core.Definitions;
+using Majik.Core.Effects;
+using Majik.Core.Layers;
+using Majik.Core.Targeting;
 
 namespace Majik.Core.CardText;
 
@@ -33,4 +38,28 @@ public sealed class EntersTappedUnlessMoreOtherLandsFamily() : EntersTappedUnles
 public sealed class EntersTappedUnlessFewerOtherLandsFamily() : EntersTappedUnlessLandCountFamily("enters-tapped-unless-fewer-other-lands", "or fewer other lands");
 
 /// <summary>"... unless you control two or more basic lands." (a battle land).</summary>
-public sealed class EntersTappedUnlessBasicLandsFamily() : EntersTappedUnlessLandCountFamily("enters-tapped-unless-basic-lands", "or more basic lands");
+public sealed class EntersTappedUnlessBasicLandsFamily()
+    : EntersTappedUnlessLandCountFamily("enters-tapped-unless-basic-lands", "or more basic lands"), IAbilitySourceWriter
+{
+    private static readonly ObjectFilter BasicLands = ObjectFilter.Is(CardType.Land) & ObjectFilter.Is(CardSupertype.Basic);
+
+    public override Seq<AbilityDef>? Define(LineReading reading) =>
+        TryRender(reading) is null ? null
+            : Seq.Of<AbilityDef>(new EntersTappedUnlessDef(new PermanentsControlled(CountedControl.You,
+                int.Parse(reading.Parameters, CultureInfo.InvariantCulture), BasicLands)));
+
+    AbilitySourceCall? IAbilitySourceWriter.TryWriteAbility(AbilityDef ability, string cardName)
+    {
+        if (ability is not EntersTappedUnlessDef
+            {
+                Condition: PermanentsControlled { Whose: CountedControl.You, AtMost: false, Count: >= 2 and <= 5 } condition,
+            }
+            || condition.Filter != BasicLands) return null;
+
+        var filter = TargetSpecSource.WriteFilter(condition.Filter)!;
+        return AbilitySourceCall.Needing(
+            "WithAbility(new EntersTappedUnlessDef(new Effects.PermanentsControlled(Effects.CountedControl.You, "
+            + $"{DefinitionLiterals.Number(condition.Count)}, {filter})))",
+            "Majik.Core.Targeting", "Majik.Core.Cards.Types");
+    }
+}
