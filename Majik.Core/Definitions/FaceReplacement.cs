@@ -23,6 +23,7 @@ internal sealed class FaceReplacement<TIntent>(
     Card card, int faceOrdinal, IReplacementEffect<TIntent> effect, bool copiedFlip = false, IAbility? requirement = null) : IReplacementEffect<TIntent>, IFaceReplacement
     where TIntent : class
 {
+    internal IReplacementEffect<TIntent> Inner => effect;
     public int FaceOrdinal { get; } = faceOrdinal;
     public ICard Source => card;
     public bool PreventsDamage => effect is IDamagePrevention;

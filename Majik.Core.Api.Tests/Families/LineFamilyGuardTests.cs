@@ -342,8 +342,8 @@ public sealed class LineFamilyGuardTests(ITestOutputHelper output)
     [Theory]
     [InlineData("Disenchant", "Destroy target artifact or enchantment.", "artifact or enchantment")]
     [InlineData("Murder", "Destroy target creature.", "creature")]
-    [InlineData("Vindicate", "Destroy target permanent.", "artifact or creature or enchantment or land or planeswalker")]
-    [InlineData("Murder", "Destroy target nonland permanent.", "artifact or creature or enchantment or planeswalker")]
+    [InlineData("Vindicate", "Destroy target permanent.", "artifact or battle or creature or enchantment or land or planeswalker")]
+    [InlineData("Murder", "Destroy target nonland permanent.", "artifact or battle or creature or enchantment or planeswalker")]
     [InlineData("Murder", "Destroy target artifact, enchantment, or planeswalker.", "artifact or enchantment or planeswalker")]
     public void TheDestroyReader_TakesAWholeLineOfCardTypes(string card, string line, string parameters) =>
         DestroyTargetLinesInAGameTests.Family.ParametersOf(Card(card), line).Should().Be(parameters).And.NotContain(",");
