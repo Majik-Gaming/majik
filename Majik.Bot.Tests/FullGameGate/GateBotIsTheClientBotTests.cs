@@ -4,6 +4,7 @@ using Majik.Core.Api;
 using Majik.Core.CardData;
 using Majik.Core.Cards;
 using Majik.Core.Costs;
+using Majik.Core.Definitions;
 using Majik.Core.Game;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
@@ -87,6 +88,8 @@ public sealed class GateBotIsTheClientBotTests
             "Rift Bolt", "Cling to Dust",
             // CR 118.9 — a printed alternative cost (sacrifice two of the three Mountains).
             "Fireblast",
+            // CR 702.37 — holds the Morph binding below.
+            "Grizzly Bears",
         };
         var permissions = new[] { "Lurrus of the Dream-Den", "Bolas's Citadel", "Savannah Lions", "Elvish Mystic" };
         var lands = new[] { "Mountain", "Mountain", "Mountain", "Island", "Island", "Plains", "Swamp" };
@@ -106,6 +109,10 @@ public sealed class GateBotIsTheClientBotTests
         foreach (var n in theirs)
             facade.Place(facade.Bob, facade.Bob.Zones.Library.GetCards().First(c => c.Name == n), ZoneType.Battlefield);
         foreach (var n in names.Where(n => n is not ("Think Twice" or "Opt" or "Cling to Dust"))) facade.Place(self, Take(n), ZoneType.Hand);
+        // CR 702.37c — every card that prints Morph is still refused (#5981), so a
+        // supported creature holds the binding.
+        var bears = (Card)self.Zones.Hand.GetCards().Single(c => c.Name == "Grizzly Bears");
+        bears.AddAbility(new FaceDownCastDef(FaceDownKind.Morph, new CostDef.Mana("{3}{R}")).CreateAbility(bears, self));
         facade.Place(self, Take("Think Twice"), ZoneType.Graveyard);
         // CR 702.138a — escape: Cling to Dust in the graveyard with five other
         // cards there to exile (Think Twice and four Wastes).
@@ -153,6 +160,7 @@ public sealed class GateBotIsTheClientBotTests
                 { AlternativeCost: FlashbackAlternativeCost } => "Flashback",
                 { AlternativeCost: EscapeAlternativeCost } => "Escape",
                 { AlternativeCost: Majik.Core.Costs.PrintedAlternativeCost } => "Alternative",
+                { AlternativeCost: Majik.Core.Costs.FaceDownCastCost } => "Morph",
                 { AlternativeCost: PitchAlternativeCost } => "Pitch",
                 { AlternativeCost: AdventureAlternativeCost } => "Adventure",
                 { AlternativeCost: SpectacleAlternativeCost } => "Spectacle",

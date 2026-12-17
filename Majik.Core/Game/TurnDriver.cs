@@ -1187,8 +1187,10 @@ public sealed class TurnDriver
             // for permanents (StackResolver puts them on the battlefield);
             // for instants/sorceries with no binder match, casting would
             // waste the card, so we skip and rotate.
-            var resolved = cast.AlternativeCost is Majik.Core.Costs.IFaceCastCost faceCast
-                ? faceCast.Definition(castCard, actor, ctx)
+            // CR 708.2 — a face-down spell has none of its card's text, so its definition is
+            // the face's; the printed card may have none (a land with Morph, CR 702.37c).
+            var resolved = cast.AlternativeCost is Majik.Core.Costs.FaceDownCastCost faceDown
+                ? faceDown.Definition(castCard, actor, ctx)
                 : Majik.Core.Game.Casting.CastDefinitions.OrPermanent(
                     castCard, def ?? _spellDefResolver?.Invoke(castCard, actor, _stack));
             if (resolved == null)
@@ -1228,6 +1230,9 @@ public sealed class TurnDriver
                 // player is asked for, and what is paid.
                 var free = byEffect is { WithoutPayingManaCost: true };
                 // CR 107.3b — X is 0 for a spell cast without paying its cost.
+                var spoken = cast.AlternativeCost is Majik.Core.Costs.IFaceCastCost spellFace
+                    ? spellFace.Definition(castCard, actor, ctx)
+                    : def;
                 await castFlow.CastAsync(
                     actor, castCard, def, _agents[actor], ctx, ct,
                     additionalCosts: cast.AdditionalCosts,
@@ -1239,7 +1244,7 @@ public sealed class TurnDriver
                     payment: free && cast.AdditionalCosts is null
                         ? Majik.Core.Game.CastPayment.InFlow(PaysFrom(actor))
                         : Majik.Core.Game.CastPayment.Asked(PaysFrom(actor)),
-                    preChosenX: free && def.HasVariableX ? 0 : null,
+                    preChosenX: free && spoken is { HasVariableX: true } ? 0 : null,
                     byEffect: byEffect);
             }
             catch (Majik.Core.Players.Agents.CastCancelledException)

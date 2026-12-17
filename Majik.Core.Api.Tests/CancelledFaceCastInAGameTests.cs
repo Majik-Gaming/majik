@@ -310,6 +310,8 @@ public partial class FactorySpellsInAGameTests
             [typeof(SplitCardCastCost)] = nameof(ACancelledSplitHalfCast_LeavesTheSameCardInItsPlaceInHand),
             [typeof(RoomDoorCastCost)] = nameof(FaceActionGameTests.CancellingARoomCastRestoresItsTwoDoorOffer),
             [typeof(CastConvertedCost)] = nameof(CancellingAConvertedCastRestoresTheFrontFaceAndHandPosition),
+            // CR 702.37c, 732.1.
+            [typeof(FaceDownCastCost)] = nameof(FaceDownCastInAGameTests.CancellationReturnsThePrintWithoutPublishingAReveal),
             // Internal: a defeated Siege's back (CR 310.11b).
             [typeof(AdventureAlternativeCost).Assembly.GetType("Majik.Core.Costs.CastTransformedCost", throwOnError: true)!]
                 = nameof(CancellingADefeatedSiegesCastLeavesTheCardInExile),
