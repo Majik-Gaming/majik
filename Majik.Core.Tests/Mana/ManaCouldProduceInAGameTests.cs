@@ -588,7 +588,8 @@ public sealed class ManaCouldProduceInAGameTests : IDisposable
                 fork.State.PlayerFor(Bob));
 
         using (fork.Game.EnterScope())
-            forkOrchard.Abilities.OfType<ManaAbility>().Where(a => a.CanActivate()).Should().BeEmpty();
+            forkOrchard.Abilities.OfType<ManaAbility>().Where(a => a.CanActivate())
+                .Should().OnlyContain(a => a.ManaGenerated.IsZero);
         Usable(orchard).Should().Be("G");
     }
 }

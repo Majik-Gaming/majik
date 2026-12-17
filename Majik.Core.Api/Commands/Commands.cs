@@ -111,8 +111,12 @@ public sealed record CancelCastCommand() : GameCommand;
 /// mana abilities don't use the stack and don't pass priority). The same
 /// player keeps priority after activation. <see cref="Color"/> selects
 /// which mana ability for multi-colour sources (e.g. Overgrown Tomb's
-/// {B} vs {G}); valid values are "W", "U", "B", "R", "G", "C". Empty
-/// string is allowed for sources with exactly one mana ability.
+/// {B} vs {G}); valid values are "W", "U", "B", "R", "G", "C", and "0"
+/// for an ability that adds no mana now: a "mana of any color … could
+/// produce" or commander-identity line whose set is empty is still a mana
+/// ability (CR 605.2, 106.5), and the permanent taps and adds nothing. Empty
+/// string is allowed for sources with exactly one mana ability that can be
+/// activated, that one among them.
 /// </summary>
 public sealed record ActivateManaAbilityCommand(Guid PermanentInstanceId, string Color) : GameCommand;
 
