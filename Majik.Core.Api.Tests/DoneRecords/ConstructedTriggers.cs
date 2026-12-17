@@ -118,7 +118,14 @@ internal static class ConstructedTriggers
                 Equip(equip);
             if (definitions.OfType<AbilityDef.Keyword>().Any(k => k.Name == Changeling.Keyword))
                 Characteristic();
-            if (kind == LineKind.Keyword) Keywords();
+            if (definitions.OfType<CyclingDef>().FirstOrDefault() is { } cycling
+                && ConstructedLines.Route(card, row.CanonicalRow ?? row) == "generated definition")
+            {
+                Marker(ZoneKeywords.Cycling, null);
+                if (cycling.Quality.Count > 0) Marker(cycling.KeywordName, null);
+                Cycling(cycling);
+            }
+            else if (kind == LineKind.Keyword) Keywords();
             if (frames.Length > 0)
                 foreach (var frame in frames) Frame(frame);
             else if (kind == LineKind.Triggered && ManaTrigger()) Count(found.NotCompared, "Triggered, mana ability (#6319)");
@@ -211,12 +218,6 @@ internal static class ConstructedTriggers
                     {
                         Marker(name, value);
                         if (!definitions.OfType<EquipDef>().Any()) Report("Equip has no typed cost");
-                    }
-                    else if (name == ZoneKeywords.Cycling && definitions.OfType<CyclingDef>().FirstOrDefault() is { } cycling
-                        && ConstructedLines.Route(card, row.CanonicalRow ?? row) == "generated definition")
-                    {
-                        Marker(name, null);
-                        Cycling(cycling);
                     }
                     else if (name == Changeling.Keyword) Marker(name, value);
                     else if (LaterKeywords.ContainsKey(name)) Count(found.NotCompared, $"Keyword, {name} ({LaterKeywords[name]})");
@@ -321,7 +322,7 @@ internal static class ConstructedTriggers
 
         if (checkedCycling)
             foreach (var extra in abilities.OfType<ActivatedAbility>().Where(a => !consumed.Contains(a)
-                && (a.Definition is CyclingDef || a.KeywordName == ZoneKeywords.Cycling)))
+                && (a.Definition is CyclingDef || ZoneKeywords.Of(a)?.Name is ZoneKeywords.Cycling or ZoneKeywords.Typecycling)))
                 found.Problems.Add($"{row.Name}: unmatched cycling installation");
 
         // A second installation of what a line already has would trigger twice for one printed ability (CR 603.2).
@@ -340,7 +341,7 @@ internal static class ConstructedTriggers
             return "cycling is not the card's own activation";
         if (live.ActivatedFrom != ZoneType.Hand || live.AlsoActivatedFrom is not null || live.IsSorcerySpeed
             || live.OnceEachTurn || live.TimesEachTurn is not null || live.CanActivateCheck is not null || live.CanActivateCheckCtx is not null
-            || live.KeywordName != ZoneKeywords.Cycling || live.RequiresAttachment || live.TargetRequests.Count != 0
+            || live.KeywordName != definition.KeywordName || live.RequiresAttachment || live.TargetRequests.Count != 0
             || live.DamageDivision is not null || live.MinimumX != 0)
             return "cycling's permission, timing or targeting differs";
         if (live.Costs is not [var price, DiscardSelfCost { Cycling: true } discard] || !ReferenceEquals(discard.Self, source))
@@ -352,6 +353,9 @@ internal static class ConstructedTriggers
             _ => true,
         })
             return "cycling's price differs";
+        if (definition.Quality.Count > 0)
+            return live.Effects is [TypedCyclingFactory.SearchEffect search] && ReferenceEquals(search.Source, source)
+                && search.Quality == definition.Quality ? null : "typecycling's search quality differs";
         if (live.Effects is not [ActivatedAbilityDef.BoundEffect draw] || !ReferenceEquals(draw.Source, source)
             || draw.Node != new EffectDef.Draw(QuantityDef.Of(1)))
             return "cycling must draw one card for the controller on resolution";

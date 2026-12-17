@@ -1,5 +1,6 @@
 using System.Text.RegularExpressions;
 using FluentAssertions;
+using Majik.Core.Api.Tests.Catalog;
 using Majik.Core.Abilities;
 using Majik.Core.CardData;
 using Majik.Core.CardText;
@@ -40,6 +41,7 @@ namespace Majik.Core.Api.Tests.Families;
 /// </summary>
 [Trait("Category", "DeckCardBehaviour")]
 [Trait("Category", "Guard")]
+[CatalogOwner(typeof(ZoneKeywordFamily), "family:typecycling", "row:8fa31bdadc1f")]
 [PlaysFamily("zone-keyword")]
 public sealed class ZoneKeywordLinesInAGameTests(ITestOutputHelper output)
 {
@@ -214,7 +216,7 @@ public sealed class ZoneKeywordLinesInAGameTests(ITestOutputHelper output)
 
     private static readonly string[] Decoys = ["Grizzly Bears", "Darksteel Citadel", "Forest", "Ornithopter", "Island"];
 
-    private static async Task Play(CardEntity row, PrintedKeyword keyword)
+    internal static async Task Play(CardEntity row, PrintedKeyword keyword, bool threeSeats = false)
     {
         var family = ZoneKeywords.Family(keyword.Name)!;
         var cost = PrintedCost.Of(keyword);
@@ -237,12 +239,18 @@ public sealed class ZoneKeywordLinesInAGameTests(ITestOutputHelper output)
             if (manaValue == 0) deck.Remove("Wastes");
         }
 
-        using var game = new TestGame(alice: new(Deck: [.. deck]), bob: new(Deck: ["Wastes", "Wastes"]));
+        using var game = new TestGame(alice: new(Deck: [.. deck]), bob: new(Deck: ["Wastes", "Wastes"]),
+            carol: threeSeats ? new(Deck: ["Wastes", "Wastes"]) : null);
         var (alice, bob) = (game.Alice, game.Bob);
         var bears = (Creature)game.Place(alice, "Grizzly Bears");
         var card = game.Place(alice, row.Name, family.Zone);
         var ability = ZoneKeywords.AbilityOf(card, keyword.Name);
         ability.Should().NotBeNull(because);
+        if (threeSeats)
+        {
+            ability!.Definition.Should().BeOfType<Majik.Core.Definitions.CyclingDef>();
+            game.SetTurn(game.Carol, StepStateType.Upkeep);
+        }
         ActivationZone.Of(ability!).Should().Be(family.Zone, because);
         ability!.IsSorcerySpeed.Should().Be(family.SorcerySpeed, because);
         ability.Costs.OfType<Majik.Core.Costs.ManaCostCost>().SelectMany(c => Symbols(c.Cost.ToBraceString()))
@@ -259,6 +267,8 @@ public sealed class ZoneKeywordLinesInAGameTests(ITestOutputHelper output)
         var life = alice.LifeTotal;
         var cycled = game.Record<CardCycledEvent>();
         var revealed = game.Record<CardRevealedEvent>();
+        var shuffles = game.Record<LibraryShuffledEvent>();
+        var draws = game.Record<CardDrawnEvent>();
 
         // One mana short: not offered, and an activation is refused.
         var pool = cost.Pool(x);
@@ -310,6 +320,14 @@ public sealed class ZoneKeywordLinesInAGameTests(ITestOutputHelper output)
                 hand.Should().ContainSingle(because).Which.Should().BeSameAs(top, "cycling draws a card");
                 break;
             case ZoneKeywords.Typecycling:
+                shuffles.Should().ContainSingle(e => e.Player == alice, because);
+                if (threeSeats)
+                {
+                    draws.Should().BeEmpty(because);
+                    game.Carol.Zones.Hand.GetCards().Should().BeEmpty();
+                    bob.Zones.Hand.GetCards().Should().BeEmpty();
+                }
+                goto case ZoneKeywords.Transmute;
             case ZoneKeywords.Transmute:
                 hand.Should().ContainSingle(because).Which.Name.Should().Be(sought, because);
                 revealed.Should().ContainSingle(because).Which.Card.Name.Should().Be(sought);
@@ -407,7 +425,7 @@ public sealed class ZoneKeywordLinesInAGameTests(ITestOutputHelper output)
         ["Basic land"] = "Swamp", ["Land"] = "Swamp", ["Artifact land"] = "Darksteel Citadel",
     };
 
-    private static string CardOfType(IReadOnlyList<string> words, string notThis) =>
+    internal static string CardOfType(IReadOnlyList<string> words, string notThis) =>
         Preferred.TryGetValue(string.Join(' ', words), out var known)
             ? known
             : Pool().Where(c => c.Faces.Count == 0 && c.Name != notThis && IsOfType(c, words) && !NewCards.AwaitsDefinition(c.Name))

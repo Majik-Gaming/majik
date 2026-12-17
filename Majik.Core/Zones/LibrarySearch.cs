@@ -30,11 +30,12 @@ namespace Majik.Core.Zones;
 /// </summary>
 public static class LibrarySearch
 {
-    /// <summary>Reveal the chosen card before moving it,
-    /// then shuffle even if the search found nothing.</summary>
-    internal static async ValueTask RevealToHandAndShuffleAsync(
+    /// <summary>CR 701.23b, 701.24a. Search, reveal the chosen card before moving it to the hand,
+    /// then shuffle even if the search found nothing. Returns the card found. A null
+    /// <paramref name="revealReason"/> is a search that does not reveal.</summary>
+    internal static async ValueTask<ICard?> RevealToHandAndShuffleAsync(
         ResolutionContext ctx, Player searcher, Func<ICard, bool> matches,
-        string kindLabel, string revealReason, string shuffleReason)
+        string kindLabel, string? revealReason, string shuffleReason)
     {
         var candidates = searcher.Zones.Library.GetCards().Where(matches).ToList();
         var pick = await PromptOnlyAsync(ctx, searcher, candidates, kindLabel, revealReason).ConfigureAwait(false);
@@ -46,6 +47,7 @@ public static class LibrarySearch
                 ZoneService.MoveNonbattlefieldCards([pick], ZoneType.Hand);
         }
         LibraryShuffle.ShuffleLibrary(searcher, shuffleReason);
+        return pick;
     }
 
     /// <summary>

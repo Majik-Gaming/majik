@@ -66,10 +66,9 @@ public sealed class DefinitionGeneratorTests
     [Fact]
     public void ALineOfAFamilyWithNoDefinitionForm_WritesNothing_AndNamesTheFamily()
     {
-        var sentinel = Pool("Kree Sentinel");
+        var unearth = Row("Zz Unearth Fixture", text: "Unearth {2}");
 
-        Refused(sentinel).Should().ContainSingle().Which.Should().Contain("zone-keyword").And.Contain("no definition form");
-        NewCards.AwaitsDefinition(sentinel.Name).Should().BeTrue();
+        Refused(unearth).Should().ContainSingle().Which.Should().Contain("zone-keyword").And.Contain("no definition form");
     }
 
     [Fact]

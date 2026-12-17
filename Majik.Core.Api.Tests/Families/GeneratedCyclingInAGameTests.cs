@@ -24,7 +24,7 @@ namespace Majik.Core.Api.Tests.Families;
 
 /// <summary>CR 702.29. Games through the generated cycling definitions, alongside the family-wide games.</summary>
 [Trait("Category", "Guard")]
-public sealed class GeneratedCyclingInAGameTests
+public sealed partial class GeneratedCyclingInAGameTests
 {
     private const string Mauler = "Barkhide Mauler";
     private const string Hundroog = "Hundroog";

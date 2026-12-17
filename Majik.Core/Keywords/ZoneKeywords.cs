@@ -2,7 +2,7 @@ using System.Text.RegularExpressions;
 using Majik.Core.Abilities;
 using Majik.Core.CardData.Parsing;
 using Majik.Core.Cards;
-using Majik.Core.Cards.Types;
+using Majik.Core.Definitions;
 using Majik.Core.Costs;
 using Majik.Core.Players;
 using Majik.Core.ValueObjects;
@@ -60,7 +60,7 @@ public static class ZoneKeywords
         new(Scavenge, "702.97a", ZoneType.Graveyard, SorcerySpeed: true),
     ];
 
-    private const string CyclingSuffix = "cycling";
+    private const string CyclingSuffix = CyclingQuality.Suffix;
 
     /// <summary>The keyword of the printed name <paramref name="keywordName"/>
     /// ("Unearth", "Swampcycling", "Basic landcycling"); null for any other.</summary>
@@ -258,8 +258,9 @@ public static class ZoneKeywords
         if (family.Name == Cycling) return costs.Count == 1 ? new Reading(family, costs) : null;
         if (family.Name == Typecycling)
         {
-            return costs.Count == 1 && Quality(keyword.Name) is var (quality, kind)
-                ? new Reading(family, costs, Quality: quality, Kind: kind)
+            var quality = CyclingQuality.ReadKeyword(keyword.Name);
+            return costs.Count == 1 && quality.Count != 0
+                ? new Reading(family, costs, Quality: card => CyclingQuality.Matches(quality, card), Kind: CyclingQuality.KindOf(quality))
                 : null;
         }
         return new Reading(family, costs);
@@ -279,36 +280,4 @@ public static class ZoneKeywords
         return costs.Count == 0 ? null : costs;
     }
 
-    // CR 702.29e — "[Type]cycling": the cards with that type, each word of
-    // the quality being a supertype, a card type or a subtype ("Basic
-    // landcycling", "Swampcycling", "Wizardcycling", "Artifact landcycling").
-    private static (Func<ICard, bool> Matches, string Kind)? Quality(string typedKeyword)
-    {
-        var words = typedKeyword[..^CyclingSuffix.Length].Split(' ', StringSplitOptions.RemoveEmptyEntries);
-        if (words.Length == 0) return null;
-        var supertypes = new List<CardSupertype>();
-        var types = new List<CardType>();
-        var subtypes = new List<CardSubtype>();
-        var kind = new List<string>();
-        foreach (var word in words)
-        {
-            if (!word.All(char.IsLetter)) return null;
-            if (Enum.TryParse<CardSupertype>(word, ignoreCase: true, out var supertype)) supertypes.Add(supertype);
-            else if (Enum.TryParse<CardType>(word, ignoreCase: true, out var type)) types.Add(type);
-            else if (Enum.TryParse<CardSubtype>(word, ignoreCase: true, out var subtype))
-            {
-                subtypes.Add(subtype);
-                // A subtype is a proper noun in a prompt ("Swamp card").
-                kind.Add(subtype.ToString());
-                continue;
-            }
-            else return null;
-            kind.Add(word.ToLowerInvariant());
-        }
-        return (
-            card => supertypes.All(card.HasSupertype)
-                && types.All(t => CurrentTypes.HasType(card, t))
-                && subtypes.All(s => CurrentTypes.HasSubtype(card, s)),
-            $"{string.Join(' ', kind)} card");
-    }
 }
