@@ -2,6 +2,10 @@ using Majik.Core.Api.Tests.DeckValidation;
 using Majik.Core.CardData;
 using Majik.Core.Cards;
 using Majik.Core.Definitions;
+using Majik.Core.CardText;
+using Majik.Core.Effects;
+using Majik.Core.Players.Agents;
+using Majik.Core.Targeting;
 using Xunit;
 using Xunit.Abstractions;
 
@@ -81,6 +85,33 @@ public sealed class ConstructedLineGuardTests(ITestOutputHelper output)
         foreach (var (proof, count) in report.NotCompared)
             output.WriteLine($"not compared: {count} {proof}");
         Assert.True(report.Problems.Count == 0, string.Join(Environment.NewLine, report.Problems.Distinct()));
+    }
+
+    [Fact]
+    public void APrintedDamageClaimDetectsChangesToTheInstalledSpell()
+    {
+        var family = new TargetedDamageFamily();
+        var printed = family.DefineSpell(new LineReading(family.Name, "spell;2;attacking-or-blocking-creature", "Fixture"))!;
+        var installed = printed.ToSpellDefinition(card: null, "Fixture", "{W}");
+
+        Assert.Null(ConstructedLines.SpellDifference(printed, installed));
+        Assert.NotNull(ConstructedLines.SpellDifference(printed, null));
+        Assert.NotNull(ConstructedLines.SpellDifference(printed, installed with
+        {
+            Effect = new EffectDef.Sequence(Seq.Of(printed.Effect, printed.Effect)),
+        }));
+        Assert.NotNull(ConstructedLines.SpellDifference(printed, installed with
+        {
+            Effect = new EffectDef.DealDamage(new Affected.Target(0), new QuantityDef.Fixed(3)),
+        }));
+        Assert.NotNull(ConstructedLines.SpellDifference(printed, installed with
+        {
+            TargetRequests = [TargetRequest.For(TargetSpec.CreaturePermanent, printed.Effect.Intent)],
+        }));
+        Assert.NotNull(ConstructedLines.SpellDifference(printed, installed with
+        {
+            TargetRequests = [installed.TargetRequests[0], installed.TargetRequests[0]],
+        }));
     }
 
     private static bool SameRecord(CardRecord? left, CardRecord right)

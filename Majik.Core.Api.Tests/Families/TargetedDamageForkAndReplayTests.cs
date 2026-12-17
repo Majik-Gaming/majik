@@ -41,17 +41,22 @@ public sealed class TargetedDamageForkAndReplayTests
 
     // The other player retargets the copy to the creature with a prevention pool. Its controller orders prevention and
     // doubling differently in the two branches. The original hits its own target for eight in both branches (CR 707.10c).
-    [Fact]
-    public async Task ASpellAndItsCopy_ResolveIndependentlyInTheSandbox_WithTheirOwnShieldPool()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ASpellAndItsCopy_ResolveIndependentlyInTheSandbox_WithTheirOwnShieldPool(bool combat)
     {
         using var live = new TestGame();
         live.Place(live.Alice, "Furnace of Rath");
         var originalTarget = (Permanent)live.Place(live.Bob, "Darksteel Myr");
         var myr = (Permanent)live.Place(live.Bob, "Darksteel Myr");
-        var shield = new PreventNextNDamageToCreatureShield(myr, 2);
+        var pool = combat ? 1 : 2;
+        var shield = new PreventNextNDamageToCreatureShield(myr, pool);
         live.Services.Replacements.Register(shield);
-        var spell = live.Place(live.Alice, Spell, ZoneType.Hand);
-        live.AddMana(live.Alice, "{2}{R}");
+        if (combat) LiveAttack.Declare(live.Bob, live.Alice, originalTarget, myr);
+        var spell = live.Place(live.Alice, combat ? "Righteous Blow" : Spell, ZoneType.Hand);
+        var amount = combat ? 2 : 4;
+        live.AddMana(live.Alice, combat ? "W" : "{2}{R}");
         (await live.CastAsync(live.Alice, spell, originalTarget)).Should().BeTrue();
         var source = spell.Ref;
         live.Script(live.Bob).QueueTargets([myr]);
@@ -73,8 +78,8 @@ public sealed class TargetedDamageForkAndReplayTests
         var forkMyr = (Permanent)fork.State.CardMap[myr.InstanceId];
         using (fork.Driver.Open()) await fork.Driver.PriorityRoundAsync();
         live.Services.Stack.GetAll().Should().HaveCount(2, "the live stack is untouched");
-        (myr.MarkedDamage, shield.RemainingPool).Should().Be((0, 2), "nothing of the fork reached the live creature or its shield");
-        (forkMyr.MarkedDamage, forkOriginalTarget.MarkedDamage).Should().Be((4, 8));
+        (myr.MarkedDamage, shield.RemainingPool).Should().Be((0, pool), "nothing of the fork reached the live creature or its shield");
+        (forkMyr.MarkedDamage, forkOriginalTarget.MarkedDamage).Should().Be(((amount - pool) * 2, amount * 2));
         live.Services.TurnState.DamageCount.Should().Be(0);
         fork.Game.Services.TurnState.DamageCount.Should().Be(2);
 
@@ -82,13 +87,14 @@ public sealed class TargetedDamageForkAndReplayTests
         var hits = live.Record<DamageDealtEvent>();
         await live.ResolveAsync();
 
-        // Doubling first, then prevention: 8 - 2 = 6, then 8.
-        hits.Select(h => (h.TargetCard, h.Amount)).Should().Equal((myr, 6), (originalTarget, 8));
-        (myr.MarkedDamage, originalTarget.MarkedDamage).Should().Be((6, 8));
+        // Doubling first, then prevention.
+        hits.Select(h => (h.TargetCard, h.Amount)).Should().Equal((myr, amount * 2 - pool), (originalTarget, amount * 2));
+        (myr.MarkedDamage, originalTarget.MarkedDamage).Should().Be((amount * 2 - pool, amount * 2));
         live.Services.TurnState.DamageCount.Should().Be(2);
         live.Services.TurnState.WasDealtDamageBy(originalTarget.Ref, source, combat: false).Should().BeTrue();
         shield.RemainingPool.Should().Be(0);
-        (forkMyr.MarkedDamage, forkOriginalTarget.MarkedDamage).Should().Be((4, 8), "the live resolution did not change the fork");
+        (forkMyr.MarkedDamage, forkOriginalTarget.MarkedDamage).Should().Be(((amount - pool) * 2, amount * 2),
+            "the live resolution did not change the fork");
     }
 
     private static GameFacade Position()

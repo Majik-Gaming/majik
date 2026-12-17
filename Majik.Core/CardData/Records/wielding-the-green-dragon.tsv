@@ -1,0 +1,4 @@
+card	line	proved by	text
+Wielding the Green Dragon	hash	cf602e04b8140e7a	
+Wielding the Green Dragon	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Sorcery
+Wielding the Green Dragon	1	family:target-creature-gets(+4/+4)	Target creature gets +4/+4 until end of turn.

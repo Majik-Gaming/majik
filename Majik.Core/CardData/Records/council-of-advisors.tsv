@@ -1,0 +1,4 @@
+card	line	proved by	text
+Council of Advisors	hash	bdd30d9edf6bb873	
+Council of Advisors	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Creature — Human Advisor 1/1
+Council of Advisors	1	family:enters-draw(1)	When this creature enters, draw a card.

@@ -1,5 +1,7 @@
 using Majik.Core.CardData;
+using Majik.Core.Game;
 using Majik.Core.CardText;
+using Majik.Core.Players.Agents;
 
 namespace Majik.Core.Api.Tests.DoneRecords;
 
@@ -24,13 +26,20 @@ internal sealed class ConstructedActivationComparison : IConstructedLineComparis
 
     public void Compare(ConstructedLineBuild build, ConstructedLineReport report)
     {
+        SpellDefinition? ResolveSpell()
+        {
+            var services = build.Seat.Game!.Services;
+            return SpellDefinitionResolverFactory.Create(EmbeddedCardRepository.Shared, services)!
+                (build.Card, build.Seat, services.Stack);
+        }
+
         if (build.EmbeddedRecord is { } embedded)
             report.Problems.AddRange(ConstructedLines.Check(build.Row, build.Card, embedded, canonical: build.Canonical,
-                compared: Count, consumed: build.Consumed));
+                compared: Count, consumed: build.Consumed, resolveSpell: ResolveSpell));
         if (build.ChangedRecord is { } current)
             report.Problems.AddRange(ConstructedLines.Check(build.Row, build.Card, current, canonical: build.Canonical,
                 compared: build.EmbeddedRecord is null ? Count : ClaimTyped,
-                consumed: build.EmbeddedRecord is null ? build.Consumed : null));
+                consumed: build.EmbeddedRecord is null ? build.Consumed : null, resolveSpell: ResolveSpell));
 
         void ClaimTyped(PrintedLine line, CardRecordLine claim, int compared, ReplayLine occurrence)
         {

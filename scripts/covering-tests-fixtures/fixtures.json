@@ -2,6 +2,54 @@
  "_comment": "Failed CI heads and diffs replayed by scripts/covering-tests.py --self-test (#6171). paths = git diff --no-renames --name-only -z <base> <head> -- (sorted); digest = sha256 of the sorted paths joined by NUL; touched = the classes of the changed test files at <head>. See README.md.",
  "fixtures": [
   {
+   "name": "6505-morph",
+   "pr": 6505,
+   "base": "f3cb6a1c114512c485c3c5948afa41935144ccdd",
+   "head": "71fb539b79bdaed4d3384dce3929635cfc2f4a8b",
+   "digest": "b5d10c72ec4617d826a4113fa82a9440988e99f63f80576271c718abaf522d4b",
+   "logged": false,
+   "touched": [
+    {
+     "project": "Majik.Core.Api.Tests",
+     "class": "DoneRecords.ConstructedFaceDownCastTests"
+    },
+    {
+     "project": "Majik.Core.Tests",
+     "class": "CardText.AbilitySourceTests"
+    },
+    {
+     "project": "Majik.Core.Tests",
+     "class": "Definitions.FaceDownCastInAGameTests"
+    }
+   ],
+   "expect": [
+    {
+     "project": "Majik.Core.Tests",
+     "class": "Snapshots.ScryfallCardFactorySnapshotTests",
+     "methods": [
+      "Snapshot_Matches_For"
+     ],
+     "via": "path"
+    }
+   ],
+   "paths": [
+    "Majik.Core.Api.Tests/DeckCoverage/AbilityPresence.cs",
+    "Majik.Core.Api.Tests/DoneRecords/ConstructedFaceDownCastTests.cs",
+    "Majik.Core.Api.Tests/DoneRecords/ConstructedTriggers.cs",
+    "Majik.Core.Tests/CardText/AbilitySourceTests.cs",
+    "Majik.Core.Tests/Definitions/Cases/Frames/FaceDownCastDefCases.cs",
+    "Majik.Core.Tests/Definitions/FaceDownCastInAGameTests.cs",
+    "Majik.Core/Abilities/FaceDownCastAbility.cs",
+    "Majik.Core/CardData/KeywordBinder.cs",
+    "Majik.Core/CardText/AbilitySource.cs",
+    "Majik.Core/CardText/FaceDownCastSource.cs",
+    "Majik.Core/Definitions/Frames/FaceDownCastDef.cs",
+    "docs/reference/casting-and-abilities.md"
+   ],
+   "run": 49955623284,
+   "candidate": true
+  },
+  {
    "name": "6317-case-runner",
    "synthetic": true,
    "digest": "36794a99932e2148990589b6b87dd1a7a2c6dae8c99f178f446c1cdb1ce1223e",

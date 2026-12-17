@@ -32,6 +32,8 @@ Majik.Core.Api.Tests/DoneRecords/LineEvents.cs	Majik.Core.Api.Tests	class	DoneRe
 Majik.Core.Api.Tests/DoneRecords/ActivationReplay.cs	Majik.Core.Api.Tests	class	DoneRecords.ConstructedTriggerTests	-	#6318: two-event and mixed-activation replay
 Majik.Core.Api.Tests/DoneRecords/ActivationReplayTests.cs	Majik.Core.Api.Tests	class	DoneRecords.ConstructedTriggerTests	-	#6318: the games its replay fixtures cite
 Majik.Core/Abilities/EquipActivatedAbility.cs	Majik.Core.Api.Tests	class	DoneRecords.ConstructedTriggerTests	-	#6318: the equip comparison's deliberate failures
+Majik.Core/Definitions/Frames/FaceDownCastDef.cs	Majik.Core.Api.Tests	class	DoneRecords.ConstructedFaceDownCastTests	-	#6505: the marker and price must both match the printed line
+Majik.Core/Cards/Card.TransformedFace.cs	Majik.Core.Tests	class	Definitions.FaceDownCastInAGameTests	-	#6505: copying replaces the original turn-up cost
 Majik.Core/Costs/**	Majik.Core.Api.Tests	class	DoneRecords.ConstructedLineGuardTests	-	#6312: compare ordered activation costs
 Majik.Core/Targeting/**	Majik.Core.Api.Tests	class	DoneRecords.ConstructedLineGuardTests	-	#6312: compare target requests and links
 Majik.Core/Cards/Card*.cs	Majik.Core.Api.Tests	class	DoneRecords.ConstructedLineGuardTests	-	#6312: inspect the activation on its printed face and in its section
@@ -218,6 +220,8 @@ Majik.Core/CardData/Factories/**	Majik.Core.Tests	class	Costs.CardCostChoiceInve
 Majik.Core/CardData/Factories/**	Majik.Core.Tests	class	Rules.LegendRuleGuardTests	0.728	#6171: focused behaviour or mixed scan and game
 Majik.Core/CardData/MDFCs/**	Majik.Core.Tests	class	Simulation.EveryFieldInAGameCopyTests	-	#6173: state a game copy writes out member by member
 Majik.Core/CardData/MDFCs/**	Majik.Core.Api.Tests	class	AskingForABackFaceMakesNothingGuardTests	0.246	#6289: check every modal back face without creating game objects
+Majik.Core/CardData/KeywordBinder.cs	Majik.Core.Tests	class	Snapshots.ScryfallCardFactorySnapshotTests	2.793	#6505: keyword bindings and recorded factory fixtures must agree
+Majik.Core.Tests/Snapshots/**/*.json	Majik.Core.Tests	class	Snapshots.ScryfallCardFactorySnapshotTests	2.793	#6505: keyword bindings and recorded factory fixtures must agree
 Majik.Core/CardData/OracleActivatedAbilityBinder.cs	Majik.Core.Tests	class	Snapshots.ScryfallCardFactorySnapshotTests	2.793	#6134: a binder change moved a factory's snapshot
 Majik.Core/CardData/Records/**	Majik.Core.Tests	class	Definitions.DefinitionRecordsTests	0.476	#6141: definition makers and records
 Majik.Core/CardData/SpellTemplates/**	Majik.Core.Tests	class	CardData.SpellTemplates.TemplateRefusalGuardTests	5.474	mirror: a scan of that subsystem, left out of @always for its cost (5.474 s) or its game

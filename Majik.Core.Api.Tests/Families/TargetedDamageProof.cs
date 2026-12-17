@@ -29,7 +29,11 @@ public sealed class TargetedDamageProof : WholeLineProof<TargetedDamageFamily>
     internal const int VictimToughness = 8;
     private const string Original = "original";
 
-    public override string PartitionOf(LineReading node) => TargetedDamageFamily.SpellFrame;
+    internal static bool IsCombat(LineReading node) =>
+        node.Parameters.EndsWith(";" + TargetedDamageFamily.CombatCreature, StringComparison.Ordinal);
+
+    public override string PartitionOf(LineReading node) => IsCombat(node)
+        ? TargetedDamageFamily.CombatSpellPartition : TargetedDamageFamily.SpellFrame;
 
     /// <summary>The card that prints the line as its own paragraph (or, for a face, as the face's), named as the reading names
     /// its source: the render is read back from it.</summary>
@@ -51,8 +55,10 @@ public sealed class TargetedDamageProof : WholeLineProof<TargetedDamageFamily>
     public override void Arrange(LineReading node, Scene scene)
     {
         scene.Facts[Original] = node;
-        scene.Facts["victim"] = scene.Game.Place(scene.Game.Bob, "Wall of Stone");
+        var victim = (Permanent)scene.Game.Place(scene.Game.Bob, "Wall of Stone");
+        scene.Facts["victim"] = victim;
         scene.Facts["bystander"] = scene.Game.Place(scene.You, "Wall of Stone");
+        if (IsCombat(node)) scene.Facts["attacker"] = TargetedDamageSpellGame.PutInCombat(scene.Game, victim, blocker: true, scene.You);
     }
 
     internal static int AmountOf(LineReading node) => int.Parse(node.Parameters.Split(';')[1], CultureInfo.InvariantCulture);
@@ -76,7 +82,9 @@ public sealed class TargetedDamageProof : WholeLineProof<TargetedDamageFamily>
         hits.Should().BeEmpty("nothing is dealt until the spell resolves (CR 608.2)");
         var request = game.Script(you).TargetRequestsSeen.Should().ContainSingle().Subject;
         (request.MinTargets, request.MaxTargets).Should().Be((1, 1));
-        request.LegalCandidates.Should().BeEquivalentTo(new[] { scene.Facts["victim"], scene.Facts["bystander"] });
+        request.Description.Should().Be(IsCombat(original) ? "target attacking or blocking creature" : "target creature");
+        request.LegalCandidates.Should().BeEquivalentTo(new[] { scene.Facts["victim"],
+            scene.Facts[IsCombat(original) ? "attacker" : "bystander"] });
         scene.Facts["source"] = spell.Ref;
         scene.Facts["target"] = ((Permanent)scene.Facts["victim"]!).Ref;
         await game.ResolveAsync();
@@ -109,12 +117,16 @@ public sealed class TargetedDamageProof : WholeLineProof<TargetedDamageFamily>
     {
         var amount = AmountOf(node);
         LineReading With(string parameters) => node with { Parameters = parameters };
-        string Of(string amountText, string frame = TargetedDamageFamily.SpellFrame, string target = "creature") => $"{frame};{amountText};{target}";
+        var targetKind = node.Parameters.Split(';')[2];
+        string Of(string amountText, string frame = TargetedDamageFamily.SpellFrame, string? target = null) =>
+            $"{frame};{amountText};{target ?? targetKind}";
         yield return With(Of((amount + 1).ToString(CultureInfo.InvariantCulture)));
         yield return With(Of((amount - 1).ToString(CultureInfo.InvariantCulture)));
         yield return With(Of("0"));
         yield return With(Of("0" + amount.ToString(CultureInfo.InvariantCulture)));
         yield return With(Of("X"));
+        yield return With(Of(amount.ToString(CultureInfo.InvariantCulture),
+            target: IsCombat(node) ? "creature" : TargetedDamageFamily.CombatCreature));
         yield return With(Of(amount.ToString(CultureInfo.InvariantCulture), target: "any"));
         yield return With(Of(amount.ToString(CultureInfo.InvariantCulture), target: "player"));
         yield return With(Of(amount.ToString(CultureInfo.InvariantCulture), frame: "enters"));
