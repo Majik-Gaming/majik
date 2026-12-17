@@ -1,6 +1,7 @@
 using FluentAssertions;
 using Majik.Core.CardText;
 using Majik.Core.Definitions;
+using Majik.TestSupport;
 using Xunit;
 using static Majik.Core.Tests.CardText.WriterTestKit;
 
@@ -61,5 +62,21 @@ public sealed class TapForManaAndDamageWriterTests
             var write = () => DefinitionSource.Write(Hand(ability));
             write.Should().Throw<NotSupportedException>().Which.Message.Should().Contain("ability 0");
         }
+    }
+
+    /// <summary>No printed line the frame stands for has both a mana price and a damage rider, so the build refuses the pair
+    /// and never drops one of them.</summary>
+    [Theory]
+    [InlineData("{1}", 1)]
+    [InlineData(null, -1)]
+    public void TheFrame_RefusesAShapeItCannotBuild(string? price, int damage)
+    {
+        using var game = new TestGame();
+        var definition = CardDefinition.Land("Fixture Source").WithAbility(
+            new TapManaDef(Seq.Of("{W}", "{B}"), price is null ? null : new CostDef.Mana(price), damage));
+
+        var build = () => DefinitionBuild.Build(definition, game.Alice);
+
+        build.Should().Throw<Exception>().Which.Should().Match(e => e is InvalidOperationException || e is ArgumentOutOfRangeException);
     }
 }
