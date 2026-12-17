@@ -1,0 +1,4 @@
+card	line	proved by	text
+Dead Reveler	hash	8a3328d102cf1da9	
+Dead Reveler	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Creature — Zombie 2/3
+Dead Reveler	1	family:unleash(this)	Unleash
