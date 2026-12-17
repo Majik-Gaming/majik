@@ -1,0 +1,4 @@
+card	line	proved by	text
+Roving Harper	hash	6f8b3fa26fa01cb8	
+Roving Harper	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Creature — Elf Scout 2/2
+Roving Harper	1	family:enters-draw(1)	When this creature enters, draw a card.

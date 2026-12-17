@@ -4,6 +4,7 @@ using Majik.Core.Abilities;
 using Majik.Core.CardData;
 using Majik.Core.CardText;
 using Majik.Core.Cards;
+using Majik.Core.Cards.Types;
 using Majik.Core.Players.Agents;
 using Majik.Core.ValueObjects;
 using Majik.Core.Zones;
@@ -61,7 +62,8 @@ public sealed class PaidManaLinesInAGameTests
 
             await game.ActAsync(game.Alice, new PriorityAction.ActivateManaAbility(card, ability));
 
-            game.Alice.ManaPool.Counts.Should().Be(ManaCounts.Of(mana),
+            var snow = card.Supertypes.Contains(CardSupertype.Snow);
+            game.Alice.ManaPool.Counts.Should().Be(ManaCounts.Of(mana, snow),
                 $"{name} takes the {{{paidWith}}} for {{1}} and adds exactly {choice} (CR 605.1a, 107.4b)");
             card.IsTapped.Should().BeTrue("{T} is part of the cost (CR 107.5)");
             card.Zone.Should().Be(ZoneType.Battlefield);

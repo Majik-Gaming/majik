@@ -17,6 +17,8 @@ namespace Majik.Core.Api.Tests.Families;
 /// </summary>
 internal static class KeywordLines
 {
+    internal const string SnowLand = "Snow-Covered Island";
+
     private static readonly Regex Symbol = new(@"\{([^{}]+)\}", RegexOptions.CultureInvariant);
 
     /// <summary>The symbols of a printed cost: "{1}{U/B}" is ["1", "U/B"].</summary>
@@ -91,19 +93,21 @@ internal static class KeywordLines
     private static readonly Dictionary<char, string> BasicFor = new()
     {
         ['W'] = "Plains", ['U'] = "Island", ['B'] = "Swamp", ['R'] = "Mountain", ['G'] = "Forest", ['C'] = "Wastes",
+        ['S'] = SnowLand,
     };
 
     /// <summary>Basic lands that pay a printed mana cost: one for each
     /// coloured symbol (the first colour of a hybrid one), a Wastes for each
-    /// generic mana.</summary>
-    public static IEnumerable<string> LandsFor(string? cost)
+    /// generic mana, and a snow source for each {S} (CR 107.4h).</summary>
+    public static IEnumerable<string> LandsFor(string? cost, int x = 0)
     {
         foreach (var s in Symbols(cost))
         {
-            if (int.TryParse(s, out var generic))
+            if (s == "X")
+                for (var i = 0; i < x; i++) yield return "Wastes";
+            else if (int.TryParse(s, out var generic))
                 for (var i = 0; i < generic; i++) yield return "Wastes";
-            else if (s != "X")
-                yield return BasicFor[s.First(BasicFor.ContainsKey)];
+            else yield return BasicFor[s.First(BasicFor.ContainsKey)];
         }
     }
 
