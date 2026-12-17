@@ -1,0 +1,5 @@
+card	line	proved by	text
+Slith Predator	hash	a2fd14ea71314f6e	
+Slith Predator	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G}{G} Creature — Slith 1/1
+Slith Predator	1	family:combat-keyword(trample)	Trample
+Slith Predator	2	family:triggered(combat-damage;Whenever ~ deals combat damage to a player^ put a +1/+1 counter on it.)	Whenever this creature deals combat damage to a player, put a +1/+1 counter on it.

@@ -104,6 +104,7 @@ public sealed class TriggeredLineProof : WholeLineProof<TriggeredLineFamily>
 [Trait("Category", "DeckCardBehaviour")]
 [Trait("Category", "Guard")]
 [CatalogOwner(typeof(TriggeredLineFamily), "family:triggered")]
+[CatalogOwner(6488, "row:f798d1511577", "row:8ddb195a8fd3")]
 [PlaysFamily(TriggeredLineFamily.FamilyName)]
 public sealed class TriggeredLineProofTests(ITestOutputHelper output)
 {
@@ -114,6 +115,7 @@ public sealed class TriggeredLineProofTests(ITestOutputHelper output)
     private const string EntersOrAttacks = TriggeredLineFamily.EntersOrAttacks;
     private const string LandEnters = TriggeredLineFamily.LandEnters;
     private const string Step = TriggeredLineFamily.Step;
+    private const string CombatDamage = TriggeredLineFamily.CombatDamage;
 
     /// <summary>Cards whose line does not hold yet in these games, sorted by name, each value starting with its open item.</summary>
     public static readonly IReadOnlyDictionary<string, string> NotYet = new Dictionary<string, string>(StringComparer.Ordinal)
@@ -142,6 +144,7 @@ public sealed class TriggeredLineProofTests(ITestOutputHelper output)
     [ProvesFamily(F, Scenario.Baseline, Partition = EntersOrAttacks)]
     [ProvesFamily(F, Scenario.Baseline, Partition = LandEnters)]
     [ProvesFamily(F, Scenario.Baseline, Partition = Step)]
+    [ProvesFamily(F, Scenario.Baseline, Partition = CombatDamage)]
     public async Task Baseline_EveryReadingDoesWhatItsWordsSay(string parameters, string? self) =>
         await ProofRunner.For(Proof()).Baseline(new LineReading(TriggeredLineFamily.FamilyName, parameters, self));
 
@@ -203,12 +206,14 @@ public sealed class TriggeredLineProofTests(ITestOutputHelper output)
     [InlineData(EntersOrAttacks)]
     [InlineData(LandEnters)]
     [InlineData(Step)]
+    [InlineData(CombatDamage)]
     [ProvesFamily(F, Scenario.ControlChange, Partition = Enters)]
     [ProvesFamily(F, Scenario.ControlChange, Partition = Dies)]
     [ProvesFamily(F, Scenario.ControlChange, Partition = Attacks)]
     [ProvesFamily(F, Scenario.ControlChange, Partition = EntersOrAttacks)]
     [ProvesFamily(F, Scenario.ControlChange, Partition = LandEnters)]
     [ProvesFamily(F, Scenario.ControlChange, Partition = Step)]
+    [ProvesFamily(F, Scenario.ControlChange, Partition = CombatDamage)]
     public Task ControlChange_EveryCard_IsTheTakersAbility(string partition) =>
         Proof().Sweep(partition, Variant.ControlChange, Plays, output);
 
@@ -219,12 +224,14 @@ public sealed class TriggeredLineProofTests(ITestOutputHelper output)
     [InlineData(EntersOrAttacks)]
     [InlineData(LandEnters)]
     [InlineData(Step)]
+    [InlineData(CombatDamage)]
     [ProvesFamily(F, Scenario.ThreeSeats, Partition = Enters)]
     [ProvesFamily(F, Scenario.ThreeSeats, Partition = Dies)]
     [ProvesFamily(F, Scenario.ThreeSeats, Partition = Attacks)]
     [ProvesFamily(F, Scenario.ThreeSeats, Partition = EntersOrAttacks)]
     [ProvesFamily(F, Scenario.ThreeSeats, Partition = LandEnters)]
     [ProvesFamily(F, Scenario.ThreeSeats, Partition = Step)]
+    [ProvesFamily(F, Scenario.ThreeSeats, Partition = CombatDamage)]
     public Task ThreeSeats_EveryCard_WorksForTheThirdSeat(string partition) =>
         Proof().Sweep(partition, Variant.ThreeSeats, Plays, output);
 
@@ -235,12 +242,14 @@ public sealed class TriggeredLineProofTests(ITestOutputHelper output)
     [InlineData(EntersOrAttacks)]
     [InlineData(LandEnters)]
     [InlineData(Step)]
+    [InlineData(CombatDamage)]
     [ProvesFamily(F, Scenario.Copy, Partition = Enters)]
     [ProvesFamily(F, Scenario.Copy, Partition = Dies)]
     [ProvesFamily(F, Scenario.Copy, Partition = Attacks)]
     [ProvesFamily(F, Scenario.Copy, Partition = EntersOrAttacks)]
     [ProvesFamily(F, Scenario.Copy, Partition = LandEnters)]
     [ProvesFamily(F, Scenario.Copy, Partition = Step)]
+    [ProvesFamily(F, Scenario.Copy, Partition = CombatDamage)]
     public Task Copy_EveryCard_HasTheAbilityAsAToken(string partition) =>
         Proof().Sweep(partition, Variant.Copy, Plays, output);
 
@@ -263,7 +272,8 @@ public sealed class TriggeredLineProofTests(ITestOutputHelper output)
             if (installed.Length > printed) wrong.Add($"{claim.Card}: {installed.Length} triggered abilities for {printed} lines");
             // Only unfinished hand-built cards can still have a legacy trigger (#6318).
             // Proving the last line puts the factory under the same check as a definition.
-            if (CardRecords.UnprovedOf(claim.Card) is not null && ImplementedCardNames.HasRealFactory(claim.Card)
+            if (Proof().PartitionOf(claim.Reading) != CombatDamage
+                && CardRecords.UnprovedOf(claim.Card) is not null && ImplementedCardNames.HasRealFactory(claim.Card)
                 && NamedCardFactory.DeclaredDefinitionOf(claim.Card) is null) continue;
             var frame = TriggeredLineFamily.Frame(claim.Reading)!;
             // Written by hand before the frame read its line, and spelled another way: the same event, and the games above
@@ -291,12 +301,14 @@ public sealed class TriggeredLineProofTests(ITestOutputHelper output)
     [InlineData(EntersOrAttacks)]
     [InlineData(LandEnters)]
     [InlineData(Step)]
+    [InlineData(CombatDamage)]
     [ProvesFamily(F, Scenario.LastKnownInformation, Partition = Enters)]
     [ProvesFamily(F, Scenario.LastKnownInformation, Partition = Dies)]
     [ProvesFamily(F, Scenario.LastKnownInformation, Partition = Attacks)]
     [ProvesFamily(F, Scenario.LastKnownInformation, Partition = EntersOrAttacks)]
     [ProvesFamily(F, Scenario.LastKnownInformation, Partition = LandEnters)]
     [ProvesFamily(F, Scenario.LastKnownInformation, Partition = Step)]
+    [ProvesFamily(F, Scenario.LastKnownInformation, Partition = CombatDamage)]
     public async Task LastKnownInformation_TheSourceLeavesWithTheAbilityWaiting(string partition)
     {
         var proof = Proof();
@@ -324,9 +336,11 @@ public sealed class TriggeredLineProofTests(ITestOutputHelper output)
     [InlineData("Restless Bivouac", Attacks)]
     [InlineData("Bristly Bill, Spine Sower", LandEnters)]
     [InlineData("Advocate of the Beast", Step)]
+    [InlineData("Falkenrath Marauders", CombatDamage)]
     [ProvesFamily(F, Scenario.Replacement, Partition = Attacks)]
     [ProvesFamily(F, Scenario.Replacement, Partition = LandEnters)]
     [ProvesFamily(F, Scenario.Replacement, Partition = Step)]
+    [ProvesFamily(F, Scenario.Replacement, Partition = CombatDamage)]
     public async Task Replacement_DoublingSeasonDoublesTheCounters(string name, string partition)
     {
         var line = Family.LinesOf(name).Single(l => Proof().PartitionOf(l.Reading) == partition);

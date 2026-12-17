@@ -1,0 +1,5 @@
+card	line	proved by	text
+Markov Blademaster	hash	4b371067d4116620	
+Markov Blademaster	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R}{R} Creature — Vampire Warrior 1/1
+Markov Blademaster	1	family:combat-keyword(double strike)	Double strike
+Markov Blademaster	2	family:triggered(combat-damage;Whenever ~ deals combat damage to a player^ put a +1/+1 counter on it.)	Whenever this creature deals combat damage to a player, put a +1/+1 counter on it.

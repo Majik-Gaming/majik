@@ -15,7 +15,7 @@ public sealed partial class TriggeredLineFamily : IAbilitySourceWriter
     {
         try
         {
-            return FrameOf(Render(frame), Host(SelfOfFrame(frame))) == frame;
+            return (!IsSelfCounters(frame) || IsProved(frame)) && FrameOf(Render(frame), Host(SelfOfFrame(frame))) == frame;
         }
         catch (Exception e) when (e is InvalidOperationException or ArgumentOutOfRangeException)
         {

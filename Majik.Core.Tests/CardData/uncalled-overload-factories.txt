@@ -75,7 +75,6 @@ BloodbraidMarauderFactory
 BloodchiefAscensionFactory
 BloodfellCavesFactory
 BloodhallPriestFactory
-BloodmadVampireFactory
 BloodthirstyConquerorFactory
 BloodtitheHarvesterFactory
 BloomingMarshFactory
