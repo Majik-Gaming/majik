@@ -34,6 +34,15 @@ public sealed class DestroyTargetSpellsInAGameTests
 
     [Theory]
     [MemberData(nameof(Defined))]
+    public void TheCardIsPlayableAtTwoAndThreeSeats(string name, string target)
+    {
+        var repo = EmbeddedCardRepository.Shared;
+        CardPlayability.RefusedIn([name], repo, seats: 2).Should().BeEmpty();
+        CardPlayability.RefusedIn([name], repo, seats: 3).Should().BeEmpty($"{name} destroys a {target} at a table of three too");
+    }
+
+    [Theory]
+    [MemberData(nameof(Defined))]
     public async Task AStolenPermanent_GoesToItsOwnersGraveyard(string name, string target)
     {
         using var game = new TestGame(carol: new());
@@ -212,7 +221,9 @@ public sealed class DestroyTargetSpellsInAGameTests
 
         (await game.CastAsync(game.Alice, card, battle)).Should().BeTrue();
         var request = game.Script(game.Alice).TargetRequestsSeen.Should().ContainSingle().Subject;
-        request.LegalCandidates.Should().BeEquivalentTo((object[])[.. board]);
+        // By identity: an equivalence comparison would walk each card's whole object graph.
+        request.LegalCandidates.Should().HaveCount(board.Count);
+        request.LegalCandidates.ToHashSet(ReferenceEqualityComparer.Instance).SetEquals(board).Should().BeTrue();
         await game.ResolveAsync();
 
         battle.Zone.Should().Be(ZoneType.Graveyard);
