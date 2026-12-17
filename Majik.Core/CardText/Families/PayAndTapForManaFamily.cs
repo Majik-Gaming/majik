@@ -44,7 +44,7 @@ public sealed class PayAndTapForManaFamily() : WholeLineFamily("pay-and-tap-for-
     /// another list of outputs is another shape.</summary>
     AbilitySourceCall? IAbilitySourceWriter.TryWriteAbility(AbilityDef ability, string cardName)
     {
-        if (ability is not TapManaDef { Price: { } price } tap) return null;
+        if (ability is not TapManaDef { Price: { } price, DamageToController: 0 } tap) return null;
         var options = tap.Outputs.Select(LineText.Letters).ToList();
         var mana = options.SequenceEqual(TapForManaFamily.AnyColor) ? AnyColor : string.Join(" or ", options);
         return Define(new LineReading(Name, "1;" + mana)) is { } defined && tap.Equals(defined[0])

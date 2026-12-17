@@ -52,6 +52,8 @@ public sealed class AutoPayPrefersFreeSourcesInAGameTests(ITestOutputHelper outp
     // #4131 review (6): a source that deals damage to its controller.
     [InlineData("Battlefield Forge", true)]
     [InlineData("Battlefield Forge", false)]
+    [InlineData("Scabland", true)]
+    [InlineData("Scabland", false)]
     [InlineData("Barbarian Ring", true)]
     [InlineData("Barbarian Ring", false)]
     public async Task Burn_LightningBolt_AutoPay_TapsTheMountain_NotTheSourceThatCostsLife(string costly, bool costlyFirst)
