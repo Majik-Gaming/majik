@@ -19,7 +19,7 @@ namespace Majik.Core.CardData.Factories;
 /// don't use the stack) — is declared declaratively in
 /// <c>Majik.Core/CardData/Cards/ancient-amphitheater.json</c> and materialized
 /// via <see cref="CardDefinitionFactory"/>, the same posture as
-/// <see cref="PortTownFactory"/>. Ancient Amphitheater is a nonbasic,
+/// Port Town. Ancient Amphitheater is a nonbasic,
 /// non-typed land (no printed land subtype), so the def carries only the two
 /// mana abilities.
 /// </para>
@@ -36,7 +36,7 @@ namespace Majik.Core.CardData.Factories;
 /// one.
 ///
 /// <para>
-/// This mirrors <see cref="PortTownFactory"/>'s scaffold, swapping the
+/// This mirrors Port Town's scaffold, swapping the
 /// buddy-land "a Plains-or-Island card in hand" land-subtype predicate for the
 /// tribal-reveal "a Giant card in hand" creature-subtype predicate.
 /// </para>

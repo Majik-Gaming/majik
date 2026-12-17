@@ -189,7 +189,8 @@ public sealed class ReplacementsInAGameTests
     // "As this land enters, you may reveal a ... card from your hand. If you
     // don't, it enters tapped." (CR 614.1c, 614.10): the controller is asked
     // exactly once, and both answers are honoured. The six tribal and buddy
-    // lands had decided the reveal for the player (#4006 review).
+    // lands had decided the reveal for the player (#4006 review). The question
+    // is a pick of the card to show, or none (#4870).
     [Theory]
     [InlineData("Game Trail", "Mountain", true)]
     [InlineData("Game Trail", "Mountain", false)]
@@ -222,7 +223,8 @@ public sealed class ReplacementsInAGameTests
     public async Task ARevealLand_AsksItsControllerOnce_AndHonoursTheAnswer(string land, string card, bool reveal)
     {
         var t = LiveTable.Create(new Seat(Hand: [land, card]), new Seat());
-        t.YesNoAnswer = reveal;
+        var shown = t.In(t.Alice, ZoneType.Hand, card).InstanceId;
+        t.ChoiceAnswer = prompt => new ChoiceCommand(prompt.ChoiceView!.Kind, reveal ? [shown] : []);
         var played = t.In(t.Alice, ZoneType.Hand, land);
         bool? tapped = null;
         await t.RunAsync(t.InMain(() => new PlayLandCommand(played.InstanceId), () => { tapped = ((Permanent)played).IsTapped; return null; }));
@@ -251,8 +253,8 @@ public sealed class ReplacementsInAGameTests
     {
         lock (t.Prompts)
             return t.Prompts.Count(p => p.PlayerId == t.Alice.Id
-                && ((p.YesNoView?.Question?.StartsWith("Reveal", StringComparison.Ordinal) ?? false)
-                    || (p.ChoiceView?.Kind == "YesNo" && (p.Label?.StartsWith("Reveal", StringComparison.Ordinal) ?? false))));
+                && p.ChoiceView is { Kind: "PickOne", Min: 0 }
+                && (p.Label?.StartsWith("Reveal", StringComparison.Ordinal) ?? false));
     }
 
     [Fact]
