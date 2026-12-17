@@ -1,0 +1,5 @@
+card	line	proved by	text
+Stromkirk Noble	hash	d983484566328608	
+Stromkirk Noble	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{R} Creature — Vampire Noble 1/1
+Stromkirk Noble	1	family:blocking-pair(by;Humans)	This creature can't be blocked by Humans.
+Stromkirk Noble	2	family:triggered(combat-damage;Whenever ~ deals combat damage to a player^ put a +1/+1 counter on it.)	Whenever this creature deals combat damage to a player, put a +1/+1 counter on it.
