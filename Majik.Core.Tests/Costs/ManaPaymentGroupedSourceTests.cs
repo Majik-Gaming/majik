@@ -272,6 +272,30 @@ public sealed class ManaPaymentGroupedSourceTests(ITestOutputHelper output)
         payment.Steps![0].ManaGenerated.Green.Should().Be(1);
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void SameNameAndOutput_DoNotMakeAPainlessTapInterchangeableWithAPricedOne(bool damage)
+    {
+        using var game = new TestGame();
+        var costly = (Permanent)game.Enter(game.Alice, new Land("Test Feeder"));
+        var safe = (Permanent)game.Enter(game.Alice, new Land("Test Feeder"));
+        var filter = (Permanent)game.Enter(game.Alice, new Land("Test Filter"));
+        var blue = ManaCost.Parse("U");
+        var price = damage ? ManaAbilityCosts.DealsDamage(1) : ManaAbilityCosts.PayLife(1);
+        costly.AddAbility(new ManaAbility(costly, game.Alice, blue, canActivateCheck: null, price));
+        safe.AddAbility(new ManaAbility(safe, game.Alice, blue));
+        filter.AddAbility(ManaAbility.ForManaAndTap(filter, game.Alice, ManaCost.Parse("BB"), blue));
+
+        // Put both feeders into the ordered search. Only the filter can make black.
+        using var ordered = ManaPaymentResolver.WithoutPlainPhase();
+        using (ManaPaymentResolver.WithoutGrouping())
+            Select(game, "{B}{B}").Payment!.Steps!.Select(step => step.Source).Should().Equal(safe, filter);
+        var (payment, states) = Select(game, "{B}{B}");
+        states.Should().BeGreaterThan(0);
+        payment!.Steps!.Select(step => step.Source).Should().Equal(safe, filter);
+    }
+
     // A bot's own selection, which may sacrifice, groups them too.
     [Fact]
     public void ABotsSelection_IsAnsweredWithinTheBound()

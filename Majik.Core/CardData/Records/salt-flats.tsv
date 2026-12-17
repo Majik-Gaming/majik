@@ -1,0 +1,6 @@
+card	line	proved by	text
+Salt Flats	hash	c77937867ab3e75b	
+Salt Flats	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Land
+Salt Flats	1	family:enters-tapped(this)	This land enters tapped.
+Salt Flats	2	family:tap-for-mana(C)	{T}: Add {C}.
+Salt Flats	3	family:tap-for-mana-and-damage(W or B;1)	{T}: Add {W} or {B}. This land deals 1 damage to you.

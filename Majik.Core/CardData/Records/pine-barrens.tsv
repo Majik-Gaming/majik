@@ -1,0 +1,6 @@
+card	line	proved by	text
+Pine Barrens	hash	f8d773fef3880760	
+Pine Barrens	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Land
+Pine Barrens	1	family:enters-tapped(this)	This land enters tapped.
+Pine Barrens	2	family:tap-for-mana(C)	{T}: Add {C}.
+Pine Barrens	3	family:tap-for-mana-and-damage(B or G;1)	{T}: Add {B} or {G}. This land deals 1 damage to you.

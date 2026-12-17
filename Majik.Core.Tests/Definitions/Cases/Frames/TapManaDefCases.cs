@@ -10,11 +10,18 @@ internal sealed class TapManaDefCase : FrameCase<TapManaDef>
     protected override TapManaDef Make() => new TapManaDef(Seq.Of("{C}{C}"), new CostDef.Mana("{1}"));
 
     internal override IEnumerable<object> Different() =>
-        [new TapManaDef(Seq.Of("{C}{C}")), new TapManaDef(Seq.Of("{C}{C}"), new CostDef.Mana("{2}"))];
+    [
+        new TapManaDef(Seq.Of("{C}{C}")),
+        new TapManaDef(Seq.Of("{C}{C}"), new CostDef.Mana("{2}")),
+        new TapManaDef(Seq.Of("{W}", "{B}"), DamageToController: 1),
+    ];
 
-    private static string Shown(ManaAbility ability) => ability.ExtraCost?.Mana is { } price
-        ? price.ToBraceString() + ":" + ability.ManaGenerated.ToBraceString()
-        : ability.ManaGenerated.ToBraceString();
+    private static string Shown(ManaAbility ability) => ability.ExtraCost switch
+    {
+        { Mana: { } price } => price.ToBraceString() + ":" + ability.ManaGenerated.ToBraceString(),
+        { DamageToController: > 0 and var damage } => $"{ability.ManaGenerated.ToBraceString()}, deals {damage} damage",
+        _ => ability.ManaGenerated.ToBraceString(),
+    };
 
     // CR 605.1a: one mana ability for each output; a land's own basic types add theirs (CR 305.6, listed by the sweep).
     private static readonly CopyReading ManaAbilities = new("its mana abilities",
@@ -24,7 +31,8 @@ internal sealed class TapManaDefCase : FrameCase<TapManaDef>
     // The order of the symbols in one bundle means nothing (CR 106.4): the engine writes them in one order.
     private static string[] Expected(TapManaDef frame) =>
         [.. frame.Outputs.Select(output => ManaCost.Parse(output).ToBraceString())
-            .Select(output => frame.Price is { } price ? price.Cost + ":" + output : output)];
+            .Select(output => frame.Price is { } price ? price.Cost + ":" + output
+                : frame.DamageToController > 0 ? $"{output}, deals {frame.DamageToController} damage" : output)];
 
     protected override Shown<BuiltAbility> Built(TapManaDef frame) =>
         Shown<BuiltAbility>.Of([.. Expected(frame).Select(shown => BuiltAbility.Of<ManaAbility>(Shown, shown))]);
