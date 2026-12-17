@@ -19,17 +19,30 @@ internal sealed class ConstructedLineComparison(IConstructedLineComparison check
     internal string Name { get; } = check.GetType().FullName!;
     internal int ClaimedLines { get; set; }
 
-    internal static ConstructedLineComparison[] Discover() => typeof(IConstructedLineComparison).Assembly.GetTypes()
-        .Where(type => type != typeof(IConstructedLineComparison) && typeof(IConstructedLineComparison).IsAssignableFrom(type))
-        .OrderBy(type => type.FullName, StringComparer.Ordinal)
-        .Select(type =>
-        {
-            Assert.True(type.IsClass && !type.IsAbstract && !type.ContainsGenericParameters
-                && type.GetConstructor(Type.EmptyTypes) is not null,
-                $"{type.FullName} must be a concrete comparison with a public parameterless constructor");
-            return new ConstructedLineComparison((IConstructedLineComparison)Activator.CreateInstance(type)!);
-        })
-        .OrderBy(comparison => comparison.Order).ThenBy(comparison => comparison.Name, StringComparer.Ordinal).ToArray();
+    internal static ConstructedLineComparison[] Discover()
+    {
+        var types = typeof(IConstructedLineComparison).Assembly.GetTypes();
+        // A comparison that loses the interface still compiles, and would leave the guard in silence.
+        var lost = types.Where(type => type != typeof(ConstructedLineComparison)
+            && !typeof(IConstructedLineComparison).IsAssignableFrom(type)
+            && type.GetMethod(nameof(IConstructedLineComparison.Compare),
+                BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic,
+                [typeof(ConstructedLineBuild), typeof(ConstructedLineReport)]) is not null)
+            .Select(type => type.FullName).ToArray();
+        Assert.True(lost.Length == 0,
+            $"{string.Join(", ", lost)} must implement {nameof(IConstructedLineComparison)}, or no guard runs it");
+        return types
+            .Where(type => type != typeof(IConstructedLineComparison) && typeof(IConstructedLineComparison).IsAssignableFrom(type))
+            .OrderBy(type => type.FullName, StringComparer.Ordinal)
+            .Select(type =>
+            {
+                Assert.True(type.IsClass && !type.IsAbstract && !type.ContainsGenericParameters
+                    && type.GetConstructor(Type.EmptyTypes) is not null,
+                    $"{type.FullName} must be a concrete comparison with a public parameterless constructor");
+                return new ConstructedLineComparison((IConstructedLineComparison)Activator.CreateInstance(type)!);
+            })
+            .OrderBy(comparison => comparison.Order).ThenBy(comparison => comparison.Name, StringComparer.Ordinal).ToArray();
+    }
 
     private int Order => check.Order;
 

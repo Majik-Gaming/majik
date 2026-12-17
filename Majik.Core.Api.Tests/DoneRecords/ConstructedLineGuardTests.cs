@@ -14,7 +14,11 @@ public sealed class ConstructedLineGuardTests(ITestOutputHelper output)
     public void EveryCompleteRecordHasItsPrintedActivationsInTheNamedDeckBuild()
     {
         var comparisons = ConstructedLineComparison.Discover();
-        Assert.NotEmpty(comparisons);
+        // CR 113.2c: the trigger comparison skips the abilities the activation comparison used up, so it runs second.
+        var order = comparisons.Select(comparison => comparison.Name).ToList();
+        Assert.True(order.IndexOf(typeof(ConstructedActivationComparison).FullName!)
+            < order.IndexOf(typeof(ConstructedTriggerComparison).FullName!),
+            "the activation comparison must run before the trigger comparison");
         var expected = DoneRecords.Expected();
         var embedded = CardRecords.All;
         var complete = embedded.Values.Concat(expected.Values)
