@@ -10,6 +10,7 @@ using Majik.Core.Cards.Types;
 using Majik.Core.Players;
 using Majik.Core.ValueObjects;
 using Majik.Core.Zones;
+using Majik.TestSupport;
 using Xunit;
 
 namespace Majik.Core.Tests.CardData.Factories;
@@ -24,14 +25,13 @@ namespace Majik.Core.Tests.CardData.Factories;
 /// The land version of Fellwar Stone: five colour-specific
 /// <see cref="ManaAbility"/> slots (WUBRG; {C} excluded — colorless is not a
 /// colour, CR 105.1), each gated by a <c>canActivateCheck</c> live only while
-/// some land an OPPONENT controls could produce that colour (CR 605.1a,
-/// recomputed live). Opponents are reached via an injected
-/// <c>allPlayersResolver</c>.
+/// some land an OPPONENT controls could produce that colour (CR 106.7,
+/// 605.1a, recomputed live).
 ///
 /// Covers:
 /// - Identity (nonbasic Land, name, owner/controller).
 /// - <see cref="NamedCardFactory"/> dispatch + five mana abilities.
-/// - No resolver / no opponent lands: no slot is active.
+/// - No opponent lands: no slot is active.
 /// - Opponent Forest: only {G} active.
 /// - Opponent Forest + Island: {G} and {U} active.
 /// - Controller's OWN Forest does not enable a slot (opponents only).
@@ -39,31 +39,21 @@ namespace Majik.Core.Tests.CardData.Factories;
 /// - Tapped Exotic Orchard can't activate.
 /// </summary>
 [Trait("Color", "C")]
-public class ExoticOrchardTests
+public sealed class ExoticOrchardTests : IDisposable
 {
-    private readonly Player _alice = new("Alice", 20);
-    private readonly Player _bob = new("Bob", 20);
+    private readonly TestGame _game = new();
+    private Player _alice => _game.Alice;
+    private Player _bob => _game.Bob;
 
-    private Func<IReadOnlyList<Player>> AllPlayers() =>
-        () => new List<Player> { _alice, _bob };
+    public void Dispose() => _game.Dispose();
 
     private static ManaAbility ColorAbility(Land orchard, string colorSymbol) =>
         orchard.Abilities.OfType<ManaAbility>()
             .Single(a => a.ManaGenerated.ToString() == ManaCost.Parse(colorSymbol).ToString());
 
-    private Land OrchardOnBattlefield(Func<IReadOnlyList<Player>>? resolver = null)
-    {
-        var orchard = ExoticOrchardFactory.Create(_alice, resolver);
-        _alice.Zones.Battlefield.AddCard(orchard);
-        orchard.SetZone(ZoneType.Battlefield);
-        return orchard;
-    }
+    private Land OrchardOnBattlefield() => _game.Place(_alice, ExoticOrchardFactory.Create(_alice));
 
-    private void PutOnBattlefield(Player owner, Land land)
-    {
-        owner.Zones.Battlefield.AddCard(land);
-        land.SetZone(ZoneType.Battlefield);
-    }
+    private void PutOnBattlefield(Player owner, Land land) => _game.Place(owner, land);
 
     // -----------------------------------------------------------------------
     // Identity + dispatch
@@ -105,26 +95,13 @@ public class ExoticOrchardTests
     }
 
     // -----------------------------------------------------------------------
-    // No resolver / no opponent lands → no slot is active
+    // No opponent lands → no slot is active
     // -----------------------------------------------------------------------
-
-    [Fact]
-    public void ExoticOrchard_NoResolver_NoSlotActive()
-    {
-        // Parameterless overload: no opponent visibility → nothing to reflect.
-        var orchard = OrchardOnBattlefield();
-
-        foreach (var color in new[] { "W", "U", "B", "R", "G" })
-        {
-            ColorAbility(orchard, color).CanActivate().Should().BeFalse(
-                $"with no resolver there are no visible opponents to produce {color}");
-        }
-    }
 
     [Fact]
     public void ExoticOrchard_OpponentHasNoLands_NoSlotActive()
     {
-        var orchard = OrchardOnBattlefield(AllPlayers());
+        var orchard = OrchardOnBattlefield();
 
         foreach (var color in new[] { "W", "U", "B", "R", "G" })
         {
@@ -140,7 +117,7 @@ public class ExoticOrchardTests
     [Fact]
     public void ExoticOrchard_OpponentForest_OnlyGreenActive()
     {
-        var orchard = OrchardOnBattlefield(AllPlayers());
+        var orchard = OrchardOnBattlefield();
         PutOnBattlefield(_bob, (Land)NamedCardFactory.Create("Forest", _bob));
 
         ColorAbility(orchard, "G").CanActivate().Should().BeTrue(
@@ -160,7 +137,7 @@ public class ExoticOrchardTests
     [Fact]
     public void ExoticOrchard_OpponentForestAndIsland_GreenAndBlueActive()
     {
-        var orchard = OrchardOnBattlefield(AllPlayers());
+        var orchard = OrchardOnBattlefield();
         PutOnBattlefield(_bob, (Land)NamedCardFactory.Create("Forest", _bob));
         PutOnBattlefield(_bob, (Land)NamedCardFactory.Create("Island", _bob));
 
@@ -181,7 +158,7 @@ public class ExoticOrchardTests
     [Fact]
     public void ExoticOrchard_OwnForest_DoesNotEnableGreen()
     {
-        var orchard = OrchardOnBattlefield(AllPlayers());
+        var orchard = OrchardOnBattlefield();
         PutOnBattlefield(_alice, (Land)NamedCardFactory.Create("Forest", _alice));
 
         ColorAbility(orchard, "G").CanActivate().Should().BeFalse(
@@ -195,7 +172,7 @@ public class ExoticOrchardTests
     [Fact]
     public void ExoticOrchard_OpponentForest_TapsForGreen()
     {
-        var orchard = OrchardOnBattlefield(AllPlayers());
+        var orchard = OrchardOnBattlefield();
         PutOnBattlefield(_bob, (Land)NamedCardFactory.Create("Forest", _bob));
 
         var green = ColorAbility(orchard, "G");
@@ -213,7 +190,7 @@ public class ExoticOrchardTests
     [Fact]
     public void ExoticOrchard_Tapped_CannotActivate()
     {
-        var orchard = OrchardOnBattlefield(AllPlayers());
+        var orchard = OrchardOnBattlefield();
         PutOnBattlefield(_bob, (Land)NamedCardFactory.Create("Forest", _bob));
         orchard.Tap();
 

@@ -1,5 +1,6 @@
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
+using Majik.Core.Cards.Types;
 using Majik.Core.Mana;
 using Majik.Core.Payments;
 using Majik.Core.Players;
@@ -96,10 +97,12 @@ public sealed partial class ManaPaymentResolver
     /// you or energy, makes the same mana whenever it is activated (or reads
     /// the board before anything is paid, #5903), and makes mana anything may
     /// be paid with. A snow unit is not plain while an {S} symbol is to be paid
-    /// (CR 107.4h).</summary>
-    internal static bool IsPlain(IReadOnlyList<IManaAbility> abilities, bool snowMatters) =>
+    /// (CR 107.4h). When <paramref name="landsStay"/>, what lands could
+    /// produce is the same through the payment (CR 106.7).</summary>
+    internal static bool IsPlain(IReadOnlyList<IManaAbility> abilities, bool snowMatters, bool landsStay) =>
         abilities.All(ability => ability.TapsAsCost
-            && (IsFree(ability) && ManaPaymentState.ReasonFor(ability) == OrderedReason.None || ManaPaymentState.IsOrderFree(ability)
+            && (IsFree(ability) && (ManaPaymentState.ReasonFor(ability) == OrderedReason.None
+                    || landsStay && ReadsReflected(ability)) || ManaPaymentState.IsOrderFree(ability)
                 || ManaPaymentState.ReadsTheBoardFirst(ability))
             && !ManaPaymentState.HasVariableOutput(ability)
             // Of the abilities with a read, only an opaque one that just taps
@@ -107,10 +110,29 @@ public sealed partial class ManaPaymentResolver
             // see the life it pays.
             && (ManaPaymentState.ReadsTheBoardFirst(ability)
                 || !ManaPaymentState.HasOpaqueRead(ability)
-                    && ManaPaymentState.BaseAbility(ability) is not ManaAbility { ConditionRead: not null })
+                    && (landsStay && ReadsReflected(ability)
+                        || ManaPaymentState.BaseAbility(ability) is not ManaAbility { ConditionRead.From: not ManaReadFrom.FixedChoice }))
             && ability is not ProjectedManaAbility { ActivationPayment: not null }
             && ProjectedManaAbility.UnitsOf(ability).All(unit =>
                 unit.Restriction is null && unit.Rider is null && !(snowMatters && unit.Snow)));
+
+    private static bool ReadsReflected(IManaAbility ability) =>
+        ManaPaymentState.BaseAbility(ability) is ManaAbility { ConditionRead.From: ManaReadFrom.CouldProduce, OutputRead: null };
+
+    /// <summary>Whether activating one of <paramref name="abilities"/> may change
+    /// what a land could produce: it may take a land, or a permanent that could
+    /// give lands something, off the battlefield, or does something nobody
+    /// declared. A Treasure sacrificing itself leaves the lands as they are.</summary>
+    internal static bool MayChangeTheLands(IEnumerable<IManaAbility> abilities) =>
+        abilities.Any(ability => ManaPaymentState.IsOpaque(ability)
+            || ability.ExtraCost is { Component: not (null or ITapChoiceCost) }
+            || (ability.CostSacrificesOrDiscards && !ability.CostSacrificesOnlyItsSource)
+            || (ability.CostSacrificesOnlyItsSource || ability.ExtraCost is { SacrificesWhenEmpty: true })
+                && !OnlyMakesMana(ability.Source));
+
+    private static bool OnlyMakesMana(object source) =>
+        source is Permanent permanent && !CurrentTypes.HasType(permanent, CardType.Land)
+        && permanent.Abilities.All(ability => ability is IManaAbility);
 
     /// <summary>Whether an activation takes life, damage or energy.</summary>
     private static bool TakesResources(IManaAbility ability) => ability.ExtraCost is { Life: > 0 } or { Energy: > 0 };

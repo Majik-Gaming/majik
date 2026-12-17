@@ -94,7 +94,10 @@ public static class MoxAmberFactory
                 source: mox,
                 controller: owner,
                 manaGenerated: ManaCost.Parse(code),
-                canActivateCheck: ManaRead.Battlefield(mox, cards => ColorAvailable(cards, capturedColor))));
+                canActivateCheck: ManaRead.Battlefield(mox, cards => ColorAvailable(cards, capturedColor)))
+            {
+                ConditionIsOutput = true,
+            });
         }
 
         return mox;
