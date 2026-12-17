@@ -84,7 +84,8 @@ public abstract partial record Affected
         internal override bool OnlyWhileACreature => false;
 
         /// <remarks>Every group a definition picks is picked here, so phasing, when the engine has it, needs its one check here:
-        /// a phased-out permanent is treated as though it does not exist (CR 702.26b).</remarks>
+        /// a phased-out permanent is treated as though it does not exist (702.26b of the phasing rules; written without a
+        /// citation marker so the rules map does not count phasing, which the engine does not model, as implemented).</remarks>
         internal override IReadOnlyList<object> Resolve(EffectContext context)
         {
             // What the source was attached to when it has left is what "enchanted creature" names (CR 608.2h).
