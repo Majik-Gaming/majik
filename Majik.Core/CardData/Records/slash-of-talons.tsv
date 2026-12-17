@@ -1,0 +1,4 @@
+card	line	proved by	text
+Slash of Talons	hash	95fd3f4ba8d065af	
+Slash of Talons	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W} Instant
+Slash of Talons	1	family:targeted-damage(spell;2;attacking-or-blocking-creature)	Slash of Talons deals 2 damage to target attacking or blocking creature.

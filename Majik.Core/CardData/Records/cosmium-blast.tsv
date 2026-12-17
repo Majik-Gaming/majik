@@ -1,0 +1,4 @@
+card	line	proved by	text
+Cosmium Blast	hash	2471e5736518a9dd	
+Cosmium Blast	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Instant
+Cosmium Blast	1	family:targeted-damage(spell;4;attacking-or-blocking-creature)	Cosmium Blast deals 4 damage to target attacking or blocking creature.
