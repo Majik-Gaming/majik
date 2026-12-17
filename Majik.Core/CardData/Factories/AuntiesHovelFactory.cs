@@ -20,7 +20,7 @@ namespace Majik.Core.CardData.Factories;
 /// don't use the stack) — is declared declaratively in
 /// <c>Majik.Core/CardData/Cards/aunties-hovel.json</c> and materialized via
 /// <see cref="CardDefinitionFactory"/>, the same posture as
-/// <see cref="PortTownFactory"/>. Auntie's Hovel is a nonbasic, non-typed land
+/// Port Town. Auntie's Hovel is a nonbasic, non-typed land
 /// (no printed land subtype), so the def carries only the two mana abilities.
 /// </para>
 ///
@@ -36,7 +36,7 @@ namespace Majik.Core.CardData.Factories;
 /// one.
 ///
 /// <para>
-/// This mirrors <see cref="PortTownFactory"/>'s scaffold, swapping the
+/// This mirrors Port Town's scaffold, swapping the
 /// buddy-land "a Plains-or-Island card in hand" reveal predicate for the
 /// reveal-tribal "a Goblin card in hand" predicate, and {W}/{U} mana for the
 /// {B}/{R} produced here.

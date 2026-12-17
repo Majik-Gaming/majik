@@ -40,11 +40,33 @@ public sealed class RevealCardFromHandReplacement : IReplacementEffect<ZoneMoveI
         _flag = flag ?? throw new ArgumentNullException(nameof(flag));
     }
 
+    /// <summary>#4870 — the replacement of a definition's "If you don't, this land enters tapped": no card revealed,
+    /// it enters tapped unless <paramref name="orElse"/> holds.</summary>
+    internal static RevealCardFromHandReplacement OrEntersTapped(
+        ICard card, IReadOnlyList<CardSubtype> subtypes, string matchLabel, EntersUntappedCondition? orElse) =>
+        new(card, subtypes, matchLabel, new RevealedFromHandFlag())
+        {
+            FromDefinition = true,
+            OrElse = orElse,
+            UntappedWithoutReveal = orElse is null ? static (_, _) => false : orElse.Holds,
+        };
+
+    /// <summary>A revealed card carries one of these.</summary>
+    public IReadOnlyList<CardSubtype> AnyOf => _subtypes;
+
+    /// <summary>The exception a definition's line states beside the reveal, or null.</summary>
+    public EntersUntappedCondition? OrElse { get; private init; }
+
+    /// <summary>Whether a definition made it: <see cref="AnyOf"/> and <see cref="OrElse"/> are then all it asks.</summary>
+    public bool FromDefinition { get; private init; }
+
     internal Func<Player, ICard, bool>? UntappedWithoutReveal { get; init; }
 
-    private ZoneMoveIntent Finish(ZoneMoveIntent intent)
+    private ZoneMoveIntent Finish(ZoneMoveIntent intent) => _flag.Revealed ? intent : WithoutReveal(intent);
+
+    private ZoneMoveIntent WithoutReveal(ZoneMoveIntent intent)
     {
-        if (UntappedWithoutReveal is null || _flag.Revealed) return intent;
+        if (UntappedWithoutReveal is null) return intent;
         var controller = intent.Controller ?? _card.Owner;
         return controller is not null && UntappedWithoutReveal(controller, _card)
             ? intent : intent with { EntersTapped = true };
@@ -65,18 +87,26 @@ public sealed class RevealCardFromHandReplacement : IReplacementEffect<ZoneMoveI
     /// <summary>
     /// Synchronous path — no <see cref="ResolutionContext"/> to prompt on. A
     /// player choice must be <c>await</c>ed, never bridged sync-over-async, so
-    /// the prompt lives exclusively on <see cref="ReplaceAsync"/>. Here the flag
-    /// records no reveal and the conditional tapped instruction applies.
+    /// the prompt lives exclusively on <see cref="ReplaceAsync"/>. Here nothing
+    /// is revealed, the conditional tapped instruction applies and the skipped
+    /// choice is reported (#4142).
     /// </summary>
     public ZoneMoveIntent? Replace(ZoneMoveIntent intent, IReadOnlyList<object> history)
     {
-        _flag.Reset();
-        return Finish(intent);
+        if ((intent.Controller ?? _card.Owner) is { } controller)
+            Majik.Core.Services.ZoneServiceRegistry.Get(controller)?.ReportChoiceSkipped(_card, this);
+        return IfNotAsked(intent, history);
     }
 
+    /// <summary>What <see cref="Replace"/> would do, without reporting.</summary>
+    public ZoneMoveIntent? Preview(ZoneMoveIntent intent, IReadOnlyList<object> history) => WithoutReveal(intent);
+
     /// <summary>#4710 — not asked: no card was revealed for this entry.</summary>
-    public ZoneMoveIntent? IfNotAsked(ZoneMoveIntent intent, IReadOnlyList<object> history) =>
-        Replace(intent, history);
+    public ZoneMoveIntent? IfNotAsked(ZoneMoveIntent intent, IReadOnlyList<object> history)
+    {
+        _flag.Reset();
+        return WithoutReveal(intent);
+    }
 
     /// <summary>
     /// Async path — genuinely <c>await</c>s the controller's agent so a human's
@@ -137,7 +167,7 @@ public sealed class RevealCardFromHandReplacement : IReplacementEffect<ZoneMoveI
 /// <summary>
 /// "As this land enters, you may reveal a [subtype] card from your hand. If
 /// you don't, this land enters tapped." (CR 614.1c, 614.10): the reveal lands
-/// (Gilt-Leaf Palace, Port Town, Ancient Amphitheater and the rest). The
+/// (Gilt-Leaf Palace, Ancient Amphitheater and the rest). The
 /// controller decides whether to reveal before this replacement returns the modified entry.
 /// </summary>
 public static class RevealOrEntersTapped

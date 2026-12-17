@@ -2975,8 +2975,12 @@ public sealed class RemoteAgent : IPlayerAgent, Majik.Core.Decisions.ILibraryPic
     public Task<ManaColor> ChooseColorAsync(GameContext? ctx, string sourceLabel, ManaColor fallback = ManaColor.White, CancellationToken ct = default) =>
         BaselineAnswers.ChooseColorAsync(this, ctx, sourceLabel, fallback, ct);
 
+    // CR 701.20a — which card is shown is the player's to choose (#4870): the seat picks one of the matching cards or
+    // none, as it picks a card from its hand. The baseline asks yes or no and shows the first one.
     public Task<ICard?> ChooseRevealCardFromHandAsync(GameContext? ctx, IReadOnlyList<ICard> matching, string matchLabel, CancellationToken ct = default) =>
-        BaselineAnswers.ChooseRevealCardFromHandAsync(this, ctx, matching, matchLabel, ct);
+        matching is { Count: > 0 }
+            ? PickCardAsync($"Reveal {matchLabel} from your hand?", matching, optional: true, BotIntent.CardAdvantage, ct)
+            : Task.FromResult<ICard?>(null);
 
     public Task<bool> ChooseExploreKeepOnTopAsync(GameContext? ctx, ICard exploringCreature, ICard revealedCard, CancellationToken ct = default) =>
         BaselineAnswers.ChooseExploreKeepOnTopAsync(this, ctx, exploringCreature, revealedCard, ct);

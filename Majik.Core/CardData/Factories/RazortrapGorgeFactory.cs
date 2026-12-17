@@ -19,7 +19,7 @@ namespace Majik.Core.CardData.Factories;
 /// don't use the stack) — is declared declaratively in
 /// <c>Majik.Core/CardData/Cards/razortrap-gorge.json</c> and materialized via
 /// <see cref="CardDefinitionFactory"/>, the same posture as
-/// <see cref="ForebodingRuinsFactory"/>. Razortrap Gorge is a nonbasic,
+/// Foreboding Ruins. Razortrap Gorge is a nonbasic,
 /// non-typed land (no printed land subtype), so the def carries only the two
 /// mana abilities.
 /// </para>
