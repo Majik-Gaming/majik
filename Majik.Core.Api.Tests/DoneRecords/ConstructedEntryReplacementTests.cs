@@ -1,8 +1,10 @@
 using FluentAssertions;
 using Majik.Core.CardData;
 using Majik.Core.Cards;
+using Majik.Core.Cards.Types;
 using Majik.Core.Definitions;
 using Majik.Core.Effects;
+using Majik.Core.Targeting;
 using Majik.Core.Zones;
 using Majik.TestSupport;
 using Xunit;
@@ -68,6 +70,44 @@ public sealed class ConstructedEntryReplacementTests
 
         var wrong = new ConditionalEntersTappedReplacement(card, (_, _) => true);
         ConstructedEntryReplacements.Check(row, card, [wrong], unconditional: false).Problems.Should().NotBeEmpty();
+    }
+
+    [Theory]
+    [InlineData("omitted")]
+    [InlineData("installed twice")]
+    [InlineData("one less")]
+    [InlineData("one more")]
+    [InlineData("or fewer")]
+    [InlineData("any land")]
+    [InlineData("another condition")]
+    public void ABrokenBasicLandCount_NamesTheCardAndTheLine(string mutation)
+    {
+        const string name = "Vernal Fen";
+        using var game = new TestGame();
+        var card = game.Place(game.Alice, name, ZoneType.Hand);
+        var row = EmbeddedCardRepository.Shared.GetByName(name)!;
+        var installed = ConstructedEntryReplacements.Index(game.Services.Replacements)[card].ToList();
+        ConstructedEntryReplacements.Check(row, card, installed, unconditional: true).Should().BeEquivalentTo(
+            (new List<string>(), 1));
+
+        var basic = ObjectFilter.Is(CardType.Land) & ObjectFilter.Is(CardSupertype.Basic);
+        IReplacementEffect<ZoneMoveIntent> Counting(int count, ObjectFilter? filter = null, bool atMost = false) =>
+            On(card, 0, new ConditionalEntersTappedReplacement(card,
+                new PermanentsControlled(CountedControl.You, count, filter ?? basic, atMost)));
+
+        List<IReplacementEffect<ZoneMoveIntent>> broken = mutation switch
+        {
+            "omitted" => [],
+            "installed twice" => [.. installed, Counting(2)],
+            "one less" => [Counting(1)],
+            "one more" => [Counting(3)],
+            "or fewer" => [Counting(2, atMost: true)],
+            "any land" => [Counting(2, ObjectFilter.Is(CardType.Land))],
+            _ => [On(card, 0, Condition(card, 2))],
+        };
+
+        ConstructedEntryReplacements.Check(row, card, broken, unconditional: true).Problems.Should()
+            .Contain(p => p.Contains(name, StringComparison.Ordinal) && p.Contains("line 1", StringComparison.Ordinal));
     }
 
     private static ConditionalEntersTappedReplacement Condition(Card card, int life) => new(card, new APlayerHasLifeAtMost(life));
