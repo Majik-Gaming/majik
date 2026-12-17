@@ -55,7 +55,7 @@ internal static class InstalledActivation
             // The whole request, so no field of it can narrow the choice unseen. The
             // JSON selector is executable: its request is the one the interpreter
             // emitted for the typed target in the audit.
-            var request = json is null ? TargetRequest.For(expected.Targets[i], expected.Effect.Intent) : json.Requests[i];
+            var request = json is null ? TargetRequest.For(expected.Targets[i], expected.Effect) : json.Requests[i];
             if (live.TargetRequests[i] != request)
                 return $"target {i + 1} expected {request}, installed {live.TargetRequests[i]}";
         }

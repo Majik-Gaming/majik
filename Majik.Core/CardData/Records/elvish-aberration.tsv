@@ -1,0 +1,5 @@
+card	line	proved by	text
+Elvish Aberration	hash	90539c56325073a8	
+Elvish Aberration	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{G} Creature — Elf Mutant 4/5
+Elvish Aberration	1	family:tap-for-mana(GGG)	{T}: Add {G}{G}{G}.
+Elvish Aberration	2	family:typecycling(Forestcycling;{2})	Forestcycling {2}

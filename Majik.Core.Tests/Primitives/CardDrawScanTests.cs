@@ -102,7 +102,6 @@ public class CardDrawScanTests
         // Opening hands (CR 103.5) are dealt before the game starts; no
         // draw trigger, miracle or turn tally applies to them.
         ["Game/MulliganController.cs"] = 1,
-        ["Keywords/TypedCyclingFactory.cs"] = 1,
 
         // The funnel itself.
         ["Primitives/Fx.cs"] = 1,

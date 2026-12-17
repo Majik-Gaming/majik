@@ -1,0 +1,5 @@
+card	line	proved by	text
+Free Borg Revolutionaries	hash	e21ea216093fc0d4	
+Free Borg Revolutionaries	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W}{W} Artifact Creature — Borg Rebel 4/5
+Free Borg Revolutionaries	1	family:triggered(enters;When ~ enters^ creatures you control get +1/+1 until end of turn.)	When this creature enters, creatures you control get +1/+1 until end of turn.
+Free Borg Revolutionaries	2	family:typecycling(Basic landcycling;{2})	Basic landcycling {2}

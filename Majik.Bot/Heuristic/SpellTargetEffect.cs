@@ -36,15 +36,17 @@ internal readonly record struct TargetEffect(
 
     /// <summary>
     /// The one answer to whom a target request's effect helps, for every prompt
-    /// (CR 601.2c, 602.2b, 603.3d). A spell being cast is read slot by slot from
-    /// its card; any other request says it on its effect's data (#6290).
+    /// (CR 601.2c, 602.2b, 603.3d). A defined ability is read slot by slot from
+    /// its instructions (#6388); a spell being cast from its card; any other
+    /// request says it on its intent (#6290).
     /// </summary>
     public static TargetEffect OfRequest(GameContext ctx, Player self, TargetRequest request) =>
-        ctx.Stack.BeingCast.LastOrDefault(c => ReferenceEquals(c.Caster, self)) is { } cast
+        OfSlot(request.Effect, request.RequirementIndex)
+        ?? (ctx.Stack.BeingCast.LastOrDefault(c => ReferenceEquals(c.Caster, self)) is { } cast
             ? OfSpell(cast.Card, request, request.RequirementIndex, request.RequirementCount)
             : request.Intent.HasAny(BotIntent.BenefitsTarget)
                 ? new TargetEffect(TargetPolarity.Beneficial)
-                : Unknown;
+                : Unknown);
 
     /// <summary>A defined spell's slot from its effect's data, any other from its text.</summary>
     public static TargetEffect OfSpell(ICard card, TargetRequest request, int slot, int slotCount) =>

@@ -1,0 +1,6 @@
+card	line	proved by	text
+Undulating Witness	hash	5b73c0a455290b4d	
+Undulating Witness	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{U} Creature — Serpent 3/5
+Undulating Witness	1	family:combat-keyword(flying)	Flying
+Undulating Witness	2	family:self-pt-trade({2};+1;-1)	{2}: This creature gets +1/-1 until end of turn.
+Undulating Witness	3	family:typecycling(Basic landcycling;{2})	Basic landcycling {2}

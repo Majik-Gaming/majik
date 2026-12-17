@@ -26,6 +26,16 @@ public abstract partial record EffectDef
         internal override Cards.BotIntent Intent =>
             Counter == CounterType.MinusOneMinusOne ? Cards.BotIntent.Removal : Cards.BotIntent.Buff;
 
+        // CR 122.1a, 122.1b: a +1/+1 or -1/-1 counter, or a keyword counter for a keyword worth having.
+        public override RecipientChange? DescribeRecipientChange()
+        {
+            if (Count <= 0) return null;
+            if (Counter == CounterType.MinusOneMinusOne) return new(Who, false, false);
+            return Counter == CounterType.PlusOnePlusOne
+                || Layers.CounterRules.Keyword(Counter) is { } keyword && GrantKeywords.IsGood(keyword)
+                    ? new(Who, true, false) : null;
+        }
+
         internal override ValueTask Resolve(EffectContext context)
         {
             var group = Who.Resolve(context);
