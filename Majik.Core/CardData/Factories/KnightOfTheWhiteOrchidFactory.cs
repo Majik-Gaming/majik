@@ -64,7 +64,7 @@ namespace Majik.Core.CardData.Factories;
 /// ## Deferred (v1 gaps)
 /// - <b>Reveal events</b> — the tutored Plains moves Library → Battlefield
 ///   without publishing a reveal event (same gap as
-///   <see cref="BurnishedHartFactory"/> / <see cref="SylvanScryingFactory"/>).
+///   <see cref="BurnishedHartFactory"/> / Sylvan Scrying).
 ///
 /// ## Wiring overloads
 /// - <see cref="Create(Player)"/> — shape + First strike + ETB trigger

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Three Visits	hash	007ff38e22c8a873	
+Three Visits	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Sorcery
+Three Visits	1	family:land-search-spell(battlefield;Forest;it)	Search your library for a Forest card, put it onto the battlefield, then shuffle.

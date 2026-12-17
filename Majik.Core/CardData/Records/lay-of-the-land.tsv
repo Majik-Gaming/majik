@@ -1,0 +1,4 @@
+card	line	proved by	text
+Lay of the Land	hash	598bf3c86e04369f	
+Lay of the Land	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G} Sorcery
+Lay of the Land	1	family:land-search-spell(hand;basic land;it)	Search your library for a basic land card, reveal it, put it into your hand, then shuffle.

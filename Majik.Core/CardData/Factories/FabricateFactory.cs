@@ -14,7 +14,7 @@ namespace Majik.Core.CardData.Factories;
 ///    hand, then shuffle."
 ///
 /// ## Why it gets its own factory
-/// Identical tutor-to-hand shape to <see cref="SylvanScryingFactory"/> — only
+/// Identical tutor-to-hand shape to Sylvan Scrying — only
 /// the predicate differs (artifact instead of land). The factory yields a
 /// typed <see cref="Sorcery"/> with the correct printed cost via the
 /// dispatcher path and reuses the engine's shared search resolution

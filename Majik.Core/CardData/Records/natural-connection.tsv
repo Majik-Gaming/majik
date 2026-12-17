@@ -1,0 +1,4 @@
+card	line	proved by	text
+Natural Connection	hash	8dd7d9e0c0cc356f	
+Natural Connection	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Instant
+Natural Connection	1	family:land-search-spell(tapped;basic land;it)	Search your library for a basic land card, put it onto the battlefield tapped, then shuffle.

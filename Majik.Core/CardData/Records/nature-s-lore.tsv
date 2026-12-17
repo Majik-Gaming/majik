@@ -1,0 +1,4 @@
+card	line	proved by	text
+Nature's Lore	hash	c3fa3f4fc86b76e3	
+Nature's Lore	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Sorcery
+Nature's Lore	1	family:land-search-spell(battlefield;Forest;that card)	Search your library for a Forest card, put that card onto the battlefield, then shuffle.
