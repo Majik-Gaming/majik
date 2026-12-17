@@ -484,7 +484,7 @@ public static class StateSnapshotter
             Colors: layered?.Colors.OrderBy(c => System.Array.IndexOf(ColorOrder, c)).Select(c => c.ToString()).ToArray() ?? [],
             Supertypes: layered?.Supertypes.Select(t => t.ToString()).ToArray() ?? [],
             Subtypes: layered?.Subtypes.Select(t => t.ToString()).ToArray() ?? [],
-            ManaValue: onBattlefield ? perm.GetEffectiveManaValue() : 0,
+            ManaValue: 0,
             FaceDownCard: looks ? ReferenceEquals(represented, perm)
                 ? ConcealedPrint(perm) : SnapshotCard(represented, includeImprints: false, viewer: null) : null);
     }
