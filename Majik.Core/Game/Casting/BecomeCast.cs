@@ -37,6 +37,8 @@ internal sealed class BecomeCast : ICastStage
             context.Zones.MoveCard(card, card.Zone, ZoneType.Stack, controller: caster);
         }
 
+        if (alternative is FaceDownCastCost) card.SetController(caster);
+
         var spell = new Spells.Spell(card, caster)
         {
             ChosenX = proposal.X,

@@ -1,4 +1,5 @@
 using Majik.Core.Cards;
+using Majik.Core.Combat;
 using Majik.Core.Players;
 using Majik.Core.Targeting;
 
@@ -15,6 +16,22 @@ internal struct DeclarationAnswers
 {
     private readonly bool _shares;
     private Counts? _counts;
+    private Dictionary<(Player Seat, ContinuousEffectsService Effects), uint>? _landwalkLands;
+
+    public uint LandsForLandwalk(Player defender, ContinuousEffectsService? effects)
+    {
+        if (!_shares || effects is null) return LandwalkEvasion.LandsOf(defender, effects);
+
+        // CR 802.2: each attack has its own defending seat. Share the scan only for that seat and layer service.
+        var lands = _landwalkLands ??= [];
+        var key = (defender, effects);
+        if (!lands.TryGetValue(key, out var matches))
+        {
+            matches = LandwalkEvasion.LandsOf(defender, effects);
+            lands.Add(key, matches);
+        }
+        return matches;
+    }
 
     private DeclarationAnswers(bool shares) => _shares = shares;
 

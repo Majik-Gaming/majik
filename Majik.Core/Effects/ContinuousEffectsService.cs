@@ -845,6 +845,23 @@ public sealed partial class ContinuousEffectsService
     private PermanentCharacteristics Settled(Permanent permanent) =>
         _cache.TryGetValue(permanent, out var cached) && cached.gen == _generation ? cached.chars : Compute(permanent);
 
+    internal uint LandwalkKeywordsOf(Permanent permanent)
+    {
+        uint walks = 0;
+        foreach (var keyword in KeywordsForRead(permanent))
+            walks |= Landwalk.Find(keyword)?.Bit ?? 0;
+        return walks;
+    }
+
+    internal uint MatchingLandwalksOf(Permanent permanent, uint alreadyMatched)
+    {
+        var current = Settled(permanent);
+        return Landwalk.Matching(current.Types, current.Subtypes, current.Supertypes, alreadyMatched);
+    }
+
+    internal bool HasSettledType(Permanent permanent, CardType type) =>
+        Settled(permanent).Types.Contains(type);
+
     internal bool HasSettledColor(Permanent permanent, Majik.Core.ValueObjects.ManaColor color) =>
         Settled(permanent).Colors.Contains(color);
 

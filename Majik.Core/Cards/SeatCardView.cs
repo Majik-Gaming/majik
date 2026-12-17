@@ -67,6 +67,7 @@ public readonly struct SeatCardView
     {
         get
         {
+            if (IsFaceDownPermanent(_card)) return MayLookAtFaceDown(_card, _viewer, _spell);
             switch (_card.Zone)
             {
                 case ZoneType.Graveyard:
@@ -74,8 +75,7 @@ public readonly struct SeatCardView
                     return true;
                 case ZoneType.Battlefield:
                 case ZoneType.Stack:
-                    return !IsFaceDownPermanent(_card)
-                        || MayLookAtFaceDown(_card, _viewer, _spell);
+                    return true;
                 case ZoneType.Exile:
                     // A manifest's underlying card is parked at Exile without
                     // belonging to that zone. Only its wrapper may grant a look.
@@ -176,20 +176,27 @@ public readonly struct SeatCardView
     /// that left the battlefield or stack was revealed, and its card is face up
     /// in its new zone.</summary>
     internal static bool IsFaceDownPermanent(ICard? card) =>
-        card is Permanent { IsFaceDown: true, Zone: ZoneType.Battlefield or ZoneType.Stack };
+        card is Permanent { IsFaceDown: true } permanent
+        && (permanent.Zone is ZoneType.Battlefield or ZoneType.Stack || permanent.HasFaceDownCastFace);
 
     /// <summary>CR 406.3 — a card in exile face down.</summary>
-    internal static bool IsExiledFaceDown(ICard? card) => card is Card { IsExiledFaceDown: true };
+    internal static bool IsExiledFaceDown(ICard? card) =>
+        card is Card { IsExiledFaceDown: true, HasFaceDownCastFace: false };
 
     /// <summary>CR 708.5 / 406.3 — may <paramref name="viewer"/> look at this
     /// face-down object: the controller of a face-down permanent or spell, the
     /// players an exiling effect names for a card exiled face down.</summary>
     internal static bool MayLookAtFaceDown(ICard card, Player viewer, ISpell? spell = null) => viewer.IsInGame && card switch
     {
-        Card { IsExiledFaceDown: true } exiled => exiled.MayLookAtFaceDownExile(viewer),
-        Permanent permanent => ReferenceEquals(spell?.Controller ?? permanent.Controller ?? permanent.Owner, viewer),
+        Card { IsExiledFaceDown: true, HasFaceDownCastFace: false } exiled => exiled.MayLookAtFaceDownExile(viewer),
+        Permanent permanent => ReferenceEquals(FaceDownController(permanent, spell), viewer),
         _ => false,
     };
+
+    internal static Player? FaceDownController(Permanent permanent, ISpell? spell = null) =>
+        spell?.Controller ?? (permanent.HasFaceDownCastFace
+            ? permanent.Owner?.Game?.Services.Stack.FindCast(permanent)?.Caster : null)
+        ?? permanent.Controller ?? permanent.Owner;
 
     /// <summary>A face-down object <paramref name="viewer"/> may not look at:
     /// they get none of its identity.</summary>

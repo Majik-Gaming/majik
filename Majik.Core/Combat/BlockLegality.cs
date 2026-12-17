@@ -100,7 +100,7 @@ public static class BlockLegality
         return BlockerRefusal(blocker, fx, ref single)
             ?? (CannotBeBlocked(attacker, fx, ref single)
                 ? new BlockRefusal("attacker can't be blocked")
-                : PairRefusal(blocker, attacker, fx));
+                : PairRefusal(blocker, attacker, fx, ref single));
     }
 
     // CR 509.1a–b — the part of Refusal that is about the blocker alone, whatever it would block, and the part about the
@@ -126,7 +126,7 @@ public static class BlockLegality
         if (effects is null && !ReferenceEquals(blocker.ActiveEffects, attacker.ActiveEffects))
             return CanBlock(blocker, attacker, effects);
         var fx = effects ?? blocker.ActiveEffects;
-        return !(unblockable ??= CannotBeBlocked(attacker, fx, ref answers)) && PairRefusal(blocker, attacker, fx) is null;
+        return !(unblockable ??= CannotBeBlocked(attacker, fx, ref answers)) && PairRefusal(blocker, attacker, fx, ref answers) is null;
     }
 
     private static bool CannotBeBlocked(Permanent attacker, ContinuousEffectsService? fx, ref DeclarationAnswers answers) =>
@@ -134,10 +134,11 @@ public static class BlockLegality
         || CombatAbilities.CantBeBlocked(attacker);
 
     // The part about the two together, for a blocker and an attacker the two parts above let through.
-    private static BlockRefusal? PairRefusal(Permanent blocker, Permanent attacker, ContinuousEffectsService? fx)
+    private static BlockRefusal? PairRefusal(Permanent blocker, Permanent attacker, ContinuousEffectsService? fx,
+        ref DeclarationAnswers answers)
     {
         if (AttackerProtectedFrom(attacker, blocker, fx)) return new("attacker has protection from the blocker");
-        if (EvasionForbids(blocker, attacker, fx) is { } evasion) return new(evasion);
+        if (EvasionForbids(blocker, attacker, fx, ref answers) is { } evasion) return evasion;
         if (CombatAbilities.HasFlying(attacker) && !CombatAbilities.CanBlockFlying(blocker))
             return new("attacker has flying; blocker lacks flying or reach");
 
@@ -158,80 +159,49 @@ public static class BlockLegality
     private static bool AttackerProtectedFrom(Permanent attacker, Permanent blocker, ContinuousEffectsService? fx) =>
         Majik.Core.Rules.Protection.IsProtectedFrom(attacker, blocker);
 
-    private static readonly (string Keyword, CardSubtype Land)[] Landwalks =
-    {
-        ("Plainswalk", CardSubtype.Plains), ("Islandwalk", CardSubtype.Island),
-        ("Swampwalk", CardSubtype.Swamp), ("Mountainwalk", CardSubtype.Mountain),
-        ("Forestwalk", CardSubtype.Forest), ("Desertwalk", CardSubtype.Desert),
-    };
-
     /// <summary>
     /// The evasion ability that forbids this blocker from blocking this
     /// attacker, or null when none does. The defending player is the
     /// blocker's controller (CR 506.2).
     /// </summary>
-    private static string? EvasionForbids(Permanent blocker, Permanent attacker, ContinuousEffectsService? fx)
+    private static BlockRefusal? EvasionForbids(Permanent blocker, Permanent attacker, ContinuousEffectsService? fx,
+        ref DeclarationAnswers answers)
     {
         // CR 702.28b — a creature with shadow can block or be blocked by only
         // creatures with shadow.
         var attackerShadow = CombatAbilities.HasShadow(attacker);
         var blockerShadow = CombatAbilities.HasShadow(blocker);
-        if (attackerShadow && !blockerShadow) return "attacker has shadow; blocker doesn't (CR 702.28b)";
-        if (blockerShadow && !attackerShadow) return "blocker has shadow, so it can block only creatures with shadow (CR 702.28b)";
+        if (attackerShadow && !blockerShadow) return new("attacker has shadow; blocker doesn't (CR 702.28b)");
+        if (blockerShadow && !attackerShadow) return new("blocker has shadow, so it can block only creatures with shadow (CR 702.28b)");
 
         // CR 702.31b — horsemanship: can't be blocked except by creatures with
         // horsemanship (a creature with horsemanship may block one without).
         if (CombatAbilities.HasHorsemanship(attacker) && !CombatAbilities.HasHorsemanship(blocker))
-            return "attacker has horsemanship; blocker doesn't (CR 702.31b)";
+            return new("attacker has horsemanship; blocker doesn't (CR 702.31b)");
 
-        var blockerIsArtifact = EffectiveTypes(blocker, fx).Contains(CardType.Artifact);
+        var blockerIsArtifact = (fx ?? blocker.ActiveEffects)?.HasSettledType(blocker, CardType.Artifact)
+            ?? CurrentTypes.Types(blocker).Contains(CardType.Artifact);
 
         // CR 702.36b — fear: only artifact creatures and/or black creatures.
         if (CombatAbilities.HasFear(attacker) && !blockerIsArtifact
             && !blocker.GetEffectiveColors().Contains(ManaColor.Black))
-            return "attacker has fear; blocker is neither an artifact nor black (CR 702.36b)";
+            return new("attacker has fear; blocker is neither an artifact nor black (CR 702.36b)");
 
         // CR 702.13b — intimidate: only artifact creatures and/or creatures
         // that share a colour with it.
         if (CombatAbilities.HasIntimidate(attacker) && !blockerIsArtifact
             && !blocker.GetEffectiveColors().Overlaps(attacker.GetEffectiveColors()))
-            return "attacker has intimidate; blocker is not an artifact and shares no colour with it (CR 702.13b)";
+            return new("attacker has intimidate; blocker is not an artifact and shares no colour with it (CR 702.13b)");
 
         // CR 702.118b — skulk: can't be blocked by creatures with greater power.
         if (CombatAbilities.HasSkulk(attacker) && blocker.GetEffectivePower() > attacker.GetEffectivePower())
-            return "attacker has skulk; blocker has greater power (CR 702.118b)";
+            return new("attacker has skulk; blocker has greater power (CR 702.118b)");
 
-        // CR 702.14c — landwalk: can't be blocked as long as the defending
-        // player controls a land of that type.
-        if ((blocker.Controller ?? blocker.Owner) is { } defender)
-        {
-            foreach (var (keyword, land) in Landwalks)
-            {
-                if (CombatAbilities.HasKeyword(attacker, keyword) && ControlsLandOfType(defender, land, fx))
-                    return $"attacker has {keyword.ToLowerInvariant()} and the defending player controls a {land} (CR 702.14c)";
-            }
-        }
-        return null;
-    }
-
-    /// <summary>CR 205.3i, 305.7, 613.1d — whether the player controls a land
-    /// with the subtype after type-changing effects (Blood Moon makes a
-    /// nonbasic land a Mountain only; Urborg makes each land a Swamp too).
-    /// The game's layer service is passed in: a land's own
-    /// <see cref="Permanent.ActiveEffects"/> is not wired in a real game, so
-    /// <see cref="Permanent.GetEffectiveSubtypes"/> alone reads printed types.</summary>
-    private static bool ControlsLandOfType(Majik.Core.Players.Player player, CardSubtype subtype, ContinuousEffectsService? fx) =>
-        player.Zones.Battlefield.GetCards().OfType<Permanent>()
-            .Any(p => ReferenceEquals(p.Controller ?? p.Owner, player)
-                && EffectiveTypes(p, fx).Contains(CardType.Land)
-                && ((fx ?? p.ActiveEffects)?.EffectiveSubtypes(p) ?? p.GetEffectiveSubtypes()).Contains(subtype));
-
-    /// <summary>CR 613.1d — the permanent's card types after type-changing
-    /// effects; its printed types when no effects service is wired.</summary>
-    private static IReadOnlyCollection<CardType> EffectiveTypes(Permanent p, ContinuousEffectsService? fx)
-    {
-        var svc = fx ?? p.ActiveEffects;
-        return svc is null ? CurrentTypes.Types(p) : svc.Compute(p).Types;
+        // The offer only pairs this attacker with its defending seat's blockers (CR 506.2, 802.4).
+        return (blocker.Controller ?? blocker.Owner) is { } defender
+            && LandwalkEvasion.Forbids(attacker, defender, fx, ref answers) is { } walk
+            ? new BlockRefusal(Walk: walk)
+            : null;
     }
 
     /// <summary>

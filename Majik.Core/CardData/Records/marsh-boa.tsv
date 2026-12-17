@@ -1,0 +1,4 @@
+card	line	proved by	text
+Marsh Boa	hash	fc99995dab84d0e8	
+Marsh Boa	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G} Creature — Snake 1/1
+Marsh Boa	1	family:landwalk(swampwalk)	Swampwalk

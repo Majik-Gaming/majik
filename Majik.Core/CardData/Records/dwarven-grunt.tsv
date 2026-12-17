@@ -1,0 +1,4 @@
+card	line	proved by	text
+Dwarven Grunt	hash	629bd747a00f4809	
+Dwarven Grunt	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{R} Creature — Dwarf 1/1
+Dwarven Grunt	1	family:landwalk(mountainwalk)	Mountainwalk

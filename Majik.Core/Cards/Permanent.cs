@@ -254,7 +254,7 @@ public class Permanent : Card
     /// <see cref="Creature.GetPower"/> / <see cref="Creature.GetToughness"/>
     /// consult this flag.
     /// </summary>
-    public bool IsFaceDown => State.IsFaceDown;
+    public bool IsFaceDown => HasFaceDownState;
 
     /// <summary>Rule 709.5. A Room's unlocked designations belong to this incarnation.</summary>
     internal Definitions.FaceSelection UnlockedDoors => State.UnlockedDoorBits switch
@@ -764,13 +764,15 @@ public class Permanent : Card
 
     /// <summary>What a permanent was on the pre-event battlefield (CR 603.10a, 608.2h).</summary>
     internal readonly record struct Departure(
-        (int? Power, int? Toughness) Body, Effects.CopyEffects.Snapshot Copiable, ObjectNames Names);
+        (int? Power, int? Toughness) Body, Effects.CopyEffects.Snapshot Copiable, ObjectNames Names,
+        Effects.DamageKeywords DamageKeywords);
 
     [NotCopied(CopyRule.Transient, "Only held during a simultaneous move (#5293).")]
     private Departure? _heldAsItLeaves;
 
     private Departure ReadDeparture() =>
-        new(CurrentCreatureBody(), Effects.CopyEffects.CopiableValuesOf(this), CardNames.Current(this));
+        new(CurrentCreatureBody(), Effects.CopyEffects.CopiableValuesOf(this), CardNames.Current(this),
+            Effects.DamageKeywords.Of(this));
 
     // Rules 603.10a, 608.2h: all members of a simultaneous move see the same pre-event battlefield.
     internal void HoldAsItLeaves() => _heldAsItLeaves = ReadDeparture();
@@ -1039,6 +1041,7 @@ public class Permanent : Card
     /// </summary>
     public virtual (int Power, int Toughness)? CardPowerAndToughness()
     {
+        if (HasFaceDownCastFace) return (Effects.ContinuousEffectsService.FaceDownSize, Effects.ContinuousEffectsService.FaceDownSize);
         if (PrintedPowerToughness is not { } printed) return null;
         if (CharacteristicPowerToughness is not { } defined || CharacteristicContext.For(this) is not { } ctx)
             return printed;
@@ -1092,6 +1095,7 @@ public class Permanent : Card
     /// </summary>
     public virtual int GetEffectivePower()
     {
+        if (HasFaceDownCastFace) return Effects.ContinuousEffectsService.FaceDownSize;
         if (ActiveEffects == null) return 0;
         return ActiveEffects.Compute(this) is Effects.CreatureCharacteristics cc ? cc.Power : 0;
     }
@@ -1108,6 +1112,7 @@ public class Permanent : Card
     /// </summary>
     public virtual int GetEffectiveToughness()
     {
+        if (HasFaceDownCastFace) return Effects.ContinuousEffectsService.FaceDownSize;
         if (ActiveEffects == null) return 0;
         return ActiveEffects.Compute(this) is Effects.CreatureCharacteristics cc ? cc.Toughness : 0;
     }

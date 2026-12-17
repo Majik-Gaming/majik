@@ -101,6 +101,7 @@ public class Creature : Permanent
     /// CR 708.2a, 613.2b — face down, the layers start from 2/2.</summary>
     public int GetPower()
     {
+        if (HasFaceDownCastFace) return Effects.ContinuousEffectsService.FaceDownSize;
         if (IsFaceDown && ActiveEffects == null) return 2 + CounterPowerShift();
         // CR 604.3 — off the battlefield only the card's own ability applies.
         if (!IsFaceDown && CharacteristicPowerToughness is not null && Zone != ZoneType.Battlefield) return DefinedPower();
@@ -115,6 +116,7 @@ public class Creature : Permanent
     /// CR 708.2a, 613.2b — face down, the layers start from 2/2.</summary>
     public int GetToughness()
     {
+        if (HasFaceDownCastFace) return Effects.ContinuousEffectsService.FaceDownSize;
         if (IsFaceDown && ActiveEffects == null) return 2 + CounterToughnessShift();
         if (!IsFaceDown && CharacteristicPowerToughness is not null && Zone != ZoneType.Battlefield) return DefinedToughness();
         if (ActiveEffects == null) return DefinedToughness() + OwnShift(PowerToughnessModifier?.Toughness) + CounterToughnessShift();
