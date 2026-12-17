@@ -1,0 +1,5 @@
+card	line	proved by	text
+Grim Roustabout	hash	375242998e20ef5c	
+Grim Roustabout	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Creature — Skeleton Warrior 1/1
+Grim Roustabout	1	family:unleash(this)	Unleash
+Grim Roustabout	2	family:regenerate-self({1}{B})	{1}{B}: Regenerate this creature.

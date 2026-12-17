@@ -1,0 +1,5 @@
+card	line	proved by	text
+Rakdos Drake	hash	5311911155aeff9b	
+Rakdos Drake	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Creature — Drake 1/2
+Rakdos Drake	1	family:combat-keyword(flying)	Flying
+Rakdos Drake	2	family:unleash(this)	Unleash

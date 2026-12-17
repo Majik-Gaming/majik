@@ -369,6 +369,9 @@ public sealed class CombatKeywordLinesInAGameTests
         // that has its controller discard as it enters.
         var bears = (Permanent)g.Place(you, "Grizzly Bears", ZoneType.Exile);
         foreach (var land in LandsFor(row?.ManaCost).Concat(["Forest", "Wastes"])) g.Place(you, land);
+        // Decline each optional entry counter before testing the creature's printed haste.
+        foreach (var marker in card.Abilities.OfType<KeywordAbility>().Where(UnleashReplacement.IsMarker))
+            g.Script(you).QueueYesNo(false);
         if (row is not null) OtherLines.Answer(g, row, you, Foe(g));
         CombatSubject.AnswerOtherLines(g, card);
         CombatSubject.SpareForAnother(g, you, name);

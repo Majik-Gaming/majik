@@ -1,0 +1,5 @@
+card	line	proved by	text
+Thrill-Kill Assassin	hash	29c2c9d132687035	
+Thrill-Kill Assassin	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Creature — Human Assassin 1/2
+Thrill-Kill Assassin	1	family:combat-keyword(deathtouch)	Deathtouch
+Thrill-Kill Assassin	2	family:unleash(this)	Unleash
