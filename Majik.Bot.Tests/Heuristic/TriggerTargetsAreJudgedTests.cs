@@ -167,6 +167,20 @@ public sealed class TriggerTargetsAreJudgedTests
         force.Power.Should().Be(2);
     }
 
+    [Fact]
+    public async Task AMinusCounterDiesTriggerShrinksAnOpposingCreature()
+    {
+        using var game = Table();
+        var ours = Wurm(game, game.Alice);
+        var theirs = Wurm(game, game.Bob);
+
+        game.Leave(game.Place(game.Alice, "Bile-Vial Boggart"), ZoneType.Graveyard);
+        await game.ResolveAsync();
+
+        ours.Counters.Count(CounterType.MinusOneMinusOne).Should().Be(0);
+        theirs.Counters.Count(CounterType.MinusOneMinusOne).Should().Be(1);
+    }
+
     // "Another target creature you control gains melee" and "another target attacking creature
     // gets a double strike counter": read as good, like any other keyword worth having.
     [Theory]
