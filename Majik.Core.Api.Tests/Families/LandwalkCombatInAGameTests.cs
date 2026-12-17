@@ -7,6 +7,7 @@ using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Effects;
 using Majik.Core.Players.Agents;
 using Majik.Core.StateMachine;
+using Majik.TestSupport;
 using Xunit;
 
 namespace Majik.Core.Api.Tests.Families;
@@ -190,5 +191,49 @@ public sealed class LandwalkCombatInAGameTests
         fight.Blocked(blocker, attacker).Should().BeTrue();
         fight.DealtBy(attacker, game.Bob).Should().Be(0);
         game.Bob.Zones.Battlefield.CardsView.Should().Contain(card => card.Name == "Island");
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task AtFourSeatsEachAttackerIsJudgedByItsOwnDefenderAndItsCurrentAbilities(bool loseAll)
+    {
+        TestSeat Seat() => new(Deck: ScenarioKit.Library);
+        using var game = new TestGame(Seat(), Seat(), Seat(), dave: Seat());
+        var dave = game.Players[3];
+        var defenders = new[] { game.Bob, game.Carol, dave };
+        var attackers = new List<Permanent>();
+        var blockers = new List<Permanent>();
+        foreach (var defender in defenders)
+        {
+            var attacker = (Permanent)game.Place(game.Alice, "Anaconda");
+            attacker.ClearSummoningSickness();
+            attackers.Add(attacker);
+            blockers.Add((Permanent)game.Place(defender, "Wall of Stone"));
+            game.Place(defender, ReferenceEquals(defender, dave) ? "Forest" : "Swamp");
+        }
+        // CR 613.1f: the attacker facing Carol's Swamp has no swampwalk once it loses it.
+        game.Services.Effects.Register(loseAll
+            ? AbilityEffects.LoseAllUntilEndOfTurn(attackers[1])
+            : AbilityEffects.RemoveUntilEndOfTurn(attackers[1], "Swampwalk"));
+        game.Script(game.Alice).QueueAttackers(new CombatPlan(
+            [.. attackers.Select((attacker, i) => new AttackerDeclaration(attacker, defenders[i]))]));
+        game.Script(game.Bob).QueueBlockers(BlockPlan.None);
+        game.Script(game.Carol).QueueBlockers(new BlockPlan([new(blockers[1], attackers[1])]));
+        game.Script(dave).QueueBlockers(new BlockPlan([new(blockers[2], attackers[2])]));
+        var refused = false;
+        game.Script(game.Alice).QueuePriorityAt(StepStateType.DeclareAttackers, _ =>
+        {
+            var request = new BlockRequest(game.Bob, game.Game.Combat!.AttackingCreatures(game.Bob), [blockers[0]], game.Services.Effects);
+            refused = request.Check(new BlockPlan([new(blockers[0], attackers[0])])) is not null;
+            return PriorityAction.Pass;
+        });
+        var blocks = game.Record<CreatureBlocksEvent>();
+        await game.RunTurnAsync(game.Alice);
+
+        refused.Should().BeTrue("Bob controls a Swamp");
+        blocks.Select(block => (block.Blocker, block.BlockedAttacker)).Should().BeEquivalentTo(
+            new[] { (blockers[1], attackers[1]), (blockers[2], attackers[2]) });
+        defenders.Select(defender => defender.LifeTotal).Should().Equal(17, 20, 20);
     }
 }
