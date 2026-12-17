@@ -77,8 +77,6 @@ Bloodbraid Elf	TriggerManager	Factory:owner/name/args	-	-
 Bloodbraid Marauder	TriggerManager	Factory:effects	-	-
 Bloodchief Ascension	TriggerManager	Factory:owner/name/args	-	-
 Bloodhall Priest	TriggerManager	Factory:owner/name/args	-	-
-Bloodmad Vampire	ReplacementBus	Factory:owner/name/args	-	-
-Bloodmad Vampire	TriggerManager	Factory:owner/name/args	-	-
 Bloodthirsty Conqueror	TriggerManager	Factory:owner/name/args	-	-
 Bloodtithe Harvester	TriggerManager	Factory:owner/name/args	-	-
 Bloodtithe Harvester	ZoneService	Factory:owner/name/args	-	-

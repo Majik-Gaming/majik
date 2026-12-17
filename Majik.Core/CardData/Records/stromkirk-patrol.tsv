@@ -1,0 +1,4 @@
+card	line	proved by	text
+Stromkirk Patrol	hash	b9a302c7d76696d9	
+Stromkirk Patrol	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{B} Creature — Vampire Soldier 4/3
+Stromkirk Patrol	1	family:triggered(combat-damage;Whenever ~ deals combat damage to a player^ put a +1/+1 counter on it.)	Whenever this creature deals combat damage to a player, put a +1/+1 counter on it.

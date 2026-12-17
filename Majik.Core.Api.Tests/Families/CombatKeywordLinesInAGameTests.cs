@@ -510,12 +510,18 @@ public sealed class CombatKeywordLinesInAGameTests
         using var g = NewGame(subject.Variant);
         var card = subject.Put(g);
         Strengthen(g, card, atLeast: 1);
+        var powersAtDamage = new List<int>();
+        g.Services.EventBus.Subscribe<CombatDamageDealtEvent>(hit =>
+        {
+            if (ReferenceEquals(hit.Source, card) && hit.TargetPlayer == Foe(g))
+                powersAtDamage.Add(card.CombatDamagePower());
+        });
         var fought = await Fight(g, You(g), [card]);
         subject.Check(g, () =>
         {
             var hits = fought.Damage.Where(d => ReferenceEquals(d.Source, card) && d.TargetPlayer == Foe(g)).ToList();
             hits.Should().HaveCount(2, $"{name} has double strike: it deals combat damage in both steps (CR 702.4b)");
-            hits[0].Amount.Should().Be(hits[1].Amount);
+            hits.Select(hit => hit.Amount).Should().Equal(powersAtDamage);
             fought.Refused.Should().BeEmpty();
         });
     }

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Guild Thief	hash	275fe3750ac41f1c	
+Guild Thief	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Creature — Orc Rogue 1/1
+Guild Thief	1	family:triggered(combat-damage;Whenever ~ deals combat damage to a player^ put a +1/+1 counter on it.)	Whenever this creature deals combat damage to a player, put a +1/+1 counter on it.
+Guild Thief	2	family:combat-restriction-this-turn(activated;Cunning Action — {3}{U};this;can't be blocked)	Cunning Action — {3}{U}: This creature can't be blocked this turn.

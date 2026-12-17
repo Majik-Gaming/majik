@@ -1,0 +1,5 @@
+card	line	proved by	text
+Slith Firewalker	hash	77493933aacc4195	
+Slith Firewalker	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{R}{R} Creature — Slith 1/1
+Slith Firewalker	1	family:combat-keyword(haste)	Haste
+Slith Firewalker	2	family:triggered(combat-damage;Whenever ~ deals combat damage to a player^ put a +1/+1 counter on it.)	Whenever this creature deals combat damage to a player, put a +1/+1 counter on it.
