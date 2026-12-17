@@ -1,0 +1,5 @@
+card	line	proved by	text
+Murky Sewer	hash	ec91ecd590292a55	
+Murky Sewer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Land
+Murky Sewer	1	family:enters-tapped-unless-a-player-life(13)	This land enters tapped unless a player has 13 or less life.
+Murky Sewer	2	family:tap-for-mana(U or B)	{T}: Add {U} or {B}.
