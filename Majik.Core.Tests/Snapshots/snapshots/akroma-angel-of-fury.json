@@ -20,7 +20,7 @@
       "list": [
         "Flying",
         "Morph",
-        "Protection",
+        "Protection from white and from blue",
         "Trample"
       ]
     },
@@ -45,8 +45,10 @@
       ]
     },
     "other": {
-      "count": 0,
-      "list": []
+      "count": 2,
+      "list": [
+        "ProtectionAbility"
+      ]
     }
   },
   "replacements": {

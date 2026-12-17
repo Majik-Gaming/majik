@@ -7,8 +7,8 @@ using Majik.Core.Players;
 
 namespace Majik.Core.Definitions;
 
-/// <summary>The keyword that lets a card be cast face down (CR 702.37). Megamorph (CR 702.37b) and disguise
-/// (CR 702.168) join here; each says what its face-down object and its turn-up do.</summary>
+/// <summary>The keyword that lets a card be cast face down (CR 702.37). Megamorph and disguise
+/// belong here when implemented (#4859).</summary>
 public enum FaceDownKind
 {
     Morph,
@@ -16,8 +16,8 @@ public enum FaceDownKind
 
 /// <summary>"Morph [cost]" (CR 702.37a): the card may be cast face down and turned face up later by paying
 /// <see cref="TurnUpCost"/> (CR 702.37e). The frame holds the price as data; the face-down cast (#5979) and the
-/// turn-up action (#5980) read it from the ability the frame makes. The price is fixed mana: X (CR 702.37f) and a
-/// price that is not mana are #5982.</summary>
+/// turn-up action (#5980) read it from the ability the frame makes. Only fixed mana is supported.
+/// Item #5982 covers X and nonmana prices.</summary>
 public sealed partial record FaceDownCastDef : FrameDef
 {
     public FaceDownCastDef(FaceDownKind kind, CostDef.Mana turnUpCost)

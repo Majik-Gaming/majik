@@ -5,6 +5,7 @@ using Majik.Core.CardData.Parsing;
 using Majik.Core.CardText;
 using Majik.Core.Cards;
 using Majik.Core.Definitions;
+using Majik.Core.Effects;
 using Majik.Core.Simulation;
 using Majik.Core.Tests.CardText;
 using Majik.Core.Tokens;
@@ -87,6 +88,10 @@ public sealed class FaceDownCastInAGameTests
     [InlineData("Morph {2}{W}", "{2}{W}")]
     [InlineData("Morph {0} (You may cast this card face down.)", "{0}")]
     [InlineData("Morph {X}{B}{B}", null)]
+    [InlineData("Morph {X}{X}{R}", null)]
+    [InlineData("Morph {2}, Discard a card.", null)]
+    [InlineData("Morph {2} and/or {G}", null)]
+    [InlineData("LEVEL 2-3\nMorph {2}", null)]
     [InlineData("Morph—Discard a card.", null)]
     [InlineData("Morph {2} and then draw a card.", null)]
     [InlineData("Morph", null)]
@@ -166,18 +171,55 @@ public sealed class FaceDownCastInAGameTests
         using var game = new TestGame();
         var original = OnBattlefield(game, definition);
         original.MarkFaceDown();
-        HasNone(original);
+        original.Abilities.Should().BeEmpty();
 
         var clone = await CloneOf(game, original);
 
         clone.IsFaceDown.Should().BeFalse("the copy is face up with the face-down values (CR 708.10)");
         ((Creature)clone).GetPower().Should().Be(2);
         ((Creature)clone).HasEffectiveKeyword("Morph").Should().BeFalse();
-        HasNone(clone);
+        clone.Abilities.Should().BeEmpty();
 
         original.TurnFaceUp();
         OwnAbility(original).Definition.Should().Be(Morph(PriceOf(definition)));
         HasNone(clone);
+    }
+
+    [Theory]
+    [MemberData(nameof(Routes))]
+    public void AFaceDownCopy_RegainsOnlyTheCopiedPrice_WhenItHasAbilities(bool definition)
+    {
+        using var game = new TestGame();
+        var original = OnBattlefield(game, definition);
+        var copy = (Permanent)game.Place(game.Alice, "Willbender");
+        var effects = game.Services.Effects;
+        using var scope = game.Game.EnterScope();
+        var copying = CopyEffects.RegisterCopy(effects, copy, original);
+        OwnAbility(copy).Definition.Should().Be(Morph(PriceOf(definition)));
+
+        copy.MarkFaceDown();
+        copy.Abilities.Should().BeEmpty("a face-down copy has no printed abilities (CR 708.2a)");
+        var fork = GameStateCloner.Clone(game.Players);
+        var forked = (Permanent)fork.CardMap[copy.InstanceId];
+        forked.Abilities.Should().BeEmpty();
+        forked.TurnFaceUp();
+        OwnAbility(forked).Definition.Should().Be(Morph(PriceOf(definition)));
+        copy.IsFaceDown.Should().BeTrue();
+
+        var loss = AbilityEffects.LoseAll(copy);
+        effects.Register(loss);
+        copy.TurnFaceUp();
+        HasNone(copy);
+        effects.Unregister(loss);
+        OwnAbility(copy).Definition.Should().Be(Morph(PriceOf(definition)));
+        effects.Unregister(copying);
+        OwnAbility(copy).Definition.Should().Be(Morph("{1}{U}"));
+
+        original.MarkFaceDown();
+        CopyEffects.RegisterCopy(effects, copy, original);
+        HasNone(copy);
+        original.TurnFaceUp();
+        HasNone(copy);
     }
 
     [Theory]
