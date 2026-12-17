@@ -249,7 +249,6 @@ public sealed partial class ManaPaymentResolver
             return await Services.ManaAbilityActivator.ProduceAsync(original, payer,
                 _eventBus, projected?.Bundle.Choices, view, ct, retain, projected?.ActivationPayment).ConfigureAwait(false);
         }
-        catch (InvalidOperationException) { return null; }
         finally
         {
             if (chosen != null) Payments.ManaPaymentState.ApplyChoice(original, null);

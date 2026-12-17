@@ -332,6 +332,7 @@ public sealed class ReplacementBus
                 // Track this step's recipient, which may have changed after a redirection.
                 var damage = step.Event as DamageIntent;
                 var recipient = Cards.TrackedObject.Of(damage?.TargetPermanent);
+                var asked = step.NeedsOrder ? step.Player : null;
                 if (step.NeedsOrder)
                 {
                     var pick = ctx.DecisionsOf(step.Player!) is { } decisions
@@ -343,7 +344,7 @@ public sealed class ReplacementBus
                 }
                 ctx.Ct.ThrowIfCancellationRequested();
                 // Stop before spending a shield on an object that has gone.
-                if (recipient?.IsGone == true || damage?.TargetPlayer?.HasLost == true) return null;
+                if (Abandoned(step.Event, recipient, asked)) return null;
                 // CR 614.5, 615.5: the effect has had its one opportunity; what it causes is a new event.
                 ValueTask<TIntent?> pending;
                 UsedUp? used = null;
@@ -382,7 +383,12 @@ public sealed class ReplacementBus
                     throw new Events.UnsupportedGameActionException(
                         $"Ordering replacements for {entry.Card.Name} requires an awaited battlefield entry.");
                 }
-                step.Choose(!skipChoices ? OrderChooser?.Invoke(step.Player!, step.Labels) ?? 0 : 0);
+                var asked = step.Player!;
+                var recipient = Cards.TrackedObject.Of((step.Event as DamageIntent)?.TargetPermanent);
+                step.Choose(!skipChoices ? OrderChooser?.Invoke(asked, step.Labels) ?? 0 : 0);
+                // CR 104.3a, 800.4a: they can concede at that question. As in ApplyAsync, stop before
+                // spending a shield on what has gone.
+                if (Abandoned(step.Event, recipient, asked)) return null;
             }
             // CR 614.5, 615.5: used up when it applies, before it acts, so what it causes is a new event.
             UsedUp? used = null;
@@ -406,6 +412,14 @@ public sealed class ReplacementBus
         }
         return application.Current;
     }
+
+    // CR 800.4a — what the event was to happen to has left the game, or it is a sacrifice by the
+    // player asked, who has left: only a permanent's controller can sacrifice it (CR 701.21a).
+    private static bool Abandoned(object intent, Cards.TrackedObject? recipient, Players.Player? asked) =>
+        recipient?.IsGone == true
+        || intent is DamageIntent { TargetPlayer.HasLost: true }
+        || intent is LifeLossIntent { Target.HasLost: true } or LifeGainIntent { Target.HasLost: true }
+        || intent is ZoneMoveIntent { Sacrificed: true } && asked?.HasLost == true;
 
     // Where a used-up effect was, held on the stack of the step that runs it: no allocation.
     private readonly record struct UsedUp(int Index, bool Recorded, Cards.Card? Card);
