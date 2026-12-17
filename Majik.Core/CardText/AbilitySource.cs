@@ -19,7 +19,10 @@ internal static class AbilitySource
     // The families that write, from the readers discovery found: projected once, in the registry's order.
     private static readonly Lazy<IReadOnlyList<Candidate>> Shared = new(() =>
         [.. DefinitionGenerator.Readers.Where(f => f is IAbilitySourceWriter)
-            .Select(f => new Candidate(f.Id, f.GetType(), (IAbilitySourceWriter)f))]);
+            .Select(f => new Candidate(f.Id, f.GetType(), (IAbilitySourceWriter)f))
+            // A frame whose line no family reads yet writes itself.
+            .Append(new Candidate("frame.face-down-cast", typeof(FaceDownCastSource), new FaceDownCastSource()))
+            .OrderBy(candidate => candidate.Type.FullName, StringComparer.Ordinal)]);
 
     /// <summary>The families that write abilities.</summary>
     internal static IReadOnlyList<Candidate> Writers => Shared.Value;
