@@ -464,6 +464,66 @@ public sealed class ManaCouldProduceInAGameTests : IDisposable
         pool.IsTapped.Should().BeTrue();
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ThroughAnOpponentsOrchard_TheManaIsMadeBeforeYourLandIsSacrificed(bool altarNamedFirst)
+    {
+        var mine = (Permanent)_game.Place(Alice, "Exotic Orchard");
+        var arbor = (Permanent)_game.Place(Alice, "Dryad Arbor");
+        var altar = (Permanent)_game.Place(Alice, "Phyrexian Altar");
+        _game.Place(Bob, "Exotic Orchard");
+        var spell = _game.Place(Alice, new Artifact("Test artifact", "{G}{R}"), ZoneType.Hand);
+        _game.SetTurn(Alice);
+        _game.Script(Alice).QueueManaFrom(altarNamedFirst ? [altar, mine] : [mine, altar]);
+        _game.Script(Alice).QueueFromBattlefield(_ => arbor);
+        _game.Script(Alice).QueueFromBattlefield(_ => arbor);
+
+        var cast = await _game.CastAsync(Alice, spell);
+
+        cast.Should().BeTrue("the Orchard's {G} is made while the Arbor is still there to be read through theirs");
+        arbor.Zone.Should().Be(ZoneType.Graveyard);
+        mine.IsTapped.Should().BeTrue();
+    }
+
+    // A source that sacrifices only itself and gives lands nothing leaves
+    // what they could produce as it is.
+    [Fact]
+    public async Task ReflectingLandsBesideALotusPetal_PayTogether()
+    {
+        var orchard = (Permanent)_game.Place(Alice, "Exotic Orchard");
+        var pool = (Permanent)_game.Place(Alice, "Reflecting Pool");
+        var petal = (Permanent)_game.Place(Alice, "Lotus Petal");
+        _game.Place(Bob, "Forest");
+        var spell = _game.Place(Alice, new Artifact("Test artifact", "{G}{G}{W}"), ZoneType.Hand);
+        _game.SetTurn(Alice);
+        _game.Script(Alice).QueueManaFrom([orchard, pool, petal]);
+
+        var cast = await _game.CastAsync(Alice, spell);
+
+        cast.Should().BeTrue();
+        orchard.IsTapped.Should().BeTrue();
+        pool.IsTapped.Should().BeTrue();
+        petal.Zone.Should().Be(ZoneType.Graveyard);
+    }
+
+    // Agatha's Soul Cauldron hands an exiled creature's line to another: it
+    // reads the lands for the one that has it now.
+    [Fact]
+    public void AGrantedLine_ReadsTheSameLands()
+    {
+        var bearer = (Permanent)_game.Place(Alice, "Grizzly Bears");
+        var druid = _game.Place(Alice, "Harvester Druid", ZoneType.Exile);
+        _game.Place(Alice, "Forest");
+        using var scope = _game.Game.EnterScope();
+
+        var granted = Majik.Core.CardData.GrantedActivatedAbilities.For(
+            [druid], bearer, Alice, druid, new Majik.Core.CardData.EmbeddedCardRepository().GetByName);
+        foreach (var ability in granted) bearer.AddAbility(ability);
+
+        Usable(bearer).Should().Be("G");
+    }
+
     // ── 20–21 ───────────────────────────────────────────────────────────
 
     [Fact]

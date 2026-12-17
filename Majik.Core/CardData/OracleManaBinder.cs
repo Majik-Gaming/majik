@@ -115,6 +115,13 @@ public static class OracleManaBinder
         + @"\s+could\s+produce\.?",
         RegexOptions.IgnoreCase);
 
+    /// <summary>The set a "{T}: Add one mana of … that a land … could produce" line of the
+    /// card's own reads, for a caller that hands the card's abilities to another permanent.</summary>
+    internal static ManaOutputSet.CouldProduce? CouldProduceSetOf(string? oracleText) =>
+        oracleText is not null && CouldProduceManaRegex.Match(StripQuotedGrants(oracleText)) is { Success: true } clause
+            ? CouldProduceSet(clause)
+            : null;
+
     private static ManaOutputSet.CouldProduce CouldProduceSet(Match clause)
     {
         var who = clause.Groups["who"].Value;

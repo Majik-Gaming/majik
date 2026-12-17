@@ -19,9 +19,13 @@ internal static class OutputSetMana
         ArgumentNullException.ThrowIfNull(permanent);
         ArgumentNullException.ThrowIfNull(owner);
         ArgumentNullException.ThrowIfNull(set);
-        var types = set is ManaOutputSet.CouldProduce { ColorsOnly: false } ? "WUBRGC" : "WUBRG";
-        foreach (var letter in types) permanent.AddAbility(Build(permanent, owner, set, letter));
+        foreach (var ability in Abilities(permanent, owner, set)) permanent.AddAbility(ability);
     }
+
+    /// <summary>The same abilities, for a caller that hands them out itself.</summary>
+    internal static IEnumerable<ManaAbility> Abilities(Permanent permanent, Player owner, ManaOutputSet set) =>
+        (set is ManaOutputSet.CouldProduce { ColorsOnly: false } ? "WUBRGC" : "WUBRG")
+            .Select(letter => Build(permanent, owner, set, letter));
 
     private static ManaAbility Build(Permanent permanent, Player owner, ManaOutputSet set, char letter)
     {

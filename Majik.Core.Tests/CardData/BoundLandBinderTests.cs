@@ -68,10 +68,9 @@ public class BoundLandBinderTests
     [Fact]
     public void ReflectingPool_BindsSixManaAbilities_GatedOnControllerProducibleTypes()
     {
-        var pool = MakeLandShell("Reflecting Pool");
-        OracleManaBinder.Bind(pool, _repo.GetByName("Reflecting Pool")!, _alice);
-        _alice.Zones.Battlefield.AddCard(pool);
-        pool.SetZone(ZoneType.Battlefield);
+        using var game = new TestGame();
+        var pool = (Land)game.Place(game.Alice, "Reflecting Pool");
+        using var scope = game.Game.EnterScope();
 
         pool.Abilities.OfType<ManaAbility>().Should().HaveCount(6,
             "WUBRG + {C}, one dynamically-gated ManaAbility each");
@@ -81,7 +80,7 @@ public class BoundLandBinderTests
             .Should().BeEmpty("no other land seeds any producible type");
 
         // Add a Forest → only the {G} ability becomes legal.
-        AddBasic(_alice, "Forest", CardSubtype.Forest);
+        game.Place(game.Alice, "Forest");
         var live = pool.Abilities.OfType<ManaAbility>().Where(a => a.CanActivate()).ToList();
         live.Should().ContainSingle("only {G} is producible via the Forest");
         live[0].ManaGenerated.ToString().Should().Be(ManaCost.Parse("G").ToString());
@@ -90,15 +89,10 @@ public class BoundLandBinderTests
     [Fact]
     public void ReflectingPool_DoesNotSeedItself_OrAnotherPool()
     {
-        var pool = MakeLandShell("Reflecting Pool");
-        OracleManaBinder.Bind(pool, _repo.GetByName("Reflecting Pool")!, _alice);
-        _alice.Zones.Battlefield.AddCard(pool);
-        pool.SetZone(ZoneType.Battlefield);
-
-        var pool2 = MakeLandShell("Reflecting Pool");
-        OracleManaBinder.Bind(pool2, _repo.GetByName("Reflecting Pool")!, _alice);
-        _alice.Zones.Battlefield.AddCard(pool2);
-        pool2.SetZone(ZoneType.Battlefield);
+        using var game = new TestGame();
+        var pool = (Land)game.Place(game.Alice, "Reflecting Pool");
+        game.Place(game.Alice, "Reflecting Pool");
+        using var scope = game.Game.EnterScope();
 
         // Two Pools alone produce nothing (circularity broken).
         pool.Abilities.OfType<ManaAbility>().Where(a => a.CanActivate())
