@@ -1,0 +1,4 @@
+card	line	proved by	text
+Kindly Customer	hash	9efeeb6579e19772	
+Kindly Customer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Creature — Human Citizen 1/1
+Kindly Customer	1	family:enters-draw(1)	When this creature enters, draw a card.

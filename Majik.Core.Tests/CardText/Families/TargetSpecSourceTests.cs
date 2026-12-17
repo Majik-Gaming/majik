@@ -26,7 +26,8 @@ public sealed class TargetSpecSourceTests
             .SelectMany(card => PrintedLines.Of(card).Select(line => reader.Read(card, line.RecordText)))
             .OfType<LineReading>()
             .Select(read => PutCountersOnTargetFamily.Frame(read)!.Targets[0])
-            .Concat(new[] { "target non-Human creature", "target creature or Vehicle you control" }.Select(Read))
+            .Concat(new[] { "target non-Human creature", "target creature or Vehicle you control",
+                "target blocking creature", "target attacking or blocking creature" }.Select(Read))
             .Distinct()
             .Where(spec => !spec.Description.EndsWith("without flying", StringComparison.Ordinal))
             .ToArray();
@@ -90,11 +91,9 @@ public sealed class TargetSpecSourceTests
         return (TargetSpec[])Assembly.Load(image.ToArray()).GetType("Rebuilt")!.GetMethod("Specs")!.Invoke(null, null)!;
     }
 
-    [Theory]
-    [InlineData("target blocking creature")]
-    [InlineData("target creature that's attacking alone")]
-    public void AnUnsupportedFilterHasNoSource(string phrase) =>
-        TargetSpecSource.TryWrite(Read(phrase)).Should().BeNull();
+    [Fact]
+    public void AnUnsupportedFilterHasNoSource() =>
+        TargetSpecSource.TryWrite(Read("target creature that's attacking alone")).Should().BeNull();
 
     private static TargetSpec Read(string phrase) =>
         Grammar.Engine.Start().Read<TargetSpec>(NodeKind.Filter, new Phrase(phrase))

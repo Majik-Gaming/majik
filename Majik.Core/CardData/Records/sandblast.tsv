@@ -1,0 +1,4 @@
+card	line	proved by	text
+Sandblast	hash	c7882f8b4576d80e	
+Sandblast	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Instant
+Sandblast	1	family:targeted-damage(spell;5;attacking-or-blocking-creature)	Sandblast deals 5 damage to target attacking or blocking creature.

@@ -5,6 +5,8 @@ using Majik.Core.CardText;
 using Majik.Core.Cards;
 using Majik.Core.Definitions;
 using Majik.Core.Effects;
+using Majik.Core.Players.Agents;
+using Majik.Core.Targeting;
 using Majik.Core.Zones;
 using Xunit;
 using Xunit.Abstractions;
@@ -69,13 +71,17 @@ public sealed class ConstructedLineGuardTests(ITestOutputHelper output)
             var named = new List<ReplayLine>();
             var uncheckedFaces = new HashSet<int>();
             var consumed = new HashSet<IAbility>(ReferenceEqualityComparer.Instance);
+            var services = seat.Game!.Services;
+            Majik.Core.Game.SpellDefinition? ResolveSpell() => SpellDefinitionResolverFactory.Create(repo, services)!
+                (card, seat, services.Stack);
             if (record is not null)
-                problems.AddRange(ConstructedLines.Check(declared, card, record, canonical: canonical, compared: Count, consumed: consumed));
+                problems.AddRange(ConstructedLines.Check(declared, card, record, canonical: canonical, compared: Count,
+                    consumed: consumed, resolveSpell: ResolveSpell));
             if (current is not null && !SameRecord(record, current))
                 problems.AddRange(ConstructedLines.Check(declared, card, current, canonical: canonical,
-                    compared: record is null ? Count : null, consumed: record is null ? consumed : null));
+                    compared: record is null ? Count : null, consumed: record is null ? consumed : null, resolveSpell: ResolveSpell));
             if (entry is not { } index || !ReferenceEquals(index.Seat, seat))
-                entry = index = (seat, ConstructedEntryReplacements.Index(seat.Game!.Services.Replacements));
+                entry = index = (seat, ConstructedEntryReplacements.Index(services.Replacements));
             var replaced = ConstructedEntryReplacements.Check(declared, card, index.Installed[card],
                 unconditional: route == "generated definition");
             problems.AddRange(replaced.Problems);
@@ -154,6 +160,33 @@ public sealed class ConstructedLineGuardTests(ITestOutputHelper output)
     private static string ProofName(string citation) =>
         !citation.StartsWith(CardRecords.FamilyProofPrefix, StringComparison.Ordinal) ? NamedGame
         : citation[CardRecords.FamilyProofPrefix.Length..].Split('(')[0];
+
+    [Fact]
+    public void APrintedDamageClaimDetectsChangesToTheInstalledSpell()
+    {
+        var family = new TargetedDamageFamily();
+        var printed = family.DefineSpell(new LineReading(family.Name, "spell;2;attacking-or-blocking-creature", "Fixture"))!;
+        var installed = printed.ToSpellDefinition(card: null, "Fixture", "{W}");
+
+        Assert.Null(ConstructedLines.SpellDifference(printed, installed));
+        Assert.NotNull(ConstructedLines.SpellDifference(printed, null));
+        Assert.NotNull(ConstructedLines.SpellDifference(printed, installed with
+        {
+            Effect = new EffectDef.Sequence(Seq.Of(printed.Effect, printed.Effect)),
+        }));
+        Assert.NotNull(ConstructedLines.SpellDifference(printed, installed with
+        {
+            Effect = new EffectDef.DealDamage(new Affected.Target(0), new QuantityDef.Fixed(3)),
+        }));
+        Assert.NotNull(ConstructedLines.SpellDifference(printed, installed with
+        {
+            TargetRequests = [TargetRequest.For(TargetSpec.CreaturePermanent, printed.Effect.Intent)],
+        }));
+        Assert.NotNull(ConstructedLines.SpellDifference(printed, installed with
+        {
+            TargetRequests = [installed.TargetRequests[0], installed.TargetRequests[0]],
+        }));
+    }
 
     private static bool SameRecord(CardRecord? left, CardRecord right)
     {

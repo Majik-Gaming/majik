@@ -1,0 +1,4 @@
+card	line	proved by	text
+Impeccable Timing	hash	bba888935e110921	
+Impeccable Timing	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Instant
+Impeccable Timing	1	family:targeted-damage(spell;3;attacking-or-blocking-creature)	Impeccable Timing deals 3 damage to target attacking or blocking creature.
