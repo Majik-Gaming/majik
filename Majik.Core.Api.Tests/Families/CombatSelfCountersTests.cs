@@ -7,12 +7,14 @@ using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
 using Majik.Core.Combat;
 using Majik.Core.Counters;
+using Majik.Core.Definitions;
 using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Effects;
 using Majik.Core.Events;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
 using Majik.Core.Primitives;
+using Majik.Core.Random;
 using Majik.Core.Services;
 using Majik.Core.Simulation;
 using Majik.Core.StateMachine;
@@ -186,6 +188,94 @@ public sealed class CombatSelfCountersTests
         hits.Should().NotContain(hit => hit.TargetPlayer != null);
         firings.Select(e => e.Ability.Source).Should().NotContain(attacker);
         Counters(attacker).Should().Be(0);
+    }
+
+    /// <summary>CR 120.3b, 120.3g, 702.90b, 702.164c: infect and toxic change what the hit does to the player. It is still
+    /// combat damage dealt to them, one hit however much poison it gives.</summary>
+    [Fact]
+    public async Task AHitWithInfectAndToxicIsStillOneHit()
+    {
+        using var game = Table.New(deck: ScenarioKit.Library);
+        var attacker = Table.Of(game).Put(Patrol);
+        game.Services.Effects.Register(AbilityEffects.Grant(attacker, "Infect"));
+        EffectDef.GrantKeywords.GrantTo(attacker, "Toxic");
+        var placements = game.Record<CounterAddedEvent>();
+
+        (await CombatKeywordLinesInAGameTests.Fight(game, game.Alice, [attacker])).Refused.Should().BeEmpty();
+
+        game.Bob.LifeTotal.Should().Be(20);
+        game.Bob.PoisonCounters.Should().BeGreaterThan(4);
+        placements.Should().ContainSingle().Which.Should().BeEquivalentTo(new { Target = attacker, Amount = 1 });
+    }
+
+    /// <summary>CR 614.9, 615.1, 120.4: what was dealt, and to whom, decides. Damage moved to a creature is no hit on a
+    /// player, damage moved to another player is one, and damage partly prevented is still damage.</summary>
+    [Theory]
+    [InlineData("creature", 0)]
+    [InlineData("other player", 1)]
+    [InlineData("all but one prevented", 1)]
+    public async Task TheDamageAsDealtDecides(string change, int grown)
+    {
+        using var game = new TestGame(alice: new(Deck: ScenarioKit.Library), carol: new());
+        var attacker = Table.Of(game).Put(Patrol);
+        var bodyguard = (Permanent)game.Place(game.Bob, "Colossal Dreadmaw");
+        game.Services.Replacements.Register(new LambdaReplacement<DamageIntent>(
+            (intent, _) => ReferenceEquals(intent.Source, attacker) && intent.TargetPlayer == game.Bob,
+            (intent, _) => change switch
+            {
+                "creature" => intent with { TargetPlayer = null, TargetCreature = bodyguard },
+                "other player" => intent with { TargetPlayer = game.Carol },
+                _ => intent with { Amount = 1 },
+            }, oneShot: true));
+        var hits = game.Record<CombatDamageDealtEvent>();
+        game.Script(game.Alice).QueueAttackers(new CombatPlan([new(attacker, game.Bob)]));
+
+        await game.RunTurnAsync(game.Alice);
+
+        var hit = hits.Should().ContainSingle().Which;
+        (hit.TargetPlayer, hit.TargetCard, hit.Amount).Should().Be(change switch
+        {
+            "creature" => ((Player?)null, (ICard?)bodyguard, 4),
+            "other player" => (game.Carol, null, 4),
+            _ => (game.Bob, null, 1),
+        });
+        Counters(attacker).Should().Be(grown);
+    }
+
+    /// <summary>CR 603.3, 400.7: a copy of the game carries the waiting firing with its identity, grows its own creature,
+    /// and shares nothing with the game it came from.</summary>
+    [Fact]
+    public async Task ACopyOfTheGameResolvesItsOwnFiringAndLeavesTheLiveCreatureAlone()
+    {
+        using var game = Table.New(deck: ScenarioKit.Library);
+        var attacker = Table.Of(game).Put("Falkenrath Marauders");
+        var copied = false;
+        AtDamage(game, () =>
+        {
+            var trigger = Assert.IsType<TriggeredAbility>(game.Services.Stack.Top);
+            var fork = SandboxGame.From(game.Players, new GameRandom(6488), _ => new ScriptedAgent { PlainAnswers = true },
+                game.Services.Stack, game.Context().TurnState, game.Services.Cards);
+            Task.Run(async () =>
+            {
+                fork.State.IsComplete.Should().BeTrue();
+                var twin = (Permanent)fork.State.CopyOf(attacker);
+                var carried = Assert.IsType<TriggeredAbility>(fork.Game.Services.Stack.Top);
+                (carried.Id, carried.SourceObject).Should().Be((trigger.Id, trigger.SourceObject));
+                using (fork.Driver.Open())
+                {
+                    fork.Driver.SetPosition(fork.State.PlayerFor(game.Alice), 1, StepStateType.CombatDamage);
+                    await fork.Driver.PriorityRoundAsync();
+                }
+                Counters(twin).Should().Be(2);
+            }).GetAwaiter().GetResult();
+            Counters(attacker).Should().Be(0);
+            copied = true;
+        });
+
+        await CombatKeywordLinesInAGameTests.Fight(game, game.Alice, [attacker]);
+
+        copied.Should().BeTrue();
+        Counters(attacker).Should().Be(2);
     }
 
     [Fact]

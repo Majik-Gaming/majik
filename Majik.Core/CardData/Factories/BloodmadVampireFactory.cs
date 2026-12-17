@@ -1,9 +1,7 @@
-using Majik.Core.Abilities;
 using Majik.Core.CardData.Definitions;
 using Majik.Core.Cards;
 using Majik.Core.Counters;
 using Majik.Core.Definitions;
-using Majik.Core.Effects;
 using Majik.Core.Players;
 
 namespace Majik.Core.CardData.Factories;
@@ -23,21 +21,14 @@ public static class BloodmadVampireFactory
         new TriggerDef.CombatDamageSelf(TriggerPlayer.APlayer, "this creature"),
         new EffectDef.PutCounters(new Affected.ThisObject("it"), CounterType.PlusOnePlusOne, CountersPerHit));
 
-    public static Creature Create(Player owner) => Create(owner, triggers: null);
-
-    /// <summary>The trigger is attached to the card and registered with the supplied manager, if any.
-    /// Detached callers can supply their own replacement bus for the counter placement.</summary>
-    public static Creature Create(Player owner, TriggerManager? triggers, ReplacementBus? replacements = null)
+    public static Creature Create(Player owner)
     {
         ArgumentNullException.ThrowIfNull(owner);
 
         var card = (Creature)CardDefinitionFactory.Build(Definition, owner);
         card.SetOwner(owner);
         card.SetController(owner);
-
-        var trigger = Growth.Build(card, owner, restored: null, replacements: replacements);
-        card.AddAbility(trigger);
-        triggers?.RegisterTriggeredAbility(trigger);
+        card.AddAbility(Growth.Build(card, owner));
         return card;
     }
 }

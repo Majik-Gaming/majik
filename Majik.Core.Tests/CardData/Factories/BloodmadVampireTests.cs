@@ -5,10 +5,8 @@ using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Counters;
 using Majik.Core.Domain.DomainEvents;
-using Majik.Core.Effects;
 using Majik.Core.Players;
 using Majik.Core.Zones;
-using Majik.TestSupport;
 using Xunit;
 
 namespace Majik.Core.Tests.CardData.Factories;
@@ -47,16 +45,10 @@ public class BloodmadVampireTests
         vamp.Controller.Should().BeSameAs(_alice);
     }
 
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public void BloodmadVampire_CombatDamageToPlayer_AddsPlusOnePlusOneCounter(bool injectBus)
+    [Fact]
+    public void BloodmadVampire_CombatDamageToPlayer_AddsPlusOnePlusOneCounter()
     {
-        using var game = new TestGame();
-        var replacements = injectBus ? game.Services.Replacements : null;
-        replacements?.Register(new LambdaReplacement<CounterAddIntent>((_, _) => true,
-            (intent, _) => intent with { Amount = intent.Amount + 1 }));
-        var vamp = BloodmadVampireFactory.Create(_alice, triggers: null, replacements: replacements);
+        var vamp = BloodmadVampireFactory.Create(_alice);
         _alice.Zones.Battlefield.AddCard(vamp);
         vamp.SetZone(ZoneType.Battlefield);
 
@@ -70,7 +62,7 @@ public class BloodmadVampireTests
 
         foreach (var e in trigger.Effects) e.Execute();
 
-        vamp.Counters.Count(CounterType.PlusOnePlusOne).Should().Be(injectBus ? 2 : 1,
+        vamp.Counters.Count(CounterType.PlusOnePlusOne).Should().Be(1,
             "the trigger puts a +1/+1 counter on Bloodmad Vampire");
     }
 

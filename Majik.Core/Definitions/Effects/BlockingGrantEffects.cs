@@ -28,14 +28,6 @@ public abstract partial record EffectDef
 
         internal override ValueTask Resolve(EffectContext context)
         {
-            // One source means one placement. No simultaneous group change is needed (CR 122.6).
-            if (Who is Affected.ThisObject)
-            {
-                if (Affected.ThisObject.OnBattlefield(context) is { } source)
-                    CountersService.Add(source, Counter, Count, context.Replacements);
-                return ValueTask.CompletedTask;
-            }
-
             var group = Who.Resolve(context);
             using var change = Affecting.ChangeTogether(group);
             foreach (var target in group.OfType<Permanent>())
