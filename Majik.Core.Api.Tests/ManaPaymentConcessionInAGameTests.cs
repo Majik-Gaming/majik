@@ -8,6 +8,7 @@ using Majik.Core.Abilities;
 using Majik.Core.Effects;
 using Majik.Core.Events;
 using Majik.Core.Game;
+using Majik.Core.Mana;
 using Majik.Core.Services;
 using Majik.Core.ValueObjects;
 using Majik.Core.Zones;
@@ -172,6 +173,29 @@ public sealed class ManaPaymentConcessionInAGameTests
 
         made.Should().BeNull();
         questions.Should().Be(1);
+        game.Alice.ManaPool.IsEmpty.Should().BeTrue();
+    }
+
+    // CR 800.4a — the same for mana an awaited instruction of a definition adds (no land involved).
+    [Fact]
+    public async Task AnAwaitedAdditionWhosePlayerLeavesAtTheQuestion_AddsNothing()
+    {
+        using var game = new TestGame(carol: new());
+        var source = (Permanent)game.Place(game.Alice, Caves);
+        var bus = game.Services.Replacements;
+        bus.Register(new ReplaceColoredMana(game.Alice, ManaColor.Blue));
+        bus.Register(new ReplaceColoredMana(game.Alice, ManaColor.Red));
+        using var scope = game.Game.EnterScope();
+        bus.OrderChooser = (player, _) =>
+        {
+            game.Game.Leave(player, LeaveReason.Conceded);
+            return 0;
+        };
+
+        await game.Alice.AddManaToPoolAsync(ManaCost.Parse("W"), source.Ref, ManaDuration.Step,
+            ResolutionContext.For(game.Alice, agent: null, game.Context(game.Alice), chosenTargets: null));
+
+        game.Alice.HasLost.Should().BeTrue();
         game.Alice.ManaPool.IsEmpty.Should().BeTrue();
     }
 
