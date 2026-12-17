@@ -58,6 +58,30 @@ public sealed class LandSearchActivationBoundaryTests
         shuffled.Should().ContainSingle();
     }
 
+    // The pool's largest form of this search: a 100-card library, 40 matching cards, up to three, one shuffle.
+    [Fact]
+    public async Task AHundredCardLibrary_IsFilteredAndShuffledOnce()
+    {
+        string[] deck = [.. Enumerable.Repeat("Forest", 40), .. Enumerable.Repeat("Grizzly Bears", 60)];
+        using var game = new TestGame(new TestSeat(Deck: deck), new TestSeat(Deck: ["Forest"]));
+        var definition = CardDefinition.Artifact("Three Land Fixture", "{0}").WithAbility(new ActivatedAbilityDef(
+            Seq.Of<CostDef>(new CostDef.TapSelf()), Seq<TargetSpec>.Empty,
+            new EffectDef.SearchForLands(ObjectFilter.Is(CardType.Land), FoundLandsGo.OntoTheBattlefield)
+            {
+                Count = 3, UpTo = true,
+            }, TimingDef.AnyTime)).Build();
+        var source = (Permanent)game.Place(game.Alice, DefinitionBuild.Build(definition, game.Alice));
+        var shuffled = game.Record<LibraryShuffledEvent>();
+        for (var i = 0; i < 3; i++) game.Script(game.Alice).QueueLibraryPick(offered => offered[0]);
+
+        (await game.ActivateAsync(game.Alice, Ability(source))).Should().BeTrue();
+        await game.ResolveAsync();
+
+        game.Script(game.Alice).LibraryPicksSeen.Select(seen => seen.Candidates.Count).Should().Equal(40, 39, 38);
+        game.Alice.Zones.Library.GetCards().Should().HaveCount(97);
+        shuffled.Should().ContainSingle();
+    }
+
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
@@ -92,6 +116,20 @@ public sealed class LandSearchActivationBoundaryTests
         bauble.Zone.Should().Be(ZoneType.Battlefield);
         bauble.IsTapped.Should().BeFalse();
         game.Alice.ManaPool.Total.Should().Be(1);
+        game.Script(game.Alice).LibraryPicksSeen.Should().BeEmpty();
+    }
+
+    // Its own {C} cannot pay the {1}: the same ability taps it (CR 602.2b, 601.2g).
+    [Fact]
+    public async Task UnexploredTerritory_CannotTapForManaAndSearchAtOnce()
+    {
+        using var game = new TestGame(new TestSeat(Deck: ["Forest"]), new TestSeat(Deck: ["Forest"]));
+        var land = (Permanent)game.Place(game.Alice, "Unexplored Territory");
+
+        (await game.ActivateAsync(game.Alice, Ability(land))).Should().BeFalse();
+
+        land.Zone.Should().Be(ZoneType.Battlefield);
+        land.IsTapped.Should().BeFalse();
         game.Script(game.Alice).LibraryPicksSeen.Should().BeEmpty();
     }
 

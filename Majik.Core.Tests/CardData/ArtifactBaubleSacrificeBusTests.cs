@@ -131,8 +131,13 @@ public class ArtifactBaubleSacrificeBusTests
         return forest;
     }
 
+    // Wayfarer's Bauble is built from its definition (#6431): it is sacrificed only as its cost, so it has no
+    // sacrifice at resolution.
+    public static IEnumerable<object[]> ResolveSacrificingFactories =>
+        BaubleFactories.Where(row => !Equals(row[0], "Wayfarer's Bauble"));
+
     [Theory]
-    [MemberData(nameof(BaubleFactories))]
+    [MemberData(nameof(ResolveSacrificingFactories))]
     public void ResolveClosure_WhenBusWired_SacrificesSelf_AndPublishes(
         string name)
     {
@@ -159,7 +164,7 @@ public class ArtifactBaubleSacrificeBusTests
     }
 
     [Theory]
-    [MemberData(nameof(BaubleFactories))]
+    [MemberData(nameof(ResolveSacrificingFactories))]
     public void ResolveClosure_ShapeOnly_StaysBusLess_NoPublish(
         string name)
     {

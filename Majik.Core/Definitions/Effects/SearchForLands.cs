@@ -64,9 +64,10 @@ public abstract partial record EffectDef
             };
             var found = await rider.SearchAsync(context.Resolution, searcher, context.SourceName).ConfigureAwait(false);
             if (UntapFoundIf is not { } condition) return;
-            foreach (var card in found)
-                if (card is Permanent { Zone: ZoneType.Battlefield, IsTapped: true } land && condition.Holds(land, searcher))
-                    Fx.Untap(land);
+            using (Fx.ChangeTogether(searcher))
+                foreach (var card in found)
+                    if (card is Permanent { Zone: ZoneType.Battlefield, IsTapped: true } land && condition.Holds(land, searcher))
+                        Fx.Untap(land);
         }
     }
 }
