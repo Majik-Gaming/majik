@@ -66,7 +66,7 @@ internal sealed record SpellProgram(
             => new(Form: SpellProgramForm.Adventure),
         CastTransformedCost transformed => transformed.Print.Faces[1] is { Spell: not null } face
             ? new(Face: face) : new(Form: SpellProgramForm.Permanent),
-        CastConvertedCost or RoomDoorCastCost => new(Form: SpellProgramForm.Permanent),
+        CastConvertedCost or RoomDoorCastCost or FaceDownCastCost => new(Form: SpellProgramForm.Permanent),
         _ when proposal.Card is Card { BackFaceOf.MdfcState.CastableBackFace: not null }
             => new(Form: SpellProgramForm.ModalBack),
         _ => proposal.Definition.ProgramOrigin,
@@ -192,7 +192,7 @@ internal sealed record SpellProgram(
         {
             null => new(null, null, StackCleanup.Default),
             AdventureAlternativeCost => new(cost.GetType(), cost.AlternativeManaCost, StackCleanup.Adventure),
-            CastTransformedCost or CastConvertedCost or RoomDoorCastCost or SplitCardCastCost
+            CastTransformedCost or CastConvertedCost or RoomDoorCastCost or SplitCardCastCost or FaceDownCastCost
                 => new(cost.GetType(), cost.AlternativeManaCost, StackCleanup.Default),
             FlashbackAlternativeCost => new(cost.GetType(), cost.AlternativeManaCost, StackCleanup.Flashback),
             SurgeAlternativeCost => new(cost.GetType(), cost.AlternativeManaCost, StackCleanup.Surge),

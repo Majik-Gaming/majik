@@ -84,7 +84,7 @@ public static class PlayPermissions
         ArgumentNullException.ThrowIfNull(players);
         var onTheirTurn = ReferenceEquals(player, activePlayer);
         return FromLibraryTop(player, onTheirTurn, asCast)
-            .Concat(FromOwnGraveyard(player, onTheirTurn, turnNumber))
+            .Concat(FromOwnGraveyard(player, onTheirTurn, turnNumber, asCast))
             .Concat(FromAnyGraveyard(player, players))
             .Concat(FromAnyExile(player, players))
             .Concat(FromCommandZone(player))
@@ -105,14 +105,14 @@ public static class PlayPermissions
     {
         foreach (var card in player.Zones.Command.GetCards().ToList())
         {
-            if (IsLand(card) || !MayCastFromCommandZone(card, player)) continue;
+            if (!CanBeSpell(card) || !MayCastFromCommandZone(card, player)) continue;
             yield return new PermittedCast(card, ZoneType.Command, CommandWayId, Cost: null);
         }
     }
 
     private static IEnumerable<PermittedCast> FromLibraryTop(Player player, bool onTheirTurn, bool asCast)
     {
-        if (TopOfLibrary(player) is not { } top || IsLand(top)) yield break;
+        if (TopOfLibrary(player) is not { } top || !CanBeSpell(top)) yield break;
         var covering = Holding(player, ZoneType.Library, onTheirTurn)
             .Where(g => asCast
                 ? g.Permission.AllowsSpell(top)
@@ -129,14 +129,14 @@ public static class PlayPermissions
         }
     }
 
-    private static IEnumerable<PermittedCast> FromOwnGraveyard(Player player, bool onTheirTurn, int turnNumber)
+    private static IEnumerable<PermittedCast> FromOwnGraveyard(Player player, bool onTheirTurn, int turnNumber, bool asCast)
     {
         var standing = Holding(player, ZoneType.Graveyard, onTheirTurn)
             .Where(g => !g.Permission.OnceEachTurn || g.Use.OnTurn != turnNumber)
             .ToList();
         foreach (var card in player.Zones.Graveyard.GetCards().ToList())
         {
-            if (card is not Card concrete || IsLand(card)) continue;
+            if (card is not Card concrete || !CanBeSpell(card)) continue;
 
             var ways = new List<PermittedCast>();
             if (concrete.RuntimeGraveyardCastCost is { } stamped)
@@ -157,7 +157,8 @@ public static class PlayPermissions
                     PaysPrintedCost = true,
                 }));
             }
-            foreach (var grant in standing.Where(g => g.Permission.AllowsSpell(card)))
+            foreach (var grant in standing.Where(g => asCast ? g.Permission.AllowsSpell(card)
+                : CastFaces.AnyFaceMeets(card, player, face => g.Permission.AllowsSpell(face))))
             {
                 var life = grant.Permission.AdditionalLife;
                 var id = GraveyardWayId + (life > 0 ? $"-life{life}" : "") + (grant.Permission.OnceEachTurn ? "-once" : "");
@@ -182,7 +183,7 @@ public static class PlayPermissions
     {
         foreach (var card in players.SelectMany(p => p.Zones.Graveyard.GetCards()).ToList())
         {
-            if (card is not Card concrete || IsLand(card)) continue;
+            if (card is not Card concrete || !CanBeSpell(card)) continue;
             if (!ReferenceEquals(concrete.RuntimeGraveyardNonOwnerCastAllowedCaster, player)) continue;
             if (concrete.RuntimeGraveyardNonOwnerCastCost is not { } cost) continue;
             yield return new PermittedCast(card, ZoneType.Graveyard, GraveyardGrantedWayId,
@@ -196,7 +197,7 @@ public static class PlayPermissions
     {
         foreach (var card in players.SelectMany(p => p.Zones.Exile.GetCards()).ToList())
         {
-            if (card is not Card concrete || IsLand(card)) continue;
+            if (card is not Card concrete || !CanBeSpell(card)) continue;
             if (!ReferenceEquals(concrete.RuntimeExileCastAllowedCaster, player)) continue;
             if (concrete.RuntimeExileCastCost is not { } cost) continue;
             yield return new PermittedCast(card, ZoneType.Exile, ExileWayId,
@@ -210,6 +211,8 @@ public static class PlayPermissions
     private static ICard? TopOfLibrary(Player player) => player.Zones.Library.GetCards().FirstOrDefault();
 
     private static bool IsLand(ICard card) => CurrentTypes.HasType(card, CardType.Land);
+
+    private static bool CanBeSpell(ICard card) => !IsLand(card) || FaceDownCastCost.Of(card) is not null;
 
     private sealed class PrintedPermissionUse : IGraveyardCastGate
     {

@@ -178,7 +178,7 @@ public sealed class SpellCastFlow
         // that face's while it is on the stack. Cleared when it leaves the
         // stack, and below when the cast is abandoned before it got there.
         var concreteCard = card as Card;
-        concreteCard?.SetCastFace(CastFaces.For(card, alternativeCost));
+        if (alternativeCost is not FaceDownCastCost) concreteCard?.SetCastFace(CastFaces.For(card, alternativeCost));
         try
         {
             return await Casting.CastPipeline.RunAsync(
@@ -230,7 +230,10 @@ public sealed class SpellCastFlow
 
     private static Guid CastId(ICard card, int seq)
     {
-        var bytes = card.InstanceId.ToByteArray();
+        // The mixed ID preserves most of its input. Use the alias for
+        // concealed spells so the stack ID cannot identify the physical card.
+        var bytes = (card is Card { HasFaceDownCastFace: true, FaceDownId: { } alias }
+            ? alias : card.InstanceId).ToByteArray();
         var mix = BitConverter.GetBytes(seq * 0x2545F491 ^ 0x5CA57ED);
         for (var b = 0; b < 4; b++) bytes[4 + b] ^= mix[b];
         return new Guid(bytes);

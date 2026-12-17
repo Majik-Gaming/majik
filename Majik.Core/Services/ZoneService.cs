@@ -1110,9 +1110,10 @@ public partial class ZoneService
     private static FaceDownDeparture? FaceDownBeforeTheMove(ICard card)
     {
         if (card is not Card { FaceDownId: { } id } faceDown) return null;
-        Player[] lookers = faceDown.IsExiledFaceDown
+        Player[] lookers = SeatCardView.IsExiledFaceDown(faceDown)
             ? faceDown.FaceDownExileLookers.ToArray()
-            : (faceDown.Controller ?? faceDown.Owner) is { } controller ? [controller] : [];
+            : faceDown is Permanent permanent && SeatCardView.FaceDownController(permanent) is { } controller
+                ? [controller] : [];
         return new FaceDownDeparture(id, lookers);
     }
 

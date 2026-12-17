@@ -52,6 +52,8 @@ public class ObjectStateClassificationTests
         "Card.IsCardCopy",
         "Card.Intensity", "Card.DefaultChosenColor", "Card._zone", "Card.ZoneChangeCount", "Card.Timestamp", "Card.ZoneChanged", "Card.HeldBy", "Card.RemovedFrom",
         "Card._commitDepth", "Card._keepsIdentity", "Card.HasLeftTheGame",
+        // Synchronous rules queries project a face without changing the card's incarnation.
+        "Card._projectedFace",
         // zone bookkeeping: what it was as it leaves, held during a simultaneous move (#5293)
         "Permanent._heldAsItLeaves",
         "Creature._basePower", "Creature._baseToughness",

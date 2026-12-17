@@ -38,7 +38,8 @@ internal static class CastFrom
 
         // CR 601.3e — from a library only because a continuous effect grants it
         // (Mystic Forge, Bolas's Citadel).
-        if (card.Zone == ZoneType.Library && !LibraryTopPlayPermissions.MayCastTopCard(caster, card))
+        if (card.Zone == ZoneType.Library && !(proposal.WhileResolving && alternative is FaceDownCastCost)
+            && !LibraryTopPlayPermissions.MayCastTopCard(caster, card))
         {
             return $"Cannot cast {card.Name}: no effect lets you cast it from the top of your library (CR 601.3e).";
         }
@@ -50,11 +51,11 @@ internal static class CastFrom
             return $"Cannot cast {card.Name} fused: both halves are cast only from your hand (CR 702.102a).";
         }
 
-        if (!proposal.WithPriority) return null;
+        if (proposal.WhileResolving || !proposal.WithPriority && alternative is not FaceDownCastCost) return null;
 
         // CR 400.3 — the cards in a hand are their owner's: being in the
         // caster's own is the whole permission.
-        if (Holds(caster.Zones.Hand.GetCards(), card)) return null;
+        if (Holds(caster.Zones.Hand.GetCards(), card) && alternative is not FaceDownCastCost { Grant: not null }) return null;
 
         var permitted = PlayPermissions.Casts(caster, game.AllPlayers, game.ActivePlayer, game.TurnNumber, asCast: true)
             .Where(p => ReferenceEquals(p.Card, card));
@@ -62,7 +63,9 @@ internal static class CastFrom
         {
             // A permission that names no price casts the card as from the
             // hand, so for any cost of its own (CR 118.9a).
-            if (way.Cost is null ? IsAPriceAlone(alternative) : CastCosts.SamePrice(way.Cost, alternative)) return null;
+            if (alternative is FaceDownCastCost faceDown
+                    ? faceDown.Matches(way, caster)
+                    : way.Cost is null ? IsAPriceAlone(alternative) : CastCosts.SamePrice(way.Cost, alternative)) return null;
         }
 
         return CastCosts.IsOwnGraveyardWay(card, caster, alternative)

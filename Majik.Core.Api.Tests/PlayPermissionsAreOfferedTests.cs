@@ -144,6 +144,7 @@ public class PlayPermissionsAreOfferedTests
         {
             [typeof(CastConvertedCost)] = "chooses the converted face for a cast that already has permission",
             [typeof(RoomDoorCastCost)] = "chooses a door for a cast that already has permission",
+            [typeof(FaceDownCastCost)] = "chooses the face-down spell for a cast from the hand or one that already has permission",
             [typeof(CastFromExileAlternativeCost)] = "a cast made while an effect resolves",
             [typeof(CastTransformedCost)] = "a cast made while an effect resolves (a defeated Siege)",
             [typeof(MadnessAlternativeCost)] = "madness is offered as an exile cast permission",
