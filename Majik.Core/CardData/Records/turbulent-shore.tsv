@@ -1,0 +1,4 @@
+card	line	proved by	text
+Turbulent Shore	hash	d20dd5e52fa3656c	
+Turbulent Shore	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Land — Plains Island
+Turbulent Shore	1	family:enters-tapped-unless-opponents-lands(8)	This land enters tapped unless your opponents control eight or more lands.

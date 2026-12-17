@@ -1,0 +1,5 @@
+card	line	proved by	text
+Luxury Suite	hash	e3fd640e3217c7a5	
+Luxury Suite	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Land
+Luxury Suite	1	family:enters-tapped-unless-opponent-count(2)	This land enters tapped unless you have two or more opponents.
+Luxury Suite	2	family:tap-for-mana(B or R)	{T}: Add {B} or {R}.

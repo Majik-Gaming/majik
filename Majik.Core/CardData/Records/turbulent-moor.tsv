@@ -1,0 +1,4 @@
+card	line	proved by	text
+Turbulent Moor	hash	8cf65fbd5e2484c7	
+Turbulent Moor	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Land — Plains Swamp
+Turbulent Moor	1	family:enters-tapped-unless-opponents-lands(8)	This land enters tapped unless your opponents control eight or more lands.

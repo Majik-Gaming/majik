@@ -1,0 +1,5 @@
+card	line	proved by	text
+Training Center	hash	7fea7c220d514d3e	
+Training Center	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Land
+Training Center	1	family:enters-tapped-unless-opponent-count(2)	This land enters tapped unless you have two or more opponents.
+Training Center	2	family:tap-for-mana(U or R)	{T}: Add {U} or {R}.

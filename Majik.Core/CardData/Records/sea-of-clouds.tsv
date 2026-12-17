@@ -1,0 +1,5 @@
+card	line	proved by	text
+Sea of Clouds	hash	58d42f771dad25ca	
+Sea of Clouds	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Land
+Sea of Clouds	1	family:enters-tapped-unless-opponent-count(2)	This land enters tapped unless you have two or more opponents.
+Sea of Clouds	2	family:tap-for-mana(W or U)	{T}: Add {W} or {U}.

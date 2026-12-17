@@ -1,0 +1,5 @@
+card	line	proved by	text
+Rejuvenating Springs	hash	d84e63fb2a80fb5c	
+Rejuvenating Springs	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Land
+Rejuvenating Springs	1	family:enters-tapped-unless-opponent-count(2)	This land enters tapped unless you have two or more opponents.
+Rejuvenating Springs	2	family:tap-for-mana(G or U)	{T}: Add {G} or {U}.

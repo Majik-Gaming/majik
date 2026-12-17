@@ -23,6 +23,8 @@ internal static class ConstructedEntryReplacements
     private static readonly EntersTappedUnlessPlayerLifeFamily Life = new();
     private static readonly EntersTappedUnlessBasicLandsFamily BasicLands = new();
     private static readonly EntersTappedFamily Tapped = new();
+    private static readonly EntersTappedUnlessOpponentCountFamily Opponents = new();
+    private static readonly EntersTappedUnlessOpponentsLandsFamily OpponentsLands = new();
     private static readonly RevealOrEntersTappedFamily Reveal = new();
 
     /// <summary>The entry replacements of one build by the card each belongs to: read once for each build.</summary>
@@ -102,6 +104,12 @@ internal static class ConstructedEntryReplacements
             return live.Condition.Equals(new PermanentsControlled(CountedControl.You,
                 int.Parse(counted.Parameters, CultureInfo.InvariantCulture),
                 ObjectFilter.Is(CardType.Land) & ObjectFilter.Is(CardSupertype.Basic)));
+
+        if (Opponents.Read(row, line.RecordText) is { } players)
+            return Equals(live.Condition, new OpponentsAtLeast(int.Parse(players.Parameters, CultureInfo.InvariantCulture)));
+        if (OpponentsLands.Read(row, line.RecordText) is { } theirs)
+            return Equals(live.Condition, new PermanentsControlled(CountedControl.YourOpponents,
+                int.Parse(theirs.Parameters, CultureInfo.InvariantCulture), ObjectFilter.Is(CardType.Land)));
 
         // Pre-definition lands still use delegates. Exercise the actual registration on both sides of
         // the printed boundary. Unknown predicates fail closed until their comparisons are supplied.

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Spectator Seating	hash	bdc3268cd289ad63	
+Spectator Seating	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Land
+Spectator Seating	1	family:enters-tapped-unless-opponent-count(2)	This land enters tapped unless you have two or more opponents.
+Spectator Seating	2	family:tap-for-mana(R or W)	{T}: Add {R} or {W}.

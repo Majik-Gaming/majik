@@ -56,10 +56,13 @@ internal sealed class Table
     public IEnumerable<Player> Bystanders => _game.Players.Where(p => !ReferenceEquals(p, You) && !ReferenceEquals(p, Foe));
 
     /// <summary>A game for the scenario. The caller disposes it.</summary>
-    public static TestGame New(Variant variant = Variant.Plain, string[]? deck = null)
+    /// <param name="atLeast">Seats a card asks for whatever the scenario, up to five: a condition that counts
+    /// opponents cannot hold at two.</param>
+    public static TestGame New(Variant variant = Variant.Plain, string[]? deck = null, int atLeast = 2)
     {
-        var game = new TestGame(new TestSeat(Deck: deck), new TestSeat(Deck: deck),
-            variant == Variant.ThreeSeats ? new TestSeat(Deck: deck) : null);
+        var seats = Math.Max(atLeast, variant == Variant.ThreeSeats ? 3 : 2);
+        TestSeat? Seat(int number) => seats >= number ? new TestSeat(Deck: deck) : null;
+        var game = new TestGame(new TestSeat(Deck: deck), new TestSeat(Deck: deck), Seat(3), dave: Seat(4), erin: Seat(5));
         var table = new Table(game, variant);
         Tables.Add(game, table);
         if (!ReferenceEquals(table.Active, game.Alice)) game.SetTurn(table.Active);

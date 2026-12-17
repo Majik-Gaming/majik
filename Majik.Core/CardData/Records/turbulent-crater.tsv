@@ -1,0 +1,4 @@
+card	line	proved by	text
+Turbulent Crater	hash	1ceef336857cdb50	
+Turbulent Crater	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Land — Swamp Mountain
+Turbulent Crater	1	family:enters-tapped-unless-opponents-lands(8)	This land enters tapped unless your opponents control eight or more lands.
