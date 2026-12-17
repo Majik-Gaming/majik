@@ -1,6 +1,7 @@
 using FluentAssertions;
 using Majik.Core.CardData;
 using Majik.Core.Cards;
+using Majik.Core.Cards.Types;
 using Majik.Core.Definitions;
 using Majik.Core.Effects;
 using Majik.Core.Zones;
@@ -68,6 +69,40 @@ public sealed class ConstructedEntryReplacementTests
 
         var wrong = new ConditionalEntersTappedReplacement(card, (_, _) => true);
         ConstructedEntryReplacements.Check(row, card, [wrong], unconditional: false).Problems.Should().NotBeEmpty();
+    }
+
+    [Theory]
+    [InlineData("omitted")]
+    [InlineData("installed twice")]
+    [InlineData("another type")]
+    [InlineData("one type")]
+    [InlineData("an exception")]
+    [InlineData("no reveal")]
+    public void ABrokenReveal_NamesTheCardAndTheLine(string mutation)
+    {
+        const string name = "Game Trail";
+        using var game = new TestGame();
+        var card = game.Place(game.Alice, name, ZoneType.Hand);
+        var row = EmbeddedCardRepository.Shared.GetByName(name)!;
+        var installed = ConstructedEntryReplacements.Index(game.Services.Replacements)[card].ToList();
+        ConstructedEntryReplacements.Check(row, card, installed, unconditional: true).Should().BeEquivalentTo(
+            (new List<string>(), 1));
+
+        IReplacementEffect<ZoneMoveIntent> Revealing(EntersUntappedCondition? orElse, params CardSubtype[] types) =>
+            On(card, 0, RevealCardFromHandReplacement.OrEntersTapped(card, types, "a card", orElse));
+
+        List<IReplacementEffect<ZoneMoveIntent>> broken = mutation switch
+        {
+            "omitted" => [],
+            "installed twice" => [.. installed, Revealing(null, CardSubtype.Mountain, CardSubtype.Forest)],
+            "another type" => [Revealing(null, CardSubtype.Mountain, CardSubtype.Island)],
+            "one type" => [Revealing(null, CardSubtype.Mountain)],
+            "an exception" => [Revealing(new APlayerHasLifeAtMost(13), CardSubtype.Mountain, CardSubtype.Forest)],
+            _ => [On(card, 0, new EntersTappedReplacement(card))],
+        };
+
+        ConstructedEntryReplacements.Check(row, card, broken, unconditional: true).Problems.Should()
+            .Contain(p => p.Contains(name, StringComparison.Ordinal) && p.Contains("line 1", StringComparison.Ordinal));
     }
 
     private static ConditionalEntersTappedReplacement Condition(Card card, int life) => new(card, new APlayerHasLifeAtMost(life));

@@ -2,6 +2,7 @@ using System.Globalization;
 using Majik.Core.CardData;
 using Majik.Core.CardText;
 using Majik.Core.Cards;
+using Majik.Core.Cards.Types;
 using Majik.Core.Definitions;
 using Majik.Core.Effects;
 using Majik.Core.Zones;
@@ -10,8 +11,9 @@ using Majik.TestSupport;
 namespace Majik.Core.Api.Tests.DoneRecords;
 
 /// <summary>
-/// #6489 — the printed tapped-entry lines of a complete record against the replacements the named build registered
-/// (CR 614.1d, 614.12): the life condition by its number, and on a generated definition the unconditional line too.
+/// #6489, #4870 — the printed tapped-entry lines of a complete record against the replacements the named build registered
+/// (CR 614.1c, 614.1d, 614.12): the life condition by its number, a reveal by its two types and its exception, and on a
+/// generated definition the unconditional line too.
 /// Each occurrence uses its own registration. Legacy land-count and subtype predicates are probed on boards
 /// that separate the printed conditions. The general comparison of static and replacement lines is #6321's.
 /// </summary>
@@ -19,6 +21,7 @@ internal static class ConstructedEntryReplacements
 {
     private static readonly EntersTappedUnlessPlayerLifeFamily Life = new();
     private static readonly EntersTappedFamily Tapped = new();
+    private static readonly RevealOrEntersTappedFamily Reveal = new();
 
     /// <summary>The entry replacements of one build by the card each belongs to: read once for each build.</summary>
     internal static ILookup<Card, IReplacementEffect<ZoneMoveIntent>> Index(ReplacementBus bus) =>
@@ -39,18 +42,22 @@ internal static class ConstructedEntryReplacements
         foreach (var line in PrintedLines.Of(row).Skip(1))
         {
             var conditional = line.Text.StartsWith("This land enters tapped unless ", StringComparison.Ordinal);
-            if (!conditional && !(unconditional && Tapped.Read(row, line.RecordText) is not null)) continue;
+            var reveal = Reveal.Read(row, line.RecordText);
+            if (!conditional && reveal is null && !(unconditional && Tapped.Read(row, line.RecordText) is not null)) continue;
 
             compared++;
             claimLine?.Invoke(line.Number);
             var face = ConstructedLines.FaceOf(row, line.Face);
             bool Matches(IReplacementEffect<ZoneMoveIntent> live)
             {
-                if (live.OneShot || live.RequiresChoice || !ReferenceEquals(live.EntryAbilitySource, card)) return false;
+                // A reveal asks its controller (CR 614.1c); the other lines ask nobody.
+                if (live.OneShot || live.RequiresChoice != (reveal is not null)
+                    || !ReferenceEquals(live.EntryAbilitySource, card)) return false;
                 if (live is FaceReplacement<ZoneMoveIntent> f)
                 {
                     if (f.FaceOrdinal != face || !ReferenceEquals(f.Source, card) || !ReferenceEquals(f.Inner, f.Tag))
                         return false;
+                    if (reveal is not null) return MatchesReveal(reveal, f.Inner);
                     return conditional ? MatchesCondition(row, line, card, f.Inner) : f.Inner is EntersTappedReplacement;
                 }
 
@@ -67,13 +74,19 @@ internal static class ConstructedEntryReplacements
             else open.Remove(matches[0]);
         }
 
-        // Even a card with no printed entry must not acquire the typed condition.
+        // Even a card with no printed entry must not acquire the typed condition or a definition's reveal.
         foreach (var extra in open.Where(r => r.Tag is ConditionalEntersTappedReplacement { Condition: not null }
+                or RevealCardFromHandReplacement { FromDefinition: true }
             || (compared > 0 && r.Tag is EntersTappedReplacement or ConditionalEntersTappedReplacement)))
             problems.Add($"{row.Name}: a tapped-entry replacement no line accounts for: " +
                 $"{(extra.Tag as ConditionalEntersTappedReplacement)?.Condition?.ToString() ?? extra.Tag?.GetType().Name}");
         return (problems, compared);
     }
+
+    // By value: the two types, in the printed order, and no exception beside them.
+    private static bool MatchesReveal(LineReading reading, IReplacementEffect<ZoneMoveIntent> effect) =>
+        effect is RevealCardFromHandReplacement { FromDefinition: true, OrElse: null } live
+        && live.AnyOf.SequenceEqual(reading.Parameters.Split(" or ").Select(Enum.Parse<CardSubtype>));
 
     private static bool MatchesCondition(CardEntity row, PrintedLine line, Card card, IReplacementEffect<ZoneMoveIntent> effect)
     {

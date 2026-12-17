@@ -1,5 +1,5 @@
 card	line	proved by	text
 Foreboding Ruins	hash	8667380f7cab1571	
-Foreboding Ruins	0	-	(no mana cost) Land
-Foreboding Ruins	1	-	As this land enters, you may reveal a Swamp or Mountain card from your hand. If you don't, this land enters tapped.
+Foreboding Ruins	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Land
+Foreboding Ruins	1	family:reveal-or-enters-tapped(Swamp or Mountain)	As this land enters, you may reveal a Swamp or Mountain card from your hand. If you don't, this land enters tapped.
 Foreboding Ruins	2	family:tap-for-mana(B or R)	{T}: Add {B} or {R}.

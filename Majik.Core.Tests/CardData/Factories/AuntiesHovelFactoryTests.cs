@@ -32,7 +32,7 @@ namespace Majik.Core.Tests.CardData.Factories;
 /// - Dispatcher routing through <see cref="NamedCardFactory"/>.
 /// - Single-arg path registers no replacement.
 ///
-/// Mirrors <see cref="PortTownFactoryTests"/>, swapping the buddy-land
+/// Mirrors Port Town's definition, swapping the buddy-land
 /// "Plains or Island card" reveal predicate for the reveal-tribal
 /// "Goblin card" predicate and {W}/{U} mana for {B}/{R}.
 /// </summary>
