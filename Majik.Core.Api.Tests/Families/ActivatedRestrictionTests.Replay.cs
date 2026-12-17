@@ -85,7 +85,8 @@ public sealed partial class ActivatedRestrictionTests
             saved = live.SaveSnapshot();
             fingerprint = StateFingerprint.Of(live.Seats, live.LiveStack, live.Triggers.PendingCount);
         };
-        await table.RunAsync(table.InMain(() => new ActivateAbilityCommand(source.InstanceId, ability.Id)));
+        // The restored game keeps this turn limit (#6381): room for the turn after the restore.
+        await table.RunAsync(table.InMain(() => new ActivateAbilityCommand(source.InstanceId, ability.Id)), maxTurns: 3);
         Assert.Empty(table.Problems);
         Assert.NotNull(saved);
         var snapshot = JsonSerializer.Deserialize<GameSnapshot>(JsonSerializer.Serialize(saved))!;

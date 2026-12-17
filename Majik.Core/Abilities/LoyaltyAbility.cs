@@ -67,7 +67,7 @@ public sealed class LoyaltyAbility : IAbility
     /// Surfaced on the snapshot ability DTO and echoed back by
     /// <c>ActivateLoyaltyAbilityCommand.LoyaltyAbilityId</c>.
     /// </summary>
-    public Guid Id { get; } = Majik.Core.Game.DeterministicIdScope.NewLoyaltyId();
+    public Guid Id { get; } = Majik.Core.Game.DeterministicIdScope.NewId();
 
     /// <summary>
     /// The effects this loyalty ability resolves off the stack (CR 608).

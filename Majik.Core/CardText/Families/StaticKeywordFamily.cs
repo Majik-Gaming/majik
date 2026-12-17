@@ -24,6 +24,9 @@ public sealed class StaticKeywordFamily : WholeLineFamily
     private static readonly string[] PermanentTypes =
         ["Artifact", "Battle", "Creature", "Enchantment", "Land", "Planeswalker"];
 
+    /// <summary>The keywords this family's readings define.</summary>
+    internal static IEnumerable<string> Names => Markers.Values;
+
     public StaticKeywordFamily() : base("static-keyword", "CR 207.2", "CR 702.11", "CR 115", "CR 608.2b")
     {
         if (!Markers.Values.All(KeywordEnforcement.Rows[KeywordEnforcement.Targeting].Contains))

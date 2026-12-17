@@ -1,4 +1,5 @@
 using System.Buffers.Binary;
+using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.Security.Cryptography;
 using System.Threading;
@@ -63,6 +64,11 @@ internal sealed class KeyedIdSource : IDeterministicIdSource
     [DebuggerBrowsable(DebuggerBrowsableState.Never)]
     private ulong _counter;
 
+    internal ulong Cursor
+    {
+        get { lock (_gate) return _counter; }
+    }
+
     internal KeyedIdSource(byte[] key, bool copy = false) => (_key, _copy) = (key, copy);
 
     public Guid NextId()
@@ -72,11 +78,25 @@ internal sealed class KeyedIdSource : IDeterministicIdSource
         {
             next = _counter = checked(_counter + 1);
         }
+        return Compose(next);
+    }
+
+    private Guid Compose(ulong next)
+    {
         Span<byte> input = stackalloc byte[sizeof(ulong)];
         BinaryPrimitives.WriteUInt64LittleEndian(input, next);
         Span<byte> digest = stackalloc byte[32];
         HMACSHA256.HashData(_key, input, digest);
         return new Guid(digest[..16]);
+    }
+
+    /// <summary>Whether this source has minted every one of <paramref name="ids"/>.</summary>
+    internal bool HasMinted(IEnumerable<Guid> ids)
+    {
+        var minted = Cursor;
+        var left = ids.ToHashSet();
+        for (ulong n = 1; n <= minted && left.Count > 0; n++) left.Remove(Compose(n));
+        return left.Count == 0;
     }
 
     /// <summary>Continue the copy's cursor in a separate source.</summary>
@@ -98,6 +118,9 @@ public sealed class DeterministicIdSource : IDeterministicIdSource
 {
     private int _seed;
     private long _counter;
+    // Host construction metadata. The recipe keeps the offset, and neither the cards
+    // nor simulated ID sources carry the construction history.
+    private ConcurrentDictionary<Guid, long>? _shellOrdinals;
 
     /// <param name="seed">The game seed (the same <see cref="GameRandom.Seed"/>
     /// the run was started with). Folding the seed in means two games with
@@ -105,11 +128,28 @@ public sealed class DeterministicIdSource : IDeterministicIdSource
     /// reproduces the sequence exactly.</param>
     public DeterministicIdSource(int seed) => _seed = seed;
 
-    public Guid NextId()
+    public Guid NextId() => NextId(out _);
+
+    private Guid NextId(out long ordinal)
     {
-        var n = Interlocked.Increment(ref _counter);
-        return _domain == Domain.Live ? Compose(_seed, n) : ComposeForACopy(_seed, n, _domain);
+        ordinal = Interlocked.Increment(ref _counter);
+        return _domain == Domain.Live ? Compose(_seed, ordinal) : ComposeForACopy(_seed, ordinal, _domain);
     }
+
+    internal Guid NextShellId()
+    {
+        var id = NextId(out var ordinal);
+        if (_domain == Domain.Live) LazyInitializer.EnsureInitialized(ref _shellOrdinals).TryAdd(id, ordinal);
+        return id;
+    }
+
+    internal long ShellOrdinal(Guid id) => _shellOrdinals?.TryGetValue(id, out var at) == true ? at : 0;
+
+    // #6381 — what a save keeps to make a live sequence again. A copy's is never saved.
+    internal (int Seed, long Counter)? LiveCursor =>
+        _domain == Domain.Live ? (_seed, Interlocked.Read(ref _counter)) : null;
+
+    internal static DeterministicIdSource At(int seed, long counter) => new(seed, counter, Domain.Live);
 
     // #4757 — the ids of a simulated copy of a game: their own sequence, so a
     // copy never advances the sequence its source game's replay depends on,
@@ -211,13 +251,15 @@ public sealed class DeterministicIdSource : IDeterministicIdSource
 /// </summary>
 public static class DeterministicIdScope
 {
-    private static readonly AsyncLocal<IDeterministicIdSource?> _ambient = new();
+    private readonly record struct ActiveSource(IDeterministicIdSource Source, bool RecordsShells);
+
+    private static readonly AsyncLocal<ActiveSource?> _ambient = new();
 
     /// <summary>
     /// The active deterministic id source for the current async flow, or
     /// <c>null</c> when none is installed (direct-construction tests).
     /// </summary>
-    public static IDeterministicIdSource? Current => _ambient.Value;
+    public static IDeterministicIdSource? Current => _ambient.Value?.Source;
 
     /// <summary>
     /// The id every reseeded call site uses in place of
@@ -234,9 +276,13 @@ public static class DeterministicIdScope
         return source?.NextId() ?? Guid.NewGuid();
     }
 
-    // Legacy loyalty IDs were independent of the integer-seeded ID sequence.
-    internal static Guid NewLoyaltyId() =>
-        Current is KeyedIdSource || GameRandomRegistry.RequiresBinding ? NewId() : Guid.NewGuid();
+    internal static Guid NewCardId() =>
+        _ambient.Value is { RecordsShells: true, Source: DeterministicIdSource source }
+        && !GameRandomRegistry.RequiresPrivateSources ? source.NextShellId() : NewId();
+
+    // #6381 — what a process makes once and keeps must take no id of the game that happens to ask first: a
+    // game restored in the same process would mint one fewer than the game it replays.
+    internal static IDisposable PushOutsideAnyGame() => Push(new KeyedIdSource(RandomNumberGenerator.GetBytes(32)));
 
     /// <summary>
     /// Install <paramref name="source"/> as the ambient id source for the
@@ -246,9 +292,18 @@ public static class DeterministicIdScope
     public static IDisposable Push(IDeterministicIdSource source)
     {
         ArgumentNullException.ThrowIfNull(source);
-        var previous = _ambient.Value;
-        _ambient.Value = source;
-        return new Scope(previous);
+        return Replace(source);
+    }
+
+    internal static IDisposable Replace(IDeterministicIdSource? source) => Install(source, recordsShells: true);
+
+    internal static IDisposable PushForGame(IDeterministicIdSource source) => Install(source, recordsShells: false);
+
+    private static IDisposable Install(IDeterministicIdSource? source, bool recordsShells)
+    {
+        var scope = new Scope(_ambient.Value);
+        _ambient.Value = source is null ? null : new ActiveSource(source, recordsShells);
+        return scope;
     }
 
     /// <summary>
@@ -264,7 +319,7 @@ public static class DeterministicIdScope
     public static IDisposable PushIfNone(IDeterministicIdSource source)
     {
         ArgumentNullException.ThrowIfNull(source);
-        return _ambient.Value is null ? Push(source) : NoopScope.Instance;
+        return Current is null ? Push(source) : NoopScope.Instance;
     }
 
     private sealed class NoopScope : IDisposable
@@ -273,18 +328,15 @@ public static class DeterministicIdScope
         public void Dispose() { }
     }
 
-    private sealed class Scope : IDisposable
+    private sealed class Scope(ActiveSource? previous) : IDisposable
     {
-        private readonly IDeterministicIdSource? _previous;
         private bool _disposed;
-
-        public Scope(IDeterministicIdSource? previous) => _previous = previous;
 
         public void Dispose()
         {
             if (_disposed) return;
             _disposed = true;
-            _ambient.Value = _previous;
+            _ambient.Value = previous;
         }
     }
 }

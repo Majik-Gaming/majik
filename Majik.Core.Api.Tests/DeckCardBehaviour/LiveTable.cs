@@ -387,7 +387,7 @@ public sealed class LiveTable
         try
         {
             if (Facade.Game.UsesPrivateRandomness)
-                await Facade.StartPrivateGameAsync(firstPlayerSlot, maxTurns, stop.Token, autoPassPrefs);
+                await Facade.StartFullGameAsync(firstPlayerSlot, maxTurns, stop.Token, autoPassPrefsProvider: autoPassPrefs);
             else
                 await Facade.StartFullGameAsync(firstPlayerSlot ?? 0, maxTurns, stop.Token,
                     rng: new GameRandom(Seed), autoPassPrefsProvider: autoPassPrefs);

@@ -147,8 +147,6 @@ public sealed class PrivateGameThroughFacadeTests
             }
             Action weakStart = () => game.StartFullGameAsync(rng: new GameRandom(0));
             weakStart.Should().Throw<InvalidOperationException>();
-            Action save = () => game.SaveSnapshot();
-            save.Should().Throw<InvalidOperationException>();
         }
         finally
         {
@@ -167,7 +165,7 @@ public sealed class PrivateGameThroughFacadeTests
         var fallback = new GameRandom(13);
         GameRandomRegistry.SetDefault(fallback);
 
-        Func<Task> start = () => game.StartPrivateGameAsync(firstPlayerSlot: 0);
+        Func<Task> start = () => game.StartFullGameAsync(firstPlayerSlot: 0);
         await start.Should().ThrowAsync<InvalidOperationException>().WithMessage("*no bound source*");
         Ids(game.Alice).Should().Equal(opening);
         fallback.Next(100).Should().Be(new GameRandom(13).Next(100));
@@ -266,7 +264,7 @@ public sealed class PrivateGameThroughFacadeTests
         AppDomain.CurrentDomain.FirstChanceException += Thrown;
         try
         {
-            await facade.StartPrivateGameAsync(maxTurns: turns);
+            await facade.StartFullGameAsync(maxTurns: turns);
             var result = await facade.FullGameTask!;
             play.Add($"{result.TurnsPlayed}/{result.StartingPlayer?.Name}/{result.Winner?.Name}");
         }

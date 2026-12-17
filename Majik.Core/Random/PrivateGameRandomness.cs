@@ -38,6 +38,9 @@ internal sealed class PrivateGameRandomness
         return new(root.ToArray());
     }
 
+    /// <summary>The secret root, in base64, for the trusted host's private save and nothing else (#6381).</summary>
+    internal string ExportRoot() => Convert.ToBase64String(_root);
+
     /// <summary>Returns the same cursor for a purpose and original setup seat for this game.</summary>
     internal KeyedGameRandom GetStream(RandomPurpose purpose, uint? setupSeat = null)
     {
