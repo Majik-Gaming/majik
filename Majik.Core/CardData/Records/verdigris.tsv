@@ -1,0 +1,4 @@
+card	line	proved by	text
+Verdigris	hash	cdf6876884e1ab5a	
+Verdigris	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Instant
+Verdigris	1	family:destroy-target(artifact)	Destroy target artifact.

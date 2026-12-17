@@ -257,6 +257,7 @@ public static class Fx
         if (player.Replacements?.Prohibits(new Majik.Core.Effects.LifeLossIntent(player, amount)) == true)
             throw new InvalidOperationException($"{player.Name} can't lose life, so can't pay it");
         player.LoseLife(amount);
+        if (player.HasLost) return; // CR 800.4a: the payer left at the life-loss replacement question.
         (eventBus ?? player.Bus)?.Publish(new LifePaidEvent(player, amount, wasCost: true));
     }
 

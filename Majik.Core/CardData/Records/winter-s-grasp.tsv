@@ -1,0 +1,4 @@
+card	line	proved by	text
+Winter's Grasp	hash	143ac4c2e88c8fa5	
+Winter's Grasp	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G}{G} Sorcery
+Winter's Grasp	1	family:destroy-target(land)	Destroy target land.

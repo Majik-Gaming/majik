@@ -88,6 +88,36 @@ public sealed class SpellWithNoOneToHelpTests
         opposingLargest.Should().Be(3);
     }
 
+    /// <summary>A defined destroy spell (#6427) harms what it targets: with only the bot's own permanents to take, it
+    /// stays in hand.</summary>
+    [Theory]
+    [InlineData("Bilbo's Deadly Slice", "Swamp", "Hill Giant")]
+    [InlineData("Desert Twister", "Forest", "Hill Giant")]
+    [InlineData("Ice Storm", "Forest", "Island")]
+    [InlineData("Lava Flow", "Mountain", "Island")]
+    [InlineData("Sinkhole", "Swamp", "Island")]
+    [InlineData("Verdigris", "Forest", "Lotus Petal")]
+    [InlineData("Winter's Grasp", "Forest", "Island")]
+    public async Task ADestroySpellWaitsForAPermanentOfTheOtherSide(string name, string land, string target)
+    {
+        using var game = Table(land);
+        game.Place(game.Alice, land);
+        game.Place(game.Alice, land);
+        // A land spell has the bot's own lands to target already.
+        var own = game.Place(game.Alice, target);
+        var spell = InHand(game, name);
+
+        await game.PlayOnAsync(game.Alice, turn: 2, lastTurn: 2);
+        spell.Zone.Should().Be(ZoneType.Hand);
+
+        var theirs = game.Place(game.Bob, target);
+        await game.PlayOnAsync(game.Alice, turn: 4, lastTurn: 4);
+
+        spell.Zone.Should().Be(ZoneType.Graveyard);
+        theirs.Zone.Should().Be(ZoneType.Graveyard);
+        own.Zone.Should().Be(ZoneType.Battlefield);
+    }
+
     /// <summary>Returning a threatened permanent saves it (CR 400.7, 608.2b): a bounce is not judged.</summary>
     [Fact]
     public async Task ABounceCanSaveTheBotsCreature()
