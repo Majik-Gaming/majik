@@ -2199,6 +2199,142 @@
     "tools/covering-tests.tsv"
    ],
    "run": 49740164173
+  },
+  {
+   "name": "pr6492-8e5ddb792",
+   "pr": 6492,
+   "base": "1ba9ef02d00afca305099057ccd35cdfff944382",
+   "head": "8e5ddb792036f97aff64e2cc1ca6eb7483185d4d",
+   "digest": "2c853412b2bd8533ae984412b6dcc0114d121f367d152de9de5c1f0b8c0a8f0b",
+   "logged": false,
+   "touched": [
+    {
+     "project": "Majik.Core.Api.Tests",
+     "class": "DoneRecords.ConstructedCyclingTests"
+    },
+    {
+     "project": "Majik.Core.Api.Tests",
+     "class": "Families.GeneratedCyclingInAGameTests"
+    },
+    {
+     "project": "Majik.Core.Api.Tests",
+     "class": "Families.PutCountersOnTargetProof"
+    },
+    {
+     "project": "Majik.Core.Api.Tests",
+     "class": "Families.PutCountersOnTargetProofTests"
+    },
+    {
+     "project": "Majik.Core.Api.Tests",
+     "class": "Families.TargetedDamageLinesInAGameTests"
+    },
+    {
+     "project": "Majik.Core.Api.Tests",
+     "class": "Families.TargetedDamageProofTests"
+    },
+    {
+     "project": "Majik.Core.Api.Tests",
+     "class": "Families.ZoneKeywordLinesInAGameTests"
+    },
+    {
+     "project": "Majik.Core.Tests",
+     "class": "CardText.DefinitionGeneratorTests"
+    },
+    {
+     "project": "Majik.Core.Tests",
+     "class": "CardText.Families.ZoneKeywordWriterTests"
+    },
+    {
+     "project": "Majik.Core.Tests",
+     "class": "CardText.GenerateDefinitionsCommandTests"
+    },
+    {
+     "project": "Majik.Core.Tests",
+     "class": "Primitives.CardDrawScanTests"
+    }
+   ],
+   "expect": [
+    {
+     "project": "Majik.Core.Tests",
+     "class": "Definitions.CopiedDefinitionCardsGuardTests",
+     "methods": [
+      "EveryFrameOfEveryDefinitionCard_IsOnItsTokenCopy_AndOnAPermanentThatBecomesItsCopy"
+     ],
+     "via": "path"
+    }
+   ],
+   "paths": [
+    "Majik.Core.Api.Tests/Catalog/Owners/LegacyKeywordOwner.cs",
+    "Majik.Core.Api.Tests/DeckCardBehaviour/enters-trigger-inventory.tsv",
+    "Majik.Core.Api.Tests/DoneRecords/ConstructedCyclingTests.cs",
+    "Majik.Core.Api.Tests/DoneRecords/ConstructedTriggers.cs",
+    "Majik.Core.Api.Tests/Families/GeneratedCyclingInAGameTests.Typecycling.cs",
+    "Majik.Core.Api.Tests/Families/GeneratedCyclingInAGameTests.cs",
+    "Majik.Core.Api.Tests/Families/PutCountersOnTargetProofTests.cs",
+    "Majik.Core.Api.Tests/Families/TargetedDamageLinesInAGameTests.cs",
+    "Majik.Core.Api.Tests/Families/TargetedDamageProofTests.cs",
+    "Majik.Core.Api.Tests/Families/ZoneKeywordLinesInAGameTests.cs",
+    "Majik.Core.Tests/CardText/DefinitionGeneratorTests.cs",
+    "Majik.Core.Tests/CardText/Families/ZoneKeywordWriterTests.cs",
+    "Majik.Core.Tests/CardText/GenerateDefinitionsCommandTests.cs",
+    "Majik.Core.Tests/Definitions/Cases/Frames/CyclingDefCases.cs",
+    "Majik.Core.Tests/Primitives/CardDrawScanTests.cs",
+    "Majik.Core/CardData/Catalog/Facts/family-typecycling.tsv",
+    "Majik.Core/CardData/Catalog/Facts/owner-5d653f8d92710a316c62b86eb91157a63219746adaeba3fe11aa88a330376a67.tsv",
+    "Majik.Core/CardData/Catalog/Facts/owner-d9ce1b6028425162e21e48e0ac721d78f5e24efec74edaf0d868eb3c38a0bdf2.tsv",
+    "Majik.Core/CardData/Catalog/Facts/row-0734bc1bb5fa.tsv",
+    "Majik.Core/CardData/Catalog/Facts/row-2fbd75532cc6.tsv",
+    "Majik.Core/CardData/Catalog/Facts/row-455ee8add972.tsv",
+    "Majik.Core/CardData/Catalog/Facts/row-56847daed551.tsv",
+    "Majik.Core/CardData/Catalog/Facts/row-7ac3c9d56b20.tsv",
+    "Majik.Core/CardData/Catalog/Facts/row-8d0690efea3d.tsv",
+    "Majik.Core/CardData/Catalog/Facts/row-8fa31bdadc1f.tsv",
+    "Majik.Core/CardData/Catalog/Facts/row-95f71bcea007.tsv",
+    "Majik.Core/CardData/Catalog/Facts/row-c3599ff0a4c1.tsv",
+    "Majik.Core/CardData/Catalog/Facts/row-c90e4d311425.tsv",
+    "Majik.Core/CardData/Catalog/Facts/row-e2806c30cf49.tsv",
+    "Majik.Core/CardData/Defined/Generated/AshBarrens.cs",
+    "Majik.Core/CardData/Defined/Generated/ColdBloodedCrew.cs",
+    "Majik.Core/CardData/Defined/Generated/ElvishAberration.cs",
+    "Majik.Core/CardData/Defined/Generated/FreeBorgRevolutionaries.cs",
+    "Majik.Core/CardData/Defined/Generated/Horta.cs",
+    "Majik.Core/CardData/Defined/Generated/KreeSentinel.cs",
+    "Majik.Core/CardData/Defined/Generated/MarvelousMelee.cs",
+    "Majik.Core/CardData/Defined/Generated/NobleTemplar.cs",
+    "Majik.Core/CardData/Defined/Generated/SavageLandDinosaur.cs",
+    "Majik.Core/CardData/Defined/Generated/ShardlessOutlander.cs",
+    "Majik.Core/CardData/Defined/Generated/ShorelineRanger.cs",
+    "Majik.Core/CardData/Defined/Generated/UndulatingWitness.cs",
+    "Majik.Core/CardData/Defined/Generated/VinelasherAdept.cs",
+    "Majik.Core/CardData/Defined/Generated/WirewoodGuardian.cs",
+    "Majik.Core/CardData/Factories/OutcasterGreenbladeFactory.cs",
+    "Majik.Core/CardData/Factories/SpineseekerCentipedeFactory.cs",
+    "Majik.Core/CardData/Parsing/PrintedKeywordLines.cs",
+    "Majik.Core/CardData/Records/ash-barrens.tsv",
+    "Majik.Core/CardData/Records/cold-blooded-crew.tsv",
+    "Majik.Core/CardData/Records/elvish-aberration.tsv",
+    "Majik.Core/CardData/Records/free-borg-revolutionaries.tsv",
+    "Majik.Core/CardData/Records/horta.tsv",
+    "Majik.Core/CardData/Records/kree-sentinel.tsv",
+    "Majik.Core/CardData/Records/marvelous-melee.tsv",
+    "Majik.Core/CardData/Records/noble-templar.tsv",
+    "Majik.Core/CardData/Records/savage-land-dinosaur.tsv",
+    "Majik.Core/CardData/Records/shardless-outlander.tsv",
+    "Majik.Core/CardData/Records/shoreline-ranger.tsv",
+    "Majik.Core/CardData/Records/undulating-witness.tsv",
+    "Majik.Core/CardData/Records/vinelasher-adept.tsv",
+    "Majik.Core/CardData/Records/wirewood-guardian.tsv",
+    "Majik.Core/CardText/Families/CyclingFamily.cs",
+    "Majik.Core/CardText/Families/ZoneKeywordFamily.cs",
+    "Majik.Core/Definitions/Frames/CyclingDef.cs",
+    "Majik.Core/Definitions/Frames/CyclingQuality.cs",
+    "Majik.Core/Dungeons/DungeonCatalog.cs",
+    "Majik.Core/Keywords/TypedCyclingFactory.cs",
+    "Majik.Core/Keywords/ZoneKeywords.cs",
+    "Majik.Core/Zones/LibrarySearch.cs",
+    "docs/reference/proofs.md"
+   ],
+   "run": 49941277554
   }
  ]
 }

@@ -90,7 +90,8 @@ public sealed class TargetedDamageProofTests(ITestOutputHelper output)
         Family.Info.Partitions.Should().Equal(Frame);
         Family.Info.Form.Should().Be(ProofForm.Scenarios);
         Proof().PoolReadings.Should().OnlyContain(r => Proof().PartitionOf(r) == Frame);
-        Proof().CardsIn(Frame).Should().BeEquivalentTo(TargetedDamageLinesInAGameTests.Standalones().Select(row => (string)row[0]));
+        Proof().CardsIn(Frame).Should().BeEquivalentTo(TargetedDamageLinesInAGameTests.Standalones().Select(row => (string)row[0])
+            .Concat(TargetedDamageLinesInAGameTests.WithTypecycling().Select(row => (string)row[0])));
     }
 
     // Every one of the 50 cards is claimed (and playable) or refused by the line, face or layout the games do not yet drive.
@@ -104,7 +105,7 @@ public sealed class TargetedDamageProofTests(ITestOutputHelper output)
         var refused = CardPlayability.RefusedIn(all, repo).ToDictionary(r => r.Name, r => r.Reason);
 
         all.Should().HaveCount(50);
-        played.Should().HaveCount(14);
+        played.Should().HaveCount(14 + TargetedDamageLinesInAGameTests.WithTypecycling().Count);
         foreach (var name in all.Where(n => !played.Contains(n)))
         {
             refused.Should().ContainKey(name, $"{name} is not claimed, so a game refuses it");

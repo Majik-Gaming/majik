@@ -1,0 +1,5 @@
+card	line	proved by	text
+Shardless Outlander	hash	8c1a3351fc6b7d1d	
+Shardless Outlander	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{7} Artifact Creature — Construct Scout 6/5
+Shardless Outlander	1	family:combat-keyword(trample)	Trample
+Shardless Outlander	2	family:typecycling(Basic landcycling;{2})	Basic landcycling {2}
