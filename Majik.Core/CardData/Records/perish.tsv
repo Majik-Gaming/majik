@@ -1,0 +1,4 @@
+card	line	proved by	text
+Perish	hash	375f8da86231af63	
+Perish	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Sorcery
+Perish	1	family:group-removal(destroy-no-regeneration;all green creatures)	Destroy all green creatures. They can't be regenerated.

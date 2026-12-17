@@ -22,7 +22,7 @@ namespace Majik.Core.CardData.Factories;
 /// ## Why a named factory
 /// Split Up is a modal "Choose one —" sweeper (CR 700.2d) whose two modes are
 /// plain creature board wipes (the <see cref="CleansingNovaFactory"/> /
-/// <see cref="DayOfJudgmentFactory"/> shape) each narrowed by a tapped-state
+/// Day of Judgment shape) each narrowed by a tapped-state
 /// predicate (CR 701.7 destroy + CR 701.x snapshot of
 /// <see cref="Permanent.IsTapped"/>):
 ///   - Mode 0 — destroy each <b>tapped</b> creature on every battlefield.

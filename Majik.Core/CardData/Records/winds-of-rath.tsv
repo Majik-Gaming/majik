@@ -1,0 +1,4 @@
+card	line	proved by	text
+Winds of Rath	hash	f9825981402ffe2c	
+Winds of Rath	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W}{W} Sorcery
+Winds of Rath	1	family:group-removal(destroy-no-regeneration;all creatures that aren't enchanted)	Destroy all creatures that aren't enchanted. They can't be regenerated.

@@ -9,26 +9,43 @@ public abstract partial record EffectDef
 {
     /// <summary>"Destroy [who]" (CR 701.8a): each permanent named that is still on the battlefield goes to its owner's
     /// graveyard, all of them at the same time (CR 603.10a). Indestructible permanents stay (CR 702.12b), and a
-    /// regeneration shield or a zone-change replacement applies (CR 701.19, 614.1). The targets are
-    /// rechecked before this reads them (CR 608.2b).</summary>
+    /// regeneration shield or a zone-change replacement applies (CR 701.19, 614.1) unless it
+    /// <see cref="CantBeRegenerated"/> (CR 701.19c). The targets are rechecked before this reads them (CR 608.2b).</summary>
     public sealed record Destroy(Affected Who) : EffectDef
     {
+        /// <summary>"They can't be regenerated.": a regeneration shield neither saves a permanent nor is used up.</summary>
+        public bool CantBeRegenerated { get; init; }
+
         internal override string? SelfWords => Who.SelfWords;
-        internal override string? SourceIn(DefinitionSourceWriter writer) =>
-            Who.SourceIn(writer) is { } who ? $"new EffectDef.Destroy({who})" : null;
+        internal override string? SourceIn(DefinitionSourceWriter writer)
+        {
+            if (Who.SourceIn(writer) is not { } who) return null;
+            var rider = CantBeRegenerated ? " { CantBeRegenerated = true }" : "";
+            return $"new EffectDef.Destroy({who}){rider}";
+        }
+
         internal override IEnumerable<LinkDef> Links => Who.Links;
-        internal override BotIntent Intent => BotIntent.Removal;
+        internal override Affected.Each? Removes => Who as Affected.Each;
+        internal override BotIntent Intent => Who is Affected.Each ? BotIntent.Wrath : BotIntent.Removal;
         public override RecipientChange? DescribeRecipientChange() => new(Who, Helps: false, Temporary: false);
 
         internal override ValueTask Resolve(EffectContext context)
         {
-            var permanents = new List<ICard>();
-            foreach (var pick in Who.Resolve(context))
-                if (pick is Permanent { Zone: ZoneType.Battlefield } permanent)
-                    permanents.Add(permanent);
+            var permanents = OnTheBattlefield(Who, context);
             return permanents.Count == 0
                 ? ValueTask.CompletedTask
-                : Fx.MoveToGraveyardAsync(permanents, ZoneMoveReason.Destroy, context.Resolution);
+                : Fx.MoveToGraveyardAsync(permanents,
+                    CantBeRegenerated ? ZoneMoveReason.DestroyNoRegeneration : ZoneMoveReason.Destroy, context.Resolution);
         }
+    }
+
+    // The permanents named that are still on the battlefield, picked once for the whole instruction (CR 608.2c, 608.2h).
+    private static List<ICard> OnTheBattlefield(Affected who, EffectContext context)
+    {
+        var permanents = new List<ICard>();
+        foreach (var pick in who.Resolve(context))
+            if (pick is Permanent { Zone: ZoneType.Battlefield } permanent)
+                permanents.Add(permanent);
+        return permanents;
     }
 }

@@ -4,6 +4,7 @@ using Majik.Core.Api.Tests.DeckValidation;
 using Majik.Core.Api.Tests.Families;
 using Majik.Core.CardData;
 using Majik.Core.CardText;
+using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
 using Majik.Core.Definitions;
 using Majik.Core.Effects;
@@ -81,12 +82,12 @@ internal static class ConstructedLines
                     }
                     if (!projection.Exact) continue;
                     matched = true;
-                    if (resolveSpell is not null && family is TargetedDamageFamily)
+                    if (resolveSpell is not null && family is TargetedDamageFamily or GroupRemovalFamily)
                     {
                         if (checkedSpell)
                             Report(line, citation, "another occurrence already uses the single installed spell instruction");
                         else if (projection.Spell is not { } spell)
-                            Report(line, citation, "the targeted damage reading does not round trip to a spell");
+                            Report(line, citation, "the spell reading does not round trip to a spell");
                         else if (SpellDifference(spell, resolveSpell()) is { } difference)
                             Report(line, citation, difference);
                         checkedSpell = true;
@@ -129,7 +130,7 @@ internal static class ConstructedLines
         if (family.Read(row, text) is not { } reading || family.Cite(reading) != citation) return default;
         var (abilities, spell) = DefinitionGenerator.DefineReading(row, line, family, reading);
         if (abilities.Count == 0)
-            return new(true, [], spell is not null && family is TargetedDamageFamily
+            return new(true, [], spell is not null && family is TargetedDamageFamily or GroupRemovalFamily
                 && family.Uncite(citation, row) == reading && family.TryRender(reading) == text ? spell : null);
         var activations = abilities.Select(ActivationOf).OfType<ActivatedAbilityDef>().ToArray();
         return activations.Length == 0 || family.Uncite(citation, row) == reading && family.TryRender(reading) == text
@@ -143,7 +144,9 @@ internal static class ConstructedLines
     {
         if (installed is null) return "no installed spell definition";
         if (installed.Effect != expected.Effect) return $"installed spell effect differs from {expected.Effect}";
-        if (installed.HasVariableX || installed.Modes.Count != 0) return "a fixed spell has modes or variable X";
+        // X is announced only for an instruction that reads it: a group of "mana value X or less" (CR 107.3a).
+        var readsX = expected.Effect.Removes?.ManaValue?.Value == QuantityDef.AnnouncedX;
+        if (installed.HasVariableX != readsX || installed.Modes.Count != 0) return "the spell has modes, or an X its instruction does not read";
         return installed.TargetRequests.SequenceEqual(expected.Targets.Select(spec => TargetRequest.For(spec, expected.Effect.Intent)))
             ? null : "installed spell target requests differ from the printed instruction";
     }

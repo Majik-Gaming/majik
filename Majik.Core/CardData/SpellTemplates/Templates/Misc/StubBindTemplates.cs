@@ -605,6 +605,7 @@ public sealed class DestroyAllBasicLandTypeTemplate : ISpellTemplate
 
     public SpellDefinition Rehydrate(IReadOnlyDictionary<string, string> @params, SpellBindContext ctx)
     {
+        if (Majik.Core.CardData.SpellTemplates.Templates.Destroy.DestroySpellFactory.FromTheReadLine(ctx) is { } read) return read;
         var basic = @params["basic"];
         // CR 205.3i, 305.6: a basic land type is a subtype of the permanent.
         var subtype = basic switch

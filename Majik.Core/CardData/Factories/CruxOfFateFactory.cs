@@ -30,7 +30,7 @@ namespace Majik.Core.CardData.Factories;
 ///   <item><b>Symmetric mass destroy</b> — every creature matching the
 ///   chosen partition is routed to its owner's graveyard via
 ///   <see cref="OracleSpellBinder.MoveToGraveyard"/> (CR 701.7), the same
-///   board-wipe posture as <see cref="WrathOfGodFactory"/> /
+///   board-wipe posture as Wrath of God /
 ///   <see cref="PathOfPerilFactory"/>.</item>
 /// </list>
 /// No new engine mechanic is required.

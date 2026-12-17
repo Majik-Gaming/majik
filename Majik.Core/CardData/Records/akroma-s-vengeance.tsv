@@ -1,0 +1,5 @@
+card	line	proved by	text
+Akroma's Vengeance	hash	cc6b479718c852e6	
+Akroma's Vengeance	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{W}{W} Sorcery
+Akroma's Vengeance	1	family:group-removal(destroy;all artifacts+ creatures+ and enchantments)	Destroy all artifacts, creatures, and enchantments.
+Akroma's Vengeance	2	family:cycling({3})	Cycling {3}

@@ -25,7 +25,7 @@ namespace Majik.Core.CardData.Factories;
 /// modal shell as <see cref="BrotherhoodsEndFactory"/>, only both modes are
 /// plain "destroy all [type]" sweeps with no mana-value filter:
 ///   - Mode 0 — destroy each creature on every battlefield (a Wrath-of-God /
-///     Damnation-style board wipe — <see cref="WrathOfGodFactory"/>).
+///     Damnation-style board wipe — Wrath of God).
 ///   - Mode 1 — destroy each artifact (CR 301) AND each enchantment (CR 303)
 ///     on every battlefield (a Bane-of-Progress-style artifact+enchantment
 ///     sweep).

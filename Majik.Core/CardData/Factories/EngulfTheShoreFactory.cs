@@ -18,7 +18,7 @@ namespace Majik.Core.CardData.Factories;
 /// Island count, computed once at resolution. It blends two existing shapes:
 /// the return-to-owners'-hand bounce of <see cref="EchoingTruthFactory"/>
 /// (CR 701.10 — each creature goes to ITS OWN owner's hand) with the
-/// count-of-Islands board scan of <see cref="BoilFactory"/>.
+/// count-of-Islands board scan of Boil.
 ///
 /// ## Implemented (v1)
 /// - <b>Instant shape</b> at printed cost {3}{U}, materialised from the
@@ -30,7 +30,7 @@ namespace Majik.Core.CardData.Factories;
 ///   <see cref="BuildResolveEffect"/>: callers supply the caster (whose
 ///   Islands set the threshold) and every player whose battlefield should be
 ///   swept (typically <c>Game.Players</c>). This mirrors the positional
-///   <c>BuildResolveEffect(allPlayers)</c> of <see cref="BoilFactory"/> /
+///   <c>BuildResolveEffect(allPlayers)</c> of Boil /
 ///   <see cref="PyroclasmFactory"/>, with the extra <c>caster</c> argument
 ///   for the "you control" count.
 ///

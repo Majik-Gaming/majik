@@ -26,7 +26,7 @@ namespace Majik.Core.CardData.Factories;
 /// somehow surfaces under multiple players' battlefield iterators
 /// (shouldn't, but cheap belt-and-braces) only resolves once. Mirrors
 /// the multi-player-iteration shape of
-/// <see cref="WrathOfGodFactory.BuildResolveEffect"/> with the
+/// Wrath of God with the
 /// Pernicious-Deed-style <c>mv ≤ X</c> predicate.
 ///
 /// X provenance: callers pass the resolved X (the printed pip on the

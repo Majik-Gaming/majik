@@ -3,7 +3,6 @@
 # card, item, why it is refused
 Boom // Bust	3617	no rules at all (UnsupportedSpells, split cards with no half supported)
 Consult the Star Charts	3617	no rules at all (UnsupportedSpells, split cards with no half supported)
-Damnation	3939	a spell bound with part of its text dropped (PartialTemplateBinds)
 Desperate Ritual	3617	no rules at all (UnsupportedSpells, split cards with no half supported)
 Expressive Iteration	3942	a spell bound with part of its text dropped (PartialTemplateBinds)
 Galvanic Blast	4232	a spell bound with part of its text dropped (PartialTemplateBinds)
@@ -28,5 +27,4 @@ Thraben Charm	4233	a spell bound with part of its text dropped (PartialTemplateB
 Umezawa's Jitte	4913	built with an ability the card does not print (#4884, #4885)
 Veil of Summer	3947	a spell bound with part of its text dropped (PartialTemplateBinds)
 World Breaker	4021	a printed line is not run (UnimplementedCards.Lines)
-Wrath of God	3939	a spell bound with part of its text dropped (PartialTemplateBinds)
 Wrenn's Resolve	3617	no rules at all (UnsupportedSpells, split cards with no half supported)

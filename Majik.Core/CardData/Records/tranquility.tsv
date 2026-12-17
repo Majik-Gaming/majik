@@ -1,0 +1,4 @@
+card	line	proved by	text
+Tranquility	hash	fe8e46d8037ab0f1	
+Tranquility	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Sorcery
+Tranquility	1	family:group-removal(destroy;all enchantments)	Destroy all enchantments.

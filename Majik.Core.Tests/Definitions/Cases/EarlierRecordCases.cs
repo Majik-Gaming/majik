@@ -121,6 +121,12 @@ internal static class EarlierRecordCases
     internal sealed class AffectedEachCase : RecordCase<Affected.Each>
     {
         protected override Affected.Each Make() => new Affected.Each(Selector.Permanents(ObjectFilter.Is(CardType.Creature) & ObjectFilter.YouControl));
+
+        internal override IEnumerable<object> Different() =>
+        [
+            new Affected.Each(Selector.Permanents(ObjectFilter.Is(CardType.Creature) & ObjectFilter.YouControl))
+                { ManaValue = new ManaValueBound(new QuantityDef.Fixed(1), AtLeast: false) },
+        ];
     }
 
     internal sealed class AffectedAttachedHostCase : RecordCase<Affected.AttachedHost>

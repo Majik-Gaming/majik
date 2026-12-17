@@ -30,9 +30,31 @@ public abstract partial record Affected
 
         public Selector Filter { get; }
 
-        /// <summary>Whether the spell's group includes this permanent in the current position.</summary>
+        /// <summary>The mana value the group's permanents are held to, beside <see cref="Filter"/>; null for any.</summary>
+        public ManaValueBound? ManaValue { get; init; }
+
+        /// <summary>Whether the spell's group includes this permanent in the current position. A bound of X is not known
+        /// before the cast, so it does not narrow the answer.</summary>
         public bool Includes(Permanent permanent, Players.Player caster) =>
-            LiveDefinition.Picks(Filter, new LiveScope(null, caster, null), permanent);
+            LiveDefinition.Picks(Filter, new LiveScope(null, caster, null), permanent)
+            && (ManaValue?.Value.Printed is not { } printed || Within(permanent, ManaValue!.AtLeast, printed));
+
+        /// <summary>Whether the group of a spell <paramref name="caster"/> would cast now has any permanent, at this
+        /// <paramref name="x"/>.</summary>
+        internal bool PicksAny(Players.Player caster, int x)
+        {
+            var scope = new LiveScope(null, caster, null);
+            var bound = ManaValue is { } held ? held.Value.Printed ?? x : 0;
+            foreach (var player in scope.Players)
+                foreach (var card in player.Zones.Battlefield.CardsView)
+                    if (card is Permanent permanent && LiveDefinition.Picks(Filter, scope, permanent)
+                        && (ManaValue is not { } limit || Within(permanent, limit.AtLeast, bound)))
+                        return true;
+            return false;
+        }
+
+        private static bool Within(Permanent permanent, bool atLeast, int bound) =>
+            atLeast ? permanent.GetEffectiveManaValue() >= bound : permanent.GetEffectiveManaValue() <= bound;
 
         /// <summary>"Each ...": the subject is singular, and its verb is "gets", not "get".</summary>
         public bool Distributive { get; }
@@ -48,13 +70,22 @@ public abstract partial record Affected
                 || Filter != Selector.Permanents(held) || writer.Filter(held) is not { } filter) return null;
             var each = Distributive ? ", distributive: true" : "";
             var source = SourceReference is null ? "" : $", sourceReference: {writer.Self(SourceReference)}";
-            return writer.Using("Majik.Core.Targeting", $"new Affected.Each(Selector.Permanents({filter}){each}{source})");
+            var bound = "";
+            if (ManaValue is { } mana)
+            {
+                if (mana.Value.SourceIn(writer) is not { } value) return null;
+                bound = $" {{ ManaValue = new ManaValueBound({value}, AtLeast: {(mana.AtLeast ? "true" : "false")}) }}";
+            }
+            return writer.Using("Majik.Core.Targeting", $"new Affected.Each(Selector.Permanents({filter}){each}{source}){bound}");
         }
 
         // The selector already specifies whether a creature is required. A bare creature subtype
         // also describes kindred permanents (CR 109.2, 205.3m); a P/T change waits if necessary (CR 208.3a).
         internal override bool OnlyWhileACreature => false;
 
+        /// <remarks>Every group a definition picks is picked here, so phasing, when the engine has it, needs its one check here:
+        /// a phased-out permanent is treated as though it does not exist (702.26b of the phasing rules; written without a
+        /// citation marker so the rules map does not count phasing, which the engine does not model, as implemented).</remarks>
         internal override IReadOnlyList<object> Resolve(EffectContext context)
         {
             // What the source was attached to when it has left is what "enchanted creature" names (CR 608.2h).
@@ -66,9 +97,15 @@ public abstract partial record Affected
                 LastNames = (sourceView as ObjectSnapshot)?.Names,
                 SourceHasLeft = context.SourceHasLeft,
             };
-            return [.. scope.Players
+            var picked = scope.Players
                 .SelectMany(player => player.Zones.Battlefield.CardsView.OfType<Permanent>())
-                .Where(permanent => LiveDefinition.Picks(Filter, scope, permanent))];
+                .Where(permanent => LiveDefinition.Picks(Filter, scope, permanent));
+            if (ManaValue is { } held)
+            {
+                var bound = held.Value.Evaluate(context);
+                picked = picked.Where(permanent => Within(permanent, held.AtLeast, bound));
+            }
+            return [.. picked];
         }
     }
 }

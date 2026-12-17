@@ -1,0 +1,4 @@
+card	line	proved by	text
+Ruinous Ultimatum	hash	9a4e4c6b8c11cb4d	
+Ruinous Ultimatum	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{R}{R}{W}{W}{W}{B}{B} Sorcery
+Ruinous Ultimatum	1	family:group-removal(destroy;all nonland permanents your opponents control)	Destroy all nonland permanents your opponents control.
