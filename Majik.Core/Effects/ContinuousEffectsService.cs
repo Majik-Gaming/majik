@@ -817,12 +817,12 @@ public sealed partial class ContinuousEffectsService
     // added by Compute's postlude, so keyword queries do not need its defensive clone.
     internal bool ContainsKeyword(Permanent permanent, string keyword, string? alternate)
     {
-        var keywords = LayeredForRead(permanent).Keywords;
+        var keywords = KeywordsForRead(permanent);
         return keywords.Contains(keyword) || alternate is not null && keywords.Contains(alternate);
     }
 
     internal int CountKeywordInstances(Permanent permanent, string keyword) =>
-        LayeredForRead(permanent).Keywords.InstancesOf(keyword);
+        KeywordsForRead(permanent).InstancesOf(keyword);
 
     // Like the keyword names, their numbers are final before the P/T counter postlude.
     internal IEnumerable<int> KeywordValuesOf(Permanent permanent, string keyword) =>
@@ -832,7 +832,7 @@ public sealed partial class ContinuousEffectsService
     internal bool ContainsSupertype(Permanent permanent, CardSupertype supertype) =>
         LayeredForRead(permanent).Supertypes.Contains(supertype);
 
-    internal IReadOnlySet<string> KeywordsForRead(Permanent permanent) => LayeredForRead(permanent).Keywords;
+    private KeywordSet KeywordsForRead(Permanent permanent) => LayeredForRead(permanent).Keywords;
 
     // Read only: a fresh result is the cached one itself, not a copy.
     private PermanentCharacteristics LayeredForRead(Permanent permanent) =>

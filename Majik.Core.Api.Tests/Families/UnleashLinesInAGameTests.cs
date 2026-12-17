@@ -11,9 +11,13 @@ using Majik.Core.Combat;
 using Majik.Core.Counters;
 using Majik.Core.Decisions;
 using Majik.Core.Effects;
+using Majik.Core.Game;
+using Majik.Core.Players;
 using Majik.Core.Players.Agents;
+using Majik.Core.Random;
 using Majik.Core.Rules;
 using Majik.Core.Services;
+using Majik.Core.Simulation;
 using Majik.Core.StateMachine;
 using Majik.Core.Zones;
 using Majik.TestSupport;
@@ -179,6 +183,53 @@ public sealed partial class UnleashLinesInAGameTests
         Assert.False(BlockLegality.CanBlock(ordinary, attacker, out _));
         effects.Unregister(grant);
         Assert.True(BlockLegality.CanBlock(ordinary, attacker, out _));
+    }
+
+    /// <summary>CR 509.1b–c — a requirement asks only for the blocks the restriction leaves, in the game and in a fork of it.</summary>
+    [Fact]
+    public async Task ARequirementToBlockAsksOnlyForTheCreatureWithoutTheCounterHereAndInAFork()
+    {
+        using var game = new TestGame();
+        game.Script(game.Bob).QueueYesNo(false);
+        var declined = (Permanent)await game.EnterAsync(game.Bob, Cackler);
+        game.Script(game.Bob).QueueYesNo(true);
+        var accepted = (Permanent)await game.EnterAsync(game.Bob, Cackler);
+        var attacker = (Permanent)game.Place(game.Alice, "Grizzly Bears");
+        game.Services.Effects.Register(AbilityEffects.Grant(attacker, "MustBeBlockedByAllAble"));
+        var fork = SandboxGame.From(game.Players, new GameRandom(6453), _ => new ScriptedAgent { PlainAnswers = true },
+            game.Services.Stack, game.Services.TurnState, EmbeddedCardRepository.Shared);
+        Permanent Forked(Permanent live) => (Permanent)fork.State.CardMap[live.InstanceId];
+
+        OnlyTheDeclinedOneMustBlock(game.Services, game.Bob, attacker, declined, accepted);
+        OnlyTheDeclinedOneMustBlock(fork.Game.Services, Forked(accepted).Controller!, Forked(attacker), Forked(declined), Forked(accepted));
+
+        // The counter that leaves in the fork frees that creature there and nowhere else.
+        CountersService.Remove(Forked(accepted), CounterType.PlusOnePlusOne);
+        Assert.Equal(2, Offer(fork.Game.Services, Forked(accepted).Controller!, Forked(attacker)).RequirementsToObey);
+        OnlyTheDeclinedOneMustBlock(game.Services, game.Bob, attacker, declined, accepted);
+
+        // Menace as well: the one creature left can't block alone, so nothing is required.
+        game.Services.Effects.Register(AbilityEffects.Grant(attacker, "Menace"));
+        var menace = Offer(game.Services, game.Bob, attacker);
+        Assert.Equal(0, menace.RequirementsToObey);
+        Assert.Null(menace.Check(BlockPlan.None));
+        Assert.NotNull(menace.Check(new BlockPlan([new(declined, attacker), new(accepted, attacker)])));
+
+        static BlockRequest Offer(GameServices services, Player defender, Permanent attacker) =>
+            new(defender, [attacker], CombatDeclarationRules.EligibleBlockers(defender, services.Effects),
+                services.Effects, services.AttackRestrictions);
+
+        static void OnlyTheDeclinedOneMustBlock(GameServices services, Player defender, Permanent attacker,
+            Permanent declined, Permanent accepted)
+        {
+            var offer = Offer(services, defender, attacker);
+            Assert.Same(declined, Assert.Single(offer.Eligible));
+            Assert.Equal(1, offer.RequirementsToObey);
+            Assert.NotNull(offer.Check(BlockPlan.None));
+            Assert.Null(offer.Check(new BlockPlan([new(declined, attacker)])));
+            Assert.NotNull(offer.Check(new BlockPlan([new(declined, attacker), new(accepted, attacker)])));
+            Assert.Same(declined, Assert.Single(offer.Repair(BlockPlan.None).Blockers).Blocker);
+        }
     }
 
     [Theory]

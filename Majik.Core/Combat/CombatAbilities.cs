@@ -51,19 +51,10 @@ public static class CombatAbilities
     /// <see cref="BlockLegality"/> checks separately.
     /// CR 702.98a — Unleash also forbids blocking while its bearer has a +1/+1 counter.
     /// </summary>
-    public static bool HasCantBlock(Permanent c)
-    {
-        if (c is null) return false;
-        if (c.ActiveEffects is { } effects)
-        {
-            var keywords = effects.KeywordsForRead(c);
-            return keywords.Contains(CantBlock)
-                || keywords.Contains(UnleashReplacement.Keyword) && c.Counters.Count(CounterType.PlusOnePlusOne) > 0;
-        }
-
-        return Has(c, CantBlock)
-            || Has(c, UnleashReplacement.Keyword) && c.Counters.Count(CounterType.PlusOnePlusOne) > 0;
-    }
+    public static bool HasCantBlock(Permanent c) =>
+        Has(c, CantBlock)
+        // The count is asked first: a creature without the counter needs no second read of its keywords.
+        || c is not null && c.Counters.Count(CounterType.PlusOnePlusOne) > 0 && Has(c, UnleashReplacement.Keyword);
 
     /// <summary>CR 509.1b — the attacker's printed or granted evasion ability, after layer 6.</summary>
     internal static bool CantBeBlocked(Permanent c) => Has(c, Unblockable);
