@@ -112,7 +112,8 @@ public static class OracleManaBinder
     private static readonly Regex CouldProduceManaRegex = new(
         @"(?<!,\s*)\{T\}\s*:\s*Add\s+one\s+mana\s+of\s+any\s+(?<kind>color|type)\s+that\s+"
         + @"(?<who>a\s+land\s+an\s+opponent\s+controls|a\s+land\s+you\s+control|a\s+basic\s+land\s+you\s+control)"
-        + @"\s+could\s+produce\.?",
+        // A sentence after it that changes what is made (Incubation Druid) leaves the line unbound.
+        + @"\s+could\s+produce(?!\.?\s*If\b)\.?",
         RegexOptions.IgnoreCase);
 
     /// <summary>The set a "{T}: Add one mana of … that a land … could produce" line of the

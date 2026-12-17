@@ -507,6 +507,21 @@ public sealed class ManaCouldProduceInAGameTests : IDisposable
         petal.Zone.Should().Be(ZoneType.Graveyard);
     }
 
+    // Lines the one mechanism does not make yet bind nothing, never five free colors.
+    [Theory]
+    [InlineData("Incubation Druid")]
+    [InlineData("Gond Gate")]
+    [InlineData("Plaza of Harmony")]
+    [InlineData("Horizon of Progress")]
+    public void ALineNotBuiltYet_ReadsNoLands(string name)
+    {
+        var card = _game.Place(Alice, name);
+        _game.Place(Alice, "Forest");
+
+        card.Abilities.OfType<ManaAbility>().Should().OnlyContain(a => a.ManaGenerated.Generic > 0,
+            "only a printed {C} line may be there");
+    }
+
     // Agatha's Soul Cauldron hands an exiled creature's line to another: it
     // reads the lands for the one that has it now.
     [Fact]
