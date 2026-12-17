@@ -76,13 +76,10 @@ public sealed class ConstructedLineGuardTests(ITestOutputHelper output)
                     compared: record is null ? Count : null, consumed: record is null ? consumed : null));
             if (entry is not { } index || !ReferenceEquals(index.Seat, seat))
                 entry = index = (seat, ConstructedEntryReplacements.Index(seat.Game!.Services.Replacements));
-            if ((current ?? record) is { } claimed)
-            {
-                var replaced = ConstructedEntryReplacements.Check(declared, card, claimed, index.Installed[card],
-                    unconditional: route == "generated definition");
-                problems.AddRange(replaced.Problems);
-                entries += replaced.Compared;
-            }
+            var replaced = ConstructedEntryReplacements.Check(declared, card, index.Installed[card],
+                unconditional: route == "generated definition");
+            problems.AddRange(replaced.Problems);
+            entries += replaced.Compared;
             foreach (var checkedRecord in new[] { current ?? record, current is not null && !SameRecord(record, current) ? record : null })
             {
                 if (checkedRecord is null) continue;

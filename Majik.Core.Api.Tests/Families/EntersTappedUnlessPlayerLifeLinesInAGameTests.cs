@@ -75,7 +75,7 @@ public sealed class EntersTappedUnlessPlayerLifeLinesInAGameTests
             card.Zone.Should().Be(ZoneType.Battlefield);
             card.Controller.Should().BeSameAs(table.You);
             card.IsTapped.Should().Be(at < 0, $"{name} with seat {at} at {number}");
-            tappedAsItArrived().Should().Be(at < 0, "it enters that way, it does not become so afterwards (CR 614.1c)");
+            tappedAsItArrived().Should().Be(at < 0, "it enters that way, it does not become so afterwards (CR 614.1d)");
             game.Players.Select(p => p.LifeTotal).Should().Equal(life);
         }
 

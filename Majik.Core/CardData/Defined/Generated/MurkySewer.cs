@@ -9,6 +9,6 @@ public static partial class MurkySewer
     public const string CardName = "Murky Sewer";
 
     public static CardDefinition Definition { get; } = CardDefinition.Land(CardName)
-        .WithAbility(new EntersTappedUnlessPlayerLifeDef(13))
+        .WithAbility(new EntersTappedUnlessDef(new Effects.APlayerHasLifeAtMost(13)))
         .WithAbility(new TapManaDef(Seq.Of("{U}", "{B}")));
 }

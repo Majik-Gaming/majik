@@ -374,7 +374,7 @@ internal static class ConstructedTriggers
     };
 
     /// <summary>The records the line's family proofs stand for.</summary>
-    internal static List<AbilityDef> Definitions(CardEntity row, PrintedLine line, CardRecordLine claim)
+    private static List<AbilityDef> Definitions(CardEntity row, PrintedLine line, CardRecordLine claim)
     {
         var definitions = new List<AbilityDef>();
         foreach (var citation in claim.ProvedBy)

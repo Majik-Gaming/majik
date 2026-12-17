@@ -62,7 +62,8 @@ public sealed class EntersTappedUnlessPlayerLifeProofTests(ITestOutputHelper out
 
         reading.Parameters.Should().Be(number);
         family.Define(reading).Should().NotBeNull();
-        family.Define(reading)!.Value.Single().Should().Be(new EntersTappedUnlessPlayerLifeDef(int.Parse(number, CultureInfo.InvariantCulture)));
+        family.Define(reading)!.Value.Single().Should().Be(
+            new EntersTappedUnlessDef(new APlayerHasLifeAtMost(int.Parse(number, CultureInfo.InvariantCulture))));
     }
 
     [Theory]
@@ -108,7 +109,7 @@ public sealed class EntersTappedUnlessPlayerLifeProofTests(ITestOutputHelper out
         var reader = new EntersTappedUnlessPlayerLifeFamily();
 
         reader.TryRender(reading).Should().BeNull();
-        if (family == reader.Name) reader.Define(reading).Should().BeNull();
+        reader.Define(reading).Should().BeNull();
     }
 
     public static TheoryData<string> Readings()
@@ -161,8 +162,7 @@ public sealed class EntersTappedUnlessPlayerLifeProofTests(ITestOutputHelper out
     public Task Copy_ATokenCopyIsJudgedAsItEnters() =>
         Proof().Sweep("", Variant.Copy, EntersTappedUnlessPlayerLifeLinesInAGameTests.Plays, output);
 
-    /// <summary>CR 614.1, 616.1 — Thalia taps an opponent's nonbasic land whatever the land's own condition says, and
-    /// the land's condition taps it whatever Spelunking's controller would have.</summary>
+    /// <summary>CR 614.1, 616.1 — Thalia taps an opponent's nonbasic land whatever the land's own condition says.</summary>
     [Theory]
     [InlineData(20)]
     [InlineData(13)]

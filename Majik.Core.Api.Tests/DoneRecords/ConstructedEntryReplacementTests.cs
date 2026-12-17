@@ -18,17 +18,17 @@ public sealed class ConstructedEntryReplacementTests
     private static readonly CardEntity Row = EmbeddedCardRepository.Shared.GetByName(Name)!;
 
     [Fact]
-    public void TheNamedBuild_IsOneMatchingReplacement() => Check((_, installed) => installed).Should().BeEmpty();
+    public void TheNamedBuild_IsOneMatchingReplacement() => Check((_, _, installed) => installed).Should().BeEmpty();
 
     public static TheoryData<string> Mutations() => new(
         "omitted", "installed twice", "one less", "one more", "a callback", "a choice", "unconditional",
-        "another face", "another card's", "one shot");
+        "another face", "another card's", "wrong wrapper", "forged tag", "one shot");
 
     [Theory]
     [MemberData(nameof(Mutations))]
     public void ABrokenInstallation_NamesTheCardAndTheLine(string mutation)
     {
-        var problems = Check((card, installed) => mutation switch
+        var problems = Check((card, neighbour, installed) => mutation switch
         {
             "omitted" => [],
             "installed twice" => [.. installed, On(card, 0, Condition(card, 13))],
@@ -38,7 +38,10 @@ public sealed class ConstructedEntryReplacementTests
             "a choice" => [On(card, 0, new ConditionalEntersTappedReplacement(card, (_, _, _) => ValueTask.FromResult(true)))],
             "unconditional" => [On(card, 0, new EntersTappedReplacement(card))],
             "another face" => [On(card, 1, Condition(card, 13))],
-            "another card's" => [],
+            "another card's" => [On(card, 0, Condition(neighbour, 13))],
+            "wrong wrapper" => [On(neighbour, 0, Condition(card, 13))],
+            "forged tag" => [On(card, 0, new LambdaReplacement<ZoneMoveIntent>((_, _) => true, (move, _) => move,
+                tag: Condition(card, 13), entryAbilitySource: card))],
             _ => [On(card, 0, new LambdaReplacement<ZoneMoveIntent>((_, _) => true, (move, _) => move, oneShot: true,
                 tag: Condition(card, 13)))],
         });
@@ -47,19 +50,39 @@ public sealed class ConstructedEntryReplacementTests
             && p.Contains("line 1", StringComparison.Ordinal));
     }
 
+    [Theory]
+    [InlineData("Blackcleave Cliffs")]
+    [InlineData("Deserted Beach")]
+    [InlineData("Canopy Vista")]
+    [InlineData("Gingerbread Cabin")]
+    [InlineData("Clifftop Retreat")]
+    public void LegacyConditions_RequireTheirPrintedBoundary(string name)
+    {
+        using var game = new TestGame();
+        var card = game.Place(game.Alice, name, ZoneType.Hand);
+        var row = EmbeddedCardRepository.Shared.GetByName(name)!;
+        var installed = ConstructedEntryReplacements.Index(game.Services.Replacements)[card];
+        var check = ConstructedEntryReplacements.Check(row, card, installed, unconditional: false);
+        check.Compared.Should().Be(1);
+        check.Problems.Should().BeEmpty();
+
+        var wrong = new ConditionalEntersTappedReplacement(card, (_, _) => true);
+        ConstructedEntryReplacements.Check(row, card, [wrong], unconditional: false).Problems.Should().NotBeEmpty();
+    }
+
     private static ConditionalEntersTappedReplacement Condition(Card card, int life) => new(card, new APlayerHasLifeAtMost(life));
 
     private static IReplacementEffect<ZoneMoveIntent> On(Card card, int face, IReplacementEffect<ZoneMoveIntent> effect) =>
         new FaceReplacement<ZoneMoveIntent>(card, face, effect);
 
     private static List<string> Check(
-        Func<Card, List<IReplacementEffect<ZoneMoveIntent>>, List<IReplacementEffect<ZoneMoveIntent>>> mutate)
+        Func<Card, Card, List<IReplacementEffect<ZoneMoveIntent>>, List<IReplacementEffect<ZoneMoveIntent>>> mutate)
     {
         using var game = new TestGame();
         var card = game.Place(game.Alice, Name, ZoneType.Hand);
         var installed = ConstructedEntryReplacements.Index(game.Services.Replacements)[card].ToList();
-        var (problems, compared) = ConstructedEntryReplacements.Check(Row, card, CardRecords.All[Name],
-            mutate(card, installed), unconditional: true);
+        var (problems, compared) = ConstructedEntryReplacements.Check(Row, card,
+            mutate(card, game.Place(game.Bob, Name, ZoneType.Hand), installed), unconditional: true);
         compared.Should().Be(1);
         return problems;
     }

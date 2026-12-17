@@ -9,6 +9,6 @@ public static partial class AbandonedCampground
     public const string CardName = "Abandoned Campground";
 
     public static CardDefinition Definition { get; } = CardDefinition.Land(CardName)
-        .WithAbility(new EntersTappedUnlessPlayerLifeDef(13))
+        .WithAbility(new EntersTappedUnlessDef(new Effects.APlayerHasLifeAtMost(13)))
         .WithAbility(new TapManaDef(Seq.Of("{W}", "{U}")));
 }

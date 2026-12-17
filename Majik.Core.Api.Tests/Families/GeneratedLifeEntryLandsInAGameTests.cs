@@ -157,14 +157,16 @@ public sealed class GeneratedLifeEntryLandsInAGameTests(ITestOutputHelper output
     }
 
     /// <summary>CR 102.1, 800.4a — a player who has left is no player: their 13 life counts no longer.</summary>
-    [Fact]
-    public void APlayerWhoLeft_CountsNoLonger()
+    [Theory]
+    [InlineData(LeaveReason.Conceded)]
+    [InlineData(LeaveReason.Lost)]
+    public void APlayerWhoLeft_CountsNoLonger(LeaveReason reason)
     {
         using var game = new TestGame(carol: new TestSeat());
         game.Carol.LoseLife(7);
         ((Permanent)game.Enter(game.Alice, Campground)).IsTapped.Should().BeFalse("Carol is neither controller nor active");
 
-        game.Game.Leave(game.Carol, LeaveReason.Conceded);
+        game.Game.Leave(game.Carol, reason);
 
         ((Permanent)game.Enter(game.Alice, Campground)).IsTapped.Should().BeTrue();
         game.Alice.LoseLife(7);
@@ -235,6 +237,49 @@ public sealed class GeneratedLifeEntryLandsInAGameTests(ITestOutputHelper output
 
         card.IsTapped.Should().BeTrue();
         ((Permanent)await game.EnterAsync(game.Bob, Campground)).IsTapped.Should().BeFalse("Thalia taps opponents' lands only");
+    }
+
+    /// <summary>CR 616.1e–f — choose which instruction wins only when both would apply.</summary>
+    [Theory]
+    [InlineData(14, 0, false)]
+    [InlineData(14, 1, true)]
+    [InlineData(13, 0, false)]
+    public async Task Spelunking_TheControllerChoosesTheOrder(int life, int order, bool tapped)
+    {
+        using var game = new TestGame();
+        game.Place(game.Alice, "Spelunking");
+        game.Bob.LoseLife(20 - life);
+        var script = game.Script(game.Alice);
+        script.QueueReplacementOrder(order);
+
+        var land = (Permanent)await game.EnterAsync(game.Alice, Campground);
+
+        land.IsTapped.Should().Be(tapped);
+        script.ReplacementOrdersAsked.Should().HaveCount(life > 13 ? 1 : 0);
+    }
+
+    /// <summary>CR 616.1f — another replacement changes life in the same entry. An exception that
+    /// held at first does not use up the land's opportunity to enter tapped.</summary>
+    [Fact]
+    public async Task LifeRisingDuringEntry_MakesTheTapApplicable()
+    {
+        using var game = new TestGame();
+        game.Bob.LoseLife(7);
+        var land = (Permanent)game.Place(game.Alice, Campground, ZoneType.Hand);
+        game.Services.Replacements.Register(new LambdaReplacement<ZoneMoveIntent>(
+            (move, _) => ReferenceEquals(move.Card, land) && move.ToZone == ZoneType.Battlefield,
+            (move, _) => move,
+            (move, _, _) =>
+            {
+                game.Bob.GainLife(1);
+                return ValueTask.FromResult<ZoneMoveIntent?>(move);
+            }, tag: "Gain life"));
+
+        await game.EnterAsync(game.Alice, land);
+
+        game.Bob.LifeTotal.Should().Be(14);
+        land.IsTapped.Should().BeTrue();
+        game.Script(game.Alice).ReplacementOrdersAsked.Should().BeEmpty();
     }
 
     /// <summary>CR 614.6 — a move replaced by one to another zone never enters, so nothing is tapped.</summary>

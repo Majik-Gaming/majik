@@ -6,7 +6,7 @@ using Majik.Core.Zones;
 namespace Majik.Core.Effects;
 
 /// <summary>
-/// CR 614.1c — "enters tapped unless [condition]" replacement, evaluated
+/// CR 614.1d — "enters tapped unless [condition]" replacement, evaluated
 /// against the controller's board state at the moment of ETB. The condition
 /// is a delegate so each oracle variant (subtype check, count check, etc)
 /// can plug in its own predicate without growing this class.
@@ -57,7 +57,6 @@ public sealed class ConditionalEntersTappedReplacement : IReplacementEffect<Zone
     {
         _card = card ?? throw new ArgumentNullException(nameof(card));
         Condition = condition ?? throw new ArgumentNullException(nameof(condition));
-        _entersUntappedIf = condition.Holds;
     }
 
     /// <summary>The condition asked as the permanent enters, or null for one built from a delegate.</summary>
@@ -86,12 +85,19 @@ public sealed class ConditionalEntersTappedReplacement : IReplacementEffect<Zone
     public bool Applies(ZoneMoveIntent intent, IReadOnlyList<object> history) =>
         ReferenceEquals(intent.Card, _card)
         && intent.ToZone == ZoneType.Battlefield
-        && intent.FromZone != ZoneType.Battlefield;
+        && intent.FromZone != ZoneType.Battlefield
+        // CR 616.1f: while the exception holds there is no tap to apply. Another
+        // replacement may change life before we look for applicable effects again.
+        && (Condition is null || (intent.Controller ?? _card.Owner) is not { } controller
+            || !Condition.Holds(controller, _card));
 
     public ZoneMoveIntent? Replace(ZoneMoveIntent intent, IReadOnlyList<object> history)
     {
         var controller = intent.Controller ?? _card.Owner;
         if (controller is null) return intent with { EntersTapped = true };
+
+        if (Condition is not null)
+            return Condition.Holds(controller, _card) ? intent : intent with { EntersTapped = true };
 
         if (_entersUntappedIf is null)
         {
@@ -109,7 +115,7 @@ public sealed class ConditionalEntersTappedReplacement : IReplacementEffect<Zone
     /// <summary>What <see cref="Replace"/> would do, without asking or
     /// reporting: a choice not yet made leaves the permanent tapped.</summary>
     public ZoneMoveIntent? Preview(ZoneMoveIntent intent, IReadOnlyList<object> history) =>
-        _entersUntappedIf is null ? intent with { EntersTapped = true } : Replace(intent, history);
+        RequiresChoice ? intent with { EntersTapped = true } : Replace(intent, history);
 
     /// <summary>#4710 — not asked: "if you don't, it enters tapped" (CR
     /// 614.1c). Only an async condition is a choice.</summary>

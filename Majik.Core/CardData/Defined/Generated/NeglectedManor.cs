@@ -9,6 +9,6 @@ public static partial class NeglectedManor
     public const string CardName = "Neglected Manor";
 
     public static CardDefinition Definition { get; } = CardDefinition.Land(CardName)
-        .WithAbility(new EntersTappedUnlessPlayerLifeDef(13))
+        .WithAbility(new EntersTappedUnlessDef(new Effects.APlayerHasLifeAtMost(13)))
         .WithAbility(new TapManaDef(Seq.Of("{W}", "{B}")));
 }

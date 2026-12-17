@@ -1,6 +1,7 @@
 using FluentAssertions;
 using Majik.Core.CardText;
 using Majik.Core.Definitions;
+using Majik.Core.Effects;
 using Xunit;
 using static Majik.Core.Tests.CardText.WriterTestKit;
 
@@ -21,15 +22,15 @@ public sealed class EntersTappedUnlessPlayerLifeWriterTests
             cost: null, power: null, toughness: null));
 
         card.Definition.Faces[0].Abilities.Should().ContainSingle()
-            .Which.Should().Be(new EntersTappedUnlessPlayerLifeDef(number));
-        DefinitionSource.Write(card).Should().Contain($"WithAbility(new EntersTappedUnlessPlayerLifeDef({number}))");
+            .Which.Should().Be(new EntersTappedUnlessDef(new APlayerHasLifeAtMost(number)));
+        DefinitionSource.Write(card).Should().Contain($"WithAbility(new EntersTappedUnlessDef(new Effects.APlayerHasLifeAtMost({number})))");
     }
 
     [Theory]
     [InlineData(0)]
     [InlineData(-1)]
     public void ANumberNoCardPrints_IsNotWritten(int number) =>
-        ((IAbilitySourceWriter)Family).TryWriteAbility(new EntersTappedUnlessPlayerLifeDef(number), "Zz Fixture Land")
+        ((IAbilitySourceWriter)Family).TryWriteAbility(new EntersTappedUnlessDef(new APlayerHasLifeAtMost(number)), "Zz Fixture Land")
             .Should().BeNull();
 
     [Fact]

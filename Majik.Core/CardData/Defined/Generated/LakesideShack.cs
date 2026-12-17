@@ -9,6 +9,6 @@ public static partial class LakesideShack
     public const string CardName = "Lakeside Shack";
 
     public static CardDefinition Definition { get; } = CardDefinition.Land(CardName)
-        .WithAbility(new EntersTappedUnlessPlayerLifeDef(13))
+        .WithAbility(new EntersTappedUnlessDef(new Effects.APlayerHasLifeAtMost(13)))
         .WithAbility(new TapManaDef(Seq.Of("{G}", "{U}")));
 }

@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Text.RegularExpressions;
 using Majik.Core.CardData;
 using Majik.Core.Definitions;
+using Majik.Core.Effects;
 using Majik.Core.Layers;
 
 namespace Majik.Core.CardText;
@@ -52,16 +53,17 @@ public sealed class EntersTappedUnlessPlayerLifeFamily : WholeLineFamily, IAbili
     protected override string? SelfOf(CardEntity? card) => card is null ? null : Land;
 
     public override Seq<AbilityDef>? Define(LineReading reading) =>
-        PrintLine(reading) is null ? null : Seq.Of<AbilityDef>(Ability(reading));
+        TryRender(reading) is null ? null : Seq.Of<AbilityDef>(Ability(reading));
 
     AbilitySourceCall? IAbilitySourceWriter.TryWriteAbility(AbilityDef ability, string cardName) =>
-        ability is EntersTappedUnlessPlayerLifeDef { Life: > 0 } frame
-            ? new AbilitySourceCall($"WithAbility(new EntersTappedUnlessPlayerLifeDef({DefinitionLiterals.Number(frame.Life)}))")
+        ability is EntersTappedUnlessDef { Condition: APlayerHasLifeAtMost { Life: > 0 } condition }
+            ? new AbilitySourceCall($"WithAbility(new EntersTappedUnlessDef(new Effects.APlayerHasLifeAtMost({DefinitionLiterals.Number(condition.Life)})))")
             : null;
 
     /// <summary>The frame of a reading this family prints.</summary>
-    public static EntersTappedUnlessPlayerLifeDef Ability(LineReading reading) =>
-        new(Number(reading.Parameters) ?? throw new ArgumentException($"'{reading.Parameters}' is no life total.", nameof(reading)));
+    public static EntersTappedUnlessDef Ability(LineReading reading) =>
+        new(new APlayerHasLifeAtMost(Number(reading.Parameters)
+            ?? throw new ArgumentException($"'{reading.Parameters}' is no life total.", nameof(reading))));
 
     // The canonical spelling of a positive integer, or null: no zero, sign, leading zero or overflow.
     private static int? Number(string text) =>

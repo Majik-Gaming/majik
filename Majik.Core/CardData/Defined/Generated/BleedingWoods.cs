@@ -9,6 +9,6 @@ public static partial class BleedingWoods
     public const string CardName = "Bleeding Woods";
 
     public static CardDefinition Definition { get; } = CardDefinition.Land(CardName)
-        .WithAbility(new EntersTappedUnlessPlayerLifeDef(13))
+        .WithAbility(new EntersTappedUnlessDef(new Effects.APlayerHasLifeAtMost(13)))
         .WithAbility(new TapManaDef(Seq.Of("{R}", "{G}")));
 }
