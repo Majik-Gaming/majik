@@ -1,0 +1,5 @@
+card	line	proved by	text
+Flood Plain	hash	e518d8b087c704c8	
+Flood Plain	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Land
+Flood Plain	1	family:enters-tapped(this)	This land enters tapped.
+Flood Plain	2	family:land-search-activation(battlefield;{T}+Sacrifice this land;Plains|Island;it)	{T}, Sacrifice this land: Search your library for a Plains or Island card, put it onto the battlefield, then shuffle.

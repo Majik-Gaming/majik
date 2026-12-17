@@ -24,7 +24,7 @@ namespace Majik.Core.CardData.Factories;
 /// no mana on its own; CR 305.6) is loaded from
 /// <c>Majik.Core/CardData/Cards/riveteers-overlook.json</c> via
 /// <see cref="CardDefinitionFactory"/> — same minimal-identity posture as
-/// <see cref="FabledPassageFactory"/>. The ETB-triggered fetch ability is then
+/// <c>FabledPassage</c>. The ETB-triggered fetch ability is then
 /// attached in code because the JSON <see cref="EffectDefinition"/> schema does
 /// not model the reflexive "sacrifice self → search + gain life" tutor shape
 /// (it covers an activated <c>sacrifice_self</c> cost + <c>search_library</c>,
@@ -49,7 +49,7 @@ namespace Majik.Core.CardData.Factories;
 ///   found).
 /// - <b>"and you gain 1 life"</b> (CR 119.3) — applied after the search/shuffle.
 /// - Self-sacrifice inlined in the resolve closure (same trick as
-///   <see cref="BountifulLandscapeFactory"/> / <see cref="FabledPassageFactory"/>).
+///   <see cref="BountifulLandscapeFactory"/> / <c>FabledPassage</c>).
 /// - Library → Battlefield routed through <see cref="ZoneServiceRegistry"/> when
 ///   a live service is registered so ETB-tapped replacements (e.g. snow basics)
 ///   and CardMovedEvent subscribers (Amulet of Vigor untap, bounce-land ETB

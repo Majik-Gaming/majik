@@ -34,14 +34,16 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
     // The recurring player-hit proof covers fixed +1/+1 counters on the bearer (CR 510.2, 603.2c, 122.1a).
     // A new combination read by either of these nodes needs its own games before it can be claimed.
     private static bool IsProved(TriggeredAbilityDef frame) =>
-        frame.When is TriggerDef.CombatDamageSelf || IsSelfCounters(frame)
+        // A trigger that searches for a land has no games yet (#6517 step 4).
+        frame.Effect is not EffectDef.SearchForLands &&
+        (frame.When is TriggerDef.CombatDamageSelf || IsSelfCounters(frame)
             ? frame is
             {
                 When: TriggerDef.CombatDamageSelf { To: TriggerPlayer.APlayer, PrintedReference: not null },
                 Effect: EffectDef.PutCounters { Who: Affected.ThisObject { PrintedReference: not null } } put,
                 Targets.Count: 0,
             } && put.Counter == CounterType.PlusOnePlusOne && PutCountersEffectFamily.Number(put.Count, put.Counter.Name) is not null
-            : Proved.Contains(PartitionOf(frame.When));
+            : Proved.Contains(PartitionOf(frame.When)));
 
     private static bool IsSelfCounters(TriggeredAbilityDef frame) =>
         frame.Effect is EffectDef.PutCounters { Who: Affected.ThisObject };

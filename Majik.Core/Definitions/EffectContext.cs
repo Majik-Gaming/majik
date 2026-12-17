@@ -65,6 +65,9 @@ public sealed class EffectContext
     /// <summary>CR 700.2 — the modes chosen for the spell, in the order chosen.</summary>
     public IReadOnlyList<int> ChosenModes => _resolution.ChosenModes ?? Array.Empty<int>();
 
+    /// <summary>The name of the card the spell or ability is of, for what the game reports about it.</summary>
+    internal string SourceName => (Source ?? _card ?? _resolution.SourceCard)?.Name ?? "";
+
     /// <summary>The permanents chosen targets are read against: the game the
     /// ability resolves in, as the live definition reads it.</summary>
     internal LiveScope Scope => new(Source, Controller, Source?.ActiveEffects);

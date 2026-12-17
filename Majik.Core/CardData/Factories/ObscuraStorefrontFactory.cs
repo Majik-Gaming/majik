@@ -23,7 +23,7 @@ namespace Majik.Core.CardData.Factories;
 /// on its own; CR 305.6) is loaded from
 /// <c>Majik.Core/CardData/Cards/obscura-storefront.json</c> via
 /// <see cref="CardDefinitionFactory"/> — same posture as
-/// <see cref="FabledPassageFactory"/>.
+/// <c>FabledPassage</c>.
 ///
 /// The behaviour is a single ETB triggered ability (CR 603.6a — "When this land
 /// enters") attached in code, because the declarative
@@ -32,7 +32,7 @@ namespace Majik.Core.CardData.Factories;
 /// activation COST). The printed text is two linked abilities — the ETB
 /// "sacrifice it" and the reflexive "When you do, search …" (CR 603.12) — and
 /// they are modelled as two: the ETB trigger sacrifices the land (inside the
-/// resolve closure, the <see cref="FabledPassageFactory"/> idiom) and, only if
+/// resolve closure, the <c>FabledPassage</c> idiom) and, only if
 /// it was sacrificed, fires the reflexive tutor + lifegain trigger.
 ///
 /// ## Implemented (v1)
@@ -47,7 +47,7 @@ namespace Majik.Core.CardData.Factories;
 ///   subtypes), put it onto the battlefield tapped (CR 614), then shuffle
 ///   (CR 701.20a) and gain 1 life (CR 119.3).
 /// - Self-sacrifice inlined in the resolve closure (same trick as
-///   <see cref="FabledPassageFactory"/> / Terramorphic Expanse) because
+///   <c>FabledPassage</c> / Terramorphic Expanse) because
 ///   <see cref="Primitives.Fx"/>'s sacrifice helpers move the land to its
 ///   owner's graveyard directly.
 /// - Library → Battlefield routed through <see cref="ZoneServiceRegistry"/> so

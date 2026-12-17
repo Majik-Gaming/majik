@@ -36,6 +36,15 @@ public sealed record LandSearchRider(Func<ICard, bool> Finds, string Description
     /// <summary>Something more done to the found land once it is on the battlefield.</summary>
     public Action<Permanent>? OnEntered { get; init; }
 
+    /// <summary>"Reveal it, put it into your hand" (CR 701.20a), in place of the battlefield.</summary>
+    public bool IntoHand { get; init; }
+
+    /// <summary>How many cards are looked for, asked one at a time; finding none ends the search (CR 701.23b).</summary>
+    public int Count { get; init; } = 1;
+
+    /// <summary>Each card after the first shares a land type with the first (CR 205.3i).</summary>
+    public bool ShareALandType { get; init; }
+
     /// <summary>"A basic land card" (CR 205.4c).</summary>
     public static LandSearchRider BasicLandCard { get; } = new(BasicLand.Is, "basic land card");
 
@@ -65,8 +74,8 @@ public sealed record LandSearchRider(Func<ICard, bool> Finds, string Description
     }
 
     /// <summary><paramref name="searcher"/> searches their own library, answered
-    /// by their own seat (CR 701.23a).</summary>
-    public async ValueTask SearchAsync(ResolutionContext ctx, Player searcher, string sourceName)
+    /// by their own seat (CR 701.23a). Returns the cards found.</summary>
+    public async ValueTask<IReadOnlyList<ICard>> SearchAsync(ResolutionContext ctx, Player searcher, string sourceName)
     {
         ArgumentNullException.ThrowIfNull(ctx);
         ArgumentNullException.ThrowIfNull(searcher);
@@ -81,31 +90,53 @@ public sealed record LandSearchRider(Func<ICard, bool> Finds, string Description
                     $"Search your library for a {Description} and put it onto the battlefield{tapped}?",
                     BotIntent.Ramp, sourceName, ctx.Ct)
                 .ConfigureAwait(false);
-            if (!yes) return;
+            if (!yes) return [];
         }
 
         var candidates = searcher.Zones.Library.GetCards().Where(Finds).ToList();
-        var pick = await LibrarySearch.PromptOnlyAsync(searchCtx, searcher, candidates, Description)
-            .ConfigureAwait(false);
-
-        if (pick != null)
+        var found = new List<ICard>(Count);
+        do
         {
-            // The async move: a shock land's "you may pay 2 life" asks the searcher.
-            var zones = ZoneServiceRegistry.Get(searcher);
-            if (zones != null)
-            {
-                await zones.MoveCardToAsync(pick, ZoneType.Battlefield, searchCtx, searcher, EntersTapped)
-                    .ConfigureAwait(false);
-            }
-            else
-            {
-                ZoneService.PutOntoBattlefieldTapped(pick, searcher, zones: null, EntersTapped);
-            }
-
-            if (pick is Permanent entered && entered.Zone == ZoneType.Battlefield) OnEntered?.Invoke(entered);
+            var label = Count == 1 ? Description : $"{Description} ({found.Count + 1} of {Count})";
+            var pick = await LibrarySearch.PromptOnlyAsync(
+                    searchCtx, searcher, candidates, label, IntoHand ? sourceName : null)
+                .ConfigureAwait(false);
+            if (pick is null) break;
+            found.Add(pick);
+            candidates = candidates.Where(card => !ReferenceEquals(card, pick)
+                && (!ShareALandType || SharesALandType(found[0], card))).ToList();
         }
+        while (found.Count < Count && candidates.Count > 0);
+
+        if (found.Count > 0) await MoveFoundAsync(found, searcher, searchCtx).ConfigureAwait(false);
+        foreach (var card in found)
+            if (card is Permanent entered && entered.Zone == ZoneType.Battlefield) OnEntered?.Invoke(entered);
 
         // CR 701.23b / 701.24a — shuffle whether or not a card was found.
         LibraryShuffle.ShuffleLibrary(searcher, $"search:{sourceName}");
+        return found;
     }
+
+    // Lands found together move as one event (CR 603.6a, 701.23h).
+    private async ValueTask MoveFoundAsync(List<ICard> found, Player searcher, ResolutionContext searchCtx)
+    {
+        var zones = ZoneServiceRegistry.Get(searcher);
+        if (IntoHand)
+        {
+            if (zones is null) ZoneService.MoveNonbattlefieldCards(found, ZoneType.Hand);
+            else await zones.MoveCardsToAsync([.. found.Select(card => new ZoneMove(card, ZoneType.Hand))], searchCtx).ConfigureAwait(false);
+            return;
+        }
+
+        // The awaited entry: a shock land's "you may pay 2 life" asks the searcher.
+        if (found is [var only])
+            await ZoneService.PutOntoBattlefieldAsync(only, searcher, searchCtx, zones, EntersTapped).ConfigureAwait(false);
+        else
+            await ZoneService.PutOntoBattlefieldAsync(
+                    [.. found.Select(card => new ZoneMove(card, ZoneType.Battlefield, searcher, EntersTapped))], searchCtx, zones)
+                .ConfigureAwait(false);
+    }
+
+    private static bool SharesALandType(ICard first, ICard other) => Enum.GetValues<CardSubtype>()
+        .Any(type => LandSubtypes.All.Contains(type) && CurrentTypes.HasSubtype(first, type) && CurrentTypes.HasSubtype(other, type));
 }

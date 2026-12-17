@@ -1,0 +1,194 @@
+using System.Text.RegularExpressions;
+using Majik.Core.CardData;
+using Majik.Core.Definitions;
+using Majik.Core.Layers;
+using Majik.Core.Targeting;
+
+namespace Majik.Core.CardText.Families;
+
+/// <summary>
+/// A printed line that is one activated ability which searches its controller's library for one land (CR 602.1,
+/// 701.23): "[cost]: Search your library for a … card, put it …, then shuffle." The cost is paid as the ability is
+/// activated (CR 602.2b), by the shared cost nodes; the search, the move, the shuffle and an untap sentence happen as
+/// it resolves, in printed order (CR 608.2c, <see cref="EffectDef.SearchForLands"/>). "You" is whoever controls the
+/// ability (CR 109.5), so a player who took the source searches their own library.
+/// </summary>
+/// <remarks>
+/// The citation is "partition;costs;quality;words", with "+" between costs and "|" between land types, since a record's
+/// proofs are separated by commas; an untap line adds its number. The lines that
+/// <see cref="SacrificeForABasicLandFamily"/> and <see cref="FetchLandFamily"/> read stay theirs.
+/// </remarks>
+public sealed partial class LandSearchActivationFamily : WholeLineFamily, IAbilitySourceWriter
+{
+    public const string FamilyName = "land-search-activation";
+
+    public const string Battlefield = "battlefield";
+    public const string Tapped = "tapped";
+    public const string Hand = "hand";
+    public const string Untap = "untap";
+
+    private const string It = "it";
+    private const string ThatCard = "that card";
+    private const string BasicWord = "basic ";
+
+    private static readonly WholeLineFamily[] Older = [new SacrificeForABasicLandFamily(), new FetchLandFamily()];
+
+    public LandSearchActivationFamily() : base(FamilyName, "CR 109.5", "CR 602.2", "CR 602.2b", "CR 608.2c", "CR 701.23",
+        "CR 701.24a") => Info = Info with
+    {
+        Item = "Majik-Gaming/majik#6431",
+        Form = ProofForm.Scenarios,
+        Partitions = [Battlefield, Tapped, Hand, Untap],
+    };
+
+    public static string PartitionOf(LineReading reading) => reading.Parameters.Split(';')[0];
+
+    protected override LineReading? ReadLine(string text, CardEntity? card)
+    {
+        // Every other line is rejected on an ordinal search, before the grammar runs.
+        if (card is null || !text.Contains(": Search your library for ", StringComparison.Ordinal)
+            || card.Faces.Count != 0 || !LineText.HasOneFace(card) || LineText.IsA(card, "Instant") || LineText.IsA(card, "Sorcery"))
+            return null;
+        // A line of a section (a level, a chapter, a mode) is not an ability the card has as printed (CR 716.2a, 700.2).
+        if (PrintedLines.Of(card).Any(l => l.Number > 0 && l.RecordText == text && !LineText.IsUnconditional(l))) return null;
+        return Grammar.Engine.ReadLine<ActivatedAbilityDef>(text, card, out _) is { } frame
+            && Render(frame) == text && ParametersOf(frame) is { } parameters
+            && FrameOf(parameters) == frame
+                ? new LineReading(Name, parameters)
+                : null;
+    }
+
+    protected override string? PrintLine(LineReading reading) =>
+        reading is { Self: null, Rest: null } && FrameOf(reading.Parameters) is { } frame ? Render(frame) : null;
+
+    public override Seq<AbilityDef>? Define(LineReading reading) =>
+        FrameOf(reading.Parameters) is { } frame ? Seq.Of<AbilityDef>(frame) : null;
+
+    AbilitySourceCall? IAbilitySourceWriter.TryWriteAbility(AbilityDef ability, string cardName) =>
+        ability is ActivatedAbilityDef frame && Owns(frame) ? LandSearchSource.Write(frame, cardName) : null;
+
+    string? IAbilitySourceWriter.TryPrintAbility(AbilityDef ability) =>
+        ability is ActivatedAbilityDef frame && Owns(frame) ? Render(frame) : null;
+
+    private static bool Owns(ActivatedAbilityDef frame) =>
+        ParametersOf(frame) is { } parameters && FrameOf(parameters) == frame;
+
+    private static string Render(ActivatedAbilityDef frame) => Grammar.Engine.Start().Render(NodeKind.Ability, frame);
+
+    // The citation of a frame, or null when it is not one activation that finds one land.
+    private static string? ParametersOf(ActivatedAbilityDef frame)
+    {
+        if (frame is not { Effect: EffectDef.SearchForLands { Count: 1, UpTo: false, ShareALandType: false } search, Targets.Count: 0 }
+            || LandQuality.Words(search.Finds) is not { } words) return null;
+        var renderer = Grammar.Engine.Start();
+        var costs = frame.Costs.Select(cost => renderer.Render(NodeKind.Cost, cost)).ToArray();
+        if (costs.Any(cost => cost.IndexOfAny([',', '+', ';']) >= 0)) return null;
+        var basic = words.StartsWith(BasicWord, StringComparison.Ordinal);
+        var named = words[(basic ? BasicWord.Length : 0)..^" card".Length]
+            .Replace(", or ", "|", StringComparison.Ordinal).Replace(" or ", "|", StringComparison.Ordinal)
+            .Replace(", ", "|", StringComparison.Ordinal);
+        var partition = search.UntapFoundIf is not null ? Untap : search.To switch
+        {
+            FoundLandsGo.OntoTheBattlefield => Battlefield,
+            FoundLandsGo.OntoTheBattlefieldTapped => Tapped,
+            FoundLandsGo.IntoYourHand => Hand,
+            _ => null,
+        };
+        if (partition is null) return null;
+        var parameters = $"{partition};{string.Join('+', costs)};{(basic ? BasicWord : "")}{named};{(search.SaysCard ? ThatCard : It)}";
+        return search.UntapFoundIf is ConditionDef.YouControlAtLeast lands
+            ? $"{parameters};{DefinitionLiterals.Number(lands.Count)}"
+            : parameters;
+    }
+
+    /// <summary>The frame a citation's parameters stand for, or null when they are not ones the family reads.</summary>
+    internal static ActivatedAbilityDef? FrameOf(string parameters)
+    {
+        var parts = parameters.Split(';');
+        if (parts.Length is not (4 or 5) || (parts.Length == 5) != (parts[0] == Untap) || parts[3] is not (It or ThatCard))
+            return null;
+        FoundLandsGo? to = parts[0] switch
+        {
+            Battlefield => FoundLandsGo.OntoTheBattlefield,
+            Tapped or Untap => FoundLandsGo.OntoTheBattlefieldTapped,
+            Hand => FoundLandsGo.IntoYourHand,
+            _ => null,
+        };
+        if (to is null) return null;
+
+        var basic = parts[2].StartsWith(BasicWord, StringComparison.Ordinal);
+        var named = basic ? parts[2][BasicWord.Length..] : parts[2];
+        var types = new List<Cards.Types.CardSubtype>();
+        if (named != "land")
+            foreach (var word in named.Split('|'))
+            {
+                if (!Enum.TryParse<Cards.Types.CardSubtype>(word, out var type) || type.ToString() != word) return null;
+                types.Add(type);
+            }
+        var finds = LandQuality.Of(basic, types);
+        if (LandQuality.Words(finds) is null) return null;
+
+        ConditionDef? untapIf = null;
+        if (parts.Length == 5)
+        {
+            if (!int.TryParse(parts[4], System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var count)
+                || count < 2 || LineText.NumberWord(count) is null) return null;
+            untapIf = new ConditionDef.YouControlAtLeast(count, ObjectFilter.Is(Cards.Types.CardType.Land));
+        }
+
+        var grammar = Grammar.Engine.Start();
+        var costs = new List<CostDef>();
+        foreach (var part in parts[1].Split('+'))
+        {
+            if (grammar.Read<CostDef>(NodeKind.Cost, new Phrase(part, Host(part))) is not { } cost) return null;
+            costs.Add(cost);
+        }
+        var search = new EffectDef.SearchForLands(finds, to.Value) { SaysCard = parts[3] == ThatCard, UntapFoundIf = untapIf };
+        var frame = new ActivatedAbilityDef(new Seq<CostDef>(costs), Seq<TargetSpec>.Empty, search, TimingDef.AnyTime);
+        // A cost with no spelling in a definition is one no card can be written with.
+        if (LandSearchSource.Write(frame, "") is null) return null;
+        var line = Render(frame);
+        return Older.Any(family => family.Read((CardEntity?)null, line) is not null) ? null : frame;
+    }
+
+    // "Sacrifice this land" is read on a card that is a land; any other words name no card.
+    private static CardEntity Host(string cost)
+    {
+        const string This = "Sacrifice this ";
+        var noun = cost.StartsWith(This, StringComparison.Ordinal) && cost.Length > This.Length ? cost[This.Length..] : "creature";
+        return new() { Name = "Source", TypeLine = char.ToUpperInvariant(noun[0]) + noun[1..] };
+    }
+}
+
+/// <summary>The C# of an activated frame that searches for lands: one spelling for every family that writes one.</summary>
+internal static class LandSearchSource
+{
+    internal static AbilitySourceCall? Write(ActivatedAbilityDef frame, string cardName)
+    {
+        if (frame.Effect is not EffectDef.SearchForLands search || frame.Targets.Count != 0 || frame.Timing != TimingDef.AnyTime
+            || TargetSpecSource.WriteFilter(search.Finds) is not { } finds) return null;
+        var namespaces = new SortedSet<string>(StringComparer.Ordinal) { "Majik.Core.Cards.Types", "Majik.Core.Targeting" };
+        var costs = new List<string>(frame.Costs.Count);
+        foreach (var cost in frame.Costs)
+        {
+            if (ActivationCostSource.Write(cost, cardName, namespaces) is not { } source) return null;
+            costs.Add(source);
+        }
+
+        var set = new List<string>(2);
+        if (search.UntapFoundIf is { } condition)
+        {
+            if (condition is not ConditionDef.YouControlAtLeast lands || TargetSpecSource.WriteFilter(lands.Filter) is not { } filter)
+                return null;
+            set.Add($"UntapFoundIf = new ConditionDef.YouControlAtLeast({DefinitionLiterals.Number(lands.Count)}, {filter})");
+        }
+        if (search.SaysCard) set.Add("SaysCard = true");
+        var rest = set.Count == 0 ? "" : $" {{ {string.Join(", ", set)} }}";
+
+        return AbilitySourceCall.Needing(
+            $"WithAbility(new ActivatedAbilityDef(Seq.Of<CostDef>({string.Join(", ", costs)}),\n"
+            + "            Seq<TargetSpec>.Empty,\n"
+            + $"            new EffectDef.SearchForLands({finds}, FoundLandsGo.{search.To}){rest}, TimingDef.AnyTime))",
+            [.. namespaces]);
+    }
+}

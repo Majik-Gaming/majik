@@ -1,4 +1,4 @@
 card	line	proved by	text
 Sakura-Tribe Elder	hash	0f89e42aa8c5e5cc	
-Sakura-Tribe Elder	0	-	{1}{G} Creature — Snake Shaman 1/1
-Sakura-Tribe Elder	1	-	Sacrifice this creature: Search your library for a basic land card, put that card onto the battlefield tapped, then shuffle.
+Sakura-Tribe Elder	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Creature — Snake Shaman 1/1
+Sakura-Tribe Elder	1	family:land-search-activation(tapped;Sacrifice this creature;basic land;that card)	Sacrifice this creature: Search your library for a basic land card, put that card onto the battlefield tapped, then shuffle.

@@ -293,7 +293,7 @@ public static class OracleLandActivatedAbilityBinder
     /// <paramref name="untapsWhenFourLands"/> is set (Fabled Passage), the
     /// fetched land is untapped afterwards iff the controller now controls four
     /// or more lands (the just-fetched land counts; the sacrificed source does
-    /// not). Mirrors <c>TerramorphicExpanseFactory</c> / <c>FabledPassageFactory</c>
+    /// not). Mirrors <c>TerramorphicExpanse</c> / <c>FabledPassage</c>
     /// so the live binder path matches the (test-only) factory path exactly.
     /// </summary>
     /// <param name="mana">The mana cost printed before {T}, in braces

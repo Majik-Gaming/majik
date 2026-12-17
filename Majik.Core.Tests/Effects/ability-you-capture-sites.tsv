@@ -28,7 +28,6 @@ activated	CardData/Factories/FestivalOfEmbersFactory.cs	1
 activated	CardData/Factories/GoblinCratermakerFactory.cs	2
 activated	CardData/Factories/GoblinEngineerFactory.cs	1
 activated	CardData/Factories/GreatHallOfTheBiblioplexFactory.cs	1
-activated	CardData/Factories/HedronArchiveFactory.cs	1
 activated	CardData/Factories/HorizonSpellbombFactory.cs	1
 activated	CardData/Factories/ImplementOfCombustionFactory.cs	1
 activated	CardData/Factories/InsidiousFungusFactory.cs	2
@@ -38,7 +37,6 @@ activated	CardData/Factories/LifesparkSpellbombFactory.cs	2
 activated	CardData/Factories/LoranOfTheThirdPathFactory.cs	1
 activated	CardData/Factories/LupinflowerVillageFactory.cs	1
 activated	CardData/Factories/MausoleumWandererFactory.cs	1
-activated	CardData/Factories/MindStoneFactory.cs	1
 activated	CardData/Factories/MindslaverFactory.cs	1
 activated	CardData/Factories/MirrexFactory.cs	1
 activated	CardData/Factories/MirrorpoolFactory.cs	2
@@ -63,7 +61,6 @@ activated	CardData/Factories/RelicOfProgenitusFactory.cs	2
 activated	CardData/Factories/RenegadeMapFactory.cs	1
 activated	CardData/Factories/RoadsideReliquaryFactory.cs	1
 activated	CardData/Factories/SaffiEriksdotterFactory.cs	1
-activated	CardData/Factories/SakuraTribeElderFactory.cs	1
 activated	CardData/Factories/SamwiseGamgeeFactory.cs	1
 activated	CardData/Factories/ScrapheapScroungerFactory.cs	1
 activated	CardData/Factories/SealOfCleansingFactory.cs	1
@@ -75,7 +72,6 @@ activated	CardData/Factories/SentinelTotemFactory.cs	1
 activated	CardData/Factories/ShefetDunesFactory.cs	1
 activated	CardData/Factories/SneakAttackFactory.cs	1
 activated	CardData/Factories/SojournersCompanionFactory.cs	1
-activated	CardData/Factories/SoulGuideLanternFactory.cs	2
 activated	CardData/Factories/SpawningPoolFactory.cs	1
 activated	CardData/Factories/SqueeDubiousMonarchFactory.cs	1
 activated	CardData/Factories/SteelshaperApprenticeFactory.cs	1
@@ -91,10 +87,8 @@ activated	CardData/Factories/UmezawasJitteFactory.cs	1
 activated	CardData/Factories/UnderworldCookbookFactory.cs	1
 activated	CardData/Factories/UrzaLordHighArtificerFactory.cs	1
 activated	CardData/Factories/UrzasBaubleFactory.cs	1
-activated	CardData/Factories/VexingBaubleFactory.cs	1
 activated	CardData/Factories/WakerOfWavesFactory.cs	1
 activated	CardData/Factories/WanderingFumaroleFactory.cs	1
-activated	CardData/Factories/WayfarersBaubleFactory.cs	1
 activated	CardData/Factories/WeddingInvitationFactory.cs	1
 activated	CardData/Factories/WishclawTalismanFactory.cs	1
 activated	CardData/Factories/YavimayaElderFactory.cs	1

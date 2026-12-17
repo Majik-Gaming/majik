@@ -18,7 +18,6 @@ internal sealed class ConstructedActivationComparison : IConstructedLineComparis
         ["adapt"] = "#6319",
         ["fetch-land"] = "#6319",
         ["pay-and-tap-to-surveil"] = "#6319",
-        ["sacrifice-for-a-basic-land"] = "#6319",
         ["zone-ability"] = "#6319",
     };
 
