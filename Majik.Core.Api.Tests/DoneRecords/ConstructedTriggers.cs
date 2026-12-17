@@ -91,7 +91,8 @@ internal static class ConstructedTriggers
 
     /// <param name="consumed">Gets each installation a line used up, so no other line is offered it.</param>
     internal static TriggerFindings Check(CardEntity row, Card card, CardRecord record, ICollection<IAbility> consumed,
-        IReadOnlyList<TriggeredAbility>? triggers = null, IReadOnlyList<IAbility>? abilities = null)
+        IReadOnlyList<TriggeredAbility>? triggers = null, IReadOnlyList<IAbility>? abilities = null,
+        Action<int>? claimLine = null)
     {
         var found = new TriggerFindings();
         var lines = PrintedLines.Of(row);
@@ -147,6 +148,7 @@ internal static class ConstructedTriggers
 
             void Frame(TriggeredAbilityDef frame)
             {
+                claimLine?.Invoke(line.Number);
                 var text = TextOf(row, line);
                 if (text is { } printed) typedLines.Add(printed);
                 string? difference = null;
@@ -167,6 +169,7 @@ internal static class ConstructedTriggers
 
             void Untyped()
             {
+                claimLine?.Invoke(line.Number);
                 var text = TextOf(row, line);
                 if (text is { } printed) typedLines.Add(printed);
                 if (!Text(text)) Replay(untypedOnly: false);
@@ -248,6 +251,7 @@ internal static class ConstructedTriggers
 
             void Marker(string name, int? value)
             {
+                claimLine?.Invoke(line.Number);
                 var marker = abilities.OfType<KeywordAbility>().FirstOrDefault(k => !consumed.Contains(k)
                     && string.Equals(k.Keyword, name, StringComparison.OrdinalIgnoreCase)
                     && ReferenceEquals(k.Source, card) && ReferenceEquals(k.Controller, card.Owner) && k.Arg == value
@@ -262,6 +266,7 @@ internal static class ConstructedTriggers
 
             void KeywordTrigger(string name, int? value)
             {
+                claimLine?.Invoke(line.Number);
                 string? difference = null;
                 foreach (var live in Open().Where(t => t.Program is TriggerProgram.KeywordProgram program
                     && string.Equals(program.Keyword, name, StringComparison.OrdinalIgnoreCase)
@@ -279,6 +284,7 @@ internal static class ConstructedTriggers
 
             void Cycling(CyclingDef definition)
             {
+                claimLine?.Invoke(line.Number);
                 checkedCycling = true;
                 string? difference = null;
                 foreach (var live in abilities.OfType<ActivatedAbility>().Where(a => !consumed.Contains(a)
@@ -295,12 +301,14 @@ internal static class ConstructedTriggers
 
             void Characteristic()
             {
+                claimLine?.Invoke(line.Number);
                 if (!Changeling.IsEveryCreatureType(card)) Report("the card is not every creature type");
                 else Count(found.Compared, "changeling types");
             }
 
             void Equip(EquipDef definition)
             {
+                claimLine?.Invoke(line.Number);
                 string? difference = null;
                 var matched = false;
                 foreach (var live in abilities.OfType<EquipActivatedAbility>().Where(a => !consumed.Contains(a)
