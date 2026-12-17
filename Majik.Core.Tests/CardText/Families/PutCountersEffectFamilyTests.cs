@@ -1,4 +1,5 @@
 using FluentAssertions;
+using Majik.Core.CardData;
 using Majik.Core.CardText;
 using Majik.Core.Counters;
 using Majik.Core.Definitions;
@@ -46,6 +47,38 @@ public sealed class PutCountersEffectFamilyTests
         node!.Who.Should().Be(new Affected.Target(0));
         targets.Should().ContainSingle().Which.Should().NotBe(TargetSpec.CreaturePermanent);
         written.Should().Be("put a +1/+1 counter on target creature you control");
+    }
+
+    [Theory]
+    [InlineData("put a +1/+1 counter on it", "it", 1)]
+    [InlineData("put two +1/+1 counters on this creature", "this creature", 2)]
+    public void APrintedSourceReferenceCreatesNoTarget(string phrase, string self, int count)
+    {
+        var card = new CardEntity { Name = "Fixture", TypeLine = "Creature" };
+        var session = Grammar.Engine.Start(card);
+        var node = session.Read<EffectDef.PutCounters>(NodeKind.Effect, new Phrase(phrase, card, Referent.Source));
+
+        node.Should().Be(new EffectDef.PutCounters(new Affected.ThisObject(self), CounterType.PlusOnePlusOne, count));
+        session.Targets.Should().BeEmpty();
+        session.Render(NodeKind.Effect, node!).Should().Be(phrase);
+    }
+
+    [Theory]
+    [InlineData("put a +1/+1 counter on it", Referent.None)]
+    [InlineData("put a +1/+1 counter on it", Referent.TriggeringPermanent)]
+    [InlineData("put a +1/+1 counter on target creature each", Referent.Source)]
+    [InlineData("put a +1/+1 counter on this creature and target creature each", Referent.Source)]
+    [InlineData("put a -1/-1 counter on it", Referent.Source)]
+    [InlineData("put six +1/+1 counters on it", Referent.Source)]
+    [InlineData("put two +1/+1 counter on it", Referent.Source)]
+    [InlineData("put a +1/+1 counter on it and draw a card", Referent.Source)]
+    public void ARejectedReadingLeavesNoTargetSlot(string phrase, Referent referent)
+    {
+        var card = new CardEntity { Name = "Fixture", TypeLine = "Creature" };
+        var session = Grammar.Engine.Start(card);
+
+        session.Read<EffectDef.PutCounters>(NodeKind.Effect, new Phrase(phrase, card, referent)).Should().BeNull();
+        session.Targets.Should().BeEmpty();
     }
 
     [Theory]

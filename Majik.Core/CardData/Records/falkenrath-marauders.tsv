@@ -1,0 +1,6 @@
+card	line	proved by	text
+Falkenrath Marauders	hash	e6adfcade4bd50ea	
+Falkenrath Marauders	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R}{R} Creature — Vampire Warrior 2/2
+Falkenrath Marauders	1	family:combat-keyword(flying)	Flying
+Falkenrath Marauders	2	family:combat-keyword(haste)	Haste
+Falkenrath Marauders	3	family:triggered(combat-damage;Whenever ~ deals combat damage to a player^ put two +1/+1 counters on it.)	Whenever this creature deals combat damage to a player, put two +1/+1 counters on it.
