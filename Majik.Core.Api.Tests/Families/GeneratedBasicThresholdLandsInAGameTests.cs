@@ -394,6 +394,73 @@ public sealed class GeneratedBasicThresholdLandsInAGameTests
         results.Should().BeEquivalentTo([false, true]);
     }
 
+    /// <summary>CR 614.12, 305.7 — the line is read on the land as it would exist on the battlefield: under Blood Moon
+    /// it is a Mountain with no such line, and enters untapped with no basic land there.</summary>
+    [Theory]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    public async Task UnderBloodMoon_ItHasNoSuchLine(bool moon, bool tapped)
+    {
+        using var game = new TestGame();
+        if (moon) await game.EnterAsync(game.Bob, "Blood Moon");
+
+        ((Permanent)await game.EnterAsync(game.Alice, Fen)).IsTapped.Should().Be(tapped);
+    }
+
+    /// <summary>CR 305.7, 205.4b — Blood Moon gives a nonbasic land a basic land type and not the basic supertype:
+    /// the two it changes are still not basic lands.</summary>
+    [Fact]
+    public async Task ANonbasicLandMadeAMountain_IsStillNotBasic()
+    {
+        using var game = new TestGame();
+        game.Place(game.Alice, "Temple Garden");
+        game.Place(game.Alice, "Darksteel Citadel");
+        await game.EnterAsync(game.Bob, "Blood Moon");
+        var basics = new PermanentsControlled(CountedControl.You, 1,
+            ObjectFilter.Is(Majik.Core.Cards.Types.CardType.Land) & ObjectFilter.Is(Majik.Core.Cards.Types.CardSupertype.Basic));
+        var card = game.Place(game.Alice, Fen, ZoneType.Hand);
+
+        basics.Holds(game.Alice, card).Should().BeFalse();
+        game.Place(game.Alice, "Forest");
+        basics.Holds(game.Alice, card).Should().BeTrue();
+    }
+
+    /// <summary>"N or fewer" of the same condition, on both sides of its number and at none: the form the fast lands
+    /// will use.</summary>
+    [Theory]
+    [InlineData(0, 2, false)]
+    [InlineData(2, 2, false)]
+    [InlineData(3, 2, true)]
+    [InlineData(0, 0, false)]
+    [InlineData(1, 0, true)]
+    public void OrFewer_IsJudgedOnBothSidesOfItsNumber(int lands, int number, bool tapped)
+    {
+        using var game = new TestGame();
+        for (var i = 0; i < lands; i++) game.Place(game.Alice, "Forest");
+        for (var i = 0; i < 4; i++) game.Place(game.Bob, "Forest");
+        var card = (Permanent)game.Place(game.Alice, "Darksteel Citadel", ZoneType.Hand);
+        game.Services.Replacements.Register(new ConditionalEntersTappedReplacement(card, new PermanentsControlled(
+            CountedControl.You, number, ObjectFilter.Is(Majik.Core.Cards.Types.CardType.Land), AtMost: true)));
+
+        using (game.Game.EnterScope())
+            game.Services.Zones.MoveCard(card, ZoneType.Hand, ZoneType.Battlefield, game.Alice);
+
+        card.IsTapped.Should().Be(tapped);
+    }
+
+    /// <summary>CR 707.2, 613.1a — a nonbasic land that is now a copy of a basic land is a basic land.</summary>
+    [Fact]
+    public void ALandThatIsACopyOfABasicLand_IsCounted()
+    {
+        using var game = new TestGame();
+        var forest = (Permanent)game.Place(game.Alice, "Forest");
+        var second = (Permanent)game.Place(game.Alice, "Darksteel Citadel");
+        using (game.Game.EnterScope())
+            CopyEffects.RegisterCopy(game.Services.Effects, second, forest);
+
+        ((Permanent)game.Enter(game.Alice, Fen)).IsTapped.Should().BeFalse();
+    }
+
     /// <summary>The plan's bound: 100 lands enter together beside 100 lands that are not basic, each by one count of
     /// its controller's board, with no prompt, stack object or tap event.</summary>
     [Theory]
