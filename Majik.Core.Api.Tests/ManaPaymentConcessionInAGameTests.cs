@@ -4,8 +4,11 @@ using Majik.Core.Api.Commands;
 using Majik.Core.Api.Dtos;
 using Majik.Core.Api.Tests.DeckCardBehaviour;
 using Majik.Core.Cards;
+using Majik.Core.Abilities;
 using Majik.Core.Effects;
 using Majik.Core.Events;
+using Majik.Core.Game;
+using Majik.Core.Services;
 using Majik.Core.ValueObjects;
 using Majik.Core.Zones;
 using Majik.TestSupport;
@@ -135,6 +138,41 @@ public sealed class ManaPaymentConcessionInAGameTests
         await AssertLeftAsync(table, departure!, 3);
         produced.Should().BeEmpty();
         facade.LiveStack.Count.Should().Be(0);
+    }
+
+    // CR 800.4a — the activation reports that no mana was made instead of failing, and a player who has
+    // left is asked nothing further.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task AnActivationWhosePlayerLeavesAtAQuestion_MakesNothing_AndAsksNothingMore(bool damage)
+    {
+        using var game = new TestGame(carol: new());
+        var land = (Permanent)game.Place(game.Alice, Caves);
+        var bus = game.Services.Replacements;
+        if (damage)
+        {
+            game.Place(game.Bob, "Furnace of Rath");
+            bus.Register(new PreventNextNDamageToAnyTargetShield(1));
+        }
+        bus.Register(new ReplaceColoredMana(game.Alice, ManaColor.Blue));
+        bus.Register(new ReplaceColoredMana(game.Alice, ManaColor.Red));
+        var questions = 0;
+        using var scope = game.Game.EnterScope();
+        bus.OrderChooser = (player, _) =>
+        {
+            questions++;
+            game.Game.Leave(player, LeaveReason.Conceded);
+            return 0;
+        };
+        var white = land.Abilities.OfType<ManaAbility>().Single(a => a.ManaGenerated == ManaCost.Parse("W"));
+
+        var made = await new ManaAbilityActivator(game.Services.EventBus)
+            .ActivateManaAbilityAsync(white, game.Alice, game.Context(game.Alice));
+
+        made.Should().BeNull();
+        questions.Should().Be(1);
+        game.Alice.ManaPool.IsEmpty.Should().BeTrue();
     }
 
     // CR 605.3a, 601.2h — the choice of what to sacrifice for the mana.

@@ -38,7 +38,7 @@ public class ManaAbilityActivator
         return made.Mana;
     }
 
-    /// <returns>The mana made; null when <paramref name="player"/> left the game during the activation
+    /// <returns>The mana made; null when <paramref name="player"/> left the game before it was added
     /// (<see cref="ProduceAsync"/>).</returns>
     internal async ValueTask<ManaCost?> ActivateManaAbilityAsync(IManaAbility ability, Player player,
         GameContext? view = null, CancellationToken ct = default)
@@ -87,9 +87,11 @@ public class ManaAbilityActivator
     /// ordinary triggers such as Manabarbs key on it.</para>
     /// <para>CR 104.3a, 605.3b, 800.4a — the activation can ask questions (the order of the replacements
     /// of its cost, its damage or its mana; a triggered mana ability's choice), and a player may concede
-    /// at any of them. Once <paramref name="player"/> has left the game the activation is over: nothing
-    /// more is added for them and the result is null, so the payment or the action it was part of is
-    /// interrupted as any other of a departed player is (CR 732.1).</para>
+    /// at any of them. Once <paramref name="player"/> has left the game nothing more is added for them.
+    /// When they left before their mana was added, the result is null, so the payment or the action it
+    /// was part of is interrupted as any other of a departed player is (CR 732.1). A triggered mana
+    /// ability's choice comes after that; <see cref="TriggeredMana"/> skips a departed recipient and the
+    /// payment sees the departure.</para>
     /// </summary>
     internal static async ValueTask<ManaCost?> ProduceAsync(IManaAbility ability, Player player, IEventBus? eventBus,
         IReadOnlyList<ManaSelection>? selections = null, GameContext? view = null, CancellationToken ct = default,
@@ -106,7 +108,7 @@ public class ManaAbilityActivator
         }
         if (Deposit(ability, player, eventBus, null, choices, source, snow, produced) is not { } made) return null;
         await TriggeredMana.ResolveAsync(made.Firings, choices, view, ct, player, retain).ConfigureAwait(false);
-        return player.HasLost ? null : made.Mana;
+        return made.Mana;
     }
 
     private static (ManaCost Mana, IReadOnlyList<ManaFiring> Firings)? ProduceBase(
