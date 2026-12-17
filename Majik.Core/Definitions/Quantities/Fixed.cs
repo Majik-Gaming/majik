@@ -9,6 +9,8 @@ public abstract partial record QuantityDef
     {
         internal override int Evaluate(EffectContext context) => Value;
 
+        internal override int? Printed => Value;
+
         internal override string? SourceIn(DefinitionSourceWriter writer) =>
             $"new QuantityDef.Fixed({DefinitionLiterals.Number(Value)})";
     }

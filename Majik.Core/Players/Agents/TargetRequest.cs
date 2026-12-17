@@ -79,6 +79,12 @@ public sealed record TargetRequest(
     /// </summary>
     public Majik.Core.Targeting.Selector? Filter { get; init; }
 
+    /// <summary>#6388 — everything the ability that asks does, as data, so an agent can tell whether this target
+    /// is helped or harmed (CR 603.3d, 602.2b): the instruction's slot is <see cref="RequirementIndex"/>. Null for a
+    /// spell's request (read from <see cref="Game.SpellDefinition.Effect"/>) and for an ability that is code.
+    /// The rules never read it.</summary>
+    public Majik.Core.Definitions.EffectDef? Effect { get; init; }
+
     /// <summary>The source is not a candidate although the phrase does not say
     /// "another" ("up to one other target creature",
     /// <see cref="Majik.Core.Targeting.TargetSpec.Another"/>; CR 115.1).</summary>
@@ -178,6 +184,11 @@ public sealed record TargetRequest(
             BringsItsPool = bringsItsPool,
         };
     }
+
+    /// <summary>The request of a defined ability for <paramref name="spec"/>: what <paramref name="effect"/> is
+    /// for, and the instructions themselves (<see cref="Effect"/>).</summary>
+    internal static TargetRequest For(Majik.Core.Targeting.TargetSpec spec, Majik.Core.Definitions.EffectDef effect) =>
+        For(spec, effect.Intent) with { Effect = effect };
 
     /// <summary>True when <see cref="LegalCandidates"/> is the engine's legal
     /// pool synthesized from the description (the card shipped no pool of its

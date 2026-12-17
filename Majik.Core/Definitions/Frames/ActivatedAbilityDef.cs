@@ -79,7 +79,7 @@ public sealed record ActivatedAbilityDef : FrameDef
             controller: owner,
             costs: Costs.Select(part => part.Bind(cost)).ToList(),
             effects: [new BoundEffect(effect, card, description)],
-            targetRequests: Targets.Select(spec => TargetRequest.For(spec, effect.Intent)).ToList(),
+            targetRequests: Targets.Select(spec => TargetRequest.For(spec, effect)).ToList(),
             canActivateCheckCtx: Timing.Gate,
             sorcerySpeed: Timing.SorcerySpeed,
             rebindSafe: true)
