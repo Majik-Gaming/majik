@@ -1,9 +1,11 @@
+using System.Text.Json;
 using FluentAssertions;
 using Majik.Core.Api.Commands;
 using Majik.Core.Api.Dtos;
 using Majik.Core.Api.Tests.DeckCardBehaviour;
 using Majik.Core.Cards;
 using Majik.Core.Effects;
+using Majik.Core.Events;
 using Majik.Core.ValueObjects;
 using Majik.Core.Zones;
 using Majik.TestSupport;
@@ -52,6 +54,87 @@ public sealed class ManaPaymentConcessionInAGameTests
             land.Zone.Should().Be(ZoneType.Battlefield);
             land.Controller.Should().BeSameAs(table.Bob);
         }
+    }
+
+    // The departure is taken up inside the payment; a saved game has to take it up there again.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ASaveMadeAfterwards_ReplaysTheConcessionAtTheDamageChoice(bool casting)
+    {
+        static LiveTable Position()
+        {
+            var position = Table(3, new Seat(Hand: ["Savannah Lions"]), new Seat(Battlefield: [Caves, "Furnace of Rath"]));
+            position.Facade.Game.Services.Effects.Register(ControlEffects.Gain(
+                (Permanent)position.In(position.Bob, ZoneType.Battlefield, Caves), position.Alice));
+            position.Facade.Replacements.Register(new PreventNextNDamageToAnyTargetShield(1));
+            position.KeepOpeningHands = true;
+            return position;
+        }
+
+        var table = Position();
+        using var facade = table.Facade;
+        var land = table.In(table.Alice, ZoneType.Battlefield, Caves); // under her control already
+        var lions = table.In(table.Alice, ZoneType.Hand, "Savannah Lions");
+        table.ManaAnswer = _ => new ChooseManaCommand([land.InstanceId]);
+        GameSnapshot? saved = null;
+
+        var departure = await ConcedeAtAsync(table,
+            prompt => prompt.ModeOptions?.Count == 2,
+            () => casting ? LiveTable.Cast(lions) : new ActivateManaAbilityCommand(land.InstanceId, "W"),
+            observe: prompt =>
+            {
+                if (prompt.PlayerId != table.Alice.Id && table.Alice.HasLost) saved ??= facade.SaveSnapshot();
+            });
+
+        await departure.WaitAsync(HangGuard.Bound);
+        saved.Should().NotBeNull();
+        var snapshot = JsonSerializer.Deserialize<GameSnapshot>(JsonSerializer.Serialize(saved))!;
+        using var replay = await GameFacade.FromSnapshot(snapshot, () => Position().Facade).WaitAsync(HangGuard.Bound);
+        replay.Game.Departures.Select(left => (left.Player.Name, left.Reason))
+            .Should().Equal(facade.Game.Departures.Select(left => (left.Player.Name, left.Reason)));
+        replay.Game.Players[0].ManaPool.IsEmpty.Should().BeTrue();
+        replay.LiveStack.Count.Should().Be(0);
+    }
+
+    // CR 104.3a — "immediately" also when the question in front of the activation is another player's:
+    // the payer has left before any mana would be added to them.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ConcedingWhileAnotherPlayerOrdersTheRedirectedDamage_AddsNoMana(bool casting)
+    {
+        var table = Table(3, new Seat(Hand: ["Savannah Lions"], Battlefield: [Caves]), new Seat());
+        using var facade = table.Facade;
+        var land = (Permanent)table.In(table.Alice, ZoneType.Battlefield, Caves);
+        var lions = (Card)table.In(table.Alice, ZoneType.Hand, "Savannah Lions");
+        facade.Replacements.Register(new LambdaReplacement<DamageIntent>(
+            (intent, _) => ReferenceEquals(intent.TargetPlayer, table.Alice),
+            (intent, _) => intent with { TargetPlayer = table.Bob }));
+        // One more and twice as much: the order matters, so Bob is asked (CR 616.1).
+        foreach (var change in new Func<int, int>[] { amount => amount + 1, amount => amount * 2 })
+            facade.Replacements.Register(new LambdaReplacement<DamageIntent>(
+                (intent, _) => ReferenceEquals(intent.TargetPlayer, table.Bob),
+                (intent, _) => intent with { Amount = change(intent.Amount) }));
+        var produced = new List<ManaAbilityActivatedEvent>();
+        facade.EventBus.Subscribe<ManaAbilityActivatedEvent>(produced.Add);
+        table.ManaAnswer = _ => new ChooseManaCommand([land.InstanceId]);
+        Task? departure = null;
+        table.Observe = prompt =>
+        {
+            if (prompt.PlayerId == table.Bob.Id && prompt.ModeOptions?.Count == 2)
+                departure ??= facade.ConcedeAsync(table.Alice.Id);
+        };
+        table.CancelPrompt = prompt => departure is not null && prompt.PlayerId == table.Alice.Id;
+
+        await table.RunAsync(table.InMain(() => casting
+            ? LiveTable.Cast(lions) : new ActivateManaAbilityCommand(land.InstanceId, "W")));
+
+        table.Problems.Should().BeEmpty();
+        departure.Should().NotBeNull("the question was asked: {0}", Asked(table));
+        await AssertLeftAsync(table, departure!, 3);
+        produced.Should().BeEmpty();
+        facade.LiveStack.Count.Should().Be(0);
     }
 
     // CR 605.3a, 601.2h — the choice of what to sacrifice for the mana.
@@ -248,11 +331,13 @@ public sealed class ManaPaymentConcessionInAGameTests
     private static LiveTable Table(int seats, Seat alice, Seat bob) =>
         seats == 2 ? LiveTable.Create(alice, bob) : LiveTable.Create(alice, bob, new Seat());
 
-    private static async Task<Task> ConcedeAtAsync(LiveTable table, Func<PromptDto, bool> asked, Func<GameCommand> act)
+    private static async Task<Task> ConcedeAtAsync(LiveTable table, Func<PromptDto, bool> asked, Func<GameCommand> act,
+        Action<PromptDto>? observe = null)
     {
         Task? departure = null;
         table.Observe = prompt =>
         {
+            observe?.Invoke(prompt);
             if (prompt.PlayerId == table.Alice.Id && asked(prompt))
                 departure ??= table.Facade.ConcedeAsync(table.Alice.Id);
         };
