@@ -7,7 +7,9 @@ using Majik.Core.CardText;
 using Majik.Core.Cards;
 using Majik.Core.Definitions;
 using Majik.Core.Effects;
+using Majik.Core.Game;
 using Majik.Core.Layers;
+using Majik.Core.Players.Agents;
 
 namespace Majik.Core.Api.Tests.DoneRecords;
 
@@ -28,7 +30,8 @@ internal static class ConstructedLines
 
     internal static IReadOnlyList<string> Check(CardEntity row, Card card, CardRecord record,
         IReadOnlyList<ActivatedAbility>? retained = null, CardEntity? canonical = null,
-        Action<PrintedLine, CardRecordLine, int, ReplayLine>? compared = null, ICollection<IAbility>? consumed = null)
+        Action<PrintedLine, CardRecordLine, int, ReplayLine>? compared = null, ICollection<IAbility>? consumed = null,
+        Func<SpellDefinition?>? resolveSpell = null)
     {
         var problems = new List<string>();
         var lines = PrintedLines.Of(row);
@@ -43,6 +46,7 @@ internal static class ConstructedLines
 
         Dictionary<ActivationSlot, Queue<ActivatedAbility>>? installed = null;
         Dictionary<(WholeLineFamily Family, string Text, LineSection Section, string Citation), ClaimProjection>? projections = null;
+        var checkedSpell = false;
         var paragraphs = new int[row.Faces.Count + 1];
         for (var position = 0; position < lines.Count; position++)
         {
@@ -77,6 +81,16 @@ internal static class ConstructedLines
                     }
                     if (!projection.Exact) continue;
                     matched = true;
+                    if (resolveSpell is not null && family is TargetedDamageFamily)
+                    {
+                        if (checkedSpell)
+                            Report(line, citation, "another occurrence already uses the single installed spell instruction");
+                        else if (projection.Spell is not { } spell)
+                            Report(line, citation, "the targeted damage reading does not round trip to a spell");
+                        else if (SpellDifference(spell, resolveSpell()) is { } difference)
+                            Report(line, citation, difference);
+                        checkedSpell = true;
+                    }
                     if (projection.Activations is not { } activations)
                     {
                         Report(line, citation, "the activation reading does not round trip");
@@ -113,15 +127,26 @@ internal static class ConstructedLines
     private static ClaimProjection ReadClaim(WholeLineFamily family, CardEntity row, PrintedLine line, string text, string citation)
     {
         if (family.Read(row, text) is not { } reading || family.Cite(reading) != citation) return default;
-        var (abilities, _) = DefinitionGenerator.DefineReading(row, line, family, reading);
-        if (abilities.Count == 0) return new(true, []);
+        var (abilities, spell) = DefinitionGenerator.DefineReading(row, line, family, reading);
+        if (abilities.Count == 0)
+            return new(true, [], spell is not null && family is TargetedDamageFamily
+                && family.Uncite(citation, row) == reading && family.TryRender(reading) == text ? spell : null);
         var activations = abilities.Select(ActivationOf).OfType<ActivatedAbilityDef>().ToArray();
         return activations.Length == 0 || family.Uncite(citation, row) == reading && family.TryRender(reading) == text
             ? new(true, activations)
             : new(true, null);
     }
 
-    private readonly record struct ClaimProjection(bool Exact, ActivatedAbilityDef[]? Activations);
+    private readonly record struct ClaimProjection(bool Exact, ActivatedAbilityDef[]? Activations, SpellDef? Spell = null);
+
+    internal static string? SpellDifference(SpellDef expected, SpellDefinition? installed)
+    {
+        if (installed is null) return "no installed spell definition";
+        if (installed.Effect != expected.Effect) return $"installed spell effect differs from {expected.Effect}";
+        if (installed.HasVariableX || installed.Modes.Count != 0) return "a fixed spell has modes or variable X";
+        return installed.TargetRequests.SequenceEqual(expected.Targets.Select(spec => TargetRequest.For(spec, expected.Effect.Intent)))
+            ? null : "installed spell target requests differ from the printed instruction";
+    }
 
     internal static int FaceOf(CardEntity row, string? face)
     {

@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Text.RegularExpressions;
 using Majik.Core.Abilities;
 using Majik.Core.CardData;
+using Majik.Core.CardData.Parsing;
 using Majik.Core.CardText;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
@@ -207,6 +208,11 @@ internal static class ConstructedTriggers
                             Report($"no typed Backup trigger for value {value}");
                     }
                     else if (ConstructedKeywordMarkers.IsPlain(name)) Marker(name, value);
+                    else if (name == "Morph")
+                    {
+                        Marker(name, value);
+                        FaceDownCast();
+                    }
                     else if (name == "Equip")
                     {
                         Marker(name, value);
@@ -216,6 +222,20 @@ internal static class ConstructedTriggers
                     else if (LaterKeywords.ContainsKey(name)) Count(found.NotCompared, $"Keyword, {name} ({LaterKeywords[name]})");
                     else Report($"the keyword {name} has no comparison. Add its installation check in " +
                         $"Majik.Core.Api.Tests/DoneRecords/ConstructedTriggers.cs, {nameof(Check)} → {nameof(Keywords)}()");
+                }
+            }
+
+            // CR 702.37a: the price is on the static ability, not on the marker.
+            void FaceDownCast()
+            {
+                var printed = PrintedKeywordLines.Parse(line.Text).Select(FaceDownCastDef.Read).FirstOrDefault(d => d is not null);
+                var live = abilities.OfType<FaceDownCastAbility>().FirstOrDefault(a => !consumed.Contains(a)
+                    && ReferenceEquals(a.Source, card) && ReferenceEquals(a.Controller, card.Owner) && a.Definition == printed);
+                if (live is null) Report($"no installed face-down cast ability for {printed?.TurnUpCost.Cost ?? "a price with no frame"}");
+                else
+                {
+                    consumed.Add(live);
+                    Count(found.Compared, "face-down cast");
                 }
             }
 

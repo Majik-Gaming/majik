@@ -1,4 +1,3 @@
-using System.Globalization;
 using FluentAssertions;
 using Majik.Core.Api.Tests.NodePilot;
 using Majik.Core.CardData;
@@ -33,10 +32,23 @@ internal static class TargetedDamageSpellGame
     internal static readonly (string Name, int Toughness)[] Victims = [("Wall of Stone", 8), ("Grizzly Bears", 2)];
 
     internal static int AmountOf(string name) =>
-        int.Parse(Family.LinesOf(name).Should().ContainSingle($"{name} prints the line once").Which.Parameters.Split(';')[1],
-            CultureInfo.InvariantCulture);
+        TargetedDamageProof.AmountOf(ReadingOf(name));
 
-    private static string Mana(CardEntity row) => SpellLines.Mana(row.ManaCost);
+    private static LineReading ReadingOf(string name) =>
+        Family.LinesOf(name).Should().ContainSingle($"{name} prints the line once").Which.Reading;
+
+    internal static string Mana(CardEntity row) =>
+        SpellLines.Mana(row.ManaCost?.Replace("{R/W}", "{W}", StringComparison.Ordinal));
+
+    internal static Permanent PutInCombat(TestGame game, Permanent victim, bool blocker, Player otherSeat)
+    {
+        var other = (Permanent)game.Place(otherSeat, blocker ? "Grizzly Bears" : "Wall of Stone");
+        var attacker = blocker ? other : victim;
+        var defender = blocker ? victim : other;
+        LiveAttack.Declare(attacker.Controller!, defender.Controller!, attacker);
+        LiveAttack.Block(defender, attacker);
+        return other;
+    }
 
     /// <summary>Who casts the spell and who copies it under a variant: the copier is only a seat of <see cref="Variant.Copy"/>.</summary>
     private static (Player Caster, Player? Copier) Roles(Table table) =>
@@ -53,6 +65,7 @@ internal static class TargetedDamageSpellGame
     {
         var row = EmbeddedCardRepository.Shared.GetByName(name)!;
         var amount = AmountOf(name);
+        var combat = TargetedDamageProof.IsCombat(ReadingOf(name));
         var sorcery = LineText.IsA(row, "Sorcery");
 
         using var game = Table.New(variant, ScenarioKit.Library);
@@ -65,6 +78,8 @@ internal static class TargetedDamageSpellGame
 
         var victim = (Permanent)game.Place(victimSeat, victimName);
         var bystanders = seats.Select(p => (Permanent)game.Place(p, "Wall of Stone")).ToList();
+        var combatOther = combat ? PutInCombat(game, victim, blocker: toughness > 2,
+            seats.First(p => p != victimSeat && (variant != Variant.ThreeSeats || p != caster))) : null;
         var hits = game.Record<DamageDealtEvent>();
         var before = Snapshot.Of(game);
         var victimRef = victim.Ref;
@@ -100,8 +115,10 @@ internal static class TargetedDamageSpellGame
             source = spell.Ref;
             hits.Should().BeEmpty("damage is dealt as the spell resolves, not as it is cast (CR 608.2)");
             var request = game.Script(caster).TargetRequestsSeen.Should().ContainSingle().Subject;
-            (request.Description, request.MinTargets, request.MaxTargets).Should().Be(("target creature", 1, 1));
-            request.LegalCandidates.Should().BeEquivalentTo(bystanders.Cast<object>().Prepend(victim).ToList(),
+            (request.Description, request.MinTargets, request.MaxTargets).Should().Be(
+                (combat ? "target attacking or blocking creature" : "target creature", 1, 1));
+            var candidates = combatOther is null ? bystanders.Prepend(victim) : new[] { victim, combatOther };
+            request.LegalCandidates.Should().BeEquivalentTo(candidates,
                 "a creature of any seat and no player (CR 115.1a, 115.4)");
             await game.ResolveAsync();
         }
@@ -123,6 +140,7 @@ internal static class TargetedDamageSpellGame
         }
 
         bystanders.Should().OnlyContain(b => b.Zone == ZoneType.Battlefield && b.MarkedDamage == 0, "only the chosen creature was damaged");
+        if (combatOther is not null) combatOther.MarkedDamage.Should().Be(0);
         var history = game.Services.TurnState;
         if (source is { } sourceRef) history.WasDealtDamageBy(victimRef, sourceRef, combat: false).Should().BeTrue();
         game.Players.Should().OnlyContain(p => p.LifeTotal == 20 && !p.HasLost);
@@ -145,10 +163,12 @@ internal static class TargetedDamageSpellGame
         _ = variant;
         var row = EmbeddedCardRepository.Shared.GetByName(name)!;
         var amount = AmountOf(name);
+        var combat = TargetedDamageProof.IsCombat(ReadingOf(name));
         using var game = Table.New(Variant.Plain, ScenarioKit.Library);
         var (you, foe) = (game.Alice, game.Bob);
         game.SetTurn(you);
         var wall = (Permanent)game.Place(foe, "Wall of Stone");
+        var attacker = combat ? PutInCombat(game, wall, blocker: true, you) : null;
         var hits = game.Record<DamageDealtEvent>();
 
         var spell = game.Place(you, name, ZoneType.Hand);
@@ -165,6 +185,7 @@ internal static class TargetedDamageSpellGame
         spell.Zone.Should().Be(ZoneType.Graveyard, "a spell with no legal target is removed from the stack");
 
         using (game.Game.EnterScope()) game.Services.Zones.MoveCard(spell, ZoneType.Graveyard, ZoneType.Hand, you);
+        if (attacker is not null) LiveAttack.Block(wall, attacker);
         game.AddMana(you, Mana(row));
         (await game.CastAsync(you, spell, wall)).Should().BeTrue("the card in its new zone is a new object, cast as a new spell");
         await game.ResolveAsync();

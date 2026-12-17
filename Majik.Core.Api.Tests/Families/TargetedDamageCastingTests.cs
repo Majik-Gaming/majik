@@ -5,6 +5,7 @@ using Majik.Core.Api.Tests.DeckCardBehaviour;
 using Majik.Core.Cards;
 using Majik.Core.Decisions;
 using Majik.Core.Domain.DomainEvents;
+using Majik.Core.StateMachine;
 using Majik.Core.Zones;
 using Majik.TestSupport;
 using Xunit;
@@ -105,30 +106,37 @@ public sealed class TargetedDamageCastingTests
 
     /// <summary>CR 601.2, 732.1: backing out at the target choice puts the card back in hand, spends no mana and deals no damage;
     /// the creature is untouched and the spell can be cast again afterwards.</summary>
-    [Fact]
-    public async Task BackingOutAtTheTargetChoice_RestoresTheHand_AndTheSpellCanBeCastAgain()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task BackingOutAtTheTargetChoice_RestoresTheHand_AndTheSpellCanBeCastAgain(bool combat)
     {
+        var name = combat ? "Righteous Blow" : "Bathe in Dragonfire";
+        var lands = combat ? 1 : 3;
         var t = LiveTable.Create(
-            new Seat(Hand: ["Bathe in Dragonfire"], Battlefield: Mountains(3)),
+            new Seat(Hand: [name], Battlefield: combat ? ["Plains", "Grizzly Bears"] : Mountains(lands)),
             new Seat(Battlefield: ["Wall of Stone"]));
         using var facade = t.Facade;
-        var spell = t.In(t.Alice, ZoneType.Hand, "Bathe in Dragonfire");
-        var wall = t.In(t.Bob, ZoneType.Battlefield, "Wall of Stone");
+        var spell = t.In(t.Alice, ZoneType.Hand, name);
+        var target = combat ? t.In(t.Alice, ZoneType.Battlefield, "Grizzly Bears") : t.In(t.Bob, ZoneType.Battlefield, "Wall of Stone");
+        if (combat) t.Attack.Add(target.InstanceId);
         var hits = new List<DamageDealtEvent>();
         facade.EventBus.Subscribe<DamageDealtEvent>(hits.Add);
-        t.PreferTargets.Add(wall.InstanceId);
+        t.PreferTargets.Add(target.InstanceId);
         var cancelled = 0;
         t.CancelAt = p => Has(p, nameof(ChooseTargetsCommand)) && cancelled++ == 0;
 
-        await t.RunAsync(t.InMain(() => LiveTable.Cast(spell), () => LiveTable.Cast(spell)));
+        await t.RunAsync(combat
+            ? t.InStep(StepStateType.DeclareAttackers, () => LiveTable.Cast(spell), () => LiveTable.Cast(spell))
+            : t.InMain(() => LiveTable.Cast(spell), () => LiveTable.Cast(spell)));
 
         t.Problems.Should().BeEmpty();
         t.Prompts.Should().Contain(p => Has(p, nameof(ChooseTargetsCommand)) && Has(p, nameof(CancelCastCommand)));
         cancelled.Should().BeGreaterThan(0, "the first target prompt was backed out of");
         var hit = hits.Should().ContainSingle("only the second cast resolved").Subject;
-        (hit.SourceCard, hit.TargetCard, hit.Amount).Should().Be((spell, wall, 4));
+        (hit.SourceCard, hit.TargetCard, hit.Amount).Should().Be((spell, target, combat ? 2 : 4));
         spell.Zone.Should().Be(ZoneType.Graveyard);
-        t.Alice.Zones.Battlefield.GetCards().Cast<Permanent>().Count(land => land.IsTapped).Should().Be(3,
-            "the first attempt's payment was rolled back, so the second paid the three once");
+        t.Alice.Zones.Battlefield.GetCards().Cast<Permanent>().Count(permanent => permanent.IsTapped).Should().Be(lands,
+            "only the second attempt paid for the spell");
     }
 }

@@ -62,6 +62,7 @@ internal static class TargetSpecSource
         ObjectFilter.WithAttached { Attachment: ObjectFilter.HasCardSubtype { Subtype: Cards.Types.CardSubtype.Aura } } =>
             "ObjectFilter.Enchanted",
         ObjectFilter.IsAttackingNow => "ObjectFilter.Attacking",
+        ObjectFilter.Blocking => "new ObjectFilter.Blocking()",
         ObjectFilter.IsTappedNow => "ObjectFilter.Tapped",
         ObjectFilter.PowerCompared { Value: var value, AtLeast: var atLeast } =>
             $"ObjectFilter.PowerAt{(atLeast ? "Least" : "Most")}({DefinitionLiterals.Number(value)})",

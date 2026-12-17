@@ -1,0 +1,4 @@
+card	line	proved by	text
+Arrows of Justice	hash	09d4461b8e683062	
+Arrows of Justice	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R/W} Instant
+Arrows of Justice	1	family:targeted-damage(spell;4;attacking-or-blocking-creature)	Arrows of Justice deals 4 damage to target attacking or blocking creature.
