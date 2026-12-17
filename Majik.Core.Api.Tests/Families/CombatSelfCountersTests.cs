@@ -7,7 +7,6 @@ using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
 using Majik.Core.Combat;
 using Majik.Core.Counters;
-using Majik.Core.Definitions;
 using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Effects;
 using Majik.Core.Events;
@@ -198,14 +197,15 @@ public sealed class CombatSelfCountersTests
         using var game = Table.New(deck: ScenarioKit.Library);
         var attacker = Table.Of(game).Put(Patrol);
         game.Services.Effects.Register(AbilityEffects.Grant(attacker, "Infect"));
-        EffectDef.GrantKeywords.GrantTo(attacker, "Toxic");
+        var toxic = AbilityEffects.Gains(attacker, GrantedAbility.Keyword("Toxic", 2), untilEndOfTurn: false);
+        game.Services.Effects.Register(toxic);
         var placements = game.Record<CounterAddedEvent>();
 
         (await CombatKeywordLinesInAGameTests.Fight(game, game.Alice, [attacker])).Refused.Should().BeEmpty();
 
         game.Bob.LifeTotal.Should().Be(20);
-        game.Bob.PoisonCounters.Should().BeGreaterThan(4);
-        placements.Should().ContainSingle().Which.Should().BeEquivalentTo(new { Target = attacker, Amount = 1 });
+        game.Bob.PoisonCounters.Should().Be(6);
+        placements.Select(e => (e.Target, e.Amount)).Should().Equal((attacker, 1));
     }
 
     /// <summary>CR 614.9, 615.1, 120.4: what was dealt, and to whom, decides. Damage moved to a creature is no hit on a
