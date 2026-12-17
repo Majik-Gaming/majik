@@ -300,14 +300,109 @@ public sealed class GeneratedBasicThresholdLandsInAGameTests
             reader.ReadAsync().AsTask().WaitAsync(HangGuard.Bound);
     }
 
-    /// <summary>The plan's bound: 100 lands each enter by one count of the controller's board, with no prompt, stack
-    /// object or tap event; the second-and-later entries see the basics already there.</summary>
+    /// <summary>CR 613.1d, 613.4 — each land is read as it is now: one that has lost the basic supertype is not a
+    /// basic land, and one that is also a creature still is.</summary>
     [Theory]
-    [InlineData(0, true)]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    public void ALandIsCountedByWhatItIsNow(bool animated, bool tapped)
+    {
+        using var game = new TestGame();
+        game.Place(game.Alice, "Forest");
+        var second = (Permanent)game.Place(game.Alice, "Forest");
+        using (game.Game.EnterScope())
+            game.Services.Effects.Register(animated
+                ? TypeEffects.AddType(second, Majik.Core.Cards.Types.CardType.Creature)
+                : TypeEffects.RemoveSupertype(second, Majik.Core.Cards.Types.CardSupertype.Basic));
+
+        ((Permanent)game.Enter(game.Alice, Fen)).IsTapped.Should().Be(tapped);
+    }
+
+    /// <summary>CR 109.5, 614.12 — under a player who does not own it, that player's basic lands are counted.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void UnderAnotherPlayersControl_ThatPlayersBasicsAreCounted(bool controllerHasThem)
+    {
+        using var game = new TestGame();
+        var holder = controllerHasThem ? game.Alice : game.Bob;
+        game.Place(holder, "Forest");
+        game.Place(holder, "Swamp");
+
+        var card = ControlledNotOwned.Put(game, owner: game.Bob, controller: game.Alice, Fen);
+
+        card.IsTapped.Should().Be(!controllerHasThem);
+    }
+
+    /// <summary>CR 614.12 — lands entering together under different players are each judged for their own
+    /// controller.</summary>
+    [Fact]
+    public void LandsEnteringTogether_AreEachJudgedForTheirOwnController()
+    {
+        using var game = new TestGame();
+        game.Place(game.Alice, "Forest");
+        game.Place(game.Alice, "Swamp");
+        var mine = (Permanent)game.Place(game.Alice, Fen, ZoneType.Hand);
+        var theirs = (Permanent)game.Place(game.Bob, Fen, ZoneType.Hand);
+
+        using (game.Game.EnterScope())
+            game.Services.Zones.MoveCardsTo(
+                [new(mine, ZoneType.Battlefield, game.Alice), new(theirs, ZoneType.Battlefield, game.Bob)]);
+
+        mine.IsTapped.Should().BeFalse();
+        theirs.IsTapped.Should().BeTrue();
+    }
+
+    /// <summary>CR 614.1 — an effect that puts it onto the battlefield tapped: the condition holding does not untap
+    /// it.</summary>
+    [Fact]
+    public void PutOntoTheBattlefieldTapped_ItStaysTapped()
+    {
+        using var game = new TestGame();
+        game.Place(game.Alice, "Forest");
+        game.Place(game.Alice, "Swamp");
+        var card = (Permanent)game.Place(game.Alice, Fen, ZoneType.Hand);
+
+        using (game.Game.EnterScope())
+            game.Services.Zones.MoveCardsTo([new(card, ZoneType.Battlefield, game.Alice, EntersTapped: true)]);
+
+        card.IsTapped.Should().BeTrue();
+    }
+
+    /// <summary>CR 616.1 — with Spelunking ("lands you control enter untapped") beside an effect that taps the land,
+    /// its own or Thalia's, the land's controller chooses the order, and so the result.</summary>
+    [Theory]
+    [InlineData(false, 0)]
+    [InlineData(true, 2)]
+    public async Task AgainstSpelunking_TheControllerChoosesTheOrder(bool thalia, int basics)
+    {
+        var results = new List<bool>();
+        foreach (var order in new[] { 0, 1 })
+        {
+            using var game = new TestGame();
+            if (thalia) await game.EnterAsync(game.Bob, "Thalia, Heretic Cathar");
+            game.Place(game.Alice, "Spelunking");
+            for (var i = 0; i < basics; i++) game.Place(game.Alice, "Forest");
+            var script = game.Script(game.Alice);
+            script.QueueReplacementOrder(order);
+
+            results.Add(((Permanent)await game.EnterAsync(game.Alice, Fen)).IsTapped);
+
+            script.ReplacementOrdersAsked.Should().ContainSingle();
+        }
+
+        results.Should().BeEquivalentTo([false, true]);
+    }
+
+    /// <summary>The plan's bound: 100 lands enter together beside 100 lands that are not basic, each by one count of
+    /// its controller's board, with no prompt, stack object or tap event.</summary>
+    [Theory]
+    [InlineData(1, true)]
     [InlineData(2, false)]
     public void AHundredEntries_AskNothingAndUseNoStack(int basics, bool tapped)
     {
         using var game = new TestGame();
+        for (var i = 0; i < 100; i++) game.Place(game.Alice, "Darksteel Citadel");
         for (var i = 0; i < basics; i++) game.Place(game.Alice, "Forest");
         var lands = Enumerable.Range(0, 100)
             .Select(_ => (Permanent)game.Place(game.Alice, Fen, ZoneType.Hand)).ToArray();
@@ -315,8 +410,7 @@ public sealed class GeneratedBasicThresholdLandsInAGameTests
         var stacked = game.Record<StackObjectAddedEvent>();
 
         using (game.Game.EnterScope())
-            foreach (var land in lands)
-                game.Services.Zones.MoveCard(land, ZoneType.Hand, ZoneType.Battlefield, game.Alice);
+            game.Services.Zones.MoveCardsTo(lands.Select(l => new ZoneMove(l, ZoneType.Battlefield)).ToList());
 
         lands.Should().OnlyContain(l => l.Zone == ZoneType.Battlefield && l.IsTapped == tapped);
         tappedEvents.Should().BeEmpty();
