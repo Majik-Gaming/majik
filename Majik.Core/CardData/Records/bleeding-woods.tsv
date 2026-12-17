@@ -1,0 +1,5 @@
+card	line	proved by	text
+Bleeding Woods	hash	0d82a1f26e401d7f	
+Bleeding Woods	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Land
+Bleeding Woods	1	family:enters-tapped-unless-a-player-life(13)	This land enters tapped unless a player has 13 or less life.
+Bleeding Woods	2	family:tap-for-mana(R or G)	{T}: Add {R} or {G}.

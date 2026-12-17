@@ -1,0 +1,5 @@
+card	line	proved by	text
+Lakeside Shack	hash	d83ed35cd8df3c84	
+Lakeside Shack	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Land
+Lakeside Shack	1	family:enters-tapped-unless-a-player-life(13)	This land enters tapped unless a player has 13 or less life.
+Lakeside Shack	2	family:tap-for-mana(G or U)	{T}: Add {G} or {U}.
