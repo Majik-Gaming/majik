@@ -348,7 +348,7 @@ public sealed class GameDriver
         return new CompositeScope(
             new GameRegistries(_attackRestrictions ?? new Majik.Core.Combat.AttackRestrictionRegistry()).Install(),
             LogicalClockScope.Push(_logicalClock),
-            DeterministicIdScope.Push(idSource));
+            DeterministicIdScope.PushForGame(idSource));
     }
 
     /// <summary>
