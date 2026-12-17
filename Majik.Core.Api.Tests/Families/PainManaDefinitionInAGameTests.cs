@@ -213,13 +213,17 @@ public sealed class PainManaDefinitionInAGameTests
     }
 
     [Theory]
-    [InlineData(0, 0)]
-    [InlineData(1, 1)]
-    public async Task ManaDamage_WaitsForTheAffectedPlayerToOrderPreventionAndDoubling(int choice, int amount)
+    [InlineData(false, 0, 0)]
+    [InlineData(false, 1, 1)]
+    [InlineData(true, 0, 0)]
+    [InlineData(true, 1, 1)]
+    public async Task ManaDamage_WaitsForTheAffectedPlayerToOrderPreventionAndDoubling(bool casting, int choice, int amount)
     {
-        var table = LiveTable.Create(new(Battlefield: [SaltFlats]), new(Battlefield: ["Furnace of Rath"]));
+        var table = LiveTable.Create(new(Battlefield: [SaltFlats], Hand: ["Savannah Lions"]), new(Battlefield: ["Furnace of Rath"]));
         using var facade = table.Facade;
         var land = table.In(table.Alice, ZoneType.Battlefield, SaltFlats);
+        var lions = table.In(table.Alice, ZoneType.Hand, "Savannah Lions");
+        table.ManaAnswer = _ => new ChooseManaCommand([land.InstanceId]);
         var shield = new PreventNextNDamageToAnyTargetShield(1);
         facade.Replacements.Register(shield);
         var hits = new List<DamageDealtEvent>();
@@ -236,11 +240,14 @@ public sealed class PainManaDefinitionInAGameTests
         };
         table.ModeAnswer = choice;
 
-        await table.RunAsync(table.InMain(() => new ActivateManaAbilityCommand(land.InstanceId, "W"), () =>
-        {
-            table.Alice.ManaPool.Counts.Should().Be(ManaCounts.Of(ManaCost.Parse("W")));
-            return null;
-        }));
+        await table.RunAsync(table.InMain(
+            () => casting ? LiveTable.Cast(lions) : new ActivateManaAbilityCommand(land.InstanceId, "W"),
+            () =>
+            {
+                table.Alice.ManaPool.Counts.Should().Be(casting ? default : ManaCounts.Of(ManaCost.Parse("W")));
+                lions.Zone.Should().Be(casting ? ZoneType.Battlefield : ZoneType.Hand);
+                return null;
+            }));
 
         table.Problems.Should().BeEmpty();
         orders.Should().Be(1);
