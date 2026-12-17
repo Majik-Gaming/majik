@@ -140,6 +140,12 @@ public sealed class TriggeredFrameFamilyTests
     }
 
     [Theory]
+    [InlineData("Whenever this creature attacks, put a +1/+1 counter on it.")]
+    [InlineData("Whenever this creature deals combat damage to an opponent, put a +1/+1 counter on it.")]
+    public void NoWriterWritesASelfCounterFrameNoGameProves(string line) =>
+        AbilitySource.Writers.Should().NotContain(writer => writer.Writer.TryWriteAbility(Read(line)!, Creature().Name) != null);
+
+    [Theory]
     // CR 603.4: an intervening "if" is not in this change; the line stays unread, never read as unconditional.
     [InlineData("Whenever this creature attacks, if you control a Mountain, it gets +2/+0 until end of turn.")]
     [InlineData("At the beginning of your upkeep, if you control an artifact, target creature gets +1/+1 until end of turn.")]
