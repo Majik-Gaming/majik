@@ -32,12 +32,15 @@ public class ManaAbilityActivator
     public ManaCost ActivateManaAbility(IManaAbility ability, Player player)
     {
         Validate(ability, player);
-        var (mana, firings) = ProduceBase(ability, player, _eventBus, _triggers);
-        TriggeredMana.ResolveNow(firings);
-        return mana;
+        // Nothing was added to a player who left while the activation asked them something.
+        if (ProduceBase(ability, player, _eventBus, _triggers) is not { } made) return ManaCost.Zero;
+        TriggeredMana.ResolveNow(made.Firings);
+        return made.Mana;
     }
 
-    internal async ValueTask<ManaCost> ActivateManaAbilityAsync(IManaAbility ability, Player player,
+    /// <returns>The mana made; null when <paramref name="player"/> left the game during the activation
+    /// (<see cref="ProduceAsync"/>).</returns>
+    internal async ValueTask<ManaCost?> ActivateManaAbilityAsync(IManaAbility ability, Player player,
         GameContext? view = null, CancellationToken ct = default)
     {
         Validate(ability, player);
@@ -82,8 +85,13 @@ public class ManaAbilityActivator
     /// <para>The event is the only bus-visible signal of a mana ability (it
     /// doesn't use the stack, CR 605.3): "whenever a player taps X for mana"
     /// ordinary triggers such as Manabarbs key on it.</para>
+    /// <para>CR 104.3a, 605.3b, 800.4a — the activation can ask questions (the order of the replacements
+    /// of its cost, its damage or its mana; a triggered mana ability's choice), and a player may concede
+    /// at any of them. Once <paramref name="player"/> has left the game the activation is over: nothing
+    /// more is added for them and the result is null, so the payment or the action it was part of is
+    /// interrupted as any other of a departed player is (CR 732.1).</para>
     /// </summary>
-    internal static async ValueTask<ManaCost> ProduceAsync(IManaAbility ability, Player player, IEventBus? eventBus,
+    internal static async ValueTask<ManaCost?> ProduceAsync(IManaAbility ability, Player player, IEventBus? eventBus,
         IReadOnlyList<ManaSelection>? selections = null, GameContext? view = null, CancellationToken ct = default,
         Action? retain = null, IReadOnlyList<ManaUnit>? activationPayment = null)
     {
@@ -92,13 +100,16 @@ public class ManaAbilityActivator
         var snow = ManaUnit.IsSnowSource(ability);
         var produced = ability.ActivateWithPayment(activationPayment);
         if (player.Game is { } game)
+        {
             await game.Services.Triggers.DrainReturnsAsync(ct: ct).ConfigureAwait(false);
-        var (mana, firings) = Deposit(ability, player, eventBus, null, choices, source, snow, produced);
-        await TriggeredMana.ResolveAsync(firings, choices, view, ct, player, retain).ConfigureAwait(false);
-        return mana;
+            await game.TakeUpConcessionsAsync(DepartureBoundary.Mana, ct).ConfigureAwait(false);
+        }
+        if (Deposit(ability, player, eventBus, null, choices, source, snow, produced) is not { } made) return null;
+        await TriggeredMana.ResolveAsync(made.Firings, choices, view, ct, player, retain).ConfigureAwait(false);
+        return player.HasLost ? null : made.Mana;
     }
 
-    private static (ManaCost Mana, IReadOnlyList<ManaFiring> Firings) ProduceBase(
+    private static (ManaCost Mana, IReadOnlyList<ManaFiring> Firings)? ProduceBase(
         IManaAbility ability, Player player, IEventBus? eventBus, TriggerManager? triggers = null,
         IReadOnlyList<ManaUnit>? activationPayment = null, Queue<ManaSelection>? choices = null)
     {
@@ -109,13 +120,17 @@ public class ManaAbilityActivator
         return Deposit(ability, player, eventBus, triggers, choices, source, snow, ability.ActivateWithPayment(activationPayment));
     }
 
-    private static (ManaCost Mana, IReadOnlyList<ManaFiring> Firings) Deposit(
+    /// <summary>Adds what <paramref name="produced"/> became to the pool; null, with nothing added,
+    /// when <paramref name="player"/> has left the game (CR 800.4a).</summary>
+    private static (ManaCost Mana, IReadOnlyList<ManaFiring> Firings)? Deposit(
         IManaAbility ability, Player player, IEventBus? eventBus, TriggerManager? triggers,
         Queue<ManaSelection>? choices, Cards.ObjectRef source, bool snow, ManaCost produced)
     {
+        if (player.HasLost) return null;
         var mana = Effects.DampingSphereCappedManaAbility.ApplyReplacement(ability, produced);
         var orders = ManaEventGraph.Outcomes(player, ability.Source, mana);
         var order = ManaEventGraph.ChooseOrder(player, orders, choices, source, false);
+        if (player.HasLost) return null;
         mana = ManaEventGraph.Commit(player, ability.Source, orders[order]);
         player.DepositMana(mana, source, ManaDuration.Step, ability.SpendRestriction, ability.Rider, snow);
         var firings = TriggeredMana.ForProduction(ability, player, mana, triggers);

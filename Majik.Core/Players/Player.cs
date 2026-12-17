@@ -898,7 +898,10 @@ public class Player
         Mana.SpendRestriction? restriction = null,
         Mana.ManaRider? rider = null)
     {
+        var left = _hasLost;
         mana = ReplaceMana(mana, source);
+        // CR 104.3a, 800.4a: they conceded when asked to order the replacements of this mana.
+        if (_hasLost && !left) return [];
         var units = DepositMana(mana, source, lasts, restriction, rider);
         if (!mana.IsZero)
             Mana.TriggeredMana.ResolveNow(Mana.TriggeredMana.OnAdded(this, Game?.TryGet(source), mana));
@@ -908,7 +911,9 @@ public class Player
     internal async ValueTask AddManaToPoolAsync(ValueObjects.ManaCost mana, Cards.ObjectRef source,
         Mana.ManaDuration lasts, Abilities.ResolutionContext context)
     {
+        var left = _hasLost;
         mana = ReplaceMana(mana, source);
+        if (_hasLost && !left) return; // conceded at the order question, as above
         DepositMana(mana, source, lasts);
         await Mana.TriggeredMana.ResolveAddedAsync(this, Game?.TryGet(source), mana, view: context.Game, ct: context.Ct)
             .ConfigureAwait(false);

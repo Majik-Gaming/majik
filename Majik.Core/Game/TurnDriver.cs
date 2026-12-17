@@ -1370,8 +1370,7 @@ public sealed class TurnDriver
             try
             {
                 if (!ma.NamesSameObject) return false;
-                await manaActivator.ActivateManaAbilityAsync(ability, actor, ctx, ct).ConfigureAwait(false);
-                return true;
+                return await manaActivator.ActivateManaAbilityAsync(ability, actor, ctx, ct).ConfigureAwait(false) is not null;
             }
             catch (InvalidOperationException)
             {
