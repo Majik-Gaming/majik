@@ -1,0 +1,5 @@
+card	line	proved by	text
+Carnival Hellsteed	hash	1e4e1a0ff5925191	
+Carnival Hellsteed	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{B}{R} Creature — Nightmare Horse 5/4
+Carnival Hellsteed	1	family:combat-keyword(first strike;haste)	First strike, haste
+Carnival Hellsteed	2	family:unleash(this)	Unleash

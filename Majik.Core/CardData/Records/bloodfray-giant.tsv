@@ -1,0 +1,5 @@
+card	line	proved by	text
+Bloodfray Giant	hash	9552291a5e5138e7	
+Bloodfray Giant	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R}{R} Creature — Giant 4/3
+Bloodfray Giant	1	family:combat-keyword(trample)	Trample
+Bloodfray Giant	2	family:unleash(this)	Unleash
