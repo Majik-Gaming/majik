@@ -344,7 +344,8 @@ internal static class DamageSpellFactory
                 {
                     var target = resolver(slots[i]);
                     if (target is null) continue; // illegal at resolution (CR 608.2b)
-                    damage.Add(ToTarget(stack, caster, rc, target, perSlot[i]));
+                    var fallback = (object?)(caster is null ? null : rc.YouOf(caster)) ?? target;
+                    damage.Add(new(target, perSlot[i], SpellSource(stack, fallback)));
                 }
                 await DamageFunnel.DealTogetherAsync(damage, rc, bus, spell: true, replacements: replacements)
                     .ConfigureAwait(false);
@@ -374,7 +375,8 @@ internal static class DamageSpellFactory
                 {
                     var target = resolver(slot);
                     if (target is null) continue; // illegal at resolution (CR 608.2b)
-                    damage.Add(ToTarget(stack, caster, rc, target, n));
+                    var fallback = (object?)(caster is null ? null : rc.YouOf(caster)) ?? target;
+                    damage.Add(new(target, n, SpellSource(stack, fallback)));
                 }
                 await DamageFunnel.DealTogetherAsync(damage, rc, bus, spell: true, replacements: replacements)
                     .ConfigureAwait(false);
@@ -400,12 +402,7 @@ internal static class DamageSpellFactory
         await DamageFunnel.DealTogetherAsync(damage, context).ConfigureAwait(false);
     }
 
-    // CR 120.1, 609.7 — the damage of one target of a spell, its source named as <see cref="Deal(ReplacementBus?,
-    // Majik.Core.Stack.Stack?, object, object, int, IEventBus?)"/> names it.
-    private static DamageToDeal ToTarget(
-        Majik.Core.Stack.Stack? stack, Player? caster, ResolutionContext context, object target, int amount) =>
-        new(target, amount, SpellSource(stack, (object?)(caster is null ? null : context.YouOf(caster)) ?? target));
-
+    // CR 120.1, 609.7 — the source of a spell's damage: its card, else the source in scope, else the fallback.
     private static object SpellSource(Majik.Core.Stack.Stack? stack, object fallbackSource) =>
         (object?)(stack?.CurrentlyResolving as Majik.Core.Spells.ISpell)?.Card
         ?? DamageSourceScope.SourceOf(DamageSourceScope.Current)
