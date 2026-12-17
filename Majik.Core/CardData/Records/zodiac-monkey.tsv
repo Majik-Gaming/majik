@@ -1,0 +1,4 @@
+card	line	proved by	text
+Zodiac Monkey	hash	ce40ac83f8c668dc	
+Zodiac Monkey	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Creature — Monkey 2/1
+Zodiac Monkey	1	family:landwalk(forestwalk)	Forestwalk

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Heartwood Treefolk	hash	92341d9e546128e8	
+Heartwood Treefolk	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G}{G} Creature — Treefolk 3/4
+Heartwood Treefolk	1	family:landwalk(forestwalk)	Forestwalk

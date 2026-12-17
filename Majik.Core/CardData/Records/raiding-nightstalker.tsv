@@ -1,0 +1,4 @@
+card	line	proved by	text
+Raiding Nightstalker	hash	29052ae551bc25e3	
+Raiding Nightstalker	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Creature — Nightstalker 2/2
+Raiding Nightstalker	1	family:landwalk(swampwalk)	Swampwalk

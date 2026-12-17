@@ -42,13 +42,6 @@ internal sealed class TriggerFindings
 /// </summary>
 internal static class ConstructedTriggers
 {
-    /// <summary>A keyword whose marker is what the rules read: no ability of its own goes beside it.</summary>
-    private static readonly HashSet<string> Markers = new(StringComparer.OrdinalIgnoreCase)
-    {
-        "Flying", "First strike", "Double strike", "Deathtouch", "Haste", "Hexproof", "Indestructible", "Lifelink",
-        "Menace", "Reach", "Trample", "Vigilance", "Defender", "Flash", "Infect", "Wither", "Toxic", "Unleash",
-    };
-
     /// <summary>A keyword that is a triggered ability (CR 702): a marker alone is no credit.</summary>
     private static readonly HashSet<string> Triggering = new(StringComparer.OrdinalIgnoreCase)
     {
@@ -219,7 +212,7 @@ internal static class ConstructedTriggers
                         if (!frames.Any(f => f.Effect is EffectDef.Backup backup && backup.Count == value))
                             Report($"no typed Backup trigger for value {value}");
                     }
-                    else if (Markers.Contains(name)) Marker(name, value);
+                    else if (ConstructedKeywordMarkers.IsPlain(name)) Marker(name, value);
                     else if (name == "Morph")
                     {
                         Marker(name, value);
@@ -254,10 +247,7 @@ internal static class ConstructedTriggers
             void Marker(string name, int? value)
             {
                 claimLine?.Invoke(line.Number);
-                var marker = abilities.OfType<KeywordAbility>().FirstOrDefault(k => !consumed.Contains(k)
-                    && string.Equals(k.Keyword, name, StringComparison.OrdinalIgnoreCase)
-                    && ReferenceEquals(k.Source, card) && ReferenceEquals(k.Controller, card.Owner) && k.Arg == value
-                    && FaceOfAbility(card, k) == side && card.PrintedSectionGate(k) == Gate(line.Section));
+                var marker = ConstructedKeywordMarkers.Find(abilities, consumed, card, side, Gate(line.Section), name, value);
                 if (marker is null) Report($"no installed {name} occurrence{(value is null ? "" : $" for value {value}")}");
                 else
                 {

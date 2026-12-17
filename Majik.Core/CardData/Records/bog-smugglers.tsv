@@ -1,0 +1,4 @@
+card	line	proved by	text
+Bog Smugglers	hash	75c989d7efac5497	
+Bog Smugglers	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B}{B} Creature — Human Mercenary 2/2
+Bog Smugglers	1	family:landwalk(swampwalk)	Swampwalk

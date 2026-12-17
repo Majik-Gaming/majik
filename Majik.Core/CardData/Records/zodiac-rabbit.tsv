@@ -1,0 +1,4 @@
+card	line	proved by	text
+Zodiac Rabbit	hash	ca4abe447acdfffe	
+Zodiac Rabbit	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G} Creature — Rabbit 1/1
+Zodiac Rabbit	1	family:landwalk(forestwalk)	Forestwalk

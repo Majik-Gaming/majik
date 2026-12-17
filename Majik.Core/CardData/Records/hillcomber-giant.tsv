@@ -1,0 +1,4 @@
+card	line	proved by	text
+Hillcomber Giant	hash	3bdb9bca97495f7e	
+Hillcomber Giant	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W}{W} Creature — Giant Scout 3/3
+Hillcomber Giant	1	family:landwalk(mountainwalk)	Mountainwalk

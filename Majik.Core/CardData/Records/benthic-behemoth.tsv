@@ -1,0 +1,4 @@
+card	line	proved by	text
+Benthic Behemoth	hash	6ab9ea20a6da553b	
+Benthic Behemoth	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{U}{U}{U} Creature — Serpent 7/6
+Benthic Behemoth	1	family:landwalk(islandwalk)	Islandwalk

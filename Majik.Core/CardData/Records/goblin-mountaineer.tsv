@@ -1,0 +1,4 @@
+card	line	proved by	text
+Goblin Mountaineer	hash	5bc04d84d83f71b5	
+Goblin Mountaineer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{R} Creature — Goblin Scout 1/1
+Goblin Mountaineer	1	family:landwalk(mountainwalk)	Mountainwalk

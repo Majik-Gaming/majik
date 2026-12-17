@@ -1,0 +1,4 @@
+card	line	proved by	text
+Moor Fiend	hash	4be635fd3ffe16d1	
+Moor Fiend	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B} Creature — Horror 3/3
+Moor Fiend	1	family:landwalk(swampwalk)	Swampwalk

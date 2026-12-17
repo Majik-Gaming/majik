@@ -1,0 +1,4 @@
+card	line	proved by	text
+Somberwald Dryad	hash	65d9ccdbfcd6f814	
+Somberwald Dryad	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Creature — Dryad 2/2
+Somberwald Dryad	1	family:landwalk(forestwalk)	Forestwalk

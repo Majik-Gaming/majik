@@ -1,0 +1,4 @@
+card	line	proved by	text
+Emerald Oryx	hash	d7bf537fd07b3cd3	
+Emerald Oryx	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G} Creature — Antelope 2/3
+Emerald Oryx	1	family:landwalk(forestwalk)	Forestwalk
