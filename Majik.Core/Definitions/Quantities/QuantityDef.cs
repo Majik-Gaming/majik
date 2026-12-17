@@ -21,6 +21,9 @@ public abstract partial record QuantityDef : IDefinitionData
 
     public static QuantityDef Of(int value) => new Fixed(value);
 
+    /// <summary>The number the card prints, "-0" included; null for one only known as the instruction resolves.</summary>
+    internal virtual int? Printed => null;
+
     /// <summary>The number as the instruction resolves.</summary>
     internal abstract int Evaluate(EffectContext context);
 

@@ -79,6 +79,6 @@ public sealed record BecomesClassLevelDef : FrameDef
                 ReferenceEquals(e.Source, ability.Source) && e.ToLevel == Level),
             effects: [new Effect(Text, resolution => Effect.Resolve(new EffectContext(resolution, card)))],
             activeZones: [ZoneType.Battlefield],
-            targetRequests: [.. Targets.Select(spec => TargetRequest.For(spec, Effect.Intent))]));
+            targetRequests: [.. Targets.Select(spec => TargetRequest.For(spec, Effect))]));
     }
 }
