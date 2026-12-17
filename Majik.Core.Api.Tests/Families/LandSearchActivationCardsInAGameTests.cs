@@ -56,6 +56,10 @@ public sealed class LandSearchActivationCardsInAGameTests
         { "Rocky Tar Pit", "", false },
         { "Hobbit Hole", "", true },
         { "Unexplored Territory", "1", true },
+        { "Evolving Wilds", "", true },
+        { "Terramorphic Expanse", "", true },
+        { "Vibrant Cityscape", "", true },
+        { "Promising Vein", "1", true },
     };
 
     private static string[] Finds(string name) => name switch
@@ -201,6 +205,49 @@ public sealed class LandSearchActivationCardsInAGameTests
         elder.Zone.Should().Be(ZoneType.Graveyard);
         bears.Zone.Should().Be(ZoneType.Battlefield);
         game.Alice.Zones.Battlefield.GetCards().Should().ContainSingle().Which.Name.Should().Be("Forest");
+    }
+
+    // CR 701.21a — the sacrifice made as a cost is a sacrifice: what watches for one sees it.
+    [Fact]
+    public async Task SakuraTribeElder_IsSacrificed_NotMerelyMoved()
+    {
+        using var game = new TestGame(alice: new(Deck: ["Forest"]), bob: new(Deck: ["Forest"]));
+        var elder = (Permanent)game.Place(game.Alice, "Sakura-Tribe Elder");
+        var sacrificed = game.Record<PermanentSacrificedEvent>();
+
+        (await game.ActivateAsync(game.Alice, Search(elder))).Should().BeTrue();
+
+        sacrificed.Should().ContainSingle();
+    }
+
+    [Theory]
+    [InlineData("Promising Vein", 1)]
+    [InlineData("Unexplored Territory", 1)]
+    [InlineData("Vibrant Cityscape", 0)]
+    public void TheLandsOtherLine_IsAsPrinted(string name, int manaAbilities)
+    {
+        using var game = new TestGame();
+        var land = (Permanent)game.Place(game.Alice, name);
+
+        land.Abilities.OfType<IManaAbility>().Should().HaveCount(manaAbilities);
+        land.Abilities.OfType<ActivatedAbility>().Where(a => a is not IManaAbility).Should().ContainSingle();
+    }
+
+    // CR 702.29e — Halflingcycling finds a Halfling card and no land.
+    [Fact]
+    public async Task HobbitHole_HalflingcyclingFindsOnlyAHalfling()
+    {
+        using var game = new TestGame(alice: new(Deck: ["Forest", "Prosperous Innkeeper", "Grizzly Bears"]), bob: new(Deck: ["Forest"]));
+        var hole = (Card)game.Place(game.Alice, "Hobbit Hole", ZoneType.Hand);
+        var cycling = hole.Abilities.OfType<ActivatedAbility>().Single(a => a.ActivatedFrom == ZoneType.Hand);
+        game.Script(game.Alice).QueueLibraryPick(offered => offered.Single());
+        game.AddMana(game.Alice, "4");
+
+        (await game.ActivateAsync(game.Alice, cycling)).Should().BeTrue();
+        await game.ResolveAsync();
+
+        game.Alice.Zones.Hand.GetCards().Select(c => c.Name).Should().Equal("Prosperous Innkeeper");
+        hole.Zone.Should().Be(ZoneType.Graveyard);
     }
 
     private static ActivatedAbility Search(Permanent source) =>

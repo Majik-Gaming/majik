@@ -82,7 +82,8 @@ public sealed partial class LandSearchActivationFamily : WholeLineFamily, IAbili
             || LandQuality.Words(search.Finds) is not { } words) return null;
         var renderer = Grammar.Engine.Start();
         var costs = frame.Costs.Select(cost => renderer.Render(NodeKind.Cost, cost)).ToArray();
-        if (costs.Any(cost => cost.IndexOfAny([',', '+', ';']) >= 0)) return null;
+        // No card prints a search with an X in its cost, so no game proves what paying it would mean.
+        if (costs.Any(cost => cost.IndexOfAny([',', '+', ';']) >= 0 || cost.Contains("{X}", StringComparison.Ordinal))) return null;
         var basic = words.StartsWith(BasicWord, StringComparison.Ordinal);
         var named = words[(basic ? BasicWord.Length : 0)..^" card".Length]
             .Replace(", or ", "|", StringComparison.Ordinal).Replace(" or ", "|", StringComparison.Ordinal)
