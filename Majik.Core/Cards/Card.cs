@@ -645,7 +645,7 @@ public partial class Card : ICard
         var body = asItLeaves?.Body ?? default;
         var names = asItLeaves?.Names ?? (previousZone == ZoneType.Stack || copiable is not null
             ? CardNames.Current(this) : default);
-        var damageKeywords = asItLeaves?.DamageKeywords ?? (previousZone == ZoneType.Stack && value != previousZone
+        var damageKeywords = asItLeaves?.DamageKeywords ?? ((previousZone == ZoneType.Stack && value != previousZone) || copiable is not null
             ? Effects.DamageKeywords.Of(this as Permanent) : default);
         _zone = value;
         // CR 400.7 — an object that changes zones is a new object. This is
