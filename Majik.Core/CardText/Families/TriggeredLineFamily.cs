@@ -1,4 +1,5 @@
 using Majik.Core.CardData;
+using Majik.Core.Counters;
 using Majik.Core.Definitions;
 using Majik.Core.Layers;
 
@@ -28,9 +29,22 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
     internal const string CreaturesHit = "your-creatures-hit";
     internal const string Step = "your-step";
 
-    // The records a game of a claimable card proves. The frame reads every trigger record; a line of one not listed (no
-    // card of the pool is finished by it yet) is claimed by no proof.
-    private static readonly string[] Proved = [Enters, Dies, Attacks, EntersOrAttacks, LandEnters, Step];
+    private static readonly string[] Proved = [Enters, Dies, Attacks, EntersOrAttacks, LandEnters, Step, CombatDamage];
+
+    // The recurring player-hit proof covers fixed +1/+1 counters on the bearer (CR 510.2, 603.2c, 122.1a).
+    // A new combination read by either of these nodes needs its own games before it can be claimed.
+    private static bool IsProved(TriggeredAbilityDef frame) =>
+        frame.When is TriggerDef.CombatDamageSelf || IsSelfCounters(frame)
+            ? frame is
+            {
+                When: TriggerDef.CombatDamageSelf { To: TriggerPlayer.APlayer, PrintedReference: not null },
+                Effect: EffectDef.PutCounters { Who: Affected.ThisObject { PrintedReference: not null } } put,
+                Targets.Count: 0,
+            } && put.Counter == CounterType.PlusOnePlusOne && PutCountersEffectFamily.Number(put.Count, put.Counter.Name) is not null
+            : Proved.Contains(PartitionOf(frame.When));
+
+    private static bool IsSelfCounters(TriggeredAbilityDef frame) =>
+        frame.Effect is EffectDef.PutCounters { Who: Affected.ThisObject };
 
     private const char Comma = ',';
     private const char CitedComma = '^';
@@ -69,13 +83,14 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
         var bare = LineText.Bare(text);
         // A line of a section (a level, a chapter, a mode) is not an ability the card has as printed (CR 716.2a, 700.2).
         if (PrintedLines.Of(card).Any(l => l.Number > 0 && l.RecordText == text && !LineText.IsUnconditional(l))) return null;
-        if (FrameOf(bare, card) is not { } frame || Render(frame) != bare || Canonical(bare, card) is not var (line, self)) return null;
+        if (FrameOf(bare, card) is not { } frame || !IsProved(frame) || Render(frame) != bare
+            || Canonical(bare, card) is not var (line, self)) return null;
         // Older families keep their lines: this one is asked only about what none of them reads.
         foreach (var family in DefinitionGenerator.Readers)
             if (family.GetType() != typeof(TriggeredLineFamily) && family.Read(card, bare) is not null) return null;
         // The citation must stand for the same line on its own: a word only this card's row gives a meaning is not read.
         var reading = new LineReading(Name, $"{PartitionOf(frame.When)};{line.Replace(Comma, CitedComma)}", self);
-        return Proved.Contains(PartitionOf(frame.When)) && Reread(reading) is not null ? reading : null;
+        return Reread(reading) is not null ? reading : null;
     }
 
     protected override string? PrintLine(LineReading reading) => Reread(reading)?.Printed;
@@ -106,7 +121,7 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
 
         var printed = self is null ? line : line.Replace(SelfReference.Mark, self, StringComparison.Ordinal);
         var host = Host(self);
-        return FrameOf(printed, host) is { } frame && Render(frame) == printed
+        return FrameOf(printed, host) is { } frame && IsProved(frame) && Render(frame) == printed
             && PartitionOf(frame.When) == reading.Parameters[..at] && Canonical(printed, host) == (line, self)
                 ? (printed, frame) : null;
     }

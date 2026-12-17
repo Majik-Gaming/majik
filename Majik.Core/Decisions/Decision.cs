@@ -155,6 +155,10 @@ public sealed record DecisionContext(DecisionReason Reason, string Prompt = "")
     internal bool OpponentChooses { get; init; }
 
     internal string? EarlierEntryChoices { get; init; }
+
+    /// <summary>CR 101.4a — the answer is no visible action (nothing is paid or revealed), so a later
+    /// chooser is not told of it while the entrant is hidden: the question would tell what the card is.</summary>
+    internal bool HiddenWithEntrant { get; init; }
     private readonly string? _sourceName;
 
     /// <summary>The name of what asks: <see cref="Source"/>'s unless given.</summary>

@@ -1,6 +1,7 @@
 using Majik.Core.Abilities;
 using Majik.Core.Cards.Types;
 using Majik.Core.Effects;
+using Majik.Core.Game;
 using Majik.Core.Players;
 using Majik.Core.Simulation;
 using Majik.Core.StateMachine;
@@ -185,7 +186,7 @@ public partial class Card : ICard
     // PLAN 08 — per-game deterministic id (portal's `cardId`). Reseeded from
     // the ambient DeterministicIdSource when a game scope is installed; falls
     // back to Guid.NewGuid() for scope-less direct construction (unit tests).
-    public Guid InstanceId { get; private set; } = Majik.Core.Game.DeterministicIdScope.NewId();
+    public Guid InstanceId { get; private set; }
     /// <summary>The card's name. While the card is a spell cast as one of
     /// its faces (a split card's half, a fused split card, an adventure), the
     /// face's name (CR 709.3a, 715.3b); a transforming card has the name of
@@ -2689,6 +2690,7 @@ public partial class Card : ICard
 
     public Card(string name, string manaCost = "", IEnumerable<CardType>? cardTypes = null, IEnumerable<CardSupertype>? supertypes = null, IEnumerable<CardSubtype>? subtypes = null)
     {
+        InstanceId = DeterministicIdScope.NewCardId();
         if (string.IsNullOrWhiteSpace(name))
         {
             throw new ArgumentException("Card name cannot be null or empty", nameof(name));
@@ -2730,8 +2732,8 @@ public partial class Card : ICard
     /// </summary>
     protected Card(Card src)
     {
-        // Overwrite the InstanceId that the field initialiser just minted so
-        // the clone carries the SAME stable identity as the original.
+        // Preserve the ID sequence of copies as well as the original object's identity.
+        _ = DeterministicIdScope.NewId();
         InstanceId = src.InstanceId;
         _nextTriggerSlot = src._nextTriggerSlot;
 

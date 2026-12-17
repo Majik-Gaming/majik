@@ -1,4 +1,5 @@
 using Majik.Core.Effects;
+using Majik.Core.Abilities;
 using Majik.Core.Api.Tests.Catalog;
 using System.Text.RegularExpressions;
 using FluentAssertions;
@@ -24,9 +25,9 @@ namespace Majik.Core.Api.Tests.Families;
 /// majik.project#124 — the family of printed lines that are wholly a list of
 /// the evergreen combat keywords (flying, reach, vigilance, haste, lifelink,
 /// trample, deathtouch, first strike, double strike, menace, defender; CR 702)
-/// on a creature card. Every card with a definition that prints such a line
-/// is played in a real game once for each keyword of the line, and the
-/// keyword is seen to act on that card: what it can block and be blocked by,
+/// on a creature card or a crewable Vehicle. Every card with a definition that
+/// prints such a line is played in a real game once for each keyword of the
+/// line, and the keyword is seen to act on that card: what it can block and be blocked by,
 /// whether attacking taps it, when it attacks, when and where its combat
 /// damage lands. The mechanism of each keyword is proved once by its
 /// <c>[ProvesKeywordMechanism]</c> test (<c>KeywordEnforcement.Combat</c>);
@@ -35,8 +36,11 @@ namespace Majik.Core.Api.Tests.Families;
 /// <para>The reader takes whole lines only (reminder text is not rules text,
 /// CR 207.2): "Flying, vigilance" is the family's, "Flying, protection from
 /// black" and "Flying; this creature can block only creatures with flying."
-/// are not. A keyword on a card that is not a creature (a Vehicle) is not
-/// read: these games attack and block with the card as it is.</para>
+/// are not.</para>
+/// <para>A Vehicle is crewed first, by its own crew ability (CR 301.7a,
+/// 702.122a; <see cref="CrewLinesInAGameTests"/> proves that line): nothing
+/// else in these games makes it a creature. A keyword on any other card that
+/// is not a creature is not read.</para>
 /// </summary>
 [Trait("Category", "DeckCardBehaviour")]
 [Trait("Category", "Guard")]
@@ -71,6 +75,7 @@ public sealed class CombatKeywordLinesInAGameTests
         ["Nef-Crop Entangler"] = "#4964 another line of the card asks a yes/no (its exert, on the attack)",
         ["Primeval Titan"] = "#4964 another line of the card asks a yes/no",
         ["Reveillark"] = "#4964 another line of the card asks for targets",
+        ["Smuggler's Copter"] = "#4964 another line of the card asks a yes/no (its loot, on attacking and blocking)",
         ["Sun Titan"] = "#4964 another line of the card asks a yes/no",
         ["Tah-Crop Elite"] = "#4964 another line of the card asks a yes/no (its exert, on the attack)",
         ["Wall of Spears"] = "#4964 a defender's first strike shows only when it blocks, and the game attacks with it",
@@ -136,6 +141,7 @@ public sealed class CombatKeywordLinesInAGameTests
             {
                 var placed = Subject(game, Name);
                 AnswerOtherLines(game, placed);
+                Crew(game, placed);
                 return placed;
             }
             var card = Build(game, ZoneType.Battlefield);
@@ -342,7 +348,7 @@ public sealed class CombatKeywordLinesInAGameTests
                 mine.Add(table.TakeNow(stagedBears));
                 g.Script(you).QueueAttackers(new CombatPlan(
                     [new AttackerDeclaration(mine[1], Foe(g)), new AttackerDeclaration(mine[0], Foe(g))]));
-                return PriorityAction.Pass;
+                return CrewActivation(g, mine[0]) is { } crew ? crew() : PriorityAction.Pass;
             });
             var combat = await Fight(g, you, []);
             combat.AcknowledgeRefusal<DeclareAttackers>(you, "Grizzly Bears can't attack (CR 508.1a).");
@@ -369,15 +375,24 @@ public sealed class CombatKeywordLinesInAGameTests
         var arrived = g.Record<Majik.Core.Events.CardMovedEvent>();
         g.Script(you).QueuePriorityAt(StepStateType.PreCombatMain, _ => new PriorityAction.CastSpell(card, []));
         // CR 307.1 — a creature is cast with the stack empty: pass until the
-        // first spell, and what it triggers, has resolved.
-        for (var i = 0; i < 6; i++)
+        // first spell, and what it triggers, has resolved. A Vehicle is crewed
+        // once both have arrived.
+        var crewAsked = false;
+        for (var i = 0; i < 8; i++)
         {
             g.Script(you).QueuePriorityAt(StepStateType.PreCombatMain, ctx =>
             {
-                if (ctx.Stack.Count > 0 || bears.Zone != ZoneType.Exile) return PriorityAction.Pass;
-                subject.AllowAttackWithDefender(card);
-                g.Place(you, bears, ZoneType.Hand);
-                return new PriorityAction.CastSpell(bears, []);
+                if (ctx.Stack.Count > 0) return PriorityAction.Pass;
+                if (bears.Zone == ZoneType.Exile)
+                {
+                    subject.AllowAttackWithDefender(card);
+                    g.Place(you, bears, ZoneType.Hand);
+                    return new PriorityAction.CastSpell(bears, []);
+                }
+
+                if (crewAsked || card.Zone != ZoneType.Battlefield) return PriorityAction.Pass;
+                crewAsked = true;
+                return CrewActivation(g, card) is { } crew ? crew() : PriorityAction.Pass;
             });
         }
         // Check the deliberate illegal attacker first, even when the reading under mutation also loses haste.
@@ -492,12 +507,18 @@ public sealed class CombatKeywordLinesInAGameTests
         using var g = NewGame(subject.Variant);
         var card = subject.Put(g);
         Strengthen(g, card, atLeast: 1);
+        var powersAtDamage = new List<int>();
+        g.Services.EventBus.Subscribe<CombatDamageDealtEvent>(hit =>
+        {
+            if (ReferenceEquals(hit.Source, card) && hit.TargetPlayer == Foe(g))
+                powersAtDamage.Add(card.CombatDamagePower());
+        });
         var fought = await Fight(g, You(g), [card]);
         subject.Check(g, () =>
         {
             var hits = fought.Damage.Where(d => ReferenceEquals(d.Source, card) && d.TargetPlayer == Foe(g)).ToList();
             hits.Should().HaveCount(2, $"{name} has double strike: it deals combat damage in both steps (CR 702.4b)");
-            hits[0].Amount.Should().Be(hits[1].Amount);
+            hits.Select(hit => hit.Amount).Should().Equal(powersAtDamage);
             fought.Refused.Should().BeEmpty();
         });
     }
@@ -632,6 +653,34 @@ public sealed class CombatKeywordLinesInAGameTests
 
                 break;
         }
+    }
+
+    // CR 301.7a, 702.122a — a Vehicle attacks and blocks only once crewed: at its controller's first main phase priority,
+    // by its own installed ability, with one creature of just the power it asks for.
+    private static void Crew(TestGame g, Permanent vehicle)
+    {
+        if (CrewActivation(g, vehicle) is not { } crew) return;
+        var you = vehicle.Controller!;
+        g.Script(you).QueuePriorityAt(StepStateType.PreCombatMain, _ => crew());
+        // CR 117.3c — its controller has priority again with the ability on the stack: what follows waits for it to resolve.
+        g.Script(you).QueuePriorityAt(StepStateType.PreCombatMain, _ => PriorityAction.Pass);
+    }
+
+    /// <summary>The crew activation of a permanent that is not a creature and has one, with its crew put beside it; else null.</summary>
+    private static Func<PriorityAction>? CrewActivation(TestGame g, Permanent vehicle)
+    {
+        if (vehicle.IsEffectivelyCreature()) return null;
+        var (ability, power) = vehicle.Abilities.OfType<ActivatedAbility>()
+            .Select(a => (Ability: a, Power: a.Definition is ActivatedAbilityDef { Costs: [CostDef.TapTotalPower tap] } ? tap.Power : 0))
+            .SingleOrDefault(a => a.Power > 0);
+        if (ability is null) return null;
+        var you = vehicle.Controller!;
+        var crewmate = Enabler(g, you, CardDefinition.Creature("Probe Crew", "{0}", power, power));
+        return () =>
+        {
+            g.Script(you).QueueChoice(_ => [crewmate]);
+            return new PriorityAction.ActivateAbility(ability, []);
+        };
     }
 
     private static Permanent Enabler(TestGame g, Player player, CardDefinitionBuilder definition) =>

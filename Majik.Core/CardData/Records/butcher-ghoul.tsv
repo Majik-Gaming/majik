@@ -1,0 +1,4 @@
+card	line	proved by	text
+Butcher Ghoul	hash	723a363b637dc4fc	
+Butcher Ghoul	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Creature — Zombie 1/1
+Butcher Ghoul	1	family:undying(this)	Undying

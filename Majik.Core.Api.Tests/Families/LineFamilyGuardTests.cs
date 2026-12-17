@@ -86,10 +86,23 @@ public sealed class LineFamilyGuardTests(ITestOutputHelper output)
     [InlineData("Serra Angel", "Hexproof")]
     [InlineData("Serra Angel", "Creatures you control have flying.")]
     [InlineData("Serra Angel", "(This creature can't attack.)")]            // reminder text is no line
-    [InlineData("Smuggler's Copter", "Flying")]                             // a Vehicle is not a creature card
     [InlineData("Lightning Bolt", "Haste")]
     public void TheCombatKeywordReader_LeavesAnythingElse(string card, string line) =>
         CombatKeywordLinesInAGameTests.Family.ParametersOf(Card(card), line).Should().BeNull();
+
+    /// <summary>A card that is not a creature is read only as a Vehicle whose own "Crew N" line makes it one
+    /// (CR 301.7a, 702.122a): a rider on that line, no line, or another card type leaves the keyword unread.</summary>
+    [Theory]
+    [InlineData("Artifact — Vehicle", "Flying\nCrew 2", "flying")]
+    [InlineData("Legendary Artifact — Vehicle", "Flying\nCrew 2 (Tap any number of creatures.)", "flying")]
+    [InlineData("Artifact — Vehicle", "Flying\nCrew 2. Activate only once each turn.", null)]
+    [InlineData("Artifact — Vehicle", "Flying", null)]
+    [InlineData("Artifact — Equipment", "Flying\nCrew 2", null)]
+    [InlineData("Artifact — Mount", "Flying\nSaddle 2", null)]
+    public void TheCombatKeywordReader_TakesAVehicleItsCrewLineCrews(string type, string text, string? read) =>
+        CombatKeywordLinesInAGameTests.Family
+            .ParametersOf(new CardEntity { Name = "Probe Hull", TypeLine = type, OracleText = text }, "Flying")
+            .Should().Be(read);
 
     /// <summary>The mechanism of every keyword the combat family reads has its
     /// real-game proof: the keyword is in the combat row of

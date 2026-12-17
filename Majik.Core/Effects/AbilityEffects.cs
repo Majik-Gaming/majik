@@ -148,9 +148,10 @@ public static class AbilityEffects
     {
         ArgumentNullException.ThrowIfNull(target);
         ArgumentNullException.ThrowIfNull(ability);
-        // CR 400.7a: a grant of Bloodthirst to a permanent spell follows it onto the battlefield.
+        // CR 400.7a: these grants to a permanent spell follow it onto the battlefield.
         var tracking = target.Zone == Zones.ZoneType.Stack
-            && ability.Def is AbilityDef.Keyword keyword && BloodthirstReplacement.IsKeyword(keyword.Name)
+            && ability.Def is AbilityDef.Keyword keyword
+            && (BloodthirstReplacement.IsKeyword(keyword.Name) || UnleashReplacement.IsKeyword(keyword.Name))
             ? ObjectTracking.NextBattlefieldObject : ObjectTracking.ThisObject;
         return Gains(target, new AbilityGrant(ability), untilEndOfTurn, tracking);
     }

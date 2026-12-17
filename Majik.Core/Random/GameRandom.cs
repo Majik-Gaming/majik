@@ -8,6 +8,10 @@ public sealed class GameRandom
     private readonly KeyedGameRandom? _keyed;
     private readonly int _seed;
 
+    /// <summary>Whether anything was drawn: a source used before a game starts cannot be made again from its
+    /// seed (#6381).</summary>
+    internal bool HasDrawn { get; private set; }
+
     public int Seed => _rng is not null ? _seed :
         throw new InvalidOperationException("This random source has no integer seed.");
 
@@ -24,10 +28,18 @@ public sealed class GameRandom
     }
 
     /// <summary>Uniform integer in [0, maxExclusive).</summary>
-    public int Next(int maxExclusive) => _keyed?.Next(maxExclusive) ?? _rng!.Next(maxExclusive);
+    public int Next(int maxExclusive)
+    {
+        HasDrawn = true;
+        return _keyed?.Next(maxExclusive) ?? _rng!.Next(maxExclusive);
+    }
 
     /// <summary>Uniform integer in [minInclusive, maxExclusive).</summary>
-    public int Next(int minInclusive, int maxExclusive) => _keyed?.Next(minInclusive, maxExclusive) ?? _rng!.Next(minInclusive, maxExclusive);
+    public int Next(int minInclusive, int maxExclusive)
+    {
+        HasDrawn = true;
+        return _keyed?.Next(minInclusive, maxExclusive) ?? _rng!.Next(minInclusive, maxExclusive);
+    }
 
     /// <summary>Coin flip: true/false 50/50.</summary>
     public bool FlipCoin() => Next(2) == 0;
@@ -36,6 +48,7 @@ public sealed class GameRandom
     public int RollDie(int sides)
     {
         if (sides < 1) throw new ArgumentOutOfRangeException(nameof(sides));
+        HasDrawn = true;
         return _keyed?.RollDie(sides) ?? _rng!.Next(1, sides + 1);
     }
 

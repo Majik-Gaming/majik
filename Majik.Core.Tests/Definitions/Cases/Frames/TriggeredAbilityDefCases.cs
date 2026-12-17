@@ -11,17 +11,19 @@ internal static class TriggeredAbilityDefCases
     {
         protected override TriggeredAbilityDef Make() => new TriggeredAbilityDef(new TriggerDef.YourStep(Majik.Core.StateMachine.StepStateType.Upkeep), new EffectDef.TransformSelf());
 
-        // CR 603.1: each printed triggered ability is one ability whose program is the frame; a keyword's has none, and a granted one is another source's.
+        // CR 603.1: each printed triggered ability is one ability whose program is the frame; a registry keyword's has none, and a granted
+        // one is another source's. A keyword written as a frame (backup, CR 702.165a) has both the frame and its name.
         private static object? FrameOf(TriggeredAbility ability) => (ability.Program as TriggerProgram.FrameProgram)?.Frame;
 
         private static readonly CopyReading OwnTriggeredAbilities = new("its own triggered abilities",
             (copy, _) => copy.Abilities.OfType<TriggeredAbility>()
-                .Where(ability => ability.KeywordName is null && ReferenceEquals(ability.Source, copy))
+                .Where(ability => (ability.KeywordName is null || ability.Program is TriggerProgram.FrameProgram)
+                    && ReferenceEquals(ability.Source, copy))
                 .Select(FrameOf));
 
         protected override Shown<BuiltAbility> Built(TriggeredAbilityDef frame) =>
             Shown<BuiltAbility>.Of(BuiltAbility.Of<TriggeredAbility>(
-                ability => ability.KeywordName is null ? FrameOf(ability) : ability.KeywordName, frame));
+                ability => FrameOf(ability) ?? (object?)ability.KeywordName, frame));
 
         protected override Shown<CopySighting> OnACopy(TriggeredAbilityDef frame) =>
             Shown<CopySighting>.Of(new CopySighting(OwnTriggeredAbilities, frame));

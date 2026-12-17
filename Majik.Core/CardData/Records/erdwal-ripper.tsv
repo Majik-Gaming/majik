@@ -1,0 +1,5 @@
+card	line	proved by	text
+Erdwal Ripper	hash	8a01fe7cba934436	
+Erdwal Ripper	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R}{R} Creature — Vampire 2/1
+Erdwal Ripper	1	family:combat-keyword(haste)	Haste
+Erdwal Ripper	2	family:triggered(combat-damage;Whenever ~ deals combat damage to a player^ put a +1/+1 counter on it.)	Whenever this creature deals combat damage to a player, put a +1/+1 counter on it.

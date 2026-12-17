@@ -1,0 +1,5 @@
+card	line	proved by	text
+Vengeful Vampire	hash	1126623d1a783bf3	
+Vengeful Vampire	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{B}{B} Creature — Vampire 3/2
+Vengeful Vampire	1	family:combat-keyword(flying)	Flying
+Vengeful Vampire	2	family:undying(this)	Undying

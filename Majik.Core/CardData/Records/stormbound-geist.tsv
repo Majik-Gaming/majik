@@ -1,0 +1,6 @@
+card	line	proved by	text
+Stormbound Geist	hash	776b41d2b641048a	
+Stormbound Geist	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U}{U} Creature — Spirit 2/2
+Stormbound Geist	1	family:combat-keyword(flying)	Flying
+Stormbound Geist	2	family:blocking-restriction(block-only-flyers)	This creature can block only creatures with flying.
+Stormbound Geist	3	family:undying(this)	Undying
