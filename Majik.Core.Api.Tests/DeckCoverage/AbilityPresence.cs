@@ -117,7 +117,8 @@ public static class AbilityPresence
             : new LineVerdict(l, Presence.Absent, what + ": no activated ability for it that works from the hand or a graveyard");
         var triggered = abilities.OfType<ITriggeredAbility>().Cast<object>()
             .Concat(RegisteredTriggers(facade, card).Where(t => !abilities.Contains(t))).Distinct().ToList();
-        var statics = abilities.OfType<IStaticAbility>().Where(s => s is not KeywordAbility).Cast<object>()
+        // A face-down cast ability belongs to its keyword line; it stands for no static line.
+        var statics = abilities.OfType<IStaticAbility>().Where(s => s is not (KeywordAbility or FaceDownCastAbility)).Cast<object>()
             .Concat(EffectsFrom(facade, card)).ToList();
         var other = abilities.Where(a => a is not KeywordAbility and not ProtectionAbility and not IManaAbility and not LoyaltyAbility
             and not IActivatedAbility and not ITriggeredAbility and not IStaticAbility).Cast<object>().ToList();

@@ -3,6 +3,7 @@ using System.Text.RegularExpressions;
 using FluentAssertions;
 using Majik.Core.CardData;
 using Majik.Core.CardText;
+using Majik.Core.Cards.Types;
 using Majik.Core.Definitions;
 using Majik.Core.Targeting;
 using Majik.TestSupport;
@@ -39,8 +40,10 @@ public sealed class TargetedDamageWriterTests
             .And.NotContain("deals 4 damage");
     }
 
-    [Fact]
-    public void EveryCreatureDamageParagraphInThePool_RoundTripsWithItsAmountSourceAndFace()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void EveryCreatureDamageParagraphInThePool_RoundTripsWithItsAmountSourceAndFace(bool combat)
     {
         var rows = EmbeddedCardRepository.Shared.Search(null, implementedOnly: false, limit: int.MaxValue);
         var amounts = new List<int>();
@@ -49,7 +52,7 @@ public sealed class TargetedDamageWriterTests
         foreach (var line in PrintedLines.Of(row).Where(l => l.Number > 0))
         {
             var name = line.Face ?? row.Name;
-            var exact = Regex.Match(line.Text, @"\A(.+) deals ([0-9]+) damage to target creature\.\z");
+            var exact = Regex.Match(line.Text, @"\A(.+) deals ([0-9]+) damage to target (attacking or blocking )?creature\.\z");
             var expected = exact.Success && exact.Groups[1].Value == name
                 && (line.Face is null ? IsSpellType(row.TypeLine) : row.Faces.Any(f => f.Name == line.Face && IsSpellType(f.TypeLine)));
             var reading = Family.Read(row, line.RecordText);
@@ -58,21 +61,32 @@ public sealed class TargetedDamageWriterTests
                 reading.Should().BeNull($"{row.Name} line {line.Number} is outside the surveyed wording");
                 continue;
             }
+            if (exact.Groups[3].Success != combat) continue;
 
             var amount = int.Parse(exact.Groups[2].Value, CultureInfo.InvariantCulture);
             amounts.Add(amount);
             if (line.Face is not null) faces.Add(line.Face);
-            reading.Should().Be(new LineReading(Family.Name, $"spell;{amount};creature", name, line.Face));
+            var kind = combat ? "attacking-or-blocking-creature" : "creature";
+            reading.Should().Be(new LineReading(Family.Name, $"spell;{amount};{kind}", name, line.Face));
             Family.TryRender(reading!).Should().Be(line.RecordText);
             Family.Uncite(Family.Cite(reading!), row).Should().Be(reading);
-            Family.DefineSpell(reading!).Should().Be(Damage(amount));
+            var spell = Damage(amount);
+            if (combat) spell = new SpellDef(Seq.Of(CombatTarget()), spell.Effect);
+            Family.DefineSpell(reading!).Should().Be(spell);
             Family.Define(reading!).Should().BeNull();
+            if (combat && row.Layout == "normal" && PrintedLines.Of(row).Count == 2)
+                NamedCardFactory.DeclaredDefinitionOf(row.Name).Should().Be(Written(row).Definition);
         }
 
         amounts.GroupBy(n => n).OrderBy(g => g.Key).Select(g => (g.Key, g.Count())).Should()
-            .Equal((1, 2), (2, 3), (3, 6), (4, 17), (5, 16), (6, 3), (7, 2), (13, 1));
-        faces.Should().BeEquivalentTo(["Cut", "Dead", "Spew Flame"]);
+            .Equal(combat ? [(2, 2), (3, 3), (4, 6), (5, 4)]
+                : [(1, 2), (2, 3), (3, 6), (4, 17), (5, 16), (6, 3), (7, 2), (13, 1)]);
+        faces.Should().BeEquivalentTo(combat ? ["Razorgrass Ambush", "Response"] : ["Cut", "Dead", "Spew Flame"]);
     }
+
+    private static TargetSpec CombatTarget() => new(
+        Selector.Permanents((ObjectFilter.Attacking | new ObjectFilter.Blocking()) & ObjectFilter.Is(CardType.Creature)),
+        1, 1, new TargetRules()) { Description = "target attacking or blocking creature" };
 
     private static bool IsSpellType(string? type) =>
         (type ?? "").Split('—')[0].Split(' ').Any(t => t is "Instant" or "Sorcery");
@@ -88,6 +102,11 @@ public sealed class TargetedDamageWriterTests
     [InlineData("Zz Fixture Flame deals 4 damage to target player or planeswalker.")]
     [InlineData("Zz Fixture Flame deals 4 damage to target creature. Exile it.")]
     [InlineData("Zz Fixture Flame deals 4 damage to target creature, then draw a card.")]
+    [InlineData("Zz Fixture Flame deals X damage to target attacking or blocking creature.")]
+    [InlineData("Zz Fixture Flame deals 2147483648 damage to target attacking or blocking creature.")]
+    [InlineData("Zz Fixture Flame deals 4 damage to target attacking creature.")]
+    [InlineData("Zz Fixture Flame deals 4 damage to target blocking creature.")]
+    [InlineData("Zz Fixture Flame deals 4 damage to target attacking or blocking creature. Exile it.")]
     [InlineData("Wrong Name deals 4 damage to target creature.")]
     [InlineData("Choose one —\n• Zz Fixture Flame deals 4 damage to target creature.")]
     [InlineData("LEVEL 1+\nZz Fixture Flame deals 4 damage to target creature.")]
@@ -140,12 +159,14 @@ public sealed class TargetedDamageWriterTests
         Family.Uncite(Family.Cite(reading)).Should().BeNull();
     }
 
-    [Fact]
-    public void TheWriterMatchesTheWholeSpellIncludingItsTargetRulesAndEffectShape()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void TheWriterMatchesTheWholeSpellIncludingItsTargetRulesAndEffectShape(bool combat)
     {
         var writer = (IAbilitySourceWriter)Family;
-        var target = TargetSpec.CreaturePermanent;
-        var spell = Damage(4);
+        var target = combat ? CombatTarget() : TargetSpec.CreaturePermanent;
+        var spell = new SpellDef(Seq.Of(target), Damage(4).Effect);
 
         var call = writer.TryWriteSpell(spell, "One");
         call.Should().NotBeNull();
@@ -154,6 +175,14 @@ public sealed class TargetedDamageWriterTests
                      Seq.Of(TargetSpec.Creature()), Seq.Of(target with { Min = 0 }), Seq.Of(target with { Max = 2 }),
                      Seq.Of(target with { Rules = target.Rules with { NotItsSource = true } }) })
             writer.TryWriteSpell(new SpellDef(targets, spell.Effect), "Fixture").Should().BeNull();
+
+        var attacking = ObjectFilter.Attacking;
+        var blocking = new ObjectFilter.Blocking();
+        var creature = ObjectFilter.Is(CardType.Creature);
+        foreach (var wrong in new[] { attacking & blocking & creature, attacking & creature, blocking & creature,
+                     attacking | blocking, creature })
+            writer.TryWriteSpell(new SpellDef(Seq.Of(CombatTarget() with { Filter = Selector.Permanents(wrong) }),
+                spell.Effect), "Fixture").Should().BeNull();
 
         foreach (var effect in new EffectDef[] { Damage(0).Effect, Damage(-1).Effect,
                      new EffectDef.DealDamage(new Affected.Target(0), new QuantityDef.X()),

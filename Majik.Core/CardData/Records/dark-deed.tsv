@@ -1,0 +1,4 @@
+card	line	proved by	text
+Dark Deed	hash	34ba98da56414fd2	
+Dark Deed	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Instant
+Dark Deed	1	family:target-creature-gets(-4/-4)	Target creature gets -4/-4 until end of turn.

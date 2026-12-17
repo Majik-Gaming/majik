@@ -20,7 +20,7 @@
       "list": [
         "Flying",
         "Morph",
-        "Protection",
+        "Protection from white and from blue",
         "Trample"
       ]
     },
@@ -39,12 +39,16 @@
       "list": []
     },
     "static": {
-      "count": 0,
-      "list": []
+      "count": 1,
+      "list": [
+        "static:Morph {3}{R}{R}{R}"
+      ]
     },
     "other": {
-      "count": 0,
-      "list": []
+      "count": 2,
+      "list": [
+        "ProtectionAbility"
+      ]
     }
   },
   "replacements": {

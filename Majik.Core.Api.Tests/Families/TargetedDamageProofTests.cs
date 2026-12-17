@@ -26,12 +26,10 @@ using StackSpell = Majik.Core.Spells.Spell;
 namespace Majik.Core.Api.Tests.Families;
 
 /// <summary>
-/// The cells of <see cref="TargetedDamageFamily"/> (#6121), each a real game. The baseline plays every reading the pool prints
+/// The cells of <see cref="TargetedDamageFamily"/> (#6121, #6487), each a real game. The baseline plays every reading the pool prints
 /// in an instant built from the family's own spell (<see cref="TargetedDamageProof"/>). Control change, three seats, copy and a
-/// target that leaves and returns are sweeps of the per-card game of the 14 cards it claims
-/// (<see cref="TargetedDamageSpellGame"/>); the replacement cells and the source cells are cast by name. A paragraph is one
-/// instruction of the spell among others (CR 608.2c): the other 36 cards of the row print a sibling paragraph or another face,
-/// which is that line's own family's proof, so those cards are read here and refused by their unproved line, not claimed.
+/// target that leaves and returns sweep the named games (<see cref="TargetedDamageSpellGame"/>). The replacement cells and
+/// the source cells are cast by name. Each additional spell paragraph or face needs its own proof (CR 608.2c).
 /// </summary>
 /// <remarks>
 /// What is not driven because no spell can reach it (#6159): a spell's own keywords (deathtouch, lifelink, infect, wither) as
@@ -44,6 +42,7 @@ public sealed class TargetedDamageProofTests(ITestOutputHelper output)
 {
     private const string F = "line.targeted-damage";
     private const string Frame = TargetedDamageFamily.SpellFrame;
+    private const string Combat = TargetedDamageFamily.CombatSpellPartition;
 
     internal static readonly WholeLineFamily Family = FamilyRegistry.LineFamily(TargetedDamageFamily.FamilyName);
 
@@ -58,18 +57,22 @@ public sealed class TargetedDamageProofTests(ITestOutputHelper output)
 
     // ── The readings ────────────────────────────────────────────────────
 
-    [Fact]
-    public void EveryPoolReading_RendersBackAsTheLineItWasReadFrom_AndDefinesTheTargetedSpell()
+    [Theory]
+    [InlineData(false, 50)]
+    [InlineData(true, 15)]
+    public void EveryPoolReading_RendersBackAsTheLineItWasReadFrom_AndDefinesTheTargetedSpell(bool combat, int count)
     {
         var lines = FamilyCards.PoolLines()
             .SelectMany(c => c.Lines.Select(l => (c.Card, l.Number, l.RecordText, Reading: Family.Read(c.Card, l.RecordText))))
-            .Where(x => x.Reading is not null).ToList();
+            .Where(x => x.Reading is not null && TargetedDamageProof.IsCombat(x.Reading) == combat).ToList();
 
         output.WriteLine($"{lines.Count} printed paragraphs on {lines.Select(l => l.Card.Name).Distinct().Count()} cards");
-        lines.Should().HaveCount(50);
-        lines.Select(l => l.Card.Name).Distinct().Should().HaveCount(50);
+        lines.Should().HaveCount(count);
+        lines.Select(l => l.Card.Name).Distinct().Should().HaveCount(count);
         lines.GroupBy(l => TargetedDamageProof.AmountOf(l.Reading!)).OrderBy(g => g.Key).Select(g => (g.Key, g.Count()))
-            .Should().Equal((1, 2), (2, 3), (3, 6), (4, 17), (5, 16), (6, 3), (7, 2), (13, 1));
+            .Should().Equal(combat ? [(2, 2), (3, 3), (4, 6), (5, 4)]
+                : [(1, 2), (2, 3), (3, 6), (4, 17), (5, 16), (6, 3), (7, 2), (13, 1)]);
+        var target = combat ? TargetedDamageFamily.AttackingOrBlockingCreature : TargetSpec.CreaturePermanent;
         foreach (var (card, _, text, reading) in lines)
         {
             Family.TryRender(reading!).Should().Be(text, card.Name);
@@ -77,35 +80,37 @@ public sealed class TargetedDamageProofTests(ITestOutputHelper output)
             Family.Uncite(Family.Cite(reading!), card).Should().Be(reading, card.Name);
             var amount = TargetedDamageProof.AmountOf(reading!);
             Family.DefineSpell(reading!).Should().Be(
-                new SpellDef(Seq.Of(TargetSpec.CreaturePermanent), new EffectDef.DealDamage(new Affected.Target(0), new QuantityDef.Fixed(amount))),
+                new SpellDef(Seq.Of(target), new EffectDef.DealDamage(new Affected.Target(0), new QuantityDef.Fixed(amount))),
                 card.Name);
             Family.Define(reading!).Should().BeNull("the line is the spell, never an ability of the card");
         }
-        Proof().PoolReadings.Should().BeEquivalentTo(lines.Select(l => l.Reading), "every distinct reading is a case of the proof");
+        Proof().PoolReadings.Where(r => TargetedDamageProof.IsCombat(r) == combat).Should()
+            .BeEquivalentTo(lines.Select(l => l.Reading), "every distinct reading is a case of the proof");
     }
 
     [Fact]
-    public void ThePartition_IsTheSpellFrameOnly()
+    public void EachSpellPartitionHasItsOwnCards()
     {
-        Family.Info.Partitions.Should().Equal(Frame);
+        Family.Info.Partitions.Should().Equal(Frame, Combat);
         Family.Info.Form.Should().Be(ProofForm.Scenarios);
-        Proof().PoolReadings.Should().OnlyContain(r => Proof().PartitionOf(r) == Frame);
         Proof().CardsIn(Frame).Should().BeEquivalentTo(TargetedDamageLinesInAGameTests.Standalones().Select(row => (string)row[0])
             .Concat(TargetedDamageLinesInAGameTests.WithTypecycling().Select(row => (string)row[0])));
+        Proof().CardsIn(Combat).Should().BeEquivalentTo(TargetedDamageLinesInAGameTests.CombatInstants().Select(row => (string)row[0]));
     }
 
-    // Every one of the 50 cards is claimed (and playable) or refused by the line, face or layout the games do not yet drive.
-    [Fact]
-    public void TheFiftyCards_AreEachPlayableOrRefusedByTheirOtherLines()
+    [Theory]
+    [InlineData(2)]
+    [InlineData(3)]
+    public void TheCardsAreEachPlayableOrRefusedByTheirOtherLines(int seats)
     {
         var repo = EmbeddedCardRepository.Shared;
         var all = FamilyCards.PoolLines().Where(c => c.Lines.Any(l => Family.Read(c.Card, l.RecordText) is not null))
             .Select(c => c.Card.Name).Order(StringComparer.Ordinal).ToList();
         var played = Family.PlayedCards();
-        var refused = CardPlayability.RefusedIn(all, repo).ToDictionary(r => r.Name, r => r.Reason);
+        var refused = CardPlayability.RefusedIn(all, repo, seats).ToDictionary(r => r.Name, r => r.Reason);
 
-        all.Should().HaveCount(50);
-        played.Should().HaveCount(14 + TargetedDamageLinesInAGameTests.WithTypecycling().Count);
+        all.Should().HaveCount(65);
+        played.Should().HaveCount(25 + TargetedDamageLinesInAGameTests.WithTypecycling().Count);
         foreach (var name in all.Where(n => !played.Contains(n)))
         {
             refused.Should().ContainKey(name, $"{name} is not claimed, so a game refuses it");
@@ -118,10 +123,16 @@ public sealed class TargetedDamageProofTests(ITestOutputHelper output)
 
     // ── Baseline and mutations ──────────────────────────────────────────
 
-    public static TheoryData<string, string?, string?> Readings()
+    public static TheoryData<string, string?, string?> Readings() => ReadingsFor(Frame);
+
+    public static TheoryData<string, string?, string?> CombatReadings() => ReadingsFor(Combat);
+
+    private static TheoryData<string, string?, string?> ReadingsFor(string partition)
     {
         var data = new TheoryData<string, string?, string?>();
-        foreach (var reading in Proof().PoolReadings) data.Add(reading.Parameters, reading.Self, reading.Rest);
+        var proof = Proof();
+        foreach (var reading in proof.PoolReadings.Where(r => proof.PartitionOf(r) == partition))
+            data.Add(reading.Parameters, reading.Self, reading.Rest);
         return data;
     }
 
@@ -129,6 +140,12 @@ public sealed class TargetedDamageProofTests(ITestOutputHelper output)
     [MemberData(nameof(Readings))]
     [ProvesFamily(F, Scenario.Baseline, Partition = Frame)]
     public Task Baseline_EveryReadingCastsAnInstantThatDamagesItsCreatureWhenItResolves(string parameters, string? self, string? rest) =>
+        ProofRunner.For(Proof()).Baseline(new LineReading(TargetedDamageFamily.FamilyName, parameters, self, rest));
+
+    [Theory]
+    [MemberData(nameof(CombatReadings))]
+    [ProvesFamily(F, Scenario.Baseline, Partition = Combat)]
+    public Task Baseline_EveryCombatReadingDamagesItsCombatCreature(string parameters, string? self, string? rest) =>
         ProofRunner.For(Proof()).Baseline(new LineReading(TargetedDamageFamily.FamilyName, parameters, self, rest));
 
     // The line removed from the fixture leaves an instant with no spell, which the engine refuses to cast and reports.
@@ -154,43 +171,58 @@ public sealed class TargetedDamageProofTests(ITestOutputHelper output)
 
     [Fact]
     [ProvesFamily(F, Scenario.ControlChange, Partition = Frame)]
+    [ProvesFamily(F, Scenario.ControlChange, Partition = Combat)]
     public Task ControlChange_EveryCard_ItsOwnersCardCastByAnotherPlayerDamagesForTheCaster() =>
-        Proof().Sweep(Frame, Variant.ControlChange, TargetedDamageSpellGame.Plays, output);
+        Sweep(Variant.ControlChange, TargetedDamageSpellGame.Plays);
 
     [Fact]
     [ProvesFamily(F, Scenario.ThreeSeats, Partition = Frame)]
+    [ProvesFamily(F, Scenario.ThreeSeats, Partition = Combat)]
     public Task ThreeSeats_EveryCard_CastByTheThirdSeatAtAnotherSeatsCreature() =>
-        Proof().Sweep(Frame, Variant.ThreeSeats, TargetedDamageSpellGame.Plays, output);
+        Sweep(Variant.ThreeSeats, TargetedDamageSpellGame.Plays);
 
     [Fact]
     [ProvesFamily(F, Scenario.Copy, Partition = Frame)]
+    [ProvesFamily(F, Scenario.Copy, Partition = Combat)]
     public Task Copy_EveryCard_TheCopyDamagesFirst_AndTheOriginalResolvesOnlyWithItsTargetLeft() =>
-        Proof().Sweep(Frame, Variant.Copy, TargetedDamageSpellGame.Plays, output);
+        Sweep(Variant.Copy, TargetedDamageSpellGame.Plays);
 
     [Fact]
     [ProvesFamily(F, Scenario.LastKnownInformation, Partition = Frame)]
+    [ProvesFamily(F, Scenario.LastKnownInformation, Partition = Combat)]
     public Task LastKnownInformation_EveryCard_ATargetThatReturnsIsANewObject_AndTheCardCastAgainDamagesOnce() =>
-        Proof().Sweep(Frame, Variant.Plain, TargetedDamageSpellGame.TargetReturnsThenCastAgain, output);
+        Sweep(Variant.Plain, TargetedDamageSpellGame.TargetReturnsThenCastAgain);
+
+    private async Task Sweep(Variant variant, Func<string, Variant, Task> play)
+    {
+        var proof = Proof();
+        await proof.Sweep(Frame, variant, play, output);
+        await proof.Sweep(Combat, variant, play, output);
+    }
 
     // ── Replacement ─────────────────────────────────────────────────────
 
     // CR 614.6, 608.2n: Rest in Peace exiles the spell instead of putting it into the graveyard as it finishes, but the
     // spell resolved: its instruction was done, and its damage was dealt.
-    [Fact]
+    [Theory]
+    [InlineData("Bathe in Dragonfire", "{2}{R}", 4, false)]
+    [InlineData("Righteous Blow", "{W}", 2, true)]
     [ProvesFamily(F, Scenario.Replacement, Partition = Frame)]
-    public async Task Replacement_RestInPeaceExilesTheResolvedSpell_AndItsDamageWasDealt()
+    [ProvesFamily(F, Scenario.Replacement, Partition = Combat)]
+    public async Task Replacement_RestInPeaceExilesTheResolvedSpell_AndItsDamageWasDealt(string name, string mana, int amount, bool combat)
     {
         using var game = Table.New(Variant.Plain, ScenarioKit.Library);
         await ScenarioKit.PutReplacement(game, game.Bob, ScenarioKit.GraveyardReplacement);
         var wall = (Permanent)game.Place(game.Bob, "Wall of Stone");
+        if (combat) TargetedDamageSpellGame.PutInCombat(game, wall, blocker: true, game.Alice);
         var hits = game.Record<DamageDealtEvent>();
 
-        var spell = await ScenarioKit.Cast(game, game.Alice, "Bathe in Dragonfire", "{2}{R}", wall);
+        var spell = await ScenarioKit.Cast(game, game.Alice, name, mana, wall);
         await game.ResolveAsync();
 
         spell.Zone.Should().Be(ZoneType.Exile, "the replacement put it into exile instead of the graveyard (CR 614.6)");
-        hits.Should().ContainSingle().Which.Amount.Should().Be(4);
-        wall.MarkedDamage.Should().Be(4);
+        hits.Should().ContainSingle().Which.Amount.Should().Be(amount);
+        wall.MarkedDamage.Should().Be(amount);
     }
 
     // CR 120.4b, 616.1: the controller of what is damaged orders prevention and doubling; the order changes the damage.

@@ -41,6 +41,18 @@ public static class KeywordBinder
             card.AddAbility(new KeywordAbility(CombatAbilities.AttacksEachCombat, card, controller));
     }
 
+    // CR 702.37a. The card data's keyword list names morph without its price, so the price is read off the printed
+    // line. A definition card gets the same ability from its frame and never reaches this binder.
+    private static void BindFaceDownCast(ICard card, CardEntity entity, Player controller)
+    {
+        if (entity.OracleText?.Contains("morph ", StringComparison.OrdinalIgnoreCase) != true
+            || card.Abilities.OfType<FaceDownCastAbility>().Any()) return;
+
+        foreach (var keyword in PrintedKeywordLines.Parse(entity.OracleText))
+            if (Majik.Core.Definitions.FaceDownCastDef.Read(keyword) is { } frame)
+                card.AddAbility(frame.CreateAbility(card, controller));
+    }
+
     // CR 506.5, 509.1c — count each printed marker and the ones the factory already supplied.
     private static void BindCombatDeclarations(ICard card, CardEntity entity, Player controller)
     {
@@ -143,6 +155,7 @@ public static class KeywordBinder
         BindAttackRequirement(card, entity, controller);
         BindBlockingRestrictions(card, entity, controller);
         BindCombatDeclarations(card, entity, controller);
+        BindFaceDownCast(card, entity, controller);
         var printedKeywords = PrintedKeywords(entity);
         List<PrintedKeyword>? numbered = null;
         if (card is Permanent permanent) BindBloodthirst(permanent, printedKeywords, controller);

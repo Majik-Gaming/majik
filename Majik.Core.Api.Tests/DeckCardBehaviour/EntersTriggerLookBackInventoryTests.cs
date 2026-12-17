@@ -62,7 +62,7 @@ public sealed class EntersTriggerLookBackInventoryTests
         "Swamp", "Swamp", "Swamp", "Swamp", "Mountain", "Mountain", "Mountain", "Mountain",
         "Forest", "Forest", "Forest", "Forest", "Wastes", "Wastes", "Wastes", "Wastes",
         // Room for an eight-mana card and Boomerang.
-        "Island", "Island", "Wastes", "Wastes", "Wastes", "Wastes",
+        "Island", "Snow-Covered Island", "Wastes", "Wastes", "Wastes", "Wastes",
     ];
 
     /// <summary>Something on each side for an enters ability to act on.</summary>

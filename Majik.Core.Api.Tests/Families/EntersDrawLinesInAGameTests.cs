@@ -62,7 +62,7 @@ public sealed class EntersDrawLinesInAGameTests
         {
             var held = Held(row).Select(h => game.Place(game.Alice, h, ZoneType.Hand)).ToList();
             var card = game.Place(game.Alice, name, ZoneType.Hand);
-            game.AddMana(game.Alice, KeywordLines.Mana(row.ManaCost));
+            foreach (var land in KeywordLines.LandsFor(row.ManaCost)) game.Place(game.Alice, land);
             var top = game.Alice.Zones.Library.GetCards().First();
             var drawn = game.Record<CardDrawnEvent>();
             object[] targets = isAura ? [game.Place(game.Bob, EnchantedBy(row))] : [];

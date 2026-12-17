@@ -1,0 +1,5 @@
+card	line	proved by	text
+Jungle Barrier	hash	90f420f61c283f8c	
+Jungle Barrier	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G}{U} Creature — Plant Wall 2/6
+Jungle Barrier	1	family:combat-keyword(defender)	Defender
+Jungle Barrier	2	family:enters-draw(1)	When this creature enters, draw a card.
