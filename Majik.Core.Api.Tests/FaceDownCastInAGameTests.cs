@@ -55,6 +55,7 @@ public sealed class FaceDownCastInAGameTests
         var history = new List<EventEnvelope>();
         using var subscription = table.Facade.SubscribeEnvelopes(history.Add);
         StackObjectDto? offeredSpell = null;
+        CardSnapshotDto? spectatorSpell = null;
         CardSnapshotDto? privateSpell = null;
         CardSnapshotDto? permanent = null;
         var sent = false;
@@ -90,9 +91,7 @@ public sealed class FaceDownCastInAGameTests
             privateSpell = table.State(0).Stack.Single().Card;
             var spectator = StateSnapshotter.Snapshot(table.Facade.GameId, 1, table.Facade.CurrentPhase,
                 table.Facade.Seats[0], table.Facade.Seats, table.Facade.Services.Stack, table.Facade.Game.Spectator);
-            CheckPublic(spectator.Stack.Single().Card!, card.InstanceId);
-            // A public stack ID cannot be the physical ID with a few bytes changed.
-            offeredSpell.Id.ToByteArray().Skip(8).Should().NotEqual(card.InstanceId.ToByteArray().Skip(8));
+            spectatorSpell = spectator.Stack.Single().Card;
             return null;
         };
 
@@ -102,6 +101,9 @@ public sealed class FaceDownCastInAGameTests
         offeredSpell.Should().NotBeNull();
         offeredSpell!.IsBeingCast.Should().BeTrue();
         CheckPublic(offeredSpell.Card!, card.InstanceId);
+        CheckPublic(spectatorSpell!, card.InstanceId);
+        // The ordinary stack ID mixes only a few bytes of its input.
+        offeredSpell.Id.ToByteArray().Skip(8).Should().NotEqual(card.InstanceId.ToByteArray().Skip(8));
         CheckPublic(permanent!, card.InstanceId);
         permanent!.InstanceId.Should().Be(offeredSpell.Card!.InstanceId);
         permanent.Counters.Should().BeEmpty("the face-down spell supplies no printed entry replacement");
@@ -323,6 +325,7 @@ public sealed class FaceDownCastInAGameTests
                 copied = true;
                 var alias = card.FaceDownId;
                 var fork = GameStateCloner.Clone(table.Facade.Seats, stack, table.Facade.Services.TurnState);
+                fork.IsComplete.Should().BeTrue();
                 var forkedCard = (Permanent)fork.CardMap[card.InstanceId];
                 forkedCard.Should().NotBeSameAs(card);
                 forkedCard.IsFaceDown.Should().BeTrue();

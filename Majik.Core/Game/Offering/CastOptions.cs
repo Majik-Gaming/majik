@@ -117,6 +117,9 @@ internal static class CastOptions
     {
         foreach (var card in self.Zones.Hand.GetCards())
         {
+            if (FaceDownCastCost.Of(card) is { } faceDown && WithTotalCost(FaceDown(card, faceDown), self, ctx) is { } morph)
+                yield return morph;
+            if (OnlyPlaysAsLand(card)) continue;
             foreach (var option in FromHand(card, self, ctx))
             {
                 if (WithTotalCost(option, self, ctx) is { } priced) yield return priced;
@@ -148,6 +151,8 @@ internal static class CastOptions
     internal static IEnumerable<CastOption> WhileResolving(
         ICard card, Player self, GameContext ctx, CastFromExileAlternativeCost? free)
     {
+        if (free is null && FaceDownCastCost.Of(card) is { } faceDown) yield return FaceDown(card, faceDown);
+        if (OnlyPlaysAsLand(card)) yield break;
         foreach (var option in FromHand(card, self, ctx))
         {
             if (option.Kind is SuspendKind or FuseKind) continue;
@@ -198,6 +203,7 @@ internal static class CastOptions
         }
         if (permitted.Cost is not { } cost)
         {
+            if (OnlyPlaysAsLand(card)) yield break;
             // The card's own costs, as from the hand (CR 118.9a), faces included:
             // an adventure (CR 715.3), a split card's half (CR 709.3) and a
             // modal double-faced card's back spell face (CR 712.8) are cast
@@ -208,7 +214,7 @@ internal static class CastOptions
             var from = permitted.Zone == ZoneType.Command ? "from the command zone" : "from the top of your library";
             foreach (var option in FromHand(card, self, ctx))
             {
-                if (option.Kind is SuspendKind or FuseKind or MorphKind) continue;
+                if (option.Kind is SuspendKind or FuseKind) continue;
                 if (option.Kind is BackFaceKind && card is Card { MdfcState.CastableBackFace.IsLand: true }) continue;
                 yield return option with { Zone = permitted.Zone, Label = $"{option.Label} {from}" };
             }
@@ -279,11 +285,11 @@ internal static class CastOptions
         new(cost.OptionId, card, cost.Grant?.Zone ?? ZoneType.Hand, MorphKind, cost.AlternativeManaCost,
             $"Cast {card.Name} face down (Morph)", cost, Additional: null);
 
+    private static bool OnlyPlaysAsLand(ICard card) => CurrentTypes.HasType(card, CardType.Land)
+        && card is not Card { MdfcState.CanCastEitherFace: true };
+
     private static IEnumerable<CastOption> FromHand(ICard card, Player self, GameContext ctx)
     {
-        if (FaceDownCastCost.Of(card) is { } faceDown) yield return FaceDown(card, faceDown);
-        if (CurrentTypes.HasType(card, CardType.Land)
-            && card is not Card { MdfcState.CanCastEitherFace: true }) yield break;
         var printed = card is Card concrete ? concrete.ManaCostValue : ManaCost.Zero;
 
         // A modal double-faced card offers each face: the front face cast for
