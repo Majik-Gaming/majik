@@ -1,0 +1,5 @@
+card	line	proved by	text
+Hound of Griselbrand	hash	ba1e62913cbe061a	
+Hound of Griselbrand	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R}{R} Creature — Elemental Dog 2/2
+Hound of Griselbrand	1	family:combat-keyword(double strike)	Double strike
+Hound of Griselbrand	2	family:undying(this)	Undying

@@ -219,8 +219,7 @@ public static class KeywordBinder
     /// </summary>
     internal static void BindKeywordTrigger(ICard card, PrintedKeyword kw, Player controller)
     {
-        // #4218 — CR 702.83a: exalted is on any permanent (Cathedral of
-        // War is a land); its trigger reads the game's combat.
+        // Some keyword triggers can be installed on any permanent (CR 702.83a, 702.93a).
         if (KeywordTriggers.IsOnAnyPermanent(kw.Name)
             && card is Permanent anyBearer && !HasKeywordTrigger(card, kw.Name))
         {
@@ -237,12 +236,7 @@ public static class KeywordBinder
         if (HasKeywordTrigger(card, kw.Name)) return;
 
         // Keywords that are triggered abilities beyond the marker.
-        if (kw.Name.Equals("Undying", StringComparison.OrdinalIgnoreCase))
-        {
-            if (creature.Controller == null) creature.SetController(controller);
-            card.AddAbility(UndyingFactory.Build(creature));
-        }
-        else if (KeywordTriggers.Has(kw.Name))
+        if (KeywordTriggers.Has(kw.Name))
         {
             // #4218, #5694 — CR 702.91a battle cry, 702.121a melee.
             if (creature.Controller == null) creature.SetController(controller);

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Dragonfly Suit	hash	39b7c252ed6cce25	
+Dragonfly Suit	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Artifact — Vehicle 3/2
+Dragonfly Suit	1	family:combat-keyword(flying)	Flying
+Dragonfly Suit	2	family:crew(1)	Crew 1

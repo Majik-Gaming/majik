@@ -1,0 +1,5 @@
+card	line	proved by	text
+Funeral Longboat	hash	41fbf2ee82305c8e	
+Funeral Longboat	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2} Artifact — Vehicle 3/3
+Funeral Longboat	1	family:combat-keyword(vigilance)	Vigilance
+Funeral Longboat	2	family:crew(1)	Crew 1

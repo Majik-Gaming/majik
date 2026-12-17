@@ -1,0 +1,5 @@
+card	line	proved by	text
+Vorapede	hash	c71a6c513e888c93	
+Vorapede	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G}{G}{G} Creature — Insect 5/4
+Vorapede	1	family:combat-keyword(vigilance;trample)	Vigilance, trample
+Vorapede	2	family:undying(this)	Undying
