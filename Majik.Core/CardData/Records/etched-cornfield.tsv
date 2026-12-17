@@ -1,0 +1,5 @@
+card	line	proved by	text
+Etched Cornfield	hash	581ddfc18143c0f9	
+Etched Cornfield	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Land
+Etched Cornfield	1	family:enters-tapped-unless-a-player-life(13)	This land enters tapped unless a player has 13 or less life.
+Etched Cornfield	2	family:tap-for-mana(G or W)	{T}: Add {G} or {W}.

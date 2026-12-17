@@ -1,0 +1,5 @@
+card	line	proved by	text
+Abandoned Campground	hash	e5c7e968b2ee0a0c	
+Abandoned Campground	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Land
+Abandoned Campground	1	family:enters-tapped-unless-a-player-life(13)	This land enters tapped unless a player has 13 or less life.
+Abandoned Campground	2	family:tap-for-mana(W or U)	{T}: Add {W} or {U}.

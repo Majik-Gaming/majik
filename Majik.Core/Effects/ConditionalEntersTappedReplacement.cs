@@ -51,6 +51,19 @@ public sealed class ConditionalEntersTappedReplacement : IReplacementEffect<Zone
     }
 
     /// <param name="card">The land/permanent this replacement is bound to.</param>
+    /// <param name="condition">The printed condition as data: <see cref="Replace"/> asks it, and
+    /// <see cref="Condition"/> shows it.</param>
+    public ConditionalEntersTappedReplacement(ICard card, EntersUntappedCondition condition)
+    {
+        _card = card ?? throw new ArgumentNullException(nameof(card));
+        Condition = condition ?? throw new ArgumentNullException(nameof(condition));
+        _entersUntappedIf = condition.Holds;
+    }
+
+    /// <summary>The condition asked as the permanent enters, or null for one built from a delegate.</summary>
+    public EntersUntappedCondition? Condition { get; }
+
+    /// <param name="card">The land/permanent this replacement is bound to.</param>
     /// <param name="entersUntappedIfAsync">
     /// #4710 — the controller's choice (CR 614.1c, 614.12), awaited on the
     /// move's <see cref="ResolutionContext"/>: true when they paid or revealed
