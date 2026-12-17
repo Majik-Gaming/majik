@@ -1,0 +1,4 @@
+card	line	proved by	text
+Wirewood Guardian	hash	4ad792d69b1891ac	
+Wirewood Guardian	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{G}{G} Creature — Elf Mutant 6/6
+Wirewood Guardian	1	family:typecycling(Forestcycling;{2})	Forestcycling {2}

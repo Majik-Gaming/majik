@@ -24,11 +24,11 @@ public static class OutcasterGreenbladeFactory
         card.DefinePowerToughnessModifier(PowerToughnessModifier.Each(static ctx => CountDeserts(ctx.You)));
 
         Permanent source = card;
-        var search = new Effect("Search for a basic land or Desert", ctx =>
-            LibrarySearch.RevealToHandAndShuffleAsync(ctx, ctx.You(ctx.Source ?? source),
+        var search = new Effect("Search for a basic land or Desert", async ctx =>
+            await LibrarySearch.RevealToHandAndShuffleAsync(ctx, ctx.You(ctx.Source ?? source),
                 static card => (card.HasType(CardType.Land) && card.HasSupertype(CardSupertype.Basic))
                     || card.HasSubtype(CardSubtype.Desert),
-                "basic land card or Desert card to put into your hand", CardName, "outcaster-greenblade"));
+                "basic land card or Desert card to put into your hand", CardName, "outcaster-greenblade").ConfigureAwait(false));
         card.AddAbility(new TriggeredAbility(card, owner, Triggers.OnEnterBattlefieldSelf(card),
             effects: [search], activeZones: [ZoneType.Battlefield]));
         return card;

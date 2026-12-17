@@ -48,7 +48,7 @@ public sealed record ChapterDef : FrameDef
             }
             context.Add(SagaState.Chapter(saga, context.Owner, number,
                 (_, resolution) => effect.Resolve(new EffectContext(resolution, saga)),
-                Targets.Select(spec => TargetRequest.For(spec, effect.Intent))));
+                Targets.Select(spec => TargetRequest.For(spec, effect))));
         }
     }
 

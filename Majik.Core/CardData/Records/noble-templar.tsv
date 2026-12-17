@@ -1,0 +1,5 @@
+card	line	proved by	text
+Noble Templar	hash	f97f2713e54a6c4b	
+Noble Templar	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{W} Creature — Human Cleric Soldier 3/6
+Noble Templar	1	family:combat-keyword(vigilance)	Vigilance
+Noble Templar	2	family:typecycling(Plainscycling;{2})	Plainscycling {2}

@@ -2,8 +2,12 @@ using System.Collections.Immutable;
 using FluentAssertions;
 using Majik.Core.Api.Tests.Catalog;
 using Majik.Core.CardData;
+using Majik.Core.CardData.Parsing;
 using Majik.Core.CardText;
 using Majik.Core.Cards;
+using Majik.Core.Abilities;
+using Majik.Core.Events;
+using Majik.Core.Keywords;
 using Majik.Core.Decisions;
 using Majik.Core.Definitions;
 using Majik.Core.Domain.DomainEvents;
@@ -17,9 +21,8 @@ using StackSpell = Majik.Core.Spells.Spell;
 
 namespace Majik.Core.Api.Tests.Families;
 
-/// <summary>The 14 standalone fixed creature-damage spells. Each is cast by name for its printed cost at two and three
-/// seats. The selected creature takes the spell's damage once (CR 115.1a, 120.1, 120.3e). The other 36 cards carry a
-/// sibling paragraph or another face, which these games do not drive.</summary>
+/// <summary>Fixed creature-damage spells, including named definitions with a separate typecycling activation.
+/// Each is cast by name for its printed cost at two and three seats (CR 115.1a, 120.1, 120.3e).</summary>
 [Trait("Category", "DeckCardBehaviour")]
 [Trait("Category", "Guard")]
 [CatalogOwner(typeof(TargetedDamageFamily), "family:targeted-damage", "row:d45bd08ad973")]
@@ -32,7 +35,34 @@ public sealed class TargetedDamageLinesInAGameTests
 
     public static bool Plays(CardEntity card, PrintedLine line) =>
         card.Layout == "normal" && card.Faces.Count == 0
-        && PrintedLines.Of(card).All(other => other.Number == 0 || other.Number == line.Number);
+        && (PrintedLines.Of(card).All(other => other.Number == 0 || other.Number == line.Number)
+            || SiblingCycling(card, line) is not null);
+
+    private static readonly ZoneKeywordFamily ZoneFamily = new();
+
+    private static CyclingDef? SiblingCycling(CardEntity card, PrintedLine spellLine) =>
+        NamedCardFactory.DeclaredDefinitionOf(card.Name) is not null
+            && PrintedLines.Of(card).Where(other => other.Number != 0 && other.Number != spellLine.Number).ToArray()
+            is [var other] && ZoneFamily.Read(card, other.RecordText) is { } read
+            && ZoneFamily.Define(read) is { } abilities && abilities is [CyclingDef cycling] ? cycling : null;
+
+    public static TheoryData<string, int, string, bool, string> WithTypecycling()
+    {
+        var data = new TheoryData<string, int, string, bool, string>();
+        foreach (var (card, lines) in FamilyCards.PoolLines())
+        {
+            if (card.Layout != "normal" || card.Faces.Count != 0 || lines.Count != 2
+                || NamedCardFactory.DeclaredDefinitionOf(card.Name) is null) continue;
+            foreach (var line in lines)
+            {
+                if (Family.Read(card, line.RecordText) is not { } reading
+                    || Family.DefineSpell(reading)?.Effect is not EffectDef.DealDamage { Amount: QuantityDef.Fixed damage }
+                    || SiblingCycling(card, line)?.Price is not CostDef.Mana price) continue;
+                data.Add(card.Name, damage.Value, card.ManaCost!, LineText.IsA(card, "Instant"), price.Cost);
+            }
+        }
+        return data;
+    }
 
     public static TheoryData<string, int, string, bool> Standalones() => new()
     {
@@ -53,8 +83,49 @@ public sealed class TargetedDamageLinesInAGameTests
     };
 
     [Fact]
-    public void TheClaimedCardsAreExactlyTheStandalonesWithGames() =>
-        Family.PlayedCards().Should().BeEquivalentTo(Standalones().Select(row => (string)row[0]));
+    public void TheClaimedCardsAreExactlyThoseWithGames() =>
+        Family.PlayedCards().Should().BeEquivalentTo(Standalones().Select(row => (string)row[0])
+            .Concat(WithTypecycling().Select(row => (string)row[0])));
+
+    [Fact]
+    public void TheTypecyclingCohortIncludesMarvelousMelee() =>
+        WithTypecycling().Should().Contain(row => (string)row[0] == "Marvelous Melee");
+
+    [Theory]
+    [MemberData(nameof(WithTypecycling))]
+    public async Task TheCardCanBeCastForDamageOrCycledToSearch(
+        string name, int amount, string cost, bool instant, string cyclingCost)
+    {
+        await TheSpellPaysItsPrintedCostAndDamagesOnlyItsCreature(name, amount, cost, instant);
+        var row = EmbeddedCardRepository.Shared.GetByName(name)!;
+        var keyword = PrintedKeywordLines.Parse(row.OracleText).Single(k => ZoneKeywords.Family(k.Name)?.Name == ZoneKeywords.Typecycling);
+        var words = keyword.Name[..^CyclingQuality.Suffix.Length].Split(' ');
+        var sought = ZoneKeywordLinesInAGameTests.CardOfType(words, name);
+        foreach (var threeSeats in new[] { false, true })
+        {
+            using var game = new TestGame(alice: new(Deck: [name, "Steam Vents", sought]), carol: threeSeats ? new() : null);
+            var card = game.Alice.Zones.Library.GetCards().OfType<Card>().Single(c => c.Name == name);
+            var target = (Permanent)game.Place(threeSeats ? game.Carol : game.Bob, "Wall of Stone");
+            game.Place(game.Alice, card, ZoneType.Hand);
+            game.AddMana(game.Alice, SpellLines.Mana(cyclingCost));
+            var cycles = game.Record<CardCycledEvent>();
+            var hits = game.Record<DamageDealtEvent>();
+            var casts = game.Record<SpellCastEvent>();
+
+            game.Script(game.Alice).QueueLibraryPick(cards => cards.Single(c => c.Name == sought));
+            var cycling = card.Abilities.OfType<ActivatedAbility>()
+                .Where(a => a.Definition is CyclingDef { Quality.Count: > 0 }).Should().ContainSingle().Which;
+            (await game.ActivateAsync(game.Alice, cycling)).Should().BeTrue();
+            game.Alice.ManaPool.IsEmpty.Should().BeTrue();
+            (await game.CastAsync(game.Alice, card, target)).Should().BeFalse("the card was discarded");
+            await game.ResolveAsync();
+
+            cycles.Should().ContainSingle();
+            game.Alice.Zones.Hand.GetCards().Should().ContainSingle().Which.Name.Should().Be(sought);
+            casts.Should().BeEmpty();
+            hits.Should().BeEmpty();
+        }
+    }
 
     [Theory]
     [MemberData(nameof(Standalones))]
@@ -84,6 +155,9 @@ public sealed class TargetedDamageLinesInAGameTests
             game.Place(game.Alice, card, ZoneType.Hand);
             game.SetTurn(opponent);
             var hits = game.Record<DamageDealtEvent>();
+            var cycles = game.Record<CardCycledEvent>();
+            var shuffles = game.Record<LibraryShuffledEvent>();
+            var cycling = card.Abilities.OfType<ActivatedAbility>().SingleOrDefault(a => a.Definition is CyclingDef { Quality.Count: > 0 });
             game.AddMana(game.Alice, SpellLines.Mana(cost));
 
             if (!instant)
@@ -99,6 +173,11 @@ public sealed class TargetedDamageLinesInAGameTests
             spell.ChosenX.Should().BeNull();
             game.Alice.ManaPool.IsEmpty.Should().BeTrue("the cast paid the whole printed cost");
             hits.Should().BeEmpty("the spell has not resolved");
+            if (cycling?.Definition is CyclingDef { Price: CostDef.Mana price })
+            {
+                game.AddMana(game.Alice, SpellLines.Mana(price.Cost));
+                (await game.ActivateAsync(game.Alice, cycling)).Should().BeFalse("a spell on the stack is outside the hand");
+            }
             var source = card.Ref;
             var history = game.Services.TurnState;
             var previous = history.DamageCount;
@@ -116,6 +195,8 @@ public sealed class TargetedDamageLinesInAGameTests
             if (!threeSeats) target.MarkedDamage.Should().Be(amount);
             bystander.MarkedDamage.Should().Be(0);
             game.Players.Should().OnlyContain(seat => seat.LifeTotal == 20);
+            cycles.Should().BeEmpty();
+            shuffles.Should().BeEmpty();
             SpellLines.HasResolved(game, card, row);
         }
     }

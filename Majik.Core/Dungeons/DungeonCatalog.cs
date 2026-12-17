@@ -122,10 +122,10 @@ internal static class DungeonCatalog
         params TargetRequest[] targets) =>
         new(name, text, leadsTo, targets, resolve);
 
-    private static ValueTask SearchForABasicLandAsync(ResolutionContext context) =>
-        LibrarySearch.RevealToHandAndShuffleAsync(context, context.Controller,
+    private static async ValueTask SearchForABasicLandAsync(ResolutionContext context) =>
+        await LibrarySearch.RevealToHandAndShuffleAsync(context, context.Controller,
             card => CurrentTypes.HasType(card, CardType.Land) && card.HasSupertype(CardSupertype.Basic),
-            "basic land card", "Undercity: Secret Entrance", "search:Undercity");
+            "basic land card", "Undercity: Secret Entrance", "search:Undercity").ConfigureAwait(false);
 
     private static Permanent? TargetCreature(ResolutionContext context) =>
         context.ChosenTargets is [[Permanent { Zone: ZoneType.Battlefield } creature, ..], ..] ? creature : null;

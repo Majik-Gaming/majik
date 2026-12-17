@@ -235,7 +235,7 @@ public sealed record TriggeredAbilityDef : FrameDef
             effects: [new Effect(description, resolution => effect.Resolve(new EffectContext(resolution, card)))],
             interveningIf: null,
             activeZones: [ZoneType.Battlefield],
-            targetRequests: Targets.Select(spec => TargetRequest.For(spec, effect.Intent)).ToList(),
+            targetRequests: Targets.Select(spec => TargetRequest.For(spec, effect)).ToList(),
             activeWhen: null, modeRequest: null, damageDivision: null, optionalPrompt: null,
             interveningIfFor: null, targetRequestsFor: null, restored: restored)
         {

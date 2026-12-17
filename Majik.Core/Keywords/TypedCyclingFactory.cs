@@ -2,6 +2,7 @@ using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Costs;
 using Majik.Core.Events;
+using Majik.Core.Definitions;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
 using Majik.Core.Primitives;
@@ -10,20 +11,19 @@ using Majik.Core.Zones;
 namespace Majik.Core.Keywords;
 
 /// <summary>
-/// Primitive shared builder for the typed-cycling family (CR 702.32d —
+/// Primitive shared builder for the typed-cycling family (CR 702.29e —
 /// "typecycling" — Plainscycling / Islandcycling / Swampcycling /
 /// Mountaincycling / Forestcycling / Wizardcycling / Slivercycling /
 /// Landcycling, etc.).
 ///
 /// <para>
-/// CR 702.32d — "Typecycling is a variant of the cycling ability. '[Type]
-/// cycling [cost]' means '[Cost], Discard this card: Search your library
-/// for a [type] card, reveal it, put it into your hand, then shuffle.'"
+/// CR 702.29e — typecycling searches for a card with the printed quality,
+/// reveals it, puts it in hand, then shuffles.
 /// Differs from generic <see cref="CyclingFactory"/> in two ways: the
 /// resolve body tutors a typed card instead of drawing one, and the
 /// keyword surfaces under the typed name (Forestcycling, Slivercycling,
 /// etc.) rather than the bare "Cycling" marker — though the engine still
-/// treats the activated ability as Cycling for CR 702.32d "Whenever a
+/// treats the activated ability as Cycling for CR 702.29f "Whenever a
 /// player cycles" subscribers.
 /// </para>
 ///
@@ -31,7 +31,7 @@ namespace Majik.Core.Keywords;
 /// Cost stack mirrors generic Cycling — caller-supplied cycle cost
 /// (typically <see cref="ManaCostCost"/>, but <see cref="PayLifeCost"/>
 /// alt-cost is honored) layered with <see cref="DiscardSelfCost"/> for
-/// the CR 702.32a hand-zone gate. The predicate
+/// the CR 702.29a hand-zone gate. The predicate
 /// (<see cref="Func{ICard,Boolean}"/>) parameterizes the tutor target:
 /// <c>c =&gt; c.HasSubtype(CardSubtype.Forest)</c> for Forestcycling,
 /// <c>c =&gt; c.HasSubtype(CardSubtype.Sliver)</c> for Slivercycling,
@@ -43,10 +43,10 @@ namespace Majik.Core.Keywords;
 /// (Stoneforge Mystic / Expedition Map / Sylvan Scrying): filter the
 /// controller's library down to predicate matches, consult
 /// <see cref="IPlayerAgent.ChooseLibraryPickAsync"/> (deterministic
-/// first-match fallback when no agent registered — CR 701.19a's
+/// first-match fallback when no agent is registered — CR 701.23b's
 /// decline-to-find branch is honored only when the agent explicitly
 /// returns null), zone-move the pick Library → Hand, then shuffle via
-/// <see cref="LibraryShuffle.ShuffleLibrary"/> (CR 701.20a — the
+/// <see cref="LibraryShuffle.ShuffleLibrary"/> (CR 701.24a — the
 /// shuffle happens regardless of whether anything was found, because
 /// the search occurred).
 /// </para>
@@ -74,26 +74,21 @@ public static class TypedCyclingFactory
     /// <summary>
     /// Attach a typed-cycling activated ability + the
     /// <see cref="KeywordAbility"/> typed-name marker (e.g.
-    /// "Forestcycling") AND the generic "Cycling" marker — CR 702.32d
+    /// "Forestcycling") AND the generic "Cycling" marker — CR 702.29f
     /// stipulates typecycling is a Cycling variant, so both keywords
     /// surface for oracle audits and keyword scans.
     ///
     /// <para>
     /// The activated ability resolves to: search the controller's
     /// library for the first card matching <paramref name="predicate"/>,
-    /// reveal it (no event emission in v1 — same posture as Stoneforge
-    /// Mystic / Sylvan Scrying), zone-move to hand, then shuffle (CR
-    /// 701.20a). Paying the discard publishes <see cref="CardCycledEvent"/>
+    /// reveal it, move it to hand, then shuffle (CR 701.24a).
+    /// Paying the discard publishes <see cref="CardCycledEvent"/>
     /// (CR 702.29c).
     /// </para>
     ///
     /// <para>
-    /// CR 701.19a — search is an action a player may decline to resolve
-    /// to a chosen card. Empty candidate list → clean no-op (shuffle
-    /// still happens). Agent returning null → clean no-op (player chose
-    /// not to find anything; shuffle still happens). No-agent fallback
-    /// picks the first candidate deterministically — same posture as
-    /// every existing tutor primitive.
+    /// CR 701.23b — the player can find nothing when searching for a card with a stated quality.
+    /// The search still shuffles. Without a decision channel, choose the first match if one exists.
     /// </para>
     /// </summary>
     /// <param name="source">The card the typed-cycling ability lives on.
@@ -145,10 +140,7 @@ public static class TypedCyclingFactory
                 nameof(source));
         }
 
-        // CR 702.32d — typecycling is a Cycling variant. Surface BOTH
-        // the typed name and the generic "Cycling" marker so consumers
-        // that key on either keyword presence (oracle audits, bot
-        // decision layer, CR 702.32d subscribers) see both.
+        // CR 702.29f — effects that look for cycling also see typecycling.
         source.AddAbility(new KeywordAbility(typedKeyword, source, source.Owner));
         source.AddAbility(new KeywordAbility("Cycling", source, source.Owner));
         return AddAbility(source, cycleCost, predicate, typedKeyword, kindLabel, label: null, eventBus);
@@ -170,52 +162,53 @@ public static class TypedCyclingFactory
         string? label = null,
         IEventBus? eventBus = null)
     {
+        ArgumentNullException.ThrowIfNull(predicate);
+        var ability = CreateAbility(source, cycleCost, typedKeyword, label, eventBus,
+            predicate: predicate, kindLabel: kindLabel);
+        source.AddAbility(ability);
+        return ability;
+    }
+
+    internal static ActivatedAbility CreateAbility(
+        ICard source, ICost cycleCost, string typedKeyword, string? label, IEventBus? eventBus = null,
+        CyclingDef? definition = null, Func<ICard, bool>? predicate = null, string? kindLabel = null)
+    {
         ArgumentNullException.ThrowIfNull(source);
         ArgumentNullException.ThrowIfNull(cycleCost);
-        ArgumentNullException.ThrowIfNull(predicate);
         var owner = source.Owner
             ?? throw new ArgumentException("A typecycling ability searches its owner's library: set the owner first.", nameof(source));
-        var kind = string.IsNullOrWhiteSpace(kindLabel)
-            ? InferKindLabel(typedKeyword)
-            : kindLabel!;
+        var quality = definition?.Quality ?? default;
+        var kind = quality.Count > 0 ? CyclingQuality.KindOf(quality)
+            : string.IsNullOrWhiteSpace(kindLabel) ? InferKindLabel(typedKeyword) : kindLabel;
 
-        // CR 702.32d — "[Cost], Discard this card: Search your library
-        // for a [type] card, reveal it, put it into your hand, then
-        // shuffle." Cost stack: caller-supplied cycle cost +
-        // DiscardSelfCost. The DiscardSelfCost provides the
-        // activated-from-hand zone gate (CR 702.32a).
-        var tutorEffect = new Effect(
-            $"{source.Name}: {typedKeyword} — tutor a {kind} -> hand + shuffle",
-            async ctx =>
-            {
-                // PLAN 01 (Slice D) — genuinely prompt the controller off
-                // the live ResolutionContext rather than auto-picking the
-                // first match.
-                await TutorTypedCardAsync(
-                        ctx, ctx.YouOf(owner), predicate, kind, source.Name,
-                        // CR 702.32d — typecycling prints "reveal it".
-                        revealReason: source.Name)
-                    .ConfigureAwait(false);
-            });
-
-        var ability = new ActivatedAbility(
+        // CR 702.29e–f — this is the same hand permission and tagged discard as plain cycling.
+        return new ActivatedAbility(
             source: source,
             controller: owner,
-            costs: new ICost[]
-            {
-                cycleCost,
-                // CR 702.29c — paying this discard is cycling the card
-                // (CardCycledEvent on activation; see CyclingFactory).
-                new DiscardSelfCost(source, cycling: true, cyclingBus: eventBus),
-            },
-            effects: new IEffect[] { tutorEffect })
+            costs: [cycleCost, new DiscardSelfCost(source, cycling: true, cyclingBus: eventBus)],
+            effects: [new SearchEffect(source, kind, quality, predicate)],
+            rebindSafe: definition is not null)
         {
             Label = label,
             KeywordName = typedKeyword,
+            ActivatedFrom = ZoneType.Hand,
+            Definition = definition,
         };
+    }
 
-        source.AddAbility(ability);
-        return ability;
+    internal sealed class SearchEffect(ICard source, string kind, Seq<CyclingQuality> quality,
+        Func<ICard, bool>? predicate) : IEffect
+    {
+        internal ICard Source => source;
+        internal Seq<CyclingQuality> Quality => quality;
+        private readonly Func<ICard, bool> _matches = predicate ?? (card => CyclingQuality.Matches(quality, card));
+        public string Description => $"{source.Name}: search for a {kind}";
+
+        public async ValueTask ExecuteAsync(ResolutionContext ctx)
+        {
+            var bearer = ctx.SourceCard ?? source;
+            await TutorTypedCardAsync(ctx, ctx.You(bearer), _matches, kind, bearer.Name, revealReason: bearer.Name).ConfigureAwait(false);
+        }
     }
 
     /// <summary>
@@ -246,38 +239,8 @@ public static class TypedCyclingFactory
         ArgumentNullException.ThrowIfNull(owner);
         ArgumentNullException.ThrowIfNull(predicate);
 
-        var candidates = owner.Zones.Library.GetCards()
-            .Where(predicate)
-            .ToList();
-
-        if (candidates.Count == 0)
-        {
-            // CR 701.19a — empty candidate pool is a legal outcome.
-            // CR 701.20a — still shuffle since the search occurred.
-            LibraryShuffle.ShuffleLibrary(owner, shuffleReason);
-            return null;
-        }
-
-        var decisions = ctx.DecisionsOf(owner);
-        ICard? pick = decisions != null
-            ? await Majik.Core.Decisions.EffectQuestions.SearchLibraryAsync(decisions, owner, ctx.Game, candidates, kindLabel, ctx.Ct)
-                .ConfigureAwait(false)
-            : candidates[0];
-
-        if (pick != null)
-        {
-            // CR 701.18 / 702.29 — "reveal it" before the card leaves the
-            // library. No-op when revealReason is null (non-revealing caller).
-            LibrarySearch.PublishRevealIfRequested(owner, pick, revealReason);
-
-            owner.Zones.Library.RemoveCard(pick);
-            owner.Zones.Hand.AddCard(pick);
-            pick.SetZone(ZoneType.Hand);
-        }
-
-        // CR 701.20a — shuffle after the search resolves.
-        LibraryShuffle.ShuffleLibrary(owner, shuffleReason);
-        return pick;
+        return await LibrarySearch.RevealToHandAndShuffleAsync(
+            ctx, owner, predicate, kindLabel, revealReason, shuffleReason).ConfigureAwait(false);
     }
 
     /// <summary>
