@@ -285,6 +285,30 @@ public sealed class FacadeSeatListTests
         await AssertReplayAsync(original, old);
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task FromSnapshot_RefusesIncompleteOrDuplicateTwoSeatIds(bool duplicate)
+    {
+        using var original = Table(2);
+        var snapshot = original.SaveSnapshot() with
+        {
+            SeatIds = null,
+            AliceId = original.Seats[0].Id,
+            BobId = duplicate ? original.Seats[0].Id : Guid.Empty,
+        };
+        var built = false;
+
+        var replay = () => GameFacade.FromSnapshot(snapshot, () =>
+        {
+            built = true;
+            return Table(2);
+        });
+
+        await replay.Should().ThrowAsync<InvalidOperationException>().WithMessage(GameSnapshot.DifferentVersionMessage);
+        built.Should().BeFalse();
+    }
+
     [Fact]
     public async Task FromSnapshot_RefusesATableOfAnotherSize()
     {
