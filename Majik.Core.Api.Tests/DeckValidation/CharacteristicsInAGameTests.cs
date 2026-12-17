@@ -5,6 +5,7 @@ using FluentAssertions;
 using Majik.Core.Api.Commands;
 using Majik.Core.Api.Dtos;
 using Majik.Core.Api.Tests.DeckCardBehaviour;
+using Majik.Core.Api.Tests.Families;
 using Majik.Core.CardData;
 using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
@@ -129,8 +130,8 @@ public sealed class CharacteristicsInAGameTests
             {
                 await CastHalfForExactlyItsCost(printed, half);
                 await HalfNotCastable(printed, half, OneShort(half), "one mana short");
-                if (WrongColour(half) is { } wrongHalf)
-                    await HalfNotCastable(printed, half, wrongHalf, "the right amount in the wrong colour");
+                if (WrongMana(half) is { } wrongHalf)
+                    await HalfNotCastable(printed, half, wrongHalf, "the right amount of unsuitable mana");
             }
         }
         else if (printed.Types.Contains("Land"))
@@ -145,12 +146,30 @@ public sealed class CharacteristicsInAGameTests
             if (!(printed.ManaCost ?? "").Contains("/P", StringComparison.Ordinal) && PayingLands(printed).Count > 0)
             {
                 await NotCastable(printed, WithoutAlternative(printed, OneShort(printed)), "one mana short");
-                if (WrongColour(printed) is { } wrong)
-                    await NotCastable(printed, WithoutAlternative(printed, wrong), "the right amount in the wrong colour");
+                if (WrongMana(printed) is { } wrong)
+                    await NotCastable(printed, WithoutAlternative(printed, wrong), "the right amount of unsuitable mana");
             }
         }
         if (printed.Supertypes.Contains("Legendary"))
             await LegendRuleLeavesOne(printed);
+    }
+
+    [Theory]
+    [InlineData("Arcum's Astrolabe")]
+    [InlineData("Icehide Golem")]
+    public void SnowCosts_SelectASnowLand(string name)
+    {
+        var printed = Printed.Of(Repo.GetByName(name)!);
+        PayingLands(printed).Should().Equal("Snow-Covered Island");
+    }
+
+    [Fact]
+    public async Task SnowCosts_RequireManaFromASnowLand()
+    {
+        var printed = Printed.Of(Repo.GetByName("Arcum's Astrolabe")!);
+        await CastForExactlyItsCost(printed);
+        await NotCastable(printed, ["Island"], "the same mana from a nonsnow source (CR 107.4h)");
+        await NotCastable(printed, [], "one mana short");
     }
 
     /// <summary>A card listed in <see cref="NotYet"/> whose line 0 holds now is
@@ -534,24 +553,10 @@ public sealed class CharacteristicsInAGameTests
         return me.Battlefield.Cards.Single(c => c.InstanceId == card.InstanceId);
     }
 
-    private static readonly Dictionary<char, string> BasicFor = new()
-    {
-        ['W'] = "Plains", ['U'] = "Island", ['B'] = "Swamp", ['R'] = "Mountain", ['G'] = "Forest", ['C'] = "Wastes",
-    };
-
-    /// <summary>Basic lands that make exactly the printed cost: one per
-    /// coloured pip, a Wastes per generic mana, the first colour of a hybrid
-    /// pip, the colour of a Phyrexian pip, and X = 1.</summary>
+    /// <summary>Basic lands that make exactly the printed cost with X = 1.</summary>
     private static List<string> PayingLands(Printed printed)
     {
-        var lands = new List<string>();
-        foreach (var pip in printed.Pips)
-        {
-            if (pip == "X") { lands.Add("Wastes"); continue; }
-            if (int.TryParse(pip, out var n)) { lands.AddRange(Enumerable.Repeat("Wastes", n)); continue; }
-            // A hybrid pip ({W/U}, {2/R}) is paid with its first colour.
-            lands.Add(BasicFor[pip.First(BasicFor.ContainsKey)]);
-        }
+        var lands = KeywordLines.LandsFor(printed.ManaCost, x: 1).ToList();
         // CR 305.6, 601.2f. For a domain reducer, fund its printed cost with
         // lands that have no basic land types so the test sees the printed price.
         var oracle = Repo.GetByName(printed.Name)?.OracleText ?? "";
@@ -583,11 +588,17 @@ public sealed class CharacteristicsInAGameTests
         return lands;
     }
 
-    /// <summary>The same number of lands with one coloured pip paid by a
-    /// Wastes; null for a cost with no coloured pip.</summary>
-    private static List<string>? WrongColour(Printed printed)
+    /// <summary>The same number of lands with one snow source replaced by an Island
+    /// or one coloured pip funded by a Wastes.</summary>
+    private static List<string>? WrongMana(Printed printed)
     {
         var lands = PayingLands(printed);
+        var snow = lands.IndexOf(KeywordLines.SnowLand);
+        if (snow >= 0)
+        {
+            lands[snow] = "Island";
+            return lands;
+        }
         var coloured = lands.FindIndex(l => l != "Wastes");
         if (coloured < 0) return null;
         lands[coloured] = "Wastes";

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Baleful Strix	hash	6cdc2b97a47acd39	
+Baleful Strix	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{U}{B} Artifact Creature — Bird 1/1
+Baleful Strix	1	family:combat-keyword(flying;deathtouch)	Flying, deathtouch
+Baleful Strix	2	family:enters-draw(1)	When this creature enters, draw a card.
