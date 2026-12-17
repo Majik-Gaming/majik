@@ -192,14 +192,15 @@ public sealed class AbilitySourceTests
     }
 
     [Fact]
-    public void TheWritersOfTheEngine_AreTheEngineFamilies_FoundOnce_WithDistinctIds_InTheRegistrysOrder()
+    public void TheWritersOfTheEngine_AreTheFamiliesAndTheUnreadFrames_FoundOnce_WithDistinctIds_InTheRegistrysOrder()
     {
         var writers = AbilitySource.Writers;
 
         writers.Should().NotBeEmpty();
         writers.Select(w => w.FamilyId).Should().OnlyHaveUniqueItems();
         writers.Select(w => w.Type.FullName).Should().BeInAscendingOrder(StringComparer.Ordinal, "the registry's order");
-        writers.Should().OnlyContain(w => w.Type.Assembly == typeof(DefinitionSource).Assembly && w.Writer is WholeLineFamily,
+        writers.Should().OnlyContain(w => w.Type.Assembly == typeof(DefinitionSource).Assembly
+                && (w.Writer is WholeLineFamily || w.Type.Name == "FaceDownCastSource"),
             "a fixture of a test assembly never enters the engine's writers");
         AbilitySource.Writers.Should().BeSameAs(writers);
     }

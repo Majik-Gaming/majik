@@ -157,7 +157,8 @@ public partial class Card
             if (HiddenFaceAbilities is not null || _sectionAbilities is not null
                 || (this is Permanent { ActiveEffects: { HasRegisteredCopyEffect: true } layers } bearer
                     && (_selfGrants is { Count: > 0 } || _abilities.Any(a => a is FrameBuildContext.StaticAbility)
-                        || _abilities.Any(a => a is IManaAbility) && Effects.CopyGifts.Latest(layers, bearer) is not null))
+                        || _abilities.Any(a => a is IManaAbility or FaceDownCastAbility)
+                            && Effects.CopyGifts.Latest(layers, bearer) is not null))
                 || _abilities.Any(a => CopiedFlipFace(a) is not null || a is Abilities.TriggeredAbility { RoomDoorOrdinal: not null }))
                 return _abilities.Where(IsOnShownFace).ToList().AsReadOnly();
             return _abilitiesView ??= _abilities.AsReadOnly();
@@ -231,7 +232,8 @@ public partial class Card
     private bool IsOnShownFace(IAbility ability)
     {
         if (!IsInAnOpenSection(ability)) return false;
-        if (ability is Effects.ConditionalSelfGrant or FrameBuildContext.StaticAbility
+        // CR 707.2 — the current copy supplies these static abilities, including any turn-up cost.
+        if (ability is Effects.ConditionalSelfGrant or FrameBuildContext.StaticAbility or FaceDownCastAbility
             && this is Permanent { ActiveEffects: { } effects } permanent
             && Effects.CopyGifts.Latest(effects, permanent)?.Copy is { } copy && !copy.Abilities.Contains(ability))
             return false;
