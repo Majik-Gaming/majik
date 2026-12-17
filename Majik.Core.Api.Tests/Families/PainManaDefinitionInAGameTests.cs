@@ -256,6 +256,38 @@ public sealed class PainManaDefinitionInAGameTests
         table.Alice.LifeTotal.Should().Be(20 - amount);
     }
 
+    [Fact(Skip = "Blocked by Majik-Gaming/majik#6499")]
+    public async Task ConcedingAtTheDamageChoice_ReturnsTheBorrowedLandAndRemovesTheDepartingPlayersSpell()
+    {
+        var table = LiveTable.Create(new Seat(Hand: ["Savannah Lions"]),
+            new Seat(Battlefield: [SaltFlats, "Furnace of Rath"]), new Seat());
+        using var facade = table.Facade;
+        var land = (Permanent)table.In(table.Bob, ZoneType.Battlefield, SaltFlats);
+        var lions = (Card)table.In(table.Alice, ZoneType.Hand, "Savannah Lions");
+        facade.Game.Services.Effects.Register(ControlEffects.Gain(land, table.Alice));
+        facade.Replacements.Register(new PreventNextNDamageToAnyTargetShield(1));
+        table.ManaAnswer = _ => new ChooseManaCommand([land.InstanceId]);
+        Task? departure = null;
+        table.Observe = prompt =>
+        {
+            if (prompt.PlayerId == table.Alice.Id && prompt.ModeOptions?.Count == 2)
+                departure ??= facade.ConcedeAsync(table.Alice.Id);
+        };
+        table.CancelPrompt = prompt => departure is not null && prompt.PlayerId == table.Alice.Id;
+
+        await table.RunAsync(table.InMain(() => LiveTable.Cast(lions)));
+
+        table.Problems.Should().BeEmpty();
+        departure.Should().NotBeNull();
+        await departure!.WaitAsync(HangGuard.Bound);
+        table.Alice.HasLost.Should().BeTrue();
+        facade.RemoteAgentOf(table.Alice.Id).HasPending.Should().BeFalse();
+        lions.HasLeftTheGame.Should().BeTrue();
+        facade.LiveStack.IsEmpty.Should().BeTrue();
+        land.Zone.Should().Be(ZoneType.Battlefield);
+        land.Controller.Should().BeSameAs(table.Bob);
+    }
+
     [Theory]
     [InlineData(50)]
     [InlineData(100)]

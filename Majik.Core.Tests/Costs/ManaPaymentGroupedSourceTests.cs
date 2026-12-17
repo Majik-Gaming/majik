@@ -277,23 +277,31 @@ public sealed class ManaPaymentGroupedSourceTests(ITestOutputHelper output)
     [InlineData(true)]
     public void SameNameAndOutput_DoNotMakeAPainlessTapInterchangeableWithAPricedOne(bool damage)
     {
-        using var game = new TestGame();
+        using var game = new TestGame(alice: new(Life: 1));
         var costly = (Permanent)game.Enter(game.Alice, new Land("Test Feeder"));
         var safe = (Permanent)game.Enter(game.Alice, new Land("Test Feeder"));
         var filter = (Permanent)game.Enter(game.Alice, new Land("Test Filter"));
         var blue = ManaCost.Parse("U");
         var price = damage ? ManaAbilityCosts.DealsDamage(1) : ManaAbilityCosts.PayLife(1);
-        costly.AddAbility(new ManaAbility(costly, game.Alice, blue, canActivateCheck: null, price));
-        safe.AddAbility(new ManaAbility(safe, game.Alice, blue));
-        filter.AddAbility(ManaAbility.ForManaAndTap(filter, game.Alice, ManaCost.Parse("BB"), blue));
+        var costlyMana = new ManaAbility(costly, game.Alice, blue, canActivateCheck: null, price);
+        var safeMana = new ManaAbility(safe, game.Alice, blue);
+        var filterMana = ManaAbility.ForManaAndTap(filter, game.Alice, ManaCost.Parse("BB"), blue);
+        IReadOnlyList<IReadOnlyList<IManaAbility>> options = [[costlyMana], [safeMana], [filterMana]];
+        var cost = ManaCost.Parse("{B}{B}");
 
-        // Put both feeders into the ordered search. Only the filter can make black.
+        // Give the ordered search both feeders at once, with the last life kept for auto-pay.
         using var ordered = ManaPaymentResolver.WithoutPlainPhase();
+        game.Alice.LifeTotal.Should().Be(1);
+        costlyMana.ExtraCost.Should().NotBeNull();
+        IEnumerable<object>? Sources() => ManaPaymentResolver.FindOrderedPayment(game.Alice.ManaPool, options, cost,
+            spend: null, everySource: false, required: -1, manual: false, keepLastLife: true, reservedLife: 0)
+            ?.Select(step => step.Source);
+
         using (ManaPaymentResolver.WithoutGrouping())
-            Select(game, "{B}{B}").Payment!.Steps!.Select(step => step.Source).Should().Equal(safe, filter);
-        var (payment, states) = Select(game, "{B}{B}");
-        states.Should().BeGreaterThan(0);
-        payment!.Steps!.Select(step => step.Source).Should().Equal(safe, filter);
+            Sources().Should().Equal(safe, filter);
+        ManaPaymentResolver.ResetSearchStates();
+        Sources().Should().Equal(safe, filter);
+        ManaPaymentResolver.OrderedSearchStatesTotal.Should().BeGreaterThan(0);
     }
 
     // A bot's own selection, which may sacrifice, groups them too.
