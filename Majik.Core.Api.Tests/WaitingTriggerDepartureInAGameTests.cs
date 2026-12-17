@@ -229,6 +229,33 @@ public sealed class WaitingTriggerDepartureInAGameTests
         Assert.Equal(21, table.Carol.LifeTotal);
     }
 
+    // CR 603.6c, 603.10a, 800.4a: the owner's departure itself is the event, read from the permanent's last known information.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ADepartureThatTriggersTheLeavingPermanent_IsItsLastControllers(bool stolen)
+    {
+        var table = LiveTable.Create(new Seat(), new Seat(Graveyard: ["Thragtusk"]), new Seat());
+        using var game = table.Facade;
+        var source = EnterUnder(table, "Thragtusk", stolen ? table.Carol : table.Bob);
+
+        await game.ConcedeAsync(table.Bob.Id).WaitAsync(HangGuard.Bound);
+        await table.RunAsync(_ => null);
+
+        Assert.Empty(table.Problems);
+        Assert.True(source.HasLeftTheGame);
+        var tokens = game.Seats.SelectMany(p => p.Zones.Battlefield.GetCards()).OfType<Permanent>().Where(p => p.IsToken).ToList();
+        if (!stolen)
+        {
+            Assert.Empty(tokens);
+            return;
+        }
+        var beast = Assert.IsType<Creature>(Assert.Single(tokens));
+        Assert.Same(table.Carol, beast.Controller);
+        Assert.Equal((3, 3), (beast.Power, beast.Toughness));
+        Assert.Equal(25, table.Carol.LifeTotal);
+    }
+
     private static Card EnterUnder(LiveTable table, string name, Player controller)
     {
         var card = (Card)table.In(table.Bob, ZoneType.Graveyard, name);
