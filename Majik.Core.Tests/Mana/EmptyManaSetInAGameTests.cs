@@ -160,6 +160,10 @@ public sealed class EmptyManaSetInAGameTests : IDisposable
         var mountain = (Permanent)_game.Place(Alice, "Mountain");
         var spell = _game.Place(Alice, new Artifact("Test artifact", "{1}"), ZoneType.Hand);
         _game.SetTurn(Alice);
+        // Named beside the Mountain it would be tapped for nothing: that is no payment either.
+        using (_game.Game.EnterScope())
+            new ManaPaymentResolver().CanProduceFor(Alice, ManaCost.Parse("{1}"), new SourceChoice([orchard, mountain]))
+                .Should().BeFalse();
 
         (await _game.CastAsync(Alice, spell)).Should().BeTrue();
 
@@ -186,20 +190,22 @@ public sealed class EmptyManaSetInAGameTests : IDisposable
         orchard.IsTapped.Should().BeFalse();
     }
 
-    [Fact]
-    public async Task ABot_NeverTapsIt()
+    // The bot counts what each source can make before it casts: an empty set is no second mana.
+    [Theory]
+    [InlineData("Exotic Orchard", false)]
+    [InlineData("Forest", true)]
+    public async Task ABot_DoesNotCountOnIt(string secondLand, bool casts)
     {
-        var orchard = (Permanent)_game.Place(Alice, "Exotic Orchard");
-        _game.Place(Alice, "Ornithopter", ZoneType.Hand);
-        var spell = _game.Place(Alice, new Artifact("Test artifact", "{1}"), ZoneType.Hand);
+        _game.Place(Alice, "Forest");
+        var second = (Permanent)_game.Place(Alice, secondLand);
+        var bears = _game.Place(Alice, "Grizzly Bears", ZoneType.Hand);
         _game.SetTurn(Alice);
-        using (_game.Game.EnterScope())
-        {
-            var action = await new HeuristicBotAgent().ChoosePriorityActionAsync(_game.Context(Alice));
-            (action as PriorityAction.CastSpell)?.Card.Should().NotBeSameAs(spell,
-                "a lone source with an empty set pays for nothing");
-        }
 
-        orchard.IsTapped.Should().BeFalse();
+        PriorityAction action;
+        using (_game.Game.EnterScope())
+            action = await new HeuristicBotAgent().ChoosePriorityActionAsync(_game.Context(Alice));
+
+        ((action as PriorityAction.CastSpell)?.Card == bears).Should().Be(casts);
+        second.IsTapped.Should().BeFalse();
     }
 }
