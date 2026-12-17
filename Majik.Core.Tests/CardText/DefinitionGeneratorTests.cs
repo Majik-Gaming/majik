@@ -37,11 +37,6 @@ public sealed class DefinitionGeneratorTests
     // ── what a line must be ─────────────────────────────────────────────
 
     [Fact]
-    public void ARulesLineNoFamilyReads_WritesNothing_AndNamesTheLine() =>
-        Refused(Row("Zz Fixture Flyer", text: "Flying\nProtection from red"))
-            .Should().ContainSingle().Which.Should().Contain("line 2").And.Contain("not read whole");
-
-    [Fact]
     public void AnEquipmentBonusWithAKeyword_IsRefusedAsAWhole()
     {
         var row = Row("Zz Fixture Wing", "Artifact — Equipment",
@@ -50,17 +45,13 @@ public sealed class DefinitionGeneratorTests
     }
 
     [Fact]
-    public void ANewPoolCardOneLineShort_StaysRefusedAsNew()
+    public void ANewCardWithOneUnreadLineGetsNoDefinition()
     {
-        var card = EmbeddedCardRepository.Shared.Search(null, implementedOnly: false, limit: int.MaxValue)
-            .Where(c => NewCards.AwaitsDefinition(c.Name) && c.TypeLine.StartsWith("Creature", StringComparison.Ordinal)
-                && PrintedLines.Of(c).Where(l => l.Number > 0).Select(l => l.Text).SequenceEqual(["Swampwalk"]))
-            .OrderBy(c => c.Name, StringComparer.Ordinal).First();
+        var card = Row("Zz Fixture Flyer", text: "Flying\nUnrecognized fixture line.");
 
-        Refused(card).Should().ContainSingle().Which.Should().Contain("not read whole");
-        NewCards.AwaitsDefinition(card.Name).Should().BeTrue();
-        CardImplementation.IsPlayable(card.Name, out var reason).Should().BeFalse();
-        reason.Should().Contain("new card with no card definition");
+        NewCards.IsNew(card).Should().BeTrue();
+        Refused(card).Should().Equal("line 2 is not read whole by any family");
+        KeywordsOf(Written(Row(card.Name, text: "Flying"))).Should().Equal("Flying");
     }
 
     [Fact]

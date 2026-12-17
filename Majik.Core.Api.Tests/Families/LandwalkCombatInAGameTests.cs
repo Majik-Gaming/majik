@@ -66,6 +66,61 @@ public sealed class LandwalkCombatInAGameTests
         dual.Controller.Should().BeSameAs(stealLand ? game.Bob : game.Carol);
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task SwampwalkQueriesInEitherOrderUseTheDefenderOfEachAttack(bool swampFirst)
+    {
+        using var game = Table.New(Variant.ThreeSeats, ScenarioKit.Library);
+        var atBob = (Permanent)game.Place(game.Alice, "Anaconda");
+        var atCarol = (Permanent)game.Place(game.Alice, "Anaconda");
+        atBob.ClearSummoningSickness();
+        atCarol.ClearSummoningSickness();
+        var bobBlocker = (Permanent)game.Place(game.Bob, "Grizzly Bears");
+        var carolBlocker = (Permanent)game.Place(game.Carol, "Grizzly Bears");
+        game.Place(game.Bob, "Swamp");
+        game.Place(game.Carol, "Forest");
+        game.Script(game.Alice).QueueAttackers(new CombatPlan([new(atBob, game.Bob), new(atCarol, game.Carol)]));
+
+        var attempts = new[]
+        {
+            (Seat: game.Bob, Attacker: atBob, Blocker: bobBlocker, Allowed: false),
+            (Seat: game.Carol, Attacker: atCarol, Blocker: carolBlocker, Allowed: true),
+        };
+        if (!swampFirst) Array.Reverse(attempts);
+        var checkedPairs = new List<bool>();
+        game.Script(game.Alice).QueuePriorityAt(StepStateType.DeclareAttackers, _ =>
+        {
+            var combat = game.Game.Combat!;
+            var effects = game.Services.Effects;
+            var answers = DeclarationAnswers.ForOneOffer();
+            foreach (var (seat, attacker, blocker, allowed) in attempts)
+            {
+                var attackers = combat.AttackingCreatures(seat);
+                attackers.Should().Equal([attacker]);
+                bool? unblockable = null;
+                var offered = BlockLegality.OfferedPair(blocker, attacker, effects, ref unblockable, ref answers);
+                offered.Should().Be(allowed);
+                var request = new BlockRequest(seat, attackers, [blocker], effects);
+                (request.Check(new BlockPlan([new(blocker, attacker)])) is null).Should().Be(allowed);
+                checkedPairs.Add(offered);
+            }
+            return PriorityAction.Pass;
+        });
+
+        game.Script(game.Bob).QueueBlockers(BlockPlan.None);
+        game.Script(game.Carol).QueueBlockers(new BlockPlan([new(carolBlocker, atCarol)]));
+        var blocks = game.Record<CreatureBlocksEvent>();
+        await game.RunTurnAsync(game.Alice);
+
+        checkedPairs.Should().Equal(attempts.Select(attempt => attempt.Allowed));
+        var block = blocks.Should().ContainSingle().Subject;
+        block.Blocker.Should().BeSameAs(carolBlocker);
+        block.BlockedAttacker.Should().BeSameAs(atCarol);
+        game.Bob.LifeTotal.Should().Be(17);
+        game.Carol.LifeTotal.Should().Be(20);
+    }
+
     [Fact]
     public async Task RemovingBloodMoonBeforeBlocksRestoresIslandwalkAgainstANonbasicIsland()
     {

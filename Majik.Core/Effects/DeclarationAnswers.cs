@@ -16,22 +16,22 @@ internal struct DeclarationAnswers
 {
     private readonly bool _shares;
     private Counts? _counts;
-    private Player? _landwalkDefender;
-    private ContinuousEffectsService? _landwalkEffects;
-    private uint _landwalkMatches;
+    private Dictionary<(Player Seat, ContinuousEffectsService Effects), uint>? _landwalkLands;
 
     public uint LandsForLandwalk(Player defender, ContinuousEffectsService? effects)
     {
         if (!_shares || effects is null) return LandwalkEvasion.LandsOf(defender, effects);
-        if (!ReferenceEquals(_landwalkDefender, defender) || !ReferenceEquals(_landwalkEffects, effects))
-        {
-            _landwalkMatches = LandwalkEvasion.LandsOf(defender, effects);
-            _landwalkDefender = defender;
-            _landwalkEffects = effects;
-        }
-        return _landwalkMatches;
-    }
 
+        // CR 802.2: each attack has its own defending seat. Share the scan only for that seat and layer service.
+        var lands = _landwalkLands ??= [];
+        var key = (defender, effects);
+        if (!lands.TryGetValue(key, out var matches))
+        {
+            matches = LandwalkEvasion.LandsOf(defender, effects);
+            lands.Add(key, matches);
+        }
+        return matches;
+    }
 
     private DeclarationAnswers(bool shares) => _shares = shares;
 
