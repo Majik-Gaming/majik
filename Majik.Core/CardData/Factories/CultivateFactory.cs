@@ -33,7 +33,7 @@ namespace Majik.Core.CardData.Factories;
 ///
 /// ## Deferred (v1 gaps)
 /// - <b>Reveal event</b>: same gap as
-///   <see cref="SylvanScryingFactory"/> / <see cref="RampantGrowthFactory"/>
+///   Sylvan Scrying / <see cref="RampantGrowthFactory"/>
 ///   — the picks move Library → Battlefield/Hand without publishing
 ///   a reveal event.
 /// - <b>Player choice between the two picks</b>: the helper currently

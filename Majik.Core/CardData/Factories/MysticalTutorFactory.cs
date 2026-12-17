@@ -27,7 +27,7 @@ namespace Majik.Core.CardData.Factories;
 /// hard-codes). Rather than thread a "destination" enum through that
 /// shared closure for a single card, this factory hosts the bespoke
 /// resolve effect directly, mirroring the pattern used by
-/// <see cref="SylvanScryingFactory"/> and the Brainstorm template.
+/// Sylvan Scrying and the Brainstorm template.
 ///
 /// ## Implemented (v1)
 /// - Instant shape, mana cost {U}.

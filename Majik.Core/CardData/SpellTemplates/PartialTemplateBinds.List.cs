@@ -1680,7 +1680,6 @@ public static partial class PartialTemplateBinds
         @"Ruthless Negotiation",
         @"Ruthless Predation",
         @"Sacred Excavation",
-        @"Safewright Quest",
         @"Sage's Dousing",
         @"Saheeli's Artistry",
         @"Salt Road Skirmish",

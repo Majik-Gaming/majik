@@ -159,37 +159,10 @@ public class LibrarySearchRevealEventTests : IDisposable
     }
 
     // ---------------------------------------------------------------------
-    // End-to-end: an actual revealing tutor card (Sylvan Scrying — "search
-    // your library for a land card, reveal it, …") surfaces the reveal
-    // through the shared SearchSpellFactory path; a non-revealing tutor
-    // (Profane Tutor — "search your library for a card, put it into your
-    // hand, …") does NOT.
+    // End-to-end: a non-revealing tutor (Profane Tutor — "search your library
+    // for a card, put it into your hand, …") publishes nothing. A revealing
+    // one (Sylvan Scrying) is played in LandSearchSpellCardsInAGameTests.
     // ---------------------------------------------------------------------
-
-    [Fact]
-    public void SylvanScrying_Resolve_PublishesRevealForFoundLand()
-    {
-        var forest = new Land("Forest",
-            new[] { Majik.Core.Cards.Types.CardSupertype.Basic },
-            new[] { Majik.Core.Cards.Types.CardSubtype.Forest });
-        forest.SetOwner(_alice);
-        forest.SetController(_alice);
-        _game.Place(_alice, forest, ZoneType.Library);
-        AgentRegistry.Set(_alice, new DeterministicBotAgent());
-
-        var spell = Majik.Core.CardData.Factories.SylvanScryingFactory.BuildSpellDefinition(_alice);
-        foreach (var fx in spell.EffectFactory(new ChosenSpellParams(
-            null, null, Array.Empty<IReadOnlyList<object>>(), PaymentPlan.Empty)))
-        {
-            fx.Execute();
-        }
-
-        _alice.Zones.Hand.GetCards().Should().ContainSingle().Which.Name.Should().Be("Forest");
-        _reveals.Should().ContainSingle("CR 701.18 — Sylvan Scrying reveals the found land");
-        _reveals[0].Card.Name.Should().Be("Forest");
-        _reveals[0].From.Should().Be(ZoneType.Library);
-        _reveals[0].Reason.Should().Be("Sylvan Scrying");
-    }
 
     [Fact]
     public void ProfaneTutor_Resolve_DoesNotPublishReveal()

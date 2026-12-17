@@ -1,4 +1,4 @@
 card	line	proved by	text
 Farseek	hash	20ab172868d65b16	
-Farseek	0	-	{1}{G} Sorcery
-Farseek	1	-	Search your library for a Plains, Island, Swamp, or Mountain card, put it onto the battlefield tapped, then shuffle.
+Farseek	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Sorcery
+Farseek	1	family:land-search-spell(tapped;Plains|Island|Swamp|Mountain;it)	Search your library for a Plains, Island, Swamp, or Mountain card, put it onto the battlefield tapped, then shuffle.

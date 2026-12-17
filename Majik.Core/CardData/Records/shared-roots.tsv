@@ -1,0 +1,4 @@
+card	line	proved by	text
+Shared Roots	hash	25f6d18b3310174d	
+Shared Roots	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Sorcery — Lesson
+Shared Roots	1	family:land-search-spell(tapped;basic land;it)	Search your library for a basic land card, put it onto the battlefield tapped, then shuffle.

@@ -56,7 +56,7 @@ namespace Majik.Core.CardData.Factories;
 ///   to <see cref="SearchSpellFactory.SearchLandToBattlefieldSpell"/>
 ///   with <c>kindRaw = "land"</c> and <c>tapped = false</c> — same
 ///   tutor template used by <see cref="RampantGrowthFactory"/> /
-///   <see cref="SylvanScryingFactory"/>; the "any land" predicate is
+///   Sylvan Scrying; the "any land" predicate is
 ///   broader than basic (Sowing Mycospawn searches for ANY land card —
 ///   tutored shock land / fetch land / utility land all qualify, CR
 ///   305 — and lands are not basic-restricted).

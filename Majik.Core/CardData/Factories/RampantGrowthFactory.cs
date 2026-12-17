@@ -32,7 +32,7 @@ namespace Majik.Core.CardData.Factories;
 ///
 /// ## Deferred (v1 gaps)
 /// - <b>Reveal event</b>: same gap as
-///   <see cref="SylvanScryingFactory"/> / <see cref="SearchForTomorrowFactory"/>
+///   Sylvan Scrying / <see cref="SearchForTomorrowFactory"/>
 ///   — the tutored basic moves Library → Battlefield without publishing
 ///   a reveal event.
 /// </summary>

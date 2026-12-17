@@ -44,7 +44,7 @@ namespace Majik.Core.CardData.Factories;
 ///   tutor factory (PathToExile-shape).
 /// - <b>Reveal events</b> — the picked basic lands move Library →
 ///   Battlefield without publishing a reveal event (same gap as
-///   <see cref="SylvanScryingFactory"/> / <see cref="AssassinsTrophyFactory"/>).
+///   Sylvan Scrying / <see cref="AssassinsTrophyFactory"/>).
 ///
 /// ## Overloads
 /// - <see cref="Create(Player)"/> — card shape + dies trigger attached

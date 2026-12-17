@@ -56,7 +56,7 @@ namespace Majik.Core.CardData.Factories;
 ///   re-move ends up as exile → graveyard. To keep that consistent with the
 ///   printed wording, the closure runs the exile move LAST and tests bypass
 ///   the live <see cref="StackResolver"/> (executing the effects directly,
-///   mirroring <see cref="SylvanScryingFactory"/> / <see cref="GreenSunsZenithPatternTemplate"/>
+///   mirroring Sylvan Scrying / <see cref="GreenSunsZenithPatternTemplate"/>
 ///   conventions). A generic "ExileSourceOnResolve" hook in
 ///   <see cref="SpellCastFlow"/> would let the destination override happen
 ///   in the right place — that hook is out of scope for this v1 named-card

@@ -22,7 +22,7 @@ namespace Majik.Core.CardData.Factories;
 /// dispatcher path (<see cref="NamedCardFactory.Create"/>) yields a
 /// typed <see cref="Instant"/> with the correct printed cost without
 /// hitting the DB, and so the spell-definition is reachable via a stable
-/// entry point (mirrors <see cref="SylvanScryingFactory"/> /
+/// entry point (mirrors Sylvan Scrying /
 /// <see cref="MysticalTutorFactory"/>).
 ///
 /// Eladamri's Call is the Bant/Naya creature-toolbox tutor of choice in
@@ -48,7 +48,7 @@ namespace Majik.Core.CardData.Factories;
 /// ## Deferred (v1 gaps)
 /// - <b>Reveal event</b>. The picked creature moves Library → Hand
 ///   without publishing a reveal event; same gap as
-///   <see cref="SylvanScryingFactory"/> and the other library-tutor
+///   Sylvan Scrying and the other library-tutor
 ///   factories.
 /// </summary>
 [CardName("Eladamri's Call")]

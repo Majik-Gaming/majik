@@ -1,0 +1,4 @@
+card	line	proved by	text
+Safewright Quest	hash	70f1fc1563273de5	
+Safewright Quest	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G/W} Sorcery
+Safewright Quest	1	family:land-search-spell(hand;Forest|Plains;it)	Search your library for a Forest or Plains card, reveal it, put it into your hand, then shuffle.
