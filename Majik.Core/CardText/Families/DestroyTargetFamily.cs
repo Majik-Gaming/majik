@@ -16,45 +16,51 @@ public sealed class DestroyTargetFamily() : WholeLineFamily("destroy-target", "C
     IAbilitySourceWriter
 {
     private static readonly string[] Types = ["artifact", "battle", "creature", "enchantment", "land", "planeswalker"];
+    private static readonly string Permanent = string.Join(" or ", Types);
+    private static readonly string Nonland = string.Join(" or ", Types.Where(t => t != "land"));
+    private const string Listed = "listed ";
 
     protected override LineReading? ReadLine(string text, CardEntity? card)
     {
         if (card is null || !LineText.IsInstantOrSorcery(card)) return null;
         var m = Regex.Match(text, @"^Destroy target ([a-z, ]+)\.$", RegexOptions.CultureInvariant);
         if (!m.Success) return null;
-        var kinds = Kinds(m.Groups[1].Value);
-        return kinds is null ? null : new LineReading(Name, string.Join(" or ", kinds));
-    }
-
-    private static IReadOnlyList<string>? Kinds(string phrase)
-    {
-        if (phrase == "permanent") return Types;
-        if (phrase == "nonland permanent") return Types.Where(t => t != "land").ToList();
+        var phrase = m.Groups[1].Value;
+        if (phrase == "permanent") return new(Name, Permanent);
+        if (phrase == "nonland permanent") return new(Name, Nonland);
         var parts = phrase.Replace(", or ", ", ", StringComparison.Ordinal).Replace(" or ", ", ", StringComparison.Ordinal).Split(", ");
-        return Valid(parts) ? parts : null;
+        if (!Valid(parts) || PhraseOf(parts) != phrase) return null;
+        // Preserve existing citations. An explicit list can name every nonland type and still take an artifact land.
+        var list = string.Join(" or ", parts);
+        return new(Name, list == Permanent || list == Nonland ? Listed + list : list);
     }
 
     private static bool Valid(IReadOnlyList<string> kinds) =>
         kinds.All(Types.Contains) && kinds.Distinct().Count() == kinds.Count;
 
-    protected override string? PrintLine(LineReading reading)
+    private static string[]? ExplicitTypes(string parameters)
     {
-        var kinds = reading.Parameters.Split(" or ");
-        return Valid(kinds) ? $"Destroy target {PhraseOf(kinds)}." : null;
+        if (parameters == Listed + Permanent || parameters == Listed + Nonland) parameters = parameters[Listed.Length..];
+        var kinds = parameters.Split(" or ");
+        return Valid(kinds) ? kinds : null;
     }
 
-    // The printed form: "permanent" for every type, "nonland permanent" for all but land, else "a or b" / "a, b, or c" (CR 110.4).
+    protected override string? PrintLine(LineReading reading)
+    {
+        if (reading.Parameters == Permanent) return "Destroy target permanent.";
+        if (reading.Parameters == Nonland) return "Destroy target nonland permanent.";
+        return ExplicitTypes(reading.Parameters) is { } kinds ? $"Destroy target {PhraseOf(kinds)}." : null;
+    }
+
     private static string PhraseOf(IReadOnlyList<string> kinds) =>
-        kinds.Count == Types.Length ? "permanent"
-        : kinds.Count == Types.Length - 1 && !kinds.Contains("land") ? "nonland permanent"
-        : kinds.Count == 1 ? kinds[0]
+        kinds.Count == 1 ? kinds[0]
         : kinds.Count == 2 ? $"{kinds[0]} or {kinds[1]}"
         : string.Join(", ", kinds.Take(kinds.Count - 1)) + ", or " + kinds[^1];
 
     public override SpellDef? DefineSpell(LineReading reading) =>
         reading.Family == Name && reading.Self is null && reading.Rest is null
-        && reading.Parameters.Split(" or ") is var kinds && Valid(kinds)
-            ? SpellFor(TargetOf(kinds))
+        && TargetOf(reading.Parameters) is { } target
+            ? SpellFor(target)
             : null;
 
     AbilitySourceCall? IAbilitySourceWriter.TryWriteSpell(SpellDef spell, string cardName) =>
@@ -67,13 +73,15 @@ public sealed class DestroyTargetFamily() : WholeLineFamily("destroy-target", "C
     private static SpellDef SpellFor(TargetSpec target) =>
         new(Seq.Of(target), new EffectDef.Destroy(new Affected.Target(0)));
 
-    private static TargetSpec TargetOf(IReadOnlyList<string> kinds) => PhraseOf(kinds) switch
+    private static TargetSpec? TargetOf(string parameters)
     {
-        "permanent" => TargetSpec.Permanent(),
-        "nonland permanent" => TargetSpec.NonlandPermanent(),
-        "creature" => TargetSpec.CreaturePermanent,
-        _ => OfTypes([.. kinds.Select(kind => Enum.Parse<CardType>(kind, ignoreCase: true))]),
-    };
+        if (parameters == Permanent) return TargetSpec.Permanent();
+        if (parameters == Nonland) return TargetSpec.NonlandPermanent();
+        if (parameters == "creature") return TargetSpec.CreaturePermanent;
+        return ExplicitTypes(parameters) is { } kinds
+            ? OfTypes([.. kinds.Select(kind => Enum.Parse<CardType>(kind, ignoreCase: true))])
+            : null;
+    }
 
     /// <summary>One permanent of any of <paramref name="types"/>, with the label those types print. A generated definition
     /// names the types only and carries no printed words.</summary>
@@ -97,7 +105,7 @@ public sealed class DestroyTargetFamily() : WholeLineFamily("destroy-target", "C
 
     private static List<CardType>? TypesOf(ObjectFilter filter) => filter switch
     {
-        ObjectFilter.HasCardType { Type: var type } => [type],
+        ObjectFilter.HasCardType { Type: var type } when Types.Contains(type.ToString().ToLowerInvariant()) => [type],
         ObjectFilter.Or(var left, var right) when TypesOf(left) is { } a && TypesOf(right) is { } b => [.. a, .. b],
         _ => null,
     };

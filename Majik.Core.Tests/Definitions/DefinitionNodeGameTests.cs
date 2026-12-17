@@ -50,6 +50,26 @@ public class DefinitionNodeGameTests
     // CR 514.2 — the cleanup step's sweep of "until end of turn" effects.
     private void EndOfTurn() => _game.Services.Effects.ExpireEndOfTurn();
 
+    [Fact]
+    public async Task Destroy_AnActivationDestroysEveryStillLegalPickAfterItsSourceLeaves()
+    {
+        var source = OnBattlefield(CardDefinition.Creature("Fixture Destroyer", "{B}", 1, 1)
+            .Activated(static c => c.SacrificeSelf(), static t => t.Target(TargetSpec.CreaturePermanent.Exactly(3)),
+                new EffectDef.Destroy(new Affected.Target(0, Distributive: true))));
+        var first = Bear(Bob);
+        var gone = Bear(Bob);
+        var last = Bear(Bob);
+        _game.SetTurn(Alice);
+        _game.Script(Alice).QueueTargets([first, gone, last]);
+        (await _game.ActivateAsync(Alice, AbilityOf(source))).Should().BeTrue();
+        _game.Leave(gone, ZoneType.Exile);
+        await _game.ResolveAsync();
+
+        source.Zone.Should().Be(ZoneType.Graveyard);
+        gone.Zone.Should().Be(ZoneType.Exile);
+        (first.Zone, last.Zone).Should().Be((ZoneType.Graveyard, ZoneType.Graveyard), "CR 113.7a, 608.2b");
+    }
+
     // ---- costs: each paid, and refused one short ----
 
     [Fact]

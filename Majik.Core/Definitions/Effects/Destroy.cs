@@ -9,7 +9,7 @@ public abstract partial record EffectDef
 {
     /// <summary>"Destroy [who]" (CR 701.8a): each permanent named that is still on the battlefield goes to its owner's
     /// graveyard, all of them at the same time (CR 603.10a). Indestructible permanents stay (CR 702.12b), and a
-    /// regeneration shield or another replacement of the destruction applies (CR 701.19, 614.1). The targets are
+    /// regeneration shield or a zone-change replacement applies (CR 701.19, 614.1). The targets are
     /// rechecked before this reads them (CR 608.2b).</summary>
     public sealed record Destroy(Affected Who) : EffectDef
     {

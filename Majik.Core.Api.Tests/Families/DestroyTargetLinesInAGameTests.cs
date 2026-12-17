@@ -1,4 +1,3 @@
-using System.Text.RegularExpressions;
 using FluentAssertions;
 using Majik.Core.CardData;
 using Majik.Core.CardText;
@@ -61,7 +60,7 @@ public sealed class DestroyTargetLinesInAGameTests
     {
         var row = EmbeddedCardRepository.Shared.GetByName(name)!;
         var line = Family.LinesOf(name).Should().ContainSingle($"{name} prints the line once").Subject;
-        var kinds = line.Parameters.Split(" or ");
+        var kinds = Kinds(line.Text["Destroy target ".Length..^1])!;
 
         foreach (var type in Types)
         {

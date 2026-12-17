@@ -4,6 +4,7 @@ using Majik.Core.Cards.Types;
 using Majik.Core.CardText;
 using Majik.Core.Definitions;
 using Majik.Core.Targeting;
+using Majik.TestSupport;
 using Xunit;
 
 namespace Majik.Core.Tests.CardText.Families;
@@ -26,17 +27,38 @@ public sealed class DestroyTargetWriterTests
     [InlineData("Destroy target creature or land.", "DestroyTargetFamily.OfTypes(CardType.Creature, CardType.Land)")]
     [InlineData("Destroy target artifact, enchantment, or planeswalker.",
         "DestroyTargetFamily.OfTypes(CardType.Artifact, CardType.Enchantment, CardType.Planeswalker)")]
+    [InlineData("Destroy target artifact, battle, creature, enchantment, or planeswalker.",
+        "DestroyTargetFamily.OfTypes(CardType.Artifact, CardType.Battle, CardType.Creature, CardType.Enchantment, CardType.Planeswalker)")]
+    [InlineData("Destroy target artifact, battle, creature, enchantment, land, or planeswalker.",
+        "DestroyTargetFamily.OfTypes(CardType.Artifact, CardType.Battle, CardType.Creature, CardType.Enchantment, CardType.Land, CardType.Planeswalker)")]
     public void AReadingRoundTripsAndIsWritten(string text, string filter)
     {
         var card = Sorcery(text);
         var reading = Family.Read(card, text).Should().NotBeNull().And.Subject.As<LineReading>();
         Family.TryRender(reading).Should().Be(text);
+        Family.Uncite(Family.Cite(reading)).Should().Be(reading);
         var spell = Family.DefineSpell(reading)!;
         var source = Writer.TryWriteSpell(spell, card.Name);
         source.Should().NotBeNull($"{text} is written");
         source!.Value.Call.Should().Contain(filter).And.Contain("new EffectDef.Destroy(new Affected.Target(0))");
         source.Value.Namespaces.Should().NotBeEmpty();
         spell.Targets.Should().ContainSingle().Which.Description.Should().Be(text["Destroy ".Length..^1]);
+    }
+
+    [Theory]
+    [InlineData("permanent", true)]
+    [InlineData("nonland permanent", false)]
+    [InlineData("artifact, battle, creature, enchantment, or planeswalker", true)]
+    public async Task TheFilterDistinguishesAnExplicitListFromNonland(string phrase, bool takesArtifactLand)
+    {
+        using var game = new TestGame();
+        var land = game.Place(game.Bob, "Darksteel Citadel");
+        var battle = await game.EnterAsync(game.Bob, "Invasion of Gobakhan // Lightshield Array");
+        var text = $"Destroy target {phrase}.";
+        var spell = Family.DefineSpell(Family.Read(Sorcery(text), text)!)!;
+        var offered = TargetEvaluator.Candidates(spell.Targets.Single(), game.Context(), new TargetChooser(game.Alice));
+        offered.Any(p => ReferenceEquals(p, battle)).Should().BeTrue("CR 110.4");
+        offered.Any(p => ReferenceEquals(p, land)).Should().Be(takesArtifactLand, "CR 205.2b");
     }
 
     [Theory]
@@ -48,6 +70,8 @@ public sealed class DestroyTargetWriterTests
     [InlineData("Destroy target creature. You gain 3 life.")]
     [InlineData("Destroy target land and target creature.")]
     [InlineData("Destroy target creature or creature.")]
+    [InlineData("Destroy target creature, land.")]
+    [InlineData("Destroy target instant.")]
     [InlineData("Destroy all creatures.")]
     [InlineData("Destroy up to one target creature.")]
     public void AnUnsupportedLineIsNotRead(string text) => Family.Read(Sorcery(text), text).Should().BeNull();
@@ -73,6 +97,7 @@ public sealed class DestroyTargetWriterTests
             new(Seq.Of(creature.Another()), destroy),
             new(Seq.Of(TargetSpec.CreatureYouControl()), destroy),
             new(Seq.Of(TargetSpec.AnyTarget()), destroy),
+            new(Seq.Of(DestroyTargetFamily.OfTypes(CardType.Instant)), destroy),
             new(Seq.Of(new TargetSpec(Selector.Permanents(!ObjectFilter.Is(CardType.Land)), 1, 1, new())), destroy),
             new(Seq.Of(new TargetSpec(Selector.Permanents(ObjectFilter.Is(CardType.Creature) & ObjectFilter.Is(CardType.Land)),
                 1, 1, new()) { Description = "target creature or land" }), destroy),

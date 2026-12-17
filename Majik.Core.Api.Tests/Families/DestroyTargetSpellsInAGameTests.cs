@@ -3,7 +3,9 @@ using Majik.Core.Api.Commands;
 using Majik.Core.Api.Tests.DeckCardBehaviour;
 using Majik.Core.CardData;
 using Majik.Core.Cards;
+using Majik.Core.Cards.Types;
 using Majik.Core.Definitions;
+using Majik.Core.Effects;
 using Majik.Core.Game;
 using Majik.Core.Players.Agents;
 using Majik.Core.Random;
@@ -49,9 +51,8 @@ public sealed class DestroyTargetSpellsInAGameTests
         var card = InHand(game, name);
         card.Definition.Should().NotBeNull($"{name} has a definition");
         var permanent = (Permanent)game.Place(game.Bob, target);
-        permanent.ChangeController(game.Carol);
-
         (await game.CastAsync(game.Alice, card, permanent)).Should().BeTrue();
+        permanent.ChangeController(game.Carol);
         await game.ResolveAsync();
 
         permanent.Zone.Should().Be(ZoneType.Graveyard);
@@ -75,6 +76,7 @@ public sealed class DestroyTargetSpellsInAGameTests
 
         permanent.Zone.Should().Be(ZoneType.Battlefield, "CR 701.19a");
         permanent.IsTapped.Should().BeTrue();
+        permanent.RegenerationShieldCount.Should().Be(0);
         card.Zone.Should().Be(ZoneType.Graveyard);
     }
 
@@ -111,6 +113,34 @@ public sealed class DestroyTargetSpellsInAGameTests
 
         permanent.Ref.Should().NotBe(incarnation, "CR 400.7");
         permanent.Zone.Should().Be(ZoneType.Battlefield, "CR 608.2b: the spell has no legal target");
+        card.Zone.Should().Be(ZoneType.Graveyard);
+    }
+
+    [Fact]
+    [ExpectsRefusedAnswer(typeof(Majik.Core.Decisions.ChooseTargets))]
+    public async Task ACreatureSpellIsNotACreaturePermanent()
+    {
+        using var game = new TestGame();
+        var card = InHand(game, "Bilbo's Deadly Slice");
+        game.Place(game.Bob, "Wall of Stone");
+        var spell = game.PushSpell(game.Bob, game.Game.CreateCard(game.Bob, "Grizzly Bears"));
+        SpellLines.WasRefused(game, card, await game.CastAsync(game.Alice, card, spell), "CR 110.1, 115.1a");
+    }
+
+    [Theory]
+    [InlineData("Bilbo's Deadly Slice", ZoneType.Battlefield)]
+    [InlineData("Lava Flow", ZoneType.Graveyard)]
+    public async Task ATargetThatStopsBeingACreature_IsRecheckedAsALand(string name, ZoneType expected)
+    {
+        using var game = new TestGame();
+        var card = InHand(game, name);
+        var land = (Permanent)game.Place(game.Bob, "Island");
+        TypeEffects.RegisterLandAnimation(game.Services.Effects, land, CardSubtype.Shapeshifter, 2, 2, grantsHaste: false);
+        (await game.CastAsync(game.Alice, card, land)).Should().BeTrue();
+        game.Services.Effects.Register(TypeEffects.NotACreature(land));
+        land.IsEffectivelyCreature().Should().BeFalse();
+        await game.ResolveAsync();
+        land.Zone.Should().Be(expected, "CR 608.2b uses the current types");
         card.Zone.Should().Be(ZoneType.Graveyard);
     }
 
