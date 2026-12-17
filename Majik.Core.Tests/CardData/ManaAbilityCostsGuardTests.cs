@@ -169,8 +169,7 @@ public sealed partial class ManaAbilityCostsGuardTests(ITestOutputHelper output)
         pricedOpaqueReads.Should().BeEmpty("its price could not be fed by mana that costs life or damage");
         opaqueReads.Should().BeEquivalentTo(new[]
         {
-            "Fellwar Stone | condition", "Helga, Skittish Seer | production", "Marwyn, the Nurturer | production",
-            "Reflecting Pool | condition",
+            "Helga, Skittish Seer | production", "Marwyn, the Nurturer | production",
         }, "every callback-only mana read is inventoried");
         foreach (var entry in callbackOnly) output.WriteLine($"CALLBACK {entry}");
         callbackOnly.Should().BeEquivalentTo(new[]

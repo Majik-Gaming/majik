@@ -197,21 +197,6 @@ public class ThreeSeatAnOpponentNotYetTests
     }
 
     [Fact]
-    public async Task FellwarStone_MakesAColourOfTheThirdSeatsLand()
-    {
-        _game.Place(Carol, "Mountain");
-        var stone = _game.Place(Alice, "Fellwar Stone");
-        var bolt = _game.Place(Alice, "Lightning Bolt", ZoneType.Hand);
-        var red = Majik.Core.CardData.Factories.FellwarStoneFactory.AbilityForColor((Artifact)stone, "R");
-
-        await _game.ActAsync(Alice, new PriorityAction.ActivateManaAbility(stone, red));
-        var cast = await _game.CastAsync(Alice, bolt, Bob);
-
-        ExpectedFailure.Because(NotBuilt, () =>
-            cast.Should().BeTrue("a land an opponent controls could produce red: Carol's Mountain"));
-    }
-
-    [Fact]
     public async Task ObstinateBaloth_EntersWhenTheThirdSeatMakesYouDiscardIt()
     {
         var baloth = _game.Place(Alice, "Obstinate Baloth", ZoneType.Hand);

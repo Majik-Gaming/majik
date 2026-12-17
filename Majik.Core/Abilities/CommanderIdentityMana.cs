@@ -1,4 +1,5 @@
 using Majik.Core.Cards;
+using Majik.Core.Definitions;
 using Majik.Core.Players;
 using Majik.Core.ValueObjects;
 
@@ -16,8 +17,6 @@ namespace Majik.Core.Abilities;
 /// </summary>
 public static class CommanderIdentityMana
 {
-    private const string Colours = "WUBRG";
-
     /// <summary>The combined colour identity of <paramref name="player"/>'s
     /// commanders; colourless when the player has none.</summary>
     public static ColorSet IdentityOf(Player player)
@@ -32,18 +31,6 @@ public static class CommanderIdentityMana
     /// <summary>Gives <paramref name="permanent"/> the ability: one mana
     /// ability for each colour (CR 605.1a), usable only while that colour is
     /// in its controller's commanders' colour identity.</summary>
-    public static void AddTo(Permanent permanent, Player owner)
-    {
-        ArgumentNullException.ThrowIfNull(permanent);
-        ArgumentNullException.ThrowIfNull(owner);
-        foreach (var letter in Colours)
-        {
-            var colour = ColorSets.OfLetter(letter);
-            permanent.AddAbility(new ManaAbility(
-                source: permanent,
-                controller: owner,
-                manaGenerated: ManaCost.Parse(letter.ToString()),
-                canActivateCheck: ManaRead.FixedChoice(() => (IdentityOf(permanent.Controller ?? owner) & colour) != 0)));
-        }
-    }
+    public static void AddTo(Permanent permanent, Player owner) =>
+        OutputSetMana.AddTo(permanent, owner, new ManaOutputSet.CommanderIdentity());
 }

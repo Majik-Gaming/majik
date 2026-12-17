@@ -57,12 +57,10 @@ Esper Sentinel	opponentAgentSelector	Legacy factory overload retained until #463
 Etali, Primal Storm	chooseSpells	Legacy factory overload retained until #4631.
 Etali, Primal Storm	onAttackResolved	Legacy factory overload retained until #4631.
 Ethersworn Canonist	allPlayersResolver	Legacy factory overload retained until #4631.
-Exotic Orchard	allPlayersResolver	Legacy factory overload retained until #4631.
 Fable of the Mirror-Breaker	rummageChoice	Legacy factory overload retained until #4631.
 Fable of the Mirror-Breaker // Reflection of Kiki-Jiki	rummageChoice	Legacy factory overload retained until #4631.
 Falkenrath Noble	targetResolver	Legacy factory overload retained until #4631.
 Fanatic of the Harrowing	agent	Legacy factory overload retained until #4631.
-Fellwar Stone	allPlayersResolver	Legacy factory overload retained until #4631.
 Fertile Ground	colorPicker	Legacy factory overload retained until #4631.
 Festering Mummy	agent	Legacy factory overload retained until #4631.
 Fury	distribute	Legacy factory overload retained until #4631.

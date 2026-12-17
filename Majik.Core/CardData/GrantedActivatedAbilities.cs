@@ -70,6 +70,10 @@ public static class GrantedActivatedAbilities
                 granted.Add(new ManaAbility(bearer, controller, manaCost));
             }
 
+            // CR 106.7 — read for the bearer's controller, as the bearer's own line.
+            if (OracleManaBinder.CouldProduceSetOf(oracleText) is { } reflected)
+                granted.AddRange(OutputSetMana.Abilities(bearer, controller, reflected));
+
             var lines = PrintedActivatedLines(oracleText);
 
             // The card's activated abilities that work on the battlefield, in

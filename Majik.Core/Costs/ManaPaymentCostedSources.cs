@@ -202,8 +202,10 @@ public sealed partial class ManaPaymentResolver
         var tapCosts = groups.SelectMany(g => g.Abilities).Select(a => a.ExtraCost?.Component)
             .Concat((spend?.ObjectCosts ?? []).Select(e => e.Cost as ICost)).OfType<ITapChoiceCost>().Distinct().ToArray();
         var tapEligible = tapCosts.Select(c => c.EligibleToTap(payer).ToHashSet()).ToArray();
+        var landsStay = !MayChangeTheLands(groups.SelectMany(g => g.Abilities));
         var readsBoard = groups.Any(g => g.Abilities.Any(a =>
-            ManaPaymentState.BaseAbility(a) is ManaAbility { ReadsPaymentState: true }));
+            ManaPaymentState.BaseAbility(a) is ManaAbility { ReadsPaymentState: true }
+            && !(landsStay && ReadsReflected(a))));
         var equivalent = new Dictionary<ICard, object>();
 
         // #5808, #5862, CR 601.2g — plain and order-free sources are decided
@@ -217,7 +219,7 @@ public sealed partial class ManaPaymentResolver
         var lifeKeptBack = reservedLife + (spend?.ReservedLife ?? 0);
         var plainGroups = PlainPhaseOff.Value || unknownVictims ? [] : DecidedFirst(
             groups.Where(g => !g.Repeated && (g.Required == 0 || everySource && g.Required == 1)
-                && !chosenFromElsewhere.Contains(g.Source) && IsPlain(g.Abilities, snowMatters)).ToArray(),
+                && !chosenFromElsewhere.Contains(g.Source) && IsPlain(g.Abilities, snowMatters, landsStay)).ToArray(),
             groups, payer, keepLastLife, lifeKeptBack);
         var ordered = groups.Where(g => !plainGroups.Any(p => ReferenceEquals(p.Source, g.Source))).ToArray();
         var pending = ordered.ToDictionary(group => group.Source, group => group.Required);
@@ -479,7 +481,9 @@ public sealed partial class ManaPaymentResolver
     {
         if (Rules.ActivationPermission.WhyNot(ManaPaymentState.BaseAbility(ability), payer) is not null)
             return false;
-        if (ManaPaymentState.BaseAbility(ability) is not ManaAbility { ConditionRead.From: not ManaReadFrom.FixedChoice })
+        // What lands could produce only shrinks during a payment (CR 106.7), so it is asked now.
+        if (ManaPaymentState.BaseAbility(ability) is not ManaAbility
+                { ConditionRead.From: not (ManaReadFrom.FixedChoice or ManaReadFrom.CouldProduce) })
             return CouldActivateWithFeeder(ability);
         // A declared condition can become true during payment. Advance tests it
         // for each occurrence. Intrinsic restrictions still apply to the source.

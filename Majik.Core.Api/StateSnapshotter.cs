@@ -647,6 +647,10 @@ public static class StateSnapshotter
             : card.Abilities.OfType<IManaAbility>();
         foreach (var ma in abilities)
         {
+            // CR 106.5 — a line whose set does not hold its type makes none of it now.
+            if (Majik.Core.Payments.ManaPaymentState.BaseAbility(ma) is ManaAbility { ConditionIsOutput: true } set
+                && !set.OutputConditionHolds())
+                continue;
             var mc = ma.ManaGenerated;
             if (mc == null) continue;
             if (mc.White > 0) w = true;

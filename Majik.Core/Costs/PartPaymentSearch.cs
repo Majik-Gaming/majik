@@ -65,6 +65,7 @@ internal sealed class PartPaymentSearch
     private int[]? _start;
     private List<(HashSet<ICard> Eligible, bool Grouped)>? _objectCosts;
     private bool? _anyMayRemoveAnyPermanent;
+    private bool? _landsStay;
     private IReadOnlyList<Candidate>? _recommended;
     private List<Candidate>? _found;
 
@@ -213,7 +214,8 @@ internal sealed class PartPaymentSearch
         if (abilities.Count == 0) return $"{head}/{bits}/-";
         // IsPlain also admits sources that share a life or energy budget.
         // Those are neither interchangeable nor a free substitute for a tap.
-        if (!abilities.All(ManaPaymentResolver.IsFree) || !ManaPaymentResolver.IsPlain(abilities, _rest.Snow > 0)
+        if (!abilities.All(ManaPaymentResolver.IsFree)
+            || !ManaPaymentResolver.IsPlain(abilities, _rest.Snow > 0, LandsStay())
             || _caster.Game?.Services.Triggers.HasManaAdded == true) return identity;
         var outputs = Outputs(c);
         return $"{head}/{bits}/{string.Join(',', outputs.Select(o => $"{o.White}.{o.Blue}.{o.Black}.{o.Red}.{o.Green}.{o.Colorless}"))}";
@@ -248,6 +250,9 @@ internal sealed class PartPaymentSearch
     private bool AnyMayRemoveAnyPermanent() =>
         _anyMayRemoveAnyPermanent ??= _mana.Abilities.SelectMany(s => s.Abilities).Any(ManaPaymentResolver.MayRemoveAnyPermanent);
 
+    private bool LandsStay() =>
+        _landsStay ??= !ManaPaymentResolver.MayChangeTheLands(_mana.Abilities.SelectMany(s => s.Abilities));
+
     private List<(HashSet<ICard> Eligible, bool Grouped)> ObjectCosts()
     {
         if (_objectCosts is not null) return _objectCosts;
@@ -257,7 +262,7 @@ internal sealed class PartPaymentSearch
         var readsObjects = _mana.Abilities.SelectMany(s => s.Abilities).Any(a =>
             ManaPaymentState.BaseAbility(a) is ManaAbility
                 { OutputRead.From: ManaReadFrom.Graveyard or ManaReadFrom.Battlefield } or ManaAbility
-                { ConditionRead.From: ManaReadFrom.Graveyard or ManaReadFrom.Battlefield });
+                { ConditionRead.From: ManaReadFrom.Graveyard or ManaReadFrom.Battlefield or ManaReadFrom.CouldProduce });
         foreach (var (_, abilities) in _mana.Abilities)
             foreach (var ability in abilities)
                 if (ManaPaymentState.CardChoiceOf(ability, _caster) is { } part)
