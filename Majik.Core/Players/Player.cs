@@ -898,7 +898,7 @@ public class Player
         Mana.SpendRestriction? restriction = null,
         Mana.ManaRider? rider = null)
     {
-        mana = ReplaceMana(mana, source);
+        if (!TryReplaceMana(ref mana, source)) return [];
         var units = DepositMana(mana, source, lasts, restriction, rider);
         if (!mana.IsZero)
             Mana.TriggeredMana.ResolveNow(Mana.TriggeredMana.OnAdded(this, Game?.TryGet(source), mana));
@@ -908,20 +908,24 @@ public class Player
     internal async ValueTask AddManaToPoolAsync(ValueObjects.ManaCost mana, Cards.ObjectRef source,
         Mana.ManaDuration lasts, Abilities.ResolutionContext context)
     {
-        mana = ReplaceMana(mana, source);
+        if (!TryReplaceMana(ref mana, source)) return;
         DepositMana(mana, source, lasts);
         await Mana.TriggeredMana.ResolveAddedAsync(this, Game?.TryGet(source), mana, view: context.Game, ct: context.Ct)
             .ConfigureAwait(false);
     }
 
-    private ValueObjects.ManaCost ReplaceMana(ValueObjects.ManaCost mana, Cards.ObjectRef source)
+    private bool TryReplaceMana(ref ValueObjects.ManaCost mana, Cards.ObjectRef source)
     {
-        if (Game?.Services.Replacements.Has<Effects.ManaAddition>() != true) return mana;
+        // An already lost player still reaches DepositMana's invalid-action check.
+        if (_hasLost || Game?.Services.Replacements.Has<Effects.ManaAddition>() != true) return true;
         var producer = Game.TryGet(source);
         var controller = producer?.Controller ?? producer?.Owner;
         var orders = Mana.ManaEventGraph.Outcomes(this, producer, mana, controller);
         var index = Mana.ManaEventGraph.ChooseOrder(this, orders, null, source, false);
-        return Mana.ManaEventGraph.Commit(this, producer, orders[index], controller);
+        // CR 104.3a, 614.5, 800.4a. A concession at the question also leaves one-shots unused.
+        if (_hasLost) return false;
+        mana = Mana.ManaEventGraph.Commit(this, producer, orders[index], controller);
+        return true;
     }
 
     /// <param name="snow">Whether a snow source made it (CR 107.4h); null:
