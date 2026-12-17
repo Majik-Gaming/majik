@@ -78,10 +78,10 @@ public sealed record DamageIntent(
 
     /// <summary>CR 614.6 — what a replacement does in place of this damage, as part of the event: now for damage on
     /// its own, else when all of the event is dealt.</summary>
-    internal void InItsPlace(Action instead)
+    internal void InItsPlace<TState>(TState state, Action<TState> instead)
     {
-        if (Group is null) instead();
-        else Group.InItsPlace(instead);
+        if (Group is null) instead(state);
+        else Group.InItsPlace(() => instead(state));
     }
 
     /// <summary>CR 615.5 — the rest of a prevention effect, which takes place immediately after the event: now for

@@ -260,18 +260,13 @@ public sealed class SoulScarMageDamageReplacement : IReplacementEffect<DamageInt
         // doesn't double-apply.
         if (intent.TargetCreature is { } target && intent.Amount > 0)
         {
-            var amount = intent.Amount;
-            intent.InItsPlace(() =>
+            intent.InItsPlace((target, intent.Amount), static put =>
             {
-                if (!target.HasLeftTheBattlefield)
-                    Majik.Core.Services.CountersService.Add(target, CounterType.MinusOneMinusOne, amount, replacements: null);
+                var (creature, amount) = put;
+                if (!creature.HasLeftTheBattlefield)
+                    Majik.Core.Services.CountersService.Add(creature, CounterType.MinusOneMinusOne, amount, replacements: null);
             });
         }
         return intent with { Amount = 0 };
     }
-
-    // CR 616.1 — ordering this against another replacement changes nothing while it is asked.
-    public DamageIntent? Preview(DamageIntent intent, IReadOnlyList<object> history) => intent with { Amount = 0 };
-
-    public string? Instead(DamageIntent intent) => $"{intent.Amount} -1/-1 counters";
 }

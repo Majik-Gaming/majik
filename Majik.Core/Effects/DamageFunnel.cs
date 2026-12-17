@@ -202,11 +202,13 @@ public static class DamageFunnel
     /// time the damage was dealt: CR 800.4a, 400.7). Two entries may name one recipient, as two damage events of it.
     /// </para>
     /// </summary>
+    /// <param name="replacements">The bus to ask, for an effect built with one; else the recipient's game's.</param>
     internal static async ValueTask<(int Amount, object? Recipient)[]> DealTogetherAsync(
         IReadOnlyList<DamageToDeal> damage,
         ResolutionContext context,
         IEventBus? events = null,
-        bool spell = false)
+        bool spell = false,
+        ReplacementBus? replacements = null)
     {
         ArgumentNullException.ThrowIfNull(damage);
         ArgumentNullException.ThrowIfNull(context);
@@ -242,7 +244,7 @@ public static class DamageFunnel
             {
                 ReportWithoutSource(next.Recipient, next.Amount);
             }
-            else if (BusFor(next.Recipient) is { } bus
+            else if ((replacements ?? BusFor(next.Recipient)) is { } bus
                 && IntentFor(next.Recipient, next.Amount, next.Source, combat: false, next.Info!) is { } intent)
             {
                 // No change checkpoint is held while a player may be asked.

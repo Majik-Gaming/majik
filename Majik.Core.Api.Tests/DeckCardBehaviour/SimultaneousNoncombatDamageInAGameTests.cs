@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Threading.Channels;
+using Majik.Core.Abilities;
 using Majik.Core.Api.Commands;
 using Majik.Core.Api.Dtos;
 using Majik.Core.Cards;
@@ -248,7 +249,8 @@ public sealed class SimultaneousNoncombatDamageInAGameTests
         await game.ResolveAsync();
 
         Assert.Equal(0, during);
-        Assert.Contains(wall.Counters.Count(CounterType.MinusOneMinusOne), new[] { 2, 4 });
+        // The orders are offered Soul-Scar Mage first (two counters), then Furnace of Rath first (four).
+        Assert.Equal(choice == 0 ? 2 : 4, wall.Counters.Count(CounterType.MinusOneMinusOne));
         Assert.Equal(0, wall.MarkedDamage);
     }
 
@@ -266,6 +268,36 @@ public sealed class SimultaneousNoncombatDamageInAGameTests
         Assert.Equal(12, game.Alice.LifeTotal);
         Assert.Equal(20, game.Bob.LifeTotal);
         Assert.Equal(16, game.Carol.LifeTotal);
+    }
+
+    // ── What the entry returns (CR 120.4c, 702.15b) ──────────────────────
+
+    [Fact]
+    public async Task TheEntry_ReturnsWhatEachRecipientWasDealt_AndEachLifelinkSourceGainsOnItsOwn()
+    {
+        using var game = new TestGame(carol: new());
+        var hawk = game.Place(game.Alice, "Healer's Hawk");
+        var nighthawk = game.Place(game.Alice, "Vampire Nighthawk");
+        var wall = Wall(game, game.Bob);
+        game.Services.Replacements.Register(new PreventNextNDamageToCreatureShield(wall, 5));
+        game.Place(game.Alice, "Furnace of Rath");
+        game.SetAgent(game.Bob, new Ordering(_ => Task.FromResult(0)));
+        var gains = game.Record<LifeChangedEvent>();
+        using var scope = game.Game.EnterScope();
+
+        var dealt = await DamageFunnel.DealTogetherAsync(
+            [
+                new(game.Carol, 1, hawk), new(wall, 1, hawk), new(game.Bob, 2, nighthawk), new(game.Carol, 0, nighthawk),
+                new(game.Carol, 2, nighthawk),
+            ],
+            ResolutionContext.For(game.Alice, null, game.Context(), null));
+
+        // Doubled, the wall's 2 all prevented; an entry of no damage is dealt none.
+        Assert.Equal([2, 0, 4, 0, 4], dealt.Select(d => d.Amount));
+        Assert.Equal([game.Carol, null, game.Bob, null, game.Carol], dealt.Select(d => d.Recipient));
+        Assert.Equal([2, 8], gains.Where(g => g.Player == game.Alice).Select(g => g.NewLife - g.PreviousLife).Order());
+        Assert.Equal(14, game.Carol.LifeTotal);
+        Assert.Equal(16, game.Bob.LifeTotal);
     }
 
     // ── Questions are asked before any damage is dealt (CR 101.4, 616.1) ─
@@ -328,16 +360,15 @@ public sealed class SimultaneousNoncombatDamageInAGameTests
         Assert.NotNull(departure);
         await departure!;
         Assert.Equal(0, dealtWhileAsked);
-        Assert.Equal(2, hits.Count);
-        Assert.Equal(4, mine.MarkedDamage);
-        Assert.Equal(4, bobs.MarkedDamage);
+        Assert.Equal([(mine, 4), (bobs, 4)], hits.Select(h => ((Permanent)h.TargetCard!, h.Amount)));
     }
 
     private static GameFacade Position()
     {
         var table = LiveTable.Create(
-            new Seat(Battlefield: ["Mountain", "Mountain", "Furnace of Rath", "Wall of Stone"]),
-            new Seat(Battlefield: ["Gisela, Blade of Goldnight", "Wall of Stone"]));
+            // Bob orders Furnace against Soul-Scar Mage: two -1/-1 counters, or four.
+            new Seat(Battlefield: ["Mountain", "Mountain", "Furnace of Rath", "Soul-Scar Mage"]),
+            new Seat(Battlefield: ["Wall of Stone"]));
         table.StartInHand(table.Alice, table.Facade.Game.CreateCard(table.Alice, "Pyroclasm"));
         return table.Facade;
     }
@@ -359,11 +390,13 @@ public sealed class SimultaneousNoncombatDamageInAGameTests
             GameCommand command = prompt.LegalActions?.CastableCardIds.Contains(spell.InstanceId) == true
                 ? LiveTable.Cast(spell)
                 : prompt.ExpectedKinds.Contains(nameof(ChooseManaCommand)) ? new ChooseManaCommand([])
+                : prompt.ExpectedKinds.Contains(nameof(DeclareAttackersCommand)) ? new DeclareAttackersCommand([])
                 : SnapshotReplayTests.NextCommand(live, prompt);
             await live.SubmitAsync(command with { PlayerId = prompt.PlayerId }).WaitAsync(HangGuard.Bound);
         }
         Assert.Equal(live.Bob.Id, prompt.PlayerId);
-        Assert.All(Walls(live), w => Assert.Equal(0, w.MarkedDamage));
+        Assert.Equal(0, Wall(live).MarkedDamage);
+        Assert.Equal(0, Wall(live).Counters.Count(CounterType.MinusOneMinusOne));
         var saved = JsonSerializer.Deserialize<GameSnapshot>(JsonSerializer.Serialize(live.SaveSnapshot()))!;
         using var replayIds = DeterministicIdScope.Push(new DeterministicIdSource(Seed));
         var replayPrompts = Channel.CreateUnbounded<PromptDto>();
@@ -378,12 +411,14 @@ public sealed class SimultaneousNoncombatDamageInAGameTests
             game.EventBus.Subscribe<DamageDealtEvent>(hits.Add);
             await game.SubmitAsync(new ChooseModeCommand(0) { PlayerId = game.Bob.Id }).WaitAsync(HangGuard.Bound);
             Assert.Contains(nameof(PassPriorityCommand), (await Next(queue)).ExpectedKinds);
-            Assert.Equal(2, hits.Count);
+            // The Mage's own damage; the Wall got counters instead.
+            Assert.Equal("Soul-Scar Mage", Assert.Single(hits).TargetCard!.Name);
+            Assert.Contains(Wall(game).Counters.Count(CounterType.MinusOneMinusOne), new[] { 2, 4 });
         }
         Assert.Equal(Fingerprint(live.Game), Fingerprint(replay.Game));
 
-        static IEnumerable<Permanent> Walls(GameFacade game) => game.Seats
-            .SelectMany(p => p.Zones.Battlefield.GetCards()).Where(c => c.Name == "Wall of Stone").Cast<Permanent>();
+        static Permanent Wall(GameFacade game) =>
+            (Permanent)game.Bob.Zones.Battlefield.GetCards().Single(c => c.Name == "Wall of Stone");
         static Task<PromptDto> Next(Channel<PromptDto> queue) =>
             queue.Reader.ReadAsync().AsTask().WaitAsync(HangGuard.Bound);
     }

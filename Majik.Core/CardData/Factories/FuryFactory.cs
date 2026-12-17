@@ -2,6 +2,7 @@ using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Domain.DomainEvents;
+using Majik.Core.Effects;
 using Majik.Core.Events;
 using Majik.Core.Game;
 using Majik.Core.Keywords;
@@ -40,7 +41,7 @@ namespace Majik.Core.CardData.Factories;
 ///   <see cref="Services.TriggerManager.PutPendingTriggersOnStackAsync"/>) —
 ///   the triggered-ability analogue of the cast-time divide-damage seam — and
 ///   resolution deals the announced amounts via
-///   <see cref="Fx.DealDividedDamageAny"/>, routing each allocation through the
+///   <see cref="Fx.DealDividedDamageAnyAsync"/>, routing each allocation through the
 ///   canonical Player / Creature / Planeswalker seam (CR 119 / CR 306.7). When
 ///   no agent answered (no-agent dispatcher path) the 4 is even-split over the
 ///   chosen targets. The optional <c>distribute</c> Func overrides the agent
@@ -91,16 +92,16 @@ public static class FuryFactory
         // ----------------------------------------------------------------
         var effect = new Effect(
             $"Fury — deal {DividedDamage} damage divided among target creatures/planeswalkers",
-            rc =>
+            async rc =>
             {
                 if (distribute is null)
                 {
                     // Engine path — deal the agent-announced split (or even
                     // split) off the live ResolutionContext. Illegal-at-
                     // resolution targets (CR 608.2b) are skipped inside
-                    // Fx.DealDividedDamageAny by the per-position mapping.
-                    Fx.DealDividedDamageAny(rc, DividedDamage, source: abilitySource);
-                    return ValueTask.CompletedTask;
+                    // Fx.DealDividedDamageAnyAsync by the per-position mapping.
+                    await Fx.DealDividedDamageAnyAsync(rc, DividedDamage, source: abilitySource).ConfigureAwait(false);
+                    return;
                 }
 
                 // Direct/test override: honour the supplied distribution over
@@ -119,20 +120,13 @@ public static class FuryFactory
                         }
                     }
                 }
-                if (targets.Count == 0) return ValueTask.CompletedTask;
+                if (targets.Count == 0) return;
 
                 var allocation = distribute(targets, DividedDamage)
                     ?? new Dictionary<Permanent, int>();
-                using (Fx.ChangeTogether(rc))
-                {
-                    foreach (var (perm, amount) in allocation)
-                    {
-                        if (amount <= 0) continue;
-                        if (perm.Zone != ZoneType.Battlefield) continue;
-                        Fx.DealDamageAny(perm, amount);
-                    }
-                }
-                return ValueTask.CompletedTask;
+                await DamageFunnel.DealTogetherAsync(
+                    [.. allocation.Where(static a => a.Key.Zone == ZoneType.Battlefield).Select(static a => new DamageToDeal(a.Key, a.Value))],
+                    rc).ConfigureAwait(false);
             });
 
         var etbTrigger = new TriggeredAbility(

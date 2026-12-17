@@ -75,7 +75,7 @@ public sealed class MassDamageFromSourcePowerTemplate : ISpellTemplate
             {
                 var source = resolver(param.Targets[0][0]);
                 var allPlayers = param.AllPlayers;
-                return new IEffect[] { Effect.WithContext("mass damage from source power", rc =>
+                return new IEffect[] { new Effect("mass damage from source power", async rc =>
                 {
                     if (source is not Creature sc) return;
                     var power = sc.Power;
@@ -88,13 +88,13 @@ public sealed class MassDamageFromSourcePowerTemplate : ISpellTemplate
                     // the caster's own battlefield view.
                     var players = allPlayers ?? new[] { rc.YouOf(caster) };
                     var seen = new HashSet<Permanent>();
-                    using var change = Majik.Core.Primitives.Fx.ChangeTogether(sc);
+                    var damage = new List<Effects.DamageToDeal>();
                     foreach (var pl in ApnapOrdering.PlayersThisTurn(players))
                     {
                         foreach (var c in pl.Zones.Battlefield.GetCards().Creatures())
                         {
                             if (ReferenceEquals(c, sc)) continue;
-                            if (seen.Add(c)) Majik.Core.Primitives.Fx.DealDamageFrom(sc, c, power);
+                            if (seen.Add(c)) damage.Add(new(c, power, sc));
                         }
                     }
 
@@ -103,9 +103,12 @@ public sealed class MassDamageFromSourcePowerTemplate : ISpellTemplate
                         foreach (var pl in ApnapOrdering.PlayersThisTurn(allPlayers))
                         {
                             if (ReferenceEquals(pl, rc.YouOf(caster))) continue;
-                            Majik.Core.Primitives.Fx.DealDamageFrom(sc, pl, power);
+                            damage.Add(new(pl, power, sc));
                         }
                     }
+
+                    // CR 120.4 — the creature deals all of it at once: one lifelink gain.
+                    await Effects.DamageFunnel.DealTogetherAsync(damage, rc).ConfigureAwait(false);
                 }) };
             });
     }
