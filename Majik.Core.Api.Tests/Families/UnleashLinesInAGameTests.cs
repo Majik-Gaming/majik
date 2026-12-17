@@ -183,6 +183,13 @@ public sealed partial class UnleashLinesInAGameTests
         Assert.False(BlockLegality.CanBlock(ordinary, attacker, out _));
         effects.Unregister(grant);
         Assert.True(BlockLegality.CanBlock(ordinary, attacker, out _));
+
+        // CR 707.2 — a permanent that becomes a copy keeps its counters and has only the copied abilities.
+        CopyEffects.RegisterCopy(effects, original, attacker);
+        Assert.Equal(1, original.Counters.Count(CounterType.PlusOnePlusOne));
+        Assert.True(BlockLegality.CanBlock(original, attacker, out _));
+        CopyEffects.RegisterCopy(effects, ordinary, copy);
+        Assert.False(BlockLegality.CanBlock(ordinary, attacker, out _));
     }
 
     /// <summary>CR 509.1b–c — a requirement asks only for the blocks the restriction leaves, in the game and in a fork of it.</summary>
