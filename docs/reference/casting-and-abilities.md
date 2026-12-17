@@ -197,6 +197,14 @@ and deals the damage once, a sandbox fork answers it on its own copy of the repl
 while it waits withdraws the question and the damage is not dealt (CR 800.4a). A fixed-damage spell record is generated into
 this effect and proved in real games, beside the spell frame's proof, so no card writes this damage by hand.
 
+Damage one spell or ability deals to several recipients is one event, dealt by one `DamageFunnel.DealTogetherAsync` call
+(CR 120.4), never a loop of single deals. Each entry names a recipient, an amount and, when it isn't the resolving object, a
+source. The replacements of every entry are applied first, affected players in APNAP order (CR 101.4, 616.1), with nothing
+dealt while a seat is asked. Then all of it is dealt at once: every recipient has its damage before the first damage trigger
+or life-change event, and each lifelink source gains once (CR 702.15b). A replacement does its "instead" part through
+`DamageIntent.InItsPlace` and a prevention its rider through `DamageIntent.Afterwards` (CR 614.6, 615.5), so neither acts
+while later entries are still being judged. The call returns what each entry's recipient was dealt, in the order given.
+
 A player loses life or gets poison counters from an infect source (CR 120.3a-b). For a permanent,
 `DamageFunnel.RecipientKindsOf` reads the current types (CR 613.1d, 712.8e). One `DamageIntent` names
 all those types, so a replacement or prevention keyed on any one of them sees the whole amount.
