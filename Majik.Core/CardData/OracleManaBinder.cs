@@ -4,6 +4,7 @@ using Majik.Core.Abilities;
 using Majik.Core.CardData;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
+using Majik.Core.Definitions;
 using Majik.Core.Players;
 using Majik.Core.Services;
 using Majik.Core.ValueObjects;
@@ -60,10 +61,16 @@ public static class OracleManaBinder
 
     internal static void BindCounterOutput(Permanent permanent, Player controller, ManaCost ordinary, Counters.CounterType kind)
     {
-        permanent.AddAbility(new ManaAbility(permanent, controller, ordinary, ManaRead.Counters(permanent, kind, static n => n == 0)));
+        permanent.AddAbility(new ManaAbility(permanent, controller, ordinary, ManaRead.Counters(permanent, kind, static n => n == 0))
+        {
+            ConditionIsOutput = true,
+        });
         foreach (var pip in "WUBRG")
             permanent.AddAbility(new ManaAbility(permanent, controller, ManaCost.Parse(pip.ToString()),
-                ManaRead.Counters(permanent, kind, static n => n > 0)));
+                ManaRead.Counters(permanent, kind, static n => n > 0))
+            {
+                ConditionIsOutput = true,
+            });
     }
 
     private static readonly Regex ManaOptionRegex = new(@"^(?:\{[WUBRGC]\})+$", RegexOptions.IgnoreCase);
@@ -82,10 +89,12 @@ public static class OracleManaBinder
 
     // {T}: Add one mana of any color.  — Mox Opal, City of Brass, etc.
     // Bind as five separate ManaAbility options (one per WUBRG).
+    // Not "... of any color that a land … could produce": that clause is
+    // CouldProduceManaRegex's, or nothing's where its scope is not built.
     // Not "... of any color in your commander's color identity": that clause
     // is CommanderIdentityManaRegex's, and never five free colours.
     private static readonly Regex TapForAnyColorRegex = new(
-        @"\{T\}\s*:\s*Add\s+one\s+mana\s+of\s+any\s+color(?!\s+in\s+your\s+commander)",
+        @"\{T\}\s*:\s*Add\s+one\s+mana\s+of\s+any\s+color(?!\s+in\s+your\s+commander)(?!\s+that\s+a\b)",
         RegexOptions.IgnoreCase);
 
     // {T}: Add one mana of any color in your commander's color identity.
@@ -95,6 +104,26 @@ public static class OracleManaBinder
     private static readonly Regex CommanderIdentityManaRegex = new(
         @"(?<!,\s*)\{T\}\s*:\s*Add\s+one\s+mana\s+of\s+any\s+color\s+in\s+your\s+commander's\s+color\s+identity\.?",
         RegexOptions.IgnoreCase);
+
+    // "{T}: Add one mana of any color (or type) that a land … could produce."
+    // — Exotic Orchard, Fellwar Stone, Reflecting Pool, Star Compass and the
+    // rest (CR 106.7). One mechanism for every scope (OutputSetMana). A scope
+    // this does not name (a Gate) binds nothing, never five free colors.
+    private static readonly Regex CouldProduceManaRegex = new(
+        @"(?<!,\s*)\{T\}\s*:\s*Add\s+one\s+mana\s+of\s+any\s+(?<kind>color|type)\s+that\s+"
+        + @"(?<who>a\s+land\s+an\s+opponent\s+controls|a\s+land\s+you\s+control|a\s+basic\s+land\s+you\s+control)"
+        + @"\s+could\s+produce\.?",
+        RegexOptions.IgnoreCase);
+
+    private static ManaOutputSet.CouldProduce CouldProduceSet(Match clause)
+    {
+        var who = clause.Groups["who"].Value;
+        return new(
+            who.Contains("opponent", StringComparison.OrdinalIgnoreCase) ? ReflectedLands.OpponentControls
+                : who.Contains("basic", StringComparison.OrdinalIgnoreCase) ? ReflectedLands.BasicYouControl
+                : ReflectedLands.YouControl,
+            ColorsOnly: clause.Groups["kind"].Value.Equals("color", StringComparison.OrdinalIgnoreCase));
+    }
 
     // {T}, Pay 1 life: Add one mana of any color. Activate only if you control
     // an artifact. — Spire of Industry. A whole pay-life line is read by
@@ -125,19 +154,6 @@ public static class OracleManaBinder
     private static readonly Regex EntersWithMiningCountersRegex = new(
         @"enters\s+with\s+(?<n>a|an|one|two|three|four|five|six|seven|eight|nine|ten|\d+)"
         + @"\s+mining\s+counters?\s+on\s+it",
-        RegexOptions.IgnoreCase);
-
-    // "{T}: Add one mana of any type that a land you control could produce."
-    //   — Reflecting Pool (Tempest). The set of producible mana types is NOT
-    // fixed — it is recomputed at every legality check from the lands the
-    // controller currently controls. Modelled as six fixed-type ManaAbility
-    // instances (WUBRG + {C}), each gated so it is legal ONLY while some OTHER
-    // land the controller controls could produce that type (CR 605.1a). Lands
-    // are never routed through their [CardName] factory, so this binder is the
-    // ONLY prod binding path — it ports the (test-only) ReflectingPoolFactory
-    // logic verbatim. A "type" is one of W/U/B/R/G plus colorless (CR 107.4c).
-    private static readonly Regex ReflectingPoolManaRegex = new(
-        @"\{T\}\s*:\s*Add\s+one\s+mana\s+of\s+any\s+type\s+that\s+a\s+land\s+you\s+control\s+could\s+produce",
         RegexOptions.IgnoreCase);
 
     // "{T}: Add {A} or {B}. Each opponent gains 1 life." — Grove of the
@@ -191,10 +207,6 @@ public static class OracleManaBinder
     private static readonly Regex ChosenColorTwoManaLandAbilityRegex = new(
         @"\{T\}\s*:\s*Add\s+two\s+mana\s+of\s+the\s+chosen\s+color\.\s*Spend\s+this\s+mana\s+only\s+to\s+activate\s+abilities\s+of\s+land\s+sources",
         RegexOptions.IgnoreCase);
-
-    // The five colours plus colorless — the complete set of mana "types" a
-    // Reflecting Pool can ever reflect (CR 107.4c / 106.1b).
-    private static readonly string[] ReflectingPoolManaTypes = { "W", "U", "B", "R", "G", "C" };
 
     /// <summary>
     /// Attaches the correct <see cref="ManaAbility"/> to a basic land that
@@ -449,16 +461,6 @@ public static class OracleManaBinder
                 text = EachOpponentGainsLifeDualManaRegex.Replace(text, string.Empty);
             }
 
-            // Reflecting Pool — six dynamic-output mana abilities (WUBRG + {C}),
-            // each gated on some OTHER land the controller controls being able
-            // to produce that type (recomputed every legality check). Ports the
-            // test-only ReflectingPoolFactory into the prod binder path.
-            if (ReflectingPoolManaRegex.IsMatch(text))
-            {
-                BindReflectingPool(payLifeLand, controller);
-                return;
-            }
-
             // Boseiju, Who Shelters All — "{T}, Pay 2 life: Add {C}. If that
             // mana is spent on an instant or sorcery spell, that spell can't be
             // countered." A {C} mana ability with a lose-2-life additional cost
@@ -541,6 +543,13 @@ public static class OracleManaBinder
         {
             CommanderIdentityMana.AddTo(identityMana, controller);
             text = CommanderIdentityManaRegex.Replace(text, string.Empty);
+        }
+
+        // CR 106.7 — likewise every "could produce" line, whatever prints it.
+        if (card is Permanent reflecting && CouldProduceManaRegex.Match(text) is { Success: true } clause)
+        {
+            OutputSetMana.AddTo(reflecting, controller, CouldProduceSet(clause));
+            text = CouldProduceManaRegex.Replace(text, string.Empty);
         }
 
         // Single source of truth for the bare-{T} mana clauses: ParseTapManaCosts
@@ -764,24 +773,6 @@ public static class OracleManaBinder
         if (land.Counters.Count(Majik.Core.Counters.CounterType.Mining) > 0) return;
         ManaAbilityCosts.SacrificeSource(land);
     }
-
-    /// <summary>CR 106.7. Reflecting abilities can supply a type only if a land the player
-    /// controls has an independent way to produce it, including the reflecting land itself.</summary>
-    internal static void BindReflectingPool(Permanent land, Player controller)
-    {
-        foreach (var symbol in ReflectingPoolManaTypes)
-            land.AddAbility(new ReflectedMana(land, controller, ManaCost.Parse(symbol)));
-    }
-
-    private sealed class ReflectedMana(Permanent land, Player controller, ManaCost mana)
-        : ManaAbility(land, controller, mana, () => !land.IsTapped && land.Zone == Majik.Core.Zones.ZoneType.Battlefield
-            && ControllerCanProduce(land, mana));
-
-    private static bool ControllerCanProduce(Permanent pool, ManaCost mana) =>
-        pool.Controller?.Zones.Battlefield.GetCards().OfType<Permanent>()
-            .Where(land => CurrentTypes.HasType(land, CardType.Land))
-            .SelectMany(land => land.Abilities.OfType<ManaAbility>())
-            .Any(ability => ability is not ReflectedMana && ability.ManaGenerated.Equals(mana)) == true;
 
     /// <summary>
     /// Wire the "{T}: Add one mana of the chosen color" cycle (Sunken Citadel /

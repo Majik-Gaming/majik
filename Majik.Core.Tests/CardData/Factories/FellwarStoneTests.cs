@@ -9,6 +9,7 @@ using Majik.Core.Cards.Types;
 using Majik.Core.Players;
 using Majik.Core.ValueObjects;
 using Majik.Core.Zones;
+using Majik.TestSupport;
 using Xunit;
 
 namespace Majik.Core.Tests.CardData.Factories;
@@ -24,13 +25,12 @@ namespace Majik.Core.Tests.CardData.Factories;
 /// colour-specific <see cref="ManaAbility"/> slots (WUBRG; {C} excluded —
 /// colorless is not a colour, CR 105.1), each gated by a
 /// <c>canActivateCheck</c> live only while some land an OPPONENT controls
-/// could produce that colour (CR 605.1a, recomputed live). Opponents are
-/// reached via an injected <c>allPlayersResolver</c>.
+/// could produce that colour (CR 106.7, 605.1a, recomputed live).
 ///
 /// Covers:
 /// - Identity (Artifact, {2}, owner/controller).
 /// - <see cref="NamedCardFactory"/> dispatch + five mana abilities.
-/// - No resolver / no opponent lands: no slot is active.
+/// - No opponent lands: no slot is active.
 /// - Opponent Forest: only {G} active.
 /// - Opponent Forest + Island: {G} and {U} active.
 /// - Controller's OWN Forest does not enable a slot (opponents only).
@@ -38,31 +38,21 @@ namespace Majik.Core.Tests.CardData.Factories;
 /// - Tapped stone can't activate.
 /// </summary>
 [Trait("Color", "C")]
-public class FellwarStoneTests
+public sealed class FellwarStoneTests : IDisposable
 {
-    private readonly Player _alice = new("Alice", 20);
-    private readonly Player _bob = new("Bob", 20);
+    private readonly TestGame _game = new();
+    private Player _alice => _game.Alice;
+    private Player _bob => _game.Bob;
 
-    private Func<IReadOnlyList<Player>> AllPlayers() =>
-        () => new List<Player> { _alice, _bob };
+    public void Dispose() => _game.Dispose();
 
     private static ManaAbility ColorAbility(Artifact stone, string colorSymbol) =>
         stone.Abilities.OfType<ManaAbility>()
             .Single(a => a.ManaGenerated.ToString() == ManaCost.Parse(colorSymbol).ToString());
 
-    private Artifact StoneOnBattlefield(Func<IReadOnlyList<Player>>? resolver = null)
-    {
-        var stone = FellwarStoneFactory.Create(_alice, resolver);
-        _alice.Zones.Battlefield.AddCard(stone);
-        stone.SetZone(ZoneType.Battlefield);
-        return stone;
-    }
+    private Artifact StoneOnBattlefield() => _game.Place(_alice, FellwarStoneFactory.Create(_alice));
 
-    private void PutOnBattlefield(Player owner, Land land)
-    {
-        owner.Zones.Battlefield.AddCard(land);
-        land.SetZone(ZoneType.Battlefield);
-    }
+    private void PutOnBattlefield(Player owner, Land land) => _game.Place(owner, land);
 
     // -----------------------------------------------------------------------
     // Identity + dispatch
@@ -94,26 +84,13 @@ public class FellwarStoneTests
         manas.Should().ContainSingle(m => m.ManaGenerated.Green == 1);
     }
     // -----------------------------------------------------------------------
-    // No resolver / no opponent lands → no slot is active
+    // No opponent lands → no slot is active
     // -----------------------------------------------------------------------
-
-    [Fact]
-    public void FellwarStone_NoResolver_NoSlotActive()
-    {
-        // Parameterless overload: no opponent visibility → nothing to reflect.
-        var stone = StoneOnBattlefield();
-
-        foreach (var color in new[] { "W", "U", "B", "R", "G" })
-        {
-            ColorAbility(stone, color).CanActivate().Should().BeFalse(
-                $"with no resolver there are no visible opponents to produce {color}");
-        }
-    }
 
     [Fact]
     public void FellwarStone_OpponentHasNoLands_NoSlotActive()
     {
-        var stone = StoneOnBattlefield(AllPlayers());
+        var stone = StoneOnBattlefield();
 
         foreach (var color in new[] { "W", "U", "B", "R", "G" })
         {
@@ -129,7 +106,7 @@ public class FellwarStoneTests
     [Fact]
     public void FellwarStone_OpponentForest_OnlyGreenActive()
     {
-        var stone = StoneOnBattlefield(AllPlayers());
+        var stone = StoneOnBattlefield();
         PutOnBattlefield(_bob, (Land)NamedCardFactory.Create("Forest", _bob));
 
         ColorAbility(stone, "G").CanActivate().Should().BeTrue(
@@ -149,7 +126,7 @@ public class FellwarStoneTests
     [Fact]
     public void FellwarStone_OpponentForestAndIsland_GreenAndBlueActive()
     {
-        var stone = StoneOnBattlefield(AllPlayers());
+        var stone = StoneOnBattlefield();
         PutOnBattlefield(_bob, (Land)NamedCardFactory.Create("Forest", _bob));
         PutOnBattlefield(_bob, (Land)NamedCardFactory.Create("Island", _bob));
 
@@ -170,7 +147,7 @@ public class FellwarStoneTests
     [Fact]
     public void FellwarStone_OwnForest_DoesNotEnableGreen()
     {
-        var stone = StoneOnBattlefield(AllPlayers());
+        var stone = StoneOnBattlefield();
         PutOnBattlefield(_alice, (Land)NamedCardFactory.Create("Forest", _alice));
 
         ColorAbility(stone, "G").CanActivate().Should().BeFalse(
@@ -184,7 +161,7 @@ public class FellwarStoneTests
     [Fact]
     public void FellwarStone_OpponentForest_TapsForGreen()
     {
-        var stone = StoneOnBattlefield(AllPlayers());
+        var stone = StoneOnBattlefield();
         PutOnBattlefield(_bob, (Land)NamedCardFactory.Create("Forest", _bob));
 
         var green = ColorAbility(stone, "G");
@@ -202,7 +179,7 @@ public class FellwarStoneTests
     [Fact]
     public void FellwarStone_Tapped_CannotActivate()
     {
-        var stone = StoneOnBattlefield(AllPlayers());
+        var stone = StoneOnBattlefield();
         PutOnBattlefield(_bob, (Land)NamedCardFactory.Create("Forest", _bob));
         stone.Tap();
 

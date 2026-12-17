@@ -206,8 +206,23 @@ public class ThreeSeatOpponentTests
 
         var usable = orchard.Abilities.OfType<ManaAbility>().Where(a => a.CanActivate()).ToList();
 
+        usable.Should().HaveCount(2, "no other color is in what an opponent's land could produce");
         usable.Should().ContainSingle(a => a.ManaGenerated.Green == 1, "Carol's Forest could produce it");
         usable.Should().ContainSingle(a => a.ManaGenerated.Red == 1, "Bob's Mountain could produce it");
+    }
+
+    [Fact]
+    [ThreeSeatProof("Fellwar Stone", 1, OpponentWordings.AnOpponent)]
+    public async Task FellwarStone_MakesAColourOfTheThirdSeatsLand()
+    {
+        _game.Place(Carol, "Mountain");
+        var stone = _game.Place(Alice, "Fellwar Stone");
+        var bolt = _game.Place(Alice, "Lightning Bolt", ZoneType.Hand);
+        var red = Majik.Core.CardData.Factories.FellwarStoneFactory.AbilityForColor((Artifact)stone, "R");
+
+        (await _game.ActAsync(Alice, new PriorityAction.ActivateManaAbility(stone, red))).Should().BeTrue();
+
+        (await _game.CastAsync(Alice, bolt, Bob)).Should().BeTrue("Carol's Mountain could produce red");
     }
 
     [Fact]

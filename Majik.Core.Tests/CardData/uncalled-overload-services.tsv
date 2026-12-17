@@ -271,7 +271,6 @@ Felidar Guardian	TriggerManager	Factory:owner/name/args	-	-
 Felidar Guardian	ZoneService	Factory:owner/name/args	-	-
 Felidar Retreat	TriggerManager	Factory:owner/name/args	-	-
 Felidar Retreat	ZoneService	Factory:owner/name/args	-	-
-Fellwar Stone	Players	Factory:owner/name/args	-	-
 Felothar, Dawn of the Abzan	ReplacementBus	Factory:owner/name/args	-	-
 Felothar, Dawn of the Abzan	TriggerManager	Factory:owner/name/args	-	-
 Fertile Ground	TriggerManager	Factory:owner/name/args	-	-

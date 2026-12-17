@@ -107,7 +107,7 @@ public sealed partial class ManaPaymentResolver
             // see the life it pays.
             && (ManaPaymentState.ReadsTheBoardFirst(ability)
                 || !ManaPaymentState.HasOpaqueRead(ability)
-                    && ManaPaymentState.BaseAbility(ability) is not ManaAbility { ConditionRead: not null })
+                    && ManaPaymentState.BaseAbility(ability) is not ManaAbility { ConditionRead.From: not ManaReadFrom.FixedChoice })
             && ability is not ProjectedManaAbility { ActivationPayment: not null }
             && ProjectedManaAbility.UnitsOf(ability).All(unit =>
                 unit.Restriction is null && unit.Rider is null && !(snowMatters && unit.Snow)));

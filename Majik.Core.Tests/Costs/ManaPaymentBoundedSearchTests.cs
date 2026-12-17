@@ -1,6 +1,5 @@
 using FluentAssertions;
 using Majik.Core.Abilities;
-using Majik.Core.CardData.Factories;
 using Majik.Core.Cards;
 using Majik.Core.Costs;
 using Majik.Core.Mana;
@@ -205,12 +204,7 @@ public sealed class ManaPaymentBoundedSearchTests(ITestOutputHelper output)
         using var game = new TestGame();
         game.Place(game.Bob, "Island");
         Place(game, "Dimir Signet");
-        // The two that reflect an opponent's lands are built with the players
-        // to look at; by name alone they see none.
-        Func<IReadOnlyList<Player>> players = () => [game.Alice, game.Bob];
-        if (name == "Fellwar Stone") game.Place(game.Alice, FellwarStoneFactory.Create(game.Alice, players));
-        else if (name == "Exotic Orchard") game.Place(game.Alice, ExoticOrchardFactory.Create(game.Alice, players));
-        else Place(game, name);
+        Place(game, name);
         PlacePainlands(game, 6);
         Place(game, "Mana Confluence");
 

@@ -177,7 +177,10 @@ public static class PlazaOfHeroesFactory
             land.AddAbility(new ManaAbility(
                 land, owner, ManaCost.Parse(pip),
                 canActivateCheck: ManaRead.Battlefield(land, cards => ColorAmongLegendaryPermanents(cards, gatedColor)),
-                spendRestriction: null));
+                spendRestriction: null)
+            {
+                ConditionIsOutput = true,
+            });
         }
 
         // ----------------------------------------------------------------

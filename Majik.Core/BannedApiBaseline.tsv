@@ -899,9 +899,6 @@ non-static card lambda	CardData/Factories/ExhumeFactory.cs	1
 Card.HasType(CardType)	CardData/Factories/ExorciseFactory.cs	2
 class test: Creature	CardData/Factories/ExorciseFactory.cs	1
 non-static card lambda	CardData/Factories/ExorciseFactory.cs	2
-Card.HasType(CardType)	CardData/Factories/ExoticOrchardFactory.cs	1
-class test: Land	CardData/Factories/ExoticOrchardFactory.cs	1
-non-static card lambda	CardData/Factories/ExoticOrchardFactory.cs	1
 ICard.HasType(CardType)	CardData/Factories/ExpeditionMapFactory.cs	1
 non-static card lambda	CardData/Factories/ExpeditionMapFactory.cs	1
 non-static card lambda	CardData/Factories/ExperimentOneFactory.cs	2
@@ -980,9 +977,6 @@ non-static card lambda	CardData/Factories/FellFactory.cs	2
 Card.HasType(CardType)	CardData/Factories/FellTheProfaneFactory.cs	2
 ICard.HasType(CardType)	CardData/Factories/FellTheProfaneFactory.cs	2
 non-static card lambda	CardData/Factories/FellTheProfaneFactory.cs	3
-Card.HasType(CardType)	CardData/Factories/FellwarStoneFactory.cs	1
-class test: Land	CardData/Factories/FellwarStoneFactory.cs	1
-non-static card lambda	CardData/Factories/FellwarStoneFactory.cs	1
 AbilityEffects.GrantUntilEndOfTurn(Permanent, string, ObjectTracking)	CardData/Factories/FeloniousRageFactory.cs	1
 PtEffects.PumpUntilEndOfTurn(Permanent, int, int)	CardData/Factories/FeloniousRageFactory.cs	1
 non-static card lambda	CardData/Factories/FeloniousRageFactory.cs	4
@@ -2753,7 +2747,6 @@ PtEffects.PumpUntilEndOfTurn(Permanent, int, int)	CardData/Factories/StabFactory
 non-static card lambda	CardData/Factories/StabFactory.cs	2
 non-static card lambda	CardData/Factories/StaggershockFactory.cs	2
 non-static card lambda	CardData/Factories/StalkingStonesFactory.cs	1
-non-static card lambda	CardData/Factories/StarCompassFactory.cs	1
 non-static card lambda	CardData/Factories/StarPupilFactory.cs	1
 non-static card lambda	CardData/Factories/StargazeFactory.cs	2
 non-static card lambda	CardData/Factories/StasisFactory.cs	4

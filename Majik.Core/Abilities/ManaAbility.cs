@@ -18,6 +18,20 @@ public class ManaAbility : IManaAbility
 
     internal bool RequiresAttachment { get; set; }
 
+    /// <summary>CR 106.7 — the condition says which mana the line makes (a color in your
+    /// commander's identity, a type a land could produce), not whether it may be activated:
+    /// what the ability could produce asks it, and skips every other condition
+    /// (<see cref="Mana.ManaCouldProduce"/>).</summary>
+    internal bool ConditionIsOutput { get; init; }
+
+    /// <summary>Set on an ability that makes a type the lands of a scope could produce, so
+    /// that abilities that read each other are answered together
+    /// (<see cref="Mana.ManaCouldProduce"/>).</summary>
+    internal Definitions.ManaOutputSet.CouldProduce? Reflects { get; init; }
+
+    /// <summary>Whether a <see cref="ConditionIsOutput"/> condition holds now.</summary>
+    internal bool OutputConditionHolds() => _canActivateCheck?.Invoke() ?? true;
+
     /// <summary>CR 305.6 — set on the mana ability a basic land type gives (the land's "{T}: Add {G}" for a
     /// Forest), whether attached by a printed frame or synthesized from a layer effect. It is held while the
     /// land has that type now (<see cref="Effects.EffectiveManaAbilities.Gives"/>).</summary>

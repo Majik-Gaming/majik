@@ -1,3 +1,4 @@
+using System;
 using System.Linq;
 using FluentAssertions;
 using Majik.Core.Abilities;
@@ -36,9 +37,12 @@ namespace Majik.Core.Tests.CardData.Factories;
 /// - Tapping the live ability produces the matching mana and taps the land.
 /// </summary>
 [Trait("Color", "C")]
-public class ReflectingPoolTests
+public sealed class ReflectingPoolTests : IDisposable
 {
-    private readonly Player _alice = new("Alice", 20);
+    private readonly Majik.TestSupport.TestGame _game = new();
+    private Player _alice => _game.Alice;
+
+    public void Dispose() => _game.Dispose();
 
     private static ManaAbility ColorAbility(Land land, string colorSymbol) =>
         land.Abilities.OfType<ManaAbility>()
@@ -49,30 +53,18 @@ public class ReflectingPoolTests
     [InlineData(false)]
     public void ReflectionDependsOnManaAbilitiesAcrossLandsRegardlessOfTheirName(bool oracle)
     {
-        using var game = new Majik.TestSupport.TestGame();
-        using var scope = game.Game.EnterScope();
-        var pool = oracle ? new Land("Reflecting Pool") : ReflectingPoolFactory.Create(game.Alice);
-        if (oracle) OracleManaBinder.Bind(pool, EmbeddedCardRepository.Shared.GetByName("Reflecting Pool")!, game.Alice);
-        game.Place(game.Alice, pool);
-        var forest = game.Place(game.Alice, new Land("Reflecting Pool"));
-        forest.AddAbility(new ManaAbility(forest, game.Alice, ManaCost.Parse("{G}")));
+        var pool = oracle ? new Land("Reflecting Pool") : ReflectingPoolFactory.Create(_alice);
+        if (oracle) OracleManaBinder.Bind(pool, EmbeddedCardRepository.Shared.GetByName("Reflecting Pool")!, _alice);
+        _game.Place(_alice, pool);
+        var forest = _game.Place(_alice, new Land("Reflecting Pool"));
+        forest.AddAbility(new ManaAbility(forest, _alice, ManaCost.Parse("{G}")));
         ColorAbility(pool, "G").CanActivate().Should().BeTrue();
         ColorAbility(pool, "R").CanActivate().Should().BeFalse();
     }
 
-    private Land PoolOnBattlefield()
-    {
-        var pool = ReflectingPoolFactory.Create(_alice);
-        _alice.Zones.Battlefield.AddCard(pool);
-        pool.SetZone(ZoneType.Battlefield);
-        return pool;
-    }
+    private Land PoolOnBattlefield() => _game.Place(_alice, ReflectingPoolFactory.Create(_alice));
 
-    private void PutOnBattlefield(Land land)
-    {
-        _alice.Zones.Battlefield.AddCard(land);
-        land.SetZone(ZoneType.Battlefield);
-    }
+    private void PutOnBattlefield(Land land) => _game.Place(_alice, land);
 
     // -----------------------------------------------------------------------
     // Identity + dispatch

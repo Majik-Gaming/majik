@@ -1,3 +1,4 @@
+using System;
 using System.Linq;
 using FluentAssertions;
 using Majik.Core.Abilities;
@@ -6,7 +7,7 @@ using Majik.Core.CardData.Factories;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Players;
-using Majik.Core.Zones;
+using Majik.TestSupport;
 using Xunit;
 
 namespace Majik.Core.Tests.CardData;
@@ -27,9 +28,12 @@ namespace Majik.Core.Tests.CardData;
 /// - Conditional activation: a colour slot is only active while the
 ///   controller controls a basic land of the matching subtype.
 /// </summary>
-public class StarCompassTests
+public sealed class StarCompassTests : IDisposable
 {
-    private readonly Player _alice = new("Alice", 20);
+    private readonly TestGame _game = new();
+    private Player _alice => _game.Alice;
+
+    public void Dispose() => _game.Dispose();
 
     // --------------------------------------------------------------
     // Card identity + dispatch
@@ -82,8 +86,7 @@ public class StarCompassTests
     public void NoBasicLands_NoColorIsActivatable()
     {
         var compass = StarCompassFactory.Create(_alice);
-        _alice.Zones.Battlefield.AddCard(compass);
-        compass.SetZone(ZoneType.Battlefield);
+        _game.Place(_alice, compass);
 
         compass.Abilities.OfType<ManaAbility>()
             .Should().OnlyContain(ma => ma.CanActivate() == false,
@@ -94,14 +97,10 @@ public class StarCompassTests
     public void ControlAForest_OnlyGreenIsActivatable()
     {
         var compass = StarCompassFactory.Create(_alice);
-        _alice.Zones.Battlefield.AddCard(compass);
-        compass.SetZone(ZoneType.Battlefield);
+        _game.Place(_alice, compass);
 
         var forest = new Land("Forest", supertypes: [CardSupertype.Basic], subtypes: new[] { CardSubtype.Forest });
-        forest.SetOwner(_alice);
-        forest.SetController(_alice);
-        _alice.Zones.Battlefield.AddCard(forest);
-        forest.SetZone(ZoneType.Battlefield);
+        _game.Place(_alice, forest);
 
         var green = StarCompassFactory.AbilityForColor(compass, "G");
         green.CanActivate().Should().BeTrue("a Forest you control produces green");
@@ -118,15 +117,11 @@ public class StarCompassTests
     public void TappedCompass_CannotActivate_EvenWithMatchingBasic()
     {
         var compass = StarCompassFactory.Create(_alice);
-        _alice.Zones.Battlefield.AddCard(compass);
-        compass.SetZone(ZoneType.Battlefield);
+        _game.Place(_alice, compass);
         compass.Tap();
 
         var island = new Land("Island", supertypes: [CardSupertype.Basic], subtypes: new[] { CardSubtype.Island });
-        island.SetOwner(_alice);
-        island.SetController(_alice);
-        _alice.Zones.Battlefield.AddCard(island);
-        island.SetZone(ZoneType.Battlefield);
+        _game.Place(_alice, island);
 
         StarCompassFactory.AbilityForColor(compass, "U")
             .CanActivate().Should().BeFalse("Star Compass is tapped");
@@ -136,14 +131,10 @@ public class StarCompassTests
     public void ActivateGreen_AddsGreenMana()
     {
         var compass = StarCompassFactory.Create(_alice);
-        _alice.Zones.Battlefield.AddCard(compass);
-        compass.SetZone(ZoneType.Battlefield);
+        _game.Place(_alice, compass);
 
         var forest = new Land("Forest", supertypes: [CardSupertype.Basic], subtypes: new[] { CardSubtype.Forest });
-        forest.SetOwner(_alice);
-        forest.SetController(_alice);
-        _alice.Zones.Battlefield.AddCard(forest);
-        forest.SetZone(ZoneType.Battlefield);
+        _game.Place(_alice, forest);
 
         var green = StarCompassFactory.AbilityForColor(compass, "G");
         var produced = green.Activate();
