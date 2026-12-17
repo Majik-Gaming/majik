@@ -92,7 +92,7 @@ internal static class EmptySpellRule
             return effect.DescribeRecipientChange() switch
             {
                 { Who: Affected.Target { JoinedSource: null } target } change =>
-                    Target(target.Slot, TargetEffect.Of(change), change.Temporary),
+                    Target(target.Slot, TargetEffect.Of(change)),
                 { Who: Affected.Each each } change => Group(TargetEffect.Of(change), each),
                 _ => Impact.CouldHelp,
             };
@@ -116,7 +116,7 @@ internal static class EmptySpellRule
             return impact;
         }
 
-        private Impact Target(int slot, TargetEffect effect, bool temporary)
+        private Impact Target(int slot, TargetEffect effect)
         {
             if (slot >= Definition.TargetRequests.Count) return Impact.CouldHelp;
             var request = Definition.TargetRequests[slot];
@@ -133,9 +133,8 @@ internal static class EmptySpellRule
             }
             if (request.MinTargets == 0) return Impact.Empty;
             if (pool.Count == 0) return Impact.CouldHelp;
-            // On its own turn a boost that ends with it gives the other side nothing.
-            return effect.Polarity == TargetPolarity.Beneficial && temporary && ReferenceEquals(Ctx.ActivePlayer, Self)
-                ? Impact.Empty : Impact.WrongSide;
+            // A required target on the wrong side stays wrong even when a cast trigger might fire.
+            return Impact.WrongSide;
         }
     }
 

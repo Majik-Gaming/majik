@@ -47,6 +47,24 @@ public sealed class TargetCreatureGetsWriterTests
         generated.Definition.Faces[0].Abilities.Should().Equal(new CyclingDef(new CostDef.Mana("{2}")));
     }
 
+    [Theory]
+    [InlineData("Agony Warp", 2, "-0/-3", 0, -3)]
+    [InlineData("Auger Spree", 1, "+4/-4", 4, -4)]
+    [InlineData("Flowstone Infusion", 1, "+2/-2", 2, -2)]
+    [InlineData("Lash of Malice", 1, "+2/-2", 2, -2)]
+    [InlineData("Overkill", 1, "-0/-9999", 0, -9999)]
+    [InlineData("Spatial Contortion", 1, "+3/-3", 3, -3)]
+    public void APrintedMixedOrNegativeZeroLine_KeepsBothSigns(string name, int line, string printed, int power, int toughness)
+    {
+        var card = Pool(name);
+        var text = PrintedLines.Of(card).Single(l => l.Number == line).RecordText;
+        var read = Family.Read(card, text);
+
+        read.Should().NotBeNull();
+        read!.Parameters.Should().Be(printed);
+        Family.DefineSpell(read).Should().Be(Pump(power, toughness));
+    }
+
     // Sudden Strength's second paragraph is a second spell ability: it waits for #4625's step X.
     [Fact]
     public void ASecondSpellParagraph_IsStillRefused() =>
@@ -78,11 +96,13 @@ public sealed class TargetCreatureGetsWriterTests
             writer.TryWriteSpell(new SpellDef(targets, effect), "Fixture").Should().BeNull();
 
         var fixedTwo = new QuantityDef.Fixed(2);
+        var conditional = new DurationDef.Conditional([new DurationCondition(DurationObject.Source, DurationState.OnBattlefield)]);
         foreach (var changed in new EffectDef[]
                  {
                      new EffectDef.ModifyPt(new Affected.Target(1), fixedTwo, fixedTwo, DurationDef.UntilEndOfTurn),
                      new EffectDef.ModifyPt(new Affected.Target(0), new QuantityDef.X(), fixedTwo, DurationDef.UntilEndOfTurn),
                      new EffectDef.ModifyPt(new Affected.Target(0), fixedTwo, new QuantityDef.X(), DurationDef.UntilEndOfTurn),
+                     new EffectDef.ModifyPt(new Affected.Target(0), fixedTwo, fixedTwo, conditional),
                      EffectDef.ModifyPt.CreaturesYouControlUntilEndOfTurn(2, 2),
                      new EffectDef.Sequence(Seq.Of<EffectDef>(effect, new EffectDef.Draw(new QuantityDef.Fixed(1)))),
                  })

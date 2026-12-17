@@ -29,7 +29,7 @@ namespace Majik.Core.Api.Tests.Families;
 /// The signed creature pumps built from their definitions, by name (#6423): what the printed numbers do to toughness and
 /// lethal damage, how they sit in the layers, and what happens to the target, the spell and its copies before and after it
 /// resolves (CR 400.7, 514.2, 608.2b, 611.2a, 613.4, 704.5f, 707.10, 800.4a). The values and the targets offered for every
-/// card of the family are <see cref="TargetCreatureGetsLinesInAGameTests"/>'.
+/// card of the family are covered by <see cref="TargetCreatureGetsLinesInAGameTests"/>.
 /// </summary>
 [Trait("Category", "DeckCardBehaviour")]
 [Trait("Category", "Guard")]
@@ -65,7 +65,7 @@ public sealed class TargetCreatureGetsDefinitionInAGameTests
     {
         using var game = new TestGame();
         var creature = (Permanent)game.Place(game.Bob, name);
-        EffectDefGrant(creature, "indestructible"); // CR 702.12b: 704.5f is not destruction
+        Majik.Core.Definitions.EffectDef.GrantKeywords.GrantTo(creature, "indestructible"); // CR 702.12b
         var damage = game.Record<DamageDealtEvent>();
 
         await Cast(game, "Dark Deed", creature);
@@ -75,8 +75,19 @@ public sealed class TargetCreatureGetsDefinitionInAGameTests
         damage.Should().BeEmpty();
     }
 
-    private static void EffectDefGrant(Permanent creature, string keyword) =>
-        Majik.Core.Definitions.EffectDef.GrantKeywords.GrantTo(creature, keyword);
+    [Fact]
+    public async Task DarkDeed_KillsByZeroToughness_ThroughARegenerationShield()
+    {
+        using var game = new TestGame();
+        var angel = (Permanent)game.Place(game.Bob, "Serra Angel");
+        angel.AddRegenerationShield();
+
+        await Cast(game, "Dark Deed", angel);
+        await game.ResolveAsync();
+
+        angel.Zone.Should().Be(ZoneType.Graveyard, "regeneration only replaces destruction (CR 704.5f, 701.19a)");
+        angel.IsTapped.Should().BeFalse();
+    }
 
     // +4/+0 and +4/+4 differ only in what damage can do.
     [Theory]
@@ -177,6 +188,22 @@ public sealed class TargetCreatureGetsDefinitionInAGameTests
         Stats(bears).Should().Be((2, 2));
     }
 
+    [Fact]
+    public async Task ATargetThatGainsHexproof_IsRecheckedWithoutChangingZones()
+    {
+        using var game = new TestGame();
+        var bears = (Permanent)game.Place(game.Bob, "Grizzly Bears");
+        var defense = game.Place(game.Bob, "Blossoming Defense", ZoneType.Hand);
+        game.AddMana(game.Bob, "G");
+
+        await Cast(game, "Dark Deed", bears);
+        (await game.CastAsync(game.Bob, defense, bears)).Should().BeTrue();
+        await game.ResolveAsync();
+
+        (bears.Zone, Stats(bears)).Should().Be((ZoneType.Battlefield, (4, 4)),
+            "hexproof makes the target illegal for Dark Deed (CR 608.2b, 702.11b)");
+    }
+
     // CR 608.2b: "target creature" does not ask whose it is.
     [Fact]
     public async Task ATargetThatChangesController_IsStillChanged()
@@ -185,9 +212,10 @@ public sealed class TargetCreatureGetsDefinitionInAGameTests
         var bears = (Permanent)game.Place(game.Bob, "Grizzly Bears");
 
         await Cast(game, "Feral Ferocity", bears);
-        bears.SetController(game.Carol);
+        bears.ChangeController(game.Carol);
         await game.ResolveAsync();
 
+        bears.Controller.Should().BeSameAs(game.Carol);
         Stats(bears).Should().Be((6, 6));
     }
 
