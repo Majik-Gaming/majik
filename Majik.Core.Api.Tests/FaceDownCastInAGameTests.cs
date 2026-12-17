@@ -455,6 +455,175 @@ public sealed class FaceDownCastInAGameTests
         }
     }
 
+    /// <summary>CR 708.4, 708.5, 732.1 — nothing any other seat or a spectator is sent names the print:
+    /// every event, prompt and state from the offer to the end of the turn.</summary>
+    [Theory]
+    [InlineData(ZoneType.Hand, false)]
+    [InlineData(ZoneType.Hand, true)]
+    [InlineData(ZoneType.Exile, false)]
+    [InlineData(ZoneType.Exile, true)]
+    public async Task NothingAnotherSeatIsSentNamesThePrint(ZoneType from, bool cancel)
+    {
+        using var table = WireTable.Commander(
+            new WireSeat(Commander, Hand: ["Hill Giant"], Battlefield: ["Wastes", "Wastes", "Wastes"]),
+            new WireSeat(Commander), new WireSeat(Commander));
+        var card = BindMorph(table, "Hill Giant");
+        var alice = table.Facade.Seats[0];
+        if (from == ZoneType.Exile)
+        {
+            // CR 406.3 — exiled face down, and only its owner may look at it and cast it.
+            table.Facade.Services.Zones.ExileFaceDown(card, ZoneType.Hand, [alice], alice);
+            card.GrantRuntimeExileCast(alice, PermittedCastPrice.ItsManaCost);
+        }
+        var history = new List<EventEnvelope>();
+        using var subscription = table.Facade.SubscribeEnvelopes(history.Add);
+        var seen = new List<string>();
+        var sent = false;
+        var paid = false;
+        void Look()
+        {
+            foreach (var seat in new[] { 1, 2 }) seen.Add(JsonSerializer.Serialize(table.State(seat)));
+            seen.Add(JsonSerializer.Serialize(StateSnapshotter.Snapshot(table.Facade.GameId, 1, table.Facade.CurrentPhase,
+                alice, table.Facade.Seats, table.Facade.Services.Stack, table.Facade.Game.Spectator)));
+        }
+        table.Act = (seat, prompt) =>
+        {
+            Look();
+            if (seat != 0 || sent || table.Facade.CurrentPhase != StepStateType.PreCombatMain) return null;
+            sent = true;
+            return Cast(card, MorphOption(prompt, card)!);
+        };
+        table.Pay = (_, _) =>
+        {
+            paid = true;
+            Look();
+            return cancel ? new CancelCastCommand() : null;
+        };
+
+        await table.RunAsync(1);
+
+        table.Problems.Should().BeEmpty();
+        paid.Should().BeTrue();
+        card.Zone.Should().Be(cancel ? from : ZoneType.Battlefield);
+        card.IsExiledFaceDown.Should().Be(cancel && from == ZoneType.Exile);
+        seen.AddRange(history.SelectMany(e => table.Ids.Skip(1)
+            .Select(v => e.PerPlayer?.GetValueOrDefault(v) ?? e.Public).Append(e.Spectator ?? e.Public)
+            .Select(shown => $"{shown.Type} {shown.Payload.GetRawText()}")));
+        seen.AddRange(table.Prompts.Where(p => p.PlayerId != alice.Id).Select(p => JsonSerializer.Serialize(p)));
+        seen.Should().NotBeEmpty();
+        seen.Where(text => text.Contains("Hill Giant", StringComparison.Ordinal)
+            || text.Contains(card.InstanceId.ToString(), StringComparison.Ordinal)).Should().BeEmpty();
+    }
+
+    /// <summary>CR 601.3e, 118.9d — a permission is judged on the face-down spell (mana value 0), a
+    /// cancelled cast leaves it unused, and the cast uses it up.</summary>
+    [Fact]
+    public async Task AOnceEachTurnGraveyardPermissionCastsItFaceDownOnce()
+    {
+        using var table = WireTable.Commander(
+            new WireSeat(Commander, Hand: ["Hill Giant", "Craw Wurm"],
+                Battlefield: ["Lurrus of the Dream-Den", .. Enumerable.Repeat("Wastes", 6)]),
+            new WireSeat(Commander), new WireSeat(Commander));
+        var giant = BindMorph(table, "Hill Giant");
+        var wurm = BindMorph(table, "Craw Wurm");
+        foreach (var card in new[] { giant, wurm }) table.Facade.Game.Place(card.Owner!, card, ZoneType.Graveyard);
+        var offers = new List<(bool Giant, bool Wurm)>();
+        var kinds = new HashSet<string>();
+        var cancelled = false;
+        table.Act = (seat, prompt) =>
+        {
+            if (seat != 0 || table.Facade.CurrentPhase != StepStateType.PreCombatMain
+                || !table.Facade.Services.Stack.IsEmpty || offers.Count == 3) return null;
+            offers.Add((MorphOption(prompt, giant) is not null, MorphOption(prompt, wurm) is not null));
+            kinds.UnionWith((prompt.LegalActions?.CastOptions ?? []).Select(o => o.Kind));
+            return MorphOption(prompt, giant) is { } option ? Cast(giant, option) : null;
+        };
+        table.Pay = (_, _) =>
+        {
+            if (cancelled) return null;
+            cancelled = true;
+            return new CancelCastCommand();
+        };
+
+        await table.RunAsync(1);
+
+        table.Problems.Should().BeEmpty();
+        kinds.Should().Equal("Morph");
+        offers.Should().Equal((true, true), (true, true), (false, false));
+        giant.Zone.Should().Be(ZoneType.Battlefield);
+        giant.IsFaceDown.Should().BeTrue();
+        wurm.Zone.Should().Be(ZoneType.Graveyard);
+    }
+
+    /// <summary>CR 903.8, 601.2f — the tax is added to the {3}.</summary>
+    [Fact]
+    public async Task ACommanderIsCastFaceDownForThreeAndItsTax()
+    {
+        using var table = WireTable.Commander(
+            new WireSeat(Commander, Battlefield: [.. Enumerable.Repeat("Wastes", 5)]),
+            new WireSeat(Commander), new WireSeat(Commander));
+        var alice = table.Facade.Seats[0];
+        var card = (Permanent)alice.Zones.Command.GetCards().Single();
+        AddMorph(card);
+        table.Facade.Game.Commanders.NoteCastFromCommandZone(card, alice);
+        string? price = null;
+        table.Act = (seat, prompt) =>
+        {
+            if (seat != 0 || price is not null || table.Facade.CurrentPhase != StepStateType.PreCombatMain) return null;
+            var option = MorphOption(prompt, card)!;
+            price = option.ManaCost;
+            return Cast(card, option);
+        };
+
+        await table.RunAsync(1);
+
+        table.Problems.Should().BeEmpty();
+        price.Should().Be("{5}");
+        card.TotalManaSpentThisCast.Should().Be(5);
+        card.Zone.Should().Be(ZoneType.Battlefield);
+        card.IsFaceDown.Should().BeTrue();
+    }
+
+    /// <summary>CR 708.9 — countered to its owner's hand, it is still revealed, once, to every seat.</summary>
+    [Fact]
+    public async Task ACounterToTheHandRevealsThePrint()
+    {
+        using var table = WireTable.Commander(
+            new WireSeat(Commander, Hand: ["Hill Giant"], Battlefield: ["Wastes", "Wastes", "Wastes"]),
+            new WireSeat(Commander, Hand: ["Remand"], Battlefield: ["Island", "Island"]), new WireSeat(Commander));
+        var card = BindMorph(table, "Hill Giant");
+        var counter = table.Facade.Seats[1].Zones.Hand.GetCards().Single();
+        var history = new List<EventEnvelope>();
+        using var subscription = table.Facade.SubscribeEnvelopes(history.Add);
+        var sent = false;
+        var answered = false;
+        ZoneType? landed = null;
+        table.Act = (seat, prompt) =>
+        {
+            if (seat == 0 && !sent && table.Facade.CurrentPhase == StepStateType.PreCombatMain)
+            {
+                sent = true;
+                return Cast(card, MorphOption(prompt, card)!);
+            }
+            if (answered && table.Facade.Services.Stack.IsEmpty) landed ??= card.Zone;
+            if (seat != 1 || answered || table.State(1).Stack.SingleOrDefault()?.Card is not { IsFaceDown: true }) return null;
+            answered = true;
+            table.PreferTargets.Add(table.State(1).Stack.Single().Id);
+            var option = prompt.LegalActions!.CastOptions!.Single(o => o.CardInstanceId == counter.InstanceId);
+            return new CastSpellCommand(counter.InstanceId, [], null, null, CastOptionId: option.Id);
+        };
+
+        await table.RunAsync(1);
+
+        table.Problems.Should().BeEmpty();
+        landed.Should().Be(ZoneType.Hand);
+        card.IsFaceDown.Should().BeFalse();
+        card.CastFace.Should().BeNull();
+        foreach (var viewer in table.Ids.Skip(1))
+            history.Select(e => (e.PerPlayer?.GetValueOrDefault(viewer) ?? e.Public).Payload)
+                .Count(p => p.TryGetProperty("revealedName", out var name) && name.GetString() == "Hill Giant").Should().Be(1);
+    }
+
     private static Permanent GameFixture(TestGame game, string print)
     {
         var card = (Permanent)game.Place(game.Alice, print, ZoneType.Hand);
