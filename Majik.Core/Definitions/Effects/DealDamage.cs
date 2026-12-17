@@ -31,8 +31,10 @@ public abstract partial record EffectDef
         {
             var amount = Amount.Evaluate(context);
             if (amount <= 0) return;
-            foreach (var recipient in Recipient.Resolve(context))
-                await DamageFunnel.DealWithResultAsync(recipient, amount, context.Resolution).ConfigureAwait(false);
+            // CR 120.4 — every pick of the slot is dealt its damage at once.
+            var damage = new List<DamageToDeal>();
+            foreach (var recipient in Recipient.Resolve(context)) damage.Add(new(recipient, amount));
+            await DamageFunnel.DealTogetherAsync(damage, context.Resolution).ConfigureAwait(false);
         }
     }
 }

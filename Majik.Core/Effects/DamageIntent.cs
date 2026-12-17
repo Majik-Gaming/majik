@@ -71,4 +71,63 @@ public sealed record DamageIntent(
     /// <see cref="DamageFunnel"/> when the damage is dealt. Null on an intent
     /// built outside the funnel.</summary>
     public DamageSourceInfo? SourceInfo { get; init; }
+
+    /// <summary>The event of simultaneous damage this one is judged as part of (CR 120.4b); null for damage judged
+    /// and dealt on its own.</summary>
+    internal DamageGroup? Group { get; init; }
+
+    /// <summary>CR 614.6 — what a replacement does in place of this damage, as part of the event: now for damage on
+    /// its own, else when all of the event is dealt.</summary>
+    internal void InItsPlace(Action instead)
+    {
+        if (Group is null) instead();
+        else Group.InItsPlace(instead);
+    }
+
+    /// <summary>CR 615.5 — the rest of a prevention effect, which takes place immediately after the event: now for
+    /// damage on its own, else after all of the event is dealt.</summary>
+    internal void Afterwards(Action rest)
+    {
+        if (Group is null) rest();
+        else Group.Afterwards(rest);
+    }
+
+    /// <summary>The life the recipient is already set to lose to other damage of the same event, which an effect that
+    /// reads its life total counts (CR 120.4c).</summary>
+    internal int LifeAlreadyAtStake => TargetPlayer is { } player ? Group?.LifeAtStake(player) ?? 0 : 0;
+}
+
+/// <summary>
+/// CR 120.4b — one event of simultaneous damage while its replacement and prevention effects are applied, before any
+/// of it is dealt (<see cref="DamageFunnel.DealTogetherAsync"/>): what waits for the damage to be dealt.
+/// </summary>
+internal sealed class DamageGroup
+{
+    private List<Action>? _instead;
+    private List<Action>? _afterwards;
+    private Dictionary<Player, int>? _lifeAtStake;
+
+    public void InItsPlace(Action instead) => (_instead ??= []).Add(instead);
+
+    public void Afterwards(Action rest) => (_afterwards ??= []).Add(rest);
+
+    public int LifeAtStake(Player player) => _lifeAtStake?.GetValueOrDefault(player) ?? 0;
+
+    /// <summary>This damage will be dealt as it stands: its replacements have been applied.</summary>
+    public void Expect(object recipient, int amount, DamageSourceInfo? source)
+    {
+        // CR 120.3a-b — damage from an infect source takes no life.
+        if (recipient is not Player player || source?.PoisonToPlayers == true) return;
+        (_lifeAtStake ??= [])[player] = LifeAtStake(player) + amount;
+    }
+
+    public void DealInstead() => Run(_instead);
+
+    public void DealWhatFollows() => Run(_afterwards);
+
+    private static void Run(List<Action>? actions)
+    {
+        if (actions is null) return;
+        foreach (var action in actions) action();
+    }
 }

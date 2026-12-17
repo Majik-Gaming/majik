@@ -1,0 +1,414 @@
+using System.Text.Json;
+using System.Threading.Channels;
+using Majik.Core.Api.Commands;
+using Majik.Core.Api.Dtos;
+using Majik.Core.Cards;
+using Majik.Core.Counters;
+using Majik.Core.Domain.DomainEvents;
+using Majik.Core.Effects;
+using Majik.Core.Events;
+using Majik.Core.Game;
+using Majik.Core.Players;
+using Majik.Core.Players.Agents;
+using Majik.Core.Random;
+using Majik.Core.Services;
+using Majik.Core.Zones;
+using Majik.TestSupport;
+using Xunit;
+
+namespace Majik.Core.Api.Tests.DeckCardBehaviour;
+
+/// <summary>
+/// #6331 — noncombat damage one spell deals to several recipients is one event (CR 120.4): every replacement and
+/// prevention effect is applied and every question answered before any damage is dealt, then all of it is dealt, then
+/// triggers and state-based actions see it (CR 603.2, 704.4).
+/// </summary>
+public sealed class SimultaneousNoncombatDamageInAGameTests
+{
+    private const int Seed = 6331;
+
+    private static async Task CastAsync(TestGame game, Player caster, string name, string mana, params object[] targets)
+    {
+        var spell = game.Place(caster, name, ZoneType.Hand);
+        game.AddMana(caster, mana);
+        Assert.True(await game.CastAsync(caster, spell, targets));
+    }
+
+    private static Permanent Wall(TestGame game, Player player) => (Permanent)game.Place(player, "Wall of Stone");
+
+    // ── One lifelink source, one gain (CR 119.9, 702.15b) ───────────────
+
+    [Fact]
+    public async Task ALifelinkDeathtouchSource_HittingCreaturesAndOpponents_GainsOnce()
+    {
+        using var game = new TestGame(carol: new());
+        var nighthawk = (Permanent)game.Place(game.Alice, "Vampire Nighthawk");
+        var others = new[] { Wall(game, game.Alice), Wall(game, game.Bob), Wall(game, game.Carol) };
+        var life = game.Record<LifeChangedEvent>();
+        await CastAsync(game, game.Alice, "Chandra's Ignition", "{3}{R}{R}", nighthawk);
+        await game.ResolveAsync();
+
+        // 2 damage to each of three walls and two opponents, one gain of 10.
+        var gain = Assert.Single(life, e => ReferenceEquals(e.Player, game.Alice));
+        Assert.Equal(10, gain.NewLife - gain.PreviousLife);
+        Assert.Equal(30, game.Alice.LifeTotal);
+        Assert.Equal(18, game.Bob.LifeTotal);
+        Assert.Equal(18, game.Carol.LifeTotal);
+        Assert.All(others, wall => Assert.Equal(ZoneType.Graveyard, wall.Zone)); // CR 702.2b, 704.5h
+        Assert.Equal(ZoneType.Battlefield, nighthawk.Zone);
+    }
+
+    [Fact]
+    public async Task ALifelinkSourcesGroupDamage_IsOneLifeGainingEventForItsTriggers()
+    {
+        using var game = new TestGame(carol: new());
+        var hawk = (Permanent)game.Place(game.Alice, "Healer's Hawk");
+        var pridemate = (Permanent)game.Place(game.Alice, "Ajani's Pridemate");
+        Wall(game, game.Bob);
+        await CastAsync(game, game.Alice, "Chandra's Ignition", "{3}{R}{R}", hawk);
+        await game.ResolveAsync();
+
+        Assert.Equal(24, game.Alice.LifeTotal);
+        Assert.Equal(1, pridemate.Counters.Count(CounterType.PlusOnePlusOne));
+    }
+
+    // ── Triggers and recipients see all of it (CR 120.4, 603.2) ─────────
+
+    [Fact]
+    public async Task AtTheFirstDamageEvent_EveryCreatureHasBeenDealtItsDamage()
+    {
+        using var game = new TestGame(carol: new());
+        var walls = new[] { Wall(game, game.Alice), Wall(game, game.Bob), Wall(game, game.Carol) };
+        var seen = new List<int[]>();
+        game.Services.EventBus.Subscribe<DamageDealtEvent>(_ => seen.Add([.. walls.Select(w => w.MarkedDamage)]));
+        await CastAsync(game, game.Alice, "Pyroclasm", "{1}{R}");
+        await game.ResolveAsync();
+
+        Assert.Equal(3, seen.Count);
+        Assert.All(seen, marked => Assert.Equal([2, 2, 2], marked));
+    }
+
+    [Fact]
+    public async Task AtTheFirstDamageEvent_EveryPlayerHasLostItsLife_AndAPlayerWhoLeftIsDealtNone()
+    {
+        using var game = new TestGame(carol: new(), dave: new TestSeat(Life: 0));
+        game.CheckStateBasedActions();
+        var dave = game.Players.Single(p => p.Name == "Dave");
+        Assert.True(dave.HasLost);
+        var seen = new List<int[]>();
+        var hit = new List<Player?>();
+        game.Services.EventBus.Subscribe<DamageDealtEvent>(e =>
+        {
+            hit.Add(e.TargetPlayer);
+            seen.Add([game.Alice.LifeTotal, game.Bob.LifeTotal, game.Carol.LifeTotal]);
+        });
+        await CastAsync(game, game.Alice, "Flame Rift", "{1}{R}");
+        await game.ResolveAsync();
+
+        Assert.Equal([game.Alice, game.Bob, game.Carol], hit);
+        Assert.All(seen, lives => Assert.Equal([16, 16, 16], lives));
+    }
+
+    [Fact]
+    public async Task DividedDamage_ToACreatureAPlaneswalkerAndAPlayer_IsOneEvent()
+    {
+        using var game = new TestGame();
+        var wall = Wall(game, game.Bob);
+        var karn = (Permanent)await game.EnterAsync(game.Bob, "Karn Liberated");
+        var loyalty = karn.Counters.Count(CounterType.Loyalty);
+        var seen = new List<(int, int, int)>();
+        game.Services.EventBus.Subscribe<DamageDealtEvent>(_ =>
+            seen.Add((wall.MarkedDamage, karn.Counters.Count(CounterType.Loyalty), game.Bob.LifeTotal)));
+        var spell = game.Place(game.Alice, "Arc Lightning", ZoneType.Hand);
+        game.AddMana(game.Alice, "{2}{R}");
+        game.Script(game.Alice).QueueTargets([wall, karn, game.Bob]);
+        Assert.True(await game.CastAsync(game.Alice, spell));
+        await game.ResolveAsync();
+
+        Assert.Equal(3, seen.Count);
+        Assert.All(seen, state => Assert.Equal((1, loyalty - 1, 19), state));
+    }
+
+    [Fact]
+    public async Task EachCreatureAndEachPlaneswalker_AreDealtTheirDamageTogether()
+    {
+        using var game = new TestGame(carol: new());
+        var wall = Wall(game, game.Alice);
+        var karn = (Permanent)await game.EnterAsync(game.Carol, "Karn Liberated");
+        var loyalty = karn.Counters.Count(CounterType.Loyalty);
+        var seen = new List<(int, int)>();
+        game.Services.EventBus.Subscribe<DamageDealtEvent>(_ =>
+            seen.Add((wall.MarkedDamage, karn.Counters.Count(CounterType.Loyalty))));
+        await CastAsync(game, game.Alice, "Storm's Wrath", "{2}{R}{R}");
+        await game.ResolveAsync();
+
+        Assert.Equal(2, seen.Count);
+        Assert.All(seen, state => Assert.Equal((4, loyalty - 4), state));
+    }
+
+    // ── What one recipient replaces does not depend on another's damage ──
+
+    [Fact]
+    public async Task ReplacementsAreAppliedToEveryRecipient_BeforeAnyDamageIsDealt()
+    {
+        using var game = new TestGame();
+        var first = Wall(game, game.Alice);
+        var second = Wall(game, game.Bob);
+        // "Prevent all damage to the second wall while the first has no damage."
+        game.Services.Replacements.Register(new LambdaReplacement<DamageIntent>(
+            (intent, _) => ReferenceEquals(intent.TargetCreature, second) && first.MarkedDamage == 0,
+            (_, _) => null));
+        await CastAsync(game, game.Alice, "Pyroclasm", "{1}{R}");
+        await game.ResolveAsync();
+
+        Assert.Equal(2, first.MarkedDamage);
+        Assert.Equal(0, second.MarkedDamage);
+    }
+
+    [Fact]
+    public async Task APreventionOrARedirectionOfOneRecipient_DoesNotChangeTheOthers()
+    {
+        using var game = new TestGame(carol: new());
+        var mine = Wall(game, game.Alice);
+        var shielded = Wall(game, game.Bob);
+        var redirected = Wall(game, game.Carol);
+        var shield = new PreventNextNDamageToCreatureShield(shielded, 1);
+        game.Services.Replacements.Register(shield);
+        game.Services.Replacements.Register(new LambdaReplacement<DamageIntent>(
+            (intent, _) => ReferenceEquals(intent.TargetCreature, redirected),
+            (intent, _) => intent with { TargetCreature = shielded }));
+        var hits = game.Record<DamageDealtEvent>();
+        await CastAsync(game, game.Alice, "Pyroclasm", "{1}{R}");
+        await game.ResolveAsync();
+
+        // CR 614.9, 615.7: the shield takes 1 of the first damage to its creature only.
+        Assert.Equal(2, mine.MarkedDamage);
+        Assert.Equal(3, shielded.MarkedDamage);
+        Assert.Equal(0, redirected.MarkedDamage);
+        Assert.Equal(0, shield.RemainingPool);
+        Assert.Equal([2, 1, 2], hits.Select(h => h.Amount));
+    }
+
+    [Fact]
+    public async Task ACreatureAlreadyDealtLethalDamage_IsStillDealtItsShare_AndDiesOnce()
+    {
+        using var game = new TestGame();
+        var bears = (Permanent)game.Place(game.Bob, "Grizzly Bears");
+        var wall = Wall(game, game.Alice);
+        game.Services.Replacements.Register(new LambdaReplacement<DamageIntent>(
+            (intent, _) => ReferenceEquals(intent.TargetCreature, wall),
+            (intent, _) => intent with { TargetCreature = bears }));
+        var hits = game.Record<DamageDealtEvent>();
+        var moves = game.Record<Majik.Core.Events.CardMovedEvent>();
+        await CastAsync(game, game.Alice, "Pyroclasm", "{1}{R}");
+        await game.ResolveAsync();
+
+        Assert.Equal([2, 2], hits.Select(h => h.Amount));
+        Assert.All(hits, h => Assert.Same(bears, h.TargetCard));
+        Assert.Single(moves, m => ReferenceEquals(m.Card, bears) && m.ToZone == ZoneType.Graveyard);
+    }
+
+    // CR 120.4b, 614.1a: a "can't be reduced below 1" effect sees all the damage the player is dealt at once.
+    [Fact]
+    public async Task Worship_SeesTheWholeOfTheDamageDealtToItsController()
+    {
+        using var game = new TestGame(bob: new TestSeat(Life: 3));
+        game.Place(game.Bob, "Worship");
+        var wall = Wall(game, game.Bob);
+        game.Services.Replacements.Register(new LambdaReplacement<DamageIntent>(
+            (intent, _) => ReferenceEquals(intent.TargetCreature, wall),
+            (intent, _) => intent with { TargetCreature = null, TargetPlayer = game.Bob }));
+        var spell = game.Place(game.Alice, "Earthquake", ZoneType.Hand);
+        game.AddMana(game.Alice, "{2}{R}");
+        game.Script(game.Alice).QueueX(2);
+        Assert.True(await game.CastAsync(game.Alice, spell));
+        await game.ResolveAsync();
+
+        Assert.Equal(1, game.Bob.LifeTotal);
+        Assert.False(game.Bob.HasLost);
+    }
+
+    // CR 614.6: Soul-Scar Mage's counters are what is dealt instead, and ordering it against a doubler adds none while asked.
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    public async Task SoulScarMagesCounters_AreAddedOnce_AfterTheOrderIsChosen(int choice)
+    {
+        using var game = new TestGame();
+        game.Place(game.Alice, "Soul-Scar Mage");
+        game.Place(game.Alice, "Furnace of Rath");
+        var wall = Wall(game, game.Bob);
+        var during = -1;
+        await CastAsync(game, game.Alice, "Pyroclasm", "{1}{R}");
+        game.SetAgent(game.Bob, new Ordering(_ =>
+        {
+            during = wall.Counters.Count(CounterType.MinusOneMinusOne);
+            return Task.FromResult(choice);
+        }));
+        await game.ResolveAsync();
+
+        Assert.Equal(0, during);
+        Assert.Contains(wall.Counters.Count(CounterType.MinusOneMinusOne), new[] { 2, 4 });
+        Assert.Equal(0, wall.MarkedDamage);
+    }
+
+    // CR 615.5: what a prevention effect does besides preventing happens after the whole damage event.
+    [Fact]
+    public async Task DeflectingPalmsDamage_IsDealtAfterTheWholeOfTheEventItPrevented()
+    {
+        using var game = new TestGame(carol: new());
+        await CastAsync(game, game.Alice, "Flame Rift", "{1}{R}");
+        await CastAsync(game, game.Bob, "Deflecting Palm", "{R}{W}");
+        var hits = game.Record<DamageDealtEvent>();
+        await game.ResolveAsync();
+
+        Assert.Equal([game.Alice, game.Carol, game.Alice], hits.Select(h => h.TargetPlayer));
+        Assert.Equal(12, game.Alice.LifeTotal);
+        Assert.Equal(20, game.Bob.LifeTotal);
+        Assert.Equal(16, game.Carol.LifeTotal);
+    }
+
+    // ── Questions are asked before any damage is dealt (CR 101.4, 616.1) ─
+
+    [Fact]
+    public async Task WhileTheOrderIsAsked_NothingHasBeenDealt_AndSeatsAreAskedInApnapOrder()
+    {
+        using var game = new TestGame(carol: new());
+        game.Place(game.Alice, "Furnace of Rath");
+        var walls = new[] { Wall(game, game.Alice), Wall(game, game.Bob), Wall(game, game.Carol) };
+        foreach (var wall in walls.Skip(1))
+            game.Services.Replacements.Register(new PreventNextNDamageToCreatureShield(wall, 1));
+        var hits = game.Record<DamageDealtEvent>();
+        var asked = new List<Player>();
+        await CastAsync(game, game.Alice, "Pyroclasm", "{1}{R}");
+        foreach (var player in new[] { game.Bob, game.Carol })
+        {
+            game.SetAgent(player, new Ordering(_ =>
+            {
+                asked.Add(player);
+                Assert.Empty(hits);
+                Assert.All(walls, w => Assert.Equal(0, w.MarkedDamage));
+                return Task.FromResult(0);
+            }));
+        }
+        await game.ResolveAsync();
+
+        Assert.Equal([game.Bob, game.Carol], asked);
+        Assert.Equal(3, hits.Count);
+        Assert.Equal(4, walls[0].MarkedDamage);
+    }
+
+    [Fact]
+    public async Task ASeatThatConcedesWhileAsked_IsDealtNothing_AndTheRestAreDealtOnce()
+    {
+        var table = LiveTable.Create(
+            new Seat(Hand: ["Pyroclasm"], Battlefield: ["Mountain", "Mountain", "Furnace of Rath", "Wall of Stone"]),
+            new Seat(Battlefield: ["Wall of Stone"]), new Seat(Battlefield: ["Wall of Stone"]));
+        using var facade = table.Facade;
+        var spell = table.In(table.Alice, ZoneType.Hand, "Pyroclasm");
+        var mine = (Permanent)table.In(table.Alice, ZoneType.Battlefield, "Wall of Stone");
+        var bobs = (Permanent)table.In(table.Bob, ZoneType.Battlefield, "Wall of Stone");
+        var carols = (Permanent)table.In(table.Carol, ZoneType.Battlefield, "Wall of Stone");
+        facade.Game.Services.Replacements.Register(new PreventNextNDamageToCreatureShield(carols, 1));
+        var hits = new List<DamageDealtEvent>();
+        facade.EventBus.Subscribe<DamageDealtEvent>(hits.Add);
+        Task? departure = null;
+        var dealtWhileAsked = -1;
+        table.CancelPrompt = prompt =>
+        {
+            if (departure is not null || prompt.ModeOptions is null) return false;
+            dealtWhileAsked = hits.Count;
+            departure = facade.ConcedeAsync(table.Carol.Id);
+            return true;
+        };
+
+        await table.RunAsync(table.InMain(() => LiveTable.Cast(spell)));
+
+        Assert.Empty(table.Problems);
+        Assert.NotNull(departure);
+        await departure!;
+        Assert.Equal(0, dealtWhileAsked);
+        Assert.Equal(2, hits.Count);
+        Assert.Equal(4, mine.MarkedDamage);
+        Assert.Equal(4, bobs.MarkedDamage);
+    }
+
+    private static GameFacade Position()
+    {
+        var table = LiveTable.Create(
+            new Seat(Battlefield: ["Mountain", "Mountain", "Furnace of Rath", "Wall of Stone"]),
+            new Seat(Battlefield: ["Gisela, Blade of Goldnight", "Wall of Stone"]));
+        table.StartInHand(table.Alice, table.Facade.Game.CreateCard(table.Alice, "Pyroclasm"));
+        return table.Facade;
+    }
+
+    [Fact]
+    public async Task SavingAtTheReplacementQuestion_ResumesTheWholeEventExactlyOnce()
+    {
+        using var ids = DeterministicIdScope.Push(new DeterministicIdSource(Seed));
+        using var live = Position();
+        var prompts = Channel.CreateUnbounded<PromptDto>();
+        using var sub = live.SubscribePrompts(p => prompts.Writer.TryWrite(p));
+        var spell = live.Alice.Zones.Hand.GetCards().Single();
+        await live.StartFullGameAsync(firstPlayerSlot: 0, maxTurns: 2, rng: new GameRandom(Seed));
+        PromptDto prompt;
+        while (true)
+        {
+            prompt = await Next(prompts);
+            if (prompt.ModeOptions is not null) break;
+            GameCommand command = prompt.LegalActions?.CastableCardIds.Contains(spell.InstanceId) == true
+                ? LiveTable.Cast(spell)
+                : prompt.ExpectedKinds.Contains(nameof(ChooseManaCommand)) ? new ChooseManaCommand([])
+                : SnapshotReplayTests.NextCommand(live, prompt);
+            await live.SubmitAsync(command with { PlayerId = prompt.PlayerId }).WaitAsync(HangGuard.Bound);
+        }
+        Assert.Equal(live.Bob.Id, prompt.PlayerId);
+        Assert.All(Walls(live), w => Assert.Equal(0, w.MarkedDamage));
+        var saved = JsonSerializer.Deserialize<GameSnapshot>(JsonSerializer.Serialize(live.SaveSnapshot()))!;
+        using var replayIds = DeterministicIdScope.Push(new DeterministicIdSource(Seed));
+        var replayPrompts = Channel.CreateUnbounded<PromptDto>();
+        using var replay = await GameFacade.FromSnapshot(saved, Position,
+            onFacadeCreated: f => f.SubscribePrompts(p => replayPrompts.Writer.TryWrite(p))).WaitAsync(HangGuard.Bound);
+        PromptDto restored;
+        do { restored = await Next(replayPrompts); } while (restored.ModeOptions is null);
+        Assert.Equal(prompt.ModeOptions, restored.ModeOptions);
+        foreach (var (game, queue) in new[] { (live, prompts), (replay, replayPrompts) })
+        {
+            var hits = new List<DamageDealtEvent>();
+            game.EventBus.Subscribe<DamageDealtEvent>(hits.Add);
+            await game.SubmitAsync(new ChooseModeCommand(0) { PlayerId = game.Bob.Id }).WaitAsync(HangGuard.Bound);
+            Assert.Contains(nameof(PassPriorityCommand), (await Next(queue)).ExpectedKinds);
+            Assert.Equal(2, hits.Count);
+        }
+        Assert.Equal(Fingerprint(live.Game), Fingerprint(replay.Game));
+
+        static IEnumerable<Permanent> Walls(GameFacade game) => game.Seats
+            .SelectMany(p => p.Zones.Battlefield.GetCards()).Where(c => c.Name == "Wall of Stone").Cast<Permanent>();
+        static Task<PromptDto> Next(Channel<PromptDto> queue) =>
+            queue.Reader.ReadAsync().AsTask().WaitAsync(HangGuard.Bound);
+    }
+
+    [Fact]
+    public async Task ASweepOfAnEmptyBoard_DealsNothingAndAsksNobody()
+    {
+        using var game = new TestGame(carol: new());
+        game.Place(game.Alice, "Furnace of Rath");
+        var hits = game.Record<DamageDealtEvent>();
+        await CastAsync(game, game.Alice, "Pyroclasm", "{1}{R}");
+        await game.ResolveAsync();
+
+        Assert.Empty(hits);
+        Assert.Equal(20, game.Alice.LifeTotal);
+    }
+
+    private static string Fingerprint(Majik.Core.Game.Game game) =>
+        StateFingerprint.Of(game.Players, game.Services.Stack, game.Services.Triggers.PendingCount, includeStackIdentity: true);
+
+    private sealed class Ordering(Func<IReadOnlyList<string>, Task<int>> answer) : StubAgent, IPlayerAgent
+    {
+        public Task<PriorityAction> ChoosePriorityActionAsync(GameContext context, CancellationToken ct) =>
+            Task.FromResult(PriorityAction.Pass);
+        public Task<int> ChooseReplacementOrderAsync(GameContext context, IReadOnlyList<string> orders, CancellationToken ct) =>
+            answer(orders);
+    }
+}
