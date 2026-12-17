@@ -3,6 +3,7 @@ using Majik.Core.Abilities;
 using Majik.Core.CardData;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
+using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Effects;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
@@ -114,6 +115,33 @@ public class ThreeSeatTargetOpponentTests
     }
 
     // ── When this enters: life ──────────────────────────────────────────
+
+    [Theory]
+    [ThreeSeatCase("Bristling Backwoods", 2, Target)]
+    [ThreeSeatCase("Creosote Heath", 2, Target)]
+    [ThreeSeatCase("Eroded Canyon", 2, Target)]
+    [ThreeSeatCase("Forlorn Flats", 2, Target)]
+    [ThreeSeatCase("Jagged Barrens", 2, Target)]
+    [ThreeSeatCase("Lonely Arroyo", 2, Target)]
+    [ThreeSeatCase("Lush Oasis", 2, Target)]
+    public async Task WhenTheDesertEnters_ItDamagesTheChosenOpponent(string name)
+    {
+        using var game = _game;
+        game.Script(Alice).QueueTargets([Carol]);
+        var damage = game.Record<DamageDealtEvent>();
+        var land = await game.EnterAsync(Alice, name);
+        damage.Should().BeEmpty();
+
+        await game.ResolveAsync();
+
+        BothOpponentsWereOffered();
+        var hit = damage.Should().ContainSingle().Which;
+        hit.SourceCard.Should().BeSameAs(land);
+        hit.TargetPlayer.Should().BeSameAs(Carol);
+        hit.Amount.Should().Be(1);
+        hit.DamageType.Should().Be(DamageType.Ability);
+        game.Players.Select(player => player.LifeTotal).Should().Equal(20, 20, 19);
+    }
 
     [Theory]
     [ThreeSeatCase("Festering Gulch", 2, Target, 1)]

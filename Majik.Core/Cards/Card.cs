@@ -149,10 +149,12 @@ public partial class Card : ICard
 
     /// <summary>CR 603.10a / 608.2h — keep the object that has just left the
     /// battlefield or the stack, or was exiled from a graveyard for its copiable values, under its own <see cref="ObjectRef"/>.</summary>
-    private void Remember(ObjectRef departed, ZoneType from, ZoneType to, PermanentState? status, CastStamps? cast, ChoiceSlots? choices, Effects.CopyEffects.Snapshot? copiable, ObjectNames names)
+    private void Remember(ObjectRef departed, ZoneType from, ZoneType to, PermanentState? status, CastStamps? cast,
+        ChoiceSlots? choices, Effects.CopyEffects.Snapshot? copiable, ObjectNames names, Effects.DamageKeywords damageKeywords)
     {
         if ((from is not (ZoneType.Battlefield or ZoneType.Stack) && copiable is null) || Memory is not { } memory) return;
-        memory.Record(new ObjectSnapshot(departed, this, from, to, status, cast?.Copy(), choices?.Copy(), Controller, copiable, names));
+        memory.Record(new ObjectSnapshot(departed, this, from, to, status, cast?.Copy(), choices?.Copy(),
+            Controller, copiable, names, damageKeywords));
     }
     private Player? _controller;
     private readonly List<CardType> _cardTypes = new();
@@ -643,6 +645,8 @@ public partial class Card : ICard
         var body = asItLeaves?.Body ?? default;
         var names = asItLeaves?.Names ?? (previousZone == ZoneType.Stack || copiable is not null
             ? CardNames.Current(this) : default);
+        var damageKeywords = asItLeaves?.DamageKeywords ?? (previousZone == ZoneType.Stack && value != previousZone
+            ? Effects.DamageKeywords.Of(this as Permanent) : default);
         _zone = value;
         // CR 400.7 — an object that changes zones is a new object. This is
         // the one place that ends the old one: every move funnels through
@@ -665,7 +669,7 @@ public partial class Card : ICard
                 var choices = _object?.Choices;
                 BecomeNewObject(previousZone, value);
                 var gone = (this as Permanent)?.OnBecameNewObject(previousZone, value, was, body.Power, body.Toughness);
-                Remember(departed, previousZone, value, gone, cast, choices, copiable, names);
+                Remember(departed, previousZone, value, gone, cast, choices, copiable, names, damageKeywords);
             }
             // A new object's first zone (a token): it may have been created attached.
             else
