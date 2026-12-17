@@ -160,9 +160,11 @@ internal static class ConstructedTriggers
                     Count(found.Compared, "triggered: frame");
                     return;
                 }
-                if (difference is null && Text(text)) return;
-                // A factory's closure has no program to read: its games must depend on it.
-                if (difference is null && Open().Any(t => t.Program is null))
+                // A generated line with a typed frame must have that frame on the card. Older build routes
+                // can still prove the same line through a text binding or a factory's closure.
+                var generated = ConstructedLines.Route(card, row.CanonicalRow ?? row) == "generated definition";
+                if (!generated && difference is null && Text(text)) return;
+                if (!generated && difference is null && Open().Any(t => t.Program is null))
                     Replay(untypedOnly: true);
                 else Report($"{difference ?? "no installed trigger is this one"}; expected {frame}");
             }

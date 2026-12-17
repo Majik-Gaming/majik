@@ -764,13 +764,15 @@ public class Permanent : Card
 
     /// <summary>What a permanent was on the pre-event battlefield (CR 603.10a, 608.2h).</summary>
     internal readonly record struct Departure(
-        (int? Power, int? Toughness) Body, Effects.CopyEffects.Snapshot Copiable, ObjectNames Names);
+        (int? Power, int? Toughness) Body, Effects.CopyEffects.Snapshot Copiable, ObjectNames Names,
+        Effects.DamageKeywords DamageKeywords);
 
     [NotCopied(CopyRule.Transient, "Only held during a simultaneous move (#5293).")]
     private Departure? _heldAsItLeaves;
 
     private Departure ReadDeparture() =>
-        new(CurrentCreatureBody(), Effects.CopyEffects.CopiableValuesOf(this), CardNames.Current(this));
+        new(CurrentCreatureBody(), Effects.CopyEffects.CopiableValuesOf(this), CardNames.Current(this),
+            Effects.DamageKeywords.Of(this));
 
     // Rules 603.10a, 608.2h: all members of a simultaneous move see the same pre-event battlefield.
     internal void HoldAsItLeaves() => _heldAsItLeaves = ReadDeparture();

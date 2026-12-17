@@ -31,10 +31,8 @@ public static class DamageSourceScope
 
     /// <summary>
     /// CR 120.1 / 609.7 — the source object of a stack object's damage: a
-    /// spell's card, or an ability's source. The card object keeps its
-    /// characteristics after it leaves its zone, so a source that has left
-    /// (a creature sacrificed to pay for its own ability) is read as it last
-    /// existed, apart from effects that ended when it left (CR 400.7).
+    /// spell's card, or an ability's source. Its object reference identifies
+    /// the right incarnation for last-known information (CR 400.7, 608.2h).
     /// </summary>
     public static object? SourceOf(object? stackObject) => stackObject switch
     {
@@ -91,23 +89,46 @@ public sealed record DamageSourceInfo(
     internal static Player? ControllerOf(object? source)
     {
         var resolving = DamageSourceScope.Current;
+        return ControllerOf(source, resolving, Departed(source, resolving));
+    }
+
+    private static Player? ControllerOf(object? source, object? resolving, ObjectSnapshot? departed)
+    {
         if (resolving is Spells.ISpell spell && ReferenceEquals(spell.Card, source)) return spell.Controller;
-        if (source is Card card && DamageSourceScope.ObjectOf(resolving) is { } named
-            && named.CardId == card.Ref.CardId && card.Memory?.Of(named) is { } departed)
-            return departed.Controller ?? card.Owner;
+        if (departed is not null) return departed.Controller ?? (source as Card)?.Owner;
         return (source as ICard)?.Controller ?? (source as ICard)?.Owner ?? source as Player;
     }
 
+    private static ObjectSnapshot? Departed(object? source, object? resolving) =>
+        source is Card card && DamageSourceScope.ObjectOf(resolving) is { } named
+        && named.CardId == card.Ref.CardId && named != card.Ref ? card.Memory?.Of(named) : null;
+
     public static DamageSourceInfo Of(object source)
     {
-        var perm = source as Permanent;
+        var resolving = DamageSourceScope.Current;
+        var departed = Departed(source, resolving);
+        var keywords = departed?.DamageKeywords ?? DamageKeywords.Of(source as Permanent);
         return new DamageSourceInfo(
             source,
-            ControllerOf(source),
-            perm is not null && CombatAbilities.HasLifelink(perm),
-            perm is not null && CombatAbilities.HasDeathtouch(perm),
-            CombatAbilities.DealsCreatureDamageAsMinusCounters(perm),
-            CombatAbilities.DealsPlayerDamageAsPoison(perm),
-            CombatAbilities.GetToxic(perm));
+            ControllerOf(source, resolving, departed),
+            keywords.Lifelink,
+            keywords.Deathtouch,
+            keywords.Wither || keywords.Infect,
+            keywords.Infect,
+            keywords.Toxic);
     }
+}
+
+/// <summary>
+/// The effective keywords the damage funnel needs from a current or departed object
+/// (CR 608.2h, 120.3, #5301).
+/// </summary>
+internal readonly record struct DamageKeywords(bool Lifelink, bool Deathtouch, bool Wither, bool Infect, int Toxic)
+{
+    internal static DamageKeywords Of(Permanent? permanent) => permanent is null ? default : new(
+        CombatAbilities.HasLifelink(permanent),
+        CombatAbilities.HasDeathtouch(permanent),
+        CombatAbilities.HasWither(permanent),
+        CombatAbilities.HasInfect(permanent),
+        CombatAbilities.HasKeyword(permanent, "Toxic") ? CombatAbilities.GetToxic(permanent) : 0);
 }

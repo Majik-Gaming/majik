@@ -43,12 +43,15 @@ public sealed class ObjectSnapshot : IObjectView
     private readonly CastStamps _cast;
     private readonly ChoiceSlots _choices;
 
-    internal ObjectSnapshot(ObjectRef reference, Card card, ZoneType zone, ZoneType to, PermanentState? status, CastStamps? cast, ChoiceSlots? choices, Players.Player? controller, Effects.CopyEffects.Snapshot? copiable, ObjectNames names)
+    internal ObjectSnapshot(ObjectRef reference, Card card, ZoneType zone, ZoneType to, PermanentState? status,
+        CastStamps? cast, ChoiceSlots? choices, Players.Player? controller, Effects.CopyEffects.Snapshot? copiable,
+        ObjectNames names, Effects.DamageKeywords damageKeywords)
     {
         Ref = reference;
         Controller = controller;
         Copiable = copiable;
         Names = names;
+        DamageKeywords = damageKeywords;
         _card = card;
         Zone = zone;
         MovedTo = to;
@@ -76,6 +79,8 @@ public sealed class ObjectSnapshot : IObjectView
     /// <summary>CR 608.2h. The names of this object immediately before it left its zone.</summary>
     internal ObjectNames Names { get; }
 
+    internal Effects.DamageKeywords DamageKeywords { get; }
+
     public int Power => Status.Power ?? CurrentObjectView.PowerOf(_card);
 
     public int Toughness => Status.Toughness ?? CurrentObjectView.ToughnessOf(_card);
@@ -98,7 +103,7 @@ public sealed class ObjectSnapshot : IObjectView
         if (choices.Player is { } chosen && players.TryGetValue(chosen, out var cloned)) choices.Player = cloned;
         return new ObjectSnapshot(Ref, card, Zone, MovedTo, status, _cast.Copy(), choices,
             Controller is { } was && players.TryGetValue(was, out var copied) ? copied : null,
-            (Effects.CopyEffects.Snapshot?)rebinder.Rebind(Copiable), Names);
+            (Effects.CopyEffects.Snapshot?)rebinder.Rebind(Copiable), Names, DamageKeywords);
     }
 }
 

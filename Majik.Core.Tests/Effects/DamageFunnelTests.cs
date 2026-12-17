@@ -95,6 +95,27 @@ public class DamageFunnelTests
         Assert.Same(_game.Alice, DamageSourceInfo.Of(Bear(_game.Alice)).Controller);
     }
 
+    // Rules 608.2h, 702.15c-d: the card was exiled to pay for its own ability, and its printed lifelink functioned there.
+    [Fact]
+    public async Task ACardExiledFromTheGraveyardForItsOwnAbilityKeepsItsPrintedLifelink()
+    {
+        var card = Bear(_game.Alice);
+        card.AddAbility(new KeywordAbility("Lifelink", card, _game.Alice));
+        var ability = new ActivatedAbility(card, _game.Alice, costs: [new Majik.Core.Costs.ExileSelfFromGraveyardCost(card)],
+            effects: [new Effect("It deals 1 damage to Bob", () => Majik.Core.Primitives.Fx.DealDamageAny(_game.Bob, 1))])
+        {
+            ActivatedFrom = Majik.Core.Zones.ZoneType.Graveyard,
+        };
+        card.AddAbility(ability);
+        _game.Place(_game.Alice, card, Majik.Core.Zones.ZoneType.Graveyard);
+
+        (await _game.ActivateAsync(_game.Alice, ability)).Should().BeTrue();
+        card.Zone.Should().Be(Majik.Core.Zones.ZoneType.Exile);
+        await _game.ResolveAsync();
+
+        (_game.Alice.LifeTotal, _game.Bob.LifeTotal).Should().Be((21, 19));
+    }
+
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
