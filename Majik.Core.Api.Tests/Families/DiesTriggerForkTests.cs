@@ -265,6 +265,53 @@ public sealed class DiesTriggerForkTests
         Hands(game.Players).Should().BeEquivalentTo(Drawn([1, 1, 1]), o => o.WithStrictOrdering(), "the live game keeps all three");
     }
 
+    /// <summary>CR 113.7a, 603.3b, 800.4a (#6504): the sources' owner leaves while the firings of two survivors and their own
+    /// wait. The survivors' firings stay, in the same order, whether the owner left the live game before it was copied or
+    /// leaves in the copy; the sources are then in no zone of either.</summary>
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    public async Task TheOwnerOfTheSourcesLeaves_AndTheSurvivorsFiringsAreTheSameInACopy(bool leftBeforeTheCopy, bool supplied)
+    {
+        using var game = Table3();
+        var (forCarol, forAlice, own) = (Put(game, game.Bob), Put(game, game.Bob), Put(game, game.Bob));
+        Steal(game, forCarol, game.Carol);
+        Steal(game, forAlice, game.Alice);
+        Kill(game, forCarol, forAlice, own);
+        if (leftBeforeTheCopy) game.Game.Leave(game.Bob, LeaveReason.Conceded);
+
+        var fork = Fork(game, supplied);
+        var again = Fork(fork.State.Players, fork.Game.Services.Stack, fork.State.TurnState, supplied);
+        if (!leftBeforeTheCopy)
+        {
+            CheckFirings(fork, stacked: false, 3);
+            foreach (var copy in new[] { fork, again }) copy.Game.Leave(copy.State.Players[1], LeaveReason.Conceded);
+            game.Game.Leave(game.Bob, LeaveReason.Conceded);
+        }
+        foreach (var copy in new[] { fork, again }) CheckFirings(copy, stacked: false, 2);
+
+        static string[] StackOrder(Majik.Core.Game.Game played)
+        {
+            using (played.EnterScope()) played.Services.Triggers.PutPendingTriggersOnStack(played.Players[0]);
+            var stacked = played.Services.Stack.GetAll().OfType<ITriggeredAbility>().ToList();
+            stacked.Should().OnlyContain(t => ((Card)t.Source!).HasLeftTheGame);
+            return [.. stacked.Select(t => $"{((ICard)t.Source!).InstanceId} {t.Controller.Name}")];
+        }
+
+        var live = StackOrder(game.Game);
+        live.Should().BeEquivalentTo([$"{forCarol.InstanceId} {game.Carol.Name}", $"{forAlice.InstanceId} {game.Alice.Name}"]);
+        StackOrder(fork.Game).Should().Equal(live);
+        StackOrder(again.Game).Should().Equal(live);
+
+        await Settle(fork);
+        await Settle(again);
+        await game.ResolveAsync();
+        foreach (var seats in new[] { fork.State.Players, again.State.Players, game.Players })
+            Hands(seats.Where(p => p.Name != game.Bob.Name)).Should().BeEquivalentTo(Drawn([1, 1]), o => o.WithStrictOrdering());
+    }
+
     /// <summary>CR 400.7, 603.3a: in one copy the creature comes back under its owner and dies again; the firing it left
     /// behind is still its former controller's, and the second death is its owner's.</summary>
     [Theory]
