@@ -52,9 +52,9 @@ public abstract partial record EffectDef
 
         public override RecipientChange? DescribeRecipientChange()
         {
-            if (Power is not QuantityDef.Fixed p || Toughness is not QuantityDef.Fixed t
-                || p.Value == 0 && t.Value == 0 || (long)p.Value * t.Value < 0) return null;
-            return new(Who, p.Value >= 0 && t.Value >= 0, Duration == DurationDef.UntilEndOfTurn);
+            if (Power.Printed is not { } p || Toughness.Printed is not { } t
+                || p == 0 && t == 0 || (long)p * t < 0) return null;
+            return new(Who, p >= 0 && t >= 0, Duration == DurationDef.UntilEndOfTurn);
         }
 
         internal override Cards.BotIntent Intent => Cards.BotIntent.Buff | Cards.BotIntent.CombatTrick

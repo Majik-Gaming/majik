@@ -9,6 +9,8 @@ public abstract partial record QuantityDef
     {
         internal override int Evaluate(EffectContext context) => -Inner.Evaluate(context);
 
+        internal override int? Printed => -Inner.Printed;
+
         internal override string? SourceIn(DefinitionSourceWriter writer) =>
             Inner.SourceIn(writer) is { } inner ? $"new QuantityDef.Negated({inner})" : null;
     }

@@ -40,12 +40,18 @@ public abstract partial record EffectDef
 
         internal override IEnumerable<LinkDef> Links => Who.Links;
 
-        private bool HelpsRecipient => Keywords is [{ Name: "First strike" or "Double strike" or "Flying"
-            or "Lifelink" or "Trample" or "Deathtouch" or "Vigilance" or "Reach" or "Haste" or "Menace" }];
+        private static bool IsCombatKeyword(string name) => name is "First strike" or "Double strike" or "Flying"
+            or "Lifelink" or "Trample" or "Deathtouch" or "Vigilance" or "Reach" or "Haste" or "Menace";
 
+        private bool HelpsRecipient => Keywords is [{ Name: var name }] && IsCombatKeyword(name);
+
+        /// <summary>Whether having the keyword is good for the permanent that gets it.</summary>
+        internal static bool IsGood(string name) =>
+            IsCombatKeyword(name) || name is "Fear" or "Intimidate" or "Indestructible" or "Hexproof" or "Melee";
+
+        // Helps only when every keyword of the list does.
         public override RecipientChange? DescribeRecipientChange() =>
-            HelpsRecipient || Keywords is [{ Name: "Fear" or "Intimidate" or "Indestructible" or "Hexproof" }]
-                ? new(Who, true, Duration == DurationDef.UntilEndOfTurn) : null;
+            Keywords.All(k => IsGood(k.Name)) ? new(Who, true, Duration == DurationDef.UntilEndOfTurn) : null;
 
         internal override Cards.BotIntent Intent => Cards.BotIntent.Buff | Cards.BotIntent.CombatTrick
             | (Who is Affected.Target && HelpsRecipient ? Cards.BotIntent.BenefitsTarget : Cards.BotIntent.None);
