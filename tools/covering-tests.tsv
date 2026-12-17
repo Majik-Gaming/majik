@@ -251,7 +251,7 @@ Majik.Core/CardText/Families/EnchantCreatureFamily.cs	Majik.Core.Api.Tests	class
 Majik.Core/CardText/Families/EnchantCreatureFamily.cs	Majik.Core.Tests	class	CardData.PrintedKeywordsGuardTests	-	#6247: a generated Aura installs the exact printed marker
 Majik.Core/CardText/Families/EnchantCreatureFamily.cs	Majik.Core.Tests	class	CardData.AuraEnchantGuardTests	-	#6247: every Aura without a complete proof remains refused
 Majik.Core.Tests/Definitions/Cases/Frames/RuleEffectsCases.cs	Majik.Core.Tests	class	Definitions.DefinitionFrameBuildGuardTests	-	#6247: materialize the enchant marker and attached pair frame
-Majik.Core.Tests/Definitions/Cases/Frames/RuleEffectsCases.cs	Majik.Core.Tests	class	Definitions.CopiedDefinitionCardsGuardTests	-	#6247: copy the enchant marker and attached pair frame
+Majik.Core.Tests/Definitions/Cases/**	Majik.Core.Tests	class	Definitions.CopiedDefinitionCardsGuardTests	-	#6492, #6247: every frame case's expectations are read on copies of the definition cards
 Majik.Core/CardData/SpellDefinitionResolverFactory.cs	Majik.Core.Api.Tests	class	Families.AttachedCombatRestrictionInAGameTests	-	#6247: a generated Aura casts with its enchant target
 Majik.Core/CardData/SpellDefinitionResolverFactory.cs	Majik.Core.Api.Tests	class	Families.AttachedRestrictionReplayTests	-	#6247: replay the Aura cast and attachment move
 Majik.Core/Effects/ContinuousEffectsService.cs	Majik.Core.Api.Tests	class	Families.BlockingPairAllocationTests	-	#6246: zero per-pair allocation through declaration filters
