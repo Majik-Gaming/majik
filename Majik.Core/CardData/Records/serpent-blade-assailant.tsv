@@ -1,0 +1,5 @@
+card	line	proved by	text
+Serpent-Blade Assailant	hash	45e28390a8d862f0	
+Serpent-Blade Assailant	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Creature — Elf Warrior 2/1
+Serpent-Blade Assailant	1	family:backup(1)	Backup 1
+Serpent-Blade Assailant	2	family:combat-keyword(deathtouch)	Deathtouch

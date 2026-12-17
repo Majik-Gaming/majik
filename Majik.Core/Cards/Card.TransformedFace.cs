@@ -175,7 +175,17 @@ public partial class Card
         }
     }
 
-    internal IEnumerable<IAbility> BloodthirstMarkersOnEntryFace(int ordinal)
+    internal bool HasUnleashMarker
+    {
+        get
+        {
+            foreach (var ability in _abilities)
+                if (ability is KeywordAbility marker && Effects.UnleashReplacement.IsMarker(marker)) return true;
+            return false;
+        }
+    }
+
+    internal IEnumerable<IAbility> AbilitiesOnEntryFace(int ordinal)
     {
         if (this is Permanent { IsFaceDown: true }) yield break;
         var hidden = ordinal == 0 ? _backFaceAbilities : _frontFaceAbilities;

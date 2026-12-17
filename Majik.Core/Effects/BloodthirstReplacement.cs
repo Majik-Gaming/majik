@@ -121,7 +121,7 @@ internal sealed class BloodthirstReplacement(Permanent card, int amount, object 
             if (entrant is null)
             {
                 var ordinal = 0;
-                foreach (var ability in card.BloodthirstMarkersOnEntryFace(move.EnteringFaceOrdinal))
+                foreach (var ability in card.AbilitiesOnEntryFace(move.EnteringFaceOrdinal))
                     if (ability is KeywordAbility marker && IsMarker(marker) && !marker.FromCountedGrant)
                         Add(marker.Arg, new(card.Ref, default, false, ordinal++));
                 return;

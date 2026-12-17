@@ -1,0 +1,5 @@
+card	line	proved by	text
+Dusk Legion Dreadnought	hash	88605b8aee5a9d7d	
+Dusk Legion Dreadnought	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5} Artifact — Vehicle 4/6
+Dusk Legion Dreadnought	1	family:combat-keyword(vigilance)	Vigilance
+Dusk Legion Dreadnought	2	family:crew(2)	Crew 2

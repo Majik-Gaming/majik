@@ -85,6 +85,12 @@ internal sealed class EntryBatch(EntryAnswers given)
     public static IDecisions ForDecision(EntryBatch? batch, IDecisions decisions, ICard entrant) =>
         new DuringPreparation(batch, decisions, entrant);
 
+    // Two instances of an entry ability can ask identical questions for the same card.
+    internal static Task<TAnswer> Ask<TAnswer>(IDecisions decisions, Decision<TAnswer> decision, object occurrence,
+        CancellationToken ct) => decisions is DuringPreparation entry
+            ? entry.Ask(decision, occurrence, ct)
+            : decisions.Ask(decision, ct);
+
     public bool CanPayLife(Player player, int amount) =>
         Rules.LifePayment.CanPay(player, amount + _reservedLife.GetValueOrDefault(player));
 
@@ -117,7 +123,10 @@ internal sealed class EntryBatch(EntryAnswers given)
     {
         public bool IsSeated(Player player) => decisions.IsSeated(player);
 
-        public async Task<TAnswer> Ask<TAnswer>(Decision<TAnswer> decision, CancellationToken ct = default)
+        public Task<TAnswer> Ask<TAnswer>(Decision<TAnswer> decision, CancellationToken ct = default) =>
+            Ask(decision, null, ct);
+
+        public async Task<TAnswer> Ask<TAnswer>(Decision<TAnswer> decision, object? occurrence, CancellationToken ct)
         {
             var chooser = decision.For;
             var earlier = batch?._publicAnswers.Where(answer => !ReferenceEquals(answer.Chooser, chooser)
@@ -137,7 +146,7 @@ internal sealed class EntryBatch(EntryAnswers given)
                     Request = declared.Request with { Description = offered.Context.Prompt },
                 });
             // A choice already made for this event stands while it is still legal.
-            if (batch is null || !batch.Given.TryKeep(decision, entrant, out var response))
+            if (batch is null || !batch.Given.TryKeep(decision, entrant, occurrence, out var response))
             {
                 var game = chooser.Game;
                 if (game?.PendingCheckpoint(Game.DepartureBoundary.Entry) is { } before)
@@ -152,7 +161,7 @@ internal sealed class EntryBatch(EntryAnswers given)
 
                 // An answer accepted before a departure still belongs to the
                 // event. Keep it on the retry if its choice remains legal.
-                batch?.Given.Note(decision, entrant, response);
+                batch?.Given.Note(decision, entrant, occurrence, response);
                 if (game?.PendingCheckpoint(Game.DepartureBoundary.Entry, answered: true) is { } after)
                     throw await RestartAsync(game, after, ct).ConfigureAwait(false);
             }
@@ -187,6 +196,7 @@ internal sealed class EntryBatch(EntryAnswers given)
 
         private string? PublicAction(Decision decision, object? response) => (decision, response) switch
         {
+            (YesNo { Context.HiddenWithEntrant: true }, _) => null,
             (YesNo { Offer: not null } or YesNo { Context.Reason: DecisionReason.AsEnters or DecisionReason.PayCost }, bool yes) =>
                 $"{(yes ? "yes" : "no")} to \"{Public(decision.Context.Prompt)}\"",
             (ChooseOne<ICard> { Context.Reason: DecisionReason.RevealFromHand }, ICard card) => $"to reveal {card.Name}",
@@ -225,7 +235,7 @@ internal sealed class EntryBatch(EntryAnswers given)
 /// </summary>
 internal sealed class EntryAnswers
 {
-    private sealed record Given(Player Chooser, ICard Entrant, Type Kind, DecisionReason Reason, string? Source,
+    private sealed record Given(Player Chooser, ICard Entrant, Type Kind, DecisionReason Reason, object? Source,
         object? Answer, IReadOnlyList<string>? Options);
 
     internal Action? RejoinMoves { get; set; }
@@ -242,16 +252,17 @@ internal sealed class EntryAnswers
         _given = [];
     }
 
-    public void Note(Decision decision, ICard entrant, object? answer) =>
-        _given.Add(new(decision.For, entrant, decision.GetType(), decision.Context.Reason, decision.Context.SourceName,
-            answer, (decision as ChooseOption)?.Options));
+    public void Note(Decision decision, ICard entrant, object? occurrence, object? answer) =>
+        _given.Add(new(decision.For, entrant, decision.GetType(), decision.Context.Reason,
+            occurrence ?? decision.Context.SourceName, answer, (decision as ChooseOption)?.Options));
 
-    public bool TryKeep<T>(Decision<T> decision, ICard entrant, out T answer)
+    public bool TryKeep<T>(Decision<T> decision, ICard entrant, object? occurrence, out T answer)
     {
         answer = default!;
+        var source = occurrence ?? decision.Context.SourceName;
         var index = _earlier.FindIndex(given => ReferenceEquals(given.Chooser, decision.For)
             && ReferenceEquals(given.Entrant, entrant) && given.Kind == decision.GetType()
-            && given.Reason == decision.Context.Reason && given.Source == decision.Context.SourceName);
+            && given.Reason == decision.Context.Reason && Equals(given.Source, source));
         if (index < 0) return false;
         var kept = _earlier[index];
         _earlier.RemoveAt(index);

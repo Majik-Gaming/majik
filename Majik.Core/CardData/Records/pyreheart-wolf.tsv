@@ -1,0 +1,5 @@
+card	line	proved by	text
+Pyreheart Wolf	hash	b7cfd2b14d71f830	
+Pyreheart Wolf	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Creature — Wolf 1/1
+Pyreheart Wolf	1	family:triggered(attacks;Whenever ~ attacks^ creatures you control gain menace until end of turn.)	Whenever this creature attacks, creatures you control gain menace until end of turn.
+Pyreheart Wolf	2	family:undying(this)	Undying

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Sigiled Sentinel	hash	53b00e685ed4d3f6	
+Sigiled Sentinel	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Creature — Human Knight 2/2
+Sigiled Sentinel	1	family:backup(1)	Backup 1
+Sigiled Sentinel	2	family:combat-keyword(vigilance)	Vigilance

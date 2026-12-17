@@ -1,4 +1,5 @@
 using Majik.Core.Abilities;
+using Majik.Core.Definitions;
 using Majik.Core.Effects;
 using Majik.Core.Layers;
 
@@ -9,10 +10,10 @@ namespace Majik.Core.Tests.Definitions.Cases;
 internal static class CopyReadings
 {
     /// <summary>The activated abilities the copy has as its own (CR 707.2), by the definition each carries. An equip ability is its
-    /// own type and is read by its own frame.</summary>
+    /// own type and is read by its own frame, and so is a cycling ability, which functions in the hand.</summary>
     internal static readonly CopyReading OwnActivatedAbilities = new("its own activated abilities",
         (copy, _) => copy.Abilities.OfType<ActivatedAbility>()
-            .Where(a => a is not EquipActivatedAbility && ReferenceEquals(a.Source, copy)).Select(a => (object?)a.Definition));
+            .Where(a => a is not EquipActivatedAbility && a.Definition is not CyclingDef && ReferenceEquals(a.Source, copy)).Select(a => (object?)a.Definition));
 
     /// <summary>The abilities the copy grants, as live layer-6 effects anchored on it (CR 611.3a, 613.1f): the definition of each
     /// granted ability.</summary>
