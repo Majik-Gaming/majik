@@ -199,6 +199,13 @@ internal static class ConstructedTriggers
                         Marker(name, value);
                         KeywordTrigger(name, value);
                     }
+                    else if (name == "Backup")
+                    {
+                        // CR 702.165a: the trigger is the line's typed frame, compared below.
+                        Marker(name, value);
+                        if (!frames.Any(f => f.Effect is EffectDef.Backup backup && backup.Count == value))
+                            Report($"no typed Backup trigger for value {value}");
+                    }
                     else if (Markers.Contains(name)) Marker(name, value);
                     else if (name == "Equip")
                     {
@@ -375,7 +382,10 @@ internal static class ConstructedTriggers
             {
                 if (family.Read(row, claim.Text) is not { } reading || family.Cite(reading) != citation) continue;
                 var (read, _) = DefinitionGenerator.DefineReading(row, line, family, reading);
-                definitions.AddRange(read.Where(d => !definitions.Contains(d)));
+                // Alternative proofs may repeat an operation. Keep every occurrence within one
+                // reading (CR 113.2c), comparing only against earlier proofs of the same line.
+                if (definitions.Count == 0) definitions.AddRange(read);
+                else definitions.AddRange(read.Where(d => !definitions.Contains(d)).ToArray());
             }
         }
         return definitions;

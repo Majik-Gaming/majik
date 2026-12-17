@@ -136,8 +136,9 @@ public static class DefinitionBuild
         CardDefinition definition, FaceDef face, FrameBuildContext frames, Player owner, bool markers)
     {
         var card = frames.Card;
-        foreach (var ability in face.Abilities)
+        for (var i = 0; i < face.Abilities.Count; i++)
         {
+            var ability = face.Abilities[i];
             frames.SourceParagraph = (ability as FrameDef)?.SourceParagraph;
             switch (ability)
             {
@@ -149,6 +150,21 @@ public static class DefinitionBuild
                     if (markers) frames.Add(new KeywordAbility(keyword.Name, card, owner, keyword.Value));
                     frames.Add(trigger);
                     break;
+                // CR 702.165a — consume the marker and its matching entry frame together.
+                case AbilityDef.Keyword { Name: EffectDef.Backup.Keyword } keyword:
+                    if (!face.Printed.Types.Contains(CardType.Creature) || i + 1 == face.Abilities.Count
+                        || face.Abilities[i + 1] is not TriggeredAbilityDef
+                            { When: TriggerDef.EntersSelf, Effect: EffectDef.Backup backup, Targets: [var target] } entry
+                        || target != Targeting.TargetSpec.CreaturePermanent || keyword.Value != backup.Count
+                        || !backup.MatchesSuffix(face.Abilities, i + 2))
+                        throw new NotSupportedException($"{definition.Name}: Backup needs its matching entry frame and printed abilities.");
+                    if (markers) frames.Add(new KeywordAbility(keyword.Name, card, owner, keyword.Value));
+                    frames.SourceParagraph = entry.SourceParagraph;
+                    entry.Materialize(frames);
+                    i++;
+                    break;
+                case TriggeredAbilityDef { Effect: EffectDef.Backup }:
+                    throw new NotSupportedException($"{definition.Name}: Backup needs its numbered marker.");
                 case AbilityDef.Keyword keyword when BloodthirstReplacement.IsKeyword(keyword.Name) && card is Permanent:
                     if (markers) frames.Add(BloodthirstReplacement.Marker(card, owner, keyword.Value));
                     break;

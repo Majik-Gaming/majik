@@ -16,11 +16,12 @@ public sealed class GameRegistry
     /// register it.</summary>
     public GameFacade Create(GameSetup setup) => Register(GameFacade.Create(setup));
 
-    internal GameFacade CreatePrivate(Func<GameSetup> freshSetup) => Register(GameFacade.CreatePrivate(freshSetup));
+    /// <summary>Build a private game (<see cref="GameFacade.CreatePrivate(Func{GameSetup})"/>) and register
+    /// it.</summary>
+    public GameFacade CreatePrivate(Func<GameSetup> freshSetup) => Register(GameFacade.CreatePrivate(freshSetup));
 
     private GameFacade Register(GameFacade facade)
     {
-
         if (!_games.TryAdd(facade.GameId, facade))
         {
             throw new InvalidOperationException(

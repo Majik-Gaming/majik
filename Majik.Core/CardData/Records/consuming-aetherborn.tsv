@@ -1,0 +1,5 @@
+card	line	proved by	text
+Consuming Aetherborn	hash	c993e2dc7822cdde	
+Consuming Aetherborn	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B} Creature — Aetherborn Vampire 2/2
+Consuming Aetherborn	1	family:backup(1)	Backup 1
+Consuming Aetherborn	2	family:combat-keyword(lifelink)	Lifelink

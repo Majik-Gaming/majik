@@ -210,7 +210,7 @@ internal static class LegacyBoard
             {
                 // CR 400.7a, 614.12: a spell grant that follows the object supplies an
                 // ability to the prospective permanent. A grant to the old object ends.
-                if (defined.Copy is not null || BloodthirstReplacement.Grants(defined))
+                if (defined.Copy is not null || BloodthirstReplacement.Grants(defined) || UnleashReplacement.Grants(defined))
                 {
                     if (defined.Copy is null && !defined.AffectsNextBattlefieldObject) continue;
                     appliesToEntry = !effect.TrackedObjectGone() && effect.IsActive();
@@ -491,9 +491,18 @@ internal static class LegacyBoard
             PermanentCharacteristics seed, ZoneMoveIntent? entry)
         {
             var names = seed.Keywords.AsEnumerable();
+            // CR 702.98a: each Unleash instance of the entering face offers its own choice. Only the
+            // entrant is asked, so a permanent already there needs no count.
+            if (entry is not null && permanent.HasUnleashMarker)
+            {
+                var count = permanent.AbilitiesOnEntryFace(entry.EnteringFaceOrdinal).Count(a =>
+                    a is KeywordAbility marker && UnleashReplacement.IsMarker(marker) && !marker.FromCountedGrant);
+                names = names.Where(name => !UnleashReplacement.IsKeyword(name))
+                    .Concat(Enumerable.Repeat(UnleashReplacement.Keyword, count));
+            }
             IEnumerable<int?>? bloodthirst = seed.PrintedBloodthirst;
             if (entry is not null && permanent.HasBloodthirstMarker)
-                bloodthirst = permanent.BloodthirstMarkersOnEntryFace(entry.EnteringFaceOrdinal).OfType<KeywordAbility>()
+                bloodthirst = permanent.AbilitiesOnEntryFace(entry.EnteringFaceOrdinal).OfType<KeywordAbility>()
                     .Where(k => BloodthirstReplacement.IsMarker(k) && !k.FromCountedGrant).Select(k => k.Arg);
 
             if (bloodthirst is null)

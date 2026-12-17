@@ -102,6 +102,25 @@ public class DeterministicIdScopeTests
     }
 
     [Fact]
+    public void CardOrdinalsBelongToTheConstructionSource()
+    {
+        var source = new DeterministicIdSource(83);
+        using var construction = DeterministicIdScope.Push(source);
+        var first = new Land("First shell").InstanceId;
+        using (DeterministicIdScope.PushForGame(source))
+        {
+            var madeDuringPlay = new Land("Made in game").InstanceId;
+            madeDuringPlay.Should().Be(DeterministicIdSource.Compose(83, 2));
+            source.ShellOrdinal(madeDuringPlay).Should().Be(0);
+        }
+        var second = new Land("Second shell").InstanceId;
+
+        source.ShellOrdinal(first).Should().Be(1);
+        source.ShellOrdinal(second).Should().Be(3);
+        source.ForACopy().ShellOrdinal(first).Should().Be(0);
+    }
+
+    [Fact]
     public void Push_NestsAndRestoresPrevious()
     {
         var outer = new DeterministicIdSource(1);
@@ -201,6 +220,19 @@ public class DeterministicIdScopeTests
         using var _ = DeterministicIdScope.Push(new DeterministicIdSource(5));
         var inScope = new Player("In", 20).Id;
         inScope.Should().Be(new DeterministicIdSource(5).NextId());
+    }
+
+    // #6381 — the answer is kept for the process, so the build behind it may run inside one game and not inside
+    // the game restored from that game's save. It takes none of the game's ids either time.
+    [Fact]
+    public void AskingWhetherASpellHasADefinition_TakesNoIdOfTheGameThatAsks()
+    {
+        var spell = new Instant("A Spell No Pool Holds", "{U}");
+        var ids = new DeterministicIdSource(5);
+        using (DeterministicIdScope.Push(ids))
+            SpellSupport.HasADefinitionInAGame(spell);
+
+        ids.NextId().Should().Be(new DeterministicIdSource(5).NextId());
     }
 
     [Fact]

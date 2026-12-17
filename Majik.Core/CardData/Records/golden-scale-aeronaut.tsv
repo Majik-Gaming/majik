@@ -1,0 +1,5 @@
+card	line	proved by	text
+Golden-Scale Aeronaut	hash	532efb8c385deb9d	
+Golden-Scale Aeronaut	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{W} Creature — Dwarf Pilot 2/3
+Golden-Scale Aeronaut	1	family:backup(1)	Backup 1
+Golden-Scale Aeronaut	2	family:combat-keyword(flying)	Flying

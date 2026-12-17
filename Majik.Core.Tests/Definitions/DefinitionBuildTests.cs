@@ -94,6 +94,35 @@ public class DefinitionBuildTests
     }
 
     [Fact]
+    public void BackupNeedsItsNumberedMarker_CreatureTarget_AndExactPrintedSuffix()
+    {
+        var marker = new AbilityDef.Keyword("Backup") { Value = 1 };
+        var flying = new AbilityDef.Keyword("Flying");
+        var effect = new EffectDef.Backup(1, Seq.Of<AbilityDef>(flying));
+        var trigger = new TriggeredAbilityDef(new TriggerDef.EntersSelf(), effect, Seq.Of(TargetSpec.CreaturePermanent));
+
+        void Refused(params AbilityDef[] abilities)
+        {
+            var builder = CardDefinition.Creature("Fixture Backup", "{2}", 2, 2);
+            foreach (var ability in abilities) builder.WithAbility(ability);
+            ((Action)(() => DefinitionBuild.Build(builder, Alice))).Should().Throw<NotSupportedException>().WithMessage("*Backup*");
+        }
+
+        Refused(marker);
+        Refused(trigger, flying);
+        Refused(marker with { Value = null }, trigger, flying);
+        Refused(marker with { Value = 2 }, trigger, flying);
+        Refused(marker, new TriggeredAbilityDef(trigger.When, effect), flying);
+        Refused(marker, new TriggeredAbilityDef(new TriggerDef.YourStep(StateMachine.StepStateType.Upkeep), effect, trigger.Targets), flying);
+        Refused(marker, trigger, new AbilityDef.Keyword("Reach"));
+        Refused(marker, trigger, flying, new AbilityDef.Keyword("Reach"));
+
+        var twice = CardDefinition.Creature("Fixture Backup", "{2}", 2, 2)
+            .WithAbility(marker).WithAbility(trigger).WithAbility(marker).WithAbility(trigger).WithAbility(flying);
+        DefinitionBuild.Build(twice, Alice).Abilities.OfType<TriggeredAbility>().Should().HaveCount(2);
+    }
+
+    [Fact]
     public void ARuntimeBoundSelectorOrTarget_IsRefused_ADefinitionIsDataSharedByEveryGame()
     {
         ((Action)(() => new Affected.Each(Selector.Objects([new object()])))).Should().Throw<ArgumentException>();

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Fearless Skald	hash	e44cb64ffd871834	
+Fearless Skald	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{R} Creature — Dwarf Berserker 3/2
+Fearless Skald	1	family:backup(1)	Backup 1
+Fearless Skald	2	family:combat-keyword(double strike)	Double strike

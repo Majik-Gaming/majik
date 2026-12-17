@@ -1,0 +1,5 @@
+card	line	proved by	text
+Boon-Bringer Valkyrie	hash	20b11b393a1c935d	
+Boon-Bringer Valkyrie	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W}{W} Creature — Angel Warrior 4/4
+Boon-Bringer Valkyrie	1	family:backup(1)	Backup 1
+Boon-Bringer Valkyrie	2	family:combat-keyword(flying;first strike;lifelink)	Flying, first strike, lifelink

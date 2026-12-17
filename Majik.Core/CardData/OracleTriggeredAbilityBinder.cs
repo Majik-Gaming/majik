@@ -353,7 +353,8 @@ public static class OracleTriggeredAbilityBinder
 
     /// <summary>Whether <see cref="Bind"/> installs <paramref name="paragraph"/> from a typed frame: no other binder
     /// binds that line.</summary>
-    internal static bool InstallsFrame(CardEntity entity, string paragraph) => EntryFrame(entity, paragraph) is not null;
+    internal static bool InstallsFrame(CardEntity entity, string paragraph) =>
+        EntryFrame(entity, paragraph) is not null || BackupFamily.FramesOf(entity, paragraph) is not null;
 
     public static IEnumerable<TriggeredAbility> Bind(
         ICard source, CardEntity entity, Player? controller = null,
@@ -378,7 +379,8 @@ public static class OracleTriggeredAbilityBinder
         // CR 603.3d, 608.2b: a typed frame keeps the target chosen on the stack. Each family consumes the whole paragraph
         // it reads, so the legacy ETB scan below cannot bind it again.
         if (PumpUntilEndOfTurnFamily.MayRead(text) || PutCountersOnTargetFamily.MayRead(text)
-            || TriggeredLineFamily.MayReadALine(text) || text.Contains("When this Vehicle enters,", StringComparison.Ordinal))
+            || TriggeredLineFamily.MayReadALine(text) || BackupFamily.MayRead(text)
+            || text.Contains("When this Vehicle enters,", StringComparison.Ordinal))
         {
             var paragraphs = text.Split('\n');
             for (var i = 0; i < paragraphs.Length; i++)
@@ -388,6 +390,13 @@ public static class OracleTriggeredAbilityBinder
                 {
                     paragraphs[i] = "";
                     yield return frame.Build(source, ctrl);
+                }
+                // CR 702.165a — one paragraph, one ability for each backup instance it lists.
+                else if (BackupFamily.FramesOf(entity, line) is { } backups)
+                {
+                    paragraphs[i] = "";
+                    foreach (var backup in backups.OfType<Majik.Core.Definitions.TriggeredAbilityDef>())
+                        yield return backup.Build(source, ctrl);
                 }
                 // CR 201.5, 603.1, 608.2c. Only expose a whole entry instruction to the legacy
                 // effect scanner. Marking every "this Vehicle" also binds fragments of longer triggers.

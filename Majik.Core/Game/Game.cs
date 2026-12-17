@@ -150,7 +150,7 @@ public sealed partial class Game
     public IDisposable EnterScope() => new CompositeScope(
         EnterRegistryScope(),
         LogicalClockScope.Push(Clock),
-        _idSource is { } ids ? DeterministicIdScope.Push(ids) : null);
+        _idSource is { } ids ? DeterministicIdScope.PushForGame(ids) : null);
 
     /// <summary>
     /// A new card named <paramref name="name"/> for <paramref name="owner"/>,
