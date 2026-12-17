@@ -1,0 +1,4 @@
+card	line	proved by	text
+Spawn of Rix Maadi	hash	4f2a7517a2489b20	
+Spawn of Rix Maadi	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B}{R} Creature — Horror 5/3
+Spawn of Rix Maadi	1	family:unleash(this)	Unleash

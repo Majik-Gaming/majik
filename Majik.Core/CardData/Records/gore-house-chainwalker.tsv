@@ -1,0 +1,4 @@
+card	line	proved by	text
+Gore-House Chainwalker	hash	45c37239e77a715c	
+Gore-House Chainwalker	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Creature — Human Warrior 2/1
+Gore-House Chainwalker	1	family:unleash(this)	Unleash
