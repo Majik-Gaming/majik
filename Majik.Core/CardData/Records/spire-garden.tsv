@@ -1,0 +1,5 @@
+card	line	proved by	text
+Spire Garden	hash	c81d0f22e70fe33b	
+Spire Garden	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Land
+Spire Garden	1	family:enters-tapped-unless-opponent-count(2)	This land enters tapped unless you have two or more opponents.
+Spire Garden	2	family:tap-for-mana(R or G)	{T}: Add {R} or {G}.

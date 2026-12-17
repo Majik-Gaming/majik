@@ -1,0 +1,5 @@
+card	line	proved by	text
+Vault of Champions	hash	1c40a4cb54c6b1ef	
+Vault of Champions	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Land
+Vault of Champions	1	family:enters-tapped-unless-opponent-count(2)	This land enters tapped unless you have two or more opponents.
+Vault of Champions	2	family:tap-for-mana(W or B)	{T}: Add {W} or {B}.

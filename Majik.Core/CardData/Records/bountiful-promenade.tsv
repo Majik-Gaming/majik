@@ -1,0 +1,5 @@
+card	line	proved by	text
+Bountiful Promenade	hash	69f7c2e4d493ecf7	
+Bountiful Promenade	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Land
+Bountiful Promenade	1	family:enters-tapped-unless-opponent-count(2)	This land enters tapped unless you have two or more opponents.
+Bountiful Promenade	2	family:tap-for-mana(G or W)	{T}: Add {G} or {W}.

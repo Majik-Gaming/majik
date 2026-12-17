@@ -1,0 +1,5 @@
+card	line	proved by	text
+Morphic Pool	hash	ceec424685233122	
+Morphic Pool	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Land
+Morphic Pool	1	family:enters-tapped-unless-opponent-count(2)	This land enters tapped unless you have two or more opponents.
+Morphic Pool	2	family:tap-for-mana(U or B)	{T}: Add {U} or {B}.

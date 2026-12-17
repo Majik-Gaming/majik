@@ -1,0 +1,4 @@
+card	line	proved by	text
+Turbulent Wetlands	hash	9a71ca0ec47dc105	
+Turbulent Wetlands	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Land — Island Swamp
+Turbulent Wetlands	1	family:enters-tapped-unless-opponents-lands(8)	This land enters tapped unless your opponents control eight or more lands.

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Undergrowth Stadium	hash	2dc5faee70a9b287	
+Undergrowth Stadium	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Land
+Undergrowth Stadium	1	family:enters-tapped-unless-opponent-count(2)	This land enters tapped unless you have two or more opponents.
+Undergrowth Stadium	2	family:tap-for-mana(B or G)	{T}: Add {B} or {G}.

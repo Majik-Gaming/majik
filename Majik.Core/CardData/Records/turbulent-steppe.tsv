@@ -1,0 +1,4 @@
+card	line	proved by	text
+Turbulent Steppe	hash	d41cccf08c3410d1	
+Turbulent Steppe	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Land — Mountain Plains
+Turbulent Steppe	1	family:enters-tapped-unless-opponents-lands(8)	This land enters tapped unless your opponents control eight or more lands.

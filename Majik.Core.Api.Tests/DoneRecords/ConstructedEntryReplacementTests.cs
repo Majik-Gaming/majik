@@ -110,6 +110,47 @@ public sealed class ConstructedEntryReplacementTests
             .Contain(p => p.Contains(name, StringComparison.Ordinal) && p.Contains("line 1", StringComparison.Ordinal));
     }
 
+    [Theory]
+    [InlineData("Bountiful Promenade", "omitted")]
+    [InlineData("Bountiful Promenade", "one less")]
+    [InlineData("Bountiful Promenade", "one more")]
+    [InlineData("Bountiful Promenade", "their lands")]
+    [InlineData("Turbulent Fen", "omitted")]
+    [InlineData("Turbulent Fen", "one less")]
+    [InlineData("Turbulent Fen", "one more")]
+    [InlineData("Turbulent Fen", "or fewer")]
+    [InlineData("Turbulent Fen", "your lands")]
+    [InlineData("Turbulent Fen", "any permanent")]
+    [InlineData("Turbulent Fen", "opponents")]
+    public void ABrokenOpponentCondition_NamesTheCardAndTheLine(string name, string mutation)
+    {
+        using var game = new TestGame();
+        var card = game.Place(game.Alice, name, ZoneType.Hand);
+        var row = EmbeddedCardRepository.Shared.GetByName(name)!;
+        var installed = ConstructedEntryReplacements.Index(game.Services.Replacements)[card].ToList();
+        ConstructedEntryReplacements.Check(row, card, installed, unconditional: true).Should().BeEquivalentTo(
+            (new List<string>(), 1));
+        var number = name == "Turbulent Fen" ? 8 : 2;
+        var lands = ObjectFilter.Is(CardType.Land);
+        EntersUntappedCondition? wrong = (name, mutation) switch
+        {
+            (_, "omitted") => null,
+            ("Turbulent Fen", "one less") => new PermanentsControlled(CountedControl.YourOpponents, number - 1, lands),
+            ("Turbulent Fen", "one more") => new PermanentsControlled(CountedControl.YourOpponents, number + 1, lands),
+            (_, "one less") => new OpponentsAtLeast(number - 1),
+            (_, "one more") => new OpponentsAtLeast(number + 1),
+            (_, "their lands") => new PermanentsControlled(CountedControl.YourOpponents, number, lands),
+            (_, "or fewer") => new PermanentsControlled(CountedControl.YourOpponents, number, lands, AtMost: true),
+            (_, "your lands") => new PermanentsControlled(CountedControl.You, number, lands),
+            (_, "any permanent") => new PermanentsControlled(CountedControl.YourOpponents, number, ObjectFilter.Any),
+            _ => new OpponentsAtLeast(number),
+        };
+
+        ConstructedEntryReplacements.Check(row, card,
+                wrong is null ? [] : [On(card, 0, new ConditionalEntersTappedReplacement(card, wrong))], unconditional: true)
+            .Problems.Should().Contain(p => p.Contains(name, StringComparison.Ordinal) && p.Contains("line 1", StringComparison.Ordinal));
+    }
+
     private static ConditionalEntersTappedReplacement Condition(Card card, int life) => new(card, new APlayerHasLifeAtMost(life));
 
     private static IReplacementEffect<ZoneMoveIntent> On(Card card, int face, IReplacementEffect<ZoneMoveIntent> effect) =>
