@@ -52,13 +52,11 @@ public sealed class ReflectedManaMeasurements(ITestOutputHelper output)
             for (int i = 0; i < 20; i++) actions = Pass();
             var passBytes = GC.GetTotalAllocatedBytes(precise: true);
             var passCpu = process.TotalProcessorTime;
-            var clock = Stopwatch.StartNew();
             for (int i = 0; i < passes; i++) _ = Pass();
-            clock.Stop();
             var passCpuMs = (process.TotalProcessorTime - passCpu).TotalMilliseconds / passes;
             var passAllocated = (GC.GetTotalAllocatedBytes(precise: true) - passBytes) / passes;
             output.WriteLine(FormattableString.Invariant(
-                $"[REFLECT-MEASURE] scale reflecting={reflecting} passes={passes} actions={actions} cpuMs={passCpuMs:F4} wallMs={clock.Elapsed.TotalMilliseconds / passes:F4} bytes={passAllocated}"));
+                $"[REFLECT-MEASURE] scale reflecting={reflecting} passes={passes} actions={actions} cpuMs={passCpuMs:F4} bytes={passAllocated}"));
 
             int Pass()
             {

@@ -19,6 +19,8 @@ public enum ReflectedLands
 /// </summary>
 public abstract record ManaOutputSet : IDefinitionData
 {
+    private protected ManaOutputSet() { }
+
     /// <summary>"any color in your commander's color identity" (CR 903.4).</summary>
     public sealed record CommanderIdentity : ManaOutputSet;
 
