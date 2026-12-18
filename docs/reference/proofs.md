@@ -34,11 +34,23 @@ The same guard runs `DoneRecords/ConstructedTriggers.cs` on each complete card. 
 
 A game that cannot tell two of a card's triggers apart is too weak: give each line a game that asserts only its own outcome.
 
+#### Definitions and installed abilities (#6319)
+
+`DoneRecords/ConstructedDefinitionComparison.cs` runs last (`Order` 50) and reads each proved line that no other comparison claimed, from its citation as `ConstructedTriggers.Read` does (the family's `DefineReading`). A line whose family defines nothing is counted as not compared, by kind, proof and item.
+
+1. **Declared.** A card built from a definition holds each ability record of the line by value (`SourceParagraph` ignored), one for each printed occurrence on its face and section gate (CR 113.2c); or its face holds the line's spell (CR 113.3a). A spell on another route is compared by `ConstructedLines.SpellDifference`, and a difference there is counted for #6320.
+2. **Installed**, on every route. The engine builds what the line should have made, through `DefinitionBuild.MaterializeFace` over the same live card, with a host that keeps what it is handed and installs nothing (the seam `CopiedFace` uses). So a new frame needs no list here. Each recorded ability is matched to one unused ability of the card on that face and gate, each recorded replacement to one the card's build registered (`FaceReplacement` on the face, CR 614.12), each battlefield registration to one of the card's. `LiveBinding.Same` opens mana abilities, activated abilities, costs, the static marker, replacement effects and mana reads, field by field, ignoring identity and timestamp. A keyword marker matches by keyword and number. The check fails if the build changed the card, its replacements or its registrations.
+3. **Nothing left over.** When every mana line of the card matched, a mana ability of the card that no line used fails (CR 605.1a), or "{T}: Add {R}." would match a card that makes any colour. The mana a basic land type gives (CR 305.6) is no printed line.
+
+A card built with no abilities fails on its line, named. Two lines that are equal need two installations. The 15 lines of `could-produce-mana` (the live condition closes over the game) and `enchant-creature` (the frame installs nothing) keep the declared check alone.
+
+Not compared yet, and counted: cycling on an old route and mana from a factory that differs from the frame only in its "can tap" check or damage payer (step 2 of #6319), and the lines a named factory builds as an effect registered at build time (#6321).
+
 #### Adding a constructed-line comparison (#6506)
 
 Add one class in its own file under `Majik.Core.Api.Tests/DoneRecords/` implementing `IConstructedLineComparison`. Give it a public parameterless constructor. `ConstructedLineGuardTests` discovers it and passes the printed row, its records, and the built card and seat during the existing library visit. Use `build.Claim(line.Number)` for each line the comparison checks, including lines it submits for replay. Report diagnostics and counts through `ConstructedLineReport`. The guard requires each comparison to claim at least one line and gives each printed occurrence one owner. A comparison can check several parts of its own line.
 
-The comparisons run by ascending `Order`, with ties sorted by fully qualified type name using ordinal comparison. The existing activation, tapped-entry and trigger comparisons run in that order, followed by the default order for new comparisons. Use `build.Consumed` to share the installed abilities each comparison uses up. For a line that an existing comparison already owns, extend that comparison or move the whole line's check together.
+The comparisons run by ascending `Order`, with ties sorted by fully qualified type name using ordinal comparison. The existing activation, tapped-entry, trigger and definition comparisons run in that order (0, 10, 20, 50), followed by the default order for new comparisons. A comparison that cannot compare a line yet calls `build.NotCompared(line, kind)`: only a line still unclaimed when the build is done is counted. Use `build.Consumed` to share the installed abilities each comparison uses up. For a line that an existing comparison already owns, extend that comparison or move the whole line's check together.
 
 ### Whole-line family proofs (L10, #5380)
 

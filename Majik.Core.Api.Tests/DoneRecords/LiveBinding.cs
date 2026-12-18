@@ -2,6 +2,9 @@ using System.Collections;
 using System.Reflection;
 using System.Runtime.CompilerServices;
 using Majik.Core.Abilities;
+using Majik.Core.Costs;
+using Majik.Core.Definitions;
+using Majik.Core.Effects;
 
 namespace Majik.Core.Api.Tests.DoneRecords;
 
@@ -16,6 +19,19 @@ internal static class LiveBinding
         .GetField("_interveningIfFor", BindingFlags.NonPublic | BindingFlags.Instance)!;
 
     private static readonly Dictionary<Type, FieldInfo[]> Fields = new();
+
+    /// <summary>#6319 — the objects a definition's frames make, opened field by field (#6318 opened conditions and
+    /// effects): the mana ability, the activated ability and the costs it pays, the static ability's marker and
+    /// the replacement effects the frames register. Any other type is the same object or it differs.</summary>
+    private static readonly Type[] OpenedInstalled =
+    [
+        typeof(ManaAbility), typeof(ActivatedAbility), typeof(FrameBuildContext.StaticAbility), typeof(ICost),
+        typeof(IReplacementEffect),
+    ];
+
+    private static bool IsInstalledObject(Type type) => Array.Exists(OpenedInstalled, opened => opened.IsAssignableFrom(type))
+        // The read a mana line asks the game (CR 106.7): its source, scope and the closure that evaluates it.
+        || type.IsGenericType && type.GetGenericTypeDefinition() == typeof(ManaRead<>);
 
     internal static string? Difference(TriggeredAbility expected, TriggeredAbility live)
     {
@@ -41,6 +57,19 @@ internal static class LiveBinding
     /// closure, a condition, an effect, a record holding one) is the same when what it holds is.</summary>
     internal static bool Same(object? expected, object? live) => Same(expected, live, null, null, 0);
 
+    [ThreadStatic]
+    private static string[]? _unread;
+
+    /// <summary>As <see cref="Same(object?, object?)"/>, without reading the named fields of a mana ability: a
+    /// factory that checks "can tap" and pays a damage cost in its own form holds them as other closures.</summary>
+    internal static bool SameWithoutManaChecks(ManaAbility expected, ManaAbility live)
+    {
+        var previous = _unread;
+        _unread = ["_canActivateCheck", "_additionalCostPayer"];
+        try { return Same(expected, live, null, null, 0); }
+        finally { _unread = previous; }
+    }
+
     private static bool Same(object? expected, object? live, TriggeredAbility? built, TriggeredAbility? installed, int depth)
     {
         if (ReferenceEquals(expected, live)) return true;
@@ -56,6 +85,10 @@ internal static class LiveBinding
                 && Same(pair.First.Target, pair.Second.Target, built, installed, depth + 1));
         }
 
+        // CR 113.7: what a frame makes for a card is bound to that card and face, whichever context built it.
+        if (expected is FrameBuildContext context)
+            return ReferenceEquals(context.Card, ((FrameBuildContext)live).Card) && context.FaceOrdinal == ((FrameBuildContext)live).FaceOrdinal;
+
         var type = expected.GetType();
         var isRecord = type.GetMethod("<Clone>$") is not null;
         if (expected.Equals(live)) return true;
@@ -65,11 +98,12 @@ internal static class LiveBinding
             return list.Count == other.Count && Enumerable.Range(0, list.Count)
                 .All(i => Same(list[i], other[i], built, installed, depth + 1));
         }
-        if (!(isRecord || type.IsNestedPrivate || expected is ITriggerCondition or IEffect
+        if (!(isRecord || type.IsNestedPrivate || expected is ITriggerCondition or IEffect || IsInstalledObject(type)
                 || type.IsDefined(typeof(CompilerGeneratedAttribute), inherit: false)))
             return false;
-        return FieldsOf(type).All(field =>
-            Same(field.GetValue(expected), field.GetValue(live), built, installed, depth + 1));
+        return FieldsOf(type).All(field => _unread is { } unread && field.DeclaringType == typeof(ManaAbility)
+                && Array.IndexOf(unread, field.Name) >= 0
+            || Same(field.GetValue(expected), field.GetValue(live), built, installed, depth + 1));
     }
 
     private static FieldInfo[] FieldsOf(Type type)
@@ -80,7 +114,10 @@ internal static class LiveBinding
             var found = new List<FieldInfo>();
             for (var at = type; at is not null && at != typeof(object) && at != typeof(ValueType); at = at.BaseType)
                 found.AddRange(at.GetFields(BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance
-                    | BindingFlags.DeclaredOnly));
+                        | BindingFlags.DeclaredOnly)
+                    // An identity and the moment it was made say nothing about what the object does.
+                    .Where(field => field.FieldType != typeof(Guid) && field.FieldType != typeof(Guid?)
+                        && !(field.DeclaringType == typeof(ActivatedAbility) && field.Name == "<Timestamp>k__BackingField")));
             return Fields[type] = [.. found];
         }
     }
