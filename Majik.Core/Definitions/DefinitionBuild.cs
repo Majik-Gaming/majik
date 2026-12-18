@@ -51,7 +51,9 @@ public static class DefinitionBuild
         using var origin = BuildOrigin.Begin(context.Services.Replacements, context.Services.EventBus);
 
         if (ReferenceEquals(NamedCardFactory.DeclaredDefinitionOf(definition.Name), definition))
-            definition = context.Entity?.Print ?? NamedCardFactory.DefinitionOf(definition.Name)!;
+            // A row with no type line holds no printed card to read (a stand-in repository).
+            definition = context.Entity is { TypeLine: { Length: > 0 } } row
+                ? row.Print : NamedCardFactory.DefinitionOf(definition.Name)!;
 
         var expectedFaces = PrintedFaceCount(definition.Layout)
             ?? throw new NotSupportedException($"{definition.Name}: the {definition.Layout} layout has no handler yet.");

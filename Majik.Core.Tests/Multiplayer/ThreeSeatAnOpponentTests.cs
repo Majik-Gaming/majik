@@ -40,6 +40,21 @@ public class ThreeSeatAnOpponentTests
     private Player[] Opponents => [Bob, Carol];
 
     [Fact]
+    [ThreeSeatProof("Blazing Volley", 1, An)]
+    public async Task BlazingVolley_DealsEachOpponentsCreatures_AndNotTheCasters()
+    {
+        var birds = Everyone.ToDictionary(p => p, p => _game.Place(p, "Ornithopter"));
+        var volley = _game.Place(Alice, "Blazing Volley", ZoneType.Hand);
+        _game.AddMana(Alice, "R");
+
+        (await _game.CastAsync(Alice, volley)).Should().BeTrue();
+        await _game.ResolveAsync();
+
+        ((Permanent)birds[Alice]).MarkedDamage.Should().Be(0);
+        foreach (var opponent in Opponents) ((Permanent)birds[opponent]).MarkedDamage.Should().Be(1, opponent.Name);
+    }
+
+    [Fact]
     [ThreeSeatProof("Vorinclex, Monstrous Raider", 3, An)]
     public async Task Vorinclex_HalvesCountersPutByEitherOpponent()
     {

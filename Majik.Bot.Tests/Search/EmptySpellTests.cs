@@ -81,6 +81,34 @@ public class EmptySpellTests
         (chosen is PriorityAction.CastSpell cast && ReferenceEquals(cast.Card, sweeper)).Should().BeFalse();
     }
 
+    /// <summary>#6518: the same for a sweeper that deals damage.</summary>
+    [Theory]
+    [InlineData("Pyroclasm")]
+    [InlineData("Chain Reaction")]
+    [InlineData("Storm's Wrath")]
+    public async Task TheBotDoesNotCastADamageSweeperOntoOnlyItsOwnCreatures(string name)
+    {
+        var s = new BotTestScenario();
+        for (var i = 0; i < 6; i++) s.AddLandToBattlefield(s.Self, "Mountain" + i);
+        AddBear(s, s.Self);
+        var sweeper = InHand(s, name);
+        var bot = new BotPlayerAgent(s.Self, new BotConfig("Default", Strategy: "heuristic", RandomSeed: 1));
+
+        var chosen = await bot.ChoosePriorityActionAsync(Context(s));
+
+        (chosen is PriorityAction.CastSpell cast && ReferenceEquals(cast.Card, sweeper)).Should().BeFalse();
+    }
+
+    /// <summary>#6518: an empty board is something to a sweeper that also names each player.</summary>
+    [Fact]
+    public void ADamageSweeperThatAlsoNamesEachPlayer_IsNotEmptyOnAnEmptyBoard()
+    {
+        var s = new BotTestScenario();
+        var card = InHand(s, "Inferno");
+
+        EmptySpellRule.DoesNothing(Context(s), s.Self, card, free: true).Should().BeFalse("it damages the players");
+    }
+
     [Fact]
     public void XDamageAtZero_IsEmpty_EvenWithATarget()
     {
