@@ -3,6 +3,7 @@ using Majik.Core.Abilities;
 using Majik.Core.Api.Tests.DeckValidation;
 using Majik.Core.CardData;
 using Majik.Core.Cards;
+using Majik.Core.Cards.Types;
 using Majik.Core.Definitions;
 using Majik.Core.Effects;
 using Majik.Core.Players;
@@ -188,6 +189,126 @@ public sealed class ConstructedDefinitionTests
             .Should().Be(before);
         problems.Should().BeEmpty();
     });
+
+    // CR 605.1a, 106.7: a "could produce" line is compared with what the engine builds, not by its definition alone.
+    [Theory]
+    [InlineData("Exotic Orchard")]
+    [InlineData("Fellwar Stone")]
+    [InlineData("Harvester Druid")]
+    [InlineData("Naga Vitalist")]
+    [InlineData("Quirion Explorer")]
+    [InlineData("Reflecting Pool")]
+    [InlineData("Star Compass")]
+    [InlineData("Sylvok Explorer")]
+    public void ACouldProduceLineWithNoManaAbilityOrAnotherOneFails(string name)
+    {
+        Problems(name).Should().BeEmpty();
+        Problems(name, Empty).Should().Contain(p => p.Contains("not installed", StringComparison.Ordinal));
+        Problems(name, (card, owner) =>
+        {
+            Remove(card, card.AbilitiesOfEveryFace.OfType<ManaAbility>());
+            card.AddAbility(new ManaAbility(card, owner, ManaCost.Parse("G")));
+        }).Should().Contain(p => p.Contains("not installed", StringComparison.Ordinal));
+    }
+
+    // CR 106.7: the lands whose mana is read, and colours or types, are part of the line.
+    [Theory]
+    [InlineData("Reflecting Pool")]
+    [InlineData("Exotic Orchard")]
+    public void ACouldProduceLineOfAnotherSetFails(string name)
+    {
+        foreach (var lands in Enum.GetValues<ReflectedLands>())
+            foreach (var colorsOnly in new[] { true, false })
+            {
+                var other = new ManaOutputSet.CouldProduce(lands, colorsOnly);
+                var found = new List<string>();
+                var same = false;
+                Visit(name, (row, card, seat) =>
+                {
+                    same = card.AbilitiesOfEveryFace.OfType<ManaAbility>().First().Reads == other;
+                    Remove(card, card.AbilitiesOfEveryFace.OfType<ManaAbility>());
+                    foreach (var ability in OutputSetMana.Abilities((Permanent)card, seat, other)) card.AddAbility(ability);
+                    found.AddRange(Run(row, card, seat));
+                });
+                if (same) found.Should().BeEmpty();
+                else found.Should().Contain(p => p.Contains("not installed", StringComparison.Ordinal), $"{lands}, colours only {colorsOnly}");
+            }
+    }
+
+    // What a frame builds is compared field by field: a pair of definitions that differ in one parameter builds
+    // objects that are not the same (mana, price, damage, cost; cycling and equip).
+    [Theory]
+    [MemberData(nameof(WrongPairs))]
+    public void AFrameWithOneParameterChangedBuildsAnotherObject(string label, AbilityDef printed, AbilityDef other) =>
+        Visit(TextBinder, (row, card, seat) =>
+        {
+            var (left, right) = (Build(row, card, seat, printed), Build(row, card, seat, other));
+            left.Should().NotBeEmpty(label);
+            LiveBinding.Same(left[0], Build(row, card, seat, printed)[0]).Should().BeTrue($"{label}: the same record builds the same object");
+            (left.Count != right.Count || !LiveBinding.Same(left[0], right[0])).Should().BeTrue(label);
+        });
+
+    public static TheoryData<string, AbilityDef, AbilityDef> WrongPairs() => new()
+    {
+        { "mana {G} for {R}", new TapManaDef(Seq.Of("{G}")), new TapManaDef(Seq.Of("{R}")) },
+        { "mana {G} for {G}{G}", new TapManaDef(Seq.Of("{G}")), new TapManaDef(Seq.Of("{G}{G}")) },
+        { "mana price {1} for {2}", new TapManaDef(Seq.Of("{G}"), new CostDef.Mana("{1}")), new TapManaDef(Seq.Of("{G}"), new CostDef.Mana("{2}")) },
+        { "mana damage 1 for 2", new TapManaDef(Seq.Of("{G}"), DamageToController: 1), new TapManaDef(Seq.Of("{G}"), DamageToController: 2) },
+        { "mana damage for none", new TapManaDef(Seq.Of("{G}"), DamageToController: 1), new TapManaDef(Seq.Of("{G}")) },
+        { "mana price for damage", new TapManaDef(Seq.Of("{G}"), new CostDef.Mana("{1}")), new TapManaDef(Seq.Of("{G}"), DamageToController: 1) },
+        { "equip {1} for {2}", new EquipDef("{1}"), new EquipDef("{2}") },
+        { "cycling {2} for {3}", new CyclingDef(new CostDef.Mana("{2}")), new CyclingDef(new CostDef.Mana("{3}")) },
+    };
+
+    // CR 113.7: the same definition on another card is that card's ability.
+    [Fact]
+    public void TheSameFrameOnAnotherCardIsAnotherObject()
+    {
+        var rows = new[] { TextBinder, NamedFactory }.Select(EmbeddedCardRepository.Shared.GetByName).ToArray();
+        var built = new List<IAbility>();
+        NamedDeckBuild.Visit(rows!, (row, _, card, seat) =>
+            built.Add(Build(row, Assert.IsAssignableFrom<Card>(card), seat, new TapManaDef(Seq.Of("{G}")))[0]));
+        built.Should().HaveCount(2);
+        LiveBinding.Same(built[0], built[1]).Should().BeFalse();
+    }
+
+    // A closure keeps what it captured: another number, text, card or player is another object.
+    [Fact]
+    public void ACapturedVariableThatDiffersIsAnotherObject()
+    {
+        Func<int> Number(int n) => () => n;
+        Func<string> Text(string t) => () => t;
+        Func<object> Thing(object o) => () => o;
+        LiveBinding.Same(Number(1), Number(1)).Should().BeTrue();
+        LiveBinding.Same(Number(1), Number(2)).Should().BeFalse();
+        LiveBinding.Same(Text("a"), Text("b")).Should().BeFalse();
+        Visit(TextBinder, (_, card, seat) =>
+        {
+            LiveBinding.Same(Thing(card), Thing(card)).Should().BeTrue();
+            LiveBinding.Same(Thing(card), Thing(seat)).Should().BeFalse();
+            LiveBinding.Same(Thing(seat), Thing(seat.Game!.Players.First(p => !ReferenceEquals(p, seat)))).Should().BeFalse();
+        });
+    }
+
+    private static List<IAbility> Build(CardEntity row, Card card, Player seat, AbilityDef definition)
+    {
+        var host = new ListHost();
+        var context = new FrameBuildContext(card, new CardBuildContext(seat, row, seat.Game!.Services), 0, host);
+        DefinitionBuild.MaterializeFace(CardDefinition.Land(row.Name).Build(),
+            new FaceDef(SeedFaces.Printed(SeedFaces.RowFace(row)), Seq.Of(definition)), context, seat, markers: true);
+        return host.Abilities;
+    }
+
+    private sealed class ListHost : IFrameHost
+    {
+        internal List<IAbility> Abilities { get; } = [];
+
+        public void Add(IAbility ability) => Abilities.Add(ability);
+
+        public void Replace<TIntent>(IReplacementEffect<TIntent> replacement, IAbility? requirement) where TIntent : class { }
+
+        public void WhileOnBattlefield(Func<Action> register) { }
+    }
 
     private static void Empty(Card card, Player owner)
     {

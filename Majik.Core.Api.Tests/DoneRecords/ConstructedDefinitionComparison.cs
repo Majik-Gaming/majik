@@ -28,11 +28,11 @@ namespace Majik.Core.Api.Tests.DoneRecords;
 internal sealed class ConstructedDefinitionComparison : IConstructedLineComparison
 {
     /// <summary>The proofs whose installed object cannot be compared with a fresh one, and why. Their lines keep a
-    /// declared-only check: the definition route is complete for them.</summary>
+    /// declared-only check: the definition route is complete for them. (The mana a "could produce" line reads
+    /// from the game is compared like any other: <see cref="LiveBinding"/> opens the read, and a line of another
+    /// scope or kind fails, see <c>ACouldProduceLineOfAnotherSetOrNoneFails</c>.)</summary>
     private static readonly Dictionary<string, string> DeclaredOnly = new(StringComparer.Ordinal)
     {
-        // The live condition closes over the game: a fresh one is never the installed one.
-        ["could-produce-mana"] = "the mana condition closes over the game it was built for",
         // The frame records nothing: the enchant restriction is the card's, read while it is cast and attached.
         ["enchant-creature"] = "the frame installs no object to compare",
     };
