@@ -1,6 +1,8 @@
 using Majik.Core.Abilities;
 using Majik.Core.CardData;
+using Majik.Core.Cards;
 using Majik.Core.CardText;
+using Majik.Core.Definitions;
 using Majik.Core.ValueObjects;
 using Majik.TestSupport;
 using Xunit;
@@ -116,6 +118,46 @@ public sealed partial class ManaAbilityCostsGuardTests
         Assert.NotEmpty(modes);
         Assert.Empty(CollectMissing(modes, FaceManaAbilities(print, built, face, game)));
     }
+
+    // CR 106.7 — a "could produce" line is bound only by abilities that read the very set it prints: every
+    // type of it, its scope and colors or types. A plain ability of the same color binds none of it.
+    [Theory]
+    [InlineData("{T}: Add one mana of any color that a land an opponent controls could produce.")]
+    [InlineData("{T}: Add one mana of any type that a land you control could produce.")]
+    [InlineData("{T}: Add one mana of any color that a land you control could produce.")]
+    [InlineData("{T}: Add one mana of any color that a basic land you control could produce.")]
+    public void InventoryBindsAReadSetOnlyToAbilitiesThatReadIt(string text)
+    {
+        using var game = new TestGame();
+        var printed = new PrintedLine(1, text, LineSection.None, [], null);
+        var mode = ReadPrintedMode(printed, ["Example"])!;
+        Assert.Null(mode.Unknown);
+        var set = mode.Reads!;
+
+        List<ManaAbility> Bound(ManaOutputSet read)
+        {
+            var source = (Permanent)game.Game.CreateCard(game.Alice, "Sol Ring");
+            return [.. OutputSetMana.Abilities(source, game.Alice, read)];
+        }
+
+        Assert.Empty(CollectMissing([mode], Bound(set)));
+        Assert.NotEmpty(CollectMissing([mode], Bound(set with { ColorsOnly = !set.ColorsOnly }).Where(a => a.ManaGenerated.Generic == 0)
+            .Take(set.ColorsOnly ? 5 : 4)));
+        foreach (var other in Enum.GetValues<ReflectedLands>().Where(lands => lands != set.Lands))
+            Assert.NotEmpty(CollectMissing([mode], Bound(set with { Lands = other })));
+        Assert.NotEmpty(CollectMissing([mode], Bound(set).Skip(1)));
+        var plain = (Permanent)game.Game.CreateCard(game.Alice, "Sol Ring");
+        Assert.NotEmpty(CollectMissing([mode],
+            "WUBRG".Select(pip => new ManaAbility(plain, game.Alice, ManaCost.Parse($"{{{pip}}}")))));
+    }
+
+    [Theory]
+    [InlineData("{T}: Add one mana of any color that a Gate you control could produce.")]
+    [InlineData("{T}: Add one mana of any type that a Gate you control could produce.")]
+    [InlineData("{T}: Add three mana of any type that a land you control could produce.")]
+    [InlineData("{T}: Add one mana of any type that that land could produce.")]
+    public void InventoryLeavesAnUnbuiltReadSetUnresolved(string text) =>
+        Assert.Equal("unverified output expression", ReadPrintedMode(new PrintedLine(1, text, LineSection.None, [], null), ["Example"])!.Unknown);
 
     [Fact]
     public void InventoryRatchetRejectsEqualCountSwap_AndMissingRowsOnEitherSide()

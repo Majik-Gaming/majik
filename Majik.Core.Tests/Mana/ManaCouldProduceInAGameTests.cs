@@ -1,5 +1,6 @@
 using FluentAssertions;
 using Majik.Core.Abilities;
+using Majik.Core.CardData;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Effects;
@@ -119,6 +120,27 @@ public sealed class ManaCouldProduceInAGameTests : IDisposable
         _game.Place(Alice, "Forest");
 
         Usable(gate).Should().NotContainAny("W", "U", "B", "R", "G");
+    }
+
+    // CR 106.7 — what counts is the land's ability, not its name: a land named as the Pool that only adds {G}
+    // is a source like any other, for the built card and for one bound from its text.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void ALandNamedReflectingPool_IsReadByItsAbilities(bool boundFromText)
+    {
+        ICard pool;
+        if (boundFromText)
+        {
+            var land = new Land("Reflecting Pool");
+            OracleManaBinder.Bind(land, EmbeddedCardRepository.Shared.GetByName("Reflecting Pool")!, Alice);
+            pool = _game.Place(Alice, land);
+        }
+        else pool = _game.Place(Alice, "Reflecting Pool");
+        var namesake = _game.Place(Alice, new Land("Reflecting Pool"));
+        namesake.AddAbility(new ManaAbility(namesake, Alice, ManaCost.Parse("{G}")));
+
+        Usable(pool).Should().Be("G");
     }
 
     // ── 4: multi-mana outputs (#5590) ───────────────────────────────────

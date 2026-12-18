@@ -1,0 +1,4 @@
+card	line	proved by	text
+Quirion Explorer	hash	a1ef9526a585d902	
+Quirion Explorer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Creature — Elf Druid Scout 1/1
+Quirion Explorer	1	family:could-produce-mana(opponent;colors)	{T}: Add one mana of any color that a land an opponent controls could produce.

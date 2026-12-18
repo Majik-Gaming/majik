@@ -1,0 +1,4 @@
+card	line	proved by	text
+Harvester Druid	hash	432db739a1c326e2	
+Harvester Druid	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Creature — Human Druid 1/1
+Harvester Druid	1	family:could-produce-mana(you;colors)	{T}: Add one mana of any color that a land you control could produce.

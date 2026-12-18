@@ -1,0 +1,4 @@
+card	line	proved by	text
+Sylvok Explorer	hash	577af923a2b383b6	
+Sylvok Explorer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Creature — Human Druid 1/1
+Sylvok Explorer	1	family:could-produce-mana(opponent;colors)	{T}: Add one mana of any color that a land an opponent controls could produce.
