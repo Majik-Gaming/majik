@@ -454,7 +454,7 @@ public class Stack
             CannotBeCountered = original.CannotBeCountered,
             IsCopy = original.IsCopy,
             TimesKicked = original.TimesKicked,
-            TotalManaSpentThisCast = original.TotalManaSpentThisCast,
+            ManaSpent = original.ManaSpent,
             PostResolutionZoneOverride = original.PostResolutionZoneOverride,
             GiftRecipient = original.GiftRecipient is { } gift && players.TryGetValue(gift, out var recipient)
                 ? recipient : null,

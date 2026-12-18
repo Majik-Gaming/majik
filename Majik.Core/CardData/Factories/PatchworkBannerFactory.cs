@@ -18,7 +18,7 @@ namespace Majik.Core.CardData.Factories;
 /// This is a colourless mana rock + chosen-type anthem hybrid — the
 /// "choose a creature type as it enters" + chosen-type anthem half mirrors
 /// <see cref="AdaptiveAutomatonFactory"/>, and the "{T}: Add one mana of any
-/// color" half mirrors <see cref="ArcaneSignetFactory"/> (five WUBRG
+/// color" half mirrors Arcane Signet (five WUBRG
 /// <see cref="ManaAbility"/> slots baked into the JSON definition).
 ///
 /// ## Composition

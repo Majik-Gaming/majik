@@ -352,6 +352,8 @@ public class ObjectStateClassificationTests
                 : type == typeof(CardType) ? CardType.Artifact
                 : type == typeof(ObjectRef) ? new ObjectRef(Guid.NewGuid(), 1)
                 : type == typeof(ManaCost) ? ManaCost.Parse("{1}")
+                : type == typeof(Majik.Core.Mana.ManaSpent) ? Majik.Core.Mana.ManaSpent.Of(
+                    Majik.Core.Mana.ManaUnit.Of(ManaCost.Parse("{R}"), default, Majik.Core.Mana.ManaDuration.Step))
                 : type == typeof(Player) ? APlayer("Alice")
                 : type == typeof(Player[]) ? new[] { APlayer("Alice") }
                 : type == typeof(SpellFace) ? new SpellFace("Face", ManaCost.Parse("{R}"), [CardType.Instant], [])

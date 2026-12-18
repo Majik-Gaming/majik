@@ -88,7 +88,6 @@ public sealed class OnePipRuleGuardTests
         ["Majik.Core/Costs/ConvokeAssignment.cs"] = (2, "one rest is no harder than another only at the same mana value, with the same hybrid symbols (#5985)"),
         ["Majik.Core/Costs/PartPaymentSearch.cs"] = (1, "how many delve, improvise or convoke objects can each pay one mana: two can pay a {2/W}, so the mana value bounds them (#3923, #5985)"),
         ["Majik.Core/Costs/PayLifeEqualToManaValueAlternativeCost.cs"] = (1, "a card's mana value (CR 202.3)"),
-        ["Majik.Core/Game/Casting/BecomeCast.cs"] = (1, "mana spent on the resolved total cost (CR 118.10)"),
         ["Majik.Core/Game/TurnDriver.cs"] = (1, "'is there any mana to pay' (> 0) for suspend"),
         ["Majik.Core/Game/Activating/ActivationStages.cs"] = (1, "'is there any mana to pay' (== 0) to word an activation's refusal"),
         ["Majik.Core/Players/Agents/PaymentOffer.cs"] = (1, "'is there any mana to pay' (> 0) in the question"),

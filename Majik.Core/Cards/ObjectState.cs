@@ -1,4 +1,5 @@
 using Majik.Core.Cards.Types;
+using Majik.Core.Mana;
 using Majik.Core.Players;
 using Majik.Core.ValueObjects;
 using Majik.Core.Zones;
@@ -168,7 +169,7 @@ internal sealed class CastStamps
 {
     public IReadOnlyList<ManaColor>? PendingCastColors;
     public IReadOnlyDictionary<ManaColor, int>? PendingCastColorCounts;
-    public int TotalManaSpentThisCast;
+    public ManaSpent ManaSpent = ManaSpent.None;
     public int? PendingDelveExiledCount;
     public bool WasKicked;
     public int TimesKicked;
