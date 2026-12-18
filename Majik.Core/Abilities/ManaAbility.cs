@@ -24,10 +24,14 @@ public class ManaAbility : IManaAbility
     /// (<see cref="Mana.ManaCouldProduce"/>).</summary>
     internal bool ConditionIsOutput { get; init; }
 
+    /// <summary>The set a line whose mana is read from the game (<see cref="OutputSetMana"/>) reads, set on
+    /// each ability that makes one type of it; null on any other ability.</summary>
+    internal Definitions.ManaOutputSet? Reads { get; init; }
+
     /// <summary>Set on an ability that makes a type the lands of a scope could produce, so
     /// that abilities that read each other are answered together
     /// (<see cref="Mana.ManaCouldProduce"/>).</summary>
-    internal Definitions.ManaOutputSet.CouldProduce? Reflects { get; init; }
+    internal Definitions.ManaOutputSet.CouldProduce? Reflects => Reads as Definitions.ManaOutputSet.CouldProduce;
 
     /// <summary>CR 605.2, 106.5 — set on the ability a line whose set is read from the game
     /// (<see cref="OutputSetMana"/>) has while that set is empty: it is still a mana ability and
