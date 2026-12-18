@@ -9,7 +9,7 @@ namespace Majik.Core.CardText;
 /// A printed line that is wholly "This [permanent] enters tapped." or "[Own name] enters tapped." (CR 614.1c: a
 /// replacement effect of the permanent's own, CR 614.12). The first wording says "land", "artifact", "creature",
 /// "enchantment" or "permanent" by the permanent's own kind: its parameter is "this" and <see cref="LineReading.Self"/>
-/// the noun. The second names the card by its name (in full, or up to its comma, CR 201.5c) and is read only on a
+/// the noun. The second uses the card's full or shortened name (CR 201.5c) and is read only on a
 /// one-face card, as a paragraph of its own that stands under no mode, level or chapter: its parameter is "name" and
 /// <see cref="LineReading.Self"/> the card's own mark. A condition ("… unless you control two or fewer other lands.",
 /// "If you control two or more other lands, …") is not this family's.
@@ -45,9 +45,11 @@ public sealed class EntersTappedFamily : WholeLineFamily, IAbilitySourceWriter
     protected override LineReading? ReadLine(string text, CardEntity? card)
     {
         if (Shape.Match(text) is { Success: true } m) return new LineReading(Name, This, m.Groups["kind"].Value);
-        // "This [kind]" of another wording or case is no name of the card: the mark reads it too, so ask for the printed text.
-        return card is not null && LineText.HasOneFace(card) && !LineText.IsA(card, "Instant") && !LineText.IsA(card, "Sorcery")
-            && !text.StartsWith("this ", StringComparison.OrdinalIgnoreCase)
+        // The normalizer accepts type references too. This branch requires a printed name.
+        return card is not null && LineText.FaceEntity(card, null) is not null
+            && !card.Name.Contains(" // ", StringComparison.Ordinal)
+            && !LineText.IsA(card, "Instant") && !LineText.IsA(card, "Sorcery")
+            && text != OwnLine && !text.StartsWith("this ", StringComparison.OrdinalIgnoreCase)
             && Normalised(text, card) == OwnLine && LineText.UnconditionalParagraph(card, text) is not null
                 ? new LineReading(Name, Named, OwnName) : null;
     }

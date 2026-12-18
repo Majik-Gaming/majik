@@ -1,8 +1,12 @@
 using FluentAssertions;
 using Majik.Core.Abilities;
+using Majik.Core.Api.Tests.DeckCardBehaviour;
 using Majik.Core.CardData;
 using Majik.Core.Cards;
+using Majik.Core.Game;
 using Majik.Core.Players.Agents;
+using Majik.Core.Random;
+using Majik.Core.Simulation;
 using Majik.Core.ValueObjects;
 using Majik.Core.Zones;
 using Majik.TestSupport;
@@ -115,5 +119,51 @@ public sealed class GeneratedOwnNameEntersTappedInAGameTests
         soldier.Ref.Should().NotBe(before);
         soldier.Controller.Should().BeSameAs(game.Carol);
         soldier.IsTapped.Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task AReplayedCast_StillEntersTapped()
+    {
+        const int seed = 6519;
+        static LiveTable Position()
+        {
+            var table = LiveTable.Create(new Seat(Hand: [Soldier], Battlefield: ["Plains"]), new Seat());
+            table.KeepOpeningHands = true;
+            return table;
+        }
+
+        using var ids = DeterministicIdScope.Push(new DeterministicIdSource(seed));
+        var table = Position();
+        using var original = table.Facade;
+        var soldier = original.Alice.Zones.Hand.GetCards().Single(card => card.Name == Soldier);
+        await table.RunAsync(table.InMain(() => LiveTable.Cast(soldier)));
+        table.Problems.Should().BeEmpty();
+        ((Permanent)soldier).IsTapped.Should().BeTrue();
+
+        using var replayIds = DeterministicIdScope.Push(new DeterministicIdSource(seed));
+        using var replay = await GameFacade.FromSnapshot(original.SaveSnapshot(), () => Position().Facade)
+            .WaitAsync(HangGuard.Bound);
+        var restored = (Permanent)replay.Alice.Zones.Battlefield.GetCards().Single(card => card.InstanceId == soldier.InstanceId);
+        restored.IsTapped.Should().BeTrue();
+    }
+
+    [Fact]
+    public void AnEntryInANestedFork_TapsOnlyTheForkedCard()
+    {
+        using var game = new TestGame();
+        var soldier = (Permanent)game.Place(game.Alice, Soldier, ZoneType.Hand);
+        var fork = SandboxGame.From(game.Players, new GameRandom(1), _ => new ScriptedAgent(),
+            cardRepo: EmbeddedCardRepository.Shared);
+        var nested = SandboxGame.From(fork.State.Players, new GameRandom(2), _ => new ScriptedAgent(),
+            cardRepo: EmbeddedCardRepository.Shared);
+        var copied = (Permanent)nested.State.CardMap[soldier.InstanceId];
+
+        using (nested.Game.EnterScope())
+            nested.Game.Services.Zones.MoveCard(copied, ZoneType.Hand, ZoneType.Battlefield, nested.State.Players[0]);
+
+        copied.Zone.Should().Be(ZoneType.Battlefield);
+        copied.IsTapped.Should().BeTrue();
+        fork.State.CardMap[soldier.InstanceId].Zone.Should().Be(ZoneType.Hand);
+        soldier.Zone.Should().Be(ZoneType.Hand);
     }
 }

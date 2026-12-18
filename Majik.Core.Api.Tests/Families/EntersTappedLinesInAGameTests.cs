@@ -99,6 +99,7 @@ public sealed class EntersTappedLinesInAGameTests
     {
         using var game = Table.New(variant, ScenarioKit.Library);
         var table = Table.Of(game);
+        var bystanders = game.Players.Select(seat => (Permanent)game.Place(seat, "Forest")).ToList();
 
         var card = EntersTappedUnlessOpponentsLinesInAGameTests.Enter(game, table, variant, name, out var tappedAsItArrived);
 
@@ -106,8 +107,7 @@ public sealed class EntersTappedLinesInAGameTests
         card.Controller.Should().BeSameAs(table.You);
         card.IsTapped.Should().BeTrue($"{name} enters tapped");
         tappedAsItArrived().Should().BeTrue("it enters that way, it does not become so afterwards (CR 614.1c)");
-        foreach (var other in game.Players.Where(p => !ReferenceEquals(p, table.You) && !ReferenceEquals(p, table.Owner)))
-            other.Zones.Battlefield.GetCards().Should().BeEmpty("the line taps this permanent and nothing else");
+        bystanders.Should().OnlyContain(permanent => !permanent.IsTapped, "the line taps this permanent and nothing else");
         return Task.CompletedTask;
     }
 

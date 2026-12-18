@@ -39,9 +39,15 @@ public abstract class WholeLineProof<TFamily> : INodeProof<LineReading>
     public Task Play(LineReading node, Scene scene)
     {
         var line = Family.TryRender(node);
-        if (line is null || !node.Equals(Family.Read(Host(node), line)))
-            throw new NotSupportedException($"{Family.Id} cannot render {node} back: the line it prints as ({line ?? "none"}) is not read as it.");
-        return PlayReading(node, scene, omitLine: false);
+        if (line is not null)
+        {
+            var host = Host(node);
+            // A fixture can supply the printed spelling of a rendered self-reference.
+            var printed = host.OracleText is { } text && LineText.Prints(line, text, host) ? text : line;
+            if (node.Equals(Family.Read(host, printed))) return PlayReading(node, scene, omitLine: false);
+        }
+
+        throw new NotSupportedException($"{Family.Id} cannot render {node} back: the line it prints as ({line ?? "none"}) is not read as it.");
     }
 
     /// <summary>The reading applied in the smallest frame that holds it.</summary>

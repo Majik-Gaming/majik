@@ -28,6 +28,7 @@ public sealed class EntersTappedProofTests(ITestOutputHelper output)
     private const string Artifact = "artifact";
     private const string Creature = "creature";
     private const string OwnName = "own name";
+    private const string NamedRendering = "~ enters tapped.";
 
     private static EntersTappedProof Proof() => new();
 
@@ -56,23 +57,34 @@ public sealed class EntersTappedProofTests(ITestOutputHelper output)
             .Should().Equal(new Dictionary<string, int> { [Land] = 414, [Artifact] = 46, [Creature] = 41 });
     }
 
-    [Fact]
-    public void EveryPrintingOfTheOwnNameWording_ReadsRoundTripsAndCites()
+    [Theory]
+    [InlineData("Alirios, Enraptured", "Alirios")]
+    [InlineData("Boseiju, Who Shelters All", "Boseiju")]
+    [InlineData("Ebondeath, Dracolich", "Ebondeath")]
+    [InlineData("Five Hundred Year Diary", "Five Hundred Year Diary")]
+    [InlineData("Hall of the Bandit Lord", "Hall of the Bandit Lord")]
+    [InlineData("Karn's Sylex", "Karn's Sylex")]
+    [InlineData("Minas Morgul, Dark Fortress", "Minas Morgul")]
+    [InlineData("Nyx Lotus", "Nyx Lotus")]
+    [InlineData("Taeko, the Patient Avalanche", "Taeko")]
+    [InlineData("Teferi's Isle", "Teferi's Isle")]
+    [InlineData("Timeless Lotus", "Timeless Lotus")]
+    [InlineData("Untaidake, the Cloud Keeper", "Untaidake")]
+    [InlineData("Whiplash, Vengeful Engineer", "Whiplash")]
+    [InlineData("Winter Soldier, Bucky Barnes", "Winter Soldier")]
+    public void EveryPrintingOfTheOwnNameWording_ReadsRoundTripsAndCites(string name, string printedName)
     {
-        var family = FamilyRegistry.Reader<EntersTappedFamily>();
-        var lines = FamilyCards.PoolLines()
-            .SelectMany(c => c.Lines.Select(l => (c.Card, l.RecordText, Normalised: SelfReference.Normalise(l.RecordText, c.Card))))
-            .Where(l => l.Normalised == "~ enters tapped." && !l.RecordText.StartsWith("This ", StringComparison.Ordinal)).ToList();
-        lines.Should().HaveCount(14);
+        var card = EmbeddedCardRepository.Shared.GetByName(name)!;
+        var text = $"{printedName} enters tapped.";
+        PrintedLines.Of(card).Should().ContainSingle(line => line.RecordText == text);
 
-        foreach (var (card, text, normalised) in lines)
-        {
-            var reading = Assert.IsType<LineReading>(family.Read(card, text));
-            (reading.Parameters, reading.Self, reading.Rest).Should().Be(("name", "~", null));
-            family.TryRender(reading).Should().Be(normalised);
-            family.Uncite(family.Cite(reading), card).Should().Be(reading);
-            family.Define(reading)!.Value.Single().Should().Be(new EntersTappedDef());
-        }
+        var family = FamilyRegistry.Reader<EntersTappedFamily>();
+        var reading = Assert.IsType<LineReading>(family.Read(card, text));
+        reading.Should().Be(new LineReading("enters-tapped", "name", "~"));
+        family.TryRender(reading).Should().Be(NamedRendering);
+        family.Cite(reading).Should().Be("family:enters-tapped(name)");
+        family.Uncite("family:enters-tapped(name)", card).Should().Be(reading);
+        family.Define(reading)!.Value.Single().Should().Be(new EntersTappedDef());
     }
 
     [Theory]
@@ -112,6 +124,8 @@ public sealed class EntersTappedProofTests(ITestOutputHelper output)
     [InlineData("Fixture Lotus, Keeper of Tests", "Legendary Creature — Human", "Fixture Lotus enters tapped.", true)]
     [InlineData("Fixture Lotus, Keeper of Tests", "Legendary Creature — Human", "Fixture Lotus, Keeper of Tests enters tapped.", true)]
     [InlineData("Fixture Lotus", "Legendary Artifact", "Another Lotus enters tapped.", false)]
+    [InlineData("Boseiju, Who Shelters All", "Legendary Land", "Boseiju, Who Endures enters tapped.", false)]
+    [InlineData("Fixture Lotus", "Legendary Artifact", "~ enters tapped.", false)]
     [InlineData("Fixture Lotus", "Legendary Artifact", "Fixture Lotus enters the battlefield tapped.", false)]
     [InlineData("Fixture Lotus", "Legendary Artifact", "Fixture Lotus enters tapped unless you control a Forest.", false)]
     [InlineData("Fixture Lotus", "Legendary Artifact", "Fixture Lotus enters tapped. You gain 1 life.", false)]
@@ -121,6 +135,7 @@ public sealed class EntersTappedProofTests(ITestOutputHelper output)
     [InlineData("Fixture Lotus", "Instant", "Fixture Lotus enters tapped.", false)]
     [InlineData("Fixture Lotus", "Sorcery", "Fixture Lotus enters tapped.", false)]
     [InlineData("Fixture // Lotus", "Artifact // Artifact", "Fixture enters tapped.", false)]
+    [InlineData("Fixture Lotus // Other Face", "Artifact", "Other Face enters tapped.", false)]
     public void TheOwnNameWording_IsReadOnlyOnAOneFacePermanentNamingItself(string name, string type, string text, bool read)
     {
         var card = Card(name, type, text);
@@ -134,6 +149,16 @@ public sealed class EntersTappedProofTests(ITestOutputHelper output)
     [Fact]
     public void TheOwnNameWording_IsNotReadWithoutACard() =>
         new EntersTappedFamily().Read(null, "Fixture Lotus enters tapped.").Should().BeNull();
+
+    [Fact]
+    public void TheOwnNameWording_DoesNotBorrowTheNameOfAnotherFace()
+    {
+        const string text = "Other Face enters tapped.";
+        var card = Card("Fixture Lotus", "Legendary Artifact", text);
+        card.Faces = [new("Other Face", TypeLine: "Artifact")];
+
+        new EntersTappedFamily().Read(card, text).Should().BeNull();
+    }
 
     [Theory]
     [InlineData("another-family", "this", "land", null)]
@@ -154,15 +179,11 @@ public sealed class EntersTappedProofTests(ITestOutputHelper output)
         reader.Define(reading).Should().BeNull();
     }
 
-    public static TheoryData<string, string> Readings()
-    {
-        var data = new TheoryData<string, string>();
-        foreach (var reading in Proof().PoolReadings) data.Add(reading.Parameters, reading.Self!);
-        return data;
-    }
-
     [Theory]
-    [MemberData(nameof(Readings))]
+    [InlineData("this", Land)]
+    [InlineData("this", Artifact)]
+    [InlineData("this", Creature)]
+    [InlineData("name", "~")]
     [ProvesFamily(FamilyId, Scenario.Baseline, Partition = Land)]
     [ProvesFamily(FamilyId, Scenario.Baseline, Partition = Artifact)]
     [ProvesFamily(FamilyId, Scenario.Baseline, Partition = Creature)]
@@ -260,7 +281,9 @@ public sealed class EntersTappedProofTests(ITestOutputHelper output)
 
             card.Zone.Should().Be(replaced ? ZoneType.Exile : ZoneType.Battlefield);
             card.IsTapped.Should().Be(!replaced);
-            entered.Should().OnlyContain(e => e.ToZone == (replaced ? ZoneType.Exile : ZoneType.Battlefield));
+            var move = entered.Should().ContainSingle().Which;
+            move.Card.Should().BeSameAs(card);
+            move.ToZone.Should().Be(replaced ? ZoneType.Exile : ZoneType.Battlefield);
             taps.Should().BeEmpty("it arrives tapped, it is not tapped afterwards");
         }
     }
@@ -295,12 +318,15 @@ public sealed class EntersTappedProofTests(ITestOutputHelper output)
     public async Task Replacement_AnotherEffectsTapAgrees(string partition)
     {
         using var game = new TestGame();
-        await game.EnterAsync(game.Bob, "Thalia, Heretic Cathar");
+        await game.EnterAsync(game.Alice, "Thalia, Heretic Cathar");
         var taps = game.Record<PermanentTappedEvent>();
 
-        var card = (Permanent)await game.EnterAsync(game.Alice, EntersTappedProof.Build(game.Alice, EntersTappedProof.Reading(partition)));
+        foreach (var controller in game.Players)
+        {
+            var card = (Permanent)await game.EnterAsync(controller, EntersTappedProof.Build(controller, EntersTappedProof.Reading(partition)));
+            card.IsTapped.Should().BeTrue();
+        }
 
-        card.IsTapped.Should().BeTrue();
         taps.Should().BeEmpty();
     }
 }
@@ -323,7 +349,7 @@ public sealed class EntersTappedProof : WholeLineProof<EntersTappedFamily>
             "enchantment" => "Enchantment",
             _ => "Artifact",
         },
-        OracleText = Family.TryRender(node),
+        OracleText = node.Self == WholeLineFamily.OwnName ? "Fixture Lotus enters tapped." : $"This {node.Self} enters tapped.",
     };
 
     public override void Arrange(LineReading node, Scene scene) { }
