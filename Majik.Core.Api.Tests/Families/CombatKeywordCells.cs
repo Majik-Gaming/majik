@@ -5,6 +5,7 @@ using Majik.Core.Cards;
 using Majik.Core.CardText;
 using Majik.Core.Combat;
 using Majik.Core.Definitions;
+using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Effects;
 using Majik.Core.Events;
 using Majik.Core.Players.Agents;
@@ -309,20 +310,25 @@ public sealed class CombatKeywordCells(ITestOutputHelper output)
         fought.DealtBy(attacker, game.Bob).Should().Be(excess, "trample assigns lethal first, even when damage will be prevented (CR 702.19b)");
     }
 
-    [Fact]
+    [Theory]
+    [InlineData(Variant.Plain)]
+    [InlineData(Variant.ControlChange)]
+    [InlineData(Variant.ThreeSeats)]
+    [InlineData(Variant.Copy)]
     [ProvesFamily(FamilyId, Scenario.LastKnownInformation, Partition = "first strike")]
-    public async Task FirstStrikeLostAfterDealingDamageDealsNoMoreInTheRegularStep()
+    public async Task FirstStrikeLostAfterDealingDamageDealsNoMoreInTheRegularStep(Variant variant)
     {
-        using var game = NewGame();
-        var attacker = KeywordSubject("first strike").Put(game);
-        var blocker = Other(game, game.Bob, "Hill Giant");
-        var ran = BetweenTheDamageSteps(game, () =>
+        using var game = NewGame(variant);
+        var table = Table.Of(game);
+        var attacker = StrikeAttacker(game, "first strike");
+        var blocker = Other(game, table.Foe, "Hill Giant");
+        var ran = BetweenTheDamageSteps(game, attacker, () =>
         {
             game.Services.Effects.Register(AbilityEffects.RemoveUntilEndOfTurn(attacker, "first strike"));
             CombatAbilities.HasKeyword(attacker, "first strike").Should().BeFalse();
         });
 
-        var fought = await Fight(game, game.Alice, [attacker], (blocker, attacker));
+        var fought = await Fight(game, table.You, [attacker], (blocker, attacker));
 
         fought.Refused.Should().BeEmpty();
         ran().Should().BeTrue("the attacker's controller had priority between the damage steps (CR 510.4)");
@@ -330,24 +336,29 @@ public sealed class CombatKeywordCells(ITestOutputHelper output)
             .Should().Equal([(true, 2)], "it dealt its damage in the first step and is not one of the creatures that deal it in the second (CR 702.7c, 510.4)");
         fought.Damage.Where(d => ReferenceEquals(d.Source, blocker)).Select(d => (d.IsFirstStrike, d.Amount))
             .Should().Equal([(false, 3)], "the blocker had neither keyword when the first step began (CR 510.4)");
-        attacker.Zone.Should().Be(ZoneType.Graveyard);
+        attacker.Zone.Should().Be(ZoneType.Graveyard, "the blocker dealt lethal damage");
         blocker.Zone.Should().Be(ZoneType.Battlefield, "it took 2 damage only");
     }
 
-    [Fact]
+    [Theory]
+    [InlineData(Variant.Plain)]
+    [InlineData(Variant.ControlChange)]
+    [InlineData(Variant.ThreeSeats)]
+    [InlineData(Variant.Copy)]
     [ProvesFamily(FamilyId, Scenario.LastKnownInformation, Partition = "first strike")]
-    public async Task FirstStrikeGainedAfterTheFirstStepStillLetsTheCreatureDealItsRegularDamage()
+    public async Task FirstStrikeGainedAfterTheFirstStepStillLetsTheCreatureDealItsRegularDamage(Variant variant)
     {
-        using var game = NewGame();
-        var attacker = KeywordSubject("first strike").Put(game);
-        var blocker = Other(game, game.Bob, "Hill Giant");
-        var ran = BetweenTheDamageSteps(game, () =>
+        using var game = NewGame(variant);
+        var table = Table.Of(game);
+        var attacker = StrikeAttacker(game, "first strike");
+        var blocker = Other(game, table.Foe, "Hill Giant");
+        var ran = BetweenTheDamageSteps(game, attacker, () =>
         {
             game.Services.Effects.Register(AbilityEffects.GrantUntilEndOfTurn(blocker, "first strike"));
             CombatAbilities.HasKeyword(blocker, "first strike").Should().BeTrue();
         });
 
-        var fought = await Fight(game, game.Alice, [attacker], (blocker, attacker));
+        var fought = await Fight(game, table.You, [attacker], (blocker, attacker));
 
         fought.Refused.Should().BeEmpty();
         ran().Should().BeTrue("the attacker's controller had priority between the damage steps (CR 510.4)");
@@ -358,92 +369,120 @@ public sealed class CombatKeywordCells(ITestOutputHelper output)
         attacker.Zone.Should().Be(ZoneType.Graveyard);
     }
 
-    [Fact]
+    [Theory]
+    [InlineData(Variant.Plain)]
+    [InlineData(Variant.ControlChange)]
+    [InlineData(Variant.ThreeSeats)]
+    [InlineData(Variant.Copy)]
     [ProvesFamily(FamilyId, Scenario.LastKnownInformation, Partition = "first strike")]
-    public async Task FirstStrikeThatGainsDoubleStrikeBetweenTheStepsDealsDamageAgain()
+    public async Task FirstStrikeThatGainsDoubleStrikeBetweenTheStepsDealsDamageAgain(Variant variant)
     {
-        using var game = NewGame();
-        var attacker = KeywordSubject("first strike").Put(game);
-        var ran = BetweenTheDamageSteps(game, () =>
+        using var game = NewGame(variant);
+        var table = Table.Of(game);
+        var attacker = StrikeAttacker(game, "first strike");
+        var ran = BetweenTheDamageSteps(game, attacker, () =>
         {
             game.Services.Effects.Register(AbilityEffects.GrantUntilEndOfTurn(attacker, "double strike"));
             CombatAbilities.HasKeyword(attacker, "double strike").Should().BeTrue();
         });
 
-        var fought = await Fight(game, game.Alice, [attacker]);
+        var fought = await Fight(game, table.You, [attacker]);
 
         fought.Refused.Should().BeEmpty();
         ran().Should().BeTrue("the attacker's controller had priority between the damage steps (CR 510.4)");
         fought.Damage.Where(d => ReferenceEquals(d.Source, attacker)).Select(d => (d.IsFirstStrike, d.Amount))
             .Should().Equal([(true, 2), (false, 2)], "a first striker given double strike after the first step deals damage in the second (CR 702.4d)");
-        game.Bob.LifeTotal.Should().Be(16);
+        table.Foe.LifeTotal.Should().Be(16);
     }
 
-    [Fact]
+    [Theory]
+    [InlineData(Variant.Plain)]
+    [InlineData(Variant.ControlChange)]
+    [InlineData(Variant.ThreeSeats)]
+    [InlineData(Variant.Copy)]
     [ProvesFamily(FamilyId, Scenario.LastKnownInformation, Partition = "first strike")]
-    public async Task FirstStrikeThatLeavesBetweenTheStepsIsNotHitBack()
+    public async Task FirstStrikeThatLeavesBetweenTheStepsIsNotHitBack(Variant variant)
     {
-        using var game = NewGame();
-        var attacker = KeywordSubject("first strike").Put(game);
-        var blocker = Other(game, game.Bob, "Hill Giant");
-        var ran = BetweenTheDamageSteps(game, () => ScenarioKit.Leave(game, attacker));
+        using var game = NewGame(variant);
+        var table = Table.Of(game);
+        var attacker = StrikeAttacker(game, "first strike");
+        var blocker = Other(game, table.Foe, "Hill Giant");
+        var ran = BetweenTheDamageSteps(game, attacker, () => ScenarioKit.Leave(game, attacker));
 
-        var fought = await Fight(game, game.Alice, [attacker], (blocker, attacker));
+        var fought = await Fight(game, table.You, [attacker], (blocker, attacker));
 
         fought.Refused.Should().BeEmpty();
         ran().Should().BeTrue("the attacker's controller had priority between the damage steps (CR 510.4)");
-        attacker.Zone.Should().Be(ZoneType.Graveyard);
         fought.Damage.Where(d => ReferenceEquals(d.Source, attacker)).Select(d => (d.IsFirstStrike, d.Amount))
             .Should().Equal([(true, 2)], "it dealt its first-step damage and no more (CR 702.7b)");
         fought.Damage.Should().NotContain(d => ReferenceEquals(d.Source, blocker),
-            "the creature it was blocked by has nothing left to deal damage to (CR 400.7, 510.1c)");
+            "the blocker has no remaining attacker to assign damage to (CR 400.7, 506.4, 510.1d)");
+        attacker.Zone.Should().Be(ZoneType.Graveyard);
     }
 
-    [Fact]
+    [Theory]
+    [InlineData(Variant.Plain)]
+    [InlineData(Variant.ControlChange)]
+    [InlineData(Variant.ThreeSeats)]
+    [InlineData(Variant.Copy)]
     [ProvesFamily(FamilyId, Scenario.LastKnownInformation, Partition = "double strike")]
-    public async Task DoubleStrikeLostAfterTheFirstStepDealsNoSecondDamage()
+    public async Task DoubleStrikeLostAfterTheFirstStepDealsNoSecondDamage(Variant variant)
     {
-        using var game = NewGame();
-        var attacker = KeywordSubject("double strike").Put(game);
-        var ran = BetweenTheDamageSteps(game, () =>
+        using var game = NewGame(variant);
+        var table = Table.Of(game);
+        var attacker = StrikeAttacker(game, "double strike");
+        var ran = BetweenTheDamageSteps(game, attacker, () =>
         {
             game.Services.Effects.Register(AbilityEffects.RemoveUntilEndOfTurn(attacker, "double strike"));
             CombatAbilities.HasKeyword(attacker, "double strike").Should().BeFalse();
         });
 
-        var fought = await Fight(game, game.Alice, [attacker]);
+        var fought = await Fight(game, table.You, [attacker]);
 
         fought.Refused.Should().BeEmpty();
         ran().Should().BeTrue("the attacker's controller had priority between the damage steps (CR 510.4)");
         fought.Damage.Where(d => ReferenceEquals(d.Source, attacker)).Select(d => (d.IsFirstStrike, d.Amount))
             .Should().Equal([(true, 2)], "losing double strike during the first step stops it dealing damage in the second (CR 702.4c)");
-        game.Bob.LifeTotal.Should().Be(18);
+        table.Foe.LifeTotal.Should().Be(18);
     }
 
-    [Fact]
+    [Theory]
+    [InlineData(Variant.Plain)]
+    [InlineData(Variant.ControlChange)]
+    [InlineData(Variant.ThreeSeats)]
+    [InlineData(Variant.Copy)]
     [ProvesFamily(FamilyId, Scenario.LastKnownInformation, Partition = "double strike")]
-    public async Task DoubleStrikeThatLeavesBetweenTheStepsGainsLifeOnlyOnce()
+    public async Task DoubleStrikeThatLeavesBetweenTheStepsGainsLifeOnlyOnce(Variant variant)
     {
-        using var game = NewGame();
-        var name = "Double Striking Lifelinker";
-        var definition = CardDefinition.Creature(name, "{0}", 2, 2)
-            .WithKeyword(KeywordNames.All.Single(k => k.Equals("double strike", StringComparison.OrdinalIgnoreCase)))
-            .WithKeyword(KeywordNames.All.Single(k => k.Equals("lifelink", StringComparison.OrdinalIgnoreCase)))
-            .Build();
-        var attacker = new CombatSubject(name, Variant.Plain, k => k is "double strike" or "lifelink", true, definition).Put(game);
+        using var game = NewGame(variant);
+        var table = Table.Of(game);
+        var attacker = StrikeAttacker(game, "double strike", "lifelink");
         var life = game.Record<LifeChangedEvent>();
-        var ran = BetweenTheDamageSteps(game, () => ScenarioKit.Leave(game, attacker));
+        var ran = BetweenTheDamageSteps(game, attacker, () => ScenarioKit.Leave(game, attacker));
 
-        var fought = await Fight(game, game.Alice, [attacker]);
+        var fought = await Fight(game, table.You, [attacker]);
 
         fought.Refused.Should().BeEmpty();
         ran().Should().BeTrue("the attacker's controller had priority between the damage steps (CR 510.4)");
-        attacker.Zone.Should().Be(ZoneType.Graveyard);
         fought.Damage.Where(d => ReferenceEquals(d.Source, attacker)).Select(d => (d.IsFirstStrike, d.Amount))
             .Should().Equal([(true, 2)], "it left before the second step (CR 400.7, 702.4b)");
-        life.Where(e => e.Player == game.Alice).Select(e => e.NewLife - e.PreviousLife)
+        life.Where(e => e.Player == table.You).Select(e => e.NewLife - e.PreviousLife)
             .Should().Equal([2], "lifelink gained life for the one hit it dealt (CR 702.15b)");
-        game.Alice.LifeTotal.Should().Be(22);
+        table.You.LifeTotal.Should().Be(22);
+        attacker.Zone.Should().Be(ZoneType.Graveyard);
+    }
+
+    private static Permanent StrikeAttacker(TestGame game, params string[] keywords)
+    {
+        var table = Table.Of(game);
+        var builder = CardDefinition.Creature("Combat Keyword Creature", "{0}", 2, 2);
+        foreach (var keyword in keywords)
+            builder.WithKeyword(KeywordNames.All.Single(k => k.Equals(keyword, StringComparison.OrdinalIgnoreCase)));
+
+        var staged = game.Place(table.Owner, (Permanent)DefinitionBuild.Build(builder, table.Owner));
+        var attacker = table.TakeNow(staged);
+        attacker.ClearSummoningSickness();
+        return attacker;
     }
 
     private static CombatSubject KeywordSubject(string? keyword, Variant variant = Variant.Plain)
@@ -464,13 +503,18 @@ public sealed class CombatKeywordCells(ITestOutputHelper output)
 
     /// <summary>The attacker's controller acts at the priority between the two combat damage steps (CR 510.4).
     /// The returned function says whether that priority came.</summary>
-    private static Func<bool> BetweenTheDamageSteps(TestGame game, Action act)
+    private static Func<bool> BetweenTheDamageSteps(TestGame game, Permanent attacker, Action act)
     {
+        var damage = game.Record<CombatDamageDealtEvent>();
         var ran = false;
-        AtPriority(game, StepStateType.CombatDamage, () =>
+        game.Script(Table.Of(game).You).QueuePriorityAt(StepStateType.CombatDamage, _ =>
         {
+            var hit = damage.Should().ContainSingle("only the first strike damage has been dealt when priority arrives").Which;
+            hit.IsFirstStrike.Should().BeTrue();
+            hit.Source.Should().BeSameAs(attacker);
             ran = true;
             act();
+            return PriorityAction.Pass;
         });
         return () => ran;
     }

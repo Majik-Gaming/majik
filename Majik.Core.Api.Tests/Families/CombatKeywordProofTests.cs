@@ -20,7 +20,6 @@ public sealed class CombatKeywordProofTests(ITestOutputHelper output)
 
     [Theory]
     [MemberData(nameof(Readings))]
-    [ExpectsContainedFault]
     [ProvesFamily(FamilyId, Scenario.Baseline, Partition = "flying")]
     [ProvesFamily(FamilyId, Scenario.Baseline, Partition = "reach")]
     [ProvesFamily(FamilyId, Scenario.Baseline, Partition = "vigilance")]
@@ -36,7 +35,6 @@ public sealed class CombatKeywordProofTests(ITestOutputHelper output)
         Measure("Baseline", () => ProofRunner.For(new CombatKeywordProof()).Baseline(new LineReading("combat-keyword", parameters)));
 
     [Fact]
-    [ExpectsContainedFault]
     public async Task EveryReadingHasAPartitionAndItsMutantsFail()
     {
         var family = FamilyRegistry.Audited.Single(f => f.Id == FamilyId);
