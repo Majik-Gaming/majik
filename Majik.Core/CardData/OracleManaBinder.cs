@@ -105,6 +105,12 @@ public static class OracleManaBinder
         @"(?<!,\s*)\{T\}\s*:\s*Add\s+one\s+mana\s+of\s+any\s+color\s+in\s+your\s+commander's\s+color\s+identity\.?",
         RegexOptions.IgnoreCase);
 
+    /// <summary>Whether the card's own text has the "{T}: Add one mana of any color in your commander's color
+    /// identity." line, for a caller that hands the card's abilities to another permanent. It reads the
+    /// commanders of whoever controls that permanent then (CR 903.4, 109.5).</summary>
+    internal static bool PrintsCommanderIdentityMana(string? oracleText) =>
+        oracleText is not null && CommanderIdentityManaRegex.IsMatch(StripQuotedGrants(oracleText));
+
     // "{T}: Add one mana of any color (or type) that a land … could produce."
     // — Exotic Orchard, Fellwar Stone, Reflecting Pool, Star Compass and the
     // rest (CR 106.7). One mechanism for every scope (OutputSetMana). A scope

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Winter Soldier, Bucky Barnes	hash	47c2ddd4ad379c65	
+Winter Soldier, Bucky Barnes	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W} Legendary Creature — Human Soldier Hero 2/2
+Winter Soldier, Bucky Barnes	1	family:enters-tapped(name)	Winter Soldier enters tapped.

@@ -213,13 +213,24 @@ public class ActivatedAbility : IActivatedAbility, IHoldsObjects
             if (turn is not { } current || !creature.AttackedOnTurn(current)) return false;
         }
 
-        if (_canActivateCheckCtx != null && game != null)
-        {
+        var gate = _canActivateCheckCtx != null && game != null
             // The condition reads "you" from the view: it is the activator's (CR 109.5).
-            return _canActivateCheckCtx(game.AsSeenBy(activator));
-        }
-        return _canActivateCheck?.Invoke(activator) ?? true;
+            ? _canActivateCheckCtx(game.AsSeenBy(activator))
+            : _canActivateCheck?.Invoke(activator) ?? true;
+        return gate && PrintedConditionHolds(activator);
     }
+
+    /// <summary>
+    /// CR 602.5b — "Activate only if <i>condition</i>" of the frame this ability was made from (<see cref="TimingDef.If"/>),
+    /// judged for the object that has the ability now, with the activating player as "you" (CR 109.5). Asked as the ability
+    /// is offered, activated and paid with, and never once it is on the stack: it is no intervening "if" (CR 603.4). The
+    /// object is read from <see cref="Source"/>, not captured when the ability was made, so a copy (CR 707.2), a re-sourced
+    /// ability and a granted one each judge the object that has them.
+    /// </summary>
+    private bool PrintedConditionHolds(Player activator) =>
+        Definition is not Majik.Core.Definitions.ActivatedAbilityDef { Timing.If: { } condition }
+        // A condition is judged for a permanent: an ability of a card elsewhere, which no frame reads, is not offered.
+        || (Source is Permanent source && condition.Holds(source, activator));
 
     /// <summary>
     /// The "Activate only if" gate predicate, exposed so the activation

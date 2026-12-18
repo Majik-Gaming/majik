@@ -143,7 +143,7 @@ public class ObjectStateClassificationTests
     private static readonly string[] SetAsItLeaves = ["Power", "Toughness"];
 
     /// <summary>Links and collections, checked by name below.</summary>
-    private static readonly string[] Links = ["Host", "EnchantOnly", "PlayerHost", "Counters", "AttachmentList"];
+    private static readonly string[] Links = ["Host", "EnchantOnly", "PlayerHost", "PastControllers", "Counters", "AttachmentList"];
 
     private static PermanentState StateOf(Permanent permanent) =>
         (PermanentState)typeof(Permanent).GetProperty("State", DeclaredInstance)!.GetValue(permanent)!;
@@ -352,6 +352,8 @@ public class ObjectStateClassificationTests
                 : type == typeof(CardType) ? CardType.Artifact
                 : type == typeof(ObjectRef) ? new ObjectRef(Guid.NewGuid(), 1)
                 : type == typeof(ManaCost) ? ManaCost.Parse("{1}")
+                : type == typeof(Majik.Core.Mana.ManaSpent) ? Majik.Core.Mana.ManaSpent.Of(
+                    Majik.Core.Mana.ManaUnit.Of(ManaCost.Parse("{R}"), default, Majik.Core.Mana.ManaDuration.Step))
                 : type == typeof(Player) ? APlayer("Alice")
                 : type == typeof(Player[]) ? new[] { APlayer("Alice") }
                 : type == typeof(SpellFace) ? new SpellFace("Face", ManaCost.Parse("{R}"), [CardType.Instant], [])

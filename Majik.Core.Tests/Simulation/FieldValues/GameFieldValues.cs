@@ -303,6 +303,12 @@ internal sealed class CastStampsValue : FieldValue<CastStamps>
     protected override CastStamps Make(FieldPosition p) => new() { WasKicked = true };
 }
 
+internal sealed class ManaSpentValue : FieldValue<Majik.Core.Mana.ManaSpent>
+{
+    protected override Majik.Core.Mana.ManaSpent Make(FieldPosition p) => Majik.Core.Mana.ManaSpent.Of(
+        Majik.Core.Mana.ManaUnit.Of(ManaCost.Parse("{R}"), default, Majik.Core.Mana.ManaDuration.Step));
+}
+
 internal sealed class SpellStampsValue : FieldValue<SpellStamps>
 {
     protected override SpellStamps Make(FieldPosition p) => new() { ExileOnResolution = true };

@@ -2,6 +2,7 @@ using Majik.Core.Abilities;
 using Majik.Core.Cards.Types;
 using Majik.Core.Effects;
 using Majik.Core.Game;
+using Majik.Core.Mana;
 using Majik.Core.Players;
 using Majik.Core.Simulation;
 using Majik.Core.StateMachine;
@@ -121,12 +122,17 @@ public partial class Card : ICard
 
     /// <summary>CR 607.2a — <paramref name="self"/>, an object of this card,
     /// exiled <paramref name="exiled"/>.</summary>
-    internal void RecordExiledBy(ObjectRef self, ICard exiled, bool imprinted = false, Layers.Timestamp copyEffect = default)
+    internal void RecordExiledBy(ObjectRef self, ICard exiled, bool imprinted = false, Layers.Timestamp copyEffect = default,
+        bool looksFollowControl = false)
     {
         var links = Links ?? throw new System.InvalidOperationException(
             $"{Name} has no owner, so it is in no game that could remember what it exiled.");
-        links.Add(self, exiled, imprinted, copyEffect);
+        links.Add(self, exiled, imprinted, copyEffect, looksFollowControl);
     }
+
+    /// <summary>CR 702.75a — this permanent changed controller: the new controller may look at the cards it
+    /// exiled face down with hideaway.</summary>
+    internal void ControllerMayLookAtItsHiddenCards(Player controller) => Links?.ControlChanged(Ref, controller);
 
     /// <summary>Take <paramref name="exiled"/> off what <paramref name="self"/>
     /// has exiled.</summary>
@@ -401,7 +407,7 @@ public partial class Card : ICard
             if (previous is not null && controller is not null
                 && this is Permanent permanent && HeldBy is Zones.Zone { Type: ZoneType.Battlefield } held)
             {
-                permanent.ChangedControlOnBattlefield(held, controller);
+                permanent.ChangedControlOnBattlefield(held, previous, controller);
             }
             // CR 108.4 — registrations that read the controller are redone.
             _battlefieldRegistrations?.OnControllerChanged();
@@ -545,6 +551,14 @@ public partial class Card : ICard
     /// </summary>
     internal Guid? FaceDownId =>
         IsExiledFaceDown && !HasFaceDownCastFace ? _object!.Exile!.FaceDownId : _object?.Permanent?.FaceDownId;
+
+    /// <summary>CR 406.3, 702.75a — <paramref name="viewer"/> may look at this card from now on, for as long as it
+    /// stays face down in exile. A no-op for a card that is not.</summary>
+    internal void GrantFaceDownLook(Player viewer)
+    {
+        if (!IsExiledFaceDown || System.Array.IndexOf(Lookers, viewer) >= 0) return;
+        ExileWrite.FaceDownLookers = [.. Lookers, viewer];
+    }
 
     /// <summary>Stamp the face-down state on a card just put into exile.</summary>
     internal void MarkExiledFaceDown(IEnumerable<Player> mayLook)
@@ -1974,49 +1988,32 @@ public partial class Card : ICard
     }
 
     /// <summary>
-    /// CR 118.10 — "the amount of mana spent to cast this" (the TOTAL mana
-    /// value paid). Battlefield-side mirror of
-    /// <see cref="Majik.Core.Spells.Spell.TotalManaSpentThisCast"/>, stamped
-    /// by <see cref="Majik.Core.Game.SpellCastFlow"/> at the same point it
-    /// stamps <see cref="WasCast"/> / mirrors <see cref="WasFreeCast"/>, so a
-    /// battlefield-resident or ETB gate can read the magnitude without the
-    /// spell handle (parallel to <see cref="PendingCastColorCounts"/> being
-    /// the per-color mirror).
-    ///
-    /// <para>This is the total-amount sibling of the per-color
-    /// <see cref="SpentAtLeast(Majik.Core.ValueObjects.ManaColor,int)"/>
-    /// predicate — the "if {N} or more mana was spent to cast it" gate
-    /// (Prompto Argentum / Blazing Bomb / the Opus payoffs) reads it via
-    /// <see cref="SpentAtLeastTotal"/>. Defaults to <c>0</c> (no cast / no
-    /// mana spent).</para>
+    /// CR 601.2h — the mana spent to cast this card: the units its
+    /// payment spent, stamped as the spell is cast and kept by the permanent it
+    /// becomes (CR 400.7d). The one record of it; every read of "mana spent to
+    /// cast it" (<see cref="TotalManaSpentThisCast"/>,
+    /// <see cref="SpentAtLeastTotal"/>) derives from it.
+    /// <see cref="Majik.Core.Mana.ManaSpent.None"/> when it was not cast, or cast for free.
     /// </summary>
-    public int TotalManaSpentThisCast
-    {
-        get => _object?.Cast?.TotalManaSpentThisCast ?? 0;
-        private set => CastWrite.TotalManaSpentThisCast = value;
-    }
+    public ManaSpent ManaSpent => _object?.Cast?.ManaSpent ?? ManaSpent.None;
 
-    /// <summary>Stamp the total mana spent for this card's cast. Called by
-    /// <see cref="Majik.Core.Game.SpellCastFlow"/> from the resolved cast
-    /// total (CR 118.10). Negative values are clamped to zero (a reduction
-    /// can never make the spent total negative).</summary>
-    public void SetTotalManaSpentThisCast(int total)
-    {
-        TotalManaSpentThisCast = total < 0 ? 0 : total;
-    }
+    /// <summary>The total amount of mana spent to cast this (CR 601.2h): the
+    /// total of <see cref="ManaSpent"/>. Life paid for Phyrexian mana, tapped
+    /// creatures (convoke) and exiled cards (delve) are not mana, so they do
+    /// not count.</summary>
+    public int TotalManaSpentThisCast => ManaSpent.Total;
 
-    /// <summary>Clear the stamped total-mana-spent magnitude. Mirrors
-    /// <see cref="ClearPendingCastColors"/> for any ETB consumer that has
-    /// finished reading the value, so a later non-cast battlefield entry
-    /// doesn't reuse it.</summary>
-    public void ClearTotalManaSpentThisCast()
+    /// <summary>Stamp the mana spent to cast this card, as the spell is cast
+    /// (CR 601.2i).</summary>
+    internal void SetManaSpent(ManaSpent spent)
     {
-        TotalManaSpentThisCast = 0;
+        ArgumentNullException.ThrowIfNull(spent);
+        CastWrite.ManaSpent = spent;
     }
 
     /// <summary>
     /// Intervening-if predicate "≥<paramref name="amount"/> total mana was
-    /// spent to cast this" (CR 118.10 / CR 603.4) — the gate the "if {N} or
+    /// spent to cast this" (CR 601.2h / CR 603.4) — the gate the "if {N} or
     /// more mana was spent to cast it" payoffs read. Total-amount sibling of
     /// <see cref="SpentAtLeast(Majik.Core.ValueObjects.ManaColor,int)"/>
     /// (which gates on a single color's multiplicity). Reads
@@ -2031,7 +2028,7 @@ public partial class Card : ICard
             throw new ArgumentOutOfRangeException(
                 nameof(amount), amount, "amount must be ≥ 1.");
 
-        return ObjectViews.Of(this, null).Cast.TotalManaSpentThisCast >= amount;
+        return ObjectViews.Of(this, null).Cast.ManaSpent.Total >= amount;
     }
 
     /// <summary>
