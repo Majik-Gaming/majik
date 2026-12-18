@@ -15,6 +15,7 @@ internal sealed class TapManaDefCase : FrameCase<TapManaDef>
         new TapManaDef(Seq.Of("{C}{C}"), new CostDef.Mana("{2}")),
         new TapManaDef(Seq.Of("{W}", "{B}"), DamageToController: 1),
         new TapManaDef(default, Set: new ManaOutputSet.CouldProduce(ReflectedLands.OpponentControls, ColorsOnly: true)),
+        new TapManaDef(default, Set: new ManaOutputSet.CommanderIdentity()),
     ];
 
     private static string Shown(ManaAbility ability) => ability.ExtraCost switch
