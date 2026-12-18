@@ -58,6 +58,22 @@ public sealed class PermanentState
     internal int UntapCount { get; set; }
     internal int ControlChangeCount { get; set; }
 
+    /// <summary>CR 702.75a. The players who controlled this object and lost control of it, whether or not they have it
+    /// back; null when its controller never changed. With its controller, every player who "has controlled" it.
+    /// The array is replaced, never written to: rollback copies share it.</summary>
+    internal Players.Player[]? PastControllers { get; private set; }
+
+    internal void ControlWasLostBy(Players.Player player)
+    {
+        if (PastControllers is null) PastControllers = [player];
+        else if (Array.IndexOf(PastControllers, player) < 0) PastControllers = [.. PastControllers, player];
+    }
+
+    /// <summary>The players of a copied game that stand for those of <paramref name="source"/>; a copy without one of
+    /// them (a smaller simulation) has no seat that could look.</summary>
+    internal void RelinkPastControllers(PermanentState source, IReadOnlyDictionary<Players.Player, Players.Player> players) =>
+        PastControllers = source.PastControllers?.Where(players.ContainsKey).Select(player => players[player]).ToArray();
+
     /// <summary>CR 708 — face down.</summary>
     public bool IsFaceDown { get; internal set; }
 
@@ -240,6 +256,7 @@ public sealed class PermanentState
         Host = source.Host?.CopyFor(copyOf);
         EnchantOnly = source.EnchantOnly?.CopyFor(copyOf);
         PlayerHost = source.PlayerHost is { } seat ? players[seat] : null;
+        RelinkPastControllers(source, players);
         foreach (var attached in source.AttachmentList) AttachmentList.Add(attached.CopyFor(copyOf));
         if (source._asItEnded is { } ended)
         {
