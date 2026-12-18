@@ -1,0 +1,5 @@
+card	line	proved by	text
+Mandible Justiciar	hash	1b918ea6de1bf283	
+Mandible Justiciar	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Artifact Creature — Phyrexian Cleric 2/1
+Mandible Justiciar	1	family:combat-keyword(lifelink)	Lifelink
+Mandible Justiciar	2	family:triggered(object-enters-yours;Whenever another artifact you control enters^ ~ gets +1/+1 until end of turn.)	Whenever another artifact you control enters, this creature gets +1/+1 until end of turn.

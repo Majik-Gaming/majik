@@ -1,0 +1,4 @@
+card	line	proved by	text
+Théoden, King of Rohan	hash	4ade4e472f9164b0	
+Théoden, King of Rohan	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R}{W} Legendary Creature — Human Noble 2/3
+Théoden, King of Rohan	1	family:triggered(object-enters-or-self;Whenever ~ or another Human you control enters^ target creature gains double strike until end of turn.)	Whenever Théoden or another Human you control enters, target creature gains double strike until end of turn.

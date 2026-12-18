@@ -125,7 +125,7 @@ public static class KazanduMammothFactory
 
         // Landfall (CR 603.6a): the typed self-pump the definition frame builds.
         var landfallTrigger = TriggeredAbilityDef
-            .SelfPump(new TriggerDef.LandEntersUnderYourControl(), PumpAmount, PumpAmount)
+            .SelfPump(TriggerDef.ObjectEnters.Landfall, PumpAmount, PumpAmount)
             .Build(card, owner);
 
         card.AddAbility(landfallTrigger);

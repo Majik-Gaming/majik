@@ -1,0 +1,4 @@
+card	line	proved by	text
+Weldfast Wingsmith	hash	2f6019a391e394cc	
+Weldfast Wingsmith	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U} Creature — Human Artificer 3/3
+Weldfast Wingsmith	1	family:triggered(object-enters-yours;Whenever an artifact you control enters^ ~ gains flying until end of turn.)	Whenever an artifact you control enters, this creature gains flying until end of turn.

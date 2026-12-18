@@ -1,0 +1,4 @@
+card	line	proved by	text
+Tajuru Warcaller	hash	88e81e30223b289d	
+Tajuru Warcaller	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G}{G} Creature — Elf Warrior Ally 2/1
+Tajuru Warcaller	1	family:triggered(object-enters-or-self;Rally — Whenever ~ or another Ally you control enters^ creatures you control get +2/+2 until end of turn.)	Rally — Whenever this creature or another Ally you control enters, creatures you control get +2/+2 until end of turn.

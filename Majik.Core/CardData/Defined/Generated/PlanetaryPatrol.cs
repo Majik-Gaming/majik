@@ -11,5 +11,5 @@ public static partial class PlanetaryPatrol
 
     public static CardDefinition Definition { get; } = CardDefinition.Creature(CardName, "{1}{R}", 2, 2)
         .WithSubtypes(CardSubtype.Scout)
-        .WithAbility(new TriggeredAbilityDef(new TriggerDef.LandEntersUnderYourControl(), EffectDef.Pump(new Affected.ThisObject(), new QuantityDef.Fixed(1), new QuantityDef.Fixed(1))));
+        .WithAbility(new TriggeredAbilityDef(TriggerDef.ObjectEnters.Landfall, EffectDef.Pump(new Affected.ThisObject(), new QuantityDef.Fixed(1), new QuantityDef.Fixed(1))));
 }

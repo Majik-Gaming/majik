@@ -1,0 +1,4 @@
+card	line	proved by	text
+Llanowar Stalker	hash	b536b0e001cbdc07	
+Llanowar Stalker	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G} Creature — Elf Warrior 1/1
+Llanowar Stalker	1	family:triggered(object-enters-yours;Whenever another creature you control enters^ ~ gets +1/+0 until end of turn.)	Whenever another creature you control enters, this creature gets +1/+0 until end of turn.

@@ -33,7 +33,7 @@ namespace Majik.Core.CardData.Factories;
 /// - <b>{T}: Add {C}</b> — vanilla colourless <see cref="ManaAbility"/>
 ///   (CR 605.1), declared in the JSON. {C} folds to one colourless mana via
 ///   <see cref="Majik.Core.ValueObjects.ManaCost.Parse"/> (same bucketing as
-///   <see cref="BlinkmothNexusFactory"/> / <see cref="ReliquaryTowerFactory"/>).
+///   <see cref="BlinkmothNexusFactory"/>).
 /// - <b>{R}{W}, {T}: Target creature gets +2/+0 and gains vigilance and haste
 ///   until end of turn</b> — an <see cref="ActivatedAbility"/> (CR 602) with
 ///   cost <see cref="ManaCostCost"/>("{R}{W}") + <see cref="AdditionalCost.Tap"/>

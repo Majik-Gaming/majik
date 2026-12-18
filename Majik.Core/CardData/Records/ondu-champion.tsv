@@ -1,0 +1,4 @@
+card	line	proved by	text
+Ondu Champion	hash	ceac660d94ab6eb9	
+Ondu Champion	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R}{R} Creature — Minotaur Warrior Ally 4/3
+Ondu Champion	1	family:triggered(object-enters-or-self;Rally — Whenever ~ or another Ally you control enters^ creatures you control gain trample until end of turn.)	Rally — Whenever this creature or another Ally you control enters, creatures you control gain trample until end of turn.

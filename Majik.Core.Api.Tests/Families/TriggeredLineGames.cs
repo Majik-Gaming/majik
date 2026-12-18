@@ -26,6 +26,10 @@ namespace Majik.Core.Api.Tests.Families;
 internal sealed partial record TriggeredWords(string Trigger, string Subject, int Power, int Toughness,
     IReadOnlyList<string> Keywords, CounterType? Counter, int Counters, IReadOnlyList<CombatRestriction> Restrictions)
 {
+    /// <summary>Whether the words count the source's own entry: "~ enters", and "~ or another [noun] enters".</summary>
+    public bool EntersItself => Trigger.Contains("~ enters", StringComparison.Ordinal)
+        || Trigger.StartsWith("Whenever ~ or ", StringComparison.Ordinal);
+
     /// <summary>Whether the change lasts only while the ability's source is there.</summary>
     public bool WhileSource { get; init; }
 
@@ -36,7 +40,8 @@ internal sealed partial record TriggeredWords(string Trigger, string Subject, in
     public Player? Doubler { get; init; }
 
     [GeneratedRegex(@"^(?:[^—]+? — )?(?<trigger>(?:When|Whenever) ~ (?:enters or attacks|enters or dies|enters|attacks|dies"
-        + @"|deals combat damage to (?:a player|an opponent))|Whenever a land you control enters"
+        + @"|deals combat damage to (?:a player|an opponent))"
+        + @"|Whenever (?:~ or )?(?:an?|another|one or more) [^,]+? enters?(?: under (?:your|an opponent's) control)?"
         + @"|At the beginning of (?:your upkeep|your draw step|your end step|combat on your turn)), (?<effect>.+)\.$")]
     private static partial Regex Line();
 
@@ -91,7 +96,7 @@ internal sealed partial record TriggeredWords(string Trigger, string Subject, in
 
 /// <summary>One game of one triggered line: a board of creatures that differ in what a line can ask of them, the source's
 /// event, and every permanent compared before and after the ability resolves.</summary>
-internal static class TriggeredLineGames
+internal static partial class TriggeredLineGames
 {
     private const string Wurm = "Craw Wurm";
     private const string Angel = "Serra Angel";
@@ -102,6 +107,7 @@ internal static class TriggeredLineGames
     private const string SecondLegend = "Yargle, Glutton of Urborg";
     private const string Sturdy = "Colossal Dreadmaw";
     private const string Flier = "Wind Drake";
+    private const string Land = "Forest";
 
     /// <summary>The creatures each player has beside the source.</summary>
     internal sealed record Board(IReadOnlyList<Permanent> Yours, IReadOnlyList<Permanent> Theirs)
@@ -110,7 +116,7 @@ internal static class TriggeredLineGames
 
         private static IReadOnlyList<Permanent> Fill(TestGame game, Player player)
         {
-            var cards = new[] { Wurm, Angel, Changeling, Bear, Legend, Enchantment, Bear, Bear, SecondLegend, Sturdy, Flier }
+            var cards = new[] { Wurm, Angel, Changeling, Bear, Legend, Enchantment, Bear, Bear, SecondLegend, Sturdy, Flier, Land }
                 .Select(name => (Permanent)game.Place(player, name)).ToArray();
             using (game.Game.EnterScope())
             {
@@ -188,6 +194,7 @@ internal static class TriggeredLineGames
                 || p.GetEffectiveSubtypes().Contains(Subtype(one.Groups[2].Value));
             Take(@"\b\w+ or \w+\b");
         }
+        if (Take(@"\blands?\b")) ok &= p.HasType(CardType.Land);
         if (Take(@"\b(creatures|creature)\b")) ok &= p.HasType(CardType.Creature);
         Take(@"\b(permanents|permanent|each|all)\b");
         foreach (var word in rest.Split(' ', StringSplitOptions.RemoveEmptyEntries))
@@ -233,9 +240,11 @@ internal static class TriggeredLineGames
     private sealed record Moment(Dictionary<Permanent, State> States, IReadOnlyCollection<Permanent> Named);
 
     private static Moment Look(TestGame game, TriggeredWords words, Permanent source, Player you, Permanent[]? targets,
-        IReadOnlyCollection<Permanent> attackers, Board board)
+        IReadOnlyCollection<Permanent> attackers, Board board, Permanent? entrant = null)
     {
         var states = Capture(game, words);
+        // CR 603.2: "it" in a trigger on an entry is the permanent that entered; in any other it is the source.
+        if (entrant is not null && words.Subject == "it" && targets is null) return new(states, states.ContainsKey(entrant) ? [entrant] : []);
         IReadOnlyCollection<Permanent> named =
             targets is not null ? targets
             : IsSource(words.Subject) ? states.ContainsKey(source) ? [source] : []
@@ -258,6 +267,12 @@ internal static class TriggeredLineGames
         Permanent? source, bool sourceLeaves = false)
     {
         var board = Board.Of(game, you, foe);
+        if (EntryOf(words.Trigger) is { } entry)
+        {
+            await PlayEntry(game, you, foe, words, entry, enter, source, board, sourceLeaves);
+            return;
+        }
+
         if (words.Trigger.Contains("~ enters", StringComparison.Ordinal))
         {
             // The targets are answered before there is a source: none of the board's creatures is it.
@@ -297,9 +312,6 @@ internal static class TriggeredLineGames
                 return;
             case "When ~ dies":
                 await Happens(game, you, words, bearer, board, () => DiesDrawProof.Kill(game, bearer), sourceLeaves);
-                return;
-            case "Whenever a land you control enters":
-                await Happens(game, you, words, bearer, board, () => game.Enter(you, "Forest"), sourceLeaves);
                 return;
             default:
                 var step = words.Trigger switch
@@ -419,7 +431,8 @@ internal static class TriggeredLineGames
             }
             var doubled = words.Doubler is not null && permanent.Controller == words.Doubler ? 2 : 1;
             var counters = words.Counters * doubled;
-            var fromCounters = counterPower * doubled;
+            // CR 122.1a: a counter on a permanent that is no creature changes no power or toughness.
+            var fromCounters = permanent.IsEffectivelyCreature() ? counterPower * doubled : 0;
             var toughness = was.Toughness + words.Toughness + fromCounters;
             if (!after.TryGetValue(permanent, out var now))
             {

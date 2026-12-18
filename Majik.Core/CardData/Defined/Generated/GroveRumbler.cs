@@ -12,5 +12,5 @@ public static partial class GroveRumbler
     public static CardDefinition Definition { get; } = CardDefinition.Creature(CardName, "{2}{R}{G}", 3, 3)
         .WithSubtypes(CardSubtype.Elemental)
         .WithKeyword("Trample")
-        .WithAbility(new TriggeredAbilityDef(new TriggerDef.LandEntersUnderYourControl(), EffectDef.Pump(new Affected.ThisObject(), new QuantityDef.Fixed(2), new QuantityDef.Fixed(2))));
+        .WithAbility(new TriggeredAbilityDef(TriggerDef.ObjectEnters.Landfall, EffectDef.Pump(new Affected.ThisObject(), new QuantityDef.Fixed(2), new QuantityDef.Fixed(2))));
 }

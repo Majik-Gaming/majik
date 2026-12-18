@@ -1,0 +1,4 @@
+card	line	proved by	text
+Thopter Architect	hash	39cdd94640f97c20	
+Thopter Architect	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Creature — Human Artificer 2/3
+Thopter Architect	1	family:triggered(object-enters-yours;Whenever an artifact you control enters^ target creature gains flying until end of turn.)	Whenever an artifact you control enters, target creature gains flying until end of turn.

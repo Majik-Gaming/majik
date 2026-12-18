@@ -53,6 +53,68 @@ public sealed class TriggeredLineReplayTests
         Assert.Equal(expected, await Finish(replay, repeated, restored, checkpoint, order));
     }
 
+    // #6297, CR 603.3b, 603.3d: an artifact creature enters and two abilities that watch for one wait together. A human seat
+    // orders them and names each target; a save at each of those questions asks the same one again and ends the same.
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    [InlineData(2)]
+    public async Task AnEntryThatTriggersTwoAbilities_SavedAtEachQuestion_ReplaysTheSameGame(int checkpoint)
+    {
+        static GameFacade Table() => LiveTable.Create(
+            new Seat(Hand: ["Ornithopter"], Battlefield: ["Mm'menon, Uthros Exile", "Thopter Architect", "Grizzly Bears"]),
+            new Seat(Battlefield: ["Hill Giant"])).Facade;
+
+        using var ids = DeterministicIdScope.Push(new DeterministicIdSource(Seed));
+        using var live = Table();
+        var prompts = Channel.CreateUnbounded<PromptDto>();
+        using var subscription = live.SubscribePrompts(p => prompts.Writer.TryWrite(p));
+        await live.StartFullGameAsync(firstPlayerSlot: 0, maxTurns: 1, rng: new GameRandom(Seed));
+
+        var question = await Next(prompts);
+        var cast = false;
+        while (!question.ExpectedKinds.Contains(nameof(OrderTriggersCommand)))
+        {
+            var thopter = live.Alice.Zones.Hand.CardsView.FirstOrDefault(c => c.Name == "Ornithopter");
+            var offered = !cast && thopter is not null && question.PlayerId == live.Alice.Id
+                && live.GetState().Phase == nameof(Majik.Core.StateMachine.StepStateType.PreCombatMain) && question.ExpectedKinds.Contains(nameof(CastSpellCommand));
+            cast |= offered;
+            question = await Answer(live, prompts, question, offered
+                ? new CastSpellCommand(thopter!.InstanceId, [], null, null) : SnapshotReplayTests.NextCommand(live, question));
+        }
+        for (var i = 0; i < checkpoint; i++) question = await Reply(live, prompts, question);
+
+        var saved = JsonSerializer.Deserialize<GameSnapshot>(JsonSerializer.Serialize(live.SaveSnapshot()))!;
+        var expected = await End(live, prompts, question);
+
+        using var replayIds = DeterministicIdScope.Push(new DeterministicIdSource(Seed));
+        var repeated = Channel.CreateUnbounded<PromptDto>();
+        using var replay = await GameFacade.FromSnapshot(saved, Table,
+            f => f.SubscribePrompts(p => repeated.Writer.TryWrite(p))).WaitAsync(HangGuard.Bound);
+        var restored = await Next(repeated);
+        while (repeated.Reader.TryRead(out var later)) restored = later;
+        Assert.Equal(question.ExpectedKinds, restored.ExpectedKinds);
+        Assert.Equal(question.Candidates?.Select(c => c.InstanceId), restored.Candidates?.Select(c => c.InstanceId));
+        Assert.Equal(expected, await End(replay, repeated, restored));
+
+        static Creature Bear(GameFacade game) =>
+            (Creature)game.Alice.Zones.Battlefield.CardsView.Single(c => c.Name == "Grizzly Bears");
+
+        static Task<PromptDto> Reply(GameFacade game, Channel<PromptDto> from, PromptDto prompt) => Answer(game, from, prompt,
+            prompt.ExpectedKinds.Contains(nameof(ChooseTargetsCommand))
+                ? new ChooseTargetsCommand([Bear(game).InstanceId]) : SnapshotReplayTests.NextCommand(game, prompt));
+
+        static async Task<string> End(GameFacade game, Channel<PromptDto> from, PromptDto prompt)
+        {
+            while (prompt.ExpectedKinds.Contains(nameof(OrderTriggersCommand)) || prompt.ExpectedKinds.Contains(nameof(ChooseTargetsCommand))
+                || game.LiveStack.Count != 0)
+                prompt = await Reply(game, from, prompt);
+            Assert.Equal((3, 3), (Bear(game).GetEffectivePower(), Bear(game).GetEffectiveToughness()));
+            Assert.True(Bear(game).HasEffectiveKeyword("Flying"));
+            return StateFingerprint.Of(game.Seats, game.LiveStack, game.Triggers.PendingCount);
+        }
+    }
+
     private static GameFacade Position() => LiveTable.Create(
         new Seat(Battlefield: ["Grizzly Bears"]), new Seat(Battlefield: ["Grizzly Bears"]),
         new Seat(Battlefield: ["Grizzly Bears"]),
