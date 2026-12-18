@@ -87,6 +87,17 @@ public sealed class TriggeredLineProof : WholeLineProof<TriggeredLineFamily>
             ? line.Replace("can't block", "can't be blocked", StringComparison.Ordinal)
             : line.Replace("can't be blocked", "can't block", StringComparison.Ordinal);
         if (mutated != line) yield return With(mutated);
+        // What a player draws or gains is one more, one fewer, or the other of the two.
+        mutated = Regex.Replace(line, @"\bdraw a card\b", "draw two cards");
+        if (mutated != line) yield return With(mutated);
+        mutated = Regex.Replace(line, @"\bdraw (?:two|three|four|five) cards\b", "draw a card");
+        if (mutated != line) yield return With(mutated);
+        mutated = Regex.Replace(line, @"\byou gain (\d+) life\b", m => $"you gain {int.Parse(m.Groups[1].Value) + 1} life");
+        if (mutated != line) yield return With(mutated);
+        mutated = Regex.Replace(line, @"\bdraw a card\b", "you gain 1 life");
+        if (mutated != line) yield return With(mutated);
+        mutated = Regex.Replace(line, @"\byou gain \d+ life\b", "draw a card");
+        if (mutated != line) yield return With(mutated);
         // The partition alone, and then the event with it: neither is the line that was read.
         var other = partition == TriggeredLineFamily.Attacks + ";" ? TriggeredLineFamily.Enters : TriggeredLineFamily.Attacks;
         yield return node with { Parameters = $"{other};{line}" };
