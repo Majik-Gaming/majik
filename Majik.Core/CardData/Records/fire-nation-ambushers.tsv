@@ -1,0 +1,4 @@
+card	line	proved by	text
+Fire Nation Ambushers	hash	d376aabf40fc30dd	
+Fire Nation Ambushers	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Creature — Human Soldier 3/2
+Fire Nation Ambushers	1	family:flash(this)	Flash

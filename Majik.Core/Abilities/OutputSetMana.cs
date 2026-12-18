@@ -54,7 +54,7 @@ internal static class OutputSetMana
         })
         {
             ConditionIsOutput = true,
-            Reflects = set as ManaOutputSet.CouldProduce,
+            Reads = set,
             RebuildFor = (copy, you) => Build(copy, you, set, letter),
         };
     }

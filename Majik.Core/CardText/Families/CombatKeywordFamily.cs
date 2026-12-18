@@ -18,6 +18,7 @@ public sealed class CombatKeywordFamily : WholeLineFamily, IAbilitySourceWriter
         Info = Info with
         {
             Item = "Majik-Gaming/majik#5882",
+            Form = ProofForm.Scenarios,
             Partitions = Keywords,
             Exclusions =
             [

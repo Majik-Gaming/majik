@@ -34,6 +34,9 @@ public abstract class WholeLineProof<TFamily> : INodeProof<LineReading>
     /// <summary>A card of the kind the family reads the line on: the reading's render is read back from it.</summary>
     protected abstract CardEntity Host(LineReading node);
 
+    /// <summary>The scene the reading is played in: two seats and no commanders, unless the family reads more of the game.</summary>
+    public virtual Scene NewScene() => new();
+
     public abstract void Arrange(LineReading node, Scene scene);
 
     public Task Play(LineReading node, Scene scene)

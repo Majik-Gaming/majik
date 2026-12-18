@@ -33,6 +33,7 @@ public sealed partial class ManaAbilityCostsGuardTests
     private static readonly Regex RepeatedPip = new(@"^(?<count>\w+) (?<pip>\{[WUBRGC]\})$");
     private static readonly Regex ReadSetWords = new(@"^Add one mana of any (?<kind>color|type) that a "
         + @"(?<lands>land an opponent controls|land you control|basic land you control) could produce$");
+    private static readonly Regex ReadIdentityWords = new(@"^Add one mana of any color in your commander's color identity$");
     private static readonly Regex Choices = new(@",\s*(?:or\s+)?|\s+or\s+");
     private static readonly Regex ManaPayment = new(@"^(?:\{(?:[0-9]+|[WUBRGCS](?:/[WUBRGCP])?|2/[WUBRG]|[WUBRG]/[WUBRG]/P)\})+$");
     private static readonly Regex EnergyPayment = new(@"^Pay (?<energy>(?:\{E\})+)$");
@@ -53,7 +54,7 @@ public sealed partial class ManaAbilityCostsGuardTests
 
     private sealed record PrintedMode(PrintedLine Printed, bool Tap, ManaCost? Mana, int Life, int Energy,
         bool Sacrifice, ManaCost[] Outputs, bool Once, string? SpellOrAbilityScope, bool AbilitySpend, string? Rider,
-        int Damage, string? Unknown, ManaOutputSet.CouldProduce? Reads = null);
+        int Damage, string? Unknown, ManaOutputSet? Reads = null);
 
     [Fact]
     public void PrintedManaLineInventory_IsExactAndOnlyShrinks()
@@ -168,7 +169,7 @@ public sealed partial class ManaAbilityCostsGuardTests
 
         var reads = ReadSet(production);
         var outputs = reads is null ? ReadOutputs(production, names)
-            : [.. (reads.ColorsOnly ? "WUBRG" : "WUBRGC").Select(pip => ManaCost.Parse($"{{{pip}}}"))];
+            : [.. (reads is ManaOutputSet.CouldProduce { ColorsOnly: false } ? "WUBRGC" : "WUBRG").Select(pip => ManaCost.Parse($"{{{pip}}}"))];
         string? scope = null, rider = null;
         bool abilitySpend = false;
         if (SpendClause.Match(tail) is { Success: true } spend)
@@ -202,15 +203,17 @@ public sealed partial class ManaAbilityCostsGuardTests
             reads);
     }
 
-    // CR 106.7 — the sets the engine reads from the game, by the words that print them, read here on their own.
-    private static ManaOutputSet.CouldProduce? ReadSet(string production) => ReadSetWords.Match(production) is { Success: true } m
-        ? new(m.Groups["lands"].Value switch
-        {
-            "land an opponent controls" => ReflectedLands.OpponentControls,
-            "land you control" => ReflectedLands.YouControl,
-            _ => ReflectedLands.BasicYouControl,
-        }, m.Groups["kind"].Value == "color")
-        : null;
+    // CR 106.7, 903.4 — the sets the engine reads from the game, by the words that print them, read here on their own.
+    private static ManaOutputSet? ReadSet(string production) =>
+        ReadIdentityWords.IsMatch(production) ? new ManaOutputSet.CommanderIdentity()
+        : ReadSetWords.Match(production) is { Success: true } m
+            ? new ManaOutputSet.CouldProduce(m.Groups["lands"].Value switch
+            {
+                "land an opponent controls" => ReflectedLands.OpponentControls,
+                "land you control" => ReflectedLands.YouControl,
+                _ => ReflectedLands.BasicYouControl,
+            }, m.Groups["kind"].Value == "color")
+            : null;
 
     // Parse the printed choices independently of the runtime binder. Quantities and
     // terms not recognized here require a semantic fixture before leaving the inventory.
@@ -320,7 +323,7 @@ public sealed partial class ManaAbilityCostsGuardTests
     {
         // A read set is bound only by an ability that reads that very set; any other line only by one whose
         // condition reads nothing of the game.
-        if (mode.Reads is { } reads ? (bound as ManaAbility)?.Reflects != reads
+        if (mode.Reads is { } reads ? (bound as ManaAbility)?.Reads != reads
                 : bound is ManaAbility { ConditionRead.From: not ManaReadFrom.FixedChoice }) return false;
         if (bound is ManaAbility { HasOpaqueCondition: true }) return false;
         var cost = bound.ExtraCost;
