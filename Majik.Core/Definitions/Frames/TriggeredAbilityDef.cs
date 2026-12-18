@@ -69,6 +69,15 @@ public abstract record TriggerDef : IDefinitionData
         internal override ITriggerCondition Bind(ICard source, Player builtFor) => ThisLeavesTheBattlefield.Dies;
     }
 
+    /// <summary>"When this [permanent] leaves the battlefield" (CR 603.6c, 603.10a): to any zone. It looks back at the
+    /// permanent as it left, and names it by object identity (CR 400.7).</summary>
+    public sealed record LeavesSelf(string? PrintedReference = null) : TriggerDef
+    {
+        internal override string Words => "leaves the battlefield";
+
+        internal override ITriggerCondition Bind(ICard source, Player builtFor) => ThisLeavesTheBattlefield.Leaves;
+    }
+
     /// <summary>"Whenever this creature attacks" (CR 508.3a): declared as an attacker, not one put
     /// onto the battlefield attacking.</summary>
     public sealed record AttacksSelf(string? PrintedReference = null) : TriggerDef

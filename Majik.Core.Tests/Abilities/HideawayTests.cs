@@ -56,6 +56,21 @@ public sealed class HideawayTests
         game.Alice.Zones.Library.GetCards().Skip(2).Should().OnlyContain(card => card.Zone == ZoneType.Library);
     }
 
+    [Fact]
+    public async Task AnAnswerOutsideTheCardsLookedAtExilesTheFirstOfThemAndNothingElse()
+    {
+        using var game = new TestGame(alice: Library(SixLands));
+        var top = LibraryOf(game.Alice).Take(4).ToList();
+        var notLookedAt = LibraryOf(game.Alice)[5];
+        game.Script(game.Alice).QueueFromRevealed((_, _) => notLookedAt);
+
+        game.Enter(game.Alice, Bridge);
+        await game.ResolveAsync();
+
+        Exiled(game.Alice).Should().ContainSingle().Which.Should().BeSameAs(top[0]);
+        notLookedAt.Zone.Should().Be(ZoneType.Library, "a card that was not looked at is never exiled");
+    }
+
     [Theory]
     [InlineData(2, 1)]
     [InlineData(1, 0)]
