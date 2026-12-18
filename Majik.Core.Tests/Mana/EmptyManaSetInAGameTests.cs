@@ -153,10 +153,12 @@ public sealed class EmptyManaSetInAGameTests : IDisposable
 
     // ── 23: nothing taps a source for nothing ───────────────────────────
 
-    [Fact]
-    public async Task AutoPay_TapsTheOtherSource()
+    [Theory]
+    [InlineData("Exotic Orchard")]
+    [InlineData("Command Tower")]
+    public async Task AutoPay_TapsTheOtherSource(string name)
     {
-        var orchard = (Permanent)_game.Place(Alice, "Exotic Orchard");
+        var orchard = (Permanent)_game.Place(Alice, name);
         var mountain = (Permanent)_game.Place(Alice, "Mountain");
         var spell = _game.Place(Alice, new Artifact("Test artifact", "{1}"), ZoneType.Hand);
         _game.SetTurn(Alice);
@@ -171,11 +173,13 @@ public sealed class EmptyManaSetInAGameTests : IDisposable
         orchard.IsTapped.Should().BeFalse();
     }
 
-    [Fact]
-    public void NoPaymentCounts_AnEmptySetSource()
+    [Theory]
+    [InlineData("Exotic Orchard", "Fellwar Stone")]
+    [InlineData("Command Tower", "Arcane Signet")]
+    public void NoPaymentCounts_AnEmptySetSource(string land, string artifact)
     {
-        var orchard = (Permanent)_game.Place(Alice, "Exotic Orchard");
-        _game.Place(Alice, "Fellwar Stone");
+        var orchard = (Permanent)_game.Place(Alice, land);
+        _game.Place(Alice, artifact);
         _game.SetTurn(Alice);
         using var scope = _game.Game.EnterScope();
         var cost = TotalCost.OfMana(ManaCost.Parse("{1}"), ManaSpendContext.ForAbilityCost(null));
@@ -193,6 +197,7 @@ public sealed class EmptyManaSetInAGameTests : IDisposable
     // The bot counts what each source can make before it casts: an empty set is no second mana.
     [Theory]
     [InlineData("Exotic Orchard", false)]
+    [InlineData("Command Tower", false)]
     [InlineData("Forest", true)]
     public async Task ABot_DoesNotCountOnIt(string secondLand, bool casts)
     {

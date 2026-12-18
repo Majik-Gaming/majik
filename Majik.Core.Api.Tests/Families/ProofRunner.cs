@@ -45,7 +45,7 @@ public abstract class ProofRunner
         {
             var play = proof.PlayWithoutLine ?? throw new InvalidOperationException($"{FamilyId} has no line removal.");
             var node = (TNode)reading;
-            using var scene = new Scene();
+            using var scene = proof.NewScene();
             proof.Arrange(node, scene);
             var before = scene.Snapshot();
             return await FamilyAudit.AssertionFails(async () =>
@@ -58,7 +58,7 @@ public abstract class ProofRunner
         public override async Task Baseline(object reading)
         {
             var node = (TNode)reading;
-            using var scene = new Scene();
+            using var scene = proof.NewScene();
             proof.Arrange(node, scene);
             var before = scene.Snapshot();
             await proof.Play(node, scene);
@@ -67,7 +67,7 @@ public abstract class ProofRunner
 
         public override async Task<bool> Kills(object reading, object mutant)
         {
-            using var scene = new Scene();
+            using var scene = proof.NewScene();
             var node = (TNode)reading;
             proof.Arrange(node, scene);
             var before = scene.Snapshot();
