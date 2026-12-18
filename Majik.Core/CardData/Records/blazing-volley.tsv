@@ -1,0 +1,4 @@
+card	line	proved by	text
+Blazing Volley	hash	037e04e31a85e4ff	
+Blazing Volley	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{R} Sorcery
+Blazing Volley	1	family:group-damage(fixed;1;each creature your opponents control)	Blazing Volley deals 1 damage to each creature your opponents control.

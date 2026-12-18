@@ -1,0 +1,4 @@
+card	line	proved by	text
+Magmaquake	hash	64765e1e877304b0	
+Magmaquake	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{X}{R}{R} Instant
+Magmaquake	1	family:group-damage(announced-x;each creature without flying and each planeswalker)	Magmaquake deals X damage to each creature without flying and each planeswalker.

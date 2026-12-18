@@ -1,0 +1,4 @@
+card	line	proved by	text
+Seismic Shudder	hash	e126c5626b762630	
+Seismic Shudder	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Instant
+Seismic Shudder	1	family:group-damage(fixed;1;each creature without flying)	Seismic Shudder deals 1 damage to each creature without flying.

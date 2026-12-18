@@ -22,7 +22,7 @@ namespace Majik.Core.CardData.Factories;
 ///
 /// 1. <b>Sweep</b>: deal 3 damage to every creature on every supplied
 ///    player's battlefield (CR 109.5) — same shape as
-///    <see cref="PyroclasmFactory.BuildResolveEffect"/>. Damaged creatures
+///    Pyroclasm. Damaged creatures
 ///    are tracked in a "damaged this way" set so the rider only catches
 ///    creatures the sweep itself hit (CR 700.3 — "dealt damage this way"
 ///    refers back to the specific damage event of the same spell's

@@ -3879,9 +3879,6 @@ new ContinuousEffectsService	CardData/Factories/SvyelunOfSeaAndSkyFactoryTests.c
 new EventBus	CardData/Factories/SvyelunOfSeaAndSkyFactoryTests.cs	1
 new Player	CardData/Factories/SvyelunOfSeaAndSkyFactoryTests.cs	2
 new Player	CardData/Factories/SwampFactoryTests.cs	1
-CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/Factories/SwelteringSunsFactoryTests.cs	3
-new EventBus	CardData/Factories/SwelteringSunsFactoryTests.cs	1
-new Player	CardData/Factories/SwelteringSunsFactoryTests.cs	2
 Card.Zone.set	CardData/Factories/SwordOfTheMeekFactoryTests.cs	7
 CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/Factories/SwordOfTheMeekFactoryTests.cs	3
 new ContinuousEffectsService	CardData/Factories/SwordOfTheMeekFactoryTests.cs	3
@@ -5560,8 +5557,6 @@ new Player	CardData/PuresteelPaladinTests.cs	2
 new Player	CardData/PyreticRitualTests.cs	1
 CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/PyriteSpellbombTests.cs	8
 new Player	CardData/PyriteSpellbombTests.cs	2
-CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/PyroclasmTests.cs	3
-new Player	CardData/PyroclasmTests.cs	2
 CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/PyromancerAscensionTests.cs	9
 new Player	CardData/PyromancerAscensionTests.cs	2
 new Stack	CardData/PyromancerAscensionTests.cs	1

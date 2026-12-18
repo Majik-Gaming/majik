@@ -37,6 +37,14 @@ public abstract partial record EffectDef : IDefinitionData
     /// instruction that takes none.</summary>
     internal virtual Affected.Each? Removes => null;
 
+    /// <summary>Whether a spell of this instruction, cast now, would change anything (#4318): a sweep has something in its
+    /// group, for the X that would be announced. Null for an instruction that does not say.</summary>
+    internal virtual Func<Game.SpellEmptinessProbe, bool>? WouldChangeSpell =>
+        Removes is { } group ? probe => group.PicksAny(probe.Caster, probe.X ?? 0) : null;
+
+    /// <summary>Whether the instruction reads the announced X (CR 107.3a), so the cast of its spell must announce one.</summary>
+    internal virtual bool ReadsAnnouncedX => Removes?.ManaValue?.Value == QuantityDef.AnnouncedX;
+
     /// <summary>A known effect on a target or group, as seen by the recipient's controller.</summary>
     public readonly record struct RecipientChange(Affected Who, bool Helps, bool Temporary, int? Damage = 0);
 

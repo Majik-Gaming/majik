@@ -1,0 +1,4 @@
+card	line	proved by	text
+Sandstorm	hash	cbadaddfff0c5eda	
+Sandstorm	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G} Instant
+Sandstorm	1	family:group-damage(fixed;1;each attacking creature)	Sandstorm deals 1 damage to each attacking creature.

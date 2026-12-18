@@ -2,6 +2,7 @@ using System.Text.RegularExpressions;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Combat;
+using Majik.Core.Definitions;
 using Majik.Core.Game;
 using Majik.Core.Players;
 using Majik.Core.ValueObjects;
@@ -48,10 +49,6 @@ public sealed class SweepDescription
         AlsoPlaneswalkers = planeswalkers;
         AlsoPlayers = players;
     }
-
-    /// <summary>The players a damage sweep's "and each player" / "and each
-    /// opponent" half names.</summary>
-    public enum DamagedPlayers { None, Each, Opponents }
 
     /// <summary>The description as read ("creature" for every creature).</summary>
     public string Text { get; }

@@ -1,4 +1,5 @@
 using Majik.Core.CardText;
+using Majik.Core.Game;
 
 namespace Majik.Core.Definitions;
 
@@ -26,6 +27,10 @@ public abstract partial record QuantityDef : IDefinitionData
 
     /// <summary>The number as the instruction resolves.</summary>
     internal abstract int Evaluate(EffectContext context);
+
+    /// <summary>Whether the number of the cast <paramref name="probe"/> describes would be above zero now; true for a
+    /// number that cannot be known before the spell resolves.</summary>
+    internal virtual bool AboveZero(SpellEmptinessProbe probe) => Printed is not { } printed || printed > 0;
 
     /// <summary>This as C#, for a generated definition (#6076); null when it has no spelling there.</summary>
     internal virtual string? SourceIn(DefinitionSourceWriter writer) => null;

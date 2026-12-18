@@ -1,0 +1,4 @@
+card	line	proved by	text
+Rain of Blades	hash	8b2a69fa572a2476	
+Rain of Blades	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W} Instant
+Rain of Blades	1	family:group-damage(fixed;1;each attacking creature)	Rain of Blades deals 1 damage to each attacking creature.

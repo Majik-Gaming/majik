@@ -780,7 +780,6 @@ Card.HasSubtype(CardSubtype)	CardData/Factories/DwynenGiltLeafDaenFactory.cs	1
 non-static card lambda	CardData/Factories/DwynenGiltLeafDaenFactory.cs	1
 ICard.HasSubtype(CardSubtype)	CardData/Factories/DwynensEliteFactory.cs	1
 non-static card lambda	CardData/Factories/DwynensEliteFactory.cs	2
-non-static card lambda	CardData/Factories/EarthquakeFactory.cs	2
 class test: Creature	CardData/Factories/EarthshakerKhenraFactory.cs	1
 non-static card lambda	CardData/Factories/EarthshakerKhenraFactory.cs	1
 Card.HasType(CardType)	CardData/Factories/EatenAliveFactory.cs	2
@@ -1004,8 +1003,6 @@ ICard.HasType(CardType)	CardData/Factories/FieldOfTheDeadFactory.cs	1
 non-static card lambda	CardData/Factories/FieldOfTheDeadFactory.cs	2
 ICard.HasType(CardType)	CardData/Factories/FierceEmpathFactory.cs	1
 non-static card lambda	CardData/Factories/FierceEmpathFactory.cs	1
-Card.HasSubtype(CardSubtype)	CardData/Factories/FieryCannonadeFactory.cs	1
-non-static card lambda	CardData/Factories/FieryCannonadeFactory.cs	1
 CardDef.Instant(string, string)	CardData/Factories/FieryImpulseFactory.cs	1
 ICard.HasType(CardType)	CardData/Factories/FieryImpulseFactory.cs	2
 non-static card lambda	CardData/Factories/FieryImpulseFactory.cs	2
@@ -2197,8 +2194,6 @@ CardDef.Instant(string, string)	CardData/Factories/PyreticRitualFactory.cs	1
 non-static card lambda	CardData/Factories/PyreticRitualFactory.cs	1
 non-static card lambda	CardData/Factories/PyriteSpellbombFactory.cs	2
 non-static card lambda	CardData/Factories/PyroblastFactory.cs	3
-CardDef.Sorcery(string, string)	CardData/Factories/PyroclasmFactory.cs	1
-non-static card lambda	CardData/Factories/PyroclasmFactory.cs	1
 CardDef.Instant(string, string)	CardData/Factories/PyrokinesisFactory.cs	1
 ICard.HasType(CardType)	CardData/Factories/PyromancerAscensionFactory.cs	2
 non-static card lambda	CardData/Factories/PyromancerAscensionFactory.cs	4
@@ -2854,8 +2849,6 @@ non-static card lambda	CardData/Factories/SvyelunOfSeaAndSkyFactory.cs	3
 CardDef.Instant(string, string)	CardData/Factories/SwanSongFactory.cs	1
 ICard.HasType(CardType)	CardData/Factories/SwanSongFactory.cs	3
 non-static card lambda	CardData/Factories/SwanSongFactory.cs	2
-CardDef.Sorcery(string, string)	CardData/Factories/SwelteringSunsFactory.cs	1
-non-static card lambda	CardData/Factories/SwelteringSunsFactory.cs	1
 non-static card lambda	CardData/Factories/SwordOfBodyAndMindFactory.cs	2
 class test: Land	CardData/Factories/SwordOfFeastAndFamineFactory.cs	1
 non-static card lambda	CardData/Factories/SwordOfFeastAndFamineFactory.cs	3

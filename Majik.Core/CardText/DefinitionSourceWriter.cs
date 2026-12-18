@@ -52,6 +52,8 @@ internal sealed class DefinitionSourceWriter(string cardName)
             ObjectFilter.IsAttackingNow => "ObjectFilter.Attacking",
             ObjectFilter.IsTappedNow => "ObjectFilter.Tapped",
             ObjectFilter.IsAToken => "ObjectFilter.Token",
+            ObjectFilter.Blocking => "new ObjectFilter.Blocking()",
+            ObjectFilter.IsBlockedNow => "ObjectFilter.Blocked",
             ObjectFilter.WithKeyword k => $"ObjectFilter.HasKeyword({DefinitionLiterals.Literal(k.Keyword)})",
             ObjectFilter.WithCounters { Kind: null } => "ObjectFilter.HasCounters()",
             ObjectFilter.WithCounters { Kind: { } kind } => Using("Majik.Core.Counters",

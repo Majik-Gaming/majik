@@ -1,0 +1,4 @@
+card	line	proved by	text
+Chain Reaction	hash	368110311870ccab	
+Chain Reaction	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R}{R} Sorcery
+Chain Reaction	1	family:group-damage(counted-x;each creature;creatures on the battlefield)	Chain Reaction deals X damage to each creature, where X is the number of creatures on the battlefield.
