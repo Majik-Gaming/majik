@@ -31,13 +31,17 @@ public class PromptoArgentumFactoryTests
 {
     private readonly Player _alice = new("Alice", 20);
 
+    private static Majik.Core.Mana.ManaSpent Spent(int total) => Majik.Core.Mana.ManaSpent.Of(
+        Majik.Core.Mana.ManaUnit.Of(
+            Majik.Core.ValueObjects.ManaCost.Parse("{" + total + "}"), default, Majik.Core.Mana.ManaDuration.Step));
+
     private static Majik.Core.Spells.Spell NoncreatureSpell(
         Player controller, int totalManaSpent, string name = "Spell")
     {
         var instant = new Instant(name, "2R") { Owner = controller };
         var spell = new Majik.Core.Spells.Spell(instant, controller)
         {
-            TotalManaSpentThisCast = totalManaSpent,
+            ManaSpent = Spent(totalManaSpent),
         };
         return spell;
     }
@@ -48,7 +52,7 @@ public class PromptoArgentumFactoryTests
         var creature = new Creature(name, "3GG", 4, 4) { Owner = controller };
         return new Majik.Core.Spells.Spell(creature, controller)
         {
-            TotalManaSpentThisCast = totalManaSpent,
+            ManaSpent = Spent(totalManaSpent),
         };
     }
 

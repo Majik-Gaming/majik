@@ -301,9 +301,8 @@ public class Spell : ISpell, IHoldsObjects
 
     /// <summary>
     /// CR 118 — "no mana was spent to cast this spell" sentinel. Stamped by
-    /// <see cref="Majik.Core.Game.SpellCastFlow"/> when the resolved total
-    /// cost (printed + X + alt-cost overrides + Delve / cost reductions) is
-    /// <c>ManaCost.Zero</c>. Read by triggers gated on the free-cast posture
+    /// the cast (CR 601.2i) when <see cref="ManaSpent"/> is empty: the payment
+    /// spent no mana (a free cast, or one paid with life alone). Read by triggers gated on the free-cast posture
     /// — Roiling Vortex's "Whenever a player casts a spell, if no mana was
     /// spent to cast it, …" is the prototypical consumer. Defaults to
     /// <c>false</c> so hand-built test spells without an explicit stamp are
@@ -312,29 +311,23 @@ public class Spell : ISpell, IHoldsObjects
     public bool WasFreeCast { get; set; }
 
     /// <summary>
-    /// CR 118.10 — "the amount of mana spent to cast this spell." The total
-    /// mana value of the cost actually paid for this cast: printed cost + X
-    /// (its chosen value, CR 107.3) + additional costs (Kicker pips) − cost
-    /// reductions (Delve / Convoke / Improvise / Affinity), i.e. the mana
-    /// value of the same resolved <c>totalCost</c> that drives
-    /// <see cref="WasFreeCast"/> (<see cref="WasFreeCast"/> is exactly this
-    /// being zero). Stamped by
-    /// <see cref="Majik.Core.Game.SpellCastFlow"/> alongside
-    /// <see cref="WasFreeCast"/> and mirrored onto the underlying
-    /// <see cref="Majik.Core.Cards.Card.TotalManaSpentThisCast"/>.
-    ///
-    /// <para>This is the magnitude sibling of the per-color spent-count
-    /// ledger (<see cref="Majik.Core.Cards.Card.PendingCastColorCounts"/>):
-    /// the count ledger answers "how much of color X" (Adamant /
-    /// Sunburst / hybrid Incarnations); this answers "how much in total"
-    /// — the gate the Opus / Selfie-Shot / Adamant-total ("if {N} or more
-    /// mana was spent to cast it") payoffs read off the watched spell.
-    /// Convoke / Improvise pay with tapped creatures / artifacts, NOT mana,
-    /// so those reductions correctly lower this total (CR 118.10 — only
-    /// mana counts). Defaults to <c>0</c> so hand-built test spells without
-    /// an explicit stamp report "no mana spent".</para>
+    /// CR 118.10, 601.2h - the mana spent to cast this spell: the units its
+    /// payment spent (<see cref="Majik.Core.Mana.ManaSpent"/>), stamped by the
+    /// cast (CR 601.2i) and mirrored onto the card, so the permanent the spell
+    /// becomes keeps it (CR 400.7d). The one record: the total, the colours,
+    /// and what a payoff reads about the mana are derived from it.
+    /// <see cref="Majik.Core.Mana.ManaSpent.None"/> for a hand-built spell, a
+    /// spell cast without paying, and a copy (CR 707.10: not cast).
     /// </summary>
-    public int TotalManaSpentThisCast { get; set; }
+    public Majik.Core.Mana.ManaSpent ManaSpent { get; set; } = Majik.Core.Mana.ManaSpent.None;
+
+    /// <summary>
+    /// CR 118.10 - "the amount of mana spent to cast this spell": the total of
+    /// <see cref="ManaSpent"/>. Life paid for Phyrexian mana (CR 107.4f), tapped
+    /// creatures (convoke, CR 702.51) and exiled cards (delve, CR 702.66) are no
+    /// mana, so they do not count.
+    /// </summary>
+    public int TotalManaSpentThisCast => ManaSpent.Total;
 
     /// <summary>
     /// CR 702.138b — "escaped" runtime sentinel. Stamped <c>true</c> by

@@ -63,7 +63,7 @@ internal sealed class BecomeCast : ICastStage
         var kicked = additional.OfType<KickerAdditionalCost>().Any()
             || additional.OfType<MultikickerAdditionalCost>().Any(m => m.Times > 0);
         StampSpellAndCardSentinels(
-            spell, card, caster, alternative, proposal.Total!.ManaToPay, kicked, proposal.GiftRecipient, proposal.From);
+            spell, card, caster, alternative, proposal.Spent, kicked, proposal.GiftRecipient, proposal.From);
         // CR 702.27a — buyback paid: to hand as it resolves (SpellStackExit).
         spell.ReturnToHandOnResolution = additional.OfType<BuybackAdditionalCost>().Any();
 
@@ -100,7 +100,7 @@ internal sealed class BecomeCast : ICastStage
         ICard card,
         Player caster,
         IAlternativeCost? alternativeCost,
-        ManaCost totalCost,
+        Majik.Core.Mana.ManaSpent spent,
         bool hasKickerPayment,
         Player? giftRecipient,
         ZoneType sourceZoneAtCast)
@@ -111,21 +111,15 @@ internal sealed class BecomeCast : ICastStage
             spell.PostResolutionZoneOverride = overrideZone;
         }
 
-        // CR 118 — "no mana was spent" sentinel (Roiling Vortex, Eidolon).
-        spell.WasFreeCast = totalCost.IsZero;
-
-        // CR 118.10 — total amount of mana spent to cast this spell (the mana
-        // value of the resolved totalCost). WasFreeCast is exactly this being
-        // zero. Stamp the magnitude on the spell handle AND mirror it onto the
-        // card so "if {N} or more mana was spent to cast it" payoffs (Prompto
-        // Argentum / Blazing Bomb / the Opus family) can read it off either
-        // the watched SpellCastEvent's spell or a battlefield-resident card.
-        var totalManaSpent = totalCost.TotalValue;
-        spell.TotalManaSpentThisCast = totalManaSpent;
-        if (card is Card concreteForTotalSpent)
-        {
-            concreteForTotalSpent.SetTotalManaSpentThisCast(totalManaSpent);
-        }
+        // CR 118.10, 601.2h - the mana the payment spent, on the spell and
+        // mirrored onto the card so the permanent the spell becomes keeps it
+        // (CR 400.7d). "No mana was spent" (Roiling Vortex, Eidolon) is this
+        // being empty; "{N} or more mana was spent" (Prompto Argentum, the Opus
+        // cards) reads its total. Life paid for Phyrexian mana, convoke and
+        // delve are no mana (CR 107.4f, 702.51, 702.66).
+        spell.ManaSpent = spent;
+        spell.WasFreeCast = spent.IsEmpty;
+        if (card is Card concreteForSpent) concreteForSpent.SetManaSpent(spent);
 
         // CR 702.34a / 702.133a — flashback (and jump-start, which casts with a
         // FlashbackAlternativeCost) exiles the card on any exit from the stack.
