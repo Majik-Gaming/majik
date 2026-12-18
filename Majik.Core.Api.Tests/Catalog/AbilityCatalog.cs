@@ -100,10 +100,7 @@ public static class AbilityCatalog
     /// <summary>One node reading (section 9.1, L3). <c>Completes</c> is the number of cards wholly covered by nodes on
     /// <see cref="CompletesAt"/> or more cards that hold this reading: what proving the reading is worth to them.</summary>
     public sealed record NodeRow(string Id, string Kind, string Reading, string Family, string Source, int Cards,
-        int RecordCards, int Completes, string Examples, string Status)
-    {
-        internal IReadOnlySet<string>? ReadingFamilies { get; init; }
-    }
+        int RecordCards, int Completes, string Examples, string Status);
 
     public sealed record Result(IReadOnlyList<Row> Rows, IReadOnlyList<FamilyRow> Families,
         IReadOnlyList<(string Metric, int Done, int Total)> Summary, IReadOnlyList<NodeRow> Nodes, IReadOnlyList<Unit> Next,
@@ -572,10 +569,7 @@ public static class AbilityCatalog
                 ? who.ReadingFamilies.All(f => standings[f].Proved) ? FamilyProved : ReaderExists
                 : who.RecordCards.Count > 0 ? Implemented : NotStarted;
             list.Add(new NodeRow(id, kind, reading, family, CrudeSplit, who.Cards.Count, who.RecordCards.Count,
-                completes.GetValueOrDefault((kind, reading)), examples, status)
-            {
-                ReadingFamilies = who.ReadingFamilies.Count > 0 ? who.ReadingFamilies : null,
-            });
+                completes.GetValueOrDefault((kind, reading)), examples, status));
         }
         list.Sort((a, b) => string.CompareOrdinal(a.Id, b.Id));
         return list;
