@@ -12,7 +12,7 @@ public static partial class SurrakarMarauder
 
     public static CardDefinition Definition { get; } = CardDefinition.Creature(CardName, "{1}{B}", 2, 1)
         .WithSubtypes(CardSubtype.Surrakar)
-        .WithAbility(new TriggeredAbilityDef(new TriggerDef.LandEntersUnderYourControl(),
+        .WithAbility(new TriggeredAbilityDef(TriggerDef.ObjectEnters.Landfall,
             new EffectDef.GrantKeywords(new Affected.ThisObject("this creature"), Seq.Of(new AbilityDef.Keyword("Intimidate")), DurationDef.UntilEndOfTurn))
         { Word = "Landfall" });
 }

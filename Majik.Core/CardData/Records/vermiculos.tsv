@@ -1,0 +1,4 @@
+card	line	proved by	text
+Vermiculos	hash	988232e21b0f7a2a	
+Vermiculos	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{B} Creature — Horror 1/1
+Vermiculos	1	family:triggered(object-enters-any;Whenever an artifact enters^ ~ gets +4/+4 until end of turn.)	Whenever an artifact enters, this creature gets +4/+4 until end of turn.

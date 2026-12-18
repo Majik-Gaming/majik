@@ -220,7 +220,9 @@ public sealed class GeneratedSourceReviewGuardTests(ITestOutputHelper output)
             $"The refusal scan covers {rows.Length:N0} of {pool.Count:N0} cards; it should read only those that await a definition.");
         // The scan averages about 40 KB per card since the triggered frame (#6365).
         const long averageBudget = 64L * 1024;
-        const long singleCardBudget = 256L * 1024;
+        // A card with several triggers read whole costs about 80 KB for each line the generator then tries to write: Olag and
+        // Miau, New Friends (two enters triggers, #6546) re-reads at about 260 KB here and 286 KB on the CI runner.
+        const long singleCardBudget = 384L * 1024;
         // A first read can also initialize shared readers. The largest first read was about 8 MiB.
         const long firstReadBudget = 16L * 1024 * 1024;
         _ = DefinitionGenerator.Generate(rows[0]); // Initialize the generator's indexes outside the scan budget.

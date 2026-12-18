@@ -1,0 +1,4 @@
+card	line	proved by	text
+Salivating Gremlins	hash	24bee566165f6d3a	
+Salivating Gremlins	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Creature — Gremlin 2/3
+Salivating Gremlins	1	family:triggered(object-enters-yours;Whenever an artifact you control enters^ ~ gets +2/+0 and gains trample until end of turn.)	Whenever an artifact you control enters, this creature gets +2/+0 and gains trample until end of turn.

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Tajuru Beastmaster	hash	8e0ddeff80443f08	
+Tajuru Beastmaster	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{G} Creature — Elf Warrior Ally 5/5
+Tajuru Beastmaster	1	family:triggered(object-enters-or-self;Rally — Whenever ~ or another Ally you control enters^ creatures you control get +1/+1 until end of turn.)	Rally — Whenever this creature or another Ally you control enters, creatures you control get +1/+1 until end of turn.

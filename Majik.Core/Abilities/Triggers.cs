@@ -225,11 +225,12 @@ public static class Triggers
     public static ITriggerCondition OnAnotherCreatureYouControlEnters(
         Player controller, ICard self)
     {
+        // CR 603.3a: "you" is the ability's controller as it triggers, which is a stolen source's new controller.
         return Triggers.AfterZoneChange(
-            (e, _) => e.ToZone == ZoneType.Battlefield
+            (e, ability) => e.ToZone == ZoneType.Battlefield
                    && CurrentTypes.HasType(e.Card, CardType.Creature)
                    && !ReferenceEquals(e.Card, self)
-                   && ReferenceEquals(e.Card.Controller, controller));
+                   && ReferenceEquals(e.Card.Controller, You(ability, controller)));
     }
 
     /// <summary>
@@ -302,11 +303,11 @@ public static class Triggers
             throw new ArgumentNullException(nameof(controller));
         }
 
-        return new EventTriggerCondition<PermanentTappedEvent>((e, _) =>
-            ReferenceEquals(e.CausedBy, controller)
+        return new EventTriggerCondition<PermanentTappedEvent>((e, ability) =>
+            You(ability, controller) is var you && ReferenceEquals(e.CausedBy, you)
             && CurrentTypes.HasType(e.Permanent, CardType.Creature)
             && e.Permanent.Controller != null
-            && !ReferenceEquals(e.Permanent.Controller, controller));
+            && !ReferenceEquals(e.Permanent.Controller, you));
     }
 
     /// <summary>
@@ -440,19 +441,6 @@ public static class Triggers
             && ReferenceEquals(e.Card.Controller, You(ability, builtFor)));
     }
 
-    /// <summary><see cref="OnLandEntersUnderControl"/>, with the land that entered stamped on the firing as its
-    /// "it" (CR 603.2, 400.7): the object that arrived, so one that has left since is not affected.</summary>
-    internal static ITriggerCondition OnLandEntersUnderControlNamingIt(Player builtFor)
-    {
-        var condition = OnLandEntersUnderControl(builtFor);
-        return Triggers.AfterZoneChange((e, ability) =>
-        {
-            if (!condition.Matches(e, ability)) return false;
-            if (ability is TriggeredAbility firing && e.ArrivedCard is Card arrived) firing.SetTriggeringObject(arrived);
-            return true;
-        });
-    }
-
     /// <summary>
     /// CR 603.3 / CR 603.6e — "Whenever an artifact you control enters, …"
     /// The modern reminder-free wording "enters" means a permanent entering
@@ -463,10 +451,10 @@ public static class Triggers
     /// </summary>
     public static ITriggerCondition OnArtifactYouControlEnters(Player controller)
     {
-        return Triggers.AfterZoneChange((e, _) =>
+        return Triggers.AfterZoneChange((e, ability) =>
             e.ToZone == ZoneType.Battlefield
             && CurrentTypes.HasType(e.Card, CardType.Artifact)
-            && ReferenceEquals(e.Card.Controller, controller));
+            && ReferenceEquals(e.Card.Controller, You(ability, controller)));
     }
 
     /// <summary>CR 500 — "At the beginning of your upkeep / end step / draw
@@ -563,8 +551,8 @@ public static class Triggers
     public static ITriggerCondition OnSurveil(Player player)
     {
         if (player == null) throw new ArgumentNullException(nameof(player));
-        return new EventTriggerCondition<SurveilEvent>((e, _) =>
-            ReferenceEquals(e.Player, player));
+        return new EventTriggerCondition<SurveilEvent>((e, ability) =>
+            ReferenceEquals(e.Player, You(ability, player)));
     }
 
     /// <summary>
@@ -642,8 +630,8 @@ public static class Triggers
     public static ITriggerCondition OnLifePaid(Player player)
     {
         if (player == null) throw new ArgumentNullException(nameof(player));
-        return new EventTriggerCondition<LifePaidEvent>((e, _) =>
-            ReferenceEquals(e.Player, player));
+        return new EventTriggerCondition<LifePaidEvent>((e, ability) =>
+            ReferenceEquals(e.Player, You(ability, player)));
     }
 
     /// <summary>
@@ -694,8 +682,8 @@ public static class Triggers
         Player controller, CardType? ofType = null)
     {
         if (controller == null) throw new ArgumentNullException(nameof(controller));
-        return OnSacrifice((e, _) =>
-            !ReferenceEquals(e.SacrificingPlayer, controller)
+        return OnSacrifice((e, ability) =>
+            !ReferenceEquals(e.SacrificingPlayer, You(ability, controller))
             && (ofType is null || CurrentTypes.HasType(e.SacrificedCard, ofType.Value)));
     }
 
@@ -745,8 +733,8 @@ public static class Triggers
     {
         if (controller == null) throw new ArgumentNullException(nameof(controller));
         if (type == null) throw new ArgumentNullException(nameof(type));
-        return new EventTriggerCondition<CounterAddedEvent>((e, _) =>
-            ReferenceEquals(e.Controller, controller)
+        return new EventTriggerCondition<CounterAddedEvent>((e, ability) =>
+            ReferenceEquals(e.Controller, You(ability, controller))
             && e.CounterType == type);
     }
 }

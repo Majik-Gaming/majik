@@ -12,7 +12,7 @@ public static partial class GeyserGlider
 
     public static CardDefinition Definition { get; } = CardDefinition.Creature(CardName, "{3}{R}{R}", 4, 4)
         .WithSubtypes(CardSubtype.Elemental, CardSubtype.Beast)
-        .WithAbility(new TriggeredAbilityDef(new TriggerDef.LandEntersUnderYourControl(),
+        .WithAbility(new TriggeredAbilityDef(TriggerDef.ObjectEnters.Landfall,
             new EffectDef.GrantKeywords(new Affected.ThisObject("this creature"), Seq.Of(new AbilityDef.Keyword("Flying")), DurationDef.UntilEndOfTurn))
         { Word = "Landfall" });
 }

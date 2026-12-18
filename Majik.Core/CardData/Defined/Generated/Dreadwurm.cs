@@ -12,7 +12,7 @@ public static partial class Dreadwurm
 
     public static CardDefinition Definition { get; } = CardDefinition.Creature(CardName, "{4}{B}", 5, 4)
         .WithSubtypes(CardSubtype.Wurm, CardSubtype.Horror)
-        .WithAbility(new TriggeredAbilityDef(new TriggerDef.LandEntersUnderYourControl(),
+        .WithAbility(new TriggeredAbilityDef(TriggerDef.ObjectEnters.Landfall,
             new EffectDef.GrantKeywords(new Affected.ThisObject("this creature"), Seq.Of(new AbilityDef.Keyword("Indestructible")), DurationDef.UntilEndOfTurn))
         { Word = "Landfall" });
 }

@@ -25,11 +25,22 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
     internal const string EntersOrDies = "enters-or-dies";
     internal const string EntersOrAttacks = "enters-or-attacks";
     internal const string LandEnters = "land-enters";
+    internal const string ObjectEntersYours = "object-enters-yours";
+    internal const string ObjectEntersAny = "object-enters-any";
+    internal const string ObjectEntersOpponents = "object-enters-opponents";
+    internal const string ObjectEntersOrSelf = "object-enters-or-self";
+    internal const string ObjectEntersBatch = "object-enters-batch";
     internal const string CombatDamage = "combat-damage";
     internal const string CreaturesHit = "your-creatures-hit";
     internal const string Step = "your-step";
 
-    private static readonly string[] Proved = [Enters, Dies, Attacks, EntersOrAttacks, LandEnters, Step, CombatDamage];
+    private static readonly string[] Proved =
+    [
+        Enters, Dies, Attacks, EntersOrAttacks, LandEnters, ObjectEntersYours, ObjectEntersAny, ObjectEntersOrSelf, Step, CombatDamage,
+    ];
+
+    // The partitions of ObjectEnters that no line of the pool reads yet (an effect after its comma that is a node): they have a
+    // partition, and no games until a line needs them, so no line of them is claimed (#6546).
 
     // The recurring player-hit proof covers fixed +1/+1 counters on the bearer (CR 510.2, 603.2c, 122.1a).
     // A new combination read by either of these nodes needs its own games before it can be claimed.
@@ -172,7 +183,12 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
         TriggerDef.AttacksSelf => Attacks,
         TriggerDef.EntersOrDiesSelf => EntersOrDies,
         TriggerDef.EntersOrAttacksSelf => EntersOrAttacks,
-        TriggerDef.LandEntersUnderYourControl => LandEnters,
+        TriggerDef.ObjectEnters { IsLandfall: true } => LandEnters,
+        TriggerDef.ObjectEnters { OneOrMore: true } => ObjectEntersBatch,
+        TriggerDef.ObjectEnters { OrSelf: true } => ObjectEntersOrSelf,
+        TriggerDef.ObjectEnters { Whose: TriggerPlayer.You } => ObjectEntersYours,
+        TriggerDef.ObjectEnters { Whose: TriggerPlayer.AnOpponent } => ObjectEntersOpponents,
+        TriggerDef.ObjectEnters => ObjectEntersAny,
         TriggerDef.CombatDamageSelf => CombatDamage,
         TriggerDef.YourCreaturesHitAPlayer => CreaturesHit,
         TriggerDef.YourStep => Step,

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Boltwing Marauder	hash	c689424342685f6d	
+Boltwing Marauder	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B}{R} Creature — Dragon 5/4
+Boltwing Marauder	1	family:combat-keyword(flying)	Flying
+Boltwing Marauder	2	family:triggered(object-enters-yours;Whenever another creature you control enters^ target creature gets +2/+0 until end of turn.)	Whenever another creature you control enters, target creature gets +2/+0 until end of turn.

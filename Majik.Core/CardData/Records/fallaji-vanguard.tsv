@@ -1,0 +1,5 @@
+card	line	proved by	text
+Fallaji Vanguard	hash	1aa4a9662eeca5e4	
+Fallaji Vanguard	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R}{W} Creature — Human Soldier 2/3
+Fallaji Vanguard	1	family:combat-keyword(first strike)	First strike
+Fallaji Vanguard	2	family:triggered(object-enters-or-self;Whenever ~ or another creature you control enters^ target creature gets +2/+0 until end of turn.)	Whenever this creature or another creature you control enters, target creature gets +2/+0 until end of turn.

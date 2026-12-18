@@ -1,0 +1,5 @@
+card	line	proved by	text
+East Wind Avatar	hash	aca101ba3db66118	
+East Wind Avatar	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Creature — Bird Spirit Avatar 2/4
+East Wind Avatar	1	family:combat-keyword(flying;vigilance)	Flying, vigilance
+East Wind Avatar	2	family:triggered(object-enters-yours;Alliance — Whenever another creature you control enters^ ~ gets +1/+0 until end of turn.)	Alliance — Whenever another creature you control enters, this creature gets +1/+0 until end of turn.

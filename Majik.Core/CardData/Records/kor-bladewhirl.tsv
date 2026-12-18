@@ -1,0 +1,4 @@
+card	line	proved by	text
+Kor Bladewhirl	hash	be5d99c8fcb8e840	
+Kor Bladewhirl	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Creature — Kor Soldier Ally 2/2
+Kor Bladewhirl	1	family:triggered(object-enters-or-self;Rally — Whenever ~ or another Ally you control enters^ creatures you control gain first strike until end of turn.)	Rally — Whenever this creature or another Ally you control enters, creatures you control gain first strike until end of turn.

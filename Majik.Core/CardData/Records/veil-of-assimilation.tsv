@@ -1,0 +1,4 @@
+card	line	proved by	text
+Veil of Assimilation	hash	c22b3d02dc7a1d95	
+Veil of Assimilation	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Artifact
+Veil of Assimilation	1	family:triggered(object-enters-or-self;Whenever ~ or another artifact you control enters^ target creature you control gets +1/+1 and gains vigilance until end of turn.)	Whenever this artifact or another artifact you control enters, target creature you control gets +1/+1 and gains vigilance until end of turn.

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Territorial Boar	hash	77377c925462ea52	
+Territorial Boar	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Creature — Boar 2/2
+Territorial Boar	1	family:triggered(object-enters-yours;Whenever a creature you control with power 4 or greater enters^ ~ gets +1/+1 and gains vigilance until end of turn.)	Whenever a creature you control with power 4 or greater enters, this creature gets +1/+1 and gains vigilance until end of turn.
