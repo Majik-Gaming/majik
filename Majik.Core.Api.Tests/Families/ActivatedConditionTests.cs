@@ -505,6 +505,61 @@ public sealed class ActivatedConditionPoolGuardTests(Xunit.Abstractions.ITestOut
         foreach (var family in families) Assert.Null(family.Read(with, conditioned));
     }
 
+    /// <summary>The two-part lines have their own reader in the combat-restriction family, not the frame's (#6545).</summary>
+    [Theory]
+    [InlineData("{1}{U}: Target creature gets +1/+0 until end of turn and can't be blocked this turn.")]
+    [InlineData("{1}{U}, {T}: Put a +1/+1 counter on target creature. That creature can't be blocked this turn.")]
+    public void ATwoPartRestrictionLineWithAConditionIsRefused(string plain)
+    {
+        CardEntity Printing(string text) => new() { Name = "Probe", TypeLine = "Creature — Elf", OracleText = text, Power = "1", Toughness = "1" };
+        var conditioned = plain + " Activate only if you control a creature with power 4 or greater.";
+        Assert.NotNull(CombatRestrictionThisTurnFamily.ReadFrame(Printing(plain), plain));
+        Assert.Null(CombatRestrictionThisTurnFamily.ReadFrame(Printing(conditioned), conditioned));
+    }
+
+    /// <summary>The class guard: whatever frame a family defines for a line of the pool, the same frame with a condition is written
+    /// and printed by no family that would leave the condition out (a card without its "Activate only if" is a wrong card).</summary>
+    [Fact]
+    public void NoFamilyWritesOrPrintsAConditionedFrameWithoutItsCondition()
+    {
+        var families = NodeFamilyRegistry.Discover(typeof(WholeLineFamily).Assembly).OfType<WholeLineFamily>().ToList();
+        var writers = NodeFamilyRegistry.Discover(typeof(WholeLineFamily).Assembly).OfType<IAbilitySourceWriter>().ToList();
+        var condition = new ConditionDef.YouAreTheMonarch();
+        var seen = new HashSet<ActivatedAbilityDef>();
+        var dropped = new List<string>();
+        foreach (var card in Majik.Core.Api.Tests.Catalog.AbilityCatalog.Pool())
+        {
+            foreach (var line in PrintedLines.Of(card))
+            {
+                if (line.Number == 0 || !line.Text.Contains(": ", StringComparison.Ordinal)) continue;
+                foreach (var family in families)
+                {
+                    if (family.Read(card, line.Text) is not { } reading || family.Define(reading) is not { } abilities) continue;
+                    foreach (var frame in abilities.OfType<ActivatedAbilityDef>())
+                    {
+                        if (frame.Timing.If is not null || !seen.Add(frame)) continue;
+                        var conditioned = new ActivatedAbilityDef(frame.Costs, frame.Targets, frame.Effect,
+                            TimingDef.Of(frame.Timing.Window, frame.Timing.Limit, condition), frame.FlavorWord)
+                        { Boast = frame.Boast, MaxSpeed = frame.MaxSpeed, ActivatedFrom = frame.ActivatedFrom };
+                        foreach (var writer in writers)
+                        {
+                            if (writer.TryWriteAbility(conditioned, card.Name) is { } call
+                                && !call.ToString().Contains(nameof(ConditionDef.YouAreTheMonarch), StringComparison.Ordinal))
+                                dropped.Add($"{writer.GetType().Name} writes {card.Name}: {line.Text}");
+                            if (writer.TryPrintAbility(conditioned) is { } printed
+                                && !printed.Contains("if you're the monarch", StringComparison.Ordinal))
+                                dropped.Add($"{writer.GetType().Name} prints {card.Name}: {line.Text}");
+                        }
+                    }
+                }
+            }
+        }
+
+        output.WriteLine($"Distinct activated frames tried: {seen.Count}.");
+        Assert.True(seen.Count > 100);
+        Assert.Empty(dropped);
+    }
+
     [Fact]
     public void TheFrameReadsTheConditionOfEveryLineItClaimsAndPrintsItBack()
     {
