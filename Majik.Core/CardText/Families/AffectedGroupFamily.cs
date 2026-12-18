@@ -560,14 +560,14 @@ public sealed class AffectedGroupFamily : INodeFamily<Affected.Each>
     /// <summary>The noun an event names (<see cref="PermanentPhrase"/>): one noun with the word before it and the qualifier after
     /// it, with no controller and no "another". Nontoken and the other "non" words are read here; a status that changes is not.
     /// Null unless every word is read.</summary>
-    internal static ObjectFilter? ReadEventNoun(string[] words, bool plural, Phrase phrase, IGrammar grammar)
+    internal static ObjectFilter? ReadEventNoun(string[] words, bool plural, Phrase phrase)
     {
         var i = 0;
         var each = !plural;
         if (Member(words, ref i, each, sweep: true) is not { } member) return null;
         var filter = member.Filter;
         if (i == words.Length) return filter;
-        return Qualifier(string.Join(' ', words[i..]), member, each, phrase, grammar, declaration: false) is { } qualifier
+        return Qualifier(string.Join(' ', words[i..]), member, each, phrase, Grammar.Engine.Start(), declaration: false) is { } qualifier
             ? filter & qualifier : null;
     }
 

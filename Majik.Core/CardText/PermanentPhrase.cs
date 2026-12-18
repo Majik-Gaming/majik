@@ -49,7 +49,7 @@ internal readonly record struct PermanentPhrase(ObjectFilter What, TriggerPlayer
         }
 
         var phrase = new Phrase(words, card);
-        var filter = noun.Count == 0 ? null : AffectedGroupFamily.ReadEventNoun([.. noun], plural, phrase, Grammar.Engine.Start());
+        var filter = noun.Count == 0 ? null : AffectedGroupFamily.ReadEventNoun([.. noun], plural, phrase);
         if (filter is null || !IsFixedAtEntry(filter)) return null;
         var read = new PermanentPhrase(filter, whose, another);
         return Print(read, plural) == words ? read : null;
