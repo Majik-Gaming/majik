@@ -553,7 +553,7 @@ public partial class Card : ICard
 
     /// <summary>CR 406.3, 702.75a — <paramref name="viewer"/> may look at this card from now on, for as long as it
     /// stays face down in exile. A no-op for a card that is not.</summary>
-    internal void AddFaceDownLooker(Player viewer)
+    internal void GrantFaceDownLook(Player viewer)
     {
         if (!IsExiledFaceDown || System.Array.IndexOf(Lookers, viewer) >= 0) return;
         ExileWrite.FaceDownLookers = [.. Lookers, viewer];

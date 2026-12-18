@@ -51,7 +51,7 @@ internal sealed class ExileLinks
     {
         if (!_bySource.TryGetValue(source, out var links)) return;
         foreach (var link in links)
-            if (link.LooksFollowControl && IsStillThere(link)) ((Card)link.Card).AddFaceDownLooker(controller);
+            if (link.LooksFollowControl && IsStillThere(link)) ((Card)link.Card).GrantFaceDownLook(controller);
     }
 
     /// <summary>The cards exiled with <paramref name="source"/> that are still
