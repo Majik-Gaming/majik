@@ -143,6 +143,22 @@ public sealed class TotalPowerConditionTests(Xunit.Abstractions.ITestOutputHelpe
     }
 
     [Fact]
+    public void ACreatureThatIsNoLongerOneAddsNoPower_CR208_3()
+    {
+        using var scene = new Scene();
+        var game = scene.Game;
+        var ability = Install((Permanent)game.Place(game.Alice, "Grizzly Bears"), game.Alice, Line(Eight));
+        var giant = (Permanent)game.Place(game.Alice, "Hill Giant");
+        game.Place(game.Alice, "Hill Giant");
+        game.AddMana(game.Alice, "1");
+        // 2 + 3 + 3 is 8.
+        Assert.True(Offered(game, game.Alice, ability));
+        game.Services.Effects.Register(TypeEffects.NotACreature(giant));
+        Assert.False(giant.IsEffectivelyCreature());
+        Assert.False(Offered(game, game.Alice, ability));
+    }
+
+    [Fact]
     public async Task AVehicleHasNoPowerToAddUntilItIsACreature_CR208_3()
     {
         using var scene = new Scene();
