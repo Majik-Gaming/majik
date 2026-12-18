@@ -31,13 +31,16 @@ public sealed class FamilyProofGuardTests(ITestOutputHelper output)
     }
 
     // The node proofs refuse near misses by answering a target prompt with an object it does not allow (CR 115.1, 601.2c).
+    // The combat keyword proof's mutants ask for an attack or a block the mutated keyword no longer allows (CR 508.1a, 509.1b).
     [Fact]
-    [ExpectsRefusedAnswer(typeof(Majik.Core.Decisions.ChooseTargets))]
+    [ExpectsRefusedAnswer(typeof(Majik.Core.Decisions.ChooseTargets),
+        typeof(Majik.Core.Decisions.DeclareAttackers), typeof(Majik.Core.Decisions.DeclareBlockers))]
     public async Task EveryReading_IsPlayed() =>
         (await FamilyAudit.Readings(FamilyRegistry.Audited, FamilyRegistry.Cells)).Should().BeEmpty();
 
     [Fact]
-    [ExpectsRefusedAnswer(typeof(Majik.Core.Decisions.ChooseTargets))]
+    [ExpectsRefusedAnswer(typeof(Majik.Core.Decisions.ChooseTargets),
+        typeof(Majik.Core.Decisions.DeclareAttackers), typeof(Majik.Core.Decisions.DeclareBlockers))]
     public async Task EveryProof_FailsWhenItsReadingIsMutated() =>
         (await FamilyAudit.Mutations(FamilyRegistry.Audited)).Should().BeEmpty();
 

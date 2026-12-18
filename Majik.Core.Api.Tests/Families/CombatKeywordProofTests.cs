@@ -47,10 +47,8 @@ public sealed class CombatKeywordProofTests(ITestOutputHelper output)
         family.Info.PartitionsOrDefault.Should().BeEquivalentTo(CombatKeywordFamily.Keywords);
 
         var mutants = readings.Sum(r => runner.Mutations(r).Count);
-        // Audit this step while the registered family is still proved per card.
-        var audited = family with { Info = family.Info with { Form = ProofForm.Scenarios } };
         await Measure($"{readings.Count} readings, {mutants} mutants", async () =>
-            (await FamilyAudit.Mutations([audited])).Should().BeEmpty());
+            (await FamilyAudit.Mutations([family])).Should().BeEmpty());
     }
 
     private async Task Measure(string label, Func<Task> run)
