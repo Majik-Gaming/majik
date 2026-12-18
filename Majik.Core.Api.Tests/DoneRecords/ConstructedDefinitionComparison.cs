@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using Majik.Core.Abilities;
 using Majik.Core.CardData;
 using Majik.Core.CardText;
@@ -50,20 +49,14 @@ internal sealed class ConstructedDefinitionComparison : IConstructedLineComparis
 
     private int _compared;
     private int _declaredOnly;
-    private long _ticks;
 
     public int Order => 50;
 
-    public void Compare(ConstructedLineBuild build, ConstructedLineReport report)
-    {
-        var start = Stopwatch.GetTimestamp();
-        try { Check(build, report); }
-        finally { _ticks += Stopwatch.GetTimestamp() - start; }
-    }
+    public void Compare(ConstructedLineBuild build, ConstructedLineReport report) => Check(build, report);
 
     public void Finish(ConstructedLineReport report) =>
         report.Summaries.Add($"{_compared} lines compared with their definition and the installed abilities " +
-            $"({_declaredOnly} declared only), {TimeSpan.FromTicks(_ticks * TimeSpan.TicksPerSecond / Stopwatch.Frequency).TotalMilliseconds:0} ms");
+            $"({_declaredOnly} declared only)");
 
     private void Check(ConstructedLineBuild build, ConstructedLineReport report)
     {
