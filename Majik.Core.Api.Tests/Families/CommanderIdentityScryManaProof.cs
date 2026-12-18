@@ -50,7 +50,8 @@ public sealed class CommanderIdentityScryManaProof : WholeLineProof<CommanderIde
         abilities.Should().Equal(Enumerable.Repeat(nameof(ManaAbility), 6), "the five colors and the one that adds nothing, and nothing the line does not print");
         scene.Facts["triggers"].Should().Be(1, "one unit of the mana was spent on a creature spell that shares a type with the commander");
         var library = (List<string>)scene.Facts["library"]!;
-        scene.You.Zones.Library.GetCards().Select(c => c.Name).Should().Equal(library.Skip(int.Parse(node.Parameters)),
+        var looked = int.Parse(node.Parameters);
+        scene.You.Zones.Library.GetCards().Select(c => c.Name).Should().Equal(library.Skip(looked).Concat(library.Take(looked)),
             "the scry looked at that many cards and bottomed them");
         scene.Game.Services.Stack.IsEmpty.Should().BeTrue();
     }
@@ -85,6 +86,7 @@ internal static class CommanderIdentityScryManaGames
     /// </summary>
     public static async Task<Cast> CastWith(TestGame game, Player you, Permanent source, string spell)
     {
+        if (!ReferenceEquals(game.Services.Effects.ActivePlayer, you)) game.SetTurn(you);
         var made = CouldProduceManaGames.Usable(game, source).FirstOrDefault(a => !a.ManaGenerated.IsZero);
         made.Should().NotBeNull("the permanent makes mana for its controller's identity");
         (await game.ActAsync(you, new PriorityAction.ActivateManaAbility(source, made!))).Should().BeTrue();

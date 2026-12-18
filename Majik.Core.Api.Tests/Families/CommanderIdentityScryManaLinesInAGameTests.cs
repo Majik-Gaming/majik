@@ -146,7 +146,7 @@ public sealed class CommanderIdentityScryManaLinesInAGameTests(ITestOutputHelper
         cast.Triggers.Should().Be(1, $"{name}: one unit of its mana pays for a creature spell that shares a type with {you.Name}'s commander");
         await game.ResolveAsync();
 
-        you.Zones.Library.GetCards().Select(c => c.Name).Should().Equal(library.Skip(1), name);
+        you.Zones.Library.GetCards().Select(c => c.Name).Should().Equal(library.Skip(1).Append(library[0]), name);
         source.Controller.Should().BeSameAs(you);
     }
 }
