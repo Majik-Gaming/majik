@@ -189,7 +189,7 @@ public sealed partial class CombatRestrictionThisTurnFamily
             && WriteQuantity(pump.Power) is not null && WriteQuantity(pump.Toughness) is not null) return pump.Who;
         if (effect is EffectDef.GrantKeywords grant && grant.Duration == DurationDef.UntilEndOfTurn) return grant.Who;
         if (effect is EffectDef.PutCounters counters) return counters.Who;
-        return effect is EffectDef.DealDamage { Amount: QuantityDef.Fixed { Value: > 0 } } damage ? damage.Recipient : null;
+        return effect is EffectDef.DealDamage { Recipient: Affected.Target, Amount: QuantityDef.Fixed { Value: > 0 } } damage ? damage.Recipient : null;
     }
 
     private static (EffectDef First, EffectDef.RestrictCombat Restriction)? BesideParts(EffectDef.Sequence sequence) =>

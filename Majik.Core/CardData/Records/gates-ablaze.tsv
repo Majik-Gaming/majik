@@ -1,0 +1,4 @@
+card	line	proved by	text
+Gates Ablaze	hash	b812a9a4c16d60b0	
+Gates Ablaze	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Sorcery
+Gates Ablaze	1	family:group-damage(counted-x;each creature;Gates you control)	Gates Ablaze deals X damage to each creature, where X is the number of Gates you control.

@@ -60,7 +60,7 @@ public sealed record SpellDef : IDefinitionData
                 Modes: Array.Empty<string>(),
                 HasVariableX: hasX,
                 TargetRequests: [.. Targets.Select(spec => TargetRequest.For(spec, effect.Intent))],
-                EffectFactory: Effects) { Effect = effect, WouldChangeSomething = WouldChangeOf(effect) };
+                EffectFactory: Effects) { Effect = effect, WouldChangeSomething = effect.WouldChangeSpell };
         }
 
         // CR 700.2 — mode m's requests carry its index; the cast lays the slots out mode by mode.
@@ -79,8 +79,4 @@ public sealed record SpellDef : IDefinitionData
             MinModes: modal.Min,
             MaxModes: modal.Max);
     }
-
-    // #4318 — a sweep with nothing to sweep, for the X that would be announced.
-    private static Func<SpellEmptinessProbe, bool>? WouldChangeOf(EffectDef effect) =>
-        effect.Removes is { } group ? probe => group.PicksAny(probe.Caster, probe.X ?? 0) : null;
 }

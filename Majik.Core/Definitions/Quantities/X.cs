@@ -6,6 +6,7 @@ public abstract partial record QuantityDef
     public sealed record X : QuantityDef
     {
         internal override int Evaluate(EffectContext context) => context.X;
+        internal override bool AboveZero(Game.SpellEmptinessProbe probe) => probe.X is not 0;
         internal override string? SourceIn(CardText.DefinitionSourceWriter writer) => "QuantityDef.AnnouncedX";
     }
 }

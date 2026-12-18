@@ -16,6 +16,10 @@ public static class LineText
 
     internal static bool IsUnconditional(PrintedLine line) => line is { Section.Kind: SectionKind.None, IsModal: false };
 
+    /// <summary>Whether <paramref name="text"/> is a whole paragraph of the card that holds always and is no mode.</summary>
+    internal static bool IsAPrintedParagraph(CardEntity card, string text) =>
+        PrintedLines.Of(card).Any(line => line.Number > 0 && line.RecordText == text && IsUnconditional(line));
+
     // A short self-reference must resolve only within the face the paragraph is on (CR 201.5, 712.8).
     internal static CardEntity? FaceEntity(CardEntity card, string? name)
     {

@@ -1,5 +1,6 @@
 using System.Text.RegularExpressions;
 using FluentAssertions;
+using Majik.Core.Definitions;
 using Majik.Core.CardData.SpellTemplates;
 using Xunit;
 using Majik.TestSupport;
@@ -104,10 +105,10 @@ public class SweepSelectorGuardTests
         SweepDescription.Parse(text).Should().BeNull("a creature sweep reads creatures only; the permanent sweep reads the rest");
 
     [Theory]
-    [InlineData("player", false, SweepDescription.DamagedPlayers.Each)]
-    [InlineData("opponent", false, SweepDescription.DamagedPlayers.Opponents)]
-    [InlineData("planeswalker", true, SweepDescription.DamagedPlayers.None)]
-    public void SweepDescription_ReadsTheSecondHalfOfADamageSweep(string also, bool planeswalkers, SweepDescription.DamagedPlayers players)
+    [InlineData("player", false, DamagedPlayers.Each)]
+    [InlineData("opponent", false, DamagedPlayers.Opponents)]
+    [InlineData("planeswalker", true, DamagedPlayers.None)]
+    public void SweepDescription_ReadsTheSecondHalfOfADamageSweep(string also, bool planeswalkers, DamagedPlayers players)
     {
         var read = SweepDescription.Every.WithAlso(also);
         read.Should().NotBeNull();

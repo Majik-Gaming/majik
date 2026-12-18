@@ -47,7 +47,7 @@ namespace Majik.Core.CardData.Factories;
 /// resolution: the controller's side gets the buff, every other player's
 /// side gets the debuff. Tokens or creatures that enter after resolution do
 /// NOT pick up either rider (one-shot snapshot — same posture as
-/// <see cref="PyroclasmFactory"/> / <see cref="ViolentOutburstFactory"/>).
+/// Pyroclasm / <see cref="ViolentOutburstFactory"/>).
 ///
 /// ## Why a named factory
 /// The symmetric "all creatures you control / all creatures opponents
@@ -56,7 +56,7 @@ namespace Majik.Core.CardData.Factories;
 /// targets one chosen creature). The board-wide sweep takes
 /// <paramref name="allPlayers"/> as a positional argument so callers can
 /// apply it to every battlefield in one call — mirrors
-/// <see cref="PyroclasmFactory.BuildResolveEffect"/>'s shape.
+/// Pyroclasm's shape.
 /// </summary>
 [CardName("Zealous Persecution")]
 public static class ZealousPersecutionFactory

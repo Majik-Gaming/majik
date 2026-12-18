@@ -207,6 +207,10 @@ or life-change event, and each lifelink source gains once (CR 702.15b). A replac
 `DamageIntent.InItsPlace` and a prevention its rider through `DamageIntent.Afterwards` (CR 614.6, 615.5), so neither acts
 while later entries are still being judged. The call returns what each entry's recipient was dealt, in the order given.
 
+"Deals N damage to each [group]" is `EffectDef.DealDamage` whose `Recipient` is an `Affected.Each`, with `Players` for
+"and each player" or "and each opponent": the group is picked and a counted X (`QuantityDef.CountOf`) is evaluated once, as
+the instruction starts (CR 608.2h). The `group-damage` family reads these lines of instants and sorceries.
+
 A player loses life or gets poison counters from an infect source (CR 120.3a-b). For a permanent,
 `DamageFunnel.RecipientKindsOf` reads the current types (CR 613.1d, 712.8e). One `DamageIntent` names
 all those types, so a replacement or prevention keyed on any one of them sees the whole amount.

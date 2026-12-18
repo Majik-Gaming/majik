@@ -1,0 +1,4 @@
+card	line	proved by	text
+Windstorm	hash	aa40f1bb1f091120	
+Windstorm	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{X}{G} Instant
+Windstorm	1	family:group-damage(announced-x;each creature with flying)	Windstorm deals X damage to each creature with flying.

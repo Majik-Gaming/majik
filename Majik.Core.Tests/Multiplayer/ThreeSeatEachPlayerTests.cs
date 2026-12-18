@@ -116,6 +116,39 @@ public class ThreeSeatEachPlayerTests
         foreach (var bear in bears.Values) bear.Zone.Should().Be(ZoneType.Graveyard);
     }
 
+    // #6518 — "deals N damage to each [creature] and each player". The X of an X card is 2.
+    [Theory]
+    [ThreeSeatCase("Claws of Wirewood", 1, Each, 3, "Serra Angel")]
+    [ThreeSeatCase("Dakmor Plague", 1, Each, 3, "Hill Giant")]
+    [ThreeSeatCase("Delete", 1, Each, 2, "Hill Giant")]
+    [ThreeSeatCase("Dry Spell", 1, Each, 1, "Hill Giant")]
+    [ThreeSeatCase("Famine", 1, Each, 3, "Hill Giant")]
+    [ThreeSeatCase("Fault Line", 1, Each, 2, "Hill Giant")]
+    [ThreeSeatCase("Fire Tempest", 1, Each, 6, "Hill Giant")]
+    [ThreeSeatCase("Hurricane", 1, Each, 2, "Serra Angel")]
+    [ThreeSeatCase("Inferno", 1, Each, 6, "Hill Giant")]
+    [ThreeSeatCase("Rain of Embers", 1, Each, 1, "Hill Giant")]
+    [ThreeSeatCase("Squall Line", 1, Each, 2, "Serra Angel")]
+    [ThreeSeatCase("Steam Blast", 1, Each, 2, "Hill Giant")]
+    // One Beast a seat, so X is 3.
+    [ThreeSeatCase("Thunder of Hooves", 1, Each, 3, "Leatherback Baloth")]
+    public async Task DamageToEachCreatureAndEachPlayer_ReachesAllThree(string spell, int amount, string named)
+    {
+        var creatures = GiveEach(named);
+        var cost = EmbeddedCardRepository.Shared.GetByName(spell)!.ManaCost!;
+        if (cost.Contains("{X}", StringComparison.Ordinal)) _game.Script(Alice).QueueX(2);
+
+        await CastAsync(spell, cost.Replace("{X}", "{2}", StringComparison.Ordinal)
+            .Replace("{", "", StringComparison.Ordinal).Replace("}", "", StringComparison.Ordinal));
+
+        EveryoneIsAt(20 - amount);
+        foreach (var creature in creatures.Values.Cast<Permanent>())
+        {
+            if (creature.Zone == ZoneType.Battlefield) creature.MarkedDamage.Should().Be(amount, creature.Controller!.Name);
+            else creature.Zone.Should().Be(ZoneType.Graveyard);
+        }
+    }
+
     [Fact]
     [ThreeSeatProof("All Is Dust", 1, Each)]
     public async Task AllIsDust_EachPlayerSacrificesTheirColoredPermanents()

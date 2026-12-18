@@ -53,7 +53,7 @@ public sealed class DealsXDamageEachCreatureTemplate : ISpellTemplate
     }
 
     public SpellDefinition Rehydrate(IReadOnlyDictionary<string, string> @params, SpellBindContext ctx) =>
-        DamageSpellFactory.DealsXDamageEachCreatureSpell(ctx.Caster, Selection(@params));
+        DamageSpellFactory.FromTheReadLine(ctx) ?? DamageSpellFactory.DealsXDamageEachCreatureSpell(ctx.Caster, Selection(@params));
 
     /// <summary>#4005 — the shape with a description the selector cannot
     /// read: no lower template may bind part of the card.</summary>

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Delete	hash	a7cee7914c9dbc5c	
+Delete	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{X}{R}{R} Sorcery
+Delete	1	family:group-damage(announced-x;each nonartifact creature and each player)	Delete deals X damage to each nonartifact creature and each player.

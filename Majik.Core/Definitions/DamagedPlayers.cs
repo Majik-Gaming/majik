@@ -1,0 +1,10 @@
+namespace Majik.Core.Definitions;
+
+/// <summary>The players a damage instruction names beside its permanents: "... and each player" / "... and each
+/// opponent" (CR 102.2, 120.1). Only players still in the game are dealt damage (CR 800.4a).</summary>
+public enum DamagedPlayers
+{
+    None,
+    Each,
+    Opponents,
+}

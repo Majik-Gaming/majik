@@ -282,6 +282,18 @@ internal static class EarlierRecordCases
     internal sealed class EffectDefDealDamageCase : RecordCase<EffectDef.DealDamage>
     {
         protected override EffectDef.DealDamage Make() => new EffectDef.DealDamage(new Affected.Target(0), QuantityDef.Of(4));
+
+        internal override IEnumerable<object> Different()
+        {
+            var creatures = new Affected.Each(Selector.Permanents(ObjectFilter.Is(CardType.Creature)));
+            return
+            [
+                new EffectDef.DealDamage(new Affected.Target(1), QuantityDef.Of(4)),
+                new EffectDef.DealDamage(new Affected.Target(0), QuantityDef.Of(3)),
+                new EffectDef.DealDamage(creatures, QuantityDef.Of(4)),
+                new EffectDef.DealDamage(creatures, QuantityDef.Of(4)) { Players = DamagedPlayers.Each },
+            ];
+        }
     }
 
     internal sealed class EffectDefGainLifeCase : RecordCase<EffectDef.GainLife>

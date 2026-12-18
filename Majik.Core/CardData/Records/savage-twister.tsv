@@ -1,0 +1,4 @@
+card	line	proved by	text
+Savage Twister	hash	c1b8e30c00979e91	
+Savage Twister	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{X}{R}{G} Sorcery
+Savage Twister	1	family:group-damage(announced-x;each creature)	Savage Twister deals X damage to each creature.

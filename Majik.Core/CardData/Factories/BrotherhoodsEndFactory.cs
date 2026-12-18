@@ -23,7 +23,7 @@ namespace Majik.Core.CardData.Factories;
 /// Brotherhood's End is a modal "Choose one —" sweeper that combines two
 /// shapes the engine already ships:
 ///   - Mode 0 — a Pyroclasm-style untargeted sweep
-///     (<see cref="PyroclasmFactory"/> / <see cref="FieryCannonadeFactory"/>),
+///     (Pyroclasm / Fiery Cannonade),
 ///     widened to also hit each planeswalker (loyalty removal —
 ///     CR 119.3 / 306.7). Both halves route through
 ///     <see cref="Fx.DealDamageAny(object, int)"/>, which deals 3 damage to a

@@ -20,7 +20,7 @@ namespace Majik.Core.CardData.Factories;
 /// supplied player and deals 4 damage through
 /// <see cref="Fx.DealDamageAny"/> (CR 119.3 — damage to a player reduces
 /// that player's life). This is the player-facing sibling of
-/// <see cref="PyroclasmFactory.BuildResolveEffect"/>'s "2 damage to each
+/// Pyroclasm's "2 damage to each
 /// creature" sweep, sharing the same positional <c>allPlayers</c> shape so
 /// callers can fire the symmetric burn at every player in one call.
 ///
@@ -31,7 +31,7 @@ namespace Majik.Core.CardData.Factories;
 /// effect factory, but several tests and bot probes construct the spell
 /// directly without that plumbing. The named factory exposes a single
 /// resolve effect that takes <c>allPlayers</c> as a positional argument,
-/// matching <see cref="PyroclasmFactory.BuildResolveEffect"/>.
+/// matching Pyroclasm.
 ///
 /// ## CR notes
 /// - CR 109.5 / CR 700 — "each player" enumerates every player in the game.

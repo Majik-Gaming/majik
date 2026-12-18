@@ -17,7 +17,7 @@ namespace Majik.Core.CardData.Factories;
 ///
 /// ## Implementation
 ///
-/// Modelled on <see cref="PyroclasmFactory"/> — a "2 damage to each
+/// Modelled on Pyroclasm — a "2 damage to each
 /// creature" sweep — with two differences:
 ///   1. Flame Sweep is an Instant, not a Sorcery.
 ///   2. The sweep skips creatures the caster controls that have flying
@@ -47,7 +47,7 @@ namespace Majik.Core.CardData.Factories;
 /// - CR 614 — replacement effects on damage (protection, prevention) are
 ///   honoured by callers who route damage through the replacement bus;
 ///   this factory deals damage directly to keep the resolve body minimal,
-///   same shape as <see cref="PyroclasmFactory.BuildResolveEffect"/>.
+///   same shape as Pyroclasm.
 /// </summary>
 [CardName("Flame Sweep")]
 public static class FlameSweepFactory

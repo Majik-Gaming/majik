@@ -1,0 +1,4 @@
+card	line	proved by	text
+Rain of Embers	hash	3407ccfbda281f00	
+Rain of Embers	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Sorcery
+Rain of Embers	1	family:group-damage(fixed;1;each creature and each player)	Rain of Embers deals 1 damage to each creature and each player.

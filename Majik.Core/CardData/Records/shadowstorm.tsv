@@ -1,0 +1,4 @@
+card	line	proved by	text
+Shadowstorm	hash	676d6483378d8965	
+Shadowstorm	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{R} Sorcery
+Shadowstorm	1	family:group-damage(fixed;2;each creature with shadow)	Shadowstorm deals 2 damage to each creature with shadow.

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Fault Line	hash	ef8cb20d5f164945	
+Fault Line	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{X}{R}{R} Instant
+Fault Line	1	family:group-damage(announced-x;each creature without flying and each player)	Fault Line deals X damage to each creature without flying and each player.
