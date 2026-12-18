@@ -1,0 +1,4 @@
+card	line	proved by	text
+Graceful Adept	hash	605b1f9ebabdbe99	
+Graceful Adept	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Creature — Human Wizard 1/3
+Graceful Adept	1	family:no-maximum-hand-size(you)	You have no maximum hand size.
