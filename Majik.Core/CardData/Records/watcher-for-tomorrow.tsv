@@ -1,0 +1,6 @@
+card	line	proved by	text
+Watcher for Tomorrow	hash	dfea73904832f290	
+Watcher for Tomorrow	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Creature — Human Wizard 2/1
+Watcher for Tomorrow	1	family:hideaway(4)	Hideaway 4
+Watcher for Tomorrow	2	family:enters-tapped(this)	This creature enters tapped.
+Watcher for Tomorrow	3	family:leaves-return-exiled(this)	When this creature leaves the battlefield, put the exiled card into its owner's hand.
