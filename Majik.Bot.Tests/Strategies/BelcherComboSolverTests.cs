@@ -126,6 +126,24 @@ public sealed class BelcherComboSolverTests
         mana.Source.Name.Should().Be("Lotus Bloom");
     }
 
+    // CR 106.5 — an Exotic Orchard whose set is empty (the opponent has no land) can be tapped,
+    // but for no mana: the float taps the Mountain first on the battlefield after it (#6520).
+    [Fact]
+    public void Floats_FromALand_NotFromAnEmptySetSource()
+    {
+        var s = new BotTestScenario(oppLife: 12, deck: Nonlands(20));
+        var belcher = BuildCharbelcher(s.Self);
+        s.Self.Game!.Place(s.Self, belcher, ZoneType.Battlefield);
+        var orchard = s.Game.Place(s.Self, "Exotic Orchard");
+        for (var i = 0; i < 3; i++) s.Game.Place(s.Self, "Mountain");
+
+        var action = Solver().TryGetNextWinningAction(s.Context, s.Self);
+
+        var mana = action.Should().BeOfType<PriorityAction.ActivateManaAbility>().Subject;
+        mana.Source.Should().NotBeSameAs(orchard);
+        mana.Source.Name.Should().Be("Mountain");
+    }
+
     [Fact]
     public void DoesNotBelch_WhenManaIsUntappedButNotFloated()
     {

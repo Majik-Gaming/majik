@@ -242,7 +242,9 @@ internal sealed class BelcherComboSolver : IDeckStrategy
     {
         if (card is Permanent perm && perm.IsTapped) return null;
 
-        var mana = card.Abilities.OfType<IManaAbility>().FirstOrDefault(a => a.CanActivate());
+        // CR 106.5 — an empty "could produce" set taps for nothing: that floats no mana.
+        var mana = card.Abilities.OfType<IManaAbility>()
+            .FirstOrDefault(a => a.CanActivate() && !ManaAbility.TapsForNothing(a));
         return mana is null ? null : new PriorityAction.ActivateManaAbility(card, mana);
     }
 

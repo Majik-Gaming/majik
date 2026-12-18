@@ -36,8 +36,8 @@ public class ManaAbility : IManaAbility
 
     /// <summary>Whether <paramref name="ability"/> only taps for nothing
     /// (<see cref="ForEmptySet"/>): the player may activate it, and no payment or bot taps a
-    /// source that way.</summary>
-    internal static bool TapsForNothing(IManaAbility ability) =>
+    /// source that way. Public for the deck strategies in <c>Majik.Bot</c>.</summary>
+    public static bool TapsForNothing(IManaAbility ability) =>
         Payments.ManaPaymentState.BaseAbility(ability) is ManaAbility { ForEmptySet: true };
 
     /// <summary>Whether a <see cref="ConditionIsOutput"/> condition holds now.</summary>
