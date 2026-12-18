@@ -37,7 +37,7 @@ public sealed class LandSearchActivationFamilyWriterTests
     [Theory]
     [InlineData("{T}: Search your library for a creature card, put it onto the battlefield, then shuffle.")]
     [InlineData("{T}: Search your library for a basic land card, put it onto the battlefield, then shuffle. Draw a card.")]
-    [InlineData("{T}: Search your library for two basic land cards, put them onto the battlefield tapped, then shuffle.")]
+    [InlineData("{T}: Search your library for up to two basic land cards with different names, put them onto the battlefield tapped, then shuffle.")]
     [InlineData("{T}: Search your library for a basic land card, put it into your graveyard, then shuffle.")]
     [InlineData("{T}: Search your library for a basic land card, put it onto the battlefield tapped.")]
     [InlineData("{T}: Search your library for a basic land card, put it into your hand, then shuffle.")]

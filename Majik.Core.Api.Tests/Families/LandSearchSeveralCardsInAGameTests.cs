@@ -45,6 +45,10 @@ public sealed class LandSearchSeveralCardsInAGameTests
         { "Explosive Vegetation", "", 2, Ends.Tapped, false },
         { "Migration Path", "", 2, Ends.Tapped, false },
         { "Skyshroud Claim", "", 2, Ends.Untapped, false },
+        { "Ranger's Path", "", 2, Ends.Tapped, false },
+        { "Nissa's Expedition", "", 2, Ends.Tapped, false },
+        { "Gaea's Bounty", "", 2, Ends.Hand, false },
+        { "Seek the Horizon", "", 3, Ends.Hand, false },
         { "Burnished Hart", "3", 2, Ends.Tapped, true },
         { "Myriad Landscape", "2", 2, Ends.Tapped, true },
         { "Armillary Sphere", "2", 2, Ends.Hand, true },
@@ -53,7 +57,8 @@ public sealed class LandSearchSeveralCardsInAGameTests
         { "Dreamscape Artist", "2U", 2, Ends.Untapped, true },
     };
 
-    private static string[] Finds(string name) => name == "Skyshroud Claim" ? Forests : Basics;
+    private static string[] Finds(string name) =>
+        name is "Skyshroud Claim" or "Ranger's Path" or "Gaea's Bounty" ? Forests : Basics;
 
     [Theory]
     [InlineData(2)]
@@ -118,7 +123,7 @@ public sealed class LandSearchSeveralCardsInAGameTests
         var shuffled = game.Record<LibraryShuffledEvent>();
         var revealed = game.Record<CardRevealedEvent>();
         var moved = game.Record<CardMovedEvent>();
-        var taken = new[] { "Forest", "Snow-Covered Forest" };
+        string[] taken = ["Forest", "Snow-Covered Forest", .. count == 3 ? ["Plains"] : Array.Empty<string>()];
         foreach (var wanted in taken) game.Script(game.Alice).QueueLibraryPick(offered => offered.Single(c => c.Name == wanted));
 
         await Play(game, game.Alice, name, mana, activated);
@@ -127,10 +132,10 @@ public sealed class LandSearchSeveralCardsInAGameTests
 
         game.Script(game.Alice).LibraryPicksSeen.Should().HaveCount(count);
         shuffled.Should().ContainSingle().Which.Player.Should().BeSameAs(game.Alice);
-        game.Alice.Zones.Library.GetCards().Should().HaveCount(Library.Length - 2);
+        game.Alice.Zones.Library.GetCards().Should().HaveCount(Library.Length - count);
         Ended(game.Alice, ends, taken);
         revealed.Select(e => e.Card.Name).Should().Equal(ends == Ends.Hand ? taken : []);
-        moved.Where(m => m.FromZone == ZoneType.Library).Should().HaveCount(2)
+        moved.Where(m => m.FromZone == ZoneType.Library).Should().HaveCount(count)
             .And.Subject.Select(m => m.Simultaneous).Distinct().Should().ContainSingle().Which.Should().NotBeNull();
         game.Script(game.Bob).LibraryPicksSeen.Should().BeEmpty();
         game.Bob.Zones.Library.GetCards().Should().HaveCount(2);
@@ -179,13 +184,12 @@ public sealed class LandSearchSeveralCardsInAGameTests
     [MemberData(nameof(Cards))]
     public async Task AtFourSeats_OnlyTheControllerSearches(string name, string mana, int count, Ends ends, bool activated)
     {
-        _ = (count, ends);
+        _ = ends;
         TestSeat Seat() => new(Deck: ["Plains", "Forest", "Forest"]);
         using var game = new TestGame(Seat(), Seat(), Seat(), dave: Seat());
         var caster = game.Players[2];
         var shuffled = game.Record<LibraryShuffledEvent>();
-        game.Script(caster).QueueLibraryPick(offered => offered[0]);
-        game.Script(caster).QueueLibraryPick(offered => offered[0]);
+        for (var i = 0; i < count; i++) game.Script(caster).QueueLibraryPick(offered => offered[0]);
         game.SetTurn(caster);
 
         await Play(game, caster, name, mana, activated);
