@@ -21,13 +21,9 @@ internal static class LiveBinding
     private static readonly Dictionary<Type, FieldInfo[]> Fields = new();
 
     /// <summary>#6319 — the objects a definition's frames make, opened field by field (#6318 opened conditions and
-    /// effects): the mana ability, the activated ability and the costs it pays, the static ability's marker and
-    /// the replacement effects the frames register. Any other type is the same object or it differs.</summary>
-    private static readonly Type[] OpenedInstalled =
-    [
-        typeof(ManaAbility), typeof(ActivatedAbility), typeof(FrameBuildContext.StaticAbility), typeof(ICost),
-        typeof(IReplacementEffect),
-    ];
+    /// effects): every ability (a mana, activated or cost-modifying ability, the static marker), the costs they pay
+    /// and the replacement effects the frames register. Any other type is the same object or it differs.</summary>
+    private static readonly Type[] OpenedInstalled = [typeof(IAbility), typeof(ICost), typeof(IReplacementEffect)];
 
     private static bool IsInstalledObject(Type type) => Array.Exists(OpenedInstalled, opened => opened.IsAssignableFrom(type))
         // The read a mana line asks the game (CR 106.7): its source, scope and the closure that evaluates it.

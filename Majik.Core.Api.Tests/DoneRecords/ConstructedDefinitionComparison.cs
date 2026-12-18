@@ -38,13 +38,15 @@ internal sealed class ConstructedDefinitionComparison : IConstructedLineComparis
     };
 
     /// <summary>The proofs whose line a named factory makes in a form the frame does not: it registers its effect as it
-    /// is built, where the frame registers it for the battlefield (#6321). Such a line is counted, not claimed. A mana
+    /// is built, where the frame registers it for the battlefield (#6321), or it holds a price in its own form. Such a line is counted, not claimed. A mana
     /// ability that differs from the frame's only in its "can tap" check and its damage payer is another form on any
     /// old route (step 2 of #6319 generates them from the family), and cycling on one is compared by that step.</summary>
     private static readonly Dictionary<string, string> AnotherForm = new(StringComparer.Ordinal)
     {
         ["equipped-creature-gets"] = "#6321",
         ["blocking-pair"] = "#6321",
+        // The hand-written reducers of #6547 step 1 hold their price in a form of their own.
+        ["spell-cost-reduction"] = "#6547",
     };
 
     private int _compared;
@@ -122,7 +124,7 @@ internal sealed class ConstructedDefinitionComparison : IConstructedLineComparis
                     {
                         // The line stays counted as it was; one no comparison counted yet is counted here.
                         if (!build.IsNotCompared(line.Number))
-                            build.NotCompared(line.Number, $"{kind}, {proofs[0]}, another form ({item ?? "#6319"})");
+                            build.NotCompared(line.Number, $"{kind}, {proofs.FirstOrDefault(AnotherForm.ContainsKey) ?? proofs[0]}, another form ({item ?? "#6319"})");
                     }
                 }
             }
