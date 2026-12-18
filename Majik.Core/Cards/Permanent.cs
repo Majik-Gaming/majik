@@ -584,6 +584,7 @@ public class Permanent : Card
         // point this clone at the cloned host.
         State.EnchantOnly = sp.State.EnchantOnly?.CopyFor(c => (Card)cards[c.InstanceId]);
         State.PlayerHost = sp.State.PlayerHost is { } seat ? players[seat] : null;
+        State.RelinkPastControllers(sp.State, players);
         if (sp.State.Host?.Current is { } host && cards.TryGetValue(host.InstanceId, out var clonedHost))
         {
             State.Host = TrackedObject.Of(clonedHost);
@@ -656,10 +657,14 @@ public class Permanent : Card
     /// battlefield. Called by the controller setter only
     /// (<see cref="Card.ChangeController"/>).
     /// </summary>
-    internal void ChangedControlOnBattlefield(Majik.Core.Zones.Zone held, Majik.Core.Players.Player controller)
+    internal void ChangedControlOnBattlefield(
+        Majik.Core.Zones.Zone held, Majik.Core.Players.Player previous, Majik.Core.Players.Player controller)
     {
         State.ControlChangeCount++;
+        State.ControlWasLostBy(previous);
         held.HandOver(this, (Majik.Core.Zones.Zone)controller.Zones.Battlefield);
+        // CR 702.75a — whoever has controlled it may look at what it hid.
+        ControllerMayLookAtItsHiddenCards(controller);
         // CR 701.54a — regaining control later does not restore the designation.
         if (controller.Game is { } game)
             foreach (var seat in game.Players)

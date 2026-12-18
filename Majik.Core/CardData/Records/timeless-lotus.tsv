@@ -1,0 +1,5 @@
+card	line	proved by	text
+Timeless Lotus	hash	68b2da5e0c797d98	
+Timeless Lotus	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5} Legendary Artifact
+Timeless Lotus	1	family:enters-tapped(name)	Timeless Lotus enters tapped.
+Timeless Lotus	2	family:tap-for-mana(WUBRG)	{T}: Add {W}{U}{B}{R}{G}.
