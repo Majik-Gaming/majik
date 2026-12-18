@@ -16,6 +16,7 @@ namespace Majik.Core.Api.Tests.Families;
 /// The game of one reading of <see cref="LandSearchActivationFamily"/>: the cost is paid as the ability is activated
 /// (CR 602.2b); the search, the move, the shuffle and the untap sentence happen as it resolves, in printed order
 /// (CR 701.23, 701.24a, 608.2c). Every expectation comes from the reading's own words, never from the engine's filter.
+/// A search for several takes a card offered each time.
 /// Its readings are played from a fixture card; only the named-card games in
 /// <see cref="LandSearchActivationProofTests"/> supply record claims.
 /// </summary>
@@ -28,7 +29,7 @@ public sealed class LandSearchActivationProof : WholeLineProof<LandSearchActivat
     internal static readonly string[] Lands =
     [
         "Forest", "Island", "Swamp", "Mountain", "Plains", "Wastes", "Snow-Covered Island",
-        "Temple Garden", "Watery Grave", "Dryad Arbor", "Darksteel Citadel",
+        "Temple Garden", "Watery Grave", "Dryad Arbor", "Darksteel Citadel", "Snow-Covered Forest",
     ];
 
     public override string PartitionOf(LineReading node) => LandSearchActivationFamily.PartitionOf(node);
@@ -66,8 +67,10 @@ public sealed class LandSearchActivationProof : WholeLineProof<LandSearchActivat
         {
             Parameters = lands is null ? $"{partition};{costs};{quality};{word}" : $"{partition};{costs};{quality};{word};{lands}",
         };
-        var (partition, costs, quality, word) = (parts[0], parts[1], parts[2], parts[3]);
-        var untap = parts.Length == 5 ? parts[4] : null;
+        var untap = parts[0] == LandSearchActivationFamily.Untap ? parts[^1] : null;
+        // What stands after the quality: the word, and for several lands their number and whether they share a type.
+        var (partition, costs, quality) = (parts[0], parts[1], parts[2]);
+        var word = string.Join(';', parts[3..(untap is null ? parts.Length : 4)]);
 
         foreach (var other in new[]
                  {
@@ -90,7 +93,8 @@ public sealed class LandSearchActivationProof : WholeLineProof<LandSearchActivat
         yield return With(partition, costs,
             quality.StartsWith("basic ", StringComparison.Ordinal) ? quality["basic ".Length..] : $"basic {quality}", word, untap);
         yield return With(partition, costs, quality == "land" ? "Forest" : "land", word, untap);
-        yield return With(partition, costs, quality, word == "it" ? "that card" : "it", untap);
+        foreach (var words in OtherWords(parts[..(untap is null ? parts.Length : 4)], 3))
+            yield return With(partition, costs, quality, words, untap);
         if (untap is not null)
         {
             var lands = int.Parse(untap, System.Globalization.CultureInfo.InvariantCulture);
@@ -99,20 +103,95 @@ public sealed class LandSearchActivationProof : WholeLineProof<LandSearchActivat
         }
     }
 
+    /// <summary>The other ways to say what was looked for: from <paramref name="parts"/>[<paramref name="word"/>] on,
+    /// "it" or "that card", or "them" or "those cards" with a number and perhaps "shared".</summary>
+    internal static IEnumerable<string> OtherWords(string[] parts, int word)
+    {
+        var (count, shared) = HowMany(parts, word);
+        if (count == 1)
+        {
+            yield return parts[word] == "it" ? "that card" : "it";
+            yield return "them;up to 2";
+            yield break;
+        }
+
+        var (called, number) = (parts[word], parts[word + 1]);
+        var tail = shared ? ";shared" : "";
+        yield return "it";
+        yield return $"{(called == "them" ? "those cards" : "them")};{number}{tail}";
+        yield return $"{called};{(number.StartsWith(UpTo, StringComparison.Ordinal) ? number[UpTo.Length..] : UpTo + number)}{tail}";
+        yield return $"{called};{number.Replace($"{count}", $"{(count == 2 ? 3 : count - 1)}", StringComparison.Ordinal)}{tail}";
+        yield return $"{called};{number}{(shared ? "" : ";shared")}";
+    }
+
+    private const string UpTo = "up to ";
+
+    /// <summary>How many cards a citation's words look for, and whether they share a land type.</summary>
+    internal static (int Count, bool Shared) HowMany(string[] parts, int word)
+    {
+        if (parts[word] is "it" or "that card") return (1, false);
+        var number = parts[word + 1];
+        return (int.Parse(number.StartsWith(UpTo, StringComparison.Ordinal) ? number[UpTo.Length..] : number,
+                System.Globalization.CultureInfo.InvariantCulture),
+            parts.Length > word + 2 && parts[word + 2] == "shared");
+    }
+
+    private static readonly Dictionary<string, string[]> Types = new(StringComparer.Ordinal)
+    {
+        ["Forest"] = ["Forest"], ["Island"] = ["Island"], ["Swamp"] = ["Swamp"], ["Mountain"] = ["Mountain"],
+        ["Plains"] = ["Plains"], ["Snow-Covered Island"] = ["Island"], ["Snow-Covered Forest"] = ["Forest"],
+        ["Temple Garden"] = ["Forest", "Plains"], ["Watery Grave"] = ["Island", "Swamp"], ["Dryad Arbor"] = ["Forest"],
+    };
+
+    /// <summary>Takes a card offered, up to <paramref name="count"/> times, into <paramref name="picked"/>: the first that
+    /// is not a shock land, whose own question as it enters is not this proof's (CR 614.12).</summary>
+    internal static void TakeTheFirst(TestGame game, Player player, int count, List<ICard> picked)
+    {
+        for (var i = 0; i < count; i++)
+            game.Script(player).QueueLibraryPick(offered =>
+            {
+                var first = offered.FirstOrDefault(card => card.Name is not ("Temple Garden" or "Watery Grave"))
+                    ?? offered.FirstOrDefault();
+                if (first is not null) picked.Add(first);
+                return first;
+            });
+    }
+
+    /// <summary>One question for each card until the number is found or none is left to take (CR 701.23b), each offering
+    /// what the words allow from <paramref name="library"/>: after the first of cards that share a land type, only those
+    /// that share one with it (CR 205.3i).</summary>
+    internal static void Offered(string quality, int count, bool shared, IReadOnlyList<string> library,
+        IReadOnlyList<IReadOnlyList<ICard>> asked, IReadOnlyList<ICard> picked)
+    {
+        var expected = library.Where(Findable(quality).Contains).ToList();
+        var questions = 0;
+        do
+        {
+            asked.Count.Should().BeGreaterThan(questions);
+            asked[questions].Select(c => c.Name).Should().BeEquivalentTo(expected);
+            picked.Count.Should().BeGreaterThan(questions);
+            var taken = picked[questions].Name;
+            expected.Remove(taken);
+            if (shared && questions == 0)
+                expected = [.. expected.Where(name => Types.GetValueOrDefault(name, [])
+                    .Intersect(Types.GetValueOrDefault(taken, [])).Any())];
+            questions++;
+        }
+        while (questions < count && expected.Count > 0);
+
+        asked.Should().HaveCount(questions);
+        picked.Should().HaveCount(questions).And.OnlyHaveUniqueItems();
+    }
+
     /// <summary>The names, of <see cref="Lands"/> and the stock library, a card with these words can find.</summary>
     internal static IReadOnlySet<string> Findable(string quality)
     {
         var basic = quality.StartsWith("basic ", StringComparison.Ordinal);
         var named = basic ? quality["basic ".Length..] : quality;
-        string[] basics = ["Forest", "Island", "Swamp", "Mountain", "Plains", "Wastes", "Snow-Covered Island"];
-        var types = new Dictionary<string, string[]>
-        {
-            ["Forest"] = ["Forest"], ["Island"] = ["Island"], ["Swamp"] = ["Swamp"], ["Mountain"] = ["Mountain"],
-            ["Plains"] = ["Plains"], ["Snow-Covered Island"] = ["Island"], ["Temple Garden"] = ["Forest", "Plains"],
-            ["Watery Grave"] = ["Island", "Swamp"], ["Dryad Arbor"] = ["Forest"],
-        };
+        string[] basics =
+            ["Forest", "Island", "Swamp", "Mountain", "Plains", "Wastes", "Snow-Covered Island", "Snow-Covered Forest"];
         return Lands.Where(name => !basic || basics.Contains(name))
-            .Where(name => named == "land" || named.Split('|').Any(t => types.GetValueOrDefault(name, []).Contains(t)))
+            .Where(name => named == "land" || named.Split('|').Any(t => Types.GetValueOrDefault(name, []).Contains(t)))
             .ToHashSet(StringComparer.Ordinal);
     }
 
@@ -131,7 +210,10 @@ public sealed class LandSearchActivationProof : WholeLineProof<LandSearchActivat
         var parts = reading.Parameters.Split(';');
         var (partition, quality) = (parts[0], parts[2]);
         var costs = parts[1].Split('+');
-        var untapAt = parts.Length == 5 ? int.Parse(parts[4], System.Globalization.CultureInfo.InvariantCulture) : 0;
+        var untapAt = partition == LandSearchActivationFamily.Untap
+            ? int.Parse(parts[^1], System.Globalization.CultureInfo.InvariantCulture)
+            : 0;
+        var (count, shared) = HowMany(parts, 3);
 
         foreach (var name in Lands) game.Place(you, name, ZoneType.Library);
         // Fillers: two short of an untap line's number, otherwise enough that an untap sentence would show.
@@ -153,8 +235,8 @@ public sealed class LandSearchActivationProof : WholeLineProof<LandSearchActivat
             var lands = you.Zones.Battlefield.GetCards().Count(c => c.HasType(Majik.Core.Cards.Types.CardType.Land));
             var hand = you.Zones.Hand.GetCards().Count();
             var seen = game.Script(you).LibraryPicksSeen.Count;
-            ICard? picked = null;
-            game.Script(you).QueueLibraryPick(offered => picked = offered.FirstOrDefault());
+            var picked = new List<ICard>();
+            TakeTheFirst(game, you, count, picked);
 
             (await game.ActivateAsync(you, ability)).Should().BeTrue();
 
@@ -174,17 +256,19 @@ public sealed class LandSearchActivationProof : WholeLineProof<LandSearchActivat
             if (leave && permanent.Zone == ZoneType.Battlefield) ScenarioKit.Leave(game, permanent, ZoneType.Exile);
             await game.ResolveAsync();
 
-            var search = game.Script(you).LibraryPicksSeen.Skip(seen).Should().ContainSingle().Which;
-            var findable = Findable(quality);
-            search.Candidates.Select(c => c.Name).Should().BeEquivalentTo(library.Where(findable.Contains));
-            picked.Should().NotBeNull();
+            Offered(quality, count, shared, library,
+                [.. game.Script(you).LibraryPicksSeen.Skip(seen).Select(p => p.Candidates)], picked);
             shuffled.Should().HaveCount(turn).And.OnlyContain(e => e.Player == you);
-            you.Zones.Library.GetCards().Should().HaveCount(library.Count - 1);
-            if (partition == LandSearchActivationFamily.Hand)
-                picked!.Zone.Should().Be(ZoneType.Hand);
-            else
+            you.Zones.Library.GetCards().Should().HaveCount(library.Count - picked.Count);
+            foreach (var card in picked)
             {
-                var found = picked.Should().BeAssignableTo<Permanent>().Which;
+                if (partition == LandSearchActivationFamily.Hand)
+                {
+                    card.Zone.Should().Be(ZoneType.Hand);
+                    continue;
+                }
+
+                var found = card.Should().BeAssignableTo<Permanent>().Which;
                 found.Zone.Should().Be(ZoneType.Battlefield);
                 found.Controller.Should().BeSameAs(you);
                 var tapped = partition == LandSearchActivationFamily.Tapped

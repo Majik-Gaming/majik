@@ -1,0 +1,5 @@
+card	line	proved by	text
+Migration Path	hash	ef27288c9762790d	
+Migration Path	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G} Sorcery
+Migration Path	1	family:land-search-spell(tapped;basic land;them;up to 2)	Search your library for up to two basic land cards, put them onto the battlefield tapped, then shuffle.
+Migration Path	2	family:cycling({2})	Cycling {2}

@@ -26,7 +26,7 @@ namespace Majik.Core.CardData.Factories;
 /// <see cref="CardDefinitionFactory"/>. The single ETB triggered ability is
 /// attached in code below — same posture as the analogue
 /// <see cref="BorderlandRangerFactory"/> (also a JSON-shape + hand-rolled ETB
-/// tutor) and <see cref="BurnishedHartFactory"/> (the up-to-two-basics →
+/// tutor) and Burnished Hart (the up-to-two-basics →
 /// battlefield-tapped tutor body this card reuses verbatim).
 ///
 /// ## Implemented (v1)
@@ -47,7 +47,7 @@ namespace Majik.Core.CardData.Factories;
 ///     controller controls (CR 701.16 — "sacrifice a land" lets the controller
 ///     pick which one). It moves Battlefield → owner's graveyard.
 ///   - <b>Search up to two basics → battlefield tapped</b>: identical body to
-///     <see cref="BurnishedHartFactory"/> — consult the agent twice via
+///     Burnished Hart — consult the agent twice via
 ///     <see cref="IPlayerAgent.ChooseLibraryPickAsync"/> for two basic-land
 ///     picks (CR 305.6 — Basic supertype + Land card type; CR 701.19a — agent
 ///     may decline either pick, "up to two" permits 0..2), move each pick to
@@ -63,7 +63,7 @@ namespace Majik.Core.CardData.Factories;
 /// ## Deferred (v1 gaps)
 /// - <b>Sacrifice payment side effects</b>: the sacrificed land's move to the
 ///   graveyard is performed directly in the closure — same posture as
-///   <see cref="BurnishedHartFactory"/> / Sakura-Tribe Elder (the engine's
+///   Burnished Hart / Sakura-Tribe Elder (the engine's
 ///   generic sacrifice-cost payment is a no-op stub).
 /// - <b>Reveal event</b>: the tutored basics move Library → Battlefield without
 ///   publishing a reveal event. Same gap as every tutor factory.
@@ -175,7 +175,7 @@ public static class SpringbloomDruidFactory
     /// battlefield with the printed "tapped" rider applied after the move, then
     /// shuffle once (CR 701.20a — one shuffle per search effect even when
     /// multiple cards are found). Identical body to
-    /// <see cref="BurnishedHartFactory"/>.
+    /// Burnished Hart.
     /// </summary>
     private static async ValueTask TutorUpToTwoBasicsToBattlefieldTappedAsync(Player player, ResolutionContext ctx)
     {

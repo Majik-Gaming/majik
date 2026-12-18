@@ -16,7 +16,7 @@ namespace Majik.Core.Api.Tests.Families;
 /// The game of one reading of <see cref="LandSearchSpellFamily"/>: nothing is searched as the spell is cast; as it
 /// resolves its controller searches their own library, the found land goes where the words say, and the library is
 /// shuffled once (CR 608.2c, 109.5, 701.23, 701.24a). Every expectation comes from the reading's own words, never from
-/// the engine's filter. The fixture is a sorcery whose spell is the family's own definition form
+/// the engine's filter. A search for several takes a card offered each time. The fixture is a sorcery whose spell is the family's own definition form
 /// (<see cref="LandSearchSpellFamily.DefineSpell"/>); the named-card games in <see cref="LandSearchSpellProofTests"/>
 /// supply the record claims.
 /// </summary>
@@ -60,7 +60,7 @@ public sealed class LandSearchSpellProof : WholeLineProof<LandSearchSpellFamily>
     protected override IEnumerable<LineReading> ParameterMutations(LineReading node)
     {
         var parts = node.Parameters.Split(';');
-        var (partition, quality, word) = (parts[0], parts[1], parts[2]);
+        var (partition, quality, word) = (parts[0], parts[1], string.Join(';', parts[2..]));
         LineReading With(string to, string finds, string called) => node with { Parameters = $"{to};{finds};{called}" };
 
         foreach (var other in new[] { LandSearchSpellFamily.Battlefield, LandSearchSpellFamily.Tapped, LandSearchSpellFamily.Hand })
@@ -70,7 +70,8 @@ public sealed class LandSearchSpellProof : WholeLineProof<LandSearchSpellFamily>
             quality.StartsWith("basic ", StringComparison.Ordinal) ? quality["basic ".Length..] : $"basic {quality}", word);
         yield return With(partition, quality == "land" ? "Forest" : "land", word);
         if (quality.Contains('|')) yield return With(partition, quality[..quality.LastIndexOf('|')], word);
-        yield return With(partition, quality, word == "it" ? "that card" : "it");
+        foreach (var words in LandSearchActivationProof.OtherWords(parts, 2))
+            yield return With(partition, quality, words);
     }
 
     /// <summary>Puts one card of every kind a search can find or must pass over into the player's library.</summary>
@@ -88,8 +89,8 @@ public sealed class LandSearchSpellProof : WholeLineProof<LandSearchSpellFamily>
             .Select(p => (Player: p, Library: p.Zones.Library.GetCards().ToArray())).ToArray();
         var shuffled = game.Record<LibraryShuffledEvent>();
         var seen = game.Script(you).LibraryPicksSeen.Count;
-        ICard? picked = null;
-        game.Script(you).QueueLibraryPick(offered => picked = offered.FirstOrDefault());
+        var picked = new List<ICard>();
+        LandSearchActivationProof.TakeTheFirst(game, you, Count(reading), picked);
 
         await cast();
 
@@ -98,31 +99,37 @@ public sealed class LandSearchSpellProof : WholeLineProof<LandSearchSpellFamily>
         shuffled.Should().BeEmpty();
         await game.ResolveAsync();
 
-        Judge(reading, you, library, game.Script(you).LibraryPicksSeen.Skip(seen).Should().ContainSingle().Which.Candidates, picked);
+        Judge(reading, you, library, [.. game.Script(you).LibraryPicksSeen.Skip(seen).Select(p => p.Candidates)], picked);
         shuffled.Should().ContainSingle().Which.Player.Should().BeSameAs(you);
         foreach (var other in others) other.Player.Zones.Library.GetCards().Should().Equal(other.Library);
     }
 
-    /// <summary>What one search did: the candidates it offered and where the card taken went.</summary>
+    /// <summary>How many cards the reading's words look for.</summary>
+    internal static int Count(LineReading reading) =>
+        LandSearchActivationProof.HowMany(reading.Parameters.Split(';'), 2).Count;
+
+    /// <summary>What one search did: the candidates each question offered and where the cards taken went.</summary>
     internal static void Judge(LineReading reading, Player you, IReadOnlyList<string> library,
-        IReadOnlyList<ICard> candidates, ICard? picked)
+        IReadOnlyList<IReadOnlyList<ICard>> asked, IReadOnlyList<ICard> picked)
     {
         var parts = reading.Parameters.Split(';');
         var (partition, quality) = (parts[0], parts[1]);
-        var findable = LandSearchActivationProof.Findable(quality);
-        candidates.Select(c => c.Name).Should().BeEquivalentTo(library.Where(findable.Contains));
-        picked.Should().NotBeNull();
-        you.Zones.Library.GetCards().Should().HaveCount(library.Count - 1);
-        if (partition == LandSearchSpellFamily.Hand)
+        var (count, shared) = LandSearchActivationProof.HowMany(parts, 2);
+        LandSearchActivationProof.Offered(quality, count, shared, library, asked, picked);
+        you.Zones.Library.GetCards().Should().HaveCount(library.Count - picked.Count);
+        foreach (var card in picked)
         {
-            picked!.Zone.Should().Be(ZoneType.Hand);
-            you.Zones.Hand.GetCards().Should().Contain(picked);
-            return;
-        }
+            if (partition == LandSearchSpellFamily.Hand)
+            {
+                card.Zone.Should().Be(ZoneType.Hand);
+                you.Zones.Hand.GetCards().Should().Contain(card);
+                continue;
+            }
 
-        var found = picked.Should().BeAssignableTo<Permanent>().Which;
-        found.Zone.Should().Be(ZoneType.Battlefield);
-        found.Controller.Should().BeSameAs(you);
-        found.IsTapped.Should().Be(partition == LandSearchSpellFamily.Tapped);
+            var found = card.Should().BeAssignableTo<Permanent>().Which;
+            found.Zone.Should().Be(ZoneType.Battlefield);
+            found.Controller.Should().BeSameAs(you);
+            found.IsTapped.Should().Be(partition == LandSearchSpellFamily.Tapped);
+        }
     }
 }

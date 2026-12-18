@@ -26,7 +26,7 @@ namespace Majik.Core.CardData.Factories;
 /// "search for a basic land → hand → shuffle" effect, so it is hand-rolled
 /// here — same posture as the suggested analogue
 /// <see cref="SolemnSimulacrumFactory"/> (which tutors to the battlefield) and
-/// <see cref="BurnishedHartFactory"/> (the up-to-two-basics tutor).
+/// Burnished Hart (the up-to-two-basics tutor).
 ///
 /// ## Implemented (v1)
 /// - 2/2 Human Scout Ranger (CR 205.3m) at {2}{G}.
@@ -47,7 +47,7 @@ namespace Majik.Core.CardData.Factories;
 ///   decline) — consistent with the rest of the factory family.
 /// - <b>Reveal step</b>: the tutored basic moves Library → Hand without
 ///   publishing a reveal event — same gap as every tutor factory
-///   (<see cref="SolemnSimulacrumFactory"/>, <see cref="BurnishedHartFactory"/>,
+///   (<see cref="SolemnSimulacrumFactory"/>, Burnished Hart,
 ///   Cultivate). The card still reaches the hand, so the observable game state
 ///   is correct; only the public "reveal" UI signal is absent.
 /// </summary>

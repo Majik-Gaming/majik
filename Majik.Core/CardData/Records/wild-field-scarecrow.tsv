@@ -1,0 +1,5 @@
+card	line	proved by	text
+Wild-Field Scarecrow	hash	2d976557ab923756	
+Wild-Field Scarecrow	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3} Artifact Creature — Scarecrow 1/4
+Wild-Field Scarecrow	1	family:combat-keyword(defender)	Defender
+Wild-Field Scarecrow	2	family:land-search-activation(hand;{2}+Sacrifice this creature;basic land;them;up to 2)	{2}, Sacrifice this creature: Search your library for up to two basic land cards, reveal them, put them into your hand, then shuffle.

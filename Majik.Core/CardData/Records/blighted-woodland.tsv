@@ -1,0 +1,5 @@
+card	line	proved by	text
+Blighted Woodland	hash	378d105f7912998f	
+Blighted Woodland	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Land
+Blighted Woodland	1	family:tap-for-mana(C)	{T}: Add {C}.
+Blighted Woodland	2	family:land-search-activation(tapped;{3}{G}+{T}+Sacrifice this land;basic land;them;up to 2)	{3}{G}, {T}, Sacrifice this land: Search your library for up to two basic land cards, put them onto the battlefield tapped, then shuffle.

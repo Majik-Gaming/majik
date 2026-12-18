@@ -28,7 +28,7 @@ namespace Majik.Core.CardData.Factories;
 /// attached in code below: the JSON ability schema does not yet express a
 /// "search for A basic land → battlefield tapped → shuffle" effect nor a
 /// "dies" trigger, so they are hand-rolled here — same posture as the
-/// suggested analogue <see cref="BurnishedHartFactory"/> (tutor logic) and
+/// suggested analogue Burnished Hart (tutor logic) and
 /// <see cref="AvenFisherFactory"/> (dies → you may draw).
 ///
 /// ## Implemented (v1)

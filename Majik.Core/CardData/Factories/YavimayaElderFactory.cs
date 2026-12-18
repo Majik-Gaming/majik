@@ -43,7 +43,7 @@ namespace Majik.Core.CardData.Factories;
 ///   a null/declining agent is fully legal — deterministic first-two-basics
 ///   fallback when no agent), then shuffles ONCE (CR 701.20a — one shuffle per
 ///   search effect even with multiple cards found). Mirrors
-///   <see cref="BurnishedHartFactory"/>'s up-to-two-basics tutor, retargeted
+///   Burnished Hart's up-to-two-basics tutor, retargeted
 ///   from battlefield-tapped to hand.
 /// - <b>{2}, Sacrifice this creature: Draw a card</b> — an
 ///   <see cref="ActivatedAbility"/> with <see cref="ManaCostCost"/>("{2}") +
@@ -192,7 +192,7 @@ public static class YavimayaElderFactory
     /// is legal — deterministic first-two-basics fallback when no agent), move
     /// each pick to the hand, then shuffle once (CR 701.20a — one shuffle per
     /// search effect even when multiple cards are found). Mirrors
-    /// <see cref="BurnishedHartFactory"/>, retargeted to the hand.
+    /// Burnished Hart, retargeted to the hand.
     /// </summary>
     private static async ValueTask TutorUpToTwoBasicsToHandAsync(Player player, ResolutionContext ctx)
     {

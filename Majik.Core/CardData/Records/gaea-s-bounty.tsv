@@ -1,0 +1,4 @@
+card	line	proved by	text
+Gaea's Bounty	hash	4746ab35d926524e	
+Gaea's Bounty	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Sorcery
+Gaea's Bounty	1	family:land-search-spell(hand;Forest;those cards;up to 2)	Search your library for up to two Forest cards, reveal those cards, put them into your hand, then shuffle.

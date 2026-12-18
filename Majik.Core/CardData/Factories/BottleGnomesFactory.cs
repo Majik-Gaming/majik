@@ -48,7 +48,7 @@ namespace Majik.Core.CardData.Factories;
 /// - <b>Sacrifice payment side effects</b>: the engine's generic
 ///   <see cref="AdditionalCost"/> sacrifice payment is a no-op stub, so the
 ///   resolution closure performs the zone move directly — same posture as
-///   <see cref="BurnishedHartFactory"/> / Expedition Map / Mind Stone.
+///   Burnished Hart / Expedition Map / Mind Stone.
 /// </summary>
 [CardName("Bottle Gnomes")]
 public static class BottleGnomesFactory
