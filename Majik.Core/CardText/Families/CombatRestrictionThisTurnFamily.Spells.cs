@@ -125,7 +125,8 @@ public sealed partial class CombatRestrictionThisTurnFamily
     }
 
     private static bool IsBesideActivation(ActivatedAbilityDef frame) =>
-        frame is { Boast: false, MaxSpeed: false, ActivatedFrom: null, Effect: EffectDef.Sequence sequence }
+        // A condition ("Activate only if ...") is no part of this shape either: the writer would leave it out (#6545).
+        frame is { Boast: false, MaxSpeed: false, ActivatedFrom: null, Timing.If: null, Effect: EffectDef.Sequence sequence }
         && frame.Targets.Count <= 1 && BesideParts(sequence) is not null;
 
     private static (string Subject, Seq<Effects.CombatRestriction> Restrictions)? ReadRestriction(string body)

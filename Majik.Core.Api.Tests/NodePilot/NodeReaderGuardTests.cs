@@ -224,7 +224,7 @@ public sealed class NodeReaderGuardTests(ITestOutputHelper output)
     [InlineData("{R}: ~ gets +1/+0 until end of turn. Activate only once.")]
     [InlineData("{R}: ~ gets +1/+0 until end of turn. Activate only once each turn and only during your turn.")]
     [InlineData("{R}: ~ gets +1/+0 until end of turn. Activate only during your upkeep.")]
-    [InlineData("{R}: ~ gets +1/+0 until end of turn. Activate only if you control a Swamp.")]
+    [InlineData("{R}: ~ gets +1/+0 until end of turn. Activate only if the moon is full.")]
     [InlineData("{R}: ~ gets +1/+0 until end of turn. Activate only as an instant.")]
     [InlineData("Boast — {R}: ~ gets +1/+0 until end of turn. Activate only once each turn.")]
     [InlineData("{R}: ~ gets +1/+0 until end of turn. Activate only during your turn. Activate only once each turn.")]

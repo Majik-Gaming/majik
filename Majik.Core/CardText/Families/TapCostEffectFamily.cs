@@ -149,7 +149,8 @@ public sealed class TapCostEffectFamily : WholeLineFamily, IAbilitySourceWriter
     /// <summary>What a citation says of a frame the family reads, or null for any other frame.</summary>
     private static Shape? Match(ActivatedAbilityDef frame)
     {
-        if (frame is not { Boast: false, MaxSpeed: false, ActivatedFrom: null, FlavorWord: null, SourceParagraph: null }
+        // A condition ("Activate only if ...") is no part of this shape: the line is not this family's (#6545).
+        if (frame is not { Boast: false, MaxSpeed: false, ActivatedFrom: null, FlavorWord: null, SourceParagraph: null, Timing.If: null }
             || frame.Costs.Count(cost => cost is CostDef.TapPermanents) != 1
             || frame.Costs.Any(cost => cost is not (CostDef.TapPermanents or CostDef.TapSelf)
                 && !(cost is CostDef.Mana mana && ManaCostFamily.IsFixedCost(mana.Cost))))
