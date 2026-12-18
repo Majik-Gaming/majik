@@ -1,0 +1,5 @@
+card	line	proved by	text
+River Sneak	hash	e368f8e8ac29e172	
+River Sneak	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Creature — Merfolk Warrior 1/1
+River Sneak	1	family:blocking-restriction(unblockable)	This creature can't be blocked.
+River Sneak	2	family:triggered(object-enters-yours;Whenever another Merfolk you control enters^ ~ gets +1/+1 until end of turn.)	Whenever another Merfolk you control enters, this creature gets +1/+1 until end of turn.

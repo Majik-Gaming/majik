@@ -12,5 +12,5 @@ public static partial class OnduGreathorn
     public static CardDefinition Definition { get; } = CardDefinition.Creature(CardName, "{3}{W}", 2, 3)
         .WithSubtypes(CardSubtype.Beast)
         .WithKeyword("First strike")
-        .WithAbility(new TriggeredAbilityDef(new TriggerDef.LandEntersUnderYourControl(), EffectDef.Pump(new Affected.ThisObject(), new QuantityDef.Fixed(2), new QuantityDef.Fixed(2))));
+        .WithAbility(new TriggeredAbilityDef(TriggerDef.ObjectEnters.Landfall, EffectDef.Pump(new Affected.ThisObject(), new QuantityDef.Fixed(2), new QuantityDef.Fixed(2))));
 }

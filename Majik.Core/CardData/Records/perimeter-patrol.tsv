@@ -1,0 +1,4 @@
+card	line	proved by	text
+Perimeter Patrol	hash	11e50b597c25e971	
+Perimeter Patrol	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Creature — Human Soldier 3/3
+Perimeter Patrol	1	family:triggered(object-enters-yours;Whenever an artifact you control enters^ ~ gets +1/+0 until end of turn.)	Whenever an artifact you control enters, this creature gets +1/+0 until end of turn.

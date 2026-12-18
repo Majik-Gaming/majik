@@ -12,7 +12,7 @@ public static partial class FledglingGriffin
 
     public static CardDefinition Definition { get; } = CardDefinition.Creature(CardName, "{1}{W}", 2, 2)
         .WithSubtypes(CardSubtype.Griffin)
-        .WithAbility(new TriggeredAbilityDef(new TriggerDef.LandEntersUnderYourControl(),
+        .WithAbility(new TriggeredAbilityDef(TriggerDef.ObjectEnters.Landfall,
             new EffectDef.GrantKeywords(new Affected.ThisObject("this creature"), Seq.Of(new AbilityDef.Keyword("Flying")), DurationDef.UntilEndOfTurn))
         { Word = "Landfall" });
 }

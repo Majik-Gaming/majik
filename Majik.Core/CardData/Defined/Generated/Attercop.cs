@@ -13,5 +13,5 @@ public static partial class Attercop
         .WithSubtypes(CardSubtype.Spider)
         .WithKeyword("Reach")
         .WithKeyword("Deathtouch")
-        .WithAbility(new TriggeredAbilityDef(new TriggerDef.LandEntersUnderYourControl(), EffectDef.Pump(new Affected.ThisObject(), new QuantityDef.Fixed(1), new QuantityDef.Fixed(1))));
+        .WithAbility(new TriggeredAbilityDef(TriggerDef.ObjectEnters.Landfall, EffectDef.Pump(new Affected.ThisObject(), new QuantityDef.Fixed(1), new QuantityDef.Fixed(1))));
 }

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Lantern Scout	hash	e7cc33564a51ce29	
+Lantern Scout	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Creature — Human Scout Ally 3/2
+Lantern Scout	1	family:triggered(object-enters-or-self;Rally — Whenever ~ or another Ally you control enters^ creatures you control gain lifelink until end of turn.)	Rally — Whenever this creature or another Ally you control enters, creatures you control gain lifelink until end of turn.

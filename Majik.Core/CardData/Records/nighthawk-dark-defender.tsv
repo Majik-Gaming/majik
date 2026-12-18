@@ -1,0 +1,5 @@
+card	line	proved by	text
+Nighthawk, Dark Defender	hash	17328d0718e8bb58	
+Nighthawk, Dark Defender	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Legendary Creature — Human Hero 2/1
+Nighthawk, Dark Defender	1	family:combat-keyword(flying)	Flying
+Nighthawk, Dark Defender	2	family:triggered(object-enters-or-self;Whenever ~ or another Hero you control enters^ target creature gets +1/+1 until end of turn.)	Whenever Nighthawk or another Hero you control enters, target creature gets +1/+1 until end of turn.

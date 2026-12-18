@@ -12,5 +12,5 @@ public static partial class IcecaveCrasher
     public static CardDefinition Definition { get; } = CardDefinition.Creature(CardName, "{3}{G}", 4, 4)
         .WithSubtypes(CardSubtype.Beast)
         .WithKeyword("Trample")
-        .WithAbility(new TriggeredAbilityDef(new TriggerDef.LandEntersUnderYourControl(), EffectDef.Pump(new Affected.ThisObject(), new QuantityDef.Fixed(1), new QuantityDef.Fixed(0))));
+        .WithAbility(new TriggeredAbilityDef(TriggerDef.ObjectEnters.Landfall, EffectDef.Pump(new Affected.ThisObject(), new QuantityDef.Fixed(1), new QuantityDef.Fixed(0))));
 }

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Pious Wayfarer	hash	6e6c161f49e999f6	
+Pious Wayfarer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W} Creature — Human Scout 1/2
+Pious Wayfarer	1	family:triggered(object-enters-yours;Constellation — Whenever an enchantment you control enters^ target creature gets +1/+1 until end of turn.)	Constellation — Whenever an enchantment you control enters, target creature gets +1/+1 until end of turn.

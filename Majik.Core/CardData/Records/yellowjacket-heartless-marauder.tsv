@@ -1,0 +1,5 @@
+card	line	proved by	text
+Yellowjacket, Heartless Marauder	hash	86d82e78d9ae6d98	
+Yellowjacket, Heartless Marauder	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Legendary Creature — Human Rogue Villain 1/2
+Yellowjacket, Heartless Marauder	1	family:combat-keyword(flying)	Flying
+Yellowjacket, Heartless Marauder	2	family:triggered(object-enters-yours;Whenever another Villain you control enters^ ~ gets +1/+0 and gains lifelink until end of turn.)	Whenever another Villain you control enters, Yellowjacket gets +1/+0 and gains lifelink until end of turn.

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Mm'menon, Uthros Exile	hash	06cc050e86ffc3d0	
+Mm'menon, Uthros Exile	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U}{R} Legendary Creature — Jellyfish Advisor 1/3
+Mm'menon, Uthros Exile	1	family:combat-keyword(flying)	Flying
+Mm'menon, Uthros Exile	2	family:triggered(object-enters-yours;Whenever an artifact you control enters^ put a +1/+1 counter on target creature.)	Whenever an artifact you control enters, put a +1/+1 counter on target creature.

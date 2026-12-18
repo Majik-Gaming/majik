@@ -1,0 +1,4 @@
+card	line	proved by	text
+Whitewater Naiads	hash	77e681985e97528b	
+Whitewater Naiads	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U}{U} Enchantment Creature — Nymph 4/4
+Whitewater Naiads	1	family:triggered(object-enters-or-self;Constellation — Whenever ~ or another enchantment you control enters^ target creature can't be blocked this turn.)	Constellation — Whenever this creature or another enchantment you control enters, target creature can't be blocked this turn.
