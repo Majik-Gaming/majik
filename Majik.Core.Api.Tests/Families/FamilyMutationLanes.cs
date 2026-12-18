@@ -65,10 +65,15 @@ public static class FamilyMutationLanes
 
     /// <summary>One case of a family's mutation audit: its mutants are played and every one fails the check of its reading. The case
     /// prints its family, part, readings, mutants, seconds and allocation.</summary>
-    internal static async Task Audit(ITestOutputHelper output, string family, int part, int of)
+    internal static Task Audit(ITestOutputHelper output, string family, int part, int of) =>
+        Audit(output, FamilyRegistry.Audited.Single(f => f.Id == family), part, of, FamilyAudit.MutantsPerCase);
+
+    /// <summary>The same for a family given, and a size of case given (the test that a case plays its own readings, and no other, gives
+    /// both).</summary>
+    internal static async Task Audit(ITestOutputHelper output, AuditedFamily audited, int part, int of, int mutantsPerCase)
     {
-        var audited = FamilyRegistry.Audited.Single(f => f.Id == family);
-        var chunks = FamilyAudit.Chunks(audited);
+        var family = audited.Id;
+        var chunks = FamilyAudit.Chunks(audited, mutantsPerCase);
         chunks.Count.Should().Be(of, $"{family} has {chunks.Count} cases of readings now, not {of}: the row is stale");
         var readings = chunks[part - 1];
         var mutants = readings.Sum(r => audited.Proof!.Mutations(r).Count);

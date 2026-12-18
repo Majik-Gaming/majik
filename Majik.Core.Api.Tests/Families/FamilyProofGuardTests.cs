@@ -335,6 +335,31 @@ public sealed class FamilyProofGuardTests(ITestOutputHelper output)
         failures.Select(f => f.Kind).Should().Contain(FailureKind.MutantSurvives).And.Contain(FailureKind.FieldNotMutated);
     }
 
+    /// <summary>A case of the mutation audit plays its own part of the readings and no other: the mutant that survives is in the second of
+    /// three, one reading to a case, and only that case fails (a case that played the wrong part would pass the lanes with a gap).</summary>
+    [Fact]
+    public async Task ACaseOfTheMutationAudit_PlaysItsOwnReadings_AndNoOther()
+    {
+        var family = Played(new Variant(mutations: n => n.Amount == 3 ? [n] : new GainLifeFixtureProof().Mutations(n)));
+        var parts = FamilyAudit.Chunks(family, mutantsPerCase: 1);
+
+        parts.Select(p => p.Count).Should().Equal([1, 1, 1]);
+        var failed = new List<int>();
+        foreach (var part in Enumerable.Range(1, parts.Count))
+        {
+            try
+            {
+                await FamilyMutationLanes.Audit(output, family, part, parts.Count, mutantsPerCase: 1);
+            }
+            catch (Xunit.Sdk.XunitException)
+            {
+                failed.Add(part);
+            }
+        }
+
+        failed.Should().Equal([2], "the survivor is a mutant of the second reading");
+    }
+
     /// <summary>A node with a field the interpreter ignores.</summary>
     private sealed record TwoFields(int Amount, string Note);
 

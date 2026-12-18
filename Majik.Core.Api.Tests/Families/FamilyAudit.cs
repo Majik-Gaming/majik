@@ -238,7 +238,7 @@ public static partial class FamilyAudit
     public const int MutantsPerCase = 300;
 
     /// <summary>A family's readings in the cases of its mutation audit: every reading of <see cref="INodeProof{TNode}.Cases"/> is in exactly one.</summary>
-    public static IReadOnlyList<IReadOnlyList<object>> Chunks(AuditedFamily family)
+    public static IReadOnlyList<IReadOnlyList<object>> Chunks(AuditedFamily family, int mutantsPerCase = MutantsPerCase)
     {
         var proof = family.Proof!;
         var chunks = new List<IReadOnlyList<object>>();
@@ -248,7 +248,7 @@ public static partial class FamilyAudit
         {
             current.Add(reading);
             mutants += proof.Mutations(reading).Count;
-            if (mutants < MutantsPerCase) continue;
+            if (mutants < mutantsPerCase) continue;
             chunks.Add(current);
             current = [];
             mutants = 0;

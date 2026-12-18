@@ -5,8 +5,7 @@ using Xunit;
 namespace Majik.Core.Api.Tests.Families;
 
 /// <summary>
-/// #5564 — the mutant counts of <see cref="MutantCounts"/>: every family the mutation audit plays has a row, and no row is above the
-/// count the family generates now. These tests generate the mutants and play none; the cases of <see cref="FamilyMutationLanes"/> play them.
+/// #5564 — the mutant counts of <see cref="MutantCounts"/>: a floor, no row is above the count the family generates now. These tests generate the mutants and play none; the cases of <see cref="FamilyMutationLanes"/> play them.
 /// </summary>
 [Trait("Category", "Guard")]
 public sealed class FamilyMutantCountTests
@@ -27,23 +26,36 @@ public sealed class FamilyMutantCountTests
         FamilyAudit.UnmutatedFields(audited).Should().BeEmpty();
     }
 
+    /// <summary>The rows are a floor, not a copy of the families: a rise, and a family with no row yet, fail nothing, so that no other pull
+    /// request that raises a count or adds a family can fail this one in the merge queue.</summary>
     [Fact]
-    public void TheTable_IsCurrent_AndNoFamilyPlaysFewerMutantsThanItDid()
+    public void TheTable_IsAFloor_AndNoFamilyPlaysFewerMutantsThanItDid()
     {
         var current = Current(FamilyRegistry.Audited);
         var recorded = MutantCounts.Recorded();
 
+        MutantCounts.Unreadable(MutantCounts.Text()).Should().BeEmpty("a row that does not read is a floor that is silently gone");
         MutantCounts.Falls(current, recorded, FamilyRegistry.Audited.Select(f => f.Id).ToHashSet(StringComparer.Ordinal)).Should().BeEmpty(
             "a family's mutant count may rise and never fall: a mutant that is no longer played proves nothing (#5564). " +
             "A fall that is right is an edit of the row, with the reason in the pull request");
 
+        // Raising the floor on purpose, or giving a new family its row: the count of every family played now (never a fall, above).
         if (Environment.GetEnvironmentVariable(MutantCounts.Switch) == "1")
             MutantCounts.Write(current);
 
-        var written = MutantCounts.Recorded();
-        written.Keys.Order(StringComparer.Ordinal).Should().Equal(current.Keys.Order(StringComparer.Ordinal),
-            $"every family the mutation audit plays has a row; regenerate with `{MutantCounts.Command}` and review the diff");
-        written.Should().Equal(current, $"the table records what the families generate; regenerate with `{MutantCounts.Command}`");
+        MutantCounts.Falls(current, MutantCounts.Recorded(), FamilyRegistry.Audited.Select(f => f.Id).ToHashSet(StringComparer.Ordinal))
+            .Should().BeEmpty();
+    }
+
+    [Fact]
+    public void ARiseAndAFamilyWithNoRow_FailNothing()
+    {
+        var registered = new HashSet<string> { "a", "b", "new" };
+
+        MutantCounts.Falls(new Dictionary<string, int> { ["a"] = 9, ["b"] = 3, ["new"] = 4 },
+            new Dictionary<string, int> { ["a"] = 5, ["b"] = 3 }, registered).Should().BeEmpty(
+            "a count above its row, and a family with no row, are what another pull request leaves behind it");
+        MutantCounts.Unreadable("family\tmutants\na\t5\nb\tfive\nc\n").Should().Equal(["b\tfive", "c"]);
     }
 
     [Fact]
