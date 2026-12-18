@@ -1,0 +1,5 @@
+card	line	proved by	text
+Mocking Sprite	hash	0f8f1e64f2b1c6c5	
+Mocking Sprite	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Creature — Faerie Rogue 2/1
+Mocking Sprite	1	family:combat-keyword(flying)	Flying
+Mocking Sprite	2	family:spell-cost-reduction(1;instant and sorcery)	Instant and sorcery spells you cast cost {1} less to cast.

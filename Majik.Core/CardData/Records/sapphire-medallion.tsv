@@ -1,0 +1,4 @@
+card	line	proved by	text
+Sapphire Medallion	hash	9d4e7aa681286104	
+Sapphire Medallion	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2} Artifact
+Sapphire Medallion	1	family:spell-cost-reduction(1;blue)	Blue spells you cast cost {1} less to cast.
