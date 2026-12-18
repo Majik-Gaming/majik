@@ -5,8 +5,10 @@ using Majik.Core.CardData;
 using Majik.Core.CardText;
 using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
+using Majik.Core.Effects;
 using Majik.Core.Events;
 using Majik.Core.Rules;
+using Majik.Core.ValueObjects;
 using Majik.Core.Zones;
 using Majik.TestSupport;
 using Xunit;
@@ -166,6 +168,33 @@ public sealed class CommanderIdentityManaLinesInAGameTests(ITestOutputHelper out
         }
 
         commander.Zone.Should().Be(zone);
+        (await CouldProduceManaGames.TapForEach(game, game.Alice, source)).Should().Be("WR");
+    }
+
+    // CR 903.4a — nor does an effect that changes the commander's color, or a face-down commander (CR 708.2), change it.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task TheIdentityIsFixed_WhenTheCommanderIsRecoloredOrFaceDown(bool faceDown)
+    {
+        using var game = new TestGame(format: GameFormat.Commander,
+            alice: new(Commanders: [CommanderIdentityManaGames.Aurelia]), bob: new(Commanders: [CommanderIdentityManaGames.Tasigur]));
+        var source = (Permanent)game.Place(game.Alice, "Command Tower");
+        var commander = (Permanent)game.CommandersOf(game.Alice).Single();
+        if (faceDown)
+        {
+            game.Place(game.Alice, commander, ZoneType.Library);
+            using var scope = game.Game.EnterScope();
+            ManifestEffect.Resolve(game.Alice, game.Services.Zones)!.UnderlyingCard.Should().BeSameAs(commander);
+        }
+        else
+        {
+            game.Place(game.Alice, commander, ZoneType.Battlefield);
+            using var scope = game.Game.EnterScope();
+            game.Services.Effects.Register(ColorEffects.BecomesColors(commander, [ManaColor.Blue]));
+            commander.GetEffectiveColors().Should().Equal(ManaColor.Blue);
+        }
+
         (await CouldProduceManaGames.TapForEach(game, game.Alice, source)).Should().Be("WR");
     }
 
