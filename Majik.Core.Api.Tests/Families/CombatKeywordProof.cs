@@ -94,6 +94,7 @@ public sealed class CombatKeywordProof : WholeLineProof<CombatKeywordFamily>
         Strengthen(game, card, atLeast: blockers.Count + 1);
         var life = game.Record<LifeChangedEvent>();
         var fought = await Fight(game, game.Alice, [card], blockers.Select(b => (b, card)).ToArray());
+        subject.AcknowledgeBlockAgainstAddedFlying(fought, game.Bob, blockerName);
 
         subject.Check(game, () =>
         {
