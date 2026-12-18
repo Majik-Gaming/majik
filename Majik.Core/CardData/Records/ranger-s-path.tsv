@@ -1,0 +1,4 @@
+card	line	proved by	text
+Ranger's Path	hash	712a356f6fea2dd5	
+Ranger's Path	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G} Sorcery
+Ranger's Path	1	family:land-search-spell(tapped;Forest;them;up to 2)	Search your library for up to two Forest cards, put them onto the battlefield tapped, then shuffle.

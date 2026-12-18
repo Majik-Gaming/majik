@@ -1,0 +1,4 @@
+card	line	proved by	text
+Seek the Horizon	hash	874f6f2f4992aea4	
+Seek the Horizon	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G} Sorcery
+Seek the Horizon	1	family:land-search-spell(hand;basic land;them;up to 3)	Search your library for up to three basic land cards, reveal them, put them into your hand, then shuffle.

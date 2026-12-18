@@ -31,14 +31,27 @@ public sealed class LandSearchSpellFamilyWriterTests
         Written(row).Definition.Faces[0].Spell.Should().Be(Family.DefineSpell(reading));
     }
 
+    // No pool card of the families prints a number without "up to", so the line is a fixture's.
+    [Fact]
+    public void APlainNumberIsRead_AndPrintedBackAsPrinted()
+    {
+        const string line = "Search your library for two basic land cards, put them onto the battlefield tapped, then shuffle.";
+        var row = Row("Zz Fixture", typeLine: "Sorcery", text: line);
+        var reading = Family.Read(row, line)!;
+
+        reading.Parameters.Should().Be("tapped;basic land;them;2");
+        Family.TryRender(reading).Should().Be(line);
+        Family.Uncite(Family.Cite(reading), row).Should().Be(reading);
+    }
+
     // Lines one word away from a read one: each is left for the step that builds it, or for no one.
     [Theory]
     [InlineData("Search your library for a creature card, put it onto the battlefield, then shuffle.")]
     [InlineData("Search your library for a land card and a creature card, reveal them, put them into your hand, then shuffle.")]
     [InlineData("Search your library for a basic land card, put it onto the battlefield, then shuffle. Draw a card.")]
     [InlineData("Search your library for a basic land card, put it onto the battlefield tapped, then shuffle. Then if you control four or more lands, untap that land.")]
-    [InlineData("Search your library for two basic land cards, put them onto the battlefield tapped, then shuffle.")]
-    [InlineData("Search your library for up to two basic land cards, put them onto the battlefield tapped, then shuffle.")]
+    [InlineData("Search your library for up to two basic land cards with different names, put them onto the battlefield tapped, then shuffle.")]
+    [InlineData("Search your library for up to two basic land cards, reveal them, put one onto the battlefield tapped and the other into your hand, then shuffle.")]
     [InlineData("Search your library for a basic land card, put it into your hand, then shuffle.")]
     [InlineData("Search your library for a basic land card, put it into your graveyard, then shuffle.")]
     [InlineData("Search your library for a basic land card, put it onto the battlefield tapped.")]

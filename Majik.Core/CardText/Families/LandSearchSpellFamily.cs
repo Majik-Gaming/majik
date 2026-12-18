@@ -5,16 +5,16 @@ using Majik.Core.Targeting;
 namespace Majik.Core.CardText.Families;
 
 /// <summary>
-/// A paragraph of an instant or sorcery with one face that is one search of its controller's library for one land
-/// (CR 701.23, 701.24): "Search your library for a … card, put it …, then shuffle." The search, the move and the one
+/// A paragraph of an instant or sorcery with one face that is one search of its controller's library for one land or for
+/// several (CR 701.23, 701.24): "Search your library for a … card, put it …, then shuffle." The search, the move and the one
 /// shuffle happen as the spell resolves (CR 608.2c, <see cref="EffectDef.SearchForLands"/>); "you" is whoever controls
 /// the spell (CR 109.5), so a copy searches its own controller's library (CR 707.10). The sentence is read by
 /// <see cref="LandSearchEffectFamily"/>, as an activated line's is.
 /// </summary>
-/// <remarks>The citation is "partition;quality;word", with "|" between land types, since a record's proofs are separated
-/// by commas. The paragraph is read whatever the card's other paragraphs say: they have proofs of their own, and a card is
-/// proved only when every paragraph is. A paragraph with a second sentence, a search for more than one card and a card
-/// with several faces (CR 712, 715) are not read.</remarks>
+/// <remarks>The citation is "partition;quality;word" (<see cref="LandSearchSource.Sought"/>), with "|" between land
+/// types, since a record's proofs are separated by commas. The paragraph is read whatever the card's other paragraphs say:
+/// they have proofs of their own, and a card is proved only when every paragraph is. A paragraph with a second sentence
+/// and a card with several faces (CR 712, 715) are not read.</remarks>
 public sealed class LandSearchSpellFamily : WholeLineFamily, IAbilitySourceWriter
 {
     public const string FamilyName = "land-search-spell";
@@ -23,8 +23,8 @@ public sealed class LandSearchSpellFamily : WholeLineFamily, IAbilitySourceWrite
     public const string Tapped = "tapped";
     public const string Hand = "hand";
 
-    public LandSearchSpellFamily() : base(FamilyName, "CR 109.5", "CR 113.3a", "CR 608.2c", "CR 701.23", "CR 701.24a",
-        "CR 707.10") => Info = Info with
+    public LandSearchSpellFamily() : base(FamilyName, "CR 109.5", "CR 113.3a", "CR 608.2c", "CR 701.23", "CR 701.23b",
+        "CR 701.24a", "CR 707.10") => Info = Info with
     {
         Item = "Majik-Gaming/majik#6517",
         Form = ProofForm.Scenarios,
@@ -68,11 +68,10 @@ public sealed class LandSearchSpellFamily : WholeLineFamily, IAbilitySourceWrite
         return $"{char.ToUpperInvariant(sentence[0])}{sentence[1..]}.";
     }
 
-    // The citation of a search, or null when it is not one land, found by one sentence.
+    // The citation of a search, or null when it is not one sentence's.
     private static string? ParametersOf(EffectDef.SearchForLands search)
     {
-        if (search is not { Count: 1, UpTo: false, ShareALandType: false, UntapFoundIf: null }
-            || LandSearchSource.Quality(search.Finds) is not { } quality) return null;
+        if (search.UntapFoundIf is not null || LandSearchSource.Sought(search) is not { } sought) return null;
         var partition = search.To switch
         {
             FoundLandsGo.OntoTheBattlefield => Battlefield,
@@ -80,14 +79,13 @@ public sealed class LandSearchSpellFamily : WholeLineFamily, IAbilitySourceWrite
             FoundLandsGo.IntoYourHand => Hand,
             _ => null,
         };
-        return partition is null ? null : $"{partition};{quality};{LandSearchSource.Word(search)}";
+        return partition is null ? null : $"{partition};{sought}";
     }
 
     /// <summary>The search a citation's parameters stand for, or null when they are not ones the family reads.</summary>
     private static EffectDef.SearchForLands? SearchOf(string parameters)
     {
         var parts = parameters.Split(';');
-        if (parts.Length != 3 || parts[2] is not (LandSearchSource.It or LandSearchSource.ThatCard)) return null;
         FoundLandsGo? to = parts[0] switch
         {
             Battlefield => FoundLandsGo.OntoTheBattlefield,
@@ -95,8 +93,6 @@ public sealed class LandSearchSpellFamily : WholeLineFamily, IAbilitySourceWrite
             Hand => FoundLandsGo.IntoYourHand,
             _ => null,
         };
-        return to is not null && LandSearchSource.FilterOf(parts[1]) is { } finds
-            ? new EffectDef.SearchForLands(finds, to.Value) { SaysCard = parts[2] == LandSearchSource.ThatCard }
-            : null;
+        return to is null ? null : LandSearchSource.SearchOf(to.Value, parts.AsSpan(1));
     }
 }

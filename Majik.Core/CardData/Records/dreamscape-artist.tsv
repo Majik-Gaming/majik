@@ -1,0 +1,4 @@
+card	line	proved by	text
+Dreamscape Artist	hash	ac0feb59ab90e205	
+Dreamscape Artist	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Creature — Human Spellshaper 1/1
+Dreamscape Artist	1	family:land-search-activation(battlefield;{2}{U}+{T}+Discard a card+Sacrifice a land;basic land;them;up to 2)	{2}{U}, {T}, Discard a card, Sacrifice a land: Search your library for up to two basic land cards, put them onto the battlefield, then shuffle.

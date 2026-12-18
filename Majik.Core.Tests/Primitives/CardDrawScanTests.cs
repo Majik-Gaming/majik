@@ -44,7 +44,6 @@ public class CardDrawScanTests
         // A searched card put into hand, on the path with no zone service (#4616).
         ["CardData/Definitions/CardDefRuntime.cs"] = 1,
         ["CardData/Factories/AnticipateFactory.cs"] = 1,
-        ["CardData/Factories/ArmillarySphereFactory.cs"] = 1,
         ["CardData/Factories/AsmoranomardicadaistinaculdacarFactory.cs"] = 1,
         ["CardData/Factories/BorderlandRangerFactory.cs"] = 1,
         ["CardData/Factories/BushwhackFactory.cs"] = 1,

@@ -39,7 +39,8 @@ public class PartialTemplateBindsTests(ITestOutputHelper output)
     // #5988: proliferate and basic landcycling are bound alongside spell effects.
     // #6236: five spells leave after the two partial restriction templates are retired.
     // #6487: nine template-only spells now carry their printed combat target in a definition.
-    private const int UnimplementedCount = 2304;
+    // #6517 step 3: Explosive Vegetation, Migration Path and Seek the Horizon are definitions now (-3).
+    private const int UnimplementedCount = 2301;
     // #4006: Elspeth's Smite, Lava Coil, Magma Spray, Pillar of Flame,
     // Scorching Dragonfire and Torch the Tower declare their definition (their
     // exile rider on the game's bus); their damage takes #3991's funnel (-6).

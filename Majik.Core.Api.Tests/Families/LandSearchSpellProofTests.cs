@@ -186,9 +186,9 @@ public sealed class LandSearchSpellProofTests(ITestOutputHelper output)
     private static async Task CopyPlays(TestGame game, Player you, Player owner, string name, string mana, LineReading reading)
     {
         var libraries = game.Players.ToDictionary(p => p, p => p.Zones.Library.GetCards().Select(c => c.Name).ToList());
-        var picked = new Dictionary<Player, ICard?>();
+        var picked = new Dictionary<Player, List<ICard>>();
         foreach (var player in new[] { you, owner })
-            game.Script(player).QueueLibraryPick(offered => picked[player] = offered.FirstOrDefault());
+            LandSearchActivationProof.TakeTheFirst(game, player, LandSearchSpellProof.Count(reading), picked[player] = []);
         var shuffled = game.Record<LibraryShuffledEvent>();
 
         await ScenarioKit.CastAndCopy(game, owner, you, name, mana);
@@ -196,7 +196,7 @@ public sealed class LandSearchSpellProofTests(ITestOutputHelper output)
         shuffled.Select(e => e.Player).Should().Equal([you, owner]);
         foreach (var player in new[] { you, owner })
             LandSearchSpellProof.Judge(reading, player, libraries[player],
-                game.Script(player).LibraryPicksSeen.Should().ContainSingle().Which.Candidates, picked[player]);
+                [.. game.Script(player).LibraryPicksSeen.Select(p => p.Candidates)], picked[player]);
     }
 
     // CR 701.6a, 400.7: the countered spell searches and shuffles nothing; the card cast again is a new spell.

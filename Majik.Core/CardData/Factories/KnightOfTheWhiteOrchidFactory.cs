@@ -59,12 +59,12 @@ namespace Majik.Core.CardData.Factories;
 ///   untapped (no "tapped" qualifier). The library is shuffled once after the
 ///   search via <see cref="LibraryShuffle.ShuffleLibrary"/> (CR 701.20a).
 ///   Without a registered agent the deterministic first-Plains pick is taken
-///   (mirrors <see cref="BurnishedHartFactory"/>).
+///   (mirrors Burnished Hart).
 ///
 /// ## Deferred (v1 gaps)
 /// - <b>Reveal events</b> — the tutored Plains moves Library → Battlefield
 ///   without publishing a reveal event (same gap as
-///   <see cref="BurnishedHartFactory"/> / Sylvan Scrying).
+///   Burnished Hart / Sylvan Scrying).
 ///
 /// ## Wiring overloads
 /// - <see cref="Create(Player)"/> — shape + First strike + ETB trigger
@@ -209,7 +209,7 @@ public static class KnightOfTheWhiteOrchidFactory
     /// CR 701.19a / CR 701.20a — "may search your library for a Plains card,
     /// put it onto the battlefield, then shuffle." Consults the agent
     /// (null = legal decline); deterministic first-Plains fallback when no
-    /// agent is registered (mirrors <see cref="BurnishedHartFactory"/>). The
+    /// agent is registered (mirrors Burnished Hart). The
     /// pick moves Library → Battlefield untapped (no "tapped" qualifier).
     /// Shuffles once after the search even when nothing was found.
     ///

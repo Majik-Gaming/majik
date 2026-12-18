@@ -1,0 +1,5 @@
+card	line	proved by	text
+Nissa's Expedition	hash	d795f02c238e8f55	
+Nissa's Expedition	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{G} Sorcery
+Nissa's Expedition	1	family:convoke(convoke)	Convoke
+Nissa's Expedition	2	family:land-search-spell(tapped;basic land;them;up to 2)	Search your library for up to two basic land cards, put them onto the battlefield tapped, then shuffle.

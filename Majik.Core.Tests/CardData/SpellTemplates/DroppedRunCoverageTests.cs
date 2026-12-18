@@ -151,6 +151,26 @@ public class DroppedRunCoverageTests(ITestOutputHelper output)
             "the words it does not read are dropped text; when it reads them, move this row to a test of what it reads");
     }
 
+    /// <summary>#4887 — a keyword wrapper leaves what its inner template drops,
+    /// so the spell under it is not bound in full.</summary>
+    [Fact]
+    public void AKeywordWrapper_LeavesWhatItsInnerTemplateDrops()
+    {
+        using var game = new TestGame();
+        var entity = new CardEntity
+        {
+            Name = "Test Spell",
+            TypeLine = "Sorcery",
+            OracleText = "Convoke (Your creatures can help cast this spell.)\n"
+                + "Search your library for up to two basic land cards, put them onto the battlefield tapped, then shuffle.",
+        };
+        var context = SpellBindContext.For(entity, game.Alice, _ => null!, game.Services);
+
+        ((SpellTemplateCoverage.IBindsThroughOtherTemplates)Template("Convoke")).Unaccounted(context)
+            .Should().NotBeEmpty();
+        OracleSpellBinder.Registry.TryBind(context, allowPartial: false).Should().BeNull();
+    }
+
     /// <summary>
     /// Owner decision, 2026-12-07 (#4839): a spell whose template drops a run
     /// of its text is refused, by the same path as every other partial bind
@@ -202,15 +222,15 @@ public class DroppedRunCoverageTests(ITestOutputHelper output)
     }
 
     /// <summary>
-    /// #4887 — in a real game a convoke or strive spell whose text no template
-    /// reads in full is not cast: with a dropped run (Nissa's Expedition), and
-    /// with no template at all, where the wrapper bound a spell that did
-    /// nothing (Twinflame, Aerial Formation). Gather Courage, read in full, is
-    /// cast, and so is Unexpected Assistance since "then discard a card" is
-    /// read (#3936).
+    /// #4887 — in a real game a convoke or strive spell whose text nothing
+    /// reads in full is not cast: with no template at all, the wrapper bound a
+    /// spell that did nothing (Twinflame, Aerial Formation). Gather Courage,
+    /// read in full, is cast, and so are Unexpected Assistance since "then
+    /// discard a card" is read (#3936) and Nissa's Expedition since the
+    /// land-search family reads "up to two" (#6517).
     /// </summary>
     [Theory]
-    [InlineData("Nissa's Expedition", "GGGGG", false)]
+    [InlineData("Nissa's Expedition", "GGGGG", true)]
     [InlineData("Unexpected Assistance", "UUUUU", true)]
     [InlineData("Twinflame", "RR", false)]
     [InlineData("Aerial Formation", "U", false)]
