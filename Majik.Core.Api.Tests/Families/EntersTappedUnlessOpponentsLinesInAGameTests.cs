@@ -147,7 +147,7 @@ public sealed class EntersTappedUnlessOpponentsLinesInAGameTests
         return Task.CompletedTask;
     }
 
-    private static Permanent Enter(TestGame game, Table table, Variant variant, string name, out Func<bool?> tapped)
+    internal static Permanent Enter(TestGame game, Table table, Variant variant, string name, out Func<bool?> tapped)
     {
         var entered = new List<(ICard Card, bool Tapped)>();
         game.Services.EventBus.Subscribe<CardMovedEvent>(e =>
