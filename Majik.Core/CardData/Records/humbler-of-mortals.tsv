@@ -1,0 +1,4 @@
+card	line	proved by	text
+Humbler of Mortals	hash	14eaa10cfa92cbd6	
+Humbler of Mortals	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{G}{G} Enchantment Creature — Elemental 5/5
+Humbler of Mortals	1	family:triggered(object-enters-or-self;Constellation — Whenever ~ or another enchantment you control enters^ creatures you control gain trample until end of turn.)	Constellation — Whenever this creature or another enchantment you control enters, creatures you control gain trample until end of turn.

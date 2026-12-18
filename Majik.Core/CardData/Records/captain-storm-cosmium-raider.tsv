@@ -1,0 +1,4 @@
+card	line	proved by	text
+Captain Storm, Cosmium Raider	hash	77089d64c21e3a76	
+Captain Storm, Cosmium Raider	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{U}{R} Legendary Creature — Human Pirate 2/2
+Captain Storm, Cosmium Raider	1	family:triggered(object-enters-yours;Whenever an artifact you control enters^ put a +1/+1 counter on target Pirate you control.)	Whenever an artifact you control enters, put a +1/+1 counter on target Pirate you control.

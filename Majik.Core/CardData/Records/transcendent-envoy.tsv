@@ -1,0 +1,5 @@
+card	line	proved by	text
+Transcendent Envoy	hash	2aa490b6f6f69122	
+Transcendent Envoy	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Enchantment Creature — Griffin 1/2
+Transcendent Envoy	1	family:combat-keyword(flying)	Flying
+Transcendent Envoy	2	family:spell-cost-reduction(1;Aura)	Aura spells you cast cost {1} less to cast.

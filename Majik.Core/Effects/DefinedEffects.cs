@@ -42,7 +42,8 @@ internal readonly record struct LiveScope(
     internal ICard? CostSource { get; init; }
     internal ObjectRef? TargetSource { get; init; }
 
-    /// <summary>The read is made while a declaration is judged (CR 509.1b), outside any layer pass: a color, keyword or
+    /// <summary>The read is made while a declaration is judged (CR 509.1b) or a trigger is matched after its event (CR 603.2,
+    /// 603.6a), outside any layer pass: a color, keyword or
     /// supertype is read from the layer result the game already holds for the object as it is now (CR 613.4), kept fresh by the
     /// same generation that every change to the layers advances, and not worked out again for each read.</summary>
     internal bool AtDeclaration { get; init; }

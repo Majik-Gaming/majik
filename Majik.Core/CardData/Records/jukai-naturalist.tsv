@@ -1,0 +1,5 @@
+card	line	proved by	text
+Jukai Naturalist	hash	dc78b8ee81c0787a	
+Jukai Naturalist	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G}{W} Enchantment Creature — Human Monk 2/2
+Jukai Naturalist	1	family:combat-keyword(lifelink)	Lifelink
+Jukai Naturalist	2	family:spell-cost-reduction(1;enchantment)	Enchantment spells you cast cost {1} less to cast.

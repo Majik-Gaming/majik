@@ -80,7 +80,7 @@ public static class RecklessImpulseFactory
                 "Reckless Impulse: exile top 2 + may-cast-from-exile until end of your next turn",
                 rc =>
                 {
-                    var stamped = new List<Card>(CardsExiled);
+                    var grants = new List<Action>(CardsExiled);
                     for (var i = 0; i < CardsExiled; i++)
                     {
                         var top = caster.Zones.Library.GetCards().FirstOrDefault();
@@ -97,19 +97,18 @@ public static class RecklessImpulseFactory
                             // cards" with no alternate-cost rider). Stamp only
                             // (bus null) so one shared subscription expires the
                             // whole batch.
-                            ExilePlayPermission.Grant(concrete, caster, PermittedCastPrice.ItsManaCost);
-                            stamped.Add(concrete);
+                            grants.Add(ExilePlayPermission.Grant(concrete, caster, PermittedCastPrice.ItsManaCost));
                         }
                     }
 
-                    if (stamped.Count == 0) return;
+                    if (grants.Count == 0) return;
 
                     // CR 514.2 — "until end of your next turn" via the reusable
                     // ExilePlayPermission scheduler: one shared revocation on
                     // the caster's SECOND Cleanup (the first is this turn's).
                     ExilePlayPermission.ScheduleRevocation(
                         caster, ExilePlayExpiry.EndOfYourNextTurn, ResolvingGame.EventBus(rc, null),
-                        () => { foreach (var s in stamped) s.ClearRuntimeExileCast(); });
+                        () => { foreach (var revoke in grants) revoke(); });
                 }),
         };
     }

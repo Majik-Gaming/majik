@@ -1,0 +1,4 @@
+card	line	proved by	text
+Waterkin Shaman	hash	44d6920a1d38f98c	
+Waterkin Shaman	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Creature — Elemental Shaman 2/1
+Waterkin Shaman	1	family:triggered(object-enters-yours;Whenever a creature you control with flying enters^ ~ gets +1/+1 until end of turn.)	Whenever a creature you control with flying enters, this creature gets +1/+1 until end of turn.

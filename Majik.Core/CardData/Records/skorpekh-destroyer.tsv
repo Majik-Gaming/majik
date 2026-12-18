@@ -1,0 +1,5 @@
+card	line	proved by	text
+Skorpekh Destroyer	hash	cbc3df360cf957db	
+Skorpekh Destroyer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B}{B} Artifact Creature — Necron 4/2
+Skorpekh Destroyer	1	family:combat-keyword(deathtouch)	Deathtouch
+Skorpekh Destroyer	2	family:triggered(object-enters-yours;Hyperphase Threshers — Whenever an artifact you control enters^ ~ gains first strike until end of turn.)	Hyperphase Threshers — Whenever an artifact you control enters, this creature gains first strike until end of turn.

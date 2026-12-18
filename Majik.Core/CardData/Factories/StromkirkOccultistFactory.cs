@@ -127,18 +127,14 @@ public static class StromkirkOccultistFactory
 
                 if (top is Card stampable)
                 {
-                    // CR 118.9 — "you may play that card." Grant matches the
-                    // exile-cast alternative cost; cost = the card's printed
-                    // mana cost; allowed caster = the controller.
-                    stampable.GrantRuntimeExileCast(controller, PermittedCastPrice.ItsManaCost);
-
-                    // CR 514.2 — "until end of turn": the grant ends at this
-                    // turn's cleanup, on the live game's bus when none was
+                    // CR 118.9, 305.1, 601.1 — "you may play that card": the
+                    // controller casts it for its printed mana cost or, a land,
+                    // plays it. CR 514.2 — "until end of turn": the grant ends at
+                    // this turn's cleanup, on the live game's bus when none was
                     // captured (#3613).
-                    {
-                        ExilePlayPermission.ScheduleRevocation(
-                            controller, ExilePlayExpiry.EndOfTurn, ResolvingGame.EventBus(rc, null), stampable.ClearRuntimeExileCast);
-                    }
+                    ExilePlayPermission.GrantUntil(
+                        stampable, controller, PermittedCastPrice.ItsManaCost,
+                        ExilePlayExpiry.EndOfTurn, ResolvingGame.EventBus(rc, null));
                 }
             });
 

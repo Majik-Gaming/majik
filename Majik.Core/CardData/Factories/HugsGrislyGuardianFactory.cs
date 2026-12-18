@@ -162,7 +162,7 @@ public static class HugsGrislyGuardianFactory
         if (x <= 0) return;
 
         // "exile the top X cards of your library" — CR 701.20.
-        var stamped = new List<Card>(x);
+        var grants = new List<Action>(x);
         for (var i = 0; i < x; i++)
         {
             var top = controller.Zones.Library.GetCards().FirstOrDefault();
@@ -176,16 +176,15 @@ public static class HugsGrislyGuardianFactory
             // CR 118.9 / 305.2 / 601.1 — the reusable permission authorises both
             // the spell-cast half and the exiled-land land-play half. Stamp only
             // (bus null) so one shared subscription expires the whole batch.
-            ExilePlayPermission.Grant(concrete, controller, PermittedCastPrice.ItsManaCost);
-            stamped.Add(concrete);
+            grants.Add(ExilePlayPermission.Grant(concrete, controller, PermittedCastPrice.ItsManaCost));
         }
 
-        if (stamped.Count == 0) return;
+        if (grants.Count == 0) return;
 
         // CR 514.2 — "until end of your next turn": one shared revocation on the
         // controller's SECOND Cleanup (the first belongs to the turn Hugs entered).
         ExilePlayPermission.ScheduleRevocation(
             controller, ExilePlayExpiry.EndOfYourNextTurn, eventBus,
-            () => { foreach (var s in stamped) { s.ClearRuntimeExileCast(); s.ClearRuntimeExileLandPlay(); } });
+            () => { foreach (var revoke in grants) revoke(); });
     }
 }

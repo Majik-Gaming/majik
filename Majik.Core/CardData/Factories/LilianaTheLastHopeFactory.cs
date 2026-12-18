@@ -131,7 +131,7 @@ public static class LilianaTheLastHopeFactory
             // bound to the same effects service for the modifier to take
             // hold (the service iterates over registered effects, but
             // Compute(this) reads through ActiveEffects). Wire it if the
-            // target hasn't been wired yet — matches FoundryStreetDenizen.
+            // target hasn't been wired yet — matches the other unwired targets.
             if (target.ActiveEffects == null)
             {
                 target.ActiveEffects = layers;

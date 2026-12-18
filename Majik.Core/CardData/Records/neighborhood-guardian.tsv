@@ -1,0 +1,4 @@
+card	line	proved by	text
+Neighborhood Guardian	hash	57b6ed2dd6e45ff5	
+Neighborhood Guardian	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Creature — Unicorn 2/2
+Neighborhood Guardian	1	family:triggered(object-enters-yours;Whenever another creature you control with power 2 or less enters^ target creature you control gets +1/+1 until end of turn.)	Whenever another creature you control with power 2 or less enters, target creature you control gets +1/+1 until end of turn.
