@@ -28,12 +28,16 @@ public static class MaximumHandSize
         ArgumentNullException.ThrowIfNull(player);
         ArgumentNullException.ThrowIfNull(players);
         if (player.HasNoMaximumHandSizeForRestOfGame) return null;
-        var fromPermanent = players
-            .SelectMany(p => p.Zones.Battlefield.GetCards())
-            .OfType<Permanent>()
-            .Any(perm => ReferenceEquals(perm.Controller ?? perm.Owner, player)
-                && perm.Abilities.OfType<NoMaximumHandSizeAbility>().Any());
-        return fromPermanent ? null : Default;
+        // One scan of the battlefields, as the cleanup step asks once a turn: no allocation when nobody has the ability.
+        foreach (var other in players)
+            foreach (var card in other.Zones.Battlefield.GetCards())
+            {
+                if (card is not Permanent perm || !ReferenceEquals(perm.Controller ?? perm.Owner, player)) continue;
+                foreach (var ability in perm.Abilities)
+                    if (ability is NoMaximumHandSizeAbility) return null;
+            }
+
+        return Default;
     }
 }
 

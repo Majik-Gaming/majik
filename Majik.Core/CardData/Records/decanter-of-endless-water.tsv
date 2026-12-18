@@ -1,0 +1,5 @@
+card	line	proved by	text
+Decanter of Endless Water	hash	86cc9a1e9f9c335f	
+Decanter of Endless Water	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3} Artifact
+Decanter of Endless Water	1	family:no-maximum-hand-size(you)	You have no maximum hand size.
+Decanter of Endless Water	2	family:tap-for-mana(any color)	{T}: Add one mana of any color.
