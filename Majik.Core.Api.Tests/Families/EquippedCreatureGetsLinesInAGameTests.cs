@@ -99,7 +99,7 @@ public sealed class EquippedCreatureGetsLinesInAGameTests
     }
 
     /// <summary>Plain and Copy: the card's own equip ability, paid, resolved. Otherwise the attach alone (CR 701.3a).</summary>
-    private static async Task Attach(TestGame game, Table table, Permanent card, Permanent host)
+    internal static async Task Attach(TestGame game, Table table, Permanent card, Permanent host)
     {
         if (table.Variant is Variant.Plain or Variant.Copy)
         {
@@ -119,7 +119,7 @@ public sealed class EquippedCreatureGetsLinesInAGameTests
 
     /// <summary>The original is on its owner's creature and working; the token copy made of it for "you" enters
     /// unattached and gives nothing, and the original leaves (CR 707.2, 400.7).</summary>
-    private static async Task<Permanent> CopyOfAnEquippedOriginal(TestGame game, Table table, string name, int power, int toughness)
+    internal static async Task<Permanent> CopyOfAnEquippedOriginal(TestGame game, Table table, string name, int power, int toughness)
     {
         var owners = (Permanent)game.Place(table.Owner, Host);
         var original = table.Stage(name);

@@ -1,0 +1,154 @@
+using FluentAssertions;
+using Majik.Core.Api.Tests.Catalog;
+using Majik.Core.Api.Tests.NodePilot;
+using Majik.Core.CardData;
+using Majik.Core.CardText;
+using Majik.Core.CardText.Families;
+using Majik.Core.Cards;
+using Majik.Core.Players;
+using Majik.Core.Services;
+using Majik.Core.Tokens;
+using Majik.Core.Zones;
+using Majik.TestSupport;
+using Xunit;
+
+namespace Majik.Core.Api.Tests.Families;
+
+/// <summary>
+/// #5940 — the family of the printed line that gives the creature a card is attached to a change of power and toughness
+/// and keywords (CR 301.5, 303.4, 611.3a, 613.1f, 613.4c). Every card with a factory or a definition that prints the line is
+/// played in real games, beside two 3/5s with no ability and an opponent's: nothing changes until the card is attached; then
+/// the creature it is on has exactly the printed change and exactly the printed keywords, and no other creature does.
+/// An Equipment goes to the second creature through its own equip ability and the first is back at 3/5 with no keyword
+/// (CR 301.5c); an Aura enters attached to the first (CR 303.4f). When the card leaves, all of it ends at once
+/// (CR 611.3b). The scenarios seat the same game three other ways: the controller does not own the card (CR 108.3, 110.2),
+/// three players with the controller third and on another's turn (CR 102.3), and a token copy, which enters unattached
+/// as an Equipment and attached to the chosen creature as an Aura (CR 707.2, 303.4f). The citation is
+/// <c>family:static-bonus(equipped +1/+1 trample)</c>.
+/// <para>What each keyword does is its own family's proof, and the cases of <see cref="StaticBonusProofTests"/> play the
+/// ones a layer can change what a game does with (haste, hexproof, deathtouch, lifelink).</para>
+/// </summary>
+[Trait("Category", "DeckCardBehaviour")]
+[Trait("Category", "Guard")]
+[CatalogOwner(typeof(StaticBonusFamily))]
+[PlaysFamily("static-bonus")]
+public sealed class StaticBonusLinesInAGameTests
+{
+    /// <summary>Cards whose line does not hold yet in these games, sorted by name, each value starting with its open
+    /// item. They are not claimed.</summary>
+    public static readonly IReadOnlyDictionary<string, string> NotYet = new Dictionary<string, string>(StringComparer.Ordinal)
+    {
+        ["Quietus Spike"] = "#4290 its factory gives the equipped creature no deathtouch (the line has no effect)",
+    };
+
+    public static readonly WholeLineFamily Family = FamilyRegistry.LineFamily("static-bonus");
+
+    public static TheoryData<string> Cards() => Family.Cards();
+
+    /// <summary>A card with a factory or a definition has the ability; a card built from its text alone has none, so no
+    /// family plays or claims its line. An Aura is played on an ordinary "Enchant creature": one that names more
+    /// ("with another Aura attached to it") cannot enter on the creature of these games, and its line is not claimed.</summary>
+    public static bool Plays(CardEntity card, PrintedLine line) =>
+        EmbeddedCardRepository.HasFactory(card.Name)
+        && (!card.TypeLine.Contains("Aura", StringComparison.Ordinal)
+            || PrintedLines.Of(card).Any(printed => printed.Text == EnchantCreatureFamily.Keyword));
+
+    /// <summary>The creature the card goes on: a 3/5 with no ability.</summary>
+    internal const string Host = "Siege Mastodon";
+
+    [Theory]
+    [MemberData(nameof(Cards))]
+    public Task EveryLine_GivesTheCreatureItIsOnExactlyItsChangeAndKeywords(string name) => Play(name, Variant.Plain);
+
+    /// <summary>The per-card game, seated as <paramref name="variant"/> says.</summary>
+    internal static async Task Play(string name, Variant variant)
+    {
+        var line = Family.LinesOf(name).Should().ContainSingle($"{name} prints the line once").Which;
+        var parts = StaticBonusFamily.Parse(line.Parameters)!;
+
+        using var game = Table.New(variant);
+        var table = Table.Of(game);
+        var before = Snapshot.Of(game);
+        var first = (Permanent)game.Place(table.You, Host);
+        var second = (Permanent)game.Place(table.You, Host);
+        var theirs = (Permanent)game.Place(table.Foe, Host);
+
+        if (parts.Equipment) await PlayEquipment(game, table, name, parts, first, second, theirs);
+        else await PlayAura(game, table, name, parts, first, second, theirs);
+
+        // At three seats a two-player line touches no third seat.
+        foreach (var seat in table.Bystanders)
+            ScenarioKit.Unchanged(before, Snapshot.Of(game), game.Players.ToList().IndexOf(seat));
+    }
+
+    private static async Task PlayEquipment(
+        TestGame game, Table table, string name, StaticBonusFamily.Parts parts, Permanent first, Permanent second, Permanent theirs)
+    {
+        var (power, toughness) = parts.Change ?? (0, 0);
+        var card = table.Variant == Variant.Copy
+            ? await EquippedCreatureGetsLinesInAGameTests.CopyOfAnEquippedOriginal(game, table, name, power, toughness)
+            : table.Arrive(name);
+        // What the Equipment's entry triggered is its other lines' proof.
+        await game.ResolveAsync();
+        card.Controller.Should().Be(table.You);
+        Expect(first, parts, false, "nothing is equipped yet (CR 301.5)");
+        Expect(second, parts, false, "nothing is equipped yet (CR 301.5)");
+
+        await EquippedCreatureGetsLinesInAGameTests.Attach(game, table, card, first);
+        Expect(first, parts, true, $"{name} gives the creature it equips {Printed(parts)} (CR 613.1f, 613.4c)");
+        Expect(second, parts, false, "only the equipped creature (CR 301.5c)");
+        Expect(theirs, parts, false, "only the equipped creature");
+
+        await EquippedCreatureGetsLinesInAGameTests.Attach(game, table, card, second);
+        Expect(first, parts, false, "the change follows the host: the old one is as it was (CR 301.5c, 611.3a)");
+        Expect(second, parts, true, "and the new host has it");
+
+        ScenarioKit.Leave(game, card);
+        Expect(second, parts, false, "the static ability ends with the Equipment (CR 611.3b)");
+        Expect(first, parts, false, "and nothing is left of it");
+    }
+
+    private static async Task PlayAura(
+        TestGame game, Table table, string name, StaticBonusFamily.Parts parts, Permanent first, Permanent second, Permanent theirs)
+    {
+        var aura = (Permanent)game.Place(table.Owner, name, ZoneType.Hand);
+        Expect(first, parts, false, "nothing is enchanted yet (CR 303.4)");
+        var triggers = game.Services.Triggers;
+        var mark = triggers.PendingCount;
+        game.Services.Zones.MoveCard(aura, ZoneType.Hand, ZoneType.Battlefield, table.Owner, auraEntry: AuraEntry.AttachedTo(first));
+        if (table.Variant == Variant.Copy)
+        {
+            // The token copy is the Aura that is on the battlefield; the card it copies goes (CR 707.2, 400.7).
+            var token = TokenFactory.CreateCopies(aura, table.You, 1, game.Services.Zones, auraEntry: AuraEntry.AttachedTo(first)).Single();
+            ScenarioKit.Leave(game, aura);
+            aura = token;
+        }
+        else if (table.Variant == Variant.ControlChange) aura.ChangeController(table.You);
+        // What the Aura's entry triggered (a first strike until end of turn, a card drawn) is its other lines' proof.
+        triggers.Withdraw(triggers.QueuedSince(mark));
+        await game.ResolveAsync();
+        game.CheckStateBasedActions();
+
+        aura.Controller.Should().Be(table.You);
+        aura.AttachedTo.Should().BeSameAs(first, $"{name} entered attached to the creature (CR 303.4f)");
+        Expect(first, parts, true, $"{name} gives the creature it enchants {Printed(parts)} (CR 613.1f, 613.4c)");
+        Expect(second, parts, false, "only the enchanted creature (CR 303.4)");
+        Expect(theirs, parts, false, "only the enchanted creature");
+
+        ScenarioKit.Leave(game, aura);
+        Expect(first, parts, false, "the static ability ends with the Aura (CR 611.3b)");
+    }
+
+    /// <summary>The creature has exactly the printed change and keywords, or none of them.</summary>
+    internal static void Expect(Permanent creature, StaticBonusFamily.Parts parts, bool has, string because)
+    {
+        var (power, toughness) = has ? parts.Change ?? (0, 0) : (0, 0);
+        StaticBonusProof.Stats(creature).Should().Be((3 + power, 5 + toughness), because);
+        StaticBonusProof.Keywords(creature).Should().Equal(
+            has ? parts.Keywords.Select(k => k.ToLowerInvariant()).Order(StringComparer.Ordinal) : [], because);
+    }
+
+    private static string Printed(StaticBonusFamily.Parts parts) =>
+        string.Join(' ', new[] { parts.Change is { } c ? $"{c.Power:+0;-0;+0}/{c.Toughness:+0;-0;+0}" : null,
+            parts.Keywords.IsEmpty ? null : string.Join(", ", parts.Keywords) }.OfType<string>());
+}

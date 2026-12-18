@@ -1,0 +1,167 @@
+using FluentAssertions;
+using Majik.Core.CardData;
+using Majik.Core.CardText;
+using Majik.Core.CardText.Families;
+using Majik.Core.Definitions;
+using Majik.Core.Layers;
+using Majik.Core.Targeting;
+using Majik.TestSupport;
+using Xunit;
+using static Majik.Core.Tests.CardText.WriterTestKit;
+
+namespace Majik.Core.Tests.CardText.Families;
+
+/// <summary>The reader, the definition and the writer of "Equipped/Enchanted creature gets +N/+M and has keywords" (#5940).</summary>
+[Trait("NotAGuard", "unit tests of one family's writer")]
+public sealed class StaticBonusFamilyWriterTests
+{
+    private static readonly StaticBonusFamily Family = new();
+    private readonly IAbilitySourceWriter _writer = Family;
+
+    private const string EquipmentType = "Artifact — Equipment";
+    private const string AuraType = "Enchantment — Aura";
+
+    private static LineReading? Read(string line, string typeLine = EquipmentType) =>
+        Family.Read(Row("Fixture Blade", typeLine, text: line, cost: "{2}", power: null, toughness: null), line);
+
+    // ── The reader ───────────────────────────────────────────────────────
+
+    [Theory]
+    [InlineData("Equipped creature gets +1/+1 and has trample.", "equipped +1/+1 trample")]
+    [InlineData("Equipped creature has deathtouch and lifelink.", "equipped deathtouch|lifelink")]
+    [InlineData("Equipped creature gets +2/+2 and has vigilance, trample, and lifelink.", "equipped +2/+2 vigilance|trample|lifelink")]
+    [InlineData("Equipped creature gets −1/+1 and has reach.", "equipped -1/+1 reach")]
+    [InlineData("Equipped creature gets +0/+2 and has defender.", "equipped +0/+2 defender")]
+    public void ReadsAnEquipmentLine(string line, string parameters) =>
+        Read(line)?.Parameters.Should().Be(parameters);
+
+    [Theory]
+    [InlineData("Enchanted creature gets -2/-2.", "enchanted -2/-2")]
+    [InlineData("Enchanted creature gets +2/+2 and has trample.", "enchanted +2/+2 trample")]
+    [InlineData("Enchanted creature has flying.", "enchanted flying")]
+    [InlineData("Enchanted creature gets +1/+0 and has first strike and haste.", "enchanted +1/+0 first strike|haste")]
+    public void ReadsAnAuraLine(string line, string parameters) =>
+        Read(line, AuraType)?.Parameters.Should().Be(parameters);
+
+    [Fact]
+    public void LeavesTheLineOfPowerAndToughnessAloneThatTheEquippedFamilyReads() =>
+        Read("Equipped creature gets +2/+0.").Should().BeNull("the equipped family reads exactly this line");
+
+    [Theory]
+    [InlineData("Equipped creature has ward {2}.")]                                  // a keyword with a number
+    [InlineData("Equipped creature has melee.")]                                     // a triggered keyword
+    [InlineData("Equipped creature has protection from red.")]
+    [InlineData("Equipped creature gets +1/+1 as long as you control a Goblin.")]
+    [InlineData("Equipped creature gets +1/+1 and has \"{T}: Add {G}.\"")]          // a quoted ability
+    [InlineData("Equipped creature gets +1/+1 for each artifact you control.")]
+    [InlineData("Equipped creature gets +1/+1 and has flying and trample, and haste.")] // not the printed list form
+    [InlineData("Equipped creature gets +1/+1 and has flying, trample and haste.")]   // no serial comma
+    [InlineData("Equipped creature gets +1/+1 and has flying and flying.")]            // a keyword twice
+    [InlineData("Equipped creature gets +1/+1 and is a Goblin in addition to its other types.")]
+    [InlineData("Equipped land has hexproof.")]                                        // another subject
+    [InlineData("Equipped permanent gets +1/+1 and has trample.")]
+    [InlineData("Enchanted land has hexproof.")]
+    [InlineData("Equipped creature gets +1/+1 and has trample. It untaps.")]
+    public void RefusesWhatItDoesNotPrintExactly(string line) => Read(line).Should().BeNull();
+
+    [Fact]
+    public void TheSubjectNamesTheKindOfCard()
+    {
+        Read("Equipped creature has flying.", AuraType).Should().BeNull("an Aura enchants");
+        Read("Enchanted creature has flying.", EquipmentType).Should().BeNull("an Equipment equips");
+        Read("Equipped creature has flying.", "Artifact").Should().BeNull();
+        Read("Enchanted creature has flying.", "Creature — Aura Bird").Should().BeNull();
+    }
+
+    [Theory]
+    [InlineData("Equipped creature gets +1/+1 and has trample.")]
+    [InlineData("Equipped creature gets −2/−1 and has reach.")]
+    [InlineData("Equipped creature has deathtouch and lifelink.")]
+    [InlineData("Equipped creature gets +2/+2 and has vigilance, trample, and lifelink.")]
+    public void TheDefinitionPrintsBackAsTheLine(string line)
+    {
+        var reading = Read(line)!;
+        Family.TryRender(reading).Should().Be(line.Replace('−', '-'));
+        Family.Uncite(Family.Cite(reading), Pool("Basilisk Collar")).Should().Be(reading);
+    }
+
+    // ── The writer ───────────────────────────────────────────────────────
+
+    [Theory]
+    [InlineData("Equipped creature gets +1/+1 and has trample.", "Artifact — Equipment",
+        "WithAbility(new AbilityDef.Static(ContinuousEffectDef.Of(Selector.AttachedTo,\n            new LayerPart.PtModify(PtFormula.Of(1, 1)),\n            new LayerPart.Abilities(AbilityChange.AddKeywords(\"Trample\")))))")]
+    [InlineData("Equipped creature has deathtouch and lifelink.", "Artifact — Equipment",
+        "WithAbility(new AbilityDef.Static(ContinuousEffectDef.Of(Selector.AttachedTo,\n            new LayerPart.Abilities(AbilityChange.AddKeywords(\"Deathtouch\", \"Lifelink\")))))")]
+    [InlineData("Enchanted creature gets -1/+0 and has first strike.", "Enchantment — Aura",
+        "WithAbility(new AbilityDef.Static(ContinuousEffectDef.Of(Selector.AttachedTo,\n            new LayerPart.PtModify(PtFormula.Of(-1, 0)),\n            new LayerPart.Abilities(AbilityChange.AddKeywords(\"First strike\")))))")]
+    public void WritesEachShapeOfTheLine(string line, string typeLine, string call)
+    {
+        var reading = Read(line, typeLine)!;
+        var ability = Family.Define(reading)!.Value.Single();
+        _writer.TryWriteAbility(ability, "Fixture Blade")!.Value.Call.Should().Be(call);
+    }
+
+    [Fact]
+    public void LeavesAChangeOfPowerAndToughnessAlone_ToTheWriterOfTheEquippedFamily()
+    {
+        var reading = Read("Enchanted creature gets -2/-2.", AuraType)!;
+        var ability = Family.Define(reading)!.Value.Single();
+        _writer.TryWriteAbility(ability, "Fixture Blade").Should().BeNull("one writer for a shape: the equipped family's");
+        ((IAbilitySourceWriter)new EquippedCreatureGetsFamily()).TryWriteAbility(ability, "Fixture Blade").Should().NotBeNull();
+    }
+
+    [Fact]
+    public void WritesNoShapeAnotherWriterWrites()
+    {
+        foreach (var line in new[] { "Equipped creature gets +1/+1 and has trample.", "Equipped creature has deathtouch and lifelink." })
+        {
+            var ability = Family.Define(Read(line)!)!.Value.Single();
+            ((IAbilitySourceWriter)new EquippedCreatureGetsFamily()).TryWriteAbility(ability, "Fixture Blade")
+                .Should().BeNull("the equipped family writes a change of power and toughness alone");
+        }
+    }
+
+    private static ContinuousEffectDef Effect(params LayerPart[] parts) => ContinuousEffectDef.Of(Selector.AttachedTo, parts);
+    private static LayerPart Keywords(params string[] names) => new LayerPart.Abilities(AbilityChange.AddKeywords(names));
+    private static LayerPart Change(int p, int t) => new LayerPart.PtModify(PtFormula.Of(p, t));
+
+    [Fact]
+    public void RefusesTheNearMisses()
+    {
+        AbilitySourceCall? Write(AbilityDef ability) => _writer.TryWriteAbility(ability, "Fixture Blade");
+
+        Write(new AbilityDef.Static(Effect(Change(1, 1), Keywords("Trample")))).Should().NotBeNull("the control");
+        Write(new AbilityDef.Static(Effect(Keywords("Trample"), Change(1, 1)))).Should().BeNull("the change is printed first");
+        Write(new AbilityDef.Static(Effect(Change(1, 1), Keywords("Trample"), Keywords("Flying")))).Should().BeNull("one keyword part");
+        Write(new AbilityDef.Static(Effect(Change(1, 1), Change(2, 2), Keywords("Trample")))).Should().BeNull("one change");
+        Write(new AbilityDef.Static(Effect(Keywords("Trample", "Trample")))).Should().BeNull("a keyword once");
+        Write(new AbilityDef.Static(Effect(Keywords("Ward")))).Should().BeNull("a keyword no line of the family reads");
+        Write(new AbilityDef.Static(Effect(new LayerPart.Abilities(AbilityChange.Add(new AbilityDef.Keyword("Trample") { Value = 1 }))))).Should().BeNull();
+        Write(new AbilityDef.Static(Effect(new LayerPart.Abilities(AbilityChange.Add(new AbilityDef.Activated("{T}: Add {G}.")))))).Should().BeNull();
+        Write(new AbilityDef.Static(ContinuousEffectDef.Of(Selector.Source, Keywords("Trample")))).Should().BeNull("another selector");
+        Write(new AbilityDef.Static(new ContinuousEffectDef(Selector.AttachedTo, [Keywords("Trample")], DurationDef.UntilEndOfTurn)))
+            .Should().BeNull("another duration");
+        Write(new AbilityDef.Static(ContinuousEffectDef.Of(Selector.Source, Keywords("Trample")), characteristicDefining: true)).Should().BeNull();
+        Write(new AbilityDef.Keyword("Flying")).Should().BeNull();
+    }
+
+    // ── The generated files ──────────────────────────────────────────────
+
+    [Theory]
+    [InlineData("Basilisk Collar")]
+    [InlineData("Swiftfoot Boots")]
+    [InlineData("Loxodon Warhammer")]
+    [InlineData("Dead Weight")]
+    [InlineData("Alexi's Cloak")]
+    [InlineData("Mark of the Vampire")]
+    public void TheGeneratedDefinitionHasNoDrift(string name)
+    {
+        using var folder = new GeneratedFolder();
+        var run = folder.Run("--card", name);
+        run.Exit.Should().Be(0, run.Output);
+        run.Output.Should().Contain("1 written");
+        var file = Directory.GetFiles(folder.Path).Select(Path.GetFileName).Single()!;
+        var committed = Path.Combine(Ratchet.RepoRoot(), "Majik.Core", "CardData", "Defined", "Generated", file);
+        folder.Read(file).Should().Be(File.ReadAllText(committed).ReplaceLineEndings("\n"));
+    }
+}

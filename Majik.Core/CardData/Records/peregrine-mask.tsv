@@ -1,0 +1,5 @@
+card	line	proved by	text
+Peregrine Mask	hash	88601bb834b3cf58	
+Peregrine Mask	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1} Artifact — Equipment
+Peregrine Mask	1	family:static-bonus(equipped defender|flying|first strike)	Equipped creature has defender, flying, and first strike.
+Peregrine Mask	2	family:equip({2})	Equip {2}

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Brawler's Plate	hash	5a57ddeb884b2ed9	
+Brawler's Plate	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3} Artifact — Equipment
+Brawler's Plate	1	family:static-bonus(equipped +2/+2 trample)	Equipped creature gets +2/+2 and has trample.
+Brawler's Plate	2	family:equip({4})	Equip {4}

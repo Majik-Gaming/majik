@@ -1,0 +1,5 @@
+card	line	proved by	text
+Accorder's Shield	hash	0740d511cead1e80	
+Accorder's Shield	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{0} Artifact — Equipment
+Accorder's Shield	1	family:static-bonus(equipped +0/+3 vigilance)	Equipped creature gets +0/+3 and has vigilance.
+Accorder's Shield	2	family:equip({3})	Equip {3}

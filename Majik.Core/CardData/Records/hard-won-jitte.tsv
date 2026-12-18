@@ -1,0 +1,5 @@
+card	line	proved by	text
+Hard-Won Jitte	hash	b4cd97fde4c7c512	
+Hard-Won Jitte	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Artifact — Equipment
+Hard-Won Jitte	1	family:static-bonus(equipped double strike)	Equipped creature has double strike.
+Hard-Won Jitte	2	family:equip({2})	Equip {2}
