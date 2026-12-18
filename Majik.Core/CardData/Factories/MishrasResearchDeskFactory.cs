@@ -239,13 +239,11 @@ public static class MishrasResearchDeskFactory
         // the grant authorises casting for the printed mana cost. Same
         // impulse-draw primitive as Experimental Synthesizer / Reckless
         // Impulse. Stamp ONLY the chosen card.
-        chosen.GrantRuntimeExileCast(controller, PermittedCastPrice.ItsManaCost);
-
         // CR 514.2 — "until the end of your next turn" (the ability can be
-        // activated on an opponent's turn; ScheduleRevocation then ends it at
-        // the controller's very next turn). The bus is the live game's when
-        // none was captured (#3613).
-        ExilePlayPermission.ScheduleRevocation(
-            controller, ExilePlayExpiry.EndOfYourNextTurn, eventBus, chosen.ClearRuntimeExileCast);
+        // activated on an opponent's turn; the grant then ends at the
+        // controller's very next turn). A land is played, a spell cast. The bus
+        // is the live game's when none was captured (#3613).
+        ExilePlayPermission.GrantUntil(
+            chosen, controller, PermittedCastPrice.ItsManaCost, ExilePlayExpiry.EndOfYourNextTurn, eventBus);
     }
 }

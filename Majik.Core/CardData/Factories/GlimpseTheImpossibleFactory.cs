@@ -4,6 +4,7 @@ using Majik.Core.Cards.Types;
 using Majik.Core.Costs;
 using Majik.Core.Events;
 using Majik.Core.Players;
+using Majik.Core.Keywords;
 using Majik.Core.StateMachine;
 using Majik.Core.Tokens;
 using Majik.Core.ValueObjects;
@@ -137,7 +138,12 @@ public static class GlimpseTheImpossibleFactory
 
                         if (top is Card concrete)
                         {
-                            concrete.GrantRuntimeExileCast(caster, PermittedCastPrice.ItsManaCost);
+                            // CR 118.9, 305.1 — "you may play those cards this turn": a
+                            // spell is cast, a land is played; CR 514.2 — until this
+                            // turn's cleanup. The delayed trigger below is the card's own.
+                            ExilePlayPermission.GrantUntil(
+                                concrete, caster, PermittedCastPrice.ItsManaCost,
+                                ExilePlayExpiry.EndOfTurn, ResolvingGame.EventBus(rc, null));
                             stamped.Add(concrete);
                         }
                     }

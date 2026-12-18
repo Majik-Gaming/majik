@@ -204,21 +204,15 @@ public static class EmberheartChallengerFactory
 
                 if (top is not Card concrete) return;
 
-                // CR 118.9 — "you may play that card" with no alternate-cost
-                // rider: the grant authorises casting for the printed mana
-                // cost. Same impulse-draw primitive as LightUpTheStage.
-                concrete.GrantRuntimeExileCast(controller, PermittedCastPrice.ItsManaCost);
-
-                // CR 514.2 — "until end of turn" is a SINGLE Cleanup: clear
-                // the grant at the next Cleanup belonging to any player after
-                // this resolution. (Valiant can trigger on an opponent's turn
-                // because "a spell or ability you control" may be cast at
-                // instant speed, so we clear on the first Cleanup seen rather
-                // than gating on the controller — CR 514.2 ends the duration
-                // at the current turn's cleanup regardless of whose turn it
-                // is.) The bus is the live game's when none was captured (#3613).
-                ExilePlayPermission.ScheduleRevocation(
-                    controller, ExilePlayExpiry.EndOfTurn, ResolvingGame.EventBus(rc, eventBus), concrete.ClearRuntimeExileCast);
+                // CR 118.9, 305.1, 601.1 — "you may play that card" with no
+                // alternate-cost rider: a spell is cast for its printed mana cost,
+                // a land is played. CR 514.2 — "until end of turn" ends at the
+                // current turn's cleanup, whoever's turn it is (Valiant can trigger
+                // on an opponent's turn). The bus is the live game's when none was
+                // captured (#3613).
+                ExilePlayPermission.GrantUntil(
+                    concrete, controller, PermittedCastPrice.ItsManaCost,
+                    ExilePlayExpiry.EndOfTurn, ResolvingGame.EventBus(rc, eventBus));
             });
 
         var valiant = new TriggeredAbility(

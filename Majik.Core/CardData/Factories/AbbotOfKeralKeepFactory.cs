@@ -145,16 +145,14 @@ public static class AbbotOfKeralKeepFactory
 
                 if (top is not Card concrete) return;
 
-                // CR 118.9 — "you may play that card" with no alternate-cost
-                // rider: the grant authorises casting for the printed mana
-                // cost. Same impulse-draw primitive as EmberheartChallenger.
-                concrete.GrantRuntimeExileCast(controller, PermittedCastPrice.ItsManaCost);
-
-                // CR 514.2 — "until end of turn": the grant ends at this
-                // turn's cleanup. Scheduled now, on the live game's bus when
-                // the card was built without one (#3613).
-                ExilePlayPermission.ScheduleRevocation(
-                    controller, ExilePlayExpiry.EndOfTurn, ResolvingGame.EventBus(rc, null), concrete.ClearRuntimeExileCast);
+                // CR 118.9, 305.1, 601.1 — "you may play that card" with no
+                // alternate-cost rider: a spell is cast for its printed mana cost,
+                // a land is played. CR 514.2 — "until end of turn": the grant ends
+                // at this turn's cleanup, scheduled on the live game's bus when the
+                // card was built without one (#3613).
+                ExilePlayPermission.GrantUntil(
+                    concrete, controller, PermittedCastPrice.ItsManaCost,
+                    ExilePlayExpiry.EndOfTurn, ResolvingGame.EventBus(rc, null));
             });
 
         return new TriggeredAbility(
