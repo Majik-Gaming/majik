@@ -65,6 +65,12 @@ public sealed class CommanderIdentityScryManaLinesInAGameTests(ITestOutputHelper
         }
     }
 
+    // The generated definition holds what the two printed lines say and nothing else.
+    [Fact]
+    public void TheGeneratedDefinition_HasNoUnprintedAbility() =>
+        Majik.Core.CardData.Defined.Generated.PathOfAncestry.Definition.Faces[0].Abilities.Should().Equal(
+            new Majik.Core.Definitions.EntersTappedDef(), Family.Define(Family.All().Single().Reading)!.Value.Single());
+
     [Theory]
     [MemberData(nameof(Readings))]
     [ProvesFamily(FamilyId, Scenario.Baseline)]
@@ -140,6 +146,9 @@ public sealed class CommanderIdentityScryManaLinesInAGameTests(ITestOutputHelper
         var table = Table.Of(game);
         var source = table.Put(name);
         var you = table.You;
+        // The card as the game built it, or the token that copies it: the line's six abilities and none it does not print.
+        // (Its tapped entry is a replacement, not an ability object; the definition below lists it.)
+        source.Abilities.Select(a => a.GetType()).Should().Equal(Enumerable.Repeat(typeof(Majik.Core.Abilities.ManaAbility), 6), name);
         var library = you.Zones.Library.GetCards().Select(c => c.Name).ToList();
 
         var cast = await CommanderIdentityScryManaGames.CastWith(game, you, source, SpellOf(game, you));
