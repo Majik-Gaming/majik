@@ -27,7 +27,6 @@ EnduringVitalityFactory.cs	1	checks that its own return to the battlefield happe
 ExpeditionMapFactory.cs	1	sacrifices, exiles or moves itself
 FearOfTheDarkFactory.cs	1	pumps or grants abilities to itself
 FeloniousRageFactory.cs	1	checks a target or another object, not the source
-FoundryStreetDenizenFactory.cs	1	pumps or grants abilities to itself
 GlissaSunslayerFactory.cs	1	acts only on itself (counters, transform, tap, sacrifice, exile)
 GraspingDunesFactory.cs	1	sacrifices, exiles or moves itself
 HangarbackWalkerFactory.cs	1	acts only on itself (counters, transform, tap, sacrifice, exile)

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Valor in Akros	hash	6f5630aa1a121bae	
+Valor in Akros	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Enchantment
+Valor in Akros	1	family:triggered(object-enters-yours;Whenever a creature you control enters^ creatures you control get +1/+1 until end of turn.)	Whenever a creature you control enters, creatures you control get +1/+1 until end of turn.

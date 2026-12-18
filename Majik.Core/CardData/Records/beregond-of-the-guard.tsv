@@ -1,0 +1,4 @@
+card	line	proved by	text
+Beregond of the Guard	hash	1b8bb8f34afa5b87	
+Beregond of the Guard	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Legendary Creature — Human Soldier 3/3
+Beregond of the Guard	1	family:triggered(object-enters-or-self;Whenever ~ or another Human you control enters^ creatures you control get +1/+1 and gain vigilance until end of turn.)	Whenever Beregond or another Human you control enters, creatures you control get +1/+1 and gain vigilance until end of turn.

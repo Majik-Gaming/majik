@@ -212,9 +212,22 @@ internal static class EarlierRecordCases
         protected override TriggerDef.DiesSelf Make() => new TriggerDef.DiesSelf();
     }
 
-    internal sealed class TriggerDefLandEntersUnderYourControlCase : RecordCase<TriggerDef.LandEntersUnderYourControl>
+    internal sealed class TriggerDefObjectEntersCase : RecordCase<TriggerDef.ObjectEnters>
     {
-        protected override TriggerDef.LandEntersUnderYourControl Make() => new TriggerDef.LandEntersUnderYourControl();
+        private static readonly ObjectFilter Land = ObjectFilter.Is(Majik.Core.Cards.Types.CardType.Land);
+
+        protected override TriggerDef.ObjectEnters Make() => new(TriggerPlayer.You, Land);
+
+        internal override IEnumerable<object> Different() =>
+        [
+            new TriggerDef.ObjectEnters(TriggerPlayer.AnOpponent, Land),
+            new TriggerDef.ObjectEnters(TriggerPlayer.You, ObjectFilter.Is(Majik.Core.Cards.Types.CardType.Creature)),
+            new TriggerDef.ObjectEnters(TriggerPlayer.You, Land, Another: true),
+            new TriggerDef.ObjectEnters(TriggerPlayer.You, Land, OrSelf: true),
+            new TriggerDef.ObjectEnters(TriggerPlayer.You, Land, OneOrMore: true),
+            new TriggerDef.ObjectEnters(TriggerPlayer.You, Land, PrintedReference: "this land"),
+            new TriggerDef.ObjectEnters(TriggerPlayer.You, Land, Under: true),
+        ];
     }
 
     internal sealed class TriggerDefAttacksSelfCase : RecordCase<TriggerDef.AttacksSelf>

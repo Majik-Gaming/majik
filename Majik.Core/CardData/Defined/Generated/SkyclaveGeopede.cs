@@ -12,5 +12,5 @@ public static partial class SkyclaveGeopede
     public static CardDefinition Definition { get; } = CardDefinition.Creature(CardName, "{2}{R}", 3, 1)
         .WithSubtypes(CardSubtype.Insect)
         .WithKeyword("Trample")
-        .WithAbility(new TriggeredAbilityDef(new TriggerDef.LandEntersUnderYourControl(), EffectDef.Pump(new Affected.ThisObject(), new QuantityDef.Fixed(2), new QuantityDef.Fixed(2))));
+        .WithAbility(new TriggeredAbilityDef(TriggerDef.ObjectEnters.Landfall, EffectDef.Pump(new Affected.ThisObject(), new QuantityDef.Fixed(2), new QuantityDef.Fixed(2))));
 }

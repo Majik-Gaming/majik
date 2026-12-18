@@ -19,19 +19,19 @@ public sealed class LandfallPumpWriterTests
 
         var text = FileOf(row);
 
-        text.Should().Contain(".WithAbility(new TriggeredAbilityDef(new TriggerDef.LandEntersUnderYourControl(), EffectDef.Pump(new Affected.ThisObject(), "
+        text.Should().Contain(".WithAbility(new TriggeredAbilityDef(TriggerDef.ObjectEnters.Landfall, EffectDef.Pump(new Affected.ThisObject(), "
             + "new QuantityDef.Fixed(2), new QuantityDef.Fixed(2))));\n").And.NotContain("Layers");
     }
 
     [Fact]
     public void APumpWithAPrintedReference_IsWrittenAsTheTriggeredFrame()
     {
-        var named = new TriggeredAbilityDef(new TriggerDef.LandEntersUnderYourControl(), new EffectDef.ModifyPt(new Affected.ThisObject("Zz"),
+        var named = new TriggeredAbilityDef(TriggerDef.ObjectEnters.Landfall, new EffectDef.ModifyPt(new Affected.ThisObject("Zz"),
             new QuantityDef.Fixed(1), new QuantityDef.Fixed(1), DurationDef.UntilEndOfTurn));
 
         // Not the landfall family's frame; its words are a line the triggered frame reads (#6296), so that writes it.
         DefinitionSource.Write(Hand(named)).Should()
-            .Contain("WithAbility(new TriggeredAbilityDef(new TriggerDef.LandEntersUnderYourControl(),")
+            .Contain("WithAbility(new TriggeredAbilityDef(TriggerDef.ObjectEnters.Landfall,")
             .And.Contain("new Affected.ThisObject(CardName[..2])");
     }
 }

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Dreadbringer Lampads	hash	8713d71dec1b5dd7	
+Dreadbringer Lampads	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{B} Enchantment Creature — Nymph 4/2
+Dreadbringer Lampads	1	family:triggered(object-enters-or-self;Constellation — Whenever ~ or another enchantment you control enters^ target creature gains intimidate until end of turn.)	Constellation — Whenever this creature or another enchantment you control enters, target creature gains intimidate until end of turn.

@@ -12,7 +12,7 @@ public static partial class SkyclaveSquid
     public static CardDefinition Definition { get; } = CardDefinition.Creature(CardName, "{1}{U}", 3, 2)
         .WithSubtypes(CardSubtype.Squid)
         .WithKeyword("Defender")
-        .WithAbility(new TriggeredAbilityDef(new TriggerDef.LandEntersUnderYourControl(),
+        .WithAbility(new TriggeredAbilityDef(TriggerDef.ObjectEnters.Landfall,
             new EffectDef.AttackAsThoughNoDefender(new Affected.ThisObject("this creature")))
         { Word = "Landfall" });
 }

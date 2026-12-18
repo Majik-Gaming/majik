@@ -37,7 +37,7 @@ public sealed class TriggeredFrameFamilyTests
     [InlineData("Whenever this creature enters or attacks, target creature gets +1/+0 until end of turn.",
         nameof(TriggerDef.EntersOrAttacksSelf))]
     [InlineData("Whenever a land you control enters, this creature gets +1/+1 until end of turn.",
-        nameof(TriggerDef.LandEntersUnderYourControl))]
+        nameof(TriggerDef.ObjectEnters))]
     [InlineData("Whenever this creature deals combat damage to an opponent, it gets +1/+1 until end of turn.",
         nameof(TriggerDef.CombatDamageSelf))]
     [InlineData("Whenever this creature deals combat damage to a player, it gains flying until end of turn.",
@@ -154,7 +154,6 @@ public sealed class TriggeredFrameFamilyTests
     [InlineData("Whenever this creature attacks, you may pay {1}. If you do, it gets +2/+0 until end of turn.")]
     // Events no record types.
     [InlineData("Whenever this creature blocks, it gets +2/+0 until end of turn.")]
-    [InlineData("Whenever another creature enters under your control, it gets +2/+0 until end of turn.")]
     [InlineData("Whenever you cast a spell, this creature gets +1/+1 until end of turn.")]
     [InlineData("Whenever this creature attacks or blocks, it gets +2/+0 until end of turn.")]
     [InlineData("Whenever this creature deals damage to a player, it gets +2/+0 until end of turn.")]

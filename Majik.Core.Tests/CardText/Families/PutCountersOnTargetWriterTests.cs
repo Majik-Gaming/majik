@@ -99,9 +99,9 @@ public sealed class PutCountersOnTargetWriterTests
     [Fact]
     public void AnotherTrigger_IsWrittenAsTheTriggeredFrame()
     {
-        var source = DefinitionSource.Write(Hand(Put(1, when: new TriggerDef.LandEntersUnderYourControl())));
+        var source = DefinitionSource.Write(Hand(Put(1, when: TriggerDef.ObjectEnters.Landfall)));
 
-        source.Should().Contain("new TriggerDef.LandEntersUnderYourControl()");
+        source.Should().Contain("TriggerDef.ObjectEnters.Landfall");
     }
 
     [Fact]
@@ -204,7 +204,6 @@ public sealed class PutCountersOnTargetWriterTests
     [InlineData("When this creature enters, put two +1/+1 counter on target creature.")]
     [InlineData("When this creature enters, put a shield counter on target creature.")]
     [InlineData("When this creature enters the battlefield, put a +1/+1 counter on target creature.")]
-    [InlineData("Whenever another creature enters, put a +1/+1 counter on target creature.")]
     public void ALineOfAnotherShape_IsRefused(string line)
     {
         var refused = Refused(Row("Zz Fixture Counter", text: line));
