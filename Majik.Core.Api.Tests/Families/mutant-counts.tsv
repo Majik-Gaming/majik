@@ -32,7 +32,9 @@ line.bloodthirst	28
 line.bushido	35
 line.changeling	10
 line.combat-declaration	12
+line.combat-keyword	808
 line.combat-restriction-this-turn	633
+line.commander-identity-mana	6
 line.conditional-combat-restriction	3227
 line.convoke	6
 line.could-produce-mana	24
@@ -46,6 +48,7 @@ line.enters-tapped-unless-opponents-lands	5
 line.equipped-creature-gets	168
 line.exalted	5
 line.fixture-enters-gain-life	30
+line.flash	6
 line.land-animation	55
 line.land-search-activation	700
 line.land-search-spell	200
@@ -62,6 +65,7 @@ line.soulshift	65
 line.static-combat-restriction	272
 line.static-keyword	6
 line.tap-cost-effect	139
+line.tap-for-mana	404
 line.targeted-damage	845
 line.triggered	1319
 quantity.signed	16
