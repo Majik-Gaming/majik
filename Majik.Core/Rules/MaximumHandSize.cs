@@ -28,7 +28,7 @@ public static class MaximumHandSize
         ArgumentNullException.ThrowIfNull(player);
         ArgumentNullException.ThrowIfNull(players);
         if (player.HasNoMaximumHandSizeForRestOfGame) return null;
-        // One scan of the battlefields, as the cleanup step asks once a turn: no allocation when nobody has the ability.
+        // One scan of the battlefields, as the cleanup step asks once a turn.
         foreach (var other in players)
             foreach (var card in other.Zones.Battlefield.GetCards())
             {

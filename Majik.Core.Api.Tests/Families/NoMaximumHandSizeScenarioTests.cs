@@ -138,6 +138,37 @@ public sealed class NoMaximumHandSizeScenarioTests
         (await NoMaximumHandSizeGames.CleanupOf(game, game.Alice, 2)).Should().Be(Keeps);
     }
 
+    // CR 707.2, 109.5 — a permanent that becomes a copy has the ability for its own controller, whether the copied card is built
+    // from a definition or by the binder (Spellbook), and the copied permanent's controller is the other seat.
+    [Theory]
+    [InlineData(Vessel)]
+    [InlineData("Spellbook")]
+    public async Task APermanentThatBecomesACopy_LiftsItsOwnControllersLimit(string copied)
+    {
+        using var game = NewGame();
+        var original = (Permanent)game.Place(game.Bob, copied);
+        var copy = (Permanent)game.Place(game.Alice, "Memnite");
+        CopyEffects.RegisterCopy(game.Services.Effects, copy, original);
+        ScenarioKit.Leave(game, original);
+
+        (await NoMaximumHandSizeGames.CleanupOf(game, game.Alice, 2)).Should().Be(Keeps);
+        (await NoMaximumHandSizeGames.CleanupOf(game, game.Bob, 3)).Should().Be(Discards);
+    }
+
+    // CR 402.2 — the binder's text match adds nothing to a card whose definition has the line, so each printed line is one ability.
+    [Theory]
+    [InlineData(Tower)]
+    [InlineData(Vessel)]
+    [InlineData("Decanter of Endless Water")]
+    [InlineData("Spellbook")]
+    [InlineData("Graceful Adept")]
+    public void OnePrintedLine_IsOneAbility_HoweverTheCardIsBuilt(string name)
+    {
+        using var game = NewGame();
+
+        game.Place(game.Alice, name).Abilities.OfType<NoMaximumHandSizeAbility>().Should().ContainSingle();
+    }
+
     // CR 800.4a — the objects a player owns leave the game with them: the seat that had taken their source is limited again.
     [Fact]
     public async Task AnOwnerWhoLeaves_TakesTheSourceFromItsController()

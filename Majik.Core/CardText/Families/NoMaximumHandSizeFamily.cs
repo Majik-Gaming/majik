@@ -31,8 +31,8 @@ public sealed class NoMaximumHandSizeFamily : WholeLineFamily, IAbilitySourceWri
                 "CR 402.2, 514.1: the rule is read when the cleanup step discards, from the permanents then on the "
                 + "battlefield, so nothing resolves later that could read a source that left or changed"),
             new ScenarioExclusion(Scenario.Replacement,
-                "CR 402.2: a characteristic of the player's hand limit is not an event, so nothing replaces it; the "
-                + "discard that follows is one event (CR 603.2c) that the cleanup games read"),
+                "CR 402.2, 604.1, 614.1: a replacement effect watches for an event, and this static ability makes none: it "
+                + "is simply true, and while it is, the cleanup step has no discard to replace"),
         ],
     };
 

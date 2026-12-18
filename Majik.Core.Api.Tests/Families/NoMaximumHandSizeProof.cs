@@ -2,9 +2,11 @@ using FluentAssertions;
 using Majik.Core.CardData;
 using Majik.Core.CardText;
 using Majik.Core.CardText.Families;
+using Majik.Core.Cards;
 using Majik.Core.Definitions;
 using Majik.Core.Events;
 using Majik.Core.Players;
+using Majik.Core.Rules;
 using Majik.TestSupport;
 
 namespace Majik.Core.Api.Tests.Families;
@@ -34,8 +36,10 @@ public sealed class NoMaximumHandSizeProof : WholeLineProof<NoMaximumHandSizeFam
     protected override async Task PlayReading(LineReading node, Scene scene, bool omitLine)
     {
         var definition = CardDefinition.Artifact(Fixture, "{1}");
-        if (!omitLine) definition.WithAbility(Family.Define(node)!.Value.Single());
-        scene.Game.Place(scene.You, DefinitionBuild.Build(definition.Build(), scene.You));
+        if (!omitLine)
+            foreach (var ability in Family.Define(node)!.Value)
+                definition.WithAbility(ability);
+        scene.Facts[Fixture] = scene.Game.Place(scene.You, DefinitionBuild.Build(definition.Build(), scene.You));
         scene.Facts[Yours] = await NoMaximumHandSizeGames.CleanupOf(scene.Game, scene.You, turn: 2);
         scene.Facts[Theirs] = await NoMaximumHandSizeGames.CleanupOf(scene.Game, scene.Game.Bob, turn: 3);
     }
@@ -44,6 +48,9 @@ public sealed class NoMaximumHandSizeProof : WholeLineProof<NoMaximumHandSizeFam
     {
         scene.Facts[Yours].Should().Be(new Cleanup(Discarded: 0, Kept: 9), "its controller has no maximum hand size");
         scene.Facts[Theirs].Should().Be(new Cleanup(Discarded: 2, Kept: 7), "the other seat has the usual seven");
+        // The line is the one static ability and nothing else: an ability the reading adds beside it is as wrong as one it lacks.
+        ((ICard)scene.Facts[Fixture]!).Abilities.Should().ContainSingle("the reading is one ability (CR 113.3d)")
+            .Which.Should().BeOfType<NoMaximumHandSizeAbility>();
     }
 
     protected override IEnumerable<LineReading> ParameterMutations(LineReading node)
