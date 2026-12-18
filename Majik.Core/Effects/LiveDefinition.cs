@@ -63,8 +63,8 @@ internal static class LiveDefinition
         ObjectFilter.Not f => ReadsNoSource(f.A),
         ObjectFilter.WithAttached f => ReadsNoSource(f.Attachment),
         ObjectFilter.AnyObject or ObjectFilter.HasCardType or ObjectFilter.HasCardSubtype or ObjectFilter.HasCardSupertype
-            or ObjectFilter.HasColor or ObjectFilter.WithKeyword or ObjectFilter.PowerCompared or ObjectFilter.ExactPt
-            or ObjectFilter.WithCounters or ObjectFilter.IsAToken or ObjectFilter.IsTappedNow or ObjectFilter.IsMonstrous
+            or ObjectFilter.HasColor or ObjectFilter.WithKeyword or ObjectFilter.PowerCompared or ObjectFilter.YouControlTotalPowerAtLeast
+            or ObjectFilter.ExactPt or ObjectFilter.WithCounters or ObjectFilter.IsAToken or ObjectFilter.IsTappedNow or ObjectFilter.IsMonstrous
             or ObjectFilter.IsAttackingNow or ObjectFilter.Blocking or ObjectFilter.IsBlockedNow or ObjectFilter.HasName => true,
         _ => false,
     };
@@ -83,7 +83,7 @@ internal static class LiveDefinition
         ObjectFilter.AnyObject or ObjectFilter.HasCardType or ObjectFilter.HasCardSubtype or ObjectFilter.HasCardSupertype
             or ObjectFilter.SourceIsAttached or ObjectFilter.IsAttachedToTheSource or ObjectFilter.UnspentManaBelow
             or ObjectFilter.DevotionBelow or ObjectFilter.HasColor or ObjectFilter.WithKeyword or ObjectFilter.PowerCompared
-            or ObjectFilter.LowerPowerThanSource or ObjectFilter.HigherPowerThanSource
+            or ObjectFilter.YouControlTotalPowerAtLeast or ObjectFilter.LowerPowerThanSource or ObjectFilter.HigherPowerThanSource
             or ObjectFilter.ControlledByYou or ObjectFilter.NotTheSource or ObjectFilter.HasChosenCreatureType
             or ObjectFilter.IsAToken or ObjectFilter.IsTappedNow or ObjectFilter.IsMonstrous or ObjectFilter.IsAttackingNow or ObjectFilter.Blocking
             or ObjectFilter.IsBlockedNow or ObjectFilter.HasName or ObjectFilter.SharesTheSourcesName
@@ -125,6 +125,8 @@ internal static class LiveDefinition
         ObjectFilter.SourceIsAttached => scope.Source?.AttachedTo is not null,
         ObjectFilter.YouControlOne f => YouControl(f.Matching, 1, scope, counts),
         ObjectFilter.YouControlSeveral f => YouControl(f.Matching, f.Count, scope, counts),
+        // CR 109.5, 107.1b: the powers of the creatures you control, through the layers, as they are (a negative one takes from the sum).
+        ObjectFilter.YouControlTotalPowerAtLeast f => scope.You is not null && TotalPowerYouControl(scope.You) >= f.AtLeast,
         ObjectFilter.YouAreAtMaxSpeed => scope.You is { HasMaxSpeed: true },
         ObjectFilter.YouHavePoison => scope.You is { PoisonCounters: > 0 },
         ObjectFilter.YouHoldTheCrown => scope.You is { } holder && ReferenceEquals(holder.Game?.Monarch, holder),
@@ -370,6 +372,16 @@ internal static class LiveDefinition
     private static bool YouControl(ObjectFilter matching, int atLeast, in LiveScope scope, DeclarationAnswers.Counts? counts) =>
         scope.You is not null
         && (counts?.CountControlled(matching, atLeast, scope) ?? CountControlled(matching, atLeast, scope, out _)) >= atLeast;
+
+    // The creatures "you" control now (CR 109.5), each with its power through the layers (CR 613.4); a noncreature has none (CR 208.3).
+    private static long TotalPowerYouControl(Player you)
+    {
+        long total = 0;
+        var cards = you.Zones.Battlefield.CardsView;
+        for (var i = 0; i < cards.Count; i++)
+            if (cards[i] is Permanent permanent && permanent.IsEffectivelyCreature()) total += permanent.GetEffectivePower();
+        return total;
+    }
 
     /// <summary>How many permanents "you" control match, counted no further than <paramref name="cap"/>, and the first
     /// of them.</summary>
