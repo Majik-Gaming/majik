@@ -1,5 +1,6 @@
 using FluentAssertions;
 using Majik.Core.CardText;
+using Majik.TestSupport;
 using Xunit;
 using Xunit.Abstractions;
 
@@ -72,14 +73,14 @@ public static class FamilyMutationLanes
         var readings = chunks[part - 1];
         var mutants = readings.Sum(r => audited.Proof!.Mutations(r).Count);
         var allocated = GC.GetAllocatedBytesForCurrentThread();
-        var clock = System.Diagnostics.Stopwatch.StartNew();
+        IReadOnlyList<AuditFailure> failures = [];
 
-        var failures = await FamilyAudit.Survivors(audited, readings);
-
-        clock.Stop();
+        // A case is under 30 s (#5564): the limit holds when benchmarks are asked for (MAJIK_BENCHMARKS=1, #5136), the time is always printed.
         // The allocation is that of the audit's own thread, where the games are played; a case that moved threads shows less, never more.
-        output.WriteLine($"{family}\tpart {part}/{of}\treadings {readings.Count}\tmutants {mutants}\t{clock.Elapsed.TotalSeconds:F1} s\t" +
-            $"{GC.GetAllocatedBytesForCurrentThread() - allocated:N0} bytes allocated on this thread");
+        await Benchmark.OnceAsync(TimeSpan.FromSeconds(30), async () => failures = await FamilyAudit.Survivors(audited, readings),
+            elapsed => output.WriteLine($"{family}\tpart {part}/{of}\treadings {readings.Count}\tmutants {mutants}\t{elapsed.TotalSeconds:F1} s\t" +
+                $"{GC.GetAllocatedBytesForCurrentThread() - allocated:N0} bytes allocated on this thread"));
+
         failures.Should().BeEmpty();
     }
 }
