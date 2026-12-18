@@ -423,6 +423,37 @@ public sealed partial class Game
         TryGet(reference) is { } card ? new CurrentObjectView(card) : LastKnown(reference);
 
     /// <summary>
+    /// CR 903.3 — the cards of the commanders <paramref name="player"/> began the game with, wherever each is
+    /// now, in the order the player's commanders are listed. A commander in a hidden zone is found too: its
+    /// characteristics are what the question reads ("shares a creature type with your commander").
+    /// </summary>
+    public IReadOnlyList<Card> CommanderCardsOf(Player player)
+    {
+        ArgumentNullException.ThrowIfNull(player);
+        var infos = Commanders.Of(player);
+        if (infos.Count == 0) return [];
+        var found = new List<Card>(infos.Count);
+        foreach (var info in infos)
+        {
+            var card = Find(info.Card);
+            if (card is not null) found.Add(card);
+        }
+        return found;
+
+        Card? Find(Guid id)
+        {
+            foreach (var holder in Players)
+            foreach (var zone in ZoneTypes)
+            {
+                var cards = holder.Zones.GetZone(zone).CardsView;
+                for (var i = 0; i < cards.Count; i++)
+                    if (cards[i] is Card card && card.Ref.CardId == id) return card;
+            }
+            return null;
+        }
+    }
+
+    /// <summary>
     /// CR 607.2a — the cards exiled with the object <paramref name="source"/>
     /// names that are still there. They stay linked to that object, never to a
     /// later object of the same card (CR 400.7).

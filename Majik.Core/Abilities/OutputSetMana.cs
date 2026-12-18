@@ -15,19 +15,22 @@ namespace Majik.Core.Abilities;
 /// </summary>
 internal static class OutputSetMana
 {
-    public static void AddTo(Permanent permanent, Player owner, ManaOutputSet set)
+    public static void AddTo(Permanent permanent, Player owner, ManaOutputSet set, ManaRiderDef? rider = null)
     {
         ArgumentNullException.ThrowIfNull(permanent);
         ArgumentNullException.ThrowIfNull(owner);
         ArgumentNullException.ThrowIfNull(set);
-        foreach (var ability in Abilities(permanent, owner, set)) permanent.AddAbility(ability);
+        foreach (var ability in Abilities(permanent, owner, set, rider)) permanent.AddAbility(ability);
     }
 
     /// <summary>The same abilities, for a caller that hands them out itself.</summary>
-    internal static IEnumerable<ManaAbility> Abilities(Permanent permanent, Player owner, ManaOutputSet set) =>
-        (set is ManaOutputSet.CouldProduce { ColorsOnly: false } ? "WUBRGC" : "WUBRG")
-            .Select(letter => Build(permanent, owner, set, letter))
+    internal static IEnumerable<ManaAbility> Abilities(Permanent permanent, Player owner, ManaOutputSet set, ManaRiderDef? riderDef = null)
+    {
+        var rider = riderDef?.Build(permanent);
+        return (set is ManaOutputSet.CouldProduce { ColorsOnly: false } ? "WUBRGC" : "WUBRG")
+            .Select(letter => Build(permanent, owner, set, letter, riderDef, rider))
             .Append(Nothing(permanent, owner, set));
+    }
 
     // CR 106.5 — a line that would make mana of no type makes none. Its condition is when the
     // ability is the one to use, not which mana it makes, so it is no ConditionIsOutput.
@@ -43,7 +46,9 @@ internal static class OutputSetMana
             RebuildFor = (copy, you) => Nothing(copy, you, set),
         };
 
-    private static ManaAbility Build(Permanent permanent, Player owner, ManaOutputSet set, char letter)
+    // The rider of one permanent is one instance: the units of its five abilities are spent for the same words.
+    private static ManaAbility Build(Permanent permanent, Player owner, ManaOutputSet set, char letter,
+        ManaRiderDef? riderDef, ManaRider? rider)
     {
         var mana = ManaCost.Parse(letter.ToString());
         return new ManaAbility(permanent, owner, mana, set switch
@@ -55,7 +60,8 @@ internal static class OutputSetMana
         {
             ConditionIsOutput = true,
             Reads = set,
-            RebuildFor = (copy, you) => Build(copy, you, set, letter),
+            Rider = rider,
+            RebuildFor = (copy, you) => Build(copy, you, set, letter, riderDef, riderDef?.Build(copy)),
         };
     }
 
