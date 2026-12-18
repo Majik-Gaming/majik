@@ -1,0 +1,173 @@
+using FluentAssertions;
+using Majik.Core.Abilities;
+using Majik.Core.Api.Tests.Catalog;
+using Majik.Core.Api.Tests.NodePilot;
+using Majik.Core.CardText;
+using Majik.Core.Cards;
+using Majik.Core.Players.Agents;
+using Majik.Core.ValueObjects;
+using Majik.Core.Zones;
+using Majik.TestSupport;
+using Xunit;
+using Xunit.Abstractions;
+
+namespace Majik.Core.Api.Tests.Families;
+
+/// <summary>
+/// majik.project#124, Majik-Gaming/majik#6516 — the proof of the tap-for-mana line family (CR 605.1a, 106.4) in the scenarios
+/// of line-shape proof design 4.6. Every reading the pool prints is played on a built permanent
+/// (<see cref="TapForManaProof"/>) and every mutation of it is refused. The cells hold for each partition: one fixed mana,
+/// a choice of colours and any colour. The named cards of the family are played by <see cref="TapForManaLinesInAGameTests"/>,
+/// whose games the control-change, three-seat and copy cells repeat for each card of the partition; the mana ability of
+/// the permanent beyond the card is <see cref="TapForManaFamilyInAGameTests"/>.
+/// </summary>
+[Trait("Category", "Guard")]
+[CatalogOwner(typeof(TapForManaFamily))]
+public sealed class TapForManaProofTests(ITestOutputHelper output)
+{
+    private const string FamilyId = "line.tap-for-mana";
+    private const string Fixed = TapForManaFamily.FixedMana;
+    private const string Choice = TapForManaFamily.ChoiceOfColours;
+    private const string Any = TapForManaFamily.AnyColorMana;
+
+    public static TheoryData<LineReading> Readings()
+    {
+        var readings = new TheoryData<LineReading>();
+        foreach (var reading in new TapForManaProof().PoolReadings) readings.Add(reading);
+        return readings;
+    }
+
+    [Theory]
+    [MemberData(nameof(Readings))]
+    [ProvesFamily(FamilyId, Scenario.Baseline, Partition = Fixed)]
+    [ProvesFamily(FamilyId, Scenario.Baseline, Partition = Choice)]
+    [ProvesFamily(FamilyId, Scenario.Baseline, Partition = Any)]
+    public Task Baseline_EveryReadingMakesExactlyItsOptions_OneActivationEach(LineReading reading) =>
+        ProofRunner.For(new TapForManaProof()).Baseline(reading);
+
+    [Fact]
+    public void EveryReadingOfThePool_BelongsToOnePartition_AndEachPartitionHasOne()
+    {
+        var proof = new TapForManaProof();
+        var byPartition = proof.PoolReadings.GroupBy(proof.PartitionOf).ToDictionary(g => g.Key, g => g.Count());
+        byPartition.Keys.Should().BeEquivalentTo([Fixed, Choice, Any]);
+        output.WriteLine($"{proof.PoolReadings.Count()} readings: " + string.Join(", ", byPartition.Select(p => $"{p.Key} {p.Value}")));
+        proof.PoolReadings.Should().OnlyContain(r => TapForManaFamily.OptionsOf(r.Parameters).Count > 0);
+        // Any colour is one reading: the five colours, a choice of one for each activation.
+        byPartition[Any].Should().Be(1);
+    }
+
+    [Fact]
+    public async Task EveryReadingAndItsMutants_AreAudited()
+    {
+        var family = FamilyRegistry.Audited.Single(f => f.Id == FamilyId);
+        var cells = FamilyRegistry.Cells.Where(c => c.Family == FamilyId).ToList();
+
+        FamilyAudit.Cells([family], cells, FamilyRegistry.IsRealGame).Should().BeEmpty();
+        (await FamilyAudit.Readings([family], cells)).Should().BeEmpty();
+        (await FamilyAudit.Mutations([family])).Should().BeEmpty();
+        (await FamilyAudit.LineRemovals([family])).Should().BeEmpty();
+    }
+
+    // CR 605.1a — the proof refuses a reading whose abilities are not the printed options: a mutant that adds an ability, one
+    // that drops one and one that makes its mana at once instead of as a choice each fail the original's check.
+    [Theory]
+    [InlineData("B or G", "B or G or U")]
+    [InlineData("B or G", "B")]
+    [InlineData("B or G", "BG")]
+    [InlineData("CC", "C")]
+    [InlineData("G", "G or U")]
+    [InlineData("any color", "W or U or B")]
+    public async Task AMutantThatChangesTheOptions_FailsTheCheckOfTheOriginal(string original, string mutant)
+    {
+        var runner = ProofRunner.For(new TapForManaProof());
+        (await runner.Kills(new LineReading("tap-for-mana", original), new LineReading("tap-for-mana", mutant))).Should().BeTrue();
+    }
+
+    // ── The generated seatings, one cell for each partition ──────────────
+
+    [Theory]
+    [InlineData(Fixed)]
+    [InlineData(Choice)]
+    [InlineData(Any)]
+    [ProvesFamily(FamilyId, Scenario.ControlChange, Partition = Fixed)]
+    [ProvesFamily(FamilyId, Scenario.ControlChange, Partition = Choice)]
+    [ProvesFamily(FamilyId, Scenario.ControlChange, Partition = Any)]
+    public Task ControlChange_TheControllerAndNotTheOwnerGetsTheMana(string partition) =>
+        new TapForManaProof().Sweep(partition, Variant.ControlChange, TapForManaLinesInAGameTests.Plays, output);
+
+    [Theory]
+    [InlineData(Fixed)]
+    [InlineData(Choice)]
+    [InlineData(Any)]
+    [ProvesFamily(FamilyId, Scenario.ThreeSeats, Partition = Fixed)]
+    [ProvesFamily(FamilyId, Scenario.ThreeSeats, Partition = Choice)]
+    [ProvesFamily(FamilyId, Scenario.ThreeSeats, Partition = Any)]
+    public Task ThreeSeats_OnlyTheThirdSeatGetsTheMana(string partition) =>
+        new TapForManaProof().Sweep(partition, Variant.ThreeSeats, TapForManaLinesInAGameTests.Plays, output);
+
+    [Theory]
+    [InlineData(Fixed)]
+    [InlineData(Choice)]
+    [InlineData(Any)]
+    [ProvesFamily(FamilyId, Scenario.Copy, Partition = Fixed)]
+    [ProvesFamily(FamilyId, Scenario.Copy, Partition = Choice)]
+    [ProvesFamily(FamilyId, Scenario.Copy, Partition = Any)]
+    public Task Copy_ATokenCopysControllerGetsTheMana(string partition) =>
+        new TapForManaProof().Sweep(partition, Variant.Copy, TapForManaLinesInAGameTests.Plays, output);
+
+    // ── Replacement (CR 614.1a): the mana a land is tapped for is what the effect says ──
+
+    /// <summary>CR 614.1a — Damping Sphere replaces what a land tapped for two or more mana produces: it does nothing
+    /// to one mana, so only a fixed mana of two is proved with it.</summary>
+    [Fact]
+    [ProvesFamily(FamilyId, Scenario.Replacement, Partition = Fixed)]
+    public async Task Replacement_TheFixedManaOfTwoIsReplacedByColorless()
+    {
+        using var game = new TestGame();
+        await ScenarioKit.PutReplacement(game, game.Bob, "Damping Sphere");
+        var land = (Permanent)game.Place(game.Alice, "Azorius Chancery");
+        var ability = land.Abilities.OfType<ManaAbility>().Single();
+
+        (await game.ActAsync(game.Alice, new PriorityAction.ActivateManaAbility(land, ability))).Should().BeTrue();
+
+        game.Alice.ManaPool.Counts.Should().Be(ManaCounts.Of(ManaCost.Parse("C")),
+            "the land produces {C} instead of {W}{U} (CR 614.1a)");
+        land.IsTapped.Should().BeTrue();
+    }
+
+    /// <summary>CR 614.1a, 106.4 — False Dawn makes the mana of the caster's lands white, whichever option the activation
+    /// chose; the option is chosen when the ability is activated, so the replacement changes the mana that ability makes.</summary>
+    [Theory]
+    [InlineData("Opulent Palace", "B")]
+    [InlineData("Opulent Palace", "G")]
+    [InlineData("Opulent Palace", "U")]
+    [ProvesFamily(FamilyId, Scenario.Replacement, Partition = Choice)]
+    public Task Replacement_TheChosenColourOfAChoiceIsReplaced(string land, string option) => FalseDawnChangesTheMana(land, option);
+
+    [Theory]
+    [InlineData("Gateway Plaza", "W")]
+    [InlineData("Gateway Plaza", "R")]
+    [ProvesFamily(FamilyId, Scenario.Replacement, Partition = Any)]
+    public Task Replacement_TheColourChosenForAnyColorIsReplaced(string land, string option) => FalseDawnChangesTheMana(land, option);
+
+    private static async Task FalseDawnChangesTheMana(string land, string option)
+    {
+        using var game = new TestGame(new TestSeat(Deck: ScenarioKit.Library));
+        var permanent = (Permanent)game.Place(game.Alice, land);
+        permanent.IsTapped.Should().BeFalse($"{land} is untapped for the game");
+        var dawn = game.Place(game.Alice, "False Dawn", ZoneType.Hand);
+        game.AddMana(game.Alice, "1W");
+        (await game.CastAsync(game.Alice, dawn)).Should().BeTrue();
+        await game.ResolveAsync();
+        game.Alice.ManaPool.IsEmpty.Should().BeTrue("False Dawn was paid for from the pool");
+
+        var ability = permanent.Abilities.OfType<ManaAbility>()
+            .Where(a => !a.HasAdditionalCost && a.ManaGenerated == ManaCost.Parse(option)).ToList();
+        ability.Should().ContainSingle($"{land} makes {option} once");
+        (await game.ActAsync(game.Alice, new PriorityAction.ActivateManaAbility(permanent, ability[0]))).Should().BeTrue();
+
+        game.Alice.ManaPool.Counts.Should().Be(ManaCounts.Of(ManaCost.Parse("W")), $"{option} is made white (CR 614.1a)");
+        permanent.IsTapped.Should().BeTrue();
+    }
+}

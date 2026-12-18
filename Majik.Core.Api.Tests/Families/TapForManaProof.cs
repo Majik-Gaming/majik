@@ -1,0 +1,151 @@
+using FluentAssertions;
+using Majik.Core.Abilities;
+using Majik.Core.CardData;
+using Majik.Core.CardText;
+using Majik.Core.Cards;
+using Majik.Core.Definitions;
+using Majik.Core.Players.Agents;
+using Majik.Core.ValueObjects;
+using Majik.TestSupport;
+
+namespace Majik.Core.Api.Tests.Families;
+
+/// <summary>
+/// Each reading of "{T}: Add [mana]." (CR 605.1a) on a one-faced artifact built from the family's definition: every option the
+/// original reading prints is made by one activation of the one ability that makes it, taps the permanent, uses no stack and
+/// changes nothing else (CR 605.3b, 106.4, 107.5). A reading with an ability the line does not print, or with one of its
+/// options missing, fails. The order of a choice means nothing in a game, so it is not mutated here: the render test of the
+/// reader holds the printed order.
+/// </summary>
+/// <remarks>
+/// The named cards of the family are played by <see cref="TapForManaLinesInAGameTests"/>; the games here need no card, so a
+/// reading is proved even when the card that prints it has another line the engine does not build yet.
+/// </remarks>
+public sealed class TapForManaProof : WholeLineProof<TapForManaFamily>
+{
+    private const string Fixture = "Tap Mana Fixture";
+    private const string Original = "original reading";
+    private const string Played = "activations";
+    private const string Colours = "WUBRG";
+
+    /// <summary>What one activation of one option did, read from a game of its own.</summary>
+    private sealed record Activation(
+        string Option, int Abilities, int Making, bool Activated, ManaCounts Pool, ManaCounts PoolAfterAgain, bool Tapped,
+        int OnStack, bool OthersEmpty, bool LivesUnchanged);
+
+    public override string PartitionOf(LineReading node) => TapForManaFamily.PartitionOf(node);
+
+    // The reader ignores the card: the artifact stands for any permanent whose line it is.
+    protected override CardEntity Host(LineReading node) => new() { Name = Fixture, TypeLine = "Artifact" };
+
+    public override void Arrange(LineReading node, Scene scene)
+    {
+        scene.Facts[Original] = node;
+        scene.Facts[Played] = new List<Activation>();
+    }
+
+    protected override async Task PlayReading(LineReading node, Scene scene, bool omitLine)
+    {
+        var original = (LineReading)scene.Facts[Original]!;
+        var played = (List<Activation>)scene.Facts[Played]!;
+        var options = Expected(original.Parameters);
+
+        // One game for each option: a permanent taps once, so each option needs a permanent that has not. The scene's own
+        // game holds nothing, and its snapshot says no seat changed.
+        foreach (var option in options)
+        {
+            using var game = new TestGame();
+            played.Add(await Activate(game, option, node, omitLine));
+        }
+    }
+
+    private static async Task<Activation> Activate(TestGame game, string option, LineReading node, bool omitLine)
+    {
+        var you = game.Alice;
+        var definition = CardDefinition.Artifact(Fixture, "{0}");
+        if (!omitLine)
+            foreach (var ability in new TapForManaFamily().Define(node)!.Value)
+                definition.WithAbility(ability);
+        var artifact = (Permanent)game.Place(you, DefinitionBuild.Build(definition.Build(), you));
+
+        var mana = ManaCost.Parse(option);
+        var all = artifact.Abilities.OfType<ManaAbility>().ToList();
+        var making = all.Where(a => a.ManaGenerated == mana).ToList();
+        var activated = making.Count == 1
+            && await game.ActAsync(you, new PriorityAction.ActivateManaAbility(artifact, making[0]));
+        var pool = you.ManaPool.Counts;
+
+        // Tapped, it pays {T} for nothing more (CR 107.5, 602.5b): no ability of it adds anything on a second try.
+        foreach (var ability in all)
+            await game.ActAsync(you, new PriorityAction.ActivateManaAbility(artifact, ability));
+
+        return new Activation(option, all.Count, making.Count, activated, pool, you.ManaPool.Counts, artifact.IsTapped,
+            game.Services.Stack.GetAll().Count(),
+            game.Players.Where(p => !ReferenceEquals(p, you)).All(p => p.ManaPool.IsEmpty),
+            game.Players.All(p => p.LifeTotal == 20));
+    }
+
+    public override void Check(LineReading node, Scene scene, Snapshot before, Snapshot after)
+    {
+        var original = (LineReading)scene.Facts[Original]!;
+        var played = (List<Activation>)scene.Facts[Played]!;
+        var options = Expected(original.Parameters);
+
+        played.Select(a => a.Option).Should().Equal(options, "each printed option is played once");
+        foreach (var a in played)
+        {
+            var expected = ManaCounts.Of(ManaCost.Parse(a.Option));
+            a.Abilities.Should().Be(options.Count, "the line makes one ability for each option and nothing else (CR 605.1a)");
+            a.Making.Should().Be(1, $"exactly one ability makes {a.Option}");
+            a.Activated.Should().BeTrue($"the controller activates the ability that makes {a.Option}");
+            a.Pool.Should().Be(expected, $"one activation adds exactly {a.Option} (CR 106.4)");
+            a.Tapped.Should().BeTrue("{T} is the cost (CR 107.5)");
+            a.OnStack.Should().Be(0, "a mana ability does not use the stack (CR 605.3b)");
+            a.OthersEmpty.Should().BeTrue("only its controller gets the mana (CR 109.5)");
+            a.LivesUnchanged.Should().BeTrue("the line costs and does nothing else");
+            a.PoolAfterAgain.Should().Be(expected, "a tapped permanent makes no more mana, and a choice is made once (CR 107.5)");
+        }
+
+        ScenarioKit.Unchanged(before, after, 0, 1);
+    }
+
+    protected override IEnumerable<LineReading> ParameterMutations(LineReading node)
+    {
+        var any = node.Parameters == "any color";
+        var options = Expected(node.Parameters).ToList();
+        var mutants = new List<string?>();
+
+        if (!any)
+        {
+            // Another colour, one more and one fewer of a symbol.
+            var other = Colours.Concat("C").First(c => !node.Parameters.Contains(c));
+            mutants.Add(Of(options.Select((o, i) => i == 0 ? other + o[1..] : o)));
+            mutants.Add(Of(options.Select((o, i) => i == options.Count - 1 ? o + o[^1] : o)));
+            if (options[0].Length > 1) mutants.Add(Of(options.Select((o, i) => i == 0 ? o[..^1] : o)));
+            // One option removed, one added, and a choice made at once.
+            if (options.Count > 1) mutants.Add(Of(options.Take(options.Count - 1)));
+            if (options.Count < 3) mutants.Add(Of(options.Append(other.ToString())));
+            if (options.Count > 1) mutants.Add(string.Concat(options));
+            // A fixed mana that is a choice instead, and a choice of colours that is any colour.
+            if (options.Count == 1 && options[0].Length > 1) mutants.Add(Of(options[0].Select(c => c.ToString())));
+            if (options.Count > 1) mutants.Add("any color");
+        }
+        else
+        {
+            // Any colour as a choice of three, and as all five at once.
+            mutants.Add(Of(Colours.Select(c => c.ToString()).Take(3)));
+            mutants.Add(Colours);
+            mutants.Add(Of(Colours.Select(c => c.ToString()).Skip(2)));
+        }
+
+        foreach (var parameters in mutants.Where(p => p is not null && p != node.Parameters).Distinct())
+            yield return node with { Parameters = parameters! };
+    }
+
+    /// <summary>The options a printed reading makes, read here and not from the family: "any color" is the five colours (CR 105.1),
+    /// a choice is its options, and anything else is the one mana it prints.</summary>
+    private static IReadOnlyList<string> Expected(string parameters) =>
+        parameters == "any color" ? [.. Colours.Select(c => c.ToString())] : parameters.Split(" or ");
+
+    private static string Of(IEnumerable<string> options) => string.Join(" or ", options);
+}

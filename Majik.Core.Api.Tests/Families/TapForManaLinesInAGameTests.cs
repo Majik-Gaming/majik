@@ -72,7 +72,6 @@ public sealed class TapForManaLinesInAGameTests
 
     [Theory]
     [MemberData(nameof(Cards))]
-    [ProvesFamily("line.tap-for-mana", Scenario.Baseline)]
     public Task EveryTapForManaLine_AddsExactlyThePrintedMana_AndTapsItsPermanent(string name) => Plays(name, Variant.Plain);
 
     /// <summary>The family's games of one card, under a generated scenario.</summary>
