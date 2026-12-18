@@ -38,6 +38,15 @@ public sealed class Scene : IDisposable
             seats > 2 ? new TestSeat(Deck: ScenarioKit.Library) : null);
     }
 
+    /// <summary>A scene of a Commander game: the commanders of each seat, in seat order (CR 903.3). A seat given
+    /// null, or past the list, has none.</summary>
+    public Scene(string[]?[] commanders)
+    {
+        TestSeat Seat(int number) => new(Deck: ScenarioKit.Library, Commanders: commanders.Length > number ? commanders[number] : null);
+        Game = new TestGame(Seat(0), Seat(1), commanders.Length > 2 ? Seat(2) : null,
+            format: Majik.Core.Rules.GameFormat.Commander);
+    }
+
     public TestGame Game { get; }
 
     /// <summary>"You" of the node: the first seat.</summary>

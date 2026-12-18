@@ -385,12 +385,18 @@ internal static class EarlierRecordCases
             TimingDef.AnyTime, TimingDef.Sorcery, TimingDef.OncePerTurn,
             TimingDef.Of(ActivationWindow.YourTurn, ActivationLimit.None),
             TimingDef.Of(ActivationWindow.Sorcery, ActivationLimit.OnceEachTurn),
+            // The condition, and the order of the clauses it is printed in (#6545).
+            TimingDef.Of(ActivationWindow.YourTurn, ActivationLimit.OnceEachTurn, new ConditionDef.YouControl(ObjectFilter.Is(CardType.Creature))),
+            TimingDef.Of(ActivationWindow.YourTurn, ActivationLimit.OnceEachTurn, new ConditionDef.YouControl(ObjectFilter.Is(CardType.Creature)), conditionFirst: true),
+            TimingDef.Of(ActivationWindow.YourTurn, ActivationLimit.OnceEachTurn, new ConditionDef.YouControl(ObjectFilter.Is(CardType.Land)), conditionFirst: true),
         ];
 
         internal override IEnumerable<Action> Refused() =>
         [
             () => _ = TimingDef.Of((ActivationWindow)99, ActivationLimit.None),
             () => _ = TimingDef.Of(ActivationWindow.AnyTime, (ActivationLimit)99),
+            () => _ = TimingDef.Of((ActivationWindow)99, ActivationLimit.None, new ConditionDef.YouAreTheMonarch()),
+            () => _ = TimingDef.Of(ActivationWindow.AnyTime, (ActivationLimit)99, new ConditionDef.YouAreTheMonarch()),
         ];
     }
 

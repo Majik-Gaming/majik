@@ -3,6 +3,7 @@ using Majik.Core.Api.Tests.Families;
 using Majik.Core.Cards;
 using Majik.Core.Effects;
 using Majik.Core.Players;
+using Majik.Core.Rules;
 using Majik.Core.Tokens;
 using Majik.Core.Zones;
 using Majik.TestSupport;
@@ -58,11 +59,16 @@ internal sealed class Table
     /// <summary>A game for the scenario. The caller disposes it.</summary>
     /// <param name="atLeast">Seats a card asks for whatever the scenario, up to five: a condition that counts
     /// opponents cannot hold at two.</param>
-    public static TestGame New(Variant variant = Variant.Plain, string[]? deck = null, int atLeast = 2)
+    /// <param name="commanders">The commanders of each seat in seat order, for a game of the Commander format (CR 903.3):
+    /// a seat beyond the list, or with null, has none.</param>
+    public static TestGame New(Variant variant = Variant.Plain, string[]? deck = null, int atLeast = 2,
+        string[]?[]? commanders = null)
     {
         var seats = Math.Max(atLeast, variant == Variant.ThreeSeats ? 3 : 2);
-        TestSeat? Seat(int number) => seats >= number ? new TestSeat(Deck: deck) : null;
-        var game = new TestGame(new TestSeat(Deck: deck), new TestSeat(Deck: deck), Seat(3), dave: Seat(4), erin: Seat(5));
+        TestSeat? Seat(int number) => seats >= number ? new TestSeat(Deck: deck, Commanders: CommandersOf(number)) : null;
+        string[]? CommandersOf(int number) => commanders is not null && commanders.Length >= number ? commanders[number - 1] : null;
+        var game = new TestGame(Seat(1), Seat(2), Seat(3), dave: Seat(4), erin: Seat(5),
+            format: commanders is null ? GameFormat.Modern : GameFormat.Commander);
         var table = new Table(game, variant);
         Tables.Add(game, table);
         if (!ReferenceEquals(table.Active, game.Alice)) game.SetTurn(table.Active);
