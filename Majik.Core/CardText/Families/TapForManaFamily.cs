@@ -13,8 +13,20 @@ namespace Majik.Core.CardText;
 /// </summary>
 public sealed class TapForManaFamily : WholeLineFamily, IAbilitySourceWriter
 {
+    /// <summary>One or more fixed mana, all made by one activation: "{G}", "{C}{C}", "{W}{U}".</summary>
+    public const string FixedMana = "fixed mana";
+
+    /// <summary>A choice of two or three mana, one made by each activation: "{B} or {G}", "{B}, {G}, or {U}".</summary>
+    public const string ChoiceOfColours = "a choice of colours";
+
+    /// <summary>"One mana of any color": the five colours, one made by each activation.</summary>
+    public const string AnyColorMana = "any color";
+
     public TapForManaFamily() : base("tap-for-mana", "CR 605.1a", "CR 106.4") => Info = Info with
     {
+        Item = "Majik-Gaming/majik#6516",
+        Form = ProofForm.Scenarios,
+        Partitions = [FixedMana, ChoiceOfColours, AnyColorMana],
         Exclusions =
         [
             new ScenarioExclusion(Scenario.LastKnownInformation,
@@ -37,6 +49,14 @@ public sealed class TapForManaFamily : WholeLineFamily, IAbilitySourceWriter
 
     /// <summary>The five colours "one mana of any color" offers.</summary>
     public static readonly IReadOnlyList<string> AnyColor = ["W", "U", "B", "R", "G"];
+
+    /// <summary>The partition of a reading (<see cref="FamilyInfo.Partitions"/>): what one activation makes. Empty for
+    /// parameters the family does not read.</summary>
+    public static string PartitionOf(LineReading reading) =>
+        reading.Parameters == "any color" ? AnyColorMana
+        : Choice.IsMatch(reading.Parameters) ? ChoiceOfColours
+        : Fixed.IsMatch(reading.Parameters) ? FixedMana
+        : "";
 
     /// <summary>The mana of each choice the parameters print, as a mana string: "G"; "B", "G", "U"; "CC"; the five
     /// colours for "any color". Empty for parameters the family does not read.</summary>
