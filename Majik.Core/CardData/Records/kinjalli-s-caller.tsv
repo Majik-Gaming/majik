@@ -1,0 +1,4 @@
+card	line	proved by	text
+Kinjalli's Caller	hash	c0d44ca1b84b0412	
+Kinjalli's Caller	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W} Creature — Human Cleric 0/3
+Kinjalli's Caller	1	family:spell-cost-reduction(1;Dinosaur)	Dinosaur spells you cast cost {1} less to cast.

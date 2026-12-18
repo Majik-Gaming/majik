@@ -1,0 +1,5 @@
+card	line	proved by	text
+Geist of Saint Thalia	hash	06428edc9aa67161	
+Geist of Saint Thalia	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Legendary Creature — Spirit Cleric 1/2
+Geist of Saint Thalia	1	family:combat-keyword(flying)	Flying
+Geist of Saint Thalia	2	family:spell-cost-reduction(1;noncreature)	Noncreature spells you cast cost {1} less to cast.

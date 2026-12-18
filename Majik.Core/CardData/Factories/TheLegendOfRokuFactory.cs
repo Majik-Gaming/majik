@@ -47,8 +47,6 @@ namespace Majik.Core.CardData.Factories;
 /// - <b>Agent-driven color pick</b>: chapter II's "any color" choice is taken
 ///   from the color chooser; the default policy adds {R}. The chooser is the
 ///   same shape as Fable's rummage-count chooser.
-/// - <b>"May play" includes lands</b>: the runtime exile-cast grant
-///   authorises casting only (same corner-case as Light Up the Stage).
 /// </summary>
 [CardName("The Legend of Roku")]
 public static class TheLegendOfRokuFactory

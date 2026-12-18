@@ -153,7 +153,7 @@ Drag to the Roots	reduction	no	-
 Drag to the Underworld	reduction	no	-
 Dragon's Prey	increase	no	-
 Dragonlord's Servant	reduction	yes	yes
-Dragonspeaker Shaman	reduction	no	-
+Dragonspeaker Shaman	reduction	yes	yes
 Dreaded Bat-Cloud	reduction	no	-
 Dream Chisel	reduction	no	-
 Dross Golem	reduction	no	-
@@ -171,7 +171,7 @@ Emerald Medallion	reduction	yes	yes
 Emet-Selch of the Third Seat	reduction	no	-
 Emrakul, the Promised End	reduction	yes	yes
 Emry, Lurker of the Loch	reduction	yes	yes
-Enthusiastic Mechanaut	reduction	no	-
+Enthusiastic Mechanaut	reduction	yes	yes
 Ephara's Dispersal	reduction	no	-
 Eris, Roar of the Storm	reduction	no	-
 Ertai's Scorn	reduction	no	-
@@ -208,7 +208,7 @@ Gargos, Vicious Watcher	reduction	no	-
 Gate Colossus	reduction	no	-
 Gathering Stone	reduction	no	-
 Gearseeker Serpent	reduction	no	-
-Geist of Saint Thalia	reduction	no	-
+Geist of Saint Thalia	reduction	yes	yes
 Geist-Fueled Scarecrow	increase	no	-
 Geistlight Snare	reduction	yes	yes
 Geyser Drake	reduction	no	-
@@ -282,7 +282,7 @@ Into Thin Air	reduction	no	-
 Into the Story	reduction	no	-
 Invasion of the Giants	reduction	no	-
 Irini Sengir	increase	no	-
-Iron Lad, Young Avenger	reduction	no	-
+Iron Lad, Young Avenger	reduction	yes	yes
 It That Heralds the End	reduction	no	-
 Jace's Sanctum	reduction	no	-
 Jade Leech	increase	no	-
@@ -291,7 +291,7 @@ Jhoira's Familiar	reduction	no	-
 Johann's Stopgap	reduction	no	-
 Journey to Oblivion	reduction	no	-
 Jubilant Skybonder	increase	no	-
-Jukai Naturalist	reduction	no	-
+Jukai Naturalist	reduction	yes	yes
 Junk Winder	reduction	no	-
 Kadena, Slinking Sorcerer	reduction	no	-
 Kaervek's Torch	increase	no	-
@@ -302,9 +302,9 @@ Kefnet's Monument	reduction	no	-
 Kethis, the Hidden Hand	reduction	no	-
 Khalni Hydra	reduction	no	-
 Killian, Ink Duelist	reduction	no	-
-Kinjalli's Caller	reduction	no	-
+Kinjalli's Caller	reduction	yes	yes
 Kiora's Dismissal	increase	no	-
-Knight of the Stampede	reduction	no	-
+Knight of the Stampede	reduction	yes	yes
 Knockout Blow	reduction	no	-
 Kopala, Warden of Waves	increase	no	-
 Korvold, Gleeful Glutton	reduction	no	-
@@ -333,7 +333,7 @@ Maelstrom Muse	reduction	no	-
 Mage Duel	reduction	no	-
 Magnificent End	reduction	no	-
 Magnus the Red	reduction	no	-
-Mana Matrix	reduction	no	-
+Mana Matrix	reduction	yes	yes
 Marauding Raptor	reduction	no	-
 March of Burgeoning Life	reduction	no	-
 March of Otherworldly Light	reduction	yes	yes (additional cost)
@@ -352,7 +352,7 @@ Mindsplice Apparatus	reduction	no	-
 Mistform Warchief	reduction	no	-
 Mistmeadow Council	reduction	no	-
 Mizzix of the Izmagnus	reduction	no	-
-Mocking Sprite	reduction	no	-
+Mocking Sprite	reduction	yes	yes
 Molderhulk	reduction	no	-
 Molten Monstrosity	reduction	no	-
 Momo, Friendly Flier	reduction	no	-
@@ -405,7 +405,7 @@ Pearl of Wisdom	reduction	yes	yes
 Pearl-Ear, Imperial Advisor	reduction	no	-
 Peerless Samurai	reduction	no	-
 Phalanx Formation	increase	no	-
-Planar Gate	reduction	no	-
+Planar Gate	reduction	yes	yes
 Plated Onslaught	reduction	no	-
 Polliwallop	reduction	no	-
 Pollywog Symbiote	reduction	no	-
@@ -456,7 +456,7 @@ Samut, the Driving Force	reduction	no	-
 Sanguine Indulgence	reduction	no	-
 Sapling Nursery	reduction	no	-
 Sapphire Leech	increase	no	-
-Sapphire Medallion	reduction	no	-
+Sapphire Medallion	reduction	yes	yes
 Sarkhan, Soul Aflame	reduction	no	-
 Savage Stomp	reduction	no	-
 Saved by the Shell	reduction	no	-
@@ -501,12 +501,12 @@ Sproutback Trudge	reduction	no	-
 Squash	reduction	no	-
 Squeeze	increase	no	-
 Starfield Mystic	reduction	no	-
-Starnheim Aspirant	reduction	no	-
-Starnheim Courser	reduction	no	-
+Starnheim Aspirant	reduction	yes	yes
+Starnheim Courser	reduction	yes	yes
 Static Snare	reduction	no	-
 Steelfin Whale	reduction	no	-
 Stenn, Paranoid Partisan	reduction	no	-
-Stinkdrinker Daredevil	reduction	no	-
+Stinkdrinker Daredevil	reduction	yes	yes
 Stoic Rebuttal	reduction	no	-
 Stone Calendar	reduction	no	-
 Stone Idol Trap	reduction	no	-
@@ -584,7 +584,7 @@ Tomik, Wielder of Law	reduction	no	-
 Tooth of Chiss-Goria	reduction	no	-
 Torch Breath	reduction	no	-
 Torgaar, Famine Incarnate	reduction	no	-
-Transcendent Envoy	reduction	no	-
+Transcendent Envoy	reduction	yes	yes
 Travel the Overworld	reduction	no	-
 Traxos, Academy Guardian	reduction	no	-
 Trinisphere	minimum	yes	yes
@@ -622,7 +622,7 @@ Visions of Ruin	reduction	no	-
 Visions of Villainy	reduction	no	-
 Volcanic Salvo	reduction	no	-
 Voyage Home	reduction	no	-
-Voyager Quickwelder	reduction	no	-
+Voyager Quickwelder	reduction	yes	yes
 Vryn Wingmare	increase	yes	yes
 Võx, Child of the Collective	reduction	no	-
 Walking Skyscraper	reduction	no	-

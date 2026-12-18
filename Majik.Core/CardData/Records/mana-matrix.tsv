@@ -1,0 +1,4 @@
+card	line	proved by	text
+Mana Matrix	hash	e9d2de7182ace145	
+Mana Matrix	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{6} Artifact
+Mana Matrix	1	family:spell-cost-reduction(2;instant and enchantment)	Instant and enchantment spells you cast cost {2} less to cast.
