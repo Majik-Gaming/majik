@@ -9,6 +9,7 @@ using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Definitions;
+using Majik.Core.Players;
 using Majik.Core.Simulation;
 using Majik.Core.Zones;
 using Majik.TestSupport;
@@ -43,6 +44,8 @@ public sealed class TriggeredLineProof : WholeLineProof<TriggeredLineFamily>
     {
         var frame = TriggeredLineFamily.Frame(node)
             ?? throw new NotSupportedException($"{FamilyId} does not read {node.Parameters}.");
+        // What the generator writes for the line is that ability and nothing beside it.
+        if (Family.Define(node) is { } defined) defined.Should().Equal([frame], $"{node.Parameters} is one ability");
         return Play(scene.Game, (TriggeredWords)scene.Facts[Expected]!, omitLine ? null : frame);
     }
 
@@ -294,6 +297,11 @@ public sealed class TriggeredLineProofTests(ITestOutputHelper output)
             var printed = PrintedLines.Of(EmbeddedCardRepository.Shared.GetByName(claim.Card)!)
                 .Count(l => l.Number > 0 && PrintedTrigger.IsMatch(l.RecordText));
             if (installed.Length > printed) wrong.Add($"{claim.Card}: {installed.Length} triggered abilities for {printed} lines");
+            // A keyword the card does not print is as wrong as a trigger it does not print.
+            var text = EmbeddedCardRepository.Shared.GetByName(claim.Card)!.OracleText ?? "";
+            foreach (var keyword in card.Abilities.OfType<KeywordAbility>().Select(k => k.Keyword).Distinct()
+                         .Where(k => !text.Contains(PrintedAs(k), StringComparison.OrdinalIgnoreCase)))
+                wrong.Add($"{claim.Card}: has {keyword}, which it does not print");
             // Only unfinished hand-built cards can still have a legacy trigger (#6318).
             // Proving the last line puts the factory under the same check as a definition.
             if (Proof().PartitionOf(claim.Reading) != CombatDamage
@@ -311,6 +319,14 @@ public sealed class TriggeredLineProofTests(ITestOutputHelper output)
     }
 
     private const string HandSpelled = "Fang of the Pack";
+
+    // The words of the two markers that are no keyword of the rules.
+    private static string PrintedAs(string keyword) => keyword switch
+    {
+        "Unblockable" => "can't be blocked",
+        "AttacksEachCombat" => "attacks each combat",
+        _ => keyword,
+    };
 
     private static readonly Regex PrintedTrigger = new(@"^(?:[^—]+ — )?(?:When|Whenever|At) ");
 
@@ -369,9 +385,6 @@ public sealed class TriggeredLineProofTests(ITestOutputHelper output)
     [InlineData("Falkenrath Marauders", CombatDamage)]
     [ProvesFamily(F, Scenario.Replacement, Partition = Attacks)]
     [ProvesFamily(F, Scenario.Replacement, Partition = LandEnters)]
-    [ProvesFamily(F, Scenario.Replacement, Partition = ObjectEntersYours)]
-    [ProvesFamily(F, Scenario.Replacement, Partition = ObjectEntersAny)]
-    [ProvesFamily(F, Scenario.Replacement, Partition = ObjectEntersOrSelf)]
     [ProvesFamily(F, Scenario.Replacement, Partition = Step)]
     [ProvesFamily(F, Scenario.Replacement, Partition = CombatDamage)]
     public async Task Replacement_DoublingSeasonDoublesTheCounters(string name, string partition)
@@ -387,6 +400,40 @@ public sealed class TriggeredLineProofTests(ITestOutputHelper output)
             await TriggeredLineGames.Play(game, table.You, table.Foe, doubled, () => Entry(game, table, name), null);
         else
             await TriggeredLineGames.Play(game, table.You, table.Foe, doubled, null, table.Put(name));
+    }
+
+    // CR 614.1c, 614.12, 603.6a: a permanent made to enter tapped is the same entry, so every reading triggers for the same
+    // permanents and no others; and what the ability places is doubled (CR 614.1a, 122.6). Every reading of each partition.
+    [Theory]
+    [InlineData(ObjectEntersYours)]
+    [InlineData(ObjectEntersAny)]
+    [InlineData(ObjectEntersOrSelf)]
+    [ProvesFamily(F, Scenario.Replacement, Partition = ObjectEntersYours)]
+    [ProvesFamily(F, Scenario.Replacement, Partition = ObjectEntersAny)]
+    [ProvesFamily(F, Scenario.Replacement, Partition = ObjectEntersOrSelf)]
+    public async Task Replacement_AnEntryMadeTappedStillTriggers_AndWhatItPlacesIsDoubled(string partition)
+    {
+        var proof = Proof();
+        var readings = proof.PoolReadings.Where(r => proof.PartitionOf(r) == partition).ToArray();
+        readings.Should().NotBeEmpty();
+        foreach (var reading in readings)
+        {
+            using var game = Table.New(deck: ScenarioKit.Library);
+            await ScenarioKit.PutReplacement(game, game.Bob, "Thalia, Heretic Cathar");
+            EntersTapped(game, game.Alice);
+            await ScenarioKit.PutReplacement(game, game.Alice, "Doubling Season");
+            var words = TriggeredWords.Of(TriggeredLineProof.Line(reading));
+            await TriggeredLineProof.Play(game, words with { Doubler = game.Alice }, TriggeredLineFamily.Frame(reading));
+        }
+    }
+
+    // The replacement is in force: a creature of the affected player enters tapped.
+    private static void EntersTapped(TestGame game, Player player)
+    {
+        var bear = (Permanent)game.Enter(player, "Grizzly Bears");
+        bear.IsTapped.Should().BeTrue("creatures your opponents control enter tapped");
+        game.Leave(bear, ZoneType.Exile);
+        game.Services.Triggers.PendingCount.Should().Be(0);
     }
 
     // CR 614.6, 700.4, 603.2: exiled instead of dying, or with its counters' placement replaced by nothing, there is no
@@ -416,7 +463,8 @@ public sealed class TriggeredLineProofTests(ITestOutputHelper output)
         foreach (var reading in proof.PoolReadings.Where(r => proof.PartitionOf(r) == Enters))
         {
             using var game = Table.New(deck: ScenarioKit.Library);
-            await ScenarioKit.PutReplacement(game, game.Bob, "Imposing Sovereign");
+            await ScenarioKit.PutReplacement(game, game.Bob, "Thalia, Heretic Cathar");
+            EntersTapped(game, game.Alice);
             var words = TriggeredWords.Of(TriggeredLineProof.Line(reading));
             await TriggeredLineProof.Play(game, words, TriggeredLineFamily.Frame(reading));
         }

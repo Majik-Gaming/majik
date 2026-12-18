@@ -119,12 +119,10 @@ internal static partial class TriggeredLineGames
         ManaColor.White => "W", ManaColor.Blue => "U", ManaColor.Black => "B", ManaColor.Red => "R", _ => "G",
     };
 
-    private static int _entrants;
-
     /// <summary>The permanent <paramref name="spec"/> says, as a definition: the power is the one a bound asks for.</summary>
-    private static CardDefinition Definition(Spec spec)
+    private static CardDefinition Definition(Spec spec, string label)
     {
-        var name = $"Fixture Entrant {++_entrants}";
+        var name = $"Fixture Entrant ({label})";
         var cost = spec.Color is { } color ? "{" + Symbol(color) + "}" : spec.Land ? "" : "{2}";
         var power = spec.PowerAtLeast ?? spec.PowerAtMost ?? 2;
         CardDefinitionBuilder builder;
@@ -152,13 +150,14 @@ internal static partial class TriggeredLineGames
         var spec = ReadNoun(entry.Noun);
         var misses = new List<(string Label, Func<Func<TestGame, Player, Permanent>> Make)>();
 
+        // Each has its own name, so no two legendary ones meet the legend rule (CR 704.5j).
         Func<TestGame, Player, Permanent> Card(Spec s) => (game, player) =>
-            (Permanent)game.Enter(player, (Card)DefinitionBuild.Build(Definition(s), player));
+            (Permanent)game.Enter(player, (Card)DefinitionBuild.Build(Definition(s, $"{s}"), player));
 
         Func<TestGame, Player, Permanent> Token(Spec s) => (game, player) =>
         {
-            var original = (Permanent)game.Place(player, (Card)DefinitionBuild.Build(Definition(s), player));
-            return TokenFactory.CreateCopies(original, player, 1, game.Services.Zones).Single();
+            var original = (Permanent)game.Place(player, (Card)DefinitionBuild.Build(Definition(s, "a token's original"), player));
+            return TokenFactory.CreateCopies(original, player, 1, game.Services.Zones)[0];
         };
 
         // A different type: "creature" is missed by a land, every other type by a creature.

@@ -1,6 +1,7 @@
 using FluentAssertions;
 using Majik.Core.CardData;
 using Majik.Core.CardText;
+using Majik.Core.CardText.Families;
 using Majik.Core.Definitions;
 using Xunit;
 
@@ -11,7 +12,7 @@ namespace Majik.Core.Tests.CardText;
 /// "a nontoken creature with power 4 or greater") and the enters trigger built on it: what it reads reads back as
 /// printed, and a word whose meaning the record does not carry is refused, never dropped.
 /// </summary>
-[Trait("NotAGuard", "unit tests of one reader and one frame family")]
+[Trait("Category", "Guard")]
 public sealed class ObjectEntersReaderTests
 {
     private static CardEntity Creature() => new() { Name = "Zz Fixture Warden", TypeLine = "Creature — Bird" };
@@ -43,6 +44,23 @@ public sealed class ObjectEntersReaderTests
         frame.Should().NotBeNull();
         frame!.When.Should().BeOfType<TriggerDef.ObjectEnters>();
         Render(frame).Should().Be(line);
+    }
+
+    // The frame reads these, and no game proves them yet (#6297): the line family must not claim them, so no card is released
+    // through them. When their games exist, the partition moves to TriggeredLineFamily.Proved and these lines leave the list.
+    [Theory]
+    [InlineData("Whenever a creature an opponent controls enters, target creature gets +1/+1 until end of turn.")]
+    [InlineData("Whenever a creature enters under an opponent's control, target creature gets +1/+1 until end of turn.")]
+    [InlineData("Whenever a land an opponent controls enters, target creature gets +1/+1 until end of turn.")]
+    [InlineData("Whenever one or more creatures you control enter, target creature gets +1/+1 until end of turn.")]
+    [InlineData("Whenever one or more artifacts an opponent controls enter, target creature gets +1/+1 until end of turn.")]
+    public void AnEntersLineOfAnUnprovedPartition_IsReadByTheFrame_AndClaimedByNoFamily(string line)
+    {
+        Read(line).Should().NotBeNull("the frame reads it");
+
+        DefinitionGenerator.Readers.Where(family => family.Read(Creature(), line) is not null).Should().BeEmpty();
+        var family = DefinitionGenerator.Readers.OfType<TriggeredLineFamily>().Single();
+        family.Info.PartitionsOrDefault.Should().NotContain([TriggeredLineFamily.ObjectEntersOpponents, TriggeredLineFamily.ObjectEntersBatch]);
     }
 
     [Theory]

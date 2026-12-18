@@ -156,7 +156,10 @@ public abstract record TriggerDef : IDefinitionData
                 var you = Triggers.You(ability, builtFor);
                 if (!WhoseIsMet(entered.Controller, you) || Another && isSource) return false;
                 var bearer = ability.Source as Permanent;
-                var scope = new Effects.LiveScope(bearer, you, bearer?.ActiveEffects ?? (entered as Permanent)?.ActiveEffects);
+                // Every object has moved and no layer pass is running, so the settled characteristics the game already holds for
+                // the permanent are read: many triggers that watch one entry share one pass.
+                var scope = new Effects.LiveScope(bearer, you, bearer?.ActiveEffects ?? (entered as Permanent)?.ActiveEffects)
+                    { AtDeclaration = true };
                 if (!Effects.LiveDefinition.Matches(What, scope, entered)) return false;
             }
 

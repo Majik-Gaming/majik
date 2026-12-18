@@ -303,11 +303,11 @@ public static class Triggers
             throw new ArgumentNullException(nameof(controller));
         }
 
-        return new EventTriggerCondition<PermanentTappedEvent>((e, _) =>
-            ReferenceEquals(e.CausedBy, controller)
+        return new EventTriggerCondition<PermanentTappedEvent>((e, ability) =>
+            You(ability, controller) is var you && ReferenceEquals(e.CausedBy, you)
             && CurrentTypes.HasType(e.Permanent, CardType.Creature)
             && e.Permanent.Controller != null
-            && !ReferenceEquals(e.Permanent.Controller, controller));
+            && !ReferenceEquals(e.Permanent.Controller, you));
     }
 
     /// <summary>
@@ -551,8 +551,8 @@ public static class Triggers
     public static ITriggerCondition OnSurveil(Player player)
     {
         if (player == null) throw new ArgumentNullException(nameof(player));
-        return new EventTriggerCondition<SurveilEvent>((e, _) =>
-            ReferenceEquals(e.Player, player));
+        return new EventTriggerCondition<SurveilEvent>((e, ability) =>
+            ReferenceEquals(e.Player, You(ability, player)));
     }
 
     /// <summary>
@@ -630,8 +630,8 @@ public static class Triggers
     public static ITriggerCondition OnLifePaid(Player player)
     {
         if (player == null) throw new ArgumentNullException(nameof(player));
-        return new EventTriggerCondition<LifePaidEvent>((e, _) =>
-            ReferenceEquals(e.Player, player));
+        return new EventTriggerCondition<LifePaidEvent>((e, ability) =>
+            ReferenceEquals(e.Player, You(ability, player)));
     }
 
     /// <summary>
@@ -682,8 +682,8 @@ public static class Triggers
         Player controller, CardType? ofType = null)
     {
         if (controller == null) throw new ArgumentNullException(nameof(controller));
-        return OnSacrifice((e, _) =>
-            !ReferenceEquals(e.SacrificingPlayer, controller)
+        return OnSacrifice((e, ability) =>
+            !ReferenceEquals(e.SacrificingPlayer, You(ability, controller))
             && (ofType is null || CurrentTypes.HasType(e.SacrificedCard, ofType.Value)));
     }
 
@@ -733,8 +733,8 @@ public static class Triggers
     {
         if (controller == null) throw new ArgumentNullException(nameof(controller));
         if (type == null) throw new ArgumentNullException(nameof(type));
-        return new EventTriggerCondition<CounterAddedEvent>((e, _) =>
-            ReferenceEquals(e.Controller, controller)
+        return new EventTriggerCondition<CounterAddedEvent>((e, ability) =>
+            ReferenceEquals(e.Controller, You(ability, controller))
             && e.CounterType == type);
     }
 }
