@@ -26,7 +26,7 @@ public static class AdventuringGearFactory
 
         var definition = CardDefinitionLoader.FromEmbeddedResource(Slug);
         var card = (Artifact)CardDefinitionFactory.Build(definition, owner);
-        var landfall = new TriggeredAbilityDef(new TriggerDef.LandEntersUnderYourControl(),
+        var landfall = new TriggeredAbilityDef(TriggerDef.ObjectEnters.Landfall,
             new EffectDef.ModifyPt(new Affected.AttachedHost(Attachment.Equipped),
                 new QuantityDef.Fixed(PumpAmount), new QuantityDef.Fixed(PumpAmount), DurationDef.UntilEndOfTurn))
         { Word = "Landfall" };

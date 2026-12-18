@@ -12,7 +12,7 @@ public static partial class BelligerentWhiptail
 
     public static CardDefinition Definition { get; } = CardDefinition.Creature(CardName, "{3}{R}", 4, 2)
         .WithSubtypes(CardSubtype.Wurm)
-        .WithAbility(new TriggeredAbilityDef(new TriggerDef.LandEntersUnderYourControl(),
+        .WithAbility(new TriggeredAbilityDef(TriggerDef.ObjectEnters.Landfall,
             new EffectDef.GrantKeywords(new Affected.ThisObject("this creature"), Seq.Of(new AbilityDef.Keyword("First strike")), DurationDef.UntilEndOfTurn))
         { Word = "Landfall" });
 }

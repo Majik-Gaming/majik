@@ -12,7 +12,7 @@ public static partial class BalothWoodcrasher
 
     public static CardDefinition Definition { get; } = CardDefinition.Creature(CardName, "{4}{G}{G}", 4, 4)
         .WithSubtypes(CardSubtype.Beast)
-        .WithAbility(new TriggeredAbilityDef(new TriggerDef.LandEntersUnderYourControl(),
+        .WithAbility(new TriggeredAbilityDef(TriggerDef.ObjectEnters.Landfall,
             new EffectDef.Sequence(Seq.Of<EffectDef>(new EffectDef.ModifyPt(new Affected.ThisObject("this creature"), new QuantityDef.Fixed(4), new QuantityDef.Fixed(4), DurationDef.UntilEndOfTurn),
                 new EffectDef.GrantKeywords(new Affected.ThisObject("this creature"), Seq.Of(new AbilityDef.Keyword("Trample")), DurationDef.UntilEndOfTurn))))
         { Word = "Landfall" });

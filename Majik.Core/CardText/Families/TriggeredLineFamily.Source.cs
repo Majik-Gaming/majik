@@ -31,6 +31,7 @@ public sealed partial class TriggeredLineFamily : IAbilitySourceWriter
         TriggerDef.EntersOrDiesSelf t => t.PrintedReference,
         TriggerDef.EntersOrAttacksSelf t => t.PrintedReference,
         TriggerDef.CombatDamageSelf t => t.PrintedReference,
+        TriggerDef.ObjectEnters { PrintedReference: { } reference } => reference,
         _ => frame.Effect.SelfWords,
     };
 
@@ -54,6 +55,18 @@ public sealed partial class TriggeredLineFamily : IAbilitySourceWriter
             $"WithAbility(new TriggeredAbilityDef({when},\n            {effect}{rest}){word})", [.. writer.Namespaces]);
     }
 
+    private static string? ObjectEnters(TriggerDef.ObjectEnters t, DefinitionSourceWriter writer)
+    {
+        if (writer.Filter(t.What) is not { } what) return null;
+        var flags = new List<string>(5);
+        if (t.Another) flags.Add("Another: true");
+        if (t.OrSelf) flags.Add("OrSelf: true");
+        if (t.OneOrMore) flags.Add("OneOrMore: true");
+        if (t.PrintedReference is not null) flags.Add($"PrintedReference: {writer.Self(t.PrintedReference)}");
+        if (t.Under) flags.Add("Under: true");
+        return $"new TriggerDef.ObjectEnters(TriggerPlayer.{t.Whose}, {what}{string.Concat(flags.Select(flag => ", " + flag))})";
+    }
+
     private static string? Trigger(TriggerDef when, DefinitionSourceWriter writer) => when switch
     {
         TriggerDef.EntersSelf t => $"new TriggerDef.EntersSelf({writer.Self(t.PrintedReference)})",
@@ -61,7 +74,8 @@ public sealed partial class TriggeredLineFamily : IAbilitySourceWriter
         TriggerDef.AttacksSelf t => $"new TriggerDef.AttacksSelf({writer.Self(t.PrintedReference)})",
         TriggerDef.EntersOrDiesSelf t => $"new TriggerDef.EntersOrDiesSelf({writer.Self(t.PrintedReference)})",
         TriggerDef.EntersOrAttacksSelf t => $"new TriggerDef.EntersOrAttacksSelf({writer.Self(t.PrintedReference)})",
-        TriggerDef.LandEntersUnderYourControl => "new TriggerDef.LandEntersUnderYourControl()",
+        TriggerDef.ObjectEnters { IsLandfall: true, Under: false } => "TriggerDef.ObjectEnters.Landfall",
+        TriggerDef.ObjectEnters t => ObjectEnters(t, writer),
         TriggerDef.CombatDamageSelf t => $"new TriggerDef.CombatDamageSelf(TriggerPlayer.{t.To}"
             + (t.PrintedReference is null ? ")" : $", {writer.Self(t.PrintedReference)})"),
         TriggerDef.YourCreaturesHitAPlayer t => writer.Filter(t.Creatures) is { } filter

@@ -56,6 +56,15 @@ public abstract record ConditionDef : IDefinitionData
         internal override ObjectFilter AsFilter() => ObjectFilter.YouControlAtLeast(Count, Filter);
     }
 
+    /// <summary>"Creatures you control have total power 8 or greater" (CR 109.5, 107.1b): the powers of the creatures you control, through
+    /// the layers, add up to <paramref name="AtLeast"/> or more. A negative power takes from the total.</summary>
+    public sealed record CreaturesYouControlTotalPower(int AtLeast) : ConditionDef
+    {
+        public int AtLeast { get; } = AtLeast >= 1 ? AtLeast : throw new ArgumentOutOfRangeException(nameof(AtLeast));
+
+        internal override ObjectFilter AsFilter() => ObjectFilter.YouControlTotalPower(AtLeast);
+    }
+
     /// <summary>"You control a Vampire", "you control another Giant": <paramref name="Filter"/> names the permanent,
     /// with "another" as part of it (CR 109.5). <paramref name="ArticleEach"/> is the printed "a Knight or a Soldier",
     /// where each alternative has its article.</summary>

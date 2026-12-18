@@ -134,6 +134,66 @@ public class ExilePlayPermissionTests
             "Alice's next turn is turn 3, so the grant ends at its cleanup (CR 514.2)");
     }
 
+    // ── UntilYourNextEndStep — Inti and the other cards of the shape (CR 513.1) ──────
+
+    [Fact]
+    public void GrantUntil_UntilYourNextEndStep_GrantedOnAnOpponentsTurn_ClearsAtTheCastersFirstEndStep()
+    {
+        var bus = _game.Services.EventBus;
+        var card = NewExiled(_alice);
+
+        // Granted during Bob's turn: Alice's very next End step is the one that ends it, not the second.
+        ExilePlayPermission.GrantUntil(
+            card, _alice, PermittedCastPrice.ItsManaCost, ExilePlayExpiry.UntilYourNextEndStep, bus);
+
+        bus.Publish(new StepStartedEvent(StepStateType.End, _bob));
+        card.RuntimeExileCastAllowedCaster.Should().BeSameAs(_alice, "Bob's End step is not Alice's");
+
+        bus.Publish(new StepStartedEvent(StepStateType.Cleanup, _alice));
+        card.RuntimeExileCastAllowedCaster.Should().BeSameAs(_alice, "a cleanup step is not an End step");
+
+        bus.Publish(new StepStartedEvent(StepStateType.End, _alice));
+        card.RuntimeExileCastAllowedCaster.Should().BeNull("the first End step of Alice's after the grant");
+    }
+
+    [Fact]
+    public void GrantUntil_UntilYourNextEndStep_ClearsBothHalves_AndStopsListening()
+    {
+        var bus = _game.Services.EventBus;
+        var land = NewExiledLand(_alice);
+
+        ExilePlayPermission.GrantUntil(
+            land, _alice, PermittedCastPrice.ItsManaCost, ExilePlayExpiry.UntilYourNextEndStep, bus);
+        bus.Publish(new StepStartedEvent(StepStateType.End, _alice));
+        land.RuntimeExileLandPlayAllowedPlayer.Should().BeNull();
+        land.RuntimeExileCastAllowedCaster.Should().BeNull();
+
+        // A later grant on the same object is not ended by the earlier one's subscription.
+        land.GrantRuntimeExileLandPlay(_alice);
+        bus.Publish(new StepStartedEvent(StepStateType.End, _alice));
+        land.RuntimeExileLandPlayAllowedPlayer.Should().BeSameAs(_alice);
+    }
+
+    // ── CR 400.7: the permission is the exiled object's ─────────────────────
+
+    [Fact]
+    public void AnEndedPermission_IsNotTheEndOfALaterOneOnTheCardAfterItLeftExile()
+    {
+        var bus = _game.Services.EventBus;
+        var card = NewExiled(_alice);
+        ExilePlayPermission.GrantUntil(
+            card, _alice, PermittedCastPrice.ItsManaCost, ExilePlayExpiry.EndOfTurn, bus);
+
+        // The card leaves exile and is exiled again: a new object, granted again by another effect for Bob.
+        _game.Services.Zones.MoveCardTo(card, ZoneType.Graveyard);
+        _game.Services.Zones.MoveCardTo(card, ZoneType.Exile);
+        ExilePlayPermission.Grant(card, _bob, PermittedCastPrice.ItsManaCost);
+
+        bus.Publish(new StepStartedEvent(StepStateType.Cleanup, _alice));
+
+        card.RuntimeExileCastAllowedCaster.Should().BeSameAs(_bob);
+    }
+
     // ── no bus = persists (test path) ───────────────────────────────────────
 
     [Fact]

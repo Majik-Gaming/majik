@@ -1,0 +1,4 @@
+card	line	proved by	text
+Stinkdrinker Daredevil	hash	9ba7a15f31cb6740	
+Stinkdrinker Daredevil	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Creature — Goblin Rogue 1/3
+Stinkdrinker Daredevil	1	family:spell-cost-reduction(2;Giant)	Giant spells you cast cost {2} less to cast.

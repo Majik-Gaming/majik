@@ -40,6 +40,17 @@ public enum ExilePlayExpiry
     /// second is the caster's NEXT turn's (grant clears).
     /// </summary>
     EndOfYourNextTurn,
+
+    /// <summary>
+    /// "Until your next end step" (CR 513.1, 514.2) — the grant clears when the
+    /// FIRST End step belonging to the granted caster begins after it is
+    /// stamped. Given on an opponent's turn, that is the caster's very next End
+    /// step; given on the caster's own turn before its End step has begun, it
+    /// is this turn's; given on the caster's own turn once its End step has
+    /// begun, it is the one of the caster's next turn. Inti, Yasmin Khan,
+    /// Wiccan, Opera Love Song and the other cards of the shape.
+    /// </summary>
+    UntilYourNextEndStep,
 }
 
 /// <summary>
@@ -143,10 +154,16 @@ public static class ExilePlayPermission
         var isLand = CurrentTypes.HasType(exiledCard, Cards.Types.CardType.Land);
         if (isLand) exiledCard.GrantRuntimeExileLandPlay(caster);
 
+        // CR 400.7 — the permission is the exiled object's. Once the card has
+        // left exile it is a new object, and a later grant on it (or on the
+        // object it became) is another permission with its own end.
+        var granted = exiledCard.Ref;
+
         void Revoke()
         {
-            exiledCard.ClearRuntimeExileCast();
-            if (isLand) exiledCard.ClearRuntimeExileLandPlay();
+            if (exiledCard.Ref != granted) return;
+            if (ReferenceEquals(exiledCard.RuntimeExileCastAllowedCaster, caster)) exiledCard.ClearRuntimeExileCast();
+            if (ReferenceEquals(exiledCard.RuntimeExileLandPlayAllowedPlayer, caster)) exiledCard.ClearRuntimeExileLandPlay();
         }
 
         return Revoke;
@@ -195,9 +212,20 @@ public static class ExilePlayPermission
         onTurn = _ => laterTurnBegan = true;
         onStep = e =>
         {
-            if (e.StepType != StepStateType.Cleanup) return;
-            if (expiry == ExilePlayExpiry.EndOfYourNextTurn
-                && (!laterTurnBegan || !ReferenceEquals(e.Player, caster))) return;
+            var ends = expiry switch
+            {
+                // CR 514.2 — the current turn's cleanup, whoever's turn it is.
+                ExilePlayExpiry.EndOfTurn => e.StepType == StepStateType.Cleanup,
+                // CR 514.2 — the cleanup of the caster's first turn begun after the grant.
+                ExilePlayExpiry.EndOfYourNextTurn =>
+                    e.StepType == StepStateType.Cleanup && laterTurnBegan && ReferenceEquals(e.Player, caster),
+                // CR 513.1 — the first End step of the caster's that begins after the grant:
+                // an End step already begun is past, so it is never counted.
+                ExilePlayExpiry.UntilYourNextEndStep =>
+                    e.StepType == StepStateType.End && ReferenceEquals(e.Player, caster),
+                _ => throw new ArgumentOutOfRangeException(nameof(expiry), expiry, null),
+            };
+            if (!ends) return;
 
             revoke();
             bus.Unsubscribe(onStep!);

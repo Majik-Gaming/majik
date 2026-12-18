@@ -1,0 +1,4 @@
+card	line	proved by	text
+Herd Gnarr	hash	880a916f10f7e007	
+Herd Gnarr	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G} Creature — Beast 2/2
+Herd Gnarr	1	family:triggered(object-enters-yours;Whenever another creature you control enters^ ~ gets +2/+2 until end of turn.)	Whenever another creature you control enters, this creature gets +2/+2 until end of turn.

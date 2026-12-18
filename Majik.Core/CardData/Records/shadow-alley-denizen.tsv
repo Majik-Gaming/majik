@@ -1,0 +1,4 @@
+card	line	proved by	text
+Shadow Alley Denizen	hash	a57c8b4bbf5ca3c8	
+Shadow Alley Denizen	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{B} Creature — Vampire Rogue 1/1
+Shadow Alley Denizen	1	family:triggered(object-enters-yours;Whenever another black creature you control enters^ target creature gains intimidate until end of turn.)	Whenever another black creature you control enters, target creature gains intimidate until end of turn.

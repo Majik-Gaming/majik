@@ -234,6 +234,7 @@ public sealed class CharacteristicSetGuardTests
         { "shares a creature type with the host", ObjectFilter.SharesCreatureTypeWithAttachedHost, (int)(CharacteristicSet.Subtypes) },
         { "you control one", ObjectFilter.YouControlA(Creatures), (int)(CharacteristicSet.Types | CharacteristicSet.Controller) },
         { "you control at least", ObjectFilter.YouControlAtLeast(1, Creatures), (int)(CharacteristicSet.Types | CharacteristicSet.Controller) },
+        { "you control total power", ObjectFilter.YouControlTotalPower(3), (int)(CharacteristicSet.Types | CharacteristicSet.Power | CharacteristicSet.Controller) },
         { "you have max speed", ObjectFilter.YouHaveMaxSpeed, (int)(CharacteristicSet.None) },
         { "you are poisoned", ObjectFilter.YouArePoisoned, (int)(CharacteristicSet.None) },
         { "you are the monarch", ObjectFilter.YouAreTheMonarch, (int)(CharacteristicSet.None) },
@@ -259,6 +260,8 @@ public sealed class CharacteristicSetGuardTests
         // At strength 2, changing only the type cannot reveal a threshold of 3.
         // Test the boundary too, so a noncreature with a retained P/T row is distinguishable.
         if (filter is ObjectFilter.PowerCompared power) observed |= Read(Select, power.Value);
+        // The same for the sum: it is 2 at the first strength (the power changes the answer), and the threshold itself reveals the type and the controller.
+        if (filter is ObjectFilter.YouControlTotalPowerAtLeast total) observed |= Read(Select, total.AtLeast);
         observed.Should().Be(expected, name);
     }
 

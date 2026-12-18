@@ -15,5 +15,5 @@ public static partial class BrushfireElemental
         .WithSubtypes(CardSubtype.Elemental)
         .WithKeyword("Haste")
         .WithAbility(RuleEffects.CantBeBlockedBy(Selector.Source, (ObjectFilter.Is(CardType.Creature) & ObjectFilter.PowerAtMost(2))))
-        .WithAbility(new TriggeredAbilityDef(new TriggerDef.LandEntersUnderYourControl(), EffectDef.Pump(new Affected.ThisObject(), new QuantityDef.Fixed(2), new QuantityDef.Fixed(2))));
+        .WithAbility(new TriggeredAbilityDef(TriggerDef.ObjectEnters.Landfall, EffectDef.Pump(new Affected.ThisObject(), new QuantityDef.Fixed(2), new QuantityDef.Fixed(2))));
 }

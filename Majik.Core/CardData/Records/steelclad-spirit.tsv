@@ -1,0 +1,5 @@
+card	line	proved by	text
+Steelclad Spirit	hash	64a8adbe54a97670	
+Steelclad Spirit	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Creature — Spirit 3/3
+Steelclad Spirit	1	family:combat-keyword(defender)	Defender
+Steelclad Spirit	2	family:triggered(object-enters-yours;Whenever an enchantment you control enters^ ~ can attack this turn as though it didn't have defender.)	Whenever an enchantment you control enters, this creature can attack this turn as though it didn't have defender.

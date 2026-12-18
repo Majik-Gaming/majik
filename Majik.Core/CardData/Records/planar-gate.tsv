@@ -1,0 +1,4 @@
+card	line	proved by	text
+Planar Gate	hash	5bcce76e7a67352e	
+Planar Gate	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{6} Artifact
+Planar Gate	1	family:spell-cost-reduction(2;creature)	Creature spells you cast cost {2} less to cast.

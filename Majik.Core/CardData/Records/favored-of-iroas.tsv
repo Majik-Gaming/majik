@@ -1,0 +1,4 @@
+card	line	proved by	text
+Favored of Iroas	hash	b971e9b3620c7453	
+Favored of Iroas	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Creature — Human Soldier 2/2
+Favored of Iroas	1	family:triggered(object-enters-yours;Constellation — Whenever an enchantment you control enters^ ~ gains double strike until end of turn.)	Constellation — Whenever an enchantment you control enters, this creature gains double strike until end of turn.

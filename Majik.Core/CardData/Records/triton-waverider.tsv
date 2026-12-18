@@ -1,0 +1,4 @@
+card	line	proved by	text
+Triton Waverider	hash	6ae07f48b2c7a6a4	
+Triton Waverider	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U} Creature — Merfolk Wizard 3/3
+Triton Waverider	1	family:triggered(object-enters-yours;Constellation — Whenever an enchantment you control enters^ ~ gains flying until end of turn.)	Constellation — Whenever an enchantment you control enters, this creature gains flying until end of turn.
