@@ -38,8 +38,12 @@ public abstract record ManaRiderDef : IDefinitionData
             var scry = Count;
             var description = $"when that mana is spent to cast a creature spell that shares a creature type with your commander, scry {scry}";
             return ManaRider.WhenCast(description, SharesATypeWithItsCastersCommander, spell =>
-                ReflexiveTrigger.Create(source, spell.Controller, $"{source.Name}: scry {scry}",
-                    [new Effect($"scry {scry}", async ctx => await ScryAction.RunAsync(spell.Controller, scry, ctx).ConfigureAwait(false))]));
+            {
+                var you = spell.Controller;
+                // CR 603.7e — its controller is fixed: another player may control the source by now.
+                return new DelayedTriggeredAbility(source, you, Triggers.Never(), About.NoObject,
+                    effects: [new Effect($"scry {scry}", async ctx => await ScryAction.RunAsync(you, scry, ctx).ConfigureAwait(false))]);
+            });
         }
 
         private static bool SharesATypeWithItsCastersCommander(ISpell spell)
@@ -48,7 +52,8 @@ public abstract record ManaRiderDef : IDefinitionData
             if (spell.Controller.Game is not { } game) return false;
             foreach (var commander in game.CommanderCardsOf(spell.Controller))
                 if (CreatureTypes.Share(commander, spell.Card)) return true;
-            // A commander being cast is not in any zone of the player's yet (CR 601.2a, 903.3).
+            // The commander itself, before it is cast: a payment asks of the face it would be (CR 712.8a), which is
+            // in no zone yet.
             return game.Commanders.Of(spell.Card) is { } own && own.Owner == spell.Controller.Id
                 && CurrentTypes.Subtypes(spell.Card).Any(CreatureTypes.IsCreatureType);
         }

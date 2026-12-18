@@ -116,6 +116,21 @@ public class PlayerManaUnitsTests
         alice.ManaPool.Units.Should().ContainSingle().Which.Source.Should().Be(other.Ref);
     }
 
+    // CR 106.6 — two sources that print the same rider are alike to a payment (ManaPaymentResolver.GroupAlike), also
+    // when the rider names its own scope.
+    [Fact]
+    public void TheRidersOfTwoSourcesThatPrintTheSameWords_AreEqual()
+    {
+        ManaRider Rider() => ((Majik.Core.Cards.Card)_game.Place(_game.Alice, "Boseiju, Who Shelters All"))
+            .Abilities.OfType<Majik.Core.Abilities.ManaAbility>().Single(a => a.Rider is not null).Rider!;
+        var (first, second) = (Rider(), Rider());
+
+        first.Should().NotBeSameAs(second);
+        first.HasScope.Should().BeTrue();
+        first.Should().Be(second);
+        first.GetHashCode().Should().Be(second.GetHashCode());
+    }
+
     [Fact]
     public void Paying_RemovesExactlyTheUnitsSpent_AndFiresTheirRiders()
     {

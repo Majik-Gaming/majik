@@ -423,9 +423,10 @@ public sealed partial class Game
         TryGet(reference) is { } card ? new CurrentObjectView(card) : LastKnown(reference);
 
     /// <summary>
-    /// CR 903.3 — the cards of the commanders <paramref name="player"/> began the game with, wherever each is
-    /// now, in the order the player's commanders are listed. A commander in a hidden zone is found too: its
-    /// characteristics are what the question reads ("shares a creature type with your commander").
+    /// CR 903.3, 903.3e — the objects the commanders <paramref name="player"/> began the game with are now, in the
+    /// order the player's commanders are listed. One in a hidden zone or under another player's control is found too.
+    /// A face-down permanent or a back face is the commander it stands for (<see cref="CommanderState.Of(ICard)"/>,
+    /// CR 708.2, 712.8a), with the characteristics it has as that object.
     /// </summary>
     public IReadOnlyList<Card> CommanderCardsOf(Player player)
     {
@@ -434,24 +435,28 @@ public sealed partial class Game
         if (infos.Count == 0) return [];
         var found = new List<Card>(infos.Count);
         foreach (var info in infos)
-        {
-            var card = Find(info.Card);
-            if (card is not null) found.Add(card);
-        }
+            if (Find(info) is { } card) found.Add(card);
         return found;
 
-        Card? Find(Guid id)
+        Card? Find(CommanderInfo info)
         {
+            foreach (var zone in CommanderZones)
             foreach (var holder in Players)
-            foreach (var zone in ZoneTypes)
             {
                 var cards = holder.Zones.GetZone(zone).CardsView;
                 for (var i = 0; i < cards.Count; i++)
-                    if (cards[i] is Card card && card.Ref.CardId == id) return card;
+                    if (cards[i] is Card card && Commanders.Of(card) == info) return card;
             }
             return null;
         }
     }
+
+    // Where a commander usually is comes first, the libraries last: a payment asks this for each unit it considers.
+    private static readonly ZoneType[] CommanderZones =
+    [
+        ZoneType.Command, ZoneType.Battlefield, ZoneType.Stack, ZoneType.Graveyard, ZoneType.Exile, ZoneType.Hand,
+        ZoneType.Library,
+    ];
 
     /// <summary>
     /// CR 607.2a — the cards exiled with the object <paramref name="source"/>
