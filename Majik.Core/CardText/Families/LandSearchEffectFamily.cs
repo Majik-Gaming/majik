@@ -7,17 +7,22 @@ namespace Majik.Core.CardText.Families;
 
 /// <summary>
 /// "Search your library for a basic land card, put it onto the battlefield tapped, then shuffle" (CR 701.23, 701.24),
-/// wherever the sentence is printed: one land, onto the battlefield or revealed into the hand, with "Then if you control
-/// four or more lands, untap that land." after a tapped entry. The families of whole lines that print it claim the cards.
+/// wherever the sentence is printed: one land, or "two" or "up to two" lands (CR 701.23b) with or without "that share a
+/// land type" (CR 205.3i), onto the battlefield or revealed into the hand, with "Then if you control four or more lands,
+/// untap that land." after the tapped entry of one. The families of whole lines that print it claim the cards.
 /// </summary>
 /// <remarks>The first letter is read in either case and rendered lower case, as the frames expect. A split destination, a
-/// search for something else too, a graveyard, "put that card on top", several players and any count but one are not read.</remarks>
+/// search for something else too, cards with different names, "any number of", a graveyard, "put that card on top" and
+/// several players are not read.</remarks>
 public sealed partial class LandSearchEffectFamily : INodeFamily<EffectDef.SearchForLands>
 {
     private const string Head = "earch your library for ";
 
-    [GeneratedRegex(@"^[Ss]earch your library for (?<article>an?) (?<basic>basic )?(?<types>[A-Za-z, ]+?) card, "
-        + @"(?:put (?<battlefield>it|that card) onto the battlefield(?<tapped> tapped)?|reveal (?<hand>it|that card), put it into your hand), "
+    // What agrees with what is left to Print, which the match is compared with.
+    [GeneratedRegex(@"^[Ss]earch your library for (?:an?|(?<upTo>up to )?(?<number>[a-z]+)) (?<basic>basic )?(?<types>[A-Za-z, ]+?) "
+        + @"cards?(?<share> that share a land type)?, "
+        + @"(?:put (?<battlefield>it|that card|them|those cards) onto the battlefield(?<tapped> tapped)?"
+        + @"|reveal (?<hand>it|that card|them|those cards), put (?:it|them) into your hand), "
         + @"then shuffle(?<untap>\. Then if you control (?<count>[a-z]+) or more lands, untap that land)?$")]
     private static partial Regex Printed();
 
@@ -29,7 +34,7 @@ public sealed partial class LandSearchEffectFamily : INodeFamily<EffectDef.Searc
 
     public FamilyInfo Info { get; } = new()
     {
-        Rules = ["CR 205.4c", "CR 305.6", "CR 701.20a", "CR 701.23", "CR 701.24a", "CR 608.2c"],
+        Rules = ["CR 205.3i", "CR 205.4c", "CR 305.6", "CR 701.20a", "CR 701.23", "CR 701.23b", "CR 701.24a", "CR 608.2c"],
         Item = "Majik-Gaming/majik#6517",
         Form = ProofForm.PerCardGames,
     };
@@ -42,7 +47,10 @@ public sealed partial class LandSearchEffectFamily : INodeFamily<EffectDef.Searc
         if (Quality(m.Groups["basic"].Success, m.Groups["types"].Value) is not { } finds) return null;
         var to = m.Groups["hand"].Success ? FoundLandsGo.IntoYourHand
             : m.Groups["tapped"].Success ? FoundLandsGo.OntoTheBattlefieldTapped : FoundLandsGo.OntoTheBattlefield;
-        var says = (to == FoundLandsGo.IntoYourHand ? m.Groups["hand"] : m.Groups["battlefield"]).Value == "that card";
+        var says = (to == FoundLandsGo.IntoYourHand ? m.Groups["hand"] : m.Groups["battlefield"]).Value
+            is "that card" or "those cards";
+        var several = m.Groups["number"].Success ? LineText.NumberOf(m.Groups["number"].Value) : 1;
+        if (m.Groups["number"].Success && several < 2) return null;
         ConditionDef? untapIf = null;
         if (m.Groups["untap"].Success)
         {
@@ -51,8 +59,13 @@ public sealed partial class LandSearchEffectFamily : INodeFamily<EffectDef.Searc
             untapIf = new ConditionDef.YouControlAtLeast(count, ObjectFilter.Is(CardType.Land));
         }
 
-        var node = new EffectDef.SearchForLands(finds, to) { SaysCard = says, UntapFoundIf = untapIf };
-        // The words must be the node's own: the article, the order of the types and the commas of the list.
+        var node = new EffectDef.SearchForLands(finds, to)
+        {
+            Count = several, UpTo = m.Groups["upTo"].Success, ShareALandType = m.Groups["share"].Success,
+            SaysCard = says, UntapFoundIf = untapIf,
+        };
+        // The words must be the node's own: the article, the number of the nouns, the order of the types and the commas
+        // of the list.
         return Print(node) is { } printed && printed.AsSpan(1).SequenceEqual(phrase.Text.AsSpan(1)) ? node : null;
     }
 
@@ -74,25 +87,38 @@ public sealed partial class LandSearchEffectFamily : INodeFamily<EffectDef.Searc
 
     private static string? Print(EffectDef.SearchForLands node)
     {
-        if (node is not { Count: 1, UpTo: false, ShareALandType: false } || LandQuality.Words(node.Finds) is not { } words)
+        var several = node.Count > 1;
+        if (node.Count < 1 || (!several && (node.UpTo || node.ShareALandType)) || LandQuality.Words(node.Finds) is not { } words)
             return null;
-        var it = node.SaysCard ? "that card" : "it";
+        string sought;
+        if (!several) sought = $"{LineText.Article(words)} {words}";
+        else if (LineText.NumberWord(node.Count) is { } number)
+            sought = $"{(node.UpTo ? "up to " : "")}{number} {words}s{(node.ShareALandType ? " that share a land type" : "")}";
+        else return null;
+        var it = (several, node.SaysCard) switch
+        {
+            (false, false) => "it",
+            (false, true) => "that card",
+            (true, false) => "them",
+            (true, true) => "those cards",
+        };
+        var them = several ? "them" : "it";
         var put = node.To switch
         {
             FoundLandsGo.OntoTheBattlefield => $"put {it} onto the battlefield",
             FoundLandsGo.OntoTheBattlefieldTapped => $"put {it} onto the battlefield tapped",
-            FoundLandsGo.IntoYourHand => $"reveal {it}, put it into your hand",
+            FoundLandsGo.IntoYourHand => $"reveal {it}, put {them} into your hand",
             _ => null,
         };
         if (put is null) return null;
         var untap = "";
         if (node.UntapFoundIf is { } condition)
         {
-            if (node.To != FoundLandsGo.OntoTheBattlefieldTapped
+            if (several || node.To != FoundLandsGo.OntoTheBattlefieldTapped
                 || condition is not ConditionDef.YouControlAtLeast { Count: >= 2 } lands
                 || lands.Filter != ObjectFilter.Is(CardType.Land) || LineText.NumberWord(lands.Count) is not { } count) return null;
             untap = $". Then if you control {count} or more lands, untap that land";
         }
-        return $"search your library for {LineText.Article(words)} {words}, {put}, then shuffle{untap}";
+        return $"search your library for {sought}, {put}, then shuffle{untap}";
     }
 }

@@ -29,7 +29,7 @@ namespace Majik.Core.CardData.Factories;
 ///   (draw-a-card) implementor and reuses the shared
 ///   <see cref="Majik.Core.Spells.IGiftClause"/> cast-time delivery contract.
 /// - The unconditional half — "2 damage to each creature" — is the
-///   <see cref="PyroclasmFactory"/> / <see cref="FieryCannonadeFactory"/>
+///   Pyroclasm / Fiery Cannonade
 ///   sweeper (a 2-damage-to-each-creature wrath; CR 109.5 — "each creature"
 ///   reaches every battlefield).
 /// - The gift-mode rider — "1 damage to any target" — is the Shock-shaped
@@ -81,7 +81,7 @@ namespace Majik.Core.CardData.Factories;
 ///   moves lethal-damaged creatures to graveyards on the next SBA pass.
 /// - CR 614 — replacement effects on damage (protection, prevention) are
 ///   the caller's responsibility; this factory deals damage directly to keep
-///   the resolve body minimal, same shape as <see cref="PyroclasmFactory"/>.
+///   the resolve body minimal, same shape as Pyroclasm.
 /// </summary>
 [CardName("Wildfire Howl")]
 public static class WildfireHowlFactory

@@ -24,7 +24,7 @@ namespace Majik.Core.CardData.Factories;
 /// (and the multi-pick <see cref="ChosenSpellParams.ModeIndexes"/> list, of
 /// which the first entry wins for a Choose-one card). Pattern mirrors
 /// <see cref="ThrabenCharmFactory"/> for the modal dispatch shape and
-/// <see cref="PyroclasmFactory"/> / <see cref="AngerOfTheGodsFactory"/> for
+/// Pyroclasm / <see cref="AngerOfTheGodsFactory"/> for
 /// the each-creature sweep.
 ///
 /// Card shape comes from the embedded JSON (<c>slagstorm.json</c>) via

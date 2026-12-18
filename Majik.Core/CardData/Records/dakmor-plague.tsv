@@ -1,0 +1,4 @@
+card	line	proved by	text
+Dakmor Plague	hash	2c22d4f2d372cd1a	
+Dakmor Plague	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B}{B} Sorcery
+Dakmor Plague	1	family:group-damage(fixed;3;each creature and each player)	Dakmor Plague deals 3 damage to each creature and each player.

@@ -7,15 +7,15 @@ using Majik.Core.Targeting;
 namespace Majik.Core.CardText.Families;
 
 /// <summary>
-/// A printed line that is one activated ability which searches its controller's library for one land (CR 602.1,
-/// 701.23): "[cost]: Search your library for a … card, put it …, then shuffle." The cost is paid as the ability is
+/// A printed line that is one activated ability which searches its controller's library for one land or for several
+/// (CR 602.1, 701.23): "[cost]: Search your library for a … card, put it …, then shuffle." The cost is paid as the ability is
 /// activated (CR 602.2b), by the shared cost nodes; the search, the move, the shuffle and an untap sentence happen as
 /// it resolves, in printed order (CR 608.2c, <see cref="EffectDef.SearchForLands"/>). "You" is whoever controls the
 /// ability (CR 109.5), so a player who took the source searches their own library.
 /// </summary>
 /// <remarks>
-/// The citation is "partition;costs;quality;words", with "+" between costs and "|" between land types, since a record's
-/// proofs are separated by commas; an untap line adds its number. The lines that
+/// The citation is "partition;costs;quality;word" (<see cref="LandSearchSource.Sought"/>), with "+" between costs and
+/// "|" between land types, since a record's proofs are separated by commas; an untap line adds its number. The lines that
 /// <see cref="SacrificeForABasicLandFamily"/> and <see cref="FetchLandFamily"/> read stay theirs.
 /// </remarks>
 public sealed partial class LandSearchActivationFamily : WholeLineFamily, IAbilitySourceWriter
@@ -30,7 +30,7 @@ public sealed partial class LandSearchActivationFamily : WholeLineFamily, IAbili
     private static readonly WholeLineFamily[] Older = [new SacrificeForABasicLandFamily(), new FetchLandFamily()];
 
     public LandSearchActivationFamily() : base(FamilyName, "CR 109.5", "CR 602.2", "CR 602.2b", "CR 608.2c", "CR 701.23",
-        "CR 701.24a") => Info = Info with
+        "CR 701.23b", "CR 701.24a") => Info = Info with
     {
         Item = "Majik-Gaming/majik#6431",
         Form = ProofForm.Scenarios,
@@ -71,11 +71,11 @@ public sealed partial class LandSearchActivationFamily : WholeLineFamily, IAbili
 
     private static string Render(ActivatedAbilityDef frame) => Grammar.Engine.Start().Render(NodeKind.Ability, frame);
 
-    // The citation of a frame, or null when it is not one activation that finds one land.
+    // The citation of a frame, or null when it is not one activation that is a land search.
     private static string? ParametersOf(ActivatedAbilityDef frame)
     {
-        if (frame is not { Effect: EffectDef.SearchForLands { Count: 1, UpTo: false, ShareALandType: false } search, Targets.Count: 0 }
-            || LandSearchSource.Quality(search.Finds) is not { } quality) return null;
+        if (frame is not { Effect: EffectDef.SearchForLands search, Targets.Count: 0 }
+            || LandSearchSource.Sought(search) is not { } sought) return null;
         var renderer = Grammar.Engine.Start();
         var costs = frame.Costs.Select(cost => renderer.Render(NodeKind.Cost, cost)).ToArray();
         // No card prints a search with an X in its cost, so no game proves what paying it would mean.
@@ -88,7 +88,7 @@ public sealed partial class LandSearchActivationFamily : WholeLineFamily, IAbili
             _ => null,
         };
         if (partition is null) return null;
-        var parameters = $"{partition};{string.Join('+', costs)};{quality};{LandSearchSource.Word(search)}";
+        var parameters = $"{partition};{string.Join('+', costs)};{sought}";
         return search.UntapFoundIf is ConditionDef.YouControlAtLeast lands
             ? $"{parameters};{DefinitionLiterals.Number(lands.Count)}"
             : parameters;
@@ -98,8 +98,7 @@ public sealed partial class LandSearchActivationFamily : WholeLineFamily, IAbili
     internal static ActivatedAbilityDef? FrameOf(string parameters)
     {
         var parts = parameters.Split(';');
-        if (parts.Length is not (4 or 5) || (parts.Length == 5) != (parts[0] == Untap) || parts[3] is not (LandSearchSource.It or LandSearchSource.ThatCard))
-            return null;
+        if (parts.Length < 4 || (parts[0] == Untap && parts.Length != 5)) return null;
         FoundLandsGo? to = parts[0] switch
         {
             Battlefield => FoundLandsGo.OntoTheBattlefield,
@@ -109,10 +108,12 @@ public sealed partial class LandSearchActivationFamily : WholeLineFamily, IAbili
         };
         if (to is null) return null;
 
-        if (LandSearchSource.FilterOf(parts[2]) is not { } finds) return null;
+        // An untap line ends with its number, after the search of one land.
+        var soughtEnd = parts[0] == Untap ? 4 : parts.Length;
+        if (LandSearchSource.SearchOf(to.Value, parts.AsSpan(2, soughtEnd - 2)) is not { } found) return null;
 
         ConditionDef? untapIf = null;
-        if (parts.Length == 5)
+        if (parts[0] == Untap)
         {
             if (!int.TryParse(parts[4], System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var count)
                 || count < 2 || LineText.NumberWord(count) is null) return null;
@@ -126,7 +127,7 @@ public sealed partial class LandSearchActivationFamily : WholeLineFamily, IAbili
             if (grammar.Read<CostDef>(NodeKind.Cost, new Phrase(part, Host(part))) is not { } cost) return null;
             costs.Add(cost);
         }
-        var search = new EffectDef.SearchForLands(finds, to.Value) { SaysCard = parts[3] == LandSearchSource.ThatCard, UntapFoundIf = untapIf };
+        var search = found with { UntapFoundIf = untapIf };
         var frame = new ActivatedAbilityDef(new Seq<CostDef>(costs), Seq<TargetSpec>.Empty, search, TimingDef.AnyTime);
         // A cost with no spelling in a definition is one no card can be written with.
         if (LandSearchSource.Write(frame, "") is null) return null;
@@ -146,16 +147,49 @@ public sealed partial class LandSearchActivationFamily : WholeLineFamily, IAbili
 /// <summary>What the families of a land search share: how a citation spells the search and how a definition writes it.</summary>
 internal static class LandSearchSource
 {
-    internal const string It = "it";
-    internal const string ThatCard = "that card";
+    private const string It = "it";
+    private const string ThatCard = "that card";
+    private const string Them = "them";
+    private const string ThoseCards = "those cards";
+    private const string UpTo = "up to ";
+    private const string Shared = "shared";
     private const string BasicWord = "basic ";
 
-    /// <summary>The word the line calls the found card by.</summary>
-    internal static string Word(EffectDef.SearchForLands search) => search.SaysCard ? ThatCard : It;
+    /// <summary>
+    /// What a citation says of the search beside where the lands go: "quality;word", the word being the one the line
+    /// calls what was found by; for several lands "quality;word;number" or "quality;word;up to number", then ";shared"
+    /// when they share a land type. Null for a search no citation spells. An untap condition is not part of it.
+    /// </summary>
+    internal static string? Sought(EffectDef.SearchForLands search)
+    {
+        if (Quality(search.Finds) is not { } quality) return null;
+        if (search.Count == 1)
+            return search is { UpTo: false, ShareALandType: false } ? $"{quality};{(search.SaysCard ? ThatCard : It)}" : null;
+        if (search.Count < 1 || LineText.NumberWord(search.Count) is null) return null;
+        var number = $"{(search.UpTo ? UpTo : "")}{DefinitionLiterals.Number(search.Count)}";
+        return $"{quality};{(search.SaysCard ? ThoseCards : Them)};{number}{(search.ShareALandType ? $";{Shared}" : "")}";
+    }
+
+    /// <summary>The search <see cref="Sought"/> spells that way, or null when it spells none that way.</summary>
+    internal static EffectDef.SearchForLands? SearchOf(FoundLandsGo to, ReadOnlySpan<string> sought)
+    {
+        if (sought.Length is < 2 or > 4 || FilterOf(sought[0]) is not { } finds) return null;
+        var search = new EffectDef.SearchForLands(finds, to) { SaysCard = sought[1] is ThatCard or ThoseCards };
+        if (sought.Length > 2)
+        {
+            var upTo = sought[2].StartsWith(UpTo, StringComparison.Ordinal);
+            if (!int.TryParse(upTo ? sought[2][UpTo.Length..] : sought[2], System.Globalization.NumberStyles.None,
+                    System.Globalization.CultureInfo.InvariantCulture, out var count)) return null;
+            search = search with { Count = count, UpTo = upTo, ShareALandType = sought.Length == 4 };
+        }
+
+        // Every word must be the one the search is written back with: the word for one against several included.
+        return Sought(search) is { } written && sought.SequenceEqual(written.Split(';')) ? search : null;
+    }
 
     /// <summary>The quality as a citation spells it ("basic land", "Plains|Island"): a record's proofs are separated by
     /// commas, so land types are separated by "|". Null for a filter no search names.</summary>
-    internal static string? Quality(ObjectFilter finds) =>
+    private static string? Quality(ObjectFilter finds) =>
         LandQuality.Words(finds) is { } words
             ? words[..^" card".Length]
                 .Replace(", or ", "|", StringComparison.Ordinal).Replace(" or ", "|", StringComparison.Ordinal)
@@ -163,7 +197,7 @@ internal static class LandSearchSource
             : null;
 
     /// <summary>The filter a citation's quality stands for, or null.</summary>
-    internal static ObjectFilter? FilterOf(string quality)
+    private static ObjectFilter? FilterOf(string quality)
     {
         var basic = quality.StartsWith(BasicWord, StringComparison.Ordinal);
         var named = basic ? quality[BasicWord.Length..] : quality;
@@ -182,7 +216,10 @@ internal static class LandSearchSource
     internal static string? Effect(EffectDef.SearchForLands search)
     {
         if (TargetSpecSource.WriteFilter(search.Finds) is not { } finds) return null;
-        var set = new List<string>(2);
+        var set = new List<string>(5);
+        if (search.Count != 1) set.Add($"Count = {DefinitionLiterals.Number(search.Count)}");
+        if (search.UpTo) set.Add("UpTo = true");
+        if (search.ShareALandType) set.Add("ShareALandType = true");
         if (search.UntapFoundIf is { } condition)
         {
             if (condition is not ConditionDef.YouControlAtLeast lands || TargetSpecSource.WriteFilter(lands.Filter) is not { } filter)

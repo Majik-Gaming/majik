@@ -44,7 +44,7 @@ public sealed class DealsDamageEachCreatureTemplate : ISpellTemplate
     }
 
     public SpellDefinition Rehydrate(IReadOnlyDictionary<string, string> @params, SpellBindContext ctx) =>
-        DamageSpellFactory.DealsDamageEachCreatureSpell(
+        DamageSpellFactory.FromTheReadLine(ctx) ?? DamageSpellFactory.DealsDamageEachCreatureSpell(
             SpellTemplateHelpers.WordToInt(@params["n"]), ctx.Caster,
             Selection(@params));
 

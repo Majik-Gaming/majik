@@ -1,0 +1,4 @@
+card	line	proved by	text
+Dry Spell	hash	4f1df9c1683b0be7	
+Dry Spell	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Sorcery
+Dry Spell	1	family:group-damage(fixed;1;each creature and each player)	Dry Spell deals 1 damage to each creature and each player.

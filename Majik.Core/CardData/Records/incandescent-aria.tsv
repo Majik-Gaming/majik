@@ -1,0 +1,4 @@
+card	line	proved by	text
+Incandescent Aria	hash	325a80162832defd	
+Incandescent Aria	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{R}{G}{W} Sorcery
+Incandescent Aria	1	family:group-damage(fixed;3;each nontoken creature)	Incandescent Aria deals 3 damage to each nontoken creature.

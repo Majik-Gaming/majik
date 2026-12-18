@@ -134,6 +134,12 @@ internal static class DamageSpellFactory
             }) };
         });
 
+    /// <summary>The spell of the card's sweep line as <see cref="CardText.Families.GroupDamageFamily"/> reads it, the same
+    /// effect a generated definition has; null for a line it does not read, which the templates bind as before.</summary>
+    internal static SpellDefinition? FromTheReadLine(SpellBindContext ctx) =>
+        CardText.Families.GroupDamageFamily.SpellOf(ctx.Entity)
+            ?.ToSpellDefinition(ctx.Card, ctx.Entity.Name, ctx.Entity.ManaCost, builtFor: ctx.Caster);
+
     // #4005 — each creature on the battlefield that the text names, whoever
     // controls it. The damage itself is dealt as before.
     internal static SpellDefinition DealsXDamageEachCreatureSpell(Player caster, SweepDescription? who = null)

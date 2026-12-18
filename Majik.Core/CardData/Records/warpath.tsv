@@ -1,0 +1,4 @@
+card	line	proved by	text
+Warpath	hash	3234b053fb4a3cfd	
+Warpath	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R} Instant
+Warpath	1	family:group-damage(fixed;3;each blocking creature and each blocked creature)	Warpath deals 3 damage to each blocking creature and each blocked creature.

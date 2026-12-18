@@ -40,7 +40,7 @@ public sealed class GroupRemovalFamily : WholeLineFamily, IAbilitySourceWriter
         if (card is null || !LineText.HasOneFace(card) || !(LineText.IsA(card, "Instant") || LineText.IsA(card, "Sorcery")))
             return null;
         var match = Line.Match(LineText.Bare(text));
-        if (!match.Success || !IsAPrintedParagraph(card, LineText.Bare(text))) return null;
+        if (!match.Success || !LineText.IsAPrintedParagraph(card, LineText.Bare(text))) return null;
         var group = match.Groups["group"].Value;
         var rider = match.Groups["rider"].Value;
         var verb = match.Groups["verb"].Value == "Exile" ? Exile : rider.Length > 0 ? NoRegeneration : Destroy;
@@ -51,9 +51,6 @@ public sealed class GroupRemovalFamily : WholeLineFamily, IAbilitySourceWriter
                 ? null
                 : reading;
     }
-
-    private static bool IsAPrintedParagraph(CardEntity card, string text) =>
-        PrintedLines.Of(card).Any(line => line.Number > 0 && line.RecordText == text && LineText.IsUnconditional(line));
 
     protected override string? PrintLine(LineReading reading)
     {

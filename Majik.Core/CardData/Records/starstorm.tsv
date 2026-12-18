@@ -1,0 +1,5 @@
+card	line	proved by	text
+Starstorm	hash	77d6a2e888cc09c8	
+Starstorm	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{X}{R}{R} Instant
+Starstorm	1	family:group-damage(announced-x;each creature)	Starstorm deals X damage to each creature.
+Starstorm	2	family:cycling({3})	Cycling {3}

@@ -14,7 +14,7 @@ namespace Majik.Core.Tests.CardData.Factories;
 /// Card: Flame Rift — Sorcery {1}{R} (Nemesis and reprints).
 ///   "Flame Rift deals 4 damage to each player."
 ///
-/// Symmetrical burn: like <see cref="PyroclasmFactory"/>'s "to each creature"
+/// Symmetrical burn: like Pyroclasm's "to each creature"
 /// sweep, but routed at players via <see cref="Majik.Core.Primitives.Fx.DealDamageAny"/>
 /// (CR 119.3 — damage to a player reduces that player's life). The resolve
 /// effect takes the player list positionally, matching Pyroclasm's

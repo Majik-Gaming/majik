@@ -39,7 +39,8 @@ public sealed record LandSearchRider(Func<ICard, bool> Finds, string Description
     /// <summary>"Reveal it, put it into your hand" (CR 701.20a), in place of the battlefield.</summary>
     public bool IntoHand { get; init; }
 
-    /// <summary>How many cards are looked for, asked one at a time; finding none ends the search (CR 701.23b).</summary>
+    /// <summary>How many cards are looked for, asked one at a time; the searcher may find fewer than that, none
+    /// included, and finding none ends the search (CR 701.23b).</summary>
     public int Count { get; init; } = 1;
 
     /// <summary>Each card after the first shares a land type with the first (CR 205.3i).</summary>
@@ -97,9 +98,7 @@ public sealed record LandSearchRider(Func<ICard, bool> Finds, string Description
         var found = new List<ICard>(Count);
         do
         {
-            var label = Count == 1 ? Description : $"{Description} ({found.Count + 1} of {Count})";
-            var pick = await LibrarySearch.PromptOnlyAsync(
-                    searchCtx, searcher, candidates, label, IntoHand ? sourceName : null)
+            var pick = await LibrarySearch.PromptOnlyAsync(searchCtx, searcher, candidates, Label(found.Count))
                 .ConfigureAwait(false);
             if (pick is null) break;
             found.Add(pick);
@@ -108,6 +107,10 @@ public sealed record LandSearchRider(Func<ICard, bool> Finds, string Description
         }
         while (found.Count < Count && candidates.Count > 0);
 
+        // "Reveal it / them, put … into your hand": what was found is revealed once the search is over, before it
+        // moves (CR 701.20a, 608.2c).
+        if (IntoHand)
+            foreach (var card in found) LibrarySearch.PublishRevealIfRequested(searcher, card, sourceName);
         if (found.Count > 0) await MoveFoundAsync(found, searcher, searchCtx).ConfigureAwait(false);
         foreach (var card in found)
             if (card is Permanent entered && entered.Zone == ZoneType.Battlefield) OnEntered?.Invoke(entered);
@@ -116,6 +119,11 @@ public sealed record LandSearchRider(Func<ICard, bool> Finds, string Description
         LibraryShuffle.ShuffleLibrary(searcher, $"search:{sourceName}");
         return found;
     }
+
+    // The words over one pick: which of several it is, and what a card after the first must share.
+    private string Label(int found) => Count == 1 ? Description
+        : ShareALandType && found > 0 ? $"{Description} that shares a land type ({found + 1} of {Count})"
+        : $"{Description} ({found + 1} of {Count})";
 
     // Lands found together move as one event (CR 603.6a, 701.23h).
     private async ValueTask MoveFoundAsync(List<ICard> found, Player searcher, ResolutionContext searchCtx)

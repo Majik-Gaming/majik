@@ -33,7 +33,7 @@ namespace Majik.Core.CardData.Factories;
 ///   structural tests.
 /// - <see cref="BuildResolveEffect"/> — supply <c>caster</c> + the full
 ///   player list at resolution time (matches
-///   <see cref="PyroclasmFactory.BuildResolveEffect"/>'s shape).
+///   Pyroclasm's shape).
 ///
 /// ## CR notes
 /// - CR 800.4 — "opponent" / "each opponent" means every other player in

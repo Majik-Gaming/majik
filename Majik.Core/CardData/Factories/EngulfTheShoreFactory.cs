@@ -31,7 +31,7 @@ namespace Majik.Core.CardData.Factories;
 ///   Islands set the threshold) and every player whose battlefield should be
 ///   swept (typically <c>Game.Players</c>). This mirrors the positional
 ///   <c>BuildResolveEffect(allPlayers)</c> of Boil /
-///   <see cref="PyroclasmFactory"/>, with the extra <c>caster</c> argument
+///   Pyroclasm, with the extra <c>caster</c> argument
 ///   for the "you control" count.
 ///
 /// ## Rules notes
