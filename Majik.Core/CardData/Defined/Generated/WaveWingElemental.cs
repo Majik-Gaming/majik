@@ -12,5 +12,5 @@ public static partial class WaveWingElemental
     public static CardDefinition Definition { get; } = CardDefinition.Creature(CardName, "{5}{U}", 3, 4)
         .WithSubtypes(CardSubtype.Elemental)
         .WithKeyword("Flying")
-        .WithAbility(new TriggeredAbilityDef(new TriggerDef.LandEntersUnderYourControl(), EffectDef.Pump(new Affected.ThisObject(), new QuantityDef.Fixed(2), new QuantityDef.Fixed(2))));
+        .WithAbility(new TriggeredAbilityDef(TriggerDef.ObjectEnters.Landfall, EffectDef.Pump(new Affected.ThisObject(), new QuantityDef.Fixed(2), new QuantityDef.Fixed(2))));
 }

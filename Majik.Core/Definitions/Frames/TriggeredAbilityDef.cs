@@ -1,5 +1,6 @@
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
+using Majik.Core.Cards.Types;
 using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Events;
 using Majik.Core.Layers;
@@ -20,6 +21,9 @@ public enum TriggerPlayer
 
     /// <summary>"... to a player": any player, the controller among them.</summary>
     APlayer,
+
+    /// <summary>"... you control": the player the ability's "you" is as it triggers (CR 109.5, 603.3a).</summary>
+    You,
 }
 
 /// <summary>What a pronoun in the effect of a triggered ability stands for (CR 603.2): the one object its event names.</summary>
@@ -106,15 +110,67 @@ public abstract record TriggerDef : IDefinitionData
         internal override ITriggerCondition Bind(ICard source, Player builtFor) => Condition;
     }
 
-    /// <summary>"Whenever a land you control enters" (CR 603.6a): once for each land (CR 603.2c). The land is this
-    /// firing's "it".</summary>
-    public sealed record LandEntersUnderYourControl : TriggerDef
+    /// <summary>
+    /// "Whenever [another] [permanent] [you control] enters" (CR 603.6a, 603.2c): once for each permanent that enters and
+    /// matches <see cref="What"/> under <see cref="Whose"/> control, as it is on the battlefield after the move with the effects
+    /// that apply to it, so a counter it enters with, a layer and a face-down status count (CR 614.12, 708.2). The permanent is
+    /// this firing's "it". <see cref="What"/> holds the noun with its words and its qualifier; the controller and "another" are
+    /// the fields, so the words have one form.
+    /// </summary>
+    /// <param name="Whose">Whose permanent: "you control" (<see cref="TriggerPlayer.You"/>), "an opponent controls", or any.</param>
+    /// <param name="What">The permanent: types, subtype, supertype, color, token, keyword, power (<see cref="ObjectFilter"/>).</param>
+    /// <param name="Another">"Another": not the source itself (CR 603.2).</param>
+    /// <param name="OrSelf">"This creature or another ...": the source's own entry triggers it, whatever <see cref="What"/> says.
+    /// One event, one trigger.</param>
+    /// <param name="OneOrMore">"One or more ... enter": one trigger for the objects that enter together (CR 603.2c). There is
+    /// no one "it".</param>
+    /// <param name="PrintedReference">The words that name the source in "this creature or another" (CR 201.5).</param>
+    /// <param name="Under">The printed form "enters under your control" (or an opponent's), not "you control enters".</param>
+    public sealed record ObjectEnters(TriggerPlayer Whose, ObjectFilter What, bool Another = false, bool OrSelf = false,
+        bool OneOrMore = false, string? PrintedReference = null, bool Under = false) : TriggerDef
     {
-        internal override string Words => "a land you control enters";
+        /// <summary>"Whenever a land you control enters": landfall, the record of the pool's thirty landfall lines.</summary>
+        public static ObjectEnters Landfall { get; } = new(TriggerPlayer.You, ObjectFilter.Is(CardType.Land));
 
-        internal override Referent Referent => Referent.TriggeringPermanent;
+        /// <summary>"Landfall": a land you control enters.</summary>
+        internal bool IsLandfall => Whose == TriggerPlayer.You && !Another && !OrSelf && !OneOrMore
+            && What.Equals(ObjectFilter.Is(CardType.Land));
 
-        internal override ITriggerCondition Bind(ICard source, Player builtFor) => Triggers.OnLandEntersUnderControlNamingIt(builtFor);
+        internal override string Words => CardText.Families.ObjectEntersWords.Of(this) ?? "an object enters";
+
+        internal override Referent Referent => OneOrMore ? Referent.None : Referent.TriggeringPermanent;
+
+        internal override ITriggerCondition Bind(ICard source, Player builtFor)
+        {
+            var perObject = Triggers.AfterZoneChange((e, ability) => Matches(e, ability, source, builtFor));
+            return OneOrMore ? new BatchedTriggerCondition(perObject) : perObject;
+        }
+
+        // The order is the cheap tests first: the zone, whose it is, "another", and only then the layered reads of the filter.
+        private bool Matches(CardMovedEvent e, ITriggeredAbility ability, ICard source, Player builtFor)
+        {
+            if (e.ToZone != ZoneType.Battlefield || e.Card is not Card entered) return false;
+            var isSource = ReferenceEquals(entered, source);
+            if (!(OrSelf && isSource))
+            {
+                var you = Triggers.You(ability, builtFor);
+                if (!WhoseIsMet(entered.Controller, you) || Another && isSource) return false;
+                var bearer = ability.Source as Permanent;
+                var scope = new Effects.LiveScope(bearer, you, bearer?.ActiveEffects ?? (entered as Permanent)?.ActiveEffects);
+                if (!Effects.LiveDefinition.Matches(What, scope, entered)) return false;
+            }
+
+            if (!OneOrMore && ability is TriggeredAbility firing && e.ArrivedCard is Card arrived) firing.SetTriggeringObject(arrived);
+            return true;
+        }
+
+        // CR 109.5, 102.3: "you" is the ability's controller as it triggers, and an opponent is on the other side.
+        private bool WhoseIsMet(Player? controller, Player you) => controller is not null && Whose switch
+        {
+            TriggerPlayer.You => ReferenceEquals(controller, you),
+            TriggerPlayer.AnOpponent => !ReferenceEquals(controller, you) && you.Game?.AreOpponents(you.Id, controller.Id) != false,
+            _ => true,
+        };
     }
 
     /// <summary>"Whenever this creature deals combat damage to a player" or "to an opponent" (CR 510.2, 603.2). The
@@ -222,7 +278,7 @@ public sealed record TriggeredAbilityDef : FrameDef
         var effect = Effect;
         var description = $"{card.Name}: {When.Words}";
         // #5964 — a landfall self-pump says what it does: it has no target and no linked choice (CR 603.3).
-        if (When is TriggerDef.LandEntersUnderYourControl && Targets.Count == 0
+        if (When is TriggerDef.ObjectEnters { IsLandfall: true } && Targets.Count == 0
             && effect is EffectDef.ModifyPt
             {
                 Who: Affected.ThisObject, Power: QuantityDef.Fixed power, Toughness: QuantityDef.Fixed toughness,

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Makindi Patrol	hash	48931f2134726fd6	
+Makindi Patrol	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Creature — Human Knight Ally 2/3
+Makindi Patrol	1	family:triggered(object-enters-or-self;Rally — Whenever ~ or another Ally you control enters^ creatures you control gain vigilance until end of turn.)	Rally — Whenever this creature or another Ally you control enters, creatures you control gain vigilance until end of turn.

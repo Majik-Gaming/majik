@@ -1,0 +1,5 @@
+card	line	proved by	text
+Plumecreed Mentor	hash	62e18ba39d84b005	
+Plumecreed Mentor	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W}{U} Creature — Bird Scout 2/3
+Plumecreed Mentor	1	family:combat-keyword(flying)	Flying
+Plumecreed Mentor	2	family:triggered(object-enters-or-self;Whenever ~ or another creature you control with flying enters^ put a +1/+1 counter on target creature you control without flying.)	Whenever this creature or another creature you control with flying enters, put a +1/+1 counter on target creature you control without flying.

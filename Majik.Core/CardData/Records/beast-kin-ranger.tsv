@@ -1,0 +1,5 @@
+card	line	proved by	text
+Beast-Kin Ranger	hash	97ba80c4a4d651da	
+Beast-Kin Ranger	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Creature — Elf Ranger 3/3
+Beast-Kin Ranger	1	family:combat-keyword(trample)	Trample
+Beast-Kin Ranger	2	family:triggered(object-enters-yours;Whenever another creature you control enters^ ~ gets +1/+0 until end of turn.)	Whenever another creature you control enters, this creature gets +1/+0 until end of turn.

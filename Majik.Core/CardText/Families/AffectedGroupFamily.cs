@@ -49,8 +49,6 @@ public sealed class AffectedGroupFamily : INodeFamily<Affected.Each>
 
     private static readonly System.Text.RegularExpressions.Regex ThatIs = new(@"^that's (an?) (\w+) or (an?) (\w+)$", System.Text.RegularExpressions.RegexOptions.CultureInvariant);
 
-    private static readonly System.Text.RegularExpressions.Regex PowerWith = new(@"^with power (\d+) or (greater|less)$", System.Text.RegularExpressions.RegexOptions.CultureInvariant);
-
     /// <summary>Permanent subtypes by their plural (CR 205.3).</summary>
     private static readonly System.Collections.Frozen.FrozenDictionary<string, CardSubtype> Plurals = Enum.GetValues<CardSubtype>()
         .Where(IsPermanentSubtype)
@@ -503,10 +501,7 @@ public sealed class AffectedGroupFamily : INodeFamily<Affected.Each>
         if (text == CounterWords(CounterType.PlusOnePlusOne, each)) return ObjectFilter.HasCounters(CounterType.PlusOnePlusOne);
         if (declaration && text == CounterWords(CounterType.MinusOneMinusOne, each)) return ObjectFilter.HasCounters(CounterType.MinusOneMinusOne);
         if (declaration && text == EnchantedQualifier) return Enchanted;
-        if (PowerWith.Match(text) is { Success: true } power && Number(power.Groups[1].Value) is { } value)
-            return power.Groups[2].Value == "greater"
-                ? ObjectFilter.PowerAtLeast(value)
-                : ObjectFilter.PowerAtMost(value);
+        if (PermanentPhrase.ReadPower(text) is { } power) return power;
         if (!text.StartsWith("with ", StringComparison.Ordinal)) return null;
         var list = text["with ".Length..];
         var keywords = list.Split([", and/or ", " and/or ", ", "], StringSplitOptions.None);
@@ -562,6 +557,25 @@ public sealed class AffectedGroupFamily : INodeFamily<Affected.Each>
         return (each ? "each " : "") + Phrased(terms, each, whole: true);
     }
 
+    /// <summary>The noun an event names (<see cref="PermanentPhrase"/>): one noun with the word before it and the qualifier after
+    /// it, with no controller and no "another". Nontoken and the other "non" words are read here; a status that changes is not.
+    /// Null unless every word is read.</summary>
+    internal static ObjectFilter? ReadEventNoun(string[] words, bool plural, Phrase phrase, IGrammar grammar)
+    {
+        var i = 0;
+        var each = !plural;
+        if (Member(words, ref i, each, sweep: true) is not { } member) return null;
+        var filter = member.Filter;
+        if (i == words.Length) return filter;
+        return Qualifier(string.Join(' ', words[i..]), member, each, phrase, grammar, declaration: false) is { } qualifier
+            ? filter & qualifier : null;
+    }
+
+    /// <summary>The words <see cref="ReadEventNoun"/> reads as this filter, with the words of the controller between the noun and
+    /// its qualifier. Throws when the filter is not a noun these words say.</summary>
+    internal static string PrintEventNoun(ObjectFilter what, bool plural, string? controllerWords) =>
+        Phrased(Terms(what), each: !plural, whole: true, sweep: true, controllerWords: controllerWords);
+
     /// <summary>An "or" of two groups, not of two types or of two keywords.</summary>
     private static bool IsUnion(ObjectFilter.Or or) =>
         !Alternatives(or).All(a => a is ObjectFilter.HasCardSubtype) && !Alternatives(or).All(a => a is ObjectFilter.WithKeyword);
@@ -569,7 +583,7 @@ public sealed class AffectedGroupFamily : INodeFamily<Affected.Each>
     /// <summary>The words of one group's terms. Each term has one place in the phrase: a second one for a place, or a term with
     /// none, is a filter these words do not say.</summary>
     private static string Phrased(IEnumerable<ObjectFilter> terms, bool each, bool whole = false, bool declaration = false,
-        bool sweep = false, bool opponents = false)
+        bool sweep = false, bool opponents = false, string? controllerWords = null)
     {
         bool other = false, mine = false, token = false, creature = false, permanent = false, artifact = false;
         CardType? cardType = null;
@@ -620,7 +634,7 @@ public sealed class AffectedGroupFamily : INodeFamily<Affected.Each>
                 case ObjectFilter.WithCounters c when whole && c.AtLeast == 1 && (c.Kind is null || c.Kind == CounterType.PlusOnePlusOne
                     || declaration && c.Kind == CounterType.MinusOneMinusOne):
                     Fill(ref qualifier, CounterWords(c.Kind, each)); break;
-                case ObjectFilter.PowerCompared p when whole: Fill(ref qualifier, $"with power {p.Value} or {(p.AtLeast ? "greater" : "less")}"); break;
+                case ObjectFilter.PowerCompared p when whole: Fill(ref qualifier, PermanentPhrase.PowerWords(p)); break;
                 case ObjectFilter.HasName n when whole: Fill(ref qualifier, $"named {n.Name}"); break;
                 case ObjectFilter.WithKeyword or ObjectFilter.Or when whole && Alternatives(term).All(a => a is ObjectFilter.WithKeyword):
                     Fill(ref qualifier, "with " + KeywordList([.. Alternatives(term).Select(a => ((ObjectFilter.WithKeyword)a).Keyword)]));
@@ -629,6 +643,7 @@ public sealed class AffectedGroupFamily : INodeFamily<Affected.Each>
             }
         }
 
+        if (controllerWords is not null) Fill(ref controller, controllerWords);
         if (artifact)
         {
             if (creature || permanent || types is not null) Fill(ref mod, "artifact");

@@ -69,7 +69,7 @@ public sealed class FrameTriggersInAForkTests
         ["AttacksSelf"] = new(new TriggerDef.AttacksSelf(), Pump(2, 0),
             (game, bearer) => Evaluate(game, new CreatureAttacksEvent(bearer, game.Bob))),
         // CR 603.6a, 603.2c
-        ["LandEntersUnderYourControl"] = new(new TriggerDef.LandEntersUnderYourControl(), Pump(1, 1),
+        ["ObjectEnters"] = new(TriggerDef.ObjectEnters.Landfall, Pump(1, 1),
             (game, _) => { game.Enter(game.Alice, "Forest"); return Task.CompletedTask; }),
         // CR 510.2: the opponent damaged and the amount are this firing's "that player" and "that much".
         ["CombatDamageSelf"] = new(new TriggerDef.CombatDamageSelf(TriggerPlayer.AnOpponent), new EffectDef.DealThatMuchToEachOtherOpponent(),

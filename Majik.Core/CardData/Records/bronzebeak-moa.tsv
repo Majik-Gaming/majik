@@ -1,0 +1,4 @@
+card	line	proved by	text
+Bronzebeak Moa	hash	ba4b8e1954086ca7	
+Bronzebeak Moa	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G}{W} Creature — Bird 2/2
+Bronzebeak Moa	1	family:triggered(object-enters-yours;Whenever another creature you control enters^ ~ gets +3/+3 until end of turn.)	Whenever another creature you control enters, this creature gets +3/+3 until end of turn.

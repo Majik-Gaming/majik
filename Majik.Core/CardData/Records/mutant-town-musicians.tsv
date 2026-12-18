@@ -1,0 +1,5 @@
+card	line	proved by	text
+Mutant Town Musicians	hash	0aa3a2a26f463143	
+Mutant Town Musicians	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Creature — Mutant Bard Performer 2/4
+Mutant Town Musicians	1	family:combat-keyword(trample)	Trample
+Mutant Town Musicians	2	family:triggered(object-enters-yours;Alliance — Whenever another creature you control enters^ ~ gets +1/+0 until end of turn.)	Alliance — Whenever another creature you control enters, this creature gets +1/+0 until end of turn.
