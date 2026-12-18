@@ -29,6 +29,17 @@ public class ManaAbility : IManaAbility
     /// (<see cref="Mana.ManaCouldProduce"/>).</summary>
     internal Definitions.ManaOutputSet.CouldProduce? Reflects { get; init; }
 
+    /// <summary>CR 605.2, 106.5 — set on the ability a line whose set is read from the game
+    /// (<see cref="OutputSetMana"/>) has while that set is empty: it is still a mana ability and
+    /// may be activated, and adds no mana.</summary>
+    internal bool ForEmptySet { get; init; }
+
+    /// <summary>Whether <paramref name="ability"/> only taps for nothing
+    /// (<see cref="ForEmptySet"/>): the player may activate it, and no payment or bot taps a
+    /// source that way. Public for the deck strategies in <c>Majik.Bot</c>.</summary>
+    public static bool TapsForNothing(IManaAbility ability) =>
+        Payments.ManaPaymentState.BaseAbility(ability) is ManaAbility { ForEmptySet: true };
+
     /// <summary>Whether a <see cref="ConditionIsOutput"/> condition holds now.</summary>
     internal bool OutputConditionHolds() => _canActivateCheck?.Invoke() ?? true;
 

@@ -892,6 +892,8 @@ public sealed class RemoteAgent : IPlayerAgent, Majik.Core.Decisions.ILibraryPic
         if (mc == null) return false;
         return color switch
         {
+            // CR 106.5 — the ability that adds no mana: a line whose set is empty.
+            "0" => mc.IsZero,
             "W" => mc.White > 0,
             "U" => mc.Blue > 0,
             "B" => mc.Black > 0,

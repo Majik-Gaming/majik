@@ -72,12 +72,13 @@ public class BoundLandBinderTests
         var pool = (Land)game.Place(game.Alice, "Reflecting Pool");
         using var scope = game.Game.EnterScope();
 
-        pool.Abilities.OfType<ManaAbility>().Should().HaveCount(6,
-            "WUBRG + {C}, one dynamically-gated ManaAbility each");
+        pool.Abilities.OfType<ManaAbility>().Should().HaveCount(7,
+            "WUBRG + {C}, one dynamically-gated ManaAbility each, and one for an empty set");
 
-        // No other land yet → no type is producible → nothing can be activated.
+        // No other land yet → no type is producible → it can only be tapped for nothing (CR 106.5).
         pool.Abilities.OfType<ManaAbility>().Where(a => a.CanActivate())
-            .Should().BeEmpty("no other land seeds any producible type");
+            .Should().ContainSingle("no other land seeds any producible type")
+            .Which.ManaGenerated.IsZero.Should().BeTrue();
 
         // Add a Forest → only the {G} ability becomes legal.
         game.Place(game.Alice, "Forest");
@@ -96,7 +97,7 @@ public class BoundLandBinderTests
 
         // Two Pools alone produce nothing (circularity broken).
         pool.Abilities.OfType<ManaAbility>().Where(a => a.CanActivate())
-            .Should().BeEmpty("a Pool never seeds itself or another Pool");
+            .Should().OnlyContain(a => a.ManaGenerated.IsZero, "a Pool never seeds itself or another Pool");
     }
 
     // -----------------------------------------------------------------------
