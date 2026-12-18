@@ -177,6 +177,96 @@ public sealed class HideawayTests
         card.MayLookAtFaceDownExile(game.Bob).Should().BeTrue("Bob controls the permanent that exiled it");
     }
 
+    // CR 702.75a: "any player who has controlled the permanent", also one who had it only while the trigger waited.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task APlayerWhoHadTheLandOnlyWhileTheTriggerWaitedMayLook(bool leaves)
+    {
+        using var game = new TestGame(alice: Library(SixLands), carol: new TestSeat(), dave: new TestSeat());
+        var chosen = (Card)LibraryOf(game.Alice)[0];
+        game.Script(game.Alice).QueueFromRevealed(chosen);
+        var bridge = game.Enter(game.Alice, Bridge);
+        game.Script(game.Alice).QueuePriorityAt(StepStateType.PreCombatMain, _ =>
+        {
+            bridge.ChangeController(game.Bob);
+            bridge.ChangeController(game.Carol);
+            if (leaves) game.Leave(bridge, ZoneType.Graveyard);
+            else
+            {
+                // A copy of the game made now resolves the trigger with its own players.
+                var copy = GameStateCloner.Clone(game.Players);
+                ((Permanent)copy.CardMap[bridge.InstanceId]).LiveState.PastControllers
+                    .Should().Equal(copy.PlayerMap[game.Alice], copy.PlayerMap[game.Bob]);
+            }
+
+            return PriorityAction.Pass;
+        });
+        await game.ResolveAsync();
+
+        chosen.FaceDownExileLookers.Should().BeEquivalentTo([game.Alice, game.Bob, game.Carol]);
+        chosen.MayLookAtFaceDownExile(game.Players[3]).Should().BeFalse("Dave has never controlled it");
+    }
+
+    // CR 400.7: who controlled the old object says nothing about the new one.
+    [Fact]
+    public async Task AReturnedPermanentForgetsWhoControlledTheOldObject()
+    {
+        using var game = new TestGame(alice: Library(SixLands));
+        var bridge = (Permanent)game.Enter(game.Alice, Bridge);
+        await game.ResolveAsync();
+        bridge.ChangeController(game.Bob);
+        game.Leave(bridge, ZoneType.Exile);
+        game.Services.Zones.MoveCard(bridge, ZoneType.Exile, ZoneType.Battlefield, game.Alice);
+        await game.ResolveAsync();
+
+        ((Card)bridge.ExiledBy(bridge.Ref).Single()).FaceDownExileLookers.Should().Equal(game.Alice);
+    }
+
+    // CR 707.2, 607.2a, 707.7: the copy hides its own card and returns that one alone.
+    [Fact]
+    public async Task ACloneOfTheWatcherHidesAndReturnsItsOwnCard()
+    {
+        using var game = new TestGame(alice: Library(SixLands), bob: Library(SixLands));
+        var watcher = (Permanent)game.Enter(game.Bob, "Watcher for Tomorrow");
+        await game.ResolveAsync();
+        var bobs = watcher.ExiledBy(watcher.Ref).Single();
+        game.Script(game.Alice).QueueChoice(_ => [watcher]);
+        var clone = (Permanent)await game.EnterAsync(game.Alice, "Clone");
+        await game.ResolveAsync();
+        var alices = (Card)Exiled(game.Alice).Single();
+        alices.IsExiledFaceDown.Should().BeTrue();
+        alices.MayLookAtFaceDownExile(game.Bob).Should().BeFalse();
+
+        game.Leave(clone, ZoneType.Graveyard);
+        await game.ResolveAsync();
+
+        alices.Zone.Should().Be(ZoneType.Hand);
+        bobs.Zone.Should().Be(ZoneType.Exile, "the original's link is its own");
+        game.Leave(watcher, ZoneType.Hand);
+        await game.ResolveAsync();
+        bobs.Zone.Should().Be(ZoneType.Hand);
+    }
+
+    // CR 800.4a: the owner of the land and the hidden card leaves; nothing is stranded and the game goes on.
+    [Fact]
+    public async Task AnOwnerWhoConcedesTakesTheHiddenCardAlong()
+    {
+        using var game = new TestGame(alice: Library(SixLands), carol: new TestSeat());
+        var bridge = (Permanent)game.Enter(game.Alice, Bridge);
+        await game.ResolveAsync();
+        var hidden = (Card)Exiled(game.Alice).Single();
+        bridge.ChangeController(game.Bob);
+
+        var conceded = game.Game.ConcedeWhenNextChecked(game.Alice);
+        await game.ResolveAsync();
+        await conceded;
+
+        game.Bob.Zones.Battlefield.GetCards().Should().NotContain(bridge);
+        hidden.IsExiledFaceDown.Should().BeFalse();
+        GameStateCloner.Clone(game.Players).PlayerMap.Should().ContainKey(game.Bob);
+    }
+
     [Fact]
     public async Task ACardThatLeavesExileIsFaceUpAndLooksNoLonger()
     {

@@ -64,15 +64,18 @@ internal static class Hideaway
         LibraryBottom.PutInRandomOrder(controller, rest);
     }
 
-    /// <summary>CR 702.75a — the players who have controlled the permanent: the one the trigger is controlled by,
-    /// and whoever controls the permanent now. Later controllers join through the link
-    /// (<see cref="ExileLinks.ControlChanged"/>).</summary>
-    private static Player[] Lookers(ResolutionContext context, Player controller)
+    /// <summary>CR 702.75a — every player who has controlled the permanent, up to now or up to when it left the
+    /// battlefield (CR 608.2h): those who lost control of it before this resolves are among them. Later controllers
+    /// join through the link (<see cref="ExileLinks.ControlChanged"/>).</summary>
+    private static IReadOnlyList<Player> Lookers(ResolutionContext context, Player controller)
     {
         var lookers = new List<Player> { controller };
-        if (context.Source is { } source && context.SourceIsStillThatPermanent(source)
-            && source.Controller is { } now && !lookers.Contains(now))
-            lookers.Add(now);
-        return [.. lookers];
+        if (context.Source is not { } source) return lookers;
+        var view = context.SourceView(source);
+        lookers.AddRange(view.Status.PastControllers ?? []);
+        var last = view is ObjectSnapshot gone ? gone.Controller
+            : context.SourceIsStillThatPermanent(source) ? source.Controller : null;
+        if (last is not null) lookers.Add(last);
+        return [.. lookers.Distinct()];
     }
 }

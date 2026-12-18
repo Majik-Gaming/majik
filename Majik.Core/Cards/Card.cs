@@ -406,7 +406,7 @@ public partial class Card : ICard
             if (previous is not null && controller is not null
                 && this is Permanent permanent && HeldBy is Zones.Zone { Type: ZoneType.Battlefield } held)
             {
-                permanent.ChangedControlOnBattlefield(held, controller);
+                permanent.ChangedControlOnBattlefield(held, previous, controller);
             }
             // CR 108.4 — registrations that read the controller are redone.
             _battlefieldRegistrations?.OnControllerChanged();

@@ -7,6 +7,7 @@ using Majik.Core.Api.Tests.DeckValidation;
 using Majik.Core.CardData;
 using Majik.Core.CardText;
 using Majik.Core.Cards;
+using Majik.Core.Layers;
 using Majik.Core.Players.Agents;
 using Majik.Core.StateMachine;
 using Majik.Core.Zones;
@@ -57,6 +58,19 @@ public sealed partial class HideawayLinesInAGameTests
             card.MayLookAtFaceDownExile(game.Alice).Should().BeTrue();
             card.MayLookAtFaceDownExile(game.Bob).Should().BeFalse();
         }
+    }
+
+    // Every line of the pool, the fourteen cards whose other lines are not read yet included. An ability the reading adds
+    // beside the printed ones is as wrong as one it lacks.
+    [Fact]
+    public void EachReadingOfThePoolIsThePrintedKeywordsAndNothingElse()
+    {
+        var readings = FamilyCards.PoolLines().SelectMany(row => row.Lines
+            .Select(line => Family.Read(row.Card, line.RecordText))).OfType<LineReading>().ToList();
+        readings.Should().HaveCount(15);
+        foreach (var reading in readings)
+            Family.Define(reading)!.Value.Should().Equal(reading.Parameters.Split(';').Select(value =>
+                (AbilityDef)new AbilityDef.Keyword("Hideaway") { Value = int.Parse(value, CultureInfo.InvariantCulture) }));
     }
 
     [Fact]
