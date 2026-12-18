@@ -17,7 +17,6 @@ NoChange|Cast|Kozilek's Command	Defect	3899	X too small for the modes and target
 NoChange|Cast|March of Otherworldly Light	Defect	3899	X chosen below the target's mana value, so it does nothing on resolution (CR 608.2b); no gate game reached it on 2026-12-08, the target choice still ignores X
 NoChange|Cast|March of Reckless Joy	Defect	3899	cast with X = 0 or no target, so it does nothing; to diagnose
 NoChange|Cast|Prismatic Ending	Undiagnosed	3661	not yet diagnosed
-NoChange|Cast|Pyroclasm	Defect	3899	the bot casts it with no creature on the battlefield, so it deals no damage
 NoChange|Cast|Shatterskull Smashing	Defect	3899	X is above 0 and a creature is on the board, but the bot's target pick for the 'up to two' request is empty (TargetPolicy picks nothing for a minimum of 0 over an empty candidate pool, #3900), so it does nothing
 NoChange|Cast|Suppression Ray	Defect	3899	cast with X = 0 or no target, so it does nothing; to diagnose
 NoChange|Cast|Violent Outburst	Undiagnosed	3661	not yet diagnosed
