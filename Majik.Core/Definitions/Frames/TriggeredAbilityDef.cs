@@ -180,6 +180,10 @@ public abstract record TriggerDef : IDefinitionData
     /// player and the amount are this firing's "that player" and "that much".</summary>
     public sealed record CombatDamageSelf(TriggerPlayer To, string? PrintedReference = null) : TriggerDef
     {
+        /// <summary>The player dealt the damage: a player or an opponent. "To you" is another event, which this one does not match.</summary>
+        public TriggerPlayer To { get; init; } = To != TriggerPlayer.You ? To
+            : throw new ArgumentOutOfRangeException(nameof(To), To, "Combat damage to you is not this event.");
+
         internal override string Words => To == TriggerPlayer.AnOpponent
             ? "deals combat damage to an opponent" : "deals combat damage to a player";
 

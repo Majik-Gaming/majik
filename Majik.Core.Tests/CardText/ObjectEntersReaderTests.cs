@@ -46,6 +46,11 @@ public sealed class ObjectEntersReaderTests
         Render(frame).Should().Be(line);
     }
 
+    // "You" was added to TriggerPlayer for "you control": the record of combat damage must not take it for any player.
+    [Fact]
+    public void CombatDamageToYou_IsNotTheEventOfCombatDamageToAPlayer() =>
+        FluentActions.Invoking(() => new TriggerDef.CombatDamageSelf(TriggerPlayer.You)).Should().Throw<ArgumentOutOfRangeException>();
+
     // The frame reads these, and no game proves them yet (#6297): the line family must not claim them, so no card is released
     // through them. When their games exist, the partition moves to TriggeredLineFamily.Proved and these lines leave the list.
     [Theory]
