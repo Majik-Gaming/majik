@@ -21,7 +21,7 @@ namespace Majik.Core.CardData.Factories;
 ///   WUBRG), carried in the JSON definition as five <c>{ "kind": "mana" }</c>
 ///   entries. The mana picker satisfies any single colour pip by selecting the
 ///   matching ability slot — the same any-colour shape
-///   <see cref="ArcaneSignetFactory"/> uses. The implicit {T} self-tap is baked
+///   Arcane Signet uses. The implicit {T} self-tap is baked
 ///   into each mana ability's default cost path.
 /// - <b>"Untap this artifact during each other player's untap step." (CR 502.1
 ///   + the printed static)</b>: lifecycle binder

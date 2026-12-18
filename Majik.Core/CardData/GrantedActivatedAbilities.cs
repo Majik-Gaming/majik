@@ -2,6 +2,7 @@ using System.Text.RegularExpressions;
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Costs;
+using Majik.Core.Definitions;
 using Majik.Core.Players;
 
 namespace Majik.Core.CardData;
@@ -73,6 +74,10 @@ public static class GrantedActivatedAbilities
             // CR 106.7 — read for the bearer's controller, as the bearer's own line.
             if (OracleManaBinder.CouldProduceSetOf(oracleText) is { } reflected)
                 granted.AddRange(OutputSetMana.Abilities(bearer, controller, reflected));
+
+            // CR 903.4 — the bearer's controller's commanders, read each time the ability is used.
+            if (OracleManaBinder.PrintsCommanderIdentityMana(oracleText))
+                granted.AddRange(OutputSetMana.Abilities(bearer, controller, new ManaOutputSet.CommanderIdentity()));
 
             var lines = PrintedActivatedLines(oracleText);
 
