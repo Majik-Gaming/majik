@@ -32,13 +32,8 @@ namespace Majik.Core.CardData.Factories;
 ///   (<see cref="Card.GrantRuntimeExileCast"/>) on each exiled card so the
 ///   caster may cast them from exile via
 ///   <see cref="ExileCastAlternativeCost"/> for their printed mana cost
-///   (CR 118.9). "You may play those cards this turn" — the grant clears
-///   at the next end step (see below).
-/// - <b>"This turn" cast window</b>: the exile-cast grants are live from
-///   resolution until the next end step fires. This differs from Reckless
-///   Impulse's "until end of your next turn" (two Cleanup steps) — here
-///   the printed text says "this turn" which collapses to "at the beginning
-///   of the next end step" (the same turn's End step, CR 603.7).
+///   (CR 118.9), or play it when it is a land (CR 305.1), until this turn's
+///   cleanup (<see cref="ExilePlayExpiry.EndOfTurn"/>, CR 514.2).
 /// - <b>Delayed End-step trigger (CR 603.7)</b>: when a
 ///   <see cref="TriggerManager"/> is supplied the resolve body registers a
 ///   one-shot <see cref="DelayedTriggeredAbility"/> that fires at the first
@@ -51,16 +46,8 @@ namespace Majik.Core.CardData.Factories;
 ///      <see cref="TokenFactory.CreateEldraziSpawn"/>. Each token carries
 ///      "Sacrifice this creature: Add {C}." (a sacrifice-cost, no-tap mana
 ///      ability — see TokenFactory.CreateEldraziSpawn).
-///   3. The exile-cast grants on any exiled cards that were NOT cast are
-///      cleared (they're now in the graveyard anyway; this is belt-and-
-///      suspenders cleanup matching LightUpTheStage's ClearRuntimeExileCast
-///      pattern).
 ///
 /// ## Deferred (v1 gaps)
-/// - <b>"May play" includes lands</b>: the exile-cast grant authorises
-///   spell-casting; playing a land from exile would need a separate
-///   "play this land from exile" grant. Same posture as LightUpTheStage /
-///   RecklessImpulse v1.
 /// - <b>Empty-library mid-exile</b>: v1 stops at library underflow without
 ///   raising an SBA flag (CR 701.20 does not impose one for exile, matching
 ///   RecklessImpulse / LightUpTheStage posture).
@@ -188,10 +175,6 @@ public static class GlimpseTheImpossibleFactory
                                 caster.Zones.Exile.RemoveCard(c);
                                 caster.Zones.Graveyard.AddCard(c);
                                 c.SetZone(ZoneType.Graveyard);
-
-                                // Belt-and-suspenders: clear the cast grant now
-                                // that the card has left exile (grant is moot).
-                                c.ClearRuntimeExileCast();
 
                                 movedToGraveyard++;
                             }

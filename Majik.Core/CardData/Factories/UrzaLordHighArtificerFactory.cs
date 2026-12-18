@@ -76,11 +76,6 @@ namespace Majik.Core.CardData.Factories;
 ///   back to the first eligible untapped artifact deterministically. Agents
 ///   may pre-set <see cref="TapAnotherUntappedArtifactCost.Target"/>. Same
 ///   posture as <see cref="SpringleafDrumFactory"/>'s creature tap.
-/// - <b>"Play" includes lands</b>: the impulse grant authorises CASTING the
-///   exiled card (<see cref="Card.GrantRuntimeExileCast"/>). A land exiled
-///   off the top would need a parallel "play this land from exile" surface
-///   — same corner-case deferral noted on
-///   <see cref="LightUpTheStageFactory"/>.
 /// - <b>Live TriggerManager wiring on the single-arg path</b>: the ETB
 ///   trigger is attached structurally for shape inspection; the runtime
 ///   overload registers it on the supplied <see cref="TriggerManager"/> so

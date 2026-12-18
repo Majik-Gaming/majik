@@ -79,6 +79,18 @@ public sealed class ExilePlayGrantGuardTests
         Uses(@"\.GrantRuntimeExileLandPlay\(")
             .Should().Equal("Majik.Core/Keywords/ExilePlayPermission.cs");
 
+    /// <summary>A grant ends by the action <c>Grant</c> returned: it takes both halves, and only from the object and
+    /// the player it was given to. A card that clears one half by hand leaves a land playable for good (Light Up the
+    /// Stage, Reckless Impulse), or ends a later permission on the same card (CR 400.7, 514.2).</summary>
+    [Fact]
+    public void NoCard_ClearsAPlayPermissionByHand() =>
+        SourceFiles(RepoRoot())
+            .Where(f => !TheGrantItself.Contains(f.File))
+            .Where(f => Regex.IsMatch(f.Source, @"ExilePlayPermission\.Grant(Until)?\("))
+            .Where(f => Regex.IsMatch(f.Source, @"\.ClearRuntimeExile(Cast|LandPlay)\b"))
+            .Select(f => f.File)
+            .Should().BeEmpty("the permission ends through the action Grant returned");
+
     /// <summary>"Until end of turn", "until the end of your next turn" and "until your next end step" are the three
     /// values of <c>ExilePlayExpiry</c>, counted by the permission's one scheduler: a card that subscribes to the
     /// steps for its own exile-play permission has a clock that disagrees with it (CR 513.1, 514.2).</summary>

@@ -77,10 +77,6 @@ namespace Majik.Core.CardData.Factories;
 /// <see cref="RecklessImpulseFactory"/>.
 ///
 /// ## Deferred (v1 gaps — mirror the existing impulse + unearth factories)
-/// - <b>"May play that card" includes lands</b>: the runtime exile-cast grant
-///   authorises casting; an exiled land would need a parallel "play this land
-///   from exile" grant. v1 ships the spell-only authorisation, matching the
-///   Experimental Synthesizer / Light Up the Stage posture.
 /// - <b>Empty / single-card library</b>: "top two" exiles whatever is there
 ///   (CR 121.2). If the library is empty the exile is a clean no-op (CR 701.20
 ///   imposes no SBA flag); if it holds one card, one card is exiled and is the

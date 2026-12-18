@@ -60,12 +60,6 @@ namespace Majik.Core.CardData.Factories;
 ///
 /// ## Deferred (v1 gaps)
 ///
-/// - <b>"May play that card" includes lands</b>: the printed "play"
-///   covers both casting and playing a land (CR 305.2). The runtime
-///   exile-cast grant authorises casting; playing an exiled land would
-///   need a parallel "play this land from exile" grant. Same v1 gap as
-///   <see cref="LightUpTheStageFactory"/> / Wrenn cycle factories — most
-///   Dominaria United Limited play patterns don't exercise this corner.
 /// - <b>Empty-library on kicked resolve</b>: when the library is empty,
 ///   the exile + grant are skipped silently (no SBA flag for the exile
 ///   move — same shape as Light Up the Stage / Necrodominance).

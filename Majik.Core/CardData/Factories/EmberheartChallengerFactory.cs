@@ -66,10 +66,6 @@ namespace Majik.Core.CardData.Factories;
 ///   rather than "until end of your next turn".
 ///
 /// ## Deferred (v1 gaps)
-/// - <b>"May play that card" includes lands</b>: the runtime exile-cast
-///   grant authorises casting; an exiled land would need a parallel "play
-///   this land from exile" grant. v1 ships the spell-only authorisation,
-///   matching the LightUpTheStage / Reckless Impulse posture.
 /// - <b>Empty-library exile</b>: if the library is empty the exile is a
 ///   no-op (CR 701.20 imposes no SBA flag for an exile that finds nothing).
 /// - <b>Agent "may" on the play permission</b>: the grant is always stamped

@@ -4,6 +4,7 @@ using Majik.Core.CardData.Factories;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Keywords;
+using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Costs;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
@@ -271,7 +272,110 @@ public sealed class ExilePlayInAGameTests
         three.RuntimeExileCastAllowedCaster.Should().BeNull();
     }
 
+    // ── A card of another player's (Fallen Shinobi; CR 108.3, 109.5, 110.2a) ────
+
+    /// <summary>Fallen Shinobi, owned by Alice and controlled by Carol, exiles the top two cards of Bob's library:
+    /// Carol may play them, and the land is Bob's card under Carol's control.</summary>
+    [Fact]
+    public async Task Shinobi_UnderAnotherController_LetsThatPlayerPlayTheVictimsLand()
+    {
+        using var game = new TestGame(carol: new());
+        var (land, spell) = await ShinobiHits(game, controller: game.Carol!);
+
+        land.Zone.Should().Be(ZoneType.Exile);
+        land.RuntimeExileLandPlayAllowedPlayer.Should().BeSameAs(game.Carol, "\"you\" is the ability's controller");
+        spell.RuntimeExileCastAllowedCaster.Should().BeSameAs(game.Carol);
+        Offered(game, game.Alice).Should().BeEmpty("Alice only owns Fallen Shinobi");
+        Offered(game, game.Bob).Should().BeEmpty("Bob only owns the card");
+        Offered(game, game.Carol!).Should().Equal(land.InstanceId);
+
+        (await game.ActAsync(game.Carol!, new PriorityAction.PlayLand(land))).Should().BeTrue();
+
+        land.Zone.Should().Be(ZoneType.Battlefield);
+        land.Controller.Should().BeSameAs(game.Carol, "CR 110.2a — who played it");
+        land.Owner.Should().BeSameAs(game.Bob);
+        game.Carol!.Zones.Battlefield.GetCards().Should().Contain(land);
+        game.Bob.Zones.Exile.GetCards().Should().NotContain(land);
+
+        game.Leave(land, ZoneType.Graveyard);
+        game.Bob.Zones.Graveyard.GetCards().Should().Contain(land, "CR 404.2 — its owner's graveyard");
+    }
+
+    /// <summary>The bot's own land pick finds the land it may play in an opponent's exile, and no land another
+    /// player may play.</summary>
+    [Fact]
+    public async Task Shinobi_TheBotPicksTheLandItMayPlay_AndNoOtherPlayers()
+    {
+        using var game = new TestGame(carol: new());
+        var (land, _) = await ShinobiHits(game, controller: game.Alice);
+
+        var pick = await new HeuristicBotAgent().ChoosePriorityActionAsync(game.Context(game.Alice), default);
+        pick.Should().BeOfType<PriorityAction.PlayLand>().Which.Land.Should().BeSameAs(land);
+
+        game.SetTurn(game.Carol!);
+        var carols = await new HeuristicBotAgent().ChoosePriorityActionAsync(game.Context(game.Carol), default);
+        carols.Should().NotBeOfType<PriorityAction.PlayLand>("the permission is Alice's");
+    }
+
+    /// <summary>CR 514.2 — at the turn's cleanup nobody may play either card.</summary>
+    [Fact]
+    public async Task Shinobi_TheTurnsCleanup_EndsBothPermissions()
+    {
+        using var game = new TestGame(carol: new());
+        var (land, spell) = await ShinobiHits(game, controller: game.Alice);
+
+        await game.BeginStepAsync(StepStateType.Cleanup);
+
+        land.RuntimeExileLandPlayAllowedPlayer.Should().BeNull();
+        spell.RuntimeExileCastAllowedCaster.Should().BeNull();
+    }
+
+    // ── "Until the end of your next turn", and a land (CR 514.2) ────────
+
+    /// <summary>The whole batch ends with one end: the land half as well as the cast half.</summary>
+    [Theory]
+    [InlineData("Light Up the Stage")]
+    [InlineData("Reckless Impulse")]
+    public async Task ABatchUntilTheEndOfYourNextTurn_EndsForTheLandToo(string name)
+    {
+        using var game = new TestGame();
+        game.Place(game.Bob, "Plains", ZoneType.Library); // his turn draws it
+        var forest = game.Place(game.Alice, "Forest", ZoneType.Library);
+        game.SetTurn(game.Alice);
+        game.PushSpell(game.Alice, game.Game.CreateCard(game.Alice, name),
+            [.. name == "Reckless Impulse"
+                ? RecklessImpulseFactory.BuildResolveEffect(game.Alice)
+                : LightUpTheStageFactory.BuildResolveEffect(game.Alice)]);
+        await game.ResolveAsync();
+
+        await game.BeginStepAsync(StepStateType.Cleanup);
+        await game.RunTurnAsync(game.Bob, turn: 2);
+        game.SetTurn(game.Alice, turn: 3);
+        Offered(game, game.Alice).Should().Equal(forest.InstanceId);
+
+        await game.BeginStepAsync(StepStateType.Cleanup);
+        game.SetTurn(game.Alice, turn: 5);
+
+        Offered(game, game.Alice).Should().BeEmpty("the permission ended with Alice's next turn");
+        forest.RuntimeExileLandPlayAllowedPlayer.Should().BeNull();
+    }
+
     // ── Helpers ─────────────────────────────────────────────────────────
+
+    /// <summary>Alice's Fallen Shinobi, under <paramref name="controller"/>, deals combat damage to Bob on their
+    /// turn: Bob's top two cards, a land and a spell, are exiled.</summary>
+    private static async Task<(Card Land, Card Spell)> ShinobiHits(TestGame game, Player controller)
+    {
+        var land = game.Place(game.Bob, "Forest", ZoneType.Library);
+        var spell = game.Place(game.Bob, "Memnite", ZoneType.Library);
+        game.SetTurn(controller);
+        var shinobi = (Permanent)game.Place(game.Alice, "Fallen Shinobi");
+        if (!ReferenceEquals(controller, game.Alice)) shinobi.ChangeController(controller);
+        game.Services.EventBus.Publish(new CombatDamageDealtEvent(shinobi, game.Bob, 5));
+        await game.ResolveAsync();
+        spell.Zone.Should().Be(ZoneType.Exile);
+        return (land, spell);
+    }
 
     private static void Stock(TestGame game)
     {

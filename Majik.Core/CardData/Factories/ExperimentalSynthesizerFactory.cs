@@ -54,10 +54,6 @@ namespace Majik.Core.CardData.Factories;
 ///   The Wandering Emperor's −1 makes (CR 111.4 / CR 702.20).
 ///
 /// ## Deferred (v1 gaps)
-/// - <b>"May play that card" includes lands</b>: the runtime exile-cast
-///   grant authorises casting; an exiled land would need a parallel "play
-///   this land from exile" grant. v1 ships the spell-only authorisation,
-///   matching the Emberheart / LightUpTheStage posture.
 /// - <b>Empty-library exile</b>: if the library is empty the exile is a
 ///   no-op (CR 701.20 imposes no SBA flag for an exile that finds nothing).
 /// - <b>"You may play" permission</b>: the grant is always stamped — "you
