@@ -6,347 +6,37 @@ using Xunit;
 
 namespace Majik.Core.Api.Tests.NodePilot;
 
-// The cells of the node families in the six scenarios (spec 4.7). Each plays every frame that holds one of the family's readings in the real
-// activated frame (NodeCells); a scenario that cannot arise for a family is declared on its FamilyInfo with the rule.
+// The cells of the node families in the six scenarios (spec 4.7), each declared once by NodeFamilyCells (NodeFamilyCellsBase.cs): every
+// cell plays every frame that holds one of the family's readings in the real activated frame (NodeCells); a scenario that cannot arise
+// for a family is declared on its FamilyInfo with the rule, and the family derives from the base that has no cell for it.
 // Generated games: the readings are the pool's, so a new reading of the family is played without a new test.
+// A family whose cell differs from the base's overrides what the cell plays, and says why.
 
-[ExpectsRefusedAnswer(typeof(Majik.Core.Decisions.ChooseTargets))]
-[Trait("NotAGuard", "plays the generated games of a family; the family guards check the family")]
-public sealed class ActivatedFrameCells
+/// <summary>The unrestricted frame; the restricted one has cells of its own (<c>ActivatedRestrictionTests</c>).</summary>
+[ProvesPartitions("unrestricted")]
+public sealed class ActivatedFrameCells : NodeFamilyCellsWithReplacement<ActivatedFrameProof>;
+
+/// <summary>Replacement: the life paid for a symbol is lost twice over, and the mana is spent as printed.</summary>
+public sealed class ManaCostCells : NodeFamilyCellsWithReplacement<ManaCostProof>;
+
+public sealed class TapCostCells : NodeFamilyCells<TapCostProof>;
+
+public sealed class SacrificeSelfCostCells : NodeFamilyCellsWithReplacement<SacrificeSelfCostProof>;
+
+public sealed class SacrificeCostCells : NodeFamilyCellsWithReplacement<SacrificeCostProof>;
+
+public sealed class DiscardCostCells : NodeFamilyCellsWithReplacement<DiscardCostProof>;
+
+public sealed class TapPermanentsCostCells : NodeFamilyCells<TapPermanentsCostProof>;
+
+public sealed class TargetPhraseCells : NodeFamilyCells<TargetPhraseProof>;
+
+public sealed class AffectedThisCells : NodeFamilyCells<AffectedThisProof>;
+
+/// <summary>Copy: a copy of an attachment uses its own host (CR 303.4f), played in every per-card game that reads the host.</summary>
+public sealed class AffectedAttachedCells : NodeFamilyCells<AffectedAttachedProof>
 {
-    private const string F = "frame.activated";
-    private static readonly ActivatedFrameProof Proof = new();
-
-    [Fact]
-    [ProvesFamily(F, Scenario.Baseline, Partition = "unrestricted")]
-    public Task Baseline_EveryReadingDoesWhatItSays() => NodeCells.Baseline(Proof);
-
-    [Fact]
-    [ProvesFamily(F, Scenario.ControlChange, Partition = "unrestricted")]
-    public Task ControlChange_YouIsTheControllerOfTheAbility_NotTheOwner() => NodeCells.Under(Proof, Variant.ControlChange);
-
-    [Fact]
-    [ProvesFamily(F, Scenario.LastKnownInformation, Partition = "unrestricted")]
-    public async Task LastKnownInformation_TheSourceAndTheTargetsLeaveBeforeItResolves()
-    {
-        await NodeCells.Under(Proof, Variant.SourceLeaves);
-        await NodeCells.Under(Proof, Variant.TargetLeaves);
-    }
-
-    [Fact]
-    [ProvesFamily(F, Scenario.ThreeSeats, Partition = "unrestricted")]
-    public Task ThreeSeats_TheControllerSitsThird_AndNoOtherSeatChanges() => NodeCells.Under(Proof, Variant.ThreeSeats);
-
-    [Fact]
-    [ProvesFamily(F, Scenario.Replacement, Partition = "unrestricted")]
-    public Task Replacement_RestInPeaceExilesWhatWouldGoToTheGraveyard() => NodeCells.Under(Proof, Variant.Replaced);
-
-    [Fact]
-    [ProvesFamily(F, Scenario.Copy, Partition = "unrestricted")]
-    public Task Copy_ACopyOfThePermanentDoesItForItsController() => NodeCells.Copied(Proof);
-}
-
-[ExpectsRefusedAnswer(typeof(Majik.Core.Decisions.ChooseTargets))]
-[Trait("NotAGuard", "plays the generated games of a family; the family guards check the family")]
-public sealed class ManaCostCells
-{
-    private const string F = "cost.mana";
-    private static readonly ManaCostProof Proof = new();
-
-    [Fact]
-    [ProvesFamily(F, Scenario.Baseline)]
-    public Task Baseline_EveryReadingDoesWhatItSays() => NodeCells.Baseline(Proof);
-
-    [Fact]
-    [ProvesFamily(F, Scenario.ControlChange)]
-    public Task ControlChange_YouIsTheControllerOfTheAbility_NotTheOwner() => NodeCells.Under(Proof, Variant.ControlChange);
-
-    [Fact]
-    [ProvesFamily(F, Scenario.LastKnownInformation)]
-    public async Task LastKnownInformation_TheSourceAndTheTargetsLeaveBeforeItResolves()
-    {
-        await NodeCells.Under(Proof, Variant.SourceLeaves);
-        await NodeCells.Under(Proof, Variant.TargetLeaves);
-    }
-
-    [Fact]
-    [ProvesFamily(F, Scenario.ThreeSeats)]
-    public Task ThreeSeats_TheControllerSitsThird_AndNoOtherSeatChanges() => NodeCells.Under(Proof, Variant.ThreeSeats);
-
-    [Fact]
-    [ProvesFamily(F, Scenario.Replacement)]
-    public Task Replacement_LifePaidForASymbolIsLostTwiceOver_AndManaIsSpentAsPrinted() => NodeCells.Under(Proof, Variant.Replaced);
-
-    [Fact]
-    [ProvesFamily(F, Scenario.Copy)]
-    public Task Copy_ACopyOfThePermanentDoesItForItsController() => NodeCells.Copied(Proof);
-}
-
-[ExpectsRefusedAnswer(typeof(Majik.Core.Decisions.ChooseTargets))]
-[Trait("NotAGuard", "plays the generated games of a family; the family guards check the family")]
-public sealed class TapCostCells
-{
-    private const string F = "cost.tap";
-    private static readonly TapCostProof Proof = new();
-
-    [Fact]
-    [ProvesFamily(F, Scenario.Baseline)]
-    public Task Baseline_EveryReadingDoesWhatItSays() => NodeCells.Baseline(Proof);
-
-    [Fact]
-    [ProvesFamily(F, Scenario.ControlChange)]
-    public Task ControlChange_YouIsTheControllerOfTheAbility_NotTheOwner() => NodeCells.Under(Proof, Variant.ControlChange);
-
-    [Fact]
-    [ProvesFamily(F, Scenario.LastKnownInformation)]
-    public async Task LastKnownInformation_TheSourceAndTheTargetsLeaveBeforeItResolves()
-    {
-        await NodeCells.Under(Proof, Variant.SourceLeaves);
-        await NodeCells.Under(Proof, Variant.TargetLeaves);
-    }
-
-    [Fact]
-    [ProvesFamily(F, Scenario.ThreeSeats)]
-    public Task ThreeSeats_TheControllerSitsThird_AndNoOtherSeatChanges() => NodeCells.Under(Proof, Variant.ThreeSeats);
-
-    [Fact]
-    [ProvesFamily(F, Scenario.Copy)]
-    public Task Copy_ACopyOfThePermanentDoesItForItsController() => NodeCells.Copied(Proof);
-}
-
-[ExpectsRefusedAnswer(typeof(Majik.Core.Decisions.ChooseTargets))]
-[Trait("NotAGuard", "plays the generated games of a family; the family guards check the family")]
-public sealed class SacrificeSelfCostCells
-{
-    private const string F = "cost.sacrifice-self";
-    private static readonly SacrificeSelfCostProof Proof = new();
-
-    [Fact]
-    [ProvesFamily(F, Scenario.Baseline)]
-    public Task Baseline_EveryReadingDoesWhatItSays() => NodeCells.Baseline(Proof);
-
-    [Fact]
-    [ProvesFamily(F, Scenario.ControlChange)]
-    public Task ControlChange_YouIsTheControllerOfTheAbility_NotTheOwner() => NodeCells.Under(Proof, Variant.ControlChange);
-
-    [Fact]
-    [ProvesFamily(F, Scenario.LastKnownInformation)]
-    public async Task LastKnownInformation_TheSourceAndTheTargetsLeaveBeforeItResolves()
-    {
-        await NodeCells.Under(Proof, Variant.SourceLeaves);
-        await NodeCells.Under(Proof, Variant.TargetLeaves);
-    }
-
-    [Fact]
-    [ProvesFamily(F, Scenario.ThreeSeats)]
-    public Task ThreeSeats_TheControllerSitsThird_AndNoOtherSeatChanges() => NodeCells.Under(Proof, Variant.ThreeSeats);
-
-    [Fact]
-    [ProvesFamily(F, Scenario.Replacement)]
-    public Task Replacement_RestInPeaceExilesWhatWouldGoToTheGraveyard() => NodeCells.Under(Proof, Variant.Replaced);
-
-    [Fact]
-    [ProvesFamily(F, Scenario.Copy)]
-    public Task Copy_ACopyOfThePermanentDoesItForItsController() => NodeCells.Copied(Proof);
-}
-
-[ExpectsRefusedAnswer(typeof(Majik.Core.Decisions.ChooseTargets))]
-[Trait("NotAGuard", "plays the generated games of a family; the family guards check the family")]
-public sealed class SacrificeCostCells
-{
-    private const string F = "cost.sacrifice";
-    private static readonly SacrificeCostProof Proof = new();
-
-    [Fact]
-    [ProvesFamily(F, Scenario.Baseline)]
-    public Task Baseline_EveryReadingDoesWhatItSays() => NodeCells.Baseline(Proof);
-
-    [Fact]
-    [ProvesFamily(F, Scenario.ControlChange)]
-    public Task ControlChange_YouIsTheControllerOfTheAbility_NotTheOwner() => NodeCells.Under(Proof, Variant.ControlChange);
-
-    [Fact]
-    [ProvesFamily(F, Scenario.LastKnownInformation)]
-    public async Task LastKnownInformation_TheSourceAndTheTargetsLeaveBeforeItResolves()
-    {
-        await NodeCells.Under(Proof, Variant.SourceLeaves);
-        await NodeCells.Under(Proof, Variant.TargetLeaves);
-    }
-
-    [Fact]
-    [ProvesFamily(F, Scenario.ThreeSeats)]
-    public Task ThreeSeats_TheControllerSitsThird_AndNoOtherSeatChanges() => NodeCells.Under(Proof, Variant.ThreeSeats);
-
-    [Fact]
-    [ProvesFamily(F, Scenario.Replacement)]
-    public Task Replacement_RestInPeaceExilesWhatWouldGoToTheGraveyard() => NodeCells.Under(Proof, Variant.Replaced);
-
-    [Fact]
-    [ProvesFamily(F, Scenario.Copy)]
-    public Task Copy_ACopyOfThePermanentDoesItForItsController() => NodeCells.Copied(Proof);
-}
-
-[ExpectsRefusedAnswer(typeof(Majik.Core.Decisions.ChooseTargets))]
-[Trait("NotAGuard", "plays the generated games of a family; the family guards check the family")]
-public sealed class DiscardCostCells
-{
-    private const string F = "cost.discard";
-    private static readonly DiscardCostProof Proof = new();
-
-    [Fact]
-    [ProvesFamily(F, Scenario.Baseline)]
-    public Task Baseline_EveryReadingDoesWhatItSays() => NodeCells.Baseline(Proof);
-
-    [Fact]
-    [ProvesFamily(F, Scenario.ControlChange)]
-    public Task ControlChange_YouIsTheControllerOfTheAbility_NotTheOwner() => NodeCells.Under(Proof, Variant.ControlChange);
-
-    [Fact]
-    [ProvesFamily(F, Scenario.LastKnownInformation)]
-    public async Task LastKnownInformation_TheSourceAndTheTargetsLeaveBeforeItResolves()
-    {
-        await NodeCells.Under(Proof, Variant.SourceLeaves);
-        await NodeCells.Under(Proof, Variant.TargetLeaves);
-    }
-
-    [Fact]
-    [ProvesFamily(F, Scenario.ThreeSeats)]
-    public Task ThreeSeats_TheControllerSitsThird_AndNoOtherSeatChanges() => NodeCells.Under(Proof, Variant.ThreeSeats);
-
-    [Fact]
-    [ProvesFamily(F, Scenario.Replacement)]
-    public Task Replacement_RestInPeaceExilesWhatWouldGoToTheGraveyard() => NodeCells.Under(Proof, Variant.Replaced);
-
-    [Fact]
-    [ProvesFamily(F, Scenario.Copy)]
-    public Task Copy_ACopyOfThePermanentDoesItForItsController() => NodeCells.Copied(Proof);
-}
-
-[ExpectsRefusedAnswer(typeof(Majik.Core.Decisions.ChooseTargets))]
-[Trait("NotAGuard", "plays the generated games of a family; the family guards check the family")]
-public sealed class TapPermanentsCostCells
-{
-    private const string F = "cost.tap-permanents";
-    private static readonly TapPermanentsCostProof Proof = new();
-
-    [Fact]
-    [ProvesFamily(F, Scenario.Baseline)]
-    public Task Baseline_EveryReadingDoesWhatItSays() => NodeCells.Baseline(Proof);
-
-    [Fact]
-    [ProvesFamily(F, Scenario.ControlChange)]
-    public Task ControlChange_YouIsTheControllerOfTheAbility_NotTheOwner() => NodeCells.Under(Proof, Variant.ControlChange);
-
-    [Fact]
-    [ProvesFamily(F, Scenario.LastKnownInformation)]
-    public async Task LastKnownInformation_TheSourceAndTheTargetsLeaveBeforeItResolves()
-    {
-        await NodeCells.Under(Proof, Variant.SourceLeaves);
-        await NodeCells.Under(Proof, Variant.TargetLeaves);
-    }
-
-    [Fact]
-    [ProvesFamily(F, Scenario.ThreeSeats)]
-    public Task ThreeSeats_TheControllerSitsThird_AndNoOtherSeatChanges() => NodeCells.Under(Proof, Variant.ThreeSeats);
-
-    [Fact]
-    [ProvesFamily(F, Scenario.Copy)]
-    public Task Copy_ACopyOfThePermanentDoesItForItsController() => NodeCells.Copied(Proof);
-}
-
-[ExpectsRefusedAnswer(typeof(Majik.Core.Decisions.ChooseTargets))]
-[Trait("NotAGuard", "plays the generated games of a family; the family guards check the family")]
-public sealed class TargetPhraseCells
-{
-    private const string F = "filter.target";
-    private static readonly TargetPhraseProof Proof = new();
-
-    [Fact]
-    [ProvesFamily(F, Scenario.Baseline)]
-    public Task Baseline_EveryReadingDoesWhatItSays() => NodeCells.Baseline(Proof);
-
-    [Fact]
-    [ProvesFamily(F, Scenario.ControlChange)]
-    public Task ControlChange_YouIsTheControllerOfTheAbility_NotTheOwner() => NodeCells.Under(Proof, Variant.ControlChange);
-
-    [Fact]
-    [ProvesFamily(F, Scenario.LastKnownInformation)]
-    public async Task LastKnownInformation_TheSourceAndTheTargetsLeaveBeforeItResolves()
-    {
-        await NodeCells.Under(Proof, Variant.SourceLeaves);
-        await NodeCells.Under(Proof, Variant.TargetLeaves);
-    }
-
-    [Fact]
-    [ProvesFamily(F, Scenario.ThreeSeats)]
-    public Task ThreeSeats_TheControllerSitsThird_AndNoOtherSeatChanges() => NodeCells.Under(Proof, Variant.ThreeSeats);
-
-    [Fact]
-    [ProvesFamily(F, Scenario.Copy)]
-    public Task Copy_ACopyOfThePermanentDoesItForItsController() => NodeCells.Copied(Proof);
-}
-
-[ExpectsRefusedAnswer(typeof(Majik.Core.Decisions.ChooseTargets))]
-[Trait("NotAGuard", "plays the generated games of a family; the family guards check the family")]
-public sealed class AffectedThisCells
-{
-    private const string F = "affected.this";
-    private static readonly AffectedThisProof Proof = new();
-
-    [Fact]
-    [ProvesFamily(F, Scenario.Baseline)]
-    public Task Baseline_EveryReadingDoesWhatItSays() => NodeCells.Baseline(Proof);
-
-    [Fact]
-    [ProvesFamily(F, Scenario.ControlChange)]
-    public Task ControlChange_YouIsTheControllerOfTheAbility_NotTheOwner() => NodeCells.Under(Proof, Variant.ControlChange);
-
-    [Fact]
-    [ProvesFamily(F, Scenario.LastKnownInformation)]
-    public async Task LastKnownInformation_TheSourceAndTheTargetsLeaveBeforeItResolves()
-    {
-        await NodeCells.Under(Proof, Variant.SourceLeaves);
-        await NodeCells.Under(Proof, Variant.TargetLeaves);
-    }
-
-    [Fact]
-    [ProvesFamily(F, Scenario.ThreeSeats)]
-    public Task ThreeSeats_TheControllerSitsThird_AndNoOtherSeatChanges() => NodeCells.Under(Proof, Variant.ThreeSeats);
-
-    [Fact]
-    [ProvesFamily(F, Scenario.Copy)]
-    public Task Copy_ACopyOfThePermanentDoesItForItsController() => NodeCells.Copied(Proof);
-}
-
-[ExpectsRefusedAnswer(typeof(Majik.Core.Decisions.ChooseTargets))]
-[Trait("NotAGuard", "plays the generated games of a family; the family guards check the family")]
-public sealed class AffectedAttachedCells
-{
-    private const string F = "affected.attached";
-    private static readonly AffectedAttachedProof Proof = new();
-
-    [Fact]
-    [ProvesFamily(F, Scenario.Baseline)]
-    public Task Baseline_EveryReadingDoesWhatItSays() => NodeCells.Baseline(Proof);
-
-    [Fact]
-    [ProvesFamily(F, Scenario.ControlChange)]
-    public Task ControlChange_YouIsTheControllerOfTheAbility_NotTheOwner() => NodeCells.Under(Proof, Variant.ControlChange);
-
-    [Fact]
-    [ProvesFamily(F, Scenario.LastKnownInformation)]
-    public async Task LastKnownInformation_TheSourceAndTheTargetsLeaveBeforeItResolves()
-    {
-        await NodeCells.Under(Proof, Variant.SourceLeaves);
-        await NodeCells.Under(Proof, Variant.TargetLeaves);
-    }
-
-    [Fact]
-    [ProvesFamily(F, Scenario.ThreeSeats)]
-    public Task ThreeSeats_TheControllerSitsThird_AndNoOtherSeatChanges() => NodeCells.Under(Proof, Variant.ThreeSeats);
-    [Fact]
-    [ProvesFamily(F, Scenario.Copy)]
-    public async Task CopiedAttachment_UsesItsOwnHost_CR303_4f()
+    protected override async Task PlayCopy()
     {
         var failures = new List<string>();
         foreach (var game in PerCardGames.Games.Where(g => PilotReadings.Nodes(g.Tree).Any(n => n is Affected.AttachedHost)))
@@ -354,312 +44,31 @@ public sealed class AffectedAttachedCells
                 failures.Add($"{game.Card} line {game.Number}: {failure}");
         Assert.Empty(failures);
     }
-
 }
 
-[ExpectsRefusedAnswer(typeof(Majik.Core.Decisions.ChooseTargets))]
-[Trait("NotAGuard", "plays the generated games of a family; the family guards check the family")]
-public sealed class AffectedTargetCells
+public sealed class AffectedTargetCells : NodeFamilyCells<AffectedTargetProof>;
+
+public sealed class AffectedGroupCells : NodeFamilyCells<AffectedGroupProof>;
+
+public sealed class PermanentNounCells : NodeFamilyCells<PermanentNounProof>;
+
+public sealed class PumpEffectCells : NodeFamilyCells<PumpEffectProof>;
+
+public sealed class GrantEffectCells : NodeFamilyCells<GrantEffectProof>;
+
+public sealed class PumpAndGrantEffectCells : NodeFamilyCells<PumpAndGrantEffectProof>;
+
+public sealed class SignedQuantityCells : NodeFamilyCells<SignedQuantityProof>;
+
+public sealed class UntilEndOfTurnCells : NodeFamilyCells<UntilEndOfTurnProof>;
+
+/// <summary>Replacement: the duration still ends on a real untap.</summary>
+public sealed class ConditionalDurationCells : NodeFamilyCellsWithReplacement<ConditionalDurationProof>;
+
+/// <summary>Replacement: CR 614.1a, 702.15b: what a given keyword causes is an event a replacement effect changes.</summary>
+public sealed class GrantedKeywordCells : NodeFamilyCellsWithReplacement<GrantedKeywordProof>
 {
-    private const string F = "affected.target";
-    private static readonly AffectedTargetProof Proof = new();
-
-    [Fact]
-    [ProvesFamily(F, Scenario.Baseline)]
-    public Task Baseline_EveryReadingDoesWhatItSays() => NodeCells.Baseline(Proof);
-
-    [Fact]
-    [ProvesFamily(F, Scenario.ControlChange)]
-    public Task ControlChange_YouIsTheControllerOfTheAbility_NotTheOwner() => NodeCells.Under(Proof, Variant.ControlChange);
-
-    [Fact]
-    [ProvesFamily(F, Scenario.LastKnownInformation)]
-    public async Task LastKnownInformation_TheSourceAndTheTargetsLeaveBeforeItResolves()
-    {
-        await NodeCells.Under(Proof, Variant.SourceLeaves);
-        await NodeCells.Under(Proof, Variant.TargetLeaves);
-    }
-
-    [Fact]
-    [ProvesFamily(F, Scenario.ThreeSeats)]
-    public Task ThreeSeats_TheControllerSitsThird_AndNoOtherSeatChanges() => NodeCells.Under(Proof, Variant.ThreeSeats);
-
-    [Fact]
-    [ProvesFamily(F, Scenario.Copy)]
-    public Task Copy_ACopyOfThePermanentDoesItForItsController() => NodeCells.Copied(Proof);
-}
-
-[ExpectsRefusedAnswer(typeof(Majik.Core.Decisions.ChooseTargets))]
-[Trait("NotAGuard", "plays the generated games of a family; the family guards check the family")]
-public sealed class AffectedGroupCells
-{
-    private const string F = "affected.group";
-    private static readonly AffectedGroupProof Proof = new();
-
-    [Fact]
-    [ProvesFamily(F, Scenario.Baseline)]
-    public Task Baseline_EveryReadingDoesWhatItSays() => NodeCells.Baseline(Proof);
-
-    [Fact]
-    [ProvesFamily(F, Scenario.ControlChange)]
-    public Task ControlChange_YouIsTheControllerOfTheAbility_NotTheOwner() => NodeCells.Under(Proof, Variant.ControlChange);
-
-    [Fact]
-    [ProvesFamily(F, Scenario.LastKnownInformation)]
-    public async Task LastKnownInformation_TheSourceAndTheTargetsLeaveBeforeItResolves()
-    {
-        await NodeCells.Under(Proof, Variant.SourceLeaves);
-        await NodeCells.Under(Proof, Variant.TargetLeaves);
-    }
-
-    [Fact]
-    [ProvesFamily(F, Scenario.ThreeSeats)]
-    public Task ThreeSeats_TheControllerSitsThird_AndNoOtherSeatChanges() => NodeCells.Under(Proof, Variant.ThreeSeats);
-
-    [Fact]
-    [ProvesFamily(F, Scenario.Copy)]
-    public Task Copy_ACopyOfThePermanentDoesItForItsController() => NodeCells.Copied(Proof);
-}
-
-[ExpectsRefusedAnswer(typeof(Majik.Core.Decisions.ChooseTargets))]
-[Trait("NotAGuard", "plays the generated games of a family; the family guards check the family")]
-public sealed class PermanentNounCells
-{
-    private const string F = "filter.permanent-noun";
-    private static readonly PermanentNounProof Proof = new();
-
-    [Fact]
-    [ProvesFamily(F, Scenario.Baseline)]
-    public Task Baseline_EveryReadingDoesWhatItSays() => NodeCells.Baseline(Proof);
-
-    [Fact]
-    [ProvesFamily(F, Scenario.ControlChange)]
-    public Task ControlChange_YouIsTheControllerOfTheAbility_NotTheOwner() => NodeCells.Under(Proof, Variant.ControlChange);
-
-    [Fact]
-    [ProvesFamily(F, Scenario.LastKnownInformation)]
-    public async Task LastKnownInformation_TheSourceAndTheTargetsLeaveBeforeItResolves()
-    {
-        await NodeCells.Under(Proof, Variant.SourceLeaves);
-        await NodeCells.Under(Proof, Variant.TargetLeaves);
-    }
-
-    [Fact]
-    [ProvesFamily(F, Scenario.ThreeSeats)]
-    public Task ThreeSeats_TheControllerSitsThird_AndNoOtherSeatChanges() => NodeCells.Under(Proof, Variant.ThreeSeats);
-
-    [Fact]
-    [ProvesFamily(F, Scenario.Copy)]
-    public Task Copy_ACopyOfThePermanentDoesItForItsController() => NodeCells.Copied(Proof);
-}
-
-[ExpectsRefusedAnswer(typeof(Majik.Core.Decisions.ChooseTargets))]
-[Trait("NotAGuard", "plays the generated games of a family; the family guards check the family")]
-public sealed class PumpEffectCells
-{
-    private const string F = "effect.pump";
-    private static readonly PumpEffectProof Proof = new();
-
-    [Fact]
-    [ProvesFamily(F, Scenario.Baseline)]
-    public Task Baseline_EveryReadingDoesWhatItSays() => NodeCells.Baseline(Proof);
-
-    [Fact]
-    [ProvesFamily(F, Scenario.ControlChange)]
-    public Task ControlChange_YouIsTheControllerOfTheAbility_NotTheOwner() => NodeCells.Under(Proof, Variant.ControlChange);
-
-    [Fact]
-    [ProvesFamily(F, Scenario.LastKnownInformation)]
-    public async Task LastKnownInformation_TheSourceAndTheTargetsLeaveBeforeItResolves()
-    {
-        await NodeCells.Under(Proof, Variant.SourceLeaves);
-        await NodeCells.Under(Proof, Variant.TargetLeaves);
-    }
-
-    [Fact]
-    [ProvesFamily(F, Scenario.ThreeSeats)]
-    public Task ThreeSeats_TheControllerSitsThird_AndNoOtherSeatChanges() => NodeCells.Under(Proof, Variant.ThreeSeats);
-
-    [Fact]
-    [ProvesFamily(F, Scenario.Copy)]
-    public Task Copy_ACopyOfThePermanentDoesItForItsController() => NodeCells.Copied(Proof);
-}
-
-[ExpectsRefusedAnswer(typeof(Majik.Core.Decisions.ChooseTargets))]
-[Trait("NotAGuard", "plays the generated games of a family; the family guards check the family")]
-public sealed class GrantEffectCells
-{
-    private const string F = "effect.grant";
-    private static readonly GrantEffectProof Proof = new();
-
-    [Fact]
-    [ProvesFamily(F, Scenario.Baseline)]
-    public Task Baseline_EveryReadingDoesWhatItSays() => NodeCells.Baseline(Proof);
-
-    [Fact]
-    [ProvesFamily(F, Scenario.ControlChange)]
-    public Task ControlChange_YouIsTheControllerOfTheAbility_NotTheOwner() => NodeCells.Under(Proof, Variant.ControlChange);
-
-    [Fact]
-    [ProvesFamily(F, Scenario.LastKnownInformation)]
-    public async Task LastKnownInformation_TheSourceAndTheTargetsLeaveBeforeItResolves()
-    {
-        await NodeCells.Under(Proof, Variant.SourceLeaves);
-        await NodeCells.Under(Proof, Variant.TargetLeaves);
-    }
-
-    [Fact]
-    [ProvesFamily(F, Scenario.ThreeSeats)]
-    public Task ThreeSeats_TheControllerSitsThird_AndNoOtherSeatChanges() => NodeCells.Under(Proof, Variant.ThreeSeats);
-
-    [Fact]
-    [ProvesFamily(F, Scenario.Copy)]
-    public Task Copy_ACopyOfThePermanentDoesItForItsController() => NodeCells.Copied(Proof);
-}
-
-[ExpectsRefusedAnswer(typeof(Majik.Core.Decisions.ChooseTargets))]
-[Trait("NotAGuard", "plays the generated games of a family; the family guards check the family")]
-public sealed class PumpAndGrantEffectCells
-{
-    private const string F = "effect.pump-and-grant";
-    private static readonly PumpAndGrantEffectProof Proof = new();
-
-    [Fact]
-    [ProvesFamily(F, Scenario.Baseline)]
-    public Task Baseline_EveryReadingDoesWhatItSays() => NodeCells.Baseline(Proof);
-
-    [Fact]
-    [ProvesFamily(F, Scenario.ControlChange)]
-    public Task ControlChange_YouIsTheControllerOfTheAbility_NotTheOwner() => NodeCells.Under(Proof, Variant.ControlChange);
-
-    [Fact]
-    [ProvesFamily(F, Scenario.LastKnownInformation)]
-    public async Task LastKnownInformation_TheSourceAndTheTargetsLeaveBeforeItResolves()
-    {
-        await NodeCells.Under(Proof, Variant.SourceLeaves);
-        await NodeCells.Under(Proof, Variant.TargetLeaves);
-    }
-
-    [Fact]
-    [ProvesFamily(F, Scenario.ThreeSeats)]
-    public Task ThreeSeats_TheControllerSitsThird_AndNoOtherSeatChanges() => NodeCells.Under(Proof, Variant.ThreeSeats);
-
-    [Fact]
-    [ProvesFamily(F, Scenario.Copy)]
-    public Task Copy_ACopyOfThePermanentDoesItForItsController() => NodeCells.Copied(Proof);
-}
-
-[ExpectsRefusedAnswer(typeof(Majik.Core.Decisions.ChooseTargets))]
-[Trait("NotAGuard", "plays the generated games of a family; the family guards check the family")]
-public sealed class SignedQuantityCells
-{
-    private const string F = "quantity.signed";
-    private static readonly SignedQuantityProof Proof = new();
-
-    [Fact]
-    [ProvesFamily(F, Scenario.Baseline)]
-    public Task Baseline_EveryReadingDoesWhatItSays() => NodeCells.Baseline(Proof);
-
-    [Fact]
-    [ProvesFamily(F, Scenario.ControlChange)]
-    public Task ControlChange_YouIsTheControllerOfTheAbility_NotTheOwner() => NodeCells.Under(Proof, Variant.ControlChange);
-
-    [Fact]
-    [ProvesFamily(F, Scenario.LastKnownInformation)]
-    public async Task LastKnownInformation_TheSourceAndTheTargetsLeaveBeforeItResolves()
-    {
-        await NodeCells.Under(Proof, Variant.SourceLeaves);
-        await NodeCells.Under(Proof, Variant.TargetLeaves);
-    }
-
-    [Fact]
-    [ProvesFamily(F, Scenario.ThreeSeats)]
-    public Task ThreeSeats_TheControllerSitsThird_AndNoOtherSeatChanges() => NodeCells.Under(Proof, Variant.ThreeSeats);
-
-    [Fact]
-    [ProvesFamily(F, Scenario.Copy)]
-    public Task Copy_ACopyOfThePermanentDoesItForItsController() => NodeCells.Copied(Proof);
-}
-
-[ExpectsRefusedAnswer(typeof(Majik.Core.Decisions.ChooseTargets))]
-[Trait("NotAGuard", "plays the generated games of a family; the family guards check the family")]
-public sealed class UntilEndOfTurnCells
-{
-    private const string F = "duration.until-end-of-turn";
-    private static readonly UntilEndOfTurnProof Proof = new();
-
-    [Fact]
-    [ProvesFamily(F, Scenario.Baseline)]
-    public Task Baseline_EveryReadingDoesWhatItSays() => NodeCells.Baseline(Proof);
-
-    [Fact]
-    [ProvesFamily(F, Scenario.ControlChange)]
-    public Task ControlChange_YouIsTheControllerOfTheAbility_NotTheOwner() => NodeCells.Under(Proof, Variant.ControlChange);
-
-    [Fact]
-    [ProvesFamily(F, Scenario.LastKnownInformation)]
-    public async Task LastKnownInformation_TheSourceAndTheTargetsLeaveBeforeItResolves()
-    {
-        await NodeCells.Under(Proof, Variant.SourceLeaves);
-        await NodeCells.Under(Proof, Variant.TargetLeaves);
-    }
-
-    [Fact]
-    [ProvesFamily(F, Scenario.ThreeSeats)]
-    public Task ThreeSeats_TheControllerSitsThird_AndNoOtherSeatChanges() => NodeCells.Under(Proof, Variant.ThreeSeats);
-
-    [Fact]
-    [ProvesFamily(F, Scenario.Copy)]
-    public Task Copy_ACopyOfThePermanentDoesItForItsController() => NodeCells.Copied(Proof);
-}
-
-[ExpectsRefusedAnswer(typeof(Majik.Core.Decisions.ChooseTargets))]
-[Trait("NotAGuard", "plays the generated games of a family; the family guards check the family")]
-public sealed class ConditionalDurationCells
-{
-    private const string F = "duration.conditional";
-    private static readonly ConditionalDurationProof Proof = new();
-
-    [Fact]
-    [ProvesFamily(F, Scenario.Baseline)]
-    public Task Baseline_EveryReadingDoesWhatItSays() => NodeCells.Baseline(Proof);
-
-    [Fact]
-    [ProvesFamily(F, Scenario.ControlChange)]
-    public Task ControlChange_YouIsTheControllerOfTheAbility_NotTheOwner() => NodeCells.Under(Proof, Variant.ControlChange);
-
-    [Fact]
-    [ProvesFamily(F, Scenario.LastKnownInformation)]
-    public async Task LastKnownInformation_TheSourceAndTheTargetsLeaveBeforeItResolves()
-    {
-        await NodeCells.Under(Proof, Variant.SourceLeaves);
-        await NodeCells.Under(Proof, Variant.TargetLeaves);
-    }
-
-    [Fact]
-    [ProvesFamily(F, Scenario.Replacement)]
-    public Task Replacement_TheDurationStillEndsOnARealUntap() => NodeCells.Under(Proof, Variant.Replaced);
-
-    [Fact]
-    [ProvesFamily(F, Scenario.ThreeSeats)]
-    public Task ThreeSeats_TheControllerSitsThird_AndNoOtherSeatChanges() => NodeCells.Under(Proof, Variant.ThreeSeats);
-
-    [Fact]
-    [ProvesFamily(F, Scenario.Copy)]
-    public Task Copy_ACopyOfThePermanentDoesItForItsController() => NodeCells.Copied(Proof);
-}
-
-[ExpectsRefusedAnswer(typeof(Majik.Core.Decisions.ChooseTargets))]
-[Trait("NotAGuard", "plays the generated games of a family; the family guards check the family")]
-public sealed class GrantedKeywordCells
-{
-    private const string F = "keyword.granted";
-    private static readonly GrantedKeywordProof Proof = new();
-
-    /// <summary>CR 614.1a, 702.15b: what a given keyword causes is an event a replacement effect changes.</summary>
-    [Fact]
-    [ProvesFamily(F, Scenario.Replacement)]
-    public async Task Replacement_TheLifeAGivenLifelinkGains_IsReplaced()
+    protected override async Task PlayReplacement()
     {
         using var game = CombatKeywordLinesInAGameTests.NewGame();
         var bears = CombatKeywordLinesInAGameTests.Other(game, game.Alice, "Grizzly Bears");
@@ -671,32 +80,10 @@ public sealed class GrantedKeywordCells
         fought.DealtBy(bears, game.Bob).Should().Be(2);
         game.Alice.LifeTotal.Should().Be(24, "Boon Reflection doubles the 2 life the given lifelink gains");
     }
-
-    [Fact]
-    [ProvesFamily(F, Scenario.Baseline)]
-    public Task Baseline_EveryReadingDoesWhatItSays() => NodeCells.Baseline(Proof);
-
-    [Fact]
-    [ProvesFamily(F, Scenario.ControlChange)]
-    public Task ControlChange_YouIsTheControllerOfTheAbility_NotTheOwner() => NodeCells.Under(Proof, Variant.ControlChange);
-
-    [Fact]
-    [ProvesFamily(F, Scenario.LastKnownInformation)]
-    public async Task LastKnownInformation_TheSourceAndTheTargetsLeaveBeforeItResolves()
-    {
-        await NodeCells.Under(Proof, Variant.SourceLeaves);
-        await NodeCells.Under(Proof, Variant.TargetLeaves);
-    }
-
-    [Fact]
-    [ProvesFamily(F, Scenario.ThreeSeats)]
-    public Task ThreeSeats_TheControllerSitsThird_AndNoOtherSeatChanges() => NodeCells.Under(Proof, Variant.ThreeSeats);
-
-    [Fact]
-    [ProvesFamily(F, Scenario.Copy)]
-    public Task Copy_ACopyOfThePermanentDoesItForItsController() => NodeCells.Copied(Proof);
 }
 
+/// <summary>Stays as written: its one last-known-information cell plays the source leaving only (a linked object has no target to leave),
+/// and its games, unlike the others', provoke no refused answer, so it is not given the allowance <see cref="NodeFamilyCells{TProof}"/> carries.</summary>
 [Trait("NotAGuard", "plays the generated games of a family; the family guards check the family")]
 public sealed class AffectedLinkedCells
 {

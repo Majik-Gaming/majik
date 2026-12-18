@@ -50,6 +50,12 @@ public static class NodeCells
         failures.Should().BeEmpty($"{variant} must pass every one of the {frames.Count} generated frames");
     }
 
+    /// <summary>The cells of <see cref="NodeFamilyCells{TProof}"/> name their proof by type alone: these are the two moves they make, so the
+    /// class that declares them reaches the harness through this one (what makes a cell a real game, <c>DoneRecords.IsARealGameTest</c>).</summary>
+    public static Task Baseline(ITreeProof proof) => proof.PlayBaseline();
+
+    public static Task Under(ITreeProof proof, Variant variant) => proof.PlayUnder(variant);
+
     /// <summary>Play every reading through a real copy of the definition-built permanent (CR 707.2).</summary>
     public static Task Copied<TNode>(TreeProof<TNode> proof)
         where TNode : notnull, IEquatable<TNode> => Under(proof, Variant.Copy);

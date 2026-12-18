@@ -24,6 +24,27 @@ public sealed class ProvesFamilyAttribute(string family, Scenario scenario) : At
     public string? Wording { get; init; }
 }
 
+/// <summary>
+/// Marks a cell of <see cref="Majik.Core.Api.Tests.NodePilot.NodeFamilyCells{TProof}"/> that holds for whichever family a concrete subclass
+/// proves: <see cref="FamilyRegistry"/> reads the family from the subclass's proof and the partitions from its <see cref="Majik.Core.CardText.FamilyInfo"/>,
+/// so a family declares its six cells once, in the base, and not in a copy of them.
+/// </summary>
+[AttributeUsage(AttributeTargets.Method)]
+public sealed class ProvesScenarioAttribute(Scenario scenario) : Attribute
+{
+    public Scenario Scenario { get; } = scenario;
+}
+
+/// <summary>
+/// The partitions a subclass of <see cref="Majik.Core.Api.Tests.NodePilot.NodeFamilyCells{TProof}"/> proves, when it is not all of the family's
+/// (the rest have cells of their own, written as <see cref="ProvesFamilyAttribute"/> tests).
+/// </summary>
+[AttributeUsage(AttributeTargets.Class)]
+public sealed class ProvesPartitionsAttribute(params string[] partitions) : Attribute
+{
+    public IReadOnlyList<string> Partitions { get; } = partitions;
+}
+
 /// <summary>The partition names of a pair proof (4.9): the state another family's line sets, set and not set.</summary>
 public static class FamilyPairs
 {
