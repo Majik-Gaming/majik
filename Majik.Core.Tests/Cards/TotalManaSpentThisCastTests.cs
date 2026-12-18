@@ -1,12 +1,14 @@
 using System;
 using FluentAssertions;
 using Majik.Core.Cards;
+using Majik.Core.Mana;
+using Majik.Core.ValueObjects;
 using Xunit;
 
 namespace Majik.Core.Tests.Cards;
 
 /// <summary>
-/// CR 118.10 — tests for the total-amount spent-mana sentinel
+/// CR 601.2h — tests for the total-amount spent-mana sentinel
 /// (<see cref="Card.TotalManaSpentThisCast"/>) and the "≥N total mana was
 /// spent" intervening-if predicate (<see cref="Card.SpentAtLeastTotal"/>).
 ///
@@ -20,6 +22,9 @@ public class TotalManaSpentThisCastTests
 {
     private static Card MakeCard() => new Creature("Test", "{3}{R}", 4, 4);
 
+    private static ManaSpent Spent(int total) => ManaSpent.Of(
+        ManaUnit.Of(ManaCost.Parse("{" + total + "}"), default, ManaDuration.Step));
+
     [Fact]
     public void NoCast_TotalIsZero()
     {
@@ -27,35 +32,18 @@ public class TotalManaSpentThisCastTests
     }
 
     [Fact]
-    public void SetTotal_RecordsValue()
+    public void SetManaSpent_RecordsTotal()
     {
         var c = MakeCard();
-        c.SetTotalManaSpentThisCast(4);
+        c.SetManaSpent(Spent(4));
         c.TotalManaSpentThisCast.Should().Be(4);
-    }
-
-    [Fact]
-    public void SetTotal_NegativeClampsToZero()
-    {
-        var c = MakeCard();
-        c.SetTotalManaSpentThisCast(-3);
-        c.TotalManaSpentThisCast.Should().Be(0);
-    }
-
-    [Fact]
-    public void Clear_ResetsToZero()
-    {
-        var c = MakeCard();
-        c.SetTotalManaSpentThisCast(6);
-        c.ClearTotalManaSpentThisCast();
-        c.TotalManaSpentThisCast.Should().Be(0);
     }
 
     [Fact]
     public void SpentAtLeastTotal_TrueWhenReached()
     {
         var c = MakeCard();
-        c.SetTotalManaSpentThisCast(4);
+        c.SetManaSpent(Spent(4));
 
         c.SpentAtLeastTotal(4).Should().BeTrue();
         c.SpentAtLeastTotal(3).Should().BeTrue();
@@ -66,7 +54,7 @@ public class TotalManaSpentThisCastTests
     public void SpentAtLeastTotal_FalseWhenBelow()
     {
         var c = MakeCard();
-        c.SetTotalManaSpentThisCast(3);
+        c.SetManaSpent(Spent(3));
 
         c.SpentAtLeastTotal(4).Should().BeFalse();
         c.SpentAtLeastTotal(5).Should().BeFalse();
@@ -84,7 +72,7 @@ public class TotalManaSpentThisCastTests
     public void SpentAtLeastTotal_NonPositiveAmount_Throws()
     {
         var c = MakeCard();
-        c.SetTotalManaSpentThisCast(4);
+        c.SetManaSpent(Spent(4));
 
         Action act = () => c.SpentAtLeastTotal(0);
         act.Should().Throw<ArgumentOutOfRangeException>();
