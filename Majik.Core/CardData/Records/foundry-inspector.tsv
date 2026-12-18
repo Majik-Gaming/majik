@@ -1,4 +1,4 @@
 card	line	proved by	text
 Foundry Inspector	hash	74f34a3e39d69ab8	
 Foundry Inspector	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3} Artifact Creature — Construct 3/2
-Foundry Inspector	1	FactorySpellsInAGameTests.FilteredReducer_PaysTheOfferedPriceAndResolves	Artifact spells you cast cost {1} less to cast.
+Foundry Inspector	1	FactorySpellsInAGameTests.FilteredReducer_PaysTheOfferedPriceAndResolves, family:spell-cost-reduction(1;artifact)	Artifact spells you cast cost {1} less to cast.

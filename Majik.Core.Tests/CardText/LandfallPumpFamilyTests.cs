@@ -342,7 +342,7 @@ public sealed class LandfallPumpFamilyTests
         var defined = Family.Define(new LineReading("landfall-pump", parameters, "~"))!.Value;
 
         var ability = defined.Should().ContainSingle().Which.Should().BeOfType<TriggeredAbilityDef>().Subject;
-        ability.When.Should().BeOfType<TriggerDef.LandEntersUnderYourControl>();
+        ability.When.Should().Be(TriggerDef.ObjectEnters.Landfall);
         ability.Targets.Count.Should().Be(0);
         ability.Effect.Should().Be(new EffectDef.ModifyPt(new Affected.ThisObject(), new QuantityDef.Fixed(power),
             new QuantityDef.Fixed(toughness), DurationDef.UntilEndOfTurn));
@@ -357,9 +357,9 @@ public sealed class LandfallPumpFamilyTests
         card.Refusals.Should().BeEmpty();
         var source = DefinitionSource.Write(card.Card!);
         source.Should().Contain(".WithType(CardType.Artifact)").And.Contain(
-            ".WithAbility(new TriggeredAbilityDef(new TriggerDef.LandEntersUnderYourControl(), EffectDef.Pump(new Affected.ThisObject(), "
+            ".WithAbility(new TriggeredAbilityDef(TriggerDef.ObjectEnters.Landfall, EffectDef.Pump(new Affected.ThisObject(), "
             + "new QuantityDef.Fixed(1), new QuantityDef.Fixed(0))));\n");
-        source.Should().NotContain("Landfall").And.NotContain("until end of turn");
+        source.Should().NotContain("Landfall \u2014").And.NotContain("until end of turn");
     }
 
     [Fact]

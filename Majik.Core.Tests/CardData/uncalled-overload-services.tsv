@@ -286,8 +286,6 @@ Firebrand Archer	TriggerManager	Factory:owner/name/args	-	-
 Flameblade Adept	ContinuousEffectsService	Factory:owner/name/args	-	-
 Flameblade Adept	TriggerManager	Factory:owner/name/args	-	-
 Flickerwisp	TriggerManager	Factory:owner/name/args	AzoriusBlink | EsperBlink	-
-Foundry Street Denizen	ContinuousEffectsService	Factory:owner/name/args	-	-
-Foundry Street Denizen	TriggerManager	Factory:owner/name/args	-	-
 Frenzied Goblin	TriggerManager	Factory:owner/name/args	-	-
 Frilled Mystic	Stack	Factory:owner/name/args	-	-
 Frilled Mystic	TriggerManager	Factory:owner/name/args	-	-
@@ -500,8 +498,6 @@ Manabarbs	TriggerManager	Factory:owner/name/args	-	-
 Manifold Mouse	TriggerManager	Factory:owner/name/args	-	-
 Marauding Blight-Priest	TriggerManager	Factory:owner/name/args	-	-
 Mardu Woe-Reaper	TriggerManager	Factory:owner/name/args	-	-
-Marketwatch Phantom	ContinuousEffectsService	Factory:owner/name/args	-	-
-Marketwatch Phantom	TriggerManager	Factory:owner/name/args	-	-
 Marshal of the Lost	ContinuousEffectsService	Factory:owner/name/args	-	-
 Marshal of the Lost	TriggerManager	Factory:owner/name/args	-	-
 Marwyn, the Nurturer	TriggerManager	Factory:owner/name/args	-	-

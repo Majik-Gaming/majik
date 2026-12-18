@@ -75,6 +75,8 @@ public sealed class PtEffectsAsDataTests
         ObjectFilter.YouControlA(ObjectFilter.Is(CardSubtype.Forest) & ObjectFilter.Tapped),
         ObjectFilter.YouControlAtLeast(2, ObjectFilter.Is(CardSubtype.Elf)),
         ObjectFilter.YouControlAtLeast(3, ObjectFilter.Is(CardSubtype.Elf)),
+        ObjectFilter.YouControlTotalPower(3),
+        ObjectFilter.YouControlTotalPower(4), // Alice's creatures are 2 + 1: the sum of 3 holds, 4 does not
         ObjectFilter.YouHaveMaxSpeed,
         ObjectFilter.YouArePoisoned,
         ObjectFilter.YouAreTheMonarch,

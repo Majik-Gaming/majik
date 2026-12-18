@@ -1,0 +1,4 @@
+card	line	proved by	text
+Dawnhart Disciple	hash	b321e748fc3ed46c	
+Dawnhart Disciple	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Creature — Human Warlock 2/2
+Dawnhart Disciple	1	family:triggered(object-enters-yours;Whenever another Human you control enters^ ~ gets +1/+1 until end of turn.)	Whenever another Human you control enters, this creature gets +1/+1 until end of turn.

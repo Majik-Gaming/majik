@@ -12,5 +12,5 @@ public static partial class HedronScrabbler
     public static CardDefinition Definition { get; } = CardDefinition.Creature(CardName, "{2}", 1, 1)
         .WithType(CardType.Artifact)
         .WithSubtypes(CardSubtype.Construct)
-        .WithAbility(new TriggeredAbilityDef(new TriggerDef.LandEntersUnderYourControl(), EffectDef.Pump(new Affected.ThisObject(), new QuantityDef.Fixed(1), new QuantityDef.Fixed(1))));
+        .WithAbility(new TriggeredAbilityDef(TriggerDef.ObjectEnters.Landfall, EffectDef.Pump(new Affected.ThisObject(), new QuantityDef.Fixed(1), new QuantityDef.Fixed(1))));
 }

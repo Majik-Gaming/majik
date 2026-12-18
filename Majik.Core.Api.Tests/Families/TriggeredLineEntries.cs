@@ -1,0 +1,239 @@
+using System.Globalization;
+using FluentAssertions;
+using Majik.Core.Cards;
+using Majik.Core.Cards.Types;
+using Majik.Core.Definitions;
+using Majik.Core.Players;
+using Majik.Core.Tokens;
+using Majik.Core.ValueObjects;
+using Majik.Core.Zones;
+using Majik.TestSupport;
+
+namespace Majik.Core.Api.Tests.Families;
+
+/// <summary>
+/// The games of a trigger on an entry (#6546): "Whenever [~ or] [another] [noun] [you control] enters". What enters is worked out
+/// from the printed words alone: one permanent of exactly what the noun says, and for each word of it one that lacks only that
+/// word, each under either player. The ability triggers for the first of those and for none of the others, and what it does is
+/// what its effect says (CR 603.2, 603.6a).
+/// </summary>
+internal static partial class TriggeredLineGames
+{
+    /// <summary>The words of an entry trigger: whether the source's own entry counts, "another", and whose permanent.</summary>
+    internal sealed record Entry(bool OrSelf, bool Another, bool OneOrMore, string Controller, string Noun);
+
+    private static readonly string[] ColorWords = ["white", "blue", "black", "red", "green"];
+
+    private static readonly CardSubtype[] LandSubtypes =
+        [CardSubtype.Forest, CardSubtype.Plains, CardSubtype.Island, CardSubtype.Swamp, CardSubtype.Mountain, CardSubtype.Gate,
+            CardSubtype.Cave, CardSubtype.Desert, CardSubtype.Town];
+
+    /// <summary>The entry a trigger names, or null for a trigger on anything else (and on the source's own entry alone).</summary>
+    internal static Entry? EntryOf(string trigger)
+    {
+        const string Whenever = "Whenever ";
+        if (!trigger.StartsWith(Whenever, StringComparison.Ordinal)) return null;
+        var rest = trigger[Whenever.Length..];
+        var orSelf = rest.StartsWith("~ or ", StringComparison.Ordinal);
+        if (orSelf) rest = rest["~ or ".Length..];
+
+        var another = false;
+        var many = false;
+        foreach (var article in new[] { "another ", "an ", "a ", "one or more " })
+        {
+            if (!rest.StartsWith(article, StringComparison.Ordinal)) continue;
+            another = article == "another ";
+            many = article == "one or more ";
+            rest = rest[article.Length..];
+            break;
+        }
+        if (rest == trigger[Whenever.Length..] || orSelf && !another) return null;
+
+        var controller = "any";
+        foreach (var (suffix, who) in new[] { (" enters under your control", "you"), (" enter under your control", "you"),
+                     (" enters under an opponent's control", "opponent"), (" enter under an opponent's control", "opponent") })
+        {
+            if (!rest.EndsWith(suffix, StringComparison.Ordinal)) continue;
+            controller = who;
+            rest = rest[..^suffix.Length] + " enters";
+            break;
+        }
+        if (!rest.EndsWith(" enters", StringComparison.Ordinal) && !rest.EndsWith(" enter", StringComparison.Ordinal)) return null;
+        rest = rest[..rest.LastIndexOf(" enter", StringComparison.Ordinal)];
+        foreach (var (words, who) in new[] { (" you control", "you"), (" an opponent controls", "opponent") })
+        {
+            if (!rest.Contains(words, StringComparison.Ordinal)) continue;
+            controller = who;
+            rest = rest.Replace(words, "", StringComparison.Ordinal);
+        }
+        return new Entry(orSelf, another, many, controller, rest);
+    }
+
+    /// <summary>What a noun says of a permanent: its types, subtype, color, supertype, whether it is a token, a keyword and a power.</summary>
+    private sealed record Spec(bool Creature, bool Artifact, bool Enchantment, bool Land, CardSubtype? Subtype, ManaColor? Color,
+        bool Legendary, bool NonToken, string? Keyword, int? PowerAtLeast, int? PowerAtMost);
+
+    private static Spec ReadNoun(string noun)
+    {
+        var words = noun.Split(' ');
+        bool creature = false, artifact = false, enchantment = false, land = false, legendary = false, nonToken = false, permanent = false;
+        CardSubtype? subtype = null;
+        ManaColor? color = null;
+        string? keyword = null;
+        int? least = null, most = null;
+        for (var i = 0; i < words.Length; i++)
+        {
+            var word = words[i];
+            switch (word)
+            {
+                case "creature": creature = true; break;
+                case "artifact": artifact = true; break;
+                case "enchantment": enchantment = true; break;
+                case "land": land = true; break;
+                case "permanent": permanent = true; break;
+                case "legendary": legendary = true; break;
+                case "nontoken": nonToken = true; break;
+                case "with" when words[i + 1] == "power":
+                    var n = int.Parse(words[i + 2], CultureInfo.InvariantCulture);
+                    if (words[i + 4] == "greater") least = n; else most = n;
+                    i += 4;
+                    break;
+                case "with": keyword = char.ToUpperInvariant(words[i + 1][0]) + words[i + 1][1..]; i++; break;
+                default:
+                    if (ColorWords.Contains(word)) color = Enum.Parse<ManaColor>(word, ignoreCase: true);
+                    else if (Enum.TryParse<CardSubtype>(word, ignoreCase: false, out var named)) subtype = named;
+                    else throw new NotSupportedException($"The games do not know the word '{word}' of '{noun}'.");
+                    break;
+            }
+        }
+
+        // A creature subtype or a creature noun is a creature; a land type is a land; "artifact creature" is both.
+        if (subtype is { } s && !creature && !artifact && !enchantment && !land)
+            if (LandSubtypes.Contains(s)) land = true; else creature = true;
+        if (permanent || !creature && !artifact && !enchantment && !land) creature = true;
+        return new Spec(creature, artifact, enchantment, land, subtype, color, legendary, nonToken, keyword, least, most);
+    }
+
+    private static string Symbol(ManaColor color) => color switch
+    {
+        ManaColor.White => "W", ManaColor.Blue => "U", ManaColor.Black => "B", ManaColor.Red => "R", _ => "G",
+    };
+
+    /// <summary>The permanent <paramref name="spec"/> says, as a definition: the power is the one a bound asks for.</summary>
+    private static CardDefinition Definition(Spec spec, string label)
+    {
+        var name = $"Fixture Entrant ({label})";
+        var cost = spec.Color is { } color ? "{" + Symbol(color) + "}" : spec.Land ? "" : "{2}";
+        var power = spec.PowerAtLeast ?? spec.PowerAtMost ?? 2;
+        CardDefinitionBuilder builder;
+        if (spec.Creature)
+        {
+            builder = CardDefinition.Creature(name, cost, power, 3);
+            if (spec.Artifact) builder = builder.WithType(CardType.Artifact);
+            if (spec.Enchantment) builder = builder.WithType(CardType.Enchantment);
+        }
+        else if (spec.Land) builder = CardDefinition.Land(name);
+        else if (spec.Artifact) builder = CardDefinition.Artifact(name, cost);
+        else builder = CardDefinition.Enchantment(name, cost);
+        if (spec.Subtype is { } subtype) builder = builder.WithSubtypes(subtype);
+        if (spec.Legendary) builder = builder.WithSupertype(CardSupertype.Legendary);
+        if (spec.Keyword is { } keyword) builder = builder.WithKeyword(keyword);
+        return builder.Build();
+    }
+
+    private sealed record Candidate(string Label, bool Yours, bool Fires, Func<TestGame, Player, Permanent> Enter);
+
+    /// <summary>One permanent of exactly what the noun says and, for each of its words, one that lacks only that word; each under
+    /// you and under your foe. Only those under the controller the words name, and the exact one, trigger.</summary>
+    private static IEnumerable<Candidate> Candidates(Entry entry)
+    {
+        var spec = ReadNoun(entry.Noun);
+        var misses = new List<(string Label, Func<Func<TestGame, Player, Permanent>> Make)>();
+
+        // Each has its own name, so no two legendary ones meet the legend rule (CR 704.5j).
+        Func<TestGame, Player, Permanent> Card(Spec s) => (game, player) =>
+            (Permanent)game.Enter(player, (Card)DefinitionBuild.Build(Definition(s, $"{s}"), player));
+
+        Func<TestGame, Player, Permanent> Token(Spec s) => (game, player) =>
+        {
+            var original = (Permanent)game.Place(player, (Card)DefinitionBuild.Build(Definition(s, "a token's original"), player));
+            return TokenFactory.CreateCopies(original, player, 1, game.Services.Zones)[0];
+        };
+
+        // A different type: "creature" is missed by a land, every other type by a creature.
+        if (spec.Subtype is null || !spec.Creature)
+            misses.Add(("another type", () => Card(spec.Creature && !spec.Land
+                ? new Spec(false, false, false, true, null, null, false, false, null, null, null)
+                : new Spec(true, false, false, false, null, spec.Color, false, false, null, null, null))));
+        if (spec.Creature && spec.Artifact) misses.Add(("not an artifact", () => Card(spec with { Artifact = false })));
+        if (spec.Subtype is not null) misses.Add(("no subtype", () => Card(spec with { Subtype = null })));
+        if (spec.Color is { } color)
+            misses.Add(("another color", () => Card(spec with { Color = color == ManaColor.Blue ? ManaColor.Red : ManaColor.Blue })));
+        if (spec.Legendary) misses.Add(("not legendary", () => Card(spec with { Legendary = false })));
+        if (spec.Keyword is not null) misses.Add(("no keyword", () => Card(spec with { Keyword = null })));
+        if (spec.PowerAtLeast is { } least and > 0) misses.Add(("power one lower", () => Card(spec with { PowerAtLeast = least - 1 })));
+        if (spec.PowerAtMost is { } most) misses.Add(("power one higher", () => Card(spec with { PowerAtMost = most + 1 })));
+        if (spec.NonToken) misses.Add(("a token", () => Token(spec)));
+
+        foreach (var yours in new[] { true, false })
+        {
+            var fires = entry.Controller switch { "you" => yours, "opponent" => !yours, _ => true };
+            yield return new Candidate("the permanent the words say", yours, fires, Card(spec));
+            foreach (var (label, make) in misses) yield return new Candidate(label, yours, false, make());
+        }
+    }
+
+    /// <summary>
+    /// A trigger on an entry: first the source's own entry when the words count it, then each permanent of
+    /// <see cref="Candidates"/> enters and the ability is looked at around its resolution; a permanent the words do not name
+    /// leaves nothing waiting (CR 603.6a). With <paramref name="sourceLeaves"/>, the source leaves once the first one has triggered
+    /// it (CR 400.7, 608.2h).
+    /// </summary>
+    private static async Task PlayEntry(TestGame game, Player you, Player foe, TriggeredWords words, Entry entry,
+        Func<Permanent>? enter, Permanent? source, Board board, bool sourceLeaves)
+    {
+        if (enter is not null)
+        {
+            var chosen = Chosen(words, board, null, you);
+            if (chosen is not null) game.Script(you).QueueTargets(chosen);
+            source = enter();
+            Attach(source, words, board);
+            if (sourceLeaves) Leave(game, source);
+            var before = Look(game, words, source, you, chosen, [], board, entrant: source);
+            await game.ResolveAsync();
+            Compare(game, words, before, Capture(game, words));
+            if (sourceLeaves) return;
+        }
+        else
+        {
+            Attach(source!, words, board);
+        }
+
+        var bearer = source!;
+        foreach (var candidate in Candidates(entry))
+        {
+            var player = candidate.Yours ? you : foe;
+            var label = $"{words.Trigger}: {candidate.Label} under {player.Name}";
+            Permanent[]? targets = null;
+            if (candidate.Fires)
+            {
+                targets = Chosen(words, board, bearer, you);
+                if (targets is not null) game.Script(you).QueueTargets(targets);
+            }
+
+            var entrant = candidate.Enter(game, player);
+            if (!candidate.Fires)
+            {
+                game.Services.Triggers.PendingCount.Should().Be(0, label);
+                continue;
+            }
+
+            game.Services.Triggers.PendingCount.Should().BeGreaterThan(0, label);
+            if (sourceLeaves) Leave(game, bearer);
+            var moment = Look(game, words, bearer, you, targets, [], board, entrant);
+            await game.ResolveAsync();
+            Compare(game, words, moment, Capture(game, words));
+            if (sourceLeaves) return;
+        }
+    }
+}

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Thought Vessel	hash	144f5e5dd604e2aa	
+Thought Vessel	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2} Artifact
+Thought Vessel	1	family:no-maximum-hand-size(you)	You have no maximum hand size.
+Thought Vessel	2	family:tap-for-mana(C)	{T}: Add {C}.

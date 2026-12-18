@@ -1,0 +1,4 @@
+card	line	proved by	text
+Yotian Dissident	hash	f1882b81bb96c6d3	
+Yotian Dissident	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G}{W} Creature — Human Artificer 1/1
+Yotian Dissident	1	family:triggered(object-enters-yours;Whenever an artifact you control enters^ put a +1/+1 counter on target creature you control.)	Whenever an artifact you control enters, put a +1/+1 counter on target creature you control.

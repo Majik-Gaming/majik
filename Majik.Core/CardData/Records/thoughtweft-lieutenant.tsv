@@ -1,0 +1,4 @@
+card	line	proved by	text
+Thoughtweft Lieutenant	hash	3db23d11925643f1	
+Thoughtweft Lieutenant	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G}{W} Creature — Kithkin Soldier 2/2
+Thoughtweft Lieutenant	1	family:triggered(object-enters-or-self;Whenever ~ or another Kithkin you control enters^ target creature you control gets +1/+1 and gains trample until end of turn.)	Whenever this creature or another Kithkin you control enters, target creature you control gets +1/+1 and gains trample until end of turn.

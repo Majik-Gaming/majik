@@ -324,24 +324,25 @@ public static partial class SagaBinder
     /// Mirrors <see cref="LightUpTheStageFactory.BuildResolveEffect"/>.</summary>
     private static void RokuImpulseExile(Player controller, int n, IEventBus? eventBus)
     {
-        var stamped = ExileTopAndGrantRuntimeCast(controller, n);
-        if (stamped.Count == 0) return;
+        var grants = ExileTopAndGrantPlay(controller, n);
+        if (grants.Count == 0) return;
         // CR 514.2 — "until the end of your next turn", on the live game's
         // bus when none was captured (#3613).
         Majik.Core.Keywords.ExilePlayPermission.ScheduleRevocation(
             controller, Majik.Core.Keywords.ExilePlayExpiry.EndOfYourNextTurn, eventBus, () =>
             {
-                foreach (var s in stamped) s.ClearRuntimeExileCast();
+                foreach (var revoke in grants) revoke();
             });
     }
 
     /// <summary>CR 701.20 / 118.9 — exile the top <paramref name="n"/> cards
-    /// of <paramref name="controller"/>'s library and stamp each with a
-    /// runtime exile-cast grant (printed mana cost). Returns the stamped
-    /// cards so the caller can schedule the grant cleanup.</summary>
-    private static List<Card> ExileTopAndGrantRuntimeCast(Player controller, int n)
+    /// of <paramref name="controller"/>'s library and let the controller play
+    /// each ("you may play those cards": a spell is cast for its printed mana
+    /// cost, a land is played; CR 305.1, 601.1). Returns the revocation of each
+    /// grant so the caller can schedule the cleanup.</summary>
+    private static List<Action> ExileTopAndGrantPlay(Player controller, int n)
     {
-        var stamped = new List<Card>(n);
+        var stamped = new List<Action>(n);
         for (var i = 0; i < n; i++)
         {
             var top = controller.Zones.Library.GetCards().FirstOrDefault();
@@ -353,8 +354,8 @@ public static partial class SagaBinder
 
             if (top is Card concrete)
             {
-                concrete.GrantRuntimeExileCast(controller, PermittedCastPrice.ItsManaCost);
-                stamped.Add(concrete);
+                stamped.Add(Majik.Core.Keywords.ExilePlayPermission.Grant(
+                    concrete, controller, PermittedCastPrice.ItsManaCost));
             }
         }
         return stamped;

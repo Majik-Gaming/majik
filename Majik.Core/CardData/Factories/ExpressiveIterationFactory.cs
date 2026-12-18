@@ -46,22 +46,10 @@ namespace Majik.Core.CardData.Factories;
 ///   stamped when a card actually reaches exile.
 /// - Empty library: no-op; the oracle text has no "draw" clause so the
 ///   draw-from-empty SBA (CR 704.5b) is never flagged.
-/// - <b>"You may play the exiled card this turn"</b> duration: per the
-///   oracle text, the grant is "this turn" (not "until end of your next
-///   turn" as in Light Up the Stage). v1 ships the grant without a cleanup
-///   subscription — the grant persists until cleared by callers or a
-///   separate EOT mechanism. Full EOT wiring requires an IEventBus path;
-///   that is deferred to v2 (same gap note as LightUpTheStageFactory's
-///   "without a bus the grant persists" posture).
-///
-/// ## Deferred (v1 gaps)
-/// - <b>"May play" includes lands</b>: the grant authorises casting only.
-///   Playing the exiled card as a land would require a parallel land-play
-///   grant. No Prowess/Modern shell exercised in deck validation requires
-///   this corner-case.
-/// - <b>EOT cleanup subscription</b>: no IEventBus path in v1. The grant
-///   is cleared either by the card being cast (zone change removes the
-///   card from exile) or manually by callers in tests.
+/// - <b>"You may play the exiled card this turn"</b>: the exiled card is cast
+///   for its mana cost or, a land, played (<see cref="ExilePlayPermission.GrantUntil"/>,
+///   CR 305.1, 601.1), until this turn's cleanup
+///   (<see cref="ExilePlayExpiry.EndOfTurn"/>, CR 514.2).
 /// </summary>
 [CardName("Expressive Iteration")]
 public static class ExpressiveIterationFactory
@@ -170,9 +158,12 @@ public static class ExpressiveIterationFactory
 
         if (exiledCard is Card concrete)
         {
-            // CR 118.9 — grant matches ExileCastAlternativeCost.
-            // Cost = printed mana cost (no alternate-cost rider for EI).
-            concrete.GrantRuntimeExileCast(caster, PermittedCastPrice.ItsManaCost);
+            // CR 118.9, 305.1, 601.1 — "you may play the exiled card this turn": a
+            // spell is cast for its printed mana cost (no alternate-cost rider), a
+            // land is played; CR 514.2 — it ends at this turn's cleanup.
+            ExilePlayPermission.GrantUntil(
+                concrete, caster, PermittedCastPrice.ItsManaCost,
+                ExilePlayExpiry.EndOfTurn, ResolvingGame.EventBus(ctx, null));
         }
     }
 }

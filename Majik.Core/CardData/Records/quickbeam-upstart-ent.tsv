@@ -1,0 +1,4 @@
+card	line	proved by	text
+Quickbeam, Upstart Ent	hash	72ee78d301d33afc	
+Quickbeam, Upstart Ent	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{G}{G} Legendary Creature — Treefolk 5/6
+Quickbeam, Upstart Ent	1	family:triggered(object-enters-or-self;Whenever ~ or another Treefolk you control enters^ up to two target creatures each get +2/+2 and gain trample until end of turn.)	Whenever Quickbeam or another Treefolk you control enters, up to two target creatures each get +2/+2 and gain trample until end of turn.

@@ -9,6 +9,7 @@ using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Definitions;
+using Majik.Core.Players;
 using Majik.Core.Simulation;
 using Majik.Core.Zones;
 using Majik.TestSupport;
@@ -43,11 +44,8 @@ public sealed class TriggeredLineProof : WholeLineProof<TriggeredLineFamily>
     {
         var frame = TriggeredLineFamily.Frame(node)
             ?? throw new NotSupportedException($"{FamilyId} does not read {node.Parameters}.");
-        // The card the line is defined on has this one ability from it and no other: a second, unprinted ability written
-        // beside the right one would survive every game below, which play the frame alone.
-        if (!omitLine)
-            Family.Define(node)!.Value.Should().Equal([(Majik.Core.Layers.AbilityDef)frame],
-                $"the definition of '{node.Parameters}' is the printed ability alone");
+        // What the generator writes for the line is that ability and nothing beside it.
+        if (Family.Define(node) is { } defined) defined.Should().Equal([frame], $"{node.Parameters} is one ability");
         return Play(scene.Game, (TriggeredWords)scene.Facts[Expected]!, omitLine ? null : frame);
     }
 
@@ -62,7 +60,7 @@ public sealed class TriggeredLineProof : WholeLineProof<TriggeredLineFamily>
             : CardDefinition.Creature("Fixture Source", "", 3, 8);
         if (ability is not null) definition.WithAbility(ability);
         var card = (Card)DefinitionBuild.Build(definition.Build(), you);
-        if (words.Trigger.Contains("~ enters", StringComparison.Ordinal))
+        if (words.EntersItself)
         {
             await TriggeredLineGames.Play(game, you, game.Bob, words, () => (Permanent)game.Enter(you, card), null, sourceLeaves);
             return;
@@ -124,6 +122,9 @@ public sealed class TriggeredLineProofTests(ITestOutputHelper output)
     private const string Attacks = TriggeredLineFamily.Attacks;
     private const string EntersOrAttacks = TriggeredLineFamily.EntersOrAttacks;
     private const string LandEnters = TriggeredLineFamily.LandEnters;
+    private const string ObjectEntersYours = TriggeredLineFamily.ObjectEntersYours;
+    private const string ObjectEntersAny = TriggeredLineFamily.ObjectEntersAny;
+    private const string ObjectEntersOrSelf = TriggeredLineFamily.ObjectEntersOrSelf;
     private const string Step = TriggeredLineFamily.Step;
     private const string CombatDamage = TriggeredLineFamily.CombatDamage;
     private const string Expend = TriggeredLineFamily.Expend;
@@ -154,6 +155,9 @@ public sealed class TriggeredLineProofTests(ITestOutputHelper output)
     [ProvesFamily(F, Scenario.Baseline, Partition = Attacks)]
     [ProvesFamily(F, Scenario.Baseline, Partition = EntersOrAttacks)]
     [ProvesFamily(F, Scenario.Baseline, Partition = LandEnters)]
+    [ProvesFamily(F, Scenario.Baseline, Partition = ObjectEntersYours)]
+    [ProvesFamily(F, Scenario.Baseline, Partition = ObjectEntersAny)]
+    [ProvesFamily(F, Scenario.Baseline, Partition = ObjectEntersOrSelf)]
     [ProvesFamily(F, Scenario.Baseline, Partition = Step)]
     [ProvesFamily(F, Scenario.Baseline, Partition = CombatDamage)]
     [ProvesFamily(F, Scenario.Baseline, Partition = Expend)]
@@ -182,7 +186,7 @@ public sealed class TriggeredLineProofTests(ITestOutputHelper output)
             var words = TriggeredWords.Of(TriggeredLineProof.Line(line.Reading));
             using var game = Table.New(variant, ScenarioKit.Library);
             var table = Table.Of(game);
-            if (!words.Trigger.Contains("~ enters", StringComparison.Ordinal))
+            if (!words.EntersItself)
             {
                 await TriggeredLineGames.Play(game, table.You, table.Foe, words, null, table.Put(name));
                 continue;
@@ -217,6 +221,9 @@ public sealed class TriggeredLineProofTests(ITestOutputHelper output)
     [InlineData(Attacks)]
     [InlineData(EntersOrAttacks)]
     [InlineData(LandEnters)]
+    [InlineData(ObjectEntersYours)]
+    [InlineData(ObjectEntersAny)]
+    [InlineData(ObjectEntersOrSelf)]
     [InlineData(Step)]
     [InlineData(CombatDamage)]
     [InlineData(Expend)]
@@ -225,6 +232,9 @@ public sealed class TriggeredLineProofTests(ITestOutputHelper output)
     [ProvesFamily(F, Scenario.ControlChange, Partition = Attacks)]
     [ProvesFamily(F, Scenario.ControlChange, Partition = EntersOrAttacks)]
     [ProvesFamily(F, Scenario.ControlChange, Partition = LandEnters)]
+    [ProvesFamily(F, Scenario.ControlChange, Partition = ObjectEntersYours)]
+    [ProvesFamily(F, Scenario.ControlChange, Partition = ObjectEntersAny)]
+    [ProvesFamily(F, Scenario.ControlChange, Partition = ObjectEntersOrSelf)]
     [ProvesFamily(F, Scenario.ControlChange, Partition = Step)]
     [ProvesFamily(F, Scenario.ControlChange, Partition = CombatDamage)]
     [ProvesFamily(F, Scenario.ControlChange, Partition = Expend)]
@@ -237,6 +247,9 @@ public sealed class TriggeredLineProofTests(ITestOutputHelper output)
     [InlineData(Attacks)]
     [InlineData(EntersOrAttacks)]
     [InlineData(LandEnters)]
+    [InlineData(ObjectEntersYours)]
+    [InlineData(ObjectEntersAny)]
+    [InlineData(ObjectEntersOrSelf)]
     [InlineData(Step)]
     [InlineData(CombatDamage)]
     [InlineData(Expend)]
@@ -245,6 +258,9 @@ public sealed class TriggeredLineProofTests(ITestOutputHelper output)
     [ProvesFamily(F, Scenario.ThreeSeats, Partition = Attacks)]
     [ProvesFamily(F, Scenario.ThreeSeats, Partition = EntersOrAttacks)]
     [ProvesFamily(F, Scenario.ThreeSeats, Partition = LandEnters)]
+    [ProvesFamily(F, Scenario.ThreeSeats, Partition = ObjectEntersYours)]
+    [ProvesFamily(F, Scenario.ThreeSeats, Partition = ObjectEntersAny)]
+    [ProvesFamily(F, Scenario.ThreeSeats, Partition = ObjectEntersOrSelf)]
     [ProvesFamily(F, Scenario.ThreeSeats, Partition = Step)]
     [ProvesFamily(F, Scenario.ThreeSeats, Partition = CombatDamage)]
     [ProvesFamily(F, Scenario.ThreeSeats, Partition = Expend)]
@@ -257,6 +273,9 @@ public sealed class TriggeredLineProofTests(ITestOutputHelper output)
     [InlineData(Attacks)]
     [InlineData(EntersOrAttacks)]
     [InlineData(LandEnters)]
+    [InlineData(ObjectEntersYours)]
+    [InlineData(ObjectEntersAny)]
+    [InlineData(ObjectEntersOrSelf)]
     [InlineData(Step)]
     [InlineData(CombatDamage)]
     [InlineData(Expend)]
@@ -265,6 +284,9 @@ public sealed class TriggeredLineProofTests(ITestOutputHelper output)
     [ProvesFamily(F, Scenario.Copy, Partition = Attacks)]
     [ProvesFamily(F, Scenario.Copy, Partition = EntersOrAttacks)]
     [ProvesFamily(F, Scenario.Copy, Partition = LandEnters)]
+    [ProvesFamily(F, Scenario.Copy, Partition = ObjectEntersYours)]
+    [ProvesFamily(F, Scenario.Copy, Partition = ObjectEntersAny)]
+    [ProvesFamily(F, Scenario.Copy, Partition = ObjectEntersOrSelf)]
     [ProvesFamily(F, Scenario.Copy, Partition = Step)]
     [ProvesFamily(F, Scenario.Copy, Partition = CombatDamage)]
     [ProvesFamily(F, Scenario.Copy, Partition = Expend)]
@@ -288,6 +310,11 @@ public sealed class TriggeredLineProofTests(ITestOutputHelper output)
             var printed = PrintedLines.Of(EmbeddedCardRepository.Shared.GetByName(claim.Card)!)
                 .Count(l => l.Number > 0 && PrintedTrigger.IsMatch(l.RecordText));
             if (installed.Length > printed) wrong.Add($"{claim.Card}: {installed.Length} triggered abilities for {printed} lines");
+            // A keyword the card does not print is as wrong as a trigger it does not print.
+            var text = EmbeddedCardRepository.Shared.GetByName(claim.Card)!.OracleText ?? "";
+            foreach (var keyword in card.Abilities.OfType<KeywordAbility>().Select(k => k.Keyword).Distinct()
+                         .Where(k => !text.Contains(PrintedAs(k), StringComparison.OrdinalIgnoreCase)))
+                wrong.Add($"{claim.Card}: has {keyword}, which it does not print");
             // Only unfinished hand-built cards can still have a legacy trigger (#6318).
             // Proving the last line puts the factory under the same check as a definition.
             if (Proof().PartitionOf(claim.Reading) != CombatDamage
@@ -306,6 +333,14 @@ public sealed class TriggeredLineProofTests(ITestOutputHelper output)
 
     private const string HandSpelled = "Fang of the Pack";
 
+    // The words of the two markers that are no keyword of the rules.
+    private static string PrintedAs(string keyword) => keyword switch
+    {
+        "Unblockable" => "can't be blocked",
+        "AttacksEachCombat" => "attacks each combat",
+        _ => keyword,
+    };
+
     private static readonly Regex PrintedTrigger = new(@"^(?:[^—]+ — )?(?:When|Whenever|At) ");
 
     // ── The source gone before the ability resolves ─────────────────────
@@ -318,6 +353,9 @@ public sealed class TriggeredLineProofTests(ITestOutputHelper output)
     [InlineData(Attacks)]
     [InlineData(EntersOrAttacks)]
     [InlineData(LandEnters)]
+    [InlineData(ObjectEntersYours)]
+    [InlineData(ObjectEntersAny)]
+    [InlineData(ObjectEntersOrSelf)]
     [InlineData(Step)]
     [InlineData(CombatDamage)]
     [InlineData(Expend)]
@@ -326,6 +364,9 @@ public sealed class TriggeredLineProofTests(ITestOutputHelper output)
     [ProvesFamily(F, Scenario.LastKnownInformation, Partition = Attacks)]
     [ProvesFamily(F, Scenario.LastKnownInformation, Partition = EntersOrAttacks)]
     [ProvesFamily(F, Scenario.LastKnownInformation, Partition = LandEnters)]
+    [ProvesFamily(F, Scenario.LastKnownInformation, Partition = ObjectEntersYours)]
+    [ProvesFamily(F, Scenario.LastKnownInformation, Partition = ObjectEntersAny)]
+    [ProvesFamily(F, Scenario.LastKnownInformation, Partition = ObjectEntersOrSelf)]
     [ProvesFamily(F, Scenario.LastKnownInformation, Partition = Step)]
     [ProvesFamily(F, Scenario.LastKnownInformation, Partition = CombatDamage)]
     [ProvesFamily(F, Scenario.LastKnownInformation, Partition = Expend)]
@@ -372,10 +413,44 @@ public sealed class TriggeredLineProofTests(ITestOutputHelper output)
         await ScenarioKit.PutReplacement(game, table.You, "Doubling Season");
         words.Counters.Should().BePositive($"{name} places counters");
         var doubled = words with { Doubler = table.You };
-        if (words.Trigger.Contains("~ enters", StringComparison.Ordinal))
+        if (words.EntersItself)
             await TriggeredLineGames.Play(game, table.You, table.Foe, doubled, () => Entry(game, table, name), null);
         else
             await TriggeredLineGames.Play(game, table.You, table.Foe, doubled, null, table.Put(name));
+    }
+
+    // CR 614.1c, 614.12, 603.6a: a permanent made to enter tapped is the same entry, so every reading triggers for the same
+    // permanents and no others; and what the ability places is doubled (CR 614.1a, 122.6). Every reading of each partition.
+    [Theory]
+    [InlineData(ObjectEntersYours)]
+    [InlineData(ObjectEntersAny)]
+    [InlineData(ObjectEntersOrSelf)]
+    [ProvesFamily(F, Scenario.Replacement, Partition = ObjectEntersYours)]
+    [ProvesFamily(F, Scenario.Replacement, Partition = ObjectEntersAny)]
+    [ProvesFamily(F, Scenario.Replacement, Partition = ObjectEntersOrSelf)]
+    public async Task Replacement_AnEntryMadeTappedStillTriggers_AndWhatItPlacesIsDoubled(string partition)
+    {
+        var proof = Proof();
+        var readings = proof.PoolReadings.Where(r => proof.PartitionOf(r) == partition).ToArray();
+        readings.Should().NotBeEmpty();
+        foreach (var reading in readings)
+        {
+            using var game = Table.New(deck: ScenarioKit.Library);
+            await ScenarioKit.PutReplacement(game, game.Bob, "Thalia, Heretic Cathar");
+            EntersTapped(game, game.Alice);
+            await ScenarioKit.PutReplacement(game, game.Alice, "Doubling Season");
+            var words = TriggeredWords.Of(TriggeredLineProof.Line(reading));
+            await TriggeredLineProof.Play(game, words with { Doubler = game.Alice }, TriggeredLineFamily.Frame(reading));
+        }
+    }
+
+    // The replacement is in force: a creature of the affected player enters tapped.
+    private static void EntersTapped(TestGame game, Player player)
+    {
+        var bear = (Permanent)game.Enter(player, "Grizzly Bears");
+        bear.IsTapped.Should().BeTrue("creatures your opponents control enter tapped");
+        game.Leave(bear, ZoneType.Exile);
+        game.Services.Triggers.PendingCount.Should().Be(0);
     }
 
     // CR 614.6, 700.4, 603.2: exiled instead of dying, or with its counters' placement replaced by nothing, there is no
@@ -405,7 +480,8 @@ public sealed class TriggeredLineProofTests(ITestOutputHelper output)
         foreach (var reading in proof.PoolReadings.Where(r => proof.PartitionOf(r) == Enters))
         {
             using var game = Table.New(deck: ScenarioKit.Library);
-            await ScenarioKit.PutReplacement(game, game.Bob, "Imposing Sovereign");
+            await ScenarioKit.PutReplacement(game, game.Bob, "Thalia, Heretic Cathar");
+            EntersTapped(game, game.Alice);
             var words = TriggeredWords.Of(TriggeredLineProof.Line(reading));
             await TriggeredLineProof.Play(game, words, TriggeredLineFamily.Frame(reading));
         }
