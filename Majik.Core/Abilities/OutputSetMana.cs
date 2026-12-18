@@ -9,8 +9,9 @@ namespace Majik.Core.Abilities;
 /// <summary>
 /// The one construction of a "{T}: Add one mana of …" line whose set is read from the game
 /// (<see cref="ManaOutputSet"/>): one mana ability for each type the set may hold, in WUBRG
-/// then C order, usable only while the set holds that type (CR 605.1a, 106.5, 106.7). The
-/// set is read for whoever controls the permanent now.
+/// then C order, usable only while the set holds that type (CR 605.1a, 106.5, 106.7), and one
+/// that adds no mana, usable only while the set is empty (CR 605.2). The set is read for
+/// whoever controls the permanent now.
 /// </summary>
 internal static class OutputSetMana
 {
@@ -25,7 +26,22 @@ internal static class OutputSetMana
     /// <summary>The same abilities, for a caller that hands them out itself.</summary>
     internal static IEnumerable<ManaAbility> Abilities(Permanent permanent, Player owner, ManaOutputSet set) =>
         (set is ManaOutputSet.CouldProduce { ColorsOnly: false } ? "WUBRGC" : "WUBRG")
-            .Select(letter => Build(permanent, owner, set, letter));
+            .Select(letter => Build(permanent, owner, set, letter))
+            .Append(Nothing(permanent, owner, set));
+
+    // CR 106.5 — a line that would make mana of no type makes none. Its condition is when the
+    // ability is the one to use, not which mana it makes, so it is no ConditionIsOutput.
+    private static ManaAbility Nothing(Permanent permanent, Player owner, ManaOutputSet set) =>
+        new(permanent, owner, ManaCost.Zero, set switch
+        {
+            ManaOutputSet.CommanderIdentity => NoIdentity(permanent, owner),
+            ManaOutputSet.CouldProduce could => ManaRead.CouldProduceNothing(permanent, owner, could),
+            _ => throw new ArgumentOutOfRangeException(nameof(set), set, "Unknown mana output set."),
+        })
+        {
+            ForEmptySet = true,
+            RebuildFor = (copy, you) => Nothing(copy, you, set),
+        };
 
     private static ManaAbility Build(Permanent permanent, Player owner, ManaOutputSet set, char letter)
     {
@@ -46,4 +62,7 @@ internal static class OutputSetMana
     // CR 903.4 — the color identity of the controller's commanders, fixed for the game.
     private static Func<bool> InIdentity(Permanent permanent, Player owner, ColorSet color) =>
         ManaRead.FixedChoice(() => (CommanderIdentityMana.IdentityOf(permanent.Controller ?? owner) & color) != 0);
+
+    private static Func<bool> NoIdentity(Permanent permanent, Player owner) =>
+        ManaRead.FixedChoice(() => CommanderIdentityMana.IdentityOf(permanent.Controller ?? owner) == default);
 }

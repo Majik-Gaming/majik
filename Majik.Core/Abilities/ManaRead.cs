@@ -65,6 +65,17 @@ internal static class ManaRead
                 && ManaCouldProduce.Has(Reader(), scope, type, state?.Unavailable)).Live;
     }
 
+    /// <summary>CR 106.5 — whether the lands of <paramref name="set"/> could produce nothing
+    /// for whoever controls <paramref name="source"/> now: no color, or no type.</summary>
+    internal static Func<bool> CouldProduceNothing(Permanent source, Player owner, ManaOutputSet.CouldProduce set)
+    {
+        var any = set.ColorsOnly ? ManaTypes.Colors : ManaTypes.Colors | ManaTypes.Colorless;
+        Player Reader() => source.Controller ?? owner;
+        return new ManaRead<bool>(ManaReadFrom.CouldProduce,
+            state => source.Zone == Zones.ZoneType.Battlefield
+                && !ManaCouldProduce.Has(Reader(), set.Lands, any, state?.Unavailable)).Live;
+    }
+
     internal static Func<bool> ControlsSubtype(Permanent source, params CardSubtype[] types) =>
         Battlefield(source, cards => cards.Any(card => types.Any(type => CurrentTypes.HasSubtype(card, type))));
 

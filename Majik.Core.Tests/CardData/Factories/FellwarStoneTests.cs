@@ -76,7 +76,8 @@ public sealed class FellwarStoneTests : IDisposable
         var stone = FellwarStoneFactory.Create(_alice);
         var manas = stone.Abilities.OfType<ManaAbility>().ToList();
 
-        manas.Should().HaveCount(5, "one mana ability per colour (WUBRG); {C} excluded");
+        manas.Should().HaveCount(6, "one mana ability per colour (WUBRG), {C} excluded, and one for an empty set");
+        manas.Should().ContainSingle(m => m.ManaGenerated.IsZero);
         manas.Should().ContainSingle(m => m.ManaGenerated.White == 1);
         manas.Should().ContainSingle(m => m.ManaGenerated.Blue == 1);
         manas.Should().ContainSingle(m => m.ManaGenerated.Black == 1);

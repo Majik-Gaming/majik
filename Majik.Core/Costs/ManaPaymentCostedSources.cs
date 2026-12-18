@@ -479,6 +479,8 @@ public sealed partial class ManaPaymentResolver
 
     internal static bool CouldActivateInSequence(IManaAbility ability, Players.Player payer)
     {
+        // A payment taps a source for mana (CR 601.2g), never for nothing (CR 106.5).
+        if (ManaAbility.TapsForNothing(ability)) return false;
         if (Rules.ActivationPermission.WhyNot(ManaPaymentState.BaseAbility(ability), payer) is not null)
             return false;
         // What lands could produce only shrinks during a payment (CR 106.7), so it is asked now.

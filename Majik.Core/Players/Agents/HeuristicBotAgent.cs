@@ -599,7 +599,7 @@ public sealed class HeuristicBotAgent : IPlayerAgent
     {
         if ((p.Controller ?? p.Owner) is not { } payer) return [];
         return new Majik.Core.Payments.ManaAvailability(Majik.Core.Payments.PaymentContext.For(payer))
-            .ImmediateAbilities(p).Where(a => spend.Permits(a.SpendRestriction));
+            .ImmediateAbilities(p).Where(a => spend.Permits(a.SpendRestriction) && !ManaAbility.TapsForNothing(a));
     }
 
     private static bool HasActivatableManaAbility(Permanent p, Majik.Core.Mana.ManaSpendContext spend) => ActivatableManaAbilities(p, spend).Any();

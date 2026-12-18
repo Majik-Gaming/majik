@@ -72,10 +72,10 @@ public sealed class StarCompassTests : IDisposable
         var compass = StarCompassFactory.Create(_alice);
 
         var manaAbilities = compass.Abilities.OfType<ManaAbility>().ToList();
-        manaAbilities.Should().HaveCount(5);
-
-        // Each produces exactly one coloured pip.
-        manaAbilities.Should().OnlyContain(ma => ma.ManaGenerated.TotalValue == 1);
+        // Five that each produce exactly one coloured pip, and the one for an empty set (CR 106.5).
+        manaAbilities.Should().HaveCount(6);
+        manaAbilities.Count(ma => ma.ManaGenerated.TotalValue == 1).Should().Be(5);
+        manaAbilities.Should().ContainSingle(ma => ma.ManaGenerated.IsZero);
     }
 
     // --------------------------------------------------------------
@@ -88,9 +88,9 @@ public sealed class StarCompassTests : IDisposable
         var compass = StarCompassFactory.Create(_alice);
         _game.Place(_alice, compass);
 
-        compass.Abilities.OfType<ManaAbility>()
-            .Should().OnlyContain(ma => ma.CanActivate() == false,
-                "no basic land you control can produce any colour");
+        compass.Abilities.OfType<ManaAbility>().Where(ma => ma.CanActivate())
+            .Should().ContainSingle("no basic land you control can produce any colour")
+            .Which.ManaGenerated.IsZero.Should().BeTrue();
     }
 
     [Fact]

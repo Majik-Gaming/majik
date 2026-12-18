@@ -56,7 +56,7 @@ public class BoundLandProdPathTests
     // -----------------------------------------------------------------------
 
     [Theory]
-    [InlineData("Reflecting Pool", 6)]   // WUBRG + {C} dynamic mana abilities
+    [InlineData("Reflecting Pool", 7)]   // WUBRG + {C} dynamic mana abilities, and one for an empty set (CR 106.5)
     [InlineData("Boseiju, Who Shelters All", 1)] // {T}, Pay 2 life: Add {C}
     [InlineData("Sunken Citadel", 2)]    // 1 chosen-colour single + 1 restricted-double (CR 614.12)
     [InlineData("Temple of the Dragon Queen", 1)] // 1 chosen-colour single-pip (CR 614.12)
