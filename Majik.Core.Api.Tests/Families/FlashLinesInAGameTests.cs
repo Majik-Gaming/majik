@@ -1,13 +1,17 @@
 using FluentAssertions;
+using Majik.Core.Abilities;
+using Majik.Core.Api.Tests.Catalog;
+using Majik.Core.Api.Tests.NodePilot;
 using Majik.Core.CardData;
+using Majik.Core.Api;
 using Majik.Core.CardText;
 using Majik.Core.Cards;
-using Majik.Core.Domain.DomainEvents;
-using Majik.Core.Spells;
+using Majik.Core.Rules;
 using Majik.Core.StateMachine;
 using Majik.Core.Zones;
 using Majik.TestSupport;
 using Xunit;
+using Xunit.Abstractions;
 
 namespace Majik.Core.Api.Tests.Families;
 
@@ -33,9 +37,12 @@ namespace Majik.Core.Api.Tests.Families;
 /// </summary>
 [Trait("Category", "DeckCardBehaviour")]
 [Trait("Category", "Guard")]
+[CatalogOwner(typeof(FlashFamily))]
 [PlaysFamily("flash")]
-public sealed class FlashLinesInAGameTests
+public sealed class FlashLinesInAGameTests(ITestOutputHelper output)
 {
+    private const string FamilyId = "line.flash";
+
     /// <summary>Cards whose line does not hold yet in these games, sorted by
     /// name, each value starting with its open item. They are not claimed.</summary>
     public static readonly IReadOnlyDictionary<string, string> NotYet = new Dictionary<string, string>(StringComparer.Ordinal)
@@ -47,95 +54,124 @@ public sealed class FlashLinesInAGameTests
 
     public static TheoryData<string> Cards() => Family.Cards();
 
-    /// <summary>The creature card without flash that is refused at the same moments.</summary>
-    private const string Without = "Grizzly Bears";
-
     [Theory]
     [MemberData(nameof(Cards))]
     public async Task EveryFlashLine_LetsItsCardBeCastWhenAnInstantCouldBe(string name)
     {
-        var row = EmbeddedCardRepository.Shared.GetByName(name)!;
         Family.LinesOf(name).Should().ContainSingle($"{name} prints the line once");
-        var mana = KeywordLines.Mana(row.ManaCost);
-
-        // The control: a creature card without flash is offered when a sorcery could be cast (CR 302.1, 307.1).
-        using (var game = new TestGame())
-        {
-            var bears = game.Place(game.Alice, Without, ZoneType.Hand);
-            game.AddMana(game.Alice, "1G");
-            KeywordLines.Offer(game, game.Alice).CastableCardIds.Should().Contain(bears.InstanceId,
-                $"{Without} is offered in its controller's main phase with the stack empty");
-        }
-
-        foreach (var withASpellOnTheStack in new[] { false, true })
-        {
-            var when = withASpellOnTheStack ? "on its controller's turn with a spell on the stack" : "in an opponent's upkeep";
-
-            // The card with flash is cast; nothing but its cost is paid.
-            using (var game = new TestGame())
-            {
-                await Arrange(game, withASpellOnTheStack);
-                var card = game.Place(game.Alice, name, ZoneType.Hand);
-                game.AddMana(game.Alice, mana);
-                var cast = game.Record<SpellCastEvent>();
-                var before = game.Services.Stack.GetAll().Count;
-                (await game.CastAsync(game.Alice, card, Targets(game, row))).Should().BeTrue(
-                    $"{name} has flash: it is cast {when} (CR 702.8a; {CardImplementation.RefusalOf(card)?.Reason})");
-                card.Zone.Should().Be(ZoneType.Stack);
-                game.Services.Stack.GetAll().Should().HaveCount(before + 1);
-                game.Services.Stack.GetAll().OfType<ISpell>().Should().Contain(s => ReferenceEquals(s.Card, card) && s.Controller == game.Alice);
-                cast.Should().ContainSingle(c => ReferenceEquals(c.Spell.Card, card));
-                game.Alice.ManaPool.IsEmpty.Should().BeTrue($"{row.ManaCost} is paid");
-            }
-
-            // The game offers it then, and not a creature card without flash
-            // in the same hand with the mana for it (CR 302.1, 307.1).
-            using (var game = new TestGame())
-            {
-                await Arrange(game, withASpellOnTheStack);
-                var card = game.Place(game.Alice, name, ZoneType.Hand);
-                var bears = game.Place(game.Alice, Without, ZoneType.Hand);
-                Targets(game, row);
-                KeywordLines.Give(game, game.Alice, mana);
-                game.AddMana(game.Alice, "1G");
-                var offered = KeywordLines.Offer(game, game.Alice).CastableCardIds;
-                offered.Should().Contain(card.InstanceId, $"{name} has flash: the game offers its cast {when} (CR 702.8a)");
-                offered.Should().NotContain(bears.InstanceId, $"{Without} has no flash: its cast is not offered {when}");
-            }
-
-            // One mana short, flash or not, the cast is refused (CR 601.2f-h).
-            if (KeywordLines.OneShort(mana) is { } less)
-            {
-                using var game = new TestGame();
-                await Arrange(game, withASpellOnTheStack);
-                var card = game.Place(game.Alice, name, ZoneType.Hand);
-                KeywordLines.Give(game, game.Alice, less);
-                SpellLines.WasRefused(game, card, await game.CastAsync(game.Alice, card, Targets(game, row)), $"{name} is one mana short {when}");
-            }
-        }
+        await FlashGame.Plays(name, Variant.Plain);
     }
 
-    /// <summary>Brings the game to a moment when only a spell with instant
-    /// timing is cast: Bob's upkeep, or Alice's main phase with her own
-    /// Lightning Bolt on the stack.</summary>
-    private static async Task Arrange(TestGame game, bool withASpellOnTheStack)
+    // ── The scenarios of line-shape proof design 4.6 ────────────────────
+
+    [Fact]
+    [ProvesFamily(FamilyId, Scenario.Baseline)]
+    public async Task BaselineAndMutations_ExerciseEveryPrintedReading()
     {
-        if (!withASpellOnTheStack)
+        var proof = ProofRunner.For(new FlashProof());
+        proof.PoolReadings.Should().ContainSingle();
+        foreach (var reading in proof.PoolReadings)
         {
-            game.SetTurn(game.Bob, StepStateType.Upkeep, turn: 2);
-            return;
+            await proof.Baseline(reading);
+            (await proof.KillsLineRemoval(reading)).Should().BeTrue("a card without the line is not offered at instant timing");
+            var mutants = proof.Mutations(reading);
+            foreach (var mutant in mutants)
+                (await proof.Kills(reading, mutant)).Should().BeTrue($"{mutant} changes the reading");
+            output.WriteLine($"Baseline: {mutants.Count} reading mutants and the omitted line killed");
         }
-        var bolt = game.Place(game.Alice, "Lightning Bolt", ZoneType.Hand);
-        game.AddMana(game.Alice, "R");
-        (await game.CastAsync(game.Alice, bolt, game.Bob)).Should().BeTrue("Lightning Bolt is cast first");
-        game.Alice.ManaPool.IsEmpty.Should().BeTrue();
     }
 
-    /// <summary>What the cast itself asks for: the creature an Aura with
-    /// "Enchant creature" is cast at (CR 303.4a). The targets of what a
-    /// permanent does as it enters are chosen later, when that triggers.</summary>
-    private static object[] Targets(TestGame game, CardEntity row) =>
-        LineText.IsA(row, "Enchantment") && row.TypeLine.Contains("Aura", StringComparison.Ordinal)
-            ? [game.Place(game.Alice, "Hill Giant")]
-            : [];
+    // CR 108.3, 109.5, 601.2a — the caster is not the owner of the card, cast from the owner's exile.
+    [Fact]
+    [ProvesFamily(FamilyId, Scenario.ControlChange)]
+    public Task ControlChange_EveryClaimedCard() => Sweep(Variant.ControlChange);
+
+    // CR 707.10 — a copy of the spell is made by the other player and is not cast.
+    [Fact]
+    [ProvesFamily(FamilyId, Scenario.Copy)]
+    public Task Copy_EveryClaimedCard() => Sweep(Variant.Copy);
+
+    // CR 101.4, 102.3 — the caster sits third, and the active player is a seat that is not its own.
+    [Fact]
+    [ProvesFamily(FamilyId, Scenario.ThreeSeats)]
+    public Task ThreeSeats_EveryClaimedCard() => Sweep(Variant.ThreeSeats);
+
+    private async Task Sweep(Variant variant)
+    {
+        var allocated = GC.GetTotalAllocatedBytes(precise: true);
+        await Benchmark.OnceAsync(TimeSpan.FromSeconds(60),
+            () => new FlashProof().Sweep("", variant, (card, cell) => FlashGame.Plays(card, cell), output,
+                (card, cell) => FlashGame.Plays(card, cell, omitLine: true)),
+            elapsed => output.WriteLine($"{variant}: {elapsed.TotalMilliseconds:F0} ms, {GC.GetTotalAllocatedBytes(precise: true) - allocated:N0} allocated bytes"));
+    }
+
+    // ── The rule it cites, and the marker the timing reads ──────────────
+
+    [Fact]
+    public void TheFamilyCitesFlashsOwnRule_AndNotFear()
+    {
+        var info = FamilyRegistry.LineFamily("flash").Info;
+        info.Rules.Should().Contain("CR 702.8a").And.NotContain(rule => rule.Contains("702.36", StringComparison.Ordinal));
+        // The families report shows the rules the reader declares (#6172).
+        var columns = FamilyColumns.Of(FamilyRegistry.LineFamilies, FamilyLines.Sources)("flash");
+        columns.Rules.Should().Contain("CR 702.8a").And.NotContain("702.36");
+    }
+
+    // The cards this family's definition unlocked (#6097): each is playable, with every printed line proved, at two and
+    // three seats, and its permission is the marker once.
+    [Theory]
+    [InlineData("Captain America's Motorcycle")]
+    [InlineData("Fire Nation Ambushers")]
+    [InlineData("Kolinahr Priest")]
+    [InlineData("Raging Kavu")]
+    [InlineData("Saru, Unthreatened")]
+    public void ADefinitionBuiltCard_HasTheMarkerOnce_AndIsPlayableAtTwoAndThreeSeats(string name)
+    {
+        using var game = new TestGame();
+        var card = game.Place(game.Alice, name, ZoneType.Hand);
+        card.Abilities.OfType<KeywordAbility>().Count(k => k.Keyword == "Flash").Should().Be(1);
+        TimingRules.CanCastAtInstantSpeed(card).Should().BeTrue();
+        CardImplementation.IsPlayable(name, out var reason).Should().BeTrue(reason);
+        Family.LinesOf(name).Should().ContainSingle().Which.Line.Should().Be(1);
+        CardRecords.All[name].Lines.Should().OnlyContain(line => line.IsProved);
+        foreach (var seats in new[] { 2, 3 })
+            CardPlayability.RefusedIn([name], EmbeddedCardRepository.Shared, seats).Should().BeEmpty($"{name} is playable at {seats} seats");
+    }
+
+    // Offering 100 flash cards reads each card's marker once: the allocation the offer makes grows with the cards in hand.
+    [Fact]
+    public void TheOffer_ScalesLinearly_WithTheFlashCardsInHand()
+    {
+        long Bytes(int cards)
+        {
+            using var game = new TestGame();
+            game.SetTurn(game.Bob, StepStateType.Upkeep, turn: 2);
+            var held = Enumerable.Range(0, cards).Select(_ => game.Place(game.Alice, "Fire Nation Ambushers", ZoneType.Hand)).ToList();
+            game.AddMana(game.Alice, "2B");
+            KeywordLines.Offer(game, game.Alice);
+            var before = GC.GetAllocatedBytesForCurrentThread();
+            var offered = KeywordLines.Offer(game, game.Alice).CastableCardIds;
+            var spent = GC.GetAllocatedBytesForCurrentThread() - before;
+            held.Should().OnlyContain(card => offered.Contains(card.InstanceId));
+            return spent;
+        }
+
+        var (half, full) = (Bytes(50), Bytes(100));
+        output.WriteLine($"offer allocation: 50 cards {half} bytes, 100 cards {full} bytes");
+        full.Should().BeLessThanOrEqualTo(half * 5 / 2, "doubling the cards doubles the work, no more");
+    }
+
+    // CR 702.8a, 604.1 — a card that has lost its marker is no longer offered at instant timing.
+    [Fact]
+    public async Task ACardThatLostItsPermission_IsNotOfferedAtInstantTiming()
+    {
+        using var game = new TestGame();
+        game.SetTurn(game.Bob, StepStateType.Upkeep, turn: 2);
+        var card = game.Place(game.Alice, "Kolinahr Priest", ZoneType.Hand);
+        game.AddMana(game.Alice, "2U");
+        KeywordLines.Offer(game, game.Alice).CastableCardIds.Should().Contain(card.InstanceId);
+        card.RemoveAbility(card.Abilities.OfType<KeywordAbility>().Single(k => k.Keyword == "Flash"));
+        KeywordLines.Offer(game, game.Alice).CastableCardIds.Should().NotContain(card.InstanceId);
+        await Task.CompletedTask;
+    }
 }

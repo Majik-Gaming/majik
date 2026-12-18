@@ -1,0 +1,6 @@
+card	line	proved by	text
+Captain America's Motorcycle	hash	4e1bd7b905d2ca88	
+Captain America's Motorcycle	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Artifact — Vehicle 3/1
+Captain America's Motorcycle	1	family:flash(this)	Flash
+Captain America's Motorcycle	2	family:triggered(enters;When ~ enters^ target creature or Vehicle gets +2/+0 until end of turn.)	When this Vehicle enters, target creature or Vehicle gets +2/+0 until end of turn.
+Captain America's Motorcycle	3	family:crew(1)	Crew 1

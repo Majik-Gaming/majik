@@ -1,0 +1,5 @@
+card	line	proved by	text
+Saru, Unthreatened	hash	9e39b1ffda85b126	
+Saru, Unthreatened	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Legendary Creature — Kelpien Officer 3/2
+Saru, Unthreatened	1	family:flash(this)	Flash
+Saru, Unthreatened	2	family:triggered(enters;When ~ enters^ another target creature you control gains hexproof until end of turn.)	When Saru enters, another target creature you control gains hexproof until end of turn.
