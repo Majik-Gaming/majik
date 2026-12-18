@@ -167,6 +167,8 @@ if [[ -z $switches && -d $FAKE_GH/drift ]]; then
 fi
 for switch in $switches; do
     [[ ! -d $FAKE_GH/drift/$switch ]] || cp -r "$FAKE_GH/drift/$switch/." .
+    # A writer deletes the files it no longer produces: $FAKE_GH/prune/<switch> lists them.
+    [[ ! -f $FAKE_GH/prune/$switch ]] || xargs -r rm -f <"$FAKE_GH/prune/$switch"
 done
 echo "Passed!  - Failed:     0, Passed:     1, Skipped:     0, Total:     1"
 EOF
@@ -341,7 +343,7 @@ check "it holds main" merged pr-clean
 
 # drift <switch> <path> <printf text>: what that generator writes from now on
 drift() { mkdir -p "$FAKE_GH/drift/$1/$(dirname "$2")"; printf "$3" >"$FAKE_GH/drift/$1/$2"; }
-no_drift() { rm -rf "$FAKE_GH/drift" "$FAKE_GH/dotnet-calls" "$FAKE_GH/banned-calls"; }
+no_drift() { rm -rf "$FAKE_GH/drift" "$FAKE_GH/prune" "$FAKE_GH/dotnet-calls" "$FAKE_GH/banned-calls"; }
 ZONES=Majik.Core.Tests/Zones/zone-funnel-sites.tsv
 RECORD=Majik.Core/CardData/Records/a-card.tsv
 COVERAGE=Majik.Core.Api.Tests/DeckCoverage/deck-coverage.tsv
@@ -1132,23 +1134,18 @@ check "a modify/delete conflict in a legacy report is refreshed" line "REGENERAT
 check "the legacy report stays deleted" test -z "$(git -C "$T/origin.git" ls-tree legacy-summary "$CATALOG/summary.tsv")"
 check "cutover uses the fact writer" grep -q '^MAJIK_UPDATE_CATALOG .*CatalogFactGuardTests.TheCatalog_IsCurrent' "$FAKE_GH/dotnet-calls"
 
-family_branch() { # family_branch <family> <issue> <row id>
-    local family=$1 issue=$2 row=$3 hash
+family_branch() { # family_branch <family> <issue>
     mkdir -p "$READERS" "$PROOFS" "$FACTS"
-    printf 'public sealed class %sFamily;\n' "$family" >"$READERS/$family.cs"
+    printf 'public sealed class %sFamily;\n' "$1" >"$READERS/$1.cs"
     printf '[PlaysFamily("%s")]\n[CatalogOwner(%s, "family:%s")]\npublic sealed class %sProof;\n' \
-        "$family" "$issue" "$family" "$family" >"$PROOFS/$family.cs"
-    printf 'line\t1\tfamily:%s\n' "$family" >"Majik.Core/CardData/Records/$family.tsv"
-    hash=$(printf 'family:%s' "$family" | sha256sum)
-    printf 'family:%s\t#%s\n' "$family" "$issue" >"$FACTS/owner-${hash%% *}.tsv"
-    printf 'row\t%s\t%s\n' "$row" "$family" >"$FACTS/row-$row.tsv"
-    printf 'node\t000000000001\t%s\n' "$family" >"$FACTS/node-000000000001-$family.tsv"
+        "$1" "$2" "$1" "$1" >"$PROOFS/$1.cs"
+    printf 'line\t1\tfamily:%s\n' "$1" >"Majik.Core/CardData/Records/$1.tsv"
+    printf 'family\tstanding\tcells\texclusions\tblocks\n%s\tfamily proved\t15/15\t0\t-\n' "$1" >"$FACTS/family-$1.tsv"
 }
 
-branch alpha 'family_branch alpha 11 000000000001'
-branch beta 'family_branch beta 12 000000000002'
-owner_hash=$(printf 'family:alpha' | sha256sum)
-branch duplicate-owner 'mkdir -p "$FACTS"; printf "family:alpha\t#99\n" >"$FACTS/owner-${owner_hash%% *}.tsv"'
+branch alpha 'family_branch alpha 11'
+branch beta 'family_branch beta 12'
+branch duplicate-family 'mkdir -p "$FACTS"; printf "family\tstanding\tcells\texclusions\tblocks\nalpha\tper-card games\t3/15\t0\t-\n" >"$FACTS/family-alpha.tsv"'
 branch restore-report 'mkdir -p "$CATALOG"; echo restored >"$CATALOG/pairs.tsv"'
 
 text_merge() {
@@ -1159,8 +1156,8 @@ check "independent family facts merge as ordinary text" test "$status" == 0
 reverse=$(text_merge beta alpha); status=$?
 check "the reverse text merge also succeeds" test "$status" == 0
 check "both merge orders produce the identical tree" test "$forward" == "$reverse"
-text_merge alpha duplicate-owner >/dev/null; status=$?
-check "different edits to the same owner key still conflict" test "$status" == 1
+text_merge alpha duplicate-family >/dev/null; status=$?
+check "different edits to the same family's fact still conflict" test "$status" == 1
 
 git merge -q --ff-only alpha && git push -q origin main
 no_drift
@@ -1177,13 +1174,12 @@ no_catalog_writer() { ! grep -q '^MAJIK_UPDATE_CATALOG ' "$FAKE_GH/dotnet-calls"
 check "the writer was never called" no_catalog_writer
 check "the pushed merge has the ordinary merged tree" test "$(git -C "$T/origin.git" rev-parse 'beta^{tree}')" == "$forward"
 for name in alpha beta; do
-    hash=$(printf 'family:%s' "$name" | sha256sum)
     check "the merged reader $name is present" grep -Fxq "public sealed class ${name}Family;" \
         <<<"$(file beta "$READERS/$name.cs")"
     check "the merged proof $name is present" grep -Fxq "[PlaysFamily(\"$name\")]" \
         <<<"$(file beta "$PROOFS/$name.cs")"
-    check "the merged owner $name is present" grep -q "^family:$name" \
-        <<<"$(file beta "$FACTS/owner-${hash%% *}.tsv")"
+    check "the merged fact of $name is present" grep -q "^$name"$'\t'"family proved" \
+        <<<"$(file beta "$FACTS/family-$name.tsv")"
 done
 no_reports() {
     local found
@@ -1198,12 +1194,31 @@ check "a clean merge may not revive a report" line "NEEDS-AGENT restore-report r
 check "the branch trying to revive a report is untouched" untouched restore-report
 
 no_drift
-drift MAJIK_UPDATE_CATALOG "$FACTS/row-000000000002.tsv" 'row\t000000000002\tupdated\n'
+drift MAJIK_UPDATE_CATALOG "$FACTS/family-beta.tsv" 'family\tstanding\tcells\texclusions\tblocks\nbeta\tper-card games\t3/15\t0\t-\n'
 run --regenerate --branch beta
-check "forced refresh writes facts from the current tree" line "REGENERATED beta*row-000000000002.tsv*"
+check "forced refresh writes facts from the current tree" line "REGENERATED beta*family-beta.tsv*"
 check "forced refresh still tracks no reports" no_reports beta
 check "forced refresh rechecks catalog facts" grep -q '^check .*CatalogFactGuardTests' "$FAKE_GH/dotnet-calls"
 check "the family refresh leaves no worktree or ref" no_leftovers
+
+# The cutover of #6560: main keeps one fact file per family and drops the per-row ones. A branch that edited one old row
+# fact and added another is refreshed across it: the conflict is regenerated and neither file stays.
+no_drift
+git switch -q main
+printf 'row id\tfamily\towner\tproof\n111111111111\t-\t-\tfamily proved\n' >"$FACTS/row-111111111111.tsv"
+git add -A && git commit -qm 'a per-row fact' && git push -q origin main
+branch old-rows 'printf "row id\tfamily\towner\tproof\n111111111111\t-\t-\t#1 / per-card games\n" >"$FACTS/row-111111111111.tsv"
+    printf "row id\tfamily\towner\tproof\n222222222222\t-\t-\tfamily proved\n" >"$FACTS/row-222222222222.tsv"'
+git rm -q "$FACTS/row-111111111111.tsv" && git commit -qm 'facts: one file per family' && git push -q origin main
+mkdir -p "$FAKE_GH/prune"
+printf '%s\n' "$FACTS/row-222222222222.tsv" >"$FAKE_GH/prune/MAJIK_UPDATE_CATALOG"
+run --branch old-rows
+check "a branch with per-row facts is regenerated across the cutover" line "REGENERATED old-rows*"
+no_row_facts() { ! git -C "$T/origin.git" ls-tree --name-only "$1" "$FACTS/" | grep -q '/row-'; }
+check "neither the edited nor the added per-row fact is left" no_row_facts old-rows
+check "the cutover ran the fact writer" grep -q '^MAJIK_UPDATE_CATALOG .*CatalogFactGuardTests.TheCatalog_IsCurrent' "$FAKE_GH/dotnet-calls"
+check "the cutover refresh leaves no worktree or ref" no_leftovers
+no_drift
 
 # A branch that edited the old rules map crosses its removal without a writer.
 rules_map=Majik.Core.Api.Tests/RulesMap/rules-map.tsv
