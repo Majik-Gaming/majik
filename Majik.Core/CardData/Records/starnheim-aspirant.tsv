@@ -1,0 +1,4 @@
+card	line	proved by	text
+Starnheim Aspirant	hash	c55ccea9488c25fc	
+Starnheim Aspirant	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Creature — Human Cleric 2/2
+Starnheim Aspirant	1	family:spell-cost-reduction(2;Angel)	Angel spells you cast cost {2} less to cast.

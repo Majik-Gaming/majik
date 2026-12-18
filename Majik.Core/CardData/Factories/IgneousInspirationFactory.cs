@@ -60,12 +60,6 @@ namespace Majik.Core.CardData.Factories;
 ///
 /// ## Deferred (v1 gaps)
 ///
-/// - <b>"May play that card" includes lands</b>: the printed "play"
-///   covers both casting and playing a land (CR 305.2). The runtime
-///   exile-cast grant authorises casting; playing an exiled land would
-///   need a parallel "play this land from exile" grant. Same v1 gap as
-///   <see cref="LightUpTheStageFactory"/> / Wrenn cycle factories — most
-///   Dominaria United Limited play patterns don't exercise this corner.
 /// - <b>Empty-library on kicked resolve</b>: when the library is empty,
 ///   the exile + grant are skipped silently (no SBA flag for the exile
 ///   move — same shape as Light Up the Stage / Necrodominance).
@@ -193,14 +187,11 @@ public static class IgneousInspirationFactory
 
         if (top is not Card concrete) return;
 
-        // CR 118.9 — grant matches ExileCastAlternativeCost. Cost = the
-        // exiled card's printed mana cost ("you may play that card"
-        // with no alt-cost rider).
-        concrete.GrantRuntimeExileCast(caster, PermittedCastPrice.ItsManaCost);
-
-        // CR 514.2 — "until the end of your next turn", on the live game's
-        // bus when none was captured (#3613).
-        ExilePlayPermission.ScheduleRevocation(
-            caster, ExilePlayExpiry.EndOfYourNextTurn, eventBus, concrete.ClearRuntimeExileCast);
+        // CR 118.9, 305.1 — "you may play that card" with no alt-cost rider: a
+        // spell is cast for its printed mana cost, a land is played. CR 514.2 —
+        // "until the end of your next turn", on the live game's bus when none
+        // was captured (#3613).
+        ExilePlayPermission.GrantUntil(
+            concrete, caster, PermittedCastPrice.ItsManaCost, ExilePlayExpiry.EndOfYourNextTurn, eventBus);
     }
 }

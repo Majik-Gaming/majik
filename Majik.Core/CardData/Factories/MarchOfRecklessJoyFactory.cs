@@ -161,6 +161,7 @@ public static class MarchOfRecklessJoyFactory
                             if (x <= 0) return;
 
                             var stamped = new List<Card>(MaxPlayGrants);
+                            var grants = new List<Action>(MaxPlayGrants);
                             var grantIndex = 0;
 
                             for (var i = 0; i < x; i++)
@@ -181,7 +182,7 @@ public static class MarchOfRecklessJoyFactory
                                 // beyond the cap are exiled but receive no grant.
                                 if (grantIndex < MaxPlayGrants && top is Card concrete)
                                 {
-                                    concrete.GrantRuntimeExileCast(caster, PermittedCastPrice.ItsManaCost);
+                                    grants.Add(ExilePlayPermission.Grant(concrete, caster, PermittedCastPrice.ItsManaCost));
                                     stamped.Add(concrete);
                                     grantIndex++;
                                 }
@@ -196,7 +197,7 @@ public static class MarchOfRecklessJoyFactory
                             // live game's when none was captured (#3613).
                             ExilePlayPermission.ScheduleRevocation(caster, ExilePlayExpiry.EndOfYourNextTurn, eventBus, () =>
                             {
-                                foreach (var s in stamped) s.ClearRuntimeExileCast();
+                                foreach (var revoke in grants) revoke();
                             });
                         }),
                 };

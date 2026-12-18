@@ -51,9 +51,16 @@ public sealed partial class CostModifierFamily : INodeFamily<CostModifierDef>
             : null;
     }
 
-    private static CostModifierDef? ReadClause(string line)
+    private static CostModifierDef? ReadClause(string line) =>
+        ReadZoneReduction(line) ?? ReadSpellReduction(line) ?? ReadHistory(line) ?? ReadSpellsYouCast(line);
+
+    /// <summary>
+    /// "&lt;Filter&gt; spells you cast cost {N} less to cast." and "Each spell you cast that's &lt;colors&gt; costs {N} less to
+    /// cast." (CR 601.2f, 118.7): the whole line, read as the one reduction it prints; the reader the spell-cost-reduction
+    /// family reads its lines with, so the words have one parser.
+    /// </summary>
+    internal static CostModifierDef? ReadSpellsYouCast(string line)
     {
-        if ((ReadZoneReduction(line) ?? ReadSpellReduction(line) ?? ReadHistory(line)) is { } read) return read;
         var match = Printed().Match(line);
         if (!match.Success || !int.TryParse(match.Groups["amount"].Value, NumberStyles.None, CultureInfo.InvariantCulture, out var amount))
             return null;
@@ -142,13 +149,25 @@ public sealed partial class CostModifierFamily : INodeFamily<CostModifierDef>
             throw new InvalidOperationException($"Unsupported cost modifier: {node}");
         if (filter is CostSpellFilter.ChosenType)
             return $"Spells you cast of the chosen type cost {{{node.Generic.ToString(CultureInfo.InvariantCulture)}}} less to cast.";
+        return RenderSpellsYouCast(node);
+    }
+
+    /// <summary>The line of a reduction <see cref="ReadSpellsYouCast"/> reads, written from the frame alone.</summary>
+    internal static string RenderSpellsYouCast(CostModifierDef node)
+    {
+        if (node is not { Lifetime: ModifierLifetime.Battlefield, Caster: AffectedCaster.Controller,
+                Condition: CostCondition.Always, Operation: CostOperation.Reduce, Filter: { } filter, Generic: > 0 })
+            throw new InvalidOperationException($"Unsupported cost modifier: {node}");
         var words = Print(filter);
         var prefix = node.EachSpell ? $"Each spell you cast that's {words} costs"
             : $"{char.ToUpperInvariant(words[0])}{words[1..]} spells you cast cost";
         return $"{prefix} {{{node.Generic.ToString(CultureInfo.InvariantCulture)}}} less to cast.";
     }
 
-    private static string Print(CostSpellFilter filter) => filter switch
+    /// <summary>The filter a family's parameters name, read with the words of <see cref="ReadSpellsYouCast"/>.</summary>
+    internal static CostSpellFilter? ReadFilterWords(string words, bool eachSpell) => ParseFilter(words, colorsOnly: eachSpell);
+
+    internal static string Print(CostSpellFilter filter) => filter switch
     {
         CostSpellFilter.Type type => type.Value.ToString().ToLowerInvariant(),
         CostSpellFilter.Subtype subtype => subtype.Value.ToString(),
