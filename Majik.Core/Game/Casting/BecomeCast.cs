@@ -111,7 +111,7 @@ internal sealed class BecomeCast : ICastStage
             spell.PostResolutionZoneOverride = overrideZone;
         }
 
-        // CR 118.10, 601.2h - the mana the payment spent, on the spell and
+        // CR 601.2h - the mana the payment spent, on the spell and
         // mirrored onto the card so the permanent the spell becomes keeps it
         // (CR 400.7d). "No mana was spent" (Roiling Vortex, Eidolon) is this
         // being empty; "{N} or more mana was spent" (Prompto Argentum, the Opus

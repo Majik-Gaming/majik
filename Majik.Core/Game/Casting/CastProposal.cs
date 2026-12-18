@@ -102,7 +102,7 @@ internal sealed record CastProposal : Proposals.IPayingProposal
 
     public ImmutableArray<PaidObjectCost> PaidObjects { get; init; } = [];
 
-    /// <summary>The mana the payment spent (CR 118.10, 601.2h), built once from
+    /// <summary>The mana the payment spent (CR 601.2h), built once from
     /// the payment's receipt; empty until paid and for a cast that spends none.</summary>
     public Majik.Core.Mana.ManaSpent Spent { get; init; } = Majik.Core.Mana.ManaSpent.None;
 

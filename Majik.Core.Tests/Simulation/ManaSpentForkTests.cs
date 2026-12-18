@@ -11,7 +11,7 @@ using Spell = Majik.Core.Spells.Spell;
 namespace Majik.Core.Tests.Simulation;
 
 /// <summary>
-/// #5665 step 1 — the mana spent to cast a spell (CR 118.10) is the same in
+/// #5665 step 1 — the mana spent to cast a spell (CR 601.2h) is the same in
 /// the copy of a game the bot searches: on the spell on the stack, and on the
 /// permanent it became.
 /// </summary>

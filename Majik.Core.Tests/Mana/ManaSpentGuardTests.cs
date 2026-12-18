@@ -9,7 +9,7 @@ using Xunit;
 namespace Majik.Core.Tests.Mana;
 
 /// <summary>
-/// CR 118.10, 601.2h — the mana spent to cast a spell has one record
+/// CR 601.2h — the mana spent to cast a spell has one record
 /// (<see cref="ManaSpent"/>), made from the payment's receipt by the payment
 /// stage and stamped by the cast (#5665, shared with #5555). Every other read
 /// of "mana spent" derives from it: no second count is kept, and none is
@@ -38,9 +38,9 @@ public sealed class ManaSpentGuardTests
     public void OnlyTheCast_StampsARecord_OnASpellAndItsCard()
     {
         // BecomeCast stamps the cast (Card.SetManaSpent writes the card's); the copy of a stack for a
-        // simulated game carries it over.
-        Uses(@"\bSetManaSpent\(|\bspell\.ManaSpent\s*=|\bManaSpent\s*=\s*original\.ManaSpent")
-            .Should().BeEquivalentTo("BecomeCast.cs", "Card.cs", "Stack.cs");
+        // simulated game carries it over; ObjectState declares the card's with its default. Any other write is a second stamp.
+        Uses(@"\bSetManaSpent\(|\bManaSpent\s*=(?![=>])")
+            .Should().BeEquivalentTo("BecomeCast.cs", "Card.cs", "ObjectState.cs", "Stack.cs");
     }
 
     [Fact]

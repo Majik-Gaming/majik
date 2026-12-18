@@ -24,7 +24,7 @@ namespace Majik.Core.Tests.CardData.Factories;
 ///   - Casting a noncreature spell with &lt;4 mana spent → no trigger / no Treasure.
 ///   - Casting a creature spell (any cost) → no trigger.
 ///   - The intervening-if reads the watched spell's TotalManaSpentThisCast
-///     (CR 118.10) — the total-amount mana-spent sentinel this PR adds.
+///     (CR 601.2h) — the total-amount mana-spent sentinel this PR adds.
 /// </summary>
 [Trait("Color", "R")]
 public class PromptoArgentumFactoryTests

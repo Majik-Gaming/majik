@@ -311,7 +311,7 @@ public class Spell : ISpell, IHoldsObjects
     public bool WasFreeCast { get; set; }
 
     /// <summary>
-    /// CR 118.10, 601.2h - the mana spent to cast this spell: the units its
+    /// CR 601.2h - the mana spent to cast this spell: the units its
     /// payment spent (<see cref="Majik.Core.Mana.ManaSpent"/>), stamped by the
     /// cast (CR 601.2i) and mirrored onto the card, so the permanent the spell
     /// becomes keeps it (CR 400.7d). The one record: the total, the colours,
@@ -322,7 +322,7 @@ public class Spell : ISpell, IHoldsObjects
     public Majik.Core.Mana.ManaSpent ManaSpent { get; set; } = Majik.Core.Mana.ManaSpent.None;
 
     /// <summary>
-    /// CR 118.10 - "the amount of mana spent to cast this spell": the total of
+    /// CR 601.2h - "the amount of mana spent to cast this spell": the total of
     /// <see cref="ManaSpent"/>. Life paid for Phyrexian mana (CR 107.4f), tapped
     /// creatures (convoke, CR 702.51) and exiled cards (delve, CR 702.66) are no
     /// mana, so they do not count.

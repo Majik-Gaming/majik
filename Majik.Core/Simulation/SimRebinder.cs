@@ -179,7 +179,7 @@ internal sealed class SimRebinder
         // CR 401.2 — the list a player was dealt: ids and printed values, written
         // once as it is built. A copy of the game has the same list.
         typeof(Majik.Core.Cards.DealtDeck),
-        // CR 118.10 - the mana spent to cast a spell: values only (type, source id, snow), written once as
+        // CR 601.2h - the mana spent to cast a spell: values only (type, source id, snow), written once as
         // the cast is made. A copy of the game has the same record.
         typeof(Majik.Core.Mana.ManaSpent),
         // A zone and a filter of values, read off a definition's target spec (#6296): a firing rebuilt from its

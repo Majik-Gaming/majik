@@ -1975,7 +1975,7 @@ public partial class Card : ICard
     }
 
     /// <summary>
-    /// CR 118.10, 601.2h — the mana spent to cast this card: the units its
+    /// CR 601.2h — the mana spent to cast this card: the units its
     /// payment spent, stamped as the spell is cast and kept by the permanent it
     /// becomes (CR 400.7d). The one record of it; every read of "mana spent to
     /// cast it" (<see cref="TotalManaSpentThisCast"/>,
@@ -1984,7 +1984,7 @@ public partial class Card : ICard
     /// </summary>
     public ManaSpent ManaSpent => _object?.Cast?.ManaSpent ?? ManaSpent.None;
 
-    /// <summary>The total amount of mana spent to cast this (CR 118.10): the
+    /// <summary>The total amount of mana spent to cast this (CR 601.2h): the
     /// total of <see cref="ManaSpent"/>. Life paid for Phyrexian mana, tapped
     /// creatures (convoke) and exiled cards (delve) are not mana, so they do
     /// not count.</summary>
@@ -2000,7 +2000,7 @@ public partial class Card : ICard
 
     /// <summary>
     /// Intervening-if predicate "≥<paramref name="amount"/> total mana was
-    /// spent to cast this" (CR 118.10 / CR 603.4) — the gate the "if {N} or
+    /// spent to cast this" (CR 601.2h / CR 603.4) — the gate the "if {N} or
     /// more mana was spent to cast it" payoffs read. Total-amount sibling of
     /// <see cref="SpentAtLeast(Majik.Core.ValueObjects.ManaColor,int)"/>
     /// (which gates on a single color's multiplicity). Reads

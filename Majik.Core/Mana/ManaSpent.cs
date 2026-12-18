@@ -5,12 +5,11 @@ using Majik.Core.ValueObjects;
 namespace Majik.Core.Mana;
 
 /// <summary>
-/// CR 118.10, 601.2h — the mana spent to cast a spell: the units of mana the
+/// CR 601.2h — the mana spent to cast a spell: the units of mana the
 /// payment spent, each with its type, source and snow flag
 /// (<see cref="SpentMana"/>). It is made once, from the payment's receipt, and
 /// every question about "the mana spent to cast it" ("if {R}{R} was spent", "{N} or more mana was spent",
-/// converge, adamant, "mana from a Treasure") is a read of it: a count kept
-/// beside it would be a second record.
+/// converge, adamant) is a read of it: a count kept beside it would be a second record.
 /// <para>It is on the spell and on the permanent the spell becomes (CR 400.7d).
 /// A spell that is cast without paying, and a copy of a spell (CR 707.10, not
 /// cast), have <see cref="None"/>. Life paid for Phyrexian mana (CR 107.4f),
@@ -31,17 +30,20 @@ public sealed class ManaSpent : IEquatable<ManaSpent>
 
     /// <summary>The record of <paramref name="spent"/>, the units a payment
     /// spent; <see cref="None"/> when it spent none.</summary>
-    public static ManaSpent Of(IEnumerable<ManaUnit> spent)
+    public static ManaSpent Of(IReadOnlyList<ManaUnit> spent)
     {
         ArgumentNullException.ThrowIfNull(spent);
-        var units = spent.Select(unit => new SpentMana(unit.Color, unit.Source, unit.Snow)).ToImmutableArray();
-        return units.IsEmpty ? None : new ManaSpent(units);
+        if (spent.Count == 0) return None;
+        var units = ImmutableArray.CreateBuilder<SpentMana>(spent.Count);
+        for (var i = 0; i < spent.Count; i++)
+            units.Add(new SpentMana(spent[i].Color, spent[i].Source, spent[i].Snow));
+        return new ManaSpent(units.MoveToImmutable());
     }
 
     /// <summary>Each unit spent, in the order the payment spent them.</summary>
     public IReadOnlyList<SpentMana> Units => _units;
 
-    /// <summary>How much mana was spent (CR 118.10).</summary>
+    /// <summary>How much mana was spent (CR 601.2h).</summary>
     public int Total => _units.Length;
 
     /// <summary>No mana was spent: the spell was cast for free, or paid with
@@ -59,7 +61,7 @@ public sealed class ManaSpent : IEquatable<ManaSpent>
     }
 
     /// <summary>The colours of the mana spent (CR 106.1b), each once, in the
-    /// order they were first spent (converge, CR 702.101a).</summary>
+    /// order they were first spent (converge, sunburst: CR 702.44a).</summary>
     public IReadOnlyList<ManaColor> DistinctColors
     {
         get
@@ -83,7 +85,10 @@ public sealed class ManaSpent : IEquatable<ManaSpent>
         }
     }
 
-    /// <summary>How many units <paramref name="source"/> produced (CR 106.3).</summary>
+    /// <summary>How many units the object <paramref name="source"/> produced (CR 106.3): "mana from this" of a
+    /// source that is known. It does not say what that object was: a source may have changed since, and its last
+    /// known information is not kept for a record. A card that asks for mana from a kind of source (a Treasure)
+    /// needs that kind recorded on the mana as it is produced, as <see cref="ManaUnit.Snow"/> is.</summary>
     public int From(ObjectRef source)
     {
         var count = 0;

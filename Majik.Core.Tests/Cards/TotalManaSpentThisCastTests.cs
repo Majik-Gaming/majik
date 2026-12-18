@@ -8,7 +8,7 @@ using Xunit;
 namespace Majik.Core.Tests.Cards;
 
 /// <summary>
-/// CR 118.10 — tests for the total-amount spent-mana sentinel
+/// CR 601.2h — tests for the total-amount spent-mana sentinel
 /// (<see cref="Card.TotalManaSpentThisCast"/>) and the "≥N total mana was
 /// spent" intervening-if predicate (<see cref="Card.SpentAtLeastTotal"/>).
 ///

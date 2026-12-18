@@ -6,7 +6,7 @@ using Xunit;
 
 namespace Majik.Core.Tests.Mana;
 
-/// <summary>#5665 step 1 — the reads of the record of the mana spent (CR 118.10, 601.2h).</summary>
+/// <summary>#5665 step 1 — the reads of the record of the mana spent (CR 601.2h).</summary>
 public sealed class ManaSpentTests
 {
     private static readonly ObjectRef Forest = new(Guid.NewGuid(), 1);

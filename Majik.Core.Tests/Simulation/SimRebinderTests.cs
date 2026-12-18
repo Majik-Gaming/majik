@@ -236,7 +236,7 @@ public sealed class SimRebinderTests
             // CR 401.2: the dealt list. Its array and index are filled in its
             // constructor and hand out only values; the graph tests walk them.
             if (t == typeof(Majik.Core.Cards.DealtDeck) && AllReadonly(t)) continue;
-            // CR 118.10: the mana spent to cast a spell. Its one field is an immutable array of SpentMana, a
+            // CR 601.2h: the mana spent to cast a spell. Its one field is an immutable array of SpentMana, a
             // struct of an enum, an id and a flag (ManaSpentGuardTests: values only); the graph tests walk it.
             if (t == typeof(Majik.Core.Mana.ManaSpent) && AllReadonly(t)) continue;
             // #6296. A readonly field can still hold a live player, card, collection or closure.
