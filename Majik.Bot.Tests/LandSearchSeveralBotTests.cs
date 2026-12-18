@@ -26,16 +26,22 @@ public sealed class LandSearchSeveralBotTests
         action.Should().BeOfType<PriorityAction.CastSpell>().Which.Card.Should().BeSameAs(spell);
     }
 
-    [Fact]
-    public async Task MyriadLandscape_IsActivatedForItsTwoLands()
+    // With the mana floating, as for every activation with a mana cost: the bot does not tap lands for one yet.
+    [Theory]
+    [InlineData("Myriad Landscape", "2")]
+    [InlineData("Blighted Woodland", "3G")]
+    [InlineData("Burnished Hart", "3")]
+    [InlineData("Armillary Sphere", "2")]
+    public async Task ASearchForTwoLandsIsActivated(string name, string mana)
     {
         var s = new BotTestScenario(deck: ["Forest", "Forest", "Plains"]);
-        for (var i = 0; i < 2; i++) s.Game.Place(s.Self, "Forest");
-        var landscape = (Permanent)s.Game.Place(s.Self, "Myriad Landscape");
+        var source = (Permanent)s.Game.Place(s.Self, name);
+        source.ClearSummoningSickness();
+        s.Game.AddMana(s.Self, mana);
 
         var action = await new HeuristicBotAgent().ChoosePriorityActionAsync(s.Context);
 
         action.Should().BeOfType<PriorityAction.ActivateAbility>()
-            .Which.Ability.Source.Should().BeSameAs(landscape);
+            .Which.Ability.Source.Should().BeSameAs(source);
     }
 }
