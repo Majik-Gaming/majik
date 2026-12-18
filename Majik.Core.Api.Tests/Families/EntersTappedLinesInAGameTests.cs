@@ -1,5 +1,6 @@
 using FluentAssertions;
 using Majik.Core.Abilities;
+using Majik.Core.Api.Tests.NodePilot;
 using Majik.Core.CardData;
 using Majik.Core.Cards;
 using Majik.Core.CardText;
@@ -90,6 +91,24 @@ public sealed class EntersTappedLinesInAGameTests
             arrivedTapped().Should().BeTrue($"{name} put onto the battlefield by an effect is tapped as it enters");
             card.IsTapped.Should().BeTrue();
         }
+    }
+
+    /// <summary>One game of a card under a generated scenario (the proof's ControlChange, ThreeSeats and Copy cells): it
+    /// is put onto the battlefield for the seat the scenario names, and arrives tapped (CR 614.1c, 614.12).</summary>
+    internal static Task Plays(string name, Variant variant)
+    {
+        using var game = Table.New(variant, ScenarioKit.Library);
+        var table = Table.Of(game);
+
+        var card = EntersTappedUnlessOpponentsLinesInAGameTests.Enter(game, table, variant, name, out var tappedAsItArrived);
+
+        card.Zone.Should().Be(ZoneType.Battlefield);
+        card.Controller.Should().BeSameAs(table.You);
+        card.IsTapped.Should().BeTrue($"{name} enters tapped");
+        tappedAsItArrived().Should().BeTrue("it enters that way, it does not become so afterwards (CR 614.1c)");
+        foreach (var other in game.Players.Where(p => !ReferenceEquals(p, table.You) && !ReferenceEquals(p, table.Owner)))
+            other.Zones.Battlefield.GetCards().Should().BeEmpty("the line taps this permanent and nothing else");
+        return Task.CompletedTask;
     }
 
     /// <summary>Whether the card was tapped when its move to the battlefield was announced.</summary>
