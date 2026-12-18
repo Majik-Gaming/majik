@@ -1,0 +1,5 @@
+card	line	proved by	text
+Crossroads Watcher	hash	81215d628f419233	
+Crossroads Watcher	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Creature — Kithkin Ranger 3/3
+Crossroads Watcher	1	family:combat-keyword(trample)	Trample
+Crossroads Watcher	2	family:triggered(object-enters-yours;Whenever another creature you control enters^ ~ gets +1/+0 until end of turn.)	Whenever another creature you control enters, this creature gets +1/+0 until end of turn.

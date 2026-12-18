@@ -1,0 +1,4 @@
+card	line	proved by	text
+Vicious Clown	hash	de2c9a8ce791ca9e	
+Vicious Clown	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Creature — Human Clown 2/3
+Vicious Clown	1	family:triggered(object-enters-yours;Whenever another creature you control with power 2 or less enters^ ~ gets +2/+0 until end of turn.)	Whenever another creature you control with power 2 or less enters, this creature gets +2/+0 until end of turn.

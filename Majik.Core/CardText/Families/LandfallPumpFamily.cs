@@ -95,19 +95,19 @@ public sealed class LandfallPumpFamily : WholeLineFamily, IAbilitySourceWriter
     AbilitySourceCall? IAbilitySourceWriter.TryWriteAbility(AbilityDef ability, string cardName) =>
         ability is TriggeredAbilityDef
         {
-            When: TriggerDef.LandEntersUnderYourControl,
+            When: TriggerDef.ObjectEnters { IsLandfall: true },
             Effect: EffectDef.ModifyPt { Who: Affected.ThisObject { PrintedReference: null }, Duration: var duration,
                 Power: QuantityDef.Fixed power, Toughness: QuantityDef.Fixed toughness },
             Targets.Count: 0,
         } frame && duration == DurationDef.UntilEndOfTurn && frame == Ability(power.Value, toughness.Value)
-            ? new AbilitySourceCall("WithAbility(new TriggeredAbilityDef(new TriggerDef.LandEntersUnderYourControl(), EffectDef.Pump(new Affected.ThisObject(), "
+            ? new AbilitySourceCall("WithAbility(new TriggeredAbilityDef(TriggerDef.ObjectEnters.Landfall, EffectDef.Pump(new Affected.ThisObject(), "
                 + $"new QuantityDef.Fixed({DefinitionLiterals.Number(power.Value)}), new QuantityDef.Fixed({DefinitionLiterals.Number(toughness.Value)}))))")
             : null;
 
     /// <summary>The definition of "Landfall — Whenever a land you control enters, this creature gets +power/+toughness until end of
     /// turn": the object that triggered gets the bonus (CR 400.7, 611.2c).</summary>
     public static TriggeredAbilityDef Ability(int power, int toughness) =>
-        TriggeredAbilityDef.SelfPump(new TriggerDef.LandEntersUnderYourControl(), power, toughness);
+        TriggeredAbilityDef.SelfPump(TriggerDef.ObjectEnters.Landfall, power, toughness);
 
     /// <summary>The partition of a reading of this family: whether it raises toughness.</summary>
     public static string PartitionOf(LineReading reading) =>

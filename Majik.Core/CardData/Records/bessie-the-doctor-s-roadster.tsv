@@ -1,0 +1,6 @@
+card	line	proved by	text
+Bessie, the Doctor's Roadster	hash	8ac2162f0f75cc99	
+Bessie, the Doctor's Roadster	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2} Legendary Artifact — Vehicle 3/4
+Bessie, the Doctor's Roadster	1	family:combat-keyword(haste)	Haste
+Bessie, the Doctor's Roadster	2	family:triggered(attacks;Whenever ~ attacks^ another target legendary creature can't be blocked this turn.)	Whenever Bessie attacks, another target legendary creature can't be blocked this turn.
+Bessie, the Doctor's Roadster	3	family:crew(2)	Crew 2

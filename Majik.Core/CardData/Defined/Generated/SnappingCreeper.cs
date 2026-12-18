@@ -12,7 +12,7 @@ public static partial class SnappingCreeper
 
     public static CardDefinition Definition { get; } = CardDefinition.Creature(CardName, "{2}{G}", 2, 3)
         .WithSubtypes(CardSubtype.Plant)
-        .WithAbility(new TriggeredAbilityDef(new TriggerDef.LandEntersUnderYourControl(),
+        .WithAbility(new TriggeredAbilityDef(TriggerDef.ObjectEnters.Landfall,
             new EffectDef.GrantKeywords(new Affected.ThisObject("this creature"), Seq.Of(new AbilityDef.Keyword("Vigilance")), DurationDef.UntilEndOfTurn))
         { Word = "Landfall" });
 }

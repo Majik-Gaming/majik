@@ -1,0 +1,5 @@
+card	line	proved by	text
+Phalanx Vanguard	hash	0f7fae13ee8b5a0c	
+Phalanx Vanguard	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Creature — Human Soldier 2/2
+Phalanx Vanguard	1	family:combat-keyword(vigilance)	Vigilance
+Phalanx Vanguard	2	family:triggered(object-enters-yours;Whenever an artifact you control enters^ ~ gets +1/+0 until end of turn.)	Whenever an artifact you control enters, this creature gets +1/+0 until end of turn.

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Mummy Paramount	hash	e5733aa645844681	
+Mummy Paramount	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Creature — Zombie 2/2
+Mummy Paramount	1	family:triggered(object-enters-yours;Whenever another Zombie you control enters^ ~ gets +1/+1 until end of turn.)	Whenever another Zombie you control enters, this creature gets +1/+1 until end of turn.

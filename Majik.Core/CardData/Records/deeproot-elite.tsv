@@ -1,0 +1,4 @@
+card	line	proved by	text
+Deeproot Elite	hash	1db7d0d41ace5001	
+Deeproot Elite	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Creature — Merfolk Warrior 1/1
+Deeproot Elite	1	family:triggered(object-enters-yours;Whenever another Merfolk you control enters^ put a +1/+1 counter on target Merfolk you control.)	Whenever another Merfolk you control enters, put a +1/+1 counter on target Merfolk you control.

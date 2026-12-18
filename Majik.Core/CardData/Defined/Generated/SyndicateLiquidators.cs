@@ -15,7 +15,7 @@ public static partial class SyndicateLiquidators
     public static CardDefinition Definition { get; } = CardDefinition.Creature(CardName, "{4}{G}", 4, 4)
         .WithSubtypes(CardSubtype.Orion, CardSubtype.Pirate)
         .WithKeyword("Trample")
-        .WithAbility(new TriggeredAbilityDef(new TriggerDef.LandEntersUnderYourControl(),
+        .WithAbility(new TriggeredAbilityDef(TriggerDef.ObjectEnters.Landfall,
             new EffectDef.PutCounters(new Affected.Target(0), CounterType.PlusOnePlusOne, 2),
             Seq.Of(TargetPhraseFamily.Describe(new TargetSpec(Selector.Permanents((ObjectFilter.Is(CardType.Creature) & ObjectFilter.YouControl)), 1, 1, new TargetRules()))))
         { Word = "Landfall" });

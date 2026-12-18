@@ -1,0 +1,5 @@
+card	line	proved by	text
+Goliath Truck	hash	d6964468da8e2591	
+Goliath Truck	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4} Artifact — Vehicle 4/4
+Goliath Truck	1	family:triggered(attacks;Stowage — Whenever ~ attacks^ put two +1/+1 counters on another target attacking creature.)	Stowage — Whenever this Vehicle attacks, put two +1/+1 counters on another target attacking creature.
+Goliath Truck	2	family:crew(2)	Crew 2
