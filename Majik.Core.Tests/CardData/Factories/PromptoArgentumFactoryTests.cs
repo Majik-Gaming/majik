@@ -24,12 +24,16 @@ namespace Majik.Core.Tests.CardData.Factories;
 ///   - Casting a noncreature spell with &lt;4 mana spent → no trigger / no Treasure.
 ///   - Casting a creature spell (any cost) → no trigger.
 ///   - The intervening-if reads the watched spell's TotalManaSpentThisCast
-///     (CR 118.10) — the total-amount mana-spent sentinel this PR adds.
+///     (CR 601.2h) — the total-amount mana-spent sentinel this PR adds.
 /// </summary>
 [Trait("Color", "R")]
 public class PromptoArgentumFactoryTests
 {
     private readonly Player _alice = new("Alice", 20);
+
+    private static Majik.Core.Mana.ManaSpent Spent(int total) => Majik.Core.Mana.ManaSpent.Of(
+        Majik.Core.Mana.ManaUnit.Of(
+            Majik.Core.ValueObjects.ManaCost.Parse("{" + total + "}"), default, Majik.Core.Mana.ManaDuration.Step));
 
     private static Majik.Core.Spells.Spell NoncreatureSpell(
         Player controller, int totalManaSpent, string name = "Spell")
@@ -37,7 +41,7 @@ public class PromptoArgentumFactoryTests
         var instant = new Instant(name, "2R") { Owner = controller };
         var spell = new Majik.Core.Spells.Spell(instant, controller)
         {
-            TotalManaSpentThisCast = totalManaSpent,
+            ManaSpent = Spent(totalManaSpent),
         };
         return spell;
     }
@@ -48,7 +52,7 @@ public class PromptoArgentumFactoryTests
         var creature = new Creature(name, "3GG", 4, 4) { Owner = controller };
         return new Majik.Core.Spells.Spell(creature, controller)
         {
-            TotalManaSpentThisCast = totalManaSpent,
+            ManaSpent = Spent(totalManaSpent),
         };
     }
 
