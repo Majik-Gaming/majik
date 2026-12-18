@@ -55,8 +55,12 @@ public sealed class FlashProof : WholeLineProof<FlashFamily>
         scene.Facts[OfferedKey].Should().Be(true, "the game offers the cast in an opponent's upkeep (CR 702.8a)");
         scene.Facts[ControlOfferedKey].Should().Be(false, "a creature card without flash is not offered there (CR 307.1)");
         scene.Facts[CastKey].Should().Be(true);
-        ((ICard)scene.Facts[Name]!).Zone.Should().Be(ZoneType.Stack);
+        var card = (ICard)scene.Facts[Name]!;
+        card.Zone.Should().Be(ZoneType.Stack);
         scene.You.ManaPool.IsEmpty.Should().BeTrue("{1}{G} is paid");
+        // The line is the one marker and nothing else: an ability the reading adds beside it is as wrong as one it lacks.
+        card.Abilities.Should().ContainSingle("the reading is one ability: the Flash marker")
+            .Which.Should().BeOfType<KeywordAbility>().Which.Keyword.Should().Be("Flash");
     }
 
     /// <summary>The parameter the family does not read, and the two words a reading of another keyword would carry.</summary>
