@@ -76,7 +76,8 @@ public sealed class PredefinedTokensEffectPoolGuardTests(ITestOutputHelper outpu
         output.WriteLine($"{wholeBy.Count} of those paragraphs are read whole by a family: "
             + string.Join(", ", wholeBy.Values.SelectMany(f => f).GroupBy(f => f).Select(g => $"{g.Key} {g.Count()}")));
         wholeBy.Where(w => w.Value.Count > 1).Should().BeEmpty("a line is read whole by one family only");
-        wholeBy.Values.SelectMany(f => f).Should().OnlyContain(f => f == "line.predefined-token" || f == "line.investigate",
-            "only these two claim a line with this effect until the games of the others play the tokens made");
+        var triggered = DefinitionGenerator.Readers.OfType<TriggeredLineFamily>().Select(f => f.Id).ToList();
+        wholeBy.Values.SelectMany(f => f).Should().NotContain(triggered,
+            "the triggered line family's games see no token made, so it claims no line with this effect (#6584)");
     }
 }

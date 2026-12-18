@@ -120,7 +120,7 @@ public sealed class PredefinedTokensEffectFamilyTests
     [InlineData("Whenever this creature attacks, create a Treasure token.", nameof(TriggerDef.AttacksSelf))]
     [InlineData("When this creature enters, investigate.", nameof(TriggerDef.EntersSelf))]
     [InlineData("At the beginning of your end step, create a tapped Powerstone token.", nameof(TriggerDef.YourStep))]
-    [InlineData("Whenever a land you control enters, create two Food tokens.", nameof(TriggerDef.LandEntersUnderYourControl))]
+    [InlineData("Whenever a land you control enters, create two Food tokens.", nameof(TriggerDef.ObjectEnters))]
     public void ATriggeredAbility_ReadsItsEffect_AndPrintsTheLineBack(string line, string trigger)
     {
         var frame = Grammar.Engine.ReadLine<TriggeredAbilityDef>(line, Source(), out _);
