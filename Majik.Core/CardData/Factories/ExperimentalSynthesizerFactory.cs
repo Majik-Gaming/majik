@@ -54,10 +54,6 @@ namespace Majik.Core.CardData.Factories;
 ///   The Wandering Emperor's −1 makes (CR 111.4 / CR 702.20).
 ///
 /// ## Deferred (v1 gaps)
-/// - <b>"May play that card" includes lands</b>: the runtime exile-cast
-///   grant authorises casting; an exiled land would need a parallel "play
-///   this land from exile" grant. v1 ships the spell-only authorisation,
-///   matching the Emberheart / LightUpTheStage posture.
 /// - <b>Empty-library exile</b>: if the library is empty the exile is a
 ///   no-op (CR 701.20 imposes no SBA flag for an exile that finds nothing).
 /// - <b>"You may play" permission</b>: the grant is always stamped — "you
@@ -142,21 +138,15 @@ public static class ExperimentalSynthesizerFactory
 
                 if (top is not Card concrete) return;
 
-                // CR 118.9 — "you may play that card" with no alternate-cost
-                // rider: the grant authorises casting for the printed mana
-                // cost. Same impulse-draw primitive as Emberheart Challenger.
-                concrete.GrantRuntimeExileCast(controller, PermittedCastPrice.ItsManaCost);
-
-                // CR 514.2 — "until end of turn" is a SINGLE Cleanup: clear
-                // the grant at the next Cleanup step. (The leaves half can
-                // fire on an opponent's turn — the artifact may be sacrificed
-                // or destroyed at instant speed — so we clear on the first
-                // Cleanup seen rather than gating on the controller; CR 514.2
-                // ends the duration at the current turn's cleanup regardless
-                // of whose turn it is.) The bus is the live game's when none
+                // CR 118.9, 305.1, 601.1 — "you may play that card" with no
+                // alternate-cost rider: a spell is cast for its printed mana cost,
+                // a land is played. CR 514.2 — "until end of turn" ends at the
+                // current turn's cleanup, whoever's turn it is (the leaves half can
+                // fire on an opponent's turn). The bus is the live game's when none
                 // was captured (#3613).
-                ExilePlayPermission.ScheduleRevocation(
-                    controller, ExilePlayExpiry.EndOfTurn, ResolvingGame.EventBus(rc, null), concrete.ClearRuntimeExileCast);
+                ExilePlayPermission.GrantUntil(
+                    concrete, controller, PermittedCastPrice.ItsManaCost,
+                    ExilePlayExpiry.EndOfTurn, ResolvingGame.EventBus(rc, null));
             });
 
         var entersOrLeavesTrigger = new TriggeredAbility(

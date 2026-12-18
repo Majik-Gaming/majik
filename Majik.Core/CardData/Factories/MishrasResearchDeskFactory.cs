@@ -77,10 +77,6 @@ namespace Majik.Core.CardData.Factories;
 /// <see cref="RecklessImpulseFactory"/>.
 ///
 /// ## Deferred (v1 gaps — mirror the existing impulse + unearth factories)
-/// - <b>"May play that card" includes lands</b>: the runtime exile-cast grant
-///   authorises casting; an exiled land would need a parallel "play this land
-///   from exile" grant. v1 ships the spell-only authorisation, matching the
-///   Experimental Synthesizer / Light Up the Stage posture.
 /// - <b>Empty / single-card library</b>: "top two" exiles whatever is there
 ///   (CR 121.2). If the library is empty the exile is a clean no-op (CR 701.20
 ///   imposes no SBA flag); if it holds one card, one card is exiled and is the
@@ -239,13 +235,11 @@ public static class MishrasResearchDeskFactory
         // the grant authorises casting for the printed mana cost. Same
         // impulse-draw primitive as Experimental Synthesizer / Reckless
         // Impulse. Stamp ONLY the chosen card.
-        chosen.GrantRuntimeExileCast(controller, PermittedCastPrice.ItsManaCost);
-
         // CR 514.2 — "until the end of your next turn" (the ability can be
-        // activated on an opponent's turn; ScheduleRevocation then ends it at
-        // the controller's very next turn). The bus is the live game's when
-        // none was captured (#3613).
-        ExilePlayPermission.ScheduleRevocation(
-            controller, ExilePlayExpiry.EndOfYourNextTurn, eventBus, chosen.ClearRuntimeExileCast);
+        // activated on an opponent's turn; the grant then ends at the
+        // controller's very next turn). A land is played, a spell cast. The bus
+        // is the live game's when none was captured (#3613).
+        ExilePlayPermission.GrantUntil(
+            chosen, controller, PermittedCastPrice.ItsManaCost, ExilePlayExpiry.EndOfYourNextTurn, eventBus);
     }
 }
