@@ -660,6 +660,8 @@ public class Permanent : Card
     {
         State.ControlChangeCount++;
         held.HandOver(this, (Majik.Core.Zones.Zone)controller.Zones.Battlefield);
+        // CR 702.75a — whoever has controlled it may look at what it hid.
+        ControllerMayLookAtItsHiddenCards(controller);
         // CR 701.54a — regaining control later does not restore the designation.
         if (controller.Game is { } game)
             foreach (var seat in game.Players)

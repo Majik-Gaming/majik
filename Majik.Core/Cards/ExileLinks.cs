@@ -19,21 +19,39 @@ internal sealed class ExileLinks
 {
     // CR 707.7: the same object can acquire another set of linked abilities, even from
     // another copy of the same face. The printed set has the default stamp.
-    private sealed record Link(ICard Card, ObjectRef Exiled, bool Imprinted, Layers.Timestamp CopyEffect);
+    // LooksFollowControl (CR 702.75a, hideaway): every player who has controlled the source may look at the card.
+    private sealed record Link(ICard Card, ObjectRef Exiled, bool Imprinted, Layers.Timestamp CopyEffect, bool LooksFollowControl = false);
 
     private readonly Dictionary<ObjectRef, List<Link>> _bySource = new();
 
     /// <summary>Link <paramref name="card"/>, as the object it is now, to
     /// <paramref name="source"/>. <paramref name="imprinted"/>: it is shown
-    /// under the source (<see cref="Permanent.ImprintedCards"/>).</summary>
-    public void Add(ObjectRef source, ICard card, bool imprinted, Layers.Timestamp copyEffect = default)
+    /// under the source (<see cref="Permanent.ImprintedCards"/>).
+    /// <paramref name="looksFollowControl"/>: any player who controls the source from now on may look at the
+    /// card, which is face down in exile (CR 702.75a); <see cref="ControlChanged"/> grants it.</summary>
+    public void Add(ObjectRef source, ICard card, bool imprinted, Layers.Timestamp copyEffect = default,
+        bool looksFollowControl = false)
     {
         ArgumentNullException.ThrowIfNull(card);
         if (!_bySource.TryGetValue(source, out var links)) _bySource[source] = links = new List<Link>();
         var exiled = ((Card)card).Ref;
         var index = links.FindIndex(l => l.Exiled == exiled && l.CopyEffect == copyEffect);
-        if (index < 0) links.Add(new Link(card, exiled, imprinted, copyEffect));
-        else if (imprinted) links[index] = links[index] with { Imprinted = true };
+        if (index < 0) links.Add(new Link(card, exiled, imprinted, copyEffect, looksFollowControl));
+        else links[index] = links[index] with
+        {
+            Imprinted = links[index].Imprinted || imprinted,
+            LooksFollowControl = links[index].LooksFollowControl || looksFollowControl,
+        };
+    }
+
+    /// <summary>CR 702.75a — <paramref name="controller"/> now controls <paramref name="source"/>: they may look
+    /// at every face-down card it exiled with hideaway, and keep that right for as long as the card stays exiled.
+    /// The seats that already could still can. Nothing is done for a source with no such link.</summary>
+    public void ControlChanged(ObjectRef source, Players.Player controller)
+    {
+        if (!_bySource.TryGetValue(source, out var links)) return;
+        foreach (var link in links)
+            if (link.LooksFollowControl && IsStillThere(link)) ((Card)link.Card).AddFaceDownLooker(controller);
     }
 
     /// <summary>The cards exiled with <paramref name="source"/> that are still

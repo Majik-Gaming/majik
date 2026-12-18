@@ -286,6 +286,11 @@ public sealed record ResolutionContext(
     public void RecordExiledWith(Card source, ICard exiled, bool imprinted = false) =>
         source.RecordExiledBy(source.ObjectMeant(SourceObject), exiled, imprinted, CopyEffect);
 
+    /// <summary>CR 702.75a, 607.2a — as <see cref="RecordExiledWith"/> for a card exiled face down that any
+    /// player who controls the source from now on may look at (hideaway).</summary>
+    internal void RecordHiddenWith(Card source, ICard exiled) =>
+        source.RecordExiledBy(source.ObjectMeant(SourceObject), exiled, imprinted: false, CopyEffect, looksFollowControl: true);
+
     /// <summary><paramref name="exiled"/> is no longer on that object's list.</summary>
     internal void ForgetExiledWith(Card source, ICard exiled) =>
         source.ForgetExiledBy(source.ObjectMeant(SourceObject), exiled, CopyEffect);
