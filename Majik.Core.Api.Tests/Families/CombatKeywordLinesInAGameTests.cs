@@ -12,6 +12,7 @@ using Majik.Core.Decisions;
 using Majik.Core.Definitions;
 using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Game;
+using Majik.Core.Layers;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
 using Majik.Core.StateMachine;
@@ -180,6 +181,20 @@ public sealed class CombatKeywordLinesInAGameTests
             if (Prints("defender")) card.ActiveEffects!.Register(RuleEffects.AttacksAsThoughNoDefenderThisTurn(card));
         }
 
+        // Use the supplied definition here so a real rules regression cannot turn an
+        // unexpected refusal into an expected one by changing the host's live abilities.
+        public bool Defines(string keyword) => Definition is null ? Prints(keyword)
+            : Definition.Faces[0].Abilities.OfType<AbilityDef.Keyword>()
+                .Any(ability => ability.Name.Equals(keyword, StringComparison.OrdinalIgnoreCase));
+
+        public bool BlocksFlyers => Defines("flying") || Defines("reach");
+
+        public void AcknowledgeBlockAgainstAddedFlying(Fought fought, Player defender, string groundBlocker)
+        {
+            if (!Prints("flying") && Defines("flying"))
+                fought.AcknowledgeFlyingRefusal(defender, groundBlocker, Name);
+        }
+
         public void Check(TestGame game, Action check)
         {
             if (Checks is null)
@@ -214,8 +229,8 @@ public sealed class CombatKeywordLinesInAGameTests
                     ? [(bears, card), (Other(g, Foe(g), "Giant Spider"), card)]
                     : [(bears, card)];
                 var fought = await Fight(g, You(g), WithAttackCompany(g, card), blocks);
-                fought.AcknowledgeRefusal<DeclareBlockers>(Foe(g),
-                    $"Grizzly Bears can't block {name}: attacker has flying; blocker lacks flying or reach (CR 509.1b).");
+                if (subject.Defines("flying"))
+                    fought.AcknowledgeFlyingRefusal(Foe(g), bears.Name, name);
                 subject.Check(g, () =>
                 {
                     fought.Attacked(card).Should().BeTrue($"{name} attacks");
@@ -252,9 +267,8 @@ public sealed class CombatKeywordLinesInAGameTests
                     ? [(card, crow), (Other(g, You(g), "Giant Spider"), crow)]
                     : [(card, crow)];
             var fought = await Fight(g, Foe(g), [crow], blocks);
-            if (subject.RemovedFlying)
-                fought.AcknowledgeRefusal<DeclareBlockers>(You(g),
-                    $"{name} can't block Storm Crow: attacker has flying; blocker lacks flying or reach (CR 509.1b).");
+            if (subject.RemovedFlying || !subject.BlocksFlyers)
+                fought.AcknowledgeFlyingRefusal(You(g), name, crow.Name);
             subject.Check(g, () =>
             {
                 fought.Blocked(card, crow).Should().BeTrue($"{name} has flying: it blocks a creature with flying (CR 702.9b)");
@@ -278,6 +292,7 @@ public sealed class CombatKeywordLinesInAGameTests
         var crow = Other(g, Foe(g), "Storm Crow");
         var bears = Other(g, You(g), "Grizzly Bears");
         var fought = await Fight(g, Foe(g), [crow], (card, crow), (bears, crow));
+        fought.AcknowledgeFlyingRefusal(You(g), subject.BlocksFlyers ? bears.Name : name, crow.Name);
         subject.Check(g, () =>
         {
             fought.Blocked(card, crow).Should().BeTrue($"{name} has reach: it blocks a creature with flying (CR 702.17b)");
@@ -299,6 +314,7 @@ public sealed class CombatKeywordLinesInAGameTests
             ? [(bears, card), (Other(g, Foe(g), "Giant Spider"), card)]
             : [(bears, card)];
         var fought = await Fight(g, You(g), [card], blocks);
+        subject.AcknowledgeBlockAgainstAddedFlying(fought, Foe(g), bears.Name);
         subject.Check(g, () =>
         {
             fought.Blocked(bears, card).Should().BeTrue("reach allows blocking a flyer but does not give flying (CR 702.9b, 702.17b)");
@@ -440,6 +456,7 @@ public sealed class CombatKeywordLinesInAGameTests
         var blockers = Small(g, subject);
         Strengthen(g, card, atLeast: blockers.Count + 1);
         var fought = await Fight(g, You(g), [card], blockers.Select(b => (b, card)).ToArray());
+        subject.AcknowledgeBlockAgainstAddedFlying(fought, Foe(g), blockers[0].Name);
         subject.Check(g, () =>
         {
             foreach (var blocker in blockers)
@@ -471,6 +488,7 @@ public sealed class CombatKeywordLinesInAGameTests
         var walls = Enumerable.Range(0, subject.Prints("menace") || power >= toughness ? 2 : 1).Select(_ => Other(g, Foe(g), wallName)).ToList();
         if (walls.Count == 2 && power >= 2) g.Script(You(g)).QueueCombatDamage(1, power - 1);
         var fought = await Fight(g, You(g), [card], walls.Select(w => (w, card)).ToArray());
+        subject.AcknowledgeBlockAgainstAddedFlying(fought, Foe(g), wallName);
         subject.Check(g, () =>
         {
             var dealt = fought.DealtBy(card, walls[0]);
@@ -489,6 +507,7 @@ public sealed class CombatKeywordLinesInAGameTests
         var blockers = Small(g, subject);
         Strengthen(g, card, atLeast: blockers.Count);
         var fought = await Fight(g, You(g), [card], blockers.Select(b => (b, card)).ToArray());
+        subject.AcknowledgeBlockAgainstAddedFlying(fought, Foe(g), blockers[0].Name);
         subject.Check(g, () =>
         {
             foreach (var blocker in blockers)
@@ -537,8 +556,10 @@ public sealed class CombatKeywordLinesInAGameTests
             var one = Other(g, Foe(g), first);
             Other(g, Foe(g), second);
             var fought = await Fight(g, You(g), [card], (one, card));
-            fought.AcknowledgeRefusal<DeclareBlockers>(Foe(g),
-                $"{name} can't be blocked except by 2 or more creatures (CR 509.1b).");
+            subject.AcknowledgeBlockAgainstAddedFlying(fought, Foe(g), one.Name);
+            if (subject.Defines("menace"))
+                fought.AcknowledgeRefusal<DeclareBlockers>(Foe(g),
+                    $"{name} can't be blocked except by 2 or more creatures (CR 509.1b).");
             subject.Check(g, () =>
             {
                 fought.Attacked(card).Should().BeTrue($"{name} attacks");
@@ -554,6 +575,7 @@ public sealed class CombatKeywordLinesInAGameTests
             var one = Other(g, Foe(g), first);
             var two = Other(g, Foe(g), second);
             var fought = await Fight(g, You(g), [card], (one, card), (two, card));
+            subject.AcknowledgeBlockAgainstAddedFlying(fought, Foe(g), one.Name);
             subject.Check(g, () =>
             {
                 fought.Blocked(one, card).Should().BeTrue($"two creatures block {name} (CR 702.111b)");
@@ -572,6 +594,8 @@ public sealed class CombatKeywordLinesInAGameTests
             var card = subject.Put(g, testingDefender: true);
             var bears = Other(g, You(g), "Grizzly Bears");
             var fought = await Fight(g, You(g), [card, bears]);
+            if (subject.Defines("defender"))
+                fought.AcknowledgeRefusal<DeclareAttackers>(You(g), $"{name} can't attack (CR 508.1a).");
             subject.Check(g, () =>
             {
                 fought.Attacked(card).Should().BeFalse($"{name} has defender: it cannot attack (CR 702.3b)");
@@ -732,6 +756,10 @@ public sealed class CombatKeywordLinesInAGameTests
                 && refusal.Refused.Check.Problem == problem)
                 FailOnUnexpectedContainedFaultAttribute.Acknowledge(refusal);
         }
+
+        public void AcknowledgeFlyingRefusal(Player defender, string blocker, string attacker) =>
+            AcknowledgeRefusal<DeclareBlockers>(defender,
+                $"{blocker} can't block {attacker}: attacker has flying; blocker lacks flying or reach (CR 509.1b).");
 
         public bool Attacked(Permanent creature) => Attacks.Any(a => ReferenceEquals(a.Attacker, creature));
 
