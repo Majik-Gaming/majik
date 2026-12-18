@@ -30,31 +30,72 @@ public sealed class FamilyProofGuardTests(ITestOutputHelper output)
         FamilyAudit.Cells(FamilyRegistry.Audited, FamilyRegistry.Cells, FamilyRegistry.IsRealGame).Should().BeEmpty();
     }
 
+    // ── One case for each family the audit plays (#5564) ──────────────────
+
+    /// <summary>The families a case of each audit is made for, by id: the families the audit plays, so a family added to the registry has
+    /// a case with no list to edit. A family fails under its own name, and its time is its own.</summary>
+    public static TheoryData<string> PlayedFamilies() => Rows(FamilyAudit.Played(FamilyRegistry.Audited));
+
+    public static TheoryData<string> LineRemovableFamilies() => Rows(FamilyAudit.LineRemovable(FamilyRegistry.Audited));
+
+    internal static TheoryData<string> Rows(IEnumerable<AuditedFamily> families)
+    {
+        var rows = new TheoryData<string>();
+        foreach (var family in families.OrderBy(f => f.Id, StringComparer.Ordinal)) rows.Add(family.Id);
+        return rows;
+    }
+
+    private static AuditedFamily Audited(string id) => FamilyRegistry.Audited.Single(f => f.Id == id);
+
     // The node proofs refuse near misses by answering a target prompt with an object it does not allow (CR 115.1, 601.2c).
-    [Fact]
+    [Theory]
+    [MemberData(nameof(PlayedFamilies))]
     [ExpectsRefusedAnswer(typeof(Majik.Core.Decisions.ChooseTargets))]
-    public async Task EveryReading_IsPlayed() =>
-        (await FamilyAudit.Readings(FamilyRegistry.Audited, FamilyRegistry.Cells)).Should().BeEmpty();
+    public async Task EveryReading_IsPlayed(string family) =>
+        (await FamilyAudit.Readings([Audited(family)], FamilyRegistry.Cells)).Should().BeEmpty();
 
-    [Fact]
-    [ExpectsRefusedAnswer(typeof(Majik.Core.Decisions.ChooseTargets))]
-    public async Task EveryProof_FailsWhenItsReadingIsMutated() =>
-        (await FamilyAudit.Mutations(FamilyRegistry.Audited)).Should().BeEmpty();
-
-    [Fact]
+    [Theory]
+    [MemberData(nameof(LineRemovableFamilies))]
     [ExpectsContainedFault]
     [ExpectsRefusedAnswer(typeof(Majik.Core.Decisions.ChooseTargets))]
-    public async Task EveryWholeLineBaseline_FailsWhenItsLineIsRemoved()
+    public async Task EveryWholeLineBaseline_FailsWhenItsLineIsRemoved(string family)
+    {
+        var failures = await FamilyAudit.LineRemovals([Audited(family)]);
+        Assert.True(failures.Count == 0, "The original game assertion must fail when the printed line is removed.\n"
+            + string.Join("\n", failures));
+    }
+
+    [Fact]
+    public void EveryFamilyTheAuditsCheck_HasACase_AndAFamilyAddedToTheRegistryGetsOne()
     {
         var families = FamilyRegistry.Audited;
         output.WriteLine("Line removal covered: " + string.Join(", ", families.Where(f => f.Proof is { SupportsLineRemoval: true })
             .Select(f => f.Id).Order(StringComparer.Ordinal)));
         output.WriteLine("Line removal uncovered: " + string.Join(", ", families.Where(f => f.Proof is not { SupportsLineRemoval: true })
             .Select(f => f.Id).Order(StringComparer.Ordinal)));
-        var failures = await FamilyAudit.LineRemovals(families);
-        Assert.True(failures.Count == 0, "The original game assertion must fail when the printed line is removed.\n"
-            + string.Join("\n", failures));
+        Ids(PlayedFamilies()).Should().Equal(families.Where(f => f.Info.Form == ProofForm.Scenarios && f.HasMatchingProof)
+            .Select(f => f.Id).Order(StringComparer.Ordinal), "a case for each family the readings and the mutations are audited for");
+        typeof(FamilyMutationLanes).Assembly.GetTypes().Count(t => t.Name.StartsWith("FamilyMutationLane", StringComparison.Ordinal)
+                && char.IsDigit(t.Name[^1])).Should().Be(FamilyMutationLanes.Count, "a lane is a class of its own");
+        var cases = FamilyMutationLanes.All;
+        cases.Select(c => (c.Family, c.Part)).Should().OnlyHaveUniqueItems("a case is in one lane");
+        cases.GroupBy(c => c.Family).OrderBy(g => g.Key, StringComparer.Ordinal)
+            .Select(g => $"{g.Key}: {g.Sum(c => c.Mutants)} mutants in parts {string.Join(",", g.Select(c => c.Part).Order())}").Should().Equal(
+                FamilyAudit.Played(families).OrderBy(f => f.Id, StringComparer.Ordinal)
+                    .Select(f => $"{f.Id}: {MutantCounts.Of(f)} mutants in parts {string.Join(",", Enumerable.Range(1, FamilyAudit.Chunks(f).Count))}"),
+                "each family the mutation audit plays has every part of its readings, and so every mutant, in a case of a lane");
+        Ids(LineRemovableFamilies()).Should().Equal(families.Where(f => f.Proof is { SupportsLineRemoval: true })
+            .Select(f => f.Id).Order(StringComparer.Ordinal), "a case for each family whose line removal is audited");
+
+        // A family registered after these: it gets a case in each audit it takes part in, and takes no other.
+        var added = Family();
+        Ids(Rows(FamilyAudit.Played([.. families, added]))).Should().Contain(added.Id);
+        Ids(Rows(FamilyAudit.LineRemovable([.. families, added]))).Should().NotContain(added.Id, "the fixture proof has no frame without the line");
+        Ids(Rows(FamilyAudit.Played([.. families, added with { Info = added.Info with { Form = ProofForm.PerCardGames } }])))
+            .Should().NotContain(added.Id, "a family on per-card games is listed and not played (design 7.4)");
     }
+
+    private static string[] Ids(TheoryData<string> rows) => [.. ((IEnumerable<object[]>)rows).Select(r => (string)r[0])];
 
     // ── The guards catch a family that is wrong ──────────────────────────
 

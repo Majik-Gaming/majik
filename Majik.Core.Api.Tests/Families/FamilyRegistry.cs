@@ -64,14 +64,42 @@ public static class FamilyRegistry
         return [.. families.Select(f => new AuditedFamily(f.Id, f.Info, byId.GetValueOrDefault(f.Id), f.NodeType))];
     }
 
-    /// <summary>Every test marked <see cref="ProvesFamilyAttribute"/>.</summary>
-    public static IReadOnlyList<ProofCell> Cells { get; } =
-    [
-        .. Tests.GetTypes()
+    /// <summary>Every test marked <see cref="ProvesFamilyAttribute"/>, and every cell a subclass of
+    /// <see cref="NodePilot.NodeFamilyCells{TProof}"/> declares once for its family.</summary>
+    public static IReadOnlyList<ProofCell> Cells { get; } = [.. Declared(Tests), .. Inherited(Tests, Families)];
+
+    private static IEnumerable<ProofCell> Declared(Assembly assembly) =>
+        assembly.GetTypes()
             .SelectMany(t => t.GetMethods(BindingFlags.Public | BindingFlags.Instance | BindingFlags.Static | BindingFlags.DeclaredOnly))
             .SelectMany(m => m.GetCustomAttributes<ProvesFamilyAttribute>()
-                .Select(a => new ProofCell(a.Family, a.Scenario, a.Partition, a.Wording, $"{m.DeclaringType!.Name}.{m.Name}"))),
-    ];
+                .Select(a => new ProofCell(a.Family, a.Scenario, a.Partition, a.Wording, $"{m.DeclaringType!.Name}.{m.Name}")));
+
+    /// <summary>A cell of a <see cref="ProvesScenarioAttribute"/> method of a base class holds for the family of the proof the subclass
+    /// names, for each partition of the family (or those of <see cref="ProvesPartitionsAttribute"/>); a family no registry knows gets the unnamed partition, so that the audit reports
+    /// the cell as proving no registered family.</summary>
+    private static IEnumerable<ProofCell> Inherited(Assembly assembly, IReadOnlyList<INodeFamily> families) =>
+        assembly.GetTypes().Where(t => t is { IsClass: true, IsAbstract: false } && ProofOf(t) is not null).SelectMany(t => CellsOf(t, families));
+
+    /// <summary>The cells one subclass of <see cref="NodePilot.NodeFamilyCells{TProof}"/> declares.</summary>
+    internal static IEnumerable<ProofCell> CellsOf(Type type, IReadOnlyList<INodeFamily> families)
+    {
+        var familyId = ((NodePilot.ITreeProof)Activator.CreateInstance(ProofOf(type)!)!).FamilyId;
+        var partitions = type.GetCustomAttribute<ProvesPartitionsAttribute>()?.Partitions
+            ?? families.FirstOrDefault(f => f.Id == familyId)?.Info.PartitionsOrDefault ?? [""];
+        foreach (var method in type.GetMethods(BindingFlags.Public | BindingFlags.Instance))
+        foreach (var scenario in method.GetCustomAttributes<ProvesScenarioAttribute>().Select(a => a.Scenario))
+        foreach (var partition in partitions)
+            yield return new ProofCell(familyId, scenario, partition, null, $"{type.Name}.{method.Name}");
+    }
+
+    /// <summary>The proof a class's <see cref="NodePilot.NodeFamilyCells{TProof}"/> base names.</summary>
+    private static Type? ProofOf(Type type)
+    {
+        for (var t = type; t is not null; t = t.BaseType)
+            if (t.IsGenericType && t.GetGenericTypeDefinition() == typeof(NodePilot.NodeFamilyCells<>))
+                return t.GetGenericArguments()[0];
+        return null;
+    }
 
     /// <summary>Whether a cell's test is a real game that runs and proves something (the rule of done records, #4884).</summary>
     public static (bool Real, string Why) IsRealGame(string test) =>

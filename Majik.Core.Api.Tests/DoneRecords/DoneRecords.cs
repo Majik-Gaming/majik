@@ -106,8 +106,9 @@ public static class DoneRecords
     {
         var dot = proof.IndexOf('.', StringComparison.Ordinal);
         var type = dot < 0 ? null : TestClasses.Value.GetValueOrDefault(proof[..dot]);
-        var method = type?.GetMethods(BindingFlags.Public | BindingFlags.Instance | BindingFlags.Static | BindingFlags.DeclaredOnly)
-            .FirstOrDefault(m => m.Name == proof[(dot + 1)..]);
+        // A cell a subclass inherits from NodeFamilyCells is a test of the subclass (the base declares it, the games are the base's).
+        var method = type?.GetMethods(BindingFlags.Public | BindingFlags.Instance | BindingFlags.Static)
+            .FirstOrDefault(m => m.Name == proof[(dot + 1)..] && m.DeclaringType != typeof(object));
         if (type is null || method is null)
         {
             why = "no such test";
@@ -131,7 +132,7 @@ public static class DoneRecords
             why = "the test is marked as an expected failure";
             return false;
         }
-        if (!ReachesAGame(type))
+        if (!ReachesAGame(method.DeclaringType!))
         {
             why = "its class never builds a game through GameFacade or TestGame";
             return false;

@@ -64,6 +64,15 @@ public static partial class FamilyAudit
     private static IEnumerable<AuditedFamily> Proved(IEnumerable<AuditedFamily> families) =>
         families.Where(f => f.Info.Form == ProofForm.Scenarios);
 
+    /// <summary>The families <see cref="Readings"/> and <see cref="Mutations"/> play: the guard tests have one case for each, so a family
+    /// added to the registry has a case, and a family the audits skip has none.</summary>
+    public static IReadOnlyList<AuditedFamily> Played(IEnumerable<AuditedFamily> families) =>
+        [.. Proved(families).Where(f => f.HasMatchingProof)];
+
+    /// <summary>The families <see cref="LineRemovals"/> plays: those whose proof can play its frame without the printed line.</summary>
+    public static IReadOnlyList<AuditedFamily> LineRemovable(IEnumerable<AuditedFamily> families) =>
+        [.. families.Where(f => f.Proof is { SupportsLineRemoval: true })];
+
     // ── Guard 1: EveryFamily_IsProvedInEveryScenario ─────────────────────
 
     /// <summary>A scenario cell with no passing real-game test and no exclusion by rule; a partition with no
@@ -154,7 +163,7 @@ public static partial class FamilyAudit
     public static async Task<IReadOnlyList<AuditFailure>> Readings(IReadOnlyList<AuditedFamily> families, IReadOnlyList<ProofCell> cells)
     {
         var failures = new List<AuditFailure>();
-        foreach (var family in Proved(families).Where(f => f.HasMatchingProof))
+        foreach (var family in Played(families))
         {
             var proof = family.Proof!;
             failures.AddRange(Planned(family));
@@ -188,31 +197,72 @@ public static partial class FamilyAudit
     public static async Task<IReadOnlyList<AuditFailure>> Mutations(IReadOnlyList<AuditedFamily> families)
     {
         var failures = new List<AuditFailure>();
-        foreach (var family in Proved(families).Where(f => f.HasMatchingProof))
+        foreach (var family in Played(families))
         {
-            var proof = family.Proof!;
-            var changed = new HashSet<string>(StringComparer.Ordinal);
-            foreach (var reading in proof.Cases)
-            foreach (var mutant in proof.Mutations(reading))
-            {
-                foreach (var field in proof.Fields.Where(f => !Equals(f.GetValue(reading), f.GetValue(mutant))))
-                    changed.Add(field.Name);
-                if (!await proof.Kills(reading, mutant))
-                    failures.Add(new(family.Id, FailureKind.MutantSurvives, $"{mutant} passes the check of {reading}"));
-            }
-
-            foreach (var field in proof.Fields.Where(f => !changed.Contains(f.Name)))
-                failures.Add(new(family.Id, FailureKind.FieldNotMutated, $"no mutation changes {proof.NodeType.Name}.{field.Name}"));
+            failures.AddRange(await Survivors(family, family.Proof!.Cases));
+            failures.AddRange(UnmutatedFields(family));
         }
 
         return failures;
+    }
+
+    /// <summary>A mutant of one of <paramref name="readings"/> that still passes the check of the reading it was made from: what the
+    /// guard tests play, a share of a family's readings in each case (<see cref="Chunks"/>).</summary>
+    public static async Task<IReadOnlyList<AuditFailure>> Survivors(AuditedFamily family, IEnumerable<object> readings)
+    {
+        var failures = new List<AuditFailure>();
+        var proof = family.Proof!;
+        foreach (var reading in readings)
+        foreach (var mutant in proof.Mutations(reading))
+            if (!await proof.Kills(reading, mutant))
+                failures.Add(new(family.Id, FailureKind.MutantSurvives, $"{mutant} passes the check of {reading}"));
+        return failures;
+    }
+
+    /// <summary>A field of the record that no mutation of any reading changes (4.10). The mutants are made and none is played.</summary>
+    public static IReadOnlyList<AuditFailure> UnmutatedFields(AuditedFamily family)
+    {
+        var proof = family.Proof!;
+        var changed = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var reading in proof.Cases)
+        foreach (var mutant in proof.Mutations(reading))
+            foreach (var field in proof.Fields.Where(f => !Equals(f.GetValue(reading), f.GetValue(mutant))))
+                changed.Add(field.Name);
+
+        return [.. proof.Fields.Where(f => !changed.Contains(f.Name))
+            .Select(f => new AuditFailure(family.Id, FailureKind.FieldNotMutated, $"no mutation changes {proof.NodeType.Name}.{f.Name}"))];
+    }
+
+    /// <summary>The mutants a case of the mutation audit plays at most: a family's readings are cut, in order, into cases of about this
+    /// many mutants (a case is a family of fewer, and at least one reading), so that no case is the longest chain of a run (#5564).</summary>
+    public const int MutantsPerCase = 300;
+
+    /// <summary>A family's readings in the cases of its mutation audit: every reading of <see cref="INodeProof{TNode}.Cases"/> is in exactly one.</summary>
+    public static IReadOnlyList<IReadOnlyList<object>> Chunks(AuditedFamily family)
+    {
+        var proof = family.Proof!;
+        var chunks = new List<IReadOnlyList<object>>();
+        var current = new List<object>();
+        var mutants = 0;
+        foreach (var reading in proof.Cases)
+        {
+            current.Add(reading);
+            mutants += proof.Mutations(reading).Count;
+            if (mutants < MutantsPerCase) continue;
+            chunks.Add(current);
+            current = [];
+            mutants = 0;
+        }
+
+        if (current.Count > 0 || chunks.Count == 0) chunks.Add(current);
+        return chunks;
     }
 
     /// <summary>Exercise one real removal per partition. The value-mutation audit still plays every reading.</summary>
     public static async Task<IReadOnlyList<AuditFailure>> LineRemovals(IReadOnlyList<AuditedFamily> families)
     {
         var failures = new List<AuditFailure>();
-        foreach (var family in families.Where(f => f.Proof is { SupportsLineRemoval: true }))
+        foreach (var family in LineRemovable(families))
         {
             var proof = family.Proof!;
             foreach (var partition in proof.Cases.GroupBy(proof.PartitionOf))
