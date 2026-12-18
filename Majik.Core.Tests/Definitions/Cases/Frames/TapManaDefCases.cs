@@ -14,6 +14,7 @@ internal sealed class TapManaDefCase : FrameCase<TapManaDef>
         new TapManaDef(Seq.Of("{C}{C}")),
         new TapManaDef(Seq.Of("{C}{C}"), new CostDef.Mana("{2}")),
         new TapManaDef(Seq.Of("{W}", "{B}"), DamageToController: 1),
+        new TapManaDef(default, Set: new ManaOutputSet.CouldProduce(ReflectedLands.OpponentControls, ColorsOnly: true)),
     ];
 
     private static string Shown(ManaAbility ability) => ability.ExtraCost switch
@@ -29,10 +30,17 @@ internal sealed class TapManaDefCase : FrameCase<TapManaDef>
         face => FrameExpectations.IntrinsicMana(face));
 
     // The order of the symbols in one bundle means nothing (CR 106.4): the engine writes them in one order.
-    private static string[] Expected(TapManaDef frame) =>
+    private static string[] Expected(TapManaDef frame) => frame.Set is { } set ? ExpectedOfSet(set) :
         [.. frame.Outputs.Select(output => ManaCost.Parse(output).ToBraceString())
             .Select(output => frame.Price is { } price ? price.Cost + ":" + output
                 : frame.DamageToController > 0 ? $"{output}, deals {frame.DamageToController} damage" : output)];
+
+    // CR 106.7, 106.5: one ability for each colour the set may hold, {C} where the line says "type", and one that adds
+    // nothing for an empty set.
+    private static string[] ExpectedOfSet(ManaOutputSet set) =>
+        set is ManaOutputSet.CouldProduce { ColorsOnly: false }
+            ? ["{W}", "{U}", "{B}", "{R}", "{G}", "{C}", "{0}"]
+            : ["{W}", "{U}", "{B}", "{R}", "{G}", "{0}"];
 
     protected override Shown<BuiltAbility> Built(TapManaDef frame) =>
         Shown<BuiltAbility>.Of([.. Expected(frame).Select(shown => BuiltAbility.Of<ManaAbility>(Shown, shown))]);

@@ -196,15 +196,17 @@ public class ThreeSeatOpponentTests
 
     // ── "an opponent controls" / "your opponents control" ───────────────
 
-    [Fact]
-    [ThreeSeatProof("Exotic Orchard", 1, OpponentWordings.AnOpponent)]
-    public void ExoticOrchard_ReadsTheThirdSeatsLands()
+    [Theory]
+    [ThreeSeatCase("Exotic Orchard", 1, OpponentWordings.AnOpponent)]
+    [ThreeSeatCase("Quirion Explorer", 1, OpponentWordings.AnOpponent)]
+    [ThreeSeatCase("Sylvok Explorer", 1, OpponentWordings.AnOpponent)]
+    public void TheLandsOfBothOpponentsAreRead(string name)
     {
-        var orchard = _game.Place(Alice, "Exotic Orchard");
+        var card = (Permanent)_game.Place(Alice, name);
         _game.Place(Bob, "Mountain");
         _game.Place(Carol, "Forest");
 
-        var usable = orchard.Abilities.OfType<ManaAbility>().Where(a => a.CanActivate()).ToList();
+        var usable = card.Abilities.OfType<ManaAbility>().Where(a => a.CanActivate()).ToList();
 
         usable.Should().HaveCount(2, "no other color is in what an opponent's land could produce");
         usable.Should().ContainSingle(a => a.ManaGenerated.Green == 1, "Carol's Forest could produce it");
@@ -218,7 +220,7 @@ public class ThreeSeatOpponentTests
         _game.Place(Carol, "Mountain");
         var stone = _game.Place(Alice, "Fellwar Stone");
         var bolt = _game.Place(Alice, "Lightning Bolt", ZoneType.Hand);
-        var red = Majik.Core.CardData.Factories.FellwarStoneFactory.AbilityForColor((Artifact)stone, "R");
+        var red = stone.Abilities.OfType<ManaAbility>().Single(a => a.ManaGenerated.Red == 1);
 
         (await _game.ActAsync(Alice, new PriorityAction.ActivateManaAbility(stone, red))).Should().BeTrue();
 

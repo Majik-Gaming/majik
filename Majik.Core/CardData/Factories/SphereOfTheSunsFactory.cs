@@ -28,8 +28,7 @@ namespace Majik.Core.CardData.Factories;
 ///
 /// Card identity (Artifact, {2}) is loaded from
 /// <c>Majik.Core/CardData/Cards/sphere-of-the-suns.json</c> through
-/// <see cref="CardDefinitionFactory"/>, matching the JSON-driven card cycle
-/// (same posture as <see cref="StarCompassFactory"/>).
+/// <see cref="CardDefinitionFactory"/>, matching the JSON-driven card cycle.
 ///
 /// ## Enters with three charge counters (CR 122 / CR 614.1d)
 ///
@@ -61,7 +60,7 @@ namespace Majik.Core.CardData.Factories;
 /// "This artifact enters tapped." is an unconditional ETB-tapped clause
 /// applied on the production load path by
 /// <see cref="Majik.Core.CardData.EntersTappedBinder"/> off the seed's
-/// oracle text — same posture as <see cref="StarCompassFactory"/> /
+/// oracle text — same posture as
 /// Commercial District / the Bloomburrow tap lands. This factory builds the
 /// artifact untapped for test convenience (callers that need the live
 /// ETB-tapped behaviour drive it through the binder chain).

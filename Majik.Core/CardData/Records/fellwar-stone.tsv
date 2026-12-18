@@ -1,4 +1,4 @@
 card	line	proved by	text
 Fellwar Stone	hash	53168b7808367b44	
-Fellwar Stone	0	-	{2} Artifact
-Fellwar Stone	1	-	{T}: Add one mana of any color that a land an opponent controls could produce.
+Fellwar Stone	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2} Artifact
+Fellwar Stone	1	family:could-produce-mana(opponent;colors)	{T}: Add one mana of any color that a land an opponent controls could produce.

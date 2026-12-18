@@ -6,6 +6,7 @@ using Majik.Core.Abilities;
 using Majik.Core.CardData;
 using Majik.Core.Cards;
 using Majik.Core.CardText;
+using Majik.Core.Definitions;
 using Majik.Core.Mana;
 using Majik.Core.ValueObjects;
 using Majik.TestSupport;
@@ -30,6 +31,8 @@ public sealed partial class ManaAbilityCostsGuardTests
     private static readonly Regex Target = new(@"\btarget\b", RegexOptions.IgnoreCase);
     private static readonly Regex Pips = new(@"^\{[WUBRGC]\}(?:\{[WUBRGC]\})*$");
     private static readonly Regex RepeatedPip = new(@"^(?<count>\w+) (?<pip>\{[WUBRGC]\})$");
+    private static readonly Regex ReadSetWords = new(@"^Add one mana of any (?<kind>color|type) that a "
+        + @"(?<lands>land an opponent controls|land you control|basic land you control) could produce$");
     private static readonly Regex Choices = new(@",\s*(?:or\s+)?|\s+or\s+");
     private static readonly Regex ManaPayment = new(@"^(?:\{(?:[0-9]+|[WUBRGCS](?:/[WUBRGCP])?|2/[WUBRG]|[WUBRG]/[WUBRG]/P)\})+$");
     private static readonly Regex EnergyPayment = new(@"^Pay (?<energy>(?:\{E\})+)$");
@@ -50,7 +53,7 @@ public sealed partial class ManaAbilityCostsGuardTests
 
     private sealed record PrintedMode(PrintedLine Printed, bool Tap, ManaCost? Mana, int Life, int Energy,
         bool Sacrifice, ManaCost[] Outputs, bool Once, string? SpellOrAbilityScope, bool AbilitySpend, string? Rider,
-        int Damage, string? Unknown);
+        int Damage, string? Unknown, ManaOutputSet.CouldProduce? Reads = null);
 
     [Fact]
     public void PrintedManaLineInventory_IsExactAndOnlyShrinks()
@@ -163,7 +166,9 @@ public sealed partial class ManaAbilityCostsGuardTests
             else unknownCost = true;
         }
 
-        var outputs = ReadOutputs(production, names);
+        var reads = ReadSet(production);
+        var outputs = reads is null ? ReadOutputs(production, names)
+            : [.. (reads.ColorsOnly ? "WUBRG" : "WUBRGC").Select(pip => ManaCost.Parse($"{{{pip}}}"))];
         string? scope = null, rider = null;
         bool abilitySpend = false;
         if (SpendClause.Match(tail) is { Success: true } spend)
@@ -193,8 +198,19 @@ public sealed partial class ManaAbilityCostsGuardTests
             : unknownCost ? "unverified cost component"
             : tail.Length != 0 || printed.Section.Kind != SectionKind.None ? "unverified restriction, condition, or rider"
             : null;
-        return new(printed, tap, mana, life, energy, sacrifice, outputs, once, scope, abilitySpend, rider, damage, unknown);
+        return new(printed, tap, mana, life, energy, sacrifice, outputs, once, scope, abilitySpend, rider, damage, unknown,
+            reads);
     }
+
+    // CR 106.7 — the sets the engine reads from the game, by the words that print them, read here on their own.
+    private static ManaOutputSet.CouldProduce? ReadSet(string production) => ReadSetWords.Match(production) is { Success: true } m
+        ? new(m.Groups["lands"].Value switch
+        {
+            "land an opponent controls" => ReflectedLands.OpponentControls,
+            "land you control" => ReflectedLands.YouControl,
+            _ => ReflectedLands.BasicYouControl,
+        }, m.Groups["kind"].Value == "color")
+        : null;
 
     // Parse the printed choices independently of the runtime binder. Quantities and
     // terms not recognized here require a semantic fixture before leaving the inventory.
@@ -302,8 +318,11 @@ public sealed partial class ManaAbilityCostsGuardTests
 
     private static bool MatchesCostsAndConditions(PrintedMode mode, IManaAbility bound, bool provedSelfSacrifice)
     {
-        if (bound is ManaAbility { ConditionRead.From: not ManaReadFrom.FixedChoice }
-            or ManaAbility { HasOpaqueCondition: true }) return false;
+        // A read set is bound only by an ability that reads that very set; any other line only by one whose
+        // condition reads nothing of the game.
+        if (mode.Reads is { } reads ? (bound as ManaAbility)?.Reflects != reads
+                : bound is ManaAbility { ConditionRead.From: not ManaReadFrom.FixedChoice }) return false;
+        if (bound is ManaAbility { HasOpaqueCondition: true }) return false;
         var cost = bound.ExtraCost;
         return bound.TapsAsCost == mode.Tap && Equals(cost?.Mana, mode.Mana)
             && (cost?.Life ?? 0) == mode.Life + mode.Damage && (cost?.DamageToController ?? 0) == mode.Damage

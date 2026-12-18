@@ -1,0 +1,4 @@
+card	line	proved by	text
+Naga Vitalist	hash	a94134ba5e7e677b	
+Naga Vitalist	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Creature — Snake Druid 1/2
+Naga Vitalist	1	family:could-produce-mana(you;types)	{T}: Add one mana of any type that a land you control could produce.

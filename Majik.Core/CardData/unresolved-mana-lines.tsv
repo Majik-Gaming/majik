@@ -82,11 +82,9 @@ Esika, God of the Tree // The Prismatic Bridge	Esika, God of the Tree	2	{T}: Add
 Ether		1	{T}, Exile this artifact: Add {U}. When you next cast an instant or sorcery spell this turn, copy that spell. You may choose new targets for the copy.	unverified cost component
 Evendo, Waking Haven		4	12+ | {G}, {T}: Add {G} for each creature you control.	the station threshold and counting creatures you control
 Everflowing Chalice		3	{T}: Add {C} for each charge counter on this artifact.	unverified output expression
-Exotic Orchard		1	{T}: Add one mana of any color that a land an opponent controls could produce.	unverified output expression
 Fabrication Foundry		1	{T}: Add {W}. Spend this mana only to cast an artifact spell or activate an ability of an artifact source.	no exact bound mode
 Faeburrow Elder		3	{T}: For each color among permanents you control, add one mana of that color.	unverified output expression
 Fanatic of Rhonas		2	Ferocious — {T}: Add {G}{G}{G}{G}. Activate only if you control a creature with power 4 or greater.	unverified restriction, condition, or rider
-Fellwar Stone		1	{T}: Add one mana of any color that a land an opponent controls could produce.	unverified output expression
 Firemind Vessel		2	{T}: Add two mana of different colors.	unverified output expression
 Flamebraider		1	{T}: Add two mana in any combination of colors. Spend this mana only to cast Elemental spells or activate abilities of Elemental sources.	unverified output expression
 Floodfarm Verge		2	{T}: Add {U}. Activate only if you control a Plains or an Island.	unverified restriction, condition, or rider
@@ -139,7 +137,7 @@ Howlsquad Heavy		4	Max speed — {T}: Add {R} for each Goblin you control.	the m
 Hushwood Verge		2	{T}: Add {W}. Activate only if you control a Forest or a Plains.	unverified restriction, condition, or rider
 Hydraulic Helper		2	{T}: Add {U}. This mana can't be spent to cast a nonartifact spell.	unverified restriction, condition, or rider
 Ilysian Caryatid		1	{T}: Add one mana of any color. If you control a creature with power 4 or greater, add two mana of any one color instead.	unverified restriction, condition, or rider
-Incubation Druid		1	{T}: Add one mana of any type that a land you control could produce. If this creature has a +1/+1 counter on it, add three mana of that type instead.	unverified output expression
+Incubation Druid		1	{T}: Add one mana of any type that a land you control could produce. If this creature has a +1/+1 counter on it, add three mana of that type instead.	unverified restriction, condition, or rider
 Interdimensional Web Watch		2	{T}: Add two mana in any combination of colors. Spend this mana only to cast spells from exile.	unverified output expression
 Interplanar Beacon		3	{1}, {T}: Add two mana of different colors. Spend this mana only to cast planeswalker spells.	choosing two mana of different colors and limiting it to planeswalker spells
 Intrepid Stablemaster		3	{T}: Add two mana of any one color. Spend this mana only to cast Mount or Vehicle spells.	no exact bound mode
@@ -199,7 +197,6 @@ Mox Jasper		1	{T}: Add one mana of any color. Activate only if you control a Dra
 Mox Opal		1	Metalcraft — {T}: Add one mana of any color. Activate only if you control three or more artifacts.	unverified restriction, condition, or rider
 Muraganda Raceway		3	Max speed — {T}: Add {C}{C}.	no exact bound mode
 Mystic Skull // Mystic Monstrosity	Mystic Skull	1	{1}, {T}: Add one mana of any color.	no exact bound mode
-Naga Vitalist		1	{T}: Add one mana of any type that a land you control could produce.	unverified output expression
 Night Market		2	{T}: Add one mana of the chosen color.	unverified output expression
 Nightshade Dryad		2	{T}: Add {C}.	no exact bound mode
 Nimbus Maze		2	{T}: Add {W}. Activate only if you control an Island.	unverified restriction, condition, or rider
@@ -247,7 +244,6 @@ Rainveil Rejuvenator		2	{T}: Add an amount of {G} equal to this creature's power
 Ramos, Dragon Engine		3	Remove five +1/+1 counters from Ramos: Add {W}{W}{U}{U}{B}{B}{R}{R}{G}{G}. Activate only once each turn.	unverified cost component
 Raucous Audience		1	{T}: Add {G}. If you control a creature with power 4 or greater, add {G}{G} instead.	unverified restriction, condition, or rider
 Redshift, Rocketeer Chief		2	{T}: Add X mana of any one color, where X is Redshift's power. Spend this mana only to activate abilities.	unverified output expression
-Reflecting Pool		1	{T}: Add one mana of any type that a land you control could produce.	unverified output expression
 Relic of Legends		2	Tap an untapped legendary creature you control: Add one mana of any color.	unverified cost component
 Revitalizing Repast // Old-Growth Grove	Old-Growth Grove	3	{T}: Add {B} or {G}.	no exact bound mode
 Rivaz of the Claw		2	{T}: Add two mana in any combination of colors. Spend this mana only to cast Dragon creature spells.	unverified output expression
@@ -296,7 +292,6 @@ Sphere of the Suns		2	{T}, Remove a charge counter from this artifact: Add one m
 Spire of Industry		2	{T}, Pay 1 life: Add one mana of any color. Activate only if you control an artifact.	unverified restriction, condition, or rider
 Springjack Pasture		3	{T}, Sacrifice X Goats: Add X mana of any one color. You gain X life.	choosing how many Goats to sacrifice for mana of one color and the same amount of life
 Springleaf Drum		1	{T}, Tap an untapped creature you control: Add one mana of any color.	unverified cost component
-Star Compass		2	{T}: Add one mana of any color that a basic land you control could produce.	unverified output expression
 Stonework Packbeast		2	{2}: Add one mana of any color.	no exact bound mode
 Storm the Vault // Vault of Catlacan	Vault of Catlacan	3	{T}: Add one mana of any color.	no exact bound mode
 Storm the Vault // Vault of Catlacan	Vault of Catlacan	4	{T}: Add {U} for each artifact you control.	unverified output expression
@@ -311,7 +306,6 @@ Sunken Citadel		2	{T}: Add one mana of the chosen color.	unverified output expre
 Sunken Citadel		3	{T}: Add two mana of the chosen color. Spend this mana only to activate abilities of land sources.	unverified output expression
 Supportive Parents		1	Tap two untapped creatures you control: Add one mana of any color.	unverified cost component
 Survivors' Encampment		2	{T}, Tap an untapped creature you control: Add one mana of any color.	unverified cost component
-Sylvok Explorer		1	{T}: Add one mana of any color that a land an opponent controls could produce.	unverified output expression
 Tablet of Compleation		2	{T}: Add {C}. Activate only if this artifact has two or more oil counters on it.	unverified restriction, condition, or rider
 Tangled Florahedron // Tangled Vale	Tangled Florahedron	1	{T}: Add {G}.	no exact bound mode
 Tangled Florahedron // Tangled Vale	Tangled Vale	3	{T}: Add {G}.	no exact bound mode
