@@ -27,6 +27,9 @@ public sealed class PermanentLineFamilyGuardTests(ITestOutputHelper output)
     [InlineData("{T}: Add {R} or {W}.", "family:tap-for-mana(R or W)")]
     [InlineData("{T}: Add {B}, {G}, or {U}.", "family:tap-for-mana(B or G or U)")]
     [InlineData("{T}: Add one mana of any color.", "family:tap-for-mana(any color)")]
+    [InlineData("{T}: Add {R}, {G}, {W}, or {U}.", "family:tap-for-mana(R or G or W or U)")]
+    [InlineData("{T}: Add two mana of any one color.", "family:tap-for-mana(2 of any one color)")]
+    [InlineData("{T}: Add three mana of any one color.", "family:tap-for-mana(3 of any one color)")]
     public void TheManaReader_TakesAWholeLine(string line, string citation) =>
         ManaFamily.Cite(ManaFamily.Read(null, line)!).Should().Be(citation).And.NotContain(",");
 
@@ -39,7 +42,10 @@ public sealed class PermanentLineFamilyGuardTests(ITestOutputHelper output)
     [InlineData("{T}: Add {B} for each Swamp you control.")]                // a counted amount
     [InlineData("{T}: Add one mana of any color in your commander's color identity.")]
     [InlineData("{T}: Add one mana of any color that a land an opponent controls could produce.")]
-    [InlineData("{T}: Add three mana of any one color.")]
+    [InlineData("{T}: Add X mana of any one color, where X is this creature's power.")]
+    [InlineData("{T}: Add three mana of any one color. Spend this mana only to cast creature spells.")]
+    [InlineData("{T}: Add three mana of any one color. Activate only if there are three or more brick counters on this artifact.")]
+    [InlineData("{T}: Add {W}, {U}, {B}, {R}, or {G}.")]                      // the five colours are "any color"
     [InlineData("{T}: Add {G} or {G}.")]
     [InlineData("{T}: Add {X}.")]
     [InlineData("({T}: Add {U} or {B}.)")]                                  // reminder text is no line
