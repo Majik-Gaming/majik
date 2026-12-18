@@ -13,9 +13,12 @@ internal sealed class ThisLeavesTheBattlefield : ICopiableRulesTrigger
     /// <summary>CR 700.4. It is put into a graveyard from the battlefield.</summary>
     internal static readonly ThisLeavesTheBattlefield Dies = new(ZoneType.Graveyard);
 
-    private readonly ZoneType _to;
+    /// <summary>CR 603.6c. It leaves the battlefield for any zone: "leaves the battlefield".</summary>
+    internal static readonly ThisLeavesTheBattlefield Leaves = new(null);
 
-    private ThisLeavesTheBattlefield(ZoneType to) => _to = to;
+    private readonly ZoneType? _to;
+
+    private ThisLeavesTheBattlefield(ZoneType? to) => _to = to;
 
     // The public card overload also serves listeners of another card's death.
     internal ITriggerCondition Watching(ICard card) =>
@@ -32,5 +35,5 @@ internal sealed class ThisLeavesTheBattlefield : ICopiableRulesTrigger
         e is CardMovedEvent move && MatchesCard(move, ability.Source);
 
     private bool MatchesCard(CardMovedEvent move, object source) =>
-        move.LeavesBattlefield && move.ToZone == _to && ReferenceEquals(move.DepartedCard, source);
+        move.LeavesBattlefield && (_to is null || move.ToZone == _to) && ReferenceEquals(move.DepartedCard, source);
 }
