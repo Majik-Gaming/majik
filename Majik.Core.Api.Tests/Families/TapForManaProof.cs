@@ -6,6 +6,7 @@ using Majik.Core.Cards;
 using Majik.Core.Definitions;
 using Majik.Core.Players.Agents;
 using Majik.Core.ValueObjects;
+using Majik.Core.Zones;
 using Majik.TestSupport;
 
 namespace Majik.Core.Api.Tests.Families;
@@ -31,7 +32,7 @@ public sealed class TapForManaProof : WholeLineProof<TapForManaFamily>
     /// <summary>What one activation of one option did, read from a game of its own.</summary>
     private sealed record Activation(
         string Option, int Abilities, int Making, bool Activated, ManaCounts Pool, ManaCounts PoolAfterAgain, bool Tapped,
-        int OnStack, bool OthersEmpty, bool LivesUnchanged);
+        ZoneType Zone, int OnStack, bool OthersEmpty, bool LivesUnchanged);
 
     public override string PartitionOf(LineReading node) => TapForManaFamily.PartitionOf(node);
 
@@ -69,20 +70,24 @@ public sealed class TapForManaProof : WholeLineProof<TapForManaFamily>
         var artifact = (Permanent)game.Place(you, DefinitionBuild.Build(definition.Build(), you));
 
         var mana = ManaCost.Parse(option);
-        var all = artifact.Abilities.OfType<ManaAbility>().ToList();
-        var making = all.Where(a => a.ManaGenerated == mana).ToList();
+        var abilities = artifact.Abilities.ToList();
+        var manaAbilities = abilities.OfType<ManaAbility>().ToList();
+        var making = manaAbilities.Where(a => a.ManaGenerated == mana).ToList();
         var activated = making.Count == 1
             && await game.ActAsync(you, new PriorityAction.ActivateManaAbility(artifact, making[0]));
         var pool = you.ManaPool.Counts;
+        var tapped = artifact.IsTapped;
+        var zone = artifact.Zone;
+        var onStack = game.Services.Stack.GetAll().Count();
+        var othersEmpty = game.Players.Where(p => !ReferenceEquals(p, you)).All(p => p.ManaPool.IsEmpty);
+        var livesUnchanged = game.Players.All(p => p.LifeTotal == 20);
 
         // Tapped, it pays {T} for nothing more (CR 107.5, 602.5b): no ability of it adds anything on a second try.
-        foreach (var ability in all)
+        foreach (var ability in manaAbilities)
             await game.ActAsync(you, new PriorityAction.ActivateManaAbility(artifact, ability));
 
-        return new Activation(option, all.Count, making.Count, activated, pool, you.ManaPool.Counts, artifact.IsTapped,
-            game.Services.Stack.GetAll().Count(),
-            game.Players.Where(p => !ReferenceEquals(p, you)).All(p => p.ManaPool.IsEmpty),
-            game.Players.All(p => p.LifeTotal == 20));
+        return new Activation(option, abilities.Count, making.Count, activated, pool, you.ManaPool.Counts, tapped,
+            zone, onStack, othersEmpty, livesUnchanged);
     }
 
     public override void Check(LineReading node, Scene scene, Snapshot before, Snapshot after)
@@ -100,6 +105,7 @@ public sealed class TapForManaProof : WholeLineProof<TapForManaFamily>
             a.Activated.Should().BeTrue($"the controller activates the ability that makes {a.Option}");
             a.Pool.Should().Be(expected, $"one activation adds exactly {a.Option} (CR 106.4)");
             a.Tapped.Should().BeTrue("{T} is the cost (CR 107.5)");
+            a.Zone.Should().Be(ZoneType.Battlefield, "the line leaves its permanent on the battlefield");
             a.OnStack.Should().Be(0, "a mana ability does not use the stack (CR 605.3b)");
             a.OthersEmpty.Should().BeTrue("only its controller gets the mana (CR 109.5)");
             a.LivesUnchanged.Should().BeTrue("the line costs and does nothing else");
@@ -118,7 +124,7 @@ public sealed class TapForManaProof : WholeLineProof<TapForManaFamily>
         if (!any)
         {
             // Another colour, one more and one fewer of a symbol.
-            var other = Colours.Concat("C").First(c => !node.Parameters.Contains(c));
+            var other = Colours.Concat("C").First(c => c != options[0][0] && !options.Contains(c.ToString()));
             mutants.Add(Of(options.Select((o, i) => i == 0 ? other + o[1..] : o)));
             mutants.Add(Of(options.Select((o, i) => i == options.Count - 1 ? o + o[^1] : o)));
             if (options[0].Length > 1) mutants.Add(Of(options.Select((o, i) => i == 0 ? o[..^1] : o)));

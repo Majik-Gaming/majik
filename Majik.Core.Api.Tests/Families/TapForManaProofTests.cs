@@ -49,6 +49,14 @@ public sealed class TapForManaProofTests(ITestOutputHelper output)
     public void EveryReadingOfThePool_BelongsToOnePartition_AndEachPartitionHasOne()
     {
         var proof = new TapForManaProof();
+        foreach (var reading in proof.PoolReadings)
+        {
+            var expected = reading.Parameters == "any color" ? Any
+                : reading.Parameters.Contains(" or ", StringComparison.Ordinal) ? Choice
+                : Fixed;
+            proof.PartitionOf(reading).Should().Be(expected, $"the partition must match the printed reading {reading.Parameters}");
+        }
+
         var byPartition = proof.PoolReadings.GroupBy(proof.PartitionOf).ToDictionary(g => g.Key, g => g.Count());
         byPartition.Keys.Should().BeEquivalentTo([Fixed, Choice, Any]);
         output.WriteLine($"{proof.PoolReadings.Count()} readings: " + string.Join(", ", byPartition.Select(p => $"{p.Key} {p.Value}")));
