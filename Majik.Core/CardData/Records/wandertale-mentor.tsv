@@ -1,0 +1,5 @@
+card	line	proved by	text
+Wandertale Mentor	hash	ad94af774c52fbfb	
+Wandertale Mentor	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{R}{G} Creature — Raccoon Bard 2/2
+Wandertale Mentor	1	family:triggered(expend;Whenever you expend 4^ put a +1/+1 counter on ~.)	Whenever you expend 4, put a +1/+1 counter on this creature.
+Wandertale Mentor	2	family:tap-for-mana(R or G)	{T}: Add {R} or {G}.

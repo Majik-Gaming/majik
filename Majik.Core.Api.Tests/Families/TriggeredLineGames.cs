@@ -37,6 +37,7 @@ internal sealed partial record TriggeredWords(string Trigger, string Subject, in
 
     [GeneratedRegex(@"^(?:[^—]+? — )?(?<trigger>(?:When|Whenever) ~ (?:enters or attacks|enters or dies|enters|attacks|dies"
         + @"|deals combat damage to (?:a player|an opponent))|Whenever a land you control enters"
+        + @"|Whenever you expend \d+"
         + @"|At the beginning of (?:your upkeep|your draw step|your end step|combat on your turn)), (?<effect>.+)\.$")]
     private static partial Regex Line();
 
@@ -91,7 +92,7 @@ internal sealed partial record TriggeredWords(string Trigger, string Subject, in
 
 /// <summary>One game of one triggered line: a board of creatures that differ in what a line can ask of them, the source's
 /// event, and every permanent compared before and after the ability resolves.</summary>
-internal static class TriggeredLineGames
+internal static partial class TriggeredLineGames
 {
     private const string Wurm = "Craw Wurm";
     private const string Angel = "Serra Angel";
@@ -301,6 +302,10 @@ internal static class TriggeredLineGames
             case "Whenever a land you control enters":
                 await Happens(game, you, words, bearer, board, () => game.Enter(you, "Forest"), sourceLeaves);
                 return;
+            case var expend when ExpendWords().Match(expend) is { Success: true } threshold:
+                await Expend(game, you, foe, words, bearer, board, int.Parse(threshold.Groups[1].Value,
+                    System.Globalization.CultureInfo.InvariantCulture), sourceLeaves);
+                return;
             default:
                 var step = words.Trigger switch
                 {
@@ -313,6 +318,32 @@ internal static class TriggeredLineGames
                 await Step(game, you, words, bearer, board, step, sourceLeaves);
                 return;
         }
+    }
+
+    [GeneratedRegex(@"^Whenever you expend (\d+)$")]
+    private static partial Regex ExpendWords();
+
+    // CR 700.14: you expend N as you spend your Nth total mana to cast spells during a turn. One mana is spent for each spell
+    // (a Lightning Bolt at the other player, which no permanent of the board is part of), and nothing triggers until the
+    // Nth; then the ability is looked at around its resolution, as an event's is.
+    private static async Task Expend(TestGame game, Player you, Player foe, TriggeredWords words, Permanent source,
+        Board board, int threshold, bool sourceLeaves)
+    {
+        var targets = Chosen(words, board, source, you);
+        for (var spent = 1; spent <= threshold; spent++)
+        {
+            var bolt = game.Place(you, "Lightning Bolt", ZoneType.Hand);
+            game.AddMana(you, "R");
+            (await game.CastAsync(you, bolt, foe)).Should().BeTrue("a Lightning Bolt is cast for each mana");
+            var triggered = game.Services.Triggers.PendingCount + game.Services.Stack.GetAll().Count(o => o is not Majik.Core.Spells.Spell);
+            if (spent < threshold)
+                triggered.Should().Be(0, $"{spent} mana of the {threshold} is not yet expending {threshold}");
+        }
+        if (targets is not null) game.Script(you).QueueTargets(targets);
+        if (sourceLeaves) Leave(game, source);
+        var before = Look(game, words, source, you, targets, [], board);
+        await game.ResolveAsync();
+        Compare(game, words, before, Capture(game, words));
     }
 
     // The step begins and the ability is looked at around its resolution, as an attack's is.

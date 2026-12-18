@@ -28,10 +28,12 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
     internal const string CombatDamage = "combat-damage";
     internal const string CreaturesHit = "your-creatures-hit";
     internal const string Step = "your-step";
+    internal const string Expend = "expend";
 
-    private static readonly string[] Proved = [Enters, Dies, Attacks, EntersOrAttacks, LandEnters, Step, CombatDamage];
+    private static readonly string[] Proved = [Enters, Dies, Attacks, EntersOrAttacks, LandEnters, Step, CombatDamage, Expend];
 
-    // The recurring player-hit proof covers fixed +1/+1 counters on the bearer (CR 510.2, 603.2c, 122.1a).
+    // The recurring player-hit proof and the expend proof (CR 700.14) cover fixed +1/+1 counters on the bearer (CR 510.2,
+    // 603.2c, 122.1a).
     // A new combination read by either of these nodes needs its own games before it can be claimed.
     private static bool IsProved(TriggeredAbilityDef frame) =>
         // A trigger that searches for a land has no games yet (#6517 step 4).
@@ -39,7 +41,7 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
         (frame.When is TriggerDef.CombatDamageSelf || IsSelfCounters(frame)
             ? frame is
             {
-                When: TriggerDef.CombatDamageSelf { To: TriggerPlayer.APlayer, PrintedReference: not null },
+                When: TriggerDef.CombatDamageSelf { To: TriggerPlayer.APlayer, PrintedReference: not null } or TriggerDef.Expend,
                 Effect: EffectDef.PutCounters { Who: Affected.ThisObject { PrintedReference: not null } } put,
                 Targets.Count: 0,
             } && put.Counter == CounterType.PlusOnePlusOne && PutCountersEffectFamily.Number(put.Count, put.Counter.Name) is not null
@@ -176,6 +178,7 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
         TriggerDef.CombatDamageSelf => CombatDamage,
         TriggerDef.YourCreaturesHitAPlayer => CreaturesHit,
         TriggerDef.YourStep => Step,
+        TriggerDef.Expend => Expend,
         _ => throw new InvalidOperationException($"{FamilyName} has no partition for {when}."),
     };
 }

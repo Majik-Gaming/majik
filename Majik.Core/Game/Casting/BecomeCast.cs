@@ -119,6 +119,8 @@ internal sealed class BecomeCast : ICastStage
         // delve are no mana (CR 107.4f, 702.51, 702.66).
         spell.ManaSpent = spent;
         spell.WasFreeCast = spent.IsEmpty;
+        // CR 700.14 — the caster's tally of mana spent on spells, before the cast is announced.
+        caster.RecordManaSpentOnSpell(spent);
         if (card is Card concreteForSpent) concreteForSpent.SetManaSpent(spent);
 
         // CR 702.34a / 702.133a — flashback (and jump-start, which casts with a

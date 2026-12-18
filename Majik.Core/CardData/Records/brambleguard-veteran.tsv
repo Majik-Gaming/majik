@@ -1,0 +1,4 @@
+card	line	proved by	text
+Brambleguard Veteran	hash	92603c3f13026438	
+Brambleguard Veteran	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G}{G} Creature — Raccoon Warrior 3/4
+Brambleguard Veteran	1	family:triggered(expend;Whenever you expend 4^ Raccoons you control get +1/+1 and gain vigilance until end of turn.)	Whenever you expend 4, Raccoons you control get +1/+1 and gain vigilance until end of turn.
