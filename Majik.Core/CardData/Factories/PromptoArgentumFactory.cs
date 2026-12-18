@@ -32,7 +32,7 @@ namespace Majik.Core.CardData.Factories;
 ///   total-amount sibling of the per-color spent-count ledger
 ///   (<see cref="Card.SpentAtLeast"/>). Stamped by
 ///   <see cref="Majik.Core.Game.SpellCastFlow"/> from the resolved cast cost
-///   (CR 118.10), so X spells / cost reductions are all reflected: only a
+///   (CR 601.2h), so X spells / cost reductions are all reflected: only a
 ///   noncreature spell whose actual mana spent reached 4 fires the token.
 /// - On resolve, creates a Treasure token via
 ///   <see cref="TokenFactory.CreateTreasure"/>, threading the optional
@@ -56,7 +56,7 @@ public static class PromptoArgentumFactory
     public const int Power = 2;
     public const int Toughness = 2;
 
-    /// <summary>CR 118.10 — the "if at least four mana was spent to cast it"
+    /// <summary>CR 601.2h — the "if at least four mana was spent to cast it"
     /// threshold the Selfie-Shot intervening-if gates on.</summary>
     public const int ManaSpentThreshold = 4;
 
@@ -111,7 +111,7 @@ public static class PromptoArgentumFactory
             if (!ReferenceEquals(e.Spell.Controller, abilitySource.Controller ?? owner))
                 return false;
             if (e.Spell.Card.HasType(CardType.Creature)) return false;
-            // CR 118.10 — read the total mana spent off the watched spell.
+            // CR 601.2h — read the total mana spent off the watched spell.
             return e.Spell is Majik.Core.Spells.Spell s
                 && s.TotalManaSpentThisCast >= ManaSpentThreshold;
         });

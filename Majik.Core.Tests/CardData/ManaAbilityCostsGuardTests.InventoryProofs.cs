@@ -132,7 +132,7 @@ public sealed partial class ManaAbilityCostsGuardTests
         var printed = new PrintedLine(1, text, LineSection.None, [], null);
         var mode = ReadPrintedMode(printed, ["Example"])!;
         Assert.Null(mode.Unknown);
-        var set = mode.Reads!;
+        var set = (ManaOutputSet.CouldProduce)mode.Reads!;
 
         List<ManaAbility> Bound(ManaOutputSet read)
         {
@@ -149,6 +149,26 @@ public sealed partial class ManaAbilityCostsGuardTests
         var plain = (Permanent)game.Game.CreateCard(game.Alice, "Sol Ring");
         Assert.NotEmpty(CollectMissing([mode],
             "WUBRG".Select(pip => new ManaAbility(plain, game.Alice, ManaCost.Parse($"{{{pip}}}")))));
+    }
+
+    // CR 903.4 — the identity line is bound only by abilities that read the commander's identity, one for each color.
+    [Fact]
+    public void InventoryBindsTheIdentityLineOnlyToAbilitiesThatReadIt()
+    {
+        using var game = new TestGame();
+        var printed = new PrintedLine(1, "{T}: Add one mana of any color in your commander's color identity.", LineSection.None, [], null);
+        var mode = ReadPrintedMode(printed, ["Example"])!;
+        Assert.Null(mode.Unknown);
+        Assert.Equal(new ManaOutputSet.CommanderIdentity(), mode.Reads);
+        Assert.Equal(5, mode.Outputs.Length);
+
+        var source = (Permanent)game.Game.CreateCard(game.Alice, "Sol Ring");
+        Assert.Empty(CollectMissing([mode], OutputSetMana.Abilities(source, game.Alice, new ManaOutputSet.CommanderIdentity())));
+        Assert.NotEmpty(CollectMissing([mode], OutputSetMana.Abilities(source, game.Alice, new ManaOutputSet.CommanderIdentity()).Skip(1)));
+        Assert.NotEmpty(CollectMissing([mode], OutputSetMana.Abilities(source, game.Alice,
+            new ManaOutputSet.CouldProduce(ReflectedLands.YouControl, ColorsOnly: true))));
+        Assert.NotEmpty(CollectMissing([mode],
+            "WUBRG".Select(pip => new ManaAbility(source, game.Alice, ManaCost.Parse($"{{{pip}}}")))));
     }
 
     [Theory]

@@ -20,7 +20,6 @@ public sealed class CombatKeywordProofTests(ITestOutputHelper output)
 
     [Theory]
     [MemberData(nameof(Readings))]
-    [ExpectsContainedFault]
     [ProvesFamily(FamilyId, Scenario.Baseline, Partition = "flying")]
     [ProvesFamily(FamilyId, Scenario.Baseline, Partition = "reach")]
     [ProvesFamily(FamilyId, Scenario.Baseline, Partition = "vigilance")]
@@ -36,7 +35,6 @@ public sealed class CombatKeywordProofTests(ITestOutputHelper output)
         Measure("Baseline", () => ProofRunner.For(new CombatKeywordProof()).Baseline(new LineReading("combat-keyword", parameters)));
 
     [Fact]
-    [ExpectsContainedFault]
     public async Task EveryReadingHasAPartitionAndItsMutantsFail()
     {
         var family = FamilyRegistry.Audited.Single(f => f.Id == FamilyId);
@@ -47,10 +45,8 @@ public sealed class CombatKeywordProofTests(ITestOutputHelper output)
         family.Info.PartitionsOrDefault.Should().BeEquivalentTo(CombatKeywordFamily.Keywords);
 
         var mutants = readings.Sum(r => runner.Mutations(r).Count);
-        // Audit this step while the registered family is still proved per card.
-        var audited = family with { Info = family.Info with { Form = ProofForm.Scenarios } };
         await Measure($"{readings.Count} readings, {mutants} mutants", async () =>
-            (await FamilyAudit.Mutations([audited])).Should().BeEmpty());
+            (await FamilyAudit.Mutations([family])).Should().BeEmpty());
     }
 
     private async Task Measure(string label, Func<Task> run)

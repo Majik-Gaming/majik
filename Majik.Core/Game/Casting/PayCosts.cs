@@ -43,7 +43,7 @@ internal sealed class PayCosts : PayCostsStage<CastProposal, CastStageContext>, 
             StampWhatWasSpent(proposal, receipt);
             payment.WhenPaid?.Invoke(receipt);
         }
-        return proposal with { PaidObjects = receipt.PaidObjects };
+        return proposal with { PaidObjects = receipt.PaidObjects, Spent = Majik.Core.Mana.ManaSpent.Of(receipt.Spent) };
     }
 
     /// <summary>What the spell, and the permanent it becomes, knows about its

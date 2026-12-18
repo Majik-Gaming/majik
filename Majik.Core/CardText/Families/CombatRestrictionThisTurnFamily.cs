@@ -197,7 +197,8 @@ public sealed partial class CombatRestrictionThisTurnFamily : WholeLineFamily, I
         if (PlainAnimation(frame) is { } animation)
             return new Shape((RetainsLand(animation) ? LandAnimationPartition : AnimationPartition)
                 + ";" + FixedAnimationFamily.Render(animation)[..^1], null);
-        if (frame is not { Effect: EffectDef.RestrictCombat effect, Boast: false, MaxSpeed: false, ActivatedFrom: null })
+        // A condition ("Activate only if ...") is no part of this shape: the line is not this family's (#6545).
+        if (frame is not { Effect: EffectDef.RestrictCombat effect, Boast: false, MaxSpeed: false, ActivatedFrom: null, Timing.If: null })
             return null;
 
         var renderer = Grammar.Engine.Start();

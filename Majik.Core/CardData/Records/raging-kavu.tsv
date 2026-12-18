@@ -1,0 +1,5 @@
+card	line	proved by	text
+Raging Kavu	hash	bf7599189cfbcf00	
+Raging Kavu	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R}{G} Creature — Kavu 3/1
+Raging Kavu	1	family:flash(this)	Flash
+Raging Kavu	2	family:combat-keyword(haste)	Haste

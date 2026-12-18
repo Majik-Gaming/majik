@@ -34,6 +34,9 @@ public interface INodeProof<TNode>
     /// <summary>The partition a reading belongs to (one of <see cref="Majik.Core.CardText.FamilyInfo.PartitionsOrDefault"/>).</summary>
     string PartitionOf(TNode node) => "";
 
+    /// <summary>The scene the node is arranged and played in: two seats, unless the proof needs more of the game.</summary>
+    Scene NewScene() => new();
+
     /// <summary>Make it possible: the objects and resources the node needs, and the near misses.</summary>
     void Arrange(TNode node, Scene scene);
 

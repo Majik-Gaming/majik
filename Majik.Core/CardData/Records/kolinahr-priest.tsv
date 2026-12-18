@@ -1,0 +1,4 @@
+card	line	proved by	text
+Kolinahr Priest	hash	699f198aa17069f0	
+Kolinahr Priest	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Creature — Vulcan Monk 3/2
+Kolinahr Priest	1	family:flash(this)	Flash

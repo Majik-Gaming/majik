@@ -14,6 +14,10 @@ namespace Majik.Core.Abilities;
 /// player with no commander, or whose commander has no colour in its
 /// identity, gets no mana: mana of an undefined type is not produced
 /// (CR 106.5, 903.4f).
+///
+/// <para>The line is <see cref="ManaOutputSet.CommanderIdentity"/> on a <see cref="TapManaDef"/>, read by
+/// <see cref="CardText.Families.CommanderIdentityManaFamily"/>; every reader of the clause comes here for the
+/// identity.</para>
 /// </summary>
 public static class CommanderIdentityMana
 {

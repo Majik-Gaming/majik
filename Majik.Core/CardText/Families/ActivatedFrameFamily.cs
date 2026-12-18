@@ -25,6 +25,13 @@ public sealed partial class ActivatedFrameFamily : INodeFamily<ActivatedAbilityD
         "Raid", "Renew", "Strange new worlds", "Threshold",
     }.ToFrozenSet(StringComparer.Ordinal);
 
+    /// <summary>The ability words whose lines a printed "Activate only if" condition stands behind, as they print in the pool (CR 207.2c).
+    /// Not the keywords that are ability words in name and activate from another zone (Channel, Bloodrush, Grandeur, Renew).</summary>
+    private static readonly FrozenSet<string> ConditionWords = new[]
+    {
+        "Coven", "Corrupted", "Delirium", "Ferocious", "Formidable", "Hellbent", "Metalcraft", "Morbid", "Raid", "Threshold",
+    }.ToFrozenSet(StringComparer.Ordinal);
+
     /// <summary>The word before a dash is more than flavor: the ability that follows is restricted by it or is not activated from the
     /// battlefield, and the line is not read. Any other is a flavor word, which has no rules meaning (CR 207.2d).</summary>
     internal static bool IsRulesWord(string word) => KeywordNames.TryCanonical(word, out _) || AbilityWords.Contains(word);
@@ -43,7 +50,7 @@ public sealed partial class ActivatedFrameFamily : INodeFamily<ActivatedAbilityD
         Rules = ["CR 602.1", "CR 602.2", "CR 602.5a", "CR 602.5b", "CR 602.5d", "CR 118.3"],
         Item = SliceInfo.Item,
         Form = ProofForm.Scenarios,
-        Partitions = ["unrestricted", "restricted"],
+        Partitions = ["unrestricted", "restricted", "conditioned"],
     };
 
     public ActivatedAbilityDef? Read(Phrase phrase, IGrammar grammar) =>
@@ -55,14 +62,17 @@ public sealed partial class ActivatedFrameFamily : INodeFamily<ActivatedAbilityD
         var word = m.Groups["word"].Success ? m.Groups["word"].Value : null;
         var boast = word == Keywords.BoastAbility.Keyword;
         var maxSpeed = word == Keywords.SpeedRules.MaxSpeed;
-        if (!boast && !maxSpeed && word is not null && IsRulesWord(word)) return null;
         var rider = m.Groups["rider"];
         var timing = TimingDef.AnyTime;
         if (rider.Success)
         {
-            if (boast || ActivationRestrictionText.Read(rider.Value) is not { } restriction) return null;
+            if (boast || ActivationRestrictionText.Read(rider.Value, phrase.Card) is not { } restriction) return null;
             timing = restriction;
         }
+
+        // An ability word has no rules meaning (CR 207.2c): the line it stands before does what its words say. One that stands
+        // before the condition it is named for is that line's flavor; with no condition it hides a rule, and the line is not read.
+        if (!boast && !maxSpeed && word is not null && IsRulesWord(word) && !(timing.If is not null && ConditionWords.Contains(word))) return null;
         var costs = new List<CostDef>();
         foreach (var part in m.Groups["cost"].Value.Split(", "))
         {
@@ -85,7 +95,7 @@ public sealed partial class ActivatedFrameFamily : INodeFamily<ActivatedAbilityD
         renderer.UseTargets([.. node.Targets]);
         var costs = string.Join(", ", node.Costs.Select(c => renderer.Render(NodeKind.Cost, c)));
         var word = node.Boast ? Keywords.BoastAbility.Keyword : node.MaxSpeed ? Keywords.SpeedRules.MaxSpeed : node.FlavorWord;
-        var restriction = ActivationRestrictionText.Print(node.Timing);
+        var restriction = ActivationRestrictionText.Print(node.Timing, renderer);
         return $"{(word is null ? "" : word + " — ")}{costs}: {SliceInfo.Sentence(renderEffect(node.Effect, renderer))}.{(restriction.Length == 0 ? "" : " ")}{restriction}";
     }
 }

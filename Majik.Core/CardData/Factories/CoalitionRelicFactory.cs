@@ -33,7 +33,7 @@ namespace Majik.Core.CardData.Factories;
 /// <description>
 /// <b>"{T}: Add one mana of any color." (CR 605.1a)</b> — five
 /// <see cref="ManaAbility"/> instances (one per WUBRG), the same modal-color
-/// shape <see cref="ArcaneSignetFactory"/> / <see cref="SphereOfTheSunsFactory"/>
+/// shape Arcane Signet / <see cref="SphereOfTheSunsFactory"/>
 /// use; the activator picks a color by picking the matching ability slot, so
 /// no separate color prompt is needed (CR 605.1 — mana abilities don't use the
 /// stack). Each is gated on the relic being on the battlefield and untapped
