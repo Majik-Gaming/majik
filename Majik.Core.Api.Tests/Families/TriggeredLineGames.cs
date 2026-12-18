@@ -446,23 +446,23 @@ internal static partial class TriggeredLineGames
     }
 
     // CR 121.1, 119.3: the controller of the ability draws and gains what the words say, and no other seat is touched.
-    private static void CompareSeats(TestGame game, Player you, TriggeredWords words, Snapshot was, Snapshot now)
+    private static void CompareSeats(TestGame game, Player you, TriggeredWords words, Snapshot was, Snapshot now, int firings)
     {
         var seats = game.Players.ToList();
         for (var i = 0; i < seats.Count; i++)
         {
             var yours = ReferenceEquals(seats[i], you);
             var label = $"{seats[i].Name}{(yours ? " (you)" : "")}, after '{words.Trigger}'";
-            now[i].Hand.Count.Should().Be(was[i].Hand.Count + (yours ? words.Draws : 0), $"{label}: cards in hand");
-            now[i].Library.Should().Be(was[i].Library - (yours ? words.Draws : 0), $"{label}: cards in library");
-            now[i].Life.Should().Be(was[i].Life + (yours ? words.Gains : 0), $"{label}: life");
+            now[i].Hand.Count.Should().Be(was[i].Hand.Count + (yours ? words.Draws * firings : 0), $"{label}: cards in hand");
+            now[i].Library.Should().Be(was[i].Library - (yours ? words.Draws * firings : 0), $"{label}: cards in library");
+            now[i].Life.Should().Be(was[i].Life + (yours ? words.Gains * firings : 0), $"{label}: life");
         }
     }
 
-    private static void Compare(TestGame game, Player you, TriggeredWords words, Moment moment, Snap snap)
+    private static void Compare(TestGame game, Player you, TriggeredWords words, Moment moment, Snap snap, int firings = 1)
     {
         var after = snap.States;
-        CompareSeats(game, you, words, moment.Snap.Seats, snap.Seats);
+        CompareSeats(game, you, words, moment.Snap.Seats, snap.Seats, firings);
         var counterPower = words.Counter == CounterType.PlusOnePlusOne ? words.Counters
             : words.Counter == CounterType.MinusOneMinusOne ? -words.Counters : 0;
         foreach (var (permanent, was) in moment.States)
