@@ -45,9 +45,9 @@ public sealed class CommanderIdentityManaFamilyWriterTests
         Refused(row).Should().NotBeEmpty();
     }
 
-    // The rider is part of the line: Path of Ancestry's line and Opal Palace's are no whole line of this family.
+    // The rider is part of the line: Opal Palace's is no whole line of this family. Path of Ancestry's is read by
+    // commander-identity-scry-mana (#5003), not by this one.
     [Theory]
-    [InlineData("Path of Ancestry")]
     [InlineData("Opal Palace")]
     public void ALineWithARider_IsNotRead(string name)
     {
