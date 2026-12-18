@@ -1,0 +1,5 @@
+card	line	proved by	text
+Starnheim Courser	hash	58a23b4705d767ee	
+Starnheim Courser	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Creature — Pegasus 2/2
+Starnheim Courser	1	family:combat-keyword(flying)	Flying
+Starnheim Courser	2	family:spell-cost-reduction(1;artifact and enchantment)	Artifact and enchantment spells you cast cost {1} less to cast.

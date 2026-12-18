@@ -1,4 +1,4 @@
 card	line	proved by	text
 Pearl Medallion	hash	d71b2ad40c17927e	
 Pearl Medallion	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2} Artifact
-Pearl Medallion	1	FactorySpellsInAGameTests.FilteredReducer_PaysTheOfferedPriceAndResolves	White spells you cast cost {1} less to cast.
+Pearl Medallion	1	FactorySpellsInAGameTests.FilteredReducer_PaysTheOfferedPriceAndResolves, family:spell-cost-reduction(1;white)	White spells you cast cost {1} less to cast.

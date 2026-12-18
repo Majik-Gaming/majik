@@ -1,0 +1,4 @@
+card	line	proved by	text
+Dragonspeaker Shaman	hash	5b5c1a9abbc534e4	
+Dragonspeaker Shaman	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R}{R} Creature — Human Barbarian Shaman 2/2
+Dragonspeaker Shaman	1	family:spell-cost-reduction(2;Dragon)	Dragon spells you cast cost {2} less to cast.
