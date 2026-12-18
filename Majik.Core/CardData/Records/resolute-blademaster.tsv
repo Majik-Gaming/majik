@@ -1,0 +1,4 @@
+card	line	proved by	text
+Resolute Blademaster	hash	c2c8b5cff985a042	
+Resolute Blademaster	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R}{W} Creature — Human Soldier Ally 2/2
+Resolute Blademaster	1	family:triggered(object-enters-or-self;Rally — Whenever ~ or another Ally you control enters^ creatures you control gain double strike until end of turn.)	Rally — Whenever this creature or another Ally you control enters, creatures you control gain double strike until end of turn.

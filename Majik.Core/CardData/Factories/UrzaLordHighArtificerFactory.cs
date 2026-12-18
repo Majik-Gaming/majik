@@ -76,11 +76,6 @@ namespace Majik.Core.CardData.Factories;
 ///   back to the first eligible untapped artifact deterministically. Agents
 ///   may pre-set <see cref="TapAnotherUntappedArtifactCost.Target"/>. Same
 ///   posture as <see cref="SpringleafDrumFactory"/>'s creature tap.
-/// - <b>"Play" includes lands</b>: the impulse grant authorises CASTING the
-///   exiled card (<see cref="Card.GrantRuntimeExileCast"/>). A land exiled
-///   off the top would need a parallel "play this land from exile" surface
-///   — same corner-case deferral noted on
-///   <see cref="LightUpTheStageFactory"/>.
 /// - <b>Live TriggerManager wiring on the single-arg path</b>: the ETB
 ///   trigger is attached structurally for shape inspection; the runtime
 ///   overload registers it on the supplied <see cref="TriggerManager"/> so
@@ -212,25 +207,13 @@ public static class UrzaLordHighArtificerFactory
         if (top is not Card stampable) return;
 
         // "Until end of turn, you may play that card without paying its mana
-        // cost." CR 118.9 / 601.3e — grant a runtime exile-cast at ZERO cost
-        // (the "without paying its mana cost" rider).
-        stampable.GrantRuntimeExileCast(controller, PermittedCastPrice.WithoutPayingItsManaCost);
-
-        ScheduleEndOfTurnGrantClear(stampable, controller, eventBus);
-    }
-
-    private static void ScheduleEndOfTurnGrantClear(
-        Card stampable, Player controller, IEventBus? eventBus)
-    {
-        // "Until end of turn" — CR 514.2. The ability is any-speed, so the
-        // exile can happen on any player's turn; the grant ends at this
-        // turn's cleanup. Only revoke the live grant — a re-stamp by a later
-        // effect overwrites and must not be clobbered. The bus is the live
-        // game's when none was captured (#3613).
-        ExilePlayPermission.ScheduleRevocation(controller, ExilePlayExpiry.EndOfTurn, eventBus, () =>
-        {
-            if (ReferenceEquals(stampable.RuntimeExileCastAllowedCaster, controller))
-                stampable.ClearRuntimeExileCast();
-        });
+        // cost." CR 118.9 / 601.3e — a spell is cast at ZERO cost (the "without
+        // paying its mana cost" rider), a land is played. CR 514.2 — the ability
+        // is any-speed, so the exile can happen on any player's turn; the grant
+        // ends at this turn's cleanup. The bus is the live game's when none was
+        // captured (#3613).
+        ExilePlayPermission.GrantUntil(
+            stampable, controller, PermittedCastPrice.WithoutPayingItsManaCost,
+            ExilePlayExpiry.EndOfTurn, eventBus);
     }
 }

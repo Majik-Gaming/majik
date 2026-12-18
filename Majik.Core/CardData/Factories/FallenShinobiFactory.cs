@@ -144,6 +144,10 @@ public static class FallenShinobiFactory
                 var victim = capturedDamaged;
                 if (victim == null) return;
 
+                // CR 109.5 — "you" is whoever controls the ability as it resolves,
+                // not the owner the card was built for.
+                var you = rc.You(abilitySource);
+
                 // Exile the top two cards of the damaged player's library.
                 // Snapshot first so removals during the loop don't shift the
                 // remaining top. Fewer than two cards ⇒ exile what's there
@@ -151,6 +155,7 @@ public static class FallenShinobiFactory
                 var topCards = victim.Zones.Library.GetCards()
                     .Take(CardsExiled)
                     .ToList();
+                var grants = new List<Action>(topCards.Count);
 
                 foreach (var top in topCards)
                 {
@@ -167,25 +172,23 @@ public static class FallenShinobiFactory
 
                     // "Until end of turn, you may play those cards without
                     //  paying their mana costs." The Fallen Shinobi controller
-                    //  (not the card's owner) is the allowed caster; cost is
-                    //  ManaCost.Zero — CR 118.9 / CR 601.3b.
+                    //  (not the card's owner) is the player who may play them; a
+                    //  spell costs ManaCost.Zero, a land is played — CR 118.9,
+                    //  305.1, 601.3b.
                     if (top is Card stampable)
                     {
-                        stampable.GrantRuntimeExileCast(owner, PermittedCastPrice.WithoutPayingItsManaCost);
+                        grants.Add(ExilePlayPermission.Grant(stampable, you, PermittedCastPrice.WithoutPayingItsManaCost));
                     }
                 }
 
                 // EOT cleanup — CR 514.2. One revocation clears every grant
                 // stamped above at this turn's cleanup, on the live game's bus
                 // when none was captured (#3613).
-                if (topCards.Count > 0)
+                if (grants.Count > 0)
                 {
-                    ExilePlayPermission.ScheduleRevocation(owner, ExilePlayExpiry.EndOfTurn, ResolvingGame.EventBus(rc, null), () =>
+                    ExilePlayPermission.ScheduleRevocation(you, ExilePlayExpiry.EndOfTurn, ResolvingGame.EventBus(rc, null), () =>
                     {
-                        foreach (var top in topCards)
-                        {
-                            if (top is Card stampable) stampable.ClearRuntimeExileCast();
-                        }
+                        foreach (var revoke in grants) revoke();
                     });
                 }
             });

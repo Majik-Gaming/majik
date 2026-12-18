@@ -157,6 +157,15 @@ public abstract record ObjectFilter
         return new YouControlSeveral(count, matching);
     }
 
+    /// <summary>"Creatures you control have total power 8 or greater" (CR 109.5, 208.1, 107.1b): the powers of the creatures you control,
+    /// through the layers, add up to at least <paramref name="atLeast"/>. A power below zero counts as it is, so it takes from the
+    /// total. A condition on the player, whatever object is asked about.</summary>
+    public static ObjectFilter YouControlTotalPower(int atLeast)
+    {
+        ArgumentOutOfRangeException.ThrowIfLessThan(atLeast, 1);
+        return new YouControlTotalPowerAtLeast(atLeast);
+    }
+
     /// <summary>"You have max speed" (CR 702.179e): a condition on the player, whatever object is asked about.</summary>
     public static ObjectFilter YouHaveMaxSpeed { get; } = new YouAreAtMaxSpeed();
 
@@ -509,6 +518,23 @@ public abstract record ObjectFilter
         }
 
         internal override CharacteristicSet Reads => Matching.Reads | CharacteristicSet.Controller;
+    }
+
+    internal sealed record YouControlTotalPowerAtLeast(int AtLeast) : ObjectFilter
+    {
+        public override bool Matches(EffectScope scope, BoardObject obj, ObjectCharacteristics now)
+        {
+            long total = 0;
+            foreach (var index in scope.View.Board.IndexesIn(ZoneType.Battlefield))
+            {
+                var row = scope.View.Row(index);
+                if (row.Controller == scope.You && row.Types.Contains(CardType.Creature) && row.Power is { } power) total += power;
+            }
+            return total >= AtLeast;
+        }
+
+        // CR 208.3: only a creature has a power to add; the sum reads whose they are, what they are and how strong.
+        internal override CharacteristicSet Reads => CharacteristicSet.Types | CharacteristicSet.Power | CharacteristicSet.Controller;
     }
 
     internal sealed record YouHavePoison : ObjectFilter

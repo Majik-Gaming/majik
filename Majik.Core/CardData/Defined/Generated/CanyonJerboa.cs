@@ -13,7 +13,7 @@ public static partial class CanyonJerboa
 
     public static CardDefinition Definition { get; } = CardDefinition.Creature(CardName, "{2}{W}", 1, 2)
         .WithSubtypes(CardSubtype.Mouse)
-        .WithAbility(new TriggeredAbilityDef(new TriggerDef.LandEntersUnderYourControl(),
+        .WithAbility(new TriggeredAbilityDef(TriggerDef.ObjectEnters.Landfall,
             new EffectDef.ModifyPt(new Affected.Each(Selector.Permanents((ObjectFilter.Is(CardType.Creature) & ObjectFilter.YouControl))), new QuantityDef.Fixed(1), new QuantityDef.Fixed(1), DurationDef.UntilEndOfTurn))
         { Word = "Landfall" });
 }

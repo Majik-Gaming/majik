@@ -1,0 +1,5 @@
+card	line	proved by	text
+Appa, the Vigilant	hash	993749e779a9a65b	
+Appa, the Vigilant	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{W}{W} Legendary Creature — Bison Ally 6/6
+Appa, the Vigilant	1	family:combat-keyword(flying;vigilance)	Flying, vigilance
+Appa, the Vigilant	2	family:triggered(object-enters-or-self;Whenever ~ or another Ally you control enters^ creatures you control get +1/+1 and gain flying and vigilance until end of turn.)	Whenever Appa or another Ally you control enters, creatures you control get +1/+1 and gain flying and vigilance until end of turn.

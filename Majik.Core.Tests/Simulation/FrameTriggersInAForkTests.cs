@@ -2,6 +2,7 @@ using FluentAssertions;
 using Majik.Core.Abilities;
 using Majik.Core.CardData;
 using Majik.Core.Cards;
+using Majik.Core.Cards.Types;
 using Majik.Core.Combat;
 using Majik.Core.Counters;
 using Majik.Core.Definitions;
@@ -59,6 +60,9 @@ public sealed class FrameTriggersInAForkTests
         // CR 603.6c, 603.10a, 700.4
         ["DiesSelf"] = new(new TriggerDef.DiesSelf(), new EffectDef.Draw(new QuantityDef.Fixed(1)),
             (game, bearer) => { Kill(game, bearer); return Task.CompletedTask; }),
+        // CR 603.6c, 603.10a: it looks back at its source however it left.
+        ["LeavesSelf"] = new(new TriggerDef.LeavesSelf(), new EffectDef.Draw(new QuantityDef.Fixed(1)),
+            (game, bearer) => { Kill(game, bearer); return Task.CompletedTask; }),
         // CR 603.6a, 603.6c, 603.10a, 700.4: the entering half; the dying half is in OtherHalves.
         ["EntersOrDiesSelf"] = new(new TriggerDef.EntersOrDiesSelf(), new EffectDef.GainLife(new QuantityDef.Fixed(3)),
             (game, bearer) => { game.Enter(game.Alice, bearer); return Task.CompletedTask; }, Placed: false),
@@ -69,7 +73,7 @@ public sealed class FrameTriggersInAForkTests
         ["AttacksSelf"] = new(new TriggerDef.AttacksSelf(), Pump(2, 0),
             (game, bearer) => Evaluate(game, new CreatureAttacksEvent(bearer, game.Bob))),
         // CR 603.6a, 603.2c
-        ["LandEntersUnderYourControl"] = new(new TriggerDef.LandEntersUnderYourControl(), Pump(1, 1),
+        ["ObjectEnters"] = new(TriggerDef.ObjectEnters.Landfall, Pump(1, 1),
             (game, _) => { game.Enter(game.Alice, "Forest"); return Task.CompletedTask; }),
         // CR 510.2: the opponent damaged and the amount are this firing's "that player" and "that much".
         ["CombatDamageSelf"] = new(new TriggerDef.CombatDamageSelf(TriggerPlayer.AnOpponent), new EffectDef.DealThatMuchToEachOtherOpponent(),
@@ -82,7 +86,8 @@ public sealed class FrameTriggersInAForkTests
             (game, _) => Evaluate(game, new StepStartedEvent(StepStateType.Upkeep, game.Alice))),
     };
 
-    /// <summary>The event of a two-event trigger that <see cref="Shapes"/> does not fire: each half is carried alone.</summary>
+    /// <summary>The event of a two-event trigger that <see cref="Shapes"/> does not fire, each half carried alone, and the other
+    /// forms of an entry trigger.</summary>
     private static readonly Dictionary<string, Shape> OtherHalves = new(StringComparer.Ordinal)
     {
         // CR 603.6c, 603.10a, 700.4
@@ -91,6 +96,26 @@ public sealed class FrameTriggersInAForkTests
         // CR 603.6a, 603.2
         ["EntersOrAttacksSelf"] = new(new TriggerDef.EntersOrAttacksSelf(), new EffectDef.GainLife(new QuantityDef.Fixed(3)),
             (game, bearer) => { game.Enter(game.Alice, bearer); return Task.CompletedTask; }, Placed: false),
+        // CR 603.6a, 603.2: "another creature with power 2 or less", and the permanent that entered is this firing's "it".
+        ["ObjectEnters: another, and it"] = new(new TriggerDef.ObjectEnters(TriggerPlayer.You,
+                ObjectFilter.Is(CardType.Creature) & ObjectFilter.PowerAtMost(2), Another: true),
+            EffectDef.Pump(new Affected.TriggeringPermanent(), new QuantityDef.Fixed(3), new QuantityDef.Fixed(0)),
+            (game, _) => { game.Enter(game.Alice, "Grizzly Bears"); return Task.CompletedTask; }),
+        // The source's own entry, which its filter does not say.
+        ["ObjectEnters: or self"] = new(new TriggerDef.ObjectEnters(TriggerPlayer.You, ObjectFilter.Is(CardSubtype.Dragon),
+                Another: true, OrSelf: true, PrintedReference: "this creature"), Pump(2, 0),
+            (game, bearer) => { game.Enter(game.Alice, bearer); return Task.CompletedTask; }, Placed: false),
+        // CR 603.2c: one firing for two that enter together, with no "it".
+        ["ObjectEnters: one or more, an opponent's"] = new(new TriggerDef.ObjectEnters(TriggerPlayer.AnOpponent,
+                ObjectFilter.Is(CardType.Creature), OneOrMore: true), Pump(2, 0),
+            (game, _) =>
+            {
+                var cards = new[] { "Grizzly Bears", "Hill Giant" }.Select(n => game.Place(game.Bob, n, ZoneType.Hand)).ToArray();
+                using var scope = game.Game.EnterScope();
+                using var together = game.Services.Zones.Simultaneously();
+                foreach (var card in cards) game.Services.Zones.MoveCard(card, ZoneType.Hand, ZoneType.Battlefield, game.Bob);
+                return Task.CompletedTask;
+            }),
     };
 
     public static IEnumerable<object[]> OtherHalfCases() =>

@@ -1,0 +1,4 @@
+card	line	proved by	text
+In the Web of War	hash	f88b0a548f1d1c47	
+In the Web of War	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R}{R} Enchantment
+In the Web of War	1	family:triggered(object-enters-yours;Whenever a creature you control enters^ it gets +2/+0 and gains haste until end of turn.)	Whenever a creature you control enters, it gets +2/+0 and gains haste until end of turn.

@@ -122,12 +122,17 @@ public partial class Card : ICard
 
     /// <summary>CR 607.2a — <paramref name="self"/>, an object of this card,
     /// exiled <paramref name="exiled"/>.</summary>
-    internal void RecordExiledBy(ObjectRef self, ICard exiled, bool imprinted = false, Layers.Timestamp copyEffect = default)
+    internal void RecordExiledBy(ObjectRef self, ICard exiled, bool imprinted = false, Layers.Timestamp copyEffect = default,
+        bool looksFollowControl = false)
     {
         var links = Links ?? throw new System.InvalidOperationException(
             $"{Name} has no owner, so it is in no game that could remember what it exiled.");
-        links.Add(self, exiled, imprinted, copyEffect);
+        links.Add(self, exiled, imprinted, copyEffect, looksFollowControl);
     }
+
+    /// <summary>CR 702.75a — this permanent changed controller: the new controller may look at the cards it
+    /// exiled face down with hideaway.</summary>
+    internal void ControllerMayLookAtItsHiddenCards(Player controller) => Links?.ControlChanged(Ref, controller);
 
     /// <summary>Take <paramref name="exiled"/> off what <paramref name="self"/>
     /// has exiled.</summary>
@@ -402,7 +407,7 @@ public partial class Card : ICard
             if (previous is not null && controller is not null
                 && this is Permanent permanent && HeldBy is Zones.Zone { Type: ZoneType.Battlefield } held)
             {
-                permanent.ChangedControlOnBattlefield(held, controller);
+                permanent.ChangedControlOnBattlefield(held, previous, controller);
             }
             // CR 108.4 — registrations that read the controller are redone.
             _battlefieldRegistrations?.OnControllerChanged();
@@ -546,6 +551,14 @@ public partial class Card : ICard
     /// </summary>
     internal Guid? FaceDownId =>
         IsExiledFaceDown && !HasFaceDownCastFace ? _object!.Exile!.FaceDownId : _object?.Permanent?.FaceDownId;
+
+    /// <summary>CR 406.3, 702.75a — <paramref name="viewer"/> may look at this card from now on, for as long as it
+    /// stays face down in exile. A no-op for a card that is not.</summary>
+    internal void GrantFaceDownLook(Player viewer)
+    {
+        if (!IsExiledFaceDown || System.Array.IndexOf(Lookers, viewer) >= 0) return;
+        ExileWrite.FaceDownLookers = [.. Lookers, viewer];
+    }
 
     /// <summary>Stamp the face-down state on a card just put into exile.</summary>
     internal void MarkExiledFaceDown(IEnumerable<Player> mayLook)

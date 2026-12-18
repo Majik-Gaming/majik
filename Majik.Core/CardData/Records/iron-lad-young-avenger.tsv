@@ -1,0 +1,5 @@
+card	line	proved by	text
+Iron Lad, Young Avenger	hash	359f9d66281e7308	
+Iron Lad, Young Avenger	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U/R} Legendary Artifact Creature — Human Hero 2/2
+Iron Lad, Young Avenger	1	family:combat-keyword(flying)	Flying
+Iron Lad, Young Avenger	2	family:spell-cost-reduction(1;noncreature)	Noncreature spells you cast cost {1} less to cast.

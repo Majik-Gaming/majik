@@ -12,5 +12,5 @@ public static partial class GeyserfieldStalker
     public static CardDefinition Definition { get; } = CardDefinition.Creature(CardName, "{4}{B}", 3, 2)
         .WithSubtypes(CardSubtype.Elemental)
         .WithKeyword("Menace")
-        .WithAbility(new TriggeredAbilityDef(new TriggerDef.LandEntersUnderYourControl(), EffectDef.Pump(new Affected.ThisObject(), new QuantityDef.Fixed(2), new QuantityDef.Fixed(2))));
+        .WithAbility(new TriggeredAbilityDef(TriggerDef.ObjectEnters.Landfall, EffectDef.Pump(new Affected.ThisObject(), new QuantityDef.Fixed(2), new QuantityDef.Fixed(2))));
 }

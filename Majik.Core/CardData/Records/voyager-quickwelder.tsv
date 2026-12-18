@@ -1,0 +1,4 @@
+card	line	proved by	text
+Voyager Quickwelder	hash	e89ccaaad864ca77	
+Voyager Quickwelder	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Artifact Creature — Robot Artificer 2/4
+Voyager Quickwelder	1	family:spell-cost-reduction(1;artifact)	Artifact spells you cast cost {1} less to cast.

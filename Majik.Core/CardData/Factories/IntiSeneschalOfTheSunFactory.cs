@@ -69,15 +69,14 @@ namespace Majik.Core.CardData.Factories;
 ///   (<see cref="Triggers.YouDiscardOneOrMore"/>): once for the cards
 ///   discarded together, wherever a replacement or madness sends them. On
 ///   resolve it exiles the top card of the controller's library (CR 701.20) and
-///   stamps a runtime exile-cast grant (<see cref="Card.GrantRuntimeExileCast"/>)
-///   so the controller may play it (CR 118.9) — the same impulse-draw
-///   primitive as <see cref="EmberheartChallengerFactory"/> / Light Up the
-///   Stage. The grant duration is "until your next end step" (CR 514.2),
-///   cleared on the SECOND <see cref="StepStateType.End"/> step belonging
-///   to the controller seen after the discard (the controller's *next* end
-///   step — the first End step seen may be the one in the very turn the
-///   discard happened, e.g. a combat-step discard on the controller's own
-///   turn, so we skip one End step to land on "your NEXT end step").
+///   lets the controller play it (<see cref="ExilePlayPermission.GrantUntil"/>,
+///   CR 118.9, 305.1) — the same impulse-draw primitive as
+///   <see cref="EmberheartChallengerFactory"/> / Light Up the Stage. The
+///   duration is <see cref="ExilePlayExpiry.UntilYourNextEndStep"/> (CR 513.1):
+///   the first End step of the controller's that begins after the discard. A
+///   discard in combat on the controller's own turn ends it at that turn's End
+///   step; a discard on an opponent's turn, or in the controller's End step, at
+///   the controller's next one.
 ///
 /// ## Deferred (v1 gaps)
 ///
@@ -313,55 +312,11 @@ public static class IntiSeneschalOfTheSunFactory
 
         if (top is not Card stampable) return;
 
-        // CR 118.9 — "you may play that card": authorise casting for the
-        // printed mana cost. Same impulse primitive as Emberheart / Light Up
-        // the Stage.
-        stampable.GrantRuntimeExileCast(controller, PermittedCastPrice.ItsManaCost);
-
-        // "Until your next end step" (CR 514.2). Clear on the controller's
-        // NEXT End step. The discard can happen on the controller's own turn
-        // (e.g. discarding to Inti's attack trigger in combat), in which case
-        // the first End step seen is THIS turn's — but "your next end step"
-        // means the one after the current one, so we skip the first End step
-        // belonging to the controller and clear on the second. Without a bus
-        // the grant persists until cleared by hand (test-only posture).
-        ScheduleNextEndStepGrantClear(stampable, controller, eventBus);
-    }
-
-    private static void ScheduleNextEndStepGrantClear(
-        Card stampable,
-        Player controller,
-        IEventBus? eventBus)
-    {
-        // The bus is the live game's when none was captured at construction
-        // (#3613); with no game at all the missing expiry is reported.
-        var bus = ExilePlayPermission.LiveBus(eventBus, controller, $"{CardName} exile-play permission");
-        if (bus == null) return;
-
-        var controllerEndStepsSeen = new int[] { 0 };
-        Action<StepStartedEvent>? handler = null;
-        handler = (e) =>
-        {
-            if (e.StepType != StepStateType.End) return;
-            if (!ReferenceEquals(e.Player, controller)) return;
-
-            controllerEndStepsSeen[0]++;
-            // "Your NEXT end step" — clear on the second of the controller's
-            // End steps seen after the grant (skip the current turn's end
-            // step, land on the next one). If the discard happened on an
-            // opponent's turn, the controller's first End step IS their next
-            // end step — but to keep the rule uniform we always treat the
-            // first controller End step as the "current" boundary and the
-            // second as "next". This is the conservative reading of CR 514.2
-            // for "until your next end step".
-            if (controllerEndStepsSeen[0] < 2) return;
-
-            if (ReferenceEquals(stampable.RuntimeExileCastAllowedCaster, controller))
-            {
-                stampable.ClearRuntimeExileCast();
-            }
-            if (handler != null) bus.Unsubscribe(handler);
-        };
-        bus.Subscribe(handler);
+        // CR 118.9, 305.1 — "you may play that card until your next end step": a
+        // spell is cast for its printed mana cost, a land is played (CR 513.1).
+        // The bus is the live game's when none was captured (#3613).
+        ExilePlayPermission.GrantUntil(
+            stampable, controller, PermittedCastPrice.ItsManaCost,
+            ExilePlayExpiry.UntilYourNextEndStep, eventBus);
     }
 }

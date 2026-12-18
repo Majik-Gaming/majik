@@ -1,0 +1,4 @@
+card	line	proved by	text
+Erkenbrand, Lord of Westfold	hash	2f82db1aac9459d8	
+Erkenbrand, Lord of Westfold	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R} Legendary Creature — Human Soldier 3/3
+Erkenbrand, Lord of Westfold	1	family:triggered(object-enters-or-self;Whenever ~ or another Human you control enters^ creatures you control get +1/+0 until end of turn.)	Whenever Erkenbrand or another Human you control enters, creatures you control get +1/+0 until end of turn.

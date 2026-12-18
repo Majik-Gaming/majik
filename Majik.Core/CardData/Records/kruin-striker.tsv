@@ -1,0 +1,4 @@
+card	line	proved by	text
+Kruin Striker	hash	f15dcdd966d8f404	
+Kruin Striker	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Creature — Human Warrior 2/1
+Kruin Striker	1	family:triggered(object-enters-yours;Whenever another creature you control enters^ ~ gets +1/+0 and gains trample until end of turn.)	Whenever another creature you control enters, this creature gets +1/+0 and gains trample until end of turn.

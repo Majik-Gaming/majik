@@ -1,0 +1,4 @@
+card	line	proved by	text
+Zhalfirin Lancer	hash	d523681326489bd9	
+Zhalfirin Lancer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Creature — Human Knight 3/3
+Zhalfirin Lancer	1	family:triggered(object-enters-yours;Whenever another Knight you control enters^ ~ gets +1/+1 and gains vigilance until end of turn.)	Whenever another Knight you control enters, this creature gets +1/+1 and gains vigilance until end of turn.

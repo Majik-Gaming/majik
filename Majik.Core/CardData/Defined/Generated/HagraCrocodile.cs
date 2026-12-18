@@ -12,5 +12,5 @@ public static partial class HagraCrocodile
     public static CardDefinition Definition { get; } = CardDefinition.Creature(CardName, "{3}{B}", 3, 1)
         .WithSubtypes(CardSubtype.Crocodile)
         .WithKeyword("CantBlock")
-        .WithAbility(new TriggeredAbilityDef(new TriggerDef.LandEntersUnderYourControl(), EffectDef.Pump(new Affected.ThisObject(), new QuantityDef.Fixed(2), new QuantityDef.Fixed(2))));
+        .WithAbility(new TriggeredAbilityDef(TriggerDef.ObjectEnters.Landfall, EffectDef.Pump(new Affected.ThisObject(), new QuantityDef.Fixed(2), new QuantityDef.Fixed(2))));
 }

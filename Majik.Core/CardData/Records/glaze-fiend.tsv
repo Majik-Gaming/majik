@@ -1,0 +1,5 @@
+card	line	proved by	text
+Glaze Fiend	hash	6aa6288569500187	
+Glaze Fiend	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Artifact Creature — Illusion 0/1
+Glaze Fiend	1	family:combat-keyword(flying)	Flying
+Glaze Fiend	2	family:triggered(object-enters-yours;Whenever another artifact you control enters^ ~ gets +2/+2 until end of turn.)	Whenever another artifact you control enters, this creature gets +2/+2 until end of turn.

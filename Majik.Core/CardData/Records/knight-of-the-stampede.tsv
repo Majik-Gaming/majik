@@ -1,0 +1,4 @@
+card	line	proved by	text
+Knight of the Stampede	hash	4c80a1edd990f0c3	
+Knight of the Stampede	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G} Creature — Human Knight 2/4
+Knight of the Stampede	1	family:spell-cost-reduction(2;Dinosaur)	Dinosaur spells you cast cost {2} less to cast.
