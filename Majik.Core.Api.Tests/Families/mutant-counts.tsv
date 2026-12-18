@@ -42,6 +42,7 @@ line.dies-draw	24
 line.draw-cards	36
 line.enters-damage-target-opponent	5
 line.enters-gain-life	40
+line.enters-tapped	16
 line.enters-tapped-unless-a-player-life	5
 line.enters-tapped-unless-opponent-count	5
 line.enters-tapped-unless-opponents-lands	5
