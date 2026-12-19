@@ -71,6 +71,18 @@ public sealed partial class PumpUntilEndOfTurnProofTests(ITestOutputHelper outpu
     private static readonly PumpUntilEndOfTurnFamily Reader = new();
     public static TheoryData<string> Cards() => Reader.Cards();
 
+    [Fact]
+    public async Task AFixedPowerMutationStillReachesTheGame()
+    {
+        var card = EmbeddedCardRepository.Shared.GetByName("Shivan Dragon")!;
+        var reading = PrintedLines.Of(card).Select(line => Reader.Read(card, line.RecordText)).OfType<LineReading>().Single();
+        var runner = ProofRunner.For(new PumpUntilEndOfTurnProof());
+        var mutation = runner.Mutations(reading).Cast<LineReading>().Single(node => node.Parameters == "fixed-self-power;2;0;{R}");
+
+        await runner.Baseline(mutation);
+        (await runner.Kills(reading, mutation)).Should().BeTrue();
+    }
+
     public static bool Plays(CardEntity card, PrintedLine line)
     {
         if (Reader.Read(card, line.RecordText) is not { } reading || PumpUntilEndOfTurnProof.Partition(reading) != FixedSelfPower)
@@ -668,10 +680,16 @@ public sealed partial class PumpUntilEndOfTurnProof : WholeLineProof<PumpUntilEn
             .ToDictionary(group => group.Key, group => group.OrderBy(c => !played.Contains(c.Card.Name)).First().Card);
     });
 
-    protected override CardEntity Host(LineReading node) =>
-        Exemplars.Value.GetValueOrDefault(node)
-        ?? Exemplars.Value.FirstOrDefault(example => example.Key.Self == node.Self && example.Key.Rest == node.Rest && IsSpell(example.Key) == IsSpell(node)).Value
-        ?? new CardEntity { Name = "Fixture", TypeLine = IsSpell(node) ? "Instant" : "Creature — Bear" };
+    protected override CardEntity Host(LineReading node)
+    {
+        if (Exemplars.Value.TryGetValue(node, out var printed)) return printed;
+        var host = Exemplars.Value.FirstOrDefault(example => example.Key.Self == node.Self && example.Key.Rest == node.Rest
+                && IsSpell(example.Key) == IsSpell(node)).Value
+            ?? new CardEntity { Name = "Fixture", TypeLine = IsSpell(node) ? "Instant" : "Creature — Bear" };
+        return Partition(node) == PumpUntilEndOfTurnFamily.FixedSelfPower
+            ? new CardEntity { Name = host.Name, TypeLine = host.TypeLine, OracleText = Family.TryRender(node) }
+            : host;
+    }
 
     internal static string Partition(LineReading node) => node.Parameters.Split(';')[0];
 

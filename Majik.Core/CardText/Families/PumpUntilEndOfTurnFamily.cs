@@ -74,7 +74,9 @@ public sealed partial class PumpUntilEndOfTurnFamily : WholeLineFamily, IAbility
     {
         if (LineText.IsA(face, "Instant") || LineText.IsA(face, "Sorcery")) return ReadSpell(text, label);
         if (!text.StartsWith('{')) return ReadEnters(text, face, label);
-        if (ReadActivation(face, text) is not { } activation || (activation.Partition == FixedSelfPower && label is not null))
+        if (ReadActivation(face, text) is not { } activation
+            || (activation.Partition == FixedSelfPower
+                && (label is not null || LineText.UnconditionalParagraph(face, text) is not { Face: null })))
             return null;
         return new LineReading(Name,
             FormattableString.Invariant($"{activation.Partition};{activation.Power};{activation.Toughness};{activation.Cost}"),

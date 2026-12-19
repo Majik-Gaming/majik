@@ -15,6 +15,7 @@ namespace Majik.Core.Tests.CardText.Families;
 [Trait("NotAGuard", "unit tests of one family's writer")]
 public sealed class PumpUntilEndOfTurnWriterTests
 {
+    private const string FixedPump = "{R}: This creature gets +1/+0 until end of turn.";
     private static readonly TargetSpec Creature = new(Selector.Permanents(ObjectFilter.Is(CardType.Creature)), 1, 1, new())
         { Description = "target creature" };
 
@@ -171,6 +172,33 @@ public sealed class PumpUntilEndOfTurnWriterTests
         var leveler = Pool("Kargan Dragonlord");
         PrintedLines.Of(leveler).Where(line => line.Text.Contains("gets +1/+0", StringComparison.Ordinal))
             .Should().NotBeEmpty().And.OnlyContain(line => family.Read(leveler, line.RecordText) == null);
+    }
+
+    [Theory]
+    [InlineData("STATION 2\n{0}")]
+    [InlineData("3+ | Flying\n{0}")]
+    [InlineData("{0}\nSTATION 2\n{0}")]
+    [InlineData("{0}\n3+ | Flying\n{0}")]
+    [InlineData("Solved — {0}")]
+    [InlineData("It has \"{0}\"")]
+    [InlineData("{0} Activate only as a sorcery.")]
+    [InlineData("Flying")]
+    public void FixedPowerRequiresAnUnconditionalPrintedPump(string oracle)
+    {
+        var family = new PumpUntilEndOfTurnFamily();
+        var card = Row("Fixture", text: string.Format(oracle, FixedPump));
+        family.Read(card, FixedPump).Should().BeNull();
+        var citation = family.Cite(family.Read(Row("Fixture", text: FixedPump), FixedPump)!);
+        family.Uncite(citation, card).Should().BeNull();
+    }
+
+    [Theory]
+    [InlineData("STATION 2")]
+    [InlineData("3+ | Flying")]
+    public void ASeparateStationAbilityDoesNotScopeAnEarlierPump(string station)
+    {
+        new PumpUntilEndOfTurnFamily().Read(Row("Fixture", text: $"{FixedPump}\n{station}\nFlying"), FixedPump)
+            .Should().NotBeNull();
     }
 
     [Theory]
