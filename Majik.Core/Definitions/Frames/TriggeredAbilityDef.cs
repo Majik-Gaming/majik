@@ -38,6 +38,9 @@ public enum Referent
 
     /// <summary>The other permanent the event is about.</summary>
     TriggeringPermanent,
+
+    /// <summary>The player named by the event, used by "that player".</summary>
+    TriggeringPlayer,
 }
 
 /// <summary>What a triggered ability watches for (CR 603.1), as data.</summary>
@@ -273,6 +276,17 @@ public abstract record TriggerDef : IDefinitionData
             TriggerPlayer.AnOpponent => Triggers.OnOpponentCastSpell(builtFor),
             _ => Triggers.OnSpellCast(),
         };
+    }
+
+    /// <summary>A permanent you control becomes a target of a spell or ability an opponent controls (CR 115.7, 603.2c).</summary>
+    public sealed record BecomesTarget(ObjectFilter What) : TriggerDef
+    {
+        internal override Referent Referent => Referent.TriggeringPlayer;
+
+        internal override string Words => CardText.Families.BecomesTargetTriggerFamily.WordsOf(this);
+
+        internal override ITriggerCondition Bind(ICard source, Player builtFor) =>
+            new PermanentsBecomeTargetsCondition(What, builtFor);
     }
 
     /// <summary>"At the beginning of [step] on your turn" (CR 503.1a, 507.2, 603.2).</summary>

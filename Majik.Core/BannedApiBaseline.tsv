@@ -2063,7 +2063,6 @@ CardDef.Instant(string, string)	CardData/Factories/PathToExileFactory.cs	1
 non-static card lambda	CardData/Factories/PathToExileFactory.cs	2
 ICard.HasType(CardType)	CardData/Factories/PatientNaturalistFactory.cs	1
 non-static card lambda	CardData/Factories/PatientNaturalistFactory.cs	1
-Card.HasType(CardType)	CardData/Factories/PawpatchRecruitFactory.cs	1
 class test: Creature	CardData/Factories/PawpatchRecruitFactory.cs	1
 non-static card lambda	CardData/Factories/PawpatchRecruitFactory.cs	2
 Card.HasType(CardType)	CardData/Factories/PayXLifeSpellsFactory.cs	3
