@@ -1,0 +1,4 @@
+card	line	proved by	text
+Healer of the Pride	hash	4b5ee86d14257512	
+Healer of the Pride	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Creature — Cat Cleric 2/3
+Healer of the Pride	1	family:triggered(object-enters-yours;Whenever another creature you control enters^ you gain 2 life.)	Whenever another creature you control enters, you gain 2 life.

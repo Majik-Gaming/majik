@@ -1,0 +1,4 @@
+card	line	proved by	text
+Onulet	hash	213f15cec27741fb	
+Onulet	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3} Artifact Creature — Construct 2/2
+Onulet	1	family:triggered(dies;When ~ dies^ you gain 2 life.)	When this creature dies, you gain 2 life.

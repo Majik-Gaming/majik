@@ -1,0 +1,5 @@
+card	line	proved by	text
+Shopkeeper's Bane	hash	fcea360bd572e8df	
+Shopkeeper's Bane	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Creature — Badger Pest 4/2
+Shopkeeper's Bane	1	family:combat-keyword(trample)	Trample
+Shopkeeper's Bane	2	family:triggered(attacks;Whenever ~ attacks^ you gain 2 life.)	Whenever this creature attacks, you gain 2 life.

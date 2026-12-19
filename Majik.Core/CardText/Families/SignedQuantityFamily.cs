@@ -15,7 +15,7 @@ public sealed partial class SignedQuantityFamily : INodeFamily<QuantityDef>
 
     public string Id => "quantity.signed";
 
-    public NodeKind Kind => NodeKind.Quantity;
+    public NodeKind Kind => NodeKind.Modifier;
 
     public Type NodeType => typeof(QuantityDef);
 

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Grasping Longneck	hash	26c69622c6158d87	
+Grasping Longneck	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Enchantment Creature — Horror 4/2
+Grasping Longneck	1	family:combat-keyword(reach)	Reach
+Grasping Longneck	2	family:triggered(dies;When ~ dies^ you gain 2 life.)	When this creature dies, you gain 2 life.

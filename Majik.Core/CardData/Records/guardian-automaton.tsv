@@ -1,0 +1,4 @@
+card	line	proved by	text
+Guardian Automaton	hash	74d88ea953238a69	
+Guardian Automaton	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4} Artifact Creature — Construct 3/3
+Guardian Automaton	1	family:triggered(dies;When ~ dies^ you gain 3 life.)	When this creature dies, you gain 3 life.

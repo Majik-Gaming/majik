@@ -1,0 +1,5 @@
+card	line	proved by	text
+Moonrise Cleric	hash	440402cf89b893a6	
+Moonrise Cleric	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W/B}{W/B} Creature — Bat Cleric 2/3
+Moonrise Cleric	1	family:combat-keyword(flying)	Flying
+Moonrise Cleric	2	family:triggered(attacks;Whenever ~ attacks^ you gain 1 life.)	Whenever this creature attacks, you gain 1 life.

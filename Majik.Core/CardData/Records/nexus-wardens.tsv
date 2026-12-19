@@ -1,0 +1,5 @@
+card	line	proved by	text
+Nexus Wardens	hash	59b5818f202c5d46	
+Nexus Wardens	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Creature — Satyr Archer 1/4
+Nexus Wardens	1	family:combat-keyword(reach)	Reach
+Nexus Wardens	2	family:triggered(object-enters-yours;Constellation — Whenever an enchantment you control enters^ you gain 2 life.)	Constellation — Whenever an enchantment you control enters, you gain 2 life.

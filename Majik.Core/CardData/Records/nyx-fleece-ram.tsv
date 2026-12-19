@@ -1,0 +1,4 @@
+card	line	proved by	text
+Nyx-Fleece Ram	hash	9761a3014af4c4ad	
+Nyx-Fleece Ram	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Enchantment Creature — Sheep 0/5
+Nyx-Fleece Ram	1	family:triggered(your-step;At the beginning of your upkeep^ you gain 1 life.)	At the beginning of your upkeep, you gain 1 life.

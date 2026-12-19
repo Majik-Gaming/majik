@@ -3,6 +3,8 @@ using FluentAssertions;
 using Majik.Core.Abilities;
 using Majik.Core.CardData;
 using Majik.Core.Cards;
+using Majik.Core.Cards.Types;
+using Majik.Core.Definitions;
 using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Effects;
 using Majik.Core.Events;
@@ -24,8 +26,9 @@ namespace Majik.Core.Tests.Simulation;
 
 /// <summary>
 /// #6048, PR 4 — a line of a card's text that the Oracle text binder reads as "When/Whenever/At [event], [effect]" is
-/// built again in a copy of the game from the line itself, for the copy's own bearer and seats
-/// (<see cref="TriggerProgram.TextProgram"/>): a firing is carried while it waits for the stack (CR 603.3) and while it
+/// built again in a copy of the game for the copy's own bearer and seats. The binder either reads a
+/// <see cref="TriggerProgram.FrameProgram"/> or builds a <see cref="TriggerProgram.TextProgram"/>. A firing is carried
+/// while it waits for the stack (CR 603.3) and while it
 /// is on it, with the identity, the controller and the targets it had (CR 113.7a, 603.3a, 603.3d, 400.7), its "you may"
 /// question kept for the copy's seat to answer as it resolves (CR 603.5), and the copy shares nothing with the game it
 /// was copied from (CR 603.2-603.4, 603.10). Nothing is replayed in the copy: no event, announcement or prompt, and no id,
@@ -52,7 +55,8 @@ public sealed class TextTriggersInAForkTests
     }
 
     /// <summary>One shape of line: how it is set up and made to trigger, leaving exactly one firing waiting.</summary>
-    private sealed record Shape(TextWhen When, string Line, Func<TestGame, Permanent, Task> Fire, bool Placed = true);
+    private sealed record Shape(TextWhen When, string Line, Func<TestGame, Permanent, Task> Fire, bool Placed = true,
+        TriggerDef? FrameTrigger = null);
 
     private static readonly FrozenDictionary<string, Shape> Shapes = new Dictionary<string, Shape>
     {
@@ -71,18 +75,22 @@ public sealed class TextTriggersInAForkTests
             (game, bearer) => Evaluate(game, new CombatDamageDealtEvent(bearer, game.Bob, 3))),
         // CR 503.1a
         ["YourUpkeep"] = new(TextWhen.YourUpkeep, "At the beginning of your upkeep, you gain 6 life.",
-            (game, _) => Evaluate(game, new StepStartedEvent(StepStateType.Upkeep, game.Alice))),
+            (game, _) => Evaluate(game, new StepStartedEvent(StepStateType.Upkeep, game.Alice)),
+            FrameTrigger: new TriggerDef.YourStep(StepStateType.Upkeep)),
         // CR 513.1
         ["YourEndStep"] = new(TextWhen.YourEndStep, "At the beginning of your end step, you gain 7 life.",
-            (game, _) => Evaluate(game, new StepStartedEvent(StepStateType.End, game.Alice))),
+            (game, _) => Evaluate(game, new StepStartedEvent(StepStateType.End, game.Alice)),
+            FrameTrigger: new TriggerDef.YourStep(StepStateType.End)),
         // CR 603.6a, 603.2c
         ["LandEntersUnderYourControl"] = new(TextWhen.LandEntersUnderYourControl,
             "Landfall — Whenever a land you control enters, you gain 8 life.",
-            (game, _) => { game.Enter(game.Alice, "Forest"); return Task.CompletedTask; }),
+            (game, _) => { game.Enter(game.Alice, "Forest"); return Task.CompletedTask; },
+            FrameTrigger: TriggerDef.ObjectEnters.Landfall),
         // CR 603.6a, 603.2c
         ["AnotherCreatureYouControlEnters"] = new(TextWhen.AnotherCreatureYouControlEnters,
             "Whenever another creature you control enters, you gain 9 life.",
-            (game, _) => { game.Enter(game.Alice, "Grizzly Bears"); return Task.CompletedTask; }),
+            (game, _) => { game.Enter(game.Alice, "Grizzly Bears"); return Task.CompletedTask; },
+            FrameTrigger: new TriggerDef.ObjectEnters(TriggerPlayer.You, ObjectFilter.Is(CardType.Creature), Another: true)),
     }.ToFrozenDictionary(StringComparer.Ordinal);
 
     public static IEnumerable<object[]> Cases() =>
@@ -156,7 +164,10 @@ public sealed class TextTriggersInAForkTests
         await shape.Fire(live, bearer);
         live.Services.Triggers.PendingCount.Should().Be(1, "one firing waits for the stack (CR 603.3)");
         var firing = (TriggeredAbility)live.Services.Triggers.WaitingOrDelayed.Single();
-        firing.Program.Should().BeOfType<TriggerProgram.TextProgram>().Which.When.Should().Be(shape.When);
+        if (shape.FrameTrigger is { } frameTrigger)
+            firing.Program.Should().BeOfType<TriggerProgram.FrameProgram>().Which.Frame.When.Should().Be(frameTrigger);
+        else
+            firing.Program.Should().BeOfType<TriggerProgram.TextProgram>().Which.When.Should().Be(shape.When);
         if (stacked) live.Services.Triggers.PutPendingTriggersOnStack(live.Alice);
         var ids = live.Services.Stack.GetEntryIds();
         ids.Count.Should().Be(stacked ? 1 : 0);

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Hinterland Sanctifier	hash	c28c5254dcb51d99	
+Hinterland Sanctifier	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W} Creature — Rabbit Cleric 1/2
+Hinterland Sanctifier	1	family:triggered(object-enters-yours;Whenever another creature you control enters^ you gain 1 life.)	Whenever another creature you control enters, you gain 1 life.

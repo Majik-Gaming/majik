@@ -9,7 +9,12 @@ public enum NodeKind
     Trigger,
     Condition,
     Effect,
+    /// <summary>A whole number an instruction fixes as it resolves (CR 608.2h): "2" of "2 damage", "3" of "3 life". The kind a
+    /// computed amount ("the number of ...") is read in as well, so no effect that takes an amount changes for one.</summary>
     Quantity,
+
+    /// <summary>A signed change to a number ("+2", "-1", "+X"): the printed form of a power or toughness change (CR 613.4c).</summary>
+    Modifier,
     Duration,
     Keyword,
 

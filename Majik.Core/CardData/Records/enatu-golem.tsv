@@ -1,0 +1,4 @@
+card	line	proved by	text
+Enatu Golem	hash	bb25f5236fec4d0c	
+Enatu Golem	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{6} Artifact Creature — Golem 3/5
+Enatu Golem	1	family:triggered(dies;When ~ dies^ you gain 4 life.)	When this creature dies, you gain 4 life.
