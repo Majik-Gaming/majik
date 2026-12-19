@@ -20,7 +20,7 @@ namespace Majik.Bot.Tests.Integration;
 /// <c>BecomeCast</c> (CR 700.14) and read only by a permanent that has an expend trigger. Opt in with
 /// <c>MAJIK_EXPEND_MEASURE=1</c>: seeded bot games of two decks with no expend card, and of one deck with several, in warm
 /// passes; per pass the process CPU and the bytes allocated for each game, and a fingerprint of each game's outcome. The
-/// numbers are compared by running this on <c>main</c> and on the branch; a fingerprint must be the same on both.
+/// numbers are compared on <c>main</c> and on the branch. Games without expend cards must have the same fingerprints.
 /// </summary>
 [Trait("NotAGuard", "an opt-in measurement")]
 public sealed class ExpendMeasurementTests(ITestOutputHelper output)
