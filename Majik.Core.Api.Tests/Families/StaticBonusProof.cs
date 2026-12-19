@@ -9,7 +9,9 @@ using Majik.Core.Cards.Types;
 using Majik.Core.Definitions;
 using Majik.Core.Effects;
 using Majik.Core.Layers;
+using Majik.Core.Targeting;
 using Majik.Core.Zones;
+using Majik.TestSupport;
 
 namespace Majik.Core.Api.Tests.Families;
 
@@ -30,12 +32,17 @@ public class StaticBonusProof : WholeLineProof<StaticBonusFamily>
 
     private static readonly CardEntity Equipment = new() { Name = "Fixture Blade", TypeLine = "Artifact — Equipment" };
     private static readonly CardEntity Aura = new() { Name = "Fixture Charm", TypeLine = "Enchantment — Aura" };
+    private static readonly CardEntity GroupSource = new() { Name = "Fixture Anthem", TypeLine = "Enchantment" };
 
     /// <summary>A 3/5 with no ability: every printed keyword and every point of the change is the line's.</summary>
     private const string Creature = StaticBonusLinesInAGameTests.Host;
 
-    protected override CardEntity Host(LineReading node) =>
-        StaticBonusFamily.Parse(node.Parameters) is { Equipment: false } ? Aura : Equipment;
+    protected override CardEntity Host(LineReading node) => StaticBonusFamily.Parse(node.Parameters) switch
+    {
+        { IsGroup: true } => GroupSource,
+        { Equipment: true } => Equipment,
+        _ => Aura,
+    };
 
     public override string PartitionOf(LineReading node) => StaticBonusFamily.PartitionOf(node) ?? "";
 
@@ -55,15 +62,20 @@ public class StaticBonusProof : WholeLineProof<StaticBonusFamily>
     {
         var game = scene.Game;
         var parts = StaticBonusFamily.Parse(node.Parameters) ?? throw new NotSupportedException($"{node} is no reading of the family.");
-        var definition = parts.Equipment
-            ? CardDefinition.Artifact(Equipment.Name, "{1}").WithSubtypes(CardSubtype.Equipment)
-            : CardDefinition.Enchantment(Aura.Name, "{1}").WithSubtypes(CardSubtype.Aura)
-                .WithAbility(new EnchantCreatureFamily.EnchantCreatureDef());
+        var definition = parts switch
+        {
+            { IsGroup: true } => CardDefinition.Enchantment(GroupSource.Name, "{1}"),
+            { Equipment: true } => CardDefinition.Artifact(Equipment.Name, "{1}").WithSubtypes(CardSubtype.Equipment),
+            _ => CardDefinition.Enchantment(Aura.Name, "{1}").WithSubtypes(CardSubtype.Aura)
+                .WithAbility(new EnchantCreatureFamily.EnchantCreatureDef()),
+        };
         if (!omitLine)
             foreach (var ability in Abilities(node)) definition.WithAbility(ability);
         var card = game.Place(scene.You, (Permanent)DefinitionBuild.Build(definition.Build(), scene.You));
         using var scope = game.Game.EnterScope();
-        card.AttachTo((Permanent)scene.Facts[Attached]!);
+        var creature = (Permanent)scene.Facts[Attached]!;
+        if (parts.IsGroup) LiveAttack.Announce(LiveAttack.Declare(scene.You, game.Bob, creature));
+        else card.AttachTo(creature);
         scene.Facts[Bearer] = card;
         game.CheckStateBasedActions();
         return Task.CompletedTask;
@@ -75,6 +87,12 @@ public class StaticBonusProof : WholeLineProof<StaticBonusFamily>
         var game = scene.Game;
         var card = (Permanent)scene.Facts[Bearer]!;
         var host = (Permanent)scene.Facts[Attached]!;
+        if (parts.IsGroup)
+        {
+            CheckGroup(parts, scene, card);
+            ScenarioKit.Unchanged(before, after, 1);
+            return;
+        }
 
         // The subject names the kind of card that has the line (CR 301.5, 303.4): an Equipment and an Aura build the same
         // effect, and only the card tells them apart.
@@ -115,6 +133,25 @@ public class StaticBonusProof : WholeLineProof<StaticBonusFamily>
         ScenarioKit.Unchanged(before, after, 1);
     }
 
+    private static void CheckGroup(StaticBonusFamily.Parts parts, Scene scene, Permanent source)
+    {
+        StaticBonusLinesInAGameTests.Expect((Permanent)scene.Facts[Attached]!, parts, true, "the controlled creature is attacking");
+        StaticBonusLinesInAGameTests.Expect((Permanent)scene.Facts[Beside]!, parts, !parts.AttackingOnly, "this creature stays out of combat");
+        StaticBonusLinesInAGameTests.Expect((Permanent)scene.Facts[Theirs]!, parts, false, "the defender controls this creature");
+
+        var marker = source.Abilities.Should().ContainSingle().Subject;
+        var effect = scene.Game.Services.Effects.RegisteredEffects.OfType<DefinedStaticEffect>().Where(e => e.Anchor == source)
+            .Should().ContainSingle().Subject;
+        var (boundSource, boundMarker) = effect.RequiredAbility.GetValueOrDefault();
+        boundSource.Should().BeSameAs(source);
+        boundMarker.Should().BeSameAs(marker);
+        var creature = ObjectFilter.Is(CardType.Creature);
+        var group = (parts.AttackingOnly ? creature & ObjectFilter.Attacking : creature) & ObjectFilter.YouControl;
+        effect.Def.Affects.Should().Be(Selector.Permanents(group));
+        effect.Def.Duration.Should().Be(DurationDef.WhileAbilityExists);
+        effect.Def.Parts.Select(Describe).Should().Equal($"keywords {parts.Keywords[0]}");
+    }
+
     private static string Describe(LayerPart part) => part switch
     {
         LayerPart.PtModify { Delta: { Power: Quantity.Constant p, Toughness: Quantity.Constant t } } => $"change {p.Value}/{t.Value}",
@@ -133,6 +170,15 @@ public class StaticBonusProof : WholeLineProof<StaticBonusFamily>
     protected override IEnumerable<LineReading> ParameterMutations(LineReading node)
     {
         var parts = StaticBonusFamily.Parse(node.Parameters)!;
+        if (parts.IsGroup)
+        {
+            var alternateSubject = parts.AttackingOnly ? "creatures-you-control" : "attacking-creatures-you-control";
+            var keyword = parts.Keywords[0] == "flying" ? "reach" : "flying";
+            yield return node with { Parameters = $"{alternateSubject} {parts.Keywords[0]}" };
+            yield return node with { Parameters = $"{parts.Subject} {keyword}" };
+            yield return node with { Parameters = $"{node.Parameters}|{keyword}" };
+            yield break;
+        }
         var subject = parts.Equipment ? "equipped" : "enchanted";
         string Cite(string who, (int, int)? change, IEnumerable<string> keywords)
         {
