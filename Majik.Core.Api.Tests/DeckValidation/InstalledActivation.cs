@@ -66,6 +66,7 @@ internal static class InstalledActivation
     {
         (CostDef.Mana mana, ManaCostCost cost) when cost.GetType() == typeof(ManaCostCost) =>
             ManaCost.Parse(mana.Cost) == cost.Cost,
+        (CostDef.LifeForCommanderIdentity, PayLifeForCommanderIdentityCost) => true,
         (CostDef.TapSelf, AdditionalCost { CostType: AdditionalCostType.Tap } tap) =>
             ReferenceEquals(tap.Permanent, source),
         (CostDef.SacrificeSelf, AdditionalCost { CostType: AdditionalCostType.Sacrifice } sacrifice) =>
