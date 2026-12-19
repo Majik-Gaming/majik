@@ -419,8 +419,9 @@ internal static class LegacyBoard
 
         public ContinuousEffectDef DefinitionFor(DefinedEffect copy)
         {
-            if (_copiedStatics is null && Entry is null) return copy.Def;
-            var part = (LayerPart.Copy)copy.Def.Parts[0];
+            var definition = copy.DefinitionForEntry(Entry);
+            if (_copiedStatics is null && Entry is null) return definition;
+            var part = (LayerPart.Copy)definition.Parts[0];
             var values = part.Spec.Values;
             var abilities = values.Abilities;
             if (_copiedStatics is not null)
@@ -429,7 +430,24 @@ internal static class LegacyBoard
                 foreach (var (ability, effect) in _entryReplacements)
                     if (gifts.Carries(effect)) abilities = abilities.Add(ability);
             var spec = part.Spec with { Values = values with { Abilities = abilities } };
-            return new ContinuousEffectDef(copy.Def.Affects, [new LayerPart.Copy(spec)], copy.Def.Duration);
+            return new ContinuousEffectDef(definition.Affects, [new LayerPart.Copy(spec)], definition.Duration);
+        }
+
+        private static string? ManaValueBasisFor(Permanent permanent, ZoneMoveIntent? entry)
+        {
+            if (permanent.IsFaceDown || permanent.PrintedDefinition is not { Faces.Count: 2 } print) return null;
+
+            if (entry is not null && print.Layout == Definitions.Layout.Split
+                && print.Faces[0].Printed.Subtypes.Contains(CardSubtype.Room) && entry.RoomDoorsOnEntry is { } doors)
+                return new Definitions.SelectedFaces(print, doors).Cost;
+
+            if ((entry?.EnteringFaceOrdinal ?? permanent.UpFaceOrdinal) != 1) return null;
+            return print.Layout switch
+            {
+                Definitions.Layout.Flip => print.Faces[0].Printed.ManaCost, // CR 710.1c
+                Definitions.Layout.Transform => permanent.IsToken ? "" : print.Faces[0].Printed.ManaCost, // CR 202.3b
+                _ => null,
+            };
         }
 
         public static Captured Of(Card card, ZoneType zone, Player holder, ContinuousEffectsService layers, PlayerRef? caster,
@@ -466,6 +484,7 @@ internal static class LegacyBoard
             {
                 Names = enteringFace?.Names ?? seed.Names,
                 ManaCost = enteringFace?.ManaCost ?? seed.ManaCost,
+                ManaValueBasis = ManaValueBasisFor(permanent, entry),
                 Colors = enteringFace?.Colors ?? seed.Colors.ToImmutableHashSet(),
                 Types = enteringFace?.Types ?? seed.Types.ToImmutableHashSet(),
                 Subtypes = enteringFace?.Subtypes ?? seed.Subtypes.ToImmutableHashSet(),

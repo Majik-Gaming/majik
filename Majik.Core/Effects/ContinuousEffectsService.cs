@@ -2024,8 +2024,8 @@ public sealed partial class ContinuousEffectsService
         return false;
     }
 
-    // Rule 613.1a, 613.1d — use the winning copy's type line before choosing the objects of a type effect.
-    private static Majik.Core.Layers.ObjectCharacteristics? CopyLayerValues(Card card) =>
+    // CR 613.1a: characteristics supplied by the winning copy, before any later layer runs.
+    internal static Majik.Core.Layers.ObjectCharacteristics? CopyLayerValues(Card card) =>
         card is Permanent { ActiveEffects: { } service } p
             && CopyGifts.Latest(service, p)?.Def.Parts[0] is Majik.Core.Layers.LayerPart.Copy copy
                 ? copy.Spec.Values : null;

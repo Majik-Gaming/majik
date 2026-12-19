@@ -22,18 +22,9 @@ namespace Majik.Core.CardData.SpellTemplates.Templates.Bespoke;
 /// card of your library. You may play it until the end of your next turn."
 /// rider dropped at v1 per the design brief).
 ///
-/// v1 stub:
-/// - One target (source creature you control).
-/// - Snapshots every creature on the battlefield (across all known players
-///   via <see cref="ChosenSpellParams.AllPlayers"/>; falls back to the
-///   caster's view) and deals <c>source.Power</c> to each one that isn't
-///   the source itself.
-/// - If "and each opponent" is in the oracle text, also deals
-///   <c>source.Power</c> to each non-caster player via
-///   <see cref="Player.LoseLife"/>.
-/// - Replacement-bus damage filtering is not threaded through here (matches
-///   <see cref="Templates.Damage.DamageSpellFactory"/>'s simpler sweep
-///   spells like <c>DealsXDamageEachCreatureSpell</c>).
+/// At resolution the spell reads the targeted permanent's current type and
+/// power (CR 608.2b/h, 613.1d/g). All recipients take damage in one event,
+/// including opponents when the effect names them (CR 120.4).
 /// </summary>
 public sealed class MassDamageFromSourcePowerTemplate : ISpellTemplate
 {
@@ -77,8 +68,8 @@ public sealed class MassDamageFromSourcePowerTemplate : ISpellTemplate
                 var allPlayers = param.AllPlayers;
                 return new IEffect[] { new Effect("mass damage from source power", async rc =>
                 {
-                    if (source is not Creature sc) return;
-                    var power = sc.Power;
+                    if (source is not Permanent sc || !sc.IsEffectivelyCreature()) return;
+                    var power = sc.GetEffectivePower();
                     if (power <= 0) return;
 
                     // Collect every creature on the battlefield from every

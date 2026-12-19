@@ -336,6 +336,9 @@ Majik.Core/Definitions/Frames/**	Majik.Core.Api.Tests	class	Families.CombatKeywo
 Majik.Core/Definitions/Frames/**	Majik.Core.Api.Tests	class	Families.PutCountersOnTargetProofTests	2.066	#6161: the trigger-copy path reaches saved-game replay
 Majik.Core/Definitions/Frames/**	Majik.Core.Api.Tests	class	SnapshotReplayTests	2.95	#6161: the trigger-copy path reaches saved-game replay
 Majik.Core/Definitions/Frames/**	Majik.Core.Tests	class	Simulation.FrameTriggersInAForkTests	1.130	#6203: a new trigger record needs a fork case
+Majik.Core.Api.Tests/DeckCardBehaviour/triggered-may-inventory.tsv	Majik.Core.Api.Tests	class	DeckCardBehaviour.TriggeredMayInventoryTests	17.112	optional instructions are observed in play
+Majik.Core.Api.Tests/Families/TriggeredLineGames.cs	Majik.Core.Api.Tests	class	Families.TriggeredLineProofTests	-	real games of every triggered line
+Majik.Core.Tests/Definitions/Cases/TriggerDefSpellCastCase.cs	Majik.Core.Tests	class	Definitions.DefinitionRecordsTests	0.476	typed cast trigger equality and constructor constraints
 Majik.Core/Abilities/PermanentsBecomeTargetsCondition.cs	Majik.Core.Api.Tests	class	Families.BecomesTargetDamageInAGameTests	-	#6305: count distinct targets and capture the controller
 Majik.Core/Abilities/TriggerManager.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.WardFiringsInAGameTests	-	#6305: retain ward's per-entry targeting operand
 Majik.Core/Abilities/TriggerManager.cs	Majik.Core.Tests	class	Abilities.TriggerManagerTargetingTests	-	#6305: preserve ordering of announced targets and firings

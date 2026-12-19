@@ -109,9 +109,14 @@ public sealed partial class TriggeredFrameFamily : INodeFamily<TriggeredAbilityD
         if (condition is not null && !CanAsk(trigger, condition)) return null;
         if (effect.StartsWith(MayWords, StringComparison.Ordinal))
         {
-            var may = session.Read<EffectDef.Draw>(NodeKind.Effect, new Phrase(effect[MayWords.Length..], phrase.Card));
-            if (may is not { Count: QuantityDef.Fixed { Value: 1 } } || session.Targets.Count != 0) return null;
-            return (new TriggeredAbilityDef(trigger, may) { Word = word, If = condition, Optional = true }, []);
+            var words = new Phrase(effect[MayWords.Length..], phrase.Card, trigger.Referent);
+            EffectDef? may = trigger is TriggerDef.SpellCast { Spell: null }
+                ? session.Read<EffectDef.PutCounters>(NodeKind.Effect, words)
+                : session.Read<EffectDef.Draw>(NodeKind.Effect, words);
+            if (may is null || session.Targets.Count != 0) return null;
+            var frame = new TriggeredAbilityDef(trigger, may) { Word = word, If = condition, Optional = true };
+            return may is EffectDef.Draw { Count: QuantityDef.Fixed { Value: 1 } } || frame.OptionalCastCounters is not null
+                ? (frame, []) : null;
         }
         // The effect is the rest of the sentence, printed in lower case after the comma. A family that reads a sentence
         // of its own ("Regenerate ...") takes it capitalised.

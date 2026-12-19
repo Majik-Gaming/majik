@@ -23,6 +23,17 @@ public sealed class SpellCastTriggerFamilyTests
     }
 
     [Theory]
+    [InlineData("Whenever an opponent casts a spell", TriggerPlayer.AnOpponent)]
+    [InlineData("Whenever a player casts a spell", TriggerPlayer.APlayer)]
+    public void TheUnfilteredPhrasesRoundTrip(string text, TriggerPlayer who)
+    {
+        var family = new SpellCastTriggerFamily();
+        var parsed = family.Read(new Phrase(text), null!);
+        parsed.Should().Be(new TriggerDef.SpellCast(who, null));
+        family.Render(parsed!, null!).Should().Be(text);
+    }
+
+    [Theory]
     [InlineData("Whenever you cast spell")]
     [InlineData("Whenever you cast a spell")]
     [InlineData("Whenever you cast an instant spell")]

@@ -39,6 +39,8 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
     internal const string Step = "your-step";
     internal const string Expend = "expend";
     internal const string SpellCastDraw = "spell-cast-draw";
+    internal const string OpponentCastCounter = "opponent-cast-counter";
+    internal const string PlayerCastCounter = "player-cast-counter";
     internal const string BecomesTargetDamage = "becomes-target-damage";
 
     // CR 603.4: upkeep draws gated on a creature's power have their own proof cells (#6301).
@@ -49,7 +51,7 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
     private static readonly string[] Proved =
     [
         Enters, Dies, Attacks, EntersOrAttacks, LandEnters, ObjectEntersYours, ObjectEntersAny, ObjectEntersOrSelf, Step, CombatDamage,
-        Expend, StepIf, SpellCastDraw, OptionalEntersYours, OptionalEntersAny, BecomesTargetDamage,
+        Expend, StepIf, SpellCastDraw, OptionalEntersYours, OptionalEntersAny, OpponentCastCounter, PlayerCastCounter, BecomesTargetDamage,
     ];
 
     // The partitions of ObjectEnters that no line of the pool reads yet (an effect after its comma that is a node): they have a
@@ -60,11 +62,12 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
     // A new combination read by either of these nodes needs its own games before it can be claimed.
     private static bool IsProved(TriggeredAbilityDef frame)
     {
-        if (frame.Optional) return IsOptionalEntryDraw(frame);
+        if (frame.Optional) return frame.OptionalCastCounters is not null || IsOptionalEntryDraw(frame);
         if (frame.If is not null) return IsUpkeepDrawWithPowerThreshold(frame);
 
-        if (frame.When is TriggerDef.SpellCast)
-            return frame is { Effect: EffectDef.Draw { Count: QuantityDef.Fixed { Value: 1 } }, Targets.Count: 0, Word: null };
+        if (frame.When is TriggerDef.SpellCast cast)
+            return cast.Who == TriggerPlayer.You
+                && frame is { Effect: EffectDef.Draw { Count: QuantityDef.Fixed { Value: 1 } }, Targets.Count: 0, Word: null };
 
         if (frame.When is TriggerDef.BecomesTarget)
             return frame is
@@ -254,7 +257,13 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
     }
 
     private static string PartitionOf(TriggeredAbilityDef frame) => frame.Optional
-        ? frame.When is TriggerDef.ObjectEnters { Whose: TriggerPlayer.You } ? OptionalEntersYours : OptionalEntersAny
+        ? frame.When switch
+        {
+            TriggerDef.SpellCast { Who: TriggerPlayer.AnOpponent } => OpponentCastCounter,
+            TriggerDef.SpellCast { Who: TriggerPlayer.APlayer } => PlayerCastCounter,
+            TriggerDef.ObjectEnters { Whose: TriggerPlayer.You } => OptionalEntersYours,
+            _ => OptionalEntersAny,
+        }
         : frame.If is null ? PartitionOf(frame.When) : StepIf;
 
     private static string PartitionOf(TriggerDef when) => when switch

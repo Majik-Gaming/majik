@@ -47,6 +47,9 @@ public abstract record ObjectFilter
     /// <summary>"With flying".</summary>
     public static ObjectFilter HasKeyword(string keyword) => new WithKeyword(keyword);
 
+    /// <summary>A battlefield permanent with mana value at least <paramref name="value"/> (CR 202.3).</summary>
+    public static ObjectFilter PermanentManaValueAtLeast(int value) => new PermanentManaValue(value);
+
     /// <summary>"With power 5 or greater" (CR 208.1): the object's power, through the layers, is at least <paramref name="value"/>.</summary>
     public static ObjectFilter PowerAtLeast(int value) => new PowerCompared(value, AtLeast: true);
 
@@ -283,6 +286,14 @@ public abstract record ObjectFilter
     {
         public override bool Matches(EffectScope scope, BoardObject obj, ObjectCharacteristics now) => now.HasKeyword(Keyword);
         internal override CharacteristicSet Reads => CharacteristicSet.Abilities;
+    }
+
+    internal sealed record PermanentManaValue(int Minimum) : ObjectFilter
+    {
+        public override bool Matches(EffectScope scope, BoardObject obj, ObjectCharacteristics now) =>
+            obj.Zone == ZoneType.Battlefield && now.ManaValue >= Minimum;
+
+        internal override CharacteristicSet Reads => CharacteristicSet.ManaCost;
     }
 
     internal sealed record PowerCompared(int Value, bool AtLeast) : ObjectFilter
