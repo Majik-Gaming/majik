@@ -222,6 +222,8 @@ Majik.Core/CardData/Factories/**	Majik.Core.Tests	class	CardData.StepTriggerYouG
 Majik.Core/CardData/Factories/**	Majik.Core.Tests	class	CardData.UncalledOverloadGuardTests	19.514	#6128: a factory or the build context changed what a service inventory holds (19.5 s)
 Majik.Core/CardData/Factories/**	Majik.Core.Tests	class	Costs.CardCostChoiceInventoryGuardTests	0.146	#6171: focused behaviour or mixed scan and game
 Majik.Core/CardData/Factories/**	Majik.Core.Tests	class	Rules.LegendRuleGuardTests	0.728	#6171: focused behaviour or mixed scan and game
+Majik.Core/CardData/Factories/CoriSteelCutterFactory.cs	Majik.Core.Api.Tests	class	DeckCoverage.BuiltInDeckCoverageTests	39.3	#6589: the Prowess deck must see the Cutter's printed abilities
+Majik.Core.Api.Tests/DeckCoverage/*.tsv	Majik.Core.Api.Tests	class	DeckCoverage.BuiltInDeckCoverageTests	39.3	#6589: the checked-in deck and line results must match the real games
 Majik.Core/CardData/MDFCs/**	Majik.Core.Tests	class	Simulation.EveryFieldInAGameCopyTests	-	#6173: state a game copy writes out member by member
 Majik.Core/CardData/MDFCs/**	Majik.Core.Api.Tests	class	AskingForABackFaceMakesNothingGuardTests	0.246	#6289: check every modal back face without creating game objects
 Majik.Core/CardData/KeywordBinder.cs	Majik.Core.Tests	class	Snapshots.ScryfallCardFactorySnapshotTests	2.793	#6505: keyword bindings and recorded factory fixtures must agree
