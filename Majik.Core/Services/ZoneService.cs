@@ -96,6 +96,7 @@ public partial class ZoneService
     {
         var intent = IntentFor(move, fromZone);
         if (intent is null) return;
+        var expected = _simultaneous?.Batch is not null ? (MoveIdentity(move.Card) as Card)?.Ref : null;
         // An instruction naming even one card may be replaced by several moves (CR 614.6).
         using var eventScope = _simultaneous is null && move.Card.Zone == fromZone && _replacements?.Has<ZoneMoveIntent>() == true
             ? Simultaneously() : null;
@@ -107,7 +108,7 @@ public partial class ZoneService
             intent = replaced;
         }
 
-        CommitMove(move.Card, fromZone, intent, requested: move.To);
+        CommitMove(move.Card, fromZone, intent, requested: move.To, expected: expected);
     }
 
     /// <summary>
@@ -431,10 +432,10 @@ public partial class ZoneService
     /// entry is the move the game sees (#3929: a caller's bare set of a
     /// funnelled zone is not a zone change, so this must be a commit).
     /// </summary>
-    private static void StashUnderFaceDown(Card card)
+    private static void StashUnderFaceDown(Card card, bool deferNotification)
     {
         card.HeldBy?.RemoveCard(card);
-        card.Zone = ZoneType.Exile;
+        card.ChangeZone(ZoneType.Exile, null, deferNotification);
     }
 
     /// <summary>
@@ -770,7 +771,7 @@ public partial class ZoneService
             if (obj is Permanent refused) CopyGifts.AbandonEntry(refused);
             return null;
         }
-        if (AlreadyMovingTogether(obj) && (obj is not ManifestedCreature || !CanEnlistSuccessor(obj))) return null;
+        if (AlreadyMovingTogether(obj) && (obj is not ManifestedCreature || !CanEnlistManifest(obj))) return null;
         controller.Game?.ReplayInstances.Created(obj);
         obj.StartAsNewObjectIn(from);
         // CR 122.6 — "create a token with N +1/+1 counters on it": the counters it enters with.
@@ -976,18 +977,41 @@ public partial class ZoneService
             removed.Zone.Place(card, removed.Index);
     }
 
+    // The protected source must be in its new zone list before a subscriber can act on it.
+    private bool NeedsPlacedNotification(PendingMove move) =>
+        move.From != move.Intent.ToZone && ActiveFaceDownReservation(move.Card) is not null;
+
+    private void NotifyCommittedMove(PendingMove move)
+    {
+        if (move.Intent.ToZone == ZoneType.Battlefield && move.From is not (ZoneType.Exile or ZoneType.Battlefield or ZoneType.Stack)
+            && move.Card is ManifestedCreature { UnderlyingCard: Card underlying }
+            && ActiveFaceDownReservation(underlying) is not null)
+            underlying.NotifyZoneChange(move.From, ZoneType.Exile);
+        if (move.Card is Card card && move.From != move.Intent.ToZone) card.NotifyZoneChange(move.From, move.Intent.ToZone);
+        if (move.Intent.ToZone == ZoneType.Battlefield && move.Card is Permanent entrant)
+            move.OnEntered?.Invoke(entrant);
+    }
+
     // Only a prepared move can enter or announce. Rule 303.4f/g/i.
-    private Announcement Commit(PreparedMove prepared, Announcement occurrence, bool deferEntryNotification = false)
+    private Announcement Commit(PreparedMove prepared, Announcement occurrence, bool deferNotification = false)
     {
         var move = prepared.Move;
+        var underlying = move.Intent.ToZone == ZoneType.Battlefield ? ManifestingCard(move) : null;
+        var physical = underlying ?? move.Card as Card;
+        var reservation = ActiveFaceDownReservation(move.Card);
+        var notifyAfterPlacement = !deferNotification && move.From != move.Intent.ToZone && reservation is not null;
         var commit = new CommitScope(move.Card);
         try
         {
-            if (move.Intent.ToZone == ZoneType.Battlefield && ManifestingCard(move) is { } underlying)
-                StashUnderFaceDown(underlying);
+            if (underlying is not null) StashUnderFaceDown(underlying, reservation is not null);
             var made = CommitMoveCore(move.Card, move.From, move.Intent, move.FaceDownLookers,
-                move.Direct, commit, occurrence, prepared.Host?.Current, deferEntryNotification);
-            if (!deferEntryNotification && move.Intent.ToZone == ZoneType.Battlefield && move.Card is Permanent entrant)
+                move.Direct, commit, occurrence, prepared.Host?.Current, deferNotification || notifyAfterPlacement);
+            // CR 400.7. Hold the just-placed incarnation through its internal
+            // notification. The scope releases it before CardMoved is published.
+            if (reservation is { } held && physical is not null) RenewCommittedReservation(physical, held, underlying is not null
+                ? ZoneType.Exile : move.Intent.ToZone);
+            if (notifyAfterPlacement) NotifyCommittedMove(move);
+            else if (!deferNotification && move.Intent.ToZone == ZoneType.Battlefield && move.Card is Permanent entrant)
                 move.OnEntered?.Invoke(entrant);
             return made;
         }
@@ -995,6 +1019,13 @@ public partial class ZoneService
         {
             commit.End();
         }
+    }
+
+    private void RenewCommittedReservation(Card physical, FaceDownReservation held, ZoneType destination)
+    {
+        var current = physical.Ref;
+        if (physical.Zone != destination || current != new ObjectRef(held.Source.CardId, held.Source.Incarnation + 1)) return;
+        _faceDownReservations![physical] = held with { Source = current };
     }
 
     /// <summary>#3929 — marks the card (and the card it stands in for) as

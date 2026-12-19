@@ -150,7 +150,7 @@ public sealed class RevealCardFromHandReplacement : IReplacementEffect<ZoneMoveI
                 // card is not left visible in the hand afterwards.
                 void Publish() => Majik.Core.Events.EventBusRegistry.Get(controller)?.Publish(
                     new Majik.Core.Events.CardRevealedEvent(revealed, controller, ZoneType.Hand, _matchLabel));
-                if (ctx.EntryBatch is { } batch) batch.Defer(controller, Publish);
+                if (ctx.EntryBatch is { } batch) batch.Defer(intent.Card, controller, Publish);
                 else Publish();
             }
         }

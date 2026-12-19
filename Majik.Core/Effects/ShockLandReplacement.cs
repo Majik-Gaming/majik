@@ -137,7 +137,7 @@ public sealed class ShockLandReplacement : IReplacementEffect<ZoneMoveIntent>
 
         if (wantsToPay && ctx.EntryBatch is { } batch)
         {
-            batch.ReserveLife(controller, 2);
+            batch.ReserveLife(intent.Card, controller, 2);
             return intent;
         }
         return ApplyDecision(intent, controller, wantsToPay);

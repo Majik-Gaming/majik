@@ -11,7 +11,8 @@ internal sealed class EntryBatch(EntryAnswers given)
 {
     private readonly List<(Player Chooser, string Label)> _publicAnswers = [];
     private readonly Dictionary<Player, int> _reservedLife = [];
-    private readonly List<(Player Player, Action Commit)> _payments = [];
+    private readonly record struct Payment(ICard Entrant, Player Player, Action Commit, int Life = 0, bool Suspended = false);
+    private readonly List<Payment> _payments = [];
 
     private EntryAnswers Given => given;
 
@@ -94,27 +95,50 @@ internal sealed class EntryBatch(EntryAnswers given)
     public bool CanPayLife(Player player, int amount) =>
         Rules.LifePayment.CanPay(player, amount + _reservedLife.GetValueOrDefault(player));
 
-    public void ReserveLife(Player player, int amount)
+    public void ReserveLife(ICard entrant, Player player, int amount)
     {
         _reservedLife[player] = _reservedLife.GetValueOrDefault(player) + amount;
-        _payments.Add((player, () => Primitives.Fx.PayLife(player, amount)));
-        Recording?.Record(batch => batch.ReserveLife(player, amount));
+        _payments.Add(new(entrant, player, () => Primitives.Fx.PayLife(player, amount), amount));
+        Recording?.Record(batch => batch.ReserveLife(entrant, player, amount));
     }
 
-    public void Defer(Player player, Action commit)
+    public void Defer(ICard entrant, Player player, Action commit)
     {
-        _payments.Add((player, commit));
-        Recording?.Record(batch => batch.Defer(player, commit));
+        _payments.Add(new(entrant, player, commit));
+        Recording?.Record(batch => batch.Defer(entrant, player, commit));
     }
 
-    public async ValueTask ApplyPaymentsAsync(CancellationToken ct)
+    // CR 614.12. An already prepared entry can still lose to an earlier proposal
+    // for the same physical card. Hold its payment only while that entry can win.
+    public void SuspendPayments(ICard entrant, bool suspended)
     {
-        foreach (var (player, commit) in _payments)
+        for (var i = 0; i < _payments.Count; i++)
+        {
+            var payment = _payments[i];
+            if (!ReferenceEquals(entrant, payment.Entrant) || payment.Suspended == suspended) continue;
+            if (payment.Life != 0) _reservedLife[payment.Player] += suspended ? -payment.Life : payment.Life;
+            _payments[i] = payment with { Suspended = suspended };
+        }
+    }
+
+    public void DropPayments(ICard entrant)
+    {
+        SuspendPayments(entrant, suspended: true);
+        for (var i = _payments.Count - 1; i >= 0; i--)
+            if (ReferenceEquals(entrant, _payments[i].Entrant)) _payments.RemoveAt(i);
+    }
+
+    public ValueTask ApplyPaymentsAsync(CancellationToken ct) =>
+        _payments.Count == 0 ? ValueTask.CompletedTask : ApplyPendingPaymentsAsync(ct);
+
+    private async ValueTask ApplyPendingPaymentsAsync(CancellationToken ct)
+    {
+        foreach (var payment in _payments)
         {
             ct.ThrowIfCancellationRequested();
-            if (player.HasLost) continue;
-            commit();
-            if (player.Game is { } game)
+            if (payment.Suspended || payment.Player.HasLost) continue;
+            payment.Commit();
+            if (payment.Player.Game is { } game)
                 await game.Services.Triggers.DrainReturnsAsync(ct: ct).ConfigureAwait(false);
         }
     }
