@@ -4,7 +4,7 @@ using Majik.Core.Zones;
 
 namespace Majik.Core.CardText;
 
-/// <summary>C# source for target specs made of the typed battlefield terms supported by definition writers.</summary>
+/// <summary>C# source for target specs made of the typed terms supported by definition writers.</summary>
 internal static class TargetSpecSource
 {
     internal static string? TryWrite(TargetSpec spec) => TryWrite(spec, filters: null);
@@ -14,13 +14,18 @@ internal static class TargetSpecSource
     internal static string? TryWrite(TargetSpec spec, DefinitionSourceWriter? filters)
     {
         if (spec == TargetSpec.CreaturePermanent) return "TargetSpec.CreaturePermanent";
-        if (spec is not { Filter: ZoneSelector { Zone: ZoneType.Battlefield } selector,
+        if (spec is not { Filter: ZoneSelector selector,
                 Rules: { DistinctFromRequest: null, ControlledByRequest: null } }
+            || (selector.Zone != ZoneType.Battlefield && !selector.IsOwnedGraveyard)
             || (filters is null ? WriteFilter(selector.Filter) : filters.Filter(selector.Filter)) is not { } filter) return null;
 
         // Generated definitions carry only the typed terms. Their prompt label is derived from those terms.
         try
         {
+            if (selector.IsOwnedGraveyard)
+                return GraveyardTargetPhrase.Print(spec) is { } printed && printed == spec.Description
+                    ? $"GraveyardTargetPhrase.Describe(new TargetSpec(Selector.CardsIn(ZoneType.Graveyard, {filter}), 1, 1, new TargetRules()))"
+                    : null;
             if (TargetPhraseFamily.Print(spec) != spec.Description) return null;
         }
         catch (InvalidOperationException)
@@ -54,6 +59,7 @@ internal static class TargetSpecSource
         ObjectFilter.Not { A: ObjectFilter.IsAToken } => "!ObjectFilter.Token",
         ObjectFilter.NotTheSource => "ObjectFilter.Other",
         ObjectFilter.ControlledByYou => "ObjectFilter.YouControl",
+        ObjectFilter.OwnedByTheController => "ObjectFilter.OwnedByYou",
         ObjectFilter.Not { A: ObjectFilter.ControlledByYou } => "ObjectFilter.OpponentControls",
         ObjectFilter.HasColor { Color: var color } => $"ObjectFilter.Is(ManaColor.{color})",
         ObjectFilter.WithCounters { Kind: null } => "ObjectFilter.HasCounters()",
