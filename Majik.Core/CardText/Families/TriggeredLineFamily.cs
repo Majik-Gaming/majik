@@ -39,6 +39,7 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
     internal const string Step = "your-step";
     internal const string Expend = "expend";
     internal const string SpellCastDraw = "spell-cast-draw";
+    internal const string SpellCastPower = "spell-cast-power";
     internal const string OpponentCastCounter = "opponent-cast-counter";
     internal const string PlayerCastCounter = "player-cast-counter";
 
@@ -50,7 +51,7 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
     private static readonly string[] Proved =
     [
         Enters, Dies, Attacks, EntersOrAttacks, LandEnters, ObjectEntersYours, ObjectEntersAny, ObjectEntersOrSelf, Step, CombatDamage,
-        Expend, StepIf, SpellCastDraw, OptionalEntersYours, OptionalEntersAny, OpponentCastCounter, PlayerCastCounter,
+        Expend, StepIf, SpellCastDraw, SpellCastPower, OptionalEntersYours, OptionalEntersAny, OpponentCastCounter, PlayerCastCounter,
     ];
 
     // The partitions of ObjectEnters that no line of the pool reads yet (an effect after its comma that is a node): they have a
@@ -65,8 +66,9 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
         if (frame.If is not null) return IsUpkeepDrawWithPowerThreshold(frame);
 
         if (frame.When is TriggerDef.SpellCast cast)
-            return cast.Who == TriggerPlayer.You
-                && frame is { Effect: EffectDef.Draw { Count: QuantityDef.Fixed { Value: 1 } }, Targets.Count: 0, Word: null };
+            return IsSpellCastPower(frame)
+                || cast.Who == TriggerPlayer.You
+                    && frame is { Effect: EffectDef.Draw { Count: QuantityDef.Fixed { Value: 1 } }, Targets.Count: 0, Word: null };
 
         if (frame.Effect is EffectDef.CreateCreatureTokens tokens)
             return CreatureTokenEffectFamily.IsFixedSingle(tokens) && IsCreatureTokenEntry(frame);
@@ -83,6 +85,10 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
                 } && put.Counter == CounterType.PlusOnePlusOne && PutCountersEffectFamily.Number(put.Count, put.Counter.Name) is not null
                 : Proved.Contains(PartitionOf(frame.When)));
     }
+
+    private static bool IsSpellCastPower(TriggeredAbilityDef frame) =>
+        frame is { Optional: false, If: null, Targets.Count: 0, Word: null }
+        && CastSpellPowerSequence.CanRead(frame.When) && CastSpellPowerSequence.IsSequence(frame.Effect);
 
     private static bool IsOptionalEntryDraw(TriggeredAbilityDef frame)
     {
@@ -136,6 +142,7 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
         {
             Form = ProofForm.Scenarios, Item = "Majik-Gaming/majik#6296",
             Partitions = Proved,
+            Wordings = ["each opponent"],
         };
     }
 
@@ -252,6 +259,7 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
             TriggerDef.ObjectEnters { Whose: TriggerPlayer.You } => OptionalEntersYours,
             _ => OptionalEntersAny,
         }
+        : IsSpellCastPower(frame) ? SpellCastPower
         : frame.If is null ? PartitionOf(frame.When) : StepIf;
 
     private static string PartitionOf(TriggerDef when) => when switch

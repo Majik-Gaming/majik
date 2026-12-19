@@ -144,6 +144,17 @@ public sealed class TriggeredLineProof : WholeLineProof<TriggeredLineFamily>
         var event_ = partition == TriggeredLineFamily.Step + ";"
             ? line.Replace("your upkeep", "your end step", StringComparison.Ordinal) : line;
         if (event_ != line) yield return With(event_);
+        if (partition == TriggeredLineFamily.SpellCastPower + ";")
+        {
+            foreach (Match power in Regex.Matches(line, @"\bpower (\d+) or greater"))
+            {
+                var value = int.Parse(power.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture);
+                foreach (var changed in new[] { value - 1, value + 1 }.Where(v => v >= 0))
+                    yield return With(line[..power.Index] + $"power {changed} or greater" + line[(power.Index + power.Length)..]);
+            }
+            yield return With(line.Replace("equal to ~'s power", "equal to that spell's power", StringComparison.Ordinal));
+            yield return With(line.Replace("to each opponent", "to each player", StringComparison.Ordinal));
+        }
         if (partition == TriggeredLineFamily.SpellCastDraw + ";")
         {
             var kind = line.StartsWith("Whenever you cast a creature", StringComparison.Ordinal) ? "an artifact" : "a creature";
@@ -185,6 +196,7 @@ public sealed class TriggeredLineProofTests(ITestOutputHelper output)
     private const string CombatDamage = TriggeredLineFamily.CombatDamage;
     private const string Expend = TriggeredLineFamily.Expend;
     private const string SpellCastDraw = TriggeredLineFamily.SpellCastDraw;
+    private const string SpellCastPower = TriggeredLineFamily.SpellCastPower;
     private const string OpponentCastCounter = TriggeredLineFamily.OpponentCastCounter;
     private const string PlayerCastCounter = TriggeredLineFamily.PlayerCastCounter;
     private const string StepIf = TriggeredLineFamily.StepIf;
@@ -224,6 +236,7 @@ public sealed class TriggeredLineProofTests(ITestOutputHelper output)
     [ProvesFamily(F, Scenario.Baseline, Partition = CombatDamage)]
     [ProvesFamily(F, Scenario.Baseline, Partition = Expend)]
     [ProvesFamily(F, Scenario.Baseline, Partition = SpellCastDraw)]
+    [ProvesFamily(F, Scenario.Baseline, Partition = SpellCastPower)]
     [ProvesFamily(F, Scenario.Baseline, Partition = OpponentCastCounter)]
     [ProvesFamily(F, Scenario.Baseline, Partition = PlayerCastCounter)]
     [ProvesFamily(F, Scenario.Baseline, Partition = StepIf)]
@@ -293,6 +306,7 @@ public sealed class TriggeredLineProofTests(ITestOutputHelper output)
     [InlineData(Expend)]
     [InlineData(StepIf)]
     [InlineData(SpellCastDraw)]
+    [InlineData(SpellCastPower)]
     [InlineData(OpponentCastCounter)]
     [InlineData(PlayerCastCounter)]
     [InlineData(OptionalEntersYours)]
@@ -309,6 +323,7 @@ public sealed class TriggeredLineProofTests(ITestOutputHelper output)
     [ProvesFamily(F, Scenario.ControlChange, Partition = CombatDamage)]
     [ProvesFamily(F, Scenario.ControlChange, Partition = Expend)]
     [ProvesFamily(F, Scenario.ControlChange, Partition = SpellCastDraw)]
+    [ProvesFamily(F, Scenario.ControlChange, Partition = SpellCastPower)]
     [ProvesFamily(F, Scenario.ControlChange, Partition = OpponentCastCounter)]
     [ProvesFamily(F, Scenario.ControlChange, Partition = PlayerCastCounter)]
     [ProvesFamily(F, Scenario.ControlChange, Partition = StepIf)]
@@ -332,6 +347,7 @@ public sealed class TriggeredLineProofTests(ITestOutputHelper output)
     [InlineData(Expend)]
     [InlineData(StepIf)]
     [InlineData(SpellCastDraw)]
+    [InlineData(SpellCastPower)]
     [InlineData(OpponentCastCounter)]
     [InlineData(PlayerCastCounter)]
     [InlineData(OptionalEntersYours)]
@@ -348,6 +364,7 @@ public sealed class TriggeredLineProofTests(ITestOutputHelper output)
     [ProvesFamily(F, Scenario.ThreeSeats, Partition = CombatDamage)]
     [ProvesFamily(F, Scenario.ThreeSeats, Partition = Expend)]
     [ProvesFamily(F, Scenario.ThreeSeats, Partition = SpellCastDraw)]
+    [ProvesFamily(F, Scenario.ThreeSeats, Partition = SpellCastPower, Wording = "each opponent")]
     [ProvesFamily(F, Scenario.ThreeSeats, Partition = OpponentCastCounter)]
     [ProvesFamily(F, Scenario.ThreeSeats, Partition = PlayerCastCounter)]
     [ProvesFamily(F, Scenario.ThreeSeats, Partition = StepIf)]
@@ -371,6 +388,7 @@ public sealed class TriggeredLineProofTests(ITestOutputHelper output)
     [InlineData(Expend)]
     [InlineData(StepIf)]
     [InlineData(SpellCastDraw)]
+    [InlineData(SpellCastPower)]
     [InlineData(OpponentCastCounter)]
     [InlineData(PlayerCastCounter)]
     [InlineData(OptionalEntersYours)]
@@ -387,6 +405,7 @@ public sealed class TriggeredLineProofTests(ITestOutputHelper output)
     [ProvesFamily(F, Scenario.Copy, Partition = CombatDamage)]
     [ProvesFamily(F, Scenario.Copy, Partition = Expend)]
     [ProvesFamily(F, Scenario.Copy, Partition = SpellCastDraw)]
+    [ProvesFamily(F, Scenario.Copy, Partition = SpellCastPower)]
     [ProvesFamily(F, Scenario.Copy, Partition = OpponentCastCounter)]
     [ProvesFamily(F, Scenario.Copy, Partition = PlayerCastCounter)]
     [ProvesFamily(F, Scenario.Copy, Partition = StepIf)]
@@ -464,6 +483,7 @@ public sealed class TriggeredLineProofTests(ITestOutputHelper output)
     [InlineData(Expend)]
     [InlineData(StepIf)]
     [InlineData(SpellCastDraw)]
+    [InlineData(SpellCastPower)]
     [InlineData(OpponentCastCounter)]
     [InlineData(PlayerCastCounter)]
     [InlineData(OptionalEntersYours)]
@@ -480,6 +500,7 @@ public sealed class TriggeredLineProofTests(ITestOutputHelper output)
     [ProvesFamily(F, Scenario.LastKnownInformation, Partition = CombatDamage)]
     [ProvesFamily(F, Scenario.LastKnownInformation, Partition = Expend)]
     [ProvesFamily(F, Scenario.LastKnownInformation, Partition = SpellCastDraw)]
+    [ProvesFamily(F, Scenario.LastKnownInformation, Partition = SpellCastPower)]
     [ProvesFamily(F, Scenario.LastKnownInformation, Partition = OpponentCastCounter)]
     [ProvesFamily(F, Scenario.LastKnownInformation, Partition = PlayerCastCounter)]
     [ProvesFamily(F, Scenario.LastKnownInformation, Partition = StepIf)]
@@ -534,12 +555,14 @@ public sealed class TriggeredLineProofTests(ITestOutputHelper output)
     [InlineData("Advocate of the Beast", Step)]
     [InlineData("Falkenrath Marauders", CombatDamage)]
     [InlineData("Wandertale Mentor", Expend)]
+    [InlineData("Eshki, Temur's Roar", SpellCastPower)]
     [InlineData("Taurean Mauler", OpponentCastCounter)]
     [ProvesFamily(F, Scenario.Replacement, Partition = Attacks)]
     [ProvesFamily(F, Scenario.Replacement, Partition = LandEnters)]
     [ProvesFamily(F, Scenario.Replacement, Partition = Step)]
     [ProvesFamily(F, Scenario.Replacement, Partition = CombatDamage)]
     [ProvesFamily(F, Scenario.Replacement, Partition = Expend)]
+    [ProvesFamily(F, Scenario.Replacement, Partition = SpellCastPower)]
     [ProvesFamily(F, Scenario.Replacement, Partition = OpponentCastCounter)]
     public async Task Replacement_DoublingSeasonDoublesTheCounters(string name, string partition)
     {

@@ -49,6 +49,8 @@ internal static class CastSpellPowerSequence
 
     private static string DamageWords(string self) => $"{self} deals damage equal to {self}'s power{Opponents}";
 
+    internal static bool IsSequence(EffectDef effect) => Shape(effect) is not null;
+
     internal static string? Render(EffectDef effect, IRenderer renderer)
     {
         if (Shape(effect) is not { } shape) return null;
