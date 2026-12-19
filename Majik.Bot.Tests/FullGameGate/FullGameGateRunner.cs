@@ -6,8 +6,10 @@ using Majik.Core.CardData;
 using Majik.Core.Cards;
 using Majik.Core.Events;
 using Majik.Core.Game;
+using Majik.Core.Players;
 using Majik.Core.Players.Agents;
 using Majik.Core.Random;
+using Majik.Core.Rules;
 using Majik.TestSupport;
 
 namespace Majik.Bot.Tests.FullGameGate;
@@ -17,9 +19,14 @@ namespace Majik.Bot.Tests.FullGameGate;
 /// that a <see cref="Invariants.ChaosAgent"/> plays instead (#4465).</summary>
 public sealed record GateGame(string DeckA, string DeckB, int Seed, string Chaos = "")
 {
+    public IReadOnlyList<string> AdditionalDecks { get; init; } = Array.Empty<string>();
+
     public override string ToString() =>
-        $"{DeckA} vs {DeckB} seed {Seed}" + (Chaos.Length > 0 ? $" chaos {Chaos}" : "");
+        $"{string.Join(" vs ", new[] { DeckA, DeckB }.Concat(AdditionalDecks))} seed {Seed}" +
+        (Chaos.Length > 0 ? $" chaos {Chaos}" : "");
 }
+
+internal sealed record CommanderGateDeck(string Name, IReadOnlyList<DeckListEntry> List);
 
 /// <summary>The outcome of one gate game: the distinct failure signatures it
 /// produced (each at most once per game) and its wall time.</summary>
@@ -31,9 +38,14 @@ public sealed record GateGameResult(GateGame Game, IReadOnlyDictionary<string, s
     /// <summary>"A|signature" / "B|signature" → how many of those actions the seat controlled.</summary>
     public IReadOnlyDictionary<string, int> NoChangeBySeat { get; init; } = new Dictionary<string, int>();
 
-    /// <summary>"A" (the first deck's seat), "B", "draw" (no winner, e.g. the
+    /// <summary>Seat letter ("A" is the first deck), "draw" (no winner, e.g. the
     /// turn cap), or "none" when the game did not finish.</summary>
     public string Winner { get; init; } = "none";
+
+    public string Starter { get; init; } = "none";
+
+    /// <summary>The Commander result, including which players actually left.</summary>
+    internal IReadOnlyList<CommanderStandingRow> CommanderStanding { get; init; } = Array.Empty<CommanderStandingRow>();
 
     /// <summary>Events the game published: with the winner and turns, the
     /// game's fingerprint for replay checks.</summary>
@@ -46,6 +58,8 @@ public sealed record GateGameResult(GateGame Game, IReadOnlyDictionary<string, s
     /// played without one.</summary>
     public LayerShadow? Shadow { get; init; }
 }
+
+internal sealed record CommanderStandingRow(string Seat, int Place, LeaveReason? Left, int? LeftOnTurn);
 
 /// <summary>
 /// Runs gate games. Each game asserts (a) its game task does not fault,
@@ -163,8 +177,56 @@ public static class FullGameGateRunner
     /// has none, because the shadow about doubles a game's time: only a caller
     /// that judges what it found asks for one (the gate for the games
     /// <see cref="FullGameGateTests.IsShadowed"/> names, the invariant soak for all).</param>
-    public static async Task<GateGameResult> RunAsync(GateGame game, int maxTurns, TimeSpan timeout,
+    public static Task<GateGameResult> RunAsync(GateGame game, int maxTurns, TimeSpan timeout,
         Action<GameFacade>? configure = null, Func<LayerShadow?>? shadow = null)
+    {
+        string[] decks = [game.DeckA, game.DeckB];
+        return RunAsync(game, maxTurns, timeout, Setup, CreateSeat, configure, shadow);
+
+        GameFacade Setup(GameOptions options)
+        {
+            var facade = GameFacade.Create(new GameSetup(decks.Select((deck, i) =>
+                new SeatSetup($"{deck}-{SeatLetter(i)}", Deck(deck))).ToArray(), Repo, options));
+            // As the desktop client starts a game: fill each wishboard from its deck list.
+            for (var i = 0; i < decks.Length; i++)
+                facade.PopulateSideboard(facade.Seats[i], Cards(Majik.Bot.Decks.BotDeckCatalog.GetSideboard(decks[i])));
+            return facade;
+        }
+
+        IPlayerAgent CreateSeat(GameFacade facade, Player player, int i) => game.Chaos.Contains(SeatLetter(i))
+            ? new ChaosAgent(facade, player, unchecked(game.Seed * 31 + SeatLetter(i)))
+            : CreateAgent(player, decks[i], game.Seed);
+    }
+
+    internal static Task<GateGameResult> RunCommanderAsync(IReadOnlyList<CommanderGateDeck> decks,
+        int seed, int maxTurns, TimeSpan timeout)
+    {
+        if (decks.Count is < GameFacade.MinSeats or > GameFacade.MaxSeats)
+            throw new ArgumentOutOfRangeException(nameof(decks), decks.Count, "Unsupported seat count.");
+
+        var problems = decks.Distinct().SelectMany(deck =>
+            DeckCheck.Problems(deck.List, [], GameFormat.Commander, Repo, decks.Count)
+                .Select(problem => $"{deck.Name}: {problem.Message}")).ToArray();
+        if (problems.Length > 0)
+            throw new InvalidOperationException($"Commander deck admission failed at {decks.Count} seats."
+                + Environment.NewLine + string.Join(Environment.NewLine, problems));
+
+        var game = new GateGame(decks[0].Name, decks[1].Name, seed)
+        {
+            AdditionalDecks = decks.Skip(2).Select(deck => deck.Name).ToArray(),
+        };
+        return RunAsync(game, maxTurns, timeout, Setup,
+            (_, player, i) => CreateAgent(player, decks[i].Name, seed),
+            recordCommanderStanding: true);
+
+        GameFacade Setup(GameOptions options) => GameFacade.Create(new GameSetup(
+            decks.Select((deck, i) => SeatSetup.FromDeckList($"{deck.Name}-{SeatLetter(i)}", deck.List, Repo)).ToArray(),
+            Repo, options with { Format = GameFormat.Commander, UnprovedCardsArePlayable = false }));
+    }
+
+    private static async Task<GateGameResult> RunAsync(GateGame game, int maxTurns, TimeSpan timeout,
+        Func<GameOptions, GameFacade> setup, Func<GameFacade, Player, int, IPlayerAgent> createSeat,
+        Action<GameFacade>? configure = null, Func<LayerShadow?>? shadow = null, bool recordCommanderStanding = false)
     {
         var sigs = new ConcurrentDictionary<string, string>();
         CurrentGame.Value = sigs;
@@ -173,6 +235,8 @@ public static class FullGameGateRunner
         var sw = Stopwatch.StartNew();
         int turns = 0;
         var winner = "none";
+        var starter = "none";
+        IReadOnlyList<CommanderStandingRow> standing = Array.Empty<CommanderStandingRow>();
         long eventCount = 0;
         NoChangeDetector? noChange = null;
         InvariantMonitor? invariants = null;
@@ -181,25 +245,14 @@ public static class FullGameGateRunner
         {
             using var ids = DeterministicIdScope.Push(new DeterministicIdSource(game.Seed));
             invariants = new InvariantMonitor();
-            var facade = GameFacade.Create(new GameSetup(
-                [
-                    new SeatSetup($"{game.DeckA}-A", Deck(game.DeckA)),
-                    new SeatSetup($"{game.DeckB}-B", Deck(game.DeckB)),
-                ],
-                Repo,
-                new GameOptions { Observers = layerShadow is null ? [invariants] : [invariants, layerShadow] }));
-            // As the desktop client starts a game: each seat's sideboard
-            // (wishboard) is filled from its deck list.
-            facade.PopulateSideboard(facade.Alice, Cards(Majik.Bot.Decks.BotDeckCatalog.GetSideboard(game.DeckA)));
-            facade.PopulateSideboard(facade.Bob, Cards(Majik.Bot.Decks.BotDeckCatalog.GetSideboard(game.DeckB)));
-            IPlayerAgent Seat(Majik.Core.Players.Player player, string deck, char seat) => invariants.Watch(
-                game.Chaos.Contains(seat)
-                    ? new ChaosAgent(facade, player, unchecked(game.Seed * 31 + seat))
-                    : CreateAgent(player, deck, game.Seed),
-                player);
-            facade.ReplaceAliceAgent(Seat(facade.Alice, game.DeckA, 'A'));
-            facade.ReplaceBobAgent(Seat(facade.Bob, game.DeckB, 'B'));
-            var players = new[] { facade.Alice, facade.Bob };
+            var facade = setup(new GameOptions { Observers = layerShadow is null ? [invariants] : [invariants, layerShadow] });
+            var players = facade.Seats.ToArray();
+            for (var i = 0; i < players.Length; i++)
+            {
+                var player = players[i];
+                facade.ReplaceAgent(player.Id, invariants.Watch(createSeat(facade, player, i), player));
+            }
+            string Label(Player player) => SeatLetter(Array.IndexOf(players, player)).ToString();
             noChange = new NoChangeDetector(facade);
             configure?.Invoke(facade);
 
@@ -227,11 +280,15 @@ public static class FullGameGateRunner
             using var cts = new CancellationTokenSource(timeout);
             try
             {
-                await facade.StartFullGameAsync(firstPlayerSlot: Majik.Bot.BotSeat.FirstPlayerSlot(game.Seed), maxTurns: maxTurns,
+                await facade.StartFullGameAsync(firstPlayerSlot: GameFacade.FirstPlayerSlot(game.Seed, players.Length), maxTurns: maxTurns,
                     ct: cts.Token, rng: new GameRandom(game.Seed)).ConfigureAwait(false);
                 var result = await facade.FullGameTask!.ConfigureAwait(false);
                 turns = result.TurnsPlayed;
-                winner = result.Winner is null ? "draw" : ReferenceEquals(result.Winner, facade.Alice) ? "A" : "B";
+                winner = result.Winner is null ? "draw" : Label(result.Winner);
+                if (result.StartingPlayer is { } startingPlayer) starter = Label(startingPlayer);
+                if (recordCommanderStanding)
+                    standing = result.Standing.Rows.Select(row =>
+                        new CommanderStandingRow(Label(row.Player), row.Place, row.Left, row.LeftOnTurn)).ToArray();
                 // The engine can absorb the cancellation and end the game with
                 // a normal result; a game that needed the timeout is still a hang.
                 if (cts.IsCancellationRequested) sigs.TryAdd($"Timeout|{lastEvent}", $"{game} exceeded {timeout.TotalSeconds:F0}s on turn {lastTurn} after {eventCount} events; last: {lastDetail}");
@@ -280,11 +337,15 @@ public static class FullGameGateRunner
             NoChange = noChange?.Counts ?? new Dictionary<string, int>(),
             NoChangeBySeat = noChange?.SeatCounts ?? new Dictionary<string, int>(),
             Winner = winner,
+            Starter = starter,
+            CommanderStanding = standing,
             Events = eventCount,
             Violations = invariants?.Violations ?? Array.Empty<InvariantViolation>(),
             Shadow = layerShadow,
         };
     }
+
+    internal static char SeatLetter(int index) => (char)('A' + index);
 
     /// <summary>The gate's bot for one seat: the bot a player meets in the
     /// desktop client (<see cref="Majik.Bot.BotSeat"/>, #3849).</summary>
