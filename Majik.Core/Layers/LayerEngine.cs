@@ -59,6 +59,19 @@ public static class LayerEngine
         return view;
     }
 
+    // Keep each type part's position and its actual recipients so the live service can
+    // apply it in the same order and carry its affected set forward (CR 613.6, 613.8).
+    internal readonly record struct TypeApplication(
+        int Created, AbilityDef? StaticAbility, LayerPart Part, IReadOnlyList<ObjectRef> Recipients);
+
+    internal static (CharacteristicsView View, IReadOnlyList<TypeApplication> Applications) ComputeThroughType(
+        BoardState board, IReadOnlyList<ActiveEffect> effects)
+    {
+        var applications = new List<TypeApplication>();
+        var pass = new Pass(board, effects, applications);
+        return (pass.Run(Sublayer.Type), applications);
+    }
+
     /// <summary>
     /// What one pass did to find the order of its effects (CR 613.8): the
     /// figures the ceiling tests and the timing probe read.
@@ -140,6 +153,7 @@ public static class LayerEngine
         private readonly IReadOnlyList<ActiveEffect> _effects;
         private readonly ObjectCharacteristics[] _rows;
         private readonly CharacteristicsView _working;
+        private readonly List<TypeApplication>? _typeApplications;
         private readonly Dictionary<EffectKey, Running> _started = new();
         private readonly HashSet<(EffectKey Effect, int Part)> _applied = new();
         private Dictionary<(EffectKey Effect, int Part), Candidate>? _candidates;
@@ -158,10 +172,11 @@ public static class LayerEngine
         private sbyte[] _answers = [];
         private int _pairs, _trials, _dependencies, _loops;
 
-        public Pass(BoardState board, IReadOnlyList<ActiveEffect> effects)
+        public Pass(BoardState board, IReadOnlyList<ActiveEffect> effects, List<TypeApplication>? typeApplications = null)
         {
             _board = board;
             _effects = effects;
+            _typeApplications = typeApplications;
             _rows = new ObjectCharacteristics[board.Objects.Length];
             for (var i = 0; i < _rows.Length; i++) _rows[i] = board.Objects[i].Printed;
             _working = new CharacteristicsView(board, _rows, countsReads: true);
@@ -169,7 +184,7 @@ public static class LayerEngine
 
         public Work Work => new(_pairs, _trials, _dependencies, _loops);
 
-        public CharacteristicsView Run()
+        public CharacteristicsView Run(Sublayer last = Sublayer.PtSwitch)
         {
             foreach (var sublayer in Order)
             {
@@ -187,8 +202,9 @@ public static class LayerEngine
                 }
                 // The engine's own steps change rows too.
                 _rowsVersion++;
+                if (sublayer == last) break;
             }
-            SettlePowerToughness();
+            if (last == Sublayer.PtSwitch) SettlePowerToughness();
             return new CharacteristicsView(_board, (ObjectCharacteristics[])_rows.Clone());
         }
 
@@ -615,6 +631,10 @@ public static class LayerEngine
             var changed = ResultsNow(part);
             // CR 613.6: the set of objects is fixed now, for the effect's later parts.
             if (!_started.ContainsKey(part.Key)) _started.Add(part.Key, new Running(part, targets));
+
+            if (_typeApplications is { } applications && part.Part.Sublayer == Sublayer.Type && targets.Length != 0)
+                applications.Add(new(part.Key.Created, part.Key.Ability?.Def, part.Part,
+                    targets.Select(target => _board.Objects[target].Ref).ToArray()));
 
             for (var t = 0; t < targets.Length; t++)
             {

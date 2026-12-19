@@ -20,8 +20,8 @@ public sealed record AllowListVerdict(IReadOnlyList<string> Failures, IReadOnlyL
 /// no item (a legitimate no-op the games no longer reach); a failure when its
 /// item is closed (the entry is stale: remove it). When the item's state cannot
 /// be read, the daily gate on main fails, and a pull request, merge-queue or local run warns (#6206).
-/// Main pushes also keep one rolling item listing every GONE
-/// entry (<see cref="WriteGone"/>, the CI job <c>gate-allow-list-item</c>), so
+/// Main pushes also list every GONE entry in the gate summary and artifact
+/// (<see cref="WriteGone"/>), so
 /// the lists do not go stale unseen.</item>
 /// </list>
 /// </summary>
@@ -30,7 +30,7 @@ public static class GateAllowListPolicy
     /// <summary>A file the gate appends one line per warning to, for CI to annotate.</summary>
     public const string WarningsFileVariable = "MAJIK_GATE_WARNINGS";
 
-    /// <summary>A file the gate writes every GONE entry to (one per line), for the rolling item on main.</summary>
+    /// <summary>A file the gate writes every GONE entry to, for the gate summary and artifact on main.</summary>
     public const string GoneFileVariable = "MAJIK_GATE_GONE";
 
     /// <summary>
@@ -65,7 +65,7 @@ public static class GateAllowListPolicy
                     failures.Add($"STALE {g.List} {g.Key} ({item} is closed): a stale allow-list entry, not a new fault; it no longer occurs and its item is closed, so remove the entry");
                     break;
                 case true:
-                    warnings.Add($"GONE {g.List} {g.Key} ({item} is open): not reached by this run's games; listed on the rolling gate item until removed or reached again");
+                    warnings.Add($"GONE {g.List} {g.Key} ({item} is open): not reached by this run's games");
                     break;
                 case null when g.Issue is { } unread:
                     var diagnostic = $"UNREADABLE {g.List} {g.Key} ({item}): could not read the item's state from GitHub " +
@@ -76,7 +76,7 @@ public static class GateAllowListPolicy
                         warnings.Add(diagnostic);
                     break;
                 case null:
-                    warnings.Add($"GONE {g.List} {g.Key} ({item}): not reached by this run's games; listed on the rolling gate item until removed or reached again");
+                    warnings.Add($"GONE {g.List} {g.Key} ({item}): not reached by this run's games");
                     break;
             }
         }
@@ -87,9 +87,8 @@ public static class GateAllowListPolicy
         gone.OrderBy(g => g.List, StringComparer.Ordinal).ThenBy(g => g.Key, StringComparer.Ordinal);
 
     /// <summary>
-    /// Every GONE entry, one line each (<c>list | key | item</c>), for the rolling item
-    /// on main. The file is always written when a path is given, empty when nothing is
-    /// gone, so the job can close the item.
+    /// Every GONE entry, one line each (<c>list | key | item</c>), for the summary
+    /// and artifact on main. An empty file means the gate found no GONE entries.
     /// </summary>
     public static void WriteGone(IEnumerable<GoneEntry> gone, string? path)
     {
@@ -109,7 +108,7 @@ public static class GateAllowListPolicy
         {
             var sb = new StringBuilder();
             sb.Append("### Full-game gate: allow-list entries not reached (warning)\n\n");
-            sb.Append("These entries did not occur in this run. Main pushes list them on one rolling item until they are removed or reached again (#4199). The daily gate on main fails on an unreadable issue state (#6206).\n\n");
+            sb.Append("These entries did not occur in this run. Main pushes report all such entries in the gate summary and artifact. The daily gate on main fails on an unreadable issue state (#6206).\n\n");
             foreach (var w in warnings) sb.Append("- ").Append(w).Append('\n');
             File.AppendAllText(summaryPath, sb.ToString());
         }

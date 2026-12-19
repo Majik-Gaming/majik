@@ -1,6 +1,7 @@
 using FluentAssertions;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
+using Majik.Core.CardText.Families;
 using Majik.Core.Counters;
 using Majik.Core.Definitions;
 using Majik.Core.Effects;
@@ -18,7 +19,7 @@ namespace Majik.Core.Api.Tests.Families;
 /// definition card that gives power, toughness and keywords costs within 5% of the data route in allocated bytes, and
 /// the cost grows no faster than linearly from 1 to 10 to 40 statics. Warm passes of 100 creatures: a counter is placed
 /// (which invalidates the layer pass), then the power, the toughness and one keyword of each creature are read. The numbers
-/// (CPU and allocated bytes, mean of 20 after warm-up) are written to the test output; only the allocation is asserted,
+/// (elapsed time and allocated bytes, mean of 20 after warm-up) are written to the test output; only the allocation is asserted,
 /// since it does not depend on the machine's load.
 /// </summary>
 [Trait("Category", "Guard")]
@@ -39,14 +40,30 @@ public sealed class StaticBonusPerformanceTests(ITestOutputHelper output)
 
     private enum Route { None, Data, Definition }
 
-    private (double Ms, long Bytes) Measure(Route route, int statics)
+    private (double Ms, long Bytes) Measure(Route route, int statics, bool group)
     {
         using var game = new TestGame(alice: new(Deck: ScenarioKit.Library), bob: new(Deck: ScenarioKit.Library));
         var creatures = Enumerable.Range(0, Creatures).Select(_ => (Permanent)game.Place(game.Alice, "Grizzly Bears")).ToList();
+        var keyword = group ? "Double strike" : "Trample";
+        if (group) LiveAttack.Announce(LiveAttack.Declare(game.Alice, game.Bob, creatures.Take(Creatures / 2).ToArray()));
         for (var i = 0; route != Route.None && i < statics; i++)
         {
             using var scope = game.Game.EnterScope();
-            if (route == Route.Data)
+            if (group)
+            {
+                if (route == Route.Data)
+                {
+                    var source = game.Place(game.Alice, new Enchantment("Fixture Anthem", "{2}"));
+                    game.Services.Effects.Register(AbilityEffects.AttackingCreaturesYouControlHave(source, keyword));
+                }
+                else
+                {
+                    var definition = CardDefinition.Enchantment("Fixture Anthem", "{2}")
+                        .WithAbility(StaticBonusFamily.GroupKeyword(keyword, attacking: true)).Build();
+                    game.Place(game.Alice, DefinitionBuild.Build(definition, game.Alice));
+                }
+            }
+            else if (route == Route.Data)
             {
                 var source = (Permanent)game.Place(game.Alice, "Sol Ring");
                 game.Services.Effects.Register(PtEffects.AttachedBoost(source, 1, 1));
@@ -68,7 +85,7 @@ public sealed class StaticBonusPerformanceTests(ITestOutputHelper output)
             foreach (var creature in creatures)
             {
                 sum += creature.GetEffectivePower() + creature.GetEffectiveToughness();
-                if (creature.HasEffectiveKeyword("Trample")) sum++;
+                if (creature.HasEffectiveKeyword(keyword)) sum++;
             }
             GC.KeepAlive(sum);
             return GC.GetAllocatedBytesForCurrentThread() - before;
@@ -84,27 +101,28 @@ public sealed class StaticBonusPerformanceTests(ITestOutputHelper output)
         }, time => elapsed = time);
         if (route != Route.None)
         {
-            creatures[0].HasEffectiveKeyword("Trample").Should().BeTrue("the first creature is equipped");
-            creatures[statics - 1].HasEffectiveKeyword("Trample").Should().BeTrue();
-            creatures[statics].HasEffectiveKeyword("Trample").Should().BeFalse("and the next one is not");
+            var recipients = group ? Creatures / 2 : statics;
+            creatures.Count(creature => creature.HasEffectiveKeyword(keyword)).Should().Be(recipients);
         }
         return (elapsed.TotalMilliseconds / Passes, bytes / Passes);
     }
 
-    [Fact]
-    public void TheDefinitionCard_CostsWithin5PercentOfTheDataRoute_AndGrowsLinearly()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void TheDefinitionCard_CostsWithin5PercentOfTheDataRoute_AndGrowsLinearly(bool group)
     {
-        var none = Measure(Route.None, 0);
-        output.WriteLine($"0 statics: {none.Ms:0.00} ms, {none.Bytes / 1024.0:0} KB");
+        var none = Measure(Route.None, 0, group);
+        output.WriteLine($"0 statics: {none.Ms:0.00} ms, {none.Bytes:N0} bytes");
         var growth = new Dictionary<int, (double Ms, long Bytes)>();
         foreach (var statics in new[] { 1, 10, 40 })
         {
-            var data = Measure(Route.Data, statics);
-            var definition = Measure(Route.Definition, statics);
+            var data = Measure(Route.Data, statics, group);
+            var definition = Measure(Route.Definition, statics, group);
             growth[statics] = definition;
-            output.WriteLine($"{statics} statics: data route {data.Ms:0.00} ms, {data.Bytes / 1024.0:0} KB; "
-                + $"definition card {definition.Ms:0.00} ms, {definition.Bytes / 1024.0:0} KB "
-                + $"({(double)definition.Bytes / data.Bytes - 1:+0.0%;-0.0%} bytes)");
+            output.WriteLine($"{statics} statics: data route {data.Ms:0.00} ms, {data.Bytes:N0} bytes; "
+                + $"definition card {definition.Ms:0.00} ms, {definition.Bytes:N0} bytes "
+                + $"({(double)definition.Bytes / data.Bytes - 1:+0.00%;-0.00%;0.00%})");
             definition.Bytes.Should().BeLessThanOrEqualTo((long)(data.Bytes * 1.05),
                 $"{statics} statics: the definition card allocates within 5% of the data route");
         }

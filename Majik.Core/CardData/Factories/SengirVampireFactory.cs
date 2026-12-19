@@ -180,7 +180,7 @@ public static class SengirVampireFactory
             // combat damage").
             void RecordVictim(DamageDealtEvent e)
             {
-                if (!ReferenceEquals(e.SourceCard, abilitySource)) return;
+                if (!e.WasDealtBy(abilitySource)) return;
                 if (e.TargetCard is not Creature victim) return;
                 damagedThisTurn.Add(victim.InstanceId);
             }

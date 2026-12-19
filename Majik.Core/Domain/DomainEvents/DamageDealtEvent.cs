@@ -1,4 +1,5 @@
 using Majik.Core.Cards;
+using Majik.Core.Effects;
 using Majik.Core.Events;
 using Majik.Core.Players;
 
@@ -54,6 +55,15 @@ public class DamageDealtEvent : GameEvent
 
     /// <summary>Kind of damage — Combat / Spell / Ability (CR 119.1).</summary>
     public DamageType DamageType { get; }
+
+    /// <summary>The exact source when the instruction names it separately from the resolving ability (CR 608.2h).</summary>
+    internal DamageSourceInfo? ExplicitSource { get; init; }
+
+    internal Player? DealingController => ExplicitSource is { } info ? info.Controller
+        : DamageSourceInfo.ControllerOf(SourceCard) ?? SourcePlayer;
+
+    internal bool WasDealtBy(ICard card) => ReferenceEquals(SourceCard, card)
+        && (ExplicitSource?.Object is not { } named || card is Card current && current.Ref == named);
 
     /// <summary>Instance id of the source card, or the source player's id.
     /// Stable across the game so portal can correlate to its battlefield model.</summary>

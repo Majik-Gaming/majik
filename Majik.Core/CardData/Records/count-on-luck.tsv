@@ -1,0 +1,4 @@
+card	line	proved by	text
+Count on Luck	hash	56e1a7d20676edf2	
+Count on Luck	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{R}{R}{R} Enchantment
+Count on Luck	1	family:triggered(upkeep-exile-play;At the beginning of your upkeep^ exile the top card of your library. You may play that card this turn.)	At the beginning of your upkeep, exile the top card of your library. You may play that card this turn.

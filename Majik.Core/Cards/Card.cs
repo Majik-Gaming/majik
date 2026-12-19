@@ -157,11 +157,11 @@ public partial class Card : ICard
     /// battlefield or the stack, or was exiled from a graveyard for its copiable values, under its own <see cref="ObjectRef"/>.</summary>
     private void Remember(ObjectRef departed, ZoneType from, ZoneType to, PermanentState? status, CastStamps? cast,
         ChoiceSlots? choices, Effects.CopyEffects.Snapshot? copiable, ObjectNames names, Effects.DamageKeywords damageKeywords,
-        int? castSpellPower)
+        Effects.DamageSourceCharacteristics? damageCharacteristics, int? castSpellPower)
     {
         if ((from is not (ZoneType.Battlefield or ZoneType.Stack) && copiable is null) || Memory is not { } memory) return;
         memory.Record(new ObjectSnapshot(departed, this, from, to, status, cast?.Copy(), choices?.Copy(),
-            Controller, copiable, names, damageKeywords, castSpellPower));
+            Controller, copiable, names, damageKeywords, damageCharacteristics, castSpellPower));
     }
     private Player? _controller;
     private readonly List<CardType> _cardTypes = new();
@@ -718,7 +718,8 @@ public partial class Card : ICard
                 var choices = _object?.Choices;
                 BecomeNewObject(previousZone, value);
                 var gone = (this as Permanent)?.OnBecameNewObject(previousZone, value, was, body.Power, body.Toughness);
-                Remember(departed, previousZone, value, gone, cast, choices, copiable, names, damageKeywords, castSpellPower);
+                Remember(departed, previousZone, value, gone, cast, choices, copiable, names, damageKeywords,
+                    asItLeaves?.DamageCharacteristics, castSpellPower);
             }
             // A new object's first zone (a token): it may have been created attached.
             else
