@@ -3,6 +3,7 @@ using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Costs;
+using Majik.Core.Counters;
 using Majik.Core.Definitions;
 using Majik.Core.Effects;
 using Majik.Core.Layers;
@@ -221,6 +222,113 @@ public class DefinitionStaticAbilityTests
             "(((ObjectFilter.DuringYourTurn & ObjectFilter.YouControl) & ObjectFilter.PermanentManaValueAtLeast(4)) & "
             + "((ObjectFilter.Is(CardType.Artifact) & !ObjectFilter.Is(CardSubtype.Equipment)) | "
             + "(ObjectFilter.Is(CardType.Enchantment) & !ObjectFilter.Is(CardSubtype.Aura))))");
+    }
+
+    private static AbilityDef.Static Animates(ObjectFilter filter) => new(ContinuousEffectDef.Of(Selector.Permanents(filter),
+        new LayerPart.Type(TypeChange.Add(types: [CardType.Creature], subtypes: [CardSubtype.Elemental])),
+        Keywords("Haste", "Indestructible"),
+        new LayerPart.PtSet(PtFormula.Of(4, 4))));
+
+    private static ObjectFilter EligibleArtifacts => ObjectFilter.DuringYourTurn & ObjectFilter.YouControl
+        & ObjectFilter.PermanentManaValueAtLeast(4) & ObjectFilter.Is(CardType.Artifact) & !ObjectFilter.Is(CardSubtype.Equipment);
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void StaticAnimationUsesTypeDependenciesRegardlessOfTimestamp(bool sourceEnteredFirst)
+    {
+        using var scope = _game.Game.EnterScope();
+        _game.SetTurn(Alice);
+        var target = OnBattlefield(CardDefinition.Creature("Fixture Candidate", "{4}", 2, 2).Build());
+        var plain = OnBattlefield(CardDefinition.Artifact("Fixture Artifact", "{4}").Build());
+        var equipment = OnBattlefield(CardDefinition.Artifact("Fixture Equipment", "{4}")
+            .WithSubtype(CardSubtype.Equipment).Build());
+        var animation = CardDefinition.Artifact("Fixture Animation", "{3}").WithAbility(Animates(EligibleArtifacts)).Build();
+        if (sourceEnteredFirst) OnBattlefield(animation);
+        var addition = TypeEffects.AddType(target, CardType.Artifact);
+        _game.Services.Effects.Register(addition);
+        if (!sourceEnteredFirst) OnBattlefield(animation);
+
+        target.GetEffectiveSubtypes().Should().Contain(CardSubtype.Elemental, "layer 4 applies the dependency before selecting (CR 613.8)");
+        target.HasEffectiveKeyword("Indestructible").Should().BeTrue();
+        _game.Services.Effects.EffectiveKeywords(target).Should().Contain("Haste");
+        Stats(target, 4, 4, "7b uses the same set that began in layer 4 (CR 613.6)");
+        plain.IsEffectivelyCreature().Should().BeTrue();
+        plain.Counters.Add(CounterType.PlusOnePlusOne, 1);
+        Stats(plain, 5, 5, "the 7c counter follows the base set (CR 613.4)");
+        equipment.IsEffectivelyCreature().Should().BeFalse();
+
+        _game.Services.Effects.Unregister(addition);
+        target.GetEffectiveSubtypes().Should().NotContain(CardSubtype.Elemental);
+        target.HasEffectiveKeyword("Haste").Should().BeFalse();
+        Stats(target, 2, 2, "the set is recomputed when the effect that made it an artifact ends");
+        _game.SetTurn(Bob, turn: 2);
+        plain.IsEffectivelyCreature().Should().BeFalse();
+    }
+
+    [Fact]
+    public void StaticAnimationKeepsItsStartedSetAfterTheSourceAndRecipientLoseAbilities()
+    {
+        using var scope = _game.Game.EnterScope();
+        _game.SetTurn(Alice);
+        var source = OnBattlefield(CardDefinition.Artifact("Fixture Animation", "{3}")
+            .WithAbility(Animates(EligibleArtifacts & !ObjectFilter.Is(CardType.Creature))).Build());
+        var target = OnBattlefield(CardDefinition.Artifact("Fixture Candidate", "{4}").Build());
+        var silencer = Bear(Bob);
+        var silence = AbilityEffects.PermanentsLoseAll(silencer, ObjectFilter.Is(CardType.Artifact));
+        _game.Services.Effects.Register(silence);
+
+        source.Abilities.Should().BeEmpty();
+        target.IsEffectivelyCreature().Should().BeTrue();
+        Stats(target, 4, 4, "later parts apply after the source loses its abilities (CR 613.6)");
+        target.HasEffectiveKeyword("Haste").Should().BeFalse("the recipient's later ability loss removes the grant (CR 613.7)");
+
+        _game.Services.Effects.Unregister(silence);
+        target.HasEffectiveKeyword("Haste").Should().BeTrue("the target was in the set before it became a creature");
+    }
+
+    [Fact]
+    public void StaticAnimationReplaysConflictingTypeWritesInDependencyOrder()
+    {
+        using var scope = _game.Game.EnterScope();
+        _game.SetTurn(Alice);
+        var target = OnBattlefield(CardDefinition.Creature("Fixture Candidate", "{4}", 2, 2)
+            .WithType(CardType.Artifact).WithSubtype(CardSubtype.Elemental).Build());
+        OnBattlefield(CardDefinition.Artifact("Fixture Animation", "{3}")
+            .WithAbility(Animates(EligibleArtifacts & !ObjectFilter.Is(CardSubtype.Elemental))).Build());
+        Stats(target, 2, 2, "the printed Elemental does not qualify");
+
+        _game.Services.Effects.Register(TypeEffects.LoseAllCreatureTypesUntilEndOfTurn(target));
+        target.GetEffectiveSubtypes().Should().Contain(CardSubtype.Elemental,
+            "the removal changes membership so it precedes the older animation (CR 613.8)");
+        target.HasEffectiveKeyword("Haste").Should().BeTrue();
+        target.GetEffectiveSubtypes().Should().Contain(CardSubtype.Elemental, "the full characteristic read preserves the same order");
+        Stats(target, 4, 4, "the later layers use the recipients selected after the dependency");
+    }
+
+    [Fact]
+    public void StaticAnimationFollowsItsShownFaceAndTheWinningCopy()
+    {
+        using var scope = _game.Game.EnterScope();
+        _game.SetTurn(Alice);
+        var front = CardDefinition.Creature("Fixture Animating Face", "{3}", 2, 2)
+            .WithAbility(Animates(EligibleArtifacts)).Build().Faces[0];
+        var back = CardDefinition.Creature("Fixture Other Face", "", 2, 2).Build().Faces[0];
+        var original = OnBattlefield(new CardDefinition("Fixture Animating Face // Fixture Other Face", Layout.Transform,
+            Seq.Of(front, back)));
+        var copier = OnBattlefield(CardDefinition.Creature("Fixture Copy", "{3}", 2, 2).Build(), Bob);
+        var aliceArtifact = OnBattlefield(CardDefinition.Artifact("Fixture First Artifact", "{4}").Build());
+        var bobArtifact = OnBattlefield(CardDefinition.Artifact("Fixture Second Artifact", "{4}").Build(), Bob);
+
+        Stats(aliceArtifact, 4, 4, "the animation is on the face that is up");
+        CopyEffects.RegisterCopy(_game.Services.Effects, copier, original);
+        original.MdfcState!.Transform();
+        aliceArtifact.IsEffectivelyCreature().Should().BeFalse("turning the source to another face ends its animation");
+
+        _game.SetTurn(Bob, turn: 2);
+        Stats(bobArtifact, 4, 4, "the copy owns the animation from the face it copied (CR 707.2)");
+        copier.MarkFaceDown();
+        bobArtifact.IsEffectivelyCreature().Should().BeFalse("face-down status hides the static ability in layer 1 (CR 708.2)");
     }
 
     [Fact]

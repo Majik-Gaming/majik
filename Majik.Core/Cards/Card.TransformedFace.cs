@@ -120,6 +120,11 @@ public partial class Card
         return _abilities.Contains(ability) && IsOnUpFace(ability);
     }
 
+    // CR 613.6: an effect starting before layer 6 needs the ability on the shown face.
+    // Removing that ability in layer 6 does not stop the already-started effect.
+    internal bool HasAbilityOnShownFace(IAbility ability) =>
+        this is not Permanent { IsFaceDown: true } && _abilities.Contains(ability) && IsOnShownFace(ability);
+
     internal void GateAbility(IAbility ability, SectionGate gate) => (_sectionAbilities ??= new())[ability] = gate;
 
     private bool IsInAnOpenSection(IAbility ability) =>

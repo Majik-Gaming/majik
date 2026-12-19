@@ -144,8 +144,8 @@ internal static class DefinedEffects
     public static bool SpansLayer6(ContinuousEffectDef def, Layer layer) =>
         layer != Layer.Abilities && def.Parts.Any(static p => p is LayerPart.Abilities);
 
-    /// <summary>The parts of <paramref name="layer"/>, or all of them: an ability
-    /// part is in layer 6 and every other part in the carrier's own layer.</summary>
+    /// <summary>The parts of <paramref name="layer"/>, or all of them. A type-layer
+    /// carrier can continue in layers 6 and 7b (CR 613.6).</summary>
     public static void Apply(
         IDefinedEffect effect, ContinuousEffectsService effects, PermanentCharacteristics row, Layer? layer = null)
     {
@@ -153,7 +153,13 @@ internal static class DefinedEffects
         var own = ((ContinuousEffect)effect).Layer;
         foreach (var part in effect.Def.Parts)
         {
-            if (layer is { } now && now != (part is LayerPart.Abilities ? Layer.Abilities : own)) continue;
+            var partLayer = part switch
+            {
+                LayerPart.Abilities => Layer.Abilities,
+                LayerPart.PtSet => Layer.PT_SetBase,
+                _ => own,
+            };
+            if (layer is { } now && now != partLayer) continue;
             // CR 613.1b: control is the permanent's real state (ControlGrant), not the working set's.
             if (part is LayerPart.Control) continue;
             if (part is LayerPart.Copy copy)
@@ -425,6 +431,7 @@ public sealed class DefinedStaticEffect : StaticAbilityEffect, IDefinedEffect
         _layer = layer;
         _bearer = bearer ?? throw new ArgumentNullException(nameof(bearer));
         _namesSource = namesSource;
+        HasLaterBasePowerAndToughness = layer == Layer.Type && def.Parts.Any(part => part is LayerPart.PtSet);
     }
 
     /// <summary>What the effect does.</summary>
@@ -465,6 +472,8 @@ public sealed class DefinedStaticEffect : StaticAbilityEffect, IDefinedEffect
 
     public override Layer Layer => _layer;
 
+    internal bool HasLaterBasePowerAndToughness { get; }
+
     /// <summary>Null for an attached boost and for an effect on the rules,
     /// which are logged without a card's name.</summary>
     public override Permanent? Source => _namesSource ? _bearer : null;
@@ -484,6 +493,7 @@ public sealed class DefinedStaticEffect : StaticAbilityEffect, IDefinedEffect
 
     public override bool AppliesTo(Permanent permanent) =>
         Rule is { UsesSelector: false } legacy ? legacy.Which?.Invoke(permanent) ?? ReferenceEquals(permanent, _bearer)
+            : HasLaterBasePowerAndToughness ? _service?.StartedOn(this, permanent) is true
             : DefinedEffects.Picks(this, _service!, permanent);
 
     public override void Apply(CreatureCharacteristics chars) => DefinedEffects.Apply(this, _service!, chars);
