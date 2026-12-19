@@ -1,0 +1,5 @@
+card	line	proved by	text
+Temur Ascendancy	hash	842707ce213f25d9	
+Temur Ascendancy	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G}{U}{R} Enchantment
+Temur Ascendancy	1	GroupKeywordGrantsInAGameTests.ANewCreatureCanAttackWhileAscendancyGrantsHaste, family:static-bonus(creatures-you-control haste)	Creatures you control have haste.
+Temur Ascendancy	2	GroupKeywordGrantsInAGameTests.AscendancyChecksEffectivePowerOnEntryAndOffersTheDrawOnResolution, family:triggered(object-enters-yours+optional;Whenever a creature you control with power 4 or greater enters^ you may draw a card.)	Whenever a creature you control with power 4 or greater enters, you may draw a card.

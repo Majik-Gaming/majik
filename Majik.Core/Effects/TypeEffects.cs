@@ -31,6 +31,10 @@ public static class TypeEffects
         new(OnOne(untilEndOfTurn, new LayerPart.Type(TypeChange.Add(subtypes: [subtype]))), Layer.Type,
             Required(target), whileOnBattlefield: true, tracking: tracking);
 
+    /// <summary>An external effect adds a supertype to this battlefield object (CR 613.1d).</summary>
+    internal static DefinedEffect AddSupertype(Permanent target, CardSupertype supertype) =>
+        OnItself(target, TypeChange.Add(supertypes: [supertype]), untilEndOfTurn: false, ObjectTracking.ThisObject);
+
     /// <summary>"Except it isn't [supertype]" (CR 707.9b).</summary>
     public static DefinedEffect RemoveSupertype(
         Permanent target, CardSupertype supertype, ObjectTracking tracking = ObjectTracking.ThisObject) =>
@@ -104,7 +108,7 @@ public static class TypeEffects
     public static DefinedStaticEffect GrantSupertype(Permanent source, Selector affects, CardSupertype supertype) =>
         Static(source, affects, TypeChange.Add(supertypes: [supertype]));
 
-    /// <summary>The permanent itself is <paramref name="supertype"/> (the Ring-bearer).</summary>
+    /// <summary>The permanent's own static ability makes it <paramref name="supertype"/>.</summary>
     public static DefinedStaticEffect GrantSupertype(Permanent target, CardSupertype supertype) =>
         GrantSupertype(target, Selector.Source, supertype);
 

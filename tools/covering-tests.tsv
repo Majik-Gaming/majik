@@ -19,6 +19,11 @@
 # and a fixture in scripts/covering-tests-fixtures/fixtures.json, in the same pull request.
 #
 # path	project	kind	target	seconds	evidence
+Majik.Core/CardText/LineSplitter.cs	Majik.Core.Tests	class	CardText.PrintedParagraphScopeTests	-	printed paragraph numbering, face boundaries and scope
+Majik.Core/CardText/PrintedLine.cs	Majik.Core.Tests	class	CardText.PrintedParagraphScopeTests	-	printed paragraph and mode context
+Majik.Core/CardText/PrintedLines.cs	Majik.Core.Tests	class	CardText.PrintedParagraphScopeTests	-	separate printed contexts per face
+Majik.Core/CardText/LineText.cs	Majik.Core.Tests	class	CardText.PrintedParagraphScopeTests	-	unconditional and ambiguous paragraph lookup
+Majik.Core/CardText/Families/AdditionalEntryCountersFamily.cs	Majik.Core.Tests	class	CardText.PrintedParagraphScopeTests	-	entry counter reader uses the unconditional paragraph lookup
 Majik.Bot.Probes/Commander*.cs	Majik.Bot.Tests	class	Probes.CommanderAdmissionTests	1	#6640: Commander admission aggregation and build revision
 Majik.Bot.Probes/CommanderAdmission.cs	Majik.Bot.Tests	class	FullGameGate.CommanderFullGameGateTests	-	#6640: shared production admission before each Commander game
 Majik.Bot.Probes/StockCommanderLists.cs	Majik.Bot.Tests	class	Probes.CommanderAdmissionTests	1	#6640: exact stock Commander fixtures
@@ -288,6 +293,9 @@ Majik.Core/CardData/SpellDefinitionResolverFactory.cs	Majik.Core.Api.Tests	class
 Majik.Core/Effects/ContinuousEffectsService.cs	Majik.Core.Api.Tests	class	Families.BlockingPairAllocationTests	-	#6246: zero per-pair allocation through declaration filters
 Majik.Core/Effects/ContinuousEffectsService.cs	Majik.Core.Api.Tests	class	Families.StaticCombatRestrictionSourceTests	-	#6246: the index of plain rules agrees with the registered effects
 Majik.Core/CardText/Families/StaticCombatRestrictionFamily.cs	Majik.Core.Api.Tests	class	Families.StaticCombatRestrictionSourceTests	-	#6246: sources that leave, return, are copied or change control
+Majik.Core/CardText/Families/AdditionalEntryCountersFamily.cs	Majik.Core.Api.Tests	class	Families.AdditionalEntryCountersInAGameTests	-	#6641: exact entry groups and the generated live replacement
+Majik.Core/Definitions/Frames/StaticAdditionalEntryCountersDef.cs	Majik.Core.Api.Tests	class	Families.AdditionalEntryCountersInAGameTests	-	#6641: matching entry counters, the copy lifecycle and nonmatching allocations
+Majik.Core.Tests/Definitions/Cases/Frames/StaticAdditionalEntryCountersDefCase.cs	Majik.Core.Tests	class	Definitions.DefinitionFrameBuildGuardTests	-	#6641: materialize the static marker and entry replacement
 Majik.Core/Counters/CounterCollection.cs	Majik.Core.Tests	class	Counters.CounterCollectionTests	-	#6246: live counter reads through declaration filters
 Majik.Core/CardText/Families/BloodthirstKeywordFamily.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.EntersWithCountersGuardTests	31.454	#6149: enters-with-counters lines and saved-game replay
 Majik.Core/CardText/Families/BloodthirstKeywordFamily.cs	Majik.Core.Api.Tests	class	Families.BloodthirstLinesInAGameTests	0.119	#6149: Bloodthirst lines proved in a game
@@ -521,3 +529,6 @@ Majik.Core/Simulation/TriggerBinder.cs	Majik.Core.Tests	class	Simulation.CastSpe
 Majik.Core/Stack/ForkEntryIndex.cs	Majik.Core.Tests	class	Simulation.CastSpellPowerInAGameTests	-	CR 707.10: a fork cannot substitute a copy of the cast spell
 Majik.TestSupport/CastSpellPowerProbe.cs	Majik.Core.Tests	class	Simulation.CastSpellPowerInAGameTests	-	CR 608.2h: test-only power reader
 Majik.TestSupport/CastSpellPowerProbe.cs	Majik.Core.Api.Tests	class	CastSpellPowerReplayTests	-	CR 608.2h: replay of the test-only power reader
+Majik.Core/Definitions/Effects/DealDamage.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.TriggeringObjectDamageInAGameTests	-	#3991: the explicitly named damage source through targeting and replay
+Majik.Core/Domain/DomainEvents/DamageDealtEvent.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.TriggeringObjectDamageInAGameTests	-	#3991: damage event and history identify the object named by the instruction
+Majik.Core/Effects/ContinuousEffectsService.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.TriggeringObjectDamageInAGameTests	-	#3991: departure characteristics reuse unchanged sets

@@ -27,7 +27,7 @@ public sealed class ProtectionDamagePrevention : IDamagePrevention
     {
         if (intent.Amount <= 0) return false;
         var target = intent.Target;
-        return Rules.Protection.IsProtectedFrom(target, intent.Source);
+        return Rules.Protection.IsProtectedFrom(target, intent.SourceForQualities);
     }
 
     // CR 615.1 — prevention: none of it is dealt.

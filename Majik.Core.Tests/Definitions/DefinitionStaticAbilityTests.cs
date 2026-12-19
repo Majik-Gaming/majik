@@ -1,8 +1,10 @@
 using FluentAssertions;
 using Majik.Core.Abilities;
+using Majik.Core.CardData.Factories;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Costs;
+using Majik.Core.Counters;
 using Majik.Core.Definitions;
 using Majik.Core.Effects;
 using Majik.Core.Layers;
@@ -221,6 +223,220 @@ public class DefinitionStaticAbilityTests
             "(((ObjectFilter.DuringYourTurn & ObjectFilter.YouControl) & ObjectFilter.PermanentManaValueAtLeast(4)) & "
             + "((ObjectFilter.Is(CardType.Artifact) & !ObjectFilter.Is(CardSubtype.Equipment)) | "
             + "(ObjectFilter.Is(CardType.Enchantment) & !ObjectFilter.Is(CardSubtype.Aura))))");
+    }
+
+    private static AbilityDef.Static Animates(ObjectFilter filter) => new(ContinuousEffectDef.Of(Selector.Permanents(filter),
+        new LayerPart.Type(TypeChange.Add(types: [CardType.Creature], subtypes: [CardSubtype.Elemental])),
+        Keywords("Haste", "Indestructible"),
+        new LayerPart.PtSet(PtFormula.Of(4, 4))));
+
+    private static ObjectFilter EligibleArtifacts => ObjectFilter.DuringYourTurn & ObjectFilter.YouControl
+        & ObjectFilter.PermanentManaValueAtLeast(4) & ObjectFilter.Is(CardType.Artifact) & !ObjectFilter.Is(CardSubtype.Equipment);
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void StaticAnimationUsesTypeDependenciesRegardlessOfTimestamp(bool sourceEnteredFirst)
+    {
+        using var scope = _game.Game.EnterScope();
+        _game.SetTurn(Alice);
+        var target = OnBattlefield(CardDefinition.Creature("Fixture Candidate", "{4}", 2, 2).Build());
+        var plain = OnBattlefield(CardDefinition.Artifact("Fixture Artifact", "{4}").Build());
+        var equipment = OnBattlefield(CardDefinition.Artifact("Fixture Equipment", "{4}")
+            .WithSubtype(CardSubtype.Equipment).Build());
+        var animation = CardDefinition.Artifact("Fixture Animation", "{3}").WithAbility(Animates(EligibleArtifacts)).Build();
+        if (sourceEnteredFirst) OnBattlefield(animation);
+        var addition = TypeEffects.AddType(target, CardType.Artifact);
+        _game.Services.Effects.Register(addition);
+        if (!sourceEnteredFirst) OnBattlefield(animation);
+
+        target.GetEffectiveSubtypes().Should().Contain(CardSubtype.Elemental, "layer 4 applies the dependency before selecting (CR 613.8)");
+        target.HasEffectiveKeyword("Indestructible").Should().BeTrue();
+        _game.Services.Effects.EffectiveKeywords(target).Should().Contain("Haste");
+        Stats(target, 4, 4, "7b uses the same set that began in layer 4 (CR 613.6)");
+        plain.IsEffectivelyCreature().Should().BeTrue();
+        plain.Counters.Add(CounterType.PlusOnePlusOne, 1);
+        Stats(plain, 5, 5, "the 7c counter follows the base set (CR 613.4)");
+        equipment.IsEffectivelyCreature().Should().BeFalse();
+
+        _game.Services.Effects.Unregister(addition);
+        target.GetEffectiveSubtypes().Should().NotContain(CardSubtype.Elemental);
+        target.HasEffectiveKeyword("Haste").Should().BeFalse();
+        Stats(target, 2, 2, "the set is recomputed when the effect that made it an artifact ends");
+        _game.SetTurn(Bob, turn: 2);
+        plain.IsEffectivelyCreature().Should().BeFalse();
+    }
+
+    [Fact]
+    public void StaticAnimationKeepsItsStartedSetAfterTheSourceAndRecipientLoseAbilities()
+    {
+        using var scope = _game.Game.EnterScope();
+        _game.SetTurn(Alice);
+        var source = OnBattlefield(CardDefinition.Artifact("Fixture Animation", "{3}")
+            .WithAbility(Animates(EligibleArtifacts & !ObjectFilter.Is(CardType.Creature))).Build());
+        var target = OnBattlefield(CardDefinition.Artifact("Fixture Candidate", "{4}").Build());
+        var silencer = Bear(Bob);
+        var silence = AbilityEffects.PermanentsLoseAll(silencer, ObjectFilter.Is(CardType.Artifact));
+        _game.Services.Effects.Register(silence);
+
+        source.Abilities.Should().BeEmpty();
+        target.IsEffectivelyCreature().Should().BeTrue();
+        Stats(target, 4, 4, "later parts apply after the source loses its abilities (CR 613.6)");
+        target.HasEffectiveKeyword("Haste").Should().BeFalse("the recipient's later ability loss removes the grant (CR 613.7)");
+
+        _game.Services.Effects.Unregister(silence);
+        target.HasEffectiveKeyword("Haste").Should().BeTrue("the target was in the set before it became a creature");
+    }
+
+    [Fact]
+    public void StaticAnimationReplaysConflictingTypeWritesInDependencyOrder()
+    {
+        using var scope = _game.Game.EnterScope();
+        _game.SetTurn(Alice);
+        var target = OnBattlefield(CardDefinition.Creature("Fixture Candidate", "{4}", 2, 2)
+            .WithType(CardType.Artifact).WithSubtype(CardSubtype.Elemental).Build());
+        OnBattlefield(CardDefinition.Artifact("Fixture Animation", "{3}")
+            .WithAbility(Animates(EligibleArtifacts & !ObjectFilter.Is(CardSubtype.Elemental))).Build());
+        Stats(target, 2, 2, "the printed Elemental does not qualify");
+
+        _game.Services.Effects.Register(TypeEffects.LoseAllCreatureTypesUntilEndOfTurn(target));
+        target.GetEffectiveSubtypes().Should().Contain(CardSubtype.Elemental,
+            "the removal changes membership so it precedes the older animation (CR 613.8)");
+        target.HasEffectiveKeyword("Haste").Should().BeTrue();
+        target.GetEffectiveSubtypes().Should().Contain(CardSubtype.Elemental, "the full characteristic read preserves the same order");
+        Stats(target, 4, 4, "the later layers use the recipients selected after the dependency");
+    }
+
+    [Fact]
+    public void StaticAnimationFollowsItsShownFaceAndTheWinningCopy()
+    {
+        using var scope = _game.Game.EnterScope();
+        _game.SetTurn(Alice);
+        var front = CardDefinition.Creature("Fixture Animating Face", "{3}", 2, 2)
+            .WithAbility(Animates(EligibleArtifacts)).Build().Faces[0];
+        var back = CardDefinition.Creature("Fixture Other Face", "", 2, 2).Build().Faces[0];
+        var original = OnBattlefield(new CardDefinition("Fixture Animating Face // Fixture Other Face", Layout.Transform,
+            Seq.Of(front, back)));
+        var copier = OnBattlefield(CardDefinition.Creature("Fixture Copy", "{3}", 2, 2).Build(), Bob);
+        var aliceArtifact = OnBattlefield(CardDefinition.Artifact("Fixture First Artifact", "{4}").Build());
+        var bobArtifact = OnBattlefield(CardDefinition.Artifact("Fixture Second Artifact", "{4}").Build(), Bob);
+
+        Stats(aliceArtifact, 4, 4, "the animation is on the face that is up");
+        CopyEffects.RegisterCopy(_game.Services.Effects, copier, original);
+        original.MdfcState!.Transform();
+        aliceArtifact.IsEffectivelyCreature().Should().BeFalse("turning the source to another face ends its animation");
+
+        _game.SetTurn(Bob, turn: 2);
+        Stats(bobArtifact, 4, 4, "the copy owns the animation from the face it copied (CR 707.2)");
+        copier.MarkFaceDown();
+        bobArtifact.IsEffectivelyCreature().Should().BeFalse("face-down status hides the static ability in layer 1 (CR 708.2)");
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void CopiedStaticAnimationSurvivesAbilityLossInEitherTimestampOrder(bool lossFirst)
+    {
+        using var scope = _game.Game.EnterScope();
+        _game.SetTurn(Bob);
+        var original = OnBattlefield(CardDefinition.Artifact("Fixture Animation", "{3}")
+            .WithAbility(Animates(EligibleArtifacts)).Build());
+        var copier = OnBattlefield(CardDefinition.Artifact("Fixture Copy", "{3}").Build(), Bob);
+        var target = OnBattlefield(CardDefinition.Artifact("Fixture Candidate", "{4}").Build(), Bob);
+        var loss = AbilityEffects.LoseAll(copier);
+        if (lossFirst) _game.Services.Effects.Register(loss);
+        CopyEffects.RegisterCopy(_game.Services.Effects, copier, original);
+        if (!lossFirst) _game.Services.Effects.Register(loss);
+
+        copier.Abilities.Should().BeEmpty();
+        target.IsEffectivelyCreature().Should().BeTrue();
+        Stats(target, 4, 4, "the copied static started before layer 6 (CR 613.6)");
+        target.HasEffectiveKeyword("Haste").Should().BeTrue();
+        var snapshot = LegacyBoard.Capture(_game.Game).Compute()[target.Ref];
+        snapshot.Is(CardType.Creature).Should().BeTrue();
+        snapshot.Power.Should().Be(4);
+        snapshot.HasKeyword("Haste").Should().BeTrue();
+    }
+
+    [Fact]
+    public void AbilityLossAndACopiedSelfAnimatingStaticReconcile()
+    {
+        using var scope = _game.Game.EnterScope();
+        _game.SetTurn(Bob);
+        var original = OnBattlefield(CardDefinition.Artifact("Fixture Animation", "{4}")
+            .WithAbility(Animates(EligibleArtifacts)).Build());
+        var copier = OnBattlefield(CardDefinition.Artifact("Fixture Copy", "{4}").Build(), Bob);
+        var effects = _game.Services.Effects;
+        CopyEffects.RegisterCopy(effects, copier, original);
+        var silencer = OnBattlefield(CardDefinition.Enchantment("Fixture Silencer", "{2}").Build());
+        // Bound the reconciliation so a regression fails the case instead of hanging the testhost.
+        var remainingPasses = 12;
+        effects.Register(AbilityEffects.PermanentsHave(silencer, ObjectFilter.Any, GrantedAbility.Keyword("Flying"),
+            onlyWhile: _ => --remainingPasses > 0 ? false : throw new InvalidOperationException("Ability grants did not settle.")));
+        effects.Register(AbilityEffects.PermanentsLoseAll(silencer, ObjectFilter.Is(CardType.Creature)));
+
+        copier.IsEffectivelyCreature().Should().BeTrue();
+        Stats(copier, 4, 4, "layer 7 still applies after layer 6 removes the copied ability");
+        copier.Abilities.Should().BeEmpty();
+        copier.HasEffectiveKeyword("Haste").Should().BeFalse("the later layer-6 effect removes the earlier keyword grant (CR 613.7)");
+        var snapshot = LegacyBoard.Capture(_game.Game).Compute()[copier.Ref];
+        snapshot.Is(CardType.Creature).Should().BeTrue();
+        snapshot.Power.Should().Be(4);
+        snapshot.HasKeyword("Haste").Should().BeFalse();
+    }
+
+    [Fact]
+    public void ACopiedRingBearerKeepsItsExternalTypeEffectWithAnAnimatorRegistered()
+    {
+        using var scope = _game.Game.EnterScope();
+        _game.SetTurn(Bob);
+        var original = Bear(Bob);
+        var bearer = Bear();
+        var effects = _game.Services.Effects;
+        CopyEffects.RegisterCopy(effects, bearer, original);
+        Alice.TheRingTemptsYou(bearer);
+        bearer.HasEffectiveSupertype(CardSupertype.Legendary).Should().BeTrue();
+
+        OnBattlefield(CardDefinition.Artifact("Fixture Animation", "{3}")
+            .WithAbility(Animates(EligibleArtifacts)).Build());
+        var copyOfBearer = Bear(Bob);
+        CopyEffects.RegisterCopy(effects, copyOfBearer, bearer);
+
+        bearer.HasEffectiveSupertype(CardSupertype.Legendary).Should().BeTrue();
+        copyOfBearer.HasEffectiveSupertype(CardSupertype.Legendary).Should().BeFalse();
+        var snapshot = LegacyBoard.Capture(_game.Game).Compute();
+        snapshot[bearer.Ref].Supertypes.Should().Contain(CardSupertype.Legendary);
+        snapshot[copyOfBearer.Ref].Supertypes.Should().NotContain(CardSupertype.Legendary);
+
+        Alice.TheRingTemptsYou(Bear());
+        bearer.HasEffectiveSupertype(CardSupertype.Legendary).Should().BeFalse();
+    }
+
+    [Fact]
+    public void ObservingCharacteristicsKeepsTypeLayerResultsSeparateFromLiveReads()
+    {
+        using var scope = _game.Game.EnterScope();
+        var permanent = OnBattlefield(CardDefinition.Artifact("Fixture Candidate", "{2}").Build());
+        OnBattlefield(CardDefinition.Artifact("Fixture Animation", "{3}")
+            .WithAbility(Animates(EligibleArtifacts)).Build());
+        var effects = _game.Services.Effects;
+        var animate = true;
+        effects.Register(new KaitoAnimateEffect(permanent, () => animate));
+
+        permanent.IsEffectivelyCreature().Should().BeTrue();
+        animate = false;
+        effects.Observe(permanent.IsEffectivelyCreature).Should().BeFalse("an observation reads its own cache");
+        permanent.IsEffectivelyCreature().Should().BeTrue("the live cache is restored after the observation");
+
+        effects.Clear();
+        var readAndThrow = () => effects.Observe<bool>(() =>
+        {
+            permanent.IsEffectivelyCreature().Should().BeFalse();
+            throw new InvalidOperationException("Observation interrupted.");
+        });
+        readAndThrow.Should().Throw<InvalidOperationException>().WithMessage("Observation interrupted.");
+        animate = true;
+        permanent.IsEffectivelyCreature().Should().BeTrue("the interrupted cold observation cannot seed the live cache");
     }
 
     [Fact]
