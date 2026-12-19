@@ -2147,6 +2147,33 @@ check "complete labels restore draft review routing on the same head" test "$(ev
 check "complete labels restore open PR review routing on the same head" test "$(event_count 'READY 242 ')" == 1
 check "review routing never writes to GitHub" no_writes
 
+dead_refresh 'NEEDS-AGENT 40 conflicts in Majik.Core/Source.cs'
+world '[{"n":40,"more_labels":true,"contexts":'"$CI_GREEN"'}]'
+loop 1
+check "partial labels defer the side effects of an interrupted refresh" no_writes
+check "partial labels preserve the refresh result for another pass" test -f "$T/dir/refreshing/40"
+world "$CONFLICTED"
+loop 1
+check "complete labels let the same refresh result resume once" test "$(count_calls 'issues/40/labels')" == 1
+check "resumed refresh consumes its marker" test ! -e "$T/dir/refreshing/40"
+
+fresh
+world '[{"n":243,"started":true,"more_labels":true,"committed":1500,"updated":1500,"contexts":'"$CI_GREEN"'}]'
+loop 1
+check "a partial label list cannot schedule unqueued triage" no_writes
+check "the partial read explains why it deferred triage" has 'read all labels before assigning a reviewer'
+
+fresh
+world '[{"n":244,"labels":["hold"]}]'
+loop 1
+world '[{"n":244,"more_labels":true}]'
+loop 1
+check "an unread hold is not recorded as removed" test "$(grep -c '^hclear:244 ' "$T/state" || true)" == 0
+world '[{"n":244,"sha":"beef","labels":["hold"]}]'
+loop 1
+check "a complete held head still wakes after an incomplete label read" test "$(event_count 'WAKE 244 held head changed 0000000 -> beef')" == 1
+check "a truncated held head has no write side effects" no_writes
+
 # A new pull request is not held by the shepherd: no label, no comment, however often it looks.
 fresh
 world "$(draft 200 "$CI_RUNNING")"

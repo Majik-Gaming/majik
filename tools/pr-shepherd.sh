@@ -767,18 +767,11 @@ def built_by(pr):
     return said.group(1).lower() if said else 'unknown'
 
 def ready(pr, number, sha, why, auto, review_unknown):
-    if pr['labels']['pageInfo']['hasNextPage']:
-        reason = 'review-labels-unknown'
-        waiting = 'green; read all labels before assigning a reviewer (some labels were not read)'
-    elif review_unknown:
-        reason = 'review-unknown'
+    if review_unknown:
         kind = 'green draft' if pr['isDraft'] else 'green'
         waiting = kind + '; check older comments for a review start before assigning a reviewer'
-    else:
-        reason = None
-    if reason:
-        if '%s:%d:%s' % (reason, number, sha) not in state:
-            out('PR', number, 'WAITING', waiting, 'wake:' + reason, sha, waiting, '0')
+        if 'review-unknown:%d:%s' % (number, sha) not in state:
+            out('PR', number, 'WAITING', waiting, 'wake:review-unknown', sha, waiting, '0')
         return
     builder = built_by(pr)
     other = {'claude': ', review with codex', 'codex': ', review with claude'}.get(builder, '')
@@ -1044,7 +1037,8 @@ for pr in (node for page in prs for node in page['nodes']):
     if explicit and num not in explicit and num not in named:
         continue
     labels = {n['name'] for n in pr['labels']['nodes']}
-    if not pr['labels']['pageInfo']['hasNextPage']:
+    complete_labels = not pr['labels']['pageInfo']['hasNextPage']
+    if complete_labels:
         out('SNAP', num, snapshot(pr, labels, 'hold'), snapshot(pr, labels, 'comment'))
     # "hold" is a person's or an agent's: only removed after enqueue.
     # On a draft it changes nothing (#204): a draft is its builder's either way.
@@ -1099,11 +1093,14 @@ for pr in (node for page in prs for node in page['nodes']):
             first_seen = seen[1]
     # The head a held pull request had when it was last seen, for a push that follows.
     held_before = held_head.get(num) if hold_on else None
-    if hold_on and held_before != sha:
-        out('REC', 'hhead:%d:%s' % (num, sha))
-    elif not hold_on and num in held_head:
-        out('REC', 'hclear:%d' % num)
-    if loop and not held and needs_label not in labels and not pr['isDraft'] and (
+    if complete_labels:
+        if hold_on and held_before != sha:
+            out('REC', 'hhead:%d:%s' % (num, sha))
+        elif not hold_on and num in held_head:
+            out('REC', 'hclear:%d' % num)
+    if loop and not complete_labels:
+        out('PARTIAL', num)
+    elif loop and not held and needs_label not in labels and not pr['isDraft'] and (
             queue is None or queue['state'] == 'UNMERGEABLE'):
         out('LIVE', num, sha)
 
@@ -1207,7 +1204,7 @@ for pr in (node for page in prs for node in page['nodes']):
         elif (os.environ['SHEPHERD_REPO'] != 'Majik-Gaming/majik' or pr['baseRefName'] != 'main'
               or pr['isCrossRepository'] or not pr['isMergeQueueEnabled']):
             note('target', 'only same-repository engine pull requests targeting the main merge queue are eligible')
-        elif pr['labels']['pageInfo']['hasNextPage']:
+        elif not complete_labels:
             note('labels', 'incomplete label list: check for needs-agent and hold')
         elif needs_label in labels:
             note('needs-agent', 'labelled needs-agent: an agent has it (approved head %s)' % short(sha))
@@ -1270,7 +1267,7 @@ for pr in (node for page in prs for node in page['nodes']):
 
     # A held pull request, draft or not, is its holder's (#6178). Report a conflict
     # at once, or a new head that no live review or approval covers.
-    if hold_on:
+    if hold_on and complete_labels:
         if conflicting:
             key = 'held:%d:%s' % (num, sha)
             if key not in state:
@@ -1300,7 +1297,7 @@ for pr in (node for page in prs for node in page['nodes']):
                 return 'its branch name is not one the refresh pushes to'
             if not re.fullmatch(r'[0-9a-f]{40}', sha) or not re.fullmatch(r'[0-9a-f]{40}', main_oid):
                 return 'its head or the main commit is unknown'
-            if pr['labels']['pageInfo']['hasNextPage']:
+            if not complete_labels:
                 return 'its labels were not all read'
             if auto:
                 return 'auto-merge is set'
@@ -1330,6 +1327,13 @@ for pr in (node for page in prs for node in page['nodes']):
                 out('PR', num, 'DRAFT-CONFLICT', '(conflicts with main; the watcher refreshes it once its head has stood %d s)' % draft_quiet,
                     'none', sha, '', '0')
             continue
+
+    if not complete_labels:
+        if 'review-labels-unknown:%d:%s' % (num, sha) not in state:
+            waiting = ('green; read all labels before assigning a reviewer (some labels were not read)'
+                       if check_verdict == 'ready' else 'read all labels before taking action (some labels were not read)')
+            out('PR', num, 'WAITING', waiting, 'wake:review-labels-unknown', sha, waiting, '0')
+        continue
 
     # Time both agent labels before deciding whether to act on the pull request;
     # and a draft that is red or in conflict, which is its builder's (#203).
@@ -2028,6 +2032,7 @@ resume_refreshes() {
         key=${kind%%:*}
         if [[ -s $LOGS/refresh-$pr.out && $started =~ ^[0-9]+$ ]] && (($(now) - started < RESUME_MAX_AGE)); then
             [[ $mode != wait ]] || continue
+            [[ -z ${partial_labels[$pr]-} ]] || continue
             if [[ ${current_heads[$pr]-} == "$sha" ]]; then
                 STATE_WORD=RESUMED NOTE=''
                 resumed[$pr]=1
@@ -2658,7 +2663,7 @@ pass() {
     if [[ $DRY_RUN == 1 ]]; then
         points "$open_cost" "$open_pages" "$LOOKUP_COST"
     fi
-    local -A looked=() closed_at=() current_heads=() resumed=()
+    local -A looked=() closed_at=() current_heads=() partial_labels=() resumed=()
     local closed
     while read -r number line closed; do
         [[ -n $number ]] || continue
@@ -2671,7 +2676,9 @@ pass() {
     replay_owed "$plan" || return $?
     if [[ $MODE == loop && $DRY_RUN == 0 ]]; then
         while IFS=$us read -r tag number sha; do
-            if [[ $tag == LIVE ]]; then current_heads[$number]=$sha; fi
+            if [[ $tag == LIVE ]]; then current_heads[$number]=$sha
+            elif [[ $tag == PARTIAL ]]; then partial_labels[$number]=1
+            fi
         done <<<"$plan"
         resume_refreshes apply || return $?
     fi
