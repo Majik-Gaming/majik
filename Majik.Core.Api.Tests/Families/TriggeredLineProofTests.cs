@@ -155,7 +155,6 @@ public sealed class TriggeredLineProofTests(ITestOutputHelper output)
     /// <summary>Cards whose line does not hold yet in these games, sorted by name, each value starting with its open item.</summary>
     public static readonly IReadOnlyDictionary<string, string> NotYet = new Dictionary<string, string>(StringComparer.Ordinal)
     {
-        ["Bakersbane Duo"] = "#6584: its enters line (create a Food token) has no definition form yet, so the card has no complete record.",
         ["Plumecreed Escort"] = "#6360: its factory reads \"you\" as the card's owner.",
     };
 
