@@ -152,11 +152,13 @@ public sealed class TriggeredLineProof : WholeLineProof<TriggeredLineFamily>
         if (event_ != line) yield return With(event_);
         if (partition == TriggeredLineFamily.SpellCastPower + ";")
         {
-            foreach (Match power in Regex.Matches(line, @"\bpower (\d+) or greater"))
+            foreach (Match power in Regex.Matches(line, @"\bpower is (\d+) or greater"))
             {
-                var value = int.Parse(power.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture);
+                var number = power.Groups[1];
+                var value = int.Parse(number.Value, System.Globalization.CultureInfo.InvariantCulture);
                 foreach (var changed in new[] { value - 1, value + 1 }.Where(v => v >= 0))
-                    yield return With(line[..power.Index] + $"power {changed} or greater" + line[(power.Index + power.Length)..]);
+                    yield return With(line[..number.Index] + changed.ToString(System.Globalization.CultureInfo.InvariantCulture)
+                        + line[(number.Index + number.Length)..]);
             }
             yield return With(line.Replace("equal to ~'s power", "equal to that spell's power", StringComparison.Ordinal));
             yield return With(line.Replace("to each opponent", "to each player", StringComparison.Ordinal));
@@ -226,6 +228,25 @@ public sealed class TriggeredLineProofTests(ITestOutputHelper output)
         var data = new TheoryData<string, string?>();
         foreach (var reading in ProofRunner.For(Proof()).Cases.Cast<LineReading>()) data.Add(reading.Parameters, reading.Self);
         return data;
+    }
+
+    [Fact]
+    public async Task TheAuditPlaysAndRejectsEveryAdjacentEshkiThreshold()
+    {
+        var card = EmbeddedCardRepository.Shared.GetByName("Eshki, Temur's Roar")!;
+        var text = PrintedLines.Of(card).Single(line => line.Number == 1).Text;
+        var reading = Family.Read(card, text)!;
+        var line = TriggeredLineProof.Line(reading);
+        var runner = ProofRunner.For(Proof());
+        var mutations = runner.Mutations(reading).Cast<LineReading>().ToArray();
+
+        foreach (var (original, changed) in new[] { (4, 3), (4, 5), (6, 5), (6, 7) })
+        {
+            var expected = line.Replace($"power is {original} or greater", $"power is {changed} or greater", StringComparison.Ordinal);
+            var mutant = mutations.Should().ContainSingle(node => TriggeredLineProof.Line(node) == expected).Which;
+            await runner.Baseline(mutant);
+            (await runner.Kills(reading, mutant)).Should().BeTrue($"the original proof rejects a {original} to {changed} threshold change");
+        }
     }
 
     [Theory]
