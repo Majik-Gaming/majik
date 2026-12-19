@@ -80,8 +80,8 @@ public static class LineText
 
         var thresholdHeader = (part.Context & (PrintedParagraphContext.Station | PrintedParagraphContext.NumericThreshold)) != 0
             && LineSplitter.IsStationBoundary(part.Text);
-        if (thresholdHeader && body.IndexOf(" | ", StringComparison.Ordinal) is >= 0 and var pipe)
-            body = body[(pipe + 3)..];
+        if (thresholdHeader && body.IndexOf('|') is >= 0 and var pipe)
+            body = body[(pipe + 1)..].TrimStart();
         else if ((thresholdHeader || part.Section.Kind is SectionKind.Case or SectionKind.Chapter or SectionKind.ModeCost
                 || part.Section.Kind == SectionKind.Mode && body.StartsWith("+ {", StringComparison.Ordinal))
             && body.IndexOf(" — ", StringComparison.Ordinal) is >= 0 and var dash)

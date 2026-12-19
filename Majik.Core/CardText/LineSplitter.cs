@@ -17,7 +17,7 @@ public static class LineSplitter
     private static readonly Regex ChapterMark = new(@"^(?<n>[IVX]+(?:, [IVX]+)*) — ", RegexOptions.Compiled);
     private static readonly Regex CaseMark = new(@"^(?<part>To solve|Solved) — ", RegexOptions.Compiled);
     private static readonly Regex ModeCostMark = new(@"^\+ (?<cost>(?:\{[^}]+\})+) — ", RegexOptions.Compiled);
-    private static readonly Regex StationMark = new(@"^(STATION \d|\d+\+ \|)", RegexOptions.CultureInvariant);
+    private static readonly Regex StationMark = new(@"^(STATION \d|\d+\+\s*\|)", RegexOptions.CultureInvariant);
 
     /// <summary>Whether a paragraph is a Saga chapter ability, "I — ..." or "II, III — ..." (CR 714.2).</summary>
     public static bool IsChapter(string paragraph) => ChapterMark.IsMatch(paragraph);
@@ -114,13 +114,17 @@ public static class LineSplitter
     {
         private PrintedParagraphContext _threshold;
         private bool _stationAbility;
-        private bool _straightQuote;
-        private int _curlyDepth;
+        private int _paragraph;
+        private Quote _quote;
+        private Stack<Quote>? _outerQuotes;
 
-        private readonly bool InQuotation => _straightQuote || _curlyDepth > 0;
+        private readonly record struct Quote(char Closing, int Paragraph, int BodyStart);
+
+        private readonly bool InQuotation => _quote.Closing != '\0';
 
         internal LinePart Read(string text, LineSection section)
         {
+            var paragraph = ++_paragraph;
             var quoted = InQuotation;
             if (!quoted && _threshold != PrintedParagraphContext.Station)
             {
@@ -139,33 +143,35 @@ public static class LineSplitter
             var own = new StringBuilder(text.Length);
             if (!quoted) own.Append(text.AsSpan(0, firstQuote));
             List<string>? quotations = null;
-            var quoteStart = quoted ? 0 : -1;
             var quotedPrefixLength = 0;
             for (var i = firstQuote; i < text.Length; i++)
             {
-                var wasQuoted = InQuotation;
-                switch (text[i])
+                var mark = text[i];
+                if (InQuotation && mark == _quote.Closing && (mark != '"' || !StartsNestedStraightQuote(text, i)))
                 {
-                    case '"': _straightQuote = !_straightQuote; break;
-                    case '“': _curlyDepth++; break;
-                    case '”' when _curlyDepth > 0: _curlyDepth--; break;
+                    var start = CollectQuotation(text, paragraph, i, _quote, ref quotations);
+                    _quote = _outerQuotes is { Count: > 0 } outer ? outer.Pop() : default;
+                    if (!InQuotation)
+                    {
+                        if (quoted && quotedPrefixLength == 0) quotedPrefixLength = i + 1;
+                        if (start > 0 && text[i - 1] == '.') own.Append('.');
+                    }
                 }
-                if (quoted && quotedPrefixLength == 0 && !InQuotation) quotedPrefixLength = i + 1;
-                if (!wasQuoted && InQuotation)
+                else if (mark is '"' or '“')
                 {
-                    own.Append("\"\"");
-                    quoteStart = i + 1;
+                    if (InQuotation) (_outerQuotes ??= new Stack<Quote>()).Push(_quote);
+                    else own.Append("\"\"");
+                    _quote = new Quote(mark == '“' ? '”' : '"', paragraph, i + 1);
                 }
-                else if (!wasQuoted) own.Append(text[i]);
-                else if (!InQuotation)
-                {
-                    if (quoteStart < i) (quotations ??= []).Add(text[quoteStart..i].Trim());
-                    if (quoteStart > 0 && i > 0 && text[i - 1] == '.') own.Append('.');
-                    quoteStart = -1;
-                }
+                else if (!InQuotation) own.Append(mark);
             }
-            if (quoteStart >= 0 && quoteStart < text.Length)
-                (quotations ??= []).Add(text[quoteStart..].Trim());
+            if (InQuotation)
+            {
+                CollectQuotation(text, paragraph, text.Length, _quote, ref quotations);
+                if (_outerQuotes is { } outer)
+                    foreach (var quote in outer)
+                        CollectQuotation(text, paragraph, text.Length, quote, ref quotations);
+            }
             return new LinePart(text, section)
             {
                 Context = context,
@@ -173,6 +179,21 @@ public static class LineSplitter
                 UnquotedText = own.ToString().Trim(),
                 Quotations = quotations ?? [],
             };
+        }
+
+        // Straight marks share a glyph. A mark at a word boundary followed by rules text
+        // opens a nested quotation, as in an ability granting a token with "Flying".
+        private static bool StartsNestedStraightQuote(string text, int at) =>
+            at + 1 < text.Length
+                && (at == 0 || char.IsWhiteSpace(text[at - 1]))
+                && (char.IsLetterOrDigit(text[at + 1]) || text[at + 1] is '{' or '~' or '“');
+
+        private static int CollectQuotation(string text, int paragraph, int end, Quote quote, ref List<string>? quotations)
+        {
+            var start = quote.Paragraph == paragraph ? quote.BodyStart : 0;
+            var body = text.AsSpan(start, end - start).Trim();
+            if (!body.IsEmpty) (quotations ??= []).Add(body.ToString());
+            return start;
         }
     }
 

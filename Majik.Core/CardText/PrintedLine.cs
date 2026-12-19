@@ -65,6 +65,8 @@ public sealed record PrintedLine(int Number, string Text, LineSection Section, I
     public bool IsModal => Parts.Count > 1;
 
     internal PrintedParagraphContext Context => Parts.Count > 0 ? Parts[0].Context : PrintedParagraphContext.None;
+    internal bool IsThresholdScoped =>
+        (Context & (PrintedParagraphContext.Station | PrintedParagraphContext.NumericThreshold)) != 0;
 
     /// <summary>The line as a done record and the three-seat table show it: with its face's name in front.</summary>
     public string RecordText => Face is null ? Text : $"{Face}: {Text}";
