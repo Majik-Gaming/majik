@@ -96,7 +96,7 @@ try {
         [IO.File]::Move($staged, $output, $true)
     }
     finally { [IO.File]::Delete($staged) }
-    [pscustomobject]@{ Hash = $hash }
+    Write-Output "SHA256 $hash"
     exit $result
 }
 catch {
