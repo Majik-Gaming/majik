@@ -52,7 +52,7 @@ internal static class ManaUnitSelection
     /// </summary>
     public static IReadOnlyList<ManaUnit>? Select(ManaPool pool, ManaCost cost, ManaSpendContext spend)
     {
-        var spentOn = spend.Spell?.Card;
+        var spentOn = spend.Spell;
         var ranked = new List<(ManaUnit Unit, Rank Rank)>(pool.Units.Length);
         foreach (var unit in pool.Units)
         {
@@ -153,7 +153,7 @@ internal static class ManaUnitSelection
         }
     }
 
-    private static Rank RankOf(ManaUnit unit, Cards.ICard? spentOn)
+    private static Rank RankOf(ManaUnit unit, Spells.ISpell? spentOn)
     {
         if (unit.Rider is not null) return unit.RiderAppliesTo(spentOn) ? Rank.Wanted : Rank.Unwanted;
         if (unit.Restriction is not null) return Rank.Restricted;

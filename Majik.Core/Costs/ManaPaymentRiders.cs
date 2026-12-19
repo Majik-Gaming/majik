@@ -23,7 +23,7 @@ public sealed partial class ManaPaymentResolver
         spend is { Spell: not null } s
         && IsFree(ability)
         && ProjectedManaAbility.UnitsOf(ability).Any(unit => unit.CanSpendOn(s)
-            && unit.Rider?.AppliesTo(s.Spell.Card) == true);
+            && unit.Rider?.AppliesTo(s.Spell) == true);
 
     /// <summary>
     /// <paramref name="picked"/> changed so that each source with such mana

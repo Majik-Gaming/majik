@@ -130,7 +130,9 @@ public sealed class SagaChapterGuardTests
             // The legacy bodies, and the definition's chapter data (effects the grammar read, never a body by name).
             .Should().Equal("Majik.Core/CardData/SagaBinder.cs", "Majik.Core/Definitions/Frames/ChapterDef.cs");
         sites.SelectMany(f => DirectEnqueues(f.Source).Select(_ => f.Path)).Should().BeEquivalentTo([
-            "Majik.Core/Abilities/ReflexiveTrigger.cs", "Majik.Core/Combat/Declarations/AttackDeclaring.cs"]);
+            "Majik.Core/Abilities/ReflexiveTrigger.cs", "Majik.Core/Combat/Declarations/AttackDeclaring.cs",
+            // #5003: the delayed trigger of mana spent on the spell, put on the stack once the spell is (CR 603.7a).
+            "Majik.Core/Game/Casting/BecomeCast.cs"]);
     }
 
     private static MatchCollection DirectEnqueues(string source) => Regex.Matches(source, @"\.\s*EnqueuePending\b");

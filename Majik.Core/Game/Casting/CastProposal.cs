@@ -106,6 +106,12 @@ internal sealed record CastProposal : Proposals.IPayingProposal
     /// the payment's receipt; empty until paid and for a cast that spends none.</summary>
     public Majik.Core.Mana.ManaSpent Spent { get; init; } = Majik.Core.Mana.ManaSpent.None;
 
+    /// <summary>The riders that trigger when the spell is cast (CR 106.6a, 603.7a), one for each unit the payment
+    /// spent that carries one. This is not a second record of the mana spent (<see cref="Spent"/> is that, and holds
+    /// no rider): it is what is still to happen. It goes with the proposal, so a reversed cast leaves nothing behind
+    /// and the mana is refunded with its rider (CR 732.1).</summary>
+    public ImmutableArray<Majik.Core.Mana.ManaRider> CastRiders { get; init; } = [];
+
     // ── CR 601.2i ───────────────────────────────────────────────────────
 
     public Spells.Spell? Spell { get; init; }
