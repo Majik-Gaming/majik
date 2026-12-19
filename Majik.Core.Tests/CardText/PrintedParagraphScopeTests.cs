@@ -23,6 +23,10 @@ public sealed class PrintedParagraphScopeTests
             cases.Add("curly quotation", text, "Target creature gains “Flying.\n" + text + "\nVigilance.”");
             cases.Add("straight quotation", text, "Target creature gains \"Flying.\n" + text + "\nVigilance.\"");
             cases.Add("closing quotation", text, "Target creature gains “Flying.\n" + text + "”");
+            cases.Add("closing straight quotation before an instruction", text,
+                "{T}: This creature gains \"Flying.\n" + text + "\" Activate only as a sorcery.");
+            cases.Add("closing curly quotation before an instruction", text,
+                "{T}: This creature gains “Flying.\n" + text + "” Activate only as a sorcery.");
             cases.Add("modal bullet", text, "Choose one —\n• " + text + "\n• Draw a card.");
             cases.Add("mode cost", text, "+ {2} — " + text);
             cases.Add("mode cost in a modal paragraph", text, "Choose one —\n• + {2} — " + text + "\n• Draw a card.");
@@ -53,6 +57,7 @@ public sealed class PrintedParagraphScopeTests
     {
         Assert.Null(LineText.UnconditionalParagraph(Host(scoped), text));
         Assert.True(LineText.UnconditionalParagraph(Host(text + "\n" + scoped), text) is null, scope);
+        Assert.True(LineText.UnconditionalParagraph(Host(scoped + "\n" + text), text) is null, scope);
     }
 
     [Fact]
@@ -62,6 +67,35 @@ public sealed class PrintedParagraphScopeTests
         Assert.NotNull(family.Read(Host(EntryCounters), EntryCounters));
         Assert.Null(family.Read(Host(EntryCounters + "\nSolved — " + EntryCounters), EntryCounters));
         Assert.Null(family.Read(Host("Target creature gains “Flying.\n" + EntryCounters + "\nVigilance.”"), EntryCounters));
+        Assert.Null(family.Read(Host(EntryCounters + "\n{T}: This creature gains “Flying.\n" + EntryCounters +
+            "” Activate only as a sorcery."), EntryCounters));
+    }
+
+    [Fact]
+    public void AnUnrelatedClosedQuotationCanPrecedeAnOrdinaryParagraph()
+    {
+        var card = Host("{T}: This creature gains “Flying.\nVigilance.” Activate only as a sorcery.\n" + GroupKeyword);
+        var lines = PrintedLines.Of(card);
+        Assert.Equal("Vigilance.” Activate only as a sorcery.", lines[2].Text);
+        Assert.Equal(PrintedParagraphContext.Quotation, lines[2].Context);
+        Assert.Equal(PrintedParagraphContext.None, lines[3].Context);
+        Assert.Equal(3, LineText.UnconditionalParagraph(card, GroupKeyword)?.Number);
+    }
+
+    [Fact]
+    public void ADieRollResultDoesNotBecomeAStationSection()
+    {
+        var card = EmbeddedCardRepository.Shared.GetByName("Diviner's Portent")!;
+        var highRoll = Assert.Single(PrintedLines.Of(card), line => line.Text.StartsWith("15+ | ", StringComparison.Ordinal));
+        Assert.Equal(PrintedParagraphContext.NumericThreshold, highRoll.Context);
+        Assert.Null(LineText.UnconditionalParagraph(card, highRoll.RecordText));
+
+        var station = Host("Station\n8+ | Flying.\n" + GroupKeyword);
+        var lines = PrintedLines.Of(station);
+        Assert.Equal(PrintedParagraphContext.None, lines[1].Context);
+        Assert.Equal(PrintedParagraphContext.Station, lines[2].Context);
+        Assert.Equal(PrintedParagraphContext.Station, lines[3].Context);
+        Assert.Null(LineText.UnconditionalParagraph(station, GroupKeyword));
     }
 
     [Fact]

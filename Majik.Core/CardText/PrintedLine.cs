@@ -32,6 +32,8 @@ public readonly record struct LineSection(SectionKind Kind, string Label = "")
 public sealed record LinePart(string Text, LineSection Section)
 {
     internal PrintedParagraphContext Context { get; init; }
+    // Includes the closing mark of a quotation carried from an earlier paragraph. Zero means it did not close here.
+    internal int QuotedPrefixLength { get; init; }
 }
 
 /// <summary>Scope carried over from earlier paragraphs without changing the printed section or numbering.</summary>
@@ -41,6 +43,7 @@ internal enum PrintedParagraphContext
     None = 0,
     Station = 1,
     Quotation = 2,
+    NumericThreshold = 4,
 }
 
 /// <summary>

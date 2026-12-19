@@ -68,18 +68,18 @@ public static class LineText
     private static ReadOnlySpan<char> ScopedBody(LinePart part)
     {
         var body = part.Text.AsSpan();
+        if (part.QuotedPrefixLength > 0) body = body[..(part.QuotedPrefixLength - 1)].TrimEnd();
         if (part.Section.Kind == SectionKind.Mode) body = body.TrimStart('•').TrimStart();
 
-        var stationHeader = (part.Context & PrintedParagraphContext.Station) != 0 && LineSplitter.IsStationBoundary(part.Text);
-        if (stationHeader && body.IndexOf(" | ", StringComparison.Ordinal) is >= 0 and var pipe)
+        var thresholdHeader = (part.Context & (PrintedParagraphContext.Station | PrintedParagraphContext.NumericThreshold)) != 0
+            && LineSplitter.IsStationBoundary(part.Text);
+        if (thresholdHeader && body.IndexOf(" | ", StringComparison.Ordinal) is >= 0 and var pipe)
             body = body[(pipe + 3)..];
-        else if ((stationHeader || part.Section.Kind is SectionKind.Case or SectionKind.Chapter or SectionKind.ModeCost
+        else if ((thresholdHeader || part.Section.Kind is SectionKind.Case or SectionKind.Chapter or SectionKind.ModeCost
                 || part.Section.Kind == SectionKind.Mode && body.StartsWith("+ {", StringComparison.Ordinal))
             && body.IndexOf(" — ", StringComparison.Ordinal) is >= 0 and var dash)
             body = body[(dash + 3)..];
 
-        if ((part.Context & PrintedParagraphContext.Quotation) != 0 && body.Length > 0 && body[^1] is '"' or '”')
-            body = body[..^1];
         return body;
     }
 

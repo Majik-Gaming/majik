@@ -89,12 +89,12 @@ public static class LineSplitter
             if (isClass && ClassLevelUp.Match(header) is { Success: true } up) level = up.Groups["level"].Value;
             var section = SectionOf(header, band, level);
             var parts = new LinePart[group.Count];
-            parts[0] = new LinePart(header, section) { Context = scope.Read(header) };
+            parts[0] = scope.Read(header, section);
             for (var i = 1; i < group.Count; i++)
             {
                 var text = group[i];
                 var mode = new LineSection(SectionKind.Mode, i.ToString(System.Globalization.CultureInfo.InvariantCulture));
-                parts[i] = new LinePart(text, mode) { Context = scope.Read(text) };
+                parts[i] = scope.Read(text, mode);
             }
             lines.Add(new PrintedLine(firstNumber + lines.Count, TextOf(group), section, parts, face));
         }
@@ -103,29 +103,41 @@ public static class LineSplitter
 
     private struct ParagraphScope
     {
-        private bool _stationed;
+        private PrintedParagraphContext _threshold;
+        private bool _stationAbility;
         private bool _straightQuote;
         private int _curlyDepth;
 
-        internal PrintedParagraphContext Read(string text)
+        private readonly bool InQuotation => _straightQuote || _curlyDepth > 0;
+
+        internal LinePart Read(string text, LineSection section)
         {
-            var quoted = _straightQuote || _curlyDepth > 0;
-            if (!quoted && !_stationed) _stationed = IsStationBoundary(text);
-            var context = _stationed ? PrintedParagraphContext.Station : PrintedParagraphContext.None;
+            var quoted = InQuotation;
+            if (!quoted && _threshold != PrintedParagraphContext.Station)
+            {
+                _stationAbility |= text == "Station";
+                // CR 721.2: standalone Station or an explicit STATION header identifies a station threshold.
+                // The same number-plus-pipe notation can also mark a result of a die roll.
+                if (IsStationBoundary(text)) _threshold = _stationAbility || text[0] == 'S'
+                    ? PrintedParagraphContext.Station : PrintedParagraphContext.NumericThreshold;
+            }
+            var context = _threshold;
             if (quoted) context |= PrintedParagraphContext.Quotation;
 
-            var start = text.AsSpan().IndexOfAny('"', '“', '”');
-            if (start < 0) return context;
-            foreach (var character in text.AsSpan(start))
+            var firstQuote = text.AsSpan().IndexOfAny('"', '“', '”');
+            if (firstQuote < 0) return new LinePart(text, section) { Context = context };
+            var quotedPrefixLength = 0;
+            for (var i = firstQuote; i < text.Length; i++)
             {
-                switch (character)
+                switch (text[i])
                 {
                     case '"': _straightQuote = !_straightQuote; break;
                     case '“': _curlyDepth++; break;
                     case '”' when _curlyDepth > 0: _curlyDepth--; break;
                 }
+                if (quoted && quotedPrefixLength == 0 && !InQuotation) quotedPrefixLength = i + 1;
             }
-            return context;
+            return new LinePart(text, section) { Context = context, QuotedPrefixLength = quotedPrefixLength };
         }
     }
 
