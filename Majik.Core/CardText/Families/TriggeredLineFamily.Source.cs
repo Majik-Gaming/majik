@@ -13,7 +13,7 @@ public sealed partial class TriggeredLineFamily : IAbilitySourceWriter
     // the source by no word, so its line is not one the grammar reads.
     private static bool IsOwn(TriggeredAbilityDef frame)
     {
-        if (frame.When is TriggerDef.AttacksSelf { While: not null }) return false;
+        if (frame.When is TriggerDef.AttacksSelf { While: not null } && !IsQualifiedAttackStun(frame)) return false;
         try
         {
             return (!(frame.Optional || IsSelfCounters(frame) || frame.When is TriggerDef.SpellCast or TriggerDef.BecomesTarget
@@ -89,6 +89,8 @@ public sealed partial class TriggeredLineFamily : IAbilitySourceWriter
         TriggerDef.EntersSelf t => $"new TriggerDef.EntersSelf({writer.Self(t.PrintedReference)})",
         TriggerDef.DiesSelf t => $"new TriggerDef.DiesSelf({writer.Self(t.PrintedReference)})",
         TriggerDef.AttacksSelf { While: null } t => $"new TriggerDef.AttacksSelf({writer.Self(t.PrintedReference)})",
+        TriggerDef.AttacksSelf t => writer.Condition(t.While!) is { } qualification
+            ? $"new TriggerDef.AttacksSelf({writer.Self(t.PrintedReference)}) {{ While = {qualification} }}" : null,
         TriggerDef.EntersOrDiesSelf t => $"new TriggerDef.EntersOrDiesSelf({writer.Self(t.PrintedReference)})",
         TriggerDef.EntersOrAttacksSelf t => $"new TriggerDef.EntersOrAttacksSelf({writer.Self(t.PrintedReference)})",
         TriggerDef.ObjectEnters { IsLandfall: true, Under: false } => "TriggerDef.ObjectEnters.Landfall",

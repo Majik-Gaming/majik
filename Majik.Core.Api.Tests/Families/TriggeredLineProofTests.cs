@@ -35,20 +35,24 @@ public sealed class TriggeredLineProof : WholeLineProof<TriggeredLineFamily>
     internal static bool IsUpkeepExilePlay(LineReading node) =>
         node.Parameters.StartsWith(TriggeredLineFamily.UpkeepExilePlay + ";", StringComparison.Ordinal);
 
+    internal static bool IsQualifiedAttackStun(LineReading node) =>
+        node.Parameters.StartsWith(TriggeredLineFamily.QualifiedAttackStun + ";", StringComparison.Ordinal);
+
     protected override CardEntity Host(LineReading node)
     {
         if (IsUpkeepExilePlay(node))
             return new CardEntity { Name = "Source", TypeLine = "Enchantment", OracleText = Family.TryRender(node) };
         var host = TriggeredLineFamily.Host(node.Self);
         if (PartitionOf(node) is TriggeredLineFamily.SpellCastPower or TriggeredLineFamily.EntryToughnessLife
-            or TriggeredLineFamily.MandatoryPlayerCastCounter)
+            or TriggeredLineFamily.MandatoryPlayerCastCounter or TriggeredLineFamily.QualifiedAttackStun)
             host.OracleText = Family.TryRender(node);
         return host;
     }
 
     public override void Arrange(LineReading node, Scene scene)
     {
-        if (!IsUpkeepExilePlay(node) && PartitionOf(node) is not (TriggeredLineFamily.BecomesTargetDamage
+        if (IsQualifiedAttackStun(node)) scene.Facts[Expected] = Line(node);
+        else if (!IsUpkeepExilePlay(node) && PartitionOf(node) is not (TriggeredLineFamily.BecomesTargetDamage
             or TriggeredLineFamily.EntryToughnessLife))
             scene.Facts[Expected] = TriggeredWords.Of(Line(node));
     }
@@ -67,7 +71,7 @@ public sealed class TriggeredLineProof : WholeLineProof<TriggeredLineFamily>
             after[1].Life.Should().Be(before[1].Life);
             return;
         }
-        if (scene.Facts.TryGetValue(Expected, out var words))
+        if (!IsQualifiedAttackStun(node) && scene.Facts.TryGetValue(Expected, out var words))
             ((TriggeredWords)words!).Trigger.Should().Be(TriggeredWords.Of(Line(node)).Trigger);
     }
 
@@ -90,6 +94,8 @@ public sealed class TriggeredLineProof : WholeLineProof<TriggeredLineFamily>
             return VerdantSunsAvatarInAGameTests.Baseline(scene.Game, omitLine ? null : frame);
         if (IsUpkeepExilePlay(node))
             return CountOnLuckInAGameTests.PlayReading(scene.Game, omitLine ? null : frame);
+        if (IsQualifiedAttackStun(node))
+            return QualifiedAttackStunGame.PlayReading(scene.Game, (string)scene.Facts[Expected]!, omitLine ? null : frame);
         return Play(scene.Game, (TriggeredWords)scene.Facts[Expected]!, omitLine ? null : frame);
     }
 
@@ -124,6 +130,13 @@ public sealed class TriggeredLineProof : WholeLineProof<TriggeredLineFamily>
         var partition = node.Parameters[..at];
         var line = node.Parameters[at..];
         LineReading With(string changed) => node with { Parameters = partition + changed };
+        if (IsQualifiedAttackStun(node))
+        {
+            yield return With(line.Replace("another Dinosaur", "another Bird"));
+            yield return With(line.Replace("another Dinosaur", "a Dinosaur"));
+            yield return With(line.Replace("a stun counter", "two stun counters"));
+            yield return With(line.Replace("attacks while you don't control", "attacks^ if you don't control"));
+        }
         if (partition == TriggeredLineFamily.UpkeepExilePlay + ";")
         {
             yield return With(line.Replace("top card", "top two cards").Replace("that card", "those cards"));
@@ -345,6 +358,7 @@ public sealed class TriggeredLineProofTests(ITestOutputHelper output)
     [ProvesFamily(F, Scenario.Baseline, Partition = OptionalEntersYours)]
     [ProvesFamily(F, Scenario.Baseline, Partition = OptionalEntersAny)]
     [ProvesFamily(F, Scenario.Baseline, Partition = TriggeredLineFamily.UpkeepExilePlay)]
+    [ProvesFamily(F, Scenario.Baseline, Partition = TriggeredLineFamily.QualifiedAttackStun)]
     public async Task Baseline_EveryReadingDoesWhatItsWordsSay(string parameters, string? self) =>
         await ProofRunner.For(Proof()).Baseline(new LineReading(TriggeredLineFamily.FamilyName, parameters, self));
 
@@ -362,6 +376,11 @@ public sealed class TriggeredLineProofTests(ITestOutputHelper output)
             if (line.Reading.Parameters.StartsWith(BecomesTargetDamage + ";", StringComparison.Ordinal))
             {
                 await BecomesTargetDamageInAGameTests.Verify(game, table.You, table.Foe, table.Put(name));
+                continue;
+            }
+            if (TriggeredLineProof.IsQualifiedAttackStun(line.Reading))
+            {
+                await QualifiedAttackStunGame.VerifyAttack(game, table.You, table.Foe, table.Put(name), fires: true, counters: 1);
                 continue;
             }
             var words = TriggeredLineProof.IsUpkeepExilePlay(line.Reading)

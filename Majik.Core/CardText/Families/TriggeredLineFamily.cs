@@ -27,6 +27,7 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
     internal const string Enters = "enters";
     internal const string Dies = "dies";
     internal const string Attacks = "attacks";
+    internal const string QualifiedAttackStun = "qualified-attack-stun";
     internal const string EntersOrDies = "enters-or-dies";
     internal const string EntersOrAttacks = "enters-or-attacks";
     internal const string LandEnters = "land-enters";
@@ -57,7 +58,7 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
     [
         Enters, Dies, Attacks, EntersOrAttacks, LandEnters, ObjectEntersYours, ObjectEntersAny, ObjectEntersOrSelf, Step, CombatDamage,
         Expend, StepIf, SpellCastDraw, SpellCastPower, OptionalEntersYours, OptionalEntersAny, OpponentCastCounter, PlayerCastCounter,
-        UpkeepExilePlay, BecomesTargetDamage, EntryToughnessLife, MandatoryPlayerCastCounter,
+        UpkeepExilePlay, BecomesTargetDamage, EntryToughnessLife, MandatoryPlayerCastCounter, QualifiedAttackStun,
     ];
 
     // The partitions of ObjectEnters that no line of the pool reads yet (an effect after its comma that is a node): they have a
@@ -68,6 +69,7 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
     // A new combination read by either of these nodes needs its own games before it can be claimed.
     private static bool IsProved(TriggeredAbilityDef frame)
     {
+        if (frame.When is TriggerDef.AttacksSelf { While: not null }) return IsQualifiedAttackStun(frame);
         if (frame.Effect is EffectDef.ExileTopForPlay)
             return frame is
             {
@@ -138,6 +140,13 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
         Effect: EffectDef.PutCounters { Who: Affected.ThisObject { PrintedReference: "this creature" }, Count: 1 } put,
         Optional: false, If: null, Word: null, Targets.Count: 0,
     } && put.Counter == CounterType.PlusOnePlusOne;
+
+    private static bool IsQualifiedAttackStun(TriggeredAbilityDef frame) => frame is
+    {
+        When: TriggerDef.AttacksSelf { PrintedReference: "this creature" } attack,
+        Effect: EffectDef.PutCounters { Who: Affected.ThisObject { PrintedReference: "it" }, Count: 1 } stun,
+        If: null, Optional: false, Word: null, Targets.Count: 0,
+    } && stun.Counter == CounterType.Stun && AttacksSelfTriggerFamily.IsNegativeOtherSubtype(attack.While);
 
     private static bool IsOptionalEntryDraw(TriggeredAbilityDef frame)
     {
@@ -228,6 +237,8 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
         if ((frame.Effect is EffectDef.ExileTopForPlay || IsEntryToughnessLife(frame) || IsMandatoryPlayerCastCounter(frame))
             && LineText.UnconditionalParagraph(card, text) is not { Face: null })
             return null;
+        if (frame.When is TriggerDef.AttacksSelf { While: not null } &&
+            (!LineText.IsA(card, "Creature") || LineText.UnconditionalParagraph(card, text) is not { Face: null })) return null;
         // Older families keep their lines: this one is asked only about what none of them reads.
         foreach (var family in DefinitionGenerator.Readers)
             if (family.GetType() != typeof(TriggeredLineFamily) && family.Read(card, bare) is not null) return null;
@@ -326,6 +337,7 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
     {
         TriggerDef.EntersSelf => Enters,
         TriggerDef.DiesSelf => Dies,
+        TriggerDef.AttacksSelf { While: not null } => QualifiedAttackStun,
         TriggerDef.AttacksSelf => Attacks,
         TriggerDef.EntersOrDiesSelf => EntersOrDies,
         TriggerDef.EntersOrAttacksSelf => EntersOrAttacks,
