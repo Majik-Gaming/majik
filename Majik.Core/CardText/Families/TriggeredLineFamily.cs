@@ -1,7 +1,10 @@
 using Majik.Core.CardData;
+using Majik.Core.Cards.Types;
 using Majik.Core.Counters;
 using Majik.Core.Definitions;
+using Majik.Core.Effects;
 using Majik.Core.Layers;
+using Majik.Core.Targeting;
 
 namespace Majik.Core.CardText.Families;
 
@@ -45,6 +48,7 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
     // The recurring player-hit proof covers fixed +1/+1 counters on the bearer (CR 510.2, 603.2c, 122.1a).
     // A new combination read by either of these nodes needs its own games before it can be claimed.
     private static bool IsProved(TriggeredAbilityDef frame) =>
+        frame.Effect is EffectDef.CreateCreatureTokens tokens ? CreatureTokenEffectFamily.IsFixedSingle(tokens) && IsCreatureTokenEntry(frame) :
         // A trigger that searches for a land has no games yet (#6517 step 4), nor has one that creates predefined tokens (#6569):
         // the games compare the power, toughness, keywords and counters of the board, and see no token made.
         frame.Effect is not (EffectDef.SearchForLands or EffectDef.CreatePredefinedTokens) &&
@@ -56,6 +60,18 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
                 Targets.Count: 0,
             } && put.Counter == CounterType.PlusOnePlusOne && PutCountersEffectFamily.Number(put.Count, put.Counter.Name) is not null
             : Proved.Contains(PartitionOf(frame.When)));
+
+    // #6546. The token game proves a nontoken creature or creature subtype entering under the controller's control.
+    private static bool IsCreatureTokenEntry(TriggeredAbilityDef frame) => frame is
+    {
+        When: TriggerDef.ObjectEnters
+        {
+            Whose: TriggerPlayer.You, IsLandfall: false, OrSelf: false, OneOrMore: false, Under: false,
+            What: ObjectFilter.And(var noun, ObjectFilter.Not(ObjectFilter.IsAToken)),
+        },
+        Targets.Count: 0,
+    } && (noun is ObjectFilter.HasCardType { Type: CardType.Creature }
+        || noun is ObjectFilter.HasCardSubtype(var subtype) && CreatureTypes.IsCreatureType(subtype));
 
     private static bool IsSelfCounters(TriggeredAbilityDef frame) =>
         frame.Effect is EffectDef.PutCounters { Who: Affected.ThisObject };
