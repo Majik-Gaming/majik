@@ -198,6 +198,67 @@ public sealed class EshkiInAGameTests
     }
 
     [Theory]
+    [InlineData(false, true)]
+    [InlineData(true, true)]
+    [InlineData(true, false)]
+    public async Task ProtectionReadsTheDepartureTypesOfTheDamageSource(bool returns, bool originalWasArtifact)
+    {
+        using var game = new TestGame(new(Deck: ["Forest"]), carol: new());
+        var source = (Permanent)game.Place(game.Alice, Eshki);
+        var coating = (Permanent)game.Place(game.Alice, "Liquimetal Coating");
+        var protector = (Permanent)game.Place(game.Bob, "Forest");
+        game.Services.Replacements.Register(new PreventDamageToPlayerFromCardTypeShield(protector, CardType.Artifact));
+        var coat = Assert.Single(coating.EffectiveAbilities.OfType<ActivatedAbility>());
+        if (originalWasArtifact)
+        {
+            Assert.True(await game.ActivateAsync(game.Alice, coat, source));
+            await game.ResolveAsync();
+            Assert.True(CurrentTypes.HasType(source, CardType.Artifact));
+        }
+        var original = source.Ref;
+        await Cast(game, game.Alice, "Craw Wurm", "4GG");
+        game.Services.Triggers.PutPendingTriggersOnStack(game.Alice);
+        game.Leave(source, ZoneType.Exile);
+        if (returns) await game.EnterAsync(game.Alice, source);
+        if (!originalWasArtifact)
+            Assert.True(await game.ActivateAsync(game.Alice, coat, source));
+        var damage = game.Record<DamageDealtEvent>();
+
+        await game.ResolveAsync();
+
+        Assert.Equal(originalWasArtifact ? 20 : 18, game.Bob.LifeTotal);
+        Assert.Equal(18, game.Carol.LifeTotal);
+        Assert.All(damage, hit => Assert.Equal(original, hit.ExplicitSource?.Object));
+    }
+
+    [Theory]
+    [InlineData(false, 3)]
+    [InlineData(true, 1)]
+    public async Task CuriosityOnlyTriggersForTheEnchantedIncarnation(bool blink, int drawCount)
+    {
+        using var game = new TestGame(new(Deck: ["Forest", "Island", "Mountain"]), carol: new(), playersGame: true);
+        var source = (Permanent)game.Place(game.Alice, Eshki);
+        await Cast(game, game.Alice, "Craw Wurm", "4GG");
+        game.Services.Triggers.PutPendingTriggersOnStack(game.Alice);
+        if (blink)
+        {
+            game.Leave(source, ZoneType.Exile);
+            await game.EnterAsync(game.Alice, source);
+        }
+        var curiosity = (Permanent)game.Place(game.Alice, "Curiosity");
+        curiosity.AttachTo(source);
+        game.Script(game.Alice).QueueYesNo(true);
+        game.Script(game.Alice).QueueYesNo(true);
+        var draws = game.Record<CardDrawnEvent>();
+
+        await game.ResolveAsync();
+
+        Assert.Equal(drawCount, draws.Count);
+        Assert.Equal(blink ? 18 : 17, game.Bob.LifeTotal);
+        Assert.Equal(blink ? 18 : 17, game.Carol.LifeTotal);
+    }
+
+    [Theory]
     [InlineData(false)]
     [InlineData(true)]
     public async Task PriorityAndFinishedSnapshotsReplayThePrintedTrigger(bool returned)
