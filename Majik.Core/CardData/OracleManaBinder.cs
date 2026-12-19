@@ -289,12 +289,12 @@ public static class OracleManaBinder
         }
 
         // Dual / triple colour modal — one ManaCost per option.
-        foreach (Match m in TapForModalManaRegex.Matches(oracleText))
+        if (TapForModalManaRegex.Match(oracleText) is { Success: true } modal)
         {
             for (var i = 1; i <= 3; i++)
             {
-                if (!m.Groups[i].Success) continue;
-                var raw = m.Groups[i].Value.Replace("{", "").Replace("}", "");
+                if (!modal.Groups[i].Success) continue;
+                var raw = modal.Groups[i].Value.Replace("{", "").Replace("}", "");
                 result.Add(ManaCost.Parse(raw));
             }
             return result; // matched a modal — don't double-add via the non-modal regex
