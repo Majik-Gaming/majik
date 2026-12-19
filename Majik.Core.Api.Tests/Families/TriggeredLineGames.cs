@@ -30,6 +30,8 @@ internal sealed partial record TriggeredWords(string Trigger, string Subject, in
     public (int MinimumPower, int Draws)? UpkeepIf { get; init; }
     public (int MinimumLands, TriggeredCreatureToken Token)? UpkeepLandToken { get; init; }
 
+    public TriggeredCastPower? CastPower { get; init; }
+
     /// <summary>Whether the words count the source's own entry: "~ enters", and "~ or another [noun] enters".</summary>
     public bool EntersItself => Trigger.Contains("~ enters", StringComparison.Ordinal)
         || Trigger.StartsWith("Whenever ~ or ", StringComparison.Ordinal);
@@ -94,6 +96,8 @@ internal sealed partial record TriggeredWords(string Trigger, string Subject, in
             return new(trigger, "", 0, 0, [], null, 0, []) { UpkeepIf = upkeep };
         if (trigger == "At the beginning of your upkeep" && TriggeredUpkeepIf.ReadLandToken(effect) is { } landToken)
             return new(trigger, "", 0, 0, [], null, 0, []) { UpkeepLandToken = landToken };
+        if (trigger == "Whenever you cast a creature spell" && TriggeredCastPower.Read(effect) is { } castPower)
+            return new(trigger, "~", 0, 0, [], CounterType.PlusOnePlusOne, castPower.Counters, []) { CastPower = castPower };
         var optional = effect.StartsWith("you may put ", StringComparison.Ordinal);
         if (Puts().Match(optional ? effect["you may ".Length..] : effect) is { Success: true } put)
         {
@@ -330,6 +334,11 @@ internal static partial class TriggeredLineGames
         if (words.UpkeepLandToken is { } landToken)
         {
             await TriggeredUpkeepIf.VerifyLandToken(game, you, foe, source!, landToken.MinimumLands, landToken.Token, sourceLeaves);
+            return;
+        }
+        if (words.CastPower is { } castPower)
+        {
+            await castPower.Verify(game, you, source!, sourceLeaves, words.Doubler == you);
             return;
         }
         var board = Board.Of(game, you, foe);
