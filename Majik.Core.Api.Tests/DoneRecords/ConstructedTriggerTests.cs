@@ -170,10 +170,44 @@ public sealed class ConstructedTriggerTests
     });
 
     [Theory]
+    [InlineData("\"", "\"", false)]
+    [InlineData("\"", "\"", true)]
+    [InlineData("“", "”", false)]
+    [InlineData("“", "”", true)]
+    public void AQuotedWardDoesNotUseTheSourcesOwnInstallation(string open, string close, bool hasOwnWard) =>
+        Visit("Hulking Raptor", (row, card, record) =>
+        {
+            var text = $"Other creatures you control have {open}Flying\nWard {{2}}\nHaste{close}.";
+            if (hasOwnWard) text += "\nWard {2}";
+            var (printed, claim) = ClaimKeywordLine(row, record, text);
+            PrintedLines.Of(printed)[2].Context.Should().HaveFlag(PrintedParagraphContext.Quotation);
+            var consumed = new List<IAbility>();
+            var claimed = new List<int>();
+            var found = ConstructedTriggers.Check(printed, card, claim, consumed, claimLine: claimed.Add);
+
+            found.Problems.Should().BeEmpty();
+            claimed.Should().NotContain(2);
+            if (hasOwnWard)
+            {
+                claimed.Should().Contain(4);
+                found.Compared["ward trigger"].Should().Be(1);
+                consumed.OfType<TriggeredAbility>().Select(ability => ability.Program)
+                    .OfType<TriggerProgram.WardProgram>().Should().ContainSingle();
+            }
+            else
+            {
+                found.Compared.Should().NotContainKey("ward trigger");
+                consumed.OfType<TriggeredAbility>().Select(ability => ability.Program)
+                    .OfType<TriggerProgram.WardProgram>().Should().BeEmpty();
+            }
+        });
+
+    [Theory]
     [InlineData("convoke")]
     [InlineData("delve")]
     [InlineData("improvise")]
     [InlineData("fuse")]
+    [InlineData("changeling")]
     public void ADeferredCompanionCannotReceiveAWardClaim(string companion) => Visit("Hulking Raptor", (row, card, record) =>
     {
         foreach (var text in new[] { $"Ward {{2}}, {companion}", $"{companion}, Ward {{2}}" })

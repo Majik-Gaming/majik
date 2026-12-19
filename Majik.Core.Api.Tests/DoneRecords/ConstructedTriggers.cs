@@ -151,8 +151,7 @@ internal static class ConstructedTriggers
                 readings[i] = new(parameter, amount);
             }
             else if (!piece.Equals(name, StringComparison.OrdinalIgnoreCase)
-                || !(ConstructedKeywordMarkers.IsPlain(name) || Triggering.Contains(name)
-                    || name is Changeling.Keyword)
+                || !(ConstructedKeywordMarkers.IsPlain(name) || Triggering.Contains(name))
                 || LaterKeywords.ContainsKey(name) || BattlefieldActivations.Contains(name) || name is "Evoke" or "Equip")
             {
                 return $"unsupported keyword in a Ward list: {piece}";
@@ -200,6 +199,7 @@ internal static class ConstructedTriggers
             KeywordReading[]? wardList = null;
             if (WardListPieces(line.Text, keywords) is { } wardPieces)
             {
+                if ((line.Context & PrintedParagraphContext.Quotation) != 0) continue;
                 if (!LineText.IsUnconditional(line) || lines.Take(position).Any(prior =>
                         prior.Face == line.Face && LineSplitter.IsStationBoundary(prior.Text)))
                 {
