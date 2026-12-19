@@ -21,6 +21,9 @@ public sealed class PrintedActivationBindingGuardTests(ITestOutputHelper output)
     private const string Pump = "{R}: This creature gets +1/+0 until end of turn.";
     private const string MultilineGrant = "Other Dragons you control have “Flying\n" + Pump + "\nHaste.”";
     private const string InlineGrant = "Other Dragons you control have \"" + Pump + "\"";
+    private const string NestedGrant = "Other Dragons you control have “{T}: Create a 1/1 red Dragon creature token with “Flying\n"
+        + Pump + "” Activate only as a sorcery.”";
+    private const string QuotedThreshold = "Other Dragons you control have “Flying\n8+| Haste.”";
 
     [Theory]
     [InlineData(MultilineGrant, 0)]
@@ -28,6 +31,10 @@ public sealed class PrintedActivationBindingGuardTests(ITestOutputHelper output)
     [InlineData(Pump + "\n" + MultilineGrant, 1)]
     [InlineData(MultilineGrant + "\n" + Pump, 1)]
     [InlineData(InlineGrant + "\n" + Pump, 1)]
+    [InlineData(NestedGrant, 0)]
+    [InlineData(Pump + "\n" + NestedGrant, 1)]
+    [InlineData(NestedGrant + "\n" + Pump, 1)]
+    [InlineData(QuotedThreshold + "\n" + Pump, 1)]
     [InlineData(Pump + "\n" + Pump, 2)]
     public async Task OnlyTheOwnPumpActivationsAreInstalledAndPaidFor(string oracle, int expected)
     {

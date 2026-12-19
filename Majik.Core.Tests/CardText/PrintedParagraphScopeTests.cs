@@ -47,6 +47,83 @@ public sealed class PrintedParagraphScopeTests
         Assert.Single(OracleTriggeredAbilityBinder.Bind(equipment, Host(grant + "\n" + trigger), game.Alice));
     }
 
+    [Theory]
+    [InlineData("“", "”", "“", "”")]
+    [InlineData("\"", "\"", "“", "”")]
+    [InlineData("“", "”", "\"", "\"")]
+    [InlineData("\"", "\"", "\"", "\"")]
+    public void NestedQuotesDoNotHideAnIdenticalScopedOccurrence(
+        string outerOpen, string outerClose, string innerOpen, string innerClose)
+    {
+        var family = new AdditionalEntryCountersFamily();
+        var reading = Assert.IsType<LineReading>(family.Read(Host(EntryCounters), EntryCounters));
+        var citation = family.Cite(reading);
+        const string unrelated = "Draw a card.";
+
+        foreach (var restriction in new[] { "", " Activate only as a sorcery." })
+        {
+            var grant = NestedGrant(EntryCounters, outerOpen, outerClose, innerOpen, innerClose, restriction);
+            Assert.Null(family.Read(Host(grant), EntryCounters));
+            foreach (var oracle in new[] { EntryCounters + "\n" + grant, grant + "\n" + EntryCounters })
+            {
+                var card = Host(oracle + "\n" + unrelated);
+                Assert.Null(family.Read(card, EntryCounters));
+                Assert.Null(family.Uncite(citation, card));
+                Assert.Null(Grammar.Engine.ReadLine<LineReading>(EntryCounters, card, out _));
+
+                var lines = PrintedLines.Of(card);
+                var owned = Assert.Single(lines, line => line.Text == EntryCounters);
+                var quoted = Assert.Single(lines, line => line.Text.StartsWith(EntryCounters + innerClose, StringComparison.Ordinal));
+                Assert.Equal(reading, family.Read(card, owned));
+                Assert.Equal(reading, Grammar.Engine.ReadLine<LineReading>(owned, card, out _));
+                Assert.Null(family.Read(card, quoted));
+                Assert.Null(Grammar.Engine.ReadLine<LineReading>(quoted, card, out _));
+                Assert.NotNull(LineText.UnconditionalParagraph(card, unrelated));
+            }
+        }
+    }
+
+    [Theory]
+    [InlineData("“", "”", "“", "”")]
+    [InlineData("\"", "\"", "\"", "\"")]
+    public void TheTriggerBinderKeepsTheStandaloneCopyOfANestedQuotation(
+        string outerOpen, string outerClose, string innerOpen, string innerClose)
+    {
+        const string trigger = "Whenever you cast a creature spell, draw a card.";
+        var grant = NestedGrant(trigger, outerOpen, outerClose, innerOpen, innerClose, " Activate only as a sorcery.");
+        using var game = new TestGame();
+        var equipment = game.Place(game.Alice, "Bone Saw");
+        Assert.Empty(OracleTriggeredAbilityBinder.Bind(equipment, Host(grant), game.Alice));
+        Assert.Single(OracleTriggeredAbilityBinder.Bind(equipment, Host(trigger + "\n" + grant), game.Alice));
+        Assert.Single(OracleTriggeredAbilityBinder.Bind(equipment, Host(grant + "\n" + trigger), game.Alice));
+    }
+
+    private static string NestedGrant(string text, string outerOpen, string outerClose,
+        string innerOpen, string innerClose, string restriction) =>
+        $"Equipped creature has {outerOpen}{{T}}: Create a 1/1 red Dragon creature token with {innerOpen}Flying\n" +
+        text + innerClose + restriction + outerClose;
+
+    [Theory]
+    [InlineData("8+|", "Station\n", true)]
+    [InlineData("8+ |", "Station\n", true)]
+    [InlineData("8+|", "", false)]
+    [InlineData("8+ |", "", false)]
+    public void ACompactThresholdRetainsTheSameScopeAsASpacedThreshold(string threshold, string header, bool station)
+    {
+        var family = new AdditionalEntryCountersFamily();
+        var card = Host(EntryCounters + "\n" + header + threshold + " Flying\n" + EntryCounters);
+        var lines = PrintedLines.Of(card);
+        var expected = station ? PrintedParagraphContext.Station : PrintedParagraphContext.NumericThreshold;
+
+        Assert.Equal(expected, lines[^2].Context);
+        Assert.Equal(expected, lines[^1].Context);
+        Assert.Null(LineText.UnconditionalParagraph(card, "Flying"));
+        Assert.Null(family.Read(card, EntryCounters));
+        Assert.Null(Grammar.Engine.ReadLine<LineReading>(EntryCounters, card, out _));
+        Assert.NotNull(family.Read(card, lines[1]));
+        Assert.Null(family.Read(card, lines[^1]));
+    }
+
     [Fact]
     public void MixedScopesRequireTheExactOwnedOccurrence()
     {
