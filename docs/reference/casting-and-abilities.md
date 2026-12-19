@@ -100,6 +100,13 @@ the final proposal must satisfy the relation or the original set is kept.
 A copy announces its targets when it enters the stack. An existing stack
 object announces only objects that became targets of it.
 
+**Becomes the target (CR 115.7, 603.2c, 603.3a, #6305).** The typed trigger
+checks each distinct announced permanent against its live characteristics and
+controller. An opposing spell or ability can produce one firing for each
+matching permanent. Each firing remembers that opponent for the untargeted
+damage, with the ability's source dealing it through the damage funnel
+(CR 113.7a, 120, 608.2h). Ward still uses the entry that chose the targets.
+
 ## Activating an ability (CR 602.2, 606; #4605)
 
 `ActivationPermission` checks that the source still has the activated or loyalty ability, that the ability works from its current zone, and that the player may activate it (CR 113.6, 602.2, 606.3). The controller activates abilities of permanents and objects on the stack, with the owner as the fallback when there is no controller. In other zones the owner activates. The priority offer and dispatch use the same permission check. The activation establishes permission during the announcement, before costs are determined and paid (CR 601.2e, 601.5, 602.2b). If control changes or the source leaves while the player pays, the locked costs still need to be payable.

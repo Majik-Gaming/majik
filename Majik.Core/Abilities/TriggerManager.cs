@@ -97,6 +97,13 @@ public class TriggerManager
     /// <summary>Source suppressions in force (guard tests).</summary>
     internal int SourceSuppressionCount => _sourceSuppressions.Count;
 
+    private bool SourceIsSuppressed(ITriggeredAbility ability)
+    {
+        foreach (var (_, suppressed) in _sourceSuppressions)
+            if (suppressed(ability)) return true;
+        return false;
+    }
+
     public TriggerManager(Majik.Core.Stack.Stack stack, IEventBus? eventBus = null)
     {
         _stack = stack ?? throw new ArgumentNullException(nameof(stack));
@@ -843,8 +850,9 @@ public class TriggerManager
         var previousObject = trigger?.SourceObject;
         try
         {
-            if (_sourceSuppressions.Count != 0 && _sourceSuppressions.Any(s => s.Suppressed(ability))) return null;
-            if (!(trigger?.IsTriggered(occurrence, before) ?? ability.IsTriggered(occurrence))) return null;
+            if (SourceIsSuppressed(ability)) return null;
+            var occurrences = 1;
+            if (!(trigger?.IsTriggered(occurrence, before, out occurrences) ?? ability.IsTriggered(occurrence))) return null;
             if (before is null && CreatureEtbTriggerSuppressionCount > 0
                 && occurrence is CardMovedEvent { ToZone: ZoneType.Battlefield } moved
                 && CurrentTypes.HasType(moved.Card, CardType.Creature)) return null;
@@ -861,7 +869,7 @@ public class TriggerManager
                     $"\"{trigger.OnceEachTurnLine}\" is counted on its source's object, and {trigger.Source} is no card")).TurnLedger;
                 if (UsedUp(trigger, ledger)) return null;
             }
-            return new TriggerMatch(ability, occurrence, trigger?.Firing ?? default, source, ledger);
+            return new TriggerMatch(ability, occurrence, trigger?.Firing ?? default, source, ledger, occurrences);
         }
         finally
         {
@@ -880,6 +888,11 @@ public class TriggerManager
     }
 
     private void PublishMatch(TriggerMatch match, bool zoneMatch = false)
+    {
+        for (var i = 0; i < match.Occurrences; i++) PublishOccurrence(match, zoneMatch);
+    }
+
+    private void PublishOccurrence(TriggerMatch match, bool zoneMatch)
     {
         var ability = match.Ability;
         if (ability.Condition is IBatchedTriggerCondition batched)
@@ -1061,7 +1074,7 @@ public class TriggerManager
                 continue;
             }
 
-            if (_sourceSuppressions.Count > 0 && _sourceSuppressions.Any(s => s.Suppressed(ability)))
+            if (SourceIsSuppressed(ability))
             {
                 continue;
             }
