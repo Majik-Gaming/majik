@@ -88,6 +88,10 @@ public sealed class ConstructedTriggerTests
     [InlineData("Ward {/P}", "supported fixed mana cost", "{0}")]
     [InlineData("Ward {2147483648}", "supported fixed mana cost", "{0}")]
     [InlineData("Ward {2147483647}{W}", "supported fixed mana cost", "{0}")]
+    [InlineData("Ward 2147483648", "supported fixed mana cost", "{2}")]
+    [InlineData("Ward {2} 2147483648", "supported fixed mana cost", "{2}")]
+    [InlineData("Ward {2}, from red", "only partially read", "{2}")]
+    [InlineData("Ward {2}, from red, ward {3}", "only partially read", "{2}")]
     [InlineData("LEVEL 2-3\nWard {2}", "conditional Ward", "{2}")]
     [InlineData("STATION 5+\nWard {2}", "conditional Ward", "{2}")]
     [InlineData("5+ |\nWard {2}", "conditional Ward", "{2}")]
@@ -112,6 +116,32 @@ public sealed class ConstructedTriggerTests
             var found = Check(printed, card, claim, abilities: [marker], triggers: [ward]);
             found.Problems.Should().Contain(message => message.Contains(problem, StringComparison.Ordinal));
             found.Compared.Should().NotContainKey("ward trigger");
+        });
+
+    [Theory]
+    [InlineData("{2}", 2)]
+    [InlineData("{2}{G}{U}", null)]
+    [InlineData("{G}{W}", null)]
+    public void ACompoundWardLineUsesThePrintedCostInEitherColorOrder(string cost, int? arg) =>
+        Visit("Hulking Raptor", (row, card, record) =>
+        {
+            var printed = new CardEntity
+            {
+                Name = row.Name, ManaCost = row.ManaCost, TypeLine = row.TypeLine, OracleText = $"Flying, ward {cost}",
+            };
+            var oldLine = record.Lines[1];
+            var claim = record with
+            {
+                Lines = PrintedLines.Of(printed).Select(line => oldLine with { Line = line.Number, Text = line.RecordText }).ToArray(),
+            };
+            var flying = new KeywordAbility("Flying", card, card.Owner);
+            var marker = new KeywordAbility("Ward", card, card.Owner, arg) { Parameter = cost };
+            var ward = WardTriggerWiring.Build(new WardEffect((Permanent)card, ManaCost.Parse(cost)), card.Owner!);
+
+            var found = Check(printed, card, claim, abilities: [flying, marker], triggers: [ward]);
+            found.Problems.Should().BeEmpty();
+            found.Compared["keyword marker"].Should().Be(2);
+            found.Compared["ward trigger"].Should().Be(1);
         });
 
     [Theory]

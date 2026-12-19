@@ -72,7 +72,7 @@ internal static class ConstructedTriggers
     private static readonly Regex Number = new(@"\s(\d+)$", RegexOptions.CultureInvariant);
 
     private static readonly Regex AddsMana = new(@"\badds?\b", RegexOptions.CultureInvariant);
-    private static readonly Regex FixedWardMana = new(@"\A(?:\{(?<generic>[0-9]+)\})?(?<pips>(?:\{[WUBRGCS]\})*)\z",
+    private static readonly Regex FixedWardMana = new(@"\A(?:\{(?<generic>0|[1-9][0-9]*)\})?(?<pips>(?:\{[WUBRGCS]\})*)\z",
         RegexOptions.CultureInvariant);
 
     private static readonly Regex Word = new(@"^[A-Z][A-Za-z' ]+ — ", RegexOptions.CultureInvariant);
@@ -192,12 +192,32 @@ internal static class ConstructedTriggers
 
             void Keywords()
             {
-                var pieces = LineText.Bare(line.Text).TrimEnd('.').Split([", ", "; "], StringSplitOptions.RemoveEmptyEntries);
+                const string wardPrefix = "Ward ";
+                var pieces = LineText.Bare(line.Text).TrimEnd('.').Split([", ", "; "], StringSplitOptions.None);
+                if (pieces.Length != keywords.Count && (keywords.Any(piece => piece.Keyword == "Ward")
+                    || pieces.Any(piece => piece.StartsWith(wardPrefix, StringComparison.OrdinalIgnoreCase))))
+                {
+                    Report("a Ward keyword list was only partially read");
+                    return;
+                }
                 for (var i = 0; i < keywords.Count; i++)
                 {
                     var name = keywords[i].Keyword!;
-                    int? value = i < pieces.Length && Number.Match(pieces[i]) is { Success: true } m
-                        ? int.Parse(m.Groups[1].Value, CultureInfo.InvariantCulture) : null;
+                    if (name == "Ward")
+                    {
+                        ManaWard(pieces[i], wardPrefix);
+                        continue;
+                    }
+                    int? value = null;
+                    if (i < pieces.Length && Number.Match(pieces[i]) is { Success: true } m)
+                    {
+                        if (!int.TryParse(m.Groups[1].Value, NumberStyles.None, CultureInfo.InvariantCulture, out var parsed))
+                        {
+                            Report($"the keyword {name} has an invalid value");
+                            continue;
+                        }
+                        value = parsed;
+                    }
                     if (BattlefieldActivations.Contains(name)) found.UncheckedFaces.Add(side);
                     if (name == "Evoke")
                     {
@@ -217,7 +237,6 @@ internal static class ConstructedTriggers
                         if (!frames.Any(f => f.Effect is EffectDef.Backup backup && backup.Count == value))
                             Report($"no typed Backup trigger for value {value}");
                     }
-                    else if (name == "Ward") ManaWard(i < pieces.Length ? pieces[i] : "");
                     else if (ConstructedKeywordMarkers.IsPlain(name)) Marker(name, value);
                     else if (name == "Morph")
                     {
@@ -238,7 +257,7 @@ internal static class ConstructedTriggers
             }
 
             // CR 702.21a: the price belongs to the targeting trigger on the printed face.
-            void ManaWard(string keyword)
+            void ManaWard(string keyword, string prefix)
             {
                 if (line.Section.Kind != SectionKind.None || lines.Take(position).Any(prior =>
                         prior.Face == line.Face && LineSplitter.IsStationBoundary(prior.Text)))
@@ -246,8 +265,7 @@ internal static class ConstructedTriggers
                     Report("conditional Ward has no installation comparison");
                     return;
                 }
-                const string prefix = "Ward ";
-                if (!keyword.StartsWith(prefix, StringComparison.Ordinal))
+                if (!keyword.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
                 {
                     Report("Ward has no printed mana cost to compare");
                     return;
@@ -266,12 +284,6 @@ internal static class ConstructedTriggers
                     return;
                 }
                 var cost = ManaCost.Parse(printed);
-                if (cost.ToBraceString() != printed)
-                {
-                    Report($"Ward does not have a supported fixed mana cost: {printed}");
-                    return;
-                }
-
                 Marker("Ward", generic.Success && pips.Length == 0 ? amount : null, printed);
                 var expected = new TriggerProgram.WardProgram(WardTriggerWiring.WardTriggerKind.SpellOrAbility,
                     WardTriggerWiring.WardPayment.Mana, Mana: cost);
