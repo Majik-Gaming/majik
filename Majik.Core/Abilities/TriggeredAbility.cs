@@ -411,6 +411,11 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
 
     internal bool ReadsCastSpellPower { get; init; }
 
+    // A departed cast in a fork needs revalidation of its snapshot, even after
+    // its actual spell reference has been discarded.
+    internal bool NamesStackObject => Firing.TargetingEntry is not null || Firing.CastSpell is not null
+        || ReadsCastSpellPower && Firing.Object is not null;
+
     /// <summary>
     /// CR 603.10a / 113.7a — the object of the source card this firing is about:
     /// for an ability that looks back at its source leaving the battlefield the
@@ -475,7 +480,7 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
             if (TriggeringObject is { } named) held.Add(named.Object);
             foreach (var item in TriggeringObjects) held.Add(item.Object);
             if (Firing.Attack?.AttackedObject is { } attacked) held.Add(attacked);
-            if (Firing.CastSpell is IHoldsObjects spell) held.AddRange(spell.HeldObjects);
+            if (!ReadsCastSpellPower && Firing.CastSpell is IHoldsObjects spell) held.AddRange(spell.HeldObjects);
             if (Firing.TargetingEntry is StackEntry entry && StackEntry.SourceObjectOf(entry) is { } target) held.Add(target);
             held.AddRange(_held.Objects);
             held.AddRange(AlsoHeld);
@@ -952,7 +957,7 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
             && spellCard.Ref == named)
         {
             spellCard.TrackCastSpellPower(spell.Controller);
-            Firing = Firing with { Object = new TriggeringObject(spellCard, named), CastPowerCaster = spell.Controller };
+            Firing = Firing with { Object = new TriggeringObject(spellCard, named), CastSpell = spell };
         }
         return true;
     }
@@ -1017,7 +1022,7 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
                 TriggeringAttack = TriggeringAttack,
                 TargetingEntry = Firing.TargetingEntry,
                 TriggeringCastSpell = Firing.CastSpell,
-                CastPowerCaster = Firing.CastPowerCaster,
+                ReadsCastSpellPower = ReadsCastSpellPower,
                 SourceObject = SourceObject,
                 SourceHistory = _sourceHistory,
                 ResolutionHistory = Layers.DurationHistory.Of(Source),
@@ -1129,7 +1134,7 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
         _chosenModes = null;
         _chosenDamageDivision = null;
         // The stack object the firing held is not kept past it: a game copy would copy it.
-        Firing = Firing with { TargetingEntry = null, CastSpell = null, CastPowerCaster = null };
+        Firing = Firing with { TargetingEntry = null, CastSpell = null };
         // CR 603.3a — the firing is over: until the ability triggers again its
         // controller is its source's (a stolen permanent given back).
         ControllerWhenTriggered = null;

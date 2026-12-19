@@ -113,6 +113,52 @@ public sealed class CastSpellPowerInAGameTests
         }
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ASubstituteNoncopyCannotSupplyTheLiveCastDuringADeferredCounter(bool stacked)
+    {
+        using var game = Table();
+        var caster = game.Players[3];
+        AddReader(game, caster);
+        var card = await BorrowAsync(game, caster);
+        var original = Assert.IsType<Spell>(game.Services.Stack.Top);
+        var named = card.Ref;
+        if (stacked) game.Services.Triggers.PutPendingTriggersOnStack(caster);
+
+        using var empty = new TestGame();
+        var selected = empty.Services.Stack;
+        var other = new Spell(card, caster) { Program = original.Program };
+        OntoTheStack.Put(selected, other, events: null);
+        Assert.NotEqual(original.Id, other.Id);
+        Assert.Equal(original.SourceObject, other.SourceObject);
+        Assert.False(other.IsCopy);
+        if (stacked) OntoTheStack.Put(selected, game.Services.Stack.Top!, events: null);
+
+        using (game.Services.Zones.Simultaneously())
+        {
+            Fx.Counter(game.Services.Stack, original);
+            Assert.DoesNotContain(original, game.Services.Stack.GetAll());
+            Assert.Equal(ZoneType.Stack, card.Zone);
+            Assert.Null(game.Game.LastKnown(named));
+
+            var fork = Copy(game.Game, selected);
+
+            Assert.False(fork.State.IsComplete);
+            if (stacked)
+                Assert.Equal(StackCopyReason.UnmappedOperand, Assert.Single(fork.State.StackCopyIssues).Reasons);
+            else
+                Assert.Equal(StackCopyReason.UnmappedOperand, Assert.Single(fork.State.OccurrenceIssues).Reasons);
+            Assert.Equal(0, fork.Game.Services.Triggers.PendingCount);
+            Assert.Equal(other.Id, Assert.IsType<Spell>(Assert.Single(fork.Game.Services.Stack.GetAll())).Id);
+        }
+
+        Assert.Equal(5, game.Game.LastKnown(named)!.CastSpellPower);
+        var departed = Copy(game.Game, game.Services.Stack);
+        await Resolve(departed);
+        Assert.Equal(25, departed.Game.Players[3].LifeTotal);
+    }
+
     [Fact]
     public async Task ACopyOfTheSpellCannotStandInForItsOriginalInAFork()
     {
@@ -157,8 +203,8 @@ public sealed class CastSpellPowerInAGameTests
         var firings = game.Services.Triggers.WaitingOrDelayed.OfType<TriggeredAbility>()
             .Concat(game.Services.Stack.GetAll().OfType<TriggeredAbility>()).ToArray();
         Assert.Equal(2, firings.Length);
-        Assert.Contains(firings, f => f.TriggeringObject?.Object == firstRef && f.Firing.CastPowerCaster == first);
-        Assert.Contains(firings, f => f.TriggeringObject?.Object == secondRef && f.Firing.CastPowerCaster == second);
+        Assert.Contains(firings, f => f.TriggeringObject?.Object == firstRef && f.Firing.CastSpell?.Controller == first);
+        Assert.Contains(firings, f => f.TriggeringObject?.Object == secondRef && f.Firing.CastSpell?.Controller == second);
         if (counterSecondCast)
         {
             Fx.Counter(game.Services.Stack, Assert.IsType<Spell>(game.Services.Stack.Top));
@@ -255,7 +301,7 @@ public sealed class CastSpellPowerInAGameTests
         var card = await BorrowAsync(game, caster);
         var spell = Assert.IsType<Spell>(game.Services.Stack.Top);
         var firing = Assert.IsType<TriggeredAbility>(Assert.Single(game.Services.Triggers.WaitingOrDelayed));
-        Assert.Null(firing.Firing.CastPowerCaster);
+        Assert.Null(firing.Firing.CastSpell);
         Assert.Null(firing.TriggeringObject);
 
         Fx.Counter(game.Services.Stack, spell);

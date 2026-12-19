@@ -1,8 +1,4 @@
-using Majik.Core.Abilities;
-using Majik.Core.Cards;
-using Majik.Core.Players;
-using Spell = Majik.Core.Spells.Spell;
-using Majik.Core.Zones;
+using Majik.Core.Spells;
 
 namespace Majik.Core.Stack;
 
@@ -14,7 +10,6 @@ internal sealed class ForkEntryIndex(int capacity)
     private readonly Dictionary<IStackObject, (Guid First, bool Repeated)> _byObject = new(capacity, ReferenceEqualityComparer.Instance);
     private Dictionary<Spell, Spell?>? _departed;
     private HashSet<StackEntry>? _omittedWithSameId;
-    private Dictionary<ObjectRef, (Spell Original, Spell? Copy)>? _powerSpells;
 
     internal void Add(Guid id, IStackObject original, IStackObject? copy)
     {
@@ -53,26 +48,6 @@ internal sealed class ForkEntryIndex(int capacity)
         if (!present || info.Repeated) return null;
         var first = _byEntry[info.First];
         return ReferenceEquals(first.Original, operand) ? first.Copy : null;
-    }
-
-    /// <summary>CR 608.2h, 707.10. A live reader needs the cast spell's own entry in the copy.</summary>
-    internal bool HasCastPowerSpell(TriggeringObject named, Player caster, TriggeringObject mapped, Player? mappedCaster)
-    {
-        if (_powerSpells is null)
-        {
-            _powerSpells = new();
-            foreach (var (original, entry) in _byObject)
-                if (original is Spell { IsCopy: false, SourceObject: { } source } spell)
-                {
-                    var copy = entry.Repeated ? null : _byEntry[entry.First].Copy as Spell;
-                    if (!_powerSpells.TryAdd(source, (spell, copy))) _powerSpells[source] = (spell, null);
-                }
-        }
-        return _powerSpells.TryGetValue(named.Object, out var entries)
-            && ReferenceEquals(entries.Original.Card, named.Card) && ReferenceEquals(entries.Original.Controller, caster)
-            && entries.Copy is { IsCopy: false, SourceObject: { } copiedRef } copyOfSpell && copiedRef == mapped.Object
-            && ReferenceEquals(copyOfSpell.Card, mapped.Card) && ReferenceEquals(copyOfSpell.Controller, mappedCaster)
-            && mapped.HasStayedIn(ZoneType.Stack);
     }
 
     internal bool TryGetDeparted(Spell spell, out Spell? copy)

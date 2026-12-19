@@ -55,7 +55,7 @@ public sealed class CastSpellPowerReplayTests
         using (var replay = await Replay(whileCast))
         {
             var firing = Assert.IsType<TriggeredAbility>(replay.LiveStack.Top);
-            Assert.Same(replay.Alice, firing.Firing.CastPowerCaster);
+            Assert.Same(replay.Alice, firing.Firing.CastSpell?.Controller);
             Assert.Equal(ZoneType.Stack, firing.TriggeringObject!.Card.Zone);
             Assert.Equal(handAfterCast, replay.Alice.Zones.Hand.Count);
         }
