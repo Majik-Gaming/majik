@@ -158,9 +158,19 @@ public static partial class FamilyAudit
 
     // ── Guard 2: EveryReading_IsPlayed ────────────────────────────────────
 
+    internal static Task<IReadOnlyList<AuditFailure>> RegisteredReadings(string familyId) =>
+        CheckReadings([Registered(familyId)], FamilyRegistry.Cells);
+
     /// <summary>A distinct reading in the pool with no <c>Baseline</c> case, or one that does not pass;
-    /// a reading with no partition; a dependent family with no pair proof (set and not set).</summary>
-    public static async Task<IReadOnlyList<AuditFailure>> Readings(IReadOnlyList<AuditedFamily> families, IReadOnlyList<ProofCell> cells)
+    /// a reading with no partition; a dependent family with no pair proof (set and not set). For fixture families.</summary>
+    public static Task<IReadOnlyList<AuditFailure>> Readings(IReadOnlyList<AuditedFamily> families, IReadOnlyList<ProofCell> cells)
+    {
+        RequireFixtures(families);
+        return CheckReadings(families, cells);
+    }
+
+    private static async Task<IReadOnlyList<AuditFailure>> CheckReadings(
+        IReadOnlyList<AuditedFamily> families, IReadOnlyList<ProofCell> cells)
     {
         var failures = new List<AuditFailure>();
         foreach (var family in Played(families))
@@ -193,9 +203,11 @@ public static partial class FamilyAudit
 
     // ── Guard 3: EveryProof_FailsWhenItsReadingIsMutated ─────────────────
 
-    /// <summary>A mutated node that still passes the baseline; a field of the record that no mutation changes (4.10).</summary>
+    /// <summary>A mutated fixture node that still passes the baseline; a field no fixture mutation changes (4.10).
+    /// The shared mutation lanes audit registered families.</summary>
     public static async Task<IReadOnlyList<AuditFailure>> Mutations(IReadOnlyList<AuditedFamily> families)
     {
+        RequireFixtures(families);
         var failures = new List<AuditFailure>();
         foreach (var family in Played(families))
         {
@@ -258,8 +270,17 @@ public static partial class FamilyAudit
         return chunks;
     }
 
-    /// <summary>Exercise one real removal per partition. The value-mutation audit still plays every reading.</summary>
-    public static async Task<IReadOnlyList<AuditFailure>> LineRemovals(IReadOnlyList<AuditedFamily> families)
+    internal static Task<IReadOnlyList<AuditFailure>> RegisteredLineRemovals(string familyId) =>
+        CheckLineRemovals([Registered(familyId)]);
+
+    /// <summary>Exercise one real removal per partition of a fixture family.</summary>
+    public static Task<IReadOnlyList<AuditFailure>> LineRemovals(IReadOnlyList<AuditedFamily> families)
+    {
+        RequireFixtures(families);
+        return CheckLineRemovals(families);
+    }
+
+    private static async Task<IReadOnlyList<AuditFailure>> CheckLineRemovals(IReadOnlyList<AuditedFamily> families)
     {
         var failures = new List<AuditFailure>();
         foreach (var family in LineRemovable(families))
@@ -274,6 +295,16 @@ public static partial class FamilyAudit
             }
         }
         return failures;
+    }
+
+    private static AuditedFamily Registered(string id) => FamilyRegistry.Audited.Single(family => family.Id == id);
+
+    private static void RequireFixtures(IReadOnlyList<AuditedFamily> families)
+    {
+        foreach (var family in families)
+            if (FamilyRegistry.Audited.Contains(family))
+                throw new InvalidOperationException(
+                    $"The shared guards already audit {family.Id}. Use a changed family or proof to test the audit itself.");
     }
 
     internal static async Task<bool> AssertionFails(Func<Task> play)

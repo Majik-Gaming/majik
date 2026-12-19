@@ -148,25 +148,6 @@ public sealed class TargetedDamageProofTests(ITestOutputHelper output)
     public Task Baseline_EveryCombatReadingDamagesItsCombatCreature(string parameters, string? self, string? rest) =>
         ProofRunner.For(Proof()).Baseline(new LineReading(TargetedDamageFamily.FamilyName, parameters, self, rest));
 
-    // The line removed from the fixture leaves an instant with no spell, which the engine refuses to cast and reports.
-    [Fact]
-    [ExpectsContainedFault]
-    [ExpectsRefusedAnswer(typeof(Majik.Core.Decisions.ChooseTargets))]
-    public void EveryReadingAndItsMutants_AreAudited()
-    {
-        var family = FamilyRegistry.Audited.Single(f => f.Id == F);
-        var cells = FamilyRegistry.Cells.Where(c => c.Family == F).ToList();
-        var mutants = family.Proof!.Cases.Sum(r => family.Proof!.Mutations(r).Count);
-        Benchmark.Within(TimeSpan.FromSeconds(120), () => Task.Run(async () =>
-        {
-            FamilyAudit.Cells([family], cells, FamilyRegistry.IsRealGame).Should().BeEmpty();
-            (await FamilyAudit.Readings([family], cells)).Should().BeEmpty();
-            (await FamilyAudit.Mutations([family])).Should().BeEmpty();
-            (await FamilyAudit.LineRemovals([family])).Should().BeEmpty();
-        }).GetAwaiter().GetResult(), elapsed => output.WriteLine(
-            $"{family.Proof!.Cases.Count} readings and {mutants} mutants in {elapsed.TotalMilliseconds:F0} ms"));
-    }
-
     // ── The per-card game, seated as a scenario says ────────────────────
 
     [Fact]

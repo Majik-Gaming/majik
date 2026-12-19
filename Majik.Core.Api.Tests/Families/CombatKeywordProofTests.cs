@@ -35,7 +35,7 @@ public sealed class CombatKeywordProofTests(ITestOutputHelper output)
         Measure("Baseline", () => ProofRunner.For(new CombatKeywordProof()).Baseline(new LineReading("combat-keyword", parameters)));
 
     [Fact]
-    public async Task EveryReadingHasAPartitionAndItsMutantsFail()
+    public void EveryPrintedReadingHasAPartition()
     {
         var family = FamilyRegistry.Audited.Single(f => f.Id == FamilyId);
         var runner = family.Proof!;
@@ -43,10 +43,6 @@ public sealed class CombatKeywordProofTests(ITestOutputHelper output)
         readings.Should().BeEquivalentTo(runner.PrintedReadings);
         readings.Select(runner.PartitionOf).Distinct().Should().BeEquivalentTo(family.Info.PartitionsOrDefault);
         family.Info.PartitionsOrDefault.Should().BeEquivalentTo(CombatKeywordFamily.Keywords);
-
-        var mutants = readings.Sum(r => runner.Mutations(r).Count);
-        await Measure($"{readings.Count} readings, {mutants} mutants", async () =>
-            (await FamilyAudit.Mutations([family])).Should().BeEmpty());
     }
 
     private async Task Measure(string label, Func<Task> run)

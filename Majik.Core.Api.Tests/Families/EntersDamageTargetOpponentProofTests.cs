@@ -70,7 +70,7 @@ public sealed partial class EntersDamageTargetOpponentProofTests
     }
 
     [Fact]
-    public async Task EveryPrintedReadingAndItsMutationsAreAudited()
+    public void EveryPrintedReading_RendersAndRoundTrips()
     {
         var reader = new EntersDamageTargetOpponentFamily();
         var lines = FamilyCards.PoolLines().SelectMany(row => row.Lines.Select(line => (row.Card, line.RecordText)))
@@ -83,12 +83,6 @@ public sealed partial class EntersDamageTargetOpponentProofTests
             reader.TryRender(reading).Should().Be(text);
             reader.Uncite(reader.Cite(reading), card).Should().Be(reading);
         }
-
-        var family = FamilyRegistry.Audited.Single(f => f.Id == FamilyId);
-        var cells = FamilyRegistry.Cells.Where(c => c.Family == FamilyId).ToArray();
-        FamilyAudit.Cells([family], cells, FamilyRegistry.IsRealGame).Should().BeEmpty();
-        (await FamilyAudit.Readings([family], cells)).Should().BeEmpty();
-        (await FamilyAudit.Mutations([family])).Should().BeEmpty();
     }
 
     [Theory]

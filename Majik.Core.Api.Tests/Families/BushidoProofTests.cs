@@ -48,24 +48,13 @@ public sealed class BushidoProofTests(ITestOutputHelper output)
         ProofRunner.For(new BushidoProof()).Baseline(new LineReading("bushido", parameters));
 
     [Fact]
-    public async Task EveryReadingAndItsMutants_AreAudited()
+    public void ThePoolReadingsAndScenarioCells_HaveTheExpectedCounts()
     {
         var family = FamilyRegistry.Audited.Single(f => f.Id == FamilyId);
         var cells = FamilyRegistry.Cells.Where(c => c.Family == FamilyId).ToArray();
         var proof = family.Proof!;
         cells.Should().HaveCount(12);
         proof.PoolReadings.Should().HaveCount(3);
-        var mutants = proof.Cases.Sum(r => proof.Mutations(r).Count);
-        var allocated = GC.GetTotalAllocatedBytes(precise: true);
-        await Benchmark.OnceAsync(TimeSpan.FromSeconds(30), async () =>
-        {
-            FamilyAudit.Cells([family], cells, FamilyRegistry.IsRealGame).Should().BeEmpty();
-            (await FamilyAudit.Readings([family], cells)).Should().BeEmpty();
-            (await FamilyAudit.Mutations([family])).Should().BeEmpty();
-            (await FamilyAudit.LineRemovals([family])).Should().BeEmpty();
-        }, elapsed => output.WriteLine($"{proof.PoolReadings.Count} pool readings, {proof.Cases.Count} total cases, {mutants} mutants, "
-            + $"{proof.Cases.Select(proof.PartitionOf).Distinct().Count()} line removals, "
-            + $"{elapsed.TotalMilliseconds:F0} ms, {GC.GetTotalAllocatedBytes(precise: true) - allocated} allocated bytes"));
     }
 
     [Fact]

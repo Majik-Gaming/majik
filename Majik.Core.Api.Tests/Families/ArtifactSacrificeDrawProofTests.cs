@@ -179,21 +179,6 @@ public sealed class ArtifactSacrificeDrawProofTests(ITestOutputHelper output)
     public Task Baseline_EveryReadingActivatesPaysItsThreeCostsAndDrawsItsPrintedCards(string parameters) =>
         ProofRunner.For(Proof()).Baseline(new LineReading("artifact-sacrifice-draw", parameters, ArtifactSacrificeDrawFamily.ThisArtifact));
 
-    [Fact]
-    public void EveryReadingAndItsMutants_AreAudited()
-    {
-        var family = FamilyRegistry.Audited.Single(f => f.Id == F);
-        var cells = FamilyRegistry.Cells.Where(c => c.Family == F).ToList();
-        var mutants = family.Proof!.Cases.Sum(r => family.Proof!.Mutations(r).Count);
-        Benchmark.Within(TimeSpan.FromSeconds(60), () => Task.Run(async () =>
-        {
-            FamilyAudit.Cells([family], cells, FamilyRegistry.IsRealGame).Should().BeEmpty();
-            (await FamilyAudit.Readings([family], cells)).Should().BeEmpty();
-            (await FamilyAudit.Mutations([family])).Should().BeEmpty();
-        }).GetAwaiter().GetResult(), elapsed => output.WriteLine(
-            $"{family.Proof!.Cases.Count} readings and {mutants} mutants in {elapsed.TotalMilliseconds:F0} ms"));
-    }
-
     // ── The per-card game, seated as a scenario says ────────────────────
 
     /// <summary>The card is yours (owned, taken from its owner, or a token copy of theirs). You pay exactly its mana and activate

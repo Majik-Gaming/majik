@@ -249,19 +249,6 @@ public sealed class DiesDrawProofTests(ITestOutputHelper output)
         failed.Should().BeTrue($"{mutant} does not draw {printed} as the creature dies");
     }
 
-    [Fact]
-    public void EveryReadingAndItsMutants_AreAudited()
-    {
-        var family = FamilyRegistry.Audited.Single(f => f.Id == F);
-        var cells = FamilyRegistry.Cells.Where(c => c.Family == F).ToList();
-        Benchmark.Within(TimeSpan.FromSeconds(30), () => Task.Run(async () =>
-        {
-            FamilyAudit.Cells([family], cells, FamilyRegistry.IsRealGame).Should().BeEmpty();
-            (await FamilyAudit.Readings([family], cells)).Should().BeEmpty();
-            (await FamilyAudit.Mutations([family])).Should().BeEmpty();
-        }).GetAwaiter().GetResult(), elapsed => output.WriteLine($"readings and mutants in {elapsed.TotalMilliseconds:F0} ms"));
-    }
-
     // ── The per-card game, seated as a scenario says ────────────────────
 
     /// <summary>The card is yours (owned, taken from its owner, or a token copy of theirs), dies, and its one trigger draws you
