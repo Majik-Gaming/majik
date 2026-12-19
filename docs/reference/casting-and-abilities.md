@@ -201,6 +201,8 @@ Dispatchers that collect targets must not swallow `CastCancelledException` as an
 
 ## Abilities + effects
 
+A filtered enters trigger can create one creature token with printed power, toughness, colour and subtype, optionally with flying (#6546, CR 111.2, 111.3, 603.6a). `CreatureTokenEffectFamily` reads those characteristics into `EffectDef.CreateCreatureTokens`. The effect names the token after its subtypes followed by “Token” (CR 111.4). The proved frame watches for a nontoken creature of the printed kind under its controller. The firing keeps that controller after its source leaves. `TokenFactory.CreateOnBattlefieldAsync` processes the creation replacement and the token's entry (CR 113.7a, 603.3a, 614.16, 701.7a).
+
 A fixed draw for the resolving controller uses `Fx.ControllerDraws` in a spell
 template or legacy definition, or `EffectDef.Draw` in a typed spell definition.
 Both await `Fx.DrawCardsAsync` with the live resolution. The draw count can

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Knightfisher	hash	6c849f2f281c9861	
+Knightfisher	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U}{U} Creature — Bird Knight 4/5
+Knightfisher	1	family:combat-keyword(flying)	Flying
+Knightfisher	2	family:triggered(object-enters-yours;Whenever another nontoken Bird you control enters^ create a 1/1 blue Fish creature token.)	Whenever another nontoken Bird you control enters, create a 1/1 blue Fish creature token.
