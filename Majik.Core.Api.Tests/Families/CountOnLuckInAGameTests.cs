@@ -202,6 +202,21 @@ public sealed class CountOnLuckInAGameTests
         ((IAbilitySourceWriter)family).TryWriteAbility(frame, Name).Should().BeNull();
     }
 
+    [Theory]
+    [InlineData("Artifact — Spacecraft", "Station\n2+ | Flying\n", "")]
+    [InlineData("Artifact", "Choose one —\n• ", "\n• Draw a card.")]
+    public void AConditionalUpkeepParagraphCannotBindAnUnconditionalTrigger(string type, string prefix, string suffix)
+    {
+        var line = Upkeep + ExileOne + ".";
+        var host = new CardEntity { Name = "Fixture Source", TypeLine = type, OracleText = prefix + line + suffix };
+        new TriggeredLineFamily().Read(host, line).Should().BeNull();
+
+        using var game = new TestGame();
+        var source = game.Place(game.Alice, (Permanent)DefinitionBuild.Build(
+            CardDefinition.Artifact(host.Name, "{2}").Build(), game.Alice));
+        OracleTriggeredAbilityBinder.Bind(source, host, game.Alice).Should().BeEmpty();
+    }
+
     private static Task BeginUpkeep(TestGame game, Player active, int turn = 1)
     {
         game.SetTurn(active, StepStateType.Untap, turn);

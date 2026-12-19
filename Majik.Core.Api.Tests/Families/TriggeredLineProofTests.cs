@@ -35,7 +35,9 @@ public sealed class TriggeredLineProof : WholeLineProof<TriggeredLineFamily>
     internal static bool IsUpkeepExilePlay(LineReading node) =>
         node.Parameters.StartsWith(TriggeredLineFamily.UpkeepExilePlay + ";", StringComparison.Ordinal);
 
-    protected override CardEntity Host(LineReading node) => TriggeredLineFamily.Host(node.Self);
+    protected override CardEntity Host(LineReading node) => IsUpkeepExilePlay(node)
+        ? new CardEntity { Name = "Source", TypeLine = "Enchantment", OracleText = Family.TryRender(node) }
+        : TriggeredLineFamily.Host(node.Self);
 
     public override void Arrange(LineReading node, Scene scene)
     {
