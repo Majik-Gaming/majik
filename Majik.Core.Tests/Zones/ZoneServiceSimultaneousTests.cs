@@ -107,6 +107,72 @@ public sealed class ZoneServiceSimultaneousTests
         applied.Should().Be(1, "the second move of a card already moving is not made, so nothing replaces it");
     }
 
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    public void AFaceDownEntryAndADirectMoveShareOnePhysicalCard(bool manifestFirst, bool priest)
+    {
+        var zones = _game.Services.Zones;
+        var top = _game.Place(_game.Alice, "Forest", ZoneType.Library);
+        if (priest) _game.Place(_game.Bob, "Containment Priest");
+        var moved = _game.Record<CardMovedEvent>();
+
+        using (zones.Simultaneously())
+        {
+            if (manifestFirst) ManifestEffect.Resolve(_game.Alice, zones);
+            zones.MoveCardTo(top, ZoneType.Graveyard);
+            if (!manifestFirst) ManifestEffect.Resolve(_game.Alice, zones);
+        }
+
+        var occurrence = Assert.Single(moved);
+        occurrence.FromZone.Should().Be(ZoneType.Library);
+        if (manifestFirst && !priest)
+        {
+            var wrapper = _game.Alice.Zones.Battlefield.GetCards().OfType<ManifestedCreature>().Should().ContainSingle().Which;
+            wrapper.UnderlyingCard.Should().BeSameAs(top);
+            occurrence.Card.Should().BeSameAs(wrapper);
+            occurrence.ToZone.Should().Be(ZoneType.Battlefield);
+            _game.Alice.Zones.Exile.GetCards().Should().BeEmpty();
+            _game.Alice.Zones.Graveyard.GetCards().Should().BeEmpty();
+        }
+        else
+        {
+            var destination = manifestFirst ? ZoneType.Exile : ZoneType.Graveyard;
+            occurrence.Card.Should().BeSameAs(top);
+            occurrence.ToZone.Should().Be(destination);
+            _game.Alice.Zones.GetZone(destination).GetCards().Should().ContainSingle().Which.Should().BeSameAs(top);
+            _game.Alice.Zones.GetZone(manifestFirst ? ZoneType.Graveyard : ZoneType.Exile).GetCards().Should().BeEmpty();
+            _game.Alice.Zones.Battlefield.GetCards().Should().BeEmpty();
+        }
+    }
+
+    [Fact]
+    public async Task AnAwaitedEventDoesNotPrepareASecondMoveOfTheCardAsAFaceDownEntry()
+    {
+        var zones = _game.Services.Zones;
+        var top = _game.Place(_game.Alice, "Forest", ZoneType.Library);
+        var other = Bears(1)[0];
+        _game.Place(_game.Bob, "Containment Priest");
+        _game.Services.Replacements.Register<ZoneMoveIntent>(new LambdaReplacement<ZoneMoveIntent>(
+            (move, _) => move.Card == other && move.ToZone == ZoneType.Exile,
+            (move, _) =>
+            {
+                ManifestEffect.Resolve(_game.Alice, zones);
+                return move;
+            }));
+        var moved = _game.Record<CardMovedEvent>();
+
+        await zones.MoveCardsToAsync([new(top, ZoneType.Graveyard), new(other, ZoneType.Exile)],
+            Majik.Core.Abilities.ResolutionContext.Legacy);
+
+        Assert.Single(moved, move => move.Card == top).ToZone.Should().Be(ZoneType.Graveyard);
+        _game.Alice.Zones.Graveyard.GetCards().Should().ContainSingle().Which.Should().BeSameAs(top);
+        _game.Alice.Zones.Exile.GetCards().Should().ContainSingle().Which.Should().BeSameAs(other);
+        _game.Alice.Zones.Battlefield.GetCards().Should().BeEmpty();
+    }
+
     [Fact]
     public void AMoveMadeAlone_IsABatchOfOne_WithNoBatchEvent()
     {

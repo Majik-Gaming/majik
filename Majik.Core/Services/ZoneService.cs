@@ -428,18 +428,10 @@ public partial class ZoneService
     /// entry is the move the game sees (#3929: a caller's bare set of a
     /// funnelled zone is not a zone change, so this must be a commit).
     /// </summary>
-    internal static void StashUnderFaceDown(Card card)
+    private static void StashUnderFaceDown(Card card)
     {
-        card.BeginCommit();
-        try
-        {
-            card.HeldBy?.RemoveCard(card);
-            card.Zone = ZoneType.Exile;
-        }
-        finally
-        {
-            card.EndCommit();
-        }
+        card.HeldBy?.RemoveCard(card);
+        card.Zone = ZoneType.Exile;
     }
 
     /// <summary>
@@ -754,6 +746,7 @@ public partial class ZoneService
             if (obj is Permanent refused) CopyGifts.AbandonEntry(refused);
             return null;
         }
+        if (AlreadyMovingTogether(obj)) return null;
         controller.Game?.ReplayInstances.Created(obj);
         obj.StartAsNewObjectIn(from);
         // CR 122.6 — "create a token with N +1/+1 counters on it": the counters it enters with.
@@ -927,12 +920,26 @@ public partial class ZoneService
 
     private Announcement[] CommitOne(PreparedMove prepared, Action? beforeCommit = null)
     {
+        prepared = ResolveFaceDownRedirect(prepared);
         Announcement[] occurrences = [Occurrence(prepared.Move)];
         MatchDepartures(occurrences);
         beforeCommit?.Invoke();
         occurrences[0] = Commit(prepared, occurrences[0]);
         return occurrences;
     }
+
+    // CR 614.6 and 701.40a. Once the proposed face-down entry is redirected,
+    // the actual move is the underlying card leaving its original zone.
+    private static PreparedMove ResolveFaceDownRedirect(PreparedMove prepared)
+    {
+        var move = prepared.Move;
+        if (move.Intent.ToZone == ZoneType.Battlefield || ManifestingCard(move) is not { } card) return prepared;
+        return prepared with { Move = move with { Card = card, Intent = move.Intent with { Card = card } } };
+    }
+
+    private static Card? ManifestingCard(PendingMove move) =>
+        move.From is not (ZoneType.Battlefield or ZoneType.Stack)
+            && move.Card is ManifestedCreature { UnderlyingCard: Card card } && card.Zone == move.From ? card : null;
 
     private static void RestoreSameZone(ICard card, ZoneType fromZone)
     {
@@ -948,6 +955,8 @@ public partial class ZoneService
         var commit = new CommitScope(move.Card);
         try
         {
+            if (move.Intent.ToZone == ZoneType.Battlefield && ManifestingCard(move) is { } underlying)
+                StashUnderFaceDown(underlying);
             var made = CommitMoveCore(move.Card, move.From, move.Intent, move.FaceDownLookers,
                 move.Direct, commit, occurrence, prepared.Host?.Current, deferEntryNotification);
             if (!deferEntryNotification && move.Intent.ToZone == ZoneType.Battlefield && move.Card is Permanent entrant)
