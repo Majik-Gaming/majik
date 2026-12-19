@@ -462,10 +462,15 @@ internal static class LegacyBoard
             var seededCreature = seed as CreatureCharacteristics;
             var printedNumbers = permanent.PrintedPowerToughness;
             var keywords = PrintedKeywords(permanent, seed, entry);
+            var manaValueBasis = !permanent.IsFaceDown && (entry?.EnteringFaceOrdinal ?? permanent.UpFaceOrdinal) == 1
+                && permanent.PrintedDefinition is { Layout: Definitions.Layout.Transform, Faces.Count: 2 } print
+                    ? permanent.IsToken ? "" : print.Faces[0].Printed.ManaCost
+                    : null;
             var captured = new Captured(card, zone, owner, new ObjectCharacteristics
             {
                 Names = enteringFace?.Names ?? seed.Names,
                 ManaCost = enteringFace?.ManaCost ?? seed.ManaCost,
+                ManaValueBasis = manaValueBasis,
                 Colors = enteringFace?.Colors ?? seed.Colors.ToImmutableHashSet(),
                 Types = enteringFace?.Types ?? seed.Types.ToImmutableHashSet(),
                 Subtypes = enteringFace?.Subtypes ?? seed.Subtypes.ToImmutableHashSet(),

@@ -5,6 +5,7 @@ using Majik.Core.Cards.Types;
 using Majik.Core.Definitions;
 using Majik.Core.Effects;
 using Majik.Core.Layers;
+using Majik.Core.Layers.Legacy;
 using Majik.Core.Players;
 using Majik.Core.Simulation;
 using Majik.Core.Targeting;
@@ -146,6 +147,77 @@ public class DefinitionStaticAbilityTests
         banner.Controller.Should().Be(Bob);
         Stats(mine, 2, 2, "\"you\" is the banner's controller now (CR 109.5, 613.1b)");
         Stats(theirs, 3, 3, "\"you\" is the banner's controller now");
+    }
+
+    private Permanent PlaceManaValueBanner() => OnBattlefield(CardDefinition.Artifact("Fixture Banner", "{2}")
+        .WithAbility(Gets(Selector.Permanents(ObjectFilter.Is(CardType.Creature) & ObjectFilter.YouControl
+            & ObjectFilter.DuringYourTurn & ObjectFilter.PermanentManaValueAtLeast(4)), 1, 1))
+        .Build());
+
+    [Fact]
+    public void ManaValueStaticReadsTheCurrentTurnControllerAndCopyCost()
+    {
+        using var scope = _game.Game.EnterScope();
+        var banner = PlaceManaValueBanner();
+        var cheap = OnBattlefield(CardDefinition.Creature("Fixture Cheap", "{X}{X}{3}", 2, 2).Build());
+        var dear = OnBattlefield(CardDefinition.Creature("Fixture Dear", "{X}{4}", 2, 2).Build(), Bob);
+        _game.SetTurn(Alice);
+        Stats(cheap, 2, 2, "X counts as zero on the battlefield (CR 202.3e)");
+        Stats(dear, 2, 2, "an opponent controls it");
+
+        CopyEffects.RegisterCopy(_game.Services.Effects, cheap, dear, expiresAtEndOfTurn: true);
+        Stats(cheap, 3, 3, "the copy uses the copied cost (CR 707.2)");
+        _game.Services.Effects.ExpireEndOfTurn();
+        Stats(cheap, 2, 2, "the copy effect ended");
+
+        _game.Services.Effects.Register(ControlEffects.Gain(banner, Bob));
+        Stats(dear, 2, 2, "it is still Alice's turn (CR 109.5)");
+        _game.SetTurn(Bob, turn: 2);
+        Stats(dear, 3, 3, "it is now the banner's controller's turn");
+        _game.SetTurn(Alice, turn: 3);
+        Stats(dear, 2, 2, "the grant ends when the active player changes");
+    }
+
+    [Fact]
+    public void ManaValueStaticDistinguishesATransformedCardFromACopyOfItsBackFace()
+    {
+        using var scope = _game.Game.EnterScope();
+        var filter = ObjectFilter.DuringYourTurn & ObjectFilter.YouControl & ObjectFilter.PermanentManaValueAtLeast(4);
+        OnBattlefield(CardDefinition.Artifact("Fixture Banner", "{2}")
+            .WithAbility(new AbilityDef.Static(ContinuousEffectDef.Of(Selector.Permanents(filter), Keywords("Haste"))))
+            .Build());
+        _game.SetTurn(Alice);
+        var front = CardDefinition.Creature("Fixture Front", "{3}{G}", 2, 2).Build().Faces[0];
+        var back = CardDefinition.Creature("Fixture Back", "", 2, 2).Build().Faces[0];
+        var print = new CardDefinition("Fixture Front // Fixture Back", Layout.Transform, Seq.Of(front, back));
+        var original = OnBattlefield(print);
+        var copier = OnBattlefield(print);
+        original.MdfcState!.Transform();
+        copier.MdfcState!.Transform();
+        original.HasEffectiveKeyword("Haste").Should().BeTrue("its own back face uses the front's mana value (CR 202.3b)");
+        copier.HasEffectiveKeyword("Haste").Should().BeTrue("both face-up cards qualify before the copy effect");
+
+        CopyEffects.RegisterCopy(_game.Services.Effects, copier, original);
+        copier.HasEffectiveKeyword("Haste").Should().BeFalse("a card copying a back face has mana value zero (CR 202.3b)");
+        var layered = LegacyBoard.Capture(_game.Game).Compute();
+        layered[original.Ref].HasKeyword("Haste").Should().BeTrue();
+        layered[copier.Ref].HasKeyword("Haste").Should().BeFalse();
+
+        original.MarkFaceDown();
+        original.HasEffectiveKeyword("Haste").Should().BeFalse("a face-down permanent has no mana cost (CR 708.2a)");
+    }
+
+    [Fact]
+    public void ACompoundPermanentManaValueFilterCanBeWrittenInADefinition()
+    {
+        var filter = ObjectFilter.DuringYourTurn & ObjectFilter.YouControl & ObjectFilter.PermanentManaValueAtLeast(4)
+            & ((ObjectFilter.Is(CardType.Artifact) & !ObjectFilter.Is(CardSubtype.Equipment))
+                | (ObjectFilter.Is(CardType.Enchantment) & !ObjectFilter.Is(CardSubtype.Aura)));
+
+        new Majik.Core.CardText.DefinitionSourceWriter("Fixture Banner").Filter(filter).Should().Be(
+            "(((ObjectFilter.DuringYourTurn & ObjectFilter.YouControl) & ObjectFilter.PermanentManaValueAtLeast(4)) & "
+            + "((ObjectFilter.Is(CardType.Artifact) & !ObjectFilter.Is(CardSubtype.Equipment)) | "
+            + "(ObjectFilter.Is(CardType.Enchantment) & !ObjectFilter.Is(CardSubtype.Aura))))");
     }
 
     [Fact]

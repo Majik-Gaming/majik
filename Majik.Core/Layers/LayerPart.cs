@@ -92,6 +92,8 @@ public abstract record LayerPart
             {
                 // Control is not a copiable value (CR 707.2).
                 Controller = row.Controller,
+                // CR 202.3b: a copy uses its copied cost, including no cost for a transforming back face.
+                ManaValueBasis = null,
                 Abilities = values.Abilities.Select(a => AbilityInstance.Copied(a.Def, stamp)).ToImmutableArray(),
             };
         }

@@ -4,6 +4,8 @@ The card hierarchy, zones and control, the layer engine, shadow mode and timesta
 
 ## Cards + zones
 
+A permanent mana-value filter reads the cost from layer 1. A physical transformed back face uses the front face's cost for mana value, while a copy of that back face has mana value zero (CR 202.3b). X counts as zero on the battlefield (CR 202.3e).
+
 Blocking capacity is a rule permission (CR 101.1, 509.1a, 613.11). A static permission belongs to the face and ability that supplies it. Its selector and amount read the current battlefield. A resolved permission follows its target's battlefield incarnation through cleanup (CR 400.7, 611.2–3). `ContinuousEffectsService.BlockingCapacity` reads the base of one plus all live additions, or returns null for an unlimited permission. A simulation fork binds the same definitions to its own objects.
 
 The replacement bus applies the first eligible step of CR 616.1 and checks every effect again after each application. A complete preview can show that two orders have the same result. A choice that affects the preview leaves the ordering decision with the affected player. The layer system computes the entering object's battlefield characteristics and which of its own entry abilities it still has (CR 614.12). The real object stays in its source zone while the replacement is decided.
