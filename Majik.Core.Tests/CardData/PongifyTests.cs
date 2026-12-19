@@ -88,7 +88,7 @@ public class PongifyTests
             .ToList();
         tokens.Should().ContainSingle();
         var ape = tokens[0];
-        ape.Name.Should().Be("Ape");
+        ape.Name.Should().Be("Ape Token");
         ape.Power.Should().Be(3);
         ape.Toughness.Should().Be(3);
         ape.Subtypes.Should().Contain(CardSubtype.Ape);
