@@ -156,11 +156,12 @@ public partial class Card : ICard
     /// <summary>CR 603.10a / 608.2h — keep the object that has just left the
     /// battlefield or the stack, or was exiled from a graveyard for its copiable values, under its own <see cref="ObjectRef"/>.</summary>
     private void Remember(ObjectRef departed, ZoneType from, ZoneType to, PermanentState? status, CastStamps? cast,
-        ChoiceSlots? choices, Effects.CopyEffects.Snapshot? copiable, ObjectNames names, Effects.DamageKeywords damageKeywords)
+        ChoiceSlots? choices, Effects.CopyEffects.Snapshot? copiable, ObjectNames names, Effects.DamageKeywords damageKeywords,
+        Effects.DamageSourceCharacteristics? damageCharacteristics, int? castSpellPower)
     {
         if ((from is not (ZoneType.Battlefield or ZoneType.Stack) && copiable is null) || Memory is not { } memory) return;
         memory.Record(new ObjectSnapshot(departed, this, from, to, status, cast?.Copy(), choices?.Copy(),
-            Controller, copiable, names, damageKeywords));
+            Controller, copiable, names, damageKeywords, damageCharacteristics, castSpellPower));
     }
     private Player? _controller;
     private readonly List<CardType> _cardTypes = new();
@@ -527,7 +528,18 @@ public partial class Card : ICard
 
         if (src.RuntimeGraveyardNonOwnerCastAllowedCaster is { } gyA && players.TryGetValue(gyA, out var cGyA))
             RuntimeGraveyardNonOwnerCastAllowedCaster = cGyA;
+
+        if (src._object?.Spell?.CastPowerCaster is { } castPowerCaster)
+            SpellWrite.CastPowerCaster = players.GetValueOrDefault(castPowerCaster);
     }
+
+    internal void TrackCastSpellPower(Player caster) => SpellWrite.CastPowerCaster = caster;
+
+    // Capture before any member of the move changes zones or turns a face up (CR 608.2h).
+    internal readonly record struct StackPowerSnapshot(int? Power);
+
+    internal StackPowerSnapshot? CaptureStackPower() => _object?.Spell?.CastPowerCaster is { } caster
+        ? new((this as Permanent)?.PowerAsSpell(caster)) : null;
 
     /// <summary>
     /// CR 406.3 — this card is in exile face down (Bomat Courier, Vivien,
@@ -650,7 +662,8 @@ public partial class Card : ICard
         internal set => ChangeZone(value, null);
     }
 
-    internal void ChangeZone(ZoneType value, object? enchant, bool deferEntryNotification = false, bool entersFlipped = false)
+    internal void ChangeZone(ZoneType value, object? enchant, bool deferEntryNotification = false, bool entersFlipped = false,
+        StackPowerSnapshot? stackPower = null)
     {
         var previousZone = _zone;
         if (_pendingBehaviour is not null && previousZone != value) MaterializeBehaviour();
@@ -681,6 +694,8 @@ public partial class Card : ICard
             ? CardNames.Current(this) : default);
         var damageKeywords = asItLeaves?.DamageKeywords ?? ((previousZone == ZoneType.Stack && value != previousZone) || copiable is not null
             ? Effects.DamageKeywords.Of(this as Permanent) : default);
+        var castSpellPower = previousZone == ZoneType.Stack && value != previousZone && !_keepsIdentity
+            ? (stackPower ?? CaptureStackPower())?.Power : null;
         _zone = value;
         // CR 400.7 — an object that changes zones is a new object. This is
         // the one place that ends the old one: every move funnels through
@@ -703,7 +718,8 @@ public partial class Card : ICard
                 var choices = _object?.Choices;
                 BecomeNewObject(previousZone, value);
                 var gone = (this as Permanent)?.OnBecameNewObject(previousZone, value, was, body.Power, body.Toughness);
-                Remember(departed, previousZone, value, gone, cast, choices, copiable, names, damageKeywords);
+                Remember(departed, previousZone, value, gone, cast, choices, copiable, names, damageKeywords,
+                    asItLeaves?.DamageCharacteristics, castSpellPower);
             }
             // A new object's first zone (a token): it may have been created attached.
             else
@@ -887,11 +903,11 @@ public partial class Card : ICard
     /// <summary>CR 800.4a — the commit of leaving the game: out of the list
     /// that holds it and into no zone, which ends the object like any other
     /// zone change (CR 400.7), so whatever tracks it stops applying.</summary>
-    internal void LeaveTheGame()
+    internal void LeaveTheGame(StackPowerSnapshot? stackPower = null)
     {
         HeldBy?.RemoveCard(this);
         HasLeftTheGame = true;
-        Zone = ZoneType.None;
+        ChangeZone(ZoneType.None, enchant: null, stackPower: stackPower);
     }
 
     /// <summary>True while <see cref="Services.ZoneService"/> is committing a

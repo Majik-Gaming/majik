@@ -1,6 +1,7 @@
 using Majik.Core.Abilities;
 using Majik.Core.CardData;
 using Majik.Core.Cards;
+using Majik.Core.Cards.Types;
 using Majik.Core.Effects;
 using Majik.Core.Layers;
 using Majik.Core.Players;
@@ -152,12 +153,21 @@ public sealed class FrameBuildContext
     {
         var layer = LayerOf(ability);
         var requirement = Add(new StaticAbility());
-        WhileOnBattlefield(Effects(source => [new DefinedStaticEffect(ability.Effect, layer, source)], requirement));
+        var quoted = layer == Layer.Type
+            ? ability.Effect.Parts.OfType<LayerPart.Abilities>()
+                .SelectMany(part => ((AbilityChange.AddAbilities)part.Change).Added).OfType<TriggeredAbilityDef>().SingleOrDefault()
+            : null;
+        var granted = quoted is null ? null : GrantTrigger(quoted);
+        WhileOnBattlefield(Effects(source => [new DefinedStaticEffect(ability.Effect, layer, source,
+            grant: granted is null ? null : new AbilityGrant(granted))], requirement));
     }
 
-    // The one layer a static ability's effect is registered in: the effect's own layer, which is where its power and
-    // toughness change applies (CR 613.4c), or layer 6 when it only gives abilities (CR 613.1f). An ability part of an
-    // effect that has a change of power and toughness applies in layer 6 first, to the same objects (CR 613.6).
+    // Capture only the immutable frame, so building the recipient's trigger doesn't capture its own grant.
+    private static GrantedAbility GrantTrigger(TriggeredAbilityDef frame) => new(frame,
+        bearer => [frame.Build(bearer, bearer.Controller ?? bearer.Owner!)]);
+
+    // A static animation starts in layer 4. A keyword grant and a base P/T set continue in layers 6 and 7b.
+    // The other frames use their power and toughness modifier's layer, or layer 6 for a keyword-only grant.
     // A definition that asks for more is refused until there is a frame that applies it (CR 613.1).
     private Layer LayerOf(AbilityDef.Static ability)
     {
@@ -175,7 +185,18 @@ public sealed class FrameBuildContext
             return Layer.Abilities;
         var changesPt = parts.Count(p => p is LayerPart.PtModify);
         var givesAbilities = parts.Count(p => p is LayerPart.Abilities);
-        if (changesPt > 1 || givesAbilities > 1 || changesPt + givesAbilities != parts.Length)
+        var changesType = parts.Any(p => p is LayerPart.Type);
+        if (changesType)
+        {
+            if (ability.Effect.Affects is not ZoneSelector { Zone: ZoneType.Battlefield }
+                || givesAbilities > 1 || parts.Length != 2 + givesAbilities
+                || parts.Count(p => p is LayerPart.Type { Change: TypeChange.AddTypes add }
+                    && add.Types.Contains(CardType.Creature)) != 1
+                || parts.Count(p => p is LayerPart.PtSet { Formula: { Power.Fixed: not null, Toughness.Fixed: not null } }) != 1)
+                throw new NotSupportedException(
+                    $"{_card.Name}: a static animation frame adds creature types and sets a fixed base power and toughness (CR 613.6).");
+        }
+        else if (changesPt > 1 || givesAbilities > 1 || changesPt + givesAbilities != parts.Length)
             throw new NotSupportedException(
                 $"{_card.Name}: only one power and toughness change and one ability change have a static ability frame yet "
                 + "(CR 613.1f, 613.4c, 613.6).");
@@ -201,16 +222,27 @@ public sealed class FrameBuildContext
                     $"{_card.Name}: a selector that reads abilities has no frame for an ability change yet (CR 613.8, #3890).");
             foreach (LayerPart.Abilities part in parts.Where(p => p is LayerPart.Abilities))
                 if (part.Change is not AbilityChange.AddAbilities add
-                    || add.Added.Any(a => a is not AbilityDef.Keyword { Value: null } keyword
-                        || !GrantedAbility.WorksFromItsMarker(keyword.Name)))
+                    || add.Added.Any(a => !IsMarker(a) && (!changesType || !IsCombatDraw(a)))
+                    || add.Added.Count(IsCombatDraw) > 1)
                     throw new NotSupportedException(
-                        $"{_card.Name}: only an added keyword that works from its marker alone has a static ability frame yet "
-                        + "(CR 613.1f, #3842).");
+                        changesType
+                            ? $"{_card.Name}: a static animation can grant keyword markers and one fixed combat-damage draw trigger (CR 613.1f)."
+                            : $"{_card.Name}: only an added keyword that works from its marker alone has a static ability frame yet "
+                                + "(CR 613.1f, #3842).");
         }
         foreach (LayerPart.PtModify part in parts.Where(p => p is LayerPart.PtModify))
             if (part.Delta.Power is { Fixed: null } || part.Delta.Toughness is { Fixed: null })
                 throw new NotSupportedException($"{_card.Name}: only fixed power and toughness changes have a frame yet.");
-        return changesPt > 0 ? Layer.PT_Modify : Layer.Abilities;
+        return changesType ? Layer.Type : changesPt > 0 ? Layer.PT_Modify : Layer.Abilities;
+
+        static bool IsMarker(AbilityDef ability) => ability is AbilityDef.Keyword { Value: null } keyword
+            && GrantedAbility.WorksFromItsMarker(keyword.Name);
+
+        static bool IsCombatDraw(AbilityDef ability) => ability is TriggeredAbilityDef
+        {
+            When: TriggerDef.CombatDamageSelf, Effect: EffectDef.Draw { Count: QuantityDef.Fixed { Value: > 0 } },
+            If: null, Targets.Count: 0, Word: null,
+        } frame && (!frame.Optional || frame.CanOfferOptionalDraw);
     }
 
     // Registers the effects together and removes them together, each needing the ability when one is given.

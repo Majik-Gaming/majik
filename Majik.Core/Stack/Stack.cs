@@ -339,7 +339,7 @@ public class Stack
         var ids = source._entryIds.ToArray();
         var shells = new IStackObject?[objects.Length];
         var stackedNamesStackObject = Array.Exists(objects, static entry =>
-            entry is TriggeredAbility trigger && trigger.Firing.NamesStackObject);
+            entry is TriggeredAbility trigger && trigger.NamesStackObject);
         var triggersNameStackObjects = stackedNamesStackObject || waiting?.WaitingNamesStackObject() == true;
         var entries = supplied || triggersNameStackObjects ? new ForkEntryIndex(objects.Length) : null;
         var site = supplied ? TriggerSite.StackSupplied : TriggerSite.StackSeated;
@@ -377,7 +377,7 @@ public class Stack
         // before a spell can bind a held target to any of the trigger shells.
         if (stackedNamesStackObject)
             for (var i = objects.Length - 1; i >= 0; i--)
-                if (objects[i] is TriggeredAbility trigger && trigger.Firing.NamesStackObject
+                if (objects[i] is TriggeredAbility trigger && trigger.NamesStackObject
                     && shells[i] is TriggeredAbility restoredTrigger && !binder.BindStackOperands(trigger, restoredTrigger, entries))
                 {
                     entries!.Reject(ids[i]);

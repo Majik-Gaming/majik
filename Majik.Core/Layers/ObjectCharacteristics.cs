@@ -56,6 +56,12 @@ public sealed record ObjectCharacteristics
     /// it (CR 202.3).</summary>
     public string ManaCost { get; init; } = string.Empty;
 
+    // CR 202.3b: a transformed permanent uses its front's cost for mana value.
+    // The front's cost isn't a characteristic of its back face and isn't copiable.
+    internal string? ManaValueBasis { get; init; }
+
+    internal int ManaValue => ValueObjects.ManaCost.Parse(ManaValueBasis ?? ManaCost).TotalValue;
+
     /// <summary>Only the five colours; empty is colourless (CR 105.2).</summary>
     public ImmutableHashSet<ManaColor> Colors { get; init; } = ImmutableHashSet<ManaColor>.Empty;
 
@@ -122,6 +128,7 @@ public sealed record ObjectCharacteristics
         return Power == other.Power && Toughness == other.Toughness && Controller == other.Controller
             && Names.SameAs(other.Names)
             && string.Equals(ManaCost, other.ManaCost, StringComparison.Ordinal)
+            && string.Equals(ManaValueBasis, other.ManaValueBasis, StringComparison.Ordinal)
             && SameSet(Types, other.Types) && SameSet(Subtypes, other.Subtypes)
             && SameSet(Supertypes, other.Supertypes) && SameSet(Colors, other.Colors)
             && SameAbilities(Abilities, other.Abilities);

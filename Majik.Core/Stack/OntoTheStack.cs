@@ -1,4 +1,6 @@
 using Majik.Core.Abilities;
+using ICard = Majik.Core.Cards.ICard;
+using Majik.Core.Players;
 using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Events;
 using Majik.Core.Spells;
@@ -14,8 +16,8 @@ namespace Majik.Core.Stack;
 /// A triggered ability's targets are chosen the same way as it is put on the
 /// stack (CR 603.3d), an activated ability's as it is activated (CR 602.2b), and
 /// a copy is put on the stack with its targets, kept or chosen anew
-/// (CR 707.10, 707.10c). So every object announces its targets once, as it is
-/// put on the stack, through <see cref="Put"/>: ward (CR 702.21a), the "becomes
+/// (CR 707.10, 707.10c). Every object publishes its target choices once through
+/// <see cref="Put"/>: ward (CR 702.21a), the "becomes
 /// the target of" triggers (CR 603.2e) and valiant read that one
 /// <see cref="TargetsChosenEvent"/>, whichever way the object got there.</para>
 /// <para>CR 115.7 — a target changed while the object is on the stack becomes
@@ -89,7 +91,8 @@ internal static class OntoTheStack
     /// published before its targets, as clients read them. Generic so the bus
     /// dispatches on the event's own type.
     /// </summary>
-    internal static void Put<TEvent>(Stack stack, IStackObject stackObject, IEventBus? events, TEvent asItIsPut)
+    internal static void Put<TEvent>(Stack stack, IStackObject stackObject, IEventBus? events, TEvent asItIsPut,
+        TargetsChosenEvent? announcedTargets)
         where TEvent : GameEvent
     {
         ArgumentNullException.ThrowIfNull(stack);
@@ -98,7 +101,26 @@ internal static class OntoTheStack
         stack.Push(stackObject);
         var entryId = stack.TopEntryId;
         events?.Publish(asItIsPut);
-        Announce(events, stackObject, TargetsOf(stackObject), entryId);
+        if (events is null) return;
+
+        var committed = announcedTargets ?? Announcement(stackObject.Controller, (stackObject as ISpell)?.Card, TargetsOf(stackObject));
+        if (committed is null) return;
+        // A registration acquired during payment did not see the earlier target choice.
+        committed.MatchedBy ??= stackObject.Controller.Game?.Services.Triggers;
+        committed.Commit(stackObject, entryId);
+        events.Publish(committed);
+    }
+
+    /// <summary>CR 601.2c, 602.2b, 603.2e. Match before any costs are paid. A proposal
+    /// that reverses discards this private occurrence (CR 732.1).</summary>
+    internal static TargetsChosenEvent? CaptureTargets(Player controller, ICard? spell, IReadOnlyList<IReadOnlyList<object>> targets)
+    {
+        if (targets.Count == 0 || controller.Game?.Services.Triggers is not { HasTargetingListeners: true } triggers)
+            return null;
+
+        var chosen = Announcement(controller, spell, targets.SelectMany(slot => slot));
+        if (chosen is not null) triggers.CaptureTargeting(chosen);
+        return chosen;
     }
 
     /// <summary>
@@ -133,8 +155,15 @@ internal static class OntoTheStack
     private static void Announce(IEventBus? events, IStackObject stackObject, IReadOnlyList<object> targets, Guid? entryId = null)
     {
         if (events is null || targets.Count == 0) return;
+        var chosen = Announcement(stackObject.Controller, (stackObject as ISpell)?.Card, targets);
+        if (chosen is null) return;
+        chosen.Commit(stackObject, entryId);
+        events.Publish(chosen);
+    }
+
+    private static TargetsChosenEvent? Announcement(Player controller, ICard? spell, IEnumerable<object> targets)
+    {
         var wrapped = targets.Select(Target.Wrap).OfType<ITarget>().ToList();
-        if (wrapped.Count == 0) return;
-        events.Publish(new TargetsChosenEvent(stackObject, wrapped, entryId));
+        return wrapped.Count == 0 ? null : new TargetsChosenEvent(controller, spell, wrapped);
     }
 }

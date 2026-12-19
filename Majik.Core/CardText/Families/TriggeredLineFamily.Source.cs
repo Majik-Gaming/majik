@@ -15,7 +15,8 @@ public sealed partial class TriggeredLineFamily : IAbilitySourceWriter
     {
         try
         {
-            return (!(frame.Optional || IsSelfCounters(frame) || frame.When is TriggerDef.SpellCast) || IsProved(frame))
+            return (!(frame.Optional || IsSelfCounters(frame) || frame.When is TriggerDef.SpellCast or TriggerDef.BecomesTarget
+                    || frame.Effect is EffectDef.ExileTopForPlay) || IsProved(frame))
                 && FrameOf(Render(frame), Host(SelfOfFrame(frame))) == frame;
         }
         catch (Exception e) when (e is InvalidOperationException or ArgumentOutOfRangeException)
@@ -39,6 +40,12 @@ public sealed partial class TriggeredLineFamily : IAbilitySourceWriter
     private static AbilitySourceCall? Write(TriggeredAbilityDef frame, string cardName)
     {
         var writer = new DefinitionSourceWriter(cardName);
+        return SourceOf(frame, writer) is { } source
+            ? AbilitySourceCall.Needing($"WithAbility({source})", [.. writer.Namespaces]) : null;
+    }
+
+    internal static string? SourceOf(TriggeredAbilityDef frame, DefinitionSourceWriter writer)
+    {
         if (Trigger(frame.When, writer) is not { } when || frame.Effect.SourceIn(writer) is not { } effect) return null;
 
         var targets = new List<string>(frame.Targets.Count);
@@ -60,8 +67,7 @@ public sealed partial class TriggeredLineFamily : IAbilitySourceWriter
         }
         if (frame.Optional) slots.Add("Optional = true");
         var word = slots.Count == 0 ? "" : $"\n        {{ {string.Join(", ", slots)} }}";
-        return AbilitySourceCall.Needing(
-            $"WithAbility(new TriggeredAbilityDef({when},\n            {effect}{rest}){word})", [.. writer.Namespaces]);
+        return $"new TriggeredAbilityDef({when},\n            {effect}{rest}){word}";
     }
 
     private static string? ObjectEnters(TriggerDef.ObjectEnters t, DefinitionSourceWriter writer)
@@ -91,8 +97,10 @@ public sealed partial class TriggeredLineFamily : IAbilitySourceWriter
             ? $"new TriggerDef.YourCreaturesHitAPlayer({filter})" : null,
         TriggerDef.YourStep t => writer.Using("Majik.Core.StateMachine", $"new TriggerDef.YourStep(StepStateType.{t.Step})"),
         TriggerDef.Expend t => $"new TriggerDef.Expend({t.Threshold})",
+        TriggerDef.BecomesTarget t => writer.Filter(t.What) is { } what ? $"new TriggerDef.BecomesTarget({what})" : null,
         TriggerDef.SpellCast { Spell: CostSpellFilter.Type type } => writer.Using("Majik.Core.Cards.Types",
             $"new TriggerDef.SpellCast(TriggerPlayer.You, new CostSpellFilter.Type(CardType.{type.Value}))"),
+        TriggerDef.SpellCast { Spell: null } t => $"new TriggerDef.SpellCast(TriggerPlayer.{t.Who}, null)",
         _ => null,
     };
 }

@@ -114,7 +114,7 @@ public static class Triggers
             if (captureDamagingController)
             {
                 // CR 109.5: use the damaging source's controller when damage is dealt.
-                if ((Effects.DamageSourceInfo.ControllerOf(e.SourceCard) ?? e.SourcePlayer) is not { } controller) return false;
+                if (e.DealingController is not { } controller) return false;
                 firing.SetTriggeringPlayer(controller);
             }
 
@@ -378,6 +378,15 @@ public static class Triggers
             if (!ReferenceEquals(e.Spell.Controller, You(ability, builtFor))) return false;
             IReadOnlySet<ManaColor>? colors = null;
             return filter.Matches(e.Spell.Card, ref colors);
+        });
+
+    // CR 102.2–4, 601.2i, 603.3a: an opponent of the ability's controller casts a spell.
+    internal static ITriggerCondition OnOpponentCastSpell(Player builtFor) =>
+        new EventTriggerCondition<SpellCastEvent>((e, ability) =>
+        {
+            var you = You(ability, builtFor);
+            var caster = e.Spell.Controller;
+            return you.Id != caster.Id && you.Game?.AreOpponents(you.Id, caster.Id) != false;
         });
 
     /// <summary>"Whenever a player casts their Nth spell each turn"; counted as

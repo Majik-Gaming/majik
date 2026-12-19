@@ -45,6 +45,9 @@ public abstract partial record EffectDef : IDefinitionData
     /// <summary>Whether the instruction reads the announced X (CR 107.3a), so the cast of its spell must announce one.</summary>
     internal virtual bool ReadsAnnouncedX => Removes?.ManaValue?.Value == QuantityDef.AnnouncedX;
 
+    /// <summary>Whether this instruction needs the power of the spell whose cast caused its firing (CR 608.2h).</summary>
+    internal virtual bool ReadsCastSpellPower => false;
+
     /// <summary>A known effect on a target or group, as seen by the recipient's controller.</summary>
     public readonly record struct RecipientChange(Affected Who, bool Helps, bool Temporary, int? Damage = 0);
 

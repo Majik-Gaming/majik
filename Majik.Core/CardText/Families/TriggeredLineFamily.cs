@@ -3,6 +3,7 @@ using Majik.Core.Cards.Types;
 using Majik.Core.Counters;
 using Majik.Core.Definitions;
 using Majik.Core.Effects;
+using Majik.Core.Keywords;
 using Majik.Core.Layers;
 using Majik.Core.StateMachine;
 using Majik.Core.Targeting;
@@ -37,8 +38,12 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
     internal const string CombatDamage = "combat-damage";
     internal const string CreaturesHit = "your-creatures-hit";
     internal const string Step = "your-step";
+    internal const string UpkeepExilePlay = "upkeep-exile-play";
     internal const string Expend = "expend";
     internal const string SpellCastDraw = "spell-cast-draw";
+    internal const string OpponentCastCounter = "opponent-cast-counter";
+    internal const string PlayerCastCounter = "player-cast-counter";
+    internal const string BecomesTargetDamage = "becomes-target-damage";
 
     // CR 603.4: upkeep draws gated on a creature's power have their own proof cells (#6301).
     internal const string StepIf = Step + "+if-battlefield";
@@ -48,7 +53,8 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
     private static readonly string[] Proved =
     [
         Enters, Dies, Attacks, EntersOrAttacks, LandEnters, ObjectEntersYours, ObjectEntersAny, ObjectEntersOrSelf, Step, CombatDamage,
-        Expend, StepIf, SpellCastDraw, OptionalEntersYours, OptionalEntersAny,
+        Expend, StepIf, SpellCastDraw, OptionalEntersYours, OptionalEntersAny, OpponentCastCounter, PlayerCastCounter, UpkeepExilePlay,
+        BecomesTargetDamage,
     ];
 
     // The partitions of ObjectEnters that no line of the pool reads yet (an effect after its comma that is a node): they have a
@@ -59,11 +65,31 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
     // A new combination read by either of these nodes needs its own games before it can be claimed.
     private static bool IsProved(TriggeredAbilityDef frame)
     {
-        if (frame.Optional) return IsOptionalEntryDraw(frame);
+        if (frame.Effect is EffectDef.ExileTopForPlay)
+            return frame is
+            {
+                When: TriggerDef.YourStep { Step: StepStateType.Upkeep },
+                Effect: EffectDef.ExileTopForPlay { Count: 1, Expiry: ExilePlayExpiry.EndOfTurn },
+                If: null, Optional: false, Word: null, Targets.Count: 0,
+            };
+
+        if (frame.Optional) return frame.OptionalCastCounters is not null || IsOptionalEntryDraw(frame);
         if (frame.If is not null) return IsUpkeepDrawWithPowerThreshold(frame);
 
-        if (frame.When is TriggerDef.SpellCast)
-            return frame is { Effect: EffectDef.Draw { Count: QuantityDef.Fixed { Value: 1 } }, Targets.Count: 0, Word: null };
+        if (frame.When is TriggerDef.SpellCast cast)
+            return cast.Who == TriggerPlayer.You
+                && frame is { Effect: EffectDef.Draw { Count: QuantityDef.Fixed { Value: 1 } }, Targets.Count: 0, Word: null };
+
+        if (frame.When is TriggerDef.BecomesTarget)
+            return frame is
+            {
+                Effect: EffectDef.DealDamage
+                {
+                    Recipient: Affected.TriggeringPlayer, Amount: QuantityDef.Fixed { Value: 3 },
+                    PrintedSource: not null, Players: DamagedPlayers.None,
+                },
+                Targets.Count: 0, Word: null,
+            };
 
         if (frame.Effect is EffectDef.CreateCreatureTokens tokens)
             return CreatureTokenEffectFamily.IsFixedSingle(tokens) && IsCreatureTokenEntry(frame);
@@ -163,6 +189,8 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
         if (PrintedLines.Of(card).Any(l => l.Number > 0 && l.RecordText == text && !LineText.IsUnconditional(l))) return null;
         if (FrameOf(bare, card) is not { } frame || !IsProved(frame) || Render(frame) != bare
             || Canonical(bare, card) is not var (line, self)) return null;
+        if (frame.Effect is EffectDef.ExileTopForPlay && LineText.UnconditionalParagraph(card, text) is not { Face: null })
+            return null;
         // Older families keep their lines: this one is asked only about what none of them reads.
         foreach (var family in DefinitionGenerator.Readers)
             if (family.GetType() != typeof(TriggeredLineFamily) && family.Read(card, bare) is not null) return null;
@@ -241,9 +269,18 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
         return session.Render(NodeKind.Ability, frame);
     }
 
-    private static string PartitionOf(TriggeredAbilityDef frame) => frame.Optional
-        ? frame.When is TriggerDef.ObjectEnters { Whose: TriggerPlayer.You } ? OptionalEntersYours : OptionalEntersAny
-        : frame.If is null ? PartitionOf(frame.When) : StepIf;
+    private static string PartitionOf(TriggeredAbilityDef frame)
+    {
+        if (frame.Effect is EffectDef.ExileTopForPlay) return UpkeepExilePlay;
+        if (!frame.Optional) return frame.If is null ? PartitionOf(frame.When) : StepIf;
+        return frame.When switch
+        {
+            TriggerDef.SpellCast { Who: TriggerPlayer.AnOpponent } => OpponentCastCounter,
+            TriggerDef.SpellCast { Who: TriggerPlayer.APlayer } => PlayerCastCounter,
+            TriggerDef.ObjectEnters { Whose: TriggerPlayer.You } => OptionalEntersYours,
+            _ => OptionalEntersAny,
+        };
+    }
 
     private static string PartitionOf(TriggerDef when) => when switch
     {
@@ -263,6 +300,7 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
         TriggerDef.YourStep => Step,
         TriggerDef.Expend => Expend,
         TriggerDef.SpellCast => SpellCastDraw,
+        TriggerDef.BecomesTarget => BecomesTargetDamage,
         _ => throw new InvalidOperationException($"{FamilyName} has no partition for {when}."),
     };
 }

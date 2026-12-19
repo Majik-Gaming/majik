@@ -2,8 +2,8 @@ name: CI slow legs
 
 # #6111: a green leg of CI that took more than 70% of its timeout-minutes is
 # found here, after a green CI run on main, before it is cancelled at its limit
-# in a merge queue run. It keeps one rolling issue open while a leg is over
-# 70%. A pull request changing the workflow or script gets a read-only preview
+# in a merge queue run. It reports over-budget legs in the job summary.
+# A pull request changing the workflow or script gets a read-only preview
 # of the report. scripts/ci-slow-legs.py reads the limits from ci.yml.
 
 on:
@@ -18,7 +18,7 @@ on:
   workflow_dispatch:
     inputs:
       dry_run:
-        description: Read and print only; write no item
+        description: Preview the summary without failing on over-budget legs
         type: boolean
         default: false
 
@@ -31,7 +31,6 @@ jobs:
     permissions:
       contents: read
       actions: read
-      issues: read
     steps:
       - uses: actions/checkout@v7
         with:
@@ -43,7 +42,7 @@ jobs:
         shell: bash
         run: |
           python3 scripts/ci-slow-legs.py --self-test
-          python3 scripts/ci-slow-legs.py report --repo "$GITHUB_REPOSITORY" --issue --dry-run | tee -a "$GITHUB_STEP_SUMMARY"
+          python3 scripts/ci-slow-legs.py report --repo "$GITHUB_REPOSITORY" --dry-run | tee -a "$GITHUB_STEP_SUMMARY"
 
   slow-legs:
     if: >-
@@ -58,7 +57,6 @@ jobs:
     permissions:
       contents: read
       actions: read
-      issues: write
     steps:
       - uses: actions/checkout@v7
         with:
@@ -70,4 +68,4 @@ jobs:
         shell: bash
         run: |
           python3 scripts/ci-slow-legs.py --self-test
-          python3 scripts/ci-slow-legs.py report --repo "$GITHUB_REPOSITORY" --issue | tee -a "$GITHUB_STEP_SUMMARY"
+          python3 scripts/ci-slow-legs.py report --repo "$GITHUB_REPOSITORY" | tee -a "$GITHUB_STEP_SUMMARY"

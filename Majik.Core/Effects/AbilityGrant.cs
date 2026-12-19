@@ -173,7 +173,7 @@ internal sealed class AbilityGrant
         ObjectFilter.AnyObject or ObjectFilter.HasCardType or ObjectFilter.HasCardSubtype
             or ObjectFilter.HasCardSupertype or ObjectFilter.HasColor or ObjectFilter.ControlledByYou
             or ObjectFilter.OwnedByTheController or ObjectFilter.NotTheSource or ObjectFilter.HasName
-            or ObjectFilter.SharesTheSourcesName => GrantMutation.None,
+            or ObjectFilter.SharesTheSourcesName or ObjectFilter.InYourTurn or ObjectFilter.PermanentManaValue => GrantMutation.None,
         _ => GrantMutation.All,
     };
 

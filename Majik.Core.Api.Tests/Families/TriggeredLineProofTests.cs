@@ -32,12 +32,30 @@ public sealed class TriggeredLineProof : WholeLineProof<TriggeredLineFamily>
 
     public override string PartitionOf(LineReading node) => node.Parameters[..node.Parameters.IndexOf(';')];
 
-    protected override CardEntity Host(LineReading node) => TriggeredLineFamily.Host(node.Self);
+    internal static bool IsUpkeepExilePlay(LineReading node) =>
+        node.Parameters.StartsWith(TriggeredLineFamily.UpkeepExilePlay + ";", StringComparison.Ordinal);
 
-    public override void Arrange(LineReading node, Scene scene) => scene.Facts[Expected] = TriggeredWords.Of(Line(node));
+    protected override CardEntity Host(LineReading node) => IsUpkeepExilePlay(node)
+        ? new CardEntity { Name = "Source", TypeLine = "Enchantment", OracleText = Family.TryRender(node) }
+        : TriggeredLineFamily.Host(node.Self);
 
-    public override void Check(LineReading node, Scene scene, Snapshot before, Snapshot after) =>
-        ((TriggeredWords)scene.Facts[Expected]!).Trigger.Should().Be(TriggeredWords.Of(Line(node)).Trigger);
+    public override void Arrange(LineReading node, Scene scene)
+    {
+        if (!IsUpkeepExilePlay(node) && PartitionOf(node) != TriggeredLineFamily.BecomesTargetDamage)
+            scene.Facts[Expected] = TriggeredWords.Of(Line(node));
+    }
+
+    public override void Check(LineReading node, Scene scene, Snapshot before, Snapshot after)
+    {
+        if (IsUpkeepExilePlay(node))
+        {
+            after[0].Library.Should().Be(before[0].Library - 1);
+            after[0].Exile.Should().Be(before[0].Exile + 1);
+            return;
+        }
+        if (scene.Facts.TryGetValue(Expected, out var words))
+            ((TriggeredWords)words!).Trigger.Should().Be(TriggeredWords.Of(Line(node)).Trigger);
+    }
 
     // What happens is what the words of the arranged reading say; only the ability is the played one's.
     protected override Task PlayReading(LineReading node, Scene scene, bool omitLine)
@@ -46,6 +64,16 @@ public sealed class TriggeredLineProof : WholeLineProof<TriggeredLineFamily>
             ?? throw new NotSupportedException($"{FamilyId} does not read {node.Parameters}.");
         // What the generator writes for the line is that ability and nothing beside it.
         if (Family.Define(node) is { } defined) defined.Should().Equal([frame], $"{node.Parameters} is one ability");
+        if (PartitionOf(node) == TriggeredLineFamily.BecomesTargetDamage)
+        {
+            var game = scene.Game;
+            var definition = CardDefinition.Creature("Fixture Source", "", 4, 4);
+            if (!omitLine) definition.WithAbility(frame);
+            var source = (Permanent)game.Place(game.Alice, (Card)DefinitionBuild.Build(definition.Build(), game.Alice));
+            return BecomesTargetDamageInAGameTests.Verify(game, game.Alice, game.Bob, source);
+        }
+        if (IsUpkeepExilePlay(node))
+            return CountOnLuckInAGameTests.PlayReading(scene.Game, omitLine ? null : frame);
         return Play(scene.Game, (TriggeredWords)scene.Facts[Expected]!, omitLine ? null : frame);
     }
 
@@ -80,6 +108,17 @@ public sealed class TriggeredLineProof : WholeLineProof<TriggeredLineFamily>
         var partition = node.Parameters[..at];
         var line = node.Parameters[at..];
         LineReading With(string changed) => node with { Parameters = partition + changed };
+        if (partition == TriggeredLineFamily.UpkeepExilePlay + ";")
+        {
+            yield return With(line.Replace("top card", "top two cards").Replace("that card", "those cards"));
+            yield return With(line.Replace("You may play that card this turn", "Until the end of your next turn^ you may play that card"));
+            yield return With(line.Replace("your upkeep", "your end step"));
+            yield return With(line.Replace("play that card", "cast that card"));
+            yield return With(line.Replace("exile the top", "you may exile the top"));
+            yield return With(line.Replace("your library", "an opponent's library"));
+            yield return With("Landfall — " + line);
+            yield return With(line.Replace("^ exile", "^ if you control a creature with power 4 or greater^ exile"));
+        }
         var mutated = Regex.Replace(line, @"\+(\d)/", m => $"+{int.Parse(m.Groups[1].Value) + 1}/");
         if (mutated != line) yield return With(mutated);
         mutated = Regex.Replace(line, @" -(\d)/-(\d)", m => $" -{int.Parse(m.Groups[1].Value) + 1}/-{m.Groups[2].Value}");
@@ -149,6 +188,21 @@ public sealed class TriggeredLineProof : WholeLineProof<TriggeredLineFamily>
             var kind = line.StartsWith("Whenever you cast a creature", StringComparison.Ordinal) ? "an artifact" : "a creature";
             yield return With(Regex.Replace(line, @"^Whenever you cast an? (artifact|creature|enchantment) spell", $"Whenever you cast {kind} spell"));
         }
+        if (partition is TriggeredLineFamily.OpponentCastCounter + ";" or TriggeredLineFamily.PlayerCastCounter + ";")
+        {
+            yield return With(line.Replace("you may ", "", StringComparison.Ordinal));
+            yield return With(line.Replace("casts a spell", "casts a creature spell", StringComparison.Ordinal));
+            var otherCaster = partition == TriggeredLineFamily.OpponentCastCounter + ";" ? "an opponent" : "a player";
+            var changedCaster = otherCaster == "an opponent" ? "a player" : "an opponent";
+            yield return With(line.Replace(otherCaster, changedCaster, StringComparison.Ordinal));
+        }
+        if (partition == TriggeredLineFamily.BecomesTargetDamage + ";")
+        {
+            yield return With(line.Replace("a Dragon", "another Dragon", StringComparison.Ordinal));
+            yield return With(line.Replace("an opponent controls", "you control", StringComparison.Ordinal));
+            yield return With(line.Replace("3 damage", "2 damage", StringComparison.Ordinal));
+            yield return With(line.Replace("that player", "target player", StringComparison.Ordinal));
+        }
     }
 }
 
@@ -177,6 +231,9 @@ public sealed class TriggeredLineProofTests(ITestOutputHelper output)
     private const string CombatDamage = TriggeredLineFamily.CombatDamage;
     private const string Expend = TriggeredLineFamily.Expend;
     private const string SpellCastDraw = TriggeredLineFamily.SpellCastDraw;
+    private const string OpponentCastCounter = TriggeredLineFamily.OpponentCastCounter;
+    private const string PlayerCastCounter = TriggeredLineFamily.PlayerCastCounter;
+    private const string BecomesTargetDamage = TriggeredLineFamily.BecomesTargetDamage;
     private const string StepIf = TriggeredLineFamily.StepIf;
     private const string OptionalEntersYours = TriggeredLineFamily.OptionalEntersYours;
     private const string OptionalEntersAny = TriggeredLineFamily.OptionalEntersAny;
@@ -214,9 +271,13 @@ public sealed class TriggeredLineProofTests(ITestOutputHelper output)
     [ProvesFamily(F, Scenario.Baseline, Partition = CombatDamage)]
     [ProvesFamily(F, Scenario.Baseline, Partition = Expend)]
     [ProvesFamily(F, Scenario.Baseline, Partition = SpellCastDraw)]
+    [ProvesFamily(F, Scenario.Baseline, Partition = OpponentCastCounter)]
+    [ProvesFamily(F, Scenario.Baseline, Partition = PlayerCastCounter)]
+    [ProvesFamily(F, Scenario.Baseline, Partition = BecomesTargetDamage)]
     [ProvesFamily(F, Scenario.Baseline, Partition = StepIf)]
     [ProvesFamily(F, Scenario.Baseline, Partition = OptionalEntersYours)]
     [ProvesFamily(F, Scenario.Baseline, Partition = OptionalEntersAny)]
+    [ProvesFamily(F, Scenario.Baseline, Partition = TriggeredLineFamily.UpkeepExilePlay)]
     public async Task Baseline_EveryReadingDoesWhatItsWordsSay(string parameters, string? self) =>
         await ProofRunner.For(Proof()).Baseline(new LineReading(TriggeredLineFamily.FamilyName, parameters, self));
 
@@ -229,21 +290,30 @@ public sealed class TriggeredLineProofTests(ITestOutputHelper output)
         var lines = Family.LinesOf(name).ToArray();
         foreach (var line in lines)
         {
-            var words = TriggeredWords.Of(TriggeredLineProof.Line(line.Reading));
             using var game = Table.New(variant, ScenarioKit.Library);
             var table = Table.Of(game);
-            if (!words.EntersItself)
+            if (line.Reading.Parameters.StartsWith(BecomesTargetDamage + ";", StringComparison.Ordinal))
             {
-                var source = table.Put(name);
-                // One entry can fire two of the card's lines (CR 603.2). This test observes only the line under test.
-                var siblings = lines.Where(other => other != line).Select(other => TriggeredLineFamily.Frame(other.Reading)).ToArray();
-                foreach (var ability in source.Abilities.OfType<TriggeredAbility>())
-                    if (ability.Program is TriggerProgram.FrameProgram program && siblings.Contains(program.Frame))
-                        game.Services.Triggers.UnregisterTriggeredAbility(ability);
-                await TriggeredLineGames.Play(game, table.You, table.Foe, words, null, source);
+                await BecomesTargetDamageInAGameTests.Verify(game, table.You, table.Foe, table.Put(name));
                 continue;
             }
-            await TriggeredLineGames.Play(game, table.You, table.Foe, words, () => Entry(game, table, name), null);
+            var words = TriggeredLineProof.IsUpkeepExilePlay(line.Reading)
+                ? null : TriggeredWords.Of(TriggeredLineProof.Line(line.Reading));
+            if (words?.EntersItself == true)
+            {
+                await TriggeredLineGames.Play(game, table.You, table.Foe, words, () => Entry(game, table, name), null);
+                continue;
+            }
+            var source = table.Put(name);
+            // The same event can fire two lines (CR 603.2). Observe the line under test.
+            var siblings = lines.Where(other => other != line).Select(other => TriggeredLineFamily.Frame(other.Reading)).ToArray();
+            foreach (var ability in source.Abilities.OfType<TriggeredAbility>())
+                if (ability.Program is TriggerProgram.FrameProgram program && siblings.Contains(program.Frame))
+                    game.Services.Triggers.UnregisterTriggeredAbility(ability);
+            if (words is null)
+                await CountOnLuckInAGameTests.VerifyUpkeep(game, table.You);
+            else
+                await TriggeredLineGames.Play(game, table.You, table.Foe, words, null, source);
         }
     }
 
@@ -281,6 +351,8 @@ public sealed class TriggeredLineProofTests(ITestOutputHelper output)
     [InlineData(Expend)]
     [InlineData(StepIf)]
     [InlineData(SpellCastDraw)]
+    [InlineData(OpponentCastCounter)]
+    [InlineData(PlayerCastCounter)]
     [InlineData(OptionalEntersYours)]
     [InlineData(OptionalEntersAny)]
     [ProvesFamily(F, Scenario.ControlChange, Partition = Enters)]
@@ -295,11 +367,14 @@ public sealed class TriggeredLineProofTests(ITestOutputHelper output)
     [ProvesFamily(F, Scenario.ControlChange, Partition = CombatDamage)]
     [ProvesFamily(F, Scenario.ControlChange, Partition = Expend)]
     [ProvesFamily(F, Scenario.ControlChange, Partition = SpellCastDraw)]
+    [ProvesFamily(F, Scenario.ControlChange, Partition = OpponentCastCounter)]
+    [ProvesFamily(F, Scenario.ControlChange, Partition = PlayerCastCounter)]
     [ProvesFamily(F, Scenario.ControlChange, Partition = StepIf)]
     [ProvesFamily(F, Scenario.ControlChange, Partition = OptionalEntersYours)]
     [ProvesFamily(F, Scenario.ControlChange, Partition = OptionalEntersAny)]
     public Task ControlChange_EveryCard_IsTheTakersAbility(string partition) =>
-        Proof().Sweep(partition, Variant.ControlChange, Plays, output);
+        partition == PlayerCastCounter ? OptionalCastCountersInAGameTests.PlayAncient(Variant.ControlChange)
+            : Proof().Sweep(partition, Variant.ControlChange, Plays, output);
 
     [Theory]
     [InlineData(Enters)]
@@ -315,6 +390,8 @@ public sealed class TriggeredLineProofTests(ITestOutputHelper output)
     [InlineData(Expend)]
     [InlineData(StepIf)]
     [InlineData(SpellCastDraw)]
+    [InlineData(OpponentCastCounter)]
+    [InlineData(PlayerCastCounter)]
     [InlineData(OptionalEntersYours)]
     [InlineData(OptionalEntersAny)]
     [ProvesFamily(F, Scenario.ThreeSeats, Partition = Enters)]
@@ -329,11 +406,14 @@ public sealed class TriggeredLineProofTests(ITestOutputHelper output)
     [ProvesFamily(F, Scenario.ThreeSeats, Partition = CombatDamage)]
     [ProvesFamily(F, Scenario.ThreeSeats, Partition = Expend)]
     [ProvesFamily(F, Scenario.ThreeSeats, Partition = SpellCastDraw)]
+    [ProvesFamily(F, Scenario.ThreeSeats, Partition = OpponentCastCounter)]
+    [ProvesFamily(F, Scenario.ThreeSeats, Partition = PlayerCastCounter)]
     [ProvesFamily(F, Scenario.ThreeSeats, Partition = StepIf)]
     [ProvesFamily(F, Scenario.ThreeSeats, Partition = OptionalEntersYours)]
     [ProvesFamily(F, Scenario.ThreeSeats, Partition = OptionalEntersAny)]
     public Task ThreeSeats_EveryCard_WorksForTheThirdSeat(string partition) =>
-        Proof().Sweep(partition, Variant.ThreeSeats, Plays, output);
+        partition == PlayerCastCounter ? OptionalCastCountersInAGameTests.PlayAncient(Variant.ThreeSeats)
+            : Proof().Sweep(partition, Variant.ThreeSeats, Plays, output);
 
     [Theory]
     [InlineData(Enters)]
@@ -349,6 +429,8 @@ public sealed class TriggeredLineProofTests(ITestOutputHelper output)
     [InlineData(Expend)]
     [InlineData(StepIf)]
     [InlineData(SpellCastDraw)]
+    [InlineData(OpponentCastCounter)]
+    [InlineData(PlayerCastCounter)]
     [InlineData(OptionalEntersYours)]
     [InlineData(OptionalEntersAny)]
     [ProvesFamily(F, Scenario.Copy, Partition = Enters)]
@@ -363,11 +445,29 @@ public sealed class TriggeredLineProofTests(ITestOutputHelper output)
     [ProvesFamily(F, Scenario.Copy, Partition = CombatDamage)]
     [ProvesFamily(F, Scenario.Copy, Partition = Expend)]
     [ProvesFamily(F, Scenario.Copy, Partition = SpellCastDraw)]
+    [ProvesFamily(F, Scenario.Copy, Partition = OpponentCastCounter)]
+    [ProvesFamily(F, Scenario.Copy, Partition = PlayerCastCounter)]
     [ProvesFamily(F, Scenario.Copy, Partition = StepIf)]
     [ProvesFamily(F, Scenario.Copy, Partition = OptionalEntersYours)]
     [ProvesFamily(F, Scenario.Copy, Partition = OptionalEntersAny)]
     public Task Copy_EveryCard_HasTheAbilityAsAToken(string partition) =>
-        Proof().Sweep(partition, Variant.Copy, Plays, output);
+        partition == PlayerCastCounter ? OptionalCastCountersInAGameTests.PlayAncient(Variant.Copy)
+            : Proof().Sweep(partition, Variant.Copy, Plays, output);
+
+    [Fact]
+    [ProvesFamily(F, Scenario.ControlChange, Partition = BecomesTargetDamage)]
+    public Task TargetDamage_UsesTheTakersController() =>
+        Proof().Sweep(BecomesTargetDamage, Variant.ControlChange, Plays, output);
+
+    [Fact]
+    [ProvesFamily(F, Scenario.ThreeSeats, Partition = BecomesTargetDamage)]
+    public Task TargetDamage_FindsTheOpposingControllerAtThreeSeats() =>
+        Proof().Sweep(BecomesTargetDamage, Variant.ThreeSeats, Plays, output);
+
+    [Fact]
+    [ProvesFamily(F, Scenario.Copy, Partition = BecomesTargetDamage)]
+    public Task TargetDamage_IsCopiedWithTheSource() =>
+        Proof().Sweep(BecomesTargetDamage, Variant.Copy, Plays, output);
 
     // ── The trigger is on the card as built ─────────────────────────────
 
@@ -437,6 +537,8 @@ public sealed class TriggeredLineProofTests(ITestOutputHelper output)
     [InlineData(Expend)]
     [InlineData(StepIf)]
     [InlineData(SpellCastDraw)]
+    [InlineData(OpponentCastCounter)]
+    [InlineData(PlayerCastCounter)]
     [InlineData(OptionalEntersYours)]
     [InlineData(OptionalEntersAny)]
     [ProvesFamily(F, Scenario.LastKnownInformation, Partition = Enters)]
@@ -451,6 +553,8 @@ public sealed class TriggeredLineProofTests(ITestOutputHelper output)
     [ProvesFamily(F, Scenario.LastKnownInformation, Partition = CombatDamage)]
     [ProvesFamily(F, Scenario.LastKnownInformation, Partition = Expend)]
     [ProvesFamily(F, Scenario.LastKnownInformation, Partition = SpellCastDraw)]
+    [ProvesFamily(F, Scenario.LastKnownInformation, Partition = OpponentCastCounter)]
+    [ProvesFamily(F, Scenario.LastKnownInformation, Partition = PlayerCastCounter)]
     [ProvesFamily(F, Scenario.LastKnownInformation, Partition = StepIf)]
     [ProvesFamily(F, Scenario.LastKnownInformation, Partition = OptionalEntersYours)]
     [ProvesFamily(F, Scenario.LastKnownInformation, Partition = OptionalEntersAny)]
@@ -503,11 +607,13 @@ public sealed class TriggeredLineProofTests(ITestOutputHelper output)
     [InlineData("Advocate of the Beast", Step)]
     [InlineData("Falkenrath Marauders", CombatDamage)]
     [InlineData("Wandertale Mentor", Expend)]
+    [InlineData("Taurean Mauler", OpponentCastCounter)]
     [ProvesFamily(F, Scenario.Replacement, Partition = Attacks)]
     [ProvesFamily(F, Scenario.Replacement, Partition = LandEnters)]
     [ProvesFamily(F, Scenario.Replacement, Partition = Step)]
     [ProvesFamily(F, Scenario.Replacement, Partition = CombatDamage)]
     [ProvesFamily(F, Scenario.Replacement, Partition = Expend)]
+    [ProvesFamily(F, Scenario.Replacement, Partition = OpponentCastCounter)]
     public async Task Replacement_DoublingSeasonDoublesTheCounters(string name, string partition)
     {
         var line = Family.LinesOf(name).Single(l => Proof().PartitionOf(l.Reading) == partition);

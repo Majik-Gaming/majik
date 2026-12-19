@@ -332,6 +332,55 @@ public sealed class TriggeredLineReplayTests
         }
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task AWaitingOptionalCastCounterQuestion_ReplaysTheSameAnswer(bool accept)
+    {
+        static GameFacade Table() => LiveTable.Create(new Seat(Battlefield: ["Taurean Mauler"]), new Seat(), new Seat(),
+            new Seat(Hand: ["Ornithopter"])).Facade;
+
+        using var ids = DeterministicIdScope.Push(new DeterministicIdSource(Seed));
+        using var live = Table();
+        var prompts = Channel.CreateUnbounded<PromptDto>();
+        using var subscription = live.SubscribePrompts(p => prompts.Writer.TryWrite(p));
+        var caster = live.Seats[3];
+        var spell = caster.Zones.Hand.CardsView.Single(c => c.Name == "Ornithopter");
+        await live.StartFullGameAsync(firstPlayerSlot: 3, maxTurns: 1, rng: new GameRandom(Seed));
+        var prompt = await Next(prompts);
+        var cast = false;
+        while (!prompt.ExpectedKinds.Contains(nameof(ChooseYesNoCommand)))
+        {
+            var offered = !cast && prompt.PlayerId == caster.Id
+                && prompt.LegalActions?.CastableCardIds.Contains(spell.InstanceId) == true;
+            cast |= offered;
+            prompt = await Answer(live, prompts, prompt, offered
+                ? LiveTable.Cast(spell) : SnapshotReplayTests.NextCommand(live, prompt));
+        }
+        Assert.Equal(live.Alice.Id, prompt.PlayerId);
+        Assert.Equal("Taurean Mauler: put a +1/+1 counter on this creature?", prompt.YesNoView!.Question);
+        var saved = JsonSerializer.Deserialize<GameSnapshot>(JsonSerializer.Serialize(live.SaveSnapshot()))!;
+        var expected = await Finish(live, prompts, prompt);
+
+        using var replayIds = DeterministicIdScope.Push(new DeterministicIdSource(Seed));
+        var repeated = Channel.CreateUnbounded<PromptDto>();
+        using var replay = await GameFacade.FromSnapshot(saved, Table,
+            f => f.SubscribePrompts(p => repeated.Writer.TryWrite(p))).WaitAsync(HangGuard.Bound);
+        var restored = await Next(repeated);
+        while (repeated.Reader.TryRead(out var later)) restored = later;
+        Assert.Equal(prompt.PlayerId, restored.PlayerId);
+        Assert.Equal(prompt.YesNoView, restored.YesNoView);
+        Assert.Equal(expected, await Finish(replay, repeated, restored));
+
+        async Task<string> Finish(GameFacade game, Channel<PromptDto> channel, PromptDto choice)
+        {
+            await Answer(game, channel, choice, new ChooseYesNoCommand(accept));
+            var bearer = (Permanent)game.Alice.Zones.Battlefield.CardsView.Single(c => c.Name == "Taurean Mauler");
+            Assert.Equal(accept ? 3 : 2, bearer.GetEffectivePower());
+            return StateFingerprint.Of(game.Seats, game.LiveStack, game.Triggers.PendingCount);
+        }
+    }
+
     private static Task<PromptDto> Next(Channel<PromptDto> prompts) =>
         prompts.Reader.ReadAsync().AsTask().WaitAsync(HangGuard.Bound);
 

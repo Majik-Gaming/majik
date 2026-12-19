@@ -400,7 +400,7 @@ public partial class ZoneService
 
         (standIn as ManifestedCreature)?.ClearFaceDownState();   // revealed on departure
         if (standIn.BackFaceOf is not null) card.ContinueIncarnation(standIn);
-        standIn.SetZone(to);                             // leave reset; in no zone list
+        standIn.ChangeZone(to, enchant: null, stackPower: announcement.StackPower);
         standIn.HeldBy?.RemoveCard(standIn);
         standIn.Owner?.Zones.GetZone(fromZone).RemoveCard(standIn);
         if (!ReferenceEquals(standIn.Controller, standIn.Owner))
@@ -570,13 +570,18 @@ public partial class ZoneService
 
     private static void CommitDepartures(IReadOnlyList<Card> objects, List<Announcement> announcements)
     {
+        Dictionary<Card, Card.StackPowerSnapshot>? spellPower = null;
+        foreach (var card in objects)
+            if (!card.HasLeftTheGame && card.Zone == ZoneType.Stack && card.CaptureStackPower() is { } power)
+                (spellPower ??= new(ReferenceEqualityComparer.Instance)).Add(card, power);
+
         foreach (var card in objects)
         {
             if (card.HasLeftTheGame) continue;
             var commit = new CommitScope(card);
             try
             {
-                card.LeaveTheGame();
+                card.LeaveTheGame(spellPower?.TryGetValue(card, out var power) == true ? power : null);
                 // The card a face-down permanent or a back face stood for
                 // (CR 708.9, 712.8a) is set aside in no list: it goes with it.
                 if (StandsFor(card) is { HasLeftTheGame: false } stoodFor) stoodFor.LeaveTheGame();
@@ -1005,16 +1010,13 @@ public partial class ZoneService
         IReadOnlyList<(CounterType Type, int Amount)> entryCounters = [];
 
         // Rule 709.5d. The door the spell represented enters unlocked, before ETB is observed.
-        int? enteringDoor = fromZone == ZoneType.Stack && finalToZone == ZoneType.Battlefield
-            && card is Permanent { CastFace: { } castDoor } room
-            && Definitions.SelectedFaces.Physical(room) is { IsRoom: true }
-            ? castDoor.Selection == Definitions.FaceSelection.Back ? 1 : 0 : null;
+        var enteringDoor = intent.RoomDoorOnEntry;
         if (finalToZone == ZoneType.Battlefield) TakeController(card, finalToZone, finalController ?? card.Owner);
         if (fromZone != ZoneType.Battlefield && finalToZone == ZoneType.Battlefield
             && intent.EnteringFaceOrdinal == 1 && card is Card { MdfcState: { } faces })
             faces.TurnBackFaceUpToEnter();
         if (card is Card moving) moving.ChangeZone(finalToZone, enchant, deferEntryNotification,
-            entersFlipped: intent.FlippedHalf is not null);
+            entersFlipped: intent.FlippedHalf is not null, stackPower: occurrence.StackPower);
         else card.SetZone(finalToZone);
         if (enteringDoor is { } door) ((Permanent)card).SetDoor(door, true);
         if (faceDownLookers != null && finalToZone == ZoneType.Exile && card is Card exiledFaceDown)

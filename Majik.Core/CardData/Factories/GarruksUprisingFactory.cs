@@ -2,10 +2,13 @@ using Majik.Core.Abilities;
 using Majik.Core.CardData.Definitions;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
+using Majik.Core.CardText.Families;
+using Majik.Core.Definitions;
 using Majik.Core.Effects;
-using Majik.Core.Events;
 using Majik.Core.Players;
+using Majik.Core.Targeting;
 using Majik.Core.Zones;
+using CardDefinition = Majik.Core.CardData.Definitions.CardDefinition;
 
 namespace Majik.Core.CardData.Factories;
 
@@ -32,19 +35,8 @@ namespace Majik.Core.CardData.Factories;
 ///
 /// ## Implemented (v1)
 /// - Card identity: Enchantment, mana cost {2}{G}, owner / controller wiring.
-/// - <b>Static "Creatures you control have trample"</b> (CR 613.1f Layer 6 —
-///   ability-adding keyword grant; CR 702.19 Trample): registered as a
-///   <see cref="Majik.Core.Effects.PtEffects.Lord"/> via the canonical constructor with BOTH
-///   membership gates null (no subtype, no keyword filter), <c>power: 0,
-///   toughness: 0</c> (no P/T change — keyword grant only),
-///   <c>grantedKeywords: ["Trample"]</c>, <c>includeSelf: true</c> (Garruk's
-///   Uprising is an Enchantment, not a creature, so <c>includeSelf</c> is moot,
-///   but the all-creatures-you-control scope is the intent),
-///   <c>opponentsOnly: false</c>, <c>allPlayers: false</c> — controller-scoped
-///   ("you control", CR 109.5). The Trample keyword string is consumed by
-///   <see cref="Majik.Core.Combat.CombatAbilities"/> excess-damage assignment.
-///   <see cref="ContinuousEffect.IsActive"/> short-circuits when Garruk's
-///   Uprising isn't on the battlefield, so the grant lifts on LTB (CR 614).
+/// - <b>Static "Creatures you control have trample"</b> is installed by the shared static bonus frame.
+///   The frame follows the current controller and removes the grant when the enchantment leaves (CR 109.5, 611.3, 613.1f).
 /// - <b>ETB intervening-if draw</b> (CR 603.4): "When this enchantment enters,
 ///   if you control a creature with power 4 or greater, draw a card." Wired as
 ///   an ETB <see cref="TriggeredAbility"/> with condition
@@ -53,29 +45,9 @@ namespace Majik.Core.CardData.Factories;
 ///   on resolution. Effect draws one card under the controller via
 ///   <see cref="Majik.Core.Primitives.Fx.DrawCards"/> (replacement-bus aware).
 ///   Same structural shape as <see cref="DominatorDroneFactory"/>'s ETB drain.
-/// - <b>Power-4-creature-enters draw trigger</b> (CR 603.6a): "Whenever a
-///   creature you control with power 4 or greater enters, draw a card." Fires
-///   on a <see cref="CardMovedEvent"/> → Battlefield for a creature controlled
-///   by this card's controller whose current power (CR 208.3) is &gt;= 4. The
-///   power gate reads the candidate's LIVE <see cref="Creature.Power"/>
-///   (layer-applied — anthems / counters count), mirroring
-///   <see cref="BondersEnclaveFactory"/> / <see cref="BigGameHunterFactory"/>.
-///   Effect draws one card under the controller. Structurally mirrors
-///   <see cref="GlaringFleshrakerFactory"/>'s another-creature-enters trigger
-///   (controller match + a per-card gate), with the gate being power &gt;= 4
-///   rather than colorless. Note: unlike "another", this trigger has no
-///   self-exclusion — but Garruk's Uprising is an Enchantment, never a creature
-///   with power 4+, so it cannot trigger itself.
+/// - <b>Power-4-creature-enters draw trigger</b> uses the shared entry frame. It reads the entering object's
+///   effective type and power under the source's controller (CR 109.5, 603.6a).
 ///
-/// ## Deferred (v1 gaps)
-/// - <b>LTB unregister</b>: the registered <see cref="Majik.Core.Effects.PtEffects.Lord"/> stays
-///   on the <see cref="ContinuousEffectsService"/> across zone changes;
-///   <see cref="ContinuousEffect.IsActive"/> gates it off when the source isn't
-///   on the battlefield, but a future Prune pass could drop the entry. Same
-///   shape as the other anthem / lord factories.
-/// - <b>Control-change re-eval</b>: controller scope reads
-///   <see cref="Permanent.Controller"/> live on the source, so a control change
-///   is reflected lazily; same caveat posture as the other anthem factories.
 /// </summary>
 [CardName("Garruk's Uprising")]
 public static class GarruksUprisingFactory
@@ -88,6 +60,13 @@ public static class GarruksUprisingFactory
 
     private static readonly CardDefinition Definition =
         CardDefinitionLoader.FromEmbeddedResource(Slug);
+
+    private static readonly TriggeredAbilityDef CreatureEntry = new(
+        new TriggerDef.ObjectEnters(TriggerPlayer.You, ObjectFilter.Is(CardType.Creature) & ObjectFilter.PowerAtLeast(PowerThreshold)),
+        new EffectDef.Draw(new QuantityDef.Fixed(1)));
+
+    public static Enchantment Create(CardBuildContext context) =>
+        Create(context.Owner, context.Services.Effects, context.Services.Triggers);
 
     /// <summary>
     /// Construct Garruk's Uprising with no live wiring. The static trample grant
@@ -111,7 +90,7 @@ public static class GarruksUprisingFactory
     /// grant against. May be null — no live grant.</param>
     /// <param name="triggers">Trigger manager for the two draw triggers. May be
     /// null — triggers attach structurally but are not enrolled.</param>
-    public static Enchantment Create(
+    internal static Enchantment Create(
         Player owner,
         ContinuousEffectsService? continuousEffects,
         TriggerManager? triggers)
@@ -125,22 +104,10 @@ public static class GarruksUprisingFactory
         card.SetController(owner);
 
         // ----------------------------------------------------------------
-        // Static — "Creatures you control have trample."
-        // CR 613.1f (Layer 6 — keyword-grant) / CR 702.19 (Trample).
-        // Canonical LordStaticEffect with no membership gate (all creatures),
-        // no P/T change (power/toughness 0), granting Trample, controller-
-        // scoped ("you control", CR 109.5).
+        // CR 613.1f, 702.19. Creatures you control have trample.
         // ----------------------------------------------------------------
-        continuousEffects?.Register(PtEffects.Lord(
-            source: card,
-            matchingSubtype: null,
-            matchingKeyword: null,
-            power: 0,
-            toughness: 0,
-            grantedKeywords: new[] { "Trample" },
-            includeSelf: true,
-            opponentsOnly: false,
-            allPlayers: false));
+        if (continuousEffects is not null)
+            new FrameBuildContext(card, 0, continuousEffects).AddStatic(StaticBonusFamily.GroupKeyword("Trample"));
 
         // ----------------------------------------------------------------
         // Intervening-if gate for the ETB draw (CR 603.4 / 208.3).
@@ -180,40 +147,7 @@ public static class GarruksUprisingFactory
         card.AddAbility(etbTrigger);
         triggers?.RegisterTriggeredAbility(etbTrigger);
 
-        // ----------------------------------------------------------------
-        // Trigger 2 — power-4-creature-enters draw (CR 603.6a / 208.3).
-        //   "Whenever a creature you control with power 4 or greater enters,
-        //    draw a card."
-        // Fires on a battlefield entry of a creature THIS controller controls
-        // whose live power (CR 208.3) is >= 4. No self-exclusion is needed —
-        // Garruk's Uprising is an Enchantment, never a power-4 creature.
-        // ----------------------------------------------------------------
-        var power4EntersCondition = Triggers.AfterZoneChange((e, _) =>
-        {
-            if (e.ToZone != ZoneType.Battlefield) return false;
-            if (e.Card is not Creature entering) return false;
-            // CR 109.5 — "you control": match the entering creature's
-            // controller to Garruk's Uprising's controller.
-            if (!ReferenceEquals(entering.Controller, abilitySource.Controller ?? owner)) return false;
-            // CR 208.3 — power is the left value of the P/T box; read live.
-            return entering.Power >= PowerThreshold;
-        });
-
-        var entersDrawEffect = Effect.WithContext(
-            $"{CardName}: draw a card (a creature you control with power {PowerThreshold}+ entered)",
-            rc =>
-            {
-                var controller = rc.You(abilitySource);
-                Majik.Core.Primitives.Fx.DrawCards(controller, 1);
-            });
-
-        var entersTrigger = new TriggeredAbility(
-            source: card,
-            controller: owner,
-            condition: power4EntersCondition,
-            effects: new IEffect[] { entersDrawEffect },
-            activeZones: new[] { ZoneType.Battlefield });
-
+        var entersTrigger = CreatureEntry.Build(card, owner);
         card.AddAbility(entersTrigger);
         triggers?.RegisterTriggeredAbility(entersTrigger);
 
