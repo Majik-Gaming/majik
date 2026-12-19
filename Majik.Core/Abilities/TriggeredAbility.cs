@@ -89,7 +89,9 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
     /// triggers, and for a delayed trigger (CR 603.7d) or a source off the
     /// battlefield otherwise, the player it was built for.
     /// </summary>
-    public Player Controller => _readingBeforeMove?.Controller ?? ControllerWhenTriggered ?? ControllerNow() ?? _builtFor;
+    public Player Controller => _readingSource is { } reading
+        ? reading.Controller ?? _builtFor
+        : ControllerWhenTriggered ?? ControllerNow() ?? _builtFor;
 
     private readonly Player _builtFor;
 
@@ -110,12 +112,12 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
         && Source is Permanent { Zone: ZoneType.Battlefield, Controller: { } c } ? c : null;
     /// <summary>CR 603.3a, 109.4. "You" at trigger time: the controller in the
     /// game state the condition reads. A card in a graveyard has only an owner.</summary>
-    internal Player? ControllerNow() => _readingBeforeMove?.Controller
+    internal Player? ControllerNow() => _readingSource?.Controller
         ?? SourceController()
         ?? (this is not DelayedTriggeredAbility && Condition.ZoneTiming == ZoneTriggerTiming.Arrival
             && Source is ICard { Zone: ZoneType.Graveyard } arrived ? arrived.Owner : null);
 
-    private TriggerSourceAtMove? _readingBeforeMove;
+    private TriggerSourceAtMove? _readingSource;
 
     // CR 707.7: the copy effect that supplied this set of linked abilities.
     internal Layers.Timestamp CopyEffect { get; set; }
@@ -917,15 +919,15 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
             if (!IsActiveFace()) return false;
         }
 
-        var previous = _readingBeforeMove;
-        _readingBeforeMove = source;
+        var previous = _readingSource;
+        _readingSource = source;
         try
         {
             if (!Condition.Matches(e, this)) return false;
         }
         finally
         {
-            _readingBeforeMove = previous;
+            _readingSource = previous;
         }
 
         // CR 508.1b, 802.2a — each firing keeps its own attack, so two creatures
@@ -949,15 +951,15 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
     internal bool CanBePutOnStack(TriggerSourceAtMove? source)
     {
         if (InterveningIf is null) return true;
-        var previous = _readingBeforeMove;
-        _readingBeforeMove = source;
+        var previous = _readingSource;
+        _readingSource = source;
         try
         {
             return InterveningIf();
         }
         finally
         {
-            _readingBeforeMove = previous;
+            _readingSource = previous;
         }
     }
 

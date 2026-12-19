@@ -4,6 +4,7 @@ using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
 using Majik.Core.Counters;
 using Majik.Core.Definitions;
+using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Effects;
 using Majik.Core.Players.Agents;
 using Majik.Core.StateMachine;
@@ -25,16 +26,19 @@ public sealed class InterveningIfInAGameTests
     }
 
     [Theory]
-    [InlineData(true, 1)]
-    [InlineData(false, 0)]
-    public async Task ColossalMajesty_RechecksTheFourthSeatsBoardEvenIfControlChanges(bool keepWitness, int draws)
+    [InlineData(true, false, 1)]
+    [InlineData(false, false, 0)]
+    [InlineData(false, true, 0)]
+    public async Task ColossalMajesty_EachUpkeepReadsTheBoardOfThatFiringsController(bool keepWitness, bool countered, int draws)
     {
-        using var game = new TestGame(carol: new(), dave: new(Deck: ["Forest", "Island", "Swamp"]));
+        using var game = new TestGame(alice: new(Deck: ["Forest", "Island", "Swamp"]), carol: new(),
+            dave: new(Deck: ["Forest", "Island", "Swamp"]));
         var fourth = game.Players[3];
         var source = (Permanent)game.Place(game.Alice, "Colossal Majesty");
         using (game.Game.EnterScope()) game.Services.Effects.Register(ControlEffects.Gain(source, fourth));
         var witness = TriggeredUpkeepIf.CreatureWithPower(game, fourth, 4);
         TriggeredUpkeepIf.CreatureWithPower(game, game.Alice, 4);
+        var failedRechecks = game.Record<TriggeredAbilityCounteredEvent>();
         game.SetTurn(fourth);
         game.Script(fourth).QueuePriorityAt(StepStateType.Upkeep, context =>
         {
@@ -44,11 +48,30 @@ public sealed class InterveningIfInAGameTests
             if (!keepWitness) game.Leave(witness, ZoneType.Graveyard);
             return PriorityAction.Pass;
         });
+        var counter = countered ? game.Place(game.Bob, "Tale's End", ZoneType.Hand) : null;
+        if (counter is not null)
+        {
+            game.Place(game.Bob, "Island");
+            game.Place(game.Bob, "Island");
+            game.Script(game.Bob).QueuePriorityAt(StepStateType.Upkeep, context =>
+            {
+                game.Script(game.Bob).QueueTargets([context.Stack.Top!]);
+                return new PriorityAction.CastSpell(counter, []);
+            });
+        }
 
         await game.BeginStepAsync(StepStateType.Upkeep);
 
+        if (counter is not null) Assert.Equal(ZoneType.Graveyard, counter.Zone);
+        Assert.Equal(keepWitness || countered ? 0 : 1, failedRechecks.Count);
         Assert.Equal(draws, fourth.Zones.Hand.Count);
         Assert.All(game.Players.Take(3), player => Assert.Equal(0, player.Zones.Hand.Count));
+
+        // CR 603.3a, 603.4. The next occurrence reads Alice's board, including if the previous one did not resolve.
+        await TriggeredUpkeepIf.Upkeep(game, game.Alice, source, expectFiring: true);
+
+        Assert.Single(game.Alice.Zones.Hand.GetCards());
+        Assert.Equal(draws, fourth.Zones.Hand.Count);
     }
 
     [Fact]

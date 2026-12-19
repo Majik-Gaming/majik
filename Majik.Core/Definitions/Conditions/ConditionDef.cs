@@ -38,15 +38,17 @@ public abstract record ConditionDef : IDefinitionData
     /// reads the live card only where no last known information is needed, so a family refuses these (#6301 step 1).</summary>
     internal virtual bool AsksTheSource => false;
 
-    /// <summary>The condition of <paramref name="firing"/>, an intervening "if" (CR 603.4), asked as the event happens and again
-    /// as the ability resolves: "you" is the firing's controller as it triggered (CR 603.3a, 109.5), never the player the card
-    /// was built for. Once the source is no longer the object that triggered (CR 400.7), "another" is any permanent: the source
-    /// as it stands now is a new object and counts.</summary>
-    internal bool HoldsFor(TriggeredAbility firing)
+    /// <summary>Bind the filter once. At the event and at resolution, read it with the firing's controller and source object
+    /// (CR 603.3a, 603.4, 109.5). A source that left and returned is a new object and counts as "another" (CR 400.7).</summary>
+    internal Func<TriggeredAbility, bool> BindTriggerCheck()
     {
-        if (firing.Source is not Permanent source) return false;
-        var left = firing.SourceObject is { } named && named.CardId == source.Ref.CardId && named != source.Ref;
-        return LiveDefinition.Matches(AsFilter(), new LiveScope(source, firing.Controller, source.ActiveEffects, SourceHasLeft: left), source);
+        var filter = AsFilter();
+        return firing =>
+        {
+            if (firing.Source is not Permanent source) return false;
+            var left = firing.SourceObject is { } named && named.CardId == source.Ref.CardId && named != source.Ref;
+            return LiveDefinition.Matches(filter, new LiveScope(source, firing.Controller, source.ActiveEffects, SourceHasLeft: left), source);
+        };
     }
 
     /// <summary>CR 702.179e. “You have max speed.”</summary>

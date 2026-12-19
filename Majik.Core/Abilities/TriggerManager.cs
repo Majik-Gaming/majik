@@ -824,7 +824,8 @@ public class TriggerManager
                 && occurrence is CardMovedEvent { ToZone: ZoneType.Battlefield } moved
                 && CurrentTypes.HasType(moved.Card, CardType.Creature)) return null;
             trigger?.NameSourceObject(occurrence, before);
-            if (!(trigger?.CanBePutOnStack(before) ?? ability.CanBePutOnStack())) return null;
+            var source = MatchSource(ability, before);
+            if (!(trigger?.CanBePutOnStack(source) ?? ability.CanBePutOnStack())) return null;
             // CR 603.2 — "triggers only once each turn", of the object that is
             // the source now: one that looks back at its own departure is
             // matched before the move and counted after it (CR 603.10a).
@@ -835,15 +836,22 @@ public class TriggerManager
                     $"\"{trigger.OnceEachTurnLine}\" is counted on its source's object, and {trigger.Source} is no card")).TurnLedger;
                 if (UsedUp(trigger, ledger)) return null;
             }
-            return new TriggerMatch(ability, occurrence, trigger?.Firing ?? default,
-                new TriggerSourceAtMove(trigger?.SourceObject, before?.Controller ?? trigger?.ControllerNow(),
-                    before?.History ?? Majik.Core.Layers.DurationHistory.Of(ability.Source)), ledger);
+            return new TriggerMatch(ability, occurrence, trigger?.Firing ?? default, source, ledger);
         }
         finally
         {
             trigger?.RestoreFiring(previous);
             trigger?.RestoreSourceObject(previousObject);
         }
+    }
+
+    // CR 603.3a, 603.4 — ask the condition for the source and controller of this match.
+    // Queue the same snapshot so both checks belong to that firing.
+    private static TriggerSourceAtMove MatchSource(ITriggeredAbility ability, TriggerSourceAtMove? before = null)
+    {
+        var trigger = ability as TriggeredAbility;
+        return new(trigger?.SourceObject, before?.Controller ?? trigger?.ControllerNow(),
+            before?.History ?? Majik.Core.Layers.DurationHistory.Of(ability.Source));
     }
 
     private void PublishMatch(TriggerMatch match, bool zoneMatch = false)
@@ -1032,13 +1040,14 @@ public class TriggerManager
             {
                 continue;
             }
-            (ability as TriggeredAbility)?.NameSourceObject(null);
-            if (!ability.CanBePutOnStack())
+            state.NameSourceObject(null);
+            var source = MatchSource(state);
+            if (!state.CanBePutOnStack(source))
             {
                 continue;
             }
 
-            Queue(ability);
+            Queue(state, source);
         }
     }
 
