@@ -174,12 +174,13 @@ public sealed class CombatDeclarationProofTests(ITestOutputHelper output)
         Assert.Null(Family.Uncite("family:combat-declaration(walls)"));
         Assert.Null(Family.Define(reading with { Parameters = "walls" }));
         Assert.False(KeywordNames.TryCanonical(CombatAbilities.AllAbleBlockers, out _));
-        var named = new CardEntity { Name = "Brutus, the Loud", TypeLine = "Legendary Creature — Ogre" };
         foreach (var self in new[] { "Brutus, the Loud", "Brutus" })
         {
-            var found = Family.Read(named, $"All creatures able to block {self} do so.");
+            var text = $"All creatures able to block {self} do so.";
+            var named = new CardEntity { Name = "Brutus, the Loud", TypeLine = "Legendary Creature — Ogre", OracleText = text };
+            var found = Family.Read(named, text);
             Assert.Equal(self, found?.Self);
-            Assert.Equal($"All creatures able to block {self} do so.", Family.TryRender(found!));
+            Assert.Equal(text, Family.TryRender(found!));
         }
         Assert.Equal(reading, Family.Read(EmbeddedCardRepository.Shared.GetByName("Taunting Elf"),
             $"  {Sentence} (Reminder text.)  "));

@@ -80,8 +80,10 @@ public sealed class NodeRuleTests
         using var scene = new Scene();
         var game = scene.Game;
         game.SetTurn(game.Alice);
+        const string text = "{0}: Target permanent you control gains indestructible until end of turn.";
+        var card = new Majik.Core.CardData.CardEntity { Name = "Probe", TypeLine = "Artifact", OracleText = text };
         var tree = Majik.Core.CardText.Grammar.Engine.ReadLine<Majik.Core.Definitions.ActivatedAbilityDef>(
-            "{0}: Target permanent you control gains indestructible until end of turn.", new Majik.Core.CardData.CardEntity { Name = "Probe", TypeLine = "Artifact" }, out _)!;
+            text, card, out _)!;
         var def = Majik.Core.Definitions.CardDefinition.Artifact("Probe", "").WithAbility(tree).Build();
         var source = (Majik.Core.Cards.Permanent)Majik.Core.Definitions.DefinitionBuild.Build(def, game.Alice);
         game.Place(game.Alice, source);
@@ -96,9 +98,10 @@ public sealed class NodeRuleTests
     public async Task APluralSubtypeIncludesANoncreatureKindredPermanent_CR109_2()
     {
         using var scene = new Scene();
-        var card = new Majik.Core.CardData.CardEntity { Name = "Probe", TypeLine = "Creature" };
+        const string text = "{G}: Elves you control gain trample until end of turn.";
+        var card = new Majik.Core.CardData.CardEntity { Name = "Probe", TypeLine = "Creature", OracleText = text };
         var tree = Majik.Core.CardText.Grammar.Engine.ReadLine<Majik.Core.Definitions.ActivatedAbilityDef>(
-            "{G}: Elves you control gain trample until end of turn.", card, out _)!;
+            text, card, out _)!;
         var run = AbilityRun.Arrange(scene, tree);
         var kindred = run.Zoo.Make(new Traits
         {
@@ -113,9 +116,10 @@ public sealed class NodeRuleTests
 
     private static Majik.Core.Cards.Permanent Activator(Majik.TestSupport.TestGame game, string name, string subjectAndEffect)
     {
-        var card = new Majik.Core.CardData.CardEntity { Name = name, TypeLine = "Creature" };
+        var text = $"{{0}}: {subjectAndEffect} until end of turn.";
+        var card = new Majik.Core.CardData.CardEntity { Name = name, TypeLine = "Creature", OracleText = text };
         var tree = Majik.Core.CardText.Grammar.Engine.ReadLine<Majik.Core.Definitions.ActivatedAbilityDef>(
-            $"{{0}}: {subjectAndEffect} until end of turn.", card, out _)!;
+            text, card, out _)!;
         var source = (Majik.Core.Cards.Permanent)Majik.Core.Definitions.DefinitionBuild.Build(
             Majik.Core.Definitions.CardDefinition.Creature(name, "{1}", 2, 9).WithAbility(tree).Build(), game.Alice);
         game.Place(game.Alice, source);
