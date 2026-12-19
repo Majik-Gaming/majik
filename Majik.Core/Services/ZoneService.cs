@@ -1005,10 +1005,7 @@ public partial class ZoneService
         IReadOnlyList<(CounterType Type, int Amount)> entryCounters = [];
 
         // Rule 709.5d. The door the spell represented enters unlocked, before ETB is observed.
-        int? enteringDoor = fromZone == ZoneType.Stack && finalToZone == ZoneType.Battlefield
-            && card is Permanent { CastFace: { } castDoor } room
-            && Definitions.SelectedFaces.Physical(room) is { IsRoom: true }
-            ? castDoor.Selection == Definitions.FaceSelection.Back ? 1 : 0 : null;
+        var enteringDoor = intent.RoomDoorOnEntry;
         if (finalToZone == ZoneType.Battlefield) TakeController(card, finalToZone, finalController ?? card.Owner);
         if (fromZone != ZoneType.Battlefield && finalToZone == ZoneType.Battlefield
             && intent.EnteringFaceOrdinal == 1 && card is Card { MdfcState: { } faces })

@@ -158,37 +158,17 @@ public class Permanent : Card
     }
 
     /// <summary>
-    /// CR 202.3b / 707.2 — this permanent's <em>effective</em> mana value,
-    /// derived from the (possibly copied) <see cref="GetEffectiveManaCost"/>
-    /// string. When a <see cref="Majik.Core.Effects.CopyEffects"/>
-    /// is active the value reflects the copied source's mana cost (a clone of a
-    /// 6-mana creature has mana value 6, not its printed cost); when no copy is
-    /// active it equals the printed <see cref="Card.ManaCostValue"/> total.
-    /// Game-logic mana-value reads on a battlefield permanent ("permanent with
-    /// mana value N or greater", a max-mana-value gate) route through this so a
-    /// clone is measured by its copied identity. Mirrors how
-    /// <see cref="GetEffectiveName"/> / <see cref="GetEffectiveManaCost"/> route
-    /// reads through the effective surface instead of the immutable base field.
+    /// CR 202.3, 707.2 — this permanent's mana value after copying and applying
+    /// face-down status. Its own transforming back face uses the front's mana
+    /// cost (CR 202.3b). X counts as zero on the battlefield (CR 202.3e).
+    /// This reads layer 1 directly so a selector in a later layer can use it.
     /// </summary>
     public int GetEffectiveManaValue()
     {
-        if (ActiveEffects == null)
-        {
-            return IsFaceDown ? 0 : ManaCostValue.TotalValue; // CR 708.2a
-        }
-        // The effective mana-cost string is parsed back into a mana value (the
-        // same Parse the printed cost went through). A copy overwrites the
-        // Layer-1 mana-cost slot, so this picks up the copied source's value.
-        var effective = ActiveEffects.EffectiveManaCost(this);
-        // CR 712.8e: a back face has no cost of its own. Its card counts the front face's, but a card
-        // that copies a back face counts none, also when its own back face is up.
-        if (string.Equals(effective, ManaCost, StringComparison.Ordinal)
-            && (effective.Length > 0 || Definitions.SelectedFaces.CopyOn(this) is null))
-        {
-            // No copy changed the cost — avoid a re-parse, reuse the printed VO.
-            return ManaCostValue.TotalValue;
-        }
-        return ValueObjects.ManaCost.Parse(effective).TotalValue;
+        if (IsFaceDown) return 0; // CR 708.2a
+        return Effects.ContinuousEffectsService.CopyLayerValues(this) is { } copy
+            ? ValueObjects.ManaCost.Parse(copy.ManaCost).TotalValue
+            : ManaCostValue.TotalValue;
     }
 
     /// <summary>True if this is a token (CR 111). Tokens cease to exist

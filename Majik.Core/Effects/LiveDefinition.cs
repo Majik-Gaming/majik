@@ -67,7 +67,8 @@ internal static class LiveDefinition
         ObjectFilter.Not f => ReadsNoSource(f.A),
         ObjectFilter.WithAttached f => ReadsNoSource(f.Attachment),
         ObjectFilter.AnyObject or ObjectFilter.HasCardType or ObjectFilter.HasCardSubtype or ObjectFilter.HasCardSupertype
-            or ObjectFilter.HasColor or ObjectFilter.WithKeyword or ObjectFilter.PowerCompared or ObjectFilter.YouControlTotalPowerAtLeast
+            or ObjectFilter.HasColor or ObjectFilter.WithKeyword or ObjectFilter.PermanentManaValue or ObjectFilter.PowerCompared
+            or ObjectFilter.YouControlTotalPowerAtLeast
             or ObjectFilter.ExactPt or ObjectFilter.WithCounters or ObjectFilter.IsAToken or ObjectFilter.IsTappedNow or ObjectFilter.IsMonstrous
             or ObjectFilter.IsAttackingNow or ObjectFilter.Blocking or ObjectFilter.IsBlockedNow or ObjectFilter.HasName => true,
         _ => false,
@@ -87,6 +88,7 @@ internal static class LiveDefinition
         ObjectFilter.AnyObject or ObjectFilter.HasCardType or ObjectFilter.HasCardSubtype or ObjectFilter.HasCardSupertype
             or ObjectFilter.SourceIsAttached or ObjectFilter.IsAttachedToTheSource or ObjectFilter.UnspentManaBelow
             or ObjectFilter.DevotionBelow or ObjectFilter.HasColor or ObjectFilter.WithKeyword or ObjectFilter.PowerCompared
+            or ObjectFilter.PermanentManaValue
             or ObjectFilter.YouControlTotalPowerAtLeast or ObjectFilter.LowerPowerThanSource or ObjectFilter.HigherPowerThanSource
             or ObjectFilter.ControlledByYou or ObjectFilter.NotTheSource or ObjectFilter.HasChosenCreatureType
             or ObjectFilter.IsAToken or ObjectFilter.IsTappedNow or ObjectFilter.IsMonstrous or ObjectFilter.IsAttackingNow or ObjectFilter.Blocking
@@ -151,6 +153,8 @@ internal static class LiveDefinition
         ObjectFilter.HasColor f => scope.AtDeclaration ? LiveRead.HasSettledColor(obj, f.Color) : LiveRead.Colors(obj).Contains(f.Color),
         ObjectFilter.WithKeyword f => obj is Permanent permanent
             && (scope.AtDeclaration ? LiveRead.HasSettledKeyword(permanent, f.Keyword) : permanent.HasEffectiveKeyword(f.Keyword)),
+        ObjectFilter.PermanentManaValue f => obj is Permanent { Zone: ZoneType.Battlefield } permanent
+            && permanent.GetEffectiveManaValue() >= f.Minimum,
         ObjectFilter.PowerCompared f => obj is Permanent strong && strong.IsEffectivelyCreature() // a noncreature has no power (CR 208.3)
             && f.Includes(strong.GetEffectivePower()),
         ObjectFilter.LowerPowerThanSource => obj is Permanent candidate && candidate.IsEffectivelyCreature()
