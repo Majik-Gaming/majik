@@ -190,6 +190,29 @@ public sealed partial class TriggeringObjectDamageInAGameTests
         bytes.Should().Be(0);
     }
 
+    [Fact]
+    public void UnchangedDepartureQualitiesReuseTheirSetsWithoutAllocation()
+    {
+        using var game = new TestGame(carol: new());
+        var permanent = (Permanent)game.Place(game.Alice, "Lathliss, Dragon Queen");
+        var copiable = CopyEffects.CopiableValuesOf(permanent).Spec.Values;
+        var manaValue = permanent.GetEffectiveManaValue();
+        DamageSourceCharacteristics snapshot = default;
+
+        var bytes = AllocationMeasurement.MinimumBytes(() =>
+        {
+            for (var i = 0; i < 1000; i++)
+                snapshot = game.Services.Effects.DamageCharacteristicsOf(permanent, copiable, manaValue);
+        });
+
+        snapshot.Types.Should().BeSameAs(copiable.Types);
+        snapshot.Subtypes.Should().BeSameAs(copiable.Subtypes);
+        snapshot.Supertypes.Should().BeSameAs(copiable.Supertypes);
+        snapshot.Colors.Should().BeSameAs(copiable.Colors);
+        snapshot.ManaValue.Should().Be(manaValue);
+        bytes.Should().Be(0);
+    }
+
     private static Permanent TargetingBearer(Player owner, TriggerDef when) =>
         BuildBearer(owner, when, new Affected.Target(0), Seq.Of(TargetSpec.AnyTarget()));
 

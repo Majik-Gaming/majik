@@ -851,8 +851,14 @@ public sealed partial class ContinuousEffectsService
         var colors = Save(current.Colors, copiable.Colors);
         return new(types, subtypes, supertypes, colors, manaValue);
 
-        static ImmutableHashSet<T> Save<T>(HashSet<T> effective, ImmutableHashSet<T> copiable) =>
-            effective.SetEquals(copiable) ? copiable : effective.ToImmutableHashSet();
+        static ImmutableHashSet<T> Save<T>(HashSet<T> effective, ImmutableHashSet<T> copiable)
+        {
+            if (effective.Count != copiable.Count) return effective.ToImmutableHashSet();
+            // Enumerate the concrete set so comparing unchanged characteristics allocates nothing.
+            foreach (var value in effective)
+                if (!copiable.Contains(value)) return effective.ToImmutableHashSet();
+            return copiable;
+        }
     }
 
     // CR 509.1b, 613.4 — what a declaration reads of an object is its layer result as it is now, the one the cache holds for
