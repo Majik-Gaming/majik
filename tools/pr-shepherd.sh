@@ -506,7 +506,7 @@ state_prune() {
     local cutoff quiet tmp=$STATE.$$
     cutoff=$(($(now) - KEEP_STATE))
     quiet=$(($(now) - KEEP_QUIET))
-    awk -v cutoff="$cutoff" -v quiet="$quiet" '$1 ~ /^(track|over|open|ready|contract|draft-red|draft-conflict|draft-excluded|draft-wake|draft-published|dpend|hseen|hhead|hclear|tstart|quiet|held|held-head|watch|review-started|reviewed|review-unknown|enqueued|approval-note|try:approve):/ || $2 + 0 >= ($1 ~ /^(needs|cleared):/ ? quiet : cutoff)' "$STATE" >"$tmp" && mv "$tmp" "$STATE"
+    awk -v cutoff="$cutoff" -v quiet="$quiet" '$1 ~ /^(track|over|open|ready|contract|draft-red|draft-conflict|draft-excluded|draft-wake|draft-published|dpend|hseen|hhead|hclear|tstart|quiet|held|held-head|watch|review-started|reviewed|review-unknown|review-labels-unknown|enqueued|approval-note|try:approve):/ || $2 + 0 >= ($1 ~ /^(needs|cleared):/ ? quiet : cutoff)' "$STATE" >"$tmp" && mv "$tmp" "$STATE"
 }
 
 # ---- events, processes --------------------------------------------------------
@@ -766,7 +766,20 @@ def built_by(pr):
     said = re.search(r'(?im)^[ \t]*(?:built[ -]by:|\*\*built[ -]by:\*\*)[ \t]*(claude|codex)\b', body)
     return said.group(1).lower() if said else 'unknown'
 
-def ready(pr, number, sha, why, auto):
+def ready(pr, number, sha, why, auto, review_unknown):
+    if pr['labels']['pageInfo']['hasNextPage']:
+        reason = 'review-labels-unknown'
+        waiting = 'green; read all labels before assigning a reviewer (some labels were not read)'
+    elif review_unknown:
+        reason = 'review-unknown'
+        kind = 'green draft' if pr['isDraft'] else 'green'
+        waiting = kind + '; check older comments for a review start before assigning a reviewer'
+    else:
+        reason = None
+    if reason:
+        if '%s:%d:%s' % (reason, number, sha) not in state:
+            out('PR', number, 'WAITING', waiting, 'wake:' + reason, sha, waiting, '0')
+        return
     builder = built_by(pr)
     other = {'claude': ', review with codex', 'codex': ', review with claude'}.get(builder, '')
     why = '%s; %s; built by %s%s' % (why, route_for(pr), builder, other)
@@ -1367,13 +1380,8 @@ for pr in (node for page in prs for node in page['nodes']):
         # Subsequent passes still leave the pull request to the review handoff.
         if 'ready:%d:%s' % (num, sha) in state:
             continue
-        if review_unknown:
-            if 'review-unknown:%d:%s' % (num, sha) not in state:
-                why = 'green; check older comments for a review start before assigning a reviewer'
-                out('PR', num, 'WAITING', why, 'wake:review-unknown', sha, why, '0')
-        else:
-            why = 'green, out of draft, no reviewer: start one (%s)' % short(sha)
-            ready(pr, num, sha, why, auto)
+        why = 'green, out of draft, no reviewer: start one (%s)' % short(sha)
+        ready(pr, num, sha, why, auto, review_unknown)
         continue
 
     if held:
@@ -1381,13 +1389,9 @@ for pr in (node for page in prs for node in page['nodes']):
 
     if verdict in ('ready', 'contract') and '%s:%d:%s' % (verdict, num, sha) not in state:
         if verdict == 'ready':
-            if review_unknown:
-                if 'review-unknown:%d:%s' % (num, sha) not in state:
-                    why = 'green draft; check older comments for a review start before assigning a reviewer'
-                    out('PR', num, 'WAITING', why, 'wake:review-unknown', sha, why, '0')
-            elif not reviewed:
+            if not reviewed:
                 why = 'draft is green: ready for review (%s)' % short(sha)
-                ready(pr, num, sha, why, auto)
+                ready(pr, num, sha, why, auto, review_unknown)
         else:
             why = 'draft is green but client-contract is red: its log says which side broke (%s)' % short(sha)
             out('PR', num, 'DRAFT-RED', why, 'wake:contract', sha, why, '1' if auto else '0')

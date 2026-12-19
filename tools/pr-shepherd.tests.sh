@@ -2127,6 +2127,26 @@ PY
 ready_line() { grep -F "$1 READY" <<<"$OUT"; }
 ready_has() { ready_line "$1" | grep -qF -- "$2"; }
 
+# Missing labels can conceal a builder assignment or review hold. Wait for
+# complete evidence before advertising the same head as ready for review.
+fresh
+world '[{"n":241,"draft":true,"more_labels":true,"contexts":'"$CI_GREEN"'},{"n":242,"more_labels":true,"contexts":'"$CI_GREEN"'}]'
+loop 3
+check "truncated labels defer review routing for a draft" test "$(event_count 'READY 241 ')" == 0
+check "truncated labels defer review routing out of draft" test "$(event_count 'READY 242 ')" == 0
+check "a draft with incomplete labels gives one explanation" test "$(event_count 'WAKE 241 green; read all labels')" == 1
+check "an open PR with incomplete labels gives one explanation" test "$(event_count 'WAKE 242 green; read all labels')" == 1
+check "incomplete label evidence never writes to GitHub" no_writes
+world '[{"n":241,"draft":true,"labels":["needs-agent"],"contexts":'"$CI_GREEN"'},{"n":242,"labels":["hold"],"contexts":'"$CI_GREEN"'}]'
+loop 1
+check "newly visible builder assignment still blocks review" test "$(event_count 'READY 241 ')" == 0
+check "newly visible review hold still blocks routing" test "$(event_count 'READY 242 ')" == 0
+world '[{"n":241,"draft":true,"contexts":'"$CI_GREEN"'},{"n":242,"contexts":'"$CI_GREEN"'}]'
+loop 2
+check "complete labels restore draft review routing on the same head" test "$(event_count 'READY 241 ')" == 1
+check "complete labels restore open PR review routing on the same head" test "$(event_count 'READY 242 ')" == 1
+check "review routing never writes to GitHub" no_writes
+
 # A new pull request is not held by the shepherd: no label, no comment, however often it looks.
 fresh
 world "$(draft 200 "$CI_RUNNING")"
