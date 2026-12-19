@@ -67,9 +67,7 @@ public sealed class CombatDeclarationFamily : WholeLineFamily
         if (card is null || !MightRead(text) || !BlockingRestrictionFamily.CanRead(card)) return null;
         var bare = LineText.Bare(text);
         if (Match(bare, card) is not { } shape) return null;
-        return PrintedLines.Of(card).Where(line => line.Text == bare).All(BlockingRestrictionFamily.IsUnsectioned)
-            ? new(Name, shape.Parameters, Self: bare[shape.Prefix.Length..^shape.Suffix.Length])
-            : null;
+        return new(Name, shape.Parameters, Self: bare[shape.Prefix.Length..^shape.Suffix.Length]);
     }
 
     private static Shape? ShapeOf(LineReading reading) =>

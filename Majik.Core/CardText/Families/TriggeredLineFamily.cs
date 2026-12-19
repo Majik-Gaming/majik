@@ -187,8 +187,6 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
             || card.Layout is not (null or "normal")) return null;
         if (FrameOf(bare, card) is not { } frame || !IsProved(frame) || Render(frame) != bare
             || Canonical(bare, card) is not var (line, self)) return null;
-        if (frame.Effect is EffectDef.ExileTopForPlay && LineText.UnconditionalParagraph(card, text) is not { Face: null })
-            return null;
         // Older families keep their lines: this one is asked only about what none of them reads.
         foreach (var family in DefinitionGenerator.Readers)
             if (family.GetType() != typeof(TriggeredLineFamily) && family.Read(card, printed) is not null) return null;

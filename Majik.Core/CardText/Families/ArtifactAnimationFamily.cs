@@ -50,11 +50,9 @@ public abstract class FixedAnimationFamily : WholeLineFamily, IAbilitySourceWrit
         return frame is not null && Plain(frame, sourceType) && grammar.Render(NodeKind.Ability, frame) == line ? frame : null;
     }
 
-    protected override LineReading? ReadLine(string text, CardEntity? card)
+    protected override LineReading? ReadPrintedLine(PrintedLine paragraph, CardEntity card, string text)
     {
-        if (card is null || !IsCandidate(text, _sourceType)) return null;
-        var line = LineText.Bare(text);
-        return LineText.UnconditionalParagraph(card, line) is { Face: null } paragraph && ReadFrame(card, paragraph.Text, _sourceType) is not null
+        return paragraph.Face is null && IsCandidate(text, _sourceType) && ReadFrame(card, paragraph.Text, _sourceType) is not null
             ? new LineReading(Name, paragraph.Text[..^1]) : null;
     }
 

@@ -37,11 +37,9 @@ public sealed class TapCostEffectFamily : WholeLineFamily, IAbilitySourceWriter
     private static bool Candidate(string text) => text.Contains(CostWords, StringComparison.Ordinal)
         && text.Contains(Duration, StringComparison.Ordinal) && text.Contains(':');
 
-    protected override LineReading? ReadLine(string text, CardEntity? card)
+    protected override LineReading? ReadPrintedLine(PrintedLine paragraph, CardEntity card, string text)
     {
-        if (card is null || !Candidate(text)) return null;
-        var bare = LineText.Bare(text);
-        if (LineText.UnconditionalParagraph(card, bare) is not { } paragraph || LineText.FaceEntity(card, paragraph.Face) is not { } face
+        if (!Candidate(text) || LineText.FaceEntity(card, paragraph.Face) is not { } face
             || ReadFrame(face, paragraph.Text, out var shape) is null)
             return null;
         return new LineReading(Name, shape.Parameters, shape.PrintedSelf, paragraph.Face);

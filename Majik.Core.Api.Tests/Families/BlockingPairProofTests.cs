@@ -459,9 +459,10 @@ public sealed class BlockingPairProofTests(ITestOutputHelper output)
     [InlineData("Creatures with power less than this creature's power can't block it.", "lower")]
     [InlineData("Creatures with power greater than this creature's power can't block it.", "higher")]
     public void ReaderReadsEachShape(string text, string parameters) =>
-        Assert.Equal(parameters, Family.Read(new CardEntity { Name = "Fixture", TypeLine = "Creature" }, text)?.Parameters);
+        Assert.Equal(parameters, Family.Read(new CardEntity { Name = "Fixture", TypeLine = "Creature", OracleText = text }, text)?.Parameters);
 
     [Fact]
     public void AVehicleOrAnotherCardTypeIsNotRead() =>
-        Assert.Null(Family.Read(new CardEntity { Name = "Fixture", TypeLine = "Artifact — Vehicle" }, "This creature can't be blocked by Walls."));
+        Assert.Null(Family.Read(new CardEntity { Name = "Fixture", TypeLine = "Artifact — Vehicle", OracleText = "This creature can't be blocked by Walls." },
+            "This creature can't be blocked by Walls."));
 }

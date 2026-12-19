@@ -32,8 +32,7 @@ public sealed partial class CrewFamily : WholeLineFamily, IAbilitySourceWriter
     {
         if (card is null || !text.StartsWith("Crew ", StringComparison.Ordinal)
             || Printed().Match(LineText.Bare(text)) is not { Success: true } m
-            || !LineText.HasOneFace(card) || card.Faces.Count > 0 || !IsVehicle(card)
-            || LineText.UnconditionalParagraph(card, text) is null)
+            || !LineText.HasOneFace(card) || card.Faces.Count > 0 || !IsVehicle(card))
             return null;
         return m.Groups["n"].Value;
     }
@@ -41,7 +40,7 @@ public sealed partial class CrewFamily : WholeLineFamily, IAbilitySourceWriter
     /// <summary>Whether a printed line of <paramref name="card"/> is this family's: the card is a Vehicle that its own crew
     /// ability makes a creature, so it can attack and block (CR 301.7a, 702.122a).</summary>
     internal static bool Crews(CardEntity card) =>
-        PrintedLines.Of(card).Any(line => Parameters(line.RecordText, card) is not null);
+        PrintedLines.Of(card).Any(line => LineText.IsUnconditional(line) && Parameters(line.RecordText, card) is not null);
 
     private static bool IsVehicle(CardEntity card)
     {

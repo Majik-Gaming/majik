@@ -65,6 +65,19 @@ public sealed class PrintedParagraphScopeTests
     }
 
     [Fact]
+    public void IdenticalPrintedKeywordOccurrencesRetainTheirOwnReadings()
+    {
+        var family = new CombatKeywordFamily();
+        var card = new CardEntity { Name = "Scope Fixture", TypeLine = "Creature — Bird", OracleText = "Flying\nFlying" };
+        var readings = PrintedLines.Of(card).Skip(1).Select(printed => family.Read(card, printed)).ToArray();
+        var reading = Assert.IsType<LineReading>(family.Read(card, "Flying"));
+
+        Assert.Equal(2, readings.Length);
+        Assert.All(readings, value => Assert.Equal(reading, value));
+        Assert.Equal(reading, family.Uncite(family.Cite(reading), card));
+    }
+
+    [Fact]
     public void AClassLevelAbilityIsReadOnlyByItsSectionMaterializer()
     {
         var card = new CardEntity

@@ -41,11 +41,9 @@ public sealed partial class CombatRestrictionThisTurnFamily : WholeLineFamily, I
     private static bool Candidate(string text) => text.Contains(Cant, StringComparison.Ordinal)
         && text.Contains(Duration, StringComparison.Ordinal);
 
-    protected override LineReading? ReadLine(string text, CardEntity? card)
+    protected override LineReading? ReadPrintedLine(PrintedLine paragraph, CardEntity card, string text)
     {
-        if (card is null || !Candidate(text)) return null;
-        var bare = LineText.Bare(text);
-        if (LineText.UnconditionalParagraph(card, bare) is not { } paragraph || LineText.FaceEntity(card, paragraph.Face) is not { } face)
+        if (!Candidate(text) || LineText.FaceEntity(card, paragraph.Face) is not { } face)
             return null;
 
         if (ReadFrame(face, paragraph.Text, out var shape) is not null)

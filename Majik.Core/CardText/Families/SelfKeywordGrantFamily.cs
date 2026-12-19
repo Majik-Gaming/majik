@@ -48,11 +48,9 @@ public sealed class SelfKeywordGrantFamily : WholeLineFamily, IAbilitySourceWrit
         return false;
     }
 
-    protected override LineReading? ReadLine(string text, CardEntity? card)
+    protected override LineReading? ReadPrintedLine(PrintedLine paragraph, CardEntity card, string text)
     {
-        if (card is null || !Candidate(text)) return null;
-        var bare = LineText.Bare(text);
-        if (LineText.UnconditionalParagraph(card, bare) is not { } paragraph || LineText.FaceEntity(card, paragraph.Face) is not { } host)
+        if (!Candidate(text) || LineText.FaceEntity(card, paragraph.Face) is not { } host)
             return null;
 
         return ReadFrame(host, paragraph.Text, out var grant) is not null ? grant.Reading(Name, paragraph.Face) : null;

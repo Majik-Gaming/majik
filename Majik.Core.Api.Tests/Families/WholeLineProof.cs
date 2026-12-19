@@ -52,9 +52,10 @@ public abstract class WholeLineProof<TFamily> : INodeProof<LineReading>
         var host = Host(node);
         if (host.OracleText is null && host.Faces.Count == 0)
             host = new CardEntity { Name = host.Name, TypeLine = host.TypeLine, OracleText = rendered, Layout = host.Layout };
-        // A fixture can supply the printed spelling of a rendered self-reference.
-        var printed = host.OracleText is { } text && LineText.Prints(rendered, text, host) ? text : rendered;
-        return Family.Read(host, printed);
+        // The fixture supplies the actual spelling and face of a rendered self-reference.
+        var matches = PrintedLines.Of(host).Where(line => LineText.Prints(rendered, line.RecordText, host))
+            .Select(line => Family.Read(host, line)).OfType<LineReading>().Distinct().Take(2).ToArray();
+        return matches is [var reading] ? reading : null;
     }
 
     /// <summary>The reading applied in the smallest frame that holds it.</summary>

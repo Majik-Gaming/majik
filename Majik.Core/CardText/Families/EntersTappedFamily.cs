@@ -50,7 +50,7 @@ public sealed class EntersTappedFamily : WholeLineFamily, IAbilitySourceWriter
             && !card.Name.Contains(" // ", StringComparison.Ordinal)
             && !LineText.IsA(card, "Instant") && !LineText.IsA(card, "Sorcery")
             && text != OwnLine && !text.StartsWith("this ", StringComparison.OrdinalIgnoreCase)
-            && Normalised(text, card) == OwnLine && LineText.UnconditionalParagraph(card, text) is not null
+            && Normalised(text, card) == OwnLine
                 ? new LineReading(Name, Named, OwnName) : null;
     }
 

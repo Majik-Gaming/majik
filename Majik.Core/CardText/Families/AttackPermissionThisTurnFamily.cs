@@ -17,11 +17,9 @@ public sealed class AttackPermissionThisTurnFamily : WholeLineFamily, IAbilitySo
     private static bool Candidate(string text) =>
         text.Contains(AttackPermissionEffectFamily.Words, StringComparison.Ordinal) && text.Contains(':');
 
-    protected override LineReading? ReadLine(string text, CardEntity? card)
+    protected override LineReading? ReadPrintedLine(PrintedLine paragraph, CardEntity card, string text)
     {
-        if (card is null || !Candidate(text)) return null;
-        if (LineText.UnconditionalParagraph(card, LineText.Bare(text)) is not { } paragraph
-            || LineText.FaceEntity(card, paragraph.Face) is not { } face
+        if (!Candidate(text) || LineText.FaceEntity(card, paragraph.Face) is not { } face
             || ReadFrame(face, paragraph.Text, out var activation) is null)
             return null;
         return new LineReading(Name, activation.Parameters, activation.Self.PrintedReference, paragraph.Face);

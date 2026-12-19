@@ -65,17 +65,12 @@ public sealed class BlockingPairFamily : WholeLineFamily, IAbilitySourceWriter
     internal static bool CanRead(CardEntity card) =>
         LineText.HasOneFace(card) && card.Faces.Count == 0 && LineText.IsA(card, "Creature");
 
-    private static bool IsUnsectioned(PrintedLine line) =>
-        line is { Number: > 0, Face: null, IsModal: false, Section.Kind: SectionKind.None };
-
     protected override LineReading? ReadLine(string text, CardEntity? card)
     {
         if (card is null || !text.Contains('.') || !CanRead(card)) return null;
         var bare = LineText.Bare(text);
         if (!bare.EndsWith('.')) return null;
-        if (Parse(bare, card) is not { } reading) return null;
-        // A line the card prints in a section, or twice, is not the card's one ability of this kind.
-        return PrintedLines.Of(card).Where(line => line.Text == bare).All(IsUnsectioned) ? reading : null;
+        return Parse(bare, card);
     }
 
     private static LineReading? Parse(string bare, CardEntity card)
