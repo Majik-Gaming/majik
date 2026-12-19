@@ -199,6 +199,9 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
             || Canonical(bare, card) is not var (line, self)) return null;
         if (frame.Effect is EffectDef.ExileTopForPlay && LineText.UnconditionalParagraph(card, text) is not { Face: null })
             return null;
+        // CR 721.2a, 113.6: a Station threshold governs the paragraphs that follow it.
+        if (frame.Effect is EffectDef.DealDamage { Dealer: Affected.TriggeringPermanent }
+            && LineText.UnconditionalParagraph(card, bare) is not { Face: null }) return null;
         // Older families keep their lines: this one is asked only about what none of them reads.
         foreach (var family in DefinitionGenerator.Readers)
             if (family.GetType() != typeof(TriggeredLineFamily) && family.Read(card, bare) is not null) return null;

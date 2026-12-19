@@ -1,7 +1,11 @@
 using FluentAssertions;
 using Majik.Core.Abilities;
 using Majik.Core.Api.Tests.DeckValidation;
+using Majik.Core.CardData;
 using Majik.Core.Cards;
+using Majik.Core.Cards.Types;
+using Majik.Core.Counters;
+using Majik.Core.Definitions;
 using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Effects;
 using Majik.Core.Events;
@@ -23,6 +27,42 @@ public sealed class CountedEntryDamageInAGameTests
     private const string Tempest = "Dragon Tempest";
     private const string Scourge = "Scourge of Valkas";
     private const string Egg = "Dragon Egg";
+
+    [Theory]
+    [InlineData("Station\n8+ | Flying", false)]
+    [InlineData("STATION 3", false)]
+    [InlineData("Station\n8+ | Flying", true)]
+    [InlineData("STATION 3", true)]
+    public async Task TheOracleBinderRespectsTheStationBoundaryAtZeroCharge(string station, bool aboveStation)
+    {
+        const string name = "Skyward";
+        const string line = "Whenever a Dragon you control enters, it deals X damage to any target, "
+            + "where X is the number of Dragons you control.";
+        var row = new CardEntity
+        {
+            Name = name, TypeLine = "Legendary Artifact — Spacecraft", Layout = "normal",
+            OracleText = aboveStation ? $"{line}\n{station}" : $"{station}\n{line}",
+        };
+        using var game = new TestGame(carol: new());
+        var source = (Permanent)DefinitionBuild.Build(
+            CardDefinition.Artifact(name, "{2}").WithSubtypes(CardSubtype.Spacecraft).Build(), game.Alice);
+        var bound = OracleTriggeredAbilityBinder.Bind(source, row, game.Alice, game.Players, game.Services.EventBus).ToArray();
+        foreach (var ability in bound) source.AddAbility(ability);
+        game.Place(game.Alice, source);
+        source.Counters.Count(CounterType.Charge).Should().Be(0);
+        var damage = game.Record<DamageDealtEvent>();
+
+        var dragon = (Permanent)game.Enter(game.Alice, Egg);
+        game.Script(game.Alice).QueueTargets([game.Carol]);
+        await game.ResolveAsync();
+
+        var expected = aboveStation ? 1 : 0;
+        damage.Count.Should().Be(expected);
+        damage.Count(hit => hit.SourceCard == dragon && hit.Amount == 1 && hit.TargetPlayer == game.Carol).Should().Be(expected);
+        bound.Length.Should().Be(expected);
+        game.Carol.LifeTotal.Should().Be(20 - expected);
+        source.Counters.Count(CounterType.Charge).Should().Be(0);
+    }
 
     [Theory]
     [InlineData(2)]

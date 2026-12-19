@@ -14,6 +14,7 @@ public sealed class TriggeredLineCountedDamageWriterTests
 {
     private const string Head = "Whenever a Dragon you control enters";
     private const string Effect = "it deals X damage to any target, where X is the number of Dragons you control.";
+    private const string Line = Head + ", " + Effect;
     private static readonly TriggeredLineFamily Family = new();
 
     [Theory]
@@ -51,6 +52,37 @@ public sealed class TriggeredLineCountedDamageWriterTests
     [InlineData("Whenever a Dragon you control enters, if you control an artifact, " + Effect)]
     public void DoesNotClaimUnsupportedFrames(string line) =>
         Family.Read(Row("Zz Fixture Dragon", "Creature — Dragon", line), line).Should().BeNull();
+
+    [Theory]
+    [InlineData("Station\n8+ | Flying\n", "")]
+    [InlineData("STATION 3\n", "")]
+    [InlineData("LEVEL 2-3\n", "")]
+    [InlineData("Choose one —\n• ", "\n• Draw a card.")]
+    public void DoesNotReadTheTriggerExtractedFromASection(string prefix, string suffix)
+    {
+        var row = Row("Zz Fixture", "Legendary Artifact — Spacecraft", prefix + Line + suffix);
+        Family.Read(row, Line).Should().BeNull();
+    }
+
+    [Fact]
+    public void DoesNotReadADetachedTrigger()
+    {
+        var row = Row("Zz Fixture", "Enchantment", "Creatures you control have flying.");
+        Family.Read(row, Line).Should().BeNull();
+    }
+
+    [Theory]
+    [InlineData("Dragon Tempest")]
+    [InlineData("Scourge of Valkas")]
+    public void ReadsTheCardsActualCountedDamageParagraph(string name)
+    {
+        var row = Pool(name);
+        var printed = PrintedLines.Of(row).Single(line => line.RecordText.EndsWith(Effect, StringComparison.Ordinal));
+        var reading = Family.Read(row, printed.RecordText).Should().BeOfType<LineReading>().Which;
+        reading.Parameters.Should().StartWith(TriggeredLineFamily.CountedEntryDamage + ";");
+        Family.TryRender(reading).Should().Be(printed.RecordText);
+        Family.Define(reading)!.Value.Should().ContainSingle().Which.Should().BeOfType<TriggeredAbilityDef>();
+    }
 
     [Fact]
     public void OnlyTheCardsWithAllTheirLinesGetAGeneratedDefinition()
