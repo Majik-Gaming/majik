@@ -82,7 +82,6 @@ public sealed class PredefinedTokensEffectFamilyTests
     [InlineData("each opponent creates a Treasure token")]
     [InlineData("create a Cursed Role token")]
     [InlineData("create a Mutagen token")]
-    [InlineData("create a 1/1 white Human creature token")]
     [InlineData("investigate twice")]
     [InlineData("investigate three times")]
     [InlineData("incubate 2")]
@@ -90,6 +89,17 @@ public sealed class PredefinedTokensEffectFamilyTests
     [InlineData("create a Treasure token.")]
     [InlineData("")]
     public void AWordTheNodeDoesNotCarry_IsNotRead(string text) => Read(text).Should().BeNull();
+
+    [Fact]
+    public void ACreatureToken_IsReadByItsOwnEffectNode()
+    {
+        const string text = "create a 1/1 white Human creature token";
+
+        var node = Read(text);
+
+        node.Should().BeOfType<EffectDef.CreateCreatureTokens>();
+        Render(node!).Should().Be(text);
+    }
 
     [Fact]
     public void AnActivatedAbility_ReadsItsEffect_AndPrintsTheLineBack()
