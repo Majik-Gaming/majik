@@ -34,6 +34,7 @@ public sealed class ConstructedDefinitionTests
     [InlineData("Alpine Meadow")]
     [InlineData("Amrou Seekers")]
     [InlineData("Bloodscale Prowler")]
+    [InlineData("Path of Ancestry")]
     public void TheBuiltCardHasWhatItsLinesDefine(string name) => Problems(name).Should().BeEmpty();
 
     // CR 605.1a. The three guards that ran before this one passed a card built with no abilities at all.
@@ -256,6 +257,9 @@ public sealed class ConstructedDefinitionTests
         { "mana damage 1 for 2", new TapManaDef(Seq.Of("{G}"), DamageToController: 1), new TapManaDef(Seq.Of("{G}"), DamageToController: 2) },
         { "mana damage for none", new TapManaDef(Seq.Of("{G}"), DamageToController: 1), new TapManaDef(Seq.Of("{G}")) },
         { "mana price for damage", new TapManaDef(Seq.Of("{G}"), new CostDef.Mana("{1}")), new TapManaDef(Seq.Of("{G}"), DamageToController: 1) },
+        { "mana rider scry 1 for scry 2",
+            new TapManaDef(default, Set: new ManaOutputSet.CommanderIdentity(), Rider: new ManaRiderDef.ScryWhenCreatureSharesType(1)),
+            new TapManaDef(default, Set: new ManaOutputSet.CommanderIdentity(), Rider: new ManaRiderDef.ScryWhenCreatureSharesType(2)) },
         { "equip {1} for {2}", new EquipDef("{1}"), new EquipDef("{2}") },
         { "cycling {2} for {3}", new CyclingDef(new CostDef.Mana("{2}")), new CyclingDef(new CostDef.Mana("{3}")) },
     };

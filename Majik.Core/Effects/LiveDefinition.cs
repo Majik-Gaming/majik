@@ -424,13 +424,7 @@ internal static class LiveDefinition
         return false;
     }
 
-    private static bool SharesCreatureType(Permanent? host, Card obj)
-    {
-        if (host is null) return false;
-        foreach (var subtype in CurrentTypes.Subtypes(host))
-            if (CreatureTypes.IsCreatureType(subtype) && CurrentTypes.HasSubtype(obj, subtype)) return true;
-        return false;
-    }
+    private static bool SharesCreatureType(Permanent? host, Card obj) => host is not null && CreatureTypes.Share(host, obj);
 
     private static bool Within(int count, int min, int max) => count >= min && count <= max;
 

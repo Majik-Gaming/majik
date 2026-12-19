@@ -1,4 +1,6 @@
+using Majik.Core.Abilities;
 using Majik.Core.Cards;
+using Majik.Core.Spells;
 
 namespace Majik.Core.Mana;
 
@@ -11,11 +13,21 @@ namespace Majik.Core.Mana;
 /// (<see cref="Players.Player.PayManaUnderSpendContext"/>), for nothing else.
 /// <para>A rider is to the spell's advantage: a payment spends mana whose
 /// rider applies ahead of other mana (<see cref="ManaUnitSelection"/>).</para>
+/// <para>A rider made by <see cref="WhenCast"/> is a delayed triggered ability
+/// (CR 106.6a, 603.7a, "When that mana is spent to cast a creature spell …"): it
+/// does nothing while the cost is being paid, and one triggers for each unit of
+/// its mana spent once the spell is cast (<see cref="CastTrigger"/>). The unit
+/// carries the rider, so it travels with the mana: the source may have left the
+/// battlefield or changed controller before the mana is spent (CR 113.7a).</para>
 /// </summary>
 public sealed class ManaRider : IEquatable<ManaRider>
 {
-    private readonly Action<ICard?> _whenSpent;
-    private readonly Func<ICard, bool>? _appliesTo;
+    private readonly Action<ICard?>? _whenSpent;
+    private readonly Func<ISpell, bool>? _appliesTo;
+    // The scope as the rider was given it, for Equals: two sources that print the same words have equal riders, so a
+    // payment treats them alike (ManaPaymentResolver.GroupAlike). _appliesTo may wrap it and is then never equal.
+    private readonly Delegate? _scope;
+    private readonly Func<ISpell, DelayedTriggeredAbility>? _whenCast;
 
     /// <param name="description">The rider as printed, for logs and the debugger.</param>
     /// <param name="whenSpent">Runs when the unit is spent, with the card of
@@ -29,8 +41,30 @@ public sealed class ManaRider : IEquatable<ManaRider>
             throw new ArgumentException("Description must be non-empty.", nameof(description));
         Description = description;
         _whenSpent = whenSpent ?? throw new ArgumentNullException(nameof(whenSpent));
-        _appliesTo = appliesTo;
+        _appliesTo = appliesTo is null ? null : spell => appliesTo(spell.Card);
+        _scope = appliesTo;
     }
+
+    private ManaRider(string description, Func<ISpell, bool> appliesTo, Func<ISpell, DelayedTriggeredAbility> whenCast)
+    {
+        if (string.IsNullOrWhiteSpace(description))
+            throw new ArgumentException("Description must be non-empty.", nameof(description));
+        Description = description;
+        _appliesTo = appliesTo ?? throw new ArgumentNullException(nameof(appliesTo));
+        _scope = appliesTo;
+        _whenCast = whenCast ?? throw new ArgumentNullException(nameof(whenCast));
+    }
+
+    /// <summary>CR 106.6a, 603.7a — "When that mana is spent to cast <i>a spell</i>, <i>effect</i>": a delayed
+    /// triggered ability that triggers for each unit of this mana spent on a spell <paramref name="appliesTo"/>
+    /// says, and is put on the stack above the spell once it is cast.</summary>
+    /// <param name="description">The rider as printed.</param>
+    /// <param name="appliesTo">The spells it triggers for, read for the player casting them: the rider is wanted
+    /// for these and for no other spell.</param>
+    /// <param name="whenCast">Makes the ability for one such unit, for the spell it was spent on. Its source is
+    /// the object that made the mana and its controller the player who spent it.</param>
+    public static ManaRider WhenCast(string description, Func<ISpell, bool> appliesTo, Func<ISpell, DelayedTriggeredAbility> whenCast) =>
+        new(description, appliesTo, whenCast);
 
     /// <summary>The rider as printed.</summary>
     public string Description { get; }
@@ -42,11 +76,19 @@ public sealed class ManaRider : IEquatable<ManaRider>
 
     /// <summary>Whether the rider does something for <paramref name="spell"/>
     /// (null: the mana is not being spent on a spell, so it does nothing).</summary>
-    public bool AppliesTo(ICard? spell) => spell is not null && (_appliesTo?.Invoke(spell) ?? true);
+    public bool AppliesTo(ISpell? spell) => spell is not null && (_appliesTo?.Invoke(spell) ?? true);
+
+    /// <summary>Whether this rider is a delayed trigger of the spell it is spent on (<see cref="WhenCast"/>).</summary>
+    internal bool TriggersWhenCast => _whenCast is not null;
 
     /// <summary>The unit carrying this rider was spent on
     /// <paramref name="spentOn"/> (null: not a spell).</summary>
-    internal void Spent(ICard? spentOn) => _whenSpent(spentOn);
+    internal void Spent(ICard? spentOn) => _whenSpent?.Invoke(spentOn);
+
+    /// <summary>CR 106.6a — the delayed trigger for one unit of this mana spent on <paramref name="spell"/>, which is
+    /// now cast; null when it triggers nothing for that spell.</summary>
+    internal DelayedTriggeredAbility? CastTrigger(ISpell spell) =>
+        _whenCast is not null && AppliesTo(spell) ? _whenCast(spell) : null;
 
     /// <summary>CR 701.5b — "that spell can't be countered": the spell this
     /// mana paid for is marked as it is cast. The mana's restriction says which
@@ -60,11 +102,12 @@ public sealed class ManaRider : IEquatable<ManaRider>
     public bool Equals(ManaRider? other) =>
         other is not null
         && (ReferenceEquals(this, other)
-            || (Description == other.Description && _whenSpent == other._whenSpent && _appliesTo == other._appliesTo));
+            || (Description == other.Description && _whenSpent == other._whenSpent && Equals(_scope, other._scope)
+                && _whenCast == other._whenCast));
 
     public override bool Equals(object? obj) => Equals(obj as ManaRider);
 
-    public override int GetHashCode() => HashCode.Combine(Description, _whenSpent, _appliesTo);
+    public override int GetHashCode() => HashCode.Combine(Description, _whenSpent, _scope, _whenCast);
 
     public override string ToString() => $"ManaRider(\"{Description}\")";
 }

@@ -35,6 +35,7 @@ line.combat-declaration	12
 line.combat-keyword	808
 line.combat-restriction-this-turn	633
 line.commander-identity-mana	6
+line.commander-identity-scry-mana	6
 line.conditional-combat-restriction	3227
 line.convoke	6
 line.could-produce-mana	24
