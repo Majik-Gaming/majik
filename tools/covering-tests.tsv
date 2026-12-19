@@ -200,6 +200,7 @@ Majik.Core/CardData/Defined/**	Majik.Core.Tests	class	Definitions.DefinitionReco
 Majik.Core/CardData/Defined/**	Majik.Core.Tests	class	Definitions.CopiedFactoryDepartureTriggersGuardTests	11.443	#6203: a new definition with a dies or leaves trigger changed what a token copy fires on departure (11.4 s)
 Majik.Core/CardData/Definitions/**	Majik.Core.Tests	class	CardData.Definitions.FilelessJsonDispatchTests	2.775	mirror: a scan of that subsystem, left out of @always for its cost (2.775 s) or its game
 Majik.Core/CardData/Definitions/**	Majik.Core.Tests	class	CardData.Definitions.JsonCardDefToCardDefParityTests	6.563	mirror: a scan of that subsystem
+Majik.Core.Tests/CardData/Definitions/golden/**	Majik.Core.Tests	class	CardData.Definitions.JsonCardDefToCardDefParityTests	6.563	#5940: compare the remaining JSON definitions when cards move to generated definitions
 Majik.Core/CardData/Factories/**	Majik.Core.Api.Tests	class	DeckCardBehaviour.HandChoiceInventoryTests	5.757	mirror: a scan of that subsystem, left out of @always for its cost (5.757 s) or its game
 Majik.Core/CardData/Factories/**	Majik.Core.Api.Tests	class	DeckCardBehaviour.TriggeredMayInventoryTests	17.112	#6128: a factory changed which triggers ask 'you may' (17.1 s)
 Majik.Core/CardData/Factories/**	Majik.Core.Api.Tests	class	DoneRecords.CardRecordGuardTests	73.488	#6128: a factory of a card with a definition stopped matching its record (73.5 s)

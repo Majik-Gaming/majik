@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using FluentAssertions;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
@@ -77,16 +76,19 @@ public sealed class StaticBonusPerformanceTests(ITestOutputHelper output)
 
         for (var i = 0; i < Warmup; i++) Pass();
         long bytes = 0;
-        var watch = Stopwatch.StartNew();
-        for (var i = 0; i < Passes; i++) bytes += Pass();
-        watch.Stop();
+        var elapsed = TimeSpan.Zero;
+        Benchmark.Within(TimeSpan.FromMinutes(1), () =>
+        {
+            bytes = 0;
+            for (var i = 0; i < Passes; i++) bytes += Pass();
+        }, time => elapsed = time);
         if (route != Route.None)
         {
             creatures[0].HasEffectiveKeyword("Trample").Should().BeTrue("the first creature is equipped");
             creatures[statics - 1].HasEffectiveKeyword("Trample").Should().BeTrue();
             creatures[statics].HasEffectiveKeyword("Trample").Should().BeFalse("and the next one is not");
         }
-        return (watch.Elapsed.TotalMilliseconds / Passes, bytes / Passes);
+        return (elapsed.TotalMilliseconds / Passes, bytes / Passes);
     }
 
     [Fact]

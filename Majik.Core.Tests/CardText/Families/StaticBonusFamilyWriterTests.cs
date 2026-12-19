@@ -151,9 +151,9 @@ public sealed class StaticBonusFamilyWriterTests
     [InlineData("Basilisk Collar")]
     [InlineData("Swiftfoot Boots")]
     [InlineData("Loxodon Warhammer")]
-    [InlineData("Dead Weight")]
-    [InlineData("Alexi's Cloak")]
-    [InlineData("Mark of the Vampire")]
+    [InlineData("Accorder's Shield")]
+    [InlineData("Ramosian Greatsword")]
+    [InlineData("Boots of Speed")]
     public void TheGeneratedDefinitionHasNoDrift(string name)
     {
         using var folder = new GeneratedFolder();
