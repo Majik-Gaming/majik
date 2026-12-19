@@ -28,8 +28,12 @@ public sealed class LineFamilyGuardTests(ITestOutputHelper output)
     };
 
     private static CardEntity Card(string name) => Repo.GetByName(name) ?? throw new InvalidOperationException(name);
-    private static CardEntity PrintedProbe(string name, string text) =>
-        new() { Name = name, TypeLine = Card(name).TypeLine, OracleText = text };
+    private static CardEntity PrintedProbe(string name, string text)
+    {
+        var card = Card(name);
+        return PrintedLines.Of(card).Any(line => line.RecordText == LineText.Bare(text))
+            ? card : new CardEntity { Name = name, TypeLine = card.TypeLine, OracleText = text };
+    }
 
     [Theory]
     [InlineData("Gavony Silversmith", "enters-filtered;+1/+1;1;up to two target creatures")]
