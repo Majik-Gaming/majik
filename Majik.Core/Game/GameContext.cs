@@ -74,6 +74,24 @@ public sealed class GameContext
     public Func<Player, Majik.Core.Cards.ICard, EffectCast, string?>? WhyNotCastWhileResolving { get; init; }
 
     /// <summary>
+    /// CR 305.2b, 305.3 — the player can be made to play a land by an effect now: it is their own turn and they have a land play left. Set
+    /// by the priority loop with the other facts of the land plays. A land play taken with priority also needs a main phase and an empty
+    /// stack (<see cref="LandPlayAvailable"/>); one an effect gives while it resolves does not.
+    /// </summary>
+    public bool LandPlayLeftToEffect { get; init; }
+
+    /// <summary>
+    /// The game's land play for an effect that lets a player play a card as it resolves (CR 608.2g, 305.1): the land is put onto the
+    /// battlefield and the land play is used (CR 305.2), judged by <see cref="WhyNotPlayLandWhileResolving"/> first. True when the land
+    /// was played; false when it could not be, in which case it stays where it was. The bool says the back face of a modal double-faced
+    /// card is the land. Null outside the priority loop.
+    /// </summary>
+    public Func<Player, Majik.Core.Cards.ICard, bool, Majik.Core.Abilities.ResolutionContext, CancellationToken, Task<bool>>? PlayLandWhileResolving { get; init; }
+
+    /// <summary>Why <see cref="PlayLandWhileResolving"/> could not play the card as a land now, or null (CR 305.1 to 305.3). Null outside the priority loop.</summary>
+    public Func<Player, Majik.Core.Cards.ICard, bool, string?>? WhyNotPlayLandWhileResolving { get; init; }
+
+    /// <summary>
     /// #4156 — true in a real game (set by the priority loop): a card that
     /// <see cref="Majik.Core.CardData.CardImplementation.IsPlayable(Majik.Core.Cards.ICard, out string?)"/>
     /// refuses is not cast, by a player or by an effect. False in a bare
@@ -129,6 +147,9 @@ public sealed class GameContext
             SpellDefinitions = SpellDefinitions,
             CastWhileResolving = CastWhileResolving,
             WhyNotCastWhileResolving = WhyNotCastWhileResolving,
+            PlayLandWhileResolving = PlayLandWhileResolving,
+            WhyNotPlayLandWhileResolving = WhyNotPlayLandWhileResolving,
+            LandPlayLeftToEffect = LandPlayLeftToEffect,
             RefusesUnimplementedCards = RefusesUnimplementedCards,
             AttackDeclaration = attack,
             BlockDeclaration = block,

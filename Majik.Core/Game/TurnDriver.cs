@@ -332,6 +332,8 @@ public sealed class TurnDriver
         // Scheming Seer's connive X). Mirrors how CreaturesDiedThisTurn is fed
         // off CardMovedEvent — event-driven, not polled.
         TurnState.RecordAttackersDeclared(e.Combat.Attacks.Count);
+        // CR 508.1, 508.4 — the creatures declared, not those that entered attacking: "you attacked with N creatures" counts these.
+        TurnState.RecordAttackersDeclaredBy(e.Combat.AttackingPlayerId, e.Combat.Attacks.Where(a => a.Declared).Select(a => a.Attacker));
     }
 
     private void OnSpellCast(Majik.Core.Domain.DomainEvents.SpellCastEvent e)
@@ -1288,6 +1290,24 @@ public sealed class TurnDriver
             }
         }
 
+        // CR 608.2g, 305.1 — a land an effect lets a player play as it resolves: put onto the battlefield by the one land play
+        // (LandPlay), and the land play is used (CR 305.2). False: not played, the card stays where it is. The back face of a
+        // modal double-faced card is played as that land (CR 712.3).
+        async Task<bool> PlayLandWhileResolving(
+            Player actor, ICard card, bool backFace, GameContext ctx, ResolutionContext resolution, CancellationToken ct)
+        {
+            if (LandPlay.WhyNot(card, ctx, backFace, byEffect: true) is not null) return false;
+            if (!backFace)
+            {
+                await LandPlay.CommitAsync(card, actor, _zoneService, _landDropTracker, resolution).ConfigureAwait(false);
+                return true;
+            }
+            return card is Majik.Core.Cards.Card { MdfcState.CastableBackFace: { IsLand: true } face }
+                && await MdfcCastFlow.PlayBackLandFaceAsync(
+                    card, face, ctx, _zoneService, _replacements, _landDropTracker, resolution, _continuousEffects, byEffect: true)
+                    .ConfigureAwait(false);
+        }
+
         string? WhyNotCastWhileResolving(Player actor, ICard card, EffectCast effect, GameContext ctx)
         {
             Majik.Core.Game.Casting.ResolvingCasts.Ways(card, actor, effect, ctx, _continuousEffects, out var why);
@@ -1450,7 +1470,10 @@ public sealed class TurnDriver
             // LoopSafetyNet trips are published here; GameFacade reports them.
             eventBus: _eventBus,
             castWhileResolving: CastWhileResolving,
-            whyNotCastWhileResolving: WhyNotCastWhileResolving);
+            whyNotCastWhileResolving: WhyNotCastWhileResolving)
+        {
+            PlayLandWhileResolving = PlayLandWhileResolving,
+        };
 
         return loop;
     }

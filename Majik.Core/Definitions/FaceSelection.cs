@@ -110,7 +110,8 @@ public sealed record SelectedFaces(CardDefinition Definition, FaceSelection Sele
 
     private static FaceSelection? PhysicalSelection(Card card, CardDefinition print, bool inspectingConcealedPrint)
     {
-        if (!inspectingConcealedPrint && (card is Permanent { IsFaceDown: true } || card.IsExiledFaceDown)) return FaceSelection.Neither;
+        if (!inspectingConcealedPrint && (card is Permanent { IsFaceDown: true }
+            || card.IsExiledFaceDown && !card.IsInspectingExiledFaceForPlay)) return FaceSelection.Neither;
         var selection = card.CastFace?.Selection ?? (print.Layout switch
         {
             Layout.Split when card.Zone == ZoneType.Battlefield && print.Faces[0].Printed.Subtypes.Contains(Majik.Core.Cards.Types.CardSubtype.Room)

@@ -132,6 +132,7 @@ internal abstract class Activatable
                 Label = _concrete?.Label,
                 KeywordName = _concrete?.KeywordName,
                 ChosenX = proposal.X,
+                CopyEffect = _concrete?.CopyEffect ?? default, // CR 707.7: the same set of linked abilities.
             };
             // CR 701.27f — how often its source had transformed as it went on the stack.
             onStack.SourceTransformsWhenActivated = (ability.Source as Card)?.MdfcState?.TransformCount;

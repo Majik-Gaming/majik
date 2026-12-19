@@ -1,0 +1,7 @@
+card	line	proved by	text
+Shelldock Isle	hash	f3acc32f041a4400	
+Shelldock Isle	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Land
+Shelldock Isle	1	family:hideaway(4)	Hideaway 4
+Shelldock Isle	2	family:enters-tapped(this)	This land enters tapped.
+Shelldock Isle	3	family:tap-for-mana(U)	{T}: Add {U}.
+Shelldock Isle	4	family:play-exiled-card-activation(library-size;{U}+{T};a library has twenty or fewer cards in it)	{U}, {T}: You may play the exiled card without paying its mana cost if a library has twenty or fewer cards in it.
