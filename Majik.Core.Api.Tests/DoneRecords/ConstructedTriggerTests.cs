@@ -8,8 +8,10 @@ using Majik.Core.Cards.Types;
 using Majik.Core.Definitions;
 using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Events;
+using Majik.Core.Keywords;
 using Majik.Core.Simulation;
 using Majik.Core.StateMachine;
+using Majik.Core.ValueObjects;
 using Majik.Core.Zones;
 using Majik.TestSupport;
 using Xunit;
@@ -31,6 +33,29 @@ public sealed class ConstructedTriggerTests
     private const string Plating = "Cranial Plating";
     private const string Merchant = "Reputable Merchant";
     private const string Lunar = "Lunar Convocation";
+
+    [Fact]
+    public void WardRequiresItsOwnMarkerAndTheTriggerWithThePrintedCost() => Visit("Hulking Raptor", (row, card, record) =>
+    {
+        var triggers = ConstructedTriggers.Own(card).ToArray();
+        var ward = triggers.Single(t => t.Program is TriggerProgram.WardProgram);
+        var withoutWard = triggers.Where(t => t != ward);
+        var bearer = (Permanent)card;
+        var colorless = WardTriggerWiring.Build(new WardEffect(bearer, ManaCost.Parse("{C}{C}")), card.Owner!);
+        var spellsOnly = WardTriggerWiring.Build(new WardEffect(bearer, ManaCost.Parse("{2}")), card.Owner!,
+            WardTriggerWiring.WardTriggerKind.SpellOnly);
+
+        var installed = Check(row, card, record);
+        installed.Problems.Should().BeEmpty();
+        installed.Compared.Should().ContainKey("ward trigger");
+        foreach (var installation in new[] { withoutWard, withoutWard.Append(colorless), withoutWard.Append(spellsOnly) })
+            Check(row, card, record, triggers: installation.ToArray()).Problems
+                .Should().ContainSingle().Which.Should().Contain("no installed Ward trigger for {2}");
+
+        var withoutMarker = card.AbilitiesOfEveryFace.Where(a => a is not KeywordAbility { Keyword: "Ward" });
+        Check(row, card, record, abilities: withoutMarker.ToArray()).Problems
+            .Should().ContainSingle().Which.Should().Contain("no installed Ward occurrence");
+    });
 
     [Theory]
     [InlineData(Thor)]

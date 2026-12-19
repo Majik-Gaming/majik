@@ -5,6 +5,7 @@ using Majik.Core.Abilities;
 using Majik.Core.Costs;
 using Majik.Core.Definitions;
 using Majik.Core.Effects;
+using Majik.Core.Keywords;
 using Majik.Core.Mana;
 
 namespace Majik.Core.Api.Tests.DoneRecords;
@@ -23,8 +24,9 @@ internal static class LiveBinding
 
     /// <summary>#6319 — the objects a definition's frames make, opened field by field (#6318 opened conditions and
     /// effects): every ability (a mana, activated or cost-modifying ability, the static marker), the costs they pay
-    /// the riders on mana, and the replacement effects the frames register.</summary>
-    private static readonly Type[] OpenedInstalled = [typeof(IAbility), typeof(ICost), typeof(ManaRider), typeof(IReplacementEffect)];
+    /// the riders on mana, Ward bindings, and the replacement effects the frames register.</summary>
+    private static readonly Type[] OpenedInstalled =
+        [typeof(IAbility), typeof(ICost), typeof(ManaRider), typeof(WardEffect), typeof(IReplacementEffect)];
 
     private static bool IsInstalledObject(Type type) => Array.Exists(OpenedInstalled, opened => opened.IsAssignableFrom(type))
         // The read a mana line asks the game (CR 106.7): its source, scope and the closure that evaluates it.

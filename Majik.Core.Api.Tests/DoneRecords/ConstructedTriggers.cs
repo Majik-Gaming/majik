@@ -215,6 +215,7 @@ internal static class ConstructedTriggers
                         if (!frames.Any(f => f.Effect is EffectDef.Backup backup && backup.Count == value))
                             Report($"no typed Backup trigger for value {value}");
                     }
+                    else if (name == "Ward") ManaWard(i);
                     else if (ConstructedKeywordMarkers.IsPlain(name)) Marker(name, value);
                     else if (name == "Morph")
                     {
@@ -231,6 +232,29 @@ internal static class ConstructedTriggers
                     else if (LaterKeywords.ContainsKey(name)) NotCompared($"Keyword, {name} ({LaterKeywords[name]})");
                     else Report($"the keyword {name} has no comparison. Add its installation check in " +
                         $"Majik.Core.Api.Tests/DoneRecords/ConstructedTriggers.cs, {nameof(Check)} → {nameof(Keywords)}()");
+                }
+            }
+
+            // CR 702.21a: the price belongs to the targeting trigger on the printed face.
+            void ManaWard(int keywordIndex)
+            {
+                if (PrintedKeywordLines.Parse(line.Text).ElementAtOrDefault(keywordIndex) is not
+                    { Name: "Ward", Parameter: { } printed } keyword || !printed.StartsWith('{'))
+                {
+                    Report("Ward has no printed mana cost to compare");
+                    return;
+                }
+
+                Marker(keyword.Name, keyword.Arg);
+                var expected = new TriggerProgram.WardProgram(WardTriggerWiring.WardTriggerKind.SpellOrAbility,
+                    WardTriggerWiring.WardPayment.Mana, Mana: ManaCost.Parse(printed));
+                var live = Open().FirstOrDefault(t => t.Program == expected && t.CarriesOnlyItsProgram
+                    && card is Permanent bearer && LiveBinding.Difference(expected.Build(bearer, card.Owner!, Rebuilt), t) is null);
+                if (live is null) Report($"no installed Ward trigger for {printed}");
+                else
+                {
+                    consumed.Add(live);
+                    Count(found.Compared, "ward trigger");
                 }
             }
 
