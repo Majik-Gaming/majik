@@ -352,6 +352,7 @@ Majik.Core/Effects/**	Majik.Core.Tests	class	Effects.PowerToughnessSublayerGuard
 Majik.Core/Effects/CopiedRegistrations.cs	Majik.Core.Tests	class	Definitions.CopiedRegistrationsGuardTests	12.469	#6289: copy registration lifetimes and template isolation
 Majik.Core/Effects/EffectiveManaAbilities.cs	Majik.Core.Api.Tests	class	ManaAbilityPermissionInAGameTests	-	#6186: the list of a land's mana abilities and the permission to use one are the same answer
 Majik.Core/Effects/ReplacementBus.cs	Majik.Core.Tests	class	Effects.OneShotUsedUpBeforeItActsGuardTests	0.319	#6277: spend only the chosen shield, bound nested replacements
+Majik.Core/Effects/ReplacementBus.cs	Majik.Core.Tests	class	Effects.ReplacementBoundaryReviewTests	-	prepared replacements retain their completed contributions across retries
 Majik.Core/Game/**	Majik.Bot.Tests	class	FullGameGate.EveryPermanentHasTheGamesServicesTests	4.58	mirror: a scan of that subsystem, left out of @always for its cost (4.58 s) or its game
 Majik.Core/Game/**	Majik.Core.Api.Tests	class	DeckCardBehaviour.StartingPositionGuardTests	0.917	#6171: focused behaviour or mixed scan and game
 Majik.Core/Game/**	Majik.Core.Api.Tests	class	PlayerReplacementWiringGuardTests	0.836	#6171: focused behaviour or mixed scan and game
@@ -423,9 +424,12 @@ Majik.Core/Rules/**	Majik.Core.Tests	class	Rules.ProtectionQualityGuardTests	6.2
 Majik.Core/Rules/ActivationPermission.cs	Majik.Core.Api.Tests	class	ActivationPermissionInAGameTests	-	#6186: offer and dispatch agree on the source, its zone, and the activator
 Majik.Core/Rules/Sba/**	Majik.Core.Tests	class	Rules.SbaStrategyTests	0.089	#5807: the dungeon check must stay in rule 704 order
 Majik.Core/Rules/StateBasedActions.cs	Majik.Core.Tests	class	Rules.SbaStrategyTests	0.089	#5807: the dungeon check must stay in rule 704 order
+Majik.Core/Services/EntryBatch.cs	Majik.Core.Tests	class	Effects.ReplacementBoundaryReviewTests	-	APNAP entry choices and retained replacements across retries
+Majik.Core/Services/EntryBatch.cs	Majik.Core.Tests	class	Zones.ZoneServiceSimultaneousTests	-	entry payments and choices belong to the selected proposal
 Majik.Core/Services/ManaAbilityActivator.cs	Majik.Core.Api.Tests	class	ManaAbilityPermissionInAGameTests	-	#6186: who may activate a mana ability; offer and dispatch agree
 Majik.Core/Services/SpellCopier.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.PrintedUncounterableInAGameTests	-	#3938: copied printed protection and noncopiable grants
 Majik.Core/Services/ZoneService*.cs	Majik.Core.Tests	class	Cards.ObjectStateClassificationTests	-	#6173: card and object state through a zone change and game copy
+Majik.Core/Services/ZoneService*.cs	Majik.Core.Tests	class	Zones.ZoneServiceSimultaneousTests	-	stable move order, one physical departure, and prepared fallback
 Majik.Core/Simulation/**	Majik.Core.Api.Tests	class	DeckCardBehaviour.SplinterTwinInAGameTests	1.826	#6161: the trigger-copy path reaches saved-game replay
 Majik.Core/Simulation/**	Majik.Core.Api.Tests	class	Families.CombatKeywordCells	24.979	#6128: an effect change broke combat keyword lines in a game (three seats, control change, copy)
 Majik.Core/Simulation/**	Majik.Core.Api.Tests	class	Families.CombatKeywordLinesInAGameTests	6.444	#6128: an effect change broke combat keyword lines in a game (three seats, control change, copy)

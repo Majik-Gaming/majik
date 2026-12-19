@@ -28,7 +28,7 @@ public sealed class ReplacementBus
     /// 104.4b). A replacement that does something (a damage rider) starts a new event, and that event is offered
     /// to the bus again. This is a stack safety limit, not proof of a mandatory loop (CR 731.4). Two opposing
     /// shields reach depth two. An unexpectedly deep chain faults the game before the process overflows.</summary>
-    private const int MaxNestedReplacements = 64;
+    internal const int MaxNestedReplacements = 64;
 
     [Simulation.NotCopied(Simulation.CopyRule.Transient, "Counts the calls on this thread's stack; a copy starts with none running (CR 614.5).")]
     private int _replacing;
@@ -300,6 +300,9 @@ public sealed class ReplacementBus
     public TIntent? Apply<TIntent>(TIntent intent) where TIntent : class =>
         Run(intent);
 
+    internal ZoneMoveIntent? ApplyDuringEntry(ZoneMoveIntent intent, Services.EntryBatch batch) =>
+        Run(intent, batch: batch);
+
     /// <summary>Apply a legacy move with no context for a replacement's own question.</summary>
     public TIntent? ApplyWithoutChoices<TIntent>(TIntent intent, Action<object>? onSkipped = null)
         where TIntent : class =>
@@ -370,9 +373,12 @@ public sealed class ReplacementBus
     }
 
     private TIntent? Run<TIntent>(TIntent intent, IReadOnlyList<IReplacementEffect<TIntent>>? plan = null,
-        bool skipChoices = false, Action<object>? onSkipped = null) where TIntent : class
+        bool skipChoices = false, Action<object>? onSkipped = null, Services.EntryBatch? batch = null) where TIntent : class
     {
-        var application = new Application<TIntent>(this, intent);
+        var completed = batch?.Resume(intent);
+        if (completed is { Prohibited: true }) return (TIntent?)completed.Event;
+        var application = new Application<TIntent>(this, intent, completed);
+        using var chain = batch?.StartChain(intent, completed);
         foreach (var step in application.Steps(plan))
         {
             if (step.NeedsOrder)
@@ -409,6 +415,8 @@ public sealed class ReplacementBus
                 throw;
             }
             finally { Exit(); }
+            if (chain is not null && (step.Effect.OneShot || chain.HasContributions))
+                chain.Save(application.Current, step.History, HistoryKey(step.Effect), step.Effect.IsProhibition);
         }
         return application.Current;
     }

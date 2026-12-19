@@ -185,7 +185,7 @@ public partial class ZoneService
         foreach (var named in moves)
         {
             var move = named with { Card = Revealed(named.Card) };
-            if (!seen.Add(move.Card) || IntentFor(move, move.Card.Zone, allowAwaitedSuccessor: true) is not { } intent) continue;
+            if (!seen.Add(move.Card) || IntentFor(move, move.Card.Zone) is not { } intent) continue;
             planned.Add(move is { To: ZoneType.Library, LibraryIndex: not null, Card.Owner.Zones.Library: Zone library }
                 ? new(intent, (library, move.LibraryIndex)) : new(intent));
         }
@@ -287,8 +287,7 @@ public partial class ZoneService
     // including a departing permanent's current controller.
     private readonly record struct Preparation(PlannedMove Move, ObjectRef? Stamp, ResolutionContext Context, int Index, int Order = 0)
     {
-        public bool Precedes(Preparation other) => Precedes(other.Index, other.Order);
-        public bool Precedes(int index, int order) => Index < index || Index == index && Order < order;
+        public EntryBatch.Position Position => new(Index, Order);
         public Player? Chooser => ((IReplaceableEvent)Move.Intent).AffectedPlayer;
         public bool IsCurrent => IsCurrentMove(Move.Intent.Card, Move.Intent.FromZone, Stamp)
             && !RefusedForALeaver(Move.Intent.Card, Move.Intent.ToZone, Move.Intent.Controller);
@@ -319,9 +318,16 @@ public partial class ZoneService
             var (intent, direct, onEntered) = input.Move;
             _awaitedPreparation = (pending, i);
             together.InstructionIndex = input.Index;
-            if (together.SchedulePreparation(input)
-                && await PrepareMoveAsync(intent, input.Context, direct, onEntered, input.Stamp).ConfigureAwait(false) is { } ready)
-                together.AddPrepared(ready, input);
+            batch.Preparing = input.Position;
+            if (together.SchedulePreparation(input))
+            {
+                if (input.Order != 0 && batch.UsesSynchronousChoices)
+                    StageSynchronousContribution(input, together, batch);
+                else if (await PrepareMoveAsync(intent, input.Context, direct, onEntered, input.Stamp).ConfigureAwait(false) is { } ready)
+                    together.AddPrepared(ready, input);
+                else
+                    batch.DropPayments(input.Position);
+            }
 
             // CR 101.4. A newly discovered entry can belong to an earlier chooser.
             // Merge it with the undispatched choices before asking the next player.
@@ -374,24 +380,22 @@ public partial class ZoneService
         card is Card { IsCommitting: false, Owner.Game.Services.Zones: { } zones }
         && zones.ActiveFaceDownReservation(card) is not null;
 
-    private bool CanEnlistSuccessor(ICard card) =>
-        _simultaneous is { Batch: not null } scope
-        && ActiveFaceDownReservation(card) is { Prepared: null } held
-        && ReferenceEquals(scope, held.Scope) && !scope.Holds(card);
-
-    private bool CanEnlistManifest(ICard card) =>
+    private bool CanEnlistMove(ICard card) =>
         _simultaneous is { Batch: not null } scope
         && (ActiveFaceDownReservation(card) is not { } held || ReferenceEquals(held.Scope, scope));
 
     // A staged entry can outlive both preparation and the ambient move scope.
     // An unrelated move can run during that wait, including during the commit callback.
-    private readonly record struct FaceDownReservation(SimultaneousScope Scope, ZoneMoveIntent Input, ObjectRef Source, int Index, int Order)
+    private readonly record struct MoveClaim(SimultaneousScope Scope, ZoneMoveIntent Input, ObjectRef Source, int Index, int Order)
     {
+        public EntryBatch.Position Position => new(Index, Order);
+        public bool ProtectsSource { get; init; }
         public ZoneMoveIntent? Prepared { get; init; }
+        public Action? RestoreFallbackCopy { get; init; }
     }
-    private Dictionary<Card, FaceDownReservation>? _faceDownReservations;
+    private Dictionary<Card, MoveClaim>? _faceDownReservations;
 
-    private FaceDownReservation? ActiveFaceDownReservation(ICard proposed) =>
+    private MoveClaim? ActiveFaceDownReservation(ICard proposed) =>
         _faceDownReservations is { Count: > 0 } held && MoveIdentity(proposed) is Card card
         && held.TryGetValue(card, out var reservation) && card.Ref == reservation.Source ? reservation : null;
 
@@ -542,77 +546,88 @@ public partial class ZoneService
         // instruction's order. A replacement contributes moves at the same index.
         private readonly record struct Entry(PendingMove Move, int Index, int Order, Targeting.HeldTarget? Host)
         {
+            public EntryBatch.Position Position => new(Index, Order);
             public bool IsCurrent => Move.IsCurrent && !RefusedForALeaver(Move.Card, Move.Intent.ToZone, Move.Intent.Controller);
         }
         private Entry? _first;
         private List<Entry>? _moves;
         private HashSet<ICard>? _moving;
-        private List<Preparation>? _deferred;
         public int InstructionIndex { get; set; }
 
         public EntryBatch? Batch => batch;
         public DiscardBatchBuilder? Discards { get; set; }
         public ResolutionContext? Context => ctx;
         private sealed record Contribution(IReadOnlyList<PlannedMove> Moves, ObjectRef?[] Stamps,
-            ResolutionContext Context, int Index)
+            ResolutionContext Context, EntryBatch.Position Parent, int First, Action? Prepared)
         {
             public bool Retained { get; set; }
-            public int Order { get; set; }
+            public Preparation Member(int i, ResolutionContext context) =>
+                new(Moves[i], Stamps[i], context, Parent.Instruction, First + i);
         }
-        private List<Contribution>? _contributions;
-        private Action? _beforeCommit = beforeCommit;
-        private int _contributionOrder;
+        private sealed class StagedMoves
+        {
+            public List<Contribution> Groups { get; } = [];
+            public int Scheduled { get; set; }
+            public Dictionary<Card, MoveClaim>? Claims { get; set; }
+            public List<Preparation>? Deferred { get; set; }
+        }
+        private StagedMoves? _staged;
 
         // CR 614.6. A replacement can add objects whose own entry choices cannot be known
         // by the original producer. Prepare those inputs on the same board before matching.
-        public void Include(IReadOnlyList<PlannedMove> moves, ResolutionContext ctx, Action? prepared)
+        public void Include(IReadOnlyList<PlannedMove> moves, ResolutionContext ctx, Action? prepared, bool synchronous = false)
         {
+            var parent = Batch!.Preparing;
+            var first = Batch.AddContributions(parent.Contribution, Math.Max(1, moves.Count), synchronous);
             var input = new Contribution(moves, moves.Select(m => (MoveIdentity(m.Intent.Card) as Card)?.Ref).ToArray(),
-                ctx, InstructionIndex);
+                ctx, parent, first, prepared);
             void Enlist(SimultaneousScope scope)
             {
-                input.Order = scope._contributionOrder + 1;
-                scope._contributionOrder += input.Moves.Count;
                 for (var i = 0; i < input.Moves.Count; i++)
-                    scope.Reserve(new(input.Moves[i], input.Stamps[i], input.Context, input.Index, input.Order + i), input, i);
-                (scope._contributions ??= []).Add(input);
-                scope._beforeCommit += prepared;
+                    scope.ConsiderClaim(input.Member(i, input.Context), input, i);
+                (scope._staged ??= new()).Groups.Add(input);
             }
             Enlist(this);
-            Batch?.Recording?.RecordMove(() => Enlist(zones._simultaneous!), () => input.Retained = true);
+            Batch.Recording?.RecordMove(() => Enlist(zones._simultaneous!), () => input.Retained = true);
         }
-
-        private int _scheduled;
 
         public List<Preparation>? TakeNewInputs()
         {
-            if (_contributions is null || _scheduled == _contributions.Count) return null;
+            if (_staged is not { } staged || staged.Scheduled == staged.Groups.Count) return null;
             var pending = new List<Preparation>();
-            for (; _scheduled < _contributions.Count; _scheduled++)
+            for (; staged.Scheduled < staged.Groups.Count; staged.Scheduled++)
             {
-                var group = _contributions[_scheduled];
+                var group = staged.Groups[staged.Scheduled];
                 var context = group.Context with { EntryBatch = Batch };
                 for (int i = 0; i < group.Moves.Count; i++)
-                    pending.Add(new(group.Moves[i], group.Stamps[i], context, group.Index, group.Order + i));
+                    pending.Add(group.Member(i, context));
             }
             return pending;
         }
 
         public void ReserveInitial(List<Preparation> inputs)
         {
-            foreach (var input in inputs) Reserve(input);
+            foreach (var input in inputs)
+                if (ProposesFaceDownEntry(input)) ConsiderClaim(input);
         }
 
-        private void Reserve(Preparation input, Contribution? group = null, int member = 0)
+        private static bool ProposesFaceDownEntry(Preparation input) =>
+            input.Move.Intent is { ToZone: ZoneType.Battlefield, Card: ManifestedCreature } intent
+            && !ReferenceEquals(MoveIdentity(intent.Card), intent.Card);
+
+        private void ConsiderClaim(Preparation input, Contribution? group = null, int member = 0)
         {
             var intent = input.Move.Intent;
-            if (intent.ToZone != ZoneType.Battlefield || intent.Card is not ManifestedCreature
-                || MoveIdentity(intent.Card) is not Card card || ReferenceEquals(intent.Card, card)
+            if (MoveIdentity(intent.Card) is not Card card
                 || input.Stamp is not { } stamp || !input.IsCurrent) return;
 
             // APNAP orders the preparation, not the inputs of the instruction. A
             // staged earlier move can own this card even if it has yet to be prepared.
             var owner = input;
+            var held = ClaimOf(card);
+            if (held is { } foreign && !ReferenceEquals(foreign.Scope, this)) return;
+            var competes = held is not null;
+            var protects = ProposesFaceDownEntry(input) || held is { ProtectsSource: true };
             var (waiting, next) = zones._awaitedPreparation;
             if (waiting is not null)
             {
@@ -622,50 +637,79 @@ public partial class ZoneService
                     Consider(other);
                 }
             }
-            if (_contributions is { } existing)
-                for (var i = _scheduled; i < existing.Count; i++)
-                    for (var j = 0; j < existing[i].Moves.Count; j++)
-                        Consider(new(existing[i].Moves[j], existing[i].Stamps[j], existing[i].Context, existing[i].Index, existing[i].Order + j));
+            if (_staged is { } staged)
+                for (var i = staged.Scheduled; i < staged.Groups.Count; i++)
+                    for (var j = 0; j < staged.Groups[i].Moves.Count; j++)
+                        Consider(staged.Groups[i].Member(j, staged.Groups[i].Context));
             if (group is not null)
                 for (var i = 0; i < member; i++)
-                    Consider(new(group.Moves[i], group.Stamps[i], group.Context, group.Index, group.Order + i));
+                    Consider(group.Member(i, group.Context));
 
-            if (zones.ActiveFaceDownReservation(card) is { } held
-                && (!ReferenceEquals(held.Scope, this) || !owner.Precedes(held.Index, held.Order))) return;
+            if (held is { } previous && !Precedes(owner.Position, previous.Position))
+            {
+                if (protects && !previous.ProtectsSource)
+                    StoreClaim(card, previous with { ProtectsSource = true });
+                return;
+            }
 
             // APNAP may already have prepared the competing card. Its choices remain
             // available until an earlier proposal is accepted or rejected.
             if (AcceptedMove(card) is { } accepted)
             {
-                if (!owner.Precedes(accepted.Index, accepted.Order))
+                if (!Precedes(owner.Position, accepted.Position))
                 {
-                    ReserveAccepted(card, accepted, stamp);
+                    ReserveAccepted(card, accepted, stamp, protects);
                     return;
                 }
-                Batch?.SuspendPayments(accepted.Move.Card, suspended: true);
+                Batch!.SuspendPayments(accepted.Position, suspended: true);
+                competes = true;
             }
-            ReservePhysical(card, owner.Move.Intent, stamp, owner.Index, owner.Order);
+            if (competes || protects)
+                StoreClaim(card, new(this, owner.Move.Intent, stamp, owner.Index, owner.Order)
+                    { ProtectsSource = protects, RestoreFallbackCopy = held?.RestoreFallbackCopy });
 
             void Consider(Preparation other)
             {
-                if (other.Precedes(owner)
-                    && other.Stamp == stamp && other.IsCurrent && ReferenceEquals(MoveIdentity(other.Move.Intent.Card), card))
-                    owner = other;
+                if (other.Position == input.Position || other.Stamp != stamp || !other.IsCurrent
+                    || !ReferenceEquals(MoveIdentity(other.Move.Intent.Card), card)) return;
+                competes = true;
+                protects |= ProposesFaceDownEntry(other);
+                if (Precedes(other.Position, owner.Position)) owner = other;
             }
         }
 
-        public void ReservePhysical(Card card, ZoneMoveIntent input, ObjectRef source, int index, int order = 0)
+        private bool Precedes(EntryBatch.Position a, EntryBatch.Position b) => Batch!.Compare(a, b) < 0;
+
+        public void ReservePhysical(Card card, ZoneMoveIntent input, ObjectRef source) =>
+            StoreClaim(card, new(this, input, source, 0, 0) { ProtectsSource = true });
+
+        private MoveClaim? ClaimOf(ICard proposed)
         {
-            var reservations = zones._faceDownReservations ??= new(ReferenceEqualityComparer.Instance);
-            reservations[card] = new(this, input, source, index, order);
+            if (zones.ActiveFaceDownReservation(proposed) is { } protectedClaim) return protectedClaim;
+            return _staged?.Claims is { Count: > 0 } claims && MoveIdentity(proposed) is Card card
+                && claims.TryGetValue(card, out var claim) && claim.Source == card.Ref ? claim : null;
         }
 
-        private void ReserveAccepted(Card card, Entry accepted, ObjectRef source)
+        private void StoreClaim(Card card, MoveClaim claim)
         {
-            ReservePhysical(card, accepted.Move.Intent, source, accepted.Index, accepted.Order);
-            var reservations = zones._faceDownReservations!;
-            reservations[card] = reservations[card] with { Prepared = accepted.Move.Intent };
-            Batch?.SuspendPayments(accepted.Move.Card, suspended: false);
+            if (claim.ProtectsSource)
+            {
+                _staged?.Claims?.Remove(card);
+                (zones._faceDownReservations ??= new(ReferenceEqualityComparer.Instance))[card] = claim;
+            }
+            else
+            {
+                var staged = _staged ??= new();
+                (staged.Claims ??= new(ReferenceEqualityComparer.Instance))[card] = claim;
+            }
+        }
+
+        private void ReserveAccepted(Card card, Entry accepted, ObjectRef source, bool protects)
+        {
+            ClaimOf(card)?.RestoreFallbackCopy?.Invoke();
+            StoreClaim(card, new(this, accepted.Move.Intent, source, accepted.Index, accepted.Order)
+                { ProtectsSource = protects, Prepared = accepted.Move.Intent });
+            Batch!.SuspendPayments(accepted.Position, suspended: false);
         }
 
         private Entry? AcceptedMove(Card card)
@@ -680,7 +724,11 @@ public partial class ZoneService
         public bool SchedulePreparation(Preparation input)
         {
             var status = CheckPreparation(input);
-            if (status == PreparationStatus.Deferred) (_deferred ??= []).Add(input);
+            if (status == PreparationStatus.Deferred)
+            {
+                var staged = _staged ??= new();
+                (staged.Deferred ??= []).Add(input);
+            }
             return status == PreparationStatus.Ready;
         }
 
@@ -688,22 +736,33 @@ public partial class ZoneService
         {
             var intent = input.Move.Intent;
             if (!input.IsCurrent) return PreparationStatus.Discard;
-            if (zones.ActiveFaceDownReservation(intent.Card) is not { } held)
+            if (ClaimOf(intent.Card) is not { } held)
             {
                 if (Holds(intent.Card)) return PreparationStatus.Discard;
-                Reserve(input);
-                if (zones.ActiveFaceDownReservation(intent.Card) is not { } reserved) return PreparationStatus.Ready;
+                if (ProposesFaceDownEntry(input)) ConsiderClaim(input);
+                if (ClaimOf(intent.Card) is not { } reserved) return PreparationStatus.Ready;
                 held = reserved;
             }
-            if (!ReferenceEquals(held.Scope, this) || held.Prepared is not null) return PreparationStatus.Discard;
-            return ReferenceEquals(held.Input, intent) ? PreparationStatus.Ready : PreparationStatus.Deferred;
+            if (!ReferenceEquals(held.Scope, this)) return PreparationStatus.Discard;
+            if (held.Prepared is not null) return PreparationStatus.Deferred;
+            if (!ReferenceEquals(held.Input, intent)) return PreparationStatus.Deferred;
+            var physical = (Card)MoveIdentity(intent.Card);
+            if (held.RestoreFallbackCopy is null && intent.Card is Permanent entrant && AcceptedMove(physical) is { } fallback
+                && ReferenceEquals(fallback.Move.Card, entrant) && CopyGifts.RestoreEntryOnRetry(entrant) is { } restoreCopy)
+            {
+                // Two proposals can prepare different as-enters copies on the
+                // same card. Keep the fallback's snapshot outside the new preparation.
+                StoreClaim(physical, held with { RestoreFallbackCopy = restoreCopy });
+                CopyGifts.AbandonEntry(entrant, keepTokenBuild: true);
+            }
+            return PreparationStatus.Ready;
         }
 
         public List<Preparation>? FinishPreparation(Preparation input, IReadOnlyList<Preparation> pending, int nextIndex)
         {
             var contributed = TakeNewInputs();
             var intent = input.Move.Intent;
-            if (zones.ActiveFaceDownReservation(intent.Card) is not { Prepared: null } held
+            if (ClaimOf(intent.Card) is not { Prepared: null } held
                 || !ReferenceEquals(held.Scope, this) || !ReferenceEquals(held.Input, intent)) return contributed;
 
             // Keep the exact source protected while transferring the claim.
@@ -713,25 +772,25 @@ public partial class ZoneService
             if (contributed is not null)
                 foreach (var other in contributed) Consider(other);
             for (int i = nextIndex; i < pending.Count; i++) Consider(pending[i]);
-            if (_deferred is not null)
+            if (_staged?.Deferred is { } deferred)
             {
-                for (int i = 0; i < _deferred.Count; i++)
+                for (int i = 0; i < deferred.Count; i++)
                 {
-                    var other = _deferred[i];
+                    var other = deferred[i];
                     if (!ReferenceEquals(card, MoveIdentity(other.Move.Intent.Card))) continue;
-                    _deferred.RemoveAt(i--);
+                    deferred.RemoveAt(i--);
                     if (!other.IsCurrent) continue;
                     Consider(other);
                     (contributed ??= []).Add(other);
                 }
             }
 
-            Batch?.DropPayments(intent.Card);
             if (AcceptedMove(card) is { } fallback
-                && (successor is null || !successor.Value.Precedes(fallback.Index, fallback.Order)))
-                ReserveAccepted(card, fallback, held.Source);
+                && (successor is null || !Precedes(successor.Value.Position, fallback.Position)))
+                ReserveAccepted(card, fallback, held.Source, held.ProtectsSource);
             else if (successor is { Stamp: { } source } next)
-                ReservePhysical(card, next.Move.Intent, source, next.Index, next.Order);
+                StoreClaim(card, new(this, next.Move.Intent, source, next.Index, next.Order)
+                    { ProtectsSource = held.ProtectsSource, RestoreFallbackCopy = held.RestoreFallbackCopy });
             else
                 ReleaseReservation(card, intent);
 
@@ -740,18 +799,18 @@ public partial class ZoneService
             void Consider(Preparation other)
             {
                 if (other.Stamp == input.Stamp && ReferenceEquals(card, MoveIdentity(other.Move.Intent.Card))
-                    && other.IsCurrent && (successor is not { } earlier || other.Precedes(earlier))) successor = other;
+                    && other.IsCurrent && (successor is not { } earlier || Precedes(other.Position, earlier.Position))) successor = other;
             }
         }
 
         public void AddPrepared(PreparedMove ready, Preparation input)
         {
             var original = input.Move.Intent;
-            if (zones.ActiveFaceDownReservation(original.Card) is { } held
+            if (ClaimOf(original.Card) is { } held
                 && ReferenceEquals(held.Scope, this) && ReferenceEquals(held.Input, original))
             {
                 var physical = (Card)MoveIdentity(original.Card);
-                zones._faceDownReservations![physical] = held with { Prepared = ready.Move.Intent };
+                StoreClaim(physical, held with { Prepared = ready.Move.Intent, RestoreFallbackCopy = null });
                 if (Holds(physical))
                 {
                     ReplaceAccepted(physical, new(ready.Move with { IsPrepared = true }, input.Index, input.Order, ready.Host));
@@ -782,21 +841,20 @@ public partial class ZoneService
 
             void Discard(Entry prior)
             {
-                Batch?.DropPayments(prior.Move.Card);
-                Abandon(prior.Move);
+                Batch!.DropPayments(prior.Position);
+                if (!ReferenceEquals(prior.Move.Card, winner.Move.Card)) Abandon(prior.Move);
             }
         }
 
         private bool CanCommit(PendingMove move) =>
-            zones.ActiveFaceDownReservation(move.Card) is not { } held
+            ClaimOf(move.Card) is not { } held
             || ReferenceEquals(held.Scope, this) && ReferenceEquals(held.Prepared, move.Intent);
 
         public void ReleaseReservation(ICard proposed, ZoneMoveIntent input)
         {
-            if (zones._faceDownReservations is { Count: > 0 } reservations && MoveIdentity(proposed) is Card card
-                && reservations.TryGetValue(card, out var held) && ReferenceEquals(held.Scope, this)
+            if (MoveIdentity(proposed) is Card card && ClaimOf(card) is { } held && ReferenceEquals(held.Scope, this)
                 && ReferenceEquals(held.Input, input))
-                reservations.Remove(card);
+                (held.ProtectsSource ? zones._faceDownReservations : _staged?.Claims)?.Remove(card);
         }
 
         private void ReleasePreparedReservation(PendingMove move)
@@ -864,8 +922,8 @@ public partial class ZoneService
             if (_moves is not null)
                 foreach (var entry in _moves) Abandon(entry.Move, retrying);
             else if (_first is { } first) Abandon(first.Move, retrying);
-            if (_contributions is not null)
-                foreach (var input in _contributions)
+            if (_staged is { } staged)
+                foreach (var input in staged.Groups)
                     foreach (var move in input.Moves)
                         if (move.Intent.Card is Permanent permanent && move.Intent.ToZone == ZoneType.Battlefield)
                             CopyGifts.AbandonEntry(permanent, retrying && input.Retained);
@@ -902,13 +960,24 @@ public partial class ZoneService
 
         private void RunPreparedCallback()
         {
-            try { _beforeCommit?.Invoke(); }
+            try
+            {
+                beforeCommit?.Invoke();
+                if (HasContributedCallback)
+                    foreach (var contribution in _staged!.Groups.Where(item => item.Prepared is not null)
+                                 .OrderBy(item => new EntryBatch.Position(item.Parent.Instruction, item.First),
+                                     Comparer<EntryBatch.Position>.Create(Batch!.Compare)))
+                        contribution.Prepared!();
+            }
             catch
             {
                 Abandon();
                 throw;
             }
         }
+
+        private bool HasContributedCallback => _staged?.Groups.Exists(item => item.Prepared is not null) == true;
+        private bool HasPreparedCallback => beforeCommit is not null || HasContributedCallback;
 
         public void Dispose()
         {
@@ -925,14 +994,16 @@ public partial class ZoneService
                 using (_writes)
                 {
                     if (_moves is not null)
-                        made = CommitTogether(_moves.OrderBy(entry => entry.Index).ToList());
+                        made = CommitTogether(_staged is null
+                            ? _moves.OrderBy(entry => entry.Index).ToList()
+                            : _moves.OrderBy(entry => entry.Position, Comparer<EntryBatch.Position>.Create(Batch!.Compare)).ToList());
                     else if (_first is { } single && _exchanges is not null)
                         made = CommitTogether([single]);
                     else
                     {
                         var prepared = _first is { } only ? Prepare(only) : null;
                         RunPreparedCallback();
-                        if (prepared is { } ready && (_beforeCommit is null || IsReadyToCommit(ready.Move)))
+                        if (prepared is { } ready && (!HasPreparedCallback || IsReadyToCommit(ready.Move)))
                         {
                             using var writes = Batch is not null ? zones.Triggers?.Layers?.ChangeTogether() : null;
                             made = zones.CommitOne(ready);
@@ -962,10 +1033,11 @@ public partial class ZoneService
             // Only the original incarnations surviving that event can be matched.
             RunPreparedCallback();
             var entering = false;
+            var protectedBatch = false;
             foreach (var entry in moves)
             {
                 if (!prepared.TryGetValue(entry.Move.Card, out var ready)) continue;
-                if ((_beforeCommit is not null || Batch is not null) && !IsReadyToCommit(ready.Move))
+                if ((HasPreparedCallback || Batch is not null) && !IsReadyToCommit(ready.Move))
                 {
                     prepared.Remove(entry.Move.Card);
                     continue;
@@ -973,6 +1045,7 @@ public partial class ZoneService
                 ready = ResolveFaceDownRedirect(ready);
                 prepared[entry.Move.Card] = ready;
                 entering |= ready.Move.Intent.ToZone == ZoneType.Battlefield;
+                protectedBatch |= zones.NeedsPlacedNotification(ready.Move);
             }
             foreach (var (outgoing, incoming) in _exchanges ?? [])
             {
@@ -991,7 +1064,8 @@ public partial class ZoneService
             {
                 // CR 603.10a, 608.2h. Freeze the body and copiable values only once
                 // every replacement and choice has settled, on the same board as the matches.
-                List<PendingMove>? entries = null;
+                List<PendingMove>? notifications = null;
+                Dictionary<ICard, (Card Card, ZoneType From)>? revealed = null;
                 try
                 {
                     foreach (var entry in moves)
@@ -1008,12 +1082,16 @@ public partial class ZoneService
                     {
                         var move = entry.Move;
                         if (!prepared.TryGetValue(move.Card, out var ready)) continue;
-                        var defer = ready.Move.Intent.ToZone == ZoneType.Battlefield
-                            && move.From != ZoneType.Battlefield && move.Card is Card
-                            || zones.NeedsPlacedNotification(ready.Move);
+                        var defer = protectedBatch || ready.Move.Intent.ToZone == ZoneType.Battlefield
+                            && move.From != ZoneType.Battlefield && move.Card is Card;
+                        if (defer)
+                        {
+                            (notifications ??= []).Add(ready.Move);
+                            if (made[index].Moved.RevealedCard is Card source)
+                                (revealed ??= new(ReferenceEqualityComparer.Instance))[ready.Move.Card] = (source, source.Zone);
+                        }
                         made[index] = zones.Commit(ready, made[index], deferNotification: defer);
                         index++;
-                        if (defer) (entries ??= []).Add(ready.Move);
                     }
                 }
                 catch
@@ -1023,8 +1101,9 @@ public partial class ZoneService
                             permanent.ReleaseAsItLeaves();
                     throw;
                 }
-                if (entries is not null)
-                    foreach (var entry in entries) zones.NotifyCommittedMove(entry);
+                if (notifications is not null)
+                    foreach (var entry in notifications)
+                        zones.NotifyCommittedMove(entry, revealed is not null && revealed.TryGetValue(entry.Card, out var source) ? source : null);
             }
 
             return made;

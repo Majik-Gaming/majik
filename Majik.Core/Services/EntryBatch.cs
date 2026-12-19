@@ -11,8 +11,10 @@ internal sealed class EntryBatch(EntryAnswers given)
 {
     private readonly List<(Player Chooser, string Label)> _publicAnswers = [];
     private readonly Dictionary<Player, int> _reservedLife = [];
-    private readonly record struct Payment(ICard Entrant, Player Player, Action Commit, int Life = 0, bool Suspended = false);
+    internal readonly record struct Position(int Instruction, int Contribution);
+    private readonly record struct Payment(Position Owner, Player Player, Action Commit, int Life = 0, bool Suspended = false);
     private readonly List<Payment> _payments = [];
+    internal Position Preparing { get; set; }
 
     private EntryAnswers Given => given;
 
@@ -24,6 +26,11 @@ internal sealed class EntryBatch(EntryAnswers given)
     // A checkpoint includes the earlier steps of the same replacement chain. Their
     // contributions and deferred payments must survive along with the modified intent.
     internal void RejoinMoves() => Given.RejoinMoves?.Invoke();
+
+    internal int AddContributions(int parent, int count, bool synchronous) => Given.AddContributions(parent, count, synchronous);
+    internal bool UsesSynchronousChoices => Given.UsesSynchronousChoices(Preparing.Contribution);
+    internal int Compare(Position a, Position b) => a.Instruction != b.Instruction
+        ? a.Instruction.CompareTo(b.Instruction) : Given.CompareContributions(a.Contribution, b.Contribution);
 
     internal sealed class ReplacementChain(EntryBatch batch, object intent, ReplacementResult? earlier) : IDisposable
     {
@@ -64,7 +71,7 @@ internal sealed class EntryBatch(EntryAnswers given)
             batch.Given.Replacements ??= [];
             var restore = result is Effects.ZoneMoveIntent { ToZone: ZoneType.Battlefield, Card: Permanent entrant }
                 ? Effects.CopyGifts.RestoreEntryOnRetry(entrant) : null;
-            batch.Given.Replacements[intent] = new(result, [.. history, tag], _replay, restore, prohibited);
+            batch.Given.Replacements[(batch.Preparing, intent)] = new(result, [.. history, tag], _replay, restore, prohibited);
         }
 
         public void Dispose() => batch.Recording = _parent;
@@ -74,7 +81,7 @@ internal sealed class EntryBatch(EntryAnswers given)
 
     internal ReplacementResult? Resume(object intent)
     {
-        var saved = Given.Replacements?.GetValueOrDefault(intent);
+        var saved = Given.Replacements?.GetValueOrDefault((Preparing, intent));
         saved?.RestoreCopy?.Invoke();
         saved?.Replay?.Invoke(this);
         return saved;
@@ -95,37 +102,37 @@ internal sealed class EntryBatch(EntryAnswers given)
     public bool CanPayLife(Player player, int amount) =>
         Rules.LifePayment.CanPay(player, amount + _reservedLife.GetValueOrDefault(player));
 
-    public void ReserveLife(ICard entrant, Player player, int amount)
+    public void ReserveLife(Player player, int amount)
     {
         _reservedLife[player] = _reservedLife.GetValueOrDefault(player) + amount;
-        _payments.Add(new(entrant, player, () => Primitives.Fx.PayLife(player, amount), amount));
-        Recording?.Record(batch => batch.ReserveLife(entrant, player, amount));
+        _payments.Add(new(Preparing, player, () => Primitives.Fx.PayLife(player, amount), amount));
+        Recording?.Record(batch => batch.ReserveLife(player, amount));
     }
 
-    public void Defer(ICard entrant, Player player, Action commit)
+    public void Defer(Player player, Action commit)
     {
-        _payments.Add(new(entrant, player, commit));
-        Recording?.Record(batch => batch.Defer(entrant, player, commit));
+        _payments.Add(new(Preparing, player, commit));
+        Recording?.Record(batch => batch.Defer(player, commit));
     }
 
     // CR 614.12. An already prepared entry can still lose to an earlier proposal
     // for the same physical card. Hold its payment only while that entry can win.
-    public void SuspendPayments(ICard entrant, bool suspended)
+    public void SuspendPayments(Position owner, bool suspended)
     {
         for (var i = 0; i < _payments.Count; i++)
         {
             var payment = _payments[i];
-            if (!ReferenceEquals(entrant, payment.Entrant) || payment.Suspended == suspended) continue;
+            if (payment.Owner != owner || payment.Suspended == suspended) continue;
             if (payment.Life != 0) _reservedLife[payment.Player] += suspended ? -payment.Life : payment.Life;
             _payments[i] = payment with { Suspended = suspended };
         }
     }
 
-    public void DropPayments(ICard entrant)
+    public void DropPayments(Position owner)
     {
-        SuspendPayments(entrant, suspended: true);
+        SuspendPayments(owner, suspended: true);
         for (var i = _payments.Count - 1; i >= 0; i--)
-            if (ReferenceEquals(entrant, _payments[i].Entrant)) _payments.RemoveAt(i);
+            if (_payments[i].Owner == owner) _payments.RemoveAt(i);
     }
 
     public ValueTask ApplyPaymentsAsync(CancellationToken ct) =>
@@ -170,7 +177,7 @@ internal sealed class EntryBatch(EntryAnswers given)
                     Request = declared.Request with { Description = offered.Context.Prompt },
                 });
             // A choice already made for this event stands while it is still legal.
-            if (batch is null || !batch.Given.TryKeep(decision, entrant, occurrence, out var response))
+            if (batch is null || !batch.Given.TryKeep(batch.Preparing, decision, entrant, occurrence, out var response))
             {
                 var game = chooser.Game;
                 if (game?.PendingCheckpoint(Game.DepartureBoundary.Entry) is { } before)
@@ -185,7 +192,7 @@ internal sealed class EntryBatch(EntryAnswers given)
 
                 // An answer accepted before a departure still belongs to the
                 // event. Keep it on the retry if its choice remains legal.
-                batch?.Given.Note(decision, entrant, occurrence, response);
+                if (batch is not null) batch.Given.Note(batch.Preparing, decision, entrant, occurrence, response);
                 if (game?.PendingCheckpoint(Game.DepartureBoundary.Entry, answered: true) is { } after)
                     throw await RestartAsync(game, after, ct).ConfigureAwait(false);
             }
@@ -259,11 +266,49 @@ internal sealed class EntryBatch(EntryAnswers given)
 /// </summary>
 internal sealed class EntryAnswers
 {
-    private sealed record Given(Player Chooser, ICard Entrant, Type Kind, DecisionReason Reason, object? Source,
+    private sealed record Given(EntryBatch.Position Proposal, Player Chooser, ICard Entrant, Type Kind, DecisionReason Reason, object? Source,
         object? Answer, IReadOnlyList<string>? Options);
 
     internal Action? RejoinMoves { get; set; }
-    internal Dictionary<object, EntryBatch.ReplacementResult>? Replacements { get; set; }
+    // Equal intents from two distinct proposals can both need preparation. Only a
+    // retry of the same proposal can use its completed replacements and answers.
+    internal Dictionary<(EntryBatch.Position Proposal, object Intent), EntryBatch.ReplacementResult>? Replacements { get; set; }
+    private List<(int Parent, int Depth, bool Synchronous)>? _contributions;
+
+    internal int AddContributions(int parent, int count, bool synchronous)
+    {
+        // Member IDs preserve creation order among siblings. Retained replacements
+        // rejoin with those same IDs and ancestor links when entry preparation retries.
+        var nodes = _contributions ??= [(0, 0, false)];
+        var first = nodes.Count;
+        var depth = nodes[parent].Depth + 1;
+        if (depth > Effects.ReplacementBus.MaxNestedReplacements)
+            throw new Effects.ReplacementLoopException(
+                $"More than {Effects.ReplacementBus.MaxNestedReplacements} nested move contributions (CR 614.5, 104.4b).");
+        for (var i = 0; i < count; i++) nodes.Add((parent, depth, synchronous));
+        return first;
+    }
+
+    internal bool UsesSynchronousChoices(int contribution) =>
+        contribution != 0 && _contributions![contribution].Synchronous;
+
+    internal int CompareContributions(int a, int b)
+    {
+        if (a == b || a == 0 || b == 0) return a.CompareTo(b);
+        var nodes = _contributions!;
+        var depthA = nodes[a].Depth;
+        var depthB = nodes[b].Depth;
+        var depthOrder = depthA.CompareTo(depthB);
+        for (; depthA > depthB; depthA--) a = nodes[a].Parent;
+        for (; depthB > depthA; depthB--) b = nodes[b].Parent;
+        if (a == b) return depthOrder;
+        while (nodes[a].Parent != nodes[b].Parent)
+        {
+            a = nodes[a].Parent;
+            b = nodes[b].Parent;
+        }
+        return a.CompareTo(b);
+    }
 
     private List<Given> _earlier = [];
     private List<Given> _given = [];
@@ -276,15 +321,15 @@ internal sealed class EntryAnswers
         _given = [];
     }
 
-    public void Note(Decision decision, ICard entrant, object? occurrence, object? answer) =>
-        _given.Add(new(decision.For, entrant, decision.GetType(), decision.Context.Reason,
+    public void Note(EntryBatch.Position proposal, Decision decision, ICard entrant, object? occurrence, object? answer) =>
+        _given.Add(new(proposal, decision.For, entrant, decision.GetType(), decision.Context.Reason,
             occurrence ?? decision.Context.SourceName, answer, (decision as ChooseOption)?.Options));
 
-    public bool TryKeep<T>(Decision<T> decision, ICard entrant, object? occurrence, out T answer)
+    public bool TryKeep<T>(EntryBatch.Position proposal, Decision<T> decision, ICard entrant, object? occurrence, out T answer)
     {
         answer = default!;
         var source = occurrence ?? decision.Context.SourceName;
-        var index = _earlier.FindIndex(given => ReferenceEquals(given.Chooser, decision.For)
+        var index = _earlier.FindIndex(given => given.Proposal == proposal && ReferenceEquals(given.Chooser, decision.For)
             && ReferenceEquals(given.Entrant, entrant) && given.Kind == decision.GetType()
             && given.Reason == decision.Context.Reason && Equals(given.Source, source));
         if (index < 0) return false;
