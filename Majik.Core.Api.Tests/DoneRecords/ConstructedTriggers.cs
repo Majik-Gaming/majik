@@ -72,6 +72,8 @@ internal static class ConstructedTriggers
     private static readonly Regex Number = new(@"\s(\d+)$", RegexOptions.CultureInvariant);
 
     private static readonly Regex AddsMana = new(@"\badds?\b", RegexOptions.CultureInvariant);
+    private static readonly Regex FixedWardMana = new(@"\A(?:\{(?<generic>[0-9]+)\})?(?<pips>(?:\{[WUBRGCS]\})*)\z",
+        RegexOptions.CultureInvariant);
 
     private static readonly Regex Word = new(@"^[A-Z][A-Za-z' ]+ — ", RegexOptions.CultureInvariant);
 
@@ -215,7 +217,7 @@ internal static class ConstructedTriggers
                         if (!frames.Any(f => f.Effect is EffectDef.Backup backup && backup.Count == value))
                             Report($"no typed Backup trigger for value {value}");
                     }
-                    else if (name == "Ward") ManaWard(i);
+                    else if (name == "Ward") ManaWard(i < pieces.Length ? pieces[i] : "");
                     else if (ConstructedKeywordMarkers.IsPlain(name)) Marker(name, value);
                     else if (name == "Morph")
                     {
@@ -236,7 +238,7 @@ internal static class ConstructedTriggers
             }
 
             // CR 702.21a: the price belongs to the targeting trigger on the printed face.
-            void ManaWard(int keywordIndex)
+            void ManaWard(string keyword)
             {
                 if (line.Section.Kind != SectionKind.None || lines.Take(position).Any(prior =>
                         prior.Face == line.Face && LineSplitter.IsStationBoundary(prior.Text)))
@@ -244,20 +246,33 @@ internal static class ConstructedTriggers
                     Report("conditional Ward has no installation comparison");
                     return;
                 }
-                if (PrintedKeywordLines.Parse(line.Text).ElementAtOrDefault(keywordIndex) is not
-                    { Name: "Ward", Parameter: { } printed } keyword || !printed.StartsWith('{'))
+                const string prefix = "Ward ";
+                if (!keyword.StartsWith(prefix, StringComparison.Ordinal))
                 {
                     Report("Ward has no printed mana cost to compare");
                     return;
                 }
+                var printed = keyword[prefix.Length..];
+                var symbols = FixedWardMana.Match(printed);
+                var generic = symbols.Groups["generic"];
+                var pips = symbols.Groups["pips"];
+                var amount = 0;
+                // CR 107.4. Validate supported symbols and numeric bounds before parsing the cost.
+                if (!symbols.Success || generic.Success
+                    && !int.TryParse(generic.Value, NumberStyles.None, CultureInfo.InvariantCulture, out amount)
+                    || amount > int.MaxValue - pips.Length / 3)
+                {
+                    Report($"Ward does not have a supported fixed mana cost: {printed}");
+                    return;
+                }
                 var cost = ManaCost.Parse(printed);
-                if (cost.XSymbols != 0 || cost.ToBraceString() != printed)
+                if (cost.ToBraceString() != printed)
                 {
                     Report($"Ward does not have a supported fixed mana cost: {printed}");
                     return;
                 }
 
-                Marker(keyword.Name, keyword.Arg, printed);
+                Marker("Ward", generic.Success && pips.Length == 0 ? amount : null, printed);
                 var expected = new TriggerProgram.WardProgram(WardTriggerWiring.WardTriggerKind.SpellOrAbility,
                     WardTriggerWiring.WardPayment.Mana, Mana: cost);
                 var live = Open().FirstOrDefault(t => t.Program is TriggerProgram.WardProgram installed

@@ -80,11 +80,18 @@ public sealed class ConstructedTriggerTests
         });
 
     [Theory]
-    [InlineData("Ward {Q}", "supported fixed mana cost")]
-    [InlineData("LEVEL 2-3\nWard {2}", "conditional Ward")]
-    [InlineData("STATION 5+\nWard {2}", "conditional Ward")]
-    [InlineData("5+ |\nWard {2}", "conditional Ward")]
-    public void AnUnsupportedPrintedWardDoesNotUseAnUnconditionalTrigger(string text, string problem) =>
+    [InlineData("Ward {Q}", "supported fixed mana cost", "{0}")]
+    [InlineData("Ward {3/W}", "supported fixed mana cost", "{3/W}")]
+    [InlineData("Ward {G/G}", "supported fixed mana cost", "{G/G}")]
+    [InlineData("Ward {C/P}", "supported fixed mana cost", "{C/P}")]
+    [InlineData("Ward {G/}", "supported fixed mana cost", "{0}")]
+    [InlineData("Ward {/P}", "supported fixed mana cost", "{0}")]
+    [InlineData("Ward {2147483648}", "supported fixed mana cost", "{0}")]
+    [InlineData("Ward {2147483647}{W}", "supported fixed mana cost", "{0}")]
+    [InlineData("LEVEL 2-3\nWard {2}", "conditional Ward", "{2}")]
+    [InlineData("STATION 5+\nWard {2}", "conditional Ward", "{2}")]
+    [InlineData("5+ |\nWard {2}", "conditional Ward", "{2}")]
+    public void AnUnsupportedPrintedWardDoesNotUseAnUnconditionalTrigger(string text, string problem, string installed) =>
         Visit("Hulking Raptor", (row, card, record) =>
         {
             var printed = new CardEntity
@@ -96,9 +103,11 @@ public sealed class ConstructedTriggerTests
             {
                 Lines = PrintedLines.Of(printed).Select(line => oldLine with { Line = line.Number, Text = line.RecordText }).ToArray(),
             };
-            var marker = new KeywordAbility("Ward", card, card.Owner, text.Contains("{Q}", StringComparison.Ordinal) ? null : 2);
-            var ward = WardTriggerWiring.Build(new WardEffect((Permanent)card,
-                ManaCost.Parse(marker.Arg is null ? "{0}" : "{2}")), card.Owner!);
+            var marker = new KeywordAbility("Ward", card, card.Owner, installed == "{2}" ? 2 : null)
+            {
+                Parameter = text[(text.IndexOf("Ward ", StringComparison.Ordinal) + "Ward ".Length)..],
+            };
+            var ward = WardTriggerWiring.Build(new WardEffect((Permanent)card, ManaCost.Parse(installed)), card.Owner!);
 
             var found = Check(printed, card, claim, abilities: [marker], triggers: [ward]);
             found.Problems.Should().Contain(message => message.Contains(problem, StringComparison.Ordinal));
