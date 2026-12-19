@@ -101,8 +101,25 @@ internal static class ConstructedTriggers
 
     private const string Ward = "Ward";
 
-    private static bool StartsWithWard(string piece) => piece.StartsWith(Ward, StringComparison.OrdinalIgnoreCase)
-        && (piece.Length == Ward.Length || piece[Ward.Length] is ' ' or '{' or '—');
+    private static bool StartsWithWard(string piece)
+    {
+        var text = piece.AsSpan().TrimStart();
+        return text.StartsWith(Ward, StringComparison.OrdinalIgnoreCase)
+            && (text.Length == Ward.Length || char.IsWhiteSpace(text[Ward.Length]) || text[Ward.Length] is '{' or '—' or '.' or ':');
+    }
+
+    // Candidate detection is deliberately more tolerant than the proof reader. A partly read
+    // or malformed keyword list still needs a whole-list comparison before it can claim a line.
+    private static string[]? WardListPieces(string text, IReadOnlyList<OracleLine> classified)
+    {
+        if (!text.Contains(Ward, StringComparison.OrdinalIgnoreCase)) return null;
+        var bare = LineText.Bare(text);
+        var tokens = bare.Split([',', ';'], StringSplitOptions.None);
+        var startsWithKeyword = classified[0].Kind == LineKind.Keyword
+            || StartsWithWard(tokens[0]) || PrintedKeywordLines.IsKeywordPiece(tokens[0]);
+        if (!classified.Any(k => k.Keyword == Ward) && (!startsWithKeyword || !tokens.Any(StartsWithWard))) return null;
+        return bare.Split([", ", "; "], StringSplitOptions.None);
+    }
 
     private readonly record struct KeywordReading(string? Parameter = null, int? Arg = null,
         ManaCost? Cost = null, FaceDownCastDef? FaceDown = null);
@@ -183,13 +200,8 @@ internal static class ConstructedTriggers
             var side = Math.Max(face, 0);
             var keywords = OracleLines.Classify(line.Text, isInstantOrSorcery: false);
             var kind = keywords[0].Kind;
-            var wardPieces = line.Text.Contains(Ward, StringComparison.OrdinalIgnoreCase)
-                ? LineText.Bare(line.Text).Split([", ", "; "], StringSplitOptions.None) : [];
             KeywordReading[]? wardList = null;
-            if (keywords.Any(k => k.Keyword == Ward) || wardPieces.Length > 0
-                && (StartsWithWard(wardPieces[0]) || wardPieces.Any(StartsWithWard)
-                    && (kind == LineKind.Keyword || OracleLines.Classify(wardPieces[0], isInstantOrSorcery: false)
-                        .Any(keyword => keyword.Kind == LineKind.Keyword))))
+            if (WardListPieces(line.Text, keywords) is { } wardPieces)
             {
                 if (!LineText.IsUnconditional(line) || lines.Take(position).Any(prior =>
                         prior.Face == line.Face && LineSplitter.IsStationBoundary(prior.Text)))

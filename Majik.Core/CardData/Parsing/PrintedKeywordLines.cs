@@ -126,6 +126,8 @@ public static class PrintedKeywordLines
             match.Groups["cost"].Value, null);
     }
 
+    internal static bool IsKeywordPiece(string part) => TryParsePart(part.Trim(), out _);
+
     private static bool TryParsePart(string part, out PrintedKeyword keyword)
     {
         keyword = null!;
@@ -171,7 +173,8 @@ public static class PrintedKeywordLines
             var numberThenCost = NumberThenCost.Match(tail);
             if (numberThenCost.Success)
             {
-                keyword = new PrintedKeyword(name, tail.Trim(), int.Parse(numberThenCost.Groups[1].Value));
+                if (!int.TryParse(numberThenCost.Groups[1].ValueSpan, out var amount)) return false;
+                keyword = new PrintedKeyword(name, tail.Trim(), amount);
                 return true;
             }
             if (name == "Reinforce" && ReinforceX.IsMatch(tail))
@@ -184,8 +187,12 @@ public static class PrintedKeywordLines
                 var cost = tail.Trim();
                 // Ward {2}: the engine reads the generic amount off the marker
                 // (CR 702.21a). Other keyword costs keep only their text.
-                int? arg = name == "Ward" && SingleGeneric.Match(cost) is { Success: true } g
-                    ? int.Parse(g.Groups[1].Value) : null;
+                int? arg = null;
+                if (name == "Ward" && SingleGeneric.Match(cost) is { Success: true } g)
+                {
+                    if (!int.TryParse(g.Groups[1].ValueSpan, out var amount)) return false;
+                    arg = amount;
+                }
                 keyword = new PrintedKeyword(name, cost, arg);
                 return true;
             }

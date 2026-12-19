@@ -135,6 +135,14 @@ public sealed class ConstructedTriggerTests
     [InlineData("Colossal Skyturtle", "Flying, ward {2}, lead the way")]
     [InlineData("Colossal Skyturtle", "Flying, lead the way, ward {2}")]
     [InlineData("Colossal Skyturtle", "Flying, ward {Q}, lead the way")]
+    [InlineData("Colossal Skyturtle", "Flying, from red,  ward {Q}")]
+    [InlineData("Colossal Skyturtle", "Flying, from red, ward.")]
+    [InlineData("Colossal Skyturtle", "Flying,  ward {Q}")]
+    [InlineData("Colossal Skyturtle", "Flying,ward {Q}")]
+    [InlineData("Colossal Skyturtle", "Unleash, ward {Q}")]
+    [InlineData("Colossal Skyturtle", "Unleash, ward {2}, lead the way")]
+    [InlineData("Colossal Skyturtle", "Shadow, ward {Q}")]
+    [InlineData("Colossal Skyturtle", "Ward {2}, unleash")]
     public void ARejectedWardListClaimsNothing(string name, string text) => Visit(name, (row, card, record) =>
     {
         var (printed, claim) = ClaimKeywordLine(row, record, text);
@@ -146,6 +154,15 @@ public sealed class ConstructedTriggerTests
         found.Compared.Should().BeEmpty();
         claimed.Should().BeEmpty();
         installed.Should().BeEmpty();
+    });
+
+    [Fact]
+    public void AGrantedWardIsNotItsSourcesOwnKeywordList() => Visit("Hulking Raptor", (row, card, record) =>
+    {
+        var (printed, claim) = ClaimKeywordLine(row, record, "Creatures you control have flying, ward {2}, and haste.");
+        var found = Check(printed, card, claim);
+        found.Problems.Should().BeEmpty();
+        found.Compared.Should().NotContainKey("ward trigger");
     });
 
     [Theory]
