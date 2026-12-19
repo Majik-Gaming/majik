@@ -135,6 +135,88 @@ public sealed class TargetlessTriggerModesTests
         Outcome(game.Carol).Should().Be((20, 0));
     }
 
+    [Theory]
+    [InlineData(false, false, false)]
+    [InlineData(false, true, false)]
+    [InlineData(true, false, false)]
+    [InlineData(true, true, false)]
+    [InlineData(true, true, true)]
+    public async Task ARepeatedTriggerKeepsEachCapturedControllerInApnapOrder(bool bobActive, bool bobHasAgent, bool returned)
+    {
+        using var live = new TestGame(alice: new(Deck: ["Forest"]), bob: new(Deck: ["Island", "Swamp"]), carol: new());
+        var bearer = Bearer(live);
+        var trigger = bearer.Abilities.OfType<TriggeredAbility>().Single();
+        var identity = (trigger.Id, trigger.Timestamp, trigger.ReplayTriggerSlot);
+        var firstSource = bearer.Ref;
+        live.Services.Triggers.EnqueuePending(trigger);
+        if (returned)
+        {
+            live.Leave(bearer, ZoneType.Hand);
+            live.Services.Zones.MoveCard(bearer, ZoneType.Hand, ZoneType.Battlefield, live.Bob);
+        }
+        else live.Services.Effects.Register(ControlEffects.Gain(bearer, live.Bob));
+        var secondSource = bearer.Ref;
+        live.Services.Triggers.EnqueuePending(trigger);
+        var active = bobActive ? live.Bob : live.Alice;
+        live.SetTurn(active);
+
+        var (fork, _) = Fork(live.Game, supplied: false);
+        var (child, _) = Fork(fork.Game, supplied: true);
+        fork.State.IsComplete.Should().BeTrue();
+        child.State.IsComplete.Should().BeTrue();
+        var liveIds = await Play(live.Game, live.Context(active), live.ResolveAsync);
+        using (fork.Driver.Open())
+        {
+            var copiedActive = fork.State.PlayerFor(active);
+            var ids = await Play(fork.Game, fork.Driver.ContextFor(copiedActive), () => fork.Driver.PriorityRoundAsync());
+            ids.Should().Equal(liveIds);
+        }
+        using (child.Driver.Open())
+        {
+            var copiedActive = child.State.PlayerFor(fork.State.PlayerFor(active));
+            var ids = await Play(child.Game, child.Driver.ContextFor(copiedActive), () => child.Driver.PriorityRoundAsync());
+            ids.Should().Equal(liveIds);
+        }
+
+        async Task<IReadOnlyList<Guid>> Play(Majik.Core.Game.Game game, GameContext context, Func<Task> resolve)
+        {
+            var alice = game.Players.Single(seat => seat.Id == live.Alice.Id);
+            var bob = game.Players.Single(seat => seat.Id == live.Bob.Id);
+            var waiting = game.Services.Triggers.WaitingOrDelayed.OfType<TriggeredAbility>().ToArray();
+            waiting.Should().HaveCount(2);
+            waiting.Select(firing => (firing.Id, firing.Timestamp, firing.ReplayTriggerSlot)).Should().Equal(identity, identity);
+
+            var aliceAgent = new ScriptedAgent { PlainAnswers = true };
+            aliceAgent.QueueMode(0);
+            var agents = new Dictionary<Player, IPlayerAgent> { [alice] = aliceAgent };
+            if (bobHasAgent)
+            {
+                var bobAgent = new ScriptedAgent { PlainAnswers = true };
+                QueueModes(bobAgent, 1, 1);
+                agents.Add(bob, bobAgent);
+            }
+            await game.Services.Triggers.PutPendingTriggersOnStackAsync(bobActive ? bob : alice, agents, context);
+
+            Player[] ordered = !bobHasAgent ? [alice] : bobActive ? [bob, alice] : [alice, bob];
+            var stack = game.Services.Stack;
+            var entries = stack.GetAll().Cast<TriggeredAbility>().ToArray();
+            var entryIds = stack.GetEntryIds();
+            entries.Select(entry => entry.Controller).Should().Equal(ordered);
+            entryIds.Should().OnlyHaveUniqueItems();
+            entryIds[0].Should().Be(identity.Id);
+            for (var index = 0; index < entries.Length; index++)
+            {
+                var isFirst = ReferenceEquals(entries[index].Controller, alice);
+                entries[index].ModeOfEntry(entryIds[index])!.Value.Choice.Should().Equal(isFirst ? 0 : 1);
+                entries[index].SourceObjectOf(entryIds[index]).Should().Be(isFirst ? firstSource : secondSource);
+            }
+            await resolve();
+            Outcome(alice).Should().Be((23, 0));
+            Outcome(bob).Should().Be(bobHasAgent ? (20, 1) : (20, 0));
+            return entryIds;
+        }
+    }
+
     [Fact]
     public async Task AnOldModeCannotBeRecoveredAfterTheStackIsCleared()
     {

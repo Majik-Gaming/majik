@@ -427,7 +427,11 @@ public class TriggerManager
 
         if (ability.Condition is CardData.Sagas.SagaChapter)
             throw new InvalidOperationException("A Saga chapter requires a matching lore counter event (CR 714.2b).");
-        (ability as TriggeredAbility)?.NameSourceObject(null);
+        if (ability is TriggeredAbility firing)
+        {
+            if (firing.HasTypedMode) ability = firing = firing.ForModeController();
+            firing.NameSourceObject(null);
+        }
         Queue(ability);
     }
 
@@ -923,13 +927,13 @@ public class TriggerManager
         || (_announcing.Count != 0 && _announcing.Any(p => IsOrRestores(p, ability)))
         || _stack.GetAll().Any(o => IsOrRestores(o, ability));
 
-    // A firing restored into a copy of the game stands in for the ability's own first firing, which
-    // the copy does not hold as its registration (#6048, CR 603.8). A later NewFiring has its
-    // own id and does not reserve the registration once the first firing has been countered.
+    // A restored firing or a typed mode separated for another controller stands in for the
+    // registration's occurrence when it retains that identity (#6048, CR 603.8).
+    // A later NewFiring has an id of its own.
     private static bool IsOrRestores(object firing, TriggeredAbility ability) =>
         ReferenceEquals(firing, ability)
-        || (firing is TriggeredAbility { IsRestoredOccurrence: true } restored
-            && restored.Id == ability.Id && restored.IsFiringOf(ability));
+        || (firing is TriggeredAbility occurrence && (occurrence.IsRestoredOccurrence || occurrence.HasTypedMode)
+            && occurrence.Id == ability.Id && occurrence.IsFiringOf(ability));
 
     // CR 603.2c, 603.3b. A departure or immediate return can trigger the same
     // ability again while its first firing is between the queue and the stack.

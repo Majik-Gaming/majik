@@ -567,6 +567,7 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
     internal void NoteSourceWhenTriggered(bool waitsForTheStack, TriggerSourceAtMove? source = null)
     {
         ControllerWhenTriggered = source?.Controller ?? ControllerNow();
+        if (ControllerWhenTriggered is null && waitsForTheStack && HasTypedMode) ControllerWhenTriggered = _builtFor;
         _sourceHistory = source?.History ?? Layers.DurationHistory.Of(Source);
         if (waitsForTheStack) lock (_firingStamps) _firingStamps.Enqueue((SourceObject, ControllerWhenTriggered, _sourceHistory));
     }
@@ -900,11 +901,36 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
         return copy;
     }
 
-    private TriggeredAbility FreshInstance()
+    /// <summary>CR 603.3a–c: keep occurrences with different controllers apart before APNAP groups them.</summary>
+    internal TriggeredAbility ForModeController()
+    {
+        if (!HasOccurrenceOfAnotherController(ControllerNow() ?? _builtFor)) return this;
+
+        var copy = FreshInstance(keepIdentity: true);
+        copy._firingOf = RegisteredOriginal;
+        copy.IsRestoredOccurrence = false;
+        return copy;
+    }
+
+    private bool HasOccurrenceOfAnotherController(Player controller)
+    {
+        lock (_firingStamps)
+        {
+            if (_firingStamps.TryPeek(out var waiting) && !ReferenceEquals(waiting.Controller, controller)) return true;
+            foreach (var (_, entry) in _entryStamps)
+                if (!ReferenceEquals(entry.Controller, controller)) return true;
+        }
+        return IsResolving && !ReferenceEquals(ControllerWhenTriggered, controller);
+    }
+
+    private TriggeredAbility FreshInstance(bool keepIdentity = false)
     {
         var copy = (TriggeredAbility)MemberwiseClone();
-        copy.Id = DeterministicIdScope.NewId();
-        copy.ReplayTriggerSlot = (Source as Card)?.NextReplayTriggerSlot();
+        if (!keepIdentity)
+        {
+            copy.Id = DeterministicIdScope.NewId();
+            copy.ReplayTriggerSlot = (Source as Card)?.NextReplayTriggerSlot();
+        }
         copy._resolutionState = ResolutionState.NotResolving();
         copy.BeingAnnounced = false;
         copy._held = HeldTargets.None;
