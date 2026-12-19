@@ -3,6 +3,7 @@ using Majik.Core.Abilities;
 using Majik.Core.CardData;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
+using Majik.Core.Counters;
 using Majik.Core.StateMachine;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
@@ -60,6 +61,26 @@ public class ThreeSeatEachOpponentTests
     private void GiveLibrary(Player player, int cards)
     {
         for (var i = 0; i < cards; i++) _game.Place(player, "Island", ZoneType.Library);
+    }
+
+    [Fact]
+    [ThreeSeatProof("Eshki, Temur's Roar", 1, OpponentWordings.EachOpponent)]
+    public async Task EshkiDamagesBothOpponentsAfterPuttingTheCounter()
+    {
+        var source = (Permanent)_game.Place(Carol, "Eshki, Temur's Roar");
+        GiveLibrary(Carol, 1);
+        _game.SetTurn(Carol);
+        var wurm = _game.Place(Carol, "Craw Wurm", ZoneType.Hand);
+        _game.AddMana(Carol, "4GG");
+
+        (await _game.CastAsync(Carol, wurm)).Should().BeTrue();
+        await _game.ResolveAsync();
+
+        source.Counters.Count(CounterType.PlusOnePlusOne).Should().Be(1);
+        Carol.Zones.Hand.GetCards().Should().ContainSingle();
+        Carol.LifeTotal.Should().Be(20);
+        Alice.LifeTotal.Should().Be(17);
+        Bob.LifeTotal.Should().Be(17);
     }
 
     [Fact]
