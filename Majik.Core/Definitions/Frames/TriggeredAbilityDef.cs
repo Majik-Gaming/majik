@@ -338,6 +338,8 @@ public sealed record TriggeredAbilityDef : FrameDef
             Effect: EffectDef.PutCounters { Who: Affected.ThisObject { PrintedReference: "this creature" }, Count: 1 } put,
         } && put.Counter == CounterType.PlusOnePlusOne ? put : null;
 
+    internal bool CanOfferOptionalDraw => Effect is EffectDef.Draw { Count: QuantityDef.Fixed { Value: 1 } } && Targets.Count == 0;
+
     internal override IEnumerable<LinkDef> Reads => Effect.Links;
 
     /// <summary>"[When], this creature gets +P/+T until end of turn": fixed amounts, no targets, and
@@ -367,7 +369,7 @@ public sealed record TriggeredAbilityDef : FrameDef
         {
             if (OptionalCastCounters is { } put)
                 prompt = restoredPrompt ?? new OptionalTriggerPrompt($"{card.Name}: put a +1/+1 counter on this creature?", put.Intent);
-            else if (effect is EffectDef.Draw { Count: QuantityDef.Fixed { Value: 1 } } && Targets.Count == 0)
+            else if (CanOfferOptionalDraw)
                 prompt = restoredPrompt ?? CardData.OptionalTriggerBinder.PromptForEffect(card.Name, "draw a card");
             else
                 throw new InvalidOperationException("This frame cannot offer its optional instruction.");
