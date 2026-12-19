@@ -137,12 +137,18 @@ public sealed partial class PumpUntilEndOfTurnProofTests(ITestOutputHelper outpu
             record.Lines.Single(l => l.Line == line).ProvedBy.Should().Contain(citation);
             CardRecords.Judge(row, record).Should().BeNull();
         }
-        foreach (var seats in new[] { 2, 3 })
+        var played = Reader.PlayedCards();
+        var named = FamilyCards.PoolLines().Where(c => c.Lines.Any(l => Reader.Read(c.Card, l.RecordText) is not null))
+            .Select(c => c.Card).ToArray();
+        // A named factory can already prove its pump through its own games.
+        var admitted = named.Where(card => played.Contains(card.Name)
+            || CardRecords.All.TryGetValue(card.Name, out var record) && CardRecords.Judge(card, record) is null)
+            .Select(card => card.Name).ToArray();
+        foreach (var seats in new[] { 2, 4 })
         {
-            var named = FamilyCards.PoolLines().Where(c => c.Lines.Any(l => Reader.Read(c.Card, l.RecordText) is not null))
-                .Select(c => c.Card.Name).ToArray();
-            var refused = CardPlayability.RefusedIn(named, EmbeddedCardRepository.Shared, seats);
-            refused.Select(c => c.Name).Should().BeEquivalentTo(named.Except(Reader.PlayedCards()));
+            var names = named.Select(card => card.Name).ToArray();
+            var refused = CardPlayability.RefusedIn(names, EmbeddedCardRepository.Shared, seats);
+            refused.Select(c => c.Name).Should().BeEquivalentTo(names.Except(admitted));
             foreach (var card in refused) output.WriteLine($"{seats} seats, {card.Name}: {card.Reason}");
         }
         DefinitionGenerator.Generate(EmbeddedCardRepository.Shared.GetByName(Marvel)!).Refusals.Should()
@@ -685,6 +691,7 @@ public sealed partial class PumpUntilEndOfTurnProof : WholeLineProof<PumpUntilEn
         {
             scene.Facts["cost"] = node.Parameters.Split(';')[3];
             scene.Facts["uses"] = Partition(node) == PumpUntilEndOfTurnFamily.FixedSelfPower ? 2 : 1;
+            scene.Facts["life"] = scene.You.LifeTotal;
             if (node.Rest is not null) scene.Facts["host"] = Host(node);
         }
     }
@@ -773,6 +780,7 @@ public sealed partial class PumpUntilEndOfTurnProof : WholeLineProof<PumpUntilEn
             var (p, t) = ((int, int))scene.Facts["before"]!;
             PumpUntilEndOfTurnProofTests.Stats((Permanent)scene.Facts["affected"]!).Should().Be((p + uses * power, t + uses * toughness));
             scene.You.ManaPool.Total.Should().Be(0);
+            scene.You.LifeTotal.Should().Be((int)scene.Facts["life"]!, "the proof pays the printed mana cost with mana");
             return;
         }
         var target = (Creature)scene.Facts["target"]!;
