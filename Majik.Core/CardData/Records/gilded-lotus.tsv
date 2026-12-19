@@ -1,4 +1,4 @@
 card	line	proved by	text
 Gilded Lotus	hash	fd7820d3a433016f	
-Gilded Lotus	0	-	{5} Artifact
-Gilded Lotus	1	-	{T}: Add three mana of any one color.
+Gilded Lotus	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5} Artifact
+Gilded Lotus	1	family:tap-for-mana(3 of any one color)	{T}: Add three mana of any one color.
