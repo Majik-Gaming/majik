@@ -460,8 +460,8 @@ public sealed class CharacteristicsInAGameTests
         var combat = NeedsCombatTarget(printed);
         // A fight spell also needs a creature of its caster's (#4888, Prey Upon),
         // and an additional cost something to be paid with (CR 601.2f).
-        var spare = text.Contains("additional cost to cast this spell, discard a card", StringComparison.Ordinal)
-            ? new[] { "Wastes" } : [];
+        var spare = Enumerable.Repeat("Wastes", Math.Max(ScenarioKit.RequiredDiscardCount(text),
+            text.Contains("additional cost to cast this spell, discard a card", StringComparison.Ordinal) ? 1 : 0));
         var fodder = text.Contains("target creature you control", StringComparison.OrdinalIgnoreCase)
             || text.Contains("additional cost to cast this spell, sacrifice an artifact or creature", StringComparison.Ordinal)
             || text.Contains("Enchant creature you control", StringComparison.Ordinal) || combat

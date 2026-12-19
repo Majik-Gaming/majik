@@ -69,15 +69,8 @@ internal static class DrawSpellGame
         var pump = (PumpUntilEndOfTurnFamily)FamilyRegistry.LineFamily(PumpUntilEndOfTurnFamily.FamilyName);
         var targetsCreature = lines.Any(l => l.Family == "target-creature-gets"
             || (l.Family == pump.Name && pump.Read(row, l.RecordText) is { } read && pump.DefineSpell(read) is { Targets.Count: > 0 }));
-        var discardCost = AdditionalCostSentence.Find(row.OracleText);
-        var discards = discardCost is null ? 0 : AdditionalCostSentence.Parse(discardCost, eventBus: null) switch
-        {
-            [DiscardACardAdditionalCost] => 1,
-            [DiscardCardsAdditionalCost many] => many.Count,
-            _ => 0,
-        };
         return new Needs(targetsCreature, mill, mill ? Number("mill") : 0,
-            Number("scry"), Number("surveil"), lines.Any(l => l.Family == "proliferate"), discards);
+            Number("scry"), Number("surveil"), lines.Any(l => l.Family == "proliferate"), ScenarioKit.RequiredDiscardCount(row.OracleText));
     }
 
     private static void SupplyDiscards(TestGame game, Needs needs, Player caster)
