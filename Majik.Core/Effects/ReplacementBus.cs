@@ -34,6 +34,10 @@ public sealed class ReplacementBus
     private int _replacing;
 
     private readonly List<object> _effects = new();
+    // A registration can go away while preparing a move. The hint may stay
+    // true, but the actual claims are always read from the live registrations.
+    [Simulation.NotCopied(Simulation.CopyRule.Transient, "Rebuilt as effects are registered on the copy's bus.")]
+    private bool _hasMoveContributionClaims;
     private readonly List<IDamagePreventionSuppressor> _suppressors = new();
     private readonly Dictionary<object, Cards.Permanent> _staticOf = new(ReferenceEqualityComparer.Instance);
 
@@ -160,7 +164,24 @@ public sealed class ReplacementBus
     public void Register<TIntent>(IReplacementEffect<TIntent> effect) where TIntent : class
     {
         if (effect == null) throw new ArgumentNullException(nameof(effect));
+        AddRegistration(effect);
+    }
+
+    private void AddRegistration(object effect)
+    {
         _effects.Add(effect);
+        _hasMoveContributionClaims |= effect is IReplacementEffect<ZoneMoveIntent> { ExistingMoveContributionClaim: not null };
+    }
+
+    internal bool HasMoveContributionClaims => _hasMoveContributionClaims;
+
+    internal bool MayContributeMoveOf(ZoneMoveIntent producer, Cards.ICard physical)
+    {
+        foreach (var registered in _effects)
+            if (registered is IReplacementEffect<ZoneMoveIntent> { ExistingMoveContributionClaim: { } claim }
+                && claim(producer, physical))
+                return true;
+        return false;
     }
 
     public void Unregister<TIntent>(IReplacementEffect<TIntent> effect) where TIntent : class
@@ -188,7 +209,7 @@ public sealed class ReplacementBus
         ArgumentNullException.ThrowIfNull(effect);
         if (!effect.GetType().GetInterfaces().Any(i => i.IsGenericType && i.GetGenericTypeDefinition() == typeof(IReplacementEffect<>)))
             throw new ArgumentException($"{effect.GetType().Name} is not a replacement effect.", nameof(effect));
-        _effects.Add(effect);
+        AddRegistration(effect);
         if (staticOf is not null) _staticOf[effect] = staticOf;
         else if (madeFor is not null || ofTheGame) _madeFor[effect] = madeFor;
     }
@@ -221,7 +242,7 @@ public sealed class ReplacementBus
             var effect = _effects[i];
             if (wiring?.Contains(effect) == true) continue;
             var made = rebinder.Rebind(effect)!;
-            copy._effects.Add(made);
+            copy.AddRegistration(made);
             if (_staticOf.Count != 0 && _staticOf.TryGetValue(effect, out var permanent))
                 copy._staticOf[made] = (Cards.Permanent)rebinder.Rebind(permanent)!;
             else if (_madeFor.TryGetValue(effect, out var card))
@@ -244,7 +265,7 @@ public sealed class ReplacementBus
     /// <summary>CR 732.1 — what used <paramref name="effect"/> up is undone.</summary>
     internal void Resume(Spent effect)
     {
-        if (!_effects.Contains(effect.Effect)) _effects.Add(effect.Effect);
+        if (!_effects.Contains(effect.Effect)) AddRegistration(effect.Effect);
         if (effect.Recorded) _madeFor[effect.Effect] = effect.Card;
     }
 
@@ -300,8 +321,17 @@ public sealed class ReplacementBus
     public TIntent? Apply<TIntent>(TIntent intent) where TIntent : class =>
         Run(intent);
 
-    internal ZoneMoveIntent? ApplyDuringEntry(ZoneMoveIntent intent, Services.EntryBatch batch) =>
-        Run(intent, batch: batch);
+    internal ZoneMoveIntent? ApplyDuringEntry(ZoneMoveIntent intent, Services.EntryBatch batch)
+    {
+        var completed = batch.Resume(intent);
+        if (completed is { Prohibited: true }) return (ZoneMoveIntent?)completed.Event;
+        using var chain = batch.StartChain(intent, completed);
+        return Run(intent, completed: completed, afterStep: step =>
+        {
+            if (step.Effect.OneShot || chain.HasContributions)
+                chain.Save(step.Current, step.History, HistoryKey(step.Effect), step.Effect.IsProhibition);
+        });
+    }
 
     /// <summary>Apply a legacy move with no context for a replacement's own question.</summary>
     public TIntent? ApplyWithoutChoices<TIntent>(TIntent intent, Action<object>? onSkipped = null)
@@ -373,12 +403,10 @@ public sealed class ReplacementBus
     }
 
     private TIntent? Run<TIntent>(TIntent intent, IReadOnlyList<IReplacementEffect<TIntent>>? plan = null,
-        bool skipChoices = false, Action<object>? onSkipped = null, Services.EntryBatch? batch = null) where TIntent : class
+        bool skipChoices = false, Action<object>? onSkipped = null, Services.EntryBatch.ReplacementResult? completed = null,
+        Action<Application<TIntent>>? afterStep = null) where TIntent : class
     {
-        var completed = batch?.Resume(intent);
-        if (completed is { Prohibited: true }) return (TIntent?)completed.Event;
         var application = new Application<TIntent>(this, intent, completed);
-        using var chain = batch?.StartChain(intent, completed);
         foreach (var step in application.Steps(plan))
         {
             if (step.NeedsOrder)
@@ -415,8 +443,7 @@ public sealed class ReplacementBus
                 throw;
             }
             finally { Exit(); }
-            if (chain is not null && (step.Effect.OneShot || chain.HasContributions))
-                chain.Save(application.Current, step.History, HistoryKey(step.Effect), step.Effect.IsProhibition);
+            afterStep?.Invoke(step);
         }
         return application.Current;
     }

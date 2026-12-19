@@ -378,6 +378,7 @@ Majik.Core/Effects/CopiedRegistrations.cs	Majik.Core.Tests	class	Definitions.Cop
 Majik.Core/Effects/EffectiveManaAbilities.cs	Majik.Core.Api.Tests	class	ManaAbilityPermissionInAGameTests	-	#6186: the list of a land's mana abilities and the permission to use one are the same answer
 Majik.Core/Effects/ReplacementBus.cs	Majik.Core.Tests	class	Effects.OneShotUsedUpBeforeItActsGuardTests	0.319	#6277: spend only the chosen shield, bound nested replacements
 Majik.Core/Effects/ReplacementBus.cs	Majik.Core.Tests	class	Effects.ReplacementBoundaryReviewTests	-	prepared replacements retain their completed contributions across retries
+Majik.Core/Effects/ReplacementBus.cs	Majik.Core.Tests	class	Primitives.TransformingGuardTests	-	ordinary replacement execution stays outside staged face and copy registration
 Majik.Core/Game/**	Majik.Bot.Tests	class	FullGameGate.EveryPermanentHasTheGamesServicesTests	4.58	mirror: a scan of that subsystem, left out of @always for its cost (4.58 s) or its game
 Majik.Core/Game/**	Majik.Core.Api.Tests	class	DeckCardBehaviour.StartingPositionGuardTests	0.917	#6171: focused behaviour or mixed scan and game
 Majik.Core/Game/**	Majik.Core.Api.Tests	class	PlayerReplacementWiringGuardTests	0.836	#6171: focused behaviour or mixed scan and game

@@ -55,6 +55,15 @@ public interface IReplacementEffect<TIntent> : IReplacementEffect
     TIntent? Replace(TIntent intent, IReadOnlyList<object> history);
 
     /// <summary>
+    /// Optional, side-effect-free declaration for an awaited zone move. Given
+    /// the original intent and a physical card, report whether this replacement
+    /// or its contributions could propose a move of that card. Include possibilities
+    /// after other replacements or player choices. A null declaration uses the legacy
+    /// scheduling of opaque callbacks.
+    /// </summary>
+    internal Func<TIntent, Cards.ICard, bool>? ExistingMoveContributionClaim => null;
+
+    /// <summary>
     /// PLAN 08 — async replacement (CR 614). Prompting replacements override
     /// this to <c>await</c> the agent off <paramref name="ctx"/>; the default
     /// shim forwards to the synchronous <see cref="Replace"/> so non-prompting
@@ -140,6 +149,8 @@ public sealed class LambdaReplacement<TIntent> : IReplacementEffect<TIntent>, IR
     private readonly Func<TIntent, IReadOnlyList<object>, bool> _applies;
     private readonly Func<TIntent, IReadOnlyList<object>, TIntent?> _replace;
     private readonly Func<TIntent, IReadOnlyList<object>, ResolutionContext, ValueTask<TIntent?>>? _replaceAsync;
+    internal Func<TIntent, Cards.ICard, bool>? ExistingMoveContributionClaim { get; init; }
+    Func<TIntent, Cards.ICard, bool>? IReplacementEffect<TIntent>.ExistingMoveContributionClaim => ExistingMoveContributionClaim;
 
     public bool OneShot { get; }
     public object? Tag { get; }

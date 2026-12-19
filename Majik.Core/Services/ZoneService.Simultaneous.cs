@@ -317,6 +317,7 @@ public partial class ZoneService
             var input = pending[i];
             var (intent, direct, onEntered) = input.Move;
             _awaitedPreparation = (pending, i);
+            if (together.DeferForClaimedContribution(input, pending, i + 1)) continue;
             together.InstructionIndex = input.Index;
             batch.Preparing = input.Position;
             if (together.SchedulePreparation(input))
@@ -331,7 +332,7 @@ public partial class ZoneService
 
             // CR 101.4. A newly discovered entry can belong to an earlier chooser.
             // Merge it with the undispatched choices before asking the next player.
-            if (together.FinishPreparation(input, pending, i + 1) is { } contributed)
+            if (together.RequeueClaimWaiters(together.FinishPreparation(input, pending, i + 1)) is { } contributed)
             {
                 for (int j = i + 1; j < pending.Count; j++) contributed.Add(pending[j]);
                 pending = Ordered(contributed);
@@ -572,6 +573,7 @@ public partial class ZoneService
             public int Scheduled { get; set; }
             public Dictionary<Card, MoveClaim>? Claims { get; set; }
             public List<Preparation>? Deferred { get; set; }
+            public List<Preparation>? WaitingForProducers { get; set; }
         }
         private StagedMoves? _staged;
 
@@ -640,9 +642,13 @@ public partial class ZoneService
                 }
             }
             if (_staged is { } staged)
+            {
                 for (var i = staged.Scheduled; i < staged.Groups.Count; i++)
                     for (var j = 0; j < staged.Groups[i].Moves.Count; j++)
                         Consider(staged.Groups[i].Member(j, staged.Groups[i].Context));
+                if (staged.WaitingForProducers is { } waiters)
+                    foreach (var waitingInput in waiters) Consider(waitingInput);
+            }
             if (group is not null)
                 for (var i = 0; i < member; i++)
                     Consider(group.Member(i, group.Context));
@@ -723,6 +729,60 @@ public partial class ZoneService
             return null;
         }
 
+        // A producer can announce a child only after a choice, or can cancel
+        // and still contribute it. Hold competing later inputs outside the
+        // replacement bus until those earlier producers have finished.
+        public bool DeferForClaimedContribution(Preparation input, IReadOnlyList<Preparation> pending, int next)
+        {
+            if (zones._replacements is not { HasMoveContributionClaims: true } bus
+                || MoveIdentity(input.Move.Intent.Card) is not Card physical || !MayStillPrepare(input))
+                return false;
+
+            for (var i = next; i < pending.Count; i++)
+                if (CanPrecedeFrom(pending[i])) return Defer();
+            if (_staged is { } staged)
+            {
+                if (staged.WaitingForProducers is { } waiters)
+                    foreach (var waiting in waiters)
+                        if (CanPrecedeFrom(waiting)) return Defer();
+                if (staged.Deferred is { } deferred)
+                    foreach (var waiting in deferred)
+                        if (CanPrecedeFrom(waiting)) return Defer();
+            }
+            return false;
+
+            bool CanPrecedeFrom(Preparation producer) =>
+                Precedes(producer.Position, input.Position) && MayStillPrepare(producer)
+                && bus.MayContributeMoveOf(producer.Move.Intent, physical);
+
+            bool Defer()
+            {
+                var state = _staged ??= new();
+                (state.WaitingForProducers ??= []).Add(input);
+                return true;
+            }
+        }
+
+        private bool MayStillPrepare(Preparation input)
+        {
+            if (!input.IsCurrent) return false;
+            var card = input.Move.Intent.Card;
+            if (ClaimOf(card) is { } held)
+                return ReferenceEquals(held.Scope, this)
+                    && (held.Prepared is null || Precedes(input.Position, held.Position));
+            return MoveIdentity(card) is not Card physical || AcceptedMove(physical) is not { } accepted
+                || Precedes(input.Position, accepted.Position);
+        }
+
+        public List<Preparation>? RequeueClaimWaiters(List<Preparation>? contributed)
+        {
+            if (_staged?.WaitingForProducers is not { Count: > 0 } waiters) return contributed;
+            _staged.WaitingForProducers = null;
+            if (contributed is null) return waiters;
+            contributed.AddRange(waiters);
+            return contributed;
+        }
+
         public bool SchedulePreparation(Preparation input)
         {
             var status = CheckPreparation(input);
@@ -773,6 +833,8 @@ public partial class ZoneService
             Preparation? successor = null;
             if (contributed is not null)
                 foreach (var other in contributed) Consider(other);
+            if (_staged?.WaitingForProducers is { } waiters)
+                foreach (var other in waiters) Consider(other);
             for (int i = nextIndex; i < pending.Count; i++) Consider(pending[i]);
             if (_staged?.Deferred is { } deferred)
             {
