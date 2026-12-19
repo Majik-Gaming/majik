@@ -28,6 +28,7 @@ public sealed class SelfEntryPowerDrawInAGameTests
     internal const string Outcaster = "Beastbond Outcaster";
     private const string Family = "line." + TriggeredLineFamily.FamilyName;
     private const string Partition = TriggeredLineFamily.EntersIf;
+    private const string SelfEntry = "When this enchantment enters, if you control a creature with power 4 or greater, draw a card.";
 
     // CR 603.4. Compare both sides of the printed threshold in the same game. The witnesses precede the source's entry.
     internal static async Task Verify(TestGame game, Player you, Func<Permanent> enter, int minimum)
@@ -246,6 +247,19 @@ public sealed class SelfEntryPowerDrawInAGameTests
         frame.Should().NotBeNull();
         family.Read(host, line).Should().BeNull();
         ((IAbilitySourceWriter)family).TryWriteAbility(frame!, Uprising).Should().BeNull();
+    }
+
+    [Theory]
+    [InlineData(SelfEntry, true)]
+    [InlineData("STATION 7+\n" + SelfEntry, false)]
+    [InlineData("7+ | This permanent is a creature.\n" + SelfEntry, false)]
+    [InlineData("Choose one —\n• " + SelfEntry + "\n• Draw a card.", false)]
+    [InlineData("Solved — " + SelfEntry, false)]
+    [InlineData("Creatures you control have trample.", false)]
+    public void TheNewClaimRequiresAnUnconditionalPrintedParagraph(string oracle, bool accepted)
+    {
+        var card = new CardEntity { Name = Uprising, TypeLine = "Enchantment", OracleText = oracle };
+        Assert.Equal(accepted, new TriggeredLineFamily().Read(card, SelfEntry) is not null);
     }
 
     [Theory]

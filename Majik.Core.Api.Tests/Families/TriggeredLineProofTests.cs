@@ -32,7 +32,12 @@ public sealed class TriggeredLineProof : WholeLineProof<TriggeredLineFamily>
 
     public override string PartitionOf(LineReading node) => node.Parameters[..node.Parameters.IndexOf(';')];
 
-    protected override CardEntity Host(LineReading node) => TriggeredLineFamily.Host(node.Self);
+    protected override CardEntity Host(LineReading node)
+    {
+        var host = TriggeredLineFamily.Host(node.Self);
+        host.OracleText = Family.TryRender(node);
+        return host;
+    }
 
     public override void Arrange(LineReading node, Scene scene) => scene.Facts[Expected] = TriggeredWords.Of(Line(node));
 
