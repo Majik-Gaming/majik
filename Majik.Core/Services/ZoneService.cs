@@ -202,13 +202,9 @@ public partial class ZoneService
     private ICard? _askingForEntry;
 
     private async ValueTask<PreparedMove?> PrepareMoveAsync(ZoneMoveIntent original, ResolutionContext ctx,
-        (Zone Zone, int? Index)? direct = null, Action<Permanent>? onEntered = null)
+        (Zone Zone, int? Index)? direct, Action<Permanent>? onEntered, ObjectRef? expected)
     {
         var card = original.Card;
-        var physical = MoveIdentity(card) as Card;
-        var expected = physical?.Ref;
-        var holding = physical is not null && !ReferenceEquals(physical, card) ? _simultaneous : null;
-        holding?.HoldForFaceDownEntry(physical!);
         var previous = _askingForEntry;
         if (original.ToZone == ZoneType.Battlefield)
         {
@@ -261,7 +257,6 @@ public partial class ZoneService
         finally
         {
             _askingForEntry = previous;
-            holding?.ReleaseFaceDownEntry(physical!);
         }
     }
 

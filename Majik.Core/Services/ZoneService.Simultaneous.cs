@@ -32,7 +32,7 @@ public readonly record struct ZoneMove(ICard Card, ZoneType To, Player? Controll
 }
 
 /// <summary>
-/// #5293 — cards that the rules move at the same time move as one event (CR
+/// #5293 â€” cards that the rules move at the same time move as one event (CR
 /// 704.3 state-based actions, "destroy all", "exile all", "each player
 /// sacrifices", players leaving the game, CR 800.4a).
 ///
@@ -60,7 +60,7 @@ public partial class ZoneService
 {
     private SimultaneousScope? _simultaneous;
 
-    /// <summary>CR 603.10a — what the game knew of a moving object immediately
+    /// <summary>CR 603.10a â€” what the game knew of a moving object immediately
     /// before the move.</summary>
     private readonly record struct MoveLki(
         Player? Controller,
@@ -94,7 +94,7 @@ public partial class ZoneService
     internal bool IsMovingSimultaneously => _simultaneous is not null;
 
     /// <summary>
-    /// CR 704.3, 603.10a — until the returned scope is disposed, every move made
+    /// CR 704.3, 603.10a â€” until the returned scope is disposed, every move made
     /// through this service (<see cref="MoveCard"/>, <see cref="MoveCardTo"/>,
     /// <see cref="MoveCardAsync"/>, <see cref="ExileFaceDown"/>) is part of one
     /// event. Each move is offered to replacement effects. When the scope ends,
@@ -126,7 +126,7 @@ public partial class ZoneService
     }
 
     /// <summary>
-    /// #5293 — move <paramref name="moves"/> at the same time (CR 704.3, 603.10a,
+    /// #5293 â€” move <paramref name="moves"/> at the same time (CR 704.3, 603.10a,
     /// 613.7m): the one way several cards move as one event. Each card is
     /// offered to the replacement effects in the order given (give them in APNAP
     /// order of the players affected, CR 616.1), then all move, then each move
@@ -235,10 +235,13 @@ public partial class ZoneService
             {
                 try
                 {
-                    batch.RejoinMoves();
                     await PrepareTogetherAsync(moves, stamps, together, batch, ctx).ConfigureAwait(false);
                 }
-                finally { _simultaneous = null; }
+                finally
+                {
+                    _awaitedPreparation = default;
+                    _simultaneous = null;
+                }
                 // Entry payments and the returns they cause precede the modified event.
                 await batch.ApplyPaymentsAsync(ctx.Ct).ConfigureAwait(false);
             }
@@ -264,16 +267,28 @@ public partial class ZoneService
     internal async ValueTask TakeUpEntryConcessionsAsync(Game.Game game, Game.DeparturePoint point, CancellationToken ct)
     {
         var preparing = _simultaneous;
+        var awaited = _awaitedPreparation;
         _simultaneous = null;
+        _awaitedPreparation = default;
         try { await game.DrainDeparturesAsync(point, ct).ConfigureAwait(false); }
-        finally { _simultaneous = preparing; }
+        finally
+        {
+            _awaitedPreparation = awaited;
+            _simultaneous = preparing;
+        }
     }
+
+    // Keep the undispatched inputs visible to replacements that stage a manifest.
+    // A nested event can prepare independently while the original event is suspended.
+    private (IReadOnlyList<Preparation>? Inputs, int Next) _awaitedPreparation;
 
     // CR 616.1. Use the same affected player for APNAP as for replacement choices,
     // including a departing permanent's current controller.
     private readonly record struct Preparation(PlannedMove Move, ObjectRef? Stamp, ResolutionContext Context, int Index)
     {
         public Player? Chooser => ((IReplaceableEvent)Move.Intent).AffectedPlayer;
+        public bool IsCurrent => IsCurrentMove(Move.Intent.Card, Move.Intent.FromZone, Stamp)
+            && !RefusedForALeaver(Move.Intent.Card, Move.Intent.ToZone, Move.Intent.Controller);
     }
 
     private async ValueTask PrepareTogetherAsync(IReadOnlyList<PlannedMove> moves, ObjectRef?[] stamps,
@@ -287,6 +302,9 @@ public partial class ZoneService
 
         var named = new List<Preparation>(moves.Count);
         for (int i = 0; i < moves.Count; i++) named.Add(new(moves[i], stamps[i], ctx, i));
+        _awaitedPreparation = (named, 0);
+        together.ReserveInitial(named);
+        batch.RejoinMoves();
         if (together.TakeNewInputs() is { } retained)
             named = named.Concat(retained).OrderBy(input => input.Index).ToList();
         var pending = Ordered(named);
@@ -294,12 +312,13 @@ public partial class ZoneService
         {
             var input = pending[i];
             var (intent, direct, onEntered) = input.Move;
-            var card = intent.Card;
-            if (!IsCurrentMove(card, intent.FromZone, input.Stamp)
-                || RefusedForALeaver(card, intent.ToZone, intent.Controller)) continue;
+            _awaitedPreparation = (pending, i);
             together.InstructionIndex = input.Index;
-            if (!together.Holds(card) && await PrepareMoveAsync(intent, input.Context, direct, onEntered).ConfigureAwait(false) is { } ready)
-                together.Add(ready.Move, ready);
+            if (together.CanPrepare(input)
+                && await PrepareMoveAsync(intent, input.Context, direct, onEntered, input.Stamp).ConfigureAwait(false) is { } ready)
+                together.AddPrepared(ready, intent);
+            else
+                together.ReleaseReservation(intent.Card, intent);
 
             // CR 101.4. A newly discovered entry can belong to an earlier chooser.
             // Merge it with the undispatched choices before asking the next player.
@@ -326,7 +345,7 @@ public partial class ZoneService
         else after();
     }
 
-    /// <summary>CR 603.2c — the discards of the open simultaneous move, announced together after its moves
+    /// <summary>CR 603.2c â€” the discards of the open simultaneous move, announced together after its moves
     /// (<see cref="AfterTheseMoves"/>). Null when none is open: a discard alone is its own event.</summary>
     internal DiscardBatchBuilder? JoinDiscards()
     {
@@ -338,13 +357,26 @@ public partial class ZoneService
     }
 
     /// <summary>
-    /// CR 400.7, 704.3 — <paramref name="card"/> is already moving in the open
+    /// CR 400.7, 704.3 â€” <paramref name="card"/> is already moving in the open
     /// simultaneous move: a second move of it (a creature that is both a
     /// legend-rule loser and destroyed) is not made, and its replacements are
     /// not offered again, so a replacement with a side effect ("exile it
     /// instead and create a token") or a choice is applied once.
     /// </summary>
-    private bool AlreadyMovingTogether(ICard card) => _simultaneous?.Holds(card) == true;
+    private bool AlreadyMovingTogether(ICard card) =>
+        _simultaneous?.Holds(card) == true || ActiveFaceDownReservation(card) is not null;
+
+    // An awaited entry can outlive both preparation and the ambient move scope.
+    // An unrelated move can run during that wait, including during the commit callback.
+    private readonly record struct FaceDownReservation(SimultaneousScope Scope, ZoneMoveIntent Input, ObjectRef Source, int Index)
+    {
+        public ZoneMoveIntent? Prepared { get; init; }
+    }
+    private Dictionary<Card, FaceDownReservation>? _faceDownReservations;
+
+    private FaceDownReservation? ActiveFaceDownReservation(ICard proposed) =>
+        _faceDownReservations is { Count: > 0 } held && MoveIdentity(proposed) is Card card
+        && held.TryGetValue(card, out var reservation) && card.Ref == reservation.Source ? reservation : null;
 
     // CR 400.7, 701.40a. An entry proposal and its original card identify the same move.
     private static ICard MoveIdentity(ICard card) =>
@@ -357,7 +389,7 @@ public partial class ZoneService
         && (expected is null || MoveIdentity(card) is Card { HasLeftTheGame: false } source
             && source.Zone == from && source.Ref == expected);
 
-    /// <summary>CR 603.10a — read before any part of the move.</summary>
+    /// <summary>CR 603.10a â€” read before any part of the move.</summary>
     private static MoveLki CaptureLki(ICard card, ZoneType fromZone)
     {
         var (types, subtypes) = fromZone is ZoneType.Battlefield or ZoneType.Graveyard
@@ -372,7 +404,7 @@ public partial class ZoneService
             card.Owner?.Game?.ObserveCard?.Invoke(card, fromZone));
     }
 
-    /// <summary>CR 701.21a, 111.7 — the sacrifice a move is, read from what the
+    /// <summary>CR 701.21a, 111.7 â€” the sacrifice a move is, read from what the
     /// game knew before it: the sacrificing player is the permanent's controller
     /// (CR 701.21a) and a token is one though it is gone from the graveyard
     /// as soon as it lands. Null for a move that is no sacrifice.</summary>
@@ -431,7 +463,7 @@ public partial class ZoneService
     {
         if (announcements.Count == 0) return;
 
-        // CR 603.6a, 707.5 — reconcile grants once on the new board before any
+        // CR 603.6a, 707.5 â€” reconcile grants once on the new board before any
         // arrival is read. This also drops temporary copied abilities from
         // the objects that left, even when the batch has no battlefield entry.
         ContinuousEffectsService? effects = null;
@@ -463,7 +495,7 @@ public partial class ZoneService
         try
         {
             foreach (var announcement in announcements) Announce(announcement);
-            // CR 701.21a — each sacrifice, after every move of the event has been
+            // CR 701.21a â€” each sacrifice, after every move of the event has been
             // announced and before the event is closed, so the abilities of the
             // permanents that left (a Mayhem Devil sacrificed with the rest) still
             // look back at it.
@@ -517,6 +549,8 @@ public partial class ZoneService
                 ctx, InstructionIndex);
             void Enlist(SimultaneousScope scope)
             {
+                for (var i = 0; i < input.Moves.Count; i++)
+                    scope.Reserve(new(input.Moves[i], input.Stamps[i], input.Context, input.Index), input, i);
                 (scope._contributions ??= []).Add(input);
                 scope._beforeCommit += prepared;
             }
@@ -538,6 +572,102 @@ public partial class ZoneService
                     pending.Add(new(group.Moves[i], group.Stamps[i], context, group.Index));
             }
             return pending;
+        }
+
+        public void ReserveInitial(List<Preparation> inputs)
+        {
+            foreach (var input in inputs) Reserve(input);
+        }
+
+        private void Reserve(Preparation input, Contribution? group = null, int member = 0)
+        {
+            var intent = input.Move.Intent;
+            if (intent.ToZone != ZoneType.Battlefield || intent.Card is not ManifestedCreature
+                || MoveIdentity(intent.Card) is not Card card || ReferenceEquals(intent.Card, card)
+                || input.Stamp is not { } stamp || !input.IsCurrent || Holds(card)) return;
+
+            // APNAP orders the preparation, not the inputs of the instruction. A
+            // staged earlier move can own this card even if it has yet to be prepared.
+            var owner = input;
+            var (waiting, next) = zones._awaitedPreparation;
+            if (waiting is not null)
+            {
+                for (var i = next; i < waiting.Count; i++)
+                {
+                    var other = waiting[i];
+                    if (other.Index < input.Index || group is not null && other.Index == input.Index)
+                        Consider(other);
+                }
+            }
+            if (_contributions is { } existing)
+                for (var i = _scheduled; i < existing.Count; i++)
+                    for (var j = 0; j < existing[i].Moves.Count; j++)
+                        Consider(new(existing[i].Moves[j], existing[i].Stamps[j], existing[i].Context, existing[i].Index));
+            if (group is not null)
+                for (var i = 0; i < member; i++)
+                    Consider(new(group.Moves[i], group.Stamps[i], group.Context, group.Index));
+
+            if (zones.ActiveFaceDownReservation(card) is { } held
+                && (!ReferenceEquals(held.Scope, this) || held.Index <= owner.Index)) return;
+
+            var reservations = zones._faceDownReservations ??= new(ReferenceEqualityComparer.Instance);
+            reservations[card] = new(this, owner.Move.Intent, stamp, owner.Index);
+
+            void Consider(Preparation other)
+            {
+                if ((other.Index < owner.Index || other.Index == owner.Index && ReferenceEquals(owner.Move.Intent, intent))
+                    && other.Stamp == stamp && other.IsCurrent && ReferenceEquals(MoveIdentity(other.Move.Intent.Card), card))
+                    owner = other;
+            }
+        }
+
+        public bool CanPrepare(Preparation input)
+        {
+            var intent = input.Move.Intent;
+            if (!input.IsCurrent || Holds(intent.Card)) return false;
+            if (zones.ActiveFaceDownReservation(intent.Card) is not { } held)
+            {
+                Reserve(input);
+                if (zones.ActiveFaceDownReservation(intent.Card) is not { } reserved) return true;
+                held = reserved;
+            }
+            return ReferenceEquals(held.Scope, this) && ReferenceEquals(held.Input, intent);
+        }
+
+        public void AddPrepared(PreparedMove ready, ZoneMoveIntent input)
+        {
+            if (zones.ActiveFaceDownReservation(input.Card) is { } held
+                && ReferenceEquals(held.Scope, this) && ReferenceEquals(held.Input, input))
+                zones._faceDownReservations![(Card)MoveIdentity(input.Card)] = held with { Prepared = ready.Move.Intent };
+            Add(ready.Move, ready);
+        }
+
+        private bool CanCommit(PendingMove move) =>
+            zones.ActiveFaceDownReservation(move.Card) is not { } held
+            || ReferenceEquals(held.Scope, this) && ReferenceEquals(held.Prepared, move.Intent);
+
+        public void ReleaseReservation(ICard proposed, ZoneMoveIntent input)
+        {
+            if (zones._faceDownReservations is { Count: > 0 } reservations && MoveIdentity(proposed) is Card card
+                && reservations.TryGetValue(card, out var held) && ReferenceEquals(held.Scope, this)
+                && ReferenceEquals(held.Input, input))
+                reservations.Remove(card);
+        }
+
+        private void ReleasePreparedReservation(PendingMove move)
+        {
+            if (zones._faceDownReservations is { Count: > 0 } reservations && MoveIdentity(move.Card) is Card card
+                && reservations.TryGetValue(card, out var held) && ReferenceEquals(held.Scope, this)
+                && ReferenceEquals(held.Prepared, move.Intent))
+                reservations.Remove(card);
+        }
+
+        private void ReleaseReservations()
+        {
+            if (Batch is null || zones._faceDownReservations is not { Count: > 0 } reservations) return;
+            foreach (var (card, held) in reservations)
+                if (ReferenceEquals(held.Scope, this))
+                    reservations.Remove(card);
         }
 
         private List<Action>? _after;
@@ -590,6 +720,7 @@ public partial class ZoneService
 
         public void Abandon(bool retrying = false)
         {
+            ReleaseReservations();
             if (_moves is not null)
                 foreach (var entry in _moves) Abandon(entry.Move, retrying);
             else if (_first is { } first) Abandon(first.Move, retrying);
@@ -609,8 +740,10 @@ public partial class ZoneService
         private PreparedMove? Prepare(Entry entry)
         {
             var move = entry.Move;
-            if (move.IsCurrent && !RefusedForALeaver(move.Card, move.Intent.ToZone, move.Intent.Controller))
+            if (move.IsCurrent && !RefusedForALeaver(move.Card, move.Intent.ToZone, move.Intent.Controller)
+                && (Batch is null || CanCommit(move)))
                 return entry.Prepared ? new PreparedMove(move, entry.Host) : zones.Prepare(move);
+            if (Batch is not null) ReleasePreparedReservation(move);
             Abandon(move);
             return null;
         }
@@ -631,16 +764,20 @@ public partial class ZoneService
             // CR 603.10, 611.2b. Keep the departure matches made on the old board.
             // Settle all writes before registering and matching ordinary arrivals.
             IReadOnlyList<Announcement>? made = null;
-            using (_writes ?? zones.Triggers?.Layers?.ChangeTogether())
+            try
             {
-                if (_moves is not null)
-                    made = CommitTogether(_moves.OrderBy(entry => entry.Index).ToList());
-                else if (_first is { } single && _exchanges is not null)
-                    made = CommitTogether([single]);
-                else if (_first is { } only && Prepare(only) is { } ready)
-                    made = zones.CommitOne(ready, _beforeCommit);
-                else _beforeCommit?.Invoke();
+                using (_writes ?? zones.Triggers?.Layers?.ChangeTogether())
+                {
+                    if (_moves is not null)
+                        made = CommitTogether(_moves.OrderBy(entry => entry.Index).ToList());
+                    else if (_first is { } single && _exchanges is not null)
+                        made = CommitTogether([single]);
+                    else if (_first is { } only && Prepare(only) is { } ready)
+                        made = zones.CommitOne(ready, _beforeCommit);
+                    else _beforeCommit?.Invoke();
+                }
             }
+            finally { ReleaseReservations(); }
             if (made is not null) zones.AnnounceTogether(made);
             if (_after is not null)
                 foreach (var after in _after) after();
@@ -651,7 +788,7 @@ public partial class ZoneService
             var made = new List<Announcement>(moves.Count);
             var entering = false;
             foreach (var entry in moves) entering |= entry.Move.Intent.ToZone == ZoneType.Battlefield;
-            // CR 613.7m — objects that enter together are stamped in APNAP order.
+            // CR 613.7m â€” objects that enter together are stamped in APNAP order.
             using (entering && moves.Count > 1
                        ? Majik.Core.Game.TimestampAuthority.For(moves[0].Move.Card).Together()
                        : null)
@@ -681,6 +818,13 @@ public partial class ZoneService
                     {
                         var move = entry.Move;
                         if (!prepared.TryGetValue(move.Card, out var ready)) continue;
+                        if (Batch is not null && !ready.Move.IsCurrent)
+                        {
+                            prepared.Remove(move.Card);
+                            ReleasePreparedReservation(move);
+                            Abandon(move);
+                            continue;
+                        }
                         made.Add(Occurrence(ready.Move));
                         if (made[^1].Moved.LeavesBattlefield && move.Card is Permanent permanent)
                             permanent.HoldAsItLeaves();
