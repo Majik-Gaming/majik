@@ -213,6 +213,26 @@ public sealed class AdditionalEntryCountersInAGameTests
     public void TheReaderRefusesOtherEntryShapes(string line) =>
         new AdditionalEntryCountersFamily().Read(null, line).Should().BeNull();
 
+    [Theory]
+    [InlineData("", true)]
+    [InlineData("2+ | Flying\n", false)]
+    [InlineData("Choose one —\n• ", false)]
+    [InlineData("Solved — ", false)]
+    public void ACardBackedReadingRequiresAnUnconditionalParagraph(string before, bool allowed)
+    {
+        const string line = "Each Dragon you control enters with an additional +1/+1 counter on it.";
+        var card = new CardEntity
+        {
+            Name = "Fixture Entry Bonus",
+            TypeLine = "Artifact — Spacecraft",
+            OracleText = before + line,
+        };
+
+        var reading = new AdditionalEntryCountersFamily().Read(card, line);
+
+        (reading is not null).Should().Be(allowed);
+    }
+
     private static int CountersOn(ICard card) => ((Permanent)card).Counters.Count(CounterType.PlusOnePlusOne);
 
     private static async Task<ICard> Cast(TestGame game, Player player, string name, string mana, params object[] targets)

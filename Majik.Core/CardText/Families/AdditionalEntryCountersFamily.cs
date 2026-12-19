@@ -28,8 +28,7 @@ public sealed partial class AdditionalEntryCountersFamily() : WholeLineFamily(Fa
         if (!match.Success) return null;
         var reading = new LineReading(Name, $"{match.Groups["subject"].Value};{match.Groups["count"].Value}");
         if (PrintLine(reading) != text) return null;
-        return card is null || PrintedLines.Of(card).Where(line => line.Text == text)
-            .All(line => line is { Number: > 0, Face: null, IsModal: false, Section.Kind: SectionKind.None }) ? reading : null;
+        return card is null || LineText.UnconditionalParagraph(card, text) is { Face: null } ? reading : null;
     }
 
     protected override string? PrintLine(LineReading reading)
