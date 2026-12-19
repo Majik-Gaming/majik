@@ -42,6 +42,25 @@ public sealed class ConstructedTriggerTests
     public void TheBuiltCardHasEveryPrintedOccurrence(string name) =>
         Visit(name, (row, card, record) => Check(row, card, record).Problems.Should().BeEmpty());
 
+    [Fact]
+    public void TheEscalateCheckRequiresThePrintedMana() => Visit("Collective Resistance", (row, card, record) =>
+    {
+        Check(row, card, record).Problems.Should().BeEmpty();
+
+        var different = new CardEntity
+        {
+            Name = row.Name,
+            ManaCost = row.ManaCost,
+            TypeLine = row.TypeLine,
+            OracleText = row.OracleText!.Replace("Escalate {G}", "Escalate {R}", StringComparison.Ordinal),
+        };
+        var differentLine = record.Lines[1] with { Text = PrintedLines.Of(different)[1].RecordText };
+        var differentRecord = record with { Lines = [record.Lines[0], differentLine, .. record.Lines.Skip(2)] };
+
+        Check(different, card, differentRecord).Problems.Should().ContainSingle().Which
+            .Should().Contain("expected Escalate {R}, found Escalate {G}");
+    });
+
     [Theory]
     [InlineData("Sickle Ripper")]
     [InlineData("Boggart Ram-Gang")]
