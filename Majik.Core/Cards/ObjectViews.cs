@@ -1,4 +1,5 @@
 using Majik.Core.ValueObjects;
+using Majik.Core.Layers;
 using Majik.Core.Zones;
 
 namespace Majik.Core.Cards;
@@ -45,13 +46,14 @@ public sealed class ObjectSnapshot : IObjectView
 
     internal ObjectSnapshot(ObjectRef reference, Card card, ZoneType zone, ZoneType to, PermanentState? status,
         CastStamps? cast, ChoiceSlots? choices, Players.Player? controller, Effects.CopyEffects.Snapshot? copiable,
-        ObjectNames names, Effects.DamageKeywords damageKeywords)
+        ObjectNames names, Effects.DamageKeywords damageKeywords, (ObjectCharacteristics Values, int ManaValue)? damageCharacteristics)
     {
         Ref = reference;
         Controller = controller;
         Copiable = copiable;
         Names = names;
         DamageKeywords = damageKeywords;
+        DamageCharacteristics = damageCharacteristics;
         _card = card;
         Zone = zone;
         MovedTo = to;
@@ -80,6 +82,7 @@ public sealed class ObjectSnapshot : IObjectView
     internal ObjectNames Names { get; }
 
     internal Effects.DamageKeywords DamageKeywords { get; }
+    internal (ObjectCharacteristics Values, int ManaValue)? DamageCharacteristics { get; }
 
     public int Power => Status.Power ?? CurrentObjectView.PowerOf(_card);
 
@@ -103,7 +106,7 @@ public sealed class ObjectSnapshot : IObjectView
         if (choices.Player is { } chosen && players.TryGetValue(chosen, out var cloned)) choices.Player = cloned;
         return new ObjectSnapshot(Ref, card, Zone, MovedTo, status, _cast.Copy(), choices,
             Controller is { } was && players.TryGetValue(was, out var copied) ? copied : null,
-            (Effects.CopyEffects.Snapshot?)rebinder.Rebind(Copiable), Names, DamageKeywords);
+            (Effects.CopyEffects.Snapshot?)rebinder.Rebind(Copiable), Names, DamageKeywords, DamageCharacteristics);
     }
 }
 

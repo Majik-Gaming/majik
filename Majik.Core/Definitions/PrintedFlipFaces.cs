@@ -147,7 +147,7 @@ internal static partial class PrintedFlipFaces
             ITriggerCondition condition = Kind switch
             {
                 TriggerKind.OpponentDamage => new EventTriggerCondition<DamageDealtEvent>((e, _) =>
-                    e.SourceCard == source && e.TargetPlayer is { } damaged && damaged != source.Controller),
+                    e.WasDealtBy(source) && e.TargetPlayer is { } damaged && damaged != source.Controller),
                 TriggerKind.FourthSpell => new EventTriggerCondition<SpellCastEvent>((e, _) =>
                     // SpellCastEvent is published before BecomeCast records this cast.
                     e.Spell.Controller.Game?.Players.Sum(Rules.CastingRestrictions.SpellsCastThisTurn) + 1 == Threshold),

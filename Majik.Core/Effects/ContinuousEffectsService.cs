@@ -1,3 +1,4 @@
+using System.Collections.Immutable;
 using System.Runtime.CompilerServices;
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
@@ -838,6 +839,22 @@ public sealed partial class ContinuousEffectsService
     private PermanentCharacteristics LayeredForRead(Permanent permanent) =>
         _cache.TryGetValue(permanent, out var cached) && cached.gen == _generation
             ? cached.chars : Compute(permanent);
+
+    /// <summary>CR 608.2h, 702.16e. Keep the effective qualities a departing damage source may need.
+    /// The copiable values already hold the unchanged characteristics.</summary>
+    internal ObjectCharacteristics DamageCharacteristicsOf(Permanent permanent, ObjectCharacteristics copiable)
+    {
+        var current = LayeredForRead(permanent);
+        var types = Save(current.Types, copiable.Types);
+        var subtypes = Save(current.Subtypes, copiable.Subtypes);
+        var supertypes = Save(current.Supertypes, copiable.Supertypes);
+        var colors = Save(current.Colors, copiable.Colors);
+        return types == copiable.Types && subtypes == copiable.Subtypes && supertypes == copiable.Supertypes && colors == copiable.Colors
+            ? copiable : copiable with { Types = types, Subtypes = subtypes, Supertypes = supertypes, Colors = colors };
+
+        static ImmutableHashSet<T> Save<T>(HashSet<T> effective, ImmutableHashSet<T> copiable) =>
+            effective.SetEquals(copiable) ? copiable : effective.ToImmutableHashSet();
+    }
 
     // CR 509.1b, 613.4 — what a declaration reads of an object is its layer result as it is now, the one the cache holds for
     // this generation (every change to the layers advances it), not a pass worked out again for each pair of an offer. A read

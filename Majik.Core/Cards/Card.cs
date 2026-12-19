@@ -156,11 +156,12 @@ public partial class Card : ICard
     /// <summary>CR 603.10a / 608.2h — keep the object that has just left the
     /// battlefield or the stack, or was exiled from a graveyard for its copiable values, under its own <see cref="ObjectRef"/>.</summary>
     private void Remember(ObjectRef departed, ZoneType from, ZoneType to, PermanentState? status, CastStamps? cast,
-        ChoiceSlots? choices, Effects.CopyEffects.Snapshot? copiable, ObjectNames names, Effects.DamageKeywords damageKeywords)
+        ChoiceSlots? choices, Effects.CopyEffects.Snapshot? copiable, ObjectNames names, Effects.DamageKeywords damageKeywords,
+        (Layers.ObjectCharacteristics Values, int ManaValue)? damageCharacteristics)
     {
         if ((from is not (ZoneType.Battlefield or ZoneType.Stack) && copiable is null) || Memory is not { } memory) return;
         memory.Record(new ObjectSnapshot(departed, this, from, to, status, cast?.Copy(), choices?.Copy(),
-            Controller, copiable, names, damageKeywords));
+            Controller, copiable, names, damageKeywords, damageCharacteristics));
     }
     private Player? _controller;
     private readonly List<CardType> _cardTypes = new();
@@ -703,7 +704,7 @@ public partial class Card : ICard
                 var choices = _object?.Choices;
                 BecomeNewObject(previousZone, value);
                 var gone = (this as Permanent)?.OnBecameNewObject(previousZone, value, was, body.Power, body.Toughness);
-                Remember(departed, previousZone, value, gone, cast, choices, copiable, names, damageKeywords);
+                Remember(departed, previousZone, value, gone, cast, choices, copiable, names, damageKeywords, asItLeaves?.DamageCharacteristics);
             }
             // A new object's first zone (a token): it may have been created attached.
             else
