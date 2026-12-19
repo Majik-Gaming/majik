@@ -22,7 +22,7 @@ namespace Majik.Core.CardData.Factories;
 /// factory is a thin <see cref="CardDefinitionLoader.FromEmbeddedResource"/> +
 /// <see cref="CardDefinitionFactory.Build"/> wrapper over
 /// <c>spinewoods-paladin.json</c>, on the same plan as
-/// <see cref="LifecreedDuoFactory"/> / <see cref="DuskLegionZealotFactory"/>:
+/// <see cref="DuskLegionZealotFactory"/>:
 ///
 /// - <b>Trample</b> (CR 702.19) from the declarative <c>keywords</c> array,
 ///   materialised as a <see cref="KeywordAbility"/> consumed by the combat
