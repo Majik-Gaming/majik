@@ -55,7 +55,55 @@ public sealed class ConstructedTriggerTests
         var withoutMarker = card.AbilitiesOfEveryFace.Where(a => a is not KeywordAbility { Keyword: "Ward" });
         Check(row, card, record, abilities: withoutMarker.ToArray()).Problems
             .Should().ContainSingle().Which.Should().Contain("no installed Ward occurrence");
+
+        var contradictory = new KeywordAbility("Ward", card, card.Owner, 2) { Parameter = "{C}{C}" };
+        Check(row, card, record, abilities: withoutMarker.Append(contradictory).ToArray()).Problems
+            .Should().ContainSingle().Which.Should().Contain("expected Ward marker cost {2}");
     });
+
+    [Theory]
+    [InlineData("{2}{G/U}")]
+    [InlineData("{2}{G/P}")]
+    public void WardChecksEveryPaymentSymbolEvenWhenItHasTheRightProgram(string wrongCost) =>
+        Visit("Hulking Raptor", (row, card, record) =>
+        {
+            var triggers = ConstructedTriggers.Own(card).ToArray();
+            var ward = triggers.Single(t => t.Program is TriggerProgram.WardProgram);
+            var wrong = WardTriggerWiring.Build(new WardEffect((Permanent)card, ManaCost.Parse(wrongCost)), card.Owner!);
+            var replacement = triggers.Select(t => t == ward ? wrong : t).ToArray();
+            Check(row, card, record, triggers: replacement).Problems.Should().ContainSingle().Which
+                .Should().Contain("no installed Ward trigger for {2}");
+
+            wrong.Program = ward.Program;
+            Check(row, card, record, triggers: replacement).Problems.Should().ContainSingle().Which
+                .Should().Contain("no installed Ward trigger for {2}");
+        });
+
+    [Theory]
+    [InlineData("Ward {Q}", "supported fixed mana cost")]
+    [InlineData("LEVEL 2-3\nWard {2}", "conditional Ward")]
+    [InlineData("STATION 5+\nWard {2}", "conditional Ward")]
+    [InlineData("5+ |\nWard {2}", "conditional Ward")]
+    public void AnUnsupportedPrintedWardDoesNotUseAnUnconditionalTrigger(string text, string problem) =>
+        Visit("Hulking Raptor", (row, card, record) =>
+        {
+            var printed = new CardEntity
+            {
+                Name = row.Name, ManaCost = row.ManaCost, TypeLine = row.TypeLine, OracleText = text,
+            };
+            var oldLine = record.Lines[1];
+            var claim = record with
+            {
+                Lines = PrintedLines.Of(printed).Select(line => oldLine with { Line = line.Number, Text = line.RecordText }).ToArray(),
+            };
+            var marker = new KeywordAbility("Ward", card, card.Owner, text.Contains("{Q}", StringComparison.Ordinal) ? null : 2);
+            var ward = WardTriggerWiring.Build(new WardEffect((Permanent)card,
+                ManaCost.Parse(marker.Arg is null ? "{0}" : "{2}")), card.Owner!);
+
+            var found = Check(printed, card, claim, abilities: [marker], triggers: [ward]);
+            found.Problems.Should().Contain(message => message.Contains(problem, StringComparison.Ordinal));
+            found.Compared.Should().NotContainKey("ward trigger");
+        });
 
     [Theory]
     [InlineData(Thor)]

@@ -238,17 +238,30 @@ internal static class ConstructedTriggers
             // CR 702.21a: the price belongs to the targeting trigger on the printed face.
             void ManaWard(int keywordIndex)
             {
+                if (line.Section.Kind != SectionKind.None || lines.Take(position).Any(prior =>
+                        prior.Face == line.Face && LineSplitter.IsStationBoundary(prior.Text)))
+                {
+                    Report("conditional Ward has no installation comparison");
+                    return;
+                }
                 if (PrintedKeywordLines.Parse(line.Text).ElementAtOrDefault(keywordIndex) is not
                     { Name: "Ward", Parameter: { } printed } keyword || !printed.StartsWith('{'))
                 {
                     Report("Ward has no printed mana cost to compare");
                     return;
                 }
+                var cost = ManaCost.Parse(printed);
+                if (cost.XSymbols != 0 || cost.ToBraceString() != printed)
+                {
+                    Report($"Ward does not have a supported fixed mana cost: {printed}");
+                    return;
+                }
 
-                Marker(keyword.Name, keyword.Arg);
+                Marker(keyword.Name, keyword.Arg, printed);
                 var expected = new TriggerProgram.WardProgram(WardTriggerWiring.WardTriggerKind.SpellOrAbility,
-                    WardTriggerWiring.WardPayment.Mana, Mana: ManaCost.Parse(printed));
-                var live = Open().FirstOrDefault(t => t.Program == expected && t.CarriesOnlyItsProgram
+                    WardTriggerWiring.WardPayment.Mana, Mana: cost);
+                var live = Open().FirstOrDefault(t => t.Program is TriggerProgram.WardProgram installed
+                    && LiveBinding.SameMana(cost, installed.Mana) && installed == expected && t.CarriesOnlyItsProgram
                     && card is Permanent bearer && LiveBinding.Difference(expected.Build(bearer, card.Owner!, Rebuilt), t) is null);
                 if (live is null) Report($"no installed Ward trigger for {printed}");
                 else
@@ -301,11 +314,13 @@ internal static class ConstructedTriggers
                 }
             }
 
-            void Marker(string name, int? value)
+            void Marker(string name, int? value, string? parameter = null)
             {
                 claimLine?.Invoke(line.Number);
                 var marker = ConstructedKeywordMarkers.Find(abilities, consumed, card, side, Gate(line.Section), name, value);
                 if (marker is null) Report($"no installed {name} occurrence{(value is null ? "" : $" for value {value}")}");
+                else if (parameter is not null && marker.Parameter is { } installed && installed != parameter)
+                    Report($"expected {name} marker cost {parameter}, found {installed}");
                 else
                 {
                     consumed.Add(marker);

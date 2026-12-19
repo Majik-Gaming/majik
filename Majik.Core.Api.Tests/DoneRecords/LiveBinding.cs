@@ -7,6 +7,7 @@ using Majik.Core.Definitions;
 using Majik.Core.Effects;
 using Majik.Core.Keywords;
 using Majik.Core.Mana;
+using Majik.Core.ValueObjects;
 
 namespace Majik.Core.Api.Tests.DoneRecords;
 
@@ -56,6 +57,12 @@ internal static class LiveBinding
     /// closure, a condition, an effect, a record holding one) is the same when what it holds is.</summary>
     internal static bool Same(object? expected, object? live) => Same(expected, live, null, null, 0);
 
+    // CR 107.4e-f: ManaCost.Equals does not compare the hybrid or Phyrexian payment symbols.
+    internal static bool SameMana(ManaCost expected, ManaCost? live) => live is not null
+        && expected.Equals(live) && expected.HybridPips.SequenceEqual(live.HybridPips)
+        && expected.PhyrexianPips.SequenceEqual(live.PhyrexianPips)
+        && expected.PhyrexianPartners.SequenceEqual(live.PhyrexianPartners);
+
     [ThreadStatic]
     private static string[]? _unread;
 
@@ -87,6 +94,7 @@ internal static class LiveBinding
         // CR 113.7: what a frame makes for a card is bound to that card and face, whichever context built it.
         if (expected is FrameBuildContext context)
             return ReferenceEquals(context.Card, ((FrameBuildContext)live).Card) && context.FaceOrdinal == ((FrameBuildContext)live).FaceOrdinal;
+        if (expected is ManaCost mana) return SameMana(mana, (ManaCost)live);
 
         var type = expected.GetType();
         var isRecord = type.GetMethod("<Clone>$") is not null;
