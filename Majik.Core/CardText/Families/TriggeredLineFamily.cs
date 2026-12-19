@@ -42,15 +42,16 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
     internal const string OpponentCastCounter = "opponent-cast-counter";
     internal const string PlayerCastCounter = "player-cast-counter";
 
-    // CR 603.4: upkeep draws gated on a creature's power have their own proof cells (#6301).
+    // CR 603.4: draws gated on a creature's power have separate proof cells for upkeep and self-entry (#6301).
     internal const string StepIf = Step + "+if-battlefield";
+    internal const string EntersIf = Enters + "+if-battlefield";
     internal const string OptionalEntersYours = ObjectEntersYours + "+optional";
     internal const string OptionalEntersAny = ObjectEntersAny + "+optional";
 
     private static readonly string[] Proved =
     [
         Enters, Dies, Attacks, EntersOrAttacks, LandEnters, ObjectEntersYours, ObjectEntersAny, ObjectEntersOrSelf, Step, CombatDamage,
-        Expend, StepIf, SpellCastDraw, OptionalEntersYours, OptionalEntersAny, OpponentCastCounter, PlayerCastCounter,
+        Expend, StepIf, EntersIf, SpellCastDraw, OptionalEntersYours, OptionalEntersAny, OpponentCastCounter, PlayerCastCounter,
     ];
 
     // The partitions of ObjectEnters that no line of the pool reads yet (an effect after its comma that is a node): they have a
@@ -62,7 +63,7 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
     private static bool IsProved(TriggeredAbilityDef frame)
     {
         if (frame.Optional) return frame.OptionalCastCounters is not null || IsOptionalEntryDraw(frame);
-        if (frame.If is not null) return IsUpkeepDrawWithPowerThreshold(frame);
+        if (frame.If is not null) return IsUpkeepDrawWithPowerThreshold(frame) || IsSelfEntryDrawWithPowerThreshold(frame);
 
         if (frame.When is TriggerDef.SpellCast cast)
             return cast.Who == TriggerPlayer.You
@@ -110,6 +111,20 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
         },
         Effect: EffectDef.Draw { Count: QuantityDef.Fixed },
         Targets.Count: 0,
+    };
+
+    private static bool IsSelfEntryDrawWithPowerThreshold(TriggeredAbilityDef frame) => frame is
+    {
+        When: TriggerDef.EntersSelf,
+        If: ConditionDef.YouControl
+        {
+            ArticleEach: false,
+            Filter: ObjectFilter.And(ObjectFilter.HasCardType { Type: CardType.Creature }, ObjectFilter.PowerCompared { AtLeast: true }),
+        },
+        Effect: EffectDef.Draw { Count: QuantityDef.Fixed { Value: 1 } },
+        Targets.Count: 0,
+        Word: null,
+        Optional: false,
     };
 
     // #6546. The token game proves a nontoken creature or creature subtype entering under the controller's control.
@@ -252,7 +267,7 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
             TriggerDef.ObjectEnters { Whose: TriggerPlayer.You } => OptionalEntersYours,
             _ => OptionalEntersAny,
         }
-        : frame.If is null ? PartitionOf(frame.When) : StepIf;
+        : frame.If is null ? PartitionOf(frame.When) : frame.When is TriggerDef.EntersSelf ? EntersIf : StepIf;
 
     private static string PartitionOf(TriggerDef when) => when switch
     {

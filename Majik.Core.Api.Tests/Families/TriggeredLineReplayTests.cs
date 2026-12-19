@@ -16,11 +16,14 @@ public sealed class TriggeredLineReplayTests
 {
     private const int Seed = 6296;
 
-    [Fact]
-    public async Task AnInterveningIfOnTheStack_ReplaysItsRecordedControllerAndDraw()
+    [Theory]
+    [InlineData("Colossal Majesty", false)]
+    [InlineData("Garruk's Uprising", true)]
+    public async Task AnInterveningIfOnTheStack_ReplaysItsRecordedControllerAndDraw(string name, bool enters)
     {
-        static GameFacade Table() => LiveTable.Create(
-            new Seat(Battlefield: ["Colossal Majesty", "Serra Angel"]), new Seat()).Facade;
+        GameFacade Table() => LiveTable.Create(enters
+            ? new Seat(Hand: [name], Battlefield: ["Rumbling Baloth", "Forest", "Forest", "Forest"])
+            : new Seat(Battlefield: [name, "Serra Angel"]), new Seat()).Facade;
 
         using var ids = DeterministicIdScope.Push(new DeterministicIdSource(Seed));
         using var live = Table();
@@ -28,10 +31,17 @@ public sealed class TriggeredLineReplayTests
         using var subscription = live.SubscribePrompts(p => prompts.Writer.TryWrite(p));
         await live.StartFullGameAsync(firstPlayerSlot: 0, maxTurns: 1, rng: new GameRandom(Seed));
         var question = await Next(prompts);
-        while (live.LiveStack.Count == 0)
-            question = await Answer(live, prompts, question, SnapshotReplayTests.NextCommand(live, question));
+        while (live.LiveStack.Top is not TriggeredAbility)
+        {
+            var card = enters ? live.Alice.Zones.Hand.CardsView.FirstOrDefault(card => card.Name == name) : null;
+            var canCast = card is not null && question.LegalActions?.CastableCardIds.Contains(card.InstanceId) == true;
+            var command = canCast ? LiveTable.Cast(card!)
+                : question.ExpectedKinds.Contains(nameof(ChooseManaCommand)) ? new ChooseManaCommand([])
+                : SnapshotReplayTests.NextCommand(live, question);
+            question = await Answer(live, prompts, question, command);
+        }
         var firing = Assert.IsType<TriggeredAbility>(live.LiveStack.Top);
-        Assert.Equal("Colossal Majesty", ((ICard)firing.Source).Name);
+        Assert.Equal(name, ((ICard)firing.Source).Name);
         Assert.Same(live.Alice, firing.ControllerWhenTriggered);
         var hand = live.Alice.Zones.Hand.Count;
         var saved = JsonSerializer.Deserialize<GameSnapshot>(JsonSerializer.Serialize(live.SaveSnapshot()))!;
