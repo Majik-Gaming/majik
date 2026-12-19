@@ -42,11 +42,13 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
 
     // CR 603.4: upkeep draws gated on a creature's power have their own proof cells (#6301).
     internal const string StepIf = Step + "+if-battlefield";
+    internal const string OptionalEntersYours = ObjectEntersYours + "+optional";
+    internal const string OptionalEntersAny = ObjectEntersAny + "+optional";
 
     private static readonly string[] Proved =
     [
         Enters, Dies, Attacks, EntersOrAttacks, LandEnters, ObjectEntersYours, ObjectEntersAny, ObjectEntersOrSelf, Step, CombatDamage,
-        Expend, StepIf, SpellCastDraw,
+        Expend, StepIf, SpellCastDraw, OptionalEntersYours, OptionalEntersAny,
     ];
 
     // The partitions of ObjectEnters that no line of the pool reads yet (an effect after its comma that is a node): they have a
@@ -57,6 +59,7 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
     // A new combination read by either of these nodes needs its own games before it can be claimed.
     private static bool IsProved(TriggeredAbilityDef frame)
     {
+        if (frame.Optional) return IsOptionalEntryDraw(frame);
         if (frame.If is not null) return IsUpkeepDrawWithPowerThreshold(frame);
 
         if (frame.When is TriggerDef.SpellCast)
@@ -76,6 +79,23 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
                     Targets.Count: 0,
                 } && put.Counter == CounterType.PlusOnePlusOne && PutCountersEffectFamily.Number(put.Count, put.Counter.Name) is not null
                 : Proved.Contains(PartitionOf(frame.When)));
+    }
+
+    private static bool IsOptionalEntryDraw(TriggeredAbilityDef frame)
+    {
+        if (frame is not
+            {
+                Word: null, If: null, Targets.Count: 0, Effect: EffectDef.Draw { Count: QuantityDef.Fixed { Value: 1 } },
+                When: TriggerDef.ObjectEnters { OrSelf: false, OneOrMore: false, Under: false } entry,
+            }) return false;
+        return entry switch
+        {
+            { Whose: TriggerPlayer.You, What: ObjectFilter.And(ObjectFilter.HasCardType { Type: CardType.Creature },
+                ObjectFilter.PowerCompared { AtLeast: true } or ObjectFilter.Not(ObjectFilter.IsAToken)) } => true,
+            { Whose: TriggerPlayer.APlayer, Another: false, What: ObjectFilter.HasCardSubtype(var subtype) } =>
+                CreatureTypes.IsCreatureType(subtype),
+            _ => false,
+        };
     }
 
     private static bool IsUpkeepDrawWithPowerThreshold(TriggeredAbilityDef frame) => frame is
@@ -107,7 +127,7 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
     private const char Comma = ',';
     private const char CitedComma = '^';
 
-    public TriggeredLineFamily() : base(FamilyName, "CR 603.1", "CR 603.2", "CR 603.3", "CR 603.3a", "CR 603.3d", "CR 603.4", "CR 608.2b")
+    public TriggeredLineFamily() : base(FamilyName, "CR 603.1", "CR 603.2", "CR 603.3", "CR 603.3a", "CR 603.3d", "CR 603.4", "CR 603.5", "CR 608.2b")
     {
         Info = Info with
         {
@@ -221,8 +241,9 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
         return session.Render(NodeKind.Ability, frame);
     }
 
-    private static string PartitionOf(TriggeredAbilityDef frame) =>
-        frame.If is null ? PartitionOf(frame.When) : StepIf;
+    private static string PartitionOf(TriggeredAbilityDef frame) => frame.Optional
+        ? frame.When is TriggerDef.ObjectEnters { Whose: TriggerPlayer.You } ? OptionalEntersYours : OptionalEntersAny
+        : frame.If is null ? PartitionOf(frame.When) : StepIf;
 
     private static string PartitionOf(TriggerDef when) => when switch
     {

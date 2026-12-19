@@ -29,6 +29,17 @@ public sealed class TriggeredFrameFamilyTests
         return session.Render(NodeKind.Ability, frame);
     }
 
+    [Fact]
+    public void PackleaderReadsAndRendersTheCompleteOptionalDraw()
+    {
+        const string line = "Whenever another creature you control with power 3 or greater enters, you may draw a card.";
+        var frame = Read(line);
+
+        frame.Should().NotBeNull();
+        frame!.Effect.Should().Be(new EffectDef.Draw(new QuantityDef.Fixed(1)));
+        Render(frame).Should().Be(line);
+    }
+
     [Theory]
     [InlineData("Whenever this creature attacks, it gets +2/+0 until end of turn.", nameof(TriggerDef.AttacksSelf))]
     [InlineData("When this creature enters, target creature gets +1/+1 until end of turn.", nameof(TriggerDef.EntersSelf))]

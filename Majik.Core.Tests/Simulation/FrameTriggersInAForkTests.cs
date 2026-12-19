@@ -263,6 +263,49 @@ public sealed class FrameTriggersInAForkTests
         live.Alice.Zones.Hand.Count.Should().Be(1);
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task OptionalDrawPreservesTheQuestionAndLetsNestedForksAnswerIndependently(bool stacked)
+    {
+        using var live = Game();
+        var frame = new TriggeredAbilityDef(new TriggerDef.ObjectEnters(TriggerPlayer.You,
+            ObjectFilter.Is(CardType.Creature) & ObjectFilter.PowerAtLeast(3), Another: true),
+            new EffectDef.Draw(new QuantityDef.Fixed(1))) { Optional = true };
+        var source = (Permanent)DefinitionBuild.Build(CardDefinition.Creature(Fixture, "", 4, 4).WithAbility(frame).Build(), live.Alice);
+        live.Place(live.Alice, source);
+        live.Enter(live.Alice, "Hill Giant");
+        live.Leave(source, ZoneType.Exile);
+        if (stacked) await StackAsync(live);
+        var before = Fingerprint(live.Game);
+
+        var forkAgents = new Agents();
+        var fork = Copy(live.Game, supplied: true, forkAgents);
+        var childAgents = new Agents();
+        var child = Copy(fork.Game, supplied: true, childAgents);
+        foreach (var copy in new[] { fork, child })
+        {
+            copy.State.IsComplete.Should().BeTrue();
+            var firing = (TriggeredAbility)(stacked ? copy.Game.Services.Stack.Top! : copy.Game.Services.Triggers.WaitingOrDelayed.Single());
+            firing.Program.Should().BeAssignableTo<TriggerProgram.FrameProgram>().Which.Frame.Optional.Should().BeTrue();
+            firing.OptionalPrompt!.Value.Question.Should().Be($"{Fixture}: draw a card?");
+            firing.ControllerWhenTriggered.Should().BeSameAs(copy.Game.Players[0]);
+        }
+
+        var forkAgent = forkAgents.BySeat[fork.Game.Players[0].Id];
+        var childAgent = childAgents.BySeat[child.Game.Players[0].Id];
+        forkAgent.QueueYesNo(true);
+        childAgent.QueueYesNo(false);
+        await DriveAsync(child);
+        await DriveAsync(fork);
+        child.Game.Players[0].Zones.Hand.Count.Should().Be(0);
+        fork.Game.Players[0].Zones.Hand.Count.Should().Be(1);
+        childAgent.YesNoAsked.Should().Equal($"{Fixture}: draw a card?");
+        forkAgent.YesNoAsked.Should().Equal($"{Fixture}: draw a card?");
+        Fingerprint(live.Game).Should().Be(before);
+        live.Script(live.Alice).YesNoAsked.Should().BeEmpty();
+    }
+
     private static async Task CarriedAsync(string name, Shape shape, bool stacked, bool supplied)
     {
         using var live = Game();

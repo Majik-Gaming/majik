@@ -307,6 +307,9 @@ public sealed record TriggeredAbilityDef : FrameDef
     /// engine check (<see cref="TriggeredAbility.InterveningIf"/>); an "if" later in the effect is not this one (CR 608.2c).</summary>
     public ConditionDef? If { get; init; }
 
+    /// <summary>The controller can choose to draw as the trigger resolves (CR 603.5).</summary>
+    public bool Optional { get; init; }
+
     internal override IEnumerable<LinkDef> Reads => Effect.Links;
 
     /// <summary>"[When], this creature gets +P/+T until end of turn": fixed amounts, no targets, and
@@ -328,9 +331,14 @@ public sealed record TriggeredAbilityDef : FrameDef
     /// id sequence, replay slots or clock. The frame is the whole of the ability, so the one built over the
     /// copy's bearer is the one the live game built (CR 113.7a, 603.3a); its program is this frame.
     /// </summary>
-    internal TriggeredAbility Build(ICard card, Player builtFor, TriggerIdentity? restored)
+    internal TriggeredAbility Build(ICard card, Player builtFor, TriggerIdentity? restored, OptionalTriggerPrompt? restoredPrompt = null)
     {
         var effect = Effect;
+        if (Optional && (effect is not EffectDef.Draw { Count: QuantityDef.Fixed { Value: 1 } } || Targets.Count != 0))
+            throw new InvalidOperationException("The optional frame supports drawing one card without targets.");
+        OptionalTriggerPrompt? prompt = Optional
+            ? restoredPrompt ?? CardData.OptionalTriggerBinder.PromptForEffect(card.Name, "draw a card")
+            : null;
         var description = $"{card.Name}: {When.Words}";
         // #5964 — a landfall self-pump says what it does: it has no target and no linked choice (CR 603.3).
         if (When is TriggerDef.ObjectEnters { IsLandfall: true } && Targets.Count == 0
@@ -347,11 +355,11 @@ public sealed record TriggeredAbilityDef : FrameDef
             interveningIf: null,
             activeZones: [ZoneType.Battlefield],
             targetRequests: Targets.Select(spec => TargetRequest.For(spec, effect)).ToList(),
-            activeWhen: null, modeRequest: null, damageDivision: null, optionalPrompt: null,
+            activeWhen: null, modeRequest: null, damageDivision: null, optionalPrompt: prompt,
             interveningIfFor: If?.BindTriggerCheck(),
             targetRequestsFor: null, restored: restored)
         {
-            Program = TriggerProgram.OfFrame(this),
+            Program = TriggerProgram.OfFrame(this, prompt),
             // CR 702.165a — a backup trigger is the keyword's own ability, not text of the card's.
             KeywordName = effect is EffectDef.Backup ? EffectDef.Backup.Keyword : null,
         };
