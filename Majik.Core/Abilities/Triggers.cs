@@ -380,6 +380,15 @@ public static class Triggers
             return filter.Matches(e.Spell.Card, ref colors);
         });
 
+    // CR 102.2–4, 601.2i, 603.3a: an opponent of the ability's controller casts a spell.
+    internal static ITriggerCondition OnOpponentCastSpell(Player builtFor) =>
+        new EventTriggerCondition<SpellCastEvent>((e, ability) =>
+        {
+            var you = You(ability, builtFor);
+            var caster = e.Spell.Controller;
+            return you.Id != caster.Id && you.Game?.AreOpponents(you.Id, caster.Id) != false;
+        });
+
     /// <summary>"Whenever a player casts their Nth spell each turn"; counted as
     /// <see cref="OnYouCastYourNthSpellEachTurn"/> counts.</summary>
     public static ITriggerCondition OnAnyPlayerCastsTheirNthSpellEachTurn(int n) =>

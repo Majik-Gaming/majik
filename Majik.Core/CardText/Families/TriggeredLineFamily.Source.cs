@@ -93,6 +93,7 @@ public sealed partial class TriggeredLineFamily : IAbilitySourceWriter
         TriggerDef.Expend t => $"new TriggerDef.Expend({t.Threshold})",
         TriggerDef.SpellCast { Spell: CostSpellFilter.Type type } => writer.Using("Majik.Core.Cards.Types",
             $"new TriggerDef.SpellCast(TriggerPlayer.You, new CostSpellFilter.Type(CardType.{type.Value}))"),
+        TriggerDef.SpellCast { Spell: null } t => $"new TriggerDef.SpellCast(TriggerPlayer.{t.Who}, null)",
         _ => null,
     };
 }

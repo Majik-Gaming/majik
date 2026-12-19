@@ -336,6 +336,9 @@ Majik.Core/Definitions/Frames/**	Majik.Core.Api.Tests	class	Families.CombatKeywo
 Majik.Core/Definitions/Frames/**	Majik.Core.Api.Tests	class	Families.PutCountersOnTargetProofTests	2.066	#6161: the trigger-copy path reaches saved-game replay
 Majik.Core/Definitions/Frames/**	Majik.Core.Api.Tests	class	SnapshotReplayTests	2.95	#6161: the trigger-copy path reaches saved-game replay
 Majik.Core/Definitions/Frames/**	Majik.Core.Tests	class	Simulation.FrameTriggersInAForkTests	1.130	#6203: a new trigger record needs a fork case
+Majik.Core.Api.Tests/DeckCardBehaviour/triggered-may-inventory.tsv	Majik.Core.Api.Tests	class	DeckCardBehaviour.TriggeredMayInventoryTests	17.112	optional instructions are observed in play
+Majik.Core.Api.Tests/Families/TriggeredLineGames.cs	Majik.Core.Api.Tests	class	Families.TriggeredLineProofTests	-	real games of every triggered line
+Majik.Core.Tests/Definitions/Cases/TriggerDefSpellCastCase.cs	Majik.Core.Tests	class	Definitions.DefinitionRecordsTests	0.476	typed cast trigger equality and constructor constraints
 Majik.Core/Effects/**	Majik.Core.Api.Tests	class	DeckCardBehaviour.SplinterTwinInAGameTests	1.826	#6161: the trigger-copy path reaches saved-game replay
 Majik.Core/Effects/ContinuousEffectsService.cs	Majik.Core.Api.Tests	class	Families.AttackRulesInAGameTests	-	#6278: attack rule lifetime and copy
 Majik.Core/Effects/ContinuousEffectsService.cs	Majik.Core.Api.Tests	class	Families.AttackRuleDeparturesInAGameTests	-	#6278: requirements, costs, control, protectors and departures around an attack rule
