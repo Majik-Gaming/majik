@@ -48,6 +48,7 @@ Majik.Core.SourceGen/NamedCardFactoryGenerator.cs	Majik.Core.Api.Tests	class	Don
 Majik.Core.Api.Tests/DoneRecords/**	Majik.Core.Api.Tests	class	DoneRecords.ConstructedLineGuardTests	-	#6312: verify the embedded and freshly derived complete records
 Majik.Core.Api.Tests/DeckValidation/**	Majik.Core.Api.Tests	class	DoneRecords.ConstructedLineGuardTests	-	#6312: the build and the line proof join both run here
 Majik.Core.Api.Tests/DeckValidation/PrintedStructure.cs	Majik.Core.Api.Tests	class	DeckValidation.PrintedStructureTests	-	#6312: the original line 0 and face baselines still run
+Majik.Core.Api.Tests/deck-cards-not-implemented.tsv	Majik.Core.Api.Tests	class	UnimplementedCardsTests	-	#3938: verify the built-in deck refusal ledger and its messages
 Majik.Core.Api.Tests/Families/**	Majik.Core.Api.Tests	class	DoneRecords.ConstructedLineGuardTests	-	#6312: verify family citations against the resulting activations
 Majik.Core/CardData/Definitions/**	Majik.Core.Api.Tests	class	Families.ArtifactSacrificeDrawProofTests	-	#6312: independent games for the JSON sacrifice-and-draw effect
 Majik.Core/CardData/Definitions/**	Majik.Core.Api.Tests	class	Families.PayAndTapTargetProofTests	-	#6312: independent games for the JSON tap effect and target

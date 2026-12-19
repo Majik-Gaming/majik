@@ -59,7 +59,7 @@ AzoriusBlink	sideboard	Get Lost	2	works
 AzoriusBlink	sideboard	Prismatic Ending	2	works	
 AzoriusBlink	sideboard	Rest in Peace	2	cannot tell	line 2 If a card or token would be put into a graveyard from any...
 AzoriusBlink	sideboard	Settle the Wreckage	1	cannot tell	resolved with no change, but it acts on attacking or blocking creatures and the position has no combat
-AzoriusBlink	sideboard	Supreme Verdict	2	cannot be cast	not playable: Supreme Verdict is not implemented in full: bound by a template that drops "This spell can't be countered." (#3938).
+AzoriusBlink	sideboard	Supreme Verdict	2	works	
 AzoriusControl	main	Arid Mesa	2	works	
 AzoriusControl	main	Consult the Star Charts	4	cannot be cast	not playable: Consult the Star Charts is not supported yet: the engine has no rules for this spell, so it can't be cast.
 AzoriusControl	main	Counterspell	4	works	
@@ -81,7 +81,7 @@ AzoriusControl	main	Solitude	4	works
 AzoriusControl	main	Steam Vents	1	works	
 AzoriusControl	main	Stock Up	2	cannot be cast	not playable: Stock Up is not implemented in full: bound by a template that drops "in any order." (#3941).
 AzoriusControl	main	Subtlety	1	cannot be cast	not playable: Subtlety is not implemented in full: "When this creature enters, choose up to one target creature spell or planeswalker spell. Its owner puts it on their choice of the top or bottom of their library." is not run (#4913).
-AzoriusControl	main	Supreme Verdict	2	cannot be cast	not playable: Supreme Verdict is not implemented in full: bound by a template that drops "This spell can't be countered." (#3938).
+AzoriusControl	main	Supreme Verdict	2	works	
 AzoriusControl	main	Teferi, Hero of Dominaria	2	works	
 AzoriusControl	main	Teferi, Time Raveler	4	cannot tell	line 1 Each opponent can cast spells only any time they could ca...
 AzoriusControl	main	Thundering Falls	1	works	
@@ -93,7 +93,7 @@ AzoriusControl	sideboard	Get Lost	2	works
 AzoriusControl	sideboard	Mystical Dispute	2	cannot tell	line 1 This spell costs {2} less to cast if it targets a blue sp...
 AzoriusControl	sideboard	Rest in Peace	2	cannot tell	line 2 If a card or token would be put into a graveyard from any...
 AzoriusControl	sideboard	Subtlety	2	cannot be cast	not playable: Subtlety is not implemented in full: "When this creature enters, choose up to one target creature spell or planeswalker spell. Its owner puts it on their choice of the top or bottom of their library." is not run (#4913).
-AzoriusControl	sideboard	Supreme Verdict	1	cannot be cast	not playable: Supreme Verdict is not implemented in full: bound by a template that drops "This spell can't be countered." (#3938).
+AzoriusControl	sideboard	Supreme Verdict	1	works	
 AzoriusControl	sideboard	Wrath of the Skies	1	works	
 AzoriusLotusBelcher	main	Disrupting Shoal	4	cast changes nothing	resolved with no change to the game
 AzoriusLotusBelcher	main	Force of Negation	2	works	
@@ -120,7 +120,7 @@ AzoriusLotusBelcher	sideboard	Hurkyl's Recall	2	works
 AzoriusLotusBelcher	sideboard	Mystical Dispute	2	cannot tell	line 1 This spell costs {2} less to cast if it targets a blue sp...
 AzoriusLotusBelcher	sideboard	Rest in Peace	2	cannot tell	line 2 If a card or token would be put into a graveyard from any...
 AzoriusLotusBelcher	sideboard	Subtlety	2	cannot be cast	not playable: Subtlety is not implemented in full: "When this creature enters, choose up to one target creature spell or planeswalker spell. Its owner puts it on their choice of the top or bottom of their library." is not run (#4913).
-AzoriusLotusBelcher	sideboard	Supreme Verdict	2	cannot be cast	not playable: Supreme Verdict is not implemented in full: bound by a template that drops "This spell can't be countered." (#3938).
+AzoriusLotusBelcher	sideboard	Supreme Verdict	2	works	
 Belcher	main	Desperate Ritual	4	cannot be cast	not playable: Desperate Ritual is not supported yet: the engine has no rules for this spell, so it can't be cast.
 Belcher	main	Goblin Charbelcher	4	works	
 Belcher	main	Irencrag Feat	4	cannot be cast	not playable: Irencrag Feat is not supported yet: the engine has no rules for this spell, so it can't be cast.

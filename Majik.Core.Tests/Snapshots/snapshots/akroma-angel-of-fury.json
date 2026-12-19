@@ -16,12 +16,13 @@
   "loyalty": null,
   "abilities": {
     "keyword": {
-      "count": 4,
+      "count": 5,
       "list": [
         "Flying",
         "Morph",
         "Protection from white and from blue",
-        "Trample"
+        "Trample",
+        "Uncounterable"
       ]
     },
     "mana": {

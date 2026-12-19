@@ -3,6 +3,7 @@ using Majik.Core.Abilities;
 using Majik.Core.Api.Tests.DeckValidation;
 using Majik.Core.CardData;
 using Majik.Core.Cards;
+using Majik.Core.Costs;
 using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Players.Agents;
 using Majik.Core.Services;
@@ -103,7 +104,7 @@ public sealed class PrintedUncounterableInAGameTests
         bears.Should().OnlyContain(bear => bear.Zone == ZoneType.Graveyard);
         hazard.Zone.Should().Be(ZoneType.Battlefield, "CR 702.12b");
         land.Zone.Should().Be(ZoneType.Battlefield);
-        boa.Zone.Should().Be(ZoneType.Battlefield, "CR 701.15a");
+        boa.Zone.Should().Be(ZoneType.Battlefield, "CR 701.19a");
         boa.IsTapped.Should().BeTrue();
     }
 
@@ -129,18 +130,47 @@ public sealed class PrintedUncounterableInAGameTests
         card.Abilities.OfType<KeywordAbility>().Should().NotContain(marker => KeywordMarkers.IsUncounterable(marker));
     }
 
+    [Fact]
+    public async Task AFaceDownCastDoesNotHaveItsPrintedCounterProtection()
+    {
+        using var game = new TestGame();
+        var akroma = (Permanent)game.Place(game.Alice, "Akroma, Angel of Fury", ZoneType.Hand);
+        var counterspell = game.Place(game.Bob, "Counterspell", ZoneType.Hand);
+        var countered = game.Record<SpellCounteredEvent>();
+        game.AddMana(game.Alice, "3");
+        game.AddMana(game.Bob, "UU");
+
+        (await game.ActAsync(game.Alice, new PriorityAction.CastSpell(akroma, [],
+            AlternativeCost: FaceDownCastCost.Of(akroma)))).Should().BeTrue();
+        var spell = Assert.IsType<Spell>(game.Services.Stack.Top);
+        (await game.CastAsync(game.Bob, counterspell, spell)).Should().BeTrue();
+        await game.ResolveAsync();
+
+        countered.Should().ContainSingle().Which.CounteredSpell.Should().BeSameAs(spell);
+        akroma.Zone.Should().Be(ZoneType.Graveyard, "a face-down spell has no abilities (CR 708.2a)");
+    }
+
     [Theory]
-    [InlineData("Supreme Verdict", true)]
-    [InlineData("Day of Judgment", false)]
-    public async Task ASpellCopyKeepsItsPrintedProtectionWithoutInheritingTheOriginalsGrant(string name, bool printed)
+    [InlineData("Supreme Verdict", true, false)]
+    [InlineData("Day of Judgment", false, false)]
+    [InlineData("Day of Judgment", false, true)]
+    public async Task ASpellCopyKeepsItsPrintedProtectionWithoutInheritingTheOriginalsGrant(string name, bool printed, bool paid)
     {
         using var game = new TestGame();
         var card = game.Place(game.Alice, name, ZoneType.Hand);
         var counterspell = game.Place(game.Alice, "Counterspell", ZoneType.Hand);
         var countered = game.Record<SpellCounteredEvent>();
         var resolved = game.Record<StackObjectResolvedEvent>();
-        if (!printed) await ActivateMistriseVillage(game);
-        game.AddMana(game.Alice, "1WWUUU");
+        if (paid)
+        {
+            var boseiju = (Permanent)game.Place(game.Alice, "Boseiju, Who Shelters All");
+            var mana = boseiju.Abilities.OfType<ManaAbility>().Single();
+            (await game.ActAsync(game.Alice, new PriorityAction.ActivateManaAbility(boseiju, mana))).Should().BeTrue();
+            game.Alice.LifeTotal.Should().Be(18);
+        }
+        else if (!printed)
+            await ActivateMistriseVillage(game);
+        game.AddMana(game.Alice, printed ? "1WWU" : paid ? "1WW" : "2WW");
 
         (await game.CastAsync(game.Alice, card)).Should().BeTrue();
         var stack = game.Services.Stack;
@@ -149,6 +179,7 @@ public sealed class PrintedUncounterableInAGameTests
         SpellCopier.PushCopyOfTopSpell(stack, original, game.Bob);
         var copy = Assert.IsType<Spell>(stack.Top);
         copy.Controller.Should().Be(game.Bob);
+        game.AddMana(game.Alice, "UU");
         (await game.CastAsync(game.Alice, counterspell, copy)).Should().BeTrue();
         await game.ResolveAsync();
 

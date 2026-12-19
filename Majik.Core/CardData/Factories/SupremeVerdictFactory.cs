@@ -82,7 +82,7 @@ public static class SupremeVerdictFactory
     /// Each creature is routed to its owner's graveyard via
     /// <see cref="OracleSpellBinder.MoveToGraveyard"/> with
     /// <see cref="Majik.Core.Zones.ZoneMoveReason.Destroy"/> — regeneration
-    /// shields are honoured (CR 701.15) and indestructible creatures
+    /// shields are honoured (CR 701.19a) and indestructible creatures
     /// survive (CR 702.12b). Matches Day of Judgment;
     /// Supreme Verdict's only printed rider is "can't be countered", not
     /// "can't be regenerated".
@@ -109,7 +109,7 @@ public static class SupremeVerdictFactory
                         .ToList();
                     foreach (var c in creatures)
                     {
-                        // CR 701.7 destroy with NO "can't be regenerated"
+                        // CR 701.8 destruction with no "can't be regenerated"
                         // rider — regen shields apply (ZoneMoveReason.Destroy
                         // honours them); indestructible still survives.
                         leaving.Add(c);

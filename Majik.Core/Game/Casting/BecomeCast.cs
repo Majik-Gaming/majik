@@ -102,7 +102,7 @@ internal sealed class BecomeCast : ICastStage
     }
 
     /// <summary>CR 608.2 / 715.3d / 118 / 702.138b / 702.62d / 702.33b /
-    /// 702.115 / 701.5b / 701.59 / 113.5 / 601.2 — stamp every per-cast
+    /// 702.115 / 701.6a / 701.59 / 113.5 / 601.2 — stamp every per-cast
     /// sentinel on the resolving spell + (mirrored) on the underlying Card so
     /// stack-side and battlefield-side gates can read the same truth without
     /// the spell handle.</summary>
@@ -189,7 +189,7 @@ internal sealed class BecomeCast : ICastStage
             concreteForSurge.SetWasCastForSurge(true);
         }
 
-        // CR 701.5b / 106.4 — pay-time uncounterable rider (Boseiju, Who
+        // CR 701.6a / 106.4 — pay-time uncounterable rider (Boseiju, Who
         // Shelters All: "If that mana is spent on an instant or sorcery spell,
         // that spell can't be countered."). The mana ability's provenance
         // reaction stamped PendingCastUncounterable on the card when one of its
@@ -218,7 +218,7 @@ internal sealed class BecomeCast : ICastStage
             spell.CannotBeCountered = true;
         }
 
-        // CR 701.5b — controller-scoped "spells you control can't be countered"
+        // CR 701.6a — controller-scoped "spells you control can't be countered"
         // static (Destiny Spinner: creature + enchantment spells; the wider
         // can't-be-countered cluster). Scan the caster's battlefield for a live
         // UncounterableControllerStatic marker whose covered type set includes
@@ -291,7 +291,7 @@ internal sealed class BecomeCast : ICastStage
     }
 
     /// <summary>
-    /// CR 701.5b helper — does <paramref name="caster"/> control a live
+    /// CR 701.6a — does <paramref name="caster"/> control a live
     /// <see cref="UncounterableControllerStatic"/> marker that covers one of
     /// the cast card's types? The marker is battlefield-gated: only permanents
     /// currently in the caster's Battlefield zone contribute, so a source that
