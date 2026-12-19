@@ -741,7 +741,8 @@ function Assert-SerializedTest([string[]] $Arguments) {
     $valueOptions = @(
         '-a', '--arch', '--artifacts-path', '--blame-crash-dump-type', '--blame-hang-dump-type', '--blame-hang-timeout',
         '-c', '--configuration', '--collect', '-d', '--diag', '-e', '--environment', '-f', '--framework', '--filter',
-        '-l', '--logger', '-o', '--output', '--os', '-p', '--property', '-r', '--runtime', '--results-directory', '-s', '--settings',
+        '-l', '--logger', '-o', '--output', '--os', '-p', '--p', '/p', '-property', '--property', '/property',
+        '-r', '--runtime', '--results-directory', '-s', '--settings',
         '--test-adapter-path', '-v', '--verbosity'
     )
     $explicit = $false

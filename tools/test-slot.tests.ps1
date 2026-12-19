@@ -482,11 +482,12 @@ Start-Sleep -Seconds 1
     Assert-CapacityRejected 'unverifiable response file' @('test', "@$solution", '-m:1') -Diagnostic 'response files'
     Assert-CapacityRejected 'response file concealed as an option value' @('test', $solution, '-m:1', '--filter', "@$responseFile") -Diagnostic 'response files'
 
+    $propertyAliases = '-p', '--p', '/p', '-property', '--property', '/property'
     Push-Location -LiteralPath $solutionDir
     try {
         Assert-CapacityRejected 'implicit solution directory' @('test', '--no-build')
         Assert-CapacityRejected 'a filter value does not name a project' @('test', '--filter', 'Fixture.csproj')
-        foreach ($property in '-p', '--property') {
+        foreach ($property in $propertyAliases) {
             Assert-CapacityRejected "$property value does not name a project" @('test', '--no-build', $property, 'SomePath=Fixture.csproj')
         }
         Assert-CapacityRejected 'a slash switch value does not name a test assembly' @('test', '/logger:Logger.dll')
@@ -516,7 +517,7 @@ Start-Sleep -Seconds 1
     Assert-CapacityAccepted 'serialized solution filter' @('test', $solutionFilter, '-m:1')
     Assert-CapacityAccepted 'directory with a solution' @('test', $solutionDir, '--maxcpucount:1')
     Assert-CapacityAccepted 'one explicit project and a filter value' @('test', 'P.csproj', '--filter', 'example.sln')
-    foreach ($property in '-p', '--property') {
+    foreach ($property in $propertyAliases) {
         Assert-CapacityAccepted "one explicit project with a solution name in $property" @('test', 'P.csproj', $property, 'SomePath=Fixture.sln')
     }
     Assert-CapacityAccepted 'one named test directory' @('test', $projectDir, '--no-build')
