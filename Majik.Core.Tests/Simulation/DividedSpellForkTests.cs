@@ -114,7 +114,7 @@ public class DividedSpellForkTests
         bear.Zone.Should().Be(ZoneType.Battlefield);
     }
 
-    [Fact(Skip = "Blocked by Majik-Gaming/majik#5625")]
+    [Fact]
     public async Task ModalSpell_ExecutesInPrintedOrder()
     {
         using var live = new TestGame(carol: new());
@@ -125,15 +125,28 @@ public class DividedSpellForkTests
         live.Script(live.Alice).QueueModes([3, 1]);
         (await live.CastAsync(live.Alice, command, bear)).Should().BeTrue();
 
-        var zoneAtDraw = new List<ZoneType>();
+        var copy = StackForkKnownGapsTests.Fork(live.Game);
+        var forkBear = copy.State.CardMap[bear.InstanceId];
+        var forkDraw = copy.State.CardMap[draw.InstanceId];
+        var liveZonesAtDraw = new List<ZoneType>();
+        var forkZonesAtDraw = new List<ZoneType>();
         live.Services.EventBus.Subscribe<CardDrawnEvent>(drawn =>
         {
-            if (ReferenceEquals(drawn.Card, draw)) zoneAtDraw.Add(bear.Zone);
+            if (ReferenceEquals(drawn.Card, draw)) liveZonesAtDraw.Add(bear.Zone);
         });
+        copy.Game.Services.EventBus.Subscribe<CardDrawnEvent>(drawn =>
+        {
+            if (ReferenceEquals(drawn.Card, forkDraw)) forkZonesAtDraw.Add(forkBear.Zone);
+        });
+
+        using (copy.Driver.Open()) await copy.Driver.PriorityRoundAsync();
+        liveZonesAtDraw.Should().BeEmpty();
+        bear.Zone.Should().Be(ZoneType.Battlefield);
+        draw.Zone.Should().Be(ZoneType.Library);
         await live.ResolveAsync();
 
-        zoneAtDraw.Should().ContainSingle().Which.Should().Be(ZoneType.Hand,
-            "the bounce is printed before the draw (CR 608.2c)");
+        liveZonesAtDraw.Should().Equal([ZoneType.Hand], "the bounce is printed before the draw (CR 608.2c)");
+        forkZonesAtDraw.Should().Equal([ZoneType.Hand], "the fork follows the same printed order");
     }
 
     [Fact]

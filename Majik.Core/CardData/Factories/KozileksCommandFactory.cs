@@ -23,7 +23,7 @@ namespace Majik.Core.CardData.Factories;
 ///     • Exile target creature with mana value X or less.
 ///     • Exile up to X target cards from graveyards."
 ///
-/// CR 700.2e — modal spells choose N distinct modes ("Choose two —", PickCount = 2).
+/// CR 700.2d — modal spells choose distinct modes ("Choose two —", PickCount = 2).
 /// Same overall shape as <see cref="KolaghansCommandFactory"/> (four modes, pick 2)
 /// combined with <see cref="SpellDefinition.HasVariableX"/> = true (the {X} cost,
 /// modelled like <see cref="ShatterskullSmashingFactory"/>).
@@ -55,7 +55,7 @@ public static class KozileksCommandFactory
     public const int ModeExileCreature  = 2;
     public const int ModeExileGraveyard = 3;
 
-    /// <summary>Number of modes to pick on cast (CR 700.2e — "Choose two —").</summary>
+    /// <summary>Number of modes to pick on cast (CR 700.2a — "Choose two —").</summary>
     public const int PickCount = 2;
 
     /// <summary>Total number of printed modes.</summary>
@@ -128,7 +128,7 @@ public static class KozileksCommandFactory
 
         return new SpellDefinition(
             Modes: Modes,
-            // CR 700.2e — "Choose two —": exactly two distinct modes.
+            // CR 700.2a, 700.2d — "Choose two —": exactly two distinct modes.
             MinModes: PickCount,
             MaxModes: PickCount,
             HasVariableX: true,
@@ -151,14 +151,10 @@ public static class KozileksCommandFactory
                     : (p.ModeIndex.HasValue ? new[] { p.ModeIndex.Value } : defaultModes);
 
                 var effects = new List<IEffect>();
-                var seen = new HashSet<int>();
-                foreach (var raw in indices)
+                // CR 608.2c: resolve in printed order, with targets keyed by mode (CR 700.2c).
+                foreach (var mode in ChosenModes.InPrintedOrder(indices, TotalModes, PickCount))
                 {
-                    if (raw < 0 || raw >= TotalModes) continue;
-                    if (!seen.Add(raw)) continue;      // CR 700.2e — no duplicates
-                    if (seen.Count > PickCount) break; // honour printed pick count
-
-                    switch (raw)
+                    switch (mode)
                     {
                         case ModeCreateSpawn:
                             effects.Add(BuildCreateSpawnEffect(p, x, targetResolver));
