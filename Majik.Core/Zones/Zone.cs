@@ -99,12 +99,14 @@ public class Zone : IZone
         }
 
         if (card is Card { HasLeftTheGame: true }) return; // CR 800.4d
+        if (ZoneService.BlocksUnownedZoneWrite(card)) return;
         if (OwnersZoneFor(card) is { } owners) { owners.AddCard(card); return; }
         if (!TryFunnel(card, index: null)) Place(card, index: null);
     }
 
     public bool RemoveCard(ICard card)
     {
+        if (ZoneService.BlocksUnownedZoneWrite(card)) return false;
         var index = _cards.IndexOf(card);
         var removed = index >= 0;
         if (removed)
@@ -189,6 +191,7 @@ public class Zone : IZone
     {
         if (card == null) throw new ArgumentNullException(nameof(card));
         if (card is Card { HasLeftTheGame: true }) return; // CR 800.4d
+        if (ZoneService.BlocksUnownedZoneWrite(card)) return;
         if (OwnersZoneFor(card) is { } owners) { owners.InsertCardAt(index, card); return; }
         if (!TryFunnel(card, index)) Place(card, index);
     }

@@ -167,8 +167,13 @@ public static class TibaltsTrickeryFactory
             var top = library.GetCards().FirstOrDefault();
             if (top == null) break; // library empty.
 
-            library.RemoveCard(top);
+            if (!library.RemoveCard(top)) break;
             exile.AddCard(top);
+            if (top.Zone != ZoneType.Exile)
+            {
+                if (top.Zone == ZoneType.Library) break;
+                continue;
+            }
             exiled.Add(top);
 
             if (IsEligible(top, counteredTypes))

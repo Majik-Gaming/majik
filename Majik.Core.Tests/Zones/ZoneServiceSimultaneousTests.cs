@@ -459,6 +459,244 @@ public sealed class ZoneServiceSimultaneousTests
         Assert.Contains(forest, game.Alice.Zones.Graveyard.GetCards());
     }
 
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    public async Task APreparedDrawCannotTakeTheReservedManifestSource(bool priest, bool keepSideMove)
+    {
+        using var game = new TestGame();
+        var zones = game.Services.Zones;
+        var forest = game.Place(game.Alice, "Forest", ZoneType.Library);
+        var island = game.Place(game.Alice, "Island", ZoneType.Library);
+        var side = game.Place(game.Bob, "Mountain", ZoneType.Hand);
+        var plains = (Permanent)game.Place(game.Bob, "Plains");
+        if (priest) game.Place(game.Bob, "Containment Priest");
+        var original = forest.Ref;
+        var moves = game.Record<CardMovedEvent>();
+        var draws = game.Record<CardDrawnEvent>();
+        ManifestedCreature? wrapper = null;
+        var attempted = false;
+        var observations = new List<bool>();
+        game.Game.ObserveCard = (card, from) =>
+        {
+            if (from == ZoneType.Library && (ReferenceEquals(card, forest) || ReferenceEquals(card, wrapper)))
+                observations.Add(attempted);
+            return null;
+        };
+        game.Services.Replacements.Register(new LambdaReplacement<ZoneMoveIntent>(
+            (move, _) => ReferenceEquals(move.Card, side),
+            (move, _) =>
+            {
+                wrapper = ManifestEffect.Resolve(game.Alice, zones);
+                return keepSideMove ? move : null;
+            }));
+        game.Services.EventBus.Subscribe<Majik.Core.Domain.DomainEvents.PermanentTappedEvent>(_ =>
+        {
+            attempted = true;
+            Assert.Empty(Fx.DrawCards(game.Alice, 3));
+        });
+
+        await zones.MoveCardsToAsync([new ZoneMove(side, ZoneType.Graveyard)],
+            new Majik.Core.Abilities.ResolutionContext(game.Alice, null, game.Context(game.Alice), []),
+            prepared: () => Fx.Tap(plains, game.Bob));
+
+        Assert.True(attempted);
+        Assert.True(Assert.Single(observations));
+        Assert.Empty(draws);
+        Assert.Equal(0, game.Alice.CardsDrawnThisTurn);
+        Assert.False(game.Alice.TriedToDrawFromEmptyLibrary);
+        Assert.Empty(game.Alice.Zones.Hand.GetCards());
+        Assert.Same(island, Assert.Single(game.Alice.Zones.Library.GetCards()));
+        Assert.Equal(original.Incarnation + 1, forest.Ref.Incarnation);
+        var departure = Assert.Single(moves, move => ReferenceEquals(move.Card, forest) || ReferenceEquals(move.Card, wrapper));
+        Assert.Same(priest ? forest : wrapper, departure.Card);
+        Assert.Equal(priest ? ZoneType.Exile : ZoneType.Battlefield, departure.ToZone);
+        Assert.Equal(keepSideMove ? ZoneType.Graveyard : ZoneType.Hand, side.Zone);
+    }
+
+    [Theory]
+    [InlineData(false, false, false)]
+    [InlineData(false, false, true)]
+    [InlineData(false, true, false)]
+    [InlineData(false, true, true)]
+    [InlineData(true, false, false)]
+    [InlineData(true, false, true)]
+    [InlineData(true, true, false)]
+    [InlineData(true, true, true)]
+    public async Task ARejectedPredecessorLeavesTheExactAwaitedManifestAvailable(bool bobActive, bool priest, bool redirect)
+    {
+        using var game = new TestGame();
+        var zones = game.Services.Zones;
+        game.SetTurn(bobActive ? game.Bob : game.Alice);
+        var forest = game.Place(game.Alice, "Forest", ZoneType.Library);
+        var side = game.Place(game.Bob, "Mountain", ZoneType.Hand);
+        if (priest) game.Place(game.Bob, "Containment Priest");
+        var original = forest.Ref;
+        var moves = game.Record<CardMovedEvent>();
+        ManifestedCreature? wrapper = null;
+        var offered = 0;
+        game.Services.Replacements.Register(new LambdaReplacement<ZoneMoveIntent>(
+            (move, _) => ReferenceEquals(move.Card, side),
+            (move, _) =>
+            {
+                wrapper = ManifestEffect.Resolve(game.Alice, zones);
+                return move;
+            }));
+        game.Services.Replacements.Register(new LambdaReplacement<ZoneMoveIntent>(
+            (move, _) => ReferenceEquals(move.Card, forest) && move.ToZone == ZoneType.Graveyard,
+            (move, _) => redirect ? move with { ToZone = ZoneType.Library } : null));
+        game.Services.Replacements.Register(new LambdaReplacement<ZoneMoveIntent>(
+            (move, _) => move.Card is ManifestedCreature && move.ToZone == ZoneType.Battlefield,
+            (move, _) => { offered++; return move; }, oneShot: true));
+
+        await zones.MoveCardsToAsync([new ZoneMove(forest, ZoneType.Graveyard), new ZoneMove(side, ZoneType.Exile)],
+            new Majik.Core.Abilities.ResolutionContext(game.Bob, null, game.Context(game.Bob), []));
+
+        Assert.Equal(1, offered);
+        Assert.NotNull(wrapper);
+        var departure = Assert.Single(moves, move => ReferenceEquals(move.Card, forest) || ReferenceEquals(move.Card, wrapper));
+        Assert.Same(priest ? forest : wrapper, departure.Card);
+        Assert.Equal(priest ? ZoneType.Exile : ZoneType.Battlefield, departure.ToZone);
+        Assert.Equal(original.Incarnation + 1, forest.Ref.Incarnation);
+        Assert.Empty(game.Alice.Zones.Library.GetCards());
+    }
+
+    [Fact]
+    public async Task RejectedOwnersReleaseSuccessiveAwaitedProposalsInInstructionOrder()
+    {
+        using var game = new TestGame();
+        var zones = game.Services.Zones;
+        game.SetTurn(game.Bob);
+        var forest = game.Place(game.Alice, "Forest", ZoneType.Library);
+        var side = game.Place(game.Bob, "Mountain", ZoneType.Hand);
+        var moves = game.Record<CardMovedEvent>();
+        var ctx = new Majik.Core.Abilities.ResolutionContext(game.Bob, null, game.Context(game.Bob), []);
+        ManifestedCreature? first = null, successor = null;
+        var offers = new List<ICard>();
+        game.Services.Replacements.Register(new LambdaReplacement<ZoneMoveIntent>(
+            (move, _) => ReferenceEquals(move.Card, side),
+            (move, _) =>
+            {
+                first = ManifestEffect.Resolve(game.Alice, zones);
+                successor = ManifestEffect.Resolve(game.Alice, zones);
+                return move;
+            }));
+        game.Services.Replacements.Register(new LambdaReplacement<ZoneMoveIntent>(
+            (move, _) => ReferenceEquals(move.Card, forest),
+            (move, _) =>
+            {
+                offers.Add(move.Card);
+                Assert.False(game.Alice.Zones.Library.RemoveCard(forest));
+                return null;
+            }));
+        game.Services.Replacements.Register(new LambdaReplacement<ZoneMoveIntent>(
+            (move, _) => move.Card is ManifestedCreature,
+            (move, _) =>
+            {
+                offers.Add(move.Card);
+                Assert.False(game.Alice.Zones.Library.RemoveCard(forest));
+                return ReferenceEquals(move.Card, first) ? null : move;
+            }));
+
+        await zones.MoveCardsToAsync([new ZoneMove(forest, ZoneType.Graveyard), new ZoneMove(side, ZoneType.Exile)], ctx);
+
+        Assert.NotNull(successor);
+        Assert.Equal(new ICard?[] { forest, first, successor }, offers);
+        Assert.Same(successor, Assert.Single(game.Alice.Zones.Battlefield.CardsView));
+        Assert.Empty(game.Alice.Zones.Library.CardsView);
+        Assert.Single(moves, m => m.FromZone == ZoneType.Library && ReferenceEquals(m.Card, successor));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void AReservedLibraryCardCannotBePlacedByDirectWritesOrHarvested(bool priest)
+    {
+        using var game = new TestGame();
+        var zones = game.Services.Zones;
+        var forest = game.Place(game.Alice, "Forest", ZoneType.Library);
+        var island = game.Place(game.Alice, "Island", ZoneType.Library);
+        if (priest) game.Place(game.Bob, "Containment Priest");
+        var original = forest.Ref;
+        var moves = game.Record<CardMovedEvent>();
+        var attempted = false;
+        game.Services.Replacements.Register(new LambdaReplacement<ZoneMoveIntent>(
+            (move, _) => move.Card is ManifestedCreature,
+            (move, _) =>
+            {
+                attempted = true;
+                Assert.False(game.Alice.Zones.Library.RemoveCard(forest));
+                game.Alice.Zones.Hand.AddCard(forest);
+                game.Alice.Zones.Hand.InsertCardAt(0, forest);
+                forest.ChangeZone(ZoneType.Hand, null);
+                var harvest = Majik.Core.CardData.Factories.AbundantHarvestFactory.ResolveChoice(game.Alice,
+                    Majik.Core.CardData.Factories.AbundantHarvestFactory.ChooseLand);
+                Assert.Null(harvest.PutInHand);
+                Assert.Empty(game.Alice.Zones.Hand.CardsView);
+                Assert.Equal(new ICard[] { forest, island }, game.Alice.Zones.Library.CardsView);
+                Assert.Equal(original, forest.Ref);
+                return move;
+            }, oneShot: true));
+
+        var wrapper = ManifestEffect.Resolve(game.Alice, zones);
+
+        Assert.True(attempted);
+        Assert.Same(island, Assert.Single(game.Alice.Zones.Library.CardsView));
+        Assert.Same(priest ? forest : wrapper, Assert.Single(moves).Card);
+        Assert.Equal(original.Incarnation + 1, forest.Ref.Incarnation);
+    }
+
+    [Fact]
+    public async Task AFailedPreparedCallbackReleasesTheReservedSourceBeforeTheNextDraw()
+    {
+        using var game = new TestGame();
+        var zones = game.Services.Zones;
+        var forest = game.Place(game.Alice, "Forest", ZoneType.Library);
+        var side = game.Place(game.Bob, "Mountain", ZoneType.Hand);
+        var ctx = new Majik.Core.Abilities.ResolutionContext(game.Alice, null, game.Context(game.Alice), []);
+        var moves = game.Record<CardMovedEvent>();
+        var draws = game.Record<CardDrawnEvent>();
+        var original = forest.Ref;
+        game.Services.Replacements.Register(new LambdaReplacement<ZoneMoveIntent>(
+            (move, _) => ReferenceEquals(move.Card, side),
+            (_, _) => { ManifestEffect.Resolve(game.Alice, zones); return null; }, oneShot: true));
+
+        await Assert.ThrowsAsync<InvalidOperationException>(async () =>
+            await zones.MoveCardsToAsync([new ZoneMove(side, ZoneType.Graveyard)], ctx,
+                prepared: () => throw new InvalidOperationException()));
+
+        Assert.Empty(moves);
+        Assert.Equal(original, forest.Ref);
+        var drawn = await Fx.DrawCardsAsync(game.Alice, 1, ctx);
+        Assert.Same(forest, Assert.Single(drawn));
+        Assert.Same(forest, Assert.Single(draws).Card);
+        Assert.Equal(original.Incarnation + 1, forest.Ref.Incarnation);
+    }
+
+    [Fact]
+    public async Task APreparedCallbackCannotCommitTheStaleIncarnationOfAnOrdinaryMove()
+    {
+        using var game = new TestGame();
+        var zones = game.Services.Zones;
+        var forest = game.Place(game.Alice, "Forest", ZoneType.Library);
+        var original = forest.Ref;
+        var moves = game.Record<CardMovedEvent>();
+
+        await zones.MoveCardsToAsync([new ZoneMove(forest, ZoneType.Graveyard)],
+            new Majik.Core.Abilities.ResolutionContext(game.Alice, null, game.Context(game.Alice), []),
+            prepared: () =>
+            {
+                Fx.MoveToExile(forest);
+                zones.MoveCardTo(forest, ZoneType.Library);
+            });
+
+        Assert.Equal(ZoneType.Library, forest.Zone);
+        Assert.Equal(original.Incarnation + 2, forest.Ref.Incarnation);
+        Assert.Equal(new[] { ZoneType.Exile, ZoneType.Library }, moves.Select(move => move.ToZone));
+    }
+
     [Fact]
     public void AMoveMadeAlone_IsABatchOfOne_WithNoBatchEvent()
     {

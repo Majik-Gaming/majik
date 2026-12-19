@@ -653,6 +653,7 @@ public partial class Card : ICard
     internal void ChangeZone(ZoneType value, object? enchant, bool deferEntryNotification = false, bool entersFlipped = false)
     {
         var previousZone = _zone;
+        if (previousZone != value && Services.ZoneService.BlocksUnownedZoneWrite(this)) return;
         if (_pendingBehaviour is not null && previousZone != value) MaterializeBehaviour();
         if (previousZone != value && _commitDepth == 0 && Owner is { } liveOwner
             && Services.ZoneServiceRegistry.Get(liveOwner) is { } live)

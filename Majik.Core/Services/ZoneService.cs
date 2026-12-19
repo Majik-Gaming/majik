@@ -179,13 +179,14 @@ public partial class ZoneService
             AuraEntry = auraEntry,
             EntersFlipped = entersFlipped,
             CastX = castX,
-        }, fromZone);
+        }, fromZone, allowAwaitedSuccessor: true);
         return intent is null ? ValueTask.CompletedTask : MoveTogetherAsync([new(intent)], ctx);
     }
 
-    private ZoneMoveIntent? IntentFor(ZoneMove move, ZoneType from)
+    private ZoneMoveIntent? IntentFor(ZoneMove move, ZoneType from, bool allowAwaitedSuccessor = false)
     {
-        if (AlreadyMovingTogether(move.Card) || IsTokenThatLeft(move.Card, from)
+        if (AlreadyMovingTogether(move.Card) && !(allowAwaitedSuccessor && CanEnlistSuccessor(move.Card))
+            || IsTokenThatLeft(move.Card, from)
             || RefusedForALeaver(move.Card, move.To, move.Controller)) return null;
         var intent = BuildIntent(move.Card, from, move.To, move.Controller) with
         {
@@ -719,7 +720,8 @@ public partial class ZoneService
         var holding = faceDownEntry ? _simultaneous : null;
         var expected = faceDownEntry ? physical!.Ref : (ObjectRef?)null;
         if (faceDownEntry && !IsCurrentMove(card, from, expected)) return;
-        holding?.HoldForFaceDownEntry(physical!);
+        var original = intent;
+        holding?.ReservePhysical(physical!, original, expected!.Value, holding.InstructionIndex);
         try
         {
             if (_replacements != null)
@@ -732,7 +734,10 @@ public partial class ZoneService
             CommitMove(card, from, intent, direct: direct, onEntered: onEntered, requested: ZoneType.Battlefield,
                 expected: expected);
         }
-        finally { holding?.ReleaseFaceDownEntry(physical!); }
+        finally
+        {
+            if (holding is not null && !holding.Holds(physical!)) holding.ReleaseReservation(physical!, original);
+        }
     }
 
     internal ValueTask PutNewObjectOntoBattlefieldAsync(Card obj, Player controller, ResolutionContext ctx,
@@ -765,7 +770,7 @@ public partial class ZoneService
             if (obj is Permanent refused) CopyGifts.AbandonEntry(refused);
             return null;
         }
-        if (AlreadyMovingTogether(obj)) return null;
+        if (AlreadyMovingTogether(obj) && (obj is not ManifestedCreature || !CanEnlistSuccessor(obj))) return null;
         controller.Game?.ReplayInstances.Created(obj);
         obj.StartAsNewObjectIn(from);
         // CR 122.6 — "create a token with N +1/+1 counters on it": the counters it enters with.
@@ -942,12 +947,11 @@ public partial class ZoneService
         AnnounceTogether(made);
     }
 
-    private Announcement[] CommitOne(PreparedMove prepared, Action? beforeCommit = null)
+    private Announcement[] CommitOne(PreparedMove prepared)
     {
         prepared = ResolveFaceDownRedirect(prepared);
         Announcement[] occurrences = [Occurrence(prepared.Move)];
         MatchDepartures(occurrences);
-        beforeCommit?.Invoke();
         occurrences[0] = Commit(prepared, occurrences[0]);
         return occurrences;
     }
