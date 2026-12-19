@@ -4,7 +4,7 @@ namespace Majik.Core.CardText;
 /// (line-shape proof design, 2.1 "Section").</summary>
 public enum SectionKind
 {
-    /// <summary>The line stands alone.</summary>
+    /// <summary>The layout supplies no section for this paragraph.</summary>
     None,
     /// <summary>A mode under a modal header (CR 700.2). The label is its position, from 1.</summary>
     Mode,
@@ -29,7 +29,19 @@ public readonly record struct LineSection(SectionKind Kind, string Label = "")
 }
 
 /// <summary>One paragraph of a line: the whole of an ordinary line, the header or one mode of a modal one.</summary>
-public sealed record LinePart(string Text, LineSection Section);
+public sealed record LinePart(string Text, LineSection Section)
+{
+    internal PrintedParagraphContext Context { get; init; }
+}
+
+/// <summary>Scope carried over from earlier paragraphs without changing the printed section or numbering.</summary>
+[Flags]
+internal enum PrintedParagraphContext
+{
+    None = 0,
+    Station = 1,
+    Quotation = 2,
+}
 
 /// <summary>
 /// One printed ability of a card (design 2.1): a paragraph of the rules text with reminder text removed
@@ -46,6 +58,8 @@ public sealed record PrintedLine(int Number, string Text, LineSection Section, I
 {
     /// <summary>A modal line: a header and its modes.</summary>
     public bool IsModal => Parts.Count > 1;
+
+    internal PrintedParagraphContext Context => Parts.Count > 0 ? Parts[0].Context : PrintedParagraphContext.None;
 
     /// <summary>The line as a done record and the three-seat table show it: with its face's name in front.</summary>
     public string RecordText => Face is null ? Text : $"{Face}: {Text}";

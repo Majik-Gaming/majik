@@ -23,7 +23,8 @@ public static class LineSplitter
     public static bool IsChapter(string paragraph) => ChapterMark.IsMatch(paragraph);
 
     // CR 721.2: later paragraphs within the station section are conditional as well.
-    internal static bool IsStationBoundary(string paragraph) => StationMark.IsMatch(paragraph);
+    internal static bool IsStationBoundary(string paragraph) =>
+        paragraph.Length > 0 && (paragraph[0] == 'S' || char.IsDigit(paragraph[0])) && StationMark.IsMatch(paragraph);
 
     /// <summary>The cost a class level bar prints, "{1}{R}" of "{1}{R}: Level 2" (CR 716.2); null for any other line.</summary>
     internal static string? LevelBarCost(string paragraph) =>
@@ -80,18 +81,52 @@ public static class LineSplitter
         var lines = new List<PrintedLine>(groups.Count);
         var band = "";
         var level = isClass ? "1" : "";
+        var scope = new ParagraphScope();
         foreach (var group in groups)
         {
             var header = group[0];
             if (Band.Match(header) is { Success: true } b) band = b.Groups["band"].Value;
             if (isClass && ClassLevelUp.Match(header) is { Success: true } up) level = up.Groups["level"].Value;
             var section = SectionOf(header, band, level);
-            var parts = group.Count == 1
-                ? [new LinePart(header, section)]
-                : group.Select((text, i) => new LinePart(text, i == 0 ? section : new LineSection(SectionKind.Mode, i.ToString(System.Globalization.CultureInfo.InvariantCulture)))).ToList();
+            var parts = new LinePart[group.Count];
+            parts[0] = new LinePart(header, section) { Context = scope.Read(header) };
+            for (var i = 1; i < group.Count; i++)
+            {
+                var text = group[i];
+                var mode = new LineSection(SectionKind.Mode, i.ToString(System.Globalization.CultureInfo.InvariantCulture));
+                parts[i] = new LinePart(text, mode) { Context = scope.Read(text) };
+            }
             lines.Add(new PrintedLine(firstNumber + lines.Count, TextOf(group), section, parts, face));
         }
         return lines;
+    }
+
+    private struct ParagraphScope
+    {
+        private bool _stationed;
+        private bool _straightQuote;
+        private int _curlyDepth;
+
+        internal PrintedParagraphContext Read(string text)
+        {
+            var quoted = _straightQuote || _curlyDepth > 0;
+            if (!quoted && !_stationed) _stationed = IsStationBoundary(text);
+            var context = _stationed ? PrintedParagraphContext.Station : PrintedParagraphContext.None;
+            if (quoted) context |= PrintedParagraphContext.Quotation;
+
+            var start = text.AsSpan().IndexOfAny('"', '“', '”');
+            if (start < 0) return context;
+            foreach (var character in text.AsSpan(start))
+            {
+                switch (character)
+                {
+                    case '"': _straightQuote = !_straightQuote; break;
+                    case '“': _curlyDepth++; break;
+                    case '”' when _curlyDepth > 0: _curlyDepth--; break;
+                }
+            }
+            return context;
+        }
     }
 
     // What stands closest wins: a chapter, a case part and a per-mode cost are the line's own; then the level of a Class and
