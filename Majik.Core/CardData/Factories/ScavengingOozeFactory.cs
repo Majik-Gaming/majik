@@ -75,7 +75,8 @@ public static class ScavengingOozeFactory
                 if (!wasCreature) return;
 
                 var subject = (ctx.Source as Permanent) ?? abilitySource;
-                CountersService.Add(subject, Majik.Core.Counters.CounterType.PlusOnePlusOne, 1);
+                if (subject.Zone == ZoneType.Battlefield && !ctx.SourceHasLeft(subject))
+                    CountersService.Add(subject, Majik.Core.Counters.CounterType.PlusOnePlusOne, 1);
                 Fx.GainLife(ctx.Controller ?? subject.Controller ?? owner, 1);
             });
 
