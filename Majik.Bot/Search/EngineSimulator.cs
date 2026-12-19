@@ -360,8 +360,6 @@ public sealed class EngineSimulator : ISearchSimulator
         Action<SandboxGame>? onSandboxBuilt = null,
         IReadOnlyDictionary<Guid, int>? landDropsUsed = null)
     {
-        var cts = new CancellationTokenSource();
-
         SearchAgent? searchAgent = null;
 
         // Build the sandbox. The SearchAgent gets the path as its script so
@@ -396,56 +394,43 @@ public sealed class EngineSimulator : ISearchSimulator
         // it as already-done in the WhenAny below.
         var nextDecision = agent.NextDecisionAsync();
 
-        var run = sandbox.ResumeAsync(
-            root.Phase,
-            clonedActive,
-            root.TurnNumber,
-            maxTurns: root.TurnNumber + 100, // large cap — Advance stops at first non-pass decision
-            ct: cts.Token,
-            // Root block search: enter the resumed combat PAST the declaration
-            // with the live game's real attack (null for all non-block roots).
-            attackersDeclared: root.AttackersDeclared);
-
-        // Observe the run task's exceptions to avoid UnobservedTaskException
-        // (we abandon it after the first non-pass decision is captured).
-        ObserveExceptions(run);
-
-        // Drive the engine, draining pass-only Priority decisions automatically
-        // (Task B1 scope: Priority only has Pass right now) until we reach a
-        // substantive decision (DeclareAttackers / DeclareBlockers) or game over.
-        while (true)
+        var cts = new CancellationTokenSource();
+        Task? pendingRun = null;
+        try
         {
-            var winner = Task.WhenAny(nextDecision, run).GetAwaiter().GetResult();
+            var run = sandbox.ResumeAsync(
+                root.Phase,
+                clonedActive,
+                root.TurnNumber,
+                maxTurns: root.TurnNumber + 100, // Advance stops at the first non-pass decision.
+                ct: cts.Token,
+                // Root block search resumes combat with the attackers already declared.
+                attackersDeclared: root.AttackersDeclared);
+            pendingRun = run;
 
-            if (ReferenceEquals(winner, run))
+            // Drain pass-only priority windows until a substantive decision or game over.
+            while (true)
             {
-                // Game ended before a non-Priority decision was reached.
-                cts.Cancel();
-                var gameResult = run.GetAwaiter().GetResult();
-                var terminalValue = ComputeTerminalValue(gameResult, sandbox.State, root);
-                return (SimDecision.Terminal(terminalValue), sandbox);
-            }
+                var winner = Task.WhenAny(nextDecision, run).GetAwaiter().GetResult();
+                if (ReferenceEquals(winner, run))
+                {
+                    var gameResult = run.GetAwaiter().GetResult();
+                    var terminalValue = ComputeTerminalValue(gameResult, sandbox.State, root);
+                    return (SimDecision.Terminal(terminalValue), sandbox);
+                }
 
-            var decision = nextDecision.GetAwaiter().GetResult();
+                var decision = nextDecision.GetAwaiter().GetResult();
+                if (decision.Kind != SimDecisionKind.Priority || decision.LegalMoves.Count != 1 || !decision.LegalMoves[0].IsPass)
+                    return (decision, sandbox);
 
-            // If this is a pass-only Priority decision, drain it automatically.
-            // This handles the BeginningOfCombat and other pass-only priority
-            // windows before the substantive decision (DeclareAttackers, etc.).
-            if (decision.Kind == SimDecisionKind.Priority
-                && decision.LegalMoves.Count == 1
-                && decision.LegalMoves[0].IsPass)
-            {
-                // Capture the NEXT decision TCS BEFORE supplying the move
-                // (per the concurrency contract).
+                // Capture the next decision task before supplying the pass.
                 nextDecision = agent.NextDecisionAsync();
                 agent.SupplyMove(decision.LegalMoves[0]);
-                continue;
             }
-
-            // Non-Priority decision (or Priority with real choices) — this is
-            // the MCTS node. Cancel the engine and return.
-            cts.Cancel();
-            return (decision, sandbox);
+        }
+        finally
+        {
+            StopDrive(pendingRun, cts);
         }
     }
 
@@ -660,16 +645,31 @@ public sealed class EngineSimulator : ISearchSimulator
     }
 
     /// <summary>
-    /// Attaches a fire-and-forget continuation that observes (swallows) any
-    /// exception from an abandoned run task, preventing
-    /// <see cref="UnobservedTaskException"/> from being raised by the CLR
-    /// finaliser.
+    /// Request cancellation before returning a captured decision. Dispose the source after
+    /// the sandbox stops using it, and observe any abandoned exception.
     /// </summary>
-    private static void ObserveExceptions(Task task)
+    private static void StopDrive(Task? run, CancellationTokenSource cancellation)
     {
-        task.ContinueWith(
-            static t => _ = t.Exception,
-            TaskContinuationOptions.OnlyOnFaulted | TaskContinuationOptions.ExecuteSynchronously);
+        try
+        {
+            if (run is { IsCompleted: false }) cancellation.Cancel();
+        }
+        finally
+        {
+            if (run is null || run.IsCompleted)
+            {
+                _ = run?.Exception;
+                cancellation.Dispose();
+            }
+            else
+            {
+                _ = run.ContinueWith(static (completed, state) =>
+                {
+                    _ = completed.Exception;
+                    ((CancellationTokenSource)state!).Dispose();
+                }, cancellation, CancellationToken.None, TaskContinuationOptions.ExecuteSynchronously, TaskScheduler.Default);
+            }
+        }
     }
 
     /// <summary>
