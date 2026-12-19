@@ -143,6 +143,10 @@ public sealed class ConstructedTriggerTests
     [InlineData("Colossal Skyturtle", "Unleash, ward {2}, lead the way")]
     [InlineData("Colossal Skyturtle", "Shadow, ward {Q}")]
     [InlineData("Colossal Skyturtle", "Ward {2}, unleash")]
+    [InlineData("Colossal Skyturtle", "Partner with Rory Williams, ward {Q}, lead the way")]
+    [InlineData("Colossal Skyturtle", "Flying from red, ward {Q}, lead the way")]
+    [InlineData("Colossal Skyturtle", "Flying, from red, ward-Discard a card.")]
+    [InlineData("Colossal Skyturtle", "Flying, from red, ward–Pay 3 life.")]
     public void ARejectedWardListClaimsNothing(string name, string text) => Visit(name, (row, card, record) =>
     {
         var (printed, claim) = ClaimKeywordLine(row, record, text);
@@ -163,6 +167,29 @@ public sealed class ConstructedTriggerTests
         var found = Check(printed, card, claim);
         found.Problems.Should().BeEmpty();
         found.Compared.Should().NotContainKey("ward trigger");
+    });
+
+    [Theory]
+    [InlineData("convoke")]
+    [InlineData("delve")]
+    [InlineData("improvise")]
+    [InlineData("fuse")]
+    public void ADeferredCompanionCannotReceiveAWardClaim(string companion) => Visit("Hulking Raptor", (row, card, record) =>
+    {
+        foreach (var text in new[] { $"Ward {{2}}, {companion}", $"{companion}, Ward {{2}}" })
+        {
+            var (printed, claim) = ClaimKeywordLine(row, record, text);
+            var report = new ConstructedLineReport();
+            var build = new ConstructedLineBuild(printed, printed, card, card.Owner!, "named game",
+                claim with { TextHash = CardRecords.TextHash(printed) }, null, report.Problems);
+            foreach (var comparison in ConstructedLineComparison.Discover()) build.Run(comparison, report);
+            build.Flush(report);
+
+            report.Problems.Should().Contain(message => message.Contains("unsupported keyword in a Ward list", StringComparison.Ordinal));
+            build.IsClaimed(1).Should().BeFalse();
+            build.Consumed.Should().NotContain(ability => ability is KeywordAbility { Keyword: "Ward" }
+                || ability is TriggeredAbility { Program: TriggerProgram.WardProgram });
+        }
     });
 
     [Theory]

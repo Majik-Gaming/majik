@@ -101,12 +101,7 @@ internal static class ConstructedTriggers
 
     private const string Ward = "Ward";
 
-    private static bool StartsWithWard(string piece)
-    {
-        var text = piece.AsSpan().TrimStart();
-        return text.StartsWith(Ward, StringComparison.OrdinalIgnoreCase)
-            && (text.Length == Ward.Length || char.IsWhiteSpace(text[Ward.Length]) || text[Ward.Length] is '{' or '—' or '.' or ':');
-    }
+    private static readonly Regex WardStart = new(@"\A\s*Ward\b", RegexOptions.CultureInvariant | RegexOptions.IgnoreCase);
 
     // Candidate detection is deliberately more tolerant than the proof reader. A partly read
     // or malformed keyword list still needs a whole-list comparison before it can claim a line.
@@ -116,8 +111,9 @@ internal static class ConstructedTriggers
         var bare = LineText.Bare(text);
         var tokens = bare.Split([',', ';'], StringSplitOptions.None);
         var startsWithKeyword = classified[0].Kind == LineKind.Keyword
-            || StartsWithWard(tokens[0]) || PrintedKeywordLines.IsKeywordPiece(tokens[0]);
-        if (!classified.Any(k => k.Keyword == Ward) && (!startsWithKeyword || !tokens.Any(StartsWithWard))) return null;
+            || WardStart.IsMatch(tokens[0]) || PrintedKeywordLines.IsKeywordPiece(tokens[0])
+            || OracleLines.Classify(tokens[0], isInstantOrSorcery: false).Any(keyword => keyword.Kind == LineKind.Keyword);
+        if (!classified.Any(k => k.Keyword == Ward) && (!startsWithKeyword || !tokens.Any(WardStart.IsMatch))) return null;
         return bare.Split([", ", "; "], StringSplitOptions.None);
     }
 
@@ -139,7 +135,7 @@ internal static class ConstructedTriggers
                 return "Ward has no printed mana cost to compare";
 
             var parameter = piece.StartsWith(name + " ", StringComparison.OrdinalIgnoreCase) ? piece[(name.Length + 1)..] : null;
-            if (name is Ward or "Morph" or "Escalate" or "Evoke" or "Equip")
+            if (name is Ward or "Morph" or "Escalate")
             {
                 if (parameter is null || !ReadFixedMana(parameter, out var cost, out var generic))
                     return $"{name} does not have a supported fixed mana cost: {parameter ?? piece}";
@@ -156,7 +152,8 @@ internal static class ConstructedTriggers
             }
             else if (!piece.Equals(name, StringComparison.OrdinalIgnoreCase)
                 || !(ConstructedKeywordMarkers.IsPlain(name) || Triggering.Contains(name)
-                    || name is Changeling.Keyword or "Convoke" or "Delve" or "Improvise" or "Fuse"))
+                    || name is Changeling.Keyword)
+                || LaterKeywords.ContainsKey(name) || BattlefieldActivations.Contains(name) || name is "Evoke" or "Equip")
             {
                 return $"unsupported keyword in a Ward list: {piece}";
             }
