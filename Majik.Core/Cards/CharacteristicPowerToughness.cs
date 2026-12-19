@@ -34,13 +34,16 @@ public sealed record CharacteristicPowerToughness(
 public sealed class CharacteristicContext
 {
     private readonly Effects.ContinuousEffectsService? _layers;
+    private readonly bool _proposedSpell;
 
-    private CharacteristicContext(Permanent self, Player you, IReadOnlyList<Player> players, Effects.ContinuousEffectsService? layers)
+    private CharacteristicContext(Permanent self, Player you, IReadOnlyList<Player> players,
+        Effects.ContinuousEffectsService? layers, bool proposedSpell = false)
     {
         Self = self;
         You = you;
         Players = players;
         _layers = layers;
+        _proposedSpell = proposedSpell;
     }
 
     /// <summary>The object whose ability this is ("each other artifact").</summary>
@@ -66,15 +69,26 @@ public sealed class CharacteristicContext
         return new CharacteristicContext(source, you, players ?? [you], layers);
     }
 
-    public IEnumerable<ICard> YourGraveyard => You.Zones.Graveyard.GetCards();
+    // CR 601.2a, 109.5. The caster is "you" on the proposed stack object.
+    // Cost previews and casts from other zones can still hold its card in
+    // the origin zone. The characteristic must read the board as proposed.
+    internal static CharacteristicContext ForSpell(Permanent source, Player caster) =>
+        new(source, caster, caster.Game?.Players ?? [caster],
+            caster.Game?.Services.Effects ?? source.ActiveEffects, proposedSpell: true);
 
-    public IEnumerable<ICard> AllGraveyards => Players.SelectMany(p => p.Zones.Graveyard.GetCards());
+    public IEnumerable<ICard> YourGraveyard => CardsOutsideTheStack(You.Zones.Graveyard.GetCards());
 
-    public IEnumerable<ICard> OpponentsGraveyards =>
-        Players.Where(p => !ReferenceEquals(p, You)).SelectMany(p => p.Zones.Graveyard.GetCards());
+    public IEnumerable<ICard> AllGraveyards =>
+        CardsOutsideTheStack(Players.SelectMany(p => p.Zones.Graveyard.GetCards()));
+
+    public IEnumerable<ICard> OpponentsGraveyards => CardsOutsideTheStack(
+        Players.Where(p => !ReferenceEquals(p, You)).SelectMany(p => p.Zones.Graveyard.GetCards()));
 
     public IEnumerable<ICard> CardsYouOwnInExile =>
-        Players.SelectMany(p => p.Zones.Exile.GetCards()).Where(c => ReferenceEquals(c.Owner, You));
+        CardsOutsideTheStack(Players.SelectMany(p => p.Zones.Exile.GetCards())).Where(c => ReferenceEquals(c.Owner, You));
+
+    private IEnumerable<ICard> CardsOutsideTheStack(IEnumerable<ICard> cards) =>
+        _proposedSpell ? cards.Where(card => !ReferenceEquals(card, Self)) : cards;
 
     /// <summary>
     /// The permanents of <paramref name="type"/> you control, wherever their

@@ -8,16 +8,17 @@ namespace Majik.Core.Api.Tests.Families;
 
 /// <summary>
 /// #6547 — the cards whose whole text the spell-cost-reduction family and the families before it prove, generated from the
-/// family's definition: a player's game and the deck check take each of them, at two seats and at three (CR 903), and each
-/// is built from its definition.
+/// family's definition: the deck check takes them at two, three and four seats (CR 903), and a player's game builds
+/// each from its definition.
 /// </summary>
 [Trait("Category", "DeckCardBehaviour")]
 public sealed class SpellCostReductionCardsTests
 {
     private static readonly string[] Cohort =
     [
-        "Dragonspeaker Shaman", "Enthusiastic Mechanaut", "Geist of Saint Thalia", "Iron Lad, Young Avenger", "Jukai Naturalist",
-        "Kinjalli's Caller", "Knight of the Stampede", "Mana Matrix", "Mocking Sprite", "Planar Gate", "Sapphire Medallion",
+        "Dragonspeaker Shaman", "Enthusiastic Mechanaut", "Geist of Saint Thalia", "Goreclaw, Terror of Qal Sisma",
+        "Iron Lad, Young Avenger", "Jukai Naturalist", "Kinjalli's Caller", "Knight of the Stampede", "Mana Matrix",
+        "Mocking Sprite", "Planar Gate", "Sapphire Medallion",
         "Starnheim Aspirant", "Starnheim Courser", "Stinkdrinker Daredevil", "Transcendent Envoy", "Voyager Quickwelder",
     ];
 
@@ -26,6 +27,7 @@ public sealed class SpellCostReductionCardsTests
     {
         CardPlayability.RefusedIn(Cohort, EmbeddedCardRepository.Shared, seats: 2).Should().BeEmpty();
         CardPlayability.RefusedIn(Cohort, EmbeddedCardRepository.Shared, seats: 3).Should().BeEmpty();
+        CardPlayability.RefusedIn(Cohort, EmbeddedCardRepository.Shared, seats: 4).Should().BeEmpty();
 
         using var game = new TestGame(carol: new(), playersGame: true);
         foreach (var name in Cohort)

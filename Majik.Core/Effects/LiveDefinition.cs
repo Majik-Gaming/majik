@@ -148,7 +148,7 @@ internal static class LiveDefinition
         ObjectFilter.WithKeyword f => obj is Permanent permanent
             && (scope.AtDeclaration ? LiveRead.HasSettledKeyword(permanent, f.Keyword) : permanent.HasEffectiveKeyword(f.Keyword)),
         ObjectFilter.PowerCompared f => obj is Permanent strong && strong.IsEffectivelyCreature() // a noncreature has no power (CR 208.3)
-            && (f.AtLeast ? strong.GetEffectivePower() >= f.Value : strong.GetEffectivePower() <= f.Value),
+            && f.Includes(strong.GetEffectivePower()),
         ObjectFilter.LowerPowerThanSource => obj is Permanent candidate && candidate.IsEffectivelyCreature()
             && scope.Source is { } source && source.IsEffectivelyCreature()
             && candidate.GetEffectivePower() < source.GetEffectivePower(),
