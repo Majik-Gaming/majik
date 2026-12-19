@@ -270,7 +270,9 @@ public sealed class InvariantMonitor : IGameObserver
         protected override object? Invoke(MethodInfo? method, object?[]? args)
         {
             var name = method!.Name;
-            if (Monitor._recordLastPrompt && name != nameof(IPlayerAgent.NotifyActionReversed))
+            // The seat's prompts return an answer in Task<T>. Its properties and notifications do not ask anything.
+            if (Monitor._recordLastPrompt && method.ReturnType.IsGenericType
+                && method.ReturnType.GetGenericTypeDefinition() == typeof(Task<>))
                 Monitor.LastPrompt = (Seat.Name, name);
             if (name == nameof(IPlayerAgent.ChoosePriorityActionAsync))
                 return PriorityAsync((GameContext)args![0]!, (CancellationToken)args[1]!);
