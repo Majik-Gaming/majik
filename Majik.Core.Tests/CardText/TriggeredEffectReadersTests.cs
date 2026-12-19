@@ -64,7 +64,6 @@ public sealed class TriggeredEffectReadersTests
     [InlineData("Whenever this creature attacks, draw a card for each creature you control.")]
     [InlineData("Whenever this creature attacks, draw a card, then discard a card.")]
     [InlineData("Whenever this creature attacks, draw a card and you gain 1 life.")]
-    [InlineData("Whenever this creature attacks, you may draw a card.")]
     [InlineData("Whenever this creature attacks, each player draws a card.")]
     [InlineData("Whenever this creature attacks, target player draws a card.")]
     [InlineData("Whenever this creature attacks, you gain 0 life.")]
@@ -79,6 +78,19 @@ public sealed class TriggeredEffectReadersTests
     [InlineData("Whenever this creature attacks, you gain 2 life and draw a card.")]
     [InlineData("Whenever this creature attacks, you may gain 2 life.")]
     public void AnotherWording_IsRefusedWhole(string line) => Read(line).Should().BeNull();
+
+    [Fact]
+    public void AnOptionalAttackDrawReadsButHasNoProvedLine()
+    {
+        const string line = "Whenever this creature attacks, you may draw a card.";
+        var frame = Read(line);
+
+        frame.Should().NotBeNull();
+        frame!.Optional.Should().BeTrue();
+        frame.Effect.Should().Be(new EffectDef.Draw(new QuantityDef.Fixed(1)));
+        Render(frame).Should().Be(line);
+        new TriggeredLineFamily().Read(Source, line).Should().BeNull();
+    }
 
     [Theory]
     [InlineData("create a 5/5 red Dragon creature token with flying")]

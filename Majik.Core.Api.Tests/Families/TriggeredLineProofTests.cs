@@ -54,14 +54,17 @@ public sealed class TriggeredLineProof : WholeLineProof<TriggeredLineFamily>
         bool sourceLeaves = false, int seats = 2)
     {
         var you = game.Alice;
+        var excludedSelf = words.Optional && TriggeredLineGames.EntryOf(words.Trigger) is
+            { Another: true, Controller: "you" } entry ? entry : null;
+        var power = excludedSelf is null ? 3 : TriggeredLineGames.EntryPower(excludedSelf);
         // CR 303.4m, 301.5f: "enchanted" and "equipped creature" are what the source is attached to, whatever its subtype.
         var definition = words.UpkeepIf is not null ? CardDefinition.Enchantment("Fixture Source", "")
             : words.Subject is "equipped creature" or "enchanted creature"
             ? CardDefinition.Artifact("Fixture Source", "").WithSubtypes(CardSubtype.Equipment)
-            : CardDefinition.Creature("Fixture Source", "", 3, 8);
+            : CardDefinition.Creature("Fixture Source", "", power, 8);
         if (ability is not null) definition.WithAbility(ability);
         var card = (Card)DefinitionBuild.Build(definition.Build(), you);
-        if (words.EntersItself)
+        if (words.EntersItself || excludedSelf is not null)
         {
             await TriggeredLineGames.Play(game, you, game.Bob, words, () => (Permanent)game.Enter(you, card), null, sourceLeaves);
             return;
