@@ -8,7 +8,7 @@ namespace Majik.Bot.Tests.FullGameGate;
 /// #4199 — the gate's rule for allow-list entries, for both lists: NEW fails;
 /// GONE warns while its item is open and fails as stale once its item is closed,
 /// locally and in CI alike (#5060). Unreadable items only fail the daily
-/// gate (#6206). Main pushes write every GONE entry for the rolling item.
+/// gate (#6206). Main pushes write every GONE entry for the summary and artifact.
 /// </summary>
 [Trait("Category", "Guard")]
 public sealed class GateAllowListPolicyTests
@@ -238,7 +238,7 @@ public sealed class GateAllowListPolicyTests
                 "signature | ZoneIntegrity|Some Card|Exile+Graveyard | #3545");
 
             GateAllowListPolicy.WriteGone([], gone);
-            File.Exists(gone).Should().BeTrue("an empty file tells the job to close the rolling item");
+            File.Exists(gone).Should().BeTrue("an empty file distinguishes a clear report from a missing report");
             File.ReadAllText(gone).Should().BeEmpty();
 
             GateAllowListPolicy.WriteGone([GoneNoChange], null); // no path: nothing written, no error
