@@ -174,6 +174,8 @@ public sealed partial class ContinuousEffectsService
     // (CounterCollection mutation) never need to bump generation.
     // -----------------------------------------------------------------------
     private long _generation;
+    private int _typeAnimations;
+    private (long Generation, Majik.Core.Layers.Legacy.LiveTypeLayer? Result) _typeLayer;
     private Dictionary<Permanent, (long gen, PermanentCharacteristics chars)> _cache
         = new(ReferenceEqualityComparer.Instance);
 
@@ -444,17 +446,18 @@ public sealed partial class ContinuousEffectsService
     {
         ArgumentNullException.ThrowIfNull(read);
         if (_observing) return read();
-        var (cache, ptCache, typesCache) = (_cache, _ptCache, _typesCache);
+        var (cache, ptCache, typesCache, typeLayer) = (_cache, _ptCache, _typesCache, _typeLayer);
         var generation = _generation;
         _cache = new(ReferenceEqualityComparer.Instance);
         _ptCache = new(ReferenceEqualityComparer.Instance);
         _typesCache = new(ReferenceEqualityComparer.Instance);
+        _typeLayer = default;
         _observing = true;
         try { return read(); }
         finally
         {
             _observing = false;
-            (_cache, _ptCache, _typesCache) = (cache, ptCache, typesCache);
+            (_cache, _ptCache, _typesCache, _typeLayer) = (cache, ptCache, typesCache, typeLayer);
             _generation = generation;
         }
     }
@@ -469,6 +472,7 @@ public sealed partial class ContinuousEffectsService
         _cache.Clear();
         _ptCache.Clear();
         _typesCache.Clear();
+        _typeLayer = default;
         BumpGeneration();
     }
 
@@ -665,6 +669,7 @@ public sealed partial class ContinuousEffectsService
         if (effect is DefinedEffect { Condition: { } duration }) CountDuration(duration, 1);
         if (effect is IDefinedEffect defined && defined.Def.ManaRead.ReadsPool) _hadPoolReader = true;
         _effects.Add(effect);
+        if (effect is DefinedStaticEffect { HasLaterBasePowerAndToughness: true }) _typeAnimations++;
         NoteStaticGoad(effect);
         NoteBlockPairRule(effect);
         NoteAttackRule(effect);
@@ -723,6 +728,7 @@ public sealed partial class ContinuousEffectsService
         }
         if (_effects.Remove(effect))
         {
+            ForgetTypeAnimation(effect);
             if (BloodthirstReplacement.Grants(effect)) _bloodthirstGrants--;
             if (UnleashReplacement.Grants(effect)) _unleashGrants--;
             ForgetStaticGoad(effect);
@@ -939,12 +945,8 @@ public sealed partial class ContinuousEffectsService
         }
 
         var chars = SeedPrintedCharacteristics(permanent, SelfGrantedKeywords(permanent));
-
-        var applicable = _effects
-            .Where(e => e.ChangesCharacteristics)
-            .Where(e => e.IsLive() && e.AppliesTo(permanent))
-            .Where(e => !IsLost(e))
-            .ToList();
+        var typeLayer = TypeLayerAt(permanent);
+        var applicable = CharacteristicEffectsOn(permanent, typeLayer, Layer.Rules);
 
         // CR 613.1c / 613.7b — creature-row upgrade for animated NON-creature
         // permanents (manlands: Creeping Tar Pit, Mutavault, Blinkmoth Nexus;
@@ -958,19 +960,23 @@ public sealed partial class ContinuousEffectsService
         // so the animated form's P/T surfaces through Compute (and therefore
         // combat math, which reads it). Printed Creature instances already
         // seed a creature row above, so this only fires for the animate case.
-        if (chars is not CreatureCharacteristics && GrantsCreatureType(permanent, applicable))
+        if (chars is not CreatureCharacteristics && (typeLayer is null
+            ? GrantsCreatureType(permanent, applicable)
+            : typeLayer.View[permanent.Ref].Is(CardType.Creature)))
         {
             chars = ReseedAsCreatureRow(chars, permanent);
         }
 
         // CR 613.8 — group by layer, then dependency-sort within each group.
         // An effect with parts in layer 6 and a later layer is in both.
-        var byLayer = applicable
+        var steps = applicable
             .Where(e => e.GrantsAbilitiesBeforeItsLayer)
             .Select(e => (Layer: (int)Layer.Abilities, Effect: e))
-            .Concat(applicable.Select(e => (Layer: (int)e.Layer, Effect: e)))
-            .GroupBy(step => step.Layer, step => step.Effect)
-            .OrderBy(g => g.Key);
+            .Concat(applicable.Select(e => (Layer: (int)e.Layer, Effect: e)));
+        if (typeLayer is not null)
+            steps = steps.Concat(applicable.Where(e => e is DefinedStaticEffect { HasLaterBasePowerAndToughness: true })
+                .Select(e => (Layer: (int)Layer.PT_SetBase, Effect: e)));
+        var byLayer = steps.GroupBy(step => step.Layer, step => step.Effect).OrderBy(g => g.Key);
 
         // CR 613.4a — the object's own characteristic-defining P/T applies in
         // layer 7a: after layers 1-6, before every other layer-7 effect. Its own
@@ -982,6 +988,11 @@ public sealed partial class ContinuousEffectsService
         var counters = KeywordCounters.On(permanent);
         foreach (var group in byLayer)
         {
+            if (group.Key == (int)Layer.Type && typeLayer is not null)
+            {
+                typeLayer.Apply(permanent, chars);
+                continue;
+            }
             if (!typed && group.Key > (int)Layer.Type)
             {
                 SettleCreatureTypes(chars);
@@ -1479,6 +1490,7 @@ public sealed partial class ContinuousEffectsService
     {
         if (_effects.Contains(effect)) return;
         _effects.Add(effect);
+        if (effect is DefinedStaticEffect { HasLaterBasePowerAndToughness: true }) _typeAnimations++;
         if (BloodthirstReplacement.Grants(effect)) _bloodthirstGrants++;
         if (UnleashReplacement.Grants(effect)) _unleashGrants++;
         NoteStaticGoad(effect);
@@ -1511,6 +1523,7 @@ public sealed partial class ContinuousEffectsService
         {
             if (!ended(e)) return false;
             dropped.Add(e);
+            ForgetTypeAnimation(e);
             if (BloodthirstReplacement.Grants(e)) _bloodthirstGrants--;
             if (UnleashReplacement.Grants(e)) _unleashGrants--;
             ForgetStaticGoad(e);
@@ -2011,7 +2024,7 @@ public sealed partial class ContinuousEffectsService
         foreach (var e in _abilityTakers)
         {
             if (e is not IDefinedEffect data || !SetsLandTypes(data.Def)) continue;
-            if (!e.IsLive() || !e.AppliesTo(permanent)) continue;
+            if (!Applies(e, permanent, TypeLayerAt(permanent))) continue;
             return true;
         }
         return false;
@@ -2097,7 +2110,7 @@ public sealed partial class ContinuousEffectsService
     /// <summary>
     /// CR 205.4 / CR 613.1d — current (effective) supertype set of a
     /// permanent after the Layer-4 type-changing pass, including a granted
-    /// one (<see cref="TypeEffects.GrantSupertype(Permanent, Majik.Core.Cards.Types.CardSupertype)"/>, the
+    /// one (<see cref="TypeEffects.AddSupertype"/>, the
     /// Ring-bearer "is legendary" clause). Mirrors the <c>Compute(perm).Colors</c> read behind
     /// <see cref="Permanent.GetEffectiveColors"/>: it runs the full layer
     /// pipeline and returns the resulting supertype set. The legend-rule and
@@ -2211,23 +2224,27 @@ public sealed partial class ContinuousEffectsService
             return chars.Keywords;
         }
 
-        var applicable = _effects
-            .Where(e => e.ChangesCharacteristics
-                        && ((int)e.Layer <= (int)Layer.Abilities || e.GrantsAbilitiesBeforeItsLayer))
-            .Where(e => e.IsLive() && e.AppliesTo(creature))
-            .Where(e => !IsLost(e))
-            .ToList();
+        var typeLayer = TypeLayerAt(creature);
+        var applicable = CharacteristicEffectsOn(creature, typeLayer, Layer.Abilities);
 
-        var byLayer = applicable
-            .GroupBy(e => (int)(e.GrantsAbilitiesBeforeItsLayer ? Layer.Abilities : e.Layer))
-            .OrderBy(g => g.Key);
+        var byLayer = typeLayer is null
+            ? applicable.GroupBy(e => e.GrantsAbilitiesBeforeItsLayer ? Layer.Abilities : e.Layer).OrderBy(g => g.Key)
+            : applicable.Select(e => (Layer: e.GrantsAbilitiesBeforeItsLayer ? Layer.Abilities : e.Layer, Effect: e))
+                .Concat(applicable.Where(e => e.Layer == Layer.Type && e.GrantsAbilitiesBeforeItsLayer)
+                    .Select(e => (Layer: Layer.Type, Effect: e)))
+                .GroupBy(step => step.Layer, step => step.Effect).OrderBy(g => g.Key);
 
         foreach (var group in byLayer)
         {
+            if (group.Key == Layer.Type && typeLayer is not null)
+            {
+                typeLayer.Apply(creature, chars);
+                continue;
+            }
             foreach (var effect in TopoSortByDependencies(group.ToList()))
             {
-                if (group.Key == (int)Layer.Abilities) counters.ApplyBefore(chars, effect.Timestamp);
-                effect.ApplyIn((Layer)group.Key, chars);
+                if (group.Key == Layer.Abilities) counters.ApplyBefore(chars, effect.Timestamp);
+                effect.ApplyIn(group.Key, chars);
             }
         }
 
@@ -2272,10 +2289,8 @@ public sealed partial class ContinuousEffectsService
 
         // CR 613.6 — no strip filter: an effect that applies before layer 6
         // applies even if that layer then removes the ability generating it.
-        var applicable = _effects
-            .Where(e => e.ChangesCharacteristics && (int)e.Layer <= (int)Layer.Color)
-            .Where(e => e.IsLive() && e.AppliesTo(perm))
-            .ToList();
+        var typeLayer = TypeLayerAt(perm);
+        var applicable = CharacteristicEffectsOn(perm, typeLayer, Layer.Color);
 
         var byLayer = applicable
             .GroupBy(e => (int)e.Layer)
@@ -2283,6 +2298,11 @@ public sealed partial class ContinuousEffectsService
 
         foreach (var group in byLayer)
         {
+            if (group.Key == (int)Layer.Type && typeLayer is not null)
+            {
+                typeLayer.Apply(perm, chars);
+                continue;
+            }
             foreach (var effect in TopoSortByDependencies(group.ToList()))
             {
                 effect.Apply(chars);
@@ -2340,6 +2360,11 @@ public sealed partial class ContinuousEffectsService
         var gen = _generation;
         if (_cache.TryGetValue(perm, out var full) && full.gen == gen) return (full.chars.Types, full.chars.Subtypes);
         if (_typesCache.TryGetValue(perm, out var cached) && cached.gen == gen) return (cached.types, cached.subtypes);
+        if (TypeLayerAt(perm) is { } typeLayer)
+        {
+            var row = typeLayer.View[perm.Ref];
+            return (row.Types, row.Subtypes);
+        }
         if (!EnterPass(perm, PassKind.Types))
         {
             var printed = SeedPrintedCharacteristics(perm);
@@ -2352,6 +2377,48 @@ public sealed partial class ContinuousEffectsService
             return (chars.Types, chars.Subtypes);
         }
         finally { ExitPass(perm, PassKind.Types); }
+    }
+
+    // Share one ordered type pass per generation when an effect carries its layer-4 recipients
+    // into a later layer. Ordinary games keep the per-object legacy reads (CR 613.6, 613.8).
+    private Majik.Core.Layers.Legacy.LiveTypeLayer? TypeLayerAt(Permanent permanent)
+    {
+        if (_typeAnimations == 0 || permanent.Zone != ZoneType.Battlefield
+            || (permanent.Controller ?? permanent.Owner)?.Game is not { } game
+            || !ReferenceEquals(game.Services.Effects, this)) return null;
+        var generation = _generation;
+        if (_typeLayer.Result is null || _typeLayer.Generation != generation)
+            _typeLayer = (generation, Majik.Core.Layers.Legacy.LegacyBoard.ReadTypeLayer(game));
+        return _typeLayer.Result.View.TryGet(permanent.Ref, out _) ? _typeLayer.Result : null;
+    }
+
+    internal bool StartedOn(DefinedStaticEffect effect, Permanent permanent) =>
+        TypeLayerAt(permanent)?.Includes(effect, permanent.Ref) is true;
+
+    private static bool Applies(ContinuousEffect effect, Permanent permanent, Majik.Core.Layers.Legacy.LiveTypeLayer? typeLayer) =>
+        typeLayer is not null && effect.Layer == Layer.Type
+            ? typeLayer.Includes(effect, permanent.Ref)
+            : effect.IsLive() && effect.AppliesTo(permanent);
+
+    private List<ContinuousEffect> CharacteristicEffectsOn(Permanent permanent,
+        Majik.Core.Layers.Legacy.LiveTypeLayer? typeLayer, Layer through)
+    {
+        var applicable = new List<ContinuousEffect>();
+        foreach (var effect in _effects)
+        {
+            if (!effect.ChangesCharacteristics) continue;
+            if (effect.Layer > through && (through != Layer.Abilities || !effect.GrantsAbilitiesBeforeItsLayer)) continue;
+            if (!Applies(effect, permanent, typeLayer)) continue;
+            if (through >= Layer.Abilities && IsLost(effect)) continue;
+            applicable.Add(effect);
+        }
+        return applicable;
+    }
+
+    private void ForgetTypeAnimation(ContinuousEffect effect)
+    {
+        if (effect is DefinedStaticEffect { HasLaterBasePowerAndToughness: true } && --_typeAnimations == 0)
+            _typeLayer = default;
     }
 
     private PermanentCharacteristics CharacteristicsThrough(Permanent perm, Layer last)

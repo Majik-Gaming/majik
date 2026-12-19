@@ -26,6 +26,30 @@ internal sealed record LegacyCapture(BoardState Board, IReadOnlyList<ActiveEffec
     public CharacteristicsView Compute() => LayerEngine.Compute(Board, Effects);
 }
 
+/// <summary>The type layer's actual order and membership, bound to the effects in the live service.</summary>
+internal sealed record LiveTypeLayer(CharacteristicsView View, Dictionary<ObjectRef, List<LiveTypeLayer.Step>> Applications)
+{
+    internal readonly record struct Step(ContinuousEffect Effect, LayerPart Part);
+
+    internal bool Includes(ContinuousEffect effect, ObjectRef target)
+    {
+        if (!Applications.TryGetValue(target, out var steps)) return false;
+        foreach (var step in steps)
+            if (ReferenceEquals(step.Effect, effect)) return true;
+        return false;
+    }
+
+    internal void Apply(Permanent permanent, PermanentCharacteristics chars)
+    {
+        if (!Applications.TryGetValue(permanent.Ref, out var steps)) return;
+        foreach (var step in steps)
+        {
+            if (step.Part is LayerPart.Type type) LiveDefinition.Apply(type.Change, chars);
+            else step.Effect.ApplyIn(Layer.Type, chars);
+        }
+    }
+}
+
 /// <summary>
 /// The bridge from the legacy layer system to <see cref="LayerEngine"/>
 /// (structural step 6.2, #4584): it reads a live game once and gives the board
@@ -64,9 +88,36 @@ internal static class LegacyBoard
     /// <summary>The zones a game keeps cards in (CR 400.1); the sideboard is outside the game.</summary>
     private static readonly ZoneType[] Zones =
         Enum.GetValues<ZoneType>().Where(z => z is not (ZoneType.None or ZoneType.Sideboard)).ToArray();
+    private static readonly ZoneType[] BattlefieldOnly = [ZoneType.Battlefield];
 
     /// <summary>Reads <paramref name="game"/> as it is now. Call inside the game's scope.</summary>
     public static LegacyCapture Capture(LiveGame game) => Capture(game, null);
+
+    private sealed class TypeOrigins
+    {
+        internal readonly Dictionary<AbilityDef, ContinuousEffect> Statics = new(ReferenceEqualityComparer.Instance);
+        internal readonly List<ContinuousEffect> Created = [];
+    }
+
+    internal static LiveTypeLayer ReadTypeLayer(LiveGame game)
+    {
+        using var scope = game.EnterScope();
+        var origins = new TypeOrigins();
+        var capture = Capture(game, null, typeOrigins: origins);
+        var (view, applications) = LayerEngine.ComputeThroughType(capture.Board, capture.Effects);
+        var byRecipient = new Dictionary<ObjectRef, List<LiveTypeLayer.Step>>();
+        foreach (var application in applications)
+        {
+            var effect = application.StaticAbility is { } ability ? origins.Statics[ability] : origins.Created[application.Created];
+            var step = new LiveTypeLayer.Step(effect, application.Part);
+            foreach (var recipient in application.Recipients)
+            {
+                if (!byRecipient.TryGetValue(recipient, out var steps)) byRecipient.Add(recipient, steps = []);
+                steps.Add(step);
+            }
+        }
+        return new(view, byRecipient);
+    }
 
     /// <summary>CR 614.12. Run the usual layers against the entrant's prospective battlefield object.</summary>
     internal static ObjectCharacteristics? EntryCharacteristics(ZoneMoveIntent move, CharacteristicSet reads,
@@ -159,7 +210,8 @@ internal static class LegacyBoard
             or ObjectFilter.HasCardSubtype or ObjectFilter.HasCardSupertype or ObjectFilter.HasColor,
     };
 
-    private static LegacyCapture Capture(LiveGame game, ZoneMoveIntent? entry, ReplacementBus? replacements = null)
+    private static LegacyCapture Capture(LiveGame game, ZoneMoveIntent? entry, ReplacementBus? replacements = null,
+        TypeOrigins? typeOrigins = null)
     {
         ArgumentNullException.ThrowIfNull(game);
         var layers = game.Services.Effects;
@@ -169,13 +221,19 @@ internal static class LegacyBoard
         // CR 112.2 — a spell is controlled by who put it on the stack, which a
         // card another player casts does not say (#5127).
         var casters = new Dictionary<ObjectRef, PlayerRef>();
-        foreach (var cast in game.Services.Stack.BeingCast)
-            if (cast.Card is Card announced) casters[announced.Ref] = cast.Caster.Ref;
-        foreach (var spell in game.Services.Stack.GetAll().OfType<Majik.Core.Spells.Spell>())
-            if (!spell.IsCopy && spell.Card is Card onStack) casters[onStack.Ref] = spell.Controller.Ref;
+        if (typeOrigins is null)
+        {
+            foreach (var cast in game.Services.Stack.BeingCast)
+                if (cast.Card is Card announced) casters[announced.Ref] = cast.Caster.Ref;
+            foreach (var spell in game.Services.Stack.GetAll().OfType<Majik.Core.Spells.Spell>())
+                if (!spell.IsCopy && spell.Card is Card onStack) casters[onStack.Ref] = spell.Controller.Ref;
+        }
+        // The bounded type read serves battlefield effects and callers only. Keep cards in
+        // libraries and hands out of the capture, including their deferred ability builds.
+        var zones = typeOrigins is null ? Zones : BattlefieldOnly;
         foreach (var player in game.Players)
         {
-            foreach (var zone in Zones)
+            foreach (var zone in zones)
             {
                 var cards = player.Zones.GetZone(zone).CardsView;
                 for (var i = 0; i < cards.Count; i++)
@@ -211,6 +269,7 @@ internal static class LegacyBoard
         var opaque = 0;
         foreach (var effect in layers.RegisteredEffects)
         {
+            if (typeOrigins is not null && effect.Layer > Layer.Type) continue;
             var appliesToEntry = ReferenceEquals(effect.StaticAbilityOf, entry?.Card)
                     && effect.StaticAbilityOf is Permanent { IsFaceDown: false };
             if (effect is DefinedEffect { Anchor: { } target } defined && ReferenceEquals(target, entry?.Card))
@@ -241,14 +300,14 @@ internal static class LegacyBoard
             {
                 if (effect.StaticAbilityOf is { } holder && byRef.TryGetValue(holder.Ref, out var holding))
                 {
-                    holding.AddStatic((StaticAbilityEffect)effect, data.Def);
+                    AddStatic(holding, (StaticAbilityEffect)effect, data.Def);
                     continue;
                 }
                 // CR 611.2c: bound to one object, its set is locked to it.
                 if (data.Anchor is { } anchor && !byRef.ContainsKey(anchor.Ref)) continue;
-                created.Add(new ActiveEffect(
+                AddCreated(new ActiveEffect(
                     data.Def, data.Anchor?.Ref ?? default, data.You?.Ref ?? default, stamp,
-                    data.Anchor is { } bound ? [bound.Ref] : null, ExpiresAt.Never));
+                    data.Anchor is { } bound ? [bound.Ref] : null, ExpiresAt.Never), effect);
                 continue;
             }
 
@@ -260,13 +319,13 @@ internal static class LegacyBoard
 
             if (effect.StaticAbilityOf is { } source && byRef.TryGetValue(source.Ref, out var bearer))
             {
-                bearer.AddStatic((StaticAbilityEffect)effect, def);
+                AddStatic(bearer, (StaticAbilityEffect)effect, def);
             }
             else
             {
                 var from = effect.Source;
-                created.Add(new ActiveEffect(
-                    def, from?.Ref ?? default, (from?.Controller ?? from?.Owner)?.Ref ?? default, stamp, null, ExpiresAt.Never));
+                AddCreated(new ActiveEffect(
+                    def, from?.Ref ?? default, (from?.Controller ?? from?.Owner)?.Ref ?? default, stamp, null, ExpiresAt.Never), effect);
             }
         }
 
@@ -275,11 +334,23 @@ internal static class LegacyBoard
             {
                 var source = copy.Anchor!.Ref;
                 if (byRef.TryGetValue(source, out var holder))
-                    created.Add(new ActiveEffect(holder.DefinitionFor(copy), source, ((IDefinedEffect)copy).You?.Ref ?? default,
-                        copy.Timestamp, [source], ExpiresAt.Never));
+                    AddCreated(new ActiveEffect(holder.DefinitionFor(copy), source, ((IDefinedEffect)copy).You?.Ref ?? default,
+                        copy.Timestamp, [source], ExpiresAt.Never), copy);
             }
 
         return new LegacyCapture(BoardOf(game, objects), created, opaque);
+
+        void AddCreated(ActiveEffect definition, ContinuousEffect effect)
+        {
+            created.Add(definition);
+            typeOrigins?.Created.Add(effect);
+        }
+
+        void AddStatic(Captured holder, StaticAbilityEffect effect, ContinuousEffectDef definition)
+        {
+            var ability = holder.AddStatic(effect, definition);
+            typeOrigins?.Statics.Add(ability, effect);
+        }
     }
 
     private static BoardState BoardOf(LiveGame game, List<Captured> objects) =>
@@ -417,11 +488,12 @@ internal static class LegacyBoard
             (_entryReplacements ??= []).Add((ability, effect));
         }
 
-        public void AddStatic(StaticAbilityEffect effect, ContinuousEffectDef def)
+        public AbilityDef.Static AddStatic(StaticAbilityEffect effect, ContinuousEffectDef def)
         {
             var ability = new AbilityDef.Static(def);
             if (effect.GainedAt == default) Abilities.Add(AbilityInstance.Printed(ability));
             else (_copiedStatics ??= []).Add(AbilityInstance.Copied(ability, effect.GainedAt));
+            return ability;
         }
 
         public ContinuousEffectDef DefinitionFor(DefinedEffect copy)
