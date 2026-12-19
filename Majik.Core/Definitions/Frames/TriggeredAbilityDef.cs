@@ -38,6 +38,9 @@ public enum Referent
 
     /// <summary>The other permanent the event is about.</summary>
     TriggeringPermanent,
+
+    /// <summary>The player named by the event, used by "that player".</summary>
+    TriggeringPlayer,
 }
 
 /// <summary>What a triggered ability watches for (CR 603.1), as data.</summary>
@@ -275,6 +278,17 @@ public abstract record TriggerDef : IDefinitionData
         };
     }
 
+    /// <summary>A permanent you control becomes a target of a spell or ability an opponent controls (CR 115.7, 603.2c).</summary>
+    public sealed record BecomesTarget(ObjectFilter What) : TriggerDef
+    {
+        internal override Referent Referent => Referent.TriggeringPlayer;
+
+        internal override string Words => CardText.Families.BecomesTargetTriggerFamily.WordsOf(this);
+
+        internal override ITriggerCondition Bind(ICard source, Player builtFor) =>
+            new PermanentsBecomeTargetsCondition(What, builtFor);
+    }
+
     /// <summary>"At the beginning of [step] on your turn" (CR 503.1a, 507.2, 603.2).</summary>
     public sealed record YourStep(StepStateType Step) : TriggerDef
     {
@@ -324,6 +338,8 @@ public sealed record TriggeredAbilityDef : FrameDef
             Effect: EffectDef.PutCounters { Who: Affected.ThisObject { PrintedReference: "this creature" }, Count: 1 } put,
         } && put.Counter == CounterType.PlusOnePlusOne ? put : null;
 
+    internal bool CanOfferOptionalDraw => Effect is EffectDef.Draw { Count: QuantityDef.Fixed { Value: 1 } } && Targets.Count == 0;
+
     internal override IEnumerable<LinkDef> Reads => Effect.Links;
 
     /// <summary>"[When], this creature gets +P/+T until end of turn": fixed amounts, no targets, and
@@ -354,7 +370,7 @@ public sealed record TriggeredAbilityDef : FrameDef
         {
             if (OptionalCastCounters is { } put)
                 prompt = restoredPrompt ?? new OptionalTriggerPrompt($"{card.Name}: put a +1/+1 counter on this creature?", put.Intent);
-            else if (effect is EffectDef.Draw { Count: QuantityDef.Fixed { Value: 1 } } && Targets.Count == 0)
+            else if (CanOfferOptionalDraw)
                 prompt = restoredPrompt ?? CardData.OptionalTriggerBinder.PromptForEffect(card.Name, "draw a card");
             else
                 throw new InvalidOperationException("This frame cannot offer its optional instruction.");

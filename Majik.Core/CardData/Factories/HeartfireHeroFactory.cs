@@ -21,7 +21,7 @@ namespace Majik.Core.CardData.Factories;
 ///    opponent."
 ///
 /// "The first time each turn" is of this object (CR 400.7):
-/// <see cref="CardBuildContext.FlagForThisTurn(ICard, string)"/>. "Its power" is last
+/// <see cref="TriggeredAbility.OnceEachTurnLine"/>. "Its power" is last
 /// known information (CR 603.10a), and the Hero deals the damage.
 /// </summary>
 [CardName("Heartfire Hero")]
@@ -33,10 +33,7 @@ public static class HeartfireHeroFactory
     public static Creature Create(CardBuildContext ctx)
     {
         ArgumentNullException.ThrowIfNull(ctx);
-        var card = Shape(ctx.Owner);
-        Wire(card, ctx.Owner, ctx.FlagForThisTurn(card,
-            "Valiant — Whenever this creature becomes the target of a spell or ability you control for the first time each turn"));
-        return card;
+        return Create(ctx.Owner);
     }
 
     /// <summary>The card with no game: nothing resets "this turn".</summary>
@@ -44,28 +41,21 @@ public static class HeartfireHeroFactory
     {
         ArgumentNullException.ThrowIfNull(owner);
         var card = Shape(owner);
-        Wire(card, owner, new TurnFlag());
+        card.AddAbility(BuildValiant(card, owner));
+        card.AddAbility(BuildDies(card, owner));
         return card;
     }
 
     private static Creature Shape(Player owner) =>
         (Creature)CardDefinitionFactory.Build(CardDefinitionLoader.FromEmbeddedResource(Slug), owner);
 
-    private static void Wire(Creature card, Player owner, TurnFlag targetedThisTurn)
-    {
-        card.AddAbility(BuildValiant(card, owner, targetedThisTurn));
-        card.AddAbility(BuildDies(card, owner));
-    }
-
-    private static TriggeredAbility BuildValiant(Permanent card, Player owner, TurnFlag targetedThisTurn)
+    private static TriggeredAbility BuildValiant(Permanent card, Player owner)
     {
         var condition = new EventTriggerCondition<TargetsChosenEvent>((e, _) =>
         {
             // CR 109.5 — "a spell or ability you control" that targets this.
-            if (targetedThisTurn.IsSet || !ReferenceEquals(e.StackObject.Controller, card.Controller)) return false;
-            if (!e.Targets.Any(t => t is Target concrete && ReferenceEquals(concrete.TargetObject, card))) return false;
-            targetedThisTurn.Set();
-            return true;
+            return ReferenceEquals(e.TargetingController, card.Controller)
+                && e.Targets.Any(t => t is Target concrete && ReferenceEquals(concrete.TargetObject, card));
         });
 
         var counter = Effect.WithContext(
@@ -82,7 +72,10 @@ public static class HeartfireHeroFactory
             controller: owner,
             condition: condition,
             effects: new IEffect[] { counter },
-            activeZones: new[] { ZoneType.Battlefield });
+            activeZones: new[] { ZoneType.Battlefield })
+        {
+            OnceEachTurnLine = "Valiant — Whenever this creature becomes the target of a spell or ability you control for the first time each turn",
+        };
     }
 
     private static TriggeredAbility BuildDies(Permanent card, Player owner)

@@ -1014,8 +1014,11 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
 
     public bool IsTriggered(GameEvent e) => IsTriggered(e, null);
 
-    internal bool IsTriggered(GameEvent e, TriggerSourceAtMove? source)
+    internal bool IsTriggered(GameEvent e, TriggerSourceAtMove? source) => IsTriggered(e, source, out _);
+
+    internal bool IsTriggered(GameEvent e, TriggerSourceAtMove? source, out int occurrences)
     {
+        occurrences = 0;
         if (e is null) return false;
         if (source is null)
         {
@@ -1026,9 +1029,17 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
 
         var previous = _readingSource;
         _readingSource = source;
+        var chosen = e as Domain.DomainEvents.TargetsChosenEvent;
         try
         {
-            if (!Condition.Matches(e, this)) return false;
+            if (chosen is not null && Condition is PermanentsBecomeTargetsCondition perPermanent)
+            {
+                occurrences = perPermanent.Count(chosen, this);
+                // This condition needs only the captured player. Existing listeners keep the stack entry.
+                chosen = null;
+            }
+            else if (Condition.Matches(e, this)) occurrences = 1;
+            if (occurrences == 0) return false;
         }
         finally
         {
@@ -1045,7 +1056,7 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
                 CardMovedEvent { ToZone: ZoneType.Battlefield } entry when ReferenceEquals(entry.Card, Source) => entry.CastX,
                 _ => null,
             },
-            TargetingEntry = (e as Domain.DomainEvents.TargetsChosenEvent)?.TargetingEntry,
+            TargetingEntry = chosen?.TargetingEntry,
             Attack = e is Domain.DomainEvents.CreatureAttacksEvent attack ? TriggeringAttack.Of(attack) : null,
         };
         // CR 608.2h. Only an interested frame keeps the exact spell and asks its card to freeze power at departure.

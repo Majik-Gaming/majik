@@ -34,10 +34,8 @@ namespace Majik.Core.CardData.Factories;
 ///   <see cref="Majik.Core.Game.Activating.ActivationPipeline"/>).
 /// - Per-turn cap: the trigger only fires for the first two events each
 ///   turn (CR 603.2 / 603.3 — "this ability triggers only twice each
-///   turn"). A shared closure counts surfaced triggers and a
-///   <see cref="TurnStartedEvent"/> handler resets the counter at the
-///   start of each new turn (CR 500.1). Mirrors the per-turn-counter
-///   pattern in <see cref="LedgerShredderFactory"/>.
+///   turn"). The <see cref="TriggeredAbility.OnceEachTurnLine"/> ledger counts
+///   committed firings against the current turn (CR 500.1).
 /// - On resolution: reveal the top of the targeted creature's
 ///   controller's library; if it's a land card, put it onto the
 ///   battlefield under that player's control, otherwise put it into their
@@ -75,18 +73,14 @@ public static class NaduWingedWisdomFactory
     /// <summary>
     /// Construct Nadu, Winged Wisdom with no live event-bus / trigger-
     /// manager wiring. The reveal trigger is attached to the card so
-    /// structural / dispatch tests see the ability shape, but no
-    /// <see cref="TurnStartedEvent"/> reset handler is installed; tests
-    /// drive turn-boundary resets via the live overload.
+    /// structural and dispatch tests see the ability shape.
     /// </summary>
     public static Creature Create(Player owner) =>
         Create(owner, eventBus: null, triggers: null);
 
     /// <summary>
     /// Construct Nadu, Winged Wisdom with optional event bus + trigger
-    /// manager. When <paramref name="eventBus"/> is supplied, a
-    /// <see cref="TurnStartedEvent"/> handler resets the twice-per-turn
-    /// counter. When <paramref name="triggers"/> is supplied, the
+    /// manager. When <paramref name="triggers"/> is supplied, the
     /// targeted-by trigger is registered so a
     /// <see cref="TargetsChosenEvent"/> matching a creature Nadu's
     /// controller controls automatically surfaces as pending — capped at
@@ -111,36 +105,8 @@ public static class NaduWingedWisdomFactory
         // CR 702.9 — Flying.
         card.AddAbility(new KeywordAbility("Flying", card, owner));
 
-        // ----------------------------------------------------------------
-        // Per-turn trigger counter. Shared between the trigger predicate
-        // (which increments on each successful match) and the
-        // TurnStartedEvent reset handler. We count surfaced triggers, not
-        // events evaluated — so events that don't match (e.g. a spell
-        // targeting a creature Nadu's controller doesn't control) don't
-        // consume the per-turn budget. CR 603.2 / 603.3.
-        // ----------------------------------------------------------------
-        var triggersThisTurn = new int[] { 0 };
-
-        // Capture the targeted creature's controller at trigger-evaluation
-        // time so the resolution effect knows which player reveals.
-        Player? capturedRevealer = null;
-
-        // ----------------------------------------------------------------
-        // Targeted-by-spell-or-ability trigger — CR 603.6c, 115.6.
-        //
-        // Fires on TargetsChosenEvent where ANY chosen target is a
-        // creature controlled by Nadu's controller AND we haven't yet
-        // surfaced two triggers this turn.
-        //
-        // The event is published by both CastPipeline and ActivationPipeline,
-        // so "spell or ability" is covered automatically (mirrors
-        // Phantasmal Image's spell-or-ability self-sac trigger).
-        // ----------------------------------------------------------------
-        var condition = new EventTriggerCondition<TargetsChosenEvent>((e, _) =>
+        var condition = new EventTriggerCondition<TargetsChosenEvent>((e, ability) =>
         {
-            // Twice-per-turn cap (CR 603.2 / 603.3).
-            if (triggersThisTurn[0] >= MaxTriggersPerTurn) return false;
-
             // Find the first chosen target that is a creature controlled
             // by Nadu's controller. We use Nadu's controller (not Nadu's
             // owner) so a control-changing effect on Nadu would route the
@@ -156,22 +122,19 @@ public static class NaduWingedWisdomFactory
                 if (!targetCard.HasType(CardType.Creature)) continue;
                 if (!ReferenceEquals(targetCard.Controller, abilitySource.Controller)) continue;
 
-                capturedRevealer = targetCard.Controller;
-                triggersThisTurn[0]++;
+                (ability as TriggeredAbility)?.SetTriggeringPlayer(targetCard.Controller);
                 return true;
             }
 
             return false;
         });
 
-        var revealEffect = new Effect(
+        var revealEffect = Effect.WithContext(
             "Nadu, Winged Wisdom: that creature's controller reveals top of library; " +
             "land → battlefield, otherwise → hand",
-            () =>
+            rc =>
             {
-                var revealer = capturedRevealer;
-                capturedRevealer = null;
-                if (revealer == null) return;
+                if (rc.TriggeringPlayer is not { HasLost: false } revealer) return;
 
                 var library = revealer.Zones.Library;
                 var top = library.GetCards().FirstOrDefault();
@@ -202,15 +165,13 @@ public static class NaduWingedWisdomFactory
             controller: owner,
             condition: condition,
             effects: new IEffect[] { revealEffect },
-            activeZones: new[] { ZoneType.Battlefield });
+            activeZones: new[] { ZoneType.Battlefield })
+        {
+            OnceEachTurnLine = "When a creature you control becomes a target",
+            TimesEachTurn = MaxTriggersPerTurn,
+        };
 
         card.AddAbility(trigger);
-
-        // CR 500.1 — reset the per-turn counter when a new turn starts.
-        if (eventBus != null)
-        {
-            eventBus.Subscribe<TurnStartedEvent>(_ => triggersThisTurn[0] = 0);
-        }
 
         // Live registration with TriggerManager so the bus actually
         // surfaces the trigger as pending when a spell/ability targets a
