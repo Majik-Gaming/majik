@@ -1,0 +1,5 @@
+card	line	proved by	text
+Team Transmitter	hash	7abe88bfb46b489f	
+Team Transmitter	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3} Artifact
+Team Transmitter	1	family:triggered(object-enters-yours;Whenever a Hero you control enters^ you gain 1 life.)	Whenever a Hero you control enters, you gain 1 life.
+Team Transmitter	2	family:tap-for-mana(any color)	{T}: Add one mana of any color.

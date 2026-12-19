@@ -1,0 +1,43 @@
+using Majik.Core.Definitions;
+
+namespace Majik.Core.CardText.Families;
+
+/// <summary>
+/// "You gain 2 life" in a sentence of an ability (CR 119.3): the ability's controller gains that much, as the instruction
+/// resolves (CR 109.5, 603.3a). A replacement or a prevention of the gain applies to it once, through the one life path
+/// (CR 119.7, 614.1, 616.1); this reader only says how much. The amount is a <see cref="NodeKind.Quantity"/>. Another player's
+/// life ("target player gains", "each opponent gains"), "that much" and an amount counted from the game are other readings.
+/// </summary>
+public sealed class GainLifeEffectFamily : INodeFamily<EffectDef.GainLife>
+{
+    private const string Prefix = "you gain ";
+    private const string Suffix = " life";
+
+    public string Id => "effect.gain-life";
+
+    public NodeKind Kind => NodeKind.Effect;
+
+    public Type NodeType => typeof(EffectDef.GainLife);
+
+    // Played by the lines that hold it, in the triggered line's games: hand, library and life of every seat.
+    public FamilyInfo Info { get; } = new()
+    {
+        Rules = ["CR 119.3", "CR 119.7", "CR 614.1", "CR 603.3a"],
+        Item = "Majik-Gaming/majik#6546",
+        Form = ProofForm.PerCardGames,
+    };
+
+    public EffectDef.GainLife? Read(Phrase phrase, IGrammar grammar)
+    {
+        var text = phrase.Text;
+        if (!text.StartsWith(Prefix, StringComparison.Ordinal) || !text.EndsWith(Suffix, StringComparison.Ordinal)
+            || text.Length <= Prefix.Length + Suffix.Length) return null;
+        var amount = text[Prefix.Length..^Suffix.Length];
+        return grammar.Read<QuantityDef>(NodeKind.Quantity, phrase with { Text = amount }) is { } read
+            ? new EffectDef.GainLife(read)
+            : null;
+    }
+
+    public string Render(EffectDef.GainLife node, IRenderer renderer) =>
+        Prefix + renderer.Render(NodeKind.Quantity, node.Amount) + Suffix;
+}

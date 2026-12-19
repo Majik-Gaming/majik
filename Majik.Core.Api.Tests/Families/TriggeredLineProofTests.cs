@@ -95,6 +95,17 @@ public sealed class TriggeredLineProof : WholeLineProof<TriggeredLineFamily>
         if (mutated != line) yield return With(mutated);
         mutated = Regex.Replace(line, @"expend (\d+)", m => $"expend {Math.Max(1, int.Parse(m.Groups[1].Value) - 1)}");
         if (mutated != line) yield return With(mutated);
+        // What a player draws or gains is one more, one fewer, or the other of the two.
+        mutated = Regex.Replace(line, @"\bdraw a card\b", "draw two cards");
+        if (mutated != line) yield return With(mutated);
+        mutated = Regex.Replace(line, @"\bdraw (?:two|three|four|five) cards\b", "draw a card");
+        if (mutated != line) yield return With(mutated);
+        mutated = Regex.Replace(line, @"\byou gain (\d+) life\b", m => $"you gain {int.Parse(m.Groups[1].Value) + 1} life");
+        if (mutated != line) yield return With(mutated);
+        mutated = Regex.Replace(line, @"\bdraw a card\b", "you gain 1 life");
+        if (mutated != line) yield return With(mutated);
+        mutated = Regex.Replace(line, @"\byou gain \d+ life\b", "draw a card");
+        if (mutated != line) yield return With(mutated);
         // The partition alone, and then the event with it: neither is the line that was read.
         var other = partition == TriggeredLineFamily.Attacks + ";" ? TriggeredLineFamily.Enters : TriggeredLineFamily.Attacks;
         yield return node with { Parameters = $"{other};{line}" };
@@ -171,14 +182,21 @@ public sealed class TriggeredLineProofTests(ITestOutputHelper output)
     /// the words say.</summary>
     internal static async Task Plays(string name, Variant variant)
     {
-        foreach (var line in Family.LinesOf(name))
+        var lines = Family.LinesOf(name).ToArray();
+        foreach (var line in lines)
         {
             var words = TriggeredWords.Of(TriggeredLineProof.Line(line.Reading));
             using var game = Table.New(variant, ScenarioKit.Library);
             var table = Table.Of(game);
             if (!words.EntersItself)
             {
-                await TriggeredLineGames.Play(game, table.You, table.Foe, words, null, table.Put(name));
+                var source = table.Put(name);
+                // One entry can fire two of the card's lines (CR 603.2). This test observes only the line under test.
+                var siblings = lines.Where(other => other != line).Select(other => TriggeredLineFamily.Frame(other.Reading)).ToArray();
+                foreach (var ability in source.Abilities.OfType<TriggeredAbility>())
+                    if (ability.Program is TriggerProgram.FrameProgram program && siblings.Contains(program.Frame))
+                        game.Services.Triggers.UnregisterTriggeredAbility(ability);
+                await TriggeredLineGames.Play(game, table.You, table.Foe, words, null, source);
                 continue;
             }
             await TriggeredLineGames.Play(game, table.You, table.Foe, words, () => Entry(game, table, name), null);

@@ -240,7 +240,6 @@ Engineered Plague	ContinuousEffectsService	Factory:owner/name/args	-	-
 Esika's Chariot	TriggerManager	Factory:owner/name/args	-	-
 Esika's Chariot	ZoneService	Factory:owner/name/args	-	-
 Esper Sentinel	TriggerManager	Factory:owner/name/args	-	handler:TurnStartedEvent
-Essence Warden	TriggerManager	Factory:owner/name/args	-	-
 Etali, Primal Storm	TriggerManager	Factory:owner/name/args	-	-
 Etched Oracle	ReplacementBus	Factory:owner/name/args	-	-
 Eternal Witness	TriggerManager	Factory:owner/name/args	-	-
@@ -463,7 +462,6 @@ Leyline Binding	TriggerManager	Factory:owner/name/args	DomainZoo	-
 Leyline of Combustion	TriggerManager	Factory:owner/name/args	-	-
 Leyline of Lightning	TriggerManager	Factory:owner/name/args	-	-
 Leyline of Resonance	TriggerManager	Factory:owner/name/args	-	-
-Lifecreed Duo	TriggerManager	Factory:owner/name/args	-	-
 Lightning Rift	TriggerManager	Factory:owner/name/args	-	-
 Lightning Skelemental	TriggerManager	Factory:effects	-	-
 Lightning Skelemental	ZoneService	Factory:effects	-	-
@@ -793,7 +791,6 @@ Sneak Attack	ZoneService	Factory:owner/name/args	-	-
 Soaring Thought-Thief	ContinuousEffectsService	Factory:owner/name/args	-	effect:DefinedStaticEffect
 Soaring Thought-Thief	TriggerManager	Factory:owner/name/args	-	effect:DefinedStaticEffect
 Solemn Simulacrum	TriggerManager	Factory:owner/name/args	-	-
-Soul Warden	TriggerManager	Factory:owner/name/args	-	-
 Soul's Attendant	TriggerManager	Factory:owner/name/args	-	-
 Soul-Guide Lantern	TriggerManager	Factory:owner/name/args	Affinity | EldraziTron	-
 Soulherder	ReplacementBus	Factory:owner/name/args	-	-

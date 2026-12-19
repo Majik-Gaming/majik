@@ -1,0 +1,116 @@
+using FluentAssertions;
+using Majik.Core.CardData;
+using Majik.Core.CardText;
+using Majik.Core.CardText.Families;
+using Majik.Core.Definitions;
+using Xunit;
+
+namespace Majik.Core.Tests.CardText;
+
+/// <summary>
+/// #6546 step B — "draw a card" and "you gain N life" in the triggered frame: each is read to the one effect record with its
+/// amount as a quantity, renders back as printed, and every other wording of the same idea is refused whole (CR 121.1, 119.3).
+/// </summary>
+[Trait("NotAGuard", "unit tests of the readers of two effects")]
+public sealed class TriggeredEffectReadersTests
+{
+    private static readonly CardEntity Source = new() { Name = "Zz Fixture Warden", TypeLine = "Creature — Bird" };
+
+    private static TriggeredAbilityDef? Read(string line) => Grammar.Engine.ReadLine<TriggeredAbilityDef>(line, Source, out _);
+
+    private static string Render(TriggeredAbilityDef frame)
+    {
+        var session = Grammar.Engine.Start();
+        session.UseTargets([.. frame.Targets]);
+        return session.Render(NodeKind.Ability, frame);
+    }
+
+    [Theory]
+    [InlineData("Whenever this creature attacks, draw a card.", 1)]
+    [InlineData("Whenever this creature deals combat damage to a player, draw two cards.", 2)]
+    [InlineData("At the beginning of your upkeep, draw five cards.", 5)]
+    [InlineData("Whenever a land you control enters, draw three cards.", 3)]
+    public void ADraw_IsReadWithItsCountAsAQuantity_AndRendersBack(string line, int count)
+    {
+        var frame = Read(line);
+
+        frame.Should().NotBeNull();
+        frame!.Effect.Should().Be(new EffectDef.Draw(new QuantityDef.Fixed(count)));
+        Render(frame).Should().Be(line);
+    }
+
+    [Theory]
+    [InlineData("When this creature dies, you gain 1 life.", 1)]
+    [InlineData("Whenever this creature attacks, you gain 3 life.", 3)]
+    [InlineData("At the beginning of your end step, you gain 12 life.", 12)]
+    [InlineData("Whenever a land you control enters, you gain 99 life.", 99)]
+    public void ALifeGain_IsReadWithItsAmountAsAQuantity_AndRendersBack(string line, int amount)
+    {
+        var frame = Read(line);
+
+        frame.Should().NotBeNull();
+        frame!.Effect.Should().Be(new EffectDef.GainLife(new QuantityDef.Fixed(amount)));
+        Render(frame).Should().Be(line);
+    }
+
+    // CR 121.1: "a" is one, so "one card" is another way to say it, and the noun agrees with the number.
+    [Theory]
+    [InlineData("Whenever this creature attacks, draw one card.")]
+    [InlineData("Whenever this creature attacks, draw a cards.")]
+    [InlineData("Whenever this creature attacks, draw two card.")]
+    [InlineData("Whenever this creature attacks, draw six cards.")]
+    [InlineData("Whenever this creature attacks, draw cards.")]
+    [InlineData("Whenever this creature attacks, draw X cards.")]
+    [InlineData("Whenever this creature attacks, draw a card for each creature you control.")]
+    [InlineData("Whenever this creature attacks, draw a card, then discard a card.")]
+    [InlineData("Whenever this creature attacks, draw a card and you gain 1 life.")]
+    [InlineData("Whenever this creature attacks, you may draw a card.")]
+    [InlineData("Whenever this creature attacks, each player draws a card.")]
+    [InlineData("Whenever this creature attacks, target player draws a card.")]
+    [InlineData("Whenever this creature attacks, if you control a Wizard, draw a card.")]
+    [InlineData("Whenever this creature attacks, you gain 0 life.")]
+    [InlineData("Whenever this creature attacks, you gain 01 life.")]
+    [InlineData("Whenever this creature attacks, you gain 100 life.")]
+    [InlineData("Whenever this creature attacks, you gain X life.")]
+    [InlineData("Whenever this creature attacks, you gain life equal to its power.")]
+    [InlineData("Whenever this creature attacks, you gain 1 life for each creature you control.")]
+    [InlineData("Whenever this creature attacks, you gain that much life.")]
+    [InlineData("Whenever this creature attacks, target player gains 2 life.")]
+    [InlineData("Whenever this creature attacks, each opponent gains 2 life.")]
+    [InlineData("Whenever this creature attacks, you gain 2 life and draw a card.")]
+    [InlineData("Whenever this creature attacks, you may gain 2 life.")]
+    public void AnotherWording_IsRefusedWhole(string line) => Read(line).Should().BeNull();
+
+    [Fact]
+    public void TheCountQuantity_IsOneFixedNumber_AndPrintsOnlyWhatItReads()
+    {
+        var session = Grammar.Engine.Start();
+
+        session.Read<QuantityDef>(NodeKind.Quantity, new Phrase("7")).Should().Be(new QuantityDef.Fixed(7));
+        session.Read<QuantityDef>(NodeKind.Quantity, new Phrase("+7")).Should().BeNull();
+        session.Read<QuantityDef>(NodeKind.Quantity, new Phrase("seven")).Should().BeNull();
+        session.Render(NodeKind.Quantity, new QuantityDef.Fixed(7)).Should().Be("7");
+        var tooBig = () => session.Render(NodeKind.Quantity, new QuantityDef.Fixed(100));
+        tooBig.Should().Throw<InvalidOperationException>();
+    }
+
+    [Fact]
+    public void ASignedModifier_IsStillReadAsAModifier_AndNeverAsAQuantity()
+    {
+        var session = Grammar.Engine.Start();
+
+        session.Read<QuantityDef>(NodeKind.Modifier, new Phrase("+2")).Should().Be(new QuantityDef.Fixed(2));
+        session.Read<QuantityDef>(NodeKind.Quantity, new Phrase("+2")).Should().BeNull();
+        session.Render(NodeKind.Modifier, new QuantityDef.Fixed(2)).Should().Be("+2");
+    }
+
+    [Fact]
+    public void ADrawAndALifeGain_AreWrittenAsSourceWithTheirAmount()
+    {
+        var writer = new DefinitionSourceWriter("Zz Fixture Warden");
+
+        new EffectDef.Draw(new QuantityDef.Fixed(2)).SourceIn(writer).Should().Be("new EffectDef.Draw(new QuantityDef.Fixed(2))");
+        new EffectDef.GainLife(new QuantityDef.Fixed(3)).SourceIn(writer).Should().Be("new EffectDef.GainLife(new QuantityDef.Fixed(3))");
+        new EffectDef.Draw(QuantityDef.AnnouncedX).SourceIn(writer).Should().Be("new EffectDef.Draw(QuantityDef.AnnouncedX)");
+    }
+}

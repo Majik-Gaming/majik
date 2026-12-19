@@ -1,0 +1,4 @@
+card	line	proved by	text
+Tarpan	hash	da04625baeed340e	
+Tarpan	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G} Creature — Horse 1/1
+Tarpan	1	family:triggered(dies;When ~ dies^ you gain 1 life.)	When this creature dies, you gain 1 life.

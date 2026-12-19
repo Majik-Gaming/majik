@@ -1,0 +1,4 @@
+card	line	proved by	text
+Kor Celebrant	hash	8d0817b3661c0ddf	
+Kor Celebrant	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Creature — Kor Cleric 1/4
+Kor Celebrant	1	family:triggered(object-enters-or-self;Whenever ~ or another creature you control enters^ you gain 1 life.)	Whenever this creature or another creature you control enters, you gain 1 life.

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Woodland Liege	hash	081c5ba8bf981c03	
+Woodland Liege	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Creature — Elf Druid Noble 2/2
+Woodland Liege	1	family:triggered(object-enters-yours;Whenever a Beast you control enters^ draw a card.)	Whenever a Beast you control enters, draw a card.
