@@ -4,7 +4,7 @@ The card hierarchy, zones and control, the layer engine, shadow mode and timesta
 
 ## Cards + zones
 
-A permanent mana-value filter reads the cost from layer 1. A physical transformed back face uses the front face's cost for mana value, while a copy of that back face has mana value zero (CR 202.3b). X counts as zero on the battlefield (CR 202.3e).
+A permanent mana-value filter reads the cost from layer 1. A physical transformed back face uses the front face's cost for mana value, while a copy of that back face has mana value zero (CR 202.3b). X counts as zero on the battlefield (CR 202.3e). When a Room spell or a copy of it resolves, its selected door supplies its characteristics during entry replacements. Other Rooms enter with both doors locked (CR 614.12, 707.10, 709.5d).
 
 Blocking capacity is a rule permission (CR 101.1, 509.1a, 613.11). A static permission belongs to the face and ability that supplies it. Its selector and amount read the current battlefield. A resolved permission follows its target's battlefield incarnation through cleanup (CR 400.7, 611.2–3). `ContinuousEffectsService.BlockingCapacity` reads the base of one plus all live additions, or returns null for an unlimited permission. A simulation fork binds the same definitions to its own objects.
 

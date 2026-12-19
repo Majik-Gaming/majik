@@ -256,46 +256,45 @@ public sealed class DefinedEffect : ContinuousEffect, IDefinedEffect
     public override bool ChangesCharacteristics => _layer != Layer.Rules;
 
     /// <summary>What the effect does.</summary>
-    public ContinuousEffectDef Def
+    public ContinuousEffectDef Def => DefinitionForEntry(null);
+
+    internal ContinuousEffectDef DefinitionForEntry(ZoneMoveIntent? entry)
     {
-        get
+        var current = Copy?.OtherFaceDefinition ?? _def;
+        if (_anchor is null || current.Parts[0] is not LayerPart.Copy { Spec.Faces: { } supplied } part) return current;
+        if (supplied.IsFlip)
         {
-            var current = Copy?.OtherFaceDefinition ?? _def;
-            if (_anchor is null || current.Parts[0] is not LayerPart.Copy { Spec.Faces: { } supplied } part) return current;
-            if (supplied.IsFlip)
+            var active = supplied.ForReceiver(_anchor);
+            if (active.Selection == supplied.Selection) return current;
+            var oldKeywords = FlipKeywords(supplied).Select(k => k.Keyword).ToHashSet(StringComparer.Ordinal);
+            var keywords = FlipKeywords(active).ToArray();
+            var printed = active.Printed.Single().ToCharacteristics();
+            var values = part.Spec.Values with
             {
-                var active = supplied.ForReceiver(_anchor);
-                if (active.Selection == supplied.Selection) return current;
-                var oldKeywords = FlipKeywords(supplied).Select(k => k.Keyword).ToHashSet(StringComparer.Ordinal);
-                var keywords = FlipKeywords(active).ToArray();
-                var printed = active.Printed.Single().ToCharacteristics();
-                var values = part.Spec.Values with
-                {
-                    Names = printed.Names,
-                    Types = printed.Types,
-                    Subtypes = printed.Subtypes,
-                    Supertypes = printed.Supertypes,
-                    Power = printed.Power,
-                    Toughness = printed.Toughness,
-                    Abilities = part.Spec.Values.Abilities
-                        .RemoveAll(a => a.Def is AbilityDef.Keyword keyword && oldKeywords.Contains(keyword.Name))
-                        .AddRange(keywords.Select(k => AbilityInstance.Printed(new AbilityDef.Keyword(k.Keyword)))),
-                };
-                var flipSpec = part.Spec with { Faces = active, Values = values,
-                    KeywordValues = part.Spec.KeywordValues.Where(k => !oldKeywords.Contains(k.Keyword))
-                        .Concat(keywords.Where(k => k.Argument.HasValue).Select(k => (k.Keyword, k.Argument!.Value)))
-                        .ToImmutableArray() };
-                return new ContinuousEffectDef(current.Affects, [new LayerPart.Copy(flipSpec)], current.Duration);
-            }
-            if (!supplied.IsRoom) return current;
-            var faces = part.Spec.Faces!.ForReceiver(_anchor);
-            var spec = part.Spec with { Faces = faces, Values = part.Spec.Values with
-            {
-                Names = faces.ActiveNames, ManaCost = faces.Cost,
-                Colors = faces.Printed.SelectMany(p => p.ToCharacteristics().Colors).ToImmutableHashSet(),
-            }};
-            return new ContinuousEffectDef(current.Affects, [new LayerPart.Copy(spec)], current.Duration);
+                Names = printed.Names,
+                Types = printed.Types,
+                Subtypes = printed.Subtypes,
+                Supertypes = printed.Supertypes,
+                Power = printed.Power,
+                Toughness = printed.Toughness,
+                Abilities = part.Spec.Values.Abilities
+                    .RemoveAll(a => a.Def is AbilityDef.Keyword keyword && oldKeywords.Contains(keyword.Name))
+                    .AddRange(keywords.Select(k => AbilityInstance.Printed(new AbilityDef.Keyword(k.Keyword)))),
+            };
+            var flipSpec = part.Spec with { Faces = active, Values = values,
+                KeywordValues = part.Spec.KeywordValues.Where(k => !oldKeywords.Contains(k.Keyword))
+                    .Concat(keywords.Where(k => k.Argument.HasValue).Select(k => (k.Keyword, k.Argument!.Value)))
+                    .ToImmutableArray() };
+            return new ContinuousEffectDef(current.Affects, [new LayerPart.Copy(flipSpec)], current.Duration);
         }
+        if (!supplied.IsRoom) return current;
+        var faces = entry?.RoomDoorsOnEntry is { } doors ? supplied with { Selection = doors } : supplied.ForReceiver(_anchor);
+        var spec = part.Spec with { Faces = faces, Values = part.Spec.Values with
+        {
+            Names = faces.ActiveNames, ManaCost = faces.Cost,
+            Colors = faces.Printed.SelectMany(p => p.ToCharacteristics().Colors).ToImmutableHashSet(),
+        }};
+        return new ContinuousEffectDef(current.Affects, [new LayerPart.Copy(spec)], current.Duration);
     }
 
     private static IEnumerable<(string Keyword, int? Argument)> FlipKeywords(SelectedFaces faces) =>

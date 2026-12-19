@@ -9,6 +9,7 @@ using Majik.Core.Layers;
 using Majik.Core.Layers.Legacy;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
+using Majik.Core.Services;
 using Majik.Core.Simulation;
 using Majik.Core.Targeting;
 using Majik.Core.Tokens;
@@ -491,6 +492,53 @@ public class DefinitionStaticAbilityTests
         room.Zone.Should().Be(ZoneType.Battlefield);
         room.GetEffectiveManaValue().Should().Be(manaValue);
         room.IsTapped.Should().Be(manaValue < 4, "only the expensive door makes the Room lose its entry replacement");
+    }
+
+    [Theory]
+    [InlineData(0, 1, 1)]
+    [InlineData(1, 5, 4)]
+    public async Task ARoomSpellCopyUsesTheSameEntryDoorAsTheOriginal(int door, int manaValue, int minimum)
+    {
+        using var scope = _game.Game.EnterScope();
+        const string roomName = "Bottomless Pool // Locker Room";
+        var source = OnBattlefield(CardDefinition.Artifact("Fixture Banner", "{2}").Build());
+        var qualifying = ObjectFilter.Is(CardType.Enchantment) & ObjectFilter.PermanentManaValueAtLeast(minimum);
+        _game.Services.Effects.Register(TypeEffects.GrantSupertype(source, Selector.Permanents(qualifying), CardSupertype.Snow));
+        _game.Services.Replacements.Register(new LambdaReplacement<ZoneMoveIntent>(
+            static (move, _) => move.ToZone == ZoneType.Battlefield && move.EntersWithSupertype(CardSupertype.Snow),
+            static (move, _) => move with { EntersTapped = true }));
+
+        var room = (Permanent)_game.Place(Alice, roomName, ZoneType.Hand);
+        if (door == 0)
+        {
+            _game.Script(Alice).QueueTargets([Bear(Bob)]);
+            _game.Script(Bob).QueueTargets([Bear(Alice)]);
+        }
+        _game.AddMana(Alice, "{U}{U}{U}{U}{U}");
+        (await _game.ActAsync(Alice, new PriorityAction.CastSpell(room, [],
+            AlternativeCost: new RoomDoorCastCost(room.PrintedDefinition!, door)))).Should().BeTrue();
+        SpellCopier.PushCopyOfTopSpell(_game.Services.Stack, (Majik.Core.Spells.Spell)_game.Services.Stack.Top!, Bob);
+        await _game.ResolveAsync();
+
+        var spellCopy = Bob.Zones.Battlefield.GetCards().OfType<Permanent>().Should().ContainSingle(p => p.IsToken).Which;
+        var battlefieldCopy = TokenFactory.CreateCopies(room, Bob, zones: _game.Services.Zones).Single();
+        var uncast = (Permanent)_game.Place(Alice, roomName, ZoneType.Exile);
+        await _game.EnterAsync(Alice, uncast);
+
+        foreach (var locked in new[] { battlefieldCopy, uncast })
+        {
+            locked.Zone.Should().Be(ZoneType.Battlefield);
+            locked.UnlockedDoors.Should().Be(FaceSelection.Neither);
+            locked.GetEffectiveManaValue().Should().Be(0);
+            locked.IsTapped.Should().BeFalse("a Room that enters without a cast door does not qualify (CR 709.5d)");
+        }
+
+        foreach (var entrant in new[] { room, spellCopy })
+        {
+            entrant.UnlockedDoors.Should().Be(door == 0 ? FaceSelection.Front : FaceSelection.Back);
+            entrant.GetEffectiveManaValue().Should().Be(manaValue);
+            entrant.IsTapped.Should().BeTrue("the chosen door is unlocked for the Snow entry check (CR 614.12, 709.5d)");
+        }
     }
 
     private void StripAbilitiesFromExpensiveEnchantments()
