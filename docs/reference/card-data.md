@@ -49,6 +49,7 @@ How a deck of a format is built is data too: `GameFormat.DeckRules()` (`DeckRule
   - *Cost.* The writers are found once with the families. A card's file asks each writer once for each ability (A abilities x W writers); `DefinitionWriterMeasurements` (opt in with `MAJIK_WRITER_MEASURE=1`) reports whole-pool generation time, CPU and allocation.
 - **Named factory:** create a class under `Majik.Core/CardData/Factories/` with `[CardName("Card Name")]`. `Majik.Core.SourceGen.NamedCardFactoryGenerator` wires it into the dispatch table at build time — no manual registration.
 - **Spell template:** for plain-vanilla spells the binders under `Majik.Core/CardData/SpellTemplates/` may already cover the oracle text via regex; check there first before writing a named factory.
+  - `DrawAndCreatePredefinedTokensTemplate` reads a whole sentence that joins a fixed draw to fixed predefined token creation. It uses the shared draw and token readers, then resolves the two effects in printed order (CR 608.2c). `PrintedAdditionalCost` attaches a printed discard cost to the cast (CR 601.2f–h).
 
 A family's own text (what it reads, its rules, its games) is in the doc comments of its reader and proof classes, not in this file: [where a family's text goes](proofs.md#whole-line-family-proofs-l10-5380).
 

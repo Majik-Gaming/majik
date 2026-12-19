@@ -40,14 +40,16 @@ public class PartialTemplateBindsTests(ITestOutputHelper output)
     // #6236: five spells leave after the two partial restriction templates are retired.
     // #6487: nine template-only spells now carry their printed combat target in a definition.
     // #6517 step 3: Explosive Vegetation, Migration Path and Seek the Horizon are definitions now (-3).
-    private const int UnimplementedCount = 2301;
+    // #6569: Fanatical Offering and Pirate's Pillage bind the whole draw and creation sentence (-2).
+    private const int UnimplementedCount = 2299;
     // #4006: Elspeth's Smite, Lava Coil, Magma Spray, Pillar of Flame,
     // Scorching Dragonfire and Torch the Tower declare their definition (their
     // exile rider on the game's bus); their damage takes #3991's funnel (-6).
     // #4195: Browbeat and Risk Factor move to their adapted builders, which
     // ask the "may" the template dropped (-2).
     // #5651: Of One Mind and Pearl of Wisdom account for their printed reductions (-2).
-    private const int ImplementedCount = 68;
+    // #6569: the same template completes Big Score and Unexpected Windfall (-2).
+    private const int ImplementedCount = 66;
     // #6518: Damnation and Wrath of God are definitions now (-2).
     private const int BuiltInDeckCount = 14;
     private const int KeptForTheBusCount = 39;
@@ -104,19 +106,21 @@ public class PartialTemplateBindsTests(ITestOutputHelper output)
         foreach (var n in removed) output.WriteLine($"now bound fully or not at all: {n}");
         foreach (var n in partial.Except(listed)) output.WriteLine($"newly partial: {n}");
         if (Environment.GetEnvironmentVariable("MAJIK_UPDATE_PARTIAL_BINDS") == "1")
-            PruneTemplateOnlyList(removed);
+            PruneRepairedBindings(removed);
         else
             removed.Should().BeEmpty("a listed spell that is bound fully, or not at all, leaves the list (shrink-only)");
         partial.Except(listed).Should().BeEmpty("only a listed spell is bound by a template that drops part of its text");
     }
 
-    private static void PruneTemplateOnlyList(string[] removed)
+    private static void PruneRepairedBindings(string[] removed)
     {
-        var rows = removed.Where(PartialTemplateBinds.UnimplementedNames.Contains)
-            .Select(name => $"@\"{name.Replace("\"", "\"\"", StringComparison.Ordinal)}\",")
-            .ToHashSet(StringComparer.Ordinal);
+        var names = removed.Select(name => $"@\"{name.Replace("\"", "\"\"", StringComparison.Ordinal)}\"").ToArray();
         Ratchet.Prune("Majik.Core/CardData/SpellTemplates/PartialTemplateBinds.List.cs",
-            columns => rows.Contains(columns[0].Trim()));
+            columns =>
+            {
+                var line = columns[0].Trim();
+                return names.Any(name => line == name + "," || line.StartsWith($"[{name}] = new(", StringComparison.Ordinal));
+            });
     }
 
     [Fact]
