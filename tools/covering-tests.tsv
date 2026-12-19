@@ -504,3 +504,9 @@ Majik.Core/Combat/CombatDamageAssignment.cs	Majik.Core.Api.Tests	class	Families.
 Majik.Core.Api.Tests/xunit.runner.json	Majik.Core.Api.Tests	class	TheoriesAreEnumeratedAsTheyRunGuardTests	-	#6414: the runner setting the guard reads
 Majik.Core.Api.Tests/Majik.Core.Api.Tests.csproj	Majik.Core.Api.Tests	class	TheoriesAreEnumeratedAsTheyRunGuardTests	-	#6414: copies the runner setting beside the assembly
 Majik.TestSupport/OutsideAnyTest.cs	Majik.Core.Api.Tests	class	OutsideAnyTestTests	-	#6414: shared builds are charged to no test
+Majik.Core/Abilities/TriggeredAbility.cs	Majik.Core.Tests	class	Simulation.CastSpellPowerInAGameTests	-	CR 608.2h: per-occurrence cast power and its departure snapshot
+Majik.Core/Services/ZoneService*.cs	Majik.Core.Tests	class	Simulation.CastSpellPowerInAGameTests	-	CR 608.2h: cast power freezes before simultaneous moves
+Majik.Core/Simulation/TriggerBinder.cs	Majik.Core.Tests	class	Simulation.CastSpellPowerInAGameTests	-	CR 608.2h: forks require the live cast or its exact snapshot
+Majik.Core/Stack/ForkEntryIndex.cs	Majik.Core.Tests	class	Simulation.CastSpellPowerInAGameTests	-	CR 707.10: a fork cannot substitute a copy of the cast spell
+Majik.TestSupport/CastSpellPowerProbe.cs	Majik.Core.Tests	class	Simulation.CastSpellPowerInAGameTests	-	CR 608.2h: test-only power reader
+Majik.TestSupport/CastSpellPowerProbe.cs	Majik.Core.Api.Tests	class	CastSpellPowerReplayTests	-	CR 608.2h: replay of the test-only power reader

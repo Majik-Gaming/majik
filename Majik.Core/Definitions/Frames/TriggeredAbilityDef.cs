@@ -360,6 +360,7 @@ public sealed record TriggeredAbilityDef : FrameDef
             targetRequestsFor: null, restored: restored)
         {
             Program = TriggerProgram.OfFrame(this, prompt),
+            ReadsCastSpellPower = When is TriggerDef.SpellCast && effect.ReadsCastSpellPower,
             // CR 702.165a — a backup trigger is the keyword's own ability, not text of the card's.
             KeywordName = effect is EffectDef.Backup ? EffectDef.Backup.Keyword : null,
         };

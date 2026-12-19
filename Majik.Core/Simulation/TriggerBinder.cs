@@ -53,7 +53,7 @@ internal struct TriggerBinder(
         // The legacy rebinder leaves an unseated player as the original. Validate the
         // event's operands too (e.g. the attacking player who would take the initiative).
         && TryMap(firing.Firing, out _)
-        && firing.Firing is { CastSpell: null, TargetingEntry: null }
+        && !firing.Firing.NamesStackObject
         && CanRebindTargets(firing);
 
     internal TriggeredAbility? Rebind(TriggeredAbility firing) =>
@@ -153,7 +153,9 @@ internal struct TriggerBinder(
         mapped = default;
         var player = Seat(firing.Player);
         var previousMonarch = Seat(firing.PreviousMonarch);
-        if ((firing.Player is not null && player is null) || (firing.PreviousMonarch is not null && previousMonarch is null))
+        var castPowerCaster = Seat(firing.CastPowerCaster);
+        if ((firing.Player is not null && player is null) || (firing.PreviousMonarch is not null && previousMonarch is null)
+            || (firing.CastPowerCaster is not null && castPowerCaster is null))
             return false;
 
         TriggeringObject? named = null;
@@ -189,7 +191,7 @@ internal struct TriggerBinder(
         mapped = firing with
         {
             Player = player, PreviousMonarch = previousMonarch, Object = named, Objects = together, Attack = attack,
-            TargetingEntry = null, CastSpell = null,
+            TargetingEntry = null, CastSpell = null, CastPowerCaster = castPowerCaster,
         };
         return true;
     }
@@ -198,7 +200,13 @@ internal struct TriggerBinder(
     internal bool BindStackOperands(TriggeredAbility original, TriggeredAbility copy, ForkEntryIndex? entries)
     {
         var firing = original.Firing;
-        if (firing is { TargetingEntry: null, CastSpell: null }) return true;
+        if (!firing.NamesStackObject) return true;
+        if (firing.CastPowerCaster is { } caster
+            && (firing.Object is not { } named || copy.Firing.Object is not { } mapped
+                || (named.HasStayedIn(Zones.ZoneType.Stack)
+                    ? entries?.HasCastPowerSpell(named, caster, mapped, copy.Firing.CastPowerCaster) != true
+                    : mapped.Card.Memory?.Of(mapped.Object) is not { Zone: Zones.ZoneType.Stack })))
+            return false;
 
         IStackObject? targeting = null;
         if (firing.TargetingEntry is { } target)

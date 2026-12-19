@@ -193,6 +193,7 @@ internal sealed class CastStamps
 internal sealed class SpellStamps
 {
     public SpellFace? CastFace;
+    public Player? CastPowerCaster;
     public IReadOnlyList<IReadOnlyList<object>>? PendingCastTargets;
     public bool PendingCastUncounterable;
     public bool ReturnToHandOnResolution;

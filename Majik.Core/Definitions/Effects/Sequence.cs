@@ -25,6 +25,8 @@ public abstract partial record EffectDef
                 : $"new EffectDef.Sequence(Seq.Of<EffectDef>({string.Join(",\n                ", steps)}))";
         }
 
+        internal override bool ReadsCastSpellPower => Steps.Any(step => step.ReadsCastSpellPower);
+
         internal override IEnumerable<LinkDef> Links => Steps.SelectMany(step => step.Links);
 
         internal override Cards.BotIntent Intent => Steps.Aggregate(Cards.BotIntent.None, (all, step) => all | step.Intent);

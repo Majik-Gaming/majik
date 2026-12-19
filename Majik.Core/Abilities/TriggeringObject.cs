@@ -51,7 +51,8 @@ public sealed record TriggeringAttack(Player? DefendingPlayer, object Attacked, 
 /// </summary>
 internal readonly record struct TriggerFiring(
     Player? Player, TriggeringObject? Object, int? Amount, TriggeringAttack? Attack = null, Stack.IStackObject? TargetingEntry = null, int? CastX = null,
-    Player? PreviousMonarch = null, Spells.ISpell? CastSpell = null, IReadOnlyList<TriggeringObject>? Objects = null)
+    Player? PreviousMonarch = null, Spells.ISpell? CastSpell = null, IReadOnlyList<TriggeringObject>? Objects = null,
+    Player? CastPowerCaster = null)
 {
-    internal bool NamesStackObject => TargetingEntry is not null || CastSpell is not null;
+    internal bool NamesStackObject => TargetingEntry is not null || CastSpell is not null || CastPowerCaster is not null;
 }

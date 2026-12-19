@@ -400,7 +400,7 @@ public partial class ZoneService
 
         (standIn as ManifestedCreature)?.ClearFaceDownState();   // revealed on departure
         if (standIn.BackFaceOf is not null) card.ContinueIncarnation(standIn);
-        standIn.SetZone(to);                             // leave reset; in no zone list
+        standIn.ChangeZone(to, enchant: null, stackPower: announcement.StackPower);
         standIn.HeldBy?.RemoveCard(standIn);
         standIn.Owner?.Zones.GetZone(fromZone).RemoveCard(standIn);
         if (!ReferenceEquals(standIn.Controller, standIn.Owner))
@@ -570,13 +570,18 @@ public partial class ZoneService
 
     private static void CommitDepartures(IReadOnlyList<Card> objects, List<Announcement> announcements)
     {
+        Dictionary<Card, Card.StackPowerSnapshot>? spellPower = null;
+        foreach (var card in objects)
+            if (!card.HasLeftTheGame && card.Zone == ZoneType.Stack && card.CaptureStackPower() is { } power)
+                (spellPower ??= new(ReferenceEqualityComparer.Instance)).Add(card, power);
+
         foreach (var card in objects)
         {
             if (card.HasLeftTheGame) continue;
             var commit = new CommitScope(card);
             try
             {
-                card.LeaveTheGame();
+                card.LeaveTheGame(spellPower?.TryGetValue(card, out var power) == true ? power : null);
                 // The card a face-down permanent or a back face stood for
                 // (CR 708.9, 712.8a) is set aside in no list: it goes with it.
                 if (StandsFor(card) is { HasLeftTheGame: false } stoodFor) stoodFor.LeaveTheGame();
@@ -1014,7 +1019,7 @@ public partial class ZoneService
             && intent.EnteringFaceOrdinal == 1 && card is Card { MdfcState: { } faces })
             faces.TurnBackFaceUpToEnter();
         if (card is Card moving) moving.ChangeZone(finalToZone, enchant, deferEntryNotification,
-            entersFlipped: intent.FlippedHalf is not null);
+            entersFlipped: intent.FlippedHalf is not null, stackPower: occurrence.StackPower);
         else card.SetZone(finalToZone);
         if (enteringDoor is { } door) ((Permanent)card).SetDoor(door, true);
         if (faceDownLookers != null && finalToZone == ZoneType.Exile && card is Card exiledFaceDown)

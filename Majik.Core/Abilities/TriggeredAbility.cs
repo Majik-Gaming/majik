@@ -409,6 +409,8 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
     /// spell its event named (<see cref="ResolutionContext.TriggeringCastSpell"/>).</summary>
     internal void SetTriggeringCastSpell(Spells.ISpell? spell) => Firing = Firing with { CastSpell = spell };
 
+    internal bool ReadsCastSpellPower { get; init; }
+
     /// <summary>
     /// CR 603.10a / 113.7a — the object of the source card this firing is about:
     /// for an ability that looks back at its source leaving the battlefield the
@@ -944,6 +946,14 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
             TargetingEntry = (e as Domain.DomainEvents.TargetsChosenEvent)?.TargetingEntry,
             Attack = e is Domain.DomainEvents.CreatureAttacksEvent attack ? TriggeringAttack.Of(attack) : null,
         };
+        // CR 608.2h. Only an interested frame keeps the exact spell and asks its card to freeze power at departure.
+        if (ReadsCastSpellPower && e is Domain.DomainEvents.SpellCastEvent
+            { Spell: Spells.Spell { IsCopy: false, Card: Card { Zone: ZoneType.Stack } spellCard, SourceObject: { } named } spell }
+            && spellCard.Ref == named)
+        {
+            spellCard.TrackCastSpellPower(spell.Controller);
+            Firing = Firing with { Object = new TriggeringObject(spellCard, named), CastPowerCaster = spell.Controller };
+        }
         return true;
     }
 
@@ -1007,6 +1017,7 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
                 TriggeringAttack = TriggeringAttack,
                 TargetingEntry = Firing.TargetingEntry,
                 TriggeringCastSpell = Firing.CastSpell,
+                CastPowerCaster = Firing.CastPowerCaster,
                 SourceObject = SourceObject,
                 SourceHistory = _sourceHistory,
                 ResolutionHistory = Layers.DurationHistory.Of(Source),
@@ -1118,7 +1129,7 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
         _chosenModes = null;
         _chosenDamageDivision = null;
         // The stack object the firing held is not kept past it: a game copy would copy it.
-        Firing = Firing with { TargetingEntry = null, CastSpell = null };
+        Firing = Firing with { TargetingEntry = null, CastSpell = null, CastPowerCaster = null };
         // CR 603.3a — the firing is over: until the ability triggers again its
         // controller is its source's (a stolen permanent given back).
         ControllerWhenTriggered = null;
