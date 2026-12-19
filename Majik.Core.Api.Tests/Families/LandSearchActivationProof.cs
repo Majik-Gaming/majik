@@ -227,6 +227,7 @@ public sealed class LandSearchActivationProof : WholeLineProof<LandSearchActivat
             ability.Label.Should().Be(line);
             if (costs.Contains("Discard a card")) game.Place(you, "Memnite", ZoneType.Hand);
             if (costs.Any(c => c is "Sacrifice a land" or "Sacrifice a Forest or Plains")) game.Place(you, "Plains");
+            var otherCreature = costs.Contains("Sacrifice another creature") ? game.Place(you, "Grizzly Bears") : null;
             var mana = string.Concat(costs.Where(IsMana));
             if (mana.Length > 0) game.AddMana(you, mana);
             var library = you.Zones.Library.GetCards().Select(c => c.Name).ToList();
@@ -250,6 +251,7 @@ public sealed class LandSearchActivationProof : WholeLineProof<LandSearchActivat
                 permanent.IsTapped.Should().Be(costs.Contains("{T}"));
             }
             if (costs.Contains("Discard a card")) you.Zones.Hand.GetCards().Count().Should().Be(hand - 1);
+            if (otherCreature is not null) otherCreature.Zone.Should().BeOneOf(ZoneType.Graveyard, ZoneType.Exile);
             you.Zones.Library.GetCards().Should().HaveCount(library.Count);
             shuffled.Should().HaveCount(turn - 1);
 

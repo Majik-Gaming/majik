@@ -365,7 +365,9 @@ public abstract class ContinuousEffect : IHoldsObjects
     /// are still the objects it was created for.</summary>
     public bool IsLive() => IsActive() && TrackedObjectsPresent()
         && (RequiredAbility is { } requirement
-            ? requirement.Card.HasAttachedAbility(requirement.Ability)
+            ? Layer < Layer.Abilities && StaticAbilityOf is not null
+                ? requirement.Card.HasAbilityOnShownFace(requirement.Ability)
+                : requirement.Card.HasAttachedAbility(requirement.Ability)
             : Given || StaticAbilityOf is not { IsFaceDown: true });
 
     /// <summary>

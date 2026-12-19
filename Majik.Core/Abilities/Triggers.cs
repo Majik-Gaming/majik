@@ -114,7 +114,7 @@ public static class Triggers
             if (captureDamagingController)
             {
                 // CR 109.5: use the damaging source's controller when damage is dealt.
-                if ((Effects.DamageSourceInfo.ControllerOf(e.SourceCard) ?? e.SourcePlayer) is not { } controller) return false;
+                if (e.DealingController is not { } controller) return false;
                 firing.SetTriggeringPlayer(controller);
             }
 

@@ -51,6 +51,8 @@ internal static class TargetSpecSource
         ObjectFilter.WithKeyword { Keyword: var keyword } => $"ObjectFilter.HasKeyword({DefinitionLiterals.Literal(keyword)})",
         ObjectFilter.Not { A: ObjectFilter.WithKeyword keyword } => $"!{WriteFilter(keyword)}",
         ObjectFilter.Not { A: ObjectFilter.HasCardSubtype subtype } => $"!{WriteFilter(subtype)}",
+        ObjectFilter.Not { A: ObjectFilter.IsAToken } => "!ObjectFilter.Token",
+        ObjectFilter.NotTheSource => "ObjectFilter.Other",
         ObjectFilter.ControlledByYou => "ObjectFilter.YouControl",
         ObjectFilter.Not { A: ObjectFilter.ControlledByYou } => "ObjectFilter.OpponentControls",
         ObjectFilter.HasColor { Color: var color } => $"ObjectFilter.Is(ManaColor.{color})",

@@ -63,7 +63,7 @@ public sealed class RingState
     private Permanent? _ringBearer;
     private ObjectRef _ringBearerObject;
     private DefinedEffect? _bearerBlockRestriction;
-    private DefinedStaticEffect? _bearerLegendaryGrant;
+    private DefinedEffect? _bearerLegendaryGrant;
 
     /// <summary>
     /// CR 701.54 — the Ring's owner is the tempted player; the emblem named
@@ -147,15 +147,13 @@ public sealed class RingState
         _ringBearerObject = bearer.Ref;
 
         // CR 701.54c — "Your Ring-bearer is legendary." Layer-4 supertype
-        // grant on the new bearer (any permanent type). Routed through
-        // TypeEffects.GrantSupertype so LegendRuleCheck's effective-supertype read
-        // sees it (closes the v1 designation-property gap).
+        // effect of the emblem on the new bearer. It applies after layer 1
+        // even if the designated creature is a copy (CR 613.1a, 613.1d).
         // Invalidate cached characteristics when external game state changes (CR 613).
         bearer.ActiveEffects ??= _eventBus != null
             ? new ContinuousEffectsService(_eventBus)
             : new ContinuousEffectsService();
-        _bearerLegendaryGrant = TypeEffects.GrantSupertype(
-            bearer, CardSupertype.Legendary);
+        _bearerLegendaryGrant = TypeEffects.AddSupertype(bearer, CardSupertype.Legendary);
         bearer.ActiveEffects.Register(_bearerLegendaryGrant);
 
         // CR 701.54c — "can't be blocked by creatures with greater power".

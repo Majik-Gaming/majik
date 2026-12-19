@@ -25,6 +25,8 @@ public readonly struct Seq<T> : IReadOnlyList<T>, IEquatable<Seq<T>>
 
     public T this[int index] => Items[index];
 
+    public bool Contains(T item) => Items.Contains(item);
+
     public bool Equals(Seq<T> other)
     {
         var a = Items;

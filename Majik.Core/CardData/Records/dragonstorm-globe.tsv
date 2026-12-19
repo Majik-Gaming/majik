@@ -1,0 +1,5 @@
+card	line	proved by	text
+Dragonstorm Globe	hash	2b2621e321a7bb8a	
+Dragonstorm Globe	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3} Artifact
+Dragonstorm Globe	1	family:additional-entry-counters(Each Dragon you control;an)	Each Dragon you control enters with an additional +1/+1 counter on it.
+Dragonstorm Globe	2	family:tap-for-mana(any color)	{T}: Add one mana of any color.
