@@ -157,7 +157,7 @@ public partial class Card : ICard
     /// battlefield or the stack, or was exiled from a graveyard for its copiable values, under its own <see cref="ObjectRef"/>.</summary>
     private void Remember(ObjectRef departed, ZoneType from, ZoneType to, PermanentState? status, CastStamps? cast,
         ChoiceSlots? choices, Effects.CopyEffects.Snapshot? copiable, ObjectNames names, Effects.DamageKeywords damageKeywords,
-        (Layers.ObjectCharacteristics Values, int ManaValue)? damageCharacteristics)
+        Effects.DamageSourceCharacteristics? damageCharacteristics)
     {
         if ((from is not (ZoneType.Battlefield or ZoneType.Stack) && copiable is null) || Memory is not { } memory) return;
         memory.Record(new ObjectSnapshot(departed, this, from, to, status, cast?.Copy(), choices?.Copy(),

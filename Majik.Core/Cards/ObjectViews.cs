@@ -1,5 +1,4 @@
 using Majik.Core.ValueObjects;
-using Majik.Core.Layers;
 using Majik.Core.Zones;
 
 namespace Majik.Core.Cards;
@@ -46,7 +45,7 @@ public sealed class ObjectSnapshot : IObjectView
 
     internal ObjectSnapshot(ObjectRef reference, Card card, ZoneType zone, ZoneType to, PermanentState? status,
         CastStamps? cast, ChoiceSlots? choices, Players.Player? controller, Effects.CopyEffects.Snapshot? copiable,
-        ObjectNames names, Effects.DamageKeywords damageKeywords, (ObjectCharacteristics Values, int ManaValue)? damageCharacteristics)
+        ObjectNames names, Effects.DamageKeywords damageKeywords, Effects.DamageSourceCharacteristics? damageCharacteristics)
     {
         Ref = reference;
         Controller = controller;
@@ -82,7 +81,7 @@ public sealed class ObjectSnapshot : IObjectView
     internal ObjectNames Names { get; }
 
     internal Effects.DamageKeywords DamageKeywords { get; }
-    internal (ObjectCharacteristics Values, int ManaValue)? DamageCharacteristics { get; }
+    internal Effects.DamageSourceCharacteristics? DamageCharacteristics { get; }
 
     public int Power => Status.Power ?? CurrentObjectView.PowerOf(_card);
 

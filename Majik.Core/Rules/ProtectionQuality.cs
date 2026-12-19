@@ -84,7 +84,7 @@ public abstract record ProtectionQuality
         public override bool Matches(object source) => source switch
         {
             Entering { Copy: { } copy } => copy.Values.Supertypes.Contains(Supertype),
-            DamageSourceInfo { LastKnown.DamageCharacteristics: { } last } => last.Values.Supertypes.Contains(Supertype),
+            DamageSourceInfo { LastKnown.DamageCharacteristics: { } last } => last.Supertypes.Contains(Supertype),
             DamageSourceInfo { Source: Permanent permanent } => permanent.HasEffectiveSupertype(Supertype),
             _ => Characteristics.Card(source) is { } c && c.HasSupertype(Supertype),
         };
@@ -287,7 +287,7 @@ public abstract record ProtectionQuality
         public static IReadOnlySet<ManaColor> Colors(object source) => source switch
         {
             Entering { Copy: { } copy } => copy.Values.Colors,
-            DamageSourceInfo { LastKnown.DamageCharacteristics: { } last } => last.Values.Colors,
+            DamageSourceInfo { LastKnown.DamageCharacteristics: { } last } => last.Colors,
             _ => Card(source) switch
             {
                 Permanent p => p.GetEffectiveColors(),
@@ -299,7 +299,7 @@ public abstract record ProtectionQuality
         public static IReadOnlyCollection<CardType> Types(object source) => source switch
         {
             Entering { Copy: { } copy } => copy.Values.Types,
-            DamageSourceInfo { LastKnown.DamageCharacteristics: { } last } => last.Values.Types,
+            DamageSourceInfo { LastKnown.DamageCharacteristics: { } last } => last.Types,
             _ => Card(source) switch
             {
                 Permanent { ActiveEffects: { } fx } p => fx.Compute(p).Types,
@@ -311,7 +311,7 @@ public abstract record ProtectionQuality
         public static IReadOnlySet<CardSubtype> Subtypes(object source) => source switch
         {
             Entering { Copy: { } copy } => copy.Values.Subtypes,
-            DamageSourceInfo { LastKnown.DamageCharacteristics: { } last } => last.Values.Subtypes,
+            DamageSourceInfo { LastKnown.DamageCharacteristics: { } last } => last.Subtypes,
             _ => Card(source) switch
             {
                 Permanent p => p.GetEffectiveSubtypes(),

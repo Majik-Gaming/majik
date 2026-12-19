@@ -751,7 +751,7 @@ public class Permanent : Card
     /// <summary>What a permanent was on the pre-event battlefield (CR 603.10a, 608.2h).</summary>
     internal readonly record struct Departure(
         (int? Power, int? Toughness) Body, Effects.CopyEffects.Snapshot Copiable, ObjectNames Names,
-        Effects.DamageKeywords DamageKeywords, (Layers.ObjectCharacteristics Values, int ManaValue) DamageCharacteristics);
+        Effects.DamageKeywords DamageKeywords, Effects.DamageSourceCharacteristics DamageCharacteristics);
 
     [NotCopied(CopyRule.Transient, "Only held during a simultaneous move (#5293).")]
     private Departure? _heldAsItLeaves;
@@ -759,9 +759,11 @@ public class Permanent : Card
     private Departure ReadDeparture()
     {
         var copiable = Effects.CopyEffects.CopiableValuesOf(this);
-        var values = ActiveEffects?.DamageCharacteristicsOf(this, copiable.Spec.Values) ?? copiable.Spec.Values;
-        return new(CurrentCreatureBody(), copiable, CardNames.Current(this), Effects.DamageKeywords.Of(this),
-            (values, GetEffectiveManaValue()));
+        var values = copiable.Spec.Values;
+        var manaValue = GetEffectiveManaValue();
+        var damage = ActiveEffects?.DamageCharacteristicsOf(this, values, manaValue)
+            ?? new(values.Types, values.Subtypes, values.Supertypes, values.Colors, manaValue);
+        return new(CurrentCreatureBody(), copiable, CardNames.Current(this), Effects.DamageKeywords.Of(this), damage);
     }
 
     // Rules 603.10a, 608.2h: all members of a simultaneous move see the same pre-event battlefield.

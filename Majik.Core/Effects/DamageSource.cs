@@ -1,9 +1,20 @@
+using System.Collections.Immutable;
 using Majik.Core.Cards;
+using Majik.Core.Cards.Types;
 using Majik.Core.Combat;
 using Majik.Core.Players;
+using Majik.Core.ValueObjects;
 using Majik.Core.Zones;
 
 namespace Majik.Core.Effects;
+
+/// <summary>CR 608.2h, 702.16e. The value-only qualities of a departed damage source used by prevention.</summary>
+internal readonly record struct DamageSourceCharacteristics(
+    ImmutableHashSet<CardType> Types,
+    ImmutableHashSet<CardSubtype> Subtypes,
+    ImmutableHashSet<CardSupertype> Supertypes,
+    ImmutableHashSet<ManaColor> Colors,
+    int ManaValue);
 
 /// <summary>
 /// #3991 — CR 120.1 / 609.7: the source of damage dealt while a spell or
