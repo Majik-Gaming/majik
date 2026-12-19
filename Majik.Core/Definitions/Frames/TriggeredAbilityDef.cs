@@ -315,7 +315,7 @@ public sealed record TriggeredAbilityDef : FrameDef
             targetRequests: Targets.Select(spec => TargetRequest.For(spec, effect)).ToList(),
             activeWhen: null, modeRequest: null, damageDivision: null, optionalPrompt: null,
             // CR 603.4: each firing asks for its own controller and source, so the condition is not bound once.
-            interveningIfFor: If is { } intervening ? firing => intervening.HoldsFor(firing) : null,
+            interveningIfFor: If is { } intervening ? intervening.HoldsFor : null,
             targetRequestsFor: null, restored: restored)
         {
             Program = TriggerProgram.OfFrame(this),
