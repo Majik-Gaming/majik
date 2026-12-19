@@ -46,6 +46,7 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
     internal const string SpellCastDraw = "spell-cast-draw";
     internal const string OpponentCastCounter = "opponent-cast-counter";
     internal const string PlayerCastCounter = "player-cast-counter";
+    internal const string BecomesTargetDamage = "becomes-target-damage";
 
     // CR 603.4: upkeep draws gated on a creature's power have their own proof cells (#6301).
     internal const string StepIf = Step + "+if-battlefield";
@@ -56,7 +57,7 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
     [
         Enters, Dies, Attacks, EntersOrAttacks, LandEnters, ObjectEntersYours, ObjectEntersAny, ObjectEntersOrSelf, Step, CombatDamage,
         Expend, StepIf, SpellCastDraw, OptionalEntersYours, OptionalEntersAny, OpponentCastCounter, PlayerCastCounter, UpkeepExilePlay,
-        CountedEntryDamage,
+        BecomesTargetDamage, CountedEntryDamage,
     ];
 
     // The partitions of ObjectEnters that no line of the pool reads yet (an effect after its comma that is a node): they have a
@@ -82,6 +83,17 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
         if (frame.When is TriggerDef.SpellCast cast)
             return cast.Who == TriggerPlayer.You
                 && frame is { Effect: EffectDef.Draw { Count: QuantityDef.Fixed { Value: 1 } }, Targets.Count: 0, Word: null };
+
+        if (frame.When is TriggerDef.BecomesTarget)
+            return frame is
+            {
+                Effect: EffectDef.DealDamage
+                {
+                    Recipient: Affected.TriggeringPlayer, Amount: QuantityDef.Fixed { Value: 3 },
+                    PrintedSource: not null, Players: DamagedPlayers.None,
+                },
+                Targets.Count: 0, Word: null,
+            };
 
         if (frame.Effect is EffectDef.CreateCreatureTokens tokens)
             return CreatureTokenEffectFamily.IsFixedSingle(tokens) && IsCreatureTokenEntry(frame);
@@ -312,6 +324,7 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
         TriggerDef.YourStep => Step,
         TriggerDef.Expend => Expend,
         TriggerDef.SpellCast => SpellCastDraw,
+        TriggerDef.BecomesTarget => BecomesTargetDamage,
         _ => throw new InvalidOperationException($"{FamilyName} has no partition for {when}."),
     };
 }

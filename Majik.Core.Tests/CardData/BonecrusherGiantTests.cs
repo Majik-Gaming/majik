@@ -121,8 +121,8 @@ public class BonecrusherGiantTests
 
         // Fire the targets-chosen event and resolve the resulting trigger.
         bus.Publish(new TargetsChosenEvent(spell, spell.Targets));
-        var trigger = bcg.Abilities.OfType<TriggeredAbility>().Single();
-        foreach (var e in trigger.Effects) e.Execute();
+        _game.Services.Triggers.PutPendingTriggersOnStack(_alice);
+        _game.Services.Stack.Pop()!.Resolve();
 
         // Bob (spell's controller) takes 2 damage as life loss.
         _bob.LifeTotal.Should().Be(18, "spell's controller takes 2 damage");
@@ -150,8 +150,8 @@ public class BonecrusherGiantTests
         var spell = new Majik.Core.Spells.Spell(giantGrowth, _alice, new[] { Target.Permanent(bcg) });
 
         bus.Publish(new TargetsChosenEvent(spell, spell.Targets));
-        var trigger = bcg.Abilities.OfType<TriggeredAbility>().Single();
-        foreach (var e in trigger.Effects) e.Execute();
+        _game.Services.Triggers.PutPendingTriggersOnStack(_alice);
+        _game.Services.Stack.Pop()!.Resolve();
 
         _alice.LifeTotal.Should().Be(18, "the spell's controller is Alice");
     }

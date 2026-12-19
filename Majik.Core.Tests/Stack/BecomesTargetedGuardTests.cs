@@ -6,8 +6,8 @@ namespace Majik.Core.Tests.StackObjects;
 
 /// <summary>
 /// #5300 — CR 601.2c, 603.3d, 707.10, 115.7: an object or player becomes a
-/// target of a spell or ability once, as that spell or ability is put on the
-/// stack with it as a target, or when its targets are changed to it. Ward
+/// target of a spell or ability when it is chosen. A cast or activation
+/// matches at the choice and publishes once at commitment. Ward
 /// (CR 702.21a) and every "becomes the target of" trigger (CR 603.2e) read that
 /// one announcement, <c>TargetsChosenEvent</c>, which only
 /// <c>OntoTheStack</c> makes. <c>Stack.Push</c> is banned outside
@@ -68,6 +68,17 @@ public sealed class BecomesTargetedGuardTests
             new Dictionary<string, int> { ["Majik.Core/Stack/OntoTheStack.cs"] = 1 },
             "targets become targeted through one announcement (#5300): put the object on with OntoTheStack.Put, "
             + "or announce a change of its targets with OntoTheStack.TargetsChanged");
+    }
+
+    [Fact]
+    public void CastsAndActivationsCaptureTargetsAtTheirChoiceStage()
+    {
+        Count(new Regex(@"\.CaptureTargets\s*\(")).Should().BeEquivalentTo(
+            new Dictionary<string, int>
+            {
+                ["Majik.Core/Game/Casting/ChooseTargets.cs"] = 1,
+                ["Majik.Core/Game/Activating/ActivationStages.cs"] = 1,
+            });
     }
 
     [Fact]

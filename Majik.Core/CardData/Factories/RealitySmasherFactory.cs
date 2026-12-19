@@ -166,14 +166,14 @@ public static class RealitySmasherFactory
         // ----------------------------------------------------------------
         var ward = BuildWardEffect(card);
 
-        var condition = new EventTriggerCondition<TargetsChosenEvent>((e, ability) =>
+        var condition = new EventTriggerCondition<TargetsChosenEvent>((e, _) =>
         {
             var controller = abilitySource.Controller ?? owner;
 
             // (a) "a spell an opponent controls" (CR 102.1) — the targeting
             //     stack object must be a spell, controlled by an opponent.
-            if (e.StackObject is not Majik.Core.Spells.ISpell { Card: Card named }) return false;
-            var sourceController = e.StackObject.Controller;
+            if (e.TargetingSpell is null) return false;
+            var sourceController = e.TargetingController;
             if (sourceController == null) return false;
             if (ReferenceEquals(sourceController, controller)) return false;
 
@@ -181,12 +181,7 @@ public static class RealitySmasherFactory
             //     must be one of the chosen targets.
             foreach (var t in e.Targets)
             {
-                if (TargetIsThisCreature(t, abilitySource))
-                {
-                    // CR 603.2c — each firing names its own "that spell".
-                    (ability as TriggeredAbility)?.SetTriggeringObject(named);
-                    return true;
-                }
+                if (TargetIsThisCreature(t, abilitySource)) return true;
             }
 
             return false;
@@ -209,7 +204,8 @@ public static class RealitySmasherFactory
 
                 // CR 608.2b — the targeting spell must still be on the stack
                 // at resolution. If it already left, nothing to counter.
-                if (liveStack == null || ResolvingGame.TriggeringSpell(ctx, liveStack) is not { } source) return;
+                if (liveStack is null || ctx.TargetingEntry is not Majik.Core.Spells.ISpell source
+                    || !liveStack.Contains(source)) return;
                 if (source.Controller == null) return;
 
                 // "Unless its controller discards a card": asked through the

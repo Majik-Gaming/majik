@@ -8,4 +8,4 @@ internal readonly record struct TriggerSourceAtMove(ObjectRef? Object, Player? C
 
 /// <summary>CR 603.3a, 603.4. What matched at trigger time, retained until publication.</summary>
 internal readonly record struct TriggerMatch(ITriggeredAbility Ability, Events.GameEvent Event,
-    TriggerFiring Values, TriggerSourceAtMove Source, Cards.ObjectState? TurnLedger = null);
+    TriggerFiring Values, TriggerSourceAtMove Source, Cards.ObjectState? TurnLedger, int Occurrences);

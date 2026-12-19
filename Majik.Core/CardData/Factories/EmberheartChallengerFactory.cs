@@ -48,16 +48,13 @@ namespace Majik.Core.CardData.Factories;
 /// - <b>Valiant (CR 603.6c / 115.6 / 603.2-3)</b> — a
 ///   <see cref="TargetsChosenEvent"/> trigger that fires the FIRST time each
 ///   turn Emberheart becomes the target of a spell or ability ITS CONTROLLER
-///   controls. "you control" is read off
-///   <see cref="Majik.Core.Stack.IStackObject.Controller"/> on the event's
-///   stack object (the casting spell or activated/triggered ability) —
+///   controls. "You control" is read from the controller at target choice.
 ///   <see cref="TargetsChosenEvent"/> is published by both
 ///   <c>CastPipeline</c> and
 ///   <see cref="Majik.Core.Game.Activating.ActivationPipeline"/>, so "spell or
 ///   ability" is covered automatically (same attachment point as
-///   <see cref="NaduWingedWisdomFactory"/>). The once-per-turn cap mirrors
-///   Nadu's per-turn counter reset by a <see cref="TurnStartedEvent"/>
-///   handler (CR 500.1). On resolve: exile the top card of the controller's
+///   <see cref="NaduWingedWisdomFactory"/>). The once-per-turn cap uses the
+///   committed firing ledger (CR 500.1). On resolve: exile the top card of the controller's
 ///   library (CR 701.20) and stamp a runtime exile-cast grant
 ///   (<see cref="Card.GrantRuntimeExileCast"/>) so the controller may play
 ///   it until end of turn (CR 118.9) — same impulse-draw primitive as
@@ -96,9 +93,8 @@ public static class EmberheartChallengerFactory
     /// Construct Emberheart Challenger with optional runtime services.
     /// </summary>
     /// <param name="owner">Card owner / initial controller.</param>
-    /// <param name="eventBus">When supplied, a <see cref="TurnStartedEvent"/>
-    /// handler resets the Valiant once-per-turn counter (CR 500.1), and the
-    /// Valiant resolve effect schedules its "until end of turn" exile-cast
+    /// <param name="eventBus">When supplied, the Valiant resolve effect
+    /// schedules its "until end of turn" exile-cast
     /// cleanup on the next Cleanup step (CR 514.2).</param>
     /// <param name="triggers">TriggerManager the Prowess + Valiant triggers
     /// are registered with so they surface as pending. May be null.</param>
@@ -150,22 +146,13 @@ public static class EmberheartChallengerFactory
     /// </summary>
     private static TriggeredAbility BuildValiant(Permanent card, Player owner, IEventBus? eventBus)
     {
-        // Once-per-turn gate. Shared between the predicate (which sets it on
-        // the first matching event each turn) and the TurnStartedEvent reset
-        // handler. Boxed in a single-element array so the closures mutate a
-        // shared cell. CR 603.2 / 603.3 — "for the first time each turn".
-        var firedThisTurn = new bool[] { false };
-
         var condition = new EventTriggerCondition<TargetsChosenEvent>((e, _) =>
         {
-            // First time each turn only.
-            if (firedThisTurn[0]) return false;
-
             // "you control" — the spell or ability must be controlled by
             // Emberheart's controller (CR 109.5 / 603.6c). TargetsChosenEvent
             // is published by both CastPipeline and ActivationPipeline, so this
             // covers "a spell or ability you control" uniformly.
-            if (!ReferenceEquals(e.StackObject.Controller, card.Controller)) return false;
+            if (!ReferenceEquals(e.TargetingController, card.Controller)) return false;
 
             // "this creature becomes the target" — one of the chosen targets
             // is Emberheart itself (CR 115.6).
@@ -178,7 +165,6 @@ public static class EmberheartChallengerFactory
                 if (t is not Target concrete) continue;
                 if (!ReferenceEquals(concrete.TargetObject, card)) continue;
 
-                firedThisTurn[0] = true;
                 return true;
             }
 
@@ -211,19 +197,14 @@ public static class EmberheartChallengerFactory
                     ExilePlayExpiry.EndOfTurn, ResolvingGame.EventBus(rc, eventBus));
             });
 
-        var valiant = new TriggeredAbility(
+        return new TriggeredAbility(
             source: card,
             controller: owner,
             condition: condition,
             effects: new IEffect[] { exileEffect },
-            activeZones: new[] { ZoneType.Battlefield });
-
-        // CR 500.1 — reset the once-per-turn gate at the start of each turn.
-        if (eventBus != null)
+            activeZones: new[] { ZoneType.Battlefield })
         {
-            eventBus.Subscribe<TurnStartedEvent>(_ => firedThisTurn[0] = false);
-        }
-
-        return valiant;
+            OnceEachTurnLine = "Valiant — Whenever this creature becomes the target of a spell or ability you control for the first time each turn",
+        };
     }
 }

@@ -90,6 +90,8 @@ The cast or activation proposal owns the announced number until it puts its obje
 
 ### Changing targets
 
+A cast or activation matches targeting triggers at target choice, before payment (CR 601.2c, 602.2b, 603.2e). The proposal retains each match with the source, controller and values it read at that point. Once the action commits, the targeting event names the exact stack entry and releases those firings to the ordinary APNAP order (CR 603.3a–b). A reversed proposal discards its provisional matches and uses no trigger allowance (CR 732.1). Rules copies, triggered abilities and target changes to existing entries match and publish together.
+
 `TargetChange` checks one proposal against the whole announced set (CR 115.7,
 707.10c). Every position keeps its held object or takes a replacement. The
 announced counts and any damage assigned to each position carry over. A card
@@ -105,6 +107,13 @@ For relations between choices, such as a creature controlled by a chosen player,
 the final proposal must satisfy the relation or the original set is kept.
 A copy announces its targets when it enters the stack. An existing stack
 object announces only objects that became targets of it.
+
+**Becomes the target (CR 115.7, 603.2c, 603.3a, #6305).** The typed trigger
+checks each distinct announced permanent against its live characteristics and
+controller. An opposing spell or ability can produce one firing for each
+matching permanent. Each firing remembers that opponent for the untargeted
+damage, with the ability's source dealing it through the damage funnel
+(CR 113.7a, 120, 608.2h). Ward still uses the entry that chose the targets.
 
 ## Activating an ability (CR 602.2, 606; #4605)
 
@@ -345,7 +354,7 @@ the game carries it. "Activate only once each turn" is `ActivatedAbility.OnceEac
 `TriggeredAbility.OnceEachTurnLine` (`TimesEachTurn` for "twice"): the printed line is the key, a grant puts its
 source in the key, the use is counted when the ability triggers (a failed intervening "if" uses nothing, a countered
 ability has been used), and a firing withdrawn by a reversed action gives it back (CR 603.2, 732.1). "For the first
-time each turn" flags come from `CardBuildContext.FlagForThisTurn`. A card build never subscribes to
+time each turn" targeting triggers use the same ledger. A card build never subscribes to
 `TurnStartedEvent` to reset a counter of its own (`OnceEachTurnTriggerGuardTests`).
 
 A cost that returns a permanent you control is `ReturnPermanentYouControlCost`; the player chooses which

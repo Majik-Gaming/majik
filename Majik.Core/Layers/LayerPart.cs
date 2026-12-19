@@ -416,6 +416,24 @@ public abstract record TypeChange
     internal sealed record AddTypes(
         ImmutableArray<CardType> Types, ImmutableArray<CardSubtype> Subtypes, ImmutableArray<CardSupertype> Supertypes) : TypeChange
     {
+        // Printed and generated definitions construct their own arrays for the same type changes.
+        public bool Equals(AddTypes? other) => other is not null
+            && Types.SequenceEqual(other.Types)
+            && Subtypes.SequenceEqual(other.Subtypes)
+            && Supertypes.SequenceEqual(other.Supertypes);
+
+        public override int GetHashCode()
+        {
+            var hash = new HashCode();
+            hash.Add(Types.Length);
+            foreach (var type in Types.AsSpan()) hash.Add(type);
+            hash.Add(Subtypes.Length);
+            foreach (var subtype in Subtypes.AsSpan()) hash.Add(subtype);
+            hash.Add(Supertypes.Length);
+            foreach (var supertype in Supertypes.AsSpan()) hash.Add(supertype);
+            return hash.ToHashCode();
+        }
+
         internal override ObjectCharacteristics Apply(ObjectCharacteristics row) => row with
         {
             Types = row.Types.Union(Types),

@@ -344,6 +344,8 @@ public sealed partial class ContinuousEffectsService
         else if (e is CountersRemovedEvent removed) CountersChanged(removed.CounterType);
         else if (e is Domain.DomainEvents.PermanentTappedEvent or Domain.DomainEvents.PermanentUntappedEvent)
             BumpGeneration(GrantMutation.Tapped);
+        else if (e is SpellCastEvent)
+            BumpGeneration(GrantMutation.SpellsCast);
         else if (e is not MonarchChangedEvent)
             BumpGeneration(); // The monarch writer refreshes before publication.
 
@@ -1636,7 +1638,10 @@ public sealed partial class ContinuousEffectsService
                     var effect = _grantEffects[i];
                     var grant = DefinedEffects.GrantOf(effect)!;
                     var selector = (Targeting.ViewSelector)((IDefinedEffect)effect).Def.Affects;
-                    var reads = CanTakeAbilities || (selector.Reads & otherWrites) != 0
+                    // Its own later parts use the recipients selected before its type write (CR 613.6).
+                    var writes = effect is DefinedStaticEffect { HasLaterBasePowerAndToughness: true }
+                        ? OtherEffectsChange(except: effect) : otherWrites;
+                    var reads = CanTakeAbilities || (selector.Reads & writes) != 0
                         ? GrantMutation.All : grant.Reads(selector);
                     inputs |= reads;
                     if (changed == GrantMutation.All || (reads & changed) != 0)
@@ -1657,13 +1662,14 @@ public sealed partial class ContinuousEffectsService
     // CR 613.8. A counter, tap or spell can affect a grant through a different
     // continuous effect. Only discard a mutation if those effects cannot write
     // any characteristic its selector reads. Unknown effects may write them all.
-    private Layers.CharacteristicSet OtherEffectsChange()
+    private Layers.CharacteristicSet OtherEffectsChange(ContinuousEffect? except = null)
     {
         var writes = Layers.CharacteristicSet.None;
-        if (_effects.Count == _grantEffects.Count) return writes;
+        if (_typeAnimations == 0 && _effects.Count == _grantEffects.Count) return writes;
         foreach (var effect in _effects)
         {
-            if (!effect.ChangesCharacteristics || DefinedEffects.GrantOf(effect) is not null) continue;
+            if (ReferenceEquals(effect, except) || !effect.ChangesCharacteristics || (DefinedEffects.GrantOf(effect) is not null
+                && effect is not DefinedStaticEffect { HasLaterBasePowerAndToughness: true })) continue;
             if (effect is not IDefinedEffect defined) return Layers.CharacteristicSet.All;
             foreach (var part in defined.Def.Parts) writes |= part.Changes;
         }
