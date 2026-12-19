@@ -14,8 +14,10 @@
       what each job of a finished run did, for the build-test summary (#6111): a
       job that GitHub ended at its time limit is told apart from one that failed
       (a test, a step) and from one cancelled by a newer push or by hand.
+  ci-job-summary.py allow-list <gate-gone-file>
+      full-game gate allow-list entries that the games no longer reach.
   ci-job-summary.py --self-test
-      the `legs` verdicts on canned job lists.
+      the `legs` verdicts and the allow-list report on canned inputs.
 
 Commands print Markdown on stdout; the workflow appends it to $GITHUB_STEP_SUMMARY.
 """
@@ -139,6 +141,32 @@ def legs(repo, run_id):
         print("\n".join(lines))
 
 
+def markdown_code(value):
+    # A longer backtick run keeps the whole value inside a Markdown code span.
+    ticks = "`" * (1 + max(map(len, re.findall(r"`+", value)), default=0))
+    return f"{ticks} {value} {ticks}"
+
+
+def allow_list_lines(report):
+    heading = ["### Full-game gate allow-list report", ""]
+    if report is None:
+        return heading + ["The full-game gate did not write its allow-list report."]
+    entries = [line for line in report.splitlines() if line.strip()]
+    if not entries:
+        return heading + ["Every listed entry was reached by this run's games."]
+    return heading + ["These listed entries were not reached (list | entry | tracking reference).", ""] + [
+        f"- {markdown_code(entry)}" for entry in entries
+    ]
+
+
+def allow_list(path):
+    try:
+        report = pathlib.Path(path).read_text(encoding="utf-8")
+    except FileNotFoundError:
+        report = None
+    print("\n".join(allow_list_lines(report)))
+
+
 def self_test():
     jobs = [
         {"id": 1, "name": "core-tests (engine)", "conclusion": "cancelled"},
@@ -149,7 +177,7 @@ def self_test():
         {"id": 10, "name": "core-tests (engine-mechanics)", "conclusion": "cancelled"},
         {"id": 4, "name": "core-tests (factories)", "conclusion": "success"},
         {"id": 5, "name": "build-test", "conclusion": "failure"},
-        {"id": 6, "name": "gate-allow-list-item", "conclusion": "skipped"},
+        {"id": 6, "name": "optional-report", "conclusion": "skipped"},
     ]
     guards = "guards-core exceeded the build and test deadline. This is a timeout, not a test failure; tests that failed before it, if any, are named in the log."
     hosted = "The job has exceeded the maximum execution time of 12m0s"
@@ -177,7 +205,17 @@ def self_test():
             errors.append(f"summary lacks {wanted}")
     if leg_lines(leg_verdicts([{"id": 9, "name": "x", "conclusion": "success"}], annotations_of, lambda _: None)):
         errors.append("a green run has summary lines")
-    print("\n".join(errors) if errors else "ci-job-summary: leg verdicts ok")
+    for report, expected_end in (
+        (None, ["The full-game gate did not write its allow-list report."]),
+        ("\n", ["Every listed entry was reached by this run's games."]),
+        ("bot | <storm> | #7\nnochange | `draw` | no item\n", [
+            "- ` bot | <storm> | #7 `", "- `` nochange | `draw` | no item ``",
+        ]),
+    ):
+        result = allow_list_lines(report)
+        if result[0] != "### Full-game gate allow-list report" or result[-len(expected_end):] != expected_end:
+            errors.append(f"incorrect allow-list summary for {report!r}: {result}")
+    print("\n".join(errors) if errors else "ci-job-summary: leg verdicts and allow-list report ok")
     return 1 if errors else 0
 
 
@@ -220,9 +258,7 @@ def blame(results_dir):
         print("### Unfinished tests at testhost abort\n")
         for name in sorted(unfinished):
             name = " ".join(name.splitlines())
-            # A longer backtick run keeps the whole name in one Markdown code span.
-            ticks = "`" * (1 + max(map(len, re.findall(r"`+", name)), default=0))
-            print(f"- {ticks} {name} {ticks}")
+            print(f"- {markdown_code(name)}")
 
 
 if __name__ == "__main__":
@@ -235,6 +271,8 @@ if __name__ == "__main__":
         blame(a[1])
     elif len(a) == 3 and a[0] == "legs":
         legs(a[1], a[2])
+    elif len(a) == 2 and a[0] == "allow-list":
+        allow_list(a[1])
     elif a == ["--self-test"]:
         sys.exit(self_test())
     else:
