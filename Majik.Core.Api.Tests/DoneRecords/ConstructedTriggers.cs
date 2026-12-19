@@ -187,7 +187,9 @@ internal static class ConstructedTriggers
                 ? LineText.Bare(line.Text).Split([", ", "; "], StringSplitOptions.None) : [];
             KeywordReading[]? wardList = null;
             if (keywords.Any(k => k.Keyword == Ward) || wardPieces.Length > 0
-                && (StartsWithWard(wardPieces[0]) || kind == LineKind.Keyword && wardPieces.Any(StartsWithWard)))
+                && (StartsWithWard(wardPieces[0]) || wardPieces.Any(StartsWithWard)
+                    && (kind == LineKind.Keyword || OracleLines.Classify(wardPieces[0], isInstantOrSorcery: false)
+                        .Any(keyword => keyword.Kind == LineKind.Keyword))))
             {
                 if (!LineText.IsUnconditional(line) || lines.Take(position).Any(prior =>
                         prior.Face == line.Face && LineSplitter.IsStationBoundary(prior.Text)))
@@ -283,7 +285,7 @@ internal static class ConstructedTriggers
             void Keywords()
             {
                 var pieces = wardList is null
-                    ? LineText.Bare(line.Text).TrimEnd('.').Split([", ", "; "], StringSplitOptions.None) : [];
+                    ? LineText.Bare(line.Text).TrimEnd('.').Split([", ", "; "], StringSplitOptions.RemoveEmptyEntries) : [];
                 for (var i = 0; i < keywords.Count; i++)
                 {
                     var name = keywords[i].Keyword!;

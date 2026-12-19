@@ -7,6 +7,7 @@ using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Definitions;
 using Majik.Core.Domain.DomainEvents;
+using Majik.Core.Effects;
 using Majik.Core.Events;
 using Majik.Core.Keywords;
 using Majik.Core.Simulation;
@@ -131,6 +132,9 @@ public sealed class ConstructedTriggerTests
     [InlineData("Hulking Raptor", "Escalate {2}, ward {2147483648}")]
     [InlineData("Hulking Raptor", "Ward {2147483648}, escalate {2}")]
     [InlineData("Hulking Raptor", "Ward {2}, lead the way")]
+    [InlineData("Colossal Skyturtle", "Flying, ward {2}, lead the way")]
+    [InlineData("Colossal Skyturtle", "Flying, lead the way, ward {2}")]
+    [InlineData("Colossal Skyturtle", "Flying, ward {Q}, lead the way")]
     public void ARejectedWardListClaimsNothing(string name, string text) => Visit(name, (row, card, record) =>
     {
         var (printed, claim) = ClaimKeywordLine(row, record, text);
@@ -209,6 +213,39 @@ public sealed class ConstructedTriggerTests
         var missingParameter = new KeywordAbility("Ward", card, card.Owner);
         Check(printed, card, claim, abilities: [missingParameter], triggers: [ward]).Problems
             .Should().ContainSingle().Which.Should().Contain("no printed parameter");
+    });
+
+    [Fact]
+    public void NeitherTheWardProgramNorItsCapturedPaymentMayUsePayerSpecificColors() => Visit("Hulking Raptor", (row, card, record) =>
+    {
+        var (printed, claim) = ClaimKeywordLine(row, record, "Ward {G/U}");
+        var owner = card.Owner!;
+        owner.Game!.Services.Replacements.Register(new ReplaceColoredMana(owner, ManaColor.White));
+        var marker = new KeywordAbility("Ward", card, owner) { Parameter = "{G/U}" };
+        var cost = ManaCost.Parse("{G/U}");
+        var adjustedCost = cost.ForPaymentBy(owner);
+        adjustedCost.HasSpendColors.Should().BeTrue();
+        var printedWard = WardTriggerWiring.Build(new WardEffect((Permanent)card, cost), owner);
+        var adjustedWard = WardTriggerWiring.Build(new WardEffect((Permanent)card, adjustedCost), owner);
+
+        Check(printed, card, claim, abilities: [marker], triggers: [printedWard]).Problems.Should().BeEmpty();
+        var printedProgram = printedWard.Program;
+        printedWard.Program = adjustedWard.Program;
+        Check(printed, card, claim, abilities: [marker], triggers: [printedWard]).Problems
+            .Should().ContainSingle().Which.Should().Contain("no installed Ward trigger");
+        adjustedWard.Program = printedProgram;
+        Check(printed, card, claim, abilities: [marker], triggers: [adjustedWard]).Problems
+            .Should().ContainSingle().Which.Should().Contain("no installed Ward trigger");
+    });
+
+    [Fact]
+    public void AGapInAKeywordListDoesNotHideAPrintedToxicValue() => Visit("Hulking Raptor", (row, card, record) =>
+    {
+        var (printed, claim) = ClaimKeywordLine(row, record, "Flying, , toxic 1");
+        var flying = new KeywordAbility("Flying", card, card.Owner);
+        var toxicWithoutValue = new KeywordAbility("Toxic", card, card.Owner);
+        Check(printed, card, claim, abilities: [flying, toxicWithoutValue]).Problems
+            .Should().ContainSingle().Which.Should().Contain("Toxic");
     });
 
     [Theory]

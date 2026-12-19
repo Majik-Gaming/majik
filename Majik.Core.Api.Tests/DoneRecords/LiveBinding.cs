@@ -60,6 +60,7 @@ internal static class LiveBinding
     // CR 107.4e-f: ManaCost.Equals does not compare the hybrid or Phyrexian payment symbols.
     internal static bool SameMana(ManaCost expected, ManaCost? live) => live is not null
         && expected.Equals(live) && expected.MinimumTotal == live.MinimumTotal
+        && expected.HasSpendColors == live.HasSpendColors
         && expected.HybridPips.SequenceEqual(live.HybridPips)
         && expected.PhyrexianPips.SequenceEqual(live.PhyrexianPips)
         && expected.PhyrexianPartners.SequenceEqual(live.PhyrexianPartners);
