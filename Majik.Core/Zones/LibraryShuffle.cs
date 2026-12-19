@@ -1,5 +1,8 @@
+using Majik.Core.Abilities;
+using Majik.Core.Cards;
 using Majik.Core.Events;
 using Majik.Core.Players;
+using Majik.Core.Primitives;
 using Majik.Core.Random;
 
 namespace Majik.Core.Zones;
@@ -24,6 +27,15 @@ public static class LibraryShuffle
     /// </summary>
     public static void ShuffleLibrary(Player player, string reason) =>
         ShuffleLibrary(player, reason, opening: false);
+
+    /// <summary>CR 701.24c/e. The library is shuffled even if the move is replaced or has no card to reorder.</summary>
+    internal static async ValueTask<Player?> ShuffleIntoOwnersLibraryAsync(ICard card, ResolutionContext context, string reason)
+    {
+        if (card.Owner is not { } owner) return null;
+        await Fx.MoveToLibraryAsync(card, context).ConfigureAwait(false);
+        ShuffleLibrary(owner, reason);
+        return owner;
+    }
 
     internal static void ShuffleOpeningLibrary(Player player) =>
         ShuffleLibrary(player, "game-start", opening: true);

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Chaos Warp	hash	40ed279bf1a0b3c0	
+Chaos Warp	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Instant
+Chaos Warp	1	family:shuffle-permanent-and-reveal(permanent)	The owner of target permanent shuffles it into their library, then reveals the top card of their library. If it's a permanent card, they put it onto the battlefield.
