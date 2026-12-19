@@ -16,6 +16,46 @@ public sealed class TriggeredLineReplayTests
 {
     private const int Seed = 6296;
 
+    [Fact]
+    public async Task AnInterveningIfOnTheStack_ReplaysItsRecordedControllerAndDraw()
+    {
+        static GameFacade Table() => LiveTable.Create(
+            new Seat(Battlefield: ["Colossal Majesty", "Serra Angel"]), new Seat()).Facade;
+
+        using var ids = DeterministicIdScope.Push(new DeterministicIdSource(Seed));
+        using var live = Table();
+        var prompts = Channel.CreateUnbounded<PromptDto>();
+        using var subscription = live.SubscribePrompts(p => prompts.Writer.TryWrite(p));
+        await live.StartFullGameAsync(firstPlayerSlot: 0, maxTurns: 1, rng: new GameRandom(Seed));
+        var question = await Next(prompts);
+        while (live.LiveStack.Count == 0)
+            question = await Answer(live, prompts, question, SnapshotReplayTests.NextCommand(live, question));
+        var firing = Assert.IsType<TriggeredAbility>(live.LiveStack.Top);
+        Assert.Equal("Colossal Majesty", ((ICard)firing.Source).Name);
+        Assert.Same(live.Alice, firing.ControllerWhenTriggered);
+        var hand = live.Alice.Zones.Hand.Count;
+        var saved = JsonSerializer.Deserialize<GameSnapshot>(JsonSerializer.Serialize(live.SaveSnapshot()))!;
+        var expected = await Resolve(live, prompts, question, hand);
+
+        using var replayIds = DeterministicIdScope.Push(new DeterministicIdSource(Seed));
+        var repeated = Channel.CreateUnbounded<PromptDto>();
+        using var replay = await GameFacade.FromSnapshot(saved, Table,
+            f => f.SubscribePrompts(p => repeated.Writer.TryWrite(p))).WaitAsync(HangGuard.Bound);
+        var restored = await Next(repeated);
+        while (repeated.Reader.TryRead(out var later)) restored = later;
+        Assert.Equal(question.PlayerId, restored.PlayerId);
+        Assert.Equal(question.ExpectedKinds, restored.ExpectedKinds);
+        Assert.Equal(expected, await Resolve(replay, repeated, restored, hand));
+
+        static async Task<string> Resolve(GameFacade game, Channel<PromptDto> from, PromptDto prompt, int hand)
+        {
+            while (game.LiveStack.Count != 0)
+                prompt = await Answer(game, from, prompt, new PassPriorityCommand());
+            Assert.Equal(hand + 1, game.Alice.Zones.Hand.Count);
+            return StateFingerprint.Of(game.Seats, game.LiveStack, game.Triggers.PendingCount);
+        }
+    }
+
     // CR 603.3a-d. The fourth seat orders its two triggers and chooses their targets before priority.
     // Restart at each kind of question, including the second target with the first trigger already stacked.
     [Theory]

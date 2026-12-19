@@ -78,7 +78,6 @@ public sealed class TriggeredFrameInterveningIfTests
     [InlineData("Whenever this creature attacks, if you control a Mountain, you may put a +1/+1 counter on target creature.")]
     // No effect after the condition.
     [InlineData("Whenever this creature attacks, if you control a Mountain.")]
-    [InlineData("Whenever this creature attacks, if you control a Mountain, draw a card.")]
     public void AConditionAnywhereElseOrWithAWordNoFamilyReads_IsNotRead(string line) => Read(line).Should().BeNull();
 
     // Step 1 reads a condition about the players and the battlefield, never about the source (it is read from the live card, and
@@ -123,11 +122,12 @@ public sealed class TriggeredFrameInterveningIfTests
     [Fact]
     public void AFrameWithACondition_IsWrittenAsTheSlotAndNothingElse()
     {
-        var frame = Read("At the beginning of your upkeep, if you control five or more lands, put four +1/+1 counters on this creature.")!;
+        var frame = Read("At the beginning of your upkeep, if you control a creature with power 4 or greater, draw a card.")!;
 
         var written = AbilitySource.Writers.Select(w => w.Writer.TryWriteAbility(frame, Creature().Name)).OfType<AbilitySourceCall>().ToList();
 
         // Never the frame without its condition: the call spells the slot.
-        written.Should().ContainSingle().Which.Call.Should().Contain("If = new ConditionDef.YouControlAtLeast(5,");
+        written.Should().ContainSingle().Which.Call.Should().Contain("If = new ConditionDef.YouControl(")
+            .And.Contain("ObjectFilter.PowerAtLeast(4)");
     }
 }

@@ -1,8 +1,10 @@
 using Majik.Core.CardData;
 using Majik.Core.CardText;
+using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
 using Majik.Core.Counters;
 using Majik.Core.Definitions;
+using Majik.Core.Effects;
 using Majik.Core.Players.Agents;
 using Majik.Core.StateMachine;
 using Majik.Core.Zones;
@@ -13,6 +15,59 @@ namespace Majik.Core.Api.Tests.Families;
 
 public sealed class InterveningIfInAGameTests
 {
+    [Theory]
+    [InlineData(true, 1)]
+    [InlineData(false, 0)]
+    public async Task ColossalMajesty_RechecksTheFourthSeatsBoardEvenIfControlChanges(bool keepWitness, int draws)
+    {
+        using var game = new TestGame(carol: new(), dave: new(Deck: ["Forest", "Island", "Swamp"]));
+        var fourth = game.Players[3];
+        var source = (Permanent)game.Place(game.Alice, "Colossal Majesty");
+        using (game.Game.EnterScope()) game.Services.Effects.Register(ControlEffects.Gain(source, fourth));
+        var witness = TriggeredUpkeepIf.CreatureWithPower(game, fourth, 4);
+        TriggeredUpkeepIf.CreatureWithPower(game, game.Alice, 4);
+        game.SetTurn(fourth);
+        game.Script(fourth).QueuePriorityAt(StepStateType.Upkeep, context =>
+        {
+            Assert.Equal(1, context.Stack.Count);
+            using (game.Game.EnterScope()) game.Services.Effects.Register(ControlEffects.Gain(source, game.Alice));
+            Assert.Same(game.Alice, source.Controller);
+            if (!keepWitness) game.Leave(witness, ZoneType.Graveyard);
+            return PriorityAction.Pass;
+        });
+
+        await game.BeginStepAsync(StepStateType.Upkeep);
+
+        Assert.Equal(draws, fourth.Zones.Hand.Count);
+        Assert.All(game.Players.Take(3), player => Assert.Equal(0, player.Zones.Hand.Count));
+    }
+
+    [Fact]
+    public async Task ApothecaryGeist_AloneHasNoUnconditionalLifeGain()
+    {
+        using var game = new TestGame();
+        game.Enter(game.Alice, "Apothecary Geist");
+        await game.ResolveAsync();
+        Assert.Equal(20, game.Alice.LifeTotal);
+    }
+
+    [Fact]
+    [ProvesFamily("line." + TriggeredLineFamily.FamilyName, Scenario.Replacement, Partition = TriggeredLineFamily.StepIf)]
+    public async Task TheUpkeepDrawCanBeReplacedByDredge()
+    {
+        using var game = new TestGame(alice: new(Deck: Enumerable.Repeat("Forest", 8).ToArray()));
+        var source = (Permanent)game.Place(game.Alice, "Colossal Majesty");
+        TriggeredUpkeepIf.CreatureWithPower(game, game.Alice, 4);
+        var imp = game.Place(game.Alice, "Stinkweed Imp", ZoneType.Graveyard);
+        game.Script(game.Alice).QueueYesNo(true);
+
+        await TriggeredUpkeepIf.Upkeep(game, game.Alice, source, expectFiring: true);
+
+        Assert.Same(imp, Assert.Single(game.Alice.Zones.Hand.GetCards()));
+        Assert.Equal(3, game.Alice.Zones.Library.Count);
+        Assert.Equal(5, game.Alice.Zones.Graveyard.Count);
+    }
+
     [Theory]
     [InlineData(false, true, 0)]
     [InlineData(true, false, 0)]
