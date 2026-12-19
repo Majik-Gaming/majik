@@ -1,6 +1,9 @@
 using System.Globalization;
 using System.Text.RegularExpressions;
 using Majik.Core.CardData;
+using Majik.Core.CardText.Families;
+using Majik.Core.Definitions;
+using Majik.Core.Layers;
 using Majik.Core.Tokens;
 
 namespace Majik.Core.CardText;
@@ -126,6 +129,19 @@ public sealed class PredefinedTokenFamily()
         if (trigger is null) return char.ToUpperInvariant(created[0]) + created[1..];
         if (trigger == Combat) return kind == "creature" ? $"Whenever this creature {Combat}, {created}" : null;
         return kind is "creature" or "artifact" or "enchantment" ? $"When this {kind} {trigger}, {created}" : null;
+    }
+
+    // CR 603.6a and 111.10: the existing citation keeps its claim. Its generated card
+    // uses the same triggered frame and predefined token effect as the other readers.
+    public override Seq<AbilityDef>? Define(LineReading reading)
+    {
+        if (reading.Self is not { } kind || PrintLine(reading) is not { } printed) return null;
+
+        var host = TriggeredLineFamily.Host($"this {kind}");
+        return Grammar.Engine.ReadLine<TriggeredAbilityDef>(printed, host, out _) is
+            { When: TriggerDef.EntersSelf, Effect: EffectDef.CreatePredefinedTokens } frame
+            ? Seq.Of<AbilityDef>(frame)
+            : null;
     }
 
     protected override string? SelfOf(CardEntity? card) => card is null ? null
