@@ -45,6 +45,7 @@ internal static class CommanderAcceptanceEvidenceCommand
             var admission = root.Deserialize<CommanderAuditReport>(Json) ?? throw new InvalidDataException();
             await using var trx = options.Trx is { } path ? File.OpenRead(path) : null;
             var report = CommanderAcceptanceEvidence.Read(stock, identity, admission, trx, options.ExitCode);
+            RequireAdmissionFlags(root, admission);
             await CommanderAuditCommand.PublishReportsAsync(options.Output, JsonSerializer.SerializeToUtf8Bytes(report, Json), privateReport: null);
             return report.ExitCode;
         }
@@ -56,6 +57,17 @@ internal static class CommanderAcceptanceEvidenceCommand
             return 2;
         }
     }
+
+    internal static void RequireAdmissionFlags(JsonElement root, CommanderAuditReport admission)
+    {
+        if (!FlagMatches(root, "allReady", admission.AllReady)
+            || !root.GetProperty("decks").EnumerateArray().Zip(admission.Decks)
+                .All(pair => FlagMatches(pair.First, "admitted", pair.Second.Admitted)))
+            throw new InvalidDataException("The serialized admission flags disagree with the deck rows.");
+    }
+
+    private static bool FlagMatches(JsonElement element, string name, bool expected) =>
+        element.TryGetProperty(name, out var value) && value.ValueKind == (expected ? JsonValueKind.True : JsonValueKind.False);
 
     private static Options Parse(string[] args)
     {

@@ -1,4 +1,5 @@
 using Majik.Core.Api;
+using Majik.Core.CardData;
 using Majik.Core.Game;
 using Majik.Core.Players.Agents;
 using Majik.Core.Rules;
@@ -42,7 +43,9 @@ public static partial class CommanderAcceptanceEvidence
                 : row.LeftOnTurn is not null || row.Place != 1))
             return false;
 
-        var ordered = standing.OrderBy(row => row.Place).GroupBy(row => row.Place).ToArray();
+        if (!standing.SequenceEqual(standing.OrderBy(row => row.Place).ThenBy(row => row.Seat, StringComparer.Ordinal)))
+            return false;
+        var ordered = standing.GroupBy(row => row.Place).ToArray();
         var expectedPlace = 1;
         var latestDeparture = turns;
         foreach (var rank in ordered)
@@ -55,8 +58,8 @@ public static partial class CommanderAcceptanceEvidence
 
         return standing.Where(row => row.Left is null).ToArray() switch
         {
-            [] => winner == "draw" && ordered[0].Count() > 1,
-            [var survivor] => winner == survivor.Seat,
+            [] => winner == "draw" && ordered[0].Count() > 1 && ordered[0].First().LeftOnTurn == turns,
+            [var survivor] => winner == survivor.Seat && ordered.Length > 1 && ordered[1].First().LeftOnTurn == turns,
             _ => false,
         };
     }
@@ -87,11 +90,13 @@ public static partial class CommanderAcceptanceEvidence
             || admission.Decks is not { Count: 8 } || admission.Tables is not { Count: 2 })
             throw new InvalidDataException("The admission report does not describe this revision and stock manifest.");
 
-        var expected = stock.Decks.SelectMany(deck => new[] { (deck.Name, 2), (deck.Name, 4) }).ToHashSet();
+        var expectedCards = stock.Decks.ToDictionary(deck => deck.Name,
+            deck => CommanderAdmission.DistinctCards(deck, EmbeddedCardRepository.Shared), StringComparer.Ordinal);
+        var expected = expectedCards.Keys.SelectMany(name => new[] { (name, 2), (name, 4) }).ToHashSet();
         foreach (var row in admission.Decks)
         {
             if (row is null || !expected.Remove((row.Deck, row.Seats)) || row.Cards != 100
-                || row.DistinctCards is < 1 or > 100 || row.FormatProblemCount < 0
+                || row.DistinctCards != expectedCards[row.Deck] || row.FormatProblemCount < 0
                 || row.DistinctRefusedCards < 0 || row.DistinctRefusedCards > row.DistinctCards
                 || row.ProblemCounts is null || row.ProblemCounts.Any(count => count is null || count.Count <= 0 || !Enum.IsDefined(count.Kind))
                 || row.ProblemCounts.Select(count => count.Kind).Distinct().Count() != row.ProblemCounts.Count

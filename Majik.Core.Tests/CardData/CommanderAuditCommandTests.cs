@@ -1,5 +1,8 @@
 using System.Diagnostics;
 using System.Reflection;
+using System.Text.Json;
+using System.Text.Json.Nodes;
+using Majik.Bot.Probes;
 using Majik.Console.Commands;
 using Majik.TestSupport;
 using Microsoft.CodeAnalysis;
@@ -11,6 +14,27 @@ namespace Majik.Core.Tests.CardData;
 [Trait("Category", "Guard")]
 public sealed class CommanderAuditCommandTests
 {
+    [Theory]
+    [InlineData("run verdict")]
+    [InlineData("deck verdict")]
+    [InlineData("missing deck verdict")]
+    public void AcceptanceRejectsSerializedFlagsThatDisagreeWithAdmission(string mismatch)
+    {
+        var decks = Enumerable.Range(0, 4).SelectMany(index => new[] { 2, 4 }.Select(seats =>
+            new CommanderAuditRow($"Deck {index}", seats, 100, 80, 0, 0, 0, []))).ToArray();
+        var admission = new CommanderAuditReport("revision", "manifest", decks, []);
+        var root = JsonSerializer.SerializeToNode(admission, new JsonSerializerOptions(JsonSerializerDefaults.Web))!.AsObject();
+        using (var valid = JsonDocument.Parse(root.ToJsonString()))
+            CommanderAcceptanceEvidenceCommand.RequireAdmissionFlags(valid.RootElement, admission);
+
+        if (mismatch == "run verdict") root["allReady"] = false;
+        else if (mismatch == "deck verdict") root["decks"]![0]!["admitted"] = false;
+        else root["decks"]![0]!.AsObject().Remove("admitted");
+
+        using var invalid = JsonDocument.Parse(root.ToJsonString());
+        Assert.Throws<InvalidDataException>(() => CommanderAcceptanceEvidenceCommand.RequireAdmissionFlags(invalid.RootElement, admission));
+    }
+
     [Fact]
     public async Task MissingFixtureArgumentsCannotProduceAReport()
     {

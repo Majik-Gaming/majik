@@ -90,6 +90,8 @@ public sealed class CommanderAcceptanceEvidenceTests
             admission with { Decks = [.. admission.Decks.Skip(1), admission.Decks[1]] }));
         Assert.Throws<InvalidDataException>(() => CommanderAcceptanceEvidence.Admitted(fixture.Stock, fixture.Identity,
             admission with { SourceRevision = new string('a', 40) }));
+        Assert.Throws<InvalidDataException>(() => CommanderAcceptanceEvidence.Admitted(fixture.Stock, fixture.Identity,
+            admission with { Decks = [admission.Decks[0] with { DistinctCards = 2 }, .. admission.Decks.Skip(1)] }));
     }
 
     [Theory]
@@ -106,6 +108,16 @@ public sealed class CommanderAcceptanceEvidenceTests
     [InlineData("stale run")]
     [InlineData("aborted run")]
     [InlineData("foreign definition")]
+    [InlineData("foreign assembly")]
+    [InlineData("missing execution entry")]
+    [InlineData("foreign execution entry")]
+    [InlineData("failed inner result")]
+    [InlineData("passing result has an error")]
+    [InlineData("error run record")]
+    [InlineData("aborted run record")]
+    [InlineData("winner out of order")]
+    [InlineData("draw seats out of order")]
+    [InlineData("decisive departure before last turn")]
     [InlineData("duplicate property")]
     public void InvalidEvidenceCannotBecomeACompletedAudit(string failure)
     {
@@ -117,11 +129,19 @@ public sealed class CommanderAcceptanceEvidenceTests
             "stale revision" => game with { Identity = fixture.Identity with { SourceRevision = new string('d', 40) } },
             "stale manifest" => game with { Identity = fixture.Identity with { ManifestSetId = new string('d', 64) } },
             "stale run" => game with { Identity = fixture.Identity with { RunId = new string('d', 32) } },
+            "winner out of order" when game.Seed == 0 => game with { Standing = game.Standing.Reverse().ToArray() },
+            "draw seats out of order" when game.Seed == 1 => game with { Standing = game.Standing.Reverse().ToArray() },
+            "decisive departure before last turn" when game.Seed == 0 => game with
+            {
+                Standing = [game.Standing[0], game.Standing[1] with { LeftOnTurn = 1 }],
+            },
             _ => game,
         });
         var results = document.Root!.Element(Ns + "Results")!;
         var first = results.Elements().First();
         var output = first.Element(Ns + "Output")!.Element(Ns + "StdOut")!;
+        var definition = document.Root.Element(Ns + "TestDefinitions")!.Elements().First();
+        var entry = document.Root.Element(Ns + "TestEntries")!.Elements().First();
         switch (failure)
         {
             case "no cases": results.RemoveNodes(); break;
@@ -130,8 +150,24 @@ public sealed class CommanderAcceptanceEvidenceTests
             case "seventeen games": output.Value = output.Value[..output.Value.LastIndexOf('\n')]; break;
             case "aborted run": document.Root.Element(Ns + "ResultSummary")!.Element(Ns + "Counters")!.SetAttributeValue("aborted", 1); break;
             case "foreign definition":
-                document.Root.Element(Ns + "TestDefinitions")!.Elements().First().Element(Ns + "TestMethod")!
-                    .SetAttributeValue("name", "AnAdmittedCommanderTableFinishes");
+                definition.Element(Ns + "TestMethod")!.SetAttributeValue("name", "AnAdmittedCommanderTableFinishes");
+                break;
+            case "foreign assembly":
+                definition.SetAttributeValue("storage", "C:/tests/Other.Tests.dll");
+                definition.Element(Ns + "TestMethod")!.SetAttributeValue("codeBase", "C:/tests/Other.Tests.dll");
+                break;
+            case "missing execution entry": entry.Remove(); break;
+            case "foreign execution entry": entry.SetAttributeValue("executionId", Guid.NewGuid()); break;
+            case "failed inner result":
+                first.Add(new XElement(Ns + "InnerResults", new XElement(Ns + "UnitTestResult", new XAttribute("outcome", "Failed"))));
+                break;
+            case "passing result has an error":
+                output.Parent!.Add(new XElement(Ns + "ErrorInfo", new XElement(Ns + "Message", PrivateText)));
+                break;
+            case "error run record":
+            case "aborted run record":
+                document.Root.Element(Ns + "ResultSummary")!.Element(Ns + "RunInfos")!
+                    .Add(new XElement(Ns + "RunInfo", new XAttribute("outcome", failure == "error run record" ? "Error" : "Aborted")));
                 break;
             case "duplicate property": output.Value = output.Value.Replace("\"Seed\":0", "\"Seed\":99,\"Seed\":0", StringComparison.Ordinal); break;
         }
@@ -199,6 +235,7 @@ public sealed class CommanderAcceptanceEvidenceTests
     {
         var results = new XElement(Ns + "Results");
         var definitions = new XElement(Ns + "TestDefinitions");
+        var entries = new XElement(Ns + "TestEntries");
         var cases = CommanderAcceptanceEvidence.Cases(fixture.Stock).ToArray();
         for (var i = 0; i < cases.Length; i++)
         {
@@ -214,18 +251,23 @@ public sealed class CommanderAcceptanceEvidenceTests
                 new XAttribute("executionId", execution), new XAttribute("outcome", failFirst && i == 0 ? "Failed" : "Passed"),
                 new XElement(Ns + "Output", new XElement(Ns + "StdOut", string.Join('\n', observations.Prepend(PrivateText))))));
             definitions.Add(new XElement(Ns + "UnitTest", new XAttribute("id", id), new XAttribute("name", game.TestName),
+                new XAttribute("storage", @"c:\tests\majik.bot.tests.dll"),
                 new XElement(Ns + "Execution", new XAttribute("id", execution)),
                 new XElement(Ns + "TestMethod", new XAttribute("className", typeof(CommanderFullGameGateTests).FullName!),
+                    new XAttribute("codeBase", @"C:\tests\Majik.Bot.Tests.dll"),
                     new XAttribute("name", i == cases.Length - 1 ? nameof(CommanderFullGameGateTests.AllFourStockDecksFinishAtOneTable)
                         : nameof(CommanderFullGameGateTests.AStockDeckFinishesAgainstBots)))));
+            entries.Add(new XElement(Ns + "TestEntry", new XAttribute("testId", id), new XAttribute("executionId", execution)));
         }
         var failed = failFirst ? 1 : 0;
         var counters = new XElement(Ns + "Counters", new XAttribute("total", 9), new XAttribute("executed", 9),
             new XAttribute("passed", 9 - failed), new XAttribute("failed", failed));
         counters.Add(new[] { "error", "timeout", "aborted", "inconclusive", "passedButRunAborted", "notRunnable", "notExecuted",
             "disconnected", "inProgress", "pending" }.Select(name => new XAttribute(name, 0)));
-        return new(new XElement(Ns + "TestRun", results, definitions,
-            new XElement(Ns + "ResultSummary", new XAttribute("outcome", failFirst ? "Failed" : "Completed"), counters)));
+        var warning = new XElement(Ns + "RunInfo", new XAttribute("outcome", "Warning"), new XElement(Ns + "Text", "Blame collector warning"));
+        return new(new XElement(Ns + "TestRun", results, definitions, entries,
+            new XElement(Ns + "ResultSummary", new XAttribute("outcome", failFirst ? "Failed" : "Completed"), counters,
+                new XElement(Ns + "RunInfos", warning))));
     }
 
     private static CommanderGameObservation Game(CommanderEvidenceIdentity identity, string[] order, int seed)
@@ -235,7 +277,7 @@ public sealed class CommanderAcceptanceEvidenceTests
         {
             var seat = CommanderAcceptanceEvidence.Seat(index);
             return draw ? new CommanderGameStanding(seat, 1, LeaveReason.Lost, 200) :
-                index == 0 ? new CommanderGameStanding(seat, 1, null, null) : new(seat, index + 1, LeaveReason.Lost, 200 - index);
+                index == 0 ? new CommanderGameStanding(seat, 1, null, null) : new(seat, index + 1, LeaveReason.Lost, 201 - index);
         }).ToArray();
         return new(identity, order, seed, CommanderAcceptanceEvidence.Seat(GameFacade.FirstPlayerSlot(seed, order.Length)),
             draw ? "draw" : "A", 200, 1000, new("A", nameof(IPlayerAgent.ChoosePriorityActionAsync)), standing, []);

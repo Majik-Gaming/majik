@@ -13,6 +13,7 @@ public static partial class CommanderAcceptanceEvidence
     public const string FixtureVariable = "MAJIK_COMMANDER_PRECON_FILE";
 
     private const string ObservationPrefix = "MAJIK_COMMANDER_OBSERVATION ";
+    private const string TestAssembly = "Majik.Bot.Tests.dll";
     private static readonly XNamespace Trx = "http://microsoft.com/schemas/VisualStudio/TeamTest/2010";
     private static readonly JsonSerializerOptions ObservationJson = new()
     {
@@ -52,8 +53,10 @@ public static partial class CommanderAcceptanceEvidence
             throw new InvalidDataException("The game results are not a VSTest TRX run.");
         var remaining = Cases(stock).ToDictionary(game => game.TestName, StringComparer.Ordinal);
         var results = One(root, "Results").Elements().ToArray();
-        var definitions = One(root, "TestDefinitions").Elements(Trx + "UnitTest").ToArray();
-        if (results.Length != remaining.Count || definitions.Length != remaining.Count)
+        var definitions = One(root, "TestDefinitions").Elements().ToArray();
+        var entries = One(root, "TestEntries").Elements().ToArray();
+        if (results.Length != remaining.Count || definitions.Length != remaining.Count || entries.Length != remaining.Count
+            || root.Descendants(Trx + "UnitTestResult").Count() != results.Length || root.Descendants(Trx + "InnerResults").Any())
             throw new InvalidDataException("The TRX must contain exactly the nine stock cases.");
 
         var executionIds = new HashSet<Guid>();
@@ -68,7 +71,9 @@ public static partial class CommanderAcceptanceEvidence
                 || !Guid.TryParse((string?)result.Attribute("executionId"), out var execution) || execution == Guid.Empty
                 || !executionIds.Add(execution) || (string?)result.Attribute("outcome") is not ("Passed" or "Failed"))
                 throw new InvalidDataException("The TRX contains an unexpected, skipped, or duplicate stock case.");
-            RequireDefinition(definitions, result, expected);
+            RequireDefinition(definitions, entries, result, expected);
+            if ((string?)result.Attribute("outcome") == "Passed" && result.Descendants(Trx + "ErrorInfo").Any())
+                throw new InvalidDataException("A passed stock case contains error details.");
 
             var observed = ReadObservations(One(One(result, "Output"), "StdOut").Value);
             if (!observed.Select(game => game.Seed).Order().SequenceEqual(Seeds))
@@ -115,18 +120,26 @@ public static partial class CommanderAcceptanceEvidence
         return [.. observations];
     }
 
-    private static void RequireDefinition(XElement[] definitions, XElement result, StockGameCase expected)
+    private static void RequireDefinition(XElement[] definitions, XElement[] entries, XElement result, StockGameCase expected)
     {
         var testId = (string?)result.Attribute("testId");
+        var executionId = (string?)result.Attribute("executionId");
         if (!Guid.TryParse(testId, out var id) || id == Guid.Empty
             || definitions.Where(definition => (string?)definition.Attribute("id") == testId).Take(2).ToArray() is not [var match]
-            || (string?)match.Attribute("name") != expected.TestName
-            || (string?)One(match, "Execution").Attribute("id") != (string?)result.Attribute("executionId"))
+            || match.Name != Trx + "UnitTest" || (string?)match.Attribute("name") != expected.TestName
+            || (string?)One(match, "Execution").Attribute("id") != executionId
+            || entries.Count(entry => entry.Name == Trx + "TestEntry" && (string?)entry.Attribute("testId") == testId
+                && (string?)entry.Attribute("executionId") == executionId) != 1)
             throw new InvalidDataException("A stock game result does not have its test definition.");
         var method = One(match, "TestMethod");
         if ((string?)method.Attribute("className") != TestClass
             || (string?)method.Attribute("name") != expected.TestName[(TestClass.Length + 1)..].Split('(')[0])
             throw new InvalidDataException("The TRX definition names a different test method.");
+        var storage = ((string?)match.Attribute("storage"))?.Replace('\\', '/');
+        var codeBase = ((string?)method.Attribute("codeBase"))?.Replace('\\', '/');
+        if (storage is null || !string.Equals(storage, codeBase, StringComparison.OrdinalIgnoreCase)
+            || !storage[(storage.LastIndexOf('/') + 1)..].Equals(TestAssembly, StringComparison.OrdinalIgnoreCase))
+            throw new InvalidDataException("The stock test method belongs to a different assembly.");
     }
 
     private static void RequireCompletedRun(XElement summary, int total, int passed, int failed, int testExitCode)
@@ -141,6 +154,8 @@ public static partial class CommanderAcceptanceEvidence
         foreach (var counter in new[] { "error", "timeout", "aborted", "inconclusive", "passedButRunAborted", "notRunnable",
                      "notExecuted", "disconnected", "inProgress", "pending" })
             if (Counter(counter) != 0) throw new InvalidDataException("The TRX describes an incomplete game run.");
+        if (summary.Descendants(Trx + "RunInfo").Any(info => (string?)info.Attribute("outcome") is not ("Warning" or "Informational")))
+            throw new InvalidDataException("The TRX contains a failed or aborted run record.");
 
         int Counter(string name) => int.TryParse((string?)counters.Attribute(name), NumberStyles.None, CultureInfo.InvariantCulture, out var value)
             ? value : throw new InvalidDataException("The TRX has invalid run counters.");
