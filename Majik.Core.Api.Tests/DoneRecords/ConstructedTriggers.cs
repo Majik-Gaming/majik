@@ -33,6 +33,9 @@ internal sealed class TriggerFindings
     internal Dictionary<string, int> Compared { get; } = new(StringComparer.Ordinal);
 
     internal Dictionary<string, int> NotCompared { get; } = new(StringComparer.Ordinal);
+
+    /// <summary>The lines behind <see cref="NotCompared"/>, so that a later comparison can claim one.</summary>
+    internal List<(int Line, string Kind)> NotComparedLines { get; } = [];
 }
 
 /// <summary>
@@ -123,12 +126,12 @@ internal static class ConstructedTriggers
             else if (kind == LineKind.Keyword) Keywords();
             if (frames.Length > 0)
                 foreach (var frame in frames) Frame(frame);
-            else if (kind == LineKind.Triggered && ManaTrigger()) Count(found.NotCompared, "Triggered, mana ability (#6319)");
+            else if (kind == LineKind.Triggered && ManaTrigger()) NotCompared("Triggered, mana ability (#6319)");
             // CR 603.7: what a spell's text sets up is its resolution, not an ability of the card.
             else if (kind == LineKind.Triggered && (card is Instant || card is Sorcery))
-                Count(found.NotCompared, "Triggered, spell text (#6320)");
+                NotCompared("Triggered, spell text (#6320)");
             else if (kind == LineKind.Triggered) Untyped();
-            else if (kind == LineKind.Chapter) Count(found.NotCompared, "Chapter");
+            else if (kind == LineKind.Chapter) NotCompared("Chapter");
 
             // CR 605.1b — a triggered mana ability never uses the stack: #6319 compares it.
             bool ManaTrigger()
@@ -198,7 +201,7 @@ internal static class ConstructedTriggers
                     {
                         // CR 702.74a: the sacrifice trigger; the alternative cost is #6320's.
                         KeywordTrigger(name, value);
-                        Count(found.NotCompared, "Keyword, Evoke cost (#6320)");
+                        NotCompared("Keyword, Evoke cost (#6320)");
                     }
                     else if (Triggering.Contains(name))
                     {
@@ -224,7 +227,7 @@ internal static class ConstructedTriggers
                         if (!definitions.OfType<EquipDef>().Any()) Report("Equip has no typed cost");
                     }
                     else if (name == Changeling.Keyword) Marker(name, value);
-                    else if (LaterKeywords.ContainsKey(name)) Count(found.NotCompared, $"Keyword, {name} ({LaterKeywords[name]})");
+                    else if (LaterKeywords.ContainsKey(name)) NotCompared($"Keyword, {name} ({LaterKeywords[name]})");
                     else Report($"the keyword {name} has no comparison. Add its installation check in " +
                         $"Majik.Core.Api.Tests/DoneRecords/ConstructedTriggers.cs, {nameof(Check)} → {nameof(Keywords)}()");
                 }
@@ -332,6 +335,12 @@ internal static class ConstructedTriggers
                     paragraph, claim.ProvedBy, Triggered: true, UntypedOnly: untypedOnly, Events: events));
             }
 
+            void NotCompared(string key)
+            {
+                Count(found.NotCompared, key);
+                found.NotComparedLines.Add((line.Number, key));
+            }
+
             void Report(string detail) => found.Problems.Add($"{row.Name} (face {line.Face ?? row.Name}, {line.Section}) " +
                 $"line {line.Number} [{line.RecordText}] {string.Join(",", claim.ProvedBy)}: {detail}");
         }
@@ -385,7 +394,7 @@ internal static class ConstructedTriggers
     private static void Count(Dictionary<string, int> counts, string key) =>
         counts[key] = counts.GetValueOrDefault(key) + 1;
 
-    private static SectionGate? Gate(LineSection section) => section.Kind switch
+    internal static SectionGate? Gate(LineSection section) => section.Kind switch
     {
         SectionKind.ClassLevel when int.TryParse(section.Label, CultureInfo.InvariantCulture, out var level) =>
             SectionGate.AtLevel(level),
@@ -394,9 +403,14 @@ internal static class ConstructedTriggers
     };
 
     /// <summary>The records the line's family proofs stand for.</summary>
-    private static List<AbilityDef> Definitions(CardEntity row, PrintedLine line, CardRecordLine claim)
+    private static List<AbilityDef> Definitions(CardEntity row, PrintedLine line, CardRecordLine claim) =>
+        Read(row, line, claim).Abilities;
+
+    /// <summary>The records, and the spell ability, the line's family proofs stand for.</summary>
+    internal static (List<AbilityDef> Abilities, SpellDef? Spell) Read(CardEntity row, PrintedLine line, CardRecordLine claim)
     {
         var definitions = new List<AbilityDef>();
+        SpellDef? spell = null;
         foreach (var citation in claim.ProvedBy)
         {
             var open = citation.IndexOf('(');
@@ -405,14 +419,15 @@ internal static class ConstructedTriggers
             foreach (var family in ConstructedLines.CitationReaders[citation[CardRecords.FamilyProofPrefix.Length..open]])
             {
                 if (family.Read(row, claim.Text) is not { } reading || family.Cite(reading) != citation) continue;
-                var (read, _) = DefinitionGenerator.DefineReading(row, line, family, reading);
+                var (read, readSpell) = DefinitionGenerator.DefineReading(row, line, family, reading);
+                spell ??= readSpell;
                 // Alternative proofs may repeat an operation. Keep every occurrence within one
                 // reading (CR 113.2c), comparing only against earlier proofs of the same line.
                 if (definitions.Count == 0) definitions.AddRange(read);
                 else definitions.AddRange(read.Where(d => !definitions.Contains(d)).ToArray());
             }
         }
-        return definitions;
+        return (definitions, spell);
     }
 
     // The event and effect of a line the text binder reads (CR 603.1), from the printed words alone.

@@ -54,6 +54,7 @@ public sealed class ConstructedLineGuardTests(ITestOutputHelper output)
             var build = new ConstructedLineBuild(declared, canonical, card, seat, route, record,
                 current is not null && !SameRecord(record, current) ? current : null, report.Problems);
             foreach (var comparison in comparisons) build.Run(comparison, report);
+            build.Flush(report);
             if (build.Replay.Count > 0 && replayed.All(entry => entry.Card != declared.Name))
             {
                 var sites = ActivationReplay.Sites(card).ToArray();
