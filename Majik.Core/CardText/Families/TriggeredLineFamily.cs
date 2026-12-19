@@ -4,6 +4,7 @@ using Majik.Core.Counters;
 using Majik.Core.Definitions;
 using Majik.Core.Effects;
 using Majik.Core.Layers;
+using Majik.Core.StateMachine;
 using Majik.Core.Targeting;
 
 namespace Majik.Core.CardText.Families;
@@ -39,10 +40,13 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
     internal const string Expend = "expend";
     internal const string SpellCastDraw = "spell-cast-draw";
 
+    // CR 603.4: upkeep draws gated on a creature's power have their own proof cells (#6301).
+    internal const string StepIf = Step + "+if-battlefield";
+
     private static readonly string[] Proved =
     [
-        Enters, Dies, Attacks, EntersOrAttacks, LandEnters, ObjectEntersYours, ObjectEntersAny, ObjectEntersOrSelf, Step, CombatDamage, Expend,
-        SpellCastDraw,
+        Enters, Dies, Attacks, EntersOrAttacks, LandEnters, ObjectEntersYours, ObjectEntersAny, ObjectEntersOrSelf, Step, CombatDamage,
+        Expend, StepIf, SpellCastDraw,
     ];
 
     // The partitions of ObjectEnters that no line of the pool reads yet (an effect after its comma that is a node): they have a
@@ -53,6 +57,8 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
     // A new combination read by either of these nodes needs its own games before it can be claimed.
     private static bool IsProved(TriggeredAbilityDef frame)
     {
+        if (frame.If is not null) return IsUpkeepDrawWithPowerThreshold(frame);
+
         if (frame.When is TriggerDef.SpellCast)
             return frame is { Effect: EffectDef.Draw { Count: QuantityDef.Fixed { Value: 1 } }, Targets.Count: 0, Word: null };
 
@@ -72,6 +78,17 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
                 : Proved.Contains(PartitionOf(frame.When)));
     }
 
+    private static bool IsUpkeepDrawWithPowerThreshold(TriggeredAbilityDef frame) => frame is
+    {
+        When: TriggerDef.YourStep { Step: StepStateType.Upkeep },
+        If: ConditionDef.YouControl
+        {
+            Filter: ObjectFilter.And(ObjectFilter.HasCardType { Type: CardType.Creature }, ObjectFilter.PowerCompared { AtLeast: true }),
+        },
+        Effect: EffectDef.Draw { Count: QuantityDef.Fixed },
+        Targets.Count: 0,
+    };
+
     // #6546. The token game proves a nontoken creature or creature subtype entering under the controller's control.
     private static bool IsCreatureTokenEntry(TriggeredAbilityDef frame) => frame is
     {
@@ -90,7 +107,7 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
     private const char Comma = ',';
     private const char CitedComma = '^';
 
-    public TriggeredLineFamily() : base(FamilyName, "CR 603.1", "CR 603.2", "CR 603.3", "CR 603.3a", "CR 603.3d", "CR 608.2b")
+    public TriggeredLineFamily() : base(FamilyName, "CR 603.1", "CR 603.2", "CR 603.3", "CR 603.3a", "CR 603.3d", "CR 603.4", "CR 608.2b")
     {
         Info = Info with
         {
@@ -130,7 +147,7 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
         foreach (var family in DefinitionGenerator.Readers)
             if (family.GetType() != typeof(TriggeredLineFamily) && family.Read(card, bare) is not null) return null;
         // The citation must stand for the same line on its own: a word only this card's row gives a meaning is not read.
-        var reading = new LineReading(Name, $"{PartitionOf(frame.When)};{line.Replace(Comma, CitedComma)}", self);
+        var reading = new LineReading(Name, $"{PartitionOf(frame)};{line.Replace(Comma, CitedComma)}", self);
         return Reread(reading) is not null ? reading : null;
     }
 
@@ -163,7 +180,7 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
         var printed = self is null ? line : line.Replace(SelfReference.Mark, self, StringComparison.Ordinal);
         var host = Host(self);
         return FrameOf(printed, host) is { } frame && IsProved(frame) && Render(frame) == printed
-            && PartitionOf(frame.When) == reading.Parameters[..at] && Canonical(printed, host) == (line, self)
+            && PartitionOf(frame) == reading.Parameters[..at] && Canonical(printed, host) == (line, self)
                 ? (printed, frame) : null;
     }
 
@@ -203,6 +220,9 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
         session.UseTargets([.. frame.Targets]);
         return session.Render(NodeKind.Ability, frame);
     }
+
+    private static string PartitionOf(TriggeredAbilityDef frame) =>
+        frame.If is null ? PartitionOf(frame.When) : StepIf;
 
     private static string PartitionOf(TriggerDef when) => when switch
     {

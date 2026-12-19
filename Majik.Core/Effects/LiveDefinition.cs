@@ -54,6 +54,10 @@ internal static class LiveDefinition
         _ => false,
     };
 
+    /// <summary>Whether a filter asks something of the source itself beyond "another": not a kind that reads nothing of it, and
+    /// not "another" with only such kinds (#6301).</summary>
+    public static bool ReadsTheSource(ObjectFilter filter) => !ReadsNoSource(filter) && !LeavesTheSourceOut(filter);
+
     // Whether what a filter says of an object is the same whichever effect's source is asking. A kind not listed here is
     // taken to read the source.
     private static bool ReadsNoSource(ObjectFilter filter) => filter switch
@@ -148,7 +152,7 @@ internal static class LiveDefinition
         ObjectFilter.WithKeyword f => obj is Permanent permanent
             && (scope.AtDeclaration ? LiveRead.HasSettledKeyword(permanent, f.Keyword) : permanent.HasEffectiveKeyword(f.Keyword)),
         ObjectFilter.PowerCompared f => obj is Permanent strong && strong.IsEffectivelyCreature() // a noncreature has no power (CR 208.3)
-            && (f.AtLeast ? strong.GetEffectivePower() >= f.Value : strong.GetEffectivePower() <= f.Value),
+            && f.Includes(strong.GetEffectivePower()),
         ObjectFilter.LowerPowerThanSource => obj is Permanent candidate && candidate.IsEffectivelyCreature()
             && scope.Source is { } source && source.IsEffectivelyCreature()
             && candidate.GetEffectivePower() < source.GetEffectivePower(),

@@ -142,11 +142,11 @@ public sealed class DrawCardsProofTests(ITestOutputHelper output)
         "Reach Through Mists", "Tidings", "Touch of Brilliance", "Weave Fate",
     ];
 
-    /// <summary>The cards that were playable before, with their draw proved in a game of their own: they keep that game and the
-    /// family claims the draw too.</summary>
+    /// <summary>Cards whose draw is also proved in a named game: they keep that game and the family claims the draw too.</summary>
     internal static readonly string[] IndependentlyProved =
     [
-        "Consider", "Curate", "False Dawn", "Of One Mind", "Opt", "Pearl of Wisdom", "Thought Scour", "Treasure Cruise",
+        "Cathartic Reunion", "Consider", "Curate", "False Dawn", "Of One Mind", "Opt", "Pearl of Wisdom", "Thought Scour",
+        "Thrill of Possibility", "Tormenting Voice", "Treasure Cruise",
     ];
 
     // ── Baseline and mutations ──────────────────────────────────────────

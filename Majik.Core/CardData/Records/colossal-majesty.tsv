@@ -1,0 +1,4 @@
+card	line	proved by	text
+Colossal Majesty	hash	d5a2087d7ce7d966	
+Colossal Majesty	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Enchantment
+Colossal Majesty	1	family:triggered(your-step+if-battlefield;At the beginning of your upkeep^ if you control a creature with power 4 or greater^ draw a card.)	At the beginning of your upkeep, if you control a creature with power 4 or greater, draw a card.

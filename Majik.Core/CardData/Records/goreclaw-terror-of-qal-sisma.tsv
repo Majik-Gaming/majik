@@ -1,0 +1,5 @@
+card	line	proved by	text
+Goreclaw, Terror of Qal Sisma	hash	4799489a45114b5b	
+Goreclaw, Terror of Qal Sisma	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G} Legendary Creature — Bear 4/3
+Goreclaw, Terror of Qal Sisma	1	family:spell-cost-reduction(2;creature with power 4 or greater)	Creature spells you cast with power 4 or greater cost {2} less to cast.
+Goreclaw, Terror of Qal Sisma	2	family:triggered(attacks;Whenever ~ attacks^ each creature you control with power 4 or greater gets +1/+1 and gains trample until end of turn.)	Whenever Goreclaw attacks, each creature you control with power 4 or greater gets +1/+1 and gains trample until end of turn.

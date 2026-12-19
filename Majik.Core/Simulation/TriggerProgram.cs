@@ -209,6 +209,9 @@ internal abstract record TriggerProgram
 
         internal override int Targets => Frame.Targets.Count;
 
+        // CR 603.4: a frame with a condition holds one, and a firing that waits carries it into a copy of the game.
+        internal override bool HasInterveningIf => Frame.If is not null;
+
         internal override TriggeredAbility Build(object bearer, Player builtFor, TriggerIdentity? identity) =>
             Frame.Build((Permanent)bearer, builtFor, identity ?? throw new ArgumentNullException(nameof(identity)));
     }

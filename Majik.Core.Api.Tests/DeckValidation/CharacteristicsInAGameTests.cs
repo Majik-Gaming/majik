@@ -460,8 +460,8 @@ public sealed class CharacteristicsInAGameTests
         var combat = NeedsCombatTarget(printed);
         // A fight spell also needs a creature of its caster's (#4888, Prey Upon),
         // and an additional cost something to be paid with (CR 601.2f).
-        var spare = text.Contains("additional cost to cast this spell, discard a card", StringComparison.Ordinal)
-            ? new[] { "Wastes" } : [];
+        var spare = Enumerable.Repeat("Wastes", Math.Max(ScenarioKit.RequiredDiscardCount(text),
+            text.Contains("additional cost to cast this spell, discard a card", StringComparison.Ordinal) ? 1 : 0));
         // The reminder text of Equip ("Attach to target creature you control") is no target of the spell: a Convoke Equipment
         // given a creature to tap would be cast a mana short (CR 702.51a).
         var rulesText = System.Text.RegularExpressions.Regex.Replace(text, @"\([^)]*\)", "");

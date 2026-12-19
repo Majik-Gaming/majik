@@ -61,6 +61,7 @@ public sealed record CostModifierDef(
         {
             null => true,
             CostSpellFilter.ChosenType => IsOfChosenType(context),
+            CostSpellFilter.CreaturePower power => power.Matches(context.Spell, context.Caster),
             _ => Filter.Matches(context.Spell, ref colors),
         };
     }

@@ -3,6 +3,7 @@ using System.Text.RegularExpressions;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Definitions;
+using Majik.Core.Targeting;
 using Majik.Core.ValueObjects;
 using Majik.Core.Zones;
 
@@ -11,7 +12,7 @@ namespace Majik.Core.CardText.Families;
 /// <summary>Whole printed abilities that reduce the generic cost of a spell (CR 601.2f).</summary>
 public sealed partial class CostModifierFamily : INodeFamily<CostModifierDef>
 {
-    [GeneratedRegex(@"\A(?:(?<filter>[A-Z][A-Za-z ]*) spells you cast cost|Each spell you cast that's (?<colors>[a-z ]+) costs) \{(?<amount>[1-9][0-9]*)\} less to cast\.\z")]
+    [GeneratedRegex(@"\A(?:(?<filter>[A-Z][A-Za-z ]*) spells you cast(?: (?<power>with power [0-9]+ or greater))? cost|Each spell you cast that's (?<colors>[a-z ]+) costs) \{(?<amount>[1-9][0-9]*)\} less to cast\.\z")]
     private static partial Regex Printed();
 
     [GeneratedRegex(@"\ASpells you cast of the chosen type cost \{(?<amount>[1-9][0-9]*)\} less to cast\.\z")]
@@ -65,7 +66,11 @@ public sealed partial class CostModifierFamily : INodeFamily<CostModifierDef>
         if (!match.Success || !int.TryParse(match.Groups["amount"].Value, NumberStyles.None, CultureInfo.InvariantCulture, out var amount))
             return null;
         var colors = match.Groups["colors"];
-        var filter = ParseFilter(colors.Success ? colors.Value : match.Groups["filter"].Value, colorsOnly: colors.Success);
+        var words = match.Groups["filter"].Value;
+        var power = match.Groups["power"];
+        var filter = power.Success
+            ? words == "Creature" ? ReadCreaturePower(power.Value) : null
+            : ParseFilter(colors.Success ? colors.Value : words, colorsOnly: colors.Success);
         return filter is null ? null : new(ModifierLifetime.Battlefield, AffectedCaster.Controller,
             CostCondition.Always, CostOperation.Reduce, amount, filter) { EachSpell = colors.Success };
     }
@@ -160,16 +165,27 @@ public sealed partial class CostModifierFamily : INodeFamily<CostModifierDef>
             throw new InvalidOperationException($"Unsupported cost modifier: {node}");
         var words = Print(filter);
         var prefix = node.EachSpell ? $"Each spell you cast that's {words} costs"
-            : $"{char.ToUpperInvariant(words[0])}{words[1..]} spells you cast cost";
+            : filter is CostSpellFilter.CreaturePower power
+                ? $"Creature spells you cast {PermanentPhrase.PowerWords(power.Bound)} cost"
+                : $"{char.ToUpperInvariant(words[0])}{words[1..]} spells you cast cost";
         return $"{prefix} {{{node.Generic.ToString(CultureInfo.InvariantCulture)}}} less to cast.";
     }
 
     /// <summary>The filter a family's parameters name, read with the words of <see cref="ReadSpellsYouCast"/>.</summary>
-    internal static CostSpellFilter? ReadFilterWords(string words, bool eachSpell) => ParseFilter(words, colorsOnly: eachSpell);
+    internal static CostSpellFilter? ReadFilterWords(string words, bool eachSpell) =>
+        !eachSpell && words.StartsWith("creature with power ", StringComparison.Ordinal)
+            ? ReadCreaturePower(words["creature ".Length..])
+            : ParseFilter(words, colorsOnly: eachSpell);
+
+    private static CostSpellFilter? ReadCreaturePower(string words) =>
+        PermanentPhrase.ReadPower(words) is ObjectFilter.PowerCompared { AtLeast: true } power
+            ? new CostSpellFilter.CreaturePower(power)
+            : null;
 
     internal static string Print(CostSpellFilter filter) => filter switch
     {
         CostSpellFilter.Type type => type.Value.ToString().ToLowerInvariant(),
+        CostSpellFilter.CreaturePower power => $"creature {PermanentPhrase.PowerWords(power.Bound)}",
         CostSpellFilter.Subtype subtype => subtype.Value.ToString(),
         CostSpellFilter.Color color => color.Value.ToString().ToLowerInvariant(),
         CostSpellFilter.Except exception => "non" + Print(exception.Filter),

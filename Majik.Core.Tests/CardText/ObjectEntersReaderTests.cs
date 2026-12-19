@@ -76,8 +76,6 @@ public sealed class ObjectEntersReaderTests
     [InlineData("Whenever a creature you control enters tapped, target creature gets +1/+1 until end of turn.")]
     // CR 603.5: "you may" is not read.
     [InlineData("Whenever another creature you control enters, you may put a +1/+1 counter on target creature.")]
-    // CR 603.4: an intervening "if" is not read.
-    [InlineData("Whenever another creature you control enters, if you control a Mountain, target creature gets +1/+1 until end of turn.")]
     public void AnEntersLineWithAWordNoRecordCarries_IsRefused(string line) =>
         Read(line).Should().BeNull();
 }

@@ -1,5 +1,5 @@
 card	line	proved by	text
 Thrill of Possibility	hash	d88ff38e80c63d8c	
-Thrill of Possibility	0	-	{1}{R} Instant
-Thrill of Possibility	1	-	As an additional cost to cast this spell, discard a card.
-Thrill of Possibility	2	-	Draw two cards.
+Thrill of Possibility	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Instant
+Thrill of Possibility	1	FactorySpellsInAGameTests.DiscardAndDrawSpell_PaysTheDiscardBeforeItsDrawCanResolve	As an additional cost to cast this spell, discard a card.
+Thrill of Possibility	2	FactorySpellsInAGameTests.DiscardAndDrawSpell_PaysTheDiscardBeforeItsDrawCanResolve, family:draw-cards(2)	Draw two cards.

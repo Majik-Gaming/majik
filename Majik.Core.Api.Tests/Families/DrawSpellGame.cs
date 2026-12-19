@@ -24,7 +24,7 @@ namespace Majik.Core.Api.Tests.Families;
 /// top <c>N</c> cards of their own library one at a time as it resolves, nobody else does (CR 109.5, 121.1, 121.2), and the
 /// spell is put into its owner's graveyard as it finishes (CR 608.2n). The card's other paragraphs are other instructions of
 /// the same spell: they are answered here so that the game goes on (a target, a scry, a surveil, a proliferate), and what they
-/// do is their own proof's.
+/// do is their own proof's. A required discard has cards available in the caster's hand before the cast.
 /// </summary>
 internal static class DrawSpellGame
 {
@@ -52,7 +52,7 @@ internal static class DrawSpellGame
     private static string Mana(CardEntity row) => SpellLines.Mana(row.ManaCost);
 
     /// <summary>What a card's other paragraphs ask of the game: the targets of the cast and what a resolving instruction asks.</summary>
-    private sealed record Needs(bool Creature, bool Player, int Mills, int Scry, int Surveil, bool Proliferate)
+    private sealed record Needs(bool Creature, bool Player, int Mills, int Scry, int Surveil, bool Proliferate, int Discards)
     {
         internal bool Targets => Creature || Player;
     }
@@ -70,7 +70,12 @@ internal static class DrawSpellGame
         var targetsCreature = lines.Any(l => l.Family == "target-creature-gets"
             || (l.Family == pump.Name && pump.Read(row, l.RecordText) is { } read && pump.DefineSpell(read) is { Targets.Count: > 0 }));
         return new Needs(targetsCreature, mill, mill ? Number("mill") : 0,
-            Number("scry"), Number("surveil"), lines.Any(l => l.Family == "proliferate"));
+            Number("scry"), Number("surveil"), lines.Any(l => l.Family == "proliferate"), ScenarioKit.RequiredDiscardCount(row.OracleText));
+    }
+
+    private static void SupplyDiscards(TestGame game, Needs needs, Player caster)
+    {
+        for (var i = 0; i < needs.Discards; i++) game.Place(caster, "Forest", ZoneType.Hand);
     }
 
     /// <summary>The answers <paramref name="player"/> gives to what the card's other paragraphs ask as the spell resolves:
@@ -115,6 +120,8 @@ internal static class DrawSpellGame
         var before = Snapshot.Of(game);
         var libraries = seats.ToDictionary(p => p, p => p.Zones.Library.GetCards().ToList());
         var hands = seats.ToDictionary(p => p, p => p.Zones.Hand.GetCards().ToList());
+        // The cast consumes these cards. Copying a spell does not pay its cost (CR 707.10).
+        SupplyDiscards(game, needs, cast);
 
         Card spell;
         if (variant == Variant.Copy)
@@ -211,6 +218,7 @@ internal static class DrawSpellGame
 
         var spell = game.Place(you, name, ZoneType.Hand);
         game.AddMana(you, Mana(row));
+        SupplyDiscards(game, needs, you);
         Answer(game, needs, you);
         (await game.CastAsync(you, spell, targets)).Should().BeTrue();
         var onTheStack = game.Services.Stack.GetAll().Single();
@@ -225,6 +233,7 @@ internal static class DrawSpellGame
         using (game.Game.EnterScope()) game.Services.Zones.MoveCard(spell, ZoneType.Graveyard, ZoneType.Hand, you);
         spell.Ref.Should().NotBe(first, "the card is a new object in its new zone (CR 400.7)");
         game.AddMana(you, Mana(row));
+        SupplyDiscards(game, needs, you);
         (await game.CastAsync(you, spell, targets)).Should().BeTrue("the new object is cast as a new spell");
         await game.ResolveAsync();
 
@@ -245,6 +254,7 @@ internal static class DrawSpellGame
         var drawn = game.Record<CardDrawnEvent>();
         var spell = game.Place(game.Alice, name, ZoneType.Hand);
         game.AddMana(game.Alice, Mana(row));
+        SupplyDiscards(game, needs, game.Alice);
         Answer(game, needs, game.Alice);
         (await game.CastAsync(game.Alice, spell, targets)).Should().BeTrue($"{name} is cast ({CardImplementation.RefusalOf(spell)?.Reason})");
         await game.ResolveAsync();
