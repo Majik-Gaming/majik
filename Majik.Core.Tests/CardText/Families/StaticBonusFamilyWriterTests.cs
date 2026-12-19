@@ -86,6 +86,21 @@ public sealed class StaticBonusFamilyWriterTests
     }
 
     [Theory]
+    [InlineData("Creatures you control have haste.")]
+    [InlineData("Attacking creatures you control have double strike.")]
+    public void AGroupGrantMustBeItsOwnUnconditionalParagraph(string line)
+    {
+        var station = Row("Fixture Station", "Artifact — Spacecraft", text: $"Station\n2+ | Flying\n{line}",
+            cost: "{2}", power: null, toughness: null);
+        var modal = Row("Fixture Choice", "Enchantment", text: $"Choose one —\n• {line}\n• Draw a card.",
+            cost: "{2}", power: null, toughness: null);
+
+        Read(line, "Enchantment").Should().NotBeNull();
+        Family.Read(station, line).Should().BeNull();
+        Family.Read(modal, line).Should().BeNull();
+    }
+
+    [Theory]
     [InlineData("Creatures you control have ward {2}.")]
     [InlineData("Creatures you control have protection from red.")]
     [InlineData("Creatures you control have melee.")]

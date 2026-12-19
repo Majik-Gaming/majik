@@ -32,14 +32,14 @@ public class StaticBonusProof : WholeLineProof<StaticBonusFamily>
 
     private static readonly CardEntity Equipment = new() { Name = "Fixture Blade", TypeLine = "Artifact — Equipment" };
     private static readonly CardEntity Aura = new() { Name = "Fixture Charm", TypeLine = "Enchantment — Aura" };
-    private static readonly CardEntity GroupSource = new() { Name = "Fixture Anthem", TypeLine = "Enchantment" };
+    private const string GroupSource = "Fixture Anthem";
 
     /// <summary>A 3/5 with no ability: every printed keyword and every point of the change is the line's.</summary>
     private const string Creature = StaticBonusLinesInAGameTests.Host;
 
     protected override CardEntity Host(LineReading node) => StaticBonusFamily.Parse(node.Parameters) switch
     {
-        { IsGroup: true } => GroupSource,
+        { IsGroup: true } => new CardEntity { Name = GroupSource, TypeLine = "Enchantment", OracleText = Family.TryRender(node) },
         { Equipment: true } => Equipment,
         _ => Aura,
     };
@@ -64,7 +64,7 @@ public class StaticBonusProof : WholeLineProof<StaticBonusFamily>
         var parts = StaticBonusFamily.Parse(node.Parameters) ?? throw new NotSupportedException($"{node} is no reading of the family.");
         var definition = parts switch
         {
-            { IsGroup: true } => CardDefinition.Enchantment(GroupSource.Name, "{1}"),
+            { IsGroup: true } => CardDefinition.Enchantment(GroupSource, "{1}"),
             { Equipment: true } => CardDefinition.Artifact(Equipment.Name, "{1}").WithSubtypes(CardSubtype.Equipment),
             _ => CardDefinition.Enchantment(Aura.Name, "{1}").WithSubtypes(CardSubtype.Aura)
                 .WithAbility(new EnchantCreatureFamily.EnchantCreatureDef()),
