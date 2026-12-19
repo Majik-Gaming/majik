@@ -242,7 +242,7 @@ public sealed class FrameBuildContext
         {
             When: TriggerDef.CombatDamageSelf, Effect: EffectDef.Draw { Count: QuantityDef.Fixed { Value: > 0 } },
             If: null, Targets.Count: 0, Word: null,
-        };
+        } frame && (!frame.Optional || frame.CanOfferOptionalDraw);
     }
 
     // Registers the effects together and removes them together, each needing the ability when one is given.
