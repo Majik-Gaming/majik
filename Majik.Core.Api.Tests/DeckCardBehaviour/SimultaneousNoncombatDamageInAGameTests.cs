@@ -39,14 +39,25 @@ public sealed class SimultaneousNoncombatDamageInAGameTests
     private static Permanent Wall(TestGame game, Player player) => (Permanent)game.Place(player, "Wall of Stone");
 
     [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
+    [InlineData(false, false)]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    [InlineData(true, true)]
     [Validates("Chandra's Ignition", 1)]
-    public async Task Ignition_UsesTheTargetsPowerOnResolutionAndDealsTheDamageTogether(bool fourSeats)
+    public async Task Ignition_UsesTheTargetsPowerOnResolutionAndDealsTheDamageTogether(bool fourSeats, bool animatedSource)
     {
         var extra = fourSeats ? new TestSeat() : null;
         using var game = new TestGame(carol: extra, dave: extra, playersGame: true);
-        var source = (Creature)game.Place(game.Alice, "Grizzly Bears");
+        var source = (Permanent)game.Place(game.Alice, animatedSource ? "Azorius Keyrune" : "Grizzly Bears");
+        if (animatedSource)
+        {
+            Assert.False(source.IsEffectivelyCreature());
+            var animation = Assert.Single(source.Abilities.OfType<IActivatedAbility>(), ability => ability is not IManaAbility);
+            game.AddMana(game.Alice, "{W}{U}");
+            Assert.True(await game.ActivateAsync(game.Alice, animation));
+            await game.ResolveAsync();
+            Assert.True(source.IsEffectivelyCreature());
+        }
         var creatures = game.Players.Select(player => Wall(game, player)).ToArray();
         var opponents = game.Players.Where(player => player != game.Alice).ToArray();
         var artifact = game.Place(game.Bob, "Mind Stone");
