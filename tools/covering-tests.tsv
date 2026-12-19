@@ -240,6 +240,9 @@ Majik.Core/CardData/ManlandBinder.cs	Majik.Core.Api.Tests	class	Families.FixedLa
 Majik.Core/CardData/ManlandBinder.cs	Majik.Core.Api.Tests	class	ManlandBinderPipelineTests	-	#6326: preserve the existing land binder routes
 Majik.Core/CardData/ManlandBinder.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.NextUntapStepInAGameTests	-	#6326: Frostwalk Bastion still freezes combat damage recipients
 Majik.Core.Api.Tests/Families/LandAnimationProof.cs	Majik.Core.Api.Tests	class	Families.FamilyProofGuardTests	-	#6326: check the land animation proof and its mutations
+Majik.Core.Api.Tests/Families/StaticBonusProof.cs	Majik.Core.Api.Tests	class	Families.StaticBonusLinesInAGameTests	-	#5940: named games use the attachment proof
+Majik.Core.Api.Tests/Families/StaticBonusProof.cs	Majik.Core.Api.Tests	class	Families.StaticBonusProofTests	-	#5940: check the attachment proof and its mutations
+Majik.Core.Api.Tests/Families/StaticBonusProof.cs	Majik.Core.Api.Tests	class	Families.StaticBonusScenarioTests	-	#5940: the attachment proof drives the scenario cells
 Majik.Core/CardText/**	Majik.Core.Tests	class	Definitions.DefinitionRecordsTests	0.476	#6141: definition makers and records
 Majik.Core/CardText/Families/**	Majik.Core.Api.Tests	class	Families.ReaderGuardTests	21.948	#5920: a family's reader against its proofs (21.9 s)
 Majik.Core/CardText/Families/**	Majik.Core.Tests	class	Multiplayer.DesignationWriterGuardTests	2.192	#6049: a family file matched a designation writer (2.2 s)

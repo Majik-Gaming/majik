@@ -129,6 +129,10 @@ public sealed class StaticBonusFamily : WholeLineFamily, IAbilitySourceWriter
             ? Seq.Of<AbilityDef>(new AbilityDef.Static(Effect(parts.Change, parts.Keywords.Select(SliceInfo.Sentence))))
             : null;
 
+    // A named factory can install the same printed static ability alongside its other abilities.
+    internal static void Bind(FrameBuildContext context, (int Power, int Toughness) change, IEnumerable<string> keywords) =>
+        context.AddStatic(new AbilityDef.Static(Effect(change, keywords)));
+
     // The effect of the line, one part for each layer it applies in (CR 613.6): the same effect for the definition the
     // reader makes and the one the writer recognises.
     private static ContinuousEffectDef Effect((int Power, int Toughness)? change, IEnumerable<string> keywords)
