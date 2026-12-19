@@ -138,6 +138,7 @@ public static class OracleSpellBinder
             new SpellTemplates.Templates.Counters.CreaturesYouControlGainKeywordTemplate(),
             new SpellTemplates.Templates.Tokens.InvestigateNTimesTemplate(),
             new SpellTemplates.Templates.Tokens.InvestigateSingleTemplate(),
+            new SpellTemplates.Templates.Tokens.DrawAndCreatePredefinedTokensTemplate(),
             new SpellTemplates.Templates.Tokens.CreateTreasureTokensTemplate(),
             new SpellTemplates.Templates.Tokens.CreateFoodTokensTemplate(),
             new SpellTemplates.Templates.Tokens.CreateClueTokensTemplate(),

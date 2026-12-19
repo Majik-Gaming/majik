@@ -5,6 +5,8 @@ using Majik.Core.Api.Dtos;
 using Majik.Core.Api.Tests.DeckValidation;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
+using Majik.Core.Domain.DomainEvents;
+using Majik.Core.Events;
 using Majik.Core.Players;
 using Majik.Core.Tokens;
 using Majik.Core.Zones;
@@ -201,6 +203,103 @@ public sealed class PredefinedTokenCardsInAGameTests
             return null;
         });
 
+        offered.Should().BeFalse("its additional cost cannot be paid (CR 601.2h)");
+    }
+
+    [Theory]
+    [InlineData("Big Score", false)]
+    [InlineData("Big Score", true)]
+    [InlineData("Unexpected Windfall", false)]
+    [InlineData("Unexpected Windfall", true)]
+    [Validates("Big Score", 1)]
+    [Validates("Big Score", 2)]
+    [Validates("Unexpected Windfall", 1)]
+    [Validates("Unexpected Windfall", 2)]
+    public async Task DrawAndTreasureSpell_PaysTheDiscardThenDrawsBeforeCreating(string name, bool doubled)
+    {
+        var t = LiveTable.Create(new Seat(Hand: [name, "Plains"],
+            Battlefield: doubled ? ["Mountain", "Mountain", "Wastes", "Wastes", "Doubling Season"]
+                : ["Mountain", "Mountain", "Wastes", "Wastes"]), new Seat());
+        var spell = t.In(t.Alice, ZoneType.Hand, name);
+        var discarded = t.In(t.Alice, ZoneType.Hand, "Plains");
+        var actions = new List<string>();
+        var casting = false;
+        var sawPending = false;
+        t.Facade.EventBus.Subscribe<CardDrawnEvent>(e =>
+        {
+            if (casting && e.Player == t.Alice) actions.Add("draw");
+        });
+        t.Facade.EventBus.Subscribe<CardMovedEvent>(e =>
+        {
+            if (casting && e.ToZone == ZoneType.Battlefield && e.Card is Permanent { IsToken: true, Name: "Treasure" })
+                actions.Add("Treasure");
+        });
+
+        await t.RunAsync(t.InMain(() =>
+        {
+            casting = true;
+            return LiveTable.Cast(spell);
+        }), _ =>
+        {
+            if (spell.Zone != ZoneType.Stack) return null;
+            sawPending = true;
+            discarded.Zone.Should().Be(ZoneType.Graveyard, "the cast has already paid its additional cost (CR 601.2h)");
+            actions.Should().BeEmpty("the spell has not resolved");
+            return null;
+        });
+
+        t.Problems.Should().BeEmpty();
+        sawPending.Should().BeTrue();
+        actions.Should().Equal(new[] { "draw", "draw" }.Concat(Enumerable.Repeat("Treasure", doubled ? 4 : 2)),
+            "the spell follows printed order (CR 608.2c), and Doubling Season replaces token creation (CR 614.16)");
+        t.Alice.Zones.Hand.GetCards().Should().HaveCount(2);
+        t.Alice.Zones.Battlefield.GetCards().OfType<Permanent>().Where(p => p.IsToken).Should().OnlyContain(
+            p => p.Name == "Treasure" && p.Owner == t.Alice && p.Controller == t.Alice && !p.IsTapped);
+        Tokens(t.Bob, "Treasure").Should().Be(0);
+        spell.Zone.Should().Be(ZoneType.Graveyard);
+    }
+
+    [Theory]
+    [InlineData("Big Score")]
+    [InlineData("Unexpected Windfall")]
+    public async Task DrawAndTreasureSpell_CounteringLeavesTheCostPaidAndProducesNothing(string name)
+    {
+        var t = LiveTable.Create(
+            new Seat(Hand: [name, "Plains"], Battlefield: ["Mountain", "Mountain", "Wastes", "Wastes"]),
+            new Seat(Hand: ["Counterspell"], Battlefield: ["Island", "Island"]));
+        var spell = t.In(t.Alice, ZoneType.Hand, name);
+        var discarded = t.In(t.Alice, ZoneType.Hand, "Plains");
+        var counter = t.In(t.Bob, ZoneType.Hand, "Counterspell");
+        var countered = false;
+        t.Facade.EventBus.Subscribe<SpellCounteredEvent>(e => countered |= e.CounteredSpell.Card == spell);
+
+        await t.RunAsync(t.InMain(() => LiveTable.Cast(spell)),
+            _ => counter.Zone == ZoneType.Hand && spell.Zone == ZoneType.Stack ? LiveTable.Cast(counter) : null);
+
+        t.Problems.Should().BeEmpty();
+        countered.Should().BeTrue();
+        discarded.Zone.Should().Be(ZoneType.Graveyard);
+        t.Alice.Zones.Hand.GetCards().Should().BeEmpty();
+        Tokens(t.Alice, "Treasure").Should().Be(0);
+    }
+
+    [Theory]
+    [InlineData("Big Score")]
+    [InlineData("Unexpected Windfall")]
+    public async Task DrawAndTreasureSpell_WithNoCardToDiscard_CannotBeCast(string name)
+    {
+        var t = LiveTable.Create(
+            new Seat(Hand: [name], Battlefield: ["Mountain", "Mountain", "Wastes", "Wastes"]), new Seat());
+        var spell = t.In(t.Alice, ZoneType.Hand, name);
+        bool? offered = null;
+
+        await t.RunAsync(p =>
+        {
+            if (t.AliceTurn && t.IsMain) offered = Offered(p, spell);
+            return null;
+        });
+
+        t.Problems.Should().BeEmpty();
         offered.Should().BeFalse("its additional cost cannot be paid (CR 601.2h)");
     }
 
