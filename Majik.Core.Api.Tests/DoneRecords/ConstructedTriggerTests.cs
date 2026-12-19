@@ -187,8 +187,9 @@ public sealed class ConstructedTriggerTests
 
             report.Problems.Should().Contain(message => message.Contains("unsupported keyword in a Ward list", StringComparison.Ordinal));
             build.IsClaimed(1).Should().BeFalse();
-            build.Consumed.Should().NotContain(ability => ability is KeywordAbility { Keyword: "Ward" }
-                || ability is TriggeredAbility { Program: TriggerProgram.WardProgram });
+            build.Consumed.OfType<KeywordAbility>().Should().NotContain(ability => ability.Keyword == "Ward");
+            build.Consumed.OfType<TriggeredAbility>().Select(ability => ability.Program)
+                .OfType<TriggerProgram.WardProgram>().Should().BeEmpty();
         }
     });
 
