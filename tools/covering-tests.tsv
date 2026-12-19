@@ -336,6 +336,12 @@ Majik.Core/Definitions/Frames/**	Majik.Core.Api.Tests	class	Families.CombatKeywo
 Majik.Core/Definitions/Frames/**	Majik.Core.Api.Tests	class	Families.PutCountersOnTargetProofTests	2.066	#6161: the trigger-copy path reaches saved-game replay
 Majik.Core/Definitions/Frames/**	Majik.Core.Api.Tests	class	SnapshotReplayTests	2.95	#6161: the trigger-copy path reaches saved-game replay
 Majik.Core/Definitions/Frames/**	Majik.Core.Tests	class	Simulation.FrameTriggersInAForkTests	1.130	#6203: a new trigger record needs a fork case
+Majik.Core/Abilities/PermanentsBecomeTargetsCondition.cs	Majik.Core.Api.Tests	class	Families.BecomesTargetDamageInAGameTests	-	#6305: count distinct targets and capture the controller
+Majik.Core/Abilities/TriggerManager.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.WardFiringsInAGameTests	-	#6305: retain ward's per-entry targeting operand
+Majik.Core/Abilities/TriggerManager.cs	Majik.Core.Tests	class	Abilities.TriggerManagerTargetingTests	-	#6305: preserve ordering of announced targets and firings
+Majik.Core/Abilities/TriggeredAbility.cs	Majik.Core.Api.Tests	class	Families.BecomesTargetDamageReplayTests	-	#6305: replay both firings and their captured controller
+Majik.Core/CardData/three-seat-proofs.tsv	Majik.Core.Tests	class	Multiplayer.ThreeSeatTableTests	2.495	three-seat proofs regenerate from the independent games
+Majik.Core.Tests/Definitions/Cases/BecomesTargetCases.cs	Majik.Core.Tests	class	Definitions.DefinitionRecordsTests	0.476	#6305: definition records for the targeting trigger
 Majik.Core/Effects/**	Majik.Core.Api.Tests	class	DeckCardBehaviour.SplinterTwinInAGameTests	1.826	#6161: the trigger-copy path reaches saved-game replay
 Majik.Core/Effects/ContinuousEffectsService.cs	Majik.Core.Api.Tests	class	Families.AttackRulesInAGameTests	-	#6278: attack rule lifetime and copy
 Majik.Core/Effects/ContinuousEffectsService.cs	Majik.Core.Api.Tests	class	Families.AttackRuleDeparturesInAGameTests	-	#6278: requirements, costs, control, protectors and departures around an attack rule

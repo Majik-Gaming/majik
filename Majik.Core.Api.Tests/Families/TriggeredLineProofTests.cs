@@ -34,10 +34,17 @@ public sealed class TriggeredLineProof : WholeLineProof<TriggeredLineFamily>
 
     protected override CardEntity Host(LineReading node) => TriggeredLineFamily.Host(node.Self);
 
-    public override void Arrange(LineReading node, Scene scene) => scene.Facts[Expected] = TriggeredWords.Of(Line(node));
+    public override void Arrange(LineReading node, Scene scene)
+    {
+        if (PartitionOf(node) != TriggeredLineFamily.BecomesTargetDamage)
+            scene.Facts[Expected] = TriggeredWords.Of(Line(node));
+    }
 
-    public override void Check(LineReading node, Scene scene, Snapshot before, Snapshot after) =>
-        ((TriggeredWords)scene.Facts[Expected]!).Trigger.Should().Be(TriggeredWords.Of(Line(node)).Trigger);
+    public override void Check(LineReading node, Scene scene, Snapshot before, Snapshot after)
+    {
+        if (scene.Facts.TryGetValue(Expected, out var words))
+            ((TriggeredWords)words!).Trigger.Should().Be(TriggeredWords.Of(Line(node)).Trigger);
+    }
 
     // What happens is what the words of the arranged reading say; only the ability is the played one's.
     protected override Task PlayReading(LineReading node, Scene scene, bool omitLine)
@@ -46,6 +53,14 @@ public sealed class TriggeredLineProof : WholeLineProof<TriggeredLineFamily>
             ?? throw new NotSupportedException($"{FamilyId} does not read {node.Parameters}.");
         // What the generator writes for the line is that ability and nothing beside it.
         if (Family.Define(node) is { } defined) defined.Should().Equal([frame], $"{node.Parameters} is one ability");
+        if (PartitionOf(node) == TriggeredLineFamily.BecomesTargetDamage)
+        {
+            var game = scene.Game;
+            var definition = CardDefinition.Creature("Fixture Source", "", 4, 4);
+            if (!omitLine) definition.WithAbility(frame);
+            var source = (Permanent)game.Place(game.Alice, (Card)DefinitionBuild.Build(definition.Build(), game.Alice));
+            return BecomesTargetDamageInAGameTests.Verify(game, game.Alice, game.Bob, source);
+        }
         return Play(scene.Game, (TriggeredWords)scene.Facts[Expected]!, omitLine ? null : frame);
     }
 
@@ -137,6 +152,13 @@ public sealed class TriggeredLineProof : WholeLineProof<TriggeredLineFamily>
             var kind = line.StartsWith("Whenever you cast a creature", StringComparison.Ordinal) ? "an artifact" : "a creature";
             yield return With(Regex.Replace(line, @"^Whenever you cast an? (artifact|creature|enchantment) spell", $"Whenever you cast {kind} spell"));
         }
+        if (partition == TriggeredLineFamily.BecomesTargetDamage + ";")
+        {
+            yield return With(line.Replace("a Dragon", "another Dragon", StringComparison.Ordinal));
+            yield return With(line.Replace("an opponent controls", "you control", StringComparison.Ordinal));
+            yield return With(line.Replace("3 damage", "2 damage", StringComparison.Ordinal));
+            yield return With(line.Replace("that player", "target player", StringComparison.Ordinal));
+        }
     }
 }
 
@@ -165,6 +187,7 @@ public sealed class TriggeredLineProofTests(ITestOutputHelper output)
     private const string CombatDamage = TriggeredLineFamily.CombatDamage;
     private const string Expend = TriggeredLineFamily.Expend;
     private const string SpellCastDraw = TriggeredLineFamily.SpellCastDraw;
+    private const string BecomesTargetDamage = TriggeredLineFamily.BecomesTargetDamage;
     private const string StepIf = TriggeredLineFamily.StepIf;
 
     /// <summary>Cards whose line does not hold yet in these games, sorted by name, each value starting with its open item.</summary>
@@ -200,6 +223,7 @@ public sealed class TriggeredLineProofTests(ITestOutputHelper output)
     [ProvesFamily(F, Scenario.Baseline, Partition = CombatDamage)]
     [ProvesFamily(F, Scenario.Baseline, Partition = Expend)]
     [ProvesFamily(F, Scenario.Baseline, Partition = SpellCastDraw)]
+    [ProvesFamily(F, Scenario.Baseline, Partition = BecomesTargetDamage)]
     [ProvesFamily(F, Scenario.Baseline, Partition = StepIf)]
     public async Task Baseline_EveryReadingDoesWhatItsWordsSay(string parameters, string? self) =>
         await ProofRunner.For(Proof()).Baseline(new LineReading(TriggeredLineFamily.FamilyName, parameters, self));
@@ -213,9 +237,14 @@ public sealed class TriggeredLineProofTests(ITestOutputHelper output)
         var lines = Family.LinesOf(name).ToArray();
         foreach (var line in lines)
         {
-            var words = TriggeredWords.Of(TriggeredLineProof.Line(line.Reading));
             using var game = Table.New(variant, ScenarioKit.Library);
             var table = Table.Of(game);
+            if (line.Reading.Parameters.StartsWith(BecomesTargetDamage + ";", StringComparison.Ordinal))
+            {
+                await BecomesTargetDamageInAGameTests.Verify(game, table.You, table.Foe, table.Put(name));
+                continue;
+            }
+            var words = TriggeredWords.Of(TriggeredLineProof.Line(line.Reading));
             if (!words.EntersItself)
             {
                 var source = table.Put(name);
@@ -340,6 +369,21 @@ public sealed class TriggeredLineProofTests(ITestOutputHelper output)
     [ProvesFamily(F, Scenario.Copy, Partition = StepIf)]
     public Task Copy_EveryCard_HasTheAbilityAsAToken(string partition) =>
         Proof().Sweep(partition, Variant.Copy, Plays, output);
+
+    [Fact]
+    [ProvesFamily(F, Scenario.ControlChange, Partition = BecomesTargetDamage)]
+    public Task TargetDamage_UsesTheTakersController() =>
+        Proof().Sweep(BecomesTargetDamage, Variant.ControlChange, Plays, output);
+
+    [Fact]
+    [ProvesFamily(F, Scenario.ThreeSeats, Partition = BecomesTargetDamage)]
+    public Task TargetDamage_FindsTheOpposingControllerAtThreeSeats() =>
+        Proof().Sweep(BecomesTargetDamage, Variant.ThreeSeats, Plays, output);
+
+    [Fact]
+    [ProvesFamily(F, Scenario.Copy, Partition = BecomesTargetDamage)]
+    public Task TargetDamage_IsCopiedWithTheSource() =>
+        Proof().Sweep(BecomesTargetDamage, Variant.Copy, Plays, output);
 
     // ── The trigger is on the card as built ─────────────────────────────
 
