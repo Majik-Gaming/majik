@@ -54,9 +54,9 @@ The comparisons run by ascending `Order`, with ties sorted by fully qualified ty
 
 ### Stock Commander admission audit
 
-`Majik.Console commander-audit` checks the four stock Commander decks tracked in [the first-four milestone](https://github.com/Majik-Gaming/majik.project/issues/183). The audit and full-game gate share the stock manifests and the production `DeckCheck`. The fixture is a local JSON array of deck objects with `Name` and `List`. List entries use `Name`, `Count`, and `IsCommander`. The manifests verify the cards, counts, and commander flags for all four decks.
+`Majik.Console commander-audit` checks the four stock Commander decks tracked in [the first-four milestone](https://github.com/Majik-Gaming/majik.project/issues/183). The audit and full-game gate share the stock manifests and the production `DeckCheck`. The fixture is a local JSON array of deck objects with `Name` and `List`. List entries use `Name`, `Count`, and `IsCommander`. Each property may appear only once per object. The manifests verify the cards, counts, and commander flags for all four decks.
 
-The launcher rebuilds a clean checkout at the requested commit, verifies the checkout again, and publishes the reports after checking that it stayed clean and at that commit. Provide fixture and output paths outside the tracked source tree.
+The launcher rebuilds a clean checkout at the requested commit, verifies the checkout again, and publishes the reports after checking that it stayed clean and at that commit. The checks include untracked files regardless of how Git is configured to display them. Provide fixture and output paths outside the checkout.
 
 ```powershell
 pwsh -File tools/commander-audit.ps1 -ExpectedRevision $revision -Fixture $fixture -Out $aggregate -DetailsOut $localDetails

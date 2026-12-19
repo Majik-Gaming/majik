@@ -1,18 +1,3 @@
-[CmdletBinding()]
-param(
-    [Parameter(Mandatory)]
-    [ValidatePattern('^[0-9a-fA-F]{40}$')]
-    [string]$ExpectedRevision,
-
-    [Parameter(Mandatory)]
-    [string]$Fixture,
-
-    [Parameter(Mandatory)]
-    [string]$Out,
-
-    [string]$DetailsOut
-)
-
 $ErrorActionPreference = 'Stop'
 $PSNativeCommandUseErrorActionPreference = $false
 $checkout = Split-Path -Parent $PSScriptRoot
@@ -22,7 +7,7 @@ function Assert-Checkout {
     if ($LASTEXITCODE -ne 0 -or $head -ne $ExpectedRevision) {
         throw 'The checkout must be at the requested revision.'
     }
-    $changes = & git -C $checkout status --porcelain
+    $changes = & git -C $checkout status --porcelain=v1 --untracked-files=all
     if ($LASTEXITCODE -ne 0 -or $changes) {
         throw 'The audit requires a clean checkout.'
     }
@@ -43,9 +28,30 @@ function Publish-Report([string]$Source, [string]$Destination) {
 
 $temporary = $null
 try {
+    # Parse within the guarded entry point so binding errors also return 2.
+    $options = @{}
+    for ($i = 0; $i -lt $args.Count; $i += 2) {
+        $option = [string]$args[$i]
+        $value = [string]$args[$i + 1]
+        if ($option -notin @('-ExpectedRevision', '-Fixture', '-Out', '-DetailsOut') -or
+            $options.ContainsKey($option) -or [string]::IsNullOrWhiteSpace($value) -or
+            $value.StartsWith('-', [StringComparison]::Ordinal)) {
+            throw 'Provide each option once with its value.'
+        }
+        $options.Add($option, $value)
+    }
+    $ExpectedRevision = $options['-ExpectedRevision']
+    if ($ExpectedRevision -notmatch '\A[0-9a-fA-F]{40}\z') {
+        throw 'The expected revision must be a full 40-character Git commit SHA.'
+    }
+    if (-not $options.ContainsKey('-Fixture') -or -not $options.ContainsKey('-Out')) {
+        throw 'The fixture and aggregate output are required.'
+    }
+
     $directory = (Get-Location).ProviderPath
-    $Fixture = [IO.Path]::GetFullPath($Fixture, $directory)
-    $Out = [IO.Path]::GetFullPath($Out, $directory)
+    $Fixture = [IO.Path]::GetFullPath($options['-Fixture'], $directory)
+    $Out = [IO.Path]::GetFullPath($options['-Out'], $directory)
+    $DetailsOut = $options['-DetailsOut']
     if ($DetailsOut) { $DetailsOut = [IO.Path]::GetFullPath($DetailsOut, $directory) }
     $paths = [Collections.Generic.HashSet[string]]::new(
         $(if ($IsWindows) { [StringComparer]::OrdinalIgnoreCase } else { [StringComparer]::Ordinal }))

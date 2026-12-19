@@ -55,6 +55,22 @@ public sealed class CommanderAdmissionTests
     }
 
     [Theory]
+    [InlineData("\"Name\":\"Audit A\"", "\"Name\":\"Unknown deck\"")]
+    [InlineData("\"List\":[", "\"List\":[]")]
+    [InlineData("\"Name\":\"Audit A leader\"", "\"Name\":\"Other leader\"")]
+    [InlineData("\"Count\":1", "\"Count\":0")]
+    [InlineData("\"Count\":1", "\"Count\":1")]
+    [InlineData("\"IsCommander\":true", "\"IsCommander\":false")]
+    public async Task DuplicatePropertiesAreRejectedEvenWhenTheLastValueMatches(string last, string first)
+    {
+        var json = JsonSerializer.Serialize(TestDecks());
+        var position = json.IndexOf(last, StringComparison.Ordinal);
+        Assert.True(position >= 0);
+        await using var stream = new MemoryStream(Encoding.UTF8.GetBytes(json.Insert(position, first + ",")));
+        await Assert.ThrowsAsync<JsonException>(() => StockCommanderLists.ReadAsync(stream, TestManifests()));
+    }
+
+    [Theory]
     [InlineData("substitution")]
     [InlineData("count")]
     [InlineData("commander")]
