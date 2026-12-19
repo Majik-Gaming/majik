@@ -1,0 +1,5 @@
+card	line	proved by	text
+Soul of the Harvest	hash	0f05c7af2caa8fc1	
+Soul of the Harvest	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{G}{G} Creature — Elemental 6/6
+Soul of the Harvest	1	family:combat-keyword(trample)	Trample
+Soul of the Harvest	2	family:triggered(object-enters-yours+optional;Whenever another nontoken creature you control enters^ you may draw a card.)	Whenever another nontoken creature you control enters, you may draw a card.

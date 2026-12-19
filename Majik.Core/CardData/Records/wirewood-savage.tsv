@@ -1,0 +1,4 @@
+card	line	proved by	text
+Wirewood Savage	hash	86eb335ddb316148	
+Wirewood Savage	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Creature — Elf 2/2
+Wirewood Savage	1	family:triggered(object-enters-any+optional;Whenever a Beast enters^ you may draw a card.)	Whenever a Beast enters, you may draw a card.

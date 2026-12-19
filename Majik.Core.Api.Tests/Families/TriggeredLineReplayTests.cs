@@ -281,6 +281,57 @@ public sealed class TriggeredLineReplayTests
         }
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task AWaitingOptionalDrawQuestion_ReplaysTheSameAnswer(bool accept)
+    {
+        static GameFacade Table() => LiveTable.Create(new Seat(Hand: ["Hill Giant"],
+            Battlefield: ["Garruk's Packleader", "Mountain", "Mountain", "Mountain", "Mountain"]), new Seat()).Facade;
+
+        using var ids = DeterministicIdScope.Push(new DeterministicIdSource(Seed));
+        using var live = Table();
+        var prompts = Channel.CreateUnbounded<PromptDto>();
+        using var subscription = live.SubscribePrompts(p => prompts.Writer.TryWrite(p));
+        await live.StartFullGameAsync(firstPlayerSlot: 0, maxTurns: 1, rng: new GameRandom(Seed));
+        var question = await Next(prompts);
+        var cast = false;
+        while (!question.ExpectedKinds.Contains(nameof(ChooseYesNoCommand)))
+        {
+            var entrant = live.Alice.Zones.Hand.CardsView.FirstOrDefault(c => c.Name == "Hill Giant");
+            var offered = !cast && entrant is not null && question.PlayerId == live.Alice.Id
+                && live.CurrentPhase == Majik.Core.StateMachine.StepStateType.PreCombatMain
+                && question.ExpectedKinds.Contains(nameof(CastSpellCommand));
+            cast |= offered;
+            var answer = offered ? LiveTable.Cast(entrant!)
+                : question.ExpectedKinds.Contains(nameof(ChooseManaCommand)) ? new ChooseManaCommand([])
+                : SnapshotReplayTests.NextCommand(live, question);
+            question = await Answer(live, prompts, question, answer);
+        }
+        Assert.Equal(live.Alice.Id, question.PlayerId);
+        Assert.Equal("Garruk's Packleader: draw a card?", question.YesNoView!.Question);
+        var hand = live.Alice.Zones.Hand.Count;
+        var saved = JsonSerializer.Deserialize<GameSnapshot>(JsonSerializer.Serialize(live.SaveSnapshot()))!;
+
+        var expected = await Finish(live, prompts, question);
+        using var replayIds = DeterministicIdScope.Push(new DeterministicIdSource(Seed));
+        var repeated = Channel.CreateUnbounded<PromptDto>();
+        using var replay = await GameFacade.FromSnapshot(saved, Table,
+            f => f.SubscribePrompts(p => repeated.Writer.TryWrite(p))).WaitAsync(HangGuard.Bound);
+        var restored = await Next(repeated);
+        while (repeated.Reader.TryRead(out var later)) restored = later;
+        Assert.Equal(question.PlayerId, restored.PlayerId);
+        Assert.Equal(question.YesNoView, restored.YesNoView);
+        Assert.Equal(expected, await Finish(replay, repeated, restored));
+
+        async Task<string> Finish(GameFacade game, Channel<PromptDto> channel, PromptDto choice)
+        {
+            await Answer(game, channel, choice, new ChooseYesNoCommand(accept));
+            Assert.Equal(hand + (accept ? 1 : 0), game.Alice.Zones.Hand.Count);
+            return StateFingerprint.Of(game.Seats, game.LiveStack, game.Triggers.PendingCount);
+        }
+    }
+
     private static Task<PromptDto> Next(Channel<PromptDto> prompts) =>
         prompts.Reader.ReadAsync().AsTask().WaitAsync(HangGuard.Bound);
 
