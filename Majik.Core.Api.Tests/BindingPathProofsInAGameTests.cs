@@ -1,4 +1,5 @@
 using FluentAssertions;
+using Majik.Core.Abilities;
 using Majik.Core.Api.Commands;
 using Majik.Core.Api.Tests.DeckValidation;
 using Majik.Core.Cards;
@@ -108,9 +109,31 @@ public partial class FactorySpellsInAGameTests
         await Play(t, alice, bob, 1, 0, new Step(true, "Abrade", () => true) { Mode = 1, Targets = ["Mind Stone"] });
 
         offered.Should().ContainSingle().Which.Should().BeEquivalentTo("Mind Stone", "Sol Ring");
-        t.Find(t.Bob, "Mind Stone", ZoneType.Graveyard).Should().NotBeNull("CR 701.7a: destroy the targeted artifact");
+        t.Find(t.Bob, "Mind Stone", ZoneType.Graveyard).Should().NotBeNull("CR 701.8a: destroy the targeted artifact");
         t.Find(t.Bob, "Sol Ring", ZoneType.Battlefield).Should().NotBeNull();
         t.Find(t.Bob, "Grizzly Bears", ZoneType.Battlefield).Should().NotBeNull();
+    }
+
+    [Fact]
+    public async Task Abrade_ArtifactMode_DestroysALandMadeAnArtifact()
+    {
+        using var game = new TestGame(playersGame: true);
+        var abrade = game.Place(game.Alice, "Abrade", ZoneType.Hand);
+        var coating = (Permanent)game.Place(game.Alice, "Liquimetal Coating");
+        var land = game.Place(game.Bob, "Forest");
+        var ability = coating.EffectiveAbilities.OfType<ActivatedAbility>().Single();
+
+        (await game.ActivateAsync(game.Alice, ability, land)).Should().BeTrue();
+        await game.ResolveAsync();
+        land.HasType(CardType.Artifact).Should().BeFalse();
+        CurrentTypes.HasType(land, CardType.Artifact).Should().BeTrue("CR 613.1d: Coating changes its current types");
+
+        game.AddMana(game.Alice, "1R");
+        game.Script(game.Alice).QueueMode(1);
+        (await game.CastAsync(game.Alice, abrade, land)).Should().BeTrue();
+        await game.ResolveAsync();
+
+        land.Zone.Should().Be(ZoneType.Graveyard, "CR 701.8a: the land is an artifact as the spell resolves");
     }
 
     [Fact]
