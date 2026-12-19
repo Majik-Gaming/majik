@@ -27,6 +27,7 @@ public sealed class InvariantMonitor : IGameObserver
     private const int PerKeyLimit = 25;
 
     private readonly IReadOnlyList<IInvariant> _invariants;
+    private readonly bool _recordLastPrompt;
     private readonly Dictionary<Guid, (string, Player)> _startingCards = new();
     private InvariantContext _game = null!;
     private bool _sideboardsNoted;
@@ -37,8 +38,13 @@ public sealed class InvariantMonitor : IGameObserver
 
     /// <summary>Give it to the game in <see cref="GameOptions.Observers"/>;
     /// one monitor watches one game.</summary>
-    public InvariantMonitor(IReadOnlyList<IInvariant>? invariants = null) =>
+    public InvariantMonitor(IReadOnlyList<IInvariant>? invariants = null, bool recordLastPrompt = false)
+    {
         _invariants = invariants ?? InvariantCatalog.ForOneGame();
+        _recordLastPrompt = recordLastPrompt;
+    }
+
+    internal (string Seat, string Method)? LastPrompt { get; private set; }
 
     /// <summary>The decks are in the game, which has not started.</summary>
     public void Built(Majik.Core.Game.Game game)
@@ -263,11 +269,14 @@ public sealed class InvariantMonitor : IGameObserver
 
         protected override object? Invoke(MethodInfo? method, object?[]? args)
         {
-            if (method!.Name == nameof(IPlayerAgent.ChoosePriorityActionAsync))
+            var name = method!.Name;
+            if (Monitor._recordLastPrompt && name != nameof(IPlayerAgent.NotifyActionReversed))
+                Monitor.LastPrompt = (Seat.Name, name);
+            if (name == nameof(IPlayerAgent.ChoosePriorityActionAsync))
                 return PriorityAsync((GameContext)args![0]!, (CancellationToken)args[1]!);
-            if (method.Name is nameof(IPlayerAgent.DeclareAttackersAsync) or nameof(IPlayerAgent.DeclareBlockersAsync))
+            if (name is nameof(IPlayerAgent.DeclareAttackersAsync) or nameof(IPlayerAgent.DeclareBlockersAsync))
                 Monitor.Declaring((GameContext)args![0]!);
-            if (method.Name == nameof(IPlayerAgent.NotifyActionReversed))
+            if (name == nameof(IPlayerAgent.NotifyActionReversed))
                 Monitor.Reversed((string)args![0]!);
             try
             {

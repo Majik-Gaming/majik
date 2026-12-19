@@ -46,6 +46,7 @@ public sealed record GateGameResult(GateGame Game, IReadOnlyDictionary<string, s
 
     /// <summary>The Commander result, including which players actually left.</summary>
     internal IReadOnlyList<CommanderStandingRow> CommanderStanding { get; init; } = Array.Empty<CommanderStandingRow>();
+    internal (string Seat, string Method)? LastPrompt { get; init; }
 
     /// <summary>Events the game published: with the winner and turns, the
     /// game's fingerprint for replay checks.</summary>
@@ -244,7 +245,7 @@ public static class FullGameGateRunner
         try
         {
             using var ids = DeterministicIdScope.Push(new DeterministicIdSource(game.Seed));
-            invariants = new InvariantMonitor();
+            invariants = new InvariantMonitor(recordLastPrompt: recordCommanderStanding);
             var facade = setup(new GameOptions { Observers = layerShadow is null ? [invariants] : [invariants, layerShadow] });
             var players = facade.Seats.ToArray();
             for (var i = 0; i < players.Length; i++)
@@ -339,6 +340,7 @@ public static class FullGameGateRunner
             Winner = winner,
             Starter = starter,
             CommanderStanding = standing,
+            LastPrompt = invariants?.LastPrompt,
             Events = eventCount,
             Violations = invariants?.Violations ?? Array.Empty<InvariantViolation>(),
             Shadow = layerShadow,

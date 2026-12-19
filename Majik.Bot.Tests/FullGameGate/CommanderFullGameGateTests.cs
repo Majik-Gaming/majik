@@ -1,3 +1,5 @@
+using System.Globalization;
+using System.Reflection;
 using System.Text.Json;
 using FluentAssertions;
 using Majik.Bot.Decks.Commander;
@@ -11,7 +13,8 @@ namespace Majik.Bot.Tests.FullGameGate;
 /// <summary>Plays strict Commander games through the same engine and bot as
 /// the desktop client. Set MAJIK_COMMANDER_PRECON_FILE to a JSON array of four
 /// objects with a Name and a List of DeckListEntry values (Name, Count, and
-/// IsCommander) to run the stock deck milestone, majik.project#183.</summary>
+/// IsCommander) to run the stock deck milestone, majik.project#183.
+/// MAJIK_COMMANDER_PRECON_SEEDS can supply comma-separated integer seeds.</summary>
 [Collection(HandlerHookCollection.Name)]
 [Trait("Category", "CommanderFullGameGate")]
 [Trait("NotAGuard", "Commander acceptance plays whole games")]
@@ -56,8 +59,7 @@ public sealed class CommanderFullGameGateTests(ITestOutputHelper output)
         var precons = await ReadPreconsAsync(path);
         var table = Table(precons.Single(precon => precon.Name == deck), seats);
         using var faults = FullGameGateRunner.CaptureHandlerFaults();
-        await CheckGameAsync(table, seed: 0);
-        await CheckGameAsync(table, seed: 1);
+        foreach (var seed in PreconSeeds()) await CheckGameAsync(table, seed);
     }
 
     [Fact]
@@ -66,9 +68,13 @@ public sealed class CommanderFullGameGateTests(ITestOutputHelper output)
         if (Environment.GetEnvironmentVariable("MAJIK_COMMANDER_PRECON_FILE") is not { Length: > 0 } path) return;
         var precons = await ReadPreconsAsync(path);
         using var faults = FullGameGateRunner.CaptureHandlerFaults();
-        await CheckGameAsync(precons, seed: 0);
-        await CheckGameAsync(precons, seed: 1);
+        foreach (var seed in PreconSeeds()) await CheckGameAsync(precons, seed);
     }
+
+    private static int[] PreconSeeds() => Environment.GetEnvironmentVariable("MAJIK_COMMANDER_PRECON_SEEDS")
+        is { Length: > 0 } text
+            ? text.Split(',', StringSplitOptions.TrimEntries).Select(seed => int.Parse(seed, CultureInfo.InvariantCulture)).ToArray()
+            : [0, 1];
 
     private static async Task<CommanderGateDeck[]> ReadPreconsAsync(string path)
     {
@@ -83,8 +89,10 @@ public sealed class CommanderFullGameGateTests(ITestOutputHelper output)
     private async Task CheckGameAsync(IReadOnlyList<CommanderGateDeck> table, int seed)
     {
         var result = await FullGameGateRunner.RunCommanderAsync(table, seed, MaxTurns, HangGuard.Bound);
-        output.WriteLine($"{result.Game} | starter {result.Starter} | winner {result.Winner} | " +
+        var revision = typeof(GameFacade).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion;
+        output.WriteLine($"{revision} | {result.Game} | starter {result.Starter} | winner {result.Winner} | " +
             $"{result.Turns} turns | {result.Events} events | {result.Elapsed.TotalSeconds:F1}s");
+        if (result.LastPrompt is { } prompt) output.WriteLine($"  Last prompt: {prompt.Seat} {prompt.Method}");
         foreach (var row in result.CommanderStanding)
             output.WriteLine($"  {row.Seat}: place {row.Place}, {row.Left?.ToString() ?? "still in"} {row.LeftOnTurn}");
         foreach (var (signature, detail) in result.Signatures)
@@ -92,6 +100,7 @@ public sealed class CommanderFullGameGateTests(ITestOutputHelper output)
 
         result.Signatures.Should().BeEmpty($"{result.Game} must finish without faults, refusals, fallbacks or timeouts");
         result.Starter.Should().Be(FullGameGateRunner.SeatLetter(GameFacade.FirstPlayerSlot(seed, table.Count)).ToString());
+        result.LastPrompt.Should().NotBeNull();
         result.Turns.Should().BePositive();
         result.Events.Should().BePositive();
         result.CommanderStanding.Should().HaveCount(table.Count);
