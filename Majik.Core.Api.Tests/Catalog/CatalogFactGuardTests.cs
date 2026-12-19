@@ -10,13 +10,12 @@ public sealed class CatalogFactGuardTests
     [Fact]
     public void TheCatalog_IsCurrent()
     {
-        var catalog = AbilityCatalog.Build();
-        var facts = CatalogFacts.Expected(catalog);
+        var facts = CatalogFacts.Expected();
         var folder = Path.Combine(AbilityCatalog.Folder(), "Facts");
         if (Environment.GetEnvironmentVariable("MAJIK_UPDATE_CATALOG") == "1")
         {
             CatalogFacts.Write(folder, facts);
-            CatalogPins.Write(AbilityCatalog.Folder(), catalog);
+            CatalogPins.Write(AbilityCatalog.Folder(), AbilityCatalog.Build());
             return;
         }
 
@@ -24,6 +23,7 @@ public sealed class CatalogFactGuardTests
             $"the tracked catalog facts must match the current build; {GeneratedTables.HowToRegenerate("catalog")}");
         if (Environment.GetEnvironmentVariable("MAJIK_CATALOG_EVIDENCE") is { Length: > 0 } evidence)
         {
+            var catalog = AbilityCatalog.Build();
             Directory.CreateDirectory(evidence);
             File.WriteAllText(Path.Combine(evidence, "summary.tsv"), AbilityCatalog.FormatSummary(catalog));
             File.WriteAllText(Path.Combine(evidence, "next.tsv"), AbilityCatalog.FormatNext(catalog));

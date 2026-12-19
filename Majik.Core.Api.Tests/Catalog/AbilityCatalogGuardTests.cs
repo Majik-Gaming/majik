@@ -76,6 +76,7 @@ public sealed class AbilityCatalogGuardTests
         var result = AbilityCatalog.Build();
         result.Nodes.Should().OnlyContain(n => n.Cards >= 1 && n.Reading.Length > 0 || n.Kind == NodeSplitter.Line);
         result.Nodes.Select(n => n.Id).Should().OnlyHaveUniqueItems();
+        result.Rows.Select(r => r.Id).Should().OnlyHaveUniqueItems();
         result.Rows.Should().OnlyContain(r => r.Id == RowNormaliser.RowId(r.Text) && result.Index.Rows[r.Text].Count > 0);
         result.Nodes.Should().OnlyContain(n => n.Id == RowNormaliser.RowId(n.Kind + "\t" + n.Reading)
             && result.Index.Nodes[ValueTuple.Create(n.Kind, n.Reading)].Count > 0);

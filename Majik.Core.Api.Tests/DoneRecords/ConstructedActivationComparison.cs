@@ -65,7 +65,7 @@ internal sealed class ConstructedActivationComparison : IConstructedLineComparis
             foreach (var proof in claim.ProvedBy.Select(ProofName).Distinct())
             {
                 if (proof == NamedGame && claim.ProvedBy.Any(p => ProofName(p) != NamedGame)) continue;
-                report.CountNotCompared($"{kind}, {proof}");
+                build.NotCompared(line.Number, $"{kind}, {proof}");
                 if (kind == LineKind.Activated && !NotComparedYet.ContainsKey(proof))
                     report.Problems.Add($"{build.Row.Name} ({build.Route}) line {line.Number} [{line.RecordText}] {proof}: " +
                         "the proof defines no activation to compare with the built card; give the family a Define");
@@ -79,7 +79,7 @@ internal sealed class ConstructedActivationComparison : IConstructedLineComparis
             report.Problems.Add($"{stale}: every activated line it proves is compared now; remove it from {nameof(NotComparedYet)}");
     }
 
-    private static string ProofName(string citation) =>
+    internal static string ProofName(string citation) =>
         !citation.StartsWith(CardRecords.FamilyProofPrefix, StringComparison.Ordinal) ? NamedGame
         : citation[CardRecords.FamilyProofPrefix.Length..].Split('(')[0];
 }

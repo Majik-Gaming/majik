@@ -14,7 +14,7 @@ internal sealed class ConstructedTriggerComparison : IConstructedLineComparison
         build.Replay.AddRange(found.Replay);
         build.UncheckedFaces.UnionWith(found.UncheckedFaces);
         foreach (var (kind, count) in found.Compared) report.CountCompared(kind, count);
-        foreach (var (kind, count) in found.NotCompared) report.CountNotCompared(kind, count);
+        foreach (var (line, kind) in found.NotComparedLines) build.NotCompared(line, kind);
 
         if (build.ChangedRecord is not null && build.EmbeddedRecord is { } embedded)
             report.Problems.AddRange(ConstructedTriggers.Check(build.Row, build.Card, embedded,
