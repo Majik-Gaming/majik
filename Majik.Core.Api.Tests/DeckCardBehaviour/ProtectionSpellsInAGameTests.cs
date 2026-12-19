@@ -37,6 +37,12 @@ public sealed class ProtectionSpellsInAGameTests
         bystander.HasEffectiveKeyword("Indestructible").Should().BeFalse();
         game.Alice.LifeTotal.Should().Be(22);
 
+        var ownNaturalize = game.Place(game.Alice, "Naturalize", ZoneType.Hand);
+        game.AddMana(game.Alice, "1G");
+        (await game.CastAsync(game.Alice, ownNaturalize, artifact)).Should().BeTrue();
+        await game.ResolveAsync();
+        artifact.Zone.Should().Be(ZoneType.Battlefield, "CR 702.12b: indestructible protects the artifact from its controller's spell");
+
         await game.RunTurnAsync(game.Alice, turn: 1);
 
         artifact.HasEffectiveKeyword("Hexproof").Should().BeFalse("CR 514.2: the grant ends at cleanup");

@@ -508,37 +508,11 @@ public static class OracleSpellBinder
         return reason == ZoneMoveReason.Destroy && permanent.ConsumeRegenerationShield();
     }
 
-    private static bool HasIndestructible(Permanent permanent)
-    {
-        // Creature path goes through CombatAbilities so layer-system
-        // grants (CR 613.1f) are picked up; non-creature permanents
-        // (Darksteel Citadel, The One Ring under its mark, etc.) fall
-        // back to the printed KeywordAbility marker plus the
-        // IndestructibleGrantRegistry (Darksteel Forge's "Other artifacts
-        // you control have indestructible" grant).
-        if (permanent.IsEffectivelyCreature())
-        {
-            var creature = permanent;
-            if (Majik.Core.Combat.CombatAbilities.HasIndestructible(creature))
-                return true;
-            // CR 702.12 — creatures granted indestructible by an external
-            // anthem (Darksteel Forge's "Other artifacts you control have
-            // indestructible." on an Artifact Creature) also resist
-            // destroy. CombatAbilities reads the layer system / printed
-            // keyword set; the registry covers grants that don't flow
-            // through ContinuousEffects.
-            return Majik.Core.Rules.IndestructibleGrantRegistry.HasGrantedIndestructible(creature);
-        }
-
-        if (permanent.Abilities
-            .OfType<Majik.Core.Abilities.KeywordAbility>()
-            .Any(k => string.Equals(k.Keyword, "Indestructible", StringComparison.OrdinalIgnoreCase)))
-        {
-            return true;
-        }
-
-        return Majik.Core.Rules.IndestructibleGrantRegistry.HasGrantedIndestructible(permanent);
-    }
+    // CR 613.1f, 702.12b — layer grants protect every permanent. The registry also
+    // supplies existing static grants such as Darksteel Forge.
+    private static bool HasIndestructible(Permanent permanent) =>
+        Majik.Core.Combat.CombatAbilities.HasIndestructible(permanent)
+        || Majik.Core.Rules.IndestructibleGrantRegistry.HasGrantedIndestructible(permanent);
 
     /// <summary>
     /// The stack an effect acts on: the one captured when the card was built,
