@@ -19,6 +19,13 @@
 # and a fixture in scripts/covering-tests-fixtures/fixtures.json, in the same pull request.
 #
 # path	project	kind	target	seconds	evidence
+Majik.Bot.Probes/Commander*.cs	Majik.Bot.Tests	class	Probes.CommanderAdmissionTests	1	#6640: Commander admission aggregation and build revision
+Majik.Bot.Probes/CommanderAdmission.cs	Majik.Bot.Tests	class	FullGameGate.CommanderFullGameGateTests	-	#6640: shared production admission before each Commander game
+Majik.Bot.Probes/StockCommanderLists.cs	Majik.Bot.Tests	class	Probes.CommanderAdmissionTests	1	#6640: exact stock Commander fixtures
+Majik.Core.Api/DeckCheck.cs	Majik.Bot.Tests	class	Probes.CommanderAdmissionTests	1	#6640: the audit preserves the production admission verdict
+Majik.Console/Commands/CommanderAuditCommand.cs	Majik.Core.Tests	class	CardData.CommanderAuditCommandTests	-	#6640: Commander audit command outcomes and report paths
+Majik.Console/Program.cs	Majik.Core.Tests	class	CardData.CommanderAuditCommandTests	-	#6640: Commander audit command registration
+tools/commander-audit.ps1	Majik.Core.Tests	class	CardData.CommanderAuditCommandTests	-	#6640: command outcomes before the launcher publishes evidence
 Majik.Core/CardData/**	Majik.Core.Api.Tests	class	DoneRecords.ConstructedLineGuardTests	7	#6312: named deck construction must install every claimed typed activation
 Majik.Core/CardText/**	Majik.Core.Api.Tests	class	DoneRecords.ConstructedLineGuardTests	-	#6312: whole-line readers provide activation obligations
 Majik.Core/Definitions/**	Majik.Core.Api.Tests	class	DoneRecords.ConstructedLineGuardTests	-	#6312: frames must realize their activation obligations
