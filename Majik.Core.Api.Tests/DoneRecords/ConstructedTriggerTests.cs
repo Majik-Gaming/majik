@@ -88,6 +88,7 @@ public sealed class ConstructedTriggerTests
     [InlineData("Ward {/P}", "supported fixed mana cost", "{0}")]
     [InlineData("Ward {2147483648}", "supported fixed mana cost", "{0}")]
     [InlineData("Ward {2147483647}{W}", "supported fixed mana cost", "{0}")]
+    [InlineData("Ward {2147483646}{2/W}", "supported fixed mana cost", "{0}")]
     [InlineData("Ward 2147483648", "supported fixed mana cost", "{2}")]
     [InlineData("Ward {2} 2147483648", "supported fixed mana cost", "{2}")]
     [InlineData("Ward {2}, from red", "only partially read", "{2}")]
@@ -119,30 +120,96 @@ public sealed class ConstructedTriggerTests
         });
 
     [Theory]
-    [InlineData("{2}", 2)]
-    [InlineData("{2}{G}{U}", null)]
-    [InlineData("{G}{W}", null)]
-    public void ACompoundWardLineUsesThePrintedCostInEitherColorOrder(string cost, int? arg) =>
+    [InlineData("Colossal Skyturtle", "Flying {Q}, ward {2}")]
+    [InlineData("Colossal Skyturtle", "Ward {2}, flying {Q}")]
+    [InlineData("Raffine, Scheming Seer", "Flying from red, ward {1}")]
+    [InlineData("Raffine, Scheming Seer", "Ward {1}, flying from red")]
+    [InlineData("Hulking Raptor", "Ward {2}, ward {Q}")]
+    [InlineData("Hulking Raptor", "Ward {Q}, ward {2}")]
+    [InlineData("Hulking Raptor", "Morph {2}, ward {2147483648}")]
+    [InlineData("Hulking Raptor", "Ward {2147483648}, morph {2}")]
+    [InlineData("Hulking Raptor", "Escalate {2}, ward {2147483648}")]
+    [InlineData("Hulking Raptor", "Ward {2147483648}, escalate {2}")]
+    [InlineData("Hulking Raptor", "Ward {2}, lead the way")]
+    public void ARejectedWardListClaimsNothing(string name, string text) => Visit(name, (row, card, record) =>
+    {
+        var (printed, claim) = ClaimKeywordLine(row, record, text);
+        var installed = new List<IAbility>();
+        var claimed = new List<int>();
+        var found = ConstructedTriggers.Check(printed, card, claim, installed, claimLine: claimed.Add);
+
+        found.Problems.Should().NotBeEmpty();
+        found.Compared.Should().BeEmpty();
+        claimed.Should().BeEmpty();
+        installed.Should().BeEmpty();
+    });
+
+    [Theory]
+    [InlineData("Colossal Skyturtle", "Flying, ward {2}")]
+    [InlineData("Raffine, Scheming Seer", "Flying, ward {1}")]
+    public void PrintedLowercaseWardAndItsCompanionAreCompared(string name, string text) => Visit(name, (row, card, record) =>
+    {
+        var (printed, claim) = ClaimKeywordLine(row, record, text);
+        var found = Check(printed, card, claim);
+        found.Problems.Should().BeEmpty();
+        found.Compared["keyword marker"].Should().Be(2);
+        found.Compared["ward trigger"].Should().Be(1);
+    });
+
+    [Theory]
+    [InlineData("{0}", "{0}", 0)]
+    [InlineData("{2}", "{2}", 2)]
+    [InlineData("{2}{G}{U}", "{2}{U}{G}", null)]
+    [InlineData("{G}{W}", "{G}{W}", null)]
+    [InlineData("{W/U}", "{W/U}", null)]
+    [InlineData("{G/U}", "{G/U}", null)]
+    [InlineData("{2/W}", "{2/W}", null)]
+    [InlineData("{C/G}", "{C/G}", null)]
+    [InlineData("{U/P}", "{U/P}", null)]
+    [InlineData("{G/U/P}", "{G/U/P}", null)]
+    public void ACompoundWardLineUsesThePrintedPayment(string printedCost, string liveCost, int? arg) =>
         Visit("Hulking Raptor", (row, card, record) =>
         {
-            var printed = new CardEntity
-            {
-                Name = row.Name, ManaCost = row.ManaCost, TypeLine = row.TypeLine, OracleText = $"Flying, ward {cost}",
-            };
-            var oldLine = record.Lines[1];
-            var claim = record with
-            {
-                Lines = PrintedLines.Of(printed).Select(line => oldLine with { Line = line.Number, Text = line.RecordText }).ToArray(),
-            };
+            var (printed, claim) = ClaimKeywordLine(row, record, $"Flying, ward {printedCost}");
             var flying = new KeywordAbility("Flying", card, card.Owner);
-            var marker = new KeywordAbility("Ward", card, card.Owner, arg) { Parameter = cost };
-            var ward = WardTriggerWiring.Build(new WardEffect((Permanent)card, ManaCost.Parse(cost)), card.Owner!);
+            var marker = new KeywordAbility("Ward", card, card.Owner, arg) { Parameter = printedCost };
+            var ward = WardTriggerWiring.Build(new WardEffect((Permanent)card, ManaCost.Parse(liveCost)), card.Owner!);
 
             var found = Check(printed, card, claim, abilities: [flying, marker], triggers: [ward]);
             found.Problems.Should().BeEmpty();
             found.Compared["keyword marker"].Should().Be(2);
             found.Compared["ward trigger"].Should().Be(1);
         });
+
+    [Theory]
+    [InlineData("{W/U}", "{U/B}", 0)]
+    [InlineData("{G/U/P}", "{G/P}", 0)]
+    [InlineData("{G/P}", "{G/P}", 3)]
+    public void APrintedHybridOrPhyrexianWardNeedsBothItsProgramAndItsPayment(
+        string printedCost, string wrongCost, int minimum) => Visit("Hulking Raptor", (row, card, record) =>
+    {
+        var (printed, claim) = ClaimKeywordLine(row, record, $"Ward {printedCost}");
+        var marker = new KeywordAbility("Ward", card, card.Owner) { Parameter = printedCost };
+        var ward = WardTriggerWiring.Build(new WardEffect((Permanent)card, ManaCost.Parse(printedCost)), card.Owner!);
+        var wrong = WardTriggerWiring.Build(
+            new WardEffect((Permanent)card, ManaCost.Parse(wrongCost).WithMinimumTotal(minimum)), card.Owner!);
+
+        Check(printed, card, claim, abilities: [marker], triggers: [ward]).Problems.Should().BeEmpty();
+
+        var correctProgram = ward.Program;
+        ward.Program = wrong.Program;
+        Check(printed, card, claim, abilities: [marker], triggers: [ward]).Problems
+            .Should().ContainSingle().Which.Should().Contain("no installed Ward trigger");
+
+        wrong.Program = correctProgram;
+        Check(printed, card, claim, abilities: [marker], triggers: [wrong]).Problems
+            .Should().ContainSingle().Which.Should().Contain("no installed Ward trigger");
+
+        ward.Program = correctProgram;
+        var missingParameter = new KeywordAbility("Ward", card, card.Owner);
+        Check(printed, card, claim, abilities: [missingParameter], triggers: [ward]).Problems
+            .Should().ContainSingle().Which.Should().Contain("no printed parameter");
+    });
 
     [Theory]
     [InlineData(Thor)]
@@ -583,6 +650,20 @@ public sealed class ConstructedTriggerTests
         var sites = ActivationReplay.Sites(card).ToArray();
         return new ActivationReplay().Match(Familiar, lines, sites.ToDictionary(s => s.Site, s => s.Paragraph),
             sites.Where(s => s.Ability != only).Select(s => s.Site).ToHashSet()).Problems;
+    }
+
+    private static (CardEntity Printed, CardRecord Claim) ClaimKeywordLine(CardEntity row, CardRecord record, string text)
+    {
+        var printed = new CardEntity
+        {
+            Name = row.Name, ManaCost = row.ManaCost, TypeLine = row.TypeLine, OracleText = text,
+        };
+        var claim = record with
+        {
+            Lines = PrintedLines.Of(printed)
+                .Select(line => new CardRecordLine(line.Number, ["test fixture"], line.RecordText)).ToArray(),
+        };
+        return (printed, claim);
     }
 
     private static TriggerFindings Check(CardEntity row, Card card, CardRecord record,

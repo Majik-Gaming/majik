@@ -72,8 +72,80 @@ internal static class ConstructedTriggers
     private static readonly Regex Number = new(@"\s(\d+)$", RegexOptions.CultureInvariant);
 
     private static readonly Regex AddsMana = new(@"\badds?\b", RegexOptions.CultureInvariant);
-    private static readonly Regex FixedWardMana = new(@"\A(?:\{(?<generic>0|[1-9][0-9]*)\})?(?<pips>(?:\{[WUBRGCS]\})*)\z",
-        RegexOptions.CultureInvariant);
+    // CR 107.4: the printed hybrid pairs, plus their Phyrexian forms.
+    private const string TwoColours = "(?:W/[UB]|U/[BR]|B/[RG]|R/[GW]|G/[WU])";
+    private static readonly Regex FixedMana = new(
+        @"\A(?:\{(?<generic>0|[1-9][0-9]*)\})?(?:\{(?<pip>[WUBRGCS]|[2C]/[WUBRG]|[WUBRG]/P|"
+        + TwoColours + @"/P|" + TwoColours + @")\})*\z", RegexOptions.CultureInvariant);
+
+    private static bool ReadFixedMana(string printed, out ManaCost? cost, out int? arg)
+    {
+        cost = null;
+        arg = null;
+        var symbols = FixedMana.Match(printed);
+        if (!symbols.Success || printed.Length == 0) return false;
+        var generic = symbols.Groups["generic"];
+        int amount = 0;
+        if (generic.Success && !int.TryParse(generic.ValueSpan, NumberStyles.None, CultureInfo.InvariantCulture, out amount))
+            return false;
+
+        long total = amount;
+        var pips = symbols.Groups["pip"].Captures;
+        foreach (Capture pip in pips) total += pip.ValueSpan[0] == '2' ? 2 : 1;
+        if (total > int.MaxValue) return false;
+
+        arg = generic.Success && pips.Count == 0 ? amount : null;
+        cost = ManaCost.Parse(printed);
+        return true;
+    }
+
+    private const string Ward = "Ward";
+
+    private static bool StartsWithWard(string piece) => piece.StartsWith(Ward, StringComparison.OrdinalIgnoreCase)
+        && (piece.Length == Ward.Length || piece[Ward.Length] is ' ' or '{' or '—');
+
+    private readonly record struct KeywordReading(string? Parameter = null, int? Arg = null,
+        ManaCost? Cost = null, FaceDownCastDef? FaceDown = null);
+
+    // CR 702.1: read every occurrence before the list can claim a proof or use any installation.
+    private static string? ReadWardList(IReadOnlyList<OracleLine> keywords, string[] pieces, out KeywordReading[] readings)
+    {
+        readings = new KeywordReading[pieces.Length];
+        if (pieces.Length != keywords.Count || keywords.Any(k => k.Kind != LineKind.Keyword))
+            return "a Ward keyword list was only partially read";
+
+        for (var i = 0; i < pieces.Length; i++)
+        {
+            var name = keywords[i].Keyword!;
+            var piece = pieces[i];
+            if (name == Ward && !piece.StartsWith(Ward + " ", StringComparison.OrdinalIgnoreCase))
+                return "Ward has no printed mana cost to compare";
+
+            var parameter = piece.StartsWith(name + " ", StringComparison.OrdinalIgnoreCase) ? piece[(name.Length + 1)..] : null;
+            if (name is Ward or "Morph" or "Escalate" or "Evoke" or "Equip")
+            {
+                if (parameter is null || !ReadFixedMana(parameter, out var cost, out var generic))
+                    return $"{name} does not have a supported fixed mana cost: {parameter ?? piece}";
+                var faceDown = name == "Morph" && PrintedKeywordLines.Parse(piece) is [var morph]
+                    ? FaceDownCastDef.Read(morph) : null;
+                if (name == "Morph" && faceDown is null) return $"Morph does not have a supported turn-up cost: {parameter}";
+                readings[i] = new(parameter, name == Ward ? generic : null, cost, faceDown);
+            }
+            else if (name is "Backup" or "Toxic" || KeywordTriggers.RequiresValue(name))
+            {
+                if (!int.TryParse(parameter, NumberStyles.None, CultureInfo.InvariantCulture, out var amount))
+                    return $"the keyword {name} has an invalid value";
+                readings[i] = new(parameter, amount);
+            }
+            else if (!piece.Equals(name, StringComparison.OrdinalIgnoreCase)
+                || !(ConstructedKeywordMarkers.IsPlain(name) || Triggering.Contains(name)
+                    || name is Changeling.Keyword or "Convoke" or "Delve" or "Improvise" or "Fuse"))
+            {
+                return $"unsupported keyword in a Ward list: {piece}";
+            }
+        }
+        return null;
+    }
 
     private static readonly Regex Word = new(@"^[A-Z][A-Za-z' ]+ — ", RegexOptions.CultureInvariant);
 
@@ -109,9 +181,27 @@ internal static class ConstructedTriggers
             if (position >= record.Lines.Count || record.Lines[position] is not { IsProved: true } claim
                 || claim.Line != line.Number || claim.Text != line.RecordText) continue;
             var side = Math.Max(face, 0);
-            var definitions = Definitions(row, line, claim);
             var keywords = OracleLines.Classify(line.Text, isInstantOrSorcery: false);
             var kind = keywords[0].Kind;
+            var wardPieces = line.Text.Contains(Ward, StringComparison.OrdinalIgnoreCase)
+                ? LineText.Bare(line.Text).Split([", ", "; "], StringSplitOptions.None) : [];
+            KeywordReading[]? wardList = null;
+            if (keywords.Any(k => k.Keyword == Ward) || wardPieces.Length > 0
+                && (StartsWithWard(wardPieces[0]) || kind == LineKind.Keyword && wardPieces.Any(StartsWithWard)))
+            {
+                if (!LineText.IsUnconditional(line) || lines.Take(position).Any(prior =>
+                        prior.Face == line.Face && LineSplitter.IsStationBoundary(prior.Text)))
+                {
+                    Report("conditional Ward has no installation comparison");
+                    continue;
+                }
+                if (ReadWardList(keywords, wardPieces, out wardList) is { } problem)
+                {
+                    Report(problem);
+                    continue;
+                }
+            }
+            var definitions = Definitions(row, line, claim);
             var frames = definitions.OfType<TriggeredAbilityDef>().ToArray();
 
             if (definitions.OfType<EquipDef>().FirstOrDefault() is { } equip)
@@ -192,24 +282,19 @@ internal static class ConstructedTriggers
 
             void Keywords()
             {
-                const string wardPrefix = "Ward ";
-                var pieces = LineText.Bare(line.Text).TrimEnd('.').Split([", ", "; "], StringSplitOptions.None);
-                if (pieces.Length != keywords.Count && (keywords.Any(piece => piece.Keyword == "Ward")
-                    || pieces.Any(piece => piece.StartsWith(wardPrefix, StringComparison.OrdinalIgnoreCase))))
-                {
-                    Report("a Ward keyword list was only partially read");
-                    return;
-                }
+                var pieces = wardList is null
+                    ? LineText.Bare(line.Text).TrimEnd('.').Split([", ", "; "], StringSplitOptions.None) : [];
                 for (var i = 0; i < keywords.Count; i++)
                 {
                     var name = keywords[i].Keyword!;
-                    if (name == "Ward")
+                    var reading = wardList is null ? default : wardList[i];
+                    if (name == Ward)
                     {
-                        ManaWard(pieces[i], wardPrefix);
+                        ManaWard(reading.Parameter!, reading.Arg, reading.Cost!);
                         continue;
                     }
-                    int? value = null;
-                    if (i < pieces.Length && Number.Match(pieces[i]) is { Success: true } m)
+                    var value = reading.Arg;
+                    if (wardList is null && i < pieces.Length && Number.Match(pieces[i]) is { Success: true } m)
                     {
                         if (!int.TryParse(m.Groups[1].Value, NumberStyles.None, CultureInfo.InvariantCulture, out var parsed))
                         {
@@ -241,14 +326,14 @@ internal static class ConstructedTriggers
                     else if (name == "Morph")
                     {
                         Marker(name, value);
-                        FaceDownCast();
+                        FaceDownCast(reading.FaceDown);
                     }
                     else if (name == "Equip")
                     {
                         Marker(name, value);
                         if (!definitions.OfType<EquipDef>().Any()) Report("Equip has no typed cost");
                     }
-                    else if (name == "Escalate") EscalateMana();
+                    else if (name == "Escalate") EscalateMana(reading.Parameter, reading.Cost);
                     else if (name == Changeling.Keyword) Marker(name, value);
                     else if (LaterKeywords.ContainsKey(name)) NotCompared($"Keyword, {name} ({LaterKeywords[name]})");
                     else Report($"the keyword {name} has no comparison. Add its installation check in " +
@@ -257,38 +342,14 @@ internal static class ConstructedTriggers
             }
 
             // CR 702.21a: the price belongs to the targeting trigger on the printed face.
-            void ManaWard(string keyword, string prefix)
+            void ManaWard(string printed, int? arg, ManaCost cost)
             {
-                if (line.Section.Kind != SectionKind.None || lines.Take(position).Any(prior =>
-                        prior.Face == line.Face && LineSplitter.IsStationBoundary(prior.Text)))
-                {
-                    Report("conditional Ward has no installation comparison");
-                    return;
-                }
-                if (!keyword.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
-                {
-                    Report("Ward has no printed mana cost to compare");
-                    return;
-                }
-                var printed = keyword[prefix.Length..];
-                var symbols = FixedWardMana.Match(printed);
-                var generic = symbols.Groups["generic"];
-                var pips = symbols.Groups["pips"];
-                var amount = 0;
-                // CR 107.4. Validate supported symbols and numeric bounds before parsing the cost.
-                if (!symbols.Success || generic.Success
-                    && !int.TryParse(generic.Value, NumberStyles.None, CultureInfo.InvariantCulture, out amount)
-                    || amount > int.MaxValue - pips.Length / 3)
-                {
-                    Report($"Ward does not have a supported fixed mana cost: {printed}");
-                    return;
-                }
-                var cost = ManaCost.Parse(printed);
-                Marker("Ward", generic.Success && pips.Length == 0 ? amount : null, printed);
+                Marker(Ward, arg, printed);
                 var expected = new TriggerProgram.WardProgram(WardTriggerWiring.WardTriggerKind.SpellOrAbility,
                     WardTriggerWiring.WardPayment.Mana, Mana: cost);
                 var live = Open().FirstOrDefault(t => t.Program is TriggerProgram.WardProgram installed
-                    && LiveBinding.SameMana(cost, installed.Mana) && installed == expected && t.CarriesOnlyItsProgram
+                    && installed.Kind == expected.Kind && installed.Payment == expected.Payment && installed.Amount == expected.Amount
+                    && LiveBinding.SameMana(cost, installed.Mana) && t.CarriesOnlyItsProgram
                     && card is Permanent bearer && LiveBinding.Difference(expected.Build(bearer, card.Owner!, Rebuilt), t) is null);
                 if (live is null) Report($"no installed Ward trigger for {printed}");
                 else
@@ -299,9 +360,9 @@ internal static class ConstructedTriggers
             }
 
             // CR 702.120a: the casting definition supplies the additional cost per extra mode.
-            void EscalateMana()
+            void EscalateMana(string? printed, ManaCost? readCost)
             {
-                var printed = PrintedKeywordLines.Parse(line.Text).FirstOrDefault(k => k.Name == "Escalate")?.Parameter;
+                printed ??= PrintedKeywordLines.Parse(line.Text).FirstOrDefault(k => k.Name == "Escalate")?.Parameter;
                 if (printed is null || !printed.StartsWith('{'))
                 {
                     Report("Escalate has no printed mana cost to compare");
@@ -316,7 +377,7 @@ internal static class ConstructedTriggers
                 var installed = SpellDefinitionResolverFactory.Create(EmbeddedCardRepository.Shared, services)!
                     (card, owner, services.Stack)?.Escalate?.BuildPerModeCost(card);
                 var actual = (installed as EscalateManaAdditionalCost)?.EscalateCost;
-                if (actual?.Equals(ManaCost.Parse(printed)) == true)
+                if (readCost is null ? actual?.Equals(ManaCost.Parse(printed)) == true : LiveBinding.SameMana(readCost, actual))
                 {
                     claimLine?.Invoke(line.Number);
                     Count(found.Compared, "escalate mana");
@@ -328,9 +389,9 @@ internal static class ConstructedTriggers
             }
 
             // CR 702.37a: the price is on the static ability, not on the marker.
-            void FaceDownCast()
+            void FaceDownCast(FaceDownCastDef? printed)
             {
-                var printed = PrintedKeywordLines.Parse(line.Text).Select(FaceDownCastDef.Read).FirstOrDefault(d => d is not null);
+                printed ??= PrintedKeywordLines.Parse(line.Text).Select(FaceDownCastDef.Read).FirstOrDefault(d => d is not null);
                 var live = abilities.OfType<FaceDownCastAbility>().FirstOrDefault(a => !consumed.Contains(a)
                     && ReferenceEquals(a.Source, card) && ReferenceEquals(a.Controller, card.Owner) && a.Definition == printed);
                 if (live is null) Report($"no installed face-down cast ability for {printed?.TurnUpCost.Cost ?? "a price with no frame"}");
@@ -346,8 +407,8 @@ internal static class ConstructedTriggers
                 claimLine?.Invoke(line.Number);
                 var marker = ConstructedKeywordMarkers.Find(abilities, consumed, card, side, Gate(line.Section), name, value);
                 if (marker is null) Report($"no installed {name} occurrence{(value is null ? "" : $" for value {value}")}");
-                else if (parameter is not null && marker.Parameter is { } installed && installed != parameter)
-                    Report($"expected {name} marker cost {parameter}, found {installed}");
+                else if (parameter is not null && marker.Parameter != parameter && (marker.Parameter is not null || value is null))
+                    Report($"expected {name} marker cost {parameter}, found {marker.Parameter ?? "no printed parameter"}");
                 else
                 {
                     consumed.Add(marker);
