@@ -45,6 +45,8 @@ Which costs a cast may be announced with is judged at 601.2b by `Game/Casting/Ca
 
 ### Spell programs in simulations
 
+A cast-trigger frame whose effect reads the cast spell's power keeps that spell's card incarnation and original caster. The effect reads the power of the selected spell face while it stays on the stack. When the spell leaves, its stack snapshot keeps that moment's power. Simultaneous moves capture it before any of their members move (CR 400.7, 608.2c, 608.2h). A fork needs the exact cast occurrence while its card still reads as a spell on the stack. After the card changes zones, it needs the fork’s own snapshot of that incarnation.
+
 When a spell becomes cast (CR 601.2i), its occurrence records the selected
 face or fused program, ordered modes and paid choices. The spell holds X,
 target incarnations and division, paid last-known information, the gift

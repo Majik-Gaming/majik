@@ -45,13 +45,14 @@ public sealed class ObjectSnapshot : IObjectView
 
     internal ObjectSnapshot(ObjectRef reference, Card card, ZoneType zone, ZoneType to, PermanentState? status,
         CastStamps? cast, ChoiceSlots? choices, Players.Player? controller, Effects.CopyEffects.Snapshot? copiable,
-        ObjectNames names, Effects.DamageKeywords damageKeywords)
+        ObjectNames names, Effects.DamageKeywords damageKeywords, int? castSpellPower)
     {
         Ref = reference;
         Controller = controller;
         Copiable = copiable;
         Names = names;
         DamageKeywords = damageKeywords;
+        CastSpellPower = castSpellPower;
         _card = card;
         Zone = zone;
         MovedTo = to;
@@ -81,6 +82,9 @@ public sealed class ObjectSnapshot : IObjectView
 
     internal Effects.DamageKeywords DamageKeywords { get; }
 
+    /// <summary>CR 608.2h. Power as a spell on the stack, captured for a firing that reads it.</summary>
+    internal int? CastSpellPower { get; }
+
     public int Power => Status.Power ?? CurrentObjectView.PowerOf(_card);
 
     public int Toughness => Status.Toughness ?? CurrentObjectView.ToughnessOf(_card);
@@ -103,7 +107,7 @@ public sealed class ObjectSnapshot : IObjectView
         if (choices.Player is { } chosen && players.TryGetValue(chosen, out var cloned)) choices.Player = cloned;
         return new ObjectSnapshot(Ref, card, Zone, MovedTo, status, _cast.Copy(), choices,
             Controller is { } was && players.TryGetValue(was, out var copied) ? copied : null,
-            (Effects.CopyEffects.Snapshot?)rebinder.Rebind(Copiable), Names, DamageKeywords);
+            (Effects.CopyEffects.Snapshot?)rebinder.Rebind(Copiable), Names, DamageKeywords, CastSpellPower);
     }
 }
 
