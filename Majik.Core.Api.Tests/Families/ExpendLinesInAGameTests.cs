@@ -13,6 +13,7 @@ namespace Majik.Core.Api.Tests.Families;
 /// of is built from its definition with the abilities it prints and no other. A game test plays the ability under proof, so an
 /// ability the card does not print, written beside the right one, would pass them all.
 /// </summary>
+[Trait("Category", "Guard")]
 public sealed class ExpendLinesInAGameTests
 {
     private static readonly WholeLineFamily Family = FamilyRegistry.LineFamily(TriggeredLineFamily.FamilyName);
