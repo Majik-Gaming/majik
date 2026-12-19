@@ -155,6 +155,7 @@ public static class SpellCopier
         var copy = new Spell(card, controller)
         {
             IsCopy = true,
+            IntrinsicallyUncounterable = !copiesHiddenSpell && spell.IntrinsicallyUncounterable,
             Program = spell.Program,
             ChosenX = spell.ChosenX,
             WasKicked = spell.WasKicked,

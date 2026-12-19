@@ -196,7 +196,7 @@ public static class OracleTextNormalizer
         if (string.IsNullOrEmpty(text)) return text;
         // CR 601.2f. The card build reads these entire paragraphs into cost modifiers.
         // A template must still account for every remaining resolution clause.
-        var s = text;
+        var s = CardText.PrintedUncounterable.WithoutAbility(text);
         if (s.Contains("Affinity for ", StringComparison.Ordinal)
             || s.Contains("This spell costs {", StringComparison.Ordinal)
             || s.Contains("Undaunted", StringComparison.Ordinal))

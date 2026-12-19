@@ -19,7 +19,7 @@ namespace Majik.Core.CardData.Factories;
 ///   structural keyword marker rides on the card shape, mirroring
 ///   <see cref="AbruptDecayFactory"/> / <see cref="DovinsVetoFactory"/>.
 /// - <b>Can't be countered</b> — a <see cref="KeywordAbility"/> marker
-///   "Can't Be Countered" is attached to the card shape (structural
+///   "Uncounterable" is attached to the card shape (structural
 ///   observability, same pattern as <see cref="AbruptDecayFactory"/>).
 ///   Enforcement at the CastPipeline / StackResolver layer is deferred —
 ///   same posture as Abrupt Decay's marker (CR 701.5b). See
@@ -60,9 +60,9 @@ public static class SupremeVerdictFactory
     /// structural observability (identical convention to
     /// <see cref="AbruptDecayFactory.CantBeCounteredMarker"/>).
     /// </summary>
-    public const string CantBeCounteredMarker = "Can't Be Countered";
+    public const string CantBeCounteredMarker = KeywordMarkers.Uncounterable;
 
-    /// <summary>CardDef DSL — card shape + "Can't Be Countered" marker.
+    /// <summary>CardDef DSL — card shape + "Uncounterable" marker.
     /// Resolve behaviour is built via <see cref="BuildResolveEffect"/>.</summary>
     public static CardDef Define() => CardDef
         .Sorcery(CardName, PrintedManaCost)
@@ -82,7 +82,7 @@ public static class SupremeVerdictFactory
     /// Each creature is routed to its owner's graveyard via
     /// <see cref="OracleSpellBinder.MoveToGraveyard"/> with
     /// <see cref="Majik.Core.Zones.ZoneMoveReason.Destroy"/> — regeneration
-    /// shields are honoured (CR 701.15) and indestructible creatures
+    /// shields are honoured (CR 701.19a) and indestructible creatures
     /// survive (CR 702.12b). Matches Day of Judgment;
     /// Supreme Verdict's only printed rider is "can't be countered", not
     /// "can't be regenerated".
@@ -109,7 +109,7 @@ public static class SupremeVerdictFactory
                         .ToList();
                     foreach (var c in creatures)
                     {
-                        // CR 701.7 destroy with NO "can't be regenerated"
+                        // CR 701.8 destruction with no "can't be regenerated"
                         // rider — regen shields apply (ZoneMoveReason.Destroy
                         // honours them); indestructible still survives.
                         leaving.Add(c);

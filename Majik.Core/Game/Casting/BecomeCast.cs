@@ -102,7 +102,7 @@ internal sealed class BecomeCast : ICastStage
     }
 
     /// <summary>CR 608.2 / 715.3d / 118 / 702.138b / 702.62d / 702.33b /
-    /// 702.115 / 701.5b / 701.59 / 113.5 / 601.2 — stamp every per-cast
+    /// 702.115 / 701.6a / 701.59 / 113.5 / 601.2 — stamp every per-cast
     /// sentinel on the resolving spell + (mirrored) on the underlying Card so
     /// stack-side and battlefield-side gates can read the same truth without
     /// the spell handle.</summary>
@@ -189,13 +189,7 @@ internal sealed class BecomeCast : ICastStage
             concreteForSurge.SetWasCastForSurge(true);
         }
 
-        // CR 701.5b — Uncounterable keyword marker (card carries the ability).
-        if (HasUncounterableMarker(card))
-        {
-            spell.CannotBeCountered = true;
-        }
-
-        // CR 701.5b / 106.4 — pay-time uncounterable rider (Boseiju, Who
+        // CR 701.6a / 106.4 — pay-time uncounterable rider (Boseiju, Who
         // Shelters All: "If that mana is spent on an instant or sorcery spell,
         // that spell can't be countered."). The mana ability's provenance
         // reaction stamped PendingCastUncounterable on the card when one of its
@@ -214,18 +208,17 @@ internal sealed class BecomeCast : ICastStage
             concreteToClearUncounterable.ClearPendingCastUncounterable();
         }
 
-        // CR 701.5b — one-shot "next spell can't be countered" rider from an
+        // CR 701.6a — one-shot "next spell can't be countered" rider from an
         // activated ability (e.g. Mistrise Village's {U}{T} activation). The
         // flag is consumed on the first cast so only that spell benefits.
         // ConsumeNextSpellUncounterableForTurn returns true exactly once per
         // activation and clears the entry; the OR preserves an existing stamp.
-        if (!spell.CannotBeCountered
-            && Majik.Core.Rules.CastingRestrictions.ConsumeNextSpellUncounterableForTurn(caster))
+        if (Majik.Core.Rules.CastingRestrictions.ConsumeNextSpellUncounterableForTurn(caster))
         {
             spell.CannotBeCountered = true;
         }
 
-        // CR 701.5b — controller-scoped "spells you control can't be countered"
+        // CR 701.6a — controller-scoped "spells you control can't be countered"
         // static (Destiny Spinner: creature + enchantment spells; the wider
         // can't-be-countered cluster). Scan the caster's battlefield for a live
         // UncounterableControllerStatic marker whose covered type set includes
@@ -298,28 +291,11 @@ internal sealed class BecomeCast : ICastStage
     }
 
     /// <summary>
-    /// CR 701.5b helper — scan <paramref name="card"/>'s static abilities for
-    /// a <see cref="KeywordAbility"/>("Uncounterable") marker. Matches the
-    /// pattern used elsewhere in the engine for keyword discoverability
-    /// (Annihilator, Indestructible, etc.) so future per-cast stamp sites
-    /// (Vexing Shusher's "counter target spell that targets a green spell
-    /// you control" trigger; deck-level riders) can reuse the same shape.
-    /// Case-insensitive on the keyword string.
-    /// </summary>
-    private static bool HasUncounterableMarker(ICard card) =>
-        card.Abilities
-            .OfType<KeywordAbility>()
-            .Any(k => string.Equals(k.Keyword, "Uncounterable", StringComparison.OrdinalIgnoreCase));
-
-    /// <summary>
-    /// CR 701.5b helper — does <paramref name="caster"/> control a live
+    /// CR 701.6a — does <paramref name="caster"/> control a live
     /// <see cref="UncounterableControllerStatic"/> marker that covers one of
     /// the cast card's types? The marker is battlefield-gated: only permanents
     /// currently in the caster's Battlefield zone contribute, so a source that
-    /// has since left the battlefield grants nothing. Mirrors
-    /// <see cref="HasUncounterableMarker"/> (per-card self marker) but scans the
-    /// controller's board rather than the spell itself, which is what makes
-    /// "spells you control can't be countered" controller-scoped.
+    /// has since left the battlefield grants nothing.
     /// </summary>
     private static bool CasterControlsUncounterableStaticFor(Player caster, ICard card)
     {

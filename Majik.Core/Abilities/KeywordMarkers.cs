@@ -21,6 +21,11 @@ namespace Majik.Core.Abilities;
 /// </summary>
 public static class KeywordMarkers
 {
+    internal const string Uncounterable = "Uncounterable";
+
+    internal static bool IsUncounterable(KeywordAbility marker) =>
+        string.Equals(marker.Keyword, Uncounterable, StringComparison.OrdinalIgnoreCase);
+
     /// <summary>
     /// Keywords an engine reader enforces from the marker alone, for any card:
     /// combat (CR 702.2-702.19, 702.28-702.31, 702.36, 702.13, 702.14,
@@ -57,6 +62,7 @@ public static class KeywordMarkers
     public static bool IsReadFromMarker(string keyword) =>
         ReadFromMarker.Contains(keyword)
         || IsIntrinsicCombatMarker(keyword)
+        || string.Equals(keyword, Uncounterable, StringComparison.OrdinalIgnoreCase)
         || keyword.StartsWith("Hexproof from ", StringComparison.OrdinalIgnoreCase);
 
     /// <summary>Intrinsic combat restrictions and requirements represented by a marker.</summary>

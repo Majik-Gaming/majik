@@ -26,7 +26,7 @@ namespace Majik.Core.CardData.Factories;
 ///   <see cref="CardDefinitionFactory"/> (same data-driven shape path as
 ///   <see cref="PlayWithFireFactory"/>).
 /// - <b>Can't be countered</b> — a <see cref="KeywordAbility"/> marker
-///   "Can't Be Countered" is attached to the built card (same structural
+///   "Uncounterable" is attached to the built card (same structural
 ///   posture as <see cref="AbruptDecayFactory"/>; the JSON schema cannot
 ///   carry keywords, so the marker is stamped in <see cref="Create"/>).
 ///   CR 701.5b — an uncounterable spell can't be countered. The marker is
@@ -72,11 +72,11 @@ public static class RendingVolleyFactory
     /// <see cref="KeywordAbility"/> for structural observability — same
     /// pattern / deferral as <see cref="AbruptDecayFactory.CantBeCounteredMarker"/>.
     /// </summary>
-    public const string CantBeCounteredMarker = "Can't Be Countered";
+    public const string CantBeCounteredMarker = KeywordMarkers.Uncounterable;
 
     /// <summary>
     /// Build the card shape from the embedded JSON definition, then stamp the
-    /// "Can't Be Countered" keyword marker (the JSON schema cannot carry
+    /// "Uncounterable" keyword marker (the JSON schema cannot carry
     /// keywords). Resolve behaviour is built via
     /// <see cref="BuildSpellDefinition"/>.
     /// </summary>

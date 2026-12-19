@@ -454,19 +454,20 @@ public class Spell : ISpell, IHoldsObjects
     public Player? GiftRecipient { get; set; }
 
     /// <summary>
-    /// CR 701.5b — "an uncounterable spell can't be countered". Stamped
-    /// <c>true</c> by <see cref="Majik.Core.Game.SpellCastFlow"/> when the
-    /// resolving card carries a
-    /// <see cref="Majik.Core.Abilities.KeywordAbility"/>("Uncounterable")
-    /// marker (Emrakul, the Aeons Torn / Apocalypse Hydra cycle); read by
-    /// <see cref="Majik.Core.CardData.OracleSpellBinder.RemoveFromStack"/>
-    /// so a counter-spell targeting the spell becomes a no-op (the spell
-    /// is not removed from the stack and resolves normally).
-    ///
-    /// Defaults to <c>false</c> so hand-built test spells without an
-    /// explicit stamp behave as normal (counterable) casts.
+    /// CR 101.2, 701.6a. The spell's own ability and any additional
+    /// protection granted by effects or paid costs.
     /// </summary>
-    public bool CannotBeCountered { get; set; }
+    public bool CannotBeCountered
+    {
+        get => IntrinsicallyUncounterable || _grantedCounterProtection;
+        set => _grantedCounterProtection = value;
+    }
+
+    private bool _grantedCounterProtection;
+
+    // CR 707.2, 707.10. The copied face's ability is copiable. Protection
+    // from mana, a one-shot or another object is not.
+    internal bool IntrinsicallyUncounterable { get; init; }
 
     /// <summary>
     /// CR 707.10 / 706.10a — "a copy of a spell". A copy is itself a spell
@@ -601,6 +602,7 @@ public class Spell : ISpell, IHoldsObjects
 
         Card = card;
         Controller = controller;
+        IntrinsicallyUncounterable = card.Abilities.OfType<KeywordAbility>().Any(KeywordMarkers.IsUncounterable);
         // PLAN 08 — per-game deterministic id (portal's `stackId`). Reseeded
         // from the ambient DeterministicIdSource inside a game scope; falls back
         // to Guid.NewGuid() for scope-less direct construction.
