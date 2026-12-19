@@ -321,6 +321,7 @@ public class TriggerManager
         _abilitiesDirty = true;
         if (timing == ZoneTriggerTiming.LookBack && _lookBack.Add(ability)) _lookBackSnapshot = null;
         if (ability.Condition is IAbilityTriggeredCondition) _onAnotherTriggering++;
+        if (ability.Condition.EventType == typeof(SpellManaPayment)) _onSpellManaPayment++;
     }
 
     /// <summary>Remove from the registered set, marking the snapshot dirty if membership changed.</summary>
@@ -331,6 +332,7 @@ public class TriggerManager
             _abilitiesDirty = true;
             if (_lookBack.Remove(ability)) _lookBackSnapshot = null;
             if (ability.Condition is IAbilityTriggeredCondition) _onAnotherTriggering--;
+            if (ability.Condition.EventType == typeof(SpellManaPayment)) _onSpellManaPayment--;
             return true;
         }
         return false;
@@ -623,6 +625,29 @@ public class TriggerManager
         _afterDurations = null;
         List<TriggerMatch> matches = [];
         foreach (var occurrence in occurrences) EvaluateTriggers(occurrence, matches);
+        foreach (var match in matches) PublishMatch(match);
+    }
+
+    private int _onSpellManaPayment;
+
+    // CR 601.2h, 603.2: read the firing and source now, before another cost can
+    // remove the source. The cast keeps these privately until it succeeds.
+    internal List<TriggerMatch>? CaptureSpellManaPayment(Player payer, int spent)
+    {
+        var snapshot = AbilitiesSnapshot();
+        if (_onSpellManaPayment == 0) return null;
+
+        var before = payer.ManaSpentOnSpellsThisTurn;
+        var occurrence = new SpellManaPayment(payer, before, before + spent);
+        List<TriggerMatch>? matches = null;
+        foreach (var ability in snapshot)
+            if (ability.Condition.EventType == typeof(SpellManaPayment) && Match(ability, occurrence, null) is { } match)
+                (matches ??= []).Add(match);
+        return matches;
+    }
+
+    internal void PublishSpellManaPayment(List<TriggerMatch> matches)
+    {
         foreach (var match in matches) PublishMatch(match);
     }
 

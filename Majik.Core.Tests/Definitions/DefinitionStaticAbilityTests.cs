@@ -310,31 +310,127 @@ public class DefinitionStaticAbilityTests
         Stats(bear, 4, 3, "the original ability applies again");
     }
 
+    private static CardDefinition Wing(params LayerPart[] parts) => CardDefinition.Artifact("Fixture Wing", "{2}")
+        .WithSubtypes(CardSubtype.Equipment)
+        .WithAbility(new AbilityDef.Static(ContinuousEffectDef.Of(Selector.AttachedTo, parts)))
+        .WithAbility(new EquipDef("{1}"))
+        .Build();
+
+    private static LayerPart Keywords(params string[] keywords) => new LayerPart.Abilities(AbilityChange.AddKeywords(keywords));
+
+    /// <summary>#5940 — a static of power and toughness and of keywords is one effect with a part in each layer: 7c and 6
+    /// (CR 613.1f, 613.4c, 613.6), and the equipped creature has both while it is equipped and no longer after.</summary>
     [Fact]
-    public void AStaticOfTwoLayers_IsRefused()
+    public async Task AStaticOfPowerAndKeywords_GivesBothToTheEquippedCreature_AndOnlyWhileItIsEquipped()
     {
-        var definition = CardDefinition.Artifact("Fixture Wing", "{2}")
-            .WithSubtypes(CardSubtype.Equipment)
-            .WithAbility(Gets(Selector.AttachedTo, 1, 1, new LayerPart.Abilities(AbilityChange.AddKeywords("Flying"))))
-            .Build();
+        var first = Bear();
+        var second = Bear();
+        var wing = OnBattlefield(Wing(new LayerPart.PtModify(PtFormula.Of(1, 1)), Keywords("Flying", "Lifelink")));
+        first.HasEffectiveKeyword("Flying").Should().BeFalse("nothing is equipped yet (CR 301.5)");
 
-        var build = () => DefinitionBuild.Build(definition, Alice);
+        await Equip(wing, first);
+        Stats(first, 3, 3, "the change of 7c");
+        first.HasEffectiveKeyword("Flying").Should().BeTrue("the keywords of layer 6");
+        first.HasEffectiveKeyword("Lifelink").Should().BeTrue();
+        second.HasEffectiveKeyword("Flying").Should().BeFalse("only the equipped creature (CR 301.5c)");
 
-        build.Should().Throw<NotSupportedException>().WithMessage("*more than one layer*#5940*");
+        await Equip(wing, second);
+        first.HasEffectiveKeyword("Flying").Should().BeFalse("the keywords follow the host");
+        Stats(first, 2, 2, "and so does the change");
+        second.HasEffectiveKeyword("Flying").Should().BeTrue();
+
+        _game.Leave(wing, ZoneType.Hand);
+        second.HasEffectiveKeyword("Flying").Should().BeFalse("the static ability ends with the Equipment (CR 611.3b)");
+        Stats(second, 2, 2, "and its change with it");
+    }
+
+    /// <summary>CR 613.6, 613.7e — a host that loses all its abilities keeps the change and loses the keywords; the same
+    /// ability on the host again gives it back.</summary>
+    [Fact]
+    public async Task AStaticOfPowerAndKeywords_TheHostLosingAllAbilities_KeepsTheChangeAndLosesTheKeywords()
+    {
+        var host = Bear();
+        var wing = OnBattlefield(Wing(new LayerPart.PtModify(PtFormula.Of(2, 0)), Keywords("Trample")));
+        await Equip(wing, host);
+        host.HasEffectiveKeyword("Trample").Should().BeTrue();
+
+        var silence = AbilityEffects.PermanentsLoseAll(Bear(Bob), ObjectFilter.Is(CardType.Creature));
+        _game.Services.Effects.Register(silence);
+
+        Stats(host, 4, 2, "layer 7c is not an ability: the change stays");
+        host.HasEffectiveKeyword("Trample").Should().BeFalse("a creature that loses all abilities has none the Equipment gave it (CR 613.1f)");
+    }
+
+    /// <summary>CR 613.1f — a keyword for a group of permanents is the same effect on a larger selector.</summary>
+    [Fact]
+    public void AStaticOfKeywords_ForAGroup_GivesThemToTheGroupOnly()
+    {
+        var ours = Bear();
+        var theirs = Bear(Bob);
+        OnBattlefield(CardDefinition.Artifact("Fixture Banner of Wings", "{2}")
+            .WithAbility(new AbilityDef.Static(ContinuousEffectDef.Of(
+                Selector.Permanents(ObjectFilter.Is(CardType.Creature) & ObjectFilter.YouControl), Keywords("Flying"))))
+            .Build());
+
+        ours.HasEffectiveKeyword("Flying").Should().BeTrue();
+        theirs.HasEffectiveKeyword("Flying").Should().BeFalse();
     }
 
     [Fact]
-    public void AStaticOfALayerWithNoFrame_IsRefused()
+    public void AStaticOfTwoPowerAndToughnessChanges_IsRefused()
     {
-        var definition = CardDefinition.Artifact("Fixture Banner of Wings", "{2}")
+        var definition = Wing(new LayerPart.PtModify(PtFormula.Of(1, 1)), new LayerPart.PtModify(PtFormula.Of(2, 2)));
+
+        var build = () => DefinitionBuild.Build(definition, Alice);
+
+        build.Should().Throw<NotSupportedException>().WithMessage("*only one power and toughness change and one ability change*");
+    }
+
+    /// <summary>#3890 — a group defined by an ability that is itself being given has no layer order here (CR 613.8):
+    /// refused, not built to give the wrong answer.</summary>
+    [Fact]
+    public void AStaticOfKeywords_ForAGroupDefinedByAKeyword_IsRefused()
+    {
+        var definition = CardDefinition.Artifact("Fixture Banner of Flyers", "{2}")
             .WithAbility(new AbilityDef.Static(ContinuousEffectDef.Of(
-                Selector.Permanents(ObjectFilter.Is(CardType.Creature)),
-                new LayerPart.Abilities(AbilityChange.AddKeywords("Flying")))))
+                Selector.Permanents(ObjectFilter.Is(CardType.Creature) & ObjectFilter.HasKeyword("Flying")), Keywords("Lifelink"))))
             .Build();
 
         var build = () => DefinitionBuild.Build(definition, Alice);
 
-        build.Should().Throw<NotSupportedException>().WithMessage("*only a power and toughness change*");
+        build.Should().Throw<NotSupportedException>().WithMessage("*selector that reads abilities*#3890*");
+    }
+
+    [Theory]
+    [InlineData("Exalted")]   // a triggered ability the bearer must have
+    [InlineData("Equip")]     // not a marker of its own
+    public void AStaticOfAKeywordThatNeedsMoreThanItsMarker_IsRefused(string keyword)
+    {
+        var definition = Wing(Keywords(keyword));
+
+        var build = () => DefinitionBuild.Build(definition, Alice);
+
+        build.Should().Throw<NotSupportedException>().WithMessage("*keyword that works from its marker alone*");
+    }
+
+    [Fact]
+    public void AStaticOfAnAddedAbilityThatIsNoKeyword_IsRefused()
+    {
+        var definition = Wing(new LayerPart.Abilities(AbilityChange.Add(new AbilityDef.Activated("{T}: Add {G}."))));
+
+        var build = () => DefinitionBuild.Build(definition, Alice);
+
+        build.Should().Throw<NotSupportedException>().WithMessage("*keyword that works from its marker alone*");
+    }
+
+    [Fact]
+    public void AStaticOfAKeywordWithANumber_IsRefused()
+    {
+        var definition = Wing(new LayerPart.Abilities(AbilityChange.Add(new AbilityDef.Keyword("Ward") { Value = 1 })));
+
+        var build = () => DefinitionBuild.Build(definition, Alice);
+
+        build.Should().Throw<NotSupportedException>().WithMessage("*keyword that works from its marker alone*");
     }
 
     [Fact]

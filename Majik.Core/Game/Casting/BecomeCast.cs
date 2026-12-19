@@ -77,6 +77,11 @@ internal sealed class BecomeCast : ICastStage
         // CR 601.2c, 601.2i — on the stack, cast, and its targets become targeted.
         Majik.Core.Stack.OntoTheStack.Put(context.Stack, spell, context.Events, new SpellCastEvent(spell));
 
+        // CR 700.14, 603.3: a completed cast publishes the firings its mana
+        // payment matched, even if the source left in the rest of the payment.
+        if (proposal.SpendTriggers is { } spending)
+            caster.Game?.Services.Triggers.PublishSpellManaPayment(spending);
+
         // CR 106.6a, 603.7a — what the mana spent says to do once the spell is cast: one trigger for each unit, put on
         // the stack above the spell the next time a player would receive priority (CR 603.3b).
         if (!proposal.CastRiders.IsDefaultOrEmpty && caster.Game?.Services.Triggers is { } triggers)
@@ -125,6 +130,8 @@ internal sealed class BecomeCast : ICastStage
         // delve are no mana (CR 107.4f, 702.51, 702.66).
         spell.ManaSpent = spent;
         spell.WasFreeCast = spent.IsEmpty;
+        // CR 700.14 — the caster's tally of mana spent on spells, before the cast is announced.
+        caster.RecordManaSpentOnSpell(spent);
         if (card is Card concreteForSpent) concreteForSpent.SetManaSpent(spent);
 
         // CR 702.34a / 702.133a — flashback (and jump-start, which casts with a

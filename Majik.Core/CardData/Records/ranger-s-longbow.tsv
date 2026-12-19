@@ -1,0 +1,5 @@
+card	line	proved by	text
+Ranger's Longbow	hash	d44a492c4df2b649	
+Ranger's Longbow	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Artifact — Equipment
+Ranger's Longbow	1	family:static-bonus(equipped +2/+1 reach)	Equipped creature gets +2/+1 and has reach.
+Ranger's Longbow	2	family:equip({3})	Equip {3}

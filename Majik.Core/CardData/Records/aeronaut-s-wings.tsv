@@ -1,0 +1,5 @@
+card	line	proved by	text
+Aeronaut's Wings	hash	6140ced1eec8efbe	
+Aeronaut's Wings	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2} Artifact — Equipment
+Aeronaut's Wings	1	family:static-bonus(equipped +1/+0 flying)	Equipped creature gets +1/+0 and has flying.
+Aeronaut's Wings	2	family:equip({2})	Equip {2}

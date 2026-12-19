@@ -1,0 +1,5 @@
+card	line	proved by	text
+Roughshod Duo	hash	d5099d8183f2016e	
+Roughshod Duo	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Creature — Mouse Raccoon 3/2
+Roughshod Duo	1	family:combat-keyword(trample)	Trample
+Roughshod Duo	2	family:triggered(expend;Whenever you expend 4^ target creature you control gets +1/+1 and gains trample until end of turn.)	Whenever you expend 4, target creature you control gets +1/+1 and gains trample until end of turn.

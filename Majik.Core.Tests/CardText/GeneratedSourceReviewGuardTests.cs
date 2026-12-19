@@ -84,6 +84,14 @@ public sealed class GeneratedSourceReviewGuardTests(ITestOutputHelper output)
             + "new TriggeredAbilityDef(when, effect) { Word = \"Landfall\" }; ObjectFilter.HasKeyword(\"flying\"); new TriggerDef.AttacksSelf(\"this Vehicle\");"));
 
     [Fact]
+    public void AnAddedKeywordOfAStaticAbilityIsKeywordData()
+    {
+        Assert.Empty(UnexpectedText("AbilityChange.AddKeywords(\"Trample\", \"First strike\");"));
+        Assert.Contains(UnexpectedText("AbilityChange.AddKeywords(\"Gains a new ability\");"), issue => issue.Contains("string", StringComparison.Ordinal));
+        Assert.Contains(UnexpectedText("AnotherClass.AddKeywords(\"Trample\");"), issue => issue.Contains("string", StringComparison.Ordinal));
+    }
+
+    [Fact]
     public void AGrantTakesKeywordData()
     {
         Assert.Empty(UnexpectedText("EffectDef.Grant(who, \"Flying\", \"Deathtouch\");"));
@@ -184,6 +192,9 @@ public sealed class GeneratedSourceReviewGuardTests(ITestOutputHelper output)
             ("WithKeyword", 0) => KeywordMarkers.IsIntrinsicCombatMarker(value) || KeywordNames.All.Contains(value, StringComparer.Ordinal),
             ("Grant", > 0) when member.Expression is IdentifierNameSyntax { Identifier.ValueText: "EffectDef" }
                 => KeywordNames.All.Contains(value, StringComparer.Ordinal) || IsProtection(value),
+            // The keywords a static ability adds (AbilityChange.AddKeywords, #5940) are the keywords' names, no sentence.
+            ("AddKeywords", _) when member.Expression is IdentifierNameSyntax { Identifier.ValueText: "AbilityChange" }
+                => KeywordNames.All.Contains(value, StringComparer.Ordinal),
             ("Target", 0) => value == "target creature",
             // The keyword a filter asks for is the keyword's name, as the reader holds it.
             ("HasKeyword", 0) when member.Expression is IdentifierNameSyntax { Identifier.ValueText: "ObjectFilter" }

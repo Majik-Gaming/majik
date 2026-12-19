@@ -558,7 +558,7 @@ Neobrand	sideboard	Subtlety	2	cannot be cast	not playable: Subtlety is not imple
 Neobrand	sideboard	Veil of Summer	2	cannot be cast	not playable: Veil of Summer is not implemented in full: bound by a template that drops "if an opponent has cast a blue or black spell this turn. Spells you control can't be countered this turn. You and permanents you control gain hexproof from blue and from black until end of turn." (#3947).
 Prowess	main	Arid Mesa	2	works	
 Prowess	main	Bloodstained Mire	3	works	
-Prowess	main	Cori-Steel Cutter	4	cannot tell	line 1 Equipped creature gets +1/+1 and has trample and haste.
+Prowess	main	Cori-Steel Cutter	4	works	
 Prowess	main	Dragon's Rage Channeler	4	works	
 Prowess	main	Expressive Iteration	3	cannot be cast	not playable: Expressive Iteration is not implemented in full: bound by a template that drops "You may play the exiled card this turn." (#3942).
 Prowess	main	Faithless Looting	2	works	

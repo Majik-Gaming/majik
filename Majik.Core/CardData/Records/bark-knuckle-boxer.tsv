@@ -1,0 +1,4 @@
+card	line	proved by	text
+Bark-Knuckle Boxer	hash	8a770dc8eef7ce45	
+Bark-Knuckle Boxer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Creature — Raccoon Berserker 3/2
+Bark-Knuckle Boxer	1	family:triggered(expend;Whenever you expend 4^ ~ gains indestructible until end of turn.)	Whenever you expend 4, this creature gains indestructible until end of turn.

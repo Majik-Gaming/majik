@@ -13,15 +13,18 @@ using Majik.Core.Game;
 using Majik.Core.Layers;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
+using Majik.Core.Primitives;
 using Majik.Core.Random;
 using Majik.Core.Services;
 using Majik.Core.Simulation;
 using Majik.Core.StateMachine;
 using Majik.Core.Targeting;
 using Majik.Core.Tokens;
+using Majik.Core.ValueObjects;
 using Majik.Core.Zones;
 using Majik.TestSupport;
 using Xunit;
+using Spell = Majik.Core.Spells.Spell;
 
 namespace Majik.Core.Tests.Simulation;
 
@@ -84,6 +87,19 @@ public sealed class FrameTriggersInAForkTests
         // CR 503.1a, 603.2
         ["YourStep"] = new(new TriggerDef.YourStep(StepStateType.Upkeep), new EffectDef.GainLife(new QuantityDef.Fixed(2)),
             (game, _) => Evaluate(game, new StepStartedEvent(StepStateType.Upkeep, game.Alice))),
+        // CR 700.14, 113.7a: the real payment triggers, then its source is sacrificed for the other cost.
+        ["Expend"] = new(new TriggerDef.Expend(1), new EffectDef.GainLife(new QuantityDef.Fixed(2)),
+            async (game, bearer) =>
+            {
+                var rites = game.Place(game.Alice, "Village Rites", ZoneType.Hand);
+                game.Script(game.Alice).QueueFromBattlefield(bearer);
+                game.AddMana(game.Alice, "B");
+                (await game.CastAsync(game.Alice, rites)).Should().BeTrue();
+                bearer.Zone.Should().Be(ZoneType.Graveyard);
+                // The firing still exists after the spell is countered (CR 700.14).
+                using var scope = game.Game.EnterScope();
+                Fx.Counter(game.Services.Stack, (Spell)game.Services.Stack.Top!);
+            }),
     };
 
     /// <summary>The event of a two-event trigger that <see cref="Shapes"/> does not fire, each half carried alone, and the other
@@ -101,6 +117,16 @@ public sealed class FrameTriggersInAForkTests
                 ObjectFilter.Is(CardType.Creature) & ObjectFilter.PowerAtMost(2), Another: true),
             EffectDef.Pump(new Affected.TriggeringPermanent(), new QuantityDef.Fixed(3), new QuantityDef.Fixed(0)),
             (game, _) => { game.Enter(game.Alice, "Grizzly Bears"); return Task.CompletedTask; }),
+        // CR 113.7a, 603.3a: a token-producing firing keeps its controller after its source leaves.
+        ["ObjectEnters: create a creature token"] = new(new TriggerDef.ObjectEnters(TriggerPlayer.You,
+                ObjectFilter.Is(CardSubtype.Dragon) & !ObjectFilter.Token, Another: true),
+            new EffectDef.CreateCreatureTokens(QuantityDef.Of(1), 5, 5, ManaColor.Red, Seq.Of(CardSubtype.Dragon), Seq.Of("Flying")),
+            (game, bearer) =>
+            {
+                game.Enter(game.Alice, "Universal Automaton");
+                game.Leave(bearer, ZoneType.Exile);
+                return Task.CompletedTask;
+            }),
         // The source's own entry, which its filter does not say.
         ["ObjectEnters: or self"] = new(new TriggerDef.ObjectEnters(TriggerPlayer.You, ObjectFilter.Is(CardSubtype.Dragon),
                 Another: true, OrSelf: true, PrintedReference: "this creature"), Pump(2, 0),

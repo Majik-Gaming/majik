@@ -226,11 +226,41 @@ internal static class ConstructedTriggers
                         Marker(name, value);
                         if (!definitions.OfType<EquipDef>().Any()) Report("Equip has no typed cost");
                     }
+                    else if (name == "Escalate") EscalateMana();
                     else if (name == Changeling.Keyword) Marker(name, value);
                     else if (LaterKeywords.ContainsKey(name)) NotCompared($"Keyword, {name} ({LaterKeywords[name]})");
                     else Report($"the keyword {name} has no comparison. Add its installation check in " +
                         $"Majik.Core.Api.Tests/DoneRecords/ConstructedTriggers.cs, {nameof(Check)} → {nameof(Keywords)}()");
                 }
+            }
+
+            // CR 702.120a: the casting definition supplies the additional cost per extra mode.
+            void EscalateMana()
+            {
+                var printed = PrintedKeywordLines.Parse(line.Text).FirstOrDefault(k => k.Name == "Escalate")?.Parameter;
+                if (printed is null || !printed.StartsWith('{'))
+                {
+                    Report("Escalate has no printed mana cost to compare");
+                    return;
+                }
+                if (card.Owner is not { Game.Services: { } services } owner)
+                {
+                    Report("no game to resolve the installed Escalate cost");
+                    return;
+                }
+
+                var installed = SpellDefinitionResolverFactory.Create(EmbeddedCardRepository.Shared, services)!
+                    (card, owner, services.Stack)?.Escalate?.BuildPerModeCost(card);
+                var actual = (installed as EscalateManaAdditionalCost)?.EscalateCost;
+                if (actual?.Equals(ManaCost.Parse(printed)) == true)
+                {
+                    claimLine?.Invoke(line.Number);
+                    Count(found.Compared, "escalate mana");
+                    return;
+                }
+
+                var description = actual is null ? installed?.Description : $"Escalate {actual.ToBraceString()}";
+                Report($"expected Escalate {printed}, found {description ?? "no installed cost"}");
             }
 
             // CR 702.37a: the price is on the static ability, not on the marker.

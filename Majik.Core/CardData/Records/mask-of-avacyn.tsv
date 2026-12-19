@@ -1,0 +1,5 @@
+card	line	proved by	text
+Mask of Avacyn	hash	504dfb1b9f808608	
+Mask of Avacyn	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2} Artifact — Equipment
+Mask of Avacyn	1	family:static-bonus(equipped +1/+2 hexproof)	Equipped creature gets +1/+2 and has hexproof.
+Mask of Avacyn	2	family:equip({3})	Equip {3}

@@ -143,6 +143,9 @@ public static class Payment
         var receipt = SpendMana(cost, plan, context, mana);
         if (!receipt.Paid) return receipt;
         var triggers = context.Payer.Game?.Services.Triggers;
+        var spendTriggers = proposal && cost.Spell is not null && receipt.Spent.Count > 0
+            ? triggers?.CaptureSpellManaPayment(context.Payer, receipt.Spent.Count)
+            : null;
         if (triggers is not null) await triggers.DrainReturnsAsync(ct: ct).ConfigureAwait(false);
         var paid = ImmutableArray.CreateBuilder<PaidObjectCost>();
         foreach (var _ in PayParts(cost, plan, context, paid))
@@ -150,7 +153,7 @@ public static class Payment
             if (triggers is not null) await triggers.DrainReturnsAsync(ct: ct).ConfigureAwait(false);
             if (proposal) ProposalPipeline.RequireLivePlayer(context.Payer);
         }
-        return receipt with { PaidObjects = paid.ToImmutable() };
+        return receipt with { PaidObjects = paid.ToImmutable(), SpendTriggers = spendTriggers };
     }
 
     private static PaymentReceipt SpendMana(

@@ -1,3 +1,4 @@
+using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Effects;
@@ -21,13 +22,7 @@ namespace Majik.Core.CardData.Factories;
 ///   "Enchant creature" → any creature on the battlefield is a legal
 ///   target (CR 702.5b). BotIntent.Removal signals the debuff intent.
 /// - Static "enchanted creature gets -2/-2" while Dead Weight is on the
-///   battlefield and attached, via a single
-///   <see cref="Majik.Core.Effects.PtEffects.AttachedBoost"/>(-2, -2) registered at Layer 7c
-///   (CR 613.3c). The effect's <c>IsActive</c> check gates on both the
-///   aura being on the battlefield AND having a non-null
-///   <see cref="Permanent.AttachedTo"/>, so the debuff evaporates the
-///   moment the aura leaves play or is unattached.
-/// - No keywords are granted (Dead Weight only modifies P/T).
+///   battlefield and attached (CR 611.3a, 613.4c).
 /// </summary>
 [CardName("Dead Weight")]
 public static class DeadWeightFactory
@@ -47,7 +42,7 @@ public static class DeadWeightFactory
     /// <summary>
     /// Constructs a Dead Weight. When
     /// <paramref name="continuousEffects"/> is supplied, the -2/-2
-    /// debuff is registered against the service (Layer 7c per CR 613.3c).
+    /// debuff is registered against the service while on the battlefield (CR 611.3a, 613.4c).
     /// </summary>
     public static Enchantment Create(
         Player owner,
@@ -63,17 +58,9 @@ public static class DeadWeightFactory
         card.SetOwner(owner);
         card.SetController(owner);
 
-        if (continuousEffects != null)
-        {
-            // CR 613.3c — Layer 7c P/T modification.
-            // AttachedBoostEffect(-2, -2) reduces the enchanted creature's
-            // power and toughness by 2 each while Dead Weight is on the
-            // battlefield and attached (IsActive check inside the effect).
-            continuousEffects.Register(PtEffects.AttachedBoost(
-                source: card,
-                power: PowerModifier,
-                toughness: ToughnessModifier));
-        }
+        if (continuousEffects is not null)
+            StaticBonusFamily.Bind(new(card, faceOrdinal: 0, effects: continuousEffects),
+                (PowerModifier, ToughnessModifier), []);
 
         return card;
     }
