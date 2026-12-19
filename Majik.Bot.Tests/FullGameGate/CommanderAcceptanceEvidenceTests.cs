@@ -1,0 +1,252 @@
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.Json;
+using System.Xml;
+using System.Xml.Linq;
+using Majik.Bot.Decks.Commander;
+using Majik.Bot.Probes;
+using Majik.Bot.Tests.Invariants;
+using Majik.Core.Api;
+using Majik.Core.CardData;
+using Majik.Core.Game;
+using Majik.Core.Players.Agents;
+using Majik.Core.Rules;
+using Majik.TestSupport;
+using Xunit;
+
+namespace Majik.Bot.Tests.FullGameGate;
+
+[Collection(HandlerHookCollection.Name)]
+public sealed class CommanderAcceptanceEvidenceTests
+{
+    private const string Revision = "0123456789abcdef0123456789abcdef01234567";
+    private const string Run = "c8d1a5e08faa4d0fb965fb59761542d9";
+    private const string PrivateText = "Private fixture and exception detail.";
+    private static readonly XNamespace Ns = "http://microsoft.com/schemas/VisualStudio/TeamTest/2010";
+    private static readonly string[] StockNames = ["Animated Army", "Reign of Dragons", "Temur Roar", "Tramplesaurus Rex"];
+
+    [Fact]
+    public void TheMatrixRequiresExactDeckOrderAndBothSeeds()
+    {
+        var cases = CommanderAcceptanceEvidence.Cases(Fixture().Stock).ToArray();
+        Assert.Equal(9, cases.Length);
+        Assert.Equal(9, cases.Select(game => game.TestName).Distinct().Count());
+        for (var i = 0; i < StockNames.Length; i++)
+        {
+            Assert.Equal([StockNames[i], "TasigurValue"], cases[2 * i].DeckOrder);
+            Assert.Equal([StockNames[i], "TasigurValue", "AureliaAggro", "TasigurValue"], cases[2 * i + 1].DeckOrder);
+        }
+        Assert.Equal(StockNames, cases[^1].DeckOrder);
+        Assert.Equal([0, 1], CommanderAcceptanceEvidence.Seeds);
+    }
+
+    [Fact]
+    public void CompleteEvidenceAcceptsWinnersAndRealDrawsOnTheLastTurn()
+    {
+        var fixture = Fixture();
+        var report = fixture.Read(Trx(fixture));
+        Assert.True(report.GamesVerified);
+        Assert.Equal(0, report.ExitCode);
+        Assert.Equal((9, 18, 9, 9), (report.ExecutedCases, report.ObservedGames, report.Winners, report.RulesDraws));
+        Assert.Empty(report.Failures);
+        Assert.DoesNotContain(PrivateText, JsonSerializer.Serialize(report));
+    }
+
+    [Fact]
+    public async Task AnAdmittedControlProducesACompleteObservationFromTheRealRunner()
+    {
+        CommanderGateDeck Control(string name) => new(name, BotCommanderDeckCatalog.Get(name).List);
+        using var faults = FullGameGateRunner.CaptureHandlerFaults();
+        var table = new[] { Control(CommanderAcceptanceEvidence.Aurelia), Control(CommanderAcceptanceEvidence.Tasigur) };
+        var result = await FullGameGateRunner.RunCommanderAsync(table, 0, CommanderAcceptanceEvidence.MaxTurns, HangGuard.Bound);
+        var observation = CommanderFullGameGateTests.Observe(Fixture().Identity, result);
+        Assert.Equal(table.Select(deck => deck.Name), observation.DeckOrder);
+        Assert.NotNull(observation.LastPrompt);
+        Assert.Empty(CommanderAcceptanceEvidence.Failures(observation));
+    }
+
+    [Fact]
+    public void FormatOnlyRefusalProducesNoGameClaims()
+    {
+        var fixture = Fixture((deck, _, seats) => deck.Name == StockNames[0] && seats == 4
+            ? [new(DeckProblemKind.Commander, null, PrivateText)] : []);
+        var report = CommanderAcceptanceEvidence.Read(fixture.Stock, fixture.Identity, fixture.Admission);
+        Assert.Equal(CommanderAcceptanceOutcome.AdmissionBlocked, report.Outcome);
+        Assert.Equal(1, report.ExitCode);
+        Assert.False(report.GamesVerified);
+        Assert.Equal((0, 0), (report.ExecutedCases, report.ObservedGames));
+        var blocked = Assert.Single(report.Admission, row => row.Problems > 0);
+        Assert.Equal((1, 0), (blocked.FormatProblems, blocked.RefusedCards));
+        Assert.DoesNotContain(PrivateText, JsonSerializer.Serialize(report));
+        Assert.Throws<InvalidDataException>(() => fixture.Read(Trx(fixture)));
+    }
+
+    [Fact]
+    public void AdmissionCannotRepeatARowOrComeFromAnEarlierBuild()
+    {
+        var fixture = Fixture();
+        var admission = fixture.Admission;
+        Assert.Throws<InvalidDataException>(() => CommanderAcceptanceEvidence.Admitted(fixture.Stock, fixture.Identity,
+            admission with { Decks = [.. admission.Decks.Skip(1), admission.Decks[1]] }));
+        Assert.Throws<InvalidDataException>(() => CommanderAcceptanceEvidence.Admitted(fixture.Stock, fixture.Identity,
+            admission with { SourceRevision = new string('a', 40) }));
+    }
+
+    [Theory]
+    [InlineData("no cases")]
+    [InlineData("skipped case")]
+    [InlineData("wrong exit")]
+    [InlineData("early return")]
+    [InlineData("seventeen games")]
+    [InlineData("duplicate seed")]
+    [InlineData("wrong seed")]
+    [InlineData("wrong order")]
+    [InlineData("stale revision")]
+    [InlineData("stale manifest")]
+    [InlineData("stale run")]
+    [InlineData("aborted run")]
+    [InlineData("foreign definition")]
+    [InlineData("duplicate property")]
+    public void InvalidEvidenceCannotBecomeACompletedAudit(string failure)
+    {
+        var fixture = Fixture();
+        var document = Trx(fixture, change: (game, first) => !first ? game : failure switch
+        {
+            "duplicate seed" or "wrong seed" when game.Seed == 0 => game with { Seed = failure == "wrong seed" ? 2 : 1 },
+            "wrong order" => game with { DeckOrder = game.DeckOrder.Reverse().ToArray() },
+            "stale revision" => game with { Identity = fixture.Identity with { SourceRevision = new string('d', 40) } },
+            "stale manifest" => game with { Identity = fixture.Identity with { ManifestSetId = new string('d', 64) } },
+            "stale run" => game with { Identity = fixture.Identity with { RunId = new string('d', 32) } },
+            _ => game,
+        });
+        var results = document.Root!.Element(Ns + "Results")!;
+        var first = results.Elements().First();
+        var output = first.Element(Ns + "Output")!.Element(Ns + "StdOut")!;
+        switch (failure)
+        {
+            case "no cases": results.RemoveNodes(); break;
+            case "skipped case": first.SetAttributeValue("outcome", "NotExecuted"); break;
+            case "early return": output.Value = ""; break;
+            case "seventeen games": output.Value = output.Value[..output.Value.LastIndexOf('\n')]; break;
+            case "aborted run": document.Root.Element(Ns + "ResultSummary")!.Element(Ns + "Counters")!.SetAttributeValue("aborted", 1); break;
+            case "foreign definition":
+                document.Root.Element(Ns + "TestDefinitions")!.Elements().First().Element(Ns + "TestMethod")!
+                    .SetAttributeValue("name", "AnAdmittedCommanderTableFinishes");
+                break;
+            case "duplicate property": output.Value = output.Value.Replace("\"Seed\":0", "\"Seed\":99,\"Seed\":0", StringComparison.Ordinal); break;
+        }
+        var exit = failure == "wrong exit" ? 1 : 0;
+        if (failure == "duplicate property") Assert.Throws<JsonException>(() => fixture.Read(document, exit));
+        else Assert.Throws<InvalidDataException>(() => fixture.Read(document, exit));
+    }
+
+    [Fact]
+    public void MissingAndUnsafeTrxCannotEstablishGameEvidence()
+    {
+        var fixture = Fixture();
+        Assert.Throws<InvalidDataException>(() => CommanderAcceptanceEvidence.Read(fixture.Stock, fixture.Identity, fixture.Admission));
+        using var stream = new MemoryStream(Encoding.UTF8.GetBytes("<!DOCTYPE TestRun [<!ENTITY x 'private'>]><TestRun>&x;</TestRun>"));
+        Assert.Throws<XmlException>(() => CommanderAcceptanceEvidence.Read(fixture.Stock, fixture.Identity, fixture.Admission, stream, 0));
+    }
+
+    [Theory]
+    [InlineData("turn cap", CommanderGameFailure.TerminalResult)]
+    [InlineData("safety net", CommanderGameFailure.SafetyNet)]
+    [InlineData("fallback", CommanderGameFailure.Fallback)]
+    [InlineData("rejected answer", CommanderGameFailure.RejectedAnswer)]
+    [InlineData("duplicate standing", CommanderGameFailure.Standing)]
+    [InlineData("bad departure", CommanderGameFailure.TerminalResult)]
+    [InlineData("unknown prompt", CommanderGameFailure.Prompt)]
+    public void CompletedFaultedGamesProduceSanitizedFailures(string fault, CommanderGameFailure expected)
+    {
+        var fixture = Fixture();
+        var document = Trx(fixture, true, (game, first) => !first || game.Seed != 0 ? game : fault switch
+        {
+            "turn cap" => game with
+            {
+                Winner = "draw", Standing = game.Standing.Select(row => row with { Place = 1, Left = null, LeftOnTurn = null }).ToArray(),
+            },
+            "safety net" => game with { Faults = [CommanderGameFailure.SafetyNet] },
+            "fallback" => game with { Faults = [CommanderGameFailure.Fallback] },
+            "rejected answer" => game with { Faults = [CommanderGameFailure.RejectedAnswer] },
+            "duplicate standing" => game with { Standing = [game.Standing[0], game.Standing[0]] },
+            "bad departure" => game with { Standing = [game.Standing[0], game.Standing[1] with { LeftOnTurn = 201 }] },
+            _ => game with { LastPrompt = new("B", PrivateText) },
+        });
+        var report = fixture.Read(document, exit: 1);
+        Assert.Equal(CommanderAcceptanceOutcome.GameplayFailed, report.Outcome);
+        Assert.Equal(1, report.ExitCode);
+        Assert.False(report.GamesVerified);
+        Assert.Equal((9, 18, 8, 9), (report.ExecutedCases, report.ObservedGames, report.Winners, report.RulesDraws));
+        Assert.Equal(new CommanderFailureCount(expected, 1), Assert.Single(report.Failures));
+        Assert.DoesNotContain(PrivateText, JsonSerializer.Serialize(report));
+        Assert.Throws<InvalidDataException>(() => fixture.Read(document));
+    }
+
+    private static Bundle Fixture(Func<CommanderGateDeck, ICardRepository, int, IReadOnlyList<DeckProblem>>? problems = null)
+    {
+        // These synthetic manifests verify the identifiers. The lists are never played.
+        var hash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes("Plains\t100\t0\n")));
+        var stock = StockCommanderLists.Verify(StockNames.Select(name => new CommanderGateDeck(name, [new("Plains", 100)])).ToArray(),
+            StockNames.ToDictionary(name => name, _ => hash));
+        var identity = new CommanderEvidenceIdentity(Revision, stock.ManifestSetId, Run);
+        var admission = CommanderAdmission.Audit(stock, Revision, EmbeddedCardRepository.Shared, problems ?? ((_, _, _) => [])).Summary;
+        return new(stock, identity, admission);
+    }
+
+    private static XDocument Trx(Bundle fixture, bool failFirst = false,
+        Func<CommanderGameObservation, bool, CommanderGameObservation>? change = null)
+    {
+        var results = new XElement(Ns + "Results");
+        var definitions = new XElement(Ns + "TestDefinitions");
+        var cases = CommanderAcceptanceEvidence.Cases(fixture.Stock).ToArray();
+        for (var i = 0; i < cases.Length; i++)
+        {
+            var game = cases[i];
+            var id = new Guid(i + 1, 0, 0, new byte[8]);
+            var execution = new Guid(i + 100, 0, 0, new byte[8]);
+            var observations = CommanderAcceptanceEvidence.Seeds.Select(seed =>
+            {
+                var observation = Game(fixture.Identity, game.DeckOrder, seed);
+                return CommanderAcceptanceEvidence.ObservationLine(change?.Invoke(observation, i == 0) ?? observation);
+            });
+            results.Add(new XElement(Ns + "UnitTestResult", new XAttribute("testName", game.TestName), new XAttribute("testId", id),
+                new XAttribute("executionId", execution), new XAttribute("outcome", failFirst && i == 0 ? "Failed" : "Passed"),
+                new XElement(Ns + "Output", new XElement(Ns + "StdOut", string.Join('\n', observations.Prepend(PrivateText))))));
+            definitions.Add(new XElement(Ns + "UnitTest", new XAttribute("id", id), new XAttribute("name", game.TestName),
+                new XElement(Ns + "Execution", new XAttribute("id", execution)),
+                new XElement(Ns + "TestMethod", new XAttribute("className", typeof(CommanderFullGameGateTests).FullName!),
+                    new XAttribute("name", i == cases.Length - 1 ? nameof(CommanderFullGameGateTests.AllFourStockDecksFinishAtOneTable)
+                        : nameof(CommanderFullGameGateTests.AStockDeckFinishesAgainstBots)))));
+        }
+        var failed = failFirst ? 1 : 0;
+        var counters = new XElement(Ns + "Counters", new XAttribute("total", 9), new XAttribute("executed", 9),
+            new XAttribute("passed", 9 - failed), new XAttribute("failed", failed));
+        counters.Add(new[] { "error", "timeout", "aborted", "inconclusive", "passedButRunAborted", "notRunnable", "notExecuted",
+            "disconnected", "inProgress", "pending" }.Select(name => new XAttribute(name, 0)));
+        return new(new XElement(Ns + "TestRun", results, definitions,
+            new XElement(Ns + "ResultSummary", new XAttribute("outcome", failFirst ? "Failed" : "Completed"), counters)));
+    }
+
+    private static CommanderGameObservation Game(CommanderEvidenceIdentity identity, string[] order, int seed)
+    {
+        var draw = seed == 1;
+        var standing = Enumerable.Range(0, order.Length).Select(index =>
+        {
+            var seat = CommanderAcceptanceEvidence.Seat(index);
+            return draw ? new CommanderGameStanding(seat, 1, LeaveReason.Lost, 200) :
+                index == 0 ? new CommanderGameStanding(seat, 1, null, null) : new(seat, index + 1, LeaveReason.Lost, 200 - index);
+        }).ToArray();
+        return new(identity, order, seed, CommanderAcceptanceEvidence.Seat(GameFacade.FirstPlayerSlot(seed, order.Length)),
+            draw ? "draw" : "A", 200, 1000, new("A", nameof(IPlayerAgent.ChoosePriorityActionAsync)), standing, []);
+    }
+
+    private sealed record Bundle(StockCommanderLists Stock, CommanderEvidenceIdentity Identity, CommanderAuditReport Admission)
+    {
+        internal CommanderAcceptanceSummary Read(XDocument document, int exit = 0)
+        {
+            using var stream = new MemoryStream(Encoding.UTF8.GetBytes(document.ToString(SaveOptions.DisableFormatting)));
+            return CommanderAcceptanceEvidence.Read(Stock, Identity, Admission, stream, exit);
+        }
+    }
+}
