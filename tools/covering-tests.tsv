@@ -29,6 +29,10 @@ Majik.Core/Simulation/TriggerProgram.cs	Majik.Core.Api.Tests	class	DoneRecords.C
 Majik.Core.Api.Tests/DoneRecords/ConstructedTriggers.cs	Majik.Core.Api.Tests	class	DoneRecords.ConstructedTriggerTests	-	#6318: the trigger matcher's deliberate failures
 Majik.Core.Api.Tests/DoneRecords/LiveBinding.cs	Majik.Core.Api.Tests	class	DoneRecords.ConstructedTriggerTests	-	#6318: the binding comparison's deliberate failures
 Majik.Core.Api.Tests/DoneRecords/LineEvents.cs	Majik.Core.Api.Tests	class	DoneRecords.ConstructedTriggerTests	-	#6318: the two-event deliberate failures
+Majik.Core/Definitions/**	Majik.Core.Api.Tests	class	DoneRecords.ConstructedDefinitionTests	-	#6319: the frames' own objects are what the comparison reads
+Majik.Core/Abilities/ManaAbility.cs	Majik.Core.Api.Tests	class	DoneRecords.ConstructedDefinitionTests	-	#6319: a mana ability of another amount or colour set is not the line
+Majik.Core.Api.Tests/DoneRecords/ConstructedDefinitionComparison.cs	Majik.Core.Api.Tests	class	DoneRecords.ConstructedDefinitionTests	-	#6319: the definition comparison's deliberate failures
+Majik.Core.Api.Tests/DoneRecords/LiveBinding.cs	Majik.Core.Api.Tests	class	DoneRecords.ConstructedDefinitionTests	-	#6319: the binding comparison's deliberate failures
 Majik.Core.Api.Tests/DoneRecords/ActivationReplay.cs	Majik.Core.Api.Tests	class	DoneRecords.ConstructedTriggerTests	-	#6318: two-event and mixed-activation replay
 Majik.Core.Api.Tests/DoneRecords/ActivationReplayTests.cs	Majik.Core.Api.Tests	class	DoneRecords.ConstructedTriggerTests	-	#6318: the games its replay fixtures cite
 Majik.Core/Abilities/EquipActivatedAbility.cs	Majik.Core.Api.Tests	class	DoneRecords.ConstructedTriggerTests	-	#6318: the equip comparison's deliberate failures
