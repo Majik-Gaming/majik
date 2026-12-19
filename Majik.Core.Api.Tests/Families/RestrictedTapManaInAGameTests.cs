@@ -71,7 +71,7 @@ public sealed class RestrictedTapManaInAGameTests
     [Theory]
     [InlineData(2)]
     [InlineData(4)]
-    [Validates(Haven, 0)]
+    [Validates(Haven, 2)]
     public async Task ADeckBuiltHaven_PaysForADragonButNotOtherSpells(int seats)
     {
         using var game = MainPhase(seats);
