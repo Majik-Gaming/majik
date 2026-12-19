@@ -117,6 +117,16 @@ public sealed class FrameTriggersInAForkTests
                 ObjectFilter.Is(CardType.Creature) & ObjectFilter.PowerAtMost(2), Another: true),
             EffectDef.Pump(new Affected.TriggeringPermanent(), new QuantityDef.Fixed(3), new QuantityDef.Fixed(0)),
             (game, _) => { game.Enter(game.Alice, "Grizzly Bears"); return Task.CompletedTask; }),
+        // CR 113.7a, 603.3a: a token-producing firing keeps its controller after its source leaves.
+        ["ObjectEnters: create a creature token"] = new(new TriggerDef.ObjectEnters(TriggerPlayer.You,
+                ObjectFilter.Is(CardSubtype.Dragon) & !ObjectFilter.Token, Another: true),
+            new EffectDef.CreateCreatureTokens(QuantityDef.Of(1), 5, 5, ManaColor.Red, Seq.Of(CardSubtype.Dragon), Seq.Of("Flying")),
+            (game, bearer) =>
+            {
+                game.Enter(game.Alice, "Universal Automaton");
+                game.Leave(bearer, ZoneType.Exile);
+                return Task.CompletedTask;
+            }),
         // The source's own entry, which its filter does not say.
         ["ObjectEnters: or self"] = new(new TriggerDef.ObjectEnters(TriggerPlayer.You, ObjectFilter.Is(CardSubtype.Dragon),
                 Another: true, OrSelf: true, PrintedReference: "this creature"), Pump(2, 0),

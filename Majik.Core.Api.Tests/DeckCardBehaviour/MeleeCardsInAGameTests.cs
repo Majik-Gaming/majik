@@ -248,6 +248,7 @@ public sealed class MeleeCardsInAGameTests
         tokens.Should().HaveCount(expected);
         foreach (var token in tokens)
         {
+            token.Name.Should().Be("Klingon Warrior Token", "CR 111.4: both subtypes are in the default name");
             Size(token).Should().Be((2, 1));
             token.GetEffectiveColors().Should().BeEquivalentTo([ManaColor.Red]);
             token.GetEffectiveSubtypes().Should().BeEquivalentTo([CardSubtype.Klingon, CardSubtype.Warrior]);

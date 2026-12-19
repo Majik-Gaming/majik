@@ -160,6 +160,58 @@ public sealed class TriggeredLineReplayTests
         new Seat(Battlefield: ["Grizzly Bears"]),
         new Seat(Battlefield: ["Eidolon of Inspiration", "Luminarch Aspirant", "Grizzly Bears"])).Facade;
 
+    [Fact]
+    public async Task TokenCreation_ReplaysFromTheOrderOfTwoWaitingCreatureEntryTriggers()
+    {
+        static GameFacade Table() => LiveTable.Create(new Seat(Hand: ["Universal Automaton"],
+            Battlefield: ["Lathliss, Dragon Queen", "Knightfisher", "Forest"]), new Seat()).Facade;
+
+        using var ids = DeterministicIdScope.Push(new DeterministicIdSource(Seed));
+        using var live = Table();
+        var prompts = Channel.CreateUnbounded<PromptDto>();
+        using var subscription = live.SubscribePrompts(p => prompts.Writer.TryWrite(p));
+        await live.StartFullGameAsync(firstPlayerSlot: 0, maxTurns: 1, rng: new GameRandom(Seed));
+        var question = await Next(prompts);
+        var cast = false;
+        while (!question.ExpectedKinds.Contains(nameof(OrderTriggersCommand)))
+        {
+            var entrant = live.Alice.Zones.Hand.CardsView.FirstOrDefault(c => c.Name == "Universal Automaton");
+            var offered = !cast && entrant is not null && question.PlayerId == live.Alice.Id
+                && live.CurrentPhase == Majik.Core.StateMachine.StepStateType.PreCombatMain
+                && question.ExpectedKinds.Contains(nameof(CastSpellCommand));
+            cast |= offered;
+            var answer = offered ? LiveTable.Cast(entrant!)
+                : question.ExpectedKinds.Contains(nameof(ChooseManaCommand)) ? new ChooseManaCommand([])
+                : SnapshotReplayTests.NextCommand(live, question);
+            question = await Answer(live, prompts, question, answer);
+        }
+
+        var saved = JsonSerializer.Deserialize<GameSnapshot>(JsonSerializer.Serialize(live.SaveSnapshot()))!;
+        var expected = await FinishTokens(live, prompts, question);
+        using var replayIds = DeterministicIdScope.Push(new DeterministicIdSource(Seed));
+        var repeated = Channel.CreateUnbounded<PromptDto>();
+        using var replay = await GameFacade.FromSnapshot(saved, Table,
+            f => f.SubscribePrompts(p => repeated.Writer.TryWrite(p))).WaitAsync(HangGuard.Bound);
+        var restored = await Next(repeated);
+        while (repeated.Reader.TryRead(out var later)) restored = later;
+        Assert.Equal(question.TriggerOptions?.Select(o => o.TriggerId), restored.TriggerOptions?.Select(o => o.TriggerId));
+        Assert.Equal(expected, await FinishTokens(replay, repeated, restored));
+
+        static async Task<string> FinishTokens(GameFacade game, Channel<PromptDto> channel, PromptDto prompt)
+        {
+            Assert.Equal(2, prompt.TriggerOptions!.Count);
+            var order = prompt.TriggerOptions.Reverse().Select(o => o.TriggerId).ToArray();
+            prompt = await Answer(game, channel, prompt, new OrderTriggersCommand(order));
+            while (game.LiveStack.Count != 0)
+                prompt = await Answer(game, channel, prompt, SnapshotReplayTests.NextCommand(game, prompt));
+            var tokens = game.Alice.Zones.Battlefield.CardsView.OfType<Permanent>().Where(card => card.IsToken).ToArray();
+            Assert.Equal(2, tokens.Length);
+            Assert.Contains(tokens, card => card.HasSubtype(Majik.Core.Cards.Types.CardSubtype.Dragon) && card.GetEffectivePower() == 5);
+            Assert.Contains(tokens, card => card.HasSubtype(Majik.Core.Cards.Types.CardSubtype.Fish) && card.GetEffectivePower() == 1);
+            return StateFingerprint.Of(game.Seats, game.LiveStack, game.Triggers.PendingCount);
+        }
+    }
+
     private static Task<PromptDto> Next(Channel<PromptDto> prompts) =>
         prompts.Reader.ReadAsync().AsTask().WaitAsync(HangGuard.Bound);
 

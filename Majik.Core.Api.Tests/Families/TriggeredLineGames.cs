@@ -47,6 +47,8 @@ internal sealed partial record TriggeredWords(string Trigger, string Subject, in
     /// <summary>The life the controller gains (CR 119.3); the words name no permanent.</summary>
     public int Gains { get; init; }
 
+    public TriggeredCreatureToken? Token { get; init; }
+
     /// <summary>Whether the words change a player's hand, library or life, not a permanent.</summary>
     public bool ChangesAPlayer => Draws > 0 || Gains > 0;
 
@@ -110,6 +112,8 @@ internal sealed partial record TriggeredWords(string Trigger, string Subject, in
         }
         if (Gain().Match(effect) is { Success: true } gain)
             return new(trigger, "", 0, 0, [], null, 0, []) { Gains = int.Parse(gain.Groups["n"].Value, System.Globalization.CultureInfo.InvariantCulture) };
+        if (TriggeredCreatureToken.Read(effect) is { } token)
+            return new(trigger, "", 0, 0, [], null, 0, []) { Token = token };
         if (Changes().Match(effect) is not { Success: true } change)
             throw new NotSupportedException($"The games cannot play '{effect}'.");
         var keywords = change.Groups["kw"].Success ? Regex.Split(change.Groups["kw"].Value, ", and |, | and ") : [];
@@ -276,6 +280,7 @@ internal static partial class TriggeredLineGames
         IReadOnlyCollection<Permanent> attackers, Board board, Permanent? entrant = null)
     {
         var snap = Capture(game, words);
+        if (words.Token is not null) return new(snap, []);
         var states = snap.States;
         // CR 603.2: "it" in a trigger on an entry is the permanent that entered; in any other it is the source.
         if (entrant is not null && words.Subject == "it" && targets is null) return new(snap, states.ContainsKey(entrant) ? [entrant] : []);
@@ -521,6 +526,8 @@ internal static partial class TriggeredLineGames
     {
         var after = snap.States;
         CompareSeats(game, you, words, moment.Snap.Seats, snap.Seats, firings);
+        if (words.Token is { } token)
+            token.Compare(you, after.Keys.Where(p => !moment.States.ContainsKey(p)), firings * (words.Doubler == you ? 2 : 1));
         var counterPower = words.Counter == CounterType.PlusOnePlusOne ? words.Counters
             : words.Counter == CounterType.MinusOneMinusOne ? -words.Counters : 0;
         foreach (var (permanent, was) in moment.States)

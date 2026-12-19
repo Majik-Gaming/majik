@@ -114,6 +114,18 @@ public sealed class TriggeredLineProof : WholeLineProof<TriggeredLineFamily>
             yield return With(Regex.Replace(line, @"\bpower (\d+) or greater",
                 m => $"power {int.Parse(m.Groups[1].Value) - 1} or greater"));
         }
+        mutated = Regex.Replace(line, @"\bcreate a (\d+)/(\d+) ", m => $"create a {int.Parse(m.Groups[1].Value) + 1}/{m.Groups[2].Value} ");
+        if (mutated != line) yield return With(mutated);
+        mutated = Regex.Replace(line, @"\bcreate a (\d+)/(\d+) ", m => $"create a {m.Groups[1].Value}/{int.Parse(m.Groups[2].Value) + 1} ");
+        if (mutated != line) yield return With(mutated);
+        mutated = Regex.Replace(line, @"(\bcreate a \d+/\d+) (\w+) (\w+) creature token", m =>
+            $"{m.Groups[1].Value} {(m.Groups[2].Value == "red" ? "blue" : "red")} {m.Groups[3].Value} creature token");
+        if (mutated != line) yield return With(mutated);
+        mutated = Regex.Replace(line, @"(\bcreate a \d+/\d+ \w+) (\w+) creature token", m =>
+            $"{m.Groups[1].Value} {(m.Groups[2].Value == "Dragon" ? "Bird" : "Dragon")} creature token");
+        if (mutated != line) yield return With(mutated);
+        mutated = Regex.Replace(line, @"\bcreature token( with flying)?\.", m => m.Groups[1].Success ? "creature token." : "creature token with flying.");
+        if (mutated != line) yield return With(mutated);
         // The partition alone, and then the event with it: neither is the line that was read.
         var other = partition == TriggeredLineFamily.Attacks + ";" ? TriggeredLineFamily.Enters : TriggeredLineFamily.Attacks;
         yield return node with { Parameters = $"{other};{line}" };
