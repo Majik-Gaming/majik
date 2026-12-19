@@ -23,6 +23,7 @@ namespace Majik.Core.Api.Tests.Families;
 /// <summary>The generated Globe plays the whole static line. Other cards the reader recognizes
 /// still need to build and prove their complete printed abilities.</summary>
 [PlaysFamily(AdditionalEntryCountersFamily.FamilyName)]
+[Trait("Category", "Guard")]
 public sealed class AdditionalEntryCountersInAGameTests
 {
     private const string Globe = "Dragonstorm Globe";
