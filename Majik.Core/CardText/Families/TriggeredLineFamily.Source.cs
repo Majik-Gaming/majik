@@ -39,6 +39,12 @@ public sealed partial class TriggeredLineFamily : IAbilitySourceWriter
     private static AbilitySourceCall? Write(TriggeredAbilityDef frame, string cardName)
     {
         var writer = new DefinitionSourceWriter(cardName);
+        return SourceOf(frame, writer) is { } source
+            ? AbilitySourceCall.Needing($"WithAbility({source})", [.. writer.Namespaces]) : null;
+    }
+
+    internal static string? SourceOf(TriggeredAbilityDef frame, DefinitionSourceWriter writer)
+    {
         if (Trigger(frame.When, writer) is not { } when || frame.Effect.SourceIn(writer) is not { } effect) return null;
 
         var targets = new List<string>(frame.Targets.Count);
@@ -60,8 +66,7 @@ public sealed partial class TriggeredLineFamily : IAbilitySourceWriter
         }
         if (frame.Optional) slots.Add("Optional = true");
         var word = slots.Count == 0 ? "" : $"\n        {{ {string.Join(", ", slots)} }}";
-        return AbilitySourceCall.Needing(
-            $"WithAbility(new TriggeredAbilityDef({when},\n            {effect}{rest}){word})", [.. writer.Namespaces]);
+        return $"new TriggeredAbilityDef({when},\n            {effect}{rest}){word}";
     }
 
     private static string? ObjectEnters(TriggerDef.ObjectEnters t, DefinitionSourceWriter writer)

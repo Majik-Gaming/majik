@@ -153,8 +153,18 @@ public sealed class FrameBuildContext
     {
         var layer = LayerOf(ability);
         var requirement = Add(new StaticAbility());
-        WhileOnBattlefield(Effects(source => [new DefinedStaticEffect(ability.Effect, layer, source)], requirement));
+        var quoted = layer == Layer.Type
+            ? ability.Effect.Parts.OfType<LayerPart.Abilities>()
+                .SelectMany(part => ((AbilityChange.AddAbilities)part.Change).Added).OfType<TriggeredAbilityDef>().SingleOrDefault()
+            : null;
+        var granted = quoted is null ? null : GrantTrigger(quoted);
+        WhileOnBattlefield(Effects(source => [new DefinedStaticEffect(ability.Effect, layer, source,
+            grant: granted is null ? null : new AbilityGrant(granted))], requirement));
     }
+
+    // Capture only the immutable frame, so building the recipient's trigger doesn't capture its own grant.
+    private static GrantedAbility GrantTrigger(TriggeredAbilityDef frame) => new(frame,
+        bearer => [frame.Build(bearer, bearer.Controller ?? bearer.Owner!)]);
 
     // A static animation starts in layer 4. A keyword grant and a base P/T set continue in layers 6 and 7b.
     // The other frames use their power and toughness modifier's layer, or layer 6 for a keyword-only grant.
@@ -212,16 +222,27 @@ public sealed class FrameBuildContext
                     $"{_card.Name}: a selector that reads abilities has no frame for an ability change yet (CR 613.8, #3890).");
             foreach (LayerPart.Abilities part in parts.Where(p => p is LayerPart.Abilities))
                 if (part.Change is not AbilityChange.AddAbilities add
-                    || add.Added.Any(a => a is not AbilityDef.Keyword { Value: null } keyword
-                        || !GrantedAbility.WorksFromItsMarker(keyword.Name)))
+                    || add.Added.Any(a => !IsMarker(a) && (!changesType || !IsCombatDraw(a)))
+                    || add.Added.Count(IsCombatDraw) > 1)
                     throw new NotSupportedException(
-                        $"{_card.Name}: only an added keyword that works from its marker alone has a static ability frame yet "
-                        + "(CR 613.1f, #3842).");
+                        changesType
+                            ? $"{_card.Name}: a static animation can grant keyword markers and one fixed combat-damage draw trigger (CR 613.1f)."
+                            : $"{_card.Name}: only an added keyword that works from its marker alone has a static ability frame yet "
+                                + "(CR 613.1f, #3842).");
         }
         foreach (LayerPart.PtModify part in parts.Where(p => p is LayerPart.PtModify))
             if (part.Delta.Power is { Fixed: null } || part.Delta.Toughness is { Fixed: null })
                 throw new NotSupportedException($"{_card.Name}: only fixed power and toughness changes have a frame yet.");
         return changesType ? Layer.Type : changesPt > 0 ? Layer.PT_Modify : Layer.Abilities;
+
+        static bool IsMarker(AbilityDef ability) => ability is AbilityDef.Keyword { Value: null } keyword
+            && GrantedAbility.WorksFromItsMarker(keyword.Name);
+
+        static bool IsCombatDraw(AbilityDef ability) => ability is TriggeredAbilityDef
+        {
+            When: TriggerDef.CombatDamageSelf, Effect: EffectDef.Draw { Count: QuantityDef.Fixed { Value: > 0 } },
+            If: null, Targets.Count: 0, Word: null,
+        };
     }
 
     // Registers the effects together and removes them together, each needing the ability when one is given.
