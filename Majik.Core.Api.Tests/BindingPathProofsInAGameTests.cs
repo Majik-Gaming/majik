@@ -3,7 +3,9 @@ using Majik.Core.Api.Commands;
 using Majik.Core.Api.Tests.DeckValidation;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
+using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Zones;
+using Majik.TestSupport;
 using Xunit;
 
 namespace Majik.Core.Api.Tests;
@@ -58,6 +60,83 @@ public partial class FactorySpellsInAGameTests
         return offered;
     }
 
+    // ---------------------------------------------------------------- Abrade
+
+    [Fact]
+    [Validates("Abrade", 1, 1)]
+    public async Task Abrade_CreatureMode_ChoosesOneModeAndDealsThreeToTheChosenCreature()
+    {
+        var alice = new Seat { Hand = ["Abrade"], Lands = [CardSubtype.Mountain, CardSubtype.Forest] };
+        var bob = new Seat { Battlefield = ["Craw Wurm", "Grizzly Bears", "Mind Stone"] };
+        var t = Build(alice, bob);
+        var wurm = (Permanent)t.Find(t.Bob, "Craw Wurm", ZoneType.Battlefield)!;
+        var offered = RecordTargetPrompts(t);
+        var observeTargets = t.Observe!;
+        var modeLimits = new List<(int? Min, int? Max, int? Count)>();
+        t.Observe = prompt =>
+        {
+            observeTargets(prompt);
+            if (prompt.PlayerId == t.Alice.Id && prompt.ExpectedKinds.Contains(nameof(ChooseModeCommand)))
+                modeLimits.Add((prompt.MinModes, prompt.MaxModes, prompt.ModeOptions?.Count));
+        };
+        var hits = new List<(ICard? Target, int Amount, int Marked)>();
+        t.Facade.EventBus.Subscribe<DamageDealtEvent>(damage =>
+        {
+            if (damage.SourceCard?.Name == "Abrade")
+                hits.Add((damage.TargetCard, damage.Amount, wurm.MarkedDamage));
+        });
+
+        await Play(t, alice, bob, 1, 0, new Step(true, "Abrade", () => true) { Targets = ["Craw Wurm"] });
+
+        modeLimits.Should().ContainSingle().Which.Should().Be((1, 1, 2), "CR 700.2: choose exactly one of the two modes");
+        offered.Should().ContainSingle().Which.Should().BeEquivalentTo("Craw Wurm", "Grizzly Bears");
+        hits.Should().ContainSingle().Which.Should().Be((wurm, 3, 3), "CR 120.3e: Abrade marks 3 damage on the chosen creature");
+        t.Find(t.Bob, "Craw Wurm", ZoneType.Battlefield).Should().BeSameAs(wurm);
+        t.Find(t.Bob, "Grizzly Bears", ZoneType.Battlefield).Should().NotBeNull();
+        t.Find(t.Bob, "Mind Stone", ZoneType.Battlefield).Should().NotBeNull();
+    }
+
+    [Fact]
+    [Validates("Abrade", 1, 2)]
+    public async Task Abrade_ArtifactMode_DestroysOnlyTheChosenArtifact()
+    {
+        var alice = new Seat { Hand = ["Abrade"], Lands = [CardSubtype.Mountain, CardSubtype.Forest] };
+        var bob = new Seat { Battlefield = ["Mind Stone", "Sol Ring", "Grizzly Bears"] };
+        var t = Build(alice, bob);
+        var offered = RecordTargetPrompts(t);
+
+        await Play(t, alice, bob, 1, 0, new Step(true, "Abrade", () => true) { Mode = 1, Targets = ["Mind Stone"] });
+
+        offered.Should().ContainSingle().Which.Should().BeEquivalentTo("Mind Stone", "Sol Ring");
+        t.Find(t.Bob, "Mind Stone", ZoneType.Graveyard).Should().NotBeNull("CR 701.7a: destroy the targeted artifact");
+        t.Find(t.Bob, "Sol Ring", ZoneType.Battlefield).Should().NotBeNull();
+        t.Find(t.Bob, "Grizzly Bears", ZoneType.Battlefield).Should().NotBeNull();
+    }
+
+    [Fact]
+    public async Task Abrade_CreatureMode_DoesNotResolveWhenTheTargetLeaves()
+    {
+        using var game = new TestGame();
+        var abrade = game.Place(game.Alice, "Abrade", ZoneType.Hand);
+        var bears = game.Place(game.Bob, "Grizzly Bears");
+        var artifact = game.Place(game.Bob, "Mind Stone");
+        var unsummon = game.Place(game.Bob, "Unsummon", ZoneType.Hand);
+        var counters = game.Record<SpellCounteredEvent>();
+        var damage = game.Record<DamageDealtEvent>();
+        game.AddMana(game.Alice, "1R");
+        game.AddMana(game.Bob, "U");
+        game.Script(game.Alice).QueueMode(0);
+
+        (await game.CastAsync(game.Alice, abrade, bears)).Should().BeTrue();
+        (await game.CastAsync(game.Bob, unsummon, bears)).Should().BeTrue();
+        await game.ResolveAsync();
+
+        bears.Zone.Should().Be(ZoneType.Hand);
+        abrade.Zone.Should().Be(ZoneType.Graveyard);
+        counters.Should().ContainSingle().Which.Reason.Should().Be(SpellCounterReason.AllTargetsIllegal, "CR 608.2b");
+        damage.Should().BeEmpty();
+        artifact.Zone.Should().Be(ZoneType.Battlefield, "the spell cannot switch to its other mode");
+    }
 
     // ---------------------------------------------------------------- Boros Charm
 
