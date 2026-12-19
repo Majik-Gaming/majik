@@ -16,7 +16,8 @@ public sealed partial class TriggeredLineFamily : IAbilitySourceWriter
         try
         {
             return (!(frame.Optional || IsSelfCounters(frame) || frame.When is TriggerDef.SpellCast
-                    || frame is { When: TriggerDef.EntersSelf, If: not null }) || IsProved(frame))
+                    || frame is { When: TriggerDef.EntersSelf, If: not null }
+                    || frame.Effect is EffectDef.ExileTopForPlay) || IsProved(frame))
                 && FrameOf(Render(frame), Host(SelfOfFrame(frame))) == frame;
         }
         catch (Exception e) when (e is InvalidOperationException or ArgumentOutOfRangeException)
