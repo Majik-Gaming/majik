@@ -1,5 +1,7 @@
 using Majik.Core.Abilities;
+using Majik.Core.CardData.Factories;
 using Majik.Core.Cards;
+using Majik.Core.Counters;
 using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Domain.Exceptions;
 using Majik.Core.Players;
@@ -119,6 +121,42 @@ public sealed class TargetingBeforePaymentTests
         Assert.Single(targets);
         var firing = Assert.IsType<TriggeredAbility>(Assert.Single(game.Services.Triggers.WaitingOrDelayed));
         Assert.Same(hero, firing.Source);
+    }
+
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task AReversedChoiceLeavesTheEarlierFiringsCreatureUnchanged(int seats)
+    {
+        using var game = Table(seats);
+        var actor = game.Players[^1];
+        game.SetTurn(actor);
+        var original = Assert.IsAssignableFrom<Creature>(game.Place(game.Alice, "Grizzly Bears"));
+        var later = Assert.IsAssignableFrom<Creature>(game.Place(game.Alice, "Llanowar Elves"));
+        game.Place(game.Alice, PawpatchRecruitFactory.Create(game.Alice, game.Services.Triggers,
+            targeted => ReferenceEquals(targeted, original) ? later : original));
+        var bombardment = game.Place(actor, "Goblin Bombardment");
+        var ability = Assert.Single(bombardment.Abilities.OfType<IActivatedAbility>());
+        game.Place(actor, "Grizzly Bears");
+        game.Place(actor, "Grizzly Bears");
+        game.AddMana(actor, "G");
+        var announcements = game.Record<TargetsChosenEvent>();
+
+        Assert.True(await game.CastAsync(actor, game.Place(actor, "Giant Growth", ZoneType.Hand), original));
+        game.Script(actor).QueueTargets([later]);
+        var reachedCost = false;
+        game.Script(actor).QueueChoice(_ =>
+        {
+            reachedCost = true;
+            throw new CastCancelledException();
+        });
+        Assert.False(await AttemptAsync(game, actor, new PriorityAction.ActivateAbility(ability, [])));
+        Assert.True(reachedCost);
+        Assert.Single(announcements);
+
+        await game.ResolveAsync();
+        Assert.Equal(0, original.Counters.Count(CounterType.PlusOnePlusOne));
+        Assert.Equal(1, later.Counters.Count(CounterType.PlusOnePlusOne));
     }
 
     private static TestGame Table(int seats) => seats == 2 ? new TestGame() : new TestGame(carol: new(), dave: new());
