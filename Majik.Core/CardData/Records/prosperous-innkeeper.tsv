@@ -1,0 +1,5 @@
+card	line	proved by	text
+Prosperous Innkeeper	hash	c30652a74ca584e3	
+Prosperous Innkeeper	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Creature — Halfling Citizen 1/1
+Prosperous Innkeeper	1	family:treasure(you;1;this enters)	When this creature enters, create a Treasure token.
+Prosperous Innkeeper	2	family:triggered(object-enters-yours;Whenever another creature you control enters^ you gain 1 life.)	Whenever another creature you control enters, you gain 1 life.

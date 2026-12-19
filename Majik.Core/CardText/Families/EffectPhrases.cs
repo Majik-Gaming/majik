@@ -29,8 +29,8 @@ internal static class EffectPhrases
         grammar.Read<DurationDef>(NodeKind.Duration, phrase with { Text = words });
 
     public static EffectDef.ModifyPt? Pump(IGrammar grammar, Phrase phrase, Affected who, string power, string toughness, DurationDef duration) =>
-        grammar.Read<QuantityDef>(NodeKind.Quantity, phrase with { Text = power }) is { } p
-        && grammar.Read<QuantityDef>(NodeKind.Quantity, phrase with { Text = toughness }) is { } t
+        grammar.Read<QuantityDef>(NodeKind.Modifier, phrase with { Text = power }) is { } p
+        && grammar.Read<QuantityDef>(NodeKind.Modifier, phrase with { Text = toughness }) is { } t
             ? new EffectDef.ModifyPt(who, p, t, duration)
             : null;
 
@@ -104,5 +104,5 @@ internal static class EffectPhrases
     }
 
     public static string Pair(IRenderer renderer, QuantityDef power, QuantityDef toughness) =>
-        $"{renderer.Render(NodeKind.Quantity, power)}/{renderer.Render(NodeKind.Quantity, toughness)}";
+        $"{renderer.Render(NodeKind.Modifier, power)}/{renderer.Render(NodeKind.Modifier, toughness)}";
 }

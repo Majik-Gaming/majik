@@ -14,9 +14,7 @@ namespace Majik.Core.Tests.CardData.Factories;
 /// <summary>
 /// Tests for Soul's Attendant (Magic 2011, {W}).
 ///
-/// Functional reprint of Soul Warden. The test surface mirrors
-/// <see cref="SoulWardenFactoryTests"/> so a regression on either card
-/// surfaces independently.
+/// Soul's Attendant is a functional reprint of Soul Warden.
 /// </summary>
 [Trait("Color", "W")]
 public class SoulsAttendantFactoryTests

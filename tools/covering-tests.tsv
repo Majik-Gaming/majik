@@ -242,6 +242,8 @@ Majik.Core.Api.Tests/Families/LandAnimationProof.cs	Majik.Core.Api.Tests	class	F
 Majik.Core/CardText/**	Majik.Core.Tests	class	Definitions.DefinitionRecordsTests	0.476	#6141: definition makers and records
 Majik.Core/CardText/Families/**	Majik.Core.Api.Tests	class	Families.ReaderGuardTests	21.948	#5920: a family's reader against its proofs (21.9 s)
 Majik.Core/CardText/Families/**	Majik.Core.Tests	class	Multiplayer.DesignationWriterGuardTests	2.192	#6049: a family file matched a designation writer (2.2 s)
+Majik.Core/CardText/Families/*EffectFamily.cs	Majik.Core.Tests	class	Simulation.TextTriggersInAForkTests	-	#6546: an effect reader can change which trigger program the binder installs
+Majik.Core/CardText/Families/*EffectFamily.cs	Majik.Core.Tests	class	Snapshots.ScryfallCardFactorySnapshotTests	2.793	#6546: an effect reader can change the abilities installed by the factory
 Majik.Core/CardText/Families/AttackPermission*Family.cs	Majik.Core.Tests	class	CardText.Families.AttackPermissionThisTurnWriterTests	-	#6283: defender permission reading and definitions
 Majik.Core/CardText/Families/AttackPermission*Family.cs	Majik.Core.Api.Tests	class	Families.AttackPermissionProofTests	-	#6283: the printed activations and pool reach
 Majik.Core/CardText/Families/PumpAndGrantEffectFamily.cs	Majik.Core.Tests	class	CardText.Families.AttackPermissionThisTurnWriterTests	-	#6283: ordered compounds with defender permission

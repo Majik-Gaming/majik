@@ -1,0 +1,5 @@
+card	line	proved by	text
+Two-Headed Hellkite	hash	5f4f2393c6a4bebd	
+Two-Headed Hellkite	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W}{U}{B}{R}{G} Creature — Dragon 5/5
+Two-Headed Hellkite	1	family:combat-keyword(flying;menace;haste)	Flying, menace, haste
+Two-Headed Hellkite	2	family:triggered(attacks;Whenever ~ attacks^ draw two cards.)	Whenever this creature attacks, draw two cards.

@@ -1,4 +1,5 @@
 using Majik.Core.Abilities;
+using Majik.Core.CardText;
 using Majik.Core.Events;
 using Majik.Core.Primitives;
 using Majik.Core.Services;
@@ -38,6 +39,9 @@ public abstract partial record EffectDef
     /// (CR 608.2h).</summary>
     public sealed record Draw(QuantityDef Count) : EffectDef
     {
+        internal override string? SourceIn(DefinitionSourceWriter writer) =>
+            Count.SourceIn(writer) is { } count ? $"new EffectDef.Draw({count})" : null;
+
         internal override async ValueTask Resolve(EffectContext context)
         {
             var count = Count.Evaluate(context);

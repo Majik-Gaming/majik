@@ -1,0 +1,5 @@
+card	line	proved by	text
+Dazzling Angel	hash	6fcd0fdc47c53d9d	
+Dazzling Angel	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Creature — Angel 2/3
+Dazzling Angel	1	family:combat-keyword(flying)	Flying
+Dazzling Angel	2	family:triggered(object-enters-yours;Whenever another creature you control enters^ you gain 1 life.)	Whenever another creature you control enters, you gain 1 life.

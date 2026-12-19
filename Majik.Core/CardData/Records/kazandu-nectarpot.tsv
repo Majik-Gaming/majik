@@ -1,0 +1,4 @@
+card	line	proved by	text
+Kazandu Nectarpot	hash	b4331116bd7f1d32	
+Kazandu Nectarpot	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Creature — Insect 1/3
+Kazandu Nectarpot	1	family:triggered(land-enters;Landfall — Whenever a land you control enters^ you gain 1 life.)	Landfall — Whenever a land you control enters, you gain 1 life.

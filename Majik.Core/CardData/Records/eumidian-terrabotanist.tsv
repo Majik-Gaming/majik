@@ -1,0 +1,4 @@
+card	line	proved by	text
+Eumidian Terrabotanist	hash	c68c7ffb2bfb4b8c	
+Eumidian Terrabotanist	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Creature — Insect Druid 2/3
+Eumidian Terrabotanist	1	family:triggered(land-enters;Landfall — Whenever a land you control enters^ you gain 1 life.)	Landfall — Whenever a land you control enters, you gain 1 life.

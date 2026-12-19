@@ -1,0 +1,4 @@
+card	line	proved by	text
+Impassioned Orator	hash	06d6c4423f9d33a9	
+Impassioned Orator	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Creature — Human Cleric 2/2
+Impassioned Orator	1	family:triggered(object-enters-yours;Whenever another creature you control enters^ you gain 1 life.)	Whenever another creature you control enters, you gain 1 life.
