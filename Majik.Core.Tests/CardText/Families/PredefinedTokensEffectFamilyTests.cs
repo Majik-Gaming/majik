@@ -106,7 +106,7 @@ public sealed class PredefinedTokensEffectFamilyTests
     {
         var line = "{T}: Create a Treasure token.";
 
-        var frame = Grammar.Engine.ReadLine<ActivatedAbilityDef>(line, Source("Artifact"), out _);
+        var frame = Grammar.Engine.ReadAbilitySyntax<ActivatedAbilityDef>(line, Source("Artifact"), out _);
 
         frame.Should().NotBeNull();
         frame!.Effect.Should().Be(Tokens(1, PredefinedToken.Treasure));
@@ -119,7 +119,7 @@ public sealed class PredefinedTokensEffectFamilyTests
     [InlineData("{1}, Sacrifice another creature: Create two Treasure tokens.")]
     public void AnActivatedAbilityWithCosts_PrintsBackAsPrinted(string line)
     {
-        var frame = Grammar.Engine.ReadLine<ActivatedAbilityDef>(line, Source(), out _);
+        var frame = Grammar.Engine.ReadAbilitySyntax<ActivatedAbilityDef>(line, Source(), out _);
 
         frame.Should().NotBeNull();
         frame!.Effect.Should().BeOfType<EffectDef.CreatePredefinedTokens>();
@@ -133,7 +133,7 @@ public sealed class PredefinedTokensEffectFamilyTests
     [InlineData("Whenever a land you control enters, create two Food tokens.", nameof(TriggerDef.ObjectEnters))]
     public void ATriggeredAbility_ReadsItsEffect_AndPrintsTheLineBack(string line, string trigger)
     {
-        var frame = Grammar.Engine.ReadLine<TriggeredAbilityDef>(line, Source(), out _);
+        var frame = Grammar.Engine.ReadAbilitySyntax<TriggeredAbilityDef>(line, Source(), out _);
 
         frame.Should().NotBeNull();
         frame!.When.GetType().Name.Should().Be(trigger);

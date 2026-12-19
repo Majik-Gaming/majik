@@ -62,9 +62,9 @@ public sealed class DiesDrawFamily : WholeLineFamily, IAbilitySourceWriter
 
     protected override string? SelfOf(CardEntity? card) => card is null ? null : OwnName;
 
-    public override LineReading? Uncite(string citation, CardEntity? card = null)
+    protected override LineReading? UnciteCore(string citation, CardEntity? card = null)
     {
-        var reading = base.Uncite(citation, card);
+        var reading = base.UnciteCore(citation, card);
         if (reading is null || card is null || LineText.HasOneFace(card)) return reading;
         var matches = PrintedLines.Of(card).Select(line => ReadLine(line.RecordText, card))
             .Where(line => line?.Parameters == reading.Parameters).Distinct().ToArray();

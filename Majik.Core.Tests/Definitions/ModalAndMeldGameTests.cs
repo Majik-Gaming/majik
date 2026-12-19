@@ -206,7 +206,8 @@ public sealed class ModalAndMeldGameTests
     {
         var row = Row(name);
         var print = row.Print;
-        var tree = Grammar.Engine.ReadLine<ActivatedAbilityDef>(line, row, out _);
+        var occurrence = PrintedLines.Of(row).Single(printed => printed.Text == line);
+        var tree = Grammar.Engine.ReadLine<ActivatedAbilityDef>(occurrence, row, out _);
         tree.Should().NotBeNull("the grammar reads the line");
         var front = print.Faces[0];
         var faces = print.Faces.ToArray();

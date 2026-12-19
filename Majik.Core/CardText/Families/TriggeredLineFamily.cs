@@ -180,20 +180,18 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
         return false;
     }
 
-    protected override LineReading? ReadLine(string text, CardEntity? card)
+    protected override LineReading? ReadPrintedLine(PrintedLine printed, CardEntity card, string text)
     {
-        if (card is null || !MayRead(text) || card.Faces.Count != 0 || !LineText.HasOneFace(card)
+        var bare = printed.RecordText;
+        if (!MayRead(bare) || card.Faces.Count != 0 || !LineText.HasOneFace(card)
             || card.Layout is not (null or "normal")) return null;
-        var bare = LineText.Bare(text);
-        // A line of a section (a level, a chapter, a mode) is not an ability the card has as printed (CR 716.2a, 700.2).
-        if (PrintedLines.Of(card).Any(l => l.Number > 0 && l.RecordText == text && !LineText.IsUnconditional(l))) return null;
         if (FrameOf(bare, card) is not { } frame || !IsProved(frame) || Render(frame) != bare
             || Canonical(bare, card) is not var (line, self)) return null;
         if (frame.Effect is EffectDef.ExileTopForPlay && LineText.UnconditionalParagraph(card, text) is not { Face: null })
             return null;
         // Older families keep their lines: this one is asked only about what none of them reads.
         foreach (var family in DefinitionGenerator.Readers)
-            if (family.GetType() != typeof(TriggeredLineFamily) && family.Read(card, bare) is not null) return null;
+            if (family.GetType() != typeof(TriggeredLineFamily) && family.Read(card, printed) is not null) return null;
         // The citation must stand for the same line on its own: a word only this card's row gives a meaning is not read.
         var reading = new LineReading(Name, $"{PartitionOf(frame)};{line.Replace(Comma, CitedComma)}", self);
         return Reread(reading) is not null ? reading : null;
@@ -205,9 +203,9 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
     internal static TriggeredAbilityDef? Frame(LineReading reading) => Reread(reading)?.Frame;
 
     // The words that name the source are the card's, not the citation's: it is read back off the card's own lines.
-    public override LineReading? Uncite(string citation, CardEntity? card = null)
+    protected override LineReading? UnciteCore(string citation, CardEntity? card = null)
     {
-        if (card is null) return base.Uncite(citation);
+        if (card is null) return base.UnciteCore(citation);
         var matches = PrintedLines.Of(card).Select(line => Read(card, line.RecordText))
             .OfType<LineReading>().Where(read => Cite(read) == citation).Distinct().ToArray();
         return matches.Length == 1 ? matches[0] : null;
@@ -260,7 +258,7 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
     }
 
     private static TriggeredAbilityDef? FrameOf(string line, CardEntity card) =>
-        Grammar.Engine.ReadLine<TriggeredAbilityDef>(line, card, out _);
+        Grammar.Engine.ReadAbilitySyntax<TriggeredAbilityDef>(line, card, out _);
 
     private static string Render(TriggeredAbilityDef frame)
     {

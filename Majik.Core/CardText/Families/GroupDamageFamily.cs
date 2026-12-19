@@ -76,10 +76,10 @@ public sealed class GroupDamageFamily : WholeLineFamily, IAbilitySourceWriter
     protected override string SelfOf(CardEntity? card) => OwnName;
 
     // A citation leaves the source's words out: with a card, they are the ones its line prints.
-    public override LineReading? Uncite(string citation, CardEntity? card = null)
+    protected override LineReading? UnciteCore(string citation, CardEntity? card = null)
     {
         var spelled = citation.Replace('+', ',');
-        if (card is null) return base.Uncite(spelled);
+        if (card is null) return base.UnciteCore(spelled);
         var readings = ReadDistinctPrintedLines(card).Where(reading => Cite(reading) == citation).Distinct().ToArray();
         return readings is [var reading] ? reading : null;
     }

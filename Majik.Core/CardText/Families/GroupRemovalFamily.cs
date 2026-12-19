@@ -33,7 +33,7 @@ public sealed class GroupRemovalFamily : WholeLineFamily, IAbilitySourceWriter
 
     public override string Cite(LineReading reading) => base.Cite(reading).Replace(',', '+');
 
-    public override LineReading? Uncite(string citation, CardEntity? card = null) => base.Uncite(citation.Replace('+', ','), card);
+    protected override LineReading? UnciteCore(string citation, CardEntity? card = null) => base.UnciteCore(citation.Replace('+', ','), card);
 
     protected override LineReading? ReadLine(string text, CardEntity? card)
     {

@@ -64,10 +64,10 @@ public sealed class EntersTappedFamily : WholeLineFamily, IAbilitySourceWriter
         : LineText.IsA(card, "Artifact") ? "artifact" : LineText.IsA(card, "Enchantment") ? "enchantment" : "permanent";
 
     /// <summary>A citation of the second wording is the card's own mark, whatever its kind.</summary>
-    public override LineReading? Uncite(string citation, CardEntity? card = null) =>
+    protected override LineReading? UnciteCore(string citation, CardEntity? card = null) =>
         citation == $"{CardRecords.FamilyProofPrefix}{Name}({Named})"
             ? new LineReading(Name, Named, OwnName)
-            : base.Uncite(citation, card);
+            : base.UnciteCore(citation, card);
 
     public override Seq<AbilityDef>? Define(LineReading reading) =>
         TryRender(reading) is not null ? Seq.Of<AbilityDef>(new EntersTappedDef()) : null;

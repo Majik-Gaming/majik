@@ -232,9 +232,9 @@ public sealed class BlockingPairFamily : WholeLineFamily, IAbilitySourceWriter
 
     /// <summary>The reading of a citation as the card prints it: the card's own line with these parameters, which says how it names
     /// itself.</summary>
-    public override LineReading? Uncite(string citation, CardEntity? card = null)
+    protected override LineReading? UnciteCore(string citation, CardEntity? card = null)
     {
-        var reading = base.Uncite(citation, card);
+        var reading = base.UnciteCore(citation, card);
         if (reading is null || card is null) return reading;
         return PrintedLines.Of(card).Where(IsUnsectioned).Select(line => ReadLine(line.RecordText, card))
             .FirstOrDefault(found => found?.Parameters == reading.Parameters);

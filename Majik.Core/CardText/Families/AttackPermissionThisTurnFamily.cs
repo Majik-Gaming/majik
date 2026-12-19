@@ -33,7 +33,7 @@ public sealed class AttackPermissionThisTurnFamily : WholeLineFamily, IAbilitySo
     {
         activation = default;
         if (!Candidate(line) || LineText.IsA(card, "Instant") || LineText.IsA(card, "Sorcery")) return null;
-        var frame = Grammar.Engine.ReadLine<ActivatedAbilityDef>(line, card, out _);
+        var frame = Grammar.Engine.ReadAbilitySyntax<ActivatedAbilityDef>(line, card, out _);
         if (frame is null || Activation.Of(frame) is not { } match || Render(frame) != line) return null;
         activation = match;
         return frame;
@@ -43,9 +43,9 @@ public sealed class AttackPermissionThisTurnFamily : WholeLineFamily, IAbilitySo
 
     protected override string? SelfOf(CardEntity? card) => Affected.ThisObject.ThisCreature.PrintedReference;
 
-    public override LineReading? Uncite(string citation, CardEntity? card = null)
+    protected override LineReading? UnciteCore(string citation, CardEntity? card = null)
     {
-        if (card is null) return base.Uncite(citation);
+        if (card is null) return base.UnciteCore(citation);
         var matches = ReadDistinctPrintedLines(card).Where(read => Cite(read) == citation).Distinct().Take(2).ToArray();
         return matches is [var only] ? only : null;
     }

@@ -43,10 +43,10 @@ internal static partial class PrintedFlipFaces
     private static FaceDef ReadFace(FaceDef face)
     {
         var frames = new List<AbilityDef>();
-        var printed = new CardEntity { Name = face.Printed.Name, TypeLine = face.Printed.TypeLine ?? "" };
+        var printed = new CardEntity { Name = face.Printed.Name, TypeLine = face.Printed.TypeLine ?? "", OracleText = face.Printed.OracleText };
         foreach (var line in LineSplitter.Lines(face.Printed.OracleText, face: printed.Name))
         {
-            if (line.IsModal || line.Section.Kind != SectionKind.None) continue;
+            if (!LineText.IsUnconditional(line)) continue;
             var paragraph = new FaceParagraph(line.Number, line.Text);
             foreach (var frame in ReadLine(line.Text, printed))
                 frames.Add(frame with { SourceParagraph = paragraph });
@@ -78,7 +78,7 @@ internal static partial class PrintedFlipFaces
         var grantedLine = match.Groups[4].Value;
         // "This creature" inside the quotation refers to the recipient (CR 201.5).
         var recipient = new CardEntity { Name = "~", TypeLine = "Creature" };
-        return Grammar.Engine.ReadLine<ActivatedAbilityDef>(grantedLine, recipient, out _) is { } ability
+        return Grammar.Engine.ReadAbilitySyntax<ActivatedAbilityDef>(grantedLine, recipient, out _) is { } ability
             ? new CreatureBoostAndGrant(Number(match, 1), Number(match, 2), marker.Name, ability, grantedLine) : null;
     }
 

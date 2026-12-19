@@ -1,3 +1,4 @@
+using System.Text;
 using System.Text.RegularExpressions;
 
 namespace Majik.Core.CardText;
@@ -11,7 +12,6 @@ namespace Majik.Core.CardText;
 public static class LineSplitter
 {
     private static readonly Regex Reminder = new(@"\([^()]*\)", RegexOptions.Compiled);
-    private static readonly Regex Quoted = new("\"[^\"]*\"", RegexOptions.Compiled);
     private static readonly Regex Band = new(@"^LEVEL (?<band>\d+(?:-\d+|\+))$", RegexOptions.Compiled);
     private static readonly Regex ClassLevelUp = new(@"^(?<cost>.*): Level (?<level>\d+)$", RegexOptions.Compiled);
     private static readonly Regex ChapterMark = new(@"^(?<n>[IVX]+(?:, [IVX]+)*) — ", RegexOptions.Compiled);
@@ -39,9 +39,18 @@ public static class LineSplitter
     /// Saga chapter, a Case part, a mode cost), which holds only in its state (#5983). A removed quotation keeps its
     /// quotation marks and the period it ended with, so no two sentences are read as one.
     /// </summary>
-    internal static string OwnAbilityText(string? oracle, bool isClass = false) => string.Join('\n', Lines(oracle, isClass)
+    internal static string OwnAbilityText(string? oracle, bool isClass = false) =>
+        string.Join('\n', OwnAbilityLines(Lines(oracle, isClass)).Select(static paragraph => paragraph.Text));
+
+    internal static IEnumerable<(PrintedLine Occurrence, string Text)> OwnAbilityLines(IEnumerable<PrintedLine> printed) => printed
         .Where(static line => line.Section.Kind == SectionKind.None || line.Section is { Kind: SectionKind.ClassLevel, Label: "1" })
-        .Select(static line => Quoted.Replace(line.Text, static quoted => quoted.Value.EndsWith(".\"", StringComparison.Ordinal) ? "\"\"." : "\"\"")));
+        .Select(static line => (Occurrence: line, Text: line.IsModal
+            ? string.Join(' ', line.Parts.Select(OwnText).Where(static text => text.Length != 0))
+            : OwnText(line.Parts[0])))
+        .Where(static paragraph => paragraph.Text.Length != 0);
+
+    private static string OwnText(LinePart part) =>
+        (part.Context & ~PrintedParagraphContext.Quotation) == 0 ? part.UnquotedText ?? part.Text : "";
 
     /// <summary>The paragraphs of rules text, reminder text removed, empty ones dropped.</summary>
     public static IReadOnlyList<string> Paragraphs(string? oracle)
@@ -125,10 +134,16 @@ public static class LineSplitter
             if (quoted) context |= PrintedParagraphContext.Quotation;
 
             var firstQuote = text.AsSpan().IndexOfAny('"', '“', '”');
-            if (firstQuote < 0) return new LinePart(text, section) { Context = context };
+            if (firstQuote < 0)
+                return new LinePart(text, section) { Context = context, UnquotedText = quoted ? "" : null };
+            var own = new StringBuilder(text.Length);
+            if (!quoted) own.Append(text.AsSpan(0, firstQuote));
+            List<string>? quotations = null;
+            var quoteStart = quoted ? 0 : -1;
             var quotedPrefixLength = 0;
             for (var i = firstQuote; i < text.Length; i++)
             {
+                var wasQuoted = InQuotation;
                 switch (text[i])
                 {
                     case '"': _straightQuote = !_straightQuote; break;
@@ -136,8 +151,28 @@ public static class LineSplitter
                     case '”' when _curlyDepth > 0: _curlyDepth--; break;
                 }
                 if (quoted && quotedPrefixLength == 0 && !InQuotation) quotedPrefixLength = i + 1;
+                if (!wasQuoted && InQuotation)
+                {
+                    own.Append("\"\"");
+                    quoteStart = i + 1;
+                }
+                else if (!wasQuoted) own.Append(text[i]);
+                else if (!InQuotation)
+                {
+                    if (quoteStart < i) (quotations ??= []).Add(text[quoteStart..i].Trim());
+                    if (quoteStart > 0 && i > 0 && text[i - 1] == '.') own.Append('.');
+                    quoteStart = -1;
+                }
             }
-            return new LinePart(text, section) { Context = context, QuotedPrefixLength = quotedPrefixLength };
+            if (quoteStart >= 0 && quoteStart < text.Length)
+                (quotations ??= []).Add(text[quoteStart..].Trim());
+            return new LinePart(text, section)
+            {
+                Context = context,
+                QuotedPrefixLength = quotedPrefixLength,
+                UnquotedText = own.ToString().Trim(),
+                Quotations = quotations ?? [],
+            };
         }
     }
 

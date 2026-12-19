@@ -37,7 +37,7 @@ internal static partial class PrintedTransformCreatureFaces
             && HasKeyword(print.Faces[1], DayboundNightbound.NightboundKeyword)) return true;
 
         var printed = FaceRow(front.Printed);
-        return Lines(front).Where(line => line.Section.Kind == SectionKind.None && !line.IsModal).Any(line =>
+        return Lines(front).Where(LineText.IsUnconditional).Any(line =>
         {
             var text = SelfReference.Normalise(line.Text, printed);
             var (mana, tap) = TransformCosts(text);
@@ -68,7 +68,7 @@ internal static partial class PrintedTransformCreatureFaces
         var hasUncounterable = PrintedUncounterable.Reads(printed.OracleText, PrintedLines.IsClass(printed.TypeLine));
         foreach (var line in Lines(face))
         {
-            if (line.Section.Kind != SectionKind.None || line.IsModal) continue;
+            if (!LineText.IsUnconditional(line)) continue;
             var paragraph = new FaceParagraph(line.Number, line.Text);
             if (hasUncounterable && PrintedUncounterable.IsWording(line.Text))
             {

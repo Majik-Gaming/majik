@@ -98,7 +98,7 @@ public sealed partial class SelfPtTradeFamily : WholeLineFamily, IAbilitySourceW
         return reading.Rest is { } face ? $"{face}: {line}" : line;
     }
 
-    public override LineReading? Uncite(string citation, CardEntity? card = null) =>
+    protected override LineReading? UnciteCore(string citation, CardEntity? card = null) =>
         card is null || !citation.StartsWith("family:self-pt-trade(", StringComparison.Ordinal) ? null
             : ReadDistinctPrintedLines(card).Where(reading => Cite(reading) == citation).Distinct().Take(2).ToArray() is [var only]
                 ? only : null;

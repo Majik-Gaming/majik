@@ -67,9 +67,9 @@ public sealed class BlockingRestrictionFamily : WholeLineFamily
     // Card records separate citations with commas.
     public override string Cite(LineReading reading) => base.Cite(reading).Replace(',', '+');
 
-    public override LineReading? Uncite(string citation, CardEntity? card = null)
+    protected override LineReading? UnciteCore(string citation, CardEntity? card = null)
     {
-        var reading = base.Uncite(citation.Replace('+', ','), card);
+        var reading = base.UnciteCore(citation.Replace('+', ','), card);
         if (reading is null || card is null) return reading;
         return PrintedLines.Of(card).Where(IsUnsectioned).Select(line => Read(card, line.RecordText))
             .FirstOrDefault(found => found?.Parameters == reading.Parameters);

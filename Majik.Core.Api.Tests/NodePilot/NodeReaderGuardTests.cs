@@ -34,7 +34,15 @@ public sealed class NodeReaderGuardTests(ITestOutputHelper output)
     [
         .. PilotSlice.Lines.Select(line =>
         {
-            var tree = grammar.ReadLine<ActivatedAbilityDef>(line.Printed, line.Card, out _);
+            // The frozen comparison measures ability syntax, including a paragraph in a Station
+            // charge band. Keep that scope attached to its occurrence, as it is in the game.
+            var tree = line.Occurrence switch
+            {
+                { Context: PrintedParagraphContext.Station, Section.Kind: SectionKind.None, IsModal: false } printed =>
+                    grammar.ReadAbilitySyntax<ActivatedAbilityDef>(printed.Text, line.Card, out _),
+                { } printed => grammar.ReadLine<ActivatedAbilityDef>(printed, line.Card, out _),
+                _ => null,
+            };
             return new Outcome(line, tree, tree is null ? null : grammar.Start(line.Card).Render(NodeKind.Ability, tree));
         }),
     ];

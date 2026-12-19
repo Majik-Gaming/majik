@@ -46,8 +46,7 @@ public abstract class FixedAnimationFamily : WholeLineFamily, IAbilitySourceWrit
             || (card is not null && !LineText.IsA(card, sourceType == CardType.Land ? "Land" : "Artifact")))
             return null;
 
-        var grammar = Grammar.Engine.Start(card);
-        var frame = grammar.Read<ActivatedAbilityDef>(NodeKind.Ability, new Phrase(line, card));
+        var frame = Grammar.Engine.ReadAbilitySyntax<ActivatedAbilityDef>(line, card, out var grammar);
         return frame is not null && Plain(frame, sourceType) && grammar.Render(NodeKind.Ability, frame) == line ? frame : null;
     }
 
@@ -63,8 +62,8 @@ public abstract class FixedAnimationFamily : WholeLineFamily, IAbilitySourceWrit
 
     public override string Cite(LineReading reading) => base.Cite(reading).Replace(',', '+');
 
-    public override LineReading? Uncite(string citation, CardEntity? card = null) =>
-        base.Uncite(citation.Replace('+', ','), card);
+    protected override LineReading? UnciteCore(string citation, CardEntity? card = null) =>
+        base.UnciteCore(citation.Replace('+', ','), card);
 
     public override Seq<AbilityDef>? Define(LineReading reading) =>
         FrameOf(reading) is { } frame ? Seq.Of<AbilityDef>(frame) : null;

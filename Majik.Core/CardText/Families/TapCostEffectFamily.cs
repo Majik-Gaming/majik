@@ -54,7 +54,7 @@ public sealed class TapCostEffectFamily : WholeLineFamily, IAbilitySourceWriter
     {
         shape = default;
         if (!Candidate(line) || LineText.IsA(card, "Instant") || LineText.IsA(card, "Sorcery")) return null;
-        var frame = Grammar.Engine.ReadLine<ActivatedAbilityDef>(line, card, out _);
+        var frame = Grammar.Engine.ReadAbilitySyntax<ActivatedAbilityDef>(line, card, out _);
         if (frame is null || Match(frame) is not { } match || Render(frame) != line) return null;
         shape = match;
         return frame;
@@ -72,9 +72,9 @@ public sealed class TapCostEffectFamily : WholeLineFamily, IAbilitySourceWriter
     // Card records separate citations with commas, and the costs and signed numbers hold both commas and plus signs.
     public override string Cite(LineReading reading) => base.Cite(reading).Replace(",", "%2C", StringComparison.Ordinal);
 
-    public override LineReading? Uncite(string citation, CardEntity? card = null)
+    protected override LineReading? UnciteCore(string citation, CardEntity? card = null)
     {
-        if (card is null) return base.Uncite(citation.Replace("%2C", ",", StringComparison.Ordinal));
+        if (card is null) return base.UnciteCore(citation.Replace("%2C", ",", StringComparison.Ordinal));
         var matches = ReadDistinctPrintedLines(card).Where(read => Cite(read) == citation).Distinct().Take(2).ToArray();
         return matches is [var only] ? only : null;
     }

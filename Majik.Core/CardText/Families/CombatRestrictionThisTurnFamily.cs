@@ -70,7 +70,7 @@ public sealed partial class CombatRestrictionThisTurnFamily : WholeLineFamily, I
         if (!Candidate(line) || !line.Contains(':') || IsSpell(card)) return null;
         var frame = ArtifactAnimationFamily.Candidate(line) || LandAnimationFamily.Candidate(line)
             ? ReadAnimationRider(card, line)
-            : Grammar.Engine.ReadLine<ActivatedAbilityDef>(line, card, out _);
+            : Grammar.Engine.ReadAbilitySyntax<ActivatedAbilityDef>(line, card, out _);
         if (frame is null || Match(frame) is not { } match || Render(frame) != line) return null;
         shape = match;
         return frame;
@@ -94,10 +94,10 @@ public sealed partial class CombatRestrictionThisTurnFamily : WholeLineFamily, I
         parameters.StartsWith(SpellPartition + ";", StringComparison.Ordinal)
         || parameters.StartsWith(BesidePartition + ";", StringComparison.Ordinal);
 
-    public override LineReading? Uncite(string citation, CardEntity? card = null)
+    protected override LineReading? UnciteCore(string citation, CardEntity? card = null)
     {
         if (card is null)
-            return base.Uncite(HoldsSignedNumbers(citation[(citation.IndexOf('(') + 1)..])
+            return base.UnciteCore(HoldsSignedNumbers(citation[(citation.IndexOf('(') + 1)..])
                 ? citation.Replace("%2C", ",", StringComparison.Ordinal)
                 : citation.Replace('+', ','));
         var matches = ReadDistinctPrintedLines(card).Where(read => Cite(read) == citation).Distinct().Take(2).ToArray();

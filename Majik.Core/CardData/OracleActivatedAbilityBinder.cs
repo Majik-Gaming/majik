@@ -1522,7 +1522,7 @@ public static class OracleActivatedAbilityBinder
             var line = printed.Text;
             // CR 721.2: a station symbol starts a conditional block, including subsequent paragraphs.
             if (CardText.LineSplitter.IsStationBoundary(line)) break;
-            if (printed.Section.Kind != CardText.SectionKind.None || printed.IsModal || !line.Contains(':')) continue;
+            if (!CardText.LineText.IsUnconditional(printed) || !line.Contains(':')) continue;
             // ManlandBinder owns these paragraphs, including the animation's combat rider.
             if (CardText.Families.LandAnimationFamily.Candidate(line)) continue;
             // A named factory owns its whole card. Text-built artifacts keep the other lines bound independently,

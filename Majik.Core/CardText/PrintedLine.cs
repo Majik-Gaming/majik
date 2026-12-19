@@ -34,6 +34,8 @@ public sealed record LinePart(string Text, LineSection Section)
     internal PrintedParagraphContext Context { get; init; }
     // Includes the closing mark of a quotation carried from an earlier paragraph. Zero means it did not close here.
     internal int QuotedPrefixLength { get; init; }
+    internal string? UnquotedText { get; init; }
+    internal IReadOnlyList<string> Quotations { get; init; } = [];
 }
 
 /// <summary>Scope carried over from earlier paragraphs without changing the printed section or numbering.</summary>
