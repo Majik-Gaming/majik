@@ -2,7 +2,6 @@ using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
-using System.Text.Json.Serialization;
 using Majik.Core.Rules;
 
 namespace Majik.Bot.Probes;
@@ -24,12 +23,8 @@ public sealed class StockCommanderLists
         ["Animated Army"] = "6A6F3CA355CF5207DFEDC95FBB1199E26D51F0C0E45AC4F3BD9B02E940A85016",
     };
 
-    private static readonly JsonSerializerOptions Json = new()
-    {
-        AllowDuplicateProperties = false,
-        RespectRequiredConstructorParameters = true,
-        UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow,
-    };
+    internal static IEnumerable<string> Names => Manifests.Keys;
+    internal static string ExpectedManifestSetId { get; } = HashManifestSet(Manifests);
 
     private StockCommanderLists(CommanderGateDeck[] decks, string manifestSetId)
     {
@@ -54,7 +49,7 @@ public sealed class StockCommanderLists
     internal static async Task<StockCommanderLists> ReadAsync(Stream stream, IReadOnlyDictionary<string, string> manifests,
         CancellationToken cancellationToken = default)
     {
-        var supplied = await JsonSerializer.DeserializeAsync<CommanderGateDeck?[]>(stream, Json, cancellationToken)
+        var supplied = await JsonSerializer.DeserializeAsync<CommanderGateDeck?[]>(stream, CommanderAuditJson.Strict, cancellationToken)
             .ConfigureAwait(false);
         return Verify(supplied, manifests);
     }
@@ -68,7 +63,6 @@ public sealed class StockCommanderLists
             throw new InvalidDataException("The fixture must contain each of the four stock Commander decks exactly once.");
 
         var verified = new List<CommanderGateDeck>(supplied.Count);
-        var setManifest = new StringBuilder();
         foreach (var deck in supplied.OfType<CommanderGateDeck>().OrderBy(deck => deck.Name, StringComparer.Ordinal))
         {
             var canonical = Canonicalize(deck);
@@ -76,10 +70,17 @@ public sealed class StockCommanderLists
             if (hash != manifests[deck.Name])
                 throw new InvalidDataException($"{deck.Name} does not match the stock cards, counts and commander designations.");
             verified.Add(deck with { List = Array.AsReadOnly(canonical) });
-            setManifest.Append(deck.Name).Append('\t').Append(hash).Append('\n');
         }
 
-        return new StockCommanderLists([.. verified], Hash(setManifest.ToString()));
+        return new StockCommanderLists([.. verified], HashManifestSet(manifests));
+    }
+
+    private static string HashManifestSet(IReadOnlyDictionary<string, string> manifests)
+    {
+        var manifest = new StringBuilder();
+        foreach (var (deck, hash) in manifests.OrderBy(entry => entry.Key, StringComparer.Ordinal))
+            manifest.Append(deck).Append('\t').Append(hash).Append('\n');
+        return Hash(manifest.ToString());
     }
 
     private static string HashManifest(IReadOnlyList<DeckListEntry> canonical)

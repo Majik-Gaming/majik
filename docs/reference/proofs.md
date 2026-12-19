@@ -70,6 +70,17 @@ dotnet run --project Majik.Console --no-build -- commander-audit --fixture $fixt
 
 The aggregate has eight rows in deck and seat-count order, a manifest-set identifier, and problem and refusal counts. Format problems contribute to the admission verdict even when they have no card name. The optional detail report lists problem kinds and card names for local use. Exit code 0 means all eight rows passed, 1 means the completed audit found refusals, and 2 means the audit could not produce current evidence. The report records `gamesVerified: false` because completed games have their own evidence in the full-game gate.
 
+Compare two audits by supplying both reports and the expected full commit SHA for each revision. The command checks the stock manifest and all eight deck and seat rows against their private diagnostics before emitting aggregate changes.
+
+```powershell
+dotnet run --project Majik.Console --no-build -- commander-audit-compare `
+  --base-report $baseAggregate --base-details $baseDetails --expect-base-revision $baseRevision `
+  --candidate-report $candidateAggregate --candidate-details $candidateDetails --expect-candidate-revision $candidateRevision `
+  --out $comparison --expect-removals $expected
+```
+
+The optional local expectation is a JSON array of objects with `deck` and `cards` fields. List each affected deck once with the exact canonical names expected to leave its refusal set at both seat counts. An omitted deck expects no removals, and an empty array expects no removals from any deck. This mode also requires zero new refusals and identical format problems. Use `--details-out` only for a local comparison with names. Exit code 0 means the comparison ran and the expectation, if supplied, matched. Exit code 1 publishes a comparison with an expectation mismatch. Exit code 2 leaves outputs untouched when an input fails validation or the comparison cannot be published.
+
 ### Whole-line family proofs (L10, #5380)
 
 1. Define a public concrete `WholeLineFamily` with a public parameterless constructor. In its source file declare the rules, issue, and any partitions and exclusions. It reads and renders the full printed line. The reader defaults to `ProofForm.PerCardGames`.
