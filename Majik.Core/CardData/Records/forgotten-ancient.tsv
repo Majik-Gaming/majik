@@ -1,5 +1,0 @@
-card	line	proved by	text
-Forgotten Ancient	hash	09c717f6d027fcba	
-Forgotten Ancient	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G} Creature — Elemental 0/3
-Forgotten Ancient	1	OptionalCastCountersInAGameTests.ForgottenAncientCastsCounterProof	Whenever a player casts a spell, you may put a +1/+1 counter on this creature.
-Forgotten Ancient	2	-	At the beginning of your upkeep, you may move any number of +1/+1 counters from this creature onto other creatures.

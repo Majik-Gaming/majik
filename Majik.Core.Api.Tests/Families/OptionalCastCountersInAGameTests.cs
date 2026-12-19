@@ -2,7 +2,6 @@ using System.Collections.Immutable;
 using FluentAssertions;
 using Majik.Bot;
 using Majik.Core.Abilities;
-using Majik.Core.Api.Tests.DeckValidation;
 using Majik.Core.Api.Tests.NodePilot;
 using Majik.Core.CardData;
 using Majik.Core.CardText;
@@ -38,10 +37,9 @@ public sealed class OptionalCastCountersInAGameTests
         refused.Should().ContainSingle().Which.Name.Should().Be(Ancient);
     }
 
-    // The pool's family sweep admits complete cards. The cast line also works on this partial card.
+    // The pool's family sweep admits complete cards. Exercise the shared line on this card in a proving game.
     [Fact]
-    [Validates(Ancient, 1)]
-    public Task ForgottenAncientCastsCounterProof() => PlayAncient(Variant.Plain);
+    public Task ForgottenAncientAsksBeforeAddingACounter() => PlayAncient(Variant.Plain);
 
     [Fact]
     [ProvesFamily(Family, Scenario.Replacement, Partition = TriggeredLineFamily.PlayerCastCounter)]
