@@ -108,14 +108,15 @@ public sealed class AffectedGroupFamily : INodeFamily<Affected.Each>
     }
 
     /// <summary>One group, with its "other", controller and qualifier.</summary>
-    private static ObjectFilter? Group(string[] words, bool each, Phrase phrase, IGrammar grammar, bool declaration = false)
+    private static ObjectFilter? Group(string[] words, bool each, Phrase phrase, IGrammar grammar,
+        bool declaration = false, bool sweep = false)
     {
         var i = 0;
         var all = !each && words[i] == "all" && words.Length > 1;
         if (all) i++;
         var other = i < words.Length && words[i] == "other";
         if (other) i++;
-        if (Member(words, ref i, each) is not { } member) return null;
+        if (Member(words, ref i, each, sweep) is not { } member) return null;
 
         ObjectFilter? controller = null;
         if (words.AsSpan(i).StartsWith(["you", "control"])) { controller = ObjectFilter.YouControl; i += 2; }
@@ -177,6 +178,28 @@ public sealed class AffectedGroupFamily : INodeFamily<Affected.Each>
                 B: ObjectFilter.And { A: ObjectFilter.HasCardType { Type: CardType.Creature }, B: ObjectFilter.HasColor } } colors
                 ? $"{Phrased(Terms(colors.A), false, declaration: true)} and {Phrased(Terms(colors.B), false, declaration: true)}"
                 : Phrased(Terms(filter), false, whole: true, declaration: true);
+        }
+        catch (InvalidOperationException)
+        {
+            return null;
+        }
+    }
+
+    // CR 614.12: the group of permanents described by a static ability that changes their entry.
+    internal static ObjectFilter? ReadEnteringGroup(string text, bool each)
+    {
+        if (text.Length == 0) return null;
+        var words = text.Split(' ');
+        if (!IsTypeWord(words[0])) words[0] = SliceInfo.Lower(words[0]);
+        return Group(words, each, new Phrase(text, null), Grammar.Engine.Start(), declaration: true, sweep: true);
+    }
+
+    internal static string? PrintEnteringGroup(ObjectFilter filter, bool each)
+    {
+        try
+        {
+            var text = Phrased(Terms(filter), each, whole: true, declaration: true, sweep: true);
+            return each ? text : char.ToUpperInvariant(text[0]) + text[1..];
         }
         catch (InvalidOperationException)
         {
