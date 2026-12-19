@@ -1,5 +1,6 @@
 using FluentAssertions;
 using Majik.Core.Cards;
+using Majik.Core.Costs;
 using Majik.Core.Players;
 using Majik.Core.Zones;
 using Majik.TestSupport;
@@ -14,6 +15,14 @@ namespace Majik.Core.Api.Tests.Families;
 /// </summary>
 public static class ScenarioKit
 {
+    internal static int RequiredDiscardCount(string? oracleText) =>
+        AdditionalCostSentence.Find(oracleText) is { } clause ? AdditionalCostSentence.Parse(clause, eventBus: null) switch
+        {
+            [DiscardACardAdditionalCost] => 1,
+            [DiscardCardsAdditionalCost many] => many.Count,
+            _ => 0,
+        } : 0;
+
     /// <summary>Distinct cards from the top, so a test can say which card went where.</summary>
     public static readonly string[] Library =
     [
