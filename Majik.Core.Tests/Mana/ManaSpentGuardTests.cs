@@ -43,6 +43,16 @@ public sealed class ManaSpentGuardTests
             .Should().BeEquivalentTo("BecomeCast.cs", "Card.cs", "ObjectState.cs", "Stack.cs");
     }
 
+    // CR 700.14 — the tally of mana spent on spells this turn is the sum of those records, added once by the cast.
+    [Fact]
+    public void TheTallyOnAPlayer_IsAddedByTheCastAlone_AndHasNoPublicSetter()
+    {
+        typeof(Majik.Core.Players.Player).GetProperty(nameof(Majik.Core.Players.Player.ManaSpentOnSpellsThisTurn))!
+            .SetMethod!.IsPublic.Should().BeFalse();
+        Uses(@"\bRecordManaSpentOnSpell\(").Should().BeEquivalentTo("BecomeCast.cs", "Player.cs");
+        Uses(@"\bManaSpentOnSpellsThisTurn\s*(\+=|-=|=(?![=>]))").Should().BeEquivalentTo("Player.cs");
+    }
+
     [Fact]
     public void ARecord_IsMadeOfValuesOnly()
     {

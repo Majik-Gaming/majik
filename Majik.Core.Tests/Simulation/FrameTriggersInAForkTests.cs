@@ -13,15 +13,18 @@ using Majik.Core.Game;
 using Majik.Core.Layers;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
+using Majik.Core.Primitives;
 using Majik.Core.Random;
 using Majik.Core.Services;
 using Majik.Core.Simulation;
 using Majik.Core.StateMachine;
 using Majik.Core.Targeting;
 using Majik.Core.Tokens;
+using Majik.Core.ValueObjects;
 using Majik.Core.Zones;
 using Majik.TestSupport;
 using Xunit;
+using Spell = Majik.Core.Spells.Spell;
 
 namespace Majik.Core.Tests.Simulation;
 
@@ -84,6 +87,19 @@ public sealed class FrameTriggersInAForkTests
         // CR 503.1a, 603.2
         ["YourStep"] = new(new TriggerDef.YourStep(StepStateType.Upkeep), new EffectDef.GainLife(new QuantityDef.Fixed(2)),
             (game, _) => Evaluate(game, new StepStartedEvent(StepStateType.Upkeep, game.Alice))),
+        // CR 700.14, 113.7a: the real payment triggers, then its source is sacrificed for the other cost.
+        ["Expend"] = new(new TriggerDef.Expend(1), new EffectDef.GainLife(new QuantityDef.Fixed(2)),
+            async (game, bearer) =>
+            {
+                var rites = game.Place(game.Alice, "Village Rites", ZoneType.Hand);
+                game.Script(game.Alice).QueueFromBattlefield(bearer);
+                game.AddMana(game.Alice, "B");
+                (await game.CastAsync(game.Alice, rites)).Should().BeTrue();
+                bearer.Zone.Should().Be(ZoneType.Graveyard);
+                // The firing still exists after the spell is countered (CR 700.14).
+                using var scope = game.Game.EnterScope();
+                Fx.Counter(game.Services.Stack, (Spell)game.Services.Stack.Top!);
+            }),
     };
 
     /// <summary>The event of a two-event trigger that <see cref="Shapes"/> does not fire, each half carried alone, and the other
