@@ -1,0 +1,5 @@
+card	line	proved by	text
+Gorgon Flail	hash	4f0ddc85a8ae56b5	
+Gorgon Flail	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2} Artifact — Equipment
+Gorgon Flail	1	family:static-bonus(equipped +1/+1 deathtouch)	Equipped creature gets +1/+1 and has deathtouch.
+Gorgon Flail	2	family:equip({2})	Equip {2}

@@ -90,8 +90,8 @@ internal static class DestroySpellFactory
         DestroyArtifactOrEnchantmentSpell(resolver, artifact: true, enchantment: true);
 
     /// <summary>"Destroy target artifact" / "... enchantment" / "... artifact
-    /// or enchantment" (CR 115.1): the request and the resolution check use
-    /// exactly the printed types.</summary>
+    /// or enchantment" (CR 115.1): the request and the resolution check match
+    /// the target's current types (CR 613.1d).</summary>
     internal static SpellDefinition DestroyArtifactOrEnchantmentSpell(
         Func<object, object> resolver, bool artifact, bool enchantment)
     {
@@ -102,7 +102,8 @@ internal static class DestroySpellFactory
             _ => "target artifact or enchantment",
         };
         bool Fits(ICard c) =>
-            (artifact && c.HasType(CardType.Artifact)) || (enchantment && c.HasType(CardType.Enchantment));
+            (artifact && CurrentTypes.HasType(c, CardType.Artifact))
+            || (enchantment && CurrentTypes.HasType(c, CardType.Enchantment));
         return new(
             Modes: Array.Empty<string>(), HasVariableX: false,
             TargetRequests: new[] { TargetRequest.For(TargetSpec.Target(label, 1, 1)) },
@@ -136,10 +137,11 @@ internal static class DestroySpellFactory
                 .Select(t => resolver(t))
                 .ToList();
             return new IEffect[] { new Effect($"destroy up to {maxN} artifact/enchantment", rc =>
-                // CR 701.7, 603.10a — the targets are destroyed at the same time (#5293).
+                // CR 701.8a, 603.10a — the targets are destroyed at the same time (#5293).
                 OracleSpellBinder.MoveToGraveyardAsync(
                     targets.OfType<ICard>()
-                        .Where(card => card.HasType(CardType.Artifact) || card.HasType(CardType.Enchantment)).ToList(),
+                        .Where(card => CurrentTypes.HasType(card, CardType.Artifact)
+                            || CurrentTypes.HasType(card, CardType.Enchantment)).ToList(),
                     Majik.Core.Zones.ZoneMoveReason.Destroy, rc)) };
         });
 

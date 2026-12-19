@@ -233,6 +233,19 @@ public abstract record TriggerDef : IDefinitionData
             });
     }
 
+    /// <summary>"Whenever you expend N" (CR 700.14, 603.2): the cast whose payment takes the mana you have spent on
+    /// spells this turn from below N to N or more. N is the printed number.</summary>
+    public sealed record Expend(int Threshold) : TriggerDef
+    {
+        /// <summary>The mana spent on spells this turn that the cast must reach: at least one.</summary>
+        public int Threshold { get; } = Threshold >= 1
+            ? Threshold : throw new ArgumentOutOfRangeException(nameof(Threshold), Threshold, "A threshold of mana is at least 1.");
+
+        internal override string Words => $"you expend {Threshold}";
+
+        internal override ITriggerCondition Bind(ICard source, Player builtFor) => Triggers.OnExpend(builtFor, Threshold);
+    }
+
     /// <summary>"At the beginning of [step] on your turn" (CR 503.1a, 507.2, 603.2).</summary>
     public sealed record YourStep(StepStateType Step) : TriggerDef
     {

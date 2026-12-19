@@ -4,12 +4,14 @@ using Majik.Core.CardData;
 using Majik.Core.CardData.Factories;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
+using Majik.Core.Events;
 using Majik.Core.Players;
 using Majik.Core.Game;
 using Majik.Core.Players.Agents;
 using Majik.Core.Spells;
 using Majik.Core.ValueObjects;
 using Majik.Core.Zones;
+using Majik.TestSupport;
 using Xunit;
 using Majik.Core.Payments;
 
@@ -56,6 +58,29 @@ public class KozileksCommandTests
             Mana: PaymentPlan.Empty,
             AllPlayers: players,
             ModeIndexes: modes);
+
+    [Fact]
+    public async Task ReverseAnnouncedModes_DrawBeforeExilingTheCreature()
+    {
+        using var game = new TestGame();
+        var command = game.Place(game.Alice, "Kozilek's Command", ZoneType.Hand);
+        var draw = game.Place(game.Alice, "Island", ZoneType.Library);
+        var bear = game.Place(game.Bob, "Grizzly Bears");
+        game.AddMana(game.Alice, "CCCC");
+        game.Script(game.Alice).QueueModes(KozileksCommandFactory.ModeExileCreature, KozileksCommandFactory.ModeScryDraw);
+        game.Script(game.Alice).QueueX(2);
+        (await game.CastAsync(game.Alice, command, game.Alice, bear)).Should().BeTrue();
+
+        var zonesAtDraw = new List<ZoneType>();
+        game.Services.EventBus.Subscribe<CardDrawnEvent>(drawn =>
+        {
+            if (ReferenceEquals(drawn.Card, draw)) zonesAtDraw.Add(bear.Zone);
+        });
+        await game.ResolveAsync();
+
+        zonesAtDraw.Should().Equal(ZoneType.Battlefield);
+        bear.Zone.Should().Be(ZoneType.Exile);
+    }
 
     // -----------------------------------------------------------------------
     // Mode 0 — Target player creates X Eldrazi Spawn tokens

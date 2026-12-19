@@ -1,0 +1,5 @@
+card	line	proved by	text
+Crystal Slipper	hash	bbd27c377ee2835a	
+Crystal Slipper	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Artifact — Equipment
+Crystal Slipper	1	family:static-bonus(equipped +1/+0 haste)	Equipped creature gets +1/+0 and has haste.
+Crystal Slipper	2	family:equip({1})	Equip {1}

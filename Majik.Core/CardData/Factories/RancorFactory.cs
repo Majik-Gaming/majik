@@ -1,8 +1,8 @@
 using Majik.Core.Abilities;
 using Majik.Core.CardData.Definitions;
+using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
-using Majik.Core.Effects;
 using Majik.Core.Game;
 using Majik.Core.Players;
 using Majik.Core.Zones;
@@ -38,8 +38,8 @@ public static class RancorFactory
     public static Enchantment Create(CardBuildContext ctx)
     {
         var card = Create(ctx.Owner);
-        ctx.ContinuousEffectWhileOnBattlefield(card, static source =>
-            PtEffects.AttachedBoost(source, PowerBoost, ToughnessBoost, GrantedKeywords));
+        StaticBonusFamily.Bind(new(card, ctx, faceOrdinal: 0),
+            (PowerBoost, ToughnessBoost), GrantedKeywords);
         return card;
     }
 

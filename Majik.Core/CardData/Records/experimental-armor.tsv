@@ -1,0 +1,5 @@
+card	line	proved by	text
+Experimental Armor	hash	117c83fc80db99b6	
+Experimental Armor	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Artifact — Equipment
+Experimental Armor	1	family:static-bonus(equipped +1/+1 flying|haste)	Equipped creature gets +1/+1 and has flying and haste.
+Experimental Armor	2	family:equip({2})	Equip {2}

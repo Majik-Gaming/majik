@@ -1,0 +1,5 @@
+card	line	proved by	text
+Junkblade Bruiser	hash	f20fc7bc4db2b9ba	
+Junkblade Bruiser	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R/G}{R/G} Creature — Raccoon Berserker 4/5
+Junkblade Bruiser	1	family:combat-keyword(trample)	Trample
+Junkblade Bruiser	2	family:triggered(expend;Whenever you expend 4^ ~ gets +2/+1 until end of turn.)	Whenever you expend 4, this creature gets +2/+1 until end of turn.

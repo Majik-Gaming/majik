@@ -221,6 +221,7 @@ public class Player
         LifeGainedThisTurn = 0;
         _damageIncidentsThisTurn = 0;
         InstantAndSorcerySpellsCastThisTurn = 0;
+        ManaSpentOnSpellsThisTurn = 0;
         CardsDrawnThisTurn = 0;
         SetSpellsCastThisTurn(0);
         Venture.VenturesThisTurn = 0;
@@ -254,6 +255,15 @@ public class Player
 
     /// <summary>Count one instant or sorcery spell cast this turn.</summary>
     internal void RecordInstantOrSorceryCast() => InstantAndSorcerySpellsCastThisTurn++;
+
+    /// <summary>CR 700.14 — the mana this player has spent this turn to cast spells: the total of the
+    /// <see cref="Majik.Core.Mana.ManaSpent"/> record of each spell they cast, added as the spell becomes cast
+    /// (CR 601.2i) before its cast is announced, so "you expend N" reads it as it stands then. Mana spent on an
+    /// ability's cost, or on a copy that was not cast (CR 707.10), is not in it. Reset at turn start.</summary>
+    public int ManaSpentOnSpellsThisTurn { get; private set; }
+
+    /// <summary>Count <paramref name="spent"/>, the mana the payment of a spell just cast spent (CR 700.14).</summary>
+    internal void RecordManaSpentOnSpell(Majik.Core.Mana.ManaSpent spent) => ManaSpentOnSpellsThisTurn += spent.Total;
 
     /// <summary>The cards this player has drawn this turn (CR 121.1), counted
     /// before a draw's triggered abilities are checked, so "your third card in
@@ -1117,6 +1127,7 @@ public class Player
         clone.LifeGainedThisTurn = LifeGainedThisTurn;
         clone.SpellsCastThisTurn = SpellsCastThisTurn;
         clone.InstantAndSorcerySpellsCastThisTurn = InstantAndSorcerySpellsCastThisTurn;
+        clone.ManaSpentOnSpellsThisTurn = ManaSpentOnSpellsThisTurn;
         clone.CardsDrawnThisTurn = CardsDrawnThisTurn;
         // The reductions read only the card and caster they are asked about.
         clone._spellCostReductions.AddRange(_spellCostReductions);

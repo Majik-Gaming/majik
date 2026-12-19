@@ -1,0 +1,5 @@
+card	line	proved by	text
+Spidersilk Net	hash	86a85b644409b67d	
+Spidersilk Net	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{0} Artifact — Equipment
+Spidersilk Net	1	family:static-bonus(equipped +0/+2 reach)	Equipped creature gets +0/+2 and has reach.
+Spidersilk Net	2	family:equip({2})	Equip {2}

@@ -1,4 +1,5 @@
 using Majik.Core.Abilities;
+using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Effects;
@@ -21,9 +22,9 @@ namespace Majik.Core.CardData.Factories;
 ///
 /// ## Implementation
 ///
-/// - The static line is two effects held while the Equipment is on the
+/// - The static line is one effect held while the Equipment is on the
 ///   battlefield: +1/+1 (CR 613.4c, layer 7c) and trample and haste (CR 613.1f,
-///   layer 6), both on whatever it is attached to.
+///   layer 6), both on whatever it is attached to (CR 613.6).
 /// - Flurry reads the controller's turn history
 ///   (<see cref="Triggers.OnYouCastYourNthSpellEachTurn"/>). The Monk's prowess
 ///   is the token's keyword (CR 111.4). The attaching is the controller's choice
@@ -49,9 +50,7 @@ public static class CoriSteelCutterFactory
     {
         ArgumentNullException.ThrowIfNull(ctx);
         var card = Create(ctx.Owner);
-        ctx.ContinuousEffectWhileOnBattlefield(card, static c => PtEffects.AttachedBoost(c, power: 1, toughness: 1));
-        ctx.ContinuousEffectWhileOnBattlefield(card, static c => PtEffects.AttachedBoost(
-            c, power: 0, toughness: 0, grantedKeywords: ["Trample", "Haste"], layer: Layer.Abilities));
+        StaticBonusFamily.Bind(new(card, ctx, faceOrdinal: 0), (1, 1), ["Trample", "Haste"]);
         return card;
     }
 

@@ -1,0 +1,168 @@
+using System.Collections.Immutable;
+using FluentAssertions;
+using Majik.Core.Abilities;
+using Majik.Core.CardData;
+using Majik.Core.CardText;
+using Majik.Core.CardText.Families;
+using Majik.Core.Cards;
+using Majik.Core.Cards.Types;
+using Majik.Core.Definitions;
+using Majik.Core.Effects;
+using Majik.Core.Layers;
+using Majik.Core.Zones;
+
+namespace Majik.Core.Api.Tests.Families;
+
+/// <summary>
+/// The proof of <see cref="StaticBonusFamily"/>: the reading as the family's definition form
+/// (<see cref="WholeLineFamily.Define"/>, what the generator writes), built by <see cref="DefinitionBuild"/> on an
+/// Equipment or an Aura with no other text but its "Enchant creature" line, and attached to one of two of your 3/5s beside
+/// an opponent's. The check compares the card the build made with exactly what the line prints: the creature has the
+/// printed change and exactly the printed keywords, and the built card has one static ability and one static effect and
+/// nothing else, so a reading that adds an ability the line does not print is as wrong as one that lacks it.
+/// </summary>
+public class StaticBonusProof : WholeLineProof<StaticBonusFamily>
+{
+    private const string Bearer = "bearer";
+    private const string Attached = "attached";
+    private const string Beside = "beside";
+    private const string Theirs = "theirs";
+
+    private static readonly CardEntity Equipment = new() { Name = "Fixture Blade", TypeLine = "Artifact — Equipment" };
+    private static readonly CardEntity Aura = new() { Name = "Fixture Charm", TypeLine = "Enchantment — Aura" };
+
+    /// <summary>A 3/5 with no ability: every printed keyword and every point of the change is the line's.</summary>
+    private const string Creature = StaticBonusLinesInAGameTests.Host;
+
+    protected override CardEntity Host(LineReading node) =>
+        StaticBonusFamily.Parse(node.Parameters) is { Equipment: false } ? Aura : Equipment;
+
+    public override string PartitionOf(LineReading node) => StaticBonusFamily.PartitionOf(node) ?? "";
+
+    /// <summary>What the card is built with for the line: the family's definition. A test of the proof itself overrides it
+    /// to build the card with an ability the line does not print, which the proof must reject.</summary>
+    protected virtual IEnumerable<AbilityDef> Abilities(LineReading node) => Family.Define(node)!;
+
+    public override void Arrange(LineReading node, Scene scene)
+    {
+        var game = scene.Game;
+        scene.Facts[Attached] = game.Place(scene.You, Creature);
+        scene.Facts[Beside] = game.Place(scene.You, Creature);
+        scene.Facts[Theirs] = game.Place(game.Bob, Creature);
+    }
+
+    protected override Task PlayReading(LineReading node, Scene scene, bool omitLine)
+    {
+        var game = scene.Game;
+        var parts = StaticBonusFamily.Parse(node.Parameters) ?? throw new NotSupportedException($"{node} is no reading of the family.");
+        var definition = parts.Equipment
+            ? CardDefinition.Artifact(Equipment.Name, "{1}").WithSubtypes(CardSubtype.Equipment)
+            : CardDefinition.Enchantment(Aura.Name, "{1}").WithSubtypes(CardSubtype.Aura)
+                .WithAbility(new EnchantCreatureFamily.EnchantCreatureDef());
+        if (!omitLine)
+            foreach (var ability in Abilities(node)) definition.WithAbility(ability);
+        var card = game.Place(scene.You, (Permanent)DefinitionBuild.Build(definition.Build(), scene.You));
+        using var scope = game.Game.EnterScope();
+        card.AttachTo((Permanent)scene.Facts[Attached]!);
+        scene.Facts[Bearer] = card;
+        game.CheckStateBasedActions();
+        return Task.CompletedTask;
+    }
+
+    public override void Check(LineReading node, Scene scene, Snapshot before, Snapshot after)
+    {
+        var parts = StaticBonusFamily.Parse(node.Parameters)!;
+        var game = scene.Game;
+        var card = (Permanent)scene.Facts[Bearer]!;
+        var host = (Permanent)scene.Facts[Attached]!;
+
+        // The subject names the kind of card that has the line (CR 301.5, 303.4): an Equipment and an Aura build the same
+        // effect, and only the card tells them apart.
+        card.Subtypes.Should().Contain(parts.Equipment ? CardSubtype.Equipment : CardSubtype.Aura);
+        card.Subtypes.Should().NotContain(parts.Equipment ? CardSubtype.Aura : CardSubtype.Equipment);
+
+        var (power, toughness) = parts.Change ?? (0, 0);
+        if (5 + toughness <= 0)
+            host.Zone.Should().Be(ZoneType.Graveyard, "a creature with no toughness left dies (CR 704.5f)");
+        else
+        {
+            card.AttachedTo.Should().BeSameAs(host, "the card is on the creature it gives the line to");
+            Stats(host).Should().Be((3 + power, 5 + toughness), "the creature the card is on gets exactly the change");
+            Keywords(host).Should().Equal(parts.Keywords.Select(k => k.ToLowerInvariant()).Order(StringComparer.Ordinal),
+                "the creature has the printed keywords and no other");
+        }
+        foreach (var other in new[] { Beside, Theirs })
+        {
+            var creature = (Permanent)scene.Facts[other]!;
+            Stats(creature).Should().Be((3, 5), "only the creature the card is on (CR 301.5c, 303.4)");
+            Keywords(creature).Should().BeEmpty("only the creature the card is on");
+        }
+
+        // The card the build made is the line and nothing else: one static ability, and one effect that has the printed
+        // parts and no other.
+        var abilities = card.Abilities.Select(a => a is KeywordAbility k ? k.Keyword : a.GetType().Name).ToList();
+        abilities.Should().Equal(parts.Equipment ? ["StaticAbility"] : ["Enchant creature", "StaticAbility"],
+            "the card has the ability the line prints and no other");
+        var effect = game.Services.Effects.RegisteredEffects.OfType<DefinedStaticEffect>().Where(e => e.Anchor == card)
+            .Should().ContainSingle("the line is one static effect").Subject;
+        effect.Def.Affects.Should().Be(Majik.Core.Targeting.Selector.AttachedTo);
+        effect.Def.Duration.Should().Be(DurationDef.WhileAbilityExists);
+        var expected = new List<string>();
+        if (parts.Change is { } c) expected.Add($"change {c.Power}/{c.Toughness}");
+        if (!parts.Keywords.IsEmpty) expected.Add($"keywords {string.Join(",", parts.Keywords.Select(k => k.ToLowerInvariant()))}");
+        effect.Def.Parts.Select(Describe).Should().Equal(expected, "the effect has the printed parts, in order, and no other");
+
+        ScenarioKit.Unchanged(before, after, 1);
+    }
+
+    private static string Describe(LayerPart part) => part switch
+    {
+        LayerPart.PtModify { Delta: { Power: Quantity.Constant p, Toughness: Quantity.Constant t } } => $"change {p.Value}/{t.Value}",
+        LayerPart.Abilities { Change: AbilityChange.AddAbilities add } =>
+            $"keywords {string.Join(",", add.Added.Select(a => a is AbilityDef.Keyword { Value: null } k ? k.Name.ToLowerInvariant() : $"<{a}>"))}",
+        _ => $"<{part}>",
+    };
+
+    internal static (int Power, int Toughness) Stats(Permanent creature) =>
+        (creature.GetEffectivePower(), creature.GetEffectiveToughness());
+
+    internal static IEnumerable<string> Keywords(Permanent creature) =>
+        creature.ActiveEffects!.EffectiveKeywords(creature).Select(k => k.ToLowerInvariant()).Order(StringComparer.Ordinal);
+
+    /// <summary>One number of the change by one, a keyword dropped, one replaced by another, one added, the subject changed.</summary>
+    protected override IEnumerable<LineReading> ParameterMutations(LineReading node)
+    {
+        var parts = StaticBonusFamily.Parse(node.Parameters)!;
+        var subject = parts.Equipment ? "equipped" : "enchanted";
+        string Cite(string who, (int, int)? change, IEnumerable<string> keywords)
+        {
+            var words = new List<string> { who };
+            if (change is var (p, t)) words.Add($"{Signed(p)}/{Signed(t)}");
+            var list = keywords.ToArray();
+            if (list.Length > 0) words.Add(string.Join('|', list));
+            return string.Join(' ', words);
+        }
+
+        if (parts.Change is { } c)
+            foreach (var (p, t) in new[] { (c.Power + 1, c.Toughness), (c.Power - 1, c.Toughness), (c.Power, c.Toughness + 1), (c.Power, c.Toughness - 1) })
+                yield return node with { Parameters = Cite(subject, (p, t), parts.Keywords) };
+        if (parts.Change is not null && !parts.Keywords.IsEmpty)
+            yield return node with { Parameters = Cite(subject, parts.Change, []) };
+        for (var i = 0; i < parts.Keywords.Length; i++)
+        {
+            var rest = parts.Keywords.RemoveAt(i);
+            if (rest.IsEmpty && parts.Change is null) continue;
+            yield return node with { Parameters = Cite(subject, parts.Change, rest) };
+            var swapped = parts.Keywords.SetItem(i, parts.Keywords[i] == "flying" ? "reach" : "flying");
+            if (swapped.Distinct().Count() == swapped.Length)
+                yield return node with { Parameters = Cite(subject, parts.Change, swapped) };
+        }
+        var extra = parts.Keywords.Contains("flying") ? "reach" : "flying";
+        yield return node with { Parameters = Cite(subject, parts.Change, parts.Keywords.Add(extra)) };
+        if (parts.Change is not null && parts.Keywords.IsEmpty)
+            yield return node with { Parameters = Cite(subject, parts.Change, [extra]) };
+        yield return node with { Parameters = Cite(parts.Equipment ? "enchanted" : "equipped", parts.Change, parts.Keywords) };
+    }
+
+    private static string Signed(int n) => n.ToString("+0;-0;+0", System.Globalization.CultureInfo.InvariantCulture);
+}

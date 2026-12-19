@@ -36,6 +36,7 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
     internal const string CombatDamage = "combat-damage";
     internal const string CreaturesHit = "your-creatures-hit";
     internal const string Step = "your-step";
+    internal const string Expend = "expend";
 
     // CR 603.4: upkeep draws gated on a creature's power have their own proof cells (#6301).
     internal const string StepIf = Step + "+if-battlefield";
@@ -43,13 +44,14 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
     private static readonly string[] Proved =
     [
         Enters, Dies, Attacks, EntersOrAttacks, LandEnters, ObjectEntersYours, ObjectEntersAny, ObjectEntersOrSelf, Step, CombatDamage,
-        StepIf,
+        Expend, StepIf,
     ];
 
     // The partitions of ObjectEnters that no line of the pool reads yet (an effect after its comma that is a node): they have a
     // partition, and no games until a line needs them, so no line of them is claimed (#6546).
 
-    // The recurring player-hit proof covers fixed +1/+1 counters on the bearer (CR 510.2, 603.2c, 122.1a).
+    // The recurring player-hit proof and the expend proof (CR 700.14) cover fixed +1/+1 counters on the bearer (CR 510.2,
+    // 603.2c, 122.1a).
     // A new combination read by either of these nodes needs its own games before it can be claimed.
     private static bool IsProved(TriggeredAbilityDef frame) =>
         frame.If is not null ? IsUpkeepDrawWithPowerThreshold(frame)
@@ -59,7 +61,7 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
         (frame.When is TriggerDef.CombatDamageSelf || IsSelfCounters(frame)
             ? frame is
             {
-                When: TriggerDef.CombatDamageSelf { To: TriggerPlayer.APlayer, PrintedReference: not null },
+                When: TriggerDef.CombatDamageSelf { To: TriggerPlayer.APlayer, PrintedReference: not null } or TriggerDef.Expend,
                 Effect: EffectDef.PutCounters { Who: Affected.ThisObject { PrintedReference: not null } } put,
                 Targets.Count: 0,
             } && put.Counter == CounterType.PlusOnePlusOne && PutCountersEffectFamily.Number(put.Count, put.Counter.Name) is not null
@@ -215,6 +217,7 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
         TriggerDef.CombatDamageSelf => CombatDamage,
         TriggerDef.YourCreaturesHitAPlayer => CreaturesHit,
         TriggerDef.YourStep => Step,
+        TriggerDef.Expend => Expend,
         _ => throw new InvalidOperationException($"{FamilyName} has no partition for {when}."),
     };
 }

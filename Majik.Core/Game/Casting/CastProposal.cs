@@ -1,4 +1,5 @@
 using System.Collections.Immutable;
+using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Costs;
 using Majik.Core.Payments;
@@ -105,6 +106,8 @@ internal sealed record CastProposal : Proposals.IPayingProposal
     /// <summary>The mana the payment spent (CR 601.2h), built once from
     /// the payment's receipt; empty until paid and for a cast that spends none.</summary>
     public Majik.Core.Mana.ManaSpent Spent { get; init; } = Majik.Core.Mana.ManaSpent.None;
+
+    public List<TriggerMatch>? SpendTriggers { get; init; }
 
     /// <summary>The riders that trigger when the spell is cast (CR 106.6a, 603.7a), one for each unit the payment
     /// spent that carries one. This is not a second record of the mana spent (<see cref="Spent"/> is that, and holds

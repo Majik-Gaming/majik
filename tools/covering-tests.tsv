@@ -204,6 +204,7 @@ Majik.Core/CardData/Defined/**	Majik.Core.Tests	class	Definitions.DefinitionReco
 Majik.Core/CardData/Defined/**	Majik.Core.Tests	class	Definitions.CopiedFactoryDepartureTriggersGuardTests	11.443	#6203: a new definition with a dies or leaves trigger changed what a token copy fires on departure (11.4 s)
 Majik.Core/CardData/Definitions/**	Majik.Core.Tests	class	CardData.Definitions.FilelessJsonDispatchTests	2.775	mirror: a scan of that subsystem, left out of @always for its cost (2.775 s) or its game
 Majik.Core/CardData/Definitions/**	Majik.Core.Tests	class	CardData.Definitions.JsonCardDefToCardDefParityTests	6.563	mirror: a scan of that subsystem
+Majik.Core.Tests/CardData/Definitions/golden/**	Majik.Core.Tests	class	CardData.Definitions.JsonCardDefToCardDefParityTests	6.563	#5940: compare the remaining JSON definitions when cards move to generated definitions
 Majik.Core/CardData/Factories/**	Majik.Core.Api.Tests	class	DeckCardBehaviour.HandChoiceInventoryTests	5.757	mirror: a scan of that subsystem, left out of @always for its cost (5.757 s) or its game
 Majik.Core/CardData/Factories/**	Majik.Core.Api.Tests	class	DeckCardBehaviour.TriggeredMayInventoryTests	17.112	#6128: a factory changed which triggers ask 'you may' (17.1 s)
 Majik.Core/CardData/Factories/**	Majik.Core.Api.Tests	class	DoneRecords.CardRecordGuardTests	73.488	#6128: a factory of a card with a definition stopped matching its record (73.5 s)
@@ -221,6 +222,8 @@ Majik.Core/CardData/Factories/**	Majik.Core.Tests	class	CardData.StepTriggerYouG
 Majik.Core/CardData/Factories/**	Majik.Core.Tests	class	CardData.UncalledOverloadGuardTests	19.514	#6128: a factory or the build context changed what a service inventory holds (19.5 s)
 Majik.Core/CardData/Factories/**	Majik.Core.Tests	class	Costs.CardCostChoiceInventoryGuardTests	0.146	#6171: focused behaviour or mixed scan and game
 Majik.Core/CardData/Factories/**	Majik.Core.Tests	class	Rules.LegendRuleGuardTests	0.728	#6171: focused behaviour or mixed scan and game
+Majik.Core/CardData/Factories/CoriSteelCutterFactory.cs	Majik.Core.Api.Tests	class	DeckCoverage.BuiltInDeckCoverageTests	39.3	#6589: the Prowess deck must see the Cutter's printed abilities
+Majik.Core.Api.Tests/DeckCoverage/*.tsv	Majik.Core.Api.Tests	class	DeckCoverage.BuiltInDeckCoverageTests	39.3	#6589: the checked-in deck and line results must match the real games
 Majik.Core/CardData/MDFCs/**	Majik.Core.Tests	class	Simulation.EveryFieldInAGameCopyTests	-	#6173: state a game copy writes out member by member
 Majik.Core/CardData/MDFCs/**	Majik.Core.Api.Tests	class	AskingForABackFaceMakesNothingGuardTests	0.246	#6289: check every modal back face without creating game objects
 Majik.Core/CardData/KeywordBinder.cs	Majik.Core.Tests	class	Snapshots.ScryfallCardFactorySnapshotTests	2.793	#6505: keyword bindings and recorded factory fixtures must agree
@@ -239,6 +242,9 @@ Majik.Core/CardData/ManlandBinder.cs	Majik.Core.Api.Tests	class	Families.FixedLa
 Majik.Core/CardData/ManlandBinder.cs	Majik.Core.Api.Tests	class	ManlandBinderPipelineTests	-	#6326: preserve the existing land binder routes
 Majik.Core/CardData/ManlandBinder.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.NextUntapStepInAGameTests	-	#6326: Frostwalk Bastion still freezes combat damage recipients
 Majik.Core.Api.Tests/Families/LandAnimationProof.cs	Majik.Core.Api.Tests	class	Families.FamilyProofGuardTests	-	#6326: check the land animation proof and its mutations
+Majik.Core.Api.Tests/Families/StaticBonusProof.cs	Majik.Core.Api.Tests	class	Families.StaticBonusLinesInAGameTests	-	#5940: named games use the attachment proof
+Majik.Core.Api.Tests/Families/StaticBonusProof.cs	Majik.Core.Api.Tests	class	Families.StaticBonusProofTests	-	#5940: check the attachment proof and its mutations
+Majik.Core.Api.Tests/Families/StaticBonusProof.cs	Majik.Core.Api.Tests	class	Families.StaticBonusScenarioTests	-	#5940: the attachment proof drives the scenario cells
 Majik.Core/CardText/**	Majik.Core.Tests	class	Definitions.DefinitionRecordsTests	0.476	#6141: definition makers and records
 Majik.Core/CardText/Families/**	Majik.Core.Api.Tests	class	Families.ReaderGuardTests	21.948	#5920: a family's reader against its proofs (21.9 s)
 Majik.Core/CardText/Families/**	Majik.Core.Tests	class	Multiplayer.DesignationWriterGuardTests	2.192	#6049: a family file matched a designation writer (2.2 s)

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Collective Resistance	hash	e486c3c30d3129f6	
+Collective Resistance	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Instant
+Collective Resistance	1	CollectiveResistanceInAGameTests.EscalatingAllThreeModes_PaysForEachExtra_AndResolvesInPrintedOrder, CollectiveResistanceInAGameTests.UnaffordableEscalation_LeavesTheSpellInHand_AndPaysNothing	Escalate {G}
+Collective Resistance	2	CollectiveResistanceInAGameTests.EscalatingAllThreeModes_PaysForEachExtra_AndResolvesInPrintedOrder	Choose one or more — • Destroy target artifact. • Destroy target enchantment. • Target creature gains hexproof and indestructible until end of turn.
