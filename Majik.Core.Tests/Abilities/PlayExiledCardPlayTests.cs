@@ -1,6 +1,11 @@
 using FluentAssertions;
+using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
+using Majik.Core.Decisions;
+using Majik.Core.Domain.DomainEvents;
+using Majik.Core.Effects;
+using Majik.Core.Stack;
 using Majik.Core.StateMachine;
 using Majik.Core.Zones;
 using Majik.TestSupport;
@@ -212,22 +217,142 @@ public sealed class PlayExiledCardPlayTests
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
-    public async Task OneBridgeWithTwoLinkedCardsOffersEach_CR607_3(bool playFirst)
+    public async Task OneBridgeWithTwoLinkedCardsLetsThePlayerStopAfterTheSecond_CR607_3(bool playFirst)
     {
         using var game = new TestGame(alice: PlayExiledCardTests.Library("Grizzly Bears"));
         var (bridge, bears, access) = await Ready(game);
-        var second = game.Place(game.Alice, "Runeclaw Bear", ZoneType.Library);
-        // Arrange the second link that a copied Hideaway trigger would leave.
-        game.Services.Zones.ExileFaceDown(second, ZoneType.Library, [game.Alice]);
-        bridge.RecordExiledBy(bridge.Ref, second, looksFollowControl: true);
+        var second = LinkAnother(game, bridge, "Runeclaw Bear", game.Alice);
+        game.Script(game.Alice).QueueMode(1);
         game.Script(game.Alice).QueueYesNo(playFirst);
-        game.Script(game.Alice).QueueYesNo(true);
+        var casts = game.Record<SpellCastEvent>();
 
         (await game.ActivateAsync(game.Alice, access)).Should().BeTrue();
         await game.ResolveAsync();
 
         bears.Zone.Should().Be(playFirst ? ZoneType.Battlefield : ZoneType.Exile);
         second.Zone.Should().Be(ZoneType.Battlefield);
-        game.Script(game.Alice).YesNoAsked.Should().HaveCount(2);
+        casts.Select(c => c.Spell.Card.Name).Should().Equal(playFirst ? ["Runeclaw Bear", "Grizzly Bears"] : ["Runeclaw Bear"]);
+        game.Script(game.Alice).YesNoAsked.Should().ContainSingle().Which.Should().Contain("Grizzly Bears");
+    }
+
+    [Fact]
+    public async Task TheSecondLinkedSpellCanGoOnTheStackBeforeTheFirst_CR607_3()
+    {
+        using var game = new TestGame(alice: PlayExiledCardTests.Library("Lightning Bolt"));
+        var (bridge, _, access) = await Ready(game);
+        LinkAnother(game, bridge, "Giant Growth", game.Alice);
+        var target = game.Place(game.Bob, "Hill Giant");
+        game.Script(game.Alice).QueueMode(1);
+        game.Script(game.Alice).QueueYesNo(true);
+        game.Script(game.Alice).QueueTargets([target]);
+        game.Script(game.Alice).QueueTargets([target]);
+        var casts = game.Record<SpellCastEvent>();
+
+        (await game.ActivateAsync(game.Alice, access)).Should().BeTrue();
+        await game.ResolveAsync();
+
+        casts.Select(c => c.Spell.Card.Name).Should().Equal("Giant Growth", "Lightning Bolt");
+        target.Zone.Should().Be(ZoneType.Graveyard, "the Bolt on top resolves before the Growth (CR 405.2)");
+    }
+
+    [Fact]
+    public async Task CastingAnotherLinkedCardCanMakeTheInitiallyUncastableCardLegal()
+    {
+        using var game = new TestGame(alice: PlayExiledCardTests.Library("Negate"));
+        var (bridge, negate, access) = await Ready(game);
+        LinkAnother(game, bridge, "Divination", game.Alice);
+        game.Script(game.Alice).QueueYesNo(true);
+        game.Script(game.Alice).QueueYesNo(true);
+        game.Script(game.Alice).OtherTargets = _ => [game.Services.Stack.GetAll().OfType<Majik.Core.Spells.ISpell>()
+            .Single(spell => spell.Card.Name == "Divination")];
+        var casts = game.Record<SpellCastEvent>();
+
+        (await game.ActivateAsync(game.Alice, access)).Should().BeTrue();
+        await game.ResolveAsync();
+
+        casts.Select(c => c.Spell.Card.Name).Should().Equal("Divination", "Negate");
+        negate.Zone.Should().Be(ZoneType.Graveyard);
+        game.Alice.Zones.Hand.Count.Should().Be(0, "Negate countered the just-cast Divination");
+    }
+
+    [Fact]
+    public async Task TheChosenLandUsesTheLastLandPlay_TheOtherStaysExiled()
+    {
+        using var game = new TestGame(alice: PlayExiledCardTests.Library("Mountain"));
+        var (bridge, first, access) = await Ready(game);
+        var second = LinkAnother(game, bridge, "Forest", game.Alice);
+        game.Script(game.Alice).QueueMode(1);
+
+        (await game.ActivateAsync(game.Alice, access)).Should().BeTrue();
+        await game.ResolveAsync();
+
+        second.Zone.Should().Be(ZoneType.Battlefield);
+        first.Zone.Should().Be(ZoneType.Exile);
+        game.Services.LandDrops.DropsUsedThisTurn(game.Alice).Should().Be(1);
+        game.Script(game.Alice).YesNoAsked.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task OrderChoicesNeverNameACardTheChooserCannotLookAt()
+    {
+        using var game = new TestGame(alice: PlayExiledCardTests.Library("Grizzly Bears"));
+        var (bridge, first, access) = await Ready(game);
+        var second = LinkAnother(game, bridge, "Runeclaw Bear", game.Bob);
+        // The linked card is visible only to the indicated seat. The chooser can stop without revealing either card.
+        var log = new DecisionLog();
+        log.Attach(game.Game);
+        game.Script(game.Alice).QueueMode(2);
+
+        (await game.ActivateAsync(game.Alice, access)).Should().BeTrue();
+        await game.ResolveAsync();
+
+        var choice = log.Entries.Select(e => e.Decision).OfType<ChooseOption>().Should().ContainSingle().Subject;
+        choice.For.Should().Be(game.Alice);
+        choice.Options.Should().Equal("Grizzly Bears", "Face-down card 2", "Done");
+        first.IsExiledFaceDown.Should().BeTrue();
+        ((Card)second).IsExiledFaceDown.Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task ACopyOfTheAccessAbilityCanReadOnlyItsOwnCopyEffectLinks_CR707_7()
+    {
+        using var game = new TestGame(alice: PlayExiledCardTests.Library("Grizzly Bears"));
+        var (bridge, original, _) = await Ready(game);
+        var other = (Permanent)game.Place(game.Alice, "Mosswort Bridge");
+        using (game.Game.EnterScope()) CopyEffects.RegisterCopy(game.Services.Effects, bridge, other);
+        var copiedAccess = bridge.Abilities.OfType<Majik.Core.Abilities.ActivatedAbility>()
+            .Single(ability => ability is not Majik.Core.Abilities.IManaAbility && ability.CopyEffect == bridge.ActiveCopyEffect);
+        copiedAccess.CopyEffect.Should().NotBe(default);
+
+        (await game.ActivateAsync(game.Alice, copiedAccess)).Should().BeTrue();
+        await game.ResolveAsync();
+        original.Zone.Should().Be(ZoneType.Exile);
+        game.Script(game.Alice).YesNoAsked.Should().BeEmpty();
+
+        var copied = LinkAnother(game, bridge, "Runeclaw Bear", game.Alice);
+        PlayExiledCardTests.Giants(game, game.Bob, 4);
+        bridge.Untap();
+        game.AddMana(game.Alice, "G");
+        game.Script(game.Bob).QueueYesNo(true);
+        (await game.ActivateAsync(game.Alice, copiedAccess)).Should().BeTrue();
+        var stack = game.Services.Stack;
+        var originalActivation = (StackActivation)stack.Top!;
+        originalActivation.CopyEffect.Should().Be(copiedAccess.CopyEffect);
+        OntoTheStack.CopyActivation(stack, originalActivation, game.Bob, game.Services.EventBus)
+            .CopyEffect.Should().Be(copiedAccess.CopyEffect);
+        await game.ResolveAsync();
+
+        copied.Zone.Should().Be(ZoneType.Battlefield);
+        copied.Controller.Should().Be(game.Bob);
+        original.Zone.Should().Be(ZoneType.Exile);
+        game.Script(game.Bob).YesNoAsked.Should().ContainSingle().Which.Should().NotContain("Runeclaw Bear");
+    }
+
+    private static ICard LinkAnother(TestGame game, Permanent bridge, string name, Majik.Core.Players.Player looker)
+    {
+        var card = game.Place(game.Alice, name, ZoneType.Library);
+        game.Services.Zones.ExileFaceDown(card, ZoneType.Library, [looker]);
+        bridge.RecordExiledBy(bridge.Ref, card, copyEffect: bridge.ActiveCopyEffect);
+        return card;
     }
 }

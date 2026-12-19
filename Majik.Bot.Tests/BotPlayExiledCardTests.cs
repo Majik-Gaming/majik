@@ -1,5 +1,6 @@
 using FluentAssertions;
 using Majik.Bot.Heuristic;
+using Majik.Bot.Search;
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Players;
@@ -52,5 +53,50 @@ public sealed class BotPlayExiledCardTests
         (await Plays(seed: 5, TableBot, hidden)).Should().Be(table, "the answer does not depend on the seed");
         (await Plays(seed: 1, _ => new HeuristicBotAgent(), hidden)).Should().Be(table);
         (await Plays(seed: 1, _ => new DeterministicBotAgent(), hidden)).Should().Be(table);
+    }
+
+    [Theory]
+    [InlineData("Grizzly Bears", false, false)]
+    [InlineData("Mountain", true, false)]
+    [InlineData("Grizzly Bears", true, true)]
+    public async Task TheBotChoosesKnollOnlyWhenTheConditionAndPlayAreAvailable(
+        string hidden, bool dealtEnoughDamage, bool playsCard)
+    {
+        using var game = new TestGame(alice: new(Deck: [hidden, "Forest", "Island", "Swamp", "Plains"]));
+        game.SetTurn(game.Bob);
+        var knoll = (Permanent)game.Enter(game.Alice, "Spinerock Knoll");
+        await game.ResolveAsync();
+        var exiled = game.Alice.Zones.Exile.GetCards().Single();
+        knoll.Untap();
+        var access = knoll.Abilities.OfType<ActivatedAbility>().Single(a => a is not IManaAbility);
+        if (dealtEnoughDamage)
+        {
+            foreach (var name in new[] { "Lightning Bolt", "Shock", "Shock" })
+            {
+                var burn = game.Place(game.Alice, name, ZoneType.Hand);
+                game.AddMana(game.Alice, "R");
+                (await game.CastAsync(game.Alice, burn, game.Bob)).Should().BeTrue();
+                await game.ResolveAsync();
+            }
+        }
+
+        game.AddMana(game.Alice, "R");
+        var context = game.Context(game.Alice);
+        Majik.Core.Api.OfferedPriorityActions.For(context, game.Services.Effects)
+            .OfType<PriorityAction.ActivateAbility>().Should().Contain(action => action.Ability == access,
+                "the condition is checked on resolution, so the player can still activate the ability (CR 602.2, 608.2c)");
+        LegalActionEnumerator.ForPriority(context, game.Alice).OfType<PriorityAction.ActivateAbility>()
+            .Any(action => action.Ability == access).Should().Be(playsCard);
+
+        var agent = TableBot(game.Alice);
+        game.SetAgent(game.Alice, agent);
+        var picked = await agent.ChoosePriorityActionAsync(context);
+        (picked is PriorityAction.ActivateAbility action && action.Ability == access).Should().Be(playsCard);
+        if (playsCard)
+        {
+            (await game.ActAsync(game.Alice, picked)).Should().BeTrue();
+            await game.ResolveAsync();
+        }
+        exiled.Zone.Should().Be(playsCard ? ZoneType.Battlefield : ZoneType.Exile);
     }
 }
