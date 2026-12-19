@@ -1,6 +1,7 @@
 using Majik.Core.Abilities;
 using Majik.Core.CardData;
 using Majik.Core.Cards;
+using Majik.Core.Cards.Types;
 using Majik.Core.Effects;
 using Majik.Core.Layers;
 using Majik.Core.Players;
@@ -155,9 +156,8 @@ public sealed class FrameBuildContext
         WhileOnBattlefield(Effects(source => [new DefinedStaticEffect(ability.Effect, layer, source)], requirement));
     }
 
-    // The one layer a static ability's effect is registered in: the effect's own layer, which is where its power and
-    // toughness change applies (CR 613.4c), or layer 6 when it only gives abilities (CR 613.1f). An ability part of an
-    // effect that has a change of power and toughness applies in layer 6 first, to the same objects (CR 613.6).
+    // A static animation starts in layer 4. A keyword grant and a base P/T set continue in layers 6 and 7b.
+    // The other frames use their power and toughness modifier's layer, or layer 6 for a keyword-only grant.
     // A definition that asks for more is refused until there is a frame that applies it (CR 613.1).
     private Layer LayerOf(AbilityDef.Static ability)
     {
@@ -175,7 +175,18 @@ public sealed class FrameBuildContext
             return Layer.Abilities;
         var changesPt = parts.Count(p => p is LayerPart.PtModify);
         var givesAbilities = parts.Count(p => p is LayerPart.Abilities);
-        if (changesPt > 1 || givesAbilities > 1 || changesPt + givesAbilities != parts.Length)
+        var changesType = parts.Any(p => p is LayerPart.Type);
+        if (changesType)
+        {
+            if (ability.Effect.Affects is not ZoneSelector { Zone: ZoneType.Battlefield }
+                || givesAbilities > 1 || parts.Length != 2 + givesAbilities
+                || parts.Count(p => p is LayerPart.Type { Change: TypeChange.AddTypes add }
+                    && add.Types.Contains(CardType.Creature)) != 1
+                || parts.Count(p => p is LayerPart.PtSet { Formula: { Power.Fixed: not null, Toughness.Fixed: not null } }) != 1)
+                throw new NotSupportedException(
+                    $"{_card.Name}: a static animation frame adds creature types and sets a fixed base power and toughness (CR 613.6).");
+        }
+        else if (changesPt > 1 || givesAbilities > 1 || changesPt + givesAbilities != parts.Length)
             throw new NotSupportedException(
                 $"{_card.Name}: only one power and toughness change and one ability change have a static ability frame yet "
                 + "(CR 613.1f, 613.4c, 613.6).");
@@ -210,7 +221,7 @@ public sealed class FrameBuildContext
         foreach (LayerPart.PtModify part in parts.Where(p => p is LayerPart.PtModify))
             if (part.Delta.Power is { Fixed: null } || part.Delta.Toughness is { Fixed: null })
                 throw new NotSupportedException($"{_card.Name}: only fixed power and toughness changes have a frame yet.");
-        return changesPt > 0 ? Layer.PT_Modify : Layer.Abilities;
+        return changesType ? Layer.Type : changesPt > 0 ? Layer.PT_Modify : Layer.Abilities;
     }
 
     // Registers the effects together and removes them together, each needing the ability when one is given.

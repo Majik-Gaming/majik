@@ -1,0 +1,4 @@
+card	line	proved by	text
+Berserkers' Onslaught	hash	0e3a3e75323adbdd	
+Berserkers' Onslaught	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R}{R} Enchantment
+Berserkers' Onslaught	1	GroupKeywordGrantsInAGameTests.OnslaughtGrantsDoubleStrikeDuringCombatAndReplaysBothSteps, family:static-bonus(attacking-creatures-you-control double strike)	Attacking creatures you control have double strike.

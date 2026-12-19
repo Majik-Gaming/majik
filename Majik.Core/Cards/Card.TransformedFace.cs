@@ -120,6 +120,11 @@ public partial class Card
         return _abilities.Contains(ability) && IsOnUpFace(ability);
     }
 
+    // CR 613.6: an effect starting before layer 6 needs the ability on the shown face.
+    // Removing that ability in layer 6 does not stop the already-started effect.
+    internal bool HasAbilityOnShownFace(IAbility ability) =>
+        this is not Permanent { IsFaceDown: true } && IsOnShownFace(ability, requireCopiablePresence: true);
+
     internal void GateAbility(IAbility ability, SectionGate gate) => (_sectionAbilities ??= new())[ability] = gate;
 
     private bool IsInAnOpenSection(IAbility ability) =>
@@ -160,7 +165,7 @@ public partial class Card
                         || _abilities.Any(a => a is IManaAbility or FaceDownCastAbility)
                             && Effects.CopyGifts.Latest(layers, bearer) is not null))
                 || _abilities.Any(a => CopiedFlipFace(a) is not null || a is Abilities.TriggeredAbility { RoomDoorOrdinal: not null }))
-                return _abilities.Where(IsOnShownFace).ToList().AsReadOnly();
+                return _abilities.Where(ability => IsOnShownFace(ability)).ToList().AsReadOnly();
             return _abilitiesView ??= _abilities.AsReadOnly();
         }
     }
@@ -229,14 +234,18 @@ public partial class Card
     private bool HasLost(IAbility ability) =>
         (this as Permanent)?.CurrentAbilityLoss() is { } loss && loss.Takes(ability) && _abilities.Contains(ability);
 
-    private bool IsOnShownFace(IAbility ability)
+    private bool IsOnShownFace(IAbility ability, bool requireCopiablePresence = false)
     {
         if (!IsInAnOpenSection(ability)) return false;
         // CR 707.2 — the current copy supplies these static abilities, including any turn-up cost.
+        // Its copiable values still contain an ability removed from the card in layer 6.
         if (ability is Effects.ConditionalSelfGrant or FrameBuildContext.StaticAbility or FaceDownCastAbility
             && this is Permanent { ActiveEffects: { } effects } permanent
-            && Effects.CopyGifts.Latest(effects, permanent)?.Copy is { } copy && !copy.Abilities.Contains(ability))
-            return false;
+            && Effects.CopyGifts.Latest(effects, permanent)?.Copy is { } copy)
+        {
+            if (!copy.Abilities.Contains(ability)) return false;
+        }
+        else if (requireCopiablePresence && !_abilities.Contains(ability)) return false;
         if (ability is IManaAbility && this is Permanent { ActiveEffects: { } layers } bearer
             && !layers.KeepsManaAbilityOnCopy(bearer, ability))
             return false;

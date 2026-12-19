@@ -20,8 +20,8 @@ namespace Majik.Bot.Tests.FullGameGate;
 /// listed signature that no longer occurs is stale, and fails, only when its
 /// item is closed; otherwise it warns, because which seeded games reach an open
 /// defect moves with bot play. Unreadable issues fail only the daily
-/// gate on main (#6206), and main pushes list every vanished entry on
-/// one rolling item (#4199,
+/// gate on main (#6206), and main pushes list every vanished entry in
+/// the gate summary and artifact (#4199,
 /// <see cref="GateAllowListPolicy"/>). It holds for
 /// <see cref="NoChangeAllowList"/> too.</para>
 ///

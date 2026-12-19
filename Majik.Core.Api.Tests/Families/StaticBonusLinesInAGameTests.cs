@@ -73,12 +73,39 @@ public sealed class StaticBonusLinesInAGameTests
         var second = (Permanent)game.Place(table.You, Host);
         var theirs = (Permanent)game.Place(table.Foe, Host);
 
-        if (parts.Equipment) await PlayEquipment(game, table, name, parts, first, second, theirs);
+        if (parts.IsGroup) PlayGroup(game, table, name, parts, first, second, theirs);
+        else if (parts.Equipment) await PlayEquipment(game, table, name, parts, first, second, theirs);
         else await PlayAura(game, table, name, parts, first, second, theirs);
 
         // At three seats a two-player line touches no third seat.
         foreach (var seat in table.Bystanders)
             ScenarioKit.Unchanged(before, Snapshot.Of(game), game.Players.ToList().IndexOf(seat));
+    }
+
+    private static void PlayGroup(TestGame game, Table table, string name, StaticBonusFamily.Parts parts,
+        Permanent first, Permanent second, Permanent theirs)
+    {
+        var source = table.Arrive(name);
+        source.Controller.Should().BeSameAs(table.You);
+        var noncreature = (Permanent)game.Place(table.You, "Forest");
+        var keyword = parts.Keywords[0];
+
+        LiveAttack.Announce(LiveAttack.Declare(table.Foe, table.You, theirs));
+        Expect(theirs, parts, false, "an opponent's attacker gets no grant");
+        Expect(first, parts, !parts.AttackingOnly, "the controller's creature is outside this combat");
+        LiveAttack.End(table.Foe);
+
+        LiveAttack.Announce(LiveAttack.Declare(table.You, table.Foe, first));
+        Expect(first, parts, true, $"{name} grants {keyword} to the controller's attacking creature");
+        Expect(second, parts, !parts.AttackingOnly, "only the printed group receives the keyword");
+        noncreature.HasEffectiveKeyword(keyword).Should().BeFalse();
+        LiveAttack.End(table.You);
+        Expect(first, parts, !parts.AttackingOnly, "the creature is no longer attacking");
+
+        LiveAttack.Announce(LiveAttack.Declare(table.You, table.Foe, first));
+        ScenarioKit.Leave(game, source);
+        Expect(first, parts, false, "the grant ends when the source leaves");
+        Expect(second, parts, false, "the whole grant ends together");
     }
 
     private static async Task PlayEquipment(

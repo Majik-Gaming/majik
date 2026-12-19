@@ -74,6 +74,44 @@ public sealed class StaticBonusFamilyWriterTests
     }
 
     [Theory]
+    [InlineData("Creatures you control have haste.", "creatures-you-control haste", "ObjectFilter.YouControl")]
+    [InlineData("Attacking creatures you control have double strike.", "attacking-creatures-you-control double strike", "ObjectFilter.Attacking")]
+    public void RoundTripsAGroupGrant(string line, string parameters, string filter)
+    {
+        var reading = Read(line, "Enchantment")!;
+        reading.Parameters.Should().Be(parameters);
+        Family.TryRender(reading).Should().Be(line);
+        var ability = Family.Define(reading)!.Value.Single();
+        _writer.TryWriteAbility(ability, "Fixture Anthem")!.Value.Call.Should().Contain(filter);
+    }
+
+    [Theory]
+    [InlineData("Creatures you control have haste.")]
+    [InlineData("Attacking creatures you control have double strike.")]
+    public void AGroupGrantMustBeItsOwnUnconditionalParagraph(string line)
+    {
+        var station = Row("Fixture Station", "Artifact — Spacecraft", text: $"Station\n2+ | Flying\n{line}",
+            cost: "{2}", power: null, toughness: null);
+        var modal = Row("Fixture Choice", "Enchantment", text: $"Choose one —\n• {line}\n• Draw a card.",
+            cost: "{2}", power: null, toughness: null);
+
+        Read(line, "Enchantment").Should().NotBeNull();
+        Family.Read(station, line).Should().BeNull();
+        Family.Read(modal, line).Should().BeNull();
+    }
+
+    [Theory]
+    [InlineData("Creatures you control have ward {2}.")]
+    [InlineData("Creatures you control have protection from red.")]
+    [InlineData("Creatures you control have melee.")]
+    [InlineData("Creatures you control have haste and flying.")]
+    [InlineData("Creatures you control have haste as long as it's your turn.")]
+    [InlineData("Other creatures you control have haste.")]
+    [InlineData("Attacking Goblins you control have double strike.")]
+    [InlineData("Creatures your opponents control have haste.")]
+    public void LeavesOtherGroupChangesToTheirOwnShape(string line) => Read(line, "Enchantment").Should().BeNull();
+
+    [Theory]
     [InlineData("Equipped creature gets +1/+1 and has trample.")]
     [InlineData("Equipped creature gets −2/−1 and has reach.")]
     [InlineData("Equipped creature has deathtouch and lifelink.")]
