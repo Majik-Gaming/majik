@@ -4,6 +4,7 @@ using FluentAssertions;
 using Majik.Core.Abilities;
 using Majik.Core.CardText;
 using Majik.Core.Cards;
+using Majik.Core.Costs;
 using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Events;
 using Majik.Core.Players;
@@ -14,8 +15,8 @@ using Majik.TestSupport;
 namespace Majik.Core.Api.Tests.Families;
 
 /// <summary>
-/// The games of <see cref="ArtifactSacrificeDrawFamily"/> (#5996): "{mana}, {T}, Sacrifice this artifact: Draw N cards."
-/// is activated by paying exactly its mana, and what each of its three costs and its effect did is read off the events
+/// The games of <see cref="ArtifactSacrificeDrawFamily"/> (#5996) pay any printed mana and tap costs and sacrifice the artifact.
+/// The events show the costs paid and cards drawn
 /// and the seats (CR 602.2b, 601.2h, 121.1, 608.2, 109.5).
 /// </summary>
 internal static partial class ArtifactSacrificeDrawGame
@@ -34,14 +35,19 @@ internal static partial class ArtifactSacrificeDrawGame
         return (parameters[..split], int.Parse(parameters[(split + 1)..], CultureInfo.InvariantCulture));
     }
 
-    /// <summary>The one ability of the artifact with this line's three costs, in printed order (CR 602.1).</summary>
+    /// <summary>The one ability of the artifact with this line's costs, in printed order (CR 602.1).</summary>
     internal static ActivatedAbility AbilityOf(Permanent artifact, string mana) =>
-        artifact.Abilities.OfType<ActivatedAbility>().Where(a => a.Costs.Count == 3
-                && a.Costs[0] is Majik.Core.Costs.ManaCostCost paid && paid.Cost.Equals(ManaCost.Parse(mana))
-                && a.Costs[1] is Majik.Core.Costs.AdditionalCost { CostType: Majik.Core.Costs.AdditionalCostType.Tap }
-                && (a.Costs[2] is Majik.Core.Costs.AdditionalCost { CostType: Majik.Core.Costs.AdditionalCostType.Sacrifice }
-                    || a.Costs[2] is Majik.Core.Costs.SacrificeSelfCost))
-            .Should().ContainSingle($"the printed line gives {artifact.Name} one ability with the costs {mana}, {{T}} and a sacrifice").Which;
+        artifact.Abilities.OfType<ActivatedAbility>().Where(a => a.Costs switch
+            {
+                [var sacrifice] => mana.Length == 0 && IsSacrifice(sacrifice),
+                [ManaCostCost paid, AdditionalCost { CostType: AdditionalCostType.Tap }, var sacrifice] =>
+                    mana.Length > 0 && paid.Cost.Equals(ManaCost.Parse(mana)) && IsSacrifice(sacrifice),
+                _ => false,
+            })
+            .Should().ContainSingle($"the printed line gives {artifact.Name} one ability with its printed costs").Which;
+
+    private static bool IsSacrifice(ICost cost) =>
+        cost is AdditionalCost { CostType: AdditionalCostType.Sacrifice } or SacrificeSelfCost;
 
     /// <summary>What an activation left: its events and the seat that paid.</summary>
     internal sealed record Activation(
@@ -49,8 +55,8 @@ internal static partial class ArtifactSacrificeDrawGame
         List<PermanentSacrificedEvent> Sacrificed, List<CardDrawnEvent> Drawn, List<PermanentTappedEvent> Tapped);
 
     /// <summary>
-    /// <paramref name="you"/> pays exactly the line's mana and activates it. CR 602.2b, 601.2h: all three costs are paid as the
-    /// activation is made, so by the time anyone has priority the mana is gone, the artifact is tapped and sacrificed, one
+    /// <paramref name="you"/> pays exactly the line's costs and activates it. CR 602.2b, 601.2h: all costs are paid as the
+    /// activation is made, so by the time anyone has priority any printed mana and tap costs are paid, the artifact is sacrificed, one
     /// ability is on the stack, and nobody has drawn.
     /// </summary>
     internal static async Task<Activation> ActivateAsync(TestGame game, Player you, Permanent artifact, string mana, int cards)
@@ -61,11 +67,12 @@ internal static partial class ArtifactSacrificeDrawGame
         var sacrificed = game.Record<PermanentSacrificedEvent>();
         var drawn = game.Record<CardDrawnEvent>();
         var tapped = game.Record<PermanentTappedEvent>();
-        game.AddMana(you, Paying(mana));
+        var originalMana = you.ManaPool.Units.ToArray();
+        if (mana.Length > 0) game.AddMana(you, Paying(mana));
         (await game.ActivateAsync(you, ability)).Should().BeTrue($"{artifact.Name} is activated with exactly {mana}");
 
-        you.ManaPool.Units.Should().BeEmpty("the mana is paid as the ability is activated (CR 602.2b)");
-        tapped.Select(t => t.Permanent).Should().Equal(artifact);
+        you.ManaPool.Units.Should().Equal(originalMana, "any printed mana is paid as the ability is activated (CR 602.2b)");
+        tapped.Select(t => t.Permanent).Should().Equal(mana.Length == 0 ? [] : new[] { artifact });
         sacrificed.Should().ContainSingle("the artifact is sacrificed once, as a cost (CR 701.21a, 118.3)").Which.Should().Match<PermanentSacrificedEvent>(
             e => e.SacrificingPlayer == you && e.SacrificedCard == artifact && e.Cause.IsCost);
         artifact.Zone.Should().NotBe(Majik.Core.Zones.ZoneType.Battlefield);

@@ -123,6 +123,7 @@ public readonly struct ManaSpendContext
             life += part switch
             {
                 Costs.PayLifeCost payment => payment.Amount,
+                Costs.PayLifeForCommanderIdentityCost => Costs.PayLifeForCommanderIdentityCost.AmountFor(payer) ?? 0,
                 Costs.AdditionalCost additional => additional.LifeAmount,
                 Costs.PayLifeAdditionalCost extra => extra.Amount,
                 Costs.PayXLifeAdditionalCost variable => variable.X,

@@ -87,6 +87,17 @@ public sealed class FrameTriggersInAForkTests
         // CR 503.1a, 603.2
         ["YourStep"] = new(new TriggerDef.YourStep(StepStateType.Upkeep), new EffectDef.GainLife(new QuantityDef.Fixed(2)),
             (game, _) => Evaluate(game, new StepStartedEvent(StepStateType.Upkeep, game.Alice))),
+        // CR 601.2i, 113.7a: the firing keeps its controller if both the permanent and spell leave.
+        ["SpellCast"] = new(new TriggerDef.SpellCast(TriggerPlayer.You, new CostSpellFilter.Type(CardType.Creature)),
+            new EffectDef.Draw(new QuantityDef.Fixed(1)), async (game, bearer) =>
+            {
+                var creature = game.Place(game.Alice, "Grizzly Bears", ZoneType.Hand);
+                game.AddMana(game.Alice, "1G");
+                (await game.CastAsync(game.Alice, creature)).Should().BeTrue();
+                Kill(game, bearer);
+                using var scope = game.Game.EnterScope();
+                Fx.Counter(game.Services.Stack, (Spell)game.Services.Stack.Top!);
+            }),
         // CR 700.14, 113.7a: the real payment triggers, then its source is sacrificed for the other cost.
         ["Expend"] = new(new TriggerDef.Expend(1), new EffectDef.GainLife(new QuantityDef.Fixed(2)),
             async (game, bearer) =>

@@ -1,8 +1,10 @@
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
+using Majik.Core.Definitions;
 using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Events;
 using Majik.Core.Players;
+using Majik.Core.ValueObjects;
 using Majik.Core.Zones;
 
 namespace Majik.Core.Abilities;
@@ -368,6 +370,15 @@ public static class Triggers
     internal static ITriggerCondition OnExpend(Player builtFor, int n) =>
         new EventTriggerCondition<SpellManaPayment>((e, ability) =>
             ReferenceEquals(e.Payer, You(ability, builtFor)) && e.Before < n && n <= e.After);
+
+    // CR 601.2i, 707.10: a copy put directly on the stack publishes no cast event.
+    internal static ITriggerCondition OnYouCastSpell(Player builtFor, CostSpellFilter filter) =>
+        new EventTriggerCondition<SpellCastEvent>((e, ability) =>
+        {
+            if (!ReferenceEquals(e.Spell.Controller, You(ability, builtFor))) return false;
+            IReadOnlySet<ManaColor>? colors = null;
+            return filter.Matches(e.Spell.Card, ref colors);
+        });
 
     /// <summary>"Whenever a player casts their Nth spell each turn"; counted as
     /// <see cref="OnYouCastYourNthSpellEachTurn"/> counts.</summary>

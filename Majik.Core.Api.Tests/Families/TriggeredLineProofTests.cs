@@ -144,6 +144,11 @@ public sealed class TriggeredLineProof : WholeLineProof<TriggeredLineFamily>
         var event_ = partition == TriggeredLineFamily.Step + ";"
             ? line.Replace("your upkeep", "your end step", StringComparison.Ordinal) : line;
         if (event_ != line) yield return With(event_);
+        if (partition == TriggeredLineFamily.SpellCastDraw + ";")
+        {
+            var kind = line.StartsWith("Whenever you cast a creature", StringComparison.Ordinal) ? "an artifact" : "a creature";
+            yield return With(Regex.Replace(line, @"^Whenever you cast an? (artifact|creature|enchantment) spell", $"Whenever you cast {kind} spell"));
+        }
     }
 }
 
@@ -171,6 +176,7 @@ public sealed class TriggeredLineProofTests(ITestOutputHelper output)
     private const string Step = TriggeredLineFamily.Step;
     private const string CombatDamage = TriggeredLineFamily.CombatDamage;
     private const string Expend = TriggeredLineFamily.Expend;
+    private const string SpellCastDraw = TriggeredLineFamily.SpellCastDraw;
     private const string StepIf = TriggeredLineFamily.StepIf;
     private const string OptionalEntersYours = TriggeredLineFamily.OptionalEntersYours;
     private const string OptionalEntersAny = TriggeredLineFamily.OptionalEntersAny;
@@ -178,7 +184,6 @@ public sealed class TriggeredLineProofTests(ITestOutputHelper output)
     /// <summary>Cards whose line does not hold yet in these games, sorted by name, each value starting with its open item.</summary>
     public static readonly IReadOnlyDictionary<string, string> NotYet = new Dictionary<string, string>(StringComparer.Ordinal)
     {
-        ["Bakersbane Duo"] = "#6584: its enters line (create a Food token) has no definition form yet, so the card has no complete record.",
         ["Plumecreed Escort"] = "#6360: its factory reads \"you\" as the card's owner.",
     };
 
@@ -208,6 +213,7 @@ public sealed class TriggeredLineProofTests(ITestOutputHelper output)
     [ProvesFamily(F, Scenario.Baseline, Partition = Step)]
     [ProvesFamily(F, Scenario.Baseline, Partition = CombatDamage)]
     [ProvesFamily(F, Scenario.Baseline, Partition = Expend)]
+    [ProvesFamily(F, Scenario.Baseline, Partition = SpellCastDraw)]
     [ProvesFamily(F, Scenario.Baseline, Partition = StepIf)]
     [ProvesFamily(F, Scenario.Baseline, Partition = OptionalEntersYours)]
     [ProvesFamily(F, Scenario.Baseline, Partition = OptionalEntersAny)]
@@ -274,6 +280,7 @@ public sealed class TriggeredLineProofTests(ITestOutputHelper output)
     [InlineData(CombatDamage)]
     [InlineData(Expend)]
     [InlineData(StepIf)]
+    [InlineData(SpellCastDraw)]
     [InlineData(OptionalEntersYours)]
     [InlineData(OptionalEntersAny)]
     [ProvesFamily(F, Scenario.ControlChange, Partition = Enters)]
@@ -287,6 +294,7 @@ public sealed class TriggeredLineProofTests(ITestOutputHelper output)
     [ProvesFamily(F, Scenario.ControlChange, Partition = Step)]
     [ProvesFamily(F, Scenario.ControlChange, Partition = CombatDamage)]
     [ProvesFamily(F, Scenario.ControlChange, Partition = Expend)]
+    [ProvesFamily(F, Scenario.ControlChange, Partition = SpellCastDraw)]
     [ProvesFamily(F, Scenario.ControlChange, Partition = StepIf)]
     [ProvesFamily(F, Scenario.ControlChange, Partition = OptionalEntersYours)]
     [ProvesFamily(F, Scenario.ControlChange, Partition = OptionalEntersAny)]
@@ -306,6 +314,7 @@ public sealed class TriggeredLineProofTests(ITestOutputHelper output)
     [InlineData(CombatDamage)]
     [InlineData(Expend)]
     [InlineData(StepIf)]
+    [InlineData(SpellCastDraw)]
     [InlineData(OptionalEntersYours)]
     [InlineData(OptionalEntersAny)]
     [ProvesFamily(F, Scenario.ThreeSeats, Partition = Enters)]
@@ -319,6 +328,7 @@ public sealed class TriggeredLineProofTests(ITestOutputHelper output)
     [ProvesFamily(F, Scenario.ThreeSeats, Partition = Step)]
     [ProvesFamily(F, Scenario.ThreeSeats, Partition = CombatDamage)]
     [ProvesFamily(F, Scenario.ThreeSeats, Partition = Expend)]
+    [ProvesFamily(F, Scenario.ThreeSeats, Partition = SpellCastDraw)]
     [ProvesFamily(F, Scenario.ThreeSeats, Partition = StepIf)]
     [ProvesFamily(F, Scenario.ThreeSeats, Partition = OptionalEntersYours)]
     [ProvesFamily(F, Scenario.ThreeSeats, Partition = OptionalEntersAny)]
@@ -338,6 +348,7 @@ public sealed class TriggeredLineProofTests(ITestOutputHelper output)
     [InlineData(CombatDamage)]
     [InlineData(Expend)]
     [InlineData(StepIf)]
+    [InlineData(SpellCastDraw)]
     [InlineData(OptionalEntersYours)]
     [InlineData(OptionalEntersAny)]
     [ProvesFamily(F, Scenario.Copy, Partition = Enters)]
@@ -351,6 +362,7 @@ public sealed class TriggeredLineProofTests(ITestOutputHelper output)
     [ProvesFamily(F, Scenario.Copy, Partition = Step)]
     [ProvesFamily(F, Scenario.Copy, Partition = CombatDamage)]
     [ProvesFamily(F, Scenario.Copy, Partition = Expend)]
+    [ProvesFamily(F, Scenario.Copy, Partition = SpellCastDraw)]
     [ProvesFamily(F, Scenario.Copy, Partition = StepIf)]
     [ProvesFamily(F, Scenario.Copy, Partition = OptionalEntersYours)]
     [ProvesFamily(F, Scenario.Copy, Partition = OptionalEntersAny)]
@@ -424,6 +436,7 @@ public sealed class TriggeredLineProofTests(ITestOutputHelper output)
     [InlineData(CombatDamage)]
     [InlineData(Expend)]
     [InlineData(StepIf)]
+    [InlineData(SpellCastDraw)]
     [InlineData(OptionalEntersYours)]
     [InlineData(OptionalEntersAny)]
     [ProvesFamily(F, Scenario.LastKnownInformation, Partition = Enters)]
@@ -437,6 +450,7 @@ public sealed class TriggeredLineProofTests(ITestOutputHelper output)
     [ProvesFamily(F, Scenario.LastKnownInformation, Partition = Step)]
     [ProvesFamily(F, Scenario.LastKnownInformation, Partition = CombatDamage)]
     [ProvesFamily(F, Scenario.LastKnownInformation, Partition = Expend)]
+    [ProvesFamily(F, Scenario.LastKnownInformation, Partition = SpellCastDraw)]
     [ProvesFamily(F, Scenario.LastKnownInformation, Partition = StepIf)]
     [ProvesFamily(F, Scenario.LastKnownInformation, Partition = OptionalEntersYours)]
     [ProvesFamily(F, Scenario.LastKnownInformation, Partition = OptionalEntersAny)]
@@ -461,6 +475,26 @@ public sealed class TriggeredLineProofTests(ITestOutputHelper output)
     }
 
     // ── Replacements ────────────────────────────────────────────────────
+
+    [Fact]
+    [ProvesFamily(F, Scenario.Replacement, Partition = SpellCastDraw)]
+    public async Task Replacement_DredgeReplacesTheCastTriggerDraw()
+    {
+        using var game = Table.New(deck: ScenarioKit.Library);
+        var you = game.Alice;
+        game.Place(you, "Beast Whisperer");
+        var imp = game.Place(you, "Stinkweed Imp", ZoneType.Graveyard);
+        var milled = you.Zones.Library.GetCards().Take(5).ToArray();
+        game.Script(you).QueueYesNo(true);
+
+        var creature = game.Place(you, "Grizzly Bears", ZoneType.Hand);
+        game.AddMana(you, "1G");
+        (await game.CastAsync(you, creature)).Should().BeTrue();
+        await game.ResolveAsync();
+
+        you.Zones.Hand.GetCards().Should().Equal([imp]);
+        you.Zones.Graveyard.GetCards().Should().Contain(milled);
+    }
 
     // CR 614.1, 122.6: a replacement of counters applies to what the ability places.
     [Theory]

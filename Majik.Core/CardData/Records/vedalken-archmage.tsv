@@ -1,0 +1,4 @@
+card	line	proved by	text
+Vedalken Archmage	hash	c67cedb862fea327	
+Vedalken Archmage	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U}{U} Creature — Vedalken Wizard 0/2
+Vedalken Archmage	1	family:triggered(spell-cast-draw;Whenever you cast an artifact spell^ draw a card.)	Whenever you cast an artifact spell, draw a card.
