@@ -171,7 +171,7 @@ public static class PawpatchRecruitFactory
             // as WardEffect.Applies. TargetsChosenEvent is published by both
             // CastPipeline and ActivationPipeline, so "spell or ability" is
             // covered uniformly.
-            if (ReferenceEquals(e.StackObject.Controller, rabbit.Controller)) return false;
+            if (ReferenceEquals(e.TargetingController, rabbit.Controller)) return false;
 
             // "a creature you control becomes the target" — some chosen target
             // is a creature whose controller is Pawpatch's controller

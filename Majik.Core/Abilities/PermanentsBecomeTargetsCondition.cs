@@ -19,7 +19,7 @@ internal sealed class PermanentsBecomeTargetsCondition(ObjectFilter what, Player
     internal int Count(TargetsChosenEvent chosen, TriggeredAbility ability)
     {
         var you = Triggers.You(ability, builtFor);
-        var opponent = chosen.StackObject.Controller;
+        var opponent = chosen.TargetingController;
         if (opponent.Id == you.Id || you.Game?.AreOpponents(you.Id, opponent.Id) == false) return 0;
 
         var bearer = (Permanent)ability.Source!;

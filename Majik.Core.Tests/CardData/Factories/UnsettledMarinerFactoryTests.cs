@@ -156,8 +156,8 @@ public class UnsettledMarinerFactoryTests
         bus.Publish(new TargetsChosenEvent(spell, spell.Targets));
 
         // Bob has no mana — he cannot pay {1}. Resolve the trigger.
-        var trigger = mariner.Abilities.OfType<TriggeredAbility>().Single();
-        foreach (var e in trigger.Effects) e.Execute();
+        triggers.PutPendingTriggersOnStack(_alice);
+        stack.Pop()!.Resolve();
 
         stack.GetAll().Should().NotContain(spell, "the spell is countered when its controller can't pay {1}");
         bolt.Zone.Should().Be(ZoneType.Graveyard, "a countered spell goes to its owner's graveyard (CR 701.5b)");
@@ -186,8 +186,8 @@ public class UnsettledMarinerFactoryTests
 
         bus.Publish(new TargetsChosenEvent(spell, spell.Targets));
 
-        var trigger = mariner.Abilities.OfType<TriggeredAbility>().Single();
-        foreach (var e in trigger.Effects) e.Execute();
+        triggers.PutPendingTriggersOnStack(_alice);
+        stack.Pop()!.Resolve();
 
         stack.GetAll().Should().Contain(spell, "Bob paid {1}, so the spell is NOT countered");
         bolt.Zone.Should().Be(ZoneType.Stack);

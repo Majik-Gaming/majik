@@ -510,3 +510,8 @@ Majik.Core/Combat/CombatDamageAssignment.cs	Majik.Core.Api.Tests	class	Families.
 Majik.Core.Api.Tests/xunit.runner.json	Majik.Core.Api.Tests	class	TheoriesAreEnumeratedAsTheyRunGuardTests	-	#6414: the runner setting the guard reads
 Majik.Core.Api.Tests/Majik.Core.Api.Tests.csproj	Majik.Core.Api.Tests	class	TheoriesAreEnumeratedAsTheyRunGuardTests	-	#6414: copies the runner setting beside the assembly
 Majik.TestSupport/OutsideAnyTest.cs	Majik.Core.Api.Tests	class	OutsideAnyTestTests	-	#6414: shared builds are charged to no test
+Majik.Core/Game/Casting/ChooseTargets.cs	Majik.Core.Tests	class	Multiplayer.TargetingBeforePaymentTests	-	CR 601.2c: targets are matched before spell costs
+Majik.Core/Game/Activating/ActivationStages.cs	Majik.Core.Tests	class	Multiplayer.TargetingBeforePaymentTests	-	CR 602.2b: targets are matched before activation costs
+Majik.Core/Stack/OntoTheStack.cs	Majik.Core.Tests	class	Multiplayer.TargetingBeforePaymentTests	-	CR 603.2e and 732.1: commit a targeting event only once
+Majik.Core/Abilities/TriggerManager.cs	Majik.Core.Tests	class	Multiplayer.TargetingBeforePaymentTests	-	CR 603.3b: pre-payment targeting and payment triggers enter APNAP order
+Majik.Core/Domain/DomainEvents/TargetsChosenEvent.cs	Majik.Core.Tests	class	Multiplayer.TargetingBeforePaymentTests	-	CR 601.2c and 602.2b: one committed event from provisional target choices

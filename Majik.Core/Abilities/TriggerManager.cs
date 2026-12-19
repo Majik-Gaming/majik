@@ -329,6 +329,7 @@ public class TriggerManager
         if (timing == ZoneTriggerTiming.LookBack && _lookBack.Add(ability)) _lookBackSnapshot = null;
         if (ability.Condition is IAbilityTriggeredCondition) _onAnotherTriggering++;
         if (ability.Condition.EventType == typeof(SpellManaPayment)) _onSpellManaPayment++;
+        if (ability.Condition.EventType == typeof(TargetsChosenEvent)) _onTargetsChosen++;
     }
 
     /// <summary>Remove from the registered set, marking the snapshot dirty if membership changed.</summary>
@@ -340,6 +341,7 @@ public class TriggerManager
             if (_lookBack.Remove(ability)) _lookBackSnapshot = null;
             if (ability.Condition is IAbilityTriggeredCondition) _onAnotherTriggering--;
             if (ability.Condition.EventType == typeof(SpellManaPayment)) _onSpellManaPayment--;
+            if (ability.Condition.EventType == typeof(TargetsChosenEvent)) _onTargetsChosen--;
             return true;
         }
         return false;
@@ -456,9 +458,11 @@ public class TriggerManager
     // with the ledger each was counted on: an undone one gives it back (CR 732.1).
     private readonly List<(ITriggeredAbility Firing, ObjectState Ledger, AbilityUseKey Key, int Turn)> _turnUses = new();
 
-    private static int TurnOf(ITriggeredAbility ability) => ability.Controller.Game?.TurnNumber ?? 0;
+    // A manager used without a seated game still receives the start of each turn.
+    private int _detachedTurn;
+    private int TurnOf(ITriggeredAbility ability) => ability.Controller.Game?.TurnNumber ?? _detachedTurn;
 
-    private static bool UsedUp(TriggeredAbility ability, ObjectState ledger) =>
+    private bool UsedUp(TriggeredAbility ability, ObjectState ledger) =>
         ledger.TimesUsedOnTurn(ability.TurnUseKey, TurnOf(ability)) >= ability.TimesEachTurn;
 
     private void GiveBackTurnUse(ITriggeredAbility firing)
@@ -636,6 +640,17 @@ public class TriggerManager
     }
 
     private int _onSpellManaPayment;
+    private int _onTargetsChosen;
+
+    internal bool HasTargetingListeners => _onTargetsChosen > 0;
+
+    internal void CaptureTargeting(TargetsChosenEvent chosen)
+    {
+        chosen.MatchedBy = this;
+        foreach (var ability in AbilitiesSnapshot())
+            if (ability.Condition.EventType == typeof(TargetsChosenEvent) && Match(ability, chosen, null) is { } match)
+                (chosen.Matches ??= []).Add(match);
+    }
 
     // CR 601.2h, 603.2: read the firing and source now, before another cost can
     // remove the source. The cast keeps these privately until it succeeds.
@@ -662,6 +677,18 @@ public class TriggerManager
     {
         if (gameEvent == null)
         {
+            return;
+        }
+
+        if (gameEvent is TargetsChosenEvent chosen && ReferenceEquals(chosen.MatchedBy, this))
+        {
+            if (chosen.Matches is { } targeting)
+            {
+                chosen.Matches = null;
+                foreach (var match in targeting)
+                    if ((match.Source.Controller ?? match.Ability.Controller) is { HasLost: false })
+                        PublishMatch(match);
+            }
             return;
         }
 
@@ -914,7 +941,10 @@ public class TriggerManager
         if (ability is TriggeredAbility registered)
         {
             var trigger = IsUnresolved(registered) ? registered.NewFiring() : registered;
-            trigger.RestoreFiring(match.Values);
+            var values = match.Values;
+            if (match.Event is TargetsChosenEvent chosen && trigger.Condition is not PermanentsBecomeTargetsCondition)
+                values = values with { TargetingEntry = chosen.TargetingEntry };
+            trigger.RestoreFiring(values);
             trigger.RestoreSourceObject(match.Source.Object);
             if (ability.Condition is BatchedTriggerCondition batch) batch.CaptureFiring?.Invoke(match.Event, trigger);
             firing = trigger;
@@ -1310,6 +1340,8 @@ public class TriggerManager
         _lookBack.Clear();
         _lookBackSnapshot = null;
         _onAnotherTriggering = 0;
+        _onTargetsChosen = 0;
+        _detachedTurn = 0;
         foreach (var dropped in _pending.OfType<TriggeredAbility>()) dropped.ForgetQueuedFirings();
         _pending.Clear();
         _turnUses.Clear();
@@ -1319,6 +1351,8 @@ public class TriggerManager
 
     private void OnAnyEvent(GameEvent e)
     {
+        if (e is TurnStartedEvent turn) _detachedTurn = turn.TurnNumber;
+
         // CR 603.3b — an ability triggering is an event only for the abilities
         // whose trigger condition is another ability triggering.
         if (e is TriggeredAbilityTriggeredEvent)

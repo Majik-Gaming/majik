@@ -4,7 +4,7 @@ namespace Majik.Core.Definitions;
 
 public abstract partial record Affected
 {
-    /// <summary>"That player", the player named by this firing (CR 608.2h, 800.4g).</summary>
+    /// <summary>"That player", the player named by this firing (CR 104.5, 608.2h, 609.3).</summary>
     public sealed record TriggeringPlayer : Affected
     {
         internal override bool OnlyWhileACreature => false;
