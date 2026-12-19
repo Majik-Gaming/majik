@@ -40,6 +40,7 @@ public sealed partial class ManaAbilityCostsGuardTests
     private static readonly Regex LifePayment = new(@"^Pay (?<life>[0-9]+) life$");
     private static readonly Regex SelfSacrifice = new(@"^Sacrifice this (?:artifact|creature|enchantment|land|permanent)$");
     private static readonly Regex PainRider = new(@"^(~|This land|This creature|This artifact) deals N damage to you\.$");
+    private static readonly Regex ScryRiderClause = new(@"^When that mana is spent to cast a creature spell that shares a creature type with your commander, scry (?<count>[1-9][0-9]*)\.$");
     private static readonly Regex SpendClause = new(@"^Spend this mana only to (?<scope>[^.]+)\.\s*");
 
     private sealed record LineKey(string Card, string Face, int Number, string Text)
@@ -190,6 +191,12 @@ public sealed partial class ManaAbilityCostsGuardTests
         {
             once = true;
             tail = tail[..^onceClause.Length].Trim();
+        }
+        // CR 106.6a, 603.7a (#5003): the mana carries a delayed trigger of the spell it pays for.
+        if (ScryRiderClause.Match(tail) is { Success: true } scry)
+        {
+            rider = $"when that mana is spent to cast a creature spell that shares a creature type with your commander, scry {scry.Groups["count"].Value}";
+            tail = "";
         }
         var pain = PainRider.Match(RowNormaliser.Normalise(tail, names));
         if (pain.Success && RowNormaliser.Parameters(tail, names) is [var amount]

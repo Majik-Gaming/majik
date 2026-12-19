@@ -134,20 +134,6 @@ public sealed class EntersTappedUnlessPlayerLifeProofTests(ITestOutputHelper out
     public void ThePool_PrintsOneNumber() => Proof().PoolReadings.Select(row => row.Parameters).Should().Equal("13");
 
     [Fact]
-    public void TheReadingAndItsMutants_AreAudited()
-    {
-        var family = FamilyRegistry.Audited.Single(f => f.Id == FamilyId);
-        var cells = FamilyRegistry.Cells.Where(c => c.Family == FamilyId).ToList();
-        Benchmark.Within(TimeSpan.FromSeconds(30), () => Task.Run(async () =>
-        {
-            FamilyAudit.Cells([family], cells, FamilyRegistry.IsRealGame).Should().BeEmpty();
-            (await FamilyAudit.Readings([family], cells)).Should().BeEmpty();
-            (await FamilyAudit.Mutations([family])).Should().BeEmpty();
-            (await FamilyAudit.LineRemovals([family])).Should().BeEmpty();
-        }).GetAwaiter().GetResult(), elapsed => output.WriteLine($"audit in {elapsed.TotalMilliseconds:F0} ms"));
-    }
-
-    [Fact]
     [ProvesFamily(FamilyId, Scenario.ControlChange)]
     public Task ControlChange_TheControllerNeedNotOwnTheLand() =>
         Proof().Sweep("", Variant.ControlChange, EntersTappedUnlessPlayerLifeLinesInAGameTests.Plays, output);

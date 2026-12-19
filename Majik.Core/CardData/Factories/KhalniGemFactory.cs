@@ -42,7 +42,7 @@ namespace Majik.Core.CardData.Factories;
 ///   mana of that colour (CR 605.1a — "any one color" resolves to five distinct
 ///   single-colour mana abilities; only one mode fires per tap because the
 ///   shared {T} cost is paid once). Same any-one-colour modelling as Gilded
-///   Lotus (<see cref="GildedLotusFactory"/>), scaled from three pips to two.
+///   Lotus (a generated definition), scaled from three pips to two.
 /// </summary>
 [CardName("Khalni Gem")]
 public static class KhalniGemFactory

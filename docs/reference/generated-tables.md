@@ -58,6 +58,7 @@ Rows are the lines of the file or files, without comments (a header row counts).
 | `costs` | `MAJIK_UPDATE_COST_INVENTORY` | CostModifierInventoryTests | 1, 645 | yes | `undecided` | An inventory of cards whose text changes a cost, with a shrink-only `KnownUnregistered` list; nothing says when it is replaced by the catalog. |
 | `refusals` | `MAJIK_UPDATE_SWEEP_REFUSALS` | TemplateRefusalGuardTests | 1, 18 | yes | `deleted with #4631` | Lists the spell templates that refuse a text; the templates go with #4631. |
 | `coverage` | `MAJIK_UPDATE_DECK_COVERAGE` | BuiltInDeckCoverageTests | 2, 1,437 | yes | `undecided` | The built-in decks' cards in real games; the done records now carry the proof per card. Nothing says when it goes. |
+| `mutants` | `MAJIK_UPDATE_MUTANT_COUNTS` | FamilyMutantCountTests | 1, 1 file | yes | `permanent` | The floor of the mutants the mutation audit plays for each family (#5564), one row each. A count may rise and never fall: the audit is one case for each family, and a case that played fewer mutants would pass. The rows are a floor, not a copy: a rise or a new family fails nothing, so no other pull request can fail this table in the merge queue. |
 | `validation` | `MAJIK_UPDATE_DECK_VALIDATION` | DeckValidationTableTests | 5, 717 | yes | `undecided` | Per-deck tables of printed lines proved by `[Validates]` tests; the line-shape design keeps `[Validates]` but nothing says when the deck tables go. |
 | `enters` | `MAJIK_UPDATE_ENTERS_INVENTORY` | EntersTriggerLookBackInventoryTests | 1, 319 | yes | `undecided` | A class inventory of the pool with a shrink-only list whose entries each cite their own item; no list-level item. |
 | `handchoice` | `MAJIK_UPDATE_HAND_CHOICE_INVENTORY` | HandChoiceInventoryTests | 1, 13 | yes | `undecided` | Same as `enters`. |
@@ -70,7 +71,7 @@ Rows are the lines of the file or files, without comments (a header row counts).
 | `notcastable` | `kept by hand` | PartialTemplateBindsTests | 1, 1,317 | yes | `undecided` | 1,317 spells with no spell definition; they leave as node slices prove them (#5384, #5383), but nothing says every one does. |
 | `growth` | `kept by hand` | (the check tests of its generator) | 1, 30 | yes | `permanent` | Empty whenever no ratchet has an intended rise; it exists as long as the ratchets do. |
 | `layershadow` | `kept by hand` | LayerShadowTests | 1, 3 | yes | `zero by #4479,#5019` | Its 3 rows cite #4479 and #5019; the table is empty when both are fixed. |
-| `catalog` | `MAJIK_UPDATE_CATALOG` | CatalogFactGuardTests, CatalogCalculationTests | one file per claim; `pins.tsv` one value per line | yes | `permanent` | Family standings, row claims, node contributors and owner keys under `Majik.Core/CardData/Catalog/Facts/`, and the pins of what the catalog reads from the printed pool (`pins.tsv`, #6063). The seven aggregate reports are generated on read. |
+| `catalog` | `MAJIK_UPDATE_CATALOG` | CatalogFactGuardTests, CatalogCalculationTests | one file per whole-line family; `pins.tsv` one value per line | yes | `permanent` | What each whole-line family says about itself (standing, cells, exclusions, blocks) under `Majik.Core/CardData/Catalog/Facts/`, and the pins of what the catalog reads from the printed pool (`pins.tsv`, #6063). The seven aggregate reports are generated on read. |
 | `definitions` | `MAJIK_UPDATE_DEFINITIONS` (`generate-definitions --existing`) | GeneratedDefinitionGuardTests | 105, 1386 | yes | `permanent` | The generated card definitions (#5893): one C# file for each card. A conflict or a drift is regenerated; see [card data](card-data.md#generated-definitions). |
 | `rulesmap` | `old` | — | 0 | no | `deleted with #6148` | The retired tracked path. `tools/rules-map.sh` builds the map on demand and CI reports changed rules. |
 | `rulesmap-owners` | `kept by hand` | RulesMapGuardTests | 1, 102 | yes | `permanent` | The hand-kept map from rules to the board item that owns the gap. |
@@ -78,10 +79,18 @@ Rows are the lines of the file or files, without comments (a header row counts).
 
 ### Catalog facts (#5973)
 
-Each fact has its own TSV path. Owner keys use the full SHA-256 of the exact UTF-8 declaration key. Row and node
-filenames use the catalog's existing IDs. Node claims name the contributing family, so two families can share a
-reading without editing the same file. Counts, examples, coverage and ranks are calculated from the current
-pool and proof records when the reports are made.
+Each whole-line family has one TSV, `family-<name>.tsv`: its standing, its cells (passing of required), its
+exclusions and what blocks it. It is projected from the family registry's own cells and real-game check, not from the
+catalog build, so it cannot see a card record, a row, a node or another family. Two pull requests that prove different
+families edit different files and cannot make each other's facts stale (the drift of #6549 with #6550, #6560).
+Rows, nodes and owner keys are not tracked: the reports are built from the checkout, so they are calculated from the
+current pool, records and proofs when they are made. A folder still holding a `row-*`, `node-*` or `owner-*` file
+reports each as an `orphan`, and the writer deletes it.
+
+What the facts no longer show as a diff: a reader that stops reading a line of a card that is not proved. It shows in
+the reports (`rows.tsv`, `families.tsv`). A card whose proof or citation changes is still a diff in its record, and a
+family that loses a cell, gains an exclusion or changes form is still a diff in its file and fails
+`TheCatalog_IsCurrent`.
 
 `CatalogFactGuardTests` compares the expected path set and contents in PR and merge-queue CI. To update changed facts
 and prune obsolete ones, build the updated records and run `tools/catalog.sh --update-facts`. Run `tools/catalog.sh`

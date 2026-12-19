@@ -134,6 +134,15 @@ internal static class LiveDefinition
         ObjectFilter.YouAreAtMaxSpeed => scope.You is { HasMaxSpeed: true },
         ObjectFilter.YouHavePoison => scope.You is { PoisonCounters: > 0 },
         ObjectFilter.YouHoldTheCrown => scope.You is { } holder && ReferenceEquals(holder.Game?.Monarch, holder),
+        // CR 402.1, 401.1: the hands and the libraries of the players still in the game.
+        ObjectFilter.EachHandIsEmpty => EveryHandIsEmpty(scope),
+        ObjectFilter.ALibraryIsAtMost f => ALibraryHasAtMost(scope, f.AtMost),
+        // CR 120.3: what the turn's record says; an opponent who has left the game still counts for what they were dealt (CR 800.4i).
+        ObjectFilter.AnOpponentWasDealtAtLeast f => scope.You is { Game: { } game } you
+            && game.Services.TurnState.MostDamageDealtToOneOpponent(you) >= f.AtLeast,
+        // CR 508.1: different creatures declared as attackers, in every combat of the turn.
+        ObjectFilter.YouDeclaredAtLeastAttackers f => scope.You is { Game: { } game } you
+            && game.Services.TurnState.CreaturesDeclaredAsAttackersBy(you) >= f.AtLeast,
         ObjectFilter.AnyOnTheBattlefield f => AnyOnTheBattlefield(f.Matching, scope),
         ObjectFilter.ReadAs f => Matches(f.Condition, scope with { You = PlayerFor(f.Who, scope) }, obj, counts),
         ObjectFilter.IsAttachedToTheSource => obj is Permanent { AttachedTo: { } host } && ReferenceEquals(host, scope.Source),
@@ -406,6 +415,21 @@ internal static class LiveDefinition
     }
 
     // Any player's permanent: a condition about the battlefield, not about anyone's share of it.
+    // Plain loops: this is asked of every combat restriction check, and a lambda here would cost a closure on each call.
+    private static bool EveryHandIsEmpty(in LiveScope scope)
+    {
+        foreach (var player in scope.Players)
+            if (player.IsInGame && player.Zones.Hand.Count != 0) return false;
+        return true;
+    }
+
+    private static bool ALibraryHasAtMost(in LiveScope scope, int most)
+    {
+        foreach (var player in scope.Players)
+            if (player.IsInGame && player.Zones.Library.Count <= most) return true;
+        return false;
+    }
+
     private static bool AnyOnTheBattlefield(ObjectFilter matching, in LiveScope scope)
     {
         if (scope.You?.Game?.Players is { } seated)
@@ -428,13 +452,7 @@ internal static class LiveDefinition
         return false;
     }
 
-    private static bool SharesCreatureType(Permanent? host, Card obj)
-    {
-        if (host is null) return false;
-        foreach (var subtype in CurrentTypes.Subtypes(host))
-            if (CreatureTypes.IsCreatureType(subtype) && CurrentTypes.HasSubtype(obj, subtype)) return true;
-        return false;
-    }
+    private static bool SharesCreatureType(Permanent? host, Card obj) => host is not null && CreatureTypes.Share(host, obj);
 
     private static bool Within(int count, int min, int max) => count >= min && count <= max;
 

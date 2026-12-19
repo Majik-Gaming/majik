@@ -1,7 +1,10 @@
 using Majik.Core.CardData;
+using Majik.Core.Cards.Types;
 using Majik.Core.Counters;
 using Majik.Core.Definitions;
 using Majik.Core.Layers;
+using Majik.Core.StateMachine;
+using Majik.Core.Targeting;
 
 namespace Majik.Core.CardText.Families;
 
@@ -34,18 +37,13 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
     internal const string CreaturesHit = "your-creatures-hit";
     internal const string Step = "your-step";
 
-    // CR 603.4: a frame with an intervening "if" is a partition of its own, the trigger's and the kind of what the "if" asks. Only
-    // the players' share of the battlefield (what you control, whether you are the monarch) is asked as the event happens and as
-    // the ability resolves; the source's own state and the turn's history are later partitions (#6301).
-    internal const string IfBattlefield = "+if-battlefield";
-    internal const string EntersIf = Enters + IfBattlefield;
-    internal const string AttacksIf = Attacks + IfBattlefield;
-    internal const string StepIf = Step + IfBattlefield;
+    // CR 603.4: upkeep draws gated on a creature's power have their own proof cells (#6301).
+    internal const string StepIf = Step + "+if-battlefield";
 
     private static readonly string[] Proved =
     [
         Enters, Dies, Attacks, EntersOrAttacks, LandEnters, ObjectEntersYours, ObjectEntersAny, ObjectEntersOrSelf, Step, CombatDamage,
-        EntersIf, AttacksIf, StepIf,
+        StepIf,
     ];
 
     // The partitions of ObjectEnters that no line of the pool reads yet (an effect after its comma that is a node): they have a
@@ -54,28 +52,29 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
     // The recurring player-hit proof covers fixed +1/+1 counters on the bearer (CR 510.2, 603.2c, 122.1a).
     // A new combination read by either of these nodes needs its own games before it can be claimed.
     private static bool IsProved(TriggeredAbilityDef frame) =>
-        // A trigger that searches for a land has no games yet (#6517 step 4).
-        frame.Effect is not EffectDef.SearchForLands && AsksOnlyTheBattlefield(frame.If) &&
-        (frame.If is not null
-            ? Proved.Contains(PartitionOf(frame)) && (!IsSelfCounters(frame) || IsFixedSelfCounters(frame))
-            : frame.When is TriggerDef.CombatDamageSelf || IsSelfCounters(frame)
-                ? frame is { When: TriggerDef.CombatDamageSelf { To: TriggerPlayer.APlayer, PrintedReference: not null } }
-                    && IsFixedSelfCounters(frame)
-                : Proved.Contains(PartitionOf(frame)));
+        frame.If is not null ? IsUpkeepDrawWithPowerThreshold(frame)
+        // A trigger that searches for a land has no games yet (#6517 step 4), nor has one that creates predefined tokens (#6569):
+        // the games compare the power, toughness, keywords and counters of the board, and see no token made.
+        : frame.Effect is not (EffectDef.SearchForLands or EffectDef.CreatePredefinedTokens) &&
+        (frame.When is TriggerDef.CombatDamageSelf || IsSelfCounters(frame)
+            ? frame is
+            {
+                When: TriggerDef.CombatDamageSelf { To: TriggerPlayer.APlayer, PrintedReference: not null },
+                Effect: EffectDef.PutCounters { Who: Affected.ThisObject { PrintedReference: not null } } put,
+                Targets.Count: 0,
+            } && put.Counter == CounterType.PlusOnePlusOne && PutCountersEffectFamily.Number(put.Count, put.Counter.Name) is not null
+            : Proved.Contains(PartitionOf(frame.When)));
 
-    // CR 603.4: the conditions about the players and the battlefield. Never the source's own state, which a source that has left
-    // is asked as it last existed (CR 113.7a, 608.2h), and never a trigger that looks back (CR 603.10).
-    private static bool AsksOnlyTheBattlefield(ConditionDef? condition) => condition is null
-        || condition is ConditionDef.YouControl or ConditionDef.YouControlAtLeast or ConditionDef.YouControlNone
-            or ConditionDef.YouAreTheMonarch or ConditionDef.YouArePoisoned or ConditionDef.MaxSpeed
-            or ConditionDef.ThereIsOnTheBattlefield or ConditionDef.CreaturesYouControlTotalPower
-        && !condition.AsksTheSource;
-
-    // Fixed +1/+1 counters on the bearer, named as the card names itself (CR 122.1a).
-    private static bool IsFixedSelfCounters(TriggeredAbilityDef frame) => frame is
+    private static bool IsUpkeepDrawWithPowerThreshold(TriggeredAbilityDef frame) => frame is
+    {
+        When: TriggerDef.YourStep { Step: StepStateType.Upkeep },
+        If: ConditionDef.YouControl
         {
-            Effect: EffectDef.PutCounters { Who: Affected.ThisObject { PrintedReference: not null } } put, Targets.Count: 0,
-        } && put.Counter == CounterType.PlusOnePlusOne && PutCountersEffectFamily.Number(put.Count, put.Counter.Name) is not null;
+            Filter: ObjectFilter.And(ObjectFilter.HasCardType { Type: CardType.Creature }, ObjectFilter.PowerCompared { AtLeast: true }),
+        },
+        Effect: EffectDef.Draw { Count: QuantityDef.Fixed },
+        Targets.Count: 0,
+    };
 
     private static bool IsSelfCounters(TriggeredAbilityDef frame) =>
         frame.Effect is EffectDef.PutCounters { Who: Affected.ThisObject };
@@ -198,7 +197,7 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
     }
 
     private static string PartitionOf(TriggeredAbilityDef frame) =>
-        frame.If is null ? PartitionOf(frame.When) : PartitionOf(frame.When) + IfBattlefield;
+        frame.If is null ? PartitionOf(frame.When) : StepIf;
 
     private static string PartitionOf(TriggerDef when) => when switch
     {

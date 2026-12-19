@@ -26,6 +26,12 @@ public sealed class TapForManaWriterTests
     [InlineData("{T}: Add {G} or {W}.", "{G}|{W}")]
     [InlineData("{T}: Add {B}, {G}, or {U}.", "{B}|{G}|{U}")]
     [InlineData("{T}: Add one mana of any color.", "{W}|{U}|{B}|{R}|{G}")]
+    [InlineData("{T}: Add {R}, {G}, {W}, or {U}.", "{R}|{G}|{W}|{U}")]
+    [InlineData("{T}: Add {W}, {U}, {B}, {G}, or {R}.", "{W}|{U}|{B}|{G}|{R}")]
+    [InlineData("{T}: Add {C}, {W}, {U}, {B}, or {R}.", "{C}|{W}|{U}|{B}|{R}")]
+    [InlineData("{T}: Add two mana of any one color.", "{W}{W}|{U}{U}|{B}{B}|{R}{R}|{G}{G}")]
+    [InlineData("{T}: Add three mana of any one color.", "{W}{W}{W}|{U}{U}{U}|{B}{B}{B}|{R}{R}{R}|{G}{G}{G}")]
+    [InlineData("{T}: Add nine mana of any one color.", "{W}{W}{W}{W}{W}{W}{W}{W}{W}|{U}{U}{U}{U}{U}{U}{U}{U}{U}|{B}{B}{B}{B}{B}{B}{B}{B}{B}|{R}{R}{R}{R}{R}{R}{R}{R}{R}|{G}{G}{G}{G}{G}{G}{G}{G}{G}")]
     public void TheLine_IsOneRecordOfItsOutputsInPrintedOrder_AndIsWrittenBack(string line, string outputs)
     {
         var card = Card(line);
@@ -44,6 +50,14 @@ public sealed class TapForManaWriterTests
     [InlineData("X")]
     [InlineData("G\n")]
     [InlineData("G or U\n")]
+    [InlineData("1 of any one color")]
+    [InlineData("0 of any one color")]
+    [InlineData("10 of any one color")]
+    [InlineData("X of any one color")]
+    [InlineData("3 of any one color\n")]
+    [InlineData("W or U or B or R or G")]
+    [InlineData("W or U or B or R or G or C")]
+    [InlineData("W or U or B or W")]
     public void ParametersTheFamilyDoesNotRead_HaveNoDefinitionForm(string parameters) =>
         Family.Define(new LineReading("tap-for-mana", parameters)).Should().BeNull();
 
@@ -60,8 +74,28 @@ public sealed class TapForManaWriterTests
     [InlineData("{T}: Add {G} or {W}. This land deals 1 damage to you.")]
     [InlineData("{T}: Add one mana of any color. Spend this mana only to cast creature spells.")]
     [InlineData("{T}: Add {G}. Activate only if you control a Forest.")]
-    [InlineData("{T}: Add two mana of any one color.")]
     [InlineData("{T}: Add one mana of any type.")]
+    [InlineData("{T}: Add one mana of any one color.")]
+    [InlineData("{T}: Add X mana of any one color, where X is this creature's power.")]
+    [InlineData("{T}: Add X mana of any one color.")]
+    [InlineData("{T}: Add ten mana of any one color.")]
+    [InlineData("{T}: Add two mana of any color.")]
+    [InlineData("{T}: Add three mana in any combination of colors.")]
+    [InlineData("{T}: Add two mana of any one color. Spend this mana only to cast creature spells.")]
+    [InlineData("{T}: Add three mana of any one color. Activate only if you control three or more lands with the same name.")]
+    [InlineData("{T}: Add three mana of any one color. Sacrifice this artifact.")]
+    [InlineData("{1}, {T}: Add three mana of any one color.")]
+    [InlineData("Exhaust — {T}: Add three mana of any one color.")]
+    [InlineData("Lands you control have \"{T}: Add three mana of any one color.\"")]
+    [InlineData("{T}: Add three mana of any one color")]
+    [InlineData("{T}: add three mana of any one color.")]
+    [InlineData("{T}: Add {W}, {U}, {B}, {R}, or {G}.")]
+    [InlineData("{T}: Add {W}, {U}, {B}, {R}, {G}, or {C}.")]
+    [InlineData("{T}: Add {W}, {U}, or {W}.")]
+    [InlineData("{T}: Add {W}, {U}, {B}, or {W}.")]
+    [InlineData("{T}: Add {W}, {U}, {B}, {R}.")]
+    [InlineData("{T}: Add {W}, {U}, {B}, and {R}.")]
+    [InlineData("{T}: Add {W}, {U}, or {B}, or {R}.")]
     [InlineData("{T}: Add {C}.\n{T}: Add {G}.")]
     public void AnotherCostRiderOrAbility_IsNeverPartOfThePlainLine(string text) =>
         Family.Read((CardEntity?)null, text).Should().BeNull();
@@ -82,7 +116,13 @@ public sealed class TapForManaWriterTests
     [InlineData()]
     [InlineData("{G}", "{G}")]
     [InlineData("{C}{C}", "{R}")]
-    [InlineData("{W}", "{U}", "{B}", "{R}")]
+    [InlineData("{W}{W}", "{U}{U}", "{B}{B}", "{R}{R}", "{G}{G}{G}")]
+    [InlineData("{U}{U}", "{W}{W}", "{B}{B}", "{R}{R}", "{G}{G}")]
+    [InlineData("{W}{W}", "{U}{U}", "{B}{B}", "{R}{R}")]
+    [InlineData("{W}", "{U}", "{B}", "{R}", "{G}", "{C}")]
+    [InlineData("{W}{W}{W}{W}{W}{W}{W}{W}{W}{W}", "{U}{U}{U}{U}{U}{U}{U}{U}{U}{U}", "{B}{B}{B}{B}{B}{B}{B}{B}{B}{B}",
+        "{R}{R}{R}{R}{R}{R}{R}{R}{R}{R}", "{G}{G}{G}{G}{G}{G}{G}{G}{G}{G}")]
+    [InlineData("{W}{W}", "{U}", "{B}{B}", "{R}", "{G}{G}")]
     [InlineData("{G}", "{R}", "{G}")]
     [InlineData("G")]
     [InlineData("{2}")]
@@ -120,6 +160,8 @@ public sealed class TapForManaWriterTests
     [InlineData("Gumato", "WithKeyword(\"Vigilance\")\n        .WithAbility(new TapManaDef(Seq.Of(\"{G}{G}{G}\")))")]
     [InlineData("Lotus Guardian", "WithKeyword(\"Flying\")\n        .WithAbility(new TapManaDef(Seq.Of(\"{W}\", \"{U}\", \"{B}\", \"{R}\", \"{G}\")))")]
     [InlineData("Nantuko Elder", "WithAbility(new TapManaDef(Seq.Of(\"{C}{G}\")))")]
+    [InlineData("Gilded Lotus", "WithAbility(new TapManaDef(Seq.Of(\"{W}{W}{W}\", \"{U}{U}{U}\", \"{B}{B}{B}\", \"{R}{R}{R}\", \"{G}{G}{G}\")))")]
+    [InlineData("Transdimensional Bovine", "WithKeyword(\"Flying\")\n        .WithAbility(new TapManaDef(Seq.Of(\"{W}{W}\", \"{U}{U}\", \"{B}{B}\", \"{R}{R}\", \"{G}{G}\")))")]
     [InlineData("Urborg Elf", "WithAbility(new TapManaDef(Seq.Of(\"{B}\", \"{G}\", \"{U}\")))")]
     public void ACommandRun_WritesThePoolCardsInPrintedOrder(string name, string calls)
     {

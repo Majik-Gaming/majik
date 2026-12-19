@@ -74,7 +74,10 @@ public sealed class LandRouteClassTests(ITestOutputHelper output)
     private static readonly Regex Reminder = new(@"\([^)]*\)", RegexOptions.CultureInvariant);
     private static readonly Regex AbilityWord = new(@"^[A-Z][\w' ]+ — ", RegexOptions.CultureInvariant);
     private static readonly Regex Keyword = new(
-        @"^(?:cycling|basic landcycling|\w+cycling|indestructible|flash|exalted|devoid)\b",
+        @"^(?:cycling|basic landcycling|\w+cycling|indestructible|flash|exalted|devoid|hideaway [0-9]+)\b",
+        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+    private static readonly Regex TriggeredKeyword = new(
+        @"^(?:exalted|hideaway [0-9]+)$",
         RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
     private static readonly Regex CostColon = new(@"^([^:""]+):\s*(.*)$", RegexOptions.CultureInvariant);
     private static readonly Regex CostWords = new(@"\{|Sacrifice|Pay|Discard|Remove|Exile|Tap", RegexOptions.CultureInvariant);
@@ -151,9 +154,11 @@ public sealed class LandRouteClassTests(ITestOutputHelper output)
         var fromKeywords = lines.Count(l => KindOf(l) == LineKind.Keyword && Cycling.IsMatch(AbilityWord.Replace(l, "")));
         if (activated.Count < act) missing.Add($"{activated.Count} activated abilities, prints {act}");
         if (activated.Count > act + fromKeywords) missing.Add($"{activated.Count} activated abilities, prints {act + fromKeywords} (a duplicate)");
-        // A triggered keyword is a triggered ability (CR 702.83a exalted, #4218).
+        // Each printed instance contributes a trigger (CR 702.83a, exalted, and CR 702.75a, hideaway).
         var trig = kinds.Count(k => k == LineKind.Triggered)
-            + lines.Count(l => KindOf(l) == LineKind.Keyword && AbilityWord.Replace(l, "").StartsWith("Exalted", StringComparison.OrdinalIgnoreCase));
+            + lines.Where(l => KindOf(l) == LineKind.Keyword)
+                .SelectMany(l => AbilityWord.Replace(l, "").Split(", "))
+                .Count(l => TriggeredKeyword.IsMatch(l));
         if (triggered < trig) missing.Add($"{triggered} triggered abilities, prints {trig}");
         if (triggered > trig && !TriggersForPrintedRules.ContainsKey(card.Name))
             missing.Add($"{triggered} triggered abilities, prints {trig} (a duplicate)");

@@ -11,8 +11,9 @@
 ## Coverage impact
 
 <!-- Card PRs: run tools/catalog.sh on the base and head builds. Record both full SHAs and the before/after
-     cards playable, rows, lines and relevant ranked units (id, rank and unlocks). List changed fact IDs
-     from git diff BASE HEAD -- Majik.Core/CardData/Catalog/Facts. Use the same revisions in review. -->
+     cards playable, rows, lines and relevant ranked units (id, rank and unlocks). List the changed families
+     (git diff BASE HEAD -- Majik.Core/CardData/Catalog/Facts: one file per whole-line family) and the changed card
+     records. Row, node and owner changes come from tools/catalog.sh on both revisions. Use the same revisions in review. -->
 
 <!-- If this changes Majik.Core/CardData/Catalog/pins.tsv (a pool refresh or a change to how a printed line is cut: a keyword
      in OracleLines, LineText, RowNormaliser, NodeSplitter, AbilityCatalog.KindOf), say what changed in the cut: the rows and

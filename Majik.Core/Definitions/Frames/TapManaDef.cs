@@ -11,10 +11,12 @@ namespace Majik.Core.Definitions;
 /// {T} ("{1}"), null for none. <paramref name="DamageToController"/> is damage from the source during resolution
 /// (CR 120, 605.3b). The definition families support a mana price or a damage rider on a line. With a
 /// <paramref name="Set"/> the line is "{T}: Add one mana of …" of a set read from the game (<see cref="OutputSetMana"/>,
-/// CR 106.7): it prints no mana of its own, so <paramref name="Outputs"/> is empty, and it has no price or rider.
+/// CR 106.7): it prints no mana of its own, so <paramref name="Outputs"/> is empty, and it has no price or damage rider.
+/// A <paramref name="Rider"/> is what happens when the mana the line adds is spent (CR 106.6a): each unit it makes
+/// carries it.
 /// </summary>
 public sealed record TapManaDef(Seq<string> Outputs, CostDef.Mana? Price = null, int DamageToController = 0,
-    ManaOutputSet? Set = null) : FrameDef
+    ManaOutputSet? Set = null, ManaRiderDef? Rider = null) : FrameDef
 {
     internal override void Materialize(FrameBuildContext context)
     {
@@ -26,18 +28,21 @@ public sealed record TapManaDef(Seq<string> Outputs, CostDef.Mana? Price = null,
         {
             if (Outputs.Count > 0 || Price is not null || DamageToController != 0)
                 throw new InvalidOperationException("A tap mana frame of a set has no printed output, price or damage rider.");
-            foreach (var ability in OutputSetMana.Abilities((Permanent)context.Card, context.Owner, Set)) context.Add(ability);
+            foreach (var ability in OutputSetMana.Abilities((Permanent)context.Card, context.Owner, Set, Rider)) context.Add(ability);
             return;
         }
 
         var price = Price is null ? null : ManaCost.Parse(Price.Cost);
         var damage = DamageToController > 0 ? ManaAbilityCosts.DealsDamage(DamageToController) : null;
+        var rider = Rider?.Build((Permanent)context.Card);
         foreach (var output in Outputs)
         {
             var mana = ManaCost.Parse(output);
-            context.Add(price is not null ? ManaAbility.ForManaAndTap((Permanent)context.Card, context.Owner, mana, price)
+            var ability = price is not null ? ManaAbility.ForManaAndTap((Permanent)context.Card, context.Owner, mana, price)
                 : damage is not null ? new ManaAbility(context.Card, context.Owner, mana, canActivateCheck: null, damage)
-                : new ManaAbility(context.Card, context.Owner, mana));
+                : new ManaAbility(context.Card, context.Owner, mana);
+            ability.Rider = rider;
+            context.Add(ability);
         }
     }
 }

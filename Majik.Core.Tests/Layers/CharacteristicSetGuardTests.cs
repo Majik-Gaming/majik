@@ -270,7 +270,7 @@ public sealed class CharacteristicSetGuardTests
     {
         var seen = new HashSet<Type>();
         foreach (var row in Filters()) Walk((ObjectFilter)row[1]);
-        seen.Should().Contain(Kinds(typeof(ObjectFilter)).Where(type => type != typeof(ObjectFilter.IsSuspected)), "a new kind of filter says what it reads, with a case here");
+        seen.Should().Contain(Kinds(typeof(ObjectFilter)).Where(type => type != typeof(ObjectFilter.IsSuspected) && !type.IsAssignableTo(typeof(ObjectFilter.LiveOnly))), "a new kind of filter says what it reads, with a case here");
 
         void Walk(ObjectFilter filter)
         {

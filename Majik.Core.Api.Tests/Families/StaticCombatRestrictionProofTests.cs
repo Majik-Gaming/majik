@@ -193,14 +193,6 @@ public sealed class StaticCombatRestrictionProofTests(ITestOutputHelper output)
         ? AttachedCombatRestrictionInAGameTests.PlayReading(name, cell, omitLine)
         : StaticCombatRestrictionInAGameTests.Play(name, cell, omitLine);
 
-    [Fact]
-    public async Task TheProofRejectsEveryChangedReadingAndOmittedLine()
-    {
-        var family = FamilyRegistry.Audited.Single(f => f.Id == FamilyId);
-        Assert.Empty(await FamilyAudit.Mutations([family]));
-        Assert.Empty(await FamilyAudit.LineRemovals([family]));
-    }
-
     [Theory]
     [InlineData("Creatures can't block this turn.")]
     [InlineData("Creatures can't block unless their controller pays {1}.")]

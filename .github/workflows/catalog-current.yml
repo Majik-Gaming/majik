@@ -28,9 +28,18 @@ jobs:
           revision=$(git rev-parse HEAD)
           temp=$(mktemp -d "$RUNNER_TEMP/catalog-current.XXXXXX")
           tools/catalog.sh --out "$temp/built"
+          GITHUB_SHA="$revision" node tools/status-page/build-status.mjs "$temp/expected.html" "$temp/built"
           status=0
           node tools/status-page/catalog-current.mjs check "$temp/built" "$temp/published" "$revision" \
             https://majik-gaming.github.io/majik/catalog/ || status=$?
+          if ! curl --fail --silent --show-error --max-time 30 -H 'Cache-Control: no-cache' \
+            "https://majik-gaming.github.io/majik/?revision=$revision-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" \
+            -o "$temp/published.html" || ! cmp "$temp/expected.html" "$temp/published.html"; then
+            message="Published status page differs from the rebuild of $revision or could not be downloaded."
+            echo "::error::$message"
+            echo "$message" >> "$GITHUB_STEP_SUMMARY"
+            status=1
+          fi
           tip=$(git ls-remote origin refs/heads/main | cut -f1) || tip=
           if [[ $tip != "$revision" ]]; then
             message="main moved from $revision to $tip during verification."

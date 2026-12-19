@@ -117,11 +117,30 @@ public sealed class TapForManaProof : WholeLineProof<TapForManaFamily>
 
     protected override IEnumerable<LineReading> ParameterMutations(LineReading node)
     {
-        var any = node.Parameters == "any color";
         var options = Expected(node.Parameters).ToList();
         var mutants = new List<string?>();
 
-        if (!any)
+        if (node.Parameters == "any color")
+        {
+            // Any colour as a choice of three or four, as all five at once, and as a choice of the last three. Its five colours in
+            // another order are the same choice in a game, so that is no mutant.
+            mutants.Add(Of(Colours.Select(c => c.ToString()).Take(3)));
+            mutants.Add(Of(Colours.Select(c => c.ToString()).Take(4)));
+            mutants.Add(Colours);
+            mutants.Add(Of(Colours.Select(c => c.ToString()).Skip(2)));
+            mutants.Add("2 of any one color");
+        }
+        else if (AnyOneAmount(node.Parameters) is { } amount)
+        {
+            // One more and one fewer mana of one colour; one mana of any colour for the least amount, which has no fewer.
+            if (amount < 9) mutants.Add($"{amount + 1} of any one color");
+            mutants.Add(amount > 2 ? $"{amount - 1} of any one color" : "any color");
+            // The amount made at once of one colour only, as a choice of the colours, and all of them at once.
+            mutants.Add(new string('W', amount));
+            mutants.Add(Of(Colours.Select(c => c.ToString()).Take(3)));
+            mutants.Add(Colours);
+        }
+        else
         {
             // Another colour, one more and one fewer of a symbol.
             var other = Colours.Concat("C").First(c => c != options[0][0] && !options.Contains(c.ToString()));
@@ -130,18 +149,12 @@ public sealed class TapForManaProof : WholeLineProof<TapForManaFamily>
             if (options[0].Length > 1) mutants.Add(Of(options.Select((o, i) => i == 0 ? o[..^1] : o)));
             // One option removed, one added, and a choice made at once.
             if (options.Count > 1) mutants.Add(Of(options.Take(options.Count - 1)));
-            if (options.Count < 3) mutants.Add(Of(options.Append(other.ToString())));
+            if (options.Count < 5) mutants.Add(Of(options.Append(other.ToString())));
             if (options.Count > 1) mutants.Add(string.Concat(options));
-            // A fixed mana that is a choice instead, and a choice of colours that is any colour.
+            // A fixed mana that is a choice instead, and a choice of colours that is any colour or an amount of one.
             if (options.Count == 1 && options[0].Length > 1) mutants.Add(Of(options[0].Select(c => c.ToString())));
             if (options.Count > 1) mutants.Add("any color");
-        }
-        else
-        {
-            // Any colour as a choice of three, and as all five at once.
-            mutants.Add(Of(Colours.Select(c => c.ToString()).Take(3)));
-            mutants.Add(Colours);
-            mutants.Add(Of(Colours.Select(c => c.ToString()).Skip(2)));
+            if (options.Count > 1) mutants.Add("2 of any one color");
         }
 
         foreach (var parameters in mutants.Where(p => p is not null && p != node.Parameters).Distinct())
@@ -149,9 +162,16 @@ public sealed class TapForManaProof : WholeLineProof<TapForManaFamily>
     }
 
     /// <summary>The options a printed reading makes, read here and not from the family: "any color" is the five colours (CR 105.1),
-    /// a choice is its options, and anything else is the one mana it prints.</summary>
+    /// "3 of any one color" is each of them three times over, a choice is its options, and anything else is the one mana it
+    /// prints.</summary>
     private static IReadOnlyList<string> Expected(string parameters) =>
-        parameters == "any color" ? [.. Colours.Select(c => c.ToString())] : parameters.Split(" or ");
+        parameters == "any color" ? [.. Colours.Select(c => c.ToString())]
+        : AnyOneAmount(parameters) is { } amount ? [.. Colours.Select(c => new string(c, amount))]
+        : parameters.Split(" or ");
+
+    /// <summary>The number in "3 of any one color", or null for any other parameters.</summary>
+    private static int? AnyOneAmount(string parameters) =>
+        parameters.EndsWith(" of any one color", StringComparison.Ordinal) ? int.Parse(parameters[..parameters.IndexOf(' ')]) : null;
 
     private static string Of(IEnumerable<string> options) => string.Join(" or ", options);
 }

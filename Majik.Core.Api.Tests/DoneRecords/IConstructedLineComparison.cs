@@ -80,6 +80,25 @@ internal sealed class ConstructedLineBuild(CardEntity row, CardEntity canonical,
         comparison.Compare(this, report);
     }
 
+    /// <summary>Whether a comparison has already claimed <paramref name="line"/> (one claim for each line).</summary>
+    internal bool IsClaimed(int line) => _claims is not null && _claims.ContainsKey(line);
+
+    /// <summary>A comparison that cannot compare <paramref name="line"/> says so here. A later comparison may still
+    /// claim the line: only what stays unclaimed is counted, when the build is done (<see cref="Flush"/>).</summary>
+    internal void NotCompared(int line, string kind) => (_notCompared ??= []).Add((line, kind));
+
+    internal bool IsNotCompared(int line) => _notCompared?.Exists(entry => entry.Line == line) == true;
+
+    internal void Flush(ConstructedLineReport report)
+    {
+        if (_notCompared is null) return;
+        foreach (var (line, kind) in _notCompared)
+            if (!IsClaimed(line)) report.CountNotCompared(kind);
+        _notCompared = null;
+    }
+
+    private List<(int Line, string Kind)>? _notCompared;
+
     internal void Claim(int line)
     {
         _claims ??= [];

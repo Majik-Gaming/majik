@@ -63,21 +63,6 @@ public sealed class LandSearchSpellProofTests(ITestOutputHelper output)
     public Task Baseline_EveryReadingSearchesAsTheSorceryResolves(LineReading reading) =>
         ProofRunner.For(new LandSearchSpellProof()).Baseline(reading);
 
-    // The line removed from the fixture leaves a sorcery with no spell, which the engine refuses to cast and reports.
-    [Fact]
-    [ExpectsContainedFault]
-    public async Task EveryReadingAndItsMutants_AreAudited()
-    {
-        var family = FamilyRegistry.Audited.Single(f => f.Id == FamilyId);
-        var cells = FamilyRegistry.Cells.Where(c => c.Family == FamilyId).ToList();
-        output.WriteLine($"{family.Proof!.Cases.Count} readings");
-
-        FamilyAudit.Cells([family], cells, FamilyRegistry.IsRealGame).Should().BeEmpty();
-        (await FamilyAudit.Readings([family], cells)).Should().BeEmpty();
-        (await FamilyAudit.Mutations([family])).Should().BeEmpty();
-        (await FamilyAudit.LineRemovals([family])).Should().BeEmpty();
-    }
-
     [Theory]
     [InlineData(Battlefield)]
     [InlineData(Tapped)]

@@ -359,10 +359,9 @@ public sealed class BlockingPairProofTests(ITestOutputHelper output)
         Assert.DoesNotContain(hits, hit => hit.Card.Faces.Count > 0);
     }
 
-    // The audit of the kit: every changed reading is killed by the games, those that the pool prints beside each other included
-    // (the reading "creatures with defender" taken for "Walls", the Humans for the legendary creatures).
+    // Include closely related restrictions among the mutants played by the shared audit.
     [Fact]
-    public async Task TheAuditKillsEveryChangedReadingAndOmittedLine()
+    public void PoolReadings_GenerateMutantsForSimilarPrintedRestrictions()
     {
         var proof = new BlockingPairProof();
         foreach (var (printed, taken) in new[]
@@ -376,9 +375,6 @@ public sealed class BlockingPairProofTests(ITestOutputHelper output)
             if (reading is null) continue;
             Assert.Contains(proof.Mutations(reading), mutant => mutant.Parameters == taken);
         }
-        var family = FamilyRegistry.Audited.Single(f => f.Id == FamilyId);
-        Assert.Empty(await FamilyAudit.Mutations([family]));
-        Assert.Empty(await FamilyAudit.LineRemovals([family]));
     }
 
     // CR 509.1b: the proof is worth what its probes can tell apart. Any reading could be taken for any other by a faulty

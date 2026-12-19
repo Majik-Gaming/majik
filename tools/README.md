@@ -8,7 +8,7 @@ Scripts for working on the repository. All run under Git Bash (Windows) or bash.
 | `pr-refresh.sh` | Brings one pull request up to date: merges `main`, regenerates drifted tables, re-runs known flaky failures, re-enqueues. | `pr-refresh.tests.sh` |
 | `pr-shepherd.sh` | Watches the open pull requests; one long-running loop that writes an event line when a session is wanted. | `pr-shepherd.tests.sh` |
 | `rules-map.sh` | Builds the rules map in `artifacts/rules-map/` and prints status totals. Use `--changes` to print changed rules and `--inventory FILE` for citation totals and unlisted numbers. | `RulesMapGuardTests`, `RulesMapTests` |
-| `catalog.sh` | Generates the seven catalog reports into `artifacts/catalog/`, or into `--out DIR`, and prints the summary and the first 20 units of `next.tsv`. This is the command a planner runs; it reads only the checkout. Use `--update-facts` to refresh the tracked facts after regenerating records. | `CatalogFactGuardTests`, `CatalogCalculationTests`, `AbilityCatalogGuardTests` |
+| `catalog.sh` | Generates the seven catalog reports into `artifacts/catalog/`, or into `--out DIR`, and prints the summary and the first 20 units of `next.tsv`. This is the command a planner runs; it reads only the checkout. Use `--update-facts` to refresh the tracked family facts (one file per whole-line family) and `pins.tsv`. | `CatalogFactGuardTests`, `CatalogCalculationTests`, `AbilityCatalogGuardTests` |
 | `covering-tests.sh` | Prints the `dotnet test` lines for the tests that cover your diff against `origin/main` (or a base you name), ready for `test-slot.sh`. Runs nothing; the routing is the table `covering-tests.tsv`. | `scripts/covering-tests.py --self-test` |
 | `status-page/build-status.mjs` | Builds the public ability status page from the catalog tables (Node). | `status-page/build-status.test.mjs` |
 | `status-page/catalog-current.mjs` | Labels a publication with its source SHA and compares the hosted reports with a fresh build. | `status-page/catalog-current.test.mjs` |
@@ -59,14 +59,14 @@ The [ability status page](https://majik-gaming.github.io/majik/) and the seven p
 
 ```bash
 tools/catalog.sh
-node tools/status-page/build-status.mjs _site/index.html artifacts/catalog
-node --test tools/status-page/*.test.mjs
+node tools/status-page/build-status.mjs artifacts/index.html artifacts/catalog
+tools/test-slot.sh --light -- node --test tools/status-page/*.test.mjs
 ```
 
-The generator stops, naming the file, when a column it reads is missing or a row has a status it does not know. A new
+The generator checks counts, reconciles row and family totals and rejects unknown row statuses. A new
 status of the catalog writer (`Majik.Core.Api.Tests/Catalog/AbilityCatalog.cs`) is added to its `stages` map.
 
-`catalog-current.yml` checks the published revision and every report daily. It independently builds the pinned main
+`catalog-current.yml` checks the published revision, page HTML and every report daily. It independently builds the pinned main
 revision and compares the bytes before any repair. If it fails, dispatch `status-page` on current `main` and rerun
 `catalog-current` when deployment succeeds. `catalog-history.yml` records the daily totals on the `metrics` branch.
 
