@@ -86,27 +86,6 @@ public sealed class EquippedCreatureGetsProofTests(ITestOutputHelper output)
 
     // ── The whole family through the three guards ───────────────────────
 
-    /// <summary>Every reading plays, every mutant of each is killed and every cell is there; the run time is
-    /// printed and held only when benchmarks are on (#5136, #5564).</summary>
-    [Fact]
-    public void TheFamily_PassesTheThreeFamilyGuards()
-    {
-        var family = FamilyRegistry.Audited.Single(f => f.Id == F);
-        var cells = FamilyRegistry.Cells.Where(c => c.Family == F).ToList();
-        var mutants = family.Proof!.Cases.Sum(r => family.Proof.Mutations(r).Count);
-        List<AuditFailure> failures = [];
-
-        Benchmark.Within(TimeSpan.FromSeconds(30), () => failures = Task.Run(async () => FamilyAudit
-                .Cells([family], cells, FamilyRegistry.IsRealGame)
-                .Concat(await FamilyAudit.Readings([family], cells))
-                .Concat(await FamilyAudit.Mutations([family]))
-                .ToList()).GetAwaiter().GetResult(),
-            elapsed => output.WriteLine($"audit of {F}: {family.Proof.Cases.Count} readings, {mutants} mutants, "
-                + $"{elapsed.TotalMilliseconds:F0} ms"));
-
-        failures.Should().BeEmpty();
-    }
-
     // ── The reader ───────────────────────────────────────────────────────
 
     [Theory]

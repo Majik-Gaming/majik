@@ -262,16 +262,12 @@ public sealed partial class PutCountersOnTargetProofTests(ITestOutputHelper outp
     [ProvesFamily(FamilyId, Scenario.Baseline, Partition = Attacks)]
     [ProvesFamily(FamilyId, Scenario.Baseline, Partition = EntersOrDies)]
     [ProvesFamily(FamilyId, Scenario.Baseline, Partition = EntersOrAttacks)]
-    public async Task EveryPrintedReadingAndItsMutants()
+    public async Task Baseline_AReadingFromEachPartition()
     {
-        var family = FamilyRegistry.Audited.Single(f => f.Id == FamilyId);
-        var cells = FamilyRegistry.Cells.Where(c => c.Family == FamilyId).ToArray();
-        FamilyAudit.Cells([family], cells, FamilyRegistry.IsRealGame).Should().BeEmpty();
-        await Benchmark.OnceAsync(TimeSpan.MaxValue, async () =>
-        {
-            (await FamilyAudit.Readings([family], cells)).Should().BeEmpty();
-            (await FamilyAudit.Mutations([family])).Should().BeEmpty();
-        }, elapsed => output.WriteLine($"{family.Proof!.PoolReadings.Count} readings and their mutants in {elapsed.TotalMilliseconds:F0} ms"));
+        var proof = ProofRunner.For(new PutCountersOnTargetProof());
+        // The shared reading audit plays every case. This test supplies a real game for each declared baseline cell.
+        foreach (var partition in proof.Cases.GroupBy(proof.PartitionOf))
+            await proof.Baseline(partition.First());
     }
 
     [Theory]

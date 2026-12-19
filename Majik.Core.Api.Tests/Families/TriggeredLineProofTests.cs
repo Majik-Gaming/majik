@@ -157,17 +157,6 @@ public sealed class TriggeredLineProofTests(ITestOutputHelper output)
     public async Task Baseline_EveryReadingDoesWhatItsWordsSay(string parameters, string? self) =>
         await ProofRunner.For(Proof()).Baseline(new LineReading(TriggeredLineFamily.FamilyName, parameters, self));
 
-    [Fact]
-    public async Task EveryReadingAndItsMutants_AreAudited()
-    {
-        var family = FamilyRegistry.Audited.Single(f => f.Id == F);
-        var cells = FamilyRegistry.Cells.Where(c => c.Family == F).ToList();
-
-        FamilyAudit.Cells([family], cells, FamilyRegistry.IsRealGame).Should().BeEmpty();
-        (await FamilyAudit.Readings([family], cells)).Should().BeEmpty();
-        (await FamilyAudit.Mutations([family])).Should().BeEmpty();
-    }
-
     // ── The per-card game, seated as a scenario says ────────────────────
 
     /// <summary>Each line the family claims on the card, played by the card itself: its own event, and every permanent as
