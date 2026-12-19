@@ -30,8 +30,6 @@ public sealed class GroupDamageFamily : WholeLineFamily, IAbilitySourceWriter
     private const string EachPlayer = " and each player";
     private const string EachOpponent = " and each opponent";
     private const string Join = " and each ";
-    private const string OnTheBattlefield = " on the battlefield";
-    private const string YouControl = " you control";
 
     private static readonly Regex Line = new(
         @"^(?<self>.+?) deals (?<amount>X|[1-9]\d*) damage to (?<to>each [^.]+?)(?:, where X is the number of (?<count>[^.,]+))?\.$",
@@ -113,7 +111,8 @@ public sealed class GroupDamageFamily : WholeLineFamily, IAbilitySourceWriter
     // A number this family's lines say: a printed one, the announced X, or a count it prints back.
     private static bool IsReadAmount(QuantityDef amount) =>
         amount == QuantityDef.AnnouncedX || amount.Printed > 0
-        || amount is QuantityDef.CountOf { Group: var counted } && PrintCount(counted) is { } words && ReadCount(words) == counted;
+        || amount is QuantityDef.CountOf { Group: var counted } && AffectedGroupFamily.PrintBattlefieldCount(counted) is { } words
+            && AffectedGroupFamily.ReadBattlefieldCount(words) == counted;
 
     // A group of one part, or parts joined by "and each", each one a group this family reads.
     private static bool IsReadGroup(ObjectFilter filter) =>
@@ -136,7 +135,7 @@ public sealed class GroupDamageFamily : WholeLineFamily, IAbilitySourceWriter
             case [Announced, var group]:
                 (amount, to) = (QuantityDef.AnnouncedX, group);
                 break;
-            case [Counted, var group, var count] when ReadCount(count) is { } counted:
+            case [Counted, var group, var count] when AffectedGroupFamily.ReadBattlefieldCount(count) is { } counted:
                 (amount, to) = (new QuantityDef.CountOf(counted), group);
                 break;
             default:
@@ -176,21 +175,4 @@ public sealed class GroupDamageFamily : WholeLineFamily, IAbilitySourceWriter
         _ => false,
     };
 
-    // "creatures on the battlefield", "Gates you control": the plural of a group, with whose it is.
-    private static Affected.Each? ReadCount(string words)
-    {
-        var everyone = words.EndsWith(OnTheBattlefield, StringComparison.Ordinal);
-        if (!everyone && !words.EndsWith(YouControl, StringComparison.Ordinal)) return null;
-        var group = AffectedGroupFamily.ReadSweepGroup("all " + (everyone ? words[..^OnTheBattlefield.Length] : words));
-        return group is { ManaValue: null } && PrintCount(group) == words ? group : null;
-    }
-
-    private static string? PrintCount(Affected.Each group)
-    {
-        if (group.ManaValue is not null || AffectedGroupFamily.PrintSweepGroup(group) is not { } printed
-            || !printed.StartsWith("all ", StringComparison.Ordinal)) return null;
-        var words = printed["all ".Length..];
-        if (words.EndsWith(YouControl, StringComparison.Ordinal)) return words;
-        return words.EndsWith(" control", StringComparison.Ordinal) ? null : words + OnTheBattlefield;
-    }
 }

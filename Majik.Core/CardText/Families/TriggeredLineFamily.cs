@@ -14,6 +14,8 @@ namespace Majik.Core.CardText.Families;
 /// A printed line that is one triggered frame (CR 603.1): the line family of <see cref="TriggeredFrameFamily"/>, proved
 /// once for each trigger record and checked card by card. The frame is the whole reading; a line another whole-line family
 /// reads stays that family's, so no line has two readers.
+/// Counted entry damage covers individual entries of one creature subtype, including the trigger bearer when it says
+/// so. Its amount counts that same subtype under the ability controller's control (CR 109.5, 603.6a, 608.2h).
 /// </summary>
 /// <remarks>
 /// The citation is "partition;line": the line is the one the frame renders, never the one it was read from, with the words
@@ -35,6 +37,7 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
     internal const string ObjectEntersOpponents = "object-enters-opponents";
     internal const string ObjectEntersOrSelf = "object-enters-or-self";
     internal const string ObjectEntersBatch = "object-enters-batch";
+    internal const string CountedEntryDamage = "counted-entry-damage";
     internal const string CombatDamage = "combat-damage";
     internal const string CreaturesHit = "your-creatures-hit";
     internal const string Step = "your-step";
@@ -53,6 +56,7 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
     [
         Enters, Dies, Attacks, EntersOrAttacks, LandEnters, ObjectEntersYours, ObjectEntersAny, ObjectEntersOrSelf, Step, CombatDamage,
         Expend, StepIf, SpellCastDraw, OptionalEntersYours, OptionalEntersAny, OpponentCastCounter, PlayerCastCounter, UpkeepExilePlay,
+        CountedEntryDamage,
     ];
 
     // The partitions of ObjectEnters that no line of the pool reads yet (an effect after its comma that is a node): they have a
@@ -73,6 +77,7 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
 
         if (frame.Optional) return frame.OptionalCastCounters is not null || IsOptionalEntryDraw(frame);
         if (frame.If is not null) return IsUpkeepDrawWithPowerThreshold(frame);
+        if (frame.Effect is EffectDef.DealDamage { Dealer: not null }) return IsCountedEntryDamage(frame);
 
         if (frame.When is TriggerDef.SpellCast cast)
             return cast.Who == TriggerPlayer.You
@@ -93,6 +98,22 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
                 } && put.Counter == CounterType.PlusOnePlusOne && PutCountersEffectFamily.Number(put.Count, put.Counter.Name) is not null
                 : Proved.Contains(PartitionOf(frame.When)));
     }
+
+    private static bool IsCountedEntryDamage(TriggeredAbilityDef frame) => frame is
+    {
+        When: TriggerDef.ObjectEnters
+        {
+            Whose: TriggerPlayer.You, What: ObjectFilter.HasCardSubtype(var subtype), IsLandfall: false, OneOrMore: false,
+        } entry,
+        Effect: EffectDef.DealDamage
+        {
+            Dealer: Affected.TriggeringPermanent, Recipient: Affected.Target { Slot: 0, Distributive: false, JoinedSource: null },
+            Amount: QuantityDef.CountOf { Group: { Distributive: false, ManaValue: null } group },
+            Players: DamagedPlayers.None,
+        },
+        Targets: [var target], Word: null,
+    } && entry.Another == entry.OrSelf && CreatureTypes.IsCreatureType(subtype) && target == TargetSpec.AnyTarget()
+        && group.Filter == Selector.Permanents(ObjectFilter.Is(subtype) & ObjectFilter.YouControl);
 
     private static bool IsOptionalEntryDraw(TriggeredAbilityDef frame)
     {
@@ -259,7 +280,8 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
     private static string PartitionOf(TriggeredAbilityDef frame)
     {
         if (frame.Effect is EffectDef.ExileTopForPlay) return UpkeepExilePlay;
-        if (!frame.Optional) return frame.If is null ? PartitionOf(frame.When) : StepIf;
+        if (!frame.Optional)
+            return frame.If is not null ? StepIf : IsCountedEntryDamage(frame) ? CountedEntryDamage : PartitionOf(frame.When);
         return frame.When switch
         {
             TriggerDef.SpellCast { Who: TriggerPlayer.AnOpponent } => OpponentCastCounter,

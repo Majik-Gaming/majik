@@ -14,6 +14,7 @@ internal static class TargetSpecSource
     internal static string? TryWrite(TargetSpec spec, DefinitionSourceWriter? filters)
     {
         if (spec == TargetSpec.CreaturePermanent) return "TargetSpec.CreaturePermanent";
+        if (spec == TargetSpec.AnyTarget()) return "TargetSpec.AnyTarget()";
         if (spec is not { Filter: ZoneSelector { Zone: ZoneType.Battlefield } selector,
                 Rules: { DistinctFromRequest: null, ControlledByRequest: null } }
             || (filters is null ? WriteFilter(selector.Filter) : filters.Filter(selector.Filter)) is not { } filter) return null;

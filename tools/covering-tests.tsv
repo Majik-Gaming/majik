@@ -518,4 +518,8 @@ Majik.TestSupport/CastSpellPowerProbe.cs	Majik.Core.Tests	class	Simulation.CastS
 Majik.TestSupport/CastSpellPowerProbe.cs	Majik.Core.Api.Tests	class	CastSpellPowerReplayTests	-	CR 608.2h: replay of the test-only power reader
 Majik.Core/Definitions/Effects/DealDamage.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.TriggeringObjectDamageInAGameTests	-	#3991: the explicitly named damage source through targeting and replay
 Majik.Core/Domain/DomainEvents/DamageDealtEvent.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.TriggeringObjectDamageInAGameTests	-	#3991: damage event and history identify the object named by the instruction
+Majik.Core/CardText/Families/CountedEntryDamageEffectFamily.cs	Majik.Core.Tests	class	CardText.Families.TriggeredLineCountedDamageWriterTests	-	#6296: bound counts and the canonical damage target
+Majik.Core/CardText/Families/CountedEntryDamageEffectFamily.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.CountedEntryDamageInAGameTests	-	#6296: production counted entry damage and Dragon Tempest admission
+Majik.Core/CardText/Families/TriggeredFrameFamily.cs	Majik.Core.Tests	class	CardText.Families.TriggeredLineCountedDamageWriterTests	-	#6296: X requires a supported binding
+Majik.Core/CardText/Families/AffectedGroupFamily.cs	Majik.Core.Api.Tests	class	Families.GroupDamageLinesInAGameTests	-	#6518: the same battlefield count words in an ordinary damage spell
 Majik.Core/Effects/ContinuousEffectsService.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.TriggeringObjectDamageInAGameTests	-	#3991: departure characteristics reuse unchanged sets

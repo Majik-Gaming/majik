@@ -257,6 +257,11 @@ while later entries are still being judged. The call returns what each entry's r
 "and each player" or "and each opponent": the group is picked and a counted X (`QuantityDef.CountOf`) is evaluated once, as
 the instruction starts (CR 608.2h). The `group-damage` family reads these lines of instants and sorceries.
 
+An entry-triggered damage instruction can give `EffectDef.DealDamage` the exact entering object as its dealer.
+The ability's controller chooses the target and supplies "you" to a battlefield count as the instruction resolves
+(CR 109.5, 603.3d, 608.2h). The damage funnel uses the dealer's current or last-known controller and qualities
+for damage and its replacements (CR 120.7, 608.2h, 614.1).
+
 A player loses life or gets poison counters from an infect source (CR 120.3a-b). For a permanent,
 `DamageFunnel.RecipientKindsOf` reads the current types (CR 613.1d, 712.8e). One `DamageIntent` names
 all those types, so a replacement or prevention keyed on any one of them sees the whole amount.
