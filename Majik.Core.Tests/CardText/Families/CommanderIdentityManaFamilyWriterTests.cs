@@ -17,6 +17,7 @@ public sealed class CommanderIdentityManaFamilyWriterTests
     [Theory]
     [InlineData("Command Tower")]
     [InlineData("Arcane Signet")]
+    [InlineData("Commander's Sphere")]
     public void TheGeneratorWritesTheReadSet(string name)
     {
         var row = Pool(name);
@@ -33,13 +34,11 @@ public sealed class CommanderIdentityManaFamilyWriterTests
             ".WithAbility(new TapManaDef(default, Set: new ManaOutputSet.CommanderIdentity()))").And.NotContain(line.Text);
     }
 
-    // Each of these prints the clause in a line of its own, beside lines that are another family's or no family's.
-    [Theory]
-    [InlineData("Commander's Sphere")]
-    [InlineData("Hidden Hideout")]
-    public void AClauseBesideOtherLines_IsReadOnItsOwn_AndTheCardStaysRefused(string name)
+    // Hidden Hideout still has another ability without a complete reader.
+    [Fact]
+    public void AClauseBesideUnreadLines_IsReadOnItsOwn()
     {
-        var row = Pool(name);
+        var row = Pool("Hidden Hideout");
         PrintedLines.Of(row).Where(l => Family.Read(row, l.RecordText) is not null).Should().ContainSingle()
             .Which.Text.Should().Be("{T}: Add one mana of any color in your commander's color identity.");
         Refused(row).Should().NotBeEmpty();

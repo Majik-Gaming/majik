@@ -5,7 +5,7 @@ using Majik.Core.Players;
 namespace Majik.Core.Definitions;
 
 /// <summary>
-/// "{mana}, {T}, Sacrifice this artifact: Draw N cards." (CR 602.1, 602.2). The three costs are paid
+/// "Sacrifice this artifact: Draw a card" with or without mana and tap costs (CR 602.1, 602.2). Costs are paid
 /// as the ability is activated (CR 602.2b applying 601.2h), once, by the player who activates it, and
 /// the ability resolves on its own (CR 113.7a): what it does as it resolves is the draw, for the
 /// player who controls it as it resolves (CR 109.5). The artifact it came from may have come back
@@ -21,10 +21,19 @@ internal static class ArtifactSacrificeDraw
         ArgumentNullException.ThrowIfNull(mana);
         ArgumentNullException.ThrowIfNull(tap);
         ArgumentNullException.ThrowIfNull(sacrifice);
+        return Definition(Seq.Of<CostDef>(mana, tap, sacrifice), cards);
+    }
+
+    internal static ActivatedAbilityDef Definition(CostDef.SacrificeSelf sacrifice, int cards)
+    {
+        ArgumentNullException.ThrowIfNull(sacrifice);
+        return Definition(Seq.Of<CostDef>(sacrifice), cards);
+    }
+
+    private static ActivatedAbilityDef Definition(Seq<CostDef> costs, int cards)
+    {
         ArgumentOutOfRangeException.ThrowIfLessThan(cards, 1);
-        return new ActivatedAbilityDef(
-            Seq.Of<CostDef>(mana, tap, sacrifice), default,
-            new EffectDef.Draw(QuantityDef.Of(cards)), TimingDef.AnyTime);
+        return new ActivatedAbilityDef(costs, default, new EffectDef.Draw(QuantityDef.Of(cards)), TimingDef.AnyTime);
     }
 
     /// <summary>The ability on <paramref name="artifact"/>, controlled by <paramref name="owner"/> when it is built.

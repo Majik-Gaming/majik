@@ -33,6 +33,27 @@ public sealed class ArtifactSacrificeDrawWriterTests
             .And.NotContain("Sacrifice this artifact: Draw");
     }
 
+    [Fact]
+    public void ALineWithOnlySacrifice_WritesOnlyThatCost()
+    {
+        var card = Written(Rock("Sacrifice this artifact: Draw a card."));
+
+        card.Definition.Faces[0].Abilities.Should().ContainSingle().Which.Should().Be(
+            new ActivatedAbilityDef(Seq.Of<CostDef>(CostDef.SacrificeSelf.ThisArtifact), default,
+                new EffectDef.Draw(QuantityDef.Of(1)), TimingDef.AnyTime));
+        DefinitionSource.Write(card).Should().Contain("CostDef.SacrificeSelf.ThisArtifact")
+            .And.NotContain("CostDef.Mana")
+            .And.NotContain("CostDef.TapSelf");
+    }
+
+    [Theory]
+    [InlineData("Sacrifice an artifact: Draw a card.")]
+    [InlineData("Sacrifice this artifact: Draw two cards.")]
+    [InlineData("Sacrifice this artifact: Draw a card. Activate only as a sorcery.")]
+    [InlineData("{T}, Sacrifice this artifact: Draw a card.")]
+    public void ALineWithDifferentCostsOrEffects_IsNotReadAsSacrificeOnly(string line) =>
+        new ArtifactSacrificeDrawFamily().Read(Rock(line), line).Should().BeNull();
+
     [Theory]
     [InlineData(0)]
     [InlineData(6)]
