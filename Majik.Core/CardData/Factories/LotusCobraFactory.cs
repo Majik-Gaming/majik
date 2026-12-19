@@ -30,17 +30,18 @@ public static class LotusCobraFactory
 
         // CR 603.3, 605.1b: a land entering puts a mandatory trigger on the stack.
         // The firing's controller chooses a color as that trigger resolves.
+        Permanent source = card;
         var landfallEffect = new Effect(
             $"{CardName}: landfall — add one mana of any color",
             async rc =>
             {
-                var controller = rc.You(card);
+                var controller = rc.You(source);
                 var color = colorPicker?.Invoke() ?? DefaultColor;
                 if (rc.Decisions.IsSeated(controller))
                     color = await rc.Decisions.ManaColorAsync(controller, rc.Game, $"{CardName}: mana color", color, rc.Ct)
                         .ConfigureAwait(false);
 
-                controller.AddManaToPool(BuildOneManaOfColor(color), rc.ManaSource(card), ManaDuration.Step);
+                controller.AddManaToPool(BuildOneManaOfColor(color), rc.ManaSource(source), ManaDuration.Step);
             });
 
         var landfallTrigger = new TriggeredAbility(

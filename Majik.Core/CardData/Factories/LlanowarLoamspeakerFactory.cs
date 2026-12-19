@@ -16,6 +16,12 @@ public static class LlanowarLoamspeakerFactory
     private static readonly CardDefinition Definition =
         CardDefinitionLoader.FromEmbeddedResource("llanowar-loamspeaker");
 
+    private static readonly TargetSpec ControlledLand = new(
+        Selector.Permanents(ObjectFilter.Is(CardType.Land) & ObjectFilter.YouControl), 1, 1, TargetRules.None)
+    {
+        Description = "target land you control",
+    };
+
     public const int AnimatedPower = 3;
     public const int AnimatedToughness = 3;
 
@@ -41,7 +47,7 @@ public static class LlanowarLoamspeakerFactory
             controller: owner,
             costs: [Primitives.Costs.TapSelf(card)],
             effects: [animate],
-            targetRequests: [TargetRequest.For(TargetSpec.Target("target land you control"), BotIntent.Buff)],
+            targetRequests: [TargetRequest.For(ControlledLand, BotIntent.Buff)],
             sorcerySpeed: true));
         return card;
     }
