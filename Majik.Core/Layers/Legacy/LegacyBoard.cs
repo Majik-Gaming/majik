@@ -77,11 +77,18 @@ internal static class LegacyBoard
         if (game is null) return null;
         // Most ordinary entries have no continuous effect writing the requested fields.
         // If one can write them, run the full pass, including every selector dependency.
-        foreach (var effect in game.Services.Effects.RegisteredEffects)
+        var effects = game.Services.Effects.RegisteredEffects;
+        for (var i = 0; i < effects.Count; i++)
         {
+            var effect = effects[i];
             if (!effect.ChangesCharacteristics) continue;
-            if (effect is IDefinedEffect data && !data.Def.Parts.Any(part => (part.Changes & reads) != 0))
-                continue;
+            if (effect is IDefinedEffect data)
+            {
+                var parts = data.Def.Parts;
+                var j = 0;
+                while (j < parts.Length && (parts[j].Changes & reads) == 0) j++;
+                if (j == parts.Length) continue;
+            }
             // The capture leaves out an effect that is not in force (a static ability of a card in a
             // library), unless it comes with the entrant. Such an effect writes nothing here.
             if (!ReferenceEquals(effect.StaticAbilityOf, permanent)
