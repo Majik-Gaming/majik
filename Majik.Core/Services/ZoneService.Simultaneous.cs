@@ -641,7 +641,7 @@ public partial class ZoneService
                     e => e.Move.Intent.Controller ?? e.Move.Card.Owner, order.Players, order.Services.Effects.ActivePlayer);
                 var prepared = new Dictionary<ICard, PreparedMove>(ReferenceEqualityComparer.Instance);
                 foreach (var entry in choices)
-                    if (Prepare(entry) is { } ready) prepared.Add(entry.Move.Card, ready);
+                    if (Prepare(entry) is { } ready) prepared.Add(entry.Move.Card, ResolveFaceDownRedirect(ready));
                 foreach (var (outgoing, incoming) in _exchanges ?? [])
                 {
                     if (prepared.TryGetValue(outgoing, out var leave) && leave.Move.Intent.ToZone == ZoneType.Hand
