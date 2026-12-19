@@ -412,6 +412,25 @@ public partial class FactorySpellsInAGameTests
             "{6}{U} less four for four artifacts is {2}{U} (CR 702.41a), reduced once");
     }
 
+    /// <summary>#6546 step B: the enters trigger of Thought Monitor is read by the triggered line family, and in a game
+    /// it draws two cards for its controller (CR 121.2) when it enters.</summary>
+    [Fact]
+    [Validates("Thought Monitor", 3)]
+    public async Task ThoughtMonitor_Entering_DrawsTwoCardsForItsController()
+    {
+        var alice = new Seat { Hand = ["Thought Monitor"], Lands = Lands(CardSubtype.Island, 7), AutoPay = true, LibraryTop = ["Grizzly Bears", "Centaur Courser", "Craw Wurm"] };
+        var bob = new Seat { LibraryTop = ["Ornithopter"] };
+        var t = Build(alice, bob);
+        var draws = new List<string>();
+        t.Facade.EventBus.Subscribe<Majik.Core.Events.CardDrawnEvent>(e => { lock (draws) draws.Add(e.Player.Name); });
+
+        await Play(t, alice, bob, 1, 0, new Step(true, "Thought Monitor", () => true));
+
+        t.Find(t.Alice, "Thought Monitor", ZoneType.Battlefield).Should().NotBeNull();
+        lock (draws)
+            draws.Count(d => d == t.Alice.Name).Should().Be(2, "its enters trigger drew two cards (CR 121.2)");
+    }
+
     // ---- cast options ----
 
     [Fact]

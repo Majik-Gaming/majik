@@ -1,0 +1,4 @@
+card	line	proved by	text
+Ajani's Welcome	hash	947bcf64d274ee43	
+Ajani's Welcome	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W} Enchantment
+Ajani's Welcome	1	family:triggered(object-enters-yours;Whenever a creature you control enters^ you gain 1 life.)	Whenever a creature you control enters, you gain 1 life.

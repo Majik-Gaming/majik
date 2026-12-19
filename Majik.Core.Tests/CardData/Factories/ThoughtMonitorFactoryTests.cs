@@ -8,6 +8,7 @@ using Majik.Core.Combat;
 using Majik.Core.Costs;
 using Majik.Core.Players;
 using Majik.Core.Zones;
+using Majik.TestSupport;
 using Xunit;
 using Artifact = Majik.Core.Cards.Artifact;
 using Creature = Majik.Core.Cards.Creature;
@@ -46,16 +47,6 @@ public class ThoughtMonitorFactoryTests
         card.SetController(owner);
         owner.Zones.Battlefield.AddCard(card);
         card.SetZone(ZoneType.Battlefield);
-    }
-
-    private static Card SeedLibraryCard(Player owner, string name)
-    {
-        var c = new Creature(name, "{0}", 1, 1);
-        c.SetOwner(owner);
-        c.SetController(owner);
-        owner.Zones.Library.AddCard(c);
-        c.SetZone(ZoneType.Library);
-        return c;
     }
 
     // -------------------------------------------------------------------------
@@ -194,21 +185,21 @@ public class ThoughtMonitorFactoryTests
     }
 
     [Fact]
-    public void EtbTrigger_DrawsTwoCardsFromTopOfLibrary()
+    public async Task EtbTrigger_DrawsTwoCardsFromTopOfLibrary()
     {
-        var c1 = SeedLibraryCard(_alice, "Top1");
-        var c2 = SeedLibraryCard(_alice, "Top2");
-        SeedLibraryCard(_alice, "Top3"); // remains in library
+        using var game = new TestGame();
+        var alice = game.Alice;
+        game.Place(alice, "Craw Wurm", ZoneType.Library);
+        var c2 = game.Place(alice, "Centaur Courser", ZoneType.Library);
+        var c1 = game.Place(alice, "Grizzly Bears", ZoneType.Library);
 
-        var monitor = ThoughtMonitorFactory.Create(_alice);
-        var trigger = monitor.Abilities.OfType<TriggeredAbility>().Single();
+        game.Enter(alice, "Thought Monitor");
+        await game.ResolveAsync();
 
-        foreach (var e in trigger.Effects) e.Execute();
-
-        _alice.Zones.Hand.GetCards().Should().Contain(new[] { c1, c2 });
+        alice.Zones.Hand.GetCards().Should().Contain(new[] { c1, c2 });
         c1.Zone.Should().Be(ZoneType.Hand);
         c2.Zone.Should().Be(ZoneType.Hand);
-        _alice.Zones.Library.GetCards().Should().HaveCount(1,
+        alice.Zones.Library.GetCards().Should().HaveCount(1,
             "exactly two cards were drawn off the top");
     }
 }

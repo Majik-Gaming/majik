@@ -1,0 +1,5 @@
+card	line	proved by	text
+Herald of Faith	hash	8e4755957a70da4a	
+Herald of Faith	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W}{W} Creature — Angel 4/3
+Herald of Faith	1	family:combat-keyword(flying)	Flying
+Herald of Faith	2	family:triggered(attacks;Whenever ~ attacks^ you gain 2 life.)	Whenever this creature attacks, you gain 2 life.

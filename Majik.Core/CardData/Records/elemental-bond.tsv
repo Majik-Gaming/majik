@@ -1,0 +1,4 @@
+card	line	proved by	text
+Elemental Bond	hash	e7988eb55af4e389	
+Elemental Bond	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Enchantment
+Elemental Bond	1	family:triggered(object-enters-yours;Whenever a creature you control with power 3 or greater enters^ draw a card.)	Whenever a creature you control with power 3 or greater enters, draw a card.

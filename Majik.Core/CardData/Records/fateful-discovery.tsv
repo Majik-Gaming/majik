@@ -1,0 +1,4 @@
+card	line	proved by	text
+Fateful Discovery	hash	f7d6062999392d79	
+Fateful Discovery	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U}{U} Enchantment
+Fateful Discovery	1	family:triggered(object-enters-yours;Whenever an artifact you control enters^ draw a card.)	Whenever an artifact you control enters, draw a card.

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Tanglespan Lookout	hash	301fa18ca3bf0ed9	
+Tanglespan Lookout	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Creature — Satyr 2/3
+Tanglespan Lookout	1	family:triggered(object-enters-yours;Whenever an Aura you control enters^ draw a card.)	Whenever an Aura you control enters, draw a card.

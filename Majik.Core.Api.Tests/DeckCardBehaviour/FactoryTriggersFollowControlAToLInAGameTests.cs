@@ -1,6 +1,7 @@
 using FluentAssertions;
 using Majik.Core.Api.Commands;
 using Majik.Core.Api.Dtos;
+using Majik.Core.Api.Tests.DeckValidation;
 using Majik.Core.Zones;
 using Xunit;
 
@@ -22,6 +23,7 @@ public sealed class FactoryTriggersFollowControlAToLInAGameTests
     /// you gain 1 life." Its condition read the owner. Bob takes Alice's priest and
     /// makes two Soldier tokens: the two life are Bob's.</summary>
     [Fact]
+    [Validates("Anointer Priest", 1)]
     public async Task AFactoryBuiltCondition_OfAStolenCreature_AsksTheThief()
     {
         var t = LiveTable.Create(

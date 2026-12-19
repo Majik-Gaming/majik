@@ -1,0 +1,5 @@
+card	line	proved by	text
+Jaddi Offshoot	hash	1d6cf0ff4bccfce8	
+Jaddi Offshoot	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G} Creature — Plant 0/3
+Jaddi Offshoot	1	family:combat-keyword(defender)	Defender
+Jaddi Offshoot	2	family:triggered(land-enters;Landfall — Whenever a land you control enters^ you gain 1 life.)	Landfall — Whenever a land you control enters, you gain 1 life.

@@ -185,14 +185,21 @@ public sealed class TriggeredLineProofTests(ITestOutputHelper output)
     /// the words say.</summary>
     internal static async Task Plays(string name, Variant variant)
     {
-        foreach (var line in Family.LinesOf(name))
+        var lines = Family.LinesOf(name).ToArray();
+        foreach (var line in lines)
         {
             var words = TriggeredWords.Of(TriggeredLineProof.Line(line.Reading));
             using var game = Table.New(variant, ScenarioKit.Library);
             var table = Table.Of(game);
             if (!words.EntersItself)
             {
-                await TriggeredLineGames.Play(game, table.You, table.Foe, words, null, table.Put(name));
+                var source = table.Put(name);
+                // One entry can fire two of the card's lines (CR 603.2). This test observes only the line under test.
+                var siblings = lines.Where(other => other != line).Select(other => TriggeredLineFamily.Frame(other.Reading)).ToArray();
+                foreach (var ability in source.Abilities.OfType<TriggeredAbility>())
+                    if (ability.Program is TriggerProgram.FrameProgram program && siblings.Contains(program.Frame))
+                        game.Services.Triggers.UnregisterTriggeredAbility(ability);
+                await TriggeredLineGames.Play(game, table.You, table.Foe, words, null, source);
                 continue;
             }
             await TriggeredLineGames.Play(game, table.You, table.Foe, words, () => Entry(game, table, name), null);
