@@ -118,6 +118,27 @@ public sealed class LandDropTracker
         return true;
     }
 
+    /// <summary>
+    /// CR 305.2b, 305.3 — whether an effect that lets <paramref name="player"/> play a land can have them play it now: only on their own
+    /// turn, and only with a land play left. Nothing else about the timing is asked: an effect that is resolving is not a main phase
+    /// with an empty stack (CR 305.1 asks those of a land play taken with priority), and the effect names where the land is.
+    /// </summary>
+    public bool CanPlayLandByEffect(Player player, Player activePlayer, out string reason)
+    {
+        if (!ReferenceEquals(player, activePlayer))
+        {
+            reason = "lands can only be played on your turn (CR 305.3)";
+            return false;
+        }
+        if (DropsUsedThisTurn(player) >= EffectiveMaxLandDropsThisTurn(player))
+        {
+            reason = $"already played {DropsUsedThisTurn(player)} land(s) this turn (CR 305.2b)";
+            return false;
+        }
+        reason = string.Empty;
+        return true;
+    }
+
     public void RecordLandPlayed(Player player)
     {
         _used[player] = DropsUsedThisTurn(player) + 1;

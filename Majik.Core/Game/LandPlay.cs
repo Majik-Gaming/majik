@@ -29,7 +29,9 @@ internal static class LandPlay
     /// <param name="game">The player's context at this priority window.</param>
     /// <param name="backFace">The back face of a modal double-faced card
     /// (CR 712.3).</param>
-    public static string? WhyNot(ICard card, GameContext game, bool backFace = false)
+    /// <param name="byEffect">An effect that is resolving lets the player play it (CR 608.2g): only their own turn and a land play left
+    /// are asked (CR 305.2b, 305.3), not a main phase with an empty stack, and the card is wherever the effect found it.</param>
+    public static string? WhyNot(ICard card, GameContext game, bool backFace = false, bool byEffect = false)
     {
         ArgumentNullException.ThrowIfNull(card);
         ArgumentNullException.ThrowIfNull(game);
@@ -41,6 +43,13 @@ internal static class LandPlay
             ? card is Card { MdfcState: { CanCastEitherFace: true, CastableBackFace.IsLand: true } }
             : CurrentTypes.HasType(card, CardType.Land);
         if (!isLand) return $"Cannot play {card.Name}: it is not a land (CR 305.1).";
+
+        // CR 305.3 — never when it isn't their turn, and CR 305.2b never past their land plays: all an effect's land play asks.
+        if (byEffect)
+        {
+            if (!game.LandPlayLeftToEffect) return "No land can be played now (CR 305.2b, 305.3).";
+            return CardImplementation.IsFacePlayable(card, backFace, out var unplayable) ? null : unplayable;
+        }
 
         // CR 305.1 / 305.2 / 305.3 — their own main phase with an empty stack,
         // and a land play left this turn.

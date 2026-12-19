@@ -74,6 +74,7 @@ public sealed class PriorityLoop
     private readonly Func<Majik.Core.Cards.ICard, Player, SpellDefinition?>? _spellDefinitions;
     private readonly Func<Player, Majik.Core.Cards.ICard, EffectCast, GameContext, CancellationToken, Task<bool>>? _castWhileResolving;
     private readonly Func<Player, Majik.Core.Cards.ICard, EffectCast, GameContext, string?>? _whyNotCastWhileResolving;
+    private readonly Func<Player, Majik.Core.Cards.ICard, bool, GameContext, Majik.Core.Abilities.ResolutionContext, CancellationToken, Task<bool>>? _playLandWhileResolving;
     // Where a LoopSafetyNet trip is published. Null in harnesses without a bus.
     private readonly Majik.Core.Events.IEventBus? _eventBus;
     private Player? _activePlayer;
@@ -100,8 +101,10 @@ public sealed class PriorityLoop
         Majik.Core.Events.IEventBus? eventBus = null,
         Func<Majik.Core.Cards.ICard, Player, SpellDefinition?>? spellDefinitions = null,
         Func<Player, Majik.Core.Cards.ICard, EffectCast, GameContext, CancellationToken, Task<bool>>? castWhileResolving = null,
-        Func<Player, Majik.Core.Cards.ICard, EffectCast, GameContext, string?>? whyNotCastWhileResolving = null)
+        Func<Player, Majik.Core.Cards.ICard, EffectCast, GameContext, string?>? whyNotCastWhileResolving = null,
+        Func<Player, Majik.Core.Cards.ICard, bool, GameContext, Majik.Core.Abilities.ResolutionContext, CancellationToken, Task<bool>>? playLandWhileResolving = null)
     {
+        _playLandWhileResolving = playLandWhileResolving;
         _eventBus = eventBus;
         _castWhileResolving = castWhileResolving;
         _whyNotCastWhileResolving = whyNotCastWhileResolving;
@@ -708,6 +711,8 @@ public sealed class PriorityLoop
         // only reject (the old over-include flooded logs / spun the round).
         var landPlayAvailable = phase is { } ph
             && _landDropTracker.CanPlayLand(self, activePlayer, ph, _stack.IsEmpty, out _);
+        // CR 305.2b, 305.3 — what an effect that plays a land as it resolves may do: it ignores the phase and the stack.
+        var landPlayLeftToEffect = _landDropTracker.CanPlayLandByEffect(self, activePlayer, out _);
         return new(
             self, _players, activePlayer, _turnNumberAccessor(), phase, _stack, landPlayAvailable,
             turnState: _turnStateAccessor?.Invoke())
@@ -721,6 +726,12 @@ public sealed class PriorityLoop
             WhyNotCastWhileResolving = _whyNotCastWhileResolving is { } why
                 ? (player, card, effect) => why(player, card, effect, MakeContext(player, activePlayer))
                 : null,
+            LandPlayLeftToEffect = landPlayLeftToEffect,
+            PlayLandWhileResolving = _playLandWhileResolving is { } playLand
+                ? (player, card, backFace, resolution, ct) => playLand(player, card, backFace, MakeContext(player, activePlayer), resolution, ct)
+                : null,
+            WhyNotPlayLandWhileResolving = (player, card, backFace) =>
+                LandPlay.WhyNot(card, MakeContext(player, activePlayer), backFace, byEffect: true),
             // #4156 — a card the engine does not implement is not cast.
             RefusesUnimplementedCards = true,
         };

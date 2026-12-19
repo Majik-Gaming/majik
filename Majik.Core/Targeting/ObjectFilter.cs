@@ -175,6 +175,34 @@ public abstract record ObjectFilter
     /// <summary>"You're the monarch" (CR 724): a condition on the player, whatever object is asked about.</summary>
     public static ObjectFilter YouAreTheMonarch { get; } = new YouHoldTheCrown();
 
+    /// <summary>"Each player has no cards in hand" (CR 402.1): every player still in the game has an empty hand. A condition on the game,
+    /// whatever object is asked about, read from the live game only.</summary>
+    public static ObjectFilter EachPlayerHasNoCardsInHand { get; } = new EachHandIsEmpty();
+
+    /// <summary>"A library has twenty or fewer cards in it" (CR 401.1): some player still in the game, you or not, has a library of
+    /// <paramref name="atMost"/> cards or fewer. A condition on the game, read from the live game only.</summary>
+    public static ObjectFilter ALibraryHasAtMost(int atMost)
+    {
+        ArgumentOutOfRangeException.ThrowIfLessThan(atMost, 0);
+        return new ALibraryIsAtMost(atMost);
+    }
+
+    /// <summary>"An opponent was dealt 7 or more damage this turn" (CR 120.3): one opponent of yours was dealt that much in all, by any
+    /// sources, combat or not, over the turn, as the game recorded it (after prevention and replacement). Read from the live game only.</summary>
+    public static ObjectFilter AnOpponentWasDealtDamage(int atLeast)
+    {
+        ArgumentOutOfRangeException.ThrowIfLessThan(atLeast, 1);
+        return new AnOpponentWasDealtAtLeast(atLeast);
+    }
+
+    /// <summary>"You attacked with three or more creatures this turn" (CR 508.1): you declared that many different creatures as attackers,
+    /// in any combat of the turn. Read from the live game only.</summary>
+    public static ObjectFilter YouAttackedWithCreatures(int atLeast)
+    {
+        ArgumentOutOfRangeException.ThrowIfLessThan(atLeast, 1);
+        return new YouDeclaredAtLeastAttackers(atLeast);
+    }
+
     /// <summary>"There is a Mountain on the battlefield", "there's another creature on the battlefield": some permanent of any
     /// player matches <paramref name="matching"/>, whatever object is asked about.</summary>
     public static ObjectFilter OnTheBattlefield(ObjectFilter matching) =>
@@ -552,6 +580,26 @@ public abstract record ObjectFilter
 
         internal override CharacteristicSet Reads => CharacteristicSet.None;
     }
+
+    /// <summary>A condition about the game as it is (hands, libraries) or as the turn went (damage, attackers) that the layer engine's board does
+    /// not hold: only <see cref="Majik.Core.Effects.LiveDefinition"/> reads it, so it is asked when a line says "if" or "activate only if", at
+    /// the moment it is asked. <see cref="Majik.Core.Effects.LiveDefinition.Supports(ObjectFilter?, bool)"/> says no to it, so no static rule
+    /// is built on one.</summary>
+    internal abstract record LiveOnly : ObjectFilter
+    {
+        public sealed override bool Matches(EffectScope scope, BoardObject obj, ObjectCharacteristics now) =>
+            throw new NotSupportedException($"{GetType().Name} reads the live game and is asked by a condition only, never by the layer engine.");
+
+        internal sealed override CharacteristicSet Reads => CharacteristicSet.None;
+    }
+
+    internal sealed record EachHandIsEmpty : LiveOnly;
+
+    internal sealed record ALibraryIsAtMost(int AtMost) : LiveOnly;
+
+    internal sealed record AnOpponentWasDealtAtLeast(int AtLeast) : LiveOnly;
+
+    internal sealed record YouDeclaredAtLeastAttackers(int AtLeast) : LiveOnly;
 
     internal sealed record AnyOnTheBattlefield(ObjectFilter Matching) : ObjectFilter
     {

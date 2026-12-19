@@ -233,7 +233,7 @@ public sealed class PtEffectsAsDataTests
         // A function, and the card-type count that only a characteristic-defining
         // ability uses (6.9), are not read from the live game.
         Kinds(typeof(ObjectFilter)).Concat(Kinds(typeof(Quantity)))
-            .Where(t => t.Name is not ("CustomQuantity" or "CardTypesOf" or "IsSuspected"))
+            .Where(t => t.Name is not ("CustomQuantity" or "CardTypesOf" or "IsSuspected") && !t.IsAssignableTo(typeof(ObjectFilter.LiveOnly)))
             .Should().BeSubsetOf(seen);
 
         void Walk(object node, Type kind)
