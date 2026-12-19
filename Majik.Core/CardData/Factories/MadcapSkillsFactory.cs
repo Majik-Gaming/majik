@@ -1,4 +1,5 @@
 using Majik.Core.CardData.Definitions;
+using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Effects;
@@ -19,22 +20,15 @@ namespace Majik.Core.CardData.Factories;
 /// <c>Majik.Core/CardData/Cards/madcap-skills.json</c> via
 /// <see cref="CardDefinitionLoader.FromEmbeddedResource"/> and built through
 /// <see cref="CardDefinitionFactory"/> (same posture as
-/// <see cref="CombatResearchFactory"/>). The continuous +3/+0-and-menace
-/// boost is attached in code below — same shape as
-/// <see cref="DaybreakCoronetFactory"/>'s single
-/// <see cref="Majik.Core.Effects.PtEffects.AttachedBoost"/>.
+/// <see cref="CombatResearchFactory"/>).
 ///
 /// ## Implementation
 /// - Aura subtype + {1}{R} cost; ETB-attach plumbing via the standard
 ///   <see cref="AuraSpellDefinitionBuilder"/> path
 ///   (<see cref="BuildSpellDefinition"/>; "Enchant creature" — CR 702.5b
 ///   defines any creature as a legal target).
-/// - Static "+3/+0 and has menace" via a single
-///   <see cref="Majik.Core.Effects.PtEffects.AttachedBoost"/> carrying both the P/T modification
-///   (+3/+0 — CR 613 Layer 7c) and the granted Menace keyword (CR 702.111,
-///   Layer 6). The effect reads <see cref="Permanent.AttachedTo"/>
-///   dynamically so the boost transfers cleanly if the aura is re-attached
-///   and is inert while the aura is unattached or off the battlefield.
+/// - Static "+3/+0 and has menace" in layers 7c and 6, while the Aura is
+///   on the battlefield and attached (CR 611.3a, 613.1f, 613.4c, 613.6).
 /// </summary>
 [CardName("Madcap Skills")]
 public static class MadcapSkillsFactory
@@ -68,8 +62,7 @@ public static class MadcapSkillsFactory
     /// <summary>
     /// Constructs Madcap Skills. When <paramref name="continuousEffects"/> is
     /// supplied, the +3/+0-and-menace boost is registered against the
-    /// service; gated on the aura being on the battlefield AND attached
-    /// (effect's <c>IsActive</c> check).
+    /// service while the Aura is on the battlefield and attached.
     /// </summary>
     public static Enchantment Create(
         Player owner,
@@ -81,16 +74,9 @@ public static class MadcapSkillsFactory
         card.SetOwner(owner);
         card.SetController(owner);
 
-        if (continuousEffects != null)
-        {
-            // CR 613 — single AttachedBoostEffect carries both the Layer 7c
-            // +3/+0 and the Layer 6 Menace keyword grant.
-            continuousEffects.Register(PtEffects.AttachedBoost(
-                source: card,
-                power: PowerBoost,
-                toughness: ToughnessBoost,
-                grantedKeywords: GrantedKeywords));
-        }
+        if (continuousEffects is not null)
+            StaticBonusFamily.Bind(new(card, faceOrdinal: 0, effects: continuousEffects),
+                (PowerBoost, ToughnessBoost), GrantedKeywords);
 
         return card;
     }

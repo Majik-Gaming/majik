@@ -501,6 +501,18 @@ public abstract record AbilityChange
 
     internal sealed record AddAbilities(ImmutableArray<AbilityDef> Added) : AbilityChange
     {
+        /// <summary>The same abilities in the same order: an array compares by what it holds, not by reference, so two
+        /// definitions built from one text are equal (#5940).</summary>
+        public bool Equals(AddAbilities? other) =>
+            other is not null && Added.AsSpan().SequenceEqual(other.Added.AsSpan());
+
+        public override int GetHashCode()
+        {
+            var hash = new HashCode();
+            foreach (var added in Added.AsSpan()) hash.Add(added);
+            return hash.ToHashCode();
+        }
+
         internal override ObjectCharacteristics Apply(ObjectCharacteristics row, in PartContext context)
         {
             var stamp = context.EffectTimestamp;

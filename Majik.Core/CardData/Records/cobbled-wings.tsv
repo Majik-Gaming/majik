@@ -1,0 +1,5 @@
+card	line	proved by	text
+Cobbled Wings	hash	e0515f56a295f9e6	
+Cobbled Wings	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2} Artifact — Equipment
+Cobbled Wings	1	family:static-bonus(equipped flying)	Equipped creature has flying.
+Cobbled Wings	2	family:equip({1})	Equip {1}

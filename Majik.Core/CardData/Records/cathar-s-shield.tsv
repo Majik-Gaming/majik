@@ -1,0 +1,5 @@
+card	line	proved by	text
+Cathar's Shield	hash	68be407e1cc416dc	
+Cathar's Shield	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{0} Artifact — Equipment
+Cathar's Shield	1	family:static-bonus(equipped +0/+3 vigilance)	Equipped creature gets +0/+3 and has vigilance.
+Cathar's Shield	2	family:equip({3})	Equip {3}

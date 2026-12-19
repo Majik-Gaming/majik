@@ -22,6 +22,12 @@ public sealed record GrantedAbility(AbilityDef Def, Func<Permanent, IReadOnlyLis
         || keyword.Equals(Combat.CombatAbilities.AllAbleBlockers, StringComparison.OrdinalIgnoreCase)
         || UnleashReplacement.IsKeyword(keyword);
 
+    /// <summary>CR 702.1, 613.1f — a keyword a layer 6 effect gives as data alone: an engine reader enforces it from the
+    /// marker (<see cref="KeywordMarkers.IsReadFromMarker"/>), and it is neither counted by instance nor a triggered
+    /// ability, so the bearer needs no ability object of it.</summary>
+    internal static bool WorksFromItsMarker(string keyword) =>
+        KeywordMarkers.IsReadFromMarker(keyword) && !IsCountedByInstance(keyword) && !KeywordTriggers.Has(keyword);
+
     /// <summary>"Has [keyword]", with its number when it has one ("ward {1}"). A
     /// keyword that is a triggered ability (<see cref="KeywordTriggers"/>: melee,
     /// exalted, battle cry, bushido) comes with that ability, the bearer's own (CR 113.8).</summary>

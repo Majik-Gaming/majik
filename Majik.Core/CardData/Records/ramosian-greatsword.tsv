@@ -1,0 +1,6 @@
+card	line	proved by	text
+Ramosian Greatsword	hash	fd315d4bf2372f20	
+Ramosian Greatsword	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{R} Artifact — Equipment
+Ramosian Greatsword	1	family:convoke(convoke)	Convoke
+Ramosian Greatsword	2	family:static-bonus(equipped +3/+1 trample)	Equipped creature gets +3/+1 and has trample.
+Ramosian Greatsword	3	family:equip({2})	Equip {2}
