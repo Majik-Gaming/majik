@@ -281,6 +281,11 @@ public sealed record TriggeredAbilityDef : FrameDef
     /// meaning (CR 207.2c, 207.2d), and an ability word's condition is printed in the line.</summary>
     public string? Word { get; init; }
 
+    /// <summary>The intervening "if" (CR 603.4): "When [event], if [condition], [effect]". The ability triggers only if it holds as
+    /// the event happens, and does nothing on resolution if it no longer does. One slot of the frame, asked through the one
+    /// engine check (<see cref="TriggeredAbility.InterveningIf"/>); an "if" later in the effect is not this one (CR 608.2c).</summary>
+    public ConditionDef? If { get; init; }
+
     internal override IEnumerable<LinkDef> Reads => Effect.Links;
 
     /// <summary>"[When], this creature gets +P/+T until end of turn": fixed amounts, no targets, and
@@ -322,7 +327,8 @@ public sealed record TriggeredAbilityDef : FrameDef
             activeZones: [ZoneType.Battlefield],
             targetRequests: Targets.Select(spec => TargetRequest.For(spec, effect)).ToList(),
             activeWhen: null, modeRequest: null, damageDivision: null, optionalPrompt: null,
-            interveningIfFor: null, targetRequestsFor: null, restored: restored)
+            interveningIfFor: If?.BindTriggerCheck(),
+            targetRequestsFor: null, restored: restored)
         {
             Program = TriggerProgram.OfFrame(this),
             // CR 702.165a — a backup trigger is the keyword's own ability, not text of the card's.

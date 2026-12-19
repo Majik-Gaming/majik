@@ -67,7 +67,6 @@ public sealed class TriggeredEffectReadersTests
     [InlineData("Whenever this creature attacks, you may draw a card.")]
     [InlineData("Whenever this creature attacks, each player draws a card.")]
     [InlineData("Whenever this creature attacks, target player draws a card.")]
-    [InlineData("Whenever this creature attacks, if you control a Wizard, draw a card.")]
     [InlineData("Whenever this creature attacks, you gain 0 life.")]
     [InlineData("Whenever this creature attacks, you gain 01 life.")]
     [InlineData("Whenever this creature attacks, you gain 100 life.")]

@@ -1,3 +1,4 @@
+using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Counters;
@@ -31,6 +32,25 @@ public abstract record ConditionDef : IDefinitionData
     internal bool Holds(Permanent source, Player you) =>
         LiveDefinition.Matches(AsFilter(), new LiveScope(source, you, source.ActiveEffects), source);
 
+    /// <summary>Whether the condition asks something of the object the ability is from (its power, its counters, what is
+    /// attached to it, whether it attacks alone), and not only of the players and the battlefield. Such a condition is read
+    /// from the live card, which is not what it was as it last existed once it has left (CR 113.7a, 608.2h); a trigger's "if"
+    /// reads the live card only where no last known information is needed, so a family refuses these (#6301 step 1).</summary>
+    internal virtual bool AsksTheSource => false;
+
+    /// <summary>Bind the filter once. At the event and at resolution, read it with the firing's controller and source object
+    /// (CR 603.3a, 603.4, 109.5). A source that left and returned is a new object and counts as "another" (CR 400.7).</summary>
+    internal Func<TriggeredAbility, bool> BindTriggerCheck()
+    {
+        var filter = AsFilter();
+        return firing =>
+        {
+            if (firing.Source is not Permanent source) return false;
+            var left = firing.SourceObject is { } named && named.CardId == source.Ref.CardId && named != source.Ref;
+            return LiveDefinition.Matches(filter, new LiveScope(source, firing.Controller, source.ActiveEffects, SourceHasLeft: left), source);
+        };
+    }
+
     /// <summary>CR 702.179e. “You have max speed.”</summary>
     public sealed record MaxSpeed : ConditionDef
     {
@@ -53,12 +73,16 @@ public abstract record ConditionDef : IDefinitionData
     /// player matches <paramref name="Filter"/>. <paramref name="Contracted"/> is the printed "there's".</summary>
     public sealed record ThereIsOnTheBattlefield(ObjectFilter Filter, bool Contracted) : ConditionDef
     {
+        internal override bool AsksTheSource => LiveDefinition.ReadsTheSource(Filter);
+
         internal override ObjectFilter AsFilter() => ObjectFilter.OnTheBattlefield(Filter);
     }
 
     /// <summary>"You control three or more artifacts."</summary>
     public sealed record YouControlAtLeast(int Count, ObjectFilter Filter) : ConditionDef
     {
+        internal override bool AsksTheSource => LiveDefinition.ReadsTheSource(Filter);
+
         internal override ObjectFilter AsFilter() => ObjectFilter.YouControlAtLeast(Count, Filter);
     }
 
@@ -109,18 +133,24 @@ public abstract record ConditionDef : IDefinitionData
     /// where each alternative has its article.</summary>
     public sealed record YouControl(ObjectFilter Filter, bool ArticleEach = false) : ConditionDef
     {
+        internal override bool AsksTheSource => LiveDefinition.ReadsTheSource(Filter);
+
         internal override ObjectFilter AsFilter() => ObjectFilter.YouControlA(Filter);
     }
 
     /// <summary>"You control no other creatures": <paramref name="Filter"/> is the "other creature" there is none of.</summary>
     public sealed record YouControlNone(ObjectFilter Filter) : ConditionDef
     {
+        internal override bool AsksTheSource => LiveDefinition.ReadsTheSource(Filter);
+
         internal override ObjectFilter AsFilter() => !ObjectFilter.YouControlA(Filter);
     }
 
     /// <summary>"It's equipped", "it's enchanted": an <paramref name="Attachment"/> is attached to it (CR 301.5, 303.4b).</summary>
     public sealed record HasAttached(CardSubtype Attachment) : ConditionDef
     {
+        internal override bool AsksTheSource => true;
+
         internal override ObjectFilter AsFilter() => ObjectFilter.HasAttached(ObjectFilter.Is(Attachment));
     }
 
@@ -128,18 +158,24 @@ public abstract record ConditionDef : IDefinitionData
     /// printed pronoun.</summary>
     public sealed record PowerIs(string Whose, int Value, bool AtLeast) : ConditionDef
     {
+        internal override bool AsksTheSource => true;
+
         internal override ObjectFilter AsFilter() => AtLeast ? ObjectFilter.PowerAtLeast(Value) : ObjectFilter.PowerAtMost(Value);
     }
 
     /// <summary>"It has five or more +1/+1 counters on it" (CR 122.1).</summary>
     public sealed record SelfHasCounters(CounterType Kind, int AtLeast) : ConditionDef
     {
+        internal override bool AsksTheSource => true;
+
         internal override ObjectFilter AsFilter() => ObjectFilter.HasCounters(Kind, AtLeast);
     }
 
     /// <summary>"It's attacking alone" (CR 506.5).</summary>
     public sealed record AttackingAlone : ConditionDef
     {
+        internal override bool AsksTheSource => true;
+
         internal override ObjectFilter AsFilter() => new ObjectFilter.IsAttackingAlone();
     }
 }

@@ -146,9 +146,6 @@ public sealed class TriggeredFrameFamilyTests
         AbilitySource.Writers.Should().NotContain(writer => writer.Writer.TryWriteAbility(Read(line)!, Creature().Name) != null);
 
     [Theory]
-    // CR 603.4: an intervening "if" is not in this change; the line stays unread, never read as unconditional.
-    [InlineData("Whenever this creature attacks, if you control a Mountain, it gets +2/+0 until end of turn.")]
-    [InlineData("At the beginning of your upkeep, if you control an artifact, target creature gets +1/+1 until end of turn.")]
     // CR 603.5: "may" and payments.
     [InlineData("Whenever this creature attacks, you may put a +1/+1 counter on target creature.")]
     [InlineData("Whenever this creature attacks, you may pay {1}. If you do, it gets +2/+0 until end of turn.")]

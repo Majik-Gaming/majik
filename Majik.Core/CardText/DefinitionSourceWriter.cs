@@ -66,6 +66,34 @@ internal sealed class DefinitionSourceWriter(string cardName)
         };
     }
 
+    /// <summary>The condition a frame holds (CR 603.4, 602.5b), spelled as the record that makes it; null when a term has no
+    /// spelling. One spelling for every slot that holds a <see cref="ConditionDef"/>.</summary>
+    public string? Condition(ConditionDef condition)
+    {
+        Namespaces.Add("Majik.Core.Definitions");
+        return condition switch
+        {
+            ConditionDef.MaxSpeed => "new ConditionDef.MaxSpeed()",
+            ConditionDef.YouArePoisoned => "new ConditionDef.YouArePoisoned()",
+            ConditionDef.YouAreTheMonarch => "new ConditionDef.YouAreTheMonarch()",
+            ConditionDef.AttackingAlone => "new ConditionDef.AttackingAlone()",
+            ConditionDef.CreaturesYouControlTotalPower c => $"new ConditionDef.CreaturesYouControlTotalPower({DefinitionLiterals.Number(c.AtLeast)})",
+            ConditionDef.YouControlAtLeast c => Filter(c.Filter) is { } filter
+                ? $"new ConditionDef.YouControlAtLeast({DefinitionLiterals.Number(c.Count)}, {filter})" : null,
+            ConditionDef.YouControl c => Filter(c.Filter) is { } filter
+                ? $"new ConditionDef.YouControl({filter}{(c.ArticleEach ? ", ArticleEach: true" : "")})" : null,
+            ConditionDef.YouControlNone c => Filter(c.Filter) is { } filter ? $"new ConditionDef.YouControlNone({filter})" : null,
+            ConditionDef.ThereIsOnTheBattlefield c => Filter(c.Filter) is { } filter
+                ? $"new ConditionDef.ThereIsOnTheBattlefield({filter}, {(c.Contracted ? "true" : "false")})" : null,
+            ConditionDef.HasAttached c => Using("Majik.Core.Cards.Types", $"new ConditionDef.HasAttached(CardSubtype.{c.Attachment})"),
+            ConditionDef.PowerIs c => $"new ConditionDef.PowerIs({DefinitionLiterals.Literal(c.Whose)}, {DefinitionLiterals.Number(c.Value)}, "
+                + $"{(c.AtLeast ? "true" : "false")})",
+            ConditionDef.SelfHasCounters c => Using("Majik.Core.Counters",
+                $"new ConditionDef.SelfHasCounters({Families.PutCountersEffectFamily.SourceOf(c.Kind)}, {DefinitionLiterals.Number(c.AtLeast)})"),
+            _ => null,
+        };
+    }
+
     private string? Join(ObjectFilter left, string op, ObjectFilter right) =>
         Filter(left) is { } a && Filter(right) is { } b ? $"({a} {op} {b})" : null;
 }

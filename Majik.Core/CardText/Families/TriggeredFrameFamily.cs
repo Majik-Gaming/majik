@@ -10,7 +10,12 @@ namespace Majik.Core.CardText.Families;
 /// The triggered frame, "When/Whenever/At [event], [effect]." (CR 603.1): the event is one trigger phrase family's
 /// record, the effect one sentence the grammar reads, and the targets are those the sentence names, chosen as the ability
 /// is put on the stack (CR 603.3d). The head ends at the one comma where both halves read whole; two readings of one line
-/// are an error. An intervening "if" (CR 603.4), "may" (CR 603.5) and every other word no record carries leave the line
+/// are an error. An intervening "if" (CR 603.4) is the one slot <see cref="TriggeredAbilityDef.If"/>: the words after the head
+/// that start with "if " are cut at each following comma into a condition one of the condition families reads and prints back,
+/// and an effect the grammar reads. A condition about the source itself (<see cref="ConditionDef.AsksTheSource"/>) and any
+/// condition on a trigger that looks back (<see cref="TriggerDef.DiesSelf"/>, <see cref="TriggerDef.EntersOrDiesSelf"/>) leave
+/// the line unread, until the last known information of the source is asked (#6301). An "if" anywhere else belongs to the
+/// effect (CR 608.2c) and fills nothing here. "May" (CR 603.5) and every other word no record carries leave the line
 /// unread, and so does an X (CR 107.3m). An ability word or flavor word before a dash is kept to print the line back (CR 207.2c, 207.2d); a keyword
 /// there is not read.
 /// </summary>
@@ -25,7 +30,9 @@ public sealed partial class TriggeredFrameFamily : INodeFamily<TriggeredAbilityD
 
     private const string Comma = ", ";
 
-    public string Id => "frame.triggered";
+    private const string FamilyId = "frame.triggered";
+
+    public string Id => FamilyId;
 
     public NodeKind Kind => NodeKind.Ability;
 
@@ -62,12 +69,42 @@ public sealed partial class TriggeredFrameFamily : INodeFamily<TriggeredAbilityD
     private static bool IsRestrictingWord(string word) => word == SpeedRules.MaxSpeed || word == BoastAbility.Keyword
         || (!ActivatedFrameFamily.IsAbilityWord(word) && KeywordNames.TryCanonical(word, out _));
 
+    private const string IfWord = "if ";
+
     // Each cut is read in a session of its own, so a cut that does not read leaves no target behind.
     private static (TriggeredAbilityDef Node, IReadOnlyList<TargetSpec> Targets)? ReadCut(Phrase phrase, string head, string effect,
         string? word)
     {
+        if (!effect.StartsWith(IfWord, StringComparison.Ordinal)) return ReadEffect(phrase, head, effect, word, condition: null);
+
+        // CR 603.4: "[head], if [condition], [effect]" cut at each comma after the "if"; each cut is a reading of its own.
+        var rest = effect[IfWord.Length..];
+        (TriggeredAbilityDef Node, IReadOnlyList<TargetSpec> Targets)? found = null;
+        for (var cut = rest.IndexOf(Comma, StringComparison.Ordinal); cut > 0;
+             cut = rest.IndexOf(Comma, cut + 1, StringComparison.Ordinal))
+        {
+            if (ConditionalCombatRestrictionFamily.Condition(rest[..cut], phrase.Card) is not { } condition
+                || ReadEffect(phrase, head, rest[(cut + Comma.Length)..], word, condition) is not { } read) continue;
+            if (found is { } first && first.Node != read.Node)
+                throw new Grammar.ConflictException(phrase.Text, [FamilyId, FamilyId]);
+            found = read;
+        }
+
+        return found;
+    }
+
+    // CR 603.4, 603.10: the condition of a trigger about the source's own leaving is asked of the board before the move, which
+    // counts the leaving permanent as it stands; the source's own state is read from the live card. Neither is the read of the
+    // rules, so each leaves the line unread until the last known information of the source is asked.
+    private static bool CanAsk(TriggerDef trigger, ConditionDef condition) =>
+        !condition.AsksTheSource && trigger is not (TriggerDef.DiesSelf or TriggerDef.EntersOrDiesSelf);
+
+    private static (TriggeredAbilityDef Node, IReadOnlyList<TargetSpec> Targets)? ReadEffect(Phrase phrase, string head, string effect,
+        string? word, ConditionDef? condition)
+    {
         var session = Grammar.Engine.Start(phrase.Card);
         if (session.Read<TriggerDef>(NodeKind.Trigger, new Phrase(head, phrase.Card)) is not { } trigger) return null;
+        if (condition is not null && !CanAsk(trigger, condition)) return null;
         // The effect is the rest of the sentence, printed in lower case after the comma. A family that reads a sentence
         // of its own ("Regenerate ...") takes it capitalised.
         var read = session.Read<EffectDef>(NodeKind.Effect, new Phrase(effect, phrase.Card, trigger.Referent))
@@ -75,7 +112,7 @@ public sealed partial class TriggeredFrameFamily : INodeFamily<TriggeredAbilityD
                 new Phrase(SliceInfo.Sentence(effect), phrase.Card, trigger.Referent));
         if (read is null) return null;
         var targets = session.Targets.ToArray();
-        return (new TriggeredAbilityDef(trigger, read, new Seq<TargetSpec>(targets)) { Word = word }, targets);
+        return (new TriggeredAbilityDef(trigger, read, new Seq<TargetSpec>(targets)) { Word = word, If = condition }, targets);
     }
 
     public string Render(TriggeredAbilityDef node, IRenderer renderer)
@@ -85,6 +122,7 @@ public sealed partial class TriggeredFrameFamily : INodeFamily<TriggeredAbilityD
         // In the middle of the sentence only a card's name stays capitalised.
         if (effect.StartsWith("Regenerate ", StringComparison.Ordinal)) effect = SliceInfo.Lower(effect);
         var word = node.Word is null ? "" : node.Word + " — ";
-        return $"{word}{renderer.Render(NodeKind.Trigger, node.When)}{Comma}{effect}.";
+        var intervening = node.If is null ? "" : IfWord + SliceInfo.Lower(renderer.Render(NodeKind.Condition, node.If)) + Comma;
+        return $"{word}{renderer.Render(NodeKind.Trigger, node.When)}{Comma}{intervening}{effect}.";
     }
 }

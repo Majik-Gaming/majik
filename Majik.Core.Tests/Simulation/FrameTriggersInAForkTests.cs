@@ -210,6 +210,48 @@ public sealed class FrameTriggersInAForkTests
     public Task TheOtherHalfOfATwoEventTrigger_IsCarriedToo(string name, bool stacked, bool supplied) =>
         CarriedAsync(name, OtherHalves[name], stacked, supplied);
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task AnUpkeepIf_IsRecheckedAgainstTheChildForksOwnBoard(bool stacked)
+    {
+        using var live = Game();
+        var frame = new TriggeredAbilityDef(new TriggerDef.YourStep(StepStateType.Upkeep),
+            new EffectDef.Draw(new QuantityDef.Fixed(1)))
+        {
+            If = new ConditionDef.YouControl(ObjectFilter.Is(CardType.Creature) & ObjectFilter.PowerAtLeast(4)),
+        };
+        var source = (Permanent)DefinitionBuild.Build(CardDefinition.Enchantment(Fixture, "").WithAbility(frame).Build(), live.Alice);
+        live.Place(live.Alice, source);
+        var witness = (Permanent)live.Place(live.Alice, "Serra Angel");
+        await Evaluate(live, new StepStartedEvent(StepStateType.Upkeep, live.Alice));
+        live.Services.Triggers.PendingCount.Should().Be(1);
+        if (stacked) await StackAsync(live);
+        var before = Fingerprint(live.Game);
+
+        var fork = Copy(live.Game, supplied: true);
+        var child = Copy(fork.Game, supplied: true);
+        foreach (var copy in new[] { fork, child })
+        {
+            copy.State.IsComplete.Should().BeTrue();
+            var firing = (TriggeredAbility)(stacked ? copy.Game.Services.Stack.Top! : copy.Game.Services.Triggers.WaitingOrDelayed.Single());
+            firing.Program.Should().BeOfType<TriggerProgram.FrameProgram>().Which.HasInterveningIf.Should().BeTrue();
+            firing.ControllerWhenTriggered.Should().BeSameAs(copy.Game.Players[0]);
+        }
+        using (child.Game.EnterScope())
+        {
+            child.Game.Services.Zones.MoveCard(Of(child.Game, witness), ZoneType.Battlefield, ZoneType.Graveyard);
+        }
+
+        await DriveAsync(child);
+        child.Game.Players[0].Zones.Hand.Count.Should().Be(0, "only the child lost the creature named by the condition (CR 603.4)");
+        Fingerprint(live.Game).Should().Be(before);
+        await DriveAsync(fork);
+        await DriveAsync(live);
+        fork.Game.Players[0].Zones.Hand.Count.Should().Be(1);
+        live.Alice.Zones.Hand.Count.Should().Be(1);
+    }
+
     private static async Task CarriedAsync(string name, Shape shape, bool stacked, bool supplied)
     {
         using var live = Game();

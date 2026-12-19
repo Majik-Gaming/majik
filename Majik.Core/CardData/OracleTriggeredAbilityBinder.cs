@@ -949,9 +949,18 @@ public static class OracleTriggeredAbilityBinder
     internal static TriggeredAbility? BuildText(
         TriggerProgram.TextProgram line, ICard source, Player ctrl, IReadOnlyList<Player>? allPlayers,
         TriggerIdentity? restored = null) =>
-        line.When == TextWhen.EntersSelf && TryBuildTargetedEtbTrigger(line.Effect, source, ctrl, allPlayers) is var (effect, own, request)
+        StartsWithAnInterveningIf(line.Effect) ? null
+        : line.When == TextWhen.EntersSelf && TryBuildTargetedEtbTrigger(line.Effect, source, ctrl, allPlayers) is var (effect, own, request)
             ? own.Trigger = Create(line, source, ctrl, allPlayers, restored, Triggers.OnEnterBattlefieldSelf(source), effect, [request], [ZoneType.Battlefield])
             : BuildLine(line, source, ctrl, allPlayers, restored);
+
+    /// <summary>Whether the text after a trigger's comma starts with an intervening "if" (CR 603.4). The binder reads no such
+    /// line at all: the words after the "if" are an effect only once the condition has held as the event happened and holds
+    /// again as the ability resolves, and the effect readers would build the ability without it (#6200). The typed frame reads
+    /// the line with its condition (<see cref="Majik.Core.Definitions.TriggeredAbilityDef.If"/>), or the card says why it is
+    /// refused.</summary>
+    internal static bool StartsWithAnInterveningIf(string effectText) =>
+        effectText.StartsWith("if ", StringComparison.OrdinalIgnoreCase);
 
     /// <summary><see cref="BuildText"/> for a line whose effects are read from its text as the ability resolves.</summary>
     private static TriggeredAbility? BuildLine(
@@ -959,6 +968,7 @@ public static class OracleTriggeredAbilityBinder
         TriggerIdentity? restored = null)
     {
         var effectText = line.Effect;
+        if (StartsWithAnInterveningIf(effectText)) return null;
         // CR 400.7e. This return tracks the dying source, independent of who controlled it.
         if (line.When == TextWhen.DiesSelf && source is Permanent dying
             && effectText.Equals(ReturnFlipped.Wording, StringComparison.OrdinalIgnoreCase))

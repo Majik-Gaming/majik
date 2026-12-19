@@ -54,6 +54,10 @@ internal static class LiveDefinition
         _ => false,
     };
 
+    /// <summary>Whether a filter asks something of the source itself beyond "another": not a kind that reads nothing of it, and
+    /// not "another" with only such kinds (#6301).</summary>
+    public static bool ReadsTheSource(ObjectFilter filter) => !ReadsNoSource(filter) && !LeavesTheSourceOut(filter);
+
     // Whether what a filter says of an object is the same whichever effect's source is asking. A kind not listed here is
     // taken to read the source.
     private static bool ReadsNoSource(ObjectFilter filter) => filter switch

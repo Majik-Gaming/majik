@@ -26,6 +26,8 @@ namespace Majik.Core.Api.Tests.Families;
 internal sealed partial record TriggeredWords(string Trigger, string Subject, int Power, int Toughness,
     IReadOnlyList<string> Keywords, CounterType? Counter, int Counters, IReadOnlyList<CombatRestriction> Restrictions)
 {
+    public (int MinimumPower, int Draws)? UpkeepIf { get; init; }
+
     /// <summary>Whether the words count the source's own entry: "~ enters", and "~ or another [noun] enters".</summary>
     public bool EntersItself => Trigger.Contains("~ enters", StringComparison.Ordinal)
         || Trigger.StartsWith("Whenever ~ or ", StringComparison.Ordinal);
@@ -80,6 +82,8 @@ internal sealed partial record TriggeredWords(string Trigger, string Subject, in
         if (!m.Success) throw new NotSupportedException($"The games cannot play '{line}'.");
         var trigger = m.Groups["trigger"].Value;
         var effect = m.Groups["effect"].Value;
+        if (trigger == "At the beginning of your upkeep" && TriggeredUpkeepIf.Read(effect) is { } upkeep)
+            return new(trigger, "", 0, 0, [], null, 0, []) { UpkeepIf = upkeep };
         if (Puts().Match(effect) is { Success: true } put)
         {
             var n = put.Groups["n"].Value switch { "two" => 2, "three" => 3, "four" => 4, "five" => 5, _ => 1 };
@@ -302,6 +306,11 @@ internal static partial class TriggeredLineGames
     public static async Task Play(TestGame game, Player you, Player foe, TriggeredWords words, Func<Permanent>? enter,
         Permanent? source, bool sourceLeaves = false)
     {
+        if (words.UpkeepIf is { } upkeep)
+        {
+            await TriggeredUpkeepIf.Verify(game, you, source!, upkeep.MinimumPower, upkeep.Draws, sourceLeaves);
+            return;
+        }
         var board = Board.Of(game, you, foe);
         if (EntryOf(words.Trigger) is { } entry)
         {

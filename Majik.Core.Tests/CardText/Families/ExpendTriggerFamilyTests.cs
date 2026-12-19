@@ -1,8 +1,10 @@
 using FluentAssertions;
 using Majik.Core.CardData;
 using Majik.Core.CardText;
+using Majik.Core.Cards.Types;
 using Majik.Core.Counters;
 using Majik.Core.Definitions;
+using Majik.Core.Targeting;
 using Xunit;
 using static Majik.Core.Tests.CardText.WriterTestKit;
 
@@ -72,11 +74,21 @@ public sealed class ExpendTriggerFamilyTests
         DefinitionSource.Write(eight).Should().Contain("new TriggerDef.Expend(8)").And.NotContain("Expend(4)");
     }
 
+    [Theory]
+    [InlineData("Whenever you expend 4, you may discard your hand. If you do, draw two cards.")]
+    [InlineData("Whenever you expend 4, if you control a creature that is blessed, put a +1/+1 counter on this creature.")]
+    public void AnUnsupportedConditionOrEffect_IsRefusedWhole(string line) => Read(line).Should().BeNull();
+
     [Fact]
-    public void ALineThatHasMoreThanTheTrigger_IsRefusedWhole()
+    public void AnInterveningCondition_RoundTripsWithTheExpendTrigger()
     {
-        // An intervening "if", "may" and a second sentence are no part of this record.
-        Read("Whenever you expend 4, you may discard your hand. If you do, draw two cards.").Should().BeNull();
-        Read("Whenever you expend 4, if you control a creature, put a +1/+1 counter on this creature.").Should().BeNull();
+        const string line = "Whenever you expend 4, if you control a creature, put a +1/+1 counter on this creature.";
+
+        var frame = Read(line);
+
+        frame.Should().NotBeNull();
+        frame!.When.Should().Be(new TriggerDef.Expend(4));
+        frame.If.Should().Be(new ConditionDef.YouControl(ObjectFilter.Is(CardType.Creature)));
+        Render(frame).Should().Be(line);
     }
 }
