@@ -236,8 +236,7 @@ public sealed class BlockingPairFamily : WholeLineFamily, IAbilitySourceWriter
     {
         var reading = base.UnciteCore(citation, card);
         if (reading is null || card is null) return reading;
-        return PrintedLines.Of(card).Where(IsUnsectioned).Select(line => ReadLine(line.RecordText, card))
-            .FirstOrDefault(found => found?.Parameters == reading.Parameters);
+        return ReadDistinctPrintedLines(card).FirstOrDefault(found => found.Parameters == reading.Parameters);
     }
 
     /// <summary>Gives the printed lines of a card built from its text to the permanent, as its own static abilities.</summary>
@@ -249,8 +248,7 @@ public sealed class BlockingPairFamily : WholeLineFamily, IAbilitySourceWriter
         var family = new BlockingPairFamily();
         foreach (var line in LineSplitter.Lines(text))
         {
-            if (line.Section.Kind != SectionKind.None || line.IsModal
-                || family.ReadLine(line.Text, entity) is not { } reading) continue;
+            if (family.Read(entity, line) is not { } reading) continue;
             Give(reading, entity, permanent, effects, line.Number, line.Text);
         }
     }

@@ -152,7 +152,7 @@ public sealed class ActivatedRestrictionPoolGuardTests(ITestOutputHelper output)
             foreach (var paragraph in (oracle ?? "").Split('\n'))
             foreach (Match match in RestrictedMana.Matches(LineSplitter.WithoutReminderText(paragraph)))
             {
-                Assert.Null(Grammar.Engine.ReadLine<ActivatedAbilityDef>(match.Groups[1].Value, card, out _));
+                Assert.Null(Grammar.Engine.ReadAbilitySyntax<ActivatedAbilityDef>(match.Groups[1].Value, card, out _));
                 mana++;
             }
 
@@ -160,11 +160,11 @@ public sealed class ActivatedRestrictionPoolGuardTests(ITestOutputHelper output)
             {
                 var text = printed.Text;
                 var restriction = text.IndexOf(". " + ActivationRestrictionText.Prefix, StringComparison.Ordinal);
-                if (printed.Number == 0 || restriction < 0 || !text.EndsWith('.')) continue;
+                if (!LineText.IsUnconditional(printed) || restriction < 0 || !text.EndsWith('.')) continue;
                 var rider = text[(restriction + 2 + ActivationRestrictionText.Prefix.Length)..^1];
                 if (ActivationRestrictionText.Read(rider) is not { } timing ||
-                    Grammar.Engine.ReadLine<ActivatedAbilityDef>(text[..(restriction + 1)], card, out _) is not { Boast: false }) continue;
-                var frame = Grammar.Engine.ReadLine<ActivatedAbilityDef>(text, card, out var session);
+                    Grammar.Engine.ReadAbilitySyntax<ActivatedAbilityDef>(text[..(restriction + 1)], card, out _) is not { Boast: false }) continue;
+                var frame = Grammar.Engine.ReadLine<ActivatedAbilityDef>(printed, card, out var session);
                 Assert.NotNull(frame);
                 Assert.Same(timing, frame.Timing);
                 Assert.Equal(text, session.Render(NodeKind.Ability, frame));

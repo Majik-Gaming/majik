@@ -137,7 +137,7 @@ public sealed class StaticCombatRestrictionFamily : WholeLineFamily, IAbilitySou
         var family = new StaticCombatRestrictionFamily();
         foreach (var line in LineSplitter.Lines(text))
         {
-            if (line.Section.Kind != SectionKind.None || line.IsModal || family.ReadLine(line.Text, entity) is not { } reading) continue;
+            if (family.Read(entity, line) is not { } reading) continue;
             var frame = Parse(reading)!.Value.Frame;
             frame.Materialize(new FrameBuildContext(permanent, faceOrdinal: 0, effects)
             {

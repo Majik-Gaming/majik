@@ -65,6 +65,22 @@ public sealed class PrintedParagraphScopeTests
     }
 
     [Fact]
+    public void AClassLevelAbilityIsReadOnlyByItsSectionMaterializer()
+    {
+        var card = new CardEntity
+        {
+            Name = "Scope Fixture",
+            TypeLine = "Enchantment — Class",
+            OracleText = "{1}: Level 2\n" + Activation,
+        };
+        var ability = PrintedLines.Of(card)[2];
+
+        Assert.Null(Grammar.Engine.ReadLine<ActivatedAbilityDef>(Activation, card, out _));
+        Assert.Null(Grammar.Engine.ReadLine<ActivatedAbilityDef>(ability, card, out _));
+        Assert.NotNull(Grammar.Engine.ReadClassOrCaseActivation(ability, card));
+    }
+
+    [Fact]
     public void GenerationRefusesTheScopedLineEvenWithAPermissiveReader()
     {
         const string text = "Flying";

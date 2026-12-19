@@ -131,8 +131,9 @@ public abstract class WholeLineFamily : INodeFamily<LineReading>
     /// family or its parameters are ones the family does not read.</summary>
     public LineReading? Uncite(string citation, CardEntity? card = null)
     {
-        var reading = UnciteCore(citation, card);
-        return card is null || reading is null || ReadDistinctPrintedLines(card).Contains(reading) ? reading : null;
+        if (card is null) return UnciteCore(citation);
+        var matches = ReadDistinctPrintedLines(card).Where(reading => Cite(reading) == citation).Distinct().Take(2).ToArray();
+        return matches is [var reading] ? reading : null;
     }
 
     internal LineReading? Uncite(string citation, CardEntity card, PrintedLine printed) =>

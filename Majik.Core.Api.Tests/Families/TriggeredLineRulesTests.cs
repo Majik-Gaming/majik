@@ -26,7 +26,7 @@ public sealed class TriggeredLineRulesTests
 
     private static Permanent WithAbility(TestGame game, string line)
     {
-        var host = new CardEntity { Name = "Fixture Bearer", TypeLine = "Creature — Bird" };
+        var host = new CardEntity { Name = "Fixture Bearer", OracleText = line, TypeLine = "Creature — Bird" };
         var frame = Grammar.Engine.ReadLine<TriggeredAbilityDef>(line, host, out _)!;
         var card = (Card)DefinitionBuild.Build(
             CardDefinition.Creature("Fixture Bearer", "", 2, 2).WithAbility(frame).Build(), game.Alice);

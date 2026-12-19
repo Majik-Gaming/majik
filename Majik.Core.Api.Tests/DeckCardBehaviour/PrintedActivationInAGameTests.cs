@@ -18,6 +18,56 @@ namespace Majik.Core.Api.Tests.DeckCardBehaviour;
 [Trait("Category", "Guard")]
 public sealed class PrintedActivationBindingGuardTests(ITestOutputHelper output)
 {
+    private const string Pump = "{R}: This creature gets +1/+0 until end of turn.";
+    private const string MultilineGrant = "Other Dragons you control have “Flying\n" + Pump + "\nHaste.”";
+    private const string InlineGrant = "Other Dragons you control have \"" + Pump + "\"";
+
+    [Theory]
+    [InlineData(MultilineGrant, 0)]
+    [InlineData(InlineGrant, 0)]
+    [InlineData(Pump + "\n" + MultilineGrant, 1)]
+    [InlineData(MultilineGrant + "\n" + Pump, 1)]
+    [InlineData(InlineGrant + "\n" + Pump, 1)]
+    [InlineData(Pump + "\n" + Pump, 2)]
+    public async Task OnlyTheOwnPumpActivationsAreInstalledAndPaidFor(string oracle, int expected)
+    {
+        using var game = new TestGame();
+        var row = new CardEntity
+        {
+            Name = "Quotation Fixture",
+            TypeLine = "Creature — Dragon",
+            OracleText = oracle,
+            Power = "2",
+            Toughness = "2",
+        };
+        var factory = new ScryfallCardFactory(new PrintedFixture(row), effects: game.Services.Effects);
+        var source = (Permanent)game.Place(game.Alice, factory.Create(row.Name, game.Alice));
+        var activations = source.Abilities.OfType<ActivatedAbility>().ToArray();
+        activations.Should().HaveCount(expected);
+
+        foreach (var activation in activations)
+        {
+            game.AddMana(game.Alice, "R");
+            (await game.ActivateAsync(game.Alice, activation)).Should().BeTrue();
+            game.Alice.ManaPool.IsEmpty.Should().BeTrue();
+            await game.ResolveAsync();
+        }
+        source.GetEffectivePower().Should().Be(2 + expected);
+        source.GetEffectiveToughness().Should().Be(2);
+    }
+
+    private sealed class PrintedFixture(CardEntity row) : ICardRepository
+    {
+        public CardEntity? GetByName(string name) => name == row.Name ? row : null;
+        public IReadOnlyList<CardEntity> GetByNames(IEnumerable<string> names) =>
+            names.Contains(row.Name, StringComparer.Ordinal) ? [row] : [];
+        public bool IsImplemented(string name) => name == row.Name;
+        public IReadOnlyList<CardEntity> Search(string? q, bool implementedOnly, int limit,
+            IReadOnlyList<string>? colors = null, IReadOnlyList<string>? types = null, IReadOnlyList<int>? cmcBuckets = null) =>
+            throw new NotSupportedException();
+        public void SetImplemented(string name, bool value) => throw new NotSupportedException();
+    }
+
     [Fact]
     public void AStationThresholdDoesNotGiveTheUnstationedSourceAnActivation()
     {
@@ -89,8 +139,8 @@ public sealed class PrintedActivationBindingGuardTests(ITestOutputHelper output)
                 && OracleActivatedAbilityBinder.HasMultiplePrintedActivations(text);
             var expected = PrintedLines.Of(row)
                 .TakeWhile(p => !p.Text.StartsWith("STATION ", StringComparison.Ordinal) && !p.Text.Contains("+ |", StringComparison.Ordinal))
-                .Where(p => p.Section.Kind == SectionKind.None && !p.IsModal)
-                .Select(p => p.Text.StartsWith("Crew ", StringComparison.Ordinal) && crew.Read(row, p.Text) is { } reading
+                .Where(LineText.IsUnconditional)
+                .Select(p => p.Text.StartsWith("Crew ", StringComparison.Ordinal) && crew.Read(row, p) is { } reading
                     ? (Text: $"Crew {reading.Parameters}", Frame: (ActivatedAbilityDef?)crew.Define(reading)!.Value[0])
                     : (p.Text, Frame: !p.Text.Contains(':') ? null : PumpUntilEndOfTurnFamily.ReadFrame(row, p.Text)
                     ?? CombatRestrictionThisTurnFamily.ReadFrame(row, p.Text)
@@ -98,7 +148,7 @@ public sealed class PrintedActivationBindingGuardTests(ITestOutputHelper output)
                     ?? (ActivatedSelfBlockingFamily.EndsWithEffect(p.Text)
                         || RegenerateSelfFamily.IsLine(row, p.Text)
                         || (usesEndOfTurn && p.Text.EndsWith(" until end of turn.", StringComparison.Ordinal))
-                        ? Grammar.Engine.ReadLine<ActivatedAbilityDef>(p.Text, row, out _) : null)))
+                        ? Grammar.Engine.ReadLine<ActivatedAbilityDef>(p, row, out _) : null)))
                 .Where(p => p.Frame is not null).ToList();
             if (expected.Count == 0 || game.Game.CreateCard(game.Alice, row.Name) is not Permanent source) continue;
             // #4558 omits crew only for an undefined star. Still compare all other activations

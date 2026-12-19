@@ -297,7 +297,8 @@ public sealed class ReaderGuardTests(ITestOutputHelper output)
             var syntax = new Grammar([family]);
             var citation = family.Cite(hit.Reading);
             var own = Fresh(hit.Card, hit.Card.OracleText);
-            family.Read(own, hit.Text).Should().Be(hit.Reading, $"{family.Id} reads {hit.Card.Name}");
+            var occurrence = Majik.Core.CardText.PrintedLines.Of(own)[hit.Number];
+            family.Read(own, occurrence).Should().Be(hit.Reading, $"{family.Id} reads {hit.Card.Name} line {hit.Number}");
             foreach (var oracle in new[]
             {
                 "",
@@ -343,11 +344,15 @@ public sealed class ReaderGuardTests(ITestOutputHelper output)
             citation.Should().NotContain(",");
             group.Family.CitationNames.Any(n => citation.StartsWith(CardRecords.FamilyProofPrefix + n + "(", StringComparison.Ordinal))
                 .Should().BeTrue($"{citation} begins with a name {group.Family.Id} cites under");
-            var back = group.Family.Uncite(citation, group.Card);
+            var printed = Majik.Core.CardText.PrintedLines.Of(group.Card)[group.Number];
+            var back = group.Family.Uncite(citation, group.Card, printed);
             back.Should().NotBeNull($"{citation} is a citation of {group.Family.Id}");
             back!.Parameters.Should().Be(group.Reading.Parameters);
-            var line = group.Family.TryRender(back)!.Replace(WholeLineFamily.OwnName, group.Card.Name, StringComparison.Ordinal);
-            group.Family.Read(group.Card, line)?.Parameters.Should().Be(group.Reading.Parameters,
+            var textOnly = group.Family.Uncite(citation, group.Card);
+            if (LineText.UnconditionalParagraph(group.Card, group.Text) is not null)
+                textOnly.Should().Be(back, $"{citation} has an unambiguous printed paragraph on {group.Card.Name}");
+            var rendered = group.Family.TryRender(back);
+            (rendered is not null && LineText.Prints(rendered, group.Text, group.Card)).Should().BeTrue(
                 $"{citation} for {group.Card.Name} stands for a line the family reads again");
         }
     }

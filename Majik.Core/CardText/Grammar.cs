@@ -49,6 +49,10 @@ public sealed class Grammar
         return session.ReadCore<TNode>(NodeKind.Ability, new Phrase(text, host));
     }
 
+    internal ActivatedAbilityDef? ReadFaceActivation(PrintedLine line, CardEntity face) =>
+        line.Face == face.Name && LineText.IsUnconditional(line)
+            ? ReadAbilitySyntax<ActivatedAbilityDef>(line.Text, face, out _) : null;
+
     internal ActivatedAbilityDef? ReadClassOrCaseActivation(PrintedLine line, CardEntity face)
     {
         if (line.IsModal || line.Context != PrintedParagraphContext.None) return null;

@@ -42,15 +42,19 @@ public abstract class WholeLineProof<TFamily> : INodeProof<LineReading>
     public Task Play(LineReading node, Scene scene)
     {
         var line = Family.TryRender(node);
-        if (line is not null)
-        {
-            var host = Host(node);
-            // A fixture can supply the printed spelling of a rendered self-reference.
-            var printed = host.OracleText is { } text && LineText.Prints(line, text, host) ? text : line;
-            if (node.Equals(Family.Read(host, printed))) return PlayReading(node, scene, omitLine: false);
-        }
+        if (line is not null && node.Equals(Reread(node, line))) return PlayReading(node, scene, omitLine: false);
 
         throw new NotSupportedException($"{Family.Id} cannot render {node} back: the line it prints as ({line ?? "none"}) is not read as it.");
+    }
+
+    protected LineReading? Reread(LineReading node, string rendered)
+    {
+        var host = Host(node);
+        if (host.OracleText is null && host.Faces.Count == 0)
+            host = new CardEntity { Name = host.Name, TypeLine = host.TypeLine, OracleText = rendered, Layout = host.Layout };
+        // A fixture can supply the printed spelling of a rendered self-reference.
+        var printed = host.OracleText is { } text && LineText.Prints(rendered, text, host) ? text : rendered;
+        return Family.Read(host, printed);
     }
 
     /// <summary>The reading applied in the smallest frame that holds it.</summary>
@@ -88,7 +92,7 @@ public abstract class WholeLineProof<TFamily> : INodeProof<LineReading>
     private static IReadOnlyList<LineReading> ReadThePool(TFamily family) =>
     [
         .. FamilyCards.PoolLines()
-            .SelectMany(c => c.Lines.Select(l => family.Read(c.Card, l.RecordText)))
+            .SelectMany(c => c.Lines.Select(l => family.Read(c.Card, l)))
             .OfType<LineReading>()
             .Distinct()
             .OrderBy(r => r.Parameters, StringComparer.Ordinal).ThenBy(r => r.Family, StringComparer.Ordinal)

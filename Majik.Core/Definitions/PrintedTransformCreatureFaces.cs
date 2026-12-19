@@ -83,7 +83,7 @@ internal static partial class PrintedTransformCreatureFaces
                     if (ReadKeyword(keyword, face) is { } marker)
                         frames.Add(marker with { SourceParagraph = paragraph });
             }
-            else if (ReadAbility(line.Text, printed) is { } ability)
+            else if (ReadAbility(line, printed) is { } ability)
                 frames.Add(ability with { SourceParagraph = paragraph });
         }
         return new FaceDef(face.Printed, new Seq<AbilityDef>(frames), face.Spell);
@@ -102,8 +102,9 @@ internal static partial class PrintedTransformCreatureFaces
         return null;
     }
 
-    private static FrameDef? ReadAbility(string line, CardEntity printed)
+    private static FrameDef? ReadAbility(PrintedLine occurrence, CardEntity printed)
     {
+        var line = occurrence.Text;
         var text = SelfReference.Normalise(line, printed);
         var (mana, tap) = TransformCosts(text);
         if (mana is not null)
@@ -116,7 +117,7 @@ internal static partial class PrintedTransformCreatureFaces
         if (line == SpeedRules.MaxSpeedPrefix + GraveyardCastPermissionDef.Wording)
             return new MaxSpeedDef(new GraveyardCastPermissionDef());
         if (!text.Contains(':')) return null;
-        if (Grammar.Engine.ReadLine<ActivatedAbilityDef>(line, printed, out _) is { } activation)
+        if (Grammar.Engine.ReadFaceActivation(occurrence, printed) is { } activation)
             return new PrintedActivation(activation, line);
         var tapMana = OracleManaBinder.ReadUnrestrictedTapManaLine(line);
         return tapMana.Count > 0 ? new TapManaDef(new Seq<string>(tapMana.Select(cost => cost.ToBraceString())))

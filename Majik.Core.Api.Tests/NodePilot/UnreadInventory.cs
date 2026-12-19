@@ -51,6 +51,9 @@ internal static class UnreadInventory
 
     private static (string Reason, string Issue) DiagnoseReader(PilotSlice.SliceLine line)
     {
+        if (line.Occurrence is { } occurrence && !LineText.IsUnconditional(occurrence))
+            return ($"Printed paragraph has scope {occurrence.Context}, {occurrence.Section}",
+                "https://github.com/users/bg9m9r/projects/4?pane=issue&itemId=348484483");
         var session = Grammar.Engine.Start(line.Card);
         var split = line.Printed.Split(": ", 2);
         var cost = split[0];

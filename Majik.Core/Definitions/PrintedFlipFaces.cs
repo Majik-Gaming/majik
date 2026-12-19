@@ -48,14 +48,16 @@ internal static partial class PrintedFlipFaces
         {
             if (!LineText.IsUnconditional(line)) continue;
             var paragraph = new FaceParagraph(line.Number, line.Text);
-            foreach (var frame in ReadLine(line.Text, printed))
+            foreach (var frame in ReadLine(line, printed))
                 frames.Add(frame with { SourceParagraph = paragraph });
         }
         return new FaceDef(face.Printed, new Seq<AbilityDef>(frames), face.Spell);
     }
 
-    internal static IEnumerable<FrameDef> ReadLine(string line, CardEntity printed)
+    internal static IEnumerable<FrameDef> ReadLine(PrintedLine occurrence, CardEntity printed)
     {
+        if (!LineText.IsUnconditional(occurrence) || occurrence.Face != printed.Name) return [];
+        var line = occurrence.Text;
         var keywords = PrintedKeywordLines.Parse(line);
         if (keywords.Count > 0)
             return keywords.Where(k => KeywordMarkers.IsReadFromMarker(k.Name))
@@ -65,7 +67,7 @@ internal static partial class PrintedFlipFaces
         var frame = (FrameDef?)OracleTriggeredAbilityBinder.ReadWholeDiesTrigger(text)
             ?? ReadTrigger(text, line) ?? ReadFlipActivation(text, line) ?? ReadCreatureGrant(line);
         if (frame is not null) return [frame];
-        if (Grammar.Engine.ReadLine<ActivatedAbilityDef>(line, printed, out _) is { } activation)
+        if (Grammar.Engine.ReadFaceActivation(occurrence, printed) is { } activation)
             return [new PrintedTransformCreatureFaces.PrintedActivation(activation, line)];
         return [];
     }

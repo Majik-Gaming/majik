@@ -32,7 +32,7 @@ internal static class PrintedSiegeFaces
                 foreach (var keyword in PrintedKeywordLines.Parse(line.Text))
                     if (KeywordMarkers.IsReadFromMarker(keyword.Name))
                         frames.Add(new PrintedTransformCreatureFaces.PrintedMarker(keyword) { SourceParagraph = paragraph });
-                if (line.Text.Contains(':') && Grammar.Engine.ReadLine<ActivatedAbilityDef>(line.Text, printed, out _) is { } activation)
+                if (line.Text.Contains(':') && Grammar.Engine.ReadFaceActivation(line, printed) is { } activation)
                     frames.Add(new PrintedTransformCreatureFaces.PrintedActivation(activation, line.Text) { SourceParagraph = paragraph });
             }
         }

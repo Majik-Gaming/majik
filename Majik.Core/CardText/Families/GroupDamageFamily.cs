@@ -49,8 +49,7 @@ public sealed class GroupDamageFamily : WholeLineFamily, IAbilitySourceWriter
             return null;
         var bare = LineText.Bare(text);
         var match = Line.Match(bare);
-        if (!match.Success || !SelfReference.IsWholeReference(match.Groups["self"].Value, card)
-            || !LineText.IsAPrintedParagraph(card, bare)) return null;
+        if (!match.Success || !SelfReference.IsWholeReference(match.Groups["self"].Value, card)) return null;
         var (amount, to, count) = (match.Groups["amount"].Value, match.Groups["to"].Value, match.Groups["count"]);
         var parameters = amount != "X" ? count.Success ? null : $"{Fixed};{amount};{to}"
             : count.Success ? $"{Counted};{to};{count.Value}"
@@ -93,7 +92,7 @@ public sealed class GroupDamageFamily : WholeLineFamily, IAbilitySourceWriter
     {
         var family = new GroupDamageFamily();
         var read = PrintedLines.Of(card).Where(line => line.Number > 0)
-            .Select(line => family.ReadLine(line.RecordText, card)).OfType<LineReading>().ToList();
+            .Select(line => family.Read(card, line)).OfType<LineReading>().ToList();
         return read is [var reading] ? family.DefineSpell(reading) : null;
     }
 

@@ -190,9 +190,7 @@ public sealed class ConditionalCombatRestrictionFamily : WholeLineFamily, IAbili
     {
         var reading = base.UnciteCore(citation, card);
         if (reading is null || card is null) return reading;
-        return PrintedLines.Of(card).Where(line => IsUnsectioned(line) || line.Face is not null)
-            .Select(line => ReadLine(line.RecordText, card))
-            .FirstOrDefault(found => found?.Parameters == reading.Parameters);
+        return ReadDistinctPrintedLines(card).FirstOrDefault(found => found.Parameters == reading.Parameters);
     }
 
     /// <summary>The frame of the reading, when the definition writer can spell its selector.</summary>
@@ -288,8 +286,7 @@ public sealed class ConditionalCombatRestrictionFamily : WholeLineFamily, IAbili
         var family = new ConditionalCombatRestrictionFamily();
         foreach (var line in LineSplitter.Lines(text))
         {
-            if (line.Section.Kind != SectionKind.None || line.IsModal
-                || family.ReadLine(line.Text, entity) is not { } reading) continue;
+            if (family.Read(entity, line) is not { } reading) continue;
             Give(reading, entity, permanent, effects, line.Number, line.Text);
         }
     }
@@ -301,7 +298,7 @@ public sealed class ConditionalCombatRestrictionFamily : WholeLineFamily, IAbili
         if (LineText.FaceEntity(entity, front) is not { } face) return;
         var family = new ConditionalCombatRestrictionFamily();
         foreach (var line in PrintedLines.Of(entity))
-            if (line.Face == front && line.Number > 0 && family.ReadLine(line.RecordText, entity) is { } reading)
+            if (line.Face == front && family.Read(entity, line) is { } reading)
                 Give(reading, face, permanent, effects, line.Number, line.RecordText);
     }
 
