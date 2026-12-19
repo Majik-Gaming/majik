@@ -8,10 +8,10 @@ using Xunit;
 namespace Majik.Core.Tests.CardText;
 
 /// <summary>
-/// #6546 step B — "draw a card" and "you gain N life" in the triggered frame: each is read to the one effect record with its
-/// amount as a quantity, renders back as printed, and every other wording of the same idea is refused whole (CR 121.1, 119.3).
+/// #6546 — fixed draws, life gain and creature tokens read into the triggered frame and render back as printed
+/// (CR 111.3, 121.1, 119.3).
 /// </summary>
-[Trait("NotAGuard", "unit tests of the readers of two effects")]
+[Trait("NotAGuard", "unit tests of the effect readers")]
 public sealed class TriggeredEffectReadersTests
 {
     private static readonly CardEntity Source = new() { Name = "Zz Fixture Warden", TypeLine = "Creature — Bird" };
@@ -80,6 +80,41 @@ public sealed class TriggeredEffectReadersTests
     [InlineData("Whenever this creature attacks, you gain 2 life and draw a card.")]
     [InlineData("Whenever this creature attacks, you may gain 2 life.")]
     public void AnotherWording_IsRefusedWhole(string line) => Read(line).Should().BeNull();
+
+    [Theory]
+    [InlineData("create a 5/5 red Dragon creature token with flying")]
+    [InlineData("create a 1/1 blue Fish creature token")]
+    public void AFixedCreatureTokenKeepsItsPrintedCharacteristics(string instruction)
+    {
+        var line = $"Whenever another nontoken Dragon you control enters, {instruction}.";
+        var frame = Read(line);
+        frame.Should().NotBeNull();
+        frame!.Effect.Should().BeOfType<EffectDef.CreateCreatureTokens>();
+        Render(frame).Should().Be(line);
+    }
+
+    [Theory]
+    [InlineData("create a tapped 5/5 red Dragon creature token with flying")]
+    [InlineData("create a 5/5 red and green Dragon creature token with flying")]
+    [InlineData("create a 5/5 red Dragon creature token named Dragon")]
+    [InlineData("create a 5/5 red Dragon creature token with haste")]
+    [InlineData("create X 5/5 red Dragon creature tokens with flying")]
+    [InlineData("create a token that's a copy of it")]
+    public void OtherCreatureTokenShapesStayOutsideTheReader(string instruction) =>
+        Read($"Whenever another nontoken Dragon you control enters, {instruction}.").Should().BeNull();
+
+    [Theory]
+    [InlineData("Whenever another Dragon you control enters")]
+    [InlineData("Whenever a nontoken Dragon an opponent controls enters")]
+    [InlineData("Whenever one or more nontoken Dragons you control enter")]
+    [InlineData("At the beginning of your upkeep")]
+    public void TheTokenEffectDoesNotMakeOtherTriggerHeadsProved(string head)
+    {
+        var line = $"{head}, create a 5/5 red Dragon creature token with flying.";
+        var frame = Read(line);
+        frame.Should().NotBeNull();
+        new TriggeredLineFamily().Read(Source, line).Should().BeNull();
+    }
 
     [Fact]
     public void TheCountQuantity_IsOneFixedNumber_AndPrintsOnlyWhatItReads()

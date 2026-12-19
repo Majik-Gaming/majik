@@ -1,4 +1,6 @@
 using Majik.Core.Abilities;
+using Majik.Core.CardText;
+using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Game;
@@ -17,11 +19,22 @@ public abstract partial record EffectDef
     public sealed record CreateCreatureTokens(
         QuantityDef Count, int Power, int Toughness, ManaColor Color, Seq<CardSubtype> Subtypes, Seq<string> Keywords) : EffectDef
     {
+        internal override string? SourceIn(DefinitionSourceWriter writer)
+        {
+            if (!CreatureTokenEffectFamily.IsFixedSingle(this) || Count.SourceIn(writer) is not { } count) return null;
+            var keywords = Keywords.Count == 0 ? "default" : $"Seq.Of({DefinitionLiterals.Literal(Keywords[0])})";
+            writer.Namespaces.UnionWith(["Majik.Core.Cards.Types", "Majik.Core.Layers", "Majik.Core.ValueObjects"]);
+            return $"new EffectDef.CreateCreatureTokens({count}, {DefinitionLiterals.Number(Power)}, {DefinitionLiterals.Number(Toughness)}, "
+                + $"ManaColor.{Color}, Seq.Of(CardSubtype.{Subtypes[0]}), {keywords})";
+        }
+
         internal override async ValueTask Resolve(EffectContext context)
         {
             var count = Count.Evaluate(context);
             if (count <= 0) return;
-            var spec = new TokenFactory.TokenSpec(string.Join(' ', Subtypes), Power, Toughness, [.. Subtypes],
+            var name = string.Join(' ', Subtypes.Select(type => type == CardSubtype.TimeLord ? "Time Lord" : type.ToString())
+                .Append("Token"));
+            var spec = new TokenFactory.TokenSpec(name, Power, Toughness, [.. Subtypes],
                 [.. Keywords], [Color]);
             await TokenFactory.CreateOnBattlefieldAsync(spec, context.Controller, count, context.Resolution)
                 .ConfigureAwait(false);
