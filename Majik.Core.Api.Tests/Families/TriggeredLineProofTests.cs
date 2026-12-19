@@ -55,7 +55,8 @@ public sealed class TriggeredLineProof : WholeLineProof<TriggeredLineFamily>
     {
         var you = game.Alice;
         // CR 303.4m, 301.5f: "enchanted" and "equipped creature" are what the source is attached to, whatever its subtype.
-        var definition = words.Subject is "equipped creature" or "enchanted creature"
+        var definition = words.UpkeepIf is not null ? CardDefinition.Enchantment("Fixture Source", "")
+            : words.Subject is "equipped creature" or "enchanted creature"
             ? CardDefinition.Artifact("Fixture Source", "").WithSubtypes(CardSubtype.Equipment)
             : CardDefinition.Creature("Fixture Source", "", 3, 8);
         if (ability is not null) definition.WithAbility(ability);
@@ -101,6 +102,13 @@ public sealed class TriggeredLineProof : WholeLineProof<TriggeredLineFamily>
         if (mutated != line) yield return With(mutated);
         mutated = Regex.Replace(line, @"\byou gain \d+ life\b", "draw a card");
         if (mutated != line) yield return With(mutated);
+        if (partition == TriggeredLineFamily.StepIf + ";")
+        {
+            yield return With(Regex.Replace(line, @"\bpower (\d+) or greater",
+                m => $"power {int.Parse(m.Groups[1].Value) + 1} or greater"));
+            yield return With(Regex.Replace(line, @"\bpower (\d+) or greater",
+                m => $"power {int.Parse(m.Groups[1].Value) - 1} or greater"));
+        }
         // The partition alone, and then the event with it: neither is the line that was read.
         var other = partition == TriggeredLineFamily.Attacks + ";" ? TriggeredLineFamily.Enters : TriggeredLineFamily.Attacks;
         yield return node with { Parameters = $"{other};{line}" };
@@ -133,6 +141,7 @@ public sealed class TriggeredLineProofTests(ITestOutputHelper output)
     private const string ObjectEntersOrSelf = TriggeredLineFamily.ObjectEntersOrSelf;
     private const string Step = TriggeredLineFamily.Step;
     private const string CombatDamage = TriggeredLineFamily.CombatDamage;
+    private const string StepIf = TriggeredLineFamily.StepIf;
 
     /// <summary>Cards whose line does not hold yet in these games, sorted by name, each value starting with its open item.</summary>
     public static readonly IReadOnlyDictionary<string, string> NotYet = new Dictionary<string, string>(StringComparer.Ordinal)
@@ -165,6 +174,7 @@ public sealed class TriggeredLineProofTests(ITestOutputHelper output)
     [ProvesFamily(F, Scenario.Baseline, Partition = ObjectEntersOrSelf)]
     [ProvesFamily(F, Scenario.Baseline, Partition = Step)]
     [ProvesFamily(F, Scenario.Baseline, Partition = CombatDamage)]
+    [ProvesFamily(F, Scenario.Baseline, Partition = StepIf)]
     public async Task Baseline_EveryReadingDoesWhatItsWordsSay(string parameters, string? self) =>
         await ProofRunner.For(Proof()).Baseline(new LineReading(TriggeredLineFamily.FamilyName, parameters, self));
 
@@ -226,6 +236,7 @@ public sealed class TriggeredLineProofTests(ITestOutputHelper output)
     [InlineData(ObjectEntersOrSelf)]
     [InlineData(Step)]
     [InlineData(CombatDamage)]
+    [InlineData(StepIf)]
     [ProvesFamily(F, Scenario.ControlChange, Partition = Enters)]
     [ProvesFamily(F, Scenario.ControlChange, Partition = Dies)]
     [ProvesFamily(F, Scenario.ControlChange, Partition = Attacks)]
@@ -236,6 +247,7 @@ public sealed class TriggeredLineProofTests(ITestOutputHelper output)
     [ProvesFamily(F, Scenario.ControlChange, Partition = ObjectEntersOrSelf)]
     [ProvesFamily(F, Scenario.ControlChange, Partition = Step)]
     [ProvesFamily(F, Scenario.ControlChange, Partition = CombatDamage)]
+    [ProvesFamily(F, Scenario.ControlChange, Partition = StepIf)]
     public Task ControlChange_EveryCard_IsTheTakersAbility(string partition) =>
         Proof().Sweep(partition, Variant.ControlChange, Plays, output);
 
@@ -250,6 +262,7 @@ public sealed class TriggeredLineProofTests(ITestOutputHelper output)
     [InlineData(ObjectEntersOrSelf)]
     [InlineData(Step)]
     [InlineData(CombatDamage)]
+    [InlineData(StepIf)]
     [ProvesFamily(F, Scenario.ThreeSeats, Partition = Enters)]
     [ProvesFamily(F, Scenario.ThreeSeats, Partition = Dies)]
     [ProvesFamily(F, Scenario.ThreeSeats, Partition = Attacks)]
@@ -260,6 +273,7 @@ public sealed class TriggeredLineProofTests(ITestOutputHelper output)
     [ProvesFamily(F, Scenario.ThreeSeats, Partition = ObjectEntersOrSelf)]
     [ProvesFamily(F, Scenario.ThreeSeats, Partition = Step)]
     [ProvesFamily(F, Scenario.ThreeSeats, Partition = CombatDamage)]
+    [ProvesFamily(F, Scenario.ThreeSeats, Partition = StepIf)]
     public Task ThreeSeats_EveryCard_WorksForTheThirdSeat(string partition) =>
         Proof().Sweep(partition, Variant.ThreeSeats, Plays, output);
 
@@ -274,6 +288,7 @@ public sealed class TriggeredLineProofTests(ITestOutputHelper output)
     [InlineData(ObjectEntersOrSelf)]
     [InlineData(Step)]
     [InlineData(CombatDamage)]
+    [InlineData(StepIf)]
     [ProvesFamily(F, Scenario.Copy, Partition = Enters)]
     [ProvesFamily(F, Scenario.Copy, Partition = Dies)]
     [ProvesFamily(F, Scenario.Copy, Partition = Attacks)]
@@ -284,6 +299,7 @@ public sealed class TriggeredLineProofTests(ITestOutputHelper output)
     [ProvesFamily(F, Scenario.Copy, Partition = ObjectEntersOrSelf)]
     [ProvesFamily(F, Scenario.Copy, Partition = Step)]
     [ProvesFamily(F, Scenario.Copy, Partition = CombatDamage)]
+    [ProvesFamily(F, Scenario.Copy, Partition = StepIf)]
     public Task Copy_EveryCard_HasTheAbilityAsAToken(string partition) =>
         Proof().Sweep(partition, Variant.Copy, Plays, output);
 
@@ -352,6 +368,7 @@ public sealed class TriggeredLineProofTests(ITestOutputHelper output)
     [InlineData(ObjectEntersOrSelf)]
     [InlineData(Step)]
     [InlineData(CombatDamage)]
+    [InlineData(StepIf)]
     [ProvesFamily(F, Scenario.LastKnownInformation, Partition = Enters)]
     [ProvesFamily(F, Scenario.LastKnownInformation, Partition = Dies)]
     [ProvesFamily(F, Scenario.LastKnownInformation, Partition = Attacks)]
@@ -362,6 +379,7 @@ public sealed class TriggeredLineProofTests(ITestOutputHelper output)
     [ProvesFamily(F, Scenario.LastKnownInformation, Partition = ObjectEntersOrSelf)]
     [ProvesFamily(F, Scenario.LastKnownInformation, Partition = Step)]
     [ProvesFamily(F, Scenario.LastKnownInformation, Partition = CombatDamage)]
+    [ProvesFamily(F, Scenario.LastKnownInformation, Partition = StepIf)]
     public async Task LastKnownInformation_TheSourceLeavesWithTheAbilityWaiting(string partition)
     {
         var proof = Proof();

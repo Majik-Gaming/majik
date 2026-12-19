@@ -300,6 +300,11 @@ internal static partial class TriggeredLineGames
     public static async Task Play(TestGame game, Player you, Player foe, TriggeredWords words, Func<Permanent>? enter,
         Permanent? source, bool sourceLeaves = false)
     {
+        if (words.UpkeepIf is { } upkeep)
+        {
+            await TriggeredUpkeepIf.Verify(game, you, source!, upkeep.MinimumPower, upkeep.Draws, sourceLeaves);
+            return;
+        }
         var board = Board.Of(game, you, foe);
         if (EntryOf(words.Trigger) is { } entry)
         {

@@ -82,7 +82,7 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
     private const char Comma = ',';
     private const char CitedComma = '^';
 
-    public TriggeredLineFamily() : base(FamilyName, "CR 603.1", "CR 603.2", "CR 603.3", "CR 603.3a", "CR 603.3d", "CR 608.2b")
+    public TriggeredLineFamily() : base(FamilyName, "CR 603.1", "CR 603.2", "CR 603.3", "CR 603.3a", "CR 603.3d", "CR 603.4", "CR 608.2b")
     {
         Info = Info with
         {

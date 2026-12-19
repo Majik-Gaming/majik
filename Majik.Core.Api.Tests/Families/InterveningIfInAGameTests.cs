@@ -13,8 +13,17 @@ using Xunit;
 
 namespace Majik.Core.Api.Tests.Families;
 
+[Trait("Category", "Guard")]
 public sealed class InterveningIfInAGameTests
 {
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public void ColossalMajesty_PassesTheDeckGate(int seats)
+    {
+        Assert.Empty(CardPlayability.RefusedIn(["Colossal Majesty"], EmbeddedCardRepository.Shared, seats));
+    }
+
     [Theory]
     [InlineData(true, 1)]
     [InlineData(false, 0)]
