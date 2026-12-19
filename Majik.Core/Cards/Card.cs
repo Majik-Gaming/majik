@@ -238,7 +238,7 @@ public partial class Card : ICard
     // when the card leaves the stack. Null for every other card.
     private SpellFace? FaceBeingCast
     {
-        get => _projectedFace is { } projection ? projection.Face : _object?.Spell?.CastFace;
+        get => _projectedFace is { ProjectsCastFace: true } projection ? projection.Face : _object?.Spell?.CastFace;
         set
         {
             if (value is not null || _object?.Spell is not null) SpellWrite.CastFace = value;
@@ -294,17 +294,27 @@ public partial class Card : ICard
 
     internal bool HasFaceDownState => _object?.Permanent?.IsFaceDown == true;
 
-    public IDisposable ReadAsFace(SpellFace? face)
+    public IDisposable ReadAsFace(SpellFace? face) => ProjectFace(face, IsInspectingExiledFaceForPlay);
+
+    // Rule 406.3a: judge the face that will be played while retaining the
+    // face-down exile record for viewers and for the eventual zone move.
+    internal IDisposable ReadExiledFaceForPlay() => ProjectFace(null, inspectExiledFace: true, projectsCastFace: false);
+
+    internal bool IsInspectingExiledFaceForPlay => _projectedFace?.InspectExiledFace == true;
+
+    private IDisposable ProjectFace(SpellFace? face, bool inspectExiledFace, bool projectsCastFace = true)
     {
-        var scope = new FaceScope(this, face, _projectedFace);
+        var scope = new FaceScope(this, face, inspectExiledFace, projectsCastFace, _projectedFace);
         _projectedFace = scope;
         return scope;
     }
 
-    private sealed class FaceScope(Card card, SpellFace? face, FaceScope? previous) : IDisposable
+    private sealed class FaceScope(Card card, SpellFace? face, bool inspectExiledFace, bool projectsCastFace, FaceScope? previous) : IDisposable
     {
         private bool _done;
         public SpellFace? Face { get; } = face;
+        public bool InspectExiledFace { get; } = inspectExiledFace;
+        public bool ProjectsCastFace { get; } = projectsCastFace;
 
         public void Dispose()
         {

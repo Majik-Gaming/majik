@@ -22,6 +22,12 @@ public abstract record ConditionDef : IDefinitionData
     /// the same whatever object it is asked about.</summary>
     internal abstract ObjectFilter AsFilter();
 
+    /// <summary>Asked as an effect resolves (CR 608.2c): "you" is the controller of the resolving ability, and the source, as it is or as it
+    /// left (CR 400.7), only anchors the read. False with no source.</summary>
+    internal bool Holds(EffectContext context) =>
+        context.Source is { } source
+        && LiveDefinition.Matches(AsFilter(), context.Scope with { SourceHasLeft = context.SourceHasLeft }, source);
+
     internal bool Holds(Permanent source, Player you) =>
         LiveDefinition.Matches(AsFilter(), new LiveScope(source, you, source.ActiveEffects), source);
 
@@ -63,6 +69,39 @@ public abstract record ConditionDef : IDefinitionData
         public int AtLeast { get; } = AtLeast >= 1 ? AtLeast : throw new ArgumentOutOfRangeException(nameof(AtLeast));
 
         internal override ObjectFilter AsFilter() => ObjectFilter.YouControlTotalPower(AtLeast);
+    }
+
+    /// <summary>"Each player has no cards in hand" (CR 402.1): every player still in the game has an empty hand.</summary>
+    public sealed record EachPlayerHasNoCardsInHand : ConditionDef
+    {
+        internal override ObjectFilter AsFilter() => ObjectFilter.EachPlayerHasNoCardsInHand;
+    }
+
+    /// <summary>"A library has twenty or fewer cards in it" (CR 401.1): the library of some player still in the game, yours or not, holds
+    /// <paramref name="AtMost"/> cards or fewer.</summary>
+    public sealed record ALibraryHasAtMost(int AtMost) : ConditionDef
+    {
+        public int AtMost { get; } = AtMost >= 1 ? AtMost : throw new ArgumentOutOfRangeException(nameof(AtMost));
+
+        internal override ObjectFilter AsFilter() => ObjectFilter.ALibraryHasAtMost(AtMost);
+    }
+
+    /// <summary>"An opponent was dealt 7 or more damage this turn" (CR 120.3): the damage the turn's record holds for one opponent of yours,
+    /// from any sources, adds up to <paramref name="AtLeast"/> or more. Damage to a permanent is no player's.</summary>
+    public sealed record AnOpponentWasDealtDamage(int AtLeast) : ConditionDef
+    {
+        public int AtLeast { get; } = AtLeast >= 1 ? AtLeast : throw new ArgumentOutOfRangeException(nameof(AtLeast));
+
+        internal override ObjectFilter AsFilter() => ObjectFilter.AnOpponentWasDealtDamage(AtLeast);
+    }
+
+    /// <summary>"You attacked with three or more creatures this turn" (CR 508.1): you declared <paramref name="Creatures"/> different creatures
+    /// or more as attackers, in the turn's combats together. One put onto the battlefield attacking was never declared (CR 508.4).</summary>
+    public sealed record YouAttackedWithAtLeast(int Creatures) : ConditionDef
+    {
+        public int Creatures { get; } = Creatures >= 1 ? Creatures : throw new ArgumentOutOfRangeException(nameof(Creatures));
+
+        internal override ObjectFilter AsFilter() => ObjectFilter.YouAttackedWithCreatures(Creatures);
     }
 
     /// <summary>"You control a Vampire", "you control another Giant": <paramref name="Filter"/> names the permanent,

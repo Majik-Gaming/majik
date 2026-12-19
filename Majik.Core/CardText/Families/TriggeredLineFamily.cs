@@ -47,8 +47,9 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
     // 603.2c, 122.1a).
     // A new combination read by either of these nodes needs its own games before it can be claimed.
     private static bool IsProved(TriggeredAbilityDef frame) =>
-        // A trigger that searches for a land has no games yet (#6517 step 4).
-        frame.Effect is not EffectDef.SearchForLands &&
+        // A trigger that searches for a land has no games yet (#6517 step 4), nor has one that creates predefined tokens (#6569):
+        // the games compare the power, toughness, keywords and counters of the board, and see no token made.
+        frame.Effect is not (EffectDef.SearchForLands or EffectDef.CreatePredefinedTokens) &&
         (frame.When is TriggerDef.CombatDamageSelf || IsSelfCounters(frame)
             ? frame is
             {

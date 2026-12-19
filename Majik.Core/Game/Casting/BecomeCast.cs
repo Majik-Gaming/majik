@@ -77,6 +77,12 @@ internal sealed class BecomeCast : ICastStage
         // CR 601.2c, 601.2i — on the stack, cast, and its targets become targeted.
         Majik.Core.Stack.OntoTheStack.Put(context.Stack, spell, context.Events, new SpellCastEvent(spell));
 
+        // CR 106.6a, 603.7a — what the mana spent says to do once the spell is cast: one trigger for each unit, put on
+        // the stack above the spell the next time a player would receive priority (CR 603.3b).
+        if (!proposal.CastRiders.IsDefaultOrEmpty && caster.Game?.Services.Triggers is { } triggers)
+            foreach (var rider in proposal.CastRiders)
+                if (rider.CastTrigger(spell) is { } delayed) triggers.EnqueuePending(delayed);
+
         if (card is Card concrete) concrete.ClearPendingCastTargets();
 
         // CR 601.3 — the per-turn ledgers of what has been cast.

@@ -47,6 +47,25 @@ public sealed class TurnState
     /// </summary>
     public int AttackersDeclaredThisCombat { get; private set; }
 
+    // CR 508.1: the creatures each player declared as attackers this turn, as the objects they were (CR 400.7), over every combat of the
+    // turn. A creature declared in two combats is one; one put onto the battlefield attacking was never declared (CR 508.4). The one
+    // record "you attacked with N or more creatures this turn" reads.
+    private readonly Dictionary<Guid, HashSet<ObjectRef>> _attackersDeclaredBy = new();
+
+    /// <summary>Records the creatures <paramref name="attackingPlayer"/> declared as attackers (CR 508.1). Called as the declaration is made.</summary>
+    internal void RecordAttackersDeclaredBy(Guid attackingPlayer, IEnumerable<ObjectRef> attackers)
+    {
+        foreach (var attacker in attackers)
+        {
+            if (!_attackersDeclaredBy.TryGetValue(attackingPlayer, out var seen)) _attackersDeclaredBy[attackingPlayer] = seen = new();
+            seen.Add(attacker);
+        }
+    }
+
+    /// <summary>How many different creatures <paramref name="player"/> has declared as attackers this turn, in any combat (CR 508.1).</summary>
+    internal int CreaturesDeclaredAsAttackersBy(Player player) =>
+        _attackersDeclaredBy.TryGetValue(player.Id, out var seen) ? seen.Count : 0;
+
     /// <summary>Combat phases begun this turn (CR 506.1): 1 during the first.</summary>
     public int CombatPhasesThisTurn { get; private set; }
 
@@ -82,6 +101,24 @@ public sealed class TurnState
             if (row.Amount > 0 && row.Player is { } seat && game.AreOpponents(controller.Id, seat))
                 total = checked(total + row.Amount);
         return total;
+    }
+
+    /// <summary>CR 120.3, 102.3 — the most damage any one opponent of <paramref name="you"/> was dealt this turn, by any sources, combat or
+    /// not, after prevention and replacement: "an opponent was dealt 7 or more damage this turn" asks it. Damage to a planeswalker or a battle
+    /// is no player's, and damage a player took before they left the game still counts (CR 800.4i, the opponent is who they were).</summary>
+    internal int MostDamageDealtToOneOpponent(Player you)
+    {
+        if (_damage.Count == 0 || you.Game is not { } game) return 0;
+        Dictionary<Guid, int>? byPlayer = null;
+        var most = 0;
+        foreach (var row in _damage)
+        {
+            if (row.Amount <= 0 || row.Player is not { } seat || !game.AreOpponents(you.Id, seat)) continue;
+            byPlayer ??= new Dictionary<Guid, int>();
+            var total = byPlayer[seat] = checked(byPlayer.GetValueOrDefault(seat) + row.Amount);
+            if (total > most) most = total;
+        }
+        return most;
     }
 
     /// <summary>Whether <paramref name="source"/> (an object, CR 400.7) has dealt
@@ -562,6 +599,8 @@ public sealed class TurnState
         AttackersDeclaredThisTurn = src.AttackersDeclaredThisTurn;
         AttackersDeclaredThisCombat = src.AttackersDeclaredThisCombat;
         CombatPhasesThisTurn = src.CombatPhasesThisTurn;
+        foreach (var (origId, attackers) in src._attackersDeclaredBy)
+            _attackersDeclaredBy[idRemap.TryGetValue(origId, out var copiedId) ? copiedId : origId] = new HashSet<ObjectRef>(attackers);
         // An ObjectRef is the same in a copy (ObjectRef.CardId); only the player ids differ.
         foreach (var row in src._damage)
             _damage.Add(row.Player is { } damaged && idRemap.TryGetValue(damaged, out var copied)
@@ -679,6 +718,7 @@ public sealed class TurnState
         AttackersDeclaredThisCombat = 0;
         PermanentsLeftBattlefieldThisTurn = 0;
         CombatPhasesThisTurn = 0;
+        _attackersDeclaredBy.Clear();
         _damage.Clear();
         DamageVersion++;
         _creatureExitsByController.Clear();

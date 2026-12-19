@@ -44,7 +44,7 @@ public sealed record ManaUnit(
 
     /// <summary>Whether spending this unit on <paramref name="spell"/> (null:
     /// not a spell) does something for it.</summary>
-    public bool RiderAppliesTo(ICard? spell) => Rider is not null && Rider.AppliesTo(spell);
+    public bool RiderAppliesTo(Spells.ISpell? spell) => Rider is not null && Rider.AppliesTo(spell);
 
     /// <summary>CR 106.3, 107.4h, 205.4g — whether mana <paramref name="producer"/>
     /// makes is snow mana: it is a snow permanent, or a snow card (a spell that

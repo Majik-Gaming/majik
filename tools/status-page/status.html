@@ -1,0 +1,267 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Majik · Engine proof coverage</title>
+<style>
+:root {
+  color-scheme:light;
+  --bg:#f5f7fa; --surface:white; --ink:#162739; --sub:#516175; --line:#d8e0e8; --link:#1458a0;
+  --proved:#08796b; --partial:#5274bd; --record:#bd7713; --none:#dce3eb;
+}
+@media(prefers-color-scheme:dark) {
+  :root {
+    color-scheme:dark;
+    --bg:#101721; --surface:#192331; --ink:#f1f5fa; --sub:#b2c2d5; --line:#344458; --link:#94c4ff;
+    --proved:#52d1b2; --partial:#86a5ed; --record:#e9ae52; --none:#3a495f;
+  }
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+.wrap{max-width:1180px;margin:auto;padding:0 24px}
+a{color:var(--link);text-underline-offset:3px}
+header{background:#10263b;color:white;padding:20px 0 54px}
+header a{color:#94ead9}
+nav,.links,.controls,.legend,.pagination{display:flex;align-items:center;gap:10px 20px;flex-wrap:wrap;font-size:14px}
+nav b{margin-right:auto;letter-spacing:.04em;font-size:20px}
+h1{font-size:clamp(28px,4vw,42px);line-height:1.15;letter-spacing:-.035em;margin:28px 0 10px}
+header p{margin:0 0 14px;max-width:76ch;color:#e3edf6}
+.source{font-size:13px;color:#c1cfdf}
+.tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:-30px}
+article,.scroll{background:var(--surface);border:1px solid var(--line);border-radius:10px}
+article{padding:16px}
+article h2{font-size:15px;margin:0}
+article strong{display:block;font-size:34px;letter-spacing:-.03em;line-height:1.25;margin-top:8px}
+article p{font-size:13px;margin:0}
+.bar{display:flex;height:10px;border-radius:3px;overflow:hidden;background:var(--none);margin:10px 0}
+.bar span{flex:none}
+.proved{background:var(--proved)}.partial{background:var(--partial)}.record{background:var(--record)}.none{background:var(--none)}
+section{margin:34px 0}
+h2{font-size:22px;line-height:1.25;letter-spacing:-.015em;margin:0 0 6px}
+p{color:var(--sub);margin:0 0 12px;max-width:90ch}
+.links{margin:12px 0}
+#shared td:nth-child(2){min-width:7em}
+.controls{gap:8px;margin:12px 0}
+input,select,button{padding:8px 10px;color:inherit;font:inherit;background:var(--surface);border:1px solid var(--line);border-radius:6px}
+input{flex:1;min-width:12em}
+button,select{cursor:pointer}
+button[aria-pressed=true]{background:var(--ink);color:var(--surface)}
+button:hover:enabled{text-decoration:underline}
+button:disabled{opacity:.55;cursor:default}
+.legend{margin:12px 0}
+.dot{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:6px}
+.scroll{overflow:auto;max-height:34rem}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{padding:9px 12px;text-align:left;vertical-align:top;border-bottom:1px solid var(--line)}
+th{background:var(--surface);position:sticky;top:0;color:var(--sub);white-space:nowrap;font-weight:600}
+th button{background:none;border:0;padding:0;text-align:inherit}
+th[aria-sort=ascending] button:after{content:" ↑"}
+th[aria-sort=descending] button:after{content:" ↓"}
+th[aria-sort=none] button:after{content:" ↕";font-weight:400}
+td:first-child{font-weight:600}
+td{overflow-wrap:anywhere}
+.num{text-align:right;white-space:nowrap}
+#families td:first-child,#kinds td:first-child,#shared td:nth-child(2),#families td:nth-child(2){white-space:nowrap}
+#kinds .bar{margin:5px 0;min-width:150px}
+#kinds td:first-child{text-transform:capitalize}
+#shared td:first-child{min-width:16em}
+#shared td:last-child,#families td:last-child{min-width:12em;color:var(--sub)}
+.pagination{margin:12px 0}
+#count{margin-right:auto}
+footer{font-size:13px;color:var(--sub);padding:18px 0 30px;border-top:1px solid var(--line)}
+@media(max-width:850px){.tiles{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:540px){
+  .wrap{padding:0 12px}
+  nav,.links{gap:8px 14px;font-size:13px}
+  .tiles{gap:8px}article{padding:12px}article h2{font-size:14px;min-height:2.5em}article strong{font-size:28px}
+  input{flex-basis:100%}th,td{padding:8px}
+  #next th:nth-child(2),#next td:nth-child(2){display:none}
+  #shared td:first-child{min-width:9em}
+  #shared th:nth-child(2),#shared td:nth-child(2){display:none}
+  #count{width:100%}
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <nav aria-label="Project">
+      <b>Majik</b>
+      <a href="https://github.com/users/bg9m9r/projects/4">Project board</a>
+      <a href="https://github.com/Majik-Gaming/majik/blob/metrics/catalog-history.tsv">Daily history</a>
+      <a href="https://github.com/Majik-Gaming/majik">GitHub</a>
+    </nav>
+    <h1>Engine proof coverage</h1>
+    <p>How much of Majik’s card pool has game-test evidence? A complete card record is one requirement for play. Deck validation also checks format, player count and other restrictions.</p>
+    <div class="source">Engine revision <a href="https://github.com/Majik-Gaming/majik/commit/{{commit}}">{{short}}</a> · committed {{date}} UTC</div>
+  </div>
+</header>
+<main class="wrap">
+  <div class="tiles">{{tiles}}</div>
+  <div class="links">
+    <a href="#work">Next work</a><a href="#breakdown">By kind</a><a href="#abilities">Shared abilities</a>
+    <a href="#lines">Line families</a><a href="#reports">Source reports</a>
+  </div>
+  <noscript>Enable JavaScript for the interactive tables or download the source reports below.</noscript>
+  <section id="work">
+    <h2>Next work by potential card gains</h2>
+    <p>The catalog ranks tasks by how many blocked cards each could clear on its own. The definition task groups all missing card definitions. A row and a smaller part of it (a node) can cover the same cards, so the estimates overlap.</p>
+    <div class="scroll">
+      <table id="next" aria-label="Top five catalog tasks">
+        <thead><tr><th>Work</th><th>Type</th><th class="num">Potential gains</th><th>Issue</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+    <div class="links">
+      <a href="catalog/next.tsv">Full work list (TSV)</a><a href="catalog/pairs.tsv">Work needed in pairs (TSV)</a>
+      <a href="https://github.com/Majik-Gaming/majik.project/issues/183">Commander precon tracker (maintainer access)</a>
+    </div>
+  </section>
+  <section id="breakdown">
+    <h2>Evidence by ability kind</h2>
+    <p>A row groups similar ability text by replacing values such as the card’s name, numbers and mana costs. A keyword list can split into several rows. The catalog estimates a primary kind for each row.</p>
+    <p>Each bar represents 100% of its kind. Card–row pairs count each distinct card using a row once for that row. A card with several rows counts several times. Colors describe the row’s evidence.</p>
+    <div class="controls" role="group" aria-label="Count by">
+      <button data-mode="rows" aria-pressed="true">Ability rows</button>
+      <button data-mode="pairs" aria-pressed="false">Card–row pairs</button>
+    </div>
+    <div class="scroll">
+      <table id="kinds" aria-label="Evidence by kind">
+        <thead><tr><th>Kind</th><th>Distribution</th><th class="num">Total</th>
+          <th class="num"><span class="dot proved"></span>Proved</th>
+          <th class="num"><span class="dot partial"></span>Reader or games</th>
+          <th class="num"><span class="dot record"></span>Record only</th>
+          <th class="num"><span class="dot none"></span>No evidence</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+    <p class="legend">Proved rows have family proof or their own test. Other rows may have a text reader, per-card games, only a card record, or no tracked evidence. A record alone says nothing about implementation.</p>
+  </section>
+  <section id="abilities">
+    <h2>Shared abilities</h2>
+    <p>Each row appears on at least two cards. “With proof” counts cards with at least one proved line containing the row. A row can be proved even while individual cards still lack that proof.</p>
+    <div class="controls">
+      <label for="query">Search row, family or example cards</label>
+      <input type="search" id="query">
+      <select id="kind" aria-label="Filter by kind"><option value="">All kinds</option></select>
+      <select id="stage" aria-label="Filter by evidence">
+        <option value="">All evidence</option><option value="proved">Proved</option>
+        <option value="partial">Reader or games</option><option value="record">Record only</option><option value="none">No tracked evidence</option>
+      </select>
+    </div>
+    <div class="pagination">
+      <span id="count" aria-live="polite"></span><button id="prev">Previous</button><button id="more">Next</button>
+    </div>
+    <div class="scroll"><table id="shared" aria-label="Shared abilities"><thead></thead><tbody></tbody></table></div>
+  </section>
+  <section id="lines">
+    <h2>Line families</h2>
+    <p>A family groups rows that follow a common pattern. Counts cover named families only. Each card contributes once for each row it uses in a family.</p>
+    <div class="scroll"><table id="families" aria-label="Line families"><thead></thead><tbody></tbody></table></div>
+  </section>
+  <section id="reports">
+    <h2>Source reports</h2>
+    <p>These tab-separated files come from this engine revision. The summary’s “cards playable” metric counts complete records. Its “lines” metric counts rules-text lines covered by proved rows, without checking every card’s own record.</p>
+    <div class="links">
+      <a href="catalog/summary.tsv">Summary</a><a href="catalog/rows.tsv">Rows</a><a href="catalog/families.tsv">Families</a>
+      <a href="catalog/nodes.tsv">Nodes</a><a href="catalog/catalog-owners.tsv">Owners</a>
+      <a href="catalog/revision.json">Revision and checksums</a>
+      <a href="https://github.com/Majik-Gaming/majik/blob/{{commit}}/docs/reference/proofs.md">How proofs work</a>
+    </div>
+  </section>
+  <footer>Majik is unofficial Fan Content permitted under the <a href="https://company.wizards.com/en/legal/fancontentpolicy">Wizards Fan Content Policy</a>. Not approved or endorsed by Wizards. Portions of the materials used are property of Wizards of the Coast. © Wizards of the Coast LLC.</footer>
+</main>
+<script>
+const D={{data}};
+const $ = selector => document.querySelector(selector);
+const fmt = n => n.toLocaleString('en-US');
+const esc = text => String(text).replace(/[&<>"]/g, c => ({'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;'}[c]));
+const item = value => /^#\d+$/.test(value)
+  ? '<a href="https://github.com/Majik-Gaming/majik/issues/' + value.slice(1) + '">' + value + '</a>'
+  : esc(value || '—');
+const number = n => '<td class="num">' + fmt(n) + '</td>';
+const empty = columns => '<tr><td colspan="' + columns + '">No matching entries.</td></tr>';
+
+$('#next tbody').innerHTML = D.next.map(r => '<tr><td>' + esc(r.kind === 'definition' ? 'Add missing card definitions' : r.text) + '</td><td>' + esc(r.kind) + '</td>' +
+  number(r.unlocks) + '<td>' + item(r.owner) + '</td></tr>').join('') || empty(4);
+
+const modes = document.querySelectorAll('[data-mode]');
+function showKinds(mode) {
+  for (const b of modes) b.setAttribute('aria-pressed', b.dataset.mode === mode);
+  const groups = Object.entries(D.kinds).map(([kind, counts]) => {
+    const stages = Object.entries(counts[mode]);
+    return { kind, stages, total: stages.reduce((n, [, count]) => n + count, 0) };
+  });
+  $('#kinds tbody').innerHTML = groups.sort((a,b) => b.total - a.total).map(({ kind, stages, total }) => {
+    const bar = stages.map(([stage, n]) => '<span class="' + stage + '" style="width:' + 100*n/total + '%"></span>').join('');
+    const percent = (100*D.kinds[kind][mode].proved/total).toFixed(1);
+    return '<tr><td>' + esc(kind) + '</td><td><div class="bar" aria-hidden="true">' + bar + '</div></td>' +
+      number(total) + '<td class="num">' + fmt(D.kinds[kind][mode].proved) + ' (' + percent + '%)</td>' +
+      stages.slice(1).map(([, n]) => number(n)).join('') + '</tr>';
+  }).join('') || empty(7);
+}
+for (const b of modes) b.onclick = () => showKinds(b.dataset.mode);
+showKinds('rows');
+
+function sortable(id, columns, initial, source, render) {
+  const table = $(id);
+  let key = initial, direction = -1;
+  const headings = table.querySelector('thead');
+  headings.innerHTML = '<tr>' + columns.map(([field, label, numeric]) =>
+    '<th class="' + (numeric ? 'num' : '') + '"><button>' + label + '</button></th>').join('') + '</tr>';
+  const headers = headings.querySelectorAll('th');
+  function refresh() {
+    headers.forEach((th, i) => th.setAttribute('aria-sort', columns[i][0] !== key ? 'none' : direction === 1 ? 'ascending' : 'descending'));
+    const sorted = source().sort((a,b) => direction * (a[key] > b[key] ? 1 : a[key] < b[key] ? -1 : 0));
+    table.querySelector('tbody').innerHTML = render(sorted) || empty(columns.length);
+    table.parentElement.scrollTop = 0;
+  }
+  headers.forEach((th, i) => {
+    const [field, , numeric] = columns[i];
+    th.querySelector('button').onclick = () => {
+      direction = key === field ? -direction : numeric ? -1 : 1;
+      key = field;
+      if (id === '#shared') page = 0;
+      refresh();
+    };
+  });
+  refresh();
+  return refresh;
+}
+
+for (const k of [...new Set(D.shared.map(r => r.kind))].sort()) $('#kind').add(new Option(k, k));
+const pageSize = 100;
+let page = 0;
+function matches() {
+  const query = $('#query').value.toLowerCase().trim(), kind = $('#kind').value, stage = $('#stage').value;
+  return D.shared.filter(r => (!kind || r.kind === kind) && (!stage || r.stage === stage) &&
+    (!query || [r.text, r.family, r.examples].some(s => s.toLowerCase().includes(query))));
+}
+const labels = { record: 'Record only', none: 'No tracked evidence' };
+const showShared = sortable('#shared', [
+  ['text','Ability row'], ['kind','Kind'], ['cards','Cards',true], ['provedCards','With proof',true],
+  ['status','Row evidence'], ['family','Family'], ['owner','Issue'], ['examples','Examples'],
+], 'cards', matches, rows => {
+  const start = page * pageSize, end = Math.min(start + pageSize, rows.length);
+  $('#prev').disabled = !start;
+  $('#more').disabled = end === rows.length;
+  $('#count').textContent = rows.length ? fmt(start + 1) + '–' + fmt(end) + ' of ' + fmt(rows.length) +
+    ' rows · ' + fmt(rows.filter(r => r.stage === 'proved').length) + ' proved' : '0 rows';
+  return rows.slice(start, end).map(r => '<tr><td>' + esc(r.text) + '</td><td>' + esc(r.kind) + '</td>' +
+    number(r.cards) + number(r.provedCards) + '<td>' + esc(labels[r.stage] || r.status) + '</td><td>' +
+    esc(r.family || '—') + '</td><td>' + item(r.owner) + '</td><td>' + esc(r.examples) + '</td></tr>').join('');
+});
+for (const field of ['#query', '#kind', '#stage']) $(field).oninput = () => { page = 0; showShared(); };
+$('#prev').onclick = () => { page--; showShared(); };
+$('#more').onclick = () => { page++; showShared(); };
+
+sortable('#families', [
+  ['family','Family'], ['kind','Kind'], ['total','Rows',true], ['done','Proved',true],
+  ['pairs','Card–row pairs',true], ['status','Evidence'], ['owner','Issue'], ['blocks','Blockers'],
+], 'pairs', () => [...D.families], rows => rows.map(r => '<tr><td>' + esc(r.family) + '</td><td>' + esc(r.kind) +
+  '</td>' + number(r.total) + number(r.done) + number(r.pairs) + '<td>' + esc(r.status) + '</td><td>' +
+  item(r.owner) + '</td><td>' + esc(r.blocks || '—') + '</td></tr>').join(''));
+</script>
+</body>
+</html>

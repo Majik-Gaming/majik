@@ -37,25 +37,13 @@ public sealed class BloodthirstProofTests(ITestOutputHelper output)
         ProofRunner.For(new BloodthirstProof()).Baseline(new LineReading("bloodthirst", parameter));
 
     [Fact]
-    [Trait("Category", "Benchmark")]
-    public async Task TheAuditKillsChangedValuesAndOmittedLinesInBothPartitions()
+    public void ThePoolReadingsAndScenarioCells_HaveTheExpectedCounts()
     {
         var family = FamilyRegistry.Audited.Single(f => f.Id == FamilyId);
         var cells = FamilyRegistry.Cells.Where(c => c.Family == FamilyId).ToArray();
         var proof = family.Proof!;
         cells.Should().HaveCount(12);
         proof.PoolReadings.Should().HaveCount(5);
-        var mutants = proof.Cases.Sum(reading => proof.Mutations(reading).Count);
-        var allocated = GC.GetTotalAllocatedBytes(precise: true);
-        await Benchmark.OnceAsync(TimeSpan.FromSeconds(30), async () =>
-        {
-            FamilyAudit.Cells([family], cells, FamilyRegistry.IsRealGame).Should().BeEmpty();
-            (await FamilyAudit.Readings([family], cells)).Should().BeEmpty();
-            (await FamilyAudit.Mutations([family])).Should().BeEmpty();
-            (await FamilyAudit.LineRemovals([family])).Should().BeEmpty();
-        }, elapsed => output.WriteLine(
-            $"{proof.Cases.Count} readings, {mutants} mutants, 2 omissions: {elapsed.TotalMilliseconds:F0} ms, "
-            + $"{GC.GetTotalAllocatedBytes(precise: true) - allocated} allocated bytes"));
     }
 
     [Theory]

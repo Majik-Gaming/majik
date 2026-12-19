@@ -112,6 +112,17 @@ public static class CreatureTypes
         return ToSubtype(name) is { } subtype && CurrentTypes.HasSubtype(card, subtype);
     }
 
+    /// <summary>CR 205.3m, 702.73a — whether the two objects share a creature type, as each has them now: a
+    /// changeling has every creature type, in every zone. The one reading of "shares a creature type with".</summary>
+    public static bool Share(ICard first, ICard second)
+    {
+        ArgumentNullException.ThrowIfNull(first);
+        ArgumentNullException.ThrowIfNull(second);
+        foreach (var subtype in CurrentTypes.Subtypes(first))
+            if (IsCreatureType(subtype) && CurrentTypes.HasSubtype(second, subtype)) return true;
+        return false;
+    }
+
     /// <summary>The type written on the object <paramref name="card"/> is,
     /// entering or on the battlefield, as a <see cref="CardSubtype"/>.</summary>
     internal static CardSubtype? WrittenOn(Card card) =>

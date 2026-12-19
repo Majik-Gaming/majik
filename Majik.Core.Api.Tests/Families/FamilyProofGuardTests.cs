@@ -45,14 +45,12 @@ public sealed class FamilyProofGuardTests(ITestOutputHelper output)
         return rows;
     }
 
-    private static AuditedFamily Audited(string id) => FamilyRegistry.Audited.Single(f => f.Id == id);
-
     // The node proofs refuse near misses by answering a target prompt with an object it does not allow (CR 115.1, 601.2c).
     [Theory]
     [MemberData(nameof(PlayedFamilies))]
     [ExpectsRefusedAnswer(typeof(Majik.Core.Decisions.ChooseTargets))]
     public async Task EveryReading_IsPlayed(string family) =>
-        (await FamilyAudit.Readings([Audited(family)], FamilyRegistry.Cells)).Should().BeEmpty();
+        (await FamilyAudit.RegisteredReadings(family)).Should().BeEmpty();
 
     [Theory]
     [MemberData(nameof(LineRemovableFamilies))]
@@ -60,7 +58,7 @@ public sealed class FamilyProofGuardTests(ITestOutputHelper output)
     [ExpectsRefusedAnswer(typeof(Majik.Core.Decisions.ChooseTargets))]
     public async Task EveryWholeLineBaseline_FailsWhenItsLineIsRemoved(string family)
     {
-        var failures = await FamilyAudit.LineRemovals([Audited(family)]);
+        var failures = await FamilyAudit.RegisteredLineRemovals(family);
         Assert.True(failures.Count == 0, "The original game assertion must fail when the printed line is removed.\n"
             + string.Join("\n", failures));
     }
@@ -96,6 +94,18 @@ public sealed class FamilyProofGuardTests(ITestOutputHelper output)
     }
 
     private static string[] Ids(TheoryData<string> rows) => [.. ((IEnumerable<object[]>)rows).Select(r => (string)r[0])];
+
+    [Fact]
+    public async Task TheFixtureAudits_RejectAnUnchangedRegisteredFamily()
+    {
+        var family = FamilyAudit.Played(FamilyRegistry.Audited).First(f => f.Proof!.SupportsLineRemoval);
+        var unchanged = family with { };
+        var readings = Assert.Throws<InvalidOperationException>(() => { _ = FamilyAudit.Readings([unchanged], []); });
+        var mutants = await Assert.ThrowsAsync<InvalidOperationException>(() => FamilyAudit.Mutations([unchanged]));
+        var removals = Assert.Throws<InvalidOperationException>(() => { _ = FamilyAudit.LineRemovals([unchanged]); });
+        foreach (var error in new[] { readings, mutants, removals })
+            error.Message.Should().Contain(family.Id);
+    }
 
     // ── The guards catch a family that is wrong ──────────────────────────
 

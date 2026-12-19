@@ -80,23 +80,6 @@ public sealed class ProwessProofTests(ITestOutputHelper output)
         output.WriteLine($"{lines} lines read");
     }
 
-    [Fact]
-    public void EveryReadingAndItsMutants_AreAudited()
-    {
-        var family = FamilyRegistry.Audited.Single(f => f.Id == FamilyId);
-        var cells = FamilyRegistry.Cells.Where(c => c.Family == FamilyId).ToList();
-        var mutants = family.Proof!.Cases.Sum(r => family.Proof!.Mutations(r).Count);
-        var allocated = GC.GetTotalAllocatedBytes(precise: true);
-        Benchmark.Within(TimeSpan.FromSeconds(30), () => Task.Run(async () =>
-        {
-            FamilyAudit.Cells([family], cells, FamilyRegistry.IsRealGame).Should().BeEmpty();
-            (await FamilyAudit.Readings([family], cells)).Should().BeEmpty();
-            (await FamilyAudit.Mutations([family])).Should().BeEmpty();
-        }).GetAwaiter().GetResult(), elapsed => output.WriteLine(
-            $"{family.Proof!.Cases.Count} readings and {mutants} mutants in {elapsed.TotalMilliseconds:F0} ms, "
-            + $"{GC.GetTotalAllocatedBytes(precise: true) - allocated} allocated bytes"));
-    }
-
     // ── The generated seatings ──────────────────────────────────────────
 
     [Theory]

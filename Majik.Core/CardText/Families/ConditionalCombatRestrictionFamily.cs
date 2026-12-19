@@ -119,7 +119,12 @@ public sealed class ConditionalCombatRestrictionFamily : WholeLineFamily, IAbili
 
     /// <summary>The condition of a form. "Defending player controls X" and "defending player is Y" are read as "you control
     /// X" and "you're Y", and only where the form takes a defending player.</summary>
-    internal static PrintedCondition? ReadCondition(string words, CardEntity? card, bool defendingForm)
+    internal static PrintedCondition? ReadCondition(string words, CardEntity? card, bool defendingForm) =>
+        ReadAnyCondition(words, card, defendingForm) is { } read && LiveDefinition.Supports(read.Condition.AsFilter(), inAttackRule: true) ? read : null;
+
+    // A condition only the live game reads (the hands, the turn's damage) is no rule's: a static restriction is built on a filter the layer
+    // engine's view can ask, so a line that words one this way stays unread.
+    private static PrintedCondition? ReadAnyCondition(string words, CardEntity? card, bool defendingForm)
     {
         if (!words.StartsWith(Defender, StringComparison.Ordinal))
             return Condition(words, card) is { } own ? new PrintedCondition(own, Defender: false) : null;

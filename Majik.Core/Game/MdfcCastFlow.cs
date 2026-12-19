@@ -117,7 +117,8 @@ public static class MdfcCastFlow
         ReplacementBus? replacements,
         LandDropTracker landDropTracker,
         ResolutionContext resolution,
-        ContinuousEffectsService? effects = null)
+        ContinuousEffectsService? effects = null,
+        bool byEffect = false)
     {
         ArgumentNullException.ThrowIfNull(frontCard);
         ArgumentNullException.ThrowIfNull(backFace);
@@ -131,12 +132,12 @@ public static class MdfcCastFlow
                 $"MDFC face '{backFace.Name}' is not a land face; use the spell-cast path.");
         }
 
-        if (LandPlay.WhyNot(frontCard, game, backFace: true) is not null) return false;
+        if (LandPlay.WhyNot(frontCard, game, backFace: true, byEffect) is not null) return false;
 
         var player = game.Self;
         // CR 712.9. Record the land and its front-face bindings together.
         var land = backFace.BuildFace(player, replacements, frontCard as Permanent);
-        land.SetOwner(player);
+        land.SetOwner(frontCard.Owner ?? player);
         if (land is Permanent perm && effects != null)
         {
             perm.ActiveEffects = effects;

@@ -147,21 +147,6 @@ public sealed class LandfallPumpProofTests(ITestOutputHelper output)
         ProofRunner.For(Proof()).Baseline(new LineReading("landfall-pump", parameters, WholeLineFamily.OwnName));
 
     [Fact]
-    public void EveryReadingAndItsMutants_AreAudited()
-    {
-        var family = FamilyRegistry.Audited.Single(f => f.Id == FamilyId);
-        var cells = FamilyRegistry.Cells.Where(c => c.Family == FamilyId).ToList();
-        var mutants = family.Proof!.Cases.Sum(r => family.Proof!.Mutations(r).Count);
-        Benchmark.Within(TimeSpan.FromSeconds(30), () => Task.Run(async () =>
-        {
-            FamilyAudit.Cells([family], cells, FamilyRegistry.IsRealGame).Should().BeEmpty();
-            (await FamilyAudit.Readings([family], cells)).Should().BeEmpty();
-            (await FamilyAudit.Mutations([family])).Should().BeEmpty();
-        }).GetAwaiter().GetResult(), elapsed => output.WriteLine(
-            $"{family.Proof!.Cases.Count} readings and {mutants} mutants in {elapsed.TotalMilliseconds:F0} ms"));
-    }
-
-    [Fact]
     public void TheModalFrontsReading_IsNotThePlainOnes_AndEachRendersToItsOwnLine()
     {
         var family = FamilyRegistry.Reader<LandfallPumpFamily>();

@@ -59,14 +59,14 @@ The [ability status page](https://majik-gaming.github.io/majik/) and the seven p
 
 ```bash
 tools/catalog.sh
-node tools/status-page/build-status.mjs _site/index.html artifacts/catalog
-node --test tools/status-page/*.test.mjs
+node tools/status-page/build-status.mjs artifacts/index.html artifacts/catalog
+tools/test-slot.sh --light -- node --test tools/status-page/*.test.mjs
 ```
 
-The generator stops, naming the file, when a column it reads is missing or a row has a status it does not know. A new
+The generator checks counts, reconciles row and family totals and rejects unknown row statuses. A new
 status of the catalog writer (`Majik.Core.Api.Tests/Catalog/AbilityCatalog.cs`) is added to its `stages` map.
 
-`catalog-current.yml` checks the published revision and every report daily. It independently builds the pinned main
+`catalog-current.yml` checks the published revision, page HTML and every report daily. It independently builds the pinned main
 revision and compares the bytes before any repair. If it fails, dispatch `status-page` on current `main` and rerun
 `catalog-current` when deployment succeeds. `catalog-history.yml` records the daily totals on the `metrics` branch.
 
