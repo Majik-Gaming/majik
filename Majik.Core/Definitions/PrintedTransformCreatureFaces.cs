@@ -65,10 +65,17 @@ internal static partial class PrintedTransformCreatureFaces
     {
         var frames = new List<AbilityDef>();
         var printed = FaceRow(face.Printed);
+        var hasUncounterable = PrintedUncounterable.Reads(printed.OracleText, PrintedLines.IsClass(printed.TypeLine));
         foreach (var line in Lines(face))
         {
             if (line.Section.Kind != SectionKind.None || line.IsModal) continue;
             var paragraph = new FaceParagraph(line.Number, line.Text);
+            if (hasUncounterable && PrintedUncounterable.IsWording(line.Text))
+            {
+                var marker = new PrintedMarker(new PrintedKeyword(KeywordMarkers.Uncounterable, null, null));
+                frames.Add(marker with { SourceParagraph = paragraph });
+                continue;
+            }
             var keywords = PrintedKeywordLines.Parse(line.Text);
             if (keywords.Count > 0)
             {

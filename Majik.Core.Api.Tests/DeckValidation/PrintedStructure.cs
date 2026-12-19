@@ -185,6 +185,9 @@ public static class PrintedStructure
     internal static string? UnreadText(string line, CardEntityFace face, List<IAbility> registrations, bool flip)
     {
         if (registrations.Count == 0) return line;
+        if (PrintedUncounterable.IsWording(line) && registrations.OfType<KeywordAbility>()
+                .Any(KeywordMarkers.IsUncounterable))
+            return null;
         var keywords = PrintedKeywordLines.Parse(line);
         if (keywords.Count > 0)
         {

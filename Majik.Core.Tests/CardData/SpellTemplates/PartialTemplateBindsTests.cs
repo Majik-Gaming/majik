@@ -41,7 +41,8 @@ public class PartialTemplateBindsTests(ITestOutputHelper output)
     // #6487: nine template-only spells now carry their printed combat target in a definition.
     // #6517 step 3: Explosive Vegetation, Migration Path and Seek the Horizon are definitions now (-3).
     // #6569: Fanatical Offering and Pirate's Pillage bind the whole draw and creation sentence (-2).
-    private const int UnimplementedCount = 2299;
+    // #3938: the printed spell protection is bound separately from the resolution template (-8).
+    private const int UnimplementedCount = 2291;
     // #4006: Elspeth's Smite, Lava Coil, Magma Spray, Pillar of Flame,
     // Scorching Dragonfire and Torch the Tower declare their definition (their
     // exile rider on the game's bus); their damage takes #3991's funnel (-6).
@@ -51,7 +52,8 @@ public class PartialTemplateBindsTests(ITestOutputHelper output)
     // #6569: the same template completes Big Score and Unexpected Windfall (-2).
     private const int ImplementedCount = 66;
     // #6518: Damnation and Wrath of God are definitions now (-2).
-    private const int BuiltInDeckCount = 14;
+    // #3938: Supreme Verdict binds its entire spell text (-1).
+    private const int BuiltInDeckCount = 13;
     private const int KeptForTheBusCount = 39;
 
     [Fact]

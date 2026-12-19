@@ -27,6 +27,17 @@ namespace Majik.Core.CardData;
 /// </summary>
 public static class KeywordBinder
 {
+    private static void BindUncounterable(ICard card, CardEntity entity, Player controller)
+    {
+        var row = entity.CanonicalRow ?? entity;
+        var front = row.Faces.FirstOrDefault();
+        var oracle = string.IsNullOrWhiteSpace(row.OracleText) ? front?.OracleText : row.OracleText;
+        var type = string.IsNullOrWhiteSpace(row.OracleText) ? front?.TypeLine : row.TypeLine;
+        if (PrintedUncounterable.Reads(oracle, PrintedLines.IsClass(type))
+            && !card.Abilities.OfType<KeywordAbility>().Any(KeywordMarkers.IsUncounterable))
+            card.AddAbility(new KeywordAbility(KeywordMarkers.Uncounterable, card, controller));
+    }
+
     private static void BindAttackRequirement(ICard card, CardEntity entity, Player controller)
     {
         // CR 604.1, 508.1d — the whole printed ability is intrinsic to this face.
@@ -152,6 +163,7 @@ public static class KeywordBinder
         if (controller == null) throw new ArgumentNullException(nameof(controller));
         Majik.Core.Definitions.DefinitionRoute.Refuse(card, "the keyword binder");
 
+        BindUncounterable(card, entity, controller);
         BindAttackRequirement(card, entity, controller);
         BindBlockingRestrictions(card, entity, controller);
         BindCombatDeclarations(card, entity, controller);

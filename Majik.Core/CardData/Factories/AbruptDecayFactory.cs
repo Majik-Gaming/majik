@@ -20,7 +20,7 @@ namespace Majik.Core.CardData.Factories;
 /// ## Implemented (v1)
 /// - Instant shape, mana cost {B}{G}, owner / controller.
 /// - <b>Can't be countered</b> — a <see cref="KeywordAbility"/> marker
-///   "Can't Be Countered" is attached to the card shape (structural;
+///   "Uncounterable" is attached to the card shape (structural;
 ///   actual enforcement via CastPipeline / StackResolver is deferred —
 ///   same posture as Veil of Summer's turn-scoped uncounterable rider
 ///   and Force of Will's text interaction). See
@@ -63,9 +63,9 @@ public static class AbruptDecayFactory
     /// for structural observability (same pattern as Flash / Deathtouch /
     /// other keyword markers). Enforcement is deferred — see xmldoc.
     /// </summary>
-    public const string CantBeCounteredMarker = "Can't Be Countered";
+    public const string CantBeCounteredMarker = KeywordMarkers.Uncounterable;
 
-    /// <summary>CardDef DSL — card shape + "Can't Be Countered" marker.
+    /// <summary>CardDef DSL — card shape + "Uncounterable" marker.
     /// Resolve behaviour is built via <see cref="BuildSpellDefinition"/>.</summary>
     public static CardDef Define() => CardDef
         .Instant(CardName, PrintedManaCost)

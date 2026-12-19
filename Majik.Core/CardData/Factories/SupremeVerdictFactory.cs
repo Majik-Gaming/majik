@@ -19,7 +19,7 @@ namespace Majik.Core.CardData.Factories;
 ///   structural keyword marker rides on the card shape, mirroring
 ///   <see cref="AbruptDecayFactory"/> / <see cref="DovinsVetoFactory"/>.
 /// - <b>Can't be countered</b> — a <see cref="KeywordAbility"/> marker
-///   "Can't Be Countered" is attached to the card shape (structural
+///   "Uncounterable" is attached to the card shape (structural
 ///   observability, same pattern as <see cref="AbruptDecayFactory"/>).
 ///   Enforcement at the CastPipeline / StackResolver layer is deferred —
 ///   same posture as Abrupt Decay's marker (CR 701.5b). See
@@ -60,9 +60,9 @@ public static class SupremeVerdictFactory
     /// structural observability (identical convention to
     /// <see cref="AbruptDecayFactory.CantBeCounteredMarker"/>).
     /// </summary>
-    public const string CantBeCounteredMarker = "Can't Be Countered";
+    public const string CantBeCounteredMarker = KeywordMarkers.Uncounterable;
 
-    /// <summary>CardDef DSL — card shape + "Can't Be Countered" marker.
+    /// <summary>CardDef DSL — card shape + "Uncounterable" marker.
     /// Resolve behaviour is built via <see cref="BuildResolveEffect"/>.</summary>
     public static CardDef Define() => CardDef
         .Sorcery(CardName, PrintedManaCost)

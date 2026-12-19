@@ -59,6 +59,12 @@ The original spell alone moves its card on leaving the stack. Unavailable
 programs or operands appear in the stack copy report. Live splice and buyback
 casting and their fork coverage are tracked in #4868 and #4859.
 
+A printed “This spell can't be countered” paragraph is a static ability of
+the selected spell face (CR 113.6g, 701.6a). Cast-time spell templates account
+for the resolution instructions separately. A rules copy retains the
+printed protection (CR 707.10). A grant consumed by the next successful cast
+or paid for during casting applies only to the original spell.
+
 At resolution, `ChosenModes.InPrintedOrder` selects the announced modes that count
 and returns them in printed order (CR 608.2c, 700.2d). The spell program retains the
 announced mode indices, and each occurrence keeps the corresponding target positions

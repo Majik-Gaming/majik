@@ -451,6 +451,7 @@ public class Stack
             WasCastFromLibrary = original.WasCastFromLibrary,
             WasCastFromGraveyard = original.WasCastFromGraveyard,
             WasKicked = original.WasKicked,
+            IntrinsicallyUncounterable = original.IntrinsicallyUncounterable,
             CannotBeCountered = original.CannotBeCountered,
             IsCopy = original.IsCopy,
             TimesKicked = original.TimesKicked,
