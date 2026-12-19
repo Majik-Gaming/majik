@@ -5,6 +5,7 @@ using Majik.Core.Events;
 using Majik.Core.Game;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
+using Majik.Core.Services;
 using Majik.Core.Stack;
 using Majik.Core.Targeting;
 using Majik.Core.Zones;
@@ -1048,17 +1049,14 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
         if (OptionalPrompt is { } may)
         {
             var decisions = Decisions.PlayerDecisions.Of(Controller, agent);
-            // CR 121.3, 608.2d: a draw prohibition prevents accepting this optional draw.
-            // An empty library still permits the choice (CR 121.4).
-            var drawProhibited = Program is Simulation.TriggerProgram.FrameProgram { Frame.Optional: true, Frame.Effect: Definitions.EffectDef.Draw }
-                && Controller.Replacements?.Prohibits(new DrawCardIntent(Controller)) == true;
-            if (drawProhibited
+            var intent = OptionalIntent(rc, may.Intent);
+            if (intent is null
                 || (decisions.IsSeated(Controller)
                     && !await decisions.Ask(new Decisions.YesNo(
                         Controller,
                         new Decisions.DecisionContext(Decisions.DecisionReason.May, may.Question)
                         {
-                            Intent = may.Intent,
+                            Intent = intent.Value,
                             SourceName = (Source as Majik.Core.Cards.ICard)?.Name,
                         }), ct).ConfigureAwait(false)))
             {
@@ -1102,6 +1100,25 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
 
         _resolutionState = ResolutionState.Resolved(DateTime.UtcNow);
         ForgetChoices();
+    }
+
+    private BotIntent? OptionalIntent(ResolutionContext context, BotIntent offered)
+    {
+        if (Program is not Simulation.TriggerProgram.FrameProgram { Frame.Optional: true } program) return offered;
+        var controller = context.Controller;
+        // CR 121.3, 121.4, 608.2d: a draw prohibition removes the choice. An empty library does not.
+        if (program.Frame.Effect is Definitions.EffectDef.Draw)
+            return controller.Replacements?.Prohibits(new DrawCardIntent(controller)) == true ? null : offered;
+        if (program.Frame.OptionalCastCounters is not { } put) return offered;
+
+        // CR 400.7, 608.2d: a departed object or a prohibition makes the choice impossible.
+        // A replacement that reduces the amount to zero still lets the controller choose.
+        if (Source is not Permanent bearer || !context.SourceIsStillThatPermanent(bearer)
+            || !CountersService.CanPut(new CounterAddIntent(bearer, put.Counter, put.Count)
+                { PutBy = controller, ByEffect = true })) return null;
+        if (bearer.Controller is { } current && current.Id != controller.Id
+            && controller.Game?.AreOpponents(controller.Id, current.Id) != false) return BotIntent.BenefitsOpponent;
+        return offered;
     }
 
     /// <summary>

@@ -3,7 +3,7 @@ using Majik.Core.Definitions;
 
 namespace Majik.Core.CardText.Families;
 
-/// <summary>"Whenever you cast a creature spell" and the artifact and enchantment variants (CR 601.2i, 603.2).</summary>
+/// <summary>Unfiltered casts by a player or an opponent, and supported type-filtered casts by "you" (CR 601.2i, 603.2).</summary>
 public sealed class SpellCastTriggerFamily : INodeFamily<TriggerDef.SpellCast>
 {
     private const string Prefix = "Whenever you cast ";
@@ -17,6 +17,8 @@ public sealed class SpellCastTriggerFamily : INodeFamily<TriggerDef.SpellCast>
     public TriggerDef.SpellCast? Read(Phrase phrase, IGrammar grammar)
     {
         var text = phrase.Text;
+        if (text == "Whenever an opponent casts a spell") return new(TriggerPlayer.AnOpponent, null);
+        if (text == "Whenever a player casts a spell") return new(TriggerPlayer.APlayer, null);
         if (text.Length <= Prefix.Length + Suffix.Length || !text.StartsWith(Prefix, StringComparison.Ordinal)
             || !text.EndsWith(Suffix, StringComparison.Ordinal))
             return null;
@@ -37,7 +39,9 @@ public sealed class SpellCastTriggerFamily : INodeFamily<TriggerDef.SpellCast>
 
     internal static string WordsOf(TriggerDef.SpellCast node)
     {
+        if (node.Who == TriggerPlayer.AnOpponent) return "an opponent casts a spell";
+        if (node.Who == TriggerPlayer.APlayer) return "a player casts a spell";
         var article = node.Spell is CostSpellFilter.Type { Value: CardType.Creature } ? "a" : "an";
-        return $"you cast {article} {CostModifierFamily.Print(node.Spell)}{Suffix}";
+        return $"you cast {article} {CostModifierFamily.Print(node.Spell!)}{Suffix}";
     }
 }

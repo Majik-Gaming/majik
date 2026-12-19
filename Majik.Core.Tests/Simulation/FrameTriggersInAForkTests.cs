@@ -306,6 +306,49 @@ public sealed class FrameTriggersInAForkTests
         live.Script(live.Alice).YesNoAsked.Should().BeEmpty();
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task OptionalCastCountersCopiesAFiringAndForksTheChoice(bool stacked)
+    {
+        using var live = Game();
+        var source = (Permanent)live.Place(live.Alice, "Taurean Mauler");
+        live.SetTurn(live.Carol);
+        var spell = live.Place(live.Carol, "Ornithopter", ZoneType.Hand);
+        (await live.CastAsync(live.Carol, spell)).Should().BeTrue();
+        using (live.Game.EnterScope()) Fx.Counter(live.Services.Stack, (Spell)live.Services.Stack.Top!);
+        var waiting = (TriggeredAbility)live.Services.Triggers.WaitingOrDelayed.Single();
+        if (stacked) await StackAsync(live);
+        var before = Fingerprint(live.Game);
+
+        var forkAgents = new Agents();
+        var fork = Copy(live.Game, supplied: true, forkAgents);
+        var childAgents = new Agents();
+        var child = Copy(fork.Game, supplied: true, childAgents);
+        foreach (var copy in new[] { fork, child })
+        {
+            copy.State.IsComplete.Should().BeTrue();
+            var firing = (TriggeredAbility)(stacked ? copy.Game.Services.Stack.Top! : copy.Game.Services.Triggers.WaitingOrDelayed.Single());
+            firing.Id.Should().Be(waiting.Id);
+            firing.Program.Should().BeAssignableTo<TriggerProgram.FrameProgram>().Which.Frame.Optional.Should().BeTrue();
+            firing.ControllerWhenTriggered.Should().BeSameAs(copy.Game.Players[0]);
+            firing.Firing.CastSpell.Should().BeNull();
+            firing.OptionalPrompt!.Value.Question.Should().Be("Taurean Mauler: put a +1/+1 counter on this creature?");
+        }
+
+        var forkAgent = forkAgents.BySeat[live.Alice.Id];
+        var childAgent = childAgents.BySeat[live.Alice.Id];
+        forkAgent.QueueYesNo(true);
+        childAgent.QueueYesNo(false);
+        await DriveAsync(child);
+        await DriveAsync(fork);
+        ((Permanent)fork.State.CardMap[source.InstanceId]).Counters.Count(CounterType.PlusOnePlusOne).Should().Be(1);
+        ((Permanent)child.State.CardMap[source.InstanceId]).Counters.Count(CounterType.PlusOnePlusOne).Should().Be(0);
+        childAgent.YesNoAsked.Should().Equal(forkAgent.YesNoAsked);
+        forkAgent.YesNoAsked.Should().ContainSingle();
+        Fingerprint(live.Game).Should().Be(before);
+    }
+
     private static async Task CarriedAsync(string name, Shape shape, bool stacked, bool supplied)
     {
         using var live = Game();

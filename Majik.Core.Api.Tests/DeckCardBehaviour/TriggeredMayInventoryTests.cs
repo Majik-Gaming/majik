@@ -131,7 +131,7 @@ public sealed class TriggeredMayInventoryTests
             .Select(c => (c.Name, c.Lines.FirstOrDefault(l => !IsPermissionOnly(l)) ?? "permission:" + c.Lines[0]));
     }
 
-    private enum Drive { Cast, Dies, OtherDies, Battlefield, EquipmentEnters, Unmeasured }
+    private enum Drive { Cast, Dies, OtherDies, Battlefield, OpponentCastCounter, EquipmentEnters, Unmeasured }
 
     private static Drive DriveFor(string line, string typeLine)
     {
@@ -143,6 +143,7 @@ public sealed class TriggeredMayInventoryTests
         if (Regex.IsMatch(line, @"^Whenever (?:a|an|another) [^,]*(?:dies|is put into a graveyard from the battlefield)")) return Drive.OtherDies;
         if (Regex.IsMatch(line, @"^(?:[A-Z][A-Za-z' ]* — )?(Whenever this [a-z]+ (?:enters or )?attacks|Whenever you attack|Whenever this [a-z]+ deals combat damage to a player|Whenever (?:you|a player) casts?\b|Whenever a land you control enters|Whenever (?:another|a) (?:nontoken )?creature (?:you control )?[^,]*enters|At the beginning of (?:your|each) (?:upkeep|end step)|At the beginning of your second main phase|At the beginning of the end step)")) return Drive.Battlefield;
         if (Regex.IsMatch(line, @"^Whenever an Equipment you control enters,")) return Drive.EquipmentEnters;
+        if (line == "Whenever an opponent casts a spell, you may put a +1/+1 counter on this creature.") return Drive.OpponentCastCounter;
         return Drive.Unmeasured;
     }
 
@@ -168,11 +169,12 @@ public sealed class TriggeredMayInventoryTests
         if (drive == Drive.EquipmentEnters) hand.Add("Bonesplitter");
         // CR 118.3: the sacrifice payment is only offered with a Food available.
         string[] food = name == "Bristlebud Farmer" ? ["Gingerbrute"] : [];
+        string[] bobHand = drive == Drive.OpponentCastCounter ? ["Ornithopter"] : ["Lightning Bolt", "Island", "Grizzly Bears"];
         var t = LiveTable.Create(
             new Seat(Hand: [.. hand], Battlefield: inHand ? [.. Lands, "Grizzly Bears", "Mind Stone"] : [.. Lands, "Grizzly Bears", "Mind Stone", name, .. food],
                 Graveyard: Graveyard, Library: LibraryFor.GetValueOrDefault(name, Library)),
             // Bob holds cards (a look at or reveal of his hand has a nonland card) and has a flyer.
-            new Seat(Hand: ["Lightning Bolt", "Island", "Grizzly Bears"], Battlefield: ["Plains", "Island", "Ornithopter"],
+            new Seat(Hand: bobHand, Battlefield: ["Plains", "Island", "Ornithopter"],
                 Library: ["Grizzly Bears", "Lightning Bolt", "Island", "Mountain"]));
         var card = t.In(t.Alice, inHand ? ZoneType.Hand : ZoneType.Battlefield, name);
         var bears = t.Alice.Zones.Battlefield.GetCards().First(c => c.Name == "Grizzly Bears");
@@ -234,7 +236,19 @@ public sealed class TriggeredMayInventoryTests
                 break;
         }
 
-        await t.RunAsync(t.InMain([.. steps]), maxTurns: drive == Drive.Battlefield ? 3 : 1);
+        if (drive == Drive.OpponentCastCounter)
+        {
+            var spell = t.In(t.Bob, ZoneType.Hand, "Ornithopter");
+            var cast = false;
+            await t.RunAsync(_ => null, p =>
+            {
+                if (cast || p.LegalActions?.CastableCardIds.Contains(spell.InstanceId) != true) return null;
+                cast = true;
+                return LiveTable.Cast(spell);
+            }, firstPlayerSlot: 1);
+        }
+        else
+            await t.RunAsync(t.InMain([.. steps]), maxTurns: drive == Drive.Battlefield ? 3 : 1);
         return new Measure(resolved, asks.Count > 0, string.Join(" / ", t.Problems).Replace('\t', ' ').Replace('\n', ' '), string.Join(",", asks.Distinct()));
     }
 
