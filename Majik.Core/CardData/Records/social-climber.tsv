@@ -1,0 +1,4 @@
+card	line	proved by	text
+Social Climber	hash	2f78a6db9118bb47	
+Social Climber	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Creature — Human Druid 3/2
+Social Climber	1	family:triggered(object-enters-yours;Alliance — Whenever another creature you control enters^ you gain 1 life.)	Alliance — Whenever another creature you control enters, you gain 1 life.

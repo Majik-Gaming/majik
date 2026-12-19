@@ -1,0 +1,6 @@
+card	line	proved by	text
+Hulldrifter	hash	1c0f291a6bed9118	
+Hulldrifter	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U}{U} Artifact — Vehicle 3/2
+Hulldrifter	1	family:combat-keyword(flying)	Flying
+Hulldrifter	2	family:triggered(enters;When ~ enters^ draw two cards.)	When this Vehicle enters, draw two cards.
+Hulldrifter	3	family:crew(3)	Crew 3

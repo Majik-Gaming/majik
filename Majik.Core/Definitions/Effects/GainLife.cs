@@ -1,3 +1,4 @@
+using Majik.Core.CardText;
 using Majik.Core.Cards;
 using Majik.Core.Primitives;
 
@@ -9,6 +10,9 @@ public abstract partial record EffectDef
     public sealed record GainLife(QuantityDef Amount) : EffectDef
     {
         internal override BotIntent Intent => BotIntent.Heal;
+
+        internal override string? SourceIn(DefinitionSourceWriter writer) =>
+            Amount.SourceIn(writer) is { } amount ? $"new EffectDef.GainLife({amount})" : null;
 
         internal override ValueTask Resolve(EffectContext context)
         {

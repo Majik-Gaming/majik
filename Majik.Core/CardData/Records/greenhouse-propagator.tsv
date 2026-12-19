@@ -1,0 +1,5 @@
+card	line	proved by	text
+Greenhouse Propagator	hash	37753c5b2999a00f	
+Greenhouse Propagator	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Creature — Cat Druid 2/3
+Greenhouse Propagator	1	family:triggered(object-enters-yours;Whenever another creature you control enters^ you gain 1 life.)	Whenever another creature you control enters, you gain 1 life.
+Greenhouse Propagator	2	family:tap-for-mana(G)	{T}: Add {G}.
