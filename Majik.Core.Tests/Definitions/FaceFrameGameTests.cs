@@ -3,9 +3,15 @@ using Majik.Core.Abilities;
 using Majik.Core.CardData.MDFCs;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
+using Majik.Core.Costs;
 using Majik.Core.Definitions;
+using Majik.Core.Effects;
 using Majik.Core.Events;
+using Majik.Core.Keywords;
+using Majik.Core.Players;
+using Majik.Core.Players.Agents;
 using Majik.Core.StateMachine;
+using Majik.Core.Tests.Simulation;
 using Majik.Core.Zones;
 using Majik.TestSupport;
 using Xunit;
@@ -42,6 +48,168 @@ public sealed class FaceFrameGameTests
         await game.BeginStepAsync(StepStateType.Cleanup);
         first.RuntimeExileLandPlayAllowedPlayer.Should().BeNull();
         second.RuntimeExileCastAllowedCaster.Should().BeNull();
+    }
+
+    [Theory]
+    [InlineData(2, false)]
+    [InlineData(2, true)]
+    [InlineData(4, false)]
+    [InlineData(4, true)]
+    public async Task ExileAndPlayUntilNextTurn_ExpiresAtTheResolvingControllersNextCleanup(int seats, bool ownTurn)
+    {
+        using var game = new TestGame(carol: seats == 4 ? new() : null, dave: seats == 4 ? new() : null);
+        var controller = game.Players[^1];
+        var source = PrepareExileAbility(game, controller);
+        var land = game.Place(controller, "Mountain", ZoneType.Library);
+        var creature = game.Place(controller, "Grizzly Bears", ZoneType.Library);
+        var remainder = game.Place(controller, "Island", ZoneType.Library);
+        var opposingCard = game.Place(game.Alice, "Plains", ZoneType.Library);
+        game.SetTurn(ownTurn ? controller : game.Alice);
+        (await game.ActivateAsync(controller, source.Abilities.OfType<ActivatedAbility>().Single())).Should().BeTrue();
+        game.Services.Zones.MoveCard(source, ZoneType.Battlefield, ZoneType.Graveyard);
+        await game.ResolveAsync();
+
+        controller.Zones.Exile.GetCards().Should().Equal(land, creature);
+        remainder.Zone.Should().Be(ZoneType.Library);
+        opposingCard.Zone.Should().Be(ZoneType.Library);
+        land.RuntimeExileLandPlayAllowedPlayer.Should().BeSameAs(controller);
+        creature.RuntimeExileCastAllowedCaster.Should().BeSameAs(controller);
+        await game.BeginStepAsync(StepStateType.Cleanup);
+        land.RuntimeExileLandPlayAllowedPlayer.Should().BeSameAs(controller);
+        creature.RuntimeExileCastAllowedCaster.Should().BeSameAs(controller);
+
+        var turn = 2;
+        if (ownTurn) await game.RunTurnAsync(game.Alice, turn++);
+        land.RuntimeExileLandPlayAllowedPlayer.Should().BeSameAs(controller);
+        creature.RuntimeExileCastAllowedCaster.Should().BeSameAs(controller);
+        await game.RunTurnAsync(controller, turn);
+        land.RuntimeExileLandPlayAllowedPlayer.Should().BeNull();
+        creature.RuntimeExileCastAllowedCaster.Should().BeNull();
+        controller.Zones.Exile.GetCards().Should().Equal(land, creature);
+    }
+
+    [Fact]
+    public async Task ExiledLandAndCreatureUseNormalPlayTimingAndPayment()
+    {
+        using var game = new TestGame(carol: new(), dave: new());
+        var controller = game.Players[^1];
+        var source = PrepareExileAbility(game, controller);
+        var land = game.Place(controller, "Mountain", ZoneType.Library);
+        var creature = game.Place(controller, "Grizzly Bears", ZoneType.Library);
+        game.SetTurn(game.Alice);
+        (await game.ActivateAsync(controller, source.Abilities.OfType<ActivatedAbility>().Single())).Should().BeTrue();
+        await game.ResolveAsync();
+
+        var playLand = new PriorityAction.PlayLand(land);
+        var cast = new PriorityAction.CastSpell(creature, [], AlternativeCost:
+            new ExileCastAlternativeCost("from exile", creature.RuntimeExileCastCost!));
+        (await game.ActAsync(controller, playLand)).Should().BeFalse();
+        (await game.ActAsync(controller, cast)).Should().BeFalse();
+        await game.BeginStepAsync(StepStateType.Cleanup);
+        game.SetTurn(controller, turn: 2);
+
+        (await game.ActAsync(controller, cast)).Should().BeFalse("the play permission does not pay its cost");
+        (await game.ActAsync(controller, playLand)).Should().BeTrue();
+        land.Zone.Should().Be(ZoneType.Battlefield);
+        var otherLand = game.Place(controller, "Plains", ZoneType.Hand);
+        (await game.ActAsync(controller, new PriorityAction.PlayLand(otherLand))).Should().BeFalse();
+        game.AddMana(controller, "1G");
+        (await game.ActAsync(controller, cast)).Should().BeTrue();
+        await game.ResolveAsync();
+        creature.Zone.Should().Be(ZoneType.Battlefield);
+    }
+
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    public async Task AShortLibraryGrantsPermissionOnlyToCardsThatArriveInExile(bool hasCard, bool redirect)
+    {
+        using var game = new TestGame();
+        var controller = game.Alice;
+        var source = PrepareExileAbility(game, controller);
+        var top = hasCard ? game.Place(controller, "Forest", ZoneType.Library) : null;
+        if (redirect)
+            game.Services.Replacements.Register<ZoneMoveIntent>(new LambdaReplacement<ZoneMoveIntent>(
+                (move, _) => move.Card == top && move.ToZone == ZoneType.Exile,
+                (move, _) => move with { ToZone = ZoneType.Graveyard }));
+        var moves = game.Record<CardMovedEvent>();
+
+        (await game.ActivateAsync(controller, source.Abilities.OfType<ActivatedAbility>().Single())).Should().BeTrue();
+        await game.ResolveAsync();
+
+        moves.Count(move => move.FromZone == ZoneType.Library).Should().Be(hasCard ? 1 : 0);
+        if (top is null) return;
+        top.Zone.Should().Be(redirect ? ZoneType.Graveyard : ZoneType.Exile);
+        top.RuntimeExileLandPlayAllowedPlayer.Should().BeSameAs(redirect ? null : controller);
+        top.RuntimeExileCastAllowedCaster.Should().BeSameAs(redirect ? null : controller);
+    }
+
+    [Fact]
+    public async Task AFormerExileObjectsCleanupDoesNotRevokeItsNewGrant()
+    {
+        using var game = new TestGame();
+        var controller = game.Alice;
+        var first = PrepareExileAbility(game, controller, ExilePlayExpiry.EndOfTurn);
+        var second = PrepareExileAbility(game, controller);
+        var land = game.Place(controller, "Mountain", ZoneType.Library);
+        (await game.ActivateAsync(controller, first.Abilities.OfType<ActivatedAbility>().Single())).Should().BeTrue();
+        await game.ResolveAsync();
+        var oldRef = land.Ref;
+
+        game.Services.Zones.MoveCard(land, ZoneType.Exile, ZoneType.Library);
+        land.RuntimeExileLandPlayAllowedPlayer.Should().BeNull();
+        (await game.ActivateAsync(controller, second.Abilities.OfType<ActivatedAbility>().Single())).Should().BeTrue();
+        await game.ResolveAsync();
+        land.Ref.Should().NotBe(oldRef);
+        land.RuntimeExileLandPlayAllowedPlayer.Should().BeSameAs(controller);
+        await game.BeginStepAsync(StepStateType.Cleanup);
+        land.RuntimeExileLandPlayAllowedPlayer.Should().BeSameAs(controller);
+
+        game.Place(controller, "Forest", ZoneType.Library);
+        await game.RunTurnAsync(controller, 2);
+        land.RuntimeExileLandPlayAllowedPlayer.Should().BeNull();
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ForksKeepTheirOwnNextTurnGrantAndExpiry(bool stacked)
+    {
+        using var game = new TestGame(carol: new(), dave: new());
+        var controller = game.Players[^1];
+        var definition = CardDefinition.Creature("Fixture Exile Guide", "{2}", 2, 2)
+            .WithAbility(new TriggeredAbilityDef(new TriggerDef.EntersSelf(),
+                new EffectDef.ExileTopForPlay(2) { Expiry = ExilePlayExpiry.EndOfYourNextTurn }));
+        var card = game.Place(controller, "Forest", ZoneType.Library);
+        game.Place(controller, "Mountain", ZoneType.Library);
+        game.Place(controller, "Island", ZoneType.Library);
+        game.SetTurn(game.Alice);
+        game.Enter(controller, (Creature)DefinitionBuild.Build(definition, controller));
+        if (stacked) game.Services.Triggers.PutPendingTriggersOnStack(game.Alice);
+
+        using var before = new GameCopy(game);
+        await before.ResolveAsync();
+        before.Of(card).RuntimeExileLandPlayAllowedPlayer.Should().BeSameAs(before.Of(controller));
+        card.Zone.Should().Be(ZoneType.Library);
+        card.RuntimeExileLandPlayAllowedPlayer.Should().BeNull();
+
+        using var after = before.Fork();
+        await after.RunTurnAsync(before.Of(controller), 2);
+        after.Of(before.Of(card)).RuntimeExileLandPlayAllowedPlayer.Should().BeNull();
+        before.Of(card).RuntimeExileLandPlayAllowedPlayer.Should().BeSameAs(before.Of(controller));
+        card.Zone.Should().Be(ZoneType.Library);
+    }
+
+    private static Artifact PrepareExileAbility(TestGame game, Player controller,
+        ExilePlayExpiry expiry = ExilePlayExpiry.EndOfYourNextTurn)
+    {
+        var effect = new EffectDef.ExileTopForPlay(2) { Expiry = expiry };
+        var definition = CardDefinition.Artifact("Fixture Exile Relic", "{2}")
+            .Activated(cost => cost.Discard(), _ => { }, effect);
+        var source = game.Place(controller, (Artifact)DefinitionBuild.Build(definition, game.Alice));
+        game.Place(controller, "Forest", ZoneType.Hand);
+        return source;
     }
 
     [Theory]
