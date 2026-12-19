@@ -2,10 +2,14 @@ using FluentAssertions;
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
+using Majik.Core.Costs;
 using Majik.Core.Definitions;
 using Majik.Core.Effects;
 using Majik.Core.Layers;
+using Majik.Core.Layers.Legacy;
 using Majik.Core.Players;
+using Majik.Core.Players.Agents;
+using Majik.Core.Services;
 using Majik.Core.Simulation;
 using Majik.Core.Targeting;
 using Majik.Core.Tokens;
@@ -146,6 +150,77 @@ public class DefinitionStaticAbilityTests
         banner.Controller.Should().Be(Bob);
         Stats(mine, 2, 2, "\"you\" is the banner's controller now (CR 109.5, 613.1b)");
         Stats(theirs, 3, 3, "\"you\" is the banner's controller now");
+    }
+
+    private Permanent PlaceManaValueBanner() => OnBattlefield(CardDefinition.Artifact("Fixture Banner", "{2}")
+        .WithAbility(Gets(Selector.Permanents(ObjectFilter.Is(CardType.Creature) & ObjectFilter.YouControl
+            & ObjectFilter.DuringYourTurn & ObjectFilter.PermanentManaValueAtLeast(4)), 1, 1))
+        .Build());
+
+    [Fact]
+    public void ManaValueStaticReadsTheCurrentTurnControllerAndCopyCost()
+    {
+        using var scope = _game.Game.EnterScope();
+        var banner = PlaceManaValueBanner();
+        var cheap = OnBattlefield(CardDefinition.Creature("Fixture Cheap", "{X}{X}{3}", 2, 2).Build());
+        var dear = OnBattlefield(CardDefinition.Creature("Fixture Dear", "{X}{4}", 2, 2).Build(), Bob);
+        _game.SetTurn(Alice);
+        Stats(cheap, 2, 2, "X counts as zero on the battlefield (CR 202.3e)");
+        Stats(dear, 2, 2, "an opponent controls it");
+
+        CopyEffects.RegisterCopy(_game.Services.Effects, cheap, dear, expiresAtEndOfTurn: true);
+        Stats(cheap, 3, 3, "the copy uses the copied cost (CR 707.2)");
+        _game.Services.Effects.ExpireEndOfTurn();
+        Stats(cheap, 2, 2, "the copy effect ended");
+
+        _game.Services.Effects.Register(ControlEffects.Gain(banner, Bob));
+        Stats(dear, 2, 2, "it is still Alice's turn (CR 109.5)");
+        _game.SetTurn(Bob, turn: 2);
+        Stats(dear, 3, 3, "it is now the banner's controller's turn");
+        _game.SetTurn(Alice, turn: 3);
+        Stats(dear, 2, 2, "the grant ends when the active player changes");
+    }
+
+    [Fact]
+    public void ManaValueStaticDistinguishesATransformedCardFromACopyOfItsBackFace()
+    {
+        using var scope = _game.Game.EnterScope();
+        var filter = ObjectFilter.DuringYourTurn & ObjectFilter.YouControl & ObjectFilter.PermanentManaValueAtLeast(4);
+        OnBattlefield(CardDefinition.Artifact("Fixture Banner", "{2}")
+            .WithAbility(new AbilityDef.Static(ContinuousEffectDef.Of(Selector.Permanents(filter), Keywords("Haste"))))
+            .Build());
+        _game.SetTurn(Alice);
+        var front = CardDefinition.Creature("Fixture Front", "{3}{G}", 2, 2).Build().Faces[0];
+        var back = CardDefinition.Creature("Fixture Back", "", 2, 2).Build().Faces[0];
+        var print = new CardDefinition("Fixture Front // Fixture Back", Layout.Transform, Seq.Of(front, back));
+        var original = OnBattlefield(print);
+        var copier = OnBattlefield(print);
+        original.MdfcState!.Transform();
+        copier.MdfcState!.Transform();
+        original.HasEffectiveKeyword("Haste").Should().BeTrue("its own back face uses the front's mana value (CR 202.3b)");
+        copier.HasEffectiveKeyword("Haste").Should().BeTrue("both face-up cards qualify before the copy effect");
+
+        CopyEffects.RegisterCopy(_game.Services.Effects, copier, original);
+        copier.HasEffectiveKeyword("Haste").Should().BeFalse("a card copying a back face has mana value zero (CR 202.3b)");
+        var layered = LegacyBoard.Capture(_game.Game).Compute();
+        layered[original.Ref].HasKeyword("Haste").Should().BeTrue();
+        layered[copier.Ref].HasKeyword("Haste").Should().BeFalse();
+
+        original.MarkFaceDown();
+        original.HasEffectiveKeyword("Haste").Should().BeFalse("a face-down permanent has no mana cost (CR 708.2a)");
+    }
+
+    [Fact]
+    public void ACompoundPermanentManaValueFilterCanBeWrittenInADefinition()
+    {
+        var filter = ObjectFilter.DuringYourTurn & ObjectFilter.YouControl & ObjectFilter.PermanentManaValueAtLeast(4)
+            & ((ObjectFilter.Is(CardType.Artifact) & !ObjectFilter.Is(CardSubtype.Equipment))
+                | (ObjectFilter.Is(CardType.Enchantment) & !ObjectFilter.Is(CardSubtype.Aura)));
+
+        new Majik.Core.CardText.DefinitionSourceWriter("Fixture Banner").Filter(filter).Should().Be(
+            "(((ObjectFilter.DuringYourTurn & ObjectFilter.YouControl) & ObjectFilter.PermanentManaValueAtLeast(4)) & "
+            + "((ObjectFilter.Is(CardType.Artifact) & !ObjectFilter.Is(CardSubtype.Equipment)) | "
+            + "(ObjectFilter.Is(CardType.Enchantment) & !ObjectFilter.Is(CardSubtype.Aura))))");
     }
 
     [Fact]
@@ -374,6 +449,103 @@ public class DefinitionStaticAbilityTests
 
         ours.HasEffectiveKeyword("Flying").Should().BeTrue();
         theirs.HasEffectiveKeyword("Flying").Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task AFlippedEntrantKeepsItsTopHalfManaValueForEntryRules()
+    {
+        StripAbilitiesFromExpensiveEnchantments();
+        var homura = (Permanent)_game.Place(Alice, "Homura, Human Ascendant // Homura's Essence");
+        _game.Services.Replacements.Register(new EntersTappedReplacement(homura));
+
+        _game.Leave(homura, ZoneType.Graveyard);
+        await _game.ResolveAsync();
+
+        homura.Zone.Should().Be(ZoneType.Battlefield);
+        homura.GetEffectiveManaValue().Should().Be(6);
+        homura.IsTapped.Should().BeFalse("the flipped enchantment loses its entry replacement at mana value six");
+    }
+
+    [Theory]
+    [InlineData(null, 0)]
+    [InlineData(0, 1)]
+    [InlineData(1, 5)]
+    public async Task ARoomEntryUsesTheManaValueOfTheDoorThatWillBeUnlocked(int? door, int manaValue)
+    {
+        StripAbilitiesFromExpensiveEnchantments();
+        var room = (Permanent)_game.Place(Alice, "Bottomless Pool // Locker Room", door.HasValue ? ZoneType.Hand : ZoneType.Exile);
+        _game.Services.Replacements.Register(new EntersTappedReplacement(room));
+
+        if (door is { } ordinal)
+        {
+            if (ordinal == 0) _game.Script(Alice).QueueTargets([Bear(Bob)]);
+            _game.AddMana(Alice, "{U}{U}{U}{U}{U}");
+            (await _game.ActAsync(Alice, new PriorityAction.CastSpell(room, [],
+                AlternativeCost: new RoomDoorCastCost(room.PrintedDefinition!, ordinal)))).Should().BeTrue();
+            await _game.ResolveAsync();
+        }
+        else
+        {
+            await _game.EnterAsync(Alice, room);
+        }
+
+        room.Zone.Should().Be(ZoneType.Battlefield);
+        room.GetEffectiveManaValue().Should().Be(manaValue);
+        room.IsTapped.Should().Be(manaValue < 4, "only the expensive door makes the Room lose its entry replacement");
+    }
+
+    [Theory]
+    [InlineData(0, 1, 1)]
+    [InlineData(1, 5, 4)]
+    public async Task ARoomSpellCopyUsesTheSameEntryDoorAsTheOriginal(int door, int manaValue, int minimum)
+    {
+        using var scope = _game.Game.EnterScope();
+        const string roomName = "Bottomless Pool // Locker Room";
+        var source = OnBattlefield(CardDefinition.Artifact("Fixture Banner", "{2}").Build());
+        var qualifying = ObjectFilter.Is(CardType.Enchantment) & ObjectFilter.PermanentManaValueAtLeast(minimum);
+        _game.Services.Effects.Register(TypeEffects.GrantSupertype(source, Selector.Permanents(qualifying), CardSupertype.Snow));
+        _game.Services.Replacements.Register(new LambdaReplacement<ZoneMoveIntent>(
+            static (move, _) => move.ToZone == ZoneType.Battlefield && move.EntersWithSupertype(CardSupertype.Snow),
+            static (move, _) => move with { EntersTapped = true }));
+
+        var room = (Permanent)_game.Place(Alice, roomName, ZoneType.Hand);
+        if (door == 0)
+        {
+            _game.Script(Alice).QueueTargets([Bear(Bob)]);
+            _game.Script(Bob).QueueTargets([Bear(Alice)]);
+        }
+        _game.AddMana(Alice, "{U}{U}{U}{U}{U}");
+        (await _game.ActAsync(Alice, new PriorityAction.CastSpell(room, [],
+            AlternativeCost: new RoomDoorCastCost(room.PrintedDefinition!, door)))).Should().BeTrue();
+        SpellCopier.PushCopyOfTopSpell(_game.Services.Stack, (Majik.Core.Spells.Spell)_game.Services.Stack.Top!, Bob);
+        await _game.ResolveAsync();
+
+        var spellCopy = Bob.Zones.Battlefield.GetCards().OfType<Permanent>().Should().ContainSingle(p => p.IsToken).Which;
+        var battlefieldCopy = TokenFactory.CreateCopies(room, Bob, zones: _game.Services.Zones).Single();
+        var uncast = (Permanent)_game.Place(Alice, roomName, ZoneType.Exile);
+        await _game.EnterAsync(Alice, uncast);
+
+        foreach (var locked in new[] { battlefieldCopy, uncast })
+        {
+            locked.Zone.Should().Be(ZoneType.Battlefield);
+            locked.UnlockedDoors.Should().Be(FaceSelection.Neither);
+            locked.GetEffectiveManaValue().Should().Be(0);
+            locked.IsTapped.Should().BeFalse("a Room that enters without a cast door does not qualify (CR 709.5d)");
+        }
+
+        foreach (var entrant in new[] { room, spellCopy })
+        {
+            entrant.UnlockedDoors.Should().Be(door == 0 ? FaceSelection.Front : FaceSelection.Back);
+            entrant.GetEffectiveManaValue().Should().Be(manaValue);
+            entrant.IsTapped.Should().BeTrue("the chosen door is unlocked for the Snow entry check (CR 614.12, 709.5d)");
+        }
+    }
+
+    private void StripAbilitiesFromExpensiveEnchantments()
+    {
+        var source = OnBattlefield(CardDefinition.Artifact("Fixture Banner", "{2}").Build());
+        var affected = ObjectFilter.Is(CardType.Enchantment) & ObjectFilter.PermanentManaValueAtLeast(4);
+        _game.Services.Effects.Register(AbilityEffects.PermanentsLoseAll(source, affected));
     }
 
     [Fact]

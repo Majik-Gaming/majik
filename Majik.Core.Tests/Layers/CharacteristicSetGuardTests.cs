@@ -199,6 +199,7 @@ public sealed class CharacteristicSetGuardTests
         { "supertype", ObjectFilter.Is(CardSupertype.Legendary), (int)(CharacteristicSet.Supertypes) },
         { "colour", ObjectFilter.Is(ManaColor.Red), (int)(CharacteristicSet.Colors) },
         { "keyword", ObjectFilter.HasKeyword("Flying"), (int)(CharacteristicSet.Abilities) },
+        { "permanent mana value at least", ObjectFilter.PermanentManaValueAtLeast(1), (int)CharacteristicSet.ManaCost },
         { "you control", ObjectFilter.YouControl, (int)(CharacteristicSet.Controller) },
         { "read for another player", ObjectFilter.For(new LayerBoard().Bob, ObjectFilter.YouControl & Creatures),
             (int)(CharacteristicSet.Controller | CharacteristicSet.Types) },
