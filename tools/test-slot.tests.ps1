@@ -452,11 +452,12 @@ Start-Sleep -Seconds 1
     Write-Host 'Direct solution tests require one effective MSBuild node'
     $env:MAJIK_TEST_SLOT_DIR = Join-Path $work 'capacity-rejected'
     $solutionDir = Join-Path $work 'solutions with spaces'
+    $filterDir = Join-Path $work 'solution filter directory'
     $projectDir = Join-Path $work 'single project'
-    $null = New-Item -ItemType Directory $solutionDir, $projectDir
+    $null = New-Item -ItemType Directory $solutionDir, $filterDir, $projectDir
     $solution = Join-Path $solutionDir 'classic.sln'
     $solutionXml = Join-Path $solutionDir 'modern.slnx'
-    $solutionFilter = Join-Path $work 'subset.slnf'
+    $solutionFilter = Join-Path $filterDir 'subset.slnf'
     $responseFile = Join-Path $work 'extra.rsp'
     Set-Content -LiteralPath $solution, $solutionXml, $solutionFilter 'fixture'
     Set-Content -LiteralPath $responseFile @('Name=Fixture', '-m:4')
@@ -472,6 +473,7 @@ Start-Sleep -Seconds 1
     Assert-CapacityRejected 'explicit .sln' @('test', $solution, '--no-build')
     Assert-CapacityRejected 'explicit .slnx' @('test', '--nologo', $solutionXml)
     Assert-CapacityRejected 'explicit .slnf without a sibling solution' @('test', $solutionFilter, '--no-build')
+    Assert-CapacityRejected 'named directory containing only a solution filter' @('test', $filterDir, '--no-build')
     Assert-CapacityRejected 'explicit solution directory' @('test', $solutionDir)
     Assert-CapacityRejected 'named solution' @('test', '--solution', $solutionXml)
     Assert-CapacityRejected 'unbounded short switch' @('test', $solution, '-m')
@@ -495,6 +497,12 @@ Start-Sleep -Seconds 1
     } finally {
         Pop-Location
     }
+    Push-Location -LiteralPath $filterDir
+    try {
+        Assert-CapacityRejected 'implicit directory containing only a solution filter' @('test', '--no-build')
+    } finally {
+        Pop-Location
+    }
 
     Write-Host 'The normal slot override cannot raise the configured ceiling'
     Assert-CapacityRejected 'default machine limit' @('test', 'P.csproj') @('-Slots', '4') 'normal slot count.*1 to 3'
@@ -515,6 +523,7 @@ Start-Sleep -Seconds 1
     Assert-CapacityAccepted 'numeric serialization' @('test', $solution, '-m:01')
     Assert-CapacityAccepted 'long MSBuild switch serialization' @('test', $solutionXml, '/MaxCPUCount:1')
     Assert-CapacityAccepted 'serialized solution filter' @('test', $solutionFilter, '-m:1')
+    Assert-CapacityAccepted 'serialized solution filter directory' @('test', $filterDir, '-m:1')
     Assert-CapacityAccepted 'directory with a solution' @('test', $solutionDir, '--maxcpucount:1')
     Assert-CapacityAccepted 'one explicit project and a filter value' @('test', 'P.csproj', '--filter', 'example.sln')
     foreach ($property in $propertyAliases) {

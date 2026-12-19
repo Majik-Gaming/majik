@@ -76,7 +76,7 @@ The target-filter scanner and built-in deck coverage also run under `--guards`. 
 
 Every local test run goes through `tools/test-slot.sh` (Git Bash) or `tools/test-slot.ps1` (PowerShell). The machine can run at most three normal slots at once. `MAJIK_TEST_SLOTS` can lower that ceiling, and `-Slots` can request a lower count for one invocation. The wrapper waits for a free slot. Use the tool's background mode when a run might wait past its foreground timeout.
 
-A solution can start a testhost per test project. For a direct `dotnet test` against a `.sln`, `.slnx`, or directory containing one, pass `-m:1` or its MSBuild equivalent before the `--` that introduces run settings. This includes the current directory when no input is named. The wrapper rejects conflicting parallelism or response files before taking a slot. Name one project file or its directory to run a single project.
+A solution can start a testhost per test project. For a direct `dotnet test` against a `.sln`, `.slnx`, `.slnf`, or directory containing one, pass `-m:1` or its MSBuild equivalent before the `--` that introduces run settings. This includes the current directory when no input is named. The wrapper rejects conflicting parallelism or response files before taking a slot. Name one project file or its directory to run a single project.
 
 A wrapped run ends everything it started, and stops when the shell that called it exits (#5244). For a long run use your tool's background mode, which keeps that shell waiting; never detach the wrapper with `&`, `nohup` or `Start-Process`.
 

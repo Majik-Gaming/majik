@@ -49,7 +49,7 @@ tests that were running and the dump.
 
 One solution can start several testhosts. Direct "dotnet test" solution
 runs require -m:1 or its MSBuild equivalent before the run settings separator.
-This applies to an explicit .sln or .slnx, or a directory containing either.
+This applies to an explicit .sln, .slnx or .slnf, or a directory containing one.
 Name one test project to run it on its own.
 
 A slot is a file the wrapper holds open for writing. Windows closes the handle
@@ -732,7 +732,7 @@ function Get-DotnetVerbIndex([string[]] $Arguments) {
 
 function Test-SolutionDirectory([string] $Directory) {
     return [bool](Get-ChildItem -LiteralPath $Directory -Filter '*.sln*' -File -Force -ErrorAction SilentlyContinue |
-        Where-Object Extension -in '.sln', '.slnx' | Select-Object -First 1)
+        Where-Object Extension -in '.sln', '.slnx', '.slnf' | Select-Object -First 1)
 }
 
 function Assert-SerializedTest([string[]] $Arguments) {
