@@ -1,10 +1,12 @@
 using FluentAssertions;
 using Majik.Core.CardData;
+using Majik.Core.Cards.Types;
 using Majik.Core.CardText;
 using Majik.Core.CardText.Families;
 using Majik.Core.Counters;
 using Majik.Core.Definitions;
 using Majik.Core.StateMachine;
+using Majik.Core.Targeting;
 using Xunit;
 
 namespace Majik.Core.Tests.CardText;
@@ -38,6 +40,22 @@ public sealed class TriggeredFrameFamilyTests
         frame.Should().NotBeNull();
         frame!.Effect.Should().Be(new EffectDef.Draw(new QuantityDef.Fixed(1)));
         Render(frame).Should().Be(line);
+    }
+
+    [Fact]
+    public void AQualifiedAttackCannotBeWrittenAsAnOrdinaryAttack()
+    {
+        var attack = new TriggerDef.AttacksSelf("this creature")
+        {
+            While = new ConditionDef.YouControlNone(ObjectFilter.Is(CardSubtype.Dinosaur) & ObjectFilter.Other),
+        };
+        var frame = new TriggeredAbilityDef(attack,
+            new EffectDef.PutCounters(new Affected.Target(0), CounterType.PlusOnePlusOne, 1), Seq.Of(TargetSpec.CreaturePermanent));
+        var render = () => new AttacksSelfTriggerFamily().Render(attack, Grammar.Engine.Start());
+
+        render.Should().Throw<InvalidOperationException>();
+        ((IAbilitySourceWriter)new TriggeredLineFamily()).TryWriteAbility(frame, "Fixture Dinosaur").Should().BeNull();
+        ((IAbilitySourceWriter)new PutCountersOnTargetFamily()).TryWriteAbility(frame, "Fixture Dinosaur").Should().BeNull();
     }
 
     [Theory]
