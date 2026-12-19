@@ -189,9 +189,9 @@ public class ThoughtMonitorFactoryTests
     {
         using var game = new TestGame();
         var alice = game.Alice;
-        game.Place(alice, "Craw Wurm", ZoneType.Library);
-        var c2 = game.Place(alice, "Centaur Courser", ZoneType.Library);
         var c1 = game.Place(alice, "Grizzly Bears", ZoneType.Library);
+        var c2 = game.Place(alice, "Centaur Courser", ZoneType.Library);
+        game.Place(alice, "Craw Wurm", ZoneType.Library);
 
         game.Enter(alice, "Thought Monitor");
         await game.ResolveAsync();

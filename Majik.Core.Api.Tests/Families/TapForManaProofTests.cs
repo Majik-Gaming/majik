@@ -17,7 +17,7 @@ namespace Majik.Core.Api.Tests.Families;
 /// majik.project#124, Majik-Gaming/majik#6516 — the proof of the tap-for-mana line family (CR 605.1a, 106.4) in the scenarios
 /// of line-shape proof design 4.6. Every reading the pool prints is played on a built permanent
 /// (<see cref="TapForManaProof"/>) and every mutation of it is refused. The cells hold for each partition: one fixed mana,
-/// a choice of colours and any colour. The named cards of the family are played by <see cref="TapForManaLinesInAGameTests"/>,
+/// a choice of colours, any colour and an amount of any one colour. The named cards of the family are played by <see cref="TapForManaLinesInAGameTests"/>,
 /// whose games the control-change, three-seat and copy cells repeat for each card of the partition; the mana ability of
 /// the permanent beyond the card is <see cref="TapForManaFamilyInAGameTests"/>.
 /// </summary>
@@ -29,6 +29,7 @@ public sealed class TapForManaProofTests(ITestOutputHelper output)
     private const string Fixed = TapForManaFamily.FixedMana;
     private const string Choice = TapForManaFamily.ChoiceOfColours;
     private const string Any = TapForManaFamily.AnyColorMana;
+    private const string AnyOne = TapForManaFamily.AnyOneColorMana;
 
     public static TheoryData<LineReading> Readings()
     {
@@ -42,6 +43,7 @@ public sealed class TapForManaProofTests(ITestOutputHelper output)
     [ProvesFamily(FamilyId, Scenario.Baseline, Partition = Fixed)]
     [ProvesFamily(FamilyId, Scenario.Baseline, Partition = Choice)]
     [ProvesFamily(FamilyId, Scenario.Baseline, Partition = Any)]
+    [ProvesFamily(FamilyId, Scenario.Baseline, Partition = AnyOne)]
     public Task Baseline_EveryReadingMakesExactlyItsOptions_OneActivationEach(LineReading reading) =>
         ProofRunner.For(new TapForManaProof()).Baseline(reading);
 
@@ -52,17 +54,20 @@ public sealed class TapForManaProofTests(ITestOutputHelper output)
         foreach (var reading in proof.PoolReadings)
         {
             var expected = reading.Parameters == "any color" ? Any
+                : reading.Parameters.EndsWith(" of any one color", StringComparison.Ordinal) ? AnyOne
                 : reading.Parameters.Contains(" or ", StringComparison.Ordinal) ? Choice
                 : Fixed;
             proof.PartitionOf(reading).Should().Be(expected, $"the partition must match the printed reading {reading.Parameters}");
         }
 
         var byPartition = proof.PoolReadings.GroupBy(proof.PartitionOf).ToDictionary(g => g.Key, g => g.Count());
-        byPartition.Keys.Should().BeEquivalentTo([Fixed, Choice, Any]);
+        byPartition.Keys.Should().BeEquivalentTo([Fixed, Choice, Any, AnyOne]);
         output.WriteLine($"{proof.PoolReadings.Count()} readings: " + string.Join(", ", byPartition.Select(p => $"{p.Key} {p.Value}")));
         proof.PoolReadings.Should().OnlyContain(r => TapForManaFamily.OptionsOf(r.Parameters).Count > 0);
         // Any colour is one reading: the five colours, a choice of one for each activation.
         byPartition[Any].Should().Be(1);
+        // Two and three mana of any one color are the amounts the pool prints.
+        byPartition[AnyOne].Should().Be(2);
     }
 
     [Fact]
@@ -86,6 +91,17 @@ public sealed class TapForManaProofTests(ITestOutputHelper output)
     [InlineData("CC", "C")]
     [InlineData("G", "G or U")]
     [InlineData("any color", "W or U or B")]
+    [InlineData("any color", "W or U or B or R")]
+    [InlineData("any color", "2 of any one color")]
+    [InlineData("B or G", "2 of any one color")]
+    [InlineData("3 of any one color", "4 of any one color")]
+    [InlineData("3 of any one color", "2 of any one color")]
+    [InlineData("3 of any one color", "WWW")]
+    [InlineData("3 of any one color", "W or U or B")]
+    [InlineData("3 of any one color", "WUBRG")]
+    [InlineData("2 of any one color", "any color")]
+    [InlineData("W or U or B or R", "W or U or B")]
+    [InlineData("W or U or B or R", "W or U or B or R or G")]
     public async Task AMutantThatChangesTheOptions_FailsTheCheckOfTheOriginal(string original, string mutant)
     {
         var runner = ProofRunner.For(new TapForManaProof());
@@ -98,9 +114,11 @@ public sealed class TapForManaProofTests(ITestOutputHelper output)
     [InlineData(Fixed)]
     [InlineData(Choice)]
     [InlineData(Any)]
+    [InlineData(AnyOne)]
     [ProvesFamily(FamilyId, Scenario.ControlChange, Partition = Fixed)]
     [ProvesFamily(FamilyId, Scenario.ControlChange, Partition = Choice)]
     [ProvesFamily(FamilyId, Scenario.ControlChange, Partition = Any)]
+    [ProvesFamily(FamilyId, Scenario.ControlChange, Partition = AnyOne)]
     public Task ControlChange_TheControllerAndNotTheOwnerGetsTheMana(string partition) =>
         new TapForManaProof().Sweep(partition, Variant.ControlChange, TapForManaLinesInAGameTests.Plays, output);
 
@@ -108,9 +126,11 @@ public sealed class TapForManaProofTests(ITestOutputHelper output)
     [InlineData(Fixed)]
     [InlineData(Choice)]
     [InlineData(Any)]
+    [InlineData(AnyOne)]
     [ProvesFamily(FamilyId, Scenario.ThreeSeats, Partition = Fixed)]
     [ProvesFamily(FamilyId, Scenario.ThreeSeats, Partition = Choice)]
     [ProvesFamily(FamilyId, Scenario.ThreeSeats, Partition = Any)]
+    [ProvesFamily(FamilyId, Scenario.ThreeSeats, Partition = AnyOne)]
     public Task ThreeSeats_OnlyTheThirdSeatGetsTheMana(string partition) =>
         new TapForManaProof().Sweep(partition, Variant.ThreeSeats, TapForManaLinesInAGameTests.Plays, output);
 
@@ -118,9 +138,11 @@ public sealed class TapForManaProofTests(ITestOutputHelper output)
     [InlineData(Fixed)]
     [InlineData(Choice)]
     [InlineData(Any)]
+    [InlineData(AnyOne)]
     [ProvesFamily(FamilyId, Scenario.Copy, Partition = Fixed)]
     [ProvesFamily(FamilyId, Scenario.Copy, Partition = Choice)]
     [ProvesFamily(FamilyId, Scenario.Copy, Partition = Any)]
+    [ProvesFamily(FamilyId, Scenario.Copy, Partition = AnyOne)]
     public Task Copy_ATokenCopysControllerGetsTheMana(string partition) =>
         new TapForManaProof().Sweep(partition, Variant.Copy, TapForManaLinesInAGameTests.Plays, output);
 
@@ -158,6 +180,32 @@ public sealed class TapForManaProofTests(ITestOutputHelper output)
     [InlineData("Gateway Plaza", "R")]
     [ProvesFamily(FamilyId, Scenario.Replacement, Partition = Any)]
     public Task Replacement_TheColourChosenForAnyColorIsReplaced(string land, string option) => FalseDawnChangesTheMana(land, option);
+
+    /// <summary>CR 614.1a, 106.4 — False Dawn makes the three mana of one colour white: the colour is chosen when the ability is
+    /// activated, and every one of its mana is replaced. A permanent that is no land is replaced as well ("spells and abilities
+    /// you control").</summary>
+    [Theory]
+    [InlineData("Gilded Lotus", "U")]
+    [InlineData("Gilded Lotus", "B")]
+    [ProvesFamily(FamilyId, Scenario.Replacement, Partition = AnyOne)]
+    public async Task Replacement_TheColourChosenForAnAmountOfAnyOneColorIsReplaced(string artifact, string option)
+    {
+        using var game = new TestGame(new TestSeat(Deck: ScenarioKit.Library));
+        var permanent = (Permanent)game.Place(game.Alice, artifact);
+        var dawn = game.Place(game.Alice, "False Dawn", ZoneType.Hand);
+        game.AddMana(game.Alice, "1W");
+        (await game.CastAsync(game.Alice, dawn)).Should().BeTrue();
+        await game.ResolveAsync();
+        game.Alice.ManaPool.IsEmpty.Should().BeTrue("False Dawn was paid for from the pool");
+
+        var ability = permanent.Abilities.OfType<ManaAbility>()
+            .Where(a => !a.HasAdditionalCost && a.ManaGenerated == ManaCost.Parse(new string(option[0], 3))).ToList();
+        ability.Should().ContainSingle($"{artifact} makes three {option} once");
+        (await game.ActAsync(game.Alice, new PriorityAction.ActivateManaAbility(permanent, ability[0]))).Should().BeTrue();
+
+        game.Alice.ManaPool.Counts.Should().Be(ManaCounts.Of(ManaCost.Parse("WWW")), $"all three {option} are made white (CR 614.1a)");
+        permanent.IsTapped.Should().BeTrue();
+    }
 
     private static async Task FalseDawnChangesTheMana(string land, string option)
     {

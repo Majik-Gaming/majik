@@ -1,0 +1,5 @@
+card	line	proved by	text
+Transdimensional Bovine	hash	f71bbcded4268eb2	
+Transdimensional Bovine	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Creature — Ox Avatar 0/4
+Transdimensional Bovine	1	family:combat-keyword(flying)	Flying
+Transdimensional Bovine	2	family:tap-for-mana(2 of any one color)	{T}: Add two mana of any one color.

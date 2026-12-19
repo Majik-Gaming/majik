@@ -1438,7 +1438,6 @@ new Stack	CardData/Factories/GibberingDescentFactoryTests.cs	5
 new TriggerManager	CardData/Factories/GibberingDescentFactoryTests.cs	5
 CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/Factories/GildedGooseFactoryTests.cs	4
 new Player	CardData/Factories/GildedGooseFactoryTests.cs	1
-new Player	CardData/Factories/GildedLotusFactoryTests.cs	1
 CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/Factories/GiltLeafPalaceFactoryTests.cs	2
 new Player	CardData/Factories/GiltLeafPalaceFactoryTests.cs	2
 new ReplacementBus	CardData/Factories/GiltLeafPalaceFactoryTests.cs	7

@@ -17,20 +17,22 @@ public static class ThoughtMonitorFactory
     private static readonly CostModifierDef PrintedReduction =
         CostModifierFamily.ReadPrinted(1, "Affinity for artifacts");
 
-    private static readonly CardDefinition Definition = CardDefinition.Creature(CardName, "{6}{U}", 2, 2)
-        .WithType(CardType.Artifact)
-        .WithSubtypes(CardSubtype.Construct)
-        .WithKeyword("Flying")
-        .WithAbility(new TriggeredAbilityDef(new TriggerDef.EntersSelf("this creature"),
-            new EffectDef.Draw(new QuantityDef.Fixed(2))));
+    private static readonly TriggeredAbilityDef Draw = new(
+        new TriggerDef.EntersSelf("this creature"), new EffectDef.Draw(new QuantityDef.Fixed(2)));
 
     public static Creature Create(Player owner)
     {
         ArgumentNullException.ThrowIfNull(owner);
 
-        var card = (Creature)DefinitionBuild.Build(Definition, owner);
+        var card = new Creature(CardName, "{6}{U}", 2, 2, subtypes: [CardSubtype.Construct]);
+        card.AddCardType(CardType.Artifact);
+        card.SetOwner(owner);
+        card.SetController(owner);
+
         CostModifierFamily.Materialize(card, PrintedReduction);
         card.AddAbility(new KeywordAbility("Affinity", card, owner));
+        card.AddAbility(new KeywordAbility("Flying", card, owner));
+        card.AddAbility(Draw.Build(card, owner));
         return card;
     }
 }

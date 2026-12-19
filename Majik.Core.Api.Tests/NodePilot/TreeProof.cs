@@ -84,15 +84,31 @@ public static class Mutant
     }
 }
 
+/// <summary>A <see cref="TreeProof{TNode}"/> without its node type, so that <see cref="NodeFamilyCells{TProof}"/> names its proof by type alone.</summary>
+public interface ITreeProof
+{
+    string FamilyId { get; }
+
+    /// <summary>Every reading of the family, in its own frame (<see cref="NodeCells.Baseline{TNode}"/>).</summary>
+    Task PlayBaseline();
+
+    /// <summary>Every frame of the family under <paramref name="variant"/> (<see cref="NodeCells.Under{TNode}"/>).</summary>
+    Task PlayUnder(Variant variant);
+}
+
 /// <summary>
 /// The proof of a node family that has no frame of its own: the node is put into the smallest activated ability that holds it
 /// (<see cref="Wrap"/>) and played through <see cref="AbilityRun"/>, the real frame, in a real game. What the game must show is
 /// computed from the tree, so a mutant of the node, played in the scene of the original, fails.
 /// </summary>
-public abstract class TreeProof<TNode> : INodeProof<TNode>
+public abstract class TreeProof<TNode> : INodeProof<TNode>, ITreeProof
     where TNode : notnull, IEquatable<TNode>
 {
     public abstract string FamilyId { get; }
+
+    Task ITreeProof.PlayBaseline() => NodeCells.Baseline(this);
+
+    Task ITreeProof.PlayUnder(Variant variant) => NodeCells.Under(this, variant);
 
     public virtual IEnumerable<TNode> PoolReadings => PilotReadings.Of<TNode>();
 

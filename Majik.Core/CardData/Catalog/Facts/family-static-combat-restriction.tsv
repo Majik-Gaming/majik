@@ -1,2 +1,2 @@
-family	standing	owner	readings	cells	exclusions	per-card form	blocks
-static-combat-restriction	family proved	#6246	16	5/5	1	definition-built	-
+family	standing	cells	exclusions	blocks
+static-combat-restriction	family proved	5/5	1	-
