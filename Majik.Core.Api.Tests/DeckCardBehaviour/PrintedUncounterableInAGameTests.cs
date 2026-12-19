@@ -134,20 +134,26 @@ public sealed class PrintedUncounterableInAGameTests
     public async Task AFaceDownCastDoesNotHaveItsPrintedCounterProtection()
     {
         using var game = new TestGame();
-        var akroma = (Permanent)game.Place(game.Alice, "Akroma, Angel of Fury", ZoneType.Hand);
+        var akroma = game.Game.CreateCard(game.Alice, "Akroma, Angel of Fury");
+        var creature = (Permanent)game.Place(game.Alice, "Grizzly Bears", ZoneType.Hand);
+        // Use the two printed bindings on a playable fixture, as in the face-down cast suite.
+        var morph = Assert.Single(akroma.Abilities.OfType<FaceDownCastAbility>());
+        var protection = Assert.Single(akroma.Abilities.OfType<KeywordAbility>(), KeywordMarkers.IsUncounterable);
+        creature.AddAbility(morph.Definition.CreateAbility(creature, game.Alice));
+        creature.AddAbility(new KeywordAbility(protection.Keyword, creature, game.Alice));
         var counterspell = game.Place(game.Bob, "Counterspell", ZoneType.Hand);
         var countered = game.Record<SpellCounteredEvent>();
         game.AddMana(game.Alice, "3");
         game.AddMana(game.Bob, "UU");
 
-        (await game.ActAsync(game.Alice, new PriorityAction.CastSpell(akroma, [],
-            AlternativeCost: FaceDownCastCost.Of(akroma)))).Should().BeTrue();
+        (await game.ActAsync(game.Alice, new PriorityAction.CastSpell(creature, [],
+            AlternativeCost: FaceDownCastCost.Of(creature)))).Should().BeTrue();
         var spell = Assert.IsType<Spell>(game.Services.Stack.Top);
         (await game.CastAsync(game.Bob, counterspell, spell)).Should().BeTrue();
         await game.ResolveAsync();
 
         countered.Should().ContainSingle().Which.CounteredSpell.Should().BeSameAs(spell);
-        akroma.Zone.Should().Be(ZoneType.Graveyard, "a face-down spell has no abilities (CR 708.2a)");
+        creature.Zone.Should().Be(ZoneType.Graveyard, "a face-down spell has no abilities (CR 708.2a)");
     }
 
     [Theory]
