@@ -161,8 +161,7 @@ public static class SaiOfTheShinobiFactory
                 if (abilitySource.Zone != ZoneType.Battlefield) return false;
                 var equipped = abilitySource.AttachedTo;
                 if (equipped == null) return false;
-                if (e.SourceCard == null) return false;
-                return ReferenceEquals(e.SourceCard, equipped);
+                return e.WasDealtBy(equipped);
             }),
             effects: new IEffect[] { damageEffect },
             activeZones: new[] { ZoneType.Battlefield },

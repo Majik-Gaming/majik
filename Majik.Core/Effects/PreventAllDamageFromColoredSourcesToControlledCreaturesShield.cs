@@ -61,12 +61,9 @@ public sealed class PreventAllDamageFromColoredSourcesToControlledCreaturesShiel
         // CR 105.3 — source colour. ICard sources route through the effective
         // colour (a battlefield Permanent's colour can be changed by a Layer-5
         // effect); Player / unknown sources are colourless and skip the shield.
-        if (intent.Source is not ICard sourceCard) return false;
-        IReadOnlySet<ManaColor> sourceColors = sourceCard is Permanent perm
-            ? perm.GetEffectiveColors()
-            : CardColors.GetColors(sourceCard);
+        if (intent.Source is not ICard) return false;
 
-        foreach (var c in sourceColors)
+        foreach (var c in intent.SourceColors)
         {
             if (_colors.Contains(c)) return true;
         }

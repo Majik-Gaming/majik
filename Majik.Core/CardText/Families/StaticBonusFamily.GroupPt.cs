@@ -23,8 +23,7 @@ public sealed partial class StaticBonusFamily
             || SubtypeOf(group) is not { } subtype) return null;
 
         var reading = new LineReading(Name, $"{GroupPt} {subtype} {Signed(change.Power)}/{Signed(change.Toughness)}");
-        return PrintLine(reading) == line && LineText.UnconditionalParagraph(card, line) is { Face: null }
-            && !InQuotation(card.OracleText, line) ? reading : null;
+        return PrintLine(reading) == line && LineText.UnconditionalParagraph(card, line) is { Face: null } ? reading : null;
     }
 
     private static Parts? ParseGroupPt(string parameters)
@@ -73,28 +72,5 @@ public sealed partial class StaticBonusFamily
             $"WithAbility(new AbilityDef.Static(ContinuousEffectDef.Of(Selector.Permanents({filter}),"
             + $"\n            new LayerPart.PtModify(PtFormula.Of({DefinitionLiterals.Number(p.Value)}, {DefinitionLiterals.Number(t.Value)})))))",
             "Majik.Core.Cards.Types", "Majik.Core.Layers", "Majik.Core.Targeting");
-    }
-
-    // The lookup also considers quotations that span paragraphs. A continuation can contain the complete wording.
-    private static bool InQuotation(string? oracle, string line)
-    {
-        if (oracle is null || oracle.AsSpan().IndexOfAny('"', '“') < 0) return false;
-        var straight = false;
-        var curly = 0;
-        foreach (var paragraph in LineSplitter.Paragraphs(oracle))
-        {
-            if ((straight || curly > 0) && paragraph.StartsWith(line, StringComparison.Ordinal))
-            {
-                var suffix = paragraph.AsSpan(line.Length).TrimStart();
-                if (suffix.IsEmpty || (straight && suffix[0] == '"') || (curly > 0 && suffix[0] == '”')) return true;
-            }
-            foreach (var character in paragraph)
-            {
-                if (character == '"') straight = !straight;
-                else if (character == '“') curly++;
-                else if (character == '”' && curly > 0) curly--;
-            }
-        }
-        return false;
     }
 }

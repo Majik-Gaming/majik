@@ -23,7 +23,8 @@ public static class LineSplitter
     public static bool IsChapter(string paragraph) => ChapterMark.IsMatch(paragraph);
 
     // CR 721.2: later paragraphs within the station section are conditional as well.
-    internal static bool IsStationBoundary(string paragraph) => StationMark.IsMatch(paragraph);
+    internal static bool IsStationBoundary(string paragraph) =>
+        paragraph.Length > 0 && (paragraph[0] == 'S' || char.IsDigit(paragraph[0])) && StationMark.IsMatch(paragraph);
 
     /// <summary>The cost a class level bar prints, "{1}{R}" of "{1}{R}: Level 2" (CR 716.2); null for any other line.</summary>
     internal static string? LevelBarCost(string paragraph) =>
@@ -80,18 +81,64 @@ public static class LineSplitter
         var lines = new List<PrintedLine>(groups.Count);
         var band = "";
         var level = isClass ? "1" : "";
+        var scope = new ParagraphScope();
         foreach (var group in groups)
         {
             var header = group[0];
             if (Band.Match(header) is { Success: true } b) band = b.Groups["band"].Value;
             if (isClass && ClassLevelUp.Match(header) is { Success: true } up) level = up.Groups["level"].Value;
             var section = SectionOf(header, band, level);
-            var parts = group.Count == 1
-                ? [new LinePart(header, section)]
-                : group.Select((text, i) => new LinePart(text, i == 0 ? section : new LineSection(SectionKind.Mode, i.ToString(System.Globalization.CultureInfo.InvariantCulture)))).ToList();
+            var parts = new LinePart[group.Count];
+            parts[0] = scope.Read(header, section);
+            for (var i = 1; i < group.Count; i++)
+            {
+                var text = group[i];
+                var mode = new LineSection(SectionKind.Mode, i.ToString(System.Globalization.CultureInfo.InvariantCulture));
+                parts[i] = scope.Read(text, mode);
+            }
             lines.Add(new PrintedLine(firstNumber + lines.Count, TextOf(group), section, parts, face));
         }
         return lines;
+    }
+
+    private struct ParagraphScope
+    {
+        private PrintedParagraphContext _threshold;
+        private bool _stationAbility;
+        private bool _straightQuote;
+        private int _curlyDepth;
+
+        private readonly bool InQuotation => _straightQuote || _curlyDepth > 0;
+
+        internal LinePart Read(string text, LineSection section)
+        {
+            var quoted = InQuotation;
+            if (!quoted && _threshold != PrintedParagraphContext.Station)
+            {
+                _stationAbility |= text == "Station";
+                // CR 721.2: standalone Station or an explicit STATION header identifies a station threshold.
+                // The same number-plus-pipe notation can also mark a result of a die roll.
+                if (IsStationBoundary(text)) _threshold = _stationAbility || text[0] == 'S'
+                    ? PrintedParagraphContext.Station : PrintedParagraphContext.NumericThreshold;
+            }
+            var context = _threshold;
+            if (quoted) context |= PrintedParagraphContext.Quotation;
+
+            var firstQuote = text.AsSpan().IndexOfAny('"', '“', '”');
+            if (firstQuote < 0) return new LinePart(text, section) { Context = context };
+            var quotedPrefixLength = 0;
+            for (var i = firstQuote; i < text.Length; i++)
+            {
+                switch (text[i])
+                {
+                    case '"': _straightQuote = !_straightQuote; break;
+                    case '“': _curlyDepth++; break;
+                    case '”' when _curlyDepth > 0: _curlyDepth--; break;
+                }
+                if (quoted && quotedPrefixLength == 0 && !InQuotation) quotedPrefixLength = i + 1;
+            }
+            return new LinePart(text, section) { Context = context, QuotedPrefixLength = quotedPrefixLength };
+        }
     }
 
     // What stands closest wins: a chapter, a case part and a per-mode cost are the line's own; then the level of a Class and

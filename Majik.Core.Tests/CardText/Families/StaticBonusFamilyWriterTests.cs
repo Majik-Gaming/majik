@@ -168,6 +168,30 @@ public sealed class StaticBonusFamilyWriterTests
     }
 
     [Theory]
+    [InlineData("To solve — You control a Dragon.\nSolved — " + DragonBonus, "Enchantment — Case")]
+    [InlineData("Choose one —\n• " + DragonBonus + "\n• Draw a card.", "Enchantment")]
+    [InlineData("Station\n8+ | " + DragonBonus, "Artifact — Spacecraft")]
+    public void ScopedDuplicatesLeaveTextOnlySubtypeBonusReadingsAmbiguous(string scoped, string typeLine)
+    {
+        foreach (var oracle in new[] { $"{DragonBonus}\n{scoped}", $"{scoped}\n{DragonBonus}" })
+        {
+            var card = Row("Fixture Anthem", typeLine, text: oracle, cost: "{2}", power: null, toughness: null);
+            Family.Read(card, DragonBonus).Should().BeNull();
+            Grammar.Engine.ReadLine<LineReading>(DragonBonus, card, out _).Should().BeNull();
+        }
+    }
+
+    [Fact]
+    public void RepeatedOrdinarySubtypeBonusesRemainReadable()
+    {
+        var card = Row("Fixture Anthem", "Enchantment", text: $"{DragonBonus}\n{DragonBonus}",
+            cost: "{2}", power: null, toughness: null);
+        var reading = Family.Read(card, DragonBonus);
+        reading.Should().NotBeNull();
+        Grammar.Engine.ReadLine<LineReading>(DragonBonus, card, out _).Should().Be(reading);
+    }
+
+    [Theory]
     [InlineData("Other Dragon creatures you control get +3/+3.")]
     [InlineData("Dragon creatures opponents control get +3/+3.")]
     [InlineData("Attacking Dragon creatures you control get +3/+3.")]
