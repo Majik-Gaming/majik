@@ -190,6 +190,10 @@ public class ThreeSeatAnOpponentTests
         Power(mauler).Should().Be(4, "Carol is an opponent too");
         await BoltAsync(Alice, Bob);
         Power(mauler).Should().Be(4, "Alice is not her own opponent");
+        _game.Script(Alice).QueueYesNo(false);
+        await BoltAsync(Carol, Bob);
+        Power(mauler).Should().Be(4, "Alice may decline the second opponent's trigger");
+        _game.Script(Alice).YesNoAsked.Should().HaveCount(3);
     }
 
     [Fact]

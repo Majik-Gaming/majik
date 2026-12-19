@@ -1,6 +1,7 @@
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
+using Majik.Core.Counters;
 using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Events;
 using Majik.Core.Layers;
@@ -246,25 +247,32 @@ public abstract record TriggerDef : IDefinitionData
         internal override ITriggerCondition Bind(ICard source, Player builtFor) => Triggers.OnExpend(builtFor, Threshold);
     }
 
-    /// <summary>"Whenever you cast a spell" with one of the supported card types (CR 601.2i, 603.2).</summary>
+    /// <summary>A spell cast by a player the trigger names, with the supported type filter for "you" (CR 601.2i, 603.2).</summary>
     public sealed record SpellCast : TriggerDef
     {
-        /// <summary>CR 601.2i, 603.2: a spell cast by the ability's controller, filtered by its type as cast.</summary>
-        public SpellCast(TriggerPlayer who, CostSpellFilter spell)
+        /// <summary>CR 601.2i, 603.2: the spell as cast and the controller who cast it.</summary>
+        public SpellCast(TriggerPlayer who, CostSpellFilter? spell)
         {
-            if (who != TriggerPlayer.You) throw new ArgumentOutOfRangeException(nameof(who));
-            if (spell is not CostSpellFilter.Type { Value: CardType.Artifact or CardType.Creature or CardType.Enchantment })
-                throw new ArgumentOutOfRangeException(nameof(spell));
+            if (who is not (TriggerPlayer.You or TriggerPlayer.AnOpponent or TriggerPlayer.APlayer))
+                throw new ArgumentOutOfRangeException(nameof(who));
+            if (who == TriggerPlayer.You
+                ? spell is not CostSpellFilter.Type { Value: CardType.Artifact or CardType.Creature or CardType.Enchantment }
+                : spell is not null) throw new ArgumentOutOfRangeException(nameof(spell));
             Who = who;
             Spell = spell;
         }
 
         public TriggerPlayer Who { get; }
-        public CostSpellFilter Spell { get; }
+        public CostSpellFilter? Spell { get; }
 
         internal override string Words => CardText.Families.SpellCastTriggerFamily.WordsOf(this);
 
-        internal override ITriggerCondition Bind(ICard source, Player builtFor) => Triggers.OnYouCastSpell(builtFor, Spell);
+        internal override ITriggerCondition Bind(ICard source, Player builtFor) => Who switch
+        {
+            TriggerPlayer.You => Triggers.OnYouCastSpell(builtFor, Spell!),
+            TriggerPlayer.AnOpponent => Triggers.OnOpponentCastSpell(builtFor),
+            _ => Triggers.OnSpellCast(),
+        };
     }
 
     /// <summary>"At the beginning of [step] on your turn" (CR 503.1a, 507.2, 603.2).</summary>
@@ -307,8 +315,14 @@ public sealed record TriggeredAbilityDef : FrameDef
     /// engine check (<see cref="TriggeredAbility.InterveningIf"/>); an "if" later in the effect is not this one (CR 608.2c).</summary>
     public ConditionDef? If { get; init; }
 
-    /// <summary>The controller can choose to draw as the trigger resolves (CR 603.5).</summary>
+    /// <summary>The controller can choose to perform the instruction as the trigger resolves (CR 603.5).</summary>
     public bool Optional { get; init; }
+
+    internal EffectDef.PutCounters? OptionalCastCounters => this is
+        {
+            Optional: true, When: TriggerDef.SpellCast { Spell: null }, Word: null, If: null, Targets.Count: 0,
+            Effect: EffectDef.PutCounters { Who: Affected.ThisObject { PrintedReference: "this creature" }, Count: 1 } put,
+        } && put.Counter == CounterType.PlusOnePlusOne ? put : null;
 
     internal override IEnumerable<LinkDef> Reads => Effect.Links;
 
@@ -334,11 +348,16 @@ public sealed record TriggeredAbilityDef : FrameDef
     internal TriggeredAbility Build(ICard card, Player builtFor, TriggerIdentity? restored, OptionalTriggerPrompt? restoredPrompt = null)
     {
         var effect = Effect;
-        if (Optional && (effect is not EffectDef.Draw { Count: QuantityDef.Fixed { Value: 1 } } || Targets.Count != 0))
-            throw new InvalidOperationException("The optional frame supports drawing one card without targets.");
-        OptionalTriggerPrompt? prompt = Optional
-            ? restoredPrompt ?? CardData.OptionalTriggerBinder.PromptForEffect(card.Name, "draw a card")
-            : null;
+        OptionalTriggerPrompt? prompt = null;
+        if (Optional)
+        {
+            if (OptionalCastCounters is { } put)
+                prompt = restoredPrompt ?? new OptionalTriggerPrompt($"{card.Name}: put a +1/+1 counter on this creature?", put.Intent);
+            else if (effect is EffectDef.Draw { Count: QuantityDef.Fixed { Value: 1 } } && Targets.Count == 0)
+                prompt = restoredPrompt ?? CardData.OptionalTriggerBinder.PromptForEffect(card.Name, "draw a card");
+            else
+                throw new InvalidOperationException("This frame cannot offer its optional instruction.");
+        }
         var description = $"{card.Name}: {When.Words}";
         // #5964 — a landfall self-pump says what it does: it has no target and no linked choice (CR 603.3).
         if (When is TriggerDef.ObjectEnters { IsLandfall: true } && Targets.Count == 0

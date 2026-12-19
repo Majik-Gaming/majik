@@ -41,7 +41,7 @@ public abstract partial record EffectDef
             var group = Who.Resolve(context);
             using var change = Affecting.ChangeTogether(group);
             foreach (var target in group.OfType<Permanent>())
-                CountersService.Add(target, Counter, Count);
+                CountersService.Add(target, Counter, Count, putBy: context.Controller);
             return ValueTask.CompletedTask;
         }
     }
