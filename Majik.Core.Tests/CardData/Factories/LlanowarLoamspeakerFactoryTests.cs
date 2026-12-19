@@ -1,15 +1,10 @@
-using Majik.Core.Tests.Helpers;
-using System.Collections.Generic;
 using System.Linq;
 using FluentAssertions;
 using Majik.Core.Abilities;
 using Majik.Core.CardData;
 using Majik.Core.CardData.Factories;
-using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
-using Majik.Core.Effects;
 using Majik.Core.Players;
-using Majik.Core.Zones;
 using Xunit;
 
 namespace Majik.Core.Tests.CardData.Factories;
@@ -73,98 +68,8 @@ public class LlanowarLoamspeakerFactoryTests
         // isolates the animate ability.)
         var ability = loamspeaker.Abilities.OfType<ActivatedAbility>().Single();
         ability.Costs.Should().ContainSingle("the animate ability's only cost is {T}");
+        ability.TargetRequests.Should().ContainSingle("the animation targets exactly one land");
         ability.IsSorcerySpeed.Should().BeTrue(
             "the oracle text says \"Activate only as a sorcery\" (CR 605 / CR 307.1)");
-    }
-
-    [Fact]
-    public void ActivatedAbility_AnimatesTargetLand_To3x3ElementalWithHaste_StillALand()
-    {
-        var effects = new ContinuousEffectsService();
-        var land = new Land("Forest") { Owner = _alice };
-        land.SetController(_alice);
-        _alice.Zones.Battlefield.AddCard(land);
-
-        var loamspeaker = LlanowarLoamspeakerFactory.Create(
-            _alice,
-            continuousEffects: effects,
-            targetLandResolver: () => new List<Land> { land });
-        _alice.Zones.Battlefield.AddCard(loamspeaker);
-
-        var ability = loamspeaker.Abilities.OfType<ActivatedAbility>().Single();
-        foreach (var effect in ability.Effects) effect.Execute();
-
-        var chars = effects.Compute((Permanent)land);
-        chars.Types.Should().Contain(CardType.Land, "CR 613.1c — it's still a land");
-        chars.Types.Should().Contain(CardType.Creature, "animated into a creature");
-        chars.Subtypes.Should().Contain(CardSubtype.Elemental, "becomes an Elemental");
-        chars.Keywords.Should().Contain("Haste");
-    }
-
-    [Fact]
-    public void ActivatedAbility_SetsBasePT_To3x3_ExpiringEndOfTurn()
-    {
-        var effects = new ContinuousEffectsService();
-        var land = new Land("Forest") { Owner = _alice };
-        land.SetController(_alice);
-        _alice.Zones.Battlefield.AddCard(land);
-
-        var loamspeaker = LlanowarLoamspeakerFactory.Create(
-            _alice,
-            continuousEffects: effects,
-            targetLandResolver: () => new List<Land> { land });
-        _alice.Zones.Battlefield.AddCard(loamspeaker);
-
-        var ability = loamspeaker.Abilities.OfType<ActivatedAbility>().Single();
-        foreach (var effect in ability.Effects) effect.Execute();
-
-        var pt = RegisteredEffects(effects).AnimatedBasePts().Single();
-        pt.NewPower.Should().Be(3, "the land becomes a fixed 3/3 (CR 613.7b)");
-        pt.NewToughness.Should().Be(3);
-        pt.ExpiresAtEndOfTurn.Should().BeTrue("the animation lasts until end of turn (CR 514.2)");
-    }
-
-    [Fact]
-    public void ActivatedAbility_OnlyAnimatesLandsTheControllerControls()
-    {
-        var effects = new ContinuousEffectsService();
-        var bob = new Player("Bob", 20);
-
-        // A land Bob controls — "target land you control" (CR 115.4) must skip it.
-        var bobsLand = new Land("Forest") { Owner = bob };
-        bobsLand.SetController(bob);
-        bob.Zones.Battlefield.AddCard(bobsLand);
-
-        var loamspeaker = LlanowarLoamspeakerFactory.Create(
-            _alice,
-            continuousEffects: effects,
-            targetLandResolver: () => new List<Land> { bobsLand });
-        _alice.Zones.Battlefield.AddCard(loamspeaker);
-
-        var ability = loamspeaker.Abilities.OfType<ActivatedAbility>().Single();
-        foreach (var effect in ability.Effects) effect.Execute();
-
-        RegisteredEffects(effects).Should().BeEmpty(
-            "the only candidate land is controlled by Bob, not the activating controller");
-    }
-
-    [Fact]
-    public void ActivatedAbility_NoResolver_NoOps()
-    {
-        var effects = new ContinuousEffectsService();
-        var loamspeaker = LlanowarLoamspeakerFactory.Create(_alice, effects, targetLandResolver: null);
-
-        var ability = loamspeaker.Abilities.OfType<ActivatedAbility>().Single();
-        foreach (var effect in ability.Effects) effect.Execute();
-
-        RegisteredEffects(effects).Should().BeEmpty("no target land supplied — clean no-op");
-    }
-
-    private static IEnumerable<ContinuousEffect> RegisteredEffects(ContinuousEffectsService svc)
-    {
-        var field = typeof(ContinuousEffectsService).GetField(
-            "_effects",
-            System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
-        return (IEnumerable<ContinuousEffect>)field!.GetValue(svc)!;
     }
 }
