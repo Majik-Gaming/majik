@@ -132,6 +132,8 @@ public class Stack
         {
             throw new ArgumentException("A StackEntry is a target reference; push its Object.", nameof(stackObject));
         }
+        if (stackObject is TriggeredAbility { HasTypedMode: true, ChosenModes: null })
+            throw new InvalidOperationException("A typed modal trigger must announce a mode before using the stack (CR 603.3c).");
 
         var entryId = NextEntryId(stackObject);
         _objects.Push(stackObject);
@@ -290,6 +292,12 @@ public class Stack
     /// </summary>
     public void Clear()
     {
+        using var ids = _entryIds.GetEnumerator();
+        foreach (var entry in _objects)
+        {
+            ids.MoveNext();
+            if (entry is TriggeredAbility { HasTypedMode: true } modal) modal.ForgetStackEntry(ids.Current);
+        }
         _objects.Clear();
         _entryIds.Clear();
         _eventBus?.Publish(new StackClearedEvent());
@@ -350,7 +358,7 @@ public class Stack
             {
                 Spell spell when supplied && binder.Seat(spell.Controller) is { } controller
                     && binder.CopyCard(spell.Card) is { } card => entries!.ExistingSpell(spell) ?? RestoreSpell(spell, card, controller, players, rebinder),
-                TriggeredAbility trigger => TriggerProgram.Select(trigger, site) switch
+                TriggeredAbility trigger => TriggerProgram.Select(trigger, site, ids[i]) switch
                 {
                     TriggerCarry.Build => binder.Bind(trigger, ids[i]),
                     TriggerCarry.Rebind => binder.Rebind(trigger),
@@ -391,7 +399,7 @@ public class Stack
             var original = objects[i];
             var id = ids[i];
             var shell = shells[i];
-            var (kind, reasons) = ClassifyCopy(original, shell, site);
+            var (kind, reasons) = ClassifyCopy(original, shell, site, id);
             if (prior is not null && prior.TryGetValue(id, out var inherited)) reasons |= inherited.Reasons;
             if (original is Spell spell && shell is Spell restored)
             {
@@ -411,13 +419,13 @@ public class Stack
     }
 
     private static (StackCopyKind Kind, StackCopyReason Reasons) ClassifyCopy(
-        IStackObject original, IStackObject? shell, TriggerSite site) =>
+        IStackObject original, IStackObject? shell, TriggerSite site, Guid entryId) =>
         original switch
         {
             Spell spell when site == TriggerSite.StackSupplied => (StackCopyKind.Spell, StackCopyReason.MissingSpellProgram
                 | (shell is null || spell.PermanentCopy?.CreateAbilities is not null
                     ? StackCopyReason.UnmappedOperand : StackCopyReason.None)),
-            TriggeredAbility trigger when shell is not null || TriggerProgram.Select(trigger, site) != TriggerCarry.Unsupported =>
+            TriggeredAbility trigger when shell is not null || TriggerProgram.Select(trigger, site, entryId) != TriggerCarry.Unsupported =>
                 (StackCopyKind.Trigger, shell is null ? StackCopyReason.UnmappedOperand : StackCopyReason.None),
             IActivatedAbility => (StackCopyKind.Activation, StackCopyReason.UnsupportedActivation),
             ITriggeredAbility => (StackCopyKind.Trigger, StackCopyReason.UnsupportedTrigger),

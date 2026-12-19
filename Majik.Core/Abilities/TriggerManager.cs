@@ -1037,6 +1037,12 @@ public class TriggerManager
             foreach (var ability in ordered)
             {
                 announcements.Next++;
+                // CR 603.3c: the synchronous drain has no agent to announce a typed mode.
+                if (ability is TriggeredAbility { HasTypedMode: true } modal)
+                {
+                    modal.DiscardModeAnnouncement();
+                    continue;
+                }
                 Majik.Core.Stack.OntoTheStack.Put(_stack, ability, _eventBus);
             }
         }
@@ -1156,12 +1162,21 @@ public class TriggerManager
                 if (group.Controller.HasLost) break;
                 if (ability is TriggeredAbility ta)
                 {
+                    if (agent is null && ta.HasTypedMode)
+                    {
+                        ta.DiscardModeAnnouncement();
+                        continue;
+                    }
                     IReadOnlyList<TargetRequest?> requests = ta.TargetRequests;
                     if (ta.ModeRequest is { } modeReq && agent is not null)
                     {
                         var tagged = ModeTagged(ta);
                         var modes = await AnnounceModesAsync(ta, agent, modeReq, tagged, ctx, retryGame, ct).ConfigureAwait(false);
-                        if (modes.Count == 0) continue;
+                        if (modes.Count == 0)
+                        {
+                            if (ta.HasTypedMode) ta.DiscardModeAnnouncement();
+                            continue;
+                        }
                         ta.SetChosenModes(modes);
                         if (tagged)
                             requests = ta.TargetRequests.Select(r =>

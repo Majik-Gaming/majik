@@ -156,9 +156,10 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
     /// </summary>
     internal bool CarriesOnlyItsProgram =>
         GetType() == typeof(TriggeredAbility) && Program is { } program
-        && _chosenModes is null && _chosenDamageDivision is null && ModalPlay is null
+        && (ModeRequest is null ? _chosenModes is null && ModalPlay is null : HasTypedMode && ModeRequest.IsSingleMode)
+        && _chosenDamageDivision is null
         && OptionalPrompt == program.Optional && OnceEachTurnLine is null && RoomDoorOrdinal is null && !IsReflexive
-        && TargetRequests.Count == program.Targets && ModeRequest is null && DamageDivision is null && _targets.Count == 0
+        && TargetRequests.Count == program.Targets && DamageDivision is null && _targets.Count == 0
         && (_held.Slots.Count == 0 || _held.Slots.Count == program.Targets)
         && ActiveWhen is null && _targetRequestsFor is null
         && (_interveningIfFor is not null) == program.HasInterveningIf
@@ -297,17 +298,60 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
     public bool IsReflexive { get; init; }
 
     /// <summary>
-    /// The mode index(es) chosen by the controller's agent for this modal
-    /// trigger (CR 700.2d). Populated by <see cref="SetChosenModes"/> before
-    /// the ability is pushed onto the stack; threaded into
-    /// <see cref="ResolutionContext.ChosenModes"/> at resolve time. Null until
-    /// the engine prompts (or when the trigger is non-modal). A modal effect
-    /// body should read the chosen mode off the resolution context, falling
-    /// back to a factory default only when the slot was never populated (the
-    /// no-agent dispatcher posture).
+    /// The mode indexes for the firing being announced or resolved (CR 603.3c, 700.2b).
+    /// <see cref="SetChosenModes"/> records the answer before the push. While a typed firing
+    /// is stacked, <see cref="ModeOfEntry"/> reads its entry's choice. After the pop,
+    /// <see cref="ResolutionContext.ChosenModes"/> carries it to the effect.
     /// </summary>
     public IReadOnlyList<int>? ChosenModes => _chosenModes;
-    internal ModalResolution? ModalPlay { get; set; }
+    // Ordinary abilities and legacy modal abilities keep the original trace slot. Only a typed
+    // modal ability allocates a ledger, when its first choice is put on the stack (CR 603.3c).
+    private IModalResolutionState? _modalState;
+
+    internal ModalResolution? ModalPlay
+    {
+        get => _modalState?.Trace;
+        set
+        {
+            if (_modalState is ModalEntries entries) entries.Trace = value;
+            else _modalState = value;
+        }
+    }
+
+    internal bool HasTypedMode => ModeRequest is not null
+        && Program is Simulation.TriggerProgram.FrameProgram { Frame.Effect: Definitions.EffectDef.Modal };
+
+    internal readonly record struct AnnouncedMode(IReadOnlyList<int> Choice, ModalResolution? Trace);
+
+    private sealed class ModalEntries : IModalResolutionState
+    {
+        internal readonly Dictionary<Guid, AnnouncedMode> Entries = new();
+        public ModalResolution? Trace { get; set; }
+    }
+
+    private void SaveMode(Guid entryId, AnnouncedMode choice)
+    {
+        var entries = _modalState as ModalEntries;
+        if (entries is null) _modalState = entries = new ModalEntries();
+        entries.Entries[entryId] = choice;
+    }
+
+    internal AnnouncedMode? ModeOfEntry(Guid entryId)
+    {
+        if (!HasTypedMode) return null;
+        lock (_firingStamps)
+            return _modalState is ModalEntries entries && entries.Entries.TryGetValue(entryId, out var mode) ? mode : null;
+    }
+
+    internal void DiscardModeAnnouncement()
+    {
+        lock (_firingStamps)
+        {
+            _firingStamps.TryDequeue(out _);
+            _chosenModes = null;
+            ModalPlay = null;
+        }
+    }
 
     /// <summary>
     /// CR 601.2d / CR 119.4 — the "deals N damage divided as you choose among
@@ -560,6 +604,12 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
                 ? SourceTransformsWhenCreated
                 : (Source as Card)?.MdfcState?.TransformCount;
             _entryStamps[entryId] = (source, controller, transforms, history);
+            if (HasTypedMode)
+            {
+                SaveMode(entryId, new(_chosenModes!, ModalPlay));
+                _chosenModes = null;
+                ModalPlay = null;
+            }
         }
     }
 
@@ -567,7 +617,11 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
     /// resolving (countered): its firing's stamp is dropped.</summary>
     internal void ForgetStackEntry(Guid entryId)
     {
-        lock (_firingStamps) _entryStamps.Remove(entryId);
+        lock (_firingStamps)
+        {
+            _entryStamps.Remove(entryId);
+            if (_modalState is ModalEntries entries) entries.Entries.Remove(entryId);
+        }
     }
 
     /// <summary>Stack entry <paramref name="entryId"/> left the stack (to
@@ -578,6 +632,8 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
         {
             if (_entryStamps.Remove(entryId, out var stamp))
                 (SourceObject, ControllerWhenTriggered, _sourceTransformCount, _sourceHistory) = stamp;
+            if (_modalState is ModalEntries entries && entries.Entries.Remove(entryId, out var mode))
+                (_chosenModes, entries.Trace) = (mode.Choice, mode.Trace);
         }
     }
 
@@ -734,7 +790,7 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
     /// (CR 603.3d, 400.7); none for a firing still waiting.
     /// </summary>
     internal void ImportOccurrence(Simulation.TriggerOccurrence occurrence, Player? controller,
-        TriggerFiring firing, TriggeredAbility? registered, HeldTargets? targets = null)
+        TriggerFiring firing, TriggeredAbility? registered, HeldTargets? targets = null, AnnouncedMode? mode = null)
     {
         _firingOf = registered;
         // The restored shell did not pass through the registration rebinder. Even its empty
@@ -751,7 +807,10 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
         lock (_firingStamps)
         {
             if (occurrence.EntryId is { } entry)
+            {
                 _entryStamps[entry] = (occurrence.SourceObject, controller, occurrence.Transforms, occurrence.History);
+                if (mode is { } announced) SaveMode(entry, announced);
+            }
             else
                 _firingStamps.Enqueue((occurrence.SourceObject, controller, occurrence.History));
         }
@@ -766,7 +825,7 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
     {
         if (_resolutionState.ResolvedAt is not null) _resolutionState = ResolutionState.NotResolving();
         ForgetChoices(forGameCopy: true);
-        ModalPlay = null;
+        _modalState = null;
         _firingStamps.Clear();
         _entryStamps.Clear();
         BeingAnnounced = false;
@@ -800,6 +859,7 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
         _resolutionState = ResolutionState.NotResolving();
         _held = HeldTargets.None;
         _chosenModes = null;
+        _modalState = null;
         _chosenDamageDivision = null;
         _firingStamps = new();
         _entryStamps = new();
@@ -849,6 +909,7 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
         copy.BeingAnnounced = false;
         copy._held = HeldTargets.None;
         copy._chosenModes = null;
+        copy._modalState = null;
         copy._chosenDamageDivision = null;
         // CR 603.3 / 400.7 — the firing is stamped when it is queued (its own
         // source stamp, its own stack entry): it must not share the registered
@@ -902,7 +963,16 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
     /// <see cref="SetChosenTargets"/>. The recorded modes are threaded into
     /// <see cref="ResolutionContext.ChosenModes"/> at resolution.
     /// </summary>
-    public void SetChosenModes(IReadOnlyList<int>? chosen) => _chosenModes = chosen;
+    public void SetChosenModes(IReadOnlyList<int>? chosen)
+    {
+        if (HasTypedMode && chosen is not null)
+        {
+            if (chosen.Count != 1 || (uint)chosen[0] >= (uint)ModeRequest!.Modes.Count)
+                throw new ArgumentException("A typed modal trigger requires one offered mode.", nameof(chosen));
+            chosen = System.Collections.Immutable.ImmutableArray.Create(chosen[0]);
+        }
+        _chosenModes = chosen;
+    }
 
     /// <summary>
     /// CR 601.2d / CR 119.4 — store the per-target damage split chosen by the
@@ -1149,6 +1219,7 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
         if (_held.Slots.Count != 0)
             _held = forGameCopy ? new HeldTargets([]) : HeldTargets.None;
         _chosenModes = null;
+        if (_modalState is ModalEntries entries) entries.Trace = null;
         _chosenDamageDivision = null;
         // The stack object the firing held is not kept past it: a game copy would copy it.
         Firing = Firing with { TargetingEntry = null, CastSpell = null };
