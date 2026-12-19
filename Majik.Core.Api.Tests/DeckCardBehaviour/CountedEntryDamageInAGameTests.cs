@@ -27,6 +27,8 @@ public sealed class CountedEntryDamageInAGameTests
     private const string Tempest = "Dragon Tempest";
     private const string Scourge = "Scourge of Valkas";
     private const string Egg = "Dragon Egg";
+    private const string CountedLine = "Whenever a Dragon you control enters, it deals X damage to any target, "
+        + "where X is the number of Dragons you control.";
 
     [Theory]
     [InlineData("Station\n8+ | Flying", false)]
@@ -36,12 +38,10 @@ public sealed class CountedEntryDamageInAGameTests
     public async Task TheOracleBinderRespectsTheStationBoundaryAtZeroCharge(string station, bool aboveStation)
     {
         const string name = "Skyward";
-        const string line = "Whenever a Dragon you control enters, it deals X damage to any target, "
-            + "where X is the number of Dragons you control.";
         var row = new CardEntity
         {
             Name = name, TypeLine = "Legendary Artifact — Spacecraft", Layout = "normal",
-            OracleText = aboveStation ? $"{line}\n{station}" : $"{station}\n{line}",
+            OracleText = aboveStation ? $"{CountedLine}\n{station}" : $"{station}\n{CountedLine}",
         };
         using var game = new TestGame(carol: new());
         var source = (Permanent)DefinitionBuild.Build(
@@ -62,6 +62,41 @@ public sealed class CountedEntryDamageInAGameTests
         bound.Length.Should().Be(expected);
         game.Carol.LifeTotal.Should().Be(20 - expected);
         source.Counters.Count(CounterType.Charge).Should().Be(0);
+    }
+
+    [Theory]
+    [InlineData("\"", "\"", 0)]
+    [InlineData("“", "”", 0)]
+    [InlineData("\"", "\"", 1)]
+    [InlineData("“", "”", 2)]
+    public async Task TheOracleBinderReadsOnlyAnOccurrenceOutsideAQuotedGrant(string open, string close, int placement)
+    {
+        var quoted = $"Equipped creature has {open}\n{CountedLine}\n{close}";
+        var text = placement switch
+        {
+            1 => $"{CountedLine}\n{quoted}",
+            2 => $"{quoted}\n{CountedLine}",
+            _ => quoted,
+        };
+        const string name = "Fixture Equipment";
+        var row = new CardEntity { Name = name, TypeLine = "Artifact — Equipment", Layout = "normal", OracleText = text };
+        using var game = new TestGame(carol: new());
+        var source = (Permanent)DefinitionBuild.Build(
+            CardDefinition.Artifact(name, "{2}").WithSubtypes(CardSubtype.Equipment).Build(), game.Alice);
+        var bound = OracleTriggeredAbilityBinder.Bind(source, row, game.Alice, game.Players, game.Services.EventBus).ToArray();
+        foreach (var ability in bound) source.AddAbility(ability);
+        game.Place(game.Alice, source);
+        var damage = game.Record<DamageDealtEvent>();
+
+        var dragon = game.Enter(game.Alice, Egg);
+        game.Script(game.Alice).QueueTargets([game.Carol]);
+        await game.ResolveAsync();
+
+        var expected = placement == 0 ? 0 : 1;
+        bound.Should().HaveCount(expected);
+        damage.Should().HaveCount(expected);
+        damage.Should().OnlyContain(hit => hit.SourceCard == dragon && hit.Amount == 1 && hit.TargetPlayer == game.Carol);
+        game.Carol.LifeTotal.Should().Be(20 - expected);
     }
 
     [Theory]

@@ -12,6 +12,8 @@ public sealed class CountedEntryDamageEffectFamily : INodeFamily<EffectDef.DealD
 {
     private const string Prefix = "it deals X damage to any target, where X is the number of ";
 
+    internal static bool MayReadIn(string frame) => frame.Contains(", " + Prefix, StringComparison.Ordinal);
+
     public string Id => "effect.counted-entry-damage";
 
     public NodeKind Kind => NodeKind.Effect;
