@@ -3,9 +3,12 @@ using Majik.Core.Api.Tests.NodePilot;
 using Majik.Core.CardData;
 using Majik.Core.CardText;
 using Majik.Core.CardText.Families;
+using Majik.Core.Cards;
 using Majik.Core.Definitions;
+using Majik.Core.Events;
 using Majik.Core.Targeting;
 using Majik.Core.Layers;
+using Majik.TestSupport;
 using Xunit;
 using Xunit.Abstractions;
 
@@ -26,6 +29,7 @@ public sealed class StaticBonusProofTests(ITestOutputHelper output)
     internal const string Lowers = StaticBonusFamily.AttachedLowersToughness;
     internal const string Keywords = StaticBonusFamily.AttachedKeywords;
     internal const string Both = StaticBonusFamily.AttachedPtKeywords;
+    internal const string Group = StaticBonusFamily.GroupKeywords;
 
     private static StaticBonusProof Proof() => new();
 
@@ -42,6 +46,7 @@ public sealed class StaticBonusProofTests(ITestOutputHelper output)
     [ProvesFamily(F, Scenario.Baseline, Partition = Lowers)]
     [ProvesFamily(F, Scenario.Baseline, Partition = Keywords)]
     [ProvesFamily(F, Scenario.Baseline, Partition = Both)]
+    [ProvesFamily(F, Scenario.Baseline, Partition = Group)]
     public async Task Baseline_EveryReadingChangesTheCreatureItIsOnExactly(string parameters) =>
         await ProofRunner.For(Proof()).Baseline(new LineReading("static-bonus", parameters));
 
@@ -105,6 +110,43 @@ public sealed class StaticBonusProofTests(ITestOutputHelper output)
     public Task Copy_EveryCardOfAChangeAndKeywords() =>
         Proof().Sweep(Both, Variant.Copy, StaticBonusLinesInAGameTests.Play, output);
 
+    [Fact]
+    [ProvesFamily(F, Scenario.ControlChange, Partition = Group)]
+    public Task ControlChange_EveryGroupGrant() =>
+        Proof().Sweep(Group, Variant.ControlChange, StaticBonusLinesInAGameTests.Play, output);
+
+    [Fact]
+    [ProvesFamily(F, Scenario.ThreeSeats, Partition = Group)]
+    public Task ThreeSeats_EveryGroupGrant() =>
+        Proof().Sweep(Group, Variant.ThreeSeats, StaticBonusLinesInAGameTests.Play, output);
+
+    [Fact]
+    [ProvesFamily(F, Scenario.Copy, Partition = Group)]
+    public Task Copy_EveryGroupGrant() =>
+        Proof().Sweep(Group, Variant.Copy, StaticBonusLinesInAGameTests.Play, output);
+
+    [Fact]
+    [ProvesFamily(F, Scenario.LastKnownInformation, Partition = Group)]
+    public void ADepartingAttackerKeepsGrantedLifelinkInItsSnapshot()
+    {
+        using var game = new TestGame();
+        var definition = CardDefinition.Enchantment("Fixture Anthem", "{1}");
+        foreach (var ability in new StaticBonusFamily().Define(new LineReading("static-bonus", "attacking-creatures-you-control lifelink"))!)
+            definition.WithAbility(ability);
+        var anthem = game.Place(game.Alice, (Permanent)DefinitionBuild.Build(definition.Build(), game.Alice));
+        var attacker = (Permanent)game.Place(game.Alice, StaticBonusLinesInAGameTests.Host);
+        var bystander = (Permanent)game.Place(game.Alice, StaticBonusLinesInAGameTests.Host);
+        LiveAttack.Announce(LiveAttack.Declare(game.Alice, game.Bob, attacker));
+        var moves = game.Record<CardMovedEvent>();
+
+        ScenarioKit.Leave(game, attacker);
+        ScenarioKit.Leave(game, bystander);
+        ScenarioKit.Leave(game, anthem);
+
+        moves.Single(move => move.Card == attacker).Departed!.DamageKeywords.Lifelink.Should().BeTrue();
+        moves.Single(move => move.Card == bystander).Departed!.DamageKeywords.Lifelink.Should().BeFalse();
+    }
+
     /// <summary>The proof builds the card from the family's definition and compares it with exactly what the line prints.</summary>
     private sealed class Padded(Func<LineReading, IEnumerable<AbilityDef>> abilities) : StaticBonusProof
     {
@@ -121,6 +163,18 @@ public sealed class StaticBonusProofTests(ITestOutputHelper output)
         return node with { Parameters = parts.Keywords.IsEmpty ? $"{node.Parameters} {extra}" : $"{node.Parameters}|{extra}" };
     }
 
+    private static IEnumerable<AbilityDef> WithExtraGrant(LineReading node)
+    {
+        var parts = StaticBonusFamily.Parse(node.Parameters)!;
+        if (!parts.IsGroup) return new StaticBonusFamily().Define(WithAnotherKeyword(node))!;
+        var current = (AbilityDef.Static)Printed(node).Single();
+        var extra = parts.Keywords[0] == "flying" ? "Reach" : "Flying";
+        var stated = (LayerPart.Abilities)current.Effect.Parts[0];
+        var added = ((AbilityChange.AddAbilities)stated.Change).Added;
+        return [new AbilityDef.Static(ContinuousEffectDef.Of(current.Effect.Affects,
+            new LayerPart.Abilities(AbilityChange.Add(added.Append(new AbilityDef.Keyword(extra)).ToArray()))))];
+    }
+
     private static object[] Extra(string name, Func<LineReading, IEnumerable<AbilityDef>> abilities) => [name, abilities];
 
     public static IEnumerable<object[]> ExtraAbilities() =>
@@ -128,7 +182,7 @@ public sealed class StaticBonusProofTests(ITestOutputHelper output)
         Extra("a second static change", node => Printed(node).Append(
             new AbilityDef.Static(ContinuousEffectDef.Of(Selector.AttachedTo, new LayerPart.PtModify(PtFormula.Of(1, 0)))))),
         Extra("a keyword the card has itself", node => Printed(node).Append(new AbilityDef.Keyword("Flying"))),
-        Extra("a keyword more in the part", node => new StaticBonusFamily().Define(WithAnotherKeyword(node))!),
+        Extra("a keyword more in the part", WithExtraGrant),
         Extra("a static ability that gives a keyword to the creature", node => Printed(node).Append(
             new AbilityDef.Static(ContinuousEffectDef.Of(Selector.AttachedTo, new LayerPart.Abilities(AbilityChange.AddKeywords("Flying")))))),
     ];

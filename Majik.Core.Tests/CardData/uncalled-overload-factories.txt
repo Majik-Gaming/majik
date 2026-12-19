@@ -280,7 +280,6 @@ FrilledMysticFactory
 FrostLynxFactory
 FrostwalkBastionFactory
 FuryFactory
-GarruksUprisingFactory
 GavonyTownshipFactory
 GeistOfSaintTraftFactory
 GemstoneMineFactory

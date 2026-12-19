@@ -12,7 +12,8 @@ namespace Majik.Core.CardText.Families;
 /// <summary>
 /// A static ability of an Equipment or an Aura that changes the creature it is attached to (CR 611.3a), as a whole line of
 /// a one-faced card: "Equipped creature gets +1/+1 and has trample.", "Enchanted creature has flying and first strike.",
-/// "Enchanted creature gets -2/-2." The power and toughness change applies in layer 7c (CR 613.4c) and the keywords in
+/// "Enchanted creature gets -2/-2." Also reads a single keyword granted to creatures you control or attacking creatures
+/// you control. The power and toughness change applies in layer 7c (CR 613.4c) and the keywords in
 /// layer 6 (CR 613.1f), both to the creature the card is attached to, however the attachment changed (CR 613.6, 613.7e).
 /// The subject is "Equipped creature" on an Equipment (CR 301.5) and "Enchanted creature" on an Aura (CR 303.4); the
 /// verb agrees with it, and a card that is also a creature (Bestow, Reconfigure) is not read.
@@ -24,12 +25,12 @@ namespace Majik.Core.CardText.Families;
 /// <para>Left unread: "Equipped creature gets +N/+M." (<see cref="EquippedCreatureGetsFamily"/> reads that exact line);
 /// a keyword that needs a number, an ability object or a trigger of its own (ward, melee, exalted, prowess, protection,
 /// flanking: step 6 of #3842); a keyword with a condition ("as long as"); a quoted ability (step 4); a count ("for each");
-/// any word after the keywords; a subject that is not an attached creature (a land, a permanent, a group: later steps of
+/// any word after the keywords; other group shapes and other attachments (later steps of
 /// #3842); and a line that is no whole line of the card.</para>
 /// <para>Parameters: the subject word, then the change when there is one, then the keywords joined by "|" in printed
 /// order: <c>equipped +1/+1 trample</c>, <c>enchanted -2/-2</c>, <c>equipped deathtouch|lifelink</c>.</para>
 /// </summary>
-public sealed class StaticBonusFamily : WholeLineFamily, IAbilitySourceWriter
+public sealed partial class StaticBonusFamily : WholeLineFamily, IAbilitySourceWriter
 {
     /// <summary>A change of power and toughness that leaves toughness as it was or raises it.</summary>
     public const string AttachedPt = "attached-pt";
@@ -51,7 +52,7 @@ public sealed class StaticBonusFamily : WholeLineFamily, IAbilitySourceWriter
         RegexOptions.CultureInvariant);
 
     private static readonly Regex Parameters = new(
-        @"^(?<subject>equipped|enchanted)(?: (?<power>[+-]\d+)/(?<toughness>[+-]\d+))?(?: (?<keywords>[a-z ]+(?:\|[a-z ]+)*))?$",
+        @"^(?<subject>equipped|enchanted|creatures-you-control|attacking-creatures-you-control)(?: (?<power>[+-]\d+)/(?<toughness>[+-]\d+))?(?: (?<keywords>[a-z ]+(?:\|[a-z ]+)*))?$",
         RegexOptions.CultureInvariant);
 
     public StaticBonusFamily() : base("static-bonus", "CR 301.5", "CR 303.4", "CR 611.3a", "CR 613.1f", "CR 613.4c")
@@ -60,7 +61,7 @@ public sealed class StaticBonusFamily : WholeLineFamily, IAbilitySourceWriter
         {
             Form = ProofForm.Scenarios,
             Item = "Majik-Gaming/majik#5940",
-            Partitions = [AttachedPt, AttachedLowersToughness, AttachedKeywords, AttachedPtKeywords],
+            Partitions = [AttachedPt, AttachedLowersToughness, AttachedKeywords, AttachedPtKeywords, GroupKeywords],
             Exclusions =
             [
                 new ScenarioExclusion(Scenario.Replacement,
@@ -73,12 +74,15 @@ public sealed class StaticBonusFamily : WholeLineFamily, IAbilitySourceWriter
     internal sealed record Parts(string Subject, (int Power, int Toughness)? Change, ImmutableArray<string> Keywords)
     {
         internal bool Equipment => Subject == Equipped;
+        internal bool IsGroup => Subject is Controlled or Attacking;
+        internal bool AttackingOnly => Subject == Attacking;
     }
 
     /// <summary>The partition of a reading, or null for one this family does not read.</summary>
     public static string? PartitionOf(LineReading reading) => Parse(reading.Parameters) switch
     {
         null => null,
+        { IsGroup: true } => GroupKeywords,
         { Change.Toughness: < 0 } => AttachedLowersToughness,
         { Change: not null, Keywords.IsEmpty: false } => AttachedPtKeywords,
         { Change: not null } => AttachedPt,
@@ -87,8 +91,10 @@ public sealed class StaticBonusFamily : WholeLineFamily, IAbilitySourceWriter
 
     protected override LineReading? ReadLine(string text, CardEntity? card)
     {
-        if (card is null || !LineText.HasOneFace(card) || LineText.IsA(card, "Creature")) return null;
+        if (card is null || !LineText.HasOneFace(card)) return null;
         var line = LineText.Bare(text).Replace('−', '-');
+        if (ReadGroup(line, card) is { } group) return group;
+        if (LineText.IsA(card, "Creature")) return null;
         if (Shape.Match(line) is not { Success: true } m) return null;
         var equipment = m.Groups["subject"].Value == "Equipped";
         if (!card.TypeLine.Contains(equipment ? "Equipment" : "Aura", StringComparison.Ordinal)) return null;
@@ -111,6 +117,7 @@ public sealed class StaticBonusFamily : WholeLineFamily, IAbilitySourceWriter
     protected override string? PrintLine(LineReading reading)
     {
         if (reading.Self is not null || reading.Rest is not null || Parse(reading.Parameters) is not { } parts) return null;
+        if (parts.IsGroup) return PrintGroup(parts);
         var subject = parts.Equipment ? "Equipped creature" : "Enchanted creature";
         var keywords = parts.Keywords.IsEmpty ? null : $"has {List(parts.Keywords)}";
         return (parts.Change, keywords) switch
@@ -126,7 +133,9 @@ public sealed class StaticBonusFamily : WholeLineFamily, IAbilitySourceWriter
 
     public override Seq<AbilityDef>? Define(LineReading reading) =>
         TryRender(reading) is not null && Parse(reading.Parameters) is { } parts
-            ? Seq.Of<AbilityDef>(new AbilityDef.Static(Effect(parts.Change, parts.Keywords.Select(SliceInfo.Sentence))))
+            ? Seq.Of<AbilityDef>(parts.IsGroup
+                ? GroupKeyword(SliceInfo.Sentence(parts.Keywords[0]), parts.AttackingOnly)
+                : new AbilityDef.Static(Effect(parts.Change, parts.Keywords.Select(SliceInfo.Sentence))))
             : null;
 
     // A named factory can install the same printed static ability alongside its other abilities.
@@ -148,9 +157,9 @@ public sealed class StaticBonusFamily : WholeLineFamily, IAbilitySourceWriter
     // EquippedCreatureGetsFamily writes for every attached subject, so it is not written here (one writer for a shape).
     AbilitySourceCall? IAbilitySourceWriter.TryWriteAbility(AbilityDef ability, string cardName)
     {
-        if (ability is not AbilityDef.Static { CharacteristicDefining: false, FunctionsIn: null } fixedAbility
-            || Written(fixedAbility) is not { } written)
-            return null;
+        if (ability is not AbilityDef.Static { CharacteristicDefining: false, FunctionsIn: null } fixedAbility) return null;
+        if (fixedAbility.Effect.Affects is ZoneSelector) return WriteGroup(fixedAbility.Effect);
+        if (Written(fixedAbility) is not { } written) return null;
         var change = written.Change is { } c
             ? $"\n            new LayerPart.PtModify(PtFormula.Of({DefinitionLiterals.Number(c.Power)}, {DefinitionLiterals.Number(c.Toughness)})),"
             : "";
@@ -250,7 +259,9 @@ public sealed class StaticBonusFamily : WholeLineFamily, IAbilitySourceWriter
             if (items.Any(item => !IsReadKeyword(item)) || items.Distinct(StringComparer.Ordinal).Count() != items.Length) return null;
             keywords = [.. items];
         }
-        return change is null && keywords.IsEmpty ? null : new Parts(m.Groups["subject"].Value, change, keywords);
+        var parts = new Parts(m.Groups["subject"].Value, change, keywords);
+        if (parts.IsGroup) return change is null && keywords.Length == 1 ? parts : null;
+        return change is null && keywords.IsEmpty ? null : parts;
     }
 
     // The sign printed before the power, which tells "+2/+0" from "-0/-1" and from a bare zero.
