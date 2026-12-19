@@ -34,9 +34,18 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
     internal const string CreaturesHit = "your-creatures-hit";
     internal const string Step = "your-step";
 
+    // CR 603.4: a frame with an intervening "if" is a partition of its own, the trigger's and the kind of what the "if" asks. Only
+    // the players' share of the battlefield (what you control, whether you are the monarch) is asked as the event happens and as
+    // the ability resolves; the source's own state and the turn's history are later partitions (#6301).
+    internal const string IfBattlefield = "+if-battlefield";
+    internal const string EntersIf = Enters + IfBattlefield;
+    internal const string AttacksIf = Attacks + IfBattlefield;
+    internal const string StepIf = Step + IfBattlefield;
+
     private static readonly string[] Proved =
     [
         Enters, Dies, Attacks, EntersOrAttacks, LandEnters, ObjectEntersYours, ObjectEntersAny, ObjectEntersOrSelf, Step, CombatDamage,
+        EntersIf, AttacksIf, StepIf,
     ];
 
     // The partitions of ObjectEnters that no line of the pool reads yet (an effect after its comma that is a node): they have a
@@ -46,15 +55,27 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
     // A new combination read by either of these nodes needs its own games before it can be claimed.
     private static bool IsProved(TriggeredAbilityDef frame) =>
         // A trigger that searches for a land has no games yet (#6517 step 4).
-        frame.Effect is not EffectDef.SearchForLands &&
-        (frame.When is TriggerDef.CombatDamageSelf || IsSelfCounters(frame)
-            ? frame is
-            {
-                When: TriggerDef.CombatDamageSelf { To: TriggerPlayer.APlayer, PrintedReference: not null },
-                Effect: EffectDef.PutCounters { Who: Affected.ThisObject { PrintedReference: not null } } put,
-                Targets.Count: 0,
-            } && put.Counter == CounterType.PlusOnePlusOne && PutCountersEffectFamily.Number(put.Count, put.Counter.Name) is not null
-            : Proved.Contains(PartitionOf(frame.When)));
+        frame.Effect is not EffectDef.SearchForLands && AsksOnlyTheBattlefield(frame.If) &&
+        (frame.If is not null
+            ? Proved.Contains(PartitionOf(frame)) && (!IsSelfCounters(frame) || IsFixedSelfCounters(frame))
+            : frame.When is TriggerDef.CombatDamageSelf || IsSelfCounters(frame)
+                ? frame is { When: TriggerDef.CombatDamageSelf { To: TriggerPlayer.APlayer, PrintedReference: not null } }
+                    && IsFixedSelfCounters(frame)
+                : Proved.Contains(PartitionOf(frame)));
+
+    // CR 603.4: the conditions about the players and the battlefield. Never the source's own state, which a source that has left
+    // is asked as it last existed (CR 113.7a, 608.2h), and never a trigger that looks back (CR 603.10).
+    private static bool AsksOnlyTheBattlefield(ConditionDef? condition) => condition is null
+        || condition is ConditionDef.YouControl or ConditionDef.YouControlAtLeast or ConditionDef.YouControlNone
+            or ConditionDef.YouAreTheMonarch or ConditionDef.YouArePoisoned or ConditionDef.MaxSpeed
+            or ConditionDef.ThereIsOnTheBattlefield or ConditionDef.CreaturesYouControlTotalPower
+        && !condition.AsksTheSource;
+
+    // Fixed +1/+1 counters on the bearer, named as the card names itself (CR 122.1a).
+    private static bool IsFixedSelfCounters(TriggeredAbilityDef frame) => frame is
+        {
+            Effect: EffectDef.PutCounters { Who: Affected.ThisObject { PrintedReference: not null } } put, Targets.Count: 0,
+        } && put.Counter == CounterType.PlusOnePlusOne && PutCountersEffectFamily.Number(put.Count, put.Counter.Name) is not null;
 
     private static bool IsSelfCounters(TriggeredAbilityDef frame) =>
         frame.Effect is EffectDef.PutCounters { Who: Affected.ThisObject };
@@ -102,7 +123,7 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
         foreach (var family in DefinitionGenerator.Readers)
             if (family.GetType() != typeof(TriggeredLineFamily) && family.Read(card, bare) is not null) return null;
         // The citation must stand for the same line on its own: a word only this card's row gives a meaning is not read.
-        var reading = new LineReading(Name, $"{PartitionOf(frame.When)};{line.Replace(Comma, CitedComma)}", self);
+        var reading = new LineReading(Name, $"{PartitionOf(frame)};{line.Replace(Comma, CitedComma)}", self);
         return Reread(reading) is not null ? reading : null;
     }
 
@@ -135,7 +156,7 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
         var printed = self is null ? line : line.Replace(SelfReference.Mark, self, StringComparison.Ordinal);
         var host = Host(self);
         return FrameOf(printed, host) is { } frame && IsProved(frame) && Render(frame) == printed
-            && PartitionOf(frame.When) == reading.Parameters[..at] && Canonical(printed, host) == (line, self)
+            && PartitionOf(frame) == reading.Parameters[..at] && Canonical(printed, host) == (line, self)
                 ? (printed, frame) : null;
     }
 
@@ -175,6 +196,9 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
         session.UseTargets([.. frame.Targets]);
         return session.Render(NodeKind.Ability, frame);
     }
+
+    private static string PartitionOf(TriggeredAbilityDef frame) =>
+        frame.If is null ? PartitionOf(frame.When) : PartitionOf(frame.When) + IfBattlefield;
 
     private static string PartitionOf(TriggerDef when) => when switch
     {

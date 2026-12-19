@@ -50,7 +50,14 @@ public sealed partial class TriggeredLineFamily : IAbilitySourceWriter
             writer.Namespaces.UnionWith(["Majik.Core.Targeting", "Majik.Core.Cards.Types", "Majik.Core.CardText.Families"]);
 
         var rest = targets.Count == 0 ? "" : $",\n            Seq.Of({string.Join(", ", targets)})";
-        var word = frame.Word is null ? "" : $"\n        {{ Word = {DefinitionLiterals.Literal(frame.Word)} }}";
+        var slots = new List<string>(2);
+        if (frame.Word is not null) slots.Add($"Word = {DefinitionLiterals.Literal(frame.Word)}");
+        if (frame.If is { } intervening)
+        {
+            if (writer.Condition(intervening) is not { } condition) return null;
+            slots.Add($"If = {condition}");
+        }
+        var word = slots.Count == 0 ? "" : $"\n        {{ {string.Join(", ", slots)} }}";
         return AbilitySourceCall.Needing(
             $"WithAbility(new TriggeredAbilityDef({when},\n            {effect}{rest}){word})", [.. writer.Namespaces]);
     }
