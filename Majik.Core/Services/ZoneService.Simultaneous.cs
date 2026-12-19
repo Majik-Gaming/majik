@@ -560,11 +560,21 @@ public partial class ZoneService
                 return;
             }
             // CR 704.3. The first move of a card stands.
-            _moving ??= new(ReferenceEqualityComparer.Instance) { first.Move.Card };
-            if (_moving.Add(move.Card)) (_moves ??= [first]).Add(entry);
+            _moving ??= new(ReferenceEqualityComparer.Instance) { MoveIdentity(first.Move.Card) };
+            if (_moving.Add(MoveIdentity(move.Card))) (_moves ??= [first]).Add(entry);
         }
 
-        public bool Holds(ICard card) => _moving?.Contains(card) ?? ReferenceEquals(_first?.Move.Card, card);
+        public bool Holds(ICard card)
+        {
+            var identity = MoveIdentity(card);
+            return _moving?.Contains(identity) ?? (_first is { } first && ReferenceEquals(MoveIdentity(first.Move.Card), identity));
+        }
+
+        // CR 400.7, 701.40a. Before a face-down entry, both routes propose a move of the same card.
+        private static ICard MoveIdentity(ICard card) =>
+            card is ManifestedCreature { Zone: not (ZoneType.Battlefield or ZoneType.Stack) } entrant
+                ? entrant.UnderlyingCard
+                : card;
 
         public void Abandon(bool retrying = false)
         {

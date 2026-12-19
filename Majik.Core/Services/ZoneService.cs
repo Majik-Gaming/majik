@@ -746,6 +746,7 @@ public partial class ZoneService
             if (obj is Permanent refused) CopyGifts.AbandonEntry(refused);
             return null;
         }
+        if (AlreadyMovingTogether(obj)) return null;
         controller.Game?.ReplayInstances.Created(obj);
         obj.StartAsNewObjectIn(from);
         // CR 122.6 — "create a token with N +1/+1 counters on it": the counters it enters with.
