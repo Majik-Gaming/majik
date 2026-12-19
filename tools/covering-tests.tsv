@@ -250,6 +250,9 @@ Majik.Core.Api.Tests/Families/LandAnimationProof.cs	Majik.Core.Api.Tests	class	F
 Majik.Core.Api.Tests/Families/StaticBonusProof.cs	Majik.Core.Api.Tests	class	Families.StaticBonusLinesInAGameTests	-	#5940: named games use the attachment proof
 Majik.Core.Api.Tests/Families/StaticBonusProof.cs	Majik.Core.Api.Tests	class	Families.StaticBonusProofTests	-	#5940: check the attachment proof and its mutations
 Majik.Core.Api.Tests/Families/StaticBonusProof.cs	Majik.Core.Api.Tests	class	Families.StaticBonusScenarioTests	-	#5940: the attachment proof drives the scenario cells
+Majik.Core/CardText/Families/StaticBonusFamily*.cs	Majik.Core.Tests	class	CardText.Families.StaticBonusFamilyWriterTests	-	#3842: static bonus paragraph scope and generated source
+Majik.Core/CardText/Families/StaticBonusFamily*.cs	Majik.Core.Api.Tests	class	Families.GroupSubtypeBonusesInAGameTests	-	#3842: subtype bonuses in live Commander games and forks
+Majik.Core/CardText/Families/StaticBonusFamily*.cs	Majik.Core.Api.Tests	class	Families.StaticBonusPerformanceTests	-	#3842: comparable static layer allocations
 Majik.Core/CardText/**	Majik.Core.Tests	class	Definitions.DefinitionRecordsTests	0.476	#6141: definition makers and records
 Majik.Core/CardText/Families/**	Majik.Core.Api.Tests	class	Families.ReaderGuardTests	21.948	#5920: a family's reader against its proofs (21.9 s)
 Majik.Core/Definitions/Effects/ShufflePermanentAndReveal.cs	Majik.Core.Api.Tests	class	Families.ShufflePermanentAndRevealLinesInAGameTests	-	#6617: shuffle and public reveal in live Commander games
