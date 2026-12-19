@@ -25,7 +25,7 @@ namespace Majik.Core.CardData.Factories;
 /// (Flash keyword, the noncreature-flash static, the cast-trigger pump+untap)
 /// are layered on here — the JSON <c>AbilityDefinition</c> schema doesn't
 /// express keyword markers, flash-grant statics, or cast triggers (same
-/// posture as <see cref="BeastWhispererFactory"/> /
+/// posture as the generated Beast Whisperer /
 /// <see cref="StormscaleScionFactory"/>).
 ///
 /// ## Implemented (v1)

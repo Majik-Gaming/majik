@@ -115,6 +115,75 @@ public sealed class TriggeredLineReplayTests
         }
     }
 
+    // CR 603.3b: one cast satisfies both types. Save with the spell on the stack and the triggers either
+    // waiting for an ordering decision or already above it in the chosen order.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task FourthSeatReplaysBothDrawsWithTheCastingSpellOnTheStack(bool ordered)
+    {
+        static GameFacade Table() => LiveTable.Create(new Seat(), new Seat(), new Seat(),
+            new Seat(Hand: ["Ornithopter"], Battlefield: ["Beast Whisperer", "Vedalken Archmage"])).Facade;
+
+        using var ids = DeterministicIdScope.Push(new DeterministicIdSource(Seed));
+        using var live = Table();
+        var prompts = Channel.CreateUnbounded<PromptDto>();
+        using var subscription = live.SubscribePrompts(p => prompts.Writer.TryWrite(p));
+        var caster = live.Seats[3];
+        var thopter = caster.Zones.Hand.CardsView.Single(c => c.Name == "Ornithopter");
+        await live.StartFullGameAsync(firstPlayerSlot: 3, maxTurns: 1, rng: new GameRandom(Seed));
+
+        var question = await Next(prompts);
+        while (!question.ExpectedKinds.Contains(nameof(OrderTriggersCommand)))
+        {
+            var offered = question.PlayerId == caster.Id && thopter.Zone == Zones.ZoneType.Hand
+                && live.CurrentPhase == Majik.Core.StateMachine.StepStateType.PreCombatMain
+                && question.ExpectedKinds.Contains(nameof(CastSpellCommand));
+            question = await Answer(live, prompts, question, offered
+                ? new CastSpellCommand(thopter.InstanceId, [], null, null)
+                : SnapshotReplayTests.NextCommand(live, question));
+        }
+        var orderedTriggers = question.TriggerOptions!.Reverse().ToArray();
+        var order = orderedTriggers.Select(o => o.TriggerId).ToArray();
+        Assert.Equal(2, order.Length);
+        Assert.Equal(1, live.LiveStack.Count);
+        var expectedDraws = caster.Zones.Library.CardsView.Take(2).Select(c => c.InstanceId).ToArray();
+        if (ordered) question = await SubmitOrder(live, prompts, question);
+        var saved = JsonSerializer.Deserialize<GameSnapshot>(JsonSerializer.Serialize(live.SaveSnapshot()))!;
+
+        var expected = await FinishDraws(live, prompts, question);
+
+        using var replayIds = DeterministicIdScope.Push(new DeterministicIdSource(Seed));
+        var repeated = Channel.CreateUnbounded<PromptDto>();
+        using var replay = await GameFacade.FromSnapshot(saved, Table,
+            f => f.SubscribePrompts(p => repeated.Writer.TryWrite(p))).WaitAsync(HangGuard.Bound);
+        var restored = await Next(repeated);
+        while (repeated.Reader.TryRead(out var later)) restored = later;
+        Assert.Equal(question.PlayerId, restored.PlayerId);
+        Assert.Equal(question.ExpectedKinds, restored.ExpectedKinds);
+        Assert.Equal(question.TriggerOptions?.Select(o => o.TriggerId), restored.TriggerOptions?.Select(o => o.TriggerId));
+        Assert.Equal(expected, await FinishDraws(replay, repeated, restored));
+
+        Task<PromptDto> SubmitOrder(GameFacade game, Channel<PromptDto> from, PromptDto prompt) =>
+            Answer(game, from, prompt, new OrderTriggersCommand(order));
+
+        async Task<string> FinishDraws(GameFacade game, Channel<PromptDto> from, PromptDto prompt)
+        {
+            var fourthSeat = game.Seats[3];
+            if (!ordered) prompt = await SubmitOrder(game, from, prompt);
+            Assert.Equal(3, game.LiveStack.Count);
+            var stack = game.LiveStack.GetAll().ToArray();
+            Assert.Equal(orderedTriggers.Select(o => o.SourceInstanceId),
+                stack.Skip(1).Cast<TriggeredAbility>().Select(a => (Guid?)((ICard)a.Source).InstanceId));
+            Assert.Equal("Ornithopter", Assert.IsType<Majik.Core.Spells.Spell>(stack[0]).Card.Name);
+            while (game.LiveStack.Count > 1)
+                prompt = await Answer(game, from, prompt, new PassPriorityCommand());
+            Assert.Equal(expectedDraws, fourthSeat.Zones.Hand.CardsView.TakeLast(2).Select(c => c.InstanceId));
+            Assert.Equal("Ornithopter", Assert.IsType<Majik.Core.Spells.Spell>(game.LiveStack.Top).Card.Name);
+            return StateFingerprint.Of(game.Seats, game.LiveStack, game.Triggers.PendingCount);
+        }
+    }
+
     private static GameFacade Position() => LiveTable.Create(
         new Seat(Battlefield: ["Grizzly Bears"]), new Seat(Battlefield: ["Grizzly Bears"]),
         new Seat(Battlefield: ["Grizzly Bears"]),

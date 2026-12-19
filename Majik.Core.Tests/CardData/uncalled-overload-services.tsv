@@ -57,7 +57,6 @@ Bane of Bala Ged	TriggerManager	Factory:owner/name/args	-	-
 Banishing Light	TriggerManager	Factory:owner/name/args	-	-
 Bastion of Remembrance	TriggerManager	Factory:owner/name/args	-	-
 Bastion of Remembrance	ZoneService	Factory:owner/name/args	-	-
-Beast Whisperer	TriggerManager	Factory:owner/name/args	-	-
 Beastbond Outcaster	TriggerManager	Factory:owner/name/args	-	-
 Bedlam Reveler	ContinuousEffectsService	Factory:owner/name/args	-	-
 Bedlam Reveler	TriggerManager	Factory:owner/name/args	-	-

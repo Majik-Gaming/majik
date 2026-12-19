@@ -112,6 +112,11 @@ public sealed class TriggeredLineProof : WholeLineProof<TriggeredLineFamily>
         var event_ = partition == TriggeredLineFamily.Step + ";"
             ? line.Replace("your upkeep", "your end step", StringComparison.Ordinal) : line;
         if (event_ != line) yield return With(event_);
+        if (partition == TriggeredLineFamily.SpellCastDraw + ";")
+        {
+            var kind = line.StartsWith("Whenever you cast a creature", StringComparison.Ordinal) ? "an artifact" : "a creature";
+            yield return With(Regex.Replace(line, @"^Whenever you cast an? (artifact|creature|enchantment) spell", $"Whenever you cast {kind} spell"));
+        }
     }
 }
 
@@ -139,6 +144,7 @@ public sealed class TriggeredLineProofTests(ITestOutputHelper output)
     private const string Step = TriggeredLineFamily.Step;
     private const string CombatDamage = TriggeredLineFamily.CombatDamage;
     private const string Expend = TriggeredLineFamily.Expend;
+    private const string SpellCastDraw = TriggeredLineFamily.SpellCastDraw;
 
     /// <summary>Cards whose line does not hold yet in these games, sorted by name, each value starting with its open item.</summary>
     public static readonly IReadOnlyDictionary<string, string> NotYet = new Dictionary<string, string>(StringComparer.Ordinal)
@@ -173,6 +179,7 @@ public sealed class TriggeredLineProofTests(ITestOutputHelper output)
     [ProvesFamily(F, Scenario.Baseline, Partition = Step)]
     [ProvesFamily(F, Scenario.Baseline, Partition = CombatDamage)]
     [ProvesFamily(F, Scenario.Baseline, Partition = Expend)]
+    [ProvesFamily(F, Scenario.Baseline, Partition = SpellCastDraw)]
     public async Task Baseline_EveryReadingDoesWhatItsWordsSay(string parameters, string? self) =>
         await ProofRunner.For(Proof()).Baseline(new LineReading(TriggeredLineFamily.FamilyName, parameters, self));
 
@@ -246,6 +253,8 @@ public sealed class TriggeredLineProofTests(ITestOutputHelper output)
     [ProvesFamily(F, Scenario.ControlChange, Partition = Step)]
     [ProvesFamily(F, Scenario.ControlChange, Partition = CombatDamage)]
     [ProvesFamily(F, Scenario.ControlChange, Partition = Expend)]
+    [InlineData(SpellCastDraw)]
+    [ProvesFamily(F, Scenario.ControlChange, Partition = SpellCastDraw)]
     public Task ControlChange_EveryCard_IsTheTakersAbility(string partition) =>
         Proof().Sweep(partition, Variant.ControlChange, Plays, output);
 
@@ -272,6 +281,8 @@ public sealed class TriggeredLineProofTests(ITestOutputHelper output)
     [ProvesFamily(F, Scenario.ThreeSeats, Partition = Step)]
     [ProvesFamily(F, Scenario.ThreeSeats, Partition = CombatDamage)]
     [ProvesFamily(F, Scenario.ThreeSeats, Partition = Expend)]
+    [InlineData(SpellCastDraw)]
+    [ProvesFamily(F, Scenario.ThreeSeats, Partition = SpellCastDraw)]
     public Task ThreeSeats_EveryCard_WorksForTheThirdSeat(string partition) =>
         Proof().Sweep(partition, Variant.ThreeSeats, Plays, output);
 
@@ -298,6 +309,8 @@ public sealed class TriggeredLineProofTests(ITestOutputHelper output)
     [ProvesFamily(F, Scenario.Copy, Partition = Step)]
     [ProvesFamily(F, Scenario.Copy, Partition = CombatDamage)]
     [ProvesFamily(F, Scenario.Copy, Partition = Expend)]
+    [InlineData(SpellCastDraw)]
+    [ProvesFamily(F, Scenario.Copy, Partition = SpellCastDraw)]
     public Task Copy_EveryCard_HasTheAbilityAsAToken(string partition) =>
         Proof().Sweep(partition, Variant.Copy, Plays, output);
 
@@ -378,6 +391,8 @@ public sealed class TriggeredLineProofTests(ITestOutputHelper output)
     [ProvesFamily(F, Scenario.LastKnownInformation, Partition = Step)]
     [ProvesFamily(F, Scenario.LastKnownInformation, Partition = CombatDamage)]
     [ProvesFamily(F, Scenario.LastKnownInformation, Partition = Expend)]
+    [InlineData(SpellCastDraw)]
+    [ProvesFamily(F, Scenario.LastKnownInformation, Partition = SpellCastDraw)]
     public async Task LastKnownInformation_TheSourceLeavesWithTheAbilityWaiting(string partition)
     {
         var proof = Proof();
@@ -399,6 +414,26 @@ public sealed class TriggeredLineProofTests(ITestOutputHelper output)
     }
 
     // ── Replacements ────────────────────────────────────────────────────
+
+    [Fact]
+    [ProvesFamily(F, Scenario.Replacement, Partition = SpellCastDraw)]
+    public async Task Replacement_DredgeReplacesTheCastTriggerDraw()
+    {
+        using var game = Table.New(deck: ScenarioKit.Library);
+        var you = game.Alice;
+        game.Place(you, "Beast Whisperer");
+        var imp = game.Place(you, "Stinkweed Imp", ZoneType.Graveyard);
+        var milled = you.Zones.Library.GetCards().Take(5).ToArray();
+        game.Script(you).QueueYesNo(true);
+
+        var creature = game.Place(you, "Grizzly Bears", ZoneType.Hand);
+        game.AddMana(you, "1G");
+        (await game.CastAsync(you, creature)).Should().BeTrue();
+        await game.ResolveAsync();
+
+        you.Zones.Hand.GetCards().Should().Equal([imp]);
+        you.Zones.Graveyard.GetCards().Should().Contain(milled);
+    }
 
     // CR 614.1, 122.6: a replacement of counters applies to what the ability places.
     [Theory]
