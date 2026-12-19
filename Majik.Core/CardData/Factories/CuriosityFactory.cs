@@ -105,7 +105,7 @@ public static class CuriosityFactory
                 var targetPlayer = e.TargetPlayer;
                 if (targetPlayer == null) return false;
                 var enchanted = abilitySource.AttachedTo;
-                if (enchanted == null || !ReferenceEquals(e.SourceCard, enchanted)) return false;
+                if (enchanted == null || !e.WasDealtBy(enchanted)) return false;
                 // CR 102.2: an opponent of Curiosity's controller.
                 return !ReferenceEquals(targetPlayer, You());
             }),

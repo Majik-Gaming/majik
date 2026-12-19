@@ -10,7 +10,7 @@ namespace Majik.Core.Effects;
 
 /// <summary>One damage of a <see cref="DamageFunnel.DealTogetherAsync"/> call: what is dealt it, how much, and the
 /// source when it is not the resolving object's (CR 120.1).</summary>
-internal readonly record struct DamageToDeal(object Recipient, int Amount, object? Source = null);
+internal readonly record struct DamageToDeal(object Recipient, int Amount, object? Source = null, ObjectRef? SourceObject = null);
 
 /// <summary>
 /// #3991 — the one damage funnel (CR 120). Every damage event, combat and
@@ -61,7 +61,7 @@ public static class DamageFunnel
     private sealed class SimultaneousDamage : IDisposable
     {
         public static readonly IDisposable Nested = new NestedScope();
-        private readonly List<(Player Controller, object Source, int Amount)> _gains = new();
+        private readonly List<(Player Controller, object Source, ObjectRef? Object, int Amount)> _gains = new();
         private readonly List<(IEventBus Bus, Player Controller, Player Damaged, List<Permanent> Creatures)> _combatHits = [];
         private bool _closed;
         private ContinuousEffectsService.SimultaneousChange? _change;
@@ -79,18 +79,18 @@ public static class DamageFunnel
             _combatHits.Add((bus, controller, damaged, [creature]));
         }
 
-        public void Add(Player controller, object source, int amount)
+        public void Add(Player controller, object source, ObjectRef? named, int amount)
         {
             for (var i = 0; i < _gains.Count; i++)
             {
-                var (c, s, a) = _gains[i];
-                if (ReferenceEquals(c, controller) && ReferenceEquals(s, source))
+                var (c, s, obj, a) = _gains[i];
+                if (ReferenceEquals(c, controller) && ReferenceEquals(s, source) && obj == named)
                 {
-                    _gains[i] = (c, s, a + amount);
+                    _gains[i] = (c, s, obj, a + amount);
                     return;
                 }
             }
-            _gains.Add((controller, source, amount));
+            _gains.Add((controller, source, named, amount));
         }
 
         public void Dispose()
@@ -101,7 +101,7 @@ public static class DamageFunnel
             using var change = _change;
             foreach (var hit in _combatHits)
                 hit.Bus.Publish(new CreaturesHitPlayer(hit.Controller, hit.Damaged, hit.Creatures));
-            foreach (var (controller, _, amount) in _gains)
+            foreach (var (controller, _, _, amount) in _gains)
                 controller.AnnounceLifeChange(controller.ApplyLifeGain(amount));
         }
 
@@ -218,19 +218,23 @@ public static class DamageFunnel
         var hits = new List<Hit>(damage.Count);
         var resolving = DamageSourceScope.SourceOf(DamageSourceScope.Current);
         object? read = null;
+        ObjectRef? readObject = null;
         DamageSourceInfo? info = null;
         for (var i = 0; i < damage.Count; i++)
         {
-            var (recipient, amount, named) = damage[i];
+            var (recipient, amount, named, namedObject) = damage[i];
             ArgumentNullException.ThrowIfNull(recipient, nameof(damage));
             if (recipient is Spells.IllegalTarget || !CanBeDealt(recipient, amount)) continue;
             var source = named ?? resolving;
-            if (!ReferenceEquals(source, read))
+            if (!ReferenceEquals(source, read) || namedObject != readObject)
             {
                 read = source;
-                info = source is null ? null : DamageSourceInfo.Of(source);
+                readObject = namedObject;
+                info = namedObject is { } exact ? named is Card card ? DamageSourceInfo.Of(card, exact) : null
+                    : source is null ? null : DamageSourceInfo.Of(source);
             }
-            hits.Add(new Hit(i, recipient, Cards.TrackedObject.Of(recipient as Permanent), amount, source, info));
+            if (namedObject.HasValue && info is null) continue;
+            hits.Add(new Hit(i, recipient, Cards.TrackedObject.Of(recipient as Permanent), amount, info?.Source ?? source, info));
         }
 
         var judged = new DamageGroup();
@@ -311,13 +315,13 @@ public static class DamageFunnel
         for (var i = 0; i < ready.Count; i++)
         {
             if (dealt[i] <= 0) continue;
-            Record(ready[i].Source, ready[i].Recipient, dealt[i], combat: false);
+            Record(ready[i].Source, ready[i].Recipient, dealt[i], combat: false, ready[i].Info?.Object);
             results[ready[i].Index] = (dealt[i], ready[i].Recipient);
         }
         // CR 120.3 — one damage event per recipient and source.
         for (var i = 0; i < ready.Count; i++)
             if (dealt[i] > 0)
-                Publish(ready[i].Source, ready[i].Recipient, dealt[i], combat: false, spell, events, firstStrike: false);
+                Publish(ready[i].Source, ready[i].Recipient, dealt[i], combat: false, spell, events, firstStrike: false, ready[i].Info);
         // CR 120.3a — then the life the damage took, and (as the group closes) the life it gave.
         foreach (var change in lifeChanges) change.Player.AnnounceLifeChange(change);
     }
@@ -396,7 +400,7 @@ public static class DamageFunnel
     /// now, or, for a source that has moved on since the resolving ability named it or since it
     /// left the battlefield, the object it was (CR 608.2h).
     /// </summary>
-    private static void Record(object? source, object target, int dealt, bool combat)
+    private static void Record(object? source, object target, int dealt, bool combat, ObjectRef? named = null)
     {
         var card = source as Card;
         var targetPlayer = target as Player;
@@ -405,14 +409,15 @@ public static class DamageFunnel
         if (targetPlayer is null && targetCard is null) return;
         var turn = (targetPlayer ?? targetCard!.Controller ?? targetCard.Owner)?.Game?.Services.TurnState;
         turn?.RecordDamage(new DamageDealt(
-            card?.ObjectMeant(DamageSourceScope.ObjectOf(DamageSourceScope.Current)) ?? default,
+            named ?? card?.ObjectMeant(DamageSourceScope.ObjectOf(DamageSourceScope.Current)) ?? default,
             targetPlayer?.Id, targetCard?.Ref, dealt, combat) { UnknownSource = card is null });
     }
 
     /// <summary>The <see cref="DamageDealtEvent"/> for damage the funnel dealt
     /// (a <see cref="CombatDamageDealtEvent"/> for combat damage).</summary>
     private static void Publish(
-        object? source, object target, int dealt, bool combat, bool spell, IEventBus? events, bool firstStrike)
+        object? source, object target, int dealt, bool combat, bool spell, IEventBus? events, bool firstStrike,
+        DamageSourceInfo? info = null)
     {
         var targetPlayer = target as Player;
         var targetCard = target as ICard;
@@ -439,7 +444,8 @@ public static class DamageFunnel
         }
         else
             events.Publish(new DamageDealtEvent(sourceCard, sourcePlayer, targetCard, targetPlayer, dealt,
-                spell || IsSpell(sourceCard) ? DamageType.Spell : DamageType.Ability));
+                spell || info?.Object is null && IsSpell(sourceCard) ? DamageType.Spell : DamageType.Ability)
+            { ExplicitSource = info is { Object: not null } ? info : null });
     }
 
     // A spell's damage: an instant or sorcery card (its source while it
@@ -534,7 +540,7 @@ public static class DamageFunnel
         if (info is { Lifelink: true, Controller: { } controller })
         {
             if (Open.Value is { } simultaneous && source is not null)
-                simultaneous.Add(controller, source, amount);
+                simultaneous.Add(controller, source, info.Object, amount);
             else if (controller.ApplyLifeGain(amount) is { } gained)
                 lifeChanges.Add(gained);
         }
