@@ -33,7 +33,7 @@ public sealed class ExpendLinesInAGameTests
     [Fact]
     public void TheCardsOfThePool_AreFoundAndHaveDefinitions()
     {
-        ExpendCards().Should().Contain(["Bark-Knuckle Boxer", "Brambleguard Veteran", "Junkblade Bruiser", "Roughshod Duo",
+        ExpendCards().Should().Contain(["Bakersbane Duo", "Bark-Knuckle Boxer", "Brambleguard Veteran", "Junkblade Bruiser", "Roughshod Duo",
             "Wandertale Mentor"], "each of them has every line proved");
     }
 

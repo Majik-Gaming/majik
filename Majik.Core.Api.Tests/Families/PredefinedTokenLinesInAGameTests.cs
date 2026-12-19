@@ -63,7 +63,6 @@ public sealed class PredefinedTokenLinesInAGameTests
     /// starting with its open item. They are not claimed.</summary>
     public static readonly IReadOnlyDictionary<string, string> NotYet = new Dictionary<string, string>(StringComparer.Ordinal)
     {
-        ["Bakersbane Duo"] = "#6584 a game builds it with an expend trigger and no \"When this creature enters, create a Food token.\" trigger",
         ["Injector Crocodile"] = "#5391 a game builds it with no \"When this creature dies, incubate 3.\" trigger",
     };
 
