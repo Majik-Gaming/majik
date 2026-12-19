@@ -410,6 +410,13 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
     /// spell its event named (<see cref="ResolutionContext.TriggeringCastSpell"/>).</summary>
     internal void SetTriggeringCastSpell(Spells.ISpell? spell) => Firing = Firing with { CastSpell = spell };
 
+    internal bool ReadsCastSpellPower { get; init; }
+
+    // A departed cast in a fork needs revalidation of its snapshot, even after
+    // its actual spell reference has been discarded.
+    internal bool NamesStackObject => Firing.TargetingEntry is not null || Firing.CastSpell is not null
+        || ReadsCastSpellPower && Firing.Object is not null;
+
     /// <summary>
     /// CR 603.10a / 113.7a — the object of the source card this firing is about:
     /// for an ability that looks back at its source leaving the battlefield the
@@ -474,7 +481,7 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
             if (TriggeringObject is { } named) held.Add(named.Object);
             foreach (var item in TriggeringObjects) held.Add(item.Object);
             if (Firing.Attack?.AttackedObject is { } attacked) held.Add(attacked);
-            if (Firing.CastSpell is IHoldsObjects spell) held.AddRange(spell.HeldObjects);
+            if (!ReadsCastSpellPower && Firing.CastSpell is IHoldsObjects spell) held.AddRange(spell.HeldObjects);
             if (Firing.TargetingEntry is StackEntry entry && StackEntry.SourceObjectOf(entry) is { } target) held.Add(target);
             held.AddRange(_held.Objects);
             held.AddRange(AlsoHeld);
@@ -945,6 +952,14 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
             TargetingEntry = (e as Domain.DomainEvents.TargetsChosenEvent)?.TargetingEntry,
             Attack = e is Domain.DomainEvents.CreatureAttacksEvent attack ? TriggeringAttack.Of(attack) : null,
         };
+        // CR 608.2h. Only an interested frame keeps the exact spell and asks its card to freeze power at departure.
+        if (ReadsCastSpellPower && e is Domain.DomainEvents.SpellCastEvent
+            { Spell: Spells.Spell { IsCopy: false, Card: Card { Zone: ZoneType.Stack } spellCard, SourceObject: { } named } spell }
+            && spellCard.Ref == named)
+        {
+            spellCard.TrackCastSpellPower(spell.Controller);
+            Firing = Firing with { Object = new TriggeringObject(spellCard, named), CastSpell = spell };
+        }
         return true;
     }
 
@@ -1008,6 +1023,7 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
                 TriggeringAttack = TriggeringAttack,
                 TargetingEntry = Firing.TargetingEntry,
                 TriggeringCastSpell = Firing.CastSpell,
+                ReadsCastSpellPower = ReadsCastSpellPower,
                 SourceObject = SourceObject,
                 SourceHistory = _sourceHistory,
                 ResolutionHistory = Layers.DurationHistory.Of(Source),

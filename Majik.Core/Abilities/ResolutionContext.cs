@@ -91,6 +91,20 @@ public sealed record ResolutionContext(
     /// which may have left the stack since (CR 608.2h).</summary>
     internal Spells.ISpell? TriggeringCastSpell { get; init; }
 
+    internal bool ReadsCastSpellPower { get; init; }
+
+    /// <summary>CR 608.2h. The cast spell's power now, or its power immediately before it left the stack.</summary>
+    internal int? TriggeringCastSpellPower
+    {
+        get
+        {
+            if (!ReadsCastSpellPower || TriggeringObject is not { } named) return null;
+            if (named.HasStayedIn(ZoneType.Stack))
+                return TriggeringCastSpell is { } spell ? (named.Card as Permanent)?.PowerAsSpell(spell.Controller) : null;
+            return named.Card.Memory?.Of(named.Object) is { Zone: ZoneType.Stack } departed ? departed.CastSpellPower : null;
+        }
+    }
+
     /// <summary>CR 603.3, 115.10a — the spell or ability whose targets caused this firing.</summary>
     internal Stack.IStackObject? TargetingEntry { get; init; }
 

@@ -53,7 +53,7 @@ internal struct TriggerBinder(
         // The legacy rebinder leaves an unseated player as the original. Validate the
         // event's operands too (e.g. the attacking player who would take the initiative).
         && TryMap(firing.Firing, out _)
-        && firing.Firing is { CastSpell: null, TargetingEntry: null }
+        && !firing.NamesStackObject
         && CanRebindTargets(firing);
 
     internal TriggeredAbility? Rebind(TriggeredAbility firing) =>
@@ -197,8 +197,9 @@ internal struct TriggerBinder(
     // CR 603.3, 608.2h: the operands are restored only after every selected stack entry has a shell.
     internal bool BindStackOperands(TriggeredAbility original, TriggeredAbility copy, ForkEntryIndex? entries)
     {
+        if (!original.NamesStackObject) return true;
+        if (original.ReadsCastSpellPower) return BindCastPower(original.Firing, copy, entries);
         var firing = original.Firing;
-        if (firing is { TargetingEntry: null, CastSpell: null }) return true;
 
         IStackObject? targeting = null;
         if (firing.TargetingEntry is { } target)
@@ -221,6 +222,25 @@ internal struct TriggerBinder(
         }
 
         copy.RestoreFiring(copy.Firing with { TargetingEntry = targeting, CastSpell = cast });
+        return true;
+    }
+
+    private bool BindCastPower(TriggerFiring original, TriggeredAbility copy, ForkEntryIndex? entries)
+    {
+        if (original.Object is not { } named || copy.Firing.Object is not { } mapped) return false;
+        if (!named.HasStayedIn(Zones.ZoneType.Stack))
+            return mapped.Card.Memory?.Of(mapped.Object) is { Zone: Zones.ZoneType.Stack };
+
+        // CR 400.7, 608.2h. While the card still reads as a spell, it needs the
+        // original cast occurrence. Another spell with the same card and caster
+        // cannot supply it, including during a move that has already popped the entry.
+        if (original.CastSpell is not Spell { IsCopy: false } cast
+            || entries?.Find(cast, out _) is not Spell { IsCopy: false } restored
+            || restored.SourceObject != mapped.Object || !ReferenceEquals(restored.Card, mapped.Card)
+            || !ReferenceEquals(restored.Controller, Seat(cast.Controller)) || !mapped.HasStayedIn(Zones.ZoneType.Stack))
+            return false;
+
+        copy.RestoreFiring(copy.Firing with { CastSpell = restored });
         return true;
     }
 

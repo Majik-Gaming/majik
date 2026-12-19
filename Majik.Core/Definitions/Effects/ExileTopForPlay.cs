@@ -8,9 +8,11 @@ namespace Majik.Core.Definitions;
 
 public abstract partial record EffectDef
 {
-    /// <summary>Rules 406, 611.2a. Exile the top cards of your library. You may play them this turn.</summary>
+    /// <summary>Rules 406, 611.2a. Exile the top cards of your library and let you play them for the given duration.</summary>
     public sealed record ExileTopForPlay(int Count) : EffectDef
     {
+        public ExilePlayExpiry Expiry { get; init; } = ExilePlayExpiry.EndOfTurn;
+
         internal override async ValueTask Resolve(EffectContext context)
         {
             var controller = context.Controller;
@@ -24,7 +26,7 @@ public abstract partial record EffectDef
             {
                 if (card.Zone != ZoneType.Exile) continue;
                 ExilePlayPermission.GrantUntil(card, controller, PermittedCastPrice.ItsManaCost,
-                    ExilePlayExpiry.EndOfTurn, ResolvingGame.EventBus(resolution, null));
+                    Expiry, ResolvingGame.EventBus(resolution, null));
             }
         }
     }

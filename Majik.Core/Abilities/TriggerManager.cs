@@ -113,7 +113,7 @@ public class TriggerManager
     public int PendingCount => _pending.Count;
 
     internal bool WaitingNamesStackObject() =>
-        _pending.Exists(static ability => ability is TriggeredAbility trigger && trigger.Firing.NamesStackObject);
+        _pending.Exists(static ability => ability is TriggeredAbility trigger && trigger.NamesStackObject);
 
     /// <summary>The abilities registered now, in the order they are matched.</summary>
     internal IReadOnlyCollection<ITriggeredAbility> Registered => _abilities;
@@ -217,9 +217,9 @@ public class TriggerManager
                         break;
                     case TriggerCarry.Build:
                         carried = binder.Bind(firing, entryId: null);
-                        if (carried is not null && firing.Firing.NamesStackObject)
+                        if (carried is not null && firing.NamesStackObject)
                         {
-                            if (firing.Firing.CastSpell is not null) entries ??= new(0);
+                            if (firing.Firing.CastSpell is not null && !firing.ReadsCastSpellPower) entries ??= new(0);
                             if (!binder.BindStackOperands(firing, carried, entries)) carried = null;
                         }
                         if (carried is null) reasons = StackCopyReason.UnmappedOperand;
