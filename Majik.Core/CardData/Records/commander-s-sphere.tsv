@@ -1,0 +1,5 @@
+card	line	proved by	text
+Commander's Sphere	hash	628297215de566ff	
+Commander's Sphere	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3} Artifact
+Commander's Sphere	1	family:commander-identity-mana(identity)	{T}: Add one mana of any color in your commander's color identity.
+Commander's Sphere	2	family:artifact-sacrifice-draw(;1)	Sacrifice this artifact: Draw a card.

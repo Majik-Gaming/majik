@@ -50,9 +50,9 @@ public sealed class CommanderIdentityManaLinesInAGameTests(ITestOutputHelper out
     public Task EveryClaimPlaysItsPrintedLine(string name) => PlayCard(name, Variant.Plain);
 
     [Fact]
-    public void TheFamilyClaimsTwoCardsAndTheirCitationsRoundTrip()
+    public void TheFamilyClaimsTheBuiltCardsAndTheirCitationsRoundTrip()
     {
-        Family.PlayedCards().Should().BeEquivalentTo("Arcane Signet", "Command Tower");
+        Family.PlayedCards().Should().BeEquivalentTo("Arcane Signet", "Command Tower", "Commander's Sphere");
         foreach (var line in Family.All())
         {
             var card = EmbeddedCardRepository.Shared.GetByName(line.Card)!;
@@ -87,6 +87,7 @@ public sealed class CommanderIdentityManaLinesInAGameTests(ITestOutputHelper out
     [Theory]
     [InlineData("Command Tower")]
     [InlineData("Arcane Signet")]
+    [InlineData("Commander's Sphere")]
     [ProvesFamily(FamilyId, Scenario.Replacement)]
     public async Task Replacement_TheMeansToWhiteReplacesTheColorTheLineAdds(string name)
     {
@@ -113,6 +114,8 @@ public sealed class CommanderIdentityManaLinesInAGameTests(ITestOutputHelper out
     [InlineData("Arcane Signet", "UBG", "Tasigur, the Golden Fang")]
     [InlineData("Arcane Signet", "WUBRG", "The Ur-Dragon")]
     [InlineData("Arcane Signet", "WUBG", "Thrasios, Triton Hero", "Tymna the Weaver")]
+    [InlineData("Commander's Sphere", "WR", "Aurelia, the Warleader")]
+    [InlineData("Commander's Sphere", "UBG", "Tasigur, the Golden Fang")]
     public async Task ItMakesEachColorOfTheCommandersIdentity_AndNoOther(string name, string made, params string[] commanders)
     {
         using var game = new TestGame(format: GameFormat.Commander, alice: new(Commanders: commanders),
@@ -129,6 +132,8 @@ public sealed class CommanderIdentityManaLinesInAGameTests(ITestOutputHelper out
     [InlineData("Command Tower", true)]
     [InlineData("Arcane Signet", false)]
     [InlineData("Arcane Signet", true)]
+    [InlineData("Commander's Sphere", false)]
+    [InlineData("Commander's Sphere", true)]
     public async Task WithNoCommanderOrAColorlessOne_ItTapsAndAddsNoMana(string name, bool colorless)
     {
         // Every seat of a Commander game has a commander (CR 903.3), so a player with none is at a game of another

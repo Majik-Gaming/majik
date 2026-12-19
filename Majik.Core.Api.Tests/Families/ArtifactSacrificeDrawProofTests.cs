@@ -87,6 +87,7 @@ public sealed class ArtifactSacrificeDrawProofTests(ITestOutputHelper output)
     internal const string One = ArtifactSacrificeDrawFamily.One;
     internal const string Plain = ArtifactSacrificeDrawFamily.SeveralPlain;
     internal const string Hybrid = ArtifactSacrificeDrawFamily.SeveralHybrid;
+    internal const string SacrificeOnly = ArtifactSacrificeDrawFamily.SacrificeOnly;
     private const string F = "line.artifact-sacrifice-draw";
 
     /// <summary>Cards whose line does not hold yet in these games, sorted by name, each value starting with its open item.</summary>
@@ -101,6 +102,7 @@ public sealed class ArtifactSacrificeDrawProofTests(ITestOutputHelper output)
     private const string PlainCard = "Courier's Capsule"; // {1}{U}, draw two: a generated definition
     private const string HybridCard = "Azorius Locket"; // four {W/U}, draw two: a card read from its text
     private const string FactoryCard = "Mind Stone"; // {1}, draw a card: a named factory
+    private const string SacrificeOnlyCard = "Commander's Sphere";
 
     // ── The readings ────────────────────────────────────────────────────
 
@@ -111,8 +113,8 @@ public sealed class ArtifactSacrificeDrawProofTests(ITestOutputHelper output)
             .SelectMany(c => c.Lines.Select(l => (c.Card, l.RecordText, Reading: Family.Read(c.Card, l.RecordText))))
             .Where(x => x.Reading is not null).ToList();
 
-        lines.Should().HaveCount(36, "the guard of #6005 finds the same 36 printed lines");
-        foreach (var seats in new[] { 2, 3 })
+        lines.Should().HaveCount(37, "the shared family also reads the sacrifice-only line");
+        foreach (var seats in new[] { 2, 3, 4 })
         {
             var refused = CardPlayability.RefusedIn(lines.Select(l => l.Card.Name), EmbeddedCardRepository.Shared, seats);
             refused.Select(r => r.Name).Should().BeEquivalentTo(["Courier's Briefcase", "Vexing Bauble"]);
@@ -121,7 +123,7 @@ public sealed class ArtifactSacrificeDrawProofTests(ITestOutputHelper output)
                 && !refused.Any(r => r.Name == l.Card.Name)).Should().Be(13);
         }
         lines.Select(x => x.Reading!.Parameters.Substring(x.Reading.Parameters.LastIndexOf(';') + 1)).GroupBy(p => p)
-            .ToDictionary(g => g.Key, g => g.Count()).Should().BeEquivalentTo(new Dictionary<string, int> { ["1"] = 22, ["2"] = 12, ["3"] = 2 });
+            .ToDictionary(g => g.Key, g => g.Count()).Should().BeEquivalentTo(new Dictionary<string, int> { ["1"] = 23, ["2"] = 12, ["3"] = 2 });
         foreach (var (card, text, reading) in lines)
         {
             Family.TryRender(reading!).Should().Be(text, card.Name);
@@ -132,12 +134,15 @@ public sealed class ArtifactSacrificeDrawProofTests(ITestOutputHelper output)
             ability.Should().Be(ArtifactSacrificeDrawFamily.Frame(mana, cards));
             ability.Targets.Count.Should().Be(0);
             ability.Timing.Should().Be(TimingDef.AnyTime);
-            ability.Costs.Should().Equal(new CostDef.Mana(mana), new CostDef.TapSelf(), new CostDef.SacrificeSelf("this artifact"));
+            if (mana.Length == 0)
+                ability.Costs.Should().Equal(CostDef.SacrificeSelf.ThisArtifact);
+            else
+                ability.Costs.Should().Equal(new CostDef.Mana(mana), new CostDef.TapSelf(), CostDef.SacrificeSelf.ThisArtifact);
         }
     }
 
     [Fact]
-    public void ThePartitions_AreOneCard_SeveralForOrdinaryMana_AndSeveralForHybridMana()
+    public void ThePartitions_DistinguishThePrintedCostsAndDrawCount()
     {
         var readings = Proof().PoolReadings.ToList();
         readings.Where(r => Proof().PartitionOf(r) == Hybrid).Select(r => r.Parameters).Should().BeEquivalentTo(
@@ -146,6 +151,7 @@ public sealed class ArtifactSacrificeDrawProofTests(ITestOutputHelper output)
         readings.Where(r => Proof().PartitionOf(r) == Plain).Select(r => r.Parameters).Should().BeEquivalentTo(
             ["{1}{U};2", "{2};2", "{3};3", "{W}{U}{B}{R}{G};3"]);
         readings.Where(r => Proof().PartitionOf(r) == One).Should().HaveCount(19).And.OnlyContain(r => r.Parameters.EndsWith(";1", StringComparison.Ordinal));
+        readings.Where(r => Proof().PartitionOf(r) == SacrificeOnly).Select(r => r.Parameters).Should().Equal(";1");
     }
 
     [Fact]
@@ -153,8 +159,8 @@ public sealed class ArtifactSacrificeDrawProofTests(ITestOutputHelper output)
     {
         var family = FamilyRegistry.LineFamily("artifact-sacrifice-draw");
         var cards = family.PlayedCards();
-        cards.Should().Contain([OneCard, PlainCard, HybridCard, FactoryCard], "each partition has its card, by each route");
-        foreach (var partition in new[] { One, Plain, Hybrid })
+        cards.Should().Contain([OneCard, PlainCard, HybridCard, FactoryCard, SacrificeOnlyCard], "each partition has its card, by each route");
+        foreach (var partition in new[] { One, Plain, Hybrid, SacrificeOnly })
             Proof().CardsIn(partition).Should().NotBeEmpty(partition);
         output.WriteLine($"{cards.Count} cards: {string.Join(", ", cards)}");
         foreach (var card in cards)
@@ -176,7 +182,8 @@ public sealed class ArtifactSacrificeDrawProofTests(ITestOutputHelper output)
     [ProvesFamily(F, Scenario.Baseline, Partition = One)]
     [ProvesFamily(F, Scenario.Baseline, Partition = Plain)]
     [ProvesFamily(F, Scenario.Baseline, Partition = Hybrid)]
-    public Task Baseline_EveryReadingActivatesPaysItsThreeCostsAndDrawsItsPrintedCards(string parameters) =>
+    [ProvesFamily(F, Scenario.Baseline, Partition = SacrificeOnly)]
+    public Task Baseline_EveryReadingPaysItsCostsAndDrawsItsPrintedCards(string parameters) =>
         ProofRunner.For(Proof()).Baseline(new LineReading("artifact-sacrifice-draw", parameters, ArtifactSacrificeDrawFamily.ThisArtifact));
 
     // ── The per-card game, seated as a scenario says ────────────────────
@@ -226,9 +233,11 @@ public sealed class ArtifactSacrificeDrawProofTests(ITestOutputHelper output)
     [InlineData(One)]
     [InlineData(Plain)]
     [InlineData(Hybrid)]
+    [InlineData(SacrificeOnly)]
     [ProvesFamily(F, Scenario.ControlChange, Partition = One)]
     [ProvesFamily(F, Scenario.ControlChange, Partition = Plain)]
     [ProvesFamily(F, Scenario.ControlChange, Partition = Hybrid)]
+    [ProvesFamily(F, Scenario.ControlChange, Partition = SacrificeOnly)]
     public Task ControlChange_EveryCard_PaidByThePlayerWhoDoesNotOwnIt(string partition) =>
         Proof().Sweep(partition, Variant.ControlChange, Plays, output);
 
@@ -236,9 +245,11 @@ public sealed class ArtifactSacrificeDrawProofTests(ITestOutputHelper output)
     [InlineData(One)]
     [InlineData(Plain)]
     [InlineData(Hybrid)]
+    [InlineData(SacrificeOnly)]
     [ProvesFamily(F, Scenario.ThreeSeats, Partition = One)]
     [ProvesFamily(F, Scenario.ThreeSeats, Partition = Plain)]
     [ProvesFamily(F, Scenario.ThreeSeats, Partition = Hybrid)]
+    [ProvesFamily(F, Scenario.ThreeSeats, Partition = SacrificeOnly)]
     public Task ThreeSeats_EveryCard_PaidByTheThirdSeat(string partition) =>
         Proof().Sweep(partition, Variant.ThreeSeats, Plays, output);
 
@@ -246,9 +257,11 @@ public sealed class ArtifactSacrificeDrawProofTests(ITestOutputHelper output)
     [InlineData(One)]
     [InlineData(Plain)]
     [InlineData(Hybrid)]
+    [InlineData(SacrificeOnly)]
     [ProvesFamily(F, Scenario.Copy, Partition = One)]
     [ProvesFamily(F, Scenario.Copy, Partition = Plain)]
     [ProvesFamily(F, Scenario.Copy, Partition = Hybrid)]
+    [ProvesFamily(F, Scenario.Copy, Partition = SacrificeOnly)]
     public Task Copy_EveryCard_ActivatedAsATokenCopy(string partition) =>
         Proof().Sweep(partition, Variant.Copy, Plays, output);
 
@@ -256,9 +269,11 @@ public sealed class ArtifactSacrificeDrawProofTests(ITestOutputHelper output)
     [InlineData(One)]
     [InlineData(Plain)]
     [InlineData(Hybrid)]
+    [InlineData(SacrificeOnly)]
     [ProvesFamily(F, Scenario.LastKnownInformation, Partition = One)]
     [ProvesFamily(F, Scenario.LastKnownInformation, Partition = Plain)]
     [ProvesFamily(F, Scenario.LastKnownInformation, Partition = Hybrid)]
+    [ProvesFamily(F, Scenario.LastKnownInformation, Partition = SacrificeOnly)]
     public Task LastKnownInformation_EveryCard_TheSourceComesBackBeforeTheAbilityResolves(string partition) =>
         Proof().Sweep(partition, Variant.ControlChange, ComesBackBeforeResolution, output);
 
@@ -268,9 +283,11 @@ public sealed class ArtifactSacrificeDrawProofTests(ITestOutputHelper output)
     [InlineData(OneCard, One)]
     [InlineData(PlainCard, Plain)]
     [InlineData(HybridCard, Hybrid)]
+    [InlineData(SacrificeOnlyCard, SacrificeOnly)]
     [ProvesFamily(F, Scenario.Replacement, Partition = One)]
     [ProvesFamily(F, Scenario.Replacement, Partition = Plain)]
     [ProvesFamily(F, Scenario.Replacement, Partition = Hybrid)]
+    [ProvesFamily(F, Scenario.Replacement, Partition = SacrificeOnly)]
     public async Task Replacement_RestInPeaceExilesTheSacrificedArtifact_AndTheCostIsStillPaid(string name, string partition)
     {
         _ = partition;
@@ -294,9 +311,12 @@ public sealed class ArtifactSacrificeDrawProofTests(ITestOutputHelper output)
     [InlineData(HybridCard, 2, true, Hybrid)]
     [InlineData(OneCard, 1, false, One)]
     [InlineData(OneCard, 1, true, One)]
+    [InlineData(SacrificeOnlyCard, 1, false, SacrificeOnly)]
+    [InlineData(SacrificeOnlyCard, 1, true, SacrificeOnly)]
     [ProvesFamily(F, Scenario.Replacement, Partition = One)]
     [ProvesFamily(F, Scenario.Replacement, Partition = Plain)]
     [ProvesFamily(F, Scenario.Replacement, Partition = Hybrid)]
+    [ProvesFamily(F, Scenario.Replacement, Partition = SacrificeOnly)]
     public async Task Replacement_ADredgeReplacesTheFirstDraw_AndTheNextOneIsNormal(string name, int cards, bool accept, string partition)
     {
         _ = partition;
@@ -307,7 +327,7 @@ public sealed class ArtifactSacrificeDrawProofTests(ITestOutputHelper output)
         var artifact = (Permanent)game.Place(game.Alice, name);
         var (mana, _) = ArtifactSacrificeDrawGame.Parse(Family.LinesOf(name).Single().Parameters);
         var drawn = game.Record<CardDrawnEvent>();
-        game.AddMana(game.Alice, ArtifactSacrificeDrawGame.Paying(mana));
+        if (mana.Length > 0) game.AddMana(game.Alice, ArtifactSacrificeDrawGame.Paying(mana));
 
         (await game.ActivateAsync(game.Alice, ArtifactSacrificeDrawGame.AbilityOf(artifact, mana))).Should().BeTrue();
         drawn.Should().BeEmpty();
