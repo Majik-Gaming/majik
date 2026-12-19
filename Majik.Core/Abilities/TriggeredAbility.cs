@@ -895,42 +895,18 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
     internal TriggeredAbility NewFiring()
     {
         var copy = FreshInstance();
-        copy._firingOf = this;
+        copy._firingOf = RegisteredOriginal;
         if (_interveningIfFor is { } ask) copy.InterveningIf = () => ask(copy);
         if (_targetRequestsFor is { } requests) copy.TargetRequests = requests(copy);
         return copy;
     }
 
-    /// <summary>CR 603.3a–c: keep occurrences with different controllers apart before APNAP groups them.</summary>
-    internal TriggeredAbility ForModeController()
-    {
-        if (!HasOccurrenceOfAnotherController(ControllerNow() ?? _builtFor)) return this;
-
-        var copy = FreshInstance(keepIdentity: true);
-        copy._firingOf = RegisteredOriginal;
-        copy.IsRestoredOccurrence = false;
-        return copy;
-    }
-
-    private bool HasOccurrenceOfAnotherController(Player controller)
-    {
-        lock (_firingStamps)
-        {
-            if (_firingStamps.TryPeek(out var waiting) && !ReferenceEquals(waiting.Controller, controller)) return true;
-            foreach (var (_, entry) in _entryStamps)
-                if (!ReferenceEquals(entry.Controller, controller)) return true;
-        }
-        return IsResolving && !ReferenceEquals(ControllerWhenTriggered, controller);
-    }
-
-    private TriggeredAbility FreshInstance(bool keepIdentity = false)
+    private TriggeredAbility FreshInstance()
     {
         var copy = (TriggeredAbility)MemberwiseClone();
-        if (!keepIdentity)
-        {
-            copy.Id = DeterministicIdScope.NewId();
-            copy.ReplayTriggerSlot = (Source as Card)?.NextReplayTriggerSlot();
-        }
+        copy.Id = DeterministicIdScope.NewId();
+        copy.ReplayTriggerSlot = (Source as Card)?.NextReplayTriggerSlot();
+        copy.IsRestoredOccurrence = false;
         copy._resolutionState = ResolutionState.NotResolving();
         copy.BeingAnnounced = false;
         copy._held = HeldTargets.None;

@@ -88,26 +88,42 @@ public sealed partial class GameFacade
     private IEnumerable<(Guid Id, ReplayTriggerEntry Entry)> ReplayTriggerOptions(RemoteAgent agent)
     {
         var occurrences = new Dictionary<ITriggeredAbility, int>(ReferenceEqualityComparer.Instance);
-        Dictionary<ReplayTriggerEntry, int>? inherentOccurrences = null;
+        Dictionary<ReplayTriggerEntry, int>? equivalentOccurrences = null;
         foreach (var (id, trigger) in agent.ReplayTriggerOptions())
         {
-            if (trigger is TriggeredAbility { Source: Card card, ReplayTriggerSlot: int slot }
-                && _game.ReplayInstances.For(card) is { } source)
+            if (trigger is TriggeredAbility { Source: Card card, ReplayTriggerSlot: int slot } firing)
             {
-                var occurrence = occurrences.GetValueOrDefault(trigger);
-                occurrences[trigger] = occurrence + 1;
-                yield return (id, new ReplayTriggerEntry(source, card.Ref.Incarnation, slot, occurrence));
+                if (firing.HasTypedMode)
+                {
+                    var stamped = firing.SourceObject ?? card.Ref;
+                    if (_game.ReplayInstances.For(stamped) is { } source)
+                    {
+                        // The choice belongs to the source and controller stamped on this firing.
+                        // Number equivalent options in the offered order, before the seat orders them.
+                        var registration = firing.RegisteredOriginal.ReplayTriggerSlot ?? slot;
+                        yield return (id, Number(new ReplayTriggerEntry(source, stamped.Incarnation, registration, 0,
+                            ControllerSeat: _seatsById[firing.Controller.Id].Index)));
+                        continue;
+                    }
+                }
+                else if (_game.ReplayInstances.For(card) is { } source)
+                {
+                    var occurrence = occurrences.GetValueOrDefault(trigger);
+                    occurrences[trigger] = occurrence + 1;
+                    yield return (id, new ReplayTriggerEntry(source, card.Ref.Incarnation, slot, occurrence));
+                    continue;
+                }
             }
-            else if (InherentTriggerEntry(trigger) is { } inherent)
-            {
-                // CR 603.3b. Before the player orders the group, the judge
-                // offers these firings in their original firing order.
-                inherentOccurrences ??= [];
-                var occurrence = inherentOccurrences.GetValueOrDefault(inherent);
-                inherentOccurrences[inherent] = occurrence + 1;
-                yield return (id, inherent with { Occurrence = occurrence });
-            }
-            else yield return (id, new ReplayTriggerEntry(null, null, null, 0, id));
+            yield return (id, InherentTriggerEntry(trigger) is { } inherent
+                ? Number(inherent) : new ReplayTriggerEntry(null, null, null, 0, id));
+        }
+
+        ReplayTriggerEntry Number(ReplayTriggerEntry entry)
+        {
+            equivalentOccurrences ??= [];
+            var occurrence = equivalentOccurrences.GetValueOrDefault(entry);
+            equivalentOccurrences[entry] = occurrence + 1;
+            return entry with { Occurrence = occurrence };
         }
     }
 

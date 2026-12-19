@@ -1,6 +1,7 @@
 using FluentAssertions;
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
+using Majik.Core.Counters;
 using Majik.Core.Definitions;
 using Majik.Core.Effects;
 using Majik.Core.Game;
@@ -62,7 +63,7 @@ public sealed class TargetlessTriggerModesTests
         var stack = game.Services.Stack;
         var ids = stack.GetEntryIds();
         ids.Should().HaveCount(2).And.OnlyHaveUniqueItems();
-        stack.Remove(new StackEntry(trigger, ids[countered])).Should().BeTrue();
+        stack.Remove(new StackEntry(stack.GetAll()[countered], ids[countered])).Should().BeTrue();
         await game.ResolveAsync();
 
         game.Alice.LifeTotal.Should().Be(life);
@@ -81,6 +82,9 @@ public sealed class TargetlessTriggerModesTests
         var trigger = Bearer(live).Abilities.OfType<TriggeredAbility>().Single();
         live.Services.Triggers.EnqueuePending(trigger);
         live.Services.Triggers.EnqueuePending(trigger);
+        var waitingIds = live.Services.Triggers.WaitingOrDelayed.Cast<TriggeredAbility>()
+            .Select(firing => (firing.Id, firing.ReplayTriggerSlot)).ToArray();
+        waitingIds.Select(identity => identity.Id).Should().OnlyHaveUniqueItems();
         QueueModes(live.Script(live.Alice), 0, 1);
         if (stacked) await Announce(live);
 
@@ -98,11 +102,11 @@ public sealed class TargetlessTriggerModesTests
                 for (var index = 0; index < firings.Length; index++)
                 {
                     firings[index].ModeOfEntry(ids[index])!.Value.Choice.Should().Equal(index);
-                    firings[index].Id.Should().Be(trigger.Id);
-                    firings[index].ReplayTriggerSlot.Should().Be(trigger.ReplayTriggerSlot);
+                    (firings[index].Id, firings[index].ReplayTriggerSlot).Should().Be(waitingIds[index]);
                 }
             }
-            else copy.Game.Services.Triggers.WaitingOrDelayed.Select(ability => ability.Id).Should().Equal(trigger.Id, trigger.Id);
+            else copy.Game.Services.Triggers.WaitingOrDelayed.Cast<TriggeredAbility>()
+                .Select(ability => (ability.Id, ability.ReplayTriggerSlot)).Should().Equal(waitingIds);
         }
 
         QueueModes(forkAgent, 0, 0);
@@ -136,17 +140,19 @@ public sealed class TargetlessTriggerModesTests
     }
 
     [Theory]
-    [InlineData(false, false, false)]
-    [InlineData(false, true, false)]
-    [InlineData(true, false, false)]
-    [InlineData(true, true, false)]
-    [InlineData(true, true, true)]
-    public async Task ARepeatedTriggerKeepsEachCapturedControllerInApnapOrder(bool bobActive, bool bobHasAgent, bool returned)
+    [InlineData(false, false, false, false, false)]
+    [InlineData(false, true, false, false, false)]
+    [InlineData(true, false, false, false, false)]
+    [InlineData(true, true, false, false, false)]
+    [InlineData(true, true, true, false, false)]
+    [InlineData(true, true, false, true, false)]
+    [InlineData(true, true, false, true, true)]
+    public async Task ARepeatedTriggerKeepsEachCapturedControllerInApnapOrder(
+        bool bobActive, bool bobHasAgent, bool returned, bool twiceForBob, bool reverseBob)
     {
         using var live = new TestGame(alice: new(Deck: ["Forest"]), bob: new(Deck: ["Island", "Swamp"]), carol: new());
         var bearer = Bearer(live);
         var trigger = bearer.Abilities.OfType<TriggeredAbility>().Single();
-        var identity = (trigger.Id, trigger.Timestamp, trigger.ReplayTriggerSlot);
         var firstSource = bearer.Ref;
         live.Services.Triggers.EnqueuePending(trigger);
         if (returned)
@@ -157,6 +163,10 @@ public sealed class TargetlessTriggerModesTests
         else live.Services.Effects.Register(ControlEffects.Gain(bearer, live.Bob));
         var secondSource = bearer.Ref;
         live.Services.Triggers.EnqueuePending(trigger);
+        if (twiceForBob) live.Services.Triggers.EnqueuePending(trigger);
+        var identities = live.Services.Triggers.WaitingOrDelayed.Cast<TriggeredAbility>()
+            .Select(firing => (firing.Id, firing.Timestamp, firing.ReplayTriggerSlot)).ToArray();
+        identities.Select(identity => identity.Id).Should().OnlyHaveUniqueItems();
         var active = bobActive ? live.Bob : live.Alice;
         live.SetTurn(active);
 
@@ -183,37 +193,93 @@ public sealed class TargetlessTriggerModesTests
             var alice = game.Players.Single(seat => seat.Id == live.Alice.Id);
             var bob = game.Players.Single(seat => seat.Id == live.Bob.Id);
             var waiting = game.Services.Triggers.WaitingOrDelayed.OfType<TriggeredAbility>().ToArray();
-            waiting.Should().HaveCount(2);
-            waiting.Select(firing => (firing.Id, firing.Timestamp, firing.ReplayTriggerSlot)).Should().Equal(identity, identity);
+            waiting.Select(firing => (firing.Id, firing.Timestamp, firing.ReplayTriggerSlot)).Should().Equal(identities);
 
+            int[] bobOrder = !bobHasAgent ? [] : !twiceForBob ? [1] : reverseBob ? [2, 1] : [1, 2];
             var aliceAgent = new ScriptedAgent { PlainAnswers = true };
             aliceAgent.QueueMode(0);
             var agents = new Dictionary<Player, IPlayerAgent> { [alice] = aliceAgent };
             if (bobHasAgent)
             {
                 var bobAgent = new ScriptedAgent { PlainAnswers = true };
-                QueueModes(bobAgent, 1, 1);
+                if (twiceForBob) bobAgent.QueueTriggerOrder(bobOrder.Select(index => waiting[index]).ToArray());
+                foreach (var index in bobOrder) bobAgent.QueueMode(index == 1 ? 1 : 0);
                 agents.Add(bob, bobAgent);
             }
             await game.Services.Triggers.PutPendingTriggersOnStackAsync(bobActive ? bob : alice, agents, context);
 
-            Player[] ordered = !bobHasAgent ? [alice] : bobActive ? [bob, alice] : [alice, bob];
+            int[] ordered = bobActive ? [.. bobOrder, 0] : [0, .. bobOrder];
             var stack = game.Services.Stack;
             var entries = stack.GetAll().Cast<TriggeredAbility>().ToArray();
             var entryIds = stack.GetEntryIds();
-            entries.Select(entry => entry.Controller).Should().Equal(ordered);
+            entries.Select(entry => entry.Controller).Should().Equal(ordered.Select(index => index == 0 ? alice : bob));
             entryIds.Should().OnlyHaveUniqueItems();
-            entryIds[0].Should().Be(identity.Id);
+            entryIds.Should().Equal(ordered.Select(index => identities[index].Id));
             for (var index = 0; index < entries.Length; index++)
             {
-                var isFirst = ReferenceEquals(entries[index].Controller, alice);
-                entries[index].ModeOfEntry(entryIds[index])!.Value.Choice.Should().Equal(isFirst ? 0 : 1);
-                entries[index].SourceObjectOf(entryIds[index]).Should().Be(isFirst ? firstSource : secondSource);
+                var firing = ordered[index];
+                entries[index].ModeOfEntry(entryIds[index])!.Value.Choice.Should().Equal(firing == 1 ? 1 : 0);
+                entries[index].SourceObjectOf(entryIds[index]).Should().Be(firing == 0 ? firstSource : secondSource);
             }
             await resolve();
             Outcome(alice).Should().Be((23, 0));
-            Outcome(bob).Should().Be(bobHasAgent ? (20, 1) : (20, 0));
+            Outcome(bob).Should().Be(bobHasAgent ? (twiceForBob ? 23 : 20, 1) : (20, 0));
             return entryIds;
+        }
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ModesFollowTheOrderedIncarnationInLivePlayAndWaitingForks(bool returnedFirst)
+    {
+        using var live = new TestGame(alice: new(Deck: ["Forest"]), bob: new(), carol: new());
+        var mode = new EffectDef.Modal(1, 1, Seq.Of(
+            new ModeDef("Put a +1/+1 counter on this creature.", default,
+                new EffectDef.PutCounters(new Affected.ThisObject(), CounterType.PlusOnePlusOne, 1)),
+            new ModeDef("Draw a card.", default, new EffectDef.Draw(new QuantityDef.Fixed(1)))));
+        var bearer = live.Place(live.Alice, (Permanent)DefinitionBuild.Build(
+            CardDefinition.Creature("Fixture Returning Bearer", "{1}", 2, 2)
+                .WithAbility(new TriggeredAbilityDef(new TriggerDef.DiesSelf(), mode)).Build(), live.Alice));
+        var trigger = bearer.Abilities.OfType<TriggeredAbility>().Single();
+        var departed = bearer.Ref;
+        live.Services.Triggers.EnqueuePending(trigger);
+        live.Leave(bearer, ZoneType.Hand);
+        live.Services.Zones.MoveCard(bearer, ZoneType.Hand, ZoneType.Battlefield, live.Alice);
+        var returned = bearer.Ref;
+        returned.Should().NotBe(departed);
+        live.Services.Triggers.EnqueuePending(trigger);
+
+        var (fork, forkAgent) = Fork(live.Game, supplied: false);
+        var (child, childAgent) = Fork(fork.Game, supplied: true);
+        await Play(live.Game, live.Script(live.Alice), live.Context(), live.ResolveAsync);
+        foreach (var (copy, agent) in new[] { (fork, forkAgent), (child, childAgent) })
+        {
+            copy.State.IsComplete.Should().BeTrue();
+            using (copy.Driver.Open())
+                await Play(copy.Game, agent, copy.Driver.ContextFor(copy.Game.Players[0]), () => copy.Driver.PriorityRoundAsync());
+        }
+
+        async Task Play(Majik.Core.Game.Game game, ScriptedAgent agent, GameContext context, Func<Task> resolve)
+        {
+            var alice = game.Players[0];
+            var source = alice.Zones.Battlefield.GetCards().OfType<Permanent>().Single(card => card.Name == bearer.Name);
+            var pending = game.Services.Triggers.WaitingOrDelayed.ToArray();
+            pending.Should().HaveCount(2);
+            agent.QueueTriggerOrder(returnedFirst ? pending.Reverse().ToArray() : pending);
+            QueueModes(agent, 0, 1);
+            await game.Services.Triggers.PutPendingTriggersOnStackAsync(alice,
+                new Dictionary<Player, IPlayerAgent> { [alice] = agent }, context);
+
+            var stack = game.Services.Stack;
+            var entries = stack.GetAll().Cast<TriggeredAbility>().Zip(stack.GetEntryIds()).ToArray();
+            entries.Select(entry => (
+                Source: entry.First.SourceObjectOf(entry.Second),
+                Mode: entry.First.ModeOfEntry(entry.Second)!.Value.Choice.Single())).Should().Equal(
+                    (returnedFirst ? returned : departed, 0), (returnedFirst ? departed : returned, 1));
+            await resolve();
+            alice.Zones.Hand.Count.Should().Be(1);
+            source.Counters.Count(CounterType.PlusOnePlusOne).Should().Be(returnedFirst ? 1 : 0);
         }
     }
 

@@ -438,7 +438,10 @@ public class TriggerManager
             throw new InvalidOperationException("A Saga chapter requires a matching lore counter event (CR 714.2b).");
         if (ability is TriggeredAbility firing)
         {
-            if (firing.HasTypedMode) ability = firing = firing.ForModeController();
+            // CR 400.7, 603.3a–c. Ordering can move any modal firing ahead of another.
+            // Give an overlapping firing its own ability object before stamping its source.
+            if (firing.HasTypedMode && (firing.IsResolving || IsUnresolved(firing)))
+                ability = firing = firing.NewFiring();
             firing.NameSourceObject(null);
         }
         Queue(ability);
@@ -970,12 +973,12 @@ public class TriggerManager
         || (_announcing.Count != 0 && _announcing.Any(p => IsOrRestores(p, ability)))
         || _stack.GetAll().Any(o => IsOrRestores(o, ability));
 
-    // A restored firing or a typed mode separated for another controller stands in for the
-    // registration's occurrence when it retains that identity (#6048, CR 603.8).
+    // A restored firing stands in for the registration's occurrence when it retains that identity
+    // (#6048, CR 603.8).
     // A later NewFiring has an id of its own.
     private static bool IsOrRestores(object firing, TriggeredAbility ability) =>
         ReferenceEquals(firing, ability)
-        || (firing is TriggeredAbility occurrence && (occurrence.IsRestoredOccurrence || occurrence.HasTypedMode)
+        || (firing is TriggeredAbility { IsRestoredOccurrence: true } occurrence
             && occurrence.Id == ability.Id && occurrence.IsFiringOf(ability));
 
     // CR 603.2c, 603.3b. A departure or immediate return can trigger the same

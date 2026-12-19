@@ -180,12 +180,10 @@ public class Stack
     private Guid NextEntryId(IStackObject stackObject)
     {
         var copies = 0;
-        // A fork and a typed trigger's controller split can both give repeated occurrences
-        // separate shells with the same id. APNAP can put either shell on the stack first.
+        // A fork can give legacy repeated occurrences separate shells with the same id.
         foreach (var o in _objects)
             if (ReferenceEquals(o, stackObject)
-                || (stackObject is TriggeredAbility trigger && o.Id == trigger.Id
-                    && (trigger.IsRestoredOccurrence || trigger.HasTypedMode)))
+                || (stackObject is TriggeredAbility { IsRestoredOccurrence: true } trigger && o.Id == trigger.Id))
                 copies++;
         if (copies == 0) return stackObject.Id;
         var used = new HashSet<Guid>(_entryIds);
