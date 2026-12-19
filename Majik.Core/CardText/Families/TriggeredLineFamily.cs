@@ -44,6 +44,7 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
     internal const string UpkeepExilePlay = "upkeep-exile-play";
     internal const string Expend = "expend";
     internal const string SpellCastDraw = "spell-cast-draw";
+    internal const string SpellCastPower = "spell-cast-power";
     internal const string OpponentCastCounter = "opponent-cast-counter";
     internal const string PlayerCastCounter = "player-cast-counter";
     internal const string BecomesTargetDamage = "becomes-target-damage";
@@ -56,8 +57,8 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
     private static readonly string[] Proved =
     [
         Enters, Dies, Attacks, EntersOrAttacks, LandEnters, ObjectEntersYours, ObjectEntersAny, ObjectEntersOrSelf, Step, CombatDamage,
-        Expend, StepIf, SpellCastDraw, OptionalEntersYours, OptionalEntersAny, OpponentCastCounter, PlayerCastCounter, UpkeepExilePlay,
-        BecomesTargetDamage, CountedEntryDamage,
+        Expend, StepIf, SpellCastDraw, SpellCastPower, OptionalEntersYours, OptionalEntersAny, OpponentCastCounter, PlayerCastCounter,
+        UpkeepExilePlay, BecomesTargetDamage, CountedEntryDamage,
     ];
 
     // The partitions of ObjectEnters that no line of the pool reads yet (an effect after its comma that is a node): they have a
@@ -81,8 +82,9 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
         if (frame.Effect is EffectDef.DealDamage { Dealer: not null }) return IsCountedEntryDamage(frame);
 
         if (frame.When is TriggerDef.SpellCast cast)
-            return cast.Who == TriggerPlayer.You
-                && frame is { Effect: EffectDef.Draw { Count: QuantityDef.Fixed { Value: 1 } }, Targets.Count: 0, Word: null };
+            return IsSpellCastPower(frame)
+                || cast.Who == TriggerPlayer.You
+                    && frame is { Effect: EffectDef.Draw { Count: QuantityDef.Fixed { Value: 1 } }, Targets.Count: 0, Word: null };
 
         if (frame.When is TriggerDef.BecomesTarget)
             return frame is
@@ -121,11 +123,15 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
         {
             Dealer: Affected.TriggeringPermanent, Recipient: Affected.Target { Slot: 0, Distributive: false, JoinedSource: null },
             Amount: QuantityDef.CountOf { Group: { Distributive: false, ManaValue: null } group },
-            Players: DamagedPlayers.None,
+            Players: DamagedPlayers.None, PrintedSource: null,
         },
         Targets: [var target], Word: null,
     } && entry.Another == entry.OrSelf && CreatureTypes.IsCreatureType(subtype) && target == TargetSpec.AnyTarget()
         && group.Filter == Selector.Permanents(ObjectFilter.Is(subtype) & ObjectFilter.YouControl);
+
+    private static bool IsSpellCastPower(TriggeredAbilityDef frame) =>
+        frame is { Optional: false, If: null, Targets.Count: 0, Word: null }
+        && CastSpellPowerSequence.CanRead(frame.When) && CastSpellPowerSequence.IsSequence(frame.Effect);
 
     private static bool IsOptionalEntryDraw(TriggeredAbilityDef frame)
     {
@@ -179,6 +185,7 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
         {
             Form = ProofForm.Scenarios, Item = "Majik-Gaming/majik#6296",
             Partitions = Proved,
+            Wordings = ["each opponent"],
         };
     }
 
@@ -288,6 +295,7 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
     private static string PartitionOf(TriggeredAbilityDef frame)
     {
         if (frame.Effect is EffectDef.ExileTopForPlay) return UpkeepExilePlay;
+        if (IsSpellCastPower(frame)) return SpellCastPower;
         if (!frame.Optional)
             return frame.If is not null ? StepIf : IsCountedEntryDamage(frame) ? CountedEntryDamage : PartitionOf(frame.When);
         return frame.When switch

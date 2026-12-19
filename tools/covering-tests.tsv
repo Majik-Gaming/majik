@@ -24,6 +24,14 @@ Majik.Core/CardText/PrintedLine.cs	Majik.Core.Tests	class	CardText.PrintedParagr
 Majik.Core/CardText/PrintedLines.cs	Majik.Core.Tests	class	CardText.PrintedParagraphScopeTests	-	separate printed contexts per face
 Majik.Core/CardText/LineText.cs	Majik.Core.Tests	class	CardText.PrintedParagraphScopeTests	-	unconditional and ambiguous paragraph lookup
 Majik.Core/CardText/Families/AdditionalEntryCountersFamily.cs	Majik.Core.Tests	class	CardText.PrintedParagraphScopeTests	-	entry counter reader uses the unconditional paragraph lookup
+Majik.Bot.Probes/Commander*.cs	Majik.Bot.Tests	class	Probes.CommanderAdmissionTests	1	#6640: Commander admission aggregation and build revision
+Majik.Bot.Probes/CommanderAdmission.cs	Majik.Bot.Tests	class	FullGameGate.CommanderFullGameGateTests	-	#6640: shared production admission before each Commander game
+Majik.Bot.Probes/StockCommanderLists.cs	Majik.Bot.Tests	class	Probes.CommanderAdmissionTests	1	#6640: exact stock Commander fixtures
+Majik.Core.Api/DeckCheck.cs	Majik.Bot.Tests	class	Probes.CommanderAdmissionTests	1	#6640: the audit preserves the production admission verdict
+Majik.Console/Commands/CommanderAuditCommand.cs	Majik.Core.Tests	class	CardData.CommanderAuditCommandTests	-	#6640: Commander audit command outcomes and report paths
+Majik.Console/Program.cs	Majik.Core.Tests	class	CardData.CommanderAuditCommandTests	-	#6640: Commander audit command registration
+tools/commander-audit.ps1	Majik.Core.Tests	class	CardData.CommanderAuditCommandTests	-	#6640: command outcomes before the launcher publishes evidence
+tools/commander-audit-snapshot.ps1	Majik.Core.Tests	class	CardData.CommanderAuditCommandTests	-	#6640: build only the requested snapshot
 Majik.Core/CardData/**	Majik.Core.Api.Tests	class	DoneRecords.ConstructedLineGuardTests	7	#6312: named deck construction must install every claimed typed activation
 Majik.Core/CardText/**	Majik.Core.Api.Tests	class	DoneRecords.ConstructedLineGuardTests	-	#6312: whole-line readers provide activation obligations
 Majik.Core/Definitions/**	Majik.Core.Api.Tests	class	DoneRecords.ConstructedLineGuardTests	-	#6312: frames must realize their activation obligations
