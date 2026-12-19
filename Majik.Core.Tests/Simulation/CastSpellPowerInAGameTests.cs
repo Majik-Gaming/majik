@@ -134,8 +134,10 @@ public sealed class CastSpellPowerInAGameTests
         Assert.True(Assert.IsType<Spell>(fork.Game.Services.Stack.Top).IsCopy);
     }
 
-    [Fact]
-    public async Task TwoFiringsUseSeparateIncarnationsWhenTheCardIsRecastByAnotherPlayer()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task TwoFiringsUseSeparateIncarnationsWhenTheCardIsRecastByAnotherPlayer(bool counterSecondCast)
     {
         using var game = Table();
         var first = game.Players[3];
@@ -157,6 +159,11 @@ public sealed class CastSpellPowerInAGameTests
         Assert.Equal(2, firings.Length);
         Assert.Contains(firings, f => f.TriggeringObject?.Object == firstRef && f.Firing.CastPowerCaster == first);
         Assert.Contains(firings, f => f.TriggeringObject?.Object == secondRef && f.Firing.CastPowerCaster == second);
+        if (counterSecondCast)
+        {
+            Fx.Counter(game.Services.Stack, Assert.IsType<Spell>(game.Services.Stack.Top));
+            Assert.Equal(secondRef, card.Memory!.LatestCast(card.InstanceId)!.Ref);
+        }
 
         var fork = Copy(game.Game, game.Services.Stack);
         await Resolve(fork);
