@@ -107,6 +107,7 @@ public sealed class MoxDiamondEntersReplacementEffect
         {
             ExistingMoveContributionClaim = (input, card) => ReferenceEquals(input.Card, _source)
                 && input.FromZone != ZoneType.Battlefield && card.Zone == ZoneType.Hand
+                && ResolveChooser(input)?.Zones.Hand.ContainsCard(card) == true
                 && CurrentTypes.HasType(card, CardType.Land),
         };
     }

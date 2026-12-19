@@ -1,5 +1,6 @@
 using FluentAssertions;
 using Majik.Core.Cards;
+using Majik.Core.Decisions;
 using Majik.Core.Effects;
 using Majik.Core.Events;
 using Majik.Core.Primitives;
@@ -811,51 +812,54 @@ public sealed class ZoneServiceSimultaneousTests
     }
 
     [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task MoxDiamondCanClaimAnExistingLandBeforeItsLaterEntry(bool bobActive)
+    [InlineData(false, false)]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    [InlineData(true, true)]
+    public async Task MoxDiamondClaimsOnlyItsChoosersHandWithoutDelayingIndependentChoices(bool bobActive, bool crossController)
     {
         using var game = new TestGame(carol: new());
         var zones = game.Services.Zones;
         game.SetTurn(bobActive ? game.Bob : game.Alice);
-        var mox = game.Place(game.Bob, Majik.Core.CardData.Factories.MoxDiamondFactory.Create(
-            game.Bob, game.Services.Replacements, agentSelector: null), ZoneType.Library);
+        var owner = crossController ? game.Alice : game.Bob;
+        var mox = game.Place(owner, Majik.Core.CardData.Factories.MoxDiamondFactory.Create(
+            owner, game.Services.Replacements, agentSelector: null), ZoneType.Library);
         var land = game.Place(game.Bob, "Forest", ZoneType.Hand);
+        var shockLand = (Permanent)game.Place(game.Alice, "Hallowed Fountain", ZoneType.Hand);
         var independent = game.Place(game.Alice, "Invasion of Gobakhan // Lightshield Array", ZoneType.Hand);
-        var log = new List<string>();
-        game.Script(game.Alice).QueueChoice(_ =>
-        {
-            log.Add("choose battle protector");
-            return [game.Carol];
-        });
+        var life = game.Alice.LifeTotal;
+        var questions = new List<Decision>();
+        game.Services.Decisions.Decided += entry => questions.Add(entry.Decision);
+        game.Script(game.Alice).QueueYesNo(true);
+        game.Script(game.Alice).QueueChoice(_ => [game.Carol]);
         game.Script(game.Bob).QueueYesNo(true);
-        game.Script(game.Bob).QueueFromHand(_ =>
-        {
-            log.Add("choose land to discard");
-            return land;
-        });
+        game.Script(game.Bob).QueueFromHand(land);
         var moves = game.Record<CardMovedEvent>();
         var discards = game.Record<DiscardedEvent>();
         game.Services.Replacements.Register(new LambdaReplacement<ZoneMoveIntent>(
             (move, _) => ReferenceEquals(move.Card, land) && move.ToZone == ZoneType.Battlefield, (move, _) => move,
-            (move, _, _) =>
-            {
-                log.Add("prepare losing land entry");
-                return ValueTask.FromResult<ZoneMoveIntent?>(move);
-            }, oneShot: true));
+            (_, _, _) => throw new InvalidOperationException("The losing land entry was prepared."), oneShot: true));
 
         var context = new Majik.Core.Abilities.ResolutionContext(game.Alice, null, game.Context(game.Alice), []);
         await zones.MoveCardsToAsync([
-            new ZoneMove(mox, ZoneType.Battlefield),
+            new ZoneMove(mox, ZoneType.Battlefield, game.Bob),
             new ZoneMove(land, ZoneType.Battlefield, game.Alice),
+            new ZoneMove(shockLand, ZoneType.Battlefield),
             new ZoneMove(independent, ZoneType.Battlefield)], context);
 
-        Assert.Equal(bobActive ? new[] { "choose land to discard", "choose battle protector" }
-            : ["choose battle protector", "choose land to discard"], log);
+        (Majik.Core.Players.Player, DecisionReason)[] aliceQuestions = [(game.Alice, DecisionReason.AsEnters), (game.Alice, DecisionReason.Player)];
+        (Majik.Core.Players.Player, DecisionReason)[] bobQuestions = [(game.Bob, DecisionReason.May), (game.Bob, DecisionReason.FromHand)];
+        Assert.Equal(bobActive ? [.. bobQuestions, .. aliceQuestions] : aliceQuestions.Concat(bobQuestions),
+            questions.Select(question => (question.For, question.Context.Reason)));
+        Assert.Equal(shockLand.Name, Assert.Single(questions, question => question.Context.Reason == DecisionReason.AsEnters).Context.SourceName);
         Assert.Equal(ZoneType.Battlefield, mox.Zone);
+        Assert.Same(game.Bob, mox.Controller);
         Assert.Equal(ZoneType.Graveyard, land.Zone);
+        Assert.Equal(ZoneType.Battlefield, shockLand.Zone);
+        Assert.False(shockLand.IsTapped);
+        Assert.Equal(life - 2, game.Alice.LifeTotal);
         Assert.Same(land, Assert.Single(discards).Card);
-        Assert.Equal(new ICard[] { mox, land, independent }, moves.Select(move => move.Card));
+        Assert.Equal(new ICard[] { mox, land, shockLand, independent }, moves.Select(move => move.Card));
     }
 
     [Theory]
@@ -863,6 +867,7 @@ public sealed class ZoneServiceSimultaneousTests
     [InlineData(1, true, false)]
     [InlineData(2, false, false)]
     [InlineData(2, true, false)]
+    [InlineData(2, false, true)]
     [InlineData(2, true, true)]
     public async Task NestedContributionsFollowTheirParentBeforeALaterSibling(int active, bool rejectEarlier, bool retry)
     {
@@ -893,7 +898,8 @@ public sealed class ZoneServiceSimultaneousTests
             })
         {
             ExistingMoveContributionClaim = (move, card) =>
-                ReferenceEquals(move.Card, parent) && ReferenceEquals(card, forest),
+                ReferenceEquals(move.Card, parent) && (ReferenceEquals(card, forest) || ReferenceEquals(card, earlier)
+                    || ReferenceEquals(card, later) || ReferenceEquals(card, tail)),
         });
         game.Services.Replacements.Register(new LambdaReplacement<ZoneMoveIntent>(
             (move, _) => ReferenceEquals(move.Card, earlier), (move, _) => move,
@@ -944,6 +950,81 @@ public sealed class ZoneServiceSimultaneousTests
         if (tail is not null) expected.Add(tail);
         Assert.Equal(expected, moves.Select(move => move.Card));
         Assert.Equal(moves, Assert.Single(batch).Moves.Moves);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task AnUndeclaredExistingMoveFailsBeforeItJoinsTheBatch(bool synchronousProducer)
+    {
+        using var game = new TestGame();
+        var zones = game.Services.Zones;
+        var input = game.Place(game.Alice, "Swamp", ZoneType.Hand);
+        var producer = game.Place(game.Alice, "Mountain", ZoneType.Hand);
+        var land = game.Place(game.Alice, "Forest", ZoneType.Hand);
+        var moves = game.Record<CardMovedEvent>();
+        game.Services.Replacements.Register(new LambdaReplacement<ZoneMoveIntent>(
+            (move, _) => ReferenceEquals(move.Card, input),
+            (move, _) => { zones.MoveCardTo(producer, ZoneType.Exile); return move; }));
+        game.Services.Replacements.Register(new LambdaReplacement<ZoneMoveIntent>(
+            (move, _) => ReferenceEquals(move.Card, producer),
+            (_, _) => { zones.ExileFaceDown(land, ZoneType.Hand, [game.Alice]); return null; },
+            async (_, _, ctx) => { await zones.MoveCardToAsync(land, ZoneType.Graveyard, ctx); return null; })
+        {
+            ExistingMoveContributionClaim = (_, _) => false,
+        });
+
+        var context = Majik.Core.Abilities.ResolutionContext.For(game.Alice, null, game.Context(), null);
+        var failure = await Assert.ThrowsAsync<InvalidOperationException>(async () =>
+            await zones.MoveCardToAsync(synchronousProducer ? input : producer, ZoneType.Graveyard, context));
+
+        Assert.Contains("Mountain contributed an undeclared move of Forest", failure.Message);
+        Assert.Empty(moves);
+        Assert.Equal(ZoneType.Hand, land.Zone);
+        Assert.False(land.IsExiledFaceDown);
+        Assert.Equal(ZoneType.Hand, producer.Zone);
+        await zones.MoveCardToAsync(land, ZoneType.Exile, context);
+        Assert.Same(land, Assert.Single(moves).Card);
+    }
+
+    [Fact]
+    public async Task ARetainedDeclarationChecksAnOpaqueDescendantAgainstThePhysicalCard()
+    {
+        using var game = new TestGame();
+        var zones = game.Services.Zones;
+        game.SetTurn(game.Bob);
+        var forest = game.Place(game.Alice, "Forest", ZoneType.Library);
+        var producer = game.Place(game.Bob, "Mountain", ZoneType.Hand);
+        var child = game.Place(game.Alice, "Swamp", ZoneType.Hand);
+        var retry = game.Place(game.Bob, "Island", ZoneType.Hand);
+        var attempts = 0;
+        var producerCalls = 0;
+        var original = forest.Ref;
+        var moves = game.Record<CardMovedEvent>();
+        game.Services.Replacements.Register(new LambdaReplacement<ZoneMoveIntent>(
+            (move, _) => ReferenceEquals(move.Card, producer),
+            (move, _) => { producerCalls++; zones.MoveCardTo(child, ZoneType.Exile); return move; })
+        {
+            ExistingMoveContributionClaim = (_, card) => ReferenceEquals(card, child),
+        });
+        game.Services.Replacements.Register(new LambdaReplacement<ZoneMoveIntent>(
+            (move, _) => ReferenceEquals(move.Card, retry),
+            (move, _) => ++attempts == 1 ? throw new EntryBoardChanged() : move));
+        game.Services.Replacements.Register(new LambdaReplacement<ZoneMoveIntent>(
+            (move, _) => ReferenceEquals(move.Card, child),
+            (move, _) => { ManifestEffect.Resolve(game.Alice, zones); return move; }));
+
+        var context = Majik.Core.Abilities.ResolutionContext.For(game.Bob, null, game.Context(), null);
+        var failure = await Assert.ThrowsAsync<InvalidOperationException>(async () =>
+            await zones.MoveCardsToAsync([new(producer, ZoneType.Graveyard), new(retry, ZoneType.Graveyard)], context));
+
+        Assert.Contains("Mountain contributed an undeclared move of Forest", failure.Message);
+        Assert.Equal(1, producerCalls);
+        Assert.Equal(2, attempts);
+        Assert.Equal(original, forest.Ref);
+        Assert.Empty(moves);
+        await zones.MoveCardToAsync(forest, ZoneType.Exile, context);
+        Assert.Same(forest, Assert.Single(moves).Card);
     }
 
     [Theory]

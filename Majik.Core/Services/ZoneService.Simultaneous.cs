@@ -582,9 +582,15 @@ public partial class ZoneService
         public void Include(IReadOnlyList<PlannedMove> moves, ResolutionContext ctx, Action? prepared, bool synchronous = false)
         {
             var parent = Batch!.Preparing;
+            var stamps = new ObjectRef?[moves.Count];
+            for (var i = 0; i < moves.Count; i++)
+            {
+                var physical = MoveIdentity(moves[i].Intent.Card);
+                Batch.ValidateContribution(physical);
+                stamps[i] = (physical as Card)?.Ref;
+            }
             var first = Batch.AddContributions(parent.Contribution, Math.Max(1, moves.Count), synchronous);
-            var input = new Contribution(moves, moves.Select(m => (MoveIdentity(m.Intent.Card) as Card)?.Ref).ToArray(),
-                ctx, parent, first, prepared);
+            var input = new Contribution(moves, stamps, ctx, parent, first, prepared);
             void Enlist(SimultaneousScope scope)
             {
                 for (var i = 0; i < input.Moves.Count; i++)
@@ -951,7 +957,11 @@ public partial class ZoneService
 
         public void Add(PendingMove move, PreparedMove? ready = null, int order = 0)
         {
-            if (Batch?.Recording is { } chain) RecordMove(chain, move, ready, order);
+            if (Batch?.Recording is { } chain)
+            {
+                Batch.ValidateContribution(MoveIdentity(move.Card));
+                RecordMove(chain, move, ready, order);
+            }
             var entry = new Entry(move with { IsPrepared = ready.HasValue }, InstructionIndex, order, ready?.Host);
             if (_first is not { } first)
             {

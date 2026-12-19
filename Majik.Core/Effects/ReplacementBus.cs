@@ -326,7 +326,7 @@ public sealed class ReplacementBus
         var completed = batch.Resume(intent);
         if (completed is { Prohibited: true }) return (ZoneMoveIntent?)completed.Event;
         using var chain = batch.StartChain(intent, completed);
-        return Run(intent, completed: completed, afterStep: step =>
+        return Run(intent, completed: completed, chain: chain, afterStep: step =>
         {
             if (step.Effect.OneShot || chain.HasContributions)
                 chain.Save(step.Current, step.History, HistoryKey(step.Effect), step.Effect.IsProhibition);
@@ -379,18 +379,22 @@ public sealed class ReplacementBus
                 // Stop before spending a shield on an object that has gone.
                 if (Abandoned(step.Event, recipient, asked)) return null;
                 // CR 614.5, 615.5: the effect has had its one opportunity; what it causes is a new event.
-                ValueTask<TIntent?> pending;
                 UsedUp? used = null;
-                Enter(step.Effect);
+                chain?.BeginStep(step.Effect);
                 try
                 {
-                    used = step.UseUp(skipChoices: false);
-                    pending = step.Effect.ReplaceAsync(step.Event, step.History, ctx);
+                    ValueTask<TIntent?> pending;
+                    Enter(step.Effect);
+                    try
+                    {
+                        used = step.UseUp(skipChoices: false);
+                        pending = step.Effect.ReplaceAsync(step.Event, step.History, ctx);
+                    }
+                    finally { Exit(); }
+                    application.Current = await pending.ConfigureAwait(false);
                 }
                 catch { step.Restore(used); throw; }
-                finally { Exit(); }
-                try { application.Current = await pending.ConfigureAwait(false); }
-                catch { step.Restore(used); throw; }
+                finally { chain?.EndStep(); }
                 if (application.Current is DamageIntent result && (result.TargetPlayer?.HasLost == true
                     || (recipient?.IsGone == true && ReferenceEquals(result.Target, recipient.Card))))
                     application.Current = null;
@@ -404,7 +408,7 @@ public sealed class ReplacementBus
 
     private TIntent? Run<TIntent>(TIntent intent, IReadOnlyList<IReplacementEffect<TIntent>>? plan = null,
         bool skipChoices = false, Action<object>? onSkipped = null, Services.EntryBatch.ReplacementResult? completed = null,
-        Action<Application<TIntent>>? afterStep = null) where TIntent : class
+        Services.EntryBatch.ReplacementChain? chain = null, Action<Application<TIntent>>? afterStep = null) where TIntent : class
     {
         var application = new Application<TIntent>(this, intent, completed);
         foreach (var step in application.Steps(plan))
@@ -429,6 +433,7 @@ public sealed class ReplacementBus
             Enter(step.Effect);
             try
             {
+                chain?.BeginStep(step.Effect);
                 used = step.UseUp(skipChoices);
                 if (skipChoices && step.Effect.RequiresChoice && !step.Effect.AsksOnEveryPath)
                 {
@@ -442,7 +447,11 @@ public sealed class ReplacementBus
                 step.Restore(used);
                 throw;
             }
-            finally { Exit(); }
+            finally
+            {
+                chain?.EndStep();
+                Exit();
+            }
             afterStep?.Invoke(step);
         }
         return application.Current;

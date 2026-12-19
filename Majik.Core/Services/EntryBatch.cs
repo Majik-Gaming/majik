@@ -27,16 +27,48 @@ internal sealed class EntryBatch(EntryAnswers given)
     // contributions and deferred payments must survive along with the modified intent.
     internal void RejoinMoves() => Given.RejoinMoves?.Invoke();
 
-    internal int AddContributions(int parent, int count, bool synchronous) => Given.AddContributions(parent, count, synchronous);
+    internal int AddContributions(int parent, int count, bool synchronous) =>
+        Given.AddContributions(parent, count, synchronous, Recording?.MoveClaim);
+
+    internal void ValidateContribution(ICard physical)
+    {
+        if (physical.Zone == ZoneType.None) return; // A fresh object has no existing zone move to compete with.
+        Recording?.MoveClaim?.Validate(physical);
+        Given.ValidateDescendant(Preparing.Contribution, physical);
+    }
+
     internal bool UsesSynchronousChoices => Given.UsesSynchronousChoices(Preparing.Contribution);
     internal int Compare(Position a, Position b) => a.Instruction != b.Instruction
         ? a.Instruction.CompareTo(b.Instruction) : Given.CompareContributions(a.Contribution, b.Contribution);
+
+    internal sealed class MoveContributionClaim(Effects.ZoneMoveIntent original, Func<Effects.ZoneMoveIntent, ICard, bool> claim,
+        MoveContributionClaim? enclosing)
+    {
+        internal void Validate(ICard physical)
+        {
+            if (!claim(original, physical))
+                throw new InvalidOperationException(
+                    $"A replacement for {original.Card.Name} contributed an undeclared move of {physical.Name} (CR 614.6).");
+            enclosing?.Validate(physical);
+        }
+    }
 
     internal sealed class ReplacementChain(EntryBatch batch, object intent, ReplacementResult? earlier) : IDisposable
     {
         private readonly ReplacementChain? _parent = batch.Recording;
         private Action<EntryBatch>? _replay = earlier?.Replay;
         private Action? _retain;
+        private MoveContributionClaim? _moveClaim;
+        internal MoveContributionClaim? MoveClaim => _moveClaim ?? _parent?.MoveClaim;
+
+        internal void BeginStep<TIntent>(Effects.IReplacementEffect<TIntent> effect) where TIntent : class
+        {
+            if (effect is Effects.IReplacementEffect<Effects.ZoneMoveIntent> { ExistingMoveContributionClaim: { } claim }
+                && intent is Effects.ZoneMoveIntent original)
+                _moveClaim = new(original, claim, _parent?.MoveClaim);
+        }
+
+        internal void EndStep() => _moveClaim = null;
 
         // A contributed entrant can itself receive a one-shot replacement. Keep the
         // original entrant and its identity across retries of the enclosing event.
@@ -274,8 +306,9 @@ internal sealed class EntryAnswers
     // retry of the same proposal can use its completed replacements and answers.
     internal Dictionary<(EntryBatch.Position Proposal, object Intent), EntryBatch.ReplacementResult>? Replacements { get; set; }
     private List<(int Parent, int Depth, bool Synchronous)>? _contributions;
+    private Dictionary<int, EntryBatch.MoveContributionClaim>? _moveClaims;
 
-    internal int AddContributions(int parent, int count, bool synchronous)
+    internal int AddContributions(int parent, int count, bool synchronous, EntryBatch.MoveContributionClaim? claim)
     {
         // Member IDs preserve creation order among siblings. Retained replacements
         // rejoin with those same IDs and ancestor links when entry preparation retries.
@@ -285,8 +318,20 @@ internal sealed class EntryAnswers
         if (depth > Effects.ReplacementBus.MaxNestedReplacements)
             throw new Effects.ReplacementLoopException(
                 $"More than {Effects.ReplacementBus.MaxNestedReplacements} nested move contributions (CR 614.5, 104.4b).");
-        for (var i = 0; i < count; i++) nodes.Add((parent, depth, synchronous));
+        for (var i = 0; i < count; i++)
+        {
+            if (claim is not null) (_moveClaims ??= [])[nodes.Count] = claim;
+            nodes.Add((parent, depth, synchronous));
+        }
         return first;
+    }
+
+    // The node IDs and the claims of the steps that produced them survive a retry.
+    internal void ValidateDescendant(int contribution, ICard physical)
+    {
+        if (_moveClaims is not { } claims) return;
+        for (; contribution != 0; contribution = _contributions![contribution].Parent)
+            if (claims.TryGetValue(contribution, out var claim)) claim.Validate(physical);
     }
 
     internal bool UsesSynchronousChoices(int contribution) =>

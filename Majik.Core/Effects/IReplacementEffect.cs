@@ -59,7 +59,8 @@ public interface IReplacementEffect<TIntent> : IReplacementEffect
     /// the original intent and a physical card, report whether this replacement
     /// or its contributions could propose a move of that card. Include possibilities
     /// after other replacements or player choices. A null declaration uses the legacy
-    /// scheduling of opaque callbacks.
+    /// scheduling of opaque callbacks. The awaited move checks each enlisted existing
+    /// physical card against the active declarations, including those of its producers.
     /// </summary>
     internal Func<TIntent, Cards.ICard, bool>? ExistingMoveContributionClaim => null;
 
