@@ -87,7 +87,7 @@ public class DefinitionBuildTests
         ((Action)(() => DefinitionBuild.Build(With(new AbilityDef.Keyword("Flashback")), Alice)))
             .Should().Throw<NotSupportedException>().WithMessage("*Flashback*");
         ((Action)(() => DefinitionBuild.Build(
-            With(new AbilityDef.Static(ContinuousEffectDef.Of(Selector.Source, new LayerPart.Abilities(AbilityChange.AddKeywords("Flying"))))), Alice)))
+            With(new AbilityDef.Static(ContinuousEffectDef.Of(Selector.Source, new LayerPart.Abilities(AbilityChange.AddKeywords("Exalted"))))), Alice)))
             .Should().Throw<NotSupportedException>().WithMessage("*static*");
         ((Action)(() => DefinitionBuild.Build(With(new AbilityDef.Other("Anything")), Alice)))
             .Should().Throw<NotSupportedException>().WithMessage("*no frame*");

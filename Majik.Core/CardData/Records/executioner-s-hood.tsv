@@ -1,0 +1,5 @@
+card	line	proved by	text
+Executioner's Hood	hash	99208d9f0c6a3c81	
+Executioner's Hood	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2} Artifact — Equipment
+Executioner's Hood	1	family:static-bonus(equipped intimidate)	Equipped creature has intimidate.
+Executioner's Hood	2	family:equip({2})	Equip {2}

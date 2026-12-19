@@ -3,4 +3,4 @@ Frantic Strength	hash	7c1f894b8fc78f6c
 Frantic Strength	0	-	{2}{G} Enchantment — Aura
 Frantic Strength	1	-	Flash
 Frantic Strength	2	-	Enchant creature
-Frantic Strength	3	-	Enchanted creature gets +2/+2 and has trample.
+Frantic Strength	3	family:static-bonus(enchanted +2/+2 trample)	Enchanted creature gets +2/+2 and has trample.

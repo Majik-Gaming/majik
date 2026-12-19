@@ -1,4 +1,5 @@
 using System.Collections.Immutable;
+using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Costs;
 using Majik.Core.Effects;
@@ -81,6 +82,9 @@ public sealed record PaymentReceipt(
     /// <summary>The mana abilities activated for the payment, to reverse
     /// when the action it paid for is reversed (CR 732.1).</summary>
     internal ProducedMana? Mana { get; init; }
+
+    /// <summary>CR 603.2 — occurrences matched at mana spend, to publish if the cast succeeds.</summary>
+    internal List<TriggerMatch>? SpendTriggers { get; init; }
 
     /// <summary>
     /// CR 702.44b — how many mana of each colour were spent (colourless mana

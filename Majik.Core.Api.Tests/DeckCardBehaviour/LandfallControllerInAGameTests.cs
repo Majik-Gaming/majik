@@ -4,7 +4,9 @@ using FluentAssertions;
 using Majik.Core.Abilities;
 using Majik.Core.Api.Commands;
 using Majik.Core.Api.Dtos;
+using Majik.Core.Api.Tests.DeckValidation;
 using Majik.Core.Cards;
+using Majik.Core.Cards.Types;
 using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Effects;
 using Majik.Core.Events;
@@ -16,6 +18,7 @@ using Majik.Core.Services;
 using Majik.Core.Simulation;
 using Majik.Core.StateMachine;
 using Majik.Core.Tokens;
+using Majik.Core.ValueObjects;
 using Majik.Core.Zones;
 using Majik.TestSupport;
 using Xunit;
@@ -226,24 +229,46 @@ public sealed class LandfallControllerInAGameTests
     }
 
     [Fact]
-    public async Task AStolenNonPumpTrigger_FiresForTheThiefsLandOnly()
+    [Validates("Rampaging Baloths", 2)]
+    public async Task RampagingBaloths_CreatesOneBeastForEachOfItsControllersLands()
     {
         using var game = new TestGame();
-        var baloths = game.Place(game.Alice, "Rampaging Baloths");
-        game.Services.Effects.Register(ControlEffects.Gain((Permanent)baloths, game.Bob));
+        var baloths = (Creature)game.Place(game.Alice, "Rampaging Baloths");
+        game.Services.Effects.Register(ControlEffects.Gain(baloths, game.Bob));
+        baloths.Owner.Should().BeSameAs(game.Alice);
+        baloths.Controller.Should().BeSameAs(game.Bob);
+        var stacked = Stacked(game);
 
         game.Enter(game.Alice, "Forest");
         await game.ResolveAsync();
-        Beasts(game.Alice).Should().Be(0);
-        Beasts(game.Bob).Should().Be(0);
+        stacked.Should().BeEmpty("the land entered under Alice's control (CR 109.5, 603.6a)");
+        Tokens(game.Alice).Should().BeEmpty();
+        Tokens(game.Bob).Should().BeEmpty();
 
         game.Enter(game.Bob, "Forest");
         await game.ResolveAsync();
-        Beasts(game.Bob).Should().Be(1, "CR 109.5");
-        Beasts(game.Alice).Should().Be(0);
+        stacked.Should().ContainSingle().Which.Controller.Should().BeSameAs(game.Bob, "CR 603.3a");
+        Tokens(game.Bob).Should().ContainSingle();
 
-        static int Beasts(Player player) => player.Zones.Battlefield.GetCards()
-            .Count(c => c is Permanent { IsToken: true });
+        game.Enter(game.Bob, "Mountain");
+        await game.ResolveAsync();
+        stacked.Should().HaveCount(2);
+        stacked.Should().OnlyContain(trigger => trigger.Controller == game.Bob);
+        Tokens(game.Bob).Should().HaveCount(2).And.AllSatisfy(token =>
+        {
+            var beast = token.Should().BeOfType<Creature>().Which;
+            beast.GetEffectiveSubtypes().Should().Equal(CardSubtype.Beast);
+            beast.GetEffectiveColors().Should().Equal(ManaColor.Green);
+            Stats(beast).Should().Be((4, 4), "CR 111.3");
+            beast.Owner.Should().BeSameAs(game.Bob, "CR 111.2");
+            beast.Controller.Should().BeSameAs(game.Bob, "CR 111.2");
+        });
+        Tokens(game.Alice).Should().BeEmpty();
+        game.Script(game.Alice).YesNoAsked.Should().BeEmpty();
+        game.Script(game.Bob).YesNoAsked.Should().BeEmpty("the current Oracle text makes token creation mandatory");
+
+        static IEnumerable<Permanent> Tokens(Player player) => player.Zones.Battlefield.GetCards()
+            .OfType<Permanent>().Where(card => card.IsToken);
     }
 
     [Fact]

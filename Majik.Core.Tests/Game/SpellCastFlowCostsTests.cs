@@ -212,28 +212,40 @@ public class SpellCastFlowCostsTests
     public async Task ACostThatFailsAfterASacrifice_GivesTheCreatureBack()
     {
         _game.Place(_bob, "Blood Artist");
+        _game.Place(_alice, "Wandertale Mentor");
         var bear = _game.Place(_alice, new Creature("Bear", "1G", 2, 2));
         bear.Counters.Add(Majik.Core.Counters.CounterType.PlusOnePlusOne, 2);
         ((Permanent)_game.Place(_alice, "Swiftfoot Boots")).AttachTo(bear);
-        var spell = _game.Place(_alice, new Sorcery("Stub Spell", "B"), ZoneType.Hand);
-        _game.AddMana(_alice, "B");
+        var spell = _game.Place(_alice, "Hill Giant", ZoneType.Hand);
+        _game.AddMana(_alice, "3R");
         var agent = new ScriptedAgent();
         agent.QueueMana(PaymentAnswer.Proposed);
         ZoneType? whenItFails = null;
+        int? manaWhenItFails = null;
+        int? triggersWhenItFails = null;
         var ctx = new GameContext(_alice, new[] { _alice, _bob }, _alice, 1, StepStateType.PreCombatMain, _stack);
         var def = new SpellDefinition(
             Modes: System.Array.Empty<string>(), HasVariableX: false,
             TargetRequests: System.Array.Empty<TargetRequest>(),
             EffectFactory: _ => System.Array.Empty<IEffect>(),
-            AdditionalCosts: [new SacrificeACreatureAdditionalCost(), new CannotBePaidAfterAll(() => whenItFails = bear.Zone)]);
+            AdditionalCosts: [new SacrificeACreatureAdditionalCost(), new CannotBePaidAfterAll(() =>
+            {
+                whenItFails = bear.Zone;
+                manaWhenItFails = _alice.ManaPool.Total;
+                triggersWhenItFails = _game.Services.Triggers.PendingCount;
+            })]);
         string State() => StateFingerprint.Of([_alice, _bob], _stack, _game.Services.Triggers.PendingCount);
         var (before, same) = (State(), bear.Ref);
 
-        var act = async () => await _flow.CastAsync(_alice, spell, def, agent, ctx);
+        var act = async () => await _flow.CastAsync(_alice, spell, def, agent, ctx,
+            payment: CastPayment.Asked(PaymentContext.For(_alice)));
 
         await act.Should().ThrowAsync<System.InvalidOperationException>().WithMessage("*cannot be paid after all*");
         whenItFails.Should().Be(ZoneType.Graveyard, "the sacrifice was paid first");
+        manaWhenItFails.Should().Be(0, "the cost failed after actual expenditure");
+        triggersWhenItFails.Should().Be(1, "Blood Artist sees the sacrifice, and Expend is still provisional");
         State().Should().Be(before);
+        _alice.ManaSpentOnSpellsThisTurn.Should().Be(0, "the reversed cast contributes no mana to Expend (CR 732.1)");
         bear.Ref.Should().Be(same);
         bear.GetEffectivePower().Should().Be(4);
     }

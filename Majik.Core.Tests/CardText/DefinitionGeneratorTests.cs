@@ -37,10 +37,18 @@ public sealed class DefinitionGeneratorTests
     // ── what a line must be ─────────────────────────────────────────────
 
     [Fact]
-    public void AnEquipmentBonusWithAKeyword_IsRefusedAsAWhole()
+    public void AnEquipmentBonusWithAKeyword_IsWrittenAsOneStaticEffect()
     {
         var row = Row("Zz Fixture Wing", "Artifact — Equipment",
             "Equipped creature gets +1/+1 and has flying.\nEquip {1}", power: null, toughness: null);
+        FileOf(row).Should().Contain("new LayerPart.PtModify(PtFormula.Of(1, 1)),").And.Contain("AbilityChange.AddKeywords(\"Flying\")");
+    }
+
+    [Fact]
+    public void AnEquipmentBonusWithAKeywordThatNeedsMoreThanItsMarker_IsRefusedAsAWhole()
+    {
+        var row = Row("Zz Fixture Wing", "Artifact — Equipment",
+            "Equipped creature gets +1/+1 and has ward {1}.\nEquip {1}", power: null, toughness: null);
         Refused(row).Should().ContainSingle().Which.Should().Contain("line 1").And.Contain("not read whole");
     }
 

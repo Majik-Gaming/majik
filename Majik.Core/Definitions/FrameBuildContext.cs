@@ -155,8 +155,10 @@ public sealed class FrameBuildContext
         WhileOnBattlefield(Effects(source => [new DefinedStaticEffect(ability.Effect, layer, source)], requirement));
     }
 
-    // The one layer a static ability's effect is registered in. A definition that asks for more is refused until
-    // there is a frame that applies each part in its own layer (CR 613.1, 613.6).
+    // The one layer a static ability's effect is registered in: the effect's own layer, which is where its power and
+    // toughness change applies (CR 613.4c), or layer 6 when it only gives abilities (CR 613.1f). An ability part of an
+    // effect that has a change of power and toughness applies in layer 6 first, to the same objects (CR 613.6).
+    // A definition that asks for more is refused until there is a frame that applies it (CR 613.1).
     private Layer LayerOf(AbilityDef.Static ability)
     {
         if (ability.CharacteristicDefining)
@@ -166,18 +168,17 @@ public sealed class FrameBuildContext
             throw new NotSupportedException(
                 $"{_card.Name}: only a static ability with the default battlefield duration has a frame (CR 611.3a).");
         var parts = ability.Effect.Parts;
-        if (parts.Select(p => p.Sublayer).Distinct().Skip(1).Any())
-            throw new NotSupportedException(
-                $"{_card.Name}: a static ability with parts in more than one layer has no frame yet (CR 613.1), "
-                + "as in an \"and has\" line (#5940).");
         if (ability.Effect.Affects is ZoneSelector { Zone: ZoneType.Stack } spells
             && Layers.Legacy.LegacyBoard.SelectsBySpellAlone(spells.Filter)
             && parts.All(part => part is LayerPart.Abilities { Change: AbilityChange.AddAbilities add }
                 && add.Added.All(a => a is AbilityDef.Keyword { Value: null })))
             return Layer.Abilities;
-        if (parts.Any(p => p is not LayerPart.PtModify))
+        var changesPt = parts.Count(p => p is LayerPart.PtModify);
+        var givesAbilities = parts.Count(p => p is LayerPart.Abilities);
+        if (changesPt > 1 || givesAbilities > 1 || changesPt + givesAbilities != parts.Length)
             throw new NotSupportedException(
-                $"{_card.Name}: only a power and toughness change has a static ability frame yet (CR 613.4c).");
+                $"{_card.Name}: only one power and toughness change and one ability change have a static ability frame yet "
+                + "(CR 613.1f, 613.4c, 613.6).");
         // The live service selects objects before applying any 7c parts. A selector or formula reading
         // P/T can depend on another 7c change and must wait for the layer engine (#4592, CR 613.8).
         var filter = ability.Effect.Affects switch
@@ -192,10 +193,24 @@ public sealed class FrameBuildContext
         const CharacteristicSet pt = CharacteristicSet.Power | CharacteristicSet.Toughness;
         if ((filter.Reads & pt) != 0 || parts.Any(part => (part.Reads & pt) != 0))
             throw new NotSupportedException($"{_card.Name}: a layer 7c dependency has no frame yet (CR 613.8, #4592).");
-        foreach (LayerPart.PtModify part in parts)
+        if (givesAbilities > 0)
+        {
+            // A group "with flying" that is itself given flying re-enters the layer pass (CR 613.8, #3890).
+            if ((filter.Reads & CharacteristicSet.Abilities) != 0)
+                throw new NotSupportedException(
+                    $"{_card.Name}: a selector that reads abilities has no frame for an ability change yet (CR 613.8, #3890).");
+            foreach (LayerPart.Abilities part in parts.Where(p => p is LayerPart.Abilities))
+                if (part.Change is not AbilityChange.AddAbilities add
+                    || add.Added.Any(a => a is not AbilityDef.Keyword { Value: null } keyword
+                        || !GrantedAbility.WorksFromItsMarker(keyword.Name)))
+                    throw new NotSupportedException(
+                        $"{_card.Name}: only an added keyword that works from its marker alone has a static ability frame yet "
+                        + "(CR 613.1f, #3842).");
+        }
+        foreach (LayerPart.PtModify part in parts.Where(p => p is LayerPart.PtModify))
             if (part.Delta.Power is { Fixed: null } || part.Delta.Toughness is { Fixed: null })
                 throw new NotSupportedException($"{_card.Name}: only fixed power and toughness changes have a frame yet.");
-        return Layer.PT_Modify;
+        return changesPt > 0 ? Layer.PT_Modify : Layer.Abilities;
     }
 
     // Registers the effects together and removes them together, each needing the ability when one is given.

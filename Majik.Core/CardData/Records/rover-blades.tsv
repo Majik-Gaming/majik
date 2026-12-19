@@ -1,0 +1,7 @@
+card	line	proved by	text
+Rover Blades	hash	56b12c7fa03d3a24	
+Rover Blades	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3} Artifact — Equipment Vehicle 2/2
+Rover Blades	1	family:combat-keyword(double strike)	Double strike
+Rover Blades	2	family:static-bonus(equipped double strike)	Equipped creature has double strike.
+Rover Blades	3	family:equip({4})	Equip {4}
+Rover Blades	4	family:crew(2)	Crew 2

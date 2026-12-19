@@ -362,6 +362,13 @@ public static class Triggers
             e.Spell.Controller is { } caster && ReferenceEquals(caster, ability.Controller)
             && caster.SpellsCastThisTurn == n);
 
+    /// <summary>CR 700.14, 603.2 — "Whenever you expend N": spending mana takes
+    /// the caster's tally from below <paramref name="n"/> to at least that much.
+    /// "You" is the ability's controller at the payment (CR 109.5).</summary>
+    internal static ITriggerCondition OnExpend(Player builtFor, int n) =>
+        new EventTriggerCondition<SpellManaPayment>((e, ability) =>
+            ReferenceEquals(e.Payer, You(ability, builtFor)) && e.Before < n && n <= e.After);
+
     /// <summary>"Whenever a player casts their Nth spell each turn"; counted as
     /// <see cref="OnYouCastYourNthSpellEachTurn"/> counts.</summary>
     public static ITriggerCondition OnAnyPlayerCastsTheirNthSpellEachTurn(int n) =>

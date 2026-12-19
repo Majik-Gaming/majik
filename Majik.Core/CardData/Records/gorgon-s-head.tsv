@@ -1,0 +1,5 @@
+card	line	proved by	text
+Gorgon's Head	hash	b27cc5847112147a	
+Gorgon's Head	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1} Artifact — Equipment
+Gorgon's Head	1	family:static-bonus(equipped deathtouch)	Equipped creature has deathtouch.
+Gorgon's Head	2	family:equip({2})	Equip {2}
