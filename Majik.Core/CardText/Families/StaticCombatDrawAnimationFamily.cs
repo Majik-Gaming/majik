@@ -33,7 +33,6 @@ public sealed class StaticCombatDrawAnimationFamily : WholeLineFamily, IAbilityS
 
     protected override LineReading? ReadLine(string text, CardEntity? card) =>
         card is not null && LineText.HasOneFace(card) && LineText.Bare(text) == Line
-        && LineText.UnconditionalParagraph(card, Line) is { Face: null }
             ? new(Name, Parameters) : null;
 
     protected override string? PrintLine(LineReading reading) =>

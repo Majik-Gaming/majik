@@ -21,7 +21,6 @@ public sealed class EnchantCreatureFamily : WholeLineFamily, IAbilitySourceWrite
             || card.Faces.Count != 0 || !LineText.HasOneFace(card)) return null;
         var types = TypeLineParser.Parse(card.TypeLine);
         return types.Types.Contains(CardType.Enchantment) && types.Subtypes.Contains(CardSubtype.Aura)
-            && LineText.UnconditionalParagraph(card, Keyword) is { Face: null }
                 ? new LineReading(Name, "creature") : null;
     }
 

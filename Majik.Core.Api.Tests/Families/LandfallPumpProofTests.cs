@@ -305,14 +305,14 @@ public sealed class LandfallPumpProof : WholeLineProof<LandfallPumpFamily>
     private static readonly CardEntity Plain = new() { Name = HostName, TypeLine = "Creature — Dog", Layout = "normal" };
 
     // The front of a modal double-faced card (CR 712.1): a creature, and a land on its back.
-    private static readonly CardEntity Front = new()
+    private static CardEntity Front(string text) => new()
     {
         Name = HostName + " // Hound Fixture Valley",
         TypeLine = "Creature — Dog // Land",
         Layout = "modal_dfc",
         Faces =
         [
-            new CardEntityFace(HostName, "{1}{G}", "Creature — Dog", null, "1", "3"),
+            new CardEntityFace(HostName, "{1}{G}", "Creature — Dog", text, "1", "3"),
             new CardEntityFace("Hound Fixture Valley", null, "Land"),
         ],
     };
@@ -326,7 +326,14 @@ public sealed class LandfallPumpProof : WholeLineProof<LandfallPumpFamily>
 
     public override string PartitionOf(LineReading node) => LandfallPumpFamily.PartitionOf(node);
 
-    protected override CardEntity Host(LineReading node) => Parse(node).Front ? Front : Plain;
+    protected override CardEntity Host(LineReading node)
+    {
+        if (!Parse(node).Front) return Plain;
+        var rendered = Family.TryRender(node) ?? "";
+        var prefix = WholeLineFamily.OwnName + ": ";
+        return Front(rendered.StartsWith(prefix, StringComparison.Ordinal)
+            ? rendered[prefix.Length..].Replace(WholeLineFamily.OwnName, "this creature", StringComparison.Ordinal) : rendered);
+    }
 
     // What the reading says the bonus is: the check holds a played mutant to it.
     public override void Arrange(LineReading node, Scene scene)

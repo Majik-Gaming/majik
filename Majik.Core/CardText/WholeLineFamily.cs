@@ -59,7 +59,7 @@ public abstract class WholeLineFamily : INodeFamily<LineReading>
     public FamilyInfo Info { get; protected set; }
 
     /// <summary>The reading of a whole line, or null when the line is not this family's.</summary>
-    protected abstract LineReading? ReadLine(string text, CardEntity? card);
+    protected virtual LineReading? ReadLine(string text, CardEntity? card) => null;
 
     /// <summary>The line a reading prints as, with <see cref="OwnName"/> for the card's own name; null when the
     /// parameters are not ones the family reads. Written from the reading, never from the line it was read from.</summary>
@@ -77,17 +77,35 @@ public abstract class WholeLineFamily : INodeFamily<LineReading>
     /// abilities (<see cref="Define"/>) or one spell, never both; a family that has neither has no definition form yet.</summary>
     public virtual Definitions.SpellDef? DefineSpell(LineReading reading) => null;
 
-    public LineReading? Read(Phrase phrase, IGrammar grammar) => ReadLine(phrase.Text, phrase.Card);
+    public LineReading? Read(Phrase phrase, IGrammar grammar)
+    {
+        var card = phrase.Card ?? (grammar as Grammar.Session)?.Card;
+        return card is not null && phrase.Occurrence is { } printed && printed.RecordText == phrase.Text
+            ? Read(card, printed)
+            : Read(card, phrase.Text);
+    }
 
     /// <summary>The printed line with the card's own name, and "this &lt;its own type&gt;", written as <see cref="OwnName"/>, the way a
     /// node family reads it (<see cref="SelfReference.Normalise"/>): a whole-line family matches the mark, never the name.</summary>
     protected static string Normalised(string text, CardEntity card) => SelfReference.Normalise(text, card);
 
     /// <summary>The reading of <paramref name="text"/> on <paramref name="card"/>, or null.</summary>
-    public LineReading? Read(CardEntity? card, string text) => ReadLine(text, card);
+    public LineReading? Read(CardEntity? card, string text)
+    {
+        if (card is null) return ReadLine(text, null);
+        return LineText.UnconditionalParagraph(card, LineText.Bare(text)) is { } printed
+            ? ReadPrintedLine(printed, card, text) : null;
+    }
+
+    /// <summary>Read an occurrence supplied by <see cref="PrintedLines.Of"/> for the specified card.</summary>
+    internal LineReading? Read(CardEntity card, PrintedLine printed) =>
+        LineText.IsUnconditional(printed) ? ReadPrintedLine(printed, card, printed.RecordText) : null;
+
+    protected virtual LineReading? ReadPrintedLine(PrintedLine printed, CardEntity card, string text) =>
+        ReadLine(text, card);
 
     /// <summary>The parameters of the citation when <paramref name="text"/> is wholly the family's, else null.</summary>
-    public string? ParametersOf(CardEntity? card, string text) => ReadLine(text, card)?.Parameters;
+    public string? ParametersOf(CardEntity? card, string text) => Read(card, text)?.Parameters;
 
     public string Render(LineReading node, IRenderer renderer) => TryRender(node)
         ?? throw new InvalidOperationException($"{Id} does not read the parameters '{node.Parameters}'.");
@@ -100,13 +118,28 @@ public abstract class WholeLineFamily : INodeFamily<LineReading>
 
     /// <summary>Read each face-qualified wording once when resolving a citation. Occurrence counts
     /// belong to the record and installed operations, since one citation can describe identical lines.</summary>
-    protected IEnumerable<LineReading> ReadDistinctPrintedLines(CardEntity card) =>
-        PrintedLines.Of(card).Select(line => line.RecordText).Distinct(StringComparer.Ordinal)
-            .Select(text => ReadLine(text, card)).OfType<LineReading>();
+    protected IEnumerable<LineReading> ReadDistinctPrintedLines(CardEntity card)
+    {
+        var lines = PrintedLines.Of(card);
+        foreach (var text in lines.Where(line => LineText.IsUnconditional(line))
+                     .Select(line => line.RecordText).Distinct(StringComparer.Ordinal))
+            if (LineText.UnconditionalParagraph(lines, text) is { } printed && Read(card, printed) is { } reading)
+                yield return reading;
+    }
 
     /// <summary>The reading a citation stands for, as the card has it, or null when it is not a citation of this
     /// family or its parameters are ones the family does not read.</summary>
-    public virtual LineReading? Uncite(string citation, CardEntity? card = null)
+    public LineReading? Uncite(string citation, CardEntity? card = null)
+    {
+        if (card is null) return UnciteCore(citation);
+        var matches = ReadDistinctPrintedLines(card).Where(reading => Cite(reading) == citation).Distinct().Take(2).ToArray();
+        return matches is [var reading] ? reading : null;
+    }
+
+    internal LineReading? Uncite(string citation, CardEntity card, PrintedLine printed) =>
+        Read(card, printed) is { } reading && Cite(reading) == citation ? reading : null;
+
+    protected virtual LineReading? UnciteCore(string citation, CardEntity? card = null)
     {
         foreach (var name in CitationNames)
         {

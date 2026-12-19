@@ -29,7 +29,6 @@ public sealed class CombatDamageByToughnessFamily : WholeLineFamily, IAbilitySou
     {
         if (card is null || !text.EndsWith(Clause, StringComparison.Ordinal)
             || !LineText.HasOneFace(card) || card.Faces.Count != 0
-            || LineText.UnconditionalParagraph(card, text) is not { Face: null }
             || !TypeLineParser.Parse(card.TypeLine).Types.Any(type => type is CardType.Artifact or CardType.Battle
                 or CardType.Creature or CardType.Enchantment or CardType.Land or CardType.Planeswalker)) return null;
 
@@ -79,7 +78,7 @@ public sealed class CombatDamageByToughnessFamily : WholeLineFamily, IAbilitySou
         var family = new CombatDamageByToughnessFamily();
         foreach (var line in LineSplitter.Lines(text))
         {
-            if (!LineText.IsUnconditional(line) || family.ReadLine(line.Text, entity) is not { } reading) continue;
+            if (family.Read(entity, line) is not { } reading) continue;
             Frame(reading)!.Materialize(new FrameBuildContext(permanent, faceOrdinal: 0, effects)
             {
                 SourceParagraph = new FaceParagraph(line.Number, line.Text),

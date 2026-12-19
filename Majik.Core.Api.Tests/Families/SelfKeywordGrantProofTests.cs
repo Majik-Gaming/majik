@@ -217,9 +217,8 @@ public sealed partial class SelfKeywordGrantProofTests(ITestOutputHelper output)
             found.Should().Be(reading, card.Name);
             Family.TryRender(reading).Should().Be(line.RecordText);
             Family.Uncite(Family.Cite(reading), card).Should().Be(reading);
-            var face = faceName is null ? card : new CardEntity { Name = faceName, TypeLine = "Creature" };
             Family.Define(reading)!.Value.Should().ContainSingle().Which.Should().Be(
-                Grammar.Engine.ReadLine<ActivatedAbilityDef>(line.Text, face, out _));
+                Grammar.Engine.ReadLine<ActivatedAbilityDef>(line, card, out _));
         }
     }
 

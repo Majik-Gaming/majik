@@ -1522,7 +1522,7 @@ public static class OracleActivatedAbilityBinder
             var line = printed.Text;
             // CR 721.2: a station symbol starts a conditional block, including subsequent paragraphs.
             if (CardText.LineSplitter.IsStationBoundary(line)) break;
-            if (printed.Section.Kind != CardText.SectionKind.None || printed.IsModal || !line.Contains(':')) continue;
+            if (!CardText.LineText.IsUnconditional(printed) || !line.Contains(':')) continue;
             // ManlandBinder owns these paragraphs, including the animation's combat rider.
             if (CardText.Families.LandAnimationFamily.Candidate(line)) continue;
             // A named factory owns its whole card. Text-built artifacts keep the other lines bound independently,
@@ -1549,7 +1549,7 @@ public static class OracleActivatedAbilityBinder
                 ?? (CardText.Families.ActivatedSelfBlockingFamily.EndsWithEffect(line)
                 || CardText.RegenerateSelfFamily.IsLine(entity, line)
                 || ((useFrames || restricted) && line.EndsWith(" until end of turn.", StringComparison.Ordinal))
-                ? CardText.Grammar.Engine.ReadLine<Majik.Core.Definitions.ActivatedAbilityDef>(line, entity, out _)
+                ? CardText.Grammar.Engine.ReadLine<Majik.Core.Definitions.ActivatedAbilityDef>(printed, entity, out _)
                 : CardText.Families.SelfPtTradeFamily.ReadFrame(entity, line));
             // Restricted timing, additional costs and calculated X may use the older self-pump reading.
             var ability = frame?.Bind(permanent, controller, line)

@@ -46,7 +46,7 @@ internal static class ConstructedLines
             Report(lines[extra.Line], "", "duplicate record row");
 
         Dictionary<ActivationSlot, Queue<ActivatedAbility>>? installed = null;
-        Dictionary<(WholeLineFamily Family, string Text, LineSection Section, string Citation), ClaimProjection>? projections = null;
+        Dictionary<(WholeLineFamily Family, string Text, LineSection Section, PrintedParagraphContext Context, string Citation), ClaimProjection>? projections = null;
         var checkedSpell = false;
         var paragraphs = new int[row.Faces.Count + 1];
         for (var position = 0; position < lines.Count; position++)
@@ -74,7 +74,7 @@ internal static class ConstructedLines
                     // A reader resolves wording. Each occurrence still consumes
                     // its own operation, even when its reading can be reused.
                     projections ??= [];
-                    var key = (family, claim.Text, line.Section, citation);
+                    var key = (family, claim.Text, line.Section, line.Context, citation);
                     if (!projections.TryGetValue(key, out var projection))
                     {
                         projection = ReadClaim(family, row, line, claim.Text, citation);
@@ -127,13 +127,13 @@ internal static class ConstructedLines
 
     private static ClaimProjection ReadClaim(WholeLineFamily family, CardEntity row, PrintedLine line, string text, string citation)
     {
-        if (family.Read(row, text) is not { } reading || family.Cite(reading) != citation) return default;
+        if (family.Read(row, line) is not { } reading || family.Cite(reading) != citation) return default;
         var (abilities, spell) = DefinitionGenerator.DefineReading(row, line, family, reading);
         if (abilities.Count == 0)
             return new(true, [], spell is not null && family is TargetedDamageFamily or GroupRemovalFamily or GroupDamageFamily
-                && family.Uncite(citation, row) == reading && family.TryRender(reading) == text ? spell : null);
+                && family.Uncite(citation, row, line) == reading && family.TryRender(reading) == text ? spell : null);
         var activations = abilities.Select(ActivationOf).OfType<ActivatedAbilityDef>().ToArray();
-        return activations.Length == 0 || family.Uncite(citation, row) == reading && family.TryRender(reading) == text
+        return activations.Length == 0 || family.Uncite(citation, row, line) == reading && family.TryRender(reading) == text
             ? new(true, activations)
             : new(true, null);
     }

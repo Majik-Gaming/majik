@@ -51,7 +51,7 @@ public sealed partial class TriggeredFrameFamily : INodeFamily<TriggeredAbilityD
         if (word is not null && IsRestrictingWord(word)) return null;
         var body = m.Groups["body"].Value;
         var hasX = VariableX().IsMatch(body);
-        if (hasX && !CountedEntryDamageEffectFamily.MayReadIn(body)) return null;
+        if (hasX && !TriggeredDamageEffectFamily.MayBindX(body)) return null;
         (TriggeredAbilityDef Node, IReadOnlyList<TargetSpec> Targets)? found = null;
         for (var cut = body.IndexOf(Comma, StringComparison.Ordinal); cut > 0;
              cut = body.IndexOf(Comma, cut + 1, StringComparison.Ordinal))

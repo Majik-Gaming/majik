@@ -45,7 +45,10 @@ public static partial class PilotSlice
 
     /// <summary>A pool line with the card it is on.</summary>
     public sealed record SliceLine(CardEntity Card, int Number, string Printed, string Normalised, bool Crude, bool HistoricalOnly = false,
-        string? Face = null, LineSection Section = default, bool Frozen = false);
+        string? Face = null, LineSection Section = default, bool Frozen = false)
+    {
+        internal PrintedLine? Occurrence { get; init; }
+    }
 
     public static bool IsSlice(string normalisedLine) =>
         Activated().Match(normalisedLine) is { Success: true } m
@@ -73,7 +76,8 @@ public static partial class PilotSlice
             var normalised = SelfReference.Normalise(printed.Text, card);
             var names = new[] { card.Name }.Concat(card.Name.Split(" // ")).Concat(card.Faces.Select(f => f.Name)).ToList();
             var crude = IsCrudeSlice(printed.Text, names);
-            if (IsSlice(normalised) || crude) lines.Add(new SliceLine(card, printed.Number, printed.Text, normalised, crude, Face: printed.Face, Section: printed.Section));
+            if (IsSlice(normalised) || crude) lines.Add(new SliceLine(card, printed.Number, printed.Text, normalised, crude,
+                Face: printed.Face, Section: printed.Section) { Occurrence = printed });
         }
 
         // The owner's fixed part-1 cohort (PR #5427, head 2984aeadb). Each row is the
@@ -101,7 +105,8 @@ public static partial class PilotSlice
             var historical = archivedCards.Value[fields[0]];
             var printed = PrintedLines.Of(historical).Single(p => p.Number == number && p.Text == fields[3]);
             byOccurrence.Add(key, new SliceLine(historical, number, printed.Text,
-                fields[4], Crude: true, HistoricalOnly: true, Face: printed.Face, Section: printed.Section, Frozen: true));
+                fields[4], Crude: true, HistoricalOnly: true, Face: printed.Face, Section: printed.Section, Frozen: true)
+                { Occurrence = printed });
         }
 
         return [.. byOccurrence.Values];

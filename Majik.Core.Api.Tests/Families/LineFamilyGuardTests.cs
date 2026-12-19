@@ -28,6 +28,8 @@ public sealed class LineFamilyGuardTests(ITestOutputHelper output)
     };
 
     private static CardEntity Card(string name) => Repo.GetByName(name) ?? throw new InvalidOperationException(name);
+    private static CardEntity PrintedProbe(string name, string text) =>
+        new() { Name = name, TypeLine = Card(name).TypeLine, OracleText = text };
 
     [Theory]
     [InlineData("Gavony Silversmith", "enters-filtered;+1/+1;1;up to two target creatures")]
@@ -74,7 +76,7 @@ public sealed class LineFamilyGuardTests(ITestOutputHelper output)
     [InlineData("Serra Angel", "Defender, reach", "defender;reach")]
     [InlineData("Serra Angel", "Flying, first strike, vigilance, trample, haste", "flying;first strike;vigilance;trample;haste")]
     public void TheCombatKeywordReader_TakesAWholeLineOfItsKeywords(string creature, string line, string parameters) =>
-        CombatKeywordLinesInAGameTests.Family.ParametersOf(Card(creature), line).Should().Be(parameters).And.NotContain(",");
+        CombatKeywordLinesInAGameTests.Family.ParametersOf(PrintedProbe(creature, line), line).Should().Be(parameters).And.NotContain(",");
 
     [Theory]
     [InlineData("Serra Angel", "Flying, protection from black")]            // a keyword that is not the family's
@@ -88,7 +90,7 @@ public sealed class LineFamilyGuardTests(ITestOutputHelper output)
     [InlineData("Serra Angel", "(This creature can't attack.)")]            // reminder text is no line
     [InlineData("Lightning Bolt", "Haste")]
     public void TheCombatKeywordReader_LeavesAnythingElse(string card, string line) =>
-        CombatKeywordLinesInAGameTests.Family.ParametersOf(Card(card), line).Should().BeNull();
+        CombatKeywordLinesInAGameTests.Family.ParametersOf(PrintedProbe(card, line), line).Should().BeNull();
 
     /// <summary>A card that is not a creature is read only as a Vehicle whose own "Crew N" line makes it one
     /// (CR 301.7a, 702.122a): a rider on that line, no line, or another card type leaves the keyword unread.</summary>
@@ -194,7 +196,7 @@ public sealed class LineFamilyGuardTests(ITestOutputHelper output)
     [InlineData("When this land enters, you gain 1 life.", "1")]
     [InlineData("When this land enters, you gain 2 life.", "2")]
     public void TheLifeGainLandReader_TakesAWholeLine(string line, string parameters) =>
-        new EntersGainLifeFamily().ParametersOf(new() { Name = "Radiant Fountain", TypeLine = "Land" }, line)
+        new EntersGainLifeFamily().ParametersOf(PrintedProbe("Radiant Fountain", line), line)
             .Should().Be(parameters);
 
     [Theory]
@@ -209,7 +211,7 @@ public sealed class LineFamilyGuardTests(ITestOutputHelper output)
     [InlineData("Whenever a land you control enters, you gain 1 life.")]
     [InlineData("You gain 1 life.")]
     public void TheLifeGainLandReader_LeavesAnythingElse(string line) =>
-        new EntersGainLifeFamily().ParametersOf(new() { Name = "Radiant Fountain", TypeLine = "Land" }, line)
+        new EntersGainLifeFamily().ParametersOf(PrintedProbe("Radiant Fountain", line), line)
             .Should().BeNull();
 
     [Fact]
@@ -305,7 +307,7 @@ public sealed class LineFamilyGuardTests(ITestOutputHelper output)
     [InlineData("Ominous Asylum", "{4}, {T}: Surveil 1.", "4;1")]
     [InlineData("Ominous Asylum", "{1}{U}, {T}: Surveil 2.", "1U;2")]
     public void ThePaidSurveilReader_TakesAWholeLineOfALand(string card, string line, string parameters) =>
-        PayAndTapToSurveilLinesInAGameTests.Family.ParametersOf(Card(card), line).Should().Be(parameters).And.NotContain(",");
+        PayAndTapToSurveilLinesInAGameTests.Family.ParametersOf(PrintedProbe(card, line), line).Should().Be(parameters).And.NotContain(",");
 
     [Theory]
     [InlineData("Ominous Asylum", "{T}: Surveil 1.")]                         // no mana cost
@@ -321,13 +323,13 @@ public sealed class LineFamilyGuardTests(ITestOutputHelper output)
     [InlineData("Ominous Asylum", "{4}, {T}: Surveil 1. Activate only as a sorcery.")]
     [InlineData("Wretched Doll", "{B}, {T}: Surveil 1.")]                     // not a land: summoning sickness is its own proof
     public void ThePaidSurveilReader_LeavesAnythingElse(string card, string line) =>
-        PayAndTapToSurveilLinesInAGameTests.Family.ParametersOf(Card(card), line).Should().BeNull();
+        PayAndTapToSurveilLinesInAGameTests.Family.ParametersOf(PrintedProbe(card, line), line).Should().BeNull();
 
     [Theory]
     [InlineData("Shock", "Shock deals 2 damage to any target.", "2")]
     [InlineData("Lightning Strike", "Lightning Strike deals 3 damage to any target.", "3")]
     public void TheDamageReader_TakesAWholeLineOfAOneLineSpell(string card, string line, string parameters) =>
-        DamageToAnyTargetLinesInAGameTests.Family.ParametersOf(Card(card), line).Should().Be(parameters);
+        DamageToAnyTargetLinesInAGameTests.Family.ParametersOf(PrintedProbe(card, line), line).Should().Be(parameters);
 
     [Theory]
     [InlineData("Shock", "Lightning Strike deals 2 damage to any target.")]   // another card's name
@@ -337,7 +339,7 @@ public sealed class LineFamilyGuardTests(ITestOutputHelper output)
     [InlineData("Fireblast", "Fireblast deals 4 damage to any target.")]      // a card with a second line
     [InlineData("Grim Lavamancer", "Grim Lavamancer deals 2 damage to any target.")] // not an instant or sorcery
     public void TheDamageReader_LeavesAnythingElse(string card, string line) =>
-        DamageToAnyTargetLinesInAGameTests.Family.ParametersOf(Card(card), line).Should().BeNull();
+        DamageToAnyTargetLinesInAGameTests.Family.ParametersOf(PrintedProbe(card, line), line).Should().BeNull();
 
     [Theory]
     [InlineData("Disenchant", "Destroy target artifact or enchantment.", "artifact or enchantment")]
@@ -346,7 +348,7 @@ public sealed class LineFamilyGuardTests(ITestOutputHelper output)
     [InlineData("Murder", "Destroy target nonland permanent.", "artifact or battle or creature or enchantment or planeswalker")]
     [InlineData("Murder", "Destroy target artifact, enchantment, or planeswalker.", "artifact or enchantment or planeswalker")]
     public void TheDestroyReader_TakesAWholeLineOfCardTypes(string card, string line, string parameters) =>
-        DestroyTargetLinesInAGameTests.Family.ParametersOf(Card(card), line).Should().Be(parameters).And.NotContain(",");
+        DestroyTargetLinesInAGameTests.Family.ParametersOf(PrintedProbe(card, line), line).Should().Be(parameters).And.NotContain(",");
 
     [Theory]
     [InlineData("Murder", "Destroy target nonblack creature.")]
@@ -357,7 +359,7 @@ public sealed class LineFamilyGuardTests(ITestOutputHelper output)
     [InlineData("Murder", "Destroy all creatures.")]
     [InlineData("Murder", "Exile target creature.")]
     public void TheDestroyReader_LeavesAnythingElse(string card, string line) =>
-        DestroyTargetLinesInAGameTests.Family.ParametersOf(Card(card), line).Should().BeNull();
+        DestroyTargetLinesInAGameTests.Family.ParametersOf(PrintedProbe(card, line), line).Should().BeNull();
 
     [Theory]
     [InlineData("Counterspell", "Counter target spell.", "any")]
@@ -365,7 +367,7 @@ public sealed class LineFamilyGuardTests(ITestOutputHelper output)
     [InlineData("Essence Scatter", "Counter target creature spell.", "creature")]
     [InlineData("Dispel", "Counter target instant spell.", "instant")]
     public void TheCounterReader_TakesAWholeLine(string card, string line, string parameters) =>
-        CounterTargetSpellLinesInAGameTests.Family.ParametersOf(Card(card), line).Should().Be(parameters);
+        CounterTargetSpellLinesInAGameTests.Family.ParametersOf(PrintedProbe(card, line), line).Should().Be(parameters);
 
     [Theory]
     [InlineData("Counterspell", "Counter target spell unless its controller pays {3}.")]
@@ -375,7 +377,7 @@ public sealed class LineFamilyGuardTests(ITestOutputHelper output)
     [InlineData("Counterspell", "Counter target spell. Draw a card.")]
     [InlineData("Force of Will", "Counter target spell.")]                    // a card with a second line
     public void TheCounterReader_LeavesAnythingElse(string card, string line) =>
-        CounterTargetSpellLinesInAGameTests.Family.ParametersOf(Card(card), line).Should().BeNull();
+        CounterTargetSpellLinesInAGameTests.Family.ParametersOf(PrintedProbe(card, line), line).Should().BeNull();
 
     [Theory]
     [InlineData("Divination", "Draw two cards.", "2")]
@@ -384,7 +386,7 @@ public sealed class LineFamilyGuardTests(ITestOutputHelper output)
     [InlineData("Opt", "Draw a card.", "1")]                                  // a card with a second line (#5969)
     [InlineData("Afflict", "Draw a card.", "1")]
     public void TheDrawReader_TakesAWholeLine(string card, string line, string parameters) =>
-        DrawCardsLinesInAGameTests.Family.ParametersOf(Card(card), line).Should().Be(parameters);
+        DrawCardsLinesInAGameTests.Family.ParametersOf(PrintedProbe(card, line), line).Should().Be(parameters);
 
     [Theory]
     [InlineData("Divination", "Draw X cards.")]
@@ -394,7 +396,7 @@ public sealed class LineFamilyGuardTests(ITestOutputHelper output)
     [InlineData("Fire // Ice", "Draw a card.")]                               // a face of a card with several (CR 712)
     [InlineData("Grizzly Bears", "Draw a card.")]                             // a creature
     public void TheDrawReader_LeavesAnythingElse(string card, string line) =>
-        DrawCardsLinesInAGameTests.Family.ParametersOf(Card(card), line).Should().BeNull();
+        DrawCardsLinesInAGameTests.Family.ParametersOf(PrintedProbe(card, line), line).Should().BeNull();
 
     [Fact]
     public void TheShockLandReader_TakesItsOneLine()
