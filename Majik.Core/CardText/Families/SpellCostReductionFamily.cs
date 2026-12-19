@@ -18,7 +18,7 @@ namespace Majik.Core.CardText.Families;
 /// words are read and printed by <see cref="CostModifierFamily"/>, the one parser of these words, so the family adds the
 /// line, the proof and the generator form and not a second grammar. The frame is the <see cref="CostModifierDef"/> the
 /// shared calculation (<c>CostReduction.GetEffectiveCost</c>) already runs. A line that reduces the cost of every player's
-/// spells, a face-down creature spell, a count of what was cast, a threshold, a chosen type or a duration is not this
+/// spells, a face-down creature spell specifically, a count of what was cast, a chosen type or a duration is not this
 /// family's (Majik-Gaming/majik#6547, later steps and own items).
 /// </remarks>
 public sealed class SpellCostReductionFamily : WholeLineFamily, IAbilitySourceWriter
@@ -35,6 +35,7 @@ public sealed class SpellCostReductionFamily : WholeLineFamily, IAbilitySourceWr
     public const string NegatedPartition = "negated";
     public const string EitherPartition = "either";
     public const string EachSpellPartition = "each-spell";
+    public const string PowerPartition = "power";
 
     private const string Each = "each ";
 
@@ -45,6 +46,7 @@ public sealed class SpellCostReductionFamily : WholeLineFamily, IAbilitySourceWr
         Partitions =
         [
             TypePartition, SubtypePartition, ColorPartition, CombinedPartition, NegatedPartition, EitherPartition, EachSpellPartition,
+            PowerPartition,
         ],
         Exclusions =
         [
@@ -61,6 +63,7 @@ public sealed class SpellCostReductionFamily : WholeLineFamily, IAbilitySourceWr
     private static string PartitionOf(CostModifierDef frame, CostSpellFilter filter) => frame.EachSpell ? EachSpellPartition : filter switch
     {
         CostSpellFilter.Type => TypePartition,
+        CostSpellFilter.CreaturePower => PowerPartition,
         CostSpellFilter.Subtype => SubtypePartition,
         CostSpellFilter.Color => ColorPartition,
         CostSpellFilter.Except => NegatedPartition,
@@ -129,6 +132,9 @@ public sealed class SpellCostReductionFamily : WholeLineFamily, IAbilitySourceWr
             case CostSpellFilter.Type type:
                 namespaces.Add("Majik.Core.Cards.Types");
                 return $"new CostSpellFilter.Type(CardType.{type.Value})";
+            case CostSpellFilter.CreaturePower { Bound: { AtLeast: true } bound }:
+                namespaces.Add("Majik.Core.Targeting");
+                return $"new CostSpellFilter.CreaturePower(new ObjectFilter.PowerCompared({bound.Value.ToString(CultureInfo.InvariantCulture)}, AtLeast: true))";
             case CostSpellFilter.Subtype subtype:
                 namespaces.Add("Majik.Core.Cards.Types");
                 return $"new CostSpellFilter.Subtype(CardSubtype.{subtype.Value})";

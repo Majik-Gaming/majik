@@ -1,5 +1,7 @@
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
+using Majik.Core.Players;
+using Majik.Core.Targeting;
 using Majik.Core.ValueObjects;
 
 namespace Majik.Core.Definitions;
@@ -17,6 +19,16 @@ public abstract record CostSpellFilter
     {
         internal override bool Matches(ICard spell, ref IReadOnlySet<ManaColor>? colors) =>
             throw new InvalidOperationException("The chosen type is read from the source of the modifier (CR 607.2d).");
+    }
+
+    internal sealed record CreaturePower(ObjectFilter.PowerCompared Bound) : CostSpellFilter
+    {
+        internal override bool Matches(ICard spell, ref IReadOnlySet<ManaColor>? colors) =>
+            throw new InvalidOperationException("The proposed spell's power requires its caster (CR 109.5, 601.2a).");
+
+        internal bool Matches(ICard spell, Player caster) =>
+            spell is Permanent permanent && CurrentTypes.HasType(spell, CardType.Creature)
+            && permanent.PowerAsSpell(caster) is { } power && Bound.Includes(power);
     }
 
     internal sealed record Type(CardType Value) : CostSpellFilter

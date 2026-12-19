@@ -33,6 +33,7 @@ public sealed class SpellCostReductionLinesInAGameTests(ITestOutputHelper output
     private const string NegatedP = SpellCostReductionFamily.NegatedPartition;
     private const string EitherP = SpellCostReductionFamily.EitherPartition;
     private const string EachP = SpellCostReductionFamily.EachSpellPartition;
+    private const string PowerP = SpellCostReductionFamily.PowerPartition;
 
     public static readonly IReadOnlyDictionary<string, string> NotYet = new Dictionary<string, string>(StringComparer.Ordinal);
 
@@ -76,6 +77,7 @@ public sealed class SpellCostReductionLinesInAGameTests(ITestOutputHelper output
     [ProvesFamily(FamilyId, Scenario.Baseline, Partition = NegatedP)]
     [ProvesFamily(FamilyId, Scenario.Baseline, Partition = EitherP)]
     [ProvesFamily(FamilyId, Scenario.Baseline, Partition = EachP)]
+    [ProvesFamily(FamilyId, Scenario.Baseline, Partition = PowerP)]
     public Task Baseline_EveryReadingReducesExactlyTheSpellsItNames(LineReading reading) =>
         ProofRunner.For(new SpellCostReductionProof()).Baseline(reading);
 
@@ -87,6 +89,7 @@ public sealed class SpellCostReductionLinesInAGameTests(ITestOutputHelper output
     [InlineData(NegatedP)]
     [InlineData(EitherP)]
     [InlineData(EachP)]
+    [InlineData(PowerP)]
     [ProvesFamily(FamilyId, Scenario.ControlChange, Partition = TypeP)]
     [ProvesFamily(FamilyId, Scenario.ControlChange, Partition = SubtypeP)]
     [ProvesFamily(FamilyId, Scenario.ControlChange, Partition = ColorP)]
@@ -94,6 +97,7 @@ public sealed class SpellCostReductionLinesInAGameTests(ITestOutputHelper output
     [ProvesFamily(FamilyId, Scenario.ControlChange, Partition = NegatedP)]
     [ProvesFamily(FamilyId, Scenario.ControlChange, Partition = EitherP)]
     [ProvesFamily(FamilyId, Scenario.ControlChange, Partition = EachP)]
+    [ProvesFamily(FamilyId, Scenario.ControlChange, Partition = PowerP)]
     public Task ControlChange_TheControllerAndNotTheOwnerIsYou(string partition) =>
         new SpellCostReductionProof().Sweep(partition, Variant.ControlChange, PlayCard, output);
 
@@ -105,6 +109,7 @@ public sealed class SpellCostReductionLinesInAGameTests(ITestOutputHelper output
     [InlineData(NegatedP)]
     [InlineData(EitherP)]
     [InlineData(EachP)]
+    [InlineData(PowerP)]
     [ProvesFamily(FamilyId, Scenario.ThreeSeats, Partition = TypeP)]
     [ProvesFamily(FamilyId, Scenario.ThreeSeats, Partition = SubtypeP)]
     [ProvesFamily(FamilyId, Scenario.ThreeSeats, Partition = ColorP)]
@@ -112,6 +117,7 @@ public sealed class SpellCostReductionLinesInAGameTests(ITestOutputHelper output
     [ProvesFamily(FamilyId, Scenario.ThreeSeats, Partition = NegatedP)]
     [ProvesFamily(FamilyId, Scenario.ThreeSeats, Partition = EitherP)]
     [ProvesFamily(FamilyId, Scenario.ThreeSeats, Partition = EachP)]
+    [ProvesFamily(FamilyId, Scenario.ThreeSeats, Partition = PowerP)]
     public Task ThreeSeats_OnlyTheControllerPaysLess(string partition) =>
         new SpellCostReductionProof().Sweep(partition, Variant.ThreeSeats, PlayCard, output);
 
@@ -123,6 +129,7 @@ public sealed class SpellCostReductionLinesInAGameTests(ITestOutputHelper output
     [InlineData(NegatedP)]
     [InlineData(EitherP)]
     [InlineData(EachP)]
+    [InlineData(PowerP)]
     [ProvesFamily(FamilyId, Scenario.Copy, Partition = TypeP)]
     [ProvesFamily(FamilyId, Scenario.Copy, Partition = SubtypeP)]
     [ProvesFamily(FamilyId, Scenario.Copy, Partition = ColorP)]
@@ -130,6 +137,7 @@ public sealed class SpellCostReductionLinesInAGameTests(ITestOutputHelper output
     [ProvesFamily(FamilyId, Scenario.Copy, Partition = NegatedP)]
     [ProvesFamily(FamilyId, Scenario.Copy, Partition = EitherP)]
     [ProvesFamily(FamilyId, Scenario.Copy, Partition = EachP)]
+    [ProvesFamily(FamilyId, Scenario.Copy, Partition = PowerP)]
     public Task Copy_TheTokensControllerPaysLess(string partition) =>
         new SpellCostReductionProof().Sweep(partition, Variant.Copy, PlayCard, output);
 
@@ -141,6 +149,7 @@ public sealed class SpellCostReductionLinesInAGameTests(ITestOutputHelper output
     [InlineData(NegatedP)]
     [InlineData(EitherP)]
     [InlineData(EachP)]
+    [InlineData(PowerP)]
     [ProvesFamily(FamilyId, Scenario.LastKnownInformation, Partition = TypeP)]
     [ProvesFamily(FamilyId, Scenario.LastKnownInformation, Partition = SubtypeP)]
     [ProvesFamily(FamilyId, Scenario.LastKnownInformation, Partition = ColorP)]
@@ -148,6 +157,7 @@ public sealed class SpellCostReductionLinesInAGameTests(ITestOutputHelper output
     [ProvesFamily(FamilyId, Scenario.LastKnownInformation, Partition = NegatedP)]
     [ProvesFamily(FamilyId, Scenario.LastKnownInformation, Partition = EitherP)]
     [ProvesFamily(FamilyId, Scenario.LastKnownInformation, Partition = EachP)]
+    [ProvesFamily(FamilyId, Scenario.LastKnownInformation, Partition = PowerP)]
     public Task LastKnownInformation_ThePaidSpellStandsAndTheNextOneCostsFull(string partition) =>
         new SpellCostReductionProof().Sweep(partition, Variant.SourceLeaves, PlayCard, output);
 

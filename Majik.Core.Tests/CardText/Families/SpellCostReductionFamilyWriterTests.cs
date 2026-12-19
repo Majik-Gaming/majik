@@ -22,6 +22,8 @@ public sealed class SpellCostReductionFamilyWriterTests
     [InlineData("Dragonspeaker Shaman", "2;Dragon", "new CostSpellFilter.Subtype(CardSubtype.Dragon)")]
     [InlineData("Enthusiastic Mechanaut", "1;artifact", "new CostSpellFilter.Type(CardType.Artifact)")]
     [InlineData("Sapphire Medallion", "1;blue", "new CostSpellFilter.Color(ManaColor.Blue)")]
+    [InlineData("Goreclaw, Terror of Qal Sisma", "2;creature with power 4 or greater",
+        "new CostSpellFilter.CreaturePower(new ObjectFilter.PowerCompared(4, AtLeast: true))")]
     [InlineData("Geist of Saint Thalia", "1;noncreature", "new CostSpellFilter.Except(new CostSpellFilter.Type(CardType.Creature))")]
     [InlineData("Mana Matrix", "2;instant and enchantment",
         "new CostSpellFilter.Either(new CostSpellFilter.Type(CardType.Instant), new CostSpellFilter.Type(CardType.Enchantment), true)")]
@@ -81,6 +83,10 @@ public sealed class SpellCostReductionFamilyWriterTests
     [InlineData("Creature spells you cast cost {1}{R} less to cast.")]
     [InlineData("Creature spells you cast cost {1} less to cast")]
     [InlineData("Creature spells you cast this turn cost {1} less to cast.")]
+    [InlineData("Creature spells you cast with power 4 or less cost {2} less to cast.")]
+    [InlineData("Artifact spells you cast with power 4 or greater cost {2} less to cast.")]
+    [InlineData("Creature spells you cast with power 04 or greater cost {2} less to cast.")]
+    [InlineData("Creature spells you cast with power 4 or greater cost {R} less to cast.")]
     [InlineData("Creature spells you cast cost {1} less to cast. Draw a card.")]
     [InlineData("Spells you cast of the chosen type cost {1} less to cast.")]
     [InlineData("Legendary spells you cast cost {1} less to cast.")]
@@ -106,6 +112,8 @@ public sealed class SpellCostReductionFamilyWriterTests
     [InlineData("1;Creature")]
     [InlineData("1;red creature spells")]
     [InlineData("1;creature and instant or sorcery")]
+    [InlineData("2;each creature with power 4 or greater")]
+    [InlineData("2;creature with power 4 or less")]
     public void NoncanonicalParametersNeitherPrintNorDefine(string parameters)
     {
         var reading = new LineReading("spell-cost-reduction", parameters);
