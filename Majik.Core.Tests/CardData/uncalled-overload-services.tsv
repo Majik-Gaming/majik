@@ -288,8 +288,6 @@ Frenzied Goblin	TriggerManager	Factory:owner/name/args	-	-
 Frilled Mystic	Stack	Factory:owner/name/args	-	-
 Frilled Mystic	TriggerManager	Factory:owner/name/args	-	-
 Frost Lynx	TriggerManager	Factory:owner/name/args	-	-
-Garruk's Uprising	ContinuousEffectsService	Factory:owner/name/args	-	effect:DefinedStaticEffect
-Garruk's Uprising	TriggerManager	Factory:owner/name/args	-	effect:DefinedStaticEffect
 Geist of Saint Traft	TriggerManager	Factory:owner/name/args	-	-
 Geist of Saint Traft	ZoneService	Factory:owner/name/args	-	-
 Generous Ent	TriggerManager	Factory:owner/name/args	LivingEnd | Neobrand	-

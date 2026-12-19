@@ -32,16 +32,27 @@ public sealed class TriggeredLineProof : WholeLineProof<TriggeredLineFamily>
 
     public override string PartitionOf(LineReading node) => node.Parameters[..node.Parameters.IndexOf(';')];
 
-    protected override CardEntity Host(LineReading node) => TriggeredLineFamily.Host(node.Self);
+    internal static bool IsUpkeepExilePlay(LineReading node) =>
+        node.Parameters.StartsWith(TriggeredLineFamily.UpkeepExilePlay + ";", StringComparison.Ordinal);
+
+    protected override CardEntity Host(LineReading node) => IsUpkeepExilePlay(node)
+        ? new CardEntity { Name = "Source", TypeLine = "Enchantment", OracleText = Family.TryRender(node) }
+        : TriggeredLineFamily.Host(node.Self);
 
     public override void Arrange(LineReading node, Scene scene)
     {
-        if (PartitionOf(node) != TriggeredLineFamily.BecomesTargetDamage)
+        if (!IsUpkeepExilePlay(node) && PartitionOf(node) != TriggeredLineFamily.BecomesTargetDamage)
             scene.Facts[Expected] = TriggeredWords.Of(Line(node));
     }
 
     public override void Check(LineReading node, Scene scene, Snapshot before, Snapshot after)
     {
+        if (IsUpkeepExilePlay(node))
+        {
+            after[0].Library.Should().Be(before[0].Library - 1);
+            after[0].Exile.Should().Be(before[0].Exile + 1);
+            return;
+        }
         if (scene.Facts.TryGetValue(Expected, out var words))
             ((TriggeredWords)words!).Trigger.Should().Be(TriggeredWords.Of(Line(node)).Trigger);
     }
@@ -61,6 +72,8 @@ public sealed class TriggeredLineProof : WholeLineProof<TriggeredLineFamily>
             var source = (Permanent)game.Place(game.Alice, (Card)DefinitionBuild.Build(definition.Build(), game.Alice));
             return BecomesTargetDamageInAGameTests.Verify(game, game.Alice, game.Bob, source);
         }
+        if (IsUpkeepExilePlay(node))
+            return CountOnLuckInAGameTests.PlayReading(scene.Game, omitLine ? null : frame);
         return Play(scene.Game, (TriggeredWords)scene.Facts[Expected]!, omitLine ? null : frame);
     }
 
@@ -95,6 +108,17 @@ public sealed class TriggeredLineProof : WholeLineProof<TriggeredLineFamily>
         var partition = node.Parameters[..at];
         var line = node.Parameters[at..];
         LineReading With(string changed) => node with { Parameters = partition + changed };
+        if (partition == TriggeredLineFamily.UpkeepExilePlay + ";")
+        {
+            yield return With(line.Replace("top card", "top two cards").Replace("that card", "those cards"));
+            yield return With(line.Replace("You may play that card this turn", "Until the end of your next turn^ you may play that card"));
+            yield return With(line.Replace("your upkeep", "your end step"));
+            yield return With(line.Replace("play that card", "cast that card"));
+            yield return With(line.Replace("exile the top", "you may exile the top"));
+            yield return With(line.Replace("your library", "an opponent's library"));
+            yield return With("Landfall — " + line);
+            yield return With(line.Replace("^ exile", "^ if you control a creature with power 4 or greater^ exile"));
+        }
         var mutated = Regex.Replace(line, @"\+(\d)/", m => $"+{int.Parse(m.Groups[1].Value) + 1}/");
         if (mutated != line) yield return With(mutated);
         mutated = Regex.Replace(line, @" -(\d)/-(\d)", m => $" -{int.Parse(m.Groups[1].Value) + 1}/-{m.Groups[2].Value}");
@@ -253,6 +277,7 @@ public sealed class TriggeredLineProofTests(ITestOutputHelper output)
     [ProvesFamily(F, Scenario.Baseline, Partition = StepIf)]
     [ProvesFamily(F, Scenario.Baseline, Partition = OptionalEntersYours)]
     [ProvesFamily(F, Scenario.Baseline, Partition = OptionalEntersAny)]
+    [ProvesFamily(F, Scenario.Baseline, Partition = TriggeredLineFamily.UpkeepExilePlay)]
     public async Task Baseline_EveryReadingDoesWhatItsWordsSay(string parameters, string? self) =>
         await ProofRunner.For(Proof()).Baseline(new LineReading(TriggeredLineFamily.FamilyName, parameters, self));
 
@@ -272,19 +297,23 @@ public sealed class TriggeredLineProofTests(ITestOutputHelper output)
                 await BecomesTargetDamageInAGameTests.Verify(game, table.You, table.Foe, table.Put(name));
                 continue;
             }
-            var words = TriggeredWords.Of(TriggeredLineProof.Line(line.Reading));
-            if (!words.EntersItself)
+            var words = TriggeredLineProof.IsUpkeepExilePlay(line.Reading)
+                ? null : TriggeredWords.Of(TriggeredLineProof.Line(line.Reading));
+            if (words?.EntersItself == true)
             {
-                var source = table.Put(name);
-                // One entry can fire two of the card's lines (CR 603.2). This test observes only the line under test.
-                var siblings = lines.Where(other => other != line).Select(other => TriggeredLineFamily.Frame(other.Reading)).ToArray();
-                foreach (var ability in source.Abilities.OfType<TriggeredAbility>())
-                    if (ability.Program is TriggerProgram.FrameProgram program && siblings.Contains(program.Frame))
-                        game.Services.Triggers.UnregisterTriggeredAbility(ability);
-                await TriggeredLineGames.Play(game, table.You, table.Foe, words, null, source);
+                await TriggeredLineGames.Play(game, table.You, table.Foe, words, () => Entry(game, table, name), null);
                 continue;
             }
-            await TriggeredLineGames.Play(game, table.You, table.Foe, words, () => Entry(game, table, name), null);
+            var source = table.Put(name);
+            // The same event can fire two lines (CR 603.2). Observe the line under test.
+            var siblings = lines.Where(other => other != line).Select(other => TriggeredLineFamily.Frame(other.Reading)).ToArray();
+            foreach (var ability in source.Abilities.OfType<TriggeredAbility>())
+                if (ability.Program is TriggerProgram.FrameProgram program && siblings.Contains(program.Frame))
+                    game.Services.Triggers.UnregisterTriggeredAbility(ability);
+            if (words is null)
+                await CountOnLuckInAGameTests.VerifyUpkeep(game, table.You);
+            else
+                await TriggeredLineGames.Play(game, table.You, table.Foe, words, null, source);
         }
     }
 

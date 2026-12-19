@@ -40,6 +40,8 @@ A permission is not an alternative cost, though the engine carries some as one, 
 
 `EffectDef.ExileTopForPlay` applies that permission to the cards it exiles from the resolving ability's controller's library. Its `Expiry` defaults to this turn. For `EndOfYourNextTurn`, the permission ends in the cleanup of the controller's first turn that begins after the grant (CR 109.5, 514.2).
 
+`ExileTopForPlayFamily` reads the one- and two-card wording for each of those durations. The `upkeep-exile-play` proof covers the unconditional upkeep trigger that exiles one card and allows its controller to play it that turn, as printed on Count on Luck.
+
 Which costs a cast may be announced with is judged at 601.2b by `Game/Casting/CastCosts.cs` and nowhere else (CR 118.8, 118.9, #5147): the alternative cost is one the card has or a permission names, at that price; a proposed additional cost is an optional one the card has; and a cost the way of casting requires (a flashback's sacrifice) is added there, never by the offer. A cost kind it does not name is refused, so a new way to pay is added there, read from the card or the game and never from the proposed cost object.
 
 

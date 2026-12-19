@@ -20,7 +20,6 @@ Endbringer	handler:CardMovedEvent
 Esper Sentinel	handler:TurnStartedEvent
 Fear of Missing Out	handler:TurnStartedEvent
 Festival of Embers	replacement:FestivalOfEmbersGraveToExileReplacement
-Garruk's Uprising	effect:DefinedStaticEffect
 Glimmerlight	effect:DefinedStaticEffect
 Goblin Rabblemaster	effect:DefinedStaticEffect
 Goldvein Pick	effect:DefinedStaticEffect

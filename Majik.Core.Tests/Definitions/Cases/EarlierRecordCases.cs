@@ -303,6 +303,7 @@ internal static class EarlierRecordCases
             [
                 new EffectDef.DealDamage(new Affected.Target(1), QuantityDef.Of(4)),
                 new EffectDef.DealDamage(new Affected.Target(0), QuantityDef.Of(3)),
+                new EffectDef.DealDamage(new Affected.Target(0), QuantityDef.Of(4), new Affected.TriggeringPermanent()),
                 new EffectDef.DealDamage(creatures, QuantityDef.Of(4)),
                 new EffectDef.DealDamage(creatures, QuantityDef.Of(4)) { Players = DamagedPlayers.Each },
             ];

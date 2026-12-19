@@ -2,6 +2,7 @@ using System.Text.RegularExpressions;
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
+using Majik.Core.Effects;
 using Majik.Core.Players;
 using Majik.Core.ValueObjects;
 
@@ -80,7 +81,13 @@ public abstract record ProtectionQuality
     /// <summary>From a supertype ("snow").</summary>
     public sealed record OfSupertype(CardSupertype Supertype) : ProtectionQuality
     {
-        public override bool Matches(object source) => source is Entering { Copy: { } copy } ? copy.Values.Supertypes.Contains(Supertype) : Characteristics.Card(source) is { } c && c.HasSupertype(Supertype);
+        public override bool Matches(object source) => source switch
+        {
+            Entering { Copy: { } copy } => copy.Values.Supertypes.Contains(Supertype),
+            DamageSourceInfo { LastKnown.DamageCharacteristics: { } last } => last.Supertypes.Contains(Supertype),
+            DamageSourceInfo { Source: Permanent permanent } => permanent.HasEffectiveSupertype(Supertype),
+            _ => Characteristics.Card(source) is { } c && c.HasSupertype(Supertype),
+        };
     }
 
     /// <summary>From "mana value N or greater".</summary>
@@ -110,6 +117,7 @@ public abstract record ProtectionQuality
         public override bool Matches(object source)
         {
             if (source is Entering { Copy: { } copy }) return copy.Values.Names.Has(Name);
+            if (source is DamageSourceInfo { LastKnown: { } last }) return last.Names.Has(Name);
             var card = Characteristics.Card(Stack.StackEntry.Unwrap(source));
             if (card is Card concrete && Stack.StackEntry.SourceObjectOf(source) is { } reference
                 && ObjectViews.Of(concrete, reference) is ObjectSnapshot departed)
@@ -268,6 +276,7 @@ public abstract record ProtectionQuality
         public static ICard? Card(object source) => source switch
         {
             Entering entry => entry.Aura,
+            DamageSourceInfo { Source: ICard c } => c,
             ICard c => c,
             Majik.Core.Spells.ISpell s => s.Card,
             IActivatedAbility a => Card(a.Source),
@@ -275,35 +284,45 @@ public abstract record ProtectionQuality
             _ => null,
         };
 
-        public static IReadOnlySet<ManaColor> Colors(object source) => source is Entering { Copy: { } copy }
-            ? copy.Values.Colors
-            : Card(source) switch
+        public static IReadOnlySet<ManaColor> Colors(object source) => source switch
+        {
+            Entering { Copy: { } copy } => copy.Values.Colors,
+            DamageSourceInfo { LastKnown.DamageCharacteristics: { } last } => last.Colors,
+            _ => Card(source) switch
             {
                 Permanent p => p.GetEffectiveColors(),
                 { } c => CardColors.GetColors(c),
                 null => new HashSet<ManaColor>(),
-            };
+            },
+        };
 
-        public static IReadOnlyCollection<CardType> Types(object source) => source is Entering { Copy: { } copy }
-            ? copy.Values.Types
-            : Card(source) switch
+        public static IReadOnlyCollection<CardType> Types(object source) => source switch
+        {
+            Entering { Copy: { } copy } => copy.Values.Types,
+            DamageSourceInfo { LastKnown.DamageCharacteristics: { } last } => last.Types,
+            _ => Card(source) switch
             {
                 Permanent { ActiveEffects: { } fx } p => fx.Compute(p).Types,
                 { } c => CurrentTypes.Types(c),
                 null => Array.Empty<CardType>(),
-            };
+            },
+        };
 
-        public static IReadOnlySet<CardSubtype> Subtypes(object source) => source is Entering { Copy: { } copy }
-            ? copy.Values.Subtypes
-            : Card(source) switch
+        public static IReadOnlySet<CardSubtype> Subtypes(object source) => source switch
+        {
+            Entering { Copy: { } copy } => copy.Values.Subtypes,
+            DamageSourceInfo { LastKnown.DamageCharacteristics: { } last } => last.Subtypes,
+            _ => Card(source) switch
             {
                 Permanent p => p.GetEffectiveSubtypes(),
                 { } c => CurrentTypes.Subtypes(c).ToHashSet(),
                 null => new HashSet<CardSubtype>(),
-            };
+            },
+        };
 
         public static int? ManaValue(object source)
         {
+            if (source is DamageSourceInfo { LastKnown.DamageCharacteristics: { } last }) return last.ManaValue;
             var card = Card(source);
             if (card is Permanent permanent && source is not Entering { Copy: not null })
                 return permanent.GetEffectiveManaValue();
@@ -316,6 +335,7 @@ public abstract record ProtectionQuality
         public static Player? Controller(object source) => source switch
         {
             Entering entry => entry.You,
+            DamageSourceInfo info => info.Controller,
             Majik.Core.Spells.ISpell s => s.Card.Controller,
             _ => Card(source)?.Controller,
         };
