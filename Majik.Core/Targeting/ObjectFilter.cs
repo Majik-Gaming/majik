@@ -289,7 +289,9 @@ public abstract record ObjectFilter
     {
         public override bool Matches(EffectScope scope, BoardObject obj, ObjectCharacteristics now) =>
             (obj.Zone != ZoneType.Battlefield || now.Types.Contains(CardType.Creature))
-            && now.Power is { } power && (AtLeast ? power >= Value : power <= Value);
+            && now.Power is { } power && Includes(power);
+
+        internal bool Includes(int power) => AtLeast ? power >= Value : power <= Value;
 
         // CR 208.3: a noncreature permanent has no power, even if its printed card does.
         internal override CharacteristicSet Reads => CharacteristicSet.Types | CharacteristicSet.Power;

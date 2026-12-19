@@ -2,6 +2,7 @@ using Majik.Core.Abilities;
 using Majik.Core.Counters;
 using Majik.Core.Cards.Types;
 using Majik.Core.Domain.DomainEvents;
+using Majik.Core.Definitions;
 using Majik.Core.Game;
 using Majik.Core.Players;
 using Majik.Core.Simulation;
@@ -1051,6 +1052,20 @@ public class Permanent : Card
         if (CharacteristicPowerToughness is not { } defined || CharacteristicContext.For(this) is not { } ctx)
             return printed;
         return (defined.Power?.Invoke(ctx) ?? printed.Power, defined.Toughness?.Invoke(ctx) ?? printed.Toughness);
+    }
+
+    /// <summary>CR 601.2a, 604.3, 708.2. Read power on the proposed stack face,
+    /// without a battlefield modifier or a cached read of another face.</summary>
+    internal int? PowerAsSpell(Player caster)
+    {
+        if (HasFaceDownCastFace) return Effects.ContinuousEffectsService.FaceDownSize;
+        if (SelectedPrint is { Selection: FaceSelection.Back } back) return back.Power;
+        if (CastFace?.Selection == FaceSelection.Back)
+            return MdfcState?.BackFaceCharacteristics is { IsCreature: true } legacyBack ? legacyBack.Power : null;
+        if (OffBattlefieldPower is { } offBattlefield) return offBattlefield;
+        if (CharacteristicPowerToughness?.Power is { } defined)
+            return defined(CharacteristicContext.ForSpell(this, caster));
+        return PrintedPowerToughness?.Power;
     }
 
     /// <summary>Record the power and toughness the card prints (CR 208.1).</summary>

@@ -10,7 +10,9 @@ A printed battlefield cost adjustment is a `CostModifierDef`. Each occurrence ma
 
 A self-reduction reads the cast face and multiplies its printed generic amount by a `CostAmount`. Scoped zone counts can check a threshold, presence, or absence on an individual opponent's board. Distinct type masks collapse duplicates for domain and graveyard counts. The quote reuses equal reads within the calculation (CR 601.2f) and rereads the current position for the next offer.
 
-`CostModifierFamily` reads and renders complete generic reduction clauses for spells the source's controller casts. The filter reads the proposed spell's types, subtypes and colors, including the selected face (CR 109.5, 601.2a, 715.3b). A union applies the printed amount once. Separate occurrences each contribute to the total (CR 601.2f).
+`CostModifierFamily` reads and renders complete generic reduction clauses for spells the source's controller casts. The filter reads the proposed spell's types, subtypes, colors and creature power, including the selected face (CR 109.5, 601.2a, 715.3b). A union applies the printed amount once. Separate occurrences each contribute to the total (CR 601.2f).
+
+The power read for a proposed creature spell uses the initial 2/2 for a face-down cast and the announced face's own characteristics otherwise. A characteristic-defining ability reads the caster and excludes the proposed spell from its origin-zone counts, including during an offer that has made no zone move (CR 208.2a, 601.2a, 604.3, 708.2).
 
 A reduction that reads its source's state stays a `CostModifierDef`. "Spells you cast of the chosen type" is the linked pair of an `AsEntersChoiceDef` for a card type and the `ChosenType` filter, which reads the choice on the source object at each quote (CR 607.2d, 614.12). A reduction printed under a Class level bar is added with its section's `SectionGate`, so the permanent has it only at that level (CR 716.2a).
 

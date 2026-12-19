@@ -78,10 +78,12 @@ internal static class SpellCostReductionGames
 
     /// <summary>The characteristics of a spell a probe casts: its card types, subtypes and colours (a colour is a coloured
     /// symbol of its cost, CR 105.2); no colour makes it colourless.</summary>
-    internal sealed record Spec(IReadOnlyList<CardType> Types, IReadOnlyList<CardSubtype> Subtypes, IReadOnlyList<ManaColor> Colors)
+    internal sealed record Spec(IReadOnlyList<CardType> Types, IReadOnlyList<CardSubtype> Subtypes, IReadOnlyList<ManaColor> Colors,
+        int? Power = null)
     {
         public override string ToString() =>
-            $"{string.Join(" ", Colors.Select(c => c.ToString().ToLowerInvariant()))} {string.Join(" ", Types)} {string.Join(" ", Subtypes)}".Trim();
+            $"{string.Join(" ", Colors.Select(c => c.ToString().ToLowerInvariant()))} {string.Join(" ", Types)} {string.Join(" ", Subtypes)}"
+                .Trim() + (Power is { } power ? $" (power {power})" : "");
     }
 
     private static readonly ManaColor[] Colours = [ManaColor.White, ManaColor.Blue, ManaColor.Black, ManaColor.Red, ManaColor.Green];
@@ -158,6 +160,7 @@ internal static class SpellCostReductionGames
     /// each near miss (refused at the matching spell's reduced price).</summary>
     internal static IReadOnlyList<Probe> ProbesOf(CostModifierDef frame)
     {
+        if (frame.Filter is CostSpellFilter.CreaturePower power) return PowerProbes(frame.Generic, power.Bound.Value);
         var amount = frame.Generic;
         var probes = new List<Probe>();
         var seen = new HashSet<string>();
@@ -175,6 +178,24 @@ internal static class SpellCostReductionGames
         foreach (var miss in NearMisses(frame.Filter!).Select(Realize).Where(spec => seen.Add(spec.ToString())))
             probes.Add(new Probe($"{miss} pays full price", miss, Funds(miss, Paid(miss, amount)), false, amount));
         probes.Should().NotBeEmpty();
+        return probes;
+    }
+
+    private static IReadOnlyList<Probe> PowerProbes(int reduction, int threshold)
+    {
+        var equal = new Spec([CardType.Creature], [], [ManaColor.Green], threshold);
+        var below = equal with { Power = threshold - 1 };
+        var vehicle = new Spec([CardType.Artifact], [CardSubtype.Vehicle], [], threshold);
+        var probes = new List<Probe>
+        {
+            new("threshold creature pays the reduced price", equal, "2G", true, reduction),
+            new("threshold creature is refused one mana short", equal, "1G", false, reduction),
+            new("creature below threshold pays full price", below, "2G", false, reduction),
+            new("noncreature Vehicle pays full price", vehicle, "2", false, reduction),
+        };
+        if (threshold < int.MaxValue)
+            probes.Add(new("creature above threshold pays the reduced price",
+                equal with { Power = threshold + 1 }, "2G", true, reduction));
         return probes;
     }
 
@@ -244,7 +265,7 @@ internal static class SpellCostReductionGames
         var primary = spec.Types.Contains(CardType.Creature) ? CardType.Creature : spec.Types[0];
         var builder = primary switch
         {
-            CardType.Creature => CardDefinition.Creature(name, cost, 1, 1),
+            CardType.Creature => CardDefinition.Creature(name, cost, spec.Power ?? 1, 1),
             CardType.Artifact => CardDefinition.Artifact(name, cost),
             CardType.Enchantment => CardDefinition.Enchantment(name, cost),
             CardType.Instant => CardDefinition.Instant(name, cost),
@@ -257,7 +278,10 @@ internal static class SpellCostReductionGames
             builder.Spell(static _ => { }, new EffectDef.GainLife(new QuantityDef.Fixed(1)));
         foreach (var type in spec.Types.Where(t => t != primary)) builder.WithType(type);
         if (spec.Subtypes.Count > 0) builder.WithSubtypes([.. spec.Subtypes]);
-        return (Card)game.Place(owner, DefinitionBuild.Build(builder.Build(), owner), Majik.Core.Zones.ZoneType.Hand);
+        var card = DefinitionBuild.Build(builder.Build(), owner);
+        if (primary != CardType.Creature && spec.Power is { } power && card is Permanent permanent)
+            permanent.SetPrintedPowerToughness(power, 1);
+        return (Card)game.Place(owner, card, Majik.Core.Zones.ZoneType.Hand);
     }
 
     /// <summary>"You" try to cast the probe's spell with only its funds, in a main phase of their own with an empty stack;
@@ -284,6 +308,13 @@ internal static class SpellCostReductionGames
         var colorOnly = eachSpell;
         switch (filter)
         {
+            case CostSpellFilter.CreaturePower power:
+                yield return new CostSpellFilter.Type(CardType.Creature);
+                if (power.Bound.Value > 0)
+                    yield return power with { Bound = power.Bound with { Value = power.Bound.Value - 1 } };
+                if (power.Bound.Value < int.MaxValue)
+                    yield return power with { Bound = power.Bound with { Value = power.Bound.Value + 1 } };
+                break;
             case CostSpellFilter.Type type:
                 yield return new CostSpellFilter.Type(NextType(type.Value));
                 break;
