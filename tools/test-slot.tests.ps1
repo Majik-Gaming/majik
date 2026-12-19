@@ -190,7 +190,7 @@ try {
     $f = Start-Holder 'f'
     Assert ((Wait-Until { (Get-Waiting 'f').Count -gt 0 }) -and -not (Test-Running 'f')) 'MAJIK_TEST_SLOTS=1: a second waits'
     $g = Start-Holder 'g' @('-Slots', '2')
-    Assert (Wait-Until { Test-Running 'g' }) '-Slots 2 overrides the variable'
+    Assert ($g.WaitForExit(20000) -and $g.ExitCode -eq 2 -and -not (Test-Running 'g')) '-Slots 2 cannot raise a ceiling of 1'
 
     Write-Host 'Missing command'
     # Windows PowerShell 5.1 makes redirected native stderr an error; expected from here on.
@@ -198,8 +198,10 @@ try {
     $watch = [Diagnostics.Stopwatch]::StartNew()
     & $shell -NoProfile -ExecutionPolicy Bypass -File $wrapper -- no-such-command-4541 2>$null
     Assert ($LASTEXITCODE -eq 127 -and $watch.Elapsed.TotalSeconds -lt 20) 'fails at once with 127, without waiting for a slot'
-    Release 'e'; Release 'f'; Release 'g'
-    Assert ($e.WaitForExit(30000) -and $f.WaitForExit(30000) -and $g.WaitForExit(30000)) 'all three finish'
+    Release 'e'
+    Assert (Wait-Until { Test-Running 'f' } 15) 'the second run takes the one slot after the first'
+    Release 'f'
+    Assert ($e.WaitForExit(30000) -and $f.WaitForExit(30000)) 'both accepted runs finish'
     $env:MAJIK_TEST_SLOTS = $null
 
     Write-Host 'Pass-through, started with -File'
@@ -435,16 +437,95 @@ Start-Sleep -Seconds 1
         (& $shell -NoProfile -ExecutionPolicy Bypass -File $wrapper @Options -- $stubDotnet @Arguments 2>$null) -join "`n"
     }
     $blame = '--blame-hang --blame-hang-timeout {0}s --blame-hang-dump-type mini'
-    $got = Get-Given 'test', 'P', '--no-build'
-    Assert ($got -ceq "test P --no-build $($blame -f 600)") "a third of the default limit: $got"
-    $got = Get-Given @('test', 'P') @('-Timeout', '2m')
-    Assert ($got -ceq "test P $($blame -f 40)") "a third of the limit given: $got"
-    $got = Get-Given 'test', 'P', '--', 'A.B=1'
-    Assert ($got -ceq "test P $($blame -f 600) -- A.B=1") "before the run settings: $got"
-    $got = Get-Given 'test', 'P', '--blame-hang-timeout', '5m'
-    Assert ($got -ceq 'test P --blame-hang-timeout 5m') "the caller's own hang settings win: $got"
-    $got = Get-Given 'build', 'P'
-    Assert ($got -ceq 'build P') "only for test: $got"
+    $got = Get-Given 'test', 'P.csproj', '--no-build'
+    Assert ($got -ceq "test P.csproj --no-build $($blame -f 600)") "a third of the default limit: $got"
+    $got = Get-Given @('test', 'P.csproj') @('-Timeout', '2m')
+    Assert ($got -ceq "test P.csproj $($blame -f 40)") "a third of the limit given: $got"
+    $got = Get-Given 'test', 'P.csproj', '--', 'A.B=1'
+    Assert ($got -ceq "test P.csproj $($blame -f 600) -- A.B=1") "before the run settings: $got"
+    $got = Get-Given 'test', 'P.csproj', '--blame-hang-timeout', '5m'
+    Assert ($got -ceq 'test P.csproj --blame-hang-timeout 5m') "the caller's own hang settings win: $got"
+    $got = Get-Given 'build', 'P.csproj'
+    Assert ($got -ceq 'build P.csproj') "only for test: $got"
+    $env:MAJIK_TEST_SLOT_DIR = Join-Path $work 'slots'
+
+    Write-Host 'Direct solution tests require one effective MSBuild node'
+    $env:MAJIK_TEST_SLOT_DIR = Join-Path $work 'capacity-rejected'
+    $solutionDir = Join-Path $work 'solutions with spaces'
+    $projectDir = Join-Path $work 'single project'
+    $null = New-Item -ItemType Directory $solutionDir, $projectDir
+    $solution = Join-Path $solutionDir 'classic.sln'
+    $solutionXml = Join-Path $solutionDir 'modern.slnx'
+    Set-Content -LiteralPath $solution, $solutionXml 'fixture'
+    Set-Content -LiteralPath (Join-Path $projectDir 'tests.csproj') 'fixture'
+    function Assert-CapacityRejected([string] $Description, [string[]] $Arguments, [string[]] $Options = @(),
+        [string] $Diagnostic = 'requires -m:1') {
+        $out = & $shell -NoProfile -ExecutionPolicy Bypass -File $wrapper @Options -- $stubDotnet @Arguments 2>&1
+        $code = $LASTEXITCODE
+        $rejected = $code -eq 2 -and ($out -join "`n") -match $Diagnostic
+        Assert ($rejected -and -not (Test-Path $env:MAJIK_TEST_SLOT_DIR)) "$($Description): rejected before opening a slot (exit $code)"
+    }
+
+    Assert-CapacityRejected 'explicit .sln' @('test', $solution, '--no-build')
+    Assert-CapacityRejected 'explicit .slnx' @('test', '--nologo', $solutionXml)
+    Assert-CapacityRejected 'explicit solution directory' @('test', $solutionDir)
+    Assert-CapacityRejected 'named solution' @('test', '--solution', $solutionXml)
+    Assert-CapacityRejected 'unbounded short switch' @('test', $solution, '-m')
+    Assert-CapacityRejected 'conflicting switches with parallelism last' @('test', $solution, '-m:1', '/maxcpucount:2')
+    Assert-CapacityRejected 'conflicting switches with serialization last' @('test', $solution, '/m:3', '-m:1')
+    Assert-CapacityRejected 'run settings do not serialize MSBuild' @('test', $solution, '--', '-m:1')
+    Assert-CapacityRejected 'a discovery flag leaves the following solution as input' @('test', '-t', $solution)
+    Assert-CapacityRejected 'unverifiable response file' @('test', "@$solution", '-m:1') -Diagnostic 'response files'
+
+    Push-Location -LiteralPath $solutionDir
+    try {
+        Assert-CapacityRejected 'implicit solution directory' @('test', '--no-build')
+        Assert-CapacityRejected 'a filter value does not name a project' @('test', '--filter', 'Fixture.csproj')
+        Assert-CapacityRejected 'a slash switch value does not name a test assembly' @('test', '/logger:Logger.dll')
+        Assert-CapacityRejected 'an option value after the separator is not serialization' @('test', '--filter', '--', '-m:1')
+    } finally {
+        Pop-Location
+    }
+
+    Write-Host 'The normal slot override cannot raise the configured ceiling'
+    Assert-CapacityRejected 'default machine limit' @('test', 'P.csproj') @('-Slots', '4') 'normal slot count.*1 to 3'
+    $env:MAJIK_TEST_SLOTS = '2'
+    Assert-CapacityRejected 'lower configured limit' @('test', 'P.csproj') @('-Slots:3') 'normal slot count.*1 to 2'
+    $env:MAJIK_TEST_SLOTS = '4'
+    Assert-CapacityRejected 'environment cannot raise the machine limit' @('test', 'P.csproj') @() 'MAJIK_TEST_SLOTS.*1 to 3'
+    $env:MAJIK_TEST_SLOTS = '2'
+
+    $env:MAJIK_TEST_SLOT_DIR = Join-Path $work 'capacity-accepted'
+    function Assert-CapacityAccepted([string] $Description, [string[]] $Arguments, [string[]] $Options = @()) {
+        $out = Get-Given -Arguments $Arguments -Options $Options
+        $code = $LASTEXITCODE
+        Assert ($code -eq 0 -and $out -like 'test*') "$($Description): child ran (exit $code)"
+    }
+
+    Assert-CapacityAccepted 'short switch serialization' @('test', $solution, '-m:1')
+    Assert-CapacityAccepted 'numeric serialization' @('test', $solution, '-m:01')
+    Assert-CapacityAccepted 'long MSBuild switch serialization' @('test', $solutionXml, '/MaxCPUCount:1')
+    Assert-CapacityAccepted 'directory with a solution' @('test', $solutionDir, '--maxcpucount:1')
+    Assert-CapacityAccepted 'one explicit project and a filter value' @('test', 'P.csproj', '--filter', 'example.sln')
+    Assert-CapacityAccepted 'one named test directory' @('test', $projectDir, '--no-build')
+    Assert-CapacityAccepted 'one DLL' @('test', 'P.dll')
+    Assert-CapacityAccepted 'a lower per-call normal limit' @('test', 'P.csproj') @('-Slots', '1')
+    Assert-CapacityAccepted 'matching aliases and separate run settings' @('test', $solution, '-m:1', '/maxcpucount:1', '--', '-m:8')
+    Push-Location -LiteralPath $solutionDir
+    try {
+        Assert-CapacityAccepted 'implicit directory with serialization' @('test', '--filter', 'Fixture.csproj', '-m:1')
+    } finally {
+        Pop-Location
+    }
+    Push-Location -LiteralPath $projectDir
+    try {
+        Assert-CapacityAccepted 'implicit single-project directory' @('test', '--no-build')
+    } finally {
+        Pop-Location
+    }
+    $null = & $shell -NoProfile -ExecutionPolicy Bypass -File $wrapper --light -Slots 4 -- cmd /c exit 0 2>&1
+    Assert ($LASTEXITCODE -eq 0) 'a light override remains independent of the normal ceiling of 2'
+    $env:MAJIK_TEST_SLOTS = $null
     $env:MAJIK_TEST_SLOT_DIR = Join-Path $work 'slots'
 
     Write-Host 'Light runs are a class of their own (#6286)'
