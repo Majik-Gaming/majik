@@ -516,3 +516,8 @@ Majik.Core/Simulation/TriggerBinder.cs	Majik.Core.Tests	class	Simulation.CastSpe
 Majik.Core/Stack/ForkEntryIndex.cs	Majik.Core.Tests	class	Simulation.CastSpellPowerInAGameTests	-	CR 707.10: a fork cannot substitute a copy of the cast spell
 Majik.TestSupport/CastSpellPowerProbe.cs	Majik.Core.Tests	class	Simulation.CastSpellPowerInAGameTests	-	CR 608.2h: test-only power reader
 Majik.TestSupport/CastSpellPowerProbe.cs	Majik.Core.Api.Tests	class	CastSpellPowerReplayTests	-	CR 608.2h: replay of the test-only power reader
+Majik.Core/CardText/Families/PumpUntilEndOfTurnFamily.cs	Majik.Core.Api.Tests	class	Families.PumpUntilEndOfTurnProofTests	-	#6112: fixed mana self-pump games for each printed occurrence
+Majik.Core/CardText/Families/PumpUntilEndOfTurnFamily.cs	Majik.Core.Tests	class	CardText.Families.PumpUntilEndOfTurnWriterTests	-	#6112: the exact generated self-pump frame and timing
+Majik.Core/CardText/Families/SelfPtTradeFamily.cs	Majik.Core.Api.Tests	class	Families.SelfPtTradeProofTests	-	#6112: power and toughness trade through the shared frame
+Majik.Core/CardData/Factories/SteelHellkiteFactory.cs	Majik.Core.Api.Tests	class	Families.PumpUntilEndOfTurnProofTests	-	#6112: production pump, mana payment and strict admission
+Majik.Core/CardData/Factories/SteelHellkiteFactory.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.DamageByThisSourceInAGameTests	-	#5774: the X sweep uses combat damage history

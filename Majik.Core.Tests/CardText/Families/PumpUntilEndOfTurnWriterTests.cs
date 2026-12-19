@@ -128,6 +128,52 @@ public sealed class PumpUntilEndOfTurnWriterTests
     }
 
     [Theory]
+    [InlineData("{2}", 1, "This creature")]
+    [InlineData("{1}{R}", 4, "Zz Fixture Dragon")]
+    public void AnUnrestrictedSelfPumpWritesItsExactCostAndObject(string cost, int power, string self)
+    {
+        const string name = "Zz Fixture Dragon";
+        var printed = $"{cost}: {self} gets +{power}/+0 until end of turn.";
+        var card = Written(Row(name, "Creature — Dragon", printed));
+        var reading = card.Lines.Should().ContainSingle().Which.Reading;
+        reading.Parameters.Should().Be($"fixed-self-power;{power};0;{cost}");
+        var expected = new ActivatedAbilityDef(Seq.Of<CostDef>(new CostDef.Mana(cost)), default,
+            new EffectDef.ModifyPt(new Affected.ThisObject(self), new QuantityDef.Fixed(power), new QuantityDef.Fixed(0),
+                DurationDef.UntilEndOfTurn), TimingDef.AnyTime);
+        card.Definition.Faces[0].Abilities.Should().ContainSingle().Which.Should().Be(expected);
+        var text = DefinitionSource.Write(card);
+        text.Should().Contain($"static c => c.Mana(\"{cost}\")")
+            .And.Contain($"new QuantityDef.Fixed({power}), new QuantityDef.Fixed(0), DurationDef.UntilEndOfTurn)")
+            .And.NotContain("TimingDef.OncePerTurn");
+    }
+
+    [Fact]
+    public void AOnceEachTurnPowerPumpCanAlsoWriteItsUnrestrictedFrame()
+    {
+        var family = (IAbilitySourceWriter)new PumpUntilEndOfTurnFamily();
+        var effect = new EffectDef.ModifyPt(Affected.ThisObject.ThisCreature,
+            new QuantityDef.Fixed(2), new QuantityDef.Fixed(0), DurationDef.UntilEndOfTurn);
+        var costs = Seq.Of<CostDef>(new CostDef.Mana("{R}"));
+        family.TryPrintAbility(new ActivatedAbilityDef(costs, default, effect, TimingDef.AnyTime))
+            .Should().Be("{R}: This creature gets +2/+0 until end of turn.");
+        family.TryPrintAbility(new ActivatedAbilityDef(costs, default, effect, TimingDef.OncePerTurn))
+            .Should().Be("{R}: This creature gets +2/+0 until end of turn. Activate only once each turn.");
+    }
+
+    [Fact]
+    public void TheUnrestrictedPartitionLeavesMultiFaceAndConditionalPumpsUnclaimed()
+    {
+        var family = new PumpUntilEndOfTurnFamily();
+        var omen = Pool("Stormshriek Feral // Flush Out");
+        var pump = PrintedLines.Of(omen).Single(line => line.Text.Contains("gets +1/+0", StringComparison.Ordinal));
+        family.Read(omen, pump.RecordText).Should().BeNull();
+        family.Read(omen, pump.Text).Should().BeNull();
+        var leveler = Pool("Kargan Dragonlord");
+        PrintedLines.Of(leveler).Where(line => line.Text.Contains("gets +1/+0", StringComparison.Ordinal))
+            .Should().NotBeEmpty().And.OnlyContain(line => family.Read(leveler, line.RecordText) == null);
+    }
+
+    [Theory]
     [InlineData("Glorious Charge", "spell-team", 1, 1, null)]
     [InlineData("Awaken the Bear", "spell-trample", 3, 3, "Trample")]
     [InlineData("Kindled Fury", "spell-first-strike", 1, 0, "First strike")]

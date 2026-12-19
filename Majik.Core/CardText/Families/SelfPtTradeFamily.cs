@@ -110,19 +110,13 @@ public sealed partial class SelfPtTradeFamily : WholeLineFamily, IAbilitySourceW
     // or the generic "this creature" (Affected.ThisObject.ThisCreature).
     AbilitySourceCall? IAbilitySourceWriter.TryWriteAbility(AbilityDef ability, string cardName) =>
         ability is ActivatedAbilityDef frame && Of(frame) is { } trade
-            ? AbilitySourceCall.Needing($"Activated(static c => c.Mana({DefinitionLiterals.Literal(trade.Cost)}), static t => {{ }}, "
-                + $"new EffectDef.ModifyPt({SelfSource(trade.Self, cardName)}, new QuantityDef.Fixed({DefinitionLiterals.Number(trade.Power)}), "
-                + $"new QuantityDef.Fixed({DefinitionLiterals.Number(trade.Toughness)}), DurationDef.UntilEndOfTurn))", "Majik.Core.Layers")
+            ? AbilitySourceCall.Needing(PumpUntilEndOfTurnFamily.WriteSelfPumpActivation(trade.Cost, trade.Self, trade.Power,
+                trade.Toughness, cardName), "Majik.Core.Layers")
             : null;
 
     // #6145: the grammar's line of exactly this family's frame.
     string? IAbilitySourceWriter.TryPrintAbility(AbilityDef ability) =>
         ability is ActivatedAbilityDef frame && Of(frame) is not null ? Grammar.Engine.Start().Render(NodeKind.Ability, frame) : null;
-
-    private static string SelfSource(string? reference, string cardName) =>
-        reference == Affected.ThisObject.ThisCreature.PrintedReference
-            ? "Affected.ThisObject.ThisCreature"
-            : $"new Affected.ThisObject({DefinitionLiterals.SelfReference(reference, cardName)})";
 
     internal static Trade? Of(ActivatedAbilityDef frame)
     {
@@ -139,7 +133,6 @@ public sealed partial class SelfPtTradeFamily : WholeLineFamily, IAbilitySourceW
     internal readonly record struct Trade(string Cost, string Self, int Power, int Toughness)
     {
         public ActivatedAbilityDef ToFrame() => new(Seq.Of<CostDef>(new CostDef.Mana(Cost)), default,
-            new EffectDef.ModifyPt(new Affected.ThisObject(Self), new QuantityDef.Fixed(Power), new QuantityDef.Fixed(Toughness),
-                DurationDef.UntilEndOfTurn), TimingDef.AnyTime);
+            PumpUntilEndOfTurnFamily.SelfPump(Self, Power, Toughness), TimingDef.AnyTime);
     }
 }

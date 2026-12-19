@@ -1,0 +1,5 @@
+card	line	proved by	text
+Ember-Eye Wolf	hash	b35d6d494b23fb37	
+Ember-Eye Wolf	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Creature — Wolf 1/2
+Ember-Eye Wolf	1	family:combat-keyword(haste)	Haste
+Ember-Eye Wolf	2	family:pump-until-end-of-turn(fixed-self-power;2;0;{1}{R})	{1}{R}: This creature gets +2/+0 until end of turn.

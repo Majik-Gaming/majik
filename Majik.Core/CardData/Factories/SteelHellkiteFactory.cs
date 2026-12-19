@@ -1,8 +1,8 @@
 using Majik.Core.Abilities;
+using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Costs;
-using Majik.Core.Effects;
 using Majik.Core.Keywords;
 using Majik.Core.Players;
 using Majik.Core.Zones;
@@ -27,11 +27,8 @@ namespace Majik.Core.CardData.Factories;
 ///   Ballista).
 /// - <b>Flying</b> (CR 702.9) wired as a <see cref="KeywordAbility"/>
 ///   marker; combat code reads it directly.
-/// - <b>{2}: +1/+0 EOT</b>: vanilla <see cref="ActivatedAbility"/> with a
-///   <see cref="ManaCostCost"/> of <c>{2}</c>; effect registers a
-///   <see cref="Majik.Core.Effects.PtEffects.PumpUntilEndOfTurn"/> on Steel Hellkite for +1/+0
-///   via <see cref="Creature.ActiveEffects"/>. No sorcery-speed gate
-///   (printed as instant-speed pump).
+/// - <b>{2}: +1/+0 until end of turn</b>: the shared fixed self pump applies to the same battlefield object
+///   as the activation resolves (CR 602.2, 400.7, 613.4c).
 /// - <b>{X}: Destroy each nonland permanent with mv = X whose
 ///   controller was dealt combat damage by this creature this turn.
 ///   Activate only once each turn.</b>
@@ -72,7 +69,6 @@ public static class SteelHellkiteFactory
             power: Power,
             toughness: Toughness,
             subtypes: new[] { CardSubtype.Dragon });
-        Permanent abilitySource = card;
 
         // CR 301.1 / 302.1 — Artifact Creature: additively flag Artifact
         // so HasType lookups + colour identity see both types.
@@ -86,36 +82,8 @@ public static class SteelHellkiteFactory
         // ----------------------------------------------------------------
         card.AddAbility(new KeywordAbility("Flying", card, owner));
 
-        // ----------------------------------------------------------------
-        // {2}: Steel Hellkite gets +1/+0 until end of turn.
-        // CR 602.1 — plain activated ability, instant speed.
-        //
-        // RE-SOURCE-SAFE (agatha-stale-body-rewrite-then-migrate): the pump
-        // reads the live ResolutionContext.Source (the ability's own Source at
-        // resolution) and registers the PumpUntilEndOfTurnEffect on THAT
-        // permanent, falling back to `card` only on the context-less legacy sync
-        // path. Marked RebindSafe below so Agatha's Soul Cauldron re-homes the
-        // REAL +1/+0 pump to a counter-bearing bearer via
-        // ActivatedAbility.RebindTo (CR 707.2 / 613.1f) — the pump bumps the
-        // BEARER, never the exiled Steel Hellkite. The pump effect registers on
-        // the subject's own ActiveEffects service (the bearer's, when re-homed),
-        // so a re-home with no live effects service no-ops cleanly.
-        // ----------------------------------------------------------------
-        var pumpEffect = new Effect(
-            $"{CardName}: +1/+0 EOT for {{2}}",
-            ctx =>
-            {
-                var subject = (ctx.Source as Creature) ?? abilitySource;
-                subject.ActiveEffects?.Register(PtEffects.PumpUntilEndOfTurn(subject, 1, 0));
-                return ValueTask.CompletedTask;
-            });
-
-        card.AddAbility(new ActivatedAbility(
-            source: card,
-            controller: owner,
-            costs: new ICost[] { new ManaCostCost("{2}") },
-            effects: new IEffect[] { pumpEffect },
-            rebindSafe: true));
+        var pump = new PumpUntilEndOfTurnFamily.Activation("{2}", "This creature", 1, 0, Limited: false);
+        card.AddAbility(pump.ToFrame().Bind(card, owner, pump.Render()));
 
         // ----------------------------------------------------------------
         // {X}: Destroy each nonland permanent with mana value X whose
