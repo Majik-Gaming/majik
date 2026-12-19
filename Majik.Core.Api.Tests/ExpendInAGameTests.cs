@@ -1,5 +1,7 @@
 using FluentAssertions;
+using Majik.Core.Abilities;
 using Majik.Core.Cards;
+using Majik.Core.Combat;
 using Majik.Core.Counters;
 using Majik.Core.Definitions;
 using Majik.Core.Effects;
@@ -7,6 +9,7 @@ using Majik.Core.Payments;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
 using Majik.Core.StateMachine;
+using Majik.Core.ValueObjects;
 using Majik.Core.Zones;
 using Majik.TestSupport;
 using Xunit;
@@ -17,8 +20,8 @@ namespace Majik.Core.Api.Tests;
 /// <summary>
 /// Majik-Gaming/majik#5665 step 2 — CR 700.14: a player expends N as they spend their Nth total mana to cast spells during
 /// a turn. The tally is each player's own (<see cref="Player.ManaSpentOnSpellsThisTurn"/>), added from the
-/// <see cref="Majik.Core.Mana.ManaSpent"/> record of each spell as it becomes cast (CR 601.2i), and "Whenever you expend N"
-/// triggers on the cast that takes it from below N to N or more.
+/// <see cref="Majik.Core.Mana.ManaSpent"/> record of each spell as it becomes cast (CR 601.2i). "Whenever you expend N"
+/// sees the actual payment that takes the tally from below N to at least N (CR 601.2h).
 /// </summary>
 public sealed class ExpendInAGameTests
 {
@@ -243,10 +246,8 @@ public sealed class ExpendInAGameTests
         (Counters(one), Counters(four)).Should().Be((1, 0), "3 mana expends 1, and not 4");
     }
 
-    // CR 603.2, 603.3a: only a permanent that is there as the spell is cast triggers: not the spell's own, not one that
-    // enters later, and not one that was sacrificed to pay for it.
     [Fact]
-    public async Task OnlyAPermanentThatIsThereWhenTheSpellIsCast_Triggers()
+    public async Task APermanentThatEntersAfterThePaymentDoesNotTriggerRetroactively()
     {
         using var game = new TestGame();
         await Cast(game, game.Alice, "Hill Giant", "3R");
@@ -276,19 +277,45 @@ public sealed class ExpendInAGameTests
     }
 
     [Fact]
-    public async Task APermanentSacrificedToPayForTheSpell_DoesNotTrigger()
+    public async Task ASourceSacrificedAfterSpendingTheMana_StillTriggers()
+    {
+        using var game = new TestGame(alice: new TestSeat(Deck: ["Forest", "Forest", "Forest"]), playersGame: true);
+        var mentor = (Permanent)game.Place(game.Alice, Mentor);
+        var veteran = game.Place(game.Alice, "Brambleguard Veteran");
+        for (var i = 0; i < 2; i++) await Cast(game, game.Alice, "Lightning Bolt", "R", game.Bob);
+        await Drain(game);
+
+        game.Script(game.Alice).QueueFromBattlefield(veteran);
+        await Cast(game, game.Alice, "Deadly Dispute", "1B");
+
+        game.Alice.ManaSpentOnSpellsThisTurn.Should().Be(4);
+        veteran.Zone.Should().Be(ZoneType.Graveyard);
+        Triggers(game).Should().Be(2, "the Veteran and the Mentor both saw the fourth mana paid (CR 700.14)");
+        await Drain(game);
+        Counters(mentor).Should().Be(1);
+        mentor.GetEffectivePower().Should().Be(4);
+        CombatAbilities.HasKeyword(mentor, "Vigilance").Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task ASourceSacrificedForManaBeforeThePayment_DoesNotTrigger()
     {
         using var game = new TestGame();
-        var mentor = game.Place(game.Alice, Mentor);
-        for (var i = 0; i < 3; i++) await Cast(game, game.Alice, "Lightning Bolt", "R", game.Bob);
+        var source = Watcher(game, game.Alice, 1);
+        var survivor = Watcher(game, game.Alice, 1, "Survivor");
+        source.AddAbility(new ManaAbility(source, game.Alice, ManaCost.Parse("R"),
+            canActivateCheck: ManaRead.Cost(() => source.Zone == ZoneType.Battlefield),
+            additionalCostPayer: _ => ManaAbilityCosts.SacrificeSource(source), tapsAsCost: false)
+            { CostSacrificesOrDiscards = true, CostSacrificesOnlyItsSource = true });
+
+        game.Script(game.Alice).QueueManaFrom(source);
+        await Cast(game, game.Alice, "Lightning Bolt", "", game.Bob);
+
+        source.Zone.Should().Be(ZoneType.Graveyard, "its ability produces the mana before costs are paid (CR 601.2g)");
+        game.Alice.ManaSpentOnSpellsThisTurn.Should().Be(1);
+        Triggers(game).Should().Be(1, "only the survivor saw the actual expenditure (CR 700.14)");
         await Drain(game);
-        game.Alice.ManaSpentOnSpellsThisTurn.Should().Be(3);
-
-        await Cast(game, game.Alice, "Village Rites", "B");
-
-        game.Alice.ManaSpentOnSpellsThisTurn.Should().Be(4, "the fourth mana was spent to cast Village Rites");
-        mentor.Zone.Should().Be(ZoneType.Graveyard, "it was sacrificed to pay for the spell");
-        Triggers(game).Should().Be(0, "it left the battlefield before the spell was cast, so it is not there to trigger");
+        Counters(survivor).Should().Be(1);
     }
 
     // CR 102.2, 700.14: each player's tally is their own, on whichever turn they cast.
@@ -313,7 +340,7 @@ public sealed class ExpendInAGameTests
         (Counters(alice), Counters(bob), Counters(carol)).Should().Be((0, 1, 1));
     }
 
-    // CR 109.5, 400.7: "you" is whoever controls the ability as the spell is cast; a copy of the Mentor has its own.
+    // CR 109.5, 400.7: "you" is whoever controls the ability as mana is spent; a copy of the Mentor has its own.
     [Fact]
     public async Task ControlChangeAndACopy_TheAbilityIsItsControllersAndTheCopysOwn()
     {

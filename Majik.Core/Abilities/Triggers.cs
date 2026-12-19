@@ -362,21 +362,12 @@ public static class Triggers
             e.Spell.Controller is { } caster && ReferenceEquals(caster, ability.Controller)
             && caster.SpellsCastThisTurn == n);
 
-    /// <summary>CR 700.14, 603.2 — "Whenever you expend N": the spell this event announces is the one whose payment
-    /// took its caster's tally of mana spent on spells this turn (<see cref="Player.ManaSpentOnSpellsThisTurn"/>) from
-    /// below <paramref name="n"/> to <paramref name="n"/> or more. The tally is added as the spell becomes cast, before
-    /// this event, so the tally before it is the tally now less the mana this spell spent (its
-    /// <see cref="Majik.Core.Mana.ManaSpent"/> record). A payment that crosses several thresholds crosses each once; a
-    /// tally already past <paramref name="n"/> does not cross it again, and a spell that spent no mana crosses none.
-    /// "You" is the controller of the ability as the spell is cast (CR 109.5).</summary>
+    /// <summary>CR 700.14, 603.2 — "Whenever you expend N": spending mana takes
+    /// the caster's tally from below <paramref name="n"/> to at least that much.
+    /// "You" is the ability's controller at the payment (CR 109.5).</summary>
     internal static ITriggerCondition OnExpend(Player builtFor, int n) =>
-        new EventTriggerCondition<SpellCastEvent>((e, ability) =>
-        {
-            if (e.Spell is not Spells.Spell { Controller: { } caster } spell
-                || !ReferenceEquals(caster, You(ability, builtFor))) return false;
-            var after = caster.ManaSpentOnSpellsThisTurn;
-            return after - spell.ManaSpent.Total < n && n <= after;
-        });
+        new EventTriggerCondition<SpellManaPayment>((e, ability) =>
+            ReferenceEquals(e.Payer, You(ability, builtFor)) && e.Before < n && n <= e.After);
 
     /// <summary>"Whenever a player casts their Nth spell each turn"; counted as
     /// <see cref="OnYouCastYourNthSpellEachTurn"/> counts.</summary>

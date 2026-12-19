@@ -44,7 +44,7 @@ internal sealed class PayCosts : PayCostsStage<CastProposal, CastStageContext>, 
             payment.WhenPaid?.Invoke(receipt);
         }
         return proposal with { PaidObjects = receipt.PaidObjects, Spent = Majik.Core.Mana.ManaSpent.Of(receipt.Spent),
-            CastRiders = CastRidersOf(receipt) };
+            SpendTriggers = receipt.SpendTriggers, CastRiders = CastRidersOf(receipt) };
     }
 
     /// <summary>CR 106.6a — the rider of each unit the payment spent that triggers once the spell is cast. No

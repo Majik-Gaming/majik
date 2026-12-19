@@ -130,6 +130,8 @@ public class EventPayloadCoverageTests
         // snapshots, and an empty payload keeps the untap step out of the log.
         "PermanentUntappedEvent",
         "PlayerCounterAddedEvent",
+        // A private payment occurrence matched before other costs and never sent on the event bus.
+        "SpellManaPayment",
         "StackClearedEvent",
         "StateBasedActionExecutedEvent",
         "SuspendCounterDrainedEvent",

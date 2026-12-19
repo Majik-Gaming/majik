@@ -11,9 +11,9 @@ using Majik.Core.Effects;
 using Majik.Core.Events;
 using Majik.Core.Game;
 using Majik.Core.Layers;
-using Majik.Core.Mana;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
+using Majik.Core.Primitives;
 using Majik.Core.Random;
 using Majik.Core.Services;
 using Majik.Core.Simulation;
@@ -87,15 +87,18 @@ public sealed class FrameTriggersInAForkTests
         // CR 503.1a, 603.2
         ["YourStep"] = new(new TriggerDef.YourStep(StepStateType.Upkeep), new EffectDef.GainLife(new QuantityDef.Fixed(2)),
             (game, _) => Evaluate(game, new StepStartedEvent(StepStateType.Upkeep, game.Alice))),
-        // CR 700.14: feed the announced cast to the same trigger manager as the game.
+        // CR 700.14, 113.7a: the real payment triggers, then its source is sacrificed for the other cost.
         ["Expend"] = new(new TriggerDef.Expend(1), new EffectDef.GainLife(new QuantityDef.Fixed(2)),
-            (game, _) =>
+            async (game, bearer) =>
             {
-                var spent = ManaSpent.Of([new ManaUnit(ManaColor.Green, default, null, null, ManaDuration.Step)]);
-                var card = game.Place(game.Alice, "Llanowar Elves", ZoneType.Hand);
-                var spell = new Spell(card, game.Alice) { ManaSpent = spent };
-                game.Alice.RecordManaSpentOnSpell(spent);
-                return Evaluate(game, new SpellCastEvent(spell));
+                var rites = game.Place(game.Alice, "Village Rites", ZoneType.Hand);
+                game.Script(game.Alice).QueueFromBattlefield(bearer);
+                game.AddMana(game.Alice, "B");
+                (await game.CastAsync(game.Alice, rites)).Should().BeTrue();
+                bearer.Zone.Should().Be(ZoneType.Graveyard);
+                // The firing still exists after the spell is countered (CR 700.14).
+                using var scope = game.Game.EnterScope();
+                Fx.Counter(game.Services.Stack, (Spell)game.Services.Stack.Top!);
             }),
     };
 
