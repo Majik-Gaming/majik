@@ -45,7 +45,7 @@ internal static class CommanderAcceptanceEvidenceCommand
             var admission = root.Deserialize<CommanderAuditReport>(Json) ?? throw new InvalidDataException();
             await using var trx = options.Trx is { } path ? File.OpenRead(path) : null;
             var report = CommanderAcceptanceEvidence.Read(stock, identity, admission, trx, options.ExitCode);
-            await PublishAsync(options.Output, report);
+            await CommanderAuditCommand.PublishReportsAsync(options.Output, JsonSerializer.SerializeToUtf8Bytes(report, Json), privateReport: null);
             return report.ExitCode;
         }
         catch (Exception e) when (e is InvalidDataException or IOException or UnauthorizedAccessException or JsonException or XmlException
@@ -81,22 +81,6 @@ internal static class CommanderAcceptanceEvidenceCommand
         string?[] inputsAndOutput = [paths.Fixture, paths.Admission, paths.Output, paths.Trx];
         if (inputsAndOutput.Distinct(comparer).Count() != inputsAndOutput.Length) throw new InvalidDataException();
         return paths;
-    }
-
-    private static async Task PublishAsync(string output, CommanderAcceptanceSummary report)
-    {
-        var directory = Path.GetDirectoryName(output)!;
-        Directory.CreateDirectory(directory);
-        var temporary = Path.Combine(directory, Path.GetRandomFileName());
-        try
-        {
-            await File.WriteAllBytesAsync(temporary, JsonSerializer.SerializeToUtf8Bytes(report, Json));
-            File.Move(temporary, output, overwrite: true);
-        }
-        finally
-        {
-            File.Delete(temporary);
-        }
     }
 
     private sealed record Options(string Fixture, string Revision, string RunId, string Admission, string Output, string? Trx, int? ExitCode);

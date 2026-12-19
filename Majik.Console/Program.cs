@@ -61,12 +61,14 @@ class Program
             return await GenerateDefinitionsCommand.RunAsync(args[1..]);
         }
 
-        if (args.Length > 0 &&
-            args[0].Equals("commander-audit", StringComparison.OrdinalIgnoreCase))
+        var audit = args.Length > 0 && args[0].Equals("commander-audit", StringComparison.OrdinalIgnoreCase);
+        if (audit || (args.Length > 0 && args[0].Equals("commander-acceptance-evidence", StringComparison.OrdinalIgnoreCase)))
         {
             try
             {
-                return await CommanderAuditCommand.RunAsync(args[1..]);
+                return audit
+                    ? await CommanderAuditCommand.RunAsync(args[1..])
+                    : await CommanderAcceptanceEvidenceCommand.RunAsync(args[1..]);
             }
             catch (Exception e) when (e is TypeLoadException or MissingMemberException
                 or FileLoadException or FileNotFoundException or BadImageFormatException)
@@ -74,12 +76,6 @@ class Program
                 System.Console.Error.WriteLine("The Commander audit assemblies are incompatible. Rebuild the requested revision.");
                 return 2;
             }
-        }
-
-        if (args.Length > 0 &&
-            args[0].Equals("commander-acceptance-evidence", StringComparison.OrdinalIgnoreCase))
-        {
-            return await CommanderAcceptanceEvidenceCommand.RunAsync(args[1..]);
         }
 
         System.Console.WriteLine("Usage:");
