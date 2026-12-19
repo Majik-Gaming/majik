@@ -173,6 +173,9 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
         if (PrintedLines.Of(card).Any(l => l.Number > 0 && l.RecordText == text && !LineText.IsUnconditional(l))) return null;
         if (FrameOf(bare, card) is not { } frame || !IsProved(frame) || Render(frame) != bare
             || Canonical(bare, card) is not var (line, self)) return null;
+        // CR 721.2a, 113.6. A Station threshold governs the paragraphs after it, even if the paragraph
+        // has no section label of its own.
+        if (IsSpellCastPower(frame) && LineText.UnconditionalParagraph(card, bare) is not { Face: null }) return null;
         // Older families keep their lines: this one is asked only about what none of them reads.
         foreach (var family in DefinitionGenerator.Readers)
             if (family.GetType() != typeof(TriggeredLineFamily) && family.Read(card, bare) is not null) return null;

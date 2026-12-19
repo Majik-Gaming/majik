@@ -4,7 +4,9 @@ using Majik.Core.Abilities;
 using Majik.Core.Api.Dtos;
 using Majik.Core.CardData;
 using Majik.Core.Cards;
+using Majik.Core.Cards.Types;
 using Majik.Core.Counters;
+using Majik.Core.Definitions;
 using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Effects;
 using Majik.Core.Events;
@@ -28,6 +30,41 @@ public sealed class EshkiInAGameTests
 {
     private const string Eshki = "Eshki, Temur's Roar";
     private const string Commander = "Isamaru, Hound of Konda";
+
+    [Theory]
+    [InlineData("Station\n8+ | Flying", false)]
+    [InlineData("STATION 3", false)]
+    [InlineData("Station\n8+ | Flying", true)]
+    [InlineData("STATION 3", true)]
+    public async Task OracleBinderOnlyInstallsTheCastPowerSequenceOutsideTheStationSection(string station, bool beforeStation)
+    {
+        const string name = "Skyward";
+        const string line = "Whenever you cast a creature spell, put a +1/+1 counter on Skyward. "
+            + "If that spell's power is 4 or greater, draw a card. "
+            + "If that spell's power is 6 or greater, Skyward deals damage equal to Skyward's power to each opponent.";
+        var row = new CardEntity
+        {
+            Name = name, TypeLine = "Legendary Artifact — Spacecraft", Layout = "normal",
+            OracleText = beforeStation ? $"{line}\n{station}" : $"{station}\n{line}",
+        };
+        using var game = new TestGame(new(Deck: ["Forest"]), carol: new());
+        var source = (Permanent)DefinitionBuild.Build(
+            CardDefinition.Artifact(name, "{2}").WithSubtypes(CardSubtype.Spacecraft).Build(), game.Alice);
+        var bound = OracleTriggeredAbilityBinder.Bind(source, row, game.Alice, game.Players, game.Services.EventBus).ToArray();
+        foreach (var ability in bound) source.AddAbility(ability);
+        game.Place(game.Alice, source);
+        var draws = game.Record<CardDrawnEvent>();
+        Assert.Equal(0, source.Counters.Count(CounterType.Charge));
+
+        await Cast(game, game.Alice, "Craw Wurm", "4GG");
+        await game.ResolveAsync();
+
+        var expected = beforeStation ? 1 : 0;
+        Assert.Equal(expected, source.Counters.Count(CounterType.PlusOnePlusOne));
+        Assert.Equal(expected, draws.Count);
+        Assert.Equal(expected, bound.Length);
+        Assert.Equal(0, source.Counters.Count(CounterType.Charge));
+    }
 
     [Theory]
     [InlineData("Hill Giant", "3R", 0, 0)]

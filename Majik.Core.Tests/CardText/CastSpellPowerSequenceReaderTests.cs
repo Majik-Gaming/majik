@@ -1,5 +1,6 @@
 using Majik.Core.CardData;
 using Majik.Core.CardText;
+using Majik.Core.CardText.Families;
 using Majik.Core.Cards.Types;
 using Majik.Core.Counters;
 using Majik.Core.Definitions;
@@ -30,6 +31,37 @@ public sealed class CastSpellPowerSequenceReaderTests
                 new EffectDef.IfCastSpellPower(new(6, AtLeast: true),
                     new EffectDef.DealDamage(DamagedPlayers.Opponents, new QuantityDef.SourcePower("Eshki")))))), frame);
         Assert.Equal(Line, Grammar.Engine.Start().Render(NodeKind.Ability, frame));
+    }
+
+    [Fact]
+    public void TheWholeLineReaderAcceptsEshkisActualPrintedParagraph()
+    {
+        var source = Assert.IsType<CardEntity>(EmbeddedCardRepository.Shared.GetByName(Eshki));
+        var family = new TriggeredLineFamily();
+        var reading = Assert.IsType<LineReading>(family.Read(source, Line));
+        Assert.StartsWith(TriggeredLineFamily.SpellCastPower + ";", reading.Parameters);
+        Assert.Equal(Line, family.TryRender(reading));
+        Assert.IsType<TriggeredAbilityDef>(family.Define(reading)!.Value.Single());
+    }
+
+    [Theory]
+    [InlineData("Station\n8+ | Flying\n", "")]
+    [InlineData("STATION 3\n", "")]
+    [InlineData("LEVEL 2-3\n", "")]
+    [InlineData("Choose one —\n• ", "\n• Draw a card.")]
+    public void TheWholeLineReaderRefusesACastPowerSequenceExtractedFromASection(string prefix, string suffix)
+    {
+        var source = Source;
+        source.OracleText = prefix + Line + suffix;
+        Assert.Null(new TriggeredLineFamily().Read(source, Line));
+    }
+
+    [Fact]
+    public void TheWholeLineReaderRequiresTheSequenceOnTheCard()
+    {
+        var source = Source;
+        source.OracleText = "Flying";
+        Assert.Null(new TriggeredLineFamily().Read(source, Line));
     }
 
     [Theory]
