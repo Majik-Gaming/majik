@@ -1470,8 +1470,10 @@ public sealed class TurnDriver
             // LoopSafetyNet trips are published here; GameFacade reports them.
             eventBus: _eventBus,
             castWhileResolving: CastWhileResolving,
-            whyNotCastWhileResolving: WhyNotCastWhileResolving,
-            playLandWhileResolving: PlayLandWhileResolving);
+            whyNotCastWhileResolving: WhyNotCastWhileResolving)
+        {
+            PlayLandWhileResolving = PlayLandWhileResolving,
+        };
 
         return loop;
     }

@@ -103,21 +103,20 @@ public sealed class PlayExiledCardActivationFamily : WholeLineFamily, IAbilitySo
         if (parts.Length != 3 || Array.IndexOf([TotalPower, OpponentDamage, Attacked, NoCardsInHand, LibrarySize, Controls], parts[0]) < 0)
             return null;
         var grammar = Grammar.Engine.Start();
+        var host = new CardEntity { Name = "Source", TypeLine = "Land" };
         var costs = new List<CostDef>();
         foreach (var part in parts[1].Split('+'))
         {
-            if (grammar.Read<CostDef>(NodeKind.Cost, new Phrase(part, Host)) is not { } cost) return null;
+            if (grammar.Read<CostDef>(NodeKind.Cost, new Phrase(part, host)) is not { } cost) return null;
             costs.Add(cost);
         }
 
-        if (grammar.Read<EffectDef>(NodeKind.Effect, new Phrase($"You may play the exiled card without paying its mana cost if {parts[2]}", Host))
+        if (grammar.Read<EffectDef>(NodeKind.Effect, new Phrase($"You may play the exiled card without paying its mana cost if {parts[2]}", host))
                 is not EffectDef.PlayExiledCard { If: { } condition } effect || PartitionOf(condition) != parts[0]) return null;
         var frame = new ActivatedAbilityDef(new Seq<CostDef>(costs), Seq<TargetSpec>.Empty, effect, TimingDef.AnyTime);
         // A cost or a condition with no spelling in a definition is one no card can be written with.
         return Write(frame, "") is null ? null : frame;
     }
-
-    private static readonly CardEntity Host = new() { Name = "Source", TypeLine = "Land" };
 
     /// <summary>The C# of the frame, or null when a cost or the condition of it has no spelling.</summary>
     internal static AbilitySourceCall? Write(ActivatedAbilityDef frame, string cardName)

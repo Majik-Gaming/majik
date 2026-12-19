@@ -74,7 +74,8 @@ public sealed class PriorityLoop
     private readonly Func<Majik.Core.Cards.ICard, Player, SpellDefinition?>? _spellDefinitions;
     private readonly Func<Player, Majik.Core.Cards.ICard, EffectCast, GameContext, CancellationToken, Task<bool>>? _castWhileResolving;
     private readonly Func<Player, Majik.Core.Cards.ICard, EffectCast, GameContext, string?>? _whyNotCastWhileResolving;
-    private readonly Func<Player, Majik.Core.Cards.ICard, bool, GameContext, Majik.Core.Abilities.ResolutionContext, CancellationToken, Task<bool>>? _playLandWhileResolving;
+    // CR 608.2g — the driver supplies land plays instructed by resolving effects.
+    internal Func<Player, ICard, bool, GameContext, ResolutionContext, CancellationToken, Task<bool>>? PlayLandWhileResolving { private get; init; }
     // Where a LoopSafetyNet trip is published. Null in harnesses without a bus.
     private readonly Majik.Core.Events.IEventBus? _eventBus;
     private Player? _activePlayer;
@@ -101,10 +102,8 @@ public sealed class PriorityLoop
         Majik.Core.Events.IEventBus? eventBus = null,
         Func<Majik.Core.Cards.ICard, Player, SpellDefinition?>? spellDefinitions = null,
         Func<Player, Majik.Core.Cards.ICard, EffectCast, GameContext, CancellationToken, Task<bool>>? castWhileResolving = null,
-        Func<Player, Majik.Core.Cards.ICard, EffectCast, GameContext, string?>? whyNotCastWhileResolving = null,
-        Func<Player, Majik.Core.Cards.ICard, bool, GameContext, Majik.Core.Abilities.ResolutionContext, CancellationToken, Task<bool>>? playLandWhileResolving = null)
+        Func<Player, Majik.Core.Cards.ICard, EffectCast, GameContext, string?>? whyNotCastWhileResolving = null)
     {
-        _playLandWhileResolving = playLandWhileResolving;
         _eventBus = eventBus;
         _castWhileResolving = castWhileResolving;
         _whyNotCastWhileResolving = whyNotCastWhileResolving;
@@ -727,7 +726,7 @@ public sealed class PriorityLoop
                 ? (player, card, effect) => why(player, card, effect, MakeContext(player, activePlayer))
                 : null,
             LandPlayLeftToEffect = landPlayLeftToEffect,
-            PlayLandWhileResolving = _playLandWhileResolving is { } playLand
+            PlayLandWhileResolving = PlayLandWhileResolving is { } playLand
                 ? (player, card, backFace, resolution, ct) => playLand(player, card, backFace, MakeContext(player, activePlayer), resolution, ct)
                 : null,
             WhyNotPlayLandWhileResolving = (player, card, backFace) =>
