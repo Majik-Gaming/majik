@@ -446,17 +446,18 @@ public sealed partial class ContinuousEffectsService
     {
         ArgumentNullException.ThrowIfNull(read);
         if (_observing) return read();
-        var (cache, ptCache, typesCache) = (_cache, _ptCache, _typesCache);
+        var (cache, ptCache, typesCache, typeLayer) = (_cache, _ptCache, _typesCache, _typeLayer);
         var generation = _generation;
         _cache = new(ReferenceEqualityComparer.Instance);
         _ptCache = new(ReferenceEqualityComparer.Instance);
         _typesCache = new(ReferenceEqualityComparer.Instance);
+        _typeLayer = default;
         _observing = true;
         try { return read(); }
         finally
         {
             _observing = false;
-            (_cache, _ptCache, _typesCache) = (cache, ptCache, typesCache);
+            (_cache, _ptCache, _typesCache, _typeLayer) = (cache, ptCache, typesCache, typeLayer);
             _generation = generation;
         }
     }
@@ -2109,7 +2110,7 @@ public sealed partial class ContinuousEffectsService
     /// <summary>
     /// CR 205.4 / CR 613.1d — current (effective) supertype set of a
     /// permanent after the Layer-4 type-changing pass, including a granted
-    /// one (<see cref="TypeEffects.GrantSupertype(Permanent, Majik.Core.Cards.Types.CardSupertype)"/>, the
+    /// one (<see cref="TypeEffects.AddSupertype"/>, the
     /// Ring-bearer "is legendary" clause). Mirrors the <c>Compute(perm).Colors</c> read behind
     /// <see cref="Permanent.GetEffectiveColors"/>: it runs the full layer
     /// pipeline and returns the resulting supertype set. The legend-rule and

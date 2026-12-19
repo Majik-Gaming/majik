@@ -1,5 +1,6 @@
 using FluentAssertions;
 using Majik.Core.Abilities;
+using Majik.Core.CardData.Factories;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Costs;
@@ -329,6 +330,113 @@ public class DefinitionStaticAbilityTests
         Stats(bobArtifact, 4, 4, "the copy owns the animation from the face it copied (CR 707.2)");
         copier.MarkFaceDown();
         bobArtifact.IsEffectivelyCreature().Should().BeFalse("face-down status hides the static ability in layer 1 (CR 708.2)");
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void CopiedStaticAnimationSurvivesAbilityLossInEitherTimestampOrder(bool lossFirst)
+    {
+        using var scope = _game.Game.EnterScope();
+        _game.SetTurn(Bob);
+        var original = OnBattlefield(CardDefinition.Artifact("Fixture Animation", "{3}")
+            .WithAbility(Animates(EligibleArtifacts)).Build());
+        var copier = OnBattlefield(CardDefinition.Artifact("Fixture Copy", "{3}").Build(), Bob);
+        var target = OnBattlefield(CardDefinition.Artifact("Fixture Candidate", "{4}").Build(), Bob);
+        var loss = AbilityEffects.LoseAll(copier);
+        if (lossFirst) _game.Services.Effects.Register(loss);
+        CopyEffects.RegisterCopy(_game.Services.Effects, copier, original);
+        if (!lossFirst) _game.Services.Effects.Register(loss);
+
+        copier.Abilities.Should().BeEmpty();
+        target.IsEffectivelyCreature().Should().BeTrue();
+        Stats(target, 4, 4, "the copied static started before layer 6 (CR 613.6)");
+        target.HasEffectiveKeyword("Haste").Should().BeTrue();
+        var snapshot = LegacyBoard.Capture(_game.Game).Compute()[target.Ref];
+        snapshot.Is(CardType.Creature).Should().BeTrue();
+        snapshot.Power.Should().Be(4);
+        snapshot.HasKeyword("Haste").Should().BeTrue();
+    }
+
+    [Fact]
+    public void AbilityLossAndACopiedSelfAnimatingStaticReconcile()
+    {
+        using var scope = _game.Game.EnterScope();
+        _game.SetTurn(Bob);
+        var original = OnBattlefield(CardDefinition.Artifact("Fixture Animation", "{4}")
+            .WithAbility(Animates(EligibleArtifacts)).Build());
+        var copier = OnBattlefield(CardDefinition.Artifact("Fixture Copy", "{4}").Build(), Bob);
+        var effects = _game.Services.Effects;
+        CopyEffects.RegisterCopy(effects, copier, original);
+        var silencer = OnBattlefield(CardDefinition.Enchantment("Fixture Silencer", "{2}").Build());
+        // Bound the reconciliation so a regression fails the case instead of hanging the testhost.
+        var remainingPasses = 12;
+        effects.Register(AbilityEffects.PermanentsHave(silencer, ObjectFilter.Any, GrantedAbility.Keyword("Flying"),
+            onlyWhile: _ => --remainingPasses > 0 ? false : throw new InvalidOperationException("Ability grants did not settle.")));
+        effects.Register(AbilityEffects.PermanentsLoseAll(silencer, ObjectFilter.Is(CardType.Creature)));
+
+        copier.IsEffectivelyCreature().Should().BeTrue();
+        Stats(copier, 4, 4, "layer 7 still applies after layer 6 removes the copied ability");
+        copier.Abilities.Should().BeEmpty();
+        copier.HasEffectiveKeyword("Haste").Should().BeFalse("the later layer-6 effect removes the earlier keyword grant (CR 613.7)");
+        var snapshot = LegacyBoard.Capture(_game.Game).Compute()[copier.Ref];
+        snapshot.Is(CardType.Creature).Should().BeTrue();
+        snapshot.Power.Should().Be(4);
+        snapshot.HasKeyword("Haste").Should().BeFalse();
+    }
+
+    [Fact]
+    public void ACopiedRingBearerKeepsItsExternalTypeEffectWithAnAnimatorRegistered()
+    {
+        using var scope = _game.Game.EnterScope();
+        _game.SetTurn(Bob);
+        var original = Bear(Bob);
+        var bearer = Bear();
+        var effects = _game.Services.Effects;
+        CopyEffects.RegisterCopy(effects, bearer, original);
+        Alice.TheRingTemptsYou(bearer);
+        bearer.HasEffectiveSupertype(CardSupertype.Legendary).Should().BeTrue();
+
+        OnBattlefield(CardDefinition.Artifact("Fixture Animation", "{3}")
+            .WithAbility(Animates(EligibleArtifacts)).Build());
+        var copyOfBearer = Bear(Bob);
+        CopyEffects.RegisterCopy(effects, copyOfBearer, bearer);
+
+        bearer.HasEffectiveSupertype(CardSupertype.Legendary).Should().BeTrue();
+        copyOfBearer.HasEffectiveSupertype(CardSupertype.Legendary).Should().BeFalse();
+        var snapshot = LegacyBoard.Capture(_game.Game).Compute();
+        snapshot[bearer.Ref].Supertypes.Should().Contain(CardSupertype.Legendary);
+        snapshot[copyOfBearer.Ref].Supertypes.Should().NotContain(CardSupertype.Legendary);
+
+        Alice.TheRingTemptsYou(Bear());
+        bearer.HasEffectiveSupertype(CardSupertype.Legendary).Should().BeFalse();
+    }
+
+    [Fact]
+    public void ObservingCharacteristicsKeepsTypeLayerResultsSeparateFromLiveReads()
+    {
+        using var scope = _game.Game.EnterScope();
+        var permanent = OnBattlefield(CardDefinition.Artifact("Fixture Candidate", "{2}").Build());
+        OnBattlefield(CardDefinition.Artifact("Fixture Animation", "{3}")
+            .WithAbility(Animates(EligibleArtifacts)).Build());
+        var effects = _game.Services.Effects;
+        var animate = true;
+        effects.Register(new KaitoAnimateEffect(permanent, () => animate));
+
+        permanent.IsEffectivelyCreature().Should().BeTrue();
+        animate = false;
+        effects.Observe(permanent.IsEffectivelyCreature).Should().BeFalse("an observation reads its own cache");
+        permanent.IsEffectivelyCreature().Should().BeTrue("the live cache is restored after the observation");
+
+        effects.Clear();
+        var readAndThrow = () => effects.Observe<bool>(() =>
+        {
+            permanent.IsEffectivelyCreature().Should().BeFalse();
+            throw new InvalidOperationException("Observation interrupted.");
+        });
+        readAndThrow.Should().Throw<InvalidOperationException>().WithMessage("Observation interrupted.");
+        animate = true;
+        permanent.IsEffectivelyCreature().Should().BeTrue("the interrupted cold observation cannot seed the live cache");
     }
 
     [Fact]
