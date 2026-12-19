@@ -16,7 +16,6 @@ Darksteel Forge	handler:CardMovedEvent
 Diamond Pick-Axe	effect:DefinedStaticEffect
 Dryad of the Ilysian Grove	effect:DefinedStaticEffectx5 | handler:CardMovedEventx5
 Dwynen, Gilt-Leaf Daen	effect:DefinedStaticEffect
-Emberheart Challenger	handler:TurnStartedEvent
 Endbringer	handler:CardMovedEvent
 Esper Sentinel	handler:TurnStartedEvent
 Fear of Missing Out	handler:TurnStartedEvent
@@ -35,7 +34,6 @@ Master of Waves	effect:DefinedStaticEffect
 Maul of the Skyclaves	effect:DefinedStaticEffectx3
 Mox Diamond	replacement:LambdaReplacement`1
 Muxus, Goblin Grandee	effect:DefinedStaticEffect
-Nadu, Winged Wisdom	handler:TurnStartedEvent
 Nettle Sentinel	handler:CardMovedEvent
 Null Rod	activation-restrictionx3 | handler:CardMovedEvent
 Ocelot Pride	handler:CombatDamageDealtEvent | handler:TurnStartedEvent

@@ -213,8 +213,8 @@ Electrostatic Field	TriggerManager	Factory:owner/name/args	-	-
 Elvish Visionary	TriggerManager	Factory:owner/name/args	-	-
 Elvish Warmaster	TriggerManager	Factory:owner/name/args	-	-
 Elvish Warmaster	ZoneService	Factory:owner/name/args	-	-
-Emberheart Challenger	ContinuousEffectsService	Factory:owner/name/args	-	handler:TurnStartedEvent
-Emberheart Challenger	TriggerManager	Factory:owner/name/args	-	handler:TurnStartedEvent
+Emberheart Challenger	ContinuousEffectsService	Factory:owner/name/args	-	-
+Emberheart Challenger	TriggerManager	Factory:owner/name/args	-	-
 Empty the Warrens	TriggerManager	Factory:owner/name/args	RubyStorm	-
 Emrakul's Hatcher	TriggerManager	Factory:owner/name/args	-	-
 Emrakul's Hatcher	ZoneService	Factory:owner/name/args	-	-
@@ -557,7 +557,7 @@ Muxus, Goblin Grandee	ZoneService	Factory:owner/name/args	-	effect:DefinedStatic
 Myr Battlesphere	TriggerManager	Factory:owner/name/args	-	-
 Myr Battlesphere	ZoneService	Factory:owner/name/args	-	-
 Mystic Sanctuary	TriggerManager	Factory:owner/name/args	-	-
-Nadu, Winged Wisdom	TriggerManager	Factory:owner/name/args	-	handler:TurnStartedEvent
+Nadu, Winged Wisdom	TriggerManager	Factory:owner/name/args	-	-
 Nahiri, the Harbinger	GameRandom	Factory:owner/name/args	BorosLandDestruction	-
 Nahiri, the Harbinger	TriggerManager	Factory:owner/name/args	BorosLandDestruction	-
 Nahiri, the Harbinger	ZoneService	Factory:owner/name/args	BorosLandDestruction	-
