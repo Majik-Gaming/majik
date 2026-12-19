@@ -151,14 +151,10 @@ public static class CrypticCommandFactory
                     : (p.ModeIndex.HasValue ? new[] { p.ModeIndex.Value } : Array.Empty<int>());
 
                 var effects = new List<IEffect>();
-                var seen = new HashSet<int>();
-                foreach (var raw in indices)
+                // CR 608.2c: resolve in printed order, with targets keyed by mode (CR 700.2c).
+                foreach (var mode in ChosenModes.InPrintedOrder(indices, TotalModes, PickCount))
                 {
-                    if (raw < 0 || raw >= TotalModes) continue;
-                    if (!seen.Add(raw)) continue;     // CR 700.2d — each mode at most once
-                    if (seen.Count > PickCount) break; // honor printed pick count
-
-                    switch (raw)
+                    switch (mode)
                     {
                         case ModeCounter:
                             effects.Add(BuildCounterEffect(p, targetResolver, stack));

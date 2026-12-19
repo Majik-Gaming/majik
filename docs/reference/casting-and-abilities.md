@@ -59,6 +59,11 @@ The original spell alone moves its card on leaving the stack. Unavailable
 programs or operands appear in the stack copy report. Live splice and buyback
 casting and their fork coverage are tracked in #4868 and #4859.
 
+At resolution, `ChosenModes.InPrintedOrder` selects the announced modes that count
+and returns them in printed order (CR 608.2c, 700.2d). The spell program retains the
+announced mode indices, and each occurrence keeps the corresponding target positions
+(CR 700.2c, 700.2g).
+
 The spell template composer resolves whole instructions in printed order (CR 608.2c).
 Alongside a fixed draw it reads a standalone Proliferate instruction through the Proliferate
 family and uses the shared action (CR 701.34a). A fixed draw can also appear alongside a
