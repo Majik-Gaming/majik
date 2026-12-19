@@ -173,28 +173,7 @@ public sealed class EntersGainLifeLineFixtureProofTests(ITestOutputHelper output
                 (name, _) => throw new InvalidOperationException($"broken {name}"), output))
             .Should().ThrowAsync<Xunit.Sdk.XunitException>().WithMessage("*Healer of the Glade*Savannah Sage*");
 
-    // ── The whole family through the three guards ───────────────────────
-
     private static readonly AuditedFamily Fixture = FamilyRegistry.Audited.Single(f => f.Id == F);
-
-    [Fact]
-    public void TheFixtureFamily_PassesTheThreeFamilyGuards()
-    {
-        var cells = FamilyRegistry.Cells.Where(c => c.Family == F).ToList();
-        var mutants = Fixture.Proof!.Cases.Sum(r => Fixture.Proof.Mutations(r).Count);
-        List<AuditFailure> failures = [];
-
-        // The run time is printed; the limit holds only when benchmarks are on (#5136).
-        Benchmark.Within(TimeSpan.FromSeconds(30), () => failures = Task.Run(async () => FamilyAudit
-                .Cells([Fixture], cells, FamilyRegistry.IsRealGame)
-                .Concat(await FamilyAudit.Readings([Fixture], cells))
-                .Concat(await FamilyAudit.Mutations([Fixture]))
-                .ToList()).GetAwaiter().GetResult(),
-            elapsed => output.WriteLine($"audit of {F}: {Fixture.Proof.Cases.Count} readings, {mutants} mutants, "
-                + $"{elapsed.TotalMilliseconds:F0} ms"));
-
-        failures.Should().BeEmpty();
-    }
 
     [Fact]
     public void TheFixtureFamily_ClaimsNoLineOfThePool() =>

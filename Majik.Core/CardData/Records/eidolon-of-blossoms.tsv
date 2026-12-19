@@ -1,0 +1,4 @@
+card	line	proved by	text
+Eidolon of Blossoms	hash	12799a973e4e2150	
+Eidolon of Blossoms	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G}{G} Enchantment Creature — Spirit 2/2
+Eidolon of Blossoms	1	family:triggered(object-enters-or-self;Constellation — Whenever ~ or another enchantment you control enters^ draw a card.)	Constellation — Whenever this creature or another enchantment you control enters, draw a card.

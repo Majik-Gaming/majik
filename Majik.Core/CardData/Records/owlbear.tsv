@@ -1,0 +1,5 @@
+card	line	proved by	text
+Owlbear	hash	d81e7988c42f56bc	
+Owlbear	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G}{G} Creature — Bird Bear 4/4
+Owlbear	1	family:combat-keyword(trample)	Trample
+Owlbear	2	family:triggered(enters;Keen Senses — When ~ enters^ draw a card.)	Keen Senses — When this creature enters, draw a card.

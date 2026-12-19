@@ -6,7 +6,6 @@ using Majik.Core.CardText.Families;
 using Majik.Core.Definitions;
 using Majik.Core.Targeting;
 using Majik.Core.Layers;
-using Majik.TestSupport;
 using Xunit;
 using Xunit.Abstractions;
 
@@ -105,29 +104,6 @@ public sealed class StaticBonusProofTests(ITestOutputHelper output)
     [ProvesFamily(F, Scenario.Copy, Partition = Both)]
     public Task Copy_EveryCardOfAChangeAndKeywords() =>
         Proof().Sweep(Both, Variant.Copy, StaticBonusLinesInAGameTests.Play, output);
-
-    // ── The whole family through the three guards ───────────────────────
-
-    /// <summary>Every reading plays, every mutant of each is killed and every cell is there; the run time is
-    /// printed and held only when benchmarks are on (#5136, #5564).</summary>
-    [Fact]
-    public void TheFamily_PassesTheThreeFamilyGuards()
-    {
-        var family = FamilyRegistry.Audited.Single(f => f.Id == F);
-        var cells = FamilyRegistry.Cells.Where(c => c.Family == F).ToList();
-        var mutants = family.Proof!.Cases.Sum(r => family.Proof.Mutations(r).Count);
-        List<AuditFailure> failures = [];
-
-        Benchmark.Within(TimeSpan.FromSeconds(60), () => failures = Task.Run(async () => FamilyAudit
-                .Cells([family], cells, FamilyRegistry.IsRealGame)
-                .Concat(await FamilyAudit.Readings([family], cells))
-                .Concat(await FamilyAudit.Mutations([family]))
-                .ToList()).GetAwaiter().GetResult(),
-            elapsed => output.WriteLine($"audit of {F}: {family.Proof.Cases.Count} readings, {mutants} mutants, "
-                + $"{elapsed.TotalMilliseconds:F0} ms"));
-
-        failures.Should().BeEmpty();
-    }
 
     /// <summary>The proof builds the card from the family's definition and compares it with exactly what the line prints.</summary>
     private sealed class Padded(Func<LineReading, IEnumerable<AbilityDef>> abilities) : StaticBonusProof

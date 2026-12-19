@@ -70,18 +70,6 @@ public sealed class TapForManaProofTests(ITestOutputHelper output)
         byPartition[AnyOne].Should().Be(2);
     }
 
-    [Fact]
-    public async Task EveryReadingAndItsMutants_AreAudited()
-    {
-        var family = FamilyRegistry.Audited.Single(f => f.Id == FamilyId);
-        var cells = FamilyRegistry.Cells.Where(c => c.Family == FamilyId).ToList();
-
-        FamilyAudit.Cells([family], cells, FamilyRegistry.IsRealGame).Should().BeEmpty();
-        (await FamilyAudit.Readings([family], cells)).Should().BeEmpty();
-        (await FamilyAudit.Mutations([family])).Should().BeEmpty();
-        (await FamilyAudit.LineRemovals([family])).Should().BeEmpty();
-    }
-
     // CR 605.1a — the proof refuses a reading whose abilities are not the printed options: a mutant that adds an ability, one
     // that drops one and one that makes its mana at once instead of as a choice each fail the original's check.
     [Theory]

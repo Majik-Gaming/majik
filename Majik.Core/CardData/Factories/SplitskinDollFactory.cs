@@ -49,7 +49,7 @@ namespace Majik.Core.CardData.Factories;
 /// Supplying a <see cref="TriggerManager"/> registers the ETB on the bus so a
 /// live enters-the-battlefield event queues it; without one the ability is
 /// attached for shape / dispatch inspection only (same posture as
-/// <see cref="SoulWardenFactory"/> / <see cref="CharmingPrinceFactory"/>).
+/// <see cref="CharmingPrinceFactory"/>).
 /// Adding this <c>[CardName]</c> factory flips <c>IsImplemented</c> on
 /// automatically via <see cref="ImplementedCardNames"/> — no seed regen.
 /// </summary>

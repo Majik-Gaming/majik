@@ -1,0 +1,7 @@
+card	line	proved by	text
+Spinerock Knoll	hash	fb4443b139de7164	
+Spinerock Knoll	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Land
+Spinerock Knoll	1	family:hideaway(4)	Hideaway 4
+Spinerock Knoll	2	family:enters-tapped(this)	This land enters tapped.
+Spinerock Knoll	3	family:tap-for-mana(R)	{T}: Add {R}.
+Spinerock Knoll	4	family:play-exiled-card-activation(opponent-damage;{R}+{T};an opponent was dealt 7 or more damage this turn)	{R}, {T}: You may play the exiled card without paying its mana cost if an opponent was dealt 7 or more damage this turn.

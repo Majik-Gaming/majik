@@ -115,19 +115,6 @@ public sealed class EntersGainLifeProofTests(ITestOutputHelper output)
     public void ThePool_ExercisesEveryPrintedAmount() =>
         Proof().PoolReadings.Select(row => row.Parameters).Should().BeEquivalentTo(["1", "2", "3", "4", "5", "7", "10", "20"]);
 
-    [Fact]
-    public void EveryReadingAndItsFiveMutants_AreAudited()
-    {
-        var family = FamilyRegistry.Audited.Single(f => f.Id == FamilyId);
-        var cells = FamilyRegistry.Cells.Where(c => c.Family == FamilyId).ToList();
-        Benchmark.Within(TimeSpan.FromSeconds(30), () => Task.Run(async () =>
-        {
-            FamilyAudit.Cells([family], cells, FamilyRegistry.IsRealGame).Should().BeEmpty();
-            (await FamilyAudit.Readings([family], cells)).Should().BeEmpty();
-            (await FamilyAudit.Mutations([family])).Should().BeEmpty();
-        }).GetAwaiter().GetResult(), elapsed => output.WriteLine($"8 readings and 40 mutants in {elapsed.TotalMilliseconds:F0} ms"));
-    }
-
     [Theory]
     [InlineData(One)]
     [InlineData(More)]

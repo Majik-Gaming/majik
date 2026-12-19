@@ -1,0 +1,4 @@
+card	line	proved by	text
+Library Larcenist	hash	06fecb7e3df07def	
+Library Larcenist	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Creature — Merfolk Rogue 1/2
+Library Larcenist	1	family:triggered(attacks;Whenever ~ attacks^ draw a card.)	Whenever this creature attacks, draw a card.

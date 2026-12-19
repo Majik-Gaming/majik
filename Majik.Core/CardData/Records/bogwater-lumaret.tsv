@@ -1,0 +1,4 @@
+card	line	proved by	text
+Bogwater Lumaret	hash	6cbf8bf11f57d068	
+Bogwater Lumaret	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{B}{G} Creature — Spirit Frog 2/2
+Bogwater Lumaret	1	family:triggered(object-enters-or-self;Whenever ~ or another creature you control enters^ you gain 1 life.)	Whenever this creature or another creature you control enters, you gain 1 life.

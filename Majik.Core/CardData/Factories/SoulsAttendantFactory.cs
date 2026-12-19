@@ -13,12 +13,9 @@ namespace Majik.Core.CardData.Factories;
 ///   "Whenever another creature enters, you gain 1 life."
 ///
 /// ## Pure-JSON factory (declarative trigger + effect)
-/// Materialised from <c>souls-attendant.json</c> via the same declarative
+/// Materialised from <c>souls-attendant.json</c> via the declarative
 /// <c>whenever_another_creature_enters</c> trigger + <c>gain_life_self</c>
-/// effect as <see cref="SoulWardenFactory"/> — kept as a separate factory
-/// (rather than aliased) so the <c>[CardName]</c> dispatcher table holds the
-/// printed-name identity independently and the Modern Soul Sisters archetype
-/// can field both.
+/// effect.
 ///
 /// Adding this <c>[CardName]</c> factory flips <c>IsImplemented</c> on
 /// automatically via <see cref="ImplementedCardNames"/> — no seed regen.
@@ -40,14 +37,13 @@ public static class SoulsAttendantFactory
 
     /// <summary>
     /// Construct Soul's Attendant with no live <see cref="TriggerManager"/>
-    /// wiring. Behaviour mirrors <see cref="SoulWardenFactory.Create(Player)"/>.
+    /// wiring.
     /// </summary>
     public static Creature Create(Player owner) => Create(owner, triggers: null);
 
     /// <summary>
     /// Construct Soul's Attendant, registering the lifegain trigger with
-    /// <paramref name="triggers"/> when supplied. Mirrors
-    /// <see cref="SoulWardenFactory.Create(Player, TriggerManager?)"/>.
+    /// <paramref name="triggers"/> when supplied.
     /// </summary>
     public static Creature Create(Player owner, TriggerManager? triggers)
     {

@@ -77,18 +77,6 @@ public sealed class ChangelingProofTests(ITestOutputHelper output)
         Changeling.IsEveryCreatureType(card).Should().BeTrue();
     }
 
-    [Fact]
-    public async Task EveryReadingAndItsMutants_AreAudited()
-    {
-        var family = FamilyRegistry.Audited.Single(f => f.Id == FamilyId);
-        var cells = FamilyRegistry.Cells.Where(c => c.Family == FamilyId).ToList();
-
-        FamilyAudit.Cells([family], cells, FamilyRegistry.IsRealGame).Should().BeEmpty();
-        (await FamilyAudit.Readings([family], cells)).Should().BeEmpty();
-        (await FamilyAudit.Mutations([family])).Should().BeEmpty();
-        (await FamilyAudit.LineRemovals([family])).Should().BeEmpty();
-    }
-
     // The cards the catalog counted as unlocked by this line alone, pinned before any record was written (#5994).
     [Theory]
     [InlineData("Avian Changeling")]

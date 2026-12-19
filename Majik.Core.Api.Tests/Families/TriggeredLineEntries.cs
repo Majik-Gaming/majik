@@ -22,6 +22,8 @@ internal static partial class TriggeredLineGames
     /// <summary>The words of an entry trigger: whether the source's own entry counts, "another", and whose permanent.</summary>
     internal sealed record Entry(bool OrSelf, bool Another, bool OneOrMore, string Controller, string Noun);
 
+    private const string AuraCard = "Curse of Opulence";
+
     private static readonly string[] ColorWords = ["white", "blue", "black", "red", "green"];
 
     private static readonly CardSubtype[] LandSubtypes =
@@ -71,12 +73,13 @@ internal static partial class TriggeredLineGames
 
     /// <summary>What a noun says of a permanent: its types, subtype, color, supertype, whether it is a token, a keyword and a power.</summary>
     private sealed record Spec(bool Creature, bool Artifact, bool Enchantment, bool Land, CardSubtype? Subtype, ManaColor? Color,
-        bool Legendary, bool NonToken, string? Keyword, int? PowerAtLeast, int? PowerAtMost);
+        bool Legendary, bool NonToken, string? Keyword, int? PowerAtLeast, int? PowerAtMost, bool Token = false);
 
     private static Spec ReadNoun(string noun)
     {
         var words = noun.Split(' ');
-        bool creature = false, artifact = false, enchantment = false, land = false, legendary = false, nonToken = false, permanent = false;
+        bool creature = false, artifact = false, enchantment = false, land = false, legendary = false, nonToken = false, permanent = false,
+            token = false;
         CardSubtype? subtype = null;
         ManaColor? color = null;
         string? keyword = null;
@@ -93,6 +96,7 @@ internal static partial class TriggeredLineGames
                 case "permanent": permanent = true; break;
                 case "legendary": legendary = true; break;
                 case "nontoken": nonToken = true; break;
+                case "token": token = true; break;
                 case "with" when words[i + 1] == "power":
                     var n = int.Parse(words[i + 2], CultureInfo.InvariantCulture);
                     if (words[i + 4] == "greater") least = n; else most = n;
@@ -109,9 +113,9 @@ internal static partial class TriggeredLineGames
 
         // A creature subtype or a creature noun is a creature; a land type is a land; "artifact creature" is both.
         if (subtype is { } s && !creature && !artifact && !enchantment && !land)
-            if (LandSubtypes.Contains(s)) land = true; else creature = true;
+            if (LandSubtypes.Contains(s)) land = true; else if (s == CardSubtype.Aura) enchantment = true; else creature = true;
         if (permanent || !creature && !artifact && !enchantment && !land) creature = true;
-        return new Spec(creature, artifact, enchantment, land, subtype, color, legendary, nonToken, keyword, least, most);
+        return new Spec(creature, artifact, enchantment, land, subtype, color, legendary, nonToken, keyword, least, most, token);
     }
 
     private static string Symbol(ManaColor color) => color switch
@@ -141,7 +145,7 @@ internal static partial class TriggeredLineGames
         return builder.Build();
     }
 
-    private sealed record Candidate(string Label, bool Yours, bool Fires, Func<TestGame, Player, Permanent> Enter);
+    private sealed record Candidate(string Label, bool Yours, bool Fires, Func<TestGame, Player, Permanent> Enter, bool Token = false);
 
     /// <summary>One permanent of exactly what the noun says and, for each of its words, one that lacks only that word; each under
     /// you and under your foe. Only those under the controller the words name, and the exact one, trigger.</summary>
@@ -151,8 +155,11 @@ internal static partial class TriggeredLineGames
         var misses = new List<(string Label, Func<Func<TestGame, Player, Permanent>> Make)>();
 
         // Each has its own name, so no two legendary ones meet the legend rule (CR 704.5j).
-        Func<TestGame, Player, Permanent> Card(Spec s) => (game, player) =>
-            (Permanent)game.Enter(player, (Card)DefinitionBuild.Build(Definition(s, $"{s}"), player));
+        // An Aura enters attached to something (CR 303.4f), which only a card that says what it enchants can do.
+        Func<TestGame, Player, Permanent> Card(Spec s) => s is { Enchantment: true, Subtype: CardSubtype.Aura, Creature: false }
+            ? (game, player) => (Permanent)game.Enter(player, AuraCard)
+            : (game, player) =>
+                (Permanent)game.Enter(player, (Card)DefinitionBuild.Build(Definition(s, $"{s}"), player));
 
         Func<TestGame, Player, Permanent> Token(Spec s) => (game, player) =>
         {
@@ -174,11 +181,12 @@ internal static partial class TriggeredLineGames
         if (spec.PowerAtLeast is { } least and > 0) misses.Add(("power one lower", () => Card(spec with { PowerAtLeast = least - 1 })));
         if (spec.PowerAtMost is { } most) misses.Add(("power one higher", () => Card(spec with { PowerAtMost = most + 1 })));
         if (spec.NonToken) misses.Add(("a token", () => Token(spec)));
+        if (spec.Token) misses.Add(("a card, not a token", () => Card(spec with { Token = false })));
 
         foreach (var yours in new[] { true, false })
         {
             var fires = entry.Controller switch { "you" => yours, "opponent" => !yours, _ => true };
-            yield return new Candidate("the permanent the words say", yours, fires, Card(spec));
+            yield return new Candidate("the permanent the words say", yours, fires, spec.Token ? Token(spec) : Card(spec), spec.Token);
             foreach (var (label, make) in misses) yield return new Candidate(label, yours, false, make());
         }
     }
@@ -201,7 +209,7 @@ internal static partial class TriggeredLineGames
             if (sourceLeaves) Leave(game, source);
             var before = Look(game, words, source, you, chosen, [], board, entrant: source);
             await game.ResolveAsync();
-            Compare(game, words, before, Capture(game, words));
+            Compare(game, you, words, before, Capture(game, words));
             if (sourceLeaves) return;
         }
         else
@@ -222,6 +230,8 @@ internal static partial class TriggeredLineGames
             }
 
             var entrant = candidate.Enter(game, player);
+            // CR 614.1a: a doubled token is two entries, and the line triggers for each.
+            var firings = candidate.Token && ReferenceEquals(player, words.Doubler) ? 2 : 1;
             if (!candidate.Fires)
             {
                 game.Services.Triggers.PendingCount.Should().Be(0, label);
@@ -232,7 +242,7 @@ internal static partial class TriggeredLineGames
             if (sourceLeaves) Leave(game, bearer);
             var moment = Look(game, words, bearer, you, targets, [], board, entrant);
             await game.ResolveAsync();
-            Compare(game, words, moment, Capture(game, words));
+            Compare(game, you, words, moment, Capture(game, words), firings);
             if (sourceLeaves) return;
         }
     }

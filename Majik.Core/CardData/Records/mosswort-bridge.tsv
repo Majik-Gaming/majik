@@ -1,0 +1,7 @@
+card	line	proved by	text
+Mosswort Bridge	hash	8ac68f0af5f50772	
+Mosswort Bridge	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Land
+Mosswort Bridge	1	family:hideaway(4)	Hideaway 4
+Mosswort Bridge	2	family:enters-tapped(this)	This land enters tapped.
+Mosswort Bridge	3	family:tap-for-mana(G)	{T}: Add {G}.
+Mosswort Bridge	4	family:play-exiled-card-activation(total-power;{G}+{T};creatures you control have total power 10 or greater)	{G}, {T}: You may play the exiled card without paying its mana cost if creatures you control have total power 10 or greater.

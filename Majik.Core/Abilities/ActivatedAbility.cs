@@ -575,6 +575,7 @@ public class ActivatedAbility : IActivatedAbility, IHoldsObjects
             ActivatedFromId = ActivatedFromId,
             SourceHistory = SourceHistory,
             SourceObject = SourceObject,
+            CopyEffect = CopyEffect,
             SourceTransformsWhenActivated = SourceTransformsWhenActivated,
             PaidObjects = PaidObjects,
             CostReturn = CostReturn,

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Koth of the Homestead	hash	b742060a48cde024	
+Koth of the Homestead	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Legendary Creature — Human Citizen 2/3
+Koth of the Homestead	1	family:triggered(land-enters;Landfall — Whenever a land you control enters^ you gain 1 life.)	Landfall — Whenever a land you control enters, you gain 1 life.
+Koth of the Homestead	2	family:triggered(object-enters-yours;Whenever a Plains you control enters^ put a +1/+1 counter on target creature.)	Whenever a Plains you control enters, put a +1/+1 counter on target creature.

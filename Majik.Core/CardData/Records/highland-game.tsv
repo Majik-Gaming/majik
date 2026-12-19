@@ -1,0 +1,4 @@
+card	line	proved by	text
+Highland Game	hash	e2d0ef6eab9f10bc	
+Highland Game	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Creature — Elk 2/1
+Highland Game	1	family:triggered(dies;When ~ dies^ you gain 2 life.)	When this creature dies, you gain 2 life.

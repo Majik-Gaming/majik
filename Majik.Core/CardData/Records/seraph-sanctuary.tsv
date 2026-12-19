@@ -1,0 +1,6 @@
+card	line	proved by	text
+Seraph Sanctuary	hash	5ded3a50c055014d	
+Seraph Sanctuary	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Land
+Seraph Sanctuary	1	family:enters-gain-life(1)	When this land enters, you gain 1 life.
+Seraph Sanctuary	2	family:triggered(object-enters-yours;Whenever an Angel you control enters^ you gain 1 life.)	Whenever an Angel you control enters, you gain 1 life.
+Seraph Sanctuary	3	family:tap-for-mana(C)	{T}: Add {C}.

@@ -24,8 +24,7 @@ namespace Majik.Core.CardData.Factories;
 /// <see cref="CardDefinitionFactory.Build"/>. The printed protection is bound
 /// from the card data by <see cref="Majik.Core.CardData.KeywordBinder"/> (#3892).
 /// The ETB-other-creature lifegain trigger is layered on here — the JSON
-/// <c>AbilityDefinition</c> schema doesn't yet express this trigger shape (same
-/// posture as <see cref="SoulWardenFactory"/>'s lifegain trigger).
+/// <c>AbilityDefinition</c> schema doesn't yet express this trigger shape.
 ///
 /// ## Implemented (v1)
 /// - 1/1 Human Cleric (CR 205.3m) at {W}. Owner / controller wired.
@@ -38,7 +37,7 @@ namespace Majik.Core.CardData.Factories;
 ///   controller — the printed trigger has no controller restriction)
 ///   triggers; on resolution Auriok Champion's controller gains 1 life.
 ///   Predicate gates on Battlefield destination + Creature type + "another"
-///   (CR 603.1, self excluded). Mirrors <see cref="SoulWardenFactory"/>.
+///   (CR 603.1, self excluded).
 ///
 /// ## "you may" — optional clause (v1 simplification)
 /// The oracle reads "you <b>may</b> gain 1 life". Gaining life is purely
