@@ -15,7 +15,8 @@ public sealed partial class TriggeredLineFamily : IAbilitySourceWriter
     {
         try
         {
-            return (!IsSelfCounters(frame) || IsProved(frame)) && FrameOf(Render(frame), Host(SelfOfFrame(frame))) == frame;
+            return (!(frame.Optional || IsSelfCounters(frame)) || IsProved(frame))
+                && FrameOf(Render(frame), Host(SelfOfFrame(frame))) == frame;
         }
         catch (Exception e) when (e is InvalidOperationException or ArgumentOutOfRangeException)
         {
@@ -57,6 +58,7 @@ public sealed partial class TriggeredLineFamily : IAbilitySourceWriter
             if (writer.Condition(intervening) is not { } condition) return null;
             slots.Add($"If = {condition}");
         }
+        if (frame.Optional) slots.Add("Optional = true");
         var word = slots.Count == 0 ? "" : $"\n        {{ {string.Join(", ", slots)} }}";
         return AbilitySourceCall.Needing(
             $"WithAbility(new TriggeredAbilityDef({when},\n            {effect}{rest}){word})", [.. writer.Namespaces]);

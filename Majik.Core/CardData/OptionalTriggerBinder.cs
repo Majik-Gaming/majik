@@ -96,9 +96,11 @@ public static class OptionalTriggerBinder
             : PromptFor(cardName, line);
     }
 
-    internal static OptionalTriggerPrompt PromptFor(string cardName, string line)
+    internal static OptionalTriggerPrompt PromptFor(string cardName, string line) =>
+        PromptForEffect(cardName, OptionalLine.Match(line).Groups["rest"].Value.Trim());
+
+    internal static OptionalTriggerPrompt PromptForEffect(string cardName, string rest)
     {
-        var rest = OptionalLine.Match(line).Groups["rest"].Value.Trim();
         var question = $"{cardName}: {rest}?";
         // The bot keeps its earlier posture (it always did it): every intent
         // here is one it accepts.

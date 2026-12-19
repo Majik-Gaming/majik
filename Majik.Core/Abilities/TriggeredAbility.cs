@@ -1,5 +1,6 @@
 using Majik.Core.Cards;
 using Majik.Core.Domain.ValueObjects;
+using Majik.Core.Effects;
 using Majik.Core.Events;
 using Majik.Core.Game;
 using Majik.Core.Players;
@@ -1047,14 +1048,19 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
         if (OptionalPrompt is { } may)
         {
             var decisions = Decisions.PlayerDecisions.Of(Controller, agent);
-            if (decisions.IsSeated(Controller)
-                && !await decisions.Ask(new Decisions.YesNo(
-                    Controller,
-                    new Decisions.DecisionContext(Decisions.DecisionReason.May, may.Question)
-                    {
-                        Intent = may.Intent,
-                        SourceName = (Source as Majik.Core.Cards.ICard)?.Name,
-                    }), ct).ConfigureAwait(false))
+            // CR 121.3, 608.2d: a draw prohibition prevents accepting this optional draw.
+            // An empty library still permits the choice (CR 121.4).
+            var drawProhibited = Program is Simulation.TriggerProgram.FrameProgram { Frame.Optional: true, Frame.Effect: Definitions.EffectDef.Draw }
+                && Controller.Replacements?.Prohibits(new DrawCardIntent(Controller)) == true;
+            if (drawProhibited
+                || (decisions.IsSeated(Controller)
+                    && !await decisions.Ask(new Decisions.YesNo(
+                        Controller,
+                        new Decisions.DecisionContext(Decisions.DecisionReason.May, may.Question)
+                        {
+                            Intent = may.Intent,
+                            SourceName = (Source as Majik.Core.Cards.ICard)?.Name,
+                        }), ct).ConfigureAwait(false)))
             {
                 _resolutionState = ResolutionState.Resolved(DateTime.UtcNow);
                 ForgetChoices();

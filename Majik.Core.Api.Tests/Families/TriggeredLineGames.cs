@@ -44,6 +44,8 @@ internal sealed partial record TriggeredWords(string Trigger, string Subject, in
     /// <summary>The cards the controller draws (CR 121.1); the words name no permanent.</summary>
     public int Draws { get; init; }
 
+    public bool Optional { get; init; }
+
     /// <summary>The life the controller gains (CR 119.3); the words name no permanent.</summary>
     public int Gains { get; init; }
 
@@ -82,6 +84,8 @@ internal sealed partial record TriggeredWords(string Trigger, string Subject, in
         if (!m.Success) throw new NotSupportedException($"The games cannot play '{line}'.");
         var trigger = m.Groups["trigger"].Value;
         var effect = m.Groups["effect"].Value;
+        if (effect == "you may draw a card")
+            return new(trigger, "", 0, 0, [], null, 0, []) { Draws = 1, Optional = true };
         if (trigger == "At the beginning of your upkeep" && TriggeredUpkeepIf.Read(effect) is { } upkeep)
             return new(trigger, "", 0, 0, [], null, 0, []) { UpkeepIf = upkeep };
         if (Puts().Match(effect) is { Success: true } put)

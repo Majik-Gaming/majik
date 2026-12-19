@@ -220,6 +220,8 @@ internal static partial class TriggeredLineGames
         var bearer = source!;
         foreach (var candidate in Candidates(entry))
         {
+            var script = words.Optional ? game.Script(you) : null;
+            var asked = script?.YesNoAsked.Count ?? 0;
             var player = candidate.Yours ? you : foe;
             var label = $"{words.Trigger}: {candidate.Label} under {player.Name}";
             Permanent[]? targets = null;
@@ -241,7 +243,13 @@ internal static partial class TriggeredLineGames
             game.Services.Triggers.PendingCount.Should().BeGreaterThan(0, label);
             if (sourceLeaves) Leave(game, bearer);
             var moment = Look(game, words, bearer, you, targets, [], board, entrant);
+            if (script is not null)
+            {
+                script.YesNoAsked.Count.Should().Be(asked, "CR 603.5 leaves the question until resolution");
+                for (var i = 0; i < firings; i++) script.QueueYesNo(true);
+            }
             await game.ResolveAsync();
+            if (script is not null) script.YesNoAsked.Count.Should().Be(asked + firings);
             Compare(game, you, words, moment, Capture(game, words), firings);
             if (sourceLeaves) return;
         }
