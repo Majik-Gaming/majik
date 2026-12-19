@@ -63,6 +63,22 @@ public class ThreeSeatEachOpponentTests
     }
 
     [Fact]
+    [ThreeSeatProof("Chandra's Ignition", 1, Each)]
+    public async Task ChandrasIgnition_TheTargetCreatureDamagesBothOpponents()
+    {
+        var source = (Creature)_game.Place(Alice, "Grizzly Bears");
+        var ignition = _game.Place(Alice, "Chandra's Ignition", ZoneType.Hand);
+        _game.AddMana(Alice, "3RR");
+
+        (await _game.CastAsync(Alice, ignition, source)).Should().BeTrue();
+        await _game.ResolveAsync();
+
+        BothOpponentsAreAt(18);
+        Alice.LifeTotal.Should().Be(20);
+        source.MarkedDamage.Should().Be(0);
+    }
+
+    [Fact]
     [ThreeSeatProof("Teferi, Time Raveler", 1, Each)]
     public async Task Teferi_EachOpponentCastsOnlyAtSorcerySpeed()
     {

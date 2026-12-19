@@ -3,6 +3,7 @@ using System.Threading.Channels;
 using Majik.Core.Abilities;
 using Majik.Core.Api.Commands;
 using Majik.Core.Api.Dtos;
+using Majik.Core.Api.Tests.DeckValidation;
 using Majik.Core.Cards;
 using Majik.Core.Counters;
 using Majik.Core.Domain.DomainEvents;
@@ -37,9 +38,90 @@ public sealed class SimultaneousNoncombatDamageInAGameTests
 
     private static Permanent Wall(TestGame game, Player player) => (Permanent)game.Place(player, "Wall of Stone");
 
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    [InlineData(true, true)]
+    [Validates("Chandra's Ignition", 1)]
+    public async Task Ignition_UsesTheTargetsPowerOnResolutionAndDealsTheDamageTogether(bool fourSeats, bool animatedSource)
+    {
+        var extra = fourSeats ? new TestSeat() : null;
+        using var game = new TestGame(carol: extra, dave: extra, playersGame: true);
+        var source = (Permanent)game.Place(game.Alice, animatedSource ? "Azorius Keyrune" : "Grizzly Bears");
+        if (animatedSource)
+        {
+            Assert.False(source.IsEffectivelyCreature());
+            var animation = Assert.Single(source.Abilities.OfType<IActivatedAbility>(), ability => ability is not IManaAbility);
+            game.AddMana(game.Alice, "{W}{U}");
+            Assert.True(await game.ActivateAsync(game.Alice, animation));
+            await game.ResolveAsync();
+            Assert.True(source.IsEffectivelyCreature());
+        }
+        var creatures = game.Players.Select(player => Wall(game, player)).ToArray();
+        var opponents = game.Players.Where(player => player != game.Alice).ToArray();
+        var artifact = game.Place(game.Bob, "Mind Stone");
+        var damage = game.Record<DamageDealtEvent>();
+        var seen = new List<(int[] Marked, int[] Life)>();
+        game.Services.EventBus.Subscribe<DamageDealtEvent>(entry =>
+        {
+            if (entry.SourceCard == source)
+                seen.Add(([.. creatures.Select(card => card.MarkedDamage)], [.. opponents.Select(player => player.LifeTotal)]));
+        });
+
+        await CastAsync(game, game.Alice, "Chandra's Ignition", "{3}{R}{R}", source);
+        await CastAsync(game, game.Alice, "Giant Growth", "{G}", source);
+        await game.ResolveAsync();
+
+        Assert.Equal(creatures.Length + opponents.Length, damage.Count);
+        Assert.All(damage, entry =>
+        {
+            Assert.Same(source, entry.SourceCard);
+            Assert.Equal(5, entry.Amount);
+            Assert.NotEqual(DamageType.Combat, entry.DamageType);
+        });
+        Assert.Equal(damage.Count, seen.Count);
+        Assert.All(seen, observation =>
+        {
+            Assert.All(observation.Marked, marked => Assert.Equal(5, marked));
+            Assert.All(observation.Life, life => Assert.Equal(15, life));
+        });
+        Assert.All(creatures, creature => Assert.Equal(ZoneType.Battlefield, creature.Zone));
+        Assert.DoesNotContain(damage, entry => entry.TargetCard == artifact || entry.TargetCard == source);
+        Assert.Equal(20, game.Alice.LifeTotal);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Ignition_DealsNoDamageWhenItsTargetLeavesOrChangesControl(bool changesControl)
+    {
+        using var game = new TestGame();
+        var source = (Creature)game.Place(game.Alice, "Grizzly Bears");
+        Wall(game, game.Bob);
+        var damage = game.Record<DamageDealtEvent>();
+        var countered = game.Record<SpellCounteredEvent>();
+        await CastAsync(game, game.Alice, "Chandra's Ignition", "{3}{R}{R}", source);
+        if (changesControl)
+        {
+            using var scope = game.Game.EnterScope();
+            game.Services.Effects.Register(ControlEffects.Gain(source, game.Bob));
+            Assert.Same(game.Bob, source.Controller);
+        }
+        else
+        {
+            await CastAsync(game, game.Bob, "Unsummon", "{U}", source);
+        }
+        await game.ResolveAsync();
+
+        Assert.Empty(damage);
+        Assert.Equal(SpellCounterReason.AllTargetsIllegal, Assert.Single(countered).Reason);
+    }
+
     // ── One lifelink source, one gain (CR 119.9, 702.15b) ───────────────
 
     [Fact]
+    [Validates("Chandra's Ignition", 1)]
     public async Task ALifelinkDeathtouchSource_HittingCreaturesAndOpponents_GainsOnce()
     {
         using var game = new TestGame(carol: new());
