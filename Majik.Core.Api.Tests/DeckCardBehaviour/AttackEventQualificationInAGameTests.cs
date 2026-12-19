@@ -82,11 +82,56 @@ public sealed class AttackEventQualificationInAGameTests
         Assert.Equal(counters, attacker.Counters.Count(CounterType.Stun));
     }
 
+    [Theory]
+    [InlineData(false, "Grizzly Bears", 1)]
+    [InlineData(true, "Grizzly Bears", 1)]
+    [InlineData(false, "Serra Angel", 0)]
+    [InlineData(true, "Serra Angel", 0)]
+    public async Task AllAttackTapsAreVisibleToEveryAttackEvent(bool fixtureLast, string companion, int counters)
+    {
+        var condition = new ConditionDef.YouControl(ObjectFilter.Other & ObjectFilter.Tapped);
+        await PlayTwoAttackers(condition, fixtureLast, companion, counters);
+    }
+
+    [Theory]
+    [InlineData(false, 1, 1)]
+    [InlineData(true, 1, 1)]
+    [InlineData(false, 2, 1)]
+    [InlineData(true, 2, 1)]
+    [InlineData(false, 3, 0)]
+    [InlineData(true, 3, 0)]
+    public async Task TheTurnCountIncludesEveryCreatureInTheCurrentDeclaration(bool fixtureLast, int minimum, int counters)
+    {
+        await PlayTwoAttackers(new ConditionDef.YouAttackedWithAtLeast(minimum), fixtureLast, "Grizzly Bears", counters);
+    }
+
+    private static async Task PlayTwoAttackers(ConditionDef condition, bool fixtureLast, string companion, int counters)
+    {
+        var seat = new TestSeat(Deck: Enumerable.Repeat("Island", 12).ToArray());
+        using var game = new TestGame(seat, seat);
+        var attacker = PlaceAttacker(game, new TriggerDef.AttacksSelf("this creature") { While = condition });
+        var other = (Permanent)game.Place(game.Alice, companion);
+        var first = new AttackerDeclaration(attacker, game.Bob);
+        var second = new AttackerDeclaration(other, game.Bob);
+        game.Script(game.Alice).QueueAttackers(new CombatPlan(fixtureLast ? [second, first] : [first, second]));
+
+        await game.RunTurnAsync(game.Alice);
+
+        Assert.Equal(counters, attacker.Counters.Count(CounterType.Stun));
+        Assert.Equal(2, game.Services.TurnState.AttackersDeclaredThisCombat);
+        Assert.Equal(2, game.Services.TurnState.CreaturesDeclaredAsAttackersBy(game.Alice));
+    }
+
     private static Permanent MakeAttacker(TestGame game, bool interveningIf)
     {
         var attack = new TriggerDef.AttacksSelf("this creature") { While = interveningIf ? null : NoOtherDinosaur };
+        return PlaceAttacker(game, attack, interveningIf ? NoOtherDinosaur : null);
+    }
+
+    private static Permanent PlaceAttacker(TestGame game, TriggerDef.AttacksSelf attack, ConditionDef? interveningIf = null)
+    {
         var stun = new EffectDef.PutCounters(new Affected.ThisObject("it"), CounterType.Stun, 1);
-        var frame = new TriggeredAbilityDef(attack, stun) { If = interveningIf ? NoOtherDinosaur : null };
+        var frame = new TriggeredAbilityDef(attack, stun) { If = interveningIf };
         var definition = CardDefinition.Creature("Fixture Dinosaur", "{2}{G}", 6, 6)
             .WithSubtypes(CardSubtype.Dinosaur).WithAbility(frame).Build();
         return (Permanent)game.Place(game.Alice, (Card)DefinitionBuild.Build(definition, game.Alice));

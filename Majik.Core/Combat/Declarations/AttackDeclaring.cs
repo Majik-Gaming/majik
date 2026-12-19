@@ -84,12 +84,12 @@ internal static class AttackDeclaring
         context.ReleaseHeld();
         using var change = Majik.Core.Primitives.Fx.ChangeTogether(context.Effects);
         foreach (var attack in attacking)
-        {
             if (!CombatAbilities.HasVigilance(attack.Attacker))
                 Majik.Core.Primitives.Fx.Tap(attack.Attacker, attack.Attacker.Controller);
-            // CR 508.1m — "whenever ~ attacks".
+
+        // CR 508.1f, 508.1k, 508.1m — every attack and its tap are in place before matching any attack trigger.
+        foreach (var attack in attacking)
             context.Events.Publish(new CreatureAttacksEvent(attack.Attacker, attack.DefendingPlayerOrPlaneswalker));
-        }
         // CR 508.1m, 508.3 — the declaration as a whole, once: "whenever you
         // attack" and "whenever you attack with ..." trigger on it.
         if (attacking.Count > 0) context.Events.Publish(new AttackersDeclaredEvent(combat));
