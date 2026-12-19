@@ -52,7 +52,7 @@ public sealed class PayLifeCost : ICost, IBusAwareCost
     /// fire as expected. Throws if preconditions aren't met (mirrors
     /// <see cref="ManaCostCost"/> + <see cref="DiscardSelfCost"/>).
     /// </remarks>
-    public void Pay(Player player) => PayCore(player, eventBus: null);
+    public void Pay(Player player) => PayAmount(player, _amount, eventBus: null);
 
     /// <summary>
     /// CR 118.8 / CR 119.4 — central-seam payment. <see cref="CostPayment.PayCosts(Player, System.Collections.Generic.IEnumerable{ICost}, Mana.ManaSpendContext, IEventBus)"/>
@@ -65,15 +65,15 @@ public sealed class PayLifeCost : ICost, IBusAwareCost
     public void Pay(Player player, IEventBus eventBus)
     {
         if (eventBus == null) throw new ArgumentNullException(nameof(eventBus));
-        PayCore(player, eventBus);
+        PayAmount(player, _amount, eventBus);
     }
 
-    private void PayCore(Player player, IEventBus? eventBus)
+    internal static void PayAmount(Player player, int amount, IEventBus? eventBus)
     {
         if (player == null) throw new ArgumentNullException(nameof(player));
-        if (!CanPay(player))
+        if (!Rules.LifePayment.CanPay(player, amount))
             throw new InvalidPlayerActionException(
-                $"Cannot {Description}: {player.Name} has {player.LifeTotal} life.");
-        Majik.Core.Primitives.Fx.PayLife(player, _amount, eventBus);
+                $"Cannot pay {amount} life: {player.Name} has {player.LifeTotal} life.");
+        Majik.Core.Primitives.Fx.PayLife(player, amount, eventBus);
     }
 }

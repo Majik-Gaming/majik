@@ -1,0 +1,5 @@
+card	line	proved by	text
+War Room	hash	fe44b32b4ca4563a	
+War Room	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Land
+War Room	1	family:tap-for-mana(C)	{T}: Add {C}.
+War Room	2	family:commander-identity-life-draw({3};1)	{3}, {T}, Pay life equal to the number of colors in your commanders' color identity: Draw a card.

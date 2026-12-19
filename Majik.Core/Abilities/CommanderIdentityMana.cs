@@ -23,12 +23,15 @@ public static class CommanderIdentityMana
 {
     /// <summary>The combined colour identity of <paramref name="player"/>'s
     /// commanders; colourless when the player has none.</summary>
-    public static ColorSet IdentityOf(Player player)
+    public static ColorSet IdentityOf(Player player) => DefinedIdentityOf(player) ?? ColorSet.Colorless;
+
+    /// <summary>The combined identity fixed at the start of the game, or null for a player without a commander.</summary>
+    public static ColorSet? DefinedIdentityOf(Player player)
     {
         ArgumentNullException.ThrowIfNull(player);
+        if (player.Game?.Commanders.Of(player) is not { Count: > 0 } commanders) return null;
         var identity = ColorSet.Colorless;
-        if (player.Game is not { } game) return identity;
-        foreach (var commander in game.Commanders.Of(player)) identity |= commander.IdentityAtStart;
+        foreach (var commander in commanders) identity |= commander.IdentityAtStart;
         return identity;
     }
 

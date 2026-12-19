@@ -19,10 +19,13 @@ public static class BotLifePolicy
     private static readonly Regex PayLife = new(@"pay (\d+) life", RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
     /// <summary>The life an offered priority action pays as part of its costs.</summary>
-    public static int LifePaidBy(PriorityAction action) => action switch
+    public static int LifePaidBy(PriorityAction action) => LifePaidBy(action, null);
+
+    private static int LifePaidBy(PriorityAction action, Player? payer) => action switch
     {
-        PriorityAction.ActivateAbility a => a.Ability.Costs.Sum(LifeOf),
-        PriorityAction.CastSpell c => AlternativeLife(c) + (c.AdditionalCosts?.Sum(x => x is ICost cost ? LifeOf(cost) : 0) ?? 0),
+        PriorityAction.ActivateAbility a => a.Ability.Costs.Sum(cost => LifeOf(cost,
+            payer ?? (a.Ability.Source as Cards.ICard)?.Controller ?? a.Ability.Controller)),
+        PriorityAction.CastSpell c => AlternativeLife(c) + (c.AdditionalCosts?.Sum(x => x is ICost cost ? LifeOf(cost, payer) : 0) ?? 0),
         _ => 0,
     };
 
@@ -32,7 +35,7 @@ public static class BotLifePolicy
     /// (<see cref="PhyrexianLifeNeeded"/>, #3885), so a cast the payment
     /// would refuse is never chosen.</summary>
     public static bool Refuses(PriorityAction action, Player self, IEnumerable<Player>? allPlayers = null, Player? activePlayer = null) =>
-        Rules.LifePayment.IsLethal(self, LifePaidBy(action) + action switch
+        Rules.LifePayment.IsLethal(self, LifePaidBy(action, self) + action switch
         {
             PriorityAction.CastSpell c => PhyrexianLifeNeeded(c, self, allPlayers, activePlayer),
             PriorityAction.ActivateAbility a => PhyrexianLifeNeeded(a, self),
@@ -97,10 +100,11 @@ public static class BotLifePolicy
         PayLife.Match(question ?? string.Empty) is { Success: true } m
         && Rules.LifePayment.IsLethal(self, int.Parse(m.Groups[1].Value));
 
-    private static int LifeOf(ICost cost) => cost switch
+    private static int LifeOf(ICost cost, Player? payer) => cost switch
     {
         AdditionalCost a => a.LifeAmount,
         PayLifeCost p => p.Amount,
+        PayLifeForCommanderIdentityCost when payer is not null => PayLifeForCommanderIdentityCost.AmountFor(payer) ?? 0,
         _ => 0,
     };
 
