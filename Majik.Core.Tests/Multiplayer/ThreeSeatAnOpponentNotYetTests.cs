@@ -30,9 +30,6 @@ public class ThreeSeatAnOpponentNotYetTests
     /// <summary>#4989 — lines no game builds.</summary>
     private const int NotBuilt = 4989;
 
-    /// <summary>#5051 — a second firing overwrites what the first named.</summary>
-    private const int OneMemory = 5051;
-
     private readonly TestGame _game = new(carol: new());
 
     private Player Alice => _game.Alice;
@@ -333,24 +330,6 @@ public class ThreeSeatAnOpponentNotYetTests
         ExpectedFailure.Because(4798, () => Alice.Zones.Hand.Count.Should().Be(1, "the copy draws for Alice"));
     }
 
-    // ── One memory for every firing of a trigger ────────────────────────
-
-    [Fact]
-    public async Task UnsettledMariner_WhenOneOpponentRespondsToTheOther_CountersBothSpells()
-    {
-        _game.Place(Alice, "Unsettled Mariner");
-        foreach (var opponent in Opponents) _game.Script(opponent).QueueYesNo(false);
-
-        foreach (var opponent in Opponents)
-        {
-            var bolt = _game.Place(opponent, "Lightning Bolt", ZoneType.Hand);
-            _game.AddMana(opponent, "R");
-            (await _game.CastAsync(opponent, bolt, Alice)).Should().BeTrue();
-        }
-        await _game.ResolveAsync();
-
-        ExpectedFailure.Because(OneMemory, () => Alice.LifeTotal.Should().Be(20, "neither opponent paid {1}"));
-    }
 
     // ── Spells the engine refuses for another reason ────────────────────
 

@@ -4,6 +4,7 @@ using Majik.Core.CardData;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Counters;
+using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Effects;
 using Majik.Core.Events;
 using Majik.Core.Players;
@@ -550,6 +551,27 @@ public class ThreeSeatAnOpponentTests
         Alice.LifeTotal.Should().Be(20, "neither opponent paid {1}");
         await BoltAsync(Alice, Alice);
         Alice.LifeTotal.Should().Be(17, "Alice's own spell is not countered");
+    }
+
+    [Fact]
+    [ThreeSeatProof("Unsettled Mariner", 2, An)]
+    public async Task UnsettledMariner_WhenOneOpponentRespondsToTheOther_CountersBothSpells()
+    {
+        _game.Place(Alice, "Unsettled Mariner");
+        var bolts = new List<ICard>();
+        var countered = _game.Record<SpellCounteredEvent>();
+        foreach (var opponent in Opponents)
+        {
+            _game.Script(opponent).QueueYesNo(false);
+            var bolt = _game.Place(opponent, "Lightning Bolt", ZoneType.Hand);
+            bolts.Add(bolt);
+            _game.AddMana(opponent, "R");
+            (await _game.CastAsync(opponent, bolt, Alice)).Should().BeTrue();
+        }
+        await _game.ResolveAsync();
+
+        countered.Select(e => e.CounteredSpell.Card).Should().BeEquivalentTo(bolts);
+        Alice.LifeTotal.Should().Be(20, "neither opponent paid {1}");
     }
 
     [Fact]
