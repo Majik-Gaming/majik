@@ -24,7 +24,7 @@ namespace Majik.Core.CardData.Factories;
 ///   (<c>frilled-mystic.json</c>) via
 ///   <see cref="CardDefinitionLoader.FromEmbeddedResource"/> +
 ///   <see cref="CardDefinitionFactory.Build"/> — same posture as
-///   <see cref="BeastWhispererFactory"/>. The JSON carries no abilities;
+///   the generated Beast Whisperer. The JSON carries no abilities;
 ///   Flash + the ETB counter trigger are layered on here.
 /// - CR 702.8 — Flash keyword marker (instant-speed cast).
 /// - <b>ETB triggered ability</b> (CR 603.6a) — declares a 0..1

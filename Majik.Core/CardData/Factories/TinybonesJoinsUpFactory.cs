@@ -25,7 +25,7 @@ namespace Majik.Core.CardData.Factories;
 /// (<c>tinybones-joins-up.json</c>) via
 /// <see cref="CardDefinitionLoader.FromEmbeddedResource"/> +
 /// <see cref="CardDefinitionFactory.Build"/> — same posture as
-/// <see cref="WeddingAnnouncementFactory"/> / <see cref="BeastWhispererFactory"/>.
+/// <see cref="WeddingAnnouncementFactory"/> / the generated Beast Whisperer.
 /// Both printed triggered abilities are layered on here because the JSON
 /// <c>AbilityDefinition</c> schema expresses neither an ETB target-player
 /// discard nor a legendary-creature-enters mill/lose-life trigger.

@@ -15,7 +15,8 @@ public sealed partial class TriggeredLineFamily : IAbilitySourceWriter
     {
         try
         {
-            return (!IsSelfCounters(frame) || IsProved(frame)) && FrameOf(Render(frame), Host(SelfOfFrame(frame))) == frame;
+            return (!(IsSelfCounters(frame) || frame.When is TriggerDef.SpellCast) || IsProved(frame))
+                && FrameOf(Render(frame), Host(SelfOfFrame(frame))) == frame;
         }
         catch (Exception e) when (e is InvalidOperationException or ArgumentOutOfRangeException)
         {
@@ -89,6 +90,8 @@ public sealed partial class TriggeredLineFamily : IAbilitySourceWriter
             ? $"new TriggerDef.YourCreaturesHitAPlayer({filter})" : null,
         TriggerDef.YourStep t => writer.Using("Majik.Core.StateMachine", $"new TriggerDef.YourStep(StepStateType.{t.Step})"),
         TriggerDef.Expend t => $"new TriggerDef.Expend({t.Threshold})",
+        TriggerDef.SpellCast { Spell: CostSpellFilter.Type type } => writer.Using("Majik.Core.Cards.Types",
+            $"new TriggerDef.SpellCast(TriggerPlayer.You, new CostSpellFilter.Type(CardType.{type.Value}))"),
         _ => null,
     };
 }

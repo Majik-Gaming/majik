@@ -1,0 +1,4 @@
+card	line	proved by	text
+Enchantress's Presence	hash	db54693f8cd27bc3	
+Enchantress's Presence	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Enchantment
+Enchantress's Presence	1	family:triggered(spell-cast-draw;Whenever you cast an enchantment spell^ draw a card.)	Whenever you cast an enchantment spell, draw a card.

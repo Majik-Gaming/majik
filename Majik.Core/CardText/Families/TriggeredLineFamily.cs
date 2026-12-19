@@ -38,6 +38,7 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
     internal const string CreaturesHit = "your-creatures-hit";
     internal const string Step = "your-step";
     internal const string Expend = "expend";
+    internal const string SpellCastDraw = "spell-cast-draw";
 
     // CR 603.4: upkeep draws gated on a creature's power have their own proof cells (#6301).
     internal const string StepIf = Step + "+if-battlefield";
@@ -45,7 +46,7 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
     private static readonly string[] Proved =
     [
         Enters, Dies, Attacks, EntersOrAttacks, LandEnters, ObjectEntersYours, ObjectEntersAny, ObjectEntersOrSelf, Step, CombatDamage,
-        Expend, StepIf,
+        Expend, StepIf, SpellCastDraw,
     ];
 
     // The partitions of ObjectEnters that no line of the pool reads yet (an effect after its comma that is a node): they have a
@@ -54,20 +55,28 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
     // The recurring player-hit proof and the expend proof (CR 700.14) cover fixed +1/+1 counters on the bearer (CR 510.2,
     // 603.2c, 122.1a).
     // A new combination read by either of these nodes needs its own games before it can be claimed.
-    private static bool IsProved(TriggeredAbilityDef frame) =>
-        frame.If is not null ? IsUpkeepDrawWithPowerThreshold(frame)
-        : frame.Effect is EffectDef.CreateCreatureTokens tokens ? CreatureTokenEffectFamily.IsFixedSingle(tokens) && IsCreatureTokenEntry(frame)
+    private static bool IsProved(TriggeredAbilityDef frame)
+    {
+        if (frame.If is not null) return IsUpkeepDrawWithPowerThreshold(frame);
+
+        if (frame.When is TriggerDef.SpellCast)
+            return frame is { Effect: EffectDef.Draw { Count: QuantityDef.Fixed { Value: 1 } }, Targets.Count: 0, Word: null };
+
+        if (frame.Effect is EffectDef.CreateCreatureTokens tokens)
+            return CreatureTokenEffectFamily.IsFixedSingle(tokens) && IsCreatureTokenEntry(frame);
+
         // A trigger that searches for a land has no games yet (#6517 step 4), nor has one that creates predefined tokens (#6569):
         // the games compare the power, toughness, keywords and counters of the board, and see no token made.
-        : frame.Effect is not (EffectDef.SearchForLands or EffectDef.CreatePredefinedTokens) &&
-        (frame.When is TriggerDef.CombatDamageSelf || IsSelfCounters(frame)
-            ? frame is
-            {
-                When: TriggerDef.CombatDamageSelf { To: TriggerPlayer.APlayer, PrintedReference: not null } or TriggerDef.Expend,
-                Effect: EffectDef.PutCounters { Who: Affected.ThisObject { PrintedReference: not null } } put,
-                Targets.Count: 0,
-            } && put.Counter == CounterType.PlusOnePlusOne && PutCountersEffectFamily.Number(put.Count, put.Counter.Name) is not null
-            : Proved.Contains(PartitionOf(frame.When)));
+        return frame.Effect is not (EffectDef.SearchForLands or EffectDef.CreatePredefinedTokens) &&
+            (frame.When is TriggerDef.CombatDamageSelf || IsSelfCounters(frame)
+                ? frame is
+                {
+                    When: TriggerDef.CombatDamageSelf { To: TriggerPlayer.APlayer, PrintedReference: not null } or TriggerDef.Expend,
+                    Effect: EffectDef.PutCounters { Who: Affected.ThisObject { PrintedReference: not null } } put,
+                    Targets.Count: 0,
+                } && put.Counter == CounterType.PlusOnePlusOne && PutCountersEffectFamily.Number(put.Count, put.Counter.Name) is not null
+                : Proved.Contains(PartitionOf(frame.When)));
+    }
 
     private static bool IsUpkeepDrawWithPowerThreshold(TriggeredAbilityDef frame) => frame is
     {
@@ -232,6 +241,7 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
         TriggerDef.YourCreaturesHitAPlayer => CreaturesHit,
         TriggerDef.YourStep => Step,
         TriggerDef.Expend => Expend,
+        TriggerDef.SpellCast => SpellCastDraw,
         _ => throw new InvalidOperationException($"{FamilyName} has no partition for {when}."),
     };
 }

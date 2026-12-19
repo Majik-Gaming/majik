@@ -246,6 +246,27 @@ public abstract record TriggerDef : IDefinitionData
         internal override ITriggerCondition Bind(ICard source, Player builtFor) => Triggers.OnExpend(builtFor, Threshold);
     }
 
+    /// <summary>"Whenever you cast a spell" with one of the supported card types (CR 601.2i, 603.2).</summary>
+    public sealed record SpellCast : TriggerDef
+    {
+        /// <summary>CR 601.2i, 603.2: a spell cast by the ability's controller, filtered by its type as cast.</summary>
+        public SpellCast(TriggerPlayer who, CostSpellFilter spell)
+        {
+            if (who != TriggerPlayer.You) throw new ArgumentOutOfRangeException(nameof(who));
+            if (spell is not CostSpellFilter.Type { Value: CardType.Artifact or CardType.Creature or CardType.Enchantment })
+                throw new ArgumentOutOfRangeException(nameof(spell));
+            Who = who;
+            Spell = spell;
+        }
+
+        public TriggerPlayer Who { get; }
+        public CostSpellFilter Spell { get; }
+
+        internal override string Words => CardText.Families.SpellCastTriggerFamily.WordsOf(this);
+
+        internal override ITriggerCondition Bind(ICard source, Player builtFor) => Triggers.OnYouCastSpell(builtFor, Spell);
+    }
+
     /// <summary>"At the beginning of [step] on your turn" (CR 503.1a, 507.2, 603.2).</summary>
     public sealed record YourStep(StepStateType Step) : TriggerDef
     {

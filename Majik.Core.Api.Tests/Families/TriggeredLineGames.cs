@@ -9,6 +9,7 @@ using Majik.Core.Combat;
 using Majik.Core.Counters;
 using Majik.Core.Definitions;
 using Majik.Core.Effects;
+using Majik.Core.Events;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
 using Majik.Core.StateMachine;
@@ -55,6 +56,7 @@ internal sealed partial record TriggeredWords(string Trigger, string Subject, in
     [GeneratedRegex(@"^(?:[^—]+? — )?(?<trigger>(?:When|Whenever) ~ (?:enters or attacks|enters or dies|enters|attacks|dies"
         + @"|deals combat damage to (?:a player|an opponent))"
         + @"|Whenever you expend \d+"
+        + @"|Whenever you cast (?:an artifact|a creature|an enchantment) spell"
         + @"|Whenever (?:~ or )?(?:an?|another|one or more) [^,]+? enters?(?: under (?:your|an opponent's) control)?"
         + @"|At the beginning of (?:your upkeep|your draw step|your end step|combat on your turn)), (?<effect>.+)\.$")]
     private static partial Regex Line();
@@ -362,6 +364,9 @@ internal static partial class TriggeredLineGames
                 await Expend(game, you, foe, words, bearer, board, int.Parse(threshold.Groups[1].Value,
                     System.Globalization.CultureInfo.InvariantCulture), sourceLeaves);
                 return;
+            case "Whenever you cast an artifact spell" or "Whenever you cast a creature spell" or "Whenever you cast an enchantment spell":
+                await CastDraw(game, you, words, bearer, board, sourceLeaves);
+                return;
             default:
                 var step = words.Trigger switch
                 {
@@ -378,6 +383,46 @@ internal static partial class TriggeredLineGames
 
     [GeneratedRegex(@"^Whenever you expend (\d+)$")]
     private static partial Regex ExpendWords();
+
+    private static async Task CastDraw(TestGame game, Player you, TriggeredWords words, Permanent source, Board board, bool sourceLeaves)
+    {
+        var (name, mana) = words.Trigger switch
+        {
+            "Whenever you cast an artifact spell" => ("Sol Ring", "1"),
+            "Whenever you cast a creature spell" => ("Grizzly Bears", "1G"),
+            "Whenever you cast an enchantment spell" => ("Rest in Peace", "1W"),
+            _ => throw new NotSupportedException(words.Trigger),
+        };
+        const StepStateType step = StepStateType.PreCombatMain;
+        game.SetTurn(you, step);
+        var card = game.Place(you, name, ZoneType.Hand);
+        game.AddMana(you, mana);
+        var libraryTop = you.Zones.Library.GetCards().Take(words.Draws).ToArray();
+        var draws = game.Record<CardDrawnEvent>();
+        (await game.CastAsync(you, card)).Should().BeTrue($"{name} is cast (CR 601.2i)");
+        if (sourceLeaves) Leave(game, source);
+
+        Moment? before = null;
+        Snap? after = null;
+        game.Script(you).QueuePriorityAt(step, _ =>
+        {
+            card.Zone.Should().Be(ZoneType.Stack);
+            draws.Should().BeEmpty("the draw waits for the triggered ability to resolve");
+            before = Look(game, words, source, you, null, [], board);
+            return PriorityAction.Pass;
+        });
+        game.Script(you).QueuePriorityAt(step, _ =>
+        {
+            card.Zone.Should().Be(ZoneType.Stack, "the trigger resolves over the spell that caused it");
+            after = Capture(game, words);
+            return PriorityAction.Pass;
+        });
+        await game.ResolveAsync();
+        before.Should().NotBeNull();
+        after.Should().NotBeNull();
+        Compare(game, you, words, before!, after!);
+        draws.Select(draw => draw.Card).Should().Equal(libraryTop);
+    }
 
     // CR 700.14: you expend N as you spend your Nth total mana to cast spells during a turn. One mana is spent for each spell
     // (a Lightning Bolt at the other player, which no permanent of the board is part of), and nothing triggers until the
