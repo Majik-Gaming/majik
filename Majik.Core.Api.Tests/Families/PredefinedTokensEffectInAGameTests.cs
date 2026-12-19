@@ -41,7 +41,12 @@ public sealed class PredefinedTokensEffectInAGameTests
         AbilityDef ability = line.Contains(':', StringComparison.Ordinal)
             ? Grammar.Engine.ReadLine<ActivatedAbilityDef>(line, entity, out _) ?? throw new InvalidOperationException($"'{line}' is not read.")
             : Grammar.Engine.ReadLine<TriggeredAbilityDef>(line, entity, out _) ?? throw new InvalidOperationException($"'{line}' is not read.");
-        var builder = type == "Creature" ? CardDefinition.Creature(Warden, "", 0, 3) : CardDefinition.Artifact(Mint, "");
+        var builder = type switch
+        {
+            "Creature" => CardDefinition.Creature(Warden, "", 0, 3),
+            "Land" => CardDefinition.Land(Mint),
+            _ => CardDefinition.Artifact(Mint, ""),
+        };
         builder.WithAbility(ability);
         if (extra.Length > 0) builder.WithKeyword(extra);
         return builder.Build();
@@ -161,7 +166,7 @@ public sealed class PredefinedTokensEffectInAGameTests
         using var game = Table.New(Variant.ControlChange, ScenarioKit.Library);
         var table = Table.Of(game);
         table.Owner.Should().NotBeSameAs(table.You);
-        var source = Put(game, table.Owner, table.You, "{T}: Create a Treasure token.");
+        var source = Put(game, table.Owner, table.You, "{T}: Create a Treasure token.", type: "Land");
         source.Controller.Should().BeSameAs(table.You);
         source.Owner.Should().BeSameAs(table.Owner);
 

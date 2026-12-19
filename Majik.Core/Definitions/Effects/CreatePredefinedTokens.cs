@@ -22,6 +22,8 @@ public abstract partial record EffectDef
         QuantityDef Count, PredefinedToken Token, bool Tapped = false, bool Investigate = false) : EffectDef
     {
         public PredefinedToken Token { get; } = Check(Token, Tapped, Investigate);
+        public bool Tapped { get; } = Tapped;
+        public bool Investigate { get; } = Investigate;
 
         private static PredefinedToken Check(PredefinedToken token, bool tapped, bool investigate)
         {
