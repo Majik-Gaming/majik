@@ -1,3 +1,6 @@
+using System.Runtime.CompilerServices;
+using System.Security.Cryptography;
+using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using Majik.Bot.Probes;
@@ -16,6 +19,7 @@ internal static class CommanderAuditCommand
         Converters = { new JsonStringEnumConverter() },
     };
 
+    [MethodImpl(MethodImplOptions.NoInlining)]
     internal static Task<int> RunAsync(string[] args) => RunAsync(args, System.Console.Out, System.Console.Error);
 
     internal static async Task<int> RunAsync(string[] args, TextWriter output, TextWriter error)
@@ -32,9 +36,12 @@ internal static class CommanderAuditCommand
             var revision = CommanderAuditRevision.Require(options.Revision, typeof(CommanderAuditCommand).Assembly);
             var stock = await StockCommanderLists.ReadAsync(options.Fixture);
             var audit = CommanderAdmission.Audit(stock, revision, EmbeddedCardRepository.Shared);
-            if (options.Details is { } details)
-                await WriteAsync(details, new { audit.Summary.SourceRevision, audit.Summary.ManifestSetId, Decks = audit.Details });
-            await WriteAsync(options.Output, audit.Summary);
+            var aggregate = JsonSerializer.SerializeToUtf8Bytes(audit.Summary, ReportJson);
+            var privateReport = options.Details is { } details
+                ? (details, JsonSerializer.SerializeToUtf8Bytes(
+                    new { audit.Summary.SourceRevision, audit.Summary.ManifestSetId, Decks = audit.Details }, ReportJson))
+                : ((string, byte[])?)null;
+            await PublishReportsAsync(options.Output, aggregate, privateReport);
             output.WriteLine(audit.Summary.AllReady ? "All four stock decks are admitted at two and four seats."
                 : "One or more stock decks are blocked. See the admission report.");
             return audit.Summary.AllReady ? 0 : 1;
@@ -81,19 +88,124 @@ internal static class CommanderAuditCommand
         return paths;
     }
 
-    private static async Task WriteAsync<T>(string path, T report)
+    internal static async Task PublishReportsAsync(string output, byte[] aggregate, (string Path, byte[] Bytes)? privateReport)
     {
-        var folder = Path.GetDirectoryName(path)!;
-        Directory.CreateDirectory(folder);
-        var temporary = Path.Combine(folder, Path.GetRandomFileName());
+        using var report = await StagedReport.CreateAsync(output, aggregate);
+        if (privateReport is not { } local)
+        {
+            using var publication = ReportLock.Acquire(output);
+            report.Publish();
+            return;
+        }
+
+        using var details = await StagedReport.CreateAsync(local.Path, local.Bytes);
+        var comparer = OperatingSystem.IsWindows() ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal;
+        var firstIsPublic = comparer.Compare(output, local.Path) < 0;
+        using var first = ReportLock.Acquire(firstIsPublic ? output : local.Path);
+        using var second = ReportLock.Acquire(firstIsPublic ? local.Path : output);
+
+        details.PublishWithBackup();
         try
         {
-            await File.WriteAllBytesAsync(temporary, JsonSerializer.SerializeToUtf8Bytes(report, ReportJson));
-            File.Move(temporary, path, overwrite: true);
+            report.Publish();
         }
-        finally
+        catch
         {
-            File.Delete(temporary);
+            details.Restore();
+            throw;
+        }
+    }
+
+    // Hold both destinations in a consistent order until publication or rollback finishes.
+    private sealed class ReportLock(Mutex mutex) : IDisposable
+    {
+        public static ReportLock Acquire(string path)
+        {
+            var key = OperatingSystem.IsWindows() ? path.ToUpperInvariant() : path;
+            var id = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(key)));
+            var mutex = new Mutex(false, $"majik-commander-audit-{id}");
+            try
+            {
+                try { mutex.WaitOne(); }
+                catch (AbandonedMutexException) { } // The abandoned mutex is now owned by this thread.
+                return new ReportLock(mutex);
+            }
+            catch
+            {
+                mutex.Dispose();
+                throw;
+            }
+        }
+
+        public void Dispose()
+        {
+            mutex.ReleaseMutex();
+            mutex.Dispose();
+        }
+    }
+
+    private sealed class StagedReport(string destination, string temporary) : IDisposable
+    {
+        private string? _backup;
+
+        public static async Task<StagedReport> CreateAsync(string destination, byte[] content)
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(destination)!);
+            var staged = new StagedReport(destination, Sibling(destination));
+            try
+            {
+                await File.WriteAllBytesAsync(staged.Temporary, content);
+                return staged;
+            }
+            catch
+            {
+                staged.Dispose();
+                throw;
+            }
+        }
+
+        private string Temporary => temporary;
+
+        private static string Sibling(string destination) =>
+            Path.Combine(Path.GetDirectoryName(destination)!, Path.GetRandomFileName());
+
+        public void Publish() => File.Move(temporary, destination, overwrite: true);
+
+        public void PublishWithBackup()
+        {
+            if (!File.Exists(destination))
+            {
+                File.Move(temporary, destination);
+                return;
+            }
+
+            _backup = Sibling(destination);
+            File.Replace(temporary, destination, _backup);
+        }
+
+        public void Restore()
+        {
+            if (_backup is not { } backup)
+            {
+                File.Delete(destination);
+                return;
+            }
+
+            // Keep the recovery file if an external writer prevents restoration.
+            _backup = null;
+            File.Move(backup, destination, overwrite: true);
+        }
+
+        public void Dispose()
+        {
+            DeleteTemporary(temporary);
+            if (_backup is { } backup) DeleteTemporary(backup);
+        }
+
+        private static void DeleteTemporary(string path)
+        {
+            try { File.Delete(path); }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
         }
     }
 

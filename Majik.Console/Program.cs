@@ -64,7 +64,16 @@ class Program
         if (args.Length > 0 &&
             args[0].Equals("commander-audit", StringComparison.OrdinalIgnoreCase))
         {
-            return await CommanderAuditCommand.RunAsync(args[1..]);
+            try
+            {
+                return await CommanderAuditCommand.RunAsync(args[1..]);
+            }
+            catch (Exception e) when (e is TypeLoadException or MissingMemberException
+                or FileLoadException or FileNotFoundException or BadImageFormatException)
+            {
+                System.Console.Error.WriteLine("The Commander audit assemblies are incompatible. Rebuild the requested revision.");
+                return 2;
+            }
         }
 
         System.Console.WriteLine("Usage:");

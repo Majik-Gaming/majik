@@ -2,6 +2,8 @@ using System.Diagnostics;
 using System.Reflection;
 using Majik.Console.Commands;
 using Majik.TestSupport;
+using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp;
 using Xunit;
 
 namespace Majik.Core.Tests.CardData;
@@ -32,8 +34,7 @@ public sealed class CommanderAuditCommandTests
         var fixture = Path.Combine(folder.FullName, "fixture.json");
         var report = Path.Combine(folder.FullName, "report.json");
         const string previous = "previous evidence";
-        var version = typeof(CommanderAuditCommand).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()!.InformationalVersion;
-        var revision = version[(version.IndexOf('+') + 1)..];
+        var revision = BuildRevision();
         await File.WriteAllTextAsync(report, previous);
         try
         {
@@ -105,25 +106,16 @@ public sealed class CommanderAuditCommandTests
         try
         {
             var checkout = Directory.CreateDirectory(Path.Combine(folder.FullName, "audit checkout")).FullName;
-            var tools = Directory.CreateDirectory(Path.Combine(checkout, "tools")).FullName;
-            var script = Path.Combine(tools, "commander-audit.ps1");
-            File.Copy(Path.Combine(Ratchet.RepoRoot(), "tools", "commander-audit.ps1"), script);
-            async Task<string> Git(params string[] args)
-            {
-                var result = await RunProcess(checkout, "git", args);
-                Assert.True(result.ExitCode == 0, result.Error);
-                return result.Output.Trim();
-            }
-
-            await Git("init", "--quiet");
-            await Git("config", "status.showUntrackedFiles", "no");
-            await Git("add", "--", "tools/commander-audit.ps1");
-            await Git("-c", "user.name=Audit Test", "-c", "user.email=audit@example.invalid", "-c", "commit.gpgsign=false",
+            var script = CopyLauncher(checkout);
+            await Git(checkout, "init", "--quiet");
+            await Git(checkout, "config", "status.showUntrackedFiles", "no");
+            await Git(checkout, "add", "--", "tools/commander-audit.ps1");
+            await Git(checkout, "-c", "user.name=Audit Test", "-c", "user.email=audit@example.invalid", "-c", "commit.gpgsign=false",
                 "commit", "--quiet", "--no-verify", "-m", "Test checkout");
-            var revision = await Git("rev-parse", "HEAD");
+            var revision = await Git(checkout, "rev-parse", "HEAD");
             var console = Directory.CreateDirectory(Path.Combine(checkout, "Majik.Console")).FullName;
             await File.WriteAllTextAsync(Path.Combine(console, "Untracked.cs"), "// Untracked console source.");
-            Assert.Empty(await Git("status", "--porcelain"));
+            Assert.Empty(await Git(checkout, "status", "--porcelain"));
 
             var fixture = Path.Combine(folder.FullName, "fixture.json");
             var report = Path.Combine(folder.FullName, "report.json");
@@ -139,13 +131,239 @@ public sealed class CommanderAuditCommandTests
         }
         finally
         {
-            // Git writes loose objects as read-only files on Windows.
-            if (OperatingSystem.IsWindows())
-                foreach (var file in folder.EnumerateFiles("*", SearchOption.AllDirectories).Where(file => file.IsReadOnly))
-                    file.IsReadOnly = false;
+            DeleteCheckout(folder);
+        }
+    }
+
+[Fact]
+    public async Task LauncherBuildsWithoutIgnoredCompileInputs()
+    {
+        var folder = Directory.CreateTempSubdirectory("majik-commander-audit-snapshot-");
+        try
+        {
+            var checkout = folder.CreateSubdirectory("audit checkout").FullName;
+            var script = CopyLauncher(checkout);
+            var console = Directory.CreateDirectory(Path.Combine(checkout, "Majik.Console")).FullName;
+            var project = Path.Combine(console, "Majik.Console.csproj");
+            await File.WriteAllTextAsync(Path.Combine(checkout, ".gitignore"), "logs/\n[Bb]in/\n[Oo]bj/\n");
+            await File.WriteAllTextAsync(project, """
+                <Project Sdk="Microsoft.NET.Sdk">
+                  <PropertyGroup>
+                    <OutputType>Exe</OutputType>
+                    <TargetFramework>net10.0</TargetFramework>
+                    <ImplicitUsings>enable</ImplicitUsings>
+                  </PropertyGroup>
+                  <Target Name="CheckCompileInputs" BeforeTargets="CoreCompile">
+                    <Error Condition="'%(Compile.Filename)' == 'ReviewInput'" Text="The ignored review source reached the build." />
+                  </Target>
+                </Project>
+                """);
+            await File.WriteAllTextAsync(Path.Combine(console, "Program.cs"), """
+                using System.Reflection;
+
+                if (args is not ["commander-audit", "--fixture", var fixture, "--expect-revision", var revision,
+                    "--out", var aggregate, "--details-out", var details]) return 2;
+                var version = Assembly.GetExecutingAssembly().GetCustomAttribute<AssemblyInformationalVersionAttribute>()!.InformationalVersion;
+                if (!version.EndsWith("+" + revision, StringComparison.Ordinal)) return 2;
+                File.WriteAllText(aggregate, revision);
+                File.Copy(fixture, details);
+                return 1;
+                """);
+
+            await Git(checkout, "init", "--quiet");
+            await Git(checkout, "config", "status.showUntrackedFiles", "no");
+            await Git(checkout, "add", ".");
+            await Git(checkout, "-c", "user.name=Audit Test", "-c", "user.email=audit@example.invalid", "-c", "commit.gpgsign=false",
+                "commit", "--quiet", "--no-verify", "-m", "Test audit snapshot");
+            var revision = await Git(checkout, "rev-parse", "HEAD");
+            var logs = Directory.CreateDirectory(Path.Combine(console, "logs")).FullName;
+            var ignored = Path.Combine(logs, "ReviewInput.cs");
+            await File.WriteAllTextAsync(ignored, "");
+            Assert.Empty(await Git(checkout, "status", "--porcelain", "--untracked-files=all"));
+            var compile = await RunProcess(checkout, "dotnet", "msbuild", project, "-getItem:Compile");
+            Assert.Equal(0, compile.ExitCode);
+            Assert.Contains("ReviewInput.cs", compile.Output);
+
+            var fixture = Path.Combine(folder.FullName, "fixture.json");
+            var aggregate = Path.Combine(folder.FullName, "aggregate.json");
+            var details = Path.Combine(folder.FullName, "private.json");
+            byte[] fixtureBytes = [31, 41, 59];
+            await File.WriteAllBytesAsync(fixture, fixtureBytes);
+            var result = await RunProcess(folder.FullName, "pwsh", "-NoProfile", "-NonInteractive", "-File", script,
+                "-ExpectedRevision", revision, "-Fixture", fixture, "-Out", aggregate, "-DetailsOut", details);
+
+            Assert.True(result.ExitCode == 1, result.Error + result.Output);
+            Assert.Equal(revision, await File.ReadAllTextAsync(aggregate));
+            Assert.Equal(fixtureBytes, await File.ReadAllBytesAsync(details));
+            Assert.True(File.Exists(ignored));
+            Assert.Empty(await Git(checkout, "status", "--short", "--untracked-files=all"));
+            Assert.DoesNotContain("detached", await Git(checkout, "worktree", "list", "--porcelain"));
+        }
+        finally
+        {
+            DeleteCheckout(folder);
+        }
+    }
+
+    [Fact]
+    public async Task TheActualConsoleReturnsTwoForAnIncompatibleProbesAssembly()
+    {
+        var folder = Directory.CreateTempSubdirectory("majik-commander-audit-incompatible-");
+        try
+        {
+            var bin = Directory.CreateDirectory(Path.Combine(folder.FullName, "bin", "Debug", "net10.0")).FullName;
+            foreach (var dll in Directory.EnumerateFiles(AppContext.BaseDirectory, "*.dll"))
+                File.Copy(dll, Path.Combine(bin, Path.GetFileName(dll)));
+            foreach (var name in new[] { "Majik.Console.deps.json", "Majik.Console.runtimeconfig.json" })
+                File.Copy(Path.Combine(AppContext.BaseDirectory, name), Path.Combine(bin, name));
+            var project = Path.Combine(folder.FullName, "Majik.Console.csproj");
+            await File.WriteAllTextAsync(project, """
+                <Project Sdk="Microsoft.NET.Sdk">
+                  <PropertyGroup>
+                    <TargetFramework>net10.0</TargetFramework>
+                    <OutputType>Exe</OutputType>
+                    <UseAppHost>false</UseAppHost>
+                  </PropertyGroup>
+                </Project>
+                """);
+            var fixture = Path.Combine(folder.FullName, "fixture.json");
+            var aggregate = Path.Combine(folder.FullName, "aggregate.json");
+            var details = Path.Combine(folder.FullName, "private.json");
+            byte[] previousAggregate = [1, 0, 255, 10];
+            byte[] previousDetails = [254, 13, 0, 2];
+            await File.WriteAllTextAsync(fixture, "{ malformed JSON");
+            await File.WriteAllBytesAsync(aggregate, previousAggregate);
+            await File.WriteAllBytesAsync(details, previousDetails);
+            string[] args = ["run", "--project", project, "--no-build", "--", "commander-audit", "--fixture", fixture,
+                "--expect-revision", BuildRevision(), "--out", aggregate, "--details-out", details];
+
+            var control = await RunProcess(folder.FullName, "dotnet", args);
+            Assert.Equal(2, control.ExitCode);
+            Assert.Contains("The fixture must be a JSON array", control.Error);
+
+            var oldProbes = CSharpCompilation.Create("Majik.Bot.Probes",
+                [CSharpSyntaxTree.ParseText("namespace Majik.Bot.Probes; public static class CommanderAdmission { }")],
+                [MetadataReference.CreateFromFile(typeof(object).Assembly.Location)],
+                new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary));
+            var compiled = oldProbes.Emit(Path.Combine(bin, "Majik.Bot.Probes.dll"));
+            Assert.True(compiled.Success, string.Join(Environment.NewLine, compiled.Diagnostics));
+            var mixed = await RunProcess(folder.FullName, "dotnet", args);
+
+            Assert.Equal(2, mixed.ExitCode);
+            Assert.Contains("The Commander audit assemblies are incompatible.", mixed.Error);
+            Assert.DoesNotContain("Unhandled exception", mixed.Error);
+            Assert.Empty(mixed.Output);
+            Assert.Equal(previousAggregate, await File.ReadAllBytesAsync(aggregate));
+            Assert.Equal(previousDetails, await File.ReadAllBytesAsync(details));
+        }
+        finally
+        {
             folder.Delete(recursive: true);
         }
     }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task FailedPublicationRestoresThePrivateReport(bool hasPreviousPrivateReport)
+    {
+        var folder = Directory.CreateTempSubdirectory("majik-commander-audit-publish-");
+        try
+        {
+            var aggregate = Path.Combine(folder.FullName, "aggregate.json");
+            var details = Path.Combine(folder.FullName, "private.json");
+            byte[] previousAggregate = [0, 1, 255, 13, 10];
+            byte[] previousDetails = [0, 2, 254, 10];
+            Directory.CreateDirectory(aggregate); // Staging succeeds but file replacement fails on every platform.
+            var sentinel = Path.Combine(aggregate, "previous-report");
+            await File.WriteAllBytesAsync(sentinel, previousAggregate);
+            if (hasPreviousPrivateReport) await File.WriteAllBytesAsync(details, previousDetails);
+
+            var failed = await Record.ExceptionAsync(() =>
+                CommanderAuditCommand.PublishReportsAsync(aggregate, [10], (details, new byte[] { 11 })));
+            Assert.True(failed is IOException or UnauthorizedAccessException, failed?.ToString());
+            Assert.Equal(previousAggregate, await File.ReadAllBytesAsync(sentinel));
+            if (hasPreviousPrivateReport) Assert.Equal(previousDetails, await File.ReadAllBytesAsync(details));
+            else Assert.False(File.Exists(details));
+
+            if (OperatingSystem.IsWindows())
+            {
+                File.Delete(sentinel);
+                Directory.Delete(aggregate);
+                await File.WriteAllBytesAsync(aggregate, previousAggregate);
+                using (File.Open(aggregate, FileMode.Open, FileAccess.ReadWrite, FileShare.None))
+                {
+                    failed = await Record.ExceptionAsync(() =>
+                        CommanderAuditCommand.PublishReportsAsync(aggregate, [10], (details, new byte[] { 11 })));
+                    Assert.True(failed is IOException or UnauthorizedAccessException, failed?.ToString());
+                }
+                Assert.Equal(previousAggregate, await File.ReadAllBytesAsync(aggregate));
+                if (hasPreviousPrivateReport) Assert.Equal(previousDetails, await File.ReadAllBytesAsync(details));
+                else Assert.False(File.Exists(details));
+            }
+
+            var expectedFiles = (OperatingSystem.IsWindows() ? 1 : 0) + (hasPreviousPrivateReport ? 1 : 0);
+            Assert.Equal(expectedFiles, Directory.EnumerateFiles(folder.FullName).Count());
+        }
+        finally
+        {
+            folder.Delete(recursive: true);
+        }
+    }
+
+    [Fact]
+    public async Task SuccessfulPublicationReplacesBothReportsAcrossDirectories()
+    {
+        var folder = Directory.CreateTempSubdirectory("majik-commander-audit-publish-");
+        try
+        {
+            var aggregate = Path.Combine(folder.CreateSubdirectory("public").FullName, "aggregate.json");
+            var details = Path.Combine(folder.CreateSubdirectory("private").FullName, "details.json");
+            await File.WriteAllBytesAsync(aggregate, [0]);
+            await File.WriteAllBytesAsync(details, [0]);
+            await CommanderAuditCommand.PublishReportsAsync(aggregate, [10], (details, new byte[] { 11 }));
+
+            Assert.Equal(new byte[] { 10 }, await File.ReadAllBytesAsync(aggregate));
+            Assert.Equal(new[] { details, aggregate },
+                Directory.EnumerateFiles(folder.FullName, "*", SearchOption.AllDirectories).Order(StringComparer.Ordinal));
+            Assert.Equal(new byte[] { 11 }, await File.ReadAllBytesAsync(details));
+        }
+        finally
+        {
+            folder.Delete(recursive: true);
+        }
+    }
+
+    private static string CopyLauncher(string checkout)
+    {
+        var tools = Directory.CreateDirectory(Path.Combine(checkout, "tools")).FullName;
+        foreach (var name in new[] { "commander-audit.ps1", "commander-audit-snapshot.ps1" })
+            File.Copy(Path.Combine(Ratchet.RepoRoot(), "tools", name), Path.Combine(tools, name));
+        return Path.Combine(tools, "commander-audit.ps1");
+    }
+
+    private static string BuildRevision()
+    {
+        var version = typeof(CommanderAuditCommand).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()!.InformationalVersion;
+        return version[(version.IndexOf('+') + 1)..];
+    }
+
+    private static async Task<string> Git(string checkout, params string[] args)
+    {
+        var result = await RunProcess(checkout, "git", args);
+        Assert.True(result.ExitCode == 0, result.Error);
+        return result.Output.Trim();
+    }
+
+    private static void DeleteCheckout(DirectoryInfo folder)
+    {
+        // Git writes loose objects as read-only files on Windows.
+        if (OperatingSystem.IsWindows())
+            foreach (var file in folder.EnumerateFiles("*", SearchOption.AllDirectories).Where(file => file.IsReadOnly))
+                file.IsReadOnly = false;
+        folder.Delete(recursive: true);
+    }
+
 
     private static async Task<(int ExitCode, string Output, string Error)> RunProcess(
         string directory, string executable, params string[] arguments)

@@ -2,31 +2,7 @@ $ErrorActionPreference = 'Stop'
 $PSNativeCommandUseErrorActionPreference = $false
 $checkout = Split-Path -Parent $PSScriptRoot
 
-function Assert-Checkout {
-    $head = & git -C $checkout rev-parse HEAD
-    if ($LASTEXITCODE -ne 0 -or $head -ne $ExpectedRevision) {
-        throw 'The checkout must be at the requested revision.'
-    }
-    $changes = & git -C $checkout status --porcelain=v1 --untracked-files=all
-    if ($LASTEXITCODE -ne 0 -or $changes) {
-        throw 'The audit requires a clean checkout.'
-    }
-}
-
-function Publish-Report([string]$Source, [string]$Destination) {
-    $folder = [IO.Path]::GetDirectoryName($Destination)
-    [IO.Directory]::CreateDirectory($folder) | Out-Null
-    $staged = Join-Path $folder ([IO.Path]::GetRandomFileName())
-    [IO.File]::Copy($Source, $staged)
-    try {
-        [IO.File]::Move($staged, $Destination, $true)
-    }
-    finally {
-        [IO.File]::Delete($staged)
-    }
-}
-
-$temporary = $null
+$snapshot = $null
 try {
     # Parse within the guarded entry point so binding errors also return 2.
     $options = @{}
@@ -59,36 +35,36 @@ try {
         if ($path -and -not $paths.Add($path)) { throw 'The fixture and each output must use distinct paths.' }
     }
 
-    Assert-Checkout
-    $consoleProject = Join-Path $checkout 'Majik.Console/Majik.Console.csproj'
-    & dotnet build $consoleProject --no-incremental --nologo
-    if ($LASTEXITCODE -ne 0) { exit 2 }
-    Assert-Checkout
+    . (Join-Path $PSScriptRoot 'commander-audit-snapshot.ps1')
+    $snapshot = New-CommanderAuditSnapshot $checkout $ExpectedRevision
+    Push-Location -LiteralPath $snapshot.Source
+    try {
+        $consoleProject = Join-Path $snapshot.Source 'Majik.Console/Majik.Console.csproj'
+        & dotnet build $consoleProject --no-incremental --nologo
+        if ($LASTEXITCODE -ne 0) { exit 2 }
+        Assert-CommanderAuditCheckout $snapshot.Source $ExpectedRevision
+        Assert-CommanderAuditCheckout $checkout $ExpectedRevision
 
-    $temporary = [IO.Directory]::CreateTempSubdirectory('majik-commander-audit-')
-    $aggregate = Join-Path $temporary.FullName 'aggregate.json'
-    $diagnostics = Join-Path $temporary.FullName 'details.json'
-    $auditArguments = @('--fixture', $Fixture, '--expect-revision', $ExpectedRevision, '--out', $aggregate)
-    if ($DetailsOut) { $auditArguments += @('--details-out', $diagnostics) }
-    $summary = & dotnet run --project $consoleProject --no-build -- commander-audit @auditArguments
-    $result = $LASTEXITCODE
-    if ($result -notin @(0, 1)) { exit 2 }
+        $auditArguments = @('--fixture', $Fixture, '--expect-revision', $ExpectedRevision, '--out', $Out)
+        if ($DetailsOut) { $auditArguments += @('--details-out', $DetailsOut) }
+        & dotnet run --project $consoleProject --no-build -- commander-audit @auditArguments
+        $result = $LASTEXITCODE
+        if ($result -notin @(0, 1)) { exit 2 }
 
-    Assert-Checkout
-    if ($DetailsOut) { Publish-Report $diagnostics $DetailsOut }
-    Publish-Report $aggregate $Out
-    $summary
-    Get-FileHash -LiteralPath $Out -Algorithm SHA256 | Select-Object Path, Hash
-    exit $result
+        Get-FileHash -LiteralPath $Out -Algorithm SHA256 -ErrorAction SilentlyContinue | Select-Object Path, Hash
+        exit $result
+    }
+    finally {
+        Pop-Location
+    }
 }
 catch {
     [Console]::Error.WriteLine($_.Exception.Message)
     exit 2
 }
 finally {
-    if ($temporary) {
-        [IO.File]::Delete($aggregate)
-        [IO.File]::Delete($diagnostics)
-        $temporary.Delete()
+    if ($snapshot) {
+        try { Remove-CommanderAuditSnapshot $snapshot }
+        catch { [Console]::Error.WriteLine($_.Exception.Message) }
     }
 }
