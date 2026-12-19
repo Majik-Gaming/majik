@@ -34,6 +34,7 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
     internal const string ObjectEntersAny = "object-enters-any";
     internal const string ObjectEntersOpponents = "object-enters-opponents";
     internal const string ObjectEntersOrSelf = "object-enters-or-self";
+    internal const string EntryToughnessLife = "entry-toughness-life";
     internal const string ObjectEntersBatch = "object-enters-batch";
     internal const string CombatDamage = "combat-damage";
     internal const string CreaturesHit = "your-creatures-hit";
@@ -55,7 +56,7 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
     [
         Enters, Dies, Attacks, EntersOrAttacks, LandEnters, ObjectEntersYours, ObjectEntersAny, ObjectEntersOrSelf, Step, CombatDamage,
         Expend, StepIf, SpellCastDraw, SpellCastPower, OptionalEntersYours, OptionalEntersAny, OpponentCastCounter, PlayerCastCounter,
-        UpkeepExilePlay, BecomesTargetDamage,
+        UpkeepExilePlay, BecomesTargetDamage, EntryToughnessLife,
     ];
 
     // The partitions of ObjectEnters that no line of the pool reads yet (an effect after its comma that is a node): they have a
@@ -73,6 +74,9 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
                 Effect: EffectDef.ExileTopForPlay { Count: 1, Expiry: ExilePlayExpiry.EndOfTurn },
                 If: null, Optional: false, Word: null, Targets.Count: 0,
             };
+
+        if (frame.Effect is EffectDef.GainLife { Amount: QuantityDef.TriggeringCreatureToughness })
+            return IsEntryToughnessLife(frame);
 
         if (frame.Optional) return frame.OptionalCastCounters is not null || IsOptionalEntryDraw(frame);
         if (frame.If is not null) return IsUpkeepDrawWithPowerThreshold(frame);
@@ -108,6 +112,17 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
                 } && put.Counter == CounterType.PlusOnePlusOne && PutCountersEffectFamily.Number(put.Count, put.Counter.Name) is not null
                 : Proved.Contains(PartitionOf(frame.When)));
     }
+
+    private static bool IsEntryToughnessLife(TriggeredAbilityDef frame) => frame is
+    {
+        When: TriggerDef.ObjectEnters
+        {
+            Whose: TriggerPlayer.You, What: ObjectFilter.HasCardType { Type: CardType.Creature },
+            Another: true, OrSelf: true, OneOrMore: false, PrintedReference: "this creature", Under: false,
+        },
+        Effect: EffectDef.GainLife { Amount: QuantityDef.TriggeringCreatureToughness },
+        Optional: false, If: null, Word: null, Targets.Count: 0,
+    };
 
     private static bool IsSpellCastPower(TriggeredAbilityDef frame) =>
         frame is { Optional: false, If: null, Targets.Count: 0, Word: null }
@@ -199,7 +214,8 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
         // CR 721.2a, 113.6. A Station threshold governs the paragraphs after it, even if the paragraph
         // has no section label of its own.
         if (IsSpellCastPower(frame) && LineText.UnconditionalParagraph(card, bare) is not { Face: null }) return null;
-        if (frame.Effect is EffectDef.ExileTopForPlay && LineText.UnconditionalParagraph(card, text) is not { Face: null })
+        if ((frame.Effect is EffectDef.ExileTopForPlay || IsEntryToughnessLife(frame))
+            && LineText.UnconditionalParagraph(card, text) is not { Face: null })
             return null;
         // Older families keep their lines: this one is asked only about what none of them reads.
         foreach (var family in DefinitionGenerator.Readers)
@@ -283,6 +299,7 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
     {
         if (frame.Effect is EffectDef.ExileTopForPlay) return UpkeepExilePlay;
         if (IsSpellCastPower(frame)) return SpellCastPower;
+        if (IsEntryToughnessLife(frame)) return EntryToughnessLife;
         if (!frame.Optional) return frame.If is null ? PartitionOf(frame.When) : StepIf;
         return frame.When switch
         {

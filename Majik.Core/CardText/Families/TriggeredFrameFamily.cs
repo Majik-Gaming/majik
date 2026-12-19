@@ -1,5 +1,6 @@
 using System.Text.RegularExpressions;
 using Majik.Core.Abilities;
+using Majik.Core.Cards.Types;
 using Majik.Core.Definitions;
 using Majik.Core.Keywords;
 using Majik.Core.Targeting;
@@ -131,6 +132,10 @@ public sealed partial class TriggeredFrameFamily : INodeFamily<TriggeredAbilityD
             ?? session.Read<EffectDef>(NodeKind.Effect,
                 new Phrase(SliceInfo.Sentence(effect), phrase.Card, trigger.Referent));
         if (read is null) return null;
+        if (read is EffectDef.GainLife { Amount: QuantityDef.TriggeringCreatureToughness }
+            && trigger is not TriggerDef.ObjectEnters
+                { OneOrMore: false, What: ObjectFilter.HasCardType { Type: CardType.Creature } })
+            return null;
         var targets = session.Targets.ToArray();
         return (new TriggeredAbilityDef(trigger, read, new Seq<TargetSpec>(targets)) { Word = word, If = condition }, targets);
     }
