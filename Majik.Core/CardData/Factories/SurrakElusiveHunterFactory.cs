@@ -144,7 +144,7 @@ public static class SurrakElusiveHunterFactory
             // CR 109.5 / 102.1 — "an opponent controls". The targeting
             // spell/ability's controller must NOT be Surrak's controller. Same
             // opponent test as PawpatchRecruit / WardEffect.Applies.
-            var sourceController = e.StackObject.Controller;
+            var sourceController = e.TargetingController;
             if (sourceController == null) return false;
             if (ReferenceEquals(sourceController, controller)) return false;
 

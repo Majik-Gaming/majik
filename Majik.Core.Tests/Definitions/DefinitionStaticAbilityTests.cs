@@ -268,6 +268,35 @@ public class DefinitionStaticAbilityTests
     }
 
     [Fact]
+    public void AStaticAnimationRejectsAnUnsupportedOptionalDrawBeforeAnyRecipientEnters()
+    {
+        using var scope = _game.Game.EnterScope();
+        var definition = AnimatesWithDraw(2, optional: true);
+        var build = () => DefinitionBuild.Build(definition, Alice);
+        build.Should().Throw<NotSupportedException>().WithMessage("*combat-damage draw trigger*");
+    }
+
+    [Theory]
+    [InlineData(1, false)]
+    [InlineData(2, false)]
+    [InlineData(1, true)]
+    public void AStaticAnimationBuildsSupportedDrawsWhenARecipientEnters(int count, bool optional)
+    {
+        using var scope = _game.Game.EnterScope();
+        OnBattlefield(AnimatesWithDraw(count, optional));
+        var recipient = OnBattlefield(CardDefinition.Artifact("Fixture Recipient", "{4}").Build());
+        recipient.Abilities.OfType<TriggeredAbility>().Should().ContainSingle();
+    }
+
+    private static CardDefinition AnimatesWithDraw(int count, bool optional) => CardDefinition.Enchantment("Fixture Animator", "{4}")
+        .WithAbility(new AbilityDef.Static(ContinuousEffectDef.Of(Selector.Permanents(ObjectFilter.Is(CardType.Artifact)),
+            new LayerPart.Type(TypeChange.Add(types: [CardType.Creature])),
+            new LayerPart.Abilities(AbilityChange.Add(new TriggeredAbilityDef(new TriggerDef.CombatDamageSelf(TriggerPlayer.APlayer),
+                new EffectDef.Draw(new QuantityDef.Fixed(count))) { Optional = optional })),
+            new LayerPart.PtSet(PtFormula.Of(4, 4)))))
+        .Build();
+
+    [Fact]
     public void StaticAnimationKeepsItsStartedSetAfterTheSourceAndRecipientLoseAbilities()
     {
         using var scope = _game.Game.EnterScope();

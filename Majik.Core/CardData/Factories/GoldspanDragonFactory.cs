@@ -142,7 +142,7 @@ public static class GoldspanDragonFactory
         // abilities; any player's spell, no "you control" rider).
         var targetCondition = new EventTriggerCondition<TargetsChosenEvent>((e, _) =>
         {
-            if (e.StackObject is not ISpell) return false;
+            if (e.TargetingSpell is null) return false;
 
             return e.Targets.Any(t =>
                 (t.TargetType == TargetType.Permanent || t.TargetType == TargetType.Card)

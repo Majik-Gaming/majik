@@ -10,9 +10,10 @@ public abstract partial record EffectDef
 {
     /// <summary>
     /// "[this spell] deals N damage to target …" / "… to each [group] (and each player)" (CR 120, 608.2c): the resolving
-    /// spell or ability deals <see cref="Amount"/> damage to the target slot or group of permanents in
-    /// <see cref="Recipient"/> and the seats named by <see cref="Players"/>. The source is normally the resolving
-    /// object's source (CR 120.7, 609.7). A target is read after the targets are
+    /// spell or ability deals <see cref="Amount"/> damage to what was chosen for the target slot of
+    /// <see cref="Recipient"/>, to the player named by the firing, or to every permanent of its group and every player
+    /// <see cref="Players"/> names. The source is normally the resolving object's source (CR 120.7, 609.7).
+    /// A target is read after the targets are
     /// rechecked (CR 608.2b), so a slot with no legal pick deals nothing; a group is picked once, as the instruction is
     /// followed (CR 608.2c, 608.2h). Everything is one damage event through the one damage funnel (CR 120.4), whose
     /// replacement step is awaited (CR 614.5, 615, 616), so each recipient's damage is the amount and the recipient the
@@ -22,9 +23,9 @@ public abstract partial record EffectDef
     {
         public DealDamage(Affected Recipient, QuantityDef Amount, Affected? Dealer = null)
         {
-            this.Recipient = Recipient is Affected.Target { JoinedSource: null } or Affected.Each
+            this.Recipient = Recipient is Affected.Target { JoinedSource: null } or Affected.Each or Affected.TriggeringPlayer
                 ? Recipient
-                : throw new ArgumentException("Damage goes to a target, with no source joined to it, or to a group.",
+                : throw new ArgumentException("Damage requires an unjoined target, a group, or a player named by the firing.",
                     nameof(Recipient));
             this.Amount = Amount;
             this.Dealer = Dealer is null or Affected.TriggeringPermanent ? Dealer
@@ -38,8 +39,10 @@ public abstract partial record EffectDef
             Players = players;
             Amount = amount;
         }
+        /// <summary>The printed words for the ability's source, for rendering (CR 201.5).</summary>
+        public string? PrintedSource { get; init; }
 
-        /// <summary>The target slot or group of permanents, if the instruction names either.</summary>
+        /// <summary>The unjoined target slot, group of permanents or player named by the firing.</summary>
         public Affected? Recipient { get; }
 
         /// <summary>The damage to each, evaluated once as the instruction resolves (CR 120.8, 608.2h).</summary>
@@ -66,16 +69,20 @@ public abstract partial record EffectDef
 
         internal override IEnumerable<LinkDef> Links => Recipient?.Links ?? [];
 
-        internal override string? SelfWords => Recipient?.SelfWords ?? (Amount as QuantityDef.SourcePower)?.PrintedReference;
+        internal override string? SelfWords => PrintedSource ?? Recipient?.SelfWords ?? (Amount as QuantityDef.SourcePower)?.PrintedReference;
 
         // A target's damage is written by the family that reads its line, with the line's target phrase.
         internal override string? SourceIn(DefinitionSourceWriter writer)
         {
             if (Dealer is not null || Amount.SourceIn(writer) is not { } amount) return null;
-            if (Recipient is null) return $"new EffectDef.DealDamage(DamagedPlayers.{Players}, {amount})";
-            if (Recipient is not Affected.Each group || group.SourceIn(writer) is not { } who) return null;
-            var players = Players == DamagedPlayers.None ? "" : $" {{ Players = DamagedPlayers.{Players} }}";
-            return $"new EffectDef.DealDamage({who}, {amount}){players}";
+            if (Recipient is not (null or Affected.Each or Affected.TriggeringPlayer)) return null;
+            var who = Recipient is null ? $"DamagedPlayers.{Players}" : Recipient.SourceIn(writer);
+            if (who is null) return null;
+            var members = new List<string>(2);
+            if (Recipient is not null && Players != DamagedPlayers.None) members.Add($"Players = DamagedPlayers.{Players}");
+            if (PrintedSource is { } self) members.Add($"PrintedSource = {writer.Self(self)}");
+            var init = members.Count == 0 ? "" : $" {{ {string.Join(", ", members)} }}";
+            return $"new EffectDef.DealDamage({who}, {amount}){init}";
         }
 
         internal override async ValueTask Resolve(EffectContext context)
