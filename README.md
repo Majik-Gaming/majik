@@ -1,9 +1,5 @@
 # Majik engine
 
-[![SonarQube Cloud](https://sonarcloud.io/images/project_badges/sonarcloud-light.svg)](https://sonarcloud.io/summary/new_code?id=bg9m9r_majik)
-[![Security Rating](https://sonarcloud.io/api/project_badges/measure?project=bg9m9r_majik&metric=security_rating)](https://sonarcloud.io/summary/new_code?id=bg9m9r_majik)
-[![Coverage](https://sonarcloud.io/api/project_badges/measure?project=bg9m9r_majik&metric=coverage)](https://sonarcloud.io/summary/new_code?id=bg9m9r_majik)
-
 Open-source Magic: The Gathering rules engine in C# / .NET 10. UI-agnostic, event-driven, state-machine based.
 
 The only client is the Godot desktop client, [`Majik-Gaming-LLC/majik.client`](https://github.com/Majik-Gaming-LLC/majik.client). It runs this engine in-process through `Majik.Core.Api.GameFacade` and the `Majik.Core.Api` DTOs, prompts, events and commands.
