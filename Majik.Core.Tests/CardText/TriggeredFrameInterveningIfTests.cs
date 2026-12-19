@@ -64,6 +64,19 @@ public sealed class TriggeredFrameInterveningIfTests
     }
 
     [Theory]
+    [InlineData("Whenever another creature you control enters, if you control a Mountain, target creature gets +1/+1 until end of turn.")]
+    [InlineData("Whenever this creature attacks, if you control a Wizard, draw a card.")]
+    public void AnUnprovedInterveningIf_RetainsItsConditionWithoutAClaim(string line)
+    {
+        var frame = Read(line);
+
+        frame.Should().NotBeNull();
+        frame!.If.Should().NotBeNull();
+        Render(frame).Should().Be(line);
+        DefinitionGenerator.Readers.Should().NotContain(family => family.Read(Creature(), line) != null);
+    }
+
+    [Theory]
     // A condition with a word the condition families do not read: the whole line is refused, never read as unconditional.
     [InlineData("Whenever this creature attacks, if you control a creature that is blessed, it gets +1/+1 until end of turn.")]
     [InlineData("Whenever this creature attacks, if an opponent has more life than you, it gets +1/+1 until end of turn.")]
