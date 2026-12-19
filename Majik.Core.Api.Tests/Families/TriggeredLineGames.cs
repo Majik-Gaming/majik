@@ -45,6 +45,8 @@ internal sealed partial record TriggeredWords(string Trigger, string Subject, in
     /// <summary>The cards the controller draws (CR 121.1); the words name no permanent.</summary>
     public int Draws { get; init; }
 
+    public bool Optional { get; init; }
+
     /// <summary>The life the controller gains (CR 119.3); the words name no permanent.</summary>
     public int Gains { get; init; }
 
@@ -57,6 +59,7 @@ internal sealed partial record TriggeredWords(string Trigger, string Subject, in
         + @"|deals combat damage to (?:a player|an opponent))"
         + @"|Whenever you expend \d+"
         + @"|Whenever you cast (?:an artifact|a creature|an enchantment) spell"
+        + @"|Whenever (?:an opponent|a player) casts a spell"
         + @"|Whenever (?:~ or )?(?:an?|another|one or more) [^,]+? enters?(?: under (?:your|an opponent's) control)?"
         + @"|At the beginning of (?:your upkeep|your draw step|your end step|combat on your turn)), (?<effect>.+)\.$")]
     private static partial Regex Line();
@@ -84,15 +87,18 @@ internal sealed partial record TriggeredWords(string Trigger, string Subject, in
         if (!m.Success) throw new NotSupportedException($"The games cannot play '{line}'.");
         var trigger = m.Groups["trigger"].Value;
         var effect = m.Groups["effect"].Value;
+        if (effect == "you may draw a card")
+            return new(trigger, "", 0, 0, [], null, 0, []) { Draws = 1, Optional = true };
         if (trigger == "At the beginning of your upkeep" && TriggeredUpkeepIf.Read(effect) is { } upkeep)
             return new(trigger, "", 0, 0, [], null, 0, []) { UpkeepIf = upkeep };
-        if (Puts().Match(effect) is { Success: true } put)
+        var optional = effect.StartsWith("you may put ", StringComparison.Ordinal);
+        if (Puts().Match(optional ? effect["you may ".Length..] : effect) is { Success: true } put)
         {
             var n = put.Groups["n"].Value switch { "two" => 2, "three" => 3, "four" => 4, "five" => 5, _ => 1 };
             var kind = put.Groups["kind"].Value;
             var counter = PutCountersEffectFamily.CounterOf(kind)
                 ?? throw new NotSupportedException($"The games have no {kind} counter.");
-            return new(trigger, put.Groups["subject"].Value, 0, 0, [], counter, n, []);
+            return new(trigger, put.Groups["subject"].Value, 0, 0, [], counter, n, []) { Optional = optional };
         }
         const string permission = " can attack this turn as though it didn't have defender";
         if (effect.EndsWith(permission, StringComparison.Ordinal))
@@ -308,6 +314,11 @@ internal static partial class TriggeredLineGames
     public static async Task Play(TestGame game, Player you, Player foe, TriggeredWords words, Func<Permanent>? enter,
         Permanent? source, bool sourceLeaves = false)
     {
+        if (words.Trigger is "Whenever an opponent casts a spell" or "Whenever a player casts a spell")
+        {
+            await OptionalCastCountersInAGameTests.Verify(game, you, foe, source!, words, sourceLeaves);
+            return;
+        }
         if (words.UpkeepIf is { } upkeep)
         {
             await TriggeredUpkeepIf.Verify(game, you, source!, upkeep.MinimumPower, upkeep.Draws, sourceLeaves);

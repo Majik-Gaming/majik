@@ -101,7 +101,8 @@ internal abstract record TriggerProgram
 
     /// <summary>The program of a definition's triggered ability (<see cref="Definitions.TriggeredAbilityDef"/>):
     /// its frame, the immutable record the card printed.</summary>
-    internal static TriggerProgram OfFrame(Definitions.TriggeredAbilityDef frame) => new FrameProgram(frame);
+    internal static TriggerProgram OfFrame(Definitions.TriggeredAbilityDef frame, OptionalTriggerPrompt? prompt = null) =>
+        prompt is { } question ? new OptionalFrameProgram(frame, question) : new FrameProgram(frame);
 
     /// <summary>The program of a line of a card's text, "[When], [effect]" (<see cref="CardData.OracleTriggeredAbilityBinder"/>):
     /// the shape the binder read it as and the effect text after the comma, with the "you may" question the card's
@@ -203,7 +204,7 @@ internal abstract record TriggerProgram
     /// <summary>A definition's "When/Whenever/At [event], [effect]" (CR 603.1): the frame is the whole of
     /// the ability, so the same frame built over the copy's bearer is the same ability.</summary>
     /// <param name="Frame">The frame the card printed.</param>
-    internal sealed record FrameProgram(Definitions.TriggeredAbilityDef Frame) : TriggerProgram
+    internal record FrameProgram(Definitions.TriggeredAbilityDef Frame) : TriggerProgram
     {
         internal override bool CanBuild => true;
 
@@ -213,7 +214,13 @@ internal abstract record TriggerProgram
         internal override bool HasInterveningIf => Frame.If is not null;
 
         internal override TriggeredAbility Build(object bearer, Player builtFor, TriggerIdentity? identity) =>
-            Frame.Build((Permanent)bearer, builtFor, identity ?? throw new ArgumentNullException(nameof(identity)));
+            Frame.Build((Permanent)bearer, builtFor, identity ?? throw new ArgumentNullException(nameof(identity)), Optional);
+    }
+
+    // CR 603.5: keep the original question in the program when this firing is restored.
+    private sealed record OptionalFrameProgram(Definitions.TriggeredAbilityDef Frame, OptionalTriggerPrompt Prompt) : FrameProgram(Frame)
+    {
+        internal override OptionalTriggerPrompt? Optional => Prompt;
     }
 
     /// <summary>A line of a card's text, read as the one shape of "When/Whenever/At [event], [effect]" it is: the effect

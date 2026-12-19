@@ -71,6 +71,8 @@ internal static partial class TriggeredLineGames
         return new Entry(orSelf, another, many, controller, rest);
     }
 
+    internal static int EntryPower(Entry entry) => ReadNoun(entry.Noun).PowerAtLeast ?? 3;
+
     /// <summary>What a noun says of a permanent: its types, subtype, color, supertype, whether it is a token, a keyword and a power.</summary>
     private sealed record Spec(bool Creature, bool Artifact, bool Enchantment, bool Land, CardSubtype? Subtype, ManaColor? Color,
         bool Legendary, bool NonToken, string? Keyword, int? PowerAtLeast, int? PowerAtMost, bool Token = false);
@@ -192,7 +194,7 @@ internal static partial class TriggeredLineGames
     }
 
     /// <summary>
-    /// A trigger on an entry: first the source's own entry when the words count it, then each permanent of
+    /// A trigger on an entry: first the source's own entry when provided, then each permanent of
     /// <see cref="Candidates"/> enters and the ability is looked at around its resolution; a permanent the words do not name
     /// leaves nothing waiting (CR 603.6a). With <paramref name="sourceLeaves"/>, the source leaves once the first one has triggered
     /// it (CR 400.7, 608.2h).
@@ -206,11 +208,18 @@ internal static partial class TriggeredLineGames
             if (chosen is not null) game.Script(you).QueueTargets(chosen);
             source = enter();
             Attach(source, words, board);
-            if (sourceLeaves) Leave(game, source);
-            var before = Look(game, words, source, you, chosen, [], board, entrant: source);
-            await game.ResolveAsync();
-            Compare(game, you, words, before, Capture(game, words));
-            if (sourceLeaves) return;
+            if (entry is { Another: true, OrSelf: false })
+            {
+                game.Services.Triggers.PendingCount.Should().Be(0, "another excludes the source even when it matches the noun");
+            }
+            else
+            {
+                if (sourceLeaves) Leave(game, source);
+                var before = Look(game, words, source, you, chosen, [], board, entrant: source);
+                await game.ResolveAsync();
+                Compare(game, you, words, before, Capture(game, words));
+                if (sourceLeaves) return;
+            }
         }
         else
         {
@@ -220,6 +229,8 @@ internal static partial class TriggeredLineGames
         var bearer = source!;
         foreach (var candidate in Candidates(entry))
         {
+            var script = words.Optional ? game.Script(you) : null;
+            var asked = script?.YesNoAsked.Count ?? 0;
             var player = candidate.Yours ? you : foe;
             var label = $"{words.Trigger}: {candidate.Label} under {player.Name}";
             Permanent[]? targets = null;
@@ -241,7 +252,13 @@ internal static partial class TriggeredLineGames
             game.Services.Triggers.PendingCount.Should().BeGreaterThan(0, label);
             if (sourceLeaves) Leave(game, bearer);
             var moment = Look(game, words, bearer, you, targets, [], board, entrant);
+            if (script is not null)
+            {
+                script.YesNoAsked.Count.Should().Be(asked, "CR 603.5 leaves the question until resolution");
+                for (var i = 0; i < firings; i++) script.QueueYesNo(true);
+            }
             await game.ResolveAsync();
+            if (script is not null) script.YesNoAsked.Count.Should().Be(asked + firings);
             Compare(game, you, words, moment, Capture(game, words), firings);
             if (sourceLeaves) return;
         }

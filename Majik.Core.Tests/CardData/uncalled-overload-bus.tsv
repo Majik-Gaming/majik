@@ -7,13 +7,13 @@ Choke	IEventBus	Factory:owner/name/args	-	handler:CardMovedEvent
 Conversion	IEventBus	Factory:owner/name/args	-	effect:DefinedStaticEffect | handler:CardMovedEvent
 Darksteel Forge	IEventBus	Factory:owner/name/args	-	handler:CardMovedEvent
 Dryad of the Ilysian Grove	IEventBus	Factory:owner/name/args	-	effect:DefinedStaticEffectx5 | handler:CardMovedEventx5
-Emberheart Challenger	IEventBus	Factory:owner/name/args	-	handler:TurnStartedEvent
+Emberheart Challenger	IEventBus	Factory:owner/name/args	-	-
 Endbringer	IEventBus	Factory:owner/name/args	-	handler:CardMovedEvent
 Esper Sentinel	IEventBus	Factory:owner/name/args	-	handler:TurnStartedEvent
 Fear of Missing Out	IEventBus	Factory:owner/name/args	-	handler:TurnStartedEvent
 Leonin Arbiter	IEventBus	Factory:owner/name/args	-	effect:DefinedStaticEffect
 Mana Vault	IEventBus	Factory:owner/name/args	-	handler:CardMovedEvent
-Nadu, Winged Wisdom	IEventBus	Factory:owner/name/args	-	handler:TurnStartedEvent
+Nadu, Winged Wisdom	IEventBus	Factory:owner/name/args	-	-
 Nettle Sentinel	IEventBus	Factory:owner/name/args	-	handler:CardMovedEvent
 Null Rod	IEventBus	Factory:owner/name/args	-	activation-restrictionx3 | handler:CardMovedEvent
 Ocelot Pride	IEventBus	Factory:owner/name/args	BorosEnergy	handler:CombatDamageDealtEvent | handler:TurnStartedEvent

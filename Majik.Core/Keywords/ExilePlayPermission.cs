@@ -24,20 +24,14 @@ namespace Majik.Core.Keywords;
 public enum ExilePlayExpiry
 {
     /// <summary>
-    /// "Until end of turn" / "this turn" (CR 514.2) — the grant clears at the
-    /// FIRST Cleanup step belonging to the granted caster after it is stamped.
-    /// Harnfel ("you may play those cards this turn"), Ragavan, Light Up the
-    /// Stage's reminder corner, any "this turn"-scoped impulse.
+    /// "Until end of turn" / "this turn" (CR 514.2). The grant ends in the current
+    /// turn's cleanup, whoever is active.
     /// </summary>
     EndOfTurn,
 
     /// <summary>
-    /// "Until the end of your next turn" (CR 514.2) — the grant clears at the
-    /// SECOND Cleanup step belonging to the granted caster after it is stamped.
-    /// A sorcery-speed impulse cast on the caster's own turn (Reckless Impulse,
-    /// Light Up the Stage, March of Reckless Joy) resolves during the caster's
-    /// turn, so the first such Cleanup is THIS turn's (grant survives) and the
-    /// second is the caster's NEXT turn's (grant clears).
+    /// "Until the end of your next turn" (CR 514.2). The grant ends in the
+    /// cleanup of the caster's first turn that begins after the grant.
     /// </summary>
     EndOfYourNextTurn,
 

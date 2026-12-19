@@ -1,0 +1,4 @@
+card	line	proved by	text
+Chandra's Ignition	hash	b09e61e3f33896fd	
+Chandra's Ignition	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R}{R} Sorcery
+Chandra's Ignition	1	SimultaneousNoncombatDamageInAGameTests.ALifelinkDeathtouchSource_HittingCreaturesAndOpponents_GainsOnce, SimultaneousNoncombatDamageInAGameTests.Ignition_UsesTheTargetsPowerOnResolutionAndDealsTheDamageTogether	Target creature you control deals damage equal to its power to each other creature and each opponent.

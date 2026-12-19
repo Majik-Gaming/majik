@@ -46,7 +46,7 @@ public static class PongifyFactory
     public const string PrintedManaCost = "{U}";
 
     private static readonly TokenFactory.TokenSpec ApeTokenSpec =
-        new(Name: "Ape", Power: 3, Toughness: 3,
+        new(Name: "Ape Token", Power: 3, Toughness: 3,
             Subtypes: new[] { CardSubtype.Ape },
             // CR 105 / CR 111.4 — printed "3/3 green Ape creature token".
             Colors: new[] { Majik.Core.ValueObjects.ManaColor.Green });
@@ -117,7 +117,7 @@ public static class PongifyFactory
                             // controller of the destroyed creature gets a
                             // 3/3 green Ape creature token.
                             if (targetController == null) return;
-                            TokenFactory.CreateOnBattlefield(ApeTokenSpec, targetController);
+                            await TokenFactory.CreateOnBattlefieldAsync(ApeTokenSpec, targetController, rc).ConfigureAwait(false);
                         }),
                 };
             });

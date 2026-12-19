@@ -4,7 +4,9 @@ using FluentAssertions;
 using Majik.Core.CardData;
 using Majik.Core.CardData.Factories;
 using Majik.Core.Cards;
+using Majik.Core.CardText.Families;
 using Majik.Core.Counters;
+using Majik.Core.Definitions;
 using Majik.Core.Effects;
 using Majik.Core.ValueObjects;
 using Majik.Core.Zones;
@@ -111,12 +113,25 @@ public sealed class EntersWithCountersGuardTests
     private static SortedDictionary<string, Match> Inventory()
     {
         var found = new SortedDictionary<string, Match>(StringComparer.Ordinal);
+        var groupCounters = new AdditionalEntryCountersFamily();
         foreach (var name in ImplementedCardNames.All)
         {
-            var text = Repo.GetByName(name)?.OracleText;
+            var card = Repo.GetByName(name);
+            var text = card?.OracleText;
             if (string.IsNullOrEmpty(text)) continue;
-            var m = Clause.Match(text);
-            if (m.Success) found[name] = m;
+            var hasGroupEntry = NamedCardFactory.DefinitionOf(name)?.Faces
+                .Any(face => face.Abilities.OfType<StaticAdditionalEntryCountersDef>().Any()) == true;
+            foreach (Match clause in Clause.Matches(text))
+            {
+                if (hasGroupEntry)
+                {
+                    var start = text.LastIndexOf('\n', clause.Index) + 1;
+                    var end = text.IndexOf('\n', clause.Index);
+                    if (groupCounters.Read(card, text[start..(end < 0 ? text.Length : end)]) is not null) continue;
+                }
+                found[name] = clause;
+                break;
+            }
         }
         return found;
     }

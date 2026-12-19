@@ -79,7 +79,7 @@ public class PawpatchRecruitFactoryTests
     }
 
     [Fact]
-    public void Pawpatch_OpponentTargetsYourCreature_FiresAndAddsCounterToOtherCreature()
+    public async Task Pawpatch_OpponentTargetsYourCreature_FiresAndAddsCounterToOtherCreature()
     {
         var bus = new EventBus();
         var stack = new Majik.Core.Stack.Stack(bus);
@@ -101,9 +101,8 @@ public class PawpatchRecruitFactoryTests
         triggers.PendingCount.Should().Be(1,
             "an opponent's spell targeting a creature Alice controls fires Pawpatch's residual trigger");
 
-        var trigger = pawpatch.Abilities.OfType<TriggeredAbility>()
-            .Single(t => t.Effects.Any(e => e.Description.Contains("+1/+1 counter")));
-        foreach (var e in trigger.Effects) e.Execute();
+        var firing = Assert.IsType<TriggeredAbility>(Assert.Single(triggers.WaitingOrDelayed));
+        await firing.ResolveAsync(agent: null, game: null);
 
         recipient.Counters.Count(CounterType.PlusOnePlusOne).Should().Be(1,
             "the +1/+1 counter goes on the chosen OTHER creature you control");

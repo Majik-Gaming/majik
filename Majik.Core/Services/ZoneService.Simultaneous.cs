@@ -74,7 +74,7 @@ public partial class ZoneService
     private readonly record struct Announcement(
         CardMovedEvent Moved,
         IReadOnlyList<(CounterType Type, int Amount)> EntryCounters,
-        PermanentSacrificedEvent? Sacrifice = null, int? UnlockedDoor = null);
+        PermanentSacrificedEvent? Sacrifice = null, int? UnlockedDoor = null, Card.StackPowerSnapshot? StackPower = null);
 
     private readonly record struct PendingMove(
         ICard Card,
@@ -462,7 +462,9 @@ public partial class ZoneService
         var sacrifice = intent is null ? null : SacrificeOf(intent, from, card, lki);
         if (sacrifice is not null) sacrifice.Move = moved;
         moved.Sacrifice = sacrifice;
-        return new Announcement(moved, [], sacrifice);
+        var stackPower = intent is not null && from == ZoneType.Stack && to != from && card is Card spell
+            ? spell.CaptureStackPower() : null;
+        return new Announcement(moved, [], sacrifice, StackPower: stackPower);
     }
 
     // CR 603.10a. All replacements, refusals and attachment choices have settled.

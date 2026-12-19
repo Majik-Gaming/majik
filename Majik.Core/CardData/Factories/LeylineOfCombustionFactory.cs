@@ -114,7 +114,7 @@ public static class LeylineOfCombustionFactory
             var controller = abilitySource.Controller ?? owner;
 
             // (a) opponent-controlled spell/ability gate (CR 102.1).
-            var sourceController = e.StackObject.Controller;
+            var sourceController = e.TargetingController;
             if (sourceController == null) return false;
             if (ReferenceEquals(sourceController, controller)) return false;
 

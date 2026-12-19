@@ -63,11 +63,7 @@ public sealed class PreventAllDamageFromColoredSourcesToCreatureShield
         // by a Layer-5 effect); Player or unknown sources are treated as
         // colourless and skip the shield (the printed clause names a colour,
         // not "any source").
-        if (intent.Source is not ICard sourceCard) return false;
-        IReadOnlySet<ManaColor> colors = sourceCard is Permanent perm
-            ? perm.GetEffectiveColors()
-            : CardColors.GetColors(sourceCard);
-        return colors.Contains(_color);
+        return intent.Source is ICard && intent.SourceColors.Contains(_color);
     }
 
     // CR 615.1 — prevention cancels the damage entirely.

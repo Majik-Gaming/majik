@@ -148,25 +148,19 @@ public static class UnsettledMarinerFactory
         // TargetsChosenEvent is published by both CastPipeline and
         // ActivationPipeline, so "spell or ability" is covered automatically.
         // ----------------------------------------------------------------
-        IStackObject? capturedSource = null;
-
         var condition = new EventTriggerCondition<TargetsChosenEvent>((e, _) =>
         {
             var controller = abilitySource.Controller ?? owner;
 
             // (a) opponent-controlled spell/ability gate (CR 102.1).
-            var sourceController = e.StackObject.Controller;
+            var sourceController = e.TargetingController;
             if (sourceController == null) return false;
             if (ReferenceEquals(sourceController, controller)) return false;
 
             // (b) target is you, or a permanent you control (CR 109.5).
             foreach (var t in e.Targets)
             {
-                if (TargetMatchesYouOrYours(t, controller))
-                {
-                    capturedSource = e.StackObject;
-                    return true;
-                }
+                if (TargetMatchesYouOrYours(t, controller)) return true;
             }
 
             return false;
@@ -176,15 +170,13 @@ public static class UnsettledMarinerFactory
             $"{CardName} — counter that spell or ability unless its controller pays {{1}}",
             async rc =>
             {
-                var source = capturedSource;
-                capturedSource = null;
-                if (source == null) return;
+                if (rc.TargetingEntry is not { } source) return;
                 // #3952 — deck-built without a stack: act on the game's.
                 if (OracleSpellBinder.LiveStack(ResolvingGame.Stack(rc, stack), rc, CardName) is not { } live) return;
 
                 // CR 608.2b — recheck the targeting object is still on the
                 // stack at resolution. If it already left, nothing to counter.
-                if (!live.GetAll().Contains(source)) return;
+                if (!live.Contains(source)) return;
 
                 // CR 113.3 / 702.21f — "unless its controller pays {1}". The
                 // cost is paid only when the controller both CAN and (in v1)

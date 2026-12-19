@@ -38,10 +38,16 @@ A permission is not an alternative cost, though the engine carries some as one, 
 
 "You may play that card" from exile (#5890) is one grant, `ExilePlayPermission.Grant` (`GrantUntil` with its duration): a spell is cast for the price it names, a land is played as any land is, in a main phase of its player's own turn with the stack empty and with the turn's land drop (CR 116.2a, 305.1, 305.2); the offer to a client and to a bot is `PlayPermissions.Lands`. A "you may cast" line is the cast half alone. The permission belongs to the player it was given to, whoever controls its source after (CR 109.5, 113.7a), and to the exiled object, so it ends when the card leaves exile (CR 400.7). Its duration is a value of `ExilePlayExpiry`, kept by `ScheduleRevocation` alone and carried into a copy of the game with the other registrations: `EndOfTurn` ("this turn", "until end of turn"; CR 514.2), `EndOfYourNextTurn` (CR 514.2), `UntilYourNextEndStep` (the first End step of the player's that begins after the grant; CR 513.1). A card never counts steps for it, and ends it only by the action `Grant` returned, which takes both halves from that object and player alone. `ExilePlayGrantGuardTests` fails a file that grants the cast half alone for a printed "play" line.
 
+`EffectDef.ExileTopForPlay` applies that permission to the cards it exiles from the resolving ability's controller's library. Its `Expiry` defaults to this turn. For `EndOfYourNextTurn`, the permission ends in the cleanup of the controller's first turn that begins after the grant (CR 109.5, 514.2).
+
+`ExileTopForPlayFamily` reads the one- and two-card wording for each of those durations. The `upkeep-exile-play` proof covers the unconditional upkeep trigger that exiles one card and allows its controller to play it that turn, as printed on Count on Luck.
+
 Which costs a cast may be announced with is judged at 601.2b by `Game/Casting/CastCosts.cs` and nowhere else (CR 118.8, 118.9, #5147): the alternative cost is one the card has or a permission names, at that price; a proposed additional cost is an optional one the card has; and a cost the way of casting requires (a flashback's sacrifice) is added there, never by the offer. A cost kind it does not name is refused, so a new way to pay is added there, read from the card or the game and never from the proposed cost object.
 
 
 ### Spell programs in simulations
+
+A cast-trigger frame whose effect reads the cast spell's power keeps that spell's card incarnation and original caster. The effect reads the power of the selected spell face while it stays on the stack. When the spell leaves, its stack snapshot keeps that moment's power. Simultaneous moves capture it before any of their members move (CR 400.7, 608.2c, 608.2h). A fork needs the exact cast occurrence while its card still reads as a spell on the stack. After the card changes zones, it needs the fork’s own snapshot of that incarnation.
 
 When a spell becomes cast (CR 601.2i), its occurrence records the selected
 face or fused program, ordered modes and paid choices. The spell holds X,
@@ -84,6 +90,8 @@ The cast or activation proposal owns the announced number until it puts its obje
 
 ### Changing targets
 
+A cast or activation matches targeting triggers at target choice, before payment (CR 601.2c, 602.2b, 603.2e). The proposal retains each match with the source, controller and values it read at that point. Once the action commits, the targeting event names the exact stack entry and releases those firings to the ordinary APNAP order (CR 603.3a–b). A reversed proposal discards its provisional matches and uses no trigger allowance (CR 732.1). Rules copies, triggered abilities and target changes to existing entries match and publish together.
+
 `TargetChange` checks one proposal against the whole announced set (CR 115.7,
 707.10c). Every position keeps its held object or takes a replacement. The
 announced counts and any damage assigned to each position carry over. A card
@@ -99,6 +107,13 @@ For relations between choices, such as a creature controlled by a chosen player,
 the final proposal must satisfy the relation or the original set is kept.
 A copy announces its targets when it enters the stack. An existing stack
 object announces only objects that became targets of it.
+
+**Becomes the target (CR 115.7, 603.2c, 603.3a, #6305).** The typed trigger
+checks each distinct announced permanent against its live characteristics and
+controller. An opposing spell or ability can produce one firing for each
+matching permanent. Each firing remembers that opponent for the untargeted
+damage, with the ability's source dealing it through the damage funnel
+(CR 113.7a, 120, 608.2h). Ward still uses the entry that chose the targets.
 
 ## Activating an ability (CR 602.2, 606; #4605)
 
@@ -152,6 +167,13 @@ At a multiplayer proposal or declaration, a departure retires the pending offer.
 **Expend (CR 700.14, #5665 step 2).** As a player spends mana to pay for a spell (CR 601.2h), the trigger manager matches each threshold the payment crosses. It reads the player's committed `ManaSpentOnSpellsThisTurn` and the units just spent. Each match keeps the source and its controller from the payment, so an ability from a permanent sacrificed for an additional cost after the mana was spent still triggers (CR 109.5, 113.7a, 603.2). A source that left during mana activation (CR 601.2g) misses the payment. `BecomeCast` adds the mana to the player's tally and publishes the captured firings through the pending queue (CR 601.2i, 603.3). Reversing the cast drops the captured matches and leaves the tally unchanged (CR 732.1). Activated ability costs and spell copies contribute no mana (CR 707.10). `ResetTurnTrackers` clears each tally at turn start, and a game copy carries it along with any pending or stacked firings. `ExpendTriggerFamily` reads the printed trigger into `TriggerDef.Expend`.
 
 **Cast and draw (CR 601.2i, 603.2, 603.3a, 707.10, #6298).** When a spell finishes being cast, the trigger checks its controller and its card types on the stack, using the face and characteristics as cast. The ability goes above the spell and its controller draws one card when it resolves, subject to draw replacements. A spell copy put directly on the stack does not publish a cast event. The grammar admits this line for artifact, creature and enchantment spells.
+
+**Cast and optionally add a counter (CR 102.3, 122.1a, 400.7, 603.5, 608.2d).**
+An opponent or any player casting a spell can trigger the ability. At resolution,
+the firing's controller can choose to put one +1/+1 counter on the original
+permanent if it is still the same object and the placement is allowed. Counter
+replacements apply to the chosen placement, with the firing's controller as
+the player who puts the counter.
 
 **A rider on mana is data on the mana, not a record of the mana spent** (#5003 step 2, CR 106.6a, 603.7a). A line "When that mana is spent to cast a creature spell that shares a creature type with your commander, scry 1." is a `TapManaDef` with a `ManaRiderDef` (`Definitions/Frames/ManaRiderDef.cs`); the abilities it builds put a `ManaRider` on each unit of mana they make (`ManaUnit.Rider`), so the rider travels with the mana: the source may leave or change controller before the mana is spent (CR 113.7a). A rider made by `ManaRider.WhenCast` does nothing while the cost is paid. `PayCosts` keeps the riders of the units it spent that trigger on casting (`CastProposal.CastRiders`, one for each unit; no allocation when there are none), and `BecomeCast`, once the spell is on the stack, asks each for its trigger (`ManaRider.CastTrigger`, which reads the spell and the caster) and queues it (`TriggerManager.EnqueuePending`, CR 603.3b). Its source is the object that made the mana and its controller the player who spent it, so a stolen or copied permanent's mana is read for the player who casts. A cast that is reversed (CR 732.1) never reaches `BecomeCast`: no trigger, and the mana is back with its rider. `ManaSpent` holds no rider, because it lasts with the spell and is shared by copies of a game. The scope of the rider is also what payment prefers (`ManaUnitSelection`: mana whose rider applies to the spell is spent first). Another line of the shape ("When you spend this mana to cast a Dragon creature spell, scry 2") is another `ManaRiderDef` beside `ScryWhenCreatureSharesType`, built from the same `ManaRider.WhenCast`; "shares a creature type with" is `CreatureTypes.Share`, the one reading.
 
@@ -308,6 +330,8 @@ A replacement can add a battlefield entry to the zone event being prepared throu
 
 For a typed upkeep trigger such as Colossal Majesty's, `TriggeredAbilityDef.If` checks the firing controller's battlefield when the event matches and again when the ability resolves (CR 603.3a, 603.4). The check uses current power after continuous effects (CR 613.1g, 613.4). A change to the source after triggering leaves the firing's controller intact (CR 113.7a, 113.8). A game fork carries the condition as definition data and checks its own board when the restored firing resolves.
 
+A typed optional draw trigger carries its question with the firing's program. The firing controller answers once on resolution (CR 603.5). A draw prohibition prevents the choice. An empty library still allows acceptance and may cause a loss at the next state-based action check. An accepted draw goes through the usual draw replacement path (CR 121.3–4, 608.2d, 614.11).
+
 Positive damage matches a damage-received trigger using the live source at delivery, before state-based actions (CR 120.8, 603.2, 603.10a, 704.3). The firing retains its controller, source object and damage amount. The shared damage ability declares its one required target at construction. The trigger drain collects the choice before priority and resolution rechecks it against the same specification (CR 603.3d, 608.2b). The damage funnel returns the actual recipient after replacements. Screaming Nemesis applies the life-gain prohibition to the player dealt damage this way (CR 119.7, 614.17).
 
 After collecting a trigger's targets, the drain processes pending concessions before announcing the choice. It skips the departing player's remaining triggers even if players have already ordered them. The target check excludes departed seats from subsequent prompts and from legal targets at resolution (CR 104.3a, 800.4a, 800.4d, 608.2b).
@@ -325,7 +349,7 @@ the game carries it. "Activate only once each turn" is `ActivatedAbility.OnceEac
 `TriggeredAbility.OnceEachTurnLine` (`TimesEachTurn` for "twice"): the printed line is the key, a grant puts its
 source in the key, the use is counted when the ability triggers (a failed intervening "if" uses nothing, a countered
 ability has been used), and a firing withdrawn by a reversed action gives it back (CR 603.2, 732.1). "For the first
-time each turn" flags come from `CardBuildContext.FlagForThisTurn`. A card build never subscribes to
+time each turn" targeting triggers use the same ledger. A card build never subscribes to
 `TurnStartedEvent` to reset a counter of its own (`OnceEachTurnTriggerGuardTests`).
 
 A cost that returns a permanent you control is `ReturnPermanentYouControlCost`; the player chooses which

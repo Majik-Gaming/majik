@@ -1,0 +1,4 @@
+card	line	proved by	text
+Garruk's Packleader	hash	1b6ce6f2acdb1c09	
+Garruk's Packleader	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{G} Creature — Beast 4/4
+Garruk's Packleader	1	family:triggered(object-enters-yours+optional;Whenever another creature you control with power 3 or greater enters^ you may draw a card.)	Whenever another creature you control with power 3 or greater enters, you may draw a card.

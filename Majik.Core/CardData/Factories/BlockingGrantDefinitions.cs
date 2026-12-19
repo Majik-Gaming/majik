@@ -22,7 +22,7 @@ public static partial class HighGroundDefinition
 public static partial class BraveTheSandsDefinition
 {
     public static CardDefinition Definition { get; } = CardDefinition.Enchantment("Brave the Sands", "{1}{W}")
-        .WithAbility(new StaticKeywordGrant(ControllerBlockingGrantFamily.YourCreatures, "Vigilance"))
+        .WithAbility(StaticBonusFamily.GroupKeyword("Vigilance"))
         .WithAbility(ControllerBlockingGrantFamily.Frame());
 }
 

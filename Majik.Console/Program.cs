@@ -61,11 +61,27 @@ class Program
             return await GenerateDefinitionsCommand.RunAsync(args[1..]);
         }
 
+        if (args.Length > 0 &&
+            args[0].Equals("commander-audit", StringComparison.OrdinalIgnoreCase))
+        {
+            try
+            {
+                return await CommanderAuditCommand.RunAsync(args[1..]);
+            }
+            catch (Exception e) when (e is TypeLoadException or MissingMemberException
+                or FileLoadException or FileNotFoundException or BadImageFormatException)
+            {
+                System.Console.Error.WriteLine("The Commander audit assemblies are incompatible. Rebuild the requested revision.");
+                return 2;
+            }
+        }
+
         System.Console.WriteLine("Usage:");
         System.Console.WriteLine("  Majik.Console export-modern-cards <scryfall-bulk-file> [output-path] [--diff <old-seed>]");
         System.Console.WriteLine("  Majik.Console tune-bot-weights <archetype> [--games N] [--rounds R] [--strategy heuristic|mcts] [--step V] [--bad-start]");
         System.Console.WriteLine("  Majik.Console probe panel|<headName> [--n N] [--out DIR] [--concurrency C]");
         System.Console.WriteLine("  Majik.Console generate-definitions (--card <name> | --family <id> --awaiting | --line0 --awaiting | --existing) [--check]");
+        System.Console.WriteLine("  Majik.Console " + CommanderAuditCommand.HelpText);
         System.Console.WriteLine();
         System.Console.WriteLine(ExportModernCardsCommand.HelpText);
         System.Console.WriteLine();

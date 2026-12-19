@@ -1,8 +1,20 @@
+using System.Collections.Immutable;
 using Majik.Core.Cards;
+using Majik.Core.Cards.Types;
 using Majik.Core.Combat;
 using Majik.Core.Players;
+using Majik.Core.ValueObjects;
+using Majik.Core.Zones;
 
 namespace Majik.Core.Effects;
+
+/// <summary>CR 608.2h, 702.16e. The value-only qualities of a departed damage source used by prevention.</summary>
+internal readonly record struct DamageSourceCharacteristics(
+    ImmutableHashSet<CardType> Types,
+    ImmutableHashSet<CardSubtype> Subtypes,
+    ImmutableHashSet<CardSupertype> Supertypes,
+    ImmutableHashSet<ManaColor> Colors,
+    int ManaValue);
 
 /// <summary>
 /// #3991 — CR 120.1 / 609.7: the source of damage dealt while a spell or
@@ -81,6 +93,10 @@ public sealed record DamageSourceInfo(
     bool PoisonToPlayers,
     int Toxic)
 {
+    /// <summary>The object explicitly named by the damage instruction (CR 400.7).</summary>
+    internal ObjectRef? Object { get; init; }
+    internal ObjectSnapshot? LastKnown { get; init; }
+
     /// <summary>
     /// CR 707.10, 109.5 — a resolving spell copy has its own controller even though it shares the card.
     /// An ability names the object that was its source. If that object left, use its controller as it left,
@@ -107,16 +123,34 @@ public sealed record DamageSourceInfo(
     {
         var resolving = DamageSourceScope.Current;
         var departed = Departed(source, resolving);
-        var keywords = departed?.DamageKeywords ?? DamageKeywords.Of(source as Permanent);
-        return new DamageSourceInfo(
+        return From(source, ControllerOf(source, resolving, departed), departed?.DamageKeywords ?? DamageKeywords.Of(source as Permanent));
+    }
+
+    /// <summary>CR 608.2h. An instruction naming the triggering permanent reads that object,
+    /// even if its card has returned as a different object. It does not read the stack bearer.</summary>
+    internal static DamageSourceInfo? Of(Card card, ObjectRef named)
+    {
+        if (card is Permanent { Zone: ZoneType.Battlefield, HasLeftTheGame: false } permanent && permanent.Ref == named)
+            return Current(permanent);
+        if (card.Memory?.Of(named) is { Zone: ZoneType.Battlefield } departed)
+            return From(card, departed.Controller, departed.DamageKeywords, named, departed);
+        // Turning a manifested object face up can give the same object another card representation (CR 708.8).
+        return card.Owner?.Game?.TryGet(named) is Permanent { Zone: ZoneType.Battlefield } revealed ? Current(revealed) : null;
+
+        DamageSourceInfo Current(Permanent permanent) =>
+            From(permanent, permanent.Controller, DamageKeywords.Of(permanent), named);
+    }
+
+    private static DamageSourceInfo From(object source, Player? controller, DamageKeywords keywords,
+        ObjectRef? named = null, ObjectSnapshot? departed = null) =>
+        new DamageSourceInfo(
             source,
-            ControllerOf(source, resolving, departed),
+            controller,
             keywords.Lifelink,
             keywords.Deathtouch,
             keywords.Wither || keywords.Infect,
             keywords.Infect,
-            keywords.Toxic);
-    }
+            keywords.Toxic) { Object = named, LastKnown = departed };
 }
 
 /// <summary>

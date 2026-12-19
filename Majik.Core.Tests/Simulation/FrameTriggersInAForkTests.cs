@@ -98,6 +98,19 @@ public sealed class FrameTriggersInAForkTests
                 using var scope = game.Game.EnterScope();
                 Fx.Counter(game.Services.Stack, (Spell)game.Services.Stack.Top!);
             }),
+        // CR 115.7, 113.7a: keep the player even after both stack operand and source leave.
+        ["BecomesTarget"] = new(new TriggerDef.BecomesTarget(ObjectFilter.Is(CardSubtype.Dragon)),
+            new EffectDef.DealDamage(new Affected.TriggeringPlayer(), new QuantityDef.Fixed(3)), async (game, bearer) =>
+            {
+                var dragon = game.Place(game.Alice, "Universal Automaton");
+                var bolt = game.Place(game.Carol, "Lightning Bolt", ZoneType.Hand);
+                game.SetTurn(game.Carol);
+                game.AddMana(game.Carol, "R");
+                (await game.CastAsync(game.Carol, bolt, dragon)).Should().BeTrue();
+                Kill(game, bearer);
+                using var scope = game.Game.EnterScope();
+                Fx.Counter(game.Services.Stack, (Spell)game.Services.Stack.Top!);
+            }),
         // CR 700.14, 113.7a: the real payment triggers, then its source is sacrificed for the other cost.
         ["Expend"] = new(new TriggerDef.Expend(1), new EffectDef.GainLife(new QuantityDef.Fixed(2)),
             async (game, bearer) =>
@@ -263,6 +276,92 @@ public sealed class FrameTriggersInAForkTests
         live.Alice.Zones.Hand.Count.Should().Be(1);
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task OptionalDrawPreservesTheQuestionAndLetsNestedForksAnswerIndependently(bool stacked)
+    {
+        using var live = Game();
+        var frame = new TriggeredAbilityDef(new TriggerDef.ObjectEnters(TriggerPlayer.You,
+            ObjectFilter.Is(CardType.Creature) & ObjectFilter.PowerAtLeast(3), Another: true),
+            new EffectDef.Draw(new QuantityDef.Fixed(1))) { Optional = true };
+        var source = (Permanent)DefinitionBuild.Build(CardDefinition.Creature(Fixture, "", 4, 4).WithAbility(frame).Build(), live.Alice);
+        live.Place(live.Alice, source);
+        live.Enter(live.Alice, "Hill Giant");
+        live.Leave(source, ZoneType.Exile);
+        if (stacked) await StackAsync(live);
+        var before = Fingerprint(live.Game);
+
+        var forkAgents = new Agents();
+        var fork = Copy(live.Game, supplied: true, forkAgents);
+        var childAgents = new Agents();
+        var child = Copy(fork.Game, supplied: true, childAgents);
+        foreach (var copy in new[] { fork, child })
+        {
+            copy.State.IsComplete.Should().BeTrue();
+            var firing = (TriggeredAbility)(stacked ? copy.Game.Services.Stack.Top! : copy.Game.Services.Triggers.WaitingOrDelayed.Single());
+            firing.Program.Should().BeAssignableTo<TriggerProgram.FrameProgram>().Which.Frame.Optional.Should().BeTrue();
+            firing.OptionalPrompt!.Value.Question.Should().Be($"{Fixture}: draw a card?");
+            firing.ControllerWhenTriggered.Should().BeSameAs(copy.Game.Players[0]);
+        }
+
+        var forkAgent = forkAgents.BySeat[fork.Game.Players[0].Id];
+        var childAgent = childAgents.BySeat[child.Game.Players[0].Id];
+        forkAgent.QueueYesNo(true);
+        childAgent.QueueYesNo(false);
+        await DriveAsync(child);
+        await DriveAsync(fork);
+        child.Game.Players[0].Zones.Hand.Count.Should().Be(0);
+        fork.Game.Players[0].Zones.Hand.Count.Should().Be(1);
+        childAgent.YesNoAsked.Should().Equal($"{Fixture}: draw a card?");
+        forkAgent.YesNoAsked.Should().Equal($"{Fixture}: draw a card?");
+        Fingerprint(live.Game).Should().Be(before);
+        live.Script(live.Alice).YesNoAsked.Should().BeEmpty();
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task OptionalCastCountersCopiesAFiringAndForksTheChoice(bool stacked)
+    {
+        using var live = Game();
+        var source = (Permanent)live.Place(live.Alice, "Taurean Mauler");
+        live.SetTurn(live.Carol);
+        var spell = live.Place(live.Carol, "Ornithopter", ZoneType.Hand);
+        (await live.CastAsync(live.Carol, spell)).Should().BeTrue();
+        using (live.Game.EnterScope()) Fx.Counter(live.Services.Stack, (Spell)live.Services.Stack.Top!);
+        var waiting = (TriggeredAbility)live.Services.Triggers.WaitingOrDelayed.Single();
+        if (stacked) await StackAsync(live);
+        var before = Fingerprint(live.Game);
+
+        var forkAgents = new Agents();
+        var fork = Copy(live.Game, supplied: true, forkAgents);
+        var childAgents = new Agents();
+        var child = Copy(fork.Game, supplied: true, childAgents);
+        foreach (var copy in new[] { fork, child })
+        {
+            copy.State.IsComplete.Should().BeTrue();
+            var firing = (TriggeredAbility)(stacked ? copy.Game.Services.Stack.Top! : copy.Game.Services.Triggers.WaitingOrDelayed.Single());
+            firing.Id.Should().Be(waiting.Id);
+            firing.Program.Should().BeAssignableTo<TriggerProgram.FrameProgram>().Which.Frame.Optional.Should().BeTrue();
+            firing.ControllerWhenTriggered.Should().BeSameAs(copy.Game.Players[0]);
+            firing.Firing.CastSpell.Should().BeNull();
+            firing.OptionalPrompt!.Value.Question.Should().Be("Taurean Mauler: put a +1/+1 counter on this creature?");
+        }
+
+        var forkAgent = forkAgents.BySeat[live.Alice.Id];
+        var childAgent = childAgents.BySeat[live.Alice.Id];
+        forkAgent.QueueYesNo(true);
+        childAgent.QueueYesNo(false);
+        await DriveAsync(child);
+        await DriveAsync(fork);
+        ((Permanent)fork.State.CardMap[source.InstanceId]).Counters.Count(CounterType.PlusOnePlusOne).Should().Be(1);
+        ((Permanent)child.State.CardMap[source.InstanceId]).Counters.Count(CounterType.PlusOnePlusOne).Should().Be(0);
+        childAgent.YesNoAsked.Should().Equal(forkAgent.YesNoAsked);
+        forkAgent.YesNoAsked.Should().ContainSingle();
+        Fingerprint(live.Game).Should().Be(before);
+    }
+
     private static async Task CarriedAsync(string name, Shape shape, bool stacked, bool supplied)
     {
         using var live = Game();
@@ -293,6 +392,11 @@ public sealed class FrameTriggersInAForkTests
             var carried = (TriggeredAbility)(stacked
                 ? copy.Game.Services.Stack.Top!
                 : copy.Game.Services.Triggers.WaitingOrDelayed.Single());
+            if (shape.When is TriggerDef.BecomesTarget)
+            {
+                carried.Firing.Player.Should().BeSameAs(copy.Game.Players[2]);
+                carried.Firing.TargetingEntry.Should().BeNull();
+            }
             // The firing is the one it was: the same identity, the same controller, none of the copy's own.
             (carried.Id, carried.Timestamp, carried.ReplayTriggerSlot).Should().Be((firing.Id, firing.Timestamp, firing.ReplayTriggerSlot));
             carried.ControllerWhenTriggered.Should().BeSameAs(copy.Game.Players[0]);

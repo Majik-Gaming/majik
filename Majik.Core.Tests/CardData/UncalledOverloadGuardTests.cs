@@ -84,6 +84,9 @@ public sealed class UncalledOverloadGuardTests
         ["Bandit's Talent"] = 4707,
         ["Caretaker's Talent"] = 4707,
         ["Stormchaser's Talent"] = 4707,
+        // Compatibility overloads whose trigger caps now use the turn ledger.
+        ["Emberheart Challenger"] = 3819,
+        ["Nadu, Winged Wisdom"] = 3819,
     };
 
     private const string Madness = "CR 702.35 — the discard funnel applies madness from MadnessCatalog";

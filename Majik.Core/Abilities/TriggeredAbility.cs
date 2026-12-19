@@ -1,9 +1,11 @@
 using Majik.Core.Cards;
 using Majik.Core.Domain.ValueObjects;
+using Majik.Core.Effects;
 using Majik.Core.Events;
 using Majik.Core.Game;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
+using Majik.Core.Services;
 using Majik.Core.Stack;
 using Majik.Core.Targeting;
 using Majik.Core.Zones;
@@ -408,6 +410,13 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
     /// spell its event named (<see cref="ResolutionContext.TriggeringCastSpell"/>).</summary>
     internal void SetTriggeringCastSpell(Spells.ISpell? spell) => Firing = Firing with { CastSpell = spell };
 
+    internal bool ReadsCastSpellPower { get; init; }
+
+    // A departed cast in a fork needs revalidation of its snapshot, even after
+    // its actual spell reference has been discarded.
+    internal bool NamesStackObject => Firing.TargetingEntry is not null || Firing.CastSpell is not null
+        || ReadsCastSpellPower && Firing.Object is not null;
+
     /// <summary>
     /// CR 603.10a / 113.7a — the object of the source card this firing is about:
     /// for an ability that looks back at its source leaving the battlefield the
@@ -472,7 +481,7 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
             if (TriggeringObject is { } named) held.Add(named.Object);
             foreach (var item in TriggeringObjects) held.Add(item.Object);
             if (Firing.Attack?.AttackedObject is { } attacked) held.Add(attacked);
-            if (Firing.CastSpell is IHoldsObjects spell) held.AddRange(spell.HeldObjects);
+            if (!ReadsCastSpellPower && Firing.CastSpell is IHoldsObjects spell) held.AddRange(spell.HeldObjects);
             if (Firing.TargetingEntry is StackEntry entry && StackEntry.SourceObjectOf(entry) is { } target) held.Add(target);
             held.AddRange(_held.Objects);
             held.AddRange(AlsoHeld);
@@ -909,8 +918,11 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
 
     public bool IsTriggered(GameEvent e) => IsTriggered(e, null);
 
-    internal bool IsTriggered(GameEvent e, TriggerSourceAtMove? source)
+    internal bool IsTriggered(GameEvent e, TriggerSourceAtMove? source) => IsTriggered(e, source, out _);
+
+    internal bool IsTriggered(GameEvent e, TriggerSourceAtMove? source, out int occurrences)
     {
+        occurrences = 0;
         if (e is null) return false;
         if (source is null)
         {
@@ -921,9 +933,17 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
 
         var previous = _readingSource;
         _readingSource = source;
+        var chosen = e as Domain.DomainEvents.TargetsChosenEvent;
         try
         {
-            if (!Condition.Matches(e, this)) return false;
+            if (chosen is not null && Condition is PermanentsBecomeTargetsCondition perPermanent)
+            {
+                occurrences = perPermanent.Count(chosen, this);
+                // This condition needs only the captured player. Existing listeners keep the stack entry.
+                chosen = null;
+            }
+            else if (Condition.Matches(e, this)) occurrences = 1;
+            if (occurrences == 0) return false;
         }
         finally
         {
@@ -940,9 +960,17 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
                 CardMovedEvent { ToZone: ZoneType.Battlefield } entry when ReferenceEquals(entry.Card, Source) => entry.CastX,
                 _ => null,
             },
-            TargetingEntry = (e as Domain.DomainEvents.TargetsChosenEvent)?.TargetingEntry,
+            TargetingEntry = chosen?.TargetingEntry,
             Attack = e is Domain.DomainEvents.CreatureAttacksEvent attack ? TriggeringAttack.Of(attack) : null,
         };
+        // CR 608.2h. Only an interested frame keeps the exact spell and asks its card to freeze power at departure.
+        if (ReadsCastSpellPower && e is Domain.DomainEvents.SpellCastEvent
+            { Spell: Spells.Spell { IsCopy: false, Card: Card { Zone: ZoneType.Stack } spellCard, SourceObject: { } named } spell }
+            && spellCard.Ref == named)
+        {
+            spellCard.TrackCastSpellPower(spell.Controller);
+            Firing = Firing with { Object = new TriggeringObject(spellCard, named), CastSpell = spell };
+        }
         return true;
     }
 
@@ -1006,6 +1034,7 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
                 TriggeringAttack = TriggeringAttack,
                 TargetingEntry = Firing.TargetingEntry,
                 TriggeringCastSpell = Firing.CastSpell,
+                ReadsCastSpellPower = ReadsCastSpellPower,
                 SourceObject = SourceObject,
                 SourceHistory = _sourceHistory,
                 ResolutionHistory = Layers.DurationHistory.Of(Source),
@@ -1047,14 +1076,16 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
         if (OptionalPrompt is { } may)
         {
             var decisions = Decisions.PlayerDecisions.Of(Controller, agent);
-            if (decisions.IsSeated(Controller)
-                && !await decisions.Ask(new Decisions.YesNo(
-                    Controller,
-                    new Decisions.DecisionContext(Decisions.DecisionReason.May, may.Question)
-                    {
-                        Intent = may.Intent,
-                        SourceName = (Source as Majik.Core.Cards.ICard)?.Name,
-                    }), ct).ConfigureAwait(false))
+            var intent = OptionalIntent(rc, may.Intent);
+            if (intent is null
+                || (decisions.IsSeated(Controller)
+                    && !await decisions.Ask(new Decisions.YesNo(
+                        Controller,
+                        new Decisions.DecisionContext(Decisions.DecisionReason.May, may.Question)
+                        {
+                            Intent = intent.Value,
+                            SourceName = (Source as Majik.Core.Cards.ICard)?.Name,
+                        }), ct).ConfigureAwait(false)))
             {
                 _resolutionState = ResolutionState.Resolved(DateTime.UtcNow);
                 ForgetChoices();
@@ -1096,6 +1127,25 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
 
         _resolutionState = ResolutionState.Resolved(DateTime.UtcNow);
         ForgetChoices();
+    }
+
+    private BotIntent? OptionalIntent(ResolutionContext context, BotIntent offered)
+    {
+        if (Program is not Simulation.TriggerProgram.FrameProgram { Frame.Optional: true } program) return offered;
+        var controller = context.Controller;
+        // CR 121.3, 121.4, 608.2d: a draw prohibition removes the choice. An empty library does not.
+        if (program.Frame.Effect is Definitions.EffectDef.Draw)
+            return controller.Replacements?.Prohibits(new DrawCardIntent(controller)) == true ? null : offered;
+        if (program.Frame.OptionalCastCounters is not { } put) return offered;
+
+        // CR 400.7, 608.2d: a departed object or a prohibition makes the choice impossible.
+        // A replacement that reduces the amount to zero still lets the controller choose.
+        if (Source is not Permanent bearer || !context.SourceIsStillThatPermanent(bearer)
+            || !CountersService.CanPut(new CounterAddIntent(bearer, put.Counter, put.Count)
+                { PutBy = controller, ByEffect = true })) return null;
+        if (bearer.Controller is { } current && current.Id != controller.Id
+            && controller.Game?.AreOpponents(controller.Id, current.Id) != false) return BotIntent.BenefitsOpponent;
+        return offered;
     }
 
     /// <summary>

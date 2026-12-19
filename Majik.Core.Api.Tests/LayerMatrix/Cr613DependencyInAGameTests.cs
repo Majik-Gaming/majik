@@ -63,8 +63,7 @@ public sealed class Cr613DependencyInAGameTests
         t.Problems.Should().BeEmpty();
         KeywordsOf(before!).Should().NotContain("Trample");
         after!.Types.Should().Contain("Creature");
-        ExpectedFailure.Because(LayerIssues.LongerOverloadNotDispatched, () =>
-            KeywordsOf(after).Should().Contain("Trample", "layer 4 comes before layer 6 (CR 613.1)"));
+        KeywordsOf(after).Should().Contain("Trample", "layer 4 comes before layer 6 (CR 613.1)");
     }
 
     /// <summary>A resolving "creatures you control get +2/+0" takes the set of creatures
@@ -179,15 +178,16 @@ public sealed class Cr613DependencyInAGameTests
     public async Task Rule613_1b_AStolenKeywordGrant_MovesToItsNewControllersCreatures()
     {
         var (t, mine, theirs) = Conscripts("Garruk's Uprising");
-        CardSnapshotDto? a1 = null, b1 = null;
+        CardSnapshotDto? a0 = null, b0 = null, a1 = null, b1 = null;
         await t.RunAsync(Look.InMain(t,
-            () => LiveTable.Cast(t.In(t.Alice, ZoneType.Hand, "Zealous Conscripts")),
+            () => { a0 = Look.At(t, mine); b0 = Look.At(t, theirs); return LiveTable.Cast(t.In(t.Alice, ZoneType.Hand, "Zealous Conscripts")); },
             () => { a1 = Look.At(t, mine); b1 = Look.At(t, theirs); return null; }));
 
         t.Problems.Should().BeEmpty();
+        KeywordsOf(a0!).Should().NotContain("Trample");
+        KeywordsOf(b0!).Should().Contain("Trample", "Bob controls the Uprising before it changes control");
         KeywordsOf(b1!).Should().NotContain("Trample");
-        ExpectedFailure.Because(LayerIssues.LongerOverloadNotDispatched, () =>
-            KeywordsOf(a1!).Should().Contain("Trample", "Alice controls the Uprising (CR 613.1b)"));
+        KeywordsOf(a1!).Should().Contain("Trample", "Alice controls the Uprising (CR 613.1b)");
     }
 
     /// <summary>The same into layer 4: Alice takes Bob's Dryad of the Ilysian Grove, so

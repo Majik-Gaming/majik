@@ -7,6 +7,7 @@ using Majik.Core.Cards.Types;
 using Majik.Core.Counters;
 using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Events;
+using Majik.Core.Players;
 using Majik.Core.Spells;
 using Majik.Core.Zones;
 
@@ -44,6 +45,7 @@ namespace Majik.Bot.Tests.FullGameGate;
 public sealed class NoChangeDetector
 {
     private readonly GameFacade _facade;
+    private readonly IReadOnlyDictionary<Player, char> _seats;
     private readonly object _gate = new();
     private readonly Dictionary<object, Stack<Snapshot>> _pending = new(ReferenceEqualityComparer.Instance);
     private readonly HashSet<ICard> _movedToStack = new(ReferenceEqualityComparer.Instance);
@@ -55,6 +57,8 @@ public sealed class NoChangeDetector
     public NoChangeDetector(GameFacade facade)
     {
         _facade = facade;
+        _seats = facade.Seats.Select((player, i) => (player, label: FullGameGateRunner.SeatLetter(i)))
+            .ToDictionary(seat => seat.player, seat => seat.label);
         var bus = facade.EventBus;
         bus.Subscribe<CardMovedEvent>(OnMoved);
         bus.Subscribe<SpellCastEvent>(e => Push(e.Spell, e.Spell.Card));
@@ -69,8 +73,8 @@ public sealed class NoChangeDetector
         get { lock (_gate) return new Dictionary<string, int>(_counts, StringComparer.Ordinal); }
     }
 
-    /// <summary>"A|signature" or "B|signature" → how many of that signature's actions
-    /// the first (A) or second (B) seat controlled (#4333: the validated deck's own).</summary>
+    /// <summary>Seat letter + signature → how many of those actions the seat controlled
+    /// (#4333: the validated deck's own).</summary>
     public IReadOnlyDictionary<string, int> SeatCounts
     {
         get { lock (_gate) return new Dictionary<string, int>(_seatCounts, StringComparer.Ordinal); }
@@ -141,11 +145,11 @@ public sealed class NoChangeDetector
         }
     }
 
-    private void Count(string kind, string name, Majik.Core.Players.Player? controller)
+    private void Count(string kind, string name, Player? controller)
     {
         var key = $"NoChange|{kind}|{name}";
         _counts[key] = _counts.GetValueOrDefault(key) + 1;
-        var seat = ReferenceEquals(controller, _facade.Alice) ? "A" : ReferenceEquals(controller, _facade.Bob) ? "B" : "?";
+        var seat = controller is not null && _seats.TryGetValue(controller, out var label) ? label : '?';
         _seatCounts[$"{seat}|{key}"] = _seatCounts.GetValueOrDefault($"{seat}|{key}") + 1;
     }
 
@@ -171,7 +175,7 @@ public sealed class NoChangeDetector
     {
         var fp = new Dictionary<string, string>(StringComparer.Ordinal);
         var f = _facade;
-        foreach (var (who, p) in new[] { ("A", f.Alice), ("B", f.Bob) })
+        foreach (var (p, who) in _seats)
         {
             fp[$"{who} life"] = p.LifeTotal.ToString();
             // CR 704.5b: a draw from an empty library changes this flag during resolution.

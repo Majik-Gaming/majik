@@ -85,7 +85,7 @@ public class RapidHybridizationTests
             .ToList();
         tokens.Should().ContainSingle();
         var fl = tokens[0];
-        fl.Name.Should().Be("Frog Lizard");
+        fl.Name.Should().Be("Frog Lizard Token");
         fl.Power.Should().Be(3);
         fl.Toughness.Should().Be(3);
         fl.Subtypes.Should().Contain(CardSubtype.Frog);
