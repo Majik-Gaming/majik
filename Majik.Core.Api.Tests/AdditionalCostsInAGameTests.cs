@@ -1,7 +1,10 @@
 using FluentAssertions;
 using Majik.Core.Api.Dtos;
+using Majik.Core.Api.Tests.DeckValidation;
 using Majik.Core.Cards.Types;
+using Majik.Core.Events;
 using Majik.Core.Zones;
+using Majik.TestSupport;
 using Xunit;
 
 namespace Majik.Core.Api.Tests;
@@ -111,6 +114,55 @@ public partial class FactorySpellsInAGameTests
         t.Find(t.Alice, "Memnite", ZoneType.Graveyard).Should().NotBeNull();
         t.Find(t.Alice, "Ornithopter", ZoneType.Graveyard).Should().NotBeNull();
         t.Find(t.Alice, "Lightning Bolt", ZoneType.Hand).Should().NotBeNull("only the two chosen cards are discarded");
+    }
+
+    [Theory]
+    [InlineData("Thrill of Possibility", 1, false)]
+    [InlineData("Thrill of Possibility", 1, true)]
+    [InlineData("Tormenting Voice", 1, false)]
+    [InlineData("Tormenting Voice", 1, true)]
+    [InlineData("Cathartic Reunion", 2, false)]
+    [InlineData("Cathartic Reunion", 2, true)]
+    [Validates("Thrill of Possibility", 1)]
+    [Validates("Thrill of Possibility", 2)]
+    [Validates("Tormenting Voice", 1)]
+    [Validates("Tormenting Voice", 2)]
+    [Validates("Cathartic Reunion", 1)]
+    [Validates("Cathartic Reunion", 2)]
+    public async Task DiscardAndDrawSpell_PaysTheDiscardBeforeItsDrawCanResolve(string name, int discardCount, bool countered)
+    {
+        using var game = new TestGame();
+        var spell = game.Place(game.Alice, name, ZoneType.Hand);
+        var kept = game.Place(game.Alice, "Lightning Bolt", ZoneType.Hand);
+        var discarded = new[] { "Memnite", "Ornithopter" }.Take(discardCount)
+            .Select(card => game.Place(game.Alice, card, ZoneType.Hand)).ToArray();
+        game.Script(game.Alice).QueueChoice(_ => discarded);
+        var drawCount = discardCount + 1;
+        var librarySize = drawCount + 1;
+        for (var i = 0; i < librarySize; i++) game.Place(game.Alice, "Forest", ZoneType.Library);
+        var draws = game.Record<CardDrawnEvent>();
+
+        game.AddMana(game.Alice, "1R");
+        (await game.CastAsync(game.Alice, spell)).Should().BeTrue();
+        spell.Zone.Should().Be(ZoneType.Stack);
+        discarded.Should().OnlyContain(card => card.Zone == ZoneType.Graveyard, "CR 601.2h: the spell is paid for as it is cast");
+        game.Alice.Zones.Hand.GetCards().Should().ContainSingle().Which.Should().BeSameAs(kept);
+        draws.Should().BeEmpty();
+
+        if (countered)
+        {
+            var counter = game.Place(game.Bob, "Counterspell", ZoneType.Hand);
+            game.AddMana(game.Bob, "UU");
+            (await game.CastAsync(game.Bob, counter, game.Services.Stack.Top!)).Should().BeTrue();
+        }
+        await game.ResolveAsync();
+
+        var drawn = countered ? 0 : drawCount;
+        draws.Should().HaveCount(drawn);
+        game.Alice.Zones.Hand.GetCards().Should().HaveCount(1 + drawn).And.Contain(kept);
+        game.Alice.Zones.Library.Count.Should().Be(librarySize - drawn);
+        discarded.Should().OnlyContain(card => card.Zone == ZoneType.Graveyard, "CR 701.6b: countering a spell does not refund its costs");
+        spell.Zone.Should().Be(ZoneType.Graveyard);
     }
 
     // Bitter Triumph: "As an additional cost to cast this spell, discard a card
