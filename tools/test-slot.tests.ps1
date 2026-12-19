@@ -456,7 +456,10 @@ Start-Sleep -Seconds 1
     $null = New-Item -ItemType Directory $solutionDir, $projectDir
     $solution = Join-Path $solutionDir 'classic.sln'
     $solutionXml = Join-Path $solutionDir 'modern.slnx'
-    Set-Content -LiteralPath $solution, $solutionXml 'fixture'
+    $solutionFilter = Join-Path $work 'subset.slnf'
+    $responseFile = Join-Path $work 'extra.rsp'
+    Set-Content -LiteralPath $solution, $solutionXml, $solutionFilter 'fixture'
+    Set-Content -LiteralPath $responseFile @('Name=Fixture', '-m:4')
     Set-Content -LiteralPath (Join-Path $projectDir 'tests.csproj') 'fixture'
     function Assert-CapacityRejected([string] $Description, [string[]] $Arguments, [string[]] $Options = @(),
         [string] $Diagnostic = 'requires -m:1') {
@@ -468,6 +471,7 @@ Start-Sleep -Seconds 1
 
     Assert-CapacityRejected 'explicit .sln' @('test', $solution, '--no-build')
     Assert-CapacityRejected 'explicit .slnx' @('test', '--nologo', $solutionXml)
+    Assert-CapacityRejected 'explicit .slnf without a sibling solution' @('test', $solutionFilter, '--no-build')
     Assert-CapacityRejected 'explicit solution directory' @('test', $solutionDir)
     Assert-CapacityRejected 'named solution' @('test', '--solution', $solutionXml)
     Assert-CapacityRejected 'unbounded short switch' @('test', $solution, '-m')
@@ -476,11 +480,15 @@ Start-Sleep -Seconds 1
     Assert-CapacityRejected 'run settings do not serialize MSBuild' @('test', $solution, '--', '-m:1')
     Assert-CapacityRejected 'a discovery flag leaves the following solution as input' @('test', '-t', $solution)
     Assert-CapacityRejected 'unverifiable response file' @('test', "@$solution", '-m:1') -Diagnostic 'response files'
+    Assert-CapacityRejected 'response file concealed as an option value' @('test', $solution, '-m:1', '--filter', "@$responseFile") -Diagnostic 'response files'
 
     Push-Location -LiteralPath $solutionDir
     try {
         Assert-CapacityRejected 'implicit solution directory' @('test', '--no-build')
         Assert-CapacityRejected 'a filter value does not name a project' @('test', '--filter', 'Fixture.csproj')
+        foreach ($property in '-p', '--property') {
+            Assert-CapacityRejected "$property value does not name a project" @('test', '--no-build', $property, 'SomePath=Fixture.csproj')
+        }
         Assert-CapacityRejected 'a slash switch value does not name a test assembly' @('test', '/logger:Logger.dll')
         Assert-CapacityRejected 'an option value after the separator is not serialization' @('test', '--filter', '--', '-m:1')
     } finally {
@@ -505,8 +513,12 @@ Start-Sleep -Seconds 1
     Assert-CapacityAccepted 'short switch serialization' @('test', $solution, '-m:1')
     Assert-CapacityAccepted 'numeric serialization' @('test', $solution, '-m:01')
     Assert-CapacityAccepted 'long MSBuild switch serialization' @('test', $solutionXml, '/MaxCPUCount:1')
+    Assert-CapacityAccepted 'serialized solution filter' @('test', $solutionFilter, '-m:1')
     Assert-CapacityAccepted 'directory with a solution' @('test', $solutionDir, '--maxcpucount:1')
     Assert-CapacityAccepted 'one explicit project and a filter value' @('test', 'P.csproj', '--filter', 'example.sln')
+    foreach ($property in '-p', '--property') {
+        Assert-CapacityAccepted "one explicit project with a solution name in $property" @('test', 'P.csproj', $property, 'SomePath=Fixture.sln')
+    }
     Assert-CapacityAccepted 'one named test directory' @('test', $projectDir, '--no-build')
     Assert-CapacityAccepted 'one DLL' @('test', 'P.dll')
     Assert-CapacityAccepted 'a lower per-call normal limit' @('test', 'P.csproj') @('-Slots', '1')

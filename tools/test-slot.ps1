@@ -741,7 +741,7 @@ function Assert-SerializedTest([string[]] $Arguments) {
     $valueOptions = @(
         '-a', '--arch', '--artifacts-path', '--blame-crash-dump-type', '--blame-hang-dump-type', '--blame-hang-timeout',
         '-c', '--configuration', '--collect', '-d', '--diag', '-e', '--environment', '-f', '--framework', '--filter',
-        '-l', '--logger', '-o', '--output', '--os', '-r', '--runtime', '--results-directory', '-s', '--settings',
+        '-l', '--logger', '-o', '--output', '--os', '-p', '--property', '-r', '--runtime', '--results-directory', '-s', '--settings',
         '--test-adapter-path', '-v', '--verbosity'
     )
     $explicit = $false
@@ -750,6 +750,10 @@ function Assert-SerializedTest([string[]] $Arguments) {
     $parallel = $false
     $end = [Array]::IndexOf([object[]]$Arguments, '--')
     if ($end -lt 0) { $end = $Arguments.Count }
+    # MSBuild expands these before interpreting an option's value or node count.
+    if (@($Arguments | Select-Object -First $end) -match '^@') {
+        Stop-Usage 'dotnet test response files can hide the input and parallelism; pass the arguments directly' 2
+    }
     for ($i = 0; $i -lt $end; $i++) {
         $argument = $Arguments[$i]
         if ($argument -in '-?', '-h', '--help', '/?') { return }
@@ -758,9 +762,6 @@ function Assert-SerializedTest([string[]] $Arguments) {
             $nodes = 0
             if ([int]::TryParse($Matches[1], [ref]$nodes) -and $nodes -eq 1) { $serial = $true } else { $parallel = $true }
             continue
-        }
-        if ($argument -match '^@') {
-            Stop-Usage 'dotnet test response files can hide the input and parallelism; pass the arguments directly' 2
         }
         if ($argument -match '^--solution(?:[:=].*)?$') {
             $solution = $true
@@ -776,7 +777,7 @@ function Assert-SerializedTest([string[]] $Arguments) {
         } elseif ($argument -match '^(?:-|/[a-z][a-z0-9-]*(?::|$))') {
             continue
         }
-        if ($argument -match '\.slnx?$') {
+        if ($argument -match '\.sln[fx]?$') {
             $solution = $true
         } elseif (Test-Path -LiteralPath $argument -PathType Container -ErrorAction SilentlyContinue) {
             $explicit = $true
