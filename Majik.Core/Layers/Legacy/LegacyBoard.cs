@@ -432,6 +432,24 @@ internal static class LegacyBoard
             return new ContinuousEffectDef(copy.Def.Affects, [new LayerPart.Copy(spec)], copy.Def.Duration);
         }
 
+        private static string? ManaValueBasisFor(Permanent permanent, ZoneMoveIntent? entry)
+        {
+            if (permanent.IsFaceDown || permanent.PrintedDefinition is not { Faces.Count: 2 } print) return null;
+
+            // CR 709.5d. A Room put onto the battlefield without being cast has both doors locked.
+            if (entry is { FromZone: not ZoneType.Battlefield } && print.Layout == Definitions.Layout.Split
+                && print.Faces[0].Printed.Subtypes.Contains(CardSubtype.Room))
+                return entry.RoomDoorOnEntry is { } door ? print.Faces[door].Printed.ManaCost : "";
+
+            if ((entry?.EnteringFaceOrdinal ?? permanent.UpFaceOrdinal) != 1) return null;
+            return print.Layout switch
+            {
+                Definitions.Layout.Flip => print.Faces[0].Printed.ManaCost, // CR 710.1c
+                Definitions.Layout.Transform => permanent.IsToken ? "" : print.Faces[0].Printed.ManaCost, // CR 202.3b
+                _ => null,
+            };
+        }
+
         public static Captured Of(Card card, ZoneType zone, Player holder, ContinuousEffectsService layers, PlayerRef? caster,
             ZoneMoveIntent? entry = null)
         {
@@ -462,15 +480,11 @@ internal static class LegacyBoard
             var seededCreature = seed as CreatureCharacteristics;
             var printedNumbers = permanent.PrintedPowerToughness;
             var keywords = PrintedKeywords(permanent, seed, entry);
-            var manaValueBasis = !permanent.IsFaceDown && (entry?.EnteringFaceOrdinal ?? permanent.UpFaceOrdinal) == 1
-                && permanent.PrintedDefinition is { Layout: Definitions.Layout.Transform, Faces.Count: 2 } print
-                    ? permanent.IsToken ? "" : print.Faces[0].Printed.ManaCost
-                    : null;
             var captured = new Captured(card, zone, owner, new ObjectCharacteristics
             {
                 Names = enteringFace?.Names ?? seed.Names,
                 ManaCost = enteringFace?.ManaCost ?? seed.ManaCost,
-                ManaValueBasis = manaValueBasis,
+                ManaValueBasis = ManaValueBasisFor(permanent, entry),
                 Colors = enteringFace?.Colors ?? seed.Colors.ToImmutableHashSet(),
                 Types = enteringFace?.Types ?? seed.Types.ToImmutableHashSet(),
                 Subtypes = enteringFace?.Subtypes ?? seed.Subtypes.ToImmutableHashSet(),

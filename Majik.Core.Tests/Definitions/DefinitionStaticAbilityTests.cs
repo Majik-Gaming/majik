@@ -2,11 +2,13 @@ using FluentAssertions;
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
+using Majik.Core.Costs;
 using Majik.Core.Definitions;
 using Majik.Core.Effects;
 using Majik.Core.Layers;
 using Majik.Core.Layers.Legacy;
 using Majik.Core.Players;
+using Majik.Core.Players.Agents;
 using Majik.Core.Simulation;
 using Majik.Core.Targeting;
 using Majik.Core.Tokens;
@@ -446,6 +448,56 @@ public class DefinitionStaticAbilityTests
 
         ours.HasEffectiveKeyword("Flying").Should().BeTrue();
         theirs.HasEffectiveKeyword("Flying").Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task AFlippedEntrantKeepsItsTopHalfManaValueForEntryRules()
+    {
+        StripAbilitiesFromExpensiveEnchantments();
+        var homura = (Permanent)_game.Place(Alice, "Homura, Human Ascendant // Homura's Essence");
+        _game.Services.Replacements.Register(new EntersTappedReplacement(homura));
+
+        _game.Leave(homura, ZoneType.Graveyard);
+        await _game.ResolveAsync();
+
+        homura.Zone.Should().Be(ZoneType.Battlefield);
+        homura.GetEffectiveManaValue().Should().Be(6);
+        homura.IsTapped.Should().BeFalse("the flipped enchantment loses its entry replacement at mana value six");
+    }
+
+    [Theory]
+    [InlineData(null, 0)]
+    [InlineData(0, 1)]
+    [InlineData(1, 5)]
+    public async Task ARoomEntryUsesTheManaValueOfTheDoorThatWillBeUnlocked(int? door, int manaValue)
+    {
+        StripAbilitiesFromExpensiveEnchantments();
+        var room = (Permanent)_game.Place(Alice, "Bottomless Pool // Locker Room", door.HasValue ? ZoneType.Hand : ZoneType.Exile);
+        _game.Services.Replacements.Register(new EntersTappedReplacement(room));
+
+        if (door is { } ordinal)
+        {
+            if (ordinal == 0) _game.Script(Alice).QueueTargets([Bear(Bob)]);
+            _game.AddMana(Alice, "{U}{U}{U}{U}{U}");
+            (await _game.ActAsync(Alice, new PriorityAction.CastSpell(room, [],
+                AlternativeCost: new RoomDoorCastCost(room.PrintedDefinition!, ordinal)))).Should().BeTrue();
+            await _game.ResolveAsync();
+        }
+        else
+        {
+            await _game.EnterAsync(Alice, room);
+        }
+
+        room.Zone.Should().Be(ZoneType.Battlefield);
+        room.GetEffectiveManaValue().Should().Be(manaValue);
+        room.IsTapped.Should().Be(manaValue < 4, "only the expensive door makes the Room lose its entry replacement");
+    }
+
+    private void StripAbilitiesFromExpensiveEnchantments()
+    {
+        var source = OnBattlefield(CardDefinition.Artifact("Fixture Banner", "{2}").Build());
+        var affected = ObjectFilter.Is(CardType.Enchantment) & ObjectFilter.PermanentManaValueAtLeast(4);
+        _game.Services.Effects.Register(AbilityEffects.PermanentsLoseAll(source, affected));
     }
 
     [Fact]

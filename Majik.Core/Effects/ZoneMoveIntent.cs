@@ -58,6 +58,11 @@ public sealed record ZoneMoveIntent(
         && Card is Permanent { PrintedDefinition: { Layout: Definitions.Layout.Flip, Faces.Count: 2 } print }
         ? print.Faces[1].Printed : null;
 
+    // CR 709.5d. The cast door of a Room is unlocked as it enters.
+    internal int? RoomDoorOnEntry => FromZone == ZoneType.Stack && ToZone == ZoneType.Battlefield
+        && Card is Permanent { CastFace: { } face } room && Definitions.SelectedFaces.Physical(room) is { IsRoom: true }
+        ? face.Selection == Definitions.FaceSelection.Back ? 1 : 0 : null;
+
     internal bool EntersWithType(Cards.Types.CardType type) =>
         Layers.Legacy.LegacyBoard.EntryCharacteristics(this, Layers.CharacteristicSet.Types)?.Types.Contains(type) ?? EntryFace?.Types.Contains(type)
             ?? CurrentTypes.HasType(Card, type);
