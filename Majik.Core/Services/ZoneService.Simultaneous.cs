@@ -87,8 +87,7 @@ public partial class ZoneService
         ObjectRef? Expected = null)
     {
         public bool IsReversal { get; init; }
-        public bool IsCurrent => Card.Zone == From && Card is not Card { HasLeftTheGame: true }
-            && (Expected == null || Card is Card card && card.Ref == Expected);
+        public bool IsCurrent => IsCurrentMove(Card, From, Expected);
     }
 
     /// <summary>Whether a simultaneous move is open (its moves are waiting).</summary>
@@ -223,7 +222,7 @@ public partial class ZoneService
         }
 
         var stamps = new ObjectRef?[moves.Count];
-        for (var i = 0; i < stamps.Length; i++) stamps[i] = (moves[i].Intent.Card as Card)?.Ref;
+        for (var i = 0; i < stamps.Length; i++) stamps[i] = (MoveIdentity(moves[i].Intent.Card) as Card)?.Ref;
         var answers = new EntryAnswers();
         while (true)
         {
@@ -296,7 +295,7 @@ public partial class ZoneService
             var input = pending[i];
             var (intent, direct, onEntered) = input.Move;
             var card = intent.Card;
-            if (card.Zone != intent.FromZone || (card as Card)?.Ref != input.Stamp
+            if (!IsCurrentMove(card, intent.FromZone, input.Stamp)
                 || RefusedForALeaver(card, intent.ToZone, intent.Controller)) continue;
             together.InstructionIndex = input.Index;
             if (!together.Holds(card) && await PrepareMoveAsync(intent, input.Context, direct, onEntered).ConfigureAwait(false) is { } ready)
@@ -346,6 +345,17 @@ public partial class ZoneService
     /// instead and create a token") or a choice is applied once.
     /// </summary>
     private bool AlreadyMovingTogether(ICard card) => _simultaneous?.Holds(card) == true;
+
+    // CR 400.7, 701.40a. An entry proposal and its original card identify the same move.
+    private static ICard MoveIdentity(ICard card) =>
+        card is ManifestedCreature { Zone: not (ZoneType.Battlefield or ZoneType.Stack) } entrant
+            ? entrant.UnderlyingCard
+            : card;
+
+    private static bool IsCurrentMove(ICard card, ZoneType from, ObjectRef? expected) =>
+        card.Zone == from && card is not Card { HasLeftTheGame: true }
+        && (expected is null || MoveIdentity(card) is Card { HasLeftTheGame: false } source
+            && source.Zone == from && source.Ref == expected);
 
     /// <summary>CR 603.10a — read before any part of the move.</summary>
     private static MoveLki CaptureLki(ICard card, ZoneType fromZone)
@@ -485,6 +495,7 @@ public partial class ZoneService
         private Entry? _first;
         private List<Entry>? _moves;
         private HashSet<ICard>? _moving;
+        private HashSet<ICard>? _preparingFaceDown;
         public int InstructionIndex { get; set; }
 
         public EntryBatch? Batch => batch;
@@ -502,7 +513,7 @@ public partial class ZoneService
         // by the original producer. Prepare those inputs on the same board before matching.
         public void Include(IReadOnlyList<PlannedMove> moves, ResolutionContext ctx, Action? prepared)
         {
-            var input = new Contribution(moves, moves.Select(m => (m.Intent.Card as Card)?.Ref).ToArray(),
+            var input = new Contribution(moves, moves.Select(m => (MoveIdentity(m.Intent.Card) as Card)?.Ref).ToArray(),
                 ctx, InstructionIndex);
             void Enlist(SimultaneousScope scope)
             {
@@ -567,14 +578,15 @@ public partial class ZoneService
         public bool Holds(ICard card)
         {
             var identity = MoveIdentity(card);
+            if (_preparingFaceDown?.Contains(identity) == true) return true;
             return _moving?.Contains(identity) ?? (_first is { } first && ReferenceEquals(MoveIdentity(first.Move.Card), identity));
         }
 
-        // CR 400.7, 701.40a. Before a face-down entry, both routes propose a move of the same card.
-        private static ICard MoveIdentity(ICard card) =>
-            card is ManifestedCreature { Zone: not (ZoneType.Battlefield or ZoneType.Stack) } entrant
-                ? entrant.UnderlyingCard
-                : card;
+        // CR 614.6, 701.40a. Hold the original card while the face-down proposal is being replaced.
+        public void HoldForFaceDownEntry(Card card) =>
+            (_preparingFaceDown ??= new(ReferenceEqualityComparer.Instance)).Add(card);
+
+        public void ReleaseFaceDownEntry(Card card) => _preparingFaceDown!.Remove(card);
 
         public void Abandon(bool retrying = false)
         {

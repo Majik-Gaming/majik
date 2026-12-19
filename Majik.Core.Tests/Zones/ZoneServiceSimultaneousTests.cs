@@ -2,6 +2,7 @@ using FluentAssertions;
 using Majik.Core.Cards;
 using Majik.Core.Effects;
 using Majik.Core.Events;
+using Majik.Core.Primitives;
 using Majik.Core.Services;
 using Majik.Core.Zones;
 using Majik.TestSupport;
@@ -171,6 +172,62 @@ public sealed class ZoneServiceSimultaneousTests
         _game.Alice.Zones.Graveyard.GetCards().Should().ContainSingle().Which.Should().BeSameAs(top);
         _game.Alice.Zones.Exile.GetCards().Should().ContainSingle().Which.Should().BeSameAs(other);
         _game.Alice.Zones.Battlefield.GetCards().Should().BeEmpty();
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void AFaceDownEntryHoldsItsCardWhileReplacementsRun(bool priest)
+    {
+        var zones = _game.Services.Zones;
+        var forest = _game.Place(_game.Alice, "Forest", ZoneType.Library);
+        var island = _game.Place(_game.Alice, "Island", ZoneType.Library);
+        if (priest) _game.Place(_game.Bob, "Containment Priest");
+        var destination = priest ? ZoneType.Exile : ZoneType.Battlefield;
+        var attempted = false;
+        _game.Services.Replacements.Register<ZoneMoveIntent>(new LambdaReplacement<ZoneMoveIntent>(
+            (move, _) => move.Card is ManifestedCreature && move.ToZone == destination,
+            (move, _) => { attempted = true; Fx.Mill(_game.Alice, 1); return move; }, oneShot: true));
+        var moved = _game.Record<CardMovedEvent>();
+
+        var wrapper = ManifestEffect.Resolve(_game.Alice, zones);
+
+        attempted.Should().BeTrue();
+        var occurrence = Assert.Single(moved);
+        occurrence.FromZone.Should().Be(ZoneType.Library);
+        occurrence.ToZone.Should().Be(destination);
+        occurrence.Card.Should().BeSameAs(priest ? forest : wrapper);
+        _game.Alice.Zones.Library.GetCards().Should().ContainSingle().Which.Should().BeSameAs(island);
+        _game.Alice.Zones.Graveyard.GetCards().Should().BeEmpty();
+        _game.Alice.Zones.GetZone(destination).GetCards().Should().ContainSingle().Which.Should().BeSameAs(occurrence.Card);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ADirectExileCannotTakeTheCardOfAPendingFaceDownEntry(bool priest)
+    {
+        var zones = _game.Services.Zones;
+        var forest = _game.Place(_game.Alice, "Forest", ZoneType.Library);
+        if (priest) _game.Place(_game.Bob, "Containment Priest");
+        var moved = _game.Record<CardMovedEvent>();
+        ManifestedCreature? wrapper;
+
+        using (zones.Simultaneously())
+        {
+            wrapper = ManifestEffect.Resolve(_game.Alice, zones);
+            Fx.MoveToExile(forest);
+            forest.Zone.Should().Be(ZoneType.Library);
+            _game.Alice.Zones.Library.GetCards().Should().ContainSingle().Which.Should().BeSameAs(forest);
+        }
+
+        var occurrence = Assert.Single(moved);
+        occurrence.FromZone.Should().Be(ZoneType.Library);
+        occurrence.ToZone.Should().Be(priest ? ZoneType.Exile : ZoneType.Battlefield);
+        occurrence.Card.Should().BeSameAs(priest ? forest : wrapper);
+        _game.Alice.Zones.Library.GetCards().Should().BeEmpty();
+        _game.Alice.Zones.Exile.GetCards().Should().HaveCount(priest ? 1 : 0);
+        _game.Alice.Zones.Battlefield.GetCards().Should().HaveCount(priest ? 0 : 1);
     }
 
     [Fact]

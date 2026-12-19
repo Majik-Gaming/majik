@@ -205,7 +205,10 @@ public partial class ZoneService
         (Zone Zone, int? Index)? direct = null, Action<Permanent>? onEntered = null)
     {
         var card = original.Card;
-        var expected = (card as Card)?.Ref;
+        var physical = MoveIdentity(card) as Card;
+        var expected = physical?.Ref;
+        var holding = physical is not null && !ReferenceEquals(physical, card) ? _simultaneous : null;
+        holding?.HoldForFaceDownEntry(physical!);
         var previous = _askingForEntry;
         if (original.ToZone == ZoneType.Battlefield)
         {
@@ -230,7 +233,7 @@ public partial class ZoneService
             // replacements for its entry counters (CR 122.6).
             intent = await EntryCounters.ResolveAsync(intent, _replacements, ctx).ConfigureAwait(false);
             ctx.Ct.ThrowIfCancellationRequested();
-            if ((card as Card)?.Ref != expected || RefusedForALeaver(card, intent.ToZone, intent.Controller))
+            if (!IsCurrentMove(card, original.FromZone, expected) || RefusedForALeaver(card, intent.ToZone, intent.Controller))
             {
                 ReleaseReplacedEntry(original, null);
                 return null;
@@ -255,7 +258,11 @@ public partial class ZoneService
             ReleaseReplacedEntry(original, null);
             throw;
         }
-        finally { _askingForEntry = previous; }
+        finally
+        {
+            _askingForEntry = previous;
+            holding?.ReleaseFaceDownEntry(physical!);
+        }
     }
 
     /// <summary>CR 111.8 — a token that has left the battlefield can't move to
@@ -631,6 +638,11 @@ public partial class ZoneService
     /// </summary>
     internal void CommitDirectMove(Card card, ZoneType fromZone, Zone destination, int? index)
     {
+        if (AlreadyMovingTogether(card))
+        {
+            RestoreSameZone(card, fromZone);
+            return;
+        }
         var controller = destination.Type == ZoneType.Battlefield ? destination.Player : null;
         // Restore a caller's provisional removal before replacements or simultaneous
         // choices inspect the old game. The commit removes it if entry succeeds.
@@ -706,14 +718,26 @@ public partial class ZoneService
         }
         var card = intent.Card;
         var from = intent.FromZone;
-        if (_replacements != null)
+        var physical = MoveIdentity(card) as Card;
+        var faceDownEntry = physical is not null && !ReferenceEquals(physical, card);
+        using var scope = faceDownEntry ? Simultaneously() : null;
+        var holding = faceDownEntry ? _simultaneous : null;
+        var expected = faceDownEntry ? physical!.Ref : (ObjectRef?)null;
+        if (faceDownEntry && !IsCurrentMove(card, from, expected)) return;
+        holding?.HoldForFaceDownEntry(physical!);
+        try
         {
-            var replaced = _replacements.Apply(intent);
-            ReleaseReplacedEntry(intent, replaced);
-            if (replaced is null) return;
-            intent = replaced;
+            if (_replacements != null)
+            {
+                var replaced = _replacements.Apply(intent);
+                ReleaseReplacedEntry(intent, replaced);
+                if (replaced is null) return;
+                intent = replaced;
+            }
+            CommitMove(card, from, intent, direct: direct, onEntered: onEntered, requested: ZoneType.Battlefield,
+                expected: expected);
         }
-        CommitMove(card, from, intent, direct: direct, onEntered: onEntered, requested: ZoneType.Battlefield);
+        finally { holding?.ReleaseFaceDownEntry(physical!); }
     }
 
     internal ValueTask PutNewObjectOntoBattlefieldAsync(Card obj, Player controller, ResolutionContext ctx,
@@ -890,8 +914,13 @@ public partial class ZoneService
 
     private void CommitMove(ICard card, ZoneType fromZone, ZoneMoveIntent intent,
         IReadOnlyCollection<Player>? faceDownLookers = null, (Zone Zone, int? Index)? direct = null, Action<Permanent>? onEntered = null,
-        Decisions.IDecisions? decisions = null, ZoneType? requested = null, bool isReversal = false)
+        Decisions.IDecisions? decisions = null, ZoneType? requested = null, bool isReversal = false, ObjectRef? expected = null)
     {
+        if (expected is not null && !IsCurrentMove(card, fromZone, expected))
+        {
+            ReleaseReplacedEntry(intent, null);
+            return;
+        }
         if (intent.ToZone == fromZone && (requested ?? direct?.Zone.Type) is { } destination && destination != fromZone)
         {
             RestoreSameZone(card, fromZone);
@@ -904,7 +933,7 @@ public partial class ZoneService
         // apply to them. A no-op when MoveCardAsync already resolved them.
         intent = BattleProtection.BeforeEntry(intent);
         intent = EntryCounters.Resolve(intent, _replacements);
-        var move = new PendingMove(card, fromZone, intent, faceDownLookers, direct, onEntered, decisions)
+        var move = new PendingMove(card, fromZone, intent, faceDownLookers, direct, onEntered, decisions, expected)
             { IsReversal = isReversal };
         if (_simultaneous is { } together && (direct is null || intent.ToZone == ZoneType.Battlefield || direct.Value.Zone.Type == ZoneType.Battlefield))
         {
