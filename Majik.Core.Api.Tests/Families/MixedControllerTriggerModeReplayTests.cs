@@ -138,19 +138,92 @@ public sealed class MixedControllerTriggerModeReplayTests
         Assert.Equal(ordered, stacked.Take(2).Select(entry => entry.Entry));
         var bindings = Assert.Single(saved.Log, entry => entry.Command is OrderTriggersCommand).TriggerEntries!;
         Assert.Single(bindings.Select(entry => entry.Source).Distinct());
-        Assert.Single(bindings.Select(entry => entry.CreationSlot).Distinct());
+        Assert.Equal(2, bindings.Select(entry => entry.CreationSlot).Distinct().Count());
+        Assert.Equal(stacked.Take(2).Select(entry => entry.CreationSlot), bindings.Select(entry => entry.CreationSlot));
+        Assert.All(bindings, entry => Assert.Equal(0, entry.Occurrence));
         Assert.Equal(new int?[] { bounce ? 0 : 1, bounce ? 0 : 1 }, bindings.Select(entry => entry.ControllerSeat));
         if (bounce)
             Assert.Equal(stacked.Take(2).Select(entry => entry.Source!.Value.Incarnation), bindings.Select(entry => entry.Incarnation!.Value));
-        else
-            Assert.Equal(reverse ? new[] { 1, 0 } : [0, 1], bindings.Select(entry => entry.Occurrence));
         Assert.Equal(expected, await ResolveCases(replay, replayed, restored, before, bounce, reverse));
     }
 
-    private static (Guid Entry, Guid Controller, ObjectRef? Source, int Mode)[] StackFirings(GameFacade game) =>
+    [Theory]
+    [InlineData(false, 17)]
+    [InlineData(true, 13)]
+    public async Task ReplayKeepsEachModeWithItsCombatFiringWhenTheOfferReverses(bool reverse, int carolLife)
+    {
+        var livePrompts = Channel.CreateUnbounded<PromptDto>();
+        using var live = OpposingCombatFirings(swap: false);
+        using var subscription = live.SubscribePrompts(p => livePrompts.Writer.TryWrite(p));
+        await live.StartFullGameAsync(maxTurns: 1, rng: new GameRandom(Seed)).WaitAsync(HangGuard.Bound);
+        var offer = await Next(livePrompts);
+        while (offer.TriggerOptions is null)
+            offer = await Answer(live, livePrompts, offer, SnapshotReplayTests.NextCommand(live, offer));
+
+        var entries = offer.TriggerOptions.Select(option => option.TriggerId).ToArray();
+        Assert.Equal(2, entries.Distinct().Count());
+        var ordered = reverse ? entries.Reverse().ToArray() : entries;
+        var firstMode = await Answer(live, livePrompts, offer, new OrderTriggersCommand(ordered));
+        Assert.Equal(live.Alice.Id, firstMode.PlayerId);
+        Assert.NotNull(firstMode.ModeOptions);
+        var secondMode = await Answer(live, livePrompts, firstMode, new ChooseModeCommand(0));
+        Assert.NotNull(secondMode.ModeOptions);
+        var priority = await Answer(live, livePrompts, secondMode, new ChooseModeCommand(1));
+        Assert.Contains(nameof(PassPriorityCommand), priority.ExpectedKinds);
+        var saved = JsonSerializer.Deserialize<GameSnapshot>(JsonSerializer.Serialize(live.SaveSnapshot()))!;
+
+        await PassTriggers(live, livePrompts, priority);
+        Assert.Equal(new[] { 23, 20, carolLife }, live.Seats.Select(seat => seat.LifeTotal));
+
+        var replayPrompts = Channel.CreateUnbounded<PromptDto>();
+        using var replay = await GameFacade.FromSnapshot(saved, () => OpposingCombatFirings(swap: true),
+            f => f.SubscribePrompts(p => replayPrompts.Writer.TryWrite(p))).WaitAsync(HangGuard.Bound);
+        var restored = await Next(replayPrompts);
+        while (replayPrompts.Reader.TryRead(out var later)) restored = later;
+        await PassTriggers(replay, replayPrompts, restored);
+        Assert.Equal(new[] { 23, 20, carolLife }, replay.Seats.Select(seat => seat.LifeTotal));
+
+        var bindings = Assert.Single(saved.Log, entry => entry.Command is OrderTriggersCommand).TriggerEntries!;
+        Assert.Equal(reverse ? new int?[] { 2, 1 } : [1, 2], bindings.Select(entry => entry.CreationSlot));
+        Assert.All(bindings, entry => Assert.Equal(0, entry.Occurrence));
+    }
+
+    private static GameFacade OpposingCombatFirings(bool swap)
+    {
+        var game = LiveTable.Create(new Seat(), new Seat(), new Seat()).Facade;
+        var modes = new EffectDef.Modal(1, 1, Seq.Of(
+            new ModeDef("Deal that much damage to each other opponent.", default, new EffectDef.DealThatMuchToEachOtherOpponent()),
+            new ModeDef("Gain 3 life.", default, new EffectDef.GainLife(new QuantityDef.Fixed(3)))));
+        var definition = CardDefinition.Creature("Fixture Combat Source", "{1}", 1, 1)
+            .WithAbility(new TriggeredAbilityDef(new TriggerDef.CombatDamageSelf(TriggerPlayer.AnOpponent), modes)).Build();
+        var source = (Permanent)DefinitionBuild.Build(definition, game.Alice);
+        game.Place(game.Alice, source, ZoneType.Battlefield);
+
+        var registration = Assert.Single(source.Abilities.OfType<TriggeredAbility>());
+        var three = registration.NewFiring();
+        three.SetTriggeringAmount(3);
+        three.SetTriggeringPlayer(game.Bob);
+        var seven = registration.NewFiring();
+        seven.SetTriggeringAmount(7);
+        seven.SetTriggeringPlayer(game.Bob);
+        game.Triggers.EnqueuePending(swap ? seven : three);
+        game.Triggers.EnqueuePending(swap ? three : seven);
+        return game;
+    }
+
+    private static async Task PassTriggers(GameFacade game, Channel<PromptDto> prompts, PromptDto priority)
+    {
+        while (!game.LiveStack.IsEmpty)
+        {
+            Assert.Contains(nameof(PassPriorityCommand), priority.ExpectedKinds);
+            priority = await Answer(game, prompts, priority, new PassPriorityCommand());
+        }
+    }
+
+    private static (Guid Entry, Guid Controller, ObjectRef? Source, int Mode, int? CreationSlot)[] StackFirings(GameFacade game) =>
         game.LiveStack.GetAll().Cast<TriggeredAbility>().Zip(game.LiveStack.GetEntryIds())
             .Select(entry => (entry.Second, entry.First.Controller.Id, entry.First.SourceObjectOf(entry.Second),
-                Assert.Single(entry.First.ModeOfEntry(entry.Second)!.Value.Choice))).ToArray();
+                Assert.Single(entry.First.ModeOfEntry(entry.Second)!.Value.Choice), entry.First.ReplayTriggerSlot)).ToArray();
 
     private static Permanent SourceOn(GameFacade game, bool bob) =>
         Assert.IsAssignableFrom<Permanent>(Assert.Single(

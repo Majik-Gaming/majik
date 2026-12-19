@@ -98,10 +98,9 @@ public sealed partial class GameFacade
                     var stamped = firing.SourceObject ?? card.Ref;
                     if (_game.ReplayInstances.For(stamped) is { } source)
                     {
-                        // The choice belongs to the source and controller stamped on this firing.
-                        // Number equivalent options in the offered order, before the seat orders them.
-                        var registration = firing.RegisteredOriginal.ReplayTriggerSlot ?? slot;
-                        yield return (id, Number(new ReplayTriggerEntry(source, stamped.Incarnation, registration, 0,
+                        // The firing's creation slot keeps its own event data paired with the choice.
+                        // Number only entries that have the same source, controller and firing slot.
+                        yield return (id, Number(new ReplayTriggerEntry(source, stamped.Incarnation, slot, 0,
                             ControllerSeat: _seatsById[firing.Controller.Id].Index)));
                         continue;
                     }
