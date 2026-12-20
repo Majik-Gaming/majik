@@ -10,6 +10,7 @@ using Majik.Core.Cards.Types;
 using Majik.Core.Effects;
 using Majik.Core.Events;
 using Majik.Core.Layers;
+using Majik.Core.Mana;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
 using Majik.Core.Primitives;
@@ -387,6 +388,69 @@ public sealed class ChooseColorEntryInAGameTests
         merfolk.GetEffectivePower().Should().Be(3);
         await Tap(game, seat, forest, ManaAbilityOf(forest, 1), "G");
         await Tap(game, seat, island, ManaAbilityOf(island, 1), "GUU");
+    }
+
+    [Fact]
+    public async Task TempleCannotSupplyItsOldColorThroughACopiedUtopiaSprawl()
+    {
+        using var game = new TestGame(new(Deck: [Temple, "Utopia Sprawl", "Monastery Swiftspear"]));
+        var seat = game.Alice;
+        var land = DeckCardInHand(game, seat, Temple);
+        var sprawl = DeckCardInHand(game, seat, "Utopia Sprawl");
+        var swiftspear = DeckCardInHand(game, seat, "Monastery Swiftspear");
+        var forest = (Permanent)game.Place(game.Bob, "Forest");
+        var arbor = (Permanent)game.Place(seat, "Dryad Arbor");
+        arbor.ClearSummoningSickness();
+        var shuko = (Permanent)game.Place(seat, "Shuko");
+        game.Place(seat, "Shivan Dragon");
+        game.AddMana(seat, "G");
+        QueueColor(game, seat, ManaColor.Blue);
+        (await game.CastAsync(seat, sprawl, forest)).Should().BeTrue();
+        await game.ResolveAsync();
+
+        QueueColor(game, seat, ManaColor.Red);
+        await Play(game, seat, land);
+        await CopyWithSaheeli(game, seat, land, shuko);
+        (await game.ActivateAsync(seat, land.EffectiveAbilities.OfType<ActivatedAbility>().Single(), arbor))
+            .Should().BeTrue();
+        await game.ResolveAsync();
+        CopyEffects.RegisterCopy(game.Services.Effects, land, sprawl, expiresAtEndOfTurn: true);
+        land.GetEffectiveName().Should().Be("Utopia Sprawl");
+        land.AttachedTo.Should().BeSameAs(arbor);
+
+        var tap = ManaAbilityOf(arbor, 1);
+        ProjectedManaAbility.For(tap, null).Select(ProjectedManaAbility.CountsOf).Should().ContainSingle()
+            .Which.Should().Be(ManaCounts.Of(ManaCost.Parse("G")));
+        ProjectedManaAbility.For(ManaAbilityOf(forest, 1), null).Select(ProjectedManaAbility.CountsOf).Should().ContainSingle()
+            .Which.Should().Be(ManaCounts.Of(ManaCost.Parse("GU")));
+        (await game.CastAsync(seat, swiftspear)).Should().BeFalse();
+        swiftspear.Zone.Should().Be(ZoneType.Hand);
+        await Tap(game, seat, arbor, tap, "G");
+    }
+
+    [Fact]
+    public async Task TempleCannotTriggerACopiedDiamondMareUsingItsOldColor()
+    {
+        using var game = new TestGame(new(Deck: [Temple, "Diamond Mare", "Monastery Swiftspear"]));
+        var seat = game.Alice;
+        var land = DeckCardInHand(game, seat, Temple);
+        var mare = DeckCardInHand(game, seat, "Diamond Mare");
+        var swiftspear = DeckCardInHand(game, seat, "Monastery Swiftspear");
+        game.Place(seat, "Shivan Dragon");
+        game.AddMana(seat, "2");
+        QueueColor(game, seat, ManaColor.Blue);
+        (await game.CastAsync(seat, mare)).Should().BeTrue();
+        await game.ResolveAsync();
+
+        QueueColor(game, seat, ManaColor.Red);
+        await Play(game, seat, land);
+        await CopyWithSaheeli(game, seat, land, mare);
+        land.GetEffectiveName().Should().Be("Diamond Mare");
+        var life = seat.LifeTotal;
+        game.AddMana(seat, "R");
+        (await game.CastAsync(seat, swiftspear)).Should().BeTrue();
+        await game.ResolveAsync();
+        seat.LifeTotal.Should().Be(life);
     }
 
     private static async Task CopyWithSaheeli(TestGame game, Player seat, Permanent target, Permanent model)

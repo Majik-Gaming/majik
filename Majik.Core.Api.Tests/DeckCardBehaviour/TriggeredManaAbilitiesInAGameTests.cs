@@ -90,7 +90,7 @@ public sealed class TriggeredManaAbilitiesInAGameTests(Xunit.Abstractions.ITestO
     {
         using var game = new TestGame();
         var forest = (Permanent)game.Place(game.Alice, "Forest");
-        var aura = (Permanent)game.Enter(game.Alice, name);
+        var aura = EnterAuraWithFixtureChoice(game, game.Alice, name);
         aura.AttachedTo.Should().BeSameAs(forest);
         var other = (Permanent)game.Place(game.Alice, "Forest");
         forest.IsTapped.Should().BeFalse();
@@ -111,7 +111,7 @@ public sealed class TriggeredManaAbilitiesInAGameTests(Xunit.Abstractions.ITestO
     {
         using var game = new TestGame(carol: new());
         var forest = (Permanent)game.Place(game.Alice, "Forest");
-        var aura = (Permanent)game.Enter(opponentOwnsAura ? game.Bob : game.Alice, "Utopia Sprawl");
+        var aura = EnterAuraWithFixtureChoice(game, opponentOwnsAura ? game.Bob : game.Alice, "Utopia Sprawl");
         aura.AttachedTo.Should().BeSameAs(forest);
 
         var ability = forest.Abilities.OfType<IManaAbility>().Single();
@@ -123,6 +123,13 @@ public sealed class TriggeredManaAbilitiesInAGameTests(Xunit.Abstractions.ITestO
         game.Carol.ManaPool.IsEmpty.Should().BeTrue();
         game.Services.Triggers.PendingCount.Should().Be(0);
         game.Services.Stack.GetAll().Should().BeEmpty();
+    }
+
+    private static Permanent EnterAuraWithFixtureChoice(TestGame game, Majik.Core.Players.Player owner, string name)
+    {
+        var aura = (Permanent)game.Enter(owner, name);
+        if (ColorChoice.Of(aura) is { LinkedColor: null } choice) choice.Choose(choice.Suggested);
+        return aura;
     }
 
     [Fact]
@@ -251,7 +258,7 @@ public sealed class TriggeredManaAbilitiesInAGameTests(Xunit.Abstractions.ITestO
         {
             var forest = (Permanent)game.Place(alice, "Forest");
             ((Permanent)game.Enter(alice, "Fertile Ground")).AttachTo(forest);
-            if (i < 2) ((Permanent)game.Enter(alice, "Utopia Sprawl")).AttachTo(forest);
+            if (i < 2) EnterAuraWithFixtureChoice(game, alice, "Utopia Sprawl").AttachTo(forest);
         }
         foreach (var source in new[] { "Twilight Mire", "Fire-Lit Thicket", "Azorius Signet", "Dimir Signet", "Rakdos Signet" })
             game.Place(alice, source);
@@ -359,7 +366,7 @@ public sealed class TriggeredManaAbilitiesInAGameTests(Xunit.Abstractions.ITestO
         {
             sources.Add(game.Place(alice, "Forest"));
             game.Enter(alice, "Fertile Ground");
-            game.Enter(alice, "Utopia Sprawl");
+            EnterAuraWithFixtureChoice(game, alice, "Utopia Sprawl");
             sources.Add(game.Place(alice, "Dimir Signet"));
         }
         var spell = game.Place(alice, "Esper Charm", ZoneType.Hand);
@@ -827,7 +834,7 @@ public sealed class TriggeredManaAbilitiesInAGameTests(Xunit.Abstractions.ITestO
             {
                 game.SetTurn(game.Alice);
                 game.Place(game.Alice, "Forest");
-                foreach (var aura in auras) game.Enter(game.Alice, aura);
+                foreach (var aura in auras) EnterAuraWithFixtureChoice(game, game.Alice, aura);
                 foreach (var card in board) game.Place(game.Alice, card);
                 if (floating) game.AddMana(game.Alice, "C");
                 var spell = game.Place(game.Alice, name, ZoneType.Hand);
