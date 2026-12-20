@@ -21,31 +21,33 @@ namespace Majik.Core.Api.Tests.DeckCardBehaviour;
 
 public sealed partial class TriggeringObjectDamageInAGameTests
 {
-    [Fact]
-    public async Task AReplayedPositionAndItsForkResolveEachEntryWithItsOwnDealer()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task AReplayedPositionAndItsForkResolveEachEntryWithItsOwnDealer(bool counted)
     {
         const int seed = 1207;
         using var ids = DeterministicIdScope.Push(new DeterministicIdSource(seed));
-        using var live = ReplayPosition();
+        using var live = ReplayPosition(counted);
         var livePrompts = Channel.CreateUnbounded<PromptDto>();
         using var subscription = live.SubscribePrompts(p => livePrompts.Writer.TryWrite(p));
-        var bear = (Card)live.Alice.Zones.Hand.CardsView.Single(c => c.Name == "Grizzly Bears");
+        var entrant = (Card)live.Alice.Zones.Hand.CardsView.Single(c => c.Name == (counted ? "Dragon Egg" : "Grizzly Bears"));
         var blink = live.Alice.Zones.Hand.CardsView.Single(c => c.Name == "Ephemerate");
         await live.StartFullGameAsync(maxTurns: 1, rng: new GameRandom(seed));
         var prompt = await Until(live, livePrompts, await Next(livePrompts),
-            p => p.PlayerId == live.Alice.Id && p.LegalActions?.CastableCardIds.Contains(bear.InstanceId) == true);
-        prompt = await Answer(live, livePrompts, prompt, LiveTable.Cast(bear));
+            p => p.PlayerId == live.Alice.Id && p.LegalActions?.CastableCardIds.Contains(entrant.InstanceId) == true);
+        prompt = await Answer(live, livePrompts, prompt, LiveTable.Cast(entrant));
         prompt = await Until(live, livePrompts, prompt, p => p.ExpectedKinds.Contains(nameof(ChooseTargetsCommand)));
-        var first = bear.Ref;
+        var first = entrant.Ref;
         prompt = await Answer(live, livePrompts, prompt, new ChooseTargetsCommand([live.Bob.Id]));
         prompt = await Until(live, livePrompts, prompt,
             p => p.PlayerId == live.Alice.Id && p.LegalActions?.CastableCardIds.Contains(blink.InstanceId) == true);
         live.LiveStack.Top.Should().BeOfType<TriggeredAbility>().Which.TriggeringObject!.Object.Should().Be(first);
         prompt = await Answer(live, livePrompts, prompt, LiveTable.Cast(blink));
         prompt = await Until(live, livePrompts, prompt, p => p.ExpectedKinds.Contains(nameof(ChooseTargetsCommand)));
-        prompt = await Answer(live, livePrompts, prompt, new ChooseTargetsCommand([bear.InstanceId]));
+        prompt = await Answer(live, livePrompts, prompt, new ChooseTargetsCommand([entrant.InstanceId]));
         prompt = await Until(live, livePrompts, prompt, p => p.ExpectedKinds.Contains(nameof(ChooseTargetsCommand)));
-        var second = bear.Ref;
+        var second = entrant.Ref;
         second.Should().NotBe(first);
         prompt = await Answer(live, livePrompts, prompt, new ChooseTargetsCommand([live.Seats[2].Id]));
         live.LiveStack.Count.Should().Be(2);
@@ -53,7 +55,7 @@ public sealed partial class TriggeringObjectDamageInAGameTests
         var saved = JsonSerializer.Deserialize<GameSnapshot>(JsonSerializer.Serialize(live.SaveSnapshot()))!;
         var replayPrompts = Channel.CreateUnbounded<PromptDto>();
         using var replayIds = DeterministicIdScope.Push(new DeterministicIdSource(seed));
-        using var replay = await GameFacade.FromSnapshot(saved, ReplayPosition,
+        using var replay = await GameFacade.FromSnapshot(saved, () => ReplayPosition(counted),
             game => game.SubscribePrompts(p => replayPrompts.Writer.TryWrite(p))).WaitAsync(HangGuard.Bound);
         var restored = await Next(replayPrompts);
         while (replayPrompts.Reader.TryRead(out var later)) restored = later;
@@ -72,9 +74,10 @@ public sealed partial class TriggeringObjectDamageInAGameTests
 
         void AssertDamage(IReadOnlyList<DamageDealtEvent> damage)
         {
+            var amount = counted ? 3 : Damage;
             damage.Select(e => (e.ExplicitSource?.Object, e.TargetPlayer?.Id, e.Amount)).Should()
-                .Equal((second, live.Seats[2].Id, Damage), (first, live.Bob.Id, Damage));
-            damage.Should().OnlyContain(e => e.SourceCard!.InstanceId == bear.InstanceId);
+                .Equal((second, live.Seats[2].Id, amount), (first, live.Bob.Id, amount));
+            damage.Should().OnlyContain(e => e.SourceCard!.InstanceId == entrant.InstanceId);
         }
 
         async Task ResolveAndCheck(GameFacade game, Channel<PromptDto> prompts, PromptDto current)
@@ -84,12 +87,18 @@ public sealed partial class TriggeringObjectDamageInAGameTests
             while (game.LiveStack.Count > 0)
                 current = await Answer(game, prompts, current, new PassPriorityCommand());
             AssertDamage(damage);
-            game.Seats.Select(s => s.LifeTotal).Should().Equal(20, 18, 18);
+            var life = 20 - (counted ? 3 : Damage);
+            game.Seats.Select(s => s.LifeTotal).Should().Equal(20, life, life);
         }
     }
 
-    private static GameFacade ReplayPosition()
+    private static GameFacade ReplayPosition(bool counted)
     {
+        if (counted)
+            return LiveTable.Create(new Seat(Hand: ["Dragon Egg", "Ephemerate"],
+                Battlefield: ["Dragon Tempest", "Dragon Egg", "Dragon Egg", "Mountain", "Wastes", "Plains", "Plains"]),
+                new Seat(), new Seat()).Facade;
+
         var table = LiveTable.Create(new Seat(Hand: ["Grizzly Bears", "Ephemerate"],
             Battlefield: ["Forest", "Wastes", "Plains", "Plains"]), new Seat(), new Seat());
         var enters = new TriggerDef.ObjectEnters(TriggerPlayer.You, ObjectFilter.Is(CardType.Creature), Another: true);

@@ -260,6 +260,26 @@ public sealed class AffectedGroupFamily : INodeFamily<Affected.Each>
         return PrintSweepGroup(group, opponents) == text ? group : null;
     }
 
+    private const string OnTheBattlefield = " on the battlefield";
+
+    /// <summary>"Creatures on the battlefield" or "Gates you control" after "the number of" (CR 608.2h).</summary>
+    internal static Affected.Each? ReadBattlefieldCount(string words)
+    {
+        var everyone = words.EndsWith(OnTheBattlefield, StringComparison.Ordinal);
+        if (!everyone && !words.EndsWith(" you control", StringComparison.Ordinal)) return null;
+        var group = ReadSweepGroup("all " + (everyone ? words[..^OnTheBattlefield.Length] : words));
+        return group is { ManaValue: null } && PrintBattlefieldCount(group) == words ? group : null;
+    }
+
+    internal static string? PrintBattlefieldCount(Affected.Each group)
+    {
+        if (group.ManaValue is not null || PrintSweepGroup(group) is not { } printed
+            || !printed.StartsWith("all ", StringComparison.Ordinal)) return null;
+        var words = printed["all ".Length..];
+        if (words.EndsWith(" you control", StringComparison.Ordinal)) return words;
+        return words.EndsWith(" control", StringComparison.Ordinal) ? null : words + OnTheBattlefield;
+    }
+
     // One group after "all"/"each" and "other": members, then the controller, then one qualifier.
     private static ObjectFilter? SweepGroup(string text, bool each, Phrase phrase)
     {

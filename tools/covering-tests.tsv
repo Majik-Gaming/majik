@@ -845,6 +845,13 @@ Majik.Core/CardText/Families/CreaturePowerDamageFamily.cs	Majik.Core.Api.Tests	c
 Majik.Core/CardText/Families/TargetPhraseFamily.cs	Majik.Core.Api.Tests	class	Families.CreaturePowerDamageInAGameTests	-	#6403: the controller restriction scopes over both target types
 Majik.Core/CardText/Families/TargetPhraseFamily.cs	Majik.Core.Api.Tests	class	Families.FamilyProofGuardTests	-	#6672: new target phrases can introduce unplayed readings in other families
 Majik.Core/CardText/Families/TargetPhraseFamily.cs	Majik.Core.Api.Tests	class	Families.PutCountersOnTargetProofTests	-	#6672: the counters inventory follows what the shared target reader accepts
+Majik.Core/CardText/Families/TriggeredDamageEffectFamily.cs	Majik.Core.Tests	class	CardText.Families.TriggeredLineCountedDamageWriterTests	-	#6296: bound counts and the canonical damage target
+Majik.Core/CardText/Families/TriggeredDamageEffectFamily.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.CountedEntryDamageInAGameTests	-	#6296: production counted entry damage and Dragon Tempest admission
+Majik.Core/CardText/Families/TriggeredPartitions/CountedEntryDamagePartition.cs	Majik.Core.Api.Tests	class	Families.CountedEntryDamagePartitionTests	-	six discovered counted entry cells and their per-card and mutation games
+Majik.Core/CardText/Families/TriggeredPartitions/CountedEntryDamagePartition.cs	Majik.Core.Tests	class	CardText.Families.TriggeredLineCountedDamageWriterTests	-	only the proved counted explicit-dealer frame may write
+Majik.Core/CardText/Families/TriggeredDamageEffectFamily.cs	Majik.Core.Api.Tests	class	Families.BecomesTargetDamageInAGameTests	-	#6305: damage to the triggering player shares the same renderer
+Majik.Core/CardText/Families/TriggeredFrameFamily.cs	Majik.Core.Tests	class	CardText.Families.TriggeredLineCountedDamageWriterTests	-	#6296: X requires a supported binding
+Majik.Core/CardText/Families/AffectedGroupFamily.cs	Majik.Core.Api.Tests	class	Families.GroupDamageLinesInAGameTests	-	#6518: the same battlefield count words in an ordinary damage spell
 Majik.Core/CardText/Families/TargetPhraseFamily.cs	Majik.Core.Api.Tests	class	Families.TriggeredLineProofTests	-	#6672: triggered readings and last-known-information games use the shared target reader
 Majik.Core/Domain/DomainEvents/DamageDealtEvent.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.TriggeringObjectDamageInAGameTests	-	#3991: damage event and history identify the object named by the instruction
 Majik.Core/Domain/DomainEvents/DamageReceivedEvent.cs	Majik.Core.Api.Tests	class	EventPayloadCoverageTests	-	private trigger receipt stays off the client event surface

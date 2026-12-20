@@ -84,7 +84,15 @@ public abstract partial record EffectDef
         // A target's damage is written by the family that reads its line, with the line's target phrase.
         internal override string? SourceIn(DefinitionSourceWriter writer)
         {
-            if (Dealer is not null || TrampleExcessToController || Amount.SourceIn(writer) is not { } amount) return null;
+            if (TrampleExcessToController) return null;
+            if (Dealer is not null)
+                return Recipient is Affected.Target { JoinedSource: null, Distributive: false } && Players == DamagedPlayers.None
+                    && PrintedSource is null && Recipient.SourceIn(writer) is { } target && Amount is QuantityDef.CountOf
+                    && Amount.SourceIn(writer) is { } counted && Dealer.SourceIn(writer) is { } dealer
+                    ? $"new EffectDef.DealDamage({target}, {counted}, {dealer})"
+                    : null;
+
+            if (Amount.SourceIn(writer) is not { } amount) return null;
             if (Recipient is not (null or Affected.Each or Affected.TriggeringPlayer)) return null;
             var who = Recipient is null ? $"DamagedPlayers.{Players}" : Recipient.SourceIn(writer);
             if (who is null) return null;
