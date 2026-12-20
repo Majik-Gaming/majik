@@ -1,0 +1,6 @@
+card	line	proved by	text
+Dragon's Hoard	hash	acfa19f21fce5ca2	
+Dragon's Hoard	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3} Artifact
+Dragon's Hoard	1	family:triggered(entry-gold-counter;Whenever a Dragon you control enters^ put a gold counter on ~.)	Whenever a Dragon you control enters, put a gold counter on this artifact.
+Dragon's Hoard	2	family:source-counter-draw(gold)	{T}, Remove a gold counter from this artifact: Draw a card.
+Dragon's Hoard	3	family:tap-for-mana(any color)	{T}: Add one mana of any color.

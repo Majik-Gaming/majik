@@ -71,6 +71,9 @@ internal static class InstalledActivation
             ReferenceEquals(tap.Permanent, source),
         (CostDef.SacrificeSelf, AdditionalCost { CostType: AdditionalCostType.Sacrifice } sacrifice) =>
             ReferenceEquals(sacrifice.Permanent, source),
+        (CostDef.RemoveCounters removal, AdditionalCost { CostType: AdditionalCostType.RemoveCounters } payment) =>
+            ReferenceEquals(payment.Permanent, source) && payment.CounterType == removal.Counter
+            && payment.CounterAmount == removal.Count,
         (CostDef.Discard { Count: 1, Filter: null, Group: null }, DiscardACardCost) => true,
         (CostDef.Discard { Filter: null, Group: null } discard, DiscardCardsCost cost) =>
             discard.Count == cost.CardCount,

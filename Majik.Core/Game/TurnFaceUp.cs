@@ -51,9 +51,10 @@ internal sealed record TurnFaceUp(Permanent Permanent, ObjectRef Object, string 
     /// <summary>Pays, then turns the permanent face up. False, with nothing turned, when it was not paid.</summary>
     internal async Task<bool> PayAndTurnUp(GameContext game, IPlayerAgent agent, CancellationToken ct)
     {
+        using var libraryTopSight = game.Self.Game?.BeginLibraryTopProposal() ?? default;
         var receipt = await Payment.PayAsync(Total, PaymentContext.For(game.Self), Permanent, AgentDecisions.Of(agent), game, ct)
             .ConfigureAwait(false);
         if (receipt is not { Paid: true } || Permanent.Ref != Object || !Permanent.IsFaceDown) return false;
-        return Permanent is ManifestedCreature manifested && manifested.TryTurnFaceUp() is not null;
+        return Permanent is ManifestedCreature manifested && manifested.TryTurnFaceUp(libraryTopSight) is not null;
     }
 }

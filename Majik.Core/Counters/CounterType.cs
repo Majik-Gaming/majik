@@ -23,6 +23,9 @@ public sealed record CounterType(string Name)
     public static readonly CounterType Loyalty = new("Loyalty");
     public static readonly CounterType Lore = new("Lore");
     public static readonly CounterType Charge = new("Charge");
+
+    /// <summary>CR 122.1. An opaque gold counter, distinct from a Treasure token or another named counter.</summary>
+    public static readonly CounterType Gold = new("Gold");
     public static readonly CounterType Defense = new("Defense");
     public static readonly CounterType Poison = new("Poison");
 

@@ -135,6 +135,21 @@ public sealed class FrameBuildContext
     private sealed class ReplacementAbility : IAbility;
     internal sealed class StaticAbility : IAbility;
 
+    internal void DefinePowerToughness(ControlledSubtypePowerToughnessDef definition)
+    {
+        RefuseInASection();
+        if (_maxSpeed || FaceOrdinal != 0)
+            throw new NotSupportedException($"{_card.Name}: a characteristic-defining ability must work on its printed face in every zone.");
+
+        // Layer 1 carries the bound characteristic onto copies without replacing the receiver's printed ability.
+        if (_host is null)
+        {
+            if (_card is not Permanent body || !CurrentTypes.HasType(body, CardType.Creature))
+                throw new NotSupportedException($"{_card.Name}: this characteristic-defining ability needs a creature.");
+            body.DefinePowerToughness(definition.Bind());
+        }
+    }
+
     internal void WhileOnBattlefield(
         FrameDef frame, Func<Permanent, IReadOnlyList<ContinuousEffect>> build, bool requireAbility = false)
     {

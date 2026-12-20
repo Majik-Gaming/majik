@@ -45,8 +45,8 @@ namespace Majik.Core.CardData.Factories;
 ///   (a) "you cast" — the spell's controller is this card's controller
 ///       (CR 603.1; same predicate as <see cref="SramSeniorEdificerFactory"/>),
 ///   (b) "of the chosen color" — the spell's colour set
-///       (<see cref="CardColors.GetColors"/>) contains the live
-///       <see cref="ColorChoice.Chosen"/> colour (CR 105 / 202.2).
+///       (<see cref="CardColors.GetColors"/>) contains the colour linked to
+///       this copy of the ability (CR 105, 202.2, 607.5a).
 /// On resolution the controller gains 1 life (CR 119.3 — life-gain effect).
 ///
 /// ## Routed production wiring
@@ -113,11 +113,7 @@ public static class DiamondMareFactory
         var card = (Creature)CardDefinitionFactory.Build(Definition, owner);
         Permanent abilitySource = card;
 
-        // CR 614.12 — one shared per-card choice holder seeded to the supplied
-        // colour. The cast trigger reads it LIVE, and the overlay
-        // ChooseColorReplacement stamps the agent's pick onto it as the creature
-        // enters. Stashed so ChooseColorPermanentBinder can find it.
-        var choice = ColorChoice.Declare(card, chosenColor);
+        ColorChoice.Declare(card, chosenColor);
 
         // ----------------------------------------------------------------
         // "Whenever you cast a spell of the chosen color, you gain 1 life."
@@ -126,21 +122,11 @@ public static class DiamondMareFactory
         //   (b) "of the chosen  → spell's colour set contains the live chosen
         //        color"            colour (CR 105 / 202.2).
         // ----------------------------------------------------------------
-        var condition = new EventTriggerCondition<SpellCastEvent>((e, _) =>
-        {
-            // CR 603.1 — controller match for the printed "you cast". Compare to
-            // the card's current controller at evaluation time (owner is a safe
-            // fallback because Diamond Mare cannot change controller in any
-            // printed effect).
-            var liveController = abilitySource.Controller ?? owner;
-            if (!ReferenceEquals(e.Spell.Controller, liveController)) return false;
-
-            // CR 105 / 202.2 — "of the chosen color": the cast spell's colour set
-            // must include the live chosen colour. Read LIVE (CR 614.12) — the
-            // agent's ETB pick may have overwritten the seed.
-            var spellColors = CardColors.GetColors(e.Spell.Card);
-            return spellColors.Contains(choice.Chosen);
-        });
+        var condition = new EventTriggerCondition<SpellCastEvent>(static (e, ability) =>
+            ability is TriggeredAbility { Source: Card source } trigger
+            && ReferenceEquals(e.Spell.Controller, source.Controller ?? trigger.Controller)
+            && ColorChoice.LinkedColorAt(source, trigger.CopyEffect) is { } color
+            && CardColors.GetColors(e.Spell.Card).Contains(color));
 
         var gainLifeEffect = Effect.WithContext(
             $"{CardName}: gain {LifeGain} life (whenever you cast a spell of the chosen color)",

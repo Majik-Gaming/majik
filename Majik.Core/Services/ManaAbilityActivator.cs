@@ -100,6 +100,7 @@ public class ManaAbilityActivator
         var choices = selections is null ? null : new Queue<ManaSelection>(selections);
         var source = ManaUnit.SourceOf(ability);
         var snow = ManaUnit.IsSnowSource(ability);
+        using var libraryTopSight = player.Game?.BeginLibraryTopManaActivation() ?? default;
         try
         {
             var produced = ability.ActivateWithPayment(activationPayment);
@@ -108,7 +109,7 @@ public class ManaAbilityActivator
                 await game.Services.Triggers.DrainReturnsAsync(ct: ct).ConfigureAwait(false);
                 await game.TakeUpConcessionsAsync(DepartureBoundary.Mana, ct).ConfigureAwait(false);
             }
-            if (Deposit(ability, player, eventBus, null, choices, source, snow, produced) is not { } made) return null;
+            if (Deposit(ability, player, eventBus, null, choices, source, snow, produced, libraryTopSight) is not { } made) return null;
             await TriggeredMana.ResolveAsync(made.Firings, choices, view, ct, player, retain).ConfigureAwait(false);
             return made.Mana;
         }
@@ -130,14 +131,17 @@ public class ManaAbilityActivator
         // belongs to the object whose ability was activated (CR 106.3, 400.7).
         var source = ManaUnit.SourceOf(ability);
         var snow = ManaUnit.IsSnowSource(ability);
-        return Deposit(ability, player, eventBus, triggers, choices, source, snow, ability.ActivateWithPayment(activationPayment));
+        using var libraryTopSight = player.Game?.BeginLibraryTopManaActivation() ?? default;
+        return Deposit(ability, player, eventBus, triggers, choices, source, snow, ability.ActivateWithPayment(activationPayment),
+            libraryTopSight);
     }
 
     /// <summary>Adds what <paramref name="produced"/> became to the pool; null, with nothing added,
     /// when <paramref name="player"/> has left the game (CR 800.4a).</summary>
     private static (ManaCost Mana, IReadOnlyList<ManaFiring> Firings)? Deposit(
         IManaAbility ability, Player player, IEventBus? eventBus, TriggerManager? triggers,
-        Queue<ManaSelection>? choices, Cards.ObjectRef source, bool snow, ManaCost produced)
+        Queue<ManaSelection>? choices, Cards.ObjectRef source, bool snow, ManaCost produced,
+        LibraryTopProposalVisibility.Scope libraryTopSight)
     {
         if (player.HasLost) return null;
         var mana = Effects.DampingSphereCappedManaAbility.ApplyReplacement(ability, produced);
@@ -146,6 +150,7 @@ public class ManaAbilityActivator
         if (player.HasLost) return null;
         mana = ManaEventGraph.Commit(player, ability.Source, orders[order]);
         player.DepositMana(mana, source, ManaDuration.Step, ability.SpendRestriction, ability.Rider, snow);
+        libraryTopSight.Dispose();
         var firings = TriggeredMana.ForProduction(ability, player, mana, triggers);
         eventBus?.Publish(new ManaAbilityActivatedEvent(ability, player, mana));
         return (mana, firings);

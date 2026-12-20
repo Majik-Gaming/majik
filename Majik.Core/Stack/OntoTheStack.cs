@@ -3,6 +3,7 @@ using ICard = Majik.Core.Cards.ICard;
 using Majik.Core.Players;
 using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Events;
+using Majik.Core.Rules;
 using Majik.Core.Spells;
 using Majik.Core.Targeting;
 
@@ -105,13 +106,13 @@ internal static class OntoTheStack
     /// dispatches on the event's own type.
     /// </summary>
     internal static void Put<TEvent>(Stack stack, IStackObject stackObject, IEventBus? events, TEvent asItIsPut,
-        TargetsChosenEvent? announcedTargets)
+        TargetsChosenEvent? announcedTargets, LibraryTopProposalVisibility.Scope libraryTopSight)
         where TEvent : GameEvent
     {
         ArgumentNullException.ThrowIfNull(stack);
         ArgumentNullException.ThrowIfNull(stackObject);
         ArgumentNullException.ThrowIfNull(asItIsPut);
-        stack.Push(stackObject);
+        stack.Push(stackObject, libraryTopSight);
         var entryId = stack.TopEntryId;
         events?.Publish(asItIsPut);
         if (events is null) return;

@@ -18,12 +18,12 @@ public sealed class PowerGatedMaxBlockersFamily : WholeLineFamily, IAbilitySourc
     public PowerGatedMaxBlockersFamily() : base(FamilyName, "CR 109.5", "CR 509.1b", "CR 611.3a", "CR 613.11") =>
         Info = Info with { Item = "https://github.com/users/bg9m9r/projects/4?pane=issue&itemId=348753571" };
 
-    protected override LineReading? ReadLine(string text, CardEntity? card)
+    protected override LineReading? ReadPrintedLine(PrintedLine printed, CardEntity card, string text)
     {
         if (text.Length <= Subject.Length + Limit.Length
             || !text.StartsWith(Subject, StringComparison.Ordinal) || !text.EndsWith(Limit, StringComparison.Ordinal)
             || card is not { Layout: "normal", Faces.Count: 0 } || !LineText.HasOneFace(card) || !LineText.IsA(card, "Creature")
-            || LineText.UnconditionalParagraph(card, text) is not { Face: null }) return null;
+            || printed.Face is not null) return null;
         var bound = PermanentPhrase.ReadPower(text[Subject.Length..^Limit.Length]);
         return bound is ObjectFilter.PowerCompared { AtLeast: true } power
             ? new LineReading(Name, DefinitionLiterals.Number(power.Value)) : null;

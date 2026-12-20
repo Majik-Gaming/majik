@@ -131,9 +131,12 @@ public sealed class TriggeredMayInventoryTests
             .Select(c => (c.Name, c.Lines.FirstOrDefault(l => !IsPermissionOnly(l)) ?? "permission:" + c.Lines[0]));
     }
 
-    private enum Drive { Cast, Dies, OtherDies, Battlefield, OpponentCastCounter, EquipmentEnters, Unmeasured }
+    private enum Drive { Cast, Dies, OtherDies, Battlefield, OpponentCastCounter, EquipmentEnters, DragonEntersWithGraveyardSource, Unmeasured }
 
-    private static Drive DriveFor(string line, string typeLine)
+    private const string ReturnForRedAfterDragon =
+        "Whenever a Dragon you control enters, you may pay {R}. If you do, return this card from your graveyard to your hand.";
+
+    private static Drive DriveFor(string line)
     {
         // The choice is made later, when the copy is made (CR 707.10c), not as this ability resolves.
         if (Regex.IsMatch(line, @"\bcopy the next\b")) return Drive.Unmeasured;
@@ -143,6 +146,7 @@ public sealed class TriggeredMayInventoryTests
         if (Regex.IsMatch(line, @"^Whenever (?:a|an|another) [^,]*(?:dies|is put into a graveyard from the battlefield)")) return Drive.OtherDies;
         if (Regex.IsMatch(line, @"^(?:[A-Z][A-Za-z' ]* — )?(Whenever this [a-z]+ (?:enters or )?attacks|Whenever you attack|Whenever this [a-z]+ deals combat damage to a player|Whenever (?:you|a player) casts?\b|Whenever a land you control enters|Whenever (?:another|a) (?:nontoken )?creature (?:you control )?[^,]*enters|At the beginning of (?:your|each) (?:upkeep|end step)|At the beginning of your second main phase|At the beginning of the end step)")) return Drive.Battlefield;
         if (Regex.IsMatch(line, @"^Whenever an Equipment you control enters,")) return Drive.EquipmentEnters;
+        if (line == ReturnForRedAfterDragon) return Drive.DragonEntersWithGraveyardSource;
         if (line == "Whenever an opponent casts a spell, you may put a +1/+1 counter on this creature.") return Drive.OpponentCastCounter;
         return Drive.Unmeasured;
     }
@@ -164,31 +168,38 @@ public sealed class TriggeredMayInventoryTests
     {
         var isLand = typeLine.Contains("Land", StringComparison.Ordinal);
         var inHand = drive == Drive.Cast;
+        var inGraveyard = drive == Drive.DragonEntersWithGraveyardSource;
+        var sourceZone = inHand ? ZoneType.Hand : inGraveyard ? ZoneType.Graveyard : ZoneType.Battlefield;
         var hand = new List<string> { "Mountain", "Lightning Bolt", "Memnite", "Grizzly Bears", "Vindicate", "Mind Stone" };
         if (inHand) hand.Insert(0, name);
         if (drive == Drive.EquipmentEnters) hand.Add("Bonesplitter");
+        if (inGraveyard) hand.Add("Dragon Whelp");
         // CR 118.3: the sacrifice payment is only offered with a Food available.
         string[] food = name == "Bristlebud Farmer" ? ["Gingerbrute"] : [];
         string[] bobHand = drive == Drive.OpponentCastCounter ? ["Ornithopter"] : ["Lightning Bolt", "Island", "Grizzly Bears"];
         var t = LiveTable.Create(
-            new Seat(Hand: [.. hand], Battlefield: inHand ? [.. Lands, "Grizzly Bears", "Mind Stone"] : [.. Lands, "Grizzly Bears", "Mind Stone", name, .. food],
-                Graveyard: Graveyard, Library: LibraryFor.GetValueOrDefault(name, Library)),
+            new Seat(Hand: [.. hand], Battlefield: sourceZone == ZoneType.Battlefield
+                    ? [.. Lands, "Grizzly Bears", "Mind Stone", name, .. food] : [.. Lands, "Grizzly Bears", "Mind Stone"],
+                Graveyard: inGraveyard ? [.. Graveyard, name] : Graveyard, Library: LibraryFor.GetValueOrDefault(name, Library)),
             // Bob holds cards (a look at or reveal of his hand has a nonland card) and has a flyer.
             new Seat(Hand: bobHand, Battlefield: ["Plains", "Island", "Ornithopter"],
                 Library: ["Grizzly Bears", "Lightning Bolt", "Island", "Mountain"]));
-        var card = t.In(t.Alice, inHand ? ZoneType.Hand : ZoneType.Battlefield, name);
+        var card = t.In(t.Alice, sourceZone, name);
         var bears = t.Alice.Zones.Battlefield.GetCards().First(c => c.Name == "Grizzly Bears");
         var stone = t.Alice.Zones.Battlefield.GetCards().First(c => c.Name == "Mind Stone");
         ICard H(string n) => t.In(t.Alice, ZoneType.Hand, n);
 
         var resolved = false;
         var asks = new List<string>();
-        bool Mine(object? o) => o is ITriggeredAbility { Source: ICard src } && src.Name == name;
+        bool Mine(object? o) => o is ITriggeredAbility { Source: ICard src }
+            && (inGraveyard ? ReferenceEquals(src, card) : src.Name == name);
         t.Facade.EventBus.Subscribe<StackObjectResolvedEvent>(e => { if (Mine(e.StackObject)) resolved = true; });
         t.Observe = p =>
         {
-            if (p.PlayerId == t.Alice.Id && IsAQuestion(p) && Mine(t.Facade.LiveStack.CurrentlyResolving))
-                lock (asks) asks.Add(string.Join("/", p.ExpectedKinds));
+            if (p.PlayerId != t.Alice.Id || !IsAQuestion(p) || !Mine(t.Facade.LiveStack.CurrentlyResolving)) return;
+            if (inGraveyard && (p.YesNoView is not { } offer
+                || offer.SourceCardName != name || !offer.Question.StartsWith($"{name}: pay {{R}}", StringComparison.Ordinal))) return;
+            lock (asks) asks.Add(string.Join("/", p.ExpectedKinds));
         };
 
         void StackLibrary()
@@ -234,6 +245,9 @@ public sealed class TriggeredMayInventoryTests
             case Drive.EquipmentEnters:
                 steps.Add(() => { StackLibrary(); return LiveTable.Cast(H("Bonesplitter")); });
                 break;
+            case Drive.DragonEntersWithGraveyardSource:
+                steps.Add(() => LiveTable.Cast(H("Dragon Whelp")));
+                break;
         }
 
         if (drive == Drive.OpponentCastCounter)
@@ -249,6 +263,13 @@ public sealed class TriggeredMayInventoryTests
         }
         else
             await t.RunAsync(t.InMain([.. steps]), maxTurns: drive == Drive.Battlefield ? 3 : 1);
+        if (inGraveyard)
+        {
+            t.Problems.Should().BeEmpty();
+            resolved.Should().BeTrue("the Dragon must make the graveyard ability resolve");
+            asks.Should().ContainSingle("the resolving graveyard ability should offer its red mana payment once");
+            card.Zone.Should().Be(ZoneType.Hand, "accepting the resolution payment returns the original graveyard card");
+        }
         return new Measure(resolved, asks.Count > 0, string.Join(" / ", t.Problems).Replace('\t', ' ').Replace('\n', ' '), string.Join(",", asks.Distinct()));
     }
 
@@ -263,7 +284,7 @@ public sealed class TriggeredMayInventoryTests
             var (name, line) = candidate;
             if (line.StartsWith("permission:", StringComparison.Ordinal)) return (name, line, verdict: "permission", drive: Drive.Unmeasured, problems: "");
             var typeLine = repo.GetByName(name)?.TypeLine ?? "";
-            var drive = DriveFor(line, typeLine);
+            var drive = DriveFor(line);
             if (drive == Drive.Unmeasured) return (name, line, verdict: "unmeasured", drive, problems: "");
             var m = await Play(name, drive, typeLine);
             return (name, line, verdict: !m.Resolved ? "unmeasured" : m.Asked ? "asks" : "not-asked", drive, problems: m.Problems);
