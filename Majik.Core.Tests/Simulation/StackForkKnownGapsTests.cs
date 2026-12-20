@@ -59,7 +59,8 @@ public sealed class StackForkKnownGapsTests
     public async Task DepartedTravelerToken_PendingOrStacked_KnownGap5533(bool onStack)
     {
         using var live = new TestGame(carol: new());
-        var traveler = (Permanent)live.Place(live.Carol, "Doomed Traveler");
+        // The registered definition now carries this firing. Exercise the legacy opaque trigger explicitly.
+        var traveler = (Permanent)live.Place(live.Carol, DoomedTravelerFactory.Create(live.Carol));
         traveler.MarkAsToken();
         live.Leave(traveler, ZoneType.Graveyard);
         live.CheckStateBasedActions();

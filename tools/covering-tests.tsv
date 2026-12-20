@@ -467,6 +467,9 @@ Majik.Core/CardText/Families/FixedOpponentDamage.cs	Majik.Core.Api.Tests	class	F
 Majik.Core/CardText/Families/TriggeredLineFamily.cs	Majik.Core.Api.Tests	class	Families.TriggeredLineReplayTests	-	replay real cast triggers at their saved decision or stack boundary
 Majik.Core/CardText/Families/TriggeredLineFamily.cs	Majik.Core.Tests	class	CardText.MandatoryCastCounterReaderTests	-	only a whole unconditional paragraph binds a mandatory cast counter
 Majik.Core/CardText/Families/TriggeredLineFamily.cs	Majik.Core.Tests	class	Simulation.FrameTriggersInAForkTests	-	fork waiting and stacked cast triggers with their original instruction
+Majik.Core/CardText/Families/TriggeredLineFamily.cs	Majik.Core.Api.Tests	class	Families.FixedSelfCreatureTokensInAGameTests	-	entry and death token cohorts, replacements and source identity
+Majik.Core/CardText/Families/TriggeredLineFamily.Source.cs	Majik.Core.Tests	class	CardText.Families.FixedSelfCreatureTokenWriterTests	-	whole self-trigger and fixed token writer coverage
+Majik.Core/Definitions/Effects/CreatureEffects.cs	Majik.Core.Api.Tests	class	Families.FixedSelfCreatureTokensInAGameTests	-	fixed token count and characteristics after resolution
 Majik.Core/CardText/Families/RemoveSourceCountersCostFamily.cs	Majik.Core.Tests	class	CardText.Families.RemoveSourceCountersCostFamilyTests	-	fixed counter quantities and the exact source reference
 Majik.Core/CardText/Families/SourceCounterDrawFamily.cs	Majik.Core.Api.Tests	class	Families.DragonsHoardInAGameTests	-	source counter cost and all printed Dragon's Hoard abilities
 Majik.Core/Definitions/Costs/RemoveCounters.cs	Majik.Core.Api.Tests	class	Families.DragonsHoardInAGameTests	-	ordered payment consumes only counters of the named kind on the bearer

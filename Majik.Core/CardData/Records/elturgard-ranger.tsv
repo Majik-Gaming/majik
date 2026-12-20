@@ -1,0 +1,5 @@
+card	line	proved by	text
+Elturgard Ranger	hash	e2d987d78b92bdbc	
+Elturgard Ranger	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{G} Creature — Human Elf Ranger 4/1
+Elturgard Ranger	1	family:combat-keyword(reach)	Reach
+Elturgard Ranger	2	family:triggered(enters;When ~ enters^ create a 2/2 green Wolf creature token.)	When this creature enters, create a 2/2 green Wolf creature token.

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Elgaud Inquisitor	hash	a04c94b754c2a0e3	
+Elgaud Inquisitor	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Creature — Human Cleric 2/2
+Elgaud Inquisitor	1	family:combat-keyword(lifelink)	Lifelink
+Elgaud Inquisitor	2	family:triggered(dies;When ~ dies^ create a 1/1 white Spirit creature token with flying.)	When this creature dies, create a 1/1 white Spirit creature token with flying.

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Beetleback Chief	hash	57e66ef67bb61709	
+Beetleback Chief	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R}{R} Creature — Goblin Warrior 2/2
+Beetleback Chief	1	family:triggered(enters;When ~ enters^ create two 1/1 red Goblin creature tokens.)	When this creature enters, create two 1/1 red Goblin creature tokens.

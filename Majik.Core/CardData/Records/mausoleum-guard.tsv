@@ -1,0 +1,4 @@
+card	line	proved by	text
+Mausoleum Guard	hash	f274ffbfb2d6e474	
+Mausoleum Guard	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Creature — Human Scout 2/2
+Mausoleum Guard	1	family:triggered(dies;When ~ dies^ create two 1/1 white Spirit creature tokens with flying.)	When this creature dies, create two 1/1 white Spirit creature tokens with flying.
