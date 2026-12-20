@@ -294,7 +294,7 @@ public abstract record TriggerDef : IDefinitionData
         internal override ITriggerCondition Bind(ICard source, Player builtFor) => Triggers.OnExpend(builtFor, Threshold);
     }
 
-    /// <summary>A spell cast by a player the trigger names, with the supported type filter for "you" (CR 601.2i, 603.2).</summary>
+    /// <summary>A spell cast by a player the trigger names, with a supported filter on the announced spell (CR 601.2i, 603.2).</summary>
     public sealed record SpellCast : TriggerDef
     {
         /// <summary>CR 601.2i, 603.2: the spell as cast and the controller who cast it.</summary>
@@ -305,7 +305,8 @@ public abstract record TriggerDef : IDefinitionData
             if (who == TriggerPlayer.You
                 ? spell is not CostSpellFilter.Type { Value: CardType.Artifact or CardType.Creature or CardType.Enchantment }
                     && !IsNoncreatureOrDragonFilter(spell)
-                : spell is not null) throw new ArgumentOutOfRangeException(nameof(spell));
+                : spell is not null && (who != TriggerPlayer.AnOpponent || !IsInstantOrSorceryFilter(spell)))
+                throw new ArgumentOutOfRangeException(nameof(spell));
             Who = who;
             Spell = spell;
         }
@@ -314,6 +315,14 @@ public abstract record TriggerDef : IDefinitionData
         public CostSpellFilter? Spell { get; }
 
         internal bool IsNoncreatureOrDragon => IsNoncreatureOrDragonFilter(Spell);
+        internal bool IsInstantOrSorcery => IsInstantOrSorceryFilter(Spell);
+
+        private static bool IsInstantOrSorceryFilter(CostSpellFilter? filter) => filter is CostSpellFilter.Either
+        {
+            Left: CostSpellFilter.Type { Value: CardType.Instant },
+            Right: CostSpellFilter.Type { Value: CardType.Sorcery },
+            UsesAnd: false,
+        };
 
         private static bool IsNoncreatureOrDragonFilter(CostSpellFilter? filter) => filter is CostSpellFilter.Either
         {
@@ -327,7 +336,7 @@ public abstract record TriggerDef : IDefinitionData
         internal override ITriggerCondition Bind(ICard source, Player builtFor) => Who switch
         {
             TriggerPlayer.You => Triggers.OnYouCastSpell(builtFor, Spell!),
-            TriggerPlayer.AnOpponent => Triggers.OnOpponentCastSpell(builtFor),
+            TriggerPlayer.AnOpponent => Triggers.OnOpponentCastSpell(builtFor, Spell),
             _ => Triggers.OnSpellCast(),
         };
     }
