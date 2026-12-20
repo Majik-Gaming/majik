@@ -378,6 +378,22 @@ public abstract record TypeChange
     /// <summary>What the change can alter (<see cref="LayerPart.Changes"/>).</summary>
     internal abstract CharacteristicSet Changes { get; }
 
+    /// <summary>Whether this change keeps the Land card type and all five basic land types (CR 305.6).</summary>
+    internal bool PreservesIntrinsicLandMana => this switch
+    {
+        AddTypes add => PreservesLandTypes(add.Types, add.Subtypes),
+        RemoveTypes remove => PreservesLandTypes(remove.Types, remove.Subtypes),
+        _ => false,
+    };
+
+    private static bool PreservesLandTypes(ImmutableArray<CardType> types, ImmutableArray<CardSubtype> subtypes)
+    {
+        if (types.Contains(CardType.Land)) return false;
+        foreach (var subtype in subtypes)
+            if (BasicLandManaColors.IsBasicLandSubtype(subtype)) return false;
+        return true;
+    }
+
     /// <summary>The parts of the type line a change names: "is also an Elf" changes no card type.</summary>
     private static CharacteristicSet Named(
         ImmutableArray<CardType> types, ImmutableArray<CardSubtype> subtypes, ImmutableArray<CardSupertype> supertypes) =>

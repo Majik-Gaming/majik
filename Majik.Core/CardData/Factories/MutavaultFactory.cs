@@ -213,6 +213,7 @@ public sealed class MutavaultAnimateEffect : ContinuousEffect
     public static IReadOnlyList<CardSubtype> EveryCreatureType => CreatureTypes.AllSubtypes;
 
     public override Layer Layer => Layer.Type;
+    internal override bool PreservesIntrinsicLandMana => true;
 
     public override Permanent? Source => _target;
 

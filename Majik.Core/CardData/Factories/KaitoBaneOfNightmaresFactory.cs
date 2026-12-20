@@ -370,6 +370,7 @@ public sealed class KaitoAnimateEffect : StaticAbilityEffect
     public Permanent Target => _kaito;
 
     public override Layer Layer => Layer.Type;
+    internal override bool PreservesIntrinsicLandMana => true;
 
     public override Permanent? Source => _kaito;
 

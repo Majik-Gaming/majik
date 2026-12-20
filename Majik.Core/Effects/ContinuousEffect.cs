@@ -43,6 +43,10 @@ public abstract class ContinuousEffect : IHoldsObjects
     /// pass it would otherwise be part of.</summary>
     public virtual bool ChangesCharacteristics => true;
 
+    /// <summary>Whether this legacy effect preserves controller, Land, and all five basic land
+    /// types regardless of its recipients or duration. Typed effects describe these writes in their parts.</summary>
+    internal virtual bool PreservesIntrinsicLandMana => false;
+
     /// <summary>
     /// CR 611.2a, 800.4m — true iff this effect lasts "until
     /// <see cref="ExpiryController"/>'s next turn" rather than merely until end

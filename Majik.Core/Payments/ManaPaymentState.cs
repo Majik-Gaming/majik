@@ -58,20 +58,43 @@ internal sealed record ManaPaymentState(Player Payer, ManaPool Pool, int Life, i
 
     /// <summary>Null keeps the live characteristic lookup when the prefix cannot change it.
     /// False means the requested projected layers depend on opaque rules.</summary>
-    internal bool TryCharacteristicView(Sublayer through, bool needsBoardFacts, out CharacteristicsView? view)
+    internal bool TryCharacteristicView(Sublayer through, bool needsBoardFacts, out CharacteristicsView? view,
+        bool intrinsicLandManaOnly = false)
     {
         view = null;
         if (Payer.Game is not { } game || Tapped.IsEmpty && Unavailable.IsEmpty && CounterChanges.IsEmpty
             && Damage == 0 && Life == Payer.LifeTotal && Pool.Equals(Payer.ManaPool)) return true;
-        if (!needsBoardFacts && !HasTypeEffects(Payer)) return true;
+        if (!needsBoardFacts && !HasTypeEffects(Payer, intrinsicLandManaOnly)) return true;
 
         view = LegacyBoard.DuringManaPayment(game, this, through);
         return view is not null;
     }
 
-    internal static bool HasTypeEffects(Player payer) => payer.Game is { } game
-        && game.Services.Effects.RegisteredEffects.Any(effect => effect.Layer <= Layer.Type && effect.ChangesCharacteristics
-            && (effect.StaticAbilityOf is { Zone: Zones.ZoneType.Battlefield } || effect.IsLive()));
+    internal static bool HasTypeEffects(Player payer, bool intrinsicLandManaOnly = false)
+    {
+        if (payer.Game is not { } game) return false;
+        var effects = game.Services.Effects.RegisteredEffects;
+        for (var i = 0; i < effects.Count; i++)
+        {
+            var effect = effects[i];
+            if (effect.Layer > Layer.Type || !effect.ChangesCharacteristics) continue;
+            if (intrinsicLandManaOnly && PreservesIntrinsicLandMana(effect)) continue;
+            if (effect.StaticAbilityOf is { Zone: Zones.ZoneType.Battlefield } || effect.IsLive()) return true;
+        }
+        return false;
+    }
+
+    private static bool PreservesIntrinsicLandMana(ContinuousEffect effect)
+    {
+        if (effect.Layer != Layer.Type) return false;
+        if (effect is not IDefinedEffect data) return effect.PreservesIntrinsicLandMana;
+        // Bypass the pass only when every early writer preserves these fields. A creature-only
+        // change may still affect the selector of another effect that writes land types or control.
+        foreach (var part in data.Def.Parts)
+            if (part.Sublayer <= Sublayer.Type
+                && (part is not LayerPart.Type type || !type.Change.PreservesIntrinsicLandMana)) return false;
+        return true;
+    }
 
     public static IManaAbility BaseAbility(IManaAbility ability) =>
         ability switch
@@ -236,7 +259,7 @@ internal sealed record ManaPaymentState(Player Payer, ManaPool Pool, int Life, i
         var price = ability.ExtraCost;
         var original = BaseAbility(ability) as ManaAbility;
         if (original?.GivenBy is { } basic && source is Permanent land
-            && (!TryCharacteristicView(Sublayer.Type, needsBoardFacts: false, out var types)
+            && (!TryCharacteristicView(Sublayer.Type, needsBoardFacts: false, out var types, intrinsicLandManaOnly: true)
                 || types is not null && (!types.TryGet(land.Ref, out var row) || row.Controller != Payer.Ref
                     || !row.Types.Contains(CardType.Land) || !row.Subtypes.Contains(basic)))) yield break;
         if (HasPaidResource && original is { HasOpaqueCondition: true } or { HasOpaqueOutput: true })

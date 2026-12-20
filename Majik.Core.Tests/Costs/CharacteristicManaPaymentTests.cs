@@ -107,6 +107,50 @@ public sealed class CharacteristicManaPaymentTests
     }
 
     [Theory]
+    [InlineData(false, false)]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    public async Task ACreatureOnlyAnimationDoesNotBlockIntrinsicLandMana(bool planeswalker, bool earthbend)
+    {
+        using var game = new TestGame();
+        game.SetTurn(game.Alice);
+        Permanent animated;
+        if (planeswalker)
+        {
+            animated = game.Enter(game.Alice, KaitoBaneOfNightmaresFactory.Create(game.Alice, game.Services.Effects));
+            CountersService.Add(animated, CounterType.Loyalty);
+        }
+        else
+        {
+            animated = game.Enter(game.Alice, MutavaultFactory.Create(game.Alice, game.Services.Effects));
+            game.AddMana(game.Alice, "C");
+            (await game.ActivateAsync(game.Alice, animated.Abilities.OfType<IActivatedAbility>().Single())).Should().BeTrue();
+            await game.ResolveAsync();
+        }
+        animated.IsEffectivelyCreature().Should().BeTrue();
+        if (earthbend)
+        {
+            var land = (Permanent)game.Place(game.Bob, "Underground Mortuary");
+            TypeEffects.RegisterLandAnimation(game.Services.Effects, land, null, 2, 2, grantsHaste: true);
+            land.IsEffectivelyCreature().Should().BeTrue();
+        }
+
+        var first = (Permanent)game.Place(game.Alice, "Forest");
+        var second = (Permanent)game.Place(game.Alice, "Forest");
+        var mana = ManaCost.Parse("GG");
+        var resolver = new ManaPaymentResolver(game.Services.Effects);
+        resolver.PlanFor(game.Alice, mana, new SourceChoice([first, second]), ManaSpendContext.None,
+            spendAsAnyColor: false, out _, out _).Should().HaveCount(2);
+        var total = TotalCost.OfMana(mana, ManaSpendContext.None);
+        var context = PaymentContext.For(game.Alice);
+        var plan = Payment.PlanWith(total, context, [ManaAbilityUse.Of(first, 0), ManaAbilityUse.Of(second, 0)]);
+        Payment.Validate(total, plan, context).IsValid.Should().BeTrue();
+        (await Payment.ExecuteAsync(total, plan, context, game.Context())).Paid.Should().BeTrue();
+        first.IsTapped.Should().BeTrue();
+        second.IsTapped.Should().BeTrue();
+    }
+
+    [Theory]
     [InlineData(false)]
     [InlineData(true)]
     public async Task SacrificingAControlDurationSourceReturnsThePowerWitnessBeforeTheNextActivation(bool altarFirst)
