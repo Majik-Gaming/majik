@@ -1,5 +1,6 @@
 using System.Text.RegularExpressions;
 using Majik.Core.Abilities;
+using Majik.Core.CardText;
 
 namespace Majik.Core.CardData.Parsing;
 
@@ -24,8 +25,9 @@ public sealed record PrintedKeyword(string Name, string? Parameter, int? Arg)
 /// a keyword line only when every part of it is a CR 702 keyword with an
 /// allowed parameter, so a sentence that merely starts with a keyword
 /// ("Flying creatures you control get +1/+1") is not one. Reminder text is
-/// ignored. Lines under a level band or a station threshold (CR 711, 721)
-/// apply only conditionally, so reading stops there.
+/// ignored. Quoted paragraphs belong to the recipient of the ability (CR 113.2c).
+/// Lines under an owned level band or station threshold (CR 711, 721) apply only
+/// conditionally, so reading stops there.
 /// </summary>
 public static class PrintedKeywordLines
 {
@@ -63,10 +65,14 @@ public static class PrintedKeywordLines
     {
         if (string.IsNullOrWhiteSpace(oracleText)) return Array.Empty<PrintedKeyword>();
         var result = new List<PrintedKeyword>();
+        var quotation = new LineSplitter.ParagraphQuotation();
         foreach (var raw in oracleText.Split('\n'))
         {
             var line = Reminder.Replace(raw, "").Trim();
             if (line.Length == 0) continue;
+            var quoted = quotation.InQuotation;
+            quotation.Read(line);
+            if (quoted) continue;
             if (ConditionalSection.IsMatch(line)) break;
             if (TryParseLine(line, out var keywords)) result.AddRange(keywords);
         }

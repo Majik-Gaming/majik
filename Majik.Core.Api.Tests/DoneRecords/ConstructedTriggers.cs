@@ -166,9 +166,11 @@ internal static class ConstructedTriggers
     private static readonly TriggerIdentity Rebuilt = new(Guid.Empty, default, null);
 
     internal static IEnumerable<TriggeredAbility> Own(Card card) =>
-        card.AbilitiesOfEveryFace.OfType<TriggeredAbility>().Where(t => ReferenceEquals(t.Source, card)
-            && ReferenceEquals(t.Controller, card.Owner) && t is not DelayedTriggeredAbility
-            && !t.GrantedByConditionalSelfGrant && t is not TriggeredManaAbility);
+        card.AbilitiesOfEveryFace.OfType<TriggeredAbility>().Where(t => IsOwnTrigger(card, t));
+
+    private static bool IsOwnTrigger(Card card, TriggeredAbility trigger) => ReferenceEquals(trigger.Source, card)
+        && ReferenceEquals(trigger.Controller, card.Owner) && trigger is not (DelayedTriggeredAbility or TriggeredManaAbility)
+        && !trigger.GrantedByConditionalSelfGrant;
 
     internal static int FaceOfAbility(Card card, IAbility ability) => card.OnPrintedFace(ability, 1, out _) ? 1 : 0;
 
@@ -184,6 +186,7 @@ internal static class ConstructedTriggers
         var paragraphs = new int[row.Faces.Count + 1];
         var typedLines = new List<(TextWhen When, string Effect)>();
         var checkedWard = new HashSet<(int Face, SectionGate? Gate)>();
+        var checkedWardMarkers = new HashSet<(int Face, SectionGate? Gate)>();
         HashSet<EquipActivatedAbility>? extraEquip = null;
         var checkedCycling = false;
         for (var position = 1; position < lines.Count; position++)
@@ -358,12 +361,12 @@ internal static class ConstructedTriggers
             // CR 702.21a: the price belongs to the targeting trigger on the printed face.
             void ManaWard(string printed, int? arg, ManaCost cost)
             {
-                Marker(Ward, arg, printed);
+                if (Marker(Ward, arg, printed)) checkedWardMarkers.Add((side, Gate(line.Section)));
                 var expected = new TriggerProgram.WardProgram(WardTriggerWiring.WardTriggerKind.SpellOrAbility,
                     WardTriggerWiring.WardPayment.Mana, Mana: cost);
                 var live = Open().FirstOrDefault(t => t.Program is TriggerProgram.WardProgram installed
                     && installed.Kind == expected.Kind && installed.Payment == expected.Payment && installed.Amount == expected.Amount
-                    && LiveBinding.SameMana(cost, installed.Mana) && t.CarriesOnlyItsProgram
+                    && LiveBinding.SameMana(cost, installed.Mana) && t.CarriesOnlyItsProgram && IsOwnTrigger(card, t)
                     && card is Permanent bearer && LiveBinding.Difference(expected.Build(bearer, card.Owner!, Rebuilt), t) is null);
                 if (live is null) Report($"no installed Ward trigger for {printed}");
                 else
@@ -417,7 +420,7 @@ internal static class ConstructedTriggers
                 }
             }
 
-            void Marker(string name, int? value, string? parameter = null)
+            bool Marker(string name, int? value, string? parameter = null)
             {
                 claimLine?.Invoke(line.Number);
                 var marker = ConstructedKeywordMarkers.Find(abilities, consumed, card, side, Gate(line.Section), name, value, parameter);
@@ -428,7 +431,9 @@ internal static class ConstructedTriggers
                 {
                     consumed.Add(marker);
                     Count(found.Compared, "keyword marker");
+                    return true;
                 }
+                return false;
             }
 
             void KeywordTrigger(string name, int? value)
@@ -526,21 +531,32 @@ internal static class ConstructedTriggers
                 && (a.Definition is CyclingDef || ZoneKeywords.Of(a)?.Name is ZoneKeywords.Cycling or ZoneKeywords.Typecycling)))
                 found.Problems.Add($"{row.Name}: unmatched cycling installation");
 
+        // A matching price must not hide a second marker after every printed Ward has taken its own (CR 113.2c).
+        if (checkedWardMarkers.Count > 0)
+            foreach (var extra in abilities.OfType<KeywordAbility>().Where(marker => !consumed.Contains(marker)
+                && ConstructedKeywordMarkers.IsOwn(marker, card, Ward) && checkedWardMarkers.Contains(ScopeOf(marker))))
+            {
+                var price = extra.Parameter ?? extra.Arg?.ToString(CultureInfo.InvariantCulture) ?? "no printed cost";
+                found.Problems.Add($"{row.Name}: unmatched Ward marker: {price}");
+            }
+
         // A second installation of what a line already has would trigger twice for one printed ability (CR 603.2).
         var used = triggers.Where(consumed.Contains).Select(t => t.Program).ToArray();
         foreach (var extra in triggers.Where(t => !consumed.Contains(t)))
         {
-            // CR 702.21a: another Ward on this face and gate triggers even if its price differs.
-            if (extra.Program is TriggerProgram.WardProgram ward)
+            // CR 702.21a: WardTriggerWiring still tags its legacy stack-bound firing when it cannot supply a program.
+            if (extra.Program is TriggerProgram.WardProgram || extra.KeywordName == Ward)
             {
-                if (checkedWard.Contains((FaceOfAbility(card, extra), card.PrintedSectionGate(extra))))
-                    found.Problems.Add($"{row.Name}: unmatched Ward installation: {ward}");
+                if (IsOwnTrigger(card, extra) && checkedWard.Contains(ScopeOf(extra)))
+                    found.Problems.Add($"{row.Name}: unmatched Ward installation: {extra.Program?.ToString() ?? extra.KeywordName}");
             }
             else if (extra.Program is { } program && (used.Contains(program)
                 || program is TriggerProgram.TextProgram text && typedLines.Contains((text.When, Sentence(text.Effect)))))
                 found.Problems.Add($"{row.Name}: installed twice: {program}");
         }
         return found;
+
+        (int Face, SectionGate? Gate) ScopeOf(IAbility ability) => (FaceOfAbility(card, ability), card.PrintedSectionGate(ability));
     }
 
     private static string? CyclingDifference(CyclingDef definition, Card source, ActivatedAbility live)

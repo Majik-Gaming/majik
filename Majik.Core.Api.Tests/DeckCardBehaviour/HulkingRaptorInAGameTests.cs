@@ -1,9 +1,12 @@
 using FluentAssertions;
 using Majik.Core.Abilities;
 using Majik.Core.Api.Tests.DeckValidation;
+using Majik.Core.Api.Tests.DoneRecords;
+using Majik.Core.CardData;
 using Majik.Core.Cards;
 using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Effects;
+using Majik.Core.Keywords;
 using Majik.Core.Mana;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
@@ -22,6 +25,44 @@ namespace Majik.Core.Api.Tests.DeckCardBehaviour;
 public sealed class HulkingRaptorInAGameTests
 {
     private const string Raptor = "Hulking Raptor";
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task AnExtraLegacyWardCountersShockEvenAfterTheCasterAgreesToPay(bool extraWard)
+    {
+        using var game = Table(2, playersGame: true);
+        var raptor = (Creature)game.Alice.Zones.Library.GetCards().Single(card => card.Name == Raptor);
+        game.Place(game.Alice, raptor);
+        if (extraWard)
+        {
+            var extra = WardTriggerWiring.Attach(new WardEffect(raptor, ManaCost.Parse("{1}")), game.Alice,
+                stackFallback: game.Services.Stack, triggers: game.Services.Triggers);
+            extra.Program.Should().BeNull();
+        }
+        var row = EmbeddedCardRepository.Shared.GetByName(Raptor)!;
+        var check = ConstructedTriggers.Check(row, raptor, CardRecords.All[Raptor], new List<IAbility>());
+
+        var caster = game.Bob;
+        var shock = game.Place(caster, "Shock", ZoneType.Hand);
+        game.SetTurn(caster);
+        game.AddMana(caster, "{R}{G}{G}");
+        game.Script(caster).QueueYesNo(true);
+        if (extraWard) game.Script(caster).QueueYesNo(true);
+        var countered = game.Record<SpellCounteredEvent>();
+        var stacked = game.Record<StackObjectAddedEvent>();
+
+        (await game.CastAsync(caster, shock, raptor)).Should().BeTrue();
+        await game.ResolveAsync();
+
+        stacked.Select(e => e.StackObject).OfType<ITriggeredAbility>().Should().HaveCount(extraWard ? 2 : 1);
+        raptor.Damage.Should().Be(extraWard ? 0 : 2);
+        if (extraWard) countered.Should().ContainSingle().Which.CounteredSpell.Card.Should().BeSameAs(shock);
+        else countered.Should().BeEmpty();
+
+        if (extraWard) check.Problems.Should().ContainSingle().Which.Should().Contain("unmatched Ward installation");
+        else check.Problems.Should().BeEmpty();
+    }
 
     [Theory]
     [InlineData(2, 2, true)]
@@ -85,6 +126,32 @@ public sealed class HulkingRaptorInAGameTests
 
         stacked.Select(e => e.StackObject).OfType<ITriggeredAbility>().Should().BeEmpty();
         raptor.Damage.Should().Be(2);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task WardChargesForAnOpponentsLoyaltyAbilityAtFourSeats(bool pay)
+    {
+        using var game = Table(4);
+        var raptor = game.Place(game.Alice, Raptor);
+        var activator = game.Players.Last();
+        var teferi = await game.EnterAsync(activator, "Teferi, Time Raveler");
+        var island = game.Place(activator, "Island", ZoneType.Library);
+        game.SetTurn(activator);
+        game.AddMana(activator, "{C}{C}");
+        game.Script(activator).QueueTargets([raptor]);
+        game.Script(activator).QueueYesNo(pay);
+        var stacked = game.Record<StackObjectAddedEvent>();
+        var bounce = teferi.Abilities.OfType<LoyaltyAbility>().Single(ability => ability.LoyaltyChange == -3);
+
+        (await game.ActAsync(activator, new PriorityAction.ActivateLoyaltyAbility(bounce, []))).Should().BeTrue();
+        await game.ResolveAsync();
+
+        stacked.Select(e => e.StackObject).OfType<ITriggeredAbility>().Should().ContainSingle().Which.Source.Should().BeSameAs(raptor);
+        raptor.Zone.Should().Be(pay ? ZoneType.Hand : ZoneType.Battlefield);
+        island.Zone.Should().Be(pay ? ZoneType.Hand : ZoneType.Library);
+        activator.ManaPool.Total.Should().Be(pay ? 0 : 2);
     }
 
     [Theory]

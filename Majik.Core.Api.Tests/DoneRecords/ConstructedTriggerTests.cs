@@ -5,6 +5,7 @@ using Majik.Core.CardData;
 using Majik.Core.CardText;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
+using Majik.Core.Combat;
 using Majik.Core.Definitions;
 using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Effects;
@@ -63,19 +64,35 @@ public sealed class ConstructedTriggerTests
     });
 
     [Theory]
-    [InlineData("{1}")]
-    [InlineData("{C}{C}")]
-    [InlineData("{2}")]
-    public void ASecondWardTriggerNeedsItsOwnPrintedOccurrence(string extraCost) =>
+    [InlineData(false)]
+    [InlineData(true)]
+    public void EveryWardMarkerNeedsItsOwnPrintedOccurrence(bool matchingFirst) =>
         Visit("Hulking Raptor", (row, card, record) =>
         {
-            var extra = WardTriggerWiring.Attach(new WardEffect((Permanent)card, ManaCost.Parse(extraCost)), card.Owner!,
-                triggers: card.Owner!.Game!.Services.Triggers);
+            var matching = card.AbilitiesOfEveryFace.OfType<KeywordAbility>().Single(k => k.Keyword == "Ward");
+            var conflicting = new KeywordAbility("Ward", card, card.Owner, 2) { Parameter = "{C}{C}" };
+            card.RemoveAbility(matching);
+            card.AddAbility(matchingFirst ? matching : conflicting);
+            card.AddAbility(matchingFirst ? conflicting : matching);
 
-            var report = new ConstructedLineReport();
-            var build = new ConstructedLineBuild(row, row, card, card.Owner!, "named game", record, null, report.Problems);
-            foreach (var comparison in ConstructedLineComparison.Discover()) build.Run(comparison, report);
-            build.Flush(report);
+            var (build, report) = CompareInstalledLines(row, card, record);
+            build.Consumed.Should().Contain(matching).And.NotContain(conflicting);
+            report.Problems.Should().ContainSingle().Which.Should().Contain("unmatched Ward marker").And.Contain("{C}{C}");
+        });
+
+    [Theory]
+    [InlineData("{1}", false)]
+    [InlineData("{C}{C}", false)]
+    [InlineData("{2}", false)]
+    [InlineData("{1}", true)]
+    public void ASecondWardTriggerNeedsItsOwnPrintedOccurrence(string extraCost, bool legacyStack) =>
+        Visit("Hulking Raptor", (row, card, record) =>
+        {
+            var services = card.Owner!.Game!.Services;
+            var extra = WardTriggerWiring.Attach(new WardEffect((Permanent)card, ManaCost.Parse(extraCost)), card.Owner!,
+                stackFallback: legacyStack ? services.Stack : null, triggers: services.Triggers);
+            if (legacyStack) extra.Program.Should().BeNull();
+            var (build, report) = CompareInstalledLines(row, card, record);
 
             build.IsClaimed(1).Should().BeTrue();
             build.Consumed.Should().NotContain(extra);
@@ -84,18 +101,18 @@ public sealed class ConstructedTriggerTests
         });
 
     [Theory]
-    [InlineData("Ward {W/U}\nWard {U/B}")]
-    [InlineData("Ward {W/U}, ward {U/B}")]
-    [InlineData("Ward {W/U}, ward {W/U}")]
-    public void EachPrintedWardUsesOneMatchingMarkerAndTrigger(string text) =>
+    [InlineData("Ward {W/U}\nWard {U/B}", "{W/U}", "{U/B}", null)]
+    [InlineData("Ward {W/U}, ward {U/B}", "{W/U}", "{U/B}", null)]
+    [InlineData("Ward {W/U}, ward {W/U}", "{W/U}", "{W/U}", null)]
+    [InlineData("Ward {0}, ward {0}", "{0}", "{0}", 0)]
+    public void EachPrintedWardUsesOneMatchingMarkerAndTrigger(string text, string firstCost, string secondCost, int? arg) =>
         Visit("Hulking Raptor", (row, card, record) =>
         {
             var (printed, claim) = ClaimKeywordLine(row, record, text);
             var owner = card.Owner!;
-            var secondCost = text.EndsWith("{U/B}", StringComparison.Ordinal) ? "{U/B}" : "{W/U}";
-            var first = new KeywordAbility("Ward", card, owner) { Parameter = "{W/U}" };
-            var second = new KeywordAbility("Ward", card, owner) { Parameter = secondCost };
-            var firstTrigger = WardTriggerWiring.Build(new WardEffect((Permanent)card, ManaCost.Parse("{W/U}")), owner);
+            var first = new KeywordAbility("Ward", card, owner, arg) { Parameter = firstCost };
+            var second = new KeywordAbility("Ward", card, owner, arg) { Parameter = secondCost };
+            var firstTrigger = WardTriggerWiring.Build(new WardEffect((Permanent)card, ManaCost.Parse(firstCost)), owner);
             var secondTrigger = WardTriggerWiring.Build(new WardEffect((Permanent)card, ManaCost.Parse(secondCost)), owner);
 
             var result = Check(printed, card, claim, abilities: [second, first], triggers: [secondTrigger, firstTrigger]);
@@ -108,14 +125,32 @@ public sealed class ConstructedTriggerTests
     public void WardMultiplicityIsComparedWithinThePrintedFaceAndGate() => Visit("Hulking Raptor", (row, card, record) =>
     {
         var owner = card.Owner!;
+        var other = owner.Game!.Players[1];
         var back = WardTriggerWiring.Build(new WardEffect((Permanent)card, ManaCost.Parse("{2}")), owner);
-        var gated = WardTriggerWiring.Build(new WardEffect((Permanent)card, ManaCost.Parse("{2}")), owner);
+        var gated = WardTriggerWiring.Build(new WardEffect((Permanent)card, ManaCost.Parse("{2}")), owner,
+            stackFallback: owner.Game.Services.Stack);
+        var backMarker = new KeywordAbility("Ward", card, owner, 2);
+        var gatedMarker = new KeywordAbility("Ward", card, owner, 2);
         card.AddBackFaceAbility(back);
+        card.AddBackFaceAbility(backMarker);
         card.AddAbility(gated);
+        card.AddAbility(gatedMarker);
         card.GateAbility(gated, SectionGate.AtLevel(2));
+        card.GateAbility(gatedMarker, SectionGate.AtLevel(2));
 
-        var result = Check(row, card, record);
+        var unrelated = new TriggeredAbility(card, owner, back.Condition,
+            effects: [new Effect("An unrelated effect when a target is chosen", () => { })], activeZones: [ZoneType.Battlefield]);
+        var anotherSource = new Creature("Another", "{1}", 1, 1);
+        var foreign = WardTriggerWiring.Build(new WardEffect(anotherSource, ManaCost.Parse("{2}")), owner);
+        var otherController = WardTriggerWiring.Build(new WardEffect((Permanent)card, ManaCost.Parse("{2}")), other);
+        card.AddAbility(unrelated);
+        var abilities = card.AbilitiesOfEveryFace.Concat([
+            new KeywordAbility("Ward", anotherSource, owner, 2), new KeywordAbility("Ward", card, other, 2),
+        ]).ToArray();
+        var triggers = ConstructedTriggers.Own(card).Concat([foreign, otherController]).ToArray();
+        var result = Check(row, card, record, triggers, abilities);
         result.Problems.Should().BeEmpty();
+        result.Compared["keyword marker"].Should().Be(1);
         result.Compared["ward trigger"].Should().Be(1);
     });
 
@@ -291,6 +326,44 @@ public sealed class ConstructedTriggerTests
             found.Compared["keyword marker"].Should().Be(2);
             found.Compared["ward trigger"].Should().Be(1);
         });
+
+    [Theory]
+    [InlineData("\"", "\"", "LEVEL 2-3")]
+    [InlineData("\"", "\"", "LEVEL 2+")]
+    [InlineData("“", "”", "LEVEL 2-3")]
+    [InlineData("“", "”", "LEVEL 2+")]
+    public void AQuotedLevelAndFlyingLeaveTheDeckBuiltWardIntact(string open, string close, string band)
+    {
+        var row = new CardEntity
+        {
+            Name = "Hulking Raptor", ManaCost = "{2}{G}{G}", TypeLine = "Creature — Dinosaur", Power = "5", Toughness = "3",
+            OracleText = $"Other creatures you control have {open}Level up {{1}}\nFlying\n{band}\nWard {{2}}\nHaste{close}.\nWard {{2}}",
+        };
+        var lines = PrintedLines.Of(row);
+        var wardLine = lines[^1];
+        wardLine.Section.Should().Be(LineSection.None);
+        wardLine.Context.Should().Be(PrintedParagraphContext.None);
+        var record = new CardRecord(row.Name, CardRecords.TextHash(row), lines.Select(line => new CardRecordLine(
+            line.Number, ["test fixture"], line.RecordText)).ToArray());
+
+        var repo = new EmbeddedCardRepository(() => [row]);
+        NamedDeckBuild.Visit([row], (_, canonical, built, _) =>
+        {
+            CardRecords.TextHash(canonical).Should().Be(record.TextHash);
+            var raptor = Assert.IsType<Creature>(built);
+            CombatAbilities.HasFlying(raptor).Should().BeFalse();
+            var marker = raptor.AbilitiesOfEveryFace.OfType<KeywordAbility>().Should().ContainSingle(k => k.Keyword == "Ward").Subject;
+            marker.Arg.Should().Be(2);
+            marker.Parameter.Should().Be("{2}");
+
+            var (build, report) = CompareInstalledLines(canonical, raptor, record);
+            report.Problems.Should().BeEmpty();
+            report.Compared["keyword marker"].Should().Be(1);
+            report.Compared["ward trigger"].Should().Be(1);
+            build.IsClaimed(lines[^3].Number).Should().BeFalse();
+            build.IsClaimed(wardLine.Number).Should().BeTrue();
+        }, repository: repo);
+    }
 
     [Theory]
     [InlineData("convoke")]
@@ -894,6 +967,16 @@ public sealed class ConstructedTriggerTests
         IReadOnlyList<TriggeredAbility>? triggers = null, IReadOnlyList<IAbility>? abilities = null) =>
         ConstructedTriggers.Check(row, card, record, new HashSet<IAbility>(ReferenceEqualityComparer.Instance),
             triggers, abilities);
+
+    private static (ConstructedLineBuild Build, ConstructedLineReport Report) CompareInstalledLines(
+        CardEntity row, Card card, CardRecord record)
+    {
+        var report = new ConstructedLineReport();
+        var build = new ConstructedLineBuild(row, row, card, card.Owner!, "named game", record, null, report.Problems);
+        foreach (var comparison in ConstructedLineComparison.Discover()) build.Run(comparison, report);
+        build.Flush(report);
+        return (build, report);
+    }
 
     private static void Visit(string name, Action<CardEntity, Card, CardRecord> visit)
     {
