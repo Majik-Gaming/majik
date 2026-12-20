@@ -457,6 +457,10 @@ Majik.Core/Domain/DomainEvents/BecameMonstrousEvent.cs	Majik.Core.Api.Tests	clas
 Majik.Core.Api.Tests/DeckCardBehaviour/triggered-may-inventory.tsv	Majik.Core.Api.Tests	class	DeckCardBehaviour.TriggeredMayInventoryTests	17.112	optional instructions are observed in play
 Majik.Core.Api.Tests/Families/TriggeredLineGames.cs	Majik.Core.Api.Tests	class	Families.TriggeredLineProofTests	-	real games of every triggered line
 Majik.Core/CardText/Families/TriggeredLineFamily.cs	Majik.Core.Api.Tests	class	Families.MandatoryCastCountersInAGameTests	-	mandatory cast counter placement, replacement, and deck admission
+Majik.Core/CardText/Families/Triggers/SpellCastTriggerFamily.cs	Majik.Core.Tests	class	CardText.TriggeredFrameFamilyTests	-	typed spell filters and whole owned cast-trigger wording
+Majik.Core/CardText/Families/Triggers/SpellCastTriggerFamily.cs	Majik.Core.Api.Tests	class	Families.FirespitterWhelpInAGameTests	-	overlapping alternative spell matches fire once and damage each opponent
+Majik.Core/CardText/Families/FixedOpponentDamage.cs	Majik.Core.Api.Tests	class	Families.ExpendOpponentDamageInAGameTests	-	fixed untargeted opponent damage and fourth-seat stack replay
+Majik.Core/CardText/Families/FixedOpponentDamage.cs	Majik.Core.Api.Tests	class	Families.FirespitterWhelpInAGameTests	-	fixed opponent damage provenance and per-seat replacement
 Majik.Core/CardText/Families/TriggeredLineFamily.cs	Majik.Core.Api.Tests	class	Families.TriggeredLineReplayTests	-	replay real cast triggers at their saved decision or stack boundary
 Majik.Core/CardText/Families/TriggeredLineFamily.cs	Majik.Core.Tests	class	CardText.MandatoryCastCounterReaderTests	-	only a whole unconditional paragraph binds a mandatory cast counter
 Majik.Core/CardText/Families/TriggeredLineFamily.cs	Majik.Core.Tests	class	Simulation.FrameTriggersInAForkTests	-	fork waiting and stacked cast triggers with their original instruction
