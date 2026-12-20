@@ -242,7 +242,7 @@ public sealed class TriggeredMayInventoryTests
                 t.KeepOpeningHands = true;
                 t.ChoiceAnswer = p => p.ChoiceOptions?.SingleOrDefault(option => option.Label == "Bear") is { } bear
                     ? new ChoiceCommand(p.ChoiceView!.Kind, [bear.Id]) : null;
-                steps.Add(() => LiveTable.Cast(card));
+                steps.Add(() => { StackLibrary(); return LiveTable.Cast(card); });
                 break;
             case Drive.Dies:
                 t.PreferTargets.Add(card.InstanceId);
