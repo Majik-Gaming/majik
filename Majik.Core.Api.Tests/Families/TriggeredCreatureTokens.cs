@@ -10,19 +10,20 @@ namespace Majik.Core.Api.Tests.Families;
 
 /// <summary>The characteristics a printed token instruction promises. The expected values come from the proof's words,
 /// independently of the effect reader and of the token creation path (CR 111.2, 111.3).</summary>
-internal sealed partial record TriggeredCreatureToken(int Power, int Toughness, ManaColor Color, CardSubtype Subtype, bool Flying)
+internal sealed partial record TriggeredCreatureToken(int Power, int Toughness, ManaColor Color, CardSubtype Subtype, bool Flying, int Count = 1)
 {
-    [GeneratedRegex(@"^create a (\d+)/(\d+) (\w+) (\w+) creature token( with flying)?$")]
+    [GeneratedRegex(@"^create (a|two) (\d+)/(\d+) (\w+) (\w+) creature token(s)?( with flying)?$")]
     private static partial Regex Effect();
 
     internal static TriggeredCreatureToken? Read(string text)
     {
         var match = Effect().Match(text);
-        return match.Success ? new(
-            int.Parse(match.Groups[1].Value, CultureInfo.InvariantCulture),
+        var pair = match.Groups[1].Value == "two";
+        return match.Success && pair == match.Groups[6].Success ? new(
             int.Parse(match.Groups[2].Value, CultureInfo.InvariantCulture),
-            Enum.Parse<ManaColor>(match.Groups[3].Value, ignoreCase: true),
-            Enum.Parse<CardSubtype>(match.Groups[4].Value), match.Groups[5].Success) : null;
+            int.Parse(match.Groups[3].Value, CultureInfo.InvariantCulture),
+            Enum.Parse<ManaColor>(match.Groups[4].Value, ignoreCase: true),
+            Enum.Parse<CardSubtype>(match.Groups[5].Value), match.Groups[7].Success, pair ? 2 : 1) : null;
     }
 
     internal void Compare(Player creator, IEnumerable<Permanent> newPermanents, int expectedCount)

@@ -133,8 +133,8 @@ public sealed class GrantedAbilitiesFollowControlInAGameTests
 
         t.Problems.Should().BeEmpty();
         traveler.Zone.Should().Be(ZoneType.Graveyard);
-        t.Bob.Zones.Battlefield.GetCards().Where(c => c.Name == "Spirit").Should().ContainSingle("the thief's trigger makes the thief's token");
-        t.Alice.Zones.Battlefield.GetCards().Where(c => c.Name == "Spirit").Should().BeEmpty();
+        t.Bob.Zones.Battlefield.GetCards().Where(c => c.Name == "Spirit Token").Should().ContainSingle("the thief's trigger makes the thief's token");
+        t.Alice.Zones.Battlefield.GetCards().Where(c => c.Name == "Spirit Token").Should().BeEmpty();
     }
 
     /// <summary>#5274 — the dies and leaves triggers of the card factories read
@@ -178,8 +178,8 @@ public sealed class GrantedAbilitiesFollowControlInAGameTests
     public Task ADiesTriggersToken_OfAStolenDoomedDissenter_IsTheThiefs() =>
         AStolenCreatureThatDies_TriggersForTheThief("Doomed Dissenter", t =>
         {
-            t.Bob.Zones.Battlefield.GetCards().Where(c => c.Name == "Zombie").Should().ContainSingle("the thief's trigger makes the thief's token");
-            t.Alice.Zones.Battlefield.GetCards().Where(c => c.Name == "Zombie").Should().BeEmpty();
+            t.Bob.Zones.Battlefield.GetCards().Where(c => c.Name == "Zombie Token").Should().ContainSingle("the thief's trigger makes the thief's token");
+            t.Alice.Zones.Battlefield.GetCards().Where(c => c.Name == "Zombie Token").Should().BeEmpty();
         });
 
     [Fact]

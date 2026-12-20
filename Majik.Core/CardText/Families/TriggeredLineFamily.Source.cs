@@ -14,7 +14,9 @@ public sealed partial class TriggeredLineFamily : IAbilitySourceWriter
     // the source by no word, so its line is not one the grammar reads.
     private static bool IsOwn(TriggeredAbilityDef frame)
     {
-        if (frame.Effect is EffectDef.Modal or EffectDef.CreateCreatureTokens { Count: QuantityDef.Fixed { Value: 2 } }) return false;
+        if (frame.Effect is EffectDef.Modal || SelfTokenActionsFamily.OwnsEntry(frame)
+            || frame.Effect is EffectDef.CreateCreatureTokens { Count: QuantityDef.Fixed { Value: 2 } } && !IsFixedSelfCreatureToken(frame))
+            return false;
         if (frame.When is TriggerDef.AttacksSelf { While: not null } && !IsQualifiedAttackStun(frame)) return false;
         try
         {
@@ -23,6 +25,7 @@ public sealed partial class TriggeredLineFamily : IAbilitySourceWriter
                         or TriggerDef.YourCreatureSubtypeHitsAPlayer
                     || frame is { When: TriggerDef.EntersSelf, If: not null }
                     || frame.Effect is EffectDef.ExileTopForPlay
+                        or EffectDef.RevealFirstLandTapped
                         or EffectDef.GainLife { Amount: QuantityDef.TriggeringCreatureToughness }
                     || frame.If is not null && frame.Effect is EffectDef.CreateCreatureTokens) || IsProved(frame))
                 && FrameOf(Render(frame), Host(SelfOfFrame(frame))) == frame;
