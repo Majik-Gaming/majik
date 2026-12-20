@@ -6,7 +6,9 @@ using Majik.Core.Api.Tests.DeckCardBehaviour;
 using Majik.Core.CardData;
 using Majik.Core.CardData.Factories;
 using Majik.Core.Events;
+using Majik.Core.Mana;
 using Majik.Core.StateMachine;
+using Majik.Core.ValueObjects;
 using Majik.Core.Zones;
 using Xunit;
 using static Majik.Core.StateMachine.StepStateType;
@@ -194,13 +196,43 @@ public sealed class ManaEmptiesAsStepsEndInAGameTests
         t.Problems.Should().BeEmpty();
     }
 
+    [Fact]
+    public async Task LeylineTyrantKeepsOnlyTheOriginalRedUnitsAcrossStepsPhasesAndTurns()
+    {
+        const string name = "Leyline Tyrant";
+        var table = Table(battlefield: [name, "Mountain", "Island", "Haven of the Spirit Dragon"]);
+        var mountain = table.In(table.Alice, ZoneType.Battlefield, "Mountain");
+        var island = table.In(table.Alice, ZoneType.Battlefield, "Island");
+        var haven = table.In(table.Alice, ZoneType.Battlefield, "Haven of the Spirit Dragon");
+        IReadOnlyList<ManaUnit>? red = null;
+        var heldOnOpponentsTurn = false;
+
+        await Play(table, _ =>
+        {
+            var units = table.Alice.ManaPool.Units;
+            if (table.AliceTurn && table.Facade.CurrentPhase == Upkeep && units.Length == 3)
+                red = units.Where(unit => unit.Color == ManaColor.Red).ToArray();
+            if (red is null || (table.AliceTurn && table.Facade.CurrentPhase == Upkeep)) return;
+            units.Should().Equal(red);
+            table.Alice.ManaPool.CountsFor(ManaSpendContext.None).Red.Should().Be(1);
+            heldOnOpponentsTurn |= !table.AliceTurn;
+        }, maxTurns: 2, At(Upkeep,
+            () => new ActivateManaAbilityCommand(mountain.InstanceId, "R"),
+            () => new ActivateManaAbilityCommand(island.InstanceId, "U"),
+            () => new ActivateManaAbilityCommand(haven.InstanceId, "R")));
+
+        red.Should().HaveCount(2).And.ContainSingle(unit => unit.Restriction != null);
+        heldOnOpponentsTurn.Should().BeTrue();
+        table.Problems.Should().BeEmpty();
+    }
+
     // ---- the class --------------------------------------------------------
 
     /// <summary>Implemented cards whose printed text keeps mana, each proved
     /// above. The seed carries no text for two-faced cards, so those are named
     /// here by hand.</summary>
     private static readonly string[] KeepsMana =
-        ["Karn, Legacy Reforged", "Birgi, God of Storytelling", "Avatar Roku"];
+        ["Karn, Legacy Reforged", "Birgi, God of Storytelling", "Avatar Roku", "Leyline Tyrant"];
 
     private static readonly string[] TwoFaced = ["Birgi, God of Storytelling", "Avatar Roku"];
 

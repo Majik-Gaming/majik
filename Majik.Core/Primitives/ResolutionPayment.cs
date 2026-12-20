@@ -56,7 +56,10 @@ public static class ResolutionPayment
 
     /// <summary>Pay while resolving and return the completed payment for instructions that refer
     /// to what paid it (CR 118.12, 608.2h). Null when no payment is attempted.</summary>
-    public static async ValueTask<PaymentReceipt?> PayWithReceiptAsync(PaymentOffer offer, ResolutionContext ctx)
+    public static ValueTask<PaymentReceipt?> PayWithReceiptAsync(PaymentOffer offer, ResolutionContext ctx) =>
+        PayWithReceiptAsync(offer, ctx, accepted: false);
+
+    private static async ValueTask<PaymentReceipt?> PayWithReceiptAsync(PaymentOffer offer, ResolutionContext ctx, bool accepted)
     {
         ArgumentNullException.ThrowIfNull(offer);
         ArgumentNullException.ThrowIfNull(ctx);
@@ -64,7 +67,6 @@ public static class ResolutionPayment
 
         var game = payer.Game;
         var multiplayer = game is { Players.Count: > 2 };
-        var accepted = false;
         while (!payer.HasLost)
         {
             try
@@ -129,6 +131,73 @@ public static class ResolutionPayment
                 return null;
             }
         }
+    }
+
+    /// <summary>CR 118.2–5. Choose and pay any amount of one color while resolving.
+    /// A refusal or cancelled payment is null. An acknowledged zero payment is zero.</summary>
+    internal static async ValueTask<int?> PayAnyColorAmountAsync(Player payer, ICard source, ManaColor color,
+        ResolutionContext context, BotIntent intent)
+    {
+        var game = payer.Game;
+        var channel = context.DecisionsOf(payer);
+        if (payer.HasLost || channel is null) return null;
+        var decisions = game is { Players.Count: > 2 } ? new CostQuestions(channel, context) : channel;
+        var pip = ManaCost.OneOf(color).ToBraceString();
+        var consent = false;
+        while (!payer.HasLost)
+        {
+            try
+            {
+                var view = context.Game?.AsSeenBy(payer);
+                var question = new DecisionContext(DecisionReason.PayCost, $"Pay any amount of {pip}?")
+                {
+                    Source = source, View = view, Intent = intent,
+                };
+                if (!consent)
+                {
+                    consent = await decisions.Ask(new YesNo(payer, question), context.Ct).ConfigureAwait(false);
+                    if (!consent) return null;
+                }
+
+                var available = new ManaAvailability(PaymentContext.For(payer));
+                bool CanPay(int amount) => amount == 0 || available.CanPayWithAnySource(ManaCost.OfColor(color, amount),
+                    ManaSpendContext.None, subject: source);
+
+                // Size the bot's choice using the same payable cost that will be committed. It is
+                // a suggestion, because a repeatable source can provide more than the sizing hint.
+                var most = available.Potential;
+                var least = 0;
+                while (least < most)
+                {
+                    var probe = least + (int)(((long)most - least + 1) / 2);
+                    if (CanPay(probe)) least = probe;
+                    else most = probe - 1;
+                }
+                var amount = await decisions.Ask(new ChooseNumber(payer,
+                    question with { Reason = DecisionReason.X, Prompt = $"How much {pip} will you pay?" })
+                {
+                    Suggested = least,
+                    CanPayAmount = CanPay,
+                }, context.Ct).ConfigureAwait(false);
+                if (amount == 0) return 0;
+                var offer = PaymentOffer.MayPay(payer, ManaCost.OfColor(color, amount), source, "complete the payment", intent);
+                return await PayWithReceiptAsync(offer, context, accepted: true).ConfigureAwait(false) is { Paid: true } paid
+                    ? paid.Spent.Count : null;
+            }
+            catch (CastCancelledException)
+            {
+                return null;
+            }
+            catch (DecisionInterrupted interrupted) when (game is { Players.Count: > 2 })
+            {
+                if (interrupted.Intake is { } point)
+                    await game.DrainDeparturesAsync(point, context.Ct).ConfigureAwait(false);
+                else
+                    await game.TakeUpConcessionsAsync(DepartureBoundary.ResolutionChoice, context.Ct).ConfigureAwait(false);
+                if (game.NextInTurnOrder(payer) is null) return null;
+            }
+        }
+        return null;
     }
 
     // This procedure rebuilds the unpaid plan and keeps any accepted consent

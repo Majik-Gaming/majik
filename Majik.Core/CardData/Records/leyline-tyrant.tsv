@@ -1,0 +1,6 @@
+card	line	proved by	text
+Leyline Tyrant	hash	3abbf57b06a52a52	
+Leyline Tyrant	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R}{R} Creature — Dragon 4/4
+Leyline Tyrant	1	family:combat-keyword(flying)	Flying
+Leyline Tyrant	2	family:retain-colored-mana(red)	You don't lose unspent red mana as steps and phases end.
+Leyline Tyrant	3	family:dies-optional-mana-reflexive-damage(red)	When this creature dies, you may pay any amount of {R}. When you do, it deals that much damage to any target.

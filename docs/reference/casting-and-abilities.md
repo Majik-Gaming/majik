@@ -436,6 +436,10 @@ The shared `Triggers` builders declare when a zone-change condition reads the ga
 
 `TriggeredAbilityDef.FunctionsIn` gives a typed trigger its active zone (CR 113.6m). A graveyard ability that offers mana to return its own card asks through `ResolutionPayment` as the ability resolves (CR 118.12, 605.3a). On payment it moves that exact source object from the payer's graveyard to hand through `ZoneService` (CR 109.5, 400.3, 400.7). The payment instruction still resolves after the source moves (CR 113.7a, 608.2c).
 
+When a static ability retains a color as steps and phases end, `Player.EmptyManaPool` keeps each unit of that color with its original source, spend restriction, rider and duration. The boundary reads who controls the active ability at that moment (CR 106.4, 500.4, 611.3a).
+
+An optional amount paid during resolution uses the ordinary payment plan for the chosen amount of the printed color. Declining produces no receipt. Acknowledging a zero payment completes the action (CR 118.3a, 118.5). A typed reflexive trigger queues a separate firing with the payment amount and the creator's original source and controller. Its target is chosen as it goes on the stack, and a copy can keep or change that target while carrying the original payment (CR 603.12, 707.10).
+
 Explicitly enqueueing a typed modal trigger while its earlier firing is unresolved gives the new firing its own identity and source stamp. APNAP groups it by its captured controller, and the chosen order carries the same firing objects onto the stack (CR 400.7, 603.3a–c). Replay identifies a modal order option by its stamped source, incarnation, controller and the firing's own creation slot. The occurrence counts offers with that same binding.
 
 A typed trigger with one required targetless mode uses the existing mode prompt before the stack entry is published (CR 603.3c, 700.2b). Its choice and proof trace belong to that entry. A game fork carries the entry with its announced choice, and a firing that still waits makes its choice in the fork. Replay uses the recorded mode answer and the existing prompt contract.

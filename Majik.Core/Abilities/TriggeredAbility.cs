@@ -159,7 +159,7 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
         GetType() == typeof(TriggeredAbility) && Program is { } program
         && (ModeRequest is null ? _chosenModes is null && ModalPlay is null : HasTypedMode && ModeRequest.IsSingleMode)
         && _chosenDamageDivision is null
-        && OptionalPrompt == program.Optional && OnceEachTurnLine is null && RoomDoorOrdinal is null && !IsReflexive
+        && OptionalPrompt == program.Optional && OnceEachTurnLine is null && RoomDoorOrdinal is null && IsReflexive == program.IsReflexive
         && TargetRequests.Count == program.Targets && DamageDivision is null && _targets.Count == 0
         && (_held.Slots.Count == 0 || _held.Slots.Count == program.Targets)
         && ActiveWhen is null && _targetRequestsFor is null
@@ -381,6 +381,28 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
         copy._modalState = new CopiedMode(
             mode.Trace ?? ModalResolutionTrace.Capture(source, controller, copy.ModeRequest!.Modes.Count, mode.Choice),
             stamp.Transforms);
+        return copy;
+    }
+
+    /// <summary>CR 707.10b. A typed reflexive copy keeps the creator's source and the paid amount in its program.</summary>
+    internal TriggeredAbility CopyReflexiveOnStack(Guid entryId, Player controller)
+    {
+        if (Program is not Simulation.TriggerProgram.FrameProgram { IsReflexive: true } program
+            || !CarriesOnlyItsProgram || Source is not ICard source)
+            throw new InvalidOperationException("Only a typed reflexive trigger can be copied here.");
+        if (controller.HasLost || (Controller.Game is { } game && !ReferenceEquals(controller.Game, game)))
+            throw new InvalidOperationException("The copy needs a controller still in this game.");
+
+        var copy = program.Frame.Build(source, controller);
+        lock (_firingStamps)
+        {
+            if (!_entryStamps.TryGetValue(entryId, out var stamp))
+                throw new InvalidOperationException("The reflexive trigger has no stack entry to copy.");
+            copy.SourceObject = stamp.Object;
+            copy.ControllerWhenTriggered = controller;
+            copy._sourceHistory = stamp.History;
+            copy._held = _held;
+        }
         return copy;
     }
 

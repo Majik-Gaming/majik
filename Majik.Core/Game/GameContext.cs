@@ -112,10 +112,10 @@ public sealed class GameContext
 
     private Func<int?>? _suggestedActivationX;
 
-    /// <summary>A payable X for the activation being announced, if this view is asking for X.</summary>
+    /// <summary>A payable X when this view asks for the amount of a cost.</summary>
     public int? SuggestedActivationX => _suggestedActivationX?.Invoke();
 
-    internal GameContext ForActivationX(Func<int?> suggest)
+    internal GameContext WithSuggestedX(Func<int?> suggest)
     {
         var view = (GameContext)MemberwiseClone();
         view._suggestedActivationX = suggest;
