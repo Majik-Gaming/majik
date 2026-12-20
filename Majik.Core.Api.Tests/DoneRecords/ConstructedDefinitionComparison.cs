@@ -66,6 +66,7 @@ internal sealed class ConstructedDefinitionComparison : IConstructedLineComparis
         var (row, card) = (build.Row, build.Card);
         var lines = PrintedLines.Of(row);
         var definition = card.Definition;
+        var composed = definition is { Faces.Count: 1 } ? ReadComposedSpell(row, lines, record) : null;
         var used = new HashSet<object>(ReferenceEqualityComparer.Instance);
         var declaredPool = definition is null ? null : DeclaredPool(definition);
         var definitionRoute = build.Route.EndsWith("definition", StringComparison.Ordinal);
@@ -129,7 +130,7 @@ internal sealed class ConstructedDefinitionComparison : IConstructedLineComparis
                 }
             }
             if (anotherForm) continue;
-            if (spell is not null && !Spell(build, report, spell, side, problems) && abilities.Count == 0)
+            if (spell is not null && !Spell(build, report, composed ?? spell, side, problems) && abilities.Count == 0)
             {
                 // CR 113.3a: the old route's spell is not the typed one yet; #6320 step 1 compares it.
                 if (!build.IsNotCompared(line.Number))
@@ -290,6 +291,27 @@ internal sealed class ConstructedDefinitionComparison : IConstructedLineComparis
         ActivatedAbility activated => $"activated ability {activated.Definition?.ToString() ?? activated.GetType().Name}",
         _ => ability.GetType().Name,
     };
+
+    // CR 113.3a, 608.2c — the two proved paragraphs describe one spell's ordered steps.
+    // Read each step from its own citation so a drop, reversal, duplicate or extra target fails against the built spell.
+    private static SpellDef? ReadComposedSpell(CardEntity row, IReadOnlyList<PrintedLine> lines, CardRecord record)
+    {
+        if (lines is not [_, var first, var second]
+            || record.Lines is not [_, { IsProved: true } firstProof, { IsProved: true } secondProof]
+            || firstProof.Line != first.Number || firstProof.Text != first.RecordText
+            || secondProof.Line != second.Number || secondProof.Text != second.RecordText
+            || !LineText.IsUnconditional(first) || !LineText.IsUnconditional(second)
+            || !firstProof.ProvedBy.Any(proof => proof.StartsWith(
+                CardRecords.FamilyProofPrefix + AdditionalLandPlaySpellFamily.FamilyName + "(", StringComparison.Ordinal)))
+            return null;
+
+        var left = ConstructedTriggers.Read(row, first, firstProof).Spell;
+        var right = ConstructedTriggers.Read(row, second, secondProof).Spell;
+        return left is { Targets.Count: 0, Effect: EffectDef.AdditionalLandPlayThisTurn }
+            && right is { Targets.Count: 0, Effect: EffectDef.Draw { Count: QuantityDef.Fixed { Value: 1 } } }
+            ? new SpellDef(left.Targets, new EffectDef.Sequence(Seq.Of(left.Effect, right.Effect)))
+            : null;
+    }
 
     // CR 113.3a — a spell ability is the spell's own instruction. A card built from a definition holds the record;
     // any other route is compared with the spell it installs, and a difference there is #6320's, not a failure.

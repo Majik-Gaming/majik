@@ -49,6 +49,7 @@ internal sealed class FaceReplacement<TIntent>(
     public bool AsksOnEveryPath => effect.AsksOnEveryPath;
     public bool MayApplyMoreThanOnce => effect.MayApplyMoreThanOnce;
     public bool IsProhibition => effect.IsProhibition;
+    Func<TIntent, ICard, bool>? IReplacementEffect<TIntent>.ExistingMoveContributionClaim => effect.ExistingMoveContributionClaim;
     public string? Instead(TIntent intent) => effect.Instead(intent);
     public TIntent? Replace(TIntent intent, IReadOnlyList<object> history) => effect.Replace(intent, history);
     public TIntent? Preview(TIntent intent, IReadOnlyList<object> history) => effect.Preview(intent, history);

@@ -95,7 +95,7 @@ public partial class ZoneService
     private void ApplyMove(ZoneMove move, ZoneType fromZone)
     {
         var intent = IntentFor(move, fromZone);
-        if (intent is null) return;
+        if (intent is null || TryStageSynchronousMove(intent)) return;
         // An instruction naming even one card may be replaced by several moves (CR 614.6).
         using var eventScope = _simultaneous is null && move.Card.Zone == fromZone && _replacements?.Has<ZoneMoveIntent>() == true
             ? Simultaneously() : null;
@@ -135,10 +135,9 @@ public partial class ZoneService
     {
         ArgumentNullException.ThrowIfNull(mayLook);
         card = Revealed(card);
-        if (AlreadyMovingTogether(card)) return; // CR 400.7, 704.3 — the first move stands (#5293)
-        if (IsTokenThatLeft(card, fromZone)) return;
-        if (RefusedForALeaver(card, ZoneType.Exile, controller)) return; // CR 800.4d
+        if (!CanProposeMove(card, fromZone, ZoneType.Exile, controller)) return;
         var intent = BuildIntent(card, fromZone, ZoneType.Exile, controller);
+        if (TryStageSynchronousMove(intent, mayLook)) return;
         if (_replacements != null)
         {
             var replaced = _replacements.Apply(intent);
@@ -185,8 +184,7 @@ public partial class ZoneService
 
     private ZoneMoveIntent? IntentFor(ZoneMove move, ZoneType from)
     {
-        if (AlreadyMovingTogether(move.Card) || IsTokenThatLeft(move.Card, from)
-            || RefusedForALeaver(move.Card, move.To, move.Controller)) return null;
+        if (!CanProposeMove(move.Card, from, move.To, move.Controller)) return null;
         var intent = BuildIntent(move.Card, from, move.To, move.Controller) with
         {
             EntersTapped = move.EntersTapped,
@@ -199,13 +197,54 @@ public partial class ZoneService
         return move.EntersWith is { } counters ? intent.WithExtraCounter(counters.Type, counters.Amount) : intent;
     }
 
+    private bool CanProposeMove(ICard card, ZoneType from, ZoneType to, Player? controller) =>
+        (!AlreadyMovingTogether(card) || CanEnlistMove(card))
+        && !IsTokenThatLeft(card, from) && !RefusedForALeaver(card, to, controller);
+
+    private bool TryStageSynchronousMove(ZoneMoveIntent intent, IReadOnlyCollection<Player>? faceDownLookers = null,
+        (Zone Zone, int? Index)? direct = null)
+    {
+        if (_simultaneous is not { Batch: not null } preparing) return false;
+        preparing.Include([new(intent, direct)], preparing.Context!, null, synchronous: true, faceDownLookers: faceDownLookers);
+        return true;
+    }
+
     private ICard? _askingForEntry;
 
+    private void StageSynchronousContribution(Preparation input, SimultaneousScope together, EntryBatch batch)
+    {
+        if (PrepareSynchronousContribution(input, batch) is { } ready)
+            together.AddPrepared(ready, input);
+        else
+            batch.DropPayments(input.Position);
+    }
+
+    private PreparedMove? PrepareSynchronousContribution(Preparation input, EntryBatch batch)
+    {
+        var (original, direct, onEntered) = input.Move;
+        var intent = _replacements is null ? original : _replacements.ApplyDuringEntry(original, batch,
+            direct.HasValue ? NoteDirectChoiceSkipped(original.Card) : null);
+        ReleaseReplacedEntry(original, intent);
+        if (intent is null) return null;
+        var card = original.Card;
+        if (!input.IsCurrent || RefusedForALeaver(card, intent.ToZone, intent.Controller))
+        {
+            ReleaseReplacedEntry(original, null);
+            return null;
+        }
+        if (intent.ToZone == original.FromZone && intent.ToZone != original.ToZone)
+        {
+            RestoreSameZone(card, original.FromZone);
+            return null;
+        }
+        intent = EntryCounters.Resolve(BattleProtection.BeforeEntry(intent), _replacements);
+        return Prepare(new(card, original.FromZone, intent, batch.FaceDownLookers, direct, onEntered, null, input.Stamp));
+    }
+
     private async ValueTask<PreparedMove?> PrepareMoveAsync(ZoneMoveIntent original, ResolutionContext ctx,
-        (Zone Zone, int? Index)? direct = null, Action<Permanent>? onEntered = null)
+        (Zone Zone, int? Index)? direct, Action<Permanent>? onEntered, ObjectRef? expected)
     {
         var card = original.Card;
-        var expected = (card as Card)?.Ref;
         var previous = _askingForEntry;
         if (original.ToZone == ZoneType.Battlefield)
         {
@@ -230,7 +269,7 @@ public partial class ZoneService
             // replacements for its entry counters (CR 122.6).
             intent = await EntryCounters.ResolveAsync(intent, _replacements, ctx).ConfigureAwait(false);
             ctx.Ct.ThrowIfCancellationRequested();
-            if ((card as Card)?.Ref != expected || RefusedForALeaver(card, intent.ToZone, intent.Controller))
+            if (!IsCurrentMove(card, original.FromZone, expected) || RefusedForALeaver(card, intent.ToZone, intent.Controller))
             {
                 ReleaseReplacedEntry(original, null);
                 return null;
@@ -255,7 +294,10 @@ public partial class ZoneService
             ReleaseReplacedEntry(original, null);
             throw;
         }
-        finally { _askingForEntry = previous; }
+        finally
+        {
+            _askingForEntry = previous;
+        }
     }
 
     /// <summary>CR 111.8 — a token that has left the battlefield can't move to
@@ -393,21 +435,21 @@ public partial class ZoneService
     /// <see cref="CardMovedEvent.RevealedCard"/> = the card.
     /// </summary>
     private Announcement CommitStandInLeave(Card standIn, Card card, ZoneType fromZone, ZoneMoveIntent intent,
-        (Zone Zone, int? Index)? direct, CommitScope commit, Announcement announcement)
+        (Zone Zone, int? Index)? direct, CommitScope commit, Announcement announcement, bool deferNotification)
     {
         var to = intent.ToZone;
         var owner = card.Owner ?? standIn.Owner;
 
         (standIn as ManifestedCreature)?.ClearFaceDownState();   // revealed on departure
         if (standIn.BackFaceOf is not null) card.ContinueIncarnation(standIn);
-        standIn.ChangeZone(to, enchant: null, stackPower: announcement.StackPower);
+        standIn.ChangeZone(to, null, deferNotification, stackPower: announcement.StackPower); // leaves in no zone list
         standIn.HeldBy?.RemoveCard(standIn);
         standIn.Owner?.Zones.GetZone(fromZone).RemoveCard(standIn);
         if (!ReferenceEquals(standIn.Controller, standIn.Owner))
             standIn.Controller?.Zones.GetZone(fromZone).RemoveCard(standIn);
 
         card.SetController(owner);
-        card.SetZone(to);
+        card.ChangeZone(to, null, deferNotification);
         if (direct is { } d && d.Zone.Type == to) d.Zone.Place(card, d.Index);
         else (owner?.Zones.GetZone(to) as Zone)?.Place(card, index: null);
 
@@ -428,18 +470,10 @@ public partial class ZoneService
     /// entry is the move the game sees (#3929: a caller's bare set of a
     /// funnelled zone is not a zone change, so this must be a commit).
     /// </summary>
-    internal static void StashUnderFaceDown(Card card)
+    private static void StashUnderFaceDown(Card card, bool deferNotification)
     {
-        card.BeginCommit();
-        try
-        {
-            card.HeldBy?.RemoveCard(card);
-            card.Zone = ZoneType.Exile;
-        }
-        finally
-        {
-            card.EndCommit();
-        }
+        card.HeldBy?.RemoveCard(card);
+        card.ChangeZone(ZoneType.Exile, null, deferNotification);
     }
 
     /// <summary>
@@ -644,6 +678,11 @@ public partial class ZoneService
     /// </summary>
     internal void CommitDirectMove(Card card, ZoneType fromZone, Zone destination, int? index)
     {
+        if (AlreadyMovingTogether(card) && (destination.Type != ZoneType.Battlefield || !CanEnlistMove(card)))
+        {
+            RestoreSameZone(card, fromZone);
+            return;
+        }
         var controller = destination.Type == ZoneType.Battlefield ? destination.Player : null;
         // Restore a caller's provisional removal before replacements or simultaneous
         // choices inspect the old game. The commit removes it if entry succeeds.
@@ -664,10 +703,13 @@ public partial class ZoneService
             return;
         }
         var intent = new ZoneMoveIntent(card, fromZone, destination.Type, controller, WasCast: card.WasCast);
+        // CR 614.6, 616.1. Competing contributions are ordered before they spend
+        // replacements. A battlefield add keeps its explicit destination and index.
+        if (destination.Type == ZoneType.Battlefield && TryStageSynchronousMove(intent, direct: (destination, index)))
+            return;
         if (_replacements != null)
         {
-            var replaced = _replacements.ApplyWithoutChoices(intent,
-                skipped => ChoiceReplacementSkipped?.Invoke(card, skipped));
+            var replaced = _replacements.ApplyWithoutChoices(intent, NoteDirectChoiceSkipped(card));
             ReleaseReplacedEntry(intent, replaced);
             if (replaced is null && destination.Type == ZoneType.Battlefield) return;
             intent = replaced ?? intent;
@@ -675,6 +717,9 @@ public partial class ZoneService
 
         CommitMove(card, fromZone, intent, direct: (destination, index));
     }
+
+    private Action<object> NoteDirectChoiceSkipped(ICard card) =>
+        skipped => ChoiceReplacementSkipped?.Invoke(card, skipped);
 
     /// <summary>
     /// #3933 — put a new object onto <paramref name="controller"/>'s
@@ -719,14 +764,30 @@ public partial class ZoneService
         }
         var card = intent.Card;
         var from = intent.FromZone;
-        if (_replacements != null)
+        var physical = MoveIdentity(card) as Card;
+        var faceDownEntry = physical is not null && !ReferenceEquals(physical, card);
+        using var scope = faceDownEntry ? Simultaneously() : null;
+        var holding = faceDownEntry ? _simultaneous : null;
+        var expected = faceDownEntry ? physical!.Ref : (ObjectRef?)null;
+        if (faceDownEntry && !IsCurrentMove(card, from, expected)) return;
+        var original = intent;
+        holding?.ReservePhysical(physical!, original, expected!.Value);
+        try
         {
-            var replaced = _replacements.Apply(intent);
-            ReleaseReplacedEntry(intent, replaced);
-            if (replaced is null) return;
-            intent = replaced;
+            if (_replacements != null)
+            {
+                var replaced = _replacements.Apply(intent);
+                ReleaseReplacedEntry(intent, replaced);
+                if (replaced is null) return;
+                intent = replaced;
+            }
+            CommitMove(card, from, intent, direct: direct, onEntered: onEntered, requested: ZoneType.Battlefield,
+                expected: expected);
         }
-        CommitMove(card, from, intent, direct: direct, onEntered: onEntered, requested: ZoneType.Battlefield);
+        finally
+        {
+            if (holding is not null && !holding.Holds(physical!)) holding.ReleaseReservation(physical!, original);
+        }
     }
 
     internal ValueTask PutNewObjectOntoBattlefieldAsync(Card obj, Player controller, ResolutionContext ctx,
@@ -759,6 +820,7 @@ public partial class ZoneService
             if (obj is Permanent refused) CopyGifts.AbandonEntry(refused);
             return null;
         }
+        if (AlreadyMovingTogether(obj) && (obj is not ManifestedCreature || !CanEnlistMove(obj))) return null;
         controller.Game?.ReplayInstances.Created(obj);
         obj.StartAsNewObjectIn(from);
         // CR 122.6 — "create a token with N +1/+1 counters on it": the counters it enters with.
@@ -902,8 +964,13 @@ public partial class ZoneService
 
     private void CommitMove(ICard card, ZoneType fromZone, ZoneMoveIntent intent,
         IReadOnlyCollection<Player>? faceDownLookers = null, (Zone Zone, int? Index)? direct = null, Action<Permanent>? onEntered = null,
-        Decisions.IDecisions? decisions = null, ZoneType? requested = null, bool isReversal = false)
+        Decisions.IDecisions? decisions = null, ZoneType? requested = null, bool isReversal = false, ObjectRef? expected = null)
     {
+        if (expected is not null && !IsCurrentMove(card, fromZone, expected))
+        {
+            ReleaseReplacedEntry(intent, null);
+            return;
+        }
         if (intent.ToZone == fromZone && (requested ?? direct?.Zone.Type) is { } destination && destination != fromZone)
         {
             RestoreSameZone(card, fromZone);
@@ -916,7 +983,7 @@ public partial class ZoneService
         // apply to them. A no-op when MoveCardAsync already resolved them.
         intent = BattleProtection.BeforeEntry(intent);
         intent = EntryCounters.Resolve(intent, _replacements);
-        var move = new PendingMove(card, fromZone, intent, faceDownLookers, direct, onEntered, decisions)
+        var move = new PendingMove(card, fromZone, intent, faceDownLookers, direct, onEntered, decisions, expected)
             { IsReversal = isReversal };
         if (_simultaneous is { } together && (direct is null || intent.ToZone == ZoneType.Battlefield || direct.Value.Zone.Type == ZoneType.Battlefield))
         {
@@ -930,14 +997,27 @@ public partial class ZoneService
         AnnounceTogether(made);
     }
 
-    private Announcement[] CommitOne(PreparedMove prepared, Action? beforeCommit = null)
+    private Announcement[] CommitOne(PreparedMove prepared)
     {
+        prepared = ResolveFaceDownRedirect(prepared);
         Announcement[] occurrences = [Occurrence(prepared.Move)];
         MatchDepartures(occurrences);
-        beforeCommit?.Invoke();
         occurrences[0] = Commit(prepared, occurrences[0]);
         return occurrences;
     }
+
+    // CR 614.6 and 701.40a. Once the proposed face-down entry is redirected,
+    // the actual move is the underlying card leaving its original zone.
+    private static PreparedMove ResolveFaceDownRedirect(PreparedMove prepared)
+    {
+        var move = prepared.Move;
+        if (move.Intent.ToZone == ZoneType.Battlefield || ManifestingCard(move) is not { } card) return prepared;
+        return prepared with { Move = move with { Card = card, Intent = move.Intent with { Card = card } } };
+    }
+
+    private static Card? ManifestingCard(PendingMove move) =>
+        move.From is not (ZoneType.Battlefield or ZoneType.Stack)
+            && move.Card is ManifestedCreature { UnderlyingCard: Card card } && card.Zone == move.From ? card : null;
 
     private static void RestoreSameZone(ICard card, ZoneType fromZone)
     {
@@ -946,16 +1026,45 @@ public partial class ZoneService
             removed.Zone.Place(card, removed.Index);
     }
 
+    // The protected source must be in its new zone list before a subscriber can act on it.
+    private bool NeedsPlacedNotification(PendingMove move) =>
+        move.From != move.Intent.ToZone && ActiveFaceDownReservation(move.Card) is not null;
+
+    private void NotifyCommittedMove(PendingMove move, (Card Card, ZoneType From)? revealed = null)
+    {
+        if (move.Intent.ToZone == ZoneType.Battlefield && move.From is not (ZoneType.Exile or ZoneType.Battlefield or ZoneType.Stack)
+            && move.Card is ManifestedCreature { UnderlyingCard: Card underlying }
+            && ActiveFaceDownReservation(underlying) is not null)
+            underlying.NotifyZoneChange(move.From, ZoneType.Exile);
+        if (move.Card is Card card && move.From != move.Intent.ToZone) card.NotifyZoneChange(move.From, move.Intent.ToZone);
+        if (revealed is { } underlyingDeparture && underlyingDeparture.From != move.Intent.ToZone)
+            underlyingDeparture.Card.NotifyZoneChange(underlyingDeparture.From, move.Intent.ToZone);
+        if (move.Intent.ToZone == ZoneType.Battlefield && move.Card is Permanent entrant)
+            move.OnEntered?.Invoke(entrant);
+    }
+
     // Only a prepared move can enter or announce. Rule 303.4f/g/i.
-    private Announcement Commit(PreparedMove prepared, Announcement occurrence, bool deferEntryNotification = false)
+    private Announcement Commit(PreparedMove prepared, Announcement occurrence, bool deferNotification = false)
     {
         var move = prepared.Move;
+        var underlying = move.Intent.ToZone == ZoneType.Battlefield ? ManifestingCard(move) : null;
+        var physical = underlying ?? move.Card as Card;
+        var reservation = ActiveFaceDownReservation(move.Card);
+        var notifyAfterPlacement = !deferNotification && move.From != move.Intent.ToZone && reservation is not null;
+        (Card, ZoneType)? revealed = notifyAfterPlacement && occurrence.Moved.RevealedCard is Card standInSource
+            ? (standInSource, standInSource.Zone) : null;
         var commit = new CommitScope(move.Card);
         try
         {
+            if (underlying is not null) StashUnderFaceDown(underlying, reservation is not null);
             var made = CommitMoveCore(move.Card, move.From, move.Intent, move.FaceDownLookers,
-                move.Direct, commit, occurrence, prepared.Host?.Current, deferEntryNotification);
-            if (!deferEntryNotification && move.Intent.ToZone == ZoneType.Battlefield && move.Card is Permanent entrant)
+                move.Direct, commit, occurrence, prepared.Host?.Current, deferNotification || notifyAfterPlacement);
+            // CR 400.7. Hold the just-placed incarnation through its internal
+            // notification. The scope releases it before CardMoved is published.
+            if (reservation is { } held && physical is not null) RenewCommittedReservation(physical, held, underlying is not null
+                ? ZoneType.Exile : move.Intent.ToZone);
+            if (notifyAfterPlacement) NotifyCommittedMove(move, revealed);
+            else if (!deferNotification && move.Intent.ToZone == ZoneType.Battlefield && move.Card is Permanent entrant)
                 move.OnEntered?.Invoke(entrant);
             return made;
         }
@@ -963,6 +1072,13 @@ public partial class ZoneService
         {
             commit.End();
         }
+    }
+
+    private void RenewCommittedReservation(Card physical, MoveClaim held, ZoneType destination)
+    {
+        var current = physical.Ref;
+        if (physical.Zone != destination || current != new ObjectRef(held.Source.CardId, held.Source.Incarnation + 1)) return;
+        _faceDownReservations![physical] = held with { Source = current };
     }
 
     /// <summary>#3929 — marks the card (and the card it stands in for) as
@@ -997,7 +1113,7 @@ public partial class ZoneService
         object? enchant, bool deferEntryNotification)
     {
         if (occurrence.Moved.RevealedCard is Card revealed)
-            return CommitStandInLeave((Card)card, revealed, fromZone, intent, direct, commit, occurrence);
+            return CommitStandInLeave((Card)card, revealed, fromZone, intent, direct, commit, occurrence, deferEntryNotification);
 
         var finalToZone = intent.ToZone;
         var finalController = intent.Controller;

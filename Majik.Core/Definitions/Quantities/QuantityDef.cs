@@ -8,10 +8,8 @@ namespace Majik.Core.Definitions;
 /// the result is a constant in the effect it creates. It is not
 /// <see cref="Layers.Quantity"/>, which a static ability's effect re-reads in the
 /// view on every pass (CR 604.3, 611.3a, 613). A number that is counted or read
-/// from the game ("for each", "equal to") is never a leaf here: it is a later
-/// <c>InView</c> leaf over the existing <see cref="Layers.Quantity"/> expression
-/// evaluated once at resolution, so this hierarchy has no second counting
-/// vocabulary.
+/// from the game ("for each", "equal to") can use <see cref="InView"/> over a
+/// <see cref="Layers.Quantity"/> expression evaluated once at resolution.
 /// </summary>
 public abstract partial record QuantityDef : IDefinitionData
 {

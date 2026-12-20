@@ -189,7 +189,7 @@ public static class AbundantHarvestFactory
             var top = library.GetCards().FirstOrDefault();
             if (top == null) break; // CR 701.15a — empty library halts the reveal cleanly.
 
-            library.RemoveCard(top);
+            if (!library.RemoveCard(top)) break;
             revealed.Add(top);
 
             // CR 305.1 — a land card is the "land" kind; everything else is

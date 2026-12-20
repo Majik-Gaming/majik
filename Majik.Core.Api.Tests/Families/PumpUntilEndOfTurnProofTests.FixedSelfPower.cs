@@ -5,6 +5,7 @@ using Majik.Core.Api.Tests.NodePilot;
 using Majik.Core.CardData;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
+using Majik.Core.CardText;
 using Majik.Core.Counters;
 using Majik.Core.Effects;
 using Majik.Core.Rules;
@@ -18,38 +19,55 @@ namespace Majik.Core.Api.Tests.Families;
 public sealed partial class PumpUntilEndOfTurnProofTests
 {
     [Theory]
-    [InlineData("\"", "\"", false)]
-    [InlineData("\"", "\"", true)]
-    [InlineData("“", "”", false)]
-    [InlineData("“", "”", true)]
-    public async Task QuotedPumpDoesNotBecomeAnActivationOnTheGrantingCreature(string open, string close, bool hasOwnPump)
+    [InlineData("This Dragon", "\"", "\"", 0, 0)]
+    [InlineData("This Dragon", "“", "”", -1, 1)]
+    [InlineData("This Dragon", "“", "”", 1, 1)]
+    [InlineData("This permanent", "“", "”", 0, 0)]
+    [InlineData("This permanent", "\"", "\"", -1, 1)]
+    [InlineData("This permanent", "\"", "\"", 1, 1)]
+    [InlineData("This creature", "“", "”", 0, 0)]
+    [InlineData("This creature", "\"", "\"", 1, 1)]
+    [InlineData("This Dragon", null, null, 0, 2)]
+    public async Task PrintedPumpsAndInstalledFramesAgree(string self, string? open, string? close, int position, int expected)
     {
-        const string pump = "{R}: This creature gets +1/+0 until end of turn.";
-        using var game = new TestGame();
-        var source = (Permanent)game.Place(game.Alice, "Grizzly Bears");
-        var text = $"Other creatures you control have {open}Flying.\n{pump}\nHaste.{close}";
+        var pump = $"{{R}}: {self} gets +1/+0 until end of turn.";
+        var grant = $"Other Dragons you control have {open}Flying\n{pump}\nHaste.{close}";
+        var oracle = open is null ? $"{pump}\n{pump}" : position switch
+        {
+            -1 => $"{pump}\n{grant}",
+            1 => $"{grant}\n{pump}",
+            _ => grant,
+        };
         var row = new CardEntity
         {
-            Name = source.Name,
-            TypeLine = "Creature — Bear",
-            OracleText = hasOwnPump ? text + "\n" + pump : text,
+            Name = "Fixture Dragon",
+            TypeLine = "Creature — Dragon",
+            Layout = "normal",
+            ManaCost = "{1}{R}",
+            Power = "2",
+            Toughness = "2",
+            OracleText = oracle,
         };
-        OracleActivatedAbilityBinder.BindPrinted(source, row, game.Alice);
-
+        using var game = new TestGame();
+        var factory = new ScryfallCardFactory(new EmbeddedCardRepository(() => [row]), effects: game.Services.Effects);
+        var source = (Permanent)game.Place(game.Alice, factory.Create(row.Name, game.Alice));
         var abilities = source.Abilities.OfType<ActivatedAbility>().ToArray();
-        if (hasOwnPump)
+        var definitions = PrintedLines.Of(row).Select(printed => Reader.Read(row, printed))
+            .OfType<LineReading>().Select(reading => Reader.Define(reading)!.Value.Single()).ToArray();
+
+        definitions.Should().HaveCount(expected);
+        abilities.Select(ability => ability.Definition).Should().Equal(definitions);
+        if (open is null)
+            DefinitionGenerator.Generate(row).Card!.Definition.Faces[0].Abilities.Should().Equal(definitions);
+
+        foreach (var ability in abilities)
         {
-            var ownPump = abilities.Should().ContainSingle().Which;
             game.AddMana(game.Alice, "{R}");
-            (await game.ActivateAsync(game.Alice, ownPump)).Should().BeTrue();
+            (await game.ActivateAsync(game.Alice, ability)).Should().BeTrue();
+            game.Alice.ManaPool.IsEmpty.Should().BeTrue();
             await game.ResolveAsync();
-            Stats(source).Should().Be((3, 2));
         }
-        else
-        {
-            abilities.Should().BeEmpty();
-            Stats(source).Should().Be((2, 2));
-        }
+        Stats(source).Should().Be((2 + expected, 2));
     }
 
     [Theory]

@@ -1,6 +1,7 @@
 using FluentAssertions;
 using Majik.Core.CardData;
 using Majik.Core.Cards;
+using Majik.Core.Counters;
 using Majik.Core.Effects;
 using Majik.Core.Tests.Helpers;
 using Majik.Core.Zones;
@@ -54,6 +55,8 @@ public sealed class EntersAsCopyTerminationGuardTests
                 game.Services.Effects.Register(TypeEffects.AddType(there, type));
             if (kind.Subtype is { } subtype && !there.HasSubtype(subtype))
                 game.Services.Effects.Register(TypeEffects.AddSubtype(there, subtype));
+            if (sources.MinimumPower is { } power && there.GetEffectivePower() < power)
+                there.Counters.Add(CounterType.PlusOnePlusOne, power - there.GetEffectivePower());
         }
 
         var asks = CopyEntryGame.Asks(game, game.Bob,

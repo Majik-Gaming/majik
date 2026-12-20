@@ -1,5 +1,6 @@
 using FluentAssertions;
 using Majik.Core.Api.Tests.Catalog;
+using Majik.Core.CardData;
 using Majik.Core.CardText;
 using Majik.Core.Cards.Types;
 using Majik.Core.Definitions;
@@ -29,6 +30,46 @@ public sealed class NodeReaderGuardTests(ITestOutputHelper output)
     private static readonly Grammar Engine = Grammar.Engine;
 
     public sealed record Outcome(PilotSlice.SliceLine Line, ActivatedAbilityDef? Tree, string? Rendered);
+
+    [Theory]
+    [InlineData("Guul Draz Assassin", 4, "foreign")]
+    [InlineData("Guul Draz Assassin", 4, "stale")]
+    [InlineData("Guul Draz Assassin", 7, "stale")]
+    [InlineData("Kargan Dragonlord", 8, "stale")]
+    [InlineData("Debris Field Crusher", 4, "stale")]
+    [InlineData("Debris Field Crusher", 4, "copied")]
+    [InlineData("Guul Draz Assassin", 4, "number")]
+    [InlineData("Guul Draz Assassin", 4, "face")]
+    [InlineData("Guul Draz Assassin", 4, "section")]
+    [InlineData("Debris Field Crusher", 4, "wording")]
+    public void AScopedProofRequiresTheCurrentExactOccurrence(string name, int number, string altered)
+    {
+        var original = Assert.Single(PilotSlice.Lines, l => l.Card.Name == name && l.Number == number && !l.HistoricalOnly);
+        CardEntity CopyCard() => new()
+        {
+            Name = original.Card.Name,
+            TypeLine = original.Card.TypeLine,
+            OracleText = original.Card.OracleText,
+        };
+        var card = CopyCard();
+        var occurrence = PrintedLines.Of(card)[number];
+        var line = original with { Card = card, Occurrence = occurrence };
+        Assert.NotNull(line.ReadScopedActivation(Engine));
+
+        var invalid = altered switch
+        {
+            "foreign" => line with { Card = CopyCard() },
+            "copied" => line with { Occurrence = occurrence with { } },
+            "number" => line with { Number = number + 1 },
+            "face" => line with { Face = "Other face" },
+            "section" => line with { Section = new LineSection(SectionKind.LevelBand, "different level") },
+            "wording" => line with { Printed = "Flying" },
+            _ => line,
+        };
+        if (altered == "stale") card.OracleText = "Flying";
+
+        Assert.Null(invalid.ReadScopedActivation(Engine));
+    }
 
     public static IReadOnlyList<Outcome> Read(Grammar grammar) =>
     [

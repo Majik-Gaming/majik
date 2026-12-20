@@ -37,7 +37,7 @@ internal static partial class PrintedTransformCreatureFaces
             && HasKeyword(print.Faces[1], DayboundNightbound.NightboundKeyword)) return true;
 
         var printed = FaceRow(front.Printed);
-        return Lines(front).Where(LineText.IsUnconditional).Any(line =>
+        return PrintedLines.Of(printed).Where(LineText.IsUnconditional).Any(line =>
         {
             var text = SelfReference.Normalise(line.Text, printed);
             var (mana, tap) = TransformCosts(text);
@@ -47,9 +47,6 @@ internal static partial class PrintedTransformCreatureFaces
 
     private static bool HasKeyword(FaceDef face, string name) =>
         PrintedKeywordLines.Parse(face.Printed.OracleText).Any(keyword => keyword.Name == name);
-
-    private static IReadOnlyList<PrintedLine> Lines(FaceDef face) =>
-        LineSplitter.Lines(face.Printed.OracleText, face: face.Printed.Name);
 
     private static CardEntity FaceRow(PrintedFace face) => new()
     {
@@ -66,7 +63,7 @@ internal static partial class PrintedTransformCreatureFaces
         var frames = new List<AbilityDef>();
         var printed = FaceRow(face.Printed);
         var hasUncounterable = PrintedUncounterable.Reads(printed.OracleText, PrintedLines.IsClass(printed.TypeLine));
-        foreach (var line in Lines(face))
+        foreach (var line in PrintedLines.Of(printed))
         {
             if (!LineText.IsUnconditional(line)) continue;
             var paragraph = new FaceParagraph(line.Number, line.Text);
@@ -117,7 +114,7 @@ internal static partial class PrintedTransformCreatureFaces
         if (line == SpeedRules.MaxSpeedPrefix + GraveyardCastPermissionDef.Wording)
             return new MaxSpeedDef(new GraveyardCastPermissionDef());
         if (!text.Contains(':')) return null;
-        if (Grammar.Engine.ReadFaceActivation(occurrence, printed) is { } activation)
+        if (Grammar.Engine.ReadLine<ActivatedAbilityDef>(occurrence, printed, out _) is { } activation)
             return new PrintedActivation(activation, line);
         var tapMana = OracleManaBinder.ReadUnrestrictedTapManaLine(line);
         return tapMana.Count > 0 ? new TapManaDef(new Seq<string>(tapMana.Select(cost => cost.ToBraceString())))

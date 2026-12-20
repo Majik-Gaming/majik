@@ -193,6 +193,27 @@ public sealed class PumpUntilEndOfTurnWriterTests
     }
 
     [Theory]
+    [InlineData("\"", "\"", false)]
+    [InlineData("\"", "\"", true)]
+    [InlineData("“", "”", false)]
+    [InlineData("“", "”", true)]
+    public void AQuotedDuplicateIsAmbiguousWithoutTheOwnedOccurrence(string open, string close, bool quotedFirst)
+    {
+        var family = new PumpUntilEndOfTurnFamily();
+        var grant = $"Other creatures you control have {open}{FixedPump}{close}";
+        var row = Row("Fixture", text: quotedFirst ? $"{grant}\n{FixedPump}" : $"{FixedPump}\n{grant}");
+        var owned = PrintedLines.Of(row).Single(line => line.Text == FixedPump);
+        var reading = family.Read(row, owned).Should().BeOfType<LineReading>().Which;
+        var citation = family.Cite(reading);
+
+        family.Read(row, FixedPump).Should().BeNull();
+        family.Uncite(citation, row).Should().BeNull();
+        family.Uncite(citation, row, owned).Should().Be(reading);
+        PumpUntilEndOfTurnFamily.ReadFrame(row, owned).Should().Be(family.Define(reading)!.Value.Single());
+        PumpUntilEndOfTurnFamily.ReadFrame(row, owned with { }).Should().BeNull();
+    }
+
+    [Theory]
     [InlineData("STATION 2")]
     [InlineData("3+ | Flying")]
     public void ASeparateStationAbilityDoesNotScopeAnEarlierPump(string station)

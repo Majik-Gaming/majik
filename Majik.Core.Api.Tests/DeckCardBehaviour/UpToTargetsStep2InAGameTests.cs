@@ -2,11 +2,13 @@ using FluentAssertions;
 using Majik.Bot;
 using Majik.Core.Abilities;
 using Majik.Core.Api.Tests.DeckValidation;
+using Majik.Core.CardData;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
+using Majik.Core.Rules;
 using Majik.Core.Stack;
 using Majik.Core.StateMachine;
 using Majik.Core.Zones;
@@ -497,8 +499,20 @@ public sealed class PheliaInAGameTests
 public sealed class DrakusethInAGameTests
 {
     private const string Drakuseth = "Drakuseth, Maw of Flames";
-
     private static Permanent On(TestGame game, Player player, string name) => (Permanent)game.Place(player, name);
+
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public void TheProductionGateAdmitsADrakusethCommanderDeck(int seats)
+    {
+        var repo = EmbeddedCardRepository.Shared;
+        CardPlayability.RefusedIn([Drakuseth], repo, seats).Should().BeEmpty();
+        DeckCheck.Problems([new(Drakuseth, 1, IsCommander: true), new("Mountain", 99)], [],
+            GameFormat.Commander, repo, seats).Should().BeEmpty();
+    }
+
+
 
     /// <summary>Drakuseth attacks <paramref name="game"/>.Bob, its two requirements answered in turn.</summary>
     private static async Task Attacks(TestGame game, Permanent drakuseth, params object[][] answers)

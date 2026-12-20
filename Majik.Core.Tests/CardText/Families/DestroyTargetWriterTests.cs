@@ -12,10 +12,45 @@ namespace Majik.Core.Tests.CardText.Families;
 [Trait("NotAGuard", "unit tests of one family's writer")]
 public sealed class DestroyTargetWriterTests
 {
+    private const string PaidSacrifice = "{1}, Sacrifice this creature: Destroy target artifact or enchantment.";
     private static readonly DestroyTargetFamily Family = new();
     private static readonly IAbilitySourceWriter Writer = Family;
 
     private static CardEntity Sorcery(string text) => new() { Name = "Fixture", TypeLine = "Sorcery", OracleText = text };
+
+    [Fact]
+    public void PaidSacrificeRoundTripsAsAnActivation()
+    {
+        var card = new CardEntity { Name = "Fixture", TypeLine = "Creature — Dinosaur", OracleText = PaidSacrifice };
+        var reading = Assert.IsType<LineReading>(Family.Read(card, PaidSacrifice));
+        Assert.Equal(reading, Family.Uncite(Family.Cite(reading), card));
+        Assert.Equal(PaidSacrifice, Family.TryRender(reading));
+        Assert.Null(Family.DefineSpell(reading));
+        var frame = Assert.IsType<ActivatedAbilityDef>(Assert.Single(Family.Define(reading)!.Value));
+        Assert.Equal(PaidSacrifice, Writer.TryPrintAbility(frame));
+        Assert.Equal(Seq.Of<CostDef>(new CostDef.Mana("{1}"), CostDef.SacrificeSelf.ThisCreature), frame.Costs);
+        Assert.Equal("target artifact or enchantment", Assert.Single(frame.Targets).Description);
+        Assert.Equal(new EffectDef.Destroy(new Affected.Target(0)), frame.Effect);
+        Assert.NotNull(Writer.TryWriteAbility(frame, card.Name));
+        Assert.Null(Writer.TryWriteAbility(frame with { ActivatedFrom = Majik.Core.Zones.ZoneType.Graveyard }, card.Name));
+        Assert.Null(Writer.TryWriteAbility(new ActivatedAbilityDef(frame.Costs, frame.Targets,
+            new EffectDef.Destroy(new Affected.Target(0)) { CantBeRegenerated = true }, frame.Timing), card.Name));
+    }
+
+    [Theory]
+    [InlineData("", ": Detached text")]
+    [InlineData("Station\n8+ | ", "")]
+    [InlineData("Max speed — ", "")]
+    [InlineData("This creature has \"", "\"")]
+    [InlineData("Choose one —\n• ", "\n• Draw a card.")]
+    [InlineData("", " Activate only as a sorcery.")]
+    public void ADetachedOrScopedActivationIsNotRead(string prefix, string suffix)
+    {
+        var card = new CardEntity { Name = "Fixture", TypeLine = "Creature — Dinosaur", OracleText = prefix + PaidSacrifice + suffix };
+        Assert.Null(Family.Read(card, PaidSacrifice));
+        foreach (var line in PrintedLines.Of(card).Where(line => line.Number > 0))
+            Assert.Null(Family.Read(card, line.RecordText));
+    }
 
     [Theory]
     [InlineData("Destroy target permanent.", "TargetSpec.Permanent()")]
@@ -69,6 +104,7 @@ public sealed class DestroyTargetWriterTests
     [InlineData("Destroy target creature. It can't be regenerated.")]
     [InlineData("Destroy target creature. You gain 3 life.")]
     [InlineData("Destroy target land and target creature.")]
+    [InlineData("Destroy target artifact, target creature, target enchantment, and target land.")]
     [InlineData("Destroy target creature or creature.")]
     [InlineData("Destroy target creature, land.")]
     [InlineData("Destroy target instant.")]

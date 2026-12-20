@@ -241,7 +241,7 @@ public sealed class BlockingPairFamily : WholeLineFamily, IAbilitySourceWriter
             || !text.Contains("can't block", StringComparison.Ordinal) && !text.Contains("can't be blocked", StringComparison.Ordinal)) return;
 
         var family = new BlockingPairFamily();
-        foreach (var line in LineSplitter.Lines(text))
+        foreach (var line in PrintedLines.Of(entity).Skip(1))
         {
             if (family.Read(entity, line) is not { } reading) continue;
             Give(reading, entity, permanent, effects, line.Number, line.Text);

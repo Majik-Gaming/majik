@@ -21,8 +21,7 @@ public static class CommanderAuditRevision
 
     internal static string Require(string expected, IEnumerable<(string Assembly, string? Version)> versions)
     {
-        if (expected.Length != 40 || !expected.All(Uri.IsHexDigit))
-            throw new InvalidDataException("The expected revision must be a full 40-character Git commit SHA.");
+        expected = Normalize(expected);
 
         foreach (var (assembly, version) in versions)
         {
@@ -30,6 +29,13 @@ public static class CommanderAuditRevision
             if (separator < 0 || !version.AsSpan(separator + 1).Equals(expected, StringComparison.OrdinalIgnoreCase))
                 throw new InvalidDataException($"{assembly} does not identify the requested build revision.");
         }
+        return expected;
+    }
+
+    internal static string Normalize(string expected)
+    {
+        if (expected.Length != 40 || !expected.All(Uri.IsHexDigit))
+            throw new InvalidDataException("The expected revision must be a full 40-character Git commit SHA.");
         return expected.ToLowerInvariant();
     }
 }

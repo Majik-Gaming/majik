@@ -64,8 +64,9 @@ public sealed partial class PumpUntilEndOfTurnFamily : WholeLineFamily, IAbility
             activation.Self, label);
     }
 
-    // The binder has already checked the paragraph's section and mode.
-    internal static ActivatedAbilityDef? ReadFrame(CardEntity face, string line) => ReadActivation(face, line)?.ToFrame();
+    // CR 113.2c: only a verified, ordinary occurrence can supply the card's own activation.
+    internal static ActivatedAbilityDef? ReadFrame(CardEntity face, PrintedLine line) =>
+        LineText.IsUnconditional(line) && PrintedLines.Contains(face, line) ? ReadActivation(face, line.Text)?.ToFrame() : null;
 
     private static Activation? ReadActivation(CardEntity face, string line)
     {

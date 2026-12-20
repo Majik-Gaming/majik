@@ -5,6 +5,7 @@ using Majik.Core.Api.Commands;
 using Majik.Core.Api.Dtos;
 using Majik.Core.Api.Tests.DeckCardBehaviour;
 using Majik.Core.Cards;
+using Majik.Core.Counters;
 using Majik.Core.Game;
 using Majik.Core.Random;
 using Majik.TestSupport;
@@ -15,6 +16,51 @@ namespace Majik.Core.Api.Tests.Families;
 public sealed class TriggeredLineReplayTests
 {
     private const int Seed = 6296;
+
+    [Fact]
+    public async Task AQualifiedAttackReplaysItsExactSelfStunAfterTheAttackWasDeclared()
+    {
+        const string name = "Pugnacious Hammerskull";
+        static GameFacade Table() => LiveTable.Create(new Seat(Battlefield: [name]), new Seat()).Facade;
+        static Permanent Attacker(GameFacade game) =>
+            game.Alice.Zones.Battlefield.CardsView.OfType<Permanent>().Single(card => card.Name == name);
+
+        using var ids = DeterministicIdScope.Push(new DeterministicIdSource(Seed));
+        using var live = Table();
+        var prompts = Channel.CreateUnbounded<PromptDto>();
+        using var subscription = live.SubscribePrompts(p => prompts.Writer.TryWrite(p));
+        await live.StartFullGameAsync(firstPlayerSlot: 0, maxTurns: 1, rng: new GameRandom(Seed));
+        var question = await Next(prompts);
+        while (live.LiveStack.Top is not TriggeredAbility)
+        {
+            var command = question.AttackOptions is null ? SnapshotReplayTests.NextCommand(live, question)
+                : new DeclareAttackersCommand([new(Attacker(live).InstanceId, live.Bob.Id)]);
+            question = await Answer(live, prompts, question, command);
+        }
+        var original = Assert.IsType<TriggeredAbility>(live.LiveStack.Top);
+        Assert.Equal(Attacker(live).Ref, original.SourceObject);
+        Assert.Equal(0, Attacker(live).Counters.Count(CounterType.Stun));
+        var saved = JsonSerializer.Deserialize<GameSnapshot>(JsonSerializer.Serialize(live.SaveSnapshot()))!;
+
+        using var replayIds = DeterministicIdScope.Push(new DeterministicIdSource(Seed));
+        var repeated = Channel.CreateUnbounded<PromptDto>();
+        using var replay = await GameFacade.FromSnapshot(saved, Table,
+            f => f.SubscribePrompts(p => repeated.Writer.TryWrite(p))).WaitAsync(HangGuard.Bound);
+        var offer = await Next(repeated);
+        while (repeated.Reader.TryRead(out var later)) offer = later;
+        var restored = Assert.IsType<TriggeredAbility>(replay.LiveStack.Top);
+        Assert.Equal((original.Id, original.SourceObject, original.Controller.Id), (restored.Id, restored.SourceObject, restored.Controller.Id));
+        Assert.Equal(question.ExpectedKinds, offer.ExpectedKinds);
+        Assert.Equal(await Finish(live, prompts, question), await Finish(replay, repeated, offer));
+
+        static async Task<string> Finish(GameFacade game, Channel<PromptDto> from, PromptDto prompt)
+        {
+            while (game.LiveStack.Count != 0)
+                prompt = await Answer(game, from, prompt, new PassPriorityCommand());
+            Assert.Equal(1, Attacker(game).Counters.Count(CounterType.Stun));
+            return StateFingerprint.Of(game.Seats, game.LiveStack, game.Triggers.PendingCount);
+        }
+    }
 
     [Fact]
     public async Task AnInterveningIfOnTheStack_ReplaysItsRecordedControllerAndDraw()
@@ -377,6 +423,56 @@ public sealed class TriggeredLineReplayTests
             await Answer(game, channel, choice, new ChooseYesNoCommand(accept));
             var bearer = (Permanent)game.Alice.Zones.Battlefield.CardsView.Single(c => c.Name == "Taurean Mauler");
             Assert.Equal(accept ? 3 : 2, bearer.GetEffectivePower());
+            return StateFingerprint.Of(game.Seats, game.LiveStack, game.Triggers.PendingCount);
+        }
+    }
+
+    [Fact]
+    public async Task AMandatoryCastCounterOnTheStackReplaysWithoutAnOptionalQuestion()
+    {
+        const string hydra = "Managorger Hydra";
+        static GameFacade Table() => LiveTable.Create(new Seat(Battlefield: [hydra]), new Seat(), new Seat(),
+            new Seat(Hand: ["Ornithopter"])).Facade;
+
+        using var ids = DeterministicIdScope.Push(new DeterministicIdSource(Seed));
+        using var live = Table();
+        var prompts = Channel.CreateUnbounded<PromptDto>();
+        using var subscription = live.SubscribePrompts(p => prompts.Writer.TryWrite(p));
+        var caster = live.Seats[3];
+        var spell = caster.Zones.Hand.CardsView.Single(c => c.Name == "Ornithopter");
+        await live.StartFullGameAsync(firstPlayerSlot: 3, maxTurns: 1, rng: new GameRandom(Seed));
+        var prompt = await Next(prompts);
+        while (prompt.PlayerId != caster.Id || prompt.LegalActions?.CastableCardIds.Contains(spell.InstanceId) != true)
+            prompt = await Answer(live, prompts, prompt, SnapshotReplayTests.NextCommand(live, prompt));
+        prompt = await Answer(live, prompts, prompt, LiveTable.Cast(spell));
+
+        var firing = Assert.IsType<TriggeredAbility>(live.LiveStack.Top);
+        Assert.Equal(hydra, ((ICard)firing.Source).Name);
+        Assert.Same(live.Alice, firing.ControllerWhenTriggered);
+        Assert.Null(firing.OptionalPrompt);
+        var saved = JsonSerializer.Deserialize<GameSnapshot>(JsonSerializer.Serialize(live.SaveSnapshot()))!;
+        var outcome = await Resolve(live, prompts, prompt);
+
+        using var replayIds = DeterministicIdScope.Push(new DeterministicIdSource(Seed));
+        var repeated = Channel.CreateUnbounded<PromptDto>();
+        using var replay = await GameFacade.FromSnapshot(saved, Table,
+            f => f.SubscribePrompts(p => repeated.Writer.TryWrite(p))).WaitAsync(HangGuard.Bound);
+        var restored = await Next(repeated);
+        while (repeated.Reader.TryRead(out var later)) restored = later;
+        Assert.Equal(prompt.PlayerId, restored.PlayerId);
+        Assert.Equal(prompt.ExpectedKinds, restored.ExpectedKinds);
+        Assert.Equal(firing.Id, Assert.IsType<TriggeredAbility>(replay.LiveStack.Top).Id);
+        Assert.Equal(outcome, await Resolve(replay, repeated, restored));
+
+        static async Task<string> Resolve(GameFacade game, Channel<PromptDto> from, PromptDto current)
+        {
+            while (game.LiveStack.Count != 0)
+            {
+                Assert.DoesNotContain(nameof(ChooseYesNoCommand), current.ExpectedKinds);
+                current = await Answer(game, from, current, new PassPriorityCommand());
+            }
+            var bearer = (Permanent)game.Alice.Zones.Battlefield.CardsView.Single(c => c.Name == hydra);
+            Assert.Equal((2, 2), (bearer.GetEffectivePower(), bearer.GetEffectiveToughness()));
             return StateFingerprint.Of(game.Seats, game.LiveStack, game.Triggers.PendingCount);
         }
     }

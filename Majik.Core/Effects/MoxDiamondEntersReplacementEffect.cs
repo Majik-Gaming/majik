@@ -103,7 +103,13 @@ public sealed class MoxDiamondEntersReplacementEffect
             // async on a human's think-time.
             replaceAsync: (intent, _, ctx) => ResolveReplacementAsync(intent, ctx),
             oneShot: false,
-            tag: this, entryAbilitySource: _source);
+            tag: this, entryAbilitySource: _source)
+        {
+            ExistingMoveContributionClaim = (input, card) => ReferenceEquals(input.Card, _source)
+                && input.FromZone != ZoneType.Battlefield && card.Zone == ZoneType.Hand
+                && ResolveChooser(input)?.Zones.Hand.ContainsCard(card) == true
+                && CurrentTypes.HasType(card, CardType.Land),
+        };
     }
 
     /// <summary>Whether the replacement is currently registered on the bus.</summary>

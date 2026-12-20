@@ -15,8 +15,10 @@ namespace Majik.Core.Tests.Effects;
 
 public sealed class ReplacementBoundaryReviewTests
 {
-    [Fact]
-    public async Task AwaitedReplacementCanCreateAnAwaitedTokenCopy()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task AwaitedReplacementCanCreateAnAwaitedTokenCopy(bool declaresExistingMoves)
     {
         using var game = new TestGame();
         var artist = (Permanent)game.Place(game.Alice, "Blood Artist");
@@ -30,7 +32,10 @@ public sealed class ReplacementBoundaryReviewTests
             {
                 await TokenFactory.CreateCopiesAsync(artist, game.Alice, ctx);
                 return null;
-            }));
+            })
+        {
+            ExistingMoveContributionClaim = declaresExistingMoves ? (_, _) => false : null,
+        });
         await game.Services.Zones.MoveCardsToAsync([new(bear, ZoneType.Graveyard), new(land, ZoneType.Graveyard)],
             ResolutionContext.For(game.Alice, null, game.Context(), null));
         land.Zone.Should().Be(ZoneType.Battlefield);

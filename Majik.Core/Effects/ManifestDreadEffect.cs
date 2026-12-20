@@ -65,9 +65,6 @@ public static class ManifestDreadEffect
         var toManifest = top[0];
         var toGraveyard = top.Count >= 2 ? top[1] : null;
 
-        // Remove the manifested card from the library.
-        controller.Zones.Library.RemoveCard(toManifest);
-
         // Wrap in a face-down 2/2 creature permanent and put it onto the
         // battlefield. Shared with plain manifest (CR 701.31) via
         // ManifestEffect.ManifestCard — same wrapper + turn-face-up shape.

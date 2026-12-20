@@ -1517,7 +1517,7 @@ public static class OracleActivatedAbilityBinder
         var useFrames = text.Contains(" until end of turn.", StringComparison.Ordinal) && !ImplementedCardNames.HasRealFactory(entity.Name)
             && HasMultiplePrintedActivations(text);
         // CR 113.6, 602.1, 711.2: a line under a level or class symbol is conditional.
-        foreach (var printed in CardText.LineSplitter.Lines(text, CurrentTypes.HasSubtype(permanent, CardSubtype.Class)))
+        foreach (var printed in CardText.PrintedLines.Of(entity).Skip(1))
         {
             var line = printed.Text;
             // CR 721.2: a station symbol starts a conditional block, including subsequent paragraphs.
@@ -1541,7 +1541,7 @@ public static class OracleActivatedAbilityBinder
             }
             var restricted = line.StartsWith(Keywords.BoastAbility.Keyword + " — ", StringComparison.Ordinal)
                 || line.StartsWith(Keywords.SpeedRules.MaxSpeedPrefix, StringComparison.Ordinal);
-            var frame = CardText.Families.PumpUntilEndOfTurnFamily.ReadFrame(entity, line)
+            var frame = CardText.Families.PumpUntilEndOfTurnFamily.ReadFrame(entity, printed)
                 ?? CardText.Families.SelfKeywordGrantFamily.ReadFrame(entity, line)
                 ?? CardText.Families.CombatRestrictionThisTurnFamily.ReadFrame(entity, line)
                 ?? CardText.Families.TapCostEffectFamily.ReadFrame(entity, line)

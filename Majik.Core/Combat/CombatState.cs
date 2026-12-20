@@ -478,8 +478,9 @@ public sealed class CombatState
                 ?? throw new ArgumentException(
                     $"{attack.Attacker.Name} is declared attacking something that is neither a player nor a permanent (CR 506.3).",
                     nameof(declared));
-            AddAttack(attack.Attacker, target, declared: true);
+            if (!AddAttack(attack.Attacker, target, declared: true)) continue;
             attack.Attacker.NoteAttackedOnTurn(Game.TurnNumber);
+            Game.Services.TurnState.RecordAttackerDeclared(AttackingPlayerId, attack.Attacker.Ref);
         }
     }
 
@@ -489,18 +490,19 @@ public sealed class CombatState
     internal void PutAttacking(Permanent creature, AttackTarget target) =>
         AddAttack(creature, target, declared: false);
 
-    private void AddAttack(Permanent creature, AttackTarget target, bool declared)
+    private bool AddAttack(Permanent creature, AttackTarget target, bool declared)
     {
         ArgumentNullException.ThrowIfNull(creature);
         var data = _data;
         var self = creature.Ref;
-        if (data.Attacks.Any(a => a.Attacker == self)) return;
+        if (data.Attacks.Any(a => a.Attacker == self)) return false;
         var attack = new Attack(self, target, declared);
         Current = data with
         {
             Attacks = data.Attacks.Add(attack),
             EverAttacking = data.EverAttacking.SetItem(self, attack),
         };
+        return true;
     }
 
     /// <summary>CR 509.1g, 509.1h — each declared creature becomes a blocking

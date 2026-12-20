@@ -35,24 +35,28 @@ public static class CommanderAdmission
     private static (CommanderAuditRow Summary, CommanderAuditDetail Details) Inspect(CommanderGateDeck deck, int seats,
         ICardRepository cards, IReadOnlyList<DeckProblem> problems)
     {
-        string CanonicalName(string name) => cards.GetByName(name)?.Name ?? name;
         var details = problems.Select(problem => new CommanderAuditProblem(problem.Kind,
-                problem.CardName is { } name ? CanonicalName(name) : null))
+                problem.CardName is { } name ? CanonicalName(cards, name) : null))
             .OrderBy(problem => problem.Kind).ThenBy(problem => problem.CardName, StringComparer.Ordinal).ToArray();
         var byKind = details.GroupBy(problem => problem.Kind)
             .Select(group => new CommanderProblemCount(group.Key, group.Count())).ToArray();
         var refusalCount = RefusedCards(details).Distinct(StringComparer.Ordinal).Count();
-        var distinctCards = deck.List.Select(entry => CanonicalName(entry.Name)).Distinct(StringComparer.Ordinal).Count();
+        var distinctCards = DistinctCards(deck, cards);
 
         return (new CommanderAuditRow(deck.Name, seats, deck.List.Sum(entry => entry.Count), distinctCards, problems.Count,
                 details.Count(problem => !IsCardRefusal(problem.Kind)), refusalCount, byKind),
             new CommanderAuditDetail(deck.Name, seats, details));
     }
 
-    private static IEnumerable<string> RefusedCards(IEnumerable<CommanderAuditProblem> problems) =>
+    internal static int DistinctCards(CommanderGateDeck deck, ICardRepository cards) =>
+        deck.List.Select(entry => CanonicalName(cards, entry.Name)).Distinct(StringComparer.Ordinal).Count();
+
+    private static string CanonicalName(ICardRepository cards, string name) => cards.GetByName(name)?.Name ?? name;
+
+    internal static IEnumerable<string> RefusedCards(IEnumerable<CommanderAuditProblem> problems) =>
         problems.Where(problem => IsCardRefusal(problem.Kind)).Select(problem => problem.CardName).OfType<string>();
 
-    private static bool IsCardRefusal(DeckProblemKind kind) => kind is DeckProblemKind.NotImplemented or DeckProblemKind.NotPlayable;
+    internal static bool IsCardRefusal(DeckProblemKind kind) => kind is DeckProblemKind.NotImplemented or DeckProblemKind.NotPlayable;
 }
 
 /// <summary>Publishable admission aggregates. Individual card names and problem messages are absent.</summary>
@@ -80,5 +84,8 @@ public sealed record CommanderProblemCount(DeckProblemKind Kind, int Count);
 public sealed record CommanderAuditProblem(DeckProblemKind Kind, string? CardName);
 
 public sealed record CommanderAuditDetail(string Deck, int Seats, IReadOnlyList<CommanderAuditProblem> Problems);
+
+public sealed record CommanderAuditPrivateReport(string SourceRevision, string ManifestSetId,
+    IReadOnlyList<CommanderAuditDetail> Decks);
 
 public sealed record CommanderAuditResult(CommanderAuditReport Summary, IReadOnlyList<CommanderAuditDetail> Details);

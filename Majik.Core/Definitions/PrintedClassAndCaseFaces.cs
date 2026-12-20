@@ -37,9 +37,13 @@ internal static partial class PrintedClassAndCaseFaces
 
     private static FaceDef ReadFace(FaceDef face)
     {
-        var row = new CardEntity { Name = face.Printed.Name, TypeLine = face.Printed.TypeLine ?? "" };
-        var lines = LineSplitter.Lines(face.Printed.OracleText,
-            isClass: face.Printed.Subtypes.Contains(CardSubtype.Class), face: row.Name);
+        var row = new CardEntity
+        {
+            Name = face.Printed.Name,
+            TypeLine = face.Printed.TypeLine ?? (face.Printed.Subtypes.Contains(CardSubtype.Class) ? "Enchantment — Class" : ""),
+            OracleText = face.Printed.OracleText,
+        };
+        var lines = PrintedLines.Of(row).Skip(1);
         var abilities = face.Abilities.ToList();
         // The level bar being read, and the abilities printed under it so far.
         (PrintedLine Line, int Level, CostDef.Mana Cost)? bar = null;

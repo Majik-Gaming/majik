@@ -21,7 +21,7 @@ public abstract partial record EffectDef
     {
         internal override string? SourceIn(DefinitionSourceWriter writer)
         {
-            if (!CreatureTokenEffectFamily.IsFixedSingle(this) || Count.SourceIn(writer) is not { } count) return null;
+            if (!CreatureTokenEffectFamily.CanWrite(this) || Count.SourceIn(writer) is not { } count) return null;
             var keywords = Keywords.Count == 0 ? "default" : $"Seq.Of({DefinitionLiterals.Literal(Keywords[0])})";
             writer.Namespaces.UnionWith(["Majik.Core.Cards.Types", "Majik.Core.Layers", "Majik.Core.ValueObjects"]);
             return $"new EffectDef.CreateCreatureTokens({count}, {DefinitionLiterals.Number(Power)}, {DefinitionLiterals.Number(Toughness)}, "

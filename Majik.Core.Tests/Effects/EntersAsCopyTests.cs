@@ -1,7 +1,9 @@
 using FluentAssertions;
 using Majik.Core.Cards;
+using Majik.Core.Cards.Types;
 using Majik.Core.CardData;
 using Majik.Core.Effects;
+using Majik.Core.Layers;
 using Majik.Core.Players;
 using Majik.Core.Services;
 using Majik.Core.Zones;
@@ -45,6 +47,36 @@ public class EntersAsCopyTests
         var entity = new CardEntity { Name = "Bear", OracleText = "Flying. First strike." };
 
         EntersAsCopyBinder.Bind(card, entity, bus, effects).Should().BeFalse();
+    }
+
+    [Theory]
+    [InlineData("ordinary first", true)]
+    [InlineData("ordinary last", true)]
+    [InlineData("quoted only", false)]
+    public void Binder_InstallsTheQualifiedEntryCopyOnlyForAnOwnedParagraph(string variant, bool copies)
+    {
+        const string copy = "You may have this creature enter as a copy of a creature you control with power 4 or greater, "
+            + "except it's a Dragon in addition to its other types and it has flying.";
+        var grant = $"Other creatures you control have “{copy}”";
+        var oracle = variant switch
+        {
+            "ordinary first" => $"{copy}\n{grant}",
+            "ordinary last" => $"{grant}\n{copy}",
+            _ => grant,
+        };
+        var owner = _game.Alice;
+        var eligible = MakeCreature(owner, "Eligible creature", 4, 3);
+        _game.Place(owner, eligible);
+        var copier = MakeCreature(owner, "Copy fixture", 1, 1);
+        _game.Place(owner, copier, ZoneType.Hand);
+        var entity = new CardEntity { Name = copier.Name, TypeLine = "Creature", OracleText = oracle };
+
+        Assert.Equal(copies, EntersAsCopyBinder.Bind(copier, entity, _game.Services.Replacements, _game.Services.Effects));
+        _game.Services.Zones.MoveCard(copier, ZoneType.Hand, ZoneType.Battlefield, owner);
+
+        Assert.Equal(copies ? eligible.Name : entity.Name, copier.GetEffectiveName());
+        Assert.Equal(copies, CurrentTypes.Subtypes(copier).Contains(CardSubtype.Dragon));
+        Assert.Equal(copies, copier.HasEffectiveKeyword("Flying"));
     }
 
     [Fact]

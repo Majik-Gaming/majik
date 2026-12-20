@@ -637,6 +637,9 @@ public abstract record RuleChange
     /// <summary>CR 701.19 — a player pays to search a library.</summary>
     internal sealed record SearchNeedsPayment : RuleChange;
 
+    /// <summary>CR 305.2a. The source's controller may play one additional land on each of their turns.</summary>
+    internal sealed record AdditionalLandPlay : RuleChange;
+
     /// <summary>CR 101.2 — each opponent of the source's controller can't venture more than once each
     /// turn.</summary>
     internal sealed record VentureOnceEachTurn : RuleChange;

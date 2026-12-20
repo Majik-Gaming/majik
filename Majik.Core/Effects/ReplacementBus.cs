@@ -28,12 +28,16 @@ public sealed class ReplacementBus
     /// 104.4b). A replacement that does something (a damage rider) starts a new event, and that event is offered
     /// to the bus again. This is a stack safety limit, not proof of a mandatory loop (CR 731.4). Two opposing
     /// shields reach depth two. An unexpectedly deep chain faults the game before the process overflows.</summary>
-    private const int MaxNestedReplacements = 64;
+    internal const int MaxNestedReplacements = 64;
 
     [Simulation.NotCopied(Simulation.CopyRule.Transient, "Counts the calls on this thread's stack; a copy starts with none running (CR 614.5).")]
     private int _replacing;
 
     private readonly List<object> _effects = new();
+    // A registration can go away while preparing a move. The hint may stay
+    // true, but the actual claims are always read from the live registrations.
+    [Simulation.NotCopied(Simulation.CopyRule.Transient, "Rebuilt as effects are registered on the copy's bus.")]
+    private bool _hasMoveContributionClaims;
     private readonly List<IDamagePreventionSuppressor> _suppressors = new();
     private readonly Dictionary<object, Cards.Permanent> _staticOf = new(ReferenceEqualityComparer.Instance);
 
@@ -160,7 +164,24 @@ public sealed class ReplacementBus
     public void Register<TIntent>(IReplacementEffect<TIntent> effect) where TIntent : class
     {
         if (effect == null) throw new ArgumentNullException(nameof(effect));
+        AddRegistration(effect);
+    }
+
+    private void AddRegistration(object effect)
+    {
         _effects.Add(effect);
+        _hasMoveContributionClaims |= effect is IReplacementEffect<ZoneMoveIntent> { ExistingMoveContributionClaim: not null };
+    }
+
+    internal bool HasMoveContributionClaims => _hasMoveContributionClaims;
+
+    internal bool MayContributeMoveOf(ZoneMoveIntent producer, Cards.ICard physical)
+    {
+        foreach (var registered in _effects)
+            if (registered is IReplacementEffect<ZoneMoveIntent> { ExistingMoveContributionClaim: { } claim }
+                && claim(producer, physical))
+                return true;
+        return false;
     }
 
     public void Unregister<TIntent>(IReplacementEffect<TIntent> effect) where TIntent : class
@@ -188,7 +209,7 @@ public sealed class ReplacementBus
         ArgumentNullException.ThrowIfNull(effect);
         if (!effect.GetType().GetInterfaces().Any(i => i.IsGenericType && i.GetGenericTypeDefinition() == typeof(IReplacementEffect<>)))
             throw new ArgumentException($"{effect.GetType().Name} is not a replacement effect.", nameof(effect));
-        _effects.Add(effect);
+        AddRegistration(effect);
         if (staticOf is not null) _staticOf[effect] = staticOf;
         else if (madeFor is not null || ofTheGame) _madeFor[effect] = madeFor;
     }
@@ -221,7 +242,7 @@ public sealed class ReplacementBus
             var effect = _effects[i];
             if (wiring?.Contains(effect) == true) continue;
             var made = rebinder.Rebind(effect)!;
-            copy._effects.Add(made);
+            copy.AddRegistration(made);
             if (_staticOf.Count != 0 && _staticOf.TryGetValue(effect, out var permanent))
                 copy._staticOf[made] = (Cards.Permanent)rebinder.Rebind(permanent)!;
             else if (_madeFor.TryGetValue(effect, out var card))
@@ -244,7 +265,7 @@ public sealed class ReplacementBus
     /// <summary>CR 732.1 — what used <paramref name="effect"/> up is undone.</summary>
     internal void Resume(Spent effect)
     {
-        if (!_effects.Contains(effect.Effect)) _effects.Add(effect.Effect);
+        if (!_effects.Contains(effect.Effect)) AddRegistration(effect.Effect);
         if (effect.Recorded) _madeFor[effect.Effect] = effect.Card;
     }
 
@@ -300,6 +321,19 @@ public sealed class ReplacementBus
     public TIntent? Apply<TIntent>(TIntent intent) where TIntent : class =>
         Run(intent);
 
+    // Direct adds keep their no-choice policy when they join an awaited event.
+    internal ZoneMoveIntent? ApplyDuringEntry(ZoneMoveIntent intent, Services.EntryBatch batch, Action<object>? onSkipped = null)
+    {
+        var completed = batch.Resume(intent);
+        if (completed is { Prohibited: true }) return (ZoneMoveIntent?)completed.Event;
+        using var chain = batch.StartChain(intent, completed);
+        return Run(intent, skipChoices: onSkipped is not null, onSkipped: onSkipped, completed: completed, chain: chain, afterStep: step =>
+        {
+            if (step.Effect.OneShot || chain.HasContributions)
+                chain.Save(step.Current, step.History, HistoryKey(step.Effect), step.Effect.IsProhibition);
+        });
+    }
+
     /// <summary>Apply a legacy move with no context for a replacement's own question.</summary>
     public TIntent? ApplyWithoutChoices<TIntent>(TIntent intent, Action<object>? onSkipped = null)
         where TIntent : class =>
@@ -346,18 +380,22 @@ public sealed class ReplacementBus
                 // Stop before spending a shield on an object that has gone.
                 if (Abandoned(step.Event, recipient, asked)) return null;
                 // CR 614.5, 615.5: the effect has had its one opportunity; what it causes is a new event.
-                ValueTask<TIntent?> pending;
                 UsedUp? used = null;
-                Enter(step.Effect);
+                chain?.BeginStep(step.Effect);
                 try
                 {
-                    used = step.UseUp(skipChoices: false);
-                    pending = step.Effect.ReplaceAsync(step.Event, step.History, ctx);
+                    ValueTask<TIntent?> pending;
+                    Enter(step.Effect);
+                    try
+                    {
+                        used = step.UseUp(skipChoices: false);
+                        pending = step.Effect.ReplaceAsync(step.Event, step.History, ctx);
+                    }
+                    finally { Exit(); }
+                    application.Current = await pending.ConfigureAwait(false);
                 }
                 catch { step.Restore(used); throw; }
-                finally { Exit(); }
-                try { application.Current = await pending.ConfigureAwait(false); }
-                catch { step.Restore(used); throw; }
+                finally { chain?.EndStep(); }
                 if (application.Current is DamageIntent result && (result.TargetPlayer?.HasLost == true
                     || (recipient?.IsGone == true && ReferenceEquals(result.Target, recipient.Card))))
                     application.Current = null;
@@ -370,9 +408,10 @@ public sealed class ReplacementBus
     }
 
     private TIntent? Run<TIntent>(TIntent intent, IReadOnlyList<IReplacementEffect<TIntent>>? plan = null,
-        bool skipChoices = false, Action<object>? onSkipped = null) where TIntent : class
+        bool skipChoices = false, Action<object>? onSkipped = null, Services.EntryBatch.ReplacementResult? completed = null,
+        Services.EntryBatch.ReplacementChain? chain = null, Action<Application<TIntent>>? afterStep = null) where TIntent : class
     {
-        var application = new Application<TIntent>(this, intent);
+        var application = new Application<TIntent>(this, intent, completed);
         foreach (var step in application.Steps(plan))
         {
             if (step.NeedsOrder)
@@ -395,6 +434,7 @@ public sealed class ReplacementBus
             Enter(step.Effect);
             try
             {
+                chain?.BeginStep(step.Effect);
                 used = step.UseUp(skipChoices);
                 if (skipChoices && step.Effect.RequiresChoice && !step.Effect.AsksOnEveryPath)
                 {
@@ -408,7 +448,12 @@ public sealed class ReplacementBus
                 step.Restore(used);
                 throw;
             }
-            finally { Exit(); }
+            finally
+            {
+                chain?.EndStep();
+                Exit();
+            }
+            afterStep?.Invoke(step);
         }
         return application.Current;
     }

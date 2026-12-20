@@ -1,4 +1,7 @@
+using Majik.Core.Definitions;
+using Majik.Core.Effects;
 using Majik.Core.Spells;
+using Majik.Core.ValueObjects;
 
 namespace Majik.Core.Mana;
 
@@ -54,6 +57,21 @@ public sealed class SpendRestriction : IEquatable<SpendRestriction>
     /// </summary>
     public Func<ManaSpendContext, bool>? AbilityPredicate { get; }
     internal Func<ManaSpendContext, bool>? ResolutionPredicate { get; private init; }
+    internal CostSpellFilter? SpellFilter { get; private init; }
+
+    // CR 106.4, 601.2a. A creature type alone also matches a kindred noncreature spell.
+    // The filter depends on the spell being paid for, so it carries no source or controller reference.
+    internal static SpendRestriction ForCreatureSpell(CostSpellFilter filter)
+    {
+        if (filter.CreatureSubtype is not { } subtype || !CreatureTypes.IsCreatureType(subtype))
+            throw new ArgumentException("Expected a creature spell of a fixed creature type.", nameof(filter));
+
+        return new SpendRestriction($"{subtype} creature spell", spell =>
+        {
+            IReadOnlySet<ManaColor>? colors = null;
+            return filter.Matches(spell.Card, ref colors);
+        }) { SpellFilter = filter };
+    }
 
     internal static SpendRestriction CumulativeUpkeepOnly { get; } =
         new("cumulative upkeep costs", static _ => false)
