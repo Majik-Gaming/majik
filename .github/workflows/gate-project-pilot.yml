@@ -1,0 +1,40 @@
+name: Project full-game gate pilot
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: read
+
+jobs:
+  pilot:
+    if: github.repository == 'Majik-Gaming/majik' && github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch'
+    environment: majik-project-gate
+    runs-on: ubuntu-latest
+    timeout-minutes: 9
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+
+      - name: Build the full-game gate
+        run: dotnet build Majik.Bot.Tests/Majik.Bot.Tests.csproj --configuration Release
+
+      - name: Verify Project draft states, refusal citations and the allow-list
+        env:
+          MAJIK_PROJECT_GATE_PILOT: '1'
+          MAJIK_GATE_UNREADABLE: fail
+          MAJIK_PROJECT_READ_TOKEN: ${{ secrets.MAJIK_PROJECT_READ_TOKEN }}
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          dotnet test Majik.Bot.Tests/Majik.Bot.Tests.csproj --no-build --configuration Release \
+            --filter "FullyQualifiedName=Majik.Bot.Tests.FullGameGate.RefusalReasonsCiteOpenItemsTests.EveryCitedItem_IsOpen|FullyQualifiedName=Majik.Bot.Tests.FullGameGate.FullGameGateTests.EveryArchetypePairing_PlaysToCompletion_WithoutNewFaultsOrZoneDesyncs" \
+            --logger "console;verbosity=detailed" \
+            --blame-hang --blame-hang-timeout 135s --blame-hang-dump-type none \
+            --results-directory "$RUNNER_TEMP/trx"

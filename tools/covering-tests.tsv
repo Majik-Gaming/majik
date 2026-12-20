@@ -20,6 +20,9 @@
 #
 # path	project	kind	target	seconds	evidence
 Majik.Bot.Tests/FullGameGate/GateAllowListPolicy.cs	Majik.Bot.Tests	class	FullGameGate.GateProjectDraftStateTests	-	Project draft status and legacy issue precedence
+Majik.Bot.Tests/FullGameGate/GitHubIssueState.ProjectPilot.cs	Majik.Bot.Tests	class	FullGameGate.GateProjectPilotTests	-	Project 348697165: trusted main dispatch and reviewed draft aliases
+Majik.Bot.Tests/Majik.Bot.Tests.csproj	Majik.Bot.Tests	class	FullGameGate.GateProjectPilotTests	-	Project 348697165: verified pilot alias resource inclusion
+Majik.Bot.Tests/FullGameGate/project-gate-pilot-aliases.json	Majik.Bot.Tests	class	FullGameGate.GateProjectPilotTests	-	Project 348697165: exact embedded pilot mapping
 Majik.Bot.Tests/FullGameGate/GitHubIssueState.ProjectDrafts.cs	Majik.Bot.Tests	class	FullGameGate.GateProjectDraftStateTests	-	exact Project draft identity and status
 Majik.Core/CardText/LineSplitter.cs	Majik.Core.Tests	class	CardText.PrintedParagraphScopeTests	-	printed paragraph numbering, face boundaries and scope
 Majik.Core/CardText/PrintedLine.cs	Majik.Core.Tests	class	CardText.PrintedParagraphScopeTests	-	printed paragraph and mode context
