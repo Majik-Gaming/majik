@@ -188,6 +188,13 @@ public static class DefinitionBuild
                 case AbilityDef.Static fixedAbility:
                     frames.AddStatic(fixedAbility);
                     break;
+                case ControlledSubtypePowerToughnessDef size:
+                    if (definition.Layout != Layout.Normal || !face.Printed.Types.Contains(CardType.Creature)
+                        || face.Printed is not { PrintedPower: "*", PrintedToughness: "*", Power: null, Toughness: null }
+                        || face.Abilities.Count(a => a is ControlledSubtypePowerToughnessDef) != 1)
+                        throw new NotSupportedException($"{definition.Name}: this characteristic-defining ability needs a normal creature with two stars.");
+                    size.Materialize(frames);
+                    break;
                 case FrameDef frame:
                     frame.Materialize(frames);
                     break;
