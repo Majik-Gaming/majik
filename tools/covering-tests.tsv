@@ -202,6 +202,8 @@ Majik.Core.Tests/Definitions/Cases/DefinitionCases.cs	Majik.Core.Tests	class	Def
 Majik.Core.Tests/Definitions/Cases/EffectDefShufflePermanentAndRevealCase.cs	Majik.Core.Tests	class	Definitions.DefinitionCaseRegistryTests	-	#6617: shuffle and reveal record discovery
 Majik.Core.Tests/Definitions/Cases/DefinitionCases.cs	Majik.Core.Tests	class	Definitions.DepartureCaseTests	0.049	#6085: departure discovery and shared case instantiation
 Majik.Core/Definitions/Affected/TargetGroup.cs	Majik.Core.Tests	class	Definitions.DefinitionCaseRegistryTests	-	independent target slots have a registered structural sample
+Majik.Core/Definitions/Effects/DoublePowerAndToughness.cs	Majik.Core.Tests	class	Definitions.DefinitionCaseRegistryTests	-	double power and toughness has a registered structural sample
+Majik.Core/Definitions/Frames/TriggeredAbilityDef.cs	Majik.Core.Tests	class	Definitions.DefinitionCaseRegistryTests	-	typed trigger frames have registered structural samples
 Majik.Core/Definitions/Affected/TargetGroup.cs	Majik.Core.Api.Tests	class	Families.DestroySeveralTargetsInAGameTests	-	simultaneous destruction of surviving targets across declarations
 Majik.Core/Definitions/Affected/TargetGroup.cs	Majik.Core.Api.Tests	class	Families.DestroySeveralTargetsReplayTests	-	saved decisions and stacked declarations with an overlapping target
 Majik.Core/Definitions/Effects/Destroy.cs	Majik.Core.Api.Tests	class	Families.DestroySeveralTargetsInAGameTests	-	replacement and single destruction attempts in a simultaneous batch
@@ -395,6 +397,9 @@ Majik.Core/Definitions/**	Majik.Core.Api.Tests	class	GoadInventoryGuardTests	2.6
 Majik.Core/Definitions/**	Majik.Core.Tests	class	CardData.Definitions.JsonCardDefToCardDefParityTests	6.563	mirror: a scan of that subsystem
 Majik.Core/Definitions/**	Majik.Core.Tests	class	Definitions.DefinitionRecordsTests	0.476	#6141: definition makers and records
 Majik.Core/Definitions/Frames/**	Majik.Core.Api.Tests	class	DeckCardBehaviour.SplinterTwinInAGameTests	1.826	#6161: the trigger-copy path reaches saved-game replay
+Majik.Core/Definitions/Effects/DoublePowerAndToughness.cs	Majik.Core.Api.Tests	class	Families.EachCombatDoubleInAGameTests	-	Project 348725366: resolving creature groups, combat, fork and cleanup
+Majik.Core/CardText/Families/Triggers/EachCombatTriggerFamily.cs	Majik.Core.Api.Tests	class	Families.EachCombatDoubleInAGameTests	-	Project 348725366: beginning of combat on every player's turn
+Majik.Core/CardText/Families/DoublePowerAndToughnessEffectFamily.cs	Majik.Core.Api.Tests	class	Families.EachCombatDoubleInAGameTests	-	Project 348725366: exact printed effect and strict play
 Majik.Core/Definitions/Frames/TriggeredAbilityDef.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.AttackEventQualificationInAGameTests	-	#6300: a declared attack qualifies at the event before any response
 Majik.Core/CardText/Families/Triggers/AttacksSelfTriggerFamily.cs	Majik.Core.Tests	class	CardText.TriggeredFrameFamilyTests	-	#6300: exact printed attack qualification and source ownership
 Majik.Core/CardText/Families/Triggers/AttacksSelfTriggerFamily.cs	Majik.Core.Api.Tests	class	Families.QualifiedAttackStunInAGameTests	-	#6300: strict printed attacks and stun placement
