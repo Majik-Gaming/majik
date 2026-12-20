@@ -1,0 +1,5 @@
+card	line	proved by	text
+Futurist Forge	hash	34de29620eb19eea	
+Futurist Forge	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Artifact
+Futurist Forge	1	family:enters-draw(1)	When this artifact enters, draw a card.
+Futurist Forge	2	family:sacrifice-source-fixed-draw({3}{U};2;untapped;artifact)	{3}{U}, Sacrifice this artifact: Draw two cards.

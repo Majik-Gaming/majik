@@ -36,15 +36,22 @@ internal static partial class ArtifactSacrificeDrawGame
     }
 
     /// <summary>The one ability of the artifact with this line's costs, in printed order (CR 602.1).</summary>
-    internal static ActivatedAbility AbilityOf(Permanent artifact, string mana) =>
-        artifact.Abilities.OfType<ActivatedAbility>().Where(a => a.Costs switch
+    internal static ActivatedAbility AbilityOf(Permanent artifact, string mana, bool? tap = null)
+    {
+        var taps = tap ?? (mana.Length > 0);
+        return artifact.Abilities.OfType<ActivatedAbility>().Where(a => a.Costs switch
             {
-                [var sacrifice] => mana.Length == 0 && IsSacrifice(sacrifice),
+                [var sacrifice] => mana.Length == 0 && !taps && IsSacrifice(sacrifice),
+                [AdditionalCost { CostType: AdditionalCostType.Tap }, var sacrifice] =>
+                    mana.Length == 0 && taps && IsSacrifice(sacrifice),
+                [ManaCostCost paid, var sacrifice] =>
+                    mana.Length > 0 && !taps && paid.Cost.Equals(ManaCost.Parse(mana)) && IsSacrifice(sacrifice),
                 [ManaCostCost paid, AdditionalCost { CostType: AdditionalCostType.Tap }, var sacrifice] =>
-                    mana.Length > 0 && paid.Cost.Equals(ManaCost.Parse(mana)) && IsSacrifice(sacrifice),
+                    mana.Length > 0 && taps && paid.Cost.Equals(ManaCost.Parse(mana)) && IsSacrifice(sacrifice),
                 _ => false,
             })
             .Should().ContainSingle($"the printed line gives {artifact.Name} one ability with its printed costs").Which;
+    }
 
     private static bool IsSacrifice(ICost cost) =>
         cost is AdditionalCost { CostType: AdditionalCostType.Sacrifice } or SacrificeSelfCost;
@@ -59,9 +66,9 @@ internal static partial class ArtifactSacrificeDrawGame
     /// activation is made, so by the time anyone has priority any printed mana and tap costs are paid, the artifact is sacrificed, one
     /// ability is on the stack, and nobody has drawn.
     /// </summary>
-    internal static async Task<Activation> ActivateAsync(TestGame game, Player you, Permanent artifact, string mana, int cards)
+    internal static async Task<Activation> ActivateAsync(TestGame game, Player you, Permanent artifact, string mana, int cards, bool? tap = null)
     {
-        var ability = AbilityOf(artifact, mana);
+        var ability = AbilityOf(artifact, mana, tap);
         var before = Snapshot.Of(game);
         var seat = game.Players.ToList().IndexOf(you);
         var sacrificed = game.Record<PermanentSacrificedEvent>();
@@ -72,7 +79,7 @@ internal static partial class ArtifactSacrificeDrawGame
         (await game.ActivateAsync(you, ability)).Should().BeTrue($"{artifact.Name} is activated with exactly {mana}");
 
         you.ManaPool.Units.Should().Equal(originalMana, "any printed mana is paid as the ability is activated (CR 602.2b)");
-        tapped.Select(t => t.Permanent).Should().Equal(mana.Length == 0 ? [] : new[] { artifact });
+        tapped.Select(t => t.Permanent).Should().Equal((tap ?? (mana.Length > 0)) ? new[] { artifact } : []);
         sacrificed.Should().ContainSingle("the artifact is sacrificed once, as a cost (CR 701.21a, 118.3)").Which.Should().Match<PermanentSacrificedEvent>(
             e => e.SacrificingPlayer == you && e.SacrificedCard == artifact && e.Cause.IsCost);
         artifact.Zone.Should().NotBe(Majik.Core.Zones.ZoneType.Battlefield);
