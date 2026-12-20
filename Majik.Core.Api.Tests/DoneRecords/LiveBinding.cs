@@ -5,7 +5,9 @@ using Majik.Core.Abilities;
 using Majik.Core.Costs;
 using Majik.Core.Definitions;
 using Majik.Core.Effects;
+using Majik.Core.Keywords;
 using Majik.Core.Mana;
+using Majik.Core.ValueObjects;
 
 namespace Majik.Core.Api.Tests.DoneRecords;
 
@@ -23,9 +25,10 @@ internal static class LiveBinding
 
     /// <summary>#6319 — the objects a definition's frames make, opened field by field (#6318 opened conditions and
     /// effects): every ability (a mana, activated or cost-modifying ability, the static marker), the costs they pay
-    /// the riders on mana, and the replacement effects the frames register. A typed spending restriction is
-    /// also opened so its predicate and the filter it captured are checked together.</summary>
-    private static readonly Type[] OpenedInstalled = [typeof(IAbility), typeof(ICost), typeof(ManaRider), typeof(IReplacementEffect)];
+    /// the riders on mana, Ward bindings, and the replacement effects the frames register. A typed spending
+    /// restriction is also opened so its predicate and captured filter are checked together.</summary>
+    private static readonly Type[] OpenedInstalled =
+        [typeof(IAbility), typeof(ICost), typeof(ManaRider), typeof(WardEffect), typeof(IReplacementEffect)];
 
     private static bool IsInstalledObject(Type type) => Array.Exists(OpenedInstalled, opened => opened.IsAssignableFrom(type))
         // The read a mana line asks the game (CR 106.7): its source, scope and the closure that evaluates it.
@@ -54,6 +57,14 @@ internal static class LiveBinding
     /// <summary>Cards, players and services are the same object or they differ. What a build makes afresh (a
     /// closure, a condition, an effect, a record holding one) is the same when what it holds is.</summary>
     internal static bool Same(object? expected, object? live) => Same(expected, live, null, null, 0);
+
+    // CR 107.4e-f: ManaCost.Equals does not compare the hybrid or Phyrexian payment symbols.
+    internal static bool SameMana(ManaCost expected, ManaCost? live) => live is not null
+        && expected.Equals(live) && expected.MinimumTotal == live.MinimumTotal
+        && expected.HasSpendColors == live.HasSpendColors
+        && expected.HybridPips.SequenceEqual(live.HybridPips)
+        && expected.PhyrexianPips.SequenceEqual(live.PhyrexianPips)
+        && expected.PhyrexianPartners.SequenceEqual(live.PhyrexianPartners);
 
     [ThreadStatic]
     private static string[]? _unread;
@@ -86,6 +97,7 @@ internal static class LiveBinding
         // CR 113.7: what a frame makes for a card is bound to that card and face, whichever context built it.
         if (expected is FrameBuildContext context)
             return ReferenceEquals(context.Card, ((FrameBuildContext)live).Card) && context.FaceOrdinal == ((FrameBuildContext)live).FaceOrdinal;
+        if (expected is ManaCost mana) return SameMana(mana, (ManaCost)live);
 
         var type = expected.GetType();
         var isRecord = type.GetMethod("<Clone>$") is not null;

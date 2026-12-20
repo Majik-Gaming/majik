@@ -19,6 +19,11 @@
 # and a fixture in scripts/covering-tests-fixtures/fixtures.json, in the same pull request.
 #
 # path	project	kind	target	seconds	evidence
+Majik.Bot.Tests/FullGameGate/GateAllowListPolicy.cs	Majik.Bot.Tests	class	FullGameGate.GateProjectDraftStateTests	-	Project draft status and legacy issue precedence
+Majik.Bot.Tests/FullGameGate/GitHubIssueState.ProjectPilot.cs	Majik.Bot.Tests	class	FullGameGate.GateProjectPilotTests	-	Project 348697165: trusted main dispatch and reviewed draft aliases
+Majik.Bot.Tests/Majik.Bot.Tests.csproj	Majik.Bot.Tests	class	FullGameGate.GateProjectPilotTests	-	Project 348697165: verified pilot alias resource inclusion
+Majik.Bot.Tests/FullGameGate/project-gate-pilot-aliases.json	Majik.Bot.Tests	class	FullGameGate.GateProjectPilotTests	-	Project 348697165: exact embedded pilot mapping
+Majik.Bot.Tests/FullGameGate/GitHubIssueState.ProjectDrafts.cs	Majik.Bot.Tests	class	FullGameGate.GateProjectDraftStateTests	-	exact Project draft identity and status
 Majik.Core/CardText/LineSplitter.cs	Majik.Core.Tests	class	CardText.PrintedParagraphScopeTests	-	printed paragraph numbering, face boundaries and scope
 Majik.Core/CardText/PrintedLine.cs	Majik.Core.Tests	class	CardText.PrintedParagraphScopeTests	-	printed paragraph and mode context
 Majik.Core/CardText/PrintedLines.cs	Majik.Core.Tests	class	CardText.PrintedParagraphScopeTests	-	separate printed contexts per face
@@ -140,6 +145,7 @@ Majik.Core/Game/Game.cs	Majik.Core.Api.Tests	class	DoneRecords.ActivationReplayT
 @always	Majik.Core.Tests	class	CardText.ActivatedFrameBindGuardTests	0.155	source/inventory
 @always	Majik.Core.Tests	class	CardText.DefinitionWriterGuardTests	0.104	source/inventory
 @always	Majik.Core.Tests	class	CardText.GeneratedSourceReviewGuardTests	4.637	source/inventory
+Majik.Core.Tests/CardText/GeneratedBuilderLiterals.cs	Majik.Core.Tests	class	CardText.GeneratedSourceReviewGuardTests	-	generated files and in-memory writer output validate literal destinations
 @always	Majik.Core.Tests	class	Costs.RemovesPermanentCostGuardTests	0.003	source/inventory
 @always	Majik.Core.Tests	class	Decisions.AgentRegistryReadGuardTests	1.695	source/inventory
 @always	Majik.Core.Tests	class	Decisions.PromptCallBanTests	0.008	source/inventory
@@ -199,6 +205,8 @@ Majik.Core.Tests/Definitions/Cases/DefinitionCases.cs	Majik.Core.Tests	class	Def
 Majik.Core.Tests/Definitions/Cases/EffectDefShufflePermanentAndRevealCase.cs	Majik.Core.Tests	class	Definitions.DefinitionCaseRegistryTests	-	#6617: shuffle and reveal record discovery
 Majik.Core.Tests/Definitions/Cases/DefinitionCases.cs	Majik.Core.Tests	class	Definitions.DepartureCaseTests	0.049	#6085: departure discovery and shared case instantiation
 Majik.Core/Definitions/Affected/TargetGroup.cs	Majik.Core.Tests	class	Definitions.DefinitionCaseRegistryTests	-	independent target slots have a registered structural sample
+Majik.Core/Definitions/Effects/DoublePowerAndToughness.cs	Majik.Core.Tests	class	Definitions.DefinitionCaseRegistryTests	-	double power and toughness has a registered structural sample
+Majik.Core/Definitions/Frames/TriggeredAbilityDef.cs	Majik.Core.Tests	class	Definitions.DefinitionCaseRegistryTests	-	typed trigger frames have registered structural samples
 Majik.Core/Definitions/Affected/TargetGroup.cs	Majik.Core.Api.Tests	class	Families.DestroySeveralTargetsInAGameTests	-	simultaneous destruction of surviving targets across declarations
 Majik.Core/Definitions/Affected/TargetGroup.cs	Majik.Core.Api.Tests	class	Families.DestroySeveralTargetsReplayTests	-	saved decisions and stacked declarations with an overlapping target
 Majik.Core/Definitions/Effects/Destroy.cs	Majik.Core.Api.Tests	class	Families.DestroySeveralTargetsInAGameTests	-	replacement and single destruction attempts in a simultaneous batch
@@ -212,6 +220,12 @@ Majik.Core/Definitions/Effects/CreateTokenCopy.cs	Majik.Core.Tests	class	Definit
 Majik.Core/Definitions/Effects/CreateTokenCopy.cs	Majik.Core.Api.Tests	class	Families.SelfTokenActionsInAGameTests	-	exact per-firing token targets and independent fork resolution
 Majik.Core/Definitions/Effects/CreateTokenCopy.cs	Majik.Core.Api.Tests	class	Families.SelfTokenActionsReplayTests	-	control and target identity survive a saved announcement and stack
 Majik.Core/Tokens/TokenFactory.cs	Majik.Core.Api.Tests	class	Families.SelfTokenActionsInAGameTests	-	production token creation and copy replacements in the Chariot proof
+Majik.Core/CardText/Families/ExileAndManifestFamily.cs	Majik.Core.Tests	class	CardText.Families.ExileAndManifestWriterTests	-	the ordinary printed paragraph builds a scoped controller rider
+Majik.Core/CardText/Families/ExileAndManifestFamily.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.RealityShiftInAGameTests	-	exile and manifest resolve with the right controller
+Majik.Core/Definitions/Effects/ThenForTargetController.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.RealityShiftInAGameTests	-	the legal target's controller supplies the manifested card
+Majik.Core/Definitions/Effects/ManifestTop.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.RealityShiftInAGameTests	-	the top card enters or is redirected once
+Majik.Core/Effects/ManifestEffect.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.RealityShiftInAGameTests	-	manifest choice and fork use the physical library card
+Majik.Core/Effects/ManifestEffect.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.FaceDownRegistrationsReplayInAGameTests	-	manifest and turn up replay through the facade
 Majik.Core.Tests/Definitions/CopiedFactoryDepartureTriggersGuardTests.cs	Majik.Core.Tests	class	Definitions.CopiedFactoryDepartureTriggersGuardTests	8.328	#6085: factory departure guard
 Majik.Core.Tests/**/*.cs	Majik.Core.Tests	touched	-	-	the classes of a changed test file run
 Majik.Core.Tests/BannedApiBaseline.tsv	Majik.Core.Tests	class	Analyzers.BannedApiBaselineTests	10.102	mirror: the banned-API ceiling and its analyzer
@@ -295,6 +309,17 @@ Majik.Core.Api.Tests/Families/StaticBonusProof.cs	Majik.Core.Api.Tests	class	Fam
 Majik.Core/CardText/**	Majik.Core.Tests	class	Definitions.DefinitionRecordsTests	0.476	#6141: definition makers and records
 Majik.Core/CardText/Families/**	Majik.Core.Api.Tests	class	Families.ReaderGuardTests	21.948	#5920: a family's reader against its proofs (21.9 s)
 Majik.Core/Definitions/Effects/ShufflePermanentAndReveal.cs	Majik.Core.Api.Tests	class	Families.ShufflePermanentAndRevealLinesInAGameTests	-	#6617: shuffle and public reveal in live Commander games
+Majik.Core/Definitions/Effects/WhereX.cs	Majik.Core.Tests	class	Definitions.DefinitionCaseRegistryTests	-	#3846: a resolving X has one definition record example
+Majik.Core/Definitions/Quantities/InView.cs	Majik.Core.Tests	class	Definitions.DefinitionCaseRegistryTests	-	#3846: a quantity read at resolution has one definition record example
+Majik.Core/Definitions/Effects/WhereX.cs	Majik.Core.Api.Tests	class	Families.GreatestPowerGroupPumpInAGameTests	-	#3846: the shared value, group and duration in real games
+Majik.Core/Definitions/Effects/WhereX.cs	Majik.Core.Api.Tests	class	Families.GreatestPowerGroupPumpReplayTests	-	#3846: the computed value survives saved-game replay
+Majik.Core/Definitions/Quantities/InView.cs	Majik.Core.Api.Tests	class	Families.GreatestPowerGroupPumpInAGameTests	-	#3846: compute effective power before the shared grant and modifier
+Majik.Core/Effects/LiveDefinition.cs	Majik.Core.Tests	class	Layers.GreatestPowerQuantityTests	-	#3846: signed effective powers, empty groups and warm allocation
+Majik.Core/Layers/PtFormula.cs	Majik.Core.Tests	class	Layers.GreatestPowerQuantityTests	-	#3846: the live resolver and layer view agree on raw power
+Majik.Core/Layers/PtFormula.cs	Majik.Core.Tests	class	Layers.PtEffectsAsDataTests	-	#6675: each quantity needs a live and layered comparison
+Majik.Core/Layers/PtFormula.cs	Majik.Core.Tests	class	Costs.TriggeredManaBindingGuardTests	-	#6675: quantity operands can nest a pool reader
+Majik.Core/CardText/Families/GreatestPowerGroupPumpFamily.cs	Majik.Core.Tests	class	CardText.Families.GreatestPowerGroupPumpWriterTests	-	#3846: exact printed ownership and computed effect structure
+Majik.Core/CardText/Families/GreatestPowerGroupPumpFamily.cs	Majik.Core.Api.Tests	class	Families.GreatestPowerGroupPumpInAGameTests	-	#3846: the generated spell casts and resolves in Commander
 Majik.Core/Zones/LibraryShuffle.cs	Majik.Core.Tests	class	Zones.LibraryShuffleTests	-	#6617: library shuffle and event regression
 Majik.Core/Zones/RevealAndChoose.cs	Majik.Core.Tests	class	Zones.RevealAndChooseTests	-	#6617: public and private scoped reveals
 Majik.Core/CardText/Families/**	Majik.Core.Tests	class	Multiplayer.DesignationWriterGuardTests	2.192	#6049: a family file matched a designation writer (2.2 s)
@@ -381,6 +406,9 @@ Majik.Core/Definitions/**	Majik.Core.Api.Tests	class	GoadInventoryGuardTests	2.6
 Majik.Core/Definitions/**	Majik.Core.Tests	class	CardData.Definitions.JsonCardDefToCardDefParityTests	6.563	mirror: a scan of that subsystem
 Majik.Core/Definitions/**	Majik.Core.Tests	class	Definitions.DefinitionRecordsTests	0.476	#6141: definition makers and records
 Majik.Core/Definitions/Frames/**	Majik.Core.Api.Tests	class	DeckCardBehaviour.SplinterTwinInAGameTests	1.826	#6161: the trigger-copy path reaches saved-game replay
+Majik.Core/Definitions/Effects/DoublePowerAndToughness.cs	Majik.Core.Api.Tests	class	Families.EachCombatDoubleInAGameTests	-	Project 348725366: resolving creature groups, combat, fork and cleanup
+Majik.Core/CardText/Families/Triggers/EachCombatTriggerFamily.cs	Majik.Core.Api.Tests	class	Families.EachCombatDoubleInAGameTests	-	Project 348725366: beginning of combat on every player's turn
+Majik.Core/CardText/Families/DoublePowerAndToughnessEffectFamily.cs	Majik.Core.Api.Tests	class	Families.EachCombatDoubleInAGameTests	-	Project 348725366: exact printed effect and strict play
 Majik.Core/Definitions/Frames/TriggeredAbilityDef.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.AttackEventQualificationInAGameTests	-	#6300: a declared attack qualifies at the event before any response
 Majik.Core/CardText/Families/Triggers/AttacksSelfTriggerFamily.cs	Majik.Core.Tests	class	CardText.TriggeredFrameFamilyTests	-	#6300: exact printed attack qualification and source ownership
 Majik.Core/CardText/Families/Triggers/AttacksSelfTriggerFamily.cs	Majik.Core.Api.Tests	class	Families.QualifiedAttackStunInAGameTests	-	#6300: strict printed attacks and stun placement

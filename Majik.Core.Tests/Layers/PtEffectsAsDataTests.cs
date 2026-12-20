@@ -26,6 +26,9 @@ namespace Majik.Core.Tests.Layers;
 [Trait("Category", "Guard")]
 public sealed class PtEffectsAsDataTests
 {
+    private static readonly Quantity GreatestControlledCreaturePower =
+        Quantity.GreatestPower(Selector.Permanents(ObjectFilter.Is(CardType.Creature) & ObjectFilter.YouControl));
+
     private static ObjectFilter[] Filters(PlayerRef otherPlayer) =>
     [
         ObjectFilter.Any,
@@ -76,8 +79,8 @@ public sealed class PtEffectsAsDataTests
         ObjectFilter.YouControlA(ObjectFilter.Is(CardSubtype.Forest) & ObjectFilter.Tapped),
         ObjectFilter.YouControlAtLeast(2, ObjectFilter.Is(CardSubtype.Elf)),
         ObjectFilter.YouControlAtLeast(3, ObjectFilter.Is(CardSubtype.Elf)),
-        ObjectFilter.YouControlTotalPower(3),
-        ObjectFilter.YouControlTotalPower(4), // Alice's creatures are 2 + 1: the sum of 3 holds, 4 does not
+        ObjectFilter.YouControlTotalPower(6),
+        ObjectFilter.YouControlTotalPower(7), // Alice's effective powers are 2 + 4
         ObjectFilter.YouHaveMaxSpeed,
         ObjectFilter.YouArePoisoned,
         ObjectFilter.YouAreTheMonarch,
@@ -96,6 +99,7 @@ public sealed class PtEffectsAsDataTests
         Quantity.Of(3),
         Quantity.Count(Selector.Permanents(ObjectFilter.Is(CardType.Creature) & ObjectFilter.YouControl)),
         Quantity.Count(Selector.CardsIn(ZoneType.Graveyard, ObjectFilter.OwnedByYou)),
+        GreatestControlledCreaturePower,
         Quantity.YourLife,
         Quantity.Unspent(),
         Quantity.Unspent(ManaColor.Green),
@@ -110,7 +114,7 @@ public sealed class PtEffectsAsDataTests
         using var game = new TestGame();
         var elf = game.Place(game.Alice, Creature("Elf", CardSubtype.Elf));
         var other = game.Place(game.Alice, Creature("Other Elf", CardSubtype.Elf, power: 1));
-        var theirs = game.Place(game.Bob, Creature("Goblin", CardSubtype.Goblin));
+        var theirs = game.Place(game.Bob, Creature("Goblin", CardSubtype.Goblin, power: 5));
         theirs.IsMonstrous = true;
         var token = game.Place(game.Bob, Creature("Token", CardSubtype.Elf));
         token.IsToken = true;
@@ -130,8 +134,11 @@ public sealed class PtEffectsAsDataTests
         LiveAttack.Block(theirs, elf);
 
         using var scope = game.Game.EnterScope();
+        game.Services.Effects.Register(PtEffects.PumpUntilEndOfTurn(other, 3, 0));
         var capture = LegacyBoard.Capture(game.Game);
         var view = capture.Compute();
+        GreatestControlledCreaturePower.Evaluate(new EffectScope(view, source.Ref, game.Alice.Ref), source.Ref)
+            .Should().Be(4, "Alice's 1/2 gains 3 power and Bob's 5/2 is outside her group");
         Permanent[] permanents = [elf, other, theirs, token, source, aura];
 
         var filters = Filters(game.Bob.Ref);

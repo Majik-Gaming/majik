@@ -311,6 +311,8 @@ public sealed class CharacteristicSetGuardTests
         {
             { "a number", Quantity.Of(3), (int)(CharacteristicSet.None) },
             { "a count", creatures, (int)(CharacteristicSet.Types) },
+            { "greatest power", Quantity.GreatestPower(Selector.Permanents(ObjectFilter.YouControl)),
+                (int)(CharacteristicSet.Types | CharacteristicSet.Controller | CharacteristicSet.Power) },
             { "card types among", Quantity.CardTypesAmong(Selector.Permanents(ObjectFilter.Is(CardSubtype.Elf))), (int)(CharacteristicSet.Subtypes | CharacteristicSet.Types) },
             { "your unspent green", Quantity.Unspent(ManaColor.Green), (int)CharacteristicSet.None },
             { "your life", Quantity.YourLife, (int)(CharacteristicSet.None) },

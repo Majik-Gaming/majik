@@ -229,6 +229,15 @@ public sealed record ResolutionContext(
             ChoosingObjectController = ChoosingObjectController ?? Controller,
         };
 
+    // A targetless rider still belongs to the resolving spell or ability and keeps its announced values.
+    internal ResolutionContext ForTargetlessPlayer(Player player) => this with
+    {
+        Controller = player,
+        Agent = HandedAgent(player),
+        ChoosingObjectController = ChoosingObjectController ?? Controller,
+        ChosenTargets = EmptyTargets,
+    };
+
     /// <summary>
     /// CR 701.27f — how many times the source of the resolving ACTIVATED
     /// ability had transformed when the ability went on the stack

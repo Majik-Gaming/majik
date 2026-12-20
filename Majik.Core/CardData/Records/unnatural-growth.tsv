@@ -1,0 +1,4 @@
+card	line	proved by	text
+Unnatural Growth	hash	d499fa4a72938724	
+Unnatural Growth	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G}{G}{G}{G} Enchantment
+Unnatural Growth	1	family:triggered(each-combat-double;At the beginning of each combat^ double the power and toughness of each creature you control until end of turn.)	At the beginning of each combat, double the power and toughness of each creature you control until end of turn.

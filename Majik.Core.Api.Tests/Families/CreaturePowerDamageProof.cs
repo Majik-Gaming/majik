@@ -4,6 +4,7 @@ using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
 using Majik.Core.Definitions;
 using Majik.Core.Domain.DomainEvents;
+using Majik.Core.Effects;
 using Majik.Core.Zones;
 using Xunit;
 
@@ -15,6 +16,8 @@ public sealed class CreaturePowerDamageProof : WholeLineProof<CreaturePowerDamag
 {
     private const string Fixture = "Creature damage proof";
 
+    public override string PartitionOf(LineReading node) => node.Parameters;
+
     protected override CardEntity Host(LineReading node) => new()
     {
         Name = Fixture, TypeLine = "Instant", ManaCost = "{G}", Layout = "normal", OracleText = Family.TryRender(node) ?? "",
@@ -22,8 +25,11 @@ public sealed class CreaturePowerDamageProof : WholeLineProof<CreaturePowerDamag
 
     public override void Arrange(LineReading node, Scene scene)
     {
-        scene.Facts["dealer"] = scene.Game.Place(scene.You, "Rumbling Baloth");
-        scene.Facts["recipient"] = scene.Game.Place(scene.Game.Bob, "Wall of Stone");
+        var excess = node.Parameters == CreaturePowerDamageFamily.TrampleExcess;
+        var dealer = (Permanent)scene.Game.Place(scene.You, "Rumbling Baloth");
+        scene.Facts["dealer"] = dealer;
+        scene.Facts["recipient"] = scene.Game.Place(scene.Game.Bob, excess ? "Grizzly Bears" : "Wall of Stone");
+        if (excess) scene.Game.Services.Effects.Register(AbilityEffects.Grant(dealer, "Trample"));
     }
 
     protected override async Task PlayReading(LineReading node, Scene scene, bool omitLine)
@@ -43,17 +49,31 @@ public sealed class CreaturePowerDamageProof : WholeLineProof<CreaturePowerDamag
     {
         var dealer = (Permanent)scene.Facts["dealer"]!;
         var recipient = (Permanent)scene.Facts["recipient"]!;
-        var hit = Assert.Single((List<DamageDealtEvent>)scene.Facts["hits"]!);
+        var hits = (List<DamageDealtEvent>)scene.Facts["hits"]!;
+        var excess = node.Parameters == CreaturePowerDamageFamily.TrampleExcess;
+        Assert.Equal(excess ? 2 : 1, hits.Count);
+        var hit = Assert.Single(hits, damage => ReferenceEquals(damage.TargetCard, recipient));
         Assert.Same(dealer, hit.SourceCard);
         Assert.Same(recipient, hit.TargetCard);
-        Assert.Equal((4, DamageType.Ability), (hit.Amount, hit.DamageType));
-        Assert.Equal(4, recipient.MarkedDamage);
+        Assert.Equal((excess ? 2 : 4, DamageType.Ability), (hit.Amount, hit.DamageType));
+        if (excess)
+        {
+            var spill = Assert.Single(hits, damage => ReferenceEquals(damage.TargetPlayer, scene.Game.Bob));
+            Assert.Same(dealer, spill.SourceCard);
+            Assert.Equal((2, DamageType.Ability), (spill.Amount, spill.DamageType));
+            Assert.Equal(ZoneType.Graveyard, recipient.Zone);
+            Assert.Equal(18, scene.Game.Bob.LifeTotal);
+        }
+        else
+        {
+            Assert.Equal(4, recipient.MarkedDamage);
+            Assert.Equal(before.Seats.Select(seat => seat.Life), after.Seats.Select(seat => seat.Life));
+        }
         Assert.Equal(0, dealer.MarkedDamage);
         Assert.Contains(Fixture, after[0].Graveyard);
-        Assert.Equal(before.Seats.Select(seat => seat.Life), after.Seats.Select(seat => seat.Life));
     }
 
     protected override IEnumerable<LineReading> ParameterMutations(LineReading node) =>
-        new[] { "creature", "any-target", "your-creature-or-planeswalker", "creature-or-planeswalker;fight" }
+        new[] { "creature", "any-target", "your-creature-or-planeswalker", "creature-or-planeswalker;fight", "creature-trample-excess;always" }
             .Select(partition => node with { Parameters = partition });
 }
