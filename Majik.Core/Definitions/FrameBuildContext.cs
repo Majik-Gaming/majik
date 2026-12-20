@@ -5,6 +5,7 @@ using Majik.Core.Cards.Types;
 using Majik.Core.Effects;
 using Majik.Core.Layers;
 using Majik.Core.Players;
+using Majik.Core.Rules;
 using Majik.Core.Targeting;
 using Majik.Core.Zones;
 
@@ -157,6 +158,28 @@ public sealed class FrameBuildContext
         var requirement = maxSpeed || requireAbility ? Add(new StaticAbility()) : null;
         WhileOnBattlefield(Effects(build, requirement),
             maxSpeed ? new MaxSpeedDef(frame) { SourceParagraph = SourceParagraph } : frame);
+    }
+
+    /// <summary>A standing zone permission follows this face's current static ability and controller (CR 611.3a).</summary>
+    internal void WhileOnBattlefield(FrameDef frame, StaticAbility marker, ZonePlayPermission permission)
+    {
+        RefuseInASection();
+        var source = (Permanent)Card;
+        var ability = Add(marker);
+        var restriction = permission.While;
+        var active = permission with
+        {
+            While = player => ReferenceEquals(player, source.Controller)
+                && source.HasAttachedAbility(ability) && (restriction?.Invoke(player) ?? true),
+        };
+        WhileOnBattlefield(() =>
+        {
+            var controller = source.Controller ?? source.Owner;
+            if (controller is null) return static () => { };
+            var token = new object();
+            ZonePlayPermissions.Add(token, controller, active);
+            return () => ZonePlayPermissions.Remove(token);
+        }, frame);
     }
 
     /// <summary>

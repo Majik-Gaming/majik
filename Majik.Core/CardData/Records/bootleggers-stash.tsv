@@ -1,0 +1,4 @@
+card	line	proved by	text
+Bootleggers' Stash	hash	b4b74b4909c49b23	
+Bootleggers' Stash	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{G} Artifact
+Bootleggers' Stash	1	family:land-token-activation-grant(treasure)	Lands you control have "{T}: Create a Treasure token."

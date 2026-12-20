@@ -1,0 +1,7 @@
+family	partition	scenario	result	games	exclusions
+triggered	each-combat-double	Baseline	passed	TriggeredLineProofTests.Baseline_EveryReadingDoesWhatItsWordsSay	-
+triggered	each-combat-double	ControlChange	passed	EachCombatDoubleInAGameTests.ResolutionUsesTheFiringsControllerAndPicksCurrentCreatures	-
+triggered	each-combat-double	LastKnownInformation	passed	EachCombatDoubleInAGameTests.SourceDepartureDoesNotUndoTheFiringAndRecipientsKeepTheirIncarnations	-
+triggered	each-combat-double	ThreeSeats	passed	EachCombatDoubleInAGameTests.TheThirdSeatsSourceFiresInEveryPlayersCombat	-
+triggered	each-combat-double	Replacement	passed	EachCombatDoubleInAGameTests.ACounterReplacementDoesNotMultiplyTheStatModifier	-
+triggered	each-combat-double	Copy	passed	EachCombatDoubleInAGameTests.ATokenCopyHasTheSameCombatTrigger	-

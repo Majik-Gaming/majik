@@ -119,7 +119,8 @@ internal sealed class ConstructedDefinitionComparison : IConstructedLineComparis
                 {
                     var item = build.Route == "named factory"
                         ? proofs.Select(p => AnotherForm.GetValueOrDefault(p)).FirstOrDefault(i => i is not null) : null;
-                    anotherForm = Installed(build, abilities, side, gate, used, problems, !definitionRoute, item is not null)
+                    anotherForm = Installed(build, abilities, side, gate, new FaceParagraph(line.Number, line.Text),
+                            used, problems, !definitionRoute, item is not null)
                         && problems.Count == 0;
                     if (anotherForm)
                     {
@@ -216,7 +217,7 @@ internal sealed class ConstructedDefinitionComparison : IConstructedLineComparis
 
     /// <returns>Whether an old route made the line in another form (see <see cref="AnotherForm"/>).</returns>
     private static bool Installed(ConstructedLineBuild build, List<AbilityDef> abilities, int side, SectionGate? gate,
-        HashSet<object> used, List<string> problems, bool oldRoute, bool staticForms)
+        FaceParagraph paragraph, HashSet<object> used, List<string> problems, bool oldRoute, bool staticForms)
     {
         var anotherForm = false;
         var (row, card) = (build.Row, build.Card);
@@ -241,11 +242,24 @@ internal sealed class ConstructedDefinitionComparison : IConstructedLineComparis
         if (before != (card.AbilitiesOfEveryFace.Count, services.Replacements.Count, card.BattlefieldRegistrationCount))
             problems.Add("building the expected objects changed the card, its replacements or its registrations");
 
+        var bindings = recording.Registrations.Count == 0 ? null
+            : new Dictionary<object, object>(ReferenceEqualityComparer.Instance);
         foreach (var expected in recording.Abilities.Where(a => a is not ManaAbility { GivenBy: not null }))
         {
-            var live = card.AbilitiesOfEveryFace.FirstOrDefault(a => !used.Contains(a) && !build.Consumed.Contains(a)
+            var candidates = card.AbilitiesOfEveryFace.Where(a => !used.Contains(a) && !build.Consumed.Contains(a)
                 && ConstructedTriggers.FaceOfAbility(card, a) == side && card.PrintedSectionGate(a) == gate
                 && Same(card, expected, a));
+            IAbility? live = null;
+            foreach (var candidate in candidates)
+            {
+                live ??= candidate;
+                // Text binders can attach identical static markers in family order (CR 113.2c).
+                if (bindings is null || card.OnPrintedFace(candidate, side, out var printedParagraph) && printedParagraph == paragraph)
+                {
+                    live = candidate;
+                    break;
+                }
+            }
             if (live is null && oldRoute && expected is ManaAbility mana
                 && card.AbilitiesOfEveryFace.OfType<ManaAbility>().FirstOrDefault(a => !used.Contains(a) && !build.Consumed.Contains(a)
                     && ConstructedTriggers.FaceOfAbility(card, a) == side && card.PrintedSectionGate(a) == gate
@@ -256,7 +270,11 @@ internal sealed class ConstructedDefinitionComparison : IConstructedLineComparis
             }
             else if (live is null && staticForms) anotherForm = true;
             else if (live is null) problems.Add($"not installed: {Describe(expected)}");
-            else used.Add(live);
+            else
+            {
+                used.Add(live);
+                bindings?.Add(expected, live);
+            }
         }
         foreach (var replacement in recording.Replacements)
             if (!replacement.Install(services.Replacements, card, side, used))
@@ -265,7 +283,7 @@ internal sealed class ConstructedDefinitionComparison : IConstructedLineComparis
         {
             var live = card.BattlefieldRegistrationsMade.FirstOrDefault(entry => !entry.Given && !used.Contains(entry)
                 && entry.Zone == register.Zone && (entry.FaceOrdinal is null || entry.FaceOrdinal == side)
-                && LiveBinding.Same(register.Register, entry.Register));
+                && LiveBinding.SameRegistration(register.Register, entry.Register, bindings!));
             if (live is null && staticForms) anotherForm = true;
             else if (live is null) problems.Add($"not installed: a {register.Zone.ToString().ToLowerInvariant()} registration of the line");
             else used.Add(live);

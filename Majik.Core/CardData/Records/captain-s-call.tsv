@@ -1,4 +1,4 @@
 card	line	proved by	text
 Captain's Call	hash	86ea8ecc94833971	
-Captain's Call	0	-	{3}{W} Sorcery
-Captain's Call	1	-	Create three 1/1 white Soldier creature tokens.
+Captain's Call	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Sorcery
+Captain's Call	1	family:fixed-creature-token-spell(Create three 1/1 white Soldier creature tokens.)	Create three 1/1 white Soldier creature tokens.

@@ -12,7 +12,10 @@ namespace Majik.Core.Rules;
 /// when the card is cast as it would be from the hand.</summary>
 /// <param name="Id">Names the way; unique among the card's ways and the same
 /// in a replay.</param>
-public sealed record PermittedCast(ICard Card, ZoneType Zone, string Id, IAlternativeCost? Cost);
+public sealed record PermittedCast(ICard Card, ZoneType Zone, string Id, IAlternativeCost? Cost)
+{
+    internal bool GrantsCastHaste { get; init; }
+}
 
 /// <summary>
 /// The one reading of what a player may play or cast from outside their hand
@@ -28,6 +31,7 @@ public static class PlayPermissions
 {
     /// <summary>The way id of a library-top cast that pays the card's own costs.</summary>
     public const string TopWayId = "normal";
+    internal const string TopHasteWaySuffix = "-library-haste";
     public const string TopInsteadWayId = "library-life";
     public const string GraveyardWayId = "graveyard";
     public const string GraveyardGrantedWayId = "graveyard-granted";
@@ -115,13 +119,18 @@ public static class PlayPermissions
         if (TopOfLibrary(player) is not { } top || !CanBeSpell(top)) yield break;
         var covering = Holding(player, ZoneType.Library, onTheirTurn)
             .Where(g => asCast
-                ? g.Permission.AllowsSpell(top)
-                : CastFaces.AnyFaceMeets(top, player, face => g.Permission.AllowsSpell(face)))
+                ? g.Permission.AllowsSpell(top, player)
+                : CastFaces.AnyFaceMeets(top, player, face => g.Permission.AllowsSpell(face, player)))
             .ToList();
         // The player chooses which permission to cast under (CR 601.2b).
-        if (covering.Any(g => g.Permission.InsteadOfManaCost is null))
+        if (covering.Any(g => g.Permission.InsteadOfManaCost is null && !g.Permission.GrantsCastHaste))
         {
             yield return new PermittedCast(top, ZoneType.Library, TopWayId, Cost: null);
+        }
+        if (covering.Any(g => g.Permission.GrantsCastHaste))
+        {
+            yield return new PermittedCast(top, ZoneType.Library, TopWayId + TopHasteWaySuffix, Cost: null)
+            { GrantsCastHaste = true };
         }
         if (covering.Select(g => g.Permission.InsteadOfManaCost).FirstOrDefault(c => c is not null) is { } instead)
         {
@@ -157,8 +166,8 @@ public static class PlayPermissions
                     PaysPrintedCost = true,
                 }));
             }
-            foreach (var grant in standing.Where(g => asCast ? g.Permission.AllowsSpell(card)
-                : CastFaces.AnyFaceMeets(card, player, face => g.Permission.AllowsSpell(face))))
+            foreach (var grant in standing.Where(g => asCast ? g.Permission.AllowsSpell(card, player)
+                : CastFaces.AnyFaceMeets(card, player, face => g.Permission.AllowsSpell(face, player))))
             {
                 var life = grant.Permission.AdditionalLife;
                 var id = GraveyardWayId + (life > 0 ? $"-life{life}" : "") + (grant.Permission.OnceEachTurn ? "-once" : "");
@@ -232,7 +241,7 @@ public static class PlayPermissions
 
         public bool CanCast(ICard card, Player caster, int x) =>
             ZonePlayPermissions.StillGiven(grant)
-            && grant.Permission.AllowsSpell(card, x)
+            && grant.Permission.AllowsSpell(card, caster, x)
             && (!grant.Permission.OnceEachTurn || grant.Use.OnTurn != turnNumber);
 
         public void NotePerformed(ICard card, Player caster) => grant.Use.OnTurn = turnNumber;

@@ -1,4 +1,4 @@
 card	line	proved by	text
 Hordeling Outburst	hash	54079e23d98aae06	
-Hordeling Outburst	0	-	{1}{R}{R} Sorcery
-Hordeling Outburst	1	-	Create three 1/1 red Goblin creature tokens.
+Hordeling Outburst	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R}{R} Sorcery
+Hordeling Outburst	1	family:fixed-creature-token-spell(Create three 1/1 red Goblin creature tokens.)	Create three 1/1 red Goblin creature tokens.

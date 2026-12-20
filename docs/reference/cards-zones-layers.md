@@ -12,6 +12,8 @@ A printed graveyard keyword grant registers when its source enters its owner's g
 
 A quoted combat-damage draw is materialized through the triggered ability frame on each recipient that has it after layer 6. The recipient is the source of the damage trigger, and a firing retains its own trigger program through game copies, even if the animation later ends (CR 113.7a, 113.8, 603.2).
 
+A static grant of a quoted activation binds the printed costs and effects to each currently matching permanent (CR 611.3a, 613.1f). With Bootleggers' Stash, a land taps to put the activation on the stack, and its controller creates the Treasure on resolution even if the grant has ended (CR 602.2, 605.1a, 113.7a).
+
 Blocking capacity is a rule permission (CR 101.1, 509.1a, 613.11). A static permission belongs to the face and ability that supplies it. Its selector and amount read the current battlefield. A resolved permission follows its target's battlefield incarnation through cleanup (CR 400.7, 611.2–3). `ContinuousEffectsService.BlockingCapacity` reads the base of one plus all live additions, or returns null for an unlimited permission. A simulation fork binds the same definitions to its own objects.
 
 The replacement bus applies the first eligible step of CR 616.1 and checks every effect again after each application. A complete preview can show that two orders have the same result. A choice that affects the preview leaves the ordering decision with the affected player. The layer system computes the entering object's battlefield characteristics and which of its own entry abilities it still has (CR 614.12). The real object stays in its source zone while the replacement is decided.

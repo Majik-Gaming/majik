@@ -8,6 +8,8 @@ using Majik.Core.Definitions;
 using Majik.Core.Effects;
 using Majik.Core.Players;
 using Majik.Core.Layers;
+using Majik.Core.Rules;
+using Majik.Core.Targeting;
 using Majik.Core.Zones;
 using Majik.TestSupport;
 using Xunit;
@@ -24,6 +26,7 @@ public sealed class ConstructedDefinitionTests
     private const string NamedFactory = "Alloy Myr";
     private const string Generated = "Ancient Den";
     private const string Tower = "Command Tower";
+    private const string LibraryPermissions = "Thundermane Dragon";
 
     [Theory]
     [InlineData(TextBinder)]
@@ -33,10 +36,12 @@ public sealed class ConstructedDefinitionTests
     [InlineData("Spinning Wheel")]
     [InlineData("Alpine Meadow")]
     [InlineData("Amrou Seekers")]
+    [InlineData("Orgg")]
     [InlineData("Bloodscale Prowler")]
     [InlineData("Path of Ancestry")]
     [InlineData("Explore")]
     [InlineData("Anger")]
+    [InlineData(LibraryPermissions)]
     public void TheBuiltCardHasWhatItsLinesDefine(string name) => Problems(name).Should().BeEmpty();
 
     // CR 605.1a. The three guards that ran before this one passed a card built with no abilities at all.
@@ -128,6 +133,71 @@ public sealed class ConstructedDefinitionTests
             card.RemoveBattlefieldRegistration(entry);
             card.InstallBattlefieldRegistration(new Cards.BattlefieldRegistrations.Entry(entry.Register, entry.FaceOrdinal));
         }).Should().Contain(p => p.Contains("not installed: a graveyard registration", StringComparison.Ordinal));
+    }
+
+    [Theory]
+    [InlineData(typeof(LibraryTopLookDef), 2)]
+    [InlineData(typeof(LibraryTopCreatureHasteDef), 3)]
+    public void AZonePermissionNeedsItsRegistrationOnThePrintedFace(Type frameType, int line)
+    {
+        Visit(LibraryPermissions, (row, card, seat) =>
+        {
+            var entry = card.BattlefieldRegistrationsMade.Single(r => r.PrintedFrame?.GetType() == frameType);
+            card.RemoveBattlefieldRegistration(entry);
+            Check();
+
+            card.InstallBattlefieldRegistration(new(entry.Register, faceOrdinal: 1)
+            {
+                PrintedFrame = entry.PrintedFrame,
+            });
+            Check();
+
+            void Check() => Run(row, card, seat).Should().ContainSingle().Which.Should()
+                .Contain($"line {line}").And.Contain("not installed: a battlefield registration of the line");
+        });
+    }
+
+    [Theory]
+    [InlineData(typeof(LibraryTopLookDef), 2)]
+    [InlineData(typeof(LibraryTopCreatureHasteDef), 3)]
+    public void AZonePermissionNeedsTheMarkerItsLineInstalled(Type frameType, int line)
+    {
+        Visit(LibraryPermissions, (row, card, seat) =>
+        {
+            var entry = card.BattlefieldRegistrationsMade.Single(r => r.PrintedFrame?.GetType() == frameType);
+            card.RemoveBattlefieldRegistration(entry);
+            var original = card.AbilitiesOfEveryFace.ToHashSet(ReferenceEqualityComparer.Instance);
+            var context = new FrameBuildContext(card, new CardBuildContext(seat, row, seat.Game!.Services), 0);
+            entry.PrintedFrame!.Materialize(context);
+            var unattached = card.AbilitiesOfEveryFace.Single(ability => !original.Contains(ability));
+            card.RemoveAbility(unattached);
+
+            Run(row, card, seat).Should().ContainSingle().Which.Should().Contain($"line {line}")
+                .And.Contain("not installed: a battlefield registration of the line");
+        });
+    }
+
+    [Fact]
+    public void ACorrectMarkerDoesNotCoverTheWrongZonePermission()
+    {
+        Visit(LibraryPermissions, (row, card, seat) =>
+        {
+            var entry = card.BattlefieldRegistrationsMade.Single(r => r.PrintedFrame is LibraryTopCreatureHasteDef);
+            card.RemoveBattlefieldRegistration(entry);
+            Remove(card, card.AbilitiesOfEveryFace.OfType<LibraryTopCreatureHasteDef.Permission>());
+            var frame = Assert.IsType<LibraryTopCreatureHasteDef>(entry.PrintedFrame);
+            var context = new FrameBuildContext(card, new CardBuildContext(seat, row, seat.Game!.Services), 0);
+            context.WhileOnBattlefield(frame, new LibraryTopCreatureHasteDef.Permission(frame.MinimumPower), new ZonePlayPermission
+            {
+                From = ZoneType.Library,
+                CreaturePower = new CostSpellFilter.CreaturePower(
+                    new ObjectFilter.PowerCompared(frame.MinimumPower + 1, AtLeast: true)),
+                GrantsCastHaste = true,
+            });
+
+            Run(row, card, seat).Should().ContainSingle().Which.Should().Contain("line 3")
+                .And.Contain("not installed: a battlefield registration of the line");
+        });
     }
 
     // CR 602.1: Spinning Wheel's five colours and its tap ability are each used once.
