@@ -28,8 +28,8 @@ internal sealed class ChooseTargets : ICastStage
         var announced = await TargetCollection.AnnounceAsync(requests, proposal.Card, context.Game,
             context.Agent, proposal.Caster, ct, action: "cast", progress: progress,
             payable: payable, x: proposal.X ?? 0,
-            requirementTotal: count, division: divide ? proposal.Definition.DamageDivision : null, pricing: pricing,
-            prior: divide ? proposal.Targets : null).ConfigureAwait(false);
+            requirementTotal: count, division: proposal.Definition.DamageDivision, pricing: pricing,
+            prior: divide ? proposal.Targets : null, announceDivision: divide).ConfigureAwait(false);
         if (inProgress is not null) inProgress.Targets = announced.Targets.ToArray();
         if (proposal.Card is Card concrete && announced.Targets.Count > 0)
             concrete.SetPendingCastTargets(announced.Targets);

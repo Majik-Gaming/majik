@@ -498,6 +498,7 @@ public sealed class LiveTable
         {
             if (useScript && TargetAnswer?.Invoke(p) is { } targeted) return targeted;
             if (useScript && DeclineTargets) return new ChooseTargetsCommand(Array.Empty<Guid>());
+            if (p.TargetsView?.MaxTargets == 0) return new ChooseTargetsCommand(Array.Empty<Guid>());
             var ids = (p.Candidates ?? Array.Empty<CardSnapshotDto>()).Select(c => c.InstanceId)
                 .Concat((p.PlayerCandidates ?? Array.Empty<PlayerCandidateDto>()).Select(c => c.Id))
                 .Concat((p.StackCandidates ?? Array.Empty<StackCandidateDto>()).Select(c => c.Id)).ToList();

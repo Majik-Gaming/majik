@@ -27,6 +27,7 @@ public sealed partial class TriggeredLineFamily : IAbilitySourceWriter
                     || frame.Effect is EffectDef.ExileTopForPlay
                         or EffectDef.RevealFirstLandTapped
                         or EffectDef.GainLife { Amount: QuantityDef.TriggeringCreatureToughness }
+                        or EffectDef.BecomeCreatureForm
                     || frame.If is not null && frame.Effect is EffectDef.CreateCreatureTokens) || IsProved(frame))
                 && FrameOf(Render(frame), Host(SelfOfFrame(frame))) == frame;
         }
@@ -44,6 +45,7 @@ public sealed partial class TriggeredLineFamily : IAbilitySourceWriter
         TriggerDef.DamageReceivedSelf t => t.PrintedReference,
         TriggerDef.EntersOrDiesSelf t => t.PrintedReference,
         TriggerDef.EntersOrAttacksSelf t => t.PrintedReference,
+        TriggerDef.AttacksOrBlocksSelf t => t.PrintedReference,
         TriggerDef.CombatDamageSelf t => t.PrintedReference,
         TriggerDef.ObjectEnters { PrintedReference: { } reference } => reference,
         _ => frame.Effect.SelfWords,
@@ -106,6 +108,7 @@ public sealed partial class TriggeredLineFamily : IAbilitySourceWriter
             ? $"new TriggerDef.AttacksSelf({writer.Self(t.PrintedReference)}) {{ While = {qualification} }}" : null,
         TriggerDef.EntersOrDiesSelf t => $"new TriggerDef.EntersOrDiesSelf({writer.Self(t.PrintedReference)})",
         TriggerDef.EntersOrAttacksSelf t => $"new TriggerDef.EntersOrAttacksSelf({writer.Self(t.PrintedReference)})",
+        TriggerDef.AttacksOrBlocksSelf t => $"new TriggerDef.AttacksOrBlocksSelf({writer.Self(t.PrintedReference)})",
         TriggerDef.ObjectEnters { IsLandfall: true, Under: false } => "TriggerDef.ObjectEnters.Landfall",
         TriggerDef.ObjectEnters t => ObjectEnters(t, writer),
         TriggerDef.CombatDamageSelf t => $"new TriggerDef.CombatDamageSelf(TriggerPlayer.{t.To}"
