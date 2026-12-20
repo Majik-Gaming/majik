@@ -246,8 +246,8 @@ proceeding to the next draw or the next instruction (CR 109.5, 121.2, 121.6,
 608.2c, 614, 616.1). A spell cast from exile or copied on the stack uses the
 controller of that occurrence.
 
-Damage a typed spell or ability deals is `EffectDef.DealDamage` (#6121): the target slot and the amount, with the resolving
-object as the source (CR 120.1, 609.7), never named by the record. It deals through `DamageFunnel.DealWithResultAsync`, which
+Damage a typed spell or ability deals is `EffectDef.DealDamage` (#6121), with the resolving object as the default source
+(CR 120.1, 609.7). It deals through `DamageFunnel.DealTogetherAsync`, which
 asks the replacement bus once with the live resolution, so the affected seat is asked to order two replacements of the damage
 and the resolution waits for the answer with nothing dealt and no change checkpoint held (CR 616.1). What the replacements leave
 (recipient, amount) is committed once by the code the synchronous entry commits with, after checking the recipient is still
@@ -257,6 +257,11 @@ While the affected seat is asked, the question is part of the saved game: a snap
 and deals the damage once, a sandbox fork answers it on its own copy of the replacements and shields, and a seat that leaves
 while it waits withdraws the question and the damage is not dealt (CR 800.4a). A fixed-damage spell record is generated into
 this effect and proved in real games, beside the spell frame's proof, so no card writes this damage by hand.
+
+A spell can name a legal target as its damage source. An instruction that deals damage equal to that target's power reads
+the creature's current power on resolution, including an animated permanent's power. Both the dealer and the recipient must
+remain legal targets. The damage uses the dealer's identity, lifelink and the source qualities checked by protection
+(CR 120.7, 208.3, 400.7, 608.2b, 608.2h).
 
 Damage one spell or ability deals to several recipients is one event, dealt by one `DamageFunnel.DealTogetherAsync` call
 (CR 120.4), never a loop of single deals. Each entry names a recipient, an amount and, when it isn't the resolving object, a
