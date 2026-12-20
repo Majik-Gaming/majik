@@ -1542,6 +1542,7 @@ public static class OracleActivatedAbilityBinder
             var restricted = line.StartsWith(Keywords.BoastAbility.Keyword + " — ", StringComparison.Ordinal)
                 || line.StartsWith(Keywords.SpeedRules.MaxSpeedPrefix, StringComparison.Ordinal);
             var frame = CardText.Families.PumpUntilEndOfTurnFamily.ReadFrame(entity, printed)
+                ?? CardText.Families.SacrificedPowerDrawFamily.ReadFrame(entity, printed)
                 ?? CardText.Families.SelfKeywordGrantFamily.ReadFrame(entity, line)
                 ?? CardText.Families.CombatRestrictionThisTurnFamily.ReadFrame(entity, line)
                 ?? CardText.Families.TapCostEffectFamily.ReadFrame(entity, line)

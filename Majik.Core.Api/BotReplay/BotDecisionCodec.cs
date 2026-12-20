@@ -70,7 +70,8 @@ public static partial class BotDecisionCodec
             cs.AlternativeCost is IFaceCastCost ? null : EncodeAltCost(cs.AlternativeCost),
             EncodeAdditionalCosts(cs.AdditionalCosts),
             FaceSelectionOf(cs),
-            (cs.AlternativeCost as FaceDownCastCost)?.OptionId),
+            (cs.AlternativeCost as FaceDownCastCost)?.OptionId,
+            cs.LibraryHaste),
 
         PriorityAction.UnlockDoor door => new UnlockDoorPayload(door.Room.InstanceId, door.DoorOrdinal),
 
@@ -170,13 +171,15 @@ public static partial class BotDecisionCodec
                 with { HoldPriority = cs.HoldPriority, Targets = DecodeRefs(cs.Targets, ctx) },
             CastSpellPayload { FaceSelection: { } face } cs => OfferedPriorityActions.For(ctx)
                 .OfType<PriorityAction.CastSpell>().Single(c => c.Card.InstanceId == cs.CardId
-                    && FaceSelectionOf(c) == face) with { HoldPriority = cs.HoldPriority, Targets = DecodeRefs(cs.Targets, ctx) },
+                    && FaceSelectionOf(c) == face
+                    && (cs.LibraryHaste is { } haste ? c.LibraryHaste == haste : c.LibraryHaste != true))
+                with { HoldPriority = cs.HoldPriority, Targets = DecodeRefs(cs.Targets, ctx) },
             CastSpellPayload cs => new PriorityAction.CastSpell(
                 ResolveCard(cs.CardId, ctx),
                 DecodeRefs(cs.Targets, ctx),
                 cs.HoldPriority,
                 DecodeAltCost(cs.AlternativeCost),
-                DecodeAdditionalCosts(cs.AdditionalCosts, ctx)),
+                DecodeAdditionalCosts(cs.AdditionalCosts, ctx)) { LibraryHaste = cs.LibraryHaste },
 
             PlayLandPayload pl => new PriorityAction.PlayLand(
                 ResolveCard(pl.LandId, ctx), pl.HoldPriority),

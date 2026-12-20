@@ -58,6 +58,11 @@ internal static class LiveBinding
     /// closure, a condition, an effect, a record holding one) is the same when what it holds is.</summary>
     internal static bool Same(object? expected, object? live) => Same(expected, live, null, null, 0);
 
+    /// <summary>Compare a registration with the abilities already paired by its owning line. Registrations
+    /// can capture a record whose predicate leads back to the registration's own closure.</summary>
+    internal static bool SameRegistration(Func<Action> expected, Func<Action> live, Dictionary<object, object> bindings) =>
+        Same(expected, live, null, null, 0, bindings);
+
     // CR 107.4e-f: ManaCost.Equals does not compare the hybrid or Phyrexian payment symbols.
     internal static bool SameMana(ManaCost expected, ManaCost? live) => live is not null
         && expected.Equals(live) && expected.MinimumTotal == live.MinimumTotal
@@ -79,19 +84,32 @@ internal static class LiveBinding
         finally { _unread = previous; }
     }
 
-    private static bool Same(object? expected, object? live, TriggeredAbility? built, TriggeredAbility? installed, int depth)
+    private static bool Same(object? expected, object? live, TriggeredAbility? built, TriggeredAbility? installed, int depth,
+        Dictionary<object, object>? bindings = null)
     {
+        if (expected is not null && bindings is not null && bindings.TryGetValue(expected, out var bound))
+            return ReferenceEquals(bound, live);
         if (ReferenceEquals(expected, live)) return true;
         if (expected is null || live is null || expected.GetType() != live.GetType()) return false;
         // A closure may hold the ability it belongs to: each holds its own.
         if (ReferenceEquals(expected, built) && ReferenceEquals(live, installed)) return true;
         if (depth > 12) return false;
+        if (bindings is null) return SameContents(expected, live, built, installed, depth, null);
+
+        bindings.Add(expected, live);
+        try { return SameContents(expected, live, built, installed, depth, bindings); }
+        finally { bindings.Remove(expected); }
+    }
+
+    private static bool SameContents(object expected, object live, TriggeredAbility? built, TriggeredAbility? installed,
+        int depth, Dictionary<object, object>? bindings)
+    {
         if (expected is Delegate expectedCall)
         {
             var calls = expectedCall.GetInvocationList();
             var liveCalls = ((Delegate)live).GetInvocationList();
             return calls.Length == liveCalls.Length && calls.Zip(liveCalls).All(pair => pair.First.Method == pair.Second.Method
-                && Same(pair.First.Target, pair.Second.Target, built, installed, depth + 1));
+                && Same(pair.First.Target, pair.Second.Target, built, installed, depth + 1, bindings));
         }
 
         // CR 113.7: what a frame makes for a card is bound to that card and face, whichever context built it.
@@ -106,7 +124,7 @@ internal static class LiveBinding
         {
             var other = (IList)live;
             return list.Count == other.Count && Enumerable.Range(0, list.Count)
-                .All(i => Same(list[i], other[i], built, installed, depth + 1));
+                .All(i => Same(list[i], other[i], built, installed, depth + 1, bindings));
         }
         if (!(isRecord || type.IsNestedPrivate || expected is ITriggerCondition or IEffect || IsInstalledObject(type)
                 || expected is SpendRestriction { SpellFilter: not null }
@@ -114,7 +132,7 @@ internal static class LiveBinding
             return false;
         return FieldsOf(type).All(field => _unread is { } unread && field.DeclaringType == typeof(ManaAbility)
                 && Array.IndexOf(unread, field.Name) >= 0
-            || Same(field.GetValue(expected), field.GetValue(live), built, installed, depth + 1));
+            || Same(field.GetValue(expected), field.GetValue(live), built, installed, depth + 1, bindings));
     }
 
     private static FieldInfo[] FieldsOf(Type type)

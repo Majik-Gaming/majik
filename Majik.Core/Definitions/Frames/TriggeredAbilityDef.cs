@@ -88,6 +88,16 @@ public abstract record TriggerDef : IDefinitionData
         internal override ITriggerCondition Bind(ICard source, Player builtFor) => ThisLeavesTheBattlefield.Leaves;
     }
 
+    /// <summary>"Whenever this creature is dealt damage" (CR 120.4, 603.2): once per damage event to this object.</summary>
+    public sealed record DamageReceivedSelf(string? PrintedReference = null) : TriggerDef
+    {
+        internal override string Words => "is dealt damage";
+        internal override Referent Referent => Referent.Source;
+        internal override ITriggerCondition Bind(ICard source, Player builtFor) =>
+            new EventTriggerCondition<DamageReceivedEvent>((damage, ability) => ability.Source is Permanent bearer
+                && ReferenceEquals(damage.Recipient, bearer) && damage.RecipientObject == bearer.Ref);
+    }
+
     /// <summary>"Whenever a creature you control leaves the battlefield" (CR 603.6c, 603.10a).</summary>
     public sealed record ControlledCreatureLeaves : TriggerDef
     {
