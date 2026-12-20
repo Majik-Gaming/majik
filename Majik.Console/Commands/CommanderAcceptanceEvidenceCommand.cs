@@ -11,12 +11,8 @@ internal static class CommanderAcceptanceEvidenceCommand
     internal const string HelpText = "commander-acceptance-evidence --fixture <file> --expect-revision <full SHA> "
         + "--run-id <guid> --admission <file> --out <file> [--trx <file> --test-exit <0|1>]";
 
-    private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web)
+    private static readonly JsonSerializerOptions SummaryJson = new(JsonSerializerDefaults.Web)
     {
-        PropertyNameCaseInsensitive = false,
-        AllowDuplicateProperties = false,
-        RespectRequiredConstructorParameters = true,
-        UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow,
         WriteIndented = true,
         Converters = { new JsonStringEnumConverter(allowIntegerValues: false) },
     };
@@ -36,17 +32,10 @@ internal static class CommanderAcceptanceEvidenceCommand
             var stock = await StockCommanderLists.ReadAsync(options.Fixture);
             var identity = new CommanderEvidenceIdentity(revision, stock.ManifestSetId, options.RunId);
             await using var admissionFile = File.OpenRead(options.Admission);
-            using var document = await JsonDocument.ParseAsync(admissionFile, new JsonDocumentOptions { AllowDuplicateProperties = false });
-            var root = document.RootElement;
-            if (root.ValueKind != JsonValueKind.Object || !root.TryGetProperty("schemaVersion", out var schema)
-                || schema.ValueKind != JsonValueKind.Number || !schema.TryGetInt32(out var version) || version != 1
-                || !root.TryGetProperty("gamesVerified", out var verified) || verified.ValueKind != JsonValueKind.False)
-                throw new InvalidDataException();
-            var admission = root.Deserialize<CommanderAuditReport>(Json) ?? throw new InvalidDataException();
+            var admission = await CommanderAuditJson.ReadAggregateAsync(admissionFile);
             await using var trx = options.Trx is { } path ? File.OpenRead(path) : null;
             var report = CommanderAcceptanceEvidence.Read(stock, identity, admission, trx, options.ExitCode);
-            RequireAdmissionFlags(root, admission);
-            await CommanderAuditCommand.PublishReportsAsync(options.Output, JsonSerializer.SerializeToUtf8Bytes(report, Json), privateReport: null);
+            await CommanderAuditCommand.PublishReportsAsync(options.Output, JsonSerializer.SerializeToUtf8Bytes(report, SummaryJson), privateReport: null);
             return report.ExitCode;
         }
         catch (Exception e) when (e is InvalidDataException or IOException or UnauthorizedAccessException or JsonException or XmlException
@@ -57,17 +46,6 @@ internal static class CommanderAcceptanceEvidenceCommand
             return 2;
         }
     }
-
-    internal static void RequireAdmissionFlags(JsonElement root, CommanderAuditReport admission)
-    {
-        if (!FlagMatches(root, "allReady", admission.AllReady)
-            || !root.GetProperty("decks").EnumerateArray().Zip(admission.Decks)
-                .All(pair => FlagMatches(pair.First, "admitted", pair.Second.Admitted)))
-            throw new InvalidDataException("The serialized admission flags disagree with the deck rows.");
-    }
-
-    private static bool FlagMatches(JsonElement element, string name, bool expected) =>
-        element.TryGetProperty(name, out var value) && value.ValueKind == (expected ? JsonValueKind.True : JsonValueKind.False);
 
     private static Options Parse(string[] args)
     {

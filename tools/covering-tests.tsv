@@ -28,6 +28,9 @@ Majik.Bot.Probes/Commander*.cs	Majik.Bot.Tests	class	Probes.CommanderAdmissionTe
 Majik.Bot.Probes/CommanderAdmission.cs	Majik.Bot.Tests	class	FullGameGate.CommanderFullGameGateTests	-	#6640: shared production admission before each Commander game
 Majik.Bot.Probes/CommanderAdmissionComparison.cs	Majik.Bot.Tests	class	Probes.CommanderAdmissionComparisonTests	-	Project 348594740: exact stock Commander admission changes
 Majik.Bot.Probes/CommanderAuditJson.cs	Majik.Bot.Tests	class	Probes.CommanderAdmissionComparisonTests	-	Project 348594740: strict parsing of Commander admission evidence
+Majik.Bot.Probes/CommanderAuditJson.cs	Majik.Core.Tests	class	CardData.CommanderAuditCommandTests	-	Project 348510805: shared aggregate metadata and problem kind reader
+Majik.Bot.Probes/CommanderAuditValidation.cs	Majik.Bot.Tests	class	Probes.CommanderAdmissionComparisonTests	-	Project 348510805: shared aggregate admission counts
+Majik.Bot.Probes/CommanderAuditValidation.cs	Majik.Bot.Tests	class	FullGameGate.CommanderAcceptanceEvidenceTests	-	Project 348510805: shared aggregate admission counts
 Majik.Bot.Probes/StockCommanderLists.cs	Majik.Bot.Tests	class	Probes.CommanderAdmissionTests	1	#6640: exact stock Commander fixtures
 Majik.Core.Api/DeckCheck.cs	Majik.Bot.Tests	class	Probes.CommanderAdmissionTests	1	#6640: the audit preserves the production admission verdict
 Majik.Console/Commands/CommanderAuditCommand.cs	Majik.Core.Tests	class	CardData.CommanderAuditCommandTests	-	#6640: Commander audit command outcomes and report paths

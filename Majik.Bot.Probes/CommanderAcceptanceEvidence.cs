@@ -2,7 +2,6 @@ using Majik.Core.Api;
 using Majik.Core.CardData;
 using Majik.Core.Game;
 using Majik.Core.Players.Agents;
-using Majik.Core.Rules;
 
 namespace Majik.Bot.Probes;
 
@@ -38,8 +37,10 @@ public static partial class CommanderAcceptanceEvidence
     {
         if (standing.Count == 0 || standing.Any(row => row is null || row.Place < 1 || row.Place > standing.Count))
             return false;
+        // LoopSafetyNet records Draw departures. A rules draw here comes from simultaneous losses (CR 104.4a).
         if (standing.Any(row => row.Left is { } reason
-                ? !Enum.IsDefined(reason) || row.LeftOnTurn is null || row.LeftOnTurn < 0 || row.LeftOnTurn > turns
+                ? reason is not (LeaveReason.Lost or LeaveReason.Conceded)
+                    || row.LeftOnTurn is null || row.LeftOnTurn < 0 || row.LeftOnTurn > turns
                 : row.LeftOnTurn is not null || row.Place != 1))
             return false;
 
@@ -50,10 +51,14 @@ public static partial class CommanderAcceptanceEvidence
         var latestDeparture = turns;
         foreach (var rank in ordered)
         {
-            if (rank.Key != expectedPlace || rank.Select(row => row.LeftOnTurn).Distinct().Count() != 1
-                || rank.First().LeftOnTurn > latestDeparture) return false;
+            var first = rank.First();
+            // Game records a simultaneous group with one turn and reason. Concessions are individual (CR 104.3a).
+            if (rank.Key != expectedPlace || first.LeftOnTurn > latestDeparture
+                || (rank.Count() > 1 && first.Left != LeaveReason.Lost)
+                || rank.Any(row => row.Left != first.Left || row.LeftOnTurn != first.LeftOnTurn))
+                return false;
             expectedPlace += rank.Count();
-            latestDeparture = rank.First().LeftOnTurn ?? latestDeparture;
+            latestDeparture = first.LeftOnTurn ?? latestDeparture;
         }
 
         return standing.Where(row => row.Left is null).ToArray() switch
@@ -86,40 +91,16 @@ public static partial class CommanderAcceptanceEvidence
     public static bool Admitted(StockCommanderLists stock, CommanderEvidenceIdentity identity, CommanderAuditReport admission)
     {
         identity.RequireValid(stock);
-        if (admission.SourceRevision != identity.SourceRevision || admission.ManifestSetId != identity.ManifestSetId
-            || admission.Decks is not { Count: 8 } || admission.Tables is not { Count: 2 })
+        if (admission.SourceRevision != identity.SourceRevision || admission.ManifestSetId != identity.ManifestSetId)
             throw new InvalidDataException("The admission report does not describe this revision and stock manifest.");
 
+        CommanderAuditValidation.ValidateAggregate(admission);
         var expectedCards = stock.Decks.ToDictionary(deck => deck.Name,
             deck => CommanderAdmission.DistinctCards(deck, EmbeddedCardRepository.Shared), StringComparer.Ordinal);
-        var expected = expectedCards.Keys.SelectMany(name => new[] { (name, 2), (name, 4) }).ToHashSet();
-        foreach (var row in admission.Decks)
-        {
-            if (row is null || !expected.Remove((row.Deck, row.Seats)) || row.Cards != 100
-                || row.DistinctCards != expectedCards[row.Deck] || row.FormatProblemCount < 0
-                || row.DistinctRefusedCards < 0 || row.DistinctRefusedCards > row.DistinctCards
-                || row.ProblemCounts is null || row.ProblemCounts.Any(count => count is null || count.Count <= 0 || !Enum.IsDefined(count.Kind))
-                || row.ProblemCounts.Select(count => count.Kind).Distinct().Count() != row.ProblemCounts.Count
-                || row.ProblemCount != row.ProblemCounts.Sum(count => (long)count.Count)
-                || row.FormatProblemCount != row.ProblemCounts.Where(count => !IsCardRefusal(count.Kind)).Sum(count => (long)count.Count)
-                || row.DistinctRefusedCards > row.ProblemCount - row.FormatProblemCount
-                || (row.DistinctRefusedCards == 0 && row.ProblemCount > row.FormatProblemCount))
-                throw new InvalidDataException("The admission report does not contain the exact stock deck and seat rows.");
-        }
-
-        if (!new[] { 2, 4 }.SequenceEqual(admission.Tables.Select(table => table?.Seats ?? 0).Order()))
-            throw new InvalidDataException("The admission report does not contain the two required tables.");
-        foreach (var table in admission.Tables)
-        {
-            var rows = admission.Decks.Where(row => row.Seats == table.Seats).ToArray();
-            if (table.AdmittedDecks != rows.Count(row => row.Admitted) || table.DistinctRefusedCards < rows.Max(row => row.DistinctRefusedCards)
-                || table.DistinctRefusedCards > rows.Sum(row => row.DistinctRefusedCards))
-                throw new InvalidDataException("The admission table totals do not match the deck rows.");
-        }
+        if (admission.Decks.Any(row => !expectedCards.TryGetValue(row.Deck, out var distinct) || row.DistinctCards != distinct))
+            throw new InvalidDataException("The admission rows do not match the stock deck card counts.");
         return admission.Decks.All(row => row.Admitted);
     }
-
-    private static bool IsCardRefusal(DeckProblemKind kind) => kind is DeckProblemKind.NotImplemented or DeckProblemKind.NotPlayable;
 
     internal sealed record StockGameCase(string TestName, string[] DeckOrder);
 }

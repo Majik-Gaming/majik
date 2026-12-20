@@ -4,6 +4,7 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using Majik.Bot.Probes;
 using Majik.Console.Commands;
+using Majik.Core.Rules;
 using Majik.TestSupport;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
@@ -18,21 +19,35 @@ public sealed class CommanderAuditCommandTests
     [InlineData("run verdict")]
     [InlineData("deck verdict")]
     [InlineData("missing deck verdict")]
-    public void AcceptanceRejectsSerializedFlagsThatDisagreeWithAdmission(string mismatch)
+    public async Task AggregateReaderRejectsSerializedFlagsThatDisagreeWithAdmission(string mismatch)
     {
         var decks = Enumerable.Range(0, 4).SelectMany(index => new[] { 2, 4 }.Select(seats =>
             new CommanderAuditRow($"Deck {index}", seats, 100, 80, 0, 0, 0, []))).ToArray();
         var admission = new CommanderAuditReport("revision", "manifest", decks, []);
-        var root = JsonSerializer.SerializeToNode(admission, new JsonSerializerOptions(JsonSerializerDefaults.Web))!.AsObject();
-        using (var valid = JsonDocument.Parse(root.ToJsonString()))
-            CommanderAcceptanceEvidenceCommand.RequireAdmissionFlags(valid.RootElement, admission);
+        var root = JsonSerializer.SerializeToNode(admission, CommanderAuditJson.Reports)!.AsObject();
+        using (var valid = new MemoryStream(JsonSerializer.SerializeToUtf8Bytes(root)))
+            Assert.True((await CommanderAuditJson.ReadAggregateAsync(valid)).AllReady);
 
         if (mismatch == "run verdict") root["allReady"] = false;
         else if (mismatch == "deck verdict") root["decks"]![0]!["admitted"] = false;
         else root["decks"]![0]!.AsObject().Remove("admitted");
 
-        using var invalid = JsonDocument.Parse(root.ToJsonString());
-        Assert.Throws<InvalidDataException>(() => CommanderAcceptanceEvidenceCommand.RequireAdmissionFlags(invalid.RootElement, admission));
+        using var invalid = new MemoryStream(JsonSerializer.SerializeToUtf8Bytes(root));
+        await Assert.ThrowsAsync<InvalidDataException>(() => CommanderAuditJson.ReadAggregateAsync(invalid));
+    }
+
+    [Theory]
+    [InlineData("NotImplemented, NotImplemented")]
+    [InlineData("notimplemented")]
+    public async Task AggregateReaderRequiresOneDeclaredProblemKind(string kind)
+    {
+        var row = new CommanderAuditRow("Deck", 2, 100, 80, 1, 0, 1, [new(DeckProblemKind.NotImplemented, 1)]);
+        var admission = new CommanderAuditReport("revision", "manifest", [row], []);
+        var root = JsonSerializer.SerializeToNode(admission, CommanderAuditJson.Reports)!.AsObject();
+        root["decks"]![0]!["problemCounts"]![0]!["kind"] = kind;
+
+        using var input = new MemoryStream(JsonSerializer.SerializeToUtf8Bytes(root));
+        await Assert.ThrowsAsync<JsonException>(() => CommanderAuditJson.ReadAggregateAsync(input));
     }
 
     [Fact]

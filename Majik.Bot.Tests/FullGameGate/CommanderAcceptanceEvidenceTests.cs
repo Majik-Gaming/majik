@@ -44,7 +44,15 @@ public sealed class CommanderAcceptanceEvidenceTests
     public void CompleteEvidenceAcceptsWinnersAndRealDrawsOnTheLastTurn()
     {
         var fixture = Fixture();
-        var report = fixture.Read(Trx(fixture));
+        var report = fixture.Read(Trx(fixture, change: (game, _) => (game.Seed, game.Standing) switch
+        {
+            (0, [var winner, var runnerUp]) => game with { Standing = [winner, runnerUp with { Left = LeaveReason.Conceded }] },
+            (1, [var a, var b, var c, var d]) => game with
+            {
+                Standing = [a, b, c, d with { Place = 4, Left = LeaveReason.Conceded, LeftOnTurn = 199 }],
+            },
+            _ => game,
+        }));
         Assert.True(report.GamesVerified);
         Assert.Equal(0, report.ExitCode);
         Assert.Equal((9, 18, 9, 9), (report.ExecutedCases, report.ObservedGames, report.Winners, report.RulesDraws));
@@ -91,7 +99,23 @@ public sealed class CommanderAcceptanceEvidenceTests
         Assert.Throws<InvalidDataException>(() => CommanderAcceptanceEvidence.Admitted(fixture.Stock, fixture.Identity,
             admission with { SourceRevision = new string('a', 40) }));
         Assert.Throws<InvalidDataException>(() => CommanderAcceptanceEvidence.Admitted(fixture.Stock, fixture.Identity,
-            admission with { Decks = [admission.Decks[0] with { DistinctCards = 2 }, .. admission.Decks.Skip(1)] }));
+            admission with { Decks = admission.Decks.Select(row => row with { DistinctCards = 3 }).ToArray() }));
+    }
+
+    [Fact]
+    public void AdmissionCannotUndercountDistinctRefusals()
+    {
+        var fixture = Fixture((_, _, _) =>
+        [
+            new(DeckProblemKind.NotImplemented, "Plains", PrivateText),
+            new(DeckProblemKind.NotPlayable, "Island", PrivateText),
+        ]);
+        Assert.Equal(CommanderAcceptanceOutcome.AdmissionBlocked,
+            CommanderAcceptanceEvidence.Read(fixture.Stock, fixture.Identity, fixture.Admission).Outcome);
+
+        var rows = fixture.Admission.Decks;
+        var undercount = fixture.Admission with { Decks = [rows[0] with { DistinctRefusedCards = 1 }, .. rows.Skip(1)] };
+        Assert.Throws<InvalidDataException>(() => CommanderAcceptanceEvidence.Read(fixture.Stock, fixture.Identity, undercount));
     }
 
     [Theory]
@@ -122,6 +146,11 @@ public sealed class CommanderAcceptanceEvidenceTests
     [InlineData("winner out of order")]
     [InlineData("draw seats out of order")]
     [InlineData("decisive departure before last turn")]
+    [InlineData("winner with a drawn opponent")]
+    [InlineData("draw with mixed departures")]
+    [InlineData("draw with simultaneous concessions")]
+    [InlineData("safety-net departures without a fault")]
+    [InlineData("compound departure reason")]
     [InlineData("duplicate property")]
     public void InvalidEvidenceCannotBecomeACompletedAudit(string failure)
     {
@@ -138,6 +167,22 @@ public sealed class CommanderAcceptanceEvidenceTests
             "decisive departure before last turn" when game.Seed == 0 => game with
             {
                 Standing = [game.Standing[0], game.Standing[1] with { LeftOnTurn = 1 }],
+            },
+            "winner with a drawn opponent" when game.Seed == 0 => game with
+            {
+                Standing = [game.Standing[0], game.Standing[1] with { Left = LeaveReason.Draw }],
+            },
+            "draw with mixed departures" when game.Seed == 1 => game with
+            {
+                Standing = [game.Standing[0], game.Standing[1] with { Left = LeaveReason.Conceded }],
+            },
+            "draw with simultaneous concessions" when game.Seed == 1 => game with
+            {
+                Standing = game.Standing.Select(row => row with { Left = LeaveReason.Conceded }).ToArray(),
+            },
+            "safety-net departures without a fault" when game.Seed == 1 => game with
+            {
+                Standing = game.Standing.Select(row => row with { Left = LeaveReason.Draw }).ToArray(),
             },
             _ => game,
         });
@@ -194,9 +239,12 @@ public sealed class CommanderAcceptanceEvidenceTests
                 summary.Add(new XElement(Ns + "Output", new XElement(Ns + "ErrorInfo", new XElement(Ns + "Message", PrivateText))));
                 break;
             case "duplicate property": output.Value = output.Value.Replace("\"Seed\":0", "\"Seed\":99,\"Seed\":0", StringComparison.Ordinal); break;
+            case "compound departure reason":
+                output.Value = output.Value.Replace("\"Lost\"", "\"Lost, Lost\"", StringComparison.Ordinal);
+                break;
         }
         var exit = failure == "wrong exit" ? 1 : 0;
-        if (failure == "duplicate property") Assert.Throws<JsonException>(() => fixture.Read(document, exit));
+        if (failure is "duplicate property" or "compound departure reason") Assert.Throws<JsonException>(() => fixture.Read(document, exit));
         else Assert.Throws<InvalidDataException>(() => fixture.Read(document, exit));
     }
 
@@ -246,8 +294,8 @@ public sealed class CommanderAcceptanceEvidenceTests
     private static Bundle Fixture(Func<CommanderGateDeck, ICardRepository, int, IReadOnlyList<DeckProblem>>? problems = null)
     {
         // These synthetic manifests verify the identifiers. The lists are never played.
-        var hash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes("Plains\t100\t0\n")));
-        var stock = StockCommanderLists.Verify(StockNames.Select(name => new CommanderGateDeck(name, [new("Plains", 100)])).ToArray(),
+        var hash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes("Island\t1\t0\nPlains\t99\t0\n")));
+        var stock = StockCommanderLists.Verify(StockNames.Select(name => new CommanderGateDeck(name, [new("Plains", 99), new("Island", 1)])).ToArray(),
             StockNames.ToDictionary(name => name, _ => hash));
         var identity = new CommanderEvidenceIdentity(Revision, stock.ManifestSetId, Run);
         var admission = CommanderAdmission.Audit(stock, Revision, EmbeddedCardRepository.Shared, problems ?? ((_, _, _) => [])).Summary;

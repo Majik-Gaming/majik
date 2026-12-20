@@ -3,6 +3,7 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Xml;
 using System.Xml.Linq;
+using Majik.Core.Game;
 
 namespace Majik.Bot.Probes;
 
@@ -20,7 +21,11 @@ public static partial class CommanderAcceptanceEvidence
         AllowDuplicateProperties = false,
         RespectRequiredConstructorParameters = true,
         UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow,
-        Converters = { new JsonStringEnumConverter(allowIntegerValues: false) },
+        Converters =
+        {
+            new CommanderAuditJson.DeclaredEnumConverter<LeaveReason>(),
+            new CommanderAuditJson.DeclaredEnumConverter<CommanderGameFailure>(),
+        },
     };
 
     public static string ObservationLine(CommanderGameObservation observation) =>
