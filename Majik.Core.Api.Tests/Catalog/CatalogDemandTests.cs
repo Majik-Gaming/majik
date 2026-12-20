@@ -1,3 +1,4 @@
+using Majik.Core.CardData;
 using Xunit;
 
 namespace Majik.Core.Api.Tests.Catalog;
@@ -34,6 +35,26 @@ public sealed class CatalogDemandTests
         var mixed = work with { Lines = [work.Lines[0], new(2, ["one-off:b"], [opaque])] };
         Assert.Contains(("node:c", false, 0.5), mixed.Credit(ranked));
         Assert.True(mixed.NeedsOneOff(ranked));
+    }
+
+    [Fact]
+    public void DemandCompletionStillRequiresTheCardDefinition()
+    {
+        const string currentPoolCard = "Tethermage's Advantage";
+        const string earlierCard = "Arachnoid Adaptation";
+        string[] sample = [currentPoolCard, earlierCard, "High Stride", "Leaping Ambush", "Pillar Launch", "Witch's Web"];
+        var pool = EmbeddedCardRepository.Shared;
+        var catalog = AbilityCatalog.Build([.. sample.Select(name => pool.GetByName(name)!)], new AbilityCatalog.Owners());
+        Assert.True(NewCards.AwaitsDefinition(currentPoolCard));
+        Assert.False(NewCards.AwaitsDefinition(earlierCard));
+
+        var report = CatalogDemand.Report([new(1, currentPoolCard, "Instant"), new(2, earlierCard, "Instant")], [], catalog, all: true);
+        var ordering = report.Split("## Demand-weighted completions and today's catalog order", StringSplitOptions.None)[1]
+            .Split("## Blockers for unplayable cards", StringSplitOptions.None)[0];
+        var row = Assert.Single(ordering.Split('\n'), line => line.Contains("| row:5f59563c8ee0 · ", StringComparison.Ordinal));
+        Assert.Equal("0 / 1.000", row.Split('|', StringSplitOptions.TrimEntries)[5]);
+        var blockers = Assert.Single(report.Split('\n'), line => line.Contains($"| {currentPoolCard} |", StringComparison.Ordinal));
+        Assert.Contains("one-off: add card definition", blockers);
     }
 }
 
