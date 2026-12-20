@@ -97,6 +97,63 @@ public sealed class TriggeredFrameFamilyTests
         OracleTriggeredAbilityBinder.InstallsFrame(row, WhelpLine).Should().BeFalse();
     }
 
+    private const string NogiLine = "Whenever Nogi attacks, if you control three or more Dragons, "
+        + "until end of turn, Nogi becomes a Dragon with base power and toughness 5/5 and gains flying.";
+
+    [Fact]
+    public void NogiReadsAndWritesItsInterveningConditionAndExactForm()
+    {
+        var row = Creature("Nogi, Draco-Zealot", "Legendary Creature — Kobold Shaman", NogiLine);
+        var family = new TriggeredLineFamily();
+        var reading = family.Read(row, NogiLine).Should().BeOfType<LineReading>().Which;
+        reading.Parameters.Should().StartWith(TriggeredLineFamily.InterveningAttackForm + ";");
+        family.TryRender(reading).Should().Be(NogiLine);
+        family.Uncite(family.Cite(reading), row).Should().Be(reading);
+        OracleTriggeredAbilityBinder.InstallsFrame(row, NogiLine).Should().BeTrue();
+
+        var frame = family.Define(reading)!.Value.Should().ContainSingle().Which.Should().BeOfType<TriggeredAbilityDef>().Which;
+        frame.When.Should().Be(new TriggerDef.AttacksSelf("Nogi"));
+        frame.If.Should().Be(new ConditionDef.YouControlAtLeast(3, ObjectFilter.Is(CardSubtype.Dragon)));
+        frame.Effect.Should().Be(new EffectDef.BecomeCreatureForm("Nogi", CardSubtype.Dragon, 5, 5, "Flying"));
+        frame.Targets.Should().BeEmpty();
+        ((IAbilitySourceWriter)family).TryWriteAbility(frame, row.Name).Should().NotBeNull();
+    }
+
+    [Theory]
+    [InlineData("three or more Dragons", "two or more Dragons")]
+    [InlineData("three or more Dragons", "three or more Birds")]
+    [InlineData("if you control three or more Dragons, ", "")]
+    [InlineData("attacks, if you control", "attacks while you control")]
+    [InlineData("Nogi becomes", "this creature becomes")]
+    [InlineData("Nogi becomes", "target creature becomes")]
+    [InlineData("becomes a Dragon", "becomes a Dragon creature")]
+    [InlineData("5/5", "6/5")]
+    [InlineData("gains flying", "gains trample")]
+    [InlineData("until end of turn", "until end of combat")]
+    public void NogiReaderDoesNotWidenThePrintedClaim(string original, string replacement)
+    {
+        var line = NogiLine.Replace(original, replacement, StringComparison.Ordinal);
+        var row = Creature("Nogi, Draco-Zealot", "Legendary Creature — Kobold Shaman", line);
+        Read(line, row).Should().BeNull();
+        new TriggeredLineFamily().Read(row, line).Should().BeNull();
+        OracleTriggeredAbilityBinder.InstallsFrame(row, line).Should().BeFalse();
+    }
+
+    [Theory]
+    [InlineData("Equipped creature has “Flying\n", "\nTrample.”")]
+    [InlineData("Station\n8+ | Flying\n", "")]
+    [InlineData("Choose one —\n• ", "\n• Draw a card.")]
+    public void NogiFrameRequiresAnOwnedUnconditionalParagraph(string before, string after)
+    {
+        var row = Creature("Nogi, Draco-Zealot", "Legendary Creature — Kobold Shaman", before + NogiLine + after);
+        var family = new TriggeredLineFamily();
+        var reading = family.Read(Creature(row.Name, row.TypeLine!, NogiLine), NogiLine)!;
+
+        family.Read(row, NogiLine).Should().BeNull();
+        family.Uncite(family.Cite(reading), row).Should().BeNull();
+        OracleTriggeredAbilityBinder.InstallsFrame(row, NogiLine).Should().BeFalse();
+    }
+
     [Fact]
     public void PackleaderReadsAndRendersTheCompleteOptionalDraw()
     {
