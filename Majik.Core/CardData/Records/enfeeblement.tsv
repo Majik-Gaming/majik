@@ -1,0 +1,5 @@
+card	line	proved by	text
+Enfeeblement	hash	9db1a2eaee00e51a	
+Enfeeblement	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{B}{B} Enchantment — Aura
+Enfeeblement	1	family:enchant-creature(creature)	Enchant creature
+Enfeeblement	2	family:static-bonus(enchanted -2/-2)	Enchanted creature gets -2/-2.

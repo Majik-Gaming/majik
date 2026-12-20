@@ -1,0 +1,5 @@
+card	line	proved by	text
+Fear	hash	6e7fe4afcc407a9b	
+Fear	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{B}{B} Enchantment — Aura
+Fear	1	family:enchant-creature(creature)	Enchant creature
+Fear	2	family:static-bonus(enchanted fear)	Enchanted creature has fear.

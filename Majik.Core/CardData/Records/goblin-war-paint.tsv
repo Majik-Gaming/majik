@@ -1,0 +1,5 @@
+card	line	proved by	text
+Goblin War Paint	hash	65cebbc3745ae7d3	
+Goblin War Paint	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Enchantment — Aura
+Goblin War Paint	1	family:enchant-creature(creature)	Enchant creature
+Goblin War Paint	2	family:static-bonus(enchanted +2/+2 haste)	Enchanted creature gets +2/+2 and has haste.

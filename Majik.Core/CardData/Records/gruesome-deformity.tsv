@@ -1,0 +1,5 @@
+card	line	proved by	text
+Gruesome Deformity	hash	9a9bb33df97a6f17	
+Gruesome Deformity	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{B} Enchantment — Aura
+Gruesome Deformity	1	family:enchant-creature(creature)	Enchant creature
+Gruesome Deformity	2	family:static-bonus(enchanted intimidate)	Enchanted creature has intimidate.

@@ -46,6 +46,7 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
     internal const string UpkeepExilePlay = "upkeep-exile-play";
     internal const string Expend = "expend";
     internal const string ExpendOpponentDamage = "expend-opponent-damage";
+    internal const string FilteredCastOpponentDamage = "filtered-cast-opponent-damage";
     internal const string SpellCastDraw = "spell-cast-draw";
     internal const string SpellCastPower = "spell-cast-power";
     internal const string OpponentCastCounter = "opponent-cast-counter";
@@ -66,7 +67,7 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
         Expend, StepIf, EntersIf, UpkeepLandTokens, SpellCastDraw, SpellCastPower, OptionalEntersYours, OptionalEntersAny,
         OpponentCastCounter, PlayerCastCounter,
         UpkeepExilePlay, BecomesTargetDamage, EntryToughnessLife, MandatoryPlayerCastCounter, QualifiedAttackStun,
-        EachCombatDouble, EntryGoldCounter, ExpendOpponentDamage, SubtypeCombatHitDraw,
+        EachCombatDouble, EntryGoldCounter, ExpendOpponentDamage, SubtypeCombatHitDraw, FilteredCastOpponentDamage,
     ];
 
     // The partitions of ObjectEnters that no line of the pool reads yet (an effect after its comma that is a node): they have a
@@ -90,6 +91,8 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
 
         if (frame.Effect is EffectDef.GainLife { Amount: QuantityDef.TriggeringCreatureToughness })
             return IsEntryToughnessLife(frame);
+        if (frame.When is TriggerDef.SpellCast { IsNoncreatureOrDragon: true })
+            return IsFilteredCastOpponentDamage(frame);
         if (FixedOpponentDamage.HasShape(frame.Effect))
             return IsExpendOpponentDamage(frame);
 
@@ -120,7 +123,8 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
             };
 
         if (frame.Effect is EffectDef.CreateCreatureTokens tokens)
-            return CreatureTokenEffectFamily.IsFixedSingle(tokens) && IsCreatureTokenEntry(frame);
+            return IsFixedSelfCreatureToken(frame)
+                || CreatureTokenEffectFamily.IsFixedSingle(tokens) && IsCreatureTokenEntry(frame);
 
         // A trigger that searches for a land has no games yet (#6517 step 4), nor has one that creates predefined tokens (#6569):
         // the games compare the power, toughness, keywords and counters of the board, and see no token made.
@@ -156,6 +160,13 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
     private static bool IsExpendOpponentDamage(TriggeredAbilityDef frame) => frame is
     {
         When: TriggerDef.Expend, If: null, Optional: false, Word: null, Targets.Count: 0,
+    } && FixedOpponentDamage.HasShape(frame.Effect);
+
+    internal static bool IsFilteredCastOpponentDamage(TriggeredAbilityDef frame) => frame is
+    {
+        When: TriggerDef.SpellCast { Who: TriggerPlayer.You, IsNoncreatureOrDragon: true },
+        Effect: EffectDef.DealDamage { Amount: QuantityDef.Fixed { Value: 1 }, PrintedSource: "this creature" },
+        If: null, Optional: false, Word: null, Targets.Count: 0,
     } && FixedOpponentDamage.HasShape(frame.Effect);
 
     private static bool IsEachCombatDouble(TriggeredAbilityDef frame) => frame is
@@ -259,6 +270,16 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
     } && (noun is ObjectFilter.HasCardType { Type: CardType.Creature }
         || noun is ObjectFilter.HasCardSubtype(var subtype) && CreatureTypes.IsCreatureType(subtype));
 
+    // CR 603.6a, 603.6c, 700.4: one mandatory instruction on its own entry
+    // or death. The same fixed token node supplies the printed characteristics.
+    private static bool IsFixedSelfCreatureToken(TriggeredAbilityDef frame) => frame is
+    {
+        When: TriggerDef.EntersSelf { PrintedReference: { } } or TriggerDef.DiesSelf { PrintedReference: { } },
+        Effect: EffectDef.CreateCreatureTokens tokens, Targets.Count: 0, If: null, Optional: false, Word: null,
+    } && SelfOfFrame(frame) is { } reference
+        && (reference == "this creature" || !reference.StartsWith("this ", StringComparison.OrdinalIgnoreCase))
+        && CreatureTokenEffectFamily.CanWrite(tokens);
+
     private static bool IsSelfCounters(TriggeredAbilityDef frame) =>
         frame.Effect is EffectDef.PutCounters { Who: Affected.ThisObject };
 
@@ -301,6 +322,7 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
         if (FrameOf(bare, card) is not { } frame || !IsProved(frame) || Render(frame) != bare
             || Canonical(bare, card) is not var (line, self)) return null;
         if (frame.When is TriggerDef.AttacksSelf { While: not null } && !LineText.IsA(card, "Creature")) return null;
+        if (IsFixedSelfCreatureToken(frame) && !LineText.IsA(card, "Creature")) return null;
         // Older families keep their lines: this one is asked only about what none of them reads.
         foreach (var family in DefinitionGenerator.Readers)
             if (family.GetType() != typeof(TriggeredLineFamily) && family.Read(card, printed) is not null) return null;
@@ -387,6 +409,7 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
         if (IsEntryToughnessLife(frame)) return EntryToughnessLife;
         if (IsEntryGoldCounter(frame)) return EntryGoldCounter;
         if (IsExpendOpponentDamage(frame)) return ExpendOpponentDamage;
+        if (IsFilteredCastOpponentDamage(frame)) return FilteredCastOpponentDamage;
         if (IsMandatoryPlayerCastCounter(frame)) return MandatoryPlayerCastCounter;
         if (!frame.Optional)
         {

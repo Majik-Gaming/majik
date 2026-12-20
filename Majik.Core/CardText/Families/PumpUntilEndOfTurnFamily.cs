@@ -7,7 +7,7 @@ using Majik.Core.Targeting;
 namespace Majik.Core.CardText.Families;
 
 /// <summary>Fixed power and toughness until cleanup (CR 613.4c, 514.2): targeted entry,
-/// mana-only team, limited self and unrestricted power-only activations, and fixed team or targeted spells with one keyword.</summary>
+/// mana-only team, limited self, unrestricted power-only, and targeted activations, and fixed team or targeted spells with one keyword.</summary>
 /// <remarks>
 /// The creature's own entry reads one unrestricted creature target and fixed nonnegative power and toughness changes (#5991).
 /// Generated definitions and printed cards use the same triggered frame. The controller chooses the target as the ability goes
@@ -33,8 +33,13 @@ public sealed partial class PumpUntilEndOfTurnFamily : WholeLineFamily, IAbility
     {
         Info = Info with
         {
-            Form = ProofForm.Scenarios, Item = "Majik-Gaming/majik#5991",
-            Partitions = [Enters, Team, LimitedSelf, FixedSelfPower, SpellTeam, SpellTrample, SpellFirstStrike, SpellGrant],
+            Form = ProofForm.Scenarios,
+            Item = "Majik-Gaming/majik#5991",
+            Partitions = [Enters, Team, LimitedSelf, FixedSelfPower, ActivatedOtherTrample, SpellTeam, SpellTrample, SpellFirstStrike, SpellGrant],
+            Exclusions =
+            [
+                new(Scenario.Replacement, "CR 611.1, 613.1f, 613.4c, 614.1: The pump and keyword grant change characteristics continuously.", ActivatedOtherTrample),
+            ],
         };
     }
 
@@ -48,7 +53,8 @@ public sealed partial class PumpUntilEndOfTurnFamily : WholeLineFamily, IAbility
             || text.Contains("/+0 " + End, StringComparison.Ordinal));
 
     protected override LineReading? ReadPrintedLine(PrintedLine line, CardEntity card, string text) =>
-        (MayRead(text) || MayActivate(text) || MaySpell(text)) && LineText.FaceEntity(card, line.Face) is { } face
+        (MayRead(text) || MayActivate(text) || MayActivateOtherTrample(text) || MaySpell(text))
+            && LineText.FaceEntity(card, line.Face) is { } face
             ? ReadBody(line.Text, face, line.Face)
             : null;
 
@@ -56,6 +62,7 @@ public sealed partial class PumpUntilEndOfTurnFamily : WholeLineFamily, IAbility
     {
         if (LineText.IsA(face, "Instant") || LineText.IsA(face, "Sorcery")) return ReadSpell(text, label);
         if (!text.StartsWith('{')) return ReadEnters(text, face, label);
+        if (ReadOtherTrample(face, text) is { } other) return new LineReading(Name, other.Parameters, Rest: label);
         if (ReadActivation(face, text) is not { } activation
             || (activation.Partition == FixedSelfPower && label is not null))
             return null;
@@ -66,7 +73,9 @@ public sealed partial class PumpUntilEndOfTurnFamily : WholeLineFamily, IAbility
 
     // CR 113.2c: only a verified, ordinary occurrence can supply the card's own activation.
     internal static ActivatedAbilityDef? ReadFrame(CardEntity face, PrintedLine line) =>
-        LineText.IsUnconditional(line) && PrintedLines.Contains(face, line) ? ReadActivation(face, line.Text)?.ToFrame() : null;
+        LineText.IsUnconditional(line) && PrintedLines.Contains(face, line)
+            ? ReadActivation(face, line.Text)?.ToFrame() ?? ReadOtherTrample(face, line.Text)?.ToFrame()
+            : null;
 
     private static Activation? ReadActivation(CardEntity face, string line)
     {
@@ -111,6 +120,7 @@ public sealed partial class PumpUntilEndOfTurnFamily : WholeLineFamily, IAbility
     {
         string text;
         if (SpellPump.From(reading) is { } spell) text = spell.Render();
+        else if (OtherTrampleActivation.From(reading) is { } other) text = other.Render();
         else if (ActivationOf(reading) is { } activation)
             text = activation.Render();
         else if (EntersFrame(reading) is { } frame)
@@ -132,14 +142,16 @@ public sealed partial class PumpUntilEndOfTurnFamily : WholeLineFamily, IAbility
             var head = $"family:{Name}(";
             if (!citation.StartsWith(head, StringComparison.Ordinal) || !citation.EndsWith(')')) return null;
             var team = new LineReading(Name, citation[head.Length..^1]);
-            return ActivationOf(team) is not null || SpellPump.From(team) is not null ? team : base.UnciteCore(citation);
+            return ActivationOf(team) is not null || OtherTrampleActivation.From(team) is not null
+                || SpellPump.From(team) is not null ? team : base.UnciteCore(citation);
         }
         var matches = ReadDistinctPrintedLines(card).Where(read => Cite(read) == citation).Distinct().ToArray();
         return matches.Length == 1 ? matches[0] : null;
     }
 
     public override Seq<AbilityDef>? Define(LineReading reading) =>
-        ((AbilityDef?)EntersFrame(reading) ?? ActivationOf(reading)?.ToFrame()) is { } frame ? Seq.Of(frame) : null;
+        ((AbilityDef?)EntersFrame(reading) ?? ActivationOf(reading)?.ToFrame() ?? OtherTrampleActivation.From(reading)?.ToFrame())
+            is { } frame ? Seq.Of(frame) : null;
 
     private static Activation? ActivationOf(LineReading reading)
     {
@@ -184,8 +196,13 @@ public sealed partial class PumpUntilEndOfTurnFamily : WholeLineFamily, IAbility
     // The whole frame is compared, never a part of it: the trigger, the target and its slot, and the duration.
     AbilitySourceCall? IAbilitySourceWriter.TryWriteAbility(AbilityDef ability, string cardName)
     {
-        if (ability is ActivatedAbilityDef activation && Activation.Of(activation) is { } pump)
-            return AbilitySourceCall.Needing(WritePumpActivation(pump, cardName), "Majik.Core.Layers");
+        if (ability is ActivatedAbilityDef activation)
+        {
+            if (Activation.Of(activation) is { } pump)
+                return AbilitySourceCall.Needing(WritePumpActivation(pump, cardName), "Majik.Core.Layers");
+            return OtherTrampleActivation.From(activation) is { } other
+                ? WriteOtherTrample(activation, other, cardName) : null;
+        }
 
         return ability is TriggeredAbilityDef
         {
@@ -200,7 +217,9 @@ public sealed partial class PumpUntilEndOfTurnFamily : WholeLineFamily, IAbility
 
     // #6145: the line of a pump activation as printed, from the leaves of the frame.
     string? IAbilitySourceWriter.TryPrintAbility(AbilityDef ability) =>
-        ability is ActivatedAbilityDef frame ? Activation.Of(frame)?.Render() : null;
+        ability is ActivatedAbilityDef frame
+            ? Activation.Of(frame)?.Render() ?? OtherTrampleActivation.From(frame)?.Render()
+            : null;
 
     private static string WritePumpActivation(Activation pump, string cardName)
     {

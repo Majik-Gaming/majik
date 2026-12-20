@@ -1,0 +1,4 @@
+card	line	proved by	text
+Goblin Gang Leader	hash	c529d29cddd87582	
+Goblin Gang Leader	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R}{R} Creature — Goblin Warrior 2/2
+Goblin Gang Leader	1	family:triggered(enters;When ~ enters^ create two 1/1 red Goblin creature tokens.)	When this creature enters, create two 1/1 red Goblin creature tokens.

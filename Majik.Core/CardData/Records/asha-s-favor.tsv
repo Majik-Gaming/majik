@@ -1,0 +1,5 @@
+card	line	proved by	text
+Asha's Favor	hash	76469aa074d8b44b	
+Asha's Favor	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Enchantment — Aura
+Asha's Favor	1	family:enchant-creature(creature)	Enchant creature
+Asha's Favor	2	family:static-bonus(enchanted flying|first strike|vigilance)	Enchanted creature has flying, first strike, and vigilance.

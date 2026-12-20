@@ -41,7 +41,6 @@ namespace Majik.Core.CardData.Factories;
 /// - CR 111 / 111.4 — tokens are created on the battlefield under the
 ///   controller's control.
 /// </summary>
-[CardName("Doomed Dissenter")]
 public static class DoomedDissenterFactory
 {
     public const string CardName = "Doomed Dissenter";

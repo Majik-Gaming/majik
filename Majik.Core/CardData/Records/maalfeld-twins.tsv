@@ -1,0 +1,4 @@
+card	line	proved by	text
+Maalfeld Twins	hash	9ec9967d47eacb9d	
+Maalfeld Twins	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{B} Creature — Zombie 4/4
+Maalfeld Twins	1	family:triggered(dies;When ~ dies^ create two 2/2 black Zombie creature tokens.)	When this creature dies, create two 2/2 black Zombie creature tokens.

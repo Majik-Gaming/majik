@@ -304,6 +304,7 @@ public abstract record TriggerDef : IDefinitionData
                 throw new ArgumentOutOfRangeException(nameof(who));
             if (who == TriggerPlayer.You
                 ? spell is not CostSpellFilter.Type { Value: CardType.Artifact or CardType.Creature or CardType.Enchantment }
+                    && !IsNoncreatureOrDragonFilter(spell)
                 : spell is not null) throw new ArgumentOutOfRangeException(nameof(spell));
             Who = who;
             Spell = spell;
@@ -311,6 +312,15 @@ public abstract record TriggerDef : IDefinitionData
 
         public TriggerPlayer Who { get; }
         public CostSpellFilter? Spell { get; }
+
+        internal bool IsNoncreatureOrDragon => IsNoncreatureOrDragonFilter(Spell);
+
+        private static bool IsNoncreatureOrDragonFilter(CostSpellFilter? filter) => filter is CostSpellFilter.Either
+        {
+            Left: CostSpellFilter.Except { Filter: CostSpellFilter.Type { Value: CardType.Creature } },
+            Right: CostSpellFilter.Subtype { Value: CardSubtype.Dragon },
+            UsesAnd: false,
+        };
 
         internal override string Words => CardText.Families.SpellCastTriggerFamily.WordsOf(this);
 

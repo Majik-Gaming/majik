@@ -1,0 +1,5 @@
+card	line	proved by	text
+Guard Duty	hash	620c0f038c5efb83	
+Guard Duty	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W} Enchantment — Aura
+Guard Duty	1	family:enchant-creature(creature)	Enchant creature
+Guard Duty	2	family:static-bonus(enchanted defender)	Enchanted creature has defender.

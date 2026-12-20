@@ -1,0 +1,5 @@
+card	line	proved by	text
+Unholy Strength	hash	58a6c5058c439c4d	
+Unholy Strength	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{B} Enchantment — Aura
+Unholy Strength	1	family:enchant-creature(creature)	Enchant creature
+Unholy Strength	2	family:static-bonus(enchanted +2/+1)	Enchanted creature gets +2/+1.

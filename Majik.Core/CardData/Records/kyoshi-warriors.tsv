@@ -1,0 +1,4 @@
+card	line	proved by	text
+Kyoshi Warriors	hash	c062f5805a02a439	
+Kyoshi Warriors	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Creature — Human Warrior Ally 3/3
+Kyoshi Warriors	1	family:triggered(enters;When ~ enters^ create a 1/1 white Ally creature token.)	When this creature enters, create a 1/1 white Ally creature token.
