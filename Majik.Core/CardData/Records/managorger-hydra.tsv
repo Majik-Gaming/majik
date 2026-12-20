@@ -1,0 +1,5 @@
+card	line	proved by	text
+Managorger Hydra	hash	309e5d001f050285	
+Managorger Hydra	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Creature — Hydra 1/1
+Managorger Hydra	1	family:combat-keyword(trample)	Trample
+Managorger Hydra	2	family:triggered(player-cast-counter-mandatory;Whenever a player casts a spell^ put a +1/+1 counter on ~.)	Whenever a player casts a spell, put a +1/+1 counter on this creature.

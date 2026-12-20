@@ -89,7 +89,8 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
     /// (#4225); for an ability that looks back at its source leaving, the
     /// player who controlled it as it left (CR 603.10a, #5204). Before it
     /// triggers, and for a delayed trigger (CR 603.7d) or a source off the
-    /// battlefield otherwise, the player it was built for.
+    /// battlefield otherwise, the player it was built for. A copy uses the player
+    /// under whose control it was put on the stack (CR 707.10).
     /// </summary>
     public Player Controller => _readingSource is { } reading
         ? reading.Controller ?? _builtFor
@@ -156,9 +157,10 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
     /// </summary>
     internal bool CarriesOnlyItsProgram =>
         GetType() == typeof(TriggeredAbility) && Program is { } program
-        && _chosenModes is null && _chosenDamageDivision is null && ModalPlay is null
+        && (ModeRequest is null ? _chosenModes is null && ModalPlay is null : HasTypedMode && ModeRequest.IsSingleMode)
+        && _chosenDamageDivision is null
         && OptionalPrompt == program.Optional && OnceEachTurnLine is null && RoomDoorOrdinal is null && !IsReflexive
-        && TargetRequests.Count == program.Targets && ModeRequest is null && DamageDivision is null && _targets.Count == 0
+        && TargetRequests.Count == program.Targets && DamageDivision is null && _targets.Count == 0
         && (_held.Slots.Count == 0 || _held.Slots.Count == program.Targets)
         && ActiveWhen is null && _targetRequestsFor is null
         && (_interveningIfFor is not null) == program.HasInterveningIf
@@ -297,17 +299,100 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
     public bool IsReflexive { get; init; }
 
     /// <summary>
-    /// The mode index(es) chosen by the controller's agent for this modal
-    /// trigger (CR 700.2d). Populated by <see cref="SetChosenModes"/> before
-    /// the ability is pushed onto the stack; threaded into
-    /// <see cref="ResolutionContext.ChosenModes"/> at resolve time. Null until
-    /// the engine prompts (or when the trigger is non-modal). A modal effect
-    /// body should read the chosen mode off the resolution context, falling
-    /// back to a factory default only when the slot was never populated (the
-    /// no-agent dispatcher posture).
+    /// The mode indexes for the firing being announced or resolved (CR 603.3c, 700.2b).
+    /// <see cref="SetChosenModes"/> records the answer before the push. While a typed firing
+    /// is stacked, <see cref="ModeOfEntry"/> reads its entry's choice. After the pop,
+    /// <see cref="ResolutionContext.ChosenModes"/> carries it to the effect.
     /// </summary>
     public IReadOnlyList<int>? ChosenModes => _chosenModes;
-    internal ModalResolution? ModalPlay { get; set; }
+    // Ordinary abilities and legacy modal abilities keep the original trace slot. A typed firing
+    // records its announcement when it goes on the stack (CR 603.3c).
+    private IModalResolutionState? _modalState;
+
+    internal ModalResolution? ModalPlay
+    {
+        get => _modalState?.Trace;
+        set
+        {
+            if (_modalState is ModalStackState state) state.Trace = value;
+            else _modalState = value;
+        }
+    }
+
+    internal bool HasTypedMode => ModeRequest is not null
+        && Program is Simulation.TriggerProgram.FrameProgram { Frame.Effect: Definitions.EffectDef.Modal };
+
+    internal readonly record struct AnnouncedMode(IReadOnlyList<int> Choice, ModalResolution? Trace);
+
+    // CR 603.3, 707.10: keep the firing's event and linked abilities with the announced choice.
+    private readonly record struct ModalEntry(Guid Id, AnnouncedMode Mode, TriggerFiring Firing,
+        Layers.Timestamp CopyEffect, int? CopiedFlipFace);
+
+    private sealed record CopiedMode(ModalResolution? Trace, int? SourceTransforms) : IModalResolutionState;
+
+    private sealed class ModalStackState(ModalEntry entry) : IModalResolutionState
+    {
+        internal ModalEntry? Entry { get; set; } = entry;
+        public ModalResolution? Trace { get; set; }
+    }
+
+    internal bool HasStackedMode => _modalState is ModalStackState;
+
+    private void SaveMode(Guid entryId, AnnouncedMode choice) =>
+        _modalState = new ModalStackState(new(entryId, choice, Firing, CopyEffect, CopiedFlipFace));
+
+    private ModalEntry? ModalEntryOf(Guid entryId) =>
+        _modalState is ModalStackState { Entry: { } entry } && entry.Id == entryId ? entry : null;
+
+    internal AnnouncedMode? ModeOfEntry(Guid entryId)
+    {
+        if (!HasTypedMode) return null;
+        lock (_firingStamps) return ModalEntryOf(entryId)?.Mode;
+    }
+
+    /// <summary>CR 700.2g, 707.10b: copy an announced typed mode, using the exact source of that entry.</summary>
+    internal TriggeredAbility CopyModeOnStack(Guid entryId, Player controller)
+    {
+        if (!HasTypedMode || !CarriesOnlyItsProgram || Program is not Simulation.TriggerProgram.FrameProgram program
+            || Source is not Permanent source)
+            throw new InvalidOperationException("Only an announced targetless typed modal trigger can be copied here.");
+
+        (ObjectRef? Object, Player? Controller, int? Transforms, Layers.DurationHistory? History) stamp;
+        ModalEntry entry;
+        lock (_firingStamps)
+        {
+            if (!_entryStamps.TryGetValue(entryId, out stamp) || ModalEntryOf(entryId) is not { } announced)
+                throw new InvalidOperationException("The trigger entry has no announced mode to copy.");
+            entry = announced;
+        }
+        if (controller.HasLost || ((stamp.Controller ?? _builtFor).Game is { } game && !ReferenceEquals(controller.Game, game)))
+            throw new InvalidOperationException("The copy needs a controller still in this game.");
+
+        // CR 707.10. The copy belongs to its own controller and is independent of the source's registration.
+        var copy = program.Frame.Build(source, controller);
+        copy.SourceObject = stamp.Object;
+        copy.ControllerWhenTriggered = controller;
+        copy._sourceHistory = stamp.History;
+        copy.Firing = entry.Firing;
+        copy.CopyEffect = entry.CopyEffect;
+        copy.CopiedFlipFace = entry.CopiedFlipFace;
+        var mode = entry.Mode;
+        copy._chosenModes = mode.Choice;
+        copy._modalState = new CopiedMode(
+            mode.Trace ?? ModalResolutionTrace.Capture(source, controller, copy.ModeRequest!.Modes.Count, mode.Choice),
+            stamp.Transforms);
+        return copy;
+    }
+
+    internal void DiscardModeAnnouncement()
+    {
+        lock (_firingStamps)
+        {
+            _firingStamps.TryDequeue(out _);
+            _chosenModes = null;
+            ModalPlay = null;
+        }
+    }
 
     /// <summary>
     /// CR 601.2d / CR 119.4 — the "deals N damage divided as you choose among
@@ -523,6 +608,7 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
     internal void NoteSourceWhenTriggered(bool waitsForTheStack, TriggerSourceAtMove? source = null)
     {
         ControllerWhenTriggered = source?.Controller ?? ControllerNow();
+        if (ControllerWhenTriggered is null && waitsForTheStack && HasTypedMode) ControllerWhenTriggered = _builtFor;
         _sourceHistory = source?.History ?? Layers.DurationHistory.Of(Source);
         if (waitsForTheStack) lock (_firingStamps) _firingStamps.Enqueue((SourceObject, ControllerWhenTriggered, _sourceHistory));
     }
@@ -559,6 +645,12 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
             var transforms = this is DelayedTriggeredAbility
                 ? SourceTransformsWhenCreated
                 : (Source as Card)?.MdfcState?.TransformCount;
+            if (HasTypedMode)
+            {
+                if (_modalState is CopiedMode copied) transforms = copied.SourceTransforms;
+                SaveMode(entryId, new(_chosenModes!, ModalPlay));
+                _chosenModes = null;
+            }
             _entryStamps[entryId] = (source, controller, transforms, history);
         }
     }
@@ -567,7 +659,11 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
     /// resolving (countered): its firing's stamp is dropped.</summary>
     internal void ForgetStackEntry(Guid entryId)
     {
-        lock (_firingStamps) _entryStamps.Remove(entryId);
+        lock (_firingStamps)
+        {
+            _entryStamps.Remove(entryId);
+            if (_modalState is ModalStackState state && state.Entry?.Id == entryId) state.Entry = null;
+        }
     }
 
     /// <summary>Stack entry <paramref name="entryId"/> left the stack (to
@@ -578,6 +674,12 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
         {
             if (_entryStamps.Remove(entryId, out var stamp))
                 (SourceObject, ControllerWhenTriggered, _sourceTransformCount, _sourceHistory) = stamp;
+            if (_modalState is ModalStackState state && state.Entry is { } entry && entry.Id == entryId)
+            {
+                state.Entry = null;
+                (_chosenModes, state.Trace) = (entry.Mode.Choice, entry.Mode.Trace);
+                (Firing, CopyEffect, CopiedFlipFace) = (entry.Firing, entry.CopyEffect, entry.CopiedFlipFace);
+            }
         }
     }
 
@@ -720,7 +822,10 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
             }
             else if (entryId is null && _firingStamps.TryPeek(out var waiting))
                 (source, controller, history) = waiting;
-            return new Simulation.TriggerOccurrence(Id, Timestamp, ReplayTriggerSlot, entryId, source, controller,
+            if (entryId is { } id && ModalEntryOf(id) is { } modal)
+                return new(Id, Timestamp, ReplayTriggerSlot, entryId, source, controller, transforms, history,
+                    modal.Firing, modal.CopyEffect, modal.CopiedFlipFace, GrantedByConditionalSelfGrant);
+            return new(Id, Timestamp, ReplayTriggerSlot, entryId, source, controller,
                 transforms, history, Firing, CopyEffect, CopiedFlipFace, GrantedByConditionalSelfGrant);
         }
     }
@@ -734,7 +839,7 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
     /// (CR 603.3d, 400.7); none for a firing still waiting.
     /// </summary>
     internal void ImportOccurrence(Simulation.TriggerOccurrence occurrence, Player? controller,
-        TriggerFiring firing, TriggeredAbility? registered, HeldTargets? targets = null)
+        TriggerFiring firing, TriggeredAbility? registered, HeldTargets? targets = null, AnnouncedMode? mode = null)
     {
         _firingOf = registered;
         // The restored shell did not pass through the registration rebinder. Even its empty
@@ -751,7 +856,10 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
         lock (_firingStamps)
         {
             if (occurrence.EntryId is { } entry)
+            {
                 _entryStamps[entry] = (occurrence.SourceObject, controller, occurrence.Transforms, occurrence.History);
+                if (mode is { } announced) SaveMode(entry, announced);
+            }
             else
                 _firingStamps.Enqueue((occurrence.SourceObject, controller, occurrence.History));
         }
@@ -766,7 +874,7 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
     {
         if (_resolutionState.ResolvedAt is not null) _resolutionState = ResolutionState.NotResolving();
         ForgetChoices(forGameCopy: true);
-        ModalPlay = null;
+        _modalState = null;
         _firingStamps.Clear();
         _entryStamps.Clear();
         BeingAnnounced = false;
@@ -800,6 +908,7 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
         _resolutionState = ResolutionState.NotResolving();
         _held = HeldTargets.None;
         _chosenModes = null;
+        _modalState = null;
         _chosenDamageDivision = null;
         _firingStamps = new();
         _entryStamps = new();
@@ -820,7 +929,7 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
     private TriggeredAbility? _firingOf;
 
     /// <summary>
-    /// #4130 / CR 603.3 — a second firing of this ability while an earlier one
+    /// #4130 / CR 603.3 — a fresh typed modal firing, or a second legacy firing while an earlier one
     /// is still pending or on the stack. Each firing is its own object on the
     /// stack (CR 113.7a: an ability on the stack is independent of its source),
     /// so it keeps its own targets, modes, damage division and triggering
@@ -834,7 +943,7 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
     internal TriggeredAbility NewFiring()
     {
         var copy = FreshInstance();
-        copy._firingOf = this;
+        copy._firingOf = RegisteredOriginal;
         if (_interveningIfFor is { } ask) copy.InterveningIf = () => ask(copy);
         if (_targetRequestsFor is { } requests) copy.TargetRequests = requests(copy);
         return copy;
@@ -845,10 +954,12 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
         var copy = (TriggeredAbility)MemberwiseClone();
         copy.Id = DeterministicIdScope.NewId();
         copy.ReplayTriggerSlot = (Source as Card)?.NextReplayTriggerSlot();
+        copy.IsRestoredOccurrence = false;
         copy._resolutionState = ResolutionState.NotResolving();
         copy.BeingAnnounced = false;
         copy._held = HeldTargets.None;
         copy._chosenModes = null;
+        copy._modalState = null;
         copy._chosenDamageDivision = null;
         // CR 603.3 / 400.7 — the firing is stamped when it is queued (its own
         // source stamp, its own stack entry): it must not share the registered
@@ -902,7 +1013,16 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
     /// <see cref="SetChosenTargets"/>. The recorded modes are threaded into
     /// <see cref="ResolutionContext.ChosenModes"/> at resolution.
     /// </summary>
-    public void SetChosenModes(IReadOnlyList<int>? chosen) => _chosenModes = chosen;
+    public void SetChosenModes(IReadOnlyList<int>? chosen)
+    {
+        if (HasTypedMode && chosen is not null)
+        {
+            if (chosen.Count != 1 || (uint)chosen[0] >= (uint)ModeRequest!.Modes.Count)
+                throw new ArgumentException("A typed modal trigger requires one offered mode.", nameof(chosen));
+            chosen = System.Collections.Immutable.ImmutableArray.Create(chosen[0]);
+        }
+        _chosenModes = chosen;
+    }
 
     /// <summary>
     /// CR 601.2d / CR 119.4 — store the per-target damage split chosen by the
@@ -1160,6 +1280,7 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
         if (_held.Slots.Count != 0)
             _held = forGameCopy ? new HeldTargets([]) : HeldTargets.None;
         _chosenModes = null;
+        if (_modalState is ModalStackState state) state.Trace = null;
         _chosenDamageDivision = null;
         // The stack object the firing held is not kept past it: a game copy would copy it.
         Firing = Firing with { TargetingEntry = null, CastSpell = null };

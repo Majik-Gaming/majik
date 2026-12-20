@@ -90,7 +90,7 @@ public sealed class PutCountersOnTargetFamily : WholeLineFamily, IAbilitySourceW
     {
         TriggerDef.EntersSelf { PrintedReference: { } self } => (Enters, new TriggerDef.EntersSelf(), self),
         TriggerDef.DiesSelf { PrintedReference: { } self } => (Dies, new TriggerDef.DiesSelf(), self),
-        TriggerDef.AttacksSelf { PrintedReference: { } self } => (Attacks, new TriggerDef.AttacksSelf(), self),
+        TriggerDef.AttacksSelf { While: null, PrintedReference: { } self } => (Attacks, new TriggerDef.AttacksSelf(), self),
         TriggerDef.EntersOrDiesSelf { PrintedReference: { } self } => (EntersOrDies, new TriggerDef.EntersOrDiesSelf(), self),
         TriggerDef.EntersOrAttacksSelf { PrintedReference: { } self } =>
             (EntersOrAttacks, new TriggerDef.EntersOrAttacksSelf(), self),
@@ -154,7 +154,7 @@ public sealed class PutCountersOnTargetFamily : WholeLineFamily, IAbilitySourceW
     {
         TriggerDef.EntersSelf => new TriggerDef.EntersSelf(OwnName),
         TriggerDef.DiesSelf => new TriggerDef.DiesSelf(OwnName),
-        TriggerDef.AttacksSelf => new TriggerDef.AttacksSelf(OwnName),
+        TriggerDef.AttacksSelf { While: null } => new TriggerDef.AttacksSelf(OwnName),
         TriggerDef.EntersOrDiesSelf => new TriggerDef.EntersOrDiesSelf(OwnName),
         TriggerDef.EntersOrAttacksSelf => new TriggerDef.EntersOrAttacksSelf(OwnName),
         _ => when,

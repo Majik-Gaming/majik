@@ -278,7 +278,7 @@ public sealed class ConditionalCombatRestrictionFamily : WholeLineFamily, IAbili
         if (entity.OracleText is not { } text || !text.Contains("can't", StringComparison.Ordinal)) return;
 
         var family = new ConditionalCombatRestrictionFamily();
-        foreach (var line in LineSplitter.Lines(text))
+        foreach (var line in PrintedLines.Of(entity).Skip(1))
         {
             if (family.Read(entity, line) is not { } reading) continue;
             Give(reading, entity, permanent, effects, line.Number, line.Text);

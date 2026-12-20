@@ -76,7 +76,7 @@ public sealed class CombatDamageByToughnessFamily : WholeLineFamily, IAbilitySou
             || !text.Contains(Clause, StringComparison.Ordinal)) return;
 
         var family = new CombatDamageByToughnessFamily();
-        foreach (var line in LineSplitter.Lines(text))
+        foreach (var line in PrintedLines.Of(entity).Skip(1))
         {
             if (family.Read(entity, line) is not { } reading) continue;
             Frame(reading)!.Materialize(new FrameBuildContext(permanent, faceOrdinal: 0, effects)

@@ -365,7 +365,7 @@ public static class OracleTriggeredAbilityBinder
         if (source == null) throw new ArgumentNullException(nameof(source));
         if (entity == null) throw new ArgumentNullException(nameof(entity));
         var ctrl = controller ?? source.Controller ?? source.Owner;
-        if (ctrl == null) yield break;
+        if (ctrl == null || string.IsNullOrWhiteSpace(entity.OracleText)) yield break;
 
         // #5983 — only the card's own abilities bind: reminder text is no ability
         // (CR 207.2a), a quoted one belongs to the object it is given to, and a
@@ -376,7 +376,9 @@ public static class OracleTriggeredAbilityBinder
         // card's full name AND the short-name fragment before the comma
         // (e.g. "Ragavan, Nimble Pilferer" → match both "Ragavan" and the
         // full name) with `~`.
-        var printed = CardText.LineSplitter.Lines(entity.OracleText, CardText.PrintedLines.IsClass(entity.TypeLine));
+        // CR 700.2, 603.3c: the modal trigger owns its mode choice. Its bullets do not
+        // enter the ordinary trigger scan.
+        var printed = CardText.PrintedLines.Of(entity).Where(line => line is { Number: > 0, IsModal: false });
         var own = CardText.LineSplitter.OwnAbilityLines(printed).ToArray();
         var text = string.Join('\n', own.Select(paragraph => paragraph.Text));
         // CR 603.3d, 608.2b: a typed frame keeps the target chosen on the stack. Each family consumes the whole paragraph

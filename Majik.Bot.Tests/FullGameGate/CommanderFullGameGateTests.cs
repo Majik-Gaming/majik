@@ -23,9 +23,8 @@ namespace Majik.Bot.Tests.FullGameGate;
 [Trait("NotAGuard", "Commander acceptance plays whole games")]
 public sealed class CommanderFullGameGateTests(ITestOutputHelper output)
 {
-    private const int MaxTurns = 200;
-    private static readonly CommanderGateDeck Aurelia = BuiltIn("AureliaAggro");
-    private static readonly CommanderGateDeck Tasigur = BuiltIn("TasigurValue");
+    private static readonly CommanderGateDeck Aurelia = BuiltIn(CommanderAcceptanceEvidence.Aurelia);
+    private static readonly CommanderGateDeck Tasigur = BuiltIn(CommanderAcceptanceEvidence.Tasigur);
     [Theory]
     [InlineData(2)]
     [InlineData(4)]
@@ -84,20 +83,57 @@ public sealed class CommanderFullGameGateTests(ITestOutputHelper output)
     [InlineData("Animated Army", 4)]
     public async Task AStockDeckFinishesAgainstBots(string deck, int seats)
     {
-        if (Environment.GetEnvironmentVariable("MAJIK_COMMANDER_PRECON_FILE") is not { Length: > 0 } path) return;
-        var precons = (await StockCommanderLists.ReadAsync(path)).Decks;
-        var table = Table(precons.Single(precon => precon.Name == deck), seats);
-        using var faults = FullGameGateRunner.CaptureHandlerFaults();
-        foreach (var seed in PreconSeeds()) await CheckGameAsync(table, seed);
+        if (await ReadStockAsync() is not { } stock) return;
+        await CheckStockAsync(Table(stock.Lists.Decks.Single(precon => precon.Name == deck), seats), stock.Identity);
     }
 
     [Fact]
     public async Task AllFourStockDecksFinishAtOneTable()
     {
-        if (Environment.GetEnvironmentVariable("MAJIK_COMMANDER_PRECON_FILE") is not { Length: > 0 } path) return;
-        var precons = (await StockCommanderLists.ReadAsync(path)).Decks;
+        if (await ReadStockAsync() is not { } stock) return;
+        await CheckStockAsync(stock.Lists.Decks, stock.Identity);
+    }
+
+    private static async Task<(StockCommanderLists Lists, CommanderEvidenceIdentity? Identity)?> ReadStockAsync()
+    {
+        var revision = Environment.GetEnvironmentVariable(CommanderAcceptanceEvidence.RevisionVariable);
+        var run = Environment.GetEnvironmentVariable(CommanderAcceptanceEvidence.RunVariable);
+        var required = revision is not null || run is not null;
+        if (Environment.GetEnvironmentVariable(CommanderAcceptanceEvidence.FixtureVariable) is not { Length: > 0 } path)
+        {
+            if (required) throw new InvalidDataException("Required stock game evidence needs the explicit fixture.");
+            return null;
+        }
+
+        if (required && (string.IsNullOrWhiteSpace(revision) || string.IsNullOrWhiteSpace(run)))
+            throw new InvalidDataException("Required stock game evidence needs the expected revision and run identifier.");
+        var lists = await StockCommanderLists.ReadAsync(path);
+        if (!required) return (lists, null);
+
+        var identity = new CommanderEvidenceIdentity(
+            CommanderAuditRevision.Require(revision!, typeof(CommanderFullGameGateTests).Assembly), lists.ManifestSetId, run!);
+        identity.RequireValid(lists);
+        return (lists, identity);
+    }
+
+    private async Task CheckStockAsync(IReadOnlyList<CommanderGateDeck> table, CommanderEvidenceIdentity? identity)
+    {
         using var faults = FullGameGateRunner.CaptureHandlerFaults();
-        foreach (var seed in PreconSeeds()) await CheckGameAsync(precons, seed);
+        if (identity is null)
+        {
+            foreach (var seed in PreconSeeds()) await CheckGameAsync(table, seed);
+            return;
+        }
+
+        var failures = new List<CommanderGameFailure>();
+        foreach (var seed in CommanderAcceptanceEvidence.Seeds)
+        {
+            var result = await PlayAsync(table, seed);
+            var observation = Observe(identity, result);
+            output.WriteLine(CommanderAcceptanceEvidence.ObservationLine(observation));
+            failures.AddRange(CommanderAcceptanceEvidence.Failures(observation));
+        }
+        failures.Should().BeEmpty("both required stock games must finish without faults or fallbacks");
     }
 
     private static int[] PreconSeeds() => Environment.GetEnvironmentVariable("MAJIK_COMMANDER_PRECON_SEEDS")
@@ -107,16 +143,7 @@ public sealed class CommanderFullGameGateTests(ITestOutputHelper output)
 
     private async Task CheckGameAsync(IReadOnlyList<CommanderGateDeck> table, int seed)
     {
-        var result = await FullGameGateRunner.RunCommanderAsync(table, seed, MaxTurns, HangGuard.Bound);
-        var revision = typeof(GameFacade).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion;
-        output.WriteLine($"{revision} | {result.Game} | starter {result.Starter} | winner {result.Winner} | " +
-            $"{result.Turns} turns | {result.Events} events | {result.Elapsed.TotalSeconds:F1}s");
-        if (result.LastPrompt is { } prompt) output.WriteLine($"  Last prompt: {prompt.Seat} {prompt.Method}");
-        foreach (var row in result.CommanderStanding)
-            output.WriteLine($"  {row.Seat}: place {row.Place}, {row.Left?.ToString() ?? "still in"} {row.LeftOnTurn}");
-        foreach (var (signature, detail) in result.Signatures)
-            output.WriteLine($"  {signature}: {detail}");
-
+        var result = await PlayAsync(table, seed);
         result.Signatures.Should().BeEmpty($"{result.Game} must finish without faults, refusals, fallbacks or timeouts");
         result.Starter.Should().Be(FullGameGateRunner.SeatLetter(GameFacade.FirstPlayerSlot(seed, table.Count)).ToString());
         result.LastPrompt.Should().NotBeNull();
@@ -128,18 +155,57 @@ public sealed class CommanderFullGameGateTests(ITestOutputHelper output)
         IsTerminal(result).Should().BeTrue($"{result.Game} must end with a winner or a rules draw");
     }
 
-    private static bool IsTerminal(GateGameResult result)
+    private async Task<GateGameResult> PlayAsync(IReadOnlyList<CommanderGateDeck> table, int seed)
     {
-        if (result.CommanderStanding.Count == 0 || result.CommanderStanding.Any(row => row.Left is not null && row.LeftOnTurn is null))
-            return false;
-        var remaining = result.CommanderStanding.Where(row => row.Left is null).ToArray();
-        return remaining switch
-        {
-            [] => result.Winner == "draw",
-            [{ Place: 1 } winner] => result.Winner == winner.Seat,
-            _ => false,
-        };
+        var result = await FullGameGateRunner.RunCommanderAsync(table, seed, CommanderAcceptanceEvidence.MaxTurns, HangGuard.Bound);
+        var revision = typeof(GameFacade).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion;
+        output.WriteLine($"{revision} | {result.Game} | starter {result.Starter} | winner {result.Winner} | " +
+            $"{result.Turns} turns | {result.Events} events | {result.Elapsed.TotalSeconds:F1}s");
+        if (result.LastPrompt is { } prompt) output.WriteLine($"  Last prompt: {prompt.Seat} {prompt.Method}");
+        foreach (var row in result.CommanderStanding)
+            output.WriteLine($"  {row.Seat}: place {row.Place}, {row.Left?.ToString() ?? "still in"} {row.LeftOnTurn}");
+        foreach (var (signature, detail) in result.Signatures)
+            output.WriteLine($"  {signature}: {detail}");
+
+        return result;
     }
+
+    internal static CommanderGameObservation Observe(CommanderEvidenceIdentity identity, GateGameResult result)
+    {
+        string[] order = [result.Game.DeckA, result.Game.DeckB, .. result.Game.AdditionalDecks];
+        CommanderGamePrompt? prompt = null;
+        if (result.LastPrompt is { } last)
+        {
+            for (var i = 0; i < order.Length; i++)
+            {
+                var seat = CommanderAcceptanceEvidence.Seat(i);
+                if (last.Seat != $"{order[i]}-{seat}") continue;
+                prompt = new(seat, last.Method);
+                break;
+            }
+        }
+        return new(identity, order, result.Game.Seed, result.Starter, result.Winner, result.Turns, result.Events, prompt,
+            Standings(result), result.Signatures.Keys.Select(Fault).Distinct().Order().ToArray());
+    }
+
+    private static CommanderGameFailure Fault(string key) => key.Split('|', 2)[0] switch
+    {
+        "Draw" when key.StartsWith("Draw|LoopSafetyNet|", StringComparison.Ordinal) => CommanderGameFailure.SafetyNet,
+        "Timeout" => CommanderGameFailure.Timeout,
+        "Fallback" => CommanderGameFailure.Fallback,
+        "IllegalAnswer" => CommanderGameFailure.RejectedAnswer,
+        "HandlerFault" => CommanderGameFailure.HandlerFault,
+        "ContainedFault" => CommanderGameFailure.ContainedFault,
+        "SetupFault" => CommanderGameFailure.SetupFault,
+        "GameFault" => CommanderGameFailure.GameFault,
+        _ => CommanderGameFailure.OtherFault,
+    };
+
+    private static CommanderGameStanding[] Standings(GateGameResult result) =>
+        result.CommanderStanding.Select(row => new CommanderGameStanding(row.Seat, row.Place, row.Left, row.LeftOnTurn)).ToArray();
+
+    private static bool IsTerminal(GateGameResult result) =>
+        CommanderAcceptanceEvidence.IsTerminal(result.Winner, result.Turns, Standings(result));
 
     private static CommanderGateDeck[] Table(CommanderGateDeck first, int seats) => seats == 2
         ? [first, Tasigur]

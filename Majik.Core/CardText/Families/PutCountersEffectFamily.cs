@@ -9,12 +9,13 @@ namespace Majik.Core.CardText.Families;
 /// target creature": the counters the number and the kind give, put on the object an ability's target names, all at once
 /// through the one placement path so a replacement applies to them as one event (CR 122.1a, 122.1b, 122.6, 614.16, 616.1).
 /// A target takes +1/+1, -1/-1 and the supported keyword counters (CR 115.1, 122.1b). A printed reference to the
-/// source takes fixed +1/+1 counters without declaring a target (CR 201.5, 400.7).</summary>
+/// source takes fixed +1/+1 counters or one stun counter without declaring a target (CR 122.1d, 201.5, 400.7).</summary>
 public sealed class PutCountersEffectFamily : INodeFamily<EffectDef.PutCounters>
 {
     private const string Put = "put ";
     private const string On = " on ";
     private const string EachOf = "each of ";
+    private const string StunSelf = "put a stun counter on it";
     private const int Largest = 5;
 
     public string Id => "effect.put-counters";
@@ -67,7 +68,8 @@ public sealed class PutCountersEffectFamily : INodeFamily<EffectDef.PutCounters>
     }
 
     /// <summary>Whether the counter is a keyword counter (CR 122.1b): the permanent has the keyword while it has one.</summary>
-    internal static bool IsKeyword(CounterType counter) => counter != CounterType.PlusOnePlusOne && counter != CounterType.MinusOneMinusOne;
+    internal static bool IsKeyword(CounterType counter) =>
+        counter != CounterType.PlusOnePlusOne && counter != CounterType.MinusOneMinusOne && counter != CounterType.Stun;
 
     /// <summary>"a" for one ("an" before a vowel), the word for two to five; null outside them.</summary>
     internal static string? Number(int count, string kind) =>
@@ -78,6 +80,9 @@ public sealed class PutCountersEffectFamily : INodeFamily<EffectDef.PutCounters>
     {
         var text = phrase.Text;
         if (!text.StartsWith(Put, StringComparison.Ordinal)) return null;
+        if (text == StunSelf)
+            return EffectPhrases.Subject(grammar, phrase, "it") is Affected.ThisObject { PrintedReference: "it" } source
+                ? new EffectDef.PutCounters(source, CounterType.Stun, 1) : null;
         var on = text.IndexOf(On, StringComparison.Ordinal);
         if (on <= Put.Length) return null;
         // "<number> <kind> counter(s)": the noun agrees with the number, so a node renders back to the words it was read from.
@@ -104,6 +109,8 @@ public sealed class PutCountersEffectFamily : INodeFamily<EffectDef.PutCounters>
 
     public string Render(EffectDef.PutCounters node, IRenderer renderer)
     {
+        if (node is { Who: Affected.ThisObject { PrintedReference: "it" }, Count: 1 } && node.Counter == CounterType.Stun)
+            return StunSelf;
         if (NameOf(node.Counter) is not { } kind || Number(node.Count, kind) is not { } number)
             throw new InvalidOperationException($"{Id} does not write {node}.");
         string subject;

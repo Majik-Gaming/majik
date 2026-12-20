@@ -1517,7 +1517,7 @@ public static class OracleActivatedAbilityBinder
         var useFrames = text.Contains(" until end of turn.", StringComparison.Ordinal) && !ImplementedCardNames.HasRealFactory(entity.Name)
             && HasMultiplePrintedActivations(text);
         // CR 113.6, 602.1, 711.2: a line under a level or class symbol is conditional.
-        foreach (var printed in CardText.LineSplitter.Lines(text, CurrentTypes.HasSubtype(permanent, CardSubtype.Class)))
+        foreach (var printed in CardText.PrintedLines.Of(entity).Skip(1))
         {
             var line = printed.Text;
             // CR 721.2: a station symbol starts a conditional block, including subsequent paragraphs.

@@ -59,6 +59,8 @@ public static partial class PilotSlice
             if (Occurrence is not { IsModal: false } printed || printed is not (
                 { Context: PrintedParagraphContext.None, Section.Kind: SectionKind.LevelBand }
                 or { Context: PrintedParagraphContext.Station, Section.Kind: SectionKind.None })) return null;
+            if (printed.Number != Number || printed.Face != Face || printed.Section != Section || printed.Text != Printed
+                || !PrintedLines.Contains(Card, printed)) return null;
             return LineText.FaceEntity(Card, printed.Face) is { } host
                 ? grammar.ReadAbilitySyntax<ActivatedAbilityDef>(printed.Text, host, out _) : null;
         }

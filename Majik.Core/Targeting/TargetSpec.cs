@@ -1,3 +1,5 @@
+using Majik.Core.Cards.Types;
+
 namespace Majik.Core.Targeting;
 
 /// <summary>
@@ -67,6 +69,9 @@ public sealed record TargetSpec(Selector Filter, int Min, int Max, TargetRules R
     public static TargetSpec CreatureYouControl() => Target("target creature you control");
     /// <summary>"target creature you don't control".</summary>
     public static TargetSpec CreatureYouDontControl() => Target("target creature you don't control");
+    internal static TargetSpec CreaturePermanentYouDontControl { get; } = new(
+        Selector.Permanents(ObjectFilter.Is(CardType.Creature) & ObjectFilter.OpponentControls), 1, 1, TargetRules.None)
+    { Description = "target creature you don't control" };
     /// <summary>"target creature an opponent controls".</summary>
     public static TargetSpec CreatureAnOpponentControls() => Target("target creature an opponent controls");
     /// <summary>"any target" (CR 115.4: a creature, a player, a planeswalker or a battle).</summary>
@@ -79,6 +84,13 @@ public sealed record TargetSpec(Selector Filter, int Min, int Max, TargetRules R
     public static TargetSpec Planeswalker() => Target("target planeswalker");
     /// <summary>"target creature or planeswalker".</summary>
     public static TargetSpec CreatureOrPlaneswalker() => Target("target creature or planeswalker");
+
+    /// <summary>One creature or planeswalker the spell or ability's controller doesn't control.</summary>
+    internal static TargetSpec CreatureOrPlaneswalkerYouDontControl { get; } = new(
+        Selector.Permanents((ObjectFilter.Is(CardType.Creature) | ObjectFilter.Is(CardType.Planeswalker)) & ObjectFilter.OpponentControls),
+        1, 1, TargetRules.None)
+    { Description = "target creature or planeswalker you don't control" };
+
     /// <summary>"target permanent".</summary>
     public static TargetSpec Permanent() => Target("target permanent");
     /// <summary>"target nonland permanent".</summary>

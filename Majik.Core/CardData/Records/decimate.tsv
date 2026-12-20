@@ -1,0 +1,4 @@
+card	line	proved by	text
+Decimate	hash	3b4b544be5d26c89	
+Decimate	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R}{G} Sorcery
+Decimate	1	family:destroy-several-targets(artifact;creature;enchantment;land)	Destroy target artifact, target creature, target enchantment, and target land.

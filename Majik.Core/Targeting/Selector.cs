@@ -211,6 +211,17 @@ internal sealed record AttachedToSelector(ObjectFilter Filter) : ViewSelector
 
 internal sealed record ZoneSelector(ZoneType Zone, ObjectFilter Filter) : ViewSelector
 {
+    internal bool IsOwnedGraveyard => Zone == ZoneType.Graveyard
+        && Filter is ObjectFilter.And { A: ObjectFilter.OwnedByTheController, B: var noun } && IsCardNoun(noun);
+
+    private static bool IsCardNoun(ObjectFilter filter) => filter switch
+    {
+        ObjectFilter.HasCardType or ObjectFilter.HasCardSubtype => true,
+        ObjectFilter.And(var a, var b) => IsCardNoun(a) && IsCardNoun(b),
+        ObjectFilter.Or(var a, var b) => IsCardNoun(a) && IsCardNoun(b),
+        _ => false,
+    };
+
     internal override CharacteristicSet Reads => Filter.Reads;
 
     public override IReadOnlyList<ObjectRef> Select(EffectScope scope)

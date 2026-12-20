@@ -48,6 +48,7 @@ internal sealed class DefinitionSourceWriter(string cardName)
             ObjectFilter.HasCardSupertype t => $"ObjectFilter.Is(CardSupertype.{t.Supertype})",
             ObjectFilter.HasColor c => Using("Majik.Core.ValueObjects", $"ObjectFilter.Is(ManaColor.{c.Color})"),
             ObjectFilter.ControlledByYou => "ObjectFilter.YouControl",
+            ObjectFilter.OwnedByTheController => "ObjectFilter.OwnedByYou",
             ObjectFilter.InYourTurn => "ObjectFilter.DuringYourTurn",
             ObjectFilter.PermanentManaValue m => $"ObjectFilter.PermanentManaValueAtLeast({DefinitionLiterals.Number(m.Minimum)})",
             ObjectFilter.NotTheSource => "ObjectFilter.Other",

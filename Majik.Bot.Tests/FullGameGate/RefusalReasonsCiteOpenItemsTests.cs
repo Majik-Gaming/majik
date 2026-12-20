@@ -25,7 +25,7 @@ public class RefusalReasonsCiteOpenItemsTests
         var cited = CardImplementation.CitedItems();
         cited.Should().NotBeEmpty();
 
-        // One listing, not a request for each cited item (the token's hourly limit).
+        // Populate the state cache from the REST listing when available.
         GitHubIssueState.Shared.ReadOpenItems();
         var closed = new List<string>();
         var unknown = new List<int>();
