@@ -7,7 +7,7 @@ It checks, in order:
      (under ALWAYS_TOTAL_LIMIT seconds in all, under ALWAYS_CLASS_LIMIT each, no game in it),
      and that every scan or inventory class has a row;
   2. the parser, glob, selector and printer on small cases;
-  3. the historical fixtures (scripts/covering-tests-fixtures/fixtures.json): the failing
+  3. the historical fixtures (scripts/covering-tests-fixtures/): the failing
      test of each red head is in the selection of that head's diff, by the row the fixture names;
   4. the whole tool against disposable git repositories: bases, dirty trees, deletions,
      moves, hostile file names, malformed tables, and that nothing is run.
@@ -289,17 +289,91 @@ def replay(fx, rows, objects):
     return problems, selection
 
 
+def read_fixture_file(path):
+    def unique_members(pairs):
+        members = {}
+        for key, value in pairs:
+            if key in members:
+                raise ValueError(f"duplicate JSON member: {key}")
+            members[key] = value
+        return members
+
+    try:
+        return json.loads(path.read_text(encoding="utf-8"), object_pairs_hook=unique_members)
+    except (OSError, ValueError) as error:
+        raise ValueError(f"{path.name}: {error}") from error
+
+
+def load_fixtures(folder):
+    history = read_fixture_file(folder / "fixtures.json")
+    if not isinstance(history, dict) or not isinstance(history.get("fixtures"), list):
+        raise ValueError("fixtures.json must contain a fixtures array")
+    fixtures = list(history["fixtures"])
+    for path in sorted(folder.iterdir()):
+        if path.name == "fixtures.json" or path.suffix.lower() != ".json":
+            continue
+        fixture = read_fixture_file(path)
+        if not isinstance(fixture, dict) or path.name != f"{fixture.get('name')}.json":
+            raise ValueError(f"{path.name}: standalone fixture name must match its filename")
+        fixtures.append(fixture)
+    names = set()
+    for fixture in fixtures:
+        name = fixture.get("name") if isinstance(fixture, dict) else None
+        if not isinstance(name, str) or not name:
+            raise ValueError("fixture must have a name")
+        if name.casefold() in names:
+            raise ValueError(f"duplicate fixture name: {name}")
+        names.add(name.casefold())
+    return fixtures
+
+
+def fixture_file_cases():
+    paths = ["src/Mechanisms/First.cs"]
+    expected = [{"project": "Majik.Core.Tests", "class": "Mechanisms.FirstTests", "via": "path", "methods": ["WasMissed"]}]
+    first = {"name": "first", "synthetic": True, "paths": paths, "digest": digest(paths), "expect": expected}
+    rows = rows_of(tsv("src/Mechanisms/**", "Majik.Core.Tests", "class", "Mechanisms.FirstTests", "1", "e"))
+    with tempfile.TemporaryDirectory() as directory:
+        root = pathlib.Path(directory)
+        history = root / "fixtures.json"
+        history.write_text(json.dumps({"fixtures": [{"name": "history"}]}), encoding="utf-8")
+        (root / "second.json").write_text(json.dumps({**first, "name": "second"}), encoding="utf-8")
+        (root / "first.json").write_text(json.dumps(first), encoding="utf-8")
+        fixtures = load_fixtures(root)
+        check([fx["name"] for fx in fixtures] == ["history", "first", "second"],
+              "fixture files replay in stable order without changing history")
+        check(not replay(fixtures[1], rows, False)[0] and replay(fixtures[1], [], False)[0],
+              "a standalone fixture detects a missing selection row")
+        for name, source, message in (
+            ("history.json", '{"name":"history"}', "duplicate fixture name"),
+            ("incorrect.json", '{"name":"different"}', "name must match its filename"),
+            ("malformed.json", "{", "malformed.json:"),
+            ("duplicated.json", '{"name":"duplicated","expect":[1],"expect":[]}', "duplicate JSON member"),
+        ):
+            file = root / name
+            file.write_text(source, encoding="utf-8")
+            try:
+                load_fixtures(root)
+                check(False, f"fixture loader rejects {name}")
+            except ValueError as error:
+                check(message in str(error), f"fixture loader rejects {name}: {error}")
+            finally:
+                file.unlink()
+
+
 def fixture_checks(rows):
-    path = ROOT / ct.FIXTURES / "fixtures.json"
-    data = json.loads(path.read_text(encoding="utf-8"))
+    try:
+        fixtures = load_fixtures(ROOT / ct.FIXTURES)
+    except (OSError, ValueError) as error:
+        check(False, str(error))
+        return
     summary = {"always": 0, "path": 0, "none": 0}
     methods_total = 0
     missing_objects = 0
-    for fx in data["fixtures"]:
+    for fx in fixtures:
         check(digest(fx["paths"]) == fx["digest"], f"fixture {fx['name']}: the stored paths match their digest")
         if not fx.get("budget") and not fx.get("synthetic"):
             run = fx.get("run")
-            check(isinstance(run, int) and run > 0 and all(want.get("methods") for want in fx["expect"]),
+            check(isinstance(run, int) and run > 0 and fx["expect"] and all(want.get("methods") for want in fx["expect"]),
                   f"fixture {fx['name']}: record the CI run and its failing methods")
         objects = not fx.get("synthetic") and have(fx["base"]) and have(fx["head"])
         if objects:
@@ -336,7 +410,7 @@ def fixture_checks(rows):
                 break
     if missing_objects:
         print(f"note: {missing_objects} fixture(s) replayed from their stored path lists: their commits are not in this clone")
-    print(f"fixtures: {len(data['fixtures'])}; the logged failing methods ({methods_total}): {summary['always']} caught by @always, "
+    print(f"fixtures: {len(fixtures)}; the logged failing methods ({methods_total}): {summary['always']} caught by @always, "
           f"{summary['path']} by a path row, {summary['none']} by no row")
 
 
@@ -693,6 +767,7 @@ def self_test():
     budget_cases()
     glob_cases()
     select_cases()
+    fixture_file_cases()
     fixture_checks(rows)
     repo_checks(rows)
     if failures:
@@ -703,7 +778,7 @@ def self_test():
 
 
 def new_fixture(name, pr, base, head):
-    """Print the fixture entry for a new miss: paste it into fixtures.json and fill in `expect`."""
+    """Print the fixture for a new miss. Save it as <name>.json and fill in `expect`."""
     shas = []
     for ref in (base, head):
         done = git_ok("rev-parse", "--verify", "--quiet", "--end-of-options", f"{ref}^{{commit}}")
