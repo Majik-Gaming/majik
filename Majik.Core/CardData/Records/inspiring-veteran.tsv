@@ -1,0 +1,4 @@
+card	line	proved by	text
+Inspiring Veteran	hash	0c190d60b8418f07	
+Inspiring Veteran	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{R}{W} Creature — Human Knight 2/2
+Inspiring Veteran	1	family:static-bonus(group-pt-other Knight +1/+1)	Other Knights you control get +1/+1.

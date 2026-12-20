@@ -1,7 +1,9 @@
 using System.Text.RegularExpressions;
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
+using Majik.Core.Definitions;
 using Majik.Core.Players.Agents;
+using Majik.Core.Simulation;
 
 namespace Majik.Core.CardData;
 
@@ -13,9 +15,10 @@ namespace Majik.Core.CardData;
 ///
 /// This binder gives that prompt to a card whose Oracle text has exactly one
 /// triggered ability and whose instruction starts with "you may" (not "you may
-/// pay", which is asked as a payment, CR 118.3). Every triggered ability the
-/// card's factory built for that line gets the prompt: one line can be several
-/// trigger objects ("enters or attacks"). A card that asks in its own body is
+/// pay", which is asked as a payment, CR 118.3). Each legacy trigger built
+/// for that line gets the prompt: one line can be several trigger objects
+/// ("enters or attacks"). Typed resolution payments supply their own question.
+/// A card that asks in its own body is
 /// listed in <see cref="AsksInItsBody"/> so it is not asked twice. Cards with
 /// more triggers, or "you may pay", are covered by hand and listed by
 /// <c>OptionalTriggerGuardTests</c>.
@@ -69,12 +72,20 @@ public static class OptionalTriggerBinder
         var n = 0;
         foreach (var t in card.Abilities.OfType<TriggeredAbility>())
         {
-            if (!IsForAPrintedLine(t) || t.OptionalPrompt is not null) continue;
+            if (!UsesOuterPrompt(t) || t.OptionalPrompt is not null) continue;
             t.MakeOptional(prompt);
             n++;
         }
         return n;
     }
+
+    // CR 118.12, 603.5: the narrow typed discard-and-draw frame already
+    // offers its discard as a resolution payment to the triggering controller.
+    internal static bool UsesOuterPrompt(TriggeredAbility trigger) =>
+        IsForAPrintedLine(trigger) && !OffersItsOwnPayment(trigger);
+
+    internal static bool OffersItsOwnPayment(TriggeredAbility trigger) =>
+        trigger.Program is TriggerProgram.FrameProgram { Frame.Effect: EffectDef.OptionalDiscardDraw };
 
     /// <summary>True for a trigger built for a printed trigger line: not a
     /// delayed trigger, and not one a keyword's builder made (evoke's
