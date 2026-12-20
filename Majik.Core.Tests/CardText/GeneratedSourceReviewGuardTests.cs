@@ -47,6 +47,8 @@ public sealed class GeneratedSourceReviewGuardTests(ITestOutputHelper output)
     [InlineData("new EffectDef.ReturnSelfToOwnersHand(\"return this enchantment to its owner's hand\");", "string")]
     [InlineData("new EffectDef.DealDamage(who, amount) { PrintedSource = \"this creature deals 3 damage\" };", "string")]
     [InlineData("new AbilityDef.Keyword(\"Flying until end of turn.\");", "string")]
+    [InlineData("new EffectDef.BecomeCreatureForm(CardName, CardSubtype.Dragon, 5, 5, \"Flying until end of turn\");", "string")]
+    [InlineData("new EffectDef.BecomeCreatureForm(\"this creature becomes a Dragon\", CardSubtype.Dragon, 5, 5, \"Flying\");", "string")]
     [InlineData("new TriggeredAbilityDef(when, effect) { Word = \"Draw a card.\" };", "string")]
     [InlineData("ObjectFilter.HasKeyword(\"flying or reach\");", "string")]
     [InlineData("new TriggeredAbilityDef(when, effect) { Word = \"Draw a card\" };", "string")]
@@ -69,6 +71,8 @@ public sealed class GeneratedSourceReviewGuardTests(ITestOutputHelper output)
     [Theory]
     [InlineData("new TriggerDef.EntersSelf(Unrelated: \"this creature\");")]
     [InlineData("new AbilityDef.Keyword(Unrelated: \"Flying\");")]
+    [InlineData("new EffectDef.BecomeCreatureForm(CardName, CardSubtype.Dragon, 5, 5, Other: \"Flying\");")]
+    [InlineData("new Other.BecomeCreatureForm(CardName, CardSubtype.Dragon, 5, 5, \"Flying\");")]
     [InlineData("ObjectFilter.HasKeyword(unrelated: \"flying\");")]
     [InlineData("Other.WithKeyword(\"Flying\");")]
     [InlineData("Other.Target(\"target creature\");")]
@@ -113,6 +117,8 @@ public sealed class GeneratedSourceReviewGuardTests(ITestOutputHelper output)
     [InlineData("Creature — Bird", "new TriggerDef.ObjectEnters(PrintedReference: \"this creature\", Whose: player, What: filter, OrSelf: true);")]
     [InlineData("Creature — Bird", "new TriggerDef.ObjectEnters(player, filter, true, true, false, \"this creature\");")]
     [InlineData("Creature — Bird", "new Affected.ThisObject(PrintedReference: \"it\");")]
+    [InlineData("Creature — Bird", "new EffectDef.BecomeCreatureForm(\"this creature\", CardSubtype.Dragon, 5, 5, \"Flying\");")]
+    [InlineData("Creature — Bird", "new EffectDef.BecomeCreatureForm(Keyword: \"Flying\", PrintedReference: \"this creature\", Power: 5, Toughness: 5, Subtype: CardSubtype.Dragon);")]
     public void ASourceReferenceIsBuilderDataForTheRightCard(string typeLine, string source) =>
         Assert.Empty(UnexpectedText(source, WriterTestKit.Row("Zz Fixture", typeLine)));
 
@@ -122,6 +128,7 @@ public sealed class GeneratedSourceReviewGuardTests(ITestOutputHelper output)
     [InlineData("new TriggerDef.EntersSelf(PrintedReference: \"Zz Other Card\");")]
     [InlineData("new EffectDef.DealDamage(who, amount) { PrintedSource = \"this land\" };")]
     [InlineData("new EffectDef.ReturnSelfToOwnersHand(\"this enchantment\");")]
+    [InlineData("new EffectDef.BecomeCreatureForm(\"this land\", CardSubtype.Dragon, 5, 5, \"Flying\");")]
     public void ASourceReferenceIsCheckedAgainstTheCardsOwnNameAndTypes(string source) =>
         Assert.Contains(UnexpectedText(source, WriterTestKit.Row("Zz Fixture")), issue => issue.Contains("unexpected string", StringComparison.Ordinal));
 

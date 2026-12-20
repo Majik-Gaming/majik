@@ -26,7 +26,7 @@ public sealed partial class TriggeredLineFamily : IAbilitySourceWriter
                     || frame.Effect is EffectDef.ExileTopForPlay
                         or EffectDef.RevealFirstLandTapped
                         or EffectDef.GainLife { Amount: QuantityDef.TriggeringCreatureToughness }
-                        or EffectDef.SearchForLands or EffectDef.ReturnSelfToOwnersHand
+                        or EffectDef.SearchForLands or EffectDef.ReturnSelfToOwnersHand or EffectDef.BecomeCreatureForm
                     || frame.If is not null && frame.Effect is EffectDef.CreateCreatureTokens) || IsProved(frame))
                 && FrameOf(Render(frame), Host(SelfOfFrame(frame))) == frame;
         }
