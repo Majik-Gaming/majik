@@ -147,6 +147,7 @@ public sealed partial class GitHubIssueState
     private static readonly TimeSpan LongestWait = TimeSpan.FromSeconds(30);
 
     private readonly HttpClient _http;
+    private readonly HttpClient? _projectHttp;
     private readonly string _repository;
     private readonly int _attempts;
     private readonly Action<TimeSpan> _wait;
@@ -162,30 +163,34 @@ public sealed partial class GitHubIssueState
     }
 
     internal GitHubIssueState(HttpMessageHandler handler, string repository, string? token, int attempts,
-        Action<TimeSpan> wait, IReadOnlyDictionary<int, ProjectDraftIdentity>? projectDrafts)
+        Action<TimeSpan> wait, IReadOnlyDictionary<int, ProjectDraftIdentity>? projectDrafts, HttpClient? projectHttp = null)
     {
-        _http = new HttpClient(handler) { Timeout = TimeSpan.FromSeconds(10) };
-        _http.DefaultRequestHeaders.UserAgent.ParseAdd("majik-full-game-gate");
-        _http.DefaultRequestHeaders.Accept.ParseAdd("application/vnd.github+json");
-        if (token is { Length: > 0 })
-            _http.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
+        _http = CreateClient(handler, token);
+        _projectHttp = projectHttp;
         _repository = repository;
         _attempts = attempts;
         _wait = wait;
         if (repository.Equals(LegacyGateIssues.Repository, StringComparison.OrdinalIgnoreCase))
             _projectDrafts = projectDrafts?.ToFrozenDictionary();
+        if (_projectHttp is not null && _projectDrafts is not { Count: > 0 })
+            throw new ArgumentException("A Project pilot client requires Project aliases for the engine repository.", nameof(projectDrafts));
+    }
+
+    internal static HttpClient CreateClient(HttpMessageHandler handler, string? token)
+    {
+        var client = new HttpClient(handler) { Timeout = TimeSpan.FromSeconds(10) };
+        client.DefaultRequestHeaders.UserAgent.ParseAdd("majik-full-game-gate");
+        client.DefaultRequestHeaders.Accept.ParseAdd("application/vnd.github+json");
+        if (token is { Length: > 0 })
+            client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
+        return client;
     }
 
     /// <summary>True in a GitHub Actions job, where transient read failures are retried.</summary>
     public static bool InCi => Environment.GetEnvironmentVariable("GITHUB_ACTIONS") == "true";
 
     /// <summary>The run's reader. A local run asks once: offline, it should warn at once.</summary>
-    public static GitHubIssueState Shared { get; } = new(
-        new HttpClientHandler(),
-        Environment.GetEnvironmentVariable("GITHUB_REPOSITORY") is { Length: > 0 } r ? r : LegacyGateIssues.Repository,
-        Environment.GetEnvironmentVariable("GITHUB_TOKEN"),
-        attempts: InCi ? 3 : 1,
-        Thread.Sleep);
+    public static GitHubIssueState Shared { get; } = CreateShared();
 
     public bool? IsOpen(int issue) => _projectDrafts?.TryGetValue(issue, out var draft) == true
         ? IsOpen(draft)
@@ -202,6 +207,8 @@ public sealed partial class GitHubIssueState
     /// </summary>
     public void ReadOpenItems()
     {
+        // The pilot asks for each unmapped issue separately. A bulk listing would also read mapped legacy issues.
+        if (ProjectPilotActive) return;
         for (var page = 1; ; page++)
         {
             if (GetRest($"issues?state=open&per_page={PageSize}&page={page}", out _, out _) is not { } body) return;
@@ -312,14 +319,15 @@ public sealed partial class GitHubIssueState
         }
     }
 
-    private string? GetGraph(string query, string id, ref string? outage, out string? problem) =>
+    private string? GetGraph(string query, string id, ref string? outage, out string? problem, HttpClient? client = null) =>
         Send(() => new HttpRequestMessage(HttpMethod.Post, "https://api.github.com/graphql")
         {
             Content = JsonContent.Create(new { query, variables = new { id } }),
-        }, ref outage, out _, out problem);
+        }, ref outage, out _, out problem, client);
 
     /// <summary>The body of a successful answer, or null with <paramref name="problem"/>.</summary>
-    private string? Send(Func<HttpRequestMessage> request, ref string? outage, out HttpStatusCode? status, out string? problem)
+    private string? Send(Func<HttpRequestMessage> request, ref string? outage, out HttpStatusCode? status, out string? problem,
+        HttpClient? client = null)
     {
         status = null;
         problem = Volatile.Read(ref outage);
@@ -331,7 +339,7 @@ public sealed partial class GitHubIssueState
             try
             {
                 using var message = request();
-                using var response = _http.SendAsync(message).GetAwaiter().GetResult();
+                using var response = (client ?? _http).SendAsync(message).GetAwaiter().GetResult();
                 status = response.StatusCode;
                 if (response.IsSuccessStatusCode)
                 {
@@ -342,7 +350,7 @@ public sealed partial class GitHubIssueState
                     return body;
                 }
                 var code = (int)response.StatusCode;
-                problem = $"HTTP {code} {response.ReasonPhrase}";
+                problem = ProjectPilotActive ? $"HTTP {code}" : $"HTTP {code} {response.ReasonPhrase}";
                 // 401, 404 and the like are about this request: asking again changes nothing.
                 if (code is < 500 and not 403 and not 429) return null;
                 retryAfter = response.Headers.RetryAfter?.Delta;
@@ -350,7 +358,10 @@ public sealed partial class GitHubIssueState
                 if (usedUp) problem += ", the hour's rate limit is used up";
             }
             catch (JsonException) { problem = "GitHub returned invalid JSON"; }
-            catch (Exception e) { problem = $"{e.GetType().Name}: {e.Message}"; }
+            catch (Exception e)
+            {
+                problem = ProjectPilotActive ? "GitHub request failed" : $"{e.GetType().Name}: {e.Message}";
+            }
 
             if (usedUp || attempt >= _attempts)
             {

@@ -453,8 +453,8 @@ public static class CombatDeclarationRules
     /// <summary>CR 509.1a / 509.1b — for each creature in
     /// <paramref name="eligibleBlockers"/>, the attackers it may block (every
     /// restriction between the two obeyed). A blocker with no legal attacker
-    /// is absent. Restrictions on the whole declaration (minimum blockers,
-    /// "can't block alone") are not reflected here.</summary>
+    /// is absent. A contradictory minimum and maximum leaves no possible pair. The judge checks the counts and
+    /// "can't block alone" for the completed declaration.</summary>
     public static IReadOnlyDictionary<Permanent, IReadOnlyList<Permanent>> LegalBlocks(
         IReadOnlyList<Permanent> attackers, IReadOnlyList<Permanent> eligibleBlockers, ContinuousEffectsService? effects)
     {
@@ -482,6 +482,10 @@ public static class CombatDeclarationRules
         var n = CombatAbilities.HasMenace(attacker) ? 2 : 1;
         return Math.Max(n, CombatAbilities.GetMinBlockerRestriction(attacker) ?? 1);
     }
+
+    /// <summary>CR 509.1b — the most blockers the attacker allows, or null when there is no limit.</summary>
+    public static int? MaxBlockers(Permanent attacker, ContinuousEffectsService? effects = null) =>
+        (effects ?? attacker.ActiveEffects)?.MaxBlockers(attacker);
 
     /// <summary>CR 509.1c — the largest number of requirements obeyed by free, legal blocks: exact, however many
     /// attackers need several blockers (<see cref="BlockSearch"/>).</summary>
