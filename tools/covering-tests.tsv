@@ -433,6 +433,8 @@ Majik.Core/Game/Casting/ActivateManaAbilities.cs	Majik.Core.Tests	class	Costs.Co
 Majik.Core/Game/Casting/ActivateManaAbilities.cs	Majik.Core.Tests	class	Costs.PartPaymentSearchTests	0.838	#6151, #6028: convoke payment and its consumers
 Majik.Core/Game/Casting/ActivateManaAbilities.cs	Majik.Core.Tests	class	Game.ConvokeCastPromptTests	0.406	#6151, #6028: convoke payment and its consumers
 Majik.Core/Game/Casting/ActivateManaAbilities.cs	Majik.Core.Tests	class	Game.ConvokeTests	0.39	#6151, #6028: convoke payment and its consumers
+Majik.Core/Effects/DamageIntent.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.CreatureSourceDamageDoublingInAGameTests	-	#4361: creature damage sources use effective type and the exact departed object
+Majik.Core/CardData/Factories/GratuitousViolenceFactory.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.CreatureSourceDamageDoublingInAGameTests	-	#4361: prove the controlled creature damage replacement in a game
 Majik.Core/Keywords/**	Majik.Core.Tests	class	Keywords.LibraryActionGuardTests	9.01	mirror: a scan of that subsystem, left out of @always for its cost (9.01 s) or its game
 Majik.Core/Layers/**	Majik.Bot.Tests	class	FullGameGate.LayerDependencyCeilingTests	13.723	mirror: the layer dependency ceiling
 Majik.Core/Layers/**	Majik.Core.Api.Tests	class	LayerMatrix.LayerMatrixCeilingTests	3.622	mirror: a scan of that subsystem, left out of @always for its cost (3.622 s) or its game

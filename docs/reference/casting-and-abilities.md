@@ -283,6 +283,8 @@ damage marked otherwise (120.3d-e), and a battle loses defense (120.3h). For exa
 adds creature to a planeswalker's types, wither removes loyalty and puts counters on it. Lifelink
 gains life once for the damage dealt (120.3f). Spell keywords remain Majik-Gaming/majik#6159.
 
+When a damage replacement reads “a creature you control”, `DamageIntent` reads the source's effective battlefield type and controller. A departed source uses the snapshot for its original object (CR 109.2, 400.7, 608.2h).
+
 Each occurrence of “target” creates one requirement. Its count bounds and relations to the source or another requirement live in TargetSpec. Within one requirement the picks must be distinct. Independent requirements may name the same object (CR 115.3, 601.2c). A counted effect reads all legal picks in its slot. A source joined to a targeted subject is affected as the same battlefield object and consumes no target position. An activation with zero optional picks resolves. An activation with targets resolves only if at least one remains legal (CR 400.7, 608.2b).
 
 The targetability check reads the current characteristics of an ability's source while that object remains on the battlefield. Once it leaves, protection and hexproof from a quality use the snapshot for that exact source object (CR 400.7, 608.2b, 702.11d, 702.16b).
