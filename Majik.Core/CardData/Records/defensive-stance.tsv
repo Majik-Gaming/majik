@@ -1,0 +1,5 @@
+card	line	proved by	text
+Defensive Stance	hash	e26961f41c9d3534	
+Defensive Stance	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{U} Enchantment — Aura
+Defensive Stance	1	family:enchant-creature(creature)	Enchant creature
+Defensive Stance	2	family:static-bonus(enchanted -1/+1)	Enchanted creature gets -1/+1.

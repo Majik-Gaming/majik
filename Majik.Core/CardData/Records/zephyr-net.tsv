@@ -1,0 +1,5 @@
+card	line	proved by	text
+Zephyr Net	hash	b608baf66a6ae6b0	
+Zephyr Net	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Enchantment — Aura
+Zephyr Net	1	family:enchant-creature(creature)	Enchant creature
+Zephyr Net	2	family:static-bonus(enchanted defender|flying)	Enchanted creature has defender and flying.

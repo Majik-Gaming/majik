@@ -14,12 +14,14 @@ namespace Majik.Core.Api.Tests.Families;
 
 public sealed partial class ExpendOpponentDamageInAGameTests
 {
-    [Fact]
-    public async Task AStackedFourthSeatFiringReplaysTheSameDamageToTheSameOpponents()
+    [Theory]
+    [InlineData(Slinger, "Hill Giant", 2)]
+    [InlineData(FirespitterWhelpInAGameTests.Whelp, "Sol Ring", 1)]
+    public async Task AStackedFourthSeatFiringReplaysTheSameDamageToTheSameOpponents(string source, string spellName, int amount)
     {
         const int seed = 348816815;
-        static GameFacade Position() => LiveTable.Create(new Seat(), new Seat(), new Seat(),
-            new Seat(Hand: ["Hill Giant"], Battlefield: [Slinger, "Mountain", "Mountain", "Mountain", "Mountain"])).Facade;
+        GameFacade Position() => LiveTable.Create(new Seat(), new Seat(), new Seat(),
+            new Seat(Hand: [spellName], Battlefield: [source, "Mountain", "Mountain", "Mountain", "Mountain"])).Facade;
 
         using var ids = DeterministicIdScope.Push(new DeterministicIdSource(seed));
         using var live = Position();
@@ -27,7 +29,7 @@ public sealed partial class ExpendOpponentDamageInAGameTests
         using var subscription = live.SubscribePrompts(prompt => prompts.Writer.TryWrite(prompt));
         await live.StartFullGameAsync(firstPlayerSlot: 3, maxTurns: 1, rng: new GameRandom(seed));
         var caster = live.Seats[3];
-        var spell = Assert.Single(caster.Zones.Hand.CardsView, card => card.Name == "Hill Giant");
+        var spell = Assert.Single(caster.Zones.Hand.CardsView, card => card.Name == spellName);
         var offer = await Next(prompts);
         while (live.LiveStack.Top is not TriggeredAbility)
         {
@@ -64,7 +66,7 @@ public sealed partial class ExpendOpponentDamageInAGameTests
             return await Next(channel);
         }
 
-        static async Task<string> Resolve(GameFacade game, Channel<PromptDto> channel, PromptDto offer)
+        async Task<string> Resolve(GameFacade game, Channel<PromptDto> channel, PromptDto offer)
         {
             var hits = new List<DamageDealtEvent>();
             game.EventBus.Subscribe<DamageDealtEvent>(hits.Add);
@@ -77,11 +79,13 @@ public sealed partial class ExpendOpponentDamageInAGameTests
             Assert.Equal(3, hits.Count);
             Assert.All(hits, hit =>
             {
-                Assert.Equal(Slinger, hit.SourceCard!.Name);
-                Assert.Equal(2, hit.Amount);
+                Assert.Equal(source, hit.SourceCard!.Name);
+                Assert.Equal(amount, hit.Amount);
                 Assert.Equal(DamageType.Ability, hit.DamageType);
             });
-            Assert.Equal(life.Take(3).Select(value => value - 2).Append(life[3]), game.Seats.Select(seat => seat.LifeTotal));
+            Assert.Equal(game.Seats.Take(3).Select(seat => seat.Id).Order(),
+                hits.Select(hit => hit.TargetPlayer!.Id).Order());
+            Assert.Equal(life.Take(3).Select(value => value - amount).Append(life[3]), game.Seats.Select(seat => seat.LifeTotal));
             return StateFingerprint.Of(game.Seats, game.LiveStack, game.Triggers.PendingCount, includeStackIdentity: true);
         }
     }

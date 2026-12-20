@@ -186,6 +186,8 @@ internal static class CatalogDemand
                         }).Distinct(StringComparer.Ordinal).ToArray();
                     lines.Add(new LineWork(line.Key, rowIds, [.. nodesByLine[(key, line.Key)]]));
                 }
+                if (entity is not null && NewCards.AwaitsDefinition(key))
+                    gates.Add("one-off: add card definition");
                 if (entity is null) gates.Add("one-off: add card to pool");
                 else if ((lines.Count == 0 && gates.Count == 0)
                     || open is { Count: > 0 } && open.Any(number => number > 0 && lines.All(l => l.Number != number)))
@@ -263,7 +265,7 @@ internal static class CatalogDemand
         text.AppendLine("Impact shows projected printed-text completions / fractional share. The highest-demand units are ordered "
             + "by deck completions, then by Commander completions and share weighted by 1 / log2(rank + 1), with deck share breaking remaining ties. "
             + "The deck column counts each appearance in a distinct deck once. The projection assumes per-card checks pass "
-            + "and keeps cards with outstanding mechanism items open.").AppendLine();
+            + "and keeps cards with outstanding mechanism items or a required card definition open.").AppendLine();
         Row("Rank", "Demand unit", "Current rank", "Deck impact", "Top 100", "Top 1000", "Top 2000",
             "Current unit", "Pool unlocks", "Pool completes", "Pool share");
         Divider(11);

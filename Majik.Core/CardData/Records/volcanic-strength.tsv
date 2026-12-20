@@ -1,0 +1,5 @@
+card	line	proved by	text
+Volcanic Strength	hash	c99c7f6b7e892839	
+Volcanic Strength	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Enchantment — Aura
+Volcanic Strength	1	family:enchant-creature(creature)	Enchant creature
+Volcanic Strength	2	family:static-bonus(enchanted +2/+2 mountainwalk)	Enchanted creature gets +2/+2 and has mountainwalk.

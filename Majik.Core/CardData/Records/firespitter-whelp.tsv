@@ -1,0 +1,5 @@
+card	line	proved by	text
+Firespitter Whelp	hash	500a20eef1aef756	
+Firespitter Whelp	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Creature — Dragon 2/2
+Firespitter Whelp	1	family:combat-keyword(flying)	Flying
+Firespitter Whelp	2	family:triggered(filtered-cast-opponent-damage;Whenever you cast a noncreature or Dragon spell^ ~ deals 1 damage to each opponent.)	Whenever you cast a noncreature or Dragon spell, this creature deals 1 damage to each opponent.

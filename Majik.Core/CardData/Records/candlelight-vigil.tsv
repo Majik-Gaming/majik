@@ -1,0 +1,5 @@
+card	line	proved by	text
+Candlelight Vigil	hash	4e1e447857743af3	
+Candlelight Vigil	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Enchantment — Aura
+Candlelight Vigil	1	family:enchant-creature(creature)	Enchant creature
+Candlelight Vigil	2	family:static-bonus(enchanted +3/+2 vigilance)	Enchanted creature gets +3/+2 and has vigilance.
