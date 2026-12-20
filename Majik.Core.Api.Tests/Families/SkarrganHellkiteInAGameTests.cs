@@ -193,12 +193,14 @@ public sealed partial class SkarrganHellkiteInAGameTests
     }
 
     [Theory]
-    [InlineData(Hellkite, "3RR", true, true)]
-    [InlineData(Hellkite, "3RR", true, false)]
-    [InlineData(Hellkite, "3RR", false, true)]
-    [InlineData("Grizzly Bears", "1G", true, null)]
-    [InlineData("Grizzly Bears", "1G", false, null)]
-    public async Task AStackGrantOfRiotFollowsTheResolvingSpell(string name, string mana, bool first, bool? second)
+    [InlineData(Hellkite, "3RR", true, true, false)]
+    [InlineData(Hellkite, "3RR", true, false, false)]
+    [InlineData(Hellkite, "3RR", false, true, false)]
+    [InlineData("Grizzly Bears", "1G", true, null, false)]
+    [InlineData("Grizzly Bears", "1G", false, null, false)]
+    [InlineData(Hellkite, "3RR", true, false, true)]
+    [InlineData("Grizzly Bears", "1G", true, null, true)]
+    public async Task AStackGrantOfRiotFollowsTheResolvingSpell(string name, string mana, bool first, bool? second, bool committed)
     {
         using var game = new TestGame();
         var you = game.Alice;
@@ -213,7 +215,9 @@ public sealed partial class SkarrganHellkiteInAGameTests
         game.AddMana(you, mana);
         Assert.True(await game.CastAsync(you, creature));
         Assert.Equal(ZoneType.Stack, creature.Zone);
-        game.Services.Effects.Register(AbilityEffects.Gains(creature, GrantedAbility.Keyword("Riot"), untilEndOfTurn: false));
+        game.Services.Effects.Register(committed
+            ? AbilityEffects.GrantUntilEndOfTurn(creature, "Riot", ObjectTracking.CommittedSpell)
+            : AbilityEffects.Gains(creature, GrantedAbility.Keyword("Riot"), untilEndOfTurn: false));
         bool[] choices = second is bool value ? [first, value] : [first];
         foreach (var choice in choices)
             game.Script(you).QueueYesNo(choice);

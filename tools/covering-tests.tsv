@@ -452,6 +452,8 @@ Majik.Core/Definitions/Frames/StaticAdditionalEntryCountersDef.cs	Majik.Core.Api
 Majik.Core/Effects/EntryKeywordChoices.cs	Majik.Core.Api.Tests	class	Families.UnleashEntryInAGameTests	-	CR 614.12: independently replaced prospective keyword occurrences
 Majik.Core/Effects/EntryKeywordChoices.cs	Majik.Core.Api.Tests	class	Families.SkarrganHellkiteInAGameTests	-	CR 702.136: copied and granted Riot instances
 Majik.Core/Effects/AbilityEffects.cs	Majik.Core.Api.Tests	class	Families.SkarrganHellkiteInAGameTests	-	CR 400.7a: a Riot grant on a spell follows its entry
+Majik.Core/Effects/DefinedEffects.cs	Majik.Core.Api.Tests	class	Families.SkarrganHellkiteInAGameTests	-	CR 400.7a: a committed spell's grant follows only its battlefield entry
+Majik.Core/Layers/Legacy/LegacyBoard.cs	Majik.Core.Api.Tests	class	Families.SkarrganHellkiteInAGameTests	-	CR 614.12: a committed mana rider is visible in prospective entry characteristics
 Majik.Core/Effects/RiotReplacement.cs	Majik.Core.Api.Tests	class	Families.SkarrganHellkiteInAGameTests	-	Riot choices, counter replacement and haste on this incarnation
 Majik.Core/Services/ZoneService.cs	Majik.Core.Tests	class	Layers.SimultaneousDurationGuardTests	-	Riot grants haste once when its entrant commits
 Majik.Core/Effects/RiotReplacement.cs	Majik.Core.Tests	class	Simulation.FaceDownRegistrationsGuardTests	-	Printed registrations and the Riot entry effect have distinct lifetimes

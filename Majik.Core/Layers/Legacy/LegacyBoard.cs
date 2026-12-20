@@ -310,14 +310,14 @@ internal static class LegacyBoard
             if (typeOrigins is not null && effect.Layer > Layer.Type) continue;
             var appliesToEntry = ReferenceEquals(effect.StaticAbilityOf, entry?.Card)
                     && effect.StaticAbilityOf is Permanent { IsFaceDown: false };
-            if (effect is DefinedEffect { Anchor: { } target } defined && ReferenceEquals(target, entry?.Card))
+            if (entry is { } move && effect is DefinedEffect { Anchor: { } target } defined && ReferenceEquals(target, move.Card))
             {
                 // CR 400.7a, 614.12: a spell grant that follows the object supplies an
                 // ability to the prospective permanent. A grant to the old object ends.
                 if (defined.Copy is not null || BloodthirstReplacement.Grants(defined) || UnleashReplacement.Grants(defined)
                     || RiotReplacement.Grants(defined))
                 {
-                    if (defined.Copy is null && !defined.AffectsNextBattlefieldObject) continue;
+                    if (defined.Copy is null && !defined.FollowsOntoBattlefieldFrom(move.FromZone)) continue;
                     appliesToEntry = !effect.TrackedObjectGone() && effect.IsActive();
                 }
             }
