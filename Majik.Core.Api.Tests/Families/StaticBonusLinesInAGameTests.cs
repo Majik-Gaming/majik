@@ -29,7 +29,7 @@ namespace Majik.Core.Api.Tests.Families;
 /// as an Equipment and attached to the chosen creature as an Aura (CR 707.2, 303.4f). The citation is
 /// <c>family:static-bonus(equipped +1/+1 trample)</c>.
 /// Group bonuses use the same games. A subtype bonus reaches matching creatures of the source's controller,
-/// including its own source when it qualifies (CR 109.5, 611.3a–b), and group keyword grants can depend on combat.
+/// and checks the printed source inclusion (CR 109.5, 611.3a–b). Group keyword grants can depend on combat.
 /// <para>What each keyword does is its own family's proof, and the cases of <see cref="StaticBonusProofTests"/> play the
 /// ones a layer can change what a game does with (haste, hexproof, deathtouch, lifelink).</para>
 /// </summary>
@@ -56,7 +56,14 @@ public sealed class StaticBonusLinesInAGameTests
     public static bool Plays(CardEntity card, PrintedLine line) =>
         EmbeddedCardRepository.HasFactory(card.Name)
         && (!card.TypeLine.Contains("Aura", StringComparison.Ordinal)
-            || PrintedLines.Of(card).Any(printed => printed.Text == EnchantCreatureFamily.Keyword));
+            || PrintedLines.Of(card).Any(printed => printed.Text == EnchantCreatureFamily.Keyword))
+        && (!line.Text.StartsWith("Other ", StringComparison.Ordinal) || HasExactOtherBonus(card, line));
+
+    private static bool HasExactOtherBonus(CardEntity card, PrintedLine line) =>
+        NamedCardFactory.DefinitionOf(card.Name)?.Faces is [var face]
+        && Family.Read(card, line) is { } reading
+        && Family.Define(reading) is { Count: 1 } defined
+        && face.Abilities.Contains(defined[0]);
 
     /// <summary>The creature the card goes on: a 3/5 with no ability.</summary>
     internal const string Host = "Siege Mastodon";
@@ -105,8 +112,10 @@ public sealed class StaticBonusLinesInAGameTests
         Expect(theirs, parts, false, "an opponent controls this creature with the subtype");
         foreach (var bystander in bystanders) Expect(bystander, parts, false, "the other seats get no bonus either");
         if (source is Creature creature && CurrentTypes.HasSubtype(source, subtype) && parts.Change is { } bonus)
-            StaticBonusProof.Stats(source).Should().Be((creature.BasePower + bonus.Power, creature.BaseToughness + bonus.Toughness),
-                "the line includes the source when it is itself a creature with the subtype");
+        {
+            var (power, toughness) = parts.ExcludesSource ? (0, 0) : bonus;
+            StaticBonusProof.Stats(source).Should().Be((creature.BasePower + power, creature.BaseToughness + toughness));
+        }
 
         ScenarioKit.Leave(game, source);
         Expect(first, parts, false, "the bonus ends when the source leaves");

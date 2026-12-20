@@ -33,6 +33,7 @@ public sealed class StaticBonusProofTests(ITestOutputHelper output)
     internal const string Both = StaticBonusFamily.AttachedPtKeywords;
     internal const string Group = StaticBonusFamily.GroupKeywords;
     internal const string GroupPt = StaticBonusFamily.GroupPt;
+    internal const string GroupPtOther = StaticBonusFamily.GroupPtOther;
 
     private static StaticBonusProof Proof() => new();
 
@@ -51,8 +52,19 @@ public sealed class StaticBonusProofTests(ITestOutputHelper output)
     [ProvesFamily(F, Scenario.Baseline, Partition = Both)]
     [ProvesFamily(F, Scenario.Baseline, Partition = Group)]
     [ProvesFamily(F, Scenario.Baseline, Partition = GroupPt)]
+    [ProvesFamily(F, Scenario.Baseline, Partition = GroupPtOther)]
     public async Task Baseline_EveryReadingChangesTheCreatureItIsOnExactly(string parameters) =>
         await ProofRunner.For(Proof()).Baseline(new LineReading("static-bonus", parameters));
+
+    [Fact]
+    public async Task AnInclusiveBonusFailsTheSourceExclusionProof()
+    {
+        var original = new LineReading("static-bonus", $"{GroupPtOther} Dinosaur +1/+1");
+        var inclusive = original with { Parameters = $"{GroupPt} Dinosaur +1/+1" };
+        var runner = ProofRunner.For(Proof());
+        await runner.Baseline(original);
+        (await runner.Kills(original, inclusive)).Should().BeTrue();
+    }
 
     [Fact]
     [ProvesFamily(F, Scenario.ControlChange, Partition = Pt)]
@@ -117,24 +129,30 @@ public sealed class StaticBonusProofTests(ITestOutputHelper output)
     [Theory]
     [InlineData(Group)]
     [InlineData(GroupPt)]
+    [InlineData(GroupPtOther)]
     [ProvesFamily(F, Scenario.ControlChange, Partition = Group)]
     [ProvesFamily(F, Scenario.ControlChange, Partition = GroupPt)]
+    [ProvesFamily(F, Scenario.ControlChange, Partition = GroupPtOther)]
     public Task ControlChange_EveryGroupGrant(string partition) =>
         Proof().Sweep(partition, Variant.ControlChange, StaticBonusLinesInAGameTests.Play, output);
 
     [Theory]
     [InlineData(Group)]
     [InlineData(GroupPt)]
+    [InlineData(GroupPtOther)]
     [ProvesFamily(F, Scenario.ThreeSeats, Partition = Group)]
     [ProvesFamily(F, Scenario.ThreeSeats, Partition = GroupPt)]
+    [ProvesFamily(F, Scenario.ThreeSeats, Partition = GroupPtOther)]
     public Task ThreeSeats_EveryGroupGrant(string partition) =>
         Proof().Sweep(partition, Variant.ThreeSeats, StaticBonusLinesInAGameTests.Play, output);
 
     [Theory]
     [InlineData(Group)]
     [InlineData(GroupPt)]
+    [InlineData(GroupPtOther)]
     [ProvesFamily(F, Scenario.Copy, Partition = Group)]
     [ProvesFamily(F, Scenario.Copy, Partition = GroupPt)]
+    [ProvesFamily(F, Scenario.Copy, Partition = GroupPtOther)]
     public Task Copy_EveryGroupGrant(string partition) =>
         Proof().Sweep(partition, Variant.Copy, StaticBonusLinesInAGameTests.Play, output);
 
