@@ -252,6 +252,48 @@ public sealed partial class SkarrganHellkiteInAGameTests
         Assert.False(CombatAbilities.HasHaste(creature));
     }
 
+    [Theory]
+    [InlineData(Hellkite, true)]
+    [InlineData(Hellkite, false)]
+    [InlineData("Grizzly Bears", true)]
+    [InlineData("Grizzly Bears", false)]
+    public async Task CopyExceptionAddsIndependentRiot(string name, bool token)
+    {
+        using var game = new TestGame();
+        var original = (Permanent)game.Place(game.Alice, name);
+        var script = game.Script(game.Bob);
+        var answers = new List<bool>();
+        game.Services.Decisions.Decided += answer =>
+        {
+            if (answer.Decision is Majik.Core.Decisions.YesNo choice && choice.Context.Prompt.StartsWith("Riot:", StringComparison.Ordinal))
+                answers.Add(Assert.IsType<bool>(answer.Answer));
+        };
+        bool[] choices = name == Hellkite ? [true, token] : [true];
+        foreach (var choice in choices)
+            script.QueueYesNo(choice);
+
+        Permanent copy;
+        if (token)
+        {
+            var context = ResolutionContext.For(game.Bob, script, game.Context(game.Bob), chosenTargets: null);
+            copy = Assert.Single(await Majik.Core.Tokens.TokenFactory.CreateCopiesAsync(original, game.Bob, context,
+                except: new CopyExceptions(AddKeywords: ["Riot"])));
+        }
+        else
+        {
+            const string fixture = "Riot copy";
+            var definition = CardDefinition.Creature(fixture, "{1}", 1, 1)
+                .WithAbility(new TemporaryCreatureEntryCopyDef(fixture, new AbilityDef.Keyword("Riot"))).Build();
+            script.QueueFromPile(original);
+            copy = await game.EnterAsync(game.Bob, (Permanent)DefinitionBuild.Build(definition, game.Bob));
+        }
+
+        Assert.Equal(name, copy.GetEffectiveName());
+        Assert.Equal(choices, answers);
+        Assert.Equal(choices.Count(choice => choice), copy.Counters.Count(CounterType.PlusOnePlusOne));
+        Assert.Equal(choices.Contains(false), CombatAbilities.HasHaste(copy));
+    }
+
     [Fact]
     public async Task LosingAbilitiesOnEntrySuppressesBothPrintedAndStackGrantedRiot()
     {
