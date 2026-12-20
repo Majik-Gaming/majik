@@ -70,7 +70,6 @@ public sealed class ForestCountCharacteristicInAGameTests
     }
 
     [Fact]
-    [Validates(Elder, 0)]
     public async Task ThePrintedCreatureWorksThroughTheHandStackBattlefieldAndExile()
     {
         using var game = new TestGame(playersGame: true);
