@@ -77,7 +77,6 @@ public sealed partial class FrontierSiegeInAGameTests
     [Theory]
     [InlineData(2, EntryAnchor.Khans)]
     [InlineData(4, EntryAnchor.Dragons)]
-    [Validates(Frontier, 0)]
     public async Task StrictCommanderSeatsBuildAndPlayTheChosenBranch(int seats, EntryAnchor word)
     {
         Assert.Empty(CardPlayability.RefusedIn([Frontier], EmbeddedCardRepository.Shared, seats));
