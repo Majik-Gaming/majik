@@ -64,7 +64,7 @@ public static class KeywordEnforcement
         [
             "Flying", "Reach", "Trample", "Deathtouch", "Vigilance", "Haste", "Lifelink",
             "Indestructible", "Menace", "Defender", "First strike", "Double strike",
-            "Shadow", "Fear", "Islandwalk", "Swampwalk", "Mountainwalk", "Forestwalk", "Plainswalk", "Desertwalk",
+            "Shadow", "Fear", "Intimidate", "Islandwalk", "Swampwalk", "Mountainwalk", "Forestwalk", "Plainswalk", "Desertwalk",
             "Wither", "Infect", "Toxic", Effects.UnleashReplacement.Keyword,
         ],
         [Targeting] = ["Hexproof"],

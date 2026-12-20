@@ -39,17 +39,28 @@ public sealed class StaticBonusPerformanceTests(ITestOutputHelper output)
     private static readonly Majik.Core.Targeting.Selector Selector_AttachedTo = Majik.Core.Targeting.Selector.AttachedTo;
 
     private enum Route { None, Data, Definition }
+    public enum Bonus { Attached, Attacking, Subtype }
 
-    private (double Ms, long Bytes) Measure(Route route, int statics, bool group)
+    private (double Ms, long Bytes) Measure(Route route, int statics, Bonus bonus)
     {
         using var game = new TestGame(alice: new(Deck: ScenarioKit.Library), bob: new(Deck: ScenarioKit.Library));
-        var creatures = Enumerable.Range(0, Creatures).Select(_ => (Permanent)game.Place(game.Alice, "Grizzly Bears")).ToList();
-        var keyword = group ? "Double strike" : "Trample";
-        if (group) LiveAttack.Announce(LiveAttack.Declare(game.Alice, game.Bob, creatures.Take(Creatures / 2).ToArray()));
+        var creatures = Enumerable.Range(0, Creatures).Select(i => (Permanent)game.Place(game.Alice,
+            bonus == Bonus.Subtype && i < Creatures / 2 ? "Shivan Dragon" : "Grizzly Bears")).ToList();
+        var keyword = bonus == Bonus.Attacking ? "Double strike" : "Trample";
+        if (bonus == Bonus.Attacking) LiveAttack.Announce(LiveAttack.Declare(game.Alice, game.Bob, creatures.Take(Creatures / 2).ToArray()));
         for (var i = 0; route != Route.None && i < statics; i++)
         {
             using var scope = game.Game.EnterScope();
-            if (group)
+            if (bonus == Bonus.Subtype)
+            {
+                if (route == Route.Definition) game.Place(game.Alice, "Crucible of Fire");
+                else
+                {
+                    var source = game.Place(game.Alice, new Enchantment("Fixture Anthem", "{3}{R}"));
+                    game.Services.Effects.Register(PtEffects.Lord(source, CardSubtype.Dragon, power: 3, toughness: 3, includeSelf: true));
+                }
+            }
+            else if (bonus == Bonus.Attacking)
             {
                 if (route == Route.Data)
                 {
@@ -85,7 +96,7 @@ public sealed class StaticBonusPerformanceTests(ITestOutputHelper output)
             foreach (var creature in creatures)
             {
                 sum += creature.GetEffectivePower() + creature.GetEffectiveToughness();
-                if (creature.HasEffectiveKeyword(keyword)) sum++;
+                if (bonus != Bonus.Subtype && creature.HasEffectiveKeyword(keyword)) sum++;
             }
             GC.KeepAlive(sum);
             return GC.GetAllocatedBytesForCurrentThread() - before;
@@ -99,26 +110,33 @@ public sealed class StaticBonusPerformanceTests(ITestOutputHelper output)
             bytes = 0;
             for (var i = 0; i < Passes; i++) bytes += Pass();
         }, time => elapsed = time);
-        if (route != Route.None)
+        if (bonus == Bonus.Subtype)
         {
-            var recipients = group ? Creatures / 2 : statics;
+            var expected = 5 + 3 * statics;
+            creatures.Skip(1).Take(Creatures / 2 - 1).Should().OnlyContain(dragon => dragon.GetEffectivePower() == expected);
+            creatures.Skip(Creatures / 2).Should().OnlyContain(bear => bear.GetEffectivePower() == 2);
+        }
+        else if (route != Route.None)
+        {
+            var recipients = bonus == Bonus.Attacking ? Creatures / 2 : statics;
             creatures.Count(creature => creature.HasEffectiveKeyword(keyword)).Should().Be(recipients);
         }
         return (elapsed.TotalMilliseconds / Passes, bytes / Passes);
     }
 
     [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public void TheDefinitionCard_CostsWithin5PercentOfTheDataRoute_AndGrowsLinearly(bool group)
+    [InlineData(Bonus.Attached)]
+    [InlineData(Bonus.Attacking)]
+    [InlineData(Bonus.Subtype)]
+    public void TheDefinitionCard_CostsWithin5PercentOfTheDataRoute_AndGrowsLinearly(Bonus bonus)
     {
-        var none = Measure(Route.None, 0, group);
+        var none = Measure(Route.None, 0, bonus);
         output.WriteLine($"0 statics: {none.Ms:0.00} ms, {none.Bytes:N0} bytes");
         var growth = new Dictionary<int, (double Ms, long Bytes)>();
         foreach (var statics in new[] { 1, 10, 40 })
         {
-            var data = Measure(Route.Data, statics, group);
-            var definition = Measure(Route.Definition, statics, group);
+            var data = Measure(Route.Data, statics, bonus);
+            var definition = Measure(Route.Definition, statics, bonus);
             growth[statics] = definition;
             output.WriteLine($"{statics} statics: data route {data.Ms:0.00} ms, {data.Bytes:N0} bytes; "
                 + $"definition card {definition.Ms:0.00} ms, {definition.Bytes:N0} bytes "

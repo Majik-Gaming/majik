@@ -19,7 +19,8 @@ public sealed class ExpendLinesInAGameTests
     private static readonly WholeLineFamily Family = FamilyRegistry.LineFamily(TriggeredLineFamily.FamilyName);
 
     private static IEnumerable<string> ExpendCards() => Family.All()
-        .Where(claim => claim.Reading.Parameters.StartsWith(TriggeredLineFamily.Expend + ";", StringComparison.Ordinal))
+        .Where(claim => claim.Reading.Parameters.StartsWith(TriggeredLineFamily.Expend + ";", StringComparison.Ordinal)
+            || claim.Reading.Parameters.StartsWith(TriggeredLineFamily.ExpendOpponentDamage + ";", StringComparison.Ordinal))
         .Select(claim => claim.Card).Distinct().Order(StringComparer.Ordinal);
 
     /// <summary>What a card's built abilities have that the printed card has not: every ability beyond one for each printed
@@ -34,7 +35,7 @@ public sealed class ExpendLinesInAGameTests
     public void TheCardsOfThePool_AreFoundAndHaveDefinitions()
     {
         ExpendCards().Should().Contain(["Bakersbane Duo", "Bark-Knuckle Boxer", "Brambleguard Veteran", "Junkblade Bruiser", "Roughshod Duo",
-            "Wandertale Mentor"], "each of them has every line proved");
+            "Wandertale Mentor", "Teapot Slinger"], "each of them has every line proved");
     }
 
     [Fact]
