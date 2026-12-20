@@ -232,6 +232,7 @@ Majik.Core/Definitions/Effects/CreateTokenCopy.cs	Majik.Core.Tests	class	Definit
 Majik.Core/Definitions/Effects/CreateTokenCopy.cs	Majik.Core.Api.Tests	class	Families.SelfTokenActionsInAGameTests	-	exact per-firing token targets and independent fork resolution
 Majik.Core/Definitions/Effects/CreateTokenCopy.cs	Majik.Core.Api.Tests	class	Families.SelfTokenActionsReplayTests	-	control and target identity survive a saved announcement and stack
 Majik.Core/Tokens/TokenFactory.cs	Majik.Core.Api.Tests	class	Families.SelfTokenActionsInAGameTests	-	production token creation and copy replacements in the Chariot proof
+Majik.Core/Tokens/TokenFactory.cs	Majik.Core.Tests	class	Effects.CountedTokenEntryTests	-	counted creation and exact committed entrant identities
 Majik.Core/CardText/Families/ExileAndManifestFamily.cs	Majik.Core.Tests	class	CardText.Families.ExileAndManifestWriterTests	-	the ordinary printed paragraph builds a scoped controller rider
 Majik.Core/CardText/Families/ExileAndManifestFamily.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.RealityShiftInAGameTests	-	exile and manifest resolve with the right controller
 Majik.Core/Definitions/Effects/ThenForTargetController.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.RealityShiftInAGameTests	-	the legal target's controller supplies the manifested card
@@ -555,6 +556,7 @@ Majik.Core/Services/ManaAbilityActivator.cs	Majik.Core.Api.Tests	class	ManaAbili
 Majik.Core/Services/SpellCopier.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.PrintedUncounterableInAGameTests	-	#3938: copied printed protection and noncopiable grants
 Majik.Core/Services/ZoneService*.cs	Majik.Core.Tests	class	Cards.ObjectStateClassificationTests	-	#6173: card and object state through a zone change and game copy
 Majik.Core/Services/ZoneService*.cs	Majik.Core.Tests	class	Zones.ZoneServiceSimultaneousTests	-	stable move order, one physical departure, and prepared fallback
+Majik.Core/Services/ZoneService*.cs	Majik.Core.Tests	class	Effects.CountedTokenEntryTests	-	entry receipts preserve the incarnation through reentrant notifications
 Majik.Core/Simulation/**	Majik.Core.Api.Tests	class	DeckCardBehaviour.SplinterTwinInAGameTests	1.826	#6161: the trigger-copy path reaches saved-game replay
 Majik.Core/Simulation/**	Majik.Core.Api.Tests	class	Families.CombatKeywordCells	24.979	#6128: an effect change broke combat keyword lines in a game (three seats, control change, copy)
 Majik.Core/Simulation/**	Majik.Core.Api.Tests	class	Families.CombatKeywordLinesInAGameTests	6.444	#6128: an effect change broke combat keyword lines in a game (three seats, control change, copy)
