@@ -111,10 +111,14 @@ public sealed class CommanderAcceptanceEvidenceTests
     [InlineData("foreign assembly")]
     [InlineData("missing execution entry")]
     [InlineData("foreign execution entry")]
+    [InlineData("duplicate test identifier")]
     [InlineData("failed inner result")]
     [InlineData("passing result has an error")]
     [InlineData("error run record")]
     [InlineData("aborted run record")]
+    [InlineData("warning outcome count")]
+    [InlineData("completed outcome count")]
+    [InlineData("completed run has an error")]
     [InlineData("winner out of order")]
     [InlineData("draw seats out of order")]
     [InlineData("decisive departure before last turn")]
@@ -140,15 +144,18 @@ public sealed class CommanderAcceptanceEvidenceTests
         var results = document.Root!.Element(Ns + "Results")!;
         var first = results.Elements().First();
         var output = first.Element(Ns + "Output")!.Element(Ns + "StdOut")!;
-        var definition = document.Root.Element(Ns + "TestDefinitions")!.Elements().First();
-        var entry = document.Root.Element(Ns + "TestEntries")!.Elements().First();
+        var definitions = document.Root.Element(Ns + "TestDefinitions")!;
+        var entries = document.Root.Element(Ns + "TestEntries")!;
+        var definition = definitions.Elements().First();
+        var entry = entries.Elements().First();
+        var summary = document.Root.Element(Ns + "ResultSummary")!;
         switch (failure)
         {
             case "no cases": results.RemoveNodes(); break;
             case "skipped case": first.SetAttributeValue("outcome", "NotExecuted"); break;
             case "early return": output.Value = ""; break;
             case "seventeen games": output.Value = output.Value[..output.Value.LastIndexOf('\n')]; break;
-            case "aborted run": document.Root.Element(Ns + "ResultSummary")!.Element(Ns + "Counters")!.SetAttributeValue("aborted", 1); break;
+            case "aborted run": summary.Element(Ns + "Counters")!.SetAttributeValue("aborted", 1); break;
             case "foreign definition":
                 definition.Element(Ns + "TestMethod")!.SetAttributeValue("name", "AnAdmittedCommanderTableFinishes");
                 break;
@@ -158,6 +165,14 @@ public sealed class CommanderAcceptanceEvidenceTests
                 break;
             case "missing execution entry": entry.Remove(); break;
             case "foreign execution entry": entry.SetAttributeValue("executionId", Guid.NewGuid()); break;
+            case "duplicate test identifier":
+                var existingId = first.Attribute("testId")!.Value;
+                var uppercaseId = existingId.ToUpperInvariant();
+                Assert.NotEqual(existingId, uppercaseId);
+                results.Elements().Skip(1).First().SetAttributeValue("testId", uppercaseId);
+                definitions.Elements().Skip(1).First().SetAttributeValue("id", uppercaseId);
+                entries.Elements().Skip(1).First().SetAttributeValue("testId", uppercaseId);
+                break;
             case "failed inner result":
                 first.Add(new XElement(Ns + "InnerResults", new XElement(Ns + "UnitTestResult", new XAttribute("outcome", "Failed"))));
                 break;
@@ -166,8 +181,17 @@ public sealed class CommanderAcceptanceEvidenceTests
                 break;
             case "error run record":
             case "aborted run record":
-                document.Root.Element(Ns + "ResultSummary")!.Element(Ns + "RunInfos")!
+                summary.Element(Ns + "RunInfos")!
                     .Add(new XElement(Ns + "RunInfo", new XAttribute("outcome", failure == "error run record" ? "Error" : "Aborted")));
+                break;
+            case "warning outcome count":
+                summary.Element(Ns + "Counters")!.SetAttributeValue("warning", 1);
+                break;
+            case "completed outcome count":
+                summary.Element(Ns + "Counters")!.SetAttributeValue("completed", 1);
+                break;
+            case "completed run has an error":
+                summary.Add(new XElement(Ns + "Output", new XElement(Ns + "ErrorInfo", new XElement(Ns + "Message", PrivateText))));
                 break;
             case "duplicate property": output.Value = output.Value.Replace("\"Seed\":0", "\"Seed\":99,\"Seed\":0", StringComparison.Ordinal); break;
         }
@@ -240,7 +264,7 @@ public sealed class CommanderAcceptanceEvidenceTests
         for (var i = 0; i < cases.Length; i++)
         {
             var game = cases[i];
-            var id = new Guid(i + 1, 0, 0, new byte[8]);
+            var id = new Guid(0x1abcd + i, 0, 0, new byte[8]);
             var execution = new Guid(i + 100, 0, 0, new byte[8]);
             var observations = CommanderAcceptanceEvidence.Seeds.Select(seed =>
             {
@@ -263,7 +287,7 @@ public sealed class CommanderAcceptanceEvidenceTests
         var counters = new XElement(Ns + "Counters", new XAttribute("total", 9), new XAttribute("executed", 9),
             new XAttribute("passed", 9 - failed), new XAttribute("failed", failed));
         counters.Add(new[] { "error", "timeout", "aborted", "inconclusive", "passedButRunAborted", "notRunnable", "notExecuted",
-            "disconnected", "inProgress", "pending" }.Select(name => new XAttribute(name, 0)));
+            "disconnected", "warning", "completed", "inProgress", "pending" }.Select(name => new XAttribute(name, 0)));
         var warning = new XElement(Ns + "RunInfo", new XAttribute("outcome", "Warning"), new XElement(Ns + "Text", "Blame collector warning"));
         return new(new XElement(Ns + "TestRun", results, definitions, entries,
             new XElement(Ns + "ResultSummary", new XAttribute("outcome", failFirst ? "Failed" : "Completed"), counters,

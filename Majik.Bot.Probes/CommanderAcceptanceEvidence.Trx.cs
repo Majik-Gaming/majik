@@ -59,6 +59,7 @@ public static partial class CommanderAcceptanceEvidence
             || root.Descendants(Trx + "UnitTestResult").Count() != results.Length || root.Descendants(Trx + "InnerResults").Any())
             throw new InvalidDataException("The TRX must contain exactly the nine stock cases.");
 
+        var testIds = new HashSet<Guid>();
         var executionIds = new HashSet<Guid>();
         var failures = new List<CommanderGameFailure>();
         var passed = 0;
@@ -68,10 +69,11 @@ public static partial class CommanderAcceptanceEvidence
         {
             if (result.Name != Trx + "UnitTestResult"
                 || (string?)result.Attribute("testName") is not { } name || !remaining.Remove(name, out var expected)
+                || !Guid.TryParse((string?)result.Attribute("testId"), out var testId) || testId == Guid.Empty || !testIds.Add(testId)
                 || !Guid.TryParse((string?)result.Attribute("executionId"), out var execution) || execution == Guid.Empty
                 || !executionIds.Add(execution) || (string?)result.Attribute("outcome") is not ("Passed" or "Failed"))
                 throw new InvalidDataException("The TRX contains an unexpected, skipped, or duplicate stock case.");
-            RequireDefinition(definitions, entries, result, expected);
+            RequireDefinition(definitions, entries, testId, execution, expected);
             if ((string?)result.Attribute("outcome") == "Passed" && result.Descendants(Trx + "ErrorInfo").Any())
                 throw new InvalidDataException("A passed stock case contains error details.");
 
@@ -120,16 +122,14 @@ public static partial class CommanderAcceptanceEvidence
         return [.. observations];
     }
 
-    private static void RequireDefinition(XElement[] definitions, XElement[] entries, XElement result, StockGameCase expected)
+    private static void RequireDefinition(XElement[] definitions, XElement[] entries, Guid testId, Guid executionId,
+        StockGameCase expected)
     {
-        var testId = (string?)result.Attribute("testId");
-        var executionId = (string?)result.Attribute("executionId");
-        if (!Guid.TryParse(testId, out var id) || id == Guid.Empty
-            || definitions.Where(definition => (string?)definition.Attribute("id") == testId).Take(2).ToArray() is not [var match]
+        if (definitions.Where(definition => UsesId(definition, "id", testId)).Take(2).ToArray() is not [var match]
             || match.Name != Trx + "UnitTest" || (string?)match.Attribute("name") != expected.TestName
-            || (string?)One(match, "Execution").Attribute("id") != executionId
-            || entries.Count(entry => entry.Name == Trx + "TestEntry" && (string?)entry.Attribute("testId") == testId
-                && (string?)entry.Attribute("executionId") == executionId) != 1)
+            || !UsesId(One(match, "Execution"), "id", executionId)
+            || entries.Count(entry => entry.Name == Trx + "TestEntry" && UsesId(entry, "testId", testId)
+                && UsesId(entry, "executionId", executionId)) != 1)
             throw new InvalidDataException("A stock game result does not have its test definition.");
         var method = One(match, "TestMethod");
         if ((string?)method.Attribute("className") != TestClass
@@ -142,6 +142,9 @@ public static partial class CommanderAcceptanceEvidence
             throw new InvalidDataException("The stock test method belongs to a different assembly.");
     }
 
+    private static bool UsesId(XElement element, string attribute, Guid id) =>
+        Guid.TryParse((string?)element.Attribute(attribute), out var actual) && actual == id;
+
     private static void RequireCompletedRun(XElement summary, int total, int passed, int failed, int testExitCode)
     {
         var outcome = (string?)summary.Attribute("outcome");
@@ -152,8 +155,10 @@ public static partial class CommanderAcceptanceEvidence
             throw new InvalidDataException("The TRX summary does not describe the completed game run.");
 
         foreach (var counter in new[] { "error", "timeout", "aborted", "inconclusive", "passedButRunAborted", "notRunnable",
-                     "notExecuted", "disconnected", "inProgress", "pending" })
+                     "notExecuted", "disconnected", "warning", "completed", "inProgress", "pending" })
             if (Counter(counter) != 0) throw new InvalidDataException("The TRX describes an incomplete game run.");
+        if (failed == 0 && summary.Descendants(Trx + "ErrorInfo").Any())
+            throw new InvalidDataException("A passed stock run contains error details.");
         if (summary.Descendants(Trx + "RunInfo").Any(info => (string?)info.Attribute("outcome") is not ("Warning" or "Informational")))
             throw new InvalidDataException("The TRX contains a failed or aborted run record.");
 
