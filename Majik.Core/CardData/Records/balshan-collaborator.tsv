@@ -1,0 +1,5 @@
+card	line	proved by	text
+Balshan Collaborator	hash	51b72c64a54c2761	
+Balshan Collaborator	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U} Creature — Bird Soldier 2/2
+Balshan Collaborator	1	family:combat-keyword(flying)	Flying
+Balshan Collaborator	2	family:pump-until-end-of-turn(fixed-self-toughness;1;1;{B})	{B}: This creature gets +1/+1 until end of turn.

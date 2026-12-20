@@ -1,0 +1,5 @@
+card	line	proved by	text
+Lionheart Maverick	hash	a52958b9b14ae4ad	
+Lionheart Maverick	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W} Creature — Human Knight 1/1
+Lionheart Maverick	1	family:combat-keyword(vigilance)	Vigilance
+Lionheart Maverick	2	family:pump-until-end-of-turn(fixed-self-toughness;1;2;{4}{W})	{4}{W}: This creature gets +1/+2 until end of turn.

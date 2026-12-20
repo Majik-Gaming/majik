@@ -1,0 +1,4 @@
+card	line	proved by	text
+Kraul Warrior	hash	d757bcc9a7e0959a	
+Kraul Warrior	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Creature — Insect Warrior 2/2
+Kraul Warrior	1	family:pump-until-end-of-turn(fixed-self-toughness;3;3;{5}{G})	{5}{G}: This creature gets +3/+3 until end of turn.

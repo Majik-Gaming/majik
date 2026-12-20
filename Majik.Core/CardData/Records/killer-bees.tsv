@@ -1,0 +1,5 @@
+card	line	proved by	text
+Killer Bees	hash	28fe608ccf592525	
+Killer Bees	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G}{G} Creature — Insect 0/1
+Killer Bees	1	family:combat-keyword(flying)	Flying
+Killer Bees	2	family:pump-until-end-of-turn(fixed-self-toughness;1;1;{G})	{G}: This creature gets +1/+1 until end of turn.
