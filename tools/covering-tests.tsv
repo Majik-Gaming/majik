@@ -345,6 +345,8 @@ Majik.Core/Layers/PtFormula.cs	Majik.Core.Tests	class	Costs.TriggeredManaBinding
 Majik.Core/Layers/PtFormula.cs	Majik.Core.Api.Tests	class	Families.TangleweaveArmorInAGameTests	-	current commander mana values in the live game and layer view
 Majik.Core/Rules/SpellManaValue.cs	Majik.Core.Api.Tests	class	Families.TangleweaveArmorInAGameTests	-	copying a commander and announcing X changes its contribution
 Majik.Core/Game/Casting/AnnounceChoices.cs	Majik.Core.Api.Tests	class	Families.TangleweaveArmorInAGameTests	-	announced commander mana value during payment from any origin
+Majik.Core/Game/Offering/OfferDryRun.cs	Majik.Core.Api.Tests	class	Families.TangleweaveArmorInAGameTests	-	commander face offers pay with their own projected mana sources
+Majik.Core/Cards/Card.cs	Majik.Core.Api.Tests	class	Families.TangleweaveArmorInAGameTests	-	nested commander face reads preserve the standing board's characteristics
 Majik.Core/Game/Casting/ProposeTheSpell.cs	Majik.Core.Api.Tests	class	FaceRecoveryGameTests	-	the proposed commander contributes through payment replay and reversal
 Majik.Core/Layers/Legacy/LegacyBoard.cs	Majik.Core.Api.Tests	class	Families.TangleweaveArmorInAGameTests	-	the lifted commander appears once in the layer capture
 Majik.Core/CardText/Families/LivingWeaponFamily.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.EquipmentEntryPoolGuardTests	-	generated living weapon retains the same battlefield entry trigger

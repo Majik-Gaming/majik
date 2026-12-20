@@ -176,7 +176,7 @@ public abstract record Quantity
     {
         public override int Evaluate(EffectScope scope, ObjectRef affected)
         {
-            var greatest = 0;
+            var greatest = scope.View.Board.OmittedCommanderManaValues?.GetValueOrDefault(scope.You) ?? 0;
             foreach (var commander in scope.View.Board.Objects)
                 if (commander.Commander && commander.Owner == scope.You)
                     greatest = Math.Max(greatest, commander.CommanderManaValueOverride ?? scope.View[commander.Ref].ManaValue);

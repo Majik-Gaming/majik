@@ -1,5 +1,8 @@
+using System.Text.Json;
 using FluentAssertions;
 using Majik.Core.Abilities;
+using Majik.Core.Api.Commands;
+using Majik.Core.Api.Dtos;
 using Majik.Core.Api.Tests.DeckCardBehaviour;
 using Majik.Core.CardData;
 using Majik.Core.CardText;
@@ -9,6 +12,7 @@ using Majik.Core.Cards.Types;
 using Majik.Core.Effects;
 using Majik.Core.Events;
 using Majik.Core.Game;
+using Majik.Core.Game.Offering;
 using Majik.Core.Layers;
 using Majik.Core.Payments;
 using Majik.Core.Players;
@@ -158,12 +162,7 @@ public sealed class TangleweaveArmorInAGameTests
         AssertOffer();
         Stats(host).Should().Be((14, 14));
         AssertOffer();
-        using (library.ReadWithout(commander))
-        {
-            library.CardsView.Should().Equal(next);
-            game.Game.CommanderCardsOf(you).Should().Equal(commander);
-            library.CardsView.Should().Equal(next);
-        }
+        AssertProjectedLibrary();
 
         game.Script(you).QueueMana(_ =>
         {
@@ -174,6 +173,7 @@ public sealed class TangleweaveArmorInAGameTests
 
         library.CardsView.Should().Equal(commander, next);
         AssertOffer();
+        AssertProjectedLibrary();
         Stats(host).Should().Be((14, 14));
         forests.Should().OnlyContain(forest => !forest.IsTapped);
         game.Script(you).QueueMana(payment => payment.AnswerFrom(forests));
@@ -188,6 +188,183 @@ public sealed class TangleweaveArmorInAGameTests
             var option = Assert.Single(actions.CastOptions ?? [], option => option.CardInstanceId == commander.InstanceId);
             option.ManaCost.Should().Be("{G}{G}");
         }
+
+        void AssertProjectedLibrary()
+        {
+            using var projected = library.ReadWithout(commander);
+            library.CardsView.Should().Equal(next);
+            game.Game.CommanderCardsOf(you).Should().Equal(commander);
+            var view = LayerShadow.ViewOf(game.Game);
+            view.Board.Find(((Card)commander).Ref).Should().BeNull();
+            LayerShadow.Compare(game.Game, view).Should().BeEmpty();
+            library.CardsView.Should().Equal(next);
+        }
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task CommanderFaceOffersKeepTheirManaAndLayerReadsSeparate(bool backFirst)
+    {
+        using var game = new TestGame(new(Commanders: ["Birgi, God of Storytelling"]), new(Commanders: [Opponent]),
+            format: GameFormat.Commander);
+        var you = game.Alice;
+        game.SetTurn(you);
+        var commander = game.CommandersOf(you).Single();
+        game.AddMana(you, "2R");
+        (await game.CastAsync(you, commander)).Should().BeTrue();
+        await game.ResolveAsync();
+        game.Place(you, commander, ZoneType.Command);
+        var marwyn = Put(game, game.Bob, "Marwyn, the Nurturer");
+        game.Services.Effects.Register(ControlEffects.Gain(marwyn, you));
+        marwyn.ClearSummoningSickness();
+        Attach(game, you, marwyn);
+        var mountain = Put(game, you, "Mountain");
+        var context = game.Context(you);
+
+        var dry = new OfferDryRun(context, game.Services.Effects);
+        dry.WhyNotCast(commander, null, null, backFace: backFirst).Should().BeNull();
+        AssertStandingFace();
+        dry.WhyNotCast(commander, null, null, backFace: !backFirst).Should().BeNull();
+        AssertStandingFace();
+        dry.Mana.Potential.Should().Be(5);
+        AssertOffers();
+
+        var card = Assert.IsAssignableFrom<Card>(commander);
+        var back = card.MdfcState!.CastableBackFace!.SpellFace;
+        using (card.ReadAsFace(back))
+        {
+            Stats(marwyn).Should().Be((6, 6));
+            using (card.ReadAsFace(null))
+                Stats(marwyn).Should().Be((4, 4));
+            Stats(marwyn).Should().Be((6, 6));
+        }
+        AssertStandingFace();
+
+        var cast = new PriorityAction.CastSpell(commander, [], MdfcBackFace: true);
+        game.Script(you).QueueMana(payment =>
+        {
+            AssertProposedFace(payment);
+            return PaymentAnswer.Cancelled;
+        });
+        await Assert.ThrowsAsync<CastCancelledException>(() => game.ActAsync(you, cast));
+        mountain.IsTapped.Should().BeFalse();
+        marwyn.IsTapped.Should().BeFalse();
+        game.Services.Stack.BeingCast.Should().BeEmpty();
+        AssertStandingFace();
+        AssertOffers();
+
+        game.Script(you).QueueMana(payment =>
+        {
+            AssertProposedFace(payment);
+            return payment.AnswerFrom([mountain, marwyn]);
+        });
+        (await game.ActAsync(you, cast)).Should().BeTrue();
+        var spell = Assert.IsType<Majik.Core.Spells.Spell>(game.Services.Stack.Top);
+        game.Game.Commanders.Of(spell.Card).Should().Be(game.Game.Commanders.Of(commander));
+        spell.Card.Name.Should().StartWith("Harnfel");
+        spell.Controller.Should().BeSameAs(you);
+        spell.TotalManaSpentThisCast.Should().Be(7);
+        Stats(marwyn).Should().Be((6, 6));
+        mountain.IsTapped.Should().BeTrue();
+        marwyn.IsTapped.Should().BeTrue();
+        you.ManaPool.IsEmpty.Should().BeTrue();
+
+        void AssertStandingFace()
+        {
+            commander.Zone.Should().Be(ZoneType.Command);
+            commander.Name.Should().Be("Birgi, God of Storytelling");
+            marwyn.Controller.Should().BeSameAs(you);
+            Stats(marwyn).Should().Be((4, 4));
+            foreach (var viewer in game.Players)
+            {
+                var view = StateSnapshotter.Snapshot(Guid.Empty, 1, StepStateType.PreCombatMain, you,
+                    game.Players, game.Services.Stack, viewer);
+                var visible = view.Players.Single(p => p.Id == you.Id).Battlefield.Cards
+                    .Single(card => card.InstanceId == marwyn.InstanceId);
+                (visible.Power, visible.Toughness).Should().Be(((int?)4, (int?)4));
+            }
+            LayerShadow.Compare(game.Game).Should().BeEmpty();
+        }
+
+        void AssertOffers()
+        {
+            CastOptions.Candidates(you, context).Where(option => ReferenceEquals(option.Card, commander))
+                .Select(option => option.ManaCost.ToBraceString()).Should().BeEquivalentTo("{4}{R}", "{6}{R}");
+            var actions = PriorityLegalActions.Build(context, game.Services.Effects);
+            actions.CastOptions!.Where(option => option.CardInstanceId == commander.InstanceId)
+                .Select(option => option.ManaCost).Should().BeEquivalentTo("{4}{R}", "{6}{R}");
+            AssertStandingFace();
+        }
+
+        void AssertProposedFace(PaymentRequest payment)
+        {
+            Stats(marwyn).Should().Be((6, 6));
+            payment.Mana.ToBraceString().Should().Be("{6}{R}");
+            payment.AutoPayAvailable.Should().BeTrue();
+            var proposed = game.Services.Stack.BeingCast.Should().ContainSingle().Which;
+            game.Game.Commanders.Of(proposed.Card).Should().Be(game.Game.Commanders.Of(commander));
+            proposed.Caster.Should().BeSameAs(you);
+            Majik.Core.Rules.SpellManaValue.Of(proposed).Should().Be(5);
+        }
+    }
+
+    [Fact]
+    public async Task TheCanceledAndRetriedCommanderFacePaymentReplays()
+    {
+        static LiveTable Position()
+        {
+            var table = LiveTable.CreateCommander(new(Battlefield: [Armor, "Mountain"]), "Birgi, God of Storytelling",
+                new(Battlefield: ["Marwyn, the Nurturer"]), Opponent);
+            var facade = table.Facade;
+            var commander = facade.Alice.Zones.Command.CardsView.Single();
+            facade.Game.Commanders.NoteCastFromCommandZone(commander, facade.Alice);
+            var marwyn = (Permanent)table.In(facade.Bob, ZoneType.Battlefield, "Marwyn, the Nurturer");
+            facade.Game.Services.Effects.Register(ControlEffects.Gain(marwyn, facade.Alice));
+            ((Permanent)table.In(facade.Alice, ZoneType.Battlefield, Armor)).AttachTo(marwyn);
+            table.KeepOpeningHands = true;
+            return table;
+        }
+
+        var table = Position();
+        using var facade = table.Facade;
+        var commander = table.Alice.Zones.Command.CardsView.Single();
+        var marwyn = (Permanent)table.In(table.Alice, ZoneType.Battlefield, "Marwyn, the Nurturer");
+        var mountain = (Permanent)table.In(table.Alice, ZoneType.Battlefield, "Mountain");
+        var asks = 0;
+        table.ManaAnswer = prompt =>
+        {
+            var quote = Assert.IsType<ManaPaymentViewDto>(prompt.ManaPayment);
+            quote.AutoPayAvailable.Should().BeTrue();
+            Stats(marwyn).Should().Be((6, 6));
+            return ++asks == 1 ? new CancelCastCommand() : new ChooseManaCommand([], Plan: quote.Proposal);
+        };
+        GameSnapshot? saved = null;
+        GameCommand? CastBack()
+        {
+            Stats(marwyn).Should().Be((4, 4));
+            marwyn.IsTapped.Should().BeFalse();
+            mountain.IsTapped.Should().BeFalse();
+            return new CastSpellCommand(commander.InstanceId, [], null, null, CastOptions.BackFaceId);
+        }
+        await table.RunAsync(table.InMain(CastBack, CastBack, () =>
+        {
+            saved = facade.SaveSnapshot();
+            return null;
+        }));
+        table.Problems.Should().BeEmpty();
+        asks.Should().Be(2);
+        var snapshot = JsonSerializer.Deserialize<GameSnapshot>(JsonSerializer.Serialize(Assert.IsType<GameSnapshot>(saved)))!;
+        using var replay = await GameFacade.FromSnapshot(snapshot, () => Position().Facade).WaitAsync(HangGuard.Bound);
+        var battlefield = replay.Alice.Zones.Battlefield.CardsView;
+        var copiedMarwyn = battlefield.OfType<Permanent>().Single(card => card.Name == "Marwyn, the Nurturer");
+        Stats(copiedMarwyn).Should().Be((6, 6));
+        copiedMarwyn.IsTapped.Should().BeTrue();
+        ((Permanent)battlefield.Single(card => card.Name == "Mountain")).IsTapped.Should().BeTrue();
+        var replayedCommander = battlefield.OfType<Card>().Single(card => card.Name == "Harnfel, Horn of Bounty");
+        replay.Game.Commanders.IsCommander(replayedCommander).Should().BeTrue();
+        replayedCommander.TotalManaSpentThisCast.Should().Be(7);
+        replay.Alice.ManaPool.IsEmpty.Should().BeTrue();
     }
 
     [Theory]

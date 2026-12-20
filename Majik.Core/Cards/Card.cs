@@ -312,6 +312,8 @@ public partial class Card : ICard
 
     private sealed class FaceScope(Card card, SpellFace? face, bool inspectExiledFace, bool projectsCastFace, FaceScope? previous) : IDisposable
     {
+        private readonly ContinuousEffectsService.ReadCaches? _caches =
+            ((card as Permanent)?.ActiveEffects ?? card.Owner?.Game?.Services.Effects)?.IsolateReadCaches();
         private bool _done;
         public SpellFace? Face { get; } = face;
         public bool InspectExiledFace { get; } = inspectExiledFace;
@@ -322,6 +324,7 @@ public partial class Card : ICard
             if (_done) return;
             _done = true;
             card._projectedFace = previous;
+            _caches?.Dispose();
         }
     }
 

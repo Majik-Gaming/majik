@@ -249,11 +249,13 @@ internal static class LegacyBoard
         // The bounded type read serves battlefield effects and callers only. Keep cards in
         // libraries and hands out of the capture, including their deferred ability builds.
         var zones = typeOrigins is null ? Zones : BattlefieldOnly;
+        Dictionary<PlayerRef, int>? omittedCommanderManaValues = null;
         foreach (var player in game.Players)
         {
             foreach (var zone in zones)
             {
-                var cards = player.Zones.GetZone(zone).CardsView;
+                var zoneView = player.Zones.GetZone(zone);
+                var cards = zoneView.CardsView;
                 for (var i = 0; i < cards.Count; i++)
                 {
                     if (cards[i] is not Card card || byRef.ContainsKey(card.Ref)) continue;
@@ -263,6 +265,21 @@ internal static class LegacyBoard
                         : Captured.Of(card, zone, player, layers, null);
                     objects.Add(captured);
                     byRef.Add(card.Ref, captured);
+                }
+
+                // CR 601.2a, 903.3e. The projected library exposes the next
+                // card. Keep the omitted commander's mana value separately.
+                if (zone != ZoneType.Library || game.Commanders.Commanders.Count == 0
+                    || zoneView is not Zone { HasProjectedCards: true } library) continue;
+                foreach (var physical in library.ActualCardsView)
+                {
+                    if (physical is not Card { HasLeftTheGame: false } omitted || byRef.ContainsKey(omitted.Ref)
+                        || ReferenceEquals(omitted, entry?.Card) || game.Commanders.Of(omitted) is not { } commander)
+                        continue;
+                    omittedCommanderManaValues ??= [];
+                    var owner = new PlayerRef(commander.Owner);
+                    omittedCommanderManaValues[owner] = Math.Max(omittedCommanderManaValues.GetValueOrDefault(owner),
+                        Rules.SpellManaValue.Of(omitted));
                 }
             }
         }
@@ -357,7 +374,7 @@ internal static class LegacyBoard
                         copy.Timestamp, [source], ExpiresAt.Never), copy);
             }
 
-        return new LegacyCapture(BoardOf(game, objects), created, opaque);
+        return new LegacyCapture(BoardOf(game, objects, omittedCommanderManaValues), created, opaque);
 
         void AddCreated(ActiveEffect definition, ContinuousEffect effect)
         {
@@ -372,7 +389,8 @@ internal static class LegacyBoard
         }
     }
 
-    private static BoardState BoardOf(LiveGame game, List<Captured> objects) =>
+    private static BoardState BoardOf(LiveGame game, List<Captured> objects,
+        IReadOnlyDictionary<PlayerRef, int>? omittedCommanderManaValues = null) =>
         new(objects.Select(o => o.ToBoardObject()),
             game.Players.Select(p => new BoardPlayer(p.Ref, p.LifeTotal, p.SpellsCastThisTurn, p.ManaPool.Counts, p.HasMaxSpeed,
                 p.PoisonCounters > 0, ReferenceEquals(game.Monarch, p))))
@@ -380,6 +398,7 @@ internal static class LegacyBoard
             ActivePlayer = game.Services.Effects.ActivePlayer?.Ref,
             CreatureTypes = EveryCreatureType.Value,
             DepartedNames = game.Memory.DepartedNames(),
+            OmittedCommanderManaValues = omittedCommanderManaValues,
         };
 
     private static readonly Lazy<ImmutableHashSet<CardSubtype>> EveryCreatureType =
