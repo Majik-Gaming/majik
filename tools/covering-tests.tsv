@@ -133,6 +133,7 @@ Majik.Core/Game/Game.cs	Majik.Core.Api.Tests	class	DoneRecords.ActivationReplayT
 @always	Majik.Core.Tests	class	CardText.ActivatedFrameBindGuardTests	0.155	source/inventory
 @always	Majik.Core.Tests	class	CardText.DefinitionWriterGuardTests	0.104	source/inventory
 @always	Majik.Core.Tests	class	CardText.GeneratedSourceReviewGuardTests	4.637	source/inventory
+Majik.Core.Tests/CardText/GeneratedBuilderLiterals.cs	Majik.Core.Tests	class	CardText.GeneratedSourceReviewGuardTests	-	generated files and in-memory writer output validate literal destinations
 @always	Majik.Core.Tests	class	Costs.RemovesPermanentCostGuardTests	0.003	source/inventory
 @always	Majik.Core.Tests	class	Decisions.AgentRegistryReadGuardTests	1.695	source/inventory
 @always	Majik.Core.Tests	class	Decisions.PromptCallBanTests	0.008	source/inventory
