@@ -116,11 +116,11 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
         if (frame.When is TriggerDef.YourCreatureSubtypeHitsAPlayer) return IsSubtypeCombatHitDraw(frame);
 
         if (frame.When is TriggerDef.SpellCast cast)
-            return IsSpellCastPower(frame)
+            return !cast.IsInstantOrSorcery && (IsSpellCastPower(frame)
                 || IsCreatureCastPump(frame)
                 || IsMandatoryPlayerCastCounter(frame)
                 || cast.Who == TriggerPlayer.You
-                    && frame is { Effect: EffectDef.Draw { Count: QuantityDef.Fixed { Value: 1 } }, Targets.Count: 0, Word: null };
+                    && frame is { Effect: EffectDef.Draw { Count: QuantityDef.Fixed { Value: 1 } }, Targets.Count: 0, Word: null });
 
         if (frame.When is TriggerDef.BecomesTarget)
             return frame is
@@ -337,7 +337,7 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
         Effect: EffectDef.CreateCreatureTokens tokens, Targets.Count: 0, If: null, Optional: false, Word: null,
     } && SelfOfFrame(frame) is { } reference
         && (reference == "this creature" || !reference.StartsWith("this ", StringComparison.OrdinalIgnoreCase))
-        && CreatureTokenEffectFamily.CanWrite(tokens);
+        && CreatureTokenEffectFamily.IsFixedWithOptionalFlying(tokens);
 
     private static bool IsSelfCounters(TriggeredAbilityDef frame) =>
         frame.Effect is EffectDef.PutCounters { Who: Affected.ThisObject };
@@ -354,7 +354,7 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
         {
             Form = ProofForm.Scenarios, Item = "Majik-Gaming/majik#6296",
             Partitions = partitions,
-            Wordings = ["each opponent"],
+            Wordings = ["each opponent", .. TriggeredLinePartition.All.SelectMany(partition => partition.Wordings)],
         };
     }
 

@@ -58,67 +58,147 @@ function validate(progress) {
   if (!valid) throw new Error('Priority game gate disagrees with admission or recorded games');
 }
 
+const number = new Intl.NumberFormat('en-US');
+const byRefusals = (a, b) =>
+  a.fourSeats.refusedCards - b.fourSeats.refusedCards || a.twoSeats.refusedCards - b.twoSeats.refusedCards ||
+  a.name.localeCompare(b.name, 'en-US');
+
 function revisionLink(revision, catalogRevision) {
-  const relation = revision === catalogRevision ? '' : ' · catalog below uses a different revision';
-  return `<p class="measurement">Measured on engine <a href="https://github.com/Majik-Gaming/majik/commit/${revision}">${revision.slice(0, 9)}</a>${relation}.</p>`;
+  const relation = revision === catalogRevision ? '' : ' · catalog uses a different revision';
+  return `<span class="revision">Engine <a href="https://github.com/Majik-Gaming/majik/commit/${revision}">${revision.slice(0, 9)}</a>${relation}</span>`;
 }
 
-function refusalCell(row, total) {
-  const percent = 100 * row.refusedCards / total;
-  return `<td class="refusal"><strong>${row.refusedCards}</strong> of ${total}
-    <div class="bar" aria-hidden="true"><span class="remaining" style="width:${percent}%"></span></div></td>`;
+function seatIssues(deck) {
+  const two = deck.twoSeats.deckProblems;
+  const four = deck.fourSeats.deckProblems;
+  if (!two && !four) return '';
+  return two === four ? `${number.format(two)} other deck ${two === 1 ? 'issue' : 'issues'}`
+    : `${number.format(two)} / ${number.format(four)} other issues (2 / 4 seats)`;
 }
 
-function deckTable(decks, label) {
-  const sharedRefusals = decks.every(deck => deck.twoSeats.refusedCards === deck.fourSeats.refusedCards);
+function priorityChart(decks) {
+  const same = decks.every(deck => deck.twoSeats.refusedCards === deck.fourSeats.refusedCards);
+  const max = Math.max(...decks.flatMap(deck => [deck.twoSeats.refusedCards, deck.fourSeats.refusedCards]));
+  const scale = Math.max(10, Math.ceil(max / 10) * 10);
+  const bar = (count, seats) => `
+    <div class="deck-bar${seats ? ' deck-bar-split' : ''}">
+      ${seats ? `<span class="seat-label">${seats} seats</span>` : ''}
+      <span class="chart-track" aria-hidden="true"><span style="width:${100 * count / scale}%"></span></span>
+      <strong>${count}</strong>
+    </div>`;
+  const rows = decks.map(deck => {
+    const issues = seatIssues(deck);
+    return `<tr>
+      <th scope="row">${escape(deck.name)}<span class="deck-size">${deck.distinctCards} distinct cards${issues ? ` · ${issues}` : ''}</span></th>
+      <td>${same ? bar(deck.fourSeats.refusedCards) : bar(deck.twoSeats.refusedCards, 2) + bar(deck.fourSeats.refusedCards, 4)}</td>
+    </tr>`;
+  }).join('\n');
+
+  return `<table class="priority-chart${same ? '' : ' split-chart'}">
+    <thead><tr>
+      <th scope="col">Deck</th>
+      <th scope="col">
+        Cards refused ${same ? 'at 2 and 4 seats' : 'by table size'}
+        <span class="chart-axis" aria-hidden="true"><span>0</span><span>${scale / 2}</span><span>${scale}</span></span>
+      </th>
+    </tr></thead>
+    <tbody>${rows}</tbody>
+  </table>`;
+}
+
+function gameMilestones(priority) {
+  const games = priority.games;
+  const decksReady = priority.decks.filter(ready).length;
+  const state = {
+    AdmissionBlocked: { heading: 'Waiting for deck validation', detail: 'All four decks must pass at both table sizes.' },
+    GameplayFailed: { heading: 'Gameplay checks failed', detail: 'All games were recorded. The full-game gate did not pass.' },
+    Verified: { heading: 'Gameplay verified', detail: 'All required games passed.' },
+  }[games.outcome];
+  return `<aside class="game-panel" aria-labelledby="game-gate-title">
+    <h3 id="game-gate-title">Full-game milestone</h3>
+    <dl class="gate-numbers">
+      <div><dt>Decks passing validation</dt><dd><strong>${decksReady}</strong> <span>of ${priority.decks.length}</span></dd></div>
+      <div><dt>Required games recorded</dt><dd><strong>${games.observedGames}</strong> <span>of ${targetGames}</span></dd></div>
+    </dl>
+    <div class="gate-status" data-outcome="${games.outcome}">
+      <strong>${state.heading}</strong>
+      <p>${state.detail}</p>
+    </div>
+    <details class="game-matrix">
+      <summary>What the 18 games cover</summary>
+      <p>Two seeds for each deck at two and four seats, plus two games with all four decks together.</p>
+    </details>
+  </aside>`;
+}
+
+function explorer(decks, revision, catalogRevision) {
+  const same = decks.every(deck => deck.twoSeats.refusedCards === deck.fourSeats.refusedCards);
   const sharedIssues = decks.every(deck => deck.twoSeats.deckProblems === deck.fourSeats.deckProblems);
   const hasIssues = decks.some(deck => deck.twoSeats.deckProblems > 0 || deck.fourSeats.deckProblems > 0);
-  const headings = sharedRefusals
-    ? '<th scope="col">Cards refused at 2 and 4 seats</th>'
-    : '<th scope="col">Cards refused at 2 seats</th><th scope="col">Cards refused at 4 seats</th>';
+  const headings = same
+    ? '<th scope="col" class="numeric">Cards refused<span>2 &amp; 4 seats</span></th>'
+    : '<th scope="col" class="numeric">Cards refused<span>2 seats</span></th><th scope="col" class="numeric">Cards refused<span>4 seats</span></th>';
   const issueHeading = hasIssues
-    ? `<th scope="col">Other deck issues${sharedIssues ? '' : '<br>(2 seats / 4 seats)'}</th>` : '';
-  const rows = decks.map(deck => {
-    const twoSeats = refusalCell(deck.twoSeats, deck.distinctCards);
-    const fourSeats = sharedRefusals ? '' : refusalCell(deck.fourSeats, deck.distinctCards);
-    const issues = hasIssues ? `<td>${deck.twoSeats.deckProblems}${sharedIssues ? '' : ` / ${deck.fourSeats.deckProblems}`}</td>` : '';
-    return `<tr><th scope="row">${escape(deck.name)}</th>${twoSeats}${fourSeats}${issues}</tr>`;
-  }).join('\n');
-  return `<div class="scroll deck-table" role="region" aria-label="${label}" tabindex="0">
-    <table aria-label="${label}"><thead><tr><th scope="col">Deck</th>${headings}${issueHeading}</tr></thead>
-    <tbody>${rows}</tbody></table>
-  </div>`;
+    ? `<th scope="col" class="numeric">Other deck issues${sharedIssues ? '' : '<span>2 / 4 seats</span>'}</th>` : '';
+  const refusalCell = row => `<td class="numeric refusal">${number.format(row.refusedCards)}</td>`;
+  const rows = decks.map(deck => `<tr data-deck data-at-two="${deck.twoSeats.refusedCards}" data-at-four="${deck.fourSeats.refusedCards}">
+      <th scope="row">${escape(deck.name)}<span class="deck-size">${deck.distinctCards} distinct cards</span></th>
+      ${refusalCell(deck.twoSeats)}${same ? '' : refusalCell(deck.fourSeats)}
+      ${hasIssues ? `<td class="numeric">${number.format(deck.twoSeats.deckProblems)}${sharedIssues ? '' : ` / ${number.format(deck.fourSeats.deckProblems)}`}</td>` : ''}
+    </tr>`).join('\n');
+
+  return `<section id="other-precons" class="section" aria-labelledby="other-precons-title">
+    <div class="section-heading">
+      <div>
+        <h2 id="other-precons-title">Other selected precons</h2>
+        <p class="section-copy">${decks.filter(ready).length} of ${decks.length} pass at both table sizes. Includes Commander format checks.</p>
+      </div>
+      ${revisionLink(revision, catalogRevision)}
+    </div>
+    <div class="panel">
+      <div class="filter-bar" id="deck-controls" hidden>
+        <label class="search-field" for="deck-search"><span>Find a deck</span><input id="deck-search" type="search" placeholder="Search by deck name"></label>
+        <label class="select-field" for="deck-sort"><span>Sort by</span><select id="deck-sort">
+          <option value="four">Fewest cards refused${same ? '' : ' at 4 seats'}</option>
+          ${same ? '' : '<option value="two">Fewest cards refused at 2 seats</option>'}
+          <option value="name">Deck name</option>
+        </select></label>
+      </div>
+      <div class="table-wrap" role="region" aria-label="Other precon admission" tabindex="0">
+        <table id="decks" class="data-table">
+          <caption class="sr-only">Admission results for the other 36 selected Commander precons</caption>
+          <thead><tr><th scope="col">Deck</th>${headings}${issueHeading}</tr></thead>
+          <tbody>
+            ${rows}
+            <tr id="deck-empty" hidden><td colspan="${1 + (same ? 1 : 2) + Number(hasIssues)}">No matching decks.</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="pagination" id="deck-pages" hidden>
+        <span class="results" id="deck-count" role="status" aria-atomic="true"></span>
+        <button type="button" id="deck-prev">Previous</button>
+        <button type="button" id="deck-next">Next</button>
+      </div>
+      <p class="panel-source">Deck lists from <a href="https://mtgjson.com/downloads/all-decks/">MTGJSON</a>.</p>
+    </div>
+  </section>`;
 }
 
 export function renderCommanderProgress(progress, catalogRevision) {
   validate(progress);
   const { priority, other } = progress;
-  const priorityDecks = priorityNames.map(name => priority.decks.find(deck => deck.name === name));
-  const otherDecks = [...other.decks].sort((a, b) =>
-    a.fourSeats.refusedCards - b.fourSeats.refusedCards || a.twoSeats.refusedCards - b.twoSeats.refusedCards ||
-    a.name.localeCompare(b.name, 'en-US'));
-  const games = priority.games;
-  const gameLabel = {
-    AdmissionBlocked: 'Waiting for all four decks to pass deck validation.',
-    GameplayFailed: 'The full-game gate did not pass.',
-    Verified: 'All required games passed.',
-  }[games.outcome];
-
-  return `<section id="commander" aria-labelledby="priority-precons">
-    <h2 id="priority-precons">Four priority Commander precons</h2>
-    ${revisionLink(priority.revision, catalogRevision)}
-    <div class="milestones">
-      <p><strong>${priorityDecks.filter(ready).length} of ${priorityDecks.length}</strong> decks pass validation at both table sizes</p>
-      <p><strong>${games.observedGames} of ${targetGames}</strong> required games recorded<br>${gameLabel}</p>
+  return `<section id="commander" class="section commander" aria-labelledby="priority-precons">
+    <div class="section-heading">
+      <div>
+        <h2 id="priority-precons">Four priority precons</h2>
+        <p class="section-copy">A deck clears admission when every card is accepted and its list passes format checks.</p>
+      </div>
+      ${revisionLink(priority.revision, catalogRevision)}
     </div>
-    <p>Counts are distinct cards the engine refuses. Each bar shows the share of a deck’s distinct cards still refused. A deck must also pass Commander format checks.</p>
-    ${deckTable(priorityDecks, 'Priority precon admission')}
+    <div class="priority-grid">
+      <div class="panel priority-panel">${priorityChart([...priority.decks].sort(byRefusals))}</div>
+      ${gameMilestones(priority)}
+    </div>
   </section>
-  <section id="other-precons" aria-labelledby="other-precons-title">
-    <h2 id="other-precons-title">Other selected Commander precons</h2>
-    ${revisionLink(other.revision, catalogRevision)}
-    <p><strong>${otherDecks.filter(ready).length} of ${otherDecks.length}</strong> pass validation at both table sizes. Sorted by the fewest cards refused at four seats. This audit covers deck validation. The 18-game gate above covers the four priority decks.</p>
-    ${deckTable(otherDecks, 'Other precon admission')}
-    <p class="measurement">Deck data from <a href="https://mtgjson.com/downloads/all-decks/">MTGJSON</a>.</p>
-  </section>`;
+  ${explorer([...other.decks].sort(byRefusals), other.revision, catalogRevision)}`;
 }

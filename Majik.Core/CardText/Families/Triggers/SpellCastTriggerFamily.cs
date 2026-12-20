@@ -3,11 +3,12 @@ using Majik.Core.Definitions;
 
 namespace Majik.Core.CardText.Families;
 
-/// <summary>Unfiltered casts by a player or an opponent, and supported type-filtered casts by "you" (CR 601.2i, 603.2).</summary>
+/// <summary>Casts by a player or an opponent, including supported type filters (CR 601.2i, 603.2).</summary>
 public sealed class SpellCastTriggerFamily : INodeFamily<TriggerDef.SpellCast>
 {
     private const string Prefix = "Whenever you cast ";
     private const string Suffix = " spell";
+    private const string OpponentInstantOrSorcery = "an opponent casts an instant or sorcery spell";
 
     public string Id => "trigger.spell-cast";
     public NodeKind Kind => NodeKind.Trigger;
@@ -18,6 +19,9 @@ public sealed class SpellCastTriggerFamily : INodeFamily<TriggerDef.SpellCast>
     {
         var text = phrase.Text;
         if (text == "Whenever an opponent casts a spell") return new(TriggerPlayer.AnOpponent, null);
+        if (text == "Whenever " + OpponentInstantOrSorcery
+            && CostModifierFamily.ReadFilterWords("instant or sorcery", eachSpell: false) is { } instantOrSorcery)
+            return new(TriggerPlayer.AnOpponent, instantOrSorcery);
         if (text == "Whenever a player casts a spell") return new(TriggerPlayer.APlayer, null);
         if (text.Length <= Prefix.Length + Suffix.Length || !text.StartsWith(Prefix, StringComparison.Ordinal)
             || !text.EndsWith(Suffix, StringComparison.Ordinal))
@@ -41,7 +45,8 @@ public sealed class SpellCastTriggerFamily : INodeFamily<TriggerDef.SpellCast>
 
     internal static string WordsOf(TriggerDef.SpellCast node)
     {
-        if (node.Who == TriggerPlayer.AnOpponent) return "an opponent casts a spell";
+        if (node.Who == TriggerPlayer.AnOpponent)
+            return node.IsInstantOrSorcery ? OpponentInstantOrSorcery : "an opponent casts a spell";
         if (node.Who == TriggerPlayer.APlayer) return "a player casts a spell";
         var article = node.Spell is CostSpellFilter.Type { Value: CardType.Creature }
             || node.IsNoncreature || node.IsNoncreatureOrDragon ? "a" : "an";

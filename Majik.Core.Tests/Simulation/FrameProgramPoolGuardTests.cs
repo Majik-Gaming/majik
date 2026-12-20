@@ -35,6 +35,7 @@ public sealed class FrameProgramPoolGuardTests(ITestOutputHelper output)
             $"{request.Description}|{request.MinTargets}|{request.MaxTargets}|{request.Intent}|{request.Filter}|{request.NotItsSource}")),
         ability.OptionalPrompt is null ? "" : "optional",
         ability.InterveningIf is null ? "" : "if",
+        ability.IsReflexive ? "reflexive" : "",
     ]);
 
     [Fact]
@@ -55,32 +56,44 @@ public sealed class FrameProgramPoolGuardTests(ITestOutputHelper output)
                 if (card is not Permanent) framesOnNonpermanentCards++;
                 frames[program.Frame.When.GetType().Name] = frames.GetValueOrDefault(program.Frame.When.GetType().Name) + 1;
                 var because = $"{name}: {program.Frame.When.Words}";
-                TriggerProgram.Select(ability, TriggerSite.Waiting).Should().Be(TriggerCarry.Build, because);
-
-                var stamp = new DateTime(2020, 1, 2, 3, 4, 5, DateTimeKind.Utc);
-                var again = program.Build(card, game.Alice, new TriggerIdentity(Guid.NewGuid(), stamp, 5));
-                again.Source.Should().BeSameAs(card, because);
-                again.Program.Should().Be(program, because);
-                (again.Timestamp, again.ReplayTriggerSlot).Should().Be((stamp, 5), because);
-                Describe(again).Should().Be(Describe(ability), because);
-                // Selection checks the shape of an announcement. The game cases exercise legality.
-                again.SetChosenTargets(again.TargetRequests.Select(request =>
-                    (IReadOnlyList<object>)Enumerable.Repeat<object>(card, request.MinTargets).ToArray()).ToArray());
-                if (again.HasTypedMode) await CheckAnnouncedModes(game, again, because);
-                else
-                {
-                    TriggerProgram.Select(again, TriggerSite.StackSeated).Should().Be(TriggerCarry.Build, because);
-                    TriggerProgram.Select(again, TriggerSite.StackSupplied).Should().Be(TriggerCarry.Build, because);
-                }
+                await CheckProgram(game, card, ability, program, because);
             }
         }
+
+        frames.Keys.Should().NotContain(nameof(Majik.Core.Definitions.TriggerDef.Reflexive), "the resolution creates the firing");
+        var (source, firing) = await ReflexiveFrameGame.PayAndCreateAsync(game);
+        var reflexive = Assert.IsType<TriggerProgram.FrameProgram>(firing.Program);
+        frames.Add(reflexive.Frame.When.GetType().Name, 1);
+        await CheckProgram(game, source, firing, reflexive, "paid resolution-created trigger");
 
         foreach (var (shape, count) in frames) output.WriteLine($"[FRAMES] {shape}: {count}");
         output.WriteLine($"[FRAMES] {seen} definition cards, {frames.Values.Sum()} frames");
         framesOnNonpermanentCards.Should().BePositive("a graveyard ability on an instant uses the same waiting and stacked frame routes");
         frames.Keys.Should().BeEquivalentTo(typeof(Majik.Core.Definitions.TriggerDef).Assembly.GetTypes()
             .Where(type => !type.IsAbstract && typeof(Majik.Core.Definitions.TriggerDef).IsAssignableFrom(type)).Select(type => type.Name),
-            "every shape of trigger is on some card, and so is exercised here");
+            "each printed or resolution-created shape is exercised through its own route");
+    }
+
+    private static async Task CheckProgram(TestGame game, Card card, TriggeredAbility ability,
+        TriggerProgram.FrameProgram program, string because)
+    {
+        TriggerProgram.Select(ability, TriggerSite.Waiting).Should().Be(TriggerCarry.Build, because);
+        var stamp = new DateTime(2020, 1, 2, 3, 4, 5, DateTimeKind.Utc);
+        var again = program.Build(card, game.Alice, new TriggerIdentity(Guid.NewGuid(), stamp, 5));
+        again.Source.Should().BeSameAs(card, because);
+        again.Program.Should().Be(program, because);
+        (again.Timestamp, again.ReplayTriggerSlot).Should().Be((stamp, 5), because);
+        Describe(again).Should().Be(Describe(ability), because);
+
+        // Selection checks the shape of an announcement. The game cases exercise legality.
+        again.SetChosenTargets(again.TargetRequests.Select(request =>
+            (IReadOnlyList<object>)Enumerable.Repeat<object>(card, request.MinTargets).ToArray()).ToArray());
+        if (again.HasTypedMode) await CheckAnnouncedModes(game, again, because);
+        else
+        {
+            TriggerProgram.Select(again, TriggerSite.StackSeated).Should().Be(TriggerCarry.Build, because);
+            TriggerProgram.Select(again, TriggerSite.StackSupplied).Should().Be(TriggerCarry.Build, because);
+        }
     }
 
     private static async Task CheckAnnouncedModes(TestGame game, TriggeredAbility ability, string because)

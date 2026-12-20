@@ -42,7 +42,6 @@ ArtistsTalentFactory
 AshiokDreamRenderFactory
 AsmoranomardicadaistinaculdacarFactory
 AsylumVisitorFactory
-AtarkaWorldRenderFactory
 AugurOfBolasFactory
 AuriokChampionFactory
 AvatarRokuFactory

@@ -13,7 +13,7 @@ namespace Majik.Core.Mana;
 /// <item>mana with no rider: restricted mana that may pay this goes before
 /// flexible mana of any colour, and restricted units before plain ones of the
 /// same colour. Unrestricted mana that outlasts the step (Birgi's, firebending)
-/// goes after mana that empties as the step ends (CR 500.4);</item>
+/// goes after mana that empties as the step ends (CR 500.5);</item>
 /// <item>mana whose rider does nothing here (the exert mana for an instant or
 /// an ability), only when nothing else can pay.</item>
 /// </list>

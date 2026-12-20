@@ -3,19 +3,18 @@ using Majik.Core.Zones;
 namespace Majik.Core.Cards;
 
 /// <summary>
-/// What a card puts into the game's services only while it is on the
-/// battlefield: a static ability's continuous effect (CR 611.3a), a
+/// What a card puts into the game's services while it is in an ability's
+/// functioning zone (CR 113.6b). The battlefield is the usual zone for
+/// a static ability's continuous effect (CR 611.3a), a
 /// replacement effect that applies while it is in play (CR 614), a rules
 /// restriction (Teferi's sorcery-speed casting, CR 307.1 / 117.1a).
 ///
 /// The card owns the lifetime. <see cref="Card.Zone"/> is the one place every
 /// zone move goes through (ZoneService and every direct move set it), so the
-/// registrations are made when the card enters the battlefield and undone
-/// when it leaves for any zone (graveyard, exile, hand, library, stack),
-/// whatever moved it. A card that comes back is a new object (CR 400.7) and
-/// registers afresh. A control change (CR 108.4, 110.2) undoes and redoes
-/// them, so a registration that reads the controller reads the new one. A
-/// factory therefore cannot forget to remove what it registered.
+/// registrations are made when the card enters their zone and undone when it
+/// leaves, whatever moved it. A card that comes back is a new object (CR 400.7)
+/// and registers afresh. A control change (CR 108.4, 110.2) remakes battlefield
+/// registrations so they bind to the new controller.
 ///
 /// <para>Turned face down (CR 708.2, 708.2a), a permanent has no abilities of its
 /// own, so every registration it printed is undone, and made again as it is
@@ -27,46 +26,58 @@ namespace Majik.Core.Cards;
 internal sealed class BattlefieldRegistrations
 {
     private readonly List<Entry> _entries = new();
+    private int _offBattlefieldEntries;
 
     /// <summary>How many registrations are made right now (guard tests).</summary>
-    internal int ActiveCount => _entries.Count(e => e.IsActive);
+    internal int ActiveCount => _entries.Count(e => e.Zone == ZoneType.Battlefield && e.IsActive);
 
-    internal int Count => _entries.Count;
+    internal int Count => _entries.Count(e => e.Zone == ZoneType.Battlefield);
 
     /// <summary>What was registered, as it was handed in: a copy effect makes the same registrations for the permanent that is the copy (CR 707.2).</summary>
     internal IReadOnlyList<Entry> Made => _entries;
 
-    internal void Remove(Entry entry) => _entries.Remove(entry);
-
-    internal void Add(Entry entry, bool onBattlefield, int upFace)
+    internal void Remove(Entry entry)
     {
-        _entries.Add(entry);
-        if (onBattlefield && entry.IsOnFace(upFace)) entry.Activate();
+        if (_entries.Remove(entry) && entry.Zone != ZoneType.Battlefield) _offBattlefieldEntries--;
+    }
+
+    internal void Add(Entry entry, ZoneType zone, int upFace)
+    {
+        Import(entry);
+        if (entry.Zone == zone && entry.IsOnFace(upFace)) entry.Activate();
     }
 
     /// <summary>Carry a registration as it stands. Its effect, if active, has already been restored.</summary>
-    internal void Import(Entry entry) => _entries.Add(entry);
+    internal void Import(Entry entry)
+    {
+        _entries.Add(entry);
+        if (entry.Zone != ZoneType.Battlefield) _offBattlefieldEntries++;
+    }
 
     internal void OnZoneChanged(ZoneType from, ZoneType to, int upFace)
     {
         if (from == to) return;
-        if (from == ZoneType.Battlefield) foreach (var e in _entries) e.Deactivate();
-        if (to == ZoneType.Battlefield) SyncFace(upFace);
+        if (from == ZoneType.Battlefield || _offBattlefieldEntries != 0)
+            foreach (var entry in _entries)
+                if (entry.Zone == from) entry.Deactivate();
+        if (to == ZoneType.Battlefield || _offBattlefieldEntries != 0) SyncFace(to, upFace);
     }
 
-    internal void SyncFace(int upFace)
+    internal void SyncFace(int upFace) => SyncFace(ZoneType.Battlefield, upFace);
+
+    private void SyncFace(ZoneType zone, int upFace)
     {
         foreach (var entry in _entries)
-            if (!entry.IsOnFace(upFace)) entry.Deactivate();
+            if (entry.Zone == zone && !entry.IsOnFace(upFace)) entry.Deactivate();
         foreach (var entry in _entries)
-            if (entry.IsOnFace(upFace)) entry.Activate();
+            if (entry.Zone == zone && entry.IsOnFace(upFace)) entry.Activate();
     }
 
     internal void OnControllerChanged()
     {
         foreach (var e in _entries)
         {
-            if (!e.IsActive) continue;
+            if (e.Zone != ZoneType.Battlefield || !e.IsActive) continue;
             e.Deactivate();
             e.Activate();
         }
@@ -79,6 +90,7 @@ internal sealed class BattlefieldRegistrations
         public Func<Action> Register { get; } = register;
 
         public bool IsActive => _undo is not null;
+        internal ZoneType Zone { get; init; } = ZoneType.Battlefield;
         internal Definitions.FrameDef? PrintedFrame { get; init; }
         internal int? FaceOrdinal { get; set; } = faceOrdinal;
         internal Permanent? CopiedFlipSource { get; init; }
@@ -102,7 +114,11 @@ internal sealed class BattlefieldRegistrations
 
         internal Effects.CopyGifts? FromCopy { get; set; }
 
-        public void Activate() => _undo ??= FromCopy is { } copy ? copy.RegisterOnBattlefield(Register) : Register();
+        public void Activate()
+        {
+            if (FromCopy is not { } copy) _undo ??= Register();
+            else if (Zone == ZoneType.Battlefield) _undo ??= copy.RegisterOnBattlefield(Register);
+        }
 
         public void Deactivate()
         {

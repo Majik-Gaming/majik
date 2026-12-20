@@ -1,0 +1,4 @@
+card	line	proved by	text
+Surrak, the Hunt Caller	hash	5cddd386f1a45230	
+Surrak, the Hunt Caller	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G}{G} Legendary Creature — Human Warrior 5/4
+Surrak, the Hunt Caller	1	family:triggered(combat-total-power-haste;Formidable — At the beginning of combat on your turn^ if creatures you control have total power 8 or greater^ target creature you control gains haste until end of turn.)	Formidable — At the beginning of combat on your turn, if creatures you control have total power 8 or greater, target creature you control gains haste until end of turn.

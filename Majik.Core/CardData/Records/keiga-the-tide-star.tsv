@@ -1,0 +1,5 @@
+card	line	proved by	text
+Keiga, the Tide Star	hash	58c9e33b85a3182b	
+Keiga, the Tide Star	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{U} Legendary Creature — Dragon Spirit 5/5
+Keiga, the Tide Star	1	family:combat-keyword(flying)	Flying
+Keiga, the Tide Star	2	family:triggered(death-gain-control;When ~ dies^ gain control of target creature.)	When Keiga dies, gain control of target creature.
