@@ -324,6 +324,11 @@ and deals the damage once, a sandbox fork answers it on its own copy of the repl
 while it waits withdraws the question and the damage is not dealt (CR 800.4a). A fixed-damage spell record is generated into
 this effect and proved in real games, beside the spell frame's proof, so no card writes this damage by hand.
 
+An entry trigger can name its entrant as the dealer and read that same object's power on resolution. Warstorm Surge
+uses the current power if the entrant is still there and its exact battlefield last known information if it left
+(CR 208.3, 608.2h). The ability keeps its own controller and chosen target. The damage keeps the entrant's source
+characteristics and goes through the damage funnel (CR 120.4, 120.7).
+
 A singular combat hit trigger names one damage source. Curious Altisaur uses a controlled creature subtype and creates
 one firing for each matching creature that actually deals combat damage to a player (CR 109.5, 510.2, 603.2c).
 The trigger that says “one or more creatures” instead receives the grouped event for each damaged player.
