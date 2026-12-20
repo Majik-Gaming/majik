@@ -448,6 +448,7 @@ Majik.Core/Definitions/Frames/**	Majik.Core.Api.Tests	class	SnapshotReplayTests	
 Majik.Core/Definitions/Frames/**	Majik.Core.Tests	class	Simulation.FrameTriggersInAForkTests	1.130	#6203: a new trigger record needs a fork case
 Majik.Core/Definitions/Effects/Monstrosity.cs	Majik.Core.Api.Tests	class	Families.FixedMonstrosityInAGameTests	-	Fixed counters, one designation per object and a separate response window
 Majik.Core/Definitions/Effects/DealDamageByOpponentsHandSize.cs	Majik.Core.Api.Tests	class	Families.FixedMonstrosityInAGameTests	-	Read each opponent's hand at resolution and deal damage together
+Majik.Core/CardText/Families/TriggeredLineFamily.cs	Majik.Core.Api.Tests	class	Families.CreatureCastPumpInAGameTests	-	creature casts, current targets, cleanup, copied sources and replay
 Majik.Core/Definitions/Frames/FixedMonstrosityDef.cs	Majik.Core.Tests	class	Definitions.DefinitionFrameBuildGuardTests	-	Fixed Monstrosity builds and rebinds a paid activation
 Majik.Core/Definitions/Frames/ColorProtectionDef.cs	Majik.Core.Tests	class	Definitions.DefinitionFrameBuildGuardTests	-	A typed color protection frame installs its real restriction on a copy
 Majik.Core/Definitions/Frames/ColorProtectionDef.cs	Majik.Core.Tests	class	Rules.ProtectionQualityGuardTests	-	A typed protection marker uses the shared protection description

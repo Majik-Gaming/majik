@@ -34,6 +34,8 @@ The same guard runs `DoneRecords/ConstructedTriggers.cs` on each complete card. 
 
 A game that cannot tell two of a card's triggers apart is too weak: give each line a game that asserts only its own outcome.
 
+The creature-cast pump partition proves a mandatory trigger for any creature spell its controller casts. Its fixed power and toughness bonus and trample share one target and expire in cleanup (CR 603.3d, 608.2b, 514.2). A color requirement on a separate cost reduction belongs to the spell cost and has its own proof (CR 601.2f).
+
 #### Definitions and installed abilities (#6319)
 
 `DoneRecords/ConstructedDefinitionComparison.cs` runs last (`Order` 50) and reads each proved line that no other comparison claimed, from its citation as `ConstructedTriggers.Read` does (the family's `DefineReading`). A line whose family defines nothing is counted as not compared, by kind, proof and item.
