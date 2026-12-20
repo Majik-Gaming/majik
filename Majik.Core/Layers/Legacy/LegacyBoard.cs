@@ -24,6 +24,8 @@ namespace Majik.Core.Layers.Legacy;
 /// count that the ports of steps 6.6 to 6.9 bring to zero.</param>
 internal sealed record LegacyCapture(BoardState Board, IReadOnlyList<ActiveEffect> Effects, int OpaqueParts)
 {
+    internal IReadOnlyList<ManaCharacteristics.Effect> Uncertain { get; init; } = [];
+
     /// <summary>The characteristics of every object of the capture.</summary>
     public CharacteristicsView Compute() => LayerEngine.Compute(Board, Effects);
 }
@@ -96,12 +98,12 @@ internal static class LegacyBoard
     public static LegacyCapture Capture(LiveGame game) => Capture(game, null);
 
     /// <summary>Read the battlefield during an ordered mana payment (CR 601.2g, 605.3a, 613).
-    /// The projection changes board values only. A legacy effect that needs the live game makes the read unavailable.</summary>
-    internal static CharacteristicsView? DuringManaPayment(LiveGame game, ManaPaymentState payment, Sublayer through)
+    /// The projection changes board values only. Opaque effects leave their possible writes unknown.</summary>
+    internal static ManaCharacteristics DuringManaPayment(LiveGame game, ManaPaymentState payment, Sublayer through)
     {
         using var scope = game.EnterScope();
         var captured = Capture(game, null, payment: payment, through: through);
-        return captured.OpaqueParts == 0 ? LayerEngine.ComputeThrough(captured.Board, captured.Effects, through) : null;
+        return new ManaCharacteristics(captured, through, captured.Uncertain);
     }
 
     private sealed class TypeOrigins
@@ -246,7 +248,8 @@ internal static class LegacyBoard
         }
         // The bounded type read serves battlefield effects and callers only. Keep cards in
         // libraries and hands out of the capture, including their deferred ability builds.
-        var zones = typeOrigins is null ? Zones : BattlefieldOnly;
+        var zones = payment is not null ? ManaProjectionZones(layers.RegisteredEffects, payment, through)
+            : typeOrigins is null ? Zones : BattlefieldOnly;
         foreach (var player in game.Players)
         {
             foreach (var zone in zones)
@@ -284,25 +287,28 @@ internal static class LegacyBoard
         var permanents = objects.Where(o => o.Permanent is not null).ToList();
         var created = new List<ActiveEffect>();
         List<DefinedEffect>? copies = null;
+        List<ManaCharacteristics.Effect>? uncertain = null;
         var opaque = 0;
         foreach (var effect in layers.RegisteredEffects)
         {
             if (typeOrigins is not null && effect.Layer > Layer.Type) continue;
             if (payment is not null)
             {
-                if (!effect.ChangesCharacteristics || SublayerOf(effect.Layer) > through) continue;
+                if (!WritesThrough(effect, through)) continue;
                 if (effect.StaticAbilityOf is { } staticSource
-                    && (payment.Unavailable.Contains(staticSource) || staticSource.Zone != ZoneType.Battlefield && !effect.IsLive())
+                    && (payment.Unavailable.Contains(staticSource)
+                        || staticSource.Zone is ZoneType.Hand or ZoneType.Library
+                        || staticSource.Zone != ZoneType.Battlefield && !effect.IsLive())
                     || !payment.Unavailable.IsEmpty && effect.TrackedCards.Any(payment.Unavailable.Contains)) continue;
                 if (effect is DefinedEffect { Condition: { } duration })
                 {
                     var holds = duration.HoldsDuringManaPayment(payment);
-                    if (holds is null && effect.IsLive()) opaque++;
+                    if (holds is null && effect.IsLive()) NoteUncertain(effect);
                     if (holds != true) continue;
                 }
                 if (effect is DefinedStaticEffect { Grant.While: not null } or DefinedStaticEffect { SelfGrant: not null })
                 {
-                    opaque++;
+                    NoteUncertain(effect);
                     continue;
                 }
             }
@@ -334,6 +340,12 @@ internal static class LegacyBoard
                         [recipient.Ref], ExpiresAt.Never), effect);
                 continue;
             }
+            if (payment is not null && effect is not IDefinedEffect)
+            {
+                if (effect.StaticAbilityOf is { Zone: ZoneType.Battlefield } || effect.IsLive())
+                    NoteUncertain(effect);
+                continue;
+            }
             if (!appliesToEntry && !effect.IsLive()) continue;
             var stamp = effect.Timestamp;
 
@@ -350,6 +362,11 @@ internal static class LegacyBoard
             // #4588: an effect that is data goes to the engine as it is.
             if (effect is IDefinedEffect data)
             {
+                if (payment is not null && !data.Def.Affects.CanProjectMana)
+                {
+                    NoteUncertain(effect);
+                    continue;
+                }
                 if (effect.StaticAbilityOf is { } holder && byRef.TryGetValue(holder.Ref, out var holding))
                 {
                     AddStatic(holding, (StaticAbilityEffect)effect, data.Def);
@@ -391,11 +408,25 @@ internal static class LegacyBoard
             }
 
         var board = BoardOf(game, objects, payment);
-        if (payment is not null && through >= Sublayer.PtCda &&
-            (board.Objects.Any(obj => ReadsLegacyPower(obj.Printed.Abilities))
-                || created.Any(effect => ReadsLegacyPower(effect.Def.Parts)))) opaque++;
+        return new LegacyCapture(board, created, opaque) { Uncertain = uncertain ?? [] };
 
-        return new LegacyCapture(board, created, opaque);
+        void NoteUncertain(ContinuousEffect effect)
+        {
+            var data = effect as IDefinedEffect;
+            var shape = data?.Def ?? effect.PaymentFootprint;
+            var source = (data?.Anchor ?? effect.Source)?.Ref ?? default;
+            var locked = effect is DefinedEffect { Anchor: { } target } ? ImmutableArray.Create(target.Ref)
+                : (ImmutableArray<ObjectRef>?)null;
+            var you = effect.StaticAbilityOf is not null ? (PlayerRef?)null : data?.You?.Ref;
+            if (shape is null)
+                (uncertain ??= []).Add(new(null, source, you, locked, SublayerOf(effect.Layer),
+                    CharacteristicSet.All, CharacteristicSet.All, Opaque: true));
+            else
+                foreach (var part in shape.Parts)
+                    if (part.Sublayer <= through)
+                        (uncertain ??= []).Add(new(shape.Affects, source, you, locked, part.Sublayer,
+                            part.Changes, part.Reads, Opaque: true));
+        }
 
         void AddCreated(ActiveEffect definition, ContinuousEffect effect)
         {
@@ -410,17 +441,88 @@ internal static class LegacyBoard
         }
     }
 
-    private static bool ReadsLegacyPower(IEnumerable<AbilityInstance> abilities) =>
-        abilities.Any(ability => ability.Def is AbilityDef.Static effect && ReadsLegacyPower(effect.Effect.Parts));
-
-    private static bool ReadsLegacyPower(IEnumerable<LayerPart> parts) => parts.Any(part => part switch
+    private static ZoneType[] ManaProjectionZones(IReadOnlyList<ContinuousEffect> effects, ManaPaymentState payment, Sublayer through)
     {
-        LayerPart.PtCda { Formula: { Power: LegacyQuantity } or { Toughness: LegacyQuantity } } => true,
-        LayerPart.PtSet { Formula: { Power: LegacyQuantity } or { Toughness: LegacyQuantity } } => true,
-        LayerPart.PtModify { Delta: { Power: LegacyQuantity } or { Toughness: LegacyQuantity } } => true,
-        LayerPart.Copy copy => ReadsLegacyPower(copy.Spec.Values.Abilities),
-        _ => false,
-    });
+        var zones = 1 << (int)ZoneType.Battlefield;
+        int previous;
+        do
+        {
+            previous = zones;
+            foreach (var effect in effects)
+            {
+                var source = effect.StaticAbilityOf;
+                if (source is not null && (source.Zone is ZoneType.Hand or ZoneType.Library || payment.Unavailable.Contains(source))
+                    || !WritesThrough(effect, through)
+                    || ((effect as IDefinedEffect)?.Def ?? effect.PaymentDefinition) is not { } definition
+                    || !AffectsCapturedZone(definition)
+                    || source is not { Zone: ZoneType.Battlefield } && !effect.IsLive()) continue;
+                if (source is not null) zones |= 1 << (int)source.Zone;
+                Include(definition);
+            }
+        } while (previous != zones);
+        return zones == 1 << (int)ZoneType.Battlefield ? BattlefieldOnly
+            : Zones.Where(Includes).ToArray();
+
+        bool Includes(ZoneType zone) => (zones & (1 << (int)zone)) != 0;
+
+        bool AffectsCapturedZone(ContinuousEffectDef definition) => definition.Affects.CanProjectMana
+            && (definition.Affects is not ZoneSelector selected || Includes(selected.Zone));
+
+        void Include(ContinuousEffectDef definition)
+        {
+            if (!AffectsCapturedZone(definition)) return;
+            foreach (var part in definition.Parts)
+            {
+                if (part.Sublayer > through) continue;
+                var formula = part switch
+                {
+                    LayerPart.PtCda cda => cda.Formula,
+                    LayerPart.PtSet set => set.Formula,
+                    LayerPart.PtModify modify => modify.Delta,
+                    _ => null,
+                };
+                if (formula is not null && payment.Unavailable.IsEmpty)
+                {
+                    Quantities(formula.Power);
+                    Quantities(formula.Toughness);
+                }
+                if (part is LayerPart.Copy copy)
+                    foreach (var ability in copy.Spec.Values.Abilities)
+                        if (ability.Def is AbilityDef.Static carried) Include(carried.Effect);
+                if (part is LayerPart.Abilities { Change: AbilityChange.AddAbilities grant })
+                    foreach (var ability in grant.Added)
+                        if (ability is AbilityDef.Static gained) Include(gained.Effect);
+            }
+        }
+
+        void Quantities(Quantity? quantity)
+        {
+            var selector = quantity switch
+            {
+                Quantity.CountOf count => count.Selector,
+                Quantity.CardTypesOf types => types.Selector,
+                Quantity.GreatestPowerOf power => power.Selector,
+                _ => null,
+            };
+            if (selector is ZoneSelector { CanProjectMana: true } selected) zones |= 1 << (int)selected.Zone;
+            if (quantity is Quantity.Sum(var first, var second))
+            {
+                Quantities(first);
+                Quantities(second);
+            }
+            if (quantity is Quantity.Negated(var inner)) Quantities(inner);
+        }
+    }
+
+    private static bool WritesThrough(ContinuousEffect effect, Sublayer through)
+    {
+        if (!effect.ChangesCharacteristics) return false;
+        var definition = (effect as IDefinedEffect)?.Def ?? effect.PaymentDefinition;
+        if (definition is null) return SublayerOf(effect.Layer) <= through;
+        foreach (var part in definition.Parts)
+            if (part.Sublayer <= through) return true;
+        return false;
+    }
 
     private static BoardState BoardOf(LiveGame game, List<Captured> objects, ManaPaymentState? payment = null) =>
         new(objects.Select(o => o.ToBoardObject(payment)),
@@ -429,6 +531,8 @@ internal static class LegacyBoard
                 p.PoisonCounters > 0, ReferenceEquals(game.Monarch, p))))
         {
             ActivePlayer = game.Services.Effects.ActivePlayer?.Ref,
+            IsManaProjection = payment is not null,
+            HasUnprojectedManaMoves = payment?.Unavailable.IsEmpty == false,
             CreatureTypes = EveryCreatureType.Value,
             DepartedNames = game.Memory.DepartedNames(),
         };
@@ -766,5 +870,6 @@ internal static class LegacyBoard
 
         /// <summary>It asks the live game, never the view.</summary>
         internal override CharacteristicSet Reads => CharacteristicSet.None;
+        internal override bool CanProjectMana(BoardState board) => false;
     }
 }

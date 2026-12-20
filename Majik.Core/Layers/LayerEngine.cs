@@ -423,7 +423,8 @@ public static class LayerEngine
             return targets;
         }
 
-        private int[] Select(Candidate part, EffectScope scope) => Indexes(part.Def.Affects.Select(scope));
+        private int[] Select(Candidate part, EffectScope scope) =>
+            _board.IsManaProjection && !part.Def.Affects.CanProjectMana ? [] : Indexes(part.Def.Affects.Select(scope));
 
         private int[] Indexes(IReadOnlyList<ObjectRef> objects)
         {

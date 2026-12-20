@@ -227,6 +227,76 @@ public sealed class ManaPaymentGroupedSourceTests(ITestOutputHelper output)
     }
 
     [Theory]
+    [InlineData("attached", 6)]
+    [InlineData("attached", 8)]
+    [InlineData("attached", 10)]
+    [InlineData("attached", 12)]
+    [InlineData("Kaito", 6)]
+    [InlineData("Kaito", 8)]
+    [InlineData("Kaito", 10)]
+    [InlineData("Kaito", 12)]
+    [InlineData("Pack Leader", 6)]
+    [InlineData("Pack Leader", 8)]
+    [InlineData("Pack Leader", 10)]
+    [InlineData("Pack Leader", 12)]
+    public async Task StableSubtypeReadsLeaveIndependentForestPaymentsGrouped(string position, int forests)
+    {
+        using var game = new TestGame();
+        var you = game.Alice;
+        game.SetTurn(you);
+        var source = Place(game, position == "attached" ? "Hushwood Verge" : "Mox Jasper").Single();
+        if (position == "attached")
+        {
+            game.SetTurn(game.Bob);
+            var mountain = (Permanent)game.Place(game.Bob, "Mountain");
+            var aura = game.Place(game.Bob, "Sea's Claim", ZoneType.Hand);
+            game.AddMana(game.Bob, "U");
+            (await game.CastAsync(game.Bob, aura, mountain)).Should().BeTrue();
+            await game.ResolveAsync();
+            CurrentTypes.HasSubtype(mountain, CardSubtype.Island).Should().BeTrue();
+            game.SetTurn(you);
+        }
+        else
+        {
+            game.Place(you, "Shivan Dragon");
+            if (position == "Kaito")
+            {
+                var kaito = Place(game, "Kaito, Bane of Nightmares").Single();
+                CountersService.Add(kaito, CounterType.Loyalty);
+                kaito.IsEffectivelyCreature().Should().BeTrue();
+            }
+            else
+            {
+                var wolf = Place(game, "Werewolf Pack Leader").Single();
+                game.AddMana(you, "{3}{G}");
+                (await game.ActivateAsync(you, wolf.Abilities.OfType<IActivatedAbility>().Single())).Should().BeTrue();
+                await game.ResolveAsync();
+                CurrentTypes.HasSubtype(wolf, CardSubtype.Human).Should().BeFalse();
+                you.ManaPool.IsEmpty.Should().BeTrue();
+            }
+        }
+        var lands = Place(game, "Forest", forests);
+        var cost = $"{{{forests}}}{{W}}";
+        var (payment, _) = Select(game, cost);
+        payment.Should().NotBeNull();
+        var selected = payment!.Steps!.Select(step => step.Source).ToArray();
+        selected.Should().BeEquivalentTo(lands.Append(source));
+        ManaPaymentResolver.SearchStatesTotal.Should().BeLessThanOrEqualTo(16 * forests);
+
+        if (forests != 6) return;
+        using (ManaPaymentResolver.WithoutGrouping())
+        using (ManaPaymentResolver.WithoutPlainPhase())
+        {
+            var ungrouped = Select(game, cost).Payment;
+            ungrouped.Should().NotBeNull();
+            ungrouped!.Steps!.Select(step => step.Source).Should().BeEquivalentTo(selected);
+        }
+        var request = TestPayments.Request(you, cost);
+        var named = request.PlanFrom(lands.Cast<ICard>().Append(source).ToArray());
+        (await Payment.ExecuteAsync(request.Cost, named, request.Context, game.Context())).Paid.Should().BeTrue();
+    }
+
+    [Theory]
     [InlineData(false)]
     [InlineData(true)]
     public async Task MixedSourcesUnderAFixedGrantKeepAValidPaymentWithAndWithoutThePlainFrontier(bool painLand)

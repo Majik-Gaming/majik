@@ -698,10 +698,14 @@ Majik.Core/Costs/ManaPaymentCostedSources.cs	Majik.Core.Tests	class	Costs.Charac
 Majik.Core/Costs/ManaPaymentCostedSources.cs	Majik.Core.Tests	class	Costs.ManaPaymentGroupedSourceTests	-	Fixed type and control effects preserve independent source grouping
 Majik.Core/Costs/ManaPaymentPlainPhase.cs	Majik.Core.Tests	class	Costs.ManaPaymentGroupedSourceTests	-	Known land departures keep independent taps grouped
 Majik.Core/Payments/ManaPaymentState.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.TypeChangesAndManaInAGameTests	-	Resolved type changes preserve complete named and automatic Forest payments
+Majik.Core/Payments/ManaPaymentState.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.ManaProjectionPromptsInAGameTests	-	Scoped reads preserve the actual remote payment offer and named plan
 Majik.Core/CardData/Factories/WerewolfPackLeaderFactory.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.TypeChangesAndManaInAGameTests	-	A resolved subtype change does not block a later two-Forest cast
 Majik.Core/CardData/Factories/TezzeretsTouchFactory.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.TypeChangesAndManaInAGameTests	-	An opposing animated artifact preserves legal Forest payments
 Majik.Core/Costs/ManaPaymentCostedSources.cs	Majik.Core.Api.Tests	class	PromptAnswerDataTests	-	Fixed false conditions never appear as priced mana abilities
 Majik.Core/Layers/Legacy/LegacyBoard.cs	Majik.Core.Tests	class	Costs.CharacteristicManaPaymentTests	-	Projected sources and layer quantities share the rules view
+Majik.Core/Layers/Legacy/LegacyBoard.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.ManaProjectionPromptsInAGameTests	-	Unrelated hidden objects and scoped opaque effects leave paid offers intact
+Majik.Core/Layers/Legacy/ManaCharacteristics.cs	Majik.Core.Tests	class	Costs.CharacteristicManaPaymentTests	-	Known witnesses and projected characteristics qualify independently
+Majik.Core/Layers/Legacy/ManaCharacteristics.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.ManaProjectionPromptsInAGameTests	-	An unavailable fact changes only offers which depend on it
 Majik.Core/Effects/BoundDuration.cs	Majik.Core.Tests	class	Costs.CharacteristicManaPaymentTests	-	Projected control duration follows the keeper
 Majik.Core/Effects/BoundDuration.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.GrantedAbilitiesFollowControlInAGameTests	-	Basic land payment still works while a control effect holds
 Majik.Core/Layers/LayerPart.cs	Majik.Core.Tests	class	Costs.CharacteristicManaPaymentTests	-	Intrinsic mana distinguishes basic land types from other type changes

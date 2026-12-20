@@ -123,7 +123,7 @@ public abstract record LayerPart
         internal override CharacteristicSet Reads => Change.Reads;
 
         internal override ObjectCharacteristics Apply(ObjectCharacteristics row, in PartContext context) =>
-            Change.Apply(row, context);
+            context.Scope.View.Board.IsManaProjection ? row : Change.Apply(row, context);
     }
 
     /// <summary>Layer 4 (CR 613.1d) — card types, subtypes and supertypes change.</summary>

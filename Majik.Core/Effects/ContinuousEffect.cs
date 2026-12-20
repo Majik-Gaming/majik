@@ -52,6 +52,9 @@ public abstract class ContinuousEffect : IHoldsObjects
     /// from a projected board. Its selector includes any condition normally checked by IsActive.</summary>
     internal virtual ContinuousEffectDef? PaymentDefinition => null;
 
+    /// <summary>The known writes and recipients of an effect whose legacy condition is opaque to a payment.</summary>
+    internal virtual ContinuousEffectDef? PaymentFootprint => PaymentDefinition;
+
     /// <summary>A resolved type effect's locked recipient, when distinct from its source (CR 611.2c).</summary>
     internal virtual Permanent? PaymentRecipient => Source;
 

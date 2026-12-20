@@ -58,18 +58,15 @@ internal sealed record ManaPaymentState(Player Payer, ManaPool Pool, int Life, i
     public static ManaPaymentState Start(Player payer, ManaPool? pool = null) =>
         new(payer, pool ?? payer.ManaPool, payer.LifeTotal, payer.EnergyCounters);
 
-    /// <summary>Null keeps the live characteristic lookup when the prefix cannot change it.
-    /// False means the requested projected layers depend on opaque rules.</summary>
-    internal bool TryCharacteristicView(Sublayer through, bool needsBoardFacts, out CharacteristicsView? view,
+    /// <summary>Null keeps the live characteristic lookup when the prefix cannot change it.</summary>
+    internal ManaCharacteristics? CharacteristicView(Sublayer through, bool needsBoardFacts,
         bool intrinsicLandManaOnly = false, CardSubtype? intrinsicSubtype = null)
     {
-        view = null;
         if (Payer.Game is not { } game || Tapped.IsEmpty && Unavailable.IsEmpty && CounterChanges.IsEmpty
-            && Damage == 0 && Life == Payer.LifeTotal && Pool.Equals(Payer.ManaPool)) return true;
-        if (!needsBoardFacts && !HasTypeEffects(Payer, intrinsicLandManaOnly, intrinsicSubtype: intrinsicSubtype)) return true;
+            && Damage == 0 && Life == Payer.LifeTotal && Pool.Equals(Payer.ManaPool)) return null;
+        if (!needsBoardFacts && !HasTypeEffects(Payer, intrinsicLandManaOnly, intrinsicSubtype: intrinsicSubtype)) return null;
 
-        view = LegacyBoard.DuringManaPayment(game, this, through);
-        return view is not null;
+        return LegacyBoard.DuringManaPayment(game, this, through);
     }
 
     internal static bool HasTypeEffects(Player payer, bool intrinsicLandManaOnly = false,
@@ -81,6 +78,7 @@ internal sealed record ManaPaymentState(Player Payer, ManaPool Pool, int Life, i
         {
             var effect = effects[i];
             if (effect.Layer > Layer.Type || !effect.ChangesCharacteristics) continue;
+            if (effect.StaticAbilityOf?.Zone is ZoneType.Hand or ZoneType.Library) continue;
             if (intrinsicLandManaOnly && PreservesIntrinsicLandMana(effect, intrinsicSubtype)) continue;
             if (knownDepartures is not null && UnchangedDuringPayment(effect, knownDepartures)) continue;
             if (effect.StaticAbilityOf is { Zone: ZoneType.Battlefield } || effect.IsLive()) return true;
@@ -118,6 +116,55 @@ internal sealed record ManaPaymentState(Player Payer, ManaPool Pool, int Life, i
             || (effect is DefinedEffect resolved
                 ? resolved.Condition?.DependsOnDepartureOf(departures) is true
                 : definition.Duration is DurationDef.Conditional));
+    }
+
+    /// <summary>CR 605.3a, 613. The type line and control stay fixed across ordinary taps when every
+    /// early writer has a fixed lifetime and selects from facts the tap and the produced mana cannot change.</summary>
+    internal static bool TypeFactsStayAfterPlainTaps(Player payer)
+    {
+        if (payer.Game is not { } game) return true;
+        if (game.Services.Triggers.HasManaAdded) return false;
+        foreach (var effect in game.Services.Effects.RegisteredEffects)
+        {
+            if (!effect.ChangesCharacteristics || effect.Layer > Layer.Type) continue;
+            if (effect.StaticAbilityOf?.Zone is ZoneType.Hand or ZoneType.Library) continue;
+            if (effect.StaticAbilityOf is { } source && source.Zone != ZoneType.Battlefield && !effect.IsLive()) continue;
+            var definition = (effect as IDefinedEffect)?.Def ?? effect.PaymentDefinition;
+            if (definition is null)
+            {
+                if (effect.IsLive() || effect.StaticAbilityOf is { Zone: ZoneType.Battlefield }) return false;
+                continue;
+            }
+            if (effect is DefinedStaticEffect { Grant.While: not null } or DefinedStaticEffect { SelfGrant: not null }
+                || !Independent(definition)) return false;
+        }
+        return true;
+
+        static bool Independent(ContinuousEffectDef definition)
+        {
+            if (definition.Duration is DurationDef.Conditional duration &&
+                duration.Conditions.Any(term => term.State is DurationState.Tapped or DurationState.PowerAtMostOther)) return false;
+            var filter = definition.Affects switch
+            {
+                SourceSelector source => source.Filter,
+                AttachedToSelector attached => attached.Filter,
+                ZoneSelector zone => zone.Filter,
+                _ => null,
+            };
+            if (filter is null || (ManaRead.InputsOf(filter) & (PaymentReadInputs.Tapped | PaymentReadInputs.ManaPool)) != 0)
+                return false;
+            foreach (var part in definition.Parts)
+            {
+                if (part.Sublayer > Sublayer.Type) continue;
+                if (part is LayerPart.Copy copy)
+                {
+                    foreach (var ability in copy.Spec.Values.Abilities)
+                        if (ability.Def is AbilityDef.Static effect && !Independent(effect.Effect)) return false;
+                }
+                if (part is not (LayerPart.Copy or LayerPart.Control or LayerPart.Type)) return false;
+            }
+            return true;
+        }
     }
 
     private static bool ReadsOnlyLandTypeAndControl(ObjectFilter filter) => filter switch
@@ -305,10 +352,10 @@ internal sealed record ManaPaymentState(Player Payer, ManaPool Pool, int Life, i
         var price = ability.ExtraCost;
         var original = BaseAbility(ability) as ManaAbility;
         if (original?.GivenBy is { } basic && source is Permanent land
-            && (!TryCharacteristicView(Sublayer.Type, needsBoardFacts: false, out var types,
-                    intrinsicLandManaOnly: true, intrinsicSubtype: basic)
-                || types is not null && (!types.TryGet(land.Ref, out var row) || row.Controller != Payer.Ref
-                    || !row.Types.Contains(CardType.Land) || !row.Subtypes.Contains(basic)))) yield break;
+            && CharacteristicView(Sublayer.Type, needsBoardFacts: false, intrinsicLandManaOnly: true, intrinsicSubtype: basic) is { } types
+            && (!types.IsKnown(land.Ref, CharacteristicSet.Controller | CharacteristicSet.Types | CharacteristicSet.Subtypes)
+                || !types.View.TryGet(land.Ref, out var row) || row.Controller != Payer.Ref
+                || !row.Types.Contains(CardType.Land) || !row.Subtypes.Contains(basic))) yield break;
         if (HasPaidResource && original is { HasOpaqueCondition: true } or { HasOpaqueOutput: true })
             yield break;
         if (original is { HasOpaqueCondition: true } && !original.OpaqueConditionHolds()) yield break;

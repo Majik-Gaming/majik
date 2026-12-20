@@ -18,13 +18,24 @@ namespace Majik.Core.Abilities;
 /// ignores tapping and costs: during a payment only a permanent leaving changes it.</remarks>
 internal enum ManaReadFrom { Battlefield, Graveyard, SourceCounters, FixedChoice, CouldProduce }
 
+[Flags]
+internal enum PaymentReadInputs
+{
+    None = 0,
+    Tapped = 1,
+    ManaPool = 2,
+    Counters = 4,
+    All = Tapped | ManaPool | Counters,
+}
+
 internal sealed class ManaRead<T>(ManaReadFrom from, Func<ManaPaymentState?, T> evaluate, Sublayer? through = null,
-    bool basicLandTypesOnly = false, bool isNever = false)
+    bool basicLandTypesOnly = false, bool isNever = false, PaymentReadInputs inputs = PaymentReadInputs.None)
 {
     internal ManaReadFrom From => from;
     internal Sublayer? Through => through;
     internal bool BasicLandTypesOnly => basicLandTypesOnly;
     internal bool IsNever => isNever;
+    internal PaymentReadInputs Inputs => inputs;
     internal T Live() => evaluate(null);
     internal T In(ManaPaymentState state) => evaluate(state);
 }
@@ -97,14 +108,19 @@ internal static class ManaRead
     }
 
     internal static Func<bool> Controls(Permanent source, ObjectFilter filter) =>
-        Controls(source, filter, Sublayer.PtSwitch, needsBoardFacts: true);
+        Controls(source, filter, Through(filter.Reads), needsBoardFacts: true);
+
+    private static Sublayer Through(CharacteristicSet reads) =>
+        (reads & (CharacteristicSet.Power | CharacteristicSet.Toughness)) != 0 ? Sublayer.PtSwitch
+        : (reads & CharacteristicSet.Abilities) != 0 ? Sublayer.Abilities
+        : (reads & CharacteristicSet.Colors) != 0 ? Sublayer.Color
+        : (reads & (CharacteristicSet.Types | CharacteristicSet.Subtypes | CharacteristicSet.Supertypes)) != 0 ? Sublayer.Type
+        : (reads & CharacteristicSet.Name) != 0 ? Sublayer.Text : Sublayer.Control;
 
     private static Func<bool> Controls(Permanent source, ObjectFilter filter, Sublayer through, bool needsBoardFacts,
         bool basicLandTypesOnly = false)
     {
         if (!LiveDefinition.SupportsActivationCondition(filter)) return NeverMatches();
-
-        var supportsProjection = LiveDefinition.Supports(filter);
 
         return new ManaRead<bool>(ManaReadFrom.Battlefield, state =>
         {
@@ -112,18 +128,18 @@ internal static class ManaRead
             if (controller is null) return false;
             if (state is not null)
             {
-                if (!state.TryCharacteristicView(through, needsBoardFacts, out var projected,
-                        intrinsicLandManaOnly: basicLandTypesOnly)) return false;
-                if (projected is not null)
+                if (state.CharacteristicView(through, needsBoardFacts, intrinsicLandManaOnly: basicLandTypesOnly) is { } projected)
                 {
-                    if (!supportsProjection || !projected.TryGet(source.Ref, out var bearer)
+                    var view = projected.View;
+                    if (!projected.IsKnown(source.Ref, CharacteristicSet.Controller)
+                        || !view.TryGet(source.Ref, out var bearer)
                         || bearer.Controller != state.Payer.Ref)
                         return false;
-                    var scope = new EffectScope(projected, source.Ref, bearer.Controller);
-                    foreach (var index in projected.Board.IndexesIn(ZoneType.Battlefield))
+                    var scope = new EffectScope(view, source.Ref, bearer.Controller);
+                    foreach (var index in view.Board.IndexesIn(ZoneType.Battlefield))
                     {
-                        var candidate = projected.Row(index);
-                        if (candidate.Controller == scope.You && filter.Matches(scope, projected.Board.Objects[index], candidate))
+                        if (projected.IsKnown(index, CharacteristicSet.Controller) && view.Row(index).Controller == scope.You
+                            && projected.Matches(filter, scope, index) == true)
                             return true;
                     }
                     return false;
@@ -135,8 +151,26 @@ internal static class ManaRead
                 if (card is Card candidate && state?.Unavailable.Contains(card) != true && LiveDefinition.Matches(filter, live, candidate))
                     return true;
             return false;
-        }, through, basicLandTypesOnly).Live;
+        }, through, basicLandTypesOnly, inputs: InputsOf(filter)).Live;
     }
+
+    // These facts are part of the position rather than the characteristic rows.
+    internal static PaymentReadInputs InputsOf(ObjectFilter filter) => filter switch
+    {
+        ObjectFilter.IsTappedNow => PaymentReadInputs.Tapped,
+        ObjectFilter.UnspentManaBelow => PaymentReadInputs.ManaPool,
+        ObjectFilter.WithCounters or ObjectFilter.SourceCounters => PaymentReadInputs.Counters,
+        ObjectFilter.LiveOnly => PaymentReadInputs.All,
+        ObjectFilter.And(var first, var second) => InputsOf(first) | InputsOf(second),
+        ObjectFilter.Or(var first, var second) => InputsOf(first) | InputsOf(second),
+        ObjectFilter.Not(var inner) => InputsOf(inner),
+        ObjectFilter.WithAttached(var attachment) => InputsOf(attachment),
+        ObjectFilter.YouControlOne(var matching) => InputsOf(matching),
+        ObjectFilter.YouControlSeveral(_, var matching) => InputsOf(matching),
+        ObjectFilter.AnyOnTheBattlefield(var matching) => InputsOf(matching),
+        ObjectFilter.ReadAs(_, var inner) => InputsOf(inner),
+        _ => PaymentReadInputs.None,
+    };
 
     internal static Func<T> Counters<T>(Permanent source, CounterType kind, Func<int, T> evaluate) =>
         new ManaRead<T>(ManaReadFrom.SourceCounters, state => evaluate(source.Counters.Count(kind)

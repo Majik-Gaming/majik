@@ -273,8 +273,10 @@ public sealed class CharacteristicManaPaymentTests
         (await Payment.ExecuteAsync(request.Cost, request.Proposal!, request.Context, game.Context())).Paid.Should().BeTrue();
     }
 
-    [Fact]
-    public void APaymentThatNeedsTheOpaqueCreatureSelectorHasNoUncheckedProposal()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ASeparateKnownWitnessCanSatisfyTheConditionBesideAnOpaqueOne(bool knownWitness)
     {
         using var game = new TestGame();
         var you = game.Alice;
@@ -282,13 +284,20 @@ public sealed class CharacteristicManaPaymentTests
         bearer.Tap();
         game.Services.Effects.Register(new KaitoAnimateEffect(bearer, () => true));
         bearer.IsEffectivelyCreature().Should().BeTrue();
+        if (knownWitness)
+        {
+            var land = (Permanent)game.Place(you, "Forest");
+            game.Services.Effects.Register(TypeEffects.AddType(land, CardType.Creature));
+            land.IsEffectivelyCreature().Should().BeTrue();
+            land.Tap();
+        }
         var first = AddGatedSource("First black source");
         var other = AddGatedSource("Second black source");
 
         var request = TestPayments.Request(you, "BB");
 
-        request.Proposal.Should().BeNull();
-        request.CheckSources([first, other]).Should().NotBeNull();
+        (request.Proposal is not null).Should().Be(knownWitness);
+        (request.CheckSources([first, other]) is null).Should().Be(knownWitness);
         first.IsTapped.Should().BeFalse();
         other.IsTapped.Should().BeFalse();
 
@@ -436,6 +445,96 @@ public sealed class CharacteristicManaPaymentTests
         (await Payment.ExecuteAsync(total, plan, context, game.Context())).Paid.Should().Be(!altarFirst);
         stolen.Controller.Should().BeSameAs(altarFirst ? game.Alice : game.Bob);
         keeper.Zone.Should().Be(altarFirst ? ZoneType.Battlefield : ZoneType.Graveyard);
+    }
+
+    [Fact]
+    public async Task AProjectedControlChangeCanGiveThePayerAQualifyingWitness()
+    {
+        using var game = new TestGame();
+        var keeper = game.Place(game.Alice, "Sower of Temptation");
+        var dragon = (Permanent)game.Place(game.Alice, "Shivan Dragon");
+        game.Services.Effects.Register(ControlEffects.GainWhileOnBattlefield(dragon, game.Bob, keeper));
+        dragon.Controller.Should().BeSameAs(game.Bob);
+        var altar = game.Place(game.Alice, "Phyrexian Altar");
+        var gate = PowerGate(game);
+        gate.Abilities.OfType<ManaAbility>().Single().CanActivate().Should().BeFalse();
+
+        var request = TestPayments.Request(game.Alice, "WB");
+        var sacrifice = ManaAbilityUse.Of(altar, 0) with { CostObjects = [keeper] };
+        var black = ManaAbilityUse.Of(gate, 0);
+        var reversed = Payment.PlanWith(request.Cost, request.Context, [black, sacrifice]);
+        Payment.Validate(request.Cost, reversed, request.Context).IsValid.Should().BeFalse();
+        var plan = Payment.PlanWith(request.Cost, request.Context, [sacrifice, black]);
+        Payment.Validate(request.Cost, plan, request.Context).IsValid.Should().BeTrue();
+        dragon.Controller.Should().BeSameAs(game.Bob);
+
+        (await Payment.ExecuteAsync(request.Cost, plan, request.Context, game.Context())).Paid.Should().BeTrue();
+        dragon.Controller.Should().BeSameAs(game.Alice);
+        keeper.Zone.Should().Be(ZoneType.Graveyard);
+        gate.IsTapped.Should().BeTrue();
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task APrintedHexproofGrantChangesTheOrderingOfAnOtherwisePlainTap(bool otherTapped)
+    {
+        using var game = new TestGame();
+        game.SetTurn(game.Alice);
+        Creature witness;
+        if (otherTapped)
+        {
+            game.Enter(game.Alice, TheWanderingRescuerFactory.Create(game.Alice, game.Services.Effects));
+            witness = (Creature)game.Place(game.Alice, "Llanowar Elves");
+        }
+        else
+        {
+            witness = game.Enter(game.Alice, ParadiseDruidFactory.Create(game.Alice, game.Services.Effects));
+        }
+        witness.ClearSummoningSickness();
+        witness.HasEffectiveKeyword("Hexproof").Should().Be(!otherTapped);
+        var gate = game.Place(game.Alice, new Artifact("Hexproof gate", ""));
+        gate.AddAbility(new ManaAbility(gate, game.Alice, ManaCost.Parse("B"), ManaRead.Controls(gate,
+            ObjectFilter.Is(CardType.Creature) & ObjectFilter.HasKeyword("Hexproof"))));
+        var green = Use(game, witness, witness.Abilities.OfType<ManaAbility>()
+            .Single(ability => ability.ManaGenerated == ManaCost.Parse("G")));
+        var black = ManaAbilityUse.Of(gate, 0);
+        var request = TestPayments.Request(game.Alice, "GB");
+        var named = request.PlanFrom([witness, gate]);
+        named.Activations[0].Source.Should().Be((otherTapped ? (Permanent)witness : gate).Ref);
+
+        var wrong = Payment.PlanWith(request.Cost, request.Context, otherTapped ? [black, green] : [green, black]);
+        var correct = Payment.PlanWith(request.Cost, request.Context, otherTapped ? [green, black] : [black, green]);
+        Payment.Validate(request.Cost, wrong, request.Context).IsValid.Should().BeFalse();
+        witness.HasEffectiveKeyword("Hexproof").Should().Be(!otherTapped);
+        (await Payment.ExecuteAsync(request.Cost, correct, request.Context, game.Context())).Paid.Should().BeTrue();
+        witness.IsTapped.Should().BeTrue();
+        witness.HasEffectiveKeyword("Hexproof").Should().Be(otherTapped);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task AGraveyardPowerReadUsesTheKnownZoneButCannotPredictAnUncommittedMove(bool sacrificeFirst)
+    {
+        using var game = new TestGame();
+        var you = game.Alice;
+        var witness = (Permanent)game.Place(you, new Creature("Graveyard witness", "", 1, 1));
+        for (var i = 0; i < 4; i++) game.Place(you, "Grizzly Bears", ZoneType.Graveyard);
+        game.Services.Effects.Register(PtEffects.AnimatedPtFromGraveyardCreatures(witness));
+        witness.GetEffectivePower().Should().Be(4);
+        var gate = PowerGate(game);
+        var feather = game.Place(you, new Creature("Sacrifice choice", "", 1, 1));
+        var source = game.Place(you, sacrificeFirst ? "Phyrexian Altar" : "Plains");
+        var first = sacrificeFirst ? ManaAbilityUse.Of(source, 0) with { CostObjects = [feather] } : ManaAbilityUse.Of(source, 0);
+        var request = TestPayments.Request(you, "WB");
+        var plan = Payment.PlanWith(request.Cost, request.Context, [first, ManaAbilityUse.Of(gate, 0)]);
+
+        Payment.Validate(request.Cost, plan, request.Context).IsValid.Should().Be(!sacrificeFirst);
+        (await Payment.ExecuteAsync(request.Cost, plan, request.Context, game.Context())).Paid.Should().Be(!sacrificeFirst);
+        feather.Zone.Should().Be(ZoneType.Battlefield);
+        witness.GetEffectivePower().Should().Be(4);
+        gate.IsTapped.Should().Be(!sacrificeFirst);
     }
 
     [Theory]

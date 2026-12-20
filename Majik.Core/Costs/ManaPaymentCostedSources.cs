@@ -222,11 +222,15 @@ public sealed partial class ManaPaymentResolver
         var typeEffects = readsBoard && ManaPaymentState.HasTypeEffects(payer, knownDepartures: departures);
         var basicLandTypeEffects = typeEffects
             && ManaPaymentState.HasTypeEffects(payer, intrinsicLandManaOnly: true, knownDepartures: departures);
+        var plainTapsKeepTypes = typeEffects && groups.All(group => group.Abilities.All(a =>
+                a.TapsAsCost && !a.HasAdditionalCost && !a.CostSacrificesOrDiscards))
+            && ManaPaymentState.TypeFactsStayAfterPlainTaps(payer);
         // If a later condition can see a change in the layers (CR 605.3a, 613),
         // keep activation order and the identity of equally named sources.
         var characteristicOrder = readsBoard && groups.Any(g => g.Abilities.Any(ability =>
             ManaPaymentState.BaseAbility(ability) is ManaAbility { ConditionRead: { Through: { } last } condition }
-            && (last > Sublayer.Type || (condition.BasicLandTypesOnly ? basicLandTypeEffects : typeEffects))));
+            && (last > Sublayer.Type || condition.Inputs != PaymentReadInputs.None
+                || !plainTapsKeepTypes && (condition.BasicLandTypesOnly ? basicLandTypeEffects : typeEffects))));
         var readsSourceCounters = readsBoard && groups.Any(g => g.Abilities.Any(ability =>
             ManaPaymentState.BaseAbility(ability) is ManaAbility { ConditionRead.From: ManaReadFrom.SourceCounters }
                 or ManaAbility { OutputRead.From: ManaReadFrom.SourceCounters }));

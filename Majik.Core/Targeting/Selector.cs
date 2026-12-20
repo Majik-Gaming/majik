@@ -118,6 +118,14 @@ public abstract record Selector
     /// one a continuous effect's definition may use.</summary>
     public virtual bool ReadsCharacteristicsView => false;
 
+    internal bool CanProjectMana => this switch
+    {
+        SourceSelector source => source.Filter.CanProjectMana,
+        AttachedToSelector attached => attached.Filter.CanProjectMana,
+        ZoneSelector zone => zone.Filter.CanProjectMana,
+        _ => false,
+    };
+
     /// <summary>The objects this selector picks out of <paramref name="scope"/>'s
     /// view, in board order.</summary>
     /// <exception cref="NotSupportedException">A kind that reads the live game.</exception>
