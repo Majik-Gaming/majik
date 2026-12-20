@@ -353,8 +353,7 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
         {
             Form = ProofForm.Scenarios, Item = "Majik-Gaming/majik#6296",
             Partitions = partitions,
-            Wordings = new[] { "each opponent" }.Concat(TriggeredLinePartition.All.SelectMany(partition => partition.Wordings))
-                .Distinct(StringComparer.Ordinal).ToArray(),
+            Wordings = ["each opponent", .. TriggeredLinePartition.All.SelectMany(partition => partition.Wordings)],
         };
     }
 
