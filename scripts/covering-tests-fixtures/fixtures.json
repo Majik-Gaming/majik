@@ -2,6 +2,78 @@
  "_comment": "Failed CI heads and diffs replayed by scripts/covering-tests.py --self-test (#6171). paths = git diff --no-renames --name-only -z <base> <head> -- (sorted); digest = sha256 of the sorted paths joined by NUL; touched = the classes of the changed test files at <head>. See README.md.",
  "fixtures": [
   {
+   "name": "pr-6675-greatest-power",
+   "pr": 6675,
+   "base": "615f28e7c8baf1eb47c1562caa97172d1f79cbde",
+   "head": "33e761693ac36d3161fc78957a4777d5888ee71c",
+   "digest": "d047b87275d57eef90c32f58ccb6ee89269db4994e2ebd17ac9f52415ea4095c",
+   "logged": false,
+   "touched": [
+    {
+     "project": "Majik.Core.Api.Tests",
+     "class": "Families.GreatestPowerGroupPumpInAGameTests"
+    },
+    {
+     "project": "Majik.Core.Api.Tests",
+     "class": "Families.GreatestPowerGroupPumpReplayTests"
+    },
+    {
+     "project": "Majik.Core.Tests",
+     "class": "CardText.Families.GreatestPowerGroupPumpWriterTests"
+    },
+    {
+     "project": "Majik.Core.Tests",
+     "class": "Layers.CharacteristicSetGuardTests"
+    },
+    {
+     "project": "Majik.Core.Tests",
+     "class": "Layers.GreatestPowerQuantityTests"
+    }
+   ],
+   "expect": [
+    {
+     "project": "Majik.Core.Tests",
+     "class": "Costs.TriggeredManaBindingGuardTests",
+     "methods": [
+      "EveryExpressionThatCanContainAPoolReaderIsTraversed"
+     ],
+     "via": "path"
+    },
+    {
+     "project": "Majik.Core.Tests",
+     "class": "Layers.PtEffectsAsDataTests",
+     "methods": [
+      "EveryKindOfFilterAndQuantity_IsComparedAbove"
+     ],
+     "via": "path"
+    }
+   ],
+   "paths": [
+    "Majik.Core.Api.Tests/Families/GreatestPowerGroupPumpInAGameTests.cs",
+    "Majik.Core.Api.Tests/Families/GreatestPowerGroupPumpReplayTests.cs",
+    "Majik.Core.Tests/CardData/SpellTemplates/NotCastableSpells.txt",
+    "Majik.Core.Tests/CardText/Families/GreatestPowerGroupPumpWriterTests.cs",
+    "Majik.Core.Tests/Definitions/Cases/EffectDefWhereXCase.cs",
+    "Majik.Core.Tests/Definitions/Cases/QuantityDefInViewCase.cs",
+    "Majik.Core.Tests/Layers/CharacteristicSetGuardTests.cs",
+    "Majik.Core.Tests/Layers/GreatestPowerQuantityTests.cs",
+    "Majik.Core/CardData/Catalog/Facts/family-greatest-power-group-pump.tsv",
+    "Majik.Core/CardData/Defined/Generated/OverwhelmingStampede.cs",
+    "Majik.Core/CardData/Records/overwhelming-stampede.tsv",
+    "Majik.Core/CardText/Families/GreatestPowerGroupPumpFamily.cs",
+    "Majik.Core/Definitions/Affected/Each.cs",
+    "Majik.Core/Definitions/EffectContext.cs",
+    "Majik.Core/Definitions/Effects/WhereX.cs",
+    "Majik.Core/Definitions/Quantities/InView.cs",
+    "Majik.Core/Definitions/Quantities/QuantityDef.cs",
+    "Majik.Core/Effects/LiveDefinition.cs",
+    "Majik.Core/Layers/PtFormula.cs",
+    "docs/reference/casting-and-abilities.md",
+    "tools/covering-tests.tsv"
+   ],
+   "run": 50563786088
+  },
+  {
    "name": "6505-morph",
    "pr": 6505,
    "base": "f3cb6a1c114512c485c3c5948afa41935144ccdd",
