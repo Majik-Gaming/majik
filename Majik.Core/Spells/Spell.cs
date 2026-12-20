@@ -496,6 +496,12 @@ public class Spell : ISpell, IHoldsObjects
     internal Majik.Core.Effects.CopyEffects.Snapshot? PermanentCopy { get; init; }
     internal Majik.Core.Events.ICardObservation? CopiedAppearance { get; init; }
 
+    // CR 109.5, 604.3, 707.10: a source-independent characteristic uses the spell copy's own controller.
+    internal int? CopiedLiveSize => PermanentCopy?.Spec.DefinedPowerToughness?.SourceIndependentCount is { } count
+        ? Majik.Core.Effects.LiveDefinition.Evaluate(count,
+            new Majik.Core.Effects.LiveScope(null, Controller, Controller.Game?.Services.Effects))
+        : null;
+
     /// <summary>
     /// CR 702.34a / 702.133a — cast with flashback or jump-start: "exile this
     /// card instead of putting it anywhere else any time it would leave the

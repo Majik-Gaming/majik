@@ -34,6 +34,9 @@ public sealed class EffectContext
     /// ability was built on when the context names none.</summary>
     public Permanent? Source => _resolution.Source ?? _card as Permanent;
 
+    /// <summary>The bearer of a card's ability, including sources outside the battlefield (CR 113.7).</summary>
+    internal Card? SourceCard => (Source ?? _resolution.SourceCard ?? _card) as Card;
+
     internal Permanent? CurrentSource => SourceHasLeft ? null : Source;
 
     /// <summary>CR 400.7 — the source has left the battlefield since the ability

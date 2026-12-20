@@ -1013,10 +1013,18 @@ public static class StateSnapshotter
             IsCopy: false, SourceObject: { } source, Card: Card { Zone: ZoneType.Stack, HasCommittedKeywordGrant: true } card,
         } && card.Ref == source;
         var snapshot = SnapshotCard(spell.Card, includeImprints: false, viewer, includeStackKeywords);
-        if (spell is Majik.Core.Spells.Spell { IsCopy: true } && snapshot.IsToken)
-            snapshot = snapshot with { IsToken = false };
+        if (spell is Majik.Core.Spells.Spell { IsCopy: true } copy)
+        {
+            if (snapshot.IsToken) snapshot = snapshot with { IsToken = false };
+            snapshot = WithLiveCopiedSize(copy, snapshot);
+        }
         return snapshot.IsFaceDown ? snapshot : snapshot with { ManaValue = Rules.SpellManaValue.Of(spell) };
     }
+
+    private static CardSnapshotDto WithLiveCopiedSize(Majik.Core.Spells.Spell copy, CardSnapshotDto snapshot) =>
+        !snapshot.IsFaceDown && copy.CopiedLiveSize is { } size
+            ? snapshot with { Power = size, Toughness = size }
+            : snapshot;
 
     internal static StackObjectDto SnapshotStackObjectCore(IStackObject obj, Player? viewer) => obj switch
     {
@@ -1025,12 +1033,12 @@ public static class StateSnapshotter
         Majik.Core.Stack.StackEntry entry => SnapshotStackObjectCore(entry.Object, viewer) with { Id = entry.EntryId },
         Majik.Core.Spells.Spell { IsCopy: true, CopiedAppearance: CardObservation observation } copy
             when observation.For(viewer) is { } captured => new StackObjectDto(copy.Id, "Spell", copy.Controller.Id,
-                captured.Name, Card: captured with
+                captured.Name, Card: WithLiveCopiedSize(copy, captured with
                 {
                     InstanceId = copy.Id,
                     ManaValue = captured.IsFaceDown ? 0 : Rules.SpellManaValue.Of(copy),
                     IsToken = false, // CR 111.12 — a permanent spell copy becomes a token only as it resolves.
-                }),
+                })),
         ISpell spell => new StackObjectDto(
             Id: spell.Id,
             Kind: "Spell",

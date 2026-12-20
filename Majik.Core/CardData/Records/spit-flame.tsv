@@ -1,0 +1,5 @@
+card	line	proved by	text
+Spit Flame	hash	dc1dfc9f5b49b585	
+Spit Flame	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Instant
+Spit Flame	1	family:targeted-damage(spell;4;creature)	Spit Flame deals 4 damage to target creature.
+Spit Flame	2	family:paid-graveyard-return-trigger(Dragon;{R})	Whenever a Dragon you control enters, you may pay {R}. If you do, return this card from your graveyard to your hand.

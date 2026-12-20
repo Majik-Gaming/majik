@@ -1857,7 +1857,6 @@ public static partial class PartialTemplateBinds
         @"Spin into Myth",
         @"Spirit Water Revival",
         @"Spiritual Visit",
-        @"Spit Flame",
         @"Spite of Mogis",
         @"Spiteful Blow",
         @"Splicer's Skill",
