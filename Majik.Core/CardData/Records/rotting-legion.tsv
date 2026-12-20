@@ -1,0 +1,4 @@
+card	line	proved by	text
+Rotting Legion	hash	c57632c610e91be0	
+Rotting Legion	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{B} Creature — Zombie 4/5
+Rotting Legion	1	family:enters-tapped(this)	This creature enters tapped.

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Shambling Ghoul	hash	57311c9d830265da	
+Shambling Ghoul	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Creature — Zombie 2/3
+Shambling Ghoul	1	family:enters-tapped(this)	This creature enters tapped.

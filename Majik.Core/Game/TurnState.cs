@@ -20,6 +20,9 @@ public sealed class TurnState
     /// <summary>Total number of creatures that died this turn (Rule 700.4).</summary>
     public int CreaturesDiedThisTurn { get; private set; }
 
+    /// <summary>CR 700.4 — nontoken creatures whose battlefield move went to a graveyard this turn.</summary>
+    internal int NontokenCreaturesDiedThisTurn { get; private set; }
+
     /// <summary>
     /// Total number of attacking creatures declared this turn (CR 508.1),
     /// CUMULATIVE across every combat phase the turn contained. Reset each turn.
@@ -239,10 +242,11 @@ public sealed class TurnState
     public void RecordCreatureDied(Player? formerController) =>
         RecordCreatureLeftBattlefield(formerController, died: true);
 
-    internal void RecordCreatureLeftBattlefield(Player? formerController, bool died)
+    internal void RecordCreatureLeftBattlefield(Player? formerController, bool died, bool token = false)
     {
         var deaths = died ? 1 : 0;
         CreaturesDiedThisTurn += deaths;
+        if (died && !token) NontokenCreaturesDiedThisTurn++;
         if (formerController != null)
         {
             var previous = _creatureExitsByController.GetValueOrDefault(formerController.Id);
@@ -592,6 +596,7 @@ public sealed class TurnState
 
         // ── Scalar globals ───────────────────────────────────────────────────
         CreaturesDiedThisTurn = src.CreaturesDiedThisTurn;
+        NontokenCreaturesDiedThisTurn = src.NontokenCreaturesDiedThisTurn;
         AttackersDeclaredThisTurn = src.AttackersDeclaredThisTurn;
         AttackersDeclaredThisCombat = src.AttackersDeclaredThisCombat;
         CombatPhasesThisTurn = src.CombatPhasesThisTurn;
@@ -663,7 +668,7 @@ public sealed class TurnState
     /// <summary>CR 732.1 — the action returned makes this turn's counts what they are now.</summary>
     internal Action RememberForReversal()
     {
-        var (died, left) = (CreaturesDiedThisTurn, PermanentsLeftBattlefieldThisTurn);
+        var (died, nontokenDied, left) = (CreaturesDiedThisTurn, NontokenCreaturesDiedThisTurn, PermanentsLeftBattlefieldThisTurn);
         var damages = _damage.Count;
         var casts = _spellsCast.Count;
         var restore = new List<Action>();
@@ -677,7 +682,7 @@ public sealed class TurnState
         var buried = _permanentsToGraveyardByController.ToDictionary(seat => seat.Key, seat => new HashSet<ICard>(seat.Value));
         return () =>
         {
-            (CreaturesDiedThisTurn, PermanentsLeftBattlefieldThisTurn) = (died, left);
+            (CreaturesDiedThisTurn, NontokenCreaturesDiedThisTurn, PermanentsLeftBattlefieldThisTurn) = (died, nontokenDied, left);
             if (_damage.Count > damages) ReverseDamage(damages, _damage.Count - damages);
             if (_spellsCast.Count > casts)
             {
@@ -710,6 +715,7 @@ public sealed class TurnState
     public void Reset()
     {
         CreaturesDiedThisTurn = 0;
+        NontokenCreaturesDiedThisTurn = 0;
         AttackersDeclaredThisTurn = 0;
         AttackersDeclaredThisCombat = 0;
         PermanentsLeftBattlefieldThisTurn = 0;

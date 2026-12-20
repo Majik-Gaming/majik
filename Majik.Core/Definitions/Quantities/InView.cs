@@ -13,10 +13,17 @@ public abstract partial record QuantityDef
     {
         internal override int Evaluate(EffectContext context) => LiveDefinition.Evaluate(Expression, context.PermanentScope);
 
-        internal override string? SourceIn(DefinitionSourceWriter writer) =>
-            Expression is Quantity.GreatestPowerOf { Selector: ZoneSelector { Zone: ZoneType.Battlefield } zone }
-            && zone == Selector.Permanents(zone.Filter) && writer.Filter(zone.Filter) is { } filter
-                ? writer.Using("Majik.Core.Layers", $"new QuantityDef.InView(Quantity.GreatestPower(Selector.Permanents({filter})))")
+        internal override string? SourceIn(DefinitionSourceWriter writer) => Expression switch
+        {
+            Quantity.GreatestPowerOf { Selector: ZoneSelector zone } => SourceOf("GreatestPower", zone, writer),
+            Quantity.GreatestManaValueOf { Selector: ZoneSelector zone } => SourceOf("GreatestManaValue", zone, writer),
+            _ => null,
+        };
+
+        private static string? SourceOf(string method, ZoneSelector zone, DefinitionSourceWriter writer) =>
+            zone.Zone == ZoneType.Battlefield && zone == Selector.Permanents(zone.Filter)
+            && writer.Filter(zone.Filter) is { } filter
+                ? writer.Using("Majik.Core.Layers", $"new QuantityDef.InView(Quantity.{method}(Selector.Permanents({filter})))")
                 : null;
     }
 }

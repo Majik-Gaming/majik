@@ -289,7 +289,8 @@ public sealed class TurnDriver
 
         if (e.LkiHasType(CardType.Creature))
         {
-            TurnState.RecordCreatureLeftBattlefield(formerController, died: wentToGraveyard);
+            TurnState.RecordCreatureLeftBattlefield(formerController, died: wentToGraveyard,
+                token: e.DepartedCard is Majik.Core.Cards.Permanent { IsToken: true });
         }
     }
 
