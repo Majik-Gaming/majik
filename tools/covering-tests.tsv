@@ -751,3 +751,6 @@ Majik.Core/Zones/LibraryReadProjection.cs	Majik.Core.Api.Tests	class	LibraryTopS
 Majik.Core/Zones/Zone.cs	Majik.Core.Api.Tests	class	LibraryTopSnapshotTests	-	Library reads during a payment probe agree with the proposal and preserve public visibility
 Majik.Core/Game/Casting/BecomeCast.cs	Majik.Core.Api.Tests	class	LibraryTopSnapshotTests	-	A library spell commits one move when it becomes cast
 Majik.Core/Services/ZoneService.LibraryCast.cs	Majik.Core.Api.Tests	class	CastOptionsInAGameTests	-	A library spell keeps the exact permission and alternative price used to propose it
+Majik.Core/Services/ZoneService.Simultaneous.cs	Majik.Core.Tests	class	Zones.CommittedDestructionResultsTests	-	Only committed original moves contribute to a destruction result
+Majik.Core/Definitions/Effects/Destroy.cs	Majik.Core.Api.Tests	class	Families.WhiptongueHydraInAGameTests	-	Count redirected destruction, preserve the source incarnation and award counters together
+Majik.Core/CardData/Defined/WhiptongueHydra.cs	Majik.Core.Api.Tests	class	Families.WhiptongueHydraInAGameTests	-	Reach and the complete entry ability through real games and strict admission
