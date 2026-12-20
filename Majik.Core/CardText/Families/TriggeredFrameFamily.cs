@@ -126,6 +126,13 @@ public sealed partial class TriggeredFrameFamily : INodeFamily<TriggeredAbilityD
             return sequence is null ? null : (new TriggeredAbilityDef(trigger, sequence), []);
         }
 
+        if (trigger is TriggerDef.AttacksSelf { While: null } && condition is ConditionDef.YouControlAtLeast
+            && word is null && CreatureFormEffect.Read(new Phrase(effect, phrase.Card)) is { } form)
+        {
+            var frame = new TriggeredAbilityDef(trigger, form) { If = condition };
+            return TriggeredLineFamily.IsInterveningAttackForm(frame) ? (frame, []) : null;
+        }
+
         // The effect is the rest of the sentence, printed in lower case after the comma. A family that reads a sentence
         // of its own ("Regenerate ...") takes it capitalised.
         var read = session.Read<EffectDef>(NodeKind.Effect, new Phrase(effect, phrase.Card, trigger.Referent))
@@ -143,8 +150,9 @@ public sealed partial class TriggeredFrameFamily : INodeFamily<TriggeredAbilityD
     public string Render(TriggeredAbilityDef node, IRenderer renderer)
     {
         renderer.UseTargets([.. node.Targets]);
-        var effect = CastSpellPowerSequence.CanRead(node.When) && CastSpellPowerSequence.Render(node.Effect, renderer) is { } sequence
-            ? sequence : renderer.Render(NodeKind.Effect, node.Effect);
+        var effect = node.Effect is EffectDef.BecomeCreatureForm form ? CreatureFormEffect.Render(form)
+            : CastSpellPowerSequence.CanRead(node.When) && CastSpellPowerSequence.Render(node.Effect, renderer) is { } sequence
+                ? sequence : renderer.Render(NodeKind.Effect, node.Effect);
         // In the middle of the sentence only a card's name stays capitalised.
         if (effect.StartsWith("Regenerate ", StringComparison.Ordinal)) effect = SliceInfo.Lower(effect);
         var word = node.Word is null ? "" : node.Word + " — ";

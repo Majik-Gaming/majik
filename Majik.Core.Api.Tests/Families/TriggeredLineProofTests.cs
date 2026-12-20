@@ -54,7 +54,8 @@ public sealed class TriggeredLineProof : WholeLineProof<TriggeredLineFamily>
     {
         if (IsQualifiedAttackStun(node)) scene.Facts[Expected] = Line(node);
         else if (!IsUpkeepExilePlay(node) && PartitionOf(node) is not (TriggeredLineFamily.BecomesTargetDamage
-            or TriggeredLineFamily.EntryToughnessLife or TriggeredLineFamily.EntryGoldCounter or TriggeredLineFamily.EachCombatDouble))
+            or TriggeredLineFamily.EntryToughnessLife or TriggeredLineFamily.EntryGoldCounter or TriggeredLineFamily.EachCombatDouble
+            or TriggeredLineFamily.InterveningAttackForm))
             scene.Facts[Expected] = TriggeredWords.Of(Line(node));
     }
 
@@ -104,6 +105,8 @@ public sealed class TriggeredLineProof : WholeLineProof<TriggeredLineFamily>
             return CountOnLuckInAGameTests.PlayReading(scene.Game, omitLine ? null : frame);
         if (IsEachCombatDouble(node))
             return EachCombatDoubleInAGameTests.Baseline(scene.Game, omitLine ? null : frame);
+        if (PartitionOf(node) == TriggeredLineFamily.InterveningAttackForm)
+            return NogiInAGameTests.Baseline(scene.Game, omitLine ? null : frame);
         if (IsQualifiedAttackStun(node))
             return QualifiedAttackStunGame.PlayReading(scene.Game, (string)scene.Facts[Expected]!, omitLine ? null : frame);
         return Play(scene.Game, (TriggeredWords)scene.Facts[Expected]!, omitLine ? null : frame);
@@ -141,6 +144,15 @@ public sealed class TriggeredLineProof : WholeLineProof<TriggeredLineFamily>
         var partition = node.Parameters[..at];
         var line = node.Parameters[at..];
         LineReading With(string changed) => node with { Parameters = partition + changed };
+        if (PartitionOf(node) == TriggeredLineFamily.InterveningAttackForm)
+        {
+            yield return With(line.Replace("three or more", "two or more", StringComparison.Ordinal));
+            yield return With(line.Replace("more Dragons", "more Kobolds", StringComparison.Ordinal));
+            yield return With(line.Replace("becomes a Dragon", "becomes a Bird", StringComparison.Ordinal));
+            yield return With(line.Replace("5/5", "5/6", StringComparison.Ordinal));
+            yield return With(line.Replace("gains flying", "gains haste", StringComparison.Ordinal));
+            yield return With(line.Replace("until end of turn", "until end of combat", StringComparison.Ordinal));
+        }
         if (IsQualifiedAttackStun(node))
         {
             yield return With(line.Replace("another Dinosaur", "another Bird"));
@@ -386,6 +398,17 @@ public sealed class TriggeredLineProofTests(ITestOutputHelper output)
         }
     }
 
+    [Fact]
+    public async Task TheAuditRejectsChangedInterveningAttackForms()
+    {
+        var original = Assert.Single(Family.LinesOf(NogiInAGameTests.Nogi)).Reading;
+        var runner = ProofRunner.For(Proof());
+        var mutants = runner.Mutations(original).Cast<LineReading>().ToArray();
+        mutants.Should().HaveCount(11);
+        foreach (var mutant in mutants)
+            (await runner.Kills(original, mutant)).Should().BeTrue(mutant.Parameters);
+    }
+
     [Theory]
     [MemberData(nameof(Readings))]
     [ProvesFamily(F, Scenario.Baseline, Partition = Enters)]
@@ -415,6 +438,7 @@ public sealed class TriggeredLineProofTests(ITestOutputHelper output)
     [ProvesFamily(F, Scenario.Baseline, Partition = TriggeredLineFamily.UpkeepExilePlay)]
     [ProvesFamily(F, Scenario.Baseline, Partition = TriggeredLineFamily.QualifiedAttackStun)]
     [ProvesFamily(F, Scenario.Baseline, Partition = TriggeredLineFamily.EachCombatDouble)]
+    [ProvesFamily(F, Scenario.Baseline, Partition = TriggeredLineFamily.InterveningAttackForm)]
     public async Task Baseline_EveryReadingDoesWhatItsWordsSay(string parameters, string? self) =>
         await ProofRunner.For(Proof()).Baseline(new LineReading(TriggeredLineFamily.FamilyName, parameters, self));
 
@@ -447,6 +471,11 @@ public sealed class TriggeredLineProofTests(ITestOutputHelper output)
             if (Proof().PartitionOf(line.Reading) == TriggeredLineFamily.EntryGoldCounter)
             {
                 await DragonsHoardInAGameTests.PlayEntries(game, table.You, table.Foe, table.Put(name));
+                continue;
+            }
+            if (Proof().PartitionOf(line.Reading) == TriggeredLineFamily.InterveningAttackForm)
+            {
+                await NogiInAGameTests.Verify(game, table.You, table.Foe, table.Put(name));
                 continue;
             }
             var words = TriggeredLineProof.IsUpkeepExilePlay(line.Reading)

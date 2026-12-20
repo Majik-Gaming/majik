@@ -417,6 +417,9 @@ Majik.Core/Definitions/Effects/DoublePowerAndToughness.cs	Majik.Core.Api.Tests	c
 Majik.Core/CardText/Families/Triggers/EachCombatTriggerFamily.cs	Majik.Core.Api.Tests	class	Families.EachCombatDoubleInAGameTests	-	Project 348725366: beginning of combat on every player's turn
 Majik.Core/CardText/Families/DoublePowerAndToughnessEffectFamily.cs	Majik.Core.Api.Tests	class	Families.EachCombatDoubleInAGameTests	-	Project 348725366: exact printed effect and strict play
 Majik.Core/Definitions/Frames/TriggeredAbilityDef.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.AttackEventQualificationInAGameTests	-	#6300: a declared attack qualifies at the event before any response
+Majik.Core/CardText/Families/CreatureFormEffect.cs	Majik.Core.Tests	class	CardText.TriggeredFrameFamilyTests	-	owned attack wording and matching self-reference
+Majik.Core/Definitions/Effects/BecomeCreatureForm.cs	Majik.Core.Api.Tests	class	Families.NogiInAGameTests	-	intervening checks, temporary form layers, control, and replay
+Majik.Core/Effects/TypeEffects.cs	Majik.Core.Api.Tests	class	Families.NogiInAGameTests	-	creature subtype replacement preserves the other type line and expires at cleanup
 Majik.Core/CardText/Families/Triggers/AttacksSelfTriggerFamily.cs	Majik.Core.Tests	class	CardText.TriggeredFrameFamilyTests	-	#6300: exact printed attack qualification and source ownership
 Majik.Core/CardText/Families/Triggers/AttacksSelfTriggerFamily.cs	Majik.Core.Api.Tests	class	Families.QualifiedAttackStunInAGameTests	-	#6300: strict printed attacks and stun placement
 Majik.Core/CardText/Families/PutCountersEffectFamily.cs	Majik.Core.Api.Tests	class	Families.QualifiedAttackStunInAGameTests	-	#6300: untap and counter replacements for a printed stun placement

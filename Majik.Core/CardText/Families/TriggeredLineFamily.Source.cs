@@ -21,7 +21,7 @@ public sealed partial class TriggeredLineFamily : IAbilitySourceWriter
             return (!(frame.Optional || IsSelfCounters(frame) || frame.When is TriggerDef.SpellCast or TriggerDef.BecomesTarget
                     || frame is { When: TriggerDef.EntersSelf, If: not null }
                     || frame.Effect is EffectDef.ExileTopForPlay
-                        or EffectDef.GainLife { Amount: QuantityDef.TriggeringCreatureToughness }
+                        or EffectDef.GainLife { Amount: QuantityDef.TriggeringCreatureToughness } or EffectDef.BecomeCreatureForm
                     || frame.If is not null && frame.Effect is EffectDef.CreateCreatureTokens) || IsProved(frame))
                 && FrameOf(Render(frame), Host(SelfOfFrame(frame))) == frame;
         }
