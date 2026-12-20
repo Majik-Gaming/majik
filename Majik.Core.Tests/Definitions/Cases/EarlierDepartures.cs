@@ -62,8 +62,6 @@ internal sealed class EarlierDepartures : DepartureCase.Named
         new("Chromatic Star", DepartureFirings.Dies),
         new("Conclave Mentor", DepartureFirings.Dies),
         new("Cruel Celebrant", DepartureFirings.Dies),
-        new("Doomed Dissenter", DepartureFirings.Dies),
-        new("Doomed Traveler", DepartureFirings.Dies),
         new("Enduring Courage", DepartureFirings.Dies),
         new("Enduring Curiosity", DepartureFirings.Dies),
         new("Enduring Innocence", DepartureFirings.Dies),

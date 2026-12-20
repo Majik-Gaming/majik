@@ -13,6 +13,7 @@ using Majik.Core.Targeting;
 using Majik.Core.Tokens;
 using Majik.Core.ValueObjects;
 using Majik.Core.Zones;
+using Def = Majik.Core.Definitions;
 
 namespace Majik.Core.CardData.Factories;
 
@@ -37,12 +38,9 @@ namespace Majik.Core.CardData.Factories;
 ///
 /// ## Implemented (v1)
 /// - 1/1 <see cref="Creature"/> — Goblin at {3}{B}.
-/// - <b>ETB triggered ability (CR 603.6a / CR 111)</b> over a
-///   <see cref="CardMovedEvent"/> filtered to (this card, ToZone =
-///   Battlefield). Resolution creates two 1/1 red Goblin creature tokens
-///   under this card's controller via
-///   <see cref="TokenFactory.CreateOnBattlefield"/> (CR 111.4 — same token
-///   spec as <see cref="DragonFodderFactory"/>). No targets.
+/// - <b>ETB triggered ability (CR 603.6a / CR 111)</b> uses the shared
+///   self-entry frame. Its controller creates two 1/1 red Goblin creature
+///   tokens together. No targets.
 /// - <b>Activated ability (CR 602)</b>: "Sacrifice a Goblin: Target player
 ///   loses 1 life and you gain 1 life." Sole cost is a deterministic
 ///   "sacrifice a Goblin you control" payment
@@ -124,32 +122,17 @@ public static class SlingGangLieutenantFactory
         // the ETB token trigger + the sac-a-Goblin drain are layered below.
         var definition = CardDefinitionLoader.FromEmbeddedResource(Slug);
         var card = (Creature)CardDefinitionFactory.Build(definition, owner);
-        Permanent abilitySource = card;
 
-        // ----------------------------------------------------------------
-        // ETB triggered ability — CR 603.6a / CR 111 (Token).
-        //   "When this creature enters, create two 1/1 red Goblin creature
-        //    tokens."
-        // No targets — pure token-creation (same wiring shape as
-        // TwinSilkSpiderFactory / DragonFodderFactory).
-        // ----------------------------------------------------------------
-        var etbCondition = Triggers.AfterZoneChange(
-            (e, _) => ReferenceEquals(e.Card, abilitySource) && e.ToZone == ZoneType.Battlefield);
-
-        var etbEffect = Effect.WithContext(
-            $"{CardName}: create two 1/1 red Goblin creature tokens",
-            rc =>
-            {
-                var controller = rc.You(abilitySource);
-                CreateGoblinTokens(controller, ResolvingGame.Zones(rc, zones));
-            });
-
-        var etb = new TriggeredAbility(
-            source: card,
-            controller: owner,
-            condition: etbCondition,
-            effects: new IEffect[] { etbEffect });
-
+        // CR 603.6a, 111.4. The entry uses the same token definition as the
+        // whole-line binder while this factory supplies the separate drain.
+        var etb = zones is null
+            ? new Def.TriggeredAbilityDef(new Def.TriggerDef.EntersSelf("this creature"),
+                new Def.EffectDef.CreateCreatureTokens(Def.QuantityDef.Of(TokenCount), TokenPower, TokenToughness,
+                    ManaColor.Red, Def.Seq.Of(CardSubtype.Goblin), default)).Build(card, owner)
+            : new TriggeredAbility(card, owner,
+                Triggers.AfterZoneChange((e, _) => ReferenceEquals(e.Card, card) && e.ToZone == ZoneType.Battlefield),
+                effects: [Effect.WithContext($"{CardName}: create two 1/1 red Goblin creature tokens",
+                    rc => CreateGoblinTokens(rc.You(card), ResolvingGame.Zones(rc, zones)))]);
         card.AddAbility(etb);
         triggers?.RegisterTriggeredAbility(etb);
 
