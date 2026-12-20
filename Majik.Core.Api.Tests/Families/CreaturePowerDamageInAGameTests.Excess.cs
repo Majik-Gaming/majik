@@ -2,6 +2,7 @@ using Majik.Core.Api.Tests.NodePilot;
 using Majik.Core.CardText;
 using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
+using Majik.Core.Cards.Types;
 using Majik.Core.Decisions;
 using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Effects;
@@ -56,6 +57,33 @@ public sealed partial class CreaturePowerDamageInAGameTests
         Assert.Equal(toController > 0 ? 2 : 1, hits.Count);
         Assert.Equal(ZoneType.Graveyard, recipient.Zone);
         Assert.Equal(0, dealer.MarkedDamage);
+    }
+
+    [Theory]
+    [InlineData("Liliana of the Veil", 6, 3)]
+    [InlineData("Invasion of Gobakhan // Lightshield Array", 6, 3)]
+    [InlineData("Liliana of the Veil", 2, 2)]
+    [InlineData("Invasion of Gobakhan // Lightshield Array", 2, 2)]
+    public async Task ExcessUsesTheLowestThresholdOfAnAnimatedPermanent(string name, int toughness, int keptDamage)
+    {
+        using var game = new TestGame();
+        var dealer = Body(game, game.Alice, "Rumbling Baloth", 5, 7);
+        var recipient = (Permanent)game.Place(game.Bob, name);
+        game.Services.Effects.Register(TypeEffects.AddType(recipient, CardType.Creature));
+        game.Services.Effects.Register(PtEffects.AnimatedBasePt(recipient, 3, toughness));
+        game.Services.Effects.Register(AbilityEffects.Grant(dealer, "Trample"));
+        if (recipient.IsBattle && keptDamage == 3) game.Script(game.Bob).QueueYesNo(false);
+        var hits = game.Record<DamageDealtEvent>();
+
+        await ScenarioKit.Cast(game, game.Alice, RamThrough, "{1}{G}", dealer, recipient);
+        await game.ResolveAsync();
+
+        CheckHit(Assert.Single(hits, hit => ReferenceEquals(hit.TargetCard, recipient)), dealer, recipient, keptDamage);
+        var excess = Assert.Single(hits, hit => ReferenceEquals(hit.TargetPlayer, game.Bob));
+        Assert.Same(dealer, excess.SourceCard);
+        Assert.Equal(5 - keptDamage, excess.Amount);
+        Assert.Equal(15 + keptDamage, game.Bob.LifeTotal);
+        Assert.Equal(2, hits.Count);
     }
 
     [Fact]

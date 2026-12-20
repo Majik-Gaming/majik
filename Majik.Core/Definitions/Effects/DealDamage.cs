@@ -1,7 +1,9 @@
 using Majik.Core.CardData;
 using Majik.Core.CardText;
 using Majik.Core.Cards;
+using Majik.Core.Cards.Types;
 using Majik.Core.Combat;
+using Majik.Core.Counters;
 using Majik.Core.Effects;
 using Majik.Core.Services;
 
@@ -109,7 +111,13 @@ public abstract partial record EffectDef
                         && recipient is Permanent { Controller: { } controller } creature
                         && creature.IsEffectivelyCreature() && CombatAbilities.HasTrample(source))
                     {
-                        var toCreature = Math.Min(amount, CombatDamageAssignment.Lethal(source, creature));
+                        // CR 120.4a: greatest excess across current types means the least applicable threshold.
+                        var threshold = CombatDamageAssignment.Lethal(source, creature);
+                        if (CurrentTypes.HasType(creature, CardType.Planeswalker))
+                            threshold = Math.Min(threshold, creature.Counters.Count(CounterType.Loyalty));
+                        if (creature.IsBattle)
+                            threshold = Math.Min(threshold, creature.Counters.Count(CounterType.Defense));
+                        var toCreature = Math.Min(amount, threshold);
                         if (toCreature > 0) damage.Add(new(creature, toCreature, source, dealer.Object));
                         if (toCreature < amount) damage.Add(new(controller, amount - toCreature, source, dealer.Object));
                     }
