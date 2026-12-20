@@ -28,7 +28,7 @@ internal sealed class ReplaceColoredMana(Player player, ManaColor color) :
     public object Tag => this;
     public bool ExpiresAtEndOfTurn => true;
     public bool Applies(ManaAddition intent, IReadOnlyList<object> history) =>
-        intent.Controller == player && intent.Source is ICard && intent.Colored > 0;
+        intent.Controller == player && (intent.Source is ICard or Spells.ISpell) && intent.Colored > 0;
 
     public ManaAddition Replace(ManaAddition intent, IReadOnlyList<object> history)
     {

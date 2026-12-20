@@ -23,7 +23,8 @@ internal sealed record ManaBundle(IReadOnlyList<ManaUnit> Units, IReadOnlyList<M
 internal static class TriggeredMana
 {
     internal static ManaAddedEvent Added(Player player, object? source, ManaCost mana) =>
-        new(player.Id, source is Card card ? card.Ref : default, (source as ICard)?.Controller?.Id,
+        new(player.Id, source is Card or Spells.ISpell ? ManaUnit.SourceOf(source) : default,
+            source is Spells.ISpell spell ? spell.Controller.Id : (source as ICard)?.Controller?.Id,
             source is ICard c && CurrentTypes.HasType(c, Cards.Types.CardType.Land),
             new ManaCounts(mana.White, mana.Blue, mana.Black, mana.Red, mana.Green, mana.Generic));
 

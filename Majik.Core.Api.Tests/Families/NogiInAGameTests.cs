@@ -1,5 +1,6 @@
 using FluentAssertions;
 using Majik.Core.Abilities;
+using Majik.Core.Api.Tests.NodePilot;
 using Majik.Core.CardData;
 using Majik.Core.CardText;
 using Majik.Core.CardText.Families;
@@ -29,7 +30,46 @@ public sealed partial class NogiInAGameTests
 {
     internal const string Nogi = "Nogi, Draco-Zealot";
     private const string Family = "line." + TriggeredLineFamily.FamilyName;
-    private const string Partition = TriggeredLineFamily.InterveningAttackForm;
+    private const string Partition = InterveningAttackFormPartition.Name;
+
+    public static TheoryData<LineReading> Readings() => TriggeredPartitionGame.Readings(Partition);
+
+    [Theory]
+    [MemberData(nameof(Readings))]
+    [ProvesFamily(Family, Scenario.Baseline, Partition = Partition)]
+    public Task EveryReadingUsesItsPrintedAttackCondition(LineReading reading) =>
+        ProofRunner.For(new TriggeredLineProof()).Baseline(reading);
+
+    [Fact]
+    public async Task TheAuditRejectsChangedInterveningAttackForms()
+    {
+        var original = Assert.Single(FamilyRegistry.LineFamily(TriggeredLineFamily.FamilyName).LinesOf(Nogi)).Reading;
+        var runner = ProofRunner.For(new TriggeredLineProof());
+        var mutants = runner.Mutations(original).Cast<LineReading>().ToArray();
+        mutants.Should().HaveCount(11);
+        foreach (var mutant in mutants)
+            (await runner.Kills(original, mutant)).Should().BeTrue(mutant.Parameters);
+    }
+
+    private sealed class Game : TriggeredPartitionGame
+    {
+        internal override string Id => Partition;
+
+        internal override Task Play(TestGame game, LineReading printed, TriggeredAbilityDef? frame) => Baseline(game, frame);
+
+        internal override Task PlayCard(TestGame game, Table table, string card) =>
+            Verify(game, table.You, table.Foe, table.Put(card));
+
+        internal override IEnumerable<string> Mutations(string line)
+        {
+            yield return line.Replace("three or more", "two or more", StringComparison.Ordinal);
+            yield return line.Replace("more Dragons", "more Kobolds", StringComparison.Ordinal);
+            yield return line.Replace("becomes a Dragon", "becomes a Bird", StringComparison.Ordinal);
+            yield return line.Replace("5/5", "5/6", StringComparison.Ordinal);
+            yield return line.Replace("gains flying", "gains haste", StringComparison.Ordinal);
+            yield return line.Replace("until end of turn", "until end of combat", StringComparison.Ordinal);
+        }
+    }
 
     internal static Task Baseline(TestGame game, TriggeredAbilityDef? frame)
     {

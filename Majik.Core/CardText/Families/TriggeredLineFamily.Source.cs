@@ -19,19 +19,18 @@ public sealed partial class TriggeredLineFamily : IAbilitySourceWriter
             return false;
         if (frame.When is TriggerDef.AttacksSelf { While: not null } && !IsQualifiedAttackStun(frame)) return false;
         if (frame.When is TriggerDef.DamageReceivedSelf && !IsDamageReceivedDraw(frame)) return false;
-        if (frame.If is ConditionDef.CreaturesYouControlTotalPower && !IsCombatTotalPowerHaste(frame)) return false;
         try
         {
-            return (!(frame.Optional || IsSelfCounters(frame)
+            var registered = TriggeredLinePartition.OwnerOf(frame);
+            var canWrite = registered is not null ? registered.Accepts(frame)
+                : !(frame.Optional || IsSelfCounters(frame)
                     || frame.When is TriggerDef.SpellCast or TriggerDef.BecomesTarget or TriggerDef.ObjectAttacks
                         or TriggerDef.YourCreatureSubtypeHitsAPlayer
                     || frame is { When: TriggerDef.EntersSelf, If: not null }
                     || frame.Effect is EffectDef.ExileTopForPlay
-                        or EffectDef.RevealFirstLandTapped
                         or EffectDef.GainLife { Amount: QuantityDef.TriggeringCreatureToughness }
-                        or EffectDef.BecomeCreatureForm
-                    || frame.If is not null && frame.Effect is EffectDef.CreateCreatureTokens) || IsProved(frame))
-                && FrameOf(Render(frame), Host(SelfOfFrame(frame))) == frame;
+                    || frame.If is not null && frame.Effect is EffectDef.CreateCreatureTokens) || IsProved(frame);
+            return canWrite && FrameOf(Render(frame), Host(SelfOfFrame(frame))) == frame;
         }
         catch (Exception e) when (e is InvalidOperationException or ArgumentOutOfRangeException)
         {

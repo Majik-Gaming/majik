@@ -40,7 +40,51 @@ public sealed class TotalPowerCombatHasteInAGameTests
     internal const string Surrak = "Surrak, the Hunt Caller";
     private const string Courser = "Centaur Courser";
     private const string Family = "line." + TriggeredLineFamily.FamilyName;
-    private const string Partition = TriggeredLineFamily.CombatTotalPowerHaste;
+    private const string Partition = CombatTotalPowerHastePartition.Name;
+
+    public static TheoryData<LineReading> Readings() => TriggeredPartitionGame.Readings(Partition);
+
+    [Theory]
+    [MemberData(nameof(Readings))]
+    [ProvesFamily(Family, Scenario.Baseline, Partition = Partition)]
+    public Task EveryReadingChecksThePrintedTotalPowerBoundary(LineReading reading) =>
+        ProofRunner.For(new TriggeredLineProof()).Baseline(reading);
+
+    private sealed class Game : TriggeredPartitionGame
+    {
+        internal override string Id => Partition;
+
+        internal override Task Play(TestGame game, LineReading printed, TriggeredAbilityDef? frame) =>
+            Baseline(game, ThresholdOf(TriggeredLineProof.Line(printed)), frame);
+
+        internal override Task PlayCard(TestGame game, Table table, string card)
+        {
+            var reading = FamilyRegistry.LineFamily(TriggeredLineFamily.FamilyName).LinesOf(card)
+                .Single(line => line.Reading.Parameters.StartsWith(Partition + ";", StringComparison.Ordinal)).Reading;
+            return VerifyBoundary(game, table.You, table.Put(card), ThresholdOf(TriggeredLineProof.Line(reading)));
+        }
+
+        internal override IEnumerable<string> Mutations(string line)
+        {
+            var power = Regex.Match(line, @"\btotal power (\d+) or greater").Groups[1];
+            var original = ThresholdOf(line);
+            foreach (var changed in new[] { original - 1, original + 1 }.Where(value => value > 0))
+                yield return line[..power.Index] + changed.ToString(CultureInfo.InvariantCulture)
+                    + line[(power.Index + power.Length)..];
+            yield return line.Replace("creatures you control have total power", "you control a creature with power", StringComparison.Ordinal);
+            yield return line.Replace("target creature you control", "target creature", StringComparison.Ordinal);
+            yield return line.Replace("target creature", "another target creature", StringComparison.Ordinal);
+            yield return line.Replace("your turn", "each turn", StringComparison.Ordinal);
+        }
+
+        internal override IEnumerable<LineReading> MutateReadings(LineReading original)
+        {
+            foreach (var mutant in base.MutateReadings(original)) yield return mutant;
+            var line = original.Parameters[(Partition.Length + 1)..];
+            var withoutGate = Regex.Replace(line, @"^(?:Formidable \u2014 )?(.*?)\^ if [^^]+\^ ", "$1^ ");
+            yield return original with { Parameters = TriggeredLineFamily.Step + ";" + withoutGate };
+        }
+    }
 
     internal static int ThresholdOf(string line) => int.Parse(Regex.Match(line, @"\btotal power (\d+) or greater\b").Groups[1].Value,
         CultureInfo.InvariantCulture);
@@ -103,8 +147,9 @@ public sealed class TotalPowerCombatHasteInAGameTests
                 mutant.Parameters.Contains($"total power {bound} or greater", StringComparison.Ordinal)).Which;
             await runner.Baseline(changed);
         }
-        mutants.Should().Contain(mutant => mutant.Parameters.StartsWith(TriggeredLineFamily.Step + ";", StringComparison.Ordinal)
-            && !mutant.Parameters.Contains("^ if ", StringComparison.Ordinal));
+        var ungated = mutants.Should().ContainSingle(mutant => mutant.Parameters.StartsWith(TriggeredLineFamily.Step + ";", StringComparison.Ordinal)
+            && !mutant.Parameters.Contains("^ if ", StringComparison.Ordinal)).Which;
+        TriggeredLineFamily.Frame(ungated).Should().NotBeNull("removing the gate leaves a valid beginning-of-combat ability");
         (await runner.KillsLineRemoval(reading)).Should().BeTrue();
         foreach (var mutant in mutants)
             (await runner.Kills(reading, mutant)).Should().BeTrue($"the proof rejects {mutant}");
@@ -181,7 +226,7 @@ public sealed class TotalPowerCombatHasteInAGameTests
     }
 
     [Fact]
-    [ProvesFamily(Family, Scenario.ThreeSeats, Partition = Partition, Wording = TriggeredLineFamily.OwnCombatWording)]
+    [ProvesFamily(Family, Scenario.ThreeSeats, Partition = Partition, Wording = CombatTotalPowerHastePartition.OwnCombatWording)]
     [ProvesFamily(Family, Scenario.ControlChange, Partition = Partition)]
     public async Task OnlyTheThirdSeatsCombatQualifiesAndTheFiringKeepsThatControllerWhenTheSourceIsStolen()
     {
