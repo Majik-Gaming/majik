@@ -18,6 +18,7 @@ using Xunit;
 namespace Majik.Core.Api.Tests.Families;
 
 [Trait("Category", "DeckCardBehaviour")]
+[Trait("Category", "Guard")]
 [PlaysFamily(OrderedPowerDrawHandCastFamily.FamilyName)]
 public sealed class OrderedPowerDrawHandCastInAGameTests
 {
