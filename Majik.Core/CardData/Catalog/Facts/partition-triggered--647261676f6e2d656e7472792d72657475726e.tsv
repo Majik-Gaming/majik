@@ -1,0 +1,7 @@
+family	partition	scenario	result	games	exclusions
+triggered	dragon-entry-return	Baseline	passed	TriggeredLineProofTests.Baseline_EveryReadingDoesWhatItsWordsSay	-
+triggered	dragon-entry-return	ControlChange	passed	DragonstormEntryInAGameTests.AThirdSeatControllerSearchesTheirLibraryAndReturnsTheSourceToItsOwner	-
+triggered	dragon-entry-return	LastKnownInformation	passed	DragonstormEntryInAGameTests.TheOldReturnCannotMoveTheBlinkResult	-
+triggered	dragon-entry-return	ThreeSeats	passed	DragonstormEntryInAGameTests.AThirdSeatControllerSearchesTheirLibraryAndReturnsTheSourceToItsOwner	-
+triggered	dragon-entry-return	Replacement	passed	DragonstormEntryInAGameTests.EachInstructionAwaitsTheReplacementOfItsOwnMove	-
+triggered	dragon-entry-return	Copy	passed	TriggeredLineProofTests.Copy_EveryCard_HasTheAbilityAsAToken	-

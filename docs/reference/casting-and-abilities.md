@@ -164,6 +164,10 @@ An unrestricted fixed-mana self pump uses the same activation pipeline each time
 (CR 602.2). The resolving instruction applies to the exact battlefield object referenced by the activation
 (CR 400.7, 611.2c). Its power modifier is applied in layer 7c and ends at cleanup (CR 613.4c, 514.2).
 
+### Damage sweeps by flying status
+
+`ActivatedFlyingSweepFamily` reads fixed mana activations that have their creature deal a printed amount to each creature with or without flying. The typed effect checks effective creature type and flying at resolution. A printed “other” excludes the activating source's incarnation. The qualifying creatures receive damage in one batch under CR 120.4 and 608.2c.
+
 ### Boast and speed
 
 Boast (CR 702.142) uses the activated ability's keyword identity. The source object's attack history and its own uses of that ability are checked by the normal activation stages. An effect like Birgi's alters the number of uses. The activation announcement identifies a boast for triggered abilities that ask.
