@@ -36,6 +36,16 @@ public abstract partial record QuantityDef
         internal override int For(Player you) => CombatStatus.Of(you)?.OpponentsAttackedBy(you).Count ?? 0;
     }
 
+    /// <summary>"Each nontoken creature that died this turn" (CR 700.4, 608.2h).</summary>
+    public sealed record NontokenCreaturesDiedThisTurn : QuantityDef
+    {
+        internal override int Evaluate(EffectContext context) =>
+            context.Resolution.Game?.TurnState?.NontokenCreaturesDiedThisTurn ?? 0;
+
+        internal override string SourceIn(DefinitionSourceWriter writer) =>
+            "new QuantityDef.NontokenCreaturesDiedThisTurn()";
+    }
+
     /// <summary>"Each player who was dealt combat damage this turn" (CR 510.2).</summary>
     public sealed record PlayersDealtCombatDamageThisTurn : QuantityDef
     {

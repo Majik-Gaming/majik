@@ -1,0 +1,6 @@
+card	line	proved by	text
+Pyreswipe Hawk	hash	db5cd1769f921b01	
+Pyreswipe Hawk	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R}{R} Creature — Elemental Bird 4/4
+Pyreswipe Hawk	1	family:combat-keyword(flying;haste)	Flying, haste
+Pyreswipe Hawk	2	family:triggered(attack-artifact-mana-value;Whenever ~ attacks^ it gets +X/+0 until end of turn^ where X is the greatest mana value among artifacts you control.)	Whenever this creature attacks, it gets +X/+0 until end of turn, where X is the greatest mana value among artifacts you control.
+Pyreswipe Hawk	3	family:triggered(expend-artifact-control;Whenever you expend 6^ gain control of up to one target artifact for as long as you control ~.)	Whenever you expend 6, gain control of up to one target artifact for as long as you control this creature.

@@ -278,10 +278,18 @@ public sealed class CombatKeywordLinesInAGameTests
     }
 
     // CR 506.5 — keep the other printed restriction in force while testing flying.
-    private static Permanent[] WithAttackCompany(TestGame game, Permanent card) =>
-        CombatDeclarationRules.HasMarker(card, CombatDeclarationRules.CantAttackAloneKeyword)
+    private static Permanent[] WithAttackCompany(TestGame game, Permanent card)
+    {
+        if (card.Name == GadrakInAGameTests.Gadrak)
+        {
+            for (var artifact = 0; artifact < 4; artifact++)
+                Other(game, You(game), "Darksteel Relic");
+        }
+
+        return CombatDeclarationRules.HasMarker(card, CombatDeclarationRules.CantAttackAloneKeyword)
             ? [card, Other(game, You(game), "Grizzly Bears")]
             : [card];
+    }
 
     /// <summary>CR 702.17b — it blocks a creature with flying.</summary>
     private static async Task Reach(CombatSubject subject)
