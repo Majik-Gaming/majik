@@ -125,6 +125,9 @@ public sealed partial class TriggeredFrameFamily : INodeFamily<TriggeredAbilityD
                 ? CastSpellPowerSequence.Read(new Phrase(effect, phrase.Card), session) : null;
             return sequence is null ? null : (new TriggeredAbilityDef(trigger, sequence), []);
         }
+        if (trigger is TriggerDef.Expend && word is null && condition is null
+            && FixedOpponentDamage.Read(new Phrase(effect, phrase.Card)) is { } damage)
+            return (new TriggeredAbilityDef(trigger, damage), []);
 
         if (trigger is TriggerDef.AttacksSelf { While: null } && condition is ConditionDef.YouControlAtLeast
             && word is null && CreatureFormEffect.Read(new Phrase(effect, phrase.Card)) is { } form)
@@ -153,9 +156,10 @@ public sealed partial class TriggeredFrameFamily : INodeFamily<TriggeredAbilityD
     public string Render(TriggeredAbilityDef node, IRenderer renderer)
     {
         renderer.UseTargets([.. node.Targets]);
-        var effect = node.Effect is EffectDef.BecomeCreatureForm form ? CreatureFormEffect.Render(form)
-            : CastSpellPowerSequence.CanRead(node.When) && CastSpellPowerSequence.Render(node.Effect, renderer) is { } sequence
-                ? sequence : renderer.Render(NodeKind.Effect, node.Effect);
+        var effect = (node.Effect is EffectDef.BecomeCreatureForm form ? CreatureFormEffect.Render(form) : null)
+            ?? (node.When is TriggerDef.Expend ? FixedOpponentDamage.Render(node.Effect) : null)
+            ?? (CastSpellPowerSequence.CanRead(node.When) ? CastSpellPowerSequence.Render(node.Effect, renderer) : null)
+            ?? renderer.Render(NodeKind.Effect, node.Effect);
         // In the middle of the sentence only a card's name stays capitalised.
         if (effect.StartsWith("Regenerate ", StringComparison.Ordinal)) effect = SliceInfo.Lower(effect);
         var word = node.Word is null ? "" : node.Word + " — ";

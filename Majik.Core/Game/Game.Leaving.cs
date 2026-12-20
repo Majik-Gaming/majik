@@ -3,6 +3,7 @@ using Majik.Core.Cards;
 using Majik.Core.Effects;
 using Majik.Core.Events;
 using Majik.Core.Players;
+using Majik.Core.Services;
 using Majik.Core.Zones;
 using Spell = Majik.Core.Spells.Spell;
 
@@ -234,6 +235,9 @@ public sealed partial class Game
                     .Where(c => ReferenceEquals(c.Owner, player)));
             }
         }
+        foreach (var proposal in stack.BeingCast)
+            if (proposal.Card is Card card && ReferenceEquals(card.Owner, player) && ZoneService.IsLiftedLibraryCast(card))
+                owned.Add(card);
         // CR 603.6c — a permanent that leaves the game leaves the battlefield:
         // abilities that see it leave trigger (the player's own are dropped in
         // step 3), and what lasted "until it leaves the battlefield" ends

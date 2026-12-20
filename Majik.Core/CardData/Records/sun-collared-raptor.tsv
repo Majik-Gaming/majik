@@ -1,0 +1,5 @@
+card	line	proved by	text
+Sun-Collared Raptor	hash	747ec2da2d583f33	
+Sun-Collared Raptor	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Creature — Dinosaur 1/2
+Sun-Collared Raptor	1	family:combat-keyword(trample)	Trample
+Sun-Collared Raptor	2	family:pump-until-end-of-turn(fixed-self-power;3;0;{2}{R})	{2}{R}: This creature gets +3/+0 until end of turn.

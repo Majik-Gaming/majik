@@ -1,0 +1,4 @@
+card	line	proved by	text
+Cavern Thoctar	hash	938a8ad953ff1fc5	
+Cavern Thoctar	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{G} Creature — Beast 5/5
+Cavern Thoctar	1	family:pump-until-end-of-turn(fixed-self-power;1;0;{1}{R})	{1}{R}: This creature gets +1/+0 until end of turn.

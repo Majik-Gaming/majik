@@ -120,11 +120,11 @@ internal static class ProposalPipeline
     /// <summary>Why the proposal cannot be completed now, or null: every
     /// step's dry run, in order.</summary>
     public static string? DryRun<TProposal, TDry>(
-        IReadOnlyList<IDryStage<TProposal, TDry>> stages, TProposal proposal, TDry context)
+        IReadOnlyList<IDryStage<TProposal, TDry>> stages, TProposal proposal, TDry context, int firstStage = 0)
     {
-        foreach (var stage in stages)
+        for (var index = firstStage; index < stages.Count; index++)
         {
-            var step = stage.DryRun(proposal, context);
+            var step = stages[index].DryRun(proposal, context);
             if (step.Refused is { } refused) return refused;
             proposal = step.Proposal;
         }

@@ -271,6 +271,10 @@ internal static class CastOptions
     /// <paramref name="x"/> announced (null: X not yet counted).</summary>
     internal static ManaCost TotalCostOf(CastOption option, Player self, GameContext ctx, int? x = null)
     {
+        // CR 601.2a, 601.2f: permission was read with the card on top. The total is set after it leaves.
+        using var projected = option.Card is Card { Zone: ZoneType.Library, HeldBy: Zone { Type: ZoneType.Library } library }
+            ? library.ReadWithout(option.Card)
+            : null;
         // A printed "or pay {N}" cost paid with mana is in the total (#4014).
         var printed = option.Alternative is FaceDownCastCost
             ? null

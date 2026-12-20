@@ -1,0 +1,4 @@
+card	line	proved by	text
+Accursed Spirit	hash	18dd9810344025a7	
+Accursed Spirit	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B} Creature — Spirit 3/2
+Accursed Spirit	1	family:color-evasion(intimidate)	Intimidate

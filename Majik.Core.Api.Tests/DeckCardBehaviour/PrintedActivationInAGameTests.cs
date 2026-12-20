@@ -149,7 +149,7 @@ public sealed class PrintedActivationBindingGuardTests(ITestOutputHelper output)
                 .Where(LineText.IsUnconditional)
                 .Select(p => p.Text.StartsWith("Crew ", StringComparison.Ordinal) && crew.Read(row, p) is { } reading
                     ? (Text: $"Crew {reading.Parameters}", Frame: (ActivatedAbilityDef?)crew.Define(reading)!.Value[0])
-                    : (p.Text, Frame: !p.Text.Contains(':') ? null : PumpUntilEndOfTurnFamily.ReadFrame(row, p.Text)
+                    : (p.Text, Frame: !p.Text.Contains(':') ? null : PumpUntilEndOfTurnFamily.ReadFrame(row, p)
                     ?? CombatRestrictionThisTurnFamily.ReadFrame(row, p.Text)
                     ?? AttackPermissionThisTurnFamily.ReadFrame(row, p.Text)
                     ?? (ActivatedSelfBlockingFamily.EndsWithEffect(p.Text)

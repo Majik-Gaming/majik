@@ -1,0 +1,4 @@
+card	line	proved by	text
+Steelform Sliver	hash	14aa461f34847dcf	
+Steelform Sliver	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Creature — Sliver 2/2
+Steelform Sliver	1	family:static-bonus(group-pt Sliver +0/+1)	Sliver creatures you control get +0/+1.

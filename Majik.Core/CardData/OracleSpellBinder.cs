@@ -401,6 +401,30 @@ public static class OracleSpellBinder
     internal static ValueTask MoveToGraveyardAsync(ICard card, ResolutionContext ctx) =>
         MoveToGraveyardAsync([card], ZoneMoveReason.Destroy, ctx);
 
+    /// <summary>CR 701.8a, 614.6. Retain the committed departures caused by this destruction, even when the destination changes.</summary>
+    internal static ValueTask<IReadOnlyList<Services.CommittedZoneMove>> DestroyAndReportAsync(
+        IReadOnlyList<ICard> cards, ResolutionContext ctx)
+    {
+        if (cards.Count == 0) return ValueTask.FromResult<IReadOnlyList<Services.CommittedZoneMove>>([]);
+        var zones = GameZones(cards, ctx) ?? ctx.Controller?.Game?.Services.Zones ?? GameBuilder.BuildDetached().Services.Zones;
+        if (zones.IsMovingSimultaneously)
+            throw new InvalidOperationException("A replacement contribution cannot count destruction while its event is preparing.");
+        return zones.MoveCardsReportingAsync(NamedDestructionMoves(cards), ctx);
+    }
+
+    private static IReadOnlyList<Services.ZoneMove> NamedDestructionMoves(IReadOnlyList<ICard> cards)
+    {
+        var named = cards.Where(card => card.Zone == ZoneType.Battlefield)
+            .Distinct<ICard>(ReferenceEqualityComparer.Instance)
+            .Select(card => new Services.ZoneMove(card, ZoneType.Graveyard) { ExpectedObject = (card as Card)?.Ref })
+            .ToArray();
+        var moves = new List<Services.ZoneMove>(named.Length);
+        foreach (var move in named)
+            if (move.Card.Zone == ZoneType.Battlefield && (move.Card as Card)?.Ref == move.ExpectedObject
+                && !SurvivesDestruction(move.Card, ZoneMoveReason.Destroy)) moves.Add(move);
+        return moves;
+    }
+
     internal static void DealDamage(object target, int n)
         => DealDamage(target, n, source: null);
 

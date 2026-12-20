@@ -1,0 +1,4 @@
+card	line	proved by	text
+Hematite Golem	hash	00ace10dc575fa8f	
+Hematite Golem	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4} Artifact Creature — Golem 1/4
+Hematite Golem	1	family:pump-until-end-of-turn(fixed-self-power;2;0;{1}{R})	{1}{R}: This creature gets +2/+0 until end of turn.

@@ -1,0 +1,6 @@
+card	line	proved by	text
+Truefire Paladin	hash	65aadeb2296ca397	
+Truefire Paladin	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{R}{W} Creature — Human Knight 2/2
+Truefire Paladin	1	family:combat-keyword(vigilance)	Vigilance
+Truefire Paladin	2	family:pump-until-end-of-turn(fixed-self-power;2;0;{R}{W})	{R}{W}: This creature gets +2/+0 until end of turn.
+Truefire Paladin	3	family:self-keyword-grant({R}{W};First strike)	{R}{W}: This creature gains first strike until end of turn.

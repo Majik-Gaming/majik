@@ -177,6 +177,8 @@ Majik.Core.Api.Tests/DeckCardBehaviour/PrintedTargetPhrase.cs	Majik.Core.Api.Tes
 Majik.Core.Api.Tests/DeckCardBehaviour/TargetTypesMatchPrintedTextGuardTests.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.TargetTypesMatchPrintedTextGuardTests	-	designated commanders and ordinary permanents
 Majik.Core/CardText/Families/CommanderLifelinkFamily.cs	Majik.Core.Tests	class	CardText.Families.CommanderLifelinkWriterTests	-	exact owner, target syntax and generated source
 Majik.Core/CardData/Defined/Generated/WitchsClinic.cs	Majik.Core.Api.Tests	class	Families.WitchsClinicInAGameTests	-	generated land under strict deck admission
+Majik.Core/Combat/BlockLegality.cs	Majik.Core.Api.Tests	class	Families.ColorEvasionLinesInAGameTests	-	Live color and artifact restrictions on block offers and declarations
+Majik.Core/CardText/Families/ColorEvasionFamily.cs	Majik.Core.Api.Tests	class	Families.ColorEvasionLinesInAGameTests	-	Standalone Fear and Intimidate readings and gameplay proofs
 @always	Majik.Core.Tests	class	Zones.ZoneFunnelScanTests	5.53	source/inventory
 Majik.Bot.Tests.Integration/**	Majik.Bot.Tests.Integration	class	GuardTraitTests	-	every guard class of the project carries the trait
 Majik.Bot.Tests.Integration/**/*.cs	Majik.Bot.Tests.Integration	touched	-	-	the classes of a changed test file run
@@ -228,10 +230,15 @@ Majik.Core.Tests/Definitions/Cases/EffectDefCreateTokenCopyCase.cs	Majik.Core.Te
 Majik.Core/CardText/Families/SelfTokenActionsFamily.cs	Majik.Core.Tests	class	CardText.Families.SelfTokenActionsWriterTests	-	scoped token creation and attack copy reader and writer ownership
 Majik.Core/CardText/Families/SelfTokenActionsFamily.cs	Majik.Core.Api.Tests	class	Families.SelfTokenActionsInAGameTests	-	canonical Cat creation and controlled token copies through actual combat
 Majik.Core/CardText/Families/CreatureTokenEffectFamily.cs	Majik.Core.Tests	class	CardText.Families.SelfTokenActionsWriterTests	-	read and write a pair with the correct number and plural
+Majik.Core/CardText/Families/AttackerCountTokensAndPreventionFamily.cs	Majik.Core.Api.Tests	class	Families.ArachnogenesisInAGameTests	-	the exact ordered spell and multiplayer combat
+Majik.Core/Combat/CombatState.cs	Majik.Core.Tests	class	Combat.CombatStateTests	-	live combat records and defenders
+Majik.Core/Definitions/Quantities/CreaturesAttackingYou.cs	Majik.Core.Api.Tests	class	Families.ArachnogenesisInAGameTests	-	resolution counts direct attackers in the caster’s combat
+Majik.Core/Effects/PreventAllCombatDamageShield.cs	Majik.Core.Tests	class	CardData.SpellTemplates.Templates.Misc.FogTemplateTests	-	ordinary Fog still prevents combat damage and expires in cleanup
 Majik.Core/Definitions/Effects/CreateTokenCopy.cs	Majik.Core.Tests	class	Definitions.DefinitionCaseRegistryTests	-	typed token copy data is in the definition case registry
 Majik.Core/Definitions/Effects/CreateTokenCopy.cs	Majik.Core.Api.Tests	class	Families.SelfTokenActionsInAGameTests	-	exact per-firing token targets and independent fork resolution
 Majik.Core/Definitions/Effects/CreateTokenCopy.cs	Majik.Core.Api.Tests	class	Families.SelfTokenActionsReplayTests	-	control and target identity survive a saved announcement and stack
 Majik.Core/Tokens/TokenFactory.cs	Majik.Core.Api.Tests	class	Families.SelfTokenActionsInAGameTests	-	production token creation and copy replacements in the Chariot proof
+Majik.Core/Tokens/TokenFactory.cs	Majik.Core.Tests	class	Effects.CountedTokenEntryTests	-	counted creation and exact committed entrant identities
 Majik.Core/CardText/Families/ExileAndManifestFamily.cs	Majik.Core.Tests	class	CardText.Families.ExileAndManifestWriterTests	-	the ordinary printed paragraph builds a scoped controller rider
 Majik.Core/CardText/Families/ExileAndManifestFamily.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.RealityShiftInAGameTests	-	exile and manifest resolve with the right controller
 Majik.Core/Definitions/Effects/ThenForTargetController.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.RealityShiftInAGameTests	-	the legal target's controller supplies the manifested card
@@ -317,6 +324,10 @@ Majik.Core/CardData/ManlandBinder.cs	Majik.Core.Api.Tests	class	DeckCardBehaviou
 Majik.Core.Api.Tests/Families/LandAnimationProof.cs	Majik.Core.Api.Tests	class	Families.FamilyProofGuardTests	-	#6326: check the land animation proof and its mutations
 Majik.Core.Api.Tests/Families/StaticBonusProof.cs	Majik.Core.Api.Tests	class	Families.StaticBonusLinesInAGameTests	-	#5940: named games use the attachment proof
 Majik.Core.Api.Tests/Families/StaticBonusProof.cs	Majik.Core.Api.Tests	class	Families.StaticBonusProofTests	-	#5940: check the attachment proof and its mutations
+Majik.Core/CardText/Families/StaticBonusFamily*.cs	Majik.Core.Tests	class	CardText.Families.StaticBonusFamilyWriterTests	-	#3842: static bonus paragraph scope and generated source
+Majik.Core/CardText/Families/StaticBonusFamily*.cs	Majik.Core.Api.Tests	class	Families.GroupSubtypeBonusesInAGameTests	-	#3842: subtype bonuses in live Commander games and forks
+Majik.Core/CardText/Families/StaticBonusFamily*.cs	Majik.Core.Api.Tests	class	Families.OtherSubtypeBonusesInAGameTests	-	Project 348914219: source exclusion, control, copy, departure, and strict admission
+Majik.Core/CardText/Families/StaticBonusFamily*.cs	Majik.Core.Api.Tests	class	Families.StaticBonusPerformanceTests	-	#3842: comparable static layer allocations
 Majik.Core.Api.Tests/Families/StaticBonusProof.cs	Majik.Core.Api.Tests	class	Families.StaticBonusScenarioTests	-	#5940: the attachment proof drives the scenario cells
 Majik.Core/CardText/**	Majik.Core.Tests	class	Definitions.DefinitionRecordsTests	0.476	#6141: definition makers and records
 Majik.Core/CardText/Families/**	Majik.Core.Api.Tests	class	Families.ReaderGuardTests	21.948	#5920: a family's reader against its proofs (21.9 s)
@@ -555,6 +566,7 @@ Majik.Core/Services/ManaAbilityActivator.cs	Majik.Core.Api.Tests	class	ManaAbili
 Majik.Core/Services/SpellCopier.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.PrintedUncounterableInAGameTests	-	#3938: copied printed protection and noncopiable grants
 Majik.Core/Services/ZoneService*.cs	Majik.Core.Tests	class	Cards.ObjectStateClassificationTests	-	#6173: card and object state through a zone change and game copy
 Majik.Core/Services/ZoneService*.cs	Majik.Core.Tests	class	Zones.ZoneServiceSimultaneousTests	-	stable move order, one physical departure, and prepared fallback
+Majik.Core/Services/ZoneService*.cs	Majik.Core.Tests	class	Effects.CountedTokenEntryTests	-	entry receipts preserve the incarnation through reentrant notifications
 Majik.Core/Simulation/**	Majik.Core.Api.Tests	class	DeckCardBehaviour.SplinterTwinInAGameTests	1.826	#6161: the trigger-copy path reaches saved-game replay
 Majik.Core/Simulation/**	Majik.Core.Api.Tests	class	Families.CombatKeywordCells	24.979	#6128: an effect change broke combat keyword lines in a game (three seats, control change, copy)
 Majik.Core/Simulation/**	Majik.Core.Api.Tests	class	Families.CombatKeywordLinesInAGameTests	6.444	#6128: an effect change broke combat keyword lines in a game (three seats, control change, copy)
@@ -633,6 +645,8 @@ Majik.Core/Effects/ContinuousEffectsService.LostAbilities.cs	Majik.Core.Tests	cl
 Majik.Core/Effects/ContinuousEffectsService.LostAbilities.cs	Majik.Core.Tests	class	CardData.Factories.TheMycosynthGardensFactoryTests	0.1	#6287: the copier has the copied object’s mana
 Majik.Core/Cards/Card.TransformedFace.cs	Majik.Core.Tests	class	CardData.Factories.ThespiansStageFactoryTests	0.1	#6287: the copier has the copied object’s mana
 Majik.Core/Cards/Card.TransformedFace.cs	Majik.Core.Tests	class	CardData.Factories.TheMycosynthGardensFactoryTests	0.1	#6287: the copier has the copied object’s mana
+Majik.Core/Cards/Card.TransformedFace.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.CopiedBattlefieldAbilityVisibilityInAGameTests	-	copied triggers and cast modifiers use the current face
+Majik.Core/Effects/ContinuousEffectsService.LostAbilities.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.CopiedBattlefieldAbilityVisibilityInAGameTests	-	copied and independently granted ability identity
 Majik.Core/Effects/EffectiveManaAbilities.cs	Majik.Core.Tests	class	CardData.Factories.ThespiansStageFactoryTests	0.1	#6287: the copier has the copied object’s mana
 Majik.Core/Effects/EffectiveManaAbilities.cs	Majik.Core.Tests	class	CardData.Factories.TheMycosynthGardensFactoryTests	0.1	#6287: the copier has the copied object’s mana
 Majik.Core.Api.Tests/Families/CombatRestrictionProof*.cs	Majik.Core.Api.Tests	class	Families.FamilyProofGuardTests	-	#6236: audit the shared combat restriction proof
@@ -653,6 +667,15 @@ Majik.Core.Api/RemoteAgent.cs	Majik.Core.Api.Tests	class	Families.CombatDamageBy
 Majik.Bot/Combat/CombatSearch.cs	Majik.Core.Tests	class	Combat.CombatDamageAmountGuardTests	-	#6374: search candidate amount
 Majik.Bot/Search/SearchAgent.cs	Majik.Core.Tests	class	Combat.CombatDamageAmountGuardTests	-	#6374: search candidate amount
 Majik.Core/Combat/CombatDamageAssignment.cs	Majik.Core.Api.Tests	class	Families.CombatDamageByToughnessReplayTests	-	#6374: saved division and replay budget
+Majik.Core/CardText/Families/PumpUntilEndOfTurnFamily.cs	Majik.Core.Api.Tests	class	Families.PumpUntilEndOfTurnProofTests	-	#6112: fixed mana self-pump games for each printed occurrence
+Majik.Core/CardText/Families/PumpUntilEndOfTurnFamily.cs	Majik.Core.Tests	class	CardText.Families.PumpUntilEndOfTurnWriterTests	-	#6112: the exact generated self-pump frame and timing
+Majik.Core/CardText/Families/PumpUntilEndOfTurnFamily.cs	Majik.Core.Tests	class	Effects.OverlappingCopiesGuardTests	-	#6112: copy overlays restore printed pumps and their identities
+Majik.Core/CardText/Families/PumpUntilEndOfTurnFamily.cs	Majik.Core.Tests	class	Snapshots.ScryfallCardFactorySnapshotTests	2.793	#6112: typed pump bindings change permanent ability snapshots
+Majik.Core/CardText/Families/PumpUntilEndOfTurnFamily.cs	Majik.Core.Api.Tests	class	Families.InfectLinesInAGameTests	-	#6112: Ogre Menial pumps to deal infect damage
+Majik.Core/CardText/Families/PumpUntilEndOfTurnFamily.cs	Majik.Core.Api.Tests	class	Families.SelfKeywordGrantProofTests	-	#6112: pump coverage completes cards with self keyword grants
+Majik.Core/CardText/Families/SelfPtTradeFamily.cs	Majik.Core.Api.Tests	class	Families.SelfPtTradeProofTests	-	#6112: power and toughness trade through the shared frame
+Majik.Core/CardData/Factories/SteelHellkiteFactory.cs	Majik.Core.Api.Tests	class	Families.PumpUntilEndOfTurnProofTests	-	#6112: production pump, mana payment and strict admission
+Majik.Core/CardData/Factories/SteelHellkiteFactory.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.DamageByThisSourceInAGameTests	-	#5774: the X sweep uses combat damage history
 Majik.Core/Combat/CombatDamageAssignment.cs	Majik.Core.Tests	class	Combat.ToxicRedirectAndLayersTests	-	#6374: ability loss and combat damage estimates
 Majik.Core/CardText/Families/Triggers/YourCreatureSubtypeHitsAPlayerTriggerFamily.cs	Majik.Core.Tests	class	CardText.Families.TriggeredLineSubtypeCombatHitWriterTests	-	CR 510.2: whole combat-hit frame and exact subtype wording
 Majik.Core/CardText/Families/Triggers/YourCreatureSubtypeHitsAPlayerTriggerFamily.cs	Majik.Core.Api.Tests	class	Families.CuriousAltisaurInAGameTests	-	CR 603.2c: each qualifying combat hit draws independently
@@ -723,3 +746,16 @@ Majik.Core/Game/AdditionalCombatQueue.cs	Majik.Core.Tests	class	Game.TurnDriverA
 Majik.Core/Game/AdditionalCombatQueue.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.CopyRegistriesInAGameTests	-	The copy takes the combat phases still owed by the live turn
 Majik.Core/Game/TurnDriver.cs	Majik.Core.Tests	class	Game.TurnDriverAdditionalMainPhaseTests	-	Extra phase traces through the live turn and an added-main resume
 Majik.Core/Game/TurnDriver.cs	Majik.Core.Tests	class	Simulation.CombatStateResumeTests	-	Finish the declared combat and preserve the copied additional phases
+Majik.Core/Services/ZoneService.LibraryCast.cs	Majik.Core.Api.Tests	class	LibraryTopSnapshotTests	-	Milling during a library cast skips the proposed spell and waits to reveal
+Majik.Core/Services/ZoneService.LibraryCast.cs	Majik.Core.Api.Tests	class	FaceRecoveryGameTests	-	A cancelled library cast keeps its mill through restoration, retry and replay
+Majik.Core/Game/Casting/ProposeTheSpell.cs	Majik.Core.Api.Tests	class	LibraryTopSnapshotTests	-	The proposed library spell is unavailable to costs when its proposal begins
+Majik.Core/Game/Offering/CastOptions.cs	Majik.Core.Api.Tests	class	LibraryTopSnapshotTests	-	Library offers quote the post-proposal payment price
+Majik.Core/Game/Casting/CastPipeline.cs	Majik.Core.Api.Tests	class	LibraryTopSnapshotTests	-	Payment offers read the library after excluding the proposed spell
+Majik.Core/Payments/ManaAvailability.cs	Majik.Core.Api.Tests	class	LibraryTopSnapshotTests	-	A library payment offer cannot reuse mana sources cached before the proposal
+Majik.Core/Zones/LibraryReadProjection.cs	Majik.Core.Api.Tests	class	LibraryTopSnapshotTests	-	Only the dry cast reads the projected library, including nested checks
+Majik.Core/Zones/Zone.cs	Majik.Core.Api.Tests	class	LibraryTopSnapshotTests	-	Library reads during a payment probe agree with the proposal and preserve public visibility
+Majik.Core/Game/Casting/BecomeCast.cs	Majik.Core.Api.Tests	class	LibraryTopSnapshotTests	-	A library spell commits one move when it becomes cast
+Majik.Core/Services/ZoneService.LibraryCast.cs	Majik.Core.Api.Tests	class	CastOptionsInAGameTests	-	A library spell keeps the exact permission and alternative price used to propose it
+Majik.Core/Services/ZoneService.Simultaneous.cs	Majik.Core.Tests	class	Zones.CommittedDestructionResultsTests	-	Only committed original moves contribute to a destruction result
+Majik.Core/Definitions/Effects/Destroy.cs	Majik.Core.Api.Tests	class	Families.WhiptongueHydraInAGameTests	-	Count redirected destruction, preserve the source incarnation and award counters together
+Majik.Core/CardData/Defined/WhiptongueHydra.cs	Majik.Core.Api.Tests	class	Families.WhiptongueHydraInAGameTests	-	Reach and the complete entry ability through real games and strict admission

@@ -1,4 +1,4 @@
 card	line	proved by	text
 Severed Legion	hash	dbf1c72ff339a8ce	
-Severed Legion	0	-	{1}{B}{B} Creature — Zombie 2/2
-Severed Legion	1	-	Fear
+Severed Legion	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B}{B} Creature — Zombie 2/2
+Severed Legion	1	family:color-evasion(fear)	Fear

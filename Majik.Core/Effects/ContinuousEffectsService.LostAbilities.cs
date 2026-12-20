@@ -48,17 +48,24 @@ public sealed partial class ContinuousEffectsService
         return new AbilityLoss(removed is not null, kept);
     }
 
-    // CR 707.2, 613.1a/f: a copy has its current copiable mana abilities
-    // and keeps abilities granted in layer 6.
-    internal bool KeepsManaAbilityOnCopy(Permanent permanent, IAbility ability)
+    // CR 707.2, 613.1a/f: a copy has the winning copy's ability objects
+    // and keeps abilities supplied independently in layer 6.
+    internal bool KeepsAbilityOnCopy(Permanent permanent, IAbility ability)
     {
-        if (CopyGifts.Latest(this, permanent)?.Copy is not { } copy || copy.Abilities.Contains(ability))
+        if (CopyGifts.Latest(this, permanent)?.Copy is not { } copy || HasReference(copy.Abilities, ability))
             return true;
         foreach (var effect in _grantEffects)
             if (DefinedEffects.GrantOf(effect) is { IsCopiedValue: false } grant
-                && grant.On(permanent)?.Contains(ability) == true)
+                && HasReference(grant.On(permanent), ability))
                 return true;
         return false;
+
+        static bool HasReference(IReadOnlyList<IAbility> abilities, IAbility wanted)
+        {
+            for (var i = 0; i < abilities.Count; i++)
+                if (ReferenceEquals(abilities[i], wanted)) return true;
+            return false;
+        }
     }
 
     /// <summary>When the latest "loses all abilities" that applies to <paramref name="permanent"/> began.</summary>
