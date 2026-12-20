@@ -311,6 +311,8 @@ public partial class Card : ICard
 
     internal bool IsInspectingExiledFaceForPlay => _projectedFace?.InspectExiledFace == true;
 
+    internal bool IsProjectingCastFace => _projectedFace?.ProjectsCastFace == true;
+
     private IDisposable ProjectFace(SpellFace? face, bool inspectExiledFace, bool projectsCastFace = true)
     {
         var scope = new FaceScope(this, face, inspectExiledFace, projectsCastFace, _projectedFace);

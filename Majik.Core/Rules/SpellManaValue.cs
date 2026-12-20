@@ -22,7 +22,9 @@ public static class SpellManaValue
         // CR 601.2a, 202.3e. The proposal is a spell while payment is pending, even
         // when the engine defers committing the physical zone move.
         if (stack.FindCast(card) is { } cast) return Of(cast);
-        if (card.IsExiledFaceDown) return 0; // CR 406.3a, 107.2.
+        // CR 406.3a, 601.2a: inspecting the hidden card keeps zero mana value.
+        // A cast quotation uses the spell face the card would present.
+        if (card.IsExiledFaceDown && !card.IsProjectingCastFace) return 0;
         if (card is Permanent { Zone: Zones.ZoneType.Battlefield } permanent)
             return permanent.GetEffectiveManaValue();
         if (card.Zone == Zones.ZoneType.Stack)

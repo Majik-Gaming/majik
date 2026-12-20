@@ -682,7 +682,8 @@ internal static class LegacyBoard
                 AttackingAlone = attacking && combat!.IsAttackingAlone(permanent!),
                 BlockedAttackers = blocking ? [.. combat!.AttackerRefsBlockedBy(permanent!)] : [],
                 Commander = (Card.Controller ?? Card.Owner)?.Game?.Commanders.IsCommander(Card) == true,
-                CommanderManaValueOverride = Zone == ZoneType.Exile && Card.IsExiledFaceDown ? 0 : CommanderManaValue,
+                CommanderManaValueOverride = Zone == ZoneType.Exile && Card.IsExiledFaceDown && !Card.IsProjectingCastFace
+                    ? 0 : CommanderManaValue,
                 Blocked = onBattlefield && Entry is null && permanent!.IsBlocked(),
                 FaceDown = onBattlefield && permanent!.IsFaceDown,
             };

@@ -9,6 +9,7 @@ using Majik.Core.CardText;
 using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
+using Majik.Core.Costs;
 using Majik.Core.Effects;
 using Majik.Core.Events;
 using Majik.Core.Game;
@@ -450,6 +451,106 @@ public sealed class TangleweaveArmorInAGameTests
         var hidden = snapshot.Players.Single(player => player.Id == game.Alice.Id).Exile.Cards.Should().ContainSingle().Which;
         hidden.Name.Should().NotBe(high.Name);
         hidden.ManaCost.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task AFaceUpCastFromFaceDownExilePricesTheProposedCommander()
+    {
+        using var game = new TestGame(new(Commanders: [Ghalta]), new(Commanders: [Opponent]),
+            format: GameFormat.Commander, playersGame: true);
+        var you = game.Alice;
+        game.SetTurn(you);
+        var commander = (Card)game.CommandersOf(you).Single();
+        game.Place(you, commander, ZoneType.Library);
+        game.Services.Zones.ExileFaceDown(commander, ZoneType.Library, [you], you);
+        game.Script(you).QueueYesNo(false);
+        await game.ResolveAsync();
+        commander.GrantRuntimeExileCast(you, PermittedCastPrice.ItsManaCost);
+        var host = Put(game, you, Bears);
+        Attach(game, you, host);
+        var forests = new[] { Put(game, you, "Forest"), Put(game, you, "Forest") };
+        var context = game.Context(you);
+
+        var option = AssertOfferAndHiddenState();
+        var cast = new PriorityAction.CastSpell(commander, [], AlternativeCost: option.Alternative);
+        game.Script(you).QueueMana(payment =>
+        {
+            AssertProposedPayment(payment);
+            return PaymentAnswer.Cancelled;
+        });
+        await Assert.ThrowsAsync<CastCancelledException>(() => game.ActAsync(you, cast));
+        forests.Should().OnlyContain(forest => !forest.IsTapped);
+        game.Services.Stack.BeingCast.Should().BeEmpty();
+        AssertOfferAndHiddenState();
+
+        game.Script(you).QueueMana(payment =>
+        {
+            AssertProposedPayment(payment);
+            return payment.AnswerFrom(forests);
+        });
+        (await game.ActAsync(you, cast)).Should().BeTrue();
+        commander.Zone.Should().Be(ZoneType.Stack);
+        forests.Should().OnlyContain(forest => forest.IsTapped);
+        Stats(host).Should().Be((14, 14));
+
+        CastOption AssertOfferAndHiddenState()
+        {
+            var candidate = Assert.Single(CastOptions.Candidates(you, context), option => option.Card == commander);
+            candidate.ManaCost.ToBraceString().Should().Be("{G}{G}");
+            var actions = PriorityLegalActions.Build(context, game.Services.Effects);
+            var offered = Assert.Single(actions.CastOptions ?? [], option => option.CardInstanceId == commander.InstanceId);
+            offered.ManaCost.Should().Be("{G}{G}");
+            commander.IsExiledFaceDown.Should().BeTrue();
+            Stats(host).Should().Be((2, 2));
+            LayerShadow.Compare(game.Game).Should().BeEmpty();
+            var snapshot = StateSnapshotter.Snapshot(Guid.Empty, 1, StepStateType.PreCombatMain, you,
+                game.Players, game.Services.Stack, viewer: game.Bob);
+            var hidden = snapshot.Players.Single(player => player.Id == you.Id).Exile.Cards.Should().ContainSingle().Which;
+            hidden.Name.Should().NotBe(Ghalta);
+            hidden.ManaCost.Should().BeEmpty();
+            return candidate;
+        }
+
+        void AssertProposedPayment(PaymentRequest payment)
+        {
+            payment.Mana.ToBraceString().Should().Be("{G}{G}");
+            payment.AutoPayAvailable.Should().BeTrue();
+            Stats(host).Should().Be((14, 14));
+            LayerShadow.Compare(game.Game).Should().BeEmpty();
+        }
+    }
+
+    [Fact]
+    public async Task AHideawayCastCountsTheProposedCommanderAgainstTheTax()
+    {
+        using var game = new TestGame(new(Commanders: [Ghalta]), new(Commanders: [Opponent]),
+            format: GameFormat.Commander, playersGame: true);
+        var you = game.Alice;
+        game.SetTurn(you);
+        var commander = (Card)game.CommandersOf(you).Single();
+        game.Place(you, commander, ZoneType.Library);
+        game.Script(you).QueueFromRevealed(commander);
+        game.Script(you).QueueYesNo(false);
+        var hollow = (Permanent)game.Enter(you, "Howltooth Hollow");
+        await game.ResolveAsync();
+        commander.IsExiledFaceDown.Should().BeTrue();
+        hollow.Untap();
+        var host = Put(game, you, "Ornithopter");
+        Attach(game, you, host);
+        Put(game, game.Bob, "Sphere of Resistance");
+        Stats(host).Should().Be((0, 2));
+        game.Script(you).QueueYesNo(true);
+        game.AddMana(you, "B");
+
+        var play = Assert.Single(hollow.Abilities.OfType<ActivatedAbility>(), ability => ability is not IManaAbility);
+        (await game.ActivateAsync(you, play)).Should().BeTrue();
+        you.ManaPool.IsEmpty.Should().BeTrue();
+        await game.ResolveAsync();
+
+        commander.Zone.Should().Be(ZoneType.Battlefield);
+        commander.IsExiledFaceDown.Should().BeFalse();
+        Stats(host).Should().Be((12, 14));
+        game.Script(you).YesNoAsked.Should().Contain(prompt => prompt.Contains($"Play {Ghalta}", StringComparison.Ordinal));
     }
 
     [Fact]
