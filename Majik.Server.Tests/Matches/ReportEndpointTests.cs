@@ -1,9 +1,10 @@
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
+using System.Security.Cryptography;
+using System.Text;
 using FluentAssertions;
 using Majik.Server.Matches;
-using Majik.Server.Profiles;
 using Majik.Server.Tests.Profiles;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Mvc.Testing;
@@ -15,41 +16,13 @@ using Xunit;
 
 namespace Majik.Server.Tests.Matches;
 
-/// <summary>Endpoint tests for POST /matches/{id}/report. Mirrors the
-/// MatchEndpointsLifecycleTests factory / authed-client / direct-seed pattern;
-/// injects a fake IGitHubIssueClient + an allowlist via config so no real
-/// GitHub call is made and the allowlist gate is exercised end-to-end.</summary>
 public class ReportEndpointTests : IClassFixture<TestMongoFixture>
 {
     private readonly TestMongoFixture _fixture;
     public ReportEndpointTests(TestMongoFixture fixture) => _fixture = fixture;
 
-    private sealed class FakeGitHub : IGitHubIssueClient
-    {
-        public Task<CreatedIssue?> CreateIssueAsync(string title, string body, string label, CancellationToken ct)
-            => Task.FromResult<CreatedIssue?>(new CreatedIssue(99, "https://github.com/o/r/issues/99"));
-    }
-
-    private async Task<IMongoDatabase> FreshDb()
-    {
-        var db = _fixture.NewDatabase();
-        await new MatchRepository(db).EnsureIndexesAsync(CancellationToken.None);
-        await new UserProfileRepository(db).EnsureIndexesAsync(CancellationToken.None);
-        return db;
-    }
-
-    /// <summary>Directly insert a Playing match owned by <paramref name="ownerSub"/>
-    /// (bot opponent) + seed the owner's profile. Avoids driving the full
-    /// create/join/roll REST flow — we only need a participant + Playing state.</summary>
     private static async Task<Guid> SeedPlayingMatchOwnedBy(IMongoDatabase db, string ownerSub)
     {
-        var profiles = new UserProfileRepository(db);
-        await profiles.UpsertAsync(new UserProfile
-        {
-            Sub = ownerSub, Handle = ownerSub.ToLowerInvariant(), HandleDisplay = ownerSub,
-            CreatedAt = DateTime.UtcNow, UpdatedAt = DateTime.UtcNow,
-        }, CancellationToken.None);
-
         var id = Guid.NewGuid();
         await new MatchRepository(db).InsertAsync(new Match
         {
@@ -63,20 +36,18 @@ public class ReportEndpointTests : IClassFixture<TestMongoFixture>
         return id;
     }
 
-    private WebApplicationFactory<Program> FactoryWith(
-        IMongoDatabase db,
-        IReadOnlyList<string> allowlist,
-        Action<IServiceCollection>? configureServices = null)
+    private WebApplicationFactory<Program> FactoryWith(IMongoDatabase? db, string? webhookSecret = null)
     {
         return new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
         {
-            builder.UseSetting("Mongo:ConnectionString", _fixture.ConnectionString);
-            builder.UseSetting("Mongo:Database", db.DatabaseNamespace.DatabaseName);
-            // Allowlist config (binds ReportingOptions in Program.cs). Empty list
-            // → no trusted subs → 403 not-allowlisted.
+            builder.UseSetting("Mongo:ConnectionString", db is null ? "" : _fixture.ConnectionString);
+            if (db is not null) builder.UseSetting("Mongo:Database", db.DatabaseNamespace.DatabaseName);
+            // Stale intake configuration cannot turn matched players back on.
             builder.UseSetting("Reporting:Enabled", "true");
-            for (var i = 0; i < allowlist.Count; i++)
-                builder.UseSetting($"Reporting:TrustedTesterSubs:{i}", allowlist[i]);
+            builder.UseSetting("Reporting:TrustedTesterSubs:0", "alice");
+            builder.UseSetting("GitHub:RepositoryOwner", "fixture-owner");
+            builder.UseSetting("GitHub:RepositoryName", "historical-reports");
+            if (webhookSecret is not null) builder.UseSetting("GitHub:WebhookSecret", webhookSecret);
 
             builder.ConfigureServices(services =>
             {
@@ -89,12 +60,6 @@ public class ReportEndpointTests : IClassFixture<TestMongoFixture>
                 services.AddAuthentication(MatchTestAuthHandler.SchemeName)
                     .AddScheme<AuthenticationSchemeOptions, MatchTestAuthHandler>(
                         MatchTestAuthHandler.SchemeName, _ => { });
-
-                // No real GitHub call.
-                services.RemoveAll<IGitHubIssueClient>();
-                services.AddSingleton<IGitHubIssueClient, FakeGitHub>();
-
-                configureServices?.Invoke(services);
             });
         });
     }
@@ -108,33 +73,83 @@ public class ReportEndpointTests : IClassFixture<TestMongoFixture>
     }
 
     [Fact]
-    public async Task Report_by_allowlisted_participant_returns_201_and_issue()
+    public async Task Previously_allowlisted_participant_cannot_submit_a_report()
     {
-        var db = await FreshDb();
+        var db = _fixture.NewDatabase();
         var matchId = await SeedPlayingMatchOwnedBy(db, "alice");
+        using var factory = FactoryWith(db);
+        using var client = AuthedClient(factory, "alice");
 
-        using var factory = FactoryWith(db, allowlist: new[] { "alice" });
-        var client = AuthedClient(factory, "alice");
+        var availability = await client.GetFromJsonAsync<CanReportResponse>($"/matches/{matchId}/can-report");
+        availability!.CanReport.Should().BeFalse();
 
-        var resp = await client.PostAsJsonAsync($"/matches/{matchId}/report",
-            new { description = "Boltwave wedge", telemetry = new { route = "/match/x", buildSha = "abc123" } });
+        using var resp = await client.PostAsJsonAsync($"/matches/{matchId}/report",
+            new { description = "Fixture report", telemetry = new { route = "/fixture-route", buildSha = "fixture-build" } });
 
-        resp.StatusCode.Should().Be(HttpStatusCode.Created);
-        var dto = await resp.Content.ReadFromJsonAsync<ReportIssueResponse>();
-        dto!.IssueNumber.Should().Be(99);
+        resp.StatusCode.Should().Be(HttpStatusCode.ServiceUnavailable);
+        var error = await resp.Content.ReadFromJsonAsync<MatchError>();
+        error.Should().Be(new MatchError("reporting-unavailable"));
+        (await new MatchReportRepository(db).CountBySubSinceAsync("alice", DateTime.UnixEpoch, default)).Should().Be(0);
     }
 
     [Fact]
-    public async Task Report_by_non_allowlisted_returns_403()
+    public async Task Retired_routes_keep_authentication_and_work_without_mongo()
     {
-        var db = await FreshDb();
-        var matchId = await SeedPlayingMatchOwnedBy(db, "alice");
-        using var factory = FactoryWith(db, allowlist: Array.Empty<string>());
-        var client = AuthedClient(factory, "alice");
+        var path = $"/matches/{Guid.NewGuid()}";
+        var request = new ReportIssueRequest("Fixture report", Telemetry: null);
+        using var factory = FactoryWith(db: null);
+        using var anonymous = factory.CreateClient();
+        using var loggedIn = AuthedClient(factory, "bob");
 
-        var resp = await client.PostAsJsonAsync($"/matches/{matchId}/report",
-            new { description = "bug", telemetry = (object?)null });
+        using var anonymousAvailability = await anonymous.GetAsync($"{path}/can-report");
+        anonymousAvailability.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+        using var anonymousReport = await anonymous.PostAsJsonAsync($"{path}/report", request);
+        anonymousReport.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
 
-        resp.StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        var availability = await loggedIn.GetFromJsonAsync<CanReportResponse>($"{path}/can-report");
+        availability.Should().Be(new CanReportResponse(false));
+        using var report = await loggedIn.PostAsJsonAsync($"{path}/report", request);
+        report.StatusCode.Should().Be(HttpStatusCode.ServiceUnavailable);
+        (await report.Content.ReadFromJsonAsync<MatchError>()).Should().Be(new MatchError("reporting-unavailable"));
+    }
+
+    [Fact]
+    public async Task A_signed_webhook_still_advances_a_historical_report()
+    {
+        const string secret = "fixture-webhook-secret";
+        var db = _fixture.NewDatabase();
+        var reports = new MatchReportRepository(db);
+        var id = Guid.NewGuid();
+        var createdAt = new DateTime(2026, 6, 20, 10, 0, 0, DateTimeKind.Utc);
+        await reports.InsertAsync(new MatchReport
+        {
+            Id = id, ReporterSub = "alice", MatchId = Guid.NewGuid(), IssueNumber = 50,
+            Title = "Fixture historical report", Status = ReportStatus.IssueOpen,
+            CreatedAt = createdAt, UpdatedAt = createdAt,
+        }, default);
+        using var factory = FactoryWith(db, secret);
+        using var client = factory.CreateClient();
+        const string webhook = """
+            {
+              "action": "closed",
+              "pull_request": { "merged": true, "body": "Closes fixture-owner/historical-reports#50", "merged_at": "2026-06-24T10:00:00Z" },
+              "repository": { "full_name": "fixture-owner/fix" }
+            }
+            """;
+        var signature = HMACSHA256.HashData(Encoding.UTF8.GetBytes(secret), Encoding.UTF8.GetBytes(webhook));
+        using var request = new HttpRequestMessage(HttpMethod.Post, "/webhooks/github")
+        {
+            Content = new StringContent(webhook, Encoding.UTF8, "application/json"),
+        };
+        request.Headers.Add("X-GitHub-Event", "pull_request");
+        request.Headers.Add("X-Hub-Signature-256", "sha256=" + Convert.ToHexString(signature).ToLowerInvariant());
+
+        using var response = await client.SendAsync(request);
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        var report = await reports.GetByIdAsync(id, default);
+        report!.Status.Should().Be(ReportStatus.Merged);
+        report.Repo.Should().Be("fixture-owner/fix");
+        report.FixMergedAt.Should().Be(new DateTime(2026, 6, 24, 10, 0, 0, DateTimeKind.Utc));
     }
 }

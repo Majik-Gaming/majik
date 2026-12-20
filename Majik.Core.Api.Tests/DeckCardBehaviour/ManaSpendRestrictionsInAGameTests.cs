@@ -45,6 +45,7 @@ public sealed class ManaSpendRestrictionsInAGameTests(ITestOutputHelper output)
         // Its {C}{C} pays only a colourless Eldrazi spell; its {C} alone is one short.
         ["Eldrazi Temple"] = new(["Eldrazi Temple"], "Mind Stone", ["Eldrazi Temple", "Wastes"], "Matter Reshaper"),
         ["Great Hall of the Biblioplex"] = new(["Great Hall of the Biblioplex"], "Goblin Guide", ["Great Hall of the Biblioplex"], "Shock"),
+        ["Haven of the Spirit Dragon"] = new(["Haven of the Spirit Dragon"], "Goblin Guide", ["Haven of the Spirit Dragon"], "Changeling Outcast"),
         ["Plaza of Heroes"] = new(["Plaza of Heroes"], "Goblin Guide", ["Plaza of Heroes"], "Isamaru, Hound of Konda"),
         // Its {C} and a Wastes make two, but Raise the Alarm's {W} needs the restricted {W}.
         ["Lupinflower Village"] = new(["Lupinflower Village", "Wastes"], "Raise the Alarm", ["Lupinflower Village"], "Thraben Inspector"),

@@ -7,6 +7,7 @@ using Majik.Core.CardData;
 using Majik.Core.CardData.Factories;
 using Majik.Core.Cards;
 using Majik.Core.Players.Agents;
+using Majik.Core.Targeting;
 using Majik.Core.Zones;
 using Majik.TestSupport;
 using Xunit;
@@ -164,7 +165,7 @@ public sealed class LandRouteClassTests(ITestOutputHelper output)
             missing.Add($"{triggered} triggered abilities, prints {trig} (a duplicate)");
         var gathering = activated.OfType<ActivatedAbility>()
             .SelectMany(a => a.TargetRequests)
-            .Count(r => r.Filter is Majik.Core.Targeting.CustomSelector);
+            .Count(r => r.Filter is CustomSelector or ZoneSelector { IsOwnedGraveyard: true });
         var restricted = lines.Where(l => KindOf(l) == LineKind.Activated).SelectMany(RestrictedTargets)
             .Where(r => !RestrictionsReadFromTheDescription.Contains(r)).ToList();
         if (restricted.Count > gathering)

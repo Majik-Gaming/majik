@@ -36,22 +36,10 @@ builder.Services.AddMajikSignalR(builder.Configuration);
 // per-recipient fan-out which carries CR 706 hidden info.
 builder.Services.AddSingleton<Microsoft.AspNetCore.SignalR.IUserIdProvider, Majik.Server.Matches.SubUserIdProvider>();
 
-// In-app issue reporting (Slice 1). Bound + registered as singletons,
-// mirroring the ServerBotOptions GetSection().Get<>() pattern in
-// MajikEngineRegistration. Env binding: Reporting__TrustedTesterSubs__0,
-// Reporting__MaxReportsPerHour, GitHub__Token, GitHub__RepositoryOwner,
-// GitHub__RepositoryName, GitHub__IssueLabel.
-var reportingOptions = builder.Configuration.GetSection(ReportingOptions.SectionName)
-    .Get<ReportingOptions>() ?? new ReportingOptions();
-builder.Services.AddSingleton(reportingOptions);
-
+// Inbound webhook configuration for reports already recorded.
 var gitHubOptions = builder.Configuration.GetSection(GitHubOptions.SectionName)
     .Get<GitHubOptions>() ?? new GitHubOptions();
 builder.Services.AddSingleton(gitHubOptions);
-
-// Typed HttpClient for opening report issues. Injects HttpClient + the
-// singleton GitHubOptions registered above.
-builder.Services.AddHttpClient<IGitHubIssueClient, GitHubIssueClient>();
 
 // Slice 3 — user-keyed notifications. Singleton publisher resolves the hub
 // context to push "report-delivered" to a reporter's sub (routing via
@@ -59,8 +47,7 @@ builder.Services.AddHttpClient<IGitHubIssueClient, GitHubIssueClient>();
 builder.Services.AddSingleton<INotificationsPublisher, NotificationsPublisher>();
 
 // Slice 3 — deployment-watcher config + portal version probe. The probe is a
-// typed HttpClient (polls the portal's version.json); options are bound like
-// ReportingOptions/GitHubOptions. The hosted DeploymentWatcher itself is
+// typed HttpClient (polls the portal's version.json). The hosted DeploymentWatcher itself is
 // registered in AddMajikMatches (Mongo-gated — it needs MatchReportRepository).
 var deploymentOptions = builder.Configuration.GetSection(DeploymentOptions.SectionName)
     .Get<DeploymentOptions>() ?? new DeploymentOptions();

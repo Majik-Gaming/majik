@@ -291,10 +291,16 @@ public sealed class TargetlessTriggerModesTests
         game.Services.Triggers.EnqueuePending(trigger);
         game.Script(game.Alice).QueueMode(1);
         await Announce(game);
-        var entryId = game.Services.Stack.TopEntryId!.Value;
-        trigger.ModeOfEntry(entryId).Should().NotBeNull();
+        var stack = game.Services.Stack;
+        var entryId = stack.TopEntryId!.Value;
+        var firing = (TriggeredAbility)stack.Top!;
+        firing.ModeOfEntry(entryId).Should().NotBeNull();
         game.Services.Stack.Clear();
-        trigger.ModeOfEntry(entryId).Should().BeNull();
+        firing.ModeOfEntry(entryId).Should().BeNull();
+
+        firing.SetChosenModes([0]);
+        var repush = () => stack.Push(firing);
+        repush.Should().Throw<InvalidOperationException>();
 
         var putWithoutMode = () => game.Services.Stack.Push(trigger);
         putWithoutMode.Should().Throw<InvalidOperationException>();
