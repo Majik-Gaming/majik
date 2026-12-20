@@ -1,0 +1,5 @@
+card	line	proved by	text
+Lay Waste	hash	c02c53a18167cf00	
+Lay Waste	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R} Sorcery
+Lay Waste	1	family:destroy-target(land)	Destroy target land.
+Lay Waste	2	family:cycling({2})	Cycling {2}

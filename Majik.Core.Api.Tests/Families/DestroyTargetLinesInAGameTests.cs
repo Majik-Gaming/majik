@@ -30,13 +30,14 @@ public sealed class DestroyTargetLinesInAGameTests
     };
 
     public static readonly WholeLineFamily Family = FamilyRegistry.LineFamily("destroy-target");
+    private static readonly CyclingFamily Cycling = new();
 
     private const string Siege = "Invasion of Gobakhan // Lightshield Array";
 
     // Every permanent type of CR 110.4, written out here and not taken from the family.
-    private static readonly string[] Types = ["artifact", "battle", "creature", "enchantment", "land", "planeswalker"];
+    internal static readonly string[] Types = ["artifact", "battle", "creature", "enchantment", "land", "planeswalker"];
 
-    private static IReadOnlyList<string>? Kinds(string phrase)
+    internal static IReadOnlyList<string>? Kinds(string phrase)
     {
         if (phrase == "permanent") return Types;
         if (phrase == "nonland permanent") return Types.Where(t => t != "land").ToList();
@@ -45,7 +46,7 @@ public sealed class DestroyTargetLinesInAGameTests
     }
 
     /// <summary>A permanent of exactly one card type each.</summary>
-    private static readonly Dictionary<string, string> Example = new()
+    internal static readonly IReadOnlyDictionary<string, string> Example = new Dictionary<string, string>()
     {
         ["artifact"] = "Lotus Petal", ["creature"] = "Grizzly Bears", ["enchantment"] = "Seal of Fire",
         ["land"] = "Forest", ["planeswalker"] = "Karn Liberated", ["battle"] = Siege,
@@ -53,9 +54,18 @@ public sealed class DestroyTargetLinesInAGameTests
 
     public static TheoryData<string> Cards() => Family.Cards();
 
-    // The per-card proof covers this generated activation. Other printed matches need their own games.
-    public static bool Plays(CardEntity card, PrintedLine line) =>
-        line.Text.StartsWith("Destroy target ", StringComparison.Ordinal) || card.Name == ThrashingBrontodonInAGameTests.Brontodon;
+    // Only a lone destruction spell or one alongside an independent cycling ability is claimed here.
+    // The paid sacrifice activation is played on generated cards, including flash and combat keyword siblings.
+    public static bool Plays(CardEntity card, PrintedLine line)
+    {
+        if (!line.Text.StartsWith("Destroy target ", StringComparison.Ordinal))
+            return NamedCardFactory.DeclaredDefinitionOf(card.Name) is not null;
+
+        var siblings = PrintedLines.Of(card).Where(other => other.Number > 0 && other.Number != line.Number).Take(2).ToArray();
+        return siblings.Length == 0 || siblings is [var sibling]
+            && Cycling.Read(card, sibling.RecordText) is { } cycling
+            && Cycling.Define(cycling) is not null;
+    }
 
     [Theory]
     [MemberData(nameof(Cards))]
@@ -117,7 +127,7 @@ public sealed class DestroyTargetLinesInAGameTests
     }
 
     /// <summary>The permanent on the battlefield; a planeswalker or battle enters, so it has its loyalty or defense.</summary>
-    private static async Task<Permanent> Arrive(TestGame game, Majik.Core.Players.Player controller, string name) =>
+    internal static async Task<Permanent> Arrive(TestGame game, Majik.Core.Players.Player controller, string name) =>
         name == Siege || EmbeddedCardRepository.Shared.GetByName(name)!.TypeLine.Contains("Planeswalker", StringComparison.Ordinal)
             ? (Permanent)await game.EnterAsync(controller, name)
             : (Permanent)game.Place(controller, name);
