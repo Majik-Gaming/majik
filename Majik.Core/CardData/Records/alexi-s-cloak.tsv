@@ -1,0 +1,6 @@
+card	line	proved by	text
+Alexi's Cloak	hash	1dc8f4c02a0e8234	
+Alexi's Cloak	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Enchantment — Aura
+Alexi's Cloak	1	family:flash(this)	Flash
+Alexi's Cloak	2	family:enchant-creature(creature)	Enchant creature
+Alexi's Cloak	3	family:static-bonus(enchanted shroud)	Enchanted creature has shroud.

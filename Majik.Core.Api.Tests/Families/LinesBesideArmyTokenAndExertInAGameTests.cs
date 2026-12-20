@@ -751,7 +751,7 @@ public sealed class LinesBesideArmyTokenAndExertInAGameTests
         (await game.CastAsync(game.Alice, alarm)).Should().BeTrue();
         await game.ResolveAsync();
         var actions = game.Record<KeywordActionEvent>();
-        int Soldiers() => game.Alice.Zones.Battlefield.GetCards().OfType<Permanent>().Count(p => p.IsToken && p.Name == "Soldier");
+        int Soldiers() => game.Alice.Zones.Battlefield.GetCards().OfType<Permanent>().Count(p => p.IsToken && p.Name == "Soldier Token");
 
         // Not in another player's upkeep.
         await game.RunTurnAsync(game.Bob, turn: 2);

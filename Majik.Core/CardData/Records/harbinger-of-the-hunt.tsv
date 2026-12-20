@@ -1,0 +1,6 @@
+card	line	proved by	text
+Harbinger of the Hunt	hash	5def5c28a65d72f9	
+Harbinger of the Hunt	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R}{G} Creature — Dragon 5/3
+Harbinger of the Hunt	1	ActivatedFlyingSweepInAGameTests.FlyingLetsTheDragonAttackOverGroundedBlockers, family:combat-keyword(flying)	Flying
+Harbinger of the Hunt	2	ActivatedFlyingSweepInAGameTests.TheGroundSweepHitsEachCreatureWithoutFlyingIncludingTheSourceIfGrounded, family:activated-flying-sweep({2}{R}: This creature deals 1 damage to each creature without flying.)	{2}{R}: This creature deals 1 damage to each creature without flying.
+Harbinger of the Hunt	3	ActivatedFlyingSweepInAGameTests.TheFlyingSweepHitsEachOtherCreatureWithFlyingAcrossFourSeats, family:activated-flying-sweep({2}{G}: This creature deals 1 damage to each other creature with flying.)	{2}{G}: This creature deals 1 damage to each other creature with flying.

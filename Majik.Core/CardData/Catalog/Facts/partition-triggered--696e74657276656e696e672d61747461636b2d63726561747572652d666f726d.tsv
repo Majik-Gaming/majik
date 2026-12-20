@@ -1,0 +1,7 @@
+family	partition	scenario	result	games	exclusions
+triggered	intervening-attack-creature-form	Baseline	passed	TriggeredLineProofTests.Baseline_EveryReadingDoesWhatItsWordsSay	-
+triggered	intervening-attack-creature-form	ControlChange	passed	NogiInAGameTests.TheFiringChecksItsOwnControllerAndChangesTheSameSourceAfterTheft	-
+triggered	intervening-attack-creature-form	LastKnownInformation	passed	NogiInAGameTests.AWaitingFiringDoesNotChangeNogiAfterItBlinks	-
+triggered	intervening-attack-creature-form	ThreeSeats	passed	NogiInAGameTests.TheThirdSeatUsesItsOwnEffectiveDragonsAndThereIsNoSecondAttack	-
+triggered	intervening-attack-creature-form	Replacement	passed	NogiInAGameTests.TheNewBaseKeepsCountersAndOtherTypesEvenWhenCombatDamageIsPrevented	-
+triggered	intervening-attack-creature-form	Copy	passed	NogiInAGameTests.TheAbilityOnACopyUsesThatObjectThroughCleanup	-
