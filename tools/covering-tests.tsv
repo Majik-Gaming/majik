@@ -533,6 +533,10 @@ Majik.Core/Abilities/Dethrone.cs	Majik.Core.Api.Tests	class	Families.ScourgeOfTh
 Majik.Core/Definitions/Frames/FirstAttacksSelf.cs	Majik.Core.Api.Tests	class	Families.ScourgeOfTheThroneInAGameTests	-	CR 603.4: check the attacking source and life leader again at resolution
 Majik.Core/Definitions/Effects/AdditionalCombat.cs	Majik.Core.Api.Tests	class	Families.ScourgeOfTheThroneReplayTests	-	CR 500.8: replay the same extra combat without adding another main phase
 Majik.Core/CardText/Families/FirstAttackMostLifeCombatFamily.cs	Majik.Core.Api.Tests	class	Families.ScourgeOfTheThroneInAGameTests	-	CR 603.4: prove the whole ordinary printed paragraph through a real game
+Majik.Core/CardText/Families/PaidAttackCombatFamily.cs	Majik.Core.Api.Tests	class	Families.PaidAttackCombatInAGameTests	-	CR 508.3a and 118.12: the ordinary attack trigger offers a fixed resolution payment
+Majik.Core/Definitions/Effects/PayForAdditionalCombat.cs	Majik.Core.Api.Tests	class	Families.PaidAttackCombatInAGameTests	-	CR 500.8: paid firings untap the current attackers and insert a combat phase
+Majik.Core/Definitions/Effects/PayForAdditionalCombat.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.TriggeredMayInventoryTests	-	The live attack trigger offers its optional resolution payment
+Majik.Core/Definitions/Effects/PayForAdditionalCombat.cs	Majik.Core.Tests	class	Definitions.DefinitionCaseRegistryTests	-	The typed payment effect has a structural record example
 Majik.Core/CardText/Families/Triggers/ObjectAttacksTriggerFamily.cs	Majik.Core.Tests	class	CardText.FilteredCreatureAttackReaderTests	-	CR 508.3a: only the supported declared subtype phrase is read
 Majik.Core/CardText/Families/Triggers/ObjectAttacksTriggerFamily.cs	Majik.Core.Api.Tests	class	Families.UtvaraHellkiteInAGameTests	-	CR 508.3a: one firing per qualifying declared attacker
 Majik.Core/CardText/Families/Triggers/ObjectAttacksTriggerFamily.cs	Majik.Core.Api.Tests	class	Families.AtarkaWorldRenderInAGameTests	-	exact declared attacker, countered firing, subtype changes, and stack replay
