@@ -261,6 +261,24 @@ public sealed class CharacteristicManaPaymentTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
+    public void AConditionUnsupportedByTheLiveReaderIsUnavailableInTheOpeningProposal(bool nested)
+    {
+        using var game = new TestGame();
+        game.Place(game.Alice, "Shivan Dragon");
+        game.Place(game.Alice, "Forest");
+        var gate = game.Place(game.Alice, new Artifact("Mana gate", ""));
+        var filter = ObjectFilter.Suspected;
+        if (nested) filter = ObjectFilter.Is(CardType.Creature) & filter;
+        var ability = new ManaAbility(gate, game.Alice, ManaCost.Parse("B"), ManaRead.Controls(gate, filter));
+        gate.AddAbility(ability);
+
+        ability.CanActivate().Should().BeFalse();
+        TestPayments.Request(game.Alice, "GB").Proposal.Should().BeNull();
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
     public async Task SacrificingAControlDurationSourceReturnsThePowerWitnessBeforeTheNextActivation(bool altarFirst)
     {
         using var game = new TestGame();

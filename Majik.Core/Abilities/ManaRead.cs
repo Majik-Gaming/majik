@@ -92,8 +92,13 @@ internal static class ManaRead
     internal static Func<bool> Controls(Permanent source, ObjectFilter filter) =>
         Controls(source, filter, Sublayer.PtSwitch, needsBoardFacts: true);
 
-    private static Func<bool> Controls(Permanent source, ObjectFilter filter, Sublayer through, bool needsBoardFacts) =>
-        new ManaRead<bool>(ManaReadFrom.Battlefield, state =>
+    private static Func<bool> Controls(Permanent source, ObjectFilter filter, Sublayer through, bool needsBoardFacts)
+    {
+        if (!LiveDefinition.SupportsActivationCondition(filter)) return FixedChoice(() => false);
+
+        var supportsProjection = LiveDefinition.Supports(filter);
+
+        return new ManaRead<bool>(ManaReadFrom.Battlefield, state =>
         {
             var controller = source.Controller ?? (source.Zone == ZoneType.Battlefield ? null : source.Owner);
             if (controller is null) return false;
@@ -102,8 +107,9 @@ internal static class ManaRead
                 if (!state.TryCharacteristicView(through, needsBoardFacts, out var projected)) return false;
                 if (projected is not null)
                 {
-                    if (!LiveDefinition.Supports(filter) || !projected.TryGet(source.Ref, out var bearer)
-                        || bearer.Controller != state.Payer.Ref) return false;
+                    if (!supportsProjection || !projected.TryGet(source.Ref, out var bearer)
+                        || bearer.Controller != state.Payer.Ref)
+                        return false;
                     var scope = new EffectScope(projected, source.Ref, bearer.Controller);
                     foreach (var index in projected.Board.IndexesIn(ZoneType.Battlefield))
                     {
@@ -121,6 +127,7 @@ internal static class ManaRead
                     return true;
             return false;
         }, through).Live;
+    }
 
     internal static Func<T> Counters<T>(Permanent source, CounterType kind, Func<int, T> evaluate) =>
         new ManaRead<T>(ManaReadFrom.SourceCounters, state => evaluate(source.Counters.Count(kind)
