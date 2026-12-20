@@ -84,8 +84,12 @@ public sealed class ColorChoice
 
     internal ManaCost LinkedMana(bool doubled) => LinkedColor is { } color ? CostForColor(color, doubled) : ManaCost.Zero;
 
-    internal ManaCost PreviewLinkedMana(bool doubled) => _card.Zone == ZoneType.Battlefield
-        ? LinkedMana(doubled) : CostForColor(_defaultColor, doubled);
+    internal ManaCost PreviewLinkedMana(bool doubled)
+    {
+        var color = LinkedColor;
+        if (color is null && _card.Zone != ZoneType.Battlefield) color = _defaultColor;
+        return color is { } chosen ? CostForColor(chosen, doubled) : ManaCost.Zero;
+    }
 
     private static ManaColor Validate(ManaColor color) => color switch
     {

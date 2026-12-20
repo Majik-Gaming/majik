@@ -326,6 +326,50 @@ public sealed class ChooseColorEntryInAGameTests
         await Tap(game, game.Alice, land, ManaAbilityOf(land, 1), "G");
     }
 
+    [Theory]
+    [InlineData("Coldsteel Heart", "2")]
+    [InlineData("Heraldic Banner", "3")]
+    public async Task TempleCannotPayWithItsOldColorWhileItCopiesAnArtifact(string artifactName, string cost)
+    {
+        using var game = new TestGame(new(Deck: [Temple, artifactName, "Llanowar Elves"]));
+        var seat = game.Alice;
+        var artifact = DeckCardInHand(game, seat, artifactName);
+        var land = DeckCardInHand(game, seat, Temple);
+        var elves = DeckCardInHand(game, seat, "Llanowar Elves");
+        game.Place(seat, "Shivan Dragon");
+        game.AddMana(seat, cost);
+        QueueColor(game, seat, ManaColor.Blue);
+        (await game.CastAsync(seat, artifact)).Should().BeTrue();
+        await game.ResolveAsync();
+
+        QueueColor(game, seat, ManaColor.Green);
+        await Play(game, seat, land);
+        var coating = (Permanent)game.Place(seat, "Liquimetal Coating");
+        var saheeli = (Permanent)game.Place(seat, "Saheeli, Sublime Artificer");
+        (await game.ActivateAsync(seat, coating.EffectiveAbilities.OfType<ActivatedAbility>().Single(), land))
+            .Should().BeTrue();
+        await game.ResolveAsync();
+        var copy = saheeli.EffectiveAbilities.OfType<LoyaltyAbility>().Single(ability => ability.LoyaltyChange == -2);
+        game.Script(seat).QueueTargets([land]);
+        game.Script(seat).QueueTargets([artifact]);
+        (await game.ActAsync(seat, new PriorityAction.ActivateLoyaltyAbility(copy, [])))
+            .Should().BeTrue();
+        await game.ResolveAsync();
+        land.GetEffectiveName().Should().Be(artifactName);
+
+        (await game.CastAsync(seat, elves)).Should().BeFalse();
+        elves.Zone.Should().Be(ZoneType.Hand);
+        var mana = land.EffectiveAbilities.OfType<ManaAbility>().Single();
+        mana.ManaGenerated.Should().Be(ManaCost.Zero);
+        await Tap(game, seat, land, mana, "");
+        land.IsTapped.Should().BeTrue();
+
+        game.Services.Effects.ExpireEndOfTurn();
+        land.GetEffectiveName().Should().Be(Temple);
+        Fx.Untap(land).Should().BeTrue();
+        await Tap(game, seat, land, ManaAbilityOf(land, 1), "G");
+    }
+
     [Fact]
     public async Task ACopyMadeDuringEntryChoosesAndKeepsItsColorThroughASecondCopyOfTheSameLand()
     {

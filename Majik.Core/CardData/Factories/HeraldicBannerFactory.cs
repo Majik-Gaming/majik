@@ -93,26 +93,11 @@ public static class HeraldicBannerFactory
         ArgumentNullException.ThrowIfNull(owner);
 
         var artifact = (Artifact)CardDefinitionFactory.Build(Definition, owner);
-        Permanent abilitySource = artifact;
         artifact.SetOwner(owner);
         artifact.SetController(owner);
 
-        // CR 614.12 — one shared per-card choice holder seeded to a
-        // deterministic default (White), so a pre-ETB / no-agent activation
-        // produces exactly ONE colour. The overlay ChooseColorReplacement
-        // stamps the agent's real pick as the artifact enters.
-        var choice = ColorChoice.Declare(artifact, ManaColor.White);
-
-        // "{T}: Add one mana of the chosen color." — a single dynamic-output
-        // ManaAbility reading the holder (CR 605.1a / 614.12).
-        artifact.AddAbility(new ManaAbility(
-            source: artifact,
-            controller: owner,
-            manaGenerator: ManaRead.FixedChoice(choice.SinglePip),
-            canActivateCheck: ManaRead.Cost(() => !abilitySource.IsTapped),
-            printedManaGenerated: choice.SinglePip(),
-            spendRestriction: null,
-            livePreview: () => choice.SinglePip()));
+        var choice = ColorChoice.Declare(artifact);
+        artifact.AddAbility(new ChosenColorManaAbility(artifact, owner, choice, doubled: false));
 
         if (continuousEffects != null)
         {
