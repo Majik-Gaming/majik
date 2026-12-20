@@ -610,6 +610,10 @@ public static class Fx
     public static ValueTask MoveToGraveyardAsync(IReadOnlyList<ICard> cards, ResolutionContext ctx) =>
         MoveToGraveyardAsync(cards, ZoneMoveReason.Destroy, ctx);
 
+    /// <summary>CR 701.8, 614.6. The departures this destruction actually committed.</summary>
+    internal static ValueTask<IReadOnlyList<CommittedZoneMove>> DestroyAndReportAsync(IReadOnlyList<ICard> cards,
+        ResolutionContext ctx) => OracleSpellBinder.DestroyAndReportAsync(cards, ctx);
+
     /// <summary><see cref="MoveToExile(ICard)"/>, awaited.</summary>
     public static ValueTask MoveToExileAsync(ICard card, ResolutionContext ctx) => MoveToExileAsync([card], ctx);
 
