@@ -339,6 +339,7 @@ public static class OracleSpellBinder
             else if (card.Zone == ZoneType.Hand) owner.Zones.Hand.RemoveCard(card);
             else if (card.Zone == ZoneType.Library) owner.Zones.Library.RemoveCard(card);
             owner.Zones.Exile.AddCard(card);
+            return;
         }
         card.SetZone(ZoneType.Exile);
     }
