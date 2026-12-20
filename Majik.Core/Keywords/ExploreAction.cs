@@ -67,7 +67,7 @@ public static class ExploreAction
         CancellationToken ct = default,
         bool permanentHasLeft = false) =>
         ExploreAsync(creature, controller, decisions, game, replacements, eventBus, zones,
-            ct, permanentHasLeft, (creature as Card)?.Ref);
+            ct, permanentHasLeft, permanentHasLeft ? null : (creature as Card)?.Ref);
 
     /// <summary>CR 701.44c, 608.2h. A firing names the explorer's object. Let its current or last controller explore.</summary>
     internal static ValueTask ExploreAsync(TriggeringObject subject, ResolutionContext context)

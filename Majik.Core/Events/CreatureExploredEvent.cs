@@ -31,7 +31,10 @@ public class CreatureExploredEvent : GameEvent
     /// <summary>The card whose permanent explored (CR 701.44a).</summary>
     public ICard Creature { get; }
 
-    /// <summary>CR 701.44c. The incarnation that explored, which may have left the battlefield.</summary>
+    /// <summary>
+    /// CR 701.44c. The incarnation that explored, if the caller knows it.
+    /// A departed permanent can still have a known reference.
+    /// </summary>
     public ObjectRef? ExploredObject { get; }
 
     /// <summary>The exploring permanent's controller — the player who revealed
