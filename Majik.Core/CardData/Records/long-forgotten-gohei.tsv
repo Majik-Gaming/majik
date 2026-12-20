@@ -1,0 +1,5 @@
+card	line	proved by	text
+Long-Forgotten Gohei	hash	2e74a875a1216c9b	
+Long-Forgotten Gohei	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3} Artifact
+Long-Forgotten Gohei	1	family:spell-cost-reduction(1;Arcane)	Arcane spells you cast cost {1} less to cast.
+Long-Forgotten Gohei	2	family:static-bonus(group-pt Spirit +1/+1)	Spirit creatures you control get +1/+1.

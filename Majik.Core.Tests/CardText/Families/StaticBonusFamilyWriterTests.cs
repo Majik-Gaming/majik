@@ -2,6 +2,7 @@ using FluentAssertions;
 using Majik.Core.CardData;
 using Majik.Core.CardText;
 using Majik.Core.CardText.Families;
+using Majik.Core.Cards.Types;
 using Majik.Core.Definitions;
 using Majik.Core.Layers;
 using Majik.Core.Targeting;
@@ -112,6 +113,151 @@ public sealed class StaticBonusFamilyWriterTests
     public void LeavesOtherGroupChangesToTheirOwnShape(string line) => Read(line, "Enchantment").Should().BeNull();
 
     [Theory]
+    [InlineData("Dragon creatures you control get +3/+3.", "group-pt Dragon +3/+3", "Dragon", 3, 3)]
+    [InlineData("Sliver creatures you control get +0/+1.", "group-pt Sliver +0/+1", "Sliver", 0, 1)]
+    [InlineData("Soldier creatures you control get +1/+2.", "group-pt Soldier +1/+2", "Soldier", 1, 2)]
+    public void RoundTripsAControlledSubtypeBonus(string line, string parameters, string subtype, int power, int toughness)
+    {
+        var reading = Read(line, "Enchantment")!;
+        reading.Parameters.Should().Be(parameters);
+        Family.TryRender(reading).Should().Be(line);
+        var call = _writer.TryWriteAbility(Family.Define(reading)!.Value.Single(), "Fixture Anthem")!.Value.Call;
+        call.Should().Contain($"ObjectFilter.Is(CardType.Creature) & ObjectFilter.Is(CardSubtype.{subtype})")
+            .And.Contain("& ObjectFilter.YouControl")
+            .And.Contain($"PtFormula.Of({power}, {toughness})");
+    }
+
+    private const string DragonBonus = "Dragon creatures you control get +3/+3.";
+
+    [Theory]
+    [InlineData("Station\n12+ | Flying\n" + DragonBonus, "Artifact — Spacecraft")]
+    [InlineData("Station\nSTATION 12\nFlying\n" + DragonBonus, "Artifact — Spacecraft")]
+    [InlineData("Choose one —\n• " + DragonBonus + "\n• Draw a card.", "Enchantment")]
+    [InlineData("Solved — " + DragonBonus, "Enchantment — Case")]
+    [InlineData("{1}{U}: Level 2\n" + DragonBonus, "Enchantment — Class")]
+    [InlineData("Target creature gains \"Flying.\n" + DragonBonus + "\nTrample.\"", "Enchantment")]
+    [InlineData("Target creature gains “Flying.\n" + DragonBonus + "\nTrample.”", "Enchantment")]
+    [InlineData("Draw a card.", "Enchantment")]
+    [InlineData(DragonBonus, "Instant")]
+    [InlineData(DragonBonus, "Sorcery")]
+    public void AControlledSubtypeBonusMustBeItsOwnOrdinaryPermanentParagraph(string oracle, string typeLine)
+    {
+        var card = Row("Fixture Anthem", typeLine, text: oracle, cost: "{2}", power: null, toughness: null);
+        Family.Read(card, DragonBonus).Should().BeNull();
+    }
+
+    [Fact]
+    public void AClosedQuotationCanPrecedeAnOrdinarySubtypeBonus()
+    {
+        var card = Row("Fixture Anthem", "Enchantment", text: "Target creature gains “Flying.\nTrample.”\n" + DragonBonus,
+            cost: "{2}", power: null, toughness: null);
+        Family.Read(card, DragonBonus).Should().NotBeNull();
+    }
+
+    [Theory]
+    [InlineData("\"", "\"")]
+    [InlineData("“", "”")]
+    public void AQuotedCopyWithTrailingInstructionsLeavesTheSameTextAmbiguous(string open, string close)
+    {
+        var quoted = $"{{T}}: This creature gains {open}Flying.\n{DragonBonus}{close} Activate only as a sorcery.";
+        foreach (var oracle in new[] { $"{DragonBonus}\n{quoted}", $"{quoted}\n{DragonBonus}" })
+        {
+            var card = Row("Fixture Anthem", "Enchantment", text: oracle, cost: "{2}", power: null, toughness: null);
+            Family.Read(card, DragonBonus).Should().BeNull();
+        }
+    }
+
+    [Theory]
+    [InlineData("“", "”", "“", "”")]
+    [InlineData("\"", "\"", "“", "”")]
+    [InlineData("“", "”", "\"", "\"")]
+    [InlineData("\"", "\"", "\"", "\"")]
+    public void NestedQuotedSubtypeBonusesRequireAnExactOwnedOccurrence(string outerOpen, string outerClose,
+        string innerOpen, string innerClose)
+    {
+        var ordinary = Row("Fixture Anthem", "Enchantment", text: DragonBonus, cost: "{2}", power: null, toughness: null);
+        var reading = Family.Read(ordinary, DragonBonus)!;
+        reading.Should().NotBeNull();
+
+        foreach (var trailingInstruction in new[] { "", " Activate only as a sorcery." })
+        {
+            var grant = $"Equipped creature has {outerOpen}{{T}}: Create a 1/1 red Dragon creature token with {innerOpen}Flying\n" +
+                DragonBonus + innerClose + trailingInstruction + outerClose;
+            foreach (var oracle in new[] { grant, DragonBonus + "\n" + grant, grant + "\n" + DragonBonus })
+            {
+                var card = Row("Fixture Anthem", "Enchantment", text: oracle, cost: "{2}", power: null, toughness: null);
+                var lines = PrintedLines.Of(card);
+                var quoted = lines.Single(line => line.Text.StartsWith(DragonBonus + innerClose, StringComparison.Ordinal));
+
+                Family.Read(card, DragonBonus).Should().BeNull();
+                Grammar.Engine.ReadLine<LineReading>(DragonBonus, card, out _).Should().BeNull();
+                Family.Read(card, quoted).Should().BeNull();
+                Grammar.Engine.ReadLine<LineReading>(quoted, card, out _).Should().BeNull();
+
+                if (oracle == grant)
+                    continue;
+                var owned = lines.Single(line => line.Text == DragonBonus);
+                Family.Read(card, owned).Should().Be(reading);
+                Grammar.Engine.ReadLine<LineReading>(owned, card, out _).Should().Be(reading);
+            }
+        }
+    }
+
+    [Theory]
+    [InlineData("To solve — You control a Dragon.\nSolved — " + DragonBonus, "Enchantment — Case")]
+    [InlineData("Choose one —\n• " + DragonBonus + "\n• Draw a card.", "Enchantment")]
+    [InlineData("Station\n8+ | " + DragonBonus, "Artifact — Spacecraft")]
+    public void ScopedDuplicatesLeaveTextOnlySubtypeBonusReadingsAmbiguous(string scoped, string typeLine)
+    {
+        foreach (var oracle in new[] { $"{DragonBonus}\n{scoped}", $"{scoped}\n{DragonBonus}" })
+        {
+            var card = Row("Fixture Anthem", typeLine, text: oracle, cost: "{2}", power: null, toughness: null);
+            Family.Read(card, DragonBonus).Should().BeNull();
+            Grammar.Engine.ReadLine<LineReading>(DragonBonus, card, out _).Should().BeNull();
+        }
+    }
+
+    [Fact]
+    public void RepeatedOrdinarySubtypeBonusesRemainReadable()
+    {
+        var card = Row("Fixture Anthem", "Enchantment", text: $"{DragonBonus}\n{DragonBonus}",
+            cost: "{2}", power: null, toughness: null);
+        var reading = Family.Read(card, DragonBonus);
+        reading.Should().NotBeNull();
+        Grammar.Engine.ReadLine<LineReading>(DragonBonus, card, out _).Should().Be(reading);
+    }
+
+    [Theory]
+    [InlineData("Other Dragon creatures you control get +3/+3.")]
+    [InlineData("Dragon creatures opponents control get +3/+3.")]
+    [InlineData("Attacking Dragon creatures you control get +3/+3.")]
+    [InlineData("Dragons you control get +3/+3.")]
+    [InlineData("Spaceship creatures you control get +3/+3.")]
+    [InlineData("Spacecraft creatures you control get +3/+3.")]
+    [InlineData("Dragon creatures you control get +3/+3 and have flying.")]
+    [InlineData("Dragon creatures you control get +3/+3 until end of turn.")]
+    [InlineData("Dragon creatures you control get +3/+3 if you control a Forest.")]
+    [InlineData("Dragon creatures you control get -3/+3.")]
+    [InlineData("Dragon creatures you control get +03/+3.")]
+    [InlineData("Dragon creatures you control get +2147483648/+3.")]
+    public void LeavesOtherSubtypeBonusesToTheirOwnShapes(string line) => Read(line, "Enchantment").Should().BeNull();
+
+    [Fact]
+    public void ControlledSubtypeBonusWriterRequiresTheExactSelectorPartAndDuration()
+    {
+        var dragons = ObjectFilter.Is(CardType.Creature) & ObjectFilter.Is(CardSubtype.Dragon);
+        var controlled = Selector.Permanents(dragons & ObjectFilter.YouControl);
+        AbilitySourceCall? Write(ContinuousEffectDef effect) => _writer.TryWriteAbility(new AbilityDef.Static(effect), "Fixture Anthem");
+
+        Write(ContinuousEffectDef.Of(controlled, Change(3, 3))).Should().NotBeNull();
+        Write(ContinuousEffectDef.Of(Selector.Permanents(dragons), Change(3, 3))).Should().BeNull();
+        Write(ContinuousEffectDef.Of(Selector.Permanents(ObjectFilter.Is(CardSubtype.Dragon) & ObjectFilter.YouControl), Change(3, 3)))
+            .Should().BeNull();
+        Write(ContinuousEffectDef.Of(controlled, Change(3, 3), Keywords("Flying"))).Should().BeNull();
+        Write(new ContinuousEffectDef(controlled, [Change(3, 3)], DurationDef.UntilEndOfTurn)).Should().BeNull();
+    }
+
+    [Theory]
     [InlineData("Equipped creature gets +1/+1 and has trample.")]
     [InlineData("Equipped creature gets −2/−1 and has reach.")]
     [InlineData("Equipped creature has deathtouch and lifelink.")]
@@ -192,6 +338,8 @@ public sealed class StaticBonusFamilyWriterTests
     [InlineData("Accorder's Shield")]
     [InlineData("Ramosian Greatsword")]
     [InlineData("Boots of Speed")]
+    [InlineData("Crucible of Fire")]
+    [InlineData("Undead Warchief")]
     public void TheGeneratedDefinitionHasNoDrift(string name)
     {
         using var folder = new GeneratedFolder();
