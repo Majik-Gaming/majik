@@ -44,7 +44,6 @@ public sealed partial class PathOfDiscoveryInAGameTests
     [Theory]
     [InlineData(2)]
     [InlineData(4)]
-    [Validates(Path, 0)]
     public async Task StrictDeckConstructionInstallsTheAbilityOnTheNamedEnchantment(int seats)
     {
         Assert.Empty(CardPlayability.RefusedIn([Path], EmbeddedCardRepository.Shared, seats));
