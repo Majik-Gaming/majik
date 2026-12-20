@@ -18,6 +18,8 @@ public enum SectionKind
     Case,
     /// <summary>A per-mode cost line, "+ {cost} — effect". The label is its cost.</summary>
     ModeCost,
+    /// <summary>An ability linked to a choice made during entry (CR 607.2m).</summary>
+    Anchor,
 }
 
 /// <summary>A section: its <see cref="SectionKind"/> and the label that tells one of that kind from another.</summary>
@@ -61,8 +63,11 @@ internal enum PrintedParagraphContext
 /// <param name="Face">The face the line is on, for a multi-faced card whose text is on its faces; null otherwise.</param>
 public sealed record PrintedLine(int Number, string Text, LineSection Section, IReadOnlyList<LinePart> Parts, string? Face = null)
 {
-    /// <summary>A modal line: a header and its modes.</summary>
-    public bool IsModal => Parts.Count > 1;
+    /// <summary>A modal line: a header and its stack modes (CR 700.2).</summary>
+    public bool IsModal => IsGrouped && !IsAnchoredChoice;
+
+    internal bool IsGrouped => Parts.Count > 1;
+    internal bool IsAnchoredChoice => IsGrouped && Parts[1].Section.Kind == SectionKind.Anchor;
 
     internal PrintedLines.Source? Source { get; init; }
 

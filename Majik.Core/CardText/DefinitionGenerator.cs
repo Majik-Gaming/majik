@@ -156,7 +156,8 @@ public static class DefinitionGenerator
     internal static SpellDef? ComposeSpellParagraphs(SpellDef? first, SpellDef? second) =>
         first is { Targets.Count: 0 } && second is { Targets.Count: 0 }
         && (AdditionalLandPlaySpellFamily.CanPrecedeTrailingDraw(first.Effect, second.Effect)
-            || OrderedCreatureDrawLifeGainFamily.CanCompose(first.Effect, second.Effect))
+            || OrderedCreatureDrawLifeGainFamily.CanCompose(first.Effect, second.Effect)
+            || OrderedPowerDrawHandCastFamily.CanCompose(first.Effect, second.Effect))
             ? new SpellDef(first.Targets, new EffectDef.Sequence(Seq.Of(first.Effect, second.Effect)))
             : null;
 

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Chartooth Cougar	hash	5eea218dd677c253	
+Chartooth Cougar	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{R} Creature — Cat Beast 4/4
+Chartooth Cougar	1	family:pump-until-end-of-turn(fixed-self-power;1;0;{R})	{R}: This creature gets +1/+0 until end of turn.
+Chartooth Cougar	2	family:typecycling(Mountaincycling;{2})	Mountaincycling {2}

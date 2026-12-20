@@ -1,0 +1,4 @@
+card	line	proved by	text
+Storm Shaman	hash	869d78bc8d775376	
+Storm Shaman	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Creature — Human Cleric Shaman 0/4
+Storm Shaman	1	family:pump-until-end-of-turn(fixed-self-power;1;0;{R})	{R}: This creature gets +1/+0 until end of turn.
