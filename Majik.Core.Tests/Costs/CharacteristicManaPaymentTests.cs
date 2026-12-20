@@ -151,6 +151,114 @@ public sealed class CharacteristicManaPaymentTests
     }
 
     [Theory]
+    [InlineData(false, "verge")]
+    [InlineData(true, "verge")]
+    [InlineData(false, "dryad")]
+    [InlineData(true, "control")]
+    public async Task CreatureAnimationDoesNotPreventIndependentManaReads(bool kaito, string read)
+    {
+        using var game = new TestGame();
+        game.SetTurn(game.Alice);
+        if (kaito)
+        {
+            var walker = game.Enter(game.Alice, KaitoBaneOfNightmaresFactory.Create(game.Alice, game.Services.Effects));
+            CountersService.Add(walker, CounterType.Loyalty);
+            walker.IsEffectivelyCreature().Should().BeTrue();
+        }
+        else
+        {
+            var land = game.Enter(game.Alice, MutavaultFactory.Create(game.Alice, game.Services.Effects));
+            game.AddMana(game.Alice, "C");
+            (await game.ActivateAsync(game.Alice, land.Abilities.OfType<IActivatedAbility>().Single())).Should().BeTrue();
+            await game.ResolveAsync();
+            land.IsEffectivelyCreature().Should().BeTrue();
+            land.Tap();
+        }
+
+        if (read == "verge") ((Permanent)game.Place(game.Alice, "Forest")).Tap();
+        if (read == "dryad")
+            game.Enter(game.Alice, DryadOfTheIlysianGroveFactory.Create(game.Alice, game.Services.Effects, game.Services.EventBus));
+        if (read == "control")
+        {
+            var keeper = game.Place(game.Bob, "Sower of Temptation");
+            var stolen = (Permanent)game.Place(game.Alice, "Grizzly Bears");
+            game.Services.Effects.Register(ControlEffects.GainWhileOnBattlefield(stolen, game.Bob, keeper));
+            stolen.Controller.Should().BeSameAs(game.Bob);
+        }
+
+        var first = game.Place(game.Alice, read == "verge" ? "Hushwood Verge" : "Forest");
+        var second = game.Place(game.Alice, read == "verge" ? "Hushwood Verge" : "Forest");
+        var request = TestPayments.Request(game.Alice, read == "verge" ? "WW" : "GG");
+        request.Abilities.Should().Contain(offer => offer.Source == first);
+        var plan = request.Proposal;
+        plan.Should().NotBeNull();
+        plan!.Activations.Select(use => use.Source).Should().BeEquivalentTo([first.Ref, second.Ref]);
+        request.Check(PaymentAnswer.Of(plan)).Should().BeNull();
+        var spell = game.Place(game.Alice, read == "verge" ? "White Knight" : "Grizzly Bears", ZoneType.Hand);
+        (await game.CastAsync(game.Alice, spell)).Should().BeTrue();
+        spell.Zone.Should().Be(ZoneType.Stack);
+        ((Permanent)first).IsTapped.Should().BeTrue();
+        ((Permanent)second).IsTapped.Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task TheProjectedLandGrantReadsTheEarlierCreatureChange()
+    {
+        using var game = new TestGame();
+        game.SetTurn(game.Alice);
+        // A cross-layer static enables the authoritative shared type pass in the live game.
+        game.Place(game.Bob, "Bello, Bard of the Brambles");
+        var mutavault = game.Enter(game.Alice, MutavaultFactory.Create(game.Alice, game.Services.Effects));
+        var grant = game.Place(game.Alice, new Artifact("Land grant", ""));
+        game.Services.Effects.Register(TypeEffects.AddSubtypeToPermanents(grant,
+            ObjectFilter.Is(CardType.Land) & ObjectFilter.Is(CardType.Creature) & ObjectFilter.Is(CardSubtype.Ninja), CardSubtype.Plains));
+        game.AddMana(game.Alice, "C");
+        (await game.ActivateAsync(game.Alice, mutavault.Abilities.OfType<IActivatedAbility>().Single())).Should().BeTrue();
+        await game.ResolveAsync();
+        mutavault.Tap();
+        CurrentTypes.HasSubtype(mutavault, CardSubtype.Plains).Should().BeTrue();
+        game.Place(game.Alice, "Hushwood Verge");
+        game.Place(game.Alice, "Hushwood Verge");
+
+        var request = TestPayments.Request(game.Alice, "WW");
+        request.Proposal.Should().NotBeNull();
+        request.Check(PaymentAnswer.Of(request.Proposal!)).Should().BeNull();
+    }
+
+    [Fact]
+    public void ACompactProposalMustSurviveAnUnsupportedProjection()
+    {
+        using var game = new TestGame();
+        var bearer = game.Place(game.Alice, new Artifact("Opaque animation", ""));
+        game.Services.Effects.Register(new KaitoAnimateEffect(bearer, () => true));
+        var forest = (Permanent)game.Place(game.Alice, "Forest");
+        game.Services.Effects.Register(TypeEffects.AddSubtype(forest, CardSubtype.Plains));
+        game.Place(game.Alice, "Forest");
+
+        TestPayments.Request(game.Alice, "GG").Proposal.Should().BeNull();
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void AProjectedConditionDeclinesLiveOnlyFilters(bool nested)
+    {
+        using var game = new TestGame();
+        game.Place(game.Alice, "Shivan Dragon");
+        var forest = (Permanent)game.Place(game.Alice, "Forest");
+        var gate = game.Place(game.Alice, new Artifact("Power gate", ""));
+        var filter = ObjectFilter.YouControlAGreatestPowerCreature;
+        if (nested) filter = ObjectFilter.Is(CardType.Creature) & filter;
+        var ability = new ManaAbility(gate, game.Alice, ManaCost.Parse("B"), ManaRead.Controls(gate, filter));
+        gate.AddAbility(ability);
+        ability.CanActivate().Should().BeTrue();
+
+        var state = ManaPaymentState.Start(game.Alice)
+            .Advance(forest.Abilities.OfType<ManaAbility>().Single(), ManaSpendContext.None).Single().After;
+        state.Advance(ability, ManaSpendContext.None).Should().BeEmpty();
+    }
+
+    [Theory]
     [InlineData(false)]
     [InlineData(true)]
     public async Task SacrificingAControlDurationSourceReturnsThePowerWitnessBeforeTheNextActivation(bool altarFirst)

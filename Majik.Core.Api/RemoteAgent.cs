@@ -113,6 +113,7 @@ public sealed class RemoteAgent : IPlayerAgent, Majik.Core.Decisions.ILibraryPic
     // The units of mana the open payment prompt lists, by the key a plan
     // names them with (ManaUnitDto.Key).
     private Dictionary<string, Majik.Core.Mana.ManaUnit> _pendingUnits = new();
+    private readonly Dictionary<int, ManaAbilityUse> _pendingManaOutputs = new();
     // CR 107.4f — the Phyrexian pips of the open mana prompt's cost, which a
     // ChooseManaCommand names by index to pay with life.
     private IReadOnlyList<Majik.Core.ValueObjects.ManaColor> _pendingPhyrexianPips = Array.Empty<Majik.Core.ValueObjects.ManaColor>();
@@ -1634,10 +1635,12 @@ public sealed class RemoteAgent : IPlayerAgent, Majik.Core.Decisions.ILibraryPic
         // CR 106.6, 605.3a — what a plan can name: each kind of unit, floating
         // or made by an ability the player could activate, under a key.
         var abilities = request.Abilities;
+        var proposal = request.Proposal;
         var floating = _player.ManaPool.Units;
         _pendingUnits = new Dictionary<string, Majik.Core.Mana.ManaUnit>();
+        _pendingManaOutputs.Clear();
         var keys = new Dictionary<Majik.Core.Mana.ManaUnit, string>();
-        foreach (var unit in floating.Concat(abilities.SelectMany(a => a.Makes)))
+        foreach (var unit in floating.Concat(abilities.SelectMany(a => a.Makes)).Concat(proposal?.Units ?? []))
         {
             if (keys.ContainsKey(unit)) continue;
             var key = "u" + keys.Count;
@@ -1648,9 +1651,13 @@ public sealed class RemoteAgent : IPlayerAgent, Majik.Core.Decisions.ILibraryPic
             k.Value, Majik.Core.Payments.CostSymbol.Of(k.Key.Color).ToString(),
             k.Key.Source == default ? null : k.Key.Source.CardId,
             floating.Count(u => u.Equals(k.Key)), k.Key.Restriction?.Description, k.Key.Rider?.Description, k.Key.Snow)).ToList();
-        var abilityOptions = abilities.Select((a, i) => new ManaAbilityOptionDto(
-            StateSnapshotter.IdFor(a.Source, _player), ManaOptionNumber(a.Use, i), a.Ability.ManaGenerated.ToBraceString(),
-            a.Makes.Select(u => keys[u]).ToList(), a.Ability.CostSacrificesOrDiscards)).ToList();
+        var abilityOptions = abilities.Select((a, i) =>
+        {
+            var number = a.Use.Output is null ? a.Use.Ability : ~i;
+            if (number < 0) _pendingManaOutputs.Add(number, a.Use);
+            return new ManaAbilityOptionDto(StateSnapshotter.IdFor(a.Source, _player), number,
+                a.Ability.ManaGenerated.ToBraceString(), a.Makes.Select(u => keys[u]).ToList(), a.Ability.CostSacrificesOrDiscards);
+        }).ToList();
 
         _pendingPayload = new PromptPayload(ManaPayment: new ManaPaymentViewDto(
             request.StackEntryId, request.Source is { } paying ? StateSnapshotter.IdFor(paying, _player) : Guid.Empty,
@@ -1665,7 +1672,7 @@ public sealed class RemoteAgent : IPlayerAgent, Majik.Core.Decisions.ILibraryPic
             options.AutoPayUnavailable is { } why ? ToDto(why) : null,
             phyrexian, phyrexian is null ? null : _player.LifeTotal,
             options.AutoPayCosts,
-            request.Proposal is { } proposal ? ToDto(proposal, keys, abilities) : null,
+            proposal is null ? null : ToDto(proposal, keys, abilities.Count),
             units, abilityOptions)
         {
             SourceIsToken = StateSnapshotter.IsVisibleToken(request.Source, _player),
@@ -1689,7 +1696,7 @@ public sealed class RemoteAgent : IPlayerAgent, Majik.Core.Decisions.ILibraryPic
     /// <summary>A plan as the wire carries it: each unit by its key on this
     /// prompt, each Phyrexian pip paid with life by its index.</summary>
     private PaymentPlanDto ToDto(Majik.Core.Payments.PaymentPlan plan, Dictionary<Majik.Core.Mana.ManaUnit, string> keys,
-        IReadOnlyList<Majik.Core.Payments.ManaAbilityOffer> offers)
+        int nextOutput)
     {
         var pips = _pendingPhyrexianPips.ToList();
         var life = new List<int>();
@@ -1698,20 +1705,24 @@ public sealed class RemoteAgent : IPlayerAgent, Majik.Core.Decisions.ILibraryPic
             var index = Enumerable.Range(0, pips.Count).FirstOrDefault(i => pips[i] == color && !life.Contains(i), -1);
             if (index >= 0) life.Add(index);
         }
-        var optionNumbers = offers.Select((offer, i) => (offer.Use, Number: ManaOptionNumber(offer.Use, i)))
-            .ToLookup(o => o.Use, o => o.Number);
         return new PaymentPlanDto(
-            plan.Activations.Select(a => new ManaAbilityUseDto(a.Source.CardId,
-                optionNumbers[a].FirstOrDefault(a.Ability))).ToList(),
-            plan.Assignments.Where(a => keys.ContainsKey(a.Unit))
-                .Select(a => new UnitAssignmentDto(keys[a.Unit], a.Pays.ToString())).ToList(),
+            plan.Activations.Select(a => new ManaAbilityUseDto(a.Source.CardId, OutputNumber(a))).ToList(),
+            plan.Assignments.Select(a => new UnitAssignmentDto(keys[a.Unit], a.Pays.ToString())).ToList(),
             life.Count == 0 ? null : life);
-    }
 
-    // The prompt's output alternatives each get their own number. Negative
-    // numbers leave the original ability numbers available to older clients.
-    private static int ManaOptionNumber(Majik.Core.Payments.ManaAbilityUse use, int index) =>
-        use.Output is null ? use.Ability : ~index;
+        int OutputNumber(ManaAbilityUse use)
+        {
+            if (use.Output is null) return use.Ability;
+            foreach (var (number, option) in _pendingManaOutputs)
+                if (option.Source == use.Source && option.Ability == use.Ability && option.Output == use.Output) return number;
+
+            // A proposal can choose an output after an earlier activation enables the ability.
+            // The handle belongs to the proposal. The opening ability list stays as it was.
+            var next = ~nextOutput++;
+            _pendingManaOutputs.Add(next, use);
+            return next;
+        }
+    }
 
     /// <summary>The plan <paramref name="dto"/> names, for the open prompt.
     /// A plan that names no units leaves them to the engine.</summary>
@@ -1722,8 +1733,7 @@ public sealed class RemoteAgent : IPlayerAgent, Majik.Core.Decisions.ILibraryPic
             {
                 var use = Majik.Core.Payments.ManaAbilityUse.Of(ResolveCard(a.PermanentId), a.Ability);
                 if (a.Ability >= 0) return use;
-                var index = ~a.Ability;
-                if (index >= request.Abilities.Count || request.Abilities[index].Use is not { Output: not null } option
+                if (!_pendingManaOutputs.TryGetValue(a.Ability, out var option)
                     || option.Source != use.Source)
                     throw new InvalidOperationException("This prompt lists no such mana output for that permanent.");
                 return option;
@@ -2904,6 +2914,7 @@ public sealed class RemoteAgent : IPlayerAgent, Majik.Core.Decisions.ILibraryPic
         _pendingAttack = null;
         _pendingBlock = null;
         _pendingUnits.Clear();
+        _pendingManaOutputs.Clear();
         _pendingPhyrexianPips = Array.Empty<Majik.Core.ValueObjects.ManaColor>();
         _pendingCastOptions = null;
         _pendingMana = null;

@@ -1,5 +1,6 @@
 using Majik.Core.Cards;
 using Majik.Core.Game;
+using Majik.Core.Layers;
 using Majik.Core.Players;
 
 namespace Majik.Core.Effects;
@@ -46,6 +47,10 @@ public abstract class ContinuousEffect : IHoldsObjects
     /// <summary>Whether this legacy effect preserves controller, Land, and all five basic land
     /// types regardless of its recipients or duration. Typed effects describe these writes in their parts.</summary>
     internal virtual bool PreservesIntrinsicLandMana => false;
+
+    /// <summary>The typed rule for a legacy effect whose activation and recipients can be read
+    /// from a projected board. Its selector includes any condition normally checked by IsActive.</summary>
+    internal virtual ContinuousEffectDef? PaymentDefinition => null;
 
     /// <summary>
     /// CR 611.2a, 800.4m — true iff this effect lasts "until
@@ -370,7 +375,9 @@ public abstract class ContinuousEffect : IHoldsObjects
 
     /// <summary>What the service asks: the effect applies now and its objects
     /// are still the objects it was created for.</summary>
-    public bool IsLive() => IsActive() && TrackedObjectsPresent()
+    public bool IsLive() => IsActive() && HasCurrentObjectsAndAbility();
+
+    internal bool HasCurrentObjectsAndAbility() => TrackedObjectsPresent()
         && (RequiredAbility is { } requirement
             ? Layer < Layer.Abilities && StaticAbilityOf is not null
                 ? requirement.Card.HasAbilityOnShownFace(requirement.Ability)

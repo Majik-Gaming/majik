@@ -3,8 +3,10 @@ using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Costs;
 using Majik.Core.Effects;
+using Majik.Core.Layers;
 using Majik.Core.Players;
 using Majik.Core.Services;
+using Majik.Core.Targeting;
 using Majik.Core.ValueObjects;
 using Majik.Core.Zones;
 
@@ -197,6 +199,9 @@ public static class MutavaultFactory
 /// </summary>
 public sealed class MutavaultAnimateEffect : ContinuousEffect
 {
+    private static readonly Lazy<ContinuousEffectDef> Animation = new(() => ContinuousEffectDef.Of(
+        Selector.Source, new LayerPart.Type(TypeChange.Add(types: [CardType.Creature], subtypes: EveryCreatureType))));
+
     private readonly Permanent _target;
 
     public MutavaultAnimateEffect(Permanent target)
@@ -214,6 +219,7 @@ public sealed class MutavaultAnimateEffect : ContinuousEffect
 
     public override Layer Layer => Layer.Type;
     internal override bool PreservesIntrinsicLandMana => true;
+    internal override ContinuousEffectDef PaymentDefinition => Animation.Value;
 
     public override Permanent? Source => _target;
 

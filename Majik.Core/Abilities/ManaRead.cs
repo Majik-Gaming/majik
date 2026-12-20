@@ -102,7 +102,8 @@ internal static class ManaRead
                 if (!state.TryCharacteristicView(through, needsBoardFacts, out var projected)) return false;
                 if (projected is not null)
                 {
-                    if (!projected.TryGet(source.Ref, out var bearer) || bearer.Controller != state.Payer.Ref) return false;
+                    if (!LiveDefinition.Supports(filter) || !projected.TryGet(source.Ref, out var bearer)
+                        || bearer.Controller != state.Payer.Ref) return false;
                     var scope = new EffectScope(projected, source.Ref, bearer.Controller);
                     foreach (var index in projected.Board.IndexesIn(ZoneType.Battlefield))
                     {

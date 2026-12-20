@@ -230,6 +230,10 @@ public sealed record RecordedUnit(string Mana, Guid SourceId, int Incarnation, b
     /// was recorded leaves it false.</summary>
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
     public bool Snow { get; init; }
+
+    /// <summary>Position in the projected pool when otherwise identical wire fields describe different mana.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public int? PoolIndex { get; init; }
 }
 
 public sealed record AttackerPair(Guid AttackerId, RefTag Defender);

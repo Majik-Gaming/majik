@@ -64,7 +64,18 @@ public sealed partial class ManaPaymentResolver
             a.ExtraCost is not { Life: > 0 and var paid, DamageToController: 0 } || Rules.LifePayment.CanPay(a.Controller, paid);
 
         // CR 119.4, 120.3 — life is paid before damage lowers it.
-        if (best != null) return best.Exists(a => PaymentOrder(a) != 1) ? best.OrderBy(PaymentOrder).ToList() : best;
+        if (best is not null)
+        {
+            var steps = best.Exists(a => PaymentOrder(a) != 1) ? best.OrderBy(PaymentOrder).ToList() : best;
+            var payer = steps.Count > 1 ? steps[0].Controller : null;
+            // CR 305.6, 605.3a: the compact table sees the opening land types.
+            // Verify the witness when the prefix can affect who has those abilities.
+            if (payer is null || !steps.Exists(a => ManaPaymentState.BaseAbility(a) is ManaAbility { GivenBy: not null })
+                || !ManaPaymentState.HasTypeEffects(payer, intrinsicLandManaOnly: true)
+                || After(ManaPaymentState.Start(payer, opening), steps, spend, keepLastLife, reservedLife) is not null)
+                return steps;
+            return FindOrderedPayment(opening, options, cost, spend, everySource, required, manual, keepLastLife, reservedLife, anyWitness);
+        }
         var filters = options.Any(group => group.Any(a => a.ExtraCost?.Mana is not null));
         if (!ordered && !filters) return null;
         if (!options.Any(g => ManaPaymentState.CanUseMoreThanOnce(g) || g.Any(ManaPaymentState.CanShowMoreLater)))

@@ -4,6 +4,7 @@ using Majik.Core.Cards;
 using Majik.Core.Costs;
 using Majik.Core.Game;
 using Majik.Core.Keywords;
+using Majik.Core.Mana;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
 using Majik.Core.Simulation;
@@ -288,6 +289,27 @@ public class BotDecisionCodecTests
 
         decoded.Plan.Should().Be(answer.Plan);
         request.Check(decoded).Should().BeNull("the decoded plan pays");
+    }
+
+    [Fact]
+    public void PaymentDistinguishesTwoUnitsWithTheSameColorAndSource()
+    {
+        var (self, opp) = BuildPlayers();
+        var source = _game.Place(self, "Forest");
+        var color = ManaCost.Parse("G");
+        self.AddManaToPool(color, source.Ref, ManaDuration.Step);
+        var turnMana = self.AddManaToPool(color, source.Ref, ManaDuration.Turn).Single();
+        var request = TestPayments.Request(self, "G");
+        var plan = new PaymentPlan([], [new UnitAssignment(turnMana, CostSymbol.Of(ManaColor.Green))], []);
+        var answer = PaymentAnswer.Of(plan);
+        var payload = BotDecisionCodec.EncodePayment(answer, request);
+        ((ManaSourcesPayload)payload).Plan!.Units.Single().PoolIndex.Should().Be(1);
+        var json = System.Text.Json.JsonSerializer.Serialize(payload);
+        var back = System.Text.Json.JsonSerializer.Deserialize<BotDecisionPayload>(json)!;
+
+        var decoded = BotDecisionCodec.DecodePayment(back, Ctx(self, opp), request);
+        decoded.Plan!.Assignments.Should().Equal(plan.Assignments);
+        request.Check(decoded).Should().BeNull();
     }
 
     [Fact]

@@ -722,43 +722,8 @@ public static class Payment
         var payer = context.Payer;
         uses = new List<(ICard, IManaAbility)>(plan.Activations.Length);
 
-        // CR 107.4f / 119.4 — the Phyrexian symbols paid with life are symbols
-        // of this cost, and the payer can pay that life.
+        if (ResolveActivations(cost, plan, context, uses) is { } refusal) return refusal;
         var life = plan.LifePips;
-        if (life.Count > 0)
-        {
-            if (cost.ManaToPay.PhyrexianPips.Count == 0 || !cost.ManaToPay.HasPhyrexianPips(life))
-                return new(ManaPaymentProblemKind.LifeNotPayable, Array.Empty<ICard>(),
-                    $"{cost.ManaToPay.ToBraceString()} for {cost.What} does not have those Phyrexian pips to pay with life (CR 107.4f).");
-            if (!Rules.LifePayment.CanPay(payer, 2 * life.Count))
-                return new(ManaPaymentProblemKind.LifeNotPayable, Array.Empty<ICard>(),
-                    $"You cannot pay {2 * life.Count} life with {payer.LifeTotal} life (CR 119.4).");
-        }
-
-        // CR 605.3a — each ability named is one the payer can activate now.
-        foreach (var use in plan.Activations)
-        {
-            if (Find(payer, use.Source) is not { } source)
-                return new(ManaPaymentProblemKind.SourceCannotPay, Array.Empty<ICard>(),
-                    $"A source named to pay for {cost.What} is not yours to tap for mana (CR 605.3a).");
-            if (context.Exclude is { } exclude && ReferenceEquals(source, exclude))
-                return new(ManaPaymentProblemKind.SourceSpentByCost, new[] { source },
-                    $"{source.Name} is tapped or sacrificed by {cost.What}'s own cost, so it cannot also pay its mana (CR 602.2b).");
-            var abilities = AbilitiesOf(source, context.Layers);
-            if (abilities.Count == 0)
-                return new(ManaPaymentProblemKind.SourceCannotPay, new[] { source }, $"{source.Name} has no mana ability.");
-            if (use.Ability < 0 || use.Ability >= abilities.Count)
-                return new(ManaPaymentProblemKind.SourceCannotPay, new[] { source }, $"{source.Name} has no such mana ability.");
-            var ability = abilities[use.Ability];
-            if (cost.Spend.Withholds(ability))
-                return new(ManaPaymentProblemKind.SourceSpentByCost, new[] { source },
-                    $"{source.Name} is used by another cost of {cost.What}, so it cannot also pay its mana (CR 601.2h).");
-            if (!ManaPaymentResolver.CouldActivateInSequence(ability, payer))
-                return new(ManaPaymentProblemKind.SourceCannotPay, new[] { source },
-                    $"{source.Name}'s mana ability cannot be activated now (CR 605.3a).");
-            uses.Add((source, ability));
-        }
-
         var named = uses.Select(u => u.Source).ToList();
         ManaPaymentProblem DoNotPay() => new(ManaPaymentProblemKind.SourcesDoNotPay, named,
             $"That does not pay all of {cost.ManaToPay.ToBraceString()} for {cost.What} (CR 601.2h).");
@@ -963,6 +928,60 @@ public static class Payment
             pool = pool.Add(ProjectedManaAbility.UnitsOf(ability));
         }
         return pool;
+    }
+
+    /// <summary>Resolve a wire plan's units against the pool its ordered activations actually make (CR 106.4, 605.3a).</summary>
+    internal static T? ReadProjectedPayment<T>(PaymentRequest request, PaymentPlan plan,
+        Func<ManaPool, T?> match) where T : struct
+    {
+        var uses = new List<(ICard Source, IManaAbility Ability)>(plan.Activations.Length);
+        if (ResolveActivations(request.Cost, plan, request.Context, uses) is not null) return null;
+        return PickProjection(request.Context.Payer, uses.Select(use => use.Ability).ToList(), plan.Activations,
+            request.Cost.Spend, request.Cost.Match.MaximumManaPayment, 2 * plan.LifePips.Count, match)?.Result;
+    }
+
+    private static ManaPaymentProblem? ResolveActivations(TotalCost cost, PaymentPlan plan, PaymentContext context,
+        List<(ICard Source, IManaAbility Ability)> uses)
+    {
+        var payer = context.Payer;
+        // CR 107.4f / 119.4 — the Phyrexian symbols paid with life are symbols
+        // of this cost, and the payer can pay that life.
+        var life = plan.LifePips;
+        if (life.Count > 0)
+        {
+            if (cost.ManaToPay.PhyrexianPips.Count == 0 || !cost.ManaToPay.HasPhyrexianPips(life))
+                return new(ManaPaymentProblemKind.LifeNotPayable, Array.Empty<ICard>(),
+                    $"{cost.ManaToPay.ToBraceString()} for {cost.What} does not have those Phyrexian pips to pay with life (CR 107.4f).");
+            if (!Rules.LifePayment.CanPay(payer, 2 * life.Count))
+                return new(ManaPaymentProblemKind.LifeNotPayable, Array.Empty<ICard>(),
+                    $"You cannot pay {2 * life.Count} life with {payer.LifeTotal} life (CR 119.4).");
+        }
+
+        // CR 605.3a — each ability named is one the payer can activate now.
+        foreach (var use in plan.Activations)
+        {
+            if (Find(payer, use.Source) is not { } source)
+                return new(ManaPaymentProblemKind.SourceCannotPay, Array.Empty<ICard>(),
+                    $"A source named to pay for {cost.What} is not yours to tap for mana (CR 605.3a).");
+            if (context.Exclude is { } exclude && ReferenceEquals(source, exclude))
+                return new(ManaPaymentProblemKind.SourceSpentByCost, new[] { source },
+                    $"{source.Name} is tapped or sacrificed by {cost.What}'s own cost, so it cannot also pay its mana (CR 602.2b).");
+            var abilities = AbilitiesOf(source, context.Layers);
+            if (abilities.Count == 0)
+                return new(ManaPaymentProblemKind.SourceCannotPay, new[] { source }, $"{source.Name} has no mana ability.");
+            if (use.Ability < 0 || use.Ability >= abilities.Count)
+                return new(ManaPaymentProblemKind.SourceCannotPay, new[] { source }, $"{source.Name} has no such mana ability.");
+            var ability = abilities[use.Ability];
+            if (cost.Spend.Withholds(ability))
+                return new(ManaPaymentProblemKind.SourceSpentByCost, new[] { source },
+                    $"{source.Name} is used by another cost of {cost.What}, so it cannot also pay its mana (CR 601.2h).");
+            if (!ManaPaymentResolver.CouldActivateInSequence(ability, payer))
+                return new(ManaPaymentProblemKind.SourceCannotPay, new[] { source },
+                    $"{source.Name}'s mana ability cannot be activated now (CR 605.3a).");
+            uses.Add((source, ability));
+        }
+
+        return null;
     }
 
     // CR 605.4a, 106.4 — an explicit choice also governs mana left in

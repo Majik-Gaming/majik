@@ -605,6 +605,9 @@ Majik.Core/Effects/BoundDuration.cs	Majik.Core.Tests	class	Costs.CharacteristicM
 Majik.Core/Effects/BoundDuration.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.GrantedAbilitiesFollowControlInAGameTests	-	Basic land payment still works while a control effect holds
 Majik.Core/Layers/LayerPart.cs	Majik.Core.Tests	class	Costs.CharacteristicManaPaymentTests	-	Intrinsic mana distinguishes basic land types from other type changes
 Majik.Core/Effects/ContinuousEffect.cs	Majik.Core.Tests	class	Costs.CharacteristicManaPaymentTests	-	An opaque creature-only animation preserves intrinsic mana
+Majik.Core.Api/RemoteAgent.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.TriggeredManaAbilitiesInAGameTests	-	CR 605.4a: explicit outputs and units survive the payment prompt
+Majik.Core.Api/BotReplay/BotDecisionCodec.cs	Majik.Core.Api.Tests	class	BotReplay.BotDecisionCodecTests	-	CR 106.4: recorded units match their actual activation sequence
+Majik.Core.Api/BotReplay/BotDecisionCodec.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.TriggeredManaAbilitiesInAGameTests	-	CR 605.4a: recorded outputs retain each mana source
 Majik.Core/Cards/Card.TransformedFace.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.IntrinsicManaAtPriorityInAGameTests	4.0	#6199: CR 707.2: mana from the copied face
 Majik.Core/CardData/OracleManaBinder.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.IntrinsicManaAtPriorityInAGameTests	4.0	#6199: CR 305.6: intrinsic provenance when the type leaves
 Majik.Core/CardText/Families/DragonSpendHasteFamily.cs	Majik.Core.Api.Tests	class	Families.CarnelianOrbInAGameTests	-	exact printed scope and haste from committed Dragon payment

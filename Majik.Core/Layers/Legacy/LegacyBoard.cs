@@ -318,6 +318,22 @@ internal static class LegacyBoard
                     appliesToEntry = !effect.TrackedObjectGone() && effect.IsActive();
                 }
             }
+            var projectedDefinition = payment is not null || typeOrigins is not null ? effect.PaymentDefinition : null;
+            if (projectedDefinition is not null)
+            {
+                // CR 613.8: keep the actual type change in the pass. Other layer-four
+                // selectors can depend on it, even when the payment only reads lands.
+                if (!effect.HasCurrentObjectsAndAbility() || effect.Source is not { } projectedSource
+                    || !byRef.TryGetValue(projectedSource.Ref, out var projectedBearer)) continue;
+                if (effect is StaticAbilityEffect stat)
+                {
+                    if (effect.StaticAbilityOf is not null) AddStatic(projectedBearer, stat, projectedDefinition);
+                }
+                else
+                    AddCreated(new ActiveEffect(projectedDefinition, projectedSource.Ref, default, effect.Timestamp,
+                        [projectedSource.Ref], ExpiresAt.Never), effect);
+                continue;
+            }
             if (!appliesToEntry && !effect.IsLive()) continue;
             var stamp = effect.Timestamp;
 

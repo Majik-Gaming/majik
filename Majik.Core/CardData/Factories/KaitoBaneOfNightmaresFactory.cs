@@ -6,6 +6,7 @@ using Majik.Core.Counters;
 using Majik.Core.Effects;
 using Majik.Core.Events;
 using Majik.Core.Keywords;
+using Majik.Core.Layers;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
 using Majik.Core.Primitives;
@@ -335,7 +336,7 @@ public static class KaitoBaneOfNightmaresFactory
 
             // CR 613.1d (layer 4: creature type and Ninja subtype),
             // CR 613.1f (layer 6: hexproof), CR 613.4b (layer 7b: 3/4).
-            effects.Register(new KaitoAnimateEffect(kaito, Gate));
+            effects.Register(new KaitoAnimateEffect(kaito, Gate) { UsesPrintedCondition = isControllersTurn is null });
             effects.Register(new KaitoHexproofEffect(kaito, Gate));
             effects.Register(new KaitoBecomesPTEffect(kaito, AnimatedPower, AnimatedToughness, Gate));
         }
@@ -358,6 +359,10 @@ public static class KaitoBaneOfNightmaresFactory
 /// </summary>
 public sealed class KaitoAnimateEffect : StaticAbilityEffect
 {
+    private static readonly ContinuousEffectDef PrintedAnimation = ContinuousEffectDef.Of(
+        Selector.SourceMatching(ObjectFilter.DuringYourTurn & ObjectFilter.SourceHasCounters(CounterType.Loyalty, 1)),
+        new LayerPart.Type(TypeChange.Add(types: [CardType.Creature], subtypes: [CardSubtype.Ninja])));
+
     private readonly Permanent _kaito;
     private readonly Func<bool> _gate;
 
@@ -371,6 +376,8 @@ public sealed class KaitoAnimateEffect : StaticAbilityEffect
 
     public override Layer Layer => Layer.Type;
     internal override bool PreservesIntrinsicLandMana => true;
+    internal bool UsesPrintedCondition { get; init; }
+    internal override ContinuousEffectDef? PaymentDefinition => UsesPrintedCondition ? PrintedAnimation : null;
 
     public override Permanent? Source => _kaito;
 
