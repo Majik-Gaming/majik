@@ -861,6 +861,10 @@ Majik.Core/Effects/DefinedEffects.cs	Majik.Core.Api.Tests	class	Families.Attache
 Majik.Core/Effects/AbilityGrant.cs	Majik.Core.Tests	class	Layers.AbilityGrantsAsDataTests	-	Refresh data-backed grants for relevant mutations
 Majik.Core/Effects/ContinuousEffectsService.cs	Majik.Core.Tests	class	Layers.AbilityGrantsAsDataTests	-	Refresh data-backed grants for relevant mutations
 Majik.Core/Game/TurnState.cs	Majik.Core.Tests	class	Layers.AbilityGrantsAsDataTests	-	Refresh cast-count readers after recording the cast
+Majik.Core/Game/TurnState.cs	Majik.Core.Tests	class	Game.TurnDeathCountTests	-	Death counts reverse with the action
+Majik.Core/Game/TurnDriver.cs	Majik.Core.Api.Tests	class	Families.GadrakInAGameTests	-	Record actual nontoken deaths throughout the turn
+Majik.Core/Definitions/Quantities/PlayerCounts.cs	Majik.Core.Api.Tests	class	Families.GadrakInAGameTests	-	Count this turn’s deaths at resolution
+Majik.Core/CardText/Families/EndStepNontokenDeathTreasureFamily.cs	Majik.Core.Api.Tests	class	Families.GadrakInAGameTests	-	Match only the printed trigger and exercise both table roles
 Majik.Core/Abilities/TriggeredAbility.cs	Majik.Core.Tests	class	Simulation.CastSpellPowerInAGameTests	-	CR 608.2h: per-occurrence cast power and its departure snapshot
 Majik.Core/Services/ZoneService*.cs	Majik.Core.Tests	class	Simulation.CastSpellPowerInAGameTests	-	CR 608.2h: cast power freezes before simultaneous moves
 Majik.Core/Simulation/TriggerBinder.cs	Majik.Core.Tests	class	Simulation.CastSpellPowerInAGameTests	-	CR 608.2h: forks require the live cast or its exact snapshot
@@ -993,3 +997,9 @@ Majik.Core/Effects/ChooseCreatureTypeReplacement.cs	Majik.Core.Api.Tests	class	F
 Majik.Core/Effects/CopyGifts.cs	Majik.Core.Api.Tests	class	Families.LinkedCreatureTypeLibraryInAGameTests	-	The linked choices belong to distinct copy texts
 Majik.Core/Definitions/Frames/CostModifierDef.cs	Majik.Core.Api.Tests	class	Families.LinkedCreatureTypeLibraryInAGameTests	-	Payable quotes follow creature type and current controller
 Majik.Core.Api.Tests/DeckCardBehaviour/TriggeredMayInventoryTests.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.TriggeredMayInventoryTests	-	Count only an optional reveal with an eligible card
+Majik.Core/CardText/Families/TriggeredPartitions/ArtifactManaValueAttackPartition.cs	Majik.Core.Tests	class	CardText.Families.PyreswipeHawkWriterTests	-	Scoped declaration and resolution-time artifact mana value
+Majik.Core/CardText/Families/TriggeredPartitions/ArtifactManaValueAttackPartition.cs	Majik.Core.Api.Tests	class	Families.PyreswipeHawkInAGameTests	-	Live attack and effective artifact mana value
+Majik.Core/CardText/Families/TriggeredPartitions/ExpendArtifactControlPartition.cs	Majik.Core.Tests	class	CardText.Families.PyreswipeHawkWriterTests	-	Own conditional control and preserve the indefinite death trigger
+Majik.Core/CardText/Families/TriggeredPartitions/ExpendArtifactControlPartition.cs	Majik.Core.Api.Tests	class	Families.PyreswipeHawkInAGameTests	-	Optional artifact targeting and exact source duration through forks
+Majik.Core/Definitions/Effects/GainControl.cs	Majik.Core.Api.Tests	class	Families.PyreswipeHawkInAGameTests	-	Control registration and expiry with source identity
+Majik.Core/Layers/PtFormula.cs	Majik.Core.Api.Tests	class	Families.PyreswipeHawkInAGameTests	-	Effective mana value reads and one fixed attack bonus
