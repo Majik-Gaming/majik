@@ -114,11 +114,15 @@ public static class DefinitionGenerator
         foreach (var line in PrintedLines.Of(row).Where(l => l.Number > 0))
             if (Read(row, line, reasons, families) is { } read) lines.Add(read);
 
-        // A face has one spell ability: a second is refused, never written over the first, until its composition in
-        // printed order is supported (CR 608.2c).
+        // A face has one spell ability. Additional paragraphs compose only when their ordered effects are supported (CR 608.2c).
         var spells = lines.Where(l => l.Spell is not null).ToList();
+        var spell = spells.Count == 1 ? spells[0].Spell : null;
         if (spells.Count > 1)
-            reasons.Add($"line {spells[1].Line}: a second spell ability, after line {spells[0].Line}'s, is not composed in printed order yet");
+        {
+            spell = WithTrailingDraw(lines);
+            if (spell is null)
+                reasons.Add($"line {spells[1].Line}: a second spell ability, after line {spells[0].Line}'s, is not composed in printed order yet");
+        }
 
         var className = ClassName(row.Name);
         // A factory shared by several cards still needs its type after one registration is removed.
@@ -131,10 +135,10 @@ public static class DefinitionGenerator
         if (builder is null || reasons.Count > 0) return new(null, reasons);
 
         foreach (var ability in lines.SelectMany(l => l.Abilities)) builder.WithAbility(ability);
-        if (spells.Count == 1) builder.WithSpell(spells[0].Spell!);
+        if (spell is not null) builder.WithSpell(spell);
         var definition = builder.Build();
         // A spell ability is the ability of an instant or a sorcery that is followed as the spell resolves (CR 113.3a).
-        if (spells.Count == 1 && !definition.Faces[0].Printed.Types.Any(t => t is CardType.Instant or CardType.Sorcery))
+        if (spell is not null && !definition.Faces[0].Printed.Types.Any(t => t is CardType.Instant or CardType.Sorcery))
             return Refuse($"line {spells[0].Line} is a spell ability, and the card is not an instant or a sorcery");
         // A keyword that is more than a marker, or a frame the builder cannot make, is found here and never in a game.
         try
@@ -147,6 +151,13 @@ public static class DefinitionGenerator
         }
         return new(new(row.Name, className, definition, lines), []);
     }
+
+    // Keep both GeneratedLine records for their separate printed proofs. The face gets one ordered spell body.
+    private static SpellDef? WithTrailingDraw(IReadOnlyList<GeneratedLine> lines) =>
+        lines is [{ Spell: { Targets.Count: 0 } first }, { Spell: { Targets.Count: 0 } second }]
+        && AdditionalLandPlaySpellFamily.CanPrecedeTrailingDraw(first.Effect, second.Effect)
+            ? new SpellDef(first.Targets, new EffectDef.Sequence(Seq.Of(first.Effect, second.Effect)))
+            : null;
 
     private static GenerationResult Refuse(string reason) => new(null, [reason]);
 

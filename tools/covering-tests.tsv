@@ -206,6 +206,14 @@ Majik.Core/Definitions/Affected/TargetGroup.cs	Majik.Core.Api.Tests	class	Famili
 Majik.Core/Definitions/Effects/Destroy.cs	Majik.Core.Api.Tests	class	Families.DestroySeveralTargetsInAGameTests	-	replacement and single destruction attempts in a simultaneous batch
 Majik.Core/CardText/Families/DestroySeveralTargetsFamily.cs	Majik.Core.Tests	class	CardText.Families.DestroySeveralTargetsWriterTests	-	ordinary spell paragraphs read back to ordered required declarations
 Majik.Core/CardText/Families/DestroySeveralTargetsFamily.cs	Majik.Core.Api.Tests	class	Families.DestroySeveralTargetsInAGameTests	-	the generated spell matches all of its target slots
+Majik.Core.Tests/Definitions/Cases/EffectDefCreateTokenCopyCase.cs	Majik.Core.Tests	class	Definitions.DefinitionCaseRegistryTests	-	the typed token copy instruction has one structural sample
+Majik.Core/CardText/Families/SelfTokenActionsFamily.cs	Majik.Core.Tests	class	CardText.Families.SelfTokenActionsWriterTests	-	scoped token creation and attack copy reader and writer ownership
+Majik.Core/CardText/Families/SelfTokenActionsFamily.cs	Majik.Core.Api.Tests	class	Families.SelfTokenActionsInAGameTests	-	canonical Cat creation and controlled token copies through actual combat
+Majik.Core/CardText/Families/CreatureTokenEffectFamily.cs	Majik.Core.Tests	class	CardText.Families.SelfTokenActionsWriterTests	-	read and write a pair with the correct number and plural
+Majik.Core/Definitions/Effects/CreateTokenCopy.cs	Majik.Core.Tests	class	Definitions.DefinitionCaseRegistryTests	-	typed token copy data is in the definition case registry
+Majik.Core/Definitions/Effects/CreateTokenCopy.cs	Majik.Core.Api.Tests	class	Families.SelfTokenActionsInAGameTests	-	exact per-firing token targets and independent fork resolution
+Majik.Core/Definitions/Effects/CreateTokenCopy.cs	Majik.Core.Api.Tests	class	Families.SelfTokenActionsReplayTests	-	control and target identity survive a saved announcement and stack
+Majik.Core/Tokens/TokenFactory.cs	Majik.Core.Api.Tests	class	Families.SelfTokenActionsInAGameTests	-	production token creation and copy replacements in the Chariot proof
 Majik.Core.Tests/Definitions/CopiedFactoryDepartureTriggersGuardTests.cs	Majik.Core.Tests	class	Definitions.CopiedFactoryDepartureTriggersGuardTests	8.328	#6085: factory departure guard
 Majik.Core.Tests/**/*.cs	Majik.Core.Tests	touched	-	-	the classes of a changed test file run
 Majik.Core.Tests/BannedApiBaseline.tsv	Majik.Core.Tests	class	Analyzers.BannedApiBaselineTests	10.102	mirror: the banned-API ceiling and its analyzer
@@ -267,6 +275,9 @@ Majik.Core/CardText/PrintedUncounterable.cs	Majik.Core.Tests	class	CardData.Spel
 Majik.Core.Tests/Snapshots/**/*.json	Majik.Core.Tests	class	Snapshots.ScryfallCardFactorySnapshotTests	2.793	#6505: keyword bindings and recorded factory fixtures must agree
 Majik.Core/CardData/OracleActivatedAbilityBinder.cs	Majik.Core.Tests	class	Snapshots.ScryfallCardFactorySnapshotTests	2.793	#6134: a binder change moved a factory's snapshot
 Majik.Core/CardData/Records/**	Majik.Core.Tests	class	Definitions.DefinitionRecordsTests	0.476	#6141: definition makers and records
+Majik.Core/CardText/Families/GraveyardReturnActivationFamily.cs	Majik.Core.Api.Tests	class	LandRouteClassTests	-	#6673: typed graveyard targets on an implemented land
+Majik.Core.Api.Tests/Families/RestrictedTapManaInAGameTests.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.ManaSpendRestrictionsInAGameTests	-	#6673: admitting a restricted mana source extends its spell probes
+Majik.Core.Api.Tests/Families/RestrictedTapManaInAGameTests.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.ManaRestrictionPaymentMatrixInAGameTests	1.17	#6673: admitting a restricted mana source extends its payment matrix
 Majik.Core.Api.Tests/Families/RestrictedTapManaInAGameTests.cs	Majik.Core.Api.Tests	class	DeckValidation.LineZeroIsClaimedOnlyByTheCharacteristicsProof	-	#6662: characteristics claims belong to the shared proof
 Majik.Core/CardData/SpellTemplates/**	Majik.Core.Tests	class	CardData.SpellTemplates.TemplateRefusalGuardTests	5.474	mirror: a scan of that subsystem, left out of @always for its cost (5.474 s) or its game
 Majik.Core/Cards/**	Majik.Bot.Tests	class	FullGameGate.EveryPermanentHasTheGamesServicesTests	4.58	mirror: a scan of that subsystem, left out of @always for its cost (4.58 s) or its game
@@ -570,6 +581,8 @@ Majik.Core/Effects/EffectiveManaAbilities.cs	Majik.Core.Tests	class	CardData.Fac
 Majik.Core/Effects/EffectiveManaAbilities.cs	Majik.Core.Tests	class	CardData.Factories.TheMycosynthGardensFactoryTests	0.1	#6287: the copier has the copied object’s mana
 Majik.Core.Api.Tests/Families/CombatRestrictionProof*.cs	Majik.Core.Api.Tests	class	Families.FamilyProofGuardTests	-	#6236: audit the shared combat restriction proof
 Majik.Core.Tests/CardData/SpellTemplates/NotCastableSpells.txt	Majik.Core.Tests	class	CardData.SpellTemplates.PartialTemplateBindsTests	-	#6236: check the generated spell refusals
+Majik.Core/CardData/SpellTemplates/PartialTemplateBinds.List.cs	Majik.Core.Tests	class	CardData.SpellTemplates.PartialTemplateBindsTests	-	#6670: track cards that leave the partial spell list
+Majik.Core.Api.Tests/Families/DrawSpellGame.cs	Majik.Core.Api.Tests	class	Families.DrawCardsProofTests	-	#6670: the draw inventory includes newly driven companion paragraphs
 Majik.Core.Tests/CardData/SpellTemplates/TemplateTargetFilterAllowList.cs	Majik.Core.Tests	class	CardData.SpellTemplates.TemplateTargetFilterScannerTests	-	#6236: check the generated scanner allowances
 Majik.Core.Tests/Targeting/target-pool-sites.tsv	Majik.Core.Tests	class	TargetingGuards.TargetSpecInFactoriesGuardTests	-	#6236: check the generated target pool sites
 Majik.Core/CardText/Families/CombatDamageByToughnessFamily.cs	Majik.Core.Tests	class	CardText.Families.CombatDamageByToughnessWriterTests	-	#6374: whole-line reading and source writing

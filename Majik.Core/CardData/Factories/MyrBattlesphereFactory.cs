@@ -42,7 +42,7 @@ namespace Majik.Core.CardData.Factories;
 ///   tokens via <see cref="TokenFactory.CreateOnBattlefield"/> (1/1, colorless,
 ///   Myr subtype) and additively stamps <see cref="CardType.Artifact"/> on each
 ///   (CR 111.4 — "artifact creature token"; same Artifact-stamp posture as
-///   <see cref="EsikasChariotFactory"/>). Token creation routes through a
+///   Esika's Chariot). Token creation routes through a
 ///   supplied <see cref="ZoneService"/> so each token's ETB CardMovedEvent
 ///   publishes for downstream listeners (Soul Warden etc.).
 /// - <b>Attack triggered ability (CR 508.1f)</b>: "you may tap X untapped Myr

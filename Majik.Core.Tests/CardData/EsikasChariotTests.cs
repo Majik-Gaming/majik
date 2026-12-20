@@ -1,39 +1,18 @@
 using FluentAssertions;
-using Majik.Core.Abilities;
 using Majik.Core.CardData;
-using Majik.Core.CardData.Factories;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
-using Majik.Core.Effects;
 using Majik.Core.Players;
-using Majik.Core.Zones;
 using Xunit;
 using Majik.TestSupport;
 
 namespace Majik.Core.Tests.CardData;
 
-/// <summary>
-/// Unit tests for <see cref="EsikasChariotFactory"/>.
-///
-/// Covers:
-/// - Identity (name, type Artifact (not a creature), P/T 4/4, Vehicle subtype,
-///   Legendary supertype, mana cost, owner/controller).
-/// - <see cref="NamedCardFactory"/> dispatch (returns an Artifact).
-/// - ETB trigger creates exactly two 2/2 Cat creature tokens under the
-///   chariot's controller (CR 603.1 / 603.6a).
-/// - Attack trigger creates a token copy of the chosen token creature
-///   the controller controls (CR 508.1f / 706 — snapshotted copiable
-///   values).
-/// - Crew is proven in real games (CrewInAGameTests).
-/// </summary>
+/// <summary>The generated Vehicle keeps the printed identity through both build routes.</summary>
 public class EsikasChariotTests
 {
     private readonly TestGame _game = new();
     private Player _alice => _game.Alice;
-
-    // -----------------------------------------------------------------------
-    // Identity
-    // -----------------------------------------------------------------------
 
     [Fact]
     public void EsikasChariot_Identity()
@@ -67,167 +46,5 @@ public class EsikasChariotTests
             "CR 301.7: a Vehicle is not a creature until it is crewed");
         c.HasSupertype(CardSupertype.Legendary).Should().BeTrue();
         c.HasSubtype(CardSubtype.Vehicle).Should().BeTrue();
-    }
-
-    // -----------------------------------------------------------------------
-    // ETB trigger — two 2/2 Cat tokens (CR 603.1)
-    // -----------------------------------------------------------------------
-
-    [Fact]
-    public void EsikasChariot_Etb_CreatesTwoTwoTwoCatTokens()
-    {
-        var alice = _game.Alice;
-        var chariot = (Artifact)_game.Game.CreateCard(alice, "Esika's Chariot");
-
-        // Place on battlefield so the trigger's active-zone guard is satisfied
-        // and the ETB effect runs against the live controller's zones.
-        _game.Place(alice, chariot);
-
-        // Esika's Chariot has two triggered abilities (ETB + attack). Pick
-        // the ETB trigger by matching against the printed condition shape.
-        var etb = chariot.Abilities.OfType<TriggeredAbility>()
-            .Single(t => t.IsTriggered(new Majik.Core.Events.CardMovedEvent(
-                chariot, ZoneType.Hand, ZoneType.Battlefield)));
-
-        foreach (var effect in etb.Effects) effect.Execute();
-
-        var cats = alice.Zones.Battlefield.GetCards()
-            .OfType<Creature>()
-            .Where(c => c.IsToken && c.Name == "Cat")
-            .ToList();
-
-        cats.Should().HaveCount(2,
-            "ETB trigger creates exactly two Cat creature tokens (CR 603.1)");
-        cats.Should().AllSatisfy(t =>
-        {
-            t.BasePower.Should().Be(2);
-            t.BaseToughness.Should().Be(2);
-            t.HasType(CardType.Creature).Should().BeTrue();
-            t.HasSubtype(CardSubtype.Cat).Should().BeTrue();
-            t.Controller.Should().BeSameAs(alice,
-                "tokens enter under Esika's Chariot's controller (CR 111.6)");
-        });
-    }
-
-    // -----------------------------------------------------------------------
-    // Attack trigger — token copy (CR 508.1f / 706)
-    // -----------------------------------------------------------------------
-
-    [Fact]
-    public void EsikasChariot_Attack_CreatesCopyOfTargetToken()
-    {
-        var alice = _game.Alice;
-
-        // Pre-seed a token creature on the battlefield to be the copy target —
-        // a 2/2 Cat (mirrors the ETB output), so the attack copy looks just
-        // like a Cat from the ETB.
-        var spec = new Majik.Core.Tokens.TokenFactory.TokenSpec(
-            Name: "Cat", Power: 2, Toughness: 2,
-            Subtypes: new[] { CardSubtype.Cat });
-        var existingCat = Majik.Core.Tokens.TokenFactory.CreateOnBattlefield(
-            spec, alice, zones: null);
-
-        var chariot = (Artifact)_game.Game.CreateCard(alice, "Esika's Chariot");
-        _game.Place(alice, chariot);
-
-        var attack = chariot.Abilities.OfType<TriggeredAbility>()
-            .Single(t => t.IsTriggered(
-                new Majik.Core.Domain.DomainEvents.CreatureAttacksEvent(
-                    chariot, alice)));
-
-        foreach (var effect in attack.Effects) effect.Execute();
-
-        // The battlefield now contains: chariot + existingCat + 1 new copy.
-        var cats = alice.Zones.Battlefield.GetCards()
-            .OfType<Creature>()
-            .Where(c => c.IsToken && c.Name == "Cat")
-            .ToList();
-        cats.Should().HaveCount(2,
-            "attack trigger spawns exactly one Cat copy of the existing token");
-
-        // The new copy is a distinct instance with the same copiable values.
-        var copy = cats.Single(c => !ReferenceEquals(c, existingCat));
-        copy.BasePower.Should().Be(2, "copy snapshots target's printed power");
-        copy.BaseToughness.Should().Be(2, "copy snapshots target's printed toughness");
-        copy.HasSubtype(CardSubtype.Cat).Should().BeTrue(
-            "copy snapshots target's subtypes (CR 706.2)");
-        copy.Controller.Should().BeSameAs(alice,
-            "the copy enters under the chariot's controller, not the target's");
-    }
-
-    // -----------------------------------------------------------------------
-    // Attack trigger — agent-driven targeting (CR 603.3 / CR 115.1)
-    //   "create a token that's a copy of TARGET token you control"
-    // -----------------------------------------------------------------------
-
-    [Fact]
-    public void EsikasChariot_Attack_DeclaresTargetTokenYouControlRequest()
-    {
-        var alice = _game.Alice;
-        var chariot = (Artifact)_game.Game.CreateCard(alice, "Esika's Chariot");
-        _game.Place(alice, chariot);
-
-        var attack = chariot.Abilities.OfType<TriggeredAbility>()
-            .Single(t => t.IsTriggered(
-                new Majik.Core.Domain.DomainEvents.CreatureAttacksEvent(
-                    chariot, alice)));
-
-        attack.TargetRequests.Should().ContainSingle(
-            "the attack trigger targets a token you control (CR 115.1) so the " +
-            "activating player's agent picks the copy target via the shared " +
-            "TriggerManager → ChooseTargetsAsync seam");
-        var req = attack.TargetRequests[0];
-        req.MinTargets.Should().Be(1);
-        req.MaxTargets.Should().Be(1);
-    }
-
-    [Fact]
-    public void EsikasChariot_Attack_HonorsAgentChosenTarget_NotDeterministicFirst()
-    {
-        var alice = _game.Alice;
-
-        // Two distinct token creatures the controller controls. The
-        // deterministic-first picker would always pick the FIRST; an
-        // agent-driven choice must be able to pick the SECOND.
-        var firstSpec = new Majik.Core.Tokens.TokenFactory.TokenSpec(
-            Name: "Cat", Power: 2, Toughness: 2,
-            Subtypes: new[] { CardSubtype.Cat });
-        var beastSpec = new Majik.Core.Tokens.TokenFactory.TokenSpec(
-            Name: "Beast", Power: 3, Toughness: 3,
-            Subtypes: new[] { CardSubtype.Beast });
-        _ = Majik.Core.Tokens.TokenFactory.CreateOnBattlefield(
-            firstSpec, alice, zones: null);
-        var beast = Majik.Core.Tokens.TokenFactory.CreateOnBattlefield(
-            beastSpec, alice, zones: null);
-
-        var chariot = (Artifact)_game.Game.CreateCard(alice, "Esika's Chariot");
-        _game.Place(alice, chariot);
-
-        var attack = chariot.Abilities.OfType<TriggeredAbility>()
-            .Single(t => t.IsTriggered(
-                new Majik.Core.Domain.DomainEvents.CreatureAttacksEvent(
-                    chariot, alice)));
-
-        // Simulate what TriggerManager.PutPendingTriggersOnStackAsync does
-        // after prompting the agent: record the chosen target (the SECOND
-        // token, the Beast) on the trigger. Resolution must copy THAT, not
-        // the deterministic-first Cat.
-        attack.SetChosenTargets(new IReadOnlyList<object>[]
-        {
-            new object[] { beast },
-        });
-
-        foreach (var effect in attack.Effects) effect.Execute();
-
-        var copies = alice.Zones.Battlefield.GetCards()
-            .OfType<Creature>()
-            .Where(c => c.IsToken && c.Name == "Beast"
-                && !ReferenceEquals(c, beast))
-            .ToList();
-        copies.Should().ContainSingle(
-            "the agent-chosen Beast token was copied, not the deterministic-first Cat");
-        copies[0].BasePower.Should().Be(3);
-        copies[0].BaseToughness.Should().Be(3);
-        copies[0].HasSubtype(CardSubtype.Beast).Should().BeTrue();
     }
 }

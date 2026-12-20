@@ -27,6 +27,9 @@ public static class EntersAsCopyBinder
     /// <param name="Unread">The words of the line that nothing honours.</param>
     public sealed record Reading(EntersAsCopy? Line, IReadOnlyList<string> Unread);
 
+    internal const string TemporaryCreatureCopyLine =
+        "As this artifact enters, you may have it become a copy of any creature on the battlefield until end of turn, except it has haste.";
+
     private const RegexOptions Options = RegexOptions.IgnoreCase | RegexOptions.Compiled;
 
     // Any wording that makes something enter as a copy.
@@ -86,6 +89,7 @@ public static class EntersAsCopyBinder
         if (printed is null) return false;
         var reading = ReadPrinted(printed, card.Name);
         if (reading.Line is not { } line) return false;
+        if (line.UntilEndOfTurn && !IsOwnTemporaryCreatureCopy(entity)) return false;
         if (line.Sources.MinimumPower is not null && (reading.Unread.Count != 0
             || LineText.UnconditionalParagraph(entity, LineText.Bare(printed)) is not { Face: null }))
             return false;
@@ -95,6 +99,13 @@ public static class EntersAsCopyBinder
         return true;
     }
 
+    internal static bool IsOwnTemporaryCreatureCopy(CardEntity card) =>
+        LineText.HasOneFace(card) && LineText.IsA(card, "Artifact")
+        && LineText.UnconditionalParagraph(card, TemporaryCreatureCopyLine) is { Face: null };
+
+    private static bool IsTemporaryCreatureCopy(string line) =>
+        line.AsSpan().TrimEnd('\r').SequenceEqual(TemporaryCreatureCopyLine);
+
     /// <summary>
     /// Reads <paramref name="oracleText"/>; null when no line of it makes
     /// anything enter as a copy.
@@ -103,10 +114,13 @@ public static class EntersAsCopyBinder
         PrintedCopyLine(oracleText) is { } printed ? ReadPrinted(printed, name) : null;
 
     private static string? PrintedCopyLine(string? oracleText) =>
-        (oracleText ?? string.Empty).Split('\n').FirstOrDefault(l => Mentions.IsMatch(l));
+        (oracleText ?? string.Empty).Split('\n').FirstOrDefault(line => IsTemporaryCreatureCopy(line) || Mentions.IsMatch(line));
 
     private static Reading ReadPrinted(string printed, string name)
     {
+        if (IsTemporaryCreatureCopy(printed))
+            return new Reading(EntersAsCopy.TemporaryCreature("Haste"), []);
+
         // Reminder text is no part of the line (CR 207.2a); a quoted ability and
         // the card's own name hold full stops and commas of their own.
         var text = Regex.Replace(printed, @"\s*\([^)]*\)", "");

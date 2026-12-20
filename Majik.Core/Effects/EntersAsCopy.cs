@@ -98,4 +98,12 @@ public sealed record EntersAsCopy(
     CopyExceptions Except,
     bool EntersTapped = false,
     bool PlusOneCounterIfCreature = false,
-    bool LoyaltyCounterIfPlaneswalker = false);
+    bool LoyaltyCounterIfPlaneswalker = false)
+{
+    /// <summary>Whether the effect that replaces the entrant's copiable values expires in cleanup (CR 514.2).</summary>
+    public bool UntilEndOfTurn { get; init; }
+
+    internal static EntersAsCopy TemporaryCreature(string addedKeyword) =>
+        new(new CopySources(ZoneType.Battlefield, CopyFrom.Anyone, [new CopyKind(CardType.Creature)]),
+            new CopyExceptions(AddKeywords: [addedKeyword])) { UntilEndOfTurn = true };
+}

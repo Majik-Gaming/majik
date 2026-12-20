@@ -121,32 +121,6 @@ public class TokenColourTests
     // -----------------------------------------------------------------------
 
     [Fact]
-    public void EsikasChariot_CatTokens_AreGreen()
-    {
-        var card = EsikasChariotFactory.Create(_alice);
-        // Drive the ETB body that spawns the two Cat tokens — easiest is
-        // to fish the triggered ability's effect out and execute it
-        // against the zones; but EsikasChariot's ETB body is keyed off
-        // attack via Triggers.OnAttackSelf so for a unit-level colour
-        // check we drive the public CreateTwoCatTokens path indirectly
-        // through the static factory's exposed surface. The token spec
-        // is private, so observe colour by spawning via the same
-        // TokenFactory path Esika uses:
-        var spec = new TokenFactory.TokenSpec(
-            Name: "Cat", Power: 2, Toughness: 2,
-            Subtypes: new[] { CardSubtype.Cat },
-            Colors: new[] { ManaColor.Green });
-        var token = TokenFactory.CreateOnBattlefield(spec, _alice, _zones);
-
-        CardColors.GetColors(token).Should().BeEquivalentTo(new[] { ManaColor.Green });
-        // The factory shape itself doesn't expose its private spec, so the
-        // assertion above verifies the spec the factory uses. A more
-        // direct end-to-end check lives in EsikasChariotTests' ETB
-        // tests; this file's purpose is the colour primitive.
-        card.Should().NotBeNull();
-    }
-
-    [Fact]
     public void CrashingFootfalls_RhinoTokens_AreGreen()
     {
         var tokens = CrashingFootfallsFactory.CreateRhinoTokens(_alice, _zones);

@@ -50,7 +50,7 @@ namespace Majik.Core.CardData.Factories;
 ///   copy of target token you control" is a true target (CR 115.1): a 1..1
 ///   <see cref="TargetRequest"/> over the controller's tokens routes
 ///   the choice through the shared prod targeting seam, exactly like
-///   <see cref="EsikasChariotFactory"/>'s attack copy-trigger (whose
+///   Esika's Chariot's attack copy-trigger (whose
 ///   resolution helper this reuses verbatim). The level-2 activated ability
 ///   only advances the level; the becomes-level-2 trigger fires off the
 ///   <see cref="ClassState.OnLevelUp"/> hook's published event.
@@ -194,7 +194,7 @@ public static class CaretakersTalentFactory
         // copy of target token you control." (CR 716.2d / CR 706.)
         // A TriggeredAbility over ClassLevelUpEvent (this Class → level 2)
         // with a 1..1 "target token you control" request. Resolution reuses
-        // Esika's Chariot's copy helper.
+        // the common token copy path.
         // ----------------------------------------------------------------
         TriggeredAbility? copyTrigger = null;
 
@@ -203,7 +203,16 @@ public static class CaretakersTalentFactory
 
         var copyEffect = new Effect(
             $"{CardName}: create a token that's a copy of target token you control",
-            async rc => await EsikasChariotFactory.CreateCopyOfTargetToken(rc.You(abilitySource), copyTrigger, null, ResolvingGame.Zones(rc, zoneService), rc).ConfigureAwait(false));
+            async rc =>
+            {
+                var controller = rc.You(abilitySource);
+                var target = copyTrigger?.ChosenTargets.FirstOrDefault() is { Count: > 0 } chosen
+                    ? chosen[0] as Permanent
+                    : controller.Zones.Battlefield.CardsView.OfType<Permanent>().FirstOrDefault(card => card.IsToken);
+                if (target is { IsToken: true, Zone: ZoneType.Battlefield } && target.Controller == controller)
+                    await TokenFactory.CreateCopiesAsync(target, controller, rc, zones: ResolvingGame.Zones(rc, zoneService))
+                        .ConfigureAwait(false);
+            });
 
         copyTrigger = new TriggeredAbility(
             source: card,

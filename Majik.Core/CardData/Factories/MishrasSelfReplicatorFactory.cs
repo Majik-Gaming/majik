@@ -53,7 +53,7 @@ namespace Majik.Core.CardData.Factories;
 ///   if {1} is paid, a token is minted as a copy of this creature's copiable
 ///   values (CR 706.2 — name, base P/T, card types, subtypes, keyword names,
 ///   colours). Lossy v1 snapshot, mirroring
-///   <see cref="EsikasChariotFactory"/>'s token-copy posture and
+///   Esika's Chariot's token-copy posture and
 ///   <see cref="Majik.Core.Effects.CopyEffects"/>. The copy is itself an
 ///   Artifact Creature — Assembly-Worker, so casting further historic spells
 ///   while it's on the battlefield triggers IT too (the printed self-replicating
@@ -206,7 +206,7 @@ public static class MishrasSelfReplicatorFactory
     /// under <paramref name="controller"/>'s control. The copy snapshots the
     /// source's copiable values (name, base P/T, card types, subtypes,
     /// keyword names, colours) — lossy v1, mirroring
-    /// <see cref="EsikasChariotFactory"/>'s token-copy posture — and then
+    /// Esika's Chariot's token-copy posture — and then
     /// re-attaches the cast-historic-spell trigger so each copy independently
     /// watches future historic casts (the printed self-replicating loop).
     /// </summary>
