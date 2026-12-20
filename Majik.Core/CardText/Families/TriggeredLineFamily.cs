@@ -54,8 +54,9 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
     internal const string MandatoryPlayerCastCounter = "player-cast-counter-mandatory";
     internal const string BecomesTargetDamage = "becomes-target-damage";
 
-    // CR 603.4: upkeep draws gated on a creature's power have their own proof cells (#6301).
+    // CR 603.4: draws gated on a creature's power have separate proof cells for upkeep and self-entry (#6301).
     internal const string StepIf = Step + "+if-battlefield";
+    internal const string EntersIf = Enters + "+if-battlefield";
     internal const string UpkeepLandTokens = "upkeep-land-threshold-tokens";
     internal const string OptionalEntersYours = ObjectEntersYours + "+optional";
     internal const string OptionalEntersAny = ObjectEntersAny + "+optional";
@@ -63,7 +64,8 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
     private static readonly string[] Proved =
     [
         Enters, Dies, Attacks, EntersOrAttacks, LandEnters, ObjectEntersYours, ObjectEntersAny, ObjectEntersOrSelf, Step, CombatDamage,
-        Expend, StepIf, UpkeepLandTokens, SpellCastDraw, SpellCastPower, OptionalEntersYours, OptionalEntersAny, OpponentCastCounter, PlayerCastCounter,
+        Expend, StepIf, EntersIf, UpkeepLandTokens, SpellCastDraw, SpellCastPower, OptionalEntersYours, OptionalEntersAny,
+        OpponentCastCounter, PlayerCastCounter,
         UpkeepExilePlay, BecomesTargetDamage, CountedEntryDamage, EntryToughnessLife, MandatoryPlayerCastCounter, QualifiedAttackStun,
         EachCombatDouble, EntryGoldCounter,
     ];
@@ -94,7 +96,8 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
             return IsEntryGoldCounter(frame);
 
         if (frame.Optional) return frame.OptionalCastCounters is not null || IsOptionalEntryDraw(frame);
-        if (frame.If is not null) return IsUpkeepDrawWithPowerThreshold(frame) || IsUpkeepTokenWithLandThreshold(frame);
+        if (frame.If is not null) return IsUpkeepDrawWithPowerThreshold(frame)
+            || IsSelfEntryDrawWithPowerThreshold(frame) || IsUpkeepTokenWithLandThreshold(frame);
         if (frame.Effect is EffectDef.DealDamage { Dealer: not null }) return IsCountedEntryDamage(frame);
 
         if (frame.When is TriggerDef.SpellCast cast)
@@ -221,6 +224,20 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
         },
         Effect: EffectDef.Draw { Count: QuantityDef.Fixed },
         Targets.Count: 0,
+    };
+
+    private static bool IsSelfEntryDrawWithPowerThreshold(TriggeredAbilityDef frame) => frame is
+    {
+        When: TriggerDef.EntersSelf,
+        If: ConditionDef.YouControl
+        {
+            ArticleEach: false,
+            Filter: ObjectFilter.And(ObjectFilter.HasCardType { Type: CardType.Creature }, ObjectFilter.PowerCompared { AtLeast: true }),
+        },
+        Effect: EffectDef.Draw { Count: QuantityDef.Fixed { Value: 1 } },
+        Targets.Count: 0,
+        Word: null,
+        Optional: false,
     };
 
     // CR 603.4: the same land threshold must hold at upkeep and when the ability resolves.
@@ -372,8 +389,12 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
         if (IsEntryToughnessLife(frame)) return EntryToughnessLife;
         if (IsEntryGoldCounter(frame)) return EntryGoldCounter;
         if (IsMandatoryPlayerCastCounter(frame)) return MandatoryPlayerCastCounter;
+        if (IsCountedEntryDamage(frame)) return CountedEntryDamage;
         if (!frame.Optional)
-            return frame.If is not null ? StepIf : IsCountedEntryDamage(frame) ? CountedEntryDamage : PartitionOf(frame.When);
+        {
+            if (frame.If is null) return PartitionOf(frame.When);
+            return frame.When is TriggerDef.EntersSelf ? EntersIf : StepIf;
+        }
         return frame.When switch
         {
             TriggerDef.SpellCast { Who: TriggerPlayer.AnOpponent } => OpponentCastCounter,

@@ -1,6 +1,6 @@
 card	line	proved by	text
 Garruk's Uprising	hash	5700d8985d1d1de7	
 Garruk's Uprising	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Enchantment
-Garruk's Uprising	1	-	When this enchantment enters, if you control a creature with power 4 or greater, draw a card.
+Garruk's Uprising	1	family:triggered(enters+if-battlefield;When ~ enters^ if you control a creature with power 4 or greater^ draw a card.)	When this enchantment enters, if you control a creature with power 4 or greater, draw a card.
 Garruk's Uprising	2	family:static-bonus(creatures-you-control trample)	Creatures you control have trample.
 Garruk's Uprising	3	GroupKeywordGrantsInAGameTests.UprisingDrawsWhenACreatureOfTheRequiredEffectivePowerEnters, family:triggered(object-enters-yours;Whenever a creature you control with power 4 or greater enters^ draw a card.)	Whenever a creature you control with power 4 or greater enters, draw a card.
