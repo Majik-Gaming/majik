@@ -44,6 +44,7 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
     internal const string SpellCastPower = "spell-cast-power";
     internal const string OpponentCastCounter = "opponent-cast-counter";
     internal const string PlayerCastCounter = "player-cast-counter";
+    internal const string MandatoryPlayerCastCounter = "player-cast-counter-mandatory";
     internal const string BecomesTargetDamage = "becomes-target-damage";
 
     // CR 603.4: upkeep draws gated on a creature's power have their own proof cells (#6301).
@@ -55,7 +56,7 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
     [
         Enters, Dies, Attacks, EntersOrAttacks, LandEnters, ObjectEntersYours, ObjectEntersAny, ObjectEntersOrSelf, Step, CombatDamage,
         Expend, StepIf, SpellCastDraw, SpellCastPower, OptionalEntersYours, OptionalEntersAny, OpponentCastCounter, PlayerCastCounter,
-        UpkeepExilePlay, BecomesTargetDamage,
+        UpkeepExilePlay, BecomesTargetDamage, MandatoryPlayerCastCounter,
     ];
 
     // The partitions of ObjectEnters that no line of the pool reads yet (an effect after its comma that is a node): they have a
@@ -79,6 +80,7 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
 
         if (frame.When is TriggerDef.SpellCast cast)
             return IsSpellCastPower(frame)
+                || IsMandatoryPlayerCastCounter(frame)
                 || cast.Who == TriggerPlayer.You
                     && frame is { Effect: EffectDef.Draw { Count: QuantityDef.Fixed { Value: 1 } }, Targets.Count: 0, Word: null };
 
@@ -112,6 +114,15 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
     private static bool IsSpellCastPower(TriggeredAbilityDef frame) =>
         frame is { Optional: false, If: null, Targets.Count: 0, Word: null }
         && CastSpellPowerSequence.CanRead(frame.When) && CastSpellPowerSequence.IsSequence(frame.Effect);
+
+    // CR 601.2i, 603.5. An unfiltered cast by any player places one counter on
+    // the triggering permanent without a target or an optional instruction.
+    private static bool IsMandatoryPlayerCastCounter(TriggeredAbilityDef frame) => frame is
+    {
+        When: TriggerDef.SpellCast { Who: TriggerPlayer.APlayer, Spell: null },
+        Effect: EffectDef.PutCounters { Who: Affected.ThisObject { PrintedReference: "this creature" }, Count: 1 } put,
+        Optional: false, If: null, Word: null, Targets.Count: 0,
+    } && put.Counter == CounterType.PlusOnePlusOne;
 
     private static bool IsOptionalEntryDraw(TriggeredAbilityDef frame)
     {
@@ -276,6 +287,7 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
     {
         if (frame.Effect is EffectDef.ExileTopForPlay) return UpkeepExilePlay;
         if (IsSpellCastPower(frame)) return SpellCastPower;
+        if (IsMandatoryPlayerCastCounter(frame)) return MandatoryPlayerCastCounter;
         if (!frame.Optional) return frame.If is null ? PartitionOf(frame.When) : StepIf;
         return frame.When switch
         {
