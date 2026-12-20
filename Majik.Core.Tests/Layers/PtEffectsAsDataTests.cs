@@ -84,6 +84,7 @@ public sealed class PtEffectsAsDataTests
         ObjectFilter.YouHaveMaxSpeed,
         ObjectFilter.YouArePoisoned,
         ObjectFilter.YouAreTheMonarch,
+        ObjectFilter.YouHaveTheCitysBlessing,
         ObjectFilter.OnTheBattlefield(ObjectFilter.Is(CardType.Creature)),
         ObjectFilter.AttachedToSource,
         ObjectFilter.UnspentBelow(ManaColor.Green, 2),

@@ -40,6 +40,7 @@ public static class KeywordMarkers
         "Shadow", "Horsemanship", "Fear", "Intimidate", "Skulk",
         "Plainswalk", "Islandwalk", "Swampwalk", "Mountainwalk", "Forestwalk", "Desertwalk",
         "Wither", "Infect", "Toxic", Effects.UnleashReplacement.Keyword,
+        Keywords.AscendRules.Keyword,
         "Hexproof", "Shroud", "Flash",
         "Convoke", "Delve", "Improvise",
         "Kicker", "Multikicker",

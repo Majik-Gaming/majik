@@ -240,6 +240,7 @@ public sealed class CharacteristicSetGuardTests
         { "you have max speed", ObjectFilter.YouHaveMaxSpeed, (int)(CharacteristicSet.None) },
         { "you are poisoned", ObjectFilter.YouArePoisoned, (int)(CharacteristicSet.None) },
         { "you are the monarch", ObjectFilter.YouAreTheMonarch, (int)(CharacteristicSet.None) },
+        { "you have the city's blessing", ObjectFilter.YouHaveTheCitysBlessing, (int)(CharacteristicSet.None) },
         { "one on the battlefield", ObjectFilter.OnTheBattlefield(Creatures), (int)(CharacteristicSet.Types) },
         { "attached to the source", ObjectFilter.AttachedToSource, (int)(CharacteristicSet.None) },
         { "the source is attached", ObjectFilter.SourceAttached, (int)(CharacteristicSet.None) },

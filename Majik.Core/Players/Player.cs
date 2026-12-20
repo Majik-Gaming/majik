@@ -680,6 +680,7 @@ public class Player
         ArgumentNullException.ThrowIfNull(game);
         Game = game;
         AttachReplacementBus(game.Services.Replacements);
+        AttachEventBus(game.Services.EventBus);
     }
 
     /// <summary>#4441 — a simulated copy's casting restrictions
@@ -691,73 +692,27 @@ public class Player
     // ── CR 702.131 — Ascend / city's blessing ───────────────────────────────
 
     private bool _hasCitysBlessing;
-    [NotCopied(CopyRule.LiveOnly, "Live city's blessing subscribers belong to the original game (CR 702.131).")]
+    [NotCopied(CopyRule.ItsOwn, "The seated player publishes through its own game's bus (CR 702.131).")]
     private IEventBus? _citysBlessingBus;
 
-    /// <summary>The game's event bus attached by <see cref="AttachEventBus"/>,
-    /// for an effect that has no other handle on it (proliferate's
-    /// <see cref="CounterAddedEvent"/>, CR 603.6).</summary>
+    /// <summary>The seated game's bus, including for effects that have only a player as their handle.</summary>
     internal IEventBus? AttachedEventBus => _citysBlessingBus;
 
-    /// <summary>
-    /// CR 702.131c — once the player has had 10 or more permanents at the
-    /// same time, they have the city's blessing "for the rest of the game".
-    /// Latched: once true, never returns to false. Updated on every
-    /// battlefield ETB/LTB tick when <see cref="AttachEventBus"/> has
-    /// wired the listener.
-    /// </summary>
-    public bool HasCitysBlessing
-    {
-        get => _hasCitysBlessing;
-        private set => _hasCitysBlessing = value;
-    }
+    /// <summary>CR 702.131. Once gained, the city's blessing remains for the rest of the game.</summary>
+    public bool HasCitysBlessing => _hasCitysBlessing;
 
-    /// <summary>
-    /// Attach the game's event bus so the player can listen for
-    /// <see cref="CardMovedEvent"/>s involving the battlefield and
-    /// re-evaluate Ascend / city's blessing (CR 702.131). Idempotent —
-    /// subsequent calls with the same bus are a no-op; calling with a
-    /// different bus rewires to the new one. Also primes the latch from
-    /// the player's current battlefield count so attaching post-ETB still
-    /// catches up.
-    /// </summary>
+    /// <summary>Attach this seat to its game's event bus. The game owns Ascend's rules checkpoint.</summary>
     public void AttachEventBus(IEventBus bus)
     {
         ArgumentNullException.ThrowIfNull(bus);
-        if (ReferenceEquals(_citysBlessingBus, bus))
-        {
-            EvaluateCitysBlessing();
-            return;
-        }
-
         _citysBlessingBus = bus;
-        bus.Subscribe<CardMovedEvent>(OnCardMovedForCitysBlessing);
-        EvaluateCitysBlessing();
     }
 
-    /// <summary>
-    /// Manually re-evaluate the Ascend latch — called by
-    /// <see cref="OnCardMovedForCitysBlessing"/> and exposed for tests /
-    /// callers that mutate the battlefield directly without going through
-    /// the event bus (e.g. raw <c>Zone.AddCard</c>).
-    /// </summary>
-    public void EvaluateCitysBlessing()
-    {
-        if (_hasCitysBlessing) return;
-        if (Zones.Battlefield.Count < 10) return;
+    /// <summary>Check the settled game for Ascend. The game also checks automatically as its board changes.</summary>
+    public void EvaluateCitysBlessing() => Game?.Services.Effects.EndFailedDurations();
 
-        _hasCitysBlessing = true;
-        _citysBlessingBus?.Publish(new GainedCitysBlessingEvent(this));
-    }
-
-    private void OnCardMovedForCitysBlessing(CardMovedEvent e)
-    {
-        if (_hasCitysBlessing) return;
-        // Only re-evaluate on moves involving the battlefield + this player.
-        if (e.ToZone != ZoneType.Battlefield && e.FromZone != ZoneType.Battlefield) return;
-        if (!ReferenceEquals(e.Card.Controller, this)) return;
-        EvaluateCitysBlessing();
-    }
+    internal void GainCitysBlessing() => _hasCitysBlessing = true;
+    internal void PublishCitysBlessing() => Bus?.Publish(new GainedCitysBlessingEvent(this));
 
     public Player(string name, int startingLife = 20, ZoneManager? zoneManager = null)
     {

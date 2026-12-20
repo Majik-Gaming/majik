@@ -121,6 +121,7 @@ public sealed partial class TriggeredLineFamily : IAbilitySourceWriter
         TriggerDef.YourCreaturesHitAPlayer t => writer.Filter(t.Creatures) is { } filter
             ? $"new TriggerDef.YourCreaturesHitAPlayer({filter})" : null,
         TriggerDef.EachCombat => "new TriggerDef.EachCombat()",
+        TriggerDef.EachUpkeep => "new TriggerDef.EachUpkeep()",
         TriggerDef.YourStep t => writer.Using("Majik.Core.StateMachine", $"new TriggerDef.YourStep(StepStateType.{t.Step})"),
         TriggerDef.YourMainPhase => "new TriggerDef.YourMainPhase()",
         TriggerDef.Expend t => $"new TriggerDef.Expend({t.Threshold})",

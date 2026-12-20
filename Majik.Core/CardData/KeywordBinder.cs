@@ -176,7 +176,9 @@ public static class KeywordBinder
         {
             // CR 702.178a — the printed paragraph is the static grant that builds
             // its child. Its keyword identity comes from that same ability.
-            if (kw.Name == SpeedRules.MaxSpeed || BloodthirstReplacement.IsKeyword(kw.Name)) continue;
+            // Permanent Ascend is authored through its frame. A legacy card's print alone
+            // does not install this behavior alongside incomplete legacy abilities.
+            if (kw.Name is SpeedRules.MaxSpeed or AscendRules.Keyword || BloodthirstReplacement.IsKeyword(kw.Name)) continue;
             if (card is Permanent
                 && (KeywordTriggers.RequiresValue(kw.Name)
                         && (BuiltCard.AsCreature(card) is not null || KeywordTriggers.IsOnAnyPermanent(kw.Name))

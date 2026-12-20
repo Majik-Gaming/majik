@@ -182,6 +182,16 @@ public partial class Card
         }
     }
 
+    internal bool HasRawAscendMarker
+    {
+        get
+        {
+            foreach (var ability in _abilities)
+                if (Keywords.AscendRules.IsMarker(ability)) return true;
+            return false;
+        }
+    }
+
     internal bool HasUnleashMarker
     {
         get

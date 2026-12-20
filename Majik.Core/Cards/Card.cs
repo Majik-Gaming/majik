@@ -773,7 +773,13 @@ public partial class Card : ICard
         // every permanent in a game, bumping its generation here
         // invalidates the whole memoization cache on any zone change.
         if (enchant is not null && this is Permanent aura) aura.AttachAura(enchant);
-        ((this as Permanent)?.ActiveEffects ?? Owner?.Game?.Services.Effects)?.BumpGeneration();
+        var layers = (this as Permanent)?.ActiveEffects ?? Owner?.Game?.Services.Effects;
+        if (layers is not null)
+        {
+            if (value == ZoneType.Battlefield && previousZone != value && layers.NeedsAscendMarker && HasRawAscendMarker)
+                layers.NotePossibleAscend();
+            layers.BumpGeneration();
+        }
         // CR 113.6b, 611.3a, 400.7 — registrations follow the zone where the ability functions.
         if (!deferEntryNotification && previousZone != value) NotifyZoneChange(previousZone, value);
         if (previousZone != value && (previousZone == ZoneType.Battlefield || value == ZoneType.Battlefield))
@@ -3031,6 +3037,8 @@ public partial class Card : ICard
 
         if (_pendingBehaviour is not null) MaterializeBehaviour();
         _abilities.Add(ability);
+        if (this is Permanent ascendant && Keywords.AscendRules.IsMarker(ability))
+            (ascendant.ActiveEffects ?? Owner?.Game?.Services.Effects)?.NotePossibleAscend();
         if (ability is ConditionalSelfGrant grant && this is Permanent bearer)
         {
             (_selfGrants ??= []).Add(grant);

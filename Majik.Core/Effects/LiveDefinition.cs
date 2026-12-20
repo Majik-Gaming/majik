@@ -97,7 +97,7 @@ internal static class LiveDefinition
             or ObjectFilter.InYourTurn or ObjectFilter.NoSpellCastByYouThisTurn or ObjectFilter.OwnedByTheController
             or ObjectFilter.SourceCounters or ObjectFilter.WithCounters or ObjectFilter.IsTheAttachedHost
             or ObjectFilter.SharesTypeWithHost or ObjectFilter.YouAreAtMaxSpeed
-            or ObjectFilter.YouHavePoison or ObjectFilter.YouHoldTheCrown => true,
+            or ObjectFilter.YouHavePoison or ObjectFilter.YouHoldTheCrown or ObjectFilter.YouHoldTheBlessing => true,
         _ => false,
     };
 
@@ -136,6 +136,7 @@ internal static class LiveDefinition
         ObjectFilter.ControlsGreatestPowerCreature => YouControlGreatestPowerCreature(scope),
         ObjectFilter.YouAreAtMaxSpeed => scope.You is { HasMaxSpeed: true },
         ObjectFilter.YouHavePoison => scope.You is { PoisonCounters: > 0 },
+        ObjectFilter.YouHoldTheBlessing => scope.You is { HasCitysBlessing: true },
         ObjectFilter.YouHoldTheCrown => scope.You is { } holder && ReferenceEquals(holder.Game?.Monarch, holder),
         // CR 402.1, 401.1: the hands and the libraries of the players still in the game.
         ObjectFilter.EachHandIsEmpty => EveryHandIsEmpty(scope),

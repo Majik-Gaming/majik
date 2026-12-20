@@ -180,6 +180,8 @@ public static class DefinitionBuild
                 case AbilityDef.Keyword { Value: > 0 } keyword when KeywordMarkers.IsNumbered(keyword.Name) && card is Permanent:
                     if (markers) frames.Add(new KeywordAbility(keyword.Name, card, owner, keyword.Value));
                     break;
+                case AbilityDef.Keyword { Name: Keywords.AscendRules.Keyword } when card is not Permanent:
+                    throw new NotSupportedException($"{definition.Name}: spell Ascend needs a resolution instruction.");
                 case AbilityDef.Keyword keyword:
                     // A keyword with a rule of its own (ward, flashback) expands through its family.
                     // Devoid is read as the card's colour, not from the marker (CR 702.114, CardColors); changeling
