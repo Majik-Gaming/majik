@@ -113,7 +113,7 @@ public sealed partial class Game
     internal Rules.LibraryTopProposalVisibility.Scope BeginLibraryTopProposal() =>
         (LibraryTopSight ??= new(Players)).Begin();
 
-    // A mana ability paid during another proposal is already covered until that proposal commits.
+    // A mana ability paid during another action is already covered until that action finishes.
     internal Rules.LibraryTopProposalVisibility.Scope BeginLibraryTopManaActivation() =>
         LibraryTopSight is { IsActive: true } ? default : BeginLibraryTopProposal();
 

@@ -6,6 +6,7 @@ using Majik.Core.Cards;
 using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Effects;
 using Majik.Core.Events;
+using Majik.Core.Game;
 using Majik.Core.Keywords;
 using Majik.Core.Players;
 using Majik.Core.Rules;
@@ -239,14 +240,218 @@ public sealed class LibraryTopSnapshotTests
         Known(Library(produced, table.Alice)[0], after, publicly: true);
     }
 
+    [Theory]
+    [InlineData(2, false, false)]
+    [InlineData(2, false, true)]
+    [InlineData(2, true, false)]
+    [InlineData(2, true, true)]
+    [InlineData(4, false, false)]
+    [InlineData(4, false, true)]
+    [InlineData(4, true, false)]
+    [InlineData(4, true, true)]
+    public async Task ANewTopWaitsForPaidFaceChangesIncludingACancelledAttempt(int seats, bool unlock, bool publicly)
+    {
+        const string room = "Bottomless Pool // Locker Room";
+        var grant = publicly ? "Courser of Kruphix" : "Mystic Forge";
+        var actor = new Seat(Battlefield: unlock ? [grant, room, "Island", "Island", "Island", "Island"] : [grant, "Forest"],
+            Library: ["Grizzly Bears", .. Enumerable.Repeat("Mountain", 12)], Wastes: 0);
+        var table = seats == 4 ? LiveTable.Create(actor, new Seat(), new Seat(), new Seat()) : LiveTable.Create(actor, new Seat());
+        using var facade = table.Facade;
+        table.KeepOpeningHands = true;
+        var permanent = unlock
+            ? table.Alice.Zones.Battlefield.CardsView.OfType<Permanent>().Single(card => card.PrintedDefinition?.Name == room)
+            : TurnFaceUpActionTests.Manifest(table, "Grizzly Bears");
+        var lands = table.Alice.Zones.Battlefield.CardsView.Where(card => card.Name == (unlock ? "Island" : "Forest"));
+        var millSource = AddMillManaSource(table);
+        var manaIds = lands.Select(card => card.InstanceId).Prepend(millSource.InstanceId).ToArray();
+        ICard? startingTop = null;
+        ICard? uncovered = null;
+        GameStateDto[]? afterCancel = null;
+        GameStateDto[]? duringCost = null;
+        GameStateDto[]? afterMana = null;
+        GameStateDto[]? completed = null;
+        var attempts = 0;
+        var cancelled = false;
+        var stillPendingAfterMana = false;
+        var completions = 0;
+        var stackAdds = 0;
+
+        table.CancelAt = prompt =>
+        {
+            if (attempts != 1 || cancelled || prompt.ManaPayment is null) return false;
+            return cancelled = true;
+        };
+        table.ManaAnswer = _ => new ChooseManaCommand(manaIds);
+        facade.EventBus.Subscribe<CardMovedEvent>(move =>
+        {
+            if (move.Card != startingTop || move.FromZone != ZoneType.Library || move.ToZone != ZoneType.Graveyard) return;
+            uncovered = table.Alice.Zones.Library.CardsView[0];
+            duringCost = Views();
+        });
+        facade.EventBus.Subscribe<ManaAbilityActivatedEvent>(mana =>
+        {
+            if (!ReferenceEquals(mana.Source, millSource)) return;
+            stillPendingAfterMana = unlock ? !permanent.IsDoorUnlocked(1) : permanent.IsFaceDown;
+            afterMana = Views();
+        });
+        facade.EventBus.Subscribe<RoomDoorUnlocked>(door =>
+        {
+            if (door.Room != permanent || door.Ordinal != 1) return;
+            completions++;
+            completed = Views();
+        });
+        facade.EventBus.Subscribe<PermanentTurnedFaceUp>(turned =>
+        {
+            if (permanent is not ManifestedCreature hidden || turned.Permanent != hidden.UnderlyingCard) return;
+            completions++;
+            completed = Views();
+        });
+        facade.EventBus.Subscribe<StackObjectAddedEvent>(_ => stackAdds++);
+
+        await table.RunAsync(prompt =>
+        {
+            if (attempts == 2 || !table.AliceTurn || !table.IsMain || prompt.LegalActions is not { } legal) return null;
+            if (attempts == 0) startingTop = table.Alice.Zones.Library.CardsView[0];
+            else afterCancel = Views();
+            attempts++;
+            if (!unlock) return table.TurnFaceUp(permanent);
+            var option = legal.UnlockDoorOptions!.Single(door => door.PermanentInstanceId == permanent.InstanceId && door.DoorOrdinal == 1);
+            return new UnlockDoorCommand(permanent.InstanceId, option.Id);
+        });
+
+        Assert.Empty(table.Problems);
+        Assert.True(cancelled);
+        Assert.True(stillPendingAfterMana);
+        Assert.Equal(2, attempts);
+        Assert.Equal(1, completions);
+        Assert.Equal(0, stackAdds);
+        Assert.NotNull(startingTop);
+        Assert.NotNull(uncovered);
+        Assert.NotNull(afterCancel);
+        Assert.NotNull(duringCost);
+        Assert.NotNull(afterMana);
+        Assert.NotNull(completed);
+        Assert.All(duringCost, view => Hidden(Library(view, table.Alice)[0]));
+        Assert.All(afterMana, view => Hidden(Library(view, table.Alice)[0]));
+        CheckRecipients(afterCancel, startingTop);
+        CheckRecipients(completed, uncovered);
+
+        GameStateDto[] Views() => facade.Seats.Select(seat => facade.GetStateFor(seat.Id)!).Append(facade.GetState()).ToArray();
+
+        void CheckRecipients(GameStateDto[] views, ICard top)
+        {
+            Assert.Equal(seats + 1, views.Length);
+            for (var index = 0; index < views.Length; index++)
+            {
+                var shown = Library(views[index], table.Alice)[0];
+                if (publicly || index == 0) Known(shown, top, publicly);
+                else Hidden(shown);
+            }
+        }
+    }
+
+    [Fact]
+    public async Task ANewTopWaitsForSuspendingACard()
+    {
+        var table = LiveTable.Create(new Seat(Hand: ["Living End"], Battlefield: ["Courser of Kruphix", "Swamp", "Swamp", "Wastes"],
+            Library: Enumerable.Repeat("Forest", 12).ToArray(), Wastes: 0), new Seat());
+        using var facade = table.Facade;
+        table.KeepOpeningHands = true;
+        var spell = (Card)table.In(table.Alice, ZoneType.Hand, "Living End");
+        var millSource = AddMillManaSource(table);
+        var lands = table.Alice.Zones.Battlefield.CardsView.Where(card => card.Name is "Swamp" or "Wastes");
+        var ids = lands.Select(card => card.InstanceId).Prepend(millSource.InstanceId).ToArray();
+        GameStateDto? afterMana = null;
+        GameStateDto? afterMove = null;
+        GameStateDto? afterSuspend = null;
+        ICard? newTop = null;
+        var proposed = false;
+
+        table.ManaAnswer = _ => new ChooseManaCommand(ids);
+        facade.EventBus.Subscribe<ManaAbilityActivatedEvent>(mana =>
+        {
+            if (!ReferenceEquals(mana.Source, millSource)) return;
+            newTop = table.Alice.Zones.Library.CardsView[0];
+            afterMana = facade.GetState();
+        });
+        facade.EventBus.Subscribe<CardMovedEvent>(move =>
+        {
+            if (move.Card == spell && move.ToZone == ZoneType.Exile) afterMove = facade.GetState();
+        });
+        await table.RunAsync(prompt =>
+        {
+            if (!table.AliceTurn || !table.IsMain || prompt.LegalActions is not { } legal) return null;
+            if (proposed)
+            {
+                afterSuspend ??= facade.GetState();
+                return null;
+            }
+            proposed = true;
+            var offer = legal.CastOptions!.Single(option => option.CardInstanceId == spell.InstanceId && option.Kind == "Suspend");
+            return new CastSpellCommand(spell.InstanceId, [], null, null, offer.Id);
+        });
+
+        Assert.Empty(table.Problems);
+        Assert.NotNull(afterMana);
+        Assert.NotNull(afterMove);
+        Assert.NotNull(afterSuspend);
+        Assert.NotNull(newTop);
+        Hidden(Library(afterMana, table.Alice)[0]);
+        Hidden(Library(afterMove, table.Alice)[0]);
+        Known(Library(afterSuspend, table.Alice)[0], newTop, publicly: true);
+        Assert.Equal(3, spell.SuspendTimeCounters);
+        Assert.Empty(afterSuspend.Stack);
+    }
+
+    [Fact]
+    public async Task ANewTopWaitsForMovingACompanionToHand()
+    {
+        using var game = new TestGame();
+        var player = game.Alice;
+        game.SetTurn(player);
+        game.Place(player, "Courser of Kruphix");
+        var initial = game.Place(player, "Forest", ZoneType.Library);
+        var next = game.Place(player, "Mountain", ZoneType.Library);
+        var companion = game.Place(player, "Lurrus of the Dream-Den", ZoneType.Sideboard);
+        var source = game.Place(player, BuildMillManaSource(player));
+        game.AddMana(player, "{C}{C}");
+        GameStateDto? afterMana = null;
+        GameStateDto? afterMove = null;
+        game.Services.EventBus.Subscribe<ManaAbilityActivatedEvent>(mana =>
+        {
+            if (ReferenceEquals(mana.Source, source)) afterMana = Snapshot(game, game.Bob);
+        });
+        game.Services.EventBus.Subscribe<CardMovedEvent>(move =>
+        {
+            if (move.Card == companion && move.ToZone == ZoneType.Hand) afterMove = Snapshot(game, game.Bob);
+        });
+
+        var flow = new SpellCastFlow(game.Services.Stack, game.Services.Zones, game.Services.EventBus);
+        await flow.CastCompanionAsync(player, companion, game.Context(player));
+
+        Assert.NotNull(afterMana);
+        Assert.NotNull(afterMove);
+        Hidden(Assert.Single(Library(afterMana, player)));
+        Hidden(Assert.Single(Library(afterMove, player)));
+        Known(Assert.Single(Library(Snapshot(game, game.Bob), player)), next, publicly: true);
+        Assert.Equal(ZoneType.Graveyard, initial.Zone);
+        Assert.Equal(ZoneType.Hand, companion.Zone);
+        Assert.True(player.CompanionUsedThisGame);
+    }
+
     private static Permanent AddMillManaSource(LiveTable table)
     {
+        var source = BuildMillManaSource(table.Alice);
+        table.PlaceBuilt(table.Alice, source);
+        return source;
+    }
+
+    private static Permanent BuildMillManaSource(Player owner)
+    {
         var source = new Artifact("Milling mana source", "{0}");
-        var owner = table.Alice;
         source.AddAbility(new ManaAbility(source, owner, ManaCost.Parse("{C}"),
             canActivateCheck: () => !source.IsTapped && owner.Zones.Library.Count != 0,
             additionalCostPayer: ManaAbilityCosts.Other("Mill a card", player => MillAction.Apply(player, 1))));
-        table.PlaceBuilt(owner, source);
         return source;
     }
 

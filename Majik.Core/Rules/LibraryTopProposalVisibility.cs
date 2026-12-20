@@ -3,8 +3,8 @@ using Majik.Core.Players;
 
 namespace Majik.Core.Rules;
 
-/// <summary>CR 401.5. A newly uncovered top cannot be seen through a standing effect while a spell or
-/// ability is being proposed. Each proposal remembers what was on top of all the libraries when it began.</summary>
+/// <summary>CR 401.5. A standing effect cannot show a newly uncovered top during casting, activation,
+/// or a special action. Each scope remembers what was on top of all the libraries when it began.</summary>
 internal sealed class LibraryTopProposalVisibility(IReadOnlyList<Player> players)
 {
     private readonly List<Observation> _observations = [];
