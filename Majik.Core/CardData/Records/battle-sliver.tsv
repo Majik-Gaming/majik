@@ -1,0 +1,4 @@
+card	line	proved by	text
+Battle Sliver	hash	d47056a415f8c30b	
+Battle Sliver	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{R} Creature — Sliver 3/3
+Battle Sliver	1	family:static-bonus(group-pt Sliver +2/+0)	Sliver creatures you control get +2/+0.

@@ -7,12 +7,14 @@ using Majik.Core.Targeting;
 namespace Majik.Core.CardText.Families;
 
 /// <summary>Fixed power and toughness until cleanup (CR 613.4c, 514.2): targeted entry,
-/// mana-only team and limited self activations, and fixed team or targeted spells with one keyword.</summary>
+/// mana-only team, limited self, unrestricted power-only, and targeted activations, and fixed team or targeted spells with one keyword.</summary>
 /// <remarks>
 /// The creature's own entry reads one unrestricted creature target and fixed nonnegative power and toughness changes (#5991).
 /// Generated definitions and printed cards use the same triggered frame. The controller chooses the target as the ability goes
 /// on the stack, and the shared power and toughness effect applies only if that target is still legal (CR 603.3d, 608.2b,
 /// 613.4c). Other printed lines of the card need their own evidence.
+/// An unrestricted self activation has one fixed mana cost and changes only its own power by a positive fixed amount
+/// (CR 602.2, 400.7, 611.2c). It is read on a single-face creature outside conditional sections.
 /// </remarks>
 public sealed partial class PumpUntilEndOfTurnFamily : WholeLineFamily, IAbilitySourceWriter
 {
@@ -20,6 +22,7 @@ public sealed partial class PumpUntilEndOfTurnFamily : WholeLineFamily, IAbility
     internal const string Enters = "enters";
     internal const string Team = "team";
     internal const string LimitedSelf = "limited-self";
+    internal const string FixedSelfPower = "fixed-self-power";
     private const string TeamEffect = ": Creatures you control get +";
     private const string When = "When ";
     private const string Join = " enters, ";
@@ -28,7 +31,16 @@ public sealed partial class PumpUntilEndOfTurnFamily : WholeLineFamily, IAbility
 
     public PumpUntilEndOfTurnFamily() : base(FamilyName, "CR 603.6a", "CR 603.3d", "CR 608.2b", "CR 613.4c", "CR 514.2", "CR 602.2", "CR 602.5b", "CR 611.2c")
     {
-        Info = Info with { Form = ProofForm.Scenarios, Item = "Majik-Gaming/majik#5991", Partitions = [Enters, Team, LimitedSelf, SpellTeam, SpellTrample, SpellFirstStrike, SpellGrant] };
+        Info = Info with
+        {
+            Form = ProofForm.Scenarios,
+            Item = "Majik-Gaming/majik#5991",
+            Partitions = [Enters, Team, LimitedSelf, FixedSelfPower, ActivatedOtherTrample, SpellTeam, SpellTrample, SpellFirstStrike, SpellGrant],
+            Exclusions =
+            [
+                new(Scenario.Replacement, "CR 611.1, 613.1f, 613.4c, 614.1: The pump and keyword grant change characteristics continuously.", ActivatedOtherTrample),
+            ],
+        };
     }
 
     // Keep the common binder and catalog misses out of the grammar.
@@ -37,10 +49,12 @@ public sealed partial class PumpUntilEndOfTurnFamily : WholeLineFamily, IAbility
         && text.Contains(End, StringComparison.Ordinal);
 
     private static bool MayActivate(string text) => text.Contains(':') && text.Contains(End, StringComparison.Ordinal)
-        && (text.Contains(TeamEffect, StringComparison.Ordinal) || ActivationRestrictionText.IsRestricted(text));
+        && (text.Contains(TeamEffect, StringComparison.Ordinal) || ActivationRestrictionText.IsRestricted(text)
+            || text.Contains("/+0 " + End, StringComparison.Ordinal));
 
     protected override LineReading? ReadPrintedLine(PrintedLine line, CardEntity card, string text) =>
-        (MayRead(text) || MayActivate(text) || MaySpell(text)) && LineText.FaceEntity(card, line.Face) is { } face
+        (MayRead(text) || MayActivate(text) || MayActivateOtherTrample(text) || MaySpell(text))
+            && LineText.FaceEntity(card, line.Face) is { } face
             ? ReadBody(line.Text, face, line.Face)
             : null;
 
@@ -48,14 +62,20 @@ public sealed partial class PumpUntilEndOfTurnFamily : WholeLineFamily, IAbility
     {
         if (LineText.IsA(face, "Instant") || LineText.IsA(face, "Sorcery")) return ReadSpell(text, label);
         if (!text.StartsWith('{')) return ReadEnters(text, face, label);
-        if (ReadActivation(face, text) is not { } activation) return null;
+        if (ReadOtherTrample(face, text) is { } other) return new LineReading(Name, other.Parameters, Rest: label);
+        if (ReadActivation(face, text) is not { } activation
+            || (activation.Partition == FixedSelfPower && label is not null))
+            return null;
         return new LineReading(Name,
             FormattableString.Invariant($"{activation.Partition};{activation.Power};{activation.Toughness};{activation.Cost}"),
             activation.Self, label);
     }
 
-    // The binder has already checked the paragraph's section and mode.
-    internal static ActivatedAbilityDef? ReadFrame(CardEntity face, string line) => ReadActivation(face, line)?.ToFrame();
+    // CR 113.2c: only a verified, ordinary occurrence can supply the card's own activation.
+    internal static ActivatedAbilityDef? ReadFrame(CardEntity face, PrintedLine line) =>
+        LineText.IsUnconditional(line) && PrintedLines.Contains(face, line)
+            ? ReadActivation(face, line.Text)?.ToFrame() ?? ReadOtherTrample(face, line.Text)?.ToFrame()
+            : null;
 
     private static Activation? ReadActivation(CardEntity face, string line)
     {
@@ -63,15 +83,15 @@ public sealed partial class PumpUntilEndOfTurnFamily : WholeLineFamily, IAbility
         if (LineText.IsA(face, "Instant") || LineText.IsA(face, "Sorcery")) return null;
         var colon = line.IndexOf(':');
         if (!ManaCostFamily.IsFixedCost(line[..colon])) return null;
-        if (Grammar.Engine.ReadAbilitySyntax<ActivatedAbilityDef>(line, face, out _) is not
-            { Effect: EffectDef.ModifyPt { Power: QuantityDef.Fixed { Value: >= 0 } power,
-                Toughness: QuantityDef.Fixed { Value: >= 0 } toughness } pump } frame)
+        if (Grammar.Engine.ReadAbilitySyntax<ActivatedAbilityDef>(line, face, out _) is not { } frame
+            || Activation.Of(frame) is not { } activation)
             return null;
 
-        var self = (pump.Who as Affected.ThisObject)?.PrintedReference;
+        var self = activation.Self;
         if (self is not null && (self == OwnName || !LineText.IsA(face, "Creature"))) return null;
-        var activation = new Activation(line[..colon], self, power.Value, toughness.Value);
-        return frame == activation.ToFrame() && activation.Render() == line ? activation : null;
+        if (activation.Partition == FixedSelfPower
+            && (face.Faces.Count != 0 || !LineText.HasOneFace(face) || face.Layout is not (null or "normal"))) return null;
+        return activation.Render() == line ? activation : null;
     }
 
     private LineReading? ReadEnters(string text, CardEntity face, string? label = null)
@@ -100,6 +120,7 @@ public sealed partial class PumpUntilEndOfTurnFamily : WholeLineFamily, IAbility
     {
         string text;
         if (SpellPump.From(reading) is { } spell) text = spell.Render();
+        else if (OtherTrampleActivation.From(reading) is { } other) text = other.Render();
         else if (ActivationOf(reading) is { } activation)
             text = activation.Render();
         else if (EntersFrame(reading) is { } frame)
@@ -121,14 +142,16 @@ public sealed partial class PumpUntilEndOfTurnFamily : WholeLineFamily, IAbility
             var head = $"family:{Name}(";
             if (!citation.StartsWith(head, StringComparison.Ordinal) || !citation.EndsWith(')')) return null;
             var team = new LineReading(Name, citation[head.Length..^1]);
-            return ActivationOf(team) is not null || SpellPump.From(team) is not null ? team : base.UnciteCore(citation);
+            return ActivationOf(team) is not null || OtherTrampleActivation.From(team) is not null
+                || SpellPump.From(team) is not null ? team : base.UnciteCore(citation);
         }
         var matches = ReadDistinctPrintedLines(card).Where(read => Cite(read) == citation).Distinct().ToArray();
         return matches.Length == 1 ? matches[0] : null;
     }
 
     public override Seq<AbilityDef>? Define(LineReading reading) =>
-        ((AbilityDef?)EntersFrame(reading) ?? ActivationOf(reading)?.ToFrame()) is { } frame ? Seq.Of(frame) : null;
+        ((AbilityDef?)EntersFrame(reading) ?? ActivationOf(reading)?.ToFrame() ?? OtherTrampleActivation.From(reading)?.ToFrame())
+            is { } frame ? Seq.Of(frame) : null;
 
     private static Activation? ActivationOf(LineReading reading)
     {
@@ -140,18 +163,19 @@ public sealed partial class PumpUntilEndOfTurnFamily : WholeLineFamily, IAbility
         {
             Team when reading.Self is null => new Activation(cost, null, p, t),
             LimitedSelf when reading.Self is { Length: > 0 } self && self != OwnName => new Activation(cost, self, p, t),
+            FixedSelfPower when p > 0 && t == 0 && reading.Rest is null && reading.Self is { Length: > 0 } self && self != OwnName
+                => new Activation(cost, self, p, t, Limited: false),
             _ => null,
         };
     }
 
-    internal readonly record struct Activation(string Cost, string? Self, int Power, int Toughness)
+    internal readonly record struct Activation(string Cost, string? Self, int Power, int Toughness, bool Limited = true)
     {
-        internal string Partition => Self is null ? Team : LimitedSelf;
+        internal string Partition => Self is null ? Team : Limited ? LimitedSelf : FixedSelfPower;
 
         internal ActivatedAbilityDef ToFrame() => new(Seq.Of<CostDef>(new CostDef.Mana(Cost)), default,
             Self is null ? EffectDef.ModifyPt.CreaturesYouControlUntilEndOfTurn(Power, Toughness)
-                : new EffectDef.ModifyPt(new Affected.ThisObject(Self), new QuantityDef.Fixed(Power),
-                    new QuantityDef.Fixed(Toughness), DurationDef.UntilEndOfTurn), Self is null ? TimingDef.AnyTime : TimingDef.OncePerTurn);
+                : SelfPump(Self, Power, Toughness), Self is not null && Limited ? TimingDef.OncePerTurn : TimingDef.AnyTime);
 
         internal string Render() => Grammar.Engine.Start().Render(NodeKind.Ability, ToFrame());
 
@@ -161,7 +185,10 @@ public sealed partial class PumpUntilEndOfTurnFamily : WholeLineFamily, IAbility
                 { Power: QuantityDef.Fixed { Value: >= 0 } power, Toughness: QuantityDef.Fixed { Value: >= 0 } toughness } pump })
                 return null;
             var self = (pump.Who as Affected.ThisObject)?.PrintedReference;
-            var activation = new Activation(mana.Cost, self, power.Value, toughness.Value);
+            var limited = frame.Timing == TimingDef.OncePerTurn;
+            if (self is not null && !limited && (power.Value == 0 || toughness.Value != 0 || frame.Timing != TimingDef.AnyTime))
+                return null;
+            var activation = new Activation(mana.Cost, self, power.Value, toughness.Value, limited);
             return frame == activation.ToFrame() && ManaCostFamily.IsFixedCost(activation.Cost) ? activation : null;
         }
     }
@@ -169,8 +196,13 @@ public sealed partial class PumpUntilEndOfTurnFamily : WholeLineFamily, IAbility
     // The whole frame is compared, never a part of it: the trigger, the target and its slot, and the duration.
     AbilitySourceCall? IAbilitySourceWriter.TryWriteAbility(AbilityDef ability, string cardName)
     {
-        if (ability is ActivatedAbilityDef activation && Activation.Of(activation) is { } pump)
-            return AbilitySourceCall.Needing(WritePumpActivation(pump, cardName), "Majik.Core.Layers");
+        if (ability is ActivatedAbilityDef activation)
+        {
+            if (Activation.Of(activation) is { } pump)
+                return AbilitySourceCall.Needing(WritePumpActivation(pump, cardName), "Majik.Core.Layers");
+            return OtherTrampleActivation.From(activation) is { } other
+                ? WriteOtherTrample(activation, other, cardName) : null;
+        }
 
         return ability is TriggeredAbilityDef
         {
@@ -185,17 +217,31 @@ public sealed partial class PumpUntilEndOfTurnFamily : WholeLineFamily, IAbility
 
     // #6145: the line of a pump activation as printed, from the leaves of the frame.
     string? IAbilitySourceWriter.TryPrintAbility(AbilityDef ability) =>
-        ability is ActivatedAbilityDef frame ? Activation.Of(frame)?.Render() : null;
+        ability is ActivatedAbilityDef frame
+            ? Activation.Of(frame)?.Render() ?? OtherTrampleActivation.From(frame)?.Render()
+            : null;
 
     private static string WritePumpActivation(Activation pump, string cardName)
     {
-        var costs = $"static c => c.Mana({DefinitionLiterals.Literal(pump.Cost)}), static t => {{ }}";
+        if (pump.Self is { } self)
+            return WriteSelfPumpActivation(pump.Cost, self, pump.Power, pump.Toughness, cardName, pump.Limited);
         var amounts = $"{DefinitionLiterals.Number(pump.Power)}, {DefinitionLiterals.Number(pump.Toughness)}";
-        return pump.Self is null
-            ? $"Activated({costs}, EffectDef.ModifyPt.CreaturesYouControlUntilEndOfTurn({amounts}))"
-            : $"Activated({costs}, new EffectDef.ModifyPt({SelfSource(pump.Self, cardName)}, new QuantityDef.Fixed({DefinitionLiterals.Number(pump.Power)}), "
-                + $"new QuantityDef.Fixed({DefinitionLiterals.Number(pump.Toughness)}), DurationDef.UntilEndOfTurn), TimingDef.OncePerTurn)";
+        return $"Activated({ManaAndNoTargets(pump.Cost)}, EffectDef.ModifyPt.CreaturesYouControlUntilEndOfTurn({amounts}))";
     }
+
+    internal static EffectDef.ModifyPt SelfPump(string self, int power, int toughness) =>
+        new(new Affected.ThisObject(self), new QuantityDef.Fixed(power), new QuantityDef.Fixed(toughness), DurationDef.UntilEndOfTurn);
+
+    internal static string WriteSelfPumpActivation(string cost, string self, int power, int toughness, string cardName, bool limited = false)
+    {
+        var timing = limited ? ", TimingDef.OncePerTurn" : "";
+        return $"Activated({ManaAndNoTargets(cost)}, new EffectDef.ModifyPt({SelfSource(self, cardName)}, "
+            + $"new QuantityDef.Fixed({DefinitionLiterals.Number(power)}), new QuantityDef.Fixed({DefinitionLiterals.Number(toughness)}), "
+            + $"DurationDef.UntilEndOfTurn){timing})";
+    }
+
+    private static string ManaAndNoTargets(string cost) =>
+        $"static c => c.Mana({DefinitionLiterals.Literal(cost)}), static t => {{ }}";
 
     private static string SelfSource(string? reference, string cardName) =>
         reference == Affected.ThisObject.ThisCreature.PrintedReference

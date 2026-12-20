@@ -108,6 +108,15 @@ public sealed partial class TriggeredFrameFamily : INodeFamily<TriggeredAbilityD
         var session = Grammar.Engine.Start(phrase.Card);
         if (session.Read<TriggerDef>(NodeKind.Trigger, new Phrase(head, phrase.Card)) is not { } trigger) return null;
         if (condition is not null && !CanAsk(trigger, condition)) return null;
+        if (trigger is TriggerDef.SpellCast { IsNoncreatureOrDragon: true })
+        {
+            if (word is not null || condition is not null
+                || FixedOpponentDamage.Read(new Phrase(effect, phrase.Card)) is not { } opponentDamage)
+                return null;
+
+            var frame = new TriggeredAbilityDef(trigger, opponentDamage);
+            return TriggeredLineFamily.IsFilteredCastOpponentDamage(frame) ? (frame, []) : null;
+        }
         if (effect.StartsWith(MayWords, StringComparison.Ordinal))
         {
             var words = new Phrase(effect[MayWords.Length..], phrase.Card, trigger.Referent);
@@ -125,6 +134,9 @@ public sealed partial class TriggeredFrameFamily : INodeFamily<TriggeredAbilityD
                 ? CastSpellPowerSequence.Read(new Phrase(effect, phrase.Card), session) : null;
             return sequence is null ? null : (new TriggeredAbilityDef(trigger, sequence), []);
         }
+        if (trigger is TriggerDef.Expend && word is null && condition is null
+            && FixedOpponentDamage.Read(new Phrase(effect, phrase.Card)) is { } damage)
+            return (new TriggeredAbilityDef(trigger, damage), []);
 
         // The effect is the rest of the sentence, printed in lower case after the comma. A family that reads a sentence
         // of its own ("Regenerate ...") takes it capitalised.
@@ -146,8 +158,10 @@ public sealed partial class TriggeredFrameFamily : INodeFamily<TriggeredAbilityD
     public string Render(TriggeredAbilityDef node, IRenderer renderer)
     {
         renderer.UseTargets([.. node.Targets]);
-        var effect = CastSpellPowerSequence.CanRead(node.When) && CastSpellPowerSequence.Render(node.Effect, renderer) is { } sequence
-            ? sequence : renderer.Render(NodeKind.Effect, node.Effect);
+        var effect = (node.When is TriggerDef.Expend || TriggeredLineFamily.IsFilteredCastOpponentDamage(node)
+                ? FixedOpponentDamage.Render(node.Effect) : null)
+            ?? (CastSpellPowerSequence.CanRead(node.When) ? CastSpellPowerSequence.Render(node.Effect, renderer) : null)
+            ?? renderer.Render(NodeKind.Effect, node.Effect);
         // In the middle of the sentence only a card's name stays capitalised.
         if (effect.StartsWith("Regenerate ", StringComparison.Ordinal)) effect = SliceInfo.Lower(effect);
         var word = node.Word is null ? "" : node.Word + " — ";

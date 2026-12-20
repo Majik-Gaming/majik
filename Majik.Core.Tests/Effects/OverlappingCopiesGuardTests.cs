@@ -262,12 +262,14 @@ public sealed class OverlappingCopiesGuardTests
         anthem.Timestamp.Should().Be(copy.Timestamp);
     }
 
-    // Rule 613.2a, 707.2: a definition supplies an activated frame and a replacement, a factory
-    // supplies an anthem, and a printed ability is rebound. Exercise each as both the older and newer copy.
+    // Rules 613.2a, 707.2: exercise an anthem, a replacement, and both typed and legacy
+    // activated abilities as the older and newer copy.
     [Theory]
     [InlineData("Dauntless Bodyguard", "Goblin King")]
     [InlineData("Goblin King", "Shivan Dragon")]
     [InlineData("Shivan Dragon", "Dauntless Bodyguard")]
+    [InlineData("Goblin King", "Conifer Wurm")]
+    [InlineData("Conifer Wurm", "Dauntless Bodyguard")]
     public void OnlyTheLatestCopyContributes_AndTheSameEarlierAbilitiesReturn(string first, string second)
     {
         using var game = new TestGame();
@@ -283,8 +285,8 @@ public sealed class OverlappingCopiesGuardTests
             effects.SyncAbilityGrants();
             target.GetEffectiveName().Should().Be(name);
             var activated = target.Abilities.OfType<ActivatedAbility>().ToList();
-            activated.Count(x => x.Definition is FrameDef).Should().Be(name == "Dauntless Bodyguard" ? 1 : 0);
-            activated.Count(x => x.Definition is not FrameDef).Should().Be(name == "Shivan Dragon" ? 1 : 0);
+            activated.Count(x => x.Definition is FrameDef).Should().Be(name is "Dauntless Bodyguard" or "Shivan Dragon" ? 1 : 0);
+            activated.Count(x => x.Definition is not FrameDef).Should().Be(name == "Conifer Wurm" ? 1 : 0);
             game.Services.Replacements.Count.Should().Be(replacements + (name == "Dauntless Bodyguard" ? 1 : 0));
             goblin.Power.Should().Be(name == "Goblin King" ? 3 : 2);
         }

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Robe of Mirrors	hash	25686def382dfaf3	
+Robe of Mirrors	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{U} Enchantment — Aura
+Robe of Mirrors	1	family:enchant-creature(creature)	Enchant creature
+Robe of Mirrors	2	family:static-bonus(enchanted shroud)	Enchanted creature has shroud.

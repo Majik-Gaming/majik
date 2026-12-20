@@ -1,0 +1,5 @@
+card	line	proved by	text
+Nezumi Cutthroat	hash	ddad6e4311dfde06	
+Nezumi Cutthroat	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Creature — Rat Warrior 2/1
+Nezumi Cutthroat	1	family:color-evasion(fear)	Fear
+Nezumi Cutthroat	2	family:blocking-restriction(cant-block)	This creature can't block.

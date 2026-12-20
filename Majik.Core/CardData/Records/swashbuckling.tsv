@@ -1,0 +1,5 @@
+card	line	proved by	text
+Swashbuckling	hash	c092706f04addced	
+Swashbuckling	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Enchantment — Aura
+Swashbuckling	1	family:enchant-creature(creature)	Enchant creature
+Swashbuckling	2	family:static-bonus(enchanted +2/+2 haste)	Enchanted creature gets +2/+2 and has haste.

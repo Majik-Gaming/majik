@@ -63,6 +63,9 @@ internal sealed class ManaAvailability
         }
     }
 
+    /// <summary>Keep the payer and ability filter for a different board view, without sharing cached sources.</summary>
+    internal ManaAvailability ReadAgain() => new(_context, _abilities);
+
     internal void Invalidate()
     {
         _sources = null;

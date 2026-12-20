@@ -84,6 +84,46 @@ public class ThreeSeatEachOpponentTests
     }
 
     [Fact]
+    [ThreeSeatProof("Teapot Slinger", 2, Each)]
+    public async Task SlingerDamagesBothOpponentsWhenTheThirdSeatExpendsFour()
+    {
+        var source = _game.Place(Carol, "Teapot Slinger");
+        var hits = _game.Record<Majik.Core.Domain.DomainEvents.DamageDealtEvent>();
+        _game.SetTurn(Carol);
+        var giant = _game.Place(Carol, "Hill Giant", ZoneType.Hand);
+        _game.AddMana(Carol, "3R");
+
+        (await _game.CastAsync(Carol, giant)).Should().BeTrue();
+        await _game.ResolveAsync();
+
+        hits.Select(hit => hit.TargetPlayer).Should().BeEquivalentTo(new[] { Alice, Bob });
+        hits.Should().OnlyContain(hit => hit.SourceCard == source && hit.Amount == 2);
+        Carol.LifeTotal.Should().Be(20);
+        Alice.LifeTotal.Should().Be(18);
+        Bob.LifeTotal.Should().Be(18);
+    }
+
+    [Fact]
+    [ThreeSeatProof("Firespitter Whelp", 2, Each)]
+    public async Task WhelpDamagesBothOpponentsWhenTheThirdSeatCastsAnArtifact()
+    {
+        var source = _game.Place(Carol, "Firespitter Whelp");
+        var hits = _game.Record<Majik.Core.Domain.DomainEvents.DamageDealtEvent>();
+        _game.SetTurn(Carol);
+        var ring = _game.Place(Carol, "Sol Ring", ZoneType.Hand);
+        _game.AddMana(Carol, "R");
+
+        (await _game.CastAsync(Carol, ring)).Should().BeTrue();
+        await _game.ResolveAsync();
+
+        hits.Select(hit => hit.TargetPlayer).Should().BeEquivalentTo(new[] { Alice, Bob });
+        hits.Should().OnlyContain(hit => hit.SourceCard == source && hit.Amount == 1);
+        Carol.LifeTotal.Should().Be(20);
+        Alice.LifeTotal.Should().Be(19);
+        Bob.LifeTotal.Should().Be(19);
+    }
+
+    [Fact]
     [ThreeSeatProof("Chandra's Ignition", 1, Each)]
     public async Task ChandrasIgnition_TheTargetCreatureDamagesBothOpponents()
     {

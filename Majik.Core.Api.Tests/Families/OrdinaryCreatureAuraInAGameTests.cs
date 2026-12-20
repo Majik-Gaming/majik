@@ -1,0 +1,205 @@
+using System.Globalization;
+using System.Text.RegularExpressions;
+using Majik.Core.Abilities;
+using Majik.Core.CardData;
+using Majik.Core.CardText;
+using Majik.Core.CardText.Families;
+using Majik.Core.Cards;
+using Majik.Core.Definitions;
+using Majik.Core.Events;
+using Majik.Core.Players;
+using Majik.Core.Services;
+using Majik.Core.Tokens;
+using Majik.Core.Zones;
+using Majik.TestSupport;
+using Xunit;
+
+namespace Majik.Core.Api.Tests.Families;
+
+/// <summary>Deck-built games for generated Auras with an exact enchant creature line and one unconditional
+/// static change to the attached creature. The static-bonus proof also exercises each partition's mutations.</summary>
+[Trait("Category", "Guard")]
+[Trait("Category", "DeckCardBehaviour")]
+public sealed class OrdinaryCreatureAuraInAGameTests
+{
+    private const string Flight = "Arcane Flight";
+    private const string Grasp = "Mire's Grasp";
+    private const string Host = StaticBonusLinesInAGameTests.Host;
+    private static readonly EmbeddedCardRepository Repository = EmbeddedCardRepository.Shared;
+    private static readonly EnchantCreatureFamily Enchant = new();
+    private static readonly StaticBonusFamily Bonus = new();
+    private static readonly Lazy<IReadOnlySet<string>> Generated = new(() => typeof(CardDefinition).Assembly.GetTypes()
+        .Select(DefinitionGenerator.CardOfGenerated).OfType<string>().ToHashSet(StringComparer.Ordinal));
+
+    internal static bool Selects(CardEntity card) =>
+        Generated.Value.Contains(card.Name)
+        && PrintedLines.Of(card) is [_, { Face: null } enchant, { Face: null } bonus]
+        && Enchant.Read(card, enchant) is not null
+        && Bonus.Read(card, bonus) is { } reading
+        && StaticBonusFamily.Parse(reading.Parameters) is { IsGroup: false, Equipment: false } parts
+        && !parts.Keywords.Contains("flash");
+
+    private static IEnumerable<CardEntity> Selected() =>
+        Repository.Search(null, implementedOnly: false, limit: int.MaxValue).Where(Selects);
+
+    public static TheoryData<string, int> Cards()
+    {
+        var data = new TheoryData<string, int>();
+        foreach (var card in Selected())
+        {
+            data.Add(card.Name, 2);
+            data.Add(card.Name, 4);
+        }
+        return data;
+    }
+
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public void TheOrdinaryCreatureAurasAreAdmitted(int seats)
+    {
+        var names = Selected().Select(card => card.Name).ToArray();
+        Assert.Contains(Flight, names);
+        Assert.Contains(Grasp, names);
+        Assert.Empty(CardPlayability.RefusedIn(names, Repository, seats));
+    }
+
+    [Theory]
+    [InlineData("Buoyancy")]
+    [InlineData("Pin to the Earth")]
+    [InlineData("Holy Mantle")]
+    [InlineData("Luminous Bonds")]
+    public void TheOrdinaryAuraGamesDoNotClaimDifferentPrintedShapes(string name) =>
+        Assert.False(Selects(Repository.GetByName(name)!));
+
+    [Theory]
+    [MemberData(nameof(Cards))]
+    public async Task TheDeckBuiltAuraCastsAndChangesOnlyItsCurrentBearer(string name, int seats)
+    {
+        using var game = NewGame(name, seats);
+        var aura = PutInHand(game);
+        var bearer = (Permanent)game.Place(game.Players[^1], Host);
+        var other = (Permanent)game.Place(game.Alice, Host);
+        game.Place(game.Bob, "Forest");
+        var row = Repository.GetByName(name)!;
+        var expected = ReadPrintedChange(PrintedLines.Of(row)[2].Text);
+        Permanent? bearerAtEntry = null;
+        game.Services.EventBus.Subscribe<CardMovedEvent>(move =>
+        {
+            if (move.Card == aura && move.ToZone == ZoneType.Battlefield) bearerAtEntry = aura.AttachedTo as Permanent;
+        });
+
+        KeywordLines.Give(game, game.Alice, KeywordLines.Mana(row.ManaCost));
+        // CR 303.4a, 702.5a: a creature of either controller can be chosen. The land and players cannot.
+        var targets = await KeywordLines.TargetsOffered(game, () => game.CastAsync(game.Alice, aura, bearer));
+        Assert.Equal(2, targets.Count);
+        Assert.Contains(bearer, targets);
+        Assert.Contains(other, targets);
+        Assert.True(game.Alice.ManaPool.IsEmpty);
+        Assert.Equal(ZoneType.Stack, aura.Zone);
+        Expect(bearer, default);
+
+        await game.ResolveAsync();
+        Assert.Equal(ZoneType.Battlefield, aura.Zone);
+        Assert.Same(bearer, aura.AttachedTo);
+        Assert.Same(bearer, bearerAtEntry);
+        Assert.Single(aura.Abilities.OfType<KeywordAbility>(), marker => marker.Keyword == "Enchant creature");
+        Assert.Single(aura.Abilities.OfType<FrameBuildContext.StaticAbility>());
+        Expect(bearer, expected);
+        Expect(other, default);
+
+        // CR 303.4f, 707.2: a copy can enter attached to a different creature under a different controller.
+        var copy = Assert.Single(TokenFactory.CreateCopies(aura, game.Bob, 1, game.Services.Zones,
+            auraEntry: AuraEntry.AttachedTo(other)));
+        Assert.Same(game.Bob, copy.Controller);
+        Assert.Same(other, copy.AttachedTo);
+        Expect(bearer, expected);
+        Expect(other, expected);
+
+        ScenarioKit.Leave(game, aura);
+        Expect(bearer, default);
+        Expect(other, expected);
+        ScenarioKit.Leave(game, copy);
+        Expect(other, default);
+    }
+
+    [Fact]
+    public async Task ACreatureThatReturnsCannotReceiveTheAura()
+    {
+        using var game = NewGame(Flight, 4);
+        var source = PutInHand(game);
+        var target = (Permanent)game.Place(game.Players[^1], Host);
+        var original = target.Ref;
+        game.AddMana(game.Alice, "U");
+        Assert.True(await game.CastAsync(game.Alice, source, target));
+        ScenarioKit.Leave(game, target, ZoneType.Exile);
+        game.Services.Zones.MoveCard(target, ZoneType.Exile, ZoneType.Battlefield);
+        Assert.NotEqual(original, target.Ref);
+
+        // CR 400.7, 608.2b: the only target has changed zones, so the paid spell cannot resolve.
+        await game.ResolveAsync();
+        Assert.Equal(ZoneType.Graveyard, source.Zone);
+        Assert.Null(source.AttachedTo);
+        Assert.True(game.Alice.ManaPool.IsEmpty);
+        Expect(target, default);
+    }
+
+    [Fact]
+    public async Task LethalToughnessPutsTheBearerAndThenTheUnattachedAuraInTheGraveyard()
+    {
+        using var game = NewGame(Grasp, 2);
+        var source = PutInHand(game);
+        var bearer = (Permanent)game.Place(game.Bob, "Grizzly Bears");
+        var beside = (Permanent)game.Place(game.Bob, "Grizzly Bears");
+        var moved = new List<ICard>();
+        game.Services.EventBus.Subscribe<CardMovedEvent>(move =>
+        {
+            if (move.ToZone == ZoneType.Graveyard && (move.Card == bearer || move.Card == source))
+                moved.Add(move.Card);
+        });
+        game.AddMana(game.Alice, "1B");
+        Assert.True(await game.CastAsync(game.Alice, source, bearer));
+        await game.ResolveAsync();
+
+        // CR 704.5f, 704.5m: the creature dies at -1 toughness, then the Aura has no legal attachment.
+        Assert.Equal([bearer, source], moved);
+        Assert.Equal(ZoneType.Graveyard, bearer.Zone);
+        Assert.Equal(ZoneType.Graveyard, source.Zone);
+        Assert.Null(source.AttachedTo);
+        Assert.Equal(ZoneType.Battlefield, beside.Zone);
+        Assert.Equal((2, 2), StaticBonusProof.Stats(beside));
+    }
+
+    private static TestGame NewGame(string aura, int seats) =>
+        new(alice: new(Deck: [aura]), carol: seats == 4 ? new() : null, dave: seats == 4 ? new() : null, playersGame: true);
+
+    private static Permanent PutInHand(TestGame game)
+    {
+        var aura = (Permanent)Assert.Single(game.Alice.Zones.Library.GetCards());
+        Assert.True(CardImplementation.IsPlayable(aura, out var refusal), refusal);
+        game.Services.Zones.MoveCard(aura, ZoneType.Library, ZoneType.Hand);
+        return aura;
+    }
+
+    private readonly record struct PrintedChange(int Power, int Toughness, string[]? Keywords);
+
+    // Use the printed numbers and words as the game assertion, independently of the reader's typed output.
+    private static PrintedChange ReadPrintedChange(string text)
+    {
+        var words = LineText.Bare(text).TrimEnd('.').Replace('−', '-');
+        var delta = Regex.Match(words, @"\bgets ([+-]\d+)/([+-]\d+)", RegexOptions.CultureInvariant);
+        var keywordStart = words.IndexOf(" has ", StringComparison.Ordinal);
+        var keywords = keywordStart < 0 ? [] : words[(keywordStart + " has ".Length)..]
+            .Split([", and ", ", ", " and "], StringSplitOptions.None).Order(StringComparer.Ordinal).ToArray();
+        return delta.Success
+            ? new(int.Parse(delta.Groups[1].Value, CultureInfo.InvariantCulture),
+                int.Parse(delta.Groups[2].Value, CultureInfo.InvariantCulture), keywords)
+            : new(0, 0, keywords);
+    }
+
+    private static void Expect(Permanent wearer, PrintedChange change)
+    {
+        Assert.Equal((3 + change.Power, 5 + change.Toughness), StaticBonusProof.Stats(wearer));
+        Assert.Equal(change.Keywords ?? [], StaticBonusProof.Keywords(wearer));
+    }
+}

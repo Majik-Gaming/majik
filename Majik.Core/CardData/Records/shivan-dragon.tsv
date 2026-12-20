@@ -1,0 +1,5 @@
+card	line	proved by	text
+Shivan Dragon	hash	ff22b9cb20b23056	
+Shivan Dragon	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{R}{R} Creature — Dragon 5/5
+Shivan Dragon	1	family:combat-keyword(flying)	Flying
+Shivan Dragon	2	family:pump-until-end-of-turn(fixed-self-power;1;0;{R})	{R}: This creature gets +1/+0 until end of turn.

@@ -22,10 +22,10 @@ namespace Majik.Core.Game.Casting;
 /// CR 601.2a — "To propose the casting of a spell, a player first moves that
 /// card from where it is to the stack." Whether the player may begin to cast it
 /// (CR 601.3) is asked first, before anything moves.
-/// <para>A card cast from the hand moves now. One cast from another zone is
-/// shown on the stack from now but changes zone at CR 601.2i: its alternative
-/// cost, its permissions and escape's "other cards" read the zone it is in
-/// until it is paid for.</para>
+/// <para>A card cast from the hand moves now. A library cast also leaves its
+/// origin list now, so payment can use the current library. Other non-hand
+/// casts keep their source placement until CR 601.2i, including the graveyard
+/// escape counts for "other cards".</para>
 /// </summary>
 internal sealed class ProposeTheSpell : ICastStage
 {
@@ -43,8 +43,10 @@ internal sealed class ProposeTheSpell : ICastStage
         var checkpoint = CastCheckpoint.Of(card);
         var triggers = caster.Game?.Services.Triggers;
         IReadOnlyList<ITriggeredAbility> fired = Array.Empty<ITriggeredAbility>();
+        var leftLibrary = false;
         context.Journal.Record(() =>
         {
+            if (leftLibrary) ZoneService.RestoreLibraryCast(card);
             context.Stack.EndCast(card);
             var before = triggers?.PendingCount ?? 0;
             if (card.Zone == ZoneType.Stack) context.Zones.PutBackReversed(card, ZoneType.Stack, from, controller: caster);
@@ -62,19 +64,36 @@ internal sealed class ProposeTheSpell : ICastStage
             permanent.MarkFaceDown();
         }
         context.Stack.BeginCast(card, caster, context.NextId(), proposal.Alternative);
+        bool? libraryPermissionGrantsPrice = null;
         if (from == ZoneType.Hand)
         {
             var queued = triggers?.PendingCount ?? 0;
             context.Zones.MoveCard(card, from, ZoneType.Stack, controller: caster);
             fired = triggers?.QueuedSince(queued) ?? fired;
         }
-        return Task.FromResult(proposal with { From = from });
+        else if (from == ZoneType.Library)
+        {
+            // CR 601.2b. The permission that gave this spell its price was checked while it was on top.
+            libraryPermissionGrantsPrice = GrantedLibraryPrice(proposal, context.Game);
+            context.Zones.LiftLibraryCast(card);
+            leftLibrary = true;
+        }
+        return Task.FromResult(proposal with { From = from, LibraryPermissionGrantsPrice = libraryPermissionGrantsPrice });
     }
 
-    public DryStep<CastProposal> DryRun(CastProposal proposal, CastDryContext context) =>
-        WhyCantBegin(proposal, context.Game, context.Game.Stack.IsEmpty) is { } why
-            ? new DryStep<CastProposal>(proposal, why)
-            : proposal with { From = proposal.Card.Zone };
+    public DryStep<CastProposal> DryRun(CastProposal proposal, CastDryContext context)
+    {
+        if (WhyCantBegin(proposal, context.Game, context.Game.Stack.IsEmpty) is { } why) return new(proposal, why);
+        var from = proposal.Card.Zone;
+        return proposal with
+        {
+            From = from,
+            LibraryPermissionGrantsPrice = from == ZoneType.Library ? GrantedLibraryPrice(proposal, context.Game) : null,
+        };
+    }
+
+    private static bool GrantedLibraryPrice(CastProposal proposal, GameContext game) =>
+        proposal.Alternative is { } price && CastCosts.IsPermissionPrice(price, proposal, game);
 
     /// <summary>
     /// CR 601.3 / 117.1 / 118.9 — why the player may not begin to cast it this

@@ -254,7 +254,7 @@ public sealed class CharacteristicsInAGameTests
             // (Cursed Courtier) has base power and toughness 1/1 from then on.
             var cursed = card is Permanent host && host.Attachments.Any(a => a.IsToken && a.Name == Majik.Core.Tokens.PredefinedToken.CursedRole.TokenName);
             Matches(Snapshot(t, card), printed, stackX: null, where: "on the battlefield", counters: counters,
-                setBase: cursed ? (1, 1) : null);
+                setBase: cursed ? (1, 1) : null, ownBonus: OwnSubtypeBonus(printed));
         }
         else
         {
@@ -456,7 +456,12 @@ public sealed class CharacteristicsInAGameTests
     /// under test, and an enchantment when the spell aims at one.</summary>
     private static LiveTable Table(Printed printed, IReadOnlyList<string> lands, params string[] bobAlso)
     {
-        var text = Repo.GetByName(printed.Name)?.OracleText ?? "";
+        var card = Repo.GetByName(printed.Name);
+        var text = card?.OracleText ?? "";
+        var shrinksEnchantedCreature = printed.Subtypes.Contains("Aura", StringComparer.Ordinal)
+            && card is not null && PrintedLines.Of(card).Any(line =>
+                FamilyRegistry.LineFamily("static-bonus").Read(card, line) is { } bonus
+                && StaticBonusFamily.PartitionOf(bonus) == StaticBonusFamily.AttachedLowersToughness);
         var combat = NeedsCombatTarget(printed);
         // A fight spell also needs a creature of its caster's (#4888, Prey Upon),
         // and an additional cost something to be paid with (CR 601.2f).
@@ -487,7 +492,9 @@ public sealed class CharacteristicsInAGameTests
         var clearBoard = !text.Contains("target", StringComparison.OrdinalIgnoreCase)
             && text.Split('\n').Any(line => CostModifierFamily.ReadSpellReduction(line.Trim())?.Amount
                 is CostZoneAmount { Scope: CostZoneScope.All, Zone: ZoneType.Battlefield });
-        string[] opposingCreatures = clearBoard ? [] : ["Hill Giant", "Memnite"];
+        const string auraBearer = StaticBonusLinesInAGameTests.Host;
+        string[] opposingCreatures = clearBoard ? [] : shrinksEnchantedCreature
+            ? [auraBearer, "Hill Giant", "Memnite"] : ["Hill Giant", "Memnite"];
         var t = LiveTable.Create(
             // The deck's split card is built as a card named after its first
             // half (#4118: see NotYet), so it is placed by that name.
@@ -495,6 +502,9 @@ public sealed class CharacteristicsInAGameTests
                 Battlefield: [.. lands, .. fodder, .. devotion, .. AnsweredSpellLand(text)]),
             new Seat(Battlefield: [.. opposingCreatures, .. enchantment, .. blue, .. bobAlso], Graveyard: graveyard));
         t.PreferTargets.Add(t.Bob.Id);
+        // CR 704.5f/m: a toughness-reducing Aura needs a bearer that survives so both zones are observed.
+        if (shrinksEnchantedCreature && !clearBoard)
+            t.PreferTargets.Add(t.In(t.Bob, ZoneType.Battlefield, auraBearer).InstanceId);
         if (combat)
         {
             var attacker = t.In(t.Alice, ZoneType.Battlefield, "Memnite");
@@ -625,8 +635,27 @@ public sealed class CharacteristicsInAGameTests
 
     // ── printed vs observed ─────────────────────────────────────────────
 
+    // CR 611.3a and 613.4c: the battlefield anthem affects its own source when it is in the printed group.
+    private static (int Power, int Toughness) OwnSubtypeBonus(Printed printed)
+    {
+        if (!printed.Types.Contains("Creature") || Repo.GetByName(printed.Name) is not { } row) return (0, 0);
+        var family = new StaticBonusFamily();
+        var (power, toughness) = (0, 0);
+        foreach (var line in PrintedLines.Of(row))
+        {
+            if (family.Read(row, line.Text) is { } reading && StaticBonusFamily.Parse(reading.Parameters) is
+                    { GroupSubtype: { } subtype, Change: { } change, ExcludesSource: false }
+                && printed.Subtypes.Contains(subtype.ToString()))
+            {
+                power += change.Power;
+                toughness += change.Toughness;
+            }
+        }
+        return (power, toughness);
+    }
+
     private static void Matches(CardSnapshotDto snap, Printed printed, int? stackX, string where, int counters = 0,
-        (int Power, int Toughness)? setBase = null)
+        (int Power, int Toughness)? setBase = null, (int Power, int Toughness) ownBonus = default)
     {
         var because = $"{printed.Name} {where} shows its printed characteristics (CR 109.3)";
         snap.Name.Should().Be(printed.Name, because);
@@ -656,9 +685,9 @@ public sealed class CharacteristicsInAGameTests
             // CR 208.2a — a printed "*" is set by the card's own ability, which is a
             // printed line with its own proof: line 0 shows that a value is there.
             if (printed.StarPower) snap.Power.Should().NotBeNull(because);
-            else snap.Power.Should().Be((setBase?.Power ?? printed.Power) + counters, $"{because}, with its +1/+1 counters (CR 122.1a)");
+            else snap.Power.Should().Be((setBase?.Power ?? printed.Power) + counters + ownBonus.Power, $"{because}, with its counters and static bonus (CR 613.4c)");
             if (printed.StarToughness) snap.Toughness.Should().NotBeNull(because);
-            else snap.Toughness.Should().Be((setBase?.Toughness ?? printed.Toughness) + counters, $"{because}, with its +1/+1 counters (CR 122.1a)");
+            else snap.Toughness.Should().Be((setBase?.Toughness ?? printed.Toughness) + counters + ownBonus.Toughness, $"{because}, with its counters and static bonus (CR 613.4c)");
         }
         snap.Loyalty.Should().Be(printed.Loyalty, because);
     }

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Aspect of Gorgon	hash	e45bfe0e3646cd79	
+Aspect of Gorgon	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Enchantment — Aura
+Aspect of Gorgon	1	family:enchant-creature(creature)	Enchant creature
+Aspect of Gorgon	2	family:static-bonus(enchanted +1/+3 deathtouch)	Enchanted creature gets +1/+3 and has deathtouch.

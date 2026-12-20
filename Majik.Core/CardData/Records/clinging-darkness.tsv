@@ -1,0 +1,5 @@
+card	line	proved by	text
+Clinging Darkness	hash	f8da1ca402284b6b	
+Clinging Darkness	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Enchantment — Aura
+Clinging Darkness	1	family:enchant-creature(creature)	Enchant creature
+Clinging Darkness	2	family:static-bonus(enchanted -4/-1)	Enchanted creature gets -4/-1.

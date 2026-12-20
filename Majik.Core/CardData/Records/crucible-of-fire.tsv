@@ -1,0 +1,4 @@
+card	line	proved by	text
+Crucible of Fire	hash	2b3153507d5f6198	
+Crucible of Fire	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R} Enchantment
+Crucible of Fire	1	family:static-bonus(group-pt Dragon +3/+3)	Dragon creatures you control get +3/+3.

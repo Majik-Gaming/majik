@@ -45,6 +45,8 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
     internal const string EachCombatDouble = "each-combat-double";
     internal const string UpkeepExilePlay = "upkeep-exile-play";
     internal const string Expend = "expend";
+    internal const string ExpendOpponentDamage = "expend-opponent-damage";
+    internal const string FilteredCastOpponentDamage = "filtered-cast-opponent-damage";
     internal const string SpellCastDraw = "spell-cast-draw";
     internal const string SpellCastPower = "spell-cast-power";
     internal const string OpponentCastCounter = "opponent-cast-counter";
@@ -65,7 +67,7 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
         Expend, StepIf, EntersIf, UpkeepLandTokens, SpellCastDraw, SpellCastPower, OptionalEntersYours, OptionalEntersAny,
         OpponentCastCounter, PlayerCastCounter,
         UpkeepExilePlay, BecomesTargetDamage, EntryToughnessLife, MandatoryPlayerCastCounter, QualifiedAttackStun,
-        EachCombatDouble, EntryGoldCounter, SubtypeCombatHitDraw,
+        EachCombatDouble, EntryGoldCounter, ExpendOpponentDamage, SubtypeCombatHitDraw, FilteredCastOpponentDamage,
     ];
 
     // The partitions of ObjectEnters that no line of the pool reads yet (an effect after its comma that is a node): they have a
@@ -89,6 +91,10 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
 
         if (frame.Effect is EffectDef.GainLife { Amount: QuantityDef.TriggeringCreatureToughness })
             return IsEntryToughnessLife(frame);
+        if (frame.When is TriggerDef.SpellCast { IsNoncreatureOrDragon: true })
+            return IsFilteredCastOpponentDamage(frame);
+        if (FixedOpponentDamage.HasShape(frame.Effect))
+            return IsExpendOpponentDamage(frame);
 
         if (frame.Effect is EffectDef.PutCounters gold && gold.Counter == CounterType.Gold)
             return IsEntryGoldCounter(frame);
@@ -149,6 +155,18 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
         Effect: EffectDef.PutCounters { Who: Affected.ThisObject { PrintedReference: "this artifact" }, Count: 1 } put,
         Optional: false, If: null, Word: null, Targets.Count: 0,
     } && put.Counter == CounterType.Gold;
+
+    private static bool IsExpendOpponentDamage(TriggeredAbilityDef frame) => frame is
+    {
+        When: TriggerDef.Expend, If: null, Optional: false, Word: null, Targets.Count: 0,
+    } && FixedOpponentDamage.HasShape(frame.Effect);
+
+    internal static bool IsFilteredCastOpponentDamage(TriggeredAbilityDef frame) => frame is
+    {
+        When: TriggerDef.SpellCast { Who: TriggerPlayer.You, IsNoncreatureOrDragon: true },
+        Effect: EffectDef.DealDamage { Amount: QuantityDef.Fixed { Value: 1 }, PrintedSource: "this creature" },
+        If: null, Optional: false, Word: null, Targets.Count: 0,
+    } && FixedOpponentDamage.HasShape(frame.Effect);
 
     private static bool IsEachCombatDouble(TriggeredAbilityDef frame) => frame is
     {
@@ -378,6 +396,8 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
         if (IsSpellCastPower(frame)) return SpellCastPower;
         if (IsEntryToughnessLife(frame)) return EntryToughnessLife;
         if (IsEntryGoldCounter(frame)) return EntryGoldCounter;
+        if (IsExpendOpponentDamage(frame)) return ExpendOpponentDamage;
+        if (IsFilteredCastOpponentDamage(frame)) return FilteredCastOpponentDamage;
         if (IsMandatoryPlayerCastCounter(frame)) return MandatoryPlayerCastCounter;
         if (!frame.Optional)
         {
