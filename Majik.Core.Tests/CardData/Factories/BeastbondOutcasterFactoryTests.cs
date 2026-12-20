@@ -3,7 +3,6 @@ using Majik.Core.Abilities;
 using Majik.Core.CardData.Factories;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
-using Majik.Core.Events;
 using Majik.Core.Players;
 using Majik.Core.Zones;
 using Xunit;
@@ -77,53 +76,33 @@ public class BeastbondOutcasterFactoryTests
     // -------------------------------------------------------------------
 
     [Fact]
-    public void Etb_WithControlledPower4Creature_DrawsACard()
+    public async Task Etb_WithControlledPower4Creature_DrawsACard()
     {
-        var bus = _game.Services.EventBus;
-        var stack = _game.Services.Stack;
-        var triggers = _game.Services.Triggers;
-
         // Alice already controls a power-4 creature.
         NewVanillaCreatureOnBattlefield(_alice, "Big Beast", 4, 4);
 
-        var card = (Creature)_game.Game.CreateCard(_alice, "Beastbond Outcaster");
         var top = NewCardInLibrary(_alice, "TopCard");
+        _game.Enter(_alice, "Beastbond Outcaster");
 
-        _game.Place(_alice, card);
-        bus.Publish(new CardMovedEvent(card, ZoneType.Hand, ZoneType.Battlefield));
-
-        triggers.PendingCount.Should().Be(1);
-        triggers.PutPendingTriggersOnStack(_alice);
-        stack.Pop()!.Resolve();
+        _game.Services.Triggers.PendingCount.Should().Be(1);
+        await _game.ResolveAsync();
 
         // CR 603.6a + 603.4 — condition met, draw a card.
         _alice.Zones.Hand.GetCards().Should().Contain(top);
     }
 
     [Fact]
-    public void Etb_WithNoPower4Creature_DoesNotDraw()
+    public async Task Etb_WithNoPower4Creature_DoesNotTrigger()
     {
-        var bus = _game.Services.EventBus;
-        var stack = _game.Services.Stack;
-        var triggers = _game.Services.Triggers;
-
         // Alice controls only a small creature (power 3 < 4). The Outcaster's
         // own base power (3) is likewise below the threshold.
         NewVanillaCreatureOnBattlefield(_alice, "Small Beast", 3, 3);
 
-        var card = (Creature)_game.Game.CreateCard(_alice, "Beastbond Outcaster");
         var top = NewCardInLibrary(_alice, "TopCard");
+        _game.Enter(_alice, "Beastbond Outcaster");
 
-        _game.Place(_alice, card);
-        bus.Publish(new CardMovedEvent(card, ZoneType.Hand, ZoneType.Battlefield));
-
-        // The trigger still goes on the stack (CR 603.4 — the trigger's "if"
-        // is re-checked on resolution, not at trigger time)...
-        triggers.PendingCount.Should().Be(1);
-        triggers.PutPendingTriggersOnStack(_alice);
-        stack.Pop()!.Resolve();
-
-        // ...but the intervening-if is false on resolution, so no draw.
+        _game.Services.Triggers.PendingCount.Should().Be(0, "CR 603.4 checks the condition as the creature enters");
+        await _game.ResolveAsync();
         _alice.Zones.Hand.GetCards().Should().NotContain(top);
         _alice.Zones.Library.GetCards().Should().Contain(top);
     }

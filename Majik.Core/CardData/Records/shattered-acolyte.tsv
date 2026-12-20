@@ -1,0 +1,5 @@
+card	line	proved by	text
+Shattered Acolyte	hash	eb8574195c2a04fb	
+Shattered Acolyte	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Creature — Dwarf Warlock 2/2
+Shattered Acolyte	1	family:combat-keyword(lifelink)	Lifelink
+Shattered Acolyte	2	family:destroy-target(paid-sacrifice;artifact or enchantment)	{1}, Sacrifice this creature: Destroy target artifact or enchantment.
