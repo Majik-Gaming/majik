@@ -952,6 +952,11 @@ Majik.Core/Game/Casting/CastPipeline.cs	Majik.Core.Api.Tests	class	LibraryTopSna
 Majik.Core/Payments/ManaAvailability.cs	Majik.Core.Api.Tests	class	LibraryTopSnapshotTests	-	A library payment offer cannot reuse mana sources cached before the proposal
 Majik.Core/Zones/LibraryReadProjection.cs	Majik.Core.Api.Tests	class	LibraryTopSnapshotTests	-	Only the dry cast reads the projected library, including nested checks
 Majik.Core/Zones/Zone.cs	Majik.Core.Api.Tests	class	LibraryTopSnapshotTests	-	Library reads during a payment probe agree with the proposal and preserve public visibility
+Majik.Core/Zones/Zone.cs	Majik.Core.Tests	class	Zones.LibraryRevealLifetimeTests	-	CR 701.20d reorders only the revealed objects that participate
+Majik.Core/Cards/HandReveals.cs	Majik.Core.Tests	class	Zones.LibraryRevealLifetimeTests	-	A new reveal cannot renew a stale selection
+Majik.Core/Game/Proposals/PaidCosts.cs	Majik.Core.Tests	class	Zones.LibraryRevealLifetimeTests	-	Reversing a payment preserves shuffled objects and their loss of sight
+Majik.Core/Zones/LibraryBottom.cs	Majik.Core.Api.Tests	class	Families.SunbirdInvocationInAGameTests	-	A revealed spell and the remainder have independent lifetimes
+Majik.Core/Zones/RevealAndChoose.cs	Majik.Core.Tests	class	Zones.LibraryRevealLifetimeTests	-	Only the original reveal can supply the choice and remaining library cards
 Majik.Core/Game/Casting/BecomeCast.cs	Majik.Core.Api.Tests	class	LibraryTopSnapshotTests	-	A library spell commits one move when it becomes cast
 Majik.Core/Game/Casting/BecomeCast.cs	Majik.Core.Api.Tests	class	Families.ThundermaneInAGameTests	-	A selected library permission grants haste at cast publication
 Majik.Core/Game/Casting/CastFrom.cs	Majik.Core.Api.Tests	class	Families.ThundermaneInAGameTests	-	Permission choice survives the costs of proposing a qualifying top card

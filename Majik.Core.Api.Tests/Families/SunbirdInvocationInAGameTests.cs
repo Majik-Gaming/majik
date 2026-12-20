@@ -312,6 +312,8 @@ public sealed partial class SunbirdInvocationInAGameTests(ITestOutputHelper outp
             Assert.True(copy.State.IsComplete);
             var controller = copy.Game.Players.Single(player => player.Id == you.Id);
             var picked = controller.Zones.Library.CardsView.Single(card => card.InstanceId == cards[0].InstanceId);
+            var remainder = (Card)controller.Zones.Library.CardsView[1];
+            var before = remainder.Ref;
             var firing = Assert.IsType<TriggeredAbility>(stacked ? copy.Game.Services.Stack.Top
                 : Assert.Single(copy.Game.Services.Triggers.WaitingOrDelayed));
             Assert.Equal(2, firing.TriggeringAmount);
@@ -324,6 +326,8 @@ public sealed partial class SunbirdInvocationInAGameTests(ITestOutputHelper outp
             using (copy.UncheckedDriver.Open()) await copy.UncheckedDriver.PriorityRoundAsync();
             Assert.Same(controller, picked.Controller);
             Assert.Equal(ZoneType.Battlefield, picked.Zone);
+            Assert.NotEqual(before, remainder.Ref);
+            Assert.Equal(before, ((Card)cards[1]).Ref);
             Assert.Equal<ICard>(cards, you.Zones.Library.CardsView);
         }
 

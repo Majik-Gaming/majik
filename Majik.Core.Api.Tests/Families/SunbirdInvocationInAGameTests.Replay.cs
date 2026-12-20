@@ -4,6 +4,7 @@ using Majik.Core.Abilities;
 using Majik.Core.Api.Commands;
 using Majik.Core.Api.Dtos;
 using Majik.Core.Api.Tests.DeckCardBehaviour;
+using Majik.Core.Cards;
 using Majik.Core.Game;
 using Majik.Core.Random;
 using Majik.Core.StateMachine;
@@ -70,6 +71,7 @@ public sealed partial class SunbirdInvocationInAGameTests
             Assert.True(shown.Optional);
             Assert.Equal(top.Take(2).Select(card => card.InstanceId), shown.Revealed.Select(card => card.InstanceId));
             var library = actor.Zones.Library.CardsView.Take(3).ToArray();
+            var before = library.Cast<Card>().Select(card => card.Ref).ToArray();
             Assert.All(game.Seats, viewer =>
             {
                 Assert.True(HiddenZoneReveals.GrantsSight(library[0], viewer));
@@ -85,6 +87,9 @@ public sealed partial class SunbirdInvocationInAGameTests
             Assert.True(game.LiveStack.IsEmpty);
             Assert.Equal(accept ? ZoneType.Battlefield : ZoneType.Library, library[0].Zone);
             Assert.False(HiddenZoneReveals.GrantsSight(library[1], game.Bob));
+            Assert.Equal(before[1].Incarnation + 1, ((Card)library[1]).Ref.Incarnation);
+            Assert.Equal(before[2], ((Card)library[2]).Ref);
+            if (!accept) Assert.Equal(before[0].Incarnation + 1, ((Card)library[0]).Ref.Incarnation);
             Assert.Equal(top[2].InstanceId, actor.Zones.Library.CardsView[0].InstanceId);
             return StateFingerprint.Of(game.Seats, game.LiveStack, game.Triggers.PendingCount, includeStackIdentity: true);
         }

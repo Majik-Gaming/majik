@@ -44,7 +44,7 @@ internal static class CastFrom
         {
             if (!proposal.WhileResolving || card is not Card { Zone: ZoneType.Library, HeldBy: { } library } chosen
                 || !ReferenceEquals(library, caster.Zones.Library) || (chosen.BackFaceOf ?? chosen).Ref != revealed)
-                return $"Cannot cast {card.Name}: it is no longer the revealed card in your library (CR 400.7).";
+                return $"Cannot cast {card.Name}: it is no longer the revealed card in your library (CR 400.7, 701.20d).";
         }
         else if (card.Zone == ZoneType.Library && !(proposal.WhileResolving && alternative is FaceDownCastCost)
             && !LibraryTopPlayPermissions.MayCastTopCard(caster, card))

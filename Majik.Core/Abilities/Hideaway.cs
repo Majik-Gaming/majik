@@ -52,16 +52,17 @@ internal static class Hideaway
 
         var rest = top.Where(card => !ReferenceEquals(card, chosen)).ToList();
         var zones = ZoneServiceRegistry.Get(controller);
-        if (zones is not null)
+        if (zones is not null && looking.Shows(chosen))
+        {
             zones.ExileFaceDown(chosen, ZoneType.Library, Lookers(context, controller), controller);
 
-        // CR 702.75a, 607.2a — linked to the permanent that exiled it, if it is in exile face down: a replacement
-        // that sent it elsewhere left it face up there, and the link is for the exiled card.
-        if (context.Source is { } source && chosen is Card { IsExiledFaceDown: true } hidden)
-            context.RecordHiddenWith(source, hidden);
+            // CR 702.75a, 607.2a — only the card this ability actually exiled face down is linked.
+            if (context.Source is { } source && chosen is Card { IsExiledFaceDown: true } hidden)
+                context.RecordHiddenWith(source, hidden);
+        }
 
         // CR 702.75a — the others, on the bottom in a random order from the game's seeded source.
-        LibraryBottom.PutInRandomOrder(controller, rest);
+        LibraryBottom.PutInRandomOrder(controller, rest, looking);
     }
 
     /// <summary>CR 702.75a — every player who has controlled the permanent, up to now or up to when it left the

@@ -79,6 +79,8 @@ public static class RevealAndChoose
         }
 
         using var showing = ShowLibraryCards(caster, revealed, sourceTag, reveals);
+        revealed.RemoveAll(card => !showing.Shows(card));
+        if (revealed.Count == 0) return null;
 
         var eligible = revealed.Where(eligiblePredicate).ToList();
 
@@ -106,9 +108,11 @@ public static class RevealAndChoose
         // card to the rest destination. Use ZoneServiceRegistry when
         // available so ETB triggers / CardMovedEvent fire; fall back to
         // raw zone mutation for shape tests.
+        if (picked is not null && !showing.Shows(picked)) picked = null;
         var zones = ZoneServiceRegistry.Get(caster);
         foreach (var card in revealed)
         {
+            if (!showing.Shows(card)) continue;
             var dest = ReferenceEquals(card, picked) ? pickedDestination : restDestination;
             // CR 406.3 — the picked card exiled face down ("Exile one face down").
             var faceDown = pickedFaceDownLookers != null && dest == ZoneType.Exile && ReferenceEquals(card, picked);
@@ -146,7 +150,7 @@ public static class RevealAndChoose
     }
 
     /// <summary>CR 701.20a. Publish public reveals while every seat can see the shown cards.</summary>
-    internal static IDisposable ShowLibraryCards(Player player, IReadOnlyList<ICard> cards, string reason, bool reveals,
+    internal static HiddenZoneReveals.Scope ShowLibraryCards(Player player, IReadOnlyList<ICard> cards, string reason, bool reveals,
         IEventBus? eventBus = null)
     {
         var showing = HiddenZoneReveals.Show(cards, ZoneType.Library, reveals ? null : [player]);
@@ -154,7 +158,7 @@ public static class RevealAndChoose
         {
             if (reveals && (eventBus ?? player.Game?.Services.EventBus) is { } bus)
                 foreach (var card in cards)
-                    bus.Publish(new CardRevealedEvent(card, player, ZoneType.Library, reason));
+                    if (showing.Shows(card)) bus.Publish(new CardRevealedEvent(card, player, ZoneType.Library, reason));
             return showing;
         }
         catch

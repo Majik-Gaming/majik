@@ -21,37 +21,32 @@ public abstract partial record EffectDef
             var resolution = context.Resolution;
             if (you.HasLost || resolution.TriggeringAmount is not { } limit || limit <= 0) return;
 
-            var library = you.Zones.Library;
-            var revealed = library.CardsView.Take(limit).ToArray();
+            var revealed = you.Zones.Library.CardsView.Take(limit).ToArray();
             if (revealed.Length == 0) return;
 
-            var shown = revealed.ToDictionary<ICard, ICard, ObjectRef?>(card => card, card => (card as Card)?.Ref, ReferenceEqualityComparer.Instance);
             using var showing = RevealAndChoose.ShowLibraryCards(you, revealed, context.SourceName, reveals: true);
             if (!you.HasLost && resolution.Game is { CastWhileResolving: { } cast, WhyNotCastWhileResolving: { } whyNot })
             {
                 var eligible = new Dictionary<ICard, EffectCast>(ReferenceEqualityComparer.Instance);
                 foreach (var card in revealed)
                 {
-                    if (shown[card] is not { } original || !IsStillRevealed(card)) continue;
-                    var offer = EffectCast.WithoutPayingFromRevealedLibrary(original, limit == int.MaxValue ? null : limit + 1);
+                    if (card is not Card current || !showing.Shows(card)) continue;
+                    var offer = EffectCast.WithoutPayingFromRevealedLibrary(current.Ref, limit == int.MaxValue ? null : limit + 1);
                     if (whyNot(you, card, offer) is null) eligible.Add(card, offer);
                 }
 
                 if (eligible.Count > 0)
                 {
                     var choice = await EffectQuestions.FromRevealedAsync(resolution.Decisions, you, resolution.Game,
-                        revealed, [.. eligible.Keys], optional: true, "Cast without paying its mana cost", resolution.Ct).ConfigureAwait(false);
+                        [.. revealed.Where(showing.Shows)], [.. eligible.Keys], optional: true,
+                        "Cast without paying its mana cost", resolution.Ct).ConfigureAwait(false);
                     if (!you.HasLost && choice is { } chosen && eligible.TryGetValue(chosen, out var offer)
-                        && IsStillRevealed(chosen) && whyNot(you, chosen, offer) is null)
+                        && showing.Shows(chosen) && whyNot(you, chosen, offer) is null)
                         await cast(you, chosen, offer, resolution.Ct).ConfigureAwait(false);
                 }
             }
 
-            LibraryBottom.PutInRandomOrder(you, revealed.Where(IsStillRevealed).ToArray());
-
-            bool IsStillRevealed(ICard card) =>
-                shown.TryGetValue(card, out var original) && original == (card as Card)?.Ref
-                && card.Zone == ZoneType.Library && library.ContainsCard(card);
+            LibraryBottom.PutInRandomOrder(you, revealed, showing);
         }
     }
 }
