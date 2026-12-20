@@ -1,0 +1,5 @@
+card	line	proved by	text
+Undead Warchief	hash	e15bbddb7bdc7c5e	
+Undead Warchief	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B}{B} Creature — Zombie 1/1
+Undead Warchief	1	family:spell-cost-reduction(1;Zombie)	Zombie spells you cast cost {1} less to cast.
+Undead Warchief	2	family:static-bonus(group-pt Zombie +2/+1)	Zombie creatures you control get +2/+1.

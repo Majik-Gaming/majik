@@ -1,0 +1,25 @@
+using Majik.Core.CardText;
+using Majik.Core.Game;
+
+namespace Majik.Core.Definitions;
+
+public abstract partial record QuantityDef
+{
+    /// <summary>A resolution-time amount multiplied by a fixed number (CR 608.2h).</summary>
+    public sealed record Scaled(QuantityDef Inner, int Multiplier) : QuantityDef
+    {
+        internal override int Evaluate(EffectContext context) => Inner.Evaluate(context) * Multiplier;
+
+        internal override int? Printed => Inner.Printed * Multiplier;
+
+        internal override bool AboveZero(SpellEmptinessProbe probe) => Multiplier switch
+        {
+            > 0 => Inner.AboveZero(probe),
+            0 => false,
+            _ => base.AboveZero(probe),
+        };
+
+        internal override string? SourceIn(DefinitionSourceWriter writer) =>
+            Inner.SourceIn(writer) is { } inner ? $"new QuantityDef.Scaled({inner}, {DefinitionLiterals.Number(Multiplier)})" : null;
+    }
+}

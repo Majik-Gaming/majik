@@ -407,8 +407,9 @@ public partial class ZoneService
 
     // CR 614.6, 701.40a. A raw zone write has no enclosing input that can own the reservation.
     internal static bool BlocksUnownedZoneWrite(ICard card) =>
-        card is Card { IsCommitting: false, Owner.Game.Services.Zones: { } zones }
-        && zones.ActiveFaceDownReservation(card) is not null;
+        card is Card { IsCommitting: false } concrete
+        && (IsLiftedLibraryCast(concrete)
+            || concrete.Owner?.Game?.Services.Zones.ActiveFaceDownReservation(card) is not null);
 
     internal bool CanEnlistMove(ICard card, bool requiresOwnedReservation = false) =>
         _simultaneous is { Batch: not null } scope

@@ -45,10 +45,22 @@ public class Zone : IZone
 {
     private readonly List<ICard> _cards = new();
     private readonly Player? _player;
+    private ThreadLocal<IReadOnlyList<ICard>?>? _projectedCards;
 
     public ZoneType Type { get; }
     public string Name { get; }
-    public int Count => _cards.Count;
+    public int Count => ProjectedCards?.Count ?? _cards.Count;
+
+    private IReadOnlyList<ICard>? ProjectedCards => _projectedCards?.Value;
+
+    internal LibraryReadProjection ReadWithout(ICard proposed) =>
+        new(LazyInitializer.EnsureInitialized(ref _projectedCards),
+            CardsView.Where(card => !ReferenceEquals(card, proposed)).ToArray());
+
+    internal LibraryReadProjection? ReadActual() =>
+        _projectedCards is { Value: not null } view ? new(view, cards: null) : null;
+
+    internal IReadOnlyList<ICard> ActualCardsView => _cards;
 
     public Zone(ZoneType type, string name)
         : this(type, name, player: null)
@@ -167,16 +179,16 @@ public class Zone : IZone
 
     public bool ContainsCard(ICard card)
     {
-        return _cards.Contains(card);
+        return ProjectedCards is { } projected ? projected.Contains(card) : _cards.Contains(card);
     }
 
     public IEnumerable<ICard> GetCards()
     {
-        return _cards.ToList();
+        return CardsView.ToList();
     }
 
     /// <inheritdoc cref="IZone.CardsView"/>
-    public IReadOnlyList<ICard> CardsView => _cards;
+    public IReadOnlyList<ICard> CardsView => ProjectedCards ?? _cards;
 
     public void Clear()
     {
