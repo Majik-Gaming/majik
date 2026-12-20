@@ -863,5 +863,7 @@ Majik.Core/Definitions/Frames/TriggeredAbilityDef.cs	Majik.Core.Api.Tests	class	
 Majik.Core/Abilities/TriggeredAbility.cs	Majik.Core.Api.Tests	class	Families.FrontierSiegeInAGameTests	-	Announce the fight target before offering the optional resolution
 Majik.Core/Abilities/TriggeredAbility.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.OptionalTriggersInAGameTests	-	Existing resolution-prompt timing and targetless choices
 Majik.Core/Definitions/Effects/AddFixedMana.cs	Majik.Core.Api.Tests	class	Families.FrontierSiegeInAGameTests	-	Mana is added for the firing's controller at all main boundaries
+Majik.Core/Definitions/Effects/AddFixedMana.cs	Majik.Core.Tests	class	CardText.GeneratedSourceReviewGuardTests	-	Generated fixed outputs use the declared produced-mana parameter
+Majik.Core/Definitions/Frames/TriggeredAbilityDef.cs	Majik.Core.Tests	class	Simulation.FrameTriggersInAForkTests	-	Each typed trigger carries its occurrence and source through a fork
 Majik.Core/Definitions/Effects/FightTriggeringPermanent.cs	Majik.Core.Api.Tests	class	Families.FrontierSiegeInAGameTests	-	Fights retain the entrant and target through replay and forks
 Majik.Core.Tests/Definitions/Cases/FrontierTriggerRecordCases.cs	Majik.Core.Tests	class	Definitions.DefinitionCaseRegistryTests	-	New trigger and effect records have registered examples
