@@ -47,8 +47,9 @@ public sealed class TriggeredLineProof : WholeLineProof<TriggeredLineFamily>
             return new CardEntity { Name = "Source", TypeLine = "Enchantment", OracleText = Family.TryRender(node) };
         var host = TriggeredLineFamily.Host(node.Self);
         if (PartitionOf(node) is TriggeredLineFamily.SpellCastPower or TriggeredLineFamily.UpkeepLandTokens
-            or TriggeredLineFamily.EntryToughnessLife
-            or TriggeredLineFamily.MandatoryPlayerCastCounter or TriggeredLineFamily.QualifiedAttackStun or TriggeredLineFamily.EachCombatDouble)
+            or TriggeredLineFamily.EntryToughnessLife or TriggeredLineFamily.EntryGoldCounter
+            or TriggeredLineFamily.MandatoryPlayerCastCounter or TriggeredLineFamily.QualifiedAttackStun
+            or TriggeredLineFamily.EachCombatDouble)
             host.OracleText = Family.TryRender(node);
         return host;
     }
@@ -57,7 +58,7 @@ public sealed class TriggeredLineProof : WholeLineProof<TriggeredLineFamily>
     {
         if (IsQualifiedAttackStun(node)) scene.Facts[Expected] = Line(node);
         else if (!IsUpkeepExilePlay(node) && PartitionOf(node) is not (TriggeredLineFamily.BecomesTargetDamage
-            or TriggeredLineFamily.EntryToughnessLife or TriggeredLineFamily.EachCombatDouble))
+            or TriggeredLineFamily.EntryToughnessLife or TriggeredLineFamily.EntryGoldCounter or TriggeredLineFamily.EachCombatDouble))
             scene.Facts[Expected] = TriggeredWords.Of(Line(node));
     }
 
@@ -96,6 +97,13 @@ public sealed class TriggeredLineProof : WholeLineProof<TriggeredLineFamily>
         }
         if (PartitionOf(node) == TriggeredLineFamily.EntryToughnessLife)
             return VerdantSunsAvatarInAGameTests.Baseline(scene.Game, omitLine ? null : frame);
+        if (PartitionOf(node) == TriggeredLineFamily.EntryGoldCounter)
+        {
+            var definition = CardDefinition.Artifact("Fixture Source", "");
+            if (!omitLine) definition.WithAbility(frame);
+            var source = (Permanent)scene.Game.Place(scene.You, DefinitionBuild.Build(definition.Build(), scene.You));
+            return DragonsHoardInAGameTests.PlayEntries(scene.Game, scene.You, scene.Game.Bob, source);
+        }
         if (IsUpkeepExilePlay(node))
             return CountOnLuckInAGameTests.PlayReading(scene.Game, omitLine ? null : frame);
         if (IsEachCombatDouble(node))
@@ -267,6 +275,14 @@ public sealed class TriggeredLineProof : WholeLineProof<TriggeredLineFamily>
             var changedCaster = otherCaster == "an opponent" ? "a player" : "an opponent";
             yield return With(line.Replace(otherCaster, changedCaster, StringComparison.Ordinal));
         }
+        if (partition == TriggeredLineFamily.EntryGoldCounter + ";")
+        {
+            yield return With(line.Replace("a Dragon", "a Beast", StringComparison.Ordinal));
+            yield return With(line.Replace("you control", "an opponent controls", StringComparison.Ordinal));
+            yield return With(line.Replace("a gold counter", "two gold counters", StringComparison.Ordinal));
+            yield return With(line.Replace("a gold counter", "a charge counter", StringComparison.Ordinal));
+            yield return With(line.Replace("^ put", "^ you may put", StringComparison.Ordinal));
+        }
         if (partition == TriggeredLineFamily.EntryToughnessLife + ";")
         {
             yield return With(line.Replace("that creature's toughness", "that creature's power", StringComparison.Ordinal));
@@ -384,6 +400,7 @@ public sealed class TriggeredLineProofTests(ITestOutputHelper output)
     [ProvesFamily(F, Scenario.Baseline, Partition = TriggeredLineFamily.MandatoryPlayerCastCounter)]
     [ProvesFamily(F, Scenario.Baseline, Partition = BecomesTargetDamage)]
     [ProvesFamily(F, Scenario.Baseline, Partition = TriggeredLineFamily.EntryToughnessLife)]
+    [ProvesFamily(F, Scenario.Baseline, Partition = TriggeredLineFamily.EntryGoldCounter)]
     [ProvesFamily(F, Scenario.Baseline, Partition = StepIf)]
     [ProvesFamily(F, Scenario.Baseline, Partition = UpkeepLandTokens)]
     [ProvesFamily(F, Scenario.Baseline, Partition = OptionalEntersYours)]
@@ -418,6 +435,11 @@ public sealed class TriggeredLineProofTests(ITestOutputHelper output)
             if (TriggeredLineProof.IsEachCombatDouble(line.Reading))
             {
                 await EachCombatDoubleInAGameTests.Verify(game, table.Put(name), table.You, table.Foe);
+                continue;
+            }
+            if (Proof().PartitionOf(line.Reading) == TriggeredLineFamily.EntryGoldCounter)
+            {
+                await DragonsHoardInAGameTests.PlayEntries(game, table.You, table.Foe, table.Put(name));
                 continue;
             }
             var words = TriggeredLineProof.IsUpkeepExilePlay(line.Reading)

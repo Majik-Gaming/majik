@@ -80,7 +80,11 @@ internal sealed class CopyGifts(Permanent target, ObjectTracking tracking)
             if (ability is TriggeredAbility trigger) trigger.CopyEffect = since;
             if (ability is ActivatedAbility activated) activated.CopyEffect = since;
             if (ability is ConditionalSelfGrant grant) grant.GainedAt = since;
+            if (ability is ChosenColorManaAbility mana) mana.StampCopy(since);
         }
+        if (_replacements is not null)
+            foreach (var replacement in _replacements)
+                if (replacement is ChooseColorReplacement choice) choice.StampCopy(since);
         foreach (var effect in _effects) StampStaticAbility(effect);
     }
 
