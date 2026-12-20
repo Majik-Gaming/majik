@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Majik · Engine proof coverage</title>
+<title>Majik · Commander and card coverage</title>
 <style>
 :root {
   color-scheme:light;
@@ -21,14 +21,13 @@
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,sans-serif;font-variant-numeric:tabular-nums}
 .wrap{max-width:1180px;margin:auto;padding:0 24px}
 a{color:var(--link);text-underline-offset:3px}
-header{background:#10263b;color:white;padding:20px 0 54px}
+header{background:#10263b;color:white;padding:20px 0 26px}
 header a{color:#94ead9}
 nav,.links,.controls,.legend,.pagination{display:flex;align-items:center;gap:10px 20px;flex-wrap:wrap;font-size:14px}
 nav b{margin-right:auto;letter-spacing:.04em;font-size:20px}
 h1{font-size:clamp(28px,4vw,42px);line-height:1.15;letter-spacing:-.035em;margin:28px 0 10px}
 header p{margin:0 0 14px;max-width:76ch;color:#e3edf6}
-.source{font-size:13px;color:#c1cfdf}
-.tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:-30px}
+.tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:16px 0}
 article,.scroll{background:var(--surface);border:1px solid var(--line);border-radius:10px}
 article{padding:16px}
 article h2{font-size:15px;margin:0}
@@ -55,6 +54,16 @@ button:disabled{opacity:.55;cursor:default}
 table{border-collapse:collapse;width:100%;font-size:14px}
 th,td{padding:9px 12px;text-align:left;vertical-align:top;border-bottom:1px solid var(--line)}
 th{background:var(--surface);position:sticky;top:0;color:var(--sub);white-space:nowrap;font-weight:600}
+.measurement{font-size:13px}
+.milestones{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin:14px 0}
+.milestones p{margin:0;padding:12px 16px;background:var(--surface);border:1px solid var(--line);border-radius:10px;max-width:none}
+.milestones strong{display:block;color:var(--ink);font-size:24px;line-height:1.25}
+.deck-table th{white-space:normal}
+.deck-table tbody th{position:static;color:var(--ink)}
+.deck-table tbody tr:last-child>*{border-bottom:0}
+.deck-table .refusal{width:30%}
+.deck-table .bar{height:7px;min-width:40px;max-width:20rem;margin:5px 0 2px}
+.remaining{background:var(--partial)}
 th button{background:none;border:0;padding:0;text-align:inherit}
 th[aria-sort=ascending] button:after{content:" ↑"}
 th[aria-sort=descending] button:after{content:" ↓"}
@@ -80,6 +89,7 @@ footer{font-size:13px;color:var(--sub);padding:18px 0 30px;border-top:1px solid 
   #shared td:first-child{min-width:9em}
   #shared th:nth-child(2),#shared td:nth-child(2){display:none}
   #count{width:100%}
+  .milestones{grid-template-columns:1fr;gap:8px}
 }
 </style>
 </head>
@@ -92,20 +102,30 @@ footer{font-size:13px;color:var(--sub);padding:18px 0 30px;border-top:1px solid 
       <a href="https://github.com/Majik-Gaming/majik/blob/metrics/catalog-history.tsv">Daily history</a>
       <a href="https://github.com/Majik-Gaming/majik">GitHub</a>
     </nav>
-    <h1>Engine proof coverage</h1>
-    <p>How much of Majik’s card pool has game-test evidence? A complete card record is one requirement for play. Deck validation also checks format, player count and other restrictions.</p>
-    <div class="source">Engine revision <a href="https://github.com/Majik-Gaming/majik/commit/{{commit}}">{{short}}</a> · committed {{date}} UTC</div>
+    <h1>Commander deck progress</h1>
+    <p>Track how close Majik is to playing the four priority precons and see where the other 36 selected decks stand.</p>
+    <nav aria-label="Status sections">
+      <a href="#priority-precons">Four priority precons</a>
+      <a href="#other-precons">Other precons</a>
+      <a href="#catalog">Card catalog</a>
+    </nav>
   </div>
 </header>
 <main class="wrap">
-  <div class="tiles">{{tiles}}</div>
+  {{commander}}
+  <section id="catalog">
+    <h2>Engine proof coverage</h2>
+    <p>A complete card record shows game-test evidence. Deck validation also checks format, player count and other restrictions.</p>
+    <p class="measurement">Catalog revision <a href="https://github.com/Majik-Gaming/majik/commit/{{commit}}">{{short}}</a> · committed {{date}} UTC</p>
+    <div class="tiles">{{tiles}}</div>
+  </section>
   <div class="links">
-    <a href="#work">Next work</a><a href="#breakdown">By kind</a><a href="#abilities">Shared abilities</a>
+    <a href="#work">Catalog opportunities</a><a href="#breakdown">By kind</a><a href="#abilities">Shared abilities</a>
     <a href="#lines">Line families</a><a href="#reports">Source reports</a>
   </div>
   <noscript>Enable JavaScript for the interactive tables or download the source reports below.</noscript>
   <section id="work">
-    <h2>Next work by potential card gains</h2>
+    <h2>Catalog opportunities by potential card gains</h2>
     <p>The catalog ranks tasks by how many blocked cards each could clear on its own. The definition task groups all missing card definitions. A row and a smaller part of it (a node) can cover the same cards, so the estimates overlap.</p>
     <div class="scroll">
       <table id="next" aria-label="Top five catalog tasks">
@@ -115,7 +135,6 @@ footer{font-size:13px;color:var(--sub);padding:18px 0 30px;border-top:1px solid 
     </div>
     <div class="links">
       <a href="catalog/next.tsv">Full work list (TSV)</a><a href="catalog/pairs.tsv">Work needed in pairs (TSV)</a>
-      <a href="https://github.com/Majik-Gaming/majik.project/issues/183">Commander precon tracker (maintainer access)</a>
     </div>
   </section>
   <section id="breakdown">
