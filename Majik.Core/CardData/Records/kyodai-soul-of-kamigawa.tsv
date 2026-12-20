@@ -1,0 +1,7 @@
+card	line	proved by	text
+Kyodai, Soul of Kamigawa	hash	0fa329e081c04bd5	
+Kyodai, Soul of Kamigawa	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Legendary Creature — Dragon Spirit 3/3
+Kyodai, Soul of Kamigawa	1	family:flash(this)	Flash
+Kyodai, Soul of Kamigawa	2	family:combat-keyword(flying)	Flying
+Kyodai, Soul of Kamigawa	3	family:triggered(enters;When ~ enters^ another target permanent gains indestructible for as long as you control ~.)	When Kyodai enters, another target permanent gains indestructible for as long as you control Kyodai.
+Kyodai, Soul of Kamigawa	4	family:pump-until-end-of-turn(fixed-self-toughness;5;5;{W}{U}{B}{R}{G})	{W}{U}{B}{R}{G}: Kyodai gets +5/+5 until end of turn.

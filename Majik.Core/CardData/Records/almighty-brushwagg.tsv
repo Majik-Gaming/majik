@@ -1,0 +1,5 @@
+card	line	proved by	text
+Almighty Brushwagg	hash	33c597091194767b	
+Almighty Brushwagg	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G} Creature — Brushwagg 1/1
+Almighty Brushwagg	1	family:combat-keyword(trample)	Trample
+Almighty Brushwagg	2	family:pump-until-end-of-turn(fixed-self-toughness;3;3;{3}{G})	{3}{G}: This creature gets +3/+3 until end of turn.

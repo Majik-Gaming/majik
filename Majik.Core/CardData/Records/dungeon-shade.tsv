@@ -1,0 +1,5 @@
+card	line	proved by	text
+Dungeon Shade	hash	42ebe646e0e4f0ba	
+Dungeon Shade	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B} Creature — Shade Spirit 1/1
+Dungeon Shade	1	family:combat-keyword(flying)	Flying
+Dungeon Shade	2	family:pump-until-end-of-turn(fixed-self-toughness;1;1;{B})	{B}: This creature gets +1/+1 until end of turn.

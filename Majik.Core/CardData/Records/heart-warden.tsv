@@ -1,0 +1,5 @@
+card	line	proved by	text
+Heart Warden	hash	dfbeb6cb72ee7f8a	
+Heart Warden	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Creature — Elf Druid 1/1
+Heart Warden	1	family:tap-for-mana(G)	{T}: Add {G}.
+Heart Warden	2	family:sacrifice-source-fixed-draw({2};1;untapped;creature)	{2}, Sacrifice this creature: Draw a card.

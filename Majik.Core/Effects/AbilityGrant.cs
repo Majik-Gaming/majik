@@ -84,6 +84,9 @@ public sealed record GrantedAbility(AbilityDef Def, Func<Permanent, IReadOnlyLis
     public static GrantedAbility Triggered(string text, Func<Permanent, IAbility> build) =>
         new(new AbilityDef.Triggered(text), bearer => [build(bearer)]);
 
+    internal static GrantedAbility Triggered(Definitions.TriggeredAbilityDef frame) => new(frame,
+        bearer => [frame.Build(bearer, bearer.Controller ?? bearer.Owner!)]);
+
     /// <summary>An ability object made before the grant (a copy's, CR 707.2; a
     /// resolving effect's), named by <paramref name="text"/>.</summary>
     public static GrantedAbility Of(IAbility ability, string text)

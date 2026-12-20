@@ -1,0 +1,5 @@
+card	line	proved by	text
+Hailstorm Valkyrie	hash	34daf715a5afab16	
+Hailstorm Valkyrie	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B} Snow Creature — Angel Wizard 2/2
+Hailstorm Valkyrie	1	family:combat-keyword(flying;trample)	Flying, trample
+Hailstorm Valkyrie	2	family:pump-until-end-of-turn(fixed-self-toughness;2;2;{S}{S})	{S}{S}: This creature gets +2/+2 until end of turn.

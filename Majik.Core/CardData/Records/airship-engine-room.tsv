@@ -1,0 +1,6 @@
+card	line	proved by	text
+Airship Engine Room	hash	7ddc62b5b50e67fd	
+Airship Engine Room	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Land
+Airship Engine Room	1	family:enters-tapped(this)	This land enters tapped.
+Airship Engine Room	2	family:tap-for-mana(U or R)	{T}: Add {U} or {R}.
+Airship Engine Room	3	family:sacrifice-source-fixed-draw({4};1;tap;land)	{4}, {T}, Sacrifice this land: Draw a card.

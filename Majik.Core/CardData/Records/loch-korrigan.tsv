@@ -1,0 +1,4 @@
+card	line	proved by	text
+Loch Korrigan	hash	5b811e3aa005db0b	
+Loch Korrigan	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B} Creature — Spirit 1/1
+Loch Korrigan	1	family:pump-until-end-of-turn(fixed-self-toughness;1;1;{U/B})	{U/B}: This creature gets +1/+1 until end of turn.

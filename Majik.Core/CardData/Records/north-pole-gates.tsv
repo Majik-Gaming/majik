@@ -1,0 +1,6 @@
+card	line	proved by	text
+North Pole Gates	hash	2d41994fd9b8a10d	
+North Pole Gates	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Land
+North Pole Gates	1	family:enters-tapped(this)	This land enters tapped.
+North Pole Gates	2	family:tap-for-mana(W or U)	{T}: Add {W} or {U}.
+North Pole Gates	3	family:sacrifice-source-fixed-draw({4};1;tap;land)	{4}, {T}, Sacrifice this land: Draw a card.

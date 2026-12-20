@@ -1,0 +1,5 @@
+card	line	proved by	text
+Anointed Chorister	hash	9b8c6c6600782a58	
+Anointed Chorister	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W} Creature — Human Cleric 1/1
+Anointed Chorister	1	family:combat-keyword(lifelink)	Lifelink
+Anointed Chorister	2	family:pump-until-end-of-turn(fixed-self-toughness;3;3;{4}{W})	{4}{W}: This creature gets +3/+3 until end of turn.

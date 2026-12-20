@@ -1,0 +1,4 @@
+card	line	proved by	text
+Iridescent Blademaster	hash	1e6fd7d0d2e2a5f1	
+Iridescent Blademaster	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Creature — Elf Warrior 2/2
+Iridescent Blademaster	1	family:pump-until-end-of-turn(fixed-self-toughness;2;2;{3}{G})	{3}{G}: This creature gets +2/+2 until end of turn.

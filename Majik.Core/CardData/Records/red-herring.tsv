@@ -1,0 +1,6 @@
+card	line	proved by	text
+Red Herring	hash	c8302e3a39888782	
+Red Herring	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Artifact Creature — Clue Fish 2/2
+Red Herring	1	family:combat-keyword(haste)	Haste
+Red Herring	2	family:attack-each-combat(this)	This creature attacks each combat if able.
+Red Herring	3	family:sacrifice-source-fixed-draw({2};1;untapped;creature)	{2}, Sacrifice this creature: Draw a card.

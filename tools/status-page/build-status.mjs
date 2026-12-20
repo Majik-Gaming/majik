@@ -2,6 +2,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
+import { renderCommanderProgress } from './commander-progress.mjs';
 
 const fail = message => { console.error(`build-status: ${message}`); process.exit(1); };
 const [out, dir] = process.argv.slice(2);
@@ -124,9 +125,17 @@ const tiles = headlines.map(([key, label, note]) => {
 }).join('\n');
 
 const data = { summary, kinds, shared, families, next, commit };
+let commander;
+try {
+  const progress = JSON.parse(fs.readFileSync(new URL('commander-progress.json', import.meta.url), 'utf8'));
+  commander = renderCommanderProgress(progress, commit);
+} catch (error) {
+  fail(`commander-progress.json: ${error.message}`);
+}
 const html = fs.readFileSync(new URL('status.html', import.meta.url), 'utf8')
   .replaceAll('{{commit}}', commit).replace('{{short}}', commit.slice(0, 9)).replace('{{date}}', date)
-  .replace('{{tiles}}', tiles).replace('{{data}}', () => JSON.stringify(data).replace(/</g, '\\u003c'));
+  .replace('{{tiles}}', tiles).replace('{{data}}', () => JSON.stringify(data).replace(/</g, '\\u003c'))
+  .replace('{{commander}}', () => commander);
 fs.mkdirSync(path.dirname(path.resolve(out)), { recursive: true });
 fs.writeFileSync(out, html);
 console.log(`wrote ${path.basename(out)}: ${Math.round(Buffer.byteLength(html) / 1024)} KB, ${rows.length} rows, ${shared.length} shared, ${families.length} families, commit ${commit.slice(0, 9)}`);

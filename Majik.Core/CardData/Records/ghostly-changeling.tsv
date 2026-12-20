@@ -1,0 +1,5 @@
+card	line	proved by	text
+Ghostly Changeling	hash	65ac8ff9dba8387e	
+Ghostly Changeling	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Creature — Shapeshifter 2/2
+Ghostly Changeling	1	family:changeling(changeling)	Changeling
+Ghostly Changeling	2	family:pump-until-end-of-turn(fixed-self-toughness;1;1;{1}{B})	{1}{B}: This creature gets +1/+1 until end of turn.

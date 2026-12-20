@@ -5,6 +5,7 @@ using Majik.Core.Api.Commands;
 using Majik.Core.Api.Tests.DeckValidation;
 using Majik.Core.CardData;
 using Majik.Core.Cards;
+using Majik.Core.CardText;
 using Majik.Core.Domain.DomainEvents;
 using Majik.Core.StateMachine;
 using Majik.Core.Zones;
@@ -213,19 +214,22 @@ public sealed class PrintedSelfPumpInAGameTests
     // "where X is …" phrases the binder does not read yet (#5154).
     private static readonly Regex UnreadX = new(@"^the sacrificed enchantment's mana value$");
 
-    /// <summary>Guard: every card of the pool with no definition that prints the
-    /// line, with a cost the binder reads, has one ability for each such line
-    /// when a game builds it. A leveler's line is had only at its level
-    /// (CR 711.2).</summary>
+    /// <summary>Guard: build matching printed cards through the text binder, including
+    /// cards that now have a generated definition. An authored factory can supply a
+    /// different supported shape. A leveler's line is had only at its level (CR 711.2).</summary>
     [Fact]
     public void EveryTextBuiltCardPrintingTheLine_HasTheAbility()
     {
         using var g = new TestGame();
+        var repo = EmbeddedCardRepository.Shared;
+        var textFactory = new ScryfallCardFactory(repo, effects: g.Services.Effects);
+        var generated = typeof(CardNameAttribute).Assembly.GetTypes().Select(DefinitionGenerator.CardOfGenerated)
+            .OfType<string>().ToHashSet(StringComparer.Ordinal);
         var missing = new List<string>();
         var built = 0;
-        foreach (var row in EmbeddedCardRepository.Shared.Search(q: null, implementedOnly: false, limit: int.MaxValue))
+        foreach (var row in repo.Search(q: null, implementedOnly: false, limit: int.MaxValue))
         {
-            if (row.OracleText is not { } text || ImplementedCardNames.HasRealFactory(row.Name)
+            if (row.OracleText is not { } text || (ImplementedCardNames.HasRealFactory(row.Name) && !generated.Contains(row.Name))
                 || text.Contains("LEVEL ", StringComparison.Ordinal)) continue;
             var lines = text.Split('\n')
                 .Select(l => SelfPumpLine.Match(l.Trim()))
@@ -240,7 +244,7 @@ public sealed class PrintedSelfPumpInAGameTests
                     && !UnreadX.IsMatch(m.Groups["x"].Value));
             if (lines == 0) continue;
 
-            var card = g.Game.CreateCard(g.Alice, row.Name);
+            var card = textFactory.Create(row.Name, g.Alice);
             var abilities = card.Abilities.OfType<ActivatedAbility>()
                 .Count(a => a.Effects.Any(e => e.Description.StartsWith($"{card.Name}: gets ", StringComparison.Ordinal))
                         || a.Label is { } printed && SelfPumpLine.Match(printed) is { Success: true } match

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Adarkar Sentinel	hash	32164600f8ad10f4	
+Adarkar Sentinel	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5} Artifact Creature — Soldier 3/3
+Adarkar Sentinel	1	family:pump-until-end-of-turn(fixed-self-toughness;0;1;{1})	{1}: This creature gets +0/+1 until end of turn.

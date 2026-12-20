@@ -111,6 +111,9 @@ public sealed class PutCountersEffectFamily : INodeFamily<EffectDef.PutCounters>
         if (ReadCounter(text[Put.Length..on], onSource: true) is not { } amount) return null;
         var (counter, count) = amount;
         var subject = text[(on + On.Length)..];
+        if (counter == CounterType.PlusOnePlusOne && subject == "it" && phrase.Referent == Referent.TriggeringPermanent
+            && EffectPhrases.Subject(grammar, phrase, subject) is Affected.TriggeringPermanent entrant)
+            return new EffectDef.PutCounters(entrant, counter, count);
         if ((counter == CounterType.PlusOnePlusOne && subject == "it"
                 || (counter == CounterType.PlusOnePlusOne || counter == CounterType.Gold)
                     && SelfReference.IsWholeReference(subject, phrase.Card))
@@ -136,6 +139,8 @@ public sealed class PutCountersEffectFamily : INodeFamily<EffectDef.PutCounters>
         if (node.Who is Affected.ThisObject { PrintedReference: not null } self
             && (node.Counter == CounterType.PlusOnePlusOne || node.Counter == CounterType.Gold))
             subject = renderer.Render(NodeKind.Filter, self);
+        else if (node.Who is Affected.TriggeringPermanent entrant && node.Counter == CounterType.PlusOnePlusOne)
+            subject = renderer.Render(NodeKind.Filter, entrant);
         else if (node.Who is Affected.Target { JoinedSource: null } who)
             subject = RenderTarget(who, renderer);
         else

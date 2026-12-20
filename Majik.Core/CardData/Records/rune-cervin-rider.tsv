@@ -1,0 +1,5 @@
+card	line	proved by	text
+Rune-Cervin Rider	hash	ac8267fa6bc76362	
+Rune-Cervin Rider	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Creature — Elf Knight 2/2
+Rune-Cervin Rider	1	family:combat-keyword(flying)	Flying
+Rune-Cervin Rider	2	family:pump-until-end-of-turn(fixed-self-toughness;1;1;{G/W}{G/W})	{G/W}{G/W}: This creature gets +1/+1 until end of turn.

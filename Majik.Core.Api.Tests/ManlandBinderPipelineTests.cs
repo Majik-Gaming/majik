@@ -759,13 +759,14 @@ public class ManlandBinderPipelineTests
         "counter on it.\" It's still a land.";
 
     [Fact]
-    public void Prod_RagingRavine_Animate_GrantsAttackCounterTrigger()
+    public void Prod_UnregisteredLand_Animate_GrantsAttackCounterTrigger()
     {
         // The quoted "Whenever this creature attacks, put a +1/+1 counter on it"
         // granted ability binds on animate; firing it adds a counter to the land.
         var repo = new FakeCardRepo();
-        repo.Add("Raging Ravine", "Land", oracleText: RagingRavineOracle, colors: "R,G");
-        var land = new Land("Raging Ravine", supertypes: null, subtypes: null);
+        const string fixture = "Ravine animation fixture";
+        repo.Add(fixture, "Land", oracleText: RagingRavineOracle, colors: "R,G");
+        var land = new Land(fixture, supertypes: null, subtypes: null);
 
         var (facade, live) = BuildThroughProd(land, repo);
         var alice = facade.Alice;
