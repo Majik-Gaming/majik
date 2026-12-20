@@ -1,6 +1,6 @@
 card	line	proved by	text
 Raging Ravine	hash	6d9fd34b3837a3e8	
-Raging Ravine	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost, RagingRavineInAGameTests.TheStockLandEntersTappedAndItsTwoColorsAndAnimationObeyCreatureTiming	(no mana cost) Land
+Raging Ravine	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Land
 Raging Ravine	1	family:enters-tapped(this)	This land enters tapped.
 Raging Ravine	2	family:tap-for-mana(R or G)	{T}: Add {R} or {G}.
 Raging Ravine	3	RagingRavineInAGameTests.EachAnimationAddsOneAttackTriggerThroughCleanup, family:land-animation-attack-counter({2}{R}{G}: Until end of turn+ this land becomes a 3/3 red and green Elemental creature. It's still a land)	{2}{R}{G}: Until end of turn, this land becomes a 3/3 red and green Elemental creature with "Whenever this creature attacks, put a +1/+1 counter on it." It's still a land.

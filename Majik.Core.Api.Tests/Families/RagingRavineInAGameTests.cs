@@ -56,7 +56,6 @@ public sealed class RagingRavineInAGameTests
     [Theory]
     [InlineData(2)]
     [InlineData(4)]
-    [Validates(Ravine, 0)]
     public async Task TheStockLandEntersTappedAndItsTwoColorsAndAnimationObeyCreatureTiming(int seats)
     {
         Assert.Empty(CardPlayability.RefusedIn([Ravine], EmbeddedCardRepository.Shared, seats));
