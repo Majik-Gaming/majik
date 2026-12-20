@@ -1,0 +1,4 @@
+card	line	proved by	text
+Inspired Insurgent	hash	854f15fffe4589ee	
+Inspired Insurgent	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Creature — Human Peasant Ally 2/2
+Inspired Insurgent	1	family:destroy-target(paid-sacrifice;artifact or enchantment)	{1}, Sacrifice this creature: Destroy target artifact or enchantment.

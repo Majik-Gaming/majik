@@ -1,0 +1,5 @@
+card	line	proved by	text
+Draconic Lore	hash	af567ddb4f7de1f9	
+Draconic Lore	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{U} Instant
+Draconic Lore	1	family:controlled-subtype-presence-reduction(2;Dragon)	This spell costs {2} less to cast if you control a Dragon.
+Draconic Lore	2	family:draw-cards(3)	Draw three cards.

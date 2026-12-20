@@ -1,0 +1,5 @@
+card	line	proved by	text
+Break Asunder	hash	ccca3da55c620f95	
+Break Asunder	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G}{G} Sorcery
+Break Asunder	1	family:destroy-target(artifact or enchantment)	Destroy target artifact or enchantment.
+Break Asunder	2	family:cycling({2})	Cycling {2}
