@@ -6,6 +6,7 @@ using Majik.Core.Effects;
 using Majik.Core.Definitions;
 using Majik.Core.Game;
 using Majik.Core.Players;
+using Majik.Core.Rules;
 using Majik.Core.Spells;
 using Majik.Core.Stack;
 using Majik.Core.StateMachine;
@@ -103,7 +104,7 @@ public static class StateSnapshotter
             Hand: SnapshotHand(p, viewer, hideHidden),
             Battlefield: SnapshotZone(p.Zones.Battlefield, viewer),
             Graveyard: SnapshotZone(p.Zones.Graveyard, viewer, NotBeingCast),
-            Library: HiddenZone(p.Zones.Library),       // always hidden, even to owner
+            Library: SnapshotLibrary(p.Zones.Library, viewer, beingCast.Count == 0 ? null : NotBeingCast),
             Exile: SnapshotZone(p.Zones.Exile, viewer, NotBeingCast),
             // CR 400.2 — the command zone is public. A commander being cast
             // from it is shown on the stack (CR 601.2a), not also here.
@@ -154,9 +155,24 @@ public static class StateSnapshotter
         return !IsFaceDown(card) || MayLookAt(card, viewer);
     }
 
-    /// <summary>Zone whose contents are hidden — DTO carries only the count.</summary>
-    private static ZoneDto HiddenZone(IZone zone) =>
-        new(zone.GetCards().Select(HiddenCard).ToList());
+    /// <summary>The library count and, when a standing effect lets the recipient see it, the top card (CR 401.2–5).
+    /// Temporary looks and searches belong to the decision that grants them.</summary>
+    private static ZoneDto SnapshotLibrary(IZone library, Player? viewer, Func<ICard, bool>? include)
+    {
+        var cards = library.CardsView;
+        var snapshot = new List<CardSnapshotDto>(cards.Count);
+        for (var i = 0; i < cards.Count; i++)
+        {
+            var card = cards[i];
+            // CR 601.2a: a library spell being cast is already represented on the stack.
+            // The physically next card is concealed while the top card still occupies this position.
+            if (include?.Invoke(card) == false) continue;
+            var sight = i == 0 ? SeatCardView.StandingLibrarySight(card, viewer) : LibraryTopVisibility.Hidden;
+            snapshot.Add(sight == LibraryTopVisibility.Hidden ? HiddenCard(card)
+                : SnapshotCard(card, viewer) with { IsRevealed = sight == LibraryTopVisibility.Public });
+        }
+        return new(snapshot);
+    }
 
     /// <summary>CR 400.2 — identity masked; the zone and owner of a hidden card are public.</summary>
     private static CardSnapshotDto HiddenCard(ICard hidden) => new(
@@ -910,7 +926,10 @@ public static class StateSnapshotter
     private static StackObjectDto SnapshotBeingCast(Majik.Core.Stack.CastInProgress cast, Player? viewer,
         IReadOnlyDictionary<IStackObject, List<Guid>>? entryIds)
     {
-        var card = !IsFaceDown(cast.Card) && IsHiddenFrom(cast.Card, viewer)
+        // CR 601.2a: the cast places this spell on the stack immediately. The engine still
+        // holds the physical card in the library while it verifies and pays for the cast.
+        var fromLibrary = cast.Card.Zone == ZoneType.Library;
+        var card = !fromLibrary && !IsFaceDown(cast.Card) && IsHiddenFrom(cast.Card, viewer)
             ? null
             : SnapshotCard(cast.Card, includeImprints: false, viewer) with { Zone = ZoneType.Stack.ToString() };
         if (card is { IsFaceDown: false } && cast.AnnouncedManaValue is int value)
@@ -922,7 +941,7 @@ public static class StateSnapshotter
             Targets: TargetRefs(cast.Targets.SelectMany(s => s), viewer, entryIds),
             IsBeingCast: true,
             Card: card,
-            SourceCardId: SourceCardId(cast.Card, viewer));
+            SourceCardId: fromLibrary ? IdFor(cast.Card, viewer) : SourceCardId(cast.Card, viewer));
     }
 
     // CR 601.2c / 603.3d — the object's chosen targets in announcement order.

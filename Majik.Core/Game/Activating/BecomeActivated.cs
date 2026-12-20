@@ -41,7 +41,8 @@ internal sealed class BecomeActivated : IActivationStage
         var onStack = proposal.What.ToStackObject(proposal);
         proposal.What.CountUse(context.Game);
         // CR 602.2b, 601.2i — commit the activation and its target announcement.
-        Majik.Core.Stack.OntoTheStack.Put(context.Stack, onStack, context.Events, new AbilityActivatedEvent(onStack), proposal.Targeting);
+        Majik.Core.Stack.OntoTheStack.Put(context.Stack, onStack, context.Events, new AbilityActivatedEvent(onStack),
+            proposal.Targeting, context.LibraryTopSight);
         context.Activated = true;
         proposal.What.Activated(proposal, onStack, context.Events);
         return Task.FromResult(proposal);
