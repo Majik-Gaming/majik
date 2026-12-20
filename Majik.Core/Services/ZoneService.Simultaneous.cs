@@ -579,7 +579,8 @@ public partial class ZoneService
 
         // CR 614.6. A replacement can add objects whose own entry choices cannot be known
         // by the original producer. Prepare those inputs on the same board before matching.
-        public void Include(IReadOnlyList<PlannedMove> moves, ResolutionContext ctx, Action? prepared, bool synchronous = false)
+        public void Include(IReadOnlyList<PlannedMove> moves, ResolutionContext ctx, Action? prepared, bool synchronous = false,
+            IReadOnlyCollection<Player>? faceDownLookers = null)
         {
             var parent = Batch!.Preparing;
             var stamps = new ObjectRef?[moves.Count];
@@ -589,7 +590,7 @@ public partial class ZoneService
                 Batch.ValidateContribution(physical);
                 stamps[i] = (physical as Card)?.Ref;
             }
-            var first = Batch.AddContributions(parent.Contribution, Math.Max(1, moves.Count), synchronous);
+            var first = Batch.AddContributions(parent.Contribution, Math.Max(1, moves.Count), synchronous, faceDownLookers);
             var input = new Contribution(moves, stamps, ctx, parent, first, prepared);
             void Enlist(SimultaneousScope scope)
             {

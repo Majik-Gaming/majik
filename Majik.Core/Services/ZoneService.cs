@@ -95,12 +95,7 @@ public partial class ZoneService
     private void ApplyMove(ZoneMove move, ZoneType fromZone)
     {
         var intent = IntentFor(move, fromZone);
-        if (intent is null) return;
-        if (_simultaneous is { Batch: not null } preparing)
-        {
-            preparing.Include([new(intent)], preparing.Context!, null, synchronous: true);
-            return;
-        }
+        if (intent is null || TryStageSynchronousMove(intent)) return;
         // An instruction naming even one card may be replaced by several moves (CR 614.6).
         using var eventScope = _simultaneous is null && move.Card.Zone == fromZone && _replacements?.Has<ZoneMoveIntent>() == true
             ? Simultaneously() : null;
@@ -140,10 +135,9 @@ public partial class ZoneService
     {
         ArgumentNullException.ThrowIfNull(mayLook);
         card = Revealed(card);
-        if (AlreadyMovingTogether(card)) return; // CR 400.7, 704.3 — the first move stands (#5293)
-        if (IsTokenThatLeft(card, fromZone)) return;
-        if (RefusedForALeaver(card, ZoneType.Exile, controller)) return; // CR 800.4d
+        if (!CanProposeMove(card, fromZone, ZoneType.Exile, controller)) return;
         var intent = BuildIntent(card, fromZone, ZoneType.Exile, controller);
+        if (TryStageSynchronousMove(intent, mayLook)) return;
         if (_replacements != null)
         {
             var replaced = _replacements.Apply(intent);
@@ -190,9 +184,7 @@ public partial class ZoneService
 
     private ZoneMoveIntent? IntentFor(ZoneMove move, ZoneType from)
     {
-        if (AlreadyMovingTogether(move.Card) && !CanEnlistMove(move.Card)
-            || IsTokenThatLeft(move.Card, from)
-            || RefusedForALeaver(move.Card, move.To, move.Controller)) return null;
+        if (!CanProposeMove(move.Card, from, move.To, move.Controller)) return null;
         var intent = BuildIntent(move.Card, from, move.To, move.Controller) with
         {
             EntersTapped = move.EntersTapped,
@@ -203,6 +195,17 @@ public partial class ZoneService
             CastX = move.CastX,
         };
         return move.EntersWith is { } counters ? intent.WithExtraCounter(counters.Type, counters.Amount) : intent;
+    }
+
+    private bool CanProposeMove(ICard card, ZoneType from, ZoneType to, Player? controller) =>
+        (!AlreadyMovingTogether(card) || CanEnlistMove(card))
+        && !IsTokenThatLeft(card, from) && !RefusedForALeaver(card, to, controller);
+
+    private bool TryStageSynchronousMove(ZoneMoveIntent intent, IReadOnlyCollection<Player>? faceDownLookers = null)
+    {
+        if (_simultaneous is not { Batch: not null } preparing) return false;
+        preparing.Include([new(intent)], preparing.Context!, null, synchronous: true, faceDownLookers: faceDownLookers);
+        return true;
     }
 
     private ICard? _askingForEntry;
@@ -233,7 +236,7 @@ public partial class ZoneService
             return null;
         }
         intent = EntryCounters.Resolve(BattleProtection.BeforeEntry(intent), _replacements);
-        return Prepare(new(card, original.FromZone, intent, null, direct, onEntered, null, input.Stamp));
+        return Prepare(new(card, original.FromZone, intent, batch.FaceDownLookers, direct, onEntered, null, input.Stamp));
     }
 
     private async ValueTask<PreparedMove?> PrepareMoveAsync(ZoneMoveIntent original, ResolutionContext ctx,

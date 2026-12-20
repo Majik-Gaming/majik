@@ -27,8 +27,8 @@ internal sealed class EntryBatch(EntryAnswers given)
     // contributions and deferred payments must survive along with the modified intent.
     internal void RejoinMoves() => Given.RejoinMoves?.Invoke();
 
-    internal int AddContributions(int parent, int count, bool synchronous) =>
-        Given.AddContributions(parent, count, synchronous, Recording?.MoveClaim);
+    internal int AddContributions(int parent, int count, bool synchronous, IReadOnlyCollection<Player>? faceDownLookers) =>
+        Given.AddContributions(parent, count, synchronous, Recording?.MoveClaim, faceDownLookers);
 
     internal void ValidateContribution(ICard physical)
     {
@@ -38,6 +38,7 @@ internal sealed class EntryBatch(EntryAnswers given)
     }
 
     internal bool UsesSynchronousChoices => Given.UsesSynchronousChoices(Preparing.Contribution);
+    internal IReadOnlyCollection<Player>? FaceDownLookers => Given.FaceDownLookers(Preparing.Contribution);
     internal int Compare(Position a, Position b) => a.Instruction != b.Instruction
         ? a.Instruction.CompareTo(b.Instruction) : Given.CompareContributions(a.Contribution, b.Contribution);
 
@@ -305,14 +306,15 @@ internal sealed class EntryAnswers
     // Equal intents from two distinct proposals can both need preparation. Only a
     // retry of the same proposal can use its completed replacements and answers.
     internal Dictionary<(EntryBatch.Position Proposal, object Intent), EntryBatch.ReplacementResult>? Replacements { get; set; }
-    private List<(int Parent, int Depth, bool Synchronous)>? _contributions;
+    private List<(int Parent, int Depth, bool Synchronous, IReadOnlyCollection<Player>? FaceDownLookers)>? _contributions;
     private Dictionary<int, EntryBatch.MoveContributionClaim>? _moveClaims;
 
-    internal int AddContributions(int parent, int count, bool synchronous, EntryBatch.MoveContributionClaim? claim)
+    internal int AddContributions(int parent, int count, bool synchronous, EntryBatch.MoveContributionClaim? claim,
+        IReadOnlyCollection<Player>? faceDownLookers)
     {
         // Member IDs preserve creation order among siblings. Retained replacements
         // rejoin with those same IDs and ancestor links when entry preparation retries.
-        var nodes = _contributions ??= [(0, 0, false)];
+        var nodes = _contributions ??= [(0, 0, false, null)];
         var first = nodes.Count;
         var depth = nodes[parent].Depth + 1;
         if (depth > Effects.ReplacementBus.MaxNestedReplacements)
@@ -321,7 +323,7 @@ internal sealed class EntryAnswers
         for (var i = 0; i < count; i++)
         {
             if (claim is not null) (_moveClaims ??= [])[nodes.Count] = claim;
-            nodes.Add((parent, depth, synchronous));
+            nodes.Add((parent, depth, synchronous, faceDownLookers));
         }
         return first;
     }
@@ -336,6 +338,8 @@ internal sealed class EntryAnswers
 
     internal bool UsesSynchronousChoices(int contribution) =>
         contribution != 0 && _contributions![contribution].Synchronous;
+
+    internal IReadOnlyCollection<Player>? FaceDownLookers(int contribution) => _contributions?[contribution].FaceDownLookers;
 
     internal int CompareContributions(int a, int b)
     {

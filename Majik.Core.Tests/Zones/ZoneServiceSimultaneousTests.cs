@@ -767,6 +767,157 @@ public sealed class ZoneServiceSimultaneousTests
     }
 
     [Theory]
+    [InlineData(0, false)]
+    [InlineData(1, false)]
+    [InlineData(2, false)]
+    [InlineData(0, true)]
+    [InlineData(1, true)]
+    [InlineData(2, true)]
+    public async Task FaceDownExileWaitsForTheEarlierPhysicalMoveBeforeSpendingAOneShot(int active, bool cancelEarlier)
+    {
+        using var game = new TestGame(carol: new());
+        game.SetTurn(game.Players[active]);
+        var zones = game.Services.Zones;
+        var forest = game.Place(game.Alice, "Forest", ZoneType.Library);
+        var island = game.Place(game.Alice, "Island", ZoneType.Library);
+        var mountain = game.Place(game.Bob, "Mountain", ZoneType.Hand);
+        var library = game.Alice.Zones.Library;
+        var original = forest.Ref;
+        var moves = game.Record<CardMovedEvent>();
+        var oneShotUses = new List<ICard>();
+        game.Services.Replacements.Register(new LambdaReplacement<ZoneMoveIntent>(
+            (move, _) => move.FromZone == ZoneType.Library && move.ToZone == ZoneType.Exile,
+            (move, _) => { oneShotUses.Add(move.Card); return move with { ToZone = ZoneType.Hand }; }, oneShot: true));
+        game.Services.Replacements.Register(new LambdaReplacement<ZoneMoveIntent>(
+            (move, _) => ReferenceEquals(move.Card, mountain),
+            (move, _) =>
+            {
+                zones.MoveCardTo(forest, ZoneType.Graveyard);
+                zones.ExileFaceDown(forest, ZoneType.Library, [game.Alice]);
+                Assert.Equal(original, forest.Ref);
+                Assert.Same(forest, library.GetCards().First());
+                Assert.Empty(oneShotUses);
+                return move;
+            })
+        {
+            ExistingMoveContributionClaim = (move, card) => ReferenceEquals(move.Card, mountain) && ReferenceEquals(card, forest),
+        });
+        if (cancelEarlier)
+            game.Services.Replacements.Register(new LambdaReplacement<ZoneMoveIntent>(
+                (move, _) => ReferenceEquals(move.Card, forest) && move.ToZone == ZoneType.Graveyard,
+                (_, _) => null));
+
+        await zones.MoveCardsToAsync([new ZoneMove(mountain, ZoneType.Exile)],
+            Majik.Core.Abilities.ResolutionContext.For(game.Bob, null, game.Context(), null));
+
+        Assert.Equal(new ICard[] { mountain, forest }, moves.Select(move => move.Card));
+        Assert.Equal(original, moves[1].DepartingObject);
+        Assert.Equal(ZoneType.Library, moves[1].FromZone);
+        Assert.Equal(original.Incarnation + 1, forest.Ref.Incarnation);
+        Assert.Same(island, Assert.Single(library.GetCards()));
+        Assert.Equal(cancelEarlier ? ZoneType.Hand : ZoneType.Graveyard, forest.Zone);
+        Assert.False(forest.IsExiledFaceDown);
+        if (cancelEarlier) Assert.Same(forest, Assert.Single(oneShotUses));
+        else Assert.Empty(oneShotUses);
+
+        zones.ExileFaceDown(island, ZoneType.Library, [game.Alice]);
+
+        Assert.Same(island, moves[2].Card);
+        Assert.Same(cancelEarlier ? forest : island, Assert.Single(oneShotUses));
+        Assert.Equal(cancelEarlier ? ZoneType.Exile : ZoneType.Hand, island.Zone);
+        Assert.Equal(cancelEarlier, island.IsExiledFaceDown);
+    }
+
+    [Theory]
+    [InlineData(0, false)]
+    [InlineData(1, false)]
+    [InlineData(2, false)]
+    [InlineData(0, true)]
+    [InlineData(1, true)]
+    [InlineData(2, true)]
+    public async Task NestedFaceDownExileKeepsItsLookersAndInstructionOrderOnRetry(int active, bool cancelEarlier)
+    {
+        using var game = new TestGame(carol: new());
+        game.SetTurn(game.Players[active]);
+        var zones = game.Services.Zones;
+        var forest = game.Place(game.Alice, "Forest", ZoneType.Library);
+        var island = game.Place(game.Alice, "Island", ZoneType.Library);
+        var parent = game.Place(game.Alice, "Swamp", ZoneType.Hand);
+        var earlier = game.Place(game.Bob, "Mountain", ZoneType.Hand);
+        var later = game.Place(game.Carol, "Plains", ZoneType.Hand);
+        var original = forest.Ref;
+        var moves = game.Record<CardMovedEvent>();
+        var batch = game.Record<CardsMovedTogetherEvent>();
+        var oneShotUses = 0;
+        var attempts = 0;
+        var faceDownAtAnnouncement = false;
+        game.Services.EventBus.Subscribe<CardMovedEvent>(move =>
+        {
+            if (ReferenceEquals(move.Card, forest)) faceDownAtAnnouncement = forest.IsExiledFaceDown;
+        });
+        game.Services.Replacements.Register(new LambdaReplacement<ZoneMoveIntent>(
+            (move, _) => ReferenceEquals(move.Card, parent), (move, _) => move,
+            async (move, _, ctx) =>
+            {
+                await zones.MoveCardsToAsync([new(earlier, ZoneType.Exile), new(later, ZoneType.Exile)], ctx);
+                ctx.EntryBatch!.Defer(game.Alice, () =>
+                {
+                    Assert.Equal(original, forest.Ref);
+                    Assert.Same(forest, game.Alice.Zones.Library.GetCards().First());
+                    Assert.Empty(moves);
+                    Assert.Equal(cancelEarlier ? 1 : 0, oneShotUses);
+                    if (++attempts == 1) throw new EntryBoardChanged();
+                });
+                return move;
+            })
+        {
+            ExistingMoveContributionClaim = (_, card) => ReferenceEquals(card, earlier) || ReferenceEquals(card, later)
+                || ReferenceEquals(card, forest),
+        });
+        game.Services.Replacements.Register(new LambdaReplacement<ZoneMoveIntent>(
+            (move, _) => ReferenceEquals(move.Card, earlier),
+            (move, _) => { zones.MoveCardTo(forest, ZoneType.Graveyard); return move; })
+        {
+            ExistingMoveContributionClaim = (_, card) => ReferenceEquals(card, forest),
+        });
+        game.Services.Replacements.Register(new LambdaReplacement<ZoneMoveIntent>(
+            (move, _) => ReferenceEquals(move.Card, later),
+            (move, _) => { zones.ExileFaceDown(forest, ZoneType.Library, [game.Alice, game.Carol]); return move; })
+        {
+            ExistingMoveContributionClaim = (_, card) => ReferenceEquals(card, forest),
+        });
+        game.Services.Replacements.Register(new LambdaReplacement<ZoneMoveIntent>(
+            (move, _) => cancelEarlier && ReferenceEquals(move.Card, forest) && move.ToZone == ZoneType.Graveyard,
+            (_, _) => null));
+        game.Services.Replacements.Register(new LambdaReplacement<ZoneMoveIntent>(
+            (move, _) => ReferenceEquals(move.Card, forest) && move.ToZone == ZoneType.Exile,
+            (move, _) => { oneShotUses++; return move; }, oneShot: true));
+
+        await zones.MoveCardsToAsync([new ZoneMove(parent, ZoneType.Graveyard)],
+            Majik.Core.Abilities.ResolutionContext.For(game.Bob, null, game.Context(), null));
+
+        Assert.Equal(2, attempts);
+        Assert.Equal(cancelEarlier ? 1 : 0, oneShotUses);
+        Assert.Equal(cancelEarlier ? [parent, earlier, later, forest] : new ICard[] { parent, earlier, forest, later },
+            moves.Select(move => move.Card));
+        Assert.Equal(moves, Assert.Single(batch).Moves.Moves);
+        var departure = Assert.Single(moves, move => move.FromZone == ZoneType.Library);
+        Assert.Same(forest, departure.Card);
+        Assert.Equal(original, departure.DepartingObject);
+        Assert.Equal(original.Incarnation + 1, forest.Ref.Incarnation);
+        Assert.Same(island, Assert.Single(game.Alice.Zones.Library.GetCards()));
+        Assert.Equal(cancelEarlier ? ZoneType.Exile : ZoneType.Graveyard, forest.Zone);
+        Assert.Equal(cancelEarlier, faceDownAtAnnouncement);
+        if (cancelEarlier)
+        {
+            Assert.Same(forest, Assert.Single(game.Alice.Zones.Exile.GetCards()));
+            Assert.Equal([game.Alice, game.Carol], forest.FaceDownExileLookers);
+            Assert.False(forest.MayLookAtFaceDownExile(game.Bob));
+        }
+        else Assert.Empty(forest.FaceDownExileLookers);
+    }
+
+    [Theory]
     [InlineData(false, false)]
     [InlineData(true, false)]
     [InlineData(false, true)]
