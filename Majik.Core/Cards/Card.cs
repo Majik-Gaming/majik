@@ -128,6 +128,9 @@ public partial class Card : ICard
     internal IReadOnlyList<ICard> ExiledBy(ObjectRef self, bool imprintedOnly = false, Layers.Timestamp? copyEffect = null) =>
         Links?.Of(self, imprintedOnly, copyEffect) ?? System.Array.Empty<ICard>();
 
+    internal bool HasCardsExiledBy(ObjectRef self, Layers.Timestamp copyEffect) =>
+        Links?.HasCards(self, copyEffect) == true;
+
     /// <summary>CR 607.2a — <paramref name="self"/>, an object of this card,
     /// exiled <paramref name="exiled"/>.</summary>
     internal void RecordExiledBy(ObjectRef self, ICard exiled, bool imprinted = false, Layers.Timestamp copyEffect = default,

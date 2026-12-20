@@ -8,5 +8,9 @@ internal sealed class EffectDefPlayExiledCardCase : RecordCase<EffectDef.PlayExi
     protected override EffectDef.PlayExiledCard Make() => new EffectDef.PlayExiledCard(new ConditionDef.YouAttackedWithAtLeast(3));
 
     internal override IEnumerable<object> Different() =>
-        [new EffectDef.PlayExiledCard(new ConditionDef.YouAttackedWithAtLeast(2)), new EffectDef.PlayExiledCard(null)];
+        [
+            new EffectDef.PlayExiledCard(new ConditionDef.YouAttackedWithAtLeast(2)),
+            new EffectDef.PlayExiledCard(),
+            Make() with { AtMostOne = true },
+        ];
 }

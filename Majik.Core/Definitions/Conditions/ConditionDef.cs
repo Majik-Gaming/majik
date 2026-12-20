@@ -68,6 +68,24 @@ public abstract record ConditionDef : IDefinitionData
             static firing => firing.Source is Card source && source.PermanentGiftRecipientOn(firing.SourceObject) is not null;
     }
 
+    /// <summary>CR 603.4, 607.2a. The ability's own source has a card still exiled under the same set of linked abilities.</summary>
+    public sealed record HasLinkedExiledCards : ConditionDef
+    {
+        internal override bool AsksTheSource => true;
+
+        internal override ObjectFilter AsFilter() =>
+            throw new NotSupportedException("Linked exile is checked for the exact source of the ability.");
+
+        internal override bool Holds(EffectContext context) => context.Source is Card source
+            && context.Resolution.SourceObject is { } named && source.HasCardsExiledBy(named, context.Resolution.CopyEffect);
+
+        internal override bool Holds(Permanent source, Player you) => source.HasCardsExiledBy(source.Ref, source.ActiveCopyEffect);
+
+        internal override Func<TriggeredAbility, bool> BindTriggerCheck() =>
+            static firing => firing.Source is Card source
+                && firing.SourceObject is { } named && source.HasCardsExiledBy(named, firing.CopyEffect);
+    }
+
     /// <summary>CR 702.179e. “You have max speed.”</summary>
     public sealed record MaxSpeed : ConditionDef
     {

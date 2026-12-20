@@ -30,6 +30,10 @@ Majik.Core/CardText/PrintedLines.cs	Majik.Core.Tests	class	CardText.PrintedParag
 Majik.Core/CardText/LineText.cs	Majik.Core.Tests	class	CardText.PrintedParagraphScopeTests	-	unconditional and ambiguous paragraph lookup
 Majik.Core/CardText/Grammar.cs	Majik.Core.Tests	class	CardText.CastSpellPowerSequenceReaderTests	-	#6661: the full Eshki trigger reads only with its printed paragraph
 Majik.Core/CardText/Families/FixedCreatureTokenSpellFamily.cs	Majik.Core.Api.Tests	class	Families.FixedCreatureTokenSpellInAGameTests	-	Whole spell instructions bind to one fixed token cohort
+Majik.Core/CardText/Families/CombatHitPlayExiledFamily.cs	Majik.Core.Tests	class	CardText.Families.CombatHitPlayExiledWriterTests	-	Exact owned combat hit wording and intervening condition
+Majik.Core/CardText/Families/CombatHitPlayExiledFamily.cs	Majik.Core.Api.Tests	class	Families.CombatHitPlayExiledInAGameTests	-	Combat hits play one linked card and preserve remaining hidden cards in live games and copies
+Majik.Core/Definitions/Effects/PlayExiledCard.cs	Majik.Core.Api.Tests	class	Families.CombatHitPlayExiledInAGameTests	-	Linked choices respect turn and land limits and survive replay
+Majik.Core/Cards/ExileLinks.cs	Majik.Core.Api.Tests	class	Families.CombatHitPlayExiledInAGameTests	-	Linked cards remain bound to the original source incarnation
 Majik.Core/Definitions/Effects/CreatureEffects.cs	Majik.Core.Api.Tests	class	Families.FixedCreatureTokenSpellInAGameTests	-	Token spell copies create a single replacement-aware cohort for their controller
 Majik.Core/CardText/Families/OrderedPowerDrawHandCastFamily.cs	Majik.Core.Api.Tests	class	Families.OrderedPowerDrawHandCastInAGameTests	-	The draw and optional hand cast require both owned paragraphs
 Majik.Core/Definitions/Effects/CastFromHandForFree.cs	Majik.Core.Api.Tests	class	Families.OrderedPowerDrawHandCastInAGameTests	-	Private choice from the current hand, mana value and casting costs
