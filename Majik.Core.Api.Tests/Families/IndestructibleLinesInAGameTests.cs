@@ -44,7 +44,8 @@ public sealed class IndestructibleLinesInAGameTests
     [MemberData(nameof(Cards))]
     public async Task EveryIndestructibleLine_KeepsItsPermanentFromBeingDestroyed_AndFromNothingElse(string name)
     {
-        Family.LinesOf(name).Should().ContainSingle($"{name} prints the line once");
+        var reading = Family.LinesOf(name).Should().ContainSingle($"{name} prints the line once").Which;
+        var hasDeathtouch = reading.Parameters == IndestructibleFamily.WithDeathtouch;
 
         // "Destroy target permanent." resolves and does not move it; the permanent beside it is destroyed.
         using (var game = new TestGame())
@@ -107,6 +108,7 @@ public sealed class IndestructibleLinesInAGameTests
                 using var game = new TestGame(alice: new(Deck: KeywordLines.Library), bob: new(Deck: KeywordLines.Library));
                 var card = (Permanent)game.Place(game.Alice, blocker);
                 var rats = (Permanent)game.Place(game.Bob, "Typhoid Rats");
+                if (hasDeathtouch && blocker == name) game.Place(game.Alice, "Craw Wurm");
                 var fought = await KeywordLines.Fight(game, game.Bob, [rats], (card, rats));
                 fought.Blocked(card, rats).Should().BeTrue($"{blocker} blocks Typhoid Rats");
                 fought.DealtBy(rats, card).Should().Be(1, "Typhoid Rats deals its 1 combat damage, with deathtouch");
@@ -115,6 +117,19 @@ public sealed class IndestructibleLinesInAGameTests
                 else
                     card.Zone.Should().Be(ZoneType.Graveyard, "Hill Giant, dealt damage by a source with deathtouch, is destroyed (CR 704.5h)");
             }
+        }
+
+        if (hasDeathtouch)
+        {
+            using var game = new TestGame(alice: new(Deck: KeywordLines.Library), bob: new(Deck: KeywordLines.Library));
+            var card = (Permanent)game.Place(game.Alice, name);
+            game.Place(game.Alice, "Craw Wurm");
+            var large = (Permanent)game.Place(game.Bob, "Ancient Brontodon");
+            var fought = await KeywordLines.Fight(game, game.Alice, [card], (large, card));
+            fought.DealtBy(card, large).Should().BeInRange(1, large.GetEffectiveToughness() - 1);
+            fought.DealtBy(large, card).Should().BeGreaterThanOrEqualTo(card.GetEffectiveToughness());
+            large.Zone.Should().Be(ZoneType.Graveyard);
+            card.Zone.Should().Be(ZoneType.Battlefield);
         }
     }
 

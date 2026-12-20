@@ -34,6 +34,67 @@ public sealed class TriggeredFrameFamilyTests
         return session.Render(NodeKind.Ability, frame);
     }
 
+    private const string FilteredCast = "Whenever you cast a noncreature or Dragon spell";
+    private const string WhelpLine = FilteredCast + ", this creature deals 1 damage to each opponent.";
+
+    [Fact]
+    public void WhelpReadsAndWritesTheExactTypedFilterAndFixedDamage()
+    {
+        var row = Creature(type: "Creature — Dragon", oracle: WhelpLine);
+        var family = new TriggeredLineFamily();
+        var reading = family.Read(row, WhelpLine).Should().BeOfType<LineReading>().Which;
+        reading.Parameters.Should().StartWith(TriggeredLineFamily.FilteredCastOpponentDamage + ";");
+        family.TryRender(reading).Should().Be(WhelpLine);
+        family.Uncite(family.Cite(reading), row).Should().Be(reading);
+        OracleTriggeredAbilityBinder.InstallsFrame(row, WhelpLine).Should().BeTrue();
+
+        var frame = family.Define(reading)!.Value.Should().ContainSingle().Which.Should().BeOfType<TriggeredAbilityDef>().Which;
+        frame.When.Should().Be(new TriggerDef.SpellCast(TriggerPlayer.You,
+            new CostSpellFilter.Either(new CostSpellFilter.Except(new CostSpellFilter.Type(CardType.Creature)),
+                new CostSpellFilter.Subtype(CardSubtype.Dragon), UsesAnd: false)));
+        frame.Effect.Should().Be(new EffectDef.DealDamage(DamagedPlayers.Opponents, QuantityDef.Of(1))
+        {
+            PrintedSource = "this creature",
+        });
+        frame.Targets.Should().BeEmpty();
+        ((IAbilitySourceWriter)family).TryWriteAbility(frame, row.Name).Should().NotBeNull();
+    }
+
+    [Theory]
+    [InlineData("Whenever you cast a noncreature and Dragon spell, this creature deals 1 damage to each opponent.")]
+    [InlineData("Whenever you cast a noncreature or Goblin spell, this creature deals 1 damage to each opponent.")]
+    [InlineData("Whenever you cast a Dragon or noncreature spell, this creature deals 1 damage to each opponent.")]
+    [InlineData("Whenever an opponent casts a noncreature or Dragon spell, this creature deals 1 damage to each opponent.")]
+    [InlineData(FilteredCast + ", this creature deals 1 damage to target opponent.")]
+    [InlineData(FilteredCast + ", this creature deals 2 damage to each opponent.")]
+    [InlineData(FilteredCast + ", this creature deals 1 damage to each player.")]
+    [InlineData(FilteredCast + ", if you control a Dragon, this creature deals 1 damage to each opponent.")]
+    [InlineData(FilteredCast + ", draw a card.")]
+    [InlineData(FilteredCast + ", you may draw a card.")]
+    [InlineData(FilteredCast + ", this creature deals 1 damage to each opponent. Draw a card.")]
+    public void WhelpReaderRefusesOtherFrames(string line)
+    {
+        Read(line).Should().BeNull();
+        var row = Creature(oracle: line);
+        new TriggeredLineFamily().Read(row, line).Should().BeNull();
+        OracleTriggeredAbilityBinder.InstallsFrame(row, line).Should().BeFalse();
+    }
+
+    [Theory]
+    [InlineData("Equipped creature has \u201cFlying\n", "\nTrample.\u201d")]
+    [InlineData("Choose one —\n• ", "\n• Draw a card.")]
+    [InlineData("Station\n8+ | Flying\n", "")]
+    public void WhelpRequiresAnOwnedPrintedParagraph(string prefix, string suffix)
+    {
+        var row = Creature(oracle: prefix + WhelpLine + suffix);
+        var family = new TriggeredLineFamily();
+        var original = family.Read(Creature(oracle: WhelpLine), WhelpLine)!;
+
+        family.Read(row, WhelpLine).Should().BeNull();
+        family.Uncite(family.Cite(original), row).Should().BeNull();
+        OracleTriggeredAbilityBinder.InstallsFrame(row, WhelpLine).Should().BeFalse();
+    }
+
     [Fact]
     public void PackleaderReadsAndRendersTheCompleteOptionalDraw()
     {

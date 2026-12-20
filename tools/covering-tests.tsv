@@ -352,6 +352,11 @@ Majik.Core/CardText/Families/AttackPermission*Family.cs	Majik.Core.Tests	class	C
 Majik.Core/CardText/Families/AttackPermission*Family.cs	Majik.Core.Api.Tests	class	Families.AttackPermissionProofTests	-	#6283: the printed activations and pool reach
 Majik.Core/CardText/Families/PumpAndGrantEffectFamily.cs	Majik.Core.Tests	class	CardText.Families.AttackPermissionThisTurnWriterTests	-	#6283: ordered compounds with defender permission
 Majik.Core/CardData/OracleActivatedAbilityBinder.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.PrintedActivationBindingGuardTests	-	#6283: the printed binder installs the matching frame exactly once
+Majik.Core/CardText/Families/PumpUntilEndOfTurnFamily*.cs	Majik.Core.Api.Tests	class	Families.PumpUntilEndOfTurnProofTests	-	fixed pump and timed keyword across printed partitions
+Majik.Core/CardText/Families/PumpUntilEndOfTurnFamily*.cs	Majik.Core.Api.Tests	class	Families.RhonasInAGameTests	-	paid another-creature pump and combat restriction
+Majik.Core/CardText/Families/IndestructibleFamily.cs	Majik.Core.Api.Tests	class	Families.IndestructibleLinesInAGameTests	-	paired and standalone keyword games
+Majik.Core/CardText/Families/IndestructibleFamily.cs	Majik.Core.Api.Tests	class	Families.KeywordLineFamilyGuardTests	-	exact mixed keyword line and unrelated wordings
+Majik.Core/CardData/Defined/Generated/RhonasTheIndomitable.cs	Majik.Core.Api.Tests	class	Families.ConditionalCombatRestrictionInAGameTests	-	the generated definition retains its conditional attack and block rules
 Majik.Core/Definitions/Effects/AttackAsThoughNoDefender.cs	Majik.Core.Api.Tests	class	Families.AttackPermissionThisTurnInAGameTests	-	#6283: the permission in combat and across object changes
 Majik.Core/Definitions/Effects/AttackAsThoughNoDefender.cs	Majik.Bot.Tests	class	Search.IdleActivationTests	-	#6283: bot use of the permission
 Majik.Core/Definitions/Frames/ActivatedAbilityDef.cs	Majik.Bot.Tests	class	Search.IdleActivationTests	-	#6283: binding the source-aware bot predicate
@@ -454,6 +459,10 @@ Majik.Core/Domain/DomainEvents/BecameMonstrousEvent.cs	Majik.Core.Api.Tests	clas
 Majik.Core.Api.Tests/DeckCardBehaviour/triggered-may-inventory.tsv	Majik.Core.Api.Tests	class	DeckCardBehaviour.TriggeredMayInventoryTests	17.112	optional instructions are observed in play
 Majik.Core.Api.Tests/Families/TriggeredLineGames.cs	Majik.Core.Api.Tests	class	Families.TriggeredLineProofTests	-	real games of every triggered line
 Majik.Core/CardText/Families/TriggeredLineFamily.cs	Majik.Core.Api.Tests	class	Families.MandatoryCastCountersInAGameTests	-	mandatory cast counter placement, replacement, and deck admission
+Majik.Core/CardText/Families/Triggers/SpellCastTriggerFamily.cs	Majik.Core.Tests	class	CardText.TriggeredFrameFamilyTests	-	typed spell filters and whole owned cast-trigger wording
+Majik.Core/CardText/Families/Triggers/SpellCastTriggerFamily.cs	Majik.Core.Api.Tests	class	Families.FirespitterWhelpInAGameTests	-	overlapping alternative spell matches fire once and damage each opponent
+Majik.Core/CardText/Families/FixedOpponentDamage.cs	Majik.Core.Api.Tests	class	Families.ExpendOpponentDamageInAGameTests	-	fixed untargeted opponent damage and fourth-seat stack replay
+Majik.Core/CardText/Families/FixedOpponentDamage.cs	Majik.Core.Api.Tests	class	Families.FirespitterWhelpInAGameTests	-	fixed opponent damage provenance and per-seat replacement
 Majik.Core/CardText/Families/TriggeredLineFamily.cs	Majik.Core.Api.Tests	class	Families.TriggeredLineReplayTests	-	replay real cast triggers at their saved decision or stack boundary
 Majik.Core/CardText/Families/TriggeredLineFamily.cs	Majik.Core.Tests	class	CardText.MandatoryCastCounterReaderTests	-	only a whole unconditional paragraph binds a mandatory cast counter
 Majik.Core/CardText/Families/TriggeredLineFamily.cs	Majik.Core.Tests	class	Simulation.FrameTriggersInAForkTests	-	fork waiting and stacked cast triggers with their original instruction
