@@ -26,6 +26,9 @@ public sealed record CharacteristicPowerToughness(
 {
     /// <summary>"Power and toughness are each equal to …".</summary>
     public static CharacteristicPowerToughness Each(Func<CharacteristicContext, int> value) => new(value, value);
+
+    // A typed count that needs no source object can also be read by a spell copy, which shares the original card.
+    internal Layers.Quantity.CountOf? SourceIndependentCount { get; init; }
 }
 
 /// <summary>What an object's own power and toughness ability
@@ -103,6 +106,10 @@ public sealed class CharacteristicContext
 
     /// <summary>CR 207.2c — basic land types among lands you control.</summary>
     public int Domain => Rules.Domain.CountTypes(You, _layers);
+
+    /// <summary>Read a live count using this object's controller or owner (CR 109.5).</summary>
+    internal int Read(Layers.Quantity.CountOf quantity) =>
+        Effects.LiveDefinition.Evaluate(quantity, new Effects.LiveScope(Self, You, _layers));
 
     /// <summary>Colour after layer 5 (CR 613.1e), without running layer 7.</summary>
     public static bool IsColorless(ICard card) =>

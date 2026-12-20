@@ -1,5 +1,6 @@
 using FluentAssertions;
 using Majik.Core.Abilities;
+using Majik.Core.Api.Tests.Families;
 using Majik.Core.CardData;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
@@ -12,6 +13,7 @@ using Majik.Core.Players.Agents;
 using Majik.Core.StateMachine;
 using Majik.Core.Targeting;
 using Majik.Core.Zones;
+using Majik.TestSupport;
 using Xunit;
 
 namespace Majik.Core.Api.Tests;
@@ -306,6 +308,67 @@ public class ManlandBinderPipelineTests
         "{1}{R}{W}: This land becomes a 2/2 red and white Ox creature until " +
         "end of turn. It's still a land.\n" +
         "Whenever this land attacks, put a +1/+1 counter on target creature you control.";
+
+    [Theory]
+    [InlineData("Restless Prairie", false, "owned first", 1)]
+    [InlineData("Restless Prairie", false, "quote first", 1)]
+    [InlineData("Restless Prairie", false, "quote only", 0)]
+    [InlineData("Restless Prairie", false, "station", 1)]
+    [InlineData("Restless Prairie", false, "two owned", 2)]
+    [InlineData("Restless Bivouac", false, "owned first", 1)]
+    [InlineData("Restless Bivouac", false, "quote only", 0)]
+    [InlineData("Restless Prairie", true, "owned first", 1)]
+    [InlineData("Restless Prairie", true, "quote only", 0)]
+    [InlineData("Restless Prairie", true, "two owned", 2)]
+    public async Task ADeckBuiltManlandFiresForEachOwnedAttackParagraph(string name, bool fixedAnimation, string layout, int count)
+    {
+        var lines = EmbeddedCardRepository.Shared.GetByName(name)!.OracleText!.Split('\n');
+        var trigger = lines[^1];
+        var grant = $"Other lands you control have “{trigger}”";
+        var animation = fixedAnimation
+            ? "{2}{G}{W}: Until end of turn, this land becomes a 3/3 green and white Llama creature. It's still a land."
+            : lines[^2];
+        var abilities = layout switch
+        {
+            "owned first" => $"{trigger}\n{grant}",
+            "quote first" => $"{grant}\n{trigger}",
+            "quote only" => grant,
+            "station" => $"{trigger}\nStation\n7+ | Flying\n{trigger}",
+            "two owned" => $"{trigger}\n{trigger}",
+            _ => throw new ArgumentOutOfRangeException(nameof(layout)),
+        };
+        var row = new CardEntity { Name = name, TypeLine = "Land", OracleText = $"{lines[0]}\n{lines[1]}\n{animation}\n{abilities}" };
+        var repo = new EmbeddedCardRepository(() => [row]);
+        using var game = new TestGame(new(Deck: ScenarioKit.Library), new(Deck: ScenarioKit.Library));
+        var you = game.Alice;
+        var services = game.Services;
+        var land = (Permanent)game.Place(you, DeckCardBuilder.Build(name, you, repo, services.Replacements,
+            services.Effects, services.Triggers, services.Zones, services.EventBus,
+            routeThroughNamedFactories: true, services: services));
+        var bear = (Permanent)game.Place(you, "Grizzly Bears");
+        var activation = land.Abilities.OfType<ActivatedAbility>().Single(a => a is not IManaAbility);
+        (activation.Definition is not null).Should().Be(fixedAnimation);
+        land.Abilities.OfType<TriggeredAbility>().Should().HaveCount(count);
+        land.ClearSummoningSickness();
+        if (land.IsTapped) land.Untap();
+        game.AddMana(you, name == "Restless Bivouac" ? "1RW" : "2GW");
+        (await game.ActivateAsync(you, activation)).Should().BeTrue();
+        await game.ResolveAsync();
+
+        var script = game.Script(you);
+        script.QueueAttackers(new CombatPlan([new(land, game.Bob)]));
+        if (name == "Restless Bivouac")
+            for (var i = 0; i < count; i++) script.QueueTargets([bear]);
+        var checkedBlockers = false;
+        script.QueuePriorityAt(StepStateType.DeclareBlockers, _ =>
+        {
+            checkedBlockers = true;
+            (bear.GetEffectivePower(), bear.GetEffectiveToughness()).Should().Be((2 + count, 2 + count));
+            return PriorityAction.Pass;
+        });
+        await game.RunTurnAsync(you);
+        checkedBlockers.Should().BeTrue();
+    }
 
     private static GameContext Ctx(GameFacade facade) =>
         new(facade.Alice, new[] { facade.Alice, facade.Bob }, facade.Alice, 1,

@@ -363,6 +363,9 @@ public sealed record TriggeredAbilityDef : FrameDef
 
     public Seq<TargetSpec> Targets { get; }
 
+    /// <summary>The zone in which the source's triggered ability functions (CR 113.6, 113.6m).</summary>
+    public ZoneType FunctionsIn { get; init; } = ZoneType.Battlefield;
+
     /// <summary>The ability word or flavor word printed before a dash, kept only to print the line back: it has no rules
     /// meaning (CR 207.2c, 207.2d), and an ability word's condition is printed in the line.</summary>
     public string? Word { get; init; }
@@ -432,7 +435,7 @@ public sealed record TriggeredAbilityDef : FrameDef
             targets: null,
             effects: [new Effect(description, resolution => effect.Resolve(new EffectContext(resolution, card)))],
             interveningIf: null,
-            activeZones: [ZoneType.Battlefield],
+            activeZones: [FunctionsIn],
             targetRequests: Targets.Select(spec => TargetRequest.For(spec, effect)).ToList(),
             activeWhen: null, modeRequest: modeRequest, damageDivision: null, optionalPrompt: prompt,
             interveningIfFor: If?.BindTriggerCheck(),

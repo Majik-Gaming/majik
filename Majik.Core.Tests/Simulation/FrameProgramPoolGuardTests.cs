@@ -40,6 +40,7 @@ public sealed class FrameProgramPoolGuardTests(ITestOutputHelper output)
         using var game = new TestGame();
         var frames = new SortedDictionary<string, int>(StringComparer.Ordinal);
         var seen = 0;
+        var framesOnNonpermanentCards = 0;
         foreach (var name in ImplementedCardNames.All.Order(StringComparer.Ordinal))
         {
             if (NamedCardFactory.DeclaredDefinitionOf(name) is null) continue;
@@ -48,12 +49,14 @@ public sealed class FrameProgramPoolGuardTests(ITestOutputHelper output)
             foreach (var ability in Triggers(card))
             {
                 if (ability.Program is not TriggerProgram.FrameProgram program) continue;
+                if (card is not Permanent) framesOnNonpermanentCards++;
                 frames[program.Frame.When.GetType().Name] = frames.GetValueOrDefault(program.Frame.When.GetType().Name) + 1;
                 var because = $"{name}: {program.Frame.When.Words}";
                 TriggerProgram.Select(ability, TriggerSite.Waiting).Should().Be(TriggerCarry.Build, because);
 
                 var stamp = new DateTime(2020, 1, 2, 3, 4, 5, DateTimeKind.Utc);
-                var again = program.Build((Permanent)card, game.Alice, new TriggerIdentity(Guid.NewGuid(), stamp, 5));
+                var again = program.Build(card, game.Alice, new TriggerIdentity(Guid.NewGuid(), stamp, 5));
+                again.Source.Should().BeSameAs(card, because);
                 again.Program.Should().Be(program, because);
                 (again.Timestamp, again.ReplayTriggerSlot).Should().Be((stamp, 5), because);
                 Describe(again).Should().Be(Describe(ability), because);
@@ -67,6 +70,7 @@ public sealed class FrameProgramPoolGuardTests(ITestOutputHelper output)
 
         foreach (var (shape, count) in frames) output.WriteLine($"[FRAMES] {shape}: {count}");
         output.WriteLine($"[FRAMES] {seen} definition cards, {frames.Values.Sum()} frames");
+        framesOnNonpermanentCards.Should().BePositive("a graveyard ability on an instant uses the same waiting and stacked frame routes");
         frames.Keys.Should().BeEquivalentTo(typeof(Majik.Core.Definitions.TriggerDef).Assembly.GetTypes()
             .Where(type => !type.IsAbstract && typeof(Majik.Core.Definitions.TriggerDef).IsAssignableFrom(type)).Select(type => type.Name),
             "every shape of trigger is on some card, and so is exercised here");

@@ -355,6 +355,10 @@ public static class OracleTriggeredAbilityBinder
     /// binds that line.</summary>
     internal static bool InstallsFrame(CardEntity entity, string paragraph) =>
         CardText.LineText.UnconditionalParagraph(entity, paragraph) is { } occurrence
+        && InstallsFrame(entity, occurrence);
+
+    internal static bool InstallsFrame(CardEntity entity, CardText.PrintedLine occurrence) =>
+        CardText.LineText.IsUnconditional(occurrence)
         && (EntryFrame(entity, occurrence) is not null || BackupFamily.FramesOf(entity, occurrence) is not null);
 
     public static IEnumerable<TriggeredAbility> Bind(
