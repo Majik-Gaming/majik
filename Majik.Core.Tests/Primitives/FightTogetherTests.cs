@@ -152,6 +152,47 @@ public sealed class FightTogetherTests
         fights.Should().ContainSingle().Which.Objects.Should().Equal(next, last);
     }
 
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    [InlineData(true, true)]
+    public async Task AFiniteShieldAccountsForAllHitsAndSpendsOnlyOnSurvivingPairs(bool shared, bool cancelFirst)
+    {
+        using var game = new TestGame(carol: new());
+        var bear = Place(game, game.Alice, "Bear", 1, 6);
+        var first = Place(game, game.Bob, "First", 2, 6);
+        var second = Place(game, game.Carol, "Second", 2, 6);
+        var pool = cancelFirst ? 4 : 3;
+        IFiniteDamagePrevention shield = shared
+            ? new PreventNextNDamageToAnyTargetShield(pool)
+            : new PreventNextNDamageToCreatureShield(bear, pool);
+        game.Services.Replacements.Register(shield);
+        if (cancelFirst)
+        {
+            game.Services.Replacements.Register(new LambdaReplacement<DamageIntent>(
+                (hit, _) => hit.TargetCreature == first, (hit, _) => hit,
+                async (hit, _, context) =>
+                {
+                    // The two hits against Bear have reserved the pool. The
+                    // first pair is now invalid, before the last hit is judged.
+                    shield.RemainingPool.Should().Be(pool);
+                    await game.Services.Zones.MoveCardAsync(first, ZoneType.Battlefield, ZoneType.Exile, context);
+                    return hit;
+                }));
+        }
+        var fights = game.Record<KeywordActionEvent>();
+
+        await Fx.FightTogetherAsync([new(new(bear), new(first)), new(new(bear), new(second))],
+            new(game.Alice, null, game.Context(), []));
+
+        fights.Should().HaveCount(cancelFirst ? 1 : 2);
+        bear.Damage.Should().Be(cancelFirst ? 0 : 1);
+        first.Damage.Should().Be(cancelFirst ? 0 : 1);
+        second.Damage.Should().Be(cancelFirst && shared ? 0 : 1);
+        shield.RemainingPool.Should().Be(cancelFirst ? shared ? 1 : 2 : 0);
+    }
+
     private static Creature Place(TestGame game, Player owner, string name, int power, int toughness, params string[] keywords)
     {
         var creature = new Creature(name, "{G}", power, toughness);

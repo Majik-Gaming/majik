@@ -121,6 +121,92 @@ public sealed class PredationDepartureTests
         Assert.Equal(observed.Trace, replayed!.Trace);
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task AConcessionAtEitherReplacementOrderLeavesTheSurvivingCreaturesShieldIntact(bool late)
+    {
+        var (table, giant, shield, observed) = ShieldPosition();
+        using var game = table.Facade;
+        var predation = table.In(table.Alice, ZoneType.Hand, EzurisPredationInAGameTests.Predation);
+        var bolt = table.In(table.Bob, ZoneType.Hand, "Lightning Bolt");
+        var orderSeats = new List<Guid>();
+        Task? departure = null;
+        GameSnapshot? saved = null;
+        int? preventionBeforeBolt = null;
+        ShieldOutcome? live = null;
+        table.PreferTargets.Add(giant.InstanceId);
+        table.CancelPrompt = prompt =>
+        {
+            if (departure is not null || !IsReplacementOrder(prompt)) return false;
+            orderSeats.Add(prompt.PlayerId);
+            if (prompt.PlayerId != (late ? table.Carol.Id : table.Bob.Id)) return false;
+            departure = game.ConcedeAsync(table.Alice.Id);
+            return true;
+        };
+        table.Observe = prompt =>
+        {
+            if (saved is not null || bolt.Zone != ZoneType.Graveyard || !game.LiveStack.IsEmpty
+                || !prompt.ExpectedKinds.Contains(nameof(PassPriorityCommand))) return;
+            live = ShieldResult(giant, shield, observed);
+            saved = game.SaveSnapshot();
+        };
+
+        await table.RunAsync(table.InMain(() => LiveTable.Cast(predation)), prompt =>
+        {
+            if (!table.Alice.HasLost || prompt.LegalActions?.CastableCardIds.Contains(bolt.InstanceId) != true) return null;
+            preventionBeforeBolt = shield.RemainingPool;
+            return LiveTable.Cast(bolt);
+        }, maxTurns: 2);
+
+        Assert.Empty(table.Problems);
+        Assert.NotNull(departure);
+        await departure.WaitAsync(HangGuard.Bound);
+        Assert.Equal(late ? [table.Bob.Id, table.Carol.Id] : new[] { table.Bob.Id }, orderSeats);
+        Assert.NotNull(saved);
+        var snapshot = JsonSerializer.Deserialize<GameSnapshot>(JsonSerializer.Serialize(saved))!;
+        Func<ShieldOutcome>? replayOutcome = null;
+        using var replay = await GameFacade.FromSnapshot(snapshot, () =>
+        {
+            var (restored, creature, restoredShield, hits) = ShieldPosition();
+            replayOutcome = () => ShieldResult(creature, restoredShield, hits);
+            return restored.Facade;
+        }).WaitAsync(HangGuard.Bound);
+        Assert.NotNull(replayOutcome);
+        Assert.Equal(live, replayOutcome());
+        Assert.Equal(2, preventionBeforeBolt);
+        Assert.Equal(new ShieldOutcome(0, ZoneType.Battlefield, 1, 1, 0, "Lightning Bolt"), live);
+    }
+
+    private static (LiveTable Table, Permanent Giant, PreventNextNDamageToCreatureShield Shield, Observation Record) ShieldPosition()
+    {
+        using var ids = DeterministicIdScope.Push(new DeterministicIdSource(348921392));
+        var table = LiveTable.Create(
+            new Seat(Hand: [EzurisPredationInAGameTests.Predation], Battlefield: [.. Enumerable.Repeat("Forest", 8), "Furnace of Rath"]),
+            new Seat(Hand: ["Lightning Bolt"], Battlefield: ["Hill Giant", "Mountain"]),
+            new Seat(Battlefield: ["Leatherback Baloth"]));
+        table.KeepOpeningHands = true;
+        var giant = (Permanent)table.In(table.Bob, ZoneType.Battlefield, "Hill Giant");
+        var baloth = (Permanent)table.In(table.Carol, ZoneType.Battlefield, "Leatherback Baloth");
+        var shield = new PreventNextNDamageToCreatureShield(giant, 2);
+        var bus = table.Facade.Game.Services.Replacements;
+        bus.Register(shield);
+        bus.Register(new PreventNextNDamageToCreatureShield(baloth, 1));
+        var observed = new Observation();
+        table.Facade.EventBus.Subscribe<KeywordActionEvent>(observed.Fights.Add);
+        table.Facade.EventBus.Subscribe<DamageDealtEvent>(observed.Damage.Add);
+        return (table, giant, shield, observed);
+    }
+
+    private static ShieldOutcome ShieldResult(Permanent giant, PreventNextNDamageToCreatureShield shield, Observation observed)
+    {
+        var last = observed.Damage.LastOrDefault();
+        return new ShieldOutcome(shield.RemainingPool, giant.Zone, giant.MarkedDamage,
+            observed.Damage.Count, observed.Fights.Count, last?.SourceCard?.Name);
+    }
+
+    private sealed record ShieldOutcome(int Prevention, ZoneType Zone, int Marked, int Hits, int Fights, string? DamageSource);
+
     private static (LiveTable Table, Observation Record, Permanent Baloth) Position(Interruption scenario)
     {
         using var ids = DeterministicIdScope.Push(new DeterministicIdSource(348921392));

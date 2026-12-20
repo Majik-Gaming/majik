@@ -100,6 +100,24 @@ public sealed record DamageIntent(
         else Group.Afterwards(rest);
     }
 
+    internal int AvailablePrevention(IFiniteDamagePrevention shield) =>
+        Group is { HasValidity: true } group ? group.AvailablePrevention(shield) : shield.RemainingPool;
+
+    internal int PreventionAmount(IFiniteDamagePrevention shield) => Math.Min(Amount, AvailablePrevention(shield));
+
+    internal DamageIntent? ReduceByPrevention(int amount) =>
+        amount == Amount ? null : this with { Amount = Amount - amount };
+
+    internal DamageIntent? ApplyPrevention(IFiniteDamagePrevention shield)
+    {
+        var amount = PreventionAmount(shield);
+        // CR 701.14b, 615.7. A pair canceled while a later replacement is being
+        // chosen deals no damage. Only a hit whose instruction commits spends prevention.
+        if (Group is { HasValidity: true } group) group.ReservePrevention(shield, amount);
+        else shield.Spend(amount);
+        return ReduceByPrevention(amount);
+    }
+
     /// <summary>The life the recipient is already set to lose to other damage of the same event, which an effect that
     /// reads its life total counts (CR 120.4c).</summary>
     internal int LifeAlreadyAtStake => TargetPlayer is { } player ? Group?.LifeAtStake(player) ?? 0 : 0;
@@ -115,6 +133,7 @@ internal sealed class DamageGroup(DamageValidity? validity)
     private List<Action>? _afterwards;
     private Dictionary<Player, int>? _lifeAtStake;
     private List<(int Hit, Player Player, int Amount)>? _conditionalLifeAtStake;
+    private List<(int Hit, IFiniteDamagePrevention Shield, int Amount)>? _prevention;
     private int _hit;
 
     internal bool HasValidity => validity is not null;
@@ -122,6 +141,20 @@ internal sealed class DamageGroup(DamageValidity? validity)
     internal bool Includes(int hit) => validity?.Includes(hit) != false;
     internal void Begin(int hit) => _hit = hit;
     internal void Freeze() => validity?.Freeze();
+
+    // Include earlier reservations in eligibility and order previews while their
+    // own hits are still valid. Previewing a replacement never reserves anything.
+    public int AvailablePrevention(IFiniteDamagePrevention shield)
+    {
+        var remaining = shield.RemainingPool;
+        if (_prevention is { } uses)
+            foreach (var (hit, reserved, amount) in uses)
+                if (ReferenceEquals(shield, reserved) && Includes(hit)) remaining -= amount;
+        return remaining;
+    }
+
+    public void ReservePrevention(IFiniteDamagePrevention shield, int amount) =>
+        (_prevention ??= []).Add((_hit, shield, amount));
 
     public void InItsPlace(Action instead) => (_instead ??= []).Add(WhileValid(instead));
 
@@ -153,7 +186,14 @@ internal sealed class DamageGroup(DamageValidity? validity)
         else (_conditionalLifeAtStake ??= []).Add((_hit, player, amount));
     }
 
-    public void DealInstead() => Run(_instead);
+    public void DealInstead()
+    {
+        // Validity is frozen by the damage commit, even for fully prevented hits.
+        if (_prevention is { } uses)
+            foreach (var (hit, shield, amount) in uses)
+                if (Includes(hit)) shield.Spend(amount);
+        Run(_instead);
+    }
 
     public void DealWhatFollows() => Run(_afterwards);
 

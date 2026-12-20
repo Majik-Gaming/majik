@@ -239,6 +239,8 @@ Majik.Core/Definitions/Effects/CreateTokenCopy.cs	Majik.Core.Api.Tests	class	Fam
 Majik.Core/Definitions/Effects/CreateTokenCopy.cs	Majik.Core.Api.Tests	class	Families.SelfTokenActionsReplayTests	-	control and target identity survive a saved announcement and stack
 Majik.Core/Primitives/Fx.cs	Majik.Core.Tests	class	Primitives.FightTogetherTests	-	exact creatures share one fight damage batch
 Majik.Core/Effects/DamageFunnel.cs	Majik.Core.Tests	class	Primitives.FightTogetherTests	-	paired fight marks and keywords through simultaneous damage
+Majik.Core/Effects/DamageIntent.cs	Majik.Core.Tests	class	Primitives.FightTogetherTests	-	CR 615.7 and 701.14b: finite prevention is spent by the fights that commit
+Majik.Core/Effects/DamageIntent.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.PredationDepartureTests	-	late fight cancellation and follow-up damage survive replay
 Majik.Core/CardText/Families/CreateTokensThatFightFamily.cs	Majik.Core.Tests	class	CardText.Families.CreateTokensThatFightWriterTests	-	the paired fight paragraph reads and writes only its exact wording
 Majik.Core.Tests/Definitions/Cases/CreateTokensThatFightCase.cs	Majik.Core.Tests	class	Definitions.DefinitionCaseRegistryTests	-	the paired fight effect's data equality and whole-definition sample
 Majik.Core/Definitions/Effects/CreateTokensThatFight.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.EzurisPredationInAGameTests	-	actual opposing creatures and committed entrants pair in a real game
