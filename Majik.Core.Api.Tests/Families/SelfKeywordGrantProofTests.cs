@@ -149,8 +149,8 @@ public sealed partial class SelfKeywordGrantProofTests(ITestOutputHelper output)
         "Ironclaw Buzzardiers",
         // Likewise with its pair restriction, "can't block white creatures with power 2 or greater" (Majik-Gaming/majik#6406).
         "Orcish Veteran",
-        // Their other activations are now proved by the fixed self power partition of pump-until-end-of-turn.
-        "Skyship Stalker", "Truefire Paladin",
+        // Their other activations are now proved by the fixed self-pump partitions.
+        "Kavu Glider", "Skyship Stalker", "Truefire Paladin",
     ];
 
     // The family claims Boros Reckoner's line too, but its characteristics and damage trigger are not proved in a game yet:
