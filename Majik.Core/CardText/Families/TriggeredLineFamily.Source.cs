@@ -20,7 +20,8 @@ public sealed partial class TriggeredLineFamily : IAbilitySourceWriter
         if (frame.When is TriggerDef.AttacksSelf { While: not null } && !IsQualifiedAttackStun(frame)) return false;
         try
         {
-            return (!(frame.Optional || IsSelfCounters(frame) || frame.When is TriggerDef.SpellCast or TriggerDef.BecomesTarget
+            return (!(frame.Optional || IsSelfCounters(frame)
+                    || frame.When is TriggerDef.SpellCast or TriggerDef.BecomesTarget or TriggerDef.ObjectAttacks
                         or TriggerDef.YourCreatureSubtypeHitsAPlayer
                     || frame is { When: TriggerDef.EntersSelf, If: not null }
                     || frame.Effect is EffectDef.ExileTopForPlay
@@ -104,6 +105,7 @@ public sealed partial class TriggeredLineFamily : IAbilitySourceWriter
         TriggerDef.AttacksSelf { While: null } t => $"new TriggerDef.AttacksSelf({writer.Self(t.PrintedReference)})",
         TriggerDef.AttacksSelf t => writer.Condition(t.While!) is { } qualification
             ? $"new TriggerDef.AttacksSelf({writer.Self(t.PrintedReference)}) {{ While = {qualification} }}" : null,
+        TriggerDef.ObjectAttacks t => writer.Filter(t.What) is { } attacker ? $"new TriggerDef.ObjectAttacks({attacker})" : null,
         TriggerDef.EntersOrDiesSelf t => $"new TriggerDef.EntersOrDiesSelf({writer.Self(t.PrintedReference)})",
         TriggerDef.EntersOrAttacksSelf t => $"new TriggerDef.EntersOrAttacksSelf({writer.Self(t.PrintedReference)})",
         TriggerDef.AttacksOrBlocksSelf t => $"new TriggerDef.AttacksOrBlocksSelf({writer.Self(t.PrintedReference)})",

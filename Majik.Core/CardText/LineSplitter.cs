@@ -18,6 +18,8 @@ public static class LineSplitter
     private static readonly Regex CaseMark = new(@"^(?<part>To solve|Solved) — ", RegexOptions.Compiled);
     private static readonly Regex ModeCostMark = new(@"^\+ (?<cost>(?:\{[^}]+\})+) — ", RegexOptions.Compiled);
     private static readonly Regex StationMark = new(@"^(STATION \d|\d+\+\s*\|)", RegexOptions.CultureInvariant);
+    private static readonly Regex EntryAnchorHeader = new(
+        @"^As .+ enters, choose (?<first>[A-Z][a-z]+) or (?<second>[A-Z][a-z]+)\.$", RegexOptions.CultureInvariant);
 
     /// <summary>Whether a paragraph is a Saga chapter ability, "I — ..." or "II, III — ..." (CR 714.2).</summary>
     public static bool IsChapter(string paragraph) => ChapterMark.IsMatch(paragraph);
@@ -43,7 +45,8 @@ public static class LineSplitter
         string.Join('\n', OwnAbilityLines(Lines(oracle, isClass)).Select(static paragraph => paragraph.Text));
 
     internal static IEnumerable<(PrintedLine Occurrence, string Text)> OwnAbilityLines(IEnumerable<PrintedLine> printed) => printed
-        .Where(static line => line.Section.Kind == SectionKind.None || line.Section is { Kind: SectionKind.ClassLevel, Label: "1" })
+        .Where(static line => !line.IsAnchoredChoice
+            && (line.Section.Kind == SectionKind.None || line.Section is { Kind: SectionKind.ClassLevel, Label: "1" }))
         .Select(static line => (Occurrence: line, Text: line.IsModal
             ? string.Join(' ', line.Parts.Select(OwnText).Where(static text => text.Length != 0))
             : OwnText(line.Parts[0])))
@@ -67,7 +70,7 @@ public static class LineSplitter
     }
 
     /// <summary>The paragraphs of rules text as its lines take them, the one grouping rule: a bullet belongs to the
-    /// paragraph before it, the header of the mode choice (CR 700.2); any other paragraph stands alone.</summary>
+    /// paragraph before it, the header of the mode or entry choice (CR 700.2, 614.12c); any other paragraph stands alone.</summary>
     internal static IReadOnlyList<IReadOnlyList<string>> Groups(string? oracle)
     {
         var groups = new List<List<string>>();
@@ -107,16 +110,30 @@ public static class LineSplitter
             var section = SectionOf(header, band, level);
             var parts = new LinePart[group.Count];
             parts[0] = scope.Read(header, section);
+            var anchors = EntryAnchors(group);
             for (var i = 1; i < group.Count; i++)
             {
                 var text = group[i];
-                var mode = new LineSection(SectionKind.Mode, i.ToString(System.Globalization.CultureInfo.InvariantCulture));
-                parts[i] = scope.Read(text, mode);
+                var partSection = anchors is { } words
+                    ? new LineSection(SectionKind.Anchor, i == 1 ? words.First : words.Second)
+                    : new LineSection(SectionKind.Mode, i.ToString(System.Globalization.CultureInfo.InvariantCulture));
+                parts[i] = scope.Read(text, partSection);
             }
             lines.Add(new PrintedLine(firstNumber + lines.Count, TextOf(group), section, Array.AsReadOnly(parts), face)
             { Source = source });
         }
         return lines;
+    }
+
+    private static (string First, string Second)? EntryAnchors(IReadOnlyList<string> group)
+    {
+        if (group.Count != 3 || !group[0].StartsWith("As ", StringComparison.Ordinal)
+            || !group[0].Contains(" enters, choose ", StringComparison.Ordinal)
+            || EntryAnchorHeader.Match(group[0]) is not { Success: true } match) return null;
+        var first = match.Groups["first"].Value;
+        var second = match.Groups["second"].Value;
+        return first != second && group[1].StartsWith($"• {first} — ", StringComparison.Ordinal)
+            && group[2].StartsWith($"• {second} — ", StringComparison.Ordinal) ? (first, second) : null;
     }
 
     private struct ParagraphScope

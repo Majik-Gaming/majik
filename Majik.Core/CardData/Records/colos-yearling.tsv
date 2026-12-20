@@ -1,0 +1,5 @@
+card	line	proved by	text
+Colos Yearling	hash	e03a06931829a030	
+Colos Yearling	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Creature — Goat Beast 1/1
+Colos Yearling	1	family:landwalk(mountainwalk)	Mountainwalk
+Colos Yearling	2	family:pump-until-end-of-turn(fixed-self-power;1;0;{R})	{R}: This creature gets +1/+0 until end of turn.

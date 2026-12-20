@@ -17,6 +17,7 @@ internal static class TargetSpecSource
         if (spec == TargetSpec.AnyTarget()) return "TargetSpec.AnyTarget()";
         if (spec == TargetSpec.CreaturePermanentYouDontControl) return "TargetSpec.CreaturePermanentYouDontControl";
         if (spec == TargetSpec.CreatureOrPlaneswalkerYouDontControl) return "TargetSpec.CreatureOrPlaneswalkerYouDontControl";
+        if (spec == GraveyardTargetPhrase.UpToOnePermanent) return "GraveyardTargetPhrase.UpToOnePermanent";
         if (spec is not { Filter: ZoneSelector selector,
                 Rules: { DistinctFromRequest: null, ControlledByRequest: null } }
             || (selector.Zone != ZoneType.Battlefield && !selector.IsOwnedGraveyard)

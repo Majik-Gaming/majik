@@ -1,0 +1,4 @@
+card	line	proved by	text
+Firescreamer	hash	c4528398fa974b4d	
+Firescreamer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B} Creature — Kavu 2/2
+Firescreamer	1	family:pump-until-end-of-turn(fixed-self-power;1;0;{R})	{R}: This creature gets +1/+0 until end of turn.
