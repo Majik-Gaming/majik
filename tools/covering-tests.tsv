@@ -764,6 +764,7 @@ Majik.Core/Abilities/TriggerManager.cs	Majik.Core.Tests	class	Costs.ManaPaymentG
 Majik.Core/Abilities/TriggeredManaAbility.cs	Majik.Core.Tests	class	Costs.ManaPaymentGroupedSourceTests	-	Reachable mana-added triggers keep their own mana provenance
 Majik.Core/Costs/ManaPaymentSourceGroups.cs	Majik.Core.Tests	class	Costs.ManaPaymentGroupedSourceTests	-	Fixed bonuses preserve ordered grouping and distinct producer identity
 Majik.Core/Costs/ManaPaymentSourceGroups.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.ManaProjectionPromptsInAGameTests	-	Each recorded filter payment spends the exact chosen mana source
+Majik.Core/Effects/ContinuousEffectsService.LostAbilities.cs	Majik.Core.Tests	class	Costs.ManaPaymentGroupedSourceTests	-	Ability registration dependencies preserve ordered mana triggers
 Majik.Core/Payments/ManaPaymentState.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.TypeChangesAndManaInAGameTests	-	Resolved type changes preserve complete named and automatic Forest payments
 Majik.Core/Payments/ManaPaymentState.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.ManaProjectionPromptsInAGameTests	-	Scoped reads preserve the actual remote payment offer and named plan
 Majik.Core/CardData/Factories/WerewolfPackLeaderFactory.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.TypeChangesAndManaInAGameTests	-	A resolved subtype change does not block a later two-Forest cast

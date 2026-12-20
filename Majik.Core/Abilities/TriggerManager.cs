@@ -6,7 +6,6 @@ using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Effects;
 using Majik.Core.Events;
 using Majik.Core.Game;
-using Majik.Core.Layers;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
 using Majik.Core.Services;
@@ -877,10 +876,7 @@ public class TriggerManager
         // callbacks. A grant or suppression can change which listeners see it.
         return reachesPayer && (_tappedMana.Length != 0 || _sourceSuppressions.Count != 0
             || payer.Game?.Services.Replacements.Has<ManaAddition>() == true
-            || Layers?.RegisteredEffects.Any(static effect => effect.ChangesCharacteristics
-                && (DefinedEffects.RemovesAllAbilities(effect)
-                    || DefinedEffects.GrantOf(effect) is { Ability.Def: not AbilityDef.Keyword }
-                    || effect.Layer == Layer.Abilities && effect is not IDefinedEffect)) == true);
+            || Layers?.ManaTriggerRegistrationMayChange == true);
     }
 
     // When a reader can change a permanent's characteristics during the deposit,

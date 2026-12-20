@@ -20,6 +20,14 @@ public sealed partial class ContinuousEffectsService
     /// <summary>False when no registered effect can take any permanent's abilities.</summary>
     internal bool CanTakeAbilities => _abilityTakers.Count > 0;
 
+    // Writers that can affect trigger registration even with copy, control
+    // and type stable. Intrinsic land abilities follow the proven type read.
+    internal bool ManaTriggerRegistrationMayChange =>
+        _abilityTakers.Any(DefinedEffects.RemovesAllAbilities)
+        || _grantEffects.Any(static effect => DefinedEffects.GrantOf(effect) is { Ability.Def: not AbilityDef.Keyword })
+        || _effects.Any(static effect => effect.Layer == Layer.Abilities
+            && effect is not IDefinedEffect && effect.ChangesCharacteristics);
+
     private void NoteAbilityTaker(ContinuousEffect effect)
     {
         if (DefinedEffects.RemovesAllAbilities(effect)
