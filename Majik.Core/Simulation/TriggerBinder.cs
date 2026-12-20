@@ -1,5 +1,7 @@
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
+using DamageAllocation = Majik.Core.Game.DamageAllocation;
+using DamageDivisionSpec = Majik.Core.Game.DamageDivisionSpec;
 using Majik.Core.Players;
 using Majik.Core.Spells;
 using Majik.Core.Stack;
@@ -108,15 +110,41 @@ internal struct TriggerBinder(
             && !TryMapTargets(original.HeldTargetsForChange, out targets))
             return null;
 
+        IReadOnlyList<DamageAllocation>? division = null;
+        if (entryId is not null && original.ChosenDamageDivision is { } announced
+            && !TryMapDivision(original.DamageDivision, announced, targets, out division)) return null;
+
         var shell = program.Build(bearer, builtFor, new TriggerIdentity(occurrence.Id, occurrence.Timestamp, occurrence.ReplaySlot));
 
         // A firing the registration of its ability made, or the registered object itself: either way
         // the copy's registration is the one the copy carried. A source that has left has none.
         var registered = rebinder.Held(original.RegisteredOriginal) as TriggeredAbility;
         shell.ImportOccurrence(occurrence, controller, firing, registered, targets, mode);
+        if (division is not null) shell.SetChosenDamageDivision(division);
         if (program is TriggerProgram.RuleProgram { Kind: RuleTrigger.IncreaseSpeed })
             Keywords.SpeedRules.CopyUndo(original, shell);
         return shell;
+    }
+
+    // CR 601.2d, 603.3d: remap the chosen object at each announced position.
+    // The share stays in that position even if that object has since left its zone.
+    private static bool TryMapDivision(DamageDivisionSpec? spec, IReadOnlyList<DamageAllocation> announced,
+        HeldTargets? targets, out IReadOnlyList<DamageAllocation>? mapped)
+    {
+        mapped = null;
+        if (spec is not { TargetSlotIndex: >= 0 } division || targets is null
+            || division.TargetSlotIndex >= targets.Slots.Count) return false;
+        var slot = targets.Slots[division.TargetSlotIndex];
+        if (slot.Count != announced.Count) return false;
+        var shares = new DamageAllocation[announced.Count];
+        for (var i = 0; i < shares.Length; i++)
+        {
+            var share = announced[i];
+            if ((uint)share.TargetSlotPosition >= (uint)slot.Count) return false;
+            shares[i] = share with { Target = slot[share.TargetSlotPosition].Chosen };
+        }
+        mapped = shares;
+        return true;
     }
 
     /// <summary>

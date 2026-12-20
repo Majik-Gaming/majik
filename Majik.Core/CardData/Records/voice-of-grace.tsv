@@ -1,0 +1,4 @@
+card	line	proved by	text
+Voice of Grace	hash	25ea076609c6624d	
+Voice of Grace	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Creature — Angel 2/2
+Voice of Grace	1	family:intrinsic-color-protection(flying;black)	Flying, protection from black

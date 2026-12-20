@@ -1,0 +1,5 @@
+card	line	proved by	text
+Wildfire Emissary	hash	aee75af3dff14bbf	
+Wildfire Emissary	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R} Creature — Efreet 2/4
+Wildfire Emissary	1	family:intrinsic-color-protection(white)	Protection from white
+Wildfire Emissary	2	family:pump-until-end-of-turn(fixed-self-power;1;0;{1}{R})	{1}{R}: This creature gets +1/+0 until end of turn.

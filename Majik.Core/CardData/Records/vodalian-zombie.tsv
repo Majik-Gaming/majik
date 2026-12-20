@@ -1,0 +1,4 @@
+card	line	proved by	text
+Vodalian Zombie	hash	9acad147e3552e2b	
+Vodalian Zombie	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{U}{B} Creature — Merfolk Zombie 2/2
+Vodalian Zombie	1	family:intrinsic-color-protection(green)	Protection from green

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Llanowar Knight	hash	8b3f4f2d3ed6675f	
+Llanowar Knight	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G}{W} Creature — Elf Knight 2/2
+Llanowar Knight	1	family:intrinsic-color-protection(black)	Protection from black

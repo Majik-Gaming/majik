@@ -1,0 +1,4 @@
+card	line	proved by	text
+Oversoul of Dusk	hash	beba3299d15d00fe	
+Oversoul of Dusk	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G/W}{G/W}{G/W}{G/W}{G/W} Creature — Spirit Avatar 5/5
+Oversoul of Dusk	1	family:intrinsic-color-protection(blue;black;red)	Protection from blue, from black, and from red

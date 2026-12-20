@@ -1,0 +1,4 @@
+card	line	proved by	text
+Guma	hash	f32734b8401f547f	
+Guma	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Creature — Cat 2/2
+Guma	1	family:intrinsic-color-protection(blue)	Protection from blue

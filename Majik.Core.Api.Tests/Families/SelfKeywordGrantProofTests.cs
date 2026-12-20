@@ -140,6 +140,9 @@ public sealed partial class SelfKeywordGrantProofTests(ITestOutputHelper output)
         "Glimmering Angel", "Grappling Sundew", "Hooded Kavu", "Horror of the Dim", "Keeper of Kookus", "Pestilent Souleater",
         "Resolute Rider", "River Merfolk", "Shore Snapper", "Sighted-Caste Sorcerer", "Soltari Emissary", "Thornling",
         "Vector Asp", "Wily Bandar",
+        // Their intrinsic protection now has a separate complete rule proof.
+        "Knight of Stromgald", "Order of Leitbur", "Order of the Ebon Hand", "Order of the White Shield",
+        "Stillmoon Cavalier", "Stromgald Crusader", "White Shield Crusader",
         // Built by a factory or by the existing runtime; their grant line is now the family's.
         "Flinthoof Boar", "Frog Butler", "Skithiryx, the Blight Dragon",
         // Its other line, "Target creature can't block this turn", is read now (Majik-Gaming/majik#6234).

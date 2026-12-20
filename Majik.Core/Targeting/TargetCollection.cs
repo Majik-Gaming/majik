@@ -272,8 +272,9 @@ public static class TargetCollection
                 continue;
             }
 
-            var hasVariableDivision = divisionSpec is { AnnouncementAmount: not null } && divisionSpec.TargetSlotIndex == index;
-            if (hasVariableDivision && division is null)
+            // CR 601.2d. Every selected target has to receive at least one damage.
+            var dividedSlot = divisionSpec?.TargetSlotIndex == index;
+            if (dividedSlot && division is null)
                 req = req with { MaxTargets = Math.Min(req.MaxTargets, divisionSpec!.TotalFor(controller)) };
 
             var spec = req.Spec;
@@ -369,7 +370,7 @@ public static class TargetCollection
                     var hadDivision = division is not null;
                     division = null;
                     if (correctionSlot > index) correctionSlot = -1;
-                    if (hadDivision && hasVariableDivision) continue;
+                    if (hadDivision && dividedSlot) continue;
                 }
             }
 

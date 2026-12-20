@@ -1,0 +1,6 @@
+card	line	proved by	text
+Order of Leitbur	hash	388e8c577fcd4eb3	
+Order of Leitbur	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W}{W} Creature — Human Cleric Knight 2/1
+Order of Leitbur	1	family:intrinsic-color-protection(black)	Protection from black
+Order of Leitbur	2	family:self-keyword-grant({W};First strike)	{W}: This creature gains first strike until end of turn.
+Order of Leitbur	3	family:pump-until-end-of-turn(fixed-self-power;1;0;{W}{W})	{W}{W}: This creature gets +1/+0 until end of turn.

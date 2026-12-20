@@ -1,0 +1,5 @@
+card	line	proved by	text
+Disciple of Grace	hash	9bb90c48cbec6a3c	
+Disciple of Grace	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Creature — Human Cleric 1/2
+Disciple of Grace	1	family:intrinsic-color-protection(black)	Protection from black
+Disciple of Grace	2	family:cycling({2})	Cycling {2}

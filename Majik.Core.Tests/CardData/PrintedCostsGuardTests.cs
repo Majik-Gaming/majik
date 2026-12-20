@@ -54,80 +54,54 @@ public sealed class PrintedCostsGuardTests(ITestOutputHelper output)
         ["Agadeem's Awakening // Agadeem, the Undercrypt"] = NoFaceCosts,
         ["Ajani, Nacatl Pariah // Ajani, Nacatl Avenger"] = NoFaceCosts,
         ["Akoum Warrior // Akoum Teeth"] = NoFaceCosts,
-        ["Anointed Procession // Anointed Procession"] = SameNameFaces,
         ["Bala Ged Recovery // Bala Ged Sanctuary"] = NoFaceCosts,
-        ["Birds of Paradise // Birds of Paradise"] = SameNameFaces,
         ["Birgi, God of Storytelling // Harnfel, Horn of Bounty"] = NoFaceCosts,
         ["Blackbloom Rogue // Blackbloom Bog"] = NoFaceCosts,
-        ["Blood Crypt // Blood Crypt"] = SameNameFaces,
         ["Boggart Trawler // Boggart Bog"] = NoFaceCosts,
         ["Brutal Cathar // Moonrage Brute"] = NoFaceCosts,
-        ["Command Tower // Command Tower"] = SameNameFaces,
-        ["Death Baron // Death Baron"] = SameNameFaces,
         ["Delver of Secrets // Insectile Aberration"] = NoFaceCosts,
         ["Emeria's Call // Emeria, Shattered Skyclave"] = NoFaceCosts,
-        ["Etali, Primal Storm // Etali, Primal Storm"] = SameNameFaces,
         ["Fable of the Mirror-Breaker // Reflection of Kiki-Jiki"] = NoFaceCosts,
         ["Fell the Profane // Fell Mire"] = NoFaceCosts,
-        ["Forest // Forest"] = SameNameFaces,
-        ["Ghalta, Primal Hunger // Ghalta, Primal Hunger"] = SameNameFaces,
         ["Glasspool Mimic // Glasspool Shore"] = NoFaceCosts,
         ["Graveyard Trespasser // Graveyard Glutton"] = NoFaceCosts,
         ["Hagra Mauling // Hagra Broodpit"] = NoFaceCosts,
-        ["Hallowed Fountain // Hallowed Fountain"] = SameNameFaces,
         ["Hydroelectric Specimen // Hydroelectric Laboratory"] = NoFaceCosts,
-        ["Island // Island"] = SameNameFaces,
         ["Jwari Disruption // Jwari Ruins"] = NoFaceCosts,
         ["Kabira Takedown // Kabira Plateau"] = NoFaceCosts,
         ["Kazandu Mammoth // Kazandu Valley"] = NoFaceCosts,
         ["Kazuul's Fury // Kazuul's Cliffs"] = NoFaceCosts,
         ["Khalni Ambush // Khalni Territory"] = NoFaceCosts,
         ["Legion Leadership // Legion Stronghold"] = NoFaceCosts,
-        ["Magmatic Hellkite // Magmatic Hellkite"] = SameNameFaces,
         ["Malakir Rebirth // Malakir Mire"] = NoFaceCosts,
-        ["Mountain // Mountain"] = SameNameFaces,
         ["Ondu Inversion // Ondu Skyruins"] = NoFaceCosts,
-        ["Overgrown Tomb // Overgrown Tomb"] = SameNameFaces,
         ["Pelakka Predation // Pelakka Caverns"] = NoFaceCosts,
         ["Pinnacle Monk // Mystic Peak"] = NoFaceCosts,
-        ["Plains // Plains"] = SameNameFaces,
-        ["Propaganda // Propaganda"] = SameNameFaces,
         ["Ral, Monsoon Mage // Ral, Leyline Prodigy"] = NoFaceCosts,
         ["Razorgrass Ambush // Razorgrass Field"] = NoFaceCosts,
-        ["Reckoner Bankbuster // Reckoner Bankbuster"] = SameNameFaces,
         ["Sea Gate Restoration // Sea Gate, Reborn"] = NoFaceCosts,
         ["Sejiri Shelter // Sejiri Glacier"] = NoFaceCosts,
         ["Shatterskull Smashing // Shatterskull, the Hammer Pass"] = NoFaceCosts,
         ["Silundi Vision // Silundi Isle"] = NoFaceCosts,
         ["Sink into Stupor // Soporific Springs"] = NoFaceCosts,
         ["Skyclave Cleric // Skyclave Basilica"] = NoFaceCosts,
-        ["Smuggler's Copter // Smuggler's Copter"] = SameNameFaces,
         ["Song-Mad Treachery // Song-Mad Ruins"] = NoFaceCosts,
         ["Spikefield Hazard // Spikefield Cave"] = NoFaceCosts,
-        ["Steam Vents // Steam Vents"] = SameNameFaces,
         ["Sundering Eruption // Volcanic Fissure"] = NoFaceCosts,
         ["Suppression Ray // Orderly Plaza"] = NoFaceCosts,
-        ["Swamp // Swamp"] = SameNameFaces,
         ["Tamiyo, Inquisitive Student // Tamiyo, Seasoned Scholar"] = NoFaceCosts,
-        ["Temple Garden // Temple Garden"] = SameNameFaces,
-        ["Terror // Terror"] = SameNameFaces,
         ["The Legend of Roku // Avatar Roku"] = NoFaceCosts,
         ["The Restoration of Eiganjo // Architect of Restoration"] = NoFaceCosts,
         ["Turntimber Symbiosis // Turntimber, Serpentine Wood"] = NoFaceCosts,
-        ["Ugin, Eye of the Storms // Ugin, Eye of the Storms"] = SameNameFaces,
-        ["Ulamog, the Ceaseless Hunger // Ulamog, the Ceaseless Hunger"] = SameNameFaces,
         ["Valakut Awakening // Valakut Stoneforge"] = NoFaceCosts,
         ["Vastwood Fortification // Vastwood Thicket"] = NoFaceCosts,
         ["Waterlogged Teachings // Inundated Archive"] = NoFaceCosts,
         ["Witch Enchanter // Witch-Blessed Meadow"] = NoFaceCosts,
-        ["Yargle, Glutton of Urborg // Yargle, Glutton of Urborg"] = SameNameFaces,
         ["Zof Consumption // Zof Bloodbog"] = NoFaceCosts,
     };
 
     private const string NoFaceCosts =
         "the card data carries no face costs for this double-faced card (#3869); its characteristics: #4212";
-    private const string SameNameFaces =
-        "a row whose two faces are the same card; the card data carries no faces (#3869)";
 
     [Fact]
     public void EveryImplementedCard_IsBuiltWithItsPrintedManaCost()
@@ -147,7 +121,7 @@ public sealed class PrintedCostsGuardTests(ITestOutputHelper output)
         var wrong = new List<string>();
         var unchecked_ = new SortedDictionary<string, string>(StringComparer.Ordinal);
         var checkedCount = 0;
-        foreach (var e in entities)
+        foreach (var e in OracleRows(entities))
         {
             var names = e.Name.Split(" // ");
             // A card is built under its name, or its front face's (CR 712.8a, 715.4).
@@ -163,9 +137,7 @@ public sealed class PrintedCostsGuardTests(ITestOutputHelper output)
             var problems = CheckFaces(card, e, names, faces);
             if (problems is null)
             {
-                unchecked_[e.Name] = names.Length > 1 && names.Distinct().Count() == 1
-                    ? SameNameFaces
-                    : names.Length > 1 && faces.Length == 1 && faces[0].Length == 0
+                unchecked_[e.Name] = names.Length > 1 && faces.Length == 1 && faces[0].Length == 0
                         ? NoFaceCosts
                         : "its faces are not modelled as split, adventure or modal faces";
                 continue;
@@ -245,6 +217,11 @@ public sealed class PrintedCostsGuardTests(ITestOutputHelper output)
         return null;
     }
 
+    // Reversible printings use their canonical Oracle row. The reversible-printing
+    // guard independently checks that each printing builds with the same characteristics.
+    private static IEnumerable<CardEntity> OracleRows(IEnumerable<CardEntity> rows) =>
+        rows.Select(row => row.CanonicalRow ?? row).DistinctBy(row => row.Name, StringComparer.Ordinal);
+
     /// <summary>Every implemented card, built once the way a deck builds it
     /// (one <see cref="GameFacade"/>, named factories routed).</summary>
     private static readonly Lazy<(List<CardEntity> Entities, Dictionary<string, ICard> Built)> Built = new(() =>
@@ -283,7 +260,7 @@ public sealed class PrintedCostsGuardTests(ITestOutputHelper output)
     {
         var (entities, built) = Built.Value;
         var wrong = new SortedDictionary<string, string>(StringComparer.Ordinal);
-        foreach (var e in entities)
+        foreach (var e in OracleRows(entities))
         {
             var names = e.Name.Split(" // ");
             if ((!built.TryGetValue(e.Name, out var card) && !built.TryGetValue(names[0], out card)) || card is not Card c)
