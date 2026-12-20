@@ -669,3 +669,7 @@ Majik.Core/Simulation/TriggerBinder.cs	Majik.Core.Api.Tests	class	DeckCardBehavi
 Majik.Core/Simulation/TriggerProgram.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.SpitFlameInAGameTests	-	Typed programs restore a nonpermanent game copy
 Majik.Core/Definitions/Effects/PayToReturnSelfFromGraveyard.cs	Majik.Core.Api.Tests	class	ResolutionPaymentReachGuardTests	-	The instant reaches the shared resolution payment under facade play
 Majik.Core.Tests/Definitions/Cases/PaidGraveyardReturnCases.cs	Majik.Core.Tests	class	Definitions.DefinitionCaseRegistryTests	-	Discover the new typed effect's record example
+Majik.Core/Simulation/TriggerProgram.cs	Majik.Core.Tests	class	Simulation.FrameProgramPoolGuardTests	-	All typed frames rebuild on their actual bearers across waiting and stacked routes
+Majik.Core/Definitions/Frames/TriggeredAbilityDef.cs	Majik.Core.Tests	class	Simulation.FrameProgramPoolGuardTests	-	All registered frame programs preserve their source and active zones
+Majik.Core/Definitions/Effects/PayToReturnSelfFromGraveyard.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.TriggeredMayInventoryTests	-	A graveyard trigger really asks its controller for the resolution payment
+Majik.Core/CardText/Families/PaidGraveyardReturnTriggerFamily.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.TriggeredMayInventoryTests	-	The printed optional payment is measured in a live game
