@@ -1,0 +1,5 @@
+card	line	proved by	text
+Cursed Mirror	hash	c83ac975ccf28a4b	
+Cursed Mirror	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Artifact
+Cursed Mirror	1	family:tap-for-mana(R)	{T}: Add {R}.
+Cursed Mirror	2	family:temporary-creature-entry-copy(creature;end-of-turn;haste)	As this artifact enters, you may have it become a copy of any creature on the battlefield until end of turn, except it has haste.
