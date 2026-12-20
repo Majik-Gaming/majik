@@ -120,6 +120,8 @@ At three seats, each wording row requires coverage of every mode that uses its w
 
 Each printed part carries the Station, numeric threshold and multiline quotation context from its face. `LineText.UnconditionalParagraph` uses that context when a reader looks up the complete record text. For a continuation of a quotation, it compares the text up to the closing mark. If the same text names a standalone occurrence and a detached modal or section body, a text-only lookup refuses it. Repeated unrestricted occurrences keep their own line numbers.
 
+A header that chooses an anchor word as the permanent enters stays grouped with its linked bullet paragraphs (CR 614.12c, 607.2m). The catalog labels those paragraphs as anchors. Their proof plays both entry choices and the corresponding abilities. The modal resolution trace covers modes chosen for spells and abilities on the stack (CR 700.2).
+
 ### L11 reading cohort (#5382)
 
 The pilot measures the union of the current crude split and the original occurrence list from PR #5427 at `2984aeadb`. The frozen `NodePilot/part1-lines.tsv` contains the source name, printed line number, type line, printed text and original grouping key from that revision’s `PilotSlice.CrudeLines`, in ordinal card and printed-line order. It contains 1,031 occurrences on 963 cards. A format change, an erratum or a change to catalog normalization cannot remove an original occurrence. A distinct self-normalized line counts only when **every** occurrence parses and its tree renders in a fresh session to that occurrence’s exact printed text. Report occurrence coverage alongside distinct-line coverage. Generated games, mutation sensitivity and the six scenarios have separate acceptance tests.

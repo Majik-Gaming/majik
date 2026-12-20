@@ -83,8 +83,12 @@ internal sealed class CopyGifts(Permanent target, ObjectTracking tracking)
             if (ability is ChosenColorManaAbility mana) mana.StampCopy(since);
         }
         if (_replacements is not null)
-            foreach (var replacement in _replacements)
-                if (replacement is ChooseColorReplacement choice) choice.StampCopy(since);
+            foreach (var registered in _replacements)
+            {
+                if (registered is ChooseColorReplacement choice) choice.StampCopy(since);
+                var replacement = registered is Definitions.FaceReplacement<ZoneMoveIntent> face ? face.Inner : registered;
+                if (replacement is Definitions.AsEntersChoiceReplacement linked) linked.StampCopy(since);
+            }
         foreach (var effect in _effects) StampStaticAbility(effect);
     }
 
