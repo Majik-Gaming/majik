@@ -135,8 +135,8 @@ public static class ResolutionPayment
 
     /// <summary>CR 118.2–5. Choose and pay any amount of one color while resolving.
     /// A refusal or cancelled payment is null. An acknowledged zero payment is zero.</summary>
-    internal static async ValueTask<int?> PayAnyColorAmountAsync(Player payer, ICard source, ManaColor color,
-        ResolutionContext context, BotIntent intent)
+    internal static async ValueTask<int?> PayAnyAmountOfColorAsync(Player payer, ICard source, ManaColor color,
+        ResolutionContext context, string benefit, BotIntent intent)
     {
         var game = payer.Game;
         var channel = context.DecisionsOf(payer);
@@ -149,9 +149,9 @@ public static class ResolutionPayment
             try
             {
                 var view = context.Game?.AsSeenBy(payer);
-                var question = new DecisionContext(DecisionReason.PayCost, $"Pay any amount of {pip}?")
+                var question = new DecisionContext(DecisionReason.PayCost, $"{source.Name}: pay any amount of {pip} to {benefit}?")
                 {
-                    Source = source, View = view, Intent = intent,
+                    Source = source, SourceName = source.Name, View = view, Intent = intent,
                 };
                 if (!consent)
                 {
@@ -180,7 +180,7 @@ public static class ResolutionPayment
                     CanPayAmount = CanPay,
                 }, context.Ct).ConfigureAwait(false);
                 if (amount == 0) return 0;
-                var offer = PaymentOffer.MayPay(payer, ManaCost.OfColor(color, amount), source, "complete the payment", intent);
+                var offer = PaymentOffer.MayPay(payer, ManaCost.OfColor(color, amount), source, benefit, intent);
                 return await PayWithReceiptAsync(offer, context, accepted: true).ConfigureAwait(false) is { Paid: true } paid
                     ? paid.Spent.Count : null;
             }

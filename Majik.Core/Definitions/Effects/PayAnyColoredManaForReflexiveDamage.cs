@@ -18,7 +18,8 @@ public abstract partial record EffectDef
             if (context.SourceCard is not { } source) return;
             var resolution = context.Resolution;
             var controller = context.Controller;
-            if (await ResolutionPayment.PayAnyColorAmountAsync(controller, source, Color, resolution, Intent)
+            if (await ResolutionPayment.PayAnyAmountOfColorAsync(controller, source, Color, resolution,
+                "deal that much damage to any target", Intent)
                 .ConfigureAwait(false) is not { } amount) return;
 
             var trigger = new TriggeredAbilityDef(new TriggerDef.Reflexive(),
