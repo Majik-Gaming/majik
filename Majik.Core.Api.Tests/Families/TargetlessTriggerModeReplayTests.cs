@@ -4,9 +4,12 @@ using Majik.Core.Abilities;
 using Majik.Core.Api.Commands;
 using Majik.Core.Api.Dtos;
 using Majik.Core.Api.Tests.DeckCardBehaviour;
+using Majik.Core.Cards;
 using Majik.Core.Definitions;
 using Majik.Core.Game;
+using Majik.Core.Primitives;
 using Majik.Core.Random;
+using Majik.Core.Stack;
 using Majik.Core.StateMachine;
 using Majik.Core.Zones;
 using Majik.TestSupport;
@@ -17,6 +20,7 @@ namespace Majik.Core.Api.Tests.Families;
 public sealed class TargetlessTriggerModeReplayTests
 {
     private const int Seed = 6586;
+    private const string Copier = "Fixture Copier";
 
     [Theory]
     [InlineData(0, false)]
@@ -58,16 +62,86 @@ public sealed class TargetlessTriggerModeReplayTests
         Assert.Equal(expected, await Resolve(replay, repeated, replayPriority, before, mode));
     }
 
-    private static GameFacade Position()
+    [Theory]
+    [InlineData(0, 3)]
+    [InlineData(1, 3)]
+    [InlineData(0, 4)]
+    [InlineData(1, 4)]
+    public async Task ARealCopyReplaysTheOriginalAnswerUnderTheCopyControllersPriority(int mode, int seats)
     {
-        var facade = LiveTable.Create(new Seat(), new Seat(), new Seat(), new Seat()).Facade;
-        var controller = facade.Seats[3];
+        using var ids = DeterministicIdScope.Push(new DeterministicIdSource(Seed));
+        using var live = Position(addCopier: true, seats: seats);
+        var prompts = Channel.CreateUnbounded<PromptDto>();
+        using var subscription = live.SubscribePrompts(p => prompts.Writer.TryWrite(p));
+        await live.StartFullGameAsync(firstPlayerSlot: seats - 1, maxTurns: 1, rng: new GameRandom(Seed));
+        var prompt = await Next(prompts);
+        while (prompt.ModeOptions is null)
+            prompt = await Answer(live, prompts, prompt, SnapshotReplayTests.NextCommand(live, prompt));
+        Assert.Equal(live.Seats[^1].Id, prompt.PlayerId);
+        var priority = await Choose(live, prompts, prompt, mode);
+        var original = Identity(live, mode);
+        var copierSeat = live.Seats[1];
+        while (priority.PlayerId != copierSeat.Id)
+            priority = await Answer(live, prompts, priority, new PassPriorityCommand());
+        var copier = Assert.Single(copierSeat.Zones.Battlefield.GetCards(), card => card.Name == Copier);
+        var action = Assert.Single(copier.Abilities.OfType<ActivatedAbility>());
+        priority = await Answer(live, prompts, priority, new ActivateAbilityCommand(copier.InstanceId, action.Id));
+        while (live.LiveStack.Top is ActivatedAbility)
+        {
+            Assert.Null(priority.ModeOptions);
+            priority = await Answer(live, prompts, priority, new PassPriorityCommand());
+        }
+        Assert.Null(priority.ModeOptions);
+        var copy = Identity(live, mode);
+        Assert.NotEqual(original.Entry, copy.Entry);
+        Assert.NotEqual(original.ReplaySlot, copy.ReplaySlot);
+        Assert.Equal(new[] { original.Entry, copy.Entry }, live.LiveStack.GetEntryIds());
+        Assert.Same(copierSeat, live.LiveStack.Top!.Controller);
+        var before = live.Seats.Select(seat => (seat.LifeTotal, seat.Zones.Hand.Count)).ToArray();
+        var saved = JsonSerializer.Deserialize<GameSnapshot>(JsonSerializer.Serialize(live.SaveSnapshot()))!;
+        Assert.Single(saved.Log, action => action.Command is ChooseModeCommand);
+        var expected = await ResolveCopiedMode(live, prompts, priority, before, mode);
+
+        using var again = DeterministicIdScope.Push(new DeterministicIdSource(Seed));
+        var repeated = Channel.CreateUnbounded<PromptDto>();
+        using var replay = await GameFacade.FromSnapshot(saved, () => Position(addCopier: true, seats: seats),
+            f => f.SubscribePrompts(p => repeated.Writer.TryWrite(p))).WaitAsync(HangGuard.Bound);
+        var restored = await Next(repeated);
+        while (repeated.Reader.TryRead(out var later)) restored = later;
+        Assert.Equal(priority.PlayerId, restored.PlayerId);
+        Assert.Equal(priority.ExpectedKinds, restored.ExpectedKinds);
+        Assert.Null(restored.ModeOptions);
+        Assert.Equal(copy, Identity(replay, mode));
+        Assert.Equal(new[] { original.Entry, copy.Entry }, replay.LiveStack.GetEntryIds());
+        Assert.Same(replay.Seats[1], replay.LiveStack.Top!.Controller);
+        Assert.Equal(expected, await ResolveCopiedMode(replay, repeated, restored, before, mode));
+    }
+
+    private static GameFacade Position() => Position(addCopier: false);
+
+    private static GameFacade Position(bool addCopier, int seats = 4)
+    {
+        var table = seats == 4 ? LiveTable.Create(new Seat(), new Seat(), new Seat(), new Seat())
+            : LiveTable.Create(new Seat(), new Seat(), new Seat());
+        var facade = table.Facade;
+        var controller = facade.Seats[^1];
         var mode = new EffectDef.Modal(1, 1, Seq.Of(
             new ModeDef("Gain 3 life.", default, new EffectDef.GainLife(new QuantityDef.Fixed(3))),
             new ModeDef("Draw a card.", default, new EffectDef.Draw(new QuantityDef.Fixed(1)))));
         var frame = new TriggeredAbilityDef(new TriggerDef.YourStep(StepStateType.Upkeep), mode);
         var source = DefinitionBuild.Build(CardDefinition.Enchantment("Fixture Choice", "{1}").WithAbility(frame).Build(), controller);
         facade.Game.Place(controller, source, ZoneType.Battlefield);
+        if (addCopier)
+        {
+            var copyController = facade.Seats[1];
+            var copier = (Permanent)DefinitionBuild.Build(CardDefinition.Artifact(Copier, "{1}").Build(), copyController);
+            copier.AddAbility(new ActivatedAbility(copier, copyController, effects: [Fx.Inline("Copy the announced ability", () =>
+            {
+                var original = facade.LiveStack.TargetableEntries().OfType<StackEntry>().Single();
+                OntoTheStack.CopyTriggeredMode(facade.LiveStack, original, copyController, facade.EventBus);
+            })]));
+            facade.Game.Place(copyController, copier, ZoneType.Battlefield);
+        }
         return facade;
     }
 
@@ -97,6 +171,28 @@ public sealed class TargetlessTriggerModeReplayTests
         }
         Assert.Equal(mode == 0 ? (before.Life + 3, before.Hand) : (before.Life, before.Hand + 1),
             (game.Seats[3].LifeTotal, game.Seats[3].Zones.Hand.Count));
+        return StateFingerprint.Of(game.Seats, game.LiveStack, game.Triggers.PendingCount, includeStackIdentity: true);
+    }
+
+    private static async Task<string> ResolveCopiedMode(GameFacade game, Channel<PromptDto> prompts, PromptDto priority,
+        (int Life, int Hand)[] before, int mode)
+    {
+        while (!game.LiveStack.IsEmpty)
+        {
+            Assert.Null(priority.ModeOptions);
+            priority = await Answer(game, prompts, priority, new PassPriorityCommand());
+        }
+        for (var index = 0; index < before.Length; index++)
+        {
+            var (life, hand) = before[index];
+            if (index == 1 || index == before.Length - 1)
+            {
+                if (mode == 0) life += 3;
+                else hand++;
+            }
+            Assert.Equal((life, hand), (game.Seats[index].LifeTotal, game.Seats[index].Zones.Hand.Count));
+        }
+        Assert.Single(game.SaveSnapshot().Log, action => action.Command is ChooseModeCommand);
         return StateFingerprint.Of(game.Seats, game.LiveStack, game.Triggers.PendingCount, includeStackIdentity: true);
     }
 

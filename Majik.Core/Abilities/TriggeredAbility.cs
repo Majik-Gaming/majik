@@ -89,7 +89,8 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
     /// (#4225); for an ability that looks back at its source leaving, the
     /// player who controlled it as it left (CR 603.10a, #5204). Before it
     /// triggers, and for a delayed trigger (CR 603.7d) or a source off the
-    /// battlefield otherwise, the player it was built for.
+    /// battlefield otherwise, the player it was built for. A copy uses the player
+    /// under whose control it was put on the stack (CR 707.10).
     /// </summary>
     public Player Controller => _readingSource is { } reading
         ? reading.Controller ?? _builtFor
@@ -323,6 +324,8 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
 
     internal readonly record struct AnnouncedMode(IReadOnlyList<int> Choice, ModalResolution? Trace);
 
+    private sealed record CopiedMode(ModalResolution? Trace, int? SourceTransforms) : IModalResolutionState;
+
     private sealed class ModalEntries : IModalResolutionState
     {
         internal readonly Dictionary<Guid, AnnouncedMode> Entries = new();
@@ -341,6 +344,37 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
         if (!HasTypedMode) return null;
         lock (_firingStamps)
             return _modalState is ModalEntries entries && entries.Entries.TryGetValue(entryId, out var mode) ? mode : null;
+    }
+
+    /// <summary>CR 700.2g, 707.10b: copy an announced typed mode, using the exact source of that entry.</summary>
+    internal TriggeredAbility CopyModeOnStack(Guid entryId, Player controller)
+    {
+        if (!HasTypedMode || !CarriesOnlyItsProgram || Program is not Simulation.TriggerProgram.FrameProgram program
+            || Source is not Permanent source)
+            throw new InvalidOperationException("Only an announced targetless typed modal trigger can be copied here.");
+
+        (ObjectRef? Object, Player? Controller, int? Transforms, Layers.DurationHistory? History) stamp;
+        AnnouncedMode mode;
+        lock (_firingStamps)
+        {
+            if (!_entryStamps.TryGetValue(entryId, out stamp) || _modalState is not ModalEntries entries
+                || !entries.Entries.TryGetValue(entryId, out mode))
+                throw new InvalidOperationException("The trigger entry has no announced mode to copy.");
+        }
+
+        // CR 707.10. The copy belongs to its own controller and is independent of the source's registration.
+        var copy = program.Frame.Build(source, controller);
+        copy.SourceObject = stamp.Object;
+        copy.ControllerWhenTriggered = controller;
+        copy._sourceHistory = stamp.History;
+        copy.Firing = Firing;
+        copy.CopyEffect = CopyEffect;
+        copy.CopiedFlipFace = CopiedFlipFace;
+        copy._chosenModes = mode.Choice;
+        copy._modalState = new CopiedMode(
+            mode.Trace ?? ModalResolutionTrace.Capture(source, controller, copy.ModeRequest!.Modes.Count, mode.Choice),
+            stamp.Transforms);
+        return copy;
     }
 
     internal void DiscardModeAnnouncement()
@@ -604,13 +638,14 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
             var transforms = this is DelayedTriggeredAbility
                 ? SourceTransformsWhenCreated
                 : (Source as Card)?.MdfcState?.TransformCount;
-            _entryStamps[entryId] = (source, controller, transforms, history);
             if (HasTypedMode)
             {
+                if (_modalState is CopiedMode copied) transforms = copied.SourceTransforms;
                 SaveMode(entryId, new(_chosenModes!, ModalPlay));
                 _chosenModes = null;
                 ModalPlay = null;
             }
+            _entryStamps[entryId] = (source, controller, transforms, history);
         }
     }
 
