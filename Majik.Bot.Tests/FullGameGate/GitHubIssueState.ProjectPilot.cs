@@ -46,7 +46,7 @@ public sealed partial class GitHubIssueState
     }
 
     private static bool ValidBearer(string? token) =>
-        token is { Length: > 0 } && token.All(c => char.IsAsciiLetterOrDigit(c) || c is '_' or '-');
+        token is { Length: > 0 } && token.All(c => char.IsAsciiLetterOrDigit(c) || c is '_' or '-' or '.');
 
     internal static IReadOnlyDictionary<int, ProjectDraftIdentity> ReadPilotAliases(Stream? manifest)
     {

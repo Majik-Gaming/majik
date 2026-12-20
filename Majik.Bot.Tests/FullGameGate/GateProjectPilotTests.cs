@@ -64,12 +64,19 @@ public sealed class GateProjectPilotTests
     [InlineData("fixture-secret", "fixture-secret")]
     [InlineData("invalid fixture-secret", "fixture-legacy")]
     [InlineData("fixture-secret", "invalid fixture-legacy")]
+    [InlineData("fixture-secret", "ghs_fixture.header\r\nfixture")]
     public void MissingSharedOrMalformedCredentialsFailWithoutTheirValues(string? project, string? legacy)
     {
         Action start = () => GitHubIssueState.RequirePilotCredential(project, legacy);
         var exception = start.Should().Throw<InvalidOperationException>().Which;
         exception.Message.Should().Contain("requires").And.NotContain("fixture");
     }
+
+    [Theory]
+    [InlineData("ghs_fixture_opaque")]
+    [InlineData("ghs_fixture-header.fixture-payload.fixture-signature")]
+    public void BothActionsTokenFormatsKeepTheProjectCredentialSeparate(string legacy) =>
+        GitHubIssueState.RequirePilotCredential("ghp_fixture_project", legacy).Should().Be("ghp_fixture_project");
 
     [Fact]
     public void TheReviewedIdentityManifestUsesExactCaseAndDecimalRows()
