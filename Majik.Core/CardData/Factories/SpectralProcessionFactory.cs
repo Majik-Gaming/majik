@@ -49,7 +49,6 @@ namespace Majik.Core.CardData.Factories;
 ///   {W}{W}{W}; the {2}{2}{2} fallback is the all-generic path. Both
 ///   are valid under CR 202.3f.
 /// </summary>
-[CardName("Spectral Procession")]
 public static class SpectralProcessionFactory
 {
     public const string CardName = "Spectral Procession";

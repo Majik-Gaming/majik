@@ -134,6 +134,8 @@ public class EventPayloadCoverageTests
         "PlayerCounterAddedEvent",
         // A private payment occurrence matched before other costs and never sent on the event bus.
         "SpellManaPayment",
+        // Recipient totals go directly to the trigger manager.
+        nameof(DamageReceivedEvent),
         "StackClearedEvent",
         "StateBasedActionExecutedEvent",
         "SuspendCounterDrainedEvent",

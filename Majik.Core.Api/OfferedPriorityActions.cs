@@ -64,7 +64,7 @@ public static class OfferedPriorityActions
                 option.Card, Array.Empty<object>(),
                 AlternativeCost: option.Alternative,
                 AdditionalCosts: option.Additional,
-                MdfcBackFace: option.BackFace));
+                MdfcBackFace: option.BackFace) { LibraryHaste = option.LibraryHaste });
         }
 
         // CR 602 / 606 — activated and loyalty abilities (mana abilities are

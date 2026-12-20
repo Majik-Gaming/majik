@@ -121,7 +121,7 @@ public static class LibraryTopPlayPermissions
         return ZonePlayPermissions.Holding(controller, ZoneType.Library).Any(g =>
             CurrentTypes.HasType(card, CardType.Land)
                 ? g.Permission.Lands?.Invoke(card) == true
-                : g.Permission.AllowsSpell(card)
+                : g.Permission.AllowsSpell(card, controller)
                     && g.Filter is TopPlayFilter.Creatures or TopPlayFilter.Any);
     }
 
@@ -145,7 +145,7 @@ public static class LibraryTopPlayPermissions
         if (CurrentTypes.HasType(card, CardType.Land)) return false;
         if (!ReferenceEquals(TopOfLibrary(controller), card)) return false;
         return ZonePlayPermissions.Holding(controller, ZoneType.Library)
-            .Any(g => g.Permission.AllowsSpell(card));
+            .Any(g => g.Permission.AllowsSpell(card, controller));
     }
 
     /// <summary>
@@ -157,7 +157,7 @@ public static class LibraryTopPlayPermissions
     {
         if (!MayCastTopCard(controller, card)) return null;
         return ZonePlayPermissions.Holding(controller, ZoneType.Library)
-            .Where(g => g.Permission.AllowsSpell(card))
+            .Where(g => g.Permission.AllowsSpell(card, controller))
             .Select(g => g.Permission.InsteadOfManaCost)
             .FirstOrDefault(c => c is not null)?.Invoke();
     }
