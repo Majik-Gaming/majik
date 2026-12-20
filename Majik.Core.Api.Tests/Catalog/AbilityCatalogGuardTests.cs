@@ -1,5 +1,6 @@
 using FluentAssertions;
 using Majik.Core.Api.Tests.Families;
+using Majik.Core.CardData;
 using Majik.Core.CardText;
 using Xunit;
 
@@ -169,7 +170,28 @@ public sealed class AbilityCatalogGuardTests
         result.Rows.Where(r => r.Status == AbilityCatalog.FamilyProved).Select(r => r.Family).Distinct().Should().OnlyContain(f => provable.Contains(f));
         result.Rows.Where(r => perCard.Contains(r.Family) && r.Status is AbilityCatalog.FamilyProved).Should().BeEmpty();
         result.Rows.Should().Contain(r => r.Status == AbilityCatalog.PerCardGames);
-        result.Families.Where(f => f.Status == AbilityCatalog.PerCardGames).Should().OnlyContain(f => f.PerCardForm == "per-card games" && f.Blocks.Length > 0);
+        var familiesWithPerCardRows = result.Families.Where(f => f.Status == AbilityCatalog.PerCardGames).ToArray();
+        familiesWithPerCardRows.Where(f => f.PerCardForm != "definition-built").Should()
+            .OnlyContain(f => f.PerCardForm == "per-card games" && f.Blocks.Length > 0);
+
+        // A normalized keyword row can include part of a whole printed line proved by another family.
+        // The row keeps its per-card evidence while the main family keeps its completed scenarios.
+        var perCardCitations = perCard.Select(name => $"{CardRecords.FamilyProofPrefix}{name}(").ToArray();
+        foreach (var family in familiesWithPerCardRows.Where(f => f.PerCardForm == "definition-built"))
+        {
+            provable.Should().Contain(family.Id);
+            family.CellsPassing.Should().Be(family.CellsRequired);
+            family.Blocks.Should().BeEmpty();
+            foreach (var row in result.Rows.Where(r => r.Family == family.Id && r.Status == AbilityCatalog.PerCardGames))
+            {
+                var proofs = result.Index.Rows[row.Text]
+                    .Where(occurrence => CardRecords.All.ContainsKey(occurrence.Card))
+                    .SelectMany(occurrence => CardRecords.All[occurrence.Card].Lines.Where(line => line.Line == occurrence.Line))
+                    .SelectMany(line => line.ProvedBy);
+                proofs.Should().Contain(proof => perCardCitations.Any(prefix => proof.StartsWith(prefix, StringComparison.Ordinal)),
+                    "the shared row {0} has a separate per-card citation", row.Text);
+            }
+        }
     }
 
     [Fact]

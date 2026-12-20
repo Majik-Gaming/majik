@@ -1,0 +1,5 @@
+card	line	proved by	text
+Mark of the Vampire	hash	441dfa06fc066fb7	
+Mark of the Vampire	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B} Enchantment — Aura
+Mark of the Vampire	1	family:enchant-creature(creature)	Enchant creature
+Mark of the Vampire	2	family:static-bonus(enchanted +2/+2 lifelink)	Enchanted creature gets +2/+2 and has lifelink.

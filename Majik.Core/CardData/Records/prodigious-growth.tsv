@@ -1,0 +1,5 @@
+card	line	proved by	text
+Prodigious Growth	hash	0f64e360dcd6f9f3	
+Prodigious Growth	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{G}{G} Enchantment — Aura
+Prodigious Growth	1	family:enchant-creature(creature)	Enchant creature
+Prodigious Growth	2	family:static-bonus(enchanted +7/+7 trample)	Enchanted creature gets +7/+7 and has trample.

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Divine Transformation	hash	ff4fe19ab12eaac3	
+Divine Transformation	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W}{W} Enchantment — Aura
+Divine Transformation	1	family:enchant-creature(creature)	Enchant creature
+Divine Transformation	2	family:static-bonus(enchanted +3/+3)	Enchanted creature gets +3/+3.

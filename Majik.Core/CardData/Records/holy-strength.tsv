@@ -1,0 +1,5 @@
+card	line	proved by	text
+Holy Strength	hash	d01c0616a7a27b98	
+Holy Strength	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W} Enchantment — Aura
+Holy Strength	1	family:enchant-creature(creature)	Enchant creature
+Holy Strength	2	family:static-bonus(enchanted +1/+2)	Enchanted creature gets +1/+2.

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Arcane Flight	hash	8705ac30b6ce5c3f	
+Arcane Flight	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{U} Enchantment — Aura
+Arcane Flight	1	family:enchant-creature(creature)	Enchant creature
+Arcane Flight	2	family:static-bonus(enchanted +1/+1 flying)	Enchanted creature gets +1/+1 and has flying.

@@ -125,7 +125,7 @@ public sealed class SpellCostReductionFamily : WholeLineFamily, IAbilitySourceWr
             [.. namespaces]);
     }
 
-    private static string? SourceOf(CostSpellFilter filter, ISet<string> namespaces)
+    internal static string? SourceOf(CostSpellFilter filter, ISet<string> namespaces)
     {
         switch (filter)
         {
