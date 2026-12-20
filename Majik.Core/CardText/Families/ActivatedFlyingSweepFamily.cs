@@ -11,7 +11,7 @@ public sealed class ActivatedFlyingSweepFamily : WholeLineFamily, IAbilitySource
     private const string Self = "this creature deals ";
     private const string DamageTo = " damage to ";
 
-    public ActivatedFlyingSweepFamily() : base(FamilyName, "CR 120.1", "CR 120.4", "CR 602.2b", "CR 608.2c", "CR 609.7a") =>
+    public ActivatedFlyingSweepFamily() : base(FamilyName, "CR 113.7a", "CR 120.1", "CR 120.4", "CR 602.2b", "CR 608.2c") =>
         Info = Info with { Item = "https://github.com/users/bg9m9r/projects/4?pane=issue&itemId=349071565" };
 
     protected override LineReading? ReadLine(string text, CardEntity? card)
