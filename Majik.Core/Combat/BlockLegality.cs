@@ -131,7 +131,8 @@ public static class BlockLegality
 
     private static bool CannotBeBlocked(Permanent attacker, ContinuousEffectsService? fx, ref DeclarationAnswers answers) =>
         fx is not null && fx.HasRestriction(attacker, CombatRestriction.CannotBeBlocked, ref answers)
-        || CombatAbilities.CantBeBlocked(attacker);
+        || CombatAbilities.CantBeBlocked(attacker)
+        || CombatDeclarationRules.MaxBlockers(attacker, fx) is { } maximum && maximum < CombatDeclarationRules.MinBlockers(attacker);
 
     // The part about the two together, for a blocker and an attacker the two parts above let through.
     private static BlockRefusal? PairRefusal(Permanent blocker, Permanent attacker, ContinuousEffectsService? fx,
