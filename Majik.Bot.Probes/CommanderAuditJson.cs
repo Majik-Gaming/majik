@@ -17,10 +17,29 @@ public static class CommanderAuditJson
     {
         PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
         WriteIndented = true,
-        Converters = { new ProblemKindConverter() },
+        Converters = { new DeclaredEnumConverter<DeckProblemKind>() },
     };
 
     static CommanderAuditJson() => Reports.MakeReadOnly(populateMissingResolver: true);
+
+    public static async Task<CommanderAuditReport> ReadAggregateAsync(Stream input) =>
+        await ReadReportAsync<CommanderAuditReport>(input, CheckMetadata).ConfigureAwait(false)
+        ?? throw new InvalidDataException("An aggregate audit report is required.");
+
+    private static void CheckMetadata(JsonElement root, CommanderAuditReport aggregate)
+    {
+        if (aggregate.Decks is null || aggregate.Decks.Any(row => row is null) ||
+            !root.TryGetProperty("schemaVersion", out var schema) || schema.ValueKind != JsonValueKind.Number ||
+            !schema.TryGetInt32(out var version) || version != aggregate.SchemaVersion ||
+            !BooleanMatches(root, "allReady", aggregate.AllReady) || !BooleanMatches(root, "gamesVerified", false) ||
+            root.GetProperty("decks").EnumerateArray().Where((row, i) =>
+                !BooleanMatches(row, "admitted", aggregate.Decks[i].Admitted)).Any())
+            throw new InvalidDataException("The aggregate audit has inconsistent or unsupported metadata.");
+    }
+
+    private static bool BooleanMatches(JsonElement element, string name, bool expected) =>
+        element.TryGetProperty(name, out var property) &&
+        property.ValueKind == (expected ? JsonValueKind.True : JsonValueKind.False);
 
     internal static async Task<T?> ReadReportAsync<T>(Stream input, Action<JsonElement, T>? check = null) where T : class
     {
@@ -40,17 +59,17 @@ public static class CommanderAuditJson
         }
     }
 
-    private sealed class ProblemKindConverter : JsonConverter<DeckProblemKind>
+    internal sealed class DeclaredEnumConverter<T> : JsonConverter<T> where T : struct, Enum
     {
-        private static readonly Dictionary<string, DeckProblemKind> Names =
-            Enum.GetValues<DeckProblemKind>().ToDictionary(kind => Enum.GetName(kind)!, StringComparer.Ordinal);
+        private static readonly Dictionary<string, T> Names =
+            Enum.GetValues<T>().ToDictionary(value => Enum.GetName(value)!, StringComparer.Ordinal);
 
-        public override DeckProblemKind Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options) =>
-            reader.TokenType == JsonTokenType.String && reader.GetString() is { } name && Names.TryGetValue(name, out var kind)
-                ? kind
-                : throw new JsonException("Each deck problem kind must be one declared name.");
+        public override T Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options) =>
+            reader.TokenType == JsonTokenType.String && reader.GetString() is { } name && Names.TryGetValue(name, out var value)
+                ? value
+                : throw new JsonException("An enum value must be one declared name.");
 
-        public override void Write(Utf8JsonWriter writer, DeckProblemKind value, JsonSerializerOptions options) =>
-            writer.WriteStringValue(Enum.GetName(value) ?? throw new JsonException("Unknown deck problem kind."));
+        public override void Write(Utf8JsonWriter writer, T value, JsonSerializerOptions options) =>
+            writer.WriteStringValue(Enum.GetName(value) ?? throw new JsonException("Unknown enum value."));
     }
 }

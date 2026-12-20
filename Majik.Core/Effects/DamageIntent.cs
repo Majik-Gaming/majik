@@ -1,5 +1,7 @@
 using Majik.Core.Cards;
+using Majik.Core.Cards.Types;
 using Majik.Core.Players;
+using Majik.Core.Zones;
 
 namespace Majik.Core.Effects;
 
@@ -39,6 +41,10 @@ public sealed record DamageIntent(
     internal Player? SourceController => SourceInfo is { } info ? info.Controller : DamageSourceInfo.ControllerOf(Source);
     internal object SourceForQualities => SourceInfo is { Object: not null } explicitSource ? explicitSource : Source;
     internal IReadOnlySet<ValueObjects.ManaColor> SourceColors => Rules.ProtectionQuality.Characteristics.Colors(SourceForQualities);
+    // CR 109.2, 608.2h. For a creature source, read the battlefield object as it exists or last existed.
+    internal bool SourceIsCreature => SourceInfo?.LastKnown is { } departed
+        ? departed.Zone == ZoneType.Battlefield && departed.DamageCharacteristics is { } qualities && qualities.Types.Contains(CardType.Creature)
+        : (SourceInfo?.Source ?? Source) is Permanent { Zone: ZoneType.Battlefield } permanent && permanent.IsEffectivelyCreature();
     internal Player? RecipientController => TargetPlayer ?? TargetPermanent?.Controller;
     internal object? Target => (object?)TargetPlayer ?? TargetPermanent;
 

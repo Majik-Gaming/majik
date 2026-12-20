@@ -638,7 +638,6 @@ Prompto Argentum	ZoneService	Factory:owner/name/args	-	-
 Psychic Frog	ContinuousEffectsService	Factory:owner/name/args	DimirMidrange | GoryoVengeance | GrixisReanimator	-
 Psychic Frog	ReplacementBus	Factory:owner/name/args	DimirMidrange | GoryoVengeance | GrixisReanimator	-
 Psychic Frog	TriggerManager	Factory:owner/name/args	DimirMidrange | GoryoVengeance | GrixisReanimator	-
-Pugnacious Hammerskull	TriggerManager	Factory:owner/name/args	-	-
 Puresteel Paladin	TriggerManager	Factory:owner/name/args	-	-
 Pyromancer Ascension	Stack	Factory:owner/name/args	RubyStorm	-
 Pyromancer Ascension	TriggerManager	Factory:owner/name/args	RubyStorm	-

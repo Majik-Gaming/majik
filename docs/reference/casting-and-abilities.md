@@ -288,6 +288,8 @@ damage marked otherwise (120.3d-e), and a battle loses defense (120.3h). For exa
 adds creature to a planeswalker's types, wither removes loyalty and puts counters on it. Lifelink
 gains life once for the damage dealt (120.3f). Spell keywords remain Majik-Gaming/majik#6159.
 
+When a damage replacement reads “a creature you control”, `DamageIntent` reads the source's effective battlefield type and controller. A departed source uses the snapshot for its original object (CR 109.2, 400.7, 608.2h).
+
 Each occurrence of “target” creates one requirement. Its count bounds and relations to the source or another requirement live in TargetSpec. Within one requirement the picks must be distinct. Independent requirements may name the same object (CR 115.3, 601.2c). A counted effect reads all legal picks in its slot. A source joined to a targeted subject is affected as the same battlefield object and consumes no target position. An activation with zero optional picks resolves. An activation with targets resolves only if at least one remains legal (CR 400.7, 608.2b).
 
 The targetability check reads the current characteristics of an ability's source while that object remains on the battlefield. Once it leaves, protection and hexproof from a quality use the snapshot for that exact source object (CR 400.7, 608.2b, 702.11d, 702.16b).
@@ -295,6 +297,10 @@ The targetability check reads the current characteristics of an ability's source
 An effect that reads “the chosen creature” uses the earlier choice made by that source object. The choice is held by object identity and can be read from the source’s last-known information after it is sacrificed. A copy entering the battlefield makes its own choice (CR 607.2d, 614.12, 707.2). A stack copy keeps the original’s targets and can replace a target before announcement when the copying instruction allows it. A replacement keeps the unchanged targets’ identities (CR 115.7, 707.10c).
 
 The target phrase reader builds a battlefield selector from the printed terms in `TargetSpec`. `TargetEvaluator` uses that selector to offer the choice and check it again on resolution (CR 601.2c, 602.2b, 608.2b). A status before a creature subtype list applies to the whole list. A list of statuses shares the noun that follows it. In "artifact creature or black creature", each branch keeps its own restriction. In "Saga or enchantment creature you control", either branch must be under the chooser's control. The reader refuses mixed nouns when it cannot establish the scope of a status or a trailing characteristic.
+
+Decimate requires four declarations, and the same artifact creature can fill both the artifact and creature slots.
+After checking each slot's legality, the spell destroys the surviving objects simultaneously, with one attempt per
+object (CR 115.3, 601.2c, 608.2b, 608.2f).
 
 "Attacking alone" reads the current attackers (CR 506.5). "Blocking this creature" reads the blocker assignment and the source object's identity (CR 509.1g, 509.4). A copied activation keeps its source, and an ability of a copied permanent uses the copy as its source (CR 707.2, 707.10b). "Commander" reads the designated card (CR 903.3).
 
@@ -346,9 +352,13 @@ Explicitly enqueueing a typed modal trigger while its earlier firing is unresolv
 
 A typed trigger with one required targetless mode uses the existing mode prompt before the stack entry is published (CR 603.3c, 700.2b). Its choice and proof trace belong to that entry. A game fork carries the entry with its announced choice, and a firing that still waits makes its choice in the fork. Replay uses the recorded mode answer and the existing prompt contract.
 
+Each typed modal firing has its own identity from the time it is queued (CR 603.3). `OntoTheStack.CopyTriggeredMode` takes a live entry and gives the copy a fresh identity and its own controller. The copy carries the entry's announced mode, source incarnation and triggering event data (CR 700.2g, 707.10, 707.10b), and enters the stack through the same publisher as other abilities.
+
 A replacement can add a battlefield entry to the zone event being prepared through either token creation API. The enclosing operation prepares the contributed entrants and their choices on the same board. A nested awaited move returns after enlisting its objects. Entry callbacks and the creation result list reflect the committed entrants when the enclosing operation finishes. If a seat leaves during preparation, the retry retains completed one-shot replacements and the identity of each object a replacement contributed. A one-shot replacement applied to a contributed entrant therefore still applies to that same entrant (CR 614.5, 616.1, 800.4a). A bulk instruction across several graveyards submits all its cards together, so a look-back condition counts the event once (CR 603.2c, 603.10a).
 
 For a typed upkeep trigger such as Colossal Majesty's, `TriggeredAbilityDef.If` checks the firing controller's battlefield when the event matches and again when the ability resolves (CR 603.3a, 603.4). The check uses current power after continuous effects (CR 613.1g, 613.4). A change to the source after triggering leaves the firing's controller intact (CR 113.7a, 113.8). A game fork carries the condition as definition data and checks its own board when the restored firing resolves.
+
+`TriggerDef.AttacksSelf.While` qualifies the attack declaration. It checks who controls the attacker and the permanents as they exist at that declaration (CR 508.3a, 109.5). A firing that already qualified resolves with its saved controller and source object. A stun counter placed on that source follows the normal counter replacement and untap rules (CR 400.7, 122.1d, 122.6).
 
 A resolution instruction about the power of a triggering spell reads its captured cast occurrence as it reaches that instruction (CR 608.2c, 608.2h). Each conditional checks the spell's current power on the stack or the power frozen when it left. Damage that uses the ability source's power reads the source then, including its exact battlefield snapshot after departure. The damage funnel handles one event for all live opponents in APNAP order (CR 101.4, 102.3, 120.4, 800.4a).
 

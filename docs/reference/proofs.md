@@ -81,6 +81,16 @@ dotnet run --project Majik.Console --no-build -- commander-audit-compare `
 
 The optional local expectation is a JSON array of objects with `deck` and `cards` fields. List each affected deck once with the exact canonical names expected to leave its refusal set at both seat counts. An omitted deck expects no removals, and an empty array expects no removals from any deck. This mode requires zero new refusals and zero format problems in either audit. Use `--details-out` only for a local comparison with names. Exit code 0 means the comparison ran and the expectation, if supplied, matched. Exit code 1 publishes a comparison with an expectation mismatch. Exit code 2 leaves outputs untouched when an input fails validation or the comparison cannot be published. Two audit pairs with the same revision must agree on all findings.
 
+For local stock game acceptance, run the Windows launcher with the same revision and fixture.
+
+```powershell
+pwsh -File tools/commander-acceptance.ps1 -ExpectedRevision $revision -Fixture $fixture -Out $report
+```
+
+The launcher builds one isolated snapshot of the requested revision and runs the admission audit on it first. An admitted run requires evidence from all nine stock cases and eighteen distinct games. Each case plays seeds 0 and 1 at its exact ordered table. A game counts only with complete standings, its expected starter, and a terminal winner or rules draw. Safety-net draws and a turn cap with players still in the game fail acceptance. The launcher publishes only the aggregate and its checksum. The fixture, TRX, and detailed test logs stay local.
+
+Exit 0 means all eighteen games passed. Exit 1 means a completed admission or gameplay failure produced a current report. Exit 2 means the launcher could not verify or publish current evidence. Ordinary developer test runs can still omit the stock fixture.
+
 ### Whole-line family proofs (L10, #5380)
 
 1. Define a public concrete `WholeLineFamily` with a public parameterless constructor. In its source file declare the rules, issue, and any partitions and exclusions. It reads and renders the full printed line. The reader defaults to `ProofForm.PerCardGames`.

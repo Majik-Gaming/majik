@@ -8,6 +8,7 @@ using Majik.Core.CardData;
 using Majik.Core.CardText;
 using Majik.Core.Cards;
 using Majik.Core.Combat;
+using Majik.Core.Counters;
 using Majik.Core.Decisions;
 using Majik.Core.Definitions;
 using Majik.Core.Domain.DomainEvents;
@@ -351,6 +352,7 @@ public sealed class CombatKeywordLinesInAGameTests
         {
             var table = Table.Of(g);
             var staged = table.Stage(name);
+            SupplySetupCounter(staged);
             CombatSubject.AnswerOtherLines(g, staged);
             CombatSubject.SpareForAnother(g, you, name);
             var stagedBears = table.Stage("Grizzly Bears");
@@ -358,8 +360,10 @@ public sealed class CombatKeywordLinesInAGameTests
             // In this turn's main phase: one that came earlier has been yours since the turn began.
             g.Script(you).QueuePriorityAt(StepStateType.PreCombatMain, _ =>
             {
-                mine.Add(table.TakeNow(staged));
-                subject.AllowAttackWithDefender(mine[0]);
+                var gained = table.TakeNow(staged);
+                SupplySetupCounter(gained); // A permanent copy does not copy the counters.
+                mine.Add(gained);
+                subject.AllowAttackWithDefender(gained);
                 mine.Add(table.TakeNow(stagedBears));
                 g.Script(you).QueueAttackers(new CombatPlan(
                     [new AttackerDeclaration(mine[1], Foe(g)), new AttackerDeclaration(mine[0], Foe(g))]));
@@ -383,7 +387,13 @@ public sealed class CombatKeywordLinesInAGameTests
         // Held outside the hand until it is cast, out of the way of a subject
         // that has its controller discard as it enters.
         var bears = (Permanent)g.Place(you, "Grizzly Bears", ZoneType.Exile);
-        foreach (var land in LandsFor(row?.ManaCost).Concat(["Forest", "Wastes"])) g.Place(you, land);
+        var price = row?.ManaCost;
+        if (card.ManaCostValue is { HasX: true } variable)
+        {
+            g.Script(you).QueueX(1);
+            price = variable.WithX(1).ToBraceString();
+        }
+        foreach (var land in LandsFor(price).Concat(["Forest", "Wastes"])) g.Place(you, land);
         // Decline each optional entry counter before testing the creature's printed haste.
         foreach (var marker in card.Abilities.OfType<KeywordAbility>().Where(UnleashReplacement.IsMarker))
             g.Script(you).QueueYesNo(false);
@@ -644,8 +654,17 @@ public sealed class CombatKeywordLinesInAGameTests
     internal static Permanent Subject(TestGame g, string name)
     {
         var card = Table.Of(g).Put(name);
+        SupplySetupCounter(card);
         LetAttack(g, name);
         return card;
+    }
+
+    // Represent a viable X creature already on the battlefield in these keyword
+    // scenarios. The actual X-entry effect has its own games.
+    private static void SupplySetupCounter(Permanent card)
+    {
+        if (card.ManaCostValue.HasX && card.IsEffectivelyCreature() && card.GetEffectiveToughness() == 0)
+            card.Counters.Add(CounterType.PlusOnePlusOne);
     }
 
     // CR 508.1c — a creature that may attack only in some states is put into one: what its condition asks for is put down

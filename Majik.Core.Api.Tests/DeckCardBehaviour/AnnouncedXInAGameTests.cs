@@ -1,5 +1,6 @@
 using Majik.Core.Effects;
 using Majik.Core.Api.Tests.DeckValidation;
+using Majik.Core.Api.Tests.Families;
 using FluentAssertions;
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
@@ -175,9 +176,7 @@ public sealed class AnnouncedXInAGameTests
     {
         using var game = new TestGame();
         var sigil = (Permanent)game.Place(game.Alice, "Sigil of Distinction", ZoneType.Hand);
-        game.AddMana(game.Alice, "2");
-        game.Script(game.Alice).QueueX(2);
-        (await game.CastAsync(game.Alice, sigil)).Should().BeTrue();
+        await ScenarioKit.CastForX(game, game.Alice, sigil, 2, "2");
         ((StackSpell)game.Services.Stack.Top!).ChosenX.Should().Be(2);
         await game.ResolveAsync();
 
@@ -277,9 +276,7 @@ public sealed class AnnouncedXInAGameTests
         using var game = new TestGame();
         game.Place(game.Alice, "Authority of the Consuls");
         var walker = game.Place(game.Alice, "Hangarback Walker", ZoneType.Hand);
-        game.AddMana(game.Alice, "4");
-        game.Script(game.Alice).QueueX(2);
-        (await game.CastAsync(game.Alice, walker)).Should().BeTrue();
+        await ScenarioKit.CastForX(game, game.Alice, walker, 2, "4");
 
         SpellCopier.PushCopyOfTopSpell(game.Services.Stack, game.Services.Stack.Top!, game.Bob);
         await game.ResolveAsync();
