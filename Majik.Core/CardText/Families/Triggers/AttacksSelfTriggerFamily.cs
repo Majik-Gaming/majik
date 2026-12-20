@@ -1,14 +1,41 @@
 using Majik.Core.Definitions;
+using Majik.Core.Effects;
+using Majik.Core.Targeting;
 
 namespace Majik.Core.CardText.Families;
 
-/// <summary>"Whenever [this creature] attacks" (CR 508.3a): declared, not put onto the battlefield attacking
-/// (CR 508.4).</summary>
+/// <summary>"Whenever this creature attacks" and its qualification for controlling no other permanent of a creature
+/// subtype. Both examine the declaration (CR 508.3a, 508.4).</summary>
 public sealed class AttacksSelfTriggerFamily() : SelfTriggerFamily<TriggerDef.AttacksSelf>(
     "trigger.attacks-self", "Whenever ", "attacks", self => new(self), node => node.PrintedReference,
     "CR 603.1", "CR 508.3a", "CR 508.4")
 {
-    public override string Render(TriggerDef.AttacksSelf node, IRenderer renderer) =>
-        node.While is null ? base.Render(node, renderer)
-            : throw new InvalidOperationException("Qualified attack triggers do not have printed wording support yet.");
+    private const string Qualification = " while you don't control ";
+
+    public override TriggerDef.AttacksSelf? Read(Phrase phrase, IGrammar grammar)
+    {
+        if (base.Read(phrase, grammar) is { } ordinary) return ordinary;
+        var at = phrase.Text.IndexOf(Qualification, StringComparison.Ordinal);
+        if (at < 0) return null;
+        if (base.Read(phrase with { Text = phrase.Text[..at] }, grammar) is not { } attack
+            || grammar.Read<ObjectFilter>(NodeKind.Filter, phrase with { Text = phrase.Text[(at + Qualification.Length)..] })
+                is not { } filter) return null;
+
+        var condition = new ConditionDef.YouControlNone(filter);
+        return IsNegativeOtherSubtype(condition) ? attack with { While = condition } : null;
+    }
+
+    internal static bool IsNegativeOtherSubtype(ConditionDef? condition) =>
+        condition is ConditionDef.YouControlNone
+        {
+            Filter: ObjectFilter.And(ObjectFilter.HasCardSubtype(var subtype), ObjectFilter.NotTheSource),
+        } && CreatureTypes.IsCreatureType(subtype);
+
+    public override string Render(TriggerDef.AttacksSelf node, IRenderer renderer)
+    {
+        if (node.While is null) return base.Render(node, renderer);
+        if (node.While is not ConditionDef.YouControlNone condition || !IsNegativeOtherSubtype(condition))
+            throw new InvalidOperationException("The attack qualification has no supported printed wording.");
+        return base.Render(node, renderer) + Qualification + renderer.Render(NodeKind.Filter, condition.Filter);
+    }
 }
