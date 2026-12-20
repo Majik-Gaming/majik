@@ -1,0 +1,6 @@
+card	line	proved by	text
+Zopandrel, Hunger Dominus	hash	c3241bf67f89f230	
+Zopandrel, Hunger Dominus	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{G}{G} Legendary Creature — Phyrexian Horror 4/6
+Zopandrel, Hunger Dominus	1	-	Reach
+Zopandrel, Hunger Dominus	2	EachCombatDoubleInAGameTests.ZopandrelsSharedLineIncludesItselfInAnOpponentsCombat	At the beginning of each combat, double the power and toughness of each creature you control until end of turn.
+Zopandrel, Hunger Dominus	3	-	{G/P}{G/P}, Sacrifice two other creatures: Put an indestructible counter on Zopandrel.
