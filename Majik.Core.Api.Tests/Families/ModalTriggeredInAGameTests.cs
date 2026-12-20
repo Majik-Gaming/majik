@@ -106,6 +106,46 @@ public sealed partial class ModalTriggeredInAGameTests
         OracleTriggeredAbilityBinder.Bind(source, host, game.Alice).Should().BeEmpty();
     }
 
+    [Theory]
+    [InlineData("“", "”", "“", "”")]
+    [InlineData("\"", "\"", "“", "”")]
+    [InlineData("“", "”", "\"", "\"")]
+    [InlineData("\"", "\"", "\"", "\"")]
+    public void AStandaloneModalTriggerSurvivesAnIdenticalNestedGrant(
+        string outerOpen, string outerClose, string innerOpen, string innerClose)
+    {
+        var grant = $"Equipped creature has {outerOpen}{{T}}: Create a Dragon token with {innerOpen}Flying\n" +
+            Paragraph + innerClose + " Activate only as a sorcery." + outerClose;
+        var quotedOnly = Host(grant);
+        var family = new ModalTriggeredLineFamily();
+        var ordinary = Host(Paragraph);
+        var ownedText = Assert.Single(PrintedLines.Of(ordinary), line => line.IsModal).RecordText;
+        var reading = Assert.IsType<LineReading>(family.Read(ordinary, ownedText));
+        var quoted = Assert.Single(PrintedLines.Of(quotedOnly), line => line.IsModal);
+
+        using var game = new TestGame();
+        var source = game.Place(game.Alice, Atsushi);
+        family.Read(quotedOnly, quoted).Should().BeNull();
+        family.Read(quotedOnly, ownedText).Should().BeNull();
+        Grammar.Engine.ReadLine<LineReading>(ownedText, quotedOnly, out _).Should().BeNull();
+        OracleTriggeredAbilityBinder.Bind(source, quotedOnly, game.Alice).Should().BeEmpty();
+
+        foreach (var oracle in new[] { Paragraph + "\n" + grant, grant + "\n" + Paragraph })
+        {
+            var host = Host(oracle);
+            var modals = PrintedLines.Of(host).Where(line => line.IsModal).ToArray();
+            modals.Should().HaveCount(2);
+            var owned = modals.Single(line => line.RecordText == ownedText);
+            var scoped = modals.Single(line => line != owned);
+
+            family.Read(host, owned).Should().Be(reading);
+            Grammar.Engine.ReadLine<LineReading>(owned, host, out _).Should().Be(reading);
+            family.Read(host, scoped).Should().BeNull();
+            Grammar.Engine.ReadLine<LineReading>(scoped, host, out _).Should().BeNull();
+            OracleTriggeredAbilityBinder.Bind(source, host, game.Alice).Should().ContainSingle();
+        }
+    }
+
     [Fact]
     public void ModalPartsKeepTheExactSourceOccurrence()
     {
