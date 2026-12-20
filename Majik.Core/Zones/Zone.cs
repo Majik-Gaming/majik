@@ -99,7 +99,7 @@ public class Zone : IZone
         }
 
         if (card is Card { HasLeftTheGame: true }) return; // CR 800.4d
-        if (ZoneService.BlocksUnownedZoneWrite(card)) return;
+        if (HandleReservedAdd(card, index: null)) return;
         if (OwnersZoneFor(card) is { } owners) { owners.AddCard(card); return; }
         if (!TryFunnel(card, index: null)) Place(card, index: null);
     }
@@ -191,9 +191,18 @@ public class Zone : IZone
     {
         if (card == null) throw new ArgumentNullException(nameof(card));
         if (card is Card { HasLeftTheGame: true }) return; // CR 800.4d
-        if (ZoneService.BlocksUnownedZoneWrite(card)) return;
+        if (HandleReservedAdd(card, index)) return;
         if (OwnersZoneFor(card) is { } owners) { owners.InsertCardAt(index, card); return; }
         if (!TryFunnel(card, index)) Place(card, index);
+    }
+
+    private bool HandleReservedAdd(ICard card, int? index)
+    {
+        if (!ZoneService.BlocksUnownedZoneWrite(card)) return false;
+        // CR 614.6. A battlefield move may go through the funnel to compete
+        // in the awaited event that already holds this source.
+        if (Type == ZoneType.Battlefield) TryFunnel(card, index, requiresOwnedReservation: true);
+        return true;
     }
 
     /// <summary>Put <paramref name="card"/> into this list (at
@@ -239,13 +248,13 @@ public class Zone : IZone
     /// not a move (the card is already in a zone of this type, or the zone
     /// service is committing it), the zone is not funnelled, or no game is
     /// live.</summary>
-    private bool TryFunnel(ICard card, int? index)
+    private bool TryFunnel(ICard card, int? index, bool requiresOwnedReservation = false)
     {
         if (_player is null || card is not Card moving || !IsFunnelled(Type, moving)) return false;
         if (moving.IsCommitting) return false;
         if (moving.Zone == Type || _cards.Contains(card)) return false;
         var zones = ZoneServiceRegistry.Get(_player);
-        if (zones is null) return false;
+        if (zones is null || requiresOwnedReservation && !zones.CanEnlistMove(moving, requiresOwnedReservation: true)) return false;
         zones.CommitDirectMove(moving, moving.Zone, this, index);
         return true;
     }

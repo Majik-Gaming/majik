@@ -381,9 +381,9 @@ public partial class ZoneService
         card is Card { IsCommitting: false, Owner.Game.Services.Zones: { } zones }
         && zones.ActiveFaceDownReservation(card) is not null;
 
-    private bool CanEnlistMove(ICard card) =>
+    internal bool CanEnlistMove(ICard card, bool requiresOwnedReservation = false) =>
         _simultaneous is { Batch: not null } scope
-        && (ActiveFaceDownReservation(card) is not { } held || ReferenceEquals(held.Scope, scope));
+        && (ActiveFaceDownReservation(card) is { } held ? ReferenceEquals(held.Scope, scope) : !requiresOwnedReservation);
 
     // A staged entry can outlive both preparation and the ambient move scope.
     // An unrelated move can run during that wait, including during the commit callback.
