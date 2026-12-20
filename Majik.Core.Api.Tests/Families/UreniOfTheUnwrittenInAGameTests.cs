@@ -184,6 +184,44 @@ public sealed partial class UreniOfTheUnwrittenInAGameTests
         reveals.Should().BeEmpty();
     }
 
+    [Theory]
+    [InlineData("Grafdigger's Cage", false, ZoneType.Library)]
+    [InlineData("Grafdigger's Cage", true, ZoneType.Library)]
+    [InlineData("Containment Priest", false, ZoneType.Exile)]
+    public async Task TheBottomGroupIncludesAProhibitedEntryAndExcludesARedirectedOne(
+        string replacement, bool entersDuringChoice, ZoneType destination)
+    {
+        using var game = new TestGame();
+        var you = game.Alice;
+        var cards = Library(game, you, [.. Enumerable.Repeat("Forest", 7), Changeling, "Island", "Mountain"]);
+        var dragon = cards[7];
+        if (!entersDuringChoice) game.Enter(game.Bob, replacement);
+        game.Script(you).QueueLibraryPick(options =>
+        {
+            cards.Take(8).Should().OnlyContain(card => SeatCardView.Of(you, card).MayKnowFace);
+            cards.Should().OnlyContain(card => !SeatCardView.Of(game.Bob, card).MayKnowFace);
+            if (!entersDuringChoice && destination == ZoneType.Library)
+            {
+                options.Should().BeEmpty();
+                return null;
+            }
+
+            options.Should().ContainSingle().Which.Should().BeSameAs(dragon);
+            if (entersDuringChoice) game.Enter(game.Bob, replacement);
+            return dragon;
+        });
+
+        var source = game.Place(you, Ureni, ZoneType.Hand);
+        game.AddMana(you, "4GUR");
+        (await game.CastAsync(you, source)).Should().BeTrue();
+        GameRandomRegistry.Set(you, new GameRandom(OrderSeed));
+        await game.ResolveAsync();
+
+        dragon.Zone.Should().Be(destination);
+        var bottom = cards.Take(destination == ZoneType.Library ? 8 : 7).ToList();
+        you.Zones.Library.CardsView.Should().Equal(cards.Skip(8).Concat(Shuffled(bottom, OrderSeed)));
+    }
+
     [Fact]
     public async Task ObjectsThatLeftTheLibraryWhileTheChoiceWasOpenAreNoLongerLookedAtObjects()
     {
