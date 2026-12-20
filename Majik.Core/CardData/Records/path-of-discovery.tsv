@@ -1,0 +1,4 @@
+card	line	proved by	text
+Path of Discovery	hash	9c5bf54669999aca	
+Path of Discovery	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G} Enchantment
+Path of Discovery	1	family:controlled-creature-entry-explore(enters-controlled-creature)	Whenever a creature you control enters, it explores.

@@ -49,7 +49,7 @@ public sealed class TriggeredFrameFamilyTests
         var row = Creature("Atarka, World Render", "Legendary Creature — Dragon", AtarkaLine);
         var family = new TriggeredLineFamily();
         var reading = family.Read(row, AtarkaLine).Should().BeOfType<LineReading>().Which;
-        reading.Parameters.Should().StartWith(TriggeredLineFamily.AttackingSubtypeDoubleStrike + ";");
+        reading.Parameters.Should().StartWith(AttackingSubtypeDoubleStrikePartition.Name + ";");
         family.TryRender(reading).Should().Be(AtarkaLine);
         family.Uncite(family.Cite(reading), row).Should().Be(reading);
         OracleTriggeredAbilityBinder.InstallsFrame(row, AtarkaLine).Should().BeTrue();
@@ -222,7 +222,7 @@ public sealed class TriggeredFrameFamilyTests
         var row = Creature("Nogi, Draco-Zealot", "Legendary Creature — Kobold Shaman", NogiLine);
         var family = new TriggeredLineFamily();
         var reading = family.Read(row, NogiLine).Should().BeOfType<LineReading>().Which;
-        reading.Parameters.Should().StartWith(TriggeredLineFamily.InterveningAttackForm + ";");
+        reading.Parameters.Should().StartWith(InterveningAttackFormPartition.Name + ";");
         family.TryRender(reading).Should().Be(NogiLine);
         family.Uncite(family.Cite(reading), row).Should().Be(reading);
         OracleTriggeredAbilityBinder.InstallsFrame(row, NogiLine).Should().BeTrue();

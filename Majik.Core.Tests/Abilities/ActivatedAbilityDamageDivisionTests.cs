@@ -130,6 +130,23 @@ public class ActivatedAbilityDamageDivisionTests
     }
 
     [Fact]
+    public async Task ATargetThatLeavesDoesNotShiftItsUnevenShareOntoTheOtherTarget()
+    {
+        var source = _game.Place(_alice, new Creature("Titan", "4RR", 6, 6));
+        var first = _game.Place(_bob, new Creature("First target", "1G", 4, 4));
+        var ability = BuildDividedDamageAbility(source, 3);
+        _game.Script(_alice).QueueTargets([first, _bob]);
+        _game.Script(_alice).QueueDamageDivision(1, 2);
+
+        Assert.True(await _game.ActivateAsync(_alice, ability));
+        _game.Leave(first, ZoneType.Exile);
+        await _game.ResolveAsync();
+
+        Assert.Equal(18, _bob.LifeTotal);
+        Assert.Equal(0, first.MarkedDamage);
+    }
+
+    [Fact]
     public async Task ResolveAsync_NoChosenDivision_FallsBackToEvenSplit()
     {
         // No SetChosenDamageDivision (the no-agent dispatcher path / single

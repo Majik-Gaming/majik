@@ -1,5 +1,6 @@
 using System.Text.RegularExpressions;
 using Majik.Core.Abilities;
+using Majik.Core.Api.Tests.Families;
 using Majik.Core.CardData;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
@@ -71,6 +72,7 @@ public sealed class EquipmentEntryPoolGuardTests
     [MemberData(nameof(ImplementedLivingWeapon))]
     public Task ImplementedLivingWeapon_CastsWithItsPrintedCost(string name)
     {
+        if (name == TangleweaveArmorInAGameTests.Armor) return TangleweaveArmorInAGameTests.CastAndReequip();
         var cost = Repo.GetByName(name)!.ManaCost switch
         {
             "{3}" => 3,

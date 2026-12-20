@@ -31,7 +31,45 @@ public sealed partial class AtarkaWorldRenderInAGameTests
 {
     internal const string Atarka = "Atarka, World Render";
     private const string Family = "line." + TriggeredLineFamily.FamilyName;
-    private const string Partition = TriggeredLineFamily.AttackingSubtypeDoubleStrike;
+    private const string Partition = AttackingSubtypeDoubleStrikePartition.Name;
+
+    public static TheoryData<LineReading> Readings() => TriggeredPartitionGame.Readings(Partition);
+
+    [Theory]
+    [MemberData(nameof(Readings))]
+    [ProvesFamily(Family, Scenario.Baseline, Partition = Partition)]
+    public Task EveryReadingGrantsDoubleStrikeToTheDeclaredDragon(LineReading reading) =>
+        ProofRunner.For(new TriggeredLineProof()).Baseline(reading);
+
+    [Fact]
+    public async Task TheAuditRejectsChangedDoubleStrikeAttackReadings()
+    {
+        var original = Assert.Single(new TriggeredLineFamily().LinesOf(Atarka)).Reading;
+        var runner = ProofRunner.For(new TriggeredLineProof());
+        var mutants = runner.Mutations(original).Cast<LineReading>().ToArray();
+        mutants.Should().HaveCount(10);
+        foreach (var mutant in mutants)
+            (await runner.Kills(original, mutant)).Should().BeTrue(mutant.Parameters);
+    }
+
+    private sealed class Game : TriggeredPartitionGame
+    {
+        internal override string Id => Partition;
+
+        internal override Task Play(TestGame game, TriggeredAbilityDef? frame) => Baseline(game, frame);
+
+        internal override Task PlayCard(TestGame game, Table table, string card) =>
+            Verify(game, table.You, table.Foe, table.Put(card));
+
+        internal override IEnumerable<string> Mutations(string line)
+        {
+            yield return line.Replace("a Dragon", "a Bird", StringComparison.Ordinal);
+            yield return line.Replace("you control", "an opponent controls", StringComparison.Ordinal);
+            yield return line.Replace("it gains", "target creature gains", StringComparison.Ordinal);
+            yield return line.Replace("double strike", "first strike", StringComparison.Ordinal);
+            yield return line.Replace("end of turn", "end of combat", StringComparison.Ordinal);
+        }
+    }
 
     internal static Task Baseline(TestGame game, TriggeredAbilityDef? frame)
     {
