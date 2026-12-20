@@ -126,7 +126,7 @@ public sealed class ConstructedDefinitionTests
             var entry = Assert.Single(card.BattlefieldRegistrationsMade);
             Assert.Equal(ZoneType.Graveyard, entry.Zone);
             card.RemoveBattlefieldRegistration(entry);
-            card.InstallBattlefieldRegistration(new BattlefieldRegistrations.Entry(entry.Register, entry.FaceOrdinal));
+            card.InstallBattlefieldRegistration(new Cards.BattlefieldRegistrations.Entry(entry.Register, entry.FaceOrdinal));
         }).Should().Contain(p => p.Contains("not installed: a graveyard registration", StringComparison.Ordinal));
     }
 
