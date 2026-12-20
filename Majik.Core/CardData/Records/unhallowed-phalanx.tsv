@@ -1,0 +1,4 @@
+card	line	proved by	text
+Unhallowed Phalanx	hash	0956e68d618da49b	
+Unhallowed Phalanx	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{B} Creature — Zombie Soldier 1/13
+Unhallowed Phalanx	1	family:enters-tapped(this)	This creature enters tapped.
