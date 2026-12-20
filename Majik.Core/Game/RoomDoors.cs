@@ -38,11 +38,13 @@ internal sealed record RoomDoor(Permanent Room, ObjectRef Object, CardDefinition
 
     internal async Task<bool> PayAndUnlock(GameContext game, IPlayerAgent agent, CancellationToken ct)
     {
+        using var libraryTopSight = game.Self.Game?.BeginLibraryTopProposal() ?? default;
         var payer = PaymentContext.For(game.Self);
         var receipt = await Payment.PayAsync(Total, payer, Room, AgentDecisions.Of(agent), game, ct)
             .ConfigureAwait(false);
         if (receipt is not { Paid: true } || Room.Ref != Object) return false;
         Room.SetDoor(Ordinal, true);
+        libraryTopSight.Dispose(); // CR 401.5 — announce the completed action with the new top visible.
         game.Self.Bus?.Publish(new RoomDoorUnlocked(Room, Ordinal, Room.UnlockedDoors == FaceSelection.Both));
         return true;
     }

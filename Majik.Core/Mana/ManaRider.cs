@@ -1,6 +1,8 @@
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
+using Majik.Core.Definitions;
 using Majik.Core.Spells;
+using Majik.Core.ValueObjects;
 
 namespace Majik.Core.Mana;
 
@@ -9,8 +11,8 @@ namespace Majik.Core.Mana;
 /// countered" (Cavern of Souls, Delighted Halfling, Boseiju, Who Shelters All),
 /// "it gains haste until end of turn" (Arena of Glory). It is a field of the
 /// unit (<see cref="ManaUnit.Rider"/>), set once by the ability that makes the
-/// mana, and it happens exactly when that unit pays a cost
-/// (<see cref="Players.Player.PayManaUnderSpendContext"/>), for nothing else.
+/// mana. A rider has an effect only when that unit pays: immediately, or
+/// at the committed cast, as its printed words say (CR 106.6, 601.2i).
 /// <para>A rider is to the spell's advantage: a payment spends mana whose
 /// rider applies ahead of other mana (<see cref="ManaUnitSelection"/>).</para>
 /// <para>A rider made by <see cref="WhenCast"/> is a delayed triggered ability
@@ -28,6 +30,8 @@ public sealed class ManaRider : IEquatable<ManaRider>
     // payment treats them alike (ManaPaymentResolver.GroupAlike). _appliesTo may wrap it and is then never equal.
     private readonly Delegate? _scope;
     private readonly Func<ISpell, DelayedTriggeredAbility>? _whenCast;
+    private readonly CostSpellFilter? _spellFilter;
+    private readonly Action<ISpell>? _asCast;
 
     /// <param name="description">The rider as printed, for logs and the debugger.</param>
     /// <param name="whenSpent">Runs when the unit is spent, with the card of
@@ -66,20 +70,43 @@ public sealed class ManaRider : IEquatable<ManaRider>
     public static ManaRider WhenCast(string description, Func<ISpell, bool> appliesTo, Func<ISpell, DelayedTriggeredAbility> whenCast) =>
         new(description, appliesTo, whenCast);
 
+    private ManaRider(string description, CostSpellFilter filter, Action<ISpell> asCast)
+    {
+        Description = description;
+        _spellFilter = filter;
+        _asCast = asCast;
+    }
+
+    /// <summary>CR 106.6, 601.2i. A nontriggered effect on the exact spell its unit paid for at commitment.</summary>
+    internal static ManaRider AsCast(string description, CostSpellFilter filter, Action<ISpell> asCast) =>
+        new(description, filter, asCast);
+
     /// <summary>The rider as printed.</summary>
     public string Description { get; }
 
     /// <summary>Whether the rider itself says which spells it does something
     /// for. One that does not must ride restricted mana, whose restriction
     /// says it.</summary>
-    public bool HasScope => _appliesTo is not null;
+    public bool HasScope => _appliesTo is not null || _spellFilter is not null;
 
     /// <summary>Whether the rider does something for <paramref name="spell"/>
     /// (null: the mana is not being spent on a spell, so it does nothing).</summary>
-    public bool AppliesTo(ISpell? spell) => spell is not null && (_appliesTo?.Invoke(spell) ?? true);
+    public bool AppliesTo(ISpell? spell)
+    {
+        if (spell is null) return false;
+        if (_spellFilter is null) return _appliesTo?.Invoke(spell) ?? true;
+        IReadOnlySet<ManaColor>? colors = null;
+        return _spellFilter.Matches(spell.Card, ref colors);
+    }
 
-    /// <summary>Whether this rider is a delayed trigger of the spell it is spent on (<see cref="WhenCast"/>).</summary>
+    /// <summary>Whether this rider creates a delayed trigger of its paid spell.</summary>
     internal bool TriggersWhenCast => _whenCast is not null;
+
+    /// <summary>Keep delayed triggers for the cast event, and lock in a nontriggered rider's match at payment.</summary>
+    internal bool CarryFromSpend(ISpell spell) => TriggersWhenCast || (_asCast is not null && AppliesTo(spell));
+
+    /// <summary>Apply the nontriggered rider selected at payment before the committed spell is announced.</summary>
+    internal void ApplyAsCast(ISpell spell) => _asCast?.Invoke(spell);
 
     /// <summary>The unit carrying this rider was spent on
     /// <paramref name="spentOn"/> (null: not a spell).</summary>
@@ -103,11 +130,11 @@ public sealed class ManaRider : IEquatable<ManaRider>
         other is not null
         && (ReferenceEquals(this, other)
             || (Description == other.Description && _whenSpent == other._whenSpent && Equals(_scope, other._scope)
-                && _whenCast == other._whenCast));
+                && _whenCast == other._whenCast && _asCast == other._asCast && _spellFilter == other._spellFilter));
 
     public override bool Equals(object? obj) => Equals(obj as ManaRider);
 
-    public override int GetHashCode() => HashCode.Combine(Description, _whenSpent, _scope, _whenCast);
+    public override int GetHashCode() => HashCode.Combine(Description, _whenSpent, _scope, _whenCast, _asCast, _spellFilter);
 
     public override string ToString() => $"ManaRider(\"{Description}\")";
 }

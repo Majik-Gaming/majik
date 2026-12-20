@@ -535,6 +535,11 @@ public partial class Card : ICard
 
     internal void TrackCastSpellPower(Player caster) => SpellWrite.CastPowerCaster = caster;
 
+    // CR 601.2i: a committed spell can need its live keywords when it is shown on the stack.
+    internal bool HasCommittedKeywordGrant => _object?.Spell?.HasCommittedKeywordGrant == true;
+
+    internal void NoteCommittedKeywordGrant() => SpellWrite.HasCommittedKeywordGrant = true;
+
     // Capture before any member of the move changes zones or turns a face up (CR 608.2h).
     internal readonly record struct StackPowerSnapshot(int? Power);
 

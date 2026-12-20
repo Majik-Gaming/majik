@@ -86,20 +86,23 @@ public readonly struct SeatCardView
                 case ZoneType.Library:
                     // CR 401.2 — nobody, the owner included: only a live look,
                     // search or reveal, or a card played with the top visible.
-                    return HiddenZoneReveals.GrantsSight(_card, _viewer) || IsVisibleTop();
+                    return HiddenZoneReveals.GrantsSight(_card, _viewer)
+                        || StandingLibrarySight(_card, _viewer) != LibraryTopVisibility.Hidden;
                 default:
                     return false;
             }
         }
     }
 
-    private bool IsVisibleTop() => _card.Owner is { } owner
-        && LibraryTopPlayPermissions.VisibilityOf(_card, owner) switch
+    /// <summary>The standing library-top visibility for this recipient, independent of a concrete decision's look or search.</summary>
+    internal static LibraryTopVisibility StandingLibrarySight(ICard card, Player? viewer) => card.Owner is { } owner
+        ? LibraryTopPlayPermissions.VisibilityOf(card, owner) switch
         {
-            LibraryTopVisibility.Public => true,
-            LibraryTopVisibility.Controller => _viewer.IsInGame && ReferenceEquals(owner, _viewer),
-            _ => false,
-        };
+            LibraryTopVisibility.Public => LibraryTopVisibility.Public,
+            LibraryTopVisibility.Controller when viewer is { IsInGame: true } && ReferenceEquals(owner, viewer)
+                => LibraryTopVisibility.Controller,
+            _ => LibraryTopVisibility.Hidden,
+        } : LibraryTopVisibility.Hidden;
 
     // ── Current characteristics ─────────────────────────────────────────
 

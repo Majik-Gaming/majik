@@ -372,6 +372,9 @@ public sealed class DefinedEffect : ContinuousEffect, IDefinedEffect
     internal override void OnRegistered(ContinuousEffectsService service)
     {
         _service = service;
+        // Standing spell grants are carried into a fork before its spell resolves.
+        if (_tracking == ObjectTracking.CommittedSpell && _anchor is { Zone: ZoneType.Stack } spell)
+            spell.ActiveEffects ??= service;
         Control?.Begin(this, service);
         Copy?.Begin(service);
     }
