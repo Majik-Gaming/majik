@@ -29,6 +29,9 @@ internal sealed record CastProposal : Proposals.IPayingProposal
     /// <summary>The alternative cost paid rather than the mana cost (CR 118.9); null: the mana cost.</summary>
     public IAlternativeCost? Alternative { get; init; }
 
+    internal bool? LibraryHaste { get; init; }
+    internal bool LibraryHasteGranted { get; init; }
+
     /// <summary>The additional costs the cast was proposed with (a kicker,
     /// buyback). The ones the spell itself prints join them at CR 601.2b.</summary>
     public IReadOnlyList<IAdditionalCost> Offered { get; init; } = Array.Empty<IAdditionalCost>();

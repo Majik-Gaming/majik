@@ -1,0 +1,5 @@
+card	line	proved by	text
+Spine of Ish Sah	hash	11214d48e5cda3fe	
+Spine of Ish Sah	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{7} Artifact
+Spine of Ish Sah	1	family:artifact-entry-destroy-permanent(permanent)	When this artifact enters, destroy target permanent.
+Spine of Ish Sah	2	family:artifact-graveyard-return(owners-hand)	When this artifact is put into a graveyard from the battlefield, return it to its owner's hand.

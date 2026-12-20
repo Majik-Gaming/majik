@@ -78,6 +78,8 @@ internal sealed class BecomeCast : ICastStage
         // CR 106.6, 601.2i. Nontriggered effects of the units paid apply to this spell before its cast is announced.
         if (!proposal.CastRiders.IsDefaultOrEmpty)
             foreach (var rider in proposal.CastRiders) rider.ApplyAsCast(spell);
+        if (proposal.LibraryHasteGranted && card is Permanent creature && caster.Game?.Services.Effects is { } effects)
+            Definitions.EffectDef.GrantKeywords.GrantToCommittedSpell(effects, creature, "Haste");
 
         // Hand over from the in-progress entry to the stack object (same id)
         // with nothing published in between.
