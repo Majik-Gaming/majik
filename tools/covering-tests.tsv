@@ -29,6 +29,8 @@ Majik.Core/CardText/PrintedLine.cs	Majik.Core.Tests	class	CardText.PrintedParagr
 Majik.Core/CardText/PrintedLines.cs	Majik.Core.Tests	class	CardText.PrintedParagraphScopeTests	-	separate printed contexts per face
 Majik.Core/CardText/LineText.cs	Majik.Core.Tests	class	CardText.PrintedParagraphScopeTests	-	unconditional and ambiguous paragraph lookup
 Majik.Core/CardText/Grammar.cs	Majik.Core.Tests	class	CardText.CastSpellPowerSequenceReaderTests	-	#6661: the full Eshki trigger reads only with its printed paragraph
+Majik.Core/CardText/Families/FixedCreatureTokenSpellFamily.cs	Majik.Core.Api.Tests	class	Families.FixedCreatureTokenSpellInAGameTests	-	Whole spell instructions bind to one fixed token cohort
+Majik.Core/Definitions/Effects/CreatureEffects.cs	Majik.Core.Api.Tests	class	Families.FixedCreatureTokenSpellInAGameTests	-	Token spell copies create a single replacement-aware cohort for their controller
 Majik.Core/CardText/Families/OrderedPowerDrawHandCastFamily.cs	Majik.Core.Api.Tests	class	Families.OrderedPowerDrawHandCastInAGameTests	-	The draw and optional hand cast require both owned paragraphs
 Majik.Core/Definitions/Effects/CastFromHandForFree.cs	Majik.Core.Api.Tests	class	Families.OrderedPowerDrawHandCastInAGameTests	-	Private choice from the current hand, mana value and casting costs
 Majik.Core/Game/Offering/CastOptions.cs	Majik.Core.Api.Tests	class	Families.OrderedPowerDrawHandCastInAGameTests	-	A free cast can fuse both halves from the hand within the bound
@@ -244,6 +246,19 @@ Majik.Core/Effects/PreventAllCombatDamageShield.cs	Majik.Core.Tests	class	CardDa
 Majik.Core/Definitions/Effects/CreateTokenCopy.cs	Majik.Core.Tests	class	Definitions.DefinitionCaseRegistryTests	-	typed token copy data is in the definition case registry
 Majik.Core/Definitions/Effects/CreateTokenCopy.cs	Majik.Core.Api.Tests	class	Families.SelfTokenActionsInAGameTests	-	exact per-firing token targets and independent fork resolution
 Majik.Core/Definitions/Effects/CreateTokenCopy.cs	Majik.Core.Api.Tests	class	Families.SelfTokenActionsReplayTests	-	control and target identity survive a saved announcement and stack
+Majik.Core/Primitives/Fx.cs	Majik.Core.Tests	class	Primitives.FightTogetherTests	-	exact creatures share one fight damage batch
+Majik.Core/Effects/DamageFunnel.cs	Majik.Core.Tests	class	Primitives.FightTogetherTests	-	paired fight marks and keywords through simultaneous damage
+Majik.Core/Effects/DamageFunnel.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.PredationDepartureTests	-	later replacement choices reconsider released prevention in APNAP order
+Majik.Core/Effects/DamageIntent.cs	Majik.Core.Tests	class	Primitives.FightTogetherTests	-	CR 615.7 and 701.14b: finite prevention is spent by the fights that commit
+Majik.Core/Effects/DamageIntent.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.PredationDepartureTests	-	late fight cancellation and follow-up damage survive replay
+Majik.Core/Effects/PreventNextDamageFromChosenSourceShield.cs	Majik.Core.Tests	class	Primitives.FightTogetherTests	-	a committed one-shot shield is consumed before its rider causes damage
+Majik.Core/CardText/Families/CreateTokensThatFightFamily.cs	Majik.Core.Tests	class	CardText.Families.CreateTokensThatFightWriterTests	-	the paired fight paragraph reads and writes only its exact wording
+Majik.Core.Tests/Definitions/Cases/CreateTokensThatFightCase.cs	Majik.Core.Tests	class	Definitions.DefinitionCaseRegistryTests	-	the paired fight effect's data equality and whole-definition sample
+Majik.Core/Definitions/Effects/CreateTokensThatFight.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.EzurisPredationInAGameTests	-	actual opposing creatures and committed entrants pair in a real game
+Majik.Core/Definitions/Effects/CreateTokensThatFight.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.EzurisPredationReplayTests	-	a resumed pairing keeps exact entrants and the current resolving seat
+Majik.Core/Definitions/Effects/CreateTokensThatFight.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.PredationDepartureTests	-	interrupted, delegated and replayed pairing
+Majik.Core/Effects/ReplacementBus.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.PredationDepartureTests	-	departures retire guarded replacement offers before applying damage
+Majik.Core/Definitions/Effects/CreateTokensThatFight.cs	Majik.Core.Tests	class	Multiplayer.ThreeSeatEzurisPredationTests	-	the printed opposing wording includes each of two opponents
 Majik.Core/Tokens/TokenFactory.cs	Majik.Core.Api.Tests	class	Families.SelfTokenActionsInAGameTests	-	production token creation and copy replacements in the Chariot proof
 Majik.Core/Tokens/TokenFactory.cs	Majik.Core.Tests	class	Effects.CountedTokenEntryTests	-	counted creation and exact committed entrant identities
 Majik.Core/CardText/Families/ExileAndManifestFamily.cs	Majik.Core.Tests	class	CardText.Families.ExileAndManifestWriterTests	-	the ordinary printed paragraph builds a scoped controller rider
@@ -820,3 +835,5 @@ Majik.Core/Services/ZoneService.LibraryCast.cs	Majik.Core.Api.Tests	class	CastOp
 Majik.Core/Services/ZoneService.Simultaneous.cs	Majik.Core.Tests	class	Zones.CommittedDestructionResultsTests	-	Only committed original moves contribute to a destruction result
 Majik.Core/Definitions/Effects/Destroy.cs	Majik.Core.Api.Tests	class	Families.WhiptongueHydraInAGameTests	-	Count redirected destruction, preserve the source incarnation and award counters together
 Majik.Core/CardData/Defined/WhiptongueHydra.cs	Majik.Core.Api.Tests	class	Families.WhiptongueHydraInAGameTests	-	Reach and the complete entry ability through real games and strict admission
+Majik.Core/CardText/Families/ActivatedFlyingSweepFamily.cs	Majik.Core.Api.Tests	class	Families.ActivatedFlyingSweepInAGameTests	-	Fixed activation costs and live flying filters through real games and strict admission
+Majik.Core/Definitions/Effects/DealDamage.cs	Majik.Core.Api.Tests	class	Families.ActivatedFlyingSweepInAGameTests	-	The activating creature damages the whole qualifying group with the correct source identity

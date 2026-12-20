@@ -32,7 +32,6 @@ namespace Majik.Core.CardData.Factories;
 /// - None. Raise the Alarm has no riders (flash, kicker, etc.) beyond the
 ///   printed oracle.
 /// </summary>
-[CardName("Raise the Alarm")]
 public static class RaiseTheAlarmFactory
 {
     public const string CardName = "Raise the Alarm";

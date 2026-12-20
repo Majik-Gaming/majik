@@ -52,6 +52,9 @@ public interface IReplacementEffect<TIntent> : IReplacementEffect
         new Definitions.FaceReplacement<TIntent>(source, ordinal, this);
 
     bool Applies(TIntent intent, IReadOnlyList<object> history);
+
+    /// <summary>Transform the pending event. For damage, stage effects on the game through the intent
+    /// so they occur once at commit, including when a conditional simultaneous group is judged again.</summary>
     TIntent? Replace(TIntent intent, IReadOnlyList<object> history);
 
     /// <summary>
@@ -75,10 +78,9 @@ public interface IReplacementEffect<TIntent> : IReplacementEffect
         TIntent intent, IReadOnlyList<object> history, ResolutionContext ctx)
         => new(Replace(intent, history));
 
-    /// <summary>A "the next time" effect. The bus unregisters it when it applies, before <see cref="Replace"/>
-    /// runs (CR 614.5: it has had its one opportunity; CR 615.5: the rest of the effect takes place immediately
-    /// afterward). Whatever <c>Replace</c> then does, such as a rider that deals damage, is a new event, and
-    /// this effect is no longer there to see it. If <c>Replace</c> throws, it is registered again.</summary>
+    /// <summary>A "the next time" effect. The bus uses it up before <see cref="Replace"/> runs, or reserves it
+    /// until the hit commits when damage is conditional (CR 614.5, 615.5). A rider is a new event and the
+    /// shield has already been removed when the rider runs. A failed replacement leaves the effect registered.</summary>
     bool OneShot { get; }
     object? Tag { get; }
 

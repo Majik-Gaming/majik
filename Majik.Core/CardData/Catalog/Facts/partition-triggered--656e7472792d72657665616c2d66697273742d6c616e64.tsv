@@ -1,0 +1,7 @@
+family	partition	scenario	result	games	exclusions
+triggered	entry-reveal-first-land	Baseline	passed	TriggeredLineProofTests.Baseline_EveryReadingDoesWhatItsWordsSay	-
+triggered	entry-reveal-first-land	ControlChange	passed	ClifftopLookoutInAGameTests.TheThirdSeatsFiringUsesItsOwnLibraryAfterItsSourceChangesControl	-
+triggered	entry-reveal-first-land	LastKnownInformation	passed	ClifftopLookoutInAGameTests.AWaitingOrStackedFiringAfterItsSourceLeavesRevealsTheForksOwnCards	-
+triggered	entry-reveal-first-land	ThreeSeats	passed	ClifftopLookoutInAGameTests.TheThirdSeatsFiringUsesItsOwnLibraryAfterItsSourceChangesControl	-
+triggered	entry-reveal-first-land	Replacement	passed	ClifftopLookoutInAGameTests.TheLandAwaitsItsEntryChoiceWhileTheRevealedPrefixIsPublic	-
+triggered	entry-reveal-first-land	Copy	passed	ClifftopLookoutInAGameTests.ATokenCopyRevealsItsNewControllersLibrary	-

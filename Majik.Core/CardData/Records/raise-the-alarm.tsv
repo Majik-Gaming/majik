@@ -1,4 +1,4 @@
 card	line	proved by	text
 Raise the Alarm	hash	166279add60649b0	
-Raise the Alarm	0	-	{1}{W} Instant
-Raise the Alarm	1	-	Create two 1/1 white Soldier creature tokens.
+Raise the Alarm	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Instant
+Raise the Alarm	1	family:fixed-creature-token-spell(Create two 1/1 white Soldier creature tokens.)	Create two 1/1 white Soldier creature tokens.
