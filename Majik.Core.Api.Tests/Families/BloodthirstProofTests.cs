@@ -179,7 +179,7 @@ public sealed class BloodthirstProofTests(ITestOutputHelper output)
     public void AStandaloneLineReadsOnASingleFacePermanent(string line, string parameter)
     {
         var reading = new LineReading("bloodthirst", parameter);
-        _family.Read(new CardEntity { TypeLine = "Artifact" }, line).Should().Be(reading);
+        _family.Read(new CardEntity { TypeLine = "Artifact", OracleText = line }, line).Should().Be(reading);
         _family.TryRender(reading).Should().Be("Bloodthirst " + parameter);
     }
 
@@ -202,7 +202,8 @@ public sealed class BloodthirstProofTests(ITestOutputHelper output)
     [InlineData("Bloodthirst 1, bloodthirst 2")]
     [InlineData("Flying, bloodthirst 1")]
     [InlineData("(Bloodthirst 1)")]
-    public void TheReaderRefusesOtherShapes(string line) => _family.Read(Row(Prowler), line).Should().BeNull();
+    public void TheReaderRefusesOtherShapes(string line) =>
+        _family.Read(new CardEntity { TypeLine = "Creature", OracleText = line }, line).Should().BeNull();
 
     [Theory]
     [InlineData("Sorcery", "Bloodthirst 1")]

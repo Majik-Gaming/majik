@@ -2,6 +2,7 @@ using System.Text.RegularExpressions;
 using Majik.Core.CardData;
 using Majik.Core.CardText;
 using Majik.Core.Api.Tests.Catalog;
+using Majik.Core.Definitions;
 
 namespace Majik.Core.Api.Tests.NodePilot;
 
@@ -48,6 +49,19 @@ public static partial class PilotSlice
         string? Face = null, LineSection Section = default, bool Frozen = false)
     {
         internal PrintedLine? Occurrence { get; init; }
+
+        internal ActivatedAbilityDef? ReadActivation(Grammar grammar) => Occurrence is { } printed
+            ? grammar.ReadLine<ActivatedAbilityDef>(printed, Card, out _) : null;
+
+        // The proof of an activation body takes its host from the enclosing printed rule.
+        internal ActivatedAbilityDef? ReadScopedActivation(Grammar grammar)
+        {
+            if (Occurrence is not { IsModal: false } printed || printed is not (
+                { Context: PrintedParagraphContext.None, Section.Kind: SectionKind.LevelBand }
+                or { Context: PrintedParagraphContext.Station, Section.Kind: SectionKind.None })) return null;
+            return LineText.FaceEntity(Card, printed.Face) is { } host
+                ? grammar.ReadAbilitySyntax<ActivatedAbilityDef>(printed.Text, host, out _) : null;
+        }
     }
 
     public static bool IsSlice(string normalisedLine) =>

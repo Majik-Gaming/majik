@@ -97,11 +97,11 @@ public sealed class CompanionDeclarationTests
     [Fact]
     public void ReadsARealShortNameAndKeepsWojekBodyguardRefused()
     {
-        var named = new CardEntity { Name = "Brutus, the Loud", TypeLine = "Legendary Creature — Ogre" };
         const string shortened = "Brutus can't block alone.";
+        var named = new CardEntity { Name = "Brutus, the Loud", TypeLine = "Legendary Creature — Ogre", OracleText = shortened };
         Assert.Equal(shortened, Family.TryRender(Family.Read(named, shortened + " (Reminder text.)")!));
-        Assert.Null(Family.Read(new CardEntity { Name = "Fixture", TypeLine = "Creature // Creature" }, BlockOnly));
-        Assert.Null(Family.Read(new CardEntity { Name = "Fixture", TypeLine = "Enchantment" }, Combined));
+        Assert.Null(Family.Read(new CardEntity { Name = "Fixture", TypeLine = "Creature // Creature", OracleText = BlockOnly }, BlockOnly));
+        Assert.Null(Family.Read(new CardEntity { Name = "Fixture", TypeLine = "Enchantment", OracleText = Combined }, Combined));
         var wojek = EmbeddedCardRepository.Shared.GetByName("Wojek Bodyguard")!;
         Assert.NotNull(Family.Read(wojek, Combined));
         Assert.NotEmpty(CardPlayability.RefusedIn([wojek.Name], EmbeddedCardRepository.Shared));

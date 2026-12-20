@@ -36,13 +36,8 @@ public sealed class NodeReaderGuardTests(ITestOutputHelper output)
         {
             // The frozen comparison measures ability syntax, including a paragraph in a Station
             // charge band. Keep that scope attached to its occurrence, as it is in the game.
-            var tree = line.Occurrence switch
-            {
-                { Context: PrintedParagraphContext.Station, Section.Kind: SectionKind.None, IsModal: false } printed =>
-                    grammar.ReadAbilitySyntax<ActivatedAbilityDef>(printed.Text, line.Card, out _),
-                { } printed => grammar.ReadLine<ActivatedAbilityDef>(printed, line.Card, out _),
-                _ => null,
-            };
+            var tree = line.Occurrence?.Context == PrintedParagraphContext.Station
+                ? line.ReadScopedActivation(grammar) : line.ReadActivation(grammar);
             return new Outcome(line, tree, tree is null ? null : grammar.Start(line.Card).Render(NodeKind.Ability, tree));
         }),
     ];
