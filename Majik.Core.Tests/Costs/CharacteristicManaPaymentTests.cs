@@ -1,4 +1,5 @@
 using FluentAssertions;
+using FluentAssertions.Execution;
 using Majik.Core.Abilities;
 using Majik.Core.CardData.Factories;
 using Majik.Core.Cards;
@@ -398,6 +399,104 @@ public sealed class CharacteristicManaPaymentTests
     }
 
     [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task AnEnablingCostWithoutATapSymbolMayLeaveItsManaUnspent(bool tapElves)
+    {
+        using var game = new TestGame();
+        var you = game.Alice;
+        var source = (Permanent)game.Place(you, tapElves ? "Heritage Druid" : "Wall of Roots");
+        var enabler = ManaAbilityUse.Of(source, 0);
+        Permanent gate;
+        if (tapElves)
+        {
+            var lord = game.Place(you, new Creature("Elf lord", "", 1, 1));
+            var witness = game.Place(you, new Creature("Elf witness", "", 3, 3, subtypes: [CardSubtype.Elf]));
+            var helper = game.Place(you, new Creature("Elf helper", "", 1, 1, subtypes: [CardSubtype.Elf]));
+            game.Services.Effects.Register(PtEffects.Lord(lord, CardSubtype.Elf, tappedOnly: true));
+            enabler = enabler with { CostObjects = [source, witness, helper] };
+            gate = PowerGate(game);
+        }
+        else gate = CounterGate(game);
+
+        var mana = ManaCost.Parse("B");
+        var total = TotalCost.OfMana(mana, ManaSpendContext.None);
+        var context = PaymentContext.For(you);
+        var black = ManaAbilityUse.Of(gate, 0);
+        var explicitPlan = Payment.PlanWith(total, context, [enabler, black]);
+        var reversed = Payment.PlanWith(total, context, [black, enabler]);
+        Payment.Validate(total, explicitPlan, context).IsValid.Should().BeTrue();
+        Payment.Validate(total, reversed, context).IsValid.Should().BeFalse();
+        (await Payment.ExecuteAsync(total, reversed, context, game.Context())).Paid.Should().BeFalse();
+        you.ManaPool.IsEmpty.Should().BeTrue();
+        gate.IsTapped.Should().BeFalse();
+
+        using var assertions = new AssertionScope();
+        var resolver = new ManaPaymentResolver(game.Services.Effects);
+        resolver.ProblemWith(you, mana, [source, gate], ManaSpendContext.None, null, "the spell").Should().BeNull();
+        resolver.OptionsFor(you, mana, ManaSpendContext.None, null, autoAvailable: true)
+            .Sources.Select(option => option.Source).Should().BeEquivalentTo([source, gate]);
+        var named = resolver.PlanFor(you, mana, new SourceChoice([gate, source]), ManaSpendContext.None,
+            spendAsAnyColor: false, out _, out _);
+        named?.Select(ability => ability.Source).Should().Equal(source, gate);
+        Payment.IsPayable(total, context).Should().BeTrue();
+        var proposal = Payment.Propose(total, context);
+        proposal?.Activations.Select(step => step.Source).Should().Equal(source.Ref, gate.Ref);
+        (await Payment.ExecuteAsync(total, proposal ?? explicitPlan, context, game.Context())).Paid.Should().BeTrue();
+        you.ManaPool.Units.Select(unit => unit.Color).Should().Equal(Enumerable.Repeat(ManaColor.Green, tapElves ? 3 : 1));
+        gate.IsTapped.Should().BeTrue();
+        source.IsTapped.Should().Be(tapElves);
+        source.Counters.Count(CounterType.MinusZeroMinusOne).Should().Be(tapElves ? 0 : 1);
+        named.Should().NotBeNull();
+        proposal.Should().NotBeNull();
+    }
+
+    [Fact]
+    public void ACounterCostCannotBeNamedWhenItLeavesOnlyUnneededManaAndEnablesNothing()
+    {
+        using var game = new TestGame();
+        var you = game.Alice;
+        var wall = (Permanent)game.Place(you, "Wall of Roots");
+        CountersService.Add(wall, CounterType.MinusZeroMinusOne);
+        var gate = CounterGate(game);
+        var mana = ManaCost.Parse("B");
+        var resolver = new ManaPaymentResolver(game.Services.Effects);
+
+        resolver.OptionsFor(you, mana, ManaSpendContext.None, null, autoAvailable: true)
+            .Sources.Select(option => option.Source).Should().Equal(gate);
+        resolver.ProblemWith(you, mana, [wall, gate], ManaSpendContext.None, null, "the spell")
+            .Should().BeOfType<ManaPaymentProblem>().Which.Kind.Should().Be(ManaPaymentProblemKind.SourceCannotPay);
+    }
+
+    [Fact]
+    public async Task AStableLandGrantDoesNotHideWhichIdenticalSourceEnablesAMutableGrant()
+    {
+        using var game = new TestGame();
+        var you = game.Alice;
+        var wrong = (Permanent)game.Place(you, "Wastes");
+        var witness = (Permanent)game.Place(you, "Wastes");
+        CountersService.Add(witness, CounterType.Charge);
+        var verge = (Permanent)game.Place(you, "Hushwood Verge");
+        game.Enter(game.Bob, DryadOfTheIlysianGroveFactory.Create(game.Bob, game.Services.Effects, game.Services.EventBus));
+        var lord = game.Place(you, new Artifact("Tap-sensitive land grant", ""));
+        var affected = ObjectFilter.Is(CardType.Land) & (ObjectFilter.Tapped & ObjectFilter.HasCounters(CounterType.Charge));
+        game.Services.Effects.Register(TypeEffects.AddSubtypeToPermanents(lord, affected, CardSubtype.Plains));
+
+        var total = TotalCost.OfMana(ManaCost.Parse("W"), ManaSpendContext.None);
+        var context = PaymentContext.For(you);
+        var white = ManaAbilityUse.Of(verge, 1);
+        Payment.Validate(total, Payment.PlanWith(total, context, [ManaAbilityUse.Of(wrong, 0), white]), context)
+            .IsValid.Should().BeFalse();
+        var proposal = Payment.Propose(total, context);
+        proposal.Should().NotBeNull();
+        proposal!.Activations.Select(step => step.Source).Should().Equal(witness.Ref, verge.Ref);
+        (await Payment.ExecuteAsync(total, proposal, context, game.Context())).Paid.Should().BeTrue();
+        wrong.IsTapped.Should().BeFalse();
+        CurrentTypes.HasSubtype(witness, CardSubtype.Plains).Should().BeTrue();
+        you.ManaPool.Units.Select(unit => unit.Color).Should().Equal(ManaColor.Colorless);
+    }
+
+    [Theory]
     [InlineData(false)]
     [InlineData(true)]
     public void APriceDoesNotOfferAnUnsupportedActivationCondition(bool supported)
@@ -484,6 +583,14 @@ public sealed class CharacteristicManaPaymentTests
         artifact.AddAbility(new ManaAbility(artifact, game.Alice, ManaCost.Parse("B"),
             ManaRead.Controls(artifact, ObjectFilter.Is(CardType.Creature) & ObjectFilter.PowerAtLeast(4))));
         return artifact;
+    }
+
+    private static Permanent CounterGate(TestGame game)
+    {
+        var gate = game.Place(game.Alice, new Artifact("Counter gate", ""));
+        gate.AddAbility(new ManaAbility(gate, game.Alice, ManaCost.Parse("B"),
+            ManaRead.Controls(gate, ObjectFilter.Is(CardType.Creature) & ObjectFilter.HasCounters(CounterType.MinusZeroMinusOne))));
+        return gate;
     }
 
     private static ManaAbilityUse Use(TestGame game, Permanent source, IManaAbility ability)

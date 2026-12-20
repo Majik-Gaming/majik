@@ -395,9 +395,9 @@ public sealed partial class ManaPaymentResolver
                 if (state.IsUnavailable(source) || (ability.TapsAsCost && state.Tapped.Contains(source))) continue;
                 if (alike.TryGetValue(source, out var same) && !triedTaps.Add((same, at))) continue;
                 if (!stillRequired && IsSaturated(state, ability)) continue;
-                // CR 106.4, 605.3a. A tap can make a later mana activation legal
-                // even if the payment leaves all of this activation's mana floating.
-                if (!contributes && !(characteristicOrder && ability.TapsAsCost)
+                // CR 106.4, 605.3a. An activation can change the projected read
+                // of a later one even if all of its own mana stays in the pool.
+                if (!contributes && !characteristicOrder
                     && !(state.HasPaidResource && ManaPaymentState.HasVariableOutput(ability))
                     && !ProjectedManaAbility.UnitsOf(ability).Any(u => filterSpends.Any(u.CanSpendOn))
                     && (!stillRequired || manual && !cost.HybridResolutions().Any(plain => Helps(plain, Count(opening), ProjectedManaAbility.CountsOf(ability)))))
@@ -442,7 +442,7 @@ public sealed partial class ManaPaymentResolver
                     continue;
                 var usable = ManaPool.CountOf(output.Where(u => spend is null || u.CanSpendOn(spend.Value)));
                 if (!usable.IsEmpty && cost.HybridResolutions().Any(plain => Helps(plain, counts, usable))) continue;
-                if (characteristicOrder && path[i].TapsAsCost
+                if (characteristicOrder
                     && After(initial, path.Where((_, index) => index != i).ToArray(), spend, keepLastLife, reservedLife) is null)
                     continue;
                 return false;

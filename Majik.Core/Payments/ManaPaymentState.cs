@@ -11,6 +11,7 @@ using Majik.Core.Mana;
 using Majik.Core.Players;
 using Majik.Core.Targeting;
 using Majik.Core.ValueObjects;
+using Majik.Core.Zones;
 
 namespace Majik.Core.Payments;
 
@@ -81,26 +82,44 @@ internal sealed record ManaPaymentState(Player Payer, ManaPool Pool, int Life, i
             if (effect.Layer > Layer.Type || !effect.ChangesCharacteristics) continue;
             if (intrinsicLandManaOnly && PreservesIntrinsicLandMana(effect)) continue;
             if (tapsOnly && StaysFixedWhileTapping(effect)) continue;
-            if (effect.StaticAbilityOf is { Zone: Zones.ZoneType.Battlefield } || effect.IsLive()) return true;
+            if (effect.StaticAbilityOf is { Zone: ZoneType.Battlefield } || effect.IsLive()) return true;
         }
         return false;
     }
 
     private static bool StaysFixedWhileTapping(ContinuousEffect effect)
     {
-        // CR 601.2g, 613. A fixed change to one object stays in force through
-        // taps. Dynamic selectors, opaque changes and other duration terms
-        // can depend on facts a payment changes.
-        if (effect is not DefinedEffect { Def: var definition }
-            || definition.Affects != Selector.Source
+        // CR 601.2g, 613. A fixed change to one object, or a static land grant
+        // that reads only the Land type and control, stays in force through
+        // taps unless another early writer changes those inputs. The outer
+        // scan still sees those writers, including control and copy effects.
+        if (effect is not IDefinedEffect { Def: var definition }
             || definition.Duration is DurationDef.Conditional conditional
                 && conditional.Conditions.Any(term => term.State != DurationState.OnBattlefield))
             return false;
+        var fixedSelection = effect switch
+        {
+            DefinedEffect => definition.Affects == Selector.Source,
+            DefinedStaticEffect { Grant: null, SelfGrant: null } =>
+                definition.Affects is ZoneSelector { Zone: ZoneType.Battlefield, Filter: var filter }
+                && ReadsOnlyLandTypeAndControl(filter),
+            _ => false,
+        };
+        if (!fixedSelection) return false;
         foreach (var part in definition.Parts)
             if (part.Sublayer <= Sublayer.Type && part is not (LayerPart.Type or LayerPart.Control))
                 return false;
         return true;
     }
+
+    private static bool ReadsOnlyLandTypeAndControl(ObjectFilter filter) => filter switch
+    {
+        ObjectFilter.AnyObject or ObjectFilter.ControlledByYou or ObjectFilter.HasCardType { Type: CardType.Land } => true,
+        ObjectFilter.And(var left, var right) => ReadsOnlyLandTypeAndControl(left) && ReadsOnlyLandTypeAndControl(right),
+        ObjectFilter.Or(var left, var right) => ReadsOnlyLandTypeAndControl(left) && ReadsOnlyLandTypeAndControl(right),
+        ObjectFilter.Not(var inner) => ReadsOnlyLandTypeAndControl(inner),
+        _ => false,
+    };
 
     private static bool PreservesIntrinsicLandMana(ContinuousEffect effect)
     {

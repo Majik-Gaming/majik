@@ -1,5 +1,6 @@
 using FluentAssertions;
 using Majik.Core.Abilities;
+using Majik.Core.CardData.Factories;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Counters;
@@ -66,6 +67,14 @@ public sealed class ManaPaymentGroupedSourceTests(ITestOutputHelper output)
     [InlineData("types", 8)]
     [InlineData("types", 10)]
     [InlineData("types", 12)]
+    [InlineData("dryad", 6)]
+    [InlineData("dryad", 8)]
+    [InlineData("dryad", 10)]
+    [InlineData("dryad", 12)]
+    [InlineData("yavimaya", 6)]
+    [InlineData("yavimaya", 8)]
+    [InlineData("yavimaya", 10)]
+    [InlineData("yavimaya", 12)]
     public void UnrelatedCharacteristicChangesLeaveIndependentForestPaymentsGrouped(string effect, int forests)
     {
         using var game = new TestGame();
@@ -78,12 +87,29 @@ public sealed class ManaPaymentGroupedSourceTests(ITestOutputHelper output)
             game.Services.Effects.Register(ControlEffects.GainWhileOnBattlefield(bears, game.Bob, sower));
             bears.Controller.Should().BeSameAs(game.Bob);
         }
-        else
+        else if (effect == "types")
         {
             var island = (Permanent)game.Place(game.Bob, "Island");
             island.Tap();
             game.Services.Effects.Register(TypeEffects.AddSubtype(island, CardSubtype.Swamp));
             CurrentTypes.HasSubtype(island, CardSubtype.Swamp).Should().BeTrue();
+        }
+        else
+        {
+            var island = (Permanent)game.Place(game.Bob, "Island");
+            if (effect == "dryad")
+            {
+                game.Enter(game.Bob,
+                    DryadOfTheIlysianGroveFactory.Create(game.Bob, game.Services.Effects, game.Services.EventBus));
+                CurrentTypes.HasSubtype(island, CardSubtype.Plains).Should().BeTrue();
+            }
+            else
+            {
+                game.Enter(game.Bob,
+                    YavimayaCradleOfGrowthFactory.Create(game.Bob, game.Services.Effects, game.Services.EventBus));
+                CurrentTypes.HasSubtype(island, CardSubtype.Forest).Should().BeTrue();
+            }
+            CurrentTypes.HasSubtype(verge, CardSubtype.Plains).Should().BeFalse();
         }
 
         var (payment, _) = Select(game, $"{{{forests}}}{{W}}");
