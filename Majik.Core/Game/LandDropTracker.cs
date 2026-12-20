@@ -50,13 +50,12 @@ public sealed class LandDropTracker
     internal void GrantAdditionalPlayThisTurn(Player player) =>
         SetMaxLandDropsThisTurn(player, MaxLandDropsThisTurn(player) + 1);
 
-    // A fork must carry the cap and the drops already charged against it for a seat with a turn grant.
-    internal void CopyTurnCapsFrom(LandDropTracker source, IReadOnlyDictionary<Player, Player> players)
+    // CR 305.2a–b: a fork compares all land plays already used with the current allowance.
+    internal void CopyTurnStateFrom(LandDropTracker source, IReadOnlyDictionary<Player, Player> players)
     {
-        foreach (var (player, cap) in source._maxPerTurn)
+        foreach (var (player, copy) in players)
         {
-            if (!players.TryGetValue(player, out var copy)) continue;
-            _maxPerTurn.Add(copy, cap);
+            if (source._maxPerTurn.TryGetValue(player, out var cap)) _maxPerTurn.Add(copy, cap);
             if (source._used.TryGetValue(player, out var used)) _used.Add(copy, used);
         }
     }

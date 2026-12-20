@@ -78,9 +78,7 @@ public sealed class SandboxGame
 
     /// <summary>
     /// The sandbox's <see cref="LandDropTracker"/> (CR 305.2). Exposed so the
-    /// bot search can read per-seat drops-used at a snapshot point (tree-state
-    /// reuse) — the tally lives on the driver, not on the players, so a
-    /// players-only snapshot cannot carry it otherwise.
+    /// bot search can read the per-seat tally at a snapshot point (tree-state reuse).
     /// </summary>
     public LandDropTracker LandDrops { get; }
 
@@ -121,13 +119,9 @@ public sealed class SandboxGame
     /// </para>
     ///
     /// <para>
-    /// <paramref name="landDropsUsed"/> is optional (tree-state-reuse seam,
-    /// CR 305.2): per-seat (by <see cref="Player.Id"/>) land drops already used
-    /// in the resumed turn. When supplied, the sandbox's fresh
-    /// <see cref="LandDropTracker"/> is seeded for the matching CLONED players
-    /// so a restored mid-turn position does not re-offer a land drop the
-    /// snapshot's turn already consumed. The source game's current turn-only
-    /// cap and used drops for each seat with such a cap are carried by the game copy.
+    /// The game copy carries the source game's current turn-only caps and land plays used
+    /// (CR 305.2a–b). <paramref name="landDropsUsed"/> optionally overrides the tally
+    /// for the matching seats (by <see cref="Player.Id"/>) when resuming a stored position.
     /// </para>
     ///
     /// <para>
@@ -165,9 +159,7 @@ public sealed class SandboxGame
             agents[clonePlayer] = agentFactory(clonePlayer);
         }
 
-        // CR 305.2 — tree-state-reuse seam: seed the fresh tracker with the
-        // per-seat drops already used in the resumed (snapshot) turn, keyed by
-        // stable Player.Id onto the cloned players.
+        // CR 305.2 — an explicit snapshot tally takes precedence for the seats it names.
         if (landDropsUsed != null)
         {
             foreach (var clonePlayer in cloned.Players)

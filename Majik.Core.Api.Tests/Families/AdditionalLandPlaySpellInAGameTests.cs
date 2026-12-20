@@ -147,17 +147,28 @@ public sealed class AdditionalLandPlaySpellInAGameTests
     [InlineData(true)]
     public async Task EachCopyGrantsAndDrawsForItsControllerWithoutChangingWhenLandsAreLegal(bool ownCopy)
     {
-        using var game = new TestGame(new(Deck: ScenarioKit.Library), new(Deck: ScenarioKit.Library));
-        var copier = ownCopy ? game.Alice : game.Bob;
+        using var game = new TestGame(new(Deck: ScenarioKit.Library), new(Deck: ScenarioKit.Library),
+            new(Deck: ScenarioKit.Library));
+        var third = game.Players[2];
+        var copier = ownCopy ? game.Alice : third;
+        var opposingLand = game.Place(third, "Forest", ZoneType.Hand);
         var draws = game.Record<CardDrawnEvent>();
         await ScenarioKit.CastAndCopy(game, game.Alice, copier, Explore, "1G");
 
         draws.Select(draw => draw.Player).Should().Equal(copier, game.Alice);
         game.Services.LandDrops.MaxLandDropsThisTurn(game.Alice).Should().Be(ownCopy ? 3 : 2);
-        game.Services.LandDrops.MaxLandDropsThisTurn(game.Bob).Should().Be(ownCopy ? 1 : 2);
-        var opposingLand = game.Place(game.Bob, "Forest", ZoneType.Hand);
-        game.Services.LandDrops.CanPlayLand(game.Bob, game.Alice, StepStateType.PreCombatMain, true, out _).Should().BeFalse();
-        (await Play(game, game.Bob, opposingLand)).Should().BeFalse();
+        game.Services.LandDrops.MaxLandDropsThisTurn(game.Bob).Should().Be(1);
+        game.Services.LandDrops.MaxLandDropsThisTurn(third).Should().Be(ownCopy ? 1 : 2);
+        (await Play(game, third, opposingLand)).Should().BeFalse();
+
+        var fork = Fork(game.Game);
+        var forkThird = fork.State.PlayerFor(third);
+        using (fork.Driver.Open())
+        {
+            fork.LandDrops.MaxLandDropsThisTurn(forkThird).Should().Be(ownCopy ? 1 : 2);
+            (await fork.Driver.ActAsync(forkThird, new PriorityAction.PlayLand(fork.State.CardMap[opposingLand.InstanceId])))
+                .Should().BeFalse();
+        }
     }
 
     [Fact]
@@ -165,36 +176,64 @@ public sealed class AdditionalLandPlaySpellInAGameTests
     {
         using var game = new TestGame(new(Deck: ScenarioKit.Library));
         var normal = game.Place(game.Alice, "Forest", ZoneType.Hand);
+        var extra = game.Place(game.Alice, "Island", ZoneType.Hand);
+        var spare = game.Place(game.Alice, "Mountain", ZoneType.Hand);
         (await Play(game, game.Alice, normal)).Should().BeTrue();
         await ScenarioKit.Cast(game, game.Alice, Explore, "1G");
-        var waiting = Fork(game.Game, new Dictionary<Guid, int> { [game.Alice.Id] = 1 });
-        waiting.State.IsComplete.Should().BeTrue();
-        using (waiting.UncheckedDriver.Open()) await waiting.UncheckedDriver.PriorityRoundAsync();
-        waiting.LandDrops.MaxLandDropsThisTurn(waiting.Game.Players[0]).Should().Be(2);
-        waiting.LandDrops.DropsUsedThisTurn(waiting.Game.Players[0]).Should().Be(1);
+        var waiting = Fork(game.Game);
+        foreach (var copy in new[] { Fork(waiting.Game), waiting })
+        {
+            var player = copy.Game.Players[0];
+            using var run = copy.Driver.Open();
+            copy.LandDrops.MaxLandDropsThisTurn(player).Should().Be(1);
+            (await PlayIn(copy, player, extra)).Should().BeFalse();
+            await copy.Driver.PriorityRoundAsync();
+            copy.LandDrops.MaxLandDropsThisTurn(player).Should().Be(2);
+            await UseRemainingPlay(copy, player);
+        }
         game.Services.LandDrops.MaxLandDropsThisTurn(game.Alice).Should().Be(1);
+        game.Services.LandDrops.DropsUsedThisTurn(game.Alice).Should().Be(1);
         game.Services.Stack.Count.Should().Be(1);
+        extra.Zone.Should().Be(ZoneType.Hand);
 
         await game.ResolveAsync();
         var granted = Fork(game.Game);
         var nested = Fork(granted.Game);
-        foreach (var copy in new[] { granted, nested })
+        var nestedPlayer = nested.Game.Players[0];
+        using (nested.Driver.Open())
         {
-            copy.State.IsComplete.Should().BeTrue();
-            var player = copy.Game.Players[0];
-            copy.LandDrops.MaxLandDropsThisTurn(player).Should().Be(2);
-            copy.LandDrops.DropsUsedThisTurn(player).Should().Be(1);
-            copy.LandDrops.CanPlayLand(player, player, StepStateType.PreCombatMain, true, out _).Should().BeTrue();
+            nested.LandDrops.MaxLandDropsThisTurn(nestedPlayer).Should().Be(2);
+            nested.Driver.BeginStep(StepStateType.BeginningOfCombat);
+            (await PlayIn(nested, nestedPlayer, extra)).Should().BeFalse();
+            nested.Driver.BeginStep(StepStateType.PostCombatMain);
+            await UseRemainingPlay(nested, nestedPlayer);
         }
-        nested.LandDrops.RecordLandPlayed(nested.Game.Players[0]);
-        nested.LandDrops.CanPlayLand(nested.Game.Players[0], nested.Game.Players[0], StepStateType.PreCombatMain, true, out _)
-            .Should().BeFalse();
+        await nested.ResumeAsync(PhaseStateType.TurnEnding, nestedPlayer, turnNumber: 1, maxTurns: 1);
+        nested.LandDrops.MaxLandDropsThisTurn(nestedPlayer).Should().Be(1);
+        nested.LandDrops.DropsUsedThisTurn(nestedPlayer).Should().Be(2);
+        var afterCleanup = Fork(nested.Game);
+        afterCleanup.LandDrops.MaxLandDropsThisTurn(afterCleanup.Game.Players[0]).Should().Be(1);
+        afterCleanup.LandDrops.DropsUsedThisTurn(afterCleanup.Game.Players[0]).Should().Be(2);
+
+        granted.LandDrops.MaxLandDropsThisTurn(granted.Game.Players[0]).Should().Be(2);
         granted.LandDrops.DropsUsedThisTurn(granted.Game.Players[0]).Should().Be(1);
+        game.Services.LandDrops.MaxLandDropsThisTurn(game.Alice).Should().Be(2);
         game.Services.LandDrops.DropsUsedThisTurn(game.Alice).Should().Be(1);
 
         var seeded = Fork(granted.Game, new Dictionary<Guid, int> { [game.Alice.Id] = 0 });
         seeded.LandDrops.MaxLandDropsThisTurn(seeded.Game.Players[0]).Should().Be(2);
         seeded.LandDrops.DropsUsedThisTurn(seeded.Game.Players[0]).Should().Be(0);
+
+        async Task UseRemainingPlay(SandboxGame copy, Player player)
+        {
+            copy.LandDrops.DropsUsedThisTurn(player).Should().Be(1);
+            (await PlayIn(copy, player, extra)).Should().BeTrue();
+            (await PlayIn(copy, player, spare)).Should().BeFalse("the fork already used both land plays");
+            copy.LandDrops.DropsUsedThisTurn(player).Should().Be(2);
+        }
+
+        static Task<bool> PlayIn(SandboxGame copy, Player player, ICard land) =>
+            copy.Driver.ActAsync(player, new PriorityAction.PlayLand(copy.State.CardMap[land.InstanceId]));
     }
 
     [Fact]
@@ -244,8 +283,10 @@ public sealed class AdditionalLandPlaySpellInAGameTests
                 host => host.SubscribePrompts(prompt => prompts.Writer.TryWrite(prompt))).WaitAsync(HangGuard.Bound);
             var prompt = await Next();
             while (prompts.Reader.TryRead(out var later)) prompt = later;
+            Assert.Equal(1, replay.LandDrops.DropsUsedThisTurn(replay.Alice));
             while (!replay.LiveStack.IsEmpty || prompt.PlayerId != replay.Alice.Id)
                 prompt = await Answer(new PassPriorityCommand());
+            Assert.Equal(2, replay.LandDrops.MaxLandDropsThisTurn(replay.Alice));
 
             var replayedExtra = Assert.Single(replay.Alice.Zones.Hand.CardsView, card => card.Name == "Island");
             var replayedSpare = Assert.Single(replay.Alice.Zones.Hand.CardsView, card => card.Name == "Mountain");
