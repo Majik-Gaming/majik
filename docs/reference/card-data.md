@@ -37,6 +37,8 @@ How a deck of a format is built is data too: `GameFormat.DeckRules()` (`DeckRule
 
   `GeneratedSourceReviewGuardTests` checks that string values are builder data. It uses the constructor or builder
   receiver and the declared parameter to decide which vocabulary applies, resolving explicit argument names first.
+  Mana costs and tap-mana outputs have separate destinations. A string sequence must contain string literals throughout.
+  The reviewed file name and generated class must identify the same exact printed card as its `CardName` constant.
   A `Seq.Of(...)` keyword list is valid only in an approved keyword parameter. The card supplies the context for its
   self-references and printed ability labels. Writer fixtures run the same review on the emitted source in memory.
 - <a id="family-definition-writers"></a>**Each family writes its own abilities (#6076).** `DefinitionSource` writes only the file's envelope (header, imports, class, card characteristics); the C# of an ability comes from the family that defines it, so a family pull request never edits a file another family's pull request edits.

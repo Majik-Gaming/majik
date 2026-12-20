@@ -18,16 +18,20 @@ namespace Majik.Core.Tests.CardText;
 
 /// <summary>Classifies string values in the syntax the definition writers emit. The approved inputs name
 /// the engine declaration and parameter. The declarations supply the actual argument order and names.</summary>
-internal sealed partial class GeneratedBuilderLiterals(CardEntity? suppliedCard)
+internal sealed partial class GeneratedBuilderLiterals(CardEntity? suppliedCard, string? expectedClass)
 {
     private enum Rule
     {
         Refuse, SacrificeNoun, TapNoun, FlavorWord, Source, ThisObject, Keyword, Marker, PlainKeyword,
-        FilterKeyword, KeywordSequence, SequenceItem, TargetCreature, TargetsLambda, EmptyMana,
+        FilterKeyword, KeywordSequence, ManaSequence, SequenceItem, TargetCreature, TargetsLambda, CostsLambda,
+        CardMana, ManaCost, ManaOutput,
     }
 
     private static readonly FrozenDictionary<string, Call[]> Constructors = new[]
     {
+        Constructor(typeof(CostDef.Mana), "cost", Rule.ManaCost),
+        Constructor(typeof(EquipDef), nameof(EquipDef.Cost), Rule.ManaCost),
+        Constructor(typeof(TapManaDef), nameof(TapManaDef.Outputs), Rule.ManaSequence),
         Constructor(typeof(CostDef.Sacrifice), "noun", Rule.SacrificeNoun),
         Constructor(typeof(CostDef.TapPermanents), "noun", Rule.TapNoun),
         Constructor(typeof(ActivatedAbilityDef), "flavorWord", Rule.FlavorWord),
@@ -50,18 +54,23 @@ internal sealed partial class GeneratedBuilderLiterals(CardEntity? suppliedCard)
     private static readonly Call[] Grant = Methods(typeof(EffectDef), nameof(EffectDef.Grant), "keywords", Rule.Keyword);
     private static readonly Call[] AddKeywords = Methods(typeof(AbilityChange), nameof(AbilityChange.AddKeywords), "keywords", Rule.PlainKeyword);
     private static readonly Call[] HasKeyword = Methods(typeof(ObjectFilter), nameof(ObjectFilter.HasKeyword), "keyword", Rule.FilterKeyword);
+    private static readonly Call[] Mana = Methods(typeof(CostListBuilder), nameof(CostListBuilder.Mana), "cost", Rule.ManaCost);
     private static readonly Call[] Target = Methods(typeof(TargetListBuilder), nameof(TargetListBuilder.Target), "phrase", Rule.TargetCreature);
     private static readonly Call[] Sequence = Methods(typeof(Seq), nameof(Seq.Of), "items", Rule.SequenceItem);
     private static readonly FrozenDictionary<string, Call[]> CardFactories = typeof(CardDefinition)
         .GetMethods(BindingFlags.Public | BindingFlags.Static | BindingFlags.DeclaredOnly)
         .Where(method => method.ReturnType == typeof(CardDefinitionBuilder))
         .GroupBy(method => method.Name, StringComparer.Ordinal)
-        .ToFrozenDictionary(group => group.Key, group => group.Select(method => new Call(method, "manaCost", Rule.EmptyMana)).ToArray(), StringComparer.Ordinal);
+        .ToFrozenDictionary(group => group.Key, group => group.Select(method => new Call(method, "manaCost", Rule.CardMana)).ToArray(), StringComparer.Ordinal);
     private static readonly FrozenSet<string> FluentMethods = typeof(CardDefinitionBuilder)
         .GetMethods(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly)
         .Where(method => method.ReturnType == typeof(CardDefinitionBuilder)).Select(method => method.Name)
         .Append(nameof(CrewDefinitions.WithCrew)).ToFrozenSet(StringComparer.Ordinal);
-    private static readonly Call[] Activated = Methods(typeof(CardDefinitionBuilder), nameof(CardDefinitionBuilder.Activated), "targets", Rule.TargetsLambda);
+    private static readonly FrozenSet<string> CostMethods = typeof(CostListBuilder)
+        .GetMethods(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly)
+        .Where(method => method.ReturnType == typeof(CostListBuilder)).Select(method => method.Name).ToFrozenSet(StringComparer.Ordinal);
+    private static readonly Call[] ActivatedTargets = Methods(typeof(CardDefinitionBuilder), nameof(CardDefinitionBuilder.Activated), "targets", Rule.TargetsLambda);
+    private static readonly Call[] ActivatedCosts = Methods(typeof(CardDefinitionBuilder), nameof(CardDefinitionBuilder.Activated), "costs", Rule.CostsLambda);
     private static readonly Call[] Spell = Methods(typeof(CardDefinitionBuilder), nameof(CardDefinitionBuilder.Spell), "targets", Rule.TargetsLambda);
 
     private static readonly FrozenSet<string> Keywords = KeywordNames.All.ToFrozenSet(StringComparer.OrdinalIgnoreCase);
@@ -75,12 +84,11 @@ internal sealed partial class GeneratedBuilderLiterals(CardEntity? suppliedCard)
     {
         if (!literal.IsKind(SyntaxKind.StringLiteralExpression) || literal.ContainsDiagnostics) return false;
         var value = literal.Token.ValueText;
-        if (ManaCostFamily.IsCost(value)) return true; // Mana symbols also appear in mana-option lists.
         if (literal.Parent is EqualsValueClauseSyntax
             { Parent: VariableDeclaratorSyntax { Identifier.ValueText: "CardName", Parent.Parent: FieldDeclarationSyntax field } }
             && field.Modifiers.Any(SyntaxKind.ConstKeyword) && field.Declaration.Type is PredefinedTypeSyntax type
             && type.Keyword.IsKind(SyntaxKind.StringKeyword))
-            return suppliedCard is null || value == suppliedCard.Name;
+            return CardAt(literal)?.Name == value;
 
         var rule = literal.Parent switch
         {
@@ -97,13 +105,20 @@ internal sealed partial class GeneratedBuilderLiterals(CardEntity? suppliedCard)
             Rule.ThisObject => value == "it" || SourceReference(literal, value),
             Rule.Keyword => IsPlainKeyword(value) || IsProtection(value),
             Rule.Marker => IsPlainKeyword(value) || KeywordMarkers.IsIntrinsicCombatMarker(value),
-            Rule.PlainKeyword or Rule.SequenceItem => IsPlainKeyword(value),
+            Rule.PlainKeyword => IsPlainKeyword(value),
             Rule.FilterKeyword => Keywords.Contains(value),
             Rule.TargetCreature => value == "target creature",
-            Rule.EmptyMana => value.Length == 0,
+            Rule.CardMana => value.Length == 0 || IsManaCost(value),
+            Rule.ManaCost => IsManaCost(value),
+            Rule.ManaOutput => ProducedMana().IsMatch(value),
             _ => false,
         };
     }
+
+    public bool ExpectedCardIsDeclared(SyntaxNode root) => expectedClass is null
+        || root is CompilationUnitSyntax { Members: [FileScopedNamespaceDeclarationSyntax
+            { Name: var name, Members: [ClassDeclarationSyntax type] }] }
+        && NameOf(name) == DefinitionGenerator.GeneratedNamespace && CardAt(type) is not null;
 
     private static Rule ArgumentRule(ArgumentSyntax argument)
     {
@@ -119,12 +134,32 @@ internal sealed partial class GeneratedBuilderLiterals(CardEntity? suppliedCard)
             nameof(EffectDef.Grant) when NamesType(member.Expression, typeof(EffectDef)) => Bind(Grant, list, argument),
             nameof(AbilityChange.AddKeywords) when NamesType(member.Expression, typeof(AbilityChange)) => Bind(AddKeywords, list, argument),
             nameof(ObjectFilter.HasKeyword) when NamesType(member.Expression, typeof(ObjectFilter)) => Bind(HasKeyword, list, argument),
-            nameof(TargetListBuilder.Target) when IsTargetBuilder(member.Expression) => Bind(Target, list, argument),
+            nameof(CostListBuilder.Mana) when IsLambdaBuilder(member.Expression, Rule.CostsLambda) => Bind(Mana, list, argument),
+            nameof(TargetListBuilder.Target) when IsLambdaBuilder(member.Expression, Rule.TargetsLambda) => Bind(Target, list, argument),
             nameof(Seq.Of) when NamesType(member.Expression, typeof(Seq)) && IsStringSequence(member.Name)
-                && call.Parent is ArgumentSyntax { Parent: ArgumentListSyntax { Parent: ObjectCreationExpressionSyntax owner } parameters } sequence
-                && ConstructorRule(owner, parameters, sequence) == Rule.KeywordSequence => Bind(Sequence, list, argument),
+                => SequenceRule(call, list, argument),
             var name when NamesType(member.Expression, typeof(CardDefinition)) && CardFactories.TryGetValue(name, out var factory)
                 => Bind(factory, list, argument),
+            _ => Rule.Refuse,
+        };
+    }
+
+    private static Rule SequenceRule(InvocationExpressionSyntax call, ArgumentListSyntax list, ArgumentSyntax argument)
+    {
+        if (call.Parent is not ArgumentSyntax
+                { Parent: ArgumentListSyntax { Parent: ObjectCreationExpressionSyntax owner } parameters } sequence
+            || Bind(Sequence, list, argument) != Rule.SequenceItem)
+            return Rule.Refuse;
+
+        // The writer emits literal strings throughout a string sequence. In an inferred Seq.Of,
+        // a sibling enum or another expression changes what this call can bind to.
+        if (list.Arguments.Any(item => item.NameColon is not null || !item.Expression.IsKind(SyntaxKind.StringLiteralExpression)))
+            return Rule.Refuse;
+
+        return ConstructorRule(owner, parameters, sequence) switch
+        {
+            Rule.KeywordSequence => Rule.PlainKeyword,
+            Rule.ManaSequence => Rule.ManaOutput,
             _ => Rule.Refuse,
         };
     }
@@ -159,11 +194,13 @@ internal sealed partial class GeneratedBuilderLiterals(CardEntity? suppliedCard)
         return false;
     }
 
-    private static bool IsTargetBuilder(ExpressionSyntax expression)
+    private static bool IsLambdaBuilder(ExpressionSyntax expression, Rule role)
     {
-        // A fluent series of declarations returns the same TargetListBuilder.
+        // A fluent series of declarations returns the lambda's original builder.
         while (expression is InvocationExpressionSyntax { Expression: MemberAccessExpressionSyntax { Name: IdentifierNameSyntax } member }
-               && member.Name.Identifier.ValueText == nameof(TargetListBuilder.Target)) expression = member.Expression;
+               && (role == Rule.CostsLambda ? CostMethods.Contains(member.Name.Identifier.ValueText)
+                   : member.Name.Identifier.ValueText == nameof(TargetListBuilder.Target)))
+            expression = member.Expression;
         if (expression is not IdentifierNameSyntax identifier) return false;
         var lambda = expression.FirstAncestorOrSelf<LambdaExpressionSyntax>();
         var parameter = lambda switch
@@ -178,11 +215,11 @@ internal sealed partial class GeneratedBuilderLiterals(CardEntity? suppliedCard)
             || !IsCardBuilder(method.Expression)) return false;
         var signatures = method.Name.Identifier.ValueText switch
         {
-            nameof(CardDefinitionBuilder.Activated) => Activated,
-            nameof(CardDefinitionBuilder.Spell) => Spell,
+            nameof(CardDefinitionBuilder.Activated) => role == Rule.CostsLambda ? ActivatedCosts : ActivatedTargets,
+            nameof(CardDefinitionBuilder.Spell) when role == Rule.TargetsLambda => Spell,
             _ => [],
         };
-        return Bind(signatures, list, argument) == Rule.TargetsLambda;
+        return Bind(signatures, list, argument) == role;
     }
 
     private static bool IsStringSequence(SimpleNameSyntax name) => name is IdentifierNameSyntax
@@ -206,12 +243,17 @@ internal sealed partial class GeneratedBuilderLiterals(CardEntity? suppliedCard)
 
     private CardEntity? CardAt(SyntaxNode location)
     {
-        if (suppliedCard is not null) return suppliedCard;
+        if (suppliedCard is not null && expectedClass is null) return suppliedCard;
         var type = location.FirstAncestorOrSelf<TypeDeclarationSyntax>();
         if (ReferenceEquals(_cardType, type)) return _card;
         _cardType = type;
         _lastReference = null;
-        _card = PrintedCardName(type) is { } name ? EmbeddedCardRepository.Shared.GetByName(name) : null;
+        _card = null;
+        if (PrintedCardName(type) is not { } name) return null;
+        var row = suppliedCard ?? EmbeddedCardRepository.Shared.GetByName(name);
+        if (row?.Name == name && (expectedClass is null
+            || type!.Identifier.ValueText == expectedClass && DefinitionGenerator.ClassName(row.Name) == expectedClass))
+            _card = row;
         return _card;
     }
 
@@ -221,17 +263,21 @@ internal sealed partial class GeneratedBuilderLiterals(CardEntity? suppliedCard)
         string? result = null;
         foreach (var member in type.Members)
         {
-            if (member is not FieldDeclarationSyntax field || !field.Modifiers.Any(SyntaxKind.ConstKeyword)) continue;
+            if (member is not FieldDeclarationSyntax field) continue;
             foreach (var variable in field.Declaration.Variables)
             {
                 if (variable.Identifier.ValueText != "CardName") continue;
-                if (result is not null || variable.Initializer?.Value is not LiteralExpressionSyntax name
-                    || !name.IsKind(SyntaxKind.StringLiteralExpression)) return null;
+                if (result is not null || !field.Modifiers.Any(SyntaxKind.ConstKeyword)
+                    || field.Declaration.Type is not PredefinedTypeSyntax { Keyword.RawKind: (int)SyntaxKind.StringKeyword }
+                    || variable.Initializer?.Value is not LiteralExpressionSyntax name
+                    || !name.IsKind(SyntaxKind.StringLiteralExpression) || name.ContainsDiagnostics) return null;
                 result = name.Token.ValueText;
             }
         }
         return result;
     }
+
+    private static bool IsManaCost(string value) => value.EndsWith('}') && ManaCostFamily.IsCost(value);
 
     private static bool IsPlainKeyword(string value) => Keywords.TryGetValue(value, out var printed) && value == printed;
 
@@ -240,6 +286,9 @@ internal sealed partial class GeneratedBuilderLiterals(CardEntity? suppliedCard)
 
     [GeneratedRegex("^an? [A-Za-z]+$")]
     private static partial Regex SacrificeNoun();
+
+    [GeneratedRegex(@"^(?:\{[WUBRGC]\})+\z")]
+    private static partial Regex ProducedMana();
 
     private static (Type Owner, Call[] Calls) Constructor(Type owner, string parameter, Rule rule) =>
         (owner, RulesFor(owner.GetConstructors(), parameter, rule));
@@ -305,9 +354,10 @@ internal sealed partial class GeneratedBuilderLiterals(CardEntity? suppliedCard)
 
         private static bool MatchesType(Type type, bool isParams, Rule rule) => rule switch
         {
-            Rule.KeywordSequence => type == typeof(Seq<string>),
+            Rule.KeywordSequence or Rule.ManaSequence => type == typeof(Seq<string>),
             Rule.SequenceItem => isParams && type.IsArray && type.GetElementType() is { IsGenericParameter: true },
             Rule.TargetsLambda => type == typeof(Action<TargetListBuilder>),
+            Rule.CostsLambda => type == typeof(Action<CostListBuilder>),
             _ => type == typeof(string) || isParams && type == typeof(string[]),
         };
 

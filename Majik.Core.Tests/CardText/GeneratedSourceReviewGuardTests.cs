@@ -23,7 +23,7 @@ public sealed class GeneratedSourceReviewGuardTests(ITestOutputHelper output)
     {
         var files = Directory.GetFiles(Folder, "*.cs");
         Assert.NotEmpty(files);
-        var problems = files.SelectMany(path => UnexpectedText(File.ReadAllText(path))
+        var problems = files.SelectMany(path => UnexpectedFile(File.ReadAllText(path), path)
             .Select(problem => $"{Path.GetFileName(path)}:{problem}")).ToArray();
         Assert.True(problems.Length == 0,
             "Generated definitions must use builder data; keep printed rules text and reminder text out of the source writer.\n"
@@ -160,18 +160,68 @@ public sealed class GeneratedSourceReviewGuardTests(ITestOutputHelper output)
 
     [Theory]
     [InlineData("Verdant Sun's Avatar", "PrintedReference: \"this creature\"", "Another: \"this creature\"")]
+    [InlineData("Verdant Sun's Avatar", "PrintedReference: \"this creature\"", "PrintedReference: \"{G}\"")]
     [InlineData("Dragonmaster Outcast", "Seq.Of(\"Flying\")", "Seq.Of(other: \"Flying\")")]
-    public void TheCommittedAndCurrentWriterOutputPassTheSameReview(string name, string printed, string wrongDestination)
+    [InlineData("Dragonmaster Outcast", "Seq.Of(\"Flying\")", "Seq.Of(\"{W}\")")]
+    [InlineData("Dragonmaster Outcast", "Seq.Of(\"Flying\")", "Seq.Of(other: \"{U}\")")]
+    [InlineData("Dragonmaster Outcast", "Seq.Of(\"Flying\")", "Seq.Of<CardSubtype>(\"Flying\")")]
+    [InlineData("Dragonmaster Outcast", "Seq.Of(\"Flying\")", "Seq.Of(CardSubtype.Dragon, \"Flying\")")]
+    [InlineData("Dragonmaster Outcast", "Seq.Of(\"Flying\")", "Seq.Of(\"Flying\", CardSubtype.Dragon)")]
+    [InlineData("Dragonmaster Outcast", "CardName = \"Dragonmaster Outcast\"", "CardName = \"When this creature enters, draw a card.\"")]
+    [InlineData("Dragonmaster Outcast", "CardName = \"Dragonmaster Outcast\"", "CardName = \"Deceptive Frostkite\"")]
+    [InlineData("Deceptive Frostkite", "new AbilityDef.Keyword(\"Flying\")", "new AbilityDef.Keyword(Name: \"{U}\")")]
+    public void TheCommittedAndCurrentWriterOutputPassTheSameReview(string name, string printed, string invalid)
     {
         var row = WriterTestKit.Pool(name);
         var file = Path.Combine(Folder, DefinitionGenerator.ClassName(name) + ".cs");
-        foreach (var source in new[] { File.ReadAllText(file), WriterTestKit.FileOf(row) })
-        {
-            Assert.Contains(printed, source);
-            Assert.Empty(UnexpectedText(source, row));
-            Assert.Contains(UnexpectedText(source.Replace(printed, wrongDestination, StringComparison.Ordinal), row),
-                issue => issue.Contains("unexpected string", StringComparison.Ordinal));
-        }
+        var committed = File.ReadAllText(file);
+        var written = WriterTestKit.FileOf(row);
+
+        Assert.Contains(printed, committed);
+        Assert.Contains(printed, written);
+        Assert.Empty(UnexpectedFile(committed, file));
+        Assert.Empty(UnexpectedWriter(written, row));
+        Assert.Contains(UnexpectedFile(committed.Replace(printed, invalid, StringComparison.Ordinal), file),
+            issue => issue.Contains("unexpected string", StringComparison.Ordinal));
+        Assert.Contains(UnexpectedWriter(written.Replace(printed, invalid, StringComparison.Ordinal), row),
+            issue => issue.Contains("unexpected string", StringComparison.Ordinal));
+    }
+
+    [Theory]
+    [InlineData("var rules = \"{G}\";")]
+    [InlineData("CardDefinition.Creature(name: \"{G}\", manaCost: \"{U}\", power: 2, toughness: 2);")]
+    [InlineData("new CostDef.Mana(other: \"{G}\");")]
+    [InlineData("new CostDef.Mana(cost: \"{G}\\n\");")]
+    [InlineData("new EquipDef(other: \"{G}\");")]
+    [InlineData("new TapManaDef(Price: Seq.Of(\"{U}\"), Outputs: default);")]
+    [InlineData("new TapManaDef(Outputs: Seq.Of<CardSubtype>(\"{U}\"));")]
+    [InlineData("new TapManaDef(Outputs: Seq.Of(ManaColor.Blue, \"{U}\"));")]
+    [InlineData("new TapManaDef(Outputs: Seq.Of(\"{X}\"));")]
+    [InlineData("new TapManaDef(Outputs: Seq.Of(\"{W}\", \"Flying\"));")]
+    [InlineData("CardDefinition.Artifact(CardName, \"{1}\").Activated(static _ => { }, static c => c.Mana(\"{U}\"), effect);")]
+    [InlineData("Other.Mana(\"{G}\");")]
+    public void ManaSpellingCannotFillAnUndeclaredOrIncompatibleDestination(string source)
+    {
+        Assert.Contains(UnexpectedText(source), issue => issue.Contains("unexpected string", StringComparison.Ordinal));
+    }
+
+    [Theory]
+    [InlineData("new CostDef.Mana(cost: \"{X}{R}\");")]
+    [InlineData("new EquipDef(Cost: \"{2}\");")]
+    [InlineData("new TapManaDef(Outputs: Seq.Of<string>(\"{W}\", \"{C}{U}\"), Price: new CostDef.Mana(\"{1}\"));")]
+    [InlineData("CardDefinition.Artifact(CardName, \"{2}\").Activated(static c => c.Tap().Mana(cost: \"{G}\"), static _ => { }, effect);")]
+    public void CanonicalManaRemainsAllowedInItsDeclaredSlots(string source) => Assert.Empty(UnexpectedText(source));
+
+    [Fact]
+    public void AGeneratedFileMustNameItsOwnCardAndClass()
+    {
+        const string file = "DragonmasterOutcast.cs";
+        var source = File.ReadAllText(Path.Combine(Folder, file));
+        Assert.Empty(UnexpectedFile(source, file));
+        Assert.NotEmpty(UnexpectedFile(source, "DeceptiveFrostkite.cs"));
+        Assert.NotEmpty(UnexpectedFile(source.Replace(DefinitionGenerator.GeneratedNamespace, "Other", StringComparison.Ordinal), file));
+        Assert.NotEmpty(UnexpectedFile(source.Replace("class DragonmasterOutcast", "class DeceptiveFrostkite", StringComparison.Ordinal), file));
+        Assert.NotEmpty(UnexpectedFile(source.Replace("public const string CardName = \"Dragonmaster Outcast\";", "", StringComparison.Ordinal), file));
     }
 
     [Theory]
@@ -187,8 +237,8 @@ public sealed class GeneratedSourceReviewGuardTests(ITestOutputHelper output)
         Assert.False(File.Exists(Path.Combine(Folder, DefinitionGenerator.ClassName(row.Name) + ".cs")));
         var source = WriterTestKit.FileOf(row);
         Assert.Contains(valid, source);
-        Assert.Empty(UnexpectedText(source, row));
-        Assert.Contains(UnexpectedText(source.Replace(valid, invalid, StringComparison.Ordinal), row),
+        Assert.Empty(UnexpectedWriter(source, row));
+        Assert.Contains(UnexpectedWriter(source.Replace(valid, invalid, StringComparison.Ordinal), row),
             issue => issue.Contains("unexpected string", StringComparison.Ordinal));
     }
 
@@ -213,13 +263,19 @@ public sealed class GeneratedSourceReviewGuardTests(ITestOutputHelper output)
         Assert.NotEmpty(UnexpectedText(source.Replace("Cunning Action", "Unprinted Label", StringComparison.Ordinal)));
     }
 
-    private static IEnumerable<string> UnexpectedText(string source) => UnexpectedText(source, null);
+    private static IEnumerable<string> UnexpectedFile(string source, string path) =>
+        UnexpectedText(source, card: null, expectedClass: Path.GetFileNameWithoutExtension(path));
 
-    private static IEnumerable<string> UnexpectedText(string source, CardEntity? card)
+    private static IEnumerable<string> UnexpectedWriter(string source, CardEntity card) =>
+        UnexpectedText(source, card, expectedClass: DefinitionGenerator.ClassName(card.Name));
+
+    private static IEnumerable<string> UnexpectedText(string source, CardEntity? card = null, string? expectedClass = null)
     {
         var tree = CSharpSyntaxTree.ParseText(source);
         var root = tree.GetRoot();
-        var literals = new GeneratedBuilderLiterals(card);
+        var literals = new GeneratedBuilderLiterals(card, expectedClass);
+        if (!literals.ExpectedCardIsDeclared(root))
+            yield return "1: generated class and exact printed CardName must match the file's card";
         if (root.ContainsDiagnostics)
             foreach (var diagnostic in tree.GetDiagnostics().Where(diagnostic => diagnostic.Severity == DiagnosticSeverity.Error))
                 yield return $"{Line(diagnostic.Location.SourceSpan.Start)}: malformed generated source ({diagnostic.Id})";
@@ -274,6 +330,7 @@ public sealed class GeneratedSourceReviewGuardTests(ITestOutputHelper output)
         var refused = 0;
         var missing = new List<string>();
         var largeReads = new List<CardEntity>();
+        var writable = new List<(CardEntity Row, GeneratedCard Card)>();
         foreach (var row in rows)
         {
             var beforeRead = GC.GetAllocatedBytesForCurrentThread();
@@ -286,7 +343,11 @@ public sealed class GeneratedSourceReviewGuardTests(ITestOutputHelper output)
                 largestRead = readBytes;
                 largestReadCard = row.Name;
             }
-            if (result.Card is not null) continue;
+            if (result.Card is { } card)
+            {
+                writable.Add((row, card));
+                continue;
+            }
             refused++;
             if (result.Refusals.Count == 0 || result.Refusals.Any(string.IsNullOrWhiteSpace))
                 missing.Add(row.Name);
@@ -310,5 +371,16 @@ public sealed class GeneratedSourceReviewGuardTests(ITestOutputHelper output)
         }
         Assert.True(allocated <= averageBudget * rows.Length,
             $"The definition refusal scan averaged {(double)allocated / rows.Length:N0} bytes per card (budget {averageBudget:N0}).");
+
+        // Review successful output after the measured generator loop, using both identity contexts.
+        var unexpected = new List<string>();
+        foreach (var (row, card) in writable)
+        {
+            var source = DefinitionSource.Write(card);
+            unexpected.AddRange(UnexpectedWriter(source, row).Concat(UnexpectedFile(source, card.ClassName + ".cs"))
+                .Select(issue => $"{row.Name}: {issue}"));
+        }
+        output.WriteLine($"{writable.Count:N0} writable outputs reviewed with both the file name and the writer's card row.");
+        Assert.True(unexpected.Count == 0, string.Join("\n", unexpected.Take(20)));
     }
 }
