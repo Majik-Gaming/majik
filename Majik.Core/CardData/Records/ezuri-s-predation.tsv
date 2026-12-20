@@ -1,0 +1,4 @@
+card	line	proved by	text
+Ezuri's Predation	hash	5252db51baa122eb	
+Ezuri's Predation	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost, EzurisPredationInAGameTests.AStockSpellPairsItsEnteredTokensWithTheOpposingCreatures	{5}{G}{G}{G} Sorcery
+Ezuri's Predation	1	EzurisPredationInAGameTests.AStockSpellPairsItsEnteredTokensWithTheOpposingCreatures, family:create-tokens-that-fight(opposing-creatures;phyrexian-beast)	For each creature your opponents control, create a 4/4 green Phyrexian Beast creature token. Each of those tokens fights a different one of those creatures.

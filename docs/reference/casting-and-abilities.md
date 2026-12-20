@@ -301,6 +301,11 @@ while later entries are still being judged. The call returns what each entry's r
 "and each player" or "and each opponent": the group is picked and a counted X (`QuantityDef.CountOf`) is evaluated once, as
 the instruction starts (CR 608.2h). The `group-damage` family reads these lines of instants and sorceries.
 
+When an instruction pairs several simultaneous fights, `Fx.FightTogetherAsync` checks each pair's current creature
+objects and reads both powers before submitting one damage group (CR 400.7, 701.14, 120.4). The token-and-fight spell
+names its opposing creatures before token creation and uses the committed token entry identities. The resolving player
+chooses distinct pairings when choices remain. Excess tokens stay out of the fights.
+
 A player loses life or gets poison counters from an infect source (CR 120.3a-b). For a permanent,
 `DamageFunnel.RecipientKindsOf` reads the current types (CR 613.1d, 712.8e). One `DamageIntent` names
 all those types, so a replacement or prevention keyed on any one of them sees the whole amount.

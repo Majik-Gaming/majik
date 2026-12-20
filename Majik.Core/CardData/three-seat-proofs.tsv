@@ -123,6 +123,7 @@ Exhume	1	each player	-	Each player puts a creature card from their graveyard ont
 Exotic Orchard	1	an opponent	ThreeSeatOpponentTests.TheLandsOfBothOpponentsAreRead	{T}: Add one mana of any color that a land an opponent controls could produce.
 Exquisite Blood	1	an opponent	ThreeSeatAnOpponentTests.WheneverAnOpponentLosesLife_YouGainThatMuch	Whenever an opponent loses life, you gain that much life.
 Exsanguinate	1	each opponent	ThreeSeatEachOpponentTests.Exsanguinate_EachOpponentLosesX_AndYouGainAllOfIt	Each opponent loses X life. You gain life equal to the life lost this way.
+Ezuri's Predation	1	an opponent	ThreeSeatEzurisPredationTests.EachOpponentsCreatureGivesOneTokenAndFightsIt	For each creature your opponents control, create a 4/4 green Phyrexian Beast creature token. Each of those tokens fights a different one of those creatures.
 Fact or Fiction	1	an opponent	-	Reveal the top five cards of your library. An opponent separates those cards into two piles. Put one pile into your hand and the other into your graveyard.
 Faebloom Trick	1	an opponent	ThreeSeatAnOpponentControlsTests.FaebloomTrick_TapsACreatureOfEitherOpponent	Create two 1/1 blue Faerie creature tokens with flying. When you do, tap target creature an opponent controls.
 Faerie Mastermind	3	an opponent	ThreeSeatAnOpponentTests.FaerieMastermind_DrawsWhenEitherOpponentDrawsTheirSecondCard	Whenever an opponent draws their second card each turn, you draw a card.
