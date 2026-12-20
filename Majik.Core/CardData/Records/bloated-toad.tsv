@@ -1,0 +1,5 @@
+card	line	proved by	text
+Bloated Toad	hash	bcbb0c55199249c9	
+Bloated Toad	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Creature — Frog 2/2
+Bloated Toad	1	family:intrinsic-color-protection(blue)	Protection from blue
+Bloated Toad	2	family:cycling({2})	Cycling {2}

@@ -25,13 +25,13 @@ public sealed partial class OptionalDiscardDrawInAGameTests
     internal const string Monument = "Hazoret's Monument";
     internal const string Reunion = "Bitter Reunion";
     internal const string TriggerFamily = "line." + TriggeredLineFamily.FamilyName;
-    internal const string Partition = TriggeredLineFamily.OptionalDiscardDraw;
+    internal const string Partition = OptionalDiscardDrawPartition.Name;
     internal const string HasteFamily = "line." + SacrificeForCreatureHasteFamily.FamilyName;
 
     public static readonly IReadOnlyDictionary<string, string> NotYet = new Dictionary<string, string>();
     public static bool Plays(CardEntity card, PrintedLine line) => card.Name == Reunion && line.Number == 2;
 
-    internal static async Task Baseline(TestGame game, bool reunion, TriggeredAbilityDef? ability)
+    private static async Task Baseline(TestGame game, bool reunion, TriggeredAbilityDef? ability)
     {
         var definition = reunion ? CardDefinition.Enchantment("Discard fixture", "")
             : CardDefinition.Artifact("Discard fixture", "");
@@ -45,16 +45,71 @@ public sealed partial class OptionalDiscardDrawInAGameTests
     [ProvesFamily(TriggerFamily, Scenario.Baseline, Partition = Partition)]
     public async Task BothPrintedReadingsRequirePaymentBeforeDrawing()
     {
-        var proof = ProofRunner.For(new TriggeredLineProof());
-        var cases = proof.Cases.Cast<LineReading>().Where(node => node.Parameters.StartsWith(Partition + ";", StringComparison.Ordinal)).ToArray();
+        var familyProof = new TriggeredLineProof();
+        var proof = ProofRunner.For(familyProof);
+        var cases = proof.Cases.Cast<LineReading>().Where(node => familyProof.PartitionOf(node) == Partition).ToArray();
         cases.Should().HaveCount(2);
         foreach (var reading in cases)
         {
-            await proof.Baseline(reading);
+            using var game = new TestGame(new(Deck: ["Island", "Forest", "Mountain"]));
+            await Baseline(game, IsEntry(reading), TriggeredLineFamily.Frame(reading));
             (await proof.KillsLineRemoval(reading)).Should().BeTrue();
             foreach (var mutant in proof.Mutations(reading).Cast<LineReading>())
                 (await proof.Kills(reading, mutant)).Should().BeTrue(mutant.Parameters);
         }
+    }
+
+    private static bool IsEntry(LineReading reading) =>
+        TriggeredLineProof.Line(reading).StartsWith("When ~ enters", StringComparison.Ordinal);
+
+    private sealed class Game : TriggeredPartitionGame
+    {
+        internal override string Id => Partition;
+
+        internal override Task Play(TestGame game, TriggeredAbilityDef? frame) =>
+            Baseline(game, frame?.When is TriggerDef.EntersSelf, frame);
+
+        internal override Task PlayCard(TestGame game, Table table, string card)
+        {
+            var line = new TriggeredLineFamily().LinesOf(card)
+                .Single(line => line.Parameters.StartsWith(Partition + ";", StringComparison.Ordinal));
+            var entry = IsEntry(line.Reading);
+            var source = entry ? TriggeredLineProofTests.Entry(game, table, card) : table.Put(card);
+            return OptionalDiscardDrawInAGameTests.PlayCard(game, table.You, source, entry);
+        }
+
+        internal override IEnumerable<string> Mutations(string line)
+        {
+            yield return line.Replace("discard a card", "discard two cards", StringComparison.Ordinal);
+            yield return line.Replace("you may discard", "discard", StringComparison.Ordinal);
+            yield return line.Replace(". If you do^ draw", "^ then draw", StringComparison.Ordinal);
+            yield return line.Contains("draw a card", StringComparison.Ordinal)
+                ? line.Replace("draw a card", "draw two cards", StringComparison.Ordinal)
+                : line.Replace("draw two cards", "draw a card", StringComparison.Ordinal);
+        }
+    }
+
+    [Fact]
+    public async Task OnlyTheMonumentsControllersCreatureCastOffersTheDiscardPayment()
+    {
+        using var game = new TestGame(new(Deck: ["Island", "Forest"]));
+        var you = game.Alice;
+        var monument = game.Place(you, Monument);
+        var firings = game.Record<TriggeredAbilityTriggeredEvent>();
+        var top = you.Zones.Library.CardsView.ToArray();
+
+        await Cast(game, you, "Bonesplitter", "1");
+        await game.ResolveAsync();
+        await Cast(game, game.Bob, "Grizzly Bears", "1G");
+        await game.ResolveAsync();
+        game.Enter(you, "Grizzly Bears");
+        await game.ResolveAsync();
+        firings.Should().BeEmpty();
+        you.Zones.Library.CardsView.Should().Equal(top);
+
+        await Cast(game, you, "Grizzly Bears", "1G");
+        await PayAndCheck(game, you, monument, 1);
+        firings.Should().ContainSingle().Which.Ability.Source.Should().BeSameAs(monument);
     }
 
     [Theory]

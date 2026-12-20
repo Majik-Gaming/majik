@@ -9,6 +9,7 @@ using Majik.Core.Definitions;
 using Majik.Core.Simulation;
 using Majik.Core.StateMachine;
 using Majik.Core.Targeting;
+using Majik.Core.Zones;
 using Majik.TestSupport;
 using Xunit;
 
@@ -138,8 +139,43 @@ public sealed class TriggeredFrameFamilyTests
     [InlineData("When this enchantment enters, you may discard two cards. If you do, draw two cards.")]
     [InlineData("When this enchantment enters, you may discard a card. If you do, draw three cards.")]
     [InlineData("When this enchantment enters, you may discard a card. If you do, draw two cards. You gain 1 life.")]
-    public void TheOptionalDiscardReaderRefusesUnsupportedClauses(string line) =>
-        Read(line, Creature(type: "Enchantment", oracle: line)).Should().BeNull();
+    [InlineData("Whenever you cast an artifact spell, you may discard a card. If you do, draw a card.")]
+    [InlineData("Whenever you cast a creature spell, you may discard a card. If you do, draw two cards.")]
+    [InlineData("When this enchantment enters, you may discard a card. If you do, draw a card.")]
+    public void TheOptionalDiscardReaderRefusesUnsupportedClauses(string line)
+    {
+        var row = Creature(type: "Enchantment", oracle: line);
+        Read(line, row).Should().BeNull();
+        new TriggeredLineFamily().Read(row, line).Should().BeNull();
+
+        using var game = new TestGame();
+        var source = new Enchantment(row.Name, "");
+        game.Place(game.Alice, source);
+        OracleTriggeredAbilityBinder.Bind(source, row, game.Alice).Should().BeEmpty();
+    }
+
+    [Fact]
+    public void DiscoveredOptionalDiscardOwnsUnsupportedVariantsWithoutWritingThem()
+    {
+        var payment = new EffectDef.OptionalDiscardDraw(new EffectDef.Draw(QuantityDef.Of(1)));
+        var when = new TriggerDef.SpellCast(TriggerPlayer.You, new CostSpellFilter.Type(CardType.Creature));
+        var valid = new TriggeredAbilityDef(when, payment);
+        var writer = (IAbilitySourceWriter)new TriggeredLineFamily();
+        writer.TryWriteAbility(valid, "Payment Fixture").Should().NotBeNull();
+
+        TriggeredAbilityDef[] mismatches =
+        [
+            new TriggeredAbilityDef(new TriggerDef.SpellCast(TriggerPlayer.AnOpponent, null), payment),
+            new TriggeredAbilityDef(new TriggerDef.EntersSelf("this enchantment"), payment),
+            valid with { Optional = true },
+            valid with { FunctionsIn = ZoneType.Graveyard },
+        ];
+        foreach (var mismatch in mismatches)
+        {
+            TriggeredLinePartition.OwnerOf(mismatch).Should().BeOfType<OptionalDiscardDrawPartition>();
+            writer.TryWriteAbility(mismatch, "Payment Fixture").Should().BeNull();
+        }
+    }
 
     [Fact]
     public void WhelpReadsAndWritesTheExactTypedFilterAndFixedDamage()
@@ -208,7 +244,7 @@ public sealed class TriggeredFrameFamilyTests
         var row = Creature("Nogi, Draco-Zealot", "Legendary Creature — Kobold Shaman", NogiLine);
         var family = new TriggeredLineFamily();
         var reading = family.Read(row, NogiLine).Should().BeOfType<LineReading>().Which;
-        reading.Parameters.Should().StartWith(TriggeredLineFamily.InterveningAttackForm + ";");
+        reading.Parameters.Should().StartWith(InterveningAttackFormPartition.Name + ";");
         family.TryRender(reading).Should().Be(NogiLine);
         family.Uncite(family.Cite(reading), row).Should().Be(reading);
         OracleTriggeredAbilityBinder.InstallsFrame(row, NogiLine).Should().BeTrue();

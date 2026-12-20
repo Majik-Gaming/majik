@@ -1,0 +1,4 @@
+card	line	proved by	text
+Freewind Falcon	hash	2146641ce6cded28	
+Freewind Falcon	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Creature — Bird 1/1
+Freewind Falcon	1	family:intrinsic-color-protection(flying;red)	Flying, protection from red

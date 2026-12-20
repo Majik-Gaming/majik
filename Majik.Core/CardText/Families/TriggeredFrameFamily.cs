@@ -126,7 +126,7 @@ public sealed partial class TriggeredFrameFamily : INodeFamily<TriggeredAbilityD
                 return null;
 
             var frame = new TriggeredAbilityDef(trigger, new EffectDef.OptionalDiscardDraw(draw));
-            return TriggeredLineFamily.IsOptionalDiscardDraw(frame) ? (frame, []) : null;
+            return OptionalDiscardDrawPartition.Matches(frame) ? (frame, []) : null;
         }
         if (effect.StartsWith(MayWords, StringComparison.Ordinal))
         {
@@ -154,7 +154,7 @@ public sealed partial class TriggeredFrameFamily : INodeFamily<TriggeredAbilityD
             && word is null && CreatureFormEffect.Read(new Phrase(effect, phrase.Card)) is { } form)
         {
             var frame = new TriggeredAbilityDef(trigger, form) { If = condition };
-            return TriggeredLineFamily.IsInterveningAttackForm(frame) ? (frame, []) : null;
+            return InterveningAttackFormPartition.MatchesForm(frame) ? (frame, []) : null;
         }
 
         // The effect is the rest of the sentence, printed in lower case after the comma. A family that reads a sentence

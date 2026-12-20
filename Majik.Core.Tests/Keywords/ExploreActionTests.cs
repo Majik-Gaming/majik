@@ -182,8 +182,26 @@ public class ExploreActionTests
         captured.Should().NotBeNull("CR 701.40e — an explore publishes a CreatureExploredEvent");
         captured!.Controller.Should().BeSameAs(_alice);
         captured.Creature.Should().BeSameAs(explorer);
+        captured.ExploredObject.Should().Be(explorer.Ref);
         captured.RevealedCard.Should().BeSameAs(spell);
         captured.RevealedLand.Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task Explore_WithOnlyTheDepartureFlag_DoesNotNameTheReturnedObject()
+    {
+        var explorer = Explorer();
+        var original = explorer.Ref;
+        _game.Leave(explorer, ZoneType.Exile);
+        _game.Services.Zones.MoveCard(explorer, ZoneType.Exile, ZoneType.Battlefield, _alice);
+        explorer.Ref.Should().NotBe(original);
+        var explored = _game.Record<CreatureExploredEvent>();
+
+        await ExploreAction.ExploreAsync(explorer, _alice, decisions: null, game: null,
+            replacements: null, eventBus: _bus, zones: _game.Services.Zones, permanentHasLeft: true);
+
+        Assert.Null(Assert.Single(explored).ExploredObject);
+        Assert.Equal(0, explorer.Counters.Count(CounterType.PlusOnePlusOne));
     }
 
     [Fact]

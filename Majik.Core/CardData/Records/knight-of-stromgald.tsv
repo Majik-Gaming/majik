@@ -1,0 +1,6 @@
+card	line	proved by	text
+Knight of Stromgald	hash	9a9565c9f6134c43	
+Knight of Stromgald	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{B}{B} Creature — Human Knight 2/1
+Knight of Stromgald	1	family:intrinsic-color-protection(white)	Protection from white
+Knight of Stromgald	2	family:self-keyword-grant({B};First strike)	{B}: This creature gains first strike until end of turn.
+Knight of Stromgald	3	family:pump-until-end-of-turn(fixed-self-power;1;0;{B}{B})	{B}{B}: This creature gets +1/+0 until end of turn.

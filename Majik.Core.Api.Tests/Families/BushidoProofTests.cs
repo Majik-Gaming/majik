@@ -32,6 +32,7 @@ public sealed class BushidoProofTests(ITestOutputHelper output)
         "Araba Mothrider", "Battle-Mad Ronin", Retainer, "Inner-Chamber Guard", Avenger, "Kitsune Blademaster",
         "Kuro's Taken", "Mothrider Samurai", "Nagao, Bound by Honor", "Nezumi Ronin", "Ronin Cavekeeper", "Ronin Houndmaster",
         "Samurai Enforcers", "Silverstorm Samurai", "Sokenzan Spellblade",
+        "Hand of Cruelty", "Hand of Honor",
     ];
 
     // CR 702.45b — each instance fires separately, even when two print the same number.

@@ -342,6 +342,12 @@ Majik.Core/CardText/Families/GraveyardTargetPhrase.cs	Majik.Core.Api.Tests	class
 Majik.Core/CardText/Families/GraveyardTargetPhrase.cs	Majik.Core.Api.Tests	class	Families.ExpendGraveyardReturnInAGameTests	-	optional permanent card target uses exact graveyard identity
 Majik.Core/CardText/Families/ExpendGraveyardReturnFamily.cs	Majik.Core.Api.Tests	class	Families.ExpendGraveyardReturnInAGameTests	-	real expend tally and optional graveyard target
 Majik.Core/CardText/Families/ExpendGraveyardReturnFamily.cs	Majik.Core.Tests	class	CardText.Families.ExpendGraveyardReturnWriterTests	-	exact whole line and generated frame
+Majik.Core/CardText/Families/ManaFromTappedOpponentLandsFamily.cs	Majik.Core.Tests	class	CardText.Families.ManaFromTappedOpponentLandsWriterTests	-	exact whole line and generated counted-mana instruction
+Majik.Core/Services/SpellCopier.cs	Majik.Core.Api.Tests	class	Families.ManaGeyserInAGameTests	-	CR 106.3 and 707.10: a spell copy supplies its own spendable mana in live games, forks and replay
+Majik.Core/Mana/ManaUnit.cs	Majik.Core.Api.Tests	class	Families.ManaGeyserInAGameTests	-	CR 106.3: a copied spell's provenance survives spending and serialized payment
+Majik.Core/Definitions/Effects/AddMana.cs	Majik.Core.Api.Tests	class	Families.ManaGeyserInAGameTests	-	resolved quantity, source attribution, expiry, and replay
+Majik.Core/Definitions/Quantities/CountOf.cs	Majik.Core.Api.Tests	class	Families.ManaGeyserInAGameTests	-	tapped lands controlled by all current opponents
+Majik.Core/CardText/Families/ManaFromTappedOpponentLandsFamily.cs	Majik.Core.Tests	class	Multiplayer.ManaGeyserThreeSeatTests	-	count lands controlled by both opponents
 Majik.Core/CardText/Families/LandTokenActivationGrantFamily.cs	Majik.Core.Tests	class	CardText.Families.LandTokenActivationGrantWriterTests	-	quoted activation stays in its printed scope
 Majik.Core/Definitions/Frames/StaticActivatedAbilityGrant.cs	Majik.Core.Api.Tests	class	Families.LandTokenActivationGrantInAGameTests	-	live bearer membership and independent stack resolution
 Majik.Core/CardData/Defined/Generated/BootleggersStash.cs	Majik.Core.Api.Tests	class	Families.LandTokenActivationGrantInAGameTests	-	stock activation through the normal payment and stack
@@ -381,6 +387,15 @@ Majik.Core/Effects/LiveDefinition.cs	Majik.Core.Tests	class	Layers.GreatestPower
 Majik.Core/Layers/PtFormula.cs	Majik.Core.Tests	class	Layers.GreatestPowerQuantityTests	-	#3846: the live resolver and layer view agree on raw power
 Majik.Core/Layers/PtFormula.cs	Majik.Core.Tests	class	Layers.PtEffectsAsDataTests	-	#6675: each quantity needs a live and layered comparison
 Majik.Core/Layers/PtFormula.cs	Majik.Core.Tests	class	Costs.TriggeredManaBindingGuardTests	-	#6675: quantity operands can nest a pool reader
+Majik.Core/Layers/PtFormula.cs	Majik.Core.Api.Tests	class	Families.TangleweaveArmorInAGameTests	-	current commander mana values in the live game and layer view
+Majik.Core/Rules/SpellManaValue.cs	Majik.Core.Api.Tests	class	Families.TangleweaveArmorInAGameTests	-	copying a commander and announcing X changes its contribution
+Majik.Core/Game/Casting/AnnounceChoices.cs	Majik.Core.Api.Tests	class	Families.TangleweaveArmorInAGameTests	-	announced commander mana value during payment from any origin
+Majik.Core/Game/Offering/OfferDryRun.cs	Majik.Core.Api.Tests	class	Families.TangleweaveArmorInAGameTests	-	commander face offers pay with their own projected mana sources
+Majik.Core/Cards/Card.cs	Majik.Core.Api.Tests	class	Families.TangleweaveArmorInAGameTests	-	nested commander face reads preserve the standing board's characteristics
+Majik.Core/Game/Casting/ProposeTheSpell.cs	Majik.Core.Api.Tests	class	FaceRecoveryGameTests	-	the proposed commander contributes through payment replay and reversal
+Majik.Core/Layers/Legacy/LegacyBoard.cs	Majik.Core.Api.Tests	class	Families.TangleweaveArmorInAGameTests	-	the lifted commander appears once in the layer capture
+Majik.Core/CardText/Families/LivingWeaponFamily.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.EquipmentEntryPoolGuardTests	-	generated living weapon retains the same battlefield entry trigger
+Majik.Core/CardText/Families/EquippedCommanderManaValueFamily.cs	Majik.Core.Api.Tests	class	Families.TangleweaveArmorInAGameTests	-	whole printed Equipment line and strict Commander games
 Majik.Core/CardText/Families/GreatestPowerGroupPumpFamily.cs	Majik.Core.Tests	class	CardText.Families.GreatestPowerGroupPumpWriterTests	-	#3846: exact printed ownership and computed effect structure
 Majik.Core/CardText/Families/GreatestPowerGroupPumpFamily.cs	Majik.Core.Api.Tests	class	Families.GreatestPowerGroupPumpInAGameTests	-	#3846: the generated spell casts and resolves in Commander
 Majik.Core/Zones/LibraryShuffle.cs	Majik.Core.Tests	class	Zones.LibraryShuffleTests	-	#6617: library shuffle and event regression
@@ -496,6 +511,12 @@ Majik.Core/CardText/Families/Triggers/AttacksSelfTriggerFamily.cs	Majik.Core.Api
 Majik.Core/CardText/Families/Triggers/AttacksOrBlocksSelfTriggerFamily.cs	Majik.Core.Api.Tests	class	Families.ModalTriggeredInAGameTests	-	Project 348998861: modal declarations, copied choices and a creature entering attacking
 Majik.Core/CardText/Families/ModalTriggeredLineFamily.cs	Majik.Core.Api.Tests	class	Families.ModalTriggeredInAGameTests	-	Project 348754113 and 348998861: owned self-death and combat modes
 Majik.Core/CardText/Families/PutCountersEffectFamily.cs	Majik.Core.Api.Tests	class	Families.QualifiedAttackStunInAGameTests	-	#6300: untap and counter replacements for a printed stun placement
+Majik.Core/Combat/CombatState.cs	Majik.Core.Api.Tests	class	Families.ScourgeOfTheThroneInAGameTests	-	CR 508.3a: the first actual declaration belongs to that incarnation for the turn
+Majik.Core/Domain/DomainEvents/CreatureAttacksEvent.cs	Majik.Core.Api.Tests	class	Families.ScourgeOfTheThroneInAGameTests	-	CR 508.3a: a declaration carries its first-attack flag and exact target
+Majik.Core/Abilities/Dethrone.cs	Majik.Core.Api.Tests	class	Families.ScourgeOfTheThroneInAGameTests	-	CR 702.105: the actual attacked player must be a life leader at declaration
+Majik.Core/Definitions/Frames/FirstAttacksSelf.cs	Majik.Core.Api.Tests	class	Families.ScourgeOfTheThroneInAGameTests	-	CR 603.4: check the attacking source and life leader again at resolution
+Majik.Core/Definitions/Effects/AdditionalCombat.cs	Majik.Core.Api.Tests	class	Families.ScourgeOfTheThroneReplayTests	-	CR 500.8: replay the same extra combat without adding another main phase
+Majik.Core/CardText/Families/FirstAttackMostLifeCombatFamily.cs	Majik.Core.Api.Tests	class	Families.ScourgeOfTheThroneInAGameTests	-	CR 603.4: prove the whole ordinary printed paragraph through a real game
 Majik.Core/CardText/Families/Triggers/ObjectAttacksTriggerFamily.cs	Majik.Core.Tests	class	CardText.FilteredCreatureAttackReaderTests	-	CR 508.3a: only the supported declared subtype phrase is read
 Majik.Core/CardText/Families/Triggers/ObjectAttacksTriggerFamily.cs	Majik.Core.Api.Tests	class	Families.UtvaraHellkiteInAGameTests	-	CR 508.3a: one firing per qualifying declared attacker
 Majik.Core/Definitions/Frames/TriggeredAbilityDef.cs	Majik.Core.Api.Tests	class	Families.UtvaraHellkiteInAGameTests	-	CR 508.3a: captures the controller and exact attacker at declaration
@@ -510,11 +531,17 @@ Majik.Core/CardText/Families/TriggeredLineFamily.cs	Majik.Core.Api.Tests	class	F
 Majik.Core/Definitions/Frames/FixedMonstrosityDef.cs	Majik.Core.Tests	class	Definitions.DefinitionFrameBuildGuardTests	-	Fixed Monstrosity builds and rebinds a paid activation
 Majik.Core/Definitions/Frames/ColorProtectionDef.cs	Majik.Core.Tests	class	Definitions.DefinitionFrameBuildGuardTests	-	A typed color protection frame installs its real restriction on a copy
 Majik.Core/Definitions/Frames/ColorProtectionDef.cs	Majik.Core.Tests	class	Rules.ProtectionQualityGuardTests	-	A typed protection marker uses the shared protection description
+Majik.Core/CardText/Families/IntrinsicColorProtectionFamily.cs	Majik.Core.Api.Tests	class	Families.IntrinsicColorProtectionInAGameTests	-	CR 702.16: each printed color limits targeting, attachments, blocking and damage
+Majik.Core/CardText/Families/IntrinsicColorProtectionFamily.cs	Majik.Core.Tests	class	CardText.Families.IntrinsicColorProtectionWriterTests	-	CR 702.16g: exact standalone wording and ordered color frames
 Majik.Core/CardData/Defined/StormbreathDragon.cs	Majik.Core.Api.Tests	class	Families.FixedMonstrosityInAGameTests	-	Both printed Monstrosity lines, protection and strict admission
 Majik.Core/Domain/DomainEvents/BecameMonstrousEvent.cs	Majik.Core.Api.Tests	class	EventPayloadCoverageTests	-	Monstrosity is an internal trigger input with no wire payload
 Majik.Core/Domain/DomainEvents/BecameMonstrousEvent.cs	Majik.Core.Api.Tests	class	Families.FixedMonstrosityInAGameTests	-	Capture the exact object and controller when the designation changes
 Majik.Core.Api.Tests/DeckCardBehaviour/triggered-may-inventory.tsv	Majik.Core.Api.Tests	class	DeckCardBehaviour.TriggeredMayInventoryTests	17.112	optional instructions are observed in play
 Majik.Core.Api.Tests/Families/TriggeredLineGames.cs	Majik.Core.Api.Tests	class	Families.TriggeredLineProofTests	-	real games of every triggered line
+Majik.Core/CardText/Families/TriggeredLinePartition.cs	Majik.Core.Api.Tests	class	Families.TriggeredLineProofTests	-	discovered partitions stay paired with their own games
+Majik.Core/CardText/Families/TriggeredPartitions/**	Majik.Core.Api.Tests	class	Families.TriggeredLineProofTests	-	reserved trigger shapes and mutations still use the shared audit
+Majik.Core/CardText/Families/TriggeredPartitions/EntryRevealFirstLandPartition.cs	Majik.Core.Api.Tests	class	Families.ClifftopLookoutInAGameTests	-	the discovered reveal partition plays its own baseline and scenarios
+Majik.Core/CardText/Families/TriggeredPartitions/InterveningAttackFormPartition.cs	Majik.Core.Api.Tests	class	Families.NogiInAGameTests	-	the discovered attack partition plays its own baseline and scenarios
 Majik.Core/CardText/Families/TriggeredLineFamily.cs	Majik.Core.Api.Tests	class	Families.MandatoryCastCountersInAGameTests	-	mandatory cast counter placement, replacement, and deck admission
 Majik.Core/CardText/Families/Triggers/SpellCastTriggerFamily.cs	Majik.Core.Tests	class	CardText.TriggeredFrameFamilyTests	-	typed spell filters and whole owned cast-trigger wording
 Majik.Core/CardText/Families/Triggers/SpellCastTriggerFamily.cs	Majik.Core.Api.Tests	class	Families.FirespitterWhelpInAGameTests	-	overlapping alternative spell matches fire once and damage each opponent
@@ -529,6 +556,8 @@ Majik.Core/Definitions/Effects/CreatureEffects.cs	Majik.Core.Api.Tests	class	Fam
 Majik.Core/CardText/Families/RemoveSourceCountersCostFamily.cs	Majik.Core.Tests	class	CardText.Families.RemoveSourceCountersCostFamilyTests	-	fixed counter quantities and the exact source reference
 Majik.Core/CardText/Families/SourceCounterDrawFamily.cs	Majik.Core.Api.Tests	class	Families.DragonsHoardInAGameTests	-	source counter cost and all printed Dragon's Hoard abilities
 Majik.Core/Definitions/Effects/OptionalDiscardDraw.cs	Majik.Core.Api.Tests	class	Families.OptionalDiscardDrawInAGameTests	-	optional discard payment before draws, fork and replay
+Majik.Core/CardText/Families/TriggeredPartitions/OptionalDiscardDrawPartition.cs	Majik.Core.Tests	class	CardText.TriggeredFrameFamilyTests	-	optional discard ownership, writer and installed reader rejections
+Majik.Core/CardText/Families/TriggeredPartitions/OptionalDiscardDrawPartition.cs	Majik.Core.Api.Tests	class	Families.OptionalDiscardDrawInAGameTests	-	discovered optional discard games and mutations
 Majik.Core/Definitions/Costs/SacrificeSelf.cs	Majik.Core.Api.Tests	class	Families.LandSearchActivationProofTests	-	Play each printed search that sacrifices its source, including an enchantment
 Majik.Core/CardData/OptionalTriggerBinder.cs	Majik.Core.Api.Tests	class	Families.OptionalDiscardDrawInAGameTests	-	a typed resolution offer asks only once
 Majik.Core/CardText/Families/SacrificeForCreatureHasteFamily.cs	Majik.Core.Api.Tests	class	Families.OptionalDiscardDrawInAGameTests	-	paid source sacrifice and cleanup for the controlled creature group
@@ -791,6 +820,11 @@ Majik.Core/Game/TurnState.cs	Majik.Core.Tests	class	Layers.AbilityGrantsAsDataTe
 Majik.Core/Abilities/TriggeredAbility.cs	Majik.Core.Tests	class	Simulation.CastSpellPowerInAGameTests	-	CR 608.2h: per-occurrence cast power and its departure snapshot
 Majik.Core/Services/ZoneService*.cs	Majik.Core.Tests	class	Simulation.CastSpellPowerInAGameTests	-	CR 608.2h: cast power freezes before simultaneous moves
 Majik.Core/Simulation/TriggerBinder.cs	Majik.Core.Tests	class	Simulation.CastSpellPowerInAGameTests	-	CR 608.2h: forks require the live cast or its exact snapshot
+Majik.Core/Simulation/TriggerBinder.cs	Majik.Core.Api.Tests	class	Families.DragonlordAtarkaInAGameTests	-	CR 603.3d and 601.2d: waiting and stacked typed divisions in forks
+Majik.Core/Definitions/Frames/TriggeredAbilityDef.cs	Majik.Core.Api.Tests	class	Families.DragonlordAtarkaInAGameTests	-	CR 603.3d: materialize the entry trigger and its exact divided damage
+Majik.Core/CardText/Families/EntersDividedDamageFamily.cs	Majik.Core.Api.Tests	class	Families.DragonlordAtarkaInAGameTests	-	owned entry wording, opponents, retained shares and live replay
+Majik.Core/CardText/Families/EntersDividedDamageFamily.cs	Majik.Core.Tests	class	Multiplayer.DragonlordAtarkaThreeSeatTests	-	each opponent's creature or planeswalker is offered at three seats
+Majik.Core/Targeting/TargetCollection.cs	Majik.Core.Api.Tests	class	Families.DragonlordAtarkaInAGameTests	-	CR 601.2d: the announced amount limits the number of distinct targets
 Majik.Core/Definitions/Frames/TriggeredAbilityDef.cs	Majik.Core.Tests	class	Simulation.TargetlessTriggerModesTests	-	#6586: typed single-mode announcement and fork entries
 Majik.Core/Abilities/TriggerManager.cs	Majik.Core.Api.Tests	class	Families.TargetlessTriggerModeReplayTests	-	#6586: replay the choice before priority at four seats
 Majik.Core/Stack/OntoTheStack.cs	Majik.Core.Tests	class	Simulation.CopyChosenTriggerModeTests	-	#6586: copy the exact announced trigger entry
@@ -870,3 +904,12 @@ Majik.Core/Definitions/Effects/Destroy.cs	Majik.Core.Api.Tests	class	Families.Wh
 Majik.Core/CardData/Defined/WhiptongueHydra.cs	Majik.Core.Api.Tests	class	Families.WhiptongueHydraInAGameTests	-	Reach and the complete entry ability through real games and strict admission
 Majik.Core/CardText/Families/ActivatedFlyingSweepFamily.cs	Majik.Core.Api.Tests	class	Families.ActivatedFlyingSweepInAGameTests	-	Fixed activation costs and live flying filters through real games and strict admission
 Majik.Core/Definitions/Effects/DealDamage.cs	Majik.Core.Api.Tests	class	Families.ActivatedFlyingSweepInAGameTests	-	The activating creature damages the whole qualifying group with the correct source identity
+Majik.Core/Keywords/ExploreAction.cs	Majik.Core.Tests	class	Keywords.ExploreActionTests	-	Existing explore actions still resolve and keep the correct object identity
+Majik.Core/Keywords/ExploreAction.cs	Majik.Core.Api.Tests	class	Families.PathOfDiscoveryInAGameTests	-	Each named entrant explores with its own identity and controller
+Majik.Core/Events/CreatureExploredEvent.cs	Majik.Core.Api.Tests	class	Families.PathOfDiscoveryInAGameTests	-	The public reveal and explore completion name the proper library and battlefield incarnation
+Majik.Core/Zones/RevealAndChoose.cs	Majik.Core.Api.Tests	class	Families.PathOfDiscoveryInAGameTests	-	All seats can see the revealed top through the explore choice
+Majik.Core/Definitions/Effects/ExploreTriggeringPermanent.cs	Majik.Core.Api.Tests	class	Families.PathOfDiscoveryInAGameTests	-	An entrant is carried into action, nested forks and replay
+Majik.Core/Definitions/Effects/ExploreTriggeringPermanent.cs	Majik.Core.Tests	class	Definitions.DefinitionCaseRegistryTests	-	The explore instruction has one structural sample
+Majik.Core.Tests/Definitions/Cases/EffectDefExploreTriggeringPermanentCase.cs	Majik.Core.Tests	class	Definitions.DefinitionCaseRegistryTests	-	Structural equality of the explore instruction
+Majik.Core/CardText/Families/ControlledCreatureEntryExploreFamily.cs	Majik.Core.Api.Tests	class	Families.PathOfDiscoveryInAGameTests	-	Read and play exact controlled entry explore wording
+Majik.Core.Api.Tests/Families/ControlledCreatureEntryExploreProof.cs	Majik.Core.Api.Tests	class	Families.FamilyProofGuardTests	-	Exercise the typed line and prove its mutations fail

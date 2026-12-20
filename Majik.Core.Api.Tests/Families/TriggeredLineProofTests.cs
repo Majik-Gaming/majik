@@ -61,24 +61,21 @@ public sealed class TriggeredLineProof : WholeLineProof<TriggeredLineFamily>
 
     public override void Arrange(LineReading node, Scene scene)
     {
-        if (PartitionOf(node) == TriggeredLineFamily.OptionalDiscardDraw)
-            scene.Facts[Expected] = Line(node).StartsWith("When ~ enters", StringComparison.Ordinal);
-        else if (IsQualifiedAttackStun(node) || IsAttackingSubtypeToken(node)
+        if (TriggeredPartitionGame.For(PartitionOf(node)) is not null) return;
+        if (IsQualifiedAttackStun(node) || IsAttackingSubtypeToken(node)
             || PartitionOf(node) == TriggeredLineFamily.SubtypeCombatHitDraw)
             scene.Facts[Expected] = Line(node);
         else if (IsExpendOpponentDamage(node)) scene.Facts[Expected] = ExpendOpponentDamageInAGameTests.Expected(node);
         else if (IsCreatureCastPump(node)) scene.Facts[Expected] = CreatureCastPumpInAGameTests.Expected(node);
         else if (!IsUpkeepExilePlay(node) && PartitionOf(node) is not (TriggeredLineFamily.BecomesTargetDamage
             or TriggeredLineFamily.EntryToughnessLife or TriggeredLineFamily.EntryGoldCounter
-            or TriggeredLineFamily.EntryRevealFirstLand or TriggeredLineFamily.EachCombatDouble
-            or TriggeredLineFamily.DamageReceivedDraw or TriggeredLineFamily.InterveningAttackForm
+            or TriggeredLineFamily.EachCombatDouble or TriggeredLineFamily.DamageReceivedDraw
             or TriggeredLineFamily.FilteredCastOpponentDamage))
             scene.Facts[Expected] = TriggeredWords.Of(Line(node));
     }
 
     public override void Check(LineReading node, Scene scene, Snapshot before, Snapshot after)
     {
-        if (PartitionOf(node) == TriggeredLineFamily.OptionalDiscardDraw) return;
         if (IsUpkeepExilePlay(node))
         {
             after[0].Library.Should().Be(before[0].Library - 1);
@@ -105,8 +102,8 @@ public sealed class TriggeredLineProof : WholeLineProof<TriggeredLineFamily>
             ?? throw new NotSupportedException($"{FamilyId} does not read {node.Parameters}.");
         // What the generator writes for the line is that ability and nothing beside it.
         if (Family.Define(node) is { } defined) defined.Should().Equal([frame], $"{node.Parameters} is one ability");
-        if (PartitionOf(node) == TriggeredLineFamily.OptionalDiscardDraw)
-            return OptionalDiscardDrawInAGameTests.Baseline(scene.Game, (bool)scene.Facts[Expected]!, omitLine ? null : frame);
+        if (TriggeredPartitionGame.For(PartitionOf(node)) is { } partition)
+            return partition.Play(scene.Game, omitLine ? null : frame);
         if (IsAttackingSubtypeToken(node))
             return AttackingSubtypeTokenGame.PlayReading(scene.Game, (string)scene.Facts[Expected]!, omitLine ? null : frame);
         if (PartitionOf(node) == TriggeredLineFamily.BecomesTargetDamage)
@@ -121,8 +118,6 @@ public sealed class TriggeredLineProof : WholeLineProof<TriggeredLineFamily>
             return RipjawRaptorInAGameTests.Baseline(scene.Game, omitLine ? null : frame);
         if (PartitionOf(node) == TriggeredLineFamily.EntryToughnessLife)
             return VerdantSunsAvatarInAGameTests.Baseline(scene.Game, omitLine ? null : frame);
-        if (PartitionOf(node) == TriggeredLineFamily.EntryRevealFirstLand)
-            return ClifftopLookoutInAGameTests.Baseline(scene.Game, omitLine ? null : frame);
         if (PartitionOf(node) == TriggeredLineFamily.SubtypeCombatHitDraw)
             return CuriousAltisaurInAGameTests.Baseline(scene.Game,
                 CuriousAltisaurInAGameTests.SubtypeOf((string)scene.Facts[Expected]!), omitLine ? null : frame);
@@ -137,8 +132,6 @@ public sealed class TriggeredLineProof : WholeLineProof<TriggeredLineFamily>
             return CountOnLuckInAGameTests.PlayReading(scene.Game, omitLine ? null : frame);
         if (IsEachCombatDouble(node))
             return EachCombatDoubleInAGameTests.Baseline(scene.Game, omitLine ? null : frame);
-        if (PartitionOf(node) == TriggeredLineFamily.InterveningAttackForm)
-            return NogiInAGameTests.Baseline(scene.Game, omitLine ? null : frame);
         if (IsExpendOpponentDamage(node))
             return ExpendOpponentDamageInAGameTests.Baseline(scene.Game, ((int, int))scene.Facts[Expected]!, omitLine ? null : frame);
         if (PartitionOf(node) == TriggeredLineFamily.FilteredCastOpponentDamage)
@@ -197,15 +190,8 @@ public sealed class TriggeredLineProof : WholeLineProof<TriggeredLineFamily>
             yield return With(line.Replace(" with flying", "", StringComparison.Ordinal));
             yield return With(line.Replace("create a", "create two", StringComparison.Ordinal));
         }
-        if (PartitionOf(node) == TriggeredLineFamily.InterveningAttackForm)
-        {
-            yield return With(line.Replace("three or more", "two or more", StringComparison.Ordinal));
-            yield return With(line.Replace("more Dragons", "more Kobolds", StringComparison.Ordinal));
-            yield return With(line.Replace("becomes a Dragon", "becomes a Bird", StringComparison.Ordinal));
-            yield return With(line.Replace("5/5", "5/6", StringComparison.Ordinal));
-            yield return With(line.Replace("gains flying", "gains haste", StringComparison.Ordinal));
-            yield return With(line.Replace("until end of turn", "until end of combat", StringComparison.Ordinal));
-        }
+        if (TriggeredPartitionGame.For(PartitionOf(node)) is { } proof)
+            foreach (var changed in proof.Mutations(line)) yield return With(changed);
         if (IsExpendOpponentDamage(node))
         {
             var (_, damage) = ExpendOpponentDamageInAGameTests.Expected(node);
@@ -362,12 +348,6 @@ public sealed class TriggeredLineProof : WholeLineProof<TriggeredLineFamily>
             var kind = line.StartsWith("Whenever you cast a creature", StringComparison.Ordinal) ? "an artifact" : "a creature";
             yield return With(Regex.Replace(line, @"^Whenever you cast an? (artifact|creature|enchantment) spell", $"Whenever you cast {kind} spell"));
         }
-        if (partition == TriggeredLineFamily.OptionalDiscardDraw + ";")
-        {
-            yield return With(line.Replace("discard a card", "discard two cards", StringComparison.Ordinal));
-            yield return With(line.Replace("you may discard", "discard", StringComparison.Ordinal));
-            yield return With(line.Replace(". If you do^ draw", "^ then draw", StringComparison.Ordinal));
-        }
         if (partition is TriggeredLineFamily.OpponentCastCounter + ";" or TriggeredLineFamily.PlayerCastCounter + ";")
         {
             yield return With(line.Replace("you may ", "", StringComparison.Ordinal));
@@ -392,15 +372,6 @@ public sealed class TriggeredLineProof : WholeLineProof<TriggeredLineFamily>
             yield return With(line.Replace("a gold counter", "two gold counters", StringComparison.Ordinal));
             yield return With(line.Replace("a gold counter", "a charge counter", StringComparison.Ordinal));
             yield return With(line.Replace("^ put", "^ you may put", StringComparison.Ordinal));
-        }
-        if (partition == TriggeredLineFamily.EntryRevealFirstLand + ";")
-        {
-            yield return With(line.Replace("~ enters", "~ attacks", StringComparison.Ordinal));
-            yield return With(line.Replace("a land card", "a creature card", StringComparison.Ordinal));
-            yield return With(line.Replace("battlefield tapped", "battlefield", StringComparison.Ordinal));
-            yield return With(line.Replace("bottom of your library", "top of your library", StringComparison.Ordinal));
-            yield return With(line.Replace("a random order", "any order", StringComparison.Ordinal));
-            yield return With(line.Replace("in a random order.", "in a random order. Draw a card.", StringComparison.Ordinal));
         }
         if (partition == TriggeredLineFamily.EntryToughnessLife + ";")
         {
@@ -477,8 +448,19 @@ public sealed class TriggeredLineProofTests(ITestOutputHelper output)
     public static TheoryData<string, string?> Readings()
     {
         var data = new TheoryData<string, string?>();
-        foreach (var reading in ProofRunner.For(Proof()).Cases.Cast<LineReading>()) data.Add(reading.Parameters, reading.Self);
+        var proof = Proof();
+        foreach (var reading in ProofRunner.For(proof).Cases.Cast<LineReading>())
+            if (TriggeredPartitionGame.For(proof.PartitionOf(reading)) is null) data.Add(reading.Parameters, reading.Self);
         return data;
+    }
+
+    [Fact]
+    public void EveryDiscoveredPartitionHasItsOwnGame()
+    {
+        TriggeredPartitionGame.PartitionIds.Should()
+            .BeEquivalentTo(TriggeredLinePartition.All.Select(partition => partition.Id));
+        foreach (var partition in TriggeredPartitionGame.PartitionIds)
+            Assert.NotEmpty(TriggeredPartitionGame.Readings(partition));
     }
 
     [Fact]
@@ -514,17 +496,6 @@ public sealed class TriggeredLineProofTests(ITestOutputHelper output)
             await runner.Baseline(mutant);
             (await runner.Kills(reading, mutant)).Should().BeTrue($"the original proof rejects a {original} to {changed} threshold change");
         }
-    }
-
-    [Fact]
-    public async Task TheAuditRejectsChangedInterveningAttackForms()
-    {
-        var original = Assert.Single(Family.LinesOf(NogiInAGameTests.Nogi)).Reading;
-        var runner = ProofRunner.For(Proof());
-        var mutants = runner.Mutations(original).Cast<LineReading>().ToArray();
-        mutants.Should().HaveCount(11);
-        foreach (var mutant in mutants)
-            (await runner.Kills(original, mutant)).Should().BeTrue(mutant.Parameters);
     }
 
     [Fact]
@@ -592,7 +563,6 @@ public sealed class TriggeredLineProofTests(ITestOutputHelper output)
     [ProvesFamily(F, Scenario.Baseline, Partition = TriggeredLineFamily.EntryToughnessLife)]
     [ProvesFamily(F, Scenario.Baseline, Partition = TriggeredLineFamily.EntryGoldCounter)]
     [ProvesFamily(F, Scenario.Baseline, Partition = TriggeredLineFamily.DamageReceivedDraw)]
-    [ProvesFamily(F, Scenario.Baseline, Partition = TriggeredLineFamily.EntryRevealFirstLand)]
     [ProvesFamily(F, Scenario.Baseline, Partition = StepIf)]
     [ProvesFamily(F, Scenario.Baseline, Partition = EntersIf)]
     [ProvesFamily(F, Scenario.Baseline, Partition = UpkeepLandTokens)]
@@ -602,7 +572,6 @@ public sealed class TriggeredLineProofTests(ITestOutputHelper output)
     [ProvesFamily(F, Scenario.Baseline, Partition = TriggeredLineFamily.UpkeepExilePlay)]
     [ProvesFamily(F, Scenario.Baseline, Partition = TriggeredLineFamily.QualifiedAttackStun)]
     [ProvesFamily(F, Scenario.Baseline, Partition = TriggeredLineFamily.EachCombatDouble)]
-    [ProvesFamily(F, Scenario.Baseline, Partition = TriggeredLineFamily.InterveningAttackForm)]
     [ProvesFamily(F, Scenario.Baseline, Partition = TriggeredLineFamily.ExpendOpponentDamage)]
     [ProvesFamily(F, Scenario.Baseline, Partition = TriggeredLineFamily.FilteredCastOpponentDamage)]
     [ProvesFamily(F, Scenario.Baseline, Partition = TriggeredLineFamily.CreatureCastPump)]
@@ -620,6 +589,11 @@ public sealed class TriggeredLineProofTests(ITestOutputHelper output)
         {
             using var game = Table.New(variant, ScenarioKit.Library);
             var table = Table.Of(game);
+            if (TriggeredPartitionGame.For(Proof().PartitionOf(line.Reading)) is { } partition)
+            {
+                await partition.PlayCard(game, table, name);
+                continue;
+            }
             if (TriggeredLineProof.IsAttackingSubtypeToken(line.Reading))
             {
                 var (subtype, token) = AttackingSubtypeTokenGame.Expectations(TriggeredLineProof.Line(line.Reading));
@@ -657,16 +631,6 @@ public sealed class TriggeredLineProofTests(ITestOutputHelper output)
                 await RipjawRaptorInAGameTests.Verify(game, table.You, table.Foe, table.Put(name));
                 continue;
             }
-            if (Proof().PartitionOf(line.Reading) == TriggeredLineFamily.InterveningAttackForm)
-            {
-                await NogiInAGameTests.Verify(game, table.You, table.Foe, table.Put(name));
-                continue;
-            }
-            if (Proof().PartitionOf(line.Reading) == TriggeredLineFamily.EntryRevealFirstLand)
-            {
-                await ClifftopLookoutInAGameTests.VerifyEntry(game, table.You, () => Entry(game, table, name));
-                continue;
-            }
             if (Proof().PartitionOf(line.Reading) == TriggeredLineFamily.ExpendOpponentDamage)
             {
                 await ExpendOpponentDamageInAGameTests.Verify(game, table.You, table.Put(name),
@@ -676,13 +640,6 @@ public sealed class TriggeredLineProofTests(ITestOutputHelper output)
             if (Proof().PartitionOf(line.Reading) == TriggeredLineFamily.FilteredCastOpponentDamage)
             {
                 await FirespitterWhelpInAGameTests.Verify(game, table.You, table.Put(name));
-                continue;
-            }
-            if (Proof().PartitionOf(line.Reading) == TriggeredLineFamily.OptionalDiscardDraw)
-            {
-                var reunion = name == OptionalDiscardDrawInAGameTests.Reunion;
-                await OptionalDiscardDrawInAGameTests.PlayCard(game, table.You,
-                    reunion ? Entry(game, table, name) : table.Put(name), reunion);
                 continue;
             }
             if (Proof().PartitionOf(line.Reading) == TriggeredLineFamily.CreatureCastPump)

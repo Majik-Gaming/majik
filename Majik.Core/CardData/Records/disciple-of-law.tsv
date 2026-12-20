@@ -1,0 +1,5 @@
+card	line	proved by	text
+Disciple of Law	hash	b271cbaeaa81b1ba	
+Disciple of Law	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Creature — Human Cleric 1/2
+Disciple of Law	1	family:intrinsic-color-protection(red)	Protection from red
+Disciple of Law	2	family:cycling({2})	Cycling {2}

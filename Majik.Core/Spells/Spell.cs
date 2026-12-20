@@ -171,7 +171,7 @@ public class Spell : ISpell, IHoldsObjects
         _effectsBuiltFor = null;
     }
 
-    /// <summary>CR 115.7b � change one announced position.</summary>
+    /// <summary>CR 115.7b � change one announced position.</summary>
     public bool TryRedirectTarget(int index, object newTarget, GameContext? game = null)
     {
         ArgumentNullException.ThrowIfNull(newTarget);
@@ -491,6 +491,7 @@ public class Spell : ISpell, IHoldsObjects
     public int? ChosenX { get; init; }
 
     internal ValueObjects.ManaCost? CopiedManaValueBasis { get; init; }
+    internal bool CopiedSnowSource { get; init; }
 
     // Rule 707.10f–g. Capture at copy time, while the announced face is still on the stack.
     internal Majik.Core.Effects.CopyEffects.Snapshot? PermanentCopy { get; init; }
@@ -654,7 +655,13 @@ public class Spell : ISpell, IHoldsObjects
         // gates Converge (Prismatic Ending / Bring to Light, CR 202.2).
         var rc = ResolutionContext.For(
             Controller, agent, game, chosen, ct, sourceCard: Card)
-            with { SourceObject = SourceObject, ChosenX = ChosenX, PaidObjects = PaidObjects };
+            with
+            {
+                SourceObject = SourceObject,
+                ResolvingSpellCopy = IsCopy ? this : null,
+                ChosenX = ChosenX,
+                PaidObjects = PaidObjects,
+            };
 
         // Resolution logic (Rule 608) — await each effect in order.
         foreach (var effect in _effects)

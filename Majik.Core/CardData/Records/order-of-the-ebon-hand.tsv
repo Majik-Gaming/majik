@@ -1,0 +1,6 @@
+card	line	proved by	text
+Order of the Ebon Hand	hash	6bfb5b9141a67a3b	
+Order of the Ebon Hand	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{B}{B} Creature — Cleric Knight 2/1
+Order of the Ebon Hand	1	family:intrinsic-color-protection(white)	Protection from white
+Order of the Ebon Hand	2	family:self-keyword-grant({B};First strike)	{B}: This creature gains first strike until end of turn.
+Order of the Ebon Hand	3	family:pump-until-end-of-turn(fixed-self-power;1;0;{B}{B})	{B}{B}: This creature gets +1/+0 until end of turn.

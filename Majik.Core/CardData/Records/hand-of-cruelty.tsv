@@ -1,0 +1,5 @@
+card	line	proved by	text
+Hand of Cruelty	hash	5d2cf35b73a5d6e4	
+Hand of Cruelty	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{B}{B} Creature — Human Samurai 2/2
+Hand of Cruelty	1	family:intrinsic-color-protection(white)	Protection from white
+Hand of Cruelty	2	family:bushido(1)	Bushido 1
