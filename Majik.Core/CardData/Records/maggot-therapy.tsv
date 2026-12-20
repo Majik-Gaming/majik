@@ -1,0 +1,6 @@
+card	line	proved by	text
+Maggot Therapy	hash	d67300f7436d8913	
+Maggot Therapy	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Enchantment — Aura
+Maggot Therapy	1	family:flash(this)	Flash
+Maggot Therapy	2	family:enchant-creature(creature)	Enchant creature
+Maggot Therapy	3	family:static-bonus(enchanted +2/-2)	Enchanted creature gets +2/-2.
