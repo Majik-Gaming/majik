@@ -295,6 +295,17 @@ Majik.Core.Api.Tests/Families/StaticBonusProof.cs	Majik.Core.Api.Tests	class	Fam
 Majik.Core/CardText/**	Majik.Core.Tests	class	Definitions.DefinitionRecordsTests	0.476	#6141: definition makers and records
 Majik.Core/CardText/Families/**	Majik.Core.Api.Tests	class	Families.ReaderGuardTests	21.948	#5920: a family's reader against its proofs (21.9 s)
 Majik.Core/Definitions/Effects/ShufflePermanentAndReveal.cs	Majik.Core.Api.Tests	class	Families.ShufflePermanentAndRevealLinesInAGameTests	-	#6617: shuffle and public reveal in live Commander games
+Majik.Core/Definitions/Effects/WhereX.cs	Majik.Core.Tests	class	Definitions.DefinitionCaseRegistryTests	-	#3846: a resolving X has one definition record example
+Majik.Core/Definitions/Quantities/InView.cs	Majik.Core.Tests	class	Definitions.DefinitionCaseRegistryTests	-	#3846: a quantity read at resolution has one definition record example
+Majik.Core/Definitions/Effects/WhereX.cs	Majik.Core.Api.Tests	class	Families.GreatestPowerGroupPumpInAGameTests	-	#3846: the shared value, group and duration in real games
+Majik.Core/Definitions/Effects/WhereX.cs	Majik.Core.Api.Tests	class	Families.GreatestPowerGroupPumpReplayTests	-	#3846: the computed value survives saved-game replay
+Majik.Core/Definitions/Quantities/InView.cs	Majik.Core.Api.Tests	class	Families.GreatestPowerGroupPumpInAGameTests	-	#3846: compute effective power before the shared grant and modifier
+Majik.Core/Effects/LiveDefinition.cs	Majik.Core.Tests	class	Layers.GreatestPowerQuantityTests	-	#3846: signed effective powers, empty groups and warm allocation
+Majik.Core/Layers/PtFormula.cs	Majik.Core.Tests	class	Layers.GreatestPowerQuantityTests	-	#3846: the live resolver and layer view agree on raw power
+Majik.Core/Layers/PtFormula.cs	Majik.Core.Tests	class	Layers.PtEffectsAsDataTests	-	#6675: each quantity needs a live and layered comparison
+Majik.Core/Layers/PtFormula.cs	Majik.Core.Tests	class	Costs.TriggeredManaBindingGuardTests	-	#6675: quantity operands can nest a pool reader
+Majik.Core/CardText/Families/GreatestPowerGroupPumpFamily.cs	Majik.Core.Tests	class	CardText.Families.GreatestPowerGroupPumpWriterTests	-	#3846: exact printed ownership and computed effect structure
+Majik.Core/CardText/Families/GreatestPowerGroupPumpFamily.cs	Majik.Core.Api.Tests	class	Families.GreatestPowerGroupPumpInAGameTests	-	#3846: the generated spell casts and resolves in Commander
 Majik.Core/Zones/LibraryShuffle.cs	Majik.Core.Tests	class	Zones.LibraryShuffleTests	-	#6617: library shuffle and event regression
 Majik.Core/Zones/RevealAndChoose.cs	Majik.Core.Tests	class	Zones.RevealAndChooseTests	-	#6617: public and private scoped reveals
 Majik.Core/CardText/Families/**	Majik.Core.Tests	class	Multiplayer.DesignationWriterGuardTests	2.192	#6049: a family file matched a designation writer (2.2 s)

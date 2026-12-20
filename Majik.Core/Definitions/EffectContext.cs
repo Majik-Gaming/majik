@@ -72,6 +72,24 @@ public sealed class EffectContext
     /// ability resolves in, as the live definition reads it.</summary>
     internal LiveScope Scope => new(Source, Controller, Source?.ActiveEffects);
 
+    /// <summary>The live group scope includes the source's last attachments and names (CR 608.2h).</summary>
+    internal LiveScope PermanentScope
+    {
+        get
+        {
+            var sourceView = Source is null ? null : SourceView;
+            return Scope with
+            {
+                AttachmentState = sourceView?.Status,
+                LastNames = (sourceView as ObjectSnapshot)?.Names,
+                SourceHasLeft = SourceHasLeft,
+            };
+        }
+    }
+
+    /// <summary>A locally defined X for the inner instruction (CR 107.3c, 611.2d).</summary>
+    internal EffectContext WithX(int value) => new(_resolution with { ChosenX = value }, _card);
+
     /// <summary>This context for the effect of one mode of a modal spell: a mode's
     /// targets are its own (CR 700.2c), so its slot 0 is the first of the
     /// <paramref name="count"/> slots from <paramref name="offset"/> that the spell's
