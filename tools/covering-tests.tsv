@@ -811,7 +811,7 @@ Majik.Core/Effects/DefinedEffects.cs	Majik.Core.Api.Tests	class	Families.Attache
 Majik.Core/Effects/AbilityGrant.cs	Majik.Core.Tests	class	Layers.AbilityGrantsAsDataTests	-	Refresh data-backed grants for relevant mutations
 Majik.Core/Effects/ContinuousEffectsService.cs	Majik.Core.Tests	class	Layers.AbilityGrantsAsDataTests	-	Refresh data-backed grants for relevant mutations
 Majik.Core/Game/TurnState.cs	Majik.Core.Tests	class	Layers.AbilityGrantsAsDataTests	-	Refresh cast-count readers after recording the cast
-Majik.Core/Game/TurnState.cs	Majik.Core.Tests	class	TurnStateTests	-	Death counts reverse with the action
+Majik.Core/Game/TurnState.cs	Majik.Core.Tests	class	Game.TurnDeathCountTests	-	Death counts reverse with the action
 Majik.Core/Game/TurnDriver.cs	Majik.Core.Api.Tests	class	Families.GadrakInAGameTests	-	Record actual nontoken deaths throughout the turn
 Majik.Core/Definitions/Quantities/PlayerCounts.cs	Majik.Core.Api.Tests	class	Families.GadrakInAGameTests	-	Count this turn’s deaths at resolution
 Majik.Core/CardText/Families/EndStepNontokenDeathTreasureFamily.cs	Majik.Core.Api.Tests	class	Families.GadrakInAGameTests	-	Match only the printed trigger and exercise both table roles
