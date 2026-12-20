@@ -27,7 +27,6 @@ public sealed class BushidoProofTests(ITestOutputHelper output)
     private const string Avenger = "Jade Avenger";
 
     private static readonly BushidoKeywordFamily Family = new();
-    private static readonly CardEntity Creature = new() { Name = "Fixture", TypeLine = "Creature" };
     private static readonly string[] Unlocked =
     [
         "Araba Mothrider", "Battle-Mad Ronin", Retainer, "Inner-Chamber Guard", Avenger, "Kitsune Blademaster",
@@ -96,7 +95,7 @@ public sealed class BushidoProofTests(ITestOutputHelper output)
     [InlineData("Bushido 1 until end of turn")]
     [InlineData("Kenzo the Hardhearted: Bushido 2")]
     public void TheReaderRefusesTextOutsideTheWholeFixedKeyword(string text) =>
-        Family.Read(Creature, text).Should().BeNull();
+        Family.Read(new CardEntity { Name = "Fixture", TypeLine = "Creature", OracleText = text }, text).Should().BeNull();
 
     [Theory]
     [InlineData("")]
@@ -117,10 +116,11 @@ public sealed class BushidoProofTests(ITestOutputHelper output)
     public void OnlyAnUnsectionedSingleFaceCreatureLineIsRead()
     {
         const string line = "Bushido 2";
-        Family.Read(new CardEntity { TypeLine = "Artifact" }, line).Should().BeNull();
-        Family.Read(new CardEntity { TypeLine = "Creature // Creature" }, line).Should().BeNull();
+        Family.Read(new CardEntity { TypeLine = "Artifact", OracleText = line }, line).Should().BeNull();
+        Family.Read(new CardEntity { TypeLine = "Creature // Creature", OracleText = line }, line).Should().BeNull();
         Family.Read(new CardEntity { TypeLine = "Creature", OracleText = "LEVEL 2+\n" + line }, line).Should().BeNull();
-        var reading = Family.Read(Creature, line + " (Reminder), bushido 1, bushido 2");
+        const string repeated = line + ", bushido 1, bushido 2 (Reminder)";
+        var reading = Family.Read(new CardEntity { TypeLine = "Creature", OracleText = repeated }, repeated);
         reading.Should().Be(new LineReading("bushido", "2;1;2"));
         Family.TryRender(reading!).Should().Be("Bushido 2, bushido 1, bushido 2");
         Family.Define(reading!)!.Value.Should().Equal(

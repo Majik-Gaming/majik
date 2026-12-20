@@ -29,7 +29,7 @@ public sealed class CountedActivationTests
 
     private static Creature Source(TestGame game, string line)
     {
-        var tree = Grammar.Engine.ReadLine<ActivatedAbilityDef>(line, new CardEntity { Name = "Source", TypeLine = "Creature" }, out _);
+        var tree = Grammar.Engine.ReadLine<ActivatedAbilityDef>(line, new CardEntity { Name = "Source", TypeLine = "Creature", OracleText = line }, out _);
         tree.Should().NotBeNull();
         return game.Place(game.Alice, (Creature)DefinitionBuild.Build(
             CardDefinition.Creature("Source", "{R}", 2, 2).WithAbility(tree!).Build(), game.Alice));

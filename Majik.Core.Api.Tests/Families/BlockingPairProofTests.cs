@@ -114,7 +114,7 @@ public sealed class BlockingPairProof : WholeLineProof<BlockingPairFamily>
         {
             var mutant = node with { Parameters = parameters };
             // A mutant that is not a line the family reads and prints back is no rule a card could print.
-            if (Family.TryRender(mutant) is not { } line || !mutant.Equals(Family.Read(Host(mutant), line))) continue;
+            if (Family.TryRender(mutant) is not { } line || !mutant.Equals(Reread(mutant, line))) continue;
             // A mutant the probes answer as they answer the original would survive. Unless it is the same rule written another
             // way (no mutant at all), it is a fault of the probes, never skipped: a probe is to be added that tells the two apart.
             if (Answers(parameters, HostPower).SequenceEqual(original))
@@ -158,7 +158,7 @@ public sealed class BlockingPairProof : WholeLineProof<BlockingPairFamily>
     internal bool IsAReading(string parameters)
     {
         var reading = new LineReading(BlockingPairFamily.FamilyName, parameters, Self: "This creature");
-        return Family.TryRender(reading) is { } line && reading.Equals(Family.Read(Host(reading), line));
+        return Family.TryRender(reading) is { } line && reading.Equals(Reread(reading, line));
     }
 
     /// <summary>Every group the pool prints in a pair rule, as the words say it.</summary>
@@ -459,9 +459,10 @@ public sealed class BlockingPairProofTests(ITestOutputHelper output)
     [InlineData("Creatures with power less than this creature's power can't block it.", "lower")]
     [InlineData("Creatures with power greater than this creature's power can't block it.", "higher")]
     public void ReaderReadsEachShape(string text, string parameters) =>
-        Assert.Equal(parameters, Family.Read(new CardEntity { Name = "Fixture", TypeLine = "Creature" }, text)?.Parameters);
+        Assert.Equal(parameters, Family.Read(new CardEntity { Name = "Fixture", TypeLine = "Creature", OracleText = text }, text)?.Parameters);
 
     [Fact]
     public void AVehicleOrAnotherCardTypeIsNotRead() =>
-        Assert.Null(Family.Read(new CardEntity { Name = "Fixture", TypeLine = "Artifact — Vehicle" }, "This creature can't be blocked by Walls."));
+        Assert.Null(Family.Read(new CardEntity { Name = "Fixture", TypeLine = "Artifact — Vehicle", OracleText = "This creature can't be blocked by Walls." },
+            "This creature can't be blocked by Walls."));
 }

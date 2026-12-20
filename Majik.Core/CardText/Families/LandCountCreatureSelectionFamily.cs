@@ -24,9 +24,9 @@ public sealed class LandCountCreatureSelectionFamily : WholeLineFamily, IAbility
     public LandCountCreatureSelectionFamily() : base(FamilyName, "CR 202.3", "CR 602.2b", "CR 608.2c", "CR 608.2h", "CR 701.20") =>
         Info = Info with { Item = "https://github.com/users/bg9m9r/projects/4?pane=issue&itemId=348738978" };
 
-    protected override LineReading? ReadLine(string text, CardEntity? card) =>
-        text == Text && card is { Faces.Count: 0 } && LineText.HasOneFace(card) && LineText.IsA(card, "Creature")
-        && LineText.UnconditionalParagraph(card, text) is { Face: null } ? Reading : null;
+    protected override LineReading? ReadPrintedLine(PrintedLine printed, CardEntity card, string text) =>
+        text == Text && printed.Face is null && card.Faces.Count == 0 && LineText.HasOneFace(card)
+        && LineText.IsA(card, "Creature") ? Reading : null;
 
     protected override string? PrintLine(LineReading reading) => reading == Reading ? Text : null;
 

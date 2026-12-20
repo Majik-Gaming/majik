@@ -2,6 +2,10 @@ using FluentAssertions;
 using Majik.Core.CardData;
 using Majik.Core.CardText;
 using Majik.Core.CardText.Families;
+using Majik.Core.Cards;
+using Majik.Core.Effects;
+using Majik.Core.Zones;
+using Majik.TestSupport;
 using Xunit;
 
 namespace Majik.Core.Tests.CardData;
@@ -66,5 +70,55 @@ public sealed class TemporaryCreatureEntryCopyReaderTests
         var reading = family.Read(new CardEntity { Name = row.Name, TypeLine = row.TypeLine, OracleText = line }, line)!;
         family.Read(row, line).Should().BeNull();
         family.Uncite(family.Cite(reading), row).Should().BeNull();
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void TheOwnedCopyBindsOnceBesideAnIdenticalQuotedLine(bool ownedFirst)
+    {
+        const string line = EntersAsCopyBinder.TemporaryCreatureCopyLine;
+        var grant = $"Equipped creature has “Flying\n{line}\nVigilance.”";
+        var row = new CardEntity
+        {
+            Name = "Fixture Mirror", TypeLine = "Artifact",
+            OracleText = ownedFirst ? $"{line}\n{grant}" : $"{grant}\n{line}",
+        };
+        var occurrences = PrintedLines.Of(row).Where(printed => printed.Text == line).ToArray();
+        var owned = occurrences.Single(LineText.IsUnconditional);
+        var quoted = occurrences.Single(printed => !LineText.IsUnconditional(printed));
+        var family = new TemporaryCreatureEntryCopyFamily();
+        var reading = family.Read(row, owned);
+
+        reading.Should().NotBeNull();
+        var citation = family.Cite(reading!);
+        family.Read(row, line).Should().BeNull();
+        family.Uncite(citation, row).Should().BeNull();
+        family.Uncite(citation, row, owned).Should().Be(reading);
+        family.Read(row, quoted).Should().BeNull();
+        family.Uncite(citation, row, quoted).Should().BeNull();
+
+        using var game = new TestGame();
+        var bus = game.Services.Replacements;
+        EntersAsCopyBinder.Bind(new Artifact(row.Name, "{3}"), row, bus, game.Services.Effects).Should().BeTrue();
+        bus.Registered<ZoneMoveIntent>().OfType<EntersAsCopyReplacement>().Should().ContainSingle();
+    }
+
+    [Fact]
+    public void AFormerlyOwnedOccurrenceCannotSupplyACopyAfterItsTextMovesIntoAQuotation()
+    {
+        const string line = EntersAsCopyBinder.TemporaryCreatureCopyLine;
+        var row = new CardEntity { Name = "Fixture Mirror", TypeLine = "Artifact", OracleText = line };
+        var owned = PrintedLines.Of(row)[1];
+        var family = new TemporaryCreatureEntryCopyFamily();
+        var reading = family.Read(row, owned)!;
+        row.OracleText = $"Equipped creature has “Flying\n{line}\nVigilance.”";
+
+        family.Read(row, owned).Should().BeNull();
+        family.Uncite(family.Cite(reading), row, owned).Should().BeNull();
+        using var game = new TestGame();
+        var bus = game.Services.Replacements;
+        EntersAsCopyBinder.Bind(new Artifact(row.Name, "{3}"), row, bus, game.Services.Effects).Should().BeFalse();
+        bus.Registered<ZoneMoveIntent>().OfType<EntersAsCopyReplacement>().Should().BeEmpty();
     }
 }

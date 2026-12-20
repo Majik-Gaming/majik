@@ -19,9 +19,9 @@ public sealed class AdditionalLandPlaySpellFamily : WholeLineFamily, IAbilitySou
     public AdditionalLandPlaySpellFamily() : base(FamilyName, "CR 113.3a", "CR 305.1", "CR 305.2", "CR 305.3", "CR 608.2c") =>
         Info = Info with { Item = "Majik-Gaming/majik#4237" };
 
-    protected override LineReading? ReadLine(string text, CardEntity? card) =>
-        text == Permission && card is not null && (LineText.IsA(card, "Instant") || LineText.IsA(card, "Sorcery"))
-        && LineText.HasOneFace(card) && LineText.UnconditionalParagraph(card, text) is { Face: null }
+    protected override LineReading? ReadPrintedLine(PrintedLine printed, CardEntity card, string text) =>
+        text == Permission && printed.Face is null && (LineText.IsA(card, "Instant") || LineText.IsA(card, "Sorcery"))
+        && LineText.HasOneFace(card)
             ? new LineReading(Name, OneLand)
             : null;
 

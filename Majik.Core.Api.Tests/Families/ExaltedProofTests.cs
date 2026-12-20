@@ -29,6 +29,7 @@ public sealed class ExaltedProofTests(ITestOutputHelper output)
     private const string Squire = "Akrasan Squire"; // 1/1, Exalted
     private const string Dead = "Duty-Bound Dead"; // 0/2, Exalted and a regeneration ability
     private const string Memnite = "Memnite";
+    private const string ExaltedFixture = "Exalted Fixture";
 
     private static ExaltedProof Proof() => new();
 
@@ -49,13 +50,16 @@ public sealed class ExaltedProofTests(ITestOutputHelper output)
     [Theory]
     [InlineData(Squire, "Exalted", "1")]
     [InlineData(Squire, "Exalted (Whenever a creature you control attacks alone, that creature gets +1/+1 until end of turn.)", "1")]
-    [InlineData(Squire, "Exalted, exalted", "2")]
-    [InlineData(Squire, "Exalted, exalted, exalted", "3")]
+    [InlineData(ExaltedFixture, "Exalted, exalted", "2")]
+    [InlineData(ExaltedFixture, "Exalted, exalted, exalted", "3")]
     [InlineData("Angelic Benediction", "Exalted", "1")] // an enchantment
     [InlineData("Cathedral of War", "Exalted", "1")] // a land
     public void TheReader_TakesAWholeExaltedLineOfAPermanent(string card, string line, string parameters)
     {
-        var reading = Family.Read(Card(card), line);
+        var host = card == ExaltedFixture
+            ? new CardEntity { Name = card, TypeLine = "Creature", OracleText = line }
+            : Card(card);
+        var reading = Family.Read(host, line);
         reading!.Parameters.Should().Be(parameters);
         var printed = string.Join(", ", Enumerable.Repeat("exalted", int.Parse(parameters)).Skip(1).Prepend("Exalted"));
         Family.TryRender(reading).Should().Be(printed, "the reading prints the line without its reminder text (CR 207.2)");
@@ -77,7 +81,8 @@ public sealed class ExaltedProofTests(ITestOutputHelper output)
     [InlineData("Lightning Bolt", "Exalted")] // an instant
     [InlineData("Lava Spike", "Exalted")] // a sorcery
     [InlineData("Elusive Otter // Grove's Bounty", "Exalted")] // two faces
-    public void TheReader_LeavesAnythingElse(string card, string line) => Family.Read(Card(card), line).Should().BeNull();
+    public void TheReader_LeavesAnythingElse(string card, string line) =>
+        Family.Read(new CardEntity { Name = card, TypeLine = Card(card).TypeLine, OracleText = line }, line).Should().BeNull();
 
     [Theory]
     [InlineData("exalted", "0", null, null)]

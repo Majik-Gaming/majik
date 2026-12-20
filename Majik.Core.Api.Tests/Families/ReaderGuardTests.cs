@@ -34,7 +34,7 @@ public sealed class ReaderGuardTests(ITestOutputHelper output)
         foreach (var card in EmbeddedCardRepository.Shared.Search(null, implementedOnly: false, limit: int.MaxValue))
             foreach (var line in Majik.Core.CardText.PrintedLines.Of(card).Where(l => l.Number > 0))
                 foreach (var family in Families)
-                    if (family.Read(card, line.RecordText) is { } reading) hits.Add(new Hit(card, line.Number, line.RecordText, family, reading));
+                    if (family.Read(card, line) is { } reading) hits.Add(new Hit(card, line.Number, line.RecordText, family, reading));
         return hits;
     });
 
@@ -285,6 +285,96 @@ public sealed class ReaderGuardTests(ITestOutputHelper output)
     }
 
     [Fact]
+    public void PoolReadingsDoNotFollowTheirTextIntoOtherScopes()
+    {
+        var examples = Pool.Value.Where(hit => hit.Card.Faces.Count == 0)
+            .GroupBy(hit => (hit.Family, Type: hit.Card.TypeLine.Split(" — ", 2)[0]))
+            .Select(group => group.First()).ToArray();
+        examples.Should().NotBeEmpty();
+        foreach (var hit in examples)
+        {
+            var family = hit.Family;
+            var syntax = new Grammar([family]);
+            var citation = family.Cite(hit.Reading);
+            var own = Fresh(hit.Card, hit.Card.OracleText);
+            var occurrence = Majik.Core.CardText.PrintedLines.Of(own)[hit.Number];
+            family.Read(own, occurrence).Should().Be(hit.Reading, $"{family.Id} reads {hit.Card.Name} line {hit.Number}");
+            foreach (var oracle in new[]
+            {
+                "",
+                $"Station\n7+ | {hit.Text}",
+                $"Choose one —\n• {hit.Text}\n• Draw a card.",
+                $"II — {hit.Text}",
+                $"Solved — {hit.Text}",
+                $"Target creature gains “Flying.\n{hit.Text}\nVigilance.”",
+            })
+            {
+                var host = Fresh(hit.Card, oracle);
+                var reason = $"{family.Id} cannot read {hit.Text} as an ability in {oracle}";
+                family.Read(host, hit.Text).Should().BeNull(reason);
+                family.ParametersOf(host, hit.Text).Should().BeNull(reason);
+                family.Uncite(citation, host).Should().BeNull(reason);
+                syntax.Start(host).Read<LineReading>(NodeKind.Ability, new Phrase(hit.Text)).Should().BeNull(reason);
+                foreach (var printed in Majik.Core.CardText.PrintedLines.Of(host))
+                    family.Read(host, printed).Should().BeNull(reason);
+            }
+        }
+    }
+
+    [Fact]
+    public void ReadersThatAllowScopedSiblings_PreserveTheOwnedOccurrenceWhenTheWordingMatches()
+    {
+        var examples = Pool.Value.Where(hit => hit.Card.Faces.Count == 0)
+            .GroupBy(hit => (hit.Family, Type: hit.Card.TypeLine.Split(" — ", 2)[0]))
+            .Select(group => group.First());
+        var exercised = 0;
+        var failures = new List<string>();
+        foreach (var hit in examples)
+        {
+            var citation = hit.Family.Cite(hit.Reading);
+            foreach (var (controlOracle, matchingOracle) in new[]
+            {
+                ($"{hit.Text}\nOther creatures you control have “Flying.”", $"{hit.Text}\nOther creatures you control have “{hit.Text}”"),
+                ($"Other creatures you control have “Flying.”\n{hit.Text}", $"Other creatures you control have “{hit.Text}”\n{hit.Text}"),
+                ($"{hit.Text}\nStation\n7+ | Flying", $"{hit.Text}\nStation\n7+ | {hit.Text}"),
+            })
+            {
+                var control = Fresh(hit.Card, controlOracle);
+                var controlLine = Owned(control, hit.Text);
+                if (controlLine is null || hit.Family.Read(control, controlLine) != hit.Reading) continue;
+
+                exercised++;
+                var matching = Fresh(hit.Card, matchingOracle);
+                var owned = Owned(matching, hit.Text);
+                if (owned is null || hit.Family.Read(matching, owned) != hit.Reading
+                    || Grammar.Engine.ReadLine<LineReading>(owned, matching, out _) != hit.Reading
+                    || hit.Family.Uncite(citation, matching, owned) != hit.Reading)
+                    failures.Add($"{hit.Family.Id} lost the owned paragraph on {hit.Card.Name} alongside '{matchingOracle}'");
+            }
+        }
+
+        exercised.Should().BePositive();
+        failures.Should().BeEmpty();
+
+        static PrintedLine? Owned(CardEntity card, string text) => Majik.Core.CardText.PrintedLines.Of(card)
+            .SingleOrDefault(line => LineText.IsUnconditional(line) && line.RecordText == text);
+    }
+
+    private static CardEntity Fresh(CardEntity source, string? oracle) => new()
+    {
+        Name = source.Name,
+        TypeLine = source.TypeLine,
+        Layout = source.Layout,
+        ManaCost = source.ManaCost,
+        Power = source.Power,
+        Toughness = source.Toughness,
+        Loyalty = source.Loyalty,
+        OracleText = oracle,
+        Keywords = source.Keywords,
+        ColorIdentity = source.ColorIdentity,
+    };
+
+    [Fact]
     public void EveryCitation_ReadsBack_ToTheSameLine()
     {
         foreach (var group in Pool.Value.GroupBy(h => (h.Family.Id, h.Card.TypeLine, h.Reading)).Select(g => g.First()))
@@ -293,11 +383,15 @@ public sealed class ReaderGuardTests(ITestOutputHelper output)
             citation.Should().NotContain(",");
             group.Family.CitationNames.Any(n => citation.StartsWith(CardRecords.FamilyProofPrefix + n + "(", StringComparison.Ordinal))
                 .Should().BeTrue($"{citation} begins with a name {group.Family.Id} cites under");
-            var back = group.Family.Uncite(citation, group.Card);
+            var printed = Majik.Core.CardText.PrintedLines.Of(group.Card)[group.Number];
+            var back = group.Family.Uncite(citation, group.Card, printed);
             back.Should().NotBeNull($"{citation} is a citation of {group.Family.Id}");
             back!.Parameters.Should().Be(group.Reading.Parameters);
-            var line = group.Family.TryRender(back)!.Replace(WholeLineFamily.OwnName, group.Card.Name, StringComparison.Ordinal);
-            group.Family.Read(group.Card, line)?.Parameters.Should().Be(group.Reading.Parameters,
+            var textOnly = group.Family.Uncite(citation, group.Card);
+            if (LineText.UnconditionalParagraph(group.Card, group.Text) is not null)
+                textOnly.Should().Be(back, $"{citation} has an unambiguous printed paragraph on {group.Card.Name}");
+            var rendered = group.Family.TryRender(back);
+            (rendered is not null && LineText.Prints(rendered, group.Text, group.Card)).Should().BeTrue(
                 $"{citation} for {group.Card.Name} stands for a line the family reads again");
         }
     }

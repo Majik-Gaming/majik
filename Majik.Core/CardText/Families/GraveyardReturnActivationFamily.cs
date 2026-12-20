@@ -18,13 +18,13 @@ public sealed class GraveyardReturnActivationFamily : WholeLineFamily, IAbilityS
     public GraveyardReturnActivationFamily() : base(FamilyName, "CR 109.5", "CR 400.7", "CR 602.2b", "CR 608.2b", "CR 701.21a")
         => Info = Info with { Form = ProofForm.Scenarios };
 
-    protected override LineReading? ReadLine(string text, CardEntity? card)
+    protected override LineReading? ReadPrintedLine(PrintedLine printed, CardEntity card, string text)
     {
         if (!text.EndsWith(" from your graveyard to your hand.", StringComparison.Ordinal)
-            || !text.Contains(": Return target ", StringComparison.Ordinal) || card is null
+            || !text.Contains(": Return target ", StringComparison.Ordinal)
             || card.Faces.Count != 0 || !LineText.HasOneFace(card) || !LineText.IsA(card, "Land")
-            || LineText.UnconditionalParagraph(card, text) is not { Face: null }) return null;
-        return ActivatedFrameFamily.Read(new Phrase(text, card), Grammar.Engine.Start(), ReadEffect) is { } frame
+            || printed.Face is not null) return null;
+        return ActivatedFrameFamily.Read(new Phrase(text, card) { Occurrence = printed }, Grammar.Engine.Start(), ReadEffect) is { } frame
             && ParametersOf(frame) is { } parameters && FrameOf(parameters) == frame && Print(frame) == text
             ? new LineReading(Name, parameters) : null;
     }

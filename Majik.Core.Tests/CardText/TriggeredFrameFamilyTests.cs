@@ -21,11 +21,11 @@ public sealed class TriggeredFrameFamilyTests
     private const string QualifiedAttack = "Whenever this creature attacks while you don't control another Dinosaur";
     private const string StunLine = QualifiedAttack + ", put a stun counter on it.";
 
-    private static CardEntity Creature(string name = "Zz Fixture Warden", string type = "Creature — Bird") =>
-        new() { Name = name, TypeLine = type };
+    private static CardEntity Creature(string name = "Zz Fixture Warden", string type = "Creature — Bird", string? oracle = null) =>
+        new() { Name = name, TypeLine = type, OracleText = oracle };
 
     private static TriggeredAbilityDef? Read(string line, CardEntity? card = null) =>
-        Grammar.Engine.ReadLine<TriggeredAbilityDef>(line, card ?? Creature(), out _);
+        Grammar.Engine.ReadAbilitySyntax<TriggeredAbilityDef>(line, card ?? Creature(), out _);
 
     private static string Render(TriggeredAbilityDef frame)
     {
@@ -211,7 +211,7 @@ public sealed class TriggeredFrameFamilyTests
     public void TheCombatCounterFrameHasItsOwnEventAndRecipient(string line, string bearer, int count)
     {
         var family = new TriggeredLineFamily();
-        var reading = family.Read(Creature(), line)!;
+        var reading = family.Read(Creature(oracle: line), line)!;
         var expected = new TriggeredAbilityDef(new TriggerDef.CombatDamageSelf(TriggerPlayer.APlayer, bearer),
             new EffectDef.PutCounters(new Affected.ThisObject("it"), CounterType.PlusOnePlusOne, count));
 
@@ -231,7 +231,7 @@ public sealed class TriggeredFrameFamilyTests
         var family = new TriggeredLineFamily();
         var canonical = line.Replace("this creature", "~", StringComparison.Ordinal).Replace(',', '^');
         Read(line).Should().NotBeNull();
-        family.Read(Creature(), line).Should().BeNull();
+        family.Read(Creature(oracle: line), line).Should().BeNull();
         family.TryRender(new LineReading(family.Name, $"{partition};{canonical}", "this creature")).Should().BeNull();
     }
 

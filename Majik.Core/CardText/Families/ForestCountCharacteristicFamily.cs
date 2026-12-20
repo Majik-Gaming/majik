@@ -16,12 +16,12 @@ public sealed class ForestCountCharacteristicFamily : WholeLineFamily, IAbilityS
     public ForestCountCharacteristicFamily() : base(FamilyName, "CR 109.5", "CR 208.2a", "CR 604.3", "CR 613.4a") =>
         Info = Info with { Item = "https://github.com/users/bg9m9r/projects/4?pane=issue&itemId=348751555" };
 
-    protected override LineReading? ReadLine(string text, CardEntity? card)
+    protected override LineReading? ReadPrintedLine(PrintedLine printed, CardEntity card, string text)
     {
         if (!text.EndsWith(Ending, StringComparison.Ordinal)
             || card is not { Layout: "normal", Power: "*", Toughness: "*", Faces.Count: 0 }
             || !LineText.HasOneFace(card) || !LineText.IsA(card, "Creature")
-            || LineText.UnconditionalParagraph(card, text) is not { Face: null })
+            || printed.Face is not null)
             return null;
         return Normalised(text, card) == OwnName + Ending ? Reading : null;
     }

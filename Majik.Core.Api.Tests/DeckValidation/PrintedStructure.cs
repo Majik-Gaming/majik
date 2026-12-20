@@ -160,16 +160,17 @@ public static class PrintedStructure
                 var face = row.Faces[ordinal];
                 var matchesFace = definition is not null && definition.Layout == Layouts.FromSeed(row.Layout) && ordinal < definition.Faces.Count
                     && definition.Faces[ordinal].Printed.Name == face.Name;
-                foreach (var line in CardText.LineSplitter.Lines(face.OracleText, face: face.Name))
+                var printed = new CardEntity { Name = face.Name, TypeLine = face.TypeLine ?? "Creature", OracleText = face.OracleText };
+                foreach (var line in PrintedLines.Of(printed).Skip(1))
                 {
                     number++;
-                    if (proved?.GetValueOrDefault(number)?.Text == line.RecordText) continue;
+                    if (proved?.GetValueOrDefault(number)?.Text == $"{face.Name}: {line.Text}") continue;
                     var registrations = matchesFace && built is Card card
                         ? card.PrintedAbilitiesOnFace(ordinal, new FaceParagraph(line.Number, line.Text)).ToList() : [];
                     if (matchesFace && built is Card permanent && permanent.BattlefieldRegistrationsMade.Any(entry =>
                         entry.FaceOrdinal == ordinal && entry.PrintedFrame?.SourceParagraph == new FaceParagraph(line.Number, line.Text)))
                         continue;
-                    var rest = UnreadText(line.Text, face, registrations, row.Layout == "flip");
+                    var rest = UnreadText(line, printed, registrations, row.Layout == "flip");
                     if (rest is not null) unread.Add($"{face.Name} [{line.Number}]: {rest}");
                 }
             }
@@ -182,8 +183,9 @@ public static class PrintedStructure
 
     // CR 113.2c, 602.1. Compare the installed objects with the whole printed instruction.
     // A closure or a display label cannot tell us which costs, effects or riders it implements.
-    internal static string? UnreadText(string line, CardEntityFace face, List<IAbility> registrations, bool flip)
+    internal static string? UnreadText(PrintedLine occurrence, CardEntity printed, List<IAbility> registrations, bool flip)
     {
+        var line = occurrence.Text;
         if (registrations.Count == 0) return line;
         if (PrintedUncounterable.IsWording(line) && registrations.OfType<KeywordAbility>()
                 .Any(KeywordMarkers.IsUncounterable))
@@ -208,10 +210,9 @@ public static class PrintedStructure
             return missing.Count == 0 ? null : missing.Count == keywords.Count ? line : string.Join(", ", missing);
         }
 
-        var printed = new CardEntity { Name = face.Name, TypeLine = face.TypeLine ?? "Creature" };
         if (flip)
         {
-            var frames = PrintedFlipFaces.ReadLine(line, printed).ToList();
+            var frames = PrintedFlipFaces.ReadLine(occurrence, printed).ToList();
             if (frames.OfType<OracleTriggeredAbilityBinder.PrintedDiesTrigger>()
                     .Any(frame => frame.EffectText == OracleTriggeredAbilityBinder.ReturnFlipped.Wording) &&
                 registrations.OfType<TriggeredAbility>().Any(a => a.Effects is [OracleTriggeredAbilityBinder.ReturnFlipped])) return null;
@@ -227,7 +228,7 @@ public static class PrintedStructure
         {
             if (ability.Definition is not ActivatedAbilityDef node || InstalledActivation.Difference(node, ability) is not null)
                 continue;
-            if (node == Grammar.Engine.ReadLine<ActivatedAbilityDef>(line, printed, out _)) return null;
+            if (node == Grammar.Engine.ReadLine<ActivatedAbilityDef>(occurrence, printed, out _)) return null;
             if (node is { Costs: [CostDef.Mana mana], Effect: EffectDef.TransformSelf, Targets.Count: 0 }
                 && node.Timing == TimingDef.AnyTime
                 && SelfReference.Normalise(line, printed) == $"{mana.Cost}: Transform ~.") return null;

@@ -80,9 +80,9 @@ public sealed class TargetedDamageFamily : WholeLineFamily, IAbilitySourceWriter
 
     protected override string SelfOf(CardEntity? card) => OwnName;
 
-    public override LineReading? Uncite(string citation, CardEntity? card = null)
+    protected override LineReading? UnciteCore(string citation, CardEntity? card = null)
     {
-        if (card is null) return base.Uncite(citation);
+        if (card is null) return base.UnciteCore(citation);
         var readings = PrintedLines.Of(card).Where(line => line.Number > 0)
             .Select(line => ReadPrinted(line, card))
             .OfType<LineReading>().Where(reading => Cite(reading) == citation).Distinct().ToArray();

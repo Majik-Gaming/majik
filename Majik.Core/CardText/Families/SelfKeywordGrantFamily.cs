@@ -48,11 +48,9 @@ public sealed class SelfKeywordGrantFamily : WholeLineFamily, IAbilitySourceWrit
         return false;
     }
 
-    protected override LineReading? ReadLine(string text, CardEntity? card)
+    protected override LineReading? ReadPrintedLine(PrintedLine paragraph, CardEntity card, string text)
     {
-        if (card is null || !Candidate(text)) return null;
-        var bare = LineText.Bare(text);
-        if (LineText.UnconditionalParagraph(card, bare) is not { } paragraph || LineText.FaceEntity(card, paragraph.Face) is not { } host)
+        if (!Candidate(text) || LineText.FaceEntity(card, paragraph.Face) is not { } host)
             return null;
 
         return ReadFrame(host, paragraph.Text, out var grant) is not null ? grant.Reading(Name, paragraph.Face) : null;
@@ -76,7 +74,7 @@ public sealed class SelfKeywordGrantFamily : WholeLineFamily, IAbilitySourceWrit
         if (!line.StartsWith('{') || !HasKnownEnding(line) || !LineText.IsA(card, "Creature")) return null;
         var colon = line.IndexOf(':');
         if (colon < 0 || !ManaCostFamily.IsFixedCost(line[..colon])) return null;
-        var frame = Grammar.Engine.ReadLine<ActivatedAbilityDef>(line, card, out _);
+        var frame = Grammar.Engine.ReadAbilitySyntax<ActivatedAbilityDef>(line, card, out _);
         if (frame is null || Match(frame) is not { } match || Render(frame) != line) return null;
         grant = match;
         return frame;
@@ -96,7 +94,7 @@ public sealed class SelfKeywordGrantFamily : WholeLineFamily, IAbilitySourceWrit
         return reading.Rest is { } face ? $"{face}: {line}" : line;
     }
 
-    public override LineReading? Uncite(string citation, CardEntity? card = null) =>
+    protected override LineReading? UnciteCore(string citation, CardEntity? card = null) =>
         card is null || !citation.StartsWith("family:self-keyword-grant(", StringComparison.Ordinal) ? null
             : ReadDistinctPrintedLines(card).Where(reading => Cite(reading) == citation).Distinct().Take(2).ToArray() is [var only]
                 ? only : null;

@@ -25,13 +25,13 @@ public sealed class SelfTokenActionsFamily()
         Selector.Permanents(ObjectFilter.Token & ObjectFilter.YouControl), 1, 1, new TargetRules()));
     private static readonly EffectDef.CreateTokenCopy CopyEffect = new(new Affected.Target(0));
 
-    protected override LineReading? ReadLine(string text, CardEntity? card)
+    protected override LineReading? ReadPrintedLine(PrintedLine printed, CardEntity card, string text)
     {
         if (card is not { Faces.Count: 0, Layout: null or "normal" } || !text.StartsWith("When", StringComparison.Ordinal)
             || !(text.Contains(", create two ", StringComparison.Ordinal) || text.Contains(Copy, StringComparison.Ordinal))) return null;
         var bare = LineText.Bare(text);
         if (!bare.EndsWith('.') || !LineText.HasOneFace(card) || LineText.IsA(card, "Instant") || LineText.IsA(card, "Sorcery")
-            || LineText.UnconditionalParagraph(card, bare) is not { Face: null }) return null;
+            || printed.Face is not null) return null;
 
         var comma = bare.IndexOf(Delimiter, StringComparison.Ordinal);
         while (comma >= 0)
@@ -77,10 +77,6 @@ public sealed class SelfTokenActionsFamily()
         return frame is { When: TriggerDef.AttacksSelf { While: null, PrintedReference: not null }, Targets: [var target] }
             && frame.Effect == CopyEffect && target == CopyTarget ? Copy : null;
     }
-
-    public override LineReading? Uncite(string citation, CardEntity? card = null) => card is not null
-        && ReadDistinctPrintedLines(card).Where(reading => Cite(reading) == citation).ToArray() is [var match]
-        ? match : null;
 
     public override Seq<AbilityDef>? Define(LineReading reading) =>
         Frame(reading) is { } frame ? Seq.Of<AbilityDef>(frame) : null;

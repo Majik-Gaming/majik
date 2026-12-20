@@ -135,7 +135,7 @@ public sealed partial class SelfPtTradeProofTests(ITestOutputHelper output)
         {
             Family.TryRender(reading).Should().Be(line.RecordText);
             Family.Uncite(Family.Cite(reading), card).Should().Be(reading);
-            var frame = Grammar.Engine.ReadLine<ActivatedAbilityDef>(line.Text, card, out _);
+            var frame = Grammar.Engine.ReadLine<ActivatedAbilityDef>(line, card, out _);
             frame.Should().NotBeNull($"{card.Name} line {line.Number}");
             Family.Define(reading)!.Value.Should().ContainSingle().Which.Should().Be(frame);
         }

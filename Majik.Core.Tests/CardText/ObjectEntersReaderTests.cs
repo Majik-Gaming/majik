@@ -18,7 +18,7 @@ public sealed class ObjectEntersReaderTests
     private static CardEntity Creature() => new() { Name = "Zz Fixture Warden", TypeLine = "Creature — Bird" };
 
     private static TriggeredAbilityDef? Read(string line) =>
-        Grammar.Engine.ReadLine<TriggeredAbilityDef>(line, Creature(), out _);
+        Grammar.Engine.ReadAbilitySyntax<TriggeredAbilityDef>(line, Creature(), out _);
 
     private static string Render(TriggeredAbilityDef frame)
     {

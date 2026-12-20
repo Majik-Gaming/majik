@@ -13,8 +13,9 @@ public sealed class PayAndTapTargetProof : WholeLineProof<PayAndTapTargetFamily>
 {
     private const string Original = "original";
 
-    protected override CardEntity Host(LineReading node) => EmbeddedCardRepository.Shared.GetByName(
-        node.Rest is null ? "Blinding Mage" : "Giant Killer // Chop Down")!;
+    protected override CardEntity Host(LineReading node) => node.Rest is null
+        ? new CardEntity { Name = "Tap fixture", TypeLine = "Creature — Human Wizard", OracleText = Family.TryRender(node) }
+        : EmbeddedCardRepository.Shared.GetByName("Giant Killer // Chop Down")!;
 
     public override void Arrange(LineReading node, Scene scene)
     {

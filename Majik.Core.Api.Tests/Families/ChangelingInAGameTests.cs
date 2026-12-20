@@ -133,15 +133,15 @@ public sealed class ChangelingInAGameTests
     public void TheReader_TakesTheCharacteristicDefiningLine_AndRendersItBack(
         string typeLine, string name, string line, string parameters)
     {
-        var card = new CardEntity { Name = name, TypeLine = typeLine };
-        var reading = Family.Read(card, line);
+        var card = new CardEntity { Name = name, TypeLine = typeLine, OracleText = line };
+        var printed = PrintedLines.Of(card).Single(l => l.Number == 1);
+        var reading = Family.Read(card, printed);
 
         reading!.Parameters.Should().Be(parameters);
-        var printed = new CardEntity { Name = name, TypeLine = typeLine, OracleText = line };
-        var asThePoolPrintsIt = PrintedLines.Of(printed).Single(l => l.Number == 1).Text;
-        Family.TryRender(reading).Should().Be(asThePoolPrintsIt);
-        Family.Read(card, asThePoolPrintsIt).Should().Be(reading);
-        Family.Uncite(Family.Cite(reading), printed).Should().Be(reading);
+        var rendered = Family.TryRender(reading)!;
+        rendered.Should().Be(printed.RecordText);
+        Family.Read(card, rendered).Should().Be(reading);
+        Family.Uncite(Family.Cite(reading), card).Should().Be(reading);
     }
 
     // CR 604.3a — a grant, a token's ability and a copy's exception are not the card's own characteristic-defining ability.

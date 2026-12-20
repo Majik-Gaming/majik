@@ -81,18 +81,18 @@ public class ExtraTurnAndCombatQueueTests
     }
 
     [Fact]
-    public void AdditionalCombatQueue_PreservesPerGrantFlags_InFifoOrder()
+    public void AdditionalCombatQueue_PreservesPerGrantFlags_NewerGrantFirst()
     {
-        // CR 500.7 — extra phases are processed in creation order; each grant
+        // CR 500.8 — the newer phase inserted after the same phase runs first; each grant
         // keeps its own "followed by main" flag.
         var q = new AdditionalCombatQueue();
         q.EnqueueAdditional(followedByMainPhase: true);   // Relentless-Assault-like
         q.EnqueueAdditional(followedByMainPhase: false);  // Combat-Celebrant-like
 
         q.TryConsume(out var first).Should().BeTrue();
-        first.Should().BeTrue("first-enqueued grant is consumed first (FIFO)");
+        first.Should().BeFalse("the last-created grant runs first after the current phase");
         q.TryConsume(out var second).Should().BeTrue();
-        second.Should().BeFalse();
+        second.Should().BeTrue();
         q.TryConsume(out _).Should().BeFalse();
     }
 }
