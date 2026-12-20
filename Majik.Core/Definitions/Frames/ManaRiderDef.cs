@@ -11,12 +11,12 @@ namespace Majik.Core.Definitions;
 /// <summary>
 /// What happens when mana a printed line adds is spent (CR 106.6a): "When that mana is spent to cast a creature spell
 /// that shares a creature type with your commander, scry 1." It is the data of one rider of a <see cref="TapManaDef"/>,
-/// and every unit of mana the line makes carries it (<see cref="ManaUnit.Rider"/>). Each case is a delayed triggered
-/// ability that triggers for each unit of the mana spent on a spell its words name, is put on the stack above that spell
+/// and every unit of mana the line makes carries it (<see cref="ManaUnit.Rider"/>). A case that says "when" is a delayed
+/// ability that triggers for each unit of mana spent on a spell its words name, is put on the stack above that spell
 /// once it is cast, and is controlled by the player who spent the mana, with the object that made it as its source
 /// (CR 603.7a, 113.7a). The scope of the spell and the effect are the two things a case says: another line of the shape
 /// ("... to cast a red instant or sorcery spell, copy that spell") is another case, built from
-/// <see cref="ManaRider.WhenCast"/>.
+/// <see cref="ManaRider.WhenCast"/>. A case that says "if" can instead modify the committed spell directly (CR 601.2i).
 /// </summary>
 public abstract record ManaRiderDef : IDefinitionData
 {
@@ -24,6 +24,25 @@ public abstract record ManaRiderDef : IDefinitionData
 
     /// <summary>The rider for the mana <paramref name="source"/> makes, as <see cref="ManaAbility.Rider"/>.</summary>
     internal abstract ManaRider Build(Permanent source);
+
+    /// <summary>CR 106.6, 400.7a, 702.10. The paid creature spell of this type gains haste until end of turn.</summary>
+    public sealed record HasteForCreatureSubtype(CardSubtype Subtype) : ManaRiderDef
+    {
+        internal override ManaRider Build(Permanent source)
+        {
+            if (!CreatureTypes.IsCreatureType(Subtype))
+                throw new ArgumentException("The mana rider requires a creature type.", nameof(Subtype));
+
+            var name = Subtype.ToString();
+            var article = CardText.LineText.Article(name);
+            return ManaRider.AsCast($"if that mana is spent on {article} {name} creature spell, it gains haste until end of turn",
+                CostSpellFilter.CreatureOfSubtype(Subtype), static spell =>
+                {
+                    if (spell.Card is not Permanent permanent || spell.Controller.Game?.Services.Effects is not { } effects) return;
+                    EffectDef.GrantKeywords.GrantToCommittedSpell(effects, permanent, "Haste");
+                });
+        }
+    }
 
     /// <summary>"When that mana is spent to cast a creature spell that shares a creature type with your commander,
     /// scry N." (CR 106.6a, 903.3, 205.3m, 702.124e, 701.22). The commander is one the player who casts the spell began

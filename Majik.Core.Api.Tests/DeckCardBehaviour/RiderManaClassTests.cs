@@ -61,6 +61,6 @@ public sealed class RiderManaClassTests
             else if (riders.Count == 0 || !CostsSomething.ContainsKey(name)) unaccounted.Add(name);
         }
         unaccounted.Should().BeEmpty("a payment must be able to choose a rider, or the list says why it does not");
-        preferred.Should().Equal("Cavern of Souls", "Delighted Halfling", "Path of Ancestry");
+        preferred.Should().Equal("Carnelian Orb of Dragonkind", "Cavern of Souls", "Delighted Halfling", "Path of Ancestry");
     }
 }
