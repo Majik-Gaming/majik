@@ -37,6 +37,7 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
     internal const string ObjectEntersOrSelf = "object-enters-or-self";
     internal const string EntryToughnessLife = "entry-toughness-life";
     internal const string EntryGoldCounter = "entry-gold-counter";
+    internal const string EntryCounterHaste = "entry-counter-haste";
     internal const string ObjectEntersBatch = "object-enters-batch";
     internal const string CombatDamage = "combat-damage";
     internal const string CreaturesHit = "your-creatures-hit";
@@ -65,7 +66,7 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
         Expend, StepIf, EntersIf, UpkeepLandTokens, SpellCastDraw, SpellCastPower, OptionalEntersYours, OptionalEntersAny,
         OpponentCastCounter, PlayerCastCounter,
         UpkeepExilePlay, BecomesTargetDamage, EntryToughnessLife, MandatoryPlayerCastCounter, QualifiedAttackStun,
-        EachCombatDouble, EntryGoldCounter, SubtypeCombatHitDraw,
+        EachCombatDouble, EntryGoldCounter, EntryCounterHaste, SubtypeCombatHitDraw,
     ];
 
     // The partitions of ObjectEnters that no line of the pool reads yet (an effect after its comma that is a node): they have a
@@ -92,6 +93,8 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
 
         if (frame.Effect is EffectDef.PutCounters gold && gold.Counter == CounterType.Gold)
             return IsEntryGoldCounter(frame);
+
+        if (EntryCounterHasteSequence.IsSequence(frame.Effect)) return IsEntryCounterHaste(frame);
 
         if (frame.Optional) return frame.OptionalCastCounters is not null || IsOptionalEntryDraw(frame);
         if (frame.If is not null) return IsUpkeepDrawWithPowerThreshold(frame)
@@ -138,6 +141,10 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
         Effect: EffectDef.Draw { Count: QuantityDef.Fixed { Value: 1 } },
         Optional: false, If: null, Word: null, Targets.Count: 0,
     };
+
+    private static bool IsEntryCounterHaste(TriggeredAbilityDef frame) =>
+        frame is { Optional: false, If: null, Word: null, Targets.Count: 0 }
+        && EntryCounterHasteSequence.AppliesTo(frame.When) && EntryCounterHasteSequence.IsSequence(frame.Effect);
 
     private static bool IsEntryGoldCounter(TriggeredAbilityDef frame) => frame is
     {
@@ -378,6 +385,7 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
         if (IsSpellCastPower(frame)) return SpellCastPower;
         if (IsEntryToughnessLife(frame)) return EntryToughnessLife;
         if (IsEntryGoldCounter(frame)) return EntryGoldCounter;
+        if (IsEntryCounterHaste(frame)) return EntryCounterHaste;
         if (IsMandatoryPlayerCastCounter(frame)) return MandatoryPlayerCastCounter;
         if (!frame.Optional)
         {

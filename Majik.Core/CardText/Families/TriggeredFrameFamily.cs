@@ -125,13 +125,16 @@ public sealed partial class TriggeredFrameFamily : INodeFamily<TriggeredAbilityD
                 ? CastSpellPowerSequence.Read(new Phrase(effect, phrase.Card), session) : null;
             return sequence is null ? null : (new TriggeredAbilityDef(trigger, sequence), []);
         }
+        if (word is null && condition is null && EntryCounterHasteSequence.AppliesTo(trigger)
+            && EntryCounterHasteSequence.Read(new Phrase(effect, phrase.Card, trigger.Referent)) is { } entrantSequence)
+            return (new TriggeredAbilityDef(trigger, entrantSequence), []);
 
         // The effect is the rest of the sentence, printed in lower case after the comma. A family that reads a sentence
         // of its own ("Regenerate ...") takes it capitalised.
         var read = session.Read<EffectDef>(NodeKind.Effect, new Phrase(effect, phrase.Card, trigger.Referent))
             ?? session.Read<EffectDef>(NodeKind.Effect,
                 new Phrase(SliceInfo.Sentence(effect), phrase.Card, trigger.Referent));
-        if (read is null) return null;
+        if (read is null or EffectDef.PutCounters { Who: Affected.TriggeringPermanent }) return null;
         if (read is EffectDef.GainLife { Amount: QuantityDef.TriggeringCreatureToughness }
             && trigger is not TriggerDef.ObjectEnters
                 { OneOrMore: false, What: ObjectFilter.HasCardType { Type: CardType.Creature } })
@@ -146,8 +149,9 @@ public sealed partial class TriggeredFrameFamily : INodeFamily<TriggeredAbilityD
     public string Render(TriggeredAbilityDef node, IRenderer renderer)
     {
         renderer.UseTargets([.. node.Targets]);
-        var effect = CastSpellPowerSequence.CanRead(node.When) && CastSpellPowerSequence.Render(node.Effect, renderer) is { } sequence
-            ? sequence : renderer.Render(NodeKind.Effect, node.Effect);
+        var sequence = CastSpellPowerSequence.CanRead(node.When) ? CastSpellPowerSequence.Render(node.Effect, renderer)
+            : EntryCounterHasteSequence.AppliesTo(node.When) ? EntryCounterHasteSequence.Render(node.Effect, renderer) : null;
+        var effect = sequence ?? renderer.Render(NodeKind.Effect, node.Effect);
         // In the middle of the sentence only a card's name stays capitalised.
         if (effect.StartsWith("Regenerate ", StringComparison.Ordinal)) effect = SliceInfo.Lower(effect);
         var word = node.Word is null ? "" : node.Word + " — ";

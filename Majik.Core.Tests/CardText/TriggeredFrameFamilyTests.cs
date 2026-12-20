@@ -5,6 +5,7 @@ using Majik.Core.CardText;
 using Majik.Core.CardText.Families;
 using Majik.Core.Counters;
 using Majik.Core.Definitions;
+using Majik.Core.Layers;
 using Majik.Core.StateMachine;
 using Majik.Core.Targeting;
 using Xunit;
@@ -20,6 +21,8 @@ public sealed class TriggeredFrameFamilyTests
 {
     private const string QualifiedAttack = "Whenever this creature attacks while you don't control another Dinosaur";
     private const string StunLine = QualifiedAttack + ", put a stun counter on it.";
+    private const string EntryCounterHaste = "Whenever another nontoken creature you control enters, "
+        + "put a +1/+1 counter on it. It gains haste until end of turn.";
 
     private static CardEntity Creature(string name = "Zz Fixture Warden", string type = "Creature — Bird", string? oracle = null) =>
         new() { Name = name, TypeLine = type, OracleText = oracle };
@@ -43,6 +46,46 @@ public sealed class TriggeredFrameFamilyTests
         frame.Should().NotBeNull();
         frame!.Effect.Should().Be(new EffectDef.Draw(new QuantityDef.Fixed(1)));
         Render(frame).Should().Be(line);
+    }
+
+    [Fact]
+    public void OrderedCounterAndHasteReadAndWriteTwoInstructionsForTheSameEntrant()
+    {
+        var row = Creature(type: "Creature — Bear", oracle: EntryCounterHaste);
+        var frame = Read(EntryCounterHaste, row).Should().BeOfType<TriggeredAbilityDef>().Which;
+        var recipient = new Affected.TriggeringPermanent();
+        frame.When.Should().Be(new TriggerDef.ObjectEnters(TriggerPlayer.You, ObjectFilter.Is(CardType.Creature) & !ObjectFilter.Token,
+            Another: true));
+        frame.Effect.Should().Be(new EffectDef.Sequence(Seq.Of<EffectDef>(
+            new EffectDef.PutCounters(recipient, CounterType.PlusOnePlusOne, 1),
+            new EffectDef.GrantKeywords(recipient, Seq.Of(new AbilityDef.Keyword("Haste")), DurationDef.UntilEndOfTurn))));
+        frame.Targets.Should().BeEmpty();
+        Render(frame).Should().Be(EntryCounterHaste);
+        var family = new TriggeredLineFamily();
+        var reading = family.Read(row, EntryCounterHaste).Should().BeOfType<LineReading>().Which;
+        family.Uncite(family.Cite(reading), row).Should().Be(reading);
+        ((IAbilitySourceWriter)family).TryWriteAbility(frame, row.Name).Should().NotBeNull();
+        OracleTriggeredAbilityBinder.InstallsFrame(row, PrintedLines.Of(row)[1]).Should().BeTrue();
+        var quoted = Creature(type: "Creature — Bear", oracle: "Equipped creature has “Flying\n" + EntryCounterHaste + "”");
+        OracleTriggeredAbilityBinder.InstallsFrame(quoted, EntryCounterHaste).Should().BeFalse();
+    }
+
+    [Theory]
+    [InlineData("another nontoken creature you control", "another token creature you control")]
+    [InlineData("another nontoken creature you control", "a nontoken creature you control")]
+    [InlineData("another nontoken creature you control", "another nontoken creature an opponent controls")]
+    [InlineData("on it", "on target creature")]
+    [InlineData("a +1/+1 counter", "two +1/+1 counters")]
+    [InlineData("a +1/+1 counter", "a -1/-1 counter")]
+    [InlineData("It gains haste until end of turn.", "It gains trample until end of turn.")]
+    [InlineData("It gains haste until end of turn.", "")]
+    [InlineData("It gains haste until end of turn.", "It gains haste until end of turn. Draw a card.")]
+    [InlineData("put a", "you may put a")]
+    public void SimilarEntryWordingIsOutsideTheCounterAndHasteProof(string original, string changed)
+    {
+        var line = EntryCounterHaste.Replace(original, changed, StringComparison.Ordinal).TrimEnd();
+        var row = Creature(type: "Creature — Bear", oracle: line);
+        new TriggeredLineFamily().Read(row, line).Should().BeNull();
     }
 
     [Fact]

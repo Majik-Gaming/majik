@@ -56,7 +56,7 @@ public sealed class TriggeredLineProof : WholeLineProof<TriggeredLineFamily>
             scene.Facts[Expected] = Line(node);
         else if (!IsUpkeepExilePlay(node) && PartitionOf(node) is not (TriggeredLineFamily.BecomesTargetDamage
             or TriggeredLineFamily.EntryToughnessLife or TriggeredLineFamily.EntryGoldCounter
-            or TriggeredLineFamily.EachCombatDouble))
+            or TriggeredLineFamily.EntryCounterHaste or TriggeredLineFamily.EachCombatDouble))
             scene.Facts[Expected] = TriggeredWords.Of(Line(node));
     }
 
@@ -96,6 +96,8 @@ public sealed class TriggeredLineProof : WholeLineProof<TriggeredLineFamily>
         }
         if (PartitionOf(node) == TriggeredLineFamily.EntryToughnessLife)
             return VerdantSunsAvatarInAGameTests.Baseline(scene.Game, omitLine ? null : frame);
+        if (PartitionOf(node) == TriggeredLineFamily.EntryCounterHaste)
+            return SurrakAndGoreclawInAGameTests.Baseline(scene.Game, omitLine ? null : frame);
         if (PartitionOf(node) == TriggeredLineFamily.SubtypeCombatHitDraw)
             return CuriousAltisaurInAGameTests.Baseline(scene.Game,
                 CuriousAltisaurInAGameTests.SubtypeOf((string)scene.Facts[Expected]!), omitLine ? null : frame);
@@ -303,6 +305,17 @@ public sealed class TriggeredLineProof : WholeLineProof<TriggeredLineFamily>
             yield return With(line.Replace("a gold counter", "a charge counter", StringComparison.Ordinal));
             yield return With(line.Replace("^ put", "^ you may put", StringComparison.Ordinal));
         }
+        if (partition == TriggeredLineFamily.EntryCounterHaste + ";")
+        {
+            yield return With(line.Replace("another nontoken", "a nontoken", StringComparison.Ordinal));
+            yield return With(line.Replace("nontoken creature", "creature", StringComparison.Ordinal));
+            yield return With(line.Replace("you control", "an opponent controls", StringComparison.Ordinal));
+            yield return With(line.Replace("a +1/+1 counter", "two +1/+1 counters", StringComparison.Ordinal));
+            yield return With(line.Replace("on it", "on target creature", StringComparison.Ordinal));
+            yield return With(line.Replace("gains haste", "gains trample", StringComparison.Ordinal));
+            yield return With(line.Replace("end of turn", "your next turn", StringComparison.Ordinal));
+            yield return With(line.Replace(". It gains haste until end of turn", "", StringComparison.Ordinal));
+        }
         if (partition == TriggeredLineFamily.EntryToughnessLife + ";")
         {
             yield return With(line.Replace("that creature's toughness", "that creature's power", StringComparison.Ordinal));
@@ -423,6 +436,7 @@ public sealed class TriggeredLineProofTests(ITestOutputHelper output)
     [ProvesFamily(F, Scenario.Baseline, Partition = BecomesTargetDamage)]
     [ProvesFamily(F, Scenario.Baseline, Partition = TriggeredLineFamily.EntryToughnessLife)]
     [ProvesFamily(F, Scenario.Baseline, Partition = TriggeredLineFamily.EntryGoldCounter)]
+    [ProvesFamily(F, Scenario.Baseline, Partition = TriggeredLineFamily.EntryCounterHaste)]
     [ProvesFamily(F, Scenario.Baseline, Partition = StepIf)]
     [ProvesFamily(F, Scenario.Baseline, Partition = EntersIf)]
     [ProvesFamily(F, Scenario.Baseline, Partition = UpkeepLandTokens)]
@@ -469,6 +483,11 @@ public sealed class TriggeredLineProofTests(ITestOutputHelper output)
             if (Proof().PartitionOf(line.Reading) == TriggeredLineFamily.EntryGoldCounter)
             {
                 await DragonsHoardInAGameTests.PlayEntries(game, table.You, table.Foe, table.Put(name));
+                continue;
+            }
+            if (Proof().PartitionOf(line.Reading) == TriggeredLineFamily.EntryCounterHaste)
+            {
+                await SurrakAndGoreclawInAGameTests.VerifyEntries(game, table.You, table.Foe, table.Put(name));
                 continue;
             }
             var words = TriggeredLineProof.IsUpkeepExilePlay(line.Reading)

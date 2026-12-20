@@ -69,6 +69,7 @@ public class StaticBonusProof : WholeLineProof<StaticBonusFamily>
         var parts = StaticBonusFamily.Parse(node.Parameters) ?? throw new NotSupportedException($"{node} is no reading of the family.");
         var definition = parts switch
         {
+            { OtherOnly: true } => CardDefinition.Creature(GroupSource, "{1}", 3, 5),
             { IsGroup: true } => CardDefinition.Enchantment(GroupSource, "{1}"),
             { Equipment: true } => CardDefinition.Artifact(Equipment.Name, "{1}").WithSubtypes(CardSubtype.Equipment),
             _ => CardDefinition.Enchantment(Aura.Name, "{1}").WithSubtypes(CardSubtype.Aura)
@@ -154,7 +155,10 @@ public class StaticBonusProof : WholeLineProof<StaticBonusFamily>
         var creature = ObjectFilter.Is(CardType.Creature);
         var group = parts.GroupSubtype is { } subtype ? creature & ObjectFilter.Is(subtype)
             : parts.AttackingOnly ? creature & ObjectFilter.Attacking : creature;
-        effect.Def.Affects.Should().Be(Selector.Permanents(group & ObjectFilter.YouControl));
+        group &= ObjectFilter.YouControl;
+        if (parts.OtherOnly) group &= ObjectFilter.Other;
+        effect.Def.Affects.Should().Be(Selector.Permanents(group));
+        if (parts.OtherOnly) StaticBonusLinesInAGameTests.Expect(source, parts, false, "other creatures exclude the source");
         effect.Def.Duration.Should().Be(DurationDef.WhileAbilityExists);
         effect.Def.Parts.Select(Describe).Should().Equal(parts.Change is { } change
             ? $"change {change.Power}/{change.Toughness}" : $"keywords {parts.Keywords[0]}");

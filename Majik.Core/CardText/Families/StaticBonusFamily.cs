@@ -53,7 +53,7 @@ public sealed partial class StaticBonusFamily : WholeLineFamily, IAbilitySourceW
         RegexOptions.CultureInvariant);
 
     private static readonly Regex Parameters = new(
-        @"^(?<subject>equipped|enchanted|creatures-you-control|attacking-creatures-you-control)(?: (?<power>[+-]\d+)/(?<toughness>[+-]\d+))?(?: (?<keywords>[a-z ]+(?:\|[a-z ]+)*))?$",
+        @"^(?<subject>equipped|enchanted|creatures-you-control|other-creatures-you-control|attacking-creatures-you-control)(?: (?<power>[+-]\d+)/(?<toughness>[+-]\d+))?(?: (?<keywords>[a-z ]+(?:\|[a-z ]+)*))?$",
         RegexOptions.CultureInvariant);
 
     public StaticBonusFamily() : base("static-bonus", "CR 301.5", "CR 303.4", "CR 611.3a", "CR 613.1f", "CR 613.4c")
@@ -76,7 +76,8 @@ public sealed partial class StaticBonusFamily : WholeLineFamily, IAbilitySourceW
         CardSubtype? GroupSubtype = null)
     {
         internal bool Equipment => Subject == Equipped;
-        internal bool IsGroup => Subject is Controlled or Attacking;
+        internal bool IsGroup => Subject is Controlled or OtherControlled or Attacking;
+        internal bool OtherOnly => Subject == OtherControlled;
         internal bool AttackingOnly => Subject == Attacking;
     }
 
@@ -141,7 +142,7 @@ public sealed partial class StaticBonusFamily : WholeLineFamily, IAbilitySourceW
         return Seq.Of<AbilityDef>(parts switch
         {
             { GroupSubtype: { } subtype, Change: { } change } => new AbilityDef.Static(GroupPtEffect(subtype, change)),
-            { IsGroup: true } => GroupKeyword(SliceInfo.Sentence(parts.Keywords[0]), parts.AttackingOnly),
+            { IsGroup: true } => GroupKeyword(SliceInfo.Sentence(parts.Keywords[0]), parts.Subject),
             _ => new AbilityDef.Static(Effect(parts.Change, parts.Keywords.Select(SliceInfo.Sentence))),
         });
     }
