@@ -300,6 +300,13 @@ public static class RuleEffects
     internal static StaticCombatRule StaticAssignsByToughness(Selector affects) =>
         SelectedCombatRules(affects, ByToughness);
 
+    /// <summary>CR 509.1b, 613.11 — a live limit on how many creatures can block each selected attacker.</summary>
+    internal static StaticCombatRule StaticMaxBlockers(Selector affects, int maximum)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maximum);
+        return SelectedCombatRules(affects, new RuleChange.MaxBlockers(maximum));
+    }
+
     private static StaticCombatRule SelectedCombatRules(Selector affects, params RuleChange[] changes)
     {
         ValidateStaticSelector(affects);

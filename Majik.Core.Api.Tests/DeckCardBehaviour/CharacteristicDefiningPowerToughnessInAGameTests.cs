@@ -41,6 +41,7 @@ public sealed class CharacteristicDefiningPowerToughnessInAGameTests
             ["Burrowguard Mentor"] = ((4, 4), (3, 3), (3, 3)),
             ["Crackling Drake"] = ((3, 4), (3, 4), (3, 4)),
             ["Cultivator Colossus"] = ((5, 5), (5, 5), (5, 5)),
+            ["Dungrove Elder"] = ((1, 1), (1, 1), (1, 1)),
             ["Enigma Drake"] = ((2, 4), (2, 4), (2, 4)),
             ["Karn, Legacy Reforged"] = ((6, 6), (6, 6), (6, 6)),
             // A Vehicle: no size on the battlefield until it is a creature (CR 208.3).

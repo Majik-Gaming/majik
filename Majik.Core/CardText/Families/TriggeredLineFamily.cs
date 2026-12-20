@@ -38,6 +38,7 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
     internal const string ObjectEntersOpponents = "object-enters-opponents";
     internal const string ObjectEntersOrSelf = "object-enters-or-self";
     internal const string EntryToughnessLife = "entry-toughness-life";
+    internal const string EntryGoldCounter = "entry-gold-counter";
     internal const string ObjectEntersBatch = "object-enters-batch";
     internal const string CountedEntryDamage = "counted-entry-damage";
     internal const string CombatDamage = "combat-damage";
@@ -63,7 +64,8 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
     [
         Enters, Dies, Attacks, EntersOrAttacks, LandEnters, ObjectEntersYours, ObjectEntersAny, ObjectEntersOrSelf, Step, CombatDamage,
         Expend, StepIf, UpkeepLandTokens, SpellCastDraw, SpellCastPower, OptionalEntersYours, OptionalEntersAny, OpponentCastCounter, PlayerCastCounter,
-        UpkeepExilePlay, BecomesTargetDamage, CountedEntryDamage, EntryToughnessLife, MandatoryPlayerCastCounter, QualifiedAttackStun, EachCombatDouble,
+        UpkeepExilePlay, BecomesTargetDamage, CountedEntryDamage, EntryToughnessLife, MandatoryPlayerCastCounter, QualifiedAttackStun,
+        EachCombatDouble, EntryGoldCounter,
     ];
 
     // The partitions of ObjectEnters that no line of the pool reads yet (an effect after its comma that is a node): they have a
@@ -87,6 +89,9 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
 
         if (frame.Effect is EffectDef.GainLife { Amount: QuantityDef.TriggeringCreatureToughness })
             return IsEntryToughnessLife(frame);
+
+        if (frame.Effect is EffectDef.PutCounters gold && gold.Counter == CounterType.Gold)
+            return IsEntryGoldCounter(frame);
 
         if (frame.Optional) return frame.OptionalCastCounters is not null || IsOptionalEntryDraw(frame);
         if (frame.If is not null) return IsUpkeepDrawWithPowerThreshold(frame) || IsUpkeepTokenWithLandThreshold(frame);
@@ -140,6 +145,17 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
         Targets: [var target], Word: null,
     } && entry.Another == entry.OrSelf && CreatureTypes.IsCreatureType(subtype) && target == TargetSpec.AnyTarget()
         && group.Filter == Selector.Permanents(ObjectFilter.Is(subtype) & ObjectFilter.YouControl);
+
+    private static bool IsEntryGoldCounter(TriggeredAbilityDef frame) => frame is
+    {
+        When: TriggerDef.ObjectEnters
+        {
+            Whose: TriggerPlayer.You, What: ObjectFilter.HasCardSubtype { Subtype: CardSubtype.Dragon },
+            Another: false, OrSelf: false, OneOrMore: false, PrintedReference: null, Under: false,
+        },
+        Effect: EffectDef.PutCounters { Who: Affected.ThisObject { PrintedReference: "this artifact" }, Count: 1 } put,
+        Optional: false, If: null, Word: null, Targets.Count: 0,
+    } && put.Counter == CounterType.Gold;
 
     private static bool IsEachCombatDouble(TriggeredAbilityDef frame) => frame is
     {
@@ -354,6 +370,7 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
         if (frame.Effect is EffectDef.ExileTopForPlay) return UpkeepExilePlay;
         if (IsSpellCastPower(frame)) return SpellCastPower;
         if (IsEntryToughnessLife(frame)) return EntryToughnessLife;
+        if (IsEntryGoldCounter(frame)) return EntryGoldCounter;
         if (IsMandatoryPlayerCastCounter(frame)) return MandatoryPlayerCastCounter;
         if (!frame.Optional)
             return frame.If is not null ? StepIf : IsCountedEntryDamage(frame) ? CountedEntryDamage : PartitionOf(frame.When);

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Thickest in the Thicket	hash	5f268d2e669095a2	
+Thickest in the Thicket	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G}{G} Enchantment
+Thickest in the Thicket	1	family:enters-target-power-counters(enchantment;target-creature-power)	When this enchantment enters, put X +1/+1 counters on target creature, where X is that creature's power.
+Thickest in the Thicket	2	family:greatest-power-end-step-draw(two-cards;greatest-or-tied)	At the beginning of your end step, draw two cards if you control the creature with the greatest power or tied for the greatest power.

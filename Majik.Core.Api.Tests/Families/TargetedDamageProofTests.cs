@@ -93,7 +93,7 @@ public sealed class TargetedDamageProofTests(ITestOutputHelper output)
     {
         Family.Info.Partitions.Should().Equal(Frame, Combat);
         Family.Info.Form.Should().Be(ProofForm.Scenarios);
-        Proof().CardsIn(Frame).Should().BeEquivalentTo(TargetedDamageLinesInAGameTests.Standalones().Select(row => (string)row[0])
+        Proof().CardsIn(Frame).Should().BeEquivalentTo(TargetedDamageLinesInAGameTests.WithoutCycling().Select(row => (string)row[0])
             .Concat(TargetedDamageLinesInAGameTests.WithTypecycling().Select(row => (string)row[0])));
         Proof().CardsIn(Combat).Should().BeEquivalentTo(TargetedDamageLinesInAGameTests.CombatInstants().Select(row => (string)row[0]));
     }
@@ -110,7 +110,8 @@ public sealed class TargetedDamageProofTests(ITestOutputHelper output)
         var refused = CardPlayability.RefusedIn(all, repo, seats).ToDictionary(r => r.Name, r => r.Reason);
 
         all.Should().HaveCount(65);
-        played.Should().HaveCount(25 + TargetedDamageLinesInAGameTests.WithTypecycling().Count);
+        played.Should().HaveCount(TargetedDamageLinesInAGameTests.WithoutCycling().Count
+            + TargetedDamageLinesInAGameTests.WithTypecycling().Count + TargetedDamageLinesInAGameTests.CombatInstants().Count);
         foreach (var name in all.Where(n => !played.Contains(n)))
         {
             refused.Should().ContainKey(name, $"{name} is not claimed, so a game refuses it");

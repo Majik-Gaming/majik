@@ -13,7 +13,6 @@ internal sealed class BlockMatching
     private const int Source = 0;
     private const int Gate = 1;
 
-    private readonly int _blockers;
     private readonly int _blockerIn = 2;
     private readonly int _blockerOut;
     private readonly int _attackerStart;
@@ -35,7 +34,6 @@ internal sealed class BlockMatching
 
     public BlockMatching(int blockers, int attackers, CombatDeclarationRules.BlockSearchWork? work)
     {
-        _blockers = blockers;
         _blockerOut = _blockerIn + blockers;
         _attackerStart = _blockerOut + blockers;
         _sink = _attackerStart + attackers;
@@ -78,11 +76,11 @@ internal sealed class BlockMatching
         Connect(_blockerOut + blocker, _attackerStart + attacker, 1, -reward);
 
     /// <summary>An attacker's way to the sink, where at least <paramref name="quota"/> blockers must arrive
-    /// (CR 509.1b, 702.111b); 0 is no lower limit.</summary>
-    public void AddAttacker(int attacker, int quota, long quotaReward)
+    /// (CR 509.1b, 702.111b); 0 is no lower limit. The total capacity is at most <paramref name="maximum"/>.</summary>
+    public void AddAttacker(int attacker, int quota, int maximum, long quotaReward)
     {
         if (quota > 0) _compulsory.Add(Connect(_attackerStart + attacker, _sink, quota, -quotaReward));
-        Connect(_attackerStart + attacker, _sink, Math.Max(_blockers - quota, 0), 0);
+        Connect(_attackerStart + attacker, _sink, maximum - quota, 0);
     }
 
     public bool Took(int pair) => _remaining[pair] == 0;

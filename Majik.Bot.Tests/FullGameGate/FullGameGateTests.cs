@@ -255,7 +255,7 @@ public class FullGameGateTests
                 .Where(r => r.SeenBy == LayerShadowBaseline.Gate
                             && !allGames.Any(g => g.Shadow?.Found.ContainsKey((r.EffectClass, r.Characteristic)) == true))
                 .Select(r => new GoneEntry("layer shadow", $"{r.EffectClass}|{r.Characteristic}", int.Parse(r.Issue[1..]))));
-        var unreadableFails = GateAllowListPolicy.UnreadableFails(
+        var unreadableFails = GitHubIssueState.Shared.ProjectPilotActive || GateAllowListPolicy.UnreadableFails(
             Environment.GetEnvironmentVariable(GateAllowListPolicy.UnreadableModeVariable), GitHubIssueState.InCi);
         var verdict = GateAllowListPolicy.Judge(
             unlisted.Select(u => $"signature {u}").Concat(newNoChange.Select(n => $"nochange {n}"))
