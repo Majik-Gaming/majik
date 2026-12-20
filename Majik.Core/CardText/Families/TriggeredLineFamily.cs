@@ -36,6 +36,7 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
     internal const string ObjectEntersOpponents = "object-enters-opponents";
     internal const string ObjectEntersOrSelf = "object-enters-or-self";
     internal const string EntryToughnessLife = "entry-toughness-life";
+    internal const string EntryGoldCounter = "entry-gold-counter";
     internal const string ObjectEntersBatch = "object-enters-batch";
     internal const string CombatDamage = "combat-damage";
     internal const string CreaturesHit = "your-creatures-hit";
@@ -60,7 +61,8 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
     [
         Enters, Dies, Attacks, EntersOrAttacks, LandEnters, ObjectEntersYours, ObjectEntersAny, ObjectEntersOrSelf, Step, CombatDamage,
         Expend, StepIf, UpkeepLandTokens, SpellCastDraw, SpellCastPower, OptionalEntersYours, OptionalEntersAny, OpponentCastCounter, PlayerCastCounter,
-        UpkeepExilePlay, BecomesTargetDamage, EntryToughnessLife, MandatoryPlayerCastCounter, QualifiedAttackStun, EachCombatDouble,
+        UpkeepExilePlay, BecomesTargetDamage, EntryToughnessLife, MandatoryPlayerCastCounter, QualifiedAttackStun,
+        EachCombatDouble, EntryGoldCounter,
     ];
 
     // The partitions of ObjectEnters that no line of the pool reads yet (an effect after its comma that is a node): they have a
@@ -84,6 +86,9 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
 
         if (frame.Effect is EffectDef.GainLife { Amount: QuantityDef.TriggeringCreatureToughness })
             return IsEntryToughnessLife(frame);
+
+        if (frame.Effect is EffectDef.PutCounters gold && gold.Counter == CounterType.Gold)
+            return IsEntryGoldCounter(frame);
 
         if (frame.Optional) return frame.OptionalCastCounters is not null || IsOptionalEntryDraw(frame);
         if (frame.If is not null) return IsUpkeepDrawWithPowerThreshold(frame) || IsUpkeepTokenWithLandThreshold(frame);
@@ -120,6 +125,17 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
                 } && put.Counter == CounterType.PlusOnePlusOne && PutCountersEffectFamily.Number(put.Count, put.Counter.Name) is not null
                 : Proved.Contains(PartitionOf(frame.When)));
     }
+
+    private static bool IsEntryGoldCounter(TriggeredAbilityDef frame) => frame is
+    {
+        When: TriggerDef.ObjectEnters
+        {
+            Whose: TriggerPlayer.You, What: ObjectFilter.HasCardSubtype { Subtype: CardSubtype.Dragon },
+            Another: false, OrSelf: false, OneOrMore: false, PrintedReference: null, Under: false,
+        },
+        Effect: EffectDef.PutCounters { Who: Affected.ThisObject { PrintedReference: "this artifact" }, Count: 1 } put,
+        Optional: false, If: null, Word: null, Targets.Count: 0,
+    } && put.Counter == CounterType.Gold;
 
     private static bool IsEachCombatDouble(TriggeredAbilityDef frame) => frame is
     {
@@ -255,7 +271,8 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
         // has no section label of its own.
         if (IsSpellCastPower(frame) && LineText.UnconditionalParagraph(card, bare) is not { Face: null }) return null;
         if ((frame.Effect is EffectDef.ExileTopForPlay || IsUpkeepTokenWithLandThreshold(frame)
-                || IsEntryToughnessLife(frame) || IsMandatoryPlayerCastCounter(frame) || IsEachCombatDouble(frame))
+                || IsEntryToughnessLife(frame) || IsMandatoryPlayerCastCounter(frame)
+                || IsEachCombatDouble(frame) || IsEntryGoldCounter(frame))
             && LineText.UnconditionalParagraph(card, text) is not { Face: null })
             return null;
         if (frame.When is TriggerDef.AttacksSelf { While: not null } &&
@@ -344,6 +361,7 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
         if (frame.Effect is EffectDef.ExileTopForPlay) return UpkeepExilePlay;
         if (IsSpellCastPower(frame)) return SpellCastPower;
         if (IsEntryToughnessLife(frame)) return EntryToughnessLife;
+        if (IsEntryGoldCounter(frame)) return EntryGoldCounter;
         if (IsMandatoryPlayerCastCounter(frame)) return MandatoryPlayerCastCounter;
         if (!frame.Optional) return frame.If is null ? PartitionOf(frame.When) : StepIf;
         return frame.When switch

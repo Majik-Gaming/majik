@@ -1,4 +1,3 @@
-using System.Globalization;
 using Majik.Core.Counters;
 using Majik.Core.Definitions;
 using Majik.Core.Targeting;
@@ -9,7 +8,7 @@ namespace Majik.Core.CardText.Families;
 /// target creature": the counters the number and the kind give, put on the object an ability's target names, all at once
 /// through the one placement path so a replacement applies to them as one event (CR 122.1a, 122.1b, 122.6, 614.16, 616.1).
 /// A target takes +1/+1, -1/-1 and the supported keyword counters (CR 115.1, 122.1b). A printed reference to the
-/// source takes fixed +1/+1 counters or one stun counter without declaring a target (CR 122.1d, 201.5, 400.7).</summary>
+/// source takes fixed +1/+1 or gold counters, or one stun counter, without declaring a target (CR 122.1, 201.5, 400.7).</summary>
 public sealed class PutCountersEffectFamily : INodeFamily<EffectDef.PutCounters>
 {
     private const string Put = "put ";
@@ -76,6 +75,28 @@ public sealed class PutCountersEffectFamily : INodeFamily<EffectDef.PutCounters>
         count == 1 ? kind[0] is 'a' or 'e' or 'i' or 'o' or 'u' ? "an" : "a"
         : count is > 1 and <= Largest ? LineText.NumberWord(count) : null;
 
+    // Named markers are supported only on explicit source references. Adding a new marker here does not admit a target
+    // or a whole ability that uses it.
+    internal static (CounterType Counter, int Count)? ReadCounter(string words, bool onSource)
+    {
+        var parts = words.Split(' ');
+        if (parts.Length < 3) return null;
+        var (number, noun) = (parts[0], parts[^1]);
+        var kind = string.Join(' ', parts[1..^1]);
+        var counter = onSource ? kind switch { "gold" => CounterType.Gold, "charge" => CounterType.Charge, _ => CounterOf(kind) }
+            : CounterOf(kind);
+        var count = number is "a" or "an" ? 1 : LineText.NumberOf(number);
+        return counter is not null && count is >= 1 and <= Largest && Number(count, kind) == number
+            && noun == (count == 1 ? "counter" : "counters") ? (counter, count) : null;
+    }
+
+    internal static string? PrintCounter(CounterType counter, int count, bool onSource)
+    {
+        var kind = onSource && counter == CounterType.Gold ? "gold" : onSource && counter == CounterType.Charge ? "charge" : NameOf(counter);
+        return kind is not null && Number(count, kind) is { } number
+            ? $"{number} {kind} {(count == 1 ? "counter" : "counters")}" : null;
+    }
+
     public EffectDef.PutCounters? Read(Phrase phrase, IGrammar grammar)
     {
         var text = phrase.Text;
@@ -87,18 +108,15 @@ public sealed class PutCountersEffectFamily : INodeFamily<EffectDef.PutCounters>
         if (on <= Put.Length) return null;
         // "<number> <kind> counter(s)": the noun agrees with the number, so a node renders back to the words it was read from.
         // A kind may be two words ("double strike").
-        var words = text[Put.Length..on].Split(' ');
-        if (words.Length < 3) return null;
-        var (number, noun) = (words[0], words[^1]);
-        var kind = string.Join(' ', words[1..^1]);
-        if (CounterOf(kind) is not { } counter) return null;
-        var count = number is "a" or "an" ? 1 : LineText.NumberOf(number);
-        if (count is < 1 or > Largest || Number(count, kind) != number || noun != (count == 1 ? "counter" : "counters")) return null;
+        if (ReadCounter(text[Put.Length..on], onSource: true) is not { } amount) return null;
+        var (counter, count) = amount;
         var subject = text[(on + On.Length)..];
-        if (counter == CounterType.PlusOnePlusOne
-            && (subject == "it" || SelfReference.IsWholeReference(subject, phrase.Card))
+        if ((counter == CounterType.PlusOnePlusOne && subject == "it"
+                || (counter == CounterType.PlusOnePlusOne || counter == CounterType.Gold)
+                    && SelfReference.IsWholeReference(subject, phrase.Card))
             && EffectPhrases.Subject(grammar, phrase, subject) is Affected.ThisObject { PrintedReference: not null } self)
             return new EffectDef.PutCounters(self, counter, count);
+        if (NameOf(counter) is null) return null;
 
         var distributive = subject.StartsWith(EachOf, StringComparison.Ordinal);
         var target = distributive ? subject[EachOf.Length..] : subject;
@@ -111,18 +129,18 @@ public sealed class PutCountersEffectFamily : INodeFamily<EffectDef.PutCounters>
     {
         if (node is { Who: Affected.ThisObject { PrintedReference: "it" }, Count: 1 } && node.Counter == CounterType.Stun)
             return StunSelf;
-        if (NameOf(node.Counter) is not { } kind || Number(node.Count, kind) is not { } number)
+        var onSource = node.Who is Affected.ThisObject { PrintedReference: not null };
+        if (PrintCounter(node.Counter, node.Count, onSource) is not { } counters)
             throw new InvalidOperationException($"{Id} does not write {node}.");
         string subject;
-        if (node.Who is Affected.ThisObject { PrintedReference: not null } self && node.Counter == CounterType.PlusOnePlusOne)
+        if (node.Who is Affected.ThisObject { PrintedReference: not null } self
+            && (node.Counter == CounterType.PlusOnePlusOne || node.Counter == CounterType.Gold))
             subject = renderer.Render(NodeKind.Filter, self);
         else if (node.Who is Affected.Target { JoinedSource: null } who)
             subject = RenderTarget(who, renderer);
         else
             throw new InvalidOperationException($"{Id} does not write {node}.");
-        var noun = node.Count == 1 ? "counter" : "counters";
-        return string.Create(CultureInfo.InvariantCulture,
-            $"{Put}{number} {kind} {noun}{On}{subject}");
+        return $"{Put}{counters}{On}{subject}";
     }
 
     private string RenderTarget(Affected.Target who, IRenderer renderer)
