@@ -7,6 +7,7 @@ using Majik.Core.Cards.Types;
 using Majik.Core.Costs;
 using Majik.Core.Counters;
 using Majik.Core.Effects;
+using Majik.Core.Layers;
 using Majik.Core.Mana;
 using Majik.Core.Payments;
 using Majik.Core.Services;
@@ -982,6 +983,47 @@ public sealed class CharacteristicManaPaymentTests
         var state = ManaPaymentState.Start(game.Alice)
             .Advance(feeder.Abilities.OfType<ManaAbility>().Single(), ManaSpendContext.None).Single().After;
         state.Advance(ability, ManaSpendContext.None).Should().BeEmpty();
+    }
+
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    public async Task AProjectedSwitchMovesBothTheValueAndItsUncertainty(bool opaquePower, bool switched)
+    {
+        using var game = new TestGame();
+        var you = game.Alice;
+        var witness = game.Place(you, new Creature("Switch witness", "", opaquePower ? 5 : 1, opaquePower ? 2 : 5));
+        witness.DefinePowerToughness(opaquePower
+            ? new CharacteristicPowerToughness(Power: _ => 1)
+            : new CharacteristicPowerToughness(Toughness: _ => 1));
+        if (switched) game.Services.Effects.Register(PtEffects.SwitchPt(witness));
+        witness.GetEffectivePower().Should().Be(switched && opaquePower ? 2 : 1);
+        witness.GetEffectiveToughness().Should().Be(!switched && opaquePower ? 2 : 1);
+
+        var forest = (Permanent)game.Place(you, "Forest");
+        var gate = game.Place(you, new Artifact("Switch gate", ""));
+        var filter = ObjectFilter.PowerAtLeast(opaquePower ? 2 : 4);
+        var ability = new ManaAbility(gate, you, ManaCost.Parse("B"), ManaRead.Controls(gate, filter));
+        gate.AddAbility(ability);
+        var mayPay = opaquePower && switched;
+        ability.CanActivate().Should().Be(mayPay);
+        var request = TestPayments.Request(you, "GB");
+        var ordered = request.PlanWith([ManaAbilityUse.Of(forest, 0), ManaAbilityUse.Of(gate, 0)]);
+
+        (request.Proposal is not null).Should().Be(mayPay);
+        (request.CheckSources([forest, gate]) is null).Should().Be(mayPay);
+        Payment.Validate(request.Cost, ordered, request.Context).IsValid.Should().Be(mayPay);
+        var prefix = ManaPaymentState.Start(you).Advance(Payment.AbilitiesOf(forest, game.Services.Effects).Single(), ManaSpendContext.None)
+            .Single().After;
+        var projected = prefix.CharacteristicView(Sublayer.PtSwitch, needsBoardFacts: true)!;
+        projected.IsKnown(witness.Ref, CharacteristicSet.Power).Should().Be(opaquePower == switched);
+        projected.IsKnown(witness.Ref, CharacteristicSet.Toughness).Should().Be(opaquePower != switched);
+        (await Payment.ExecuteAsync(request.Cost, ordered, request.Context, game.Context())).Paid.Should().Be(mayPay);
+        forest.IsTapped.Should().Be(mayPay);
+        gate.IsTapped.Should().Be(mayPay);
+        you.ManaPool.IsEmpty.Should().BeTrue();
     }
 
     private static Permanent PowerGate(TestGame game)

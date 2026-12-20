@@ -125,7 +125,20 @@ public abstract record Quantity
 
     internal sealed record CountOf(Selector Selector) : Quantity
     {
-        public override int Evaluate(EffectScope scope, ObjectRef affected) => Selector.Select(scope).Count;
+        internal ZoneSelector? PublicHiddenCount => Selector is ZoneSelector
+        {
+            Zone: Zones.ZoneType.Hand or Zones.ZoneType.Library,
+            Filter: ObjectFilter.AnyObject or ObjectFilter.OwnedByTheController,
+        } zone ? zone : null;
+
+        public override int Evaluate(EffectScope scope, ObjectRef affected)
+        {
+            if (PublicHiddenCount is { } hidden
+                && scope.View.Board.HiddenZoneCounts?.TryGetValue(hidden.Zone, out var counts) == true)
+                return hidden.Filter is ObjectFilter.OwnedByTheController
+                    ? counts.GetValueOrDefault(scope.You) : counts.Values.Sum();
+            return Selector.Select(scope).Count;
+        }
 
         internal override CharacteristicSet Reads => ReadsOf(Selector);
         internal override bool CanProjectMana(BoardState board) => CanProject(Selector, board);

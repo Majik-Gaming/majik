@@ -160,6 +160,15 @@ public sealed partial class ManaPaymentResolver
         && (price.RemovedCounter is not { } counter || source.Counters.Count(counter) <= 1
             || !ability.TapsAsCost || group.Abilities.Any(other => !other.TapsAsCost && other.ExtraCost?.RemovedCounter == counter));
 
+    private static IReadOnlySet<ICard>? CounterSources(IEnumerable<SourceGroup> groups)
+    {
+        HashSet<ICard>? sources = null;
+        foreach (var group in groups)
+            if (group.Abilities.Any(ability => ability.ExtraCost is { PlacedCounter: not null } or { RemovedCounter: not null }))
+                (sources ??= new(ReferenceEqualityComparer.Instance)).Add(group.Source);
+        return sources;
+    }
+
     private static bool OnlyMakesMana(object source) =>
         source is Permanent permanent && !CurrentTypes.HasType(permanent, CardType.Land)
         && permanent.Abilities.All(ability => ability is IManaAbility);

@@ -233,8 +233,8 @@ internal static class LegacyBoard
         var byRef = new Dictionary<ObjectRef, Captured>();
         // A bounded type inquiry reads the battlefield. A payment adds data
         // used by its reachable layer parts.
-        var (zones, readsCommanders) = payment is not null ? ManaProjectionNeeds(layers.RegisteredEffects, payment, through)
-            : (typeOrigins is null ? Zones : BattlefieldOnly, false);
+        var (zones, readsCommanders, countedZones) = payment is not null ? ManaProjectionNeeds(layers.RegisteredEffects, payment, through)
+            : (typeOrigins is null ? Zones : BattlefieldOnly, false, 0);
         // CR 112.2 — a spell is controlled by who put it on the stack, which a
         // card another player casts does not say (#5127).
         var spells = new Dictionary<ObjectRef, (PlayerRef Caster, int? CommanderManaValue)>();
@@ -449,7 +449,7 @@ internal static class LegacyBoard
             }
 
         var board = BoardOf(game, objects, omittedCommanderManaValues, payment,
-            readsCommanders && payment!.Unavailable.Any(game.Commanders.IsCommander));
+            readsCommanders && payment!.Unavailable.Any(game.Commanders.IsCommander), HiddenZoneCounts(game, countedZones));
         return new LegacyCapture(board, created, opaque) { Uncertain = uncertain ?? [] };
 
         void AddOmittedCommanderValue(PlayerRef owner, int value)
@@ -488,11 +488,12 @@ internal static class LegacyBoard
         }
     }
 
-    private static (ZoneType[] Zones, bool ReadsCommanders) ManaProjectionNeeds(
+    private static (ZoneType[] Zones, bool ReadsCommanders, int CountedZones) ManaProjectionNeeds(
         IReadOnlyList<ContinuousEffect> effects, ManaPaymentState payment, Sublayer through)
     {
         var zones = 1 << (int)ZoneType.Battlefield;
         var readsCommanders = false;
+        var countedZones = 0;
         int previous;
         do
         {
@@ -509,7 +510,8 @@ internal static class LegacyBoard
                 Include(definition);
             }
         } while (previous != zones);
-        return (zones == 1 << (int)ZoneType.Battlefield ? BattlefieldOnly : Zones.Where(Includes).ToArray(), readsCommanders);
+        return (zones == 1 << (int)ZoneType.Battlefield ? BattlefieldOnly : Zones.Where(Includes).ToArray(),
+            readsCommanders, countedZones);
 
         bool Includes(ZoneType zone) => (zones & (1 << (int)zone)) != 0;
 
@@ -522,14 +524,7 @@ internal static class LegacyBoard
             foreach (var part in definition.Parts)
             {
                 if (part.Sublayer > through) continue;
-                var formula = part switch
-                {
-                    LayerPart.PtCda cda => cda.Formula,
-                    LayerPart.PtSet set => set.Formula,
-                    LayerPart.PtModify modify => modify.Delta,
-                    _ => null,
-                };
-                if (formula is not null)
+                if (ManaCharacteristics.FormulaOf(part) is { } formula)
                 {
                     Quantities(formula.Power);
                     Quantities(formula.Toughness);
@@ -546,6 +541,11 @@ internal static class LegacyBoard
         void Quantities(Quantity? quantity)
         {
             if (quantity is Quantity.GreatestCommanderManaValueOfYou) readsCommanders = true;
+            if (payment.Unavailable.IsEmpty && quantity is Quantity.CountOf { PublicHiddenCount: { } hidden })
+            {
+                countedZones |= 1 << (int)hidden.Zone;
+                return;
+            }
             var selector = quantity switch
             {
                 Quantity.CountOf count => count.Selector,
@@ -564,6 +564,16 @@ internal static class LegacyBoard
         }
     }
 
+    private static IReadOnlyDictionary<ZoneType, IReadOnlyDictionary<PlayerRef, int>>? HiddenZoneCounts(LiveGame game, int zones)
+    {
+        if (zones == 0) return null;
+        var counts = new Dictionary<ZoneType, IReadOnlyDictionary<PlayerRef, int>>();
+        foreach (var zone in Zones)
+            if ((zones & (1 << (int)zone)) != 0)
+                counts.Add(zone, game.Players.ToDictionary(player => player.Ref, player => player.Zones.GetZone(zone).CardsView.Count));
+        return counts;
+    }
+
     private static bool WritesThrough(ContinuousEffect effect, Sublayer through)
     {
         if (!effect.ChangesCharacteristics) return false;
@@ -576,7 +586,8 @@ internal static class LegacyBoard
 
     private static BoardState BoardOf(LiveGame game, List<Captured> objects,
         IReadOnlyDictionary<PlayerRef, int>? omittedCommanderManaValues = null, ManaPaymentState? payment = null,
-        bool hasUnprojectedCommanderMoves = false) =>
+        bool hasUnprojectedCommanderMoves = false,
+        IReadOnlyDictionary<ZoneType, IReadOnlyDictionary<PlayerRef, int>>? hiddenZoneCounts = null) =>
         new(objects.Select(o => o.ToBoardObject(payment)),
             game.Players.Select(p => new BoardPlayer(p.Ref, ReferenceEquals(p, payment?.Payer) ? payment.Life - payment.Damage : p.LifeTotal,
                 p.SpellsCastThisTurn, ReferenceEquals(p, payment?.Payer) ? payment.Pool.Counts : p.ManaPool.Counts, p.HasMaxSpeed,
@@ -589,6 +600,7 @@ internal static class LegacyBoard
             CreatureTypes = EveryCreatureType.Value,
             DepartedNames = game.Memory.DepartedNames(),
             OmittedCommanderManaValues = omittedCommanderManaValues,
+            HiddenZoneCounts = hiddenZoneCounts,
         };
 
     private static readonly Lazy<ImmutableHashSet<CardSubtype>> EveryCreatureType =

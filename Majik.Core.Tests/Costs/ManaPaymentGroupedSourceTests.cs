@@ -247,14 +247,7 @@ public sealed class ManaPaymentGroupedSourceTests(ITestOutputHelper output)
         var source = Place(game, position == "attached" ? "Hushwood Verge" : "Mox Jasper").Single();
         if (position == "attached")
         {
-            game.SetTurn(game.Bob);
-            var mountain = (Permanent)game.Place(game.Bob, "Mountain");
-            var aura = game.Place(game.Bob, "Sea's Claim", ZoneType.Hand);
-            game.AddMana(game.Bob, "U");
-            (await game.CastAsync(game.Bob, aura, mountain)).Should().BeTrue();
-            await game.ResolveAsync();
-            CurrentTypes.HasSubtype(mountain, CardSubtype.Island).Should().BeTrue();
-            game.SetTurn(you);
+            await AttachSeasClaim(game);
         }
         else
         {
@@ -294,6 +287,57 @@ public sealed class ManaPaymentGroupedSourceTests(ITestOutputHelper output)
         var request = TestPayments.Request(you, cost);
         var named = request.PlanFrom(lands.Cast<ICard>().Append(source).ToArray());
         (await Payment.ExecuteAsync(request.Cost, named, request.Context, game.Context())).Paid.Should().BeTrue();
+    }
+
+    [Theory]
+    [InlineData("Wall of Roots", 6)]
+    [InlineData("Wall of Roots", 8)]
+    [InlineData("Wall of Roots", 10)]
+    [InlineData("Wall of Roots", 12)]
+    [InlineData("Gemstone Mine", 6)]
+    [InlineData("Gemstone Mine", 8)]
+    [InlineData("Gemstone Mine", 10)]
+    [InlineData("Gemstone Mine", 12)]
+    public async Task AnAttachedTypeWriterAndACounterCostLeaveIndependentForestPaymentsGrouped(string counted, int forests)
+    {
+        using var game = new TestGame();
+        var you = game.Alice;
+        game.SetTurn(you);
+        var verge = Place(game, "Hushwood Verge").Single();
+        await AttachSeasClaim(game);
+        var lands = Place(game, "Forest", forests);
+        var counterSource = (Permanent)await game.EnterAsync(you, counted);
+        var cost = counted == "Gemstone Mine" ? $"{{{forests}}}{{B}}{{W}}" : $"{{{forests + 1}}}{{W}}";
+
+        var (payment, _) = Select(game, cost);
+        payment.Should().NotBeNull();
+        payment!.Steps!.Select(step => step.Source).Should().BeEquivalentTo(lands.Append(verge).Append(counterSource));
+        ManaPaymentResolver.SearchStatesTotal.Should().BeLessThanOrEqualTo(30 * forests);
+
+        if (forests != 6) return;
+        using (ManaPaymentResolver.WithoutGrouping())
+        using (ManaPaymentResolver.WithoutPlainPhase())
+        {
+            var ungrouped = Select(game, cost).Payment;
+            ungrouped.Should().NotBeNull();
+            ungrouped!.Steps!.Select(step => step.Source).Should().BeEquivalentTo(lands.Append(verge).Append(counterSource));
+        }
+        var request = TestPayments.Request(you, cost);
+        var named = request.PlanFrom(lands.Cast<ICard>().Append(verge).Append(counterSource).ToArray());
+        (await Payment.ExecuteAsync(request.Cost, named, request.Context, game.Context())).Paid.Should().BeTrue();
+        you.ManaPool.IsEmpty.Should().BeTrue();
+    }
+
+    private static async Task AttachSeasClaim(TestGame game)
+    {
+        game.SetTurn(game.Bob);
+        var mountain = (Permanent)game.Place(game.Bob, "Mountain");
+        var aura = game.Place(game.Bob, "Sea's Claim", ZoneType.Hand);
+        game.AddMana(game.Bob, "U");
+        (await game.CastAsync(game.Bob, aura, mountain)).Should().BeTrue();
+        await game.ResolveAsync();
+        CurrentTypes.HasSubtype(mountain, CardSubtype.Island).Should().BeTrue();
+        game.SetTurn(game.Alice);
     }
 
     [Theory]

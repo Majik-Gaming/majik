@@ -118,9 +118,9 @@ internal sealed record ManaPaymentState(Player Payer, ManaPool Pool, int Life, i
                 : definition.Duration is DurationDef.Conditional));
     }
 
-    /// <summary>CR 605.3a, 613. The type line and control stay fixed across ordinary taps when every
-    /// early writer has a fixed lifetime and selects from facts the tap and the produced mana cannot change.</summary>
-    internal static bool TypeFactsStayAfterPlainTaps(Player payer)
+    /// <summary>CR 605.3a, 613. Surviving type and control effects stay fixed when their
+    /// sources, recipients and relevant inputs survive the declared activation costs.</summary>
+    internal static bool TypeFactsStayDuringPayment(Player payer, IReadOnlySet<ICard> departures, IReadOnlySet<ICard>? counters)
     {
         if (payer.Game is not { } game) return true;
         if (game.Services.Triggers.HasManaAdded) return false;
@@ -129,29 +129,51 @@ internal sealed record ManaPaymentState(Player Payer, ManaPool Pool, int Life, i
             if (!effect.ChangesCharacteristics || effect.Layer > Layer.Type) continue;
             if (effect.StaticAbilityOf?.Zone is ZoneType.Hand or ZoneType.Library) continue;
             if (effect.StaticAbilityOf is { } source && source.Zone != ZoneType.Battlefield && !effect.IsLive()) continue;
-            var definition = (effect as IDefinedEffect)?.Def ?? effect.PaymentDefinition;
+            var data = effect as IDefinedEffect;
+            var definition = data?.Def ?? effect.PaymentDefinition;
             if (definition is null)
             {
                 if (effect.IsLive() || effect.StaticAbilityOf is { Zone: ZoneType.Battlefield }) return false;
                 continue;
             }
+            var sourceCard = effect.StaticAbilityOf ?? data?.Anchor ?? effect.Source;
+            var recipient = definition.Affects switch
+            {
+                SourceSelector => effect.PaymentRecipient ?? sourceCard,
+                AttachedToSelector => sourceCard?.AttachedTo,
+                _ => null,
+            };
             if (effect is DefinedStaticEffect { Grant.While: not null } or DefinedStaticEffect { SelfGrant: not null }
-                || !Independent(definition)) return false;
+                || !Independent(definition, sourceCard, recipient, (effect as DefinedEffect)?.Condition)) return false;
+            if (departures.Count != 0 && !UnchangedDuringPayment(effect, departures)
+                && (definition.Affects is not AttachedToSelector { Filter: ObjectFilter.AnyObject }
+                    || sourceCard is null || departures.Contains(sourceCard)
+                    || effect.RequiredAbility is { } requirement && departures.Contains(requirement.Card)
+                    || effect.TrackedCards.Any(card => departures.Contains(card) && !ReferenceEquals(card, recipient))
+                    || definition.Duration is DurationDef.Conditional))
+                return false;
         }
         return true;
 
-        static bool Independent(ContinuousEffectDef definition)
+        bool Independent(ContinuousEffectDef definition, ICard? source, ICard? recipient, BoundDuration? bound)
         {
             if (definition.Duration is DurationDef.Conditional duration &&
-                duration.Conditions.Any(term => term.State is DurationState.Tapped or DurationState.PowerAtMostOther)) return false;
+                duration.Conditions.Any(term => term.State is DurationState.Tapped or DurationState.PowerAtMostOther
+                    || counters is not null && term.State == DurationState.HasCounter
+                        && (bound is null || bound.DependsOnCountersOf(counters)))) return false;
             var filter = definition.Affects switch
             {
-                SourceSelector source => source.Filter,
+                SourceSelector self => self.Filter,
                 AttachedToSelector attached => attached.Filter,
                 ZoneSelector zone => zone.Filter,
                 _ => null,
             };
-            if (filter is null || (ManaRead.InputsOf(filter) & (PaymentReadInputs.Tapped | PaymentReadInputs.UnspentMana)) != 0)
+            if (filter is null) return false;
+            var inputs = ManaRead.InputsOf(filter);
+            if ((inputs & (PaymentReadInputs.Tapped | PaymentReadInputs.UnspentMana)) != 0
+                || counters is not null && (inputs & PaymentReadInputs.Counters) != 0
+                    && (source is null || recipient is null || CounterReadsOtherObjects(filter)
+                        || counters.Contains(source) || counters.Contains(recipient)))
                 return false;
             foreach (var part in definition.Parts)
             {
@@ -159,13 +181,26 @@ internal sealed record ManaPaymentState(Player Payer, ManaPool Pool, int Life, i
                 if (part is LayerPart.Copy copy)
                 {
                     foreach (var ability in copy.Spec.Values.Abilities)
-                        if (ability.Def is AbilityDef.Static effect && !Independent(effect.Effect)) return false;
+                        if (ability.Def is AbilityDef.Static effect && !Independent(effect.Effect, null, null, null)) return false;
                 }
                 if (part is not (LayerPart.Copy or LayerPart.Control or LayerPart.Type)) return false;
             }
             return true;
         }
     }
+
+    private static bool CounterReadsOtherObjects(ObjectFilter filter) => filter switch
+    {
+        ObjectFilter.And(var first, var second) => CounterReadsOtherObjects(first) || CounterReadsOtherObjects(second),
+        ObjectFilter.Or(var first, var second) => CounterReadsOtherObjects(first) || CounterReadsOtherObjects(second),
+        ObjectFilter.Not(var inner) => CounterReadsOtherObjects(inner),
+        ObjectFilter.ReadAs(_, var inner) => CounterReadsOtherObjects(inner),
+        ObjectFilter.WithAttached(var inner) => (ManaRead.InputsOf(inner) & PaymentReadInputs.Counters) != 0,
+        ObjectFilter.YouControlOne(var inner) => (ManaRead.InputsOf(inner) & PaymentReadInputs.Counters) != 0,
+        ObjectFilter.YouControlSeveral(_, var inner) => (ManaRead.InputsOf(inner) & PaymentReadInputs.Counters) != 0,
+        ObjectFilter.AnyOnTheBattlefield(var inner) => (ManaRead.InputsOf(inner) & PaymentReadInputs.Counters) != 0,
+        _ => false,
+    };
 
     private static bool ReadsOnlyLandTypeAndControl(ObjectFilter filter) => filter switch
     {

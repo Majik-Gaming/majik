@@ -59,6 +59,10 @@ public sealed class BoardState
     /// capture, greatest per owner. They are outside the zone indexes.</summary>
     internal IReadOnlyDictionary<PlayerRef, int>? OmittedCommanderManaValues { get; init; }
 
+    // CR 400.2. A public count does not require the characteristics of the
+    // hidden cards that make it up.
+    internal IReadOnlyDictionary<ZoneType, IReadOnlyDictionary<PlayerRef, int>>? HiddenZoneCounts { get; init; }
+
     /// <summary>The object <paramref name="reference"/> names, or null: an
     /// object that changed zones is a new object (CR 400.7) and is not found
     /// under its old reference.</summary>

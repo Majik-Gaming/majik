@@ -42,6 +42,15 @@ internal sealed class BoundDuration(
         return false;
     }
 
+    internal bool DependsOnCountersOf(IReadOnlySet<ICard> candidates)
+    {
+        foreach (var term in definition.Conditions)
+            if (term.State == DurationState.HasCounter
+                && OnBattlefield(term.Object == DurationObject.Source ? _source : _affected) is { } card
+                && candidates.Contains(card)) return true;
+        return false;
+    }
+
     // Resolved designations keep only active bindings. Their links are remade
     // on the fork's battlefield objects and players (CR 400.7).
     internal BoundDuration CopyFor(Func<Card, ICard> card, IReadOnlyDictionary<Player, Player> players)
