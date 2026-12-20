@@ -572,6 +572,7 @@ Majik.Core/Payments/*.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.IntrinsicM
 Majik.Core/Cards/Card.TransformedFace.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.IntrinsicManaAtPriorityInAGameTests	4.0	#6199: CR 707.2: mana from the copied face
 Majik.Core/CardData/OracleManaBinder.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.IntrinsicManaAtPriorityInAGameTests	4.0	#6199: CR 305.6: intrinsic provenance when the type leaves
 Majik.Core/CardText/Families/DragonSpendHasteFamily.cs	Majik.Core.Api.Tests	class	Families.CarnelianOrbInAGameTests	-	exact printed scope and haste from committed Dragon payment
+Majik.Core/CardText/Families/DragonSpendHasteFamily.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.RiderManaClassTests	-	keep the preferred mana rider inventory current
 Majik.Core/Mana/ManaRider.cs	Majik.Core.Api.Tests	class	Families.CarnelianOrbReplayTests	-	recorded tagged mana and exact spell haste survive replay
 Majik.Core/Mana/ManaRider.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.ManaRiderCastInAGameTests	-	committed delays and immediate modifiers use their original timing
 Majik.Core/Payments/Payment.cs	Majik.Core.Api.Tests	class	Families.CarnelianOrbInAGameTests	-	the exact mana spend is classified before later costs are paid
