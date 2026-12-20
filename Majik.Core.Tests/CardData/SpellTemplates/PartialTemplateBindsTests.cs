@@ -50,7 +50,8 @@ public class PartialTemplateBindsTests(ITestOutputHelper output)
     // ask the "may" the template dropped (-2).
     // #5651: Of One Mind and Pearl of Wisdom account for their printed reductions (-2).
     // #6569: the same template completes Big Score and Unexpected Windfall (-2).
-    private const int ImplementedCount = 66;
+    // #6670: Explore is a complete definition now (-1).
+    private const int ImplementedCount = 65;
     // #6518: Damnation and Wrath of God are definitions now (-2).
     // #3938: Supreme Verdict binds its entire spell text (-1).
     private const int BuiltInDeckCount = 13;
