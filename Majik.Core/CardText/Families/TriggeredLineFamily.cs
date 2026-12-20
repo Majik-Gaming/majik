@@ -471,6 +471,7 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
         TriggerDef.DiesSelf => Dies,
         TriggerDef.AttacksSelf { While: not null } => QualifiedAttackStun,
         TriggerDef.AttacksSelf => Attacks,
+        TriggerDef.AttacksOrBlocksSelf => "attacks-or-blocks",
         TriggerDef.EntersOrDiesSelf => EntersOrDies,
         TriggerDef.EntersOrAttacksSelf => EntersOrAttacks,
         TriggerDef.ObjectEnters { IsLandfall: true } => LandEnters,

@@ -8,6 +8,8 @@ The cast pipeline, activation, the priority offer, land plays, cancelling, and t
 
 A printed battlefield cost adjustment is a `CostModifierDef`. Each occurrence materializes a `CostModifierAbility` through the frame host. At each quote `CostReduction.GetEffectiveCost` reads current abilities and the active player in the calling game (CR 601.2f, 118.7). Direct callers use the caster's attached game. An off-turn condition compares the caster with that active player, regardless of who controls the source. The locked payment survives a change of source.
 
+For Monstrous Onslaught, the caster's greatest effective creature power caps the optional target request. `DamageDivisionSpec` reads the amount again when the caster announces the division, before mana abilities and payment (CR 107.1b, 601.2c–d). Resolution uses the assigned shares together, skipping illegal targets. Copies and redirects retain the shares in their original target positions (CR 115.7f, 120.4, 608.2b, 707.10).
+
 A self-reduction reads the cast face and multiplies its printed generic amount by a `CostAmount`. Scoped zone counts can check a threshold, presence, or absence on an individual opponent's board. Distinct type masks collapse duplicates for domain and graveyard counts. The quote reuses equal reads within the calculation (CR 601.2f) and rereads the current position for the next offer.
 
 `CostModifierFamily` reads and renders complete generic reduction clauses for spells the source's controller casts. The filter reads the proposed spell's types, subtypes, colors and creature power, including the selected face (CR 109.5, 601.2a, 715.3b). A union applies the printed amount once. Separate occurrences each contribute to the total (CR 601.2f).
@@ -57,6 +59,14 @@ the original entry IDs and map the operands. Each fork binds the program
 with its own stack, players and services. Complete templates from the same
 immutable pool without additional payments bind on the first target request
 or at resolution, when the resolver rechecks the held targets (CR 608.2b).
+
+For a permanent with Gift, the caster may promise the gift to an opponent as
+an additional cost. When the spell or a copy of it becomes a permanent, the
+recipient is attached to that incarnation. The Gift and any printed
+gift-dependent enters ability trigger separately. An intervening condition
+and delivery can still read the original entry if the permanent has left.
+The chosen recipient who leaves the game receives nothing (CR 400.7d,
+603.4, 702.174, 707.10, 800.4a).
 
 A rules copy uses the same program for a new occurrence under the copying
 effect's controller. The copy retains its appearance and paid choices. Any

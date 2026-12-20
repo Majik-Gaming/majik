@@ -119,6 +119,16 @@ public abstract record TriggerDef : IDefinitionData
                 && LiveDefinition.Matches(filter, new LiveScope(e.Attacker, Triggers.You(ability, builtFor), e.Attacker.ActiveEffects), e.Attacker));
     }
 
+    /// <summary>One firing when this creature is declared as an attacker or blocker (CR 508.3a, 509.3a).</summary>
+    public sealed record AttacksOrBlocksSelf(string? PrintedReference = null) : TriggerDef
+    {
+        internal override string Words => "attacks or blocks";
+
+        internal override Referent Referent => Referent.Source;
+
+        internal override ITriggerCondition Bind(ICard source, Player builtFor) => Triggers.AttacksOrBlocksSelf();
+    }
+
     /// <summary>"When this creature enters or dies": one ability that triggers once for each of the two events
     /// (CR 603.2), not two abilities. The entry is read on the board after the move (CR 603.6a); the death looks
     /// back at the creature as it left (CR 603.6c, 603.10a, 700.4).</summary>
@@ -446,6 +456,10 @@ public sealed record TriggeredAbilityDef : FrameDef
                 throw new InvalidOperationException("This frame cannot offer its optional instruction.");
         }
         var description = $"{card.Name}: {When.Words}";
+        if (effect is EffectDef.GivePromisedCardGift)
+            description = $"{card.Name}: {PermanentCardGiftDef.GiftKeyword}";
+        else if (If is ConditionDef.GiftWasPromised && effect is EffectDef.Destroy && Targets.Count == 1)
+            description += $", destroy {Targets[0].Description}";
         // #5964 — a landfall self-pump says what it does: it has no target and no linked choice (CR 603.3).
         if (When is TriggerDef.ObjectEnters { IsLandfall: true } && Targets.Count == 0
             && effect is EffectDef.ModifyPt
@@ -467,8 +481,8 @@ public sealed record TriggeredAbilityDef : FrameDef
         {
             Program = TriggerProgram.OfFrame(this, prompt),
             ReadsCastSpellPower = When is TriggerDef.SpellCast && effect.ReadsCastSpellPower,
-            // CR 702.165a — a backup trigger is the keyword's own ability, not text of the card's.
-            KeywordName = effect is EffectDef.Backup ? EffectDef.Backup.Keyword : null,
+            // CR 702.1. The keyword supplied the ability.
+            KeywordName = effect.TriggerKeyword,
         };
     }
 

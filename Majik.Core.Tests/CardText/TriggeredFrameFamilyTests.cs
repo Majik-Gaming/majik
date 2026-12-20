@@ -234,6 +234,7 @@ public sealed class TriggeredFrameFamilyTests
 
     [Theory]
     [InlineData("Whenever this creature attacks, it gets +2/+0 until end of turn.", nameof(TriggerDef.AttacksSelf))]
+    [InlineData("Whenever this creature attacks or blocks, it gets +2/+0 until end of turn.", nameof(TriggerDef.AttacksOrBlocksSelf))]
     [InlineData("When this creature enters, target creature gets +1/+1 until end of turn.", nameof(TriggerDef.EntersSelf))]
     [InlineData("When this creature dies, target creature gets -1/-1 until end of turn.", nameof(TriggerDef.DiesSelf))]
     [InlineData("When this creature enters or dies, put a +1/+1 counter on target creature.", nameof(TriggerDef.EntersOrDiesSelf))]
@@ -356,7 +357,6 @@ public sealed class TriggeredFrameFamilyTests
     // Events no record types.
     [InlineData("Whenever this creature blocks, it gets +2/+0 until end of turn.")]
     [InlineData("Whenever you cast a spell, this creature gets +1/+1 until end of turn.")]
-    [InlineData("Whenever this creature attacks or blocks, it gets +2/+0 until end of turn.")]
     [InlineData("Whenever this creature deals damage to a player, it gets +2/+0 until end of turn.")]
     [InlineData("When this creature leaves the battlefield, target creature gets +1/+1 until end of turn.")]
     [InlineData("At the beginning of each upkeep, target creature gets +1/+1 until end of turn.")]
