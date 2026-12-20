@@ -48,7 +48,8 @@ internal static class DrawSpellGame
     /// holds a real-game test of it (a cost, a choice or an effect with a game of its own).</summary>
     internal static bool Drives(CardEntity card, PrintedLine other) =>
         (FamilyOf(card, other) is { } name && (DrivenFamilies.Contains(name)
-            || name == AdditionalLandPlaySpellFamily.FamilyName && AdditionalLandPlaySpellInAGameTests.Plays(card, other)))
+            || name == AdditionalLandPlaySpellFamily.FamilyName && AdditionalLandPlaySpellInAGameTests.Plays(card, other)
+            || name == ControlledSubtypePresenceReductionFamily.FamilyName && ControlledSubtypePresenceReductionInAGameTests.Plays(card, other)))
         || Attributed.Value.Contains((card.Name, other.Number));
 
     private static string Mana(CardEntity row) => SpellLines.Mana(row.ManaCost);
