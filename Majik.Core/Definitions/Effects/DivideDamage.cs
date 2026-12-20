@@ -7,11 +7,25 @@ namespace Majik.Core.Definitions;
 
 public abstract partial record EffectDef
 {
-    /// <summary>CR 601.2d and 608.2b — divide a characteristic amount while casting.
+    /// <summary>CR 601.2d and 608.2b — divide damage when casting a spell or activating an ability.
     /// At resolution the recorded position keeps its assigned amount even when other targets are illegal.</summary>
-    internal sealed record DivideDamage(int TargetSlot, QuantityDef.InView Amount) : EffectDef
+    internal sealed record DivideDamage : EffectDef
     {
-        internal DamageDivisionSpec Division => new(0, TargetSlot) { AnnouncementAmount = Amount.Expression };
+        internal DivideDamage(int targetSlot, QuantityDef.Fixed amount) : this(targetSlot, amount, new(amount.Value, targetSlot)) { }
+
+        internal DivideDamage(int targetSlot, QuantityDef.InView amount)
+            : this(targetSlot, amount, new(0, targetSlot) { AnnouncementAmount = amount.Expression }) { }
+
+        private DivideDamage(int targetSlot, QuantityDef amount, DamageDivisionSpec division)
+        {
+            TargetSlot = targetSlot;
+            Amount = amount;
+            Division = division;
+        }
+
+        internal int TargetSlot { get; }
+        internal QuantityDef Amount { get; }
+        internal DamageDivisionSpec Division { get; }
 
         internal override BotIntent Intent => BotIntent.Burn;
 

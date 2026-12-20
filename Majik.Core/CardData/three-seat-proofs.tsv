@@ -102,6 +102,7 @@ Despise	1	target opponent	ThreeSeatTargetOpponentTests.ADiscardSpell_TakesACardF
 Detention Chariot	1	an opponent	-	When this Vehicle enters, exile target artifact or creature an opponent controls until this Vehicle leaves the battlefield.
 Disciple of the Vault	1	target opponent	ThreeSeatTargetOpponentTests.DiscipleOfTheVault_WhenAnArtifactGoesToAGraveyard_TheTargetedOpponentLosesOne	Whenever an artifact is put into a graveyard from the battlefield, you may have target opponent lose 1 life.
 Dominator Drone	3	each opponent	ThreeSeatEachOpponentTests.DominatorDrone_WithAnotherColorlessCreature_EachOpponentLosesTwo	When this creature enters, if you control another colorless creature, each opponent loses 2 life.
+Dragonlord Atarka	2	an opponent	DragonlordAtarkaThreeSeatTests.DragonlordAtarkaDividesBetweenBothOpponentsAndExcludesItsOwnPermanents	When Dragonlord Atarka enters, it deals 5 damage divided as you choose among any number of target creatures and/or planeswalkers your opponents control.
 Drannith Magistrate	1	an opponent	ThreeSeatAnOpponentControlsTests.DrannithMagistrate_NeitherOpponentCastsFromTheGraveyard	Your opponents can't cast spells from anywhere other than their hands.
 Drannith Stinger	1	each opponent	-	Whenever you cycle another card, this creature deals 1 damage to each opponent.
 Dry Spell	1	each player	ThreeSeatEachPlayerTests.DamageToEachCreatureAndEachPlayer_ReachesAllThree	Dry Spell deals 1 damage to each creature and each player.
