@@ -14,15 +14,19 @@ public static class SpellManaValue
 
     public static int Of(Spells.ISpell spell) => With(BasisOf(spell), spell.ChosenX ?? 0);
 
+    internal static int Of(Stack.CastInProgress cast) => cast.AnnouncedManaValue ?? Of(cast.Card);
+
     /// <summary>The card's mana value in its current zone, including its own spell's announced X (CR 903.3e).</summary>
     internal static int CurrentOf(Card card, Stack.Stack stack)
     {
+        // CR 601.2a, 202.3e. The proposal is a spell while payment is pending, even
+        // when the engine defers committing the physical zone move.
+        if (stack.FindCast(card) is { } cast) return Of(cast);
         if (card.IsExiledFaceDown) return 0; // CR 406.3a, 107.2.
         if (card is Permanent { Zone: Zones.ZoneType.Battlefield } permanent)
             return permanent.GetEffectiveManaValue();
         if (card.Zone == Zones.ZoneType.Stack)
         {
-            if (stack.FindCast(card)?.AnnouncedManaValue is { } announced) return announced;
             foreach (var entry in stack.ObjectsTopFirst)
                 if (entry is Spells.Spell { IsCopy: false } spell && ReferenceEquals(card, spell.Card))
                     return Of(spell);

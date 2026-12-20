@@ -224,8 +224,24 @@ internal static class LegacyBoard
         if (typeOrigins is null)
         {
             foreach (var cast in game.Services.Stack.BeingCast)
-                if (cast.Card is Card announced)
-                    spells[announced.Ref] = (cast.Caster.Ref, game.Commanders.IsCommander(announced) ? cast.AnnouncedManaValue : null);
+            {
+                if (cast.Card is not Card { HasLeftTheGame: false } proposed || ReferenceEquals(proposed, entry?.Card))
+                    continue;
+                if (game.Commanders.IsCommander(proposed))
+                {
+                    // CR 601.2a, 903.3e. Count the designated object as its proposed spell.
+                    // Its original zone may still hold it, or it may have been lifted from the library.
+                    if (byRef.ContainsKey(proposed.Ref)) continue;
+                    var captured = Captured.Of(proposed, ZoneType.Stack, cast.Caster, layers, cast.Caster.Ref,
+                        commanderManaValue: Rules.SpellManaValue.Of(cast));
+                    objects.Add(captured);
+                    byRef.Add(proposed.Ref, captured);
+                }
+                else
+                {
+                    spells[proposed.Ref] = (cast.Caster.Ref, null);
+                }
+            }
             foreach (var spell in game.Services.Stack.GetAll().OfType<Majik.Core.Spells.Spell>())
                 if (!spell.IsCopy && spell.Card is Card onStack)
                     spells[onStack.Ref] = (spell.Controller.Ref, game.Commanders.IsCommander(onStack) ? Rules.SpellManaValue.Of(spell) : null);

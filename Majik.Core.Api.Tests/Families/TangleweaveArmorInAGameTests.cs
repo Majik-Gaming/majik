@@ -10,6 +10,7 @@ using Majik.Core.Effects;
 using Majik.Core.Events;
 using Majik.Core.Game;
 using Majik.Core.Layers;
+using Majik.Core.Payments;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
 using Majik.Core.Random;
@@ -135,6 +136,70 @@ public sealed class TangleweaveArmorInAGameTests
         await game.ResolveAsync();
         commander.Zone.Should().Be(ZoneType.Battlefield);
         Stats(host).Should().Be((2, 2));
+    }
+
+    [Theory]
+    [InlineData(ZoneType.Hand, 3, false)]
+    [InlineData(ZoneType.Command, 3, false)]
+    [InlineData(ZoneType.Library, 3, false)]
+    [InlineData(ZoneType.Library, 0, false)]
+    [InlineData(ZoneType.Command, 3, true)]
+    [InlineData(ZoneType.Library, 3, true)]
+    public async Task AProposedCommanderUsesAnnouncedXThroughPayment(ZoneType from, int x, bool cancel)
+    {
+        using var game = new TestGame(new(Commanders: ["The Goose Mother"]), new(Commanders: [Opponent]),
+            format: GameFormat.Commander);
+        var player = game.Alice;
+        var commander = game.CommandersOf(player).Single();
+        if (from != ZoneType.Command) game.Place(player, commander, from);
+        var host = Put(game, player, Bears);
+        Attach(game, player, host);
+        if (from == ZoneType.Library)
+        {
+            Put(game, player, "Augur of Autumn");
+            Put(game, player, "Memnite");
+        }
+
+        var lands = new[] { Put(game, player, "Island"), Put(game, player, "Forest"),
+            Put(game, player, "Forest"), Put(game, player, "Forest"), Put(game, player, "Forest") };
+        Stats(host).Should().Be((4, 4)); // Warm the live layer cache before announcing.
+        var observed = new List<((int, int) Live, (int?, int?) Visible, (int?, int?) Layers, int? ManaValue, int Commanders)>();
+        game.Script(player).QueueX(x);
+        game.Script(player).QueueMana(payment =>
+        {
+            var snapshot = StateSnapshotter.Snapshot(Guid.Empty, 1, StepStateType.PreCombatMain, player,
+                game.Players, game.Services.Stack, viewer: player);
+            var visible = snapshot.Players.Single(seat => seat.Id == player.Id)
+                .Battlefield.Cards.Single(card => card.InstanceId == host.InstanceId);
+            var stack = snapshot.Stack.Single(entry => entry.IsBeingCast);
+            var layers = Majik.Core.Layers.Legacy.LegacyBoard.Capture(game.Game).Compute()[host.Ref];
+            observed.Add((Stats(host), (visible.Power, visible.Toughness), (layers.Power, layers.Toughness),
+                stack.Card?.ManaValue, game.Game.CommanderCardsOf(player).Count));
+            return cancel ? PaymentAnswer.Cancelled : payment.AnswerFrom(lands.Take(2 + x).ToArray());
+        });
+
+        if (cancel)
+        {
+            await Assert.ThrowsAsync<CastCancelledException>(() => game.CastAsync(player, commander));
+            commander.Zone.Should().Be(from);
+            game.Services.Stack.BeingCast.Should().BeEmpty();
+            Stats(host).Should().Be((4, 4));
+            game.Game.CommanderCardsOf(player).Should().Equal(commander);
+            var layers = Majik.Core.Layers.Legacy.LegacyBoard.Capture(game.Game).Compute()[host.Ref];
+            (layers.Power, layers.Toughness).Should().Be(((int?)4, (int?)4));
+            lands.Should().OnlyContain(land => !land.IsTapped);
+        }
+        else
+        {
+            (await game.CastAsync(player, commander)).Should().BeTrue();
+            commander.Zone.Should().Be(ZoneType.Stack);
+            Stats(host).Should().Be((4 + x, 4 + x));
+            await game.ResolveAsync();
+            Stats(host).Should().Be((4, 4));
+        }
+
+        observed.Should().ContainSingle().Which.Should().Be(((4 + x, 4 + x),
+            ((int?)(4 + x), (int?)(4 + x)), ((int?)(4 + x), (int?)(4 + x)), 2 + x, 1));
     }
 
     [Fact]

@@ -343,6 +343,9 @@ Majik.Core/Layers/PtFormula.cs	Majik.Core.Tests	class	Layers.PtEffectsAsDataTest
 Majik.Core/Layers/PtFormula.cs	Majik.Core.Tests	class	Costs.TriggeredManaBindingGuardTests	-	#6675: quantity operands can nest a pool reader
 Majik.Core/Layers/PtFormula.cs	Majik.Core.Api.Tests	class	Families.TangleweaveArmorInAGameTests	-	current commander mana values in the live game and layer view
 Majik.Core/Rules/SpellManaValue.cs	Majik.Core.Api.Tests	class	Families.TangleweaveArmorInAGameTests	-	copying a commander and announcing X changes its contribution
+Majik.Core/Game/Casting/AnnounceChoices.cs	Majik.Core.Api.Tests	class	Families.TangleweaveArmorInAGameTests	-	announced commander mana value during payment from any origin
+Majik.Core/Game/Casting/ProposeTheSpell.cs	Majik.Core.Api.Tests	class	FaceRecoveryGameTests	-	the proposed commander contributes through payment replay and reversal
+Majik.Core/Layers/Legacy/LegacyBoard.cs	Majik.Core.Api.Tests	class	Families.TangleweaveArmorInAGameTests	-	the lifted commander appears once in the layer capture
 Majik.Core/CardText/Families/LivingWeaponFamily.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.EquipmentEntryPoolGuardTests	-	generated living weapon retains the same battlefield entry trigger
 Majik.Core/CardText/Families/EquippedCommanderManaValueFamily.cs	Majik.Core.Api.Tests	class	Families.TangleweaveArmorInAGameTests	-	whole printed Equipment line and strict Commander games
 Majik.Core/CardText/Families/GreatestPowerGroupPumpFamily.cs	Majik.Core.Tests	class	CardText.Families.GreatestPowerGroupPumpWriterTests	-	#3846: exact printed ownership and computed effect structure

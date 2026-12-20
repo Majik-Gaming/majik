@@ -42,6 +42,8 @@ internal sealed class ProposeTheSpell : ICastStage
         var from = card.Zone;
         var checkpoint = CastCheckpoint.Of(card);
         var triggers = caster.Game?.Services.Triggers;
+        var commanderEffects = caster.Game is { } game && game.Commanders.IsCommander(card)
+            ? game.Services.Effects : null;
         IReadOnlyList<ITriggeredAbility> fired = Array.Empty<ITriggeredAbility>();
         var leftLibrary = false;
         context.Journal.Record(() =>
@@ -51,6 +53,11 @@ internal sealed class ProposeTheSpell : ICastStage
             var before = triggers?.PendingCount ?? 0;
             if (card.Zone == ZoneType.Stack) context.Zones.PutBackReversed(card, ZoneType.Stack, from, controller: caster);
             checkpoint.Reverse();
+            if (commanderEffects is not null && card is Card commander)
+            {
+                commander.SetCastFace(null);
+                commanderEffects.BumpGeneration();
+            }
             // CR 732.1 — "No abilities trigger ... as a result of an undone action."
             triggers?.Withdraw(triggers.QueuedSince(before));
             triggers?.Withdraw(fired);
@@ -78,6 +85,9 @@ internal sealed class ProposeTheSpell : ICastStage
             context.Zones.LiftLibraryCast(card);
             leftLibrary = true;
         }
+        // Hand casts invalidate through their zone move. Other commanders can
+        // change characteristics as proposed spells without a committed move.
+        if (from != ZoneType.Hand) commanderEffects?.BumpGeneration();
         return Task.FromResult(proposal with { From = from, LibraryPermissionGrantsPrice = libraryPermissionGrantsPrice });
     }
 
