@@ -605,6 +605,9 @@ public abstract record RuleChange
     /// <summary>CR 509.1b.</summary>
     internal sealed record CantBeBlocked : RuleChange;
 
+    /// <summary>CR 509.1b — the most different creatures that can block the affected attacker.</summary>
+    internal sealed record MaxBlockers(int Count) : RuleChange;
+
     /// <summary>
     /// CR 509.1b — a restriction between one attacker and one blocker, as data: the affected creatures (the
     /// effect's selector picks them) can't be blocked by, or can't block, a creature that matches

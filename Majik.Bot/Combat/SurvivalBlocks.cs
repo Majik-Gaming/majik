@@ -171,6 +171,7 @@ internal static class SurvivalBlocks
     {
         var already = blocks.Count(b => ReferenceEquals(b.Attacker, attacker));
         var needed = Math.Max(1, CombatDeclarationRules.MinBlockers(attacker) - already);
+        if (CombatDeclarationRules.MaxBlockers(attacker) is { } maximum && already + needed > maximum) return false;
         var chosen = left.Where(b => memo.CanBlock(b, attacker)
             && (remaining is null || already == 0 || !blocks.Contains(new BlockerDeclaration(b, attacker))))
             .Take(needed).ToList();

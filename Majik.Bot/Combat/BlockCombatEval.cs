@@ -64,6 +64,7 @@ internal static class BlockCombatEval
 
         foreach (var attacker in attackers)
         {
+            if (CombatDeclarationRules.MaxBlockers(attacker, request?.Effects) is < 2) continue;
             for (var i = 0; i < eligibleBlockers.Count; i++)
             {
                 var first = eligibleBlockers[i];
