@@ -165,11 +165,13 @@ public partial class ZoneService
     internal ValueTask MoveResolvedSpellAsync(Spells.ISpell spell, ZoneType destination, ResolutionContext ctx, AuraEntry? attachment) =>
         MoveCardAsync(spell.Card, spell.Card.Zone, destination, ctx,
             destination == ZoneType.Battlefield ? spell.Controller : null, false, null, attachment, false,
-            destination == ZoneType.Battlefield ? spell.ChosenX : null);
+            destination == ZoneType.Battlefield ? spell.ChosenX : null,
+            destination == ZoneType.Battlefield ? Definitions.PermanentCardGiftDef.EntryStamp(spell) : null);
 
     private ValueTask MoveCardAsync(
         ICard card, ZoneType fromZone, ZoneType toZone, ResolutionContext ctx,
-        Player? controller, bool entersTapped, (CounterType Type, int Amount)? entersWith, AuraEntry? auraEntry, bool entersFlipped, int? castX)
+        Player? controller, bool entersTapped, (CounterType Type, int Amount)? entersWith, AuraEntry? auraEntry, bool entersFlipped,
+        int? castX, Action<Permanent, ObjectRef>? onCommittedEntry = null)
     {
         ArgumentNullException.ThrowIfNull(ctx);
         card = Revealed(card);
@@ -180,7 +182,7 @@ public partial class ZoneService
             EntersFlipped = entersFlipped,
             CastX = castX,
         }, fromZone);
-        return intent is null ? ValueTask.CompletedTask : MoveTogetherAsync([new(intent)], ctx);
+        return intent is null ? ValueTask.CompletedTask : MoveTogetherAsync([new(intent) { OnCommittedEntry = onCommittedEntry }], ctx);
     }
 
     private ZoneMoveIntent? IntentFor(ZoneMove move, ZoneType from, bool completingLibraryCast = false)
@@ -793,9 +795,11 @@ public partial class ZoneService
     }
 
     internal ValueTask PutNewObjectOntoBattlefieldAsync(Card obj, Player controller, ResolutionContext ctx,
-        ZoneType from, bool entersTapped, AuraEntry? auraEntry, Action<Permanent> onEntered, int? castX = null) =>
+        ZoneType from, bool entersTapped, AuraEntry? auraEntry, Action<Permanent> onEntered, int? castX = null,
+        Action<Permanent, ObjectRef>? onCommittedEntry = null) =>
         NewObjectEntry(obj, controller, from, entersTapped, 0, auraEntry) is { } intent
-            ? MoveTogetherAsync([new(intent with { CastX = castX }, ((Zone)controller.Zones.Battlefield, null), onEntered)], ctx)
+            ? MoveTogetherAsync([new(intent with { CastX = castX }, ((Zone)controller.Zones.Battlefield, null), onEntered)
+                { OnCommittedEntry = onCommittedEntry }], ctx)
             : ValueTask.CompletedTask;
 
     /// <summary>Rule 111.1. New objects created by one instruction enter as one event.</summary>

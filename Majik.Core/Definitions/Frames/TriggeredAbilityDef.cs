@@ -433,6 +433,10 @@ public sealed record TriggeredAbilityDef : FrameDef
                 throw new InvalidOperationException("This frame cannot offer its optional instruction.");
         }
         var description = $"{card.Name}: {When.Words}";
+        if (effect is EffectDef.GivePromisedCardGift)
+            description = $"{card.Name}: {PermanentCardGiftDef.GiftKeyword}";
+        else if (If is ConditionDef.GiftWasPromised && effect is EffectDef.Destroy && Targets.Count == 1)
+            description += $", destroy {Targets[0].Description}";
         // #5964 — a landfall self-pump says what it does: it has no target and no linked choice (CR 603.3).
         if (When is TriggerDef.ObjectEnters { IsLandfall: true } && Targets.Count == 0
             && effect is EffectDef.ModifyPt
@@ -454,8 +458,8 @@ public sealed record TriggeredAbilityDef : FrameDef
         {
             Program = TriggerProgram.OfFrame(this, prompt),
             ReadsCastSpellPower = When is TriggerDef.SpellCast && effect.ReadsCastSpellPower,
-            // CR 702.165a — a backup trigger is the keyword's own ability, not text of the card's.
-            KeywordName = effect is EffectDef.Backup ? EffectDef.Backup.Keyword : null,
+            // CR 702.1. The keyword supplied the ability.
+            KeywordName = effect.TriggerKeyword,
         };
     }
 
