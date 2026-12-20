@@ -126,8 +126,8 @@ public sealed class LootExplorerInAGameTests
         var loot = (Permanent)game.Place(game.Alice, Loot);
         var aliceTop = game.Place(game.Alice, "Memnite", ZoneType.Library);
         var bobTop = game.Place(game.Bob, "Ornithopter", ZoneType.Library);
-        game.Script(game.Alice).QueueFromRevealed(aliceTop);
-        game.Script(game.Bob).QueueFromRevealed(bobTop);
+        var aliceChoices = game.Script(game.Alice);
+        aliceChoices.QueueLibraryPick(cards => Assert.Single(cards));
         await Activate(game, game.Alice, loot);
         game.Services.Effects.Register(ControlEffects.Gain(loot, game.Bob));
         Assert.Same(game.Bob, loot.Controller);
@@ -136,6 +136,8 @@ public sealed class LootExplorerInAGameTests
 
         Assert.Contains(aliceTop, game.Alice.Zones.Battlefield.GetCards());
         Assert.Contains(bobTop, game.Bob.Zones.Library.GetCards());
+        Assert.Same(aliceTop, Assert.Single(Assert.Single(aliceChoices.LibraryPicksSeen).Candidates));
+        Assert.Empty(game.Script(game.Bob).LibraryPicksSeen);
     }
 
     [Fact]
@@ -146,7 +148,7 @@ public sealed class LootExplorerInAGameTests
         var selected = game.Place(game.Alice, "Memnite", ZoneType.Library);
         var other = game.Place(game.Alice, "Wastes", ZoneType.Library);
         var reveals = game.Record<CardRevealedEvent>();
-        game.Script(game.Alice).QueueFromRevealed(selected);
+        game.Script(game.Alice).QueueLibraryPick(cards => Assert.Single(cards));
         await Activate(game, game.Alice, loot);
 
         await game.ResolveAsync();
@@ -167,20 +169,21 @@ public sealed class LootExplorerInAGameTests
         game.Place(owner, "Forest");
         game.Place(owner, "Forest");
         var converter = (Permanent)game.Place(owner, "Sol Ring");
-        string[] names = ["Adaptive Automaton", "Memnite", "Hill Giant", "Wastes", "Ornithopter", "Forest", "Plains", "Island"];
+        string[] names = ["Memnite", "Adaptive Automaton", "Hill Giant", "Wastes", "Ornithopter", "Forest", "Plains", "Island"];
         var cards = names.Select(name => game.Place(owner, name, ZoneType.Library)).ToArray();
+        var selected = cards[1];
+        var expectedCandidates = new[] { cards[0], selected, cards[4] };
         var reveals = game.Record<CardRevealedEvent>();
-        game.Script(owner).QueueFromRevealed((shown, eligible) =>
+        var script = game.Script(owner);
+        script.QueueLibraryPick(eligible =>
         {
-            Assert.Equal(cards.Take(6), shown);
-            Assert.Equal(new[] { cards[0], cards[1], cards[4] }, eligible);
             Assert.Empty(reveals);
-            return cards[0];
+            return eligible.Single(card => ReferenceEquals(card, selected));
         });
-        game.Script(owner).QueueChoice(options =>
+        script.QueueChoice(options =>
         {
-            Assert.Same(cards[0], Assert.Single(reveals).Card);
-            Assert.Equal(ZoneType.Library, cards[0].Zone);
+            Assert.Same(selected, Assert.Single(reveals).Card);
+            Assert.Equal(ZoneType.Library, selected.Zone);
             return [options.Single(option => option.ToString() == "Beast")];
         });
         await Activate(game, owner, loot);
@@ -188,11 +191,12 @@ public sealed class LootExplorerInAGameTests
 
         await game.ResolveAsync();
 
-        Assert.Equal("Beast", CreatureTypes.ChosenFor(cards[0]));
-        Assert.Contains(cards[0], owner.Zones.Battlefield.GetCards());
-        Assert.Same(cards[0], Assert.Single(reveals).Card);
+        Assert.Equal(expectedCandidates, Assert.Single(script.LibraryPicksSeen).Candidates);
+        Assert.Equal("Beast", CreatureTypes.ChosenFor(selected));
+        Assert.Contains(selected, owner.Zones.Battlefield.GetCards());
+        Assert.Same(selected, Assert.Single(reveals).Card);
         Assert.Equal(cards.Skip(6), owner.Zones.Library.CardsView.Take(2));
-        Assert.Equal(cards.Skip(1).Take(5).Select(c => c.InstanceId).Order(),
+        Assert.Equal(cards.Take(6).Where(card => !ReferenceEquals(card, selected)).Select(card => card.InstanceId).Order(),
             owner.Zones.Library.CardsView.Skip(2).Select(c => c.InstanceId).Order());
     }
 
