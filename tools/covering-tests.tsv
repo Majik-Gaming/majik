@@ -702,6 +702,10 @@ Majik.Core/CardText/Families/StaticCombatDrawAnimationFamily.cs	Majik.Core.Tests
 Majik.Core.Tests/CardText/Families/StaticCombatDrawAnimationWriterTests.cs	Majik.Core.Tests	class	CardText.Families.StaticCombatDrawAnimationWriterTests	-	Turn-limited animation grammar and generated source
 Majik.Core.Api.Tests/DeckCardBehaviour/BelloCombatDrawInAGameTests.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.BelloCombatDrawInAGameTests	-	Combat draw, grant lifetime, replay and Commander admission
 Majik.Core/Definitions/FrameBuildContext.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.BelloCombatDrawInAGameTests	-	Materialize a quoted combat-damage draw on its recipient
+Majik.Core/CardText/Families/AttachedLayerTransformationFamily.cs	Majik.Core.Tests	class	CardText.Families.AttachedLayerTransformationWriterTests	-	Read and generate the complete ordered Aura transformation with verified printed scope
+Majik.Core/Definitions/FrameBuildContext.cs	Majik.Core.Api.Tests	class	Families.AttachedLayerTransformationInAGameTests	-	Continue the registered Aura transformation across layers, copies, and attachments
+Majik.Core/Effects/ContinuousEffectsService.cs	Majik.Core.Api.Tests	class	Families.AttachedLayerTransformationInAGameTests	-	Keep layer-four recipients and order color, ability and power changes by layer
+Majik.Core/Effects/DefinedEffects.cs	Majik.Core.Api.Tests	class	Families.AttachedLayerTransformationReplayTests	-	Restore the same target and transformation through stack and pending-draw replays
 Majik.Core/Effects/AbilityGrant.cs	Majik.Core.Tests	class	Layers.AbilityGrantsAsDataTests	-	Refresh data-backed grants for relevant mutations
 Majik.Core/Effects/ContinuousEffectsService.cs	Majik.Core.Tests	class	Layers.AbilityGrantsAsDataTests	-	Refresh data-backed grants for relevant mutations
 Majik.Core/Game/TurnState.cs	Majik.Core.Tests	class	Layers.AbilityGrantsAsDataTests	-	Refresh cast-count readers after recording the cast

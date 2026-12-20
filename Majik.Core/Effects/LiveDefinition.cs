@@ -347,6 +347,12 @@ internal static class LiveDefinition
                 chars.Subtypes.ExceptWith(remove.Subtypes);
                 chars.Supertypes.ExceptWith(remove.Supertypes);
                 break;
+            case TypeChange.CreatureForm form:
+                chars.Types.Clear();
+                chars.Types.Add(CardType.Creature);
+                chars.Subtypes.Clear();
+                chars.Subtypes.Add(form.Subtype);
+                break;
             case TypeChange.SetLandSubtypes land:
                 chars.Subtypes.RemoveWhere(LandSubtypes.All.Contains);
                 chars.Subtypes.UnionWith(land.LandTypes);
