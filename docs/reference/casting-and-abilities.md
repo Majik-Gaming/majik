@@ -470,6 +470,8 @@ The shared `Triggers` builders declare when a zone-change condition reads the ga
 
 Frontier Siege uses the linked entry choice for its two branches (CR 607.2m, 614.12c). Khans triggers at the start of each of the controller's main phases, including additional mains (CR 505.1). Dragons captures each creature that enters with flying and announces its target as the trigger goes on the stack. Its controller chooses whether to fight at resolution. The fight uses both original battlefield objects and checks target legality after the choice (CR 400.7, 603.3d, 603.5, 608.2b, 701.14).
 
+An optional discard followed by “If you do, draw” offers one resolution payment to the firing's controller. Once that player pays by choosing and discarding a card, the typed draw runs in order (CR 118.12, 121.2, 603.5, 608.2c). The cost question belongs to the payment, and the hand choice stays private to the payer.
+
 Path of Discovery pairs `TriggerDef.ObjectEnters` with `EffectDef.ExploreTriggeringPermanent`. Each firing names one entrant's battlefield incarnation (CR 603.2c, 400.7). `ExploreAction` publishes the public library reveal before moving a land or putting a counter on the explorer. It uses the explorer's current controller or its last battlefield controller if it left (CR 701.44), and `CreatureExploredEvent.ExploredObject` names that exact incarnation.
 
 A creature's self-entry monarch trigger gives its firing's controller the crown through the shared monarch action (CR 109.5, 603.3a, 724.3). Skyline Despot creates its Dragon at that controller's upkeep only if that player is the monarch when the trigger would fire and again when it resolves (CR 603.4).
@@ -537,3 +539,5 @@ the engine offers it to a person and the bot skips it when its own target choice
 over `ActivationTargetPreview`, names that bearer (#3895).
 
 Spell-local generic reductions read the caster’s current board or all live seats as specified by the printed ability. Affinity and undaunted each contribute once per printed occurrence (CR 601.2f, 702.41, 702.125).
+
+An attack bound to the greatest mana value among controlled artifacts reads their effective types and mana values once at resolution. The resulting power bonus expires during cleanup (CR 514.2). Expend can announce an optional artifact target while putting the ability on the stack. A conditional control grant tracks the exact source and its firing controller, so the grant ends if that player loses control and cannot return with a new source incarnation (CR 202.3, 603.3d, 608.2h, 611.2b, 611.2d, 700.14).

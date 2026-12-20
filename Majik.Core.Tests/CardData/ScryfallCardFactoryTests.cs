@@ -88,6 +88,30 @@ public class ScryfallCardFactoryTests
         card.Abilities.Should().BeEmpty();
     }
 
+    [Theory]
+    [InlineData("This creature enters tapped.", true)]
+    [InlineData("({S} can be paid with one mana from a snow source.)\nThis creature enters tapped.", true)]
+    [InlineData("({S} can be paid with one mana from a snow source.)", false)]
+    public void Create_AnAbilitylessCreatureIsAShellOnlyIfPrintedRulesRemain(string oracle, bool shell)
+    {
+        const string name = "Test Snow Golem";
+        var factory = NewFactory(new()
+        {
+            [name] = new CardEntity
+            {
+                Name = name, ManaCost = "{S}", TypeLine = "Snow Artifact Creature — Golem",
+                Power = "2", Toughness = "2", OracleText = oracle,
+            },
+        });
+
+        // This factory has no replacement bus, so its creature has no tapped-entry replacement.
+        var card = factory.Create(name, _alice);
+        card.Abilities.Should().BeEmpty();
+        card.IsVanillaShell.Should().Be(shell);
+        if (shell)
+            Assert.IsType<CardRefusal>(CardImplementation.RefusalOf(card)).Reason.Should().Contain("rules text");
+    }
+
     [Fact]
     public void Create_NonNumericPower_DefaultsToZero()
     {
