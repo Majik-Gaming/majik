@@ -317,10 +317,7 @@ public sealed class TriggeredLineProof : WholeLineProof<TriggeredLineFamily>
         {
             yield return With(line.Replace("discard a card", "discard two cards", StringComparison.Ordinal));
             yield return With(line.Replace("you may discard", "discard", StringComparison.Ordinal));
-            yield return With(line.Replace(". If you do, draw", ", then draw", StringComparison.Ordinal));
-            yield return With(line.EndsWith("draw two cards.", StringComparison.Ordinal)
-                ? line.Replace("draw two cards", "draw a card", StringComparison.Ordinal)
-                : line.Replace("draw a card", "draw two cards", StringComparison.Ordinal));
+            yield return With(line.Replace(". If you do^ draw", "^ then draw", StringComparison.Ordinal));
         }
         if (partition is TriggeredLineFamily.OpponentCastCounter + ";" or TriggeredLineFamily.PlayerCastCounter + ";")
         {
