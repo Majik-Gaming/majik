@@ -1,6 +1,7 @@
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
+using Majik.Core.Players;
 
 namespace Majik.Core.Rules;
 
@@ -18,7 +19,9 @@ namespace Majik.Core.Rules;
 /// </summary>
 public static class TimingRules
 {
-    public static bool CanCastAtInstantSpeed(ICard card)
+    public static bool CanCastAtInstantSpeed(ICard card) => CanCastAtInstantSpeed(card, card?.Controller ?? card?.Owner);
+
+    internal static bool CanCastAtInstantSpeed(ICard? card, Player? caster)
     {
         if (card == null) throw new ArgumentNullException(nameof(card));
         if (CurrentTypes.HasType(card, CardType.Instant)) return true;
@@ -28,6 +31,6 @@ public static class TimingRules
             return true;
         }
         // CR 702.8 — flash granted by an external object (Sigarda's Aid).
-        return FlashGrantRegistry.HasGrantedFlash(card);
+        return FlashGrantRegistry.HasGrantedFlash(card, caster);
     }
 }

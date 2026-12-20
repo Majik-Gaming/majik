@@ -55,9 +55,22 @@ public sealed class KeywordLineFamilyGuardTests
     public void TheIndestructibleReader_TakesAWholeLineOnAPermanentCard(string card, string line) =>
         IndestructibleLinesInAGameTests.Family.ParametersOf(PrintedProbe(card, line), line).Should().Be("this");
 
+    [Fact]
+    public void TheIndestructibleReader_TakesTheExactDeathtouchPairOnACreature()
+    {
+        const string line = "Deathtouch, indestructible";
+        var family = IndestructibleLinesInAGameTests.Family;
+        var reading = Assert.IsType<LineReading>(family.Read(PrintedProbe("Grizzly Bears", line), line));
+        family.TryRender(reading).Should().Be(line);
+        family.Define(reading)!.Value.Should().Equal(new AbilityDef.Keyword("Deathtouch"), new AbilityDef.Keyword("Indestructible"));
+    }
+
     [Theory]
     [InlineData("Darksteel Citadel", "Indestructible, flying")]
     [InlineData("Darksteel Citadel", "Flying, indestructible")]
+    [InlineData("Darksteel Citadel", "Deathtouch, indestructible")]
+    [InlineData("Grizzly Bears", "Indestructible, deathtouch")]
+    [InlineData("Grizzly Bears", "Deathtouch, indestructible, flying")]
     [InlineData("Darksteel Citadel", "indestructible")]
     [InlineData("Darksteel Citadel", "Equipped creature has indestructible.")]
     [InlineData("Darksteel Citadel", "Target creature gains indestructible until end of turn.")]

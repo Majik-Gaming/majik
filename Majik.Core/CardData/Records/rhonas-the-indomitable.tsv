@@ -1,0 +1,6 @@
+card	line	proved by	text
+Rhonas the Indomitable	hash	8a1449b59997b7d5	
+Rhonas the Indomitable	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Legendary Creature — God 5/5
+Rhonas the Indomitable	1	family:indestructible(deathtouch;indestructible)	Deathtouch, indestructible
+Rhonas the Indomitable	2	family:conditional-combat-restriction(attack-block-unless;you control another creature with power 4 or greater)	Rhonas can't attack or block unless you control another creature with power 4 or greater.
+Rhonas the Indomitable	3	family:pump-until-end-of-turn(activated-other-trample;2;0;{2}{G})	{2}{G}: Another target creature gets +2/+0 and gains trample until end of turn.
