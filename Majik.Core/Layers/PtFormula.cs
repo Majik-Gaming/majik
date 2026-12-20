@@ -1,5 +1,6 @@
 using System.Collections.Immutable;
 using Majik.Core.Cards;
+using Majik.Core.Cards.Types;
 using Majik.Core.Counters;
 using Majik.Core.Targeting;
 
@@ -71,6 +72,9 @@ public abstract record Quantity
     /// <summary>The number of objects <paramref name="selector"/> picks out.</summary>
     public static Quantity Count(Selector selector) => new CountOf(RequireViewSelector(selector));
 
+    /// <summary>The greatest power of a creature the selector picks (CR 107.1b, 107.2, 208.3).</summary>
+    public static Quantity GreatestPower(Selector selector) => new GreatestPowerOf(RequireViewSelector(selector));
+
     /// <summary>The number of card types among the objects <paramref name="selector"/> picks out (Tarmogoyf).</summary>
     public static Quantity CardTypesAmong(Selector selector) => new CardTypesOf(RequireViewSelector(selector));
 
@@ -113,6 +117,23 @@ public abstract record Quantity
         public override int Evaluate(EffectScope scope, ObjectRef affected) => Selector.Select(scope).Count;
 
         internal override CharacteristicSet Reads => ReadsOf(Selector);
+    }
+
+    internal sealed record GreatestPowerOf(Selector Selector) : Quantity
+    {
+        public override int Evaluate(EffectScope scope, ObjectRef affected)
+        {
+            int? greatest = null;
+            foreach (var obj in Selector.Select(scope))
+            {
+                var row = scope.View[obj];
+                if (row.Types.Contains(CardType.Creature) && row.Power is { } power)
+                    greatest = greatest is { } previous ? Math.Max(previous, power) : power;
+            }
+            return greatest ?? 0;
+        }
+
+        internal override CharacteristicSet Reads => ReadsOf(Selector) | CharacteristicSet.Types | CharacteristicSet.Power;
     }
 
     internal sealed record CardTypesOf(Selector Selector) : Quantity
