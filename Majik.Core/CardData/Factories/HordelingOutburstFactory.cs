@@ -28,7 +28,6 @@ namespace Majik.Core.CardData.Factories;
 ///     <see cref="TokenFactory.TokenSpec"/> for a 1/1 red Goblin creature token
 ///     (CR 111 / 111.4).
 /// </summary>
-[CardName("Hordeling Outburst")]
 public static class HordelingOutburstFactory
 {
     public const string CardName = "Hordeling Outburst";

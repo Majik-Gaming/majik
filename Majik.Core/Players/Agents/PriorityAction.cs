@@ -41,7 +41,10 @@ public abstract record PriorityAction
         bool HoldPriority = false,
         IAlternativeCost? AlternativeCost = null,
         IReadOnlyList<IAdditionalCost>? AdditionalCosts = null,
-        bool? MdfcBackFace = null) : PriorityAction;
+        bool? MdfcBackFace = null) : PriorityAction
+    {
+        internal bool? LibraryHaste { get; init; }
+    }
 
     /// <summary>Activate an ability of a permanent the player controls.</summary>
     public sealed record ActivateAbility(IActivatedAbility Ability, IReadOnlyList<object> Targets, bool HoldPriority = false) : PriorityAction;

@@ -28,7 +28,12 @@ public sealed record ZonePlayPermission
     /// <summary>A mana-value ceiling on the permitted spell (CR 601.2e, 202.3e).</summary>
     internal int? MaximumSpellManaValue { get; init; }
 
-    internal bool AllowsSpell(ICard card, int x = 0) => Spells?.Invoke(card) == true
+    internal Definitions.CostSpellFilter.CreaturePower? CreaturePower { get; init; }
+
+    internal bool GrantsCastHaste { get; init; }
+
+    internal bool AllowsSpell(ICard card, Player caster, int x = 0) => (CreaturePower is { } power
+        ? power.Matches(card, caster) : Spells?.Invoke(card) == true)
         && (MaximumSpellManaValue is not int limit || SpellManaValue.With(card, x) <= limit);
 
     /// <summary>"As long as ...": the permission holds only while this does.</summary>
@@ -292,5 +297,9 @@ public static class ZonePlayPermissions
             throw new NotSupportedException("A mana-value ceiling is judged with the announced X for casts from a graveyard only.");
         if (permission.InsteadOfManaCost is not null && graveyard)
             throw new NotSupportedException("A replacing cost is honoured for casts from the library only.");
+        if ((permission.CreaturePower is not null || permission.GrantsCastHaste)
+            && (graveyard || permission.CreaturePower is null || !permission.GrantsCastHaste
+                || permission.InsteadOfManaCost is not null || permission.Lands is not null || permission.Spells is not null))
+            throw new NotSupportedException("A creature-power library permission casts with haste for the spell's own costs.");
     }
 }
