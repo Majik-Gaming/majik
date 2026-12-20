@@ -269,6 +269,9 @@ A spell can name a legal target as its damage source. An instruction that deals 
 the creature's current power on resolution, including an animated permanent's power. Both the dealer and the recipient must
 remain legal targets. The damage uses the dealer's identity, lifelink and the source qualities checked by protection
 (CR 120.7, 208.3, 400.7, 608.2b, 608.2h).
+The trample-excess instruction compares that damage with lethal damage on the target creature, using its marked damage
+and the dealer's deathtouch. It sends the excess to the target's current controller in the same damage event, before
+replacement or prevention effects apply (CR 120.4a).
 
 Damage one spell or ability deals to several recipients is one event, dealt by one `DamageFunnel.DealTogetherAsync` call
 (CR 120.4), never a loop of single deals. Each entry names a recipient, an amount and, when it isn't the resolving object, a
