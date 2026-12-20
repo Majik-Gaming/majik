@@ -88,6 +88,48 @@ public abstract record TriggerDef : IDefinitionData
         internal override ITriggerCondition Bind(ICard source, Player builtFor) => ThisLeavesTheBattlefield.Leaves;
     }
 
+    /// <summary>"Whenever a creature you control leaves the battlefield" (CR 603.6c, 603.10a).</summary>
+    public sealed record ControlledCreatureLeaves : TriggerDef
+    {
+        internal override string Words => "a creature you control leaves the battlefield";
+        internal override Referent Referent => Referent.TriggeringPermanent;
+
+        internal override ITriggerCondition Bind(ICard source, Player builtFor) =>
+            Triggers.OnLeavesBattlefield((move, ability) =>
+            {
+                if (!ReferenceEquals(move.LkiController, Triggers.You(ability, builtFor))
+                    || !move.LkiHasType(CardType.Creature)
+                    || ability is not TriggeredAbility firing || move.DepartedCard is not Permanent permanent
+                    || move.DepartingObject is not { } departed) return false;
+
+                firing.SetTriggeringObject(permanent, departed);
+                return true;
+            });
+    }
+
+    // CR 614.12c, 607.2m: the anchor makes a trigger present. Once fired, it resolves
+    // independently of the source's choice or abilities (CR 113.7a).
+    internal sealed record AnchorSelected(EntryAnchor Anchor, TriggerDef Event) : TriggerDef
+    {
+        internal override string Words => Event.Words;
+        internal override Referent Referent => Event.Referent;
+        internal override ITriggerCondition Bind(ICard source, Player builtFor) =>
+            new LinkedAnchorCondition(Anchor, Event.Bind(source, builtFor));
+    }
+
+    private sealed class LinkedAnchorCondition(EntryAnchor anchor, ITriggerCondition inner) : ICopiableRulesTrigger
+    {
+        public Type EventType => inner.EventType;
+        ZoneTriggerTiming ITriggerCondition.ZoneTiming => inner.ZoneTiming;
+        ZoneTriggerTiming ITriggerCondition.TimingFor(GameEvent occurrence) => inner.TimingFor(occurrence);
+
+        public bool Matches(GameEvent occurrence, ITriggeredAbility ability) =>
+            ability is TriggeredAbility { Source: Card source } firing
+            && source.ChoicesMade?.AnchorWord is { } choice
+            && choice.CopyEffect == firing.CopyEffect && choice.Word == anchor
+            && inner.Matches(occurrence, ability);
+    }
+
     /// <summary>"When this creature becomes monstrous" (CR 603.1, 701.37).</summary>
     public sealed record BecomesMonstrousSelf : TriggerDef
     {
@@ -378,7 +420,7 @@ public sealed record TriggeredAbilityDef : FrameDef
         Targets = targets;
     }
 
-    public TriggerDef When { get; }
+    public TriggerDef When { get; internal init; }
 
     public EffectDef Effect { get; }
 

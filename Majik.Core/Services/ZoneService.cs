@@ -1140,8 +1140,13 @@ public partial class ZoneService
         if (fromZone != ZoneType.Battlefield && finalToZone == ZoneType.Battlefield
             && intent.EnteringFaceOrdinal == 1 && card is Card { MdfcState: { } faces })
             faces.TurnBackFaceUpToEnter();
-        if (card is Card moving) moving.ChangeZone(finalToZone, enchant, deferEntryNotification,
-            entersFlipped: intent.FlippedHalf is not null, stackPower: occurrence.StackPower);
+        if (card is Card moving)
+        {
+            if (fromZone != ZoneType.Battlefield && finalToZone == ZoneType.Battlefield && intent.EntryAnchorChoice is { } choice)
+                moving.ChoicesToWrite.AnchorWord = choice;
+            moving.ChangeZone(finalToZone, enchant, deferEntryNotification,
+                entersFlipped: intent.FlippedHalf is not null, stackPower: occurrence.StackPower);
+        }
         else card.SetZone(finalToZone);
         if (enteringDoor is { } door) ((Permanent)card).SetDoor(door, true);
         if (faceDownLookers != null && finalToZone == ZoneType.Exile && card is Card exiledFaceDown)

@@ -53,8 +53,11 @@ public abstract class WholeLineFamily : INodeFamily<LineReading>
     /// <summary>Whether the family consumes owned modal paragraphs as a unit.</summary>
     protected virtual bool ReadsModalParagraphs => false;
 
+    protected virtual bool ReadsAnchoredChoices => false;
+
     private bool ReadsScope(PrintedLine printed) => LineText.IsUnconditional(printed)
-        || ReadsModalParagraphs && LineText.IsUnconditionalModal(printed);
+        || ReadsModalParagraphs && LineText.IsUnconditionalModal(printed)
+        || ReadsAnchoredChoices && LineText.IsUnconditionalAnchoredChoice(printed);
 
     public string Id => $"line.{_name}";
 
@@ -98,7 +101,7 @@ public abstract class WholeLineFamily : INodeFamily<LineReading>
     public LineReading? Read(CardEntity? card, string text)
     {
         if (card is null) return ReadLine(text, null);
-        return LineText.UnconditionalParagraph(card, LineText.Bare(text), ReadsModalParagraphs) is { } printed
+        return LineText.UnconditionalParagraph(card, LineText.Bare(text), ReadsModalParagraphs, ReadsAnchoredChoices) is { } printed
             ? ReadPrintedLine(printed, card, text) : null;
     }
 
@@ -128,7 +131,8 @@ public abstract class WholeLineFamily : INodeFamily<LineReading>
     {
         var lines = PrintedLines.Of(card);
         foreach (var text in lines.Where(ReadsScope).Select(line => line.RecordText).Distinct(StringComparer.Ordinal))
-            if (LineText.UnconditionalParagraph(lines, text, ReadsModalParagraphs) is { } printed && Read(card, printed) is { } reading)
+            if (LineText.UnconditionalParagraph(lines, text, ReadsModalParagraphs, ReadsAnchoredChoices) is { } printed
+                && Read(card, printed) is { } reading)
                 yield return reading;
     }
 
