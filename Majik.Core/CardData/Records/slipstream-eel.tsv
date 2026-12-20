@@ -1,0 +1,5 @@
+card	line	proved by	text
+Slipstream Eel	hash	80e38fd1731ddebb	
+Slipstream Eel	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{U}{U} Creature — Fish Beast 6/6
+Slipstream Eel	1	family:conditional-combat-restriction(attack-unless;defending player controls an Island)	This creature can't attack unless defending player controls an Island.
+Slipstream Eel	2	family:cycling({1}{U})	Cycling {1}{U}

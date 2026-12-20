@@ -211,6 +211,12 @@ Majik.Core/Definitions/Frames/TriggeredAbilityDef.cs	Majik.Core.Tests	class	Defi
 Majik.Core/Definitions/Affected/TargetGroup.cs	Majik.Core.Api.Tests	class	Families.DestroySeveralTargetsInAGameTests	-	simultaneous destruction of surviving targets across declarations
 Majik.Core/Definitions/Affected/TargetGroup.cs	Majik.Core.Api.Tests	class	Families.DestroySeveralTargetsReplayTests	-	saved decisions and stacked declarations with an overlapping target
 Majik.Core/Definitions/Effects/Destroy.cs	Majik.Core.Api.Tests	class	Families.DestroySeveralTargetsInAGameTests	-	replacement and single destruction attempts in a simultaneous batch
+Majik.Core/CardText/Families/DestroyTargetFamily.cs	Majik.Core.Tests	class	CardText.Families.DestroyTargetWriterTests	-	Ordinary destroy paragraphs read and write their exact targets
+Majik.Core/CardText/Families/DestroyTargetFamily.cs	Majik.Core.Tests	class	CardData.CreatureSelfSacBusTests	-	Cathar Commando still publishes the paid sacrifice event
+Majik.Core/CardText/Families/DestroyTargetFamily.cs	Majik.Core.Api.Tests	class	Families.DestroyTargetLinesInAGameTests	-	Printed destruction on every eligible permanent type
+Majik.Core/CardText/Families/DestroyTargetFamily.cs	Majik.Core.Api.Tests	class	Families.DestroyTargetScenarioTests	-	Live destruction, target identity, replacement, and independent companion proofs
+Majik.Core.Api.Tests/Families/DestroyTargetProof.cs	Majik.Core.Api.Tests	class	Families.DestroyTargetScenarioTests	-	The shared baseline plays every destroy-target reading
+Majik.Core.Api.Tests/Families/DestroyTargetProof.cs	Majik.Core.Api.Tests	class	Families.FamilyProofGuardTests	-	The shared proof is complete and fails when the source line is removed
 Majik.Core/CardText/Families/DestroySeveralTargetsFamily.cs	Majik.Core.Tests	class	CardText.Families.DestroySeveralTargetsWriterTests	-	ordinary spell paragraphs read back to ordered required declarations
 Majik.Core/CardText/Families/DestroySeveralTargetsFamily.cs	Majik.Core.Api.Tests	class	Families.DestroySeveralTargetsInAGameTests	-	the generated spell matches all of its target slots
 Majik.Core.Tests/Definitions/Cases/EffectDefCreateTokenCopyCase.cs	Majik.Core.Tests	class	Definitions.DefinitionCaseRegistryTests	-	the typed token copy instruction has one structural sample
@@ -414,6 +420,9 @@ Majik.Core/Definitions/Frames/TriggeredAbilityDef.cs	Majik.Core.Api.Tests	class	
 Majik.Core/CardText/Families/Triggers/AttacksSelfTriggerFamily.cs	Majik.Core.Tests	class	CardText.TriggeredFrameFamilyTests	-	#6300: exact printed attack qualification and source ownership
 Majik.Core/CardText/Families/Triggers/AttacksSelfTriggerFamily.cs	Majik.Core.Api.Tests	class	Families.QualifiedAttackStunInAGameTests	-	#6300: strict printed attacks and stun placement
 Majik.Core/CardText/Families/PutCountersEffectFamily.cs	Majik.Core.Api.Tests	class	Families.QualifiedAttackStunInAGameTests	-	#6300: untap and counter replacements for a printed stun placement
+Majik.Core/CardText/Families/Triggers/ObjectAttacksTriggerFamily.cs	Majik.Core.Tests	class	CardText.FilteredCreatureAttackReaderTests	-	CR 508.3a: only the supported declared subtype phrase is read
+Majik.Core/CardText/Families/Triggers/ObjectAttacksTriggerFamily.cs	Majik.Core.Api.Tests	class	Families.UtvaraHellkiteInAGameTests	-	CR 508.3a: one firing per qualifying declared attacker
+Majik.Core/Definitions/Frames/TriggeredAbilityDef.cs	Majik.Core.Api.Tests	class	Families.UtvaraHellkiteInAGameTests	-	CR 508.3a: captures the controller and exact attacker at declaration
 Majik.Core/Definitions/Frames/**	Majik.Core.Api.Tests	class	Families.CombatKeywordCells	24.979	#6128: an effect change broke combat keyword lines in a game (three seats, control change, copy)
 Majik.Core/Definitions/Frames/**	Majik.Core.Api.Tests	class	Families.CombatKeywordLinesInAGameTests	6.444	#6128: an effect change broke combat keyword lines in a game (three seats, control change, copy)
 Majik.Core/Definitions/Frames/**	Majik.Core.Api.Tests	class	Families.PutCountersOnTargetProofTests	2.066	#6161: the trigger-copy path reaches saved-game replay
@@ -429,9 +438,6 @@ Majik.Core/CardText/Families/RemoveSourceCountersCostFamily.cs	Majik.Core.Tests	
 Majik.Core/CardText/Families/SourceCounterDrawFamily.cs	Majik.Core.Api.Tests	class	Families.DragonsHoardInAGameTests	-	source counter cost and all printed Dragon's Hoard abilities
 Majik.Core/Definitions/Costs/RemoveCounters.cs	Majik.Core.Api.Tests	class	Families.DragonsHoardInAGameTests	-	ordered payment consumes only counters of the named kind on the bearer
 Majik.Core/Definitions/Costs/RemoveCounters.cs	Majik.Core.Tests	class	Definitions.DefinitionCaseRegistryTests	-	fixed counter costs have a registered structural sample
-Majik.Core/CardText/Families/Triggers/ObjectAttacksTriggerFamily.cs	Majik.Core.Tests	class	CardText.FilteredCreatureAttackReaderTests	-	CR 508.3a: only the supported declared subtype phrase is read
-Majik.Core/CardText/Families/Triggers/ObjectAttacksTriggerFamily.cs	Majik.Core.Api.Tests	class	Families.UtvaraHellkiteInAGameTests	-	CR 508.3a: one firing per qualifying declared attacker
-Majik.Core/Definitions/Frames/TriggeredAbilityDef.cs	Majik.Core.Api.Tests	class	Families.UtvaraHellkiteInAGameTests	-	CR 508.3a: captures the controller and exact attacker at declaration
 Majik.Core.Tests/Definitions/Cases/TriggerDefSpellCastCase.cs	Majik.Core.Tests	class	Definitions.DefinitionRecordsTests	0.476	typed cast trigger equality and constructor constraints
 Majik.Core/Abilities/PermanentsBecomeTargetsCondition.cs	Majik.Core.Api.Tests	class	Families.BecomesTargetDamageInAGameTests	-	#6305: count distinct targets and capture the controller
 Majik.Core/Abilities/TriggerManager.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.WardFiringsInAGameTests	-	#6305: retain ward's per-entry targeting operand
@@ -620,6 +626,9 @@ Majik.Core.Api.Tests/Families/CombatRestrictionProof*.cs	Majik.Core.Api.Tests	cl
 Majik.Core.Tests/CardData/SpellTemplates/NotCastableSpells.txt	Majik.Core.Tests	class	CardData.SpellTemplates.PartialTemplateBindsTests	-	#6236: check the generated spell refusals
 Majik.Core/CardData/SpellTemplates/PartialTemplateBinds.List.cs	Majik.Core.Tests	class	CardData.SpellTemplates.PartialTemplateBindsTests	-	#6670: track cards that leave the partial spell list
 Majik.Core.Api.Tests/Families/DrawSpellGame.cs	Majik.Core.Api.Tests	class	Families.DrawCardsProofTests	-	#6670: the draw inventory includes newly driven companion paragraphs
+Majik.Core/CardText/Families/ControlledSubtypePresenceReductionFamily.cs	Majik.Core.Tests	class	CardText.Families.ControlledSubtypePresenceReductionWriterTests	-	Exact owned cost paragraph and canonical generated cost frame
+Majik.Core/CardText/Families/ControlledSubtypePresenceReductionFamily.cs	Majik.Core.Api.Tests	class	Families.ControlledSubtypePresenceReductionInAGameTests	-	Live subtype and control, fixed prices, draw, and replay
+Majik.Core/CardText/Families/ControlledSubtypePresenceReductionFamily.cs	Majik.Core.Api.Tests	class	Families.DrawCardsProofTests	-	Reuse the independent draw proof with the cast-cost paragraph
 Majik.Core.Tests/CardData/SpellTemplates/TemplateTargetFilterAllowList.cs	Majik.Core.Tests	class	CardData.SpellTemplates.TemplateTargetFilterScannerTests	-	#6236: check the generated scanner allowances
 Majik.Core.Tests/Targeting/target-pool-sites.tsv	Majik.Core.Tests	class	TargetingGuards.TargetSpecInFactoriesGuardTests	-	#6236: check the generated target pool sites
 Majik.Core/CardText/Families/CombatDamageByToughnessFamily.cs	Majik.Core.Tests	class	CardText.Families.CombatDamageByToughnessWriterTests	-	#6374: whole-line reading and source writing

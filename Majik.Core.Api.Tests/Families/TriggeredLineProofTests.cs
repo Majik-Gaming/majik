@@ -49,11 +49,7 @@ public sealed class TriggeredLineProof : WholeLineProof<TriggeredLineFamily>
         if (IsUpkeepExilePlay(node))
             return new CardEntity { Name = "Source", TypeLine = "Enchantment", OracleText = Family.TryRender(node) };
         var host = TriggeredLineFamily.Host(node.Self);
-        if (PartitionOf(node) is TriggeredLineFamily.SpellCastPower or TriggeredLineFamily.UpkeepLandTokens
-            or TriggeredLineFamily.EntryToughnessLife or TriggeredLineFamily.EntryGoldCounter
-            or TriggeredLineFamily.MandatoryPlayerCastCounter or TriggeredLineFamily.QualifiedAttackStun
-            or TriggeredLineFamily.EachCombatDouble or TriggeredLineFamily.AttackingSubtypeTokens)
-            host.OracleText = Family.TryRender(node);
+        host.OracleText = Family.TryRender(node);
         return host;
     }
 
@@ -127,7 +123,8 @@ public sealed class TriggeredLineProof : WholeLineProof<TriggeredLineFamily>
             { Another: true, Controller: "you" } entry ? entry : null;
         var power = excludedSelf is null ? 3 : TriggeredLineGames.EntryPower(excludedSelf);
         // CR 303.4m, 301.5f: "enchanted" and "equipped creature" are what the source is attached to, whatever its subtype.
-        var definition = words.UpkeepIf is not null ? CardDefinition.Enchantment("Fixture Source", "")
+        var definition = words.UpkeepIf is not null || words.SelfEntryMinimumPower is not null
+            ? CardDefinition.Enchantment("Fixture Source", "")
             : words.Subject is "equipped creature" or "enchanted creature"
             ? CardDefinition.Artifact("Fixture Source", "").WithSubtypes(CardSubtype.Equipment)
             : CardDefinition.Creature("Fixture Source", "", power, 8);
@@ -222,12 +219,20 @@ public sealed class TriggeredLineProof : WholeLineProof<TriggeredLineFamily>
                 m => $"power {int.Parse(m.Groups[1].Value) + 1} or greater");
             if (mutated != line) yield return With(mutated);
         }
-        if (partition == TriggeredLineFamily.StepIf + ";")
+        if (partition is TriggeredLineFamily.StepIf + ";" or TriggeredLineFamily.EntersIf + ";")
         {
             yield return With(Regex.Replace(line, @"\bpower (\d+) or greater",
                 m => $"power {int.Parse(m.Groups[1].Value) + 1} or greater"));
             yield return With(Regex.Replace(line, @"\bpower (\d+) or greater",
                 m => $"power {int.Parse(m.Groups[1].Value) - 1} or greater"));
+        }
+        if (partition == TriggeredLineFamily.EntersIf + ";")
+        {
+            yield return node with { Parameters = TriggeredLineFamily.Enters + ";When ~ enters^ draw a card." };
+            yield return With(line.Replace("you control", "an opponent controls", StringComparison.Ordinal));
+            yield return With(line.Replace("draw a card", "you may draw a card", StringComparison.Ordinal));
+            yield return With(line.Replace("When ~ enters", "When ~ dies", StringComparison.Ordinal));
+            yield return With("Landfall — " + line);
         }
         if (partition == TriggeredLineFamily.UpkeepLandTokens + ";")
         {
@@ -351,6 +356,7 @@ public sealed class TriggeredLineProofTests(ITestOutputHelper output)
     private const string PlayerCastCounter = TriggeredLineFamily.PlayerCastCounter;
     private const string BecomesTargetDamage = TriggeredLineFamily.BecomesTargetDamage;
     private const string StepIf = TriggeredLineFamily.StepIf;
+    private const string EntersIf = TriggeredLineFamily.EntersIf;
     private const string UpkeepLandTokens = TriggeredLineFamily.UpkeepLandTokens;
     private const string OptionalEntersYours = TriggeredLineFamily.OptionalEntersYours;
     private const string OptionalEntersAny = TriggeredLineFamily.OptionalEntersAny;
@@ -415,6 +421,7 @@ public sealed class TriggeredLineProofTests(ITestOutputHelper output)
     [ProvesFamily(F, Scenario.Baseline, Partition = TriggeredLineFamily.EntryToughnessLife)]
     [ProvesFamily(F, Scenario.Baseline, Partition = TriggeredLineFamily.EntryGoldCounter)]
     [ProvesFamily(F, Scenario.Baseline, Partition = StepIf)]
+    [ProvesFamily(F, Scenario.Baseline, Partition = EntersIf)]
     [ProvesFamily(F, Scenario.Baseline, Partition = UpkeepLandTokens)]
     [ProvesFamily(F, Scenario.Baseline, Partition = TriggeredLineFamily.AttackingSubtypeTokens)]
     [ProvesFamily(F, Scenario.Baseline, Partition = OptionalEntersYours)]
@@ -484,7 +491,7 @@ public sealed class TriggeredLineProofTests(ITestOutputHelper output)
 
     // The card comes onto your battlefield now: yours from your hand, another player's taken (CR 110.2), or a token copy of
     // theirs (CR 707.2).
-    private static Permanent Entry(TestGame game, Table table, string name)
+    internal static Permanent Entry(TestGame game, Table table, string name)
     {
         if (table.Variant == Variant.Copy)
         {
@@ -515,6 +522,7 @@ public sealed class TriggeredLineProofTests(ITestOutputHelper output)
     [InlineData(CombatDamage)]
     [InlineData(Expend)]
     [InlineData(StepIf)]
+    [InlineData(EntersIf)]
     [InlineData(SpellCastDraw)]
     [InlineData(SpellCastPower)]
     [InlineData(OpponentCastCounter)]
@@ -537,6 +545,7 @@ public sealed class TriggeredLineProofTests(ITestOutputHelper output)
     [ProvesFamily(F, Scenario.ControlChange, Partition = OpponentCastCounter)]
     [ProvesFamily(F, Scenario.ControlChange, Partition = PlayerCastCounter)]
     [ProvesFamily(F, Scenario.ControlChange, Partition = StepIf)]
+    [ProvesFamily(F, Scenario.ControlChange, Partition = EntersIf)]
     [InlineData(UpkeepLandTokens)]
     [ProvesFamily(F, Scenario.ControlChange, Partition = UpkeepLandTokens)]
     [ProvesFamily(F, Scenario.ControlChange, Partition = OptionalEntersYours)]
@@ -558,6 +567,7 @@ public sealed class TriggeredLineProofTests(ITestOutputHelper output)
     [InlineData(CombatDamage)]
     [InlineData(Expend)]
     [InlineData(StepIf)]
+    [InlineData(EntersIf)]
     [InlineData(SpellCastDraw)]
     [InlineData(SpellCastPower)]
     [InlineData(OpponentCastCounter)]
@@ -580,6 +590,7 @@ public sealed class TriggeredLineProofTests(ITestOutputHelper output)
     [ProvesFamily(F, Scenario.ThreeSeats, Partition = OpponentCastCounter)]
     [ProvesFamily(F, Scenario.ThreeSeats, Partition = PlayerCastCounter)]
     [ProvesFamily(F, Scenario.ThreeSeats, Partition = StepIf)]
+    [ProvesFamily(F, Scenario.ThreeSeats, Partition = EntersIf)]
     [InlineData(UpkeepLandTokens)]
     [ProvesFamily(F, Scenario.ThreeSeats, Partition = UpkeepLandTokens)]
     [ProvesFamily(F, Scenario.ThreeSeats, Partition = OptionalEntersYours)]
@@ -601,6 +612,7 @@ public sealed class TriggeredLineProofTests(ITestOutputHelper output)
     [InlineData(CombatDamage)]
     [InlineData(Expend)]
     [InlineData(StepIf)]
+    [InlineData(EntersIf)]
     [InlineData(SpellCastDraw)]
     [InlineData(SpellCastPower)]
     [InlineData(OpponentCastCounter)]
@@ -623,6 +635,7 @@ public sealed class TriggeredLineProofTests(ITestOutputHelper output)
     [ProvesFamily(F, Scenario.Copy, Partition = OpponentCastCounter)]
     [ProvesFamily(F, Scenario.Copy, Partition = PlayerCastCounter)]
     [ProvesFamily(F, Scenario.Copy, Partition = StepIf)]
+    [ProvesFamily(F, Scenario.Copy, Partition = EntersIf)]
     [InlineData(UpkeepLandTokens)]
     [ProvesFamily(F, Scenario.Copy, Partition = UpkeepLandTokens)]
     [ProvesFamily(F, Scenario.Copy, Partition = OptionalEntersYours)]

@@ -18,7 +18,9 @@ public sealed partial class TriggeredLineFamily : IAbilitySourceWriter
         if (frame.When is TriggerDef.AttacksSelf { While: not null } && !IsQualifiedAttackStun(frame)) return false;
         try
         {
-            return (!(frame.Optional || IsSelfCounters(frame) || frame.When is TriggerDef.SpellCast or TriggerDef.BecomesTarget or TriggerDef.ObjectAttacks
+            return (!(frame.Optional || IsSelfCounters(frame)
+                    || frame.When is TriggerDef.SpellCast or TriggerDef.BecomesTarget or TriggerDef.ObjectAttacks
+                    || frame is { When: TriggerDef.EntersSelf, If: not null }
                     || frame.Effect is EffectDef.ExileTopForPlay
                         or EffectDef.GainLife { Amount: QuantityDef.TriggeringCreatureToughness }
                     || frame.If is not null && frame.Effect is EffectDef.CreateCreatureTokens) || IsProved(frame))

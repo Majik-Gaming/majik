@@ -67,7 +67,6 @@ public static partial class PartialTemplateBinds
         @"Arachnoid Adaptation",
         @"Arbor Armament",
         @"Arc Blade",
-        @"Arcane Epiphany",
         @"Arcane Infusion",
         @"Arcane Subtraction",
         @"Archangel's Light",
