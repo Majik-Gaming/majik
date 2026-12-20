@@ -108,6 +108,15 @@ public sealed partial class Game
     /// <summary>CR 607.2a — which cards each object of this game has exiled.</summary>
     internal ExileLinks ExileLinks { get; } = new();
 
+    internal Rules.LibraryTopProposalVisibility? LibraryTopSight { get; private set; }
+
+    internal Rules.LibraryTopProposalVisibility.Scope BeginLibraryTopProposal() =>
+        (LibraryTopSight ??= new(Players)).Begin();
+
+    // A mana ability paid during another action is already covered until that action finishes.
+    internal Rules.LibraryTopProposalVisibility.Scope BeginLibraryTopManaActivation() =>
+        LibraryTopSight is { IsActive: true } ? default : BeginLibraryTopProposal();
+
     internal Func<ICard, ZoneType, ICardObservation?>? ObserveCard { get; set; }
 
     internal ReplayInstances ReplayInstances { get; } = new();

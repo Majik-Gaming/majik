@@ -19,8 +19,9 @@ namespace Majik.Core.Cards;
 /// object like any other move.</para>
 /// <para>The exceptions the rules make are named, never a default:
 /// <see cref="NextOnTheBattlefield"/> (CR 400.7a, 611.2: an effect created for
-/// a permanent spell, or for a card as it is put onto the battlefield, applies
-/// to the permanent it becomes).</para>
+/// a card as it is put onto the battlefield applies to that permanent) and
+/// <see cref="CommittedSpell"/> (CR 400.7a: an effect changes the spell and the
+/// permanent it becomes).</para>
 /// </summary>
 public sealed class TrackedObject
 {
@@ -31,8 +32,8 @@ public sealed class TrackedObject
     private bool _awaitsTheBattlefield;
     // The awaited permanent can no longer be: the card went somewhere else.
     private bool _missedTheBattlefield;
-    // Made by NextOnTheBattlefield for a card that was not there yet.
-    private readonly bool _wasAwaited;
+    private enum Follow : byte { ThisObject, NextBattlefield, CommittedSpell }
+    private Follow _follow;
     // TakeNow has named the object once; a second registration names no other.
     private bool _taken;
 
@@ -41,7 +42,7 @@ public sealed class TrackedObject
         _card = card;
         _object = card.Ref;
         _awaitsTheBattlefield = awaitsTheBattlefield;
-        _wasAwaited = awaitsTheBattlefield;
+        if (awaitsTheBattlefield) _follow = Follow.NextBattlefield;
     }
 
     /// <summary>The object <paramref name="card"/> is now. Null for no card.</summary>
@@ -63,6 +64,12 @@ public sealed class TrackedObject
     /// </summary>
     public static TrackedObject? NextOnTheBattlefield(ICard? card) =>
         card is Card c ? new TrackedObject(c, awaitsTheBattlefield: c.Zone != ZoneType.Battlefield) : null;
+
+    /// <summary>CR 400.7a: the committed spell and the permanent it becomes.</summary>
+    internal static TrackedObject? CommittedSpell(ICard? card) =>
+        card is Card { Zone: ZoneType.Stack } spell
+            ? new TrackedObject(spell, awaitsTheBattlefield: false) { _follow = Follow.CommittedSpell, _taken = true }
+            : null;
 
     /// <summary>The object named. For one still awaited on the battlefield, the
     /// object the card was when this was taken.</summary>
@@ -128,7 +135,7 @@ public sealed class TrackedObject
     internal void TakeNow()
     {
         Observe();
-        if (_wasAwaited)
+        if (_follow == Follow.NextBattlefield)
         {
             if (!_awaitsTheBattlefield && !_missedTheBattlefield) return; // arrived: that permanent
             _object = _card.Ref;
@@ -156,11 +163,12 @@ public sealed class TrackedObject
         return CopyState(card);
     }
 
-    private TrackedObject CopyState(Card card) => new TrackedObject(card, _wasAwaited)
+    private TrackedObject CopyState(Card card) => new TrackedObject(card, awaitsTheBattlefield: false)
         {
             _object = _object,
             _awaitsTheBattlefield = _awaitsTheBattlefield,
             _missedTheBattlefield = _missedTheBattlefield,
+            _follow = _follow,
             _taken = _taken,
         };
 
@@ -169,6 +177,17 @@ public sealed class TrackedObject
     // it is never going to be that permanent.
     private void Observe()
     {
+        if (_follow == Follow.CommittedSpell)
+        {
+            var current = _card.Ref;
+            if (current == _object) return;
+            _follow = Follow.ThisObject;
+            if (_card.Zone == ZoneType.Battlefield && current.CardId == _object.CardId
+                && current.Incarnation == _object.Incarnation + 1)
+                _object = current;
+            return;
+        }
+
         if (!_awaitsTheBattlefield || _card.Ref == _object) return;
         if (_card.Zone == ZoneType.Battlefield)
         {

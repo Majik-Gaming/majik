@@ -143,6 +143,7 @@ public static class Payment
         var receipt = SpendMana(cost, plan, context, mana);
         if (!receipt.Paid) return receipt;
         var triggers = context.Payer.Game?.Services.Triggers;
+        var castRiders = proposal && cost.Spend.Spell is { } spell ? CastRidersOf(receipt.Spent, spell) : [];
         var spendTriggers = proposal && cost.Spell is not null && receipt.Spent.Count > 0
             ? triggers?.CaptureSpellManaPayment(context.Payer, receipt.Spent.Count)
             : null;
@@ -153,7 +154,21 @@ public static class Payment
             if (triggers is not null) await triggers.DrainReturnsAsync(ct: ct).ConfigureAwait(false);
             if (proposal) ProposalPipeline.RequireLivePlayer(context.Payer);
         }
-        return receipt with { PaidObjects = paid.ToImmutable(), SpendTriggers = spendTriggers };
+        return receipt with { PaidObjects = paid.ToImmutable(), SpendTriggers = spendTriggers, CastRiders = castRiders };
+    }
+
+    // CR 106.6, 601.2h-i: a nontriggered rider reads the spell this unit pays for before any later cost changes it.
+    // The cast applies it only if the whole proposal succeeds. Delayed "when" riders match at their cast event.
+    private static ImmutableArray<ManaRider> CastRidersOf(IReadOnlyList<ManaUnit> units, Majik.Core.Spells.ISpell spell)
+    {
+        ImmutableArray<ManaRider>.Builder? riders = null;
+        foreach (var unit in units)
+        {
+            if (unit.Rider is not { } rider || !rider.CarryFromSpend(spell)) continue;
+            riders ??= ImmutableArray.CreateBuilder<ManaRider>();
+            riders.Add(rider);
+        }
+        return riders?.ToImmutable() ?? [];
     }
 
     private static PaymentReceipt SpendMana(

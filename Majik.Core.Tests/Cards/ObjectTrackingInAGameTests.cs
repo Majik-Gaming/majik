@@ -408,6 +408,33 @@ public sealed class ObjectTrackingInAGameTests
     }
 
     [Fact]
+    public void ACommittedSpellTracksItsPresentAndResolvedObjectsOnly()
+    {
+        var card = (Card)_game.Place(Alice, "Grizzly Bears", ZoneType.Stack);
+        var spell = TrackedObject.CommittedSpell(card)!;
+        var stackRef = card.Ref;
+        spell.Current.Should().BeSameAs(card);
+        spell.Ref.Should().Be(stackRef);
+
+        _game.Services.Zones.MoveCard(card, ZoneType.Stack, ZoneType.Battlefield);
+        spell.Current.Should().BeSameAs(card);
+        spell.Ref.Should().Be(card.Ref);
+        spell.Ref.Should().NotBe(stackRef);
+
+        _game.Services.Zones.MoveCard(card, ZoneType.Battlefield, ZoneType.Exile);
+        _game.Services.Zones.MoveCard(card, ZoneType.Exile, ZoneType.Battlefield);
+        spell.Current.Should().BeNull();
+        spell.IsGone.Should().BeTrue();
+
+        var countered = (Card)_game.Place(Alice, "Grizzly Bears", ZoneType.Stack);
+        var noPermanent = TrackedObject.CommittedSpell(countered)!;
+        _game.Services.Zones.MoveCard(countered, ZoneType.Stack, ZoneType.Graveyard);
+        _game.Services.Zones.MoveCard(countered, ZoneType.Graveyard, ZoneType.Battlefield);
+        noPermanent.Current.Should().BeNull("the spell left the stack before the unobserved reentry");
+        noPermanent.IsGone.Should().BeTrue();
+    }
+
+    [Fact]
     public void AnObjectNamedAtRegistration_IsNamedOnce()
     {
         // An effect names its objects as it is first registered. A copy of the

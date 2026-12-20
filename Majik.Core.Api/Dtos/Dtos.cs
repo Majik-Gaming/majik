@@ -229,7 +229,7 @@ public sealed record CardSnapshotDto(
     // player's hand: the card is snapshotted in full at its hand position,
     // every other card of that hand stays the "(hidden)" placeholder. In the
     // viewer's own hand: true when some other player can currently see the
-    // card. False everywhere else, and in the spectator (null viewer) view.
+    // card. In a library: true for a standing public top-card reveal, including for spectators.
     bool IsRevealed = false,
     // #3729 — the permanent's keyword abilities (CR 702) by their printed
     // names, as the layers compute them (CR 613.1f): printed and granted
