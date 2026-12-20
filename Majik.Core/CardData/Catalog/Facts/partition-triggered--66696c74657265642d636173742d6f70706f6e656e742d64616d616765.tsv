@@ -1,0 +1,7 @@
+family	partition	scenario	result	games	exclusions
+triggered	filtered-cast-opponent-damage	Baseline	passed	TriggeredLineProofTests.Baseline_EveryReadingDoesWhatItsWordsSay	-
+triggered	filtered-cast-opponent-damage	ControlChange	passed	FirespitterWhelpInAGameTests.TheFiringKeepsTheControllerWhoCastTheSpell	-
+triggered	filtered-cast-opponent-damage	LastKnownInformation	passed	FirespitterWhelpInAGameTests.BlinkingTheSourceKeepsTheOriginalDamageSource	-
+triggered	filtered-cast-opponent-damage	ThreeSeats	passed	FirespitterWhelpInAGameTests.TheThirdSeatDamagesBothItsOpponents [each opponent]	-
+triggered	filtered-cast-opponent-damage	Replacement	passed	FirespitterWhelpInAGameTests.PreventionAndDoublingAreAppliedToTheirOwnSeats	-
+triggered	filtered-cast-opponent-damage	Copy	passed	FirespitterWhelpInAGameTests.ATokenCopyIsTheDamageSourceForItsControllersSpell	-

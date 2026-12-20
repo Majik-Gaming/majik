@@ -74,7 +74,7 @@ internal sealed class OfferDryRun
     /// (CR 608.2g); null: a cast with priority.</param>
     public string? WhyNotCast(
         ICard card, IAlternativeCost? alternative, IReadOnlyList<IAdditionalCost>? additional, bool backFace = false,
-        EffectCast? byEffect = null)
+        EffectCast? byEffect = null, bool? libraryHaste = null)
     {
         // #4156 — a face the engine does not implement is not offered.
         if ((byEffect is null || _ctx.RefusesUnimplementedCards)
@@ -115,6 +115,7 @@ internal sealed class OfferDryRun
                 Card = card,
                 Definition = definition,
                 Alternative = alternative,
+                LibraryHaste = libraryHaste,
                 Offered = additional ?? Array.Empty<IAdditionalCost>(),
                 WithPriority = byEffect is null,
                 WhileResolving = byEffect is not null,

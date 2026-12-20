@@ -202,6 +202,36 @@ public sealed class TangleweaveArmorInAGameTests
         }
     }
 
+    [Fact]
+    public async Task ThundermaneCanCastTheCommanderWithHasteUsingTheArmoredCreaturesPower()
+    {
+        using var game = new TestGame(new(Commanders: [Ghalta]), new(Commanders: [Opponent]),
+            format: GameFormat.Commander, playersGame: true);
+        var you = game.Alice;
+        game.SetTurn(you);
+        var commander = (Permanent)game.CommandersOf(you).Single();
+        game.Place(you, commander, ZoneType.Library);
+        var bearer = Put(game, you, Bears);
+        Attach(game, you, bearer);
+        Put(game, you, "Thundermane Dragon");
+        var forests = new[] { Put(game, you, "Forest"), Put(game, you, "Forest") };
+
+        var offers = PriorityLegalActions.Build(game.Context(you), game.Services.Effects).CastOptions ?? [];
+        var offer = Assert.Single(offers, option => option.CardInstanceId == commander.InstanceId
+            && option.Id == "normal" + PlayPermissions.TopHasteWaySuffix);
+        offer.ManaCost.Should().Be("{G}{G}");
+        Stats(bearer).Should().Be((14, 14));
+        game.Script(you).QueueMana(payment => payment.AnswerFrom(forests));
+        var cast = new PriorityAction.CastSpell(commander, []) { LibraryHaste = true };
+        Assert.True(await game.ActAsync(you, cast));
+        forests.Should().OnlyContain(forest => forest.IsTapped);
+
+        await game.ResolveAsync();
+        commander.Zone.Should().Be(ZoneType.Battlefield);
+        commander.HasEffectiveKeyword("Haste").Should().BeTrue();
+        Stats(bearer).Should().Be((14, 14));
+    }
+
     [Theory]
     [InlineData(false)]
     [InlineData(true)]

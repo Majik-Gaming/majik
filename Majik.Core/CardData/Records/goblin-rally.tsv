@@ -1,0 +1,4 @@
+card	line	proved by	text
+Goblin Rally	hash	abc05fb0ddb8096f	
+Goblin Rally	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R}{R} Sorcery
+Goblin Rally	1	family:fixed-creature-token-spell(Create four 1/1 red Goblin creature tokens.)	Create four 1/1 red Goblin creature tokens.
