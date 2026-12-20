@@ -1,0 +1,5 @@
+card	line	proved by	text
+Marble Gargoyle	hash	7492b6eb58e037dc	
+Marble Gargoyle	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Artifact Creature — Gargoyle 2/2
+Marble Gargoyle	1	family:combat-keyword(flying)	Flying
+Marble Gargoyle	2	family:pump-until-end-of-turn(fixed-self-toughness;0;1;{W})	{W}: This creature gets +0/+1 until end of turn.

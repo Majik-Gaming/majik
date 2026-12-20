@@ -1,0 +1,5 @@
+card	line	proved by	text
+Cursed Ronin	hash	a3fc880c54616389	
+Cursed Ronin	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B} Creature — Human Samurai 1/1
+Cursed Ronin	1	family:bushido(1)	Bushido 1
+Cursed Ronin	2	family:pump-until-end-of-turn(fixed-self-toughness;1;1;{B})	{B}: This creature gets +1/+1 until end of turn.

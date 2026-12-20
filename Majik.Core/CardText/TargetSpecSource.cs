@@ -16,6 +16,8 @@ internal static class TargetSpecSource
         if (spec == TargetSpec.CreaturePermanent) return "TargetSpec.CreaturePermanent";
         if (spec == TargetSpec.CreaturePermanentYouDontControl) return "TargetSpec.CreaturePermanentYouDontControl";
         if (spec == TargetSpec.CreatureOrPlaneswalkerYouDontControl) return "TargetSpec.CreatureOrPlaneswalkerYouDontControl";
+        if (spec == TargetSpec.AnyNumberOfCreaturesOrPlaneswalkersOpponentsControl)
+            return "TargetSpec.AnyNumberOfCreaturesOrPlaneswalkersOpponentsControl";
         if (spec == GraveyardTargetPhrase.UpToOnePermanent) return "GraveyardTargetPhrase.UpToOnePermanent";
         if (spec.Description == "any target" && spec == TargetSpec.AnyTarget()) return "TargetSpec.AnyTarget()";
         if (spec is not { Filter: ZoneSelector selector,

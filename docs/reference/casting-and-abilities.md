@@ -50,6 +50,7 @@ A permission is not an alternative cost, though the engine carries some as one, 
 
 Which costs a cast may be announced with is judged at 601.2b by `Game/Casting/CastCosts.cs` and nowhere else (CR 118.8, 118.9, #5147): the alternative cost is one the card has or a permission names, at that price; a proposed additional cost is an optional one the card has; and a cost the way of casting requires (a flashback's sacrifice) is added there, never by the offer. A cost kind it does not name is refused, so a new way to pay is added there, read from the card or the game and never from the proposed cost object.
 
+Primeval Bounty uses the caster and committed spell characteristics for its creature and noncreature cast triggers (CR 601.2i, 603.3a). The resulting ability resolves ahead of the triggering spell and can still resolve if that spell is countered. Its counter trigger chooses a controlled creature as it goes on the stack and rechecks that target at resolution (CR 603.3d, 608.2b). The separate landfall trigger gains 3 life for each land that enters under that controller's control (CR 603.2c, 603.6a).
 
 ### Spell programs in simulations
 
@@ -168,7 +169,9 @@ Payment commands echo the option number from the prompt. A distinct number ident
 
 An unrestricted fixed-mana self pump uses the same activation pipeline each time its controller has priority
 (CR 602.2). The resolving instruction applies to the exact battlefield object referenced by the activation
-(CR 400.7, 611.2c). Its power modifier is applied in layer 7c and ends at cleanup (CR 613.4c, 514.2).
+(CR 400.7, 611.2c). Its fixed power and toughness modifiers apply in layer 7c and end at cleanup (CR 613.4c, 514.2).
+
+An intrinsic printed color protection line builds one typed protection ability per color, in printed order (CR 702.16g). A leading flying or first strike keeps its own combat marker. Targeting, attachment legality, blocking and damage prevention use the same current protection and source-quality checks (CR 702.16b–f).
 
 ### Damage sweeps by flying status
 
@@ -378,6 +381,8 @@ An expend trigger can declare zero or one permanent card from its firing control
 
 "Attacking alone" reads the current attackers (CR 506.5). "Blocking this creature" reads the blocker assignment and the source object's identity (CR 509.1g, 509.4). A copied activation keeps its source, and an ability of a copied permanent uses the copy as its source (CR 707.2, 707.10b). "Commander" reads the designated card (CR 903.3).
 
+The combat ledger records whether a declaration is the attacking object's first this turn (CR 400.7, 508.3a). Entering attacking adds no declaration (CR 508.4). Dethrone checks the directly attacked player's life against the other remaining players when the declaration occurs (CR 702.105). Scourge of the Throne's separate trigger checks its current attack and the life leader at both declaration and resolution (CR 603.4). It untaps the attacking creatures and schedules an extra combat through the shared phase queue (CR 500.8).
+
 `Majik.Core/Abilities/` — the four ability shapes (`ActivatedAbility`, `TriggeredAbility` + `TriggerManager`, `StaticAbility` + `StaticAbilityManager`, `IReplacementEffect<T>` on the game's `ReplacementBus`, `Majik.Core/Effects/`) plus `ManaAbility`. Effects live under `Majik.Core/Effects/` (each `IEffect` is its own class; one-shot effects are also built inline via `Fx.Inline`). Costs (`Majik.Core/Costs/`), targeting (`Majik.Core/Targeting/`), spells (`Majik.Core/Spells/`) are separate subsystems composed by the cast and activation stages and by `ManaAbilityActivator` in `Majik.Core/Services/`.
 
 The fixed team-pump template resolves through `EffectDef.ModifyPt`. `Affected.Each` reads current creature types and compares each permanent's controller with the resolving spell or ability's controller (CR 109.5, 707.10). It captures one group before registering the layer 7c bonuses together (CR 611.2c, 613.4c). A control change preserves the bonus for the same permanent. A later arrival or a returned object receives no bonus from that resolution (CR 400.7). Cleanup expires the effect (CR 514.2).
@@ -440,9 +445,13 @@ A card definition's triggered ability is `TriggeredAbilityDef(TriggerDef when, E
 
 A Vehicle's attack trigger can announce one target, create a cohort, then deal damage from a live subtype count. The sole target must still be legal before either instruction runs. The entry batch completes before the damage instruction counts the firing controller's permanents (CR 603.3d, 608.2b–c, 608.2h).
 
+A resolved Raging Ravine animation grants one attack trigger through `AbilityEffects.Gains` in layer 6 (CR 113.2c, 613.1f). Each grant applies to the animated object's incarnation. Cleanup ends the grants and the animation (CR 514.2). An already pending trigger keeps its source reference and resolves independently. The legacy quoted attack binder uses the same grant lifecycle.
+
 The shared `Triggers` builders declare when a zone-change condition reads the game. After replacements and entry choices determine the actual moves, `TriggerManager` matches battlefield departures, graveyard departures, sacrifices and visible objects moving to a hand or library on the intact board (CR 603.10a). It checks the effective printed, copied and granted abilities in their functional zones and retains each matching occurrence, its captured values, source object and controller (CR 113.6, 603.3a, 613.1f, 707.2). Ordinary abilities and graveyard-from-anywhere abilities match after every object moves (CR 603.6a, 603.6c). A token retains its intrinsic text until state-based actions remove it (CR 111.7). A one-shot delayed ability's controller chooses among simultaneous matching occurrences (CR 603.7b). A move contributed by a replacement belongs to the same event on both move paths (CR 614.6). A “one or more” ability fires once for simultaneous qualifying moves and again for a separate event, even before anyone receives priority (CR 603.2c). Each move retains the players who could see the departing object, including public library reveals, private looks and hand reveals (CR 603.10a). Firings are published with the move and go on the stack at the usual priority boundary. An intervening condition is checked at trigger time using the new occurrence's source and controller. The resolution check uses those same captured values (CR 603.3a, 603.4).
 
 `TriggeredAbilityDef.FunctionsIn` gives a typed trigger its active zone (CR 113.6m). A graveyard ability that offers mana to return its own card asks through `ResolutionPayment` as the ability resolves (CR 118.12, 605.3a). On payment it moves that exact source object from the payer's graveyard to hand through `ZoneService` (CR 109.5, 400.3, 400.7). The payment instruction still resolves after the source moves (CR 113.7a, 608.2c).
+
+Path of Discovery pairs `TriggerDef.ObjectEnters` with `EffectDef.ExploreTriggeringPermanent`. Each firing names one entrant's battlefield incarnation (CR 603.2c, 400.7). `ExploreAction` publishes the public library reveal before moving a land or putting a counter on the explorer. It uses the explorer's current controller or its last battlefield controller if it left (CR 701.44), and `CreatureExploredEvent.ExploredObject` names that exact incarnation.
 
 Explicitly enqueueing a typed modal trigger while its earlier firing is unresolved gives the new firing its own identity and source stamp. APNAP groups it by its captured controller, and the chosen order carries the same firing objects onto the stack (CR 400.7, 603.3a–c). Replay identifies a modal order option by its stamped source, incarnation, controller and the firing's own creation slot. The occurrence counts offers with that same binding.
 

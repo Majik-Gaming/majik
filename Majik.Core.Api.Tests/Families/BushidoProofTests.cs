@@ -29,9 +29,10 @@ public sealed class BushidoProofTests(ITestOutputHelper output)
     private static readonly BushidoKeywordFamily Family = new();
     private static readonly string[] Unlocked =
     [
-        "Araba Mothrider", "Battle-Mad Ronin", Retainer, "Inner-Chamber Guard", Avenger, "Kitsune Blademaster",
+        "Araba Mothrider", "Battle-Mad Ronin", "Cursed Ronin", Retainer, "Inner-Chamber Guard", Avenger, "Kitsune Blademaster",
         "Kuro's Taken", "Mothrider Samurai", "Nagao, Bound by Honor", "Nezumi Ronin", "Ronin Cavekeeper", "Ronin Houndmaster",
         "Samurai Enforcers", "Silverstorm Samurai", "Sokenzan Spellblade",
+        "Hand of Cruelty", "Hand of Honor",
     ];
 
     // CR 702.45b — each instance fires separately, even when two print the same number.

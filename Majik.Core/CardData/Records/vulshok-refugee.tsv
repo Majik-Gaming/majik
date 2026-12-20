@@ -1,0 +1,4 @@
+card	line	proved by	text
+Vulshok Refugee	hash	3427a831f1fa9682	
+Vulshok Refugee	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R}{R} Creature — Human Warrior 3/2
+Vulshok Refugee	1	family:intrinsic-color-protection(red)	Protection from red

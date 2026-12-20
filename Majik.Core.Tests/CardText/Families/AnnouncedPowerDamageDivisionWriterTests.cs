@@ -28,13 +28,14 @@ public sealed class AnnouncedPowerDamageDivisionWriterTests
         var spell = family.DefineSpell(reading)!;
         Assert.Equal(TargetSpec.CreaturePermanent with { Min = 0, Max = int.MaxValue }, Assert.Single(spell.Targets));
         var damage = Assert.IsType<EffectDef.DivideDamage>(spell.Effect);
+        var amount = Assert.IsType<QuantityDef.InView>(damage.Amount);
         Assert.Equal(0, damage.TargetSlot);
         Assert.Equal(Quantity.GreatestPower(Selector.Permanents(ObjectFilter.Is(CardType.Creature) & ObjectFilter.YouControl)),
-            damage.Amount.Expression);
+            amount.Expression);
 
         var runtime = spell.ToSpellDefinition(null, Name, "{3}{G}{G}");
         Assert.False(runtime.HasVariableX);
-        Assert.Equal(damage.Amount.Expression, runtime.DamageDivision!.AnnouncementAmount);
+        Assert.Equal(amount.Expression, runtime.DamageDivision!.AnnouncementAmount);
     }
 
     [Theory]

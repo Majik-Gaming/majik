@@ -639,7 +639,8 @@ public class ActivatedAbility : IActivatedAbility, IHoldsObjects
     /// </summary>
     private (IReadOnlyList<IReadOnlyList<object>> Legal, bool Resolves) RecheckTargets(GameContext? game) =>
         TargetEvaluator.Recheck(TargetRequests, _held, game,
-            new TargetChooser(Controller, Source, X: (this as StackActivation)?.ChosenX ?? 0) { SourceObject = SourceObject });
+            new TargetChooser(Controller, Source, X: (this as StackActivation)?.ChosenX ?? 0) { SourceObject = SourceObject },
+            DamageDivision?.TargetSlotIndex);
 
     /// <summary>
     /// CR 601.2d / CR 119.4 — record the per-target damage division announced by

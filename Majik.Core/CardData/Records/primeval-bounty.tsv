@@ -1,0 +1,6 @@
+card	line	proved by	text
+Primeval Bounty	hash	dcaa12f4b8e24c0e	
+Primeval Bounty	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{G} Enchantment
+Primeval Bounty	1	family:cast-token-or-counters(creature-beast)	Whenever you cast a creature spell, create a 3/3 green Beast creature token.
+Primeval Bounty	2	family:cast-token-or-counters(noncreature-counters)	Whenever you cast a noncreature spell, put three +1/+1 counters on target creature you control.
+Primeval Bounty	3	family:triggered(land-enters;Landfall — Whenever a land you control enters^ you gain 3 life.)	Landfall — Whenever a land you control enters, you gain 3 life.

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Gateway Shade	hash	45669a6e394bba09	
+Gateway Shade	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Creature — Shade 1/1
+Gateway Shade	1	family:pump-until-end-of-turn(fixed-self-toughness;1;1;{B})	{B}: This creature gets +1/+1 until end of turn.
+Gateway Shade	2	family:tap-cost-effect(pump;Tap an untapped Gate you control;this;+2/+2)	Tap an untapped Gate you control: This creature gets +2/+2 until end of turn.

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Sea Sprite	hash	e639bde6932b2d26	
+Sea Sprite	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Creature — Faerie 1/1
+Sea Sprite	1	family:intrinsic-color-protection(flying;red)	Flying, protection from red

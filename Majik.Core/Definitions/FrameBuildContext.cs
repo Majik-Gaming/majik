@@ -196,14 +196,10 @@ public sealed class FrameBuildContext
                 .Select(part => part.Change).OfType<AbilityChange.AddAbilities>()
                 .SelectMany(change => change.Added).OfType<TriggeredAbilityDef>().SingleOrDefault()
             : null;
-        var granted = quoted is null ? null : GrantTrigger(quoted);
+        var granted = quoted is null ? null : GrantedAbility.Triggered(quoted);
         WhileOnBattlefield(Effects(source => [new DefinedStaticEffect(ability.Effect, layer, source,
             grant: granted is null ? null : new AbilityGrant(granted))], requirement));
     }
-
-    // Capture only the immutable frame, so building the recipient's trigger doesn't capture its own grant.
-    private static GrantedAbility GrantTrigger(TriggeredAbilityDef frame) => new(frame,
-        bearer => [frame.Build(bearer, bearer.Controller ?? bearer.Owner!)]);
 
     // A static animation starts in layer 4. A keyword grant and a base P/T set continue in layers 6 and 7b.
     // The other frames use their power and toughness modifier's layer, or layer 6 for a keyword-only grant.

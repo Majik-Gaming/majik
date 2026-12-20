@@ -120,6 +120,7 @@ public sealed partial class TriggeredFrameFamily : INodeFamily<TriggeredAbilityD
         }
         if (effect.StartsWith(MayWords, StringComparison.Ordinal))
         {
+            if (trigger is TriggerDef.SpellCast { IsNoncreature: true }) return null;
             var words = new Phrase(effect[MayWords.Length..], phrase.Card, trigger.Referent);
             EffectDef? may = trigger is TriggerDef.SpellCast { Spell: null }
                 ? session.Read<EffectDef.PutCounters>(NodeKind.Effect, words)
@@ -136,6 +137,9 @@ public sealed partial class TriggeredFrameFamily : INodeFamily<TriggeredAbilityD
                 ? CastSpellPowerSequence.Read(new Phrase(effect, phrase.Card), session) : null;
             return sequence is null ? null : (new TriggeredAbilityDef(trigger, sequence), []);
         }
+        if (word is null && condition is null && EntryCounterHasteSequence.AppliesTo(trigger)
+            && EntryCounterHasteSequence.Read(new Phrase(effect, phrase.Card, trigger.Referent)) is { } entrantSequence)
+            return (new TriggeredAbilityDef(trigger, entrantSequence), []);
         if (trigger is TriggerDef.Expend && word is null && condition is null
             && FixedOpponentDamage.Read(new Phrase(effect, phrase.Card)) is { } damage)
             return (new TriggeredAbilityDef(trigger, damage), []);
@@ -152,7 +156,7 @@ public sealed partial class TriggeredFrameFamily : INodeFamily<TriggeredAbilityD
         var read = session.Read<EffectDef>(NodeKind.Effect, new Phrase(effect, phrase.Card, trigger.Referent))
             ?? session.Read<EffectDef>(NodeKind.Effect,
                 new Phrase(SliceInfo.Sentence(effect), phrase.Card, trigger.Referent));
-        if (read is null) return null;
+        if (read is null or EffectDef.PutCounters { Who: Affected.TriggeringPermanent }) return null;
         // The larger fixed cohorts are proved for spells. Triggered cohorts still use the existing count range.
         if (read is EffectDef.CreateCreatureTokens { Count: QuantityDef.Fixed { Value: > 2 } }) return null;
         if (read is EffectDef.GainLife { Amount: QuantityDef.TriggeringCreatureToughness }
@@ -161,6 +165,8 @@ public sealed partial class TriggeredFrameFamily : INodeFamily<TriggeredAbilityD
             return null;
         var targets = session.Targets.ToArray();
         var mandatory = new TriggeredAbilityDef(trigger, read, new Seq<TargetSpec>(targets)) { Word = word, If = condition };
+        if (trigger is TriggerDef.SpellCast { IsNoncreature: true }
+            && !CastTokenOrCountersLineFamily.IsNoncreatureCounters(mandatory)) return null;
         if (trigger is TriggerDef.DamageReceivedSelf && !TriggeredLineFamily.IsDamageReceivedDraw(mandatory)) return null;
         if (trigger is TriggerDef.YourCreatureSubtypeHitsAPlayer && !TriggeredLineFamily.IsSubtypeCombatHitDraw(mandatory))
             return null;
@@ -175,6 +181,7 @@ public sealed partial class TriggeredFrameFamily : INodeFamily<TriggeredAbilityD
             ?? (node.When is TriggerDef.Expend || TriggeredLineFamily.IsFilteredCastOpponentDamage(node)
                 ? FixedOpponentDamage.Render(node.Effect) : null)
             ?? (CastSpellPowerSequence.CanRead(node.When) ? CastSpellPowerSequence.Render(node.Effect, renderer) : null)
+            ?? (EntryCounterHasteSequence.AppliesTo(node.When) ? EntryCounterHasteSequence.Render(node.Effect, renderer) : null)
             ?? renderer.Render(NodeKind.Effect, node.Effect);
         // In the middle of the sentence only a card's name stays capitalised.
         if (effect.StartsWith("Regenerate ", StringComparison.Ordinal)) effect = SliceInfo.Lower(effect);

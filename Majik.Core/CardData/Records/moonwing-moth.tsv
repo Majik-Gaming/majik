@@ -1,0 +1,5 @@
+card	line	proved by	text
+Moonwing Moth	hash	f3b198058dc0eee1	
+Moonwing Moth	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W}{W} Creature — Insect 2/1
+Moonwing Moth	1	family:combat-keyword(flying)	Flying
+Moonwing Moth	2	family:pump-until-end-of-turn(fixed-self-toughness;0;1;{W})	{W}: This creature gets +0/+1 until end of turn.

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Defender of Law	hash	b364cc3776e57669	
+Defender of Law	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Creature — Human Knight 2/1
+Defender of Law	1	family:flash(this)	Flash
+Defender of Law	2	family:intrinsic-color-protection(red)	Protection from red

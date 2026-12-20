@@ -1,0 +1,4 @@
+card	line	proved by	text
+Stonewood Invoker	hash	0f058778caa66470	
+Stonewood Invoker	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Creature — Elf Mutant 2/2
+Stonewood Invoker	1	family:pump-until-end-of-turn(fixed-self-toughness;5;5;{7}{G})	{7}{G}: This creature gets +5/+5 until end of turn.
