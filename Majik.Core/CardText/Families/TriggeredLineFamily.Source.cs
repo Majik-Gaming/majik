@@ -18,7 +18,8 @@ public sealed partial class TriggeredLineFamily : IAbilitySourceWriter
         {
             return (!(frame.Optional || IsSelfCounters(frame) || frame.When is TriggerDef.SpellCast or TriggerDef.BecomesTarget
                     || frame.Effect is EffectDef.ExileTopForPlay
-                        or EffectDef.GainLife { Amount: QuantityDef.TriggeringCreatureToughness }) || IsProved(frame))
+                        or EffectDef.GainLife { Amount: QuantityDef.TriggeringCreatureToughness }
+                    || frame.If is not null && frame.Effect is EffectDef.CreateCreatureTokens) || IsProved(frame))
                 && FrameOf(Render(frame), Host(SelfOfFrame(frame))) == frame;
         }
         catch (Exception e) when (e is InvalidOperationException or ArgumentOutOfRangeException)

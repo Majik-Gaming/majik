@@ -62,6 +62,10 @@ public sealed class GeneratedSourceReviewGuardTests(ITestOutputHelper output)
     [InlineData("new TriggerDef.ObjectEnters(player, \"this creature\");", "string")]
     [InlineData("new Affected.ThisObject(\"this way\");", "string")]
     [InlineData("new CostDef.TapPermanents(1, \"creature you control gets +1/+1\");", "string")]
+    [InlineData("new EffectDef.CreateCreatureTokens(count, 5, 5, color, subtypes, Seq.Of(\"Flying until end of turn.\"));", "string")]
+    [InlineData("new EffectDef.CreateCreatureTokens(count, 5, 5, color, Seq.Of(\"Flying\"), keywords);", "string")]
+    [InlineData("new EffectDef.CreateCreatureTokens(count, 5, 5, color, keywords, Subtypes: Seq.Of(\"Flying\"));", "string")]
+    [InlineData("new Other(count, 5, 5, color, subtypes, Seq.Of(\"Flying\"));", "string")]
     public void RulesTextIsRejectedEvenIfTheWriterEmitsIt(string source, string kind) =>
         Assert.Contains(UnexpectedText(source), issue => issue.Contains(kind, StringComparison.Ordinal));
 
@@ -102,6 +106,12 @@ public sealed class GeneratedSourceReviewGuardTests(ITestOutputHelper output)
         Assert.Empty(UnexpectedText("EffectDef.Grant(who, \"Flying\", \"Deathtouch\");"));
         Assert.Empty(UnexpectedText("EffectDef.Grant(who, \"Protection from red\");"));
         Assert.Contains(UnexpectedText("AnotherClass.Grant(who, \"Deathtouch\");"), issue => issue.Contains("string", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void ACreatureTokenTakesKeywordData()
+    {
+        Assert.Empty(UnexpectedText("new EffectDef.CreateCreatureTokens(count, 5, 5, color, subtypes, Seq.Of(\"Flying\"));"));
     }
 
     [Fact]
@@ -195,6 +205,14 @@ public sealed class GeneratedSourceReviewGuardTests(ITestOutputHelper output)
             return false;
         if (arguments.Parent is not InvocationExpressionSyntax { Expression: MemberAccessExpressionSyntax member })
             return false;
+
+        if (member is { Expression: IdentifierNameSyntax { Identifier.ValueText: "Seq" }, Name.Identifier.ValueText: "Of" }
+            && arguments.Parent.Parent is ArgumentSyntax
+                { Parent: ArgumentListSyntax { Parent: ObjectCreationExpressionSyntax token } parameters } tokenKeywords
+            && token.Type.ToString() == "EffectDef.CreateCreatureTokens"
+            && (tokenKeywords.NameColon is { Name.Identifier.ValueText: "Keywords" }
+                || tokenKeywords.NameColon is null && parameters.Arguments.IndexOf(tokenKeywords) == 5))
+            return KeywordNames.All.Contains(value, StringComparer.Ordinal);
 
         return (member.Name.Identifier.ValueText, arguments.Arguments.IndexOf(argument)) switch
         {
