@@ -1,5 +1,6 @@
 using Majik.Core.Definitions;
 using Majik.Core.Layers;
+using Majik.Core.Zones;
 
 namespace Majik.Core.CardText.Families;
 
@@ -70,6 +71,8 @@ public sealed partial class TriggeredLineFamily : IAbilitySourceWriter
             slots.Add($"If = {condition}");
         }
         if (frame.Optional) slots.Add("Optional = true");
+        if (frame.FunctionsIn != ZoneType.Battlefield)
+            slots.Add(writer.Using("Majik.Core.Zones", $"FunctionsIn = ZoneType.{frame.FunctionsIn}"));
         var word = slots.Count == 0 ? "" : $"\n        {{ {string.Join(", ", slots)} }}";
         return $"new TriggeredAbilityDef({when},\n            {effect}{rest}){word}";
     }
