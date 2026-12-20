@@ -46,7 +46,7 @@ public abstract class SelfTriggerFamily<TTrigger> : INodeFamily<TTrigger>
 
     public FamilyInfo Info { get; }
 
-    public TTrigger? Read(Phrase phrase, IGrammar grammar)
+    public virtual TTrigger? Read(Phrase phrase, IGrammar grammar)
     {
         var text = phrase.Text;
         if (!text.StartsWith(_prefix, StringComparison.Ordinal) || !text.EndsWith(_suffix, StringComparison.Ordinal)

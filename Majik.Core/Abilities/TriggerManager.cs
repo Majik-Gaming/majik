@@ -438,9 +438,10 @@ public class TriggerManager
             throw new InvalidOperationException("A Saga chapter requires a matching lore counter event (CR 714.2b).");
         if (ability is TriggeredAbility firing)
         {
-            // CR 400.7, 603.3a–c. Ordering can move any modal firing ahead of another.
-            // Give an overlapping firing its own ability object before stamping its source.
-            if (firing.HasTypedMode && (firing.IsResolving || IsUnresolved(firing)))
+            // CR 603.3. Keep the identity of a separately prepared firing on its first enqueue.
+            // A registration or a firing already in use needs a fresh identity.
+            if (firing.HasTypedMode && (ReferenceEquals(firing, firing.RegisteredOriginal)
+                || firing.HasStackedMode || firing.IsResolving || IsUnresolved(firing)))
                 ability = firing = firing.NewFiring();
             firing.NameSourceObject(null);
         }
@@ -589,7 +590,9 @@ public class TriggerManager
         }
 
         RemoveAbility(ability);
-        _pending.RemoveAll(t => ReferenceEquals(t, ability));
+        _pending.RemoveAll(t => ReferenceEquals(t, ability)
+            || (ability is TriggeredAbility { HasTypedMode: true } registered
+                && t is TriggeredAbility firing && firing.IsFiringOf(registered)));
         (ability as TriggeredAbility)?.ForgetQueuedFirings();
     }
 
@@ -947,7 +950,7 @@ public class TriggerManager
         ITriggeredAbility firing = ability;
         if (ability is TriggeredAbility registered)
         {
-            var trigger = IsUnresolved(registered) ? registered.NewFiring() : registered;
+            var trigger = registered.HasTypedMode || IsUnresolved(registered) ? registered.NewFiring() : registered;
             var values = match.Values;
             if (match.Event is TargetsChosenEvent chosen && trigger.Condition is not PermanentsBecomeTargetsCondition)
                 values = values with { TargetingEntry = chosen.TargetingEntry };

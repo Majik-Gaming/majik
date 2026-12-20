@@ -28,6 +28,9 @@ Majik.Bot.Probes/Commander*.cs	Majik.Bot.Tests	class	Probes.CommanderAdmissionTe
 Majik.Bot.Probes/CommanderAdmission.cs	Majik.Bot.Tests	class	FullGameGate.CommanderFullGameGateTests	-	#6640: shared production admission before each Commander game
 Majik.Bot.Probes/CommanderAdmissionComparison.cs	Majik.Bot.Tests	class	Probes.CommanderAdmissionComparisonTests	-	Project 348594740: exact stock Commander admission changes
 Majik.Bot.Probes/CommanderAuditJson.cs	Majik.Bot.Tests	class	Probes.CommanderAdmissionComparisonTests	-	Project 348594740: strict parsing of Commander admission evidence
+Majik.Bot.Probes/CommanderAuditJson.cs	Majik.Core.Tests	class	CardData.CommanderAuditCommandTests	-	Project 348510805: shared aggregate metadata and problem kind reader
+Majik.Bot.Probes/CommanderAuditValidation.cs	Majik.Bot.Tests	class	Probes.CommanderAdmissionComparisonTests	-	Project 348510805: shared aggregate admission counts
+Majik.Bot.Probes/CommanderAuditValidation.cs	Majik.Bot.Tests	class	FullGameGate.CommanderAcceptanceEvidenceTests	-	Project 348510805: shared aggregate admission counts
 Majik.Bot.Probes/StockCommanderLists.cs	Majik.Bot.Tests	class	Probes.CommanderAdmissionTests	1	#6640: exact stock Commander fixtures
 Majik.Core.Api/DeckCheck.cs	Majik.Bot.Tests	class	Probes.CommanderAdmissionTests	1	#6640: the audit preserves the production admission verdict
 Majik.Console/Commands/CommanderAuditCommand.cs	Majik.Core.Tests	class	CardData.CommanderAuditCommandTests	-	#6640: Commander audit command outcomes and report paths
@@ -35,6 +38,10 @@ Majik.Console/Commands/CommanderAuditCompareCommand.cs	Majik.Core.Tests	class	Ca
 Majik.Console/Program.cs	Majik.Core.Tests	class	CardData.CommanderAuditCommandTests	-	#6640: Commander audit command registration
 Majik.Console/Program.cs	Majik.Core.Tests	class	CardData.CommanderAuditCompareCommandTests	-	Project 348594740: Commander admission comparison registration
 tools/commander-audit.ps1	Majik.Core.Tests	class	CardData.CommanderAuditCommandTests	-	#6640: command outcomes before the launcher publishes evidence
+Majik.Bot.Probes/CommanderAcceptanceEvidence*.cs	Majik.Bot.Tests	class	FullGameGate.CommanderAcceptanceEvidenceTests	-	#6640: bind exact stock game observations and TRX cases
+Majik.Bot.Probes/CommanderAcceptanceEvidence*.cs	Majik.Bot.Tests	class	FullGameGate.CommanderFullGameGateTests	-	#6640: strict Commander controls and terminal outcomes
+Majik.Console/Commands/CommanderAcceptanceEvidenceCommand.cs	Majik.Bot.Tests	class	FullGameGate.CommanderAcceptanceEvidenceTests	-	#6640: public summary from verified private inputs
+tools/commander-acceptance.ps1	Majik.Bot.Tests	class	FullGameGate.CommanderAcceptanceEvidenceTests	-	#6640: exact acceptance evidence expected from the launcher
 tools/commander-audit-snapshot.ps1	Majik.Core.Tests	class	CardData.CommanderAuditCommandTests	-	#6640: build only the requested snapshot
 Majik.Core/CardData/**	Majik.Core.Api.Tests	class	DoneRecords.ConstructedLineGuardTests	7	#6312: named deck construction must install every claimed typed activation
 Majik.Core/CardText/**	Majik.Core.Api.Tests	class	DoneRecords.ConstructedLineGuardTests	-	#6312: whole-line readers provide activation obligations
@@ -191,6 +198,12 @@ Majik.Core.Tests/Definitions/Cases/Frames/RuleEffectsCases.cs	Majik.Core.Tests	c
 Majik.Core.Tests/Definitions/Cases/DefinitionCases.cs	Majik.Core.Tests	class	Definitions.DefinitionCaseRegistryTests	-	#6085: record discovery and shared case instantiation
 Majik.Core.Tests/Definitions/Cases/EffectDefShufflePermanentAndRevealCase.cs	Majik.Core.Tests	class	Definitions.DefinitionCaseRegistryTests	-	#6617: shuffle and reveal record discovery
 Majik.Core.Tests/Definitions/Cases/DefinitionCases.cs	Majik.Core.Tests	class	Definitions.DepartureCaseTests	0.049	#6085: departure discovery and shared case instantiation
+Majik.Core/Definitions/Affected/TargetGroup.cs	Majik.Core.Tests	class	Definitions.DefinitionCaseRegistryTests	-	independent target slots have a registered structural sample
+Majik.Core/Definitions/Affected/TargetGroup.cs	Majik.Core.Api.Tests	class	Families.DestroySeveralTargetsInAGameTests	-	simultaneous destruction of surviving targets across declarations
+Majik.Core/Definitions/Affected/TargetGroup.cs	Majik.Core.Api.Tests	class	Families.DestroySeveralTargetsReplayTests	-	saved decisions and stacked declarations with an overlapping target
+Majik.Core/Definitions/Effects/Destroy.cs	Majik.Core.Api.Tests	class	Families.DestroySeveralTargetsInAGameTests	-	replacement and single destruction attempts in a simultaneous batch
+Majik.Core/CardText/Families/DestroySeveralTargetsFamily.cs	Majik.Core.Tests	class	CardText.Families.DestroySeveralTargetsWriterTests	-	ordinary spell paragraphs read back to ordered required declarations
+Majik.Core/CardText/Families/DestroySeveralTargetsFamily.cs	Majik.Core.Api.Tests	class	Families.DestroySeveralTargetsInAGameTests	-	the generated spell matches all of its target slots
 Majik.Core.Tests/Definitions/CopiedFactoryDepartureTriggersGuardTests.cs	Majik.Core.Tests	class	Definitions.CopiedFactoryDepartureTriggersGuardTests	8.328	#6085: factory departure guard
 Majik.Core.Tests/**/*.cs	Majik.Core.Tests	touched	-	-	the classes of a changed test file run
 Majik.Core.Tests/BannedApiBaseline.tsv	Majik.Core.Tests	class	Analyzers.BannedApiBaselineTests	10.102	mirror: the banned-API ceiling and its analyzer
@@ -369,6 +382,9 @@ Majik.Core/Definitions/**	Majik.Core.Tests	class	CardData.Definitions.JsonCardDe
 Majik.Core/Definitions/**	Majik.Core.Tests	class	Definitions.DefinitionRecordsTests	0.476	#6141: definition makers and records
 Majik.Core/Definitions/Frames/**	Majik.Core.Api.Tests	class	DeckCardBehaviour.SplinterTwinInAGameTests	1.826	#6161: the trigger-copy path reaches saved-game replay
 Majik.Core/Definitions/Frames/TriggeredAbilityDef.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.AttackEventQualificationInAGameTests	-	#6300: a declared attack qualifies at the event before any response
+Majik.Core/CardText/Families/Triggers/AttacksSelfTriggerFamily.cs	Majik.Core.Tests	class	CardText.TriggeredFrameFamilyTests	-	#6300: exact printed attack qualification and source ownership
+Majik.Core/CardText/Families/Triggers/AttacksSelfTriggerFamily.cs	Majik.Core.Api.Tests	class	Families.QualifiedAttackStunInAGameTests	-	#6300: strict printed attacks and stun placement
+Majik.Core/CardText/Families/PutCountersEffectFamily.cs	Majik.Core.Api.Tests	class	Families.QualifiedAttackStunInAGameTests	-	#6300: untap and counter replacements for a printed stun placement
 Majik.Core/Definitions/Frames/**	Majik.Core.Api.Tests	class	Families.CombatKeywordCells	24.979	#6128: an effect change broke combat keyword lines in a game (three seats, control change, copy)
 Majik.Core/Definitions/Frames/**	Majik.Core.Api.Tests	class	Families.CombatKeywordLinesInAGameTests	6.444	#6128: an effect change broke combat keyword lines in a game (three seats, control change, copy)
 Majik.Core/Definitions/Frames/**	Majik.Core.Api.Tests	class	Families.PutCountersOnTargetProofTests	2.066	#6161: the trigger-copy path reaches saved-game replay
@@ -403,6 +419,8 @@ Majik.Core/Effects/**	Majik.Core.Tests	class	Effects.PowerToughnessSublayerGuard
 Majik.Core/Effects/CopiedRegistrations.cs	Majik.Core.Tests	class	Definitions.CopiedRegistrationsGuardTests	12.469	#6289: copy registration lifetimes and template isolation
 Majik.Core/Effects/EffectiveManaAbilities.cs	Majik.Core.Api.Tests	class	ManaAbilityPermissionInAGameTests	-	#6186: the list of a land's mana abilities and the permission to use one are the same answer
 Majik.Core/Effects/ReplacementBus.cs	Majik.Core.Tests	class	Effects.OneShotUsedUpBeforeItActsGuardTests	0.319	#6277: spend only the chosen shield, bound nested replacements
+Majik.Core/Effects/ReplacementBus.cs	Majik.Core.Tests	class	Effects.ReplacementBoundaryReviewTests	-	prepared replacements retain their completed contributions across retries
+Majik.Core/Effects/ReplacementBus.cs	Majik.Core.Tests	class	Primitives.TransformingGuardTests	-	ordinary replacement execution stays outside staged face and copy registration
 Majik.Core/Game/**	Majik.Bot.Tests	class	FullGameGate.EveryPermanentHasTheGamesServicesTests	4.58	mirror: a scan of that subsystem, left out of @always for its cost (4.58 s) or its game
 Majik.Core/Game/**	Majik.Core.Api.Tests	class	DeckCardBehaviour.StartingPositionGuardTests	0.917	#6171: focused behaviour or mixed scan and game
 Majik.Core/Game/**	Majik.Core.Api.Tests	class	PlayerReplacementWiringGuardTests	0.836	#6171: focused behaviour or mixed scan and game
@@ -431,6 +449,8 @@ Majik.Core/Game/Casting/ActivateManaAbilities.cs	Majik.Core.Tests	class	Costs.Co
 Majik.Core/Game/Casting/ActivateManaAbilities.cs	Majik.Core.Tests	class	Costs.PartPaymentSearchTests	0.838	#6151, #6028: convoke payment and its consumers
 Majik.Core/Game/Casting/ActivateManaAbilities.cs	Majik.Core.Tests	class	Game.ConvokeCastPromptTests	0.406	#6151, #6028: convoke payment and its consumers
 Majik.Core/Game/Casting/ActivateManaAbilities.cs	Majik.Core.Tests	class	Game.ConvokeTests	0.39	#6151, #6028: convoke payment and its consumers
+Majik.Core/Effects/DamageIntent.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.CreatureSourceDamageDoublingInAGameTests	-	#4361: creature damage sources use effective type and the exact departed object
+Majik.Core/CardData/Factories/GratuitousViolenceFactory.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.CreatureSourceDamageDoublingInAGameTests	-	#4361: prove the controlled creature damage replacement in a game
 Majik.Core/Keywords/**	Majik.Core.Tests	class	Keywords.LibraryActionGuardTests	9.01	mirror: a scan of that subsystem, left out of @always for its cost (9.01 s) or its game
 Majik.Core/Layers/**	Majik.Bot.Tests	class	FullGameGate.LayerDependencyCeilingTests	13.723	mirror: the layer dependency ceiling
 Majik.Core/Layers/**	Majik.Core.Api.Tests	class	LayerMatrix.LayerMatrixCeilingTests	3.622	mirror: a scan of that subsystem, left out of @always for its cost (3.622 s) or its game
@@ -474,9 +494,12 @@ Majik.Core/Rules/**	Majik.Core.Tests	class	Rules.ProtectionQualityGuardTests	6.2
 Majik.Core/Rules/ActivationPermission.cs	Majik.Core.Api.Tests	class	ActivationPermissionInAGameTests	-	#6186: offer and dispatch agree on the source, its zone, and the activator
 Majik.Core/Rules/Sba/**	Majik.Core.Tests	class	Rules.SbaStrategyTests	0.089	#5807: the dungeon check must stay in rule 704 order
 Majik.Core/Rules/StateBasedActions.cs	Majik.Core.Tests	class	Rules.SbaStrategyTests	0.089	#5807: the dungeon check must stay in rule 704 order
+Majik.Core/Services/EntryBatch.cs	Majik.Core.Tests	class	Effects.ReplacementBoundaryReviewTests	-	APNAP entry choices and retained replacements across retries
+Majik.Core/Services/EntryBatch.cs	Majik.Core.Tests	class	Zones.ZoneServiceSimultaneousTests	-	entry payments and choices belong to the selected proposal
 Majik.Core/Services/ManaAbilityActivator.cs	Majik.Core.Api.Tests	class	ManaAbilityPermissionInAGameTests	-	#6186: who may activate a mana ability; offer and dispatch agree
 Majik.Core/Services/SpellCopier.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.PrintedUncounterableInAGameTests	-	#3938: copied printed protection and noncopiable grants
 Majik.Core/Services/ZoneService*.cs	Majik.Core.Tests	class	Cards.ObjectStateClassificationTests	-	#6173: card and object state through a zone change and game copy
+Majik.Core/Services/ZoneService*.cs	Majik.Core.Tests	class	Zones.ZoneServiceSimultaneousTests	-	stable move order, one physical departure, and prepared fallback
 Majik.Core/Simulation/**	Majik.Core.Api.Tests	class	DeckCardBehaviour.SplinterTwinInAGameTests	1.826	#6161: the trigger-copy path reaches saved-game replay
 Majik.Core/Simulation/**	Majik.Core.Api.Tests	class	Families.CombatKeywordCells	24.979	#6128: an effect change broke combat keyword lines in a game (three seats, control change, copy)
 Majik.Core/Simulation/**	Majik.Core.Api.Tests	class	Families.CombatKeywordLinesInAGameTests	6.444	#6128: an effect change broke combat keyword lines in a game (three seats, control change, copy)
@@ -553,6 +576,8 @@ Majik.Core/Effects/EffectiveManaAbilities.cs	Majik.Core.Tests	class	CardData.Fac
 Majik.Core/Effects/EffectiveManaAbilities.cs	Majik.Core.Tests	class	CardData.Factories.TheMycosynthGardensFactoryTests	0.1	#6287: the copier has the copied object’s mana
 Majik.Core.Api.Tests/Families/CombatRestrictionProof*.cs	Majik.Core.Api.Tests	class	Families.FamilyProofGuardTests	-	#6236: audit the shared combat restriction proof
 Majik.Core.Tests/CardData/SpellTemplates/NotCastableSpells.txt	Majik.Core.Tests	class	CardData.SpellTemplates.PartialTemplateBindsTests	-	#6236: check the generated spell refusals
+Majik.Core/CardData/SpellTemplates/PartialTemplateBinds.List.cs	Majik.Core.Tests	class	CardData.SpellTemplates.PartialTemplateBindsTests	-	#6670: track cards that leave the partial spell list
+Majik.Core.Api.Tests/Families/DrawSpellGame.cs	Majik.Core.Api.Tests	class	Families.DrawCardsProofTests	-	#6670: the draw inventory includes newly driven companion paragraphs
 Majik.Core.Tests/CardData/SpellTemplates/TemplateTargetFilterAllowList.cs	Majik.Core.Tests	class	CardData.SpellTemplates.TemplateTargetFilterScannerTests	-	#6236: check the generated scanner allowances
 Majik.Core.Tests/Targeting/target-pool-sites.tsv	Majik.Core.Tests	class	TargetingGuards.TargetSpecInFactoriesGuardTests	-	#6236: check the generated target pool sites
 Majik.Core/CardText/Families/CombatDamageByToughnessFamily.cs	Majik.Core.Tests	class	CardText.Families.CombatDamageByToughnessWriterTests	-	#6374: whole-line reading and source writing
@@ -581,6 +606,8 @@ Majik.Core/Services/ZoneService*.cs	Majik.Core.Tests	class	Simulation.CastSpellP
 Majik.Core/Simulation/TriggerBinder.cs	Majik.Core.Tests	class	Simulation.CastSpellPowerInAGameTests	-	CR 608.2h: forks require the live cast or its exact snapshot
 Majik.Core/Definitions/Frames/TriggeredAbilityDef.cs	Majik.Core.Tests	class	Simulation.TargetlessTriggerModesTests	-	#6586: typed single-mode announcement and fork entries
 Majik.Core/Abilities/TriggerManager.cs	Majik.Core.Api.Tests	class	Families.TargetlessTriggerModeReplayTests	-	#6586: replay the choice before priority at four seats
+Majik.Core/Stack/OntoTheStack.cs	Majik.Core.Tests	class	Simulation.CopyChosenTriggerModeTests	-	#6586: copy the exact announced trigger entry
+Majik.Core/Stack/OntoTheStack.cs	Majik.Core.Api.Tests	class	Families.TargetlessTriggerModeReplayTests	-	#6586: replay an action that copies an announced trigger
 Majik.Core/Stack/ForkEntryIndex.cs	Majik.Core.Tests	class	Simulation.CastSpellPowerInAGameTests	-	CR 707.10: a fork cannot substitute a copy of the cast spell
 Majik.TestSupport/CastSpellPowerProbe.cs	Majik.Core.Tests	class	Simulation.CastSpellPowerInAGameTests	-	CR 608.2h: test-only power reader
 Majik.TestSupport/CastSpellPowerProbe.cs	Majik.Core.Api.Tests	class	CastSpellPowerReplayTests	-	CR 608.2h: replay of the test-only power reader

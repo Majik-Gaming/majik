@@ -1,4 +1,3 @@
-using System.Text.Json;
 using Majik.Core.Rules;
 
 namespace Majik.Bot.Probes;
@@ -44,62 +43,29 @@ public static class CommanderAdmissionComparison
     private static async Task<Audit> ReadAuditAsync(CommanderAuditInput input)
     {
         var revision = CommanderAuditRevision.Normalize(input.ExpectedRevision);
-        var aggregate = await CommanderAuditJson.ReadReportAsync<CommanderAuditReport>(input.Aggregate, CheckMetadata);
+        var aggregate = await CommanderAuditJson.ReadAggregateAsync(input.Aggregate);
         var details = await CommanderAuditJson.ReadReportAsync<CommanderAuditPrivateReport>(input.Details);
-        if (aggregate is null || details is null)
-            throw new InvalidDataException("Each revision requires an aggregate and a private audit report.");
+        if (details is null)
+            throw new InvalidDataException("Each revision requires a private audit report.");
         if (!string.Equals(revision, aggregate.SourceRevision, StringComparison.OrdinalIgnoreCase) ||
             !string.Equals(revision, details.SourceRevision, StringComparison.OrdinalIgnoreCase))
             throw new InvalidDataException("The audit reports do not match their expected revision.");
         if (!IsStockManifest(aggregate.ManifestSetId) || !IsStockManifest(details.ManifestSetId))
             throw new InvalidDataException("The audit reports do not identify the verified stock manifest set.");
 
-        var rows = Matrix(aggregate.Decks, row => (row.Deck, row.Seats));
-        var diagnostics = Matrix(details.Decks, row => (row.Deck, row.Seats));
+        var rows = CommanderAuditValidation.ValidateAggregate(aggregate);
+        var diagnostics = CommanderAuditValidation.Matrix(details.Decks, row => (row.Deck, row.Seats));
         var decks = rows.ToDictionary(pair => pair.Key, pair => Reconcile(pair.Value, diagnostics[pair.Key]));
-        if (decks.GroupBy(pair => pair.Key.Deck, StringComparer.Ordinal)
-            .Any(group => group.Select(pair => pair.Value.DistinctCards).Distinct().Count() != 1))
-            throw new InvalidDataException("The tables disagree on the stock deck card counts.");
 
-        CheckTables(aggregate, decks);
+        foreach (var table in aggregate.Tables)
+            if (table.DistinctRefusedCards != decks.Where(pair => pair.Key.Seats == table.Seats)
+                .SelectMany(pair => pair.Value.Refused.Keys).Distinct(StringComparer.Ordinal).Count())
+                throw new InvalidDataException("The aggregate and private audit disagree on seat totals.");
         return new Audit(revision, decks);
-    }
-
-    private static void CheckMetadata(JsonElement root, CommanderAuditReport aggregate)
-    {
-        if (aggregate.Decks is null || aggregate.Decks.Any(row => row is null) ||
-            !root.TryGetProperty("schemaVersion", out var schema) || schema.ValueKind != JsonValueKind.Number ||
-            !schema.TryGetInt32(out var version) || version != aggregate.SchemaVersion ||
-            !BooleanMatches(root, "allReady", aggregate.AllReady) || !BooleanMatches(root, "gamesVerified", false) ||
-            root.GetProperty("decks").EnumerateArray().Where((row, i) =>
-                !BooleanMatches(row, "admitted", aggregate.Decks[i].Admitted)).Any())
-            throw new InvalidDataException("The aggregate audit has inconsistent or unsupported metadata.");
     }
 
     private static bool IsStockManifest(string? id) =>
         string.Equals(id, StockCommanderLists.ExpectedManifestSetId, StringComparison.OrdinalIgnoreCase);
-
-    private static bool BooleanMatches(JsonElement element, string name, bool expected) =>
-        element.TryGetProperty(name, out var property) &&
-        property.ValueKind == (expected ? JsonValueKind.True : JsonValueKind.False);
-
-    private static Dictionary<(string Deck, int Seats), T> Matrix<T>(IReadOnlyList<T>? rows,
-        Func<T, (string Deck, int Seats)> key) where T : class
-    {
-        var matrix = new Dictionary<(string Deck, int Seats), T>();
-        foreach (var row in rows ?? [])
-        {
-            if (row is null)
-                throw new InvalidDataException("The audit matrix has an empty deck row.");
-            var table = key(row);
-            if (table.Seats is not (2 or 4) || !StockCommanderLists.Names.Contains(table.Deck, StringComparer.Ordinal) ||
-                !matrix.TryAdd(table, row))
-                throw new InvalidDataException("The audit matrix has an unknown or repeated deck and seat.");
-        }
-        if (matrix.Count != StockCommanderLists.Names.Count() * 2)
-            throw new InvalidDataException("The audit matrix requires all four stock decks at both seat counts.");
-        return matrix;
-    }
 
     private static DeckEvidence Reconcile(CommanderAuditRow row, CommanderAuditDetail details)
     {
@@ -115,29 +81,10 @@ public static class CommanderAdmissionComparison
             .OrderBy(problem => problem.Kind).ThenBy(problem => problem.CardName, StringComparer.Ordinal).ToArray();
         var counts = details.Problems.GroupBy(problem => problem.Kind)
             .Select(group => new CommanderProblemCount(group.Key, group.Count())).OrderBy(count => count.Kind);
-        if (row.Cards != 100 || row.DistinctCards is < 1 or > 100 || refused.Count > row.DistinctCards ||
-            row.ProblemCount != details.Problems.Count || row.FormatProblemCount != format.Length ||
-            row.DistinctRefusedCards != refused.Count || row.ProblemCounts is null ||
-            row.ProblemCounts.Any(count => count is null) ||
-            !row.ProblemCounts.OrderBy(count => count.Kind).SequenceEqual(counts))
+        if (!row.ProblemCounts.OrderBy(count => count.Kind).SequenceEqual(counts))
             throw new InvalidDataException("The aggregate and private audit disagree on deck problem counts.");
 
         return new DeckEvidence(row.DistinctCards, refused, format);
-    }
-
-    private static void CheckTables(CommanderAuditReport aggregate, Dictionary<(string Deck, int Seats), DeckEvidence> decks)
-    {
-        var seats = new HashSet<int>();
-        foreach (var table in aggregate.Tables ?? [])
-        {
-            if (table is null || table.Seats is not (2 or 4) || !seats.Add(table.Seats) ||
-                table.AdmittedDecks != aggregate.Decks.Count(row => row.Seats == table.Seats && row.Admitted) ||
-                table.DistinctRefusedCards != decks.Where(pair => pair.Key.Seats == table.Seats)
-                    .SelectMany(pair => pair.Value.Refused.Keys).Distinct(StringComparer.Ordinal).Count())
-                throw new InvalidDataException("The aggregate and private audit disagree on seat totals.");
-        }
-        if (seats.Count != 2)
-            throw new InvalidDataException("The aggregate audit must include totals for both seat counts.");
     }
 
     private static async Task<Dictionary<string, string[]>> ReadExpectedRemovalsAsync(Stream input)

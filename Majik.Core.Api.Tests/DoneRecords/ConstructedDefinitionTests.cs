@@ -35,6 +35,7 @@ public sealed class ConstructedDefinitionTests
     [InlineData("Amrou Seekers")]
     [InlineData("Bloodscale Prowler")]
     [InlineData("Path of Ancestry")]
+    [InlineData("Explore")]
     public void TheBuiltCardHasWhatItsLinesDefine(string name) => Problems(name).Should().BeEmpty();
 
     // CR 605.1a. The three guards that ran before this one passed a card built with no abilities at all.

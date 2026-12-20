@@ -8,6 +8,7 @@ using Majik.Core.CardData;
 using Majik.Core.CardText;
 using Majik.Core.Definitions;
 using Majik.Core.Layers;
+using Majik.Core.Targeting;
 using Xunit;
 
 namespace Majik.Core.Api.Tests.GeneratedDefinitions;
@@ -73,12 +74,21 @@ public sealed class GeneratedDefinitionGuardTests
         foreach (var line in card.Lines.Where(l => l.Abilities.Any(a => !abilities.Contains(a))))
             yield return $"check 5: {row.Name}: line {line.Line} is missing from the definition";
 
-        var printedSpells = card.Lines.Select(l => l.Spell).OfType<SpellDef>();
-        if (!printedSpells.SequenceEqual(committed.Faces.Select(f => f.Spell).OfType<SpellDef>()))
+        var printedSpells = card.Lines.Select(l => l.Spell).OfType<SpellDef>().ToArray();
+        if (!MatchesSpellParagraphs(printedSpells, committed.Faces.Select(f => f.Spell).OfType<SpellDef>().ToArray()))
             yield return $"check 5: {row.Name}: the definition's spell does not match its printed lines";
 
         static string Name(AbilityDef ability) => ability is AbilityDef.Keyword keyword ? keyword.Name : ability.ToString()!;
     }
+
+    // Check each top-level step against the corresponding printed paragraph. Keep any sequence inside a
+    // paragraph intact, and compare targets separately so a rider cannot produce a new target.
+    private static bool MatchesSpellParagraphs(SpellDef[] printed, SpellDef[] built) =>
+        printed is [var first, var second]
+            ? built is [{ Effect: EffectDef.Sequence { Steps: [var firstStep, var secondStep] } } composite]
+                && composite.Targets == first.Targets && second.Targets.Count == 0
+                && first.Effect == firstStep && second.Effect == secondStep
+            : printed.SequenceEqual(built);
 
     [Fact]
     public async Task EveryGeneratedClass_HasItsFile_AndEveryFileItsClass()
@@ -174,6 +184,29 @@ public sealed class GeneratedDefinitionGuardTests
             problems.Should().HaveCount(2);
             problems[0].Should().StartWith("check 2");
             problems[1].Should().StartWith("check 5").And.Contain(row.Name).And.Contain("spell");
+        }
+    }
+
+    [Fact]
+    public void EachPrintedSpellParagraphMustAppearExactlyOnceInOrder()
+    {
+        var row = EmbeddedCardRepository.Shared.GetByName("Explore")!;
+        var generated = DefinitionGenerator.Generate(row).Card!;
+        var file = DefinitionSource.WriteBytes(generated);
+        var permission = new EffectDef.AdditionalLandPlayThisTurn();
+        var draw = new EffectDef.Draw(new QuantityDef.Fixed(1));
+        CardDefinition With(params EffectDef[] steps) => CardDefinition.Sorcery(row.Name, row.ManaCost!)
+            .Spell(static _ => { }, steps.Length == 1 ? steps[0] : new EffectDef.Sequence(Seq.Of<EffectDef>(steps))).Build();
+
+        Problems(row, With(permission, draw), file, _ => true).Should().BeEmpty();
+        var targeted = CardDefinition.Sorcery(row.Name, row.ManaCost!)
+            .Spell(targets => targets.Target(TargetSpec.CreaturePermanent), new EffectDef.Sequence(Seq.Of<EffectDef>(permission, draw)))
+            .Build();
+        foreach (var mutant in new[] { With(permission), With(draw), With(draw, permission), With(permission, draw, draw), targeted })
+        {
+            var problems = Problems(row, mutant, file, _ => true).ToList();
+            problems.Should().Contain(item => item.StartsWith("check 5", StringComparison.Ordinal)
+                && item.Contains("spell", StringComparison.Ordinal));
         }
     }
 

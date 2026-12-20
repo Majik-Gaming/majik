@@ -794,9 +794,54 @@ exit $LASTEXITCODE
         Assert ($got -ceq $case[1]) "an older wrapper's '$($case[0])': '$got'"
     }
 
-    Write-Host 'A run that goes on waiting says who holds the slots every five minutes (a fake clock)'
     $env:MAJIK_TEST_SLOT_DIR = Join-Path $work 'clock'
     [void][IO.Directory]::CreateDirectory($env:MAJIK_TEST_SLOT_DIR)
+
+    Write-Host 'A waiting line uses one clock reading for both holders and the report'
+    & {
+        foreach ($function in $source.FindAll({ param($node) $node -is [Management.Automation.Language.FunctionDefinitionAst] -and
+                    $node.Name -in 'Open-Slot', 'Read-Record', 'Read-HeldRecord', 'Format-Seconds',
+                        'Format-Overdue', 'Format-Holder', 'Wait-Slot' }, $true)) {
+            . ([scriptblock]::Create($function.Extent.Text))
+        }
+        $clock = @{ Origin = [DateTime]::new(2026, 1, 1, 0, 0, 0, [DateTimeKind]::Utc); Seconds = 0; Poll = 1 }
+        function Get-Now { $clock.Origin.AddSeconds($clock.Seconds) }
+        $readHeldRecord = ${function:Read-HeldRecord}
+        function Read-HeldRecord([string] $Path) {
+            if ($clock.Poll -eq 2 -and (Split-Path -Leaf $Path) -eq 'slot-2.lock') { $clock.Seconds = 301 }
+            & $readHeldRecord $Path
+        }
+        function Start-Sleep {
+            $clock.Poll++
+            if ($clock.Poll -eq 2) { $clock.Seconds = 299 }
+            if ($clock.Poll -eq 4) {
+                foreach ($stream in $held) {
+                    $stream.SetLength(0)
+                    $stream.Dispose()
+                }
+            }
+        }
+
+        $held = @(
+            (Lock-Slot 1 @{ pid = 31; since = $clock.Origin.AddMinutes(-2).Ticks; command = 'first'; limit = 7200 }),
+            (Lock-Slot 2 @{ pid = 32; since = $clock.Origin.Ticks; command = 'second'; limit = 300 }))
+        $stderr = [Console]::Error
+        $capture = New-Object IO.StringWriter
+        try {
+            [Console]::SetError($capture)
+            (Wait-Slot $env:MAJIK_TEST_SLOT_DIR 2 'slot' 'slot').Dispose()
+            $lines = $capture.ToString().Trim() -split '\r?\n'
+        } finally {
+            [Console]::SetError($stderr)
+            $capture.Dispose()
+            $held | ForEach-Object { $_.Dispose() }
+        }
+        Assert ($lines.Count -eq 2 -and $lines[-1] -match '^test-slot: waiting for a slot for 5 min \(2 of 2 busy\): ' -and
+            $lines[-1] -match 'pid 31 since [\d:]+, 7 min ago \(first\); slot 2: pid 32 since [\d:]+, 5 min ago \(second\) \[held 5 min, over its 5 min limit\]$') `
+            "the report after the clock moves shows both ages and the overdue holder: $($lines -join ' | ')"
+    }
+
+    Write-Host 'A run that goes on waiting says who holds the slots every five minutes (a fake clock)'
     $env:MAJIK_TEST_SLOT_CLOCK = Join-Path $work 'now.txt'
     $now = [DateTime]::UtcNow
     function Set-Clock([int] $Seconds) {
