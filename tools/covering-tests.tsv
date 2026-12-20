@@ -660,3 +660,7 @@ Majik.Core/Stack/OntoTheStack.cs	Majik.Core.Tests	class	Multiplayer.TargetingBef
 Majik.Core/Abilities/TriggerManager.cs	Majik.Core.Tests	class	Multiplayer.TargetingBeforePaymentTests	-	CR 603.3b: pre-payment targeting and payment triggers enter APNAP order
 Majik.Core/Domain/DomainEvents/TargetsChosenEvent.cs	Majik.Core.Tests	class	Multiplayer.TargetingBeforePaymentTests	-	CR 601.2c and 602.2b: one committed event from provisional target choices
 Majik.Core/Abilities/TriggerManager.cs	Majik.Core.Api.Tests	class	Families.MixedControllerTriggerModeReplayTests	-	#6586: replay modes chosen in APNAP order after a control change
+Majik.Core/Game/AdditionalCombatQueue.cs	Majik.Core.Tests	class	Game.TurnDriverAdditionalMainPhaseTests	-	CR 500.8: newer and nested phase insertions precede the pending phase
+Majik.Core/Game/AdditionalCombatQueue.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.CopyRegistriesInAGameTests	-	The copy takes the combat phases still owed by the live turn
+Majik.Core/Game/TurnDriver.cs	Majik.Core.Tests	class	Game.TurnDriverAdditionalMainPhaseTests	-	Extra phase traces through the live turn and an added-main resume
+Majik.Core/Game/TurnDriver.cs	Majik.Core.Tests	class	Simulation.CombatStateResumeTests	-	Finish the declared combat and preserve the copied additional phases

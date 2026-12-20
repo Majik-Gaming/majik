@@ -476,13 +476,15 @@ public sealed class TurnDriver
         if (resume <= ResumePoint.PreCombatMain) await RunPreCombatMainAsync(activePlayer, ct);
         if (GameIsOver()) return;
         if (resume <= ResumePoint.Combat)
-        {
-            if (attackersDeclared && resume == ResumePoint.Combat)
-                await RunCombatPhaseFromBlocksAsync(activePlayer, ct);
-            else
-                await RunCombatPhaseAsync(activePlayer, ct);
-        }
+            await RunCombatPhaseAsync(activePlayer, ct, fromBlocks: attackersDeclared && resume == ResumePoint.Combat);
         if (GameIsOver()) return;
+        if (resume == ResumePoint.PostCombatMain && _additionalCombats.IsRunningAddedMain)
+        {
+            await RunPostCombatMainAsync(activePlayer, ct);
+            if (GameIsOver()) return;
+            await RunAddedCombatPhasesAsync(activePlayer, ct);
+            if (GameIsOver()) return;
+        }
         if (resume <= ResumePoint.PostCombatMain) await RunPostCombatMainAsync(activePlayer, ct);
         if (GameIsOver()) return;
         await RunEndingPhaseAsync(activePlayer, ct);
@@ -583,38 +585,24 @@ public sealed class TurnDriver
     /// The turn's combat phase (CR 506-511) and every additional combat phase
     /// granted during it.
     /// </summary>
-    private async Task RunCombatPhaseAsync(Player activePlayer, CancellationToken ct)
+    private async Task RunCombatPhaseAsync(Player activePlayer, CancellationToken ct, bool fromBlocks = false)
     {
-        await RunOneCombatPhaseAsync(activePlayer, ct);
+        if (fromBlocks) await RunCombatPhaseFromBlocksAsync(activePlayer, ct);
+        else await RunOneCombatPhaseAsync(activePlayer, ct);
         // CR 104.1 / 104.2a — combat is the most common game-ender;
         // GameDriver finalizes the result from the survivor count.
-        if (GameIsOver()) return;
+        if (!GameIsOver()) await RunAddedCombatPhasesAsync(activePlayer, ct);
+    }
 
-        // CR 506.4 / CR 505.1b — additional combat phases drain the queue.
-        // Each grant is a full combat phase; grants created by "additional
-        // combat phase followed by an additional main phase" effects
-        // (Relentless Assault, World at War) ALSO insert an extra postcombat
-        // main phase before the next grant / the turn's real postcombat main.
-        // Combat-only grants (Combat Celebrant, Fear of Missing Out) do not.
-        while (_additionalCombats.TryConsume(out var followedByMainPhase))
+    /// <summary>CR 500.8 — select each phase only after the current phase has finished and its insertions are known.</summary>
+    private async Task RunAddedCombatPhasesAsync(Player activePlayer, CancellationToken ct)
+    {
+        while (_additionalCombats.TryStartNextPhase(out var phase))
         {
-            await RunOneCombatPhaseAsync(activePlayer, ct);
+            if (phase == PhaseStateType.Combat) await RunOneCombatPhaseAsync(activePlayer, ct);
+            else await RunPostCombatMainAsync(activePlayer, ct);
             if (GameIsOver()) return;
-
-            if (followedByMainPhase)
-            {
-                // CR 505.1b — the additional main phase. A main phase (it has
-                // no defined steps) where the active player gets priority
-                // (CR 505.4). It's a postcombat main (it follows a combat
-                // phase) so it carries the PostCombatMain turn-state label.
-                SetTurnState(PhaseStateType.PostCombatMain);
-                SetPhase(StepStateType.PostCombatMain);
-                await PriorityRound(activePlayer, ct);
-                if (GameIsOver()) return;
-            }
         }
-        // Per-turn reset so the queue doesn't bleed into the next turn.
-        _additionalCombats.Reset();
     }
 
     /// <summary>
@@ -669,8 +657,7 @@ public sealed class TurnDriver
     /// <see cref="SetTurnState"/>/<see cref="SetPhase"/> (which publish), then
     /// runs <see cref="CombatFlow.RunCombatFromBlocksAsync"/> with the same
     /// priority and step callbacks <see cref="RunCombat"/> uses.
-    /// No additional-combat drain: extra-combat grants belong to the live
-    /// game's queue, not the resumed clone.
+    /// The caller then runs the additional phases still owed in this copy's schedule.
     /// </summary>
     private async Task RunCombatPhaseFromBlocksAsync(
         Player activePlayer, CancellationToken ct)
@@ -728,6 +715,7 @@ public sealed class TurnDriver
 
         await RunCleanupStepsAsync(activePlayer, ct);
         EndStep(); // the turn's last step ends with the turn
+        _additionalCombats.Reset();
 
         // CR 502.2 / 730.2 — remember this turn's active player so the NEXT
         // turn's untap-step day/night check can read how many spells they
