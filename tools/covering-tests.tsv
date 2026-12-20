@@ -172,6 +172,11 @@ Majik.Core.Tests/CardText/GeneratedBuilderLiterals.cs	Majik.Core.Tests	class	Car
 @always	Majik.Core.Tests	class	StackObjects.StackObjectsHoldNoBareObjectGuardTests	0.026	source/inventory
 @always	Majik.Core.Tests	class	TargetingGuards.TargetPromptSitesGuardTests	1.546	source/inventory
 @always	Majik.Core.Tests	class	TargetingGuards.TargetSpecGuardTests	1.762	source/inventory
+Majik.Core/CardText/Families/CommanderLifelinkFamily.cs	Majik.Core.Api.Tests	class	Families.WitchsClinicInAGameTests	-	commander-only targeting and the paid temporary grant
+Majik.Core.Api.Tests/DeckCardBehaviour/PrintedTargetPhrase.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.TargetTypesMatchPrintedTextGuardTests	-	independent commander target matching
+Majik.Core.Api.Tests/DeckCardBehaviour/TargetTypesMatchPrintedTextGuardTests.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.TargetTypesMatchPrintedTextGuardTests	-	designated commanders and ordinary permanents
+Majik.Core/CardText/Families/CommanderLifelinkFamily.cs	Majik.Core.Tests	class	CardText.Families.CommanderLifelinkWriterTests	-	exact owner, target syntax and generated source
+Majik.Core/CardData/Defined/Generated/WitchsClinic.cs	Majik.Core.Api.Tests	class	Families.WitchsClinicInAGameTests	-	generated land under strict deck admission
 Majik.Core/Abilities/ManaRead.cs	Majik.Core.Tests	class	Costs.CharacteristicManaPaymentTests	-	Subtype and power conditions in live and ordered mana payment
 Majik.Core/Payments/ManaPaymentState.cs	Majik.Core.Tests	class	Costs.CharacteristicManaPaymentTests	-	Departure, tap, counters and reserved witnesses are distinct
 Majik.Core/Costs/ManaPaymentCostedSources.cs	Majik.Core.Tests	class	Costs.CharacteristicManaPaymentTests	-	Named source search preserves activation order when a tap changes power

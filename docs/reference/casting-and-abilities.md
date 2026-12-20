@@ -337,6 +337,10 @@ Each printed or granted Prowess instance has a separate battlefield trigger (CR 
 
 Exalted requires exactly one declared attacker in the combat. The source's current controller must control that attacker (CR 506.5, 508.4, 702.83). Each firing records that attacker's object reference. It gives that object +1/+1 through cleanup even if the creature left combat or the trigger's source left the battlefield (CR 113.7a, 514.2, 611.2c). A game copy rebinds the firing to its own attacker. A creature that returns to the battlefield after a zone change has a new object reference (CR 400.7).
 
+### Targeting a commander with an activated grant
+
+A target described as "commander" checks the game's commander designation on the permanent and uses the normal target-incarnation recheck when the ability resolves (CR 903.3, 400.7, 608.2b). Witch's Clinic pays mana and taps through the activation frame. Its lifelink grant follows the chosen battlefield object until cleanup (CR 602.2, 702.15, 514.2).
+
 ### Block triggers and flanking
 
 Combat reports one internal `AttackerBlockedByCreature` occurrence per new attacker and blocker pair after recording the block (CR 509.3d). It records both battlefield object references. A creature put onto the battlefield blocking forms a pair under CR 509.4. The occurrence marks that entry separately from a declared block.
