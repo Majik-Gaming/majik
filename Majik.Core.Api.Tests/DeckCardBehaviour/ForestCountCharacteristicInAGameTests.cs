@@ -13,6 +13,7 @@ using Majik.Core.Random;
 using Majik.Core.Services;
 using Majik.Core.Simulation;
 using Majik.Core.Targeting;
+using Majik.Core.Tokens;
 using Majik.Core.Zones;
 using Majik.TestSupport;
 using Xunit;
@@ -221,6 +222,94 @@ public sealed class ForestCountCharacteristicInAGameTests
 
         Assert.Equal(hasSizeReading, PrintedLines.Of(card).Any(line => family.Read(card, line.RecordText) is not null));
         Assert.Null(DefinitionGenerator.Generate(card).Card);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void AFixedSizeCopyAndItsNextCopyOmitOnlyTheSizeDefiningAbility(bool token)
+    {
+        using var game = new TestGame();
+        game.Place(game.Alice, "Forest");
+        game.Place(game.Bob, "Forest");
+        var elder = (Creature)game.Place(game.Alice, Elder);
+        var except = new CopyExceptions(PowerToughness: (4, 4));
+        var fixedCopy = token
+            ? Assert.IsAssignableFrom<Creature>(Assert.Single(TokenFactory.CreateCopies(elder, game.Alice, except: except)))
+            : (Creature)game.Place(game.Alice, "Grizzly Bears");
+        if (!token) CopyEffects.RegisterCopy(game.Services.Effects, fixedCopy, elder, except: except);
+
+        var next = (Creature)game.Place(game.Bob, "Grizzly Bears");
+        CopyEffects.RegisterCopy(game.Services.Effects, next, fixedCopy);
+        game.Place(game.Alice, "Forest");
+        game.Place(game.Alice, "Stomping Ground");
+        game.Place(game.Bob, "Forest");
+
+        Assert.Equal((3, 3), BoardSize(elder));
+        AssertFixedElder(fixedCopy);
+        AssertFixedElder(next);
+        Assert.Contains(Assert.Single(SelectedFaces.Physical(elder)!.Faces).Abilities,
+            ability => ability is ControlledSubtypePowerToughnessDef);
+
+        var departed = fixedCopy.Ref;
+        game.Leave(fixedCopy, ZoneType.Exile);
+        var last = CopyEffects.CopiableValuesOf(fixedCopy, sourceObject: departed).Spec;
+        Assert.Null(last.DefinedPowerToughness);
+        Assert.Equal((4, 4), (last.Values.Power, last.Values.Toughness));
+        AssertFixedElder(next);
+        if (!token)
+        {
+            game.Services.Zones.MoveCard(fixedCopy, ZoneType.Exile, ZoneType.Battlefield);
+            Assert.NotEqual(departed, fixedCopy.Ref);
+            Assert.Equal("Grizzly Bears", fixedCopy.GetEffectiveName());
+            Assert.Equal((2, 2), BoardSize(fixedCopy));
+            Assert.False(fixedCopy.HasEffectiveKeyword("Hexproof"));
+        }
+    }
+
+    [Fact]
+    public async Task SuperiorSpiderManEntersAsAFixedElderAndKeepsTheOtherCharacteristics()
+    {
+        using var game = new TestGame();
+        game.Place(game.Alice, "Forest");
+        game.Place(game.Alice, Elder, ZoneType.Graveyard);
+        var copy = Assert.IsAssignableFrom<Creature>(await game.EnterAsync(game.Alice, "Superior Spider-Man"));
+        game.Place(game.Alice, "Stomping Ground");
+        await game.ResolveAsync();
+
+        Assert.Equal(ZoneType.Battlefield, copy.Zone);
+        Assert.Equal("Superior Spider-Man", copy.GetEffectiveName());
+        Assert.Equal((4, 4), BoardSize(copy));
+        Assert.True(copy.HasEffectiveKeyword("Hexproof"));
+        foreach (var subtype in new[] { CardSubtype.Treefolk, CardSubtype.Spider, CardSubtype.Human, CardSubtype.Hero })
+            Assert.Contains(subtype, copy.GetEffectiveSubtypes());
+        Assert.Null(CopyEffects.CopiableValuesOf(copy).Spec.DefinedPowerToughness);
+    }
+
+    [Fact]
+    public void APrintedFixedCreatureCannotCarryACharacteristicDefiningSizeFrame()
+    {
+        using var game = new TestGame();
+        var invalid = CardDefinition.Creature("Invalid fixed Forest creature", "{G}", 4, 4)
+            .WithAbility(new ControlledSubtypePowerToughnessDef(CardType.Land, CardSubtype.Forest)).Build();
+
+        var failure = Assert.Throws<NotSupportedException>(() => DefinitionBuild.Build(invalid, game.Alice));
+
+        Assert.Contains("normal creature with two stars", failure.Message);
+    }
+
+    private static void AssertFixedElder(Creature creature)
+    {
+        Assert.Equal(Elder, creature.GetEffectiveName());
+        Assert.True(creature.HasEffectiveKeyword("Hexproof"));
+        Assert.Contains(CardSubtype.Treefolk, creature.GetEffectiveSubtypes());
+        Assert.Equal((4, 4), BoardSize(creature));
+        var spec = CopyEffects.CopiableValuesOf(creature).Spec;
+        Assert.Equal("{2}{G}", PrintedCharacteristics.Brace(spec.Values.ManaCost));
+        Assert.Contains(Majik.Core.ValueObjects.ManaColor.Green, spec.Values.Colors);
+        Assert.Null(spec.DefinedPowerToughness);
+        var face = Assert.Single(Assert.IsType<SelectedFaces>(spec.Faces).Faces);
+        Assert.DoesNotContain(face.Abilities, ability => ability is ControlledSubtypePowerToughnessDef);
     }
 
     private static (int Power, int Toughness) BoardSize(Creature creature) =>
