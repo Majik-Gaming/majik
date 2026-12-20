@@ -264,20 +264,31 @@ public sealed class FrameTriggersInAForkTests
         CarriedAsync(name, OtherHalves[name], stacked, supplied);
 
     [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task AnUpkeepIf_IsRecheckedAgainstTheChildForksOwnBoard(bool stacked)
+    [InlineData(false, null)]
+    [InlineData(true, null)]
+    [InlineData(false, "Garruk's Uprising")]
+    [InlineData(true, "Garruk's Uprising")]
+    [InlineData(false, "Beastbond Outcaster")]
+    [InlineData(true, "Beastbond Outcaster")]
+    public async Task AnInterveningIf_IsRecheckedAgainstTheChildForksOwnBoard(bool stacked, string? entering)
     {
         using var live = Game();
-        var frame = new TriggeredAbilityDef(new TriggerDef.YourStep(StepStateType.Upkeep),
-            new EffectDef.Draw(new QuantityDef.Fixed(1)))
-        {
-            If = new ConditionDef.YouControl(ObjectFilter.Is(CardType.Creature) & ObjectFilter.PowerAtLeast(4)),
-        };
-        var source = (Permanent)DefinitionBuild.Build(CardDefinition.Enchantment(Fixture, "").WithAbility(frame).Build(), live.Alice);
-        live.Place(live.Alice, source);
         var witness = (Permanent)live.Place(live.Alice, "Serra Angel");
-        await Evaluate(live, new StepStartedEvent(StepStateType.Upkeep, live.Alice));
+        if (entering is null)
+        {
+            var frame = new TriggeredAbilityDef(new TriggerDef.YourStep(StepStateType.Upkeep),
+                new EffectDef.Draw(new QuantityDef.Fixed(1)))
+            {
+                If = new ConditionDef.YouControl(ObjectFilter.Is(CardType.Creature) & ObjectFilter.PowerAtLeast(4)),
+            };
+            var source = (Permanent)DefinitionBuild.Build(CardDefinition.Enchantment(Fixture, "").WithAbility(frame).Build(), live.Alice);
+            live.Place(live.Alice, source);
+            await Evaluate(live, new StepStartedEvent(StepStateType.Upkeep, live.Alice));
+        }
+        else
+        {
+            live.Enter(live.Alice, entering);
+        }
         live.Services.Triggers.PendingCount.Should().Be(1);
         if (stacked) await StackAsync(live);
         var before = Fingerprint(live.Game);
