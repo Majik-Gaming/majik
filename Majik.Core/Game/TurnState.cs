@@ -240,9 +240,9 @@ public sealed class TurnState
 
     /// <summary>Records a creature going from the battlefield to a graveyard (Rule 700.4).</summary>
     public void RecordCreatureDied(Player? formerController) =>
-        RecordCreatureLeftBattlefield(formerController, died: true, token: false);
+        RecordCreatureLeftBattlefield(formerController, died: true);
 
-    internal void RecordCreatureLeftBattlefield(Player? formerController, bool died, bool token)
+    internal void RecordCreatureLeftBattlefield(Player? formerController, bool died, bool token = false)
     {
         var deaths = died ? 1 : 0;
         CreaturesDiedThisTurn += deaths;
