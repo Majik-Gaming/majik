@@ -587,6 +587,7 @@ public sealed class TriggeredLineProofTests(ITestOutputHelper output)
             }
             if (Proof().PartitionOf(line.Reading) == TriggeredLineFamily.CreatureCastPump)
             {
+                game.SetTurn(table.You);
                 await CreatureCastPumpInAGameTests.Verify(game, table.You, table.Put(name),
                     CreatureCastPumpInAGameTests.Expected(line.Reading));
                 continue;
@@ -718,6 +719,7 @@ public sealed class TriggeredLineProofTests(ITestOutputHelper output)
     [ProvesFamily(F, Scenario.ThreeSeats, Partition = UpkeepLandTokens)]
     [ProvesFamily(F, Scenario.ThreeSeats, Partition = OptionalEntersYours)]
     [ProvesFamily(F, Scenario.ThreeSeats, Partition = OptionalEntersAny)]
+    [InlineData(TriggeredLineFamily.CreatureCastPump)]
     public Task ThreeSeats_EveryCard_WorksForTheThirdSeat(string partition) =>
         partition == PlayerCastCounter ? OptionalCastCountersInAGameTests.PlayAncient(Variant.ThreeSeats)
             : Proof().Sweep(partition, Variant.ThreeSeats, Plays, output);
