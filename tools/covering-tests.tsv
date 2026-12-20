@@ -212,6 +212,12 @@ Majik.Core/Definitions/Frames/TriggeredAbilityDef.cs	Majik.Core.Tests	class	Defi
 Majik.Core/Definitions/Affected/TargetGroup.cs	Majik.Core.Api.Tests	class	Families.DestroySeveralTargetsInAGameTests	-	simultaneous destruction of surviving targets across declarations
 Majik.Core/Definitions/Affected/TargetGroup.cs	Majik.Core.Api.Tests	class	Families.DestroySeveralTargetsReplayTests	-	saved decisions and stacked declarations with an overlapping target
 Majik.Core/Definitions/Effects/Destroy.cs	Majik.Core.Api.Tests	class	Families.DestroySeveralTargetsInAGameTests	-	replacement and single destruction attempts in a simultaneous batch
+Majik.Core/CardText/Families/DestroyTargetFamily.cs	Majik.Core.Tests	class	CardText.Families.DestroyTargetWriterTests	-	Ordinary destroy paragraphs read and write their exact targets
+Majik.Core/CardText/Families/DestroyTargetFamily.cs	Majik.Core.Tests	class	CardData.CreatureSelfSacBusTests	-	Cathar Commando still publishes the paid sacrifice event
+Majik.Core/CardText/Families/DestroyTargetFamily.cs	Majik.Core.Api.Tests	class	Families.DestroyTargetLinesInAGameTests	-	Printed destruction on every eligible permanent type
+Majik.Core/CardText/Families/DestroyTargetFamily.cs	Majik.Core.Api.Tests	class	Families.DestroyTargetScenarioTests	-	Live destruction, target identity, replacement, and independent companion proofs
+Majik.Core.Api.Tests/Families/DestroyTargetProof.cs	Majik.Core.Api.Tests	class	Families.DestroyTargetScenarioTests	-	The shared baseline plays every destroy-target reading
+Majik.Core.Api.Tests/Families/DestroyTargetProof.cs	Majik.Core.Api.Tests	class	Families.FamilyProofGuardTests	-	The shared proof is complete and fails when the source line is removed
 Majik.Core/CardText/Families/DestroySeveralTargetsFamily.cs	Majik.Core.Tests	class	CardText.Families.DestroySeveralTargetsWriterTests	-	ordinary spell paragraphs read back to ordered required declarations
 Majik.Core/CardText/Families/DestroySeveralTargetsFamily.cs	Majik.Core.Api.Tests	class	Families.DestroySeveralTargetsInAGameTests	-	the generated spell matches all of its target slots
 Majik.Core.Tests/Definitions/Cases/EffectDefCreateTokenCopyCase.cs	Majik.Core.Tests	class	Definitions.DefinitionCaseRegistryTests	-	the typed token copy instruction has one structural sample

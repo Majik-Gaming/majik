@@ -1,0 +1,5 @@
+card	line	proved by	text
+Scrap	hash	b29d3e712d80977e	
+Scrap	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Instant
+Scrap	1	family:destroy-target(artifact)	Destroy target artifact.
+Scrap	2	family:cycling({2})	Cycling {2}
