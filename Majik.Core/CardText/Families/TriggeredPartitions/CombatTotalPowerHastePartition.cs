@@ -18,8 +18,12 @@ internal sealed class CombatTotalPowerHastePartition : TriggeredLinePartition
     internal override string Id => Name;
     internal override IReadOnlyList<string> Wordings { get; } = [OwnCombatWording];
 
-    // A total-power intervening condition must carry this proof before the already-supported effect is written.
-    internal override bool Owns(TriggeredAbilityDef frame) => frame.If is ConditionDef.CreaturesYouControlTotalPower;
+    internal override bool Owns(TriggeredAbilityDef frame) => frame is
+    {
+        When: TriggerDef.YourStep { Step: StepStateType.BeginningOfCombat },
+        If: ConditionDef.CreaturesYouControlTotalPower,
+        Effect: EffectDef.GrantKeywords,
+    };
 
     // CR 507.2, 603.4, 702.10. The step and the intervening check belong to the firing's controller.
     internal override bool Accepts(TriggeredAbilityDef frame) => frame is

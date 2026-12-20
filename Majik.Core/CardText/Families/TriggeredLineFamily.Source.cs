@@ -23,7 +23,7 @@ public sealed partial class TriggeredLineFamily : IAbilitySourceWriter
         {
             var registered = TriggeredLinePartition.OwnerOf(frame);
             var canWrite = registered is not null ? registered.Accepts(frame)
-                : !(frame.Optional || IsSelfCounters(frame)
+                : !(frame.Optional || IsSelfCounters(frame) || frame.If is ConditionDef.CreaturesYouControlTotalPower
                     || frame.When is TriggerDef.SpellCast or TriggerDef.BecomesTarget or TriggerDef.ObjectAttacks
                         or TriggerDef.YourCreatureSubtypeHitsAPlayer
                     || frame is { When: TriggerDef.EntersSelf, If: not null }
