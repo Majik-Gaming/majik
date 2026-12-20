@@ -239,6 +239,11 @@ Dispatchers that collect targets must not swallow `CastCancelledException` as an
 
 A filtered enters trigger can create one creature token with printed power, toughness, colour and subtype, optionally with flying (#6546, CR 111.2, 111.3, 603.6a). `CreatureTokenEffectFamily` reads those characteristics into `EffectDef.CreateCreatureTokens`. The effect names the token after its subtypes followed by “Token” (CR 111.4). The proved frame watches for a nontoken creature of the printed kind under its controller. The firing keeps that controller after its source leaves. `TokenFactory.CreateOnBattlefieldAsync` processes the creation replacement and the token's entry (CR 113.7a, 603.3a, 614.16, 701.7a).
 
+Esika's Chariot creates its two Cat Tokens in one instruction. Creation replacements see the total count, and all the
+resulting tokens enter before their move events are announced (CR 614.16, 701.7a). A declared attack by the Chariot gives
+each firing one controlled token target. At resolution the firing rechecks that target and copies its copiable values
+through `TokenFactory.CreateCopiesAsync` (CR 508.3a, 603.3d, 608.2b, 707.2).
+
 A fixed draw for the resolving controller uses `Fx.ControllerDraws` in a spell
 template or legacy definition, or `EffectDef.Draw` in a typed spell definition.
 Both await `Fx.DrawCardsAsync` with the live resolution. The draw count can
