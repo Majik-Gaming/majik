@@ -25,11 +25,11 @@ public abstract record ConditionDef : IDefinitionData
 
     /// <summary>Asked as an effect resolves (CR 608.2c): "you" is the controller of the resolving ability, and the source, as it is or as it
     /// left (CR 400.7), only anchors the read. False with no source.</summary>
-    internal bool Holds(EffectContext context) =>
+    internal virtual bool Holds(EffectContext context) =>
         context.Source is { } source
         && LiveDefinition.Matches(AsFilter(), context.Scope with { SourceHasLeft = context.SourceHasLeft }, source);
 
-    internal bool Holds(Permanent source, Player you) =>
+    internal virtual bool Holds(Permanent source, Player you) =>
         LiveDefinition.Matches(AsFilter(), new LiveScope(source, you, source.ActiveEffects), source);
 
     /// <summary>Whether the condition asks something of the object the ability is from (its power, its counters, what is
@@ -40,7 +40,7 @@ public abstract record ConditionDef : IDefinitionData
 
     /// <summary>Bind the filter once. At the event and at resolution, read it with the firing's controller and source object
     /// (CR 603.3a, 603.4, 109.5). A source that left and returned is a new object and counts as "another" (CR 400.7).</summary>
-    internal Func<TriggeredAbility, bool> BindTriggerCheck()
+    internal virtual Func<TriggeredAbility, bool> BindTriggerCheck()
     {
         var filter = AsFilter();
         return firing =>
@@ -49,6 +49,23 @@ public abstract record ConditionDef : IDefinitionData
             var left = firing.SourceObject is { } named && named.CardId == source.Ref.CardId && named != source.Ref;
             return LiveDefinition.Matches(filter, new LiveScope(source, firing.Controller, source.ActiveEffects, SourceHasLeft: left), source);
         };
+    }
+
+    /// <summary>CR 702.174b, 400.7d. The spell that became this permanent had a promised recipient.</summary>
+    public sealed record GiftWasPromised : ConditionDef
+    {
+        internal override bool AsksTheSource => true;
+
+        internal override ObjectFilter AsFilter() =>
+            throw new NotSupportedException("A Gift promise is a choice of the exact entering object.");
+
+        internal override bool Holds(EffectContext context) => context.Source is Card source
+            && source.PermanentGiftRecipientOn(context.Resolution.SourceObject) is not null;
+
+        internal override bool Holds(Permanent source, Player you) => source.PermanentGiftRecipientOn(source.Ref) is not null;
+
+        internal override Func<TriggeredAbility, bool> BindTriggerCheck() =>
+            static firing => firing.Source is Card source && source.PermanentGiftRecipientOn(firing.SourceObject) is not null;
     }
 
     /// <summary>CR 702.179e. “You have max speed.”</summary>

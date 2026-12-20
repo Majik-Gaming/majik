@@ -60,6 +60,14 @@ with its own stack, players and services. Complete templates from the same
 immutable pool without additional payments bind on the first target request
 or at resolution, when the resolver rechecks the held targets (CR 608.2b).
 
+For a permanent with Gift, the caster may promise the gift to an opponent as
+an additional cost. When the spell or a copy of it becomes a permanent, the
+recipient is attached to that incarnation. The Gift and any printed
+gift-dependent enters ability trigger separately. An intervening condition
+and delivery can still read the original entry if the permanent has left.
+The chosen recipient who leaves the game receives nothing (CR 400.7d,
+603.4, 702.174, 707.10, 800.4a).
+
 A rules copy uses the same program for a new occurrence under the copying
 effect's controller. The copy retains its appearance and paid choices. Any
 new target changes only its selected slot, and retained targets keep their

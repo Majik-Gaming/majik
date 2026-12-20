@@ -97,6 +97,14 @@ public partial class Card : ICard
     /// <see cref="IObjectView"/>.</summary>
     internal CastStamps CastOfThisObject => _object?.Cast ?? new CastStamps();
 
+    internal void SetPermanentGiftRecipient(Guid recipient) => CastWrite.PermanentGiftRecipientId = recipient;
+
+    // CR 400.7d, 608.2h. The choice belongs to the named permanent, including after a later reentry.
+    internal Guid? PermanentGiftRecipientOn(ObjectRef? reference) =>
+        reference is not { } named || named.CardId != Ref.CardId ? null
+        : named == Ref ? _object?.Cast?.PermanentGiftRecipientId
+        : Memory?.Of(named) is IObjectView departed ? departed.Cast.PermanentGiftRecipientId : null;
+
     /// <summary>The last known information of this card's game
     /// (<see cref="Players.Player.Memory"/>); null for a card nobody owns.</summary>
     internal LastKnownStore? Memory => (Owner ?? Controller)?.Memory;

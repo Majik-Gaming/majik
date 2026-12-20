@@ -15,6 +15,8 @@ public abstract partial record EffectDef
     /// </summary>
     public sealed record Backup : EffectDef
     {
+        internal override string TriggerKeyword => Keyword;
+
         /// <summary>The keyword's name (CR 702.165).</summary>
         public const string Keyword = "Backup";
 
