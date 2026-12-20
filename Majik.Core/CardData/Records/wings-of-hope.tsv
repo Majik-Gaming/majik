@@ -1,0 +1,5 @@
+card	line	proved by	text
+Wings of Hope	hash	90c0f85c89270af4	
+Wings of Hope	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W}{U} Enchantment — Aura
+Wings of Hope	1	family:enchant-creature(creature)	Enchant creature
+Wings of Hope	2	family:static-bonus(enchanted +1/+3 flying)	Enchanted creature gets +1/+3 and has flying.

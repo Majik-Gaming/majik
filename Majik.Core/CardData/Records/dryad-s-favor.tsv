@@ -1,0 +1,5 @@
+card	line	proved by	text
+Dryad's Favor	hash	5c32170370c1cd15	
+Dryad's Favor	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G} Enchantment — Aura
+Dryad's Favor	1	family:enchant-creature(creature)	Enchant creature
+Dryad's Favor	2	family:static-bonus(enchanted forestwalk)	Enchanted creature has forestwalk.

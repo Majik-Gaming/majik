@@ -1,0 +1,5 @@
+card	line	proved by	text
+Untamed Hunger	hash	91030aab02669447	
+Untamed Hunger	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Enchantment — Aura
+Untamed Hunger	1	family:enchant-creature(creature)	Enchant creature
+Untamed Hunger	2	family:static-bonus(enchanted +2/+1 menace)	Enchanted creature gets +2/+1 and has menace.
