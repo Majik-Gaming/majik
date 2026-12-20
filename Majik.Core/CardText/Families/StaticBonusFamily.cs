@@ -13,8 +13,8 @@ namespace Majik.Core.CardText.Families;
 /// <summary>
 /// A static ability of an Equipment or an Aura that changes the creature it is attached to (CR 611.3a), as a whole line of
 /// a one-faced card: "Equipped creature gets +1/+1 and has trample.", "Enchanted creature has flying and first strike.",
-/// "Enchanted creature gets -2/-2." Also reads a single keyword granted to creatures you control or attacking creatures
-/// you control, and fixed power and toughness bonuses for creatures you control of a printed creature subtype.
+/// "Enchanted creature gets -2/-2." Also reads a single keyword granted to all, other, or attacking creatures you
+/// control, and fixed power and toughness bonuses for controlled permanents of a printed creature subtype.
 /// The power and toughness change applies in layer 7c (CR 613.4c) and the keywords in layer 6 (CR 613.1f).
 /// The subject is "Equipped creature" on an Equipment (CR 301.5) and "Enchanted creature" on an Aura (CR 303.4); the
 /// verb agrees with it, and a card that is also a creature (Bestow, Reconfigure) is not read.
@@ -62,7 +62,7 @@ public sealed partial class StaticBonusFamily : WholeLineFamily, IAbilitySourceW
         {
             Form = ProofForm.Scenarios,
             Item = "Majik-Gaming/majik#5940",
-            Partitions = [AttachedPt, AttachedLowersToughness, AttachedKeywords, AttachedPtKeywords, GroupKeywords, GroupPt],
+            Partitions = [AttachedPt, AttachedLowersToughness, AttachedKeywords, AttachedPtKeywords, GroupKeywords, GroupPt, GroupPtOther],
             Exclusions =
             [
                 new ScenarioExclusion(Scenario.Replacement,
@@ -73,11 +73,10 @@ public sealed partial class StaticBonusFamily : WholeLineFamily, IAbilitySourceW
 
     /// <summary>What a reading holds: the subject word, the change of power and toughness, and the keywords as printed.</summary>
     internal sealed record Parts(string Subject, (int Power, int Toughness)? Change, ImmutableArray<string> Keywords,
-        CardSubtype? GroupSubtype = null)
+        CardSubtype? GroupSubtype = null, bool ExcludesSource = false)
     {
         internal bool Equipment => Subject == Equipped;
         internal bool IsGroup => Subject is Controlled or OtherControlled or Attacking;
-        internal bool OtherOnly => Subject == OtherControlled;
         internal bool AttackingOnly => Subject == Attacking;
     }
 
@@ -85,6 +84,7 @@ public sealed partial class StaticBonusFamily : WholeLineFamily, IAbilitySourceW
     public static string? PartitionOf(LineReading reading) => Parse(reading.Parameters) switch
     {
         null => null,
+        { GroupSubtype: not null, ExcludesSource: true } => GroupPtOther,
         { GroupSubtype: not null } => GroupPt,
         { IsGroup: true } => GroupKeywords,
         { Change.Toughness: < 0 } => AttachedLowersToughness,
@@ -121,7 +121,7 @@ public sealed partial class StaticBonusFamily : WholeLineFamily, IAbilitySourceW
     protected override string? PrintLine(LineReading reading)
     {
         if (reading.Self is not null || reading.Rest is not null || Parse(reading.Parameters) is not { } parts) return null;
-        if (parts.GroupSubtype is { } subtype && parts.Change is { } groupPt) return PrintGroupPt(subtype, groupPt);
+        if (parts.GroupSubtype is { } subtype && parts.Change is { } groupPt) return PrintGroupPt(subtype, groupPt, parts.ExcludesSource);
         if (parts.IsGroup) return PrintGroup(parts);
         var subject = parts.Equipment ? "Equipped creature" : "Enchanted creature";
         var keywords = parts.Keywords.IsEmpty ? null : $"has {List(parts.Keywords)}";
@@ -141,7 +141,7 @@ public sealed partial class StaticBonusFamily : WholeLineFamily, IAbilitySourceW
         if (TryRender(reading) is null || Parse(reading.Parameters) is not { } parts) return null;
         return Seq.Of<AbilityDef>(parts switch
         {
-            { GroupSubtype: { } subtype, Change: { } change } => new AbilityDef.Static(GroupPtEffect(subtype, change)),
+            { GroupSubtype: { } subtype, Change: { } change } => new AbilityDef.Static(GroupPtEffect(subtype, change, parts.ExcludesSource)),
             { IsGroup: true } => GroupKeyword(SliceInfo.Sentence(parts.Keywords[0]), parts.Subject),
             _ => new AbilityDef.Static(Effect(parts.Change, parts.Keywords.Select(SliceInfo.Sentence))),
         });
@@ -259,7 +259,8 @@ public sealed partial class StaticBonusFamily : WholeLineFamily, IAbilitySourceW
     /// <summary>What a citation's parameters hold, or null when they are not ones this family reads.</summary>
     internal static Parts? Parse(string parameters)
     {
-        if (parameters.StartsWith(GroupPt + " ", StringComparison.Ordinal)) return ParseGroupPt(parameters);
+        if (parameters.StartsWith(GroupPt + " ", StringComparison.Ordinal)
+            || parameters.StartsWith(GroupPtOther + " ", StringComparison.Ordinal)) return ParseGroupPt(parameters);
         if (Parameters.Match(parameters) is not { Success: true } m) return null;
         (int, int)? change = m.Groups["power"].Success ? (Number(m.Groups["power"].Value), Number(m.Groups["toughness"].Value)) : null;
         ImmutableArray<string> keywords = [];
@@ -269,7 +270,8 @@ public sealed partial class StaticBonusFamily : WholeLineFamily, IAbilitySourceW
             if (items.Any(item => !IsReadKeyword(item)) || items.Distinct(StringComparer.Ordinal).Count() != items.Length) return null;
             keywords = [.. items];
         }
-        var parts = new Parts(m.Groups["subject"].Value, change, keywords);
+        var subject = m.Groups["subject"].Value;
+        var parts = new Parts(subject, change, keywords, ExcludesSource: subject == OtherControlled);
         if (parts.IsGroup) return change is null && keywords.Length == 1 ? parts : null;
         return change is null && keywords.IsEmpty ? null : parts;
     }

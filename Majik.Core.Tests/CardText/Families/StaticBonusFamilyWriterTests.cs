@@ -131,6 +131,37 @@ public sealed class StaticBonusFamilyWriterTests
     }
 
     private const string DragonBonus = "Dragon creatures you control get +3/+3.";
+    private const string OtherDinosaurs = "Other Dinosaurs you control get +1/+1.";
+
+    [Theory]
+    [InlineData(OtherDinosaurs, CardSubtype.Dinosaur, 1, 1)]
+    [InlineData("Other Vampires you control get +2/+0.", CardSubtype.Vampire, 2, 0)]
+    public void WritesTheExactOtherSubtypeSelector(string line, CardSubtype subtype, int power, int toughness)
+    {
+        var row = Row("Fixture Lord", $"Creature — {subtype}", text: line, cost: "{2}", power: "3", toughness: "3");
+        var reading = Family.Read(row, line)!;
+        reading.Parameters.Should().Be($"group-pt-other {subtype} +{power}/+{toughness}");
+        Family.TryRender(reading).Should().Be(line);
+        Family.Uncite(Family.Cite(reading), row).Should().Be(reading);
+        var ability = Family.Define(reading)!.Value.Single().Should().BeOfType<AbilityDef.Static>().Which;
+        ability.Effect.Affects.Should().Be(Selector.Permanents(ObjectFilter.Is(subtype) & ObjectFilter.YouControl & ObjectFilter.Other));
+        _writer.TryWriteAbility(ability, row.Name)!.Value.Call.Should()
+            .Contain($"ObjectFilter.Is(CardSubtype.{subtype}) & ObjectFilter.YouControl")
+            .And.Contain("& ObjectFilter.Other")
+            .And.Contain($"PtFormula.Of({power}, {toughness})");
+    }
+
+    [Theory]
+    [InlineData("Equipped creature has “Flying.\n" + OtherDinosaurs + "\nTrample.”")]
+    [InlineData("Station\n8+ | " + OtherDinosaurs)]
+    [InlineData("Choose one —\n• " + OtherDinosaurs + "\n• Draw a card.")]
+    public void AnOtherSubtypeBonusAlsoRequiresItsOwnOrdinaryParagraph(string oracle)
+    {
+        var row = Row("Fixture Lord", "Creature — Dinosaur", text: oracle, cost: "{2}", power: "3", toughness: "3");
+        Family.Read(row, OtherDinosaurs).Should().BeNull();
+        foreach (var printed in PrintedLines.Of(row).Skip(1))
+            Family.Read(row, printed).Should().BeNull();
+    }
 
     [Theory]
     [InlineData("Station\n12+ | Flying\n" + DragonBonus, "Artifact — Spacecraft")]
@@ -232,6 +263,10 @@ public sealed class StaticBonusFamilyWriterTests
 
     [Theory]
     [InlineData("Other Dragon creatures you control get +3/+3.")]
+    [InlineData("Other creatures you control get +1/+1.")]
+    [InlineData("Other Dragons your opponents control get +1/+1.")]
+    [InlineData("Other Elves and Dinosaurs you control get +1/+1.")]
+    [InlineData("Other red Dinosaurs you control get +1/+1.")]
     [InlineData("Dragon creatures opponents control get +3/+3.")]
     [InlineData("Attacking Dragon creatures you control get +3/+3.")]
     [InlineData("Dragons you control get +3/+3.")]

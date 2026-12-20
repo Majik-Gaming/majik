@@ -59,16 +59,18 @@ public sealed partial class CreatureTokenEffectFamily : INodeFamily<EffectDef.Cr
 
     internal static bool CanWrite(EffectDef.CreateCreatureTokens node) => node is
     {
-        Count: QuantityDef.Fixed { Value: 1 or 2 },
         Power: >= 0,
         Toughness: > 0,
         Color: ManaColor.White or ManaColor.Blue or ManaColor.Black or ManaColor.Red or ManaColor.Green,
         Subtypes: [var subtype],
-    } && CreatureTypes.IsCreatureType(subtype) && (node.Keywords is [] or ["Flying"]);
+    } && CreatureTypes.IsCreatureType(subtype) && (node is
+        { Count: QuantityDef.Fixed { Value: 1 or 2 }, Keywords: [] or ["Flying"] }
+        or { Count: QuantityDef.CreaturesAttackingYou, Keywords: ["Reach"] });
 
     public string Render(EffectDef.CreateCreatureTokens node, IRenderer renderer)
     {
-        if (!CanWrite(node)) throw new InvalidOperationException($"{Id} does not write {node}.");
+        if (node.Count is not QuantityDef.Fixed || !CanWrite(node))
+            throw new InvalidOperationException($"{Id} does not write {node}.");
         var pair = node.Count is QuantityDef.Fixed { Value: 2 };
         var keyword = node.Keywords.Count == 0 ? "" : " with " + renderer.Render(NodeKind.Keyword, new AbilityDef.Keyword(node.Keywords[0]));
         return $"create {(pair ? "two" : "a")} {DefinitionLiterals.Number(node.Power)}/{DefinitionLiterals.Number(node.Toughness)} "
