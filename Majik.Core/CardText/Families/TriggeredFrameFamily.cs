@@ -138,6 +138,13 @@ public sealed partial class TriggeredFrameFamily : INodeFamily<TriggeredAbilityD
             && FixedOpponentDamage.Read(new Phrase(effect, phrase.Card)) is { } damage)
             return (new TriggeredAbilityDef(trigger, damage), []);
 
+        if (trigger is TriggerDef.AttacksSelf { While: null } && condition is ConditionDef.YouControlAtLeast
+            && word is null && CreatureFormEffect.Read(new Phrase(effect, phrase.Card)) is { } form)
+        {
+            var frame = new TriggeredAbilityDef(trigger, form) { If = condition };
+            return TriggeredLineFamily.IsInterveningAttackForm(frame) ? (frame, []) : null;
+        }
+
         // The effect is the rest of the sentence, printed in lower case after the comma. A family that reads a sentence
         // of its own ("Regenerate ...") takes it capitalised.
         var read = session.Read<EffectDef>(NodeKind.Effect, new Phrase(effect, phrase.Card, trigger.Referent))
@@ -158,7 +165,8 @@ public sealed partial class TriggeredFrameFamily : INodeFamily<TriggeredAbilityD
     public string Render(TriggeredAbilityDef node, IRenderer renderer)
     {
         renderer.UseTargets([.. node.Targets]);
-        var effect = (node.When is TriggerDef.Expend || TriggeredLineFamily.IsFilteredCastOpponentDamage(node)
+        var effect = (node.Effect is EffectDef.BecomeCreatureForm form ? CreatureFormEffect.Render(form) : null)
+            ?? (node.When is TriggerDef.Expend || TriggeredLineFamily.IsFilteredCastOpponentDamage(node)
                 ? FixedOpponentDamage.Render(node.Effect) : null)
             ?? (CastSpellPowerSequence.CanRead(node.When) ? CastSpellPowerSequence.Render(node.Effect, renderer) : null)
             ?? renderer.Render(NodeKind.Effect, node.Effect);

@@ -29,6 +29,7 @@ public sealed class TypeAndColorEffectsAsDataTests
         TypeChange.Add(types: [CardType.Artifact], subtypes: [CardSubtype.Elf], supertypes: [CardSupertype.Snow]),
         TypeChange.Remove(types: [CardType.Creature], subtypes: [CardSubtype.Forest], supertypes: [CardSupertype.Legendary]),
         TypeChange.SetLandTypes(CardSubtype.Mountain),
+        TypeChange.SetCreatureForm(CardSubtype.Elk),
         TypeChange.Remove(subtypes: CreatureTypes.AllSubtypes),
     ];
 
@@ -48,6 +49,16 @@ public sealed class TypeAndColorEffectsAsDataTests
         Supertypes = [CardSupertype.Legendary],
         Colors = [ManaColor.Green],
     };
+
+    [Fact]
+    public void SettingTheSameColorsIsTheSameDefinitionRegardlessOfOrder()
+    {
+        var colors = ColorChange.Set(ManaColor.Blue, ManaColor.Green);
+        var reordered = ColorChange.Set(ManaColor.Green, ManaColor.Blue);
+        colors.Should().Be(reordered);
+        colors.GetHashCode().Should().Be(reordered.GetHashCode());
+        colors.Should().NotBe(ColorChange.Set(ManaColor.Blue, ManaColor.White));
+    }
 
     [Fact]
     public void EveryTypeAndColourChange_DoesTheSameToTheWorkingSetAsToTheRow()

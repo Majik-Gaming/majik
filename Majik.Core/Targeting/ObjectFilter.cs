@@ -68,6 +68,9 @@ public abstract record ObjectFilter
     /// <summary>"An opponent controls".</summary>
     public static ObjectFilter OpponentControls { get; } = new Not(new ControlledByYou());
 
+    /// <summary>CR 102.2–4. The object is controlled by a player on an opposing side.</summary>
+    internal static ObjectFilter AnOpponentControls { get; } = new ControlledByAnOpponent();
+
     /// <summary>"Other": not the effect's source.</summary>
     public static ObjectFilter Other { get; } = new NotTheSource();
 
@@ -337,6 +340,8 @@ public abstract record ObjectFilter
         internal override CharacteristicSet Reads => CharacteristicSet.Controller;
     }
 
+    internal sealed record ControlledByAnOpponent : LiveOnly;
+
     internal sealed record NotTheSource : ObjectFilter
     {
         public override bool Matches(EffectScope scope, BoardObject obj, ObjectCharacteristics now) => obj.Ref != scope.Source;
@@ -598,13 +603,11 @@ public abstract record ObjectFilter
     }
 
     /// <summary>A condition about the game as it is (hands, libraries) or as the turn went (damage, attackers) that the layer engine's board does
-    /// not hold: only <see cref="Majik.Core.Effects.LiveDefinition"/> reads it, so it is asked when a line says "if" or "activate only if", at
-    /// the moment it is asked. <see cref="Majik.Core.Effects.LiveDefinition.Supports(ObjectFilter?, bool)"/> says no to it, so no static rule
-    /// is built on one.</summary>
+    /// not hold: only <see cref="Majik.Core.Effects.LiveDefinition"/> reads it at the moment a condition or target asks.</summary>
     internal abstract record LiveOnly : ObjectFilter
     {
         public sealed override bool Matches(EffectScope scope, BoardObject obj, ObjectCharacteristics now) =>
-            throw new NotSupportedException($"{GetType().Name} reads the live game and is asked by a condition only, never by the layer engine.");
+            throw new NotSupportedException($"{GetType().Name} reads the live game and cannot run in a layer pass.");
 
         internal sealed override CharacteristicSet Reads => CharacteristicSet.None;
     }

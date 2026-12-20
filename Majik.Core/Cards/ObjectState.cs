@@ -177,6 +177,7 @@ internal sealed class CastStamps
     public bool WasOffspringPaid;
     public bool WasCastForSurge;
     public bool HasGiftPromised;
+    public Guid? PermanentGiftRecipientId;
     public bool WasCastForMadnessCost;
     public bool WasCast;
     public bool WasCastFromHand;
