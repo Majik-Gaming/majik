@@ -237,6 +237,7 @@ internal static class LiveDefinition
     {
         Quantity.Constant q => q.Value,
         Quantity.CountOf { Selector: ZoneSelector zone } => Count(zone, scope),
+        Quantity.GreatestPowerOf { Selector: ZoneSelector { Zone: ZoneType.Battlefield } zone } => GreatestPower(zone, scope),
         Quantity.UnspentMana q => q.Count(scope.You?.ManaPool.Counts ?? default),
         Quantity.LifeOfYou => LifeOf(scope.You),
         Quantity.Sum q => Evaluate(q.A, scope) + Evaluate(q.B, scope),
@@ -383,6 +384,24 @@ internal static class LiveDefinition
                 if (cards[i] is Card card && Matches(selector.Filter, scope, card)) count++;
         }
         return count;
+    }
+
+    // CR 107.1b, 107.2, 208.3: compare effective powers as signed numbers and use zero for an empty group.
+    private static int GreatestPower(ZoneSelector selector, in LiveScope scope)
+    {
+        int? greatest = null;
+        foreach (var player in scope.Players)
+        {
+            var cards = player.Zones.Battlefield.CardsView;
+            for (var i = 0; i < cards.Count; i++)
+            {
+                if (cards[i] is not Permanent card || !card.IsEffectivelyCreature() || !Picks(selector, scope, card))
+                    continue;
+                var power = card.GetEffectivePower();
+                greatest = greatest is { } previous ? Math.Max(previous, power) : power;
+            }
+        }
+        return greatest ?? 0;
     }
 
     // CR 109.5: "you control" is the battlefield list of the player, which holds the permanents they control now.

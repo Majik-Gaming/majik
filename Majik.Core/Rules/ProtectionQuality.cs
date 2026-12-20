@@ -43,7 +43,7 @@ public abstract record ProtectionQuality
     public sealed record Colorless() : ProtectionQuality
     {
         public override bool Matches(object source) =>
-            Characteristics.Card(source) is not null && Characteristics.Colors(source).Count == 0;
+            (source is ObjectSnapshot || Characteristics.Card(source) is not null) && Characteristics.Colors(source).Count == 0;
     }
 
     /// <summary>From multicolored (two or more colours, CR 105.4).</summary>
@@ -84,7 +84,7 @@ public abstract record ProtectionQuality
         public override bool Matches(object source) => source switch
         {
             Entering { Copy: { } copy } => copy.Values.Supertypes.Contains(Supertype),
-            DamageSourceInfo { LastKnown.DamageCharacteristics: { } last } => last.Supertypes.Contains(Supertype),
+            _ when Characteristics.LastKnown(source)?.DamageCharacteristics is { } last => last.Supertypes.Contains(Supertype),
             DamageSourceInfo { Source: Permanent permanent } => permanent.HasEffectiveSupertype(Supertype),
             _ => Characteristics.Card(source) is { } c && c.HasSupertype(Supertype),
         };
@@ -100,7 +100,7 @@ public abstract record ProtectionQuality
     public sealed record Everything() : ProtectionQuality
     {
         public override bool Matches(object source) =>
-            ReferenceEquals(source, Protection.UnknownSource) || Characteristics.Card(source) is not null;
+            ReferenceEquals(source, Protection.UnknownSource) || source is ObjectSnapshot || Characteristics.Card(source) is not null;
     }
 
     /// <summary>From a player: each object that player controls (CR 702.16k-style
@@ -117,7 +117,7 @@ public abstract record ProtectionQuality
         public override bool Matches(object source)
         {
             if (source is Entering { Copy: { } copy }) return copy.Values.Names.Has(Name);
-            if (source is DamageSourceInfo { LastKnown: { } last }) return last.Names.Has(Name);
+            if (Characteristics.LastKnown(source) is { } last) return last.Names.Has(Name);
             var card = Characteristics.Card(Stack.StackEntry.Unwrap(source));
             if (card is Card concrete && Stack.StackEntry.SourceObjectOf(source) is { } reference
                 && ObjectViews.Of(concrete, reference) is ObjectSnapshot departed)
@@ -267,12 +267,18 @@ public abstract record ProtectionQuality
     /// The characteristics of a source (CR 702.16: protection looks at the
     /// source's characteristics). A permanent is read through its effective
     /// (layered) characteristics; a spell through its card; an ability through
-    /// the object it came from. An object that has left the battlefield or the
-    /// stack keeps the characteristics it last had there (CR 113.7a, 608.2h),
-    /// which the card object retains.
+    /// the object it came from. For a departed source, the snapshot holds its
+    /// last known characteristics (CR 113.7a, 608.2b, 608.2h).
     /// </summary>
     internal static class Characteristics
     {
+        internal static ObjectSnapshot? LastKnown(object source) => source switch
+        {
+            ObjectSnapshot snapshot => snapshot,
+            DamageSourceInfo damage => damage.LastKnown,
+            _ => null,
+        };
+
         public static ICard? Card(object source) => source switch
         {
             Entering entry => entry.Aura,
@@ -287,7 +293,7 @@ public abstract record ProtectionQuality
         public static IReadOnlySet<ManaColor> Colors(object source) => source switch
         {
             Entering { Copy: { } copy } => copy.Values.Colors,
-            DamageSourceInfo { LastKnown.DamageCharacteristics: { } last } => last.Colors,
+            _ when LastKnown(source)?.DamageCharacteristics is { } last => last.Colors,
             _ => Card(source) switch
             {
                 Permanent p => p.GetEffectiveColors(),
@@ -299,7 +305,7 @@ public abstract record ProtectionQuality
         public static IReadOnlyCollection<CardType> Types(object source) => source switch
         {
             Entering { Copy: { } copy } => copy.Values.Types,
-            DamageSourceInfo { LastKnown.DamageCharacteristics: { } last } => last.Types,
+            _ when LastKnown(source)?.DamageCharacteristics is { } last => last.Types,
             _ => Card(source) switch
             {
                 Permanent { ActiveEffects: { } fx } p => fx.Compute(p).Types,
@@ -311,7 +317,7 @@ public abstract record ProtectionQuality
         public static IReadOnlySet<CardSubtype> Subtypes(object source) => source switch
         {
             Entering { Copy: { } copy } => copy.Values.Subtypes,
-            DamageSourceInfo { LastKnown.DamageCharacteristics: { } last } => last.Subtypes,
+            _ when LastKnown(source)?.DamageCharacteristics is { } last => last.Subtypes,
             _ => Card(source) switch
             {
                 Permanent p => p.GetEffectiveSubtypes(),
@@ -322,7 +328,7 @@ public abstract record ProtectionQuality
 
         public static int? ManaValue(object source)
         {
-            if (source is DamageSourceInfo { LastKnown.DamageCharacteristics: { } last }) return last.ManaValue;
+            if (LastKnown(source)?.DamageCharacteristics is { } last) return last.ManaValue;
             var card = Card(source);
             if (card is Permanent permanent && source is not Entering { Copy: not null })
                 return permanent.GetEffectiveManaValue();
@@ -335,6 +341,7 @@ public abstract record ProtectionQuality
         public static Player? Controller(object source) => source switch
         {
             Entering entry => entry.You,
+            ObjectSnapshot snapshot => snapshot.Controller,
             DamageSourceInfo info => info.Controller,
             Majik.Core.Spells.ISpell s => s.Card.Controller,
             _ => Card(source)?.Controller,

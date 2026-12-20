@@ -391,8 +391,8 @@ public sealed partial class ActivatedRestrictionTests(ITestOutputHelper output)
         var without = new ActivatedAbility(source, scene.You,
             costs: frame.Bind(source, scene.You, line).Costs,
             effects: [new ActivatedAbilityDef.BoundEffect(frame.Effect, source, line)]) { Definition = frame };
-        var face = new CardEntityFace(source.Name, TypeLine: "Creature");
-        var occurrence = Assert.Single(LineSplitter.Lines(line, face: source.Name));
+        var face = new CardEntity { Name = source.Name, TypeLine = "Creature", OracleText = line };
+        var occurrence = PrintedLines.Of(face)[1];
         Assert.Null(PrintedStructure.UnreadText(occurrence, face, [frame.Bind(source, scene.You, line)], flip: false));
         Assert.Equal(line, PrintedStructure.UnreadText(occurrence, face, [without], flip: false));
     }

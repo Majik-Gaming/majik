@@ -29,6 +29,7 @@ internal sealed partial record TriggeredWords(string Trigger, string Subject, in
 {
     public (int MinimumPower, int Draws)? UpkeepIf { get; init; }
     public int? SelfEntryMinimumPower { get; init; }
+    public (int MinimumLands, TriggeredCreatureToken Token)? UpkeepLandToken { get; init; }
 
     public TriggeredCastPower? CastPower { get; init; }
 
@@ -96,6 +97,8 @@ internal sealed partial record TriggeredWords(string Trigger, string Subject, in
             return new(trigger, "", 0, 0, [], null, 0, []) { UpkeepIf = upkeep };
         if (trigger == "When ~ enters" && TriggeredUpkeepIf.Read(effect) is { Draws: 1 } entry)
             return new(trigger, "", 0, 0, [], null, 0, []) { SelfEntryMinimumPower = entry.MinimumPower };
+        if (trigger == "At the beginning of your upkeep" && TriggeredUpkeepIf.ReadLandToken(effect) is { } landToken)
+            return new(trigger, "", 0, 0, [], null, 0, []) { UpkeepLandToken = landToken };
         if (trigger == "Whenever you cast a creature spell" && TriggeredCastPower.Read(effect) is { } castPower)
             return new(trigger, "~", 0, 0, [], CounterType.PlusOnePlusOne, castPower.Counters, []) { CastPower = castPower };
         var optional = effect.StartsWith("you may put ", StringComparison.Ordinal);
@@ -337,6 +340,11 @@ internal static partial class TriggeredLineGames
         if (words.SelfEntryMinimumPower is { } minimum)
         {
             await SelfEntryPowerDrawInAGameTests.Verify(game, you, enter!, minimum);
+            return;
+        }
+        if (words.UpkeepLandToken is { } landToken)
+        {
+            await TriggeredUpkeepIf.VerifyLandToken(game, you, foe, source!, landToken.MinimumLands, landToken.Token, sourceLeaves);
             return;
         }
         if (words.CastPower is { } castPower)

@@ -7,10 +7,8 @@ namespace Majik.Core.Domain.DomainEvents;
 /// <summary>
 /// CR 701.21 — fires the moment a permanent becomes tapped, at <em>every</em>
 /// tap site (a tap cost, a "tap target …" effect, the attack tap CR 508.1f,
-/// or a manual <see cref="Permanent.Tap()"/>). Published by
-/// <see cref="Permanent.Tap(Player?)"/> via the ambient
-/// <see cref="EventBusRegistry"/> — exactly once per real tap (the method
-/// throws if the permanent is already tapped, so it never double-fires).
+/// or a manual <see cref="Permanent.Tap()"/>). The permanent announces each
+/// committed tap once via the ambient <see cref="EventBusRegistry"/>.
 ///
 /// <para>
 /// <see cref="CausedBy"/> records the player who <em>tapped</em> the permanent

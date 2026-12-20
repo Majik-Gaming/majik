@@ -27,6 +27,7 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
     internal const string Enters = "enters";
     internal const string Dies = "dies";
     internal const string Attacks = "attacks";
+    internal const string QualifiedAttackStun = "qualified-attack-stun";
     internal const string EntersOrDies = "enters-or-dies";
     internal const string EntersOrAttacks = "enters-or-attacks";
     internal const string LandEnters = "land-enters";
@@ -34,10 +35,12 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
     internal const string ObjectEntersAny = "object-enters-any";
     internal const string ObjectEntersOpponents = "object-enters-opponents";
     internal const string ObjectEntersOrSelf = "object-enters-or-self";
+    internal const string EntryToughnessLife = "entry-toughness-life";
     internal const string ObjectEntersBatch = "object-enters-batch";
     internal const string CombatDamage = "combat-damage";
     internal const string CreaturesHit = "your-creatures-hit";
     internal const string Step = "your-step";
+    internal const string EachCombatDouble = "each-combat-double";
     internal const string UpkeepExilePlay = "upkeep-exile-play";
     internal const string Expend = "expend";
     internal const string SpellCastDraw = "spell-cast-draw";
@@ -50,15 +53,16 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
     // CR 603.4: draws gated on a creature's power have separate proof cells for upkeep and self-entry (#6301).
     internal const string StepIf = Step + "+if-battlefield";
     internal const string EntersIf = Enters + "+if-battlefield";
+    internal const string UpkeepLandTokens = "upkeep-land-threshold-tokens";
     internal const string OptionalEntersYours = ObjectEntersYours + "+optional";
     internal const string OptionalEntersAny = ObjectEntersAny + "+optional";
 
     private static readonly string[] Proved =
     [
         Enters, Dies, Attacks, EntersOrAttacks, LandEnters, ObjectEntersYours, ObjectEntersAny, ObjectEntersOrSelf, Step, CombatDamage,
-        Expend, StepIf, EntersIf, SpellCastDraw, SpellCastPower, OptionalEntersYours, OptionalEntersAny,
+        Expend, StepIf, EntersIf, UpkeepLandTokens, SpellCastDraw, SpellCastPower, OptionalEntersYours, OptionalEntersAny,
         OpponentCastCounter, PlayerCastCounter,
-        UpkeepExilePlay, BecomesTargetDamage, MandatoryPlayerCastCounter,
+        UpkeepExilePlay, BecomesTargetDamage, EntryToughnessLife, MandatoryPlayerCastCounter, QualifiedAttackStun, EachCombatDouble,
     ];
 
     // The partitions of ObjectEnters that no line of the pool reads yet (an effect after its comma that is a node): they have a
@@ -69,6 +73,9 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
     // A new combination read by either of these nodes needs its own games before it can be claimed.
     private static bool IsProved(TriggeredAbilityDef frame)
     {
+        if (frame.When is TriggerDef.EachCombat || frame.Effect is EffectDef.DoublePowerAndToughness)
+            return IsEachCombatDouble(frame);
+        if (frame.When is TriggerDef.AttacksSelf { While: not null }) return IsQualifiedAttackStun(frame);
         if (frame.Effect is EffectDef.ExileTopForPlay)
             return frame is
             {
@@ -77,8 +84,12 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
                 If: null, Optional: false, Word: null, Targets.Count: 0,
             };
 
+        if (frame.Effect is EffectDef.GainLife { Amount: QuantityDef.TriggeringCreatureToughness })
+            return IsEntryToughnessLife(frame);
+
         if (frame.Optional) return frame.OptionalCastCounters is not null || IsOptionalEntryDraw(frame);
-        if (frame.If is not null) return IsUpkeepDrawWithPowerThreshold(frame) || IsSelfEntryDrawWithPowerThreshold(frame);
+        if (frame.If is not null) return IsUpkeepDrawWithPowerThreshold(frame)
+            || IsSelfEntryDrawWithPowerThreshold(frame) || IsUpkeepTokenWithLandThreshold(frame);
 
         if (frame.When is TriggerDef.SpellCast cast)
             return IsSpellCastPower(frame)
@@ -113,6 +124,24 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
                 : Proved.Contains(PartitionOf(frame.When)));
     }
 
+    private static bool IsEachCombatDouble(TriggeredAbilityDef frame) => frame is
+    {
+        When: TriggerDef.EachCombat,
+        Effect: EffectDef.DoublePowerAndToughness doublePt,
+        If: null, Optional: false, Word: null, Targets.Count: 0,
+    } && DoublePowerAndToughnessEffectFamily.IsTeam(doublePt.Who);
+
+    private static bool IsEntryToughnessLife(TriggeredAbilityDef frame) => frame is
+    {
+        When: TriggerDef.ObjectEnters
+        {
+            Whose: TriggerPlayer.You, What: ObjectFilter.HasCardType { Type: CardType.Creature },
+            Another: true, OrSelf: true, OneOrMore: false, PrintedReference: "this creature", Under: false,
+        },
+        Effect: EffectDef.GainLife { Amount: QuantityDef.TriggeringCreatureToughness },
+        Optional: false, If: null, Word: null, Targets.Count: 0,
+    };
+
     private static bool IsSpellCastPower(TriggeredAbilityDef frame) =>
         frame is { Optional: false, If: null, Targets.Count: 0, Word: null }
         && CastSpellPowerSequence.CanRead(frame.When) && CastSpellPowerSequence.IsSequence(frame.Effect);
@@ -125,6 +154,13 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
         Effect: EffectDef.PutCounters { Who: Affected.ThisObject { PrintedReference: "this creature" }, Count: 1 } put,
         Optional: false, If: null, Word: null, Targets.Count: 0,
     } && put.Counter == CounterType.PlusOnePlusOne;
+
+    private static bool IsQualifiedAttackStun(TriggeredAbilityDef frame) => frame is
+    {
+        When: TriggerDef.AttacksSelf { PrintedReference: "this creature" } attack,
+        Effect: EffectDef.PutCounters { Who: Affected.ThisObject { PrintedReference: "it" }, Count: 1 } stun,
+        If: null, Optional: false, Word: null, Targets.Count: 0,
+    } && stun.Counter == CounterType.Stun && AttacksSelfTriggerFamily.IsNegativeOtherSubtype(attack.While);
 
     private static bool IsOptionalEntryDraw(TriggeredAbilityDef frame)
     {
@@ -167,6 +203,15 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
         Word: null,
         Optional: false,
     };
+
+    // CR 603.4: the same land threshold must hold at upkeep and when the ability resolves.
+    private static bool IsUpkeepTokenWithLandThreshold(TriggeredAbilityDef frame) => frame is
+    {
+        When: TriggerDef.YourStep { Step: StepStateType.Upkeep },
+        If: ConditionDef.YouControlAtLeast { Count: >= 2, Filter: ObjectFilter.HasCardType { Type: CardType.Land } },
+        Effect: EffectDef.CreateCreatureTokens tokens,
+        Targets.Count: 0, Word: null, Optional: false,
+    } && CreatureTokenEffectFamily.IsFixedSingle(tokens);
 
     // #6546. The token game proves a nontoken creature or creature subtype entering under the controller's control.
     private static bool IsCreatureTokenEntry(TriggeredAbilityDef frame) => frame is
@@ -221,6 +266,7 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
             || card.Layout is not (null or "normal")) return null;
         if (FrameOf(bare, card) is not { } frame || !IsProved(frame) || Render(frame) != bare
             || Canonical(bare, card) is not var (line, self)) return null;
+        if (frame.When is TriggerDef.AttacksSelf { While: not null } && !LineText.IsA(card, "Creature")) return null;
         // Older families keep their lines: this one is asked only about what none of them reads.
         foreach (var family in DefinitionGenerator.Readers)
             if (family.GetType() != typeof(TriggeredLineFamily) && family.Read(card, printed) is not null) return null;
@@ -301,8 +347,10 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
 
     private static string PartitionOf(TriggeredAbilityDef frame)
     {
+        if (IsUpkeepTokenWithLandThreshold(frame)) return UpkeepLandTokens;
         if (frame.Effect is EffectDef.ExileTopForPlay) return UpkeepExilePlay;
         if (IsSpellCastPower(frame)) return SpellCastPower;
+        if (IsEntryToughnessLife(frame)) return EntryToughnessLife;
         if (IsMandatoryPlayerCastCounter(frame)) return MandatoryPlayerCastCounter;
         if (!frame.Optional)
         {
@@ -322,6 +370,7 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
     {
         TriggerDef.EntersSelf => Enters,
         TriggerDef.DiesSelf => Dies,
+        TriggerDef.AttacksSelf { While: not null } => QualifiedAttackStun,
         TriggerDef.AttacksSelf => Attacks,
         TriggerDef.EntersOrDiesSelf => EntersOrDies,
         TriggerDef.EntersOrAttacksSelf => EntersOrAttacks,
@@ -334,6 +383,7 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
         TriggerDef.CombatDamageSelf => CombatDamage,
         TriggerDef.YourCreaturesHitAPlayer => CreaturesHit,
         TriggerDef.YourStep => Step,
+        TriggerDef.EachCombat => EachCombatDouble,
         TriggerDef.Expend => Expend,
         TriggerDef.SpellCast => SpellCastDraw,
         TriggerDef.BecomesTarget => BecomesTargetDamage,

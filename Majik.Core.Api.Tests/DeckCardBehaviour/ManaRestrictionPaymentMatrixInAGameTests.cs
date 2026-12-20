@@ -33,6 +33,7 @@ public sealed class ManaRestrictionPaymentMatrixInAGameTests(ITestOutputHelper o
         ["Delighted Halfling"] = 1,
         ["Eldrazi Temple"] = 1,
         ["Great Hall of the Biblioplex"] = 1,
+        [Haven] = 2,
         ["Helga, Skittish Seer"] = 1,
         ["Lupinflower Village"] = 1,
         ["Mishra's Workshop"] = 1,
@@ -46,6 +47,7 @@ public sealed class ManaRestrictionPaymentMatrixInAGameTests(ITestOutputHelper o
     };
 
     private const string Equipment = "Sword of Fire and Ice"; // Equip {2}: an artifact's ability
+    private const string Haven = "Haven of the Spirit Dragon";
 
     public static TheoryData<string> Sources()
     {
@@ -92,11 +94,14 @@ public sealed class ManaRestrictionPaymentMatrixInAGameTests(ITestOutputHelper o
     [MemberData(nameof(Sources))]
     public async Task AnAbilityTheSentenceDoesNotName_IsNotPaidFromTheSource(string source)
     {
+        // Two Havens can pay {2} with unrestricted colorless mana. Equip {1}{R}
+        // requires the restricted line of one of them.
+        var equipment = source == Haven ? "Cori-Steel Cutter" : Equipment;
         var t = LiveTable.Create(
-            new Seat(Battlefield: Board(source, "Grizzly Bears", Equipment), Library: ["Island", "Island", "Island"]),
+            new Seat(Battlefield: Board(source, "Grizzly Bears", equipment), Library: ["Island", "Island", "Island"]),
             new Seat());
-        var sword = t.In(t.Alice, ZoneType.Battlefield, Equipment);
-        var equip = NonMana(sword);
+        var artifact = t.In(t.Alice, ZoneType.Battlefield, equipment);
+        var equip = NonMana(artifact);
         bool? offered = null;
         var sent = false;
 
@@ -104,12 +109,12 @@ public sealed class ManaRestrictionPaymentMatrixInAGameTests(ITestOutputHelper o
         {
             if (!t.AliceTurn || !t.IsMain || t.StackCount > 0 || sent) return null;
             sent = true;
-            offered = Offered(p, sword, equip);
-            return new ActivateAbilityCommand(sword.InstanceId, equip.Id);
+            offered = Offered(p, artifact, equip);
+            return new ActivateAbilityCommand(artifact.InstanceId, equip.Id);
         }, maxTurns: 1);
 
         offered.Should().BeFalse($"{source}'s restricted mana can't pay an artifact's ability (CR 106.6)");
-        ((Permanent)sword).AttachedTo.Should().BeNull("the equip cost was not paid");
+        ((Permanent)artifact).AttachedTo.Should().BeNull("the equip cost was not paid");
         t.Alice.Zones.Battlefield.GetCards().Where(c => c.Name == source).Cast<Permanent>()
             .Should().OnlyContain(c => !c.IsTapped, "a refused activation taps nothing (CR 732.1)");
     }
@@ -171,8 +176,15 @@ public sealed class ManaRestrictionPaymentMatrixInAGameTests(ITestOutputHelper o
         var bears = (Permanent)t.In(t.Alice, ZoneType.Battlefield, "Grizzly Bears");
         t.Attack.Add(bears.InstanceId);
 
+        var floated = 0;
+        t.Observe = prompt =>
+        {
+            if (source == Haven && t.AliceTurn && floated == 0 && prompt.ExpectedKinds.Contains(nameof(DeclareAttackersCommand)))
+                floated = Float(t, source);
+        };
         await t.RunAsync(_ => null, maxTurns: 1);
 
+        if (source == Haven) floated.Should().Be(2, "only restricted mana from the tapped Havens can pay the tax");
         t.Bob.LifeTotal.Should().Be(20, $"{source}'s mana can't pay Propaganda's {{2}}");
     }
 

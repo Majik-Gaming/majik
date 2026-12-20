@@ -1,4 +1,6 @@
 using Majik.Core.CardText;
+using Majik.Core.Cards;
+using Majik.Core.Zones;
 
 namespace Majik.Core.Definitions;
 
@@ -9,6 +11,10 @@ public abstract partial record Affected
     public sealed record Target(int Slot, bool Distributive = false, ThisObject? JoinedSource = null) : Affected
     {
         internal override bool OnlyWhileACreature => false;
+
+        internal override (Card? Card, ObjectRef? Object) DamageSource(EffectContext context) =>
+            context.Target(Slot) is Permanent { Zone: ZoneType.Battlefield } permanent
+                ? (permanent, permanent.Ref) : default;
 
         internal override string? SourceIn(DefinitionSourceWriter writer) =>
             JoinedSource is null

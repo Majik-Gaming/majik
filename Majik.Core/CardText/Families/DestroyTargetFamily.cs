@@ -2,6 +2,7 @@ using System.Text.RegularExpressions;
 using Majik.Core.CardData;
 using Majik.Core.Cards.Types;
 using Majik.Core.Definitions;
+using Majik.Core.Layers;
 using Majik.Core.Targeting;
 using Majik.Core.Zones;
 
@@ -10,7 +11,8 @@ namespace Majik.Core.CardText;
 /// <summary>
 /// "Destroy target [permanent types]." as the one line of an instant or sorcery (CR 115.1a, 701.8). The parameters are
 /// the card types a permanent of the line may have, in printed order, joined by " or ": "artifact or enchantment".
-/// "permanent" and "nonland permanent" are all the types of CR 110.4, and all but land.
+/// "permanent" and "nonland permanent" are all the types of CR 110.4, and all but land. The paid-sacrifice
+/// reading is "{1}, Sacrifice this creature: Destroy target artifact or enchantment." (CR 602.2b).
 /// </summary>
 public sealed class DestroyTargetFamily() : WholeLineFamily("destroy-target", "CR 701.8", "CR 115.1a", "CR 110.4"),
     IAbilitySourceWriter
@@ -19,10 +21,21 @@ public sealed class DestroyTargetFamily() : WholeLineFamily("destroy-target", "C
     private static readonly string Permanent = string.Join(" or ", Types);
     private static readonly string Nonland = string.Join(" or ", Types.Where(t => t != "land"));
     private const string Listed = "listed ";
+    private const string ArtifactOrEnchantment = "artifact or enchantment";
+    private const string PaidSacrifice = "paid-sacrifice;" + ArtifactOrEnchantment;
+    private const string Mana = "{1}";
+    private const string ActivationPrefix = Mana + ", Sacrifice this creature: ";
+    private const string ActivatedLine = ActivationPrefix + "Destroy target " + ArtifactOrEnchantment + ".";
+    private static readonly ActivatedAbilityDef PaidSacrificeAbility =
+        new(Seq.Of<CostDef>(new CostDef.Mana(Mana), CostDef.SacrificeSelf.ThisCreature),
+            Seq.Of(OfTypes(CardType.Artifact, CardType.Enchantment)), Destruction(), TimingDef.AnyTime);
 
-    protected override LineReading? ReadLine(string text, CardEntity? card)
+    protected override LineReading? ReadPrintedLine(PrintedLine printed, CardEntity card, string text)
     {
-        if (card is null || !LineText.IsInstantOrSorcery(card)) return null;
+        if (text == ActivatedLine && printed.Face is null && LineText.IsA(card, "Creature")
+            && LineText.HasOneFace(card) && card.Faces.Count == 0)
+            return new(Name, PaidSacrifice);
+        if (!text.StartsWith("Destroy target ", StringComparison.Ordinal) || !LineText.IsInstantOrSorcery(card)) return null;
         var m = Regex.Match(text, @"^Destroy target ([a-z, ]+)\.$", RegexOptions.CultureInvariant);
         if (!m.Success) return null;
         var phrase = m.Groups[1].Value;
@@ -47,6 +60,7 @@ public sealed class DestroyTargetFamily() : WholeLineFamily("destroy-target", "C
 
     protected override string? PrintLine(LineReading reading)
     {
+        if (IsPaidSacrifice(reading)) return ActivatedLine;
         if (reading.Parameters == Permanent) return "Destroy target permanent.";
         if (reading.Parameters == Nonland) return "Destroy target nonland permanent.";
         return ExplicitTypes(reading.Parameters) is { } kinds ? $"Destroy target {PhraseOf(kinds)}." : null;
@@ -63,6 +77,24 @@ public sealed class DestroyTargetFamily() : WholeLineFamily("destroy-target", "C
             ? SpellFor(target)
             : null;
 
+    public override Seq<AbilityDef>? Define(LineReading reading) =>
+        IsPaidSacrifice(reading) ? Seq.Of<AbilityDef>(PaidSacrificeAbility) : null;
+
+    private bool IsPaidSacrifice(LineReading reading) =>
+        reading is { Self: null, Rest: null, Parameters: PaidSacrifice } && reading.Family == Name;
+
+    AbilitySourceCall? IAbilitySourceWriter.TryWriteAbility(AbilityDef ability, string cardName)
+    {
+        if (ability is not ActivatedAbilityDef frame || frame != PaidSacrificeAbility) return null;
+        var target = SourceOf(frame.Targets[0])!;
+        return AbilitySourceCall.Needing($"WithAbility(new ActivatedAbilityDef(Seq.Of<CostDef>(new CostDef.Mana(\"{Mana}\"), "
+            + $"CostDef.SacrificeSelf.ThisCreature),\n            Seq.Of({target}), "
+            + "new EffectDef.Destroy(new Affected.Target(0)), TimingDef.AnyTime))", NamespacesOf(target));
+    }
+
+    string? IAbilitySourceWriter.TryPrintAbility(AbilityDef ability) =>
+        ability is ActivatedAbilityDef frame && frame == PaidSacrificeAbility ? ActivatedLine : null;
+
     AbilitySourceCall? IAbilitySourceWriter.TryWriteSpell(SpellDef spell, string cardName) =>
         spell is { Effect: EffectDef.Destroy, Targets: [var target] } && spell == SpellFor(target)
         && SourceOf(target) is { } source
@@ -70,8 +102,9 @@ public sealed class DestroyTargetFamily() : WholeLineFamily("destroy-target", "C
                 + "            new EffectDef.Destroy(new Affected.Target(0)))", NamespacesOf(source))
             : null;
 
-    private static SpellDef SpellFor(TargetSpec target) =>
-        new(Seq.Of(target), new EffectDef.Destroy(new Affected.Target(0)));
+    private static EffectDef.Destroy Destruction() => new(new Affected.Target(0));
+
+    private static SpellDef SpellFor(TargetSpec target) => new(Seq.Of(target), Destruction());
 
     private static TargetSpec? TargetOf(string parameters)
     {

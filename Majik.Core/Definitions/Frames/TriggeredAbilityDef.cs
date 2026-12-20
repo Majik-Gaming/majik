@@ -3,6 +3,7 @@ using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Counters;
 using Majik.Core.Domain.DomainEvents;
+using Majik.Core.Effects;
 using Majik.Core.Events;
 using Majik.Core.Layers;
 using Majik.Core.Players;
@@ -90,11 +91,19 @@ public abstract record TriggerDef : IDefinitionData
     /// onto the battlefield attacking.</summary>
     public sealed record AttacksSelf(string? PrintedReference = null) : TriggerDef
     {
+        /// <summary>A qualification of the attack event itself (CR 508.3a, 603.2), evaluated at declaration.</summary>
+        public ConditionDef? While { get; init; }
+
         internal override string Words => "attacks";
 
         internal override Referent Referent => Referent.Source;
 
-        internal override ITriggerCondition Bind(ICard source, Player builtFor) => Triggers.OnAttackSelf(source);
+        internal override ITriggerCondition Bind(ICard source, Player builtFor) =>
+            While is { } condition ? BindQualified(source, builtFor, condition.AsFilter()) : Triggers.OnAttackSelf(source);
+
+        private static ITriggerCondition BindQualified(ICard source, Player builtFor, ObjectFilter filter) =>
+            new EventTriggerCondition<CreatureAttacksEvent>((e, ability) => ReferenceEquals(e.Attacker, source)
+                && LiveDefinition.Matches(filter, new LiveScope(e.Attacker, Triggers.You(ability, builtFor), e.Attacker.ActiveEffects), e.Attacker));
     }
 
     /// <summary>"When this creature enters or dies": one ability that triggers once for each of the two events
@@ -289,6 +298,16 @@ public abstract record TriggerDef : IDefinitionData
             new PermanentsBecomeTargetsCondition(What, builtFor);
     }
 
+    /// <summary>The beginning of combat on any active player's turn (CR 507.2, 603.2).</summary>
+    public sealed record EachCombat : TriggerDef
+    {
+        private static readonly ITriggerCondition Condition =
+            new EventTriggerCondition<StepStartedEvent>(static (e, _) => e.StepType == StepStateType.BeginningOfCombat);
+
+        internal override string Words => "beginning of each combat";
+        internal override ITriggerCondition Bind(ICard source, Player builtFor) => Condition;
+    }
+
     /// <summary>"At the beginning of [step] on your turn" (CR 503.1a, 507.2, 603.2).</summary>
     public sealed record YourStep(StepStateType Step) : TriggerDef
     {
@@ -364,6 +383,7 @@ public sealed record TriggeredAbilityDef : FrameDef
     internal TriggeredAbility Build(ICard card, Player builtFor, TriggerIdentity? restored, OptionalTriggerPrompt? restoredPrompt = null)
     {
         var effect = Effect;
+        var modeRequest = effect is EffectDef.Modal modal ? BindModes(modal) : null;
         OptionalTriggerPrompt? prompt = null;
         if (Optional)
         {
@@ -390,7 +410,7 @@ public sealed record TriggeredAbilityDef : FrameDef
             interveningIf: null,
             activeZones: [ZoneType.Battlefield],
             targetRequests: Targets.Select(spec => TargetRequest.For(spec, effect)).ToList(),
-            activeWhen: null, modeRequest: null, damageDivision: null, optionalPrompt: prompt,
+            activeWhen: null, modeRequest: modeRequest, damageDivision: null, optionalPrompt: prompt,
             interveningIfFor: If?.BindTriggerCheck(),
             targetRequestsFor: null, restored: restored)
         {
@@ -399,5 +419,16 @@ public sealed record TriggeredAbilityDef : FrameDef
             // CR 702.165a — a backup trigger is the keyword's own ability, not text of the card's.
             KeywordName = effect is EffectDef.Backup ? EffectDef.Backup.Keyword : null,
         };
+    }
+
+    // CR 603.3c, 700.2b: the existing announcement asks for the selected mode before the trigger is stacked.
+    private ModeRequest BindModes(EffectDef.Modal modal)
+    {
+        if (modal.Min != 1 || modal.Max != 1 || Targets.Count != 0 || Optional || If is not null
+            || modal.Modes.Any(mode => mode.Targets.Count != 0 || mode.Effect.ContainsModalChoice || mode.Effect.ReadsCastSpellPower))
+            throw new InvalidOperationException("A typed modal trigger requires one targetless choice and self-contained modes.");
+
+        return new ModeRequest([.. modal.Modes.Select(mode => mode.Text)],
+            ModeIntents: [.. modal.Modes.Select(mode => mode.Effect.Intent)]);
     }
 }

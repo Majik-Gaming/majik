@@ -64,6 +64,8 @@ public sealed record PrintedLine(int Number, string Text, LineSection Section, I
     /// <summary>A modal line: a header and its modes.</summary>
     public bool IsModal => Parts.Count > 1;
 
+    internal PrintedLines.Source? Source { get; init; }
+
     internal PrintedParagraphContext Context => Parts.Count > 0 ? Parts[0].Context : PrintedParagraphContext.None;
     internal bool IsThresholdScoped =>
         (Context & (PrintedParagraphContext.Station | PrintedParagraphContext.NumericThreshold)) != 0;

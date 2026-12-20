@@ -1,5 +1,8 @@
 using System.Collections.Concurrent;
+using System.Collections.Frozen;
+using System.Net;
 using System.Net.Http.Headers;
+using System.Net.Http.Json;
 using System.Text;
 using System.Text.Json;
 
@@ -118,26 +121,48 @@ public static class GateAllowListPolicy
 }
 
 /// <summary>
-/// Reads an item's state from GitHub (open or closed), for GONE entries and
-/// refusal reasons. One request for each item, cached. Uses <c>GITHUB_TOKEN</c>
-/// when set. A transient failure (network, 5xx, rate limit) is retried; when it
+/// Reads and caches an item's state for GONE entries and refusal reasons.
+/// Project drafts use their exact Project identity. Known unmapped issues can
+/// use their GitHub node ID when REST issue access is retired.
+/// A transient failure (network, 5xx, rate limit) is retried; when it
 /// persists, GitHub is taken as unreachable and nothing more is asked, so an
 /// outage cannot run the job into its time limit. A failure is "unknown".
 /// </summary>
-public sealed class GitHubIssueState
+public sealed partial class GitHubIssueState
 {
     private const int PageSize = 100;
+    private const string LegacyIssueQuery = """
+        query GateIssueState($id: ID!) {
+          node(id: $id) {
+            __typename
+            ... on Issue {
+              id
+              number
+              state
+              repository { nameWithOwner visibility }
+            }
+          }
+        }
+        """;
     private static readonly TimeSpan LongestWait = TimeSpan.FromSeconds(30);
 
     private readonly HttpClient _http;
     private readonly string _repository;
     private readonly int _attempts;
     private readonly Action<TimeSpan> _wait;
+    private readonly FrozenDictionary<int, ProjectDraftIdentity>? _projectDrafts;
     private readonly ConcurrentDictionary<int, Lazy<bool?>> _cache = new();
     private readonly ConcurrentDictionary<int, string> _problems = new();
-    private volatile string? _unreachable;
+    private volatile bool _restIssuesDisabled;
+    private string? _issueReadOutage;
 
     public GitHubIssueState(HttpMessageHandler handler, string repository, string? token, int attempts, Action<TimeSpan> wait)
+        : this(handler, repository, token, attempts, wait, projectDrafts: null)
+    {
+    }
+
+    internal GitHubIssueState(HttpMessageHandler handler, string repository, string? token, int attempts,
+        Action<TimeSpan> wait, IReadOnlyDictionary<int, ProjectDraftIdentity>? projectDrafts)
     {
         _http = new HttpClient(handler) { Timeout = TimeSpan.FromSeconds(10) };
         _http.DefaultRequestHeaders.UserAgent.ParseAdd("majik-full-game-gate");
@@ -147,6 +172,8 @@ public sealed class GitHubIssueState
         _repository = repository;
         _attempts = attempts;
         _wait = wait;
+        if (repository.Equals(LegacyGateIssues.Repository, StringComparison.OrdinalIgnoreCase))
+            _projectDrafts = projectDrafts?.ToFrozenDictionary();
     }
 
     /// <summary>True in a GitHub Actions job, where transient read failures are retried.</summary>
@@ -155,49 +182,147 @@ public sealed class GitHubIssueState
     /// <summary>The run's reader. A local run asks once: offline, it should warn at once.</summary>
     public static GitHubIssueState Shared { get; } = new(
         new HttpClientHandler(),
-        Environment.GetEnvironmentVariable("GITHUB_REPOSITORY") is { Length: > 0 } r ? r : "Majik-Gaming/majik",
+        Environment.GetEnvironmentVariable("GITHUB_REPOSITORY") is { Length: > 0 } r ? r : LegacyGateIssues.Repository,
         Environment.GetEnvironmentVariable("GITHUB_TOKEN"),
         attempts: InCi ? 3 : 1,
         Thread.Sleep);
 
-    public bool? IsOpen(int issue) => _cache.GetOrAdd(issue, n => new Lazy<bool?>(() => Read(n))).Value;
+    public bool? IsOpen(int issue) => _projectDrafts?.TryGetValue(issue, out var draft) == true
+        ? IsOpen(draft)
+        : _cache.GetOrAdd(issue, n => new Lazy<bool?>(() => Read(n))).Value;
 
-    /// <summary>Why <see cref="IsOpen"/> said "unknown" for an item.</summary>
-    public string? ProblemWith(int issue) => _problems.GetValueOrDefault(issue);
+    /// <summary>Why <see cref="IsOpen(int)"/> said "unknown" for an item.</summary>
+    public string? ProblemWith(int issue) => _projectDrafts?.TryGetValue(issue, out var draft) == true
+        ? ProblemWith(draft)
+        : _problems.GetValueOrDefault(issue);
 
     /// <summary>
-    /// Learns every open item in one listing (a request for each hundred), for a
-    /// caller with many items: the CI token has 1,000 requests an hour for the
-    /// whole repository. An item not listed is still asked for by itself.
+    /// Learns every open item from the REST listing when available, one page per
+    /// hundred. Items missing from the listing are looked up individually.
     /// </summary>
     public void ReadOpenItems()
     {
         for (var page = 1; ; page++)
         {
-            if (Get($"issues?state=open&per_page={PageSize}&page={page}", out _) is not { } body) return;
+            if (GetRest($"issues?state=open&per_page={PageSize}&page={page}", out _, out _) is not { } body) return;
             using var doc = JsonDocument.Parse(body);
             foreach (var item in doc.RootElement.EnumerateArray())
-                _cache[item.GetProperty("number").GetInt32()] = new Lazy<bool?>(() => true);
+            {
+                var number = item.GetProperty("number").GetInt32();
+                if (_projectDrafts?.ContainsKey(number) != true)
+                    _cache[number] = new Lazy<bool?>(() => true);
+            }
             if (doc.RootElement.GetArrayLength() < PageSize) return;
         }
     }
 
     private bool? Read(int issue)
     {
-        if (Get($"issues/{issue}", out var problem) is { } body)
+        if (GetRest($"issues/{issue}", out var useLegacy, out var problem) is { } body)
         {
             using var doc = JsonDocument.Parse(body);
-            if (doc.RootElement.TryGetProperty("state", out var s)) return s.GetString() == "open";
-            problem = "the answer has no state";
+            switch (StringProperty(doc.RootElement, "state"))
+            {
+                case "open": return true;
+                case "closed": return false;
+            }
+            problem = "the REST answer has no recognized issue state";
         }
+        else if (useLegacy && ReadLegacy(issue, out problem) is { } state) return state;
+
         _problems[issue] = problem ?? "unknown";
         return null;
     }
 
-    /// <summary>The body of a successful answer, or null with <paramref name="problem"/>.</summary>
-    private string? Get(string path, out string? problem)
+    private string? GetRest(string path, out bool useLegacy, out string? problem)
     {
-        problem = _unreachable;
+        useLegacy = _restIssuesDisabled;
+        if (useLegacy)
+        {
+            problem = "HTTP 410 Gone";
+            return null;
+        }
+
+        var url = $"https://api.github.com/repos/{_repository}/{path}";
+        var body = Send(() => new HttpRequestMessage(HttpMethod.Get, url), ref _issueReadOutage, out var status, out problem);
+        if (status == HttpStatusCode.Gone && _repository.Equals(LegacyGateIssues.Repository, StringComparison.OrdinalIgnoreCase))
+            useLegacy = _restIssuesDisabled = true;
+        return body;
+    }
+
+    private bool? ReadLegacy(int issue, out string? problem)
+    {
+        if (!LegacyGateIssues.NodeIds.TryGetValue(issue, out var nodeId))
+        {
+            problem = "REST issues are disabled and no legacy issue ID is registered";
+            return null;
+        }
+        if (_http.DefaultRequestHeaders.Authorization is null)
+        {
+            problem = "REST issues are disabled and the GitHub GraphQL API requires authentication";
+            return null;
+        }
+
+        var body = GetGraph(LegacyIssueQuery, nodeId, ref _issueReadOutage, out problem);
+        if (body is null) return null;
+
+        using var doc = JsonDocument.Parse(body);
+        if (Property(doc.RootElement, "errors").ValueKind != JsonValueKind.Undefined)
+        {
+            problem = "GitHub GraphQL reported an error retrieving the legacy issue";
+            return null;
+        }
+
+        var node = Property(Property(doc.RootElement, "data"), "node");
+        var number = Property(node, "number");
+        var repository = Property(node, "repository");
+        if (StringProperty(node, "__typename") != "Issue"
+            || StringProperty(node, "id") != nodeId
+            || number.ValueKind != JsonValueKind.Number || !number.TryGetInt32(out var actualIssue) || actualIssue != issue
+            || StringProperty(repository, "visibility") != "PUBLIC"
+            || !string.Equals(StringProperty(repository, "nameWithOwner"), _repository,
+                StringComparison.OrdinalIgnoreCase))
+        {
+            problem = "the GitHub GraphQL answer did not identify the requested legacy issue";
+            return null;
+        }
+
+        switch (StringProperty(node, "state"))
+        {
+            case "OPEN": return true;
+            case "CLOSED": return false;
+            default:
+                problem = "the GitHub GraphQL answer has no recognized issue state";
+                return null;
+        }
+    }
+
+    private static JsonElement Property(JsonElement parent, string name) =>
+        parent.ValueKind == JsonValueKind.Object && parent.TryGetProperty(name, out var value) ? value : default;
+
+    private static string? StringProperty(JsonElement parent, string name)
+    {
+        var value = Property(parent, name);
+        if (value.ValueKind != JsonValueKind.String) return null;
+        try { return value.GetString(); }
+        catch (InvalidOperationException)
+        {
+            // JsonDocument can accept an isolated surrogate escape that GetString cannot decode.
+            return null;
+        }
+    }
+
+    private string? GetGraph(string query, string id, ref string? outage, out string? problem) =>
+        Send(() => new HttpRequestMessage(HttpMethod.Post, "https://api.github.com/graphql")
+        {
+            Content = JsonContent.Create(new { query, variables = new { id } }),
+        }, ref outage, out _, out problem);
+
+    /// <summary>The body of a successful answer, or null with <paramref name="problem"/>.</summary>
+    private string? Send(Func<HttpRequestMessage> request, ref string? outage, out HttpStatusCode? status, out string? problem)
+    {
+        status = null;
+        problem = Volatile.Read(ref outage);
         if (problem is not null) return null;
         for (var attempt = 1; ; attempt++)
         {
@@ -205,12 +330,14 @@ public sealed class GitHubIssueState
             var usedUp = false;
             try
             {
-                using var response = _http.GetAsync($"https://api.github.com/repos/{_repository}/{path}").GetAwaiter().GetResult();
-                var body = response.Content.ReadAsStringAsync().GetAwaiter().GetResult();
+                using var message = request();
+                using var response = _http.SendAsync(message).GetAwaiter().GetResult();
+                status = response.StatusCode;
                 if (response.IsSuccessStatusCode)
                 {
                     // An error page served as success is a transient fault too.
-                    using var parsed = JsonDocument.Parse(body);
+                    var body = response.Content.ReadAsStringAsync().GetAwaiter().GetResult();
+                    using var parsed = JsonDocument.Parse(body, new JsonDocumentOptions { AllowDuplicateProperties = false });
                     problem = null;
                     return body;
                 }
@@ -222,11 +349,12 @@ public sealed class GitHubIssueState
                 usedUp = response.Headers.TryGetValues("x-ratelimit-remaining", out var left) && left.FirstOrDefault() == "0";
                 if (usedUp) problem += ", the hour's rate limit is used up";
             }
+            catch (JsonException) { problem = "GitHub returned invalid JSON"; }
             catch (Exception e) { problem = $"{e.GetType().Name}: {e.Message}"; }
 
             if (usedUp || attempt >= _attempts)
             {
-                _unreachable = problem;
+                Volatile.Write(ref outage, problem);
                 return null;
             }
             _wait(retryAfter is { } after && after <= LongestWait ? after : TimeSpan.FromSeconds(3 * attempt));

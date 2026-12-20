@@ -610,6 +610,12 @@ public class Permanent : Card
         // "hexproof as long as untapped", vehicles, etc.); invalidate.
         ActiveEffects?.BumpGeneration(Effects.GrantMutation.Tapped);
 
+        AnnounceTapped(causedBy);
+    }
+
+    /// <summary>Announce a committed tap once its full event has changed the board (CR 701.21, 508.1f).</summary>
+    internal void AnnounceTapped(Player? causedBy)
+    {
         // CR 701.21 — announce the tap so "whenever you tap a creature …"
         // triggers (Solitary Sanctuary) can observe it. Best-effort: the bus
         // is looked up via the per-game ambient registry (the leaf Permanent
@@ -785,10 +791,9 @@ public class Permanent : Card
 
     /// <summary>
     /// CR 508.1f, 732.1 — NOT a tap anyone is told of yet: a creature chosen to
-    /// attack is tapped while the attack's costs are paid. The declaration
-    /// that stands takes this back and taps it announced
-    /// (<see cref="Majik.Core.Primitives.Fx.Tap"/>); a reversed one only takes
-    /// it back (<see cref="ReverseTap"/>), so nothing triggers.
+    /// attack is tapped while the attack's costs are paid. When the declaration
+    /// stands, it announces the held tap (<see cref="AnnounceTapped"/>).
+    /// A reversed one takes the tap back (<see cref="ReverseTap"/>).
     /// </summary>
     internal void HoldTapped()
     {

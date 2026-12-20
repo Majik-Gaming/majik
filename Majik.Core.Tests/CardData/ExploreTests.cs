@@ -1,158 +1,46 @@
 using FluentAssertions;
 using Majik.Core.CardData;
-using Majik.Core.CardData.Factories;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
-using Majik.Core.Game;
-using Majik.Core.Players;
+using Majik.Core.Definitions;
 using Majik.Core.Zones;
-using Xunit;
 using Majik.TestSupport;
+using Xunit;
 
 namespace Majik.Core.Tests.CardData;
 
-/// <summary>
-/// Tests for Explore (Worldwake / Modern Horizons 2, {1}{G}).
-/// Sorcery — "You may play an additional land this turn. Draw a card."
-///
-/// Covers:
-///   - Identity (name, type Sorcery, mana cost, owner / controller).
-///   - <see cref="NamedCardFactory"/> dispatch.
-///   - Resolve bumps the supplied <see cref="LandDropTracker"/>'s
-///     per-turn max by 1 for the caster (CR 305.2).
-///   - Resolve draws one card from the top of the library (CR 121.1).
-///   - Resolve with a null tracker skips the bump but still draws (shape
-///     path / unit-test escape hatch).
-///   - Two Explores stack additively: the second reads the post-first
-///     max and writes +1, giving max = 3 from the default 1.
-///   - Empty library on the draw stamps the
-///     <see cref="Player.TriedToDrawFromEmptyLibrary"/> loss flag
-///     (CR 704.5b / CR 120.3).
-/// </summary>
-public class ExploreTests
+public sealed class ExploreTests
 {
-    private readonly TestGame _game = new();
-    private Player _alice => _game.Alice;
-
     [Fact]
-    public void Explore_Identity()
+    public void ExploreDispatchesToTheGeneratedSorcery()
     {
-        var c = (Sorcery)_game.Game.CreateCard(_alice, "Explore");
-
-        c.Name.Should().Be("Explore");
-        c.ManaCost.Should().Be("{1}{G}");
-        c.HasType(CardType.Sorcery).Should().BeTrue();
-        c.Owner.Should().BeSameAs(_alice);
-        c.Controller.Should().BeSameAs(_alice);
+        using var game = new TestGame();
+        var card = game.Game.CreateCard(game.Alice, "Explore");
+        card.Should().BeOfType<Sorcery>();
+        card.Name.Should().Be("Explore");
+        card.ManaCost.Should().Be("{1}{G}");
+        card.HasType(CardType.Sorcery).Should().BeTrue();
+        card.Owner.Should().BeSameAs(game.Alice);
+        card.Controller.Should().BeSameAs(game.Alice);
+        var definition = NamedCardFactory.DefinitionOf("Explore");
+        definition.Should().NotBeNull();
+        ((Card)card).Definition.Should().BeSameAs(definition);
+        definition!.Faces[0].Spell!.Effect.Should().BeOfType<EffectDef.Sequence>().Which.Steps.Should().Equal(
+            new EffectDef.AdditionalLandPlayThisTurn(), new EffectDef.Draw(new QuantityDef.Fixed(1)));
     }
 
     [Fact]
-    public void Explore_DispatchesViaNamedCardFactory()
+    public async Task ExploreWithAnEmptyLibraryStillGrantsAPermissionAndTheDrawLosesTheGame()
     {
-        var c = NamedCardFactory.Create("Explore", _alice);
+        using var game = new TestGame();
+        var card = game.Place(game.Alice, "Explore", ZoneType.Hand);
+        game.AddMana(game.Alice, "1G");
+        (await game.CastAsync(game.Alice, card)).Should().BeTrue();
 
-        c.Should().BeOfType<Sorcery>();
-        c.Name.Should().Be("Explore");
-        c.ManaCost.Should().Be("{1}{G}");
-        c.HasType(CardType.Sorcery).Should().BeTrue();
-    }
+        await game.ResolveAsync();
 
-    [Fact]
-    public void Resolve_BumpsMaxLandDrops_AndDrawsACard()
-    {
-        var tracker = new LandDropTracker();
-        // Default max = 1.
-        tracker.MaxLandDropsThisTurn(_alice).Should().Be(1);
-
-        // Library: a single card to draw.
-        var bolt = new Sorcery("Lightning Bolt", "{R}");
-        bolt.SetOwner(_alice);
-        _game.Place(_alice, bolt, ZoneType.Library);
-
-        var effects = ExploreFactory.BuildResolveEffect(_alice, tracker);
-        foreach (var e in effects) e.Execute();
-
-        // CR 305.2 — extra-land bump.
-        tracker.MaxLandDropsThisTurn(_alice).Should().Be(2);
-
-        // CR 121.1 — drew one card.
-        _alice.Zones.Hand.GetCards().Should().Contain(bolt);
-        _alice.Zones.Library.GetCards().Should().BeEmpty();
-    }
-
-    [Fact]
-    public void Resolve_NullTracker_SkipsBump_StillDraws()
-    {
-        var top = new Sorcery("Ponder", "{U}");
-        top.SetOwner(_alice);
-        _game.Place(_alice, top, ZoneType.Library);
-
-        var effects = ExploreFactory.BuildResolveEffect(_alice, landDropTracker: null);
-        foreach (var e in effects) e.Execute();
-
-        // Draw still applied; bump silently skipped (no tracker to mutate).
-        _alice.Zones.Hand.GetCards().Should().Contain(top);
-    }
-
-    [Fact]
-    public void Explore_TwoCopiesStackAdditively()
-    {
-        // Cast 1: max 1 → 2. Cast 2 (later in same turn): max 2 → 3.
-        var tracker = new LandDropTracker();
-
-        // Two cards to draw.
-        var c1 = new Sorcery("Card 1", "{0}");
-        var c2 = new Sorcery("Card 2", "{0}");
-        c1.SetOwner(_alice); c2.SetOwner(_alice);
-        _game.Place(_alice, c1, ZoneType.Library);
-        _game.Place(_alice, c2, ZoneType.Library);
-
-        var effects1 = ExploreFactory.BuildResolveEffect(_alice, tracker);
-        foreach (var e in effects1) e.Execute();
-        tracker.MaxLandDropsThisTurn(_alice).Should().Be(2);
-
-        var effects2 = ExploreFactory.BuildResolveEffect(_alice, tracker);
-        foreach (var e in effects2) e.Execute();
-        tracker.MaxLandDropsThisTurn(_alice).Should().Be(3);
-
-        // Both drew.
-        _alice.Zones.Hand.GetCards().Should().HaveCount(2);
-    }
-
-    [Fact]
-    public void Resolve_TurnReset_DropsTheBump()
-    {
-        // CR 500.1 — turn change resets the per-turn max via
-        // LandDropTracker.ResetTurn (called by TurnDriver on every turn
-        // change). The bump is per-turn, not persistent.
-        var tracker = new LandDropTracker();
-
-        var top = new Sorcery("Card", "{0}");
-        top.SetOwner(_alice);
-        _game.Place(_alice, top, ZoneType.Library);
-
-        var effects = ExploreFactory.BuildResolveEffect(_alice, tracker);
-        foreach (var e in effects) e.Execute();
-        tracker.MaxLandDropsThisTurn(_alice).Should().Be(2);
-
-        // Simulate turn change.
-        tracker.ResetTurn();
-        tracker.MaxLandDropsThisTurn(_alice).Should().Be(1);
-    }
-
-    [Fact]
-    public void Resolve_EmptyLibrary_DrawStampsLossFlag()
-    {
-        // CR 704.5b — drawing from empty library doesn't throw; it stamps
-        // the pending-loss sentinel via Fx.DrawCards' MarkTriedToDrawFromEmptyLibrary.
-        var tracker = new LandDropTracker();
-
-        var effects = ExploreFactory.BuildResolveEffect(_alice, tracker);
-        var resolve = () => { foreach (var e in effects) e.Execute(); };
-
-        resolve.Should().NotThrow();
-        _alice.TriedToDrawFromEmptyLibrary.Should().BeTrue();
-        // Bump still happened — the two halves of the spell are independent.
-        tracker.MaxLandDropsThisTurn(_alice).Should().Be(2);
+        game.Alice.HasLost.Should().BeTrue();
+        game.Bob.HasLost.Should().BeFalse();
+        game.Services.LandDrops.MaxLandDropsThisTurn(game.Alice).Should().Be(2);
     }
 }

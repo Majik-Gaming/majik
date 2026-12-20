@@ -15,6 +15,8 @@ public abstract partial record EffectDef
     {
         internal override IEnumerable<LinkDef> Links => Effect.Links;
 
+        internal override bool ContainsModalChoice => Effect.ContainsModalChoice;
+
         internal override ValueTask Resolve(EffectContext context)
         {
             var you = context.Controller;

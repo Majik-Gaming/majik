@@ -120,14 +120,13 @@ public sealed class EntersAsCopyReplacement : ICopyEntryReplacement
     {
         if (source is null) return intent; // declined.
 
-        // CR 707.2 — the copy lasts while the permanent stays on the
-        // battlefield, with the source's activated and triggered abilities
-        // bound to it. The exceptions are part of the copy effect, so a copy of
-        // this permanent has them too (CR 707.9b).
+        // CR 707.2, 707.9b — the entrant gets the source's copiable values and the printed
+        // exceptions. A later copy takes those values independently of this effect's duration.
         CopyEffects.RegisterCopy(
             _effects,
             target,
             source,
+            expiresAtEndOfTurn: _line.UntilEndOfTurn,
             // The entering permanent (CR 707.9, 400.7).
             tracking: ObjectTracking.NextBattlefieldObject,
             except: _line.Except);

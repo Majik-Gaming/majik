@@ -16,10 +16,20 @@ internal static class ConstructedKeywordMarkers
     // CR 702.14: a concrete landwalk marker is itself the installed static restriction.
     internal static bool IsPlain(string keyword) => Plain.Contains(keyword) || Landwalk.Find(keyword) is not null;
 
+    internal static bool IsOwn(KeywordAbility marker, Card card, string keyword) =>
+        string.Equals(marker.Keyword, keyword, StringComparison.OrdinalIgnoreCase)
+        && ReferenceEquals(marker.Source, card) && ReferenceEquals(marker.Controller, card.Owner);
+
     internal static KeywordAbility? Find(IEnumerable<IAbility> abilities, ICollection<IAbility> consumed, Card card,
-        int side, SectionGate? gate, string keyword, int? value) =>
-        abilities.OfType<KeywordAbility>().FirstOrDefault(marker => !consumed.Contains(marker)
-            && string.Equals(marker.Keyword, keyword, StringComparison.OrdinalIgnoreCase)
-            && ReferenceEquals(marker.Source, card) && ReferenceEquals(marker.Controller, card.Owner) && marker.Arg == value
+        int side, SectionGate? gate, string keyword, int? value, string? parameter)
+    {
+        var matches = abilities.OfType<KeywordAbility>().Where(marker => !consumed.Contains(marker)
+            && IsOwn(marker, card, keyword) && marker.Arg == value
             && ConstructedTriggers.FaceOfAbility(card, marker) == side && card.PrintedSectionGate(marker) == gate);
+        if (parameter is null) return matches.FirstOrDefault();
+        // Prefer the printed price. Older markers may store a generic price in Arg alone.
+        return matches.FirstOrDefault(marker => marker.Parameter == parameter)
+            ?? (value is null ? null : matches.FirstOrDefault(marker => marker.Parameter is null))
+            ?? matches.FirstOrDefault();
+    }
 }

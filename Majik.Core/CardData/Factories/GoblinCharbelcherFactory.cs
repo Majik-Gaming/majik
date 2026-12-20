@@ -153,7 +153,7 @@ public static class GoblinCharbelcherFactory
             var top = library.GetCards().FirstOrDefault();
             if (top == null) break; // CR 608.2b — library empty halts the reveal cleanly.
 
-            library.RemoveCard(top);
+            if (!library.RemoveCard(top)) break;
             revealed.Add(top);
 
             if (top.HasType(CardType.Land))
