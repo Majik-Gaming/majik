@@ -2,6 +2,7 @@ using System.Text.RegularExpressions;
 using Majik.Core.CardData;
 using Majik.Core.CardText;
 using Majik.Core.Api.Tests.Catalog;
+using Majik.Core.Definitions;
 
 namespace Majik.Core.Api.Tests.NodePilot;
 
@@ -45,7 +46,25 @@ public static partial class PilotSlice
 
     /// <summary>A pool line with the card it is on.</summary>
     public sealed record SliceLine(CardEntity Card, int Number, string Printed, string Normalised, bool Crude, bool HistoricalOnly = false,
-        string? Face = null, LineSection Section = default, bool Frozen = false);
+        string? Face = null, LineSection Section = default, bool Frozen = false)
+    {
+        internal PrintedLine? Occurrence { get; init; }
+
+        internal ActivatedAbilityDef? ReadActivation(Grammar grammar) => Occurrence is { } printed
+            ? grammar.ReadLine<ActivatedAbilityDef>(printed, Card, out _) : null;
+
+        // The proof of an activation body takes its host from the enclosing printed rule.
+        internal ActivatedAbilityDef? ReadScopedActivation(Grammar grammar)
+        {
+            if (Occurrence is not { IsModal: false } printed || printed is not (
+                { Context: PrintedParagraphContext.None, Section.Kind: SectionKind.LevelBand }
+                or { Context: PrintedParagraphContext.Station, Section.Kind: SectionKind.None })) return null;
+            if (printed.Number != Number || printed.Face != Face || printed.Section != Section || printed.Text != Printed
+                || !PrintedLines.Contains(Card, printed)) return null;
+            return LineText.FaceEntity(Card, printed.Face) is { } host
+                ? grammar.ReadAbilitySyntax<ActivatedAbilityDef>(printed.Text, host, out _) : null;
+        }
+    }
 
     public static bool IsSlice(string normalisedLine) =>
         Activated().Match(normalisedLine) is { Success: true } m
@@ -73,7 +92,8 @@ public static partial class PilotSlice
             var normalised = SelfReference.Normalise(printed.Text, card);
             var names = new[] { card.Name }.Concat(card.Name.Split(" // ")).Concat(card.Faces.Select(f => f.Name)).ToList();
             var crude = IsCrudeSlice(printed.Text, names);
-            if (IsSlice(normalised) || crude) lines.Add(new SliceLine(card, printed.Number, printed.Text, normalised, crude, Face: printed.Face, Section: printed.Section));
+            if (IsSlice(normalised) || crude) lines.Add(new SliceLine(card, printed.Number, printed.Text, normalised, crude,
+                Face: printed.Face, Section: printed.Section) { Occurrence = printed });
         }
 
         // The owner's fixed part-1 cohort (PR #5427, head 2984aeadb). Each row is the
@@ -101,7 +121,8 @@ public static partial class PilotSlice
             var historical = archivedCards.Value[fields[0]];
             var printed = PrintedLines.Of(historical).Single(p => p.Number == number && p.Text == fields[3]);
             byOccurrence.Add(key, new SliceLine(historical, number, printed.Text,
-                fields[4], Crude: true, HistoricalOnly: true, Face: printed.Face, Section: printed.Section, Frozen: true));
+                fields[4], Crude: true, HistoricalOnly: true, Face: printed.Face, Section: printed.Section, Frozen: true)
+                { Occurrence = printed });
         }
 
         return [.. byOccurrence.Values];

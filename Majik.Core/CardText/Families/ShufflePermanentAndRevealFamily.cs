@@ -20,7 +20,6 @@ public sealed class ShufflePermanentAndRevealFamily : WholeLineFamily, IAbilityS
 
     protected override LineReading? ReadLine(string text, CardEntity? card) =>
         text == Wording && card is not null && LineText.IsInstantOrSorcery(card)
-        && LineText.UnconditionalParagraph(card, text) is { Face: null }
             ? new(Name, Parameters)
             : null;
 

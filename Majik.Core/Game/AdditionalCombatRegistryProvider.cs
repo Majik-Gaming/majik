@@ -12,8 +12,7 @@ namespace Majik.Core.Game;
 /// here at resolution time and calls
 /// <see cref="AdditionalCombatQueue.EnqueueAdditional"/>. The turn loop in
 /// <see cref="TurnDriver"/> reads the SAME instance (it resolves its queue from
-/// this provider) and re-enters combat for each pending grant after the current
-/// combat finishes (CR 506.4).
+/// this provider) and enters each scheduled phase after the current phase finishes (CR 500.8, 506.4).
 ///
 /// Mirrors <see cref="Majik.Core.Combat.AttackRestrictionRegistryProvider"/> /
 /// <see cref="Majik.Core.Players.ControlPlayerRegistryProvider"/>: the

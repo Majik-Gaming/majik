@@ -37,7 +37,7 @@ public sealed class PredefinedTokensEffectInAGameTests
     /// <summary>The ability the line prints, read by the grammar, on a card that has no other.</summary>
     private static CardDefinition Defined(string line, string type, string extra = "")
     {
-        var entity = new CardEntity { Name = type == "Creature" ? Warden : Mint, TypeLine = type };
+        var entity = new CardEntity { Name = type == "Creature" ? Warden : Mint, TypeLine = type, OracleText = line };
         AbilityDef ability = line.Contains(':', StringComparison.Ordinal)
             ? Grammar.Engine.ReadLine<ActivatedAbilityDef>(line, entity, out _) ?? throw new InvalidOperationException($"'{line}' is not read.")
             : Grammar.Engine.ReadLine<TriggeredAbilityDef>(line, entity, out _) ?? throw new InvalidOperationException($"'{line}' is not read.");
@@ -303,8 +303,8 @@ public sealed class PredefinedTokensEffectInAGameTests
 
         var twice = (Card)DefinitionBuild.Build(
             CardDefinition.Artifact(Mint, "")
-                .WithAbility(Grammar.Engine.ReadLine<ActivatedAbilityDef>("{T}: Create a Treasure token.", new CardEntity { Name = Mint, TypeLine = "Artifact" }, out _)!)
-                .WithAbility(Grammar.Engine.ReadLine<ActivatedAbilityDef>("{T}: Create a Treasure token.", new CardEntity { Name = Mint, TypeLine = "Artifact" }, out _)!)
+                .WithAbility(Grammar.Engine.ReadAbilitySyntax<ActivatedAbilityDef>("{T}: Create a Treasure token.", new CardEntity { Name = Mint, TypeLine = "Artifact" }, out _)!)
+                .WithAbility(Grammar.Engine.ReadAbilitySyntax<ActivatedAbilityDef>("{T}: Create a Treasure token.", new CardEntity { Name = Mint, TypeLine = "Artifact" }, out _)!)
                 .Build(), you);
         var second = () => HasOnly((Permanent)game.Place(you, twice), activated: 1, triggered: 0);
         second.Should().Throw<XunitException>("two abilities are built for the one line");

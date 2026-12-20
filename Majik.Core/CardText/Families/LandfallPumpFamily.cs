@@ -72,9 +72,9 @@ public sealed class LandfallPumpFamily : WholeLineFamily, IAbilitySourceWriter
         return new LineReading(Name, front ? $"{Front};{bonus}" : bonus, OwnName);
     }
 
-    public override LineReading? Uncite(string citation, CardEntity? card = null)
+    protected override LineReading? UnciteCore(string citation, CardEntity? card = null)
     {
-        var reading = base.Uncite(citation, card);
+        var reading = base.UnciteCore(citation, card);
         return reading is not null && card is not null && ReadLine(PrintLine(reading)!, card) == reading ? reading : null;
     }
 

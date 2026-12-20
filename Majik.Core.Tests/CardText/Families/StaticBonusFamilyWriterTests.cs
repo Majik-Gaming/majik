@@ -120,7 +120,7 @@ public sealed class StaticBonusFamilyWriterTests
     {
         var reading = Read(line)!;
         Family.TryRender(reading).Should().Be(line.Replace('−', '-'));
-        Family.Uncite(Family.Cite(reading), Pool("Basilisk Collar")).Should().Be(reading);
+        Family.Uncite(Family.Cite(reading), Row("Fixture Blade", EquipmentType, text: line)).Should().Be(reading);
     }
 
     // ── The writer ───────────────────────────────────────────────────────

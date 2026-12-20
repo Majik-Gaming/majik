@@ -434,27 +434,27 @@ public sealed class ActivatedConditionTests(Xunit.Abstractions.ITestOutputHelper
     [InlineData("if you control a creature with power 4 or greater and only as a sorcery and only as a sorcery")]
     [InlineData("if you control a creature with power 4 or greater, and only as a sorcery")]
     public void AnUnreadOrUnorderedClauseRefusesTheWholeLine(string rider) =>
-        Assert.Null(Grammar.Engine.ReadLine<ActivatedAbilityDef>(Line(rider), new CardEntity { Name = "Probe", TypeLine = "Creature" }, out _));
+        Assert.Null(Grammar.Engine.ReadAbilitySyntax<ActivatedAbilityDef>(Line(rider), new CardEntity { Name = "Probe", TypeLine = "Creature" }, out _));
 
     [Fact]
     public void AnAbilityWordIsKeptOnlyWhenTheLineHasTheConditionItStandsFor()
     {
         var card = new CardEntity { Name = "Probe", TypeLine = "Creature" };
         var withCondition = "Formidable — " + Line(Four);
-        var frame = Assert.IsType<ActivatedAbilityDef>(Grammar.Engine.ReadLine<ActivatedAbilityDef>(withCondition, card, out _));
+        var frame = Assert.IsType<ActivatedAbilityDef>(Grammar.Engine.ReadAbilitySyntax<ActivatedAbilityDef>(withCondition, card, out _));
         Assert.Equal("Formidable", frame.FlavorWord);
         Assert.Equal(withCondition, Grammar.Engine.Start().Render(NodeKind.Ability, frame));
         // A word with no condition stays unread (CR 207.2c: it would hide a rule), as does a keyword in its place.
-        Assert.Null(Grammar.Engine.ReadLine<ActivatedAbilityDef>("Formidable — " + Pump, card, out _));
-        Assert.Null(Grammar.Engine.ReadLine<ActivatedAbilityDef>("Channel — " + Line(Four), card, out _));
-        Assert.Null(Grammar.Engine.ReadLine<ActivatedAbilityDef>("Boast — " + Line(Four), card, out _));
+        Assert.Null(Grammar.Engine.ReadAbilitySyntax<ActivatedAbilityDef>("Formidable — " + Pump, card, out _));
+        Assert.Null(Grammar.Engine.ReadAbilitySyntax<ActivatedAbilityDef>("Channel — " + Line(Four), card, out _));
+        Assert.Null(Grammar.Engine.ReadAbilitySyntax<ActivatedAbilityDef>("Boast — " + Line(Four), card, out _));
     }
 
     private static string Line(string rider, string activation = Pump) => $"{activation} Activate only {rider}.";
 
     private static ActivatedAbilityDef Read(string line, string name) =>
         Assert.IsType<ActivatedAbilityDef>(Grammar.Engine.ReadLine<ActivatedAbilityDef>(line,
-            new CardEntity { Name = name, TypeLine = "Creature" }, out _));
+            new CardEntity { Name = name, TypeLine = "Creature", OracleText = line }, out _));
 
     private static ActivatedAbility Install(Permanent source, Player controller, string line)
     {
@@ -573,7 +573,7 @@ public sealed class ActivatedConditionPoolGuardTests(Xunit.Abstractions.ITestOut
                 if (printed.Number == 0 || restriction < 0 || !text.EndsWith('.')) continue;
                 var rider = text[(restriction + 2 + ActivationRestrictionText.Prefix.Length)..^1];
                 if (!rider.Contains("if ", StringComparison.Ordinal)) continue;
-                var frame = Grammar.Engine.ReadLine<ActivatedAbilityDef>(text, card, out var session);
+                var frame = Grammar.Engine.ReadLine<ActivatedAbilityDef>(printed, card, out var session);
                 if (frame is null) continue;
                 Assert.NotNull(frame.Timing.If);
                 Assert.Equal(text, session.Render(NodeKind.Ability, frame));

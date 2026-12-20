@@ -32,8 +32,6 @@ public sealed class ZoneKeywordFamily : WholeLineFamily, IAbilitySourceWriter
 
     private static readonly string[] Plain = ["Cycling", "Transmute", "Unearth", "Embalm", "Eternalize", "Scavenge"];
 
-    private readonly CyclingFamily _bareCycling = new();
-
     private static readonly Regex PlainCost = new(@"^(?<name>[A-Z][a-z]+) (?<cost>(?:\{[^}]+\})+)$", RegexOptions.CultureInvariant);
 
     private static readonly Regex ReinforcePart = new(@"^Reinforce (?<n>\d+|X)—(?<cost>.+)$", RegexOptions.CultureInvariant);
@@ -54,6 +52,7 @@ public sealed class ZoneKeywordFamily : WholeLineFamily, IAbilitySourceWriter
     public IReadOnlyList<PrintedKeyword>? ReadKeywords(CardEntity? card, string text)
     {
         var line = LineText.Bare(text);
+        if (line.StartsWith(Cycling, StringComparison.Ordinal) && CyclingFamily.HasStandaloneSyntax(line)) return null;
         if (line.EndsWith('.') && line.Contains('—', StringComparison.Ordinal)) line = line[..^1];
         if (line.Length == 0) return null;
         var keywords = new List<PrintedKeyword>();
@@ -64,7 +63,7 @@ public sealed class ZoneKeywordFamily : WholeLineFamily, IAbilitySourceWriter
             if (line.Length > name.Length && line[name.Length] == '—' && line.StartsWith(name, StringComparison.Ordinal))
             {
                 keywords.Add(new PrintedKeyword(name, line[name.Length..], null));
-                return Accept(card, text, keywords);
+                return Accept(keywords);
             }
         }
 
@@ -76,16 +75,11 @@ public sealed class ZoneKeywordFamily : WholeLineFamily, IAbilitySourceWriter
             keywords.Add(keyword);
             first = false;
         }
-        return Accept(card, text, keywords);
+        return Accept(keywords);
     }
 
-    private IReadOnlyList<PrintedKeyword>? Accept(CardEntity? card, string text, List<PrintedKeyword> keywords)
-    {
-        if (keywords.Count == 0 || keywords.Any(k => !Builds(k))) return null;
-        // One plain cycling line is the cycling family's.
-        if (keywords.Count == 1 && keywords[0].Name == Cycling && _bareCycling.Read(card, text) is not null) return null;
-        return keywords;
-    }
+    private static IReadOnlyList<PrintedKeyword>? Accept(List<PrintedKeyword> keywords) =>
+        keywords.Count == 0 || keywords.Any(k => !Builds(k)) ? null : keywords;
 
     // The first keyword of a line is capitalised, the next ones are not (a printed list is templated so).
     private static PrintedKeyword? ReadPart(string part, bool first)
@@ -193,7 +187,7 @@ public sealed class ZoneKeywordFamily : WholeLineFamily, IAbilitySourceWriter
 
     public override string Cite(LineReading node) => CardRecords.FamilyProofPrefix + node.Parameters;
 
-    public override LineReading? Uncite(string citation, CardEntity? card = null)
+    protected override LineReading? UnciteCore(string citation, CardEntity? card = null)
     {
         if (!citation.StartsWith(CardRecords.FamilyProofPrefix, StringComparison.Ordinal)) return null;
         var reading = new LineReading(Name, citation[CardRecords.FamilyProofPrefix.Length..]);

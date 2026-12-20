@@ -138,7 +138,7 @@ public sealed class PredefinedTokenFamily()
         if (reading.Self is not { } kind || PrintLine(reading) is not { } printed) return null;
 
         var host = TriggeredLineFamily.Host($"this {kind}");
-        return Grammar.Engine.ReadLine<TriggeredAbilityDef>(printed, host, out _) is
+        return Grammar.Engine.ReadAbilitySyntax<TriggeredAbilityDef>(printed, host, out _) is
             { When: TriggerDef.EntersSelf, Effect: EffectDef.CreatePredefinedTokens } frame
             ? Seq.Of<AbilityDef>(frame)
             : null;

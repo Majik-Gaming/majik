@@ -8,4 +8,8 @@ namespace Majik.Core.CardText;
 /// is a creature's; the same words on a Vehicle are not read). <see cref="Referent"/> is what a
 /// pronoun in the phrase stands for, as the trigger before it says (CR 603.2).
 /// </summary>
-public readonly record struct Phrase(string Text, CardEntity? Card = null, Definitions.Referent Referent = Definitions.Referent.None);
+public readonly record struct Phrase(string Text, CardEntity? Card = null, Definitions.Referent Referent = Definitions.Referent.None)
+{
+    // Established by the grammar before it asks individual whole-line families.
+    internal PrintedLine? Occurrence { get; init; }
+}

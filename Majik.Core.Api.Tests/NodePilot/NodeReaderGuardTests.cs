@@ -1,5 +1,6 @@
 using FluentAssertions;
 using Majik.Core.Api.Tests.Catalog;
+using Majik.Core.CardData;
 using Majik.Core.CardText;
 using Majik.Core.Cards.Types;
 using Majik.Core.Definitions;
@@ -30,11 +31,54 @@ public sealed class NodeReaderGuardTests(ITestOutputHelper output)
 
     public sealed record Outcome(PilotSlice.SliceLine Line, ActivatedAbilityDef? Tree, string? Rendered);
 
+    [Theory]
+    [InlineData("Guul Draz Assassin", 4, "foreign")]
+    [InlineData("Guul Draz Assassin", 4, "stale")]
+    [InlineData("Guul Draz Assassin", 7, "stale")]
+    [InlineData("Kargan Dragonlord", 8, "stale")]
+    [InlineData("Debris Field Crusher", 4, "stale")]
+    [InlineData("Debris Field Crusher", 4, "copied")]
+    [InlineData("Guul Draz Assassin", 4, "number")]
+    [InlineData("Guul Draz Assassin", 4, "face")]
+    [InlineData("Guul Draz Assassin", 4, "section")]
+    [InlineData("Debris Field Crusher", 4, "wording")]
+    public void AScopedProofRequiresTheCurrentExactOccurrence(string name, int number, string altered)
+    {
+        var original = Assert.Single(PilotSlice.Lines, l => l.Card.Name == name && l.Number == number && !l.HistoricalOnly);
+        CardEntity CopyCard() => new()
+        {
+            Name = original.Card.Name,
+            TypeLine = original.Card.TypeLine,
+            OracleText = original.Card.OracleText,
+        };
+        var card = CopyCard();
+        var occurrence = PrintedLines.Of(card)[number];
+        var line = original with { Card = card, Occurrence = occurrence };
+        Assert.NotNull(line.ReadScopedActivation(Engine));
+
+        var invalid = altered switch
+        {
+            "foreign" => line with { Card = CopyCard() },
+            "copied" => line with { Occurrence = occurrence with { } },
+            "number" => line with { Number = number + 1 },
+            "face" => line with { Face = "Other face" },
+            "section" => line with { Section = new LineSection(SectionKind.LevelBand, "different level") },
+            "wording" => line with { Printed = "Flying" },
+            _ => line,
+        };
+        if (altered == "stale") card.OracleText = "Flying";
+
+        Assert.Null(invalid.ReadScopedActivation(Engine));
+    }
+
     public static IReadOnlyList<Outcome> Read(Grammar grammar) =>
     [
         .. PilotSlice.Lines.Select(line =>
         {
-            var tree = grammar.ReadLine<ActivatedAbilityDef>(line.Printed, line.Card, out _);
+            // The frozen comparison measures ability syntax, including a paragraph in a Station
+            // charge band. Keep that scope attached to its occurrence, as it is in the game.
+            var tree = line.Occurrence?.Context == PrintedParagraphContext.Station
+                ? line.ReadScopedActivation(grammar) : line.ReadActivation(grammar);
             return new Outcome(line, tree, tree is null ? null : grammar.Start(line.Card).Render(NodeKind.Ability, tree));
         }),
     ];
@@ -183,7 +227,7 @@ public sealed class NodeReaderGuardTests(ITestOutputHelper output)
         foreach (var card in AbilityCatalog.Pool())
         foreach (var printed in PrintedLines.Of(card).Where(l => l.Number > 0 && !l.IsModal))
         {
-            try { Engine.ReadLine<ActivatedAbilityDef>(printed.Text, card, out _); }
+            try { Engine.ReadLine<ActivatedAbilityDef>(printed, card, out _); }
             catch (Grammar.ConflictException e) { conflicts.Add($"{card.Name}: {e.Message}"); }
         }
 
@@ -215,8 +259,8 @@ public sealed class NodeReaderGuardTests(ITestOutputHelper output)
     {
         var card = new Majik.Core.CardData.CardEntity { Name = "Pilot Probe", TypeLine = "Creature — Probe" };
 
-        Engine.ReadLine<ActivatedAbilityDef>("Shieldwall — {R}: ~ gets +1/+0 until end of turn.", card, out _)!.FlavorWord.Should().Be("Shieldwall");
-        Engine.ReadLine<ActivatedAbilityDef>($"{word} — {{R}}: ~ gets +1/+0 until end of turn.", card, out _).Should().BeNull();
+        Engine.ReadAbilitySyntax<ActivatedAbilityDef>("Shieldwall — {R}: ~ gets +1/+0 until end of turn.", card, out _)!.FlavorWord.Should().Be("Shieldwall");
+        Engine.ReadAbilitySyntax<ActivatedAbilityDef>($"{word} — {{R}}: ~ gets +1/+0 until end of turn.", card, out _).Should().BeNull();
     }
 
     [Theory]
@@ -247,7 +291,7 @@ public sealed class NodeReaderGuardTests(ITestOutputHelper output)
     {
         var card = new Majik.Core.CardData.CardEntity { Name = "Pilot Probe", TypeLine = "Creature — Probe" };
 
-        Engine.ReadLine<ActivatedAbilityDef>(line, card, out _).Should().BeNull(line);
+        Engine.ReadAbilitySyntax<ActivatedAbilityDef>(line, card, out _).Should().BeNull(line);
     }
 
     [Fact]
@@ -266,7 +310,7 @@ public sealed class NodeReaderGuardTests(ITestOutputHelper output)
             "{G/W/P}: Pilot Probe gets +1/+0 until end of turn.",
         })
         {
-            var tree = Engine.ReadLine<ActivatedAbilityDef>(line, card, out var session);
+            var tree = Engine.ReadAbilitySyntax<ActivatedAbilityDef>(line, card, out var session);
             tree.Should().NotBeNull(line);
             session.Render(NodeKind.Ability, tree!).Should().Be(line);
         }
@@ -319,7 +363,7 @@ public sealed class NodeReaderGuardTests(ITestOutputHelper output)
     public void ACompoundSubject_RendersBackFromItsTerms_AndNotWithOneDropped(string subject)
     {
         var line = $"{{R}}: {subject} +1/+0 until end of turn.";
-        var tree = Engine.ReadLine<ActivatedAbilityDef>(line, Probe, out var session);
+        var tree = Engine.ReadAbilitySyntax<ActivatedAbilityDef>(line, Probe, out var session);
         tree.Should().NotBeNull(line);
         session.Render(NodeKind.Ability, tree!).Should().Be(line);
 
@@ -414,7 +458,7 @@ public sealed class NodeReaderGuardTests(ITestOutputHelper output)
     {
         var card = Majik.Core.CardData.EmbeddedCardRepository.Shared.GetByName("Delver of Secrets // Insectile Aberration")!;
         var line = $"{{0}}: Creatures you control named {name} get +1/+1 until end of turn.";
-        var tree = Engine.ReadLine<ActivatedAbilityDef>(line, card, out var session);
+        var tree = Engine.ReadAbilitySyntax<ActivatedAbilityDef>(line, card, out var session);
         if (read)
         {
             tree.Should().NotBeNull();
@@ -440,7 +484,7 @@ public sealed class NodeReaderGuardTests(ITestOutputHelper output)
     [InlineData("Somebody Else and each other creature with the same name as it get")]
     [InlineData("Attacking creatures banded with this creature get")]                       // banding (#5450)
     public void ASubjectThatIsNotTheWholeOfAReading_IsNotRead(string subject) =>
-        Engine.ReadLine<ActivatedAbilityDef>($"{{R}}: {subject} +1/+0 until end of turn.", Probe, out _).Should().BeNull(subject);
+        Engine.ReadAbilitySyntax<ActivatedAbilityDef>($"{{R}}: {subject} +1/+0 until end of turn.", Probe, out _).Should().BeNull(subject);
 
     [Theory]
     [InlineData("Crovax the Cursed", "Legendary Creature — Vampire Noble", "Crovax")]
@@ -458,7 +502,7 @@ public sealed class NodeReaderGuardTests(ITestOutputHelper output)
         var card = new Majik.Core.CardData.CardEntity { Name = name, TypeLine = typeLine };
         var line = $"{{B}}: {subject} gains flying until end of turn.";
 
-        var tree = Engine.ReadLine<ActivatedAbilityDef>(line, card, out var session);
+        var tree = Engine.ReadAbilitySyntax<ActivatedAbilityDef>(line, card, out var session);
 
         if (!read) { tree.Should().BeNull(line); return; }
         ((EffectDef.GrantKeywords)tree!.Effect).Who.Should().Be(new Affected.ThisObject(subject), "the card names itself (CR 201.5c)");
@@ -490,8 +534,8 @@ public sealed class NodeReaderGuardTests(ITestOutputHelper output)
     {
         var card = new Majik.Core.CardData.CardEntity { Name = "Probe", TypeLine = "Artifact" };
         var line = $"{{R}}: Target {original} gains flying until end of turn.";
-        var tree = Engine.ReadLine<ActivatedAbilityDef>(line, card, out _)!;
-        var target = Engine.ReadLine<ActivatedAbilityDef>(line.Replace(original, changed, StringComparison.Ordinal), card, out _)!.Targets[0];
+        var tree = Engine.ReadAbilitySyntax<ActivatedAbilityDef>(line, card, out _)!;
+        var target = Engine.ReadAbilitySyntax<ActivatedAbilityDef>(line.Replace(original, changed, StringComparison.Ordinal), card, out _)!.Targets[0];
         var mutant = new ActivatedAbilityDef(tree.Costs, new([target with { Description = tree.Targets[0].Description }]), tree.Effect, tree.Timing);
         Engine.Start(card).Render(NodeKind.Ability, mutant).Should().NotBe(line);
     }
@@ -616,7 +660,7 @@ public sealed class NodeReaderGuardTests(ITestOutputHelper output)
     {
         var card = new Majik.Core.CardData.CardEntity { Name = "Probe", TypeLine = "Creature" };
         const string line = "{R}: This creature gets +1/+0 until end of turn.";
-        var tree = Engine.ReadLine<ActivatedAbilityDef>(line, card, out _)!;
+        var tree = Engine.ReadAbilitySyntax<ActivatedAbilityDef>(line, card, out _)!;
         var effect = Mutant.With((EffectDef.ModifyPt)tree.Effect, nameof(EffectDef.ModifyPt.Duration),
             Majik.Core.Layers.DurationDef.UntilYourNextTurn);
         var mutant = new ActivatedAbilityDef(tree.Costs, tree.Targets, effect, tree.Timing);

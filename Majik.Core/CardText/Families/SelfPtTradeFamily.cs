@@ -24,37 +24,11 @@ public sealed partial class SelfPtTradeFamily : WholeLineFamily, IAbilitySourceW
     private static bool Candidate(string line) => line.Contains(" gets ", StringComparison.Ordinal)
         && line.Contains(" until end of turn.", StringComparison.Ordinal) && line.Contains('/') && line.Contains(':');
 
-    protected override LineReading? ReadLine(string text, CardEntity? card)
+    protected override LineReading? ReadPrintedLine(PrintedLine printed, CardEntity card, string text)
     {
-        if (card is null || !Candidate(text)) return null;
-        var line = LineText.Bare(text);
-        string? face = null;
-        if (!line.StartsWith('{'))
-        {
-            if (card.Faces.Count == 0) return null;
-            var printed = PrintedLines.Of(card).FirstOrDefault(l => l.Face is not null && l.RecordText == line);
-            if (printed is null || !LineText.IsUnconditional(printed)) return null;
-            face = printed.Face;
-            line = printed.Text;
-        }
-        else if (card.OracleText is not null && InSection(card, line)) return null;
-
-        return ReadTrade(card, line) is { } trade
-            ? new LineReading(Name, $"{trade.Cost};{Signed(trade.Power)};{Signed(trade.Toughness)}", trade.Self, face)
+        return Candidate(text) && ReadTrade(card, printed.Text) is { } trade
+            ? new LineReading(Name, $"{trade.Cost};{Signed(trade.Power)};{Signed(trade.Toughness)}", trade.Self, printed.Face)
             : null;
-    }
-
-    private static bool InSection(CardEntity card, string line)
-    {
-        var conditional = false;
-        foreach (var printed in PrintedLines.Of(card))
-        {
-            if (printed.Text == line && LineText.IsUnconditional(printed)) return false;
-            if (printed.Parts.Any(part => part.Text == line || (part.Section.Kind == SectionKind.Mode
-                    && part.Text.StartsWith("• ", StringComparison.Ordinal) && part.Text.AsSpan(2).SequenceEqual(line))))
-                conditional = true;
-        }
-        return conditional;
     }
 
     // The binder has already split the text and checked modal and section boundaries (CR 700.2, 711.2).
@@ -98,7 +72,7 @@ public sealed partial class SelfPtTradeFamily : WholeLineFamily, IAbilitySourceW
         return reading.Rest is { } face ? $"{face}: {line}" : line;
     }
 
-    public override LineReading? Uncite(string citation, CardEntity? card = null) =>
+    protected override LineReading? UnciteCore(string citation, CardEntity? card = null) =>
         card is null || !citation.StartsWith("family:self-pt-trade(", StringComparison.Ordinal) ? null
             : ReadDistinctPrintedLines(card).Where(reading => Cite(reading) == citation).Distinct().Take(2).ToArray() is [var only]
                 ? only : null;

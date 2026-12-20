@@ -135,9 +135,9 @@ public sealed class StaticCombatRestrictionFamily : WholeLineFamily, IAbilitySou
         if (effects is null || card is not Permanent permanent || entity.OracleText is not { } text
             || !text.Contains(Verb, StringComparison.Ordinal)) return;
         var family = new StaticCombatRestrictionFamily();
-        foreach (var line in LineSplitter.Lines(text))
+        foreach (var line in PrintedLines.Of(entity).Skip(1))
         {
-            if (line.Section.Kind != SectionKind.None || line.IsModal || family.ReadLine(line.Text, entity) is not { } reading) continue;
+            if (family.Read(entity, line) is not { } reading) continue;
             var frame = Parse(reading)!.Value.Frame;
             frame.Materialize(new FrameBuildContext(permanent, faceOrdinal: 0, effects)
             {

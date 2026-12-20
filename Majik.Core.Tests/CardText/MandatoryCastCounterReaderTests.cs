@@ -1,4 +1,5 @@
 using Majik.Core.CardData;
+using Majik.Core.CardText;
 using Majik.Core.CardText.Families;
 using Majik.Core.Counters;
 using Majik.Core.Definitions;
@@ -37,6 +38,27 @@ public sealed class MandatoryCastCounterReaderTests
     {
         var card = Host(before + Printed + after);
         Assert.Null(new TriggeredLineFamily().Read(card, Printed));
+    }
+
+    [Theory]
+    [InlineData("\"", "\"")]
+    [InlineData("“", "”")]
+    public void OnlyTheExactOrdinaryOccurrenceOfAnAmbiguousCastTriggerReads(string open, string close)
+    {
+        var family = new TriggeredLineFamily();
+        var grant = $"Other creatures you control have {open}Flying.\n{Printed}\nHaste.{close}";
+        foreach (var text in new[] { $"{Printed}\n{grant}", $"{grant}\n{Printed}" })
+        {
+            var card = Host(text);
+            var identical = PrintedLines.Of(card).Where(line => line.Text == Printed).ToArray();
+            Assert.Equal(2, identical.Length);
+            var ordinary = Assert.Single(identical, LineText.IsUnconditional);
+            var quoted = Assert.Single(identical, line => !LineText.IsUnconditional(line));
+
+            Assert.Null(family.Read(card, Printed));
+            Assert.NotNull(family.Read(card, ordinary));
+            Assert.Null(family.Read(card, quoted));
+        }
     }
 
     [Theory]

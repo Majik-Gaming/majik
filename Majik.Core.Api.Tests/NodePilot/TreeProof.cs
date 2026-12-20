@@ -12,7 +12,7 @@ public static class PilotReadings
 {
     /// <summary>Every distinct tree the grammar reads whole from a line of the slice.</summary>
     public static IReadOnlyList<ActivatedAbilityDef> Trees { get; } = [.. PilotSlice.Lines
-        .Select(l => Grammar.Engine.ReadLine<ActivatedAbilityDef>(l.Printed, l.Card, out _))
+        .Select(l => l.ReadActivation(Grammar.Engine) ?? l.ReadScopedActivation(Grammar.Engine))
         .OfType<ActivatedAbilityDef>().Distinct()];
 
     /// <summary>The nodes of a tree, each one a reading of the family that reads its kind: costs, targets, effects with what they affect and

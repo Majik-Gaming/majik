@@ -109,7 +109,7 @@ public sealed class InterveningIfInAGameTests
     {
         const string name = "Upkeep Witness";
         const string line = "At the beginning of your upkeep, if you control a Forest, put a +1/+1 counter on this creature.";
-        var row = new CardEntity { Name = name, TypeLine = "Creature — Human" };
+        var row = new CardEntity { Name = name, OracleText = line, TypeLine = "Creature — Human" };
         var frame = Assert.IsType<TriggeredAbilityDef>(Grammar.Engine.ReadLine<TriggeredAbilityDef>(line, row, out _));
 
         using var game = new TestGame();
