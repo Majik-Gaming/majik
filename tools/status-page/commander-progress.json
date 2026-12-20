@@ -1,8 +1,8 @@
 {
   "priority": {
-    "revision": "122b9af3ba151ceb877ba58435870c12e5c703a0",
+    "revision": "e13153bcc11b34afab2ea749fe8c8824ded60d25",
     "decks": [
-      {"name":"Tramplesaurus Rex","distinctCards":69,"twoSeats":{"refusedCards":7,"deckProblems":0},"fourSeats":{"refusedCards":7,"deckProblems":0}},
+      {"name":"Tramplesaurus Rex","distinctCards":69,"twoSeats":{"refusedCards":6,"deckProblems":0},"fourSeats":{"refusedCards":6,"deckProblems":0}},
       {"name":"Animated Army","distinctCards":84,"twoSeats":{"refusedCards":18,"deckProblems":0},"fourSeats":{"refusedCards":18,"deckProblems":0}},
       {"name":"Reign of Dragons","distinctCards":69,"twoSeats":{"refusedCards":23,"deckProblems":0},"fourSeats":{"refusedCards":23,"deckProblems":0}},
       {"name":"Temur Roar","distinctCards":89,"twoSeats":{"refusedCards":27,"deckProblems":0},"fourSeats":{"refusedCards":27,"deckProblems":0}}
@@ -13,7 +13,7 @@
     }
   },
   "other": {
-    "revision": "122b9af3ba151ceb877ba58435870c12e5c703a0",
+    "revision": "e13153bcc11b34afab2ea749fe8c8824ded60d25",
     "decks": [
       {"name":"Keen Engineering","distinctCards":67,"twoSeats":{"refusedCards":42,"deckProblems":1},"fourSeats":{"refusedCards":42,"deckProblems":1}},
       {"name":"Jeskai Striker","distinctCards":89,"twoSeats":{"refusedCards":46,"deckProblems":3},"fourSeats":{"refusedCards":46,"deckProblems":3}},
