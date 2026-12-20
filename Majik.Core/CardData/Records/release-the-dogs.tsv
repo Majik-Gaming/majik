@@ -1,0 +1,4 @@
+card	line	proved by	text
+Release the Dogs	hash	04f0ca8818510f3b	
+Release the Dogs	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Sorcery
+Release the Dogs	1	family:fixed-creature-token-spell(Create four 1/1 white Dog creature tokens.)	Create four 1/1 white Dog creature tokens.

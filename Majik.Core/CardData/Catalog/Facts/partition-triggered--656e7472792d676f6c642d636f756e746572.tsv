@@ -1,0 +1,7 @@
+family	partition	scenario	result	games	exclusions
+triggered	entry-gold-counter	Baseline	passed	TriggeredLineProofTests.Baseline_EveryReadingDoesWhatItsWordsSay	-
+triggered	entry-gold-counter	ControlChange	passed	DragonsHoardInAGameTests.EachOfTheThirdSeatsSimultaneousDragonsSuppliesItsOwnGold	-
+triggered	entry-gold-counter	LastKnownInformation	passed	DragonsHoardInAGameTests.ANewIncarnationNeitherReceivesOldFiringGoldNorPaysAgainForAStackedDraw	-
+triggered	entry-gold-counter	ThreeSeats	passed	DragonsHoardInAGameTests.EachOfTheThirdSeatsSimultaneousDragonsSuppliesItsOwnGold	-
+triggered	entry-gold-counter	Replacement	passed	DragonsHoardInAGameTests.AReplacementAppliesToEachIndividualGoldPlacement	-
+triggered	entry-gold-counter	Copy	passed	DragonsHoardInAGameTests.ACopyEarnsAndPaysItsOwnGoldUnderItsOwnController	-

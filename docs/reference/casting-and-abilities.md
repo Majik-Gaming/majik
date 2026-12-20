@@ -34,6 +34,8 @@ Each occurrence in the locked total has its own nomination, even when two occurr
 
 The payment receipt records each object-selection part and the selected objects' references and pre-move characteristics (CR 118.11, 608.2h). The casting and activation pipelines attach the receipt's object records to the spell or ability after the full payment. Stack copies carry those records. Effects that request a payment during resolution can read the same records from the receipt.
 
+`QuantityDef.SacrificedPower` reads that entry's saved power for Greater Good. The ordered draw and discard are separate instructions (CR 608.2c). A nonpositive power draws no cards (CR 107.1b), and the controller still discards three or their entire hand if it has fewer cards (CR 609.3).
+
 Where a spell may be cast from is judged at 601.2a by `Game/Casting/CastFrom.cs` and nowhere else (CR 601.3, #5142): the caster's own hand, or else a permission (`PlayPermissions.Casts`) or the card's own flashback or escape, at the price it names. An alternative cost is a price, not a permission, so do not rely on its `CanCastFor` for the zone. A new way to cast from outside the hand is added to `PlayPermissions`, which the offer and the judge both read. A permission that names no price casts the card as from the hand, faces included (an adventure, a split card's half, a modal double-faced card's back spell face; #5284); its characteristic filter is judged against the face being cast (CR 601.3e: `CastFaces.AnyFaceMeets` for the offer, only the face read as cast for `CastFrom` and `CastCosts`, `PlayPermissions.Casts(..., asCast: true)`), and fuse stays with the hand (CR 702.102a). A cast an effect makes while it resolves (CR 608.2g) is the same cast, by the same dispatcher and stages (#5211): the effect says so with an `EffectCast` (never inferred from how it is paid), which waives the card's timing and `CastFrom`'s permission, and may say "without paying its mana cost" (CR 118.9a: no other alternative cost; the choice of face and the additional costs stay). Effects call `GameContext.CastWhileResolving` after `WhyNotCastWhileResolving` ("copy it, you may cast the copy", CR 707.12, is `Primitives/CardCopies`; `CastPermissionGuardTests` fails on a new maker of an `EffectCast`). `Game/Casting/ResolvingCasts` asks the player which way, from the list the priority offer reads (`Game/Offering/CastOptions`): add a way to cast there, once, and both have it. A cost reduction of coloured mana is `CostReductionAbility.Color` (CR 118.7).
 
 `EffectDef.CastFromHandForFree` offers the controller one cast from their current hand during resolution (CR 608.2g). When it follows a draw instruction, the offer includes the drawn cards and stays private to that player. The cast pipeline checks the proposed spell face or the combined mana value of a fused spell (CR 202.3, 601.3e, 702.102). It still requires any additional costs and cost increases.
@@ -166,6 +168,10 @@ An unrestricted fixed-mana self pump uses the same activation pipeline each time
 (CR 602.2). The resolving instruction applies to the exact battlefield object referenced by the activation
 (CR 400.7, 611.2c). Its power modifier is applied in layer 7c and ends at cleanup (CR 613.4c, 514.2).
 
+### Damage sweeps by flying status
+
+`ActivatedFlyingSweepFamily` reads fixed mana activations that have their creature deal a printed amount to each creature with or without flying. The typed effect checks effective creature type and flying at resolution. A printed “other” excludes the activating source's incarnation. The qualifying creatures receive damage in one batch under CR 120.4 and 608.2c.
+
 ### Boast and speed
 
 Boast (CR 702.142) uses the activated ability's keyword identity. The source object's attack history and its own uses of that ability are checked by the normal activation stages. An effect like Birgi's alters the number of uses. The activation announcement identifies a boast for triggered abilities that ask.
@@ -271,6 +277,8 @@ Dispatchers that collect targets must not swallow `CastCancelledException` as an
 
 ## Abilities + effects
 
+Fixed spells that create one to four identical creature tokens use the same typed token creation effect as entry and death triggers. The spell's controller creates the cohort as one event after token replacements, including when the spell is a copy controlled by another player (CR 111.2–4, 608.2c, 614.16, 701.7a, 707.10).
+
 Clifftop Lookout's enter effect reveals the library through the first land to all seats (CR 701.20a). The awaited move keeps that land tapped and applies its entry replacements. The other revealed cards go to the bottom in seeded random order without changing zones. If there is no land, every revealed card goes to the bottom (CR 110.5b, 401.4, 608.2c, 609.3, 614.12).
 
 `DestroyTargetFamily` reads Brontodon's whole `{1}, Sacrifice this creature` activation. The activation chooses one artifact or enchantment permanent, pays mana and sacrifices the source during announcement, then rechecks the target before the shared, awaited `EffectDef.Destroy` applies destruction and its replacements (CR 602.2b, 608.2b, 701.8).
@@ -329,6 +337,15 @@ while later entries are still being judged. The call returns what each entry's r
 "and each player" or "and each opponent": the group is picked and a counted X (`QuantityDef.CountOf`) is evaluated once, as
 the instruction starts (CR 608.2h). The `group-damage` family reads these lines of instants and sorceries.
 
+When an instruction pairs several simultaneous fights, `Fx.FightTogetherAsync` checks each pair's current creature
+objects and reads both powers before submitting one damage group (CR 400.7, 701.14, 120.4). The token-and-fight spell
+names its opposing creatures before token creation and uses the committed token entry identities. The resolving player
+chooses distinct pairings when choices remain. Excess tokens stay out of the fights. A departure retires the
+pairing offer, keeps surviving pairs, and returns members of broken pairs to the available group. If the spell's chooser
+has left, the resolution choice can be delegated (CR 608.2d, 608.2m, 800.4a,g). The damage group checks each pair again
+after replacement choices and before commit. An invalid pair contributes neither direction of damage nor a fight event
+(CR 120.4, 701.14b).
+
 A player loses life or gets poison counters from an infect source (CR 120.3a-b). For a permanent,
 `DamageFunnel.RecipientKindsOf` reads the current types (CR 613.1d, 712.8e). One `DamageIntent` names
 all those types, so a replacement or prevention keyed on any one of them sees the whole amount.
@@ -378,6 +395,10 @@ Each printed or granted Prowess instance has a separate battlefield trigger (CR 
 Exalted requires exactly one declared attacker in the combat. The source's current controller must control that attacker (CR 506.5, 508.4, 702.83). Each firing records that attacker's object reference. It gives that object +1/+1 through cleanup even if the creature left combat or the trigger's source left the battlefield (CR 113.7a, 514.2, 611.2c). A game copy rebinds the firing to its own attacker. A creature that returns to the battlefield after a zone change has a new object reference (CR 400.7).
 
 `TriggerDef.ObjectAttacks` reads the attacking permanent's effective characteristics and controller at its declaration (CR 109.5, 508.3a, 613.1d). Each matching declaration retains that attacker and the firing's controller. A subsequent change to the attacker or source does not change that firing (CR 400.7, 603.3a, 113.7a). A permanent put into combat attacking does not declare an attack (CR 508.4).
+
+### Damage received by a permanent
+
+A typed "whenever this creature is dealt damage" frame sees one occurrence per recipient in each simultaneous combat damage step or noncombat damage instruction (CR 120.4, 510.2, 603.2). The damage funnel combines positive committed amounts for the exact permanent incarnation and captures the firing's controller at the damage event (CR 400.7, 113.7a). The individual hits still carry their sources and last known information for abilities such as Phyrexian Obliterator's. A fully prevented hit contributes no damage occurrence (CR 615.6).
 
 ### Targeting a commander with an activated grant
 
@@ -432,6 +453,8 @@ A resolution instruction about the power of a triggering spell reads its capture
 A typed optional draw trigger carries its question with the firing's program. The firing controller answers once on resolution (CR 603.5). A draw prohibition prevents the choice. An empty library still allows acceptance and may cause a loss at the next state-based action check. An accepted draw goes through the usual draw replacement path (CR 121.3–4, 608.2d, 614.11).
 
 Positive damage matches a damage-received trigger using the live source at delivery, before state-based actions (CR 120.8, 603.2, 603.10a, 704.3). The firing retains its controller, source object and damage amount. The shared damage ability declares its one required target at construction. The trigger drain collects the choice before priority and resolution rechecks it against the same specification (CR 603.3d, 608.2b). The damage funnel returns the actual recipient after replacements. Screaming Nemesis applies the life-gain prohibition to the player dealt damage this way (CR 119.7, 614.17).
+
+When simultaneous fights need replacement choices, the damage funnel reserves finite and one-shot shields while preparing the hits. A departure that clears an earlier reservation sends the affected hits through APNAP order again. The committed hits spend their reservations before any replacement effect or rider acts on the game (CR 120.4b, 615.5–8, 616.1, 701.14b, 800.4a).
 
 After collecting a trigger's targets, the drain processes pending concessions before announcing the choice. It skips the departing player's remaining triggers even if players have already ordered them. The target check excludes departed seats from subsequent prompts and from legal targets at resolution (CR 104.3a, 800.4a, 800.4d, 608.2b).
 

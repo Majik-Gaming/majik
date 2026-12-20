@@ -1,0 +1,4 @@
+card	line	proved by	text
+Ripjaw Raptor	hash	ad0c5974ad82b3c9	
+Ripjaw Raptor	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G}{G} Creature — Dinosaur 4/5
+Ripjaw Raptor	1	family:triggered(damage-received-draw;Enrage — Whenever ~ is dealt damage^ draw a card.)	Enrage — Whenever this creature is dealt damage, draw a card.
