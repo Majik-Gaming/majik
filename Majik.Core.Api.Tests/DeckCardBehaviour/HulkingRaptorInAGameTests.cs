@@ -22,6 +22,7 @@ using Xunit;
 namespace Majik.Core.Api.Tests.DeckCardBehaviour;
 
 [Trait("Category", "DeckCardBehaviour")]
+[Trait("NotAGuard", "Plays Hulking Raptor in real games and checks its installed Ward.")]
 public sealed class HulkingRaptorInAGameTests
 {
     private const string Raptor = "Hulking Raptor";
