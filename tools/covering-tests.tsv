@@ -972,3 +972,10 @@ Majik.Core/CardData/ManlandBinder.cs	Majik.Core.Api.Tests	class	Families.RagingR
 Majik.Core/Effects/AbilityGrant.cs	Majik.Core.Api.Tests	class	Families.RagingRavineInAGameTests	-	Pending triggers keep their identity after loss of the grant
 Majik.Core/CardData/Factories/RagingRavineFactory.cs	Majik.Core.Tests	class	CardData.RagingRavineTests	-	Injection routes use the expiring counter grant
 Majik.Core/CardData/Factories/HiveOfTheEyeTyrantFactory.cs	Majik.Core.Tests	class	CardData.HiveOfTheEyeTyrantTests	-	The legacy factory grants its trigger only on animation
+Majik.Core/CardText/Families/LinkedCreatureTypeLibraryFamily.cs	Majik.Core.Tests	class	CardText.Families.LinkedCreatureTypeLibraryWriterTests	-	Ordinary linked choice and proof scope
+Majik.Core/CardText/Families/LinkedCreatureTypeLibraryFamily.cs	Majik.Core.Api.Tests	class	Families.LinkedCreatureTypeLibraryInAGameTests	-	Entry choice and both linked effects in games
+Majik.Core/Definitions/Effects/LookAtTopForChosenCreatureType.cs	Majik.Core.Api.Tests	class	Families.LinkedCreatureTypeLibraryInAGameTests	-	Private regular look and exact optional reveal
+Majik.Core/Effects/ChooseCreatureTypeReplacement.cs	Majik.Core.Api.Tests	class	Families.LinkedCreatureTypeLibraryInAGameTests	-	Typed entry using the ordinary creature type choice
+Majik.Core/Effects/CopyGifts.cs	Majik.Core.Api.Tests	class	Families.LinkedCreatureTypeLibraryInAGameTests	-	The linked choices belong to distinct copy texts
+Majik.Core/Definitions/Frames/CostModifierDef.cs	Majik.Core.Api.Tests	class	Families.LinkedCreatureTypeLibraryInAGameTests	-	Payable quotes follow creature type and current controller
+Majik.Core.Api.Tests/DeckCardBehaviour/TriggeredMayInventoryTests.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.TriggeredMayInventoryTests	-	Count only an optional reveal with an eligible card

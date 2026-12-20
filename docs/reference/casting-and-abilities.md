@@ -531,3 +531,5 @@ the engine offers it to a person and the bot skips it when its own target choice
 over `ActivationTargetPreview`, names that bearer (#3895).
 
 Spell-local generic reductions read the caster’s current board or all live seats as specified by the printed ability. Affinity and undaunted each contribute once per printed occurrence (CR 601.2f, 702.41, 702.125).
+
+A creature type chosen as an artifact enters can link a spell discount and an upkeep look (CR 205.3m, 607.2d, 614.12). The exact object and copy of its abilities supply the choice, including the last known choice for an ability already on the stack (CR 400.7, 608.2h, 607.5a). Only creature spells qualify for the discount. The upkeep look shows just the top card to its controller, and an accepted matching creature card is revealed publicly before moving to hand (CR 601.2f, 701.20).

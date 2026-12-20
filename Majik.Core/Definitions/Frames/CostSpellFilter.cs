@@ -26,6 +26,13 @@ public abstract record CostSpellFilter
             throw new InvalidOperationException("The chosen type is read from the source of the modifier (CR 607.2d).");
     }
 
+    // CR 205.3m, 607.2d. The source's creature type choice qualifies creature spells.
+    internal sealed record CreatureOfChosenType : CostSpellFilter
+    {
+        internal override bool Matches(ICard spell, ref IReadOnlySet<ManaColor>? colors) =>
+            throw new InvalidOperationException("The chosen creature type is read from the source of the modifier (CR 607.2d).");
+    }
+
     internal sealed record CreaturePower(ObjectFilter.PowerCompared Bound) : CostSpellFilter
     {
         internal override bool Matches(ICard spell, ref IReadOnlySet<ManaColor>? colors) =>
