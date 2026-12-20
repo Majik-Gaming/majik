@@ -817,6 +817,9 @@ Majik.Core/Simulation/TriggerBinder.cs	Majik.Core.Tests	class	Simulation.CastSpe
 Majik.Core/Definitions/Frames/TriggeredAbilityDef.cs	Majik.Core.Tests	class	Simulation.TargetlessTriggerModesTests	-	#6586: typed single-mode announcement and fork entries
 Majik.Core/Abilities/TriggerManager.cs	Majik.Core.Api.Tests	class	Families.TargetlessTriggerModeReplayTests	-	#6586: replay the choice before priority at four seats
 Majik.Core/Abilities/ReflexiveTrigger.cs	Majik.Core.Api.Tests	class	Families.LeylineTyrantInAGameTests	-	CR 603.12: source stamp, target and receipt in independent firings
+Majik.Core/Abilities/ReflexiveTrigger.cs	Majik.Core.Tests	class	Simulation.FrameTriggersInAForkTests	-	Restore the separate paid firing while pending and on the stack
+Majik.Core/Definitions/Frames/StaticRetainManaDef.cs	Majik.Core.Tests	class	Definitions.DefinitionFrameBuildGuardTests	-	A typed mana retention frame installs its live rule change
+Majik.Core/Definitions/Frames/StaticRetainManaDef.cs	Majik.Core.Tests	class	Definitions.CopiedDefinitionCardsGuardTests	-	Rebuild the retained color when a permanent or token copies the source
 Majik.Core/Stack/OntoTheStack.cs	Majik.Core.Tests	class	Simulation.CopyChosenTriggerModeTests	-	#6586: copy the exact announced trigger entry
 Majik.Core/Stack/OntoTheStack.cs	Majik.Core.Api.Tests	class	Families.TargetlessTriggerModeReplayTests	-	#6586: replay an action that copies an announced trigger
 Majik.Core/Stack/ForkEntryIndex.cs	Majik.Core.Tests	class	Simulation.CastSpellPowerInAGameTests	-	CR 707.10: a fork cannot substitute a copy of the cast spell
@@ -894,3 +897,12 @@ Majik.Core/Definitions/Effects/Destroy.cs	Majik.Core.Api.Tests	class	Families.Wh
 Majik.Core/CardData/Defined/WhiptongueHydra.cs	Majik.Core.Api.Tests	class	Families.WhiptongueHydraInAGameTests	-	Reach and the complete entry ability through real games and strict admission
 Majik.Core/CardText/Families/ActivatedFlyingSweepFamily.cs	Majik.Core.Api.Tests	class	Families.ActivatedFlyingSweepInAGameTests	-	Fixed activation costs and live flying filters through real games and strict admission
 Majik.Core/Definitions/Effects/DealDamage.cs	Majik.Core.Api.Tests	class	Families.ActivatedFlyingSweepInAGameTests	-	The activating creature damages the whole qualifying group with the correct source identity
+Majik.Core/Keywords/ExploreAction.cs	Majik.Core.Tests	class	Keywords.ExploreActionTests	-	Existing explore actions still resolve and keep the correct object identity
+Majik.Core/Keywords/ExploreAction.cs	Majik.Core.Api.Tests	class	Families.PathOfDiscoveryInAGameTests	-	Each named entrant explores with its own identity and controller
+Majik.Core/Events/CreatureExploredEvent.cs	Majik.Core.Api.Tests	class	Families.PathOfDiscoveryInAGameTests	-	The public reveal and explore completion name the proper library and battlefield incarnation
+Majik.Core/Zones/RevealAndChoose.cs	Majik.Core.Api.Tests	class	Families.PathOfDiscoveryInAGameTests	-	All seats can see the revealed top through the explore choice
+Majik.Core/Definitions/Effects/ExploreTriggeringPermanent.cs	Majik.Core.Api.Tests	class	Families.PathOfDiscoveryInAGameTests	-	An entrant is carried into action, nested forks and replay
+Majik.Core/Definitions/Effects/ExploreTriggeringPermanent.cs	Majik.Core.Tests	class	Definitions.DefinitionCaseRegistryTests	-	The explore instruction has one structural sample
+Majik.Core.Tests/Definitions/Cases/EffectDefExploreTriggeringPermanentCase.cs	Majik.Core.Tests	class	Definitions.DefinitionCaseRegistryTests	-	Structural equality of the explore instruction
+Majik.Core/CardText/Families/ControlledCreatureEntryExploreFamily.cs	Majik.Core.Api.Tests	class	Families.PathOfDiscoveryInAGameTests	-	Read and play exact controlled entry explore wording
+Majik.Core.Api.Tests/Families/ControlledCreatureEntryExploreProof.cs	Majik.Core.Api.Tests	class	Families.FamilyProofGuardTests	-	Exercise the typed line and prove its mutations fail

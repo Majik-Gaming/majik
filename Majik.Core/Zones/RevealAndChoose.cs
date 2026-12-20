@@ -146,12 +146,13 @@ public static class RevealAndChoose
     }
 
     /// <summary>CR 701.20a. Publish public reveals while every seat can see the shown cards.</summary>
-    internal static IDisposable ShowLibraryCards(Player player, IReadOnlyList<ICard> cards, string reason, bool reveals)
+    internal static IDisposable ShowLibraryCards(Player player, IReadOnlyList<ICard> cards, string reason, bool reveals,
+        IEventBus? eventBus = null)
     {
         var showing = HiddenZoneReveals.Show(cards, ZoneType.Library, reveals ? null : [player]);
         try
         {
-            if (reveals && player.Game?.Services.EventBus is { } bus)
+            if (reveals && (eventBus ?? player.Game?.Services.EventBus) is { } bus)
                 foreach (var card in cards)
                     bus.Publish(new CardRevealedEvent(card, player, ZoneType.Library, reason));
             return showing;
