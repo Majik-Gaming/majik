@@ -66,6 +66,14 @@ public sealed class FrameTriggersInAForkTests
         // CR 603.6c, 603.10a: it looks back at its source however it left.
         ["LeavesSelf"] = new(new TriggerDef.LeavesSelf(), new EffectDef.Draw(new QuantityDef.Fixed(1)),
             (game, bearer) => { Kill(game, bearer); return Task.CompletedTask; }),
+        // CR 701.37b: the same permanent generates a firing only when it gains the designation.
+        ["BecomesMonstrousSelf"] = new(new TriggerDef.BecomesMonstrousSelf(), new EffectDef.GainLife(new QuantityDef.Fixed(3)),
+            (game, bearer) =>
+            {
+                using var scope = game.Game.EnterScope();
+                bearer.BecomeMonstrous();
+                return Task.CompletedTask;
+            }),
         // CR 603.6a, 603.6c, 603.10a, 700.4: the entering half; the dying half is in OtherHalves.
         ["EntersOrDiesSelf"] = new(new TriggerDef.EntersOrDiesSelf(), new EffectDef.GainLife(new QuantityDef.Fixed(3)),
             (game, bearer) => { game.Enter(game.Alice, bearer); return Task.CompletedTask; }, Placed: false),
@@ -88,6 +96,13 @@ public sealed class FrameTriggersInAForkTests
         // CR 510.2, 603.2c
         ["YourCreaturesHitAPlayer"] = new(new TriggerDef.YourCreaturesHitAPlayer(ObjectFilter.Any), new EffectDef.Draw(new QuantityDef.Fixed(1)),
             (game, bearer) => Evaluate(game, new CreaturesHitPlayer(game.Alice, game.Bob, [bearer]))),
+        // CR 510.2: keep the exact creature that dealt this hit while the ability waits or resolves.
+        ["YourCreatureSubtypeHitsAPlayer"] = new(new TriggerDef.YourCreatureSubtypeHitsAPlayer(CardSubtype.Dinosaur),
+            new EffectDef.Draw(QuantityDef.Of(1)), (game, _) =>
+            {
+                var dealer = (Permanent)game.Place(game.Alice, "Universal Automaton");
+                return Evaluate(game, new CombatDamageDealtEvent(dealer, game.Bob, 1));
+            }),
         // CR 503.1a, 603.2
         ["YourStep"] = new(new TriggerDef.YourStep(StepStateType.Upkeep), new EffectDef.GainLife(new QuantityDef.Fixed(2)),
             (game, _) => Evaluate(game, new StepStartedEvent(StepStateType.Upkeep, game.Alice))),

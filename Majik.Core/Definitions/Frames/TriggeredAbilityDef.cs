@@ -1,6 +1,7 @@
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
+using Majik.Core.CardText.Families;
 using Majik.Core.Counters;
 using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Effects;
@@ -85,6 +86,18 @@ public abstract record TriggerDef : IDefinitionData
         internal override string Words => "leaves the battlefield";
 
         internal override ITriggerCondition Bind(ICard source, Player builtFor) => ThisLeavesTheBattlefield.Leaves;
+    }
+
+    /// <summary>"When this creature becomes monstrous" (CR 603.1, 701.37).</summary>
+    public sealed record BecomesMonstrousSelf : TriggerDef
+    {
+        internal override string Words => "becomes monstrous";
+
+        internal override Referent Referent => Referent.Source;
+
+        internal override ITriggerCondition Bind(ICard source, Player builtFor) =>
+            new EventTriggerCondition<BecameMonstrousEvent>((transition, _) =>
+                ReferenceEquals(transition.Permanent, source) && transition.Object == transition.Permanent.Ref);
     }
 
     /// <summary>"Whenever this creature attacks" (CR 508.3a): declared as an attacker, not one put
@@ -267,6 +280,28 @@ public abstract record TriggerDef : IDefinitionData
                 var bearer = ability.Source as Permanent;
                 var scope = new Effects.LiveScope(bearer, you, bearer?.ActiveEffects ?? e.Creatures[0].ActiveEffects);
                 return e.Creatures.Any(creature => Effects.LiveDefinition.Matches(Creatures, scope, creature));
+            });
+    }
+
+    /// <summary>"Whenever a [creature subtype] you control deals combat damage to a player" (CR 510.2, 603.2c).
+    /// Each qualifying damage source gives its own firing, even when several damage the same player at once.</summary>
+    public sealed record YourCreatureSubtypeHitsAPlayer(CardSubtype Subtype) : TriggerDef
+    {
+        public CardSubtype Subtype { get; } = CreatureTypes.IsCreatureType(Subtype)
+            ? Subtype : throw new ArgumentOutOfRangeException(nameof(Subtype));
+
+        internal override string Words => YourCreatureSubtypeHitsAPlayerTriggerFamily.Subject(Subtype)
+            + " deals combat damage to a player";
+
+        internal override ITriggerCondition Bind(ICard source, Player builtFor) =>
+            new EventTriggerCondition<CombatDamageDealtEvent>((hit, ability) =>
+            {
+                if (hit.Amount <= 0 || hit.TargetPlayer is null
+                    || !ReferenceEquals(hit.Source.Controller, Triggers.You(ability, builtFor))
+                    || !hit.Source.IsEffectivelyCreature() || !CurrentTypes.HasSubtype(hit.Source, Subtype))
+                    return false;
+                if (ability is TriggeredAbility firing) firing.SetTriggeringObject(hit.Source);
+                return true;
             });
     }
 

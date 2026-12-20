@@ -213,6 +213,10 @@ A spell can increase the resolving controller's land-play allowance for the curr
 
 `StaticAdditionalLandPlayDef` contributes one to its current controller's allowance while the source is on the battlefield and has the ability (CR 305.2a, 611.3a). `LandDropTracker` compares the current allowance with the plays already used. A copy gets its own contribution, and a control change transfers the contribution without changing either player's tally.
 
+## Ordered creature counts (CR 119.9, 121.2, 608.2c, 608.2h)
+
+Shamanic Revelation's two printed paragraphs form one targetless `EffectDef.Sequence`. The draw fixes its count of creatures the spell's controller controls, then processes the individual draws and their replacements. The life-gain instruction counts again using the creatures' current controllers and effective power. `QuantityDef.Scaled` multiplies the qualifying count by four and sends the total through one life-gain replacement. The two paragraphs have separate proofs and must be present together in their printed order for the family to read either one.
+
 ## Turning a face-down permanent face up (CR 116.2b, 701.40b, 708.7; #3914)
 
 Reality Shift combines the shared exile instruction with an instruction for the target's controller. After exile, the spell reads the same battlefield object's controller from last known information. If the target stays on the battlefield, it uses the current controller (CR 608.2c, 608.2h). Manifest puts that player's top card through the awaited entry transaction, so the affected player can answer any entry choice and a redirected move keeps the underlying card (CR 616.1, 701.40).
@@ -268,6 +272,10 @@ While the affected seat is asked, the question is part of the saved game: a snap
 and deals the damage once, a sandbox fork answers it on its own copy of the replacements and shields, and a seat that leaves
 while it waits withdraws the question and the damage is not dealt (CR 800.4a). A fixed-damage spell record is generated into
 this effect and proved in real games, beside the spell frame's proof, so no card writes this damage by hand.
+
+A singular combat hit trigger names one damage source. Curious Altisaur uses a controlled creature subtype and creates
+one firing for each matching creature that actually deals combat damage to a player (CR 109.5, 510.2, 603.2c).
+The trigger that says “one or more creatures” instead receives the grouped event for each damaged player.
 
 A spell can name a legal target as its damage source. An instruction that deals damage equal to that target's power reads
 the creature's current power on resolution, including an animated permanent's power. Both the dealer and the recipient must

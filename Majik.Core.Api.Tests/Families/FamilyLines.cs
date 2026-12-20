@@ -33,6 +33,8 @@ public sealed record FoundLine(string Card, int Line, string Text, LineReading R
 {
     /// <summary>The parameters of the citation.</summary>
     public string Parameters => Reading.Parameters;
+
+    internal bool IsModal { get; init; }
 }
 
 /// <summary>
@@ -135,7 +137,8 @@ public static class FamilyLines
             if (play.Card is not null ? !play.Card(card) : !rows!.Contains(card.Name)) continue;
             // A card another rule refuses cannot be played: no game proves it.
             if (!CardImplementation.IsImplementedInFull(card.Name, out _)) continue;
-            found.AddRange(read.Select(hit => new FoundLine(card.Name, hit.Line.Number, hit.Line.RecordText, hit.Reading!)));
+            found.AddRange(read.Select(hit => new FoundLine(card.Name, hit.Line.Number, hit.Line.RecordText, hit.Reading!)
+                { IsModal = hit.Line.IsModal }));
         }
         return [.. found.OrderBy(l => l.Card, StringComparer.Ordinal).ThenBy(l => l.Line)];
     }
@@ -145,7 +148,11 @@ public static class FamilyLines
 
     /// <summary>The lines the family claims, as a done record cites them.</summary>
     public static IEnumerable<((string Card, int Line), string Citation)> Claims(this WholeLineFamily family) =>
-        family.All().Where(l => !family.NotYet().ContainsKey(l.Card)).Select(l => ((l.Card, l.Line), family.Citation(l)));
+        family.ClaimsWithScope().Select(claim => (claim.Key, claim.Citation));
+
+    internal static IEnumerable<((string Card, int Line) Key, string Citation, bool IsModal)> ClaimsWithScope(this WholeLineFamily family) =>
+        family.All().Where(line => !family.NotYet().ContainsKey(line.Card))
+            .Select(line => ((line.Card, line.Line), family.Citation(line), line.IsModal));
 
     /// <summary>The cards the line proof plays: every card the family reads a line of, but the ones listed as not holding yet.</summary>
     public static IReadOnlyList<string> PlayedCards(this WholeLineFamily family) =>

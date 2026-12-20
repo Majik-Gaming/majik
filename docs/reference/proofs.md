@@ -107,7 +107,7 @@ For an example where a proved line belongs to a card that still fails the deck c
 
 ### Printed text is cut into lines in one place (L7, #5377)
 
-A modal claim names the modes the test plays in one-based printed order. `[Validates("Card", line, 1, 3)]` claims modes 1 and 3. The done-record and deck-validation generators replay the tests and verify their claims against the game's resolution trace. Each printed mode must resolve in at least one successful test (CR 700.2). One resolution can cover multiple modes, including a multi-mode cast made with escalate or entwine. Any separate printed cost or keyword line still needs its own proof. A test of an unavailable mode can use `IsRestrictionCheck = true` so it appears in the proof without filling that mode's coverage.
+A modal claim names the modes the test plays in one-based printed order. `[Validates("Card", line, 1, 3)]` claims modes 1 and 3. The done-record and deck-validation generators replay the tests and verify their claims against the game's resolution trace. Each printed mode must resolve in at least one successful test (CR 700.2). One resolution can cover multiple modes, including a multi-mode cast made with escalate or entwine. Any separate printed cost or keyword line still needs its own proof. A test of an unavailable mode can use `IsRestrictionCheck = true` so it appears in the proof without filling that mode's coverage. When a whole-line reader supports a modal ability, the record adds the family citation after the mode-specific tests have replayed successfully.
 
 `TestGame` and the facade test harnesses attach the observer to each game they build during a replay. A modal test that builds a facade directly can attach it with `ModalProofReplay.Observe(facade.Game)` before play starts.
 

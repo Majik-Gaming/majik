@@ -390,6 +390,21 @@ public sealed class PrintedParagraphScopeTests
             "” Activate only as a sorcery."), EntryCounters));
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void TextOnlyGrammarCannotClaimAnAbilityThatAlsoAppearsAsAMode(bool modalFirst)
+    {
+        var modal = "Choose one —\n• " + EntryCounters + "\n• Draw a card.";
+        var card = Host(modalFirst ? modal + "\n" + EntryCounters : EntryCounters + "\n" + modal);
+
+        Assert.Null(Grammar.Engine.ReadLine<LineReading>(EntryCounters, card, out _));
+        var standalone = Assert.Single(PrintedLines.Of(card), line => line.RecordText == EntryCounters);
+        var reading = Grammar.Engine.ReadLine<LineReading>(standalone, card, out _);
+        Assert.Equal(new AdditionalEntryCountersFamily().Read(Host(EntryCounters), EntryCounters), reading);
+        Assert.NotNull(reading);
+    }
+
     [Fact]
     public void AnUnrelatedClosedQuotationCanPrecedeAnOrdinaryParagraph()
     {
