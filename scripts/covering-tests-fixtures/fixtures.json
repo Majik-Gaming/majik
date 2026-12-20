@@ -2651,6 +2651,84 @@
     "docs/reference/casting-and-abilities.md"
    ],
    "run": 50551209432
+  },
+  {
+   "name": "haven-full-admission-6673",
+   "pr": 6673,
+   "base": "761c510db576d3d31e7a185651c93a8428ac6327",
+   "head": "c672199b4f9567202b80acc16377fd8571d7c5c6",
+   "digest": "632fb7a46b5b950dd4202c0019a01daf1a7f7f4e7b2b496b8f12e4066cee8f23",
+   "logged": false,
+   "touched": [
+    {
+     "project": "Majik.Core.Api.Tests",
+     "class": "DoneRecords.ConstructedDefinitionTests"
+    },
+    {
+     "project": "Majik.Core.Api.Tests",
+     "class": "Families.GraveyardReturnActivationInAGameTests"
+    },
+    {
+     "project": "Majik.Core.Api.Tests",
+     "class": "Families.RestrictedTapManaInAGameTests"
+    },
+    {
+     "project": "Majik.Core.Tests",
+     "class": "CardText.Families.GraveyardReturnActivationWriterTests"
+    }
+   ],
+   "expect": [
+    {
+     "project": "Majik.Core.Api.Tests",
+     "class": "LandRouteClassTests",
+     "methods": [
+      "EveryImplementedLand_CarriesEveryPrintedLine_InARealGame"
+     ],
+     "via": "path"
+    },
+    {
+     "project": "Majik.Core.Api.Tests",
+     "class": "DeckCardBehaviour.ManaSpendRestrictionsInAGameTests",
+     "methods": [
+      "EveryPlayableRestrictedSource_HasAProbe_OrIsKnown"
+     ],
+     "via": "path"
+    },
+    {
+     "project": "Majik.Core.Api.Tests",
+     "class": "DeckCardBehaviour.ManaRestrictionPaymentMatrixInAGameTests",
+     "methods": [
+      "AnAbilityTheSentenceDoesNotName_IsNotPaidFromTheSource",
+      "RestrictedManaAlreadyFloating_DoesNotPayAnAbilityTheSentenceDoesNotName",
+      "EveryRestrictedSource_IsInTheMatrix",
+      "AnAttackTax_IsNotPaidWithTheSourcesRestrictedMana"
+     ],
+     "via": "path"
+    }
+   ],
+   "paths": [
+    "Majik.Core.Api.Tests/DoneRecords/ConstructedDefinitionTests.cs",
+    "Majik.Core.Api.Tests/DoneRecords/LiveBinding.cs",
+    "Majik.Core.Api.Tests/Families/GraveyardReturnActivationInAGameTests.Replay.cs",
+    "Majik.Core.Api.Tests/Families/GraveyardReturnActivationInAGameTests.cs",
+    "Majik.Core.Api.Tests/Families/GraveyardReturnActivationProof.cs",
+    "Majik.Core.Api.Tests/Families/RestrictedTapManaInAGameTests.cs",
+    "Majik.Core.Tests/CardText/Families/GraveyardReturnActivationWriterTests.cs",
+    "Majik.Core.Tests/Definitions/Cases/EffectDefReturnCardFromGraveyardCase.cs",
+    "Majik.Core/CardData/Catalog/Facts/family-graveyard-return-activation.tsv",
+    "Majik.Core/CardData/Defined/Generated/HavenOfTheSpiritDragon.cs",
+    "Majik.Core/CardData/Records/haven-of-the-spirit-dragon.tsv",
+    "Majik.Core/CardText/DefinitionSourceWriter.cs",
+    "Majik.Core/CardText/Families/GraveyardReturnActivationFamily.cs",
+    "Majik.Core/CardText/Families/GraveyardTargetPhrase.cs",
+    "Majik.Core/CardText/TargetSpecSource.cs",
+    "Majik.Core/Definitions/DefinitionTargets.cs",
+    "Majik.Core/Definitions/Effects/ReturnCardFromGraveyard.cs",
+    "Majik.Core/Targeting/Selector.cs",
+    "Majik.Core/Targeting/TargetEvaluator.cs",
+    "docs/reference/casting-and-abilities.md"
+   ],
+   "run": 50561656162
   }
  ]
 }
