@@ -1,0 +1,5 @@
+card	line	proved by	text
+Lifelink	hash	4021080c5032fd99	
+Lifelink	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W} Enchantment — Aura
+Lifelink	1	family:enchant-creature(creature)	Enchant creature
+Lifelink	2	family:static-bonus(enchanted lifelink)	Enchanted creature has lifelink.

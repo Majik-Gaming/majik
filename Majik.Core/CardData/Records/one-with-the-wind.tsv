@@ -1,0 +1,5 @@
+card	line	proved by	text
+One With the Wind	hash	4366722872fbf99a	
+One With the Wind	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Enchantment — Aura
+One With the Wind	1	family:enchant-creature(creature)	Enchant creature
+One With the Wind	2	family:static-bonus(enchanted +2/+2 flying)	Enchanted creature gets +2/+2 and has flying.

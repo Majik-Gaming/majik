@@ -1,0 +1,5 @@
+card	line	proved by	text
+Frenzied Rage	hash	038ccaf17cb46e05	
+Frenzied Rage	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Enchantment — Aura
+Frenzied Rage	1	family:enchant-creature(creature)	Enchant creature
+Frenzied Rage	2	family:static-bonus(enchanted +2/+1 menace)	Enchanted creature gets +2/+1 and has menace.

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Feast of the Unicorn	hash	07f8f216f20ddafb	
+Feast of the Unicorn	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B} Enchantment — Aura
+Feast of the Unicorn	1	family:enchant-creature(creature)	Enchant creature
+Feast of the Unicorn	2	family:static-bonus(enchanted +4/+0)	Enchanted creature gets +4/+0.

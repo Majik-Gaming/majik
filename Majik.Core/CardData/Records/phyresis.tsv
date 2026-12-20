@@ -1,0 +1,5 @@
+card	line	proved by	text
+Phyresis	hash	83c0162200948146	
+Phyresis	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Enchantment — Aura
+Phyresis	1	family:enchant-creature(creature)	Enchant creature
+Phyresis	2	family:static-bonus(enchanted infect)	Enchanted creature has infect.
