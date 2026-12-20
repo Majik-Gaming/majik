@@ -201,8 +201,8 @@ public static class OracleManaBinder
     // "{T}: Add one mana of the chosen color." — Sunken Citadel /
     // Temple of the Dragon Queen "as it enters, choose a color" cycle
     // (CR 614.12). The chosen colour is decided as the land enters by the ETB
-    // ChooseColorReplacement (registered via ChooseColorLandBinder on the
-    // ScryfallCardFactory replacement bus), which prompts the controller's
+    // ChooseColorReplacement (registered by ChooseColorPermanentBinder),
+    // which prompts the controller's
     // agent (IPlayerAgent.ChooseColorAsync) and stamps the pick onto a shared
     // ColorChoice holder. The synthesized ManaAbility reads that holder through
     // a dynamic generator at activation, so exactly the SINGLE chosen colour is
@@ -797,7 +797,7 @@ public static class OracleManaBinder
     /// chosen colour is producible — the printed restriction, not the old
     /// over-permissive five-WUBRG binding. The colour is decided "as it enters"
     /// by the ETB <see cref="Majik.Core.Effects.ChooseColorReplacement"/>
-    /// (registered via <see cref="ChooseColorLandBinder"/>), which prompts the
+    /// (registered via <see cref="ChooseColorPermanentBinder"/>), which prompts the
     /// controller's agent and stamps the pick onto the holder. When the oracle
     /// also carries Sunken Citadel's "{T}: Add two mana of the chosen color.
     /// Spend this mana only to activate abilities of land sources." clause, a
@@ -809,7 +809,7 @@ public static class OracleManaBinder
     {
         // CR 614.12 — a deterministic default (White) so a no-agent activation
         // produces exactly ONE colour; the ETB ChooseColorReplacement
-        // (registered in ScryfallCardFactory) writes the agent's real pick as
+        // (registered after this binder) writes the agent's pick as
         // the land enters, and these dynamic abilities then produce it.
         var choice = ColorChoice.Declare(land, ManaColor.White);
 

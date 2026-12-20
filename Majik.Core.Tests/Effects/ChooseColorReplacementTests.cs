@@ -92,7 +92,7 @@ public class ChooseColorReplacementTests
     {
         // The full binder-chain shape: OracleManaBinder binds the dynamic
         // chosen-colour abilities + stashes the holder; the ETB replacement
-        // (what ChooseColorLandBinder registers in prod) stamps the agent's
+        // (what ChooseColorPermanentBinder registers in prod) stamps the agent's
         // pick; the bound mana ability then produces that colour.
         var alice = _game.Alice;
         var repo = new EmbeddedCardRepository();
@@ -106,7 +106,7 @@ public class ChooseColorReplacementTests
 
         OracleManaBinder.Bind(land, entity, alice);
         var bus = _game.Services.Replacements;
-        ChooseColorLandBinder.Bind(land, bus).Should().BeTrue(
+        ChooseColorPermanentBinder.Bind(land, bus).Should().BeTrue(
             "Sunken Citadel is a chosen-colour land");
 
         var agent = new ScriptedAgent();

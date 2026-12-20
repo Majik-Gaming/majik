@@ -36,7 +36,7 @@ namespace Majik.Core.CardData.Factories;
 /// <see cref="ChooseColorReplacement"/> that stamps the controller's pick onto
 /// the holder as the artifact enters (the same machinery the land members of the
 /// family — Sunken Citadel, Temple of the Dragon Queen — use via
-/// <see cref="ChooseColorLandBinder"/>). Until the choice resolves the holder
+/// <see cref="ChooseColorPermanentBinder"/>). Until the choice resolves the holder
 /// sits at its seeded default (White), so exactly ONE colour is producible —
 /// strictly narrower than the old over-permissive five-WUBRG modelling and never
 /// the wrong quantity.

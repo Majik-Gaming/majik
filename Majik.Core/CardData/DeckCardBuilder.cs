@@ -431,13 +431,7 @@ public static class DeckCardBuilder
             EntersAsCopyBinder.Bind(card, entity, replacements, effects);
         }
 
-        // CR 614.12 — "as this enters, choose a color" for the NON-LAND members
-        // of the family (Coldsteel Heart's artifact, Utopia Sprawl's Aura). Their
-        // [CardName] factory declared a ColorChoice;
-        // register the agent-prompting ChooseColorReplacement so the controller
-        // picks a colour as the permanent enters and the dynamic mana ability /
-        // trigger reads that pick (the land members use ChooseColorLandBinder from
-        // the binder chain). No-op when none was declared.
+        // CR 614.12. A context factory may already have registered its declared choice.
         ChooseColorPermanentBinder.Bind(card, replacements);
 
         // CR 614.1a — "If a(n) ... would be put into a graveyard ..., exile it
@@ -528,6 +522,8 @@ public static class DeckCardBuilder
                 EntersTappedBinder.Bind(card, entity, replacements);
             }
             EntersWithCountersBinder.Bind(card, entity, replacements);
+            // CR 614.12. The mana binder can declare a color choice even when no factory built the land.
+            ChooseColorPermanentBinder.Bind(card, replacements);
             EntersAsCopyBinder.Bind(card, entity, replacements, effects);
             GraveyardExileBinder.Bind(card, entity.OracleText, replacements);
             WouldDieBinder.Bind(card, entity, replacements, zones);
