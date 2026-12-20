@@ -25,6 +25,9 @@ Majik.Bot.Tests/Majik.Bot.Tests.csproj	Majik.Bot.Tests	class	FullGameGate.GatePr
 Majik.Bot.Tests/FullGameGate/project-gate-pilot-aliases.json	Majik.Bot.Tests	class	FullGameGate.GateProjectPilotTests	-	Project 348697165: exact embedded pilot mapping
 Majik.Bot.Tests/FullGameGate/GitHubIssueState.ProjectDrafts.cs	Majik.Bot.Tests	class	FullGameGate.GateProjectDraftStateTests	-	exact Project draft identity and status
 Majik.Core/CardText/LineSplitter.cs	Majik.Core.Tests	class	CardText.PrintedParagraphScopeTests	-	printed paragraph numbering, face boundaries and scope
+Majik.Core/CardData/VanillaShellClassifier.cs	Majik.Core.Tests	class	CardData.ScryfallCardFactoryTests	-	reminder text and missing entry replacements give different shell verdicts
+Majik.Core/CardData/VanillaShellClassifier.cs	Majik.Core.Api.Tests	class	Families.TappedEntryCreatureProofTests	-	actual snow payment and tapped entry for deck-built creatures
+Majik.Core/Definitions/Frames/EntersTappedDef.cs	Majik.Core.Api.Tests	class	Families.TappedEntryCreatureProofTests	-	strict games observe the tapped state during the entry move
 Majik.Core/CardText/PrintedLine.cs	Majik.Core.Tests	class	CardText.PrintedParagraphScopeTests	-	printed paragraph and mode context
 Majik.Core/CardText/PrintedLines.cs	Majik.Core.Tests	class	CardText.PrintedParagraphScopeTests	-	separate printed contexts per face
 Majik.Core/CardText/LineText.cs	Majik.Core.Tests	class	CardText.PrintedParagraphScopeTests	-	unconditional and ambiguous paragraph lookup
@@ -861,6 +864,10 @@ Majik.Core/Effects/DefinedEffects.cs	Majik.Core.Api.Tests	class	Families.Attache
 Majik.Core/Effects/AbilityGrant.cs	Majik.Core.Tests	class	Layers.AbilityGrantsAsDataTests	-	Refresh data-backed grants for relevant mutations
 Majik.Core/Effects/ContinuousEffectsService.cs	Majik.Core.Tests	class	Layers.AbilityGrantsAsDataTests	-	Refresh data-backed grants for relevant mutations
 Majik.Core/Game/TurnState.cs	Majik.Core.Tests	class	Layers.AbilityGrantsAsDataTests	-	Refresh cast-count readers after recording the cast
+Majik.Core/Game/TurnState.cs	Majik.Core.Tests	class	Game.TurnDeathCountTests	-	Death counts reverse with the action
+Majik.Core/Game/TurnDriver.cs	Majik.Core.Api.Tests	class	Families.GadrakInAGameTests	-	Record actual nontoken deaths throughout the turn
+Majik.Core/Definitions/Quantities/PlayerCounts.cs	Majik.Core.Api.Tests	class	Families.GadrakInAGameTests	-	Count this turn’s deaths at resolution
+Majik.Core/CardText/Families/EndStepNontokenDeathTreasureFamily.cs	Majik.Core.Api.Tests	class	Families.GadrakInAGameTests	-	Match only the printed trigger and exercise both table roles
 Majik.Core/Abilities/TriggeredAbility.cs	Majik.Core.Tests	class	Simulation.CastSpellPowerInAGameTests	-	CR 608.2h: per-occurrence cast power and its departure snapshot
 Majik.Core/Services/ZoneService*.cs	Majik.Core.Tests	class	Simulation.CastSpellPowerInAGameTests	-	CR 608.2h: cast power freezes before simultaneous moves
 Majik.Core/Simulation/TriggerBinder.cs	Majik.Core.Tests	class	Simulation.CastSpellPowerInAGameTests	-	CR 608.2h: forks require the live cast or its exact snapshot
@@ -986,3 +993,9 @@ Majik.Core/CardData/ManlandBinder.cs	Majik.Core.Api.Tests	class	Families.RagingR
 Majik.Core/Effects/AbilityGrant.cs	Majik.Core.Api.Tests	class	Families.RagingRavineInAGameTests	-	Pending triggers keep their identity after loss of the grant
 Majik.Core/CardData/Factories/RagingRavineFactory.cs	Majik.Core.Tests	class	CardData.RagingRavineTests	-	Injection routes use the expiring counter grant
 Majik.Core/CardData/Factories/HiveOfTheEyeTyrantFactory.cs	Majik.Core.Tests	class	CardData.HiveOfTheEyeTyrantTests	-	The legacy factory grants its trigger only on animation
+Majik.Core/CardText/Families/TriggeredPartitions/ArtifactManaValueAttackPartition.cs	Majik.Core.Tests	class	CardText.Families.PyreswipeHawkWriterTests	-	Scoped declaration and resolution-time artifact mana value
+Majik.Core/CardText/Families/TriggeredPartitions/ArtifactManaValueAttackPartition.cs	Majik.Core.Api.Tests	class	Families.PyreswipeHawkInAGameTests	-	Live attack and effective artifact mana value
+Majik.Core/CardText/Families/TriggeredPartitions/ExpendArtifactControlPartition.cs	Majik.Core.Tests	class	CardText.Families.PyreswipeHawkWriterTests	-	Own conditional control and preserve the indefinite death trigger
+Majik.Core/CardText/Families/TriggeredPartitions/ExpendArtifactControlPartition.cs	Majik.Core.Api.Tests	class	Families.PyreswipeHawkInAGameTests	-	Optional artifact targeting and exact source duration through forks
+Majik.Core/Definitions/Effects/GainControl.cs	Majik.Core.Api.Tests	class	Families.PyreswipeHawkInAGameTests	-	Control registration and expiry with source identity
+Majik.Core/Layers/PtFormula.cs	Majik.Core.Api.Tests	class	Families.PyreswipeHawkInAGameTests	-	Effective mana value reads and one fixed attack bonus

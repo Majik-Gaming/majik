@@ -1,4 +1,5 @@
 using Majik.Core.Cards;
+using Majik.Core.CardText;
 
 namespace Majik.Core.CardData;
 
@@ -28,9 +29,8 @@ public static class VanillaShellClassifier
     ///   spell-template cache was removed, so this classifier no longer
     ///   inspects them; the live resolver clears the flag at cast time when a
     ///   template walk binds.</item>
-    ///   <item>Permanents are flagged only when they have NO abilities AND
-    ///   have non-empty oracle text (printed rules the engine isn't
-    ///   enforcing). True vanilla bodies (empty oracle text) are not flagged.</item>
+    ///   <item>Permanents with no abilities are flagged when the Oracle text
+    ///   has rules text after removing reminder text (CR 207.2a).</item>
     /// </list>
     /// </summary>
     public static bool IsLikelyVanillaShell(ICard card, CardEntity entity)
@@ -60,14 +60,6 @@ public static class VanillaShellClassifier
             return false;
         }
 
-        // Permanent path: has at least one ability → engine covers it.
-        // The previous "keyword-only oracle text" fast path lived in
-        // CoverageClassifier and consumed the Scryfall `keywords` JSON
-        // array — that array is not carried by the embedded seed, so
-        // tagging on oracle-text emptiness alone would over-flag cards
-        // whose abilities are bound entirely from keywords. Be
-        // conservative and only flag when there are no abilities AND no
-        // oracle text at all (vanilla creatures / lands).
         // A card whose one line is "enter as a copy", read whole, is run by a
         // replacement on the game's bus, not by an ability of the card (#5194).
         if (!oracle.Contains('\n')
@@ -76,8 +68,6 @@ public static class VanillaShellClassifier
             return false;
         }
 
-        var hasAnyAbility = card.Abilities.Count > 0;
-        if (hasAnyAbility) return false;
-        return !string.IsNullOrWhiteSpace(entity.OracleText);
+        return card.Abilities.Count == 0 && LineSplitter.WithoutReminderText(oracle).Length != 0;
     }
 }
