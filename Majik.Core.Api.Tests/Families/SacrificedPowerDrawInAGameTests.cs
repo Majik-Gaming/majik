@@ -35,7 +35,6 @@ public sealed class SacrificedPowerDrawInAGameTests
     public static bool Selects(CardEntity card) => card.Name == GreaterGood;
 
     [Fact]
-    [Validates(GreaterGood, 0)]
     public async Task GreaterGoodCostsTwoGenericAndTwoGreenAndResolvesAsAnEnchantment()
     {
         using var game = new TestGame();
@@ -53,6 +52,29 @@ public sealed class SacrificedPowerDrawInAGameTests
         card.HasType(CardType.Enchantment).Should().BeTrue();
         card.HasType(CardType.Creature).Should().BeFalse();
         game.Alice.ManaPool.Units.Should().ContainSingle();
+    }
+
+    [Theory]
+    [InlineData(0, 0, 6, 0)]
+    [InlineData(0, 3, 6, -1)]
+    [InlineData(3, 0, 6, 2)]
+    [InlineData(3, 0, 4, int.MinValue)]
+    public void BotValuesTheSacrificedCreaturesEffectivePowerAndMandatoryDiscard(
+        int boost, int hand, int library, int cardGain)
+    {
+        using var game = new TestGame();
+        var payer = game.Alice;
+        var enchantment = game.Place(payer, GreaterGood);
+        var body = (Permanent)game.Place(payer, "Grizzly Bears");
+        for (var i = 0; i < hand; i++) game.Place(payer, "Mountain", ZoneType.Hand);
+        for (var i = 0; i < library; i++) game.Place(payer, "Forest", ZoneType.Library);
+        game.Services.Effects.Register(PtEffects.PumpUntilEndOfTurn(body, boost, 0));
+
+        var ability = Assert.Single(enchantment.Abilities.OfType<ActivatedAbility>());
+        var expected = cardGain == int.MinValue
+            ? int.MinValue
+            : CreatureSacrificeActivationPolicy.PointsPerCard * cardGain - SacrificeTradePolicy.GiveUpValue(body);
+        CreatureSacrificeActivationPolicy.Net(ability, payer, game.Players).Should().Be(expected);
     }
 
     [Fact]
