@@ -25,6 +25,7 @@ public class ThreeSeatAttackRestrictionTests
     [ThreeSeatProof("Hammerhead Shark", 1, Defending)]
     [ThreeSeatProof("Red Cliffs Armada", 1, Defending)]
     [ThreeSeatProof("Sea Monster", 1, Defending)]
+    [ThreeSeatProof("Slipstream Eel", 1, Defending)]
     [ThreeSeatProof("Steam Frigate", 1, Defending)]
     [ThreeSeatProof("Wu Warship", 1, Defending)]
     [ThreeSeatProof("Zhou Yu, Chief Commander", 1, Defending)]
@@ -33,7 +34,7 @@ public class ThreeSeatAttackRestrictionTests
         foreach (var card in new[]
         {
             "Armored Galleon", "Deep-Sea Serpent", "Ethereal Whiskergill", "Hammerhead Shark", "Red Cliffs Armada",
-            "Sea Monster", "Steam Frigate", "Wu Warship", "Zhou Yu, Chief Commander",
+            "Sea Monster", "Slipstream Eel", "Steam Frigate", "Wu Warship", "Zhou Yu, Chief Commander",
         })
             OnlyTheThirdSeat(card, "Island");
     }

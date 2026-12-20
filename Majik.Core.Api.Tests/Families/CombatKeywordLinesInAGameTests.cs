@@ -510,6 +510,12 @@ public sealed class CombatKeywordLinesInAGameTests
     /// <summary>CR 702.7b, 510.4 — it deals its combat damage before creatures without first strike.</summary>
     private static async Task FirstStrike(CombatSubject subject)
     {
+        if (subject.Definition is null && subject.Prints("defender"))
+        {
+            await FirstStrikeAsBlocker(subject);
+            return;
+        }
+
         var name = subject.Name;
         using var g = NewGame(subject.Variant);
         var card = subject.Put(g);
@@ -529,6 +535,22 @@ public sealed class CombatKeywordLinesInAGameTests
             }
             fought.Refused.Should().BeEmpty();
         });
+    }
+
+    private static async Task FirstStrikeAsBlocker(CombatSubject subject)
+    {
+        using var game = NewGame(subject.Variant);
+        var blocker = subject.Put(game);
+        var attacker = Other(game, Foe(game), "Memnite");
+        Strengthen(game, blocker, atLeast: 1);
+        var fought = await Fight(game, Foe(game), [attacker], (blocker, attacker));
+
+        fought.Blocked(blocker, attacker).Should().BeTrue();
+        fought.DealtBy(blocker, attacker).Should().BePositive();
+        attacker.Zone.Should().Be(ZoneType.Graveyard);
+        fought.Damage.Should().NotContain(hit => ReferenceEquals(hit.Source, attacker),
+            $"{subject.Name} deals lethal first-strike damage before the attacker can reply (CR 702.7b, 510.4)");
+        fought.Refused.Should().BeEmpty();
     }
 
     /// <summary>CR 702.4b — it deals combat damage in both combat damage steps.</summary>
