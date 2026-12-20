@@ -34,5 +34,5 @@ internal static class Dethrone
         attacked is Player { HasLost: false } defender
         && attacker.Controller is { Game: { } game } controller
         && game.AreOpponents(controller.Id, defender.Id)
-        && game.Players.All(player => player.HasLost || player.LifeTotal <= defender.LifeTotal);
+        && defender.LifeTotal == game.Players.Where(player => !player.HasLost).Max(player => player.LifeTotal);
 }

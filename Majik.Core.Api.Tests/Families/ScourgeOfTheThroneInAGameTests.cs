@@ -73,7 +73,6 @@ public sealed class ScourgeOfTheThroneInAGameTests
     [Theory]
     [InlineData(2)]
     [InlineData(4)]
-    [Validates(Scourge, 0)]
     [Validates(Scourge, 1)]
     [Validates(Scourge, 3)]
     public async Task AFirstAttackOnATiedLeaderUntapsAttackingCreaturesAndAddsOnlyCombat(int seats)
