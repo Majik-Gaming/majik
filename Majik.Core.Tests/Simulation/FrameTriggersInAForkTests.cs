@@ -66,6 +66,14 @@ public sealed class FrameTriggersInAForkTests
         // CR 603.6c, 603.10a: it looks back at its source however it left.
         ["LeavesSelf"] = new(new TriggerDef.LeavesSelf(), new EffectDef.Draw(new QuantityDef.Fixed(1)),
             (game, bearer) => { Kill(game, bearer); return Task.CompletedTask; }),
+        // CR 701.37b: the same permanent generates a firing only when it gains the designation.
+        ["BecomesMonstrousSelf"] = new(new TriggerDef.BecomesMonstrousSelf(), new EffectDef.GainLife(new QuantityDef.Fixed(3)),
+            (game, bearer) =>
+            {
+                using var scope = game.Game.EnterScope();
+                bearer.BecomeMonstrous();
+                return Task.CompletedTask;
+            }),
         // CR 603.6a, 603.6c, 603.10a, 700.4: the entering half; the dying half is in OtherHalves.
         ["EntersOrDiesSelf"] = new(new TriggerDef.EntersOrDiesSelf(), new EffectDef.GainLife(new QuantityDef.Fixed(3)),
             (game, bearer) => { game.Enter(game.Alice, bearer); return Task.CompletedTask; }, Placed: false),
