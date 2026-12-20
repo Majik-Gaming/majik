@@ -1,0 +1,4 @@
+card	line	proved by	text
+Rusted Sentinel	hash	daf90fad992253b7	
+Rusted Sentinel	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4} Artifact Creature — Golem 3/4
+Rusted Sentinel	1	family:enters-tapped(this)	This creature enters tapped.

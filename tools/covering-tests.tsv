@@ -25,6 +25,9 @@ Majik.Bot.Tests/Majik.Bot.Tests.csproj	Majik.Bot.Tests	class	FullGameGate.GatePr
 Majik.Bot.Tests/FullGameGate/project-gate-pilot-aliases.json	Majik.Bot.Tests	class	FullGameGate.GateProjectPilotTests	-	Project 348697165: exact embedded pilot mapping
 Majik.Bot.Tests/FullGameGate/GitHubIssueState.ProjectDrafts.cs	Majik.Bot.Tests	class	FullGameGate.GateProjectDraftStateTests	-	exact Project draft identity and status
 Majik.Core/CardText/LineSplitter.cs	Majik.Core.Tests	class	CardText.PrintedParagraphScopeTests	-	printed paragraph numbering, face boundaries and scope
+Majik.Core/CardData/VanillaShellClassifier.cs	Majik.Core.Tests	class	CardData.ScryfallCardFactoryTests	-	reminder text and missing entry replacements give different shell verdicts
+Majik.Core/CardData/VanillaShellClassifier.cs	Majik.Core.Api.Tests	class	Families.TappedEntryCreatureProofTests	-	actual snow payment and tapped entry for deck-built creatures
+Majik.Core/Definitions/Frames/EntersTappedDef.cs	Majik.Core.Api.Tests	class	Families.TappedEntryCreatureProofTests	-	strict games observe the tapped state during the entry move
 Majik.Core/CardText/PrintedLine.cs	Majik.Core.Tests	class	CardText.PrintedParagraphScopeTests	-	printed paragraph and mode context
 Majik.Core/CardText/PrintedLines.cs	Majik.Core.Tests	class	CardText.PrintedParagraphScopeTests	-	separate printed contexts per face
 Majik.Core/CardText/LineText.cs	Majik.Core.Tests	class	CardText.PrintedParagraphScopeTests	-	unconditional and ambiguous paragraph lookup
