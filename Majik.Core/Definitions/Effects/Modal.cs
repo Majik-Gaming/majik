@@ -1,3 +1,5 @@
+using Majik.Core.CardText;
+using Majik.Core.CardText.Families;
 using Majik.Core.Game;
 
 namespace Majik.Core.Definitions;
@@ -24,6 +26,25 @@ public abstract partial record EffectDef
         public int Max { get; }
 
         public Seq<ModeDef> Modes { get; }
+
+        // CR 700.2c. A generated targetless mode derives its prompt from the same typed effect that resolves.
+        internal static Modal ChooseOne(params EffectDef[] effects) => new(1, 1, Seq.Of(
+            effects.Select(effect => new ModeDef(ModeText(effect), default, effect)).ToArray()));
+
+        internal static string ModeText(EffectDef effect) =>
+            SliceInfo.Sentence(Grammar.Engine.Start().Render(NodeKind.Effect, effect)) + ".";
+
+        internal override string? SourceIn(DefinitionSourceWriter writer)
+        {
+            if (Min != 1 || Max != 1 || Modes.Any(mode => mode.Targets.Count != 0)) return null;
+            var sources = new List<string>(Modes.Count);
+            foreach (var mode in Modes)
+            {
+                if (mode.Effect.SourceIn(writer) is not { } source || mode.Text != ModeText(mode.Effect)) return null;
+                sources.Add(source);
+            }
+            return $"EffectDef.Modal.ChooseOne({string.Join(", ", sources)})";
+        }
 
         internal override bool ContainsModalChoice => true;
 
