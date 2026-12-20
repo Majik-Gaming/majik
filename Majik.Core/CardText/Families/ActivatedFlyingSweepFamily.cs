@@ -28,6 +28,9 @@ public sealed class ActivatedFlyingSweepFamily : WholeLineFamily, IAbilitySource
     public override Seq<Layers.AbilityDef>? Define(LineReading reading) =>
         ReadFrame(reading) is { } frame ? Seq.Of<Layers.AbilityDef>(frame) : null;
 
+    string? IAbilitySourceWriter.TryPrintAbility(Layers.AbilityDef ability) =>
+        ability is ActivatedAbilityDef frame && Supports(frame) ? Print(frame) : null;
+
     AbilitySourceCall? IAbilitySourceWriter.TryWriteAbility(Layers.AbilityDef ability, string cardName)
     {
         if (ability is not ActivatedAbilityDef frame || !Supports(frame) || frame.Costs[0] is not CostDef.Mana mana) return null;
