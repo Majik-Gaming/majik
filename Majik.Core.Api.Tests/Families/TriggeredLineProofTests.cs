@@ -60,7 +60,8 @@ public sealed class TriggeredLineProof : WholeLineProof<TriggeredLineFamily>
         else if (IsExpendOpponentDamage(node)) scene.Facts[Expected] = ExpendOpponentDamageInAGameTests.Expected(node);
         else if (!IsUpkeepExilePlay(node) && PartitionOf(node) is not (TriggeredLineFamily.BecomesTargetDamage
             or TriggeredLineFamily.EntryToughnessLife or TriggeredLineFamily.EntryGoldCounter
-            or TriggeredLineFamily.EachCombatDouble or TriggeredLineFamily.FilteredCastOpponentDamage or TriggeredLineFamily.OpponentSpellSpider))
+            or TriggeredLineFamily.EntryRevealFirstLand or TriggeredLineFamily.EachCombatDouble
+            or TriggeredLineFamily.FilteredCastOpponentDamage or TriggeredLineFamily.OpponentSpellSpider))
             scene.Facts[Expected] = TriggeredWords.Of(Line(node));
     }
 
@@ -101,6 +102,8 @@ public sealed class TriggeredLineProof : WholeLineProof<TriggeredLineFamily>
         }
         if (PartitionOf(node) == TriggeredLineFamily.EntryToughnessLife)
             return VerdantSunsAvatarInAGameTests.Baseline(scene.Game, omitLine ? null : frame);
+        if (PartitionOf(node) == TriggeredLineFamily.EntryRevealFirstLand)
+            return ClifftopLookoutInAGameTests.Baseline(scene.Game, omitLine ? null : frame);
         if (PartitionOf(node) == TriggeredLineFamily.SubtypeCombatHitDraw)
             return CuriousAltisaurInAGameTests.Baseline(scene.Game,
                 CuriousAltisaurInAGameTests.SubtypeOf((string)scene.Facts[Expected]!), omitLine ? null : frame);
@@ -344,6 +347,15 @@ public sealed class TriggeredLineProof : WholeLineProof<TriggeredLineFamily>
             yield return With(line.Replace("a gold counter", "a charge counter", StringComparison.Ordinal));
             yield return With(line.Replace("^ put", "^ you may put", StringComparison.Ordinal));
         }
+        if (partition == TriggeredLineFamily.EntryRevealFirstLand + ";")
+        {
+            yield return With(line.Replace("~ enters", "~ attacks", StringComparison.Ordinal));
+            yield return With(line.Replace("a land card", "a creature card", StringComparison.Ordinal));
+            yield return With(line.Replace("battlefield tapped", "battlefield", StringComparison.Ordinal));
+            yield return With(line.Replace("bottom of your library", "top of your library", StringComparison.Ordinal));
+            yield return With(line.Replace("a random order", "any order", StringComparison.Ordinal));
+            yield return With(line.Replace("in a random order.", "in a random order. Draw a card.", StringComparison.Ordinal));
+        }
         if (partition == TriggeredLineFamily.EntryToughnessLife + ";")
         {
             yield return With(line.Replace("that creature's toughness", "that creature's power", StringComparison.Ordinal));
@@ -503,6 +515,7 @@ public sealed class TriggeredLineProofTests(ITestOutputHelper output)
     [ProvesFamily(F, Scenario.Baseline, Partition = BecomesTargetDamage)]
     [ProvesFamily(F, Scenario.Baseline, Partition = TriggeredLineFamily.EntryToughnessLife)]
     [ProvesFamily(F, Scenario.Baseline, Partition = TriggeredLineFamily.EntryGoldCounter)]
+    [ProvesFamily(F, Scenario.Baseline, Partition = TriggeredLineFamily.EntryRevealFirstLand)]
     [ProvesFamily(F, Scenario.Baseline, Partition = StepIf)]
     [ProvesFamily(F, Scenario.Baseline, Partition = EntersIf)]
     [ProvesFamily(F, Scenario.Baseline, Partition = UpkeepLandTokens)]
@@ -552,6 +565,11 @@ public sealed class TriggeredLineProofTests(ITestOutputHelper output)
             if (Proof().PartitionOf(line.Reading) == TriggeredLineFamily.EntryGoldCounter)
             {
                 await DragonsHoardInAGameTests.PlayEntries(game, table.You, table.Foe, table.Put(name));
+                continue;
+            }
+            if (Proof().PartitionOf(line.Reading) == TriggeredLineFamily.EntryRevealFirstLand)
+            {
+                await ClifftopLookoutInAGameTests.VerifyEntry(game, table.You, () => Entry(game, table, name));
                 continue;
             }
             if (Proof().PartitionOf(line.Reading) == TriggeredLineFamily.ExpendOpponentDamage)

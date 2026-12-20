@@ -37,6 +37,7 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
     internal const string ObjectEntersOrSelf = "object-enters-or-self";
     internal const string EntryToughnessLife = "entry-toughness-life";
     internal const string EntryGoldCounter = "entry-gold-counter";
+    internal const string EntryRevealFirstLand = "entry-reveal-first-land";
     internal const string ObjectEntersBatch = "object-enters-batch";
     internal const string CombatDamage = "combat-damage";
     internal const string CreaturesHit = "your-creatures-hit";
@@ -65,11 +66,11 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
     private static readonly string[] Proved =
     [
         Enters, Dies, Attacks, EntersOrAttacks, LandEnters, ObjectEntersYours, ObjectEntersAny, ObjectEntersOrSelf, Step, CombatDamage,
-        Expend, StepIf, EntersIf, UpkeepLandTokens, SpellCastDraw, SpellCastPower, OptionalEntersYours, OptionalEntersAny,
+        Expend, StepIf, EntersIf, UpkeepLandTokens, SpellCastDraw, SpellCastPower, OpponentSpellSpider,
+        OptionalEntersYours, OptionalEntersAny,
         OpponentCastCounter, PlayerCastCounter,
         UpkeepExilePlay, BecomesTargetDamage, EntryToughnessLife, MandatoryPlayerCastCounter, QualifiedAttackStun,
-        EachCombatDouble, EntryGoldCounter, ExpendOpponentDamage, SubtypeCombatHitDraw, FilteredCastOpponentDamage,
-        OpponentSpellSpider,
+        EachCombatDouble, EntryGoldCounter, EntryRevealFirstLand, ExpendOpponentDamage, SubtypeCombatHitDraw, FilteredCastOpponentDamage,
     ];
 
     // The partitions of ObjectEnters that no line of the pool reads yet (an effect after its comma that is a node): they have a
@@ -93,6 +94,9 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
 
         if (frame.Effect is EffectDef.GainLife { Amount: QuantityDef.TriggeringCreatureToughness })
             return IsEntryToughnessLife(frame);
+        if (frame.Effect is EffectDef.RevealFirstLandTapped)
+            return IsEntryRevealFirstLand(frame);
+
         if (frame.When is TriggerDef.SpellCast { IsNoncreatureOrDragon: true })
             return IsFilteredCastOpponentDamage(frame);
         if (frame.When is TriggerDef.SpellCast { IsInstantOrSorcery: true }) return IsOpponentSpellSpider(frame);
@@ -159,6 +163,13 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
         Effect: EffectDef.PutCounters { Who: Affected.ThisObject { PrintedReference: "this artifact" }, Count: 1 } put,
         Optional: false, If: null, Word: null, Targets.Count: 0,
     } && put.Counter == CounterType.Gold;
+
+    private static bool IsEntryRevealFirstLand(TriggeredAbilityDef frame) => frame is
+    {
+        When: TriggerDef.EntersSelf { PrintedReference: "this creature" },
+        Effect: EffectDef.RevealFirstLandTapped,
+        Optional: false, If: null, Word: null, Targets.Count: 0,
+    };
 
     private static bool IsExpendOpponentDamage(TriggeredAbilityDef frame) => frame is
     {
@@ -418,6 +429,7 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
         if (IsSpellCastPower(frame)) return SpellCastPower;
         if (IsEntryToughnessLife(frame)) return EntryToughnessLife;
         if (IsEntryGoldCounter(frame)) return EntryGoldCounter;
+        if (IsEntryRevealFirstLand(frame)) return EntryRevealFirstLand;
         if (IsExpendOpponentDamage(frame)) return ExpendOpponentDamage;
         if (IsFilteredCastOpponentDamage(frame)) return FilteredCastOpponentDamage;
         if (IsOpponentSpellSpider(frame)) return OpponentSpellSpider;
