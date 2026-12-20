@@ -256,6 +256,8 @@ Majik.Core/CardText/Families/TriggeredPartitions/HandCastLibraryRevealPartition.
 Majik.Core/CardText/Families/TriggeredPartitions/HandCastLibraryRevealPartition.cs	Majik.Core.Api.Tests	class	Families.SunbirdInvocationInAGameTests	-	six discovered proof cells and Sunbirds printed card
 Majik.Core/Definitions/Effects/RevealCastByTriggerManaValue.cs	Majik.Core.Api.Tests	class	Families.SunbirdInvocationInAGameTests	-	public reveal and mandatory costs on the resolving free cast
 Majik.Core/Domain/DomainEvents/SpellCastEvent.cs	Majik.Core.Api.Tests	class	Families.SunbirdInvocationInAGameTests	-	cast origin and announced mana value provenance
+Majik.Core.Tests/Definitions/Cases/HandCastTriggerCase.cs	Majik.Core.Tests	class	Definitions.DefinitionCaseRegistryTests	-	The typed hand-cast trigger has an independent structural sample
+Majik.Core.Tests/Definitions/Cases/RevealCastByTriggerManaValueCase.cs	Majik.Core.Tests	class	Definitions.DefinitionCaseRegistryTests	-	The typed reveal and bounded cast has an independent structural sample
 Majik.Core/CardText/Families/AttackerCountTokensAndPreventionFamily.cs	Majik.Core.Api.Tests	class	Families.ArachnogenesisInAGameTests	-	the exact ordered spell and multiplayer combat
 Majik.Core/Combat/CombatState.cs	Majik.Core.Tests	class	Combat.CombatStateTests	-	live combat records and defenders
 Majik.Core/Definitions/Quantities/CreaturesAttackingYou.cs	Majik.Core.Api.Tests	class	Families.ArachnogenesisInAGameTests	-	resolution counts direct attackers in the caster’s combat

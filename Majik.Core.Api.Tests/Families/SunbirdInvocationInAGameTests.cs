@@ -167,6 +167,36 @@ public sealed partial class SunbirdInvocationInAGameTests(ITestOutputHelper outp
         }
     }
 
+    [Theory]
+    [InlineData("Hill Giant", "3R", "Birgi, God of Storytelling", 3)]
+    [InlineData("Colossal Dreadmaw", "4GG", "Harnfel, Horn of Bounty", 5)]
+    public async Task ARevealedModalBackFaceUsesTheSamePhysicalLibraryObject(
+        string handSpell, string cost, string face, int value)
+    {
+        using var game = new TestGame();
+        var you = game.Alice;
+        game.Place(you, Invocation);
+        var shown = SeedLibrary(game, you, "Mountain", "Birgi, God of Storytelling", "Island");
+        var casts = game.Record<SpellCastEvent>();
+        game.Script(you).QueueFromRevealed((all, legal) =>
+        {
+            Assert.Equal<ICard>(shown, all);
+            Assert.Same(shown[1], Assert.Single(legal));
+            return shown[1];
+        });
+        if (value == 5) game.Script(you).QueueChoiceIndex(1);
+
+        game.SetTurn(you);
+        await ScenarioKit.Cast(game, you, handSpell, cost);
+        await game.ResolveAsync();
+
+        Assert.Equal(2, casts.Count);
+        Assert.Equal(value, casts[1].AnnouncedManaValue);
+        Assert.True(Assert.IsType<Majik.Core.Spells.Spell>(casts[1].Spell).WasCastFromLibrary);
+        Assert.Single(you.Zones.Battlefield.CardsView, card => card.Name == face);
+        Assert.DoesNotContain(shown[1], you.Zones.Library.CardsView);
+    }
+
     [Fact]
     public async Task AShortLibraryCanCastOneSpellAndUsesZeroForItsFreeX()
     {

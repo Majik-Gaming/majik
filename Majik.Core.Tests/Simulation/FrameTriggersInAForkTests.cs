@@ -160,6 +160,19 @@ public sealed class FrameTriggersInAForkTests
                 using var scope = game.Game.EnterScope();
                 Fx.Counter(game.Services.Stack, (Spell)game.Services.Stack.Top!);
             }),
+        // CR 202.3, 601.2i: the hand cast supplies a fixed amount even after the source and spell leave.
+        [nameof(TriggerDef.SpellCastFromHand)] = new(new TriggerDef.SpellCastFromHand(),
+            new EffectDef.GainLife(QuantityDef.Of(3)), async (game, bearer) =>
+            {
+                var creature = game.Place(game.Alice, "Grizzly Bears", ZoneType.Hand);
+                game.AddMana(game.Alice, "1G");
+                (await game.CastAsync(game.Alice, creature)).Should().BeTrue();
+                game.Services.Triggers.WaitingOrDelayed.Cast<TriggeredAbility>().Should().ContainSingle()
+                    .Which.TriggeringAmount.Should().Be(2);
+                Kill(game, bearer);
+                using var scope = game.Game.EnterScope();
+                Fx.Counter(game.Services.Stack, (Spell)game.Services.Stack.Top!);
+            }),
         // CR 115.7, 113.7a: keep the player even after both stack operand and source leave.
         ["BecomesTarget"] = new(new TriggerDef.BecomesTarget(ObjectFilter.Is(CardSubtype.Dragon)),
             new EffectDef.DealDamage(new Affected.TriggeringPlayer(), new QuantityDef.Fixed(3)), async (game, bearer) =>
@@ -527,6 +540,8 @@ public sealed class FrameTriggersInAForkTests
             }
             if (shape.When is TriggerDef.FirstAttacksSelf)
                 carried.TriggeringAttack!.Attacked.Should().BeSameAs(copy.Game.Players[1]);
+            if (shape.When is TriggerDef.SpellCastFromHand)
+                carried.TriggeringAmount.Should().Be(firing.TriggeringAmount);
             // The firing is the one it was: the same identity, the same controller, none of the copy's own.
             (carried.Id, carried.Timestamp, carried.ReplayTriggerSlot).Should().Be((firing.Id, firing.Timestamp, firing.ReplayTriggerSlot));
             carried.ControllerWhenTriggered.Should().BeSameAs(copy.Game.Players[0]);
