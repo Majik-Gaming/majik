@@ -45,7 +45,6 @@ Ashiok, Dream Render	ReplacementBus	Factory:owner/name/args	-	-
 Asmoranomardicadaistinaculdacar	TriggerManager	Factory:owner/name/args	-	-
 Asylum Visitor	ReplacementBus	Factory:owner/name/args	-	replacement:MadnessReplacement
 Asylum Visitor	TriggerManager	Factory:owner/name/args	-	replacement:MadnessReplacement
-Atarka, World Render	TriggerManager	Factory:owner/name/args	-	-
 Augur of Bolas	TriggerManager	Factory:owner/name/args	-	-
 Auriok Champion	TriggerManager	Factory:owner/name/args	-	-
 Aven Fisher	TriggerManager	Factory:owner/name/args	-	-

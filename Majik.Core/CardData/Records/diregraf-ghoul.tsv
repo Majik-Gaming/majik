@@ -1,0 +1,4 @@
+card	line	proved by	text
+Diregraf Ghoul	hash	c2865bc3a3e39828	
+Diregraf Ghoul	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{B} Creature — Zombie 2/2
+Diregraf Ghoul	1	family:enters-tapped(this)	This creature enters tapped.

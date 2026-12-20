@@ -123,6 +123,9 @@ public sealed class ResolutionPaymentReachGuardTests
         s["Frenzied Goblin"] = () => Play(
             new Seat(Battlefield: ["Frenzied Goblin", .. AliceLands]), new Seat(Battlefield: ["Grizzly Bears"]),
             _ => null, setup: t => t.Attack.Add(t.In(t.Alice, ZoneType.Battlefield, "Frenzied Goblin").InstanceId));
+        s["Hellkite Charger"] = () => Play(
+            new Seat(Battlefield: ["Hellkite Charger", .. Enumerable.Repeat("Mountain", 7)]), new Seat(),
+            _ => null, setup: t => t.Attack.Add(t.In(t.Alice, ZoneType.Battlefield, "Hellkite Charger").InstanceId));
         foreach (var c in new[] { "Horizon Spellbomb", "Nihil Spellbomb", "Origin Spellbomb" })
             s[c] = () => AliceActivates(c, battlefield: [c]);
         s["Krenko, Baron of Tin Street"] = () => AliceActivates("Nihil Spellbomb", battlefield: ["Krenko, Baron of Tin Street", "Nihil Spellbomb"]);

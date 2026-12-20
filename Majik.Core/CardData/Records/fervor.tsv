@@ -1,0 +1,4 @@
+card	line	proved by	text
+Fervor	hash	d9dc1a09210170c7	
+Fervor	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Enchantment
+Fervor	1	family:static-bonus(creatures-you-control haste)	Creatures you control have haste.
