@@ -52,22 +52,9 @@ public sealed class PutCountersOnTargetFamily : WholeLineFamily, IAbilitySourceW
         && (text.Contains("enters", StringComparison.Ordinal) || text.Contains("dies", StringComparison.Ordinal)
             || text.Contains("attacks", StringComparison.Ordinal));
 
-    protected override LineReading? ReadLine(string text, CardEntity? card)
+    protected override LineReading? ReadPrintedLine(PrintedLine line, CardEntity card, string text)
     {
-        if (card is null || !MayRead(text)) return null;
-        var bare = LineText.Bare(text);
-        var printed = PrintedLines.Of(card).Where(line => line.Number > 0 && line.RecordText == bare).ToArray();
-        if (printed.Length > 0)
-        {
-            var reads = printed.Select(line => ReadPrinted(line, card)).Distinct().ToArray();
-            return reads.Length == 1 ? reads[0] : null;
-        }
-        return card.Faces.Count == 0 && LineText.HasOneFace(card) ? ReadTrigger(bare, card) : null;
-    }
-
-    private LineReading? ReadPrinted(PrintedLine line, CardEntity card)
-    {
-        if (line.IsModal || line.Section.Kind != SectionKind.None) return null;
+        if (!MayRead(text)) return null;
         if (line.Face is null)
             return card.Faces.Count == 0 && LineText.HasOneFace(card) ? ReadTrigger(line.Text, card) : null;
         var face = card.Faces.SingleOrDefault(f => f.Name == line.Face);
@@ -132,9 +119,9 @@ public sealed class PutCountersOnTargetFamily : WholeLineFamily, IAbilitySourceW
 
     protected override string SelfOf(CardEntity? card) => "this creature";
 
-    public override LineReading? Uncite(string citation, CardEntity? card = null)
+    protected override LineReading? UnciteCore(string citation, CardEntity? card = null)
     {
-        if (card is null) return base.Uncite(citation);
+        if (card is null) return base.UnciteCore(citation);
         var matches = PrintedLines.Of(card).Select(line => Read(card, line.RecordText))
             .OfType<LineReading>().Where(read => Cite(read) == citation).Distinct().ToArray();
         return matches.Length == 1 ? matches[0] : null;

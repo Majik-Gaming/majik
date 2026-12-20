@@ -1,0 +1,4 @@
+card	line	proved by	text
+Eshki, Temur's Roar	hash	c01e24019ddd0e62	
+Eshki, Temur's Roar	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G}{U}{R} Legendary Creature — Human Warrior 2/2
+Eshki, Temur's Roar	1	family:triggered(spell-cast-power;Whenever you cast a creature spell^ put a +1/+1 counter on ~. If that spell's power is 4 or greater^ draw a card. If that spell's power is 6 or greater^ ~ deals damage equal to ~'s power to each opponent.)	Whenever you cast a creature spell, put a +1/+1 counter on Eshki. If that spell's power is 4 or greater, draw a card. If that spell's power is 6 or greater, Eshki deals damage equal to Eshki's power to each opponent.

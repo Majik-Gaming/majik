@@ -168,6 +168,34 @@ public sealed class StaticBonusFamilyWriterTests
     }
 
     [Theory]
+    [InlineData("“", "”", "“", "”")]
+    [InlineData("\"", "\"", "“", "”")]
+    [InlineData("“", "”", "\"", "\"")]
+    [InlineData("\"", "\"", "\"", "\"")]
+    public void NestedQuotedSubtypeBonusesRequireAnExactOwnedOccurrence(string outerOpen, string outerClose,
+        string innerOpen, string innerClose)
+    {
+        var grant = $"Equipped creature has {outerOpen}{{T}}: Create a Dragon token with {innerOpen}Flying\n" +
+            DragonBonus + innerClose + " Activate only as a sorcery." + outerClose;
+        var ordinary = Row("Fixture Anthem", "Enchantment", text: DragonBonus, cost: "{2}", power: null, toughness: null);
+        var reading = Family.Read(ordinary, DragonBonus)!;
+        reading.Should().NotBeNull();
+
+        foreach (var oracle in new[] { DragonBonus + "\n" + grant, grant + "\n" + DragonBonus })
+        {
+            var card = Row("Fixture Anthem", "Enchantment", text: oracle, cost: "{2}", power: null, toughness: null);
+            var lines = PrintedLines.Of(card);
+            var owned = lines.Single(line => line.Text == DragonBonus);
+            var quoted = lines.Single(line => line.Text.StartsWith(DragonBonus + innerClose, StringComparison.Ordinal));
+
+            Family.Read(card, DragonBonus).Should().BeNull();
+            Grammar.Engine.ReadLine<LineReading>(DragonBonus, card, out _).Should().BeNull();
+            Family.Read(card, owned).Should().Be(reading);
+            Family.Read(card, quoted).Should().BeNull();
+        }
+    }
+
+    [Theory]
     [InlineData("To solve — You control a Dragon.\nSolved — " + DragonBonus, "Enchantment — Case")]
     [InlineData("Choose one —\n• " + DragonBonus + "\n• Draw a card.", "Enchantment")]
     [InlineData("Station\n8+ | " + DragonBonus, "Artifact — Spacecraft")]
@@ -230,7 +258,7 @@ public sealed class StaticBonusFamilyWriterTests
     {
         var reading = Read(line)!;
         Family.TryRender(reading).Should().Be(line.Replace('−', '-'));
-        Family.Uncite(Family.Cite(reading), Pool("Basilisk Collar")).Should().Be(reading);
+        Family.Uncite(Family.Cite(reading), Row("Fixture Blade", EquipmentType, text: line)).Should().Be(reading);
     }
 
     // ── The writer ───────────────────────────────────────────────────────

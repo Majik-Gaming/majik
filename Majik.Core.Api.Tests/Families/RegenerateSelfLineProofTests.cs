@@ -153,7 +153,7 @@ public class RegenerateSelfLineProof : WholeLineProof<RegenerateSelfFamily>
     }
 
     private ActivatedAbilityDef Frame(LineReading node) =>
-        Grammar.Engine.ReadLine<ActivatedAbilityDef>(Family.TryRender(node)!, Host(node), out _)!;
+        Grammar.Engine.ReadAbilitySyntax<ActivatedAbilityDef>(Family.TryRender(node)!, Host(node), out _)!;
 
     public static void Destroy(TestGame game, Player controller, Permanent creature) =>
         game.PushSpell(controller, game.Game.CreateCard(controller, "Shock"),

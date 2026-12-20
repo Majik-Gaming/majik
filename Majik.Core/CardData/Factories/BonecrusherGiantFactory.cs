@@ -109,11 +109,9 @@ public static class BonecrusherGiantFactory
         //    Bonecrusher Giant deals 2 damage to that spell's controller."
         // ----------------------------------------------------------------
 
-        Player? capturedSpellController = null;
-
-        var condition = new EventTriggerCondition<TargetsChosenEvent>((e, _) =>
+        var condition = new EventTriggerCondition<TargetsChosenEvent>((e, ability) =>
         {
-            if (e.StackObject is not Majik.Core.Spells.ISpell spell)
+            if (e.TargetingSpell is null)
             {
                 return false;
             }
@@ -128,7 +126,7 @@ public static class BonecrusherGiantFactory
                 return false;
             }
 
-            capturedSpellController = spell.Controller;
+            (ability as TriggeredAbility)?.SetTriggeringPlayer(e.TargetingController);
             return true;
         });
 
@@ -136,16 +134,8 @@ public static class BonecrusherGiantFactory
             "Bonecrusher Giant: deal 2 damage to that spell's controller",
             rc =>
             {
-                var target = capturedSpellController;
-                if (target == null)
-                {
-                    return;
-                }
-
-
-                Majik.Core.Effects.DamageFunnel.Deal(target, 2, abilitySource, events: ResolvingGame.EventBus(rc, null)); // #3991: the trigger's source, one damage event
-
-                capturedSpellController = null;
+                if (rc.TriggeringPlayer is { HasLost: false } target)
+                    Majik.Core.Effects.DamageFunnel.Deal(target, 2, abilitySource, events: ResolvingGame.EventBus(rc, null)); // #3991: the trigger's source, one damage event
             });
 
         var trigger = new TriggeredAbility(

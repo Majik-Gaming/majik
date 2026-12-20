@@ -23,7 +23,7 @@ public sealed partial class StaticBonusFamily
             || SubtypeOf(group) is not { } subtype) return null;
 
         var reading = new LineReading(Name, $"{GroupPt} {subtype} {Signed(change.Power)}/{Signed(change.Toughness)}");
-        return PrintLine(reading) == line && LineText.UnconditionalParagraph(card, line) is { Face: null } ? reading : null;
+        return PrintLine(reading) == line ? reading : null;
     }
 
     private static Parts? ParseGroupPt(string parameters)

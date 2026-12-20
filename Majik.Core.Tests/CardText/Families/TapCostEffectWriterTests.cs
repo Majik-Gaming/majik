@@ -44,7 +44,7 @@ public sealed class TapCostEffectWriterTests
         using var game = new TestGame();
         var elves = (Permanent)game.Place(game.Alice, "Llanowar Elves");
         elves.ClearSummoningSickness();
-        var frame = Grammar.Engine.ReadLine<ActivatedAbilityDef>(
+        var frame = Grammar.Engine.ReadAbilitySyntax<ActivatedAbilityDef>(
             "{T}, Tap an untapped creature you control: This creature gets +1/+1 until end of turn.",
             EmbeddedCardRepository.Shared.GetByName("Llanowar Elves")!, out _);
         var tap = frame!.Bind(elves, game.Alice).Costs.Single(cost => cost is ITapChoiceCost);

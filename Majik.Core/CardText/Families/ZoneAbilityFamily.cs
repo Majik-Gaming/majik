@@ -138,12 +138,11 @@ public sealed class ZoneAbilityFamily() : WholeLineFamily("zone-ability", "CR 11
 
     /// <summary>A citation stands for the line of the card that has the zone and the cost it names; the label, effect and
     /// clauses are the line's own, which the citation does not carry.</summary>
-    public override LineReading? Uncite(string citation, CardEntity? card = null)
+    protected override LineReading? UnciteCore(string citation, CardEntity? card = null)
     {
         var head = $"{CardRecords.FamilyProofPrefix}{Name}(";
         if (card is null || !citation.StartsWith(head, StringComparison.Ordinal) || !citation.EndsWith(')')) return null;
         var parameters = citation[head.Length..^1];
-        return PrintedLines.Of(card).Where(l => l.Number > 0).Select(l => ReadLine(l.RecordText, card))
-            .FirstOrDefault(r => r is not null && r.Parameters == parameters);
+        return ReadDistinctPrintedLines(card).FirstOrDefault(r => r.Parameters == parameters);
     }
 }

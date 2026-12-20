@@ -190,7 +190,7 @@ public static class FblthpTheLostFactory
         var targetCondition = new EventTriggerCondition<TargetsChosenEvent>((e, _) =>
         {
             // Only fire on spells, not abilities (CR 115.6).
-            if (e.StackObject is not ISpell) return false;
+            if (e.TargetingSpell is null) return false;
 
             return e.Targets.Any(t =>
                 (t.TargetType == TargetType.Permanent || t.TargetType == TargetType.Card)

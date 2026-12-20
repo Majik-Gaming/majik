@@ -17,7 +17,7 @@ public sealed class ExpendTriggerFamilyTests
 {
     private static readonly CardEntity Fixture = new() { Name = "Zz Fixture Raccoon", TypeLine = "Creature — Raccoon" };
 
-    private static TriggeredAbilityDef? Read(string line) => Grammar.Engine.ReadLine<TriggeredAbilityDef>(line, Fixture, out _);
+    private static TriggeredAbilityDef? Read(string line) => Grammar.Engine.ReadAbilitySyntax<TriggeredAbilityDef>(line, Fixture, out _);
 
     private static string Render(TriggeredAbilityDef frame)
     {

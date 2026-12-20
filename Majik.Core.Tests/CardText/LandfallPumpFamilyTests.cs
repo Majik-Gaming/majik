@@ -19,18 +19,22 @@ public sealed class LandfallPumpFamilyTests
     private const string Head = "Landfall — Whenever a land you control enters, ";
     private static readonly LandfallPumpFamily Family = new();
 
-    private static CardEntity Hound(string typeLine = "Creature — Dog", string name = "Fixture Hound") =>
-        WriterTestKit.Row(name, typeLine, power: "1", toughness: "1");
+    private static CardEntity Hound(string typeLine = "Creature — Dog", string name = "Fixture Hound", string? text = null) =>
+        WriterTestKit.Row(name, typeLine, text: text ?? Pump("this creature"), power: "1", toughness: "1");
 
     private static string Pump(string self, string bonus = "+2/+2") => $"{Head}{self} gets {bonus} until end of turn.";
 
-    private static CardEntity Mammoth(string layout = "modal_dfc", string backType = "Land", string frontType = "Creature — Elephant")
+    private static LineReading? ReadHound(string line, string typeLine = "Creature — Dog", string name = "Fixture Hound") =>
+        Family.Read(Hound(typeLine, name, line), line);
+
+    private static CardEntity Mammoth(string layout = "modal_dfc", string backType = "Land", string frontType = "Creature — Elephant",
+        string bonus = "+2/+2", string self = "this creature")
     {
         var card = WriterTestKit.Row("Fixture Mammoth // Fixture Valley", $"{frontType} // {backType}",
             power: null, toughness: null, layout: layout);
         card.Faces =
         [
-            new CardEntityFace("Fixture Mammoth", "{1}{G}{G}", frontType, Pump("this creature"), "3", "3"),
+            new CardEntityFace("Fixture Mammoth", "{1}{G}{G}", frontType, Pump(self, bonus), "3", "3"),
             new CardEntityFace("Fixture Valley", null, backType, null),
         ];
         return card;
@@ -47,7 +51,7 @@ public sealed class LandfallPumpFamilyTests
     [InlineData("+999999999/+999999999", "999999999;999999999")]
     public void TheFixedBonus_IsTheParameters(string bonus, string parameters)
     {
-        var reading = Family.Read(Hound(), Pump("this creature", bonus));
+        var reading = ReadHound(Pump("this creature", bonus));
 
         reading.Should().Be(new LineReading("landfall-pump", parameters, WholeLineFamily.OwnName));
         Family.TryRender(reading!).Should().Be(Pump("~", bonus));
@@ -61,24 +65,24 @@ public sealed class LandfallPumpFamilyTests
     [InlineData("Enchantment Creature — Spirit")]
     [InlineData("Land Creature — Forest Dryad")]
     public void AnyCreatureCard_ReadsIt(string typeLine) =>
-        Family.Read(Hound(typeLine), Pump("this creature"))!.Parameters.Should().Be("2;2");
+        ReadHound(Pump("this creature"), typeLine)!.Parameters.Should().Be("2;2");
 
     [Fact]
     public void TheCardsOwnName_AndALegendarysShortName_AreTheSameReading()
     {
         var plain = Family.Read(Hound(), Pump("this creature"));
 
-        Family.Read(Hound(), Pump("Fixture Hound")).Should().Be(plain);
-        Family.Read(Hound("Legendary Creature — Bird", "Choco, Fixture Seeker"), Pump("Choco")).Should().Be(plain);
-        Family.Read(Hound("Legendary Creature — Bird", "Choco, Fixture Seeker"), Pump("Choco, Fixture Seeker")).Should().Be(plain);
-        Family.Read(Hound("Legendary Creature — Human", "Ambrosia Fixture"), Pump("Ambrosia Fixture")).Should().Be(plain);
+        ReadHound(Pump("Fixture Hound")).Should().Be(plain);
+        ReadHound(Pump("Choco"), "Legendary Creature — Bird", "Choco, Fixture Seeker").Should().Be(plain);
+        ReadHound(Pump("Choco, Fixture Seeker"), "Legendary Creature — Bird", "Choco, Fixture Seeker").Should().Be(plain);
+        ReadHound(Pump("Ambrosia Fixture"), "Legendary Creature — Human", "Ambrosia Fixture").Should().Be(plain);
     }
 
     [Fact]
     public void ReminderText_IsNotRulesText()
     {
         var line = Pump("this creature") + " (A reminder.)";
-        Family.Read(Hound(), line).Should().NotBeNull();
+        ReadHound(line).Should().NotBeNull();
     }
 
     // ── What it refuses ─────────────────────────────────────────────────
@@ -128,7 +132,7 @@ public sealed class LandfallPumpFamilyTests
     [InlineData("Another Hound gets +2/+2 until end of turn.")]
     [InlineData("Fixture Hound Jr. gets +2/+2 until end of turn.")]
     public void ADifferentBonusOrRecipient_IsNotThisFamilys(string effect) =>
-        Family.Read(Hound(), $"{Head}{effect}").Should().BeNull();
+        ReadHound($"{Head}{effect}").Should().BeNull();
 
     [Theory]
     // The label and the trigger
@@ -152,7 +156,7 @@ public sealed class LandfallPumpFamilyTests
     [InlineData("Flying, landfall — Whenever a land you control enters, this creature gets +2/+2 until end of turn.")]
     [InlineData("Landfall — Whenever a land you control enters, this creature gets +2/+2 until end of turn. Landfall — Whenever a land you control enters, this creature gets +2/+2 until end of turn.")]
     public void ADifferentLabelOrTrigger_IsNotThisFamilys(string line) =>
-        Family.Read(Hound(), line).Should().BeNull();
+        ReadHound(line).Should().BeNull();
 
     [Theory]
     [InlineData("Land")]
@@ -164,7 +168,7 @@ public sealed class LandfallPumpFamilyTests
     [InlineData("Sorcery")]
     [InlineData("Kindred Instant — Dog")]
     public void ACardThatIsNoCreature_IsNotThisFamilys(string typeLine) =>
-        Family.Read(Hound(typeLine), Pump("this creature")).Should().BeNull();
+        ReadHound(Pump("this creature"), typeLine).Should().BeNull();
 
     [Fact]
     public void ALineWithAFaceNameOnAOneFaceCard_IsNotThisFamilys()
@@ -196,10 +200,8 @@ public sealed class LandfallPumpFamilyTests
 
         reading.Should().Be(new LineReading("landfall-pump", "front;2;2", WholeLineFamily.OwnName));
         Family.TryRender(reading!).Should().Be("~: " + Pump("~"));
-        // The render, and the render with the card's whole name, both read as the same line.
-        Family.Read(card, Family.TryRender(reading!)!).Should().Be(reading);
-        Family.Read(card, Family.TryRender(reading!)!.Replace("~", card.Name, StringComparison.Ordinal)).Should().Be(reading);
-        Family.Read(card, "Fixture Mammoth: " + Pump("Fixture Mammoth")).Should().Be(reading);
+        Family.Read(card, Family.TryRender(reading!)!).Should().BeNull("the render has an abstract self-reference");
+        Family.Read(Mammoth(self: "Fixture Mammoth"), "Fixture Mammoth: " + Pump("Fixture Mammoth")).Should().Be(reading);
         Family.Cite(reading!).Should().Be("family:landfall-pump(front;2;2)");
         Family.Uncite("family:landfall-pump(front;2;2)", card).Should().Be(reading);
     }
@@ -208,7 +210,7 @@ public sealed class LandfallPumpFamilyTests
     [InlineData("+1/+0", "front;1;0")]
     [InlineData("+3/+3", "front;3;3")]
     public void TheFronts_BonusIsInTheParameters(string bonus, string parameters) =>
-        Family.Read(Mammoth(), "Fixture Mammoth: " + Pump("this creature", bonus))!.Parameters.Should().Be(parameters);
+        Family.Read(Mammoth(bonus: bonus), "Fixture Mammoth: " + Pump("this creature", bonus))!.Parameters.Should().Be(parameters);
 
     [Fact]
     public void TheBacksLine_IsNeverRead()
@@ -304,7 +306,10 @@ public sealed class LandfallPumpFamilyTests
     [InlineData("front;1;0", "1;0")]
     public void ACitation_ReadsBackToTheSameReading(string parameters, string bonus)
     {
-        var host = parameters.StartsWith("front;", StringComparison.Ordinal) ? Mammoth() : Hound();
+        var stats = bonus.Split(';');
+        var printedBonus = $"+{stats[0]}/+{stats[1]}";
+        var host = parameters.StartsWith("front;", StringComparison.Ordinal)
+            ? Mammoth(bonus: printedBonus) : Hound(text: Pump("this creature", printedBonus));
         var reading = Family.Uncite($"family:landfall-pump({parameters})", host);
 
         reading.Should().Be(new LineReading("landfall-pump", parameters, WholeLineFamily.OwnName));

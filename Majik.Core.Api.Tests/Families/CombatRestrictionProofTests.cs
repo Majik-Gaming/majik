@@ -113,7 +113,7 @@ public sealed partial class CombatRestrictionProofTests(ITestOutputHelper output
             var frame = Family.Define(found!);
             frame.Should().NotBeNull($"{card.Name} has a definition form");
             frame!.Value.Should().ContainSingle().Which.Should().Be(
-                Grammar.Engine.ReadLine<ActivatedAbilityDef>(line.Text, card, out _));
+                Grammar.Engine.ReadLine<ActivatedAbilityDef>(line, card, out _));
         }
     }
 

@@ -52,7 +52,7 @@ public sealed class ConstructedDesertTriggerTests
             {
                 "event" => new TriggeredAbilityDef(new TriggerDef.DiesSelf(), damage, original.Targets),
                 "amount" => new TriggeredAbilityDef(original.When,
-                    new EffectDef.DealDamage(damage.Recipient, new QuantityDef.Fixed(2)), original.Targets),
+                    new EffectDef.DealDamage(Assert.IsType<Affected.Target>(damage.Recipient), new QuantityDef.Fixed(2)), original.Targets),
                 "target slot" => new TriggeredAbilityDef(original.When,
                     new EffectDef.DealDamage(new Affected.Target(1), damage.Amount), Seq.Of(TargetSpec.Opponent(), TargetSpec.Opponent())),
                 "target filter" => new TriggeredAbilityDef(original.When, damage, Seq.Of(TargetSpec.Player())),

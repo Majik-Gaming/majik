@@ -592,7 +592,7 @@ public static class ManlandBinder
         var bound = false;
         foreach (var paragraph in PrintedLines.Of(entity))
         {
-            if (LineSplitter.IsStationBoundary(paragraph.Text)) break;
+            if (paragraph.IsThresholdScoped) break;
             if (paragraph.Number == 0 || !LineText.IsUnconditional(paragraph) || !LandAnimationFamily.Candidate(paragraph.Text))
                 continue;
             var frame = LandAnimationFamily.ReadFrame(entity, paragraph.Text)

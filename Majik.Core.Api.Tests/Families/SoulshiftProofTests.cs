@@ -92,7 +92,7 @@ public sealed class SoulshiftProofTests(ITestOutputHelper output)
     [InlineData("Soulshift 1 until end of turn")]
     [InlineData("Front: Soulshift 2")]
     public void TextOutsideTheWholeFixedLineIsRefused(string text) =>
-        new SoulshiftKeywordFamily().Read(new CardEntity { TypeLine = "Creature" }, text).Should().BeNull();
+        new SoulshiftKeywordFamily().Read(new CardEntity { TypeLine = "Creature", OracleText = text }, text).Should().BeNull();
 
     [Theory]
     [InlineData("")]
@@ -116,10 +116,11 @@ public sealed class SoulshiftProofTests(ITestOutputHelper output)
         const string line = "Soulshift 2";
         var family = new SoulshiftKeywordFamily();
         family.Read(null, line).Should().BeNull();
-        family.Read(new CardEntity { TypeLine = "Kindred Instant — Spirit" }, line).Should().BeNull();
-        family.Read(new CardEntity { TypeLine = "Creature // Creature" }, line).Should().BeNull();
+        family.Read(new CardEntity { TypeLine = "Kindred Instant — Spirit", OracleText = line }, line).Should().BeNull();
+        family.Read(new CardEntity { TypeLine = "Creature // Creature", OracleText = line }, line).Should().BeNull();
         family.Read(new CardEntity { TypeLine = "Creature", OracleText = "LEVEL 2+\n" + line }, line).Should().BeNull();
-        var reading = family.Read(new CardEntity { TypeLine = "Artifact" }, line + " (Reminder), soulshift 1, soulshift 2");
+        const string repeated = line + ", soulshift 1, soulshift 2 (Reminder)";
+        var reading = family.Read(new CardEntity { TypeLine = "Artifact", OracleText = repeated }, repeated);
         reading.Should().Be(new LineReading("soulshift", "2;1;2"));
         family.TryRender(reading!).Should().Be("Soulshift 2, soulshift 1, soulshift 2");
     }
