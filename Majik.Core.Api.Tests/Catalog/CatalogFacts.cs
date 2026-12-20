@@ -3,32 +3,42 @@ using Majik.Core.Api.Tests.Families;
 
 namespace Majik.Core.Api.Tests.Catalog;
 
-/// <summary>What each whole-line family says about itself: its standing, cells, exclusions and blocks, one file per family.
-/// Nothing here is derived from a card record, a row, a node or another family, so two pull requests that prove different
-/// families cannot make each other's facts stale. Rows, nodes and owners are read from the build, never tracked.</summary>
+/// <summary>Each family's standing, cells, exclusions and blocks. Independently proved partitions can own their
+/// scenario evidence in separate files. Rows, nodes and owners are read from the build, never tracked.</summary>
 internal static class CatalogFacts
 {
-    private static readonly Regex SafeName = new(@"\Afamily-[a-z0-9-]+\.tsv\z");
+    private static readonly Regex SafeName = new(@"\A(?:family-[a-z0-9-]+|partition-[a-z0-9-]+--[0-9a-f]+)\.tsv\z");
+    private const string FamilyHeader = "family\tstanding\tcells\texclusions\tblocks\n";
 
     /// <summary>The facts of every registered whole-line family, from the registry's own cells and real-game check.</summary>
     internal static Dictionary<string, string> Expected() => Expected(
         FamilyRegistry.LineFamilies.Select(f => f.Name).ToList(),
-        FamilyRegistry.Audited, FamilyRegistry.Cells, FamilyRegistry.IsRealGame);
+        FamilyRegistry.Audited, FamilyRegistry.Cells, FamilyRegistry.IsRealGame, "triggered");
 
     internal static Dictionary<string, string> Expected(IReadOnlyList<string> names, IReadOnlyList<AuditedFamily> audited,
-        IReadOnlyList<ProofCell> cells, Func<string, (bool Real, string Why)> isRealGame) =>
-        Index(Project(AbilityCatalog.Standings(names, audited, cells, isRealGame), names));
+        IReadOnlyList<ProofCell> cells, Func<string, (bool Real, string Why)> isRealGame, params string[] partitionedFamilies) =>
+        Index(Project(AbilityCatalog.Standings(names, audited, cells, isRealGame), names, cells, isRealGame, partitionedFamilies));
 
     private static IEnumerable<(string Name, string Text)> Project(IReadOnlyDictionary<string, AbilityCatalog.Standing> standings,
-        IReadOnlyList<string> names)
+        IReadOnlyList<string> names, IReadOnlyList<ProofCell> cells, Func<string, (bool Real, string Why)> isRealGame,
+        IReadOnlyList<string> partitionedFamilies)
     {
         foreach (var id in names)
         {
             var standing = standings[id];
             var status = standing.Proved ? AbilityCatalog.FamilyProved : standing.PerCardForm;
             var blocks = standing.Blocks.Length == 0 ? "-" : standing.Blocks;
-            yield return ($"family-{id}.tsv", "family\tstanding\tcells\texclusions\tblocks\n" +
-                FormattableString.Invariant($"{id}\t{status}\t{standing.Passing}/{standing.Required}\t{standing.Exclusions}\t{blocks}\n"));
+            if (partitionedFamilies.Contains(id))
+            {
+                yield return ($"family-{id}.tsv", FamilyHeader + $"{id}\t{status}\tper partition\tper partition\t{blocks}\n");
+                foreach (var fact in PartitionCatalogFacts.Project(id, standing, cells, test => isRealGame(test).Real))
+                    yield return fact;
+            }
+            else
+            {
+                yield return ($"family-{id}.tsv", FamilyHeader +
+                    FormattableString.Invariant($"{id}\t{status}\t{standing.Passing}/{standing.Required}\t{standing.Exclusions}\t{blocks}\n"));
+            }
         }
     }
 

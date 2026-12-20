@@ -1,0 +1,7 @@
+family	partition	scenario	result	games	exclusions
+triggered	counted-entry-damage	Baseline	passed	TriggeredLineProofTests.Baseline_EveryReadingDoesWhatItsWordsSay	-
+triggered	counted-entry-damage	ControlChange	passed	TriggeredLineProofTests.ControlChange_EveryCard_IsTheTakersAbility	-
+triggered	counted-entry-damage	LastKnownInformation	passed	TriggeredLineProofTests.LastKnownInformation_TheSourceLeavesWithTheAbilityWaiting	-
+triggered	counted-entry-damage	ThreeSeats	passed	TriggeredLineProofTests.ThreeSeats_EveryCard_WorksForTheThirdSeat	-
+triggered	counted-entry-damage	Replacement	passed	TriggeredLineProofTests.Replacement_ChangesEachCountedHitOnce	-
+triggered	counted-entry-damage	Copy	passed	TriggeredLineProofTests.Copy_EveryCard_HasTheAbilityAsAToken	-
