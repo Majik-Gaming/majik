@@ -62,6 +62,7 @@ public sealed partial class ContinuousEffectsService
     private readonly record struct PairRule(ContinuousEffect Effect, IDefinedEffect Data, RuleChange.ForbidsBlock Rule, bool OnItsAnchor);
 
     private List<PairRule>? _blockPairRules;
+    private List<(ContinuousEffect Effect, int Maximum)>? _blockerLimits;
     // CR 508.1c, 509.1b — "can't attack", "can't block" and "can't be blocked", kept apart for the same reason: a
     // declaration asks about each creature and reads only these.
     private readonly record struct PlainCombatRule(ContinuousEffect Effect, IDefinedEffect Data, RuleChange Change, Permanent? Only);
@@ -94,15 +95,29 @@ public sealed partial class ContinuousEffectsService
             }
     }
 
-    private void NoteBlockPairRule(ContinuousEffect effect)
+    private void NoteBlockRule(ContinuousEffect effect)
     {
-        if (effect.Layer != Layer.Rules || effect is not IDefinedEffect data
-            || DefinedEffects.RuleOf(effect) is not RuleChange.ForbidsBlock rule) return;
-        (_blockPairRules ??= []).Add(new(effect, data, rule, AppliesOnlyToItsAnchor(effect, data)));
+        if (effect.Layer != Layer.Rules || effect is not IDefinedEffect data) return;
+        switch (DefinedEffects.RuleOf(effect))
+        {
+            case RuleChange.ForbidsBlock rule:
+                (_blockPairRules ??= []).Add(new(effect, data, rule, AppliesOnlyToItsAnchor(effect, data)));
+                break;
+            case RuleChange.MaxBlockers limit:
+                (_blockerLimits ??= []).Add((effect, limit.Count));
+                break;
+        }
     }
 
-    private void ForgetBlockPairRule(ContinuousEffect effect)
+    private void ForgetBlockRule(ContinuousEffect effect)
     {
+        if (_blockerLimits is { } limits)
+            for (var i = 0; i < limits.Count; i++)
+                if (ReferenceEquals(limits[i].Effect, effect))
+                {
+                    limits.RemoveAt(i);
+                    break;
+                }
         if (_blockPairRules is not { } rules) return;
         for (var i = 0; i < rules.Count; i++)
             if (ReferenceEquals(rules[i].Effect, effect))
@@ -674,7 +689,7 @@ public sealed partial class ContinuousEffectsService
         _effects.Add(effect);
         if (effect is DefinedStaticEffect { HasLaterBasePowerAndToughness: true }) _typeAnimations++;
         NoteStaticGoad(effect);
-        NoteBlockPairRule(effect);
+        NoteBlockRule(effect);
         NoteAttackRule(effect);
         NotePlainCombatRule(effect);
         NoteAbilityTaker(effect);
@@ -735,7 +750,7 @@ public sealed partial class ContinuousEffectsService
             if (BloodthirstReplacement.Grants(effect)) _bloodthirstGrants--;
             if (UnleashReplacement.Grants(effect)) _unleashGrants--;
             ForgetStaticGoad(effect);
-            ForgetBlockPairRule(effect);
+            ForgetBlockRule(effect);
             ForgetAttackRule(effect);
             ForgetPlainCombatRule(effect);
             _abilityTakers.Remove(effect);
@@ -1518,7 +1533,7 @@ public sealed partial class ContinuousEffectsService
         if (BloodthirstReplacement.Grants(effect)) _bloodthirstGrants++;
         if (UnleashReplacement.Grants(effect)) _unleashGrants++;
         NoteStaticGoad(effect);
-        NoteBlockPairRule(effect);
+        NoteBlockRule(effect);
         NoteAttackRule(effect);
         NotePlainCombatRule(effect);
         NoteAbilityTaker(effect);
@@ -1551,7 +1566,7 @@ public sealed partial class ContinuousEffectsService
             if (BloodthirstReplacement.Grants(e)) _bloodthirstGrants--;
             if (UnleashReplacement.Grants(e)) _unleashGrants--;
             ForgetStaticGoad(e);
-            ForgetBlockPairRule(e);
+            ForgetBlockRule(e);
             ForgetAttackRule(e);
             ForgetPlainCombatRule(e);
             _abilityTakers.Remove(e);
@@ -1821,6 +1836,21 @@ public sealed partial class ContinuousEffectsService
             if (effect.Layer == Layer.Rules && DefinedEffects.RuleOf(effect) is RuleChange.MustBlockEachAttacker
                 && effect.IsLive() && effect.AppliesTo(blocker)) count++;
         return count;
+    }
+
+    /// <summary>CR 509.1b, 613.11 — the tightest live cap, read before a defender declares blockers.</summary>
+    internal int? MaxBlockers(Permanent attacker)
+    {
+        if (_blockerLimits is not { Count: > 0 } limits) return null;
+        int? maximum = null;
+        foreach (var (effect, limit) in limits)
+        {
+            if (maximum is { } current && current <= limit
+                || !effect.IsLive() || !DefinedEffects.PicksAtDeclaration(effect, this, attacker)) continue;
+            if (limit == 1) return 1;
+            maximum = limit;
+        }
+        return maximum;
     }
 
     /// <summary>
