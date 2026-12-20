@@ -100,6 +100,63 @@ public sealed class TriggeredFrameFamilyTests
         OracleTriggeredAbilityBinder.InstallsFrame(row, WhelpLine).Should().BeFalse();
     }
 
+    private const string NogiLine = "Whenever Nogi attacks, if you control three or more Dragons, "
+        + "until end of turn, Nogi becomes a Dragon with base power and toughness 5/5 and gains flying.";
+
+    [Fact]
+    public void NogiReadsAndWritesItsInterveningConditionAndExactForm()
+    {
+        var row = Creature("Nogi, Draco-Zealot", "Legendary Creature — Kobold Shaman", NogiLine);
+        var family = new TriggeredLineFamily();
+        var reading = family.Read(row, NogiLine).Should().BeOfType<LineReading>().Which;
+        reading.Parameters.Should().StartWith(TriggeredLineFamily.InterveningAttackForm + ";");
+        family.TryRender(reading).Should().Be(NogiLine);
+        family.Uncite(family.Cite(reading), row).Should().Be(reading);
+        OracleTriggeredAbilityBinder.InstallsFrame(row, NogiLine).Should().BeTrue();
+
+        var frame = family.Define(reading)!.Value.Should().ContainSingle().Which.Should().BeOfType<TriggeredAbilityDef>().Which;
+        frame.When.Should().Be(new TriggerDef.AttacksSelf("Nogi"));
+        frame.If.Should().Be(new ConditionDef.YouControlAtLeast(3, ObjectFilter.Is(CardSubtype.Dragon)));
+        frame.Effect.Should().Be(new EffectDef.BecomeCreatureForm("Nogi", CardSubtype.Dragon, 5, 5, "Flying"));
+        frame.Targets.Should().BeEmpty();
+        ((IAbilitySourceWriter)family).TryWriteAbility(frame, row.Name).Should().NotBeNull();
+    }
+
+    [Theory]
+    [InlineData("three or more Dragons", "two or more Dragons")]
+    [InlineData("three or more Dragons", "three or more Birds")]
+    [InlineData("if you control three or more Dragons, ", "")]
+    [InlineData("attacks, if you control", "attacks while you control")]
+    [InlineData("Nogi becomes", "this creature becomes")]
+    [InlineData("Nogi becomes", "target creature becomes")]
+    [InlineData("becomes a Dragon", "becomes a Dragon creature")]
+    [InlineData("5/5", "6/5")]
+    [InlineData("gains flying", "gains trample")]
+    [InlineData("until end of turn", "until end of combat")]
+    public void NogiReaderDoesNotWidenThePrintedClaim(string original, string replacement)
+    {
+        var line = NogiLine.Replace(original, replacement, StringComparison.Ordinal);
+        var row = Creature("Nogi, Draco-Zealot", "Legendary Creature — Kobold Shaman", line);
+        Read(line, row).Should().BeNull();
+        new TriggeredLineFamily().Read(row, line).Should().BeNull();
+        OracleTriggeredAbilityBinder.InstallsFrame(row, line).Should().BeFalse();
+    }
+
+    [Theory]
+    [InlineData("Equipped creature has “Flying\n", "\nTrample.”")]
+    [InlineData("Station\n8+ | Flying\n", "")]
+    [InlineData("Choose one —\n• ", "\n• Draw a card.")]
+    public void NogiFrameRequiresAnOwnedUnconditionalParagraph(string before, string after)
+    {
+        var row = Creature("Nogi, Draco-Zealot", "Legendary Creature — Kobold Shaman", before + NogiLine + after);
+        var family = new TriggeredLineFamily();
+        var reading = family.Read(Creature(row.Name, row.TypeLine!, NogiLine), NogiLine)!;
+
+        family.Read(row, NogiLine).Should().BeNull();
+        family.Uncite(family.Cite(reading), row).Should().BeNull();
+        OracleTriggeredAbilityBinder.InstallsFrame(row, NogiLine).Should().BeFalse();
+    }
+
     [Fact]
     public void PackleaderReadsAndRendersTheCompleteOptionalDraw()
     {
@@ -277,6 +334,7 @@ public sealed class TriggeredFrameFamilyTests
 
     [Theory]
     [InlineData("Whenever this creature attacks, it gets +2/+0 until end of turn.", nameof(TriggerDef.AttacksSelf))]
+    [InlineData("Whenever this creature attacks or blocks, it gets +2/+0 until end of turn.", nameof(TriggerDef.AttacksOrBlocksSelf))]
     [InlineData("When this creature enters, target creature gets +1/+1 until end of turn.", nameof(TriggerDef.EntersSelf))]
     [InlineData("When this creature dies, target creature gets -1/-1 until end of turn.", nameof(TriggerDef.DiesSelf))]
     [InlineData("When this creature enters or dies, put a +1/+1 counter on target creature.", nameof(TriggerDef.EntersOrDiesSelf))]
@@ -399,7 +457,6 @@ public sealed class TriggeredFrameFamilyTests
     // Events no record types.
     [InlineData("Whenever this creature blocks, it gets +2/+0 until end of turn.")]
     [InlineData("Whenever you cast a spell, this creature gets +1/+1 until end of turn.")]
-    [InlineData("Whenever this creature attacks or blocks, it gets +2/+0 until end of turn.")]
     [InlineData("Whenever this creature deals damage to a player, it gets +2/+0 until end of turn.")]
     [InlineData("When this creature leaves the battlefield, target creature gets +1/+1 until end of turn.")]
     [InlineData("At the beginning of each upkeep, target creature gets +1/+1 until end of turn.")]

@@ -28,6 +28,7 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
     internal const string Dies = "dies";
     internal const string Attacks = "attacks";
     internal const string QualifiedAttackStun = "qualified-attack-stun";
+    internal const string InterveningAttackForm = "intervening-attack-creature-form";
     internal const string EntersOrDies = "enters-or-dies";
     internal const string EntersOrAttacks = "enters-or-attacks";
     internal const string LandEnters = "land-enters";
@@ -69,7 +70,7 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
         Expend, StepIf, EntersIf, UpkeepLandTokens, SpellCastDraw, SpellCastPower, OptionalEntersYours, OptionalEntersAny,
         OpponentCastCounter, PlayerCastCounter,
         UpkeepExilePlay, BecomesTargetDamage, EntryToughnessLife, MandatoryPlayerCastCounter, QualifiedAttackStun,
-        EachCombatDouble, EntryGoldCounter, EntryRevealFirstLand, EntryCounterHaste, ExpendOpponentDamage,
+        EachCombatDouble, EntryGoldCounter, EntryRevealFirstLand, EntryCounterHaste, InterveningAttackForm, ExpendOpponentDamage,
         SubtypeCombatHitDraw, FilteredCastOpponentDamage,
     ];
 
@@ -84,6 +85,7 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
         if (frame.When is TriggerDef.EachCombat || frame.Effect is EffectDef.DoublePowerAndToughness)
             return IsEachCombatDouble(frame);
         if (frame.When is TriggerDef.AttacksSelf { While: not null }) return IsQualifiedAttackStun(frame);
+        if (frame.Effect is EffectDef.BecomeCreatureForm) return IsInterveningAttackForm(frame);
         if (frame.Effect is EffectDef.ExileTopForPlay)
             return frame is
             {
@@ -226,6 +228,15 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
         If: null, Optional: false, Word: null, Targets.Count: 0,
     } && stun.Counter == CounterType.Stun && AttacksSelfTriggerFamily.IsNegativeOtherSubtype(attack.While);
 
+    // CR 603.4: the firing's controller must control at least three Dragons at declaration and at resolution.
+    internal static bool IsInterveningAttackForm(TriggeredAbilityDef frame) => frame is
+    {
+        When: TriggerDef.AttacksSelf { While: null, PrintedReference: var self },
+        If: ConditionDef.YouControlAtLeast { Count: 3, Filter: ObjectFilter.HasCardSubtype { Subtype: CardSubtype.Dragon } },
+        Effect: EffectDef.BecomeCreatureForm { Subtype: CardSubtype.Dragon, Power: 5, Toughness: 5, Keyword: "Flying" } form,
+        Targets.Count: 0, Word: null, Optional: false,
+    } && self == form.PrintedReference;
+
     private static bool IsOptionalEntryDraw(TriggeredAbilityDef frame)
     {
         if (frame is not
@@ -340,8 +351,9 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
             || card.Layout is not (null or "normal")) return null;
         if (FrameOf(bare, card) is not { } frame || !IsProved(frame) || Render(frame) != bare
             || Canonical(bare, card) is not var (line, self)) return null;
-        if (frame.When is TriggerDef.AttacksSelf { While: not null } && !LineText.IsA(card, "Creature")) return null;
-        if (IsFixedSelfCreatureToken(frame) && !LineText.IsA(card, "Creature")) return null;
+        if ((frame.When is TriggerDef.AttacksSelf { While: not null }
+            || frame.Effect is EffectDef.BecomeCreatureForm || IsFixedSelfCreatureToken(frame))
+            && !LineText.IsA(card, "Creature")) return null;
         // Older families keep their lines: this one is asked only about what none of them reads.
         foreach (var family in DefinitionGenerator.Readers)
             if (family.GetType() != typeof(TriggeredLineFamily) && family.Read(card, printed) is not null) return null;
@@ -422,6 +434,7 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
 
     private static string PartitionOf(TriggeredAbilityDef frame)
     {
+        if (IsInterveningAttackForm(frame)) return InterveningAttackForm;
         if (IsUpkeepTokenWithLandThreshold(frame)) return UpkeepLandTokens;
         if (frame.Effect is EffectDef.ExileTopForPlay) return UpkeepExilePlay;
         if (IsSpellCastPower(frame)) return SpellCastPower;
@@ -452,6 +465,7 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
         TriggerDef.DiesSelf => Dies,
         TriggerDef.AttacksSelf { While: not null } => QualifiedAttackStun,
         TriggerDef.AttacksSelf => Attacks,
+        TriggerDef.AttacksOrBlocksSelf => "attacks-or-blocks",
         TriggerDef.EntersOrDiesSelf => EntersOrDies,
         TriggerDef.EntersOrAttacksSelf => EntersOrAttacks,
         TriggerDef.ObjectEnters { IsLandfall: true } => LandEnters,
