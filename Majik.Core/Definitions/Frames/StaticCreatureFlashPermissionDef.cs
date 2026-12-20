@@ -1,4 +1,3 @@
-using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Rules;
@@ -10,7 +9,7 @@ namespace Majik.Core.Definitions;
 /// <summary>The source's controller may cast creature spells of the named color at instant timing (CR 609.4, 611.3a, 702.8a).</summary>
 public sealed record StaticCreatureFlashPermissionDef(ManaColor Color) : FrameDef
 {
-    internal sealed class Permission(ManaColor color) : IAbility
+    internal sealed class Permission(ManaColor color) : FrameBuildContext.StaticAbility
     {
         internal ManaColor Color { get; } = color;
     }

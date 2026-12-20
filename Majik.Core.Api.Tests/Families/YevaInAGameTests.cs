@@ -192,6 +192,39 @@ public sealed partial class YevaInAGameTests
         (await game.CastAsync(you, bear)).Should().BeTrue();
     }
 
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task ACopyWithoutThePrintedGrantWithdrawsTimingUntilItEnds(int seats)
+    {
+        using var game = new TestGame(carol: seats == 4 ? new() : null, dave: seats == 4 ? new() : null);
+        var you = game.Alice;
+        var yeva = (Permanent)game.Place(you, Yeva);
+        var reference = (Permanent)game.Place(game.Bob, Bear);
+        var spell = game.Place(you, Bear, ZoneType.Hand);
+        game.SetTurn(game.Players[^1], StepStateType.Upkeep, turn: 2);
+        game.AddMana(you, "1G");
+        Offered(game, you, spell).Should().BeTrue();
+
+        var effects = game.Services.Effects;
+        var copy = CopyEffects.RegisterCopy(effects, yeva, reference);
+        effects.SyncAbilityGrants();
+        (yeva.GetEffectivePower(), yeva.GetEffectiveToughness()).Should().Be((2, 2));
+        Offered(game, you, spell).Should().BeFalse();
+        (await game.CastAsync(you, spell)).Should().BeFalse();
+        spell.Zone.Should().Be(ZoneType.Hand);
+        game.Services.Stack.IsEmpty.Should().BeTrue();
+        you.ManaPool.Total.Should().Be(2);
+
+        effects.Unregister(copy);
+        effects.SyncAbilityGrants();
+        Offered(game, you, spell).Should().BeTrue();
+        (await game.CastAsync(you, spell)).Should().BeTrue();
+        you.ManaPool.IsEmpty.Should().BeTrue();
+        await game.ResolveAsync();
+        spell.Zone.Should().Be(ZoneType.Battlefield);
+    }
+
     [Fact]
     public async Task TimingUsesTheCreatureSpellsProposedFaceAndStillRequiresPayment()
     {
