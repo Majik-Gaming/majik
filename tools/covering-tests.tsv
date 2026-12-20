@@ -694,3 +694,7 @@ Majik.Core/Cards/ManifestedCreature.cs	Majik.Core.Api.Tests	class	LibraryTopSnap
 Majik.Core/Game/RoomDoors.cs	Majik.Core.Api.Tests	class	LibraryTopSnapshotTests	-	Room payment and completion use the same visibility scope
 Majik.Core/Game/TurnDriver.cs	Majik.Core.Api.Tests	class	LibraryTopSnapshotTests	-	Suspend payment keeps a new library top hidden until finished
 Majik.Core/Game/SpellCastFlow.cs	Majik.Core.Api.Tests	class	LibraryTopSnapshotTests	-	Companion payment keeps a new library top hidden until finished
+Majik.Core/Game/AdditionalCombatQueue.cs	Majik.Core.Tests	class	Game.TurnDriverAdditionalMainPhaseTests	-	CR 500.8: newer and nested phase insertions precede the pending phase
+Majik.Core/Game/AdditionalCombatQueue.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.CopyRegistriesInAGameTests	-	The copy takes the combat phases still owed by the live turn
+Majik.Core/Game/TurnDriver.cs	Majik.Core.Tests	class	Game.TurnDriverAdditionalMainPhaseTests	-	Extra phase traces through the live turn and an added-main resume
+Majik.Core/Game/TurnDriver.cs	Majik.Core.Tests	class	Simulation.CombatStateResumeTests	-	Finish the declared combat and preserve the copied additional phases

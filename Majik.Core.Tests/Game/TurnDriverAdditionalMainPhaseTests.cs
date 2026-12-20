@@ -4,6 +4,8 @@ using Majik.Core.Events;
 using Majik.Core.Game;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
+using Majik.Core.Random;
+using Majik.Core.Simulation;
 using Majik.Core.StateMachine;
 using Majik.Core.Zones;
 using Majik.TestSupport;
@@ -12,7 +14,7 @@ using Xunit;
 namespace Majik.Core.Tests.Game;
 
 /// <summary>
-/// CR 506.4 / CR 505.1b — the additional-combat-phase drain loop in
+/// CR 500.8 / CR 506.4 / CR 505.1b — the additional-combat-phase schedule in
 /// <see cref="TurnDriver"/>. A combat-only grant (Combat Celebrant / Fear of
 /// Missing Out) re-enters combat; a "followed by an additional main phase"
 /// grant (Relentless Assault / World at War) ALSO inserts an extra postcombat
@@ -118,4 +120,109 @@ public class TurnDriverAdditionalMainPhaseTests
         steps.Count(s => s == StepStateType.PostCombatMain).Should().Be(1,
             "a combat-only grant adds NO extra main phase (CR 506.4)");
     }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task NewestInsertionAfterTheSameCombatComesFirst(bool olderHasMain)
+    {
+        SeedLibrary(_alice, 3);
+        var phases = new List<StepStateType>();
+        _bus.Subscribe<StepStartedEvent>(e =>
+        {
+            if (!CombatWindow(e.StepType)) return;
+            phases.Add(e.StepType);
+            if (phases.Count != 1) return;
+            AdditionalCombatRegistryProvider.Current.EnqueueAdditional(olderHasMain);
+            AdditionalCombatRegistryProvider.Current.EnqueueAdditional(!olderHasMain);
+        });
+
+        await RunTurnAsync();
+
+        phases.Should().Equal(olderHasMain
+            ? [Combat, Combat, Combat, Main, Main]
+            : [Combat, Combat, Main, Combat, Main]);
+    }
+
+    [Fact]
+    public async Task AnInsertionDuringAnAddedCombatPrecedesTheMainAlreadyOwedAfterIt()
+    {
+        SeedLibrary(_alice, 3);
+        SeedLibrary(_bob, 3);
+        var phases = new List<StepStateType>();
+        _bus.Subscribe<StepStartedEvent>(e =>
+        {
+            if (!CombatWindow(e.StepType)) return;
+            phases.Add(e.StepType);
+            if (e.Player != _alice) return;
+            if (phases.Count == 1) AdditionalCombatRegistryProvider.Current.EnqueueAdditional(followedByMainPhase: true);
+            if (phases.Count == 2) AdditionalCombatRegistryProvider.Current.EnqueueAdditional();
+        });
+
+        await RunTurnAsync();
+        phases.Should().Equal(Combat, Combat, Combat, Main, Main);
+
+        phases.Clear();
+        await _game.RunTurnAsync(_bob, turn: 3);
+        phases.Should().Equal(Combat, Main);
+    }
+
+    [Fact]
+    public async Task ACopyResumedInTheAddedMainKeepsBothThatMainAndTheOwedCombat()
+    {
+        SeedLibrary(_alice, 3);
+        var phases = new List<StepStateType>();
+        SandboxGame? fork = null;
+        _bus.Subscribe<StepStartedEvent>(e =>
+        {
+            if (!CombatWindow(e.StepType)) return;
+            phases.Add(e.StepType);
+            if (phases.Count == 1)
+            {
+                AdditionalCombatRegistryProvider.Current.EnqueueAdditional();
+                AdditionalCombatRegistryProvider.Current.EnqueueAdditional(followedByMainPhase: true);
+            }
+            if (e.StepType == Main)
+                fork ??= SandboxGame.From(_game.Players, new GameRandom(81357),
+                    _ => new ScriptedAgent { PlainAnswers = true }, _game.Services.Stack, _game.Services.TurnState);
+        });
+
+        await RunTurnAsync();
+        phases.Should().Equal(Combat, Combat, Main, Combat, Main);
+        Assert.NotNull(fork);
+        var copyPhases = new List<StepStateType>();
+        fork.Bus.Subscribe<StepStartedEvent>(e => { if (CombatWindow(e.StepType)) copyPhases.Add(e.StepType); });
+
+        await fork.ResumeAsync(PhaseStateType.PostCombatMain, fork.State.PlayerFor(_alice), turnNumber: 2, maxTurns: 2);
+
+        copyPhases.Should().Equal(Main, Combat, Main);
+        _game.Services.Registries.AdditionalCombats.Pending.Should().Be(0);
+        fork.Game.Services.Registries.AdditionalCombats.Pending.Should().Be(0);
+    }
+
+    [Fact]
+    public async Task AnInsertionFromTheAddedMainRunsBeforeTheOlderCombat()
+    {
+        SeedLibrary(_alice, 3);
+        var phases = new List<StepStateType>();
+        _bus.Subscribe<StepStartedEvent>(e =>
+        {
+            if (!CombatWindow(e.StepType)) return;
+            phases.Add(e.StepType);
+            if (phases.Count == 1)
+            {
+                AdditionalCombatRegistryProvider.Current.EnqueueAdditional();
+                AdditionalCombatRegistryProvider.Current.EnqueueAdditional(followedByMainPhase: true);
+            }
+            if (e.StepType == Main && phases.Count == 3)
+                AdditionalCombatRegistryProvider.Current.EnqueueAdditional(followedByMainPhase: true);
+        });
+
+        await RunTurnAsync();
+        phases.Should().Equal(Combat, Combat, Main, Combat, Main, Combat, Main);
+    }
+
+    private const StepStateType Combat = StepStateType.BeginningOfCombat;
+    private const StepStateType Main = StepStateType.PostCombatMain;
+    private static bool CombatWindow(StepStateType step) => step is Combat or Main;
 }

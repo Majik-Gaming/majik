@@ -33,6 +33,36 @@ public sealed class CombatStateResumeTests
     private readonly TestGame _game = new();
 
     [Fact]
+    public async Task ResumeIntoBlocksFinishesTheCurrentCombatBeforeTheClonedAdditionalPhases()
+    {
+        var (alice, bob) = (_game.Alice, _game.Bob);
+        var bear = (Permanent)_game.Place(alice, "Grizzly Bears");
+        LiveAttack.Declare(alice, bob, bear);
+        _game.Services.Registries.AdditionalCombats.EnqueueAdditional(followedByMainPhase: true);
+        _game.Services.Registries.AdditionalCombats.EnqueueAdditional();
+        var sandbox = SandboxGame.From(_game.Players, new GameRandom(81357),
+            _ => new ScriptedAgent { PlainAnswers = true }, _game.Services.Stack, _game.Services.TurnState);
+        var copyAlice = sandbox.State.PlayerFor(alice);
+        var copyBob = sandbox.State.PlayerFor(bob);
+        var steps = new List<StepStateType>();
+        sandbox.Bus.Subscribe<StepStartedEvent>(e =>
+        {
+            if (e.StepType is StepStateType.BeginningOfCombat or StepStateType.EndOfCombat or StepStateType.PostCombatMain)
+                steps.Add(e.StepType);
+        });
+
+        await sandbox.ResumeAsync(PhaseStateType.Combat, copyAlice, turnNumber: 4, maxTurns: 4, attackersDeclared: true);
+
+        Assert.Equal([StepStateType.EndOfCombat, StepStateType.BeginningOfCombat, StepStateType.EndOfCombat,
+            StepStateType.BeginningOfCombat, StepStateType.EndOfCombat, StepStateType.PostCombatMain,
+            StepStateType.PostCombatMain], steps);
+        Assert.Equal(18, copyBob.LifeTotal);
+        Assert.Equal(20, bob.LifeTotal);
+        Assert.Equal(2, _game.Services.Registries.AdditionalCombats.Pending);
+        Assert.Equal(0, sandbox.Game.Services.Registries.AdditionalCombats.Pending);
+    }
+
+    [Fact]
     public async Task ResumeIntoBlocks_CanRespondInTheCopyBetweenTheDamageSteps()
     {
         var (alice, bob) = (_game.Alice, _game.Bob);
