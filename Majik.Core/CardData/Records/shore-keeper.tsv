@@ -1,0 +1,4 @@
+card	line	proved by	text
+Shore Keeper	hash	287da596bfecab84	
+Shore Keeper	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{U} Creature — Trilobite 0/3
+Shore Keeper	1	family:sacrifice-source-fixed-draw({7}{U};3;tap;creature)	{7}{U}, {T}, Sacrifice this creature: Draw three cards.

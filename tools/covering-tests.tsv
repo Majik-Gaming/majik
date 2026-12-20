@@ -526,6 +526,10 @@ Majik.Core/CardText/Families/RemoveSourceCountersCostFamily.cs	Majik.Core.Tests	
 Majik.Core/CardText/Families/SourceCounterDrawFamily.cs	Majik.Core.Api.Tests	class	Families.DragonsHoardInAGameTests	-	source counter cost and all printed Dragon's Hoard abilities
 Majik.Core/CardText/Families/SacrificedPowerDrawFamily.cs	Majik.Core.Api.Tests	class	Families.SacrificedPowerDrawInAGameTests	-	Greater Good ordered resolution and saved object costs
 Majik.Core/CardText/Families/SacrificedPowerDrawFamily.cs	Majik.Core.Tests	class	CardText.Families.SacrificedPowerDrawWriterTests	-	Exact ordinary printed occurrences and nearby refusals
+Majik.Core/CardText/Families/SacrificeSourceFixedDrawFamily.cs	Majik.Core.Api.Tests	class	Families.SacrificeSourceFixedDrawInAGameTests	-	CR 602.2: pay the printed costs and draw for the resolving controller
+Majik.Core/CardText/Families/SacrificeSourceFixedDrawFamily.cs	Majik.Core.Tests	class	CardText.Families.SacrificeSourceFixedDrawWriterTests	-	CR 701.21a: exact source sacrifice and fixed draw round trip
+Majik.Core/Definitions/Frames/ArtifactSacrificeDraw.cs	Majik.Core.Api.Tests	class	Families.ArtifactSacrificeDrawProofTests	-	CR 602.2: established artifact forms use the shared draw frame
+Majik.Core/Definitions/Frames/ArtifactSacrificeDraw.cs	Majik.Core.Api.Tests	class	Families.SacrificeSourceFixedDrawInAGameTests	-	CR 602.2: ordered costs on each newly proved source
 Majik.Core/Definitions/Quantities/SacrificedPower.cs	Majik.Core.Tests	class	Definitions.DefinitionRecordsTests	-	Sacrificed power quantity value semantics
 Majik.Core/Definitions/Costs/RemoveCounters.cs	Majik.Core.Api.Tests	class	Families.DragonsHoardInAGameTests	-	ordered payment consumes only counters of the named kind on the bearer
 Majik.Core/Definitions/Costs/RemoveCounters.cs	Majik.Core.Tests	class	Definitions.DefinitionCaseRegistryTests	-	fixed counter costs have a registered structural sample
