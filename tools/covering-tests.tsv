@@ -425,6 +425,9 @@ Majik.Core/CardText/Families/TriggeredLineFamily.cs	Majik.Core.Api.Tests	class	F
 Majik.Core/CardText/Families/TriggeredLineFamily.cs	Majik.Core.Api.Tests	class	Families.TriggeredLineReplayTests	-	replay real cast triggers at their saved decision or stack boundary
 Majik.Core/CardText/Families/TriggeredLineFamily.cs	Majik.Core.Tests	class	CardText.MandatoryCastCounterReaderTests	-	only a whole unconditional paragraph binds a mandatory cast counter
 Majik.Core/CardText/Families/TriggeredLineFamily.cs	Majik.Core.Tests	class	Simulation.FrameTriggersInAForkTests	-	fork waiting and stacked cast triggers with their original instruction
+Majik.Core/CardText/Families/Triggers/YourCreatureSubtypeHitsAPlayerTriggerFamily.cs	Majik.Core.Tests	class	CardText.Families.TriggeredLineSubtypeCombatHitWriterTests	-	CR 510.2: whole combat-hit frame and exact subtype wording
+Majik.Core/CardText/Families/Triggers/YourCreatureSubtypeHitsAPlayerTriggerFamily.cs	Majik.Core.Api.Tests	class	Families.CuriousAltisaurInAGameTests	-	CR 603.2c: each qualifying combat hit draws independently
+Majik.Core/Definitions/Frames/TriggeredAbilityDef.cs	Majik.Core.Api.Tests	class	Families.CuriousAltisaurReplayTests	-	CR 400.7: replay keeps the exact object that dealt combat damage
 Majik.Core/CardText/Families/RemoveSourceCountersCostFamily.cs	Majik.Core.Tests	class	CardText.Families.RemoveSourceCountersCostFamilyTests	-	fixed counter quantities and the exact source reference
 Majik.Core/CardText/Families/SourceCounterDrawFamily.cs	Majik.Core.Api.Tests	class	Families.DragonsHoardInAGameTests	-	source counter cost and all printed Dragon's Hoard abilities
 Majik.Core/Definitions/Costs/RemoveCounters.cs	Majik.Core.Api.Tests	class	Families.DragonsHoardInAGameTests	-	ordered payment consumes only counters of the named kind on the bearer

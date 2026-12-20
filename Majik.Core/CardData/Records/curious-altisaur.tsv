@@ -1,0 +1,5 @@
+card	line	proved by	text
+Curious Altisaur	hash	3fea0ef54e9ac745	
+Curious Altisaur	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G} Creature — Dinosaur 2/5
+Curious Altisaur	1	family:combat-keyword(reach;vigilance)	Reach, vigilance
+Curious Altisaur	2	family:triggered(subtype-combat-hit-draw;Whenever a Dinosaur you control deals combat damage to a player^ draw a card.)	Whenever a Dinosaur you control deals combat damage to a player, draw a card.
