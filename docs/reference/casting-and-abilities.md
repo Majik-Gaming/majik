@@ -273,6 +273,10 @@ and deals the damage once, a sandbox fork answers it on its own copy of the repl
 while it waits withdraws the question and the damage is not dealt (CR 800.4a). A fixed-damage spell record is generated into
 this effect and proved in real games, beside the spell frame's proof, so no card writes this damage by hand.
 
+A singular combat hit trigger names one damage source. Curious Altisaur uses a controlled creature subtype and creates
+one firing for each matching creature that actually deals combat damage to a player (CR 109.5, 510.2, 603.2c).
+The trigger that says “one or more creatures” instead receives the grouped event for each damaged player.
+
 A spell can name a legal target as its damage source. An instruction that deals damage equal to that target's power reads
 the creature's current power on resolution, including an animated permanent's power. Both the dealer and the recipient must
 remain legal targets. The damage uses the dealer's identity, lifelink and the source qualities checked by protection

@@ -651,6 +651,9 @@ Majik.Bot/Combat/CombatSearch.cs	Majik.Core.Tests	class	Combat.CombatDamageAmoun
 Majik.Bot/Search/SearchAgent.cs	Majik.Core.Tests	class	Combat.CombatDamageAmountGuardTests	-	#6374: search candidate amount
 Majik.Core/Combat/CombatDamageAssignment.cs	Majik.Core.Api.Tests	class	Families.CombatDamageByToughnessReplayTests	-	#6374: saved division and replay budget
 Majik.Core/Combat/CombatDamageAssignment.cs	Majik.Core.Tests	class	Combat.ToxicRedirectAndLayersTests	-	#6374: ability loss and combat damage estimates
+Majik.Core/CardText/Families/Triggers/YourCreatureSubtypeHitsAPlayerTriggerFamily.cs	Majik.Core.Tests	class	CardText.Families.TriggeredLineSubtypeCombatHitWriterTests	-	CR 510.2: whole combat-hit frame and exact subtype wording
+Majik.Core/CardText/Families/Triggers/YourCreatureSubtypeHitsAPlayerTriggerFamily.cs	Majik.Core.Api.Tests	class	Families.CuriousAltisaurInAGameTests	-	CR 603.2c: each qualifying combat hit draws independently
+Majik.Core/Definitions/Frames/TriggeredAbilityDef.cs	Majik.Core.Api.Tests	class	Families.CuriousAltisaurReplayTests	-	CR 400.7: replay keeps the exact object that dealt combat damage
 Majik.Core/Combat/CombatDamageAssignment.cs	Majik.Core.Api.Tests	class	Families.CombatDamageByToughnessSourceLossTests	-	#6374: the source dies, leaves or is face down
 Majik.Core.Api.Tests/xunit.runner.json	Majik.Core.Api.Tests	class	TheoriesAreEnumeratedAsTheyRunGuardTests	-	#6414: the runner setting the guard reads
 Majik.Core.Api.Tests/Majik.Core.Api.Tests.csproj	Majik.Core.Api.Tests	class	TheoriesAreEnumeratedAsTheyRunGuardTests	-	#6414: copies the runner setting beside the assembly
