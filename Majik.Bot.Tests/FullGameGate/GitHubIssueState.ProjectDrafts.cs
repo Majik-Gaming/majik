@@ -57,10 +57,10 @@ public sealed partial class GitHubIssueState
     private (bool? IsOpen, string? Problem) ReadProjectDraft(ProjectDraftIdentity draft)
     {
         if (!draft.IsValid) return (null, "the Project draft identity is invalid");
-        if (_http.DefaultRequestHeaders.Authorization is null)
+        if ((_projectHttp ?? _http).DefaultRequestHeaders.Authorization is null)
             return (null, "the GitHub GraphQL API requires authentication to read Project drafts");
 
-        var body = GetGraph(ProjectDraftQuery, draft.ItemNodeId, ref _projectReadOutage, out var problem);
+        var body = GetGraph(ProjectDraftQuery, draft.ItemNodeId, ref _projectReadOutage, out var problem, _projectHttp);
         if (body is null) return (null, problem);
 
         using var doc = JsonDocument.Parse(body);

@@ -90,6 +90,8 @@ public sealed class EffectContext
     /// <summary>A locally defined X for the inner instruction (CR 107.3c, 611.2d).</summary>
     internal EffectContext WithX(int value) => new(_resolution with { ChosenX = value }, _card);
 
+    internal EffectContext ForTargetlessPlayer(Player player) => new(_resolution.ForTargetlessPlayer(player), _card);
+
     /// <summary>This context for the effect of one mode of a modal spell: a mode's
     /// targets are its own (CR 700.2c), so its slot 0 is the first of the
     /// <paramref name="count"/> slots from <paramref name="offset"/> that the spell's

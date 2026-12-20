@@ -2101,6 +2101,17 @@ public sealed partial class ContinuousEffectsService
         return false;
     }
 
+    /// <summary>CR 305.2a. Add all live land-play permissions belonging to this player.</summary>
+    internal int AdditionalLandPlays(Player player)
+    {
+        var additional = 0;
+        foreach (var effect in _effects)
+            if (effect is DefinedStaticEffect { Anchor.Controller: { } controller } && controller == player
+                && DefinedEffects.RuleOf(effect) is RuleChange.AdditionalLandPlay && effect.IsLive())
+                additional++;
+        return additional;
+    }
+
     /// <summary>CR 702.122a — true while a live <see cref="RuleEffects.StaticCantCrew"/> effect reaches
     /// <paramref name="permanent"/>, which then can't be tapped to pay a crew cost.</summary>
     internal bool CantCrew(Permanent permanent)

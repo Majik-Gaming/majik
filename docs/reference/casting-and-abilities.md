@@ -211,7 +211,11 @@ Playing the hidden card (#5662 step 2): `EffectDef.PlayExiledCard(If)` is "You m
 
 A spell can increase the resolving controller's land-play allowance for the current turn (CR 305.2). The allowance changes before any following spell paragraph resolves (CR 608.2c), and the normal land-play action uses it after resolution. A fork carries each seat's land plays already used and any current turn allowance (CR 305.2a–b). The allowance expires in cleanup, and the tally resets when the next turn begins. CR 305.3 still requires the controller's own turn.
 
+`StaticAdditionalLandPlayDef` contributes one to its current controller's allowance while the source is on the battlefield and has the ability (CR 305.2a, 611.3a). `LandDropTracker` compares the current allowance with the plays already used. A copy gets its own contribution, and a control change transfers the contribution without changing either player's tally.
+
 ## Turning a face-down permanent face up (CR 116.2b, 701.40b, 708.7; #3914)
+
+Reality Shift combines the shared exile instruction with an instruction for the target's controller. After exile, the spell reads the same battlefield object's controller from last known information. If the target stays on the battlefield, it uses the current controller (CR 608.2c, 608.2h). Manifest puts that player's top card through the awaited entry transaction, so the affected player can answer any entry choice and a redirected move keeps the underlying card (CR 616.1, 701.40).
 
 The client presents each offered cost to the controller, including when turning face up is the only available action. Cancelling payment leaves that player with priority and the card hidden. After a successful turn-up, the public `PermanentTurnedFaceUp` payload links `faceDownId` to `cardId`. Use that link to keep selection, combat, and attachments on the same permanent. Revealing a departing card does not send this event.
 

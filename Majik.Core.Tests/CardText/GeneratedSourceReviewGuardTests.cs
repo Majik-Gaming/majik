@@ -1,15 +1,10 @@
-using Majik.Core.Abilities;
 using Majik.Core.CardData;
 using Majik.Core.CardText;
-using Majik.Core.CardText.Families;
 using Majik.Core.Combat;
-using Majik.Core.Costs;
-using Majik.Core.Rules;
 using Majik.TestSupport;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
-using System.Text.RegularExpressions;
 using Xunit;
 using Xunit.Abstractions;
 
@@ -28,7 +23,7 @@ public sealed class GeneratedSourceReviewGuardTests(ITestOutputHelper output)
     {
         var files = Directory.GetFiles(Folder, "*.cs");
         Assert.NotEmpty(files);
-        var problems = files.SelectMany(path => UnexpectedText(File.ReadAllText(path))
+        var problems = files.SelectMany(path => UnexpectedFile(File.ReadAllText(path), path)
             .Select(problem => $"{Path.GetFileName(path)}:{problem}")).ToArray();
         Assert.True(problems.Length == 0,
             "Generated definitions must use builder data; keep printed rules text and reminder text out of the source writer.\n"
@@ -71,11 +66,31 @@ public sealed class GeneratedSourceReviewGuardTests(ITestOutputHelper output)
         Assert.Contains(UnexpectedText(source), issue => issue.Contains(kind, StringComparison.Ordinal));
 
     [Theory]
+    [InlineData("new TriggerDef.EntersSelf(Unrelated: \"this creature\");")]
+    [InlineData("new AbilityDef.Keyword(Unrelated: \"Flying\");")]
+    [InlineData("ObjectFilter.HasKeyword(unrelated: \"flying\");")]
+    [InlineData("Other.WithKeyword(\"Flying\");")]
+    [InlineData("Other.Target(\"target creature\");")]
+    [InlineData("EffectDef.Grant(affected, unrelated: \"Flying\");")]
+    [InlineData("ObjectFilter.HasKeyword<string>(\"flying\");")]
+    [InlineData("new AbilityDef.Keyword(\"Flying\"u8);")]
+    [InlineData("CardDefinition.Creature(CardName, \"{2}\", 2, 2).Activated(static costs => costs.Target(\"target creature\"), static _ => { }, effect);")]
+    [InlineData("CardDefinition.Creature(CardName, \"{2}\", 2, 2).WithKeyword(value: 2, \"Bushido\");")]
+    [InlineData("new Other.EffectDef.CreateCreatureTokens(count, 5, 5, color, subtypes, Seq.Of(\"Flying\"));")]
+    [InlineData("new EffectDef.CreateCreatureTokens(count, 5, 5, color, Keywords: subtypes, Keywords: Seq.Of(\"Flying\"));")]
+    [InlineData("new EffectDef.CreateCreatureTokens(count, 5, 5, color, subtypes, Keywords: Seq.Of<CardSubtype>(\"Flying\"));")]
+    [InlineData("new EffectDef.CreateCreatureTokens(count, 5, 5, color, subtypes, Keywords: Seq.Of(unrelated: \"Flying\"));")]
+    [InlineData("new EffectDef.AnimateSelf(2, 2, Seq.Of(\"Flying\"), default, default, default, false);")]
+    [InlineData("new EffectDef.AnimateSelf(2, 2, default, default, Seq.Of(Other.Of(\"Flying\")), default, false);")]
+    public void AValidSpellingCannotFillAnUndeclaredDestination(string source) =>
+        Assert.Contains(UnexpectedText(source), issue => issue.Contains("unexpected string", StringComparison.Ordinal));
+
+    [Theory]
     [InlineData(CombatAbilities.Unblockable)]
     [InlineData(CombatAbilities.CantBlock)]
     [InlineData(CombatAbilities.CanBlockOnlyFlying)]
     public void IntrinsicBlockingMarkersAreBuilderData(string marker) =>
-        Assert.Empty(UnexpectedText($"definition.WithKeyword(\"{marker}\");"));
+        Assert.Empty(UnexpectedText($"CardDefinition.Creature(CardName, \"{{2}}\", 2, 2).WithKeyword(\"{marker}\");"));
 
     [Fact]
     public void TheNounOfASacrificeCostIsBuilderData() =>
@@ -85,14 +100,36 @@ public sealed class GeneratedSourceReviewGuardTests(ITestOutputHelper output)
     public void TheNounOfATapCostIsBuilderData() =>
         Assert.Empty(UnexpectedText("new CostDef.TapPermanents(2, \"artifacts and/or creatures\");"));
 
-    [Fact]
-    public void ASourceNounAndAKeywordOfARecordAreBuilderData() =>
-        Assert.Empty(UnexpectedText("new TriggerDef.AttacksSelf(\"this creature\"); new Affected.ThisObject(\"this land\"); "
-            + "new DurationDef.Conditional(conditions, \"this creature\"); new AbilityDef.Keyword(\"Flying\"); "
-            + "new TriggeredAbilityDef(when, effect) { Word = \"Landfall\" }; ObjectFilter.HasKeyword(\"flying\"); new TriggerDef.AttacksSelf(\"this Vehicle\"); "
-            + "new EffectDef.DealDamage(who, amount) { PrintedSource = \"this creature\" }; "
-            + "new TriggerDef.ObjectEnters(player, filter, OrSelf: true, PrintedReference: \"this creature\"); "
-            + "new CostDef.RemoveCounters(kind, 1, \"this artifact\");"));
+    [Theory]
+    [InlineData("Creature — Bird", "new TriggerDef.AttacksSelf(\"this creature\");")]
+    [InlineData("Creature — Bird", "new global::Majik.Core.Definitions.TriggerDef.EntersSelf(PrintedReference: \"this creature\");")]
+    [InlineData("Land — Forest", "new Affected.ThisObject(PrintedReference: \"this land\");")]
+    [InlineData("Creature — Bird", "new DurationDef.Conditional(sourceWords: \"this creature\", conditions: conditions);")]
+    [InlineData("Artifact — Vehicle", "new TriggerDef.AttacksSelf(\"this Vehicle\");")]
+    [InlineData("Creature — Bird", "new EffectDef.DealDamage(who, amount) { PrintedSource = \"this creature\" };")]
+    [InlineData("Creature — Bird", "new TriggerDef.ObjectEnters(PrintedReference: \"this creature\", Whose: player, What: filter, OrSelf: true);")]
+    [InlineData("Creature — Bird", "new TriggerDef.ObjectEnters(player, filter, true, true, false, \"this creature\");")]
+    [InlineData("Creature — Bird", "new Affected.ThisObject(PrintedReference: \"it\");")]
+    public void ASourceReferenceIsBuilderDataForTheRightCard(string typeLine, string source) =>
+        Assert.Empty(UnexpectedText(source, WriterTestKit.Row("Zz Fixture", typeLine)));
+
+    [Theory]
+    [InlineData("new TriggerDef.EntersSelf(PrintedReference: \"this Artifact\");")]
+    [InlineData("new TriggerDef.EntersSelf(PrintedReference: \"this Vehicle\");")]
+    [InlineData("new TriggerDef.EntersSelf(PrintedReference: \"Zz Other Card\");")]
+    [InlineData("new EffectDef.DealDamage(who, amount) { PrintedSource = \"this land\" };")]
+    public void ASourceReferenceIsCheckedAgainstTheCardsOwnNameAndTypes(string source) =>
+        Assert.Contains(UnexpectedText(source, WriterTestKit.Row("Zz Fixture")), issue => issue.Contains("unexpected string", StringComparison.Ordinal));
+
+    [Theory]
+    [InlineData("new AbilityDef.Keyword(Name: \"Flying\");")]
+    [InlineData("new TriggeredAbilityDef(when, effect) { Word = \"Landfall\" };")]
+    [InlineData("ObjectFilter.HasKeyword(keyword: \"flying\");")]
+    [InlineData("new TapManaDef(Seq.Of(\"{W}\", \"{U}\"));")]
+    [InlineData("CardDefinition.Creature(CardName, \"{2}\", 2, 2).WithKeyword(value: 2, keyword: \"Bushido\");")]
+    [InlineData("CardDefinition.Artifact(CardName, \"\");")]
+    [InlineData("CardDefinition.Creature(CardName, \"{2}\", 2, 2).Activated(static _ => { }, static t => t.Target(phrase: \"target creature\"), effect);")]
+    public void TheDeclaredSlotsAcceptTheirUsualData(string source) => Assert.Empty(UnexpectedText(source));
 
     [Fact]
     public void AnAddedKeywordOfAStaticAbilityIsKeywordData()
@@ -110,11 +147,130 @@ public sealed class GeneratedSourceReviewGuardTests(ITestOutputHelper output)
         Assert.Contains(UnexpectedText("AnotherClass.Grant(who, \"Deathtouch\");"), issue => issue.Contains("string", StringComparison.Ordinal));
     }
 
-    [Fact]
-    public void ACreatureTokenTakesKeywordData()
+    [Theory]
+    [InlineData("new EffectDef.CreateCreatureTokens(count, 5, 5, color, subtypes, Seq.Of(\"Flying\"));")]
+    [InlineData("new EffectDef.CreateCreatureTokens(Keywords: Seq.Of<string>(\"Flying\"), Count: count, Power: 5, Toughness: 5, Color: color, Subtypes: subtypes);")]
+    [InlineData("new EffectDef.AnimateSelf(2, 2, default, default, Seq.Of(\"Flying\"), default, false);")]
+    [InlineData("new EffectDef.AnimateSelf(Power: 2, Toughness: 2, Subtypes: default, Colors: default, Keywords: Seq.Of(\"Flying\"), AddedTypes: default, ReplaceCreatureSubtypes: false);")]
+    public void OnlyTheDeclaredKeywordSequencesTakeKeywordData(string source)
     {
-        Assert.Empty(UnexpectedText("new EffectDef.CreateCreatureTokens(count, 5, 5, color, subtypes, Seq.Of(\"Flying\"));"));
+        Assert.Empty(UnexpectedText(source));
+        Assert.Contains(UnexpectedText(source.Replace("Flying", "Flying until end of turn", StringComparison.Ordinal)),
+            issue => issue.Contains("unexpected string", StringComparison.Ordinal));
     }
+
+    [Theory]
+    [InlineData("Verdant Sun's Avatar", "PrintedReference: \"this creature\"", "Another: \"this creature\"")]
+    [InlineData("Verdant Sun's Avatar", "PrintedReference: \"this creature\"", "PrintedReference: \"{G}\"")]
+    [InlineData("Dragonmaster Outcast", "Seq.Of(\"Flying\")", "Seq.Of(other: \"Flying\")")]
+    [InlineData("Dragonmaster Outcast", "Seq.Of(\"Flying\")", "Seq.Of(\"{W}\")")]
+    [InlineData("Dragonmaster Outcast", "Seq.Of(\"Flying\")", "Seq.Of(other: \"{U}\")")]
+    [InlineData("Dragonmaster Outcast", "Seq.Of(\"Flying\")", "Seq.Of<CardSubtype>(\"Flying\")")]
+    [InlineData("Dragonmaster Outcast", "Seq.Of(\"Flying\")", "Seq.Of(CardSubtype.Dragon, \"Flying\")")]
+    [InlineData("Dragonmaster Outcast", "Seq.Of(\"Flying\")", "Seq.Of(\"Flying\", CardSubtype.Dragon)")]
+    [InlineData("Dragonmaster Outcast", "CardName = \"Dragonmaster Outcast\"", "CardName = \"When this creature enters, draw a card.\"")]
+    [InlineData("Dragonmaster Outcast", "CardName = \"Dragonmaster Outcast\"", "CardName = \"Deceptive Frostkite\"")]
+    [InlineData("Deceptive Frostkite", "new AbilityDef.Keyword(\"Flying\")", "new AbilityDef.Keyword(Name: \"{U}\")")]
+    [InlineData("Dragon's Hoard", "new CostDef.RemoveCounters(CounterType.Gold, 1, \"this artifact\")",
+        "new CostDef.RemoveCounters(CounterType.Gold, 1, PrintedReference: \"this creature\")")]
+    [InlineData("Dragon's Hoard", "new CostDef.RemoveCounters(CounterType.Gold, 1, \"this artifact\")",
+        "new CostDef.RemoveCounters(CounterType.Gold, 1, Other: \"this artifact\")")]
+    public void TheCommittedAndCurrentWriterOutputPassTheSameReview(string name, string printed, string invalid)
+    {
+        var row = WriterTestKit.Pool(name);
+        var file = Path.Combine(Folder, DefinitionGenerator.ClassName(name) + ".cs");
+        var committed = File.ReadAllText(file);
+        var written = WriterTestKit.FileOf(row);
+
+        Assert.Contains(printed, committed);
+        Assert.Contains(printed, written);
+        Assert.Empty(UnexpectedFile(committed, file));
+        Assert.Empty(UnexpectedWriter(written, row));
+        Assert.Contains(UnexpectedFile(committed.Replace(printed, invalid, StringComparison.Ordinal), file),
+            issue => issue.Contains("unexpected string", StringComparison.Ordinal));
+        Assert.Contains(UnexpectedWriter(written.Replace(printed, invalid, StringComparison.Ordinal), row),
+            issue => issue.Contains("unexpected string", StringComparison.Ordinal));
+    }
+
+    [Theory]
+    [InlineData("Dragonmaster Outcast", "Flying")]
+    [InlineData("Fyndhorn Elves", "{G}")]
+    public void AStringSequenceAcceptsItsNamedParamsArgument(string name, string symbol)
+    {
+        var row = WriterTestKit.Pool(name);
+        var file = Path.Combine(Folder, DefinitionGenerator.ClassName(name) + ".cs");
+        var positional = $"Seq.Of(\"{symbol}\")";
+        var named = $"Seq.Of(items: \"{symbol}\")";
+        var committed = File.ReadAllText(file);
+        var written = WriterTestKit.FileOf(row);
+
+        Assert.Contains(positional, committed);
+        Assert.Contains(positional, written);
+        Assert.Empty(UnexpectedFile(committed.Replace(positional, named, StringComparison.Ordinal), file));
+        Assert.Empty(UnexpectedWriter(written.Replace(positional, named, StringComparison.Ordinal), row));
+    }
+
+    [Theory]
+    [InlineData("var rules = \"{G}\";")]
+    [InlineData("CardDefinition.Creature(name: \"{G}\", manaCost: \"{U}\", power: 2, toughness: 2);")]
+    [InlineData("new CostDef.Mana(other: \"{G}\");")]
+    [InlineData("new CostDef.Mana(cost: \"{G}\\n\");")]
+    [InlineData("new EquipDef(other: \"{G}\");")]
+    [InlineData("new TapManaDef(Price: Seq.Of(\"{U}\"), Outputs: default);")]
+    [InlineData("new TapManaDef(Outputs: Seq.Of<CardSubtype>(\"{U}\"));")]
+    [InlineData("new TapManaDef(Outputs: Seq.Of(ManaColor.Blue, \"{U}\"));")]
+    [InlineData("new TapManaDef(Outputs: Seq.Of(\"{X}\"));")]
+    [InlineData("new TapManaDef(Outputs: Seq.Of(\"{W}\", \"Flying\"));")]
+    [InlineData("CardDefinition.Artifact(CardName, \"{1}\").Activated(static _ => { }, static c => c.Mana(\"{U}\"), effect);")]
+    [InlineData("Other.Mana(\"{G}\");")]
+    public void ManaSpellingCannotFillAnUndeclaredOrIncompatibleDestination(string source)
+    {
+        Assert.Contains(UnexpectedText(source), issue => issue.Contains("unexpected string", StringComparison.Ordinal));
+    }
+
+    [Theory]
+    [InlineData("new CostDef.Mana(cost: \"{X}{R}\");")]
+    [InlineData("new EquipDef(Cost: \"{2}\");")]
+    [InlineData("new TapManaDef(Outputs: Seq.Of<string>(\"{W}\", \"{C}{U}\"), Price: new CostDef.Mana(\"{1}\"));")]
+    [InlineData("CardDefinition.Artifact(CardName, \"{2}\").Activated(static c => c.Tap().Mana(cost: \"{G}\"), static _ => { }, effect);")]
+    public void CanonicalManaRemainsAllowedInItsDeclaredSlots(string source) => Assert.Empty(UnexpectedText(source));
+
+    [Fact]
+    public void AGeneratedFileMustNameItsOwnCardAndClass()
+    {
+        const string file = "DragonmasterOutcast.cs";
+        var source = File.ReadAllText(Path.Combine(Folder, file));
+        Assert.Empty(UnexpectedFile(source, file));
+        Assert.NotEmpty(UnexpectedFile(source, "DeceptiveFrostkite.cs"));
+        Assert.NotEmpty(UnexpectedFile(source.Replace(DefinitionGenerator.GeneratedNamespace, "Other", StringComparison.Ordinal), file));
+        Assert.NotEmpty(UnexpectedFile(source.Replace("class DragonmasterOutcast", "class DeceptiveFrostkite", StringComparison.Ordinal), file));
+        Assert.NotEmpty(UnexpectedFile(source.Replace("public const string CardName = \"Dragonmaster Outcast\";", "", StringComparison.Ordinal), file));
+    }
+
+    [Theory]
+    [InlineData("Creature — Bird", "Whenever this creature or another creature you control enters, you gain life equal to that creature's toughness.",
+        "PrintedReference: \"this creature\"", "PrintedReference: \"this Vehicle\"")]
+    [InlineData("Artifact", "{2}: This artifact becomes a 2/2 Bird artifact creature with flying until end of turn.",
+        "Seq.Of(\"Flying\")", "Seq.Of<CardSubtype>(\"Flying\")")]
+    public void AWriterCanBeReviewedBeforeTheCardsFileExists(string typeLine, string text, string valid, string invalid)
+    {
+        var row = typeLine == "Artifact"
+            ? WriterTestKit.Row("Zz Generated Review Glider", typeLine, text, power: null, toughness: null)
+            : WriterTestKit.Row("Zz Generated Review Bird", typeLine, text);
+        Assert.False(File.Exists(Path.Combine(Folder, DefinitionGenerator.ClassName(row.Name) + ".cs")));
+        var source = WriterTestKit.FileOf(row);
+        Assert.Contains(valid, source);
+        Assert.Empty(UnexpectedWriter(source, row));
+        Assert.Contains(UnexpectedWriter(source.Replace(valid, invalid, StringComparison.Ordinal), row),
+            issue => issue.Contains("unexpected string", StringComparison.Ordinal));
+    }
+
+    [Theory]
+    [InlineData("#if false\nWithKeyword(\"Flying\");\n#endif", "disabled text")]
+    [InlineData("new AbilityDef.Keyword(\"Flying\";", "malformed generated source")]
+    [InlineData("using AbilityDef = Other; new AbilityDef.Keyword(\"Flying\");", "unexpected using alias")]
+    public void ValidLiteralSpellingDoesNotExcuseInvalidSource(string source, string issue) =>
+        Assert.Contains(UnexpectedText(source), problem => problem.Contains(issue, StringComparison.Ordinal));
 
     [Fact]
     public void AnActivationTakesItsPrintedFlavorWordInTheFlavorWordField()
@@ -130,127 +286,47 @@ public sealed class GeneratedSourceReviewGuardTests(ITestOutputHelper output)
         Assert.NotEmpty(UnexpectedText(source.Replace("Cunning Action", "Unprinted Label", StringComparison.Ordinal)));
     }
 
-    private static IEnumerable<string> UnexpectedText(string source)
+    private static IEnumerable<string> UnexpectedFile(string source, string path) =>
+        UnexpectedText(source, card: null, expectedClass: Path.GetFileNameWithoutExtension(path));
+
+    private static IEnumerable<string> UnexpectedWriter(string source, CardEntity card) =>
+        UnexpectedText(source, card, expectedClass: DefinitionGenerator.ClassName(card.Name));
+
+    private static IEnumerable<string> UnexpectedText(string source, CardEntity? card = null, string? expectedClass = null)
     {
         var tree = CSharpSyntaxTree.ParseText(source);
         var root = tree.GetRoot();
+        var literals = new GeneratedBuilderLiterals(card, expectedClass);
+        if (!literals.ExpectedCardIsDeclared(root))
+            yield return "1: generated class and exact printed CardName must match the file's card";
+        if (root.ContainsDiagnostics)
+            foreach (var diagnostic in tree.GetDiagnostics().Where(diagnostic => diagnostic.Severity == DiagnosticSeverity.Error))
+                yield return $"{Line(diagnostic.Location.SourceSpan.Start)}: malformed generated source ({diagnostic.Id})";
+
         foreach (var trivia in root.DescendantTrivia())
         {
             if (trivia.IsKind(SyntaxKind.SingleLineCommentTrivia) && trivia.SpanStart == 0 && trivia.ToString() == Header)
                 continue;
             if (trivia.IsKind(SyntaxKind.SingleLineCommentTrivia) || trivia.IsKind(SyntaxKind.MultiLineCommentTrivia)
-                || trivia.IsKind(SyntaxKind.SingleLineDocumentationCommentTrivia)
-                || trivia.IsKind(SyntaxKind.MultiLineDocumentationCommentTrivia) || trivia.IsKind(SyntaxKind.DisabledTextTrivia))
+                || trivia.IsKind(SyntaxKind.SingleLineDocumentationCommentTrivia) || trivia.IsKind(SyntaxKind.DisabledTextTrivia)
+                || trivia.IsKind(SyntaxKind.MultiLineDocumentationCommentTrivia))
                 yield return $"{Line(trivia.SpanStart)}: unexpected comment or disabled text";
         }
+
         foreach (var node in root.DescendantNodes())
         {
+            if (node is UsingDirectiveSyntax { Alias: not null })
+                yield return $"{Line(node.SpanStart)}: unexpected using alias in generated source";
             if (node is InterpolatedStringExpressionSyntax)
                 yield return $"{Line(node.SpanStart)}: unexpected interpolated string";
             if (node is LiteralExpressionSyntax literal &&
                 (literal.IsKind(SyntaxKind.StringLiteralExpression) || literal.IsKind(SyntaxKind.Utf8StringLiteralExpression))
-                && !IsBuilderData(literal))
+                && !literals.Allows(literal))
                 yield return $"{Line(node.SpanStart)}: unexpected string outside the generated builder inputs";
         }
 
         int Line(int position) => tree.GetLineSpan(new Microsoft.CodeAnalysis.Text.TextSpan(position, 0)).StartLinePosition.Line + 1;
     }
-
-    private static bool IsBuilderData(LiteralExpressionSyntax literal)
-    {
-        if (literal.Parent is EqualsValueClauseSyntax
-            { Parent: VariableDeclaratorSyntax { Identifier.ValueText: "CardName", Parent.Parent: FieldDeclarationSyntax field } }
-            && field.Modifiers.Any(SyntaxKind.ConstKeyword))
-            return true;
-        // A mana cost is data wherever it is written (a card's cost, an ability's, Equip's), never rules text.
-        var value = literal.Token.ValueText;
-        if (ManaCostFamily.IsCost(value)) return true;
-        // The noun of a filtered sacrifice cost is a field of the record ("an artifact", "a Goblin"): one word, no sentence.
-        if (literal.Parent is ArgumentSyntax { Parent: ArgumentListSyntax { Parent: ObjectCreationExpressionSyntax created } list } noun
-            && created.Type.ToString() == "CostDef.Sacrifice" && list.Arguments.IndexOf(noun) == 2)
-            return Regex.IsMatch(value, "^an? [A-Za-z]+$");
-        // The noun of a tap cost likewise: words that name colors, types and subtypes, and no other.
-        if (literal.Parent is ArgumentSyntax { Parent: ArgumentListSyntax { Parent: ObjectCreationExpressionSyntax tap } taps } named
-            && tap.Type.ToString() == "CostDef.TapPermanents" && taps.Arguments.IndexOf(named) == 1)
-            return PermanentNoun.Parse(value) is not null;
-        // CR 207.2c-d. A flavor word can be several words long. Check it against the card's actual
-        // label, since a word count would also accept instructions such as "Draw a card".
-        if (literal.Parent is AssignmentExpressionSyntax
-            { Left: IdentifierNameSyntax { Identifier.ValueText: "Word" },
-              Parent: InitializerExpressionSyntax { Parent: ObjectCreationExpressionSyntax initializer } })
-            return initializer.Type.ToString() == "TriggeredAbilityDef"
-                && (ActivatedFrameFamily.IsAbilityWord(value) || PrintedLabel(initializer, value));
-        if (literal.Parent is AssignmentExpressionSyntax
-            { Left: IdentifierNameSyntax { Identifier.ValueText: "PrintedSource" },
-              Parent: InitializerExpressionSyntax { Parent: ObjectCreationExpressionSyntax damage } })
-            return damage.Type.ToString() == "EffectDef.DealDamage" && IsSourceNoun(value);
-        if (literal.Parent is ArgumentSyntax { Parent: ArgumentListSyntax { Parent: ObjectCreationExpressionSyntax record } args } fieldArg)
-        {
-            var slot = args.Arguments.IndexOf(fieldArg);
-            switch (record.Type.ToString(), slot)
-            {
-                case ("Affected.ThisObject", 0) when value == "it":
-                    return true;
-                case ("Affected.ThisObject" or "TriggerDef.EntersSelf" or "TriggerDef.DiesSelf" or "TriggerDef.AttacksSelf"
-                    or "TriggerDef.EntersOrDiesSelf" or "TriggerDef.EntersOrAttacksSelf", 0):
-                case ("TriggerDef.CombatDamageSelf" or "DurationDef.Conditional", 1):
-                case ("CostDef.RemoveCounters", 2):
-                    return IsSourceNoun(value);
-                case ("TriggerDef.ObjectEnters", _) when fieldArg.NameColon?.Name.Identifier.ValueText == "PrintedReference":
-                    return IsSourceNoun(value);
-                case ("AbilityDef.Keyword", 0):
-                    return KeywordNames.All.Contains(value, StringComparer.Ordinal) || IsProtection(value);
-                case ("ActivatedAbilityDef", 4):
-                    return ActivatedFrameFamily.IsAbilityWord(value) || PrintedLabel(record, value);
-            }
-        }
-        if (literal.Parent is not ArgumentSyntax { Parent: ArgumentListSyntax arguments } argument)
-            return false;
-        if (arguments.Parent is not InvocationExpressionSyntax { Expression: MemberAccessExpressionSyntax member })
-            return false;
-
-        if (member is { Expression: IdentifierNameSyntax { Identifier.ValueText: "Seq" }, Name.Identifier.ValueText: "Of" }
-            && arguments.Parent.Parent is ArgumentSyntax
-                { Parent: ArgumentListSyntax { Parent: ObjectCreationExpressionSyntax token } parameters } tokenKeywords
-            && token.Type.ToString() == "EffectDef.CreateCreatureTokens"
-            && (tokenKeywords.NameColon is { Name.Identifier.ValueText: "Keywords" }
-                || tokenKeywords.NameColon is null && parameters.Arguments.IndexOf(tokenKeywords) == 5))
-            return KeywordNames.All.Contains(value, StringComparer.Ordinal);
-
-        return (member.Name.Identifier.ValueText, arguments.Arguments.IndexOf(argument)) switch
-        {
-            ("WithKeyword", 0) => KeywordMarkers.IsIntrinsicCombatMarker(value) || KeywordNames.All.Contains(value, StringComparer.Ordinal),
-            ("Grant", > 0) when member.Expression is IdentifierNameSyntax { Identifier.ValueText: "EffectDef" }
-                => KeywordNames.All.Contains(value, StringComparer.Ordinal) || IsProtection(value),
-            // The keywords a static ability adds (AbilityChange.AddKeywords, #5940) are the keywords' names, no sentence.
-            ("AddKeywords", _) when member.Expression is IdentifierNameSyntax { Identifier.ValueText: "AbilityChange" }
-                => KeywordNames.All.Contains(value, StringComparer.Ordinal),
-            ("Target", 0) => value == "target creature",
-            // The keyword a filter asks for is the keyword's name, as the reader holds it.
-            ("HasKeyword", 0) when member.Expression is IdentifierNameSyntax { Identifier.ValueText: "ObjectFilter" }
-                => KeywordNames.All.Contains(value, StringComparer.OrdinalIgnoreCase),
-            (_, 1) when member.Expression is IdentifierNameSyntax { Identifier.ValueText: "CardDefinition" }
-                => value.Length == 0,
-            _ => false,
-        };
-    }
-
-    private static bool IsSourceNoun(string value) =>
-        value is "this creature" or "this land" or "this artifact" or "this enchantment" or "this permanent"
-            or "this planeswalker" or "this battle" or "this Equipment" or "this Aura" or "this Vehicle";
-
-    private static bool PrintedLabel(ObjectCreationExpressionSyntax initializer, string value)
-    {
-        var name = initializer.FirstAncestorOrSelf<ClassDeclarationSyntax>()?.Members.OfType<FieldDeclarationSyntax>()
-            .SelectMany(field => field.Declaration.Variables).FirstOrDefault(v => v.Identifier.ValueText == "CardName");
-        return name?.Initializer?.Value is LiteralExpressionSyntax literal
-            && EmbeddedCardRepository.Shared.GetByName(literal.Token.ValueText) is { } card
-            && PrintedLines.Of(card).Any(line => line.RecordText.StartsWith(value + " — ", StringComparison.Ordinal));
-    }
-
-    // "Protection from red": a keyword with qualities the engine reads (Rule 702.16a), and no sentence around it.
-    private static bool IsProtection(string value) =>
-        value.StartsWith(KeywordNames.ProtectionPrefix, StringComparison.Ordinal) && ProtectionQuality.Parse(value).All(quality => quality.IsKnown);
 
     [Fact]
     public void EveryGeneratorRefusalForCardsAwaitingDefinitionsHasAReason()
@@ -277,6 +353,7 @@ public sealed class GeneratedSourceReviewGuardTests(ITestOutputHelper output)
         var refused = 0;
         var missing = new List<string>();
         var largeReads = new List<CardEntity>();
+        var writable = new List<(CardEntity Row, GeneratedCard Card)>();
         foreach (var row in rows)
         {
             var beforeRead = GC.GetAllocatedBytesForCurrentThread();
@@ -289,7 +366,11 @@ public sealed class GeneratedSourceReviewGuardTests(ITestOutputHelper output)
                 largestRead = readBytes;
                 largestReadCard = row.Name;
             }
-            if (result.Card is not null) continue;
+            if (result.Card is { } card)
+            {
+                writable.Add((row, card));
+                continue;
+            }
             refused++;
             if (result.Refusals.Count == 0 || result.Refusals.Any(string.IsNullOrWhiteSpace))
                 missing.Add(row.Name);
@@ -313,5 +394,16 @@ public sealed class GeneratedSourceReviewGuardTests(ITestOutputHelper output)
         }
         Assert.True(allocated <= averageBudget * rows.Length,
             $"The definition refusal scan averaged {(double)allocated / rows.Length:N0} bytes per card (budget {averageBudget:N0}).");
+
+        // Review successful output after the measured generator loop, using both identity contexts.
+        var unexpected = new List<string>();
+        foreach (var (row, card) in writable)
+        {
+            var source = DefinitionSource.Write(card);
+            unexpected.AddRange(UnexpectedWriter(source, row).Concat(UnexpectedFile(source, card.ClassName + ".cs"))
+                .Select(issue => $"{row.Name}: {issue}"));
+        }
+        output.WriteLine($"{writable.Count:N0} writable outputs reviewed with both the file name and the writer's card row.");
+        Assert.True(unexpected.Count == 0, string.Join("\n", unexpected.Take(20)));
     }
 }
