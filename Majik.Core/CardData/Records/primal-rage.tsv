@@ -1,0 +1,4 @@
+card	line	proved by	text
+Primal Rage	hash	1606437d0ffc1759	
+Primal Rage	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Enchantment
+Primal Rage	1	family:static-bonus(creatures-you-control trample)	Creatures you control have trample.
