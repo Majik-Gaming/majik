@@ -280,7 +280,15 @@ public sealed class FrameBuildContext
         return changesType ? Layer.Type : changesPt > 0 ? Layer.PT_Modify : Layer.Abilities;
 
         static bool SupportsPt(Quantity? quantity) =>
-            quantity is null or { Fixed: not null } or Quantity.GreatestCommanderManaValueOfYou;
+            quantity is null or { Fixed: not null } or Quantity.GreatestCommanderManaValueOfYou
+            || quantity is Quantity.CountOf
+            {
+                Selector: ZoneSelector
+                {
+                    Zone: ZoneType.Battlefield,
+                    Filter: ObjectFilter.And(ObjectFilter.HasCardSubtype(var subtype), ObjectFilter.ControlledByYou),
+                } counted,
+            } && CreatureTypes.IsCreatureType(subtype) && counted == Selector.Permanents(counted.Filter);
 
         static bool IsMarker(AbilityDef ability) => ability is AbilityDef.Keyword { Value: null } keyword
             && GrantedAbility.WorksFromItsMarker(keyword.Name);
