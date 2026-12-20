@@ -521,6 +521,9 @@ Majik.Core/CardText/Families/QualifiedCreatureEntryCopyFamily.cs	Majik.Core.Test
 Majik.Core/CardText/Families/QualifiedCreatureEntryCopyFamily.cs	Majik.Core.Api.Tests	class	Families.QualifiedCreatureEntryCopyInAGameTests	-	#5222: every generated card of this shape casts and copies
 Majik.Core/Definitions/Frames/QualifiedCreatureEntryCopyDef.cs	Majik.Core.Tests	class	CardData.EntersAsCopyTerminationGuardTests	-	#5222: definition entry replacement identity survives copying
 Majik.Core/Definitions/Frames/QualifiedCreatureEntryCopyDef.cs	Majik.Core.Api.Tests	class	Families.QualifiedCreatureEntryCopyInAGameTests	-	#5222: the generated entry replacement and its fork
+Majik.Core/Definitions/Frames/*EntryCopyDef.cs	Majik.Core.Tests	class	Definitions.CopiedDefinitionCardsGuardTests	4	#6669: entry copy frames register once on token and permanent copies
+Majik.Core/Definitions/Frames/*EntryCopyDef.cs	Majik.Core.Tests	class	Definitions.DefinitionCaseRegistryTests	0.046	#6669: each entry copy frame has one record equality example
+Majik.Core/Definitions/Frames/*EntryCopyDef.cs	Majik.Core.Tests	class	Definitions.DefinitionFrameBuildGuardTests	4	#6669: the named card builds with its entry copy replacement
 Majik.Core/Effects/ContinuousEffectsService.LostAbilities.cs	Majik.Core.Tests	class	CardData.Factories.ThespiansStageFactoryTests	0.1	#6287: the copier has the copied object’s mana
 Majik.Core/Effects/ContinuousEffectsService.LostAbilities.cs	Majik.Core.Tests	class	CardData.Factories.TheMycosynthGardensFactoryTests	0.1	#6287: the copier has the copied object’s mana
 Majik.Core/Cards/Card.TransformedFace.cs	Majik.Core.Tests	class	CardData.Factories.ThespiansStageFactoryTests	0.1	#6287: the copier has the copied object’s mana
