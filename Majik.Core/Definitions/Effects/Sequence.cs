@@ -27,6 +27,8 @@ public abstract partial record EffectDef
 
         internal override bool ReadsCastSpellPower => Steps.Any(step => step.ReadsCastSpellPower);
 
+        internal override bool ContainsModalChoice => Steps.Any(step => step.ContainsModalChoice);
+
         internal override IEnumerable<LinkDef> Links => Steps.SelectMany(step => step.Links);
 
         internal override Cards.BotIntent Intent => Steps.Aggregate(Cards.BotIntent.None, (all, step) => all | step.Intent);

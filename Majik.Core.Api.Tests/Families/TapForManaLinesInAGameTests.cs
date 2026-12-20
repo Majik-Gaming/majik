@@ -27,10 +27,9 @@ namespace Majik.Core.Api.Tests.Families;
 /// player) is <see cref="TapForManaFamilyInAGameTests"/>; together they are
 /// the <c>family:tap-for-mana(…)</c> proof of the card's done record. A new
 /// card of such a line is picked up from the card data.
-/// <para>The reader takes whole lines only. A line with another cost
-/// ("{1}, {T}: Add {U}{B}."), a rider ("… This land deals 1 damage to you.",
-/// "Spend this mana only …") or a counted amount ("for each") is not this
-/// family's, and is proved by its own test.</para>
+/// <para>The reader takes whole lines only. The creature spell restriction is played by
+/// <see cref="RestrictedTapManaInAGameTests"/>. Lines with additional costs, damage riders, other spending scopes
+/// or counted amounts have their own proofs.</para>
 /// </summary>
 [Trait("Category", "DeckCardBehaviour")]
 [Trait("Category", "Guard")]
@@ -50,6 +49,11 @@ public sealed class TapForManaLinesInAGameTests
     public static readonly WholeLineFamily Family = FamilyRegistry.LineFamily("tap-for-mana");
 
     public static TheoryData<string> Cards() => Family.Cards();
+
+    // A printed typed restriction can be proved even when a separate activation of the card is still open.
+    private static bool Selects(CardEntity card) => FamilyCards.Rows().Contains(card)
+        || PrintedLines.Of(card).Any(line => Family.Read(card, line.RecordText) is { } read
+            && TapForManaFamily.PartitionOf(read) == TapForManaFamily.CreatureSpellMana);
 
     /// <summary>The mana of each choice a line prints, as a mana string: "G"; "B", "G", "U"; "CC"; the five
     /// colours for "any color".</summary>
@@ -78,7 +82,13 @@ public sealed class TapForManaLinesInAGameTests
     internal static async Task Plays(string name, Variant variant)
     {
         var row = EmbeddedCardRepository.Shared.GetByName(name)!;
-        var printed = Family.LinesOf(name).SelectMany(Options).ToList();
+        var lines = Family.LinesOf(name).ToList();
+        foreach (var line in lines.Where(l => TapForManaFamily.PartitionOf(l.Reading) == TapForManaFamily.CreatureSpellMana))
+            await RestrictedTapManaInAGameTests.PlayPrintedLine(name, variant, line.Parameters);
+
+        var printed = lines.Where(l => TapForManaFamily.PartitionOf(l.Reading) != TapForManaFamily.CreatureSpellMana)
+            .SelectMany(Options).ToList();
+        if (printed.Count == 0) return;
         printed.Should().OnlyHaveUniqueItems($"{name} prints each choice once");
         var snow = IsSnow(row);
 

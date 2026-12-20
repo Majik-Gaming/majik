@@ -436,7 +436,14 @@ public class TriggerManager
 
         if (ability.Condition is CardData.Sagas.SagaChapter)
             throw new InvalidOperationException("A Saga chapter requires a matching lore counter event (CR 714.2b).");
-        (ability as TriggeredAbility)?.NameSourceObject(null);
+        if (ability is TriggeredAbility firing)
+        {
+            // CR 400.7, 603.3a–c. Ordering can move any modal firing ahead of another.
+            // Give an overlapping firing its own ability object before stamping its source.
+            if (firing.HasTypedMode && (firing.IsResolving || IsUnresolved(firing)))
+                ability = firing = firing.NewFiring();
+            firing.NameSourceObject(null);
+        }
         Queue(ability);
     }
 
@@ -966,13 +973,13 @@ public class TriggerManager
         || (_announcing.Count != 0 && _announcing.Any(p => IsOrRestores(p, ability)))
         || _stack.GetAll().Any(o => IsOrRestores(o, ability));
 
-    // A firing restored into a copy of the game stands in for the ability's own first firing, which
-    // the copy does not hold as its registration (#6048, CR 603.8). A later NewFiring has its
-    // own id and does not reserve the registration once the first firing has been countered.
+    // A restored firing stands in for the registration's occurrence when it retains that identity
+    // (#6048, CR 603.8).
+    // A later NewFiring has an id of its own.
     private static bool IsOrRestores(object firing, TriggeredAbility ability) =>
         ReferenceEquals(firing, ability)
-        || (firing is TriggeredAbility { IsRestoredOccurrence: true } restored
-            && restored.Id == ability.Id && restored.IsFiringOf(ability));
+        || (firing is TriggeredAbility { IsRestoredOccurrence: true } occurrence
+            && occurrence.Id == ability.Id && occurrence.IsFiringOf(ability));
 
     // CR 603.2c, 603.3b. A departure or immediate return can trigger the same
     // ability again while its first firing is between the queue and the stack.
@@ -1080,6 +1087,12 @@ public class TriggerManager
             foreach (var ability in ordered)
             {
                 announcements.Next++;
+                // CR 603.3c: the synchronous drain has no agent to announce a typed mode.
+                if (ability is TriggeredAbility { HasTypedMode: true } modal)
+                {
+                    modal.DiscardModeAnnouncement();
+                    continue;
+                }
                 Majik.Core.Stack.OntoTheStack.Put(_stack, ability, _eventBus);
             }
         }
@@ -1199,12 +1212,21 @@ public class TriggerManager
                 if (group.Controller.HasLost) break;
                 if (ability is TriggeredAbility ta)
                 {
+                    if (agent is null && ta.HasTypedMode)
+                    {
+                        ta.DiscardModeAnnouncement();
+                        continue;
+                    }
                     IReadOnlyList<TargetRequest?> requests = ta.TargetRequests;
                     if (ta.ModeRequest is { } modeReq && agent is not null)
                     {
                         var tagged = ModeTagged(ta);
                         var modes = await AnnounceModesAsync(ta, agent, modeReq, tagged, ctx, retryGame, ct).ConfigureAwait(false);
-                        if (modes.Count == 0) continue;
+                        if (modes.Count == 0)
+                        {
+                            if (ta.HasTypedMode) ta.DiscardModeAnnouncement();
+                            continue;
+                        }
                         ta.SetChosenModes(modes);
                         if (tagged)
                             requests = ta.TargetRequests.Select(r =>

@@ -249,6 +249,7 @@ Majik.Core/CardText/PrintedUncounterable.cs	Majik.Core.Tests	class	CardData.Spel
 Majik.Core.Tests/Snapshots/**/*.json	Majik.Core.Tests	class	Snapshots.ScryfallCardFactorySnapshotTests	2.793	#6505: keyword bindings and recorded factory fixtures must agree
 Majik.Core/CardData/OracleActivatedAbilityBinder.cs	Majik.Core.Tests	class	Snapshots.ScryfallCardFactorySnapshotTests	2.793	#6134: a binder change moved a factory's snapshot
 Majik.Core/CardData/Records/**	Majik.Core.Tests	class	Definitions.DefinitionRecordsTests	0.476	#6141: definition makers and records
+Majik.Core.Api.Tests/Families/RestrictedTapManaInAGameTests.cs	Majik.Core.Api.Tests	class	DeckValidation.LineZeroIsClaimedOnlyByTheCharacteristicsProof	-	#6662: characteristics claims belong to the shared proof
 Majik.Core/CardData/SpellTemplates/**	Majik.Core.Tests	class	CardData.SpellTemplates.TemplateRefusalGuardTests	5.474	mirror: a scan of that subsystem, left out of @always for its cost (5.474 s) or its game
 Majik.Core/Cards/**	Majik.Bot.Tests	class	FullGameGate.EveryPermanentHasTheGamesServicesTests	4.58	mirror: a scan of that subsystem, left out of @always for its cost (4.58 s) or its game
 Majik.Core/Cards/**	Majik.Core.Api.Tests	class	DeckCardBehaviour.TransformedPermanentGuardTests	1.191	mirror: a scan of that subsystem, left out of @always for its cost (1.191 s) or its game
@@ -544,6 +545,8 @@ Majik.Core/Game/TurnState.cs	Majik.Core.Tests	class	Layers.AbilityGrantsAsDataTe
 Majik.Core/Abilities/TriggeredAbility.cs	Majik.Core.Tests	class	Simulation.CastSpellPowerInAGameTests	-	CR 608.2h: per-occurrence cast power and its departure snapshot
 Majik.Core/Services/ZoneService*.cs	Majik.Core.Tests	class	Simulation.CastSpellPowerInAGameTests	-	CR 608.2h: cast power freezes before simultaneous moves
 Majik.Core/Simulation/TriggerBinder.cs	Majik.Core.Tests	class	Simulation.CastSpellPowerInAGameTests	-	CR 608.2h: forks require the live cast or its exact snapshot
+Majik.Core/Definitions/Frames/TriggeredAbilityDef.cs	Majik.Core.Tests	class	Simulation.TargetlessTriggerModesTests	-	#6586: typed single-mode announcement and fork entries
+Majik.Core/Abilities/TriggerManager.cs	Majik.Core.Api.Tests	class	Families.TargetlessTriggerModeReplayTests	-	#6586: replay the choice before priority at four seats
 Majik.Core/Stack/ForkEntryIndex.cs	Majik.Core.Tests	class	Simulation.CastSpellPowerInAGameTests	-	CR 707.10: a fork cannot substitute a copy of the cast spell
 Majik.TestSupport/CastSpellPowerProbe.cs	Majik.Core.Tests	class	Simulation.CastSpellPowerInAGameTests	-	CR 608.2h: test-only power reader
 Majik.TestSupport/CastSpellPowerProbe.cs	Majik.Core.Api.Tests	class	CastSpellPowerReplayTests	-	CR 608.2h: replay of the test-only power reader
@@ -555,3 +558,4 @@ Majik.Core/Game/Activating/ActivationStages.cs	Majik.Core.Tests	class	Multiplaye
 Majik.Core/Stack/OntoTheStack.cs	Majik.Core.Tests	class	Multiplayer.TargetingBeforePaymentTests	-	CR 603.2e and 732.1: commit a targeting event only once
 Majik.Core/Abilities/TriggerManager.cs	Majik.Core.Tests	class	Multiplayer.TargetingBeforePaymentTests	-	CR 603.3b: pre-payment targeting and payment triggers enter APNAP order
 Majik.Core/Domain/DomainEvents/TargetsChosenEvent.cs	Majik.Core.Tests	class	Multiplayer.TargetingBeforePaymentTests	-	CR 601.2c and 602.2b: one committed event from provisional target choices
+Majik.Core/Abilities/TriggerManager.cs	Majik.Core.Api.Tests	class	Families.MixedControllerTriggerModeReplayTests	-	#6586: replay modes chosen in APNAP order after a control change
