@@ -108,6 +108,15 @@ public sealed partial class TriggeredFrameFamily : INodeFamily<TriggeredAbilityD
         var session = Grammar.Engine.Start(phrase.Card);
         if (session.Read<TriggerDef>(NodeKind.Trigger, new Phrase(head, phrase.Card)) is not { } trigger) return null;
         if (condition is not null && !CanAsk(trigger, condition)) return null;
+        if (trigger is TriggerDef.SpellCast { IsNoncreatureOrDragon: true })
+        {
+            if (word is not null || condition is not null
+                || FixedOpponentDamage.Read(new Phrase(effect, phrase.Card)) is not { } opponentDamage)
+                return null;
+
+            var frame = new TriggeredAbilityDef(trigger, opponentDamage);
+            return TriggeredLineFamily.IsFilteredCastOpponentDamage(frame) ? (frame, []) : null;
+        }
         if (effect.StartsWith(MayWords, StringComparison.Ordinal))
         {
             var words = new Phrase(effect[MayWords.Length..], phrase.Card, trigger.Referent);
@@ -149,7 +158,8 @@ public sealed partial class TriggeredFrameFamily : INodeFamily<TriggeredAbilityD
     public string Render(TriggeredAbilityDef node, IRenderer renderer)
     {
         renderer.UseTargets([.. node.Targets]);
-        var effect = (node.When is TriggerDef.Expend ? FixedOpponentDamage.Render(node.Effect) : null)
+        var effect = (node.When is TriggerDef.Expend || TriggeredLineFamily.IsFilteredCastOpponentDamage(node)
+                ? FixedOpponentDamage.Render(node.Effect) : null)
             ?? (CastSpellPowerSequence.CanRead(node.When) ? CastSpellPowerSequence.Render(node.Effect, renderer) : null)
             ?? renderer.Render(NodeKind.Effect, node.Effect);
         // In the middle of the sentence only a card's name stays capitalised.

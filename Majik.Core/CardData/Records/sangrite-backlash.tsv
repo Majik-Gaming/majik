@@ -1,0 +1,5 @@
+card	line	proved by	text
+Sangrite Backlash	hash	844379c2ca2df6b3	
+Sangrite Backlash	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{B/G}{R} Enchantment — Aura
+Sangrite Backlash	1	family:enchant-creature(creature)	Enchant creature
+Sangrite Backlash	2	family:static-bonus(enchanted +3/-3)	Enchanted creature gets +3/-3.

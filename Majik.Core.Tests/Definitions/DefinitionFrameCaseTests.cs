@@ -229,12 +229,17 @@ public sealed class DefinitionFrameCaseTests
     }
 
     [Fact]
-    public void CopyProblems_AnExtraUnmarkedTriggerWithoutAFrame_IsFound()
+    public void CopyProblems_AnExtraUnmarkedTriggerInTheCopy_IsFound()
     {
         var name = PoolCardWith<TriggeredAbilityDef>();
         using var game = new TestGame();
         var (token, replacements) = TokenCopyOf(game, name);
-        token.AddAbility(new TriggeredAbility(token, game.Alice, Triggers.OnEnterBattlefieldSelf(token)));
+        var extra = new TriggeredAbility(token, game.Alice, Triggers.OnEnterBattlefieldSelf(token));
+        token.AddAbility(extra);
+        token.Abilities.Should().NotContain(extra, "the winning copy covers an attached trigger outside its copied text");
+        var copied = CopyGifts.Latest(game.Services.Effects, token)!.Copy!;
+        copied.Add(extra);
+        token.Abilities.Should().Contain(extra);
 
         FrameExpectations.CopyProblems(name, NamedCardFactory.DefinitionOf(name)!.Faces[0], token, replacements, DefinitionCases.All)
             .Should().ContainSingle(p => p.Contains("its own triggered abilities"));

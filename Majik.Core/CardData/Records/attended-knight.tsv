@@ -1,0 +1,5 @@
+card	line	proved by	text
+Attended Knight	hash	a8a1cde179e16670	
+Attended Knight	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Creature — Human Knight 2/2
+Attended Knight	1	family:combat-keyword(first strike)	First strike
+Attended Knight	2	family:triggered(enters;When ~ enters^ create a 1/1 white Soldier creature token.)	When this creature enters, create a 1/1 white Soldier creature token.

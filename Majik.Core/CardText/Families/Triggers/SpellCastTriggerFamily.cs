@@ -28,9 +28,10 @@ public sealed class SpellCastTriggerFamily : INodeFamily<TriggerDef.SpellCast>
             "an artifact" => "artifact",
             "a creature" => "creature",
             "an enchantment" => "enchantment",
+            "a noncreature or Dragon" => subject["a ".Length..],
             _ => null,
         };
-        return words is not null && CostModifierFamily.ReadFilterWords(words, eachSpell: false) is CostSpellFilter.Type filter
+        return words is not null && CostModifierFamily.ReadFilterWords(words, eachSpell: false) is { } filter
             ? new(TriggerPlayer.You, filter)
             : null;
     }
@@ -41,7 +42,7 @@ public sealed class SpellCastTriggerFamily : INodeFamily<TriggerDef.SpellCast>
     {
         if (node.Who == TriggerPlayer.AnOpponent) return "an opponent casts a spell";
         if (node.Who == TriggerPlayer.APlayer) return "a player casts a spell";
-        var article = node.Spell is CostSpellFilter.Type { Value: CardType.Creature } ? "a" : "an";
+        var article = node.Spell is CostSpellFilter.Type { Value: CardType.Creature } || node.IsNoncreatureOrDragon ? "a" : "an";
         return $"you cast {article} {CostModifierFamily.Print(node.Spell!)}{Suffix}";
     }
 }

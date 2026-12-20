@@ -1,0 +1,5 @@
+card	line	proved by	text
+Mantle of Webs	hash	c71b14a731a12923	
+Mantle of Webs	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Enchantment — Aura
+Mantle of Webs	1	family:enchant-creature(creature)	Enchant creature
+Mantle of Webs	2	family:static-bonus(enchanted +1/+3 reach)	Enchanted creature gets +1/+3 and has reach.

@@ -487,12 +487,12 @@ public sealed partial class PumpUntilEndOfTurnProofTests
 
     internal static ActivatedAbility[] PumpAbilities(Permanent source, LineReading reading)
     {
-        var frame = Reader.Define(reading)!.Value.Single();
+        var frame = (ActivatedAbilityDef)Reader.Define(reading)!.Value.Single();
         var line = Reader.TryRender(reading)!;
         var label = reading.Rest is { } face ? line[(face.Length + 2)..] : line;
         var abilities = source.Abilities.OfType<ActivatedAbility>().Where(ability => ability.Definition is ActivatedAbilityDef installed
             && (installed with { SourceParagraph = null }) == frame && ability.Label == label).ToArray();
-        abilities.Should().OnlyContain(ability => ability.TargetRequests.Count == 0);
+        abilities.Should().OnlyContain(ability => ability.TargetRequests.Count == frame.Targets.Count);
         return abilities;
     }
 

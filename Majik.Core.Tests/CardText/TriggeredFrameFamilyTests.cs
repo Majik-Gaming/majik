@@ -20,6 +20,8 @@ public sealed class TriggeredFrameFamilyTests
 {
     private const string QualifiedAttack = "Whenever this creature attacks while you don't control another Dinosaur";
     private const string StunLine = QualifiedAttack + ", put a stun counter on it.";
+    private const string EntryReveal = "When this creature enters, reveal cards from the top of your library "
+        + "until you reveal a land card. Put that card onto the battlefield tapped and the rest on the bottom of your library in a random order.";
 
     private static CardEntity Creature(string name = "Zz Fixture Warden", string type = "Creature — Bird", string? oracle = null) =>
         new() { Name = name, TypeLine = type, OracleText = oracle };
@@ -34,6 +36,67 @@ public sealed class TriggeredFrameFamilyTests
         return session.Render(NodeKind.Ability, frame);
     }
 
+    private const string FilteredCast = "Whenever you cast a noncreature or Dragon spell";
+    private const string WhelpLine = FilteredCast + ", this creature deals 1 damage to each opponent.";
+
+    [Fact]
+    public void WhelpReadsAndWritesTheExactTypedFilterAndFixedDamage()
+    {
+        var row = Creature(type: "Creature — Dragon", oracle: WhelpLine);
+        var family = new TriggeredLineFamily();
+        var reading = family.Read(row, WhelpLine).Should().BeOfType<LineReading>().Which;
+        reading.Parameters.Should().StartWith(TriggeredLineFamily.FilteredCastOpponentDamage + ";");
+        family.TryRender(reading).Should().Be(WhelpLine);
+        family.Uncite(family.Cite(reading), row).Should().Be(reading);
+        OracleTriggeredAbilityBinder.InstallsFrame(row, WhelpLine).Should().BeTrue();
+
+        var frame = family.Define(reading)!.Value.Should().ContainSingle().Which.Should().BeOfType<TriggeredAbilityDef>().Which;
+        frame.When.Should().Be(new TriggerDef.SpellCast(TriggerPlayer.You,
+            new CostSpellFilter.Either(new CostSpellFilter.Except(new CostSpellFilter.Type(CardType.Creature)),
+                new CostSpellFilter.Subtype(CardSubtype.Dragon), UsesAnd: false)));
+        frame.Effect.Should().Be(new EffectDef.DealDamage(DamagedPlayers.Opponents, QuantityDef.Of(1))
+        {
+            PrintedSource = "this creature",
+        });
+        frame.Targets.Should().BeEmpty();
+        ((IAbilitySourceWriter)family).TryWriteAbility(frame, row.Name).Should().NotBeNull();
+    }
+
+    [Theory]
+    [InlineData("Whenever you cast a noncreature and Dragon spell, this creature deals 1 damage to each opponent.")]
+    [InlineData("Whenever you cast a noncreature or Goblin spell, this creature deals 1 damage to each opponent.")]
+    [InlineData("Whenever you cast a Dragon or noncreature spell, this creature deals 1 damage to each opponent.")]
+    [InlineData("Whenever an opponent casts a noncreature or Dragon spell, this creature deals 1 damage to each opponent.")]
+    [InlineData(FilteredCast + ", this creature deals 1 damage to target opponent.")]
+    [InlineData(FilteredCast + ", this creature deals 2 damage to each opponent.")]
+    [InlineData(FilteredCast + ", this creature deals 1 damage to each player.")]
+    [InlineData(FilteredCast + ", if you control a Dragon, this creature deals 1 damage to each opponent.")]
+    [InlineData(FilteredCast + ", draw a card.")]
+    [InlineData(FilteredCast + ", you may draw a card.")]
+    [InlineData(FilteredCast + ", this creature deals 1 damage to each opponent. Draw a card.")]
+    public void WhelpReaderRefusesOtherFrames(string line)
+    {
+        Read(line).Should().BeNull();
+        var row = Creature(oracle: line);
+        new TriggeredLineFamily().Read(row, line).Should().BeNull();
+        OracleTriggeredAbilityBinder.InstallsFrame(row, line).Should().BeFalse();
+    }
+
+    [Theory]
+    [InlineData("Equipped creature has \u201cFlying\n", "\nTrample.\u201d")]
+    [InlineData("Choose one —\n• ", "\n• Draw a card.")]
+    [InlineData("Station\n8+ | Flying\n", "")]
+    public void WhelpRequiresAnOwnedPrintedParagraph(string prefix, string suffix)
+    {
+        var row = Creature(oracle: prefix + WhelpLine + suffix);
+        var family = new TriggeredLineFamily();
+        var original = family.Read(Creature(oracle: WhelpLine), WhelpLine)!;
+
+        family.Read(row, WhelpLine).Should().BeNull();
+        family.Uncite(family.Cite(original), row).Should().BeNull();
+        OracleTriggeredAbilityBinder.InstallsFrame(row, WhelpLine).Should().BeFalse();
+    }
+
     [Fact]
     public void PackleaderReadsAndRendersTheCompleteOptionalDraw()
     {
@@ -43,6 +106,50 @@ public sealed class TriggeredFrameFamilyTests
         frame.Should().NotBeNull();
         frame!.Effect.Should().Be(new EffectDef.Draw(new QuantityDef.Fixed(1)));
         Render(frame).Should().Be(line);
+    }
+
+    [Fact]
+    public void TheFirstLandEffectHasOneOwnedEntryFrameAndNoTargets()
+    {
+        var row = Creature(type: "Creature — Frog Scout", oracle: EntryReveal);
+        var family = new TriggeredLineFamily();
+        var line = PrintedLines.Of(row)[1];
+        var reading = family.Read(row, line).Should().BeOfType<LineReading>().Which;
+        var ability = family.Define(reading)!.Value.Single().Should().BeOfType<TriggeredAbilityDef>().Which;
+        ability.When.Should().Be(new TriggerDef.EntersSelf("this creature"));
+        ability.Effect.Should().Be(new EffectDef.RevealFirstLandTapped());
+        ability.Targets.Should().BeEmpty();
+        Render(ability).Should().Be(EntryReveal);
+        family.Uncite(family.Cite(reading), row).Should().Be(reading);
+        ((IAbilitySourceWriter)family).TryWriteAbility(ability, row.Name).Should().NotBeNull();
+        OracleTriggeredAbilityBinder.InstallsFrame(row, line).Should().BeTrue();
+    }
+
+    [Theory]
+    [InlineData("this creature enters", "this creature attacks")]
+    [InlineData("this creature", "this artifact")]
+    [InlineData("a land card", "a basic land card")]
+    [InlineData("a land card", "a creature card")]
+    [InlineData("onto the battlefield tapped", "onto the battlefield")]
+    [InlineData("the bottom", "the top")]
+    [InlineData("a random order", "any order")]
+    [InlineData("a random order.", "a random order. Draw a card.")]
+    public void NeighboringRevealWordingHasNoWholeLineProof(string oldWords, string newWords)
+    {
+        var text = EntryReveal.Replace(oldWords, newWords, StringComparison.Ordinal);
+        var row = Creature(type: "Creature — Frog Scout", oracle: text);
+        new TriggeredLineFamily().Read(row, text).Should().BeNull();
+        OracleTriggeredAbilityBinder.InstallsFrame(row, text).Should().BeFalse();
+    }
+
+    [Theory]
+    [InlineData("Equipped creature has “Flying\n", "”")]
+    [InlineData("Station\n8+ | Flying\n", "")]
+    public void ADetachedRevealParagraphDoesNotInstallAnEntryTrigger(string before, string after)
+    {
+        var row = Creature(type: "Creature — Frog Scout", oracle: before + EntryReveal + after);
+        new TriggeredLineFamily().Read(row, EntryReveal).Should().BeNull();
+        OracleTriggeredAbilityBinder.InstallsFrame(row, EntryReveal).Should().BeFalse();
     }
 
     [Fact]

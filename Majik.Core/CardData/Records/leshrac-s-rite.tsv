@@ -1,0 +1,5 @@
+card	line	proved by	text
+Leshrac's Rite	hash	559e4e1d50d3c80e	
+Leshrac's Rite	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{B} Enchantment — Aura
+Leshrac's Rite	1	family:enchant-creature(creature)	Enchant creature
+Leshrac's Rite	2	family:static-bonus(enchanted swampwalk)	Enchanted creature has swampwalk.

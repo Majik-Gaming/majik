@@ -1,0 +1,5 @@
+card	line	proved by	text
+Boon of Emrakul	hash	f68ca3b99d2a0b51	
+Boon of Emrakul	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Enchantment — Aura
+Boon of Emrakul	1	family:enchant-creature(creature)	Enchant creature
+Boon of Emrakul	2	family:static-bonus(enchanted +3/-3)	Enchanted creature gets +3/-3.
