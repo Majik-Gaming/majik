@@ -32,13 +32,18 @@ public abstract partial record EffectDef
         {
             var count = Count.Evaluate(context);
             if (count <= 0) return;
-            var name = string.Join(' ', Subtypes.Select(type => type == CardSubtype.TimeLord ? "Time Lord" : type.ToString())
-                .Append("Token"));
-            var spec = new TokenFactory.TokenSpec(name, Power, Toughness, [.. Subtypes],
-                [.. Keywords], [Color]);
+            var spec = CreatureTokenSpec(Power, Toughness, Color, Subtypes, Keywords);
             await TokenFactory.CreateOnBattlefieldAsync(spec, context.Controller, count, context.Resolution)
                 .ConfigureAwait(false);
         }
+    }
+
+    private static TokenFactory.TokenSpec CreatureTokenSpec(int power, int toughness, ManaColor color,
+        Seq<CardSubtype> subtypes, Seq<string> keywords = default)
+    {
+        var name = string.Join(' ', subtypes.Select(type => type == CardSubtype.TimeLord ? "Time Lord" : type.ToString())
+            .Append("Token"));
+        return new TokenFactory.TokenSpec(name, power, toughness, [.. subtypes], [.. keywords], [color]);
     }
 
     /// <summary>"Return target creature card ... from your graveyard to the battlefield" (CR 400.7,
