@@ -39,6 +39,7 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
     internal const string EntryGoldCounter = "entry-gold-counter";
     internal const string EntryBasicLandSearch = "entry-basic-land-search";
     internal const string DragonEntryReturn = "dragon-entry-return";
+    internal const string EntryRevealFirstLand = "entry-reveal-first-land";
     internal const string ObjectEntersBatch = "object-enters-batch";
     internal const string CombatDamage = "combat-damage";
     internal const string CreaturesHit = "your-creatures-hit";
@@ -69,8 +70,8 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
         Expend, StepIf, EntersIf, UpkeepLandTokens, SpellCastDraw, SpellCastPower, OptionalEntersYours, OptionalEntersAny,
         OpponentCastCounter, PlayerCastCounter,
         UpkeepExilePlay, BecomesTargetDamage, EntryToughnessLife, MandatoryPlayerCastCounter, QualifiedAttackStun,
-        EachCombatDouble, EntryGoldCounter, EntryBasicLandSearch, DragonEntryReturn, ExpendOpponentDamage, SubtypeCombatHitDraw,
-        FilteredCastOpponentDamage,
+        EachCombatDouble, EntryGoldCounter, EntryRevealFirstLand, EntryBasicLandSearch, DragonEntryReturn,
+        ExpendOpponentDamage, SubtypeCombatHitDraw, FilteredCastOpponentDamage,
     ];
 
     // The partitions of ObjectEnters that no line of the pool reads yet (an effect after its comma that is a node): they have a
@@ -97,6 +98,9 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
 
         if (frame.Effect is EffectDef.GainLife { Amount: QuantityDef.TriggeringCreatureToughness })
             return IsEntryToughnessLife(frame);
+        if (frame.Effect is EffectDef.RevealFirstLandTapped)
+            return IsEntryRevealFirstLand(frame);
+
         if (frame.When is TriggerDef.SpellCast { IsNoncreatureOrDragon: true })
             return IsFilteredCastOpponentDamage(frame);
         if (FixedOpponentDamage.HasShape(frame.Effect))
@@ -182,6 +186,13 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
         Effect: EffectDef.PutCounters { Who: Affected.ThisObject { PrintedReference: "this artifact" }, Count: 1 } put,
         Optional: false, If: null, Word: null, Targets.Count: 0,
     } && put.Counter == CounterType.Gold;
+
+    private static bool IsEntryRevealFirstLand(TriggeredAbilityDef frame) => frame is
+    {
+        When: TriggerDef.EntersSelf { PrintedReference: "this creature" },
+        Effect: EffectDef.RevealFirstLandTapped,
+        Optional: false, If: null, Word: null, Targets.Count: 0,
+    };
 
     private static bool IsExpendOpponentDamage(TriggeredAbilityDef frame) => frame is
     {
@@ -436,6 +447,7 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
         if (IsEntryGoldCounter(frame)) return EntryGoldCounter;
         if (IsEntryBasicLandSearch(frame)) return EntryBasicLandSearch;
         if (IsDragonEntryReturn(frame)) return DragonEntryReturn;
+        if (IsEntryRevealFirstLand(frame)) return EntryRevealFirstLand;
         if (IsExpendOpponentDamage(frame)) return ExpendOpponentDamage;
         if (IsFilteredCastOpponentDamage(frame)) return FilteredCastOpponentDamage;
         if (IsMandatoryPlayerCastCounter(frame)) return MandatoryPlayerCastCounter;
