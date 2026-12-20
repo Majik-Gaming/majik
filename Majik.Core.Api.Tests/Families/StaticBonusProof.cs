@@ -29,6 +29,7 @@ public class StaticBonusProof : WholeLineProof<StaticBonusFamily>
     private const string Attached = "attached";
     private const string Beside = "beside";
     private const string Theirs = "theirs";
+    private const string SourceSubtype = "source subtype";
 
     private static readonly CardEntity Equipment = new() { Name = "Fixture Blade", TypeLine = "Artifact — Equipment" };
     private static readonly CardEntity Aura = new() { Name = "Fixture Charm", TypeLine = "Enchantment — Aura" };
@@ -58,6 +59,7 @@ public class StaticBonusProof : WholeLineProof<StaticBonusFamily>
         scene.Facts[Theirs] = game.Place(game.Bob, Creature);
         if (StaticBonusFamily.Parse(node.Parameters)?.GroupSubtype is { } subtype)
         {
+            scene.Facts[SourceSubtype] = subtype;
             game.Services.Effects.Register(TypeEffects.AddSubtype((Permanent)scene.Facts[Attached]!, subtype));
             game.Services.Effects.Register(TypeEffects.AddSubtype((Permanent)scene.Facts[Theirs]!, subtype));
         }
@@ -69,6 +71,8 @@ public class StaticBonusProof : WholeLineProof<StaticBonusFamily>
         var parts = StaticBonusFamily.Parse(node.Parameters) ?? throw new NotSupportedException($"{node} is no reading of the family.");
         var definition = parts switch
         {
+            { GroupSubtype: not null } => CardDefinition.Creature(GroupSource, "{1}", 3, 5)
+                .WithSubtypes((CardSubtype)scene.Facts[SourceSubtype]!),
             { IsGroup: true } => CardDefinition.Enchantment(GroupSource, "{1}"),
             { Equipment: true } => CardDefinition.Artifact(Equipment.Name, "{1}").WithSubtypes(CardSubtype.Equipment),
             _ => CardDefinition.Enchantment(Aura.Name, "{1}").WithSubtypes(CardSubtype.Aura)
@@ -152,9 +156,14 @@ public class StaticBonusProof : WholeLineProof<StaticBonusFamily>
         boundSource.Should().BeSameAs(source);
         boundMarker.Should().BeSameAs(marker);
         var creature = ObjectFilter.Is(CardType.Creature);
-        var group = parts.GroupSubtype is { } subtype ? creature & ObjectFilter.Is(subtype)
+        var group = parts.GroupSubtype is { } subtype
+            ? parts.ExcludesSource ? ObjectFilter.Is(subtype) : creature & ObjectFilter.Is(subtype)
             : parts.AttackingOnly ? creature & ObjectFilter.Attacking : creature;
-        effect.Def.Affects.Should().Be(Selector.Permanents(group & ObjectFilter.YouControl));
+        group &= ObjectFilter.YouControl;
+        if (parts.ExcludesSource) group &= ObjectFilter.Other;
+        effect.Def.Affects.Should().Be(Selector.Permanents(group));
+        if (parts.GroupSubtype is not null)
+            StaticBonusLinesInAGameTests.Expect(source, parts, !parts.ExcludesSource, "the source has the printed subtype");
         effect.Def.Duration.Should().Be(DurationDef.WhileAbilityExists);
         effect.Def.Parts.Select(Describe).Should().Equal(parts.Change is { } change
             ? $"change {change.Power}/{change.Toughness}" : $"keywords {parts.Keywords[0]}");
@@ -180,10 +189,13 @@ public class StaticBonusProof : WholeLineProof<StaticBonusFamily>
         var parts = StaticBonusFamily.Parse(node.Parameters)!;
         if (parts.GroupSubtype is { } subtype && parts.Change is var (power, toughness))
         {
+            var partition = parts.ExcludesSource ? StaticBonusFamily.GroupPtOther : StaticBonusFamily.GroupPt;
+            var opposite = parts.ExcludesSource ? StaticBonusFamily.GroupPt : StaticBonusFamily.GroupPtOther;
             var otherSubtype = subtype == CardSubtype.Dragon ? CardSubtype.Sliver : CardSubtype.Dragon;
-            yield return node with { Parameters = $"group-pt {otherSubtype} {Signed(power)}/{Signed(toughness)}" };
-            yield return node with { Parameters = $"group-pt {subtype} {Signed(power + 1)}/{Signed(toughness)}" };
-            yield return node with { Parameters = $"group-pt {subtype} {Signed(power)}/{Signed(toughness + 1)}" };
+            yield return node with { Parameters = $"{opposite} {subtype} {Signed(power)}/{Signed(toughness)}" };
+            yield return node with { Parameters = $"{partition} {otherSubtype} {Signed(power)}/{Signed(toughness)}" };
+            yield return node with { Parameters = $"{partition} {subtype} {Signed(power + 1)}/{Signed(toughness)}" };
+            yield return node with { Parameters = $"{partition} {subtype} {Signed(power)}/{Signed(toughness + 1)}" };
             yield return node with { Parameters = $"{node.Parameters} trample" };
             yield break;
         }

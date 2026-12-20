@@ -1,0 +1,4 @@
+card	line	proved by	text
+Arachnogenesis	hash	7689c9c5d8b80e3a	
+Arachnogenesis	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Instant
+Arachnogenesis	1	family:attacker-count-tokens-and-prevention(attacking-you;1;2;green;spider;reach;non-spider-combat;this-turn)	Create X 1/2 green Spider creature tokens with reach, where X is the number of creatures attacking you. Prevent all combat damage that would be dealt this turn by non-Spider creatures.

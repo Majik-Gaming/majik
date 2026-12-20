@@ -1,0 +1,5 @@
+card	line	proved by	text
+Heirs of Stromkirk	hash	0eaf399e6f7e7763	
+Heirs of Stromkirk	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R}{R} Creature — Vampire 2/2
+Heirs of Stromkirk	1	family:color-evasion(intimidate)	Intimidate
+Heirs of Stromkirk	2	family:triggered(combat-damage;Whenever ~ deals combat damage to a player^ put a +1/+1 counter on it.)	Whenever this creature deals combat damage to a player, put a +1/+1 counter on it.

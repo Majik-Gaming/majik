@@ -1,0 +1,133 @@
+using FluentAssertions;
+using Majik.Core.CardData;
+using Majik.Core.CardText;
+using Majik.Core.CardText.Families;
+using Majik.Core.Cards;
+using Majik.Core.Cards.Types;
+using Majik.Core.Effects;
+using Majik.Core.Events;
+using Majik.Core.Players.Agents;
+using Majik.Core.Random;
+using Majik.Core.Rules;
+using Majik.Core.Services;
+using Majik.Core.Simulation;
+using Majik.Core.Tokens;
+using Majik.Core.Zones;
+using Majik.TestSupport;
+using Xunit;
+
+namespace Majik.Core.Api.Tests.Families;
+
+[Trait("Category", "DeckCardBehaviour")]
+[Trait("Category", "Guard")]
+public sealed class OtherSubtypeBonusesInAGameTests
+{
+    private const string Regal = "Regal Imperiosaur";
+    private const string Changeling = "Universal Automaton";
+
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task TheGeneratedCreatureCastsInAPlayersCommanderGame(int seats)
+    {
+        const string commander = "Ghalta, Primal Hunger";
+        var repository = EmbeddedCardRepository.Shared;
+        CardPlayability.RefusedIn([Regal], repository, seats).Should().BeEmpty();
+        DeckCheck.Problems([new(commander, 1, IsCommander: true), new(Regal, 1), new("Forest", 98)],
+            [], GameFormat.Commander, repository, seats).Should().BeEmpty();
+
+        var seat = new TestSeat(Deck: ["Forest"], Commanders: [commander]);
+        var extra = seats == 4 ? seat : null;
+        using var game = new TestGame(seat, seat, extra, dave: extra, format: GameFormat.Commander, playersGame: true);
+        var caster = game.Players[^1];
+        game.SetTurn(caster);
+        var changeling = (Permanent)game.Place(caster, Changeling);
+        var bear = (Permanent)game.Place(caster, "Grizzly Bears");
+        var foes = game.Players.Where(player => player != caster)
+            .Select(player => (Permanent)game.Place(player, Changeling)).ToArray();
+
+        var source = (Permanent)await ScenarioKit.Cast(game, caster, Regal, "{1}{G}{G}");
+        await game.ResolveAsync();
+
+        source.Zone.Should().Be(ZoneType.Battlefield);
+        StaticBonusProof.Stats(source).Should().Be((5, 4));
+        StaticBonusProof.Stats(changeling).Should().Be((2, 2));
+        StaticBonusProof.Stats(bear).Should().Be((2, 2));
+        foreach (var foe in foes) StaticBonusProof.Stats(foe).Should().Be((1, 1));
+    }
+
+    [Fact]
+    [ProvesFamily(StaticBonusProofTests.F, Scenario.LastKnownInformation, Partition = StaticBonusFamily.GroupPtOther)]
+    public void TwoSourcesBoostEachOtherOnceAndTheirSnapshotRetainsTheBonus()
+    {
+        using var game = new TestGame();
+        var source = (Permanent)game.Place(game.Alice, Regal);
+        var ally = (Permanent)game.Place(game.Alice, Changeling);
+        var opponent = (Permanent)game.Place(game.Bob, Changeling);
+        StaticBonusProof.Stats(source).Should().Be((5, 4));
+        StaticBonusProof.Stats(ally).Should().Be((2, 2));
+
+        var copy = TokenFactory.CreateCopies(source, game.Alice, zones: game.Services.Zones).Single();
+        copy.Ref.Should().NotBe(source.Ref);
+        StaticBonusProof.Stats(source).Should().Be((6, 5));
+        StaticBonusProof.Stats(copy).Should().Be((6, 5));
+        StaticBonusProof.Stats(ally).Should().Be((3, 3));
+
+        var change = ControlEffects.Gain(copy, game.Bob);
+        game.Services.Effects.Register(change);
+        StaticBonusProof.Stats(source).Should().Be((5, 4));
+        StaticBonusProof.Stats(copy).Should().Be((5, 4));
+        StaticBonusProof.Stats(ally).Should().Be((2, 2));
+        StaticBonusProof.Stats(opponent).Should().Be((2, 2));
+        game.Services.Effects.Unregister(change);
+        StaticBonusProof.Stats(opponent).Should().Be((1, 1));
+
+        var fork = SandboxGame.From(game.Players, new GameRandom(16), _ => new ScriptedAgent { PlainAnswers = true },
+            game.Services.Stack, game.Services.TurnState, game.Services.Cards);
+        var forkSource = (Permanent)fork.State.CopyOf(source);
+        var forkCopy = (Permanent)fork.State.CopyOf(copy);
+        using (fork.Driver.Open())
+        {
+            StaticBonusProof.Stats(forkSource).Should().Be((6, 5));
+            StaticBonusProof.Stats(forkCopy).Should().Be((6, 5));
+            fork.Game.Services.Zones.MoveCard(forkCopy, ZoneType.Battlefield, ZoneType.Exile);
+            StaticBonusProof.Stats(forkSource).Should().Be((5, 4));
+        }
+        StaticBonusProof.Stats(source).Should().Be((6, 5));
+
+        var moves = game.Record<CardMovedEvent>();
+        ScenarioKit.Leave(game, copy);
+        var departed = moves.Single(move => move.Card == copy).Departed!;
+        (departed.Power, departed.Toughness).Should().Be((6, 5));
+        StaticBonusProof.Stats(source).Should().Be((5, 4));
+        StaticBonusProof.Stats(ally).Should().Be((2, 2));
+        ScenarioKit.Leave(game, source);
+        StaticBonusProof.Stats(ally).Should().Be((1, 1));
+    }
+
+    [Fact]
+    public void TheBonusUsesCurrentSubtypeAndControl()
+    {
+        using var game = new TestGame();
+        game.Place(game.Alice, Regal);
+        var bear = (Permanent)game.Place(game.Alice, "Grizzly Bears");
+        var changeling = (Permanent)game.Place(game.Alice, Changeling);
+        var effects = game.Services.Effects;
+        StaticBonusProof.Stats(bear).Should().Be((2, 2));
+        StaticBonusProof.Stats(changeling).Should().Be((2, 2));
+
+        var dinosaur = TypeEffects.AddSubtype(bear, CardSubtype.Dinosaur);
+        effects.Register(dinosaur);
+        StaticBonusProof.Stats(bear).Should().Be((3, 3));
+        var loss = TypeEffects.LoseAllCreatureTypesUntilEndOfTurn(changeling);
+        effects.Register(loss);
+        StaticBonusProof.Stats(changeling).Should().Be((1, 1));
+        effects.Unregister(loss);
+        StaticBonusProof.Stats(changeling).Should().Be((2, 2));
+
+        effects.Register(ControlEffects.Gain(bear, game.Bob));
+        StaticBonusProof.Stats(bear).Should().Be((2, 2));
+        effects.Unregister(dinosaur);
+        StaticBonusProof.Stats(bear).Should().Be((2, 2));
+    }
+}

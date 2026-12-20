@@ -29,7 +29,13 @@ public readonly record struct ZoneMove(ICard Card, ZoneType To, Player? Controll
     /// <summary>CR 401.7. Where in its owner's library the card goes: 0 is the top, null the
     /// bottom. Read only for a move to a library.</summary>
     internal int? LibraryIndex { get; init; }
+
+    // The instruction named this incarnation before applying any of its gates (CR 400.7).
+    internal ObjectRef? ExpectedObject { get; init; }
 }
+
+/// <summary>A committed move of an original object named by an awaited instruction (CR 400.7, 614.6).</summary>
+internal readonly record struct CommittedZoneMove(ObjectRef Original, ZoneType From, ZoneType To);
 
 /// <summary>
 /// #5293 — cards that the rules move at the same time move as one event (CR
@@ -88,6 +94,7 @@ public partial class ZoneService
     {
         public bool IsReversal { get; init; }
         public bool IsPrepared { get; init; }
+        public Action<Permanent, ObjectRef>? OnCommittedEntry { get; init; }
         public bool IsCurrent => IsCurrentMove(Card, From, Expected);
     }
 
@@ -173,6 +180,20 @@ public partial class ZoneService
     public ValueTask MoveCardsToAsync(IReadOnlyList<ZoneMove> moves, ResolutionContext ctx, Action? prepared = null) =>
         MoveTogetherAsync(Plan(moves), ctx, beforeCommit: prepared);
 
+    /// <summary>Commit a batch and report the moves of its original proposals, including destination redirects.
+    /// A replacement's contributed instructions have their own outcomes, even when they move an original object.</summary>
+    internal async ValueTask<IReadOnlyList<CommittedZoneMove>> MoveCardsReportingAsync(IReadOnlyList<ZoneMove> moves,
+        ResolutionContext ctx)
+    {
+        if (_simultaneous is not null)
+            throw new InvalidOperationException("A replacement contribution cannot read committed moves while its event is preparing.");
+        var plan = Plan(moves);
+        if (plan.Count == 0) return [];
+        var reports = new MoveReports(StampsOf(plan), new List<CommittedZoneMove>(plan.Count));
+        await MoveTogetherAsync(plan, ctx, reports: reports).ConfigureAwait(false);
+        return reports.Committed;
+    }
+
     /// <summary>The returns of one departure event, made by the boundary that is already running.</summary>
     internal ValueTask CommitReturnsAsync(IReadOnlyList<ZoneMove> moves, ResolutionContext ctx) =>
         MoveTogetherAsync(Plan(moves), ctx, returning: true);
@@ -185,6 +206,7 @@ public partial class ZoneService
         foreach (var named in moves)
         {
             var move = named with { Card = Revealed(named.Card) };
+            if (move.ExpectedObject is { } expected && (MoveIdentity(move.Card) as Card)?.Ref != expected) continue;
             if (!seen.Add(move.Card) || IntentFor(move, move.Card.Zone) is not { } intent) continue;
             planned.Add(move is { To: ZoneType.Library, LibraryIndex: not null, Card.Owner.Zones.Library: Zone library }
                 ? new(intent, (library, move.LibraryIndex)) : new(intent));
@@ -194,7 +216,19 @@ public partial class ZoneService
 
     /// <summary>One object of an awaited event, as the instruction moves it.</summary>
     private readonly record struct PlannedMove(
-        ZoneMoveIntent Intent, (Zone Zone, int? Index)? Direct = null, Action<Permanent>? OnEntered = null);
+        ZoneMoveIntent Intent, (Zone Zone, int? Index)? Direct = null, Action<Permanent>? OnEntered = null)
+    {
+        public Action<Permanent, ObjectRef>? OnCommittedEntry { get; init; }
+    }
+
+    private readonly record struct MoveReports(ObjectRef?[] Originals, List<CommittedZoneMove> Committed);
+
+    private static ObjectRef?[] StampsOf(IReadOnlyList<PlannedMove> moves)
+    {
+        var stamps = new ObjectRef?[moves.Count];
+        for (var i = 0; i < stamps.Length; i++) stamps[i] = (MoveIdentity(moves[i].Intent.Card) as Card)?.Ref;
+        return stamps;
+    }
 
     /// <summary>
     /// The one awaited move. Every entry is prepared against the battlefield as it is
@@ -202,7 +236,7 @@ public partial class ZoneService
     /// them commit, are announced as one event, and the returns that event causes are made.
     /// </summary>
     private async ValueTask MoveTogetherAsync(IReadOnlyList<PlannedMove> moves, ResolutionContext ctx,
-        bool returning = false, Action? beforeCommit = null)
+        bool returning = false, Action? beforeCommit = null, MoveReports? reports = null)
     {
         ArgumentNullException.ThrowIfNull(ctx);
         if (_simultaneous is { Batch: not null } preparing)
@@ -222,13 +256,12 @@ public partial class ZoneService
             return;
         }
 
-        var stamps = new ObjectRef?[moves.Count];
-        for (var i = 0; i < stamps.Length; i++) stamps[i] = (MoveIdentity(moves[i].Intent.Card) as Card)?.Ref;
+        var stamps = reports?.Originals ?? StampsOf(moves);
         var answers = new EntryAnswers();
         while (true)
         {
             var batch = new EntryBatch(answers);
-            var together = new SimultaneousScope(this, beforeCommit, batch, ctx);
+            var together = new SimultaneousScope(this, beforeCommit, batch, ctx, reports);
             // CR 614.6. A replacement can contribute further moves to this very event.
             // Collect them before asking for the first replacement, just as Simultaneously does.
             _simultaneous = together;
@@ -315,7 +348,6 @@ public partial class ZoneService
         for (int i = 0; i < pending.Count; i++)
         {
             var input = pending[i];
-            var (intent, direct, onEntered) = input.Move;
             _awaitedPreparation = (pending, i);
             if (together.DeferForClaimedContribution(input, pending, i + 1)) continue;
             together.InstructionIndex = input.Index;
@@ -324,7 +356,7 @@ public partial class ZoneService
             {
                 if (input.Order != 0 && batch.UsesSynchronousChoices)
                     StageSynchronousContribution(input, together, batch);
-                else if (await PrepareMoveAsync(intent, input.Context, direct, onEntered, input.Stamp).ConfigureAwait(false) is { } ready)
+                else if (await PrepareMoveAsync(input.Move, input.Context, input.Stamp).ConfigureAwait(false) is { } ready)
                     together.AddPrepared(ready, input);
                 else
                     batch.DropPayments(input.Position);
@@ -544,7 +576,7 @@ public partial class ZoneService
 
     /// <summary>The moves of one simultaneous event, made when it is disposed.</summary>
     private sealed class SimultaneousScope(ZoneService zones, Action? beforeCommit = null, EntryBatch? batch = null,
-        ResolutionContext? ctx = null) : IDisposable
+        ResolutionContext? ctx = null, MoveReports? reports = null) : IDisposable
     {
         // An entry choice can be made in APNAP order while announcements retain the
         // instruction's order. A replacement contributes moves at the same index.
@@ -1083,6 +1115,7 @@ public partial class ZoneService
                         {
                             using var writes = Batch is not null ? zones.Triggers?.Layers?.ChangeTogether() : null;
                             made = zones.CommitOne(ready);
+                            ReportCommitted(_first!.Value, made[0]);
                         }
                     }
                 }
@@ -1169,6 +1202,7 @@ public partial class ZoneService
                                 (revealed ??= new(ReferenceEqualityComparer.Instance))[ready.Move.Card] = (source, source.Zone);
                         }
                         made[index] = zones.Commit(ready, made[index], deferNotification: defer);
+                        ReportCommitted(entry, made[index]);
                         index++;
                     }
                 }
@@ -1185,6 +1219,16 @@ public partial class ZoneService
             }
 
             return made;
+        }
+
+        private void ReportCommitted(Entry entry, Announcement committed)
+        {
+            if (reports is not { } report || entry.Order != 0) return;
+            var moved = committed.Moved;
+            if (moved.FromZone == moved.ToZone || moved.DepartingObject is not { } original
+                || original != report.Originals[entry.Index]
+                || !ReferenceEquals(MoveIdentity(entry.Move.Card), MoveIdentity(entry.Move.Intent.Card))) return;
+            report.Committed.Add(new CommittedZoneMove(original, moved.FromZone, moved.ToZone));
         }
     }
 
