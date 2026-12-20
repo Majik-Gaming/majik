@@ -56,8 +56,6 @@ internal sealed partial record TriggeredWords(string Trigger, string Subject, in
 
     public TriggeredCreatureToken? Token { get; init; }
 
-    public bool CountsEntryDamage { get; init; }
-
     /// <summary>Whether the words change a player's hand, library or life, not a permanent.</summary>
     public bool ChangesAPlayer => Draws > 0 || Gains > 0;
 
@@ -93,8 +91,6 @@ internal sealed partial record TriggeredWords(string Trigger, string Subject, in
         if (!m.Success) throw new NotSupportedException($"The games cannot play '{line}'.");
         var trigger = m.Groups["trigger"].Value;
         var effect = m.Groups["effect"].Value;
-        if (effect.StartsWith("it deals X damage to any target, where X is the number of ", StringComparison.Ordinal))
-            return new(trigger, "", 0, 0, [], null, 0, []) { CountsEntryDamage = true };
         if (effect == "you may draw a card")
             return new(trigger, "", 0, 0, [], null, 0, []) { Draws = 1, Optional = true };
         if (trigger == "At the beginning of your upkeep" && TriggeredUpkeepIf.Read(effect) is { } upkeep)

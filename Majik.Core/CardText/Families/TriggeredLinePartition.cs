@@ -1,0 +1,48 @@
+using System.Collections.Immutable;
+using Majik.Core.Definitions;
+
+namespace Majik.Core.CardText.Families;
+
+/// <summary>A typed shape with its own proof partition in the triggered whole-line family.</summary>
+internal abstract class TriggeredLinePartition : ITriggeredPartition
+{
+    internal abstract string Id { get; }
+    string ITriggeredPartition.Id => Id;
+    internal virtual bool RequiresCreature => false;
+
+    // Reserve the shape even when its particular frame has no proof. It cannot fall through to a broader proof.
+    internal abstract bool Owns(TriggeredAbilityDef frame);
+    internal abstract bool Accepts(TriggeredAbilityDef frame);
+
+    internal static ImmutableArray<TriggeredLinePartition> All { get; } = Discover<TriggeredLinePartition>();
+
+    internal static TriggeredLinePartition? OwnerOf(TriggeredAbilityDef frame)
+    {
+        TriggeredLinePartition? owner = null;
+        foreach (var partition in All)
+        {
+            if (!partition.Owns(frame)) continue;
+            if (owner is not null)
+                throw new InvalidOperationException($"Trigger partitions '{owner.Id}' and '{partition.Id}' own the same frame.");
+            owner = partition;
+        }
+        return owner;
+    }
+
+    internal static ImmutableArray<T> Discover<T>() where T : class, ITriggeredPartition
+    {
+        var found = typeof(T).Assembly.GetTypes()
+            .Where(type => type is { IsClass: true, IsAbstract: false } && typeof(T).IsAssignableFrom(type))
+            .Select(type => (T)Activator.CreateInstance(type, nonPublic: true)!)
+            .OrderBy(partition => partition.Id, StringComparer.Ordinal)
+            .ToImmutableArray();
+        if (found.Select(partition => partition.Id).Distinct(StringComparer.Ordinal).Count() != found.Length)
+            throw new InvalidOperationException($"Duplicate trigger partition IDs in {typeof(T).Name}.");
+        return found;
+    }
+}
+
+internal interface ITriggeredPartition
+{
+    string Id { get; }
+}

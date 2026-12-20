@@ -317,6 +317,7 @@ public sealed class CharacteristicSetGuardTests
             { "card types among", Quantity.CardTypesAmong(Selector.Permanents(ObjectFilter.Is(CardSubtype.Elf))), (int)(CharacteristicSet.Subtypes | CharacteristicSet.Types) },
             { "your unspent green", Quantity.Unspent(ManaColor.Green), (int)CharacteristicSet.None },
             { "your life", Quantity.YourLife, (int)(CharacteristicSet.None) },
+            { "your greatest commander mana value", Quantity.YourGreatestCommanderManaValue, (int)CharacteristicSet.ManaCost },
             { "counters on the source", Quantity.CountersOnSource(CounterType.Charge), (int)(CharacteristicSet.None) },
             { "by counters on the source", Quantity.ByCountersOnSource(CounterType.Level, [(0, 1, 2)]), (int)(CharacteristicSet.None) },
             { "a sum", creatures + Quantity.Count(Selector.Permanents(ObjectFilter.Is(ManaColor.Red))), (int)(CharacteristicSet.Types | CharacteristicSet.Colors) },
@@ -331,7 +332,8 @@ public sealed class CharacteristicSetGuardTests
     {
         var expected = (CharacteristicSet)set;
         quantity.Reads.Should().Be(expected, name);
-        Read(scope => quantity.Evaluate(scope, scope.Source).ToString()).Should().Be(expected, name);
+        Read(scope => quantity.Evaluate(scope, scope.Source).ToString(),
+            probeIsCommander: quantity is Quantity.GreatestCommanderManaValueOfYou).Should().Be(expected, name);
     }
 
     /// <summary>The two kinds the legacy adapter makes ask the live game and read no row of the
@@ -365,12 +367,13 @@ public sealed class CharacteristicSetGuardTests
     /// answer compared. The source is an Aura on that permanent.
     /// </summary>
     private static CharacteristicSet Read(Func<EffectScope, string> read, int probePower = 2,
-        bool probeIsAttachment = false, int? sourcePower = null)
+        bool probeIsAttachment = false, int? sourcePower = null, bool probeIsCommander = false)
     {
         var b = new LayerBoard();
         var source = b.Add(b.Alice, sourcePower is { } power
             ? Creature("Source", power, 2) : Permanent("Source", CardType.Enchantment));
         var probe = b.Add(b.Alice, Permanent("Source", CardType.Artifact));
+        if (probeIsCommander) b.Change(probe, obj => obj with { Commander = true });
         if (probeIsAttachment) b.Attach(probe, source);
         else b.Attach(source, probe);
         b.Change(source, obj => obj with { ChosenCreatureType = CardSubtype.Elf });

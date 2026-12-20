@@ -15,8 +15,6 @@ namespace Majik.Core.CardText.Families;
 /// A printed line that is one triggered frame (CR 603.1): the line family of <see cref="TriggeredFrameFamily"/>, proved
 /// once for each trigger record and checked card by card. The frame is the whole reading; a line another whole-line family
 /// reads stays that family's, so no line has two readers.
-/// Counted entry damage covers individual entries of one creature subtype, including the trigger bearer when it says
-/// so. Its amount counts that same subtype under the ability controller's control (CR 109.5, 603.6a, 608.2h).
 /// </summary>
 /// <remarks>
 /// The citation is "partition;line": the line is the one the frame renders, never the one it was read from, with the words
@@ -32,7 +30,6 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
     internal const string Attacks = "attacks";
     internal const string QualifiedAttackStun = "qualified-attack-stun";
     internal const string AttackingSubtypeTokens = "attacking-subtype-tokens";
-    internal const string InterveningAttackForm = "intervening-attack-creature-form";
     internal const string EntersOrDies = "enters-or-dies";
     internal const string EntersOrAttacks = "enters-or-attacks";
     internal const string LandEnters = "land-enters";
@@ -42,9 +39,7 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
     internal const string ObjectEntersOrSelf = "object-enters-or-self";
     internal const string EntryToughnessLife = "entry-toughness-life";
     internal const string EntryGoldCounter = "entry-gold-counter";
-    internal const string EntryRevealFirstLand = "entry-reveal-first-land";
     internal const string ObjectEntersBatch = "object-enters-batch";
-    internal const string CountedEntryDamage = "counted-entry-damage";
     internal const string CombatDamage = "combat-damage";
     internal const string DamageReceivedDraw = "damage-received-draw";
     internal const string CreaturesHit = "your-creatures-hit";
@@ -76,8 +71,8 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
         ObjectEntersYours, ObjectEntersAny, ObjectEntersOrSelf, Step, CombatDamage,
         Expend, StepIf, EntersIf, UpkeepLandTokens, SpellCastDraw, SpellCastPower, OptionalEntersYours, OptionalEntersAny,
         OpponentCastCounter, PlayerCastCounter, CreatureCastPump,
-        UpkeepExilePlay, BecomesTargetDamage, CountedEntryDamage, EntryToughnessLife, MandatoryPlayerCastCounter, QualifiedAttackStun,
-        EachCombatDouble, EntryGoldCounter, EntryRevealFirstLand, DamageReceivedDraw, InterveningAttackForm, ExpendOpponentDamage,
+        UpkeepExilePlay, BecomesTargetDamage, EntryToughnessLife, MandatoryPlayerCastCounter, QualifiedAttackStun,
+        EachCombatDouble, EntryGoldCounter, DamageReceivedDraw, ExpendOpponentDamage,
         SubtypeCombatHitDraw, FilteredCastOpponentDamage,
     ];
 
@@ -94,7 +89,6 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
         if (frame.When is TriggerDef.AttacksSelf { While: not null }) return IsQualifiedAttackStun(frame);
         if (frame.When is TriggerDef.DamageReceivedSelf) return IsDamageReceivedDraw(frame);
         if (frame.When is TriggerDef.ObjectAttacks) return IsAttackingSubtypeToken(frame);
-        if (frame.Effect is EffectDef.BecomeCreatureForm) return IsInterveningAttackForm(frame);
         if (frame.Effect is EffectDef.ExileTopForPlay)
             return frame is
             {
@@ -105,8 +99,6 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
 
         if (frame.Effect is EffectDef.GainLife { Amount: QuantityDef.TriggeringCreatureToughness })
             return IsEntryToughnessLife(frame);
-        if (frame.Effect is EffectDef.RevealFirstLandTapped)
-            return IsEntryRevealFirstLand(frame);
 
         if (frame.When is TriggerDef.SpellCast { IsNoncreatureOrDragon: true })
             return IsFilteredCastOpponentDamage(frame);
@@ -119,7 +111,7 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
         if (frame.Optional) return frame.OptionalCastCounters is not null || IsOptionalEntryDraw(frame);
         if (frame.If is not null) return IsUpkeepDrawWithPowerThreshold(frame)
             || IsSelfEntryDrawWithPowerThreshold(frame) || IsUpkeepTokenWithLandThreshold(frame);
-        if (frame.Effect is EffectDef.DealDamage { Dealer: not null }) return IsCountedEntryDamage(frame);
+        if (frame.Effect is EffectDef.DealDamage { Dealer: not null }) return false;
 
         if (frame.When is TriggerDef.YourCreatureSubtypeHitsAPlayer) return IsSubtypeCombatHitDraw(frame);
 
@@ -158,22 +150,6 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
                 : Proved.Contains(PartitionOf(frame.When)));
     }
 
-    private static bool IsCountedEntryDamage(TriggeredAbilityDef frame) => frame is
-    {
-        When: TriggerDef.ObjectEnters
-        {
-            Whose: TriggerPlayer.You, What: ObjectFilter.HasCardSubtype(var subtype), IsLandfall: false, OneOrMore: false,
-        } entry,
-        Effect: EffectDef.DealDamage
-        {
-            Dealer: Affected.TriggeringPermanent, Recipient: Affected.Target { Slot: 0, Distributive: false, JoinedSource: null },
-            Amount: QuantityDef.CountOf { Group: { Distributive: false, ManaValue: null } group },
-            Players: DamagedPlayers.None, PrintedSource: null,
-        },
-        Targets: [var target], Word: null,
-    } && entry.Another == entry.OrSelf && CreatureTypes.IsCreatureType(subtype) && target == TargetSpec.AnyTarget()
-        && group.Filter == Selector.Permanents(ObjectFilter.Is(subtype) & ObjectFilter.YouControl);
-
     internal static bool IsDamageReceivedDraw(TriggeredAbilityDef frame) => frame is
     {
         When: TriggerDef.DamageReceivedSelf { PrintedReference: "this creature" },
@@ -205,13 +181,6 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
         Effect: EffectDef.PutCounters { Who: Affected.ThisObject { PrintedReference: "this artifact" }, Count: 1 } put,
         Optional: false, If: null, Word: null, Targets.Count: 0,
     } && put.Counter == CounterType.Gold;
-
-    private static bool IsEntryRevealFirstLand(TriggeredAbilityDef frame) => frame is
-    {
-        When: TriggerDef.EntersSelf { PrintedReference: "this creature" },
-        Effect: EffectDef.RevealFirstLandTapped,
-        Optional: false, If: null, Word: null, Targets.Count: 0,
-    };
 
     private static bool IsExpendOpponentDamage(TriggeredAbilityDef frame) => frame is
     {
@@ -297,15 +266,6 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
         If: null, Optional: false, Word: null, Targets.Count: 0,
     } && stun.Counter == CounterType.Stun && AttacksSelfTriggerFamily.IsNegativeOtherSubtype(attack.While);
 
-    // CR 603.4: the firing's controller must control at least three Dragons at declaration and at resolution.
-    internal static bool IsInterveningAttackForm(TriggeredAbilityDef frame) => frame is
-    {
-        When: TriggerDef.AttacksSelf { While: null, PrintedReference: var self },
-        If: ConditionDef.YouControlAtLeast { Count: 3, Filter: ObjectFilter.HasCardSubtype { Subtype: CardSubtype.Dragon } },
-        Effect: EffectDef.BecomeCreatureForm { Subtype: CardSubtype.Dragon, Power: 5, Toughness: 5, Keyword: "Flying" } form,
-        Targets.Count: 0, Word: null, Optional: false,
-    } && self == form.PrintedReference;
-
     private static bool IsOptionalEntryDraw(TriggeredAbilityDef frame)
     {
         if (frame is not
@@ -387,10 +347,13 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
 
     public TriggeredLineFamily() : base(FamilyName, "CR 603.1", "CR 603.2", "CR 603.3", "CR 603.3a", "CR 603.3d", "CR 603.4", "CR 603.5", "CR 608.2b")
     {
+        var partitions = Proved.Concat(TriggeredLinePartition.All.Select(partition => partition.Id)).ToArray();
+        if (partitions.Distinct(StringComparer.Ordinal).Count() != partitions.Length)
+            throw new InvalidOperationException("A discovered trigger partition duplicates a built-in partition.");
         Info = Info with
         {
             Form = ProofForm.Scenarios, Item = "Majik-Gaming/majik#6296",
-            Partitions = Proved,
+            Partitions = partitions,
             Wordings = ["each opponent"],
         };
     }
@@ -418,16 +381,14 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
         var bare = printed.RecordText;
         if (!MayRead(bare) || card.Faces.Count != 0 || !LineText.HasOneFace(card)
             || card.Layout is not (null or "normal")) return null;
-        if (FrameOf(bare, card) is not { } frame || !IsProved(frame) || Render(frame) != bare
+        if (FrameOf(bare, card) is not { } frame || ProofOf(frame) is not { } proof || Render(frame) != bare
             || Canonical(bare, card) is not var (line, self)) return null;
-        if ((frame.When is TriggerDef.AttacksSelf { While: not null }
-            || frame.Effect is EffectDef.BecomeCreatureForm || IsFixedSelfCreatureToken(frame))
-            && !LineText.IsA(card, "Creature")) return null;
+        if (proof.CreatureOnly && !LineText.IsA(card, "Creature")) return null;
         // Older families keep their lines: this one is asked only about what none of them reads.
         foreach (var family in DefinitionGenerator.Readers)
             if (family.GetType() != typeof(TriggeredLineFamily) && family.Read(card, printed) is not null) return null;
         // The citation must stand for the same line on its own: a word only this card's row gives a meaning is not read.
-        var reading = new LineReading(Name, $"{PartitionOf(frame)};{line.Replace(Comma, CitedComma)}", self);
+        var reading = new LineReading(Name, $"{proof.Name};{line.Replace(Comma, CitedComma)}", self);
         return Reread(reading) is not null ? reading : null;
     }
 
@@ -459,8 +420,8 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
 
         var printed = self is null ? line : line.Replace(SelfReference.Mark, self, StringComparison.Ordinal);
         var host = Host(self);
-        return FrameOf(printed, host) is { } frame && IsProved(frame) && Render(frame) == printed
-            && PartitionOf(frame) == reading.Parameters[..at] && Canonical(printed, host) == (line, self)
+        return FrameOf(printed, host) is { } frame && ProofOf(frame) is { } proof && Render(frame) == printed
+            && proof.Name == reading.Parameters[..at] && Canonical(printed, host) == (line, self)
                 ? (printed, frame) : null;
     }
 
@@ -501,20 +462,25 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
         return session.Render(NodeKind.Ability, frame);
     }
 
+    private static (string Name, bool CreatureOnly)? ProofOf(TriggeredAbilityDef frame)
+    {
+        if (TriggeredLinePartition.OwnerOf(frame) is { } owner)
+            return owner.Accepts(frame) ? (owner.Id, owner.RequiresCreature) : null;
+        if (!IsProved(frame)) return null;
+        return (PartitionOf(frame), frame.When is TriggerDef.AttacksSelf { While: not null } || IsFixedSelfCreatureToken(frame));
+    }
+
     private static string PartitionOf(TriggeredAbilityDef frame)
     {
-        if (IsInterveningAttackForm(frame)) return InterveningAttackForm;
         if (IsUpkeepTokenWithLandThreshold(frame)) return UpkeepLandTokens;
         if (frame.Effect is EffectDef.ExileTopForPlay) return UpkeepExilePlay;
         if (IsSpellCastPower(frame)) return SpellCastPower;
         if (IsCreatureCastPump(frame)) return CreatureCastPump;
         if (IsEntryToughnessLife(frame)) return EntryToughnessLife;
         if (IsEntryGoldCounter(frame)) return EntryGoldCounter;
-        if (IsEntryRevealFirstLand(frame)) return EntryRevealFirstLand;
         if (IsExpendOpponentDamage(frame)) return ExpendOpponentDamage;
         if (IsFilteredCastOpponentDamage(frame)) return FilteredCastOpponentDamage;
         if (IsMandatoryPlayerCastCounter(frame)) return MandatoryPlayerCastCounter;
-        if (IsCountedEntryDamage(frame)) return CountedEntryDamage;
         if (!frame.Optional)
         {
             if (frame.If is null) return PartitionOf(frame.When);

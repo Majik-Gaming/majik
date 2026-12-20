@@ -67,7 +67,10 @@ public readonly record struct AttackTarget(Guid DefendingPlayer, ObjectRef? Perm
 /// <param name="Declared">True when it was declared as an attacker (CR 508.1);
 /// false when it was put onto the battlefield attacking, which is "attacking"
 /// but never "attacked" (CR 508.4).</param>
-public sealed record Attack(ObjectRef Attacker, AttackTarget Target, bool Declared);
+public sealed record Attack(ObjectRef Attacker, AttackTarget Target, bool Declared)
+{
+    internal bool FirstDeclarationOfTurn { get; init; }
+}
 
 /// <summary>One creature blocking one attacking creature (CR 509.1g, 509.4).</summary>
 /// <param name="Blocker">The blocking creature.</param>
@@ -355,10 +358,14 @@ public sealed class CombatState
     public Attack? AttackOf(Permanent? creature)
     {
         if (creature is null || creature.Zone != ZoneType.Battlefield) return null;
-        var self = creature.Ref;
+        return RecordedAttackOf(creature.Ref);
+    }
+
+    private Attack? RecordedAttackOf(ObjectRef attacker)
+    {
         foreach (var attack in _data.Attacks)
         {
-            if (attack.Attacker == self) return attack;
+            if (attack.Attacker == attacker) return attack;
         }
         return null;
     }
@@ -371,6 +378,11 @@ public sealed class CombatState
     /// </summary>
     public object? DefenderOf(Permanent? creature) =>
         AttackOf(creature) is { } attack ? Resolve(attack.Target) : null;
+
+    /// <summary>The target of an attack still recorded for this exact object. An object that
+    /// left the battlefield keeps its prior record, while removal from combat clears it (CR 506.4, 608.2h).</summary>
+    internal object? DefenderOfRecordedAttack(ObjectRef attacker) =>
+        RecordedAttackOf(attacker) is { } attack ? Resolve(attack.Target) : null;
 
     /// <summary>CR 704.5w — an attacking creature is attacking <paramref name="permanent"/>.</summary>
     internal bool IsBeingAttacked(Permanent permanent) =>
@@ -501,13 +513,19 @@ public sealed class CombatState
     internal void PutAttacking(Permanent creature, AttackTarget target) =>
         AddAttack(creature, target, declared: false);
 
+    internal bool FirstDeclarationOfTurn(ObjectRef attacker) =>
+        _data.EverAttacking.TryGetValue(attacker, out var attack) && attack.FirstDeclarationOfTurn;
+
     private bool AddAttack(Permanent creature, AttackTarget target, bool declared)
     {
         ArgumentNullException.ThrowIfNull(creature);
         var data = _data;
         var self = creature.Ref;
         if (data.Attacks.Any(a => a.Attacker == self)) return false;
-        var attack = new Attack(self, target, declared);
+        var attack = new Attack(self, target, declared)
+        {
+            FirstDeclarationOfTurn = declared && !creature.AttackedOnTurn(Game.TurnNumber),
+        };
         Current = data with
         {
             Attacks = data.Attacks.Add(attack),

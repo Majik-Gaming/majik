@@ -79,7 +79,7 @@ public sealed class TriggeredLineCountedDamageWriterTests
         var row = Pool(name);
         var printed = PrintedLines.Of(row).Single(line => line.RecordText.EndsWith(Effect, StringComparison.Ordinal));
         var reading = Family.Read(row, printed.RecordText).Should().BeOfType<LineReading>().Which;
-        reading.Parameters.Should().StartWith(TriggeredLineFamily.CountedEntryDamage + ";");
+        reading.Parameters.Should().StartWith(CountedEntryDamagePartition.Name + ";");
         Family.TryRender(reading).Should().Be(printed.RecordText);
         Family.Define(reading)!.Value.Should().ContainSingle().Which.Should().BeOfType<TriggeredAbilityDef>();
     }
@@ -90,5 +90,26 @@ public sealed class TriggeredLineCountedDamageWriterTests
         FileOf(Pool("Dragon Tempest")).Should().Contain("new EffectDef.GrantKeywords").And.Contain("new EffectDef.DealDamage");
         FileOf(Pool("Scourge of Valkas")).Should().Contain("Flying").And.Contain("new EffectDef.DealDamage")
             .And.Contain("new EffectDef.ModifyPt");
+    }
+
+    [Fact]
+    public void AnUnprovedExplicitDealerCannotUseTheGenericTriggerWriter()
+    {
+        var row = Pool("Dragon Tempest");
+        var printed = PrintedLines.Of(row).Single(line => line.RecordText.EndsWith(Effect, StringComparison.Ordinal));
+        var frame = Assert.IsType<TriggeredAbilityDef>(Assert.Single(Family.Define(Family.Read(row, printed)!)!.Value));
+        var damage = Assert.IsType<EffectDef.DealDamage>(frame.Effect);
+        var otherSubtype = new QuantityDef.CountOf(new Affected.Each(Selector.Permanents(ObjectFilter.Is(CardSubtype.Bird) & ObjectFilter.YouControl)));
+        var writer = (IAbilitySourceWriter)Family;
+
+        var wrongCount = new TriggeredAbilityDef(frame.When,
+            new EffectDef.DealDamage(damage.Recipient!, otherSubtype, damage.Dealer), frame.Targets);
+        Assert.IsType<CountedEntryDamagePartition>(TriggeredLinePartition.OwnerOf(wrongCount));
+        Assert.Null(writer.TryWriteAbility(wrongCount, row.Name));
+
+        var fixedDamage = new TriggeredAbilityDef(frame.When,
+            new EffectDef.DealDamage(damage.Recipient!, QuantityDef.Of(2), damage.Dealer), frame.Targets);
+        Assert.Null(TriggeredLinePartition.OwnerOf(fixedDamage));
+        Assert.Null(writer.TryWriteAbility(fixedDamage, row.Name));
     }
 }
