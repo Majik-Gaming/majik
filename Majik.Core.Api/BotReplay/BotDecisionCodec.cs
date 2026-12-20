@@ -119,15 +119,31 @@ public static partial class BotDecisionCodec
         var recordedUnits = plan.Assignments.Select(a => new RecordedUnit(CostSymbol.Of(a.Unit.Color).ToString(),
             a.Unit.Source.CardId, a.Unit.Source.Incarnation, a.Unit.Restriction is not null, a.Unit.Rider is not null,
             a.Pays.ToString()) { Snow = a.Unit.Snow }).ToImmutableArray();
-        if (request is not null && !recordedUnits.IsEmpty)
-            recordedUnits = Payment.ReadProjectedPayment<ImmutableArray<RecordedUnit>>(request, plan, LocateUnits)
-                ?? recordedUnits;
+        var recordedActivations = plan.Activations.Select(a => new RecordedActivation(a.Source.CardId, a.Source.Incarnation, a.Ability)
+            { Output = a.Output }).ToArray();
+        if (request is not null && (!recordedUnits.IsEmpty || recordedActivations.Length > 0)
+            && Payment.ReadProjectedPayment<ImmutableArray<RecordedUnit>>(request, plan, LocateUnits) is { } projection)
+        {
+            recordedUnits = projection.Result;
+            if (projection.Abilities.OfType<ProjectedManaAbility>().Any(ability => ability.ActivationPayment is not null))
+            {
+                for (var i = 0; i < recordedActivations.Length; i++)
+                {
+                    var ability = projection.Abilities[i] as ProjectedManaAbility;
+                    recordedActivations[i] = recordedActivations[i] with
+                    {
+                        Output = ability?.ChoiceIndex ?? recordedActivations[i].Output,
+                        Funding = ability?.ActivationPayment is { } paid ? RecordFunding(projection.Prefixes[i], paid) : null,
+                    };
+                }
+                recordedUnits = [.. recordedUnits.Select((unit, i) => unit with { Lasts = plan.Assignments[i].Unit.Lasts })];
+            }
+        }
         return new ManaSourcesPayload(
             plan.Activations.Select(a => a.Source.CardId).ToList(),
             IsCancelled: false,
             new RecordedPlan(
-                plan.Activations.Select(a => new RecordedActivation(a.Source.CardId, a.Source.Incarnation, a.Ability)
-                    { Output = a.Output }).ToList(),
+                recordedActivations,
                 recordedUnits,
                 plan.LifePips.Select(c => c.ToString()).ToList()));
 
@@ -138,7 +154,7 @@ public static partial class BotDecisionCodec
             for (var i = 0; i < plan.Assignments.Length; i++)
             {
                 var assignment = plan.Assignments[i];
-                var position = remaining.FindIndex(index => pool.Units[index] == assignment.Unit);
+                var position = remaining.FindLastIndex(index => pool.Units[index] == assignment.Unit);
                 if (position < 0) return null;
                 var index = remaining[position];
                 if (remaining.Any(other => pool.Units[other] != assignment.Unit && pool.Units[other].Snow == assignment.Unit.Snow
@@ -151,9 +167,26 @@ public static partial class BotDecisionCodec
         }
     }
 
+    private static IReadOnlyList<RecordedManaInput> RecordFunding(ManaPool prefix, IReadOnlyList<ManaUnit> paid)
+    {
+        var remaining = Enumerable.Range(0, prefix.Total).ToList();
+        var inputs = new List<RecordedManaInput>(paid.Count);
+        foreach (var unit in paid)
+        {
+            // ManaPool.Remove spends the newest when two units are interchangeable.
+            var position = remaining.FindLastIndex(index => prefix.Units[index] == unit);
+            var index = remaining[position];
+            inputs.Add(new RecordedManaInput(index, unit.Color, unit.Source.CardId, unit.Source.Incarnation,
+                unit.Restriction is not null, unit.Rider is not null, unit.Snow, unit.Lasts));
+            remaining.RemoveAt(position);
+        }
+        return inputs;
+    }
+
     private static bool NamesUnit(RecordedUnit expected, ManaUnit unit) =>
         CostSymbol.Of(unit.Color).ToString() == expected.Mana && unit.Source == new ObjectRef(expected.SourceId, expected.Incarnation)
-        && (unit.Restriction is not null) == expected.Restricted && (unit.Rider is not null) == expected.Rider;
+        && (unit.Restriction is not null) == expected.Restricted && (unit.Rider is not null) == expected.Rider
+        && (expected.Lasts is null || unit.Lasts == expected.Lasts);
 
     public static BotDecisionPayload EncodeAttackers(CombatPlan plan)
         => new AttackersPayload(plan.Attackers
@@ -274,13 +307,41 @@ public static partial class BotDecisionCodec
             [.. recorded.Activations.Select(a => new ManaAbilityUse(new ObjectRef(a.SourceId, a.Incarnation), a.Ability)
                 { Output = a.Output })], [],
             [.. recorded.LifePips.Select(c => (NonManaChoice)new PhyrexianLife(Enum.Parse<ManaColor>(c)))]);
+        var hasFunding = recorded.Activations.Any(activation => activation.Funding is not null);
         // There is no unit identity to rebind. Validation still decides whether this answer pays.
-        if (recorded.Units.Count == 0) return PaymentAnswer.Of(plan);
+        if (recorded.Units.Count == 0 && !hasFunding) return PaymentAnswer.Of(plan);
         var symbols = recorded.Units.Select(unit => CostSymbol.TryParse(unit.Pays, out var symbol) ? symbol
             : throw Missing($"the symbol {unit.Pays}", "cost symbols")).ToArray();
-        var assignments = Payment.ReadProjectedPayment<ImmutableArray<UnitAssignment>>(request, plan, MatchUnits)
+        var projection = Payment.ReadProjectedPayment<ImmutableArray<UnitAssignment>>(request, plan, MatchUnits,
+                hasFunding ? BindFunding : null)
             ?? throw Missing("mana unit assignments", "the pool made by the recorded activations");
-        return PaymentAnswer.Of(plan with { Assignments = assignments });
+        if (hasFunding)
+            plan = plan with
+            {
+                Activations = [.. plan.Activations.Select((use, i) => recorded.Activations[i].Funding is null ? use
+                    : use with { ActivationPayment = (projection.Abilities[i] as ProjectedManaAbility)?.ActivationPayment })],
+            };
+        return PaymentAnswer.Of(plan with { Assignments = projection.Result });
+
+        bool BindFunding(int activation, ManaPool prefix, out IReadOnlyList<ManaUnit>? units)
+        {
+            units = null;
+            if (recorded.Activations[activation].Funding is not { } funding) return true;
+            var chosen = new List<ManaUnit>(funding.Count);
+            var used = new HashSet<int>();
+            foreach (var input in funding)
+            {
+                if (input.PoolIndex < 0 || input.PoolIndex >= prefix.Total || !used.Add(input.PoolIndex)) return false;
+                var unit = prefix.Units[input.PoolIndex];
+                if (unit.Color != input.Color || unit.Source != new ObjectRef(input.SourceId, input.Incarnation)
+                    || unit.Lasts != input.Lasts || unit.Snow != input.Snow
+                    || (unit.Restriction is not null) != input.Restricted || (unit.Rider is not null) != input.Rider)
+                    return false;
+                chosen.Add(unit);
+            }
+            units = chosen;
+            return true;
+        }
 
         ImmutableArray<UnitAssignment>? MatchUnits(ManaPool pool)
         {

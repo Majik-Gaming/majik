@@ -1,4 +1,6 @@
 using System.Text.Json.Serialization;
+using Majik.Core.Mana;
+using Majik.Core.ValueObjects;
 
 namespace Majik.Core.Api.BotReplay;
 
@@ -220,7 +222,15 @@ public sealed record RecordedActivation(Guid SourceId, int Incarnation, int Abil
 {
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public int? Output { get; init; }
+
+    /// <summary>Mana spent to activate this ability. An older log omitted this choice.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public IReadOnlyList<RecordedManaInput>? Funding { get; init; }
 }
+
+/// <summary>The position of a floating or previously produced unit in the pool immediately before an activation.</summary>
+public sealed record RecordedManaInput(int PoolIndex, ManaColor Color, Guid SourceId, int Incarnation,
+    bool Restricted, bool Rider, bool Snow, ManaDuration Lasts);
 
 /// <summary>A unit of a recorded plan: its type, the object that made it,
 /// whether it carries a restriction or a rider, and the symbol it pays.</summary>
@@ -234,6 +244,10 @@ public sealed record RecordedUnit(string Mana, Guid SourceId, int Incarnation, b
     /// <summary>Position in the projected pool when otherwise identical wire fields describe different mana.</summary>
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public int? PoolIndex { get; init; }
+
+    /// <summary>The lifetime of a unit in a plan that also records mana spent on activation.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public ManaDuration? Lasts { get; init; }
 }
 
 public sealed record AttackerPair(Guid AttackerId, RefTag Defender);
