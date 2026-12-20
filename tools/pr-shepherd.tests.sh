@@ -2127,6 +2127,96 @@ PY
 ready_line() { grep -F "$1 READY" <<<"$OUT"; }
 ready_has() { ready_line "$1" | grep -qF -- "$2"; }
 
+# Missing labels can conceal a builder assignment or review hold. Wait for
+# complete evidence before advertising the same head as ready for review.
+fresh
+world '[{"n":241,"draft":true,"more_labels":true,"contexts":'"$CI_GREEN"'},{"n":242,"more_labels":true,"contexts":'"$CI_GREEN"'}]'
+loop 3
+check "truncated labels defer review routing for a draft" test "$(event_count 'READY 241 ')" == 0
+check "truncated labels defer review routing out of draft" test "$(event_count 'READY 242 ')" == 0
+check "a draft with incomplete labels gives one explanation" test "$(event_count 'WAKE 241 green; read all labels')" == 1
+check "an open PR with incomplete labels gives one explanation" test "$(event_count 'WAKE 242 green; read all labels')" == 1
+check "incomplete label evidence never writes to GitHub" no_writes
+world '[{"n":241,"draft":true,"labels":["needs-agent"],"contexts":'"$CI_GREEN"'},{"n":242,"labels":["hold"],"contexts":'"$CI_GREEN"'}]'
+loop 1
+check "newly visible builder assignment still blocks review" test "$(event_count 'READY 241 ')" == 0
+check "newly visible review hold still blocks routing" test "$(event_count 'READY 242 ')" == 0
+world '[{"n":241,"draft":true,"contexts":'"$CI_GREEN"'},{"n":242,"contexts":'"$CI_GREEN"'}]'
+loop 2
+check "complete labels restore draft review routing on the same head" test "$(event_count 'READY 241 ')" == 1
+check "complete labels restore open PR review routing on the same head" test "$(event_count 'READY 242 ')" == 1
+check "review routing never writes to GitHub" no_writes
+
+dead_refresh 'NEEDS-AGENT 40 conflicts in Majik.Core/Source.cs'
+world '[{"n":40,"more_labels":true,"contexts":'"$CI_GREEN"'}]'
+loop 1
+check "partial labels defer the side effects of an interrupted refresh" no_writes
+check "partial labels preserve the refresh result for another pass" test -f "$T/dir/refreshing/40"
+world "$CONFLICTED"
+loop 1
+check "complete labels let the same refresh result resume once" test "$(count_calls 'issues/40/labels')" == 1
+check "resumed refresh consumes its marker" test ! -e "$T/dir/refreshing/40"
+
+fresh
+world '[{"n":243,"started":true,"more_labels":true,"committed":1500,"updated":1500,"contexts":'"$CI_GREEN"'}]'
+loop 1
+check "a partial label list cannot schedule unqueued triage" no_writes
+check "the partial read explains why it deferred triage" has 'read all labels before assigning a reviewer'
+
+fresh
+world '[{"n":244,"labels":["hold"]}]'
+loop 1
+world '[{"n":244,"more_labels":true}]'
+loop 1
+check "an unread hold is not recorded as removed" test "$(grep -c '^hclear:244 ' "$T/state" || true)" == 0
+world '[{"n":244,"sha":"beef","labels":["hold"]}]'
+loop 1
+check "a complete held head still wakes after an incomplete label read" test "$(event_count 'WAKE 244 held head changed 0000000 -> beef')" == 1
+check "a truncated held head has no write side effects" no_writes
+
+fresh
+world '[{"n":245,"labels":["hold"],"more_labels":true},{"n":246,"labels":["hold"],"more_labels":true,"mergeable":"CONFLICTING","mss":"DIRTY"}]'
+loop 1
+check "a visible hold still reports a conflict on an incomplete label page" test "$(event_count 'HELD 246 ')" == 1
+world '[{"n":245,"sha":"beef","labels":["hold"]},{"n":246,"labels":["hold"],"mergeable":"CONFLICTING","mss":"DIRTY"}]'
+loop 1
+check "a visible hold on the partial page preserves its earlier head" test "$(event_count 'WAKE 245 held head changed 0000000 -> beef')" == 1
+check "positive hold observations only report" no_writes
+
+fresh
+label_clock=$NOW
+world '[{"n":247,"labels":["needs-agent"],"more_labels":true},{"n":248,"labels":["hold"],"more_labels":true}]'
+loop 1
+now_is "$((label_clock + 46 * 60))"
+world '[{"n":247,"labels":["needs-agent"]},{"n":248,"labels":["hold"]}]'
+loop 1
+check "a visible agent label starts its inactivity timer on a partial page" test "$(event_count 'WAKE 247 needs-agent, no activity for 46 min')" == 1
+now_is "$((label_clock + 47 * 60))"
+world '[{"n":247,"labels":["needs-agent"]},{"n":248,"labels":["hold"]}]'
+loop 1
+check "a visible hold starts its inactivity timer on a partial page" test "$(event_count 'WAKE 248 hold, no activity for 47 min')" == 1
+check "agent timing does not write after incomplete observations" no_writes
+now_is "$label_clock"
+
+fresh
+world '[{"n":247,"labels":["needs-agent"],"more_labels":true},{"n":248,"labels":["hold"],"more_labels":true},{"n":249,"labels":["hold"],"more_labels":true}]'
+loop 1
+now_is "$((label_clock + 46 * 60))"
+loop 1
+check "a visible agent wakes even while the label page stays incomplete" test "$(event_count 'WAKE 247 needs-agent, no activity for 46 min')" == 1
+check "a visible hold still confirms the inactivity alert on a later pass" test "$(event_count 'WAKE 248 hold, no activity')" == 0
+now_is "$((label_clock + 47 * 60))"
+world '[{"n":247,"labels":["needs-agent"],"more_labels":true},{"n":248,"labels":["hold"],"more_labels":true},{"n":249,"more_labels":true}]'
+loop 1
+check "a visible hold wakes after confirmation while the label page stays incomplete" test "$(event_count 'WAKE 248 hold, no activity for 47 min')" == 1
+check "an omitted hold does not confirm a pending inactivity wake" test "$(event_count 'WAKE 249 hold, no activity')" == 0
+now_is "$((label_clock + 60 * 60))"
+loop 1
+check "incomplete label pages do not repeat a visible agent wake" test "$(event_count 'WAKE 247 needs-agent, no activity')" == 1
+check "incomplete label pages do not repeat a visible hold wake" test "$(event_count 'WAKE 248 hold, no activity')" == 1
+check "inactivity alerts from incomplete reads only report" no_writes
+now_is "$label_clock"
+
 # A new pull request is not held by the shepherd: no label, no comment, however often it looks.
 fresh
 world "$(draft 200 "$CI_RUNNING")"
@@ -2582,6 +2672,13 @@ check "approved, green and enqueued is QUIET (no agent to wake)" test "${OUT##*$
 shep --once
 check "a second pass for the same head enqueues nothing again" test "$(merged_calls)" == 1
 check "and does not remove the hold again" test "$(count_calls 'DELETE')" == 1
+
+fresh
+world "$(apr 302 '"labels":["needs-agent"],"more_labels":true')"
+loop 2
+check "an approval gives one incomplete-label explanation with needs-agent visible" test "$(event_count 'NOT-ENQUEUED 302 incomplete label list')" == 1
+check "an approval's evidence diagnostic replaces the generic review warning" test "$(event_count 'WAKE 302 .*some labels were not read')" == 0
+check "the partial approval makes no writes" no_writes
 
 # No hold on it: still enqueued, and no label is touched.
 fresh

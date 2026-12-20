@@ -68,6 +68,18 @@ public static class ScenarioKit
         return card;
     }
 
+    /// <summary>CR 601.2b, 107.3. Announce X through the caster's decision and leave the paid spell on the stack.</summary>
+    internal static async Task<Majik.Core.Spells.Spell> CastForX(TestGame game, Player player, Card card, int x, string mana)
+    {
+        game.AddMana(player, mana);
+        game.Script(player).QueueX(x);
+        (await game.CastAsync(player, card)).Should().BeTrue($"{card.Name} can be cast for X = {x}");
+        var spell = game.Services.Stack.Top.Should().BeAssignableTo<Majik.Core.Spells.Spell>().Subject;
+        spell.Card.Should().BeSameAs(card);
+        spell.ChosenX.Should().Be(x);
+        return spell;
+    }
+
     /// <summary>CR 707.10 — <paramref name="caster"/> casts the spell and <paramref name="copier"/> copies it with
     /// the same targets; both resolve. A copier who is not the caster controls the copy, so "you" of the copy is
     /// the copier: give another player to show that.</summary>

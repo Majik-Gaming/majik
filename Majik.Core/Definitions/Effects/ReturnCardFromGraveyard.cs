@@ -7,7 +7,7 @@ namespace Majik.Core.Definitions;
 
 public abstract partial record EffectDef
 {
-    /// <summary>Return one still-legal target from a graveyard to its owner's hand (CR 400.3, 608.2b, 701.20).</summary>
+    /// <summary>Return one still-legal target from a graveyard to its owner's hand (CR 400.3, 608.2b).</summary>
     public sealed record ReturnCardFromGraveyard(int TargetSlot) : EffectDef
     {
         internal override BotIntent Intent => BotIntent.Draw;
