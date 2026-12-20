@@ -26,10 +26,14 @@ Majik.Core/CardText/LineText.cs	Majik.Core.Tests	class	CardText.PrintedParagraph
 Majik.Core/CardText/Families/AdditionalEntryCountersFamily.cs	Majik.Core.Tests	class	CardText.PrintedParagraphScopeTests	-	entry counter reader uses the unconditional paragraph lookup
 Majik.Bot.Probes/Commander*.cs	Majik.Bot.Tests	class	Probes.CommanderAdmissionTests	1	#6640: Commander admission aggregation and build revision
 Majik.Bot.Probes/CommanderAdmission.cs	Majik.Bot.Tests	class	FullGameGate.CommanderFullGameGateTests	-	#6640: shared production admission before each Commander game
+Majik.Bot.Probes/CommanderAdmissionComparison.cs	Majik.Bot.Tests	class	Probes.CommanderAdmissionComparisonTests	-	Project 348594740: exact stock Commander admission changes
+Majik.Bot.Probes/CommanderAuditJson.cs	Majik.Bot.Tests	class	Probes.CommanderAdmissionComparisonTests	-	Project 348594740: strict parsing of Commander admission evidence
 Majik.Bot.Probes/StockCommanderLists.cs	Majik.Bot.Tests	class	Probes.CommanderAdmissionTests	1	#6640: exact stock Commander fixtures
 Majik.Core.Api/DeckCheck.cs	Majik.Bot.Tests	class	Probes.CommanderAdmissionTests	1	#6640: the audit preserves the production admission verdict
 Majik.Console/Commands/CommanderAuditCommand.cs	Majik.Core.Tests	class	CardData.CommanderAuditCommandTests	-	#6640: Commander audit command outcomes and report paths
+Majik.Console/Commands/CommanderAuditCompareCommand.cs	Majik.Core.Tests	class	CardData.CommanderAuditCompareCommandTests	-	Project 348594740: comparison command outcomes and private report paths
 Majik.Console/Program.cs	Majik.Core.Tests	class	CardData.CommanderAuditCommandTests	-	#6640: Commander audit command registration
+Majik.Console/Program.cs	Majik.Core.Tests	class	CardData.CommanderAuditCompareCommandTests	-	Project 348594740: Commander admission comparison registration
 tools/commander-audit.ps1	Majik.Core.Tests	class	CardData.CommanderAuditCommandTests	-	#6640: command outcomes before the launcher publishes evidence
 tools/commander-audit-snapshot.ps1	Majik.Core.Tests	class	CardData.CommanderAuditCommandTests	-	#6640: build only the requested snapshot
 Majik.Core/CardData/**	Majik.Core.Api.Tests	class	DoneRecords.ConstructedLineGuardTests	7	#6312: named deck construction must install every claimed typed activation
