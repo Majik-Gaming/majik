@@ -505,6 +505,17 @@ Majik.Core/Effects/EffectiveManaAbilities.cs	Majik.Core.Tests	class	CardData.Blo
 Majik.Core/CardData/OracleManaBinder.cs	Majik.Core.Tests	class	CardData.BloodMoonTests	0.1	#6287: typed duals acquire exactly one ability per subtype
 Majik.Core/Effects/CopyEffects.cs	Majik.Core.Tests	class	CardData.Factories.ThespiansStageFactoryTests	0.1	#6287: the copier has the copied object’s mana
 Majik.Core/Effects/CopyEffects.cs	Majik.Core.Tests	class	CardData.Factories.TheMycosynthGardensFactoryTests	0.1	#6287: the copier has the copied object’s mana
+Majik.Core/Effects/CopyEffects.cs	Majik.Core.Api.Tests	class	Families.QualifiedCreatureEntryCopyInAGameTests	-	#5222: the source qualifies on effective stats and the copy gets legal copiable values
+Majik.Core/Effects/EntersAsCopy.cs	Majik.Core.Api.Tests	class	EntersAsCopyInAGameTests	-	#5222: ordinary candidates, choices and entry-copy termination
+Majik.Core/Effects/EntersAsCopy*.cs	Majik.Core.Api.Tests	class	Families.QualifiedCreatureEntryCopyInAGameTests	-	#5222: qualified choices and copied replacements in a real game and fork
+Majik.Core/CardData/EntersAsCopyBinder.cs	Majik.Core.Tests	class	CardData.EntersAsCopyPoolGuardTests	-	#5222: the exact source qualifiers and unread pool list
+Majik.Core/CardData/EntersAsCopyBinder.cs	Majik.Core.Tests	class	CardData.EntersAsCopyTerminationGuardTests	-	#5222: a copied ability gets one opportunity for each entry
+Majik.Core/CardData/EntersAsCopyBinder.cs	Majik.Core.Tests	class	CardData.QualifiedEntryCopyReaderTests	-	#5222: qualified grammar, exceptions and paragraph scope
+Majik.Core/CardData/EntersAsCopyBinder.cs	Majik.Core.Api.Tests	class	Families.QualifiedCreatureEntryCopyInAGameTests	-	#5222: the reader has a live generated binding
+Majik.Core/CardText/Families/QualifiedCreatureEntryCopyFamily.cs	Majik.Core.Tests	class	CardData.QualifiedEntryCopyReaderTests	-	#5222: an exact ordinary line reads, writes and cites the same definition
+Majik.Core/CardText/Families/QualifiedCreatureEntryCopyFamily.cs	Majik.Core.Api.Tests	class	Families.QualifiedCreatureEntryCopyInAGameTests	-	#5222: every generated card of this shape casts and copies
+Majik.Core/Definitions/Frames/QualifiedCreatureEntryCopyDef.cs	Majik.Core.Tests	class	CardData.EntersAsCopyTerminationGuardTests	-	#5222: definition entry replacement identity survives copying
+Majik.Core/Definitions/Frames/QualifiedCreatureEntryCopyDef.cs	Majik.Core.Api.Tests	class	Families.QualifiedCreatureEntryCopyInAGameTests	-	#5222: the generated entry replacement and its fork
 Majik.Core/Effects/ContinuousEffectsService.LostAbilities.cs	Majik.Core.Tests	class	CardData.Factories.ThespiansStageFactoryTests	0.1	#6287: the copier has the copied object’s mana
 Majik.Core/Effects/ContinuousEffectsService.LostAbilities.cs	Majik.Core.Tests	class	CardData.Factories.TheMycosynthGardensFactoryTests	0.1	#6287: the copier has the copied object’s mana
 Majik.Core/Cards/Card.TransformedFace.cs	Majik.Core.Tests	class	CardData.Factories.ThespiansStageFactoryTests	0.1	#6287: the copier has the copied object’s mana

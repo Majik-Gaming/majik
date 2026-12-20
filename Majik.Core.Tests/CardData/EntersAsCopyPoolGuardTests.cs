@@ -15,7 +15,7 @@ public sealed class EntersAsCopyPoolGuardTests
     // #5222 — what may be copied, or when, is not read: the line is not bound.
     private static readonly string[] NotBound =
     [
-        "Activated Sleeper", "Deceptive Frostkite", "Essence of the Wild", "Ezri Dax, Newly Joined",
+        "Activated Sleeper", "Essence of the Wild", "Ezri Dax, Newly Joined",
         "Infinite Reflection", "Mockingbird", "Protean Raider", "Sakashima's Protege",
         "The Fourteenth Doctor", "The Master, Formed Anew", "The Mimeoplasm",
     ];
@@ -72,7 +72,8 @@ public sealed class EntersAsCopyPoolGuardTests
                 var s = p.Value.Line!.Sources;
                 var kinds = s.AnyOf.Select(k =>
                     $"{(k.Nonland ? "n " : "")}{k.Subtype?.ToString()}{(k.Subtype is not null && k.Type is not null ? " " : "")}{k.Type?.ToString() ?? (k.Subtype is null ? "Permanent" : "")}");
-                return $"{s.Zone}/{s.From}: {string.Join('|', kinds)}";
+                var threshold = s.MinimumPower is { } power ? $" (power >= {power})" : "";
+                return $"{s.Zone}/{s.From}: {string.Join('|', kinds)}{threshold}";
             });
 
         foreach (var (name, line) in sources.OrderBy(s => s.Key, StringComparer.Ordinal))
@@ -88,6 +89,7 @@ public sealed class EntersAsCopyPoolGuardTests
         ["Copy Artifact"] = "Battlefield/Anyone: Artifact",
         ["Copy Enchantment"] = "Battlefield/Anyone: Enchantment",
         ["Copy Land"] = "Battlefield/Anyone: Land",
+        ["Deceptive Frostkite"] = "Battlefield/You: Creature (power >= 4)",
         ["Dominion Saboteur"] = "Battlefield/Anyone: Artifact|Creature",
         ["Echoing Deeps"] = "Graveyard/Anyone: Land",
         ["Estrid's Invocation"] = "Battlefield/You: Enchantment",
