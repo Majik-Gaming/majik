@@ -1,0 +1,6 @@
+card	line	proved by	text
+Thundermane Dragon	hash	3ad3bd51c9f8c119	
+Thundermane Dragon	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R} Creature — Dragon 4/4
+Thundermane Dragon	1	family:combat-keyword(flying)	Flying
+Thundermane Dragon	2	family:library-top-look(private)	You may look at the top card of your library any time.
+Thundermane Dragon	3	family:library-top-creature-haste(4)	You may cast creature spells with power 4 or greater from the top of your library. If you cast a creature spell this way, it gains haste until end of turn.

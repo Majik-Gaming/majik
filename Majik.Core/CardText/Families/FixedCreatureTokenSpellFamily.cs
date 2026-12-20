@@ -3,7 +3,7 @@ using Majik.Core.Definitions;
 
 namespace Majik.Core.CardText.Families;
 
-/// <summary>A spell whose entire instruction creates one or two identical creature tokens.</summary>
+/// <summary>A spell whose entire instruction creates one to four identical creature tokens.</summary>
 public sealed class FixedCreatureTokenSpellFamily : WholeLineFamily, IAbilitySourceWriter
 {
     public const string FamilyName = "fixed-creature-token-spell";
@@ -41,7 +41,7 @@ public sealed class FixedCreatureTokenSpellFamily : WholeLineFamily, IAbilitySou
             is EffectDef.CreateCreatureTokens tokens && Supported(tokens) && Print(tokens) == text ? tokens : null;
 
     private static bool Supported(EffectDef.CreateCreatureTokens tokens) =>
-        tokens is { Count: QuantityDef.Fixed { Value: 1 or 2 }, Keywords: [] or ["Flying"] }
+        tokens.Count is QuantityDef.Fixed
         && CreatureTokenEffectFamily.CanWrite(tokens);
 
     private static string Print(EffectDef.CreateCreatureTokens tokens)
