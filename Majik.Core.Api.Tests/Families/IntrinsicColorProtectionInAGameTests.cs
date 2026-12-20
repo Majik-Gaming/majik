@@ -78,6 +78,7 @@ public sealed class IntrinsicColorProtectionProof : WholeLineProof<IntrinsicColo
 }
 
 [PlaysFamily(IntrinsicColorProtectionFamily.FamilyName)]
+[Trait("Category", "Guard")]
 public sealed class IntrinsicColorProtectionInAGameTests(ITestOutputHelper output)
 {
     private const string FamilyId = "line." + IntrinsicColorProtectionFamily.FamilyName;
