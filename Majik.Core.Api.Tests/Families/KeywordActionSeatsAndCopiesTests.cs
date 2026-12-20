@@ -237,5 +237,5 @@ public sealed class KeywordActionSeatsAndCopiesTests
     }
 
     private static List<Permanent> Soldiers(Player player) =>
-        player.Zones.Battlefield.GetCards().OfType<Permanent>().Where(p => p.IsToken && p.Name == "Soldier").ToList();
+        player.Zones.Battlefield.GetCards().OfType<Permanent>().Where(p => p.IsToken && p.Name == "Soldier Token").ToList();
 }

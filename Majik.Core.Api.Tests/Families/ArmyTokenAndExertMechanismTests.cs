@@ -293,7 +293,7 @@ public sealed class ArmyTokenAndExertMechanismTests
         await game.ResolveAsync();
         await Cast(game, game.Alice, "Dragon Fodder");
         await game.ResolveAsync();
-        var goblin = (Creature)Tokens(game.Alice, "Goblin")[0];
+        var goblin = (Creature)Tokens(game.Alice, "Goblin Token")[0];
         // What happened to the token since is not copied (CR 707.2).
         using (game.Game.EnterScope())
         {
@@ -312,8 +312,8 @@ public sealed class ArmyTokenAndExertMechanismTests
         await game.ResolveAsync();
 
         offered.Should().HaveCount(4).And.OnlyContain(c => c.Controller == game.Alice && ((Permanent)c).IsToken);
-        Tokens(game.Alice, "Soldier").Should().HaveCount(2);
-        var goblins = Tokens(game.Alice, "Goblin");
+        Tokens(game.Alice, "Soldier Token").Should().HaveCount(2);
+        var goblins = Tokens(game.Alice, "Goblin Token");
         goblins.Should().HaveCount(3);
         var copy = (Creature)seen.Should().ContainSingle().Subject.Objects.Single();
         copy.Should().NotBeSameAs(goblin);
@@ -340,7 +340,7 @@ public sealed class ArmyTokenAndExertMechanismTests
         await Cast(game, game.Alice, "Wake the Reflections");
         await game.ResolveAsync();
 
-        Tokens(game.Alice, "Soldier").Should().HaveCount(4, "it creates twice that many of those tokens (CR 614.1a)");
+        Tokens(game.Alice, "Soldier Token").Should().HaveCount(4, "it creates twice that many of those tokens (CR 614.1a)");
     }
 
     [Fact]
@@ -358,7 +358,7 @@ public sealed class ArmyTokenAndExertMechanismTests
         await CastAndCopy(game, "Wake the Reflections");
 
         seen.Select(e => e.Action).Should().Equal(F.Populate, F.Populate);
-        Tokens(game.Alice, "Goblin").Should().HaveCount(4);
+        Tokens(game.Alice, "Goblin Token").Should().HaveCount(4);
     }
 
     [Fact]
@@ -369,7 +369,7 @@ public sealed class ArmyTokenAndExertMechanismTests
         var seen = game.Record<KeywordActionEvent>();
         await Cast(game, game.Alice, "Dragon Fodder");
         await game.ResolveAsync();
-        var goblins = Tokens(game.Alice, "Goblin");
+        var goblins = Tokens(game.Alice, "Goblin Token");
 
         // The choice is made on resolution and targets nothing (CR 608.2d): the
         // tokens that left in response are not there to be chosen.
@@ -377,7 +377,7 @@ public sealed class ArmyTokenAndExertMechanismTests
         foreach (var goblin in goblins) Leave(game, goblin);
         await game.ResolveAsync();
 
-        Tokens(game.Alice, "Goblin").Should().BeEmpty();
+        Tokens(game.Alice, "Goblin Token").Should().BeEmpty();
         seen.Should().ContainSingle().Which.Objects.Should().BeEmpty();
     }
 

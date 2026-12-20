@@ -13,9 +13,9 @@ namespace Majik.Core.Effects;
 /// is cancelled, then an optional <see cref="OnPrevent"/> callback runs
 /// with the prevented amount so riders ("deals that much damage to that
 /// source's controller", "you gain life equal to the damage prevented")
-/// can fire. The bus uses the shield up before <see cref="Replace"/> runs
-/// (CR 614.5, 615.5), so the damage a rider deals is a new event that this
-/// shield does not see again. Auto-drops at end of turn via
+/// can fire. The bus uses the shield up before the rider runs, including when
+/// a simultaneous hit commits (CR 614.5, 615.5). Damage dealt by the rider
+/// starts a new event. Auto-drops at end of turn via
 /// <see cref="IEndOfTurnExpirable"/>.
 ///
 /// "Choose a source" is lossy at v1 — we accept the first qualifying
