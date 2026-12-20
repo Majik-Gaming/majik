@@ -698,6 +698,7 @@ Majik.Core/Game/TurnDriver.cs	Majik.Core.Tests	class	Simulation.CombatStateResum
 Majik.Core/Services/ZoneService.LibraryCast.cs	Majik.Core.Api.Tests	class	LibraryTopSnapshotTests	-	Milling during a library cast skips the proposed spell and waits to reveal
 Majik.Core/Services/ZoneService.LibraryCast.cs	Majik.Core.Api.Tests	class	FaceRecoveryGameTests	-	A cancelled library cast keeps its mill through restoration, retry and replay
 Majik.Core/Game/Casting/ProposeTheSpell.cs	Majik.Core.Api.Tests	class	LibraryTopSnapshotTests	-	The proposed library spell is unavailable to costs when its proposal begins
+Majik.Core/Game/Offering/CastOptions.cs	Majik.Core.Api.Tests	class	LibraryTopSnapshotTests	-	Library offers quote the post-proposal payment price
 Majik.Core/Game/Casting/CastPipeline.cs	Majik.Core.Api.Tests	class	LibraryTopSnapshotTests	-	Payment offers read the library after excluding the proposed spell
 Majik.Core/Payments/ManaAvailability.cs	Majik.Core.Api.Tests	class	LibraryTopSnapshotTests	-	A library payment offer cannot reuse mana sources cached before the proposal
 Majik.Core/Zones/LibraryReadProjection.cs	Majik.Core.Api.Tests	class	LibraryTopSnapshotTests	-	Only the dry cast reads the projected library, including nested checks

@@ -394,6 +394,47 @@ public sealed class LibraryTopSnapshotTests
         }
     }
 
+    [Theory]
+    [InlineData(2, false, false, 2)]
+    [InlineData(2, false, true, 1)]
+    [InlineData(2, true, false, 1)]
+    [InlineData(4, false, false, 2)]
+    [InlineData(4, false, true, 1)]
+    [InlineData(4, true, false, 1)]
+    public async Task TheLibraryOfferQuotesThePaymentPriceAfterTheProposedCardLeaves(
+        int seats, bool discountWhenEmpty, bool secondLibraryCard, int expectedMana)
+    {
+        var librarySize = 7 + (seats == 2 ? 0 : 1) + (secondLibraryCard ? 2 : 1);
+        var actor = new Seat(Battlefield: ["Mystic Forge", .. Enumerable.Repeat("Wastes", expectedMana)],
+            Library: Enumerable.Repeat("Mind Stone", librarySize).ToArray(), Wastes: 0);
+        var table = seats == 4 ? LiveTable.Create(actor, new Seat(), new Seat(), new Seat()) : LiveTable.Create(actor, new Seat());
+        using var facade = table.Facade;
+        table.KeepOpeningHands = true;
+        foreach (var card in table.Alice.Zones.Library.CardsView.Cast<Card>())
+            card.AddAbility(new CostReductionAbility(
+                player => (player.Zones.Library.Count == 0) == discountWhenEmpty ? 1 : 0, "Library count"));
+
+        Card? top = null;
+        string? quoted = null;
+        await table.RunAsync(prompt =>
+        {
+            if (top is not null || !table.AliceTurn || !table.IsMain || prompt.LegalActions is not { } actions) return null;
+            Assert.Equal(secondLibraryCard ? 2 : 1, table.Alice.Zones.Library.Count);
+            top = Assert.IsAssignableFrom<Card>(table.Alice.Zones.Library.CardsView[0]);
+            var option = Assert.Single(actions.CastOptions ?? [], way => way.CardInstanceId == top.InstanceId && way.Id == "normal");
+            quoted = option.ManaCost;
+            return new CastSpellCommand(top.InstanceId, [], null, null) { CastOptionId = option.Id };
+        });
+
+        Assert.Empty(table.Problems);
+        Assert.NotNull(top);
+        var payment = Assert.Single(table.Prompts, prompt => prompt.ManaPayment?.SourceName == "Mind Stone");
+        Assert.Equal($"{{{expectedMana}}}", payment.ManaPayment!.TotalCost);
+        Assert.Equal(payment.ManaPayment.TotalCost, quoted);
+        Assert.Equal(expectedMana, top.TotalManaSpentThisCast);
+        Assert.Equal(ZoneType.Battlefield, top.Zone);
+    }
+
     [Fact]
     public void CachedManaForTheHandDoesNotPayForTheLastLibrarySpell()
     {
