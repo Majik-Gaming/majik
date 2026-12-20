@@ -122,7 +122,8 @@ public sealed class Grammar
         {
             phrase = phrase with { Card = phrase.Card ?? Card };
             if (kind == NodeKind.Ability && phrase.Card is { } card)
-                return LineText.UnconditionalParagraph(card, LineText.Bare(phrase.Text)) is { } printed
+                return LineText.UnconditionalParagraph(card, LineText.Bare(phrase.Text), typeof(TNode) == typeof(LineReading))
+                    is { } printed
                     ? ReadOccurrence<TNode>(printed, card) : default;
             return ReadCore<TNode>(kind, phrase);
         }
@@ -130,9 +131,11 @@ public sealed class Grammar
         internal TNode? ReadOccurrence<TNode>(PrintedLine line, CardEntity card)
             where TNode : notnull, IEquatable<TNode>
         {
-            if (!PrintedLines.Contains(card, line) || !LineText.IsUnconditional(line)) return default;
+            if (!PrintedLines.Contains(card, line)) return default;
             if (typeof(TNode) == typeof(LineReading))
-                return ReadCore<TNode>(NodeKind.Ability, new Phrase(line.RecordText, card) { Occurrence = line });
+                return LineText.IsUnconditional(line) || LineText.IsUnconditionalModal(line)
+                    ? ReadCore<TNode>(NodeKind.Ability, new Phrase(line.RecordText, card) { Occurrence = line }) : default;
+            if (!LineText.IsUnconditional(line)) return default;
             var face = line.Face is null ? card : LineText.FaceEntity(card, line.Face);
             return face is null ? default : ReadCore<TNode>(NodeKind.Ability, new Phrase(line.Text, face));
         }
