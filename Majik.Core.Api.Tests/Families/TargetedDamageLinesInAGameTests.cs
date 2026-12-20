@@ -5,6 +5,7 @@ using Majik.Core.Api.Tests.NodePilot;
 using Majik.Core.CardData;
 using Majik.Core.CardData.Parsing;
 using Majik.Core.CardText;
+using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
 using Majik.Core.Abilities;
 using Majik.Core.Events;
@@ -22,7 +23,7 @@ using StackSpell = Majik.Core.Spells.Spell;
 
 namespace Majik.Core.Api.Tests.Families;
 
-/// <summary>Fixed creature-damage spells, including named definitions with a separate typecycling activation.
+/// <summary>Fixed creature-damage spells, including named definitions with a separate ability.
 /// Each is cast by name for its printed cost at two and three seats (CR 115.1a, 120.1, 120.3e).</summary>
 [Trait("Category", "DeckCardBehaviour")]
 [Trait("Category", "Guard")]
@@ -38,15 +39,20 @@ public sealed class TargetedDamageLinesInAGameTests
     public static bool Plays(CardEntity card, PrintedLine line) =>
         card.Layout == "normal" && card.Faces.Count == 0
         && (PrintedLines.Of(card).All(other => other.Number == 0 || other.Number == line.Number)
-            || SiblingCycling(card, line) is not null);
+            || SiblingCycling(card, line) is not null
+            || SiblingOfDefinedCard(card, line) is { } sibling && GraveyardReturn.Read(card, sibling.RecordText) is not null);
 
     private static readonly ZoneKeywordFamily ZoneFamily = new();
+    private static readonly PaidGraveyardReturnTriggerFamily GraveyardReturn = new();
 
     private static CyclingDef? SiblingCycling(CardEntity card, PrintedLine spellLine) =>
-        NamedCardFactory.DeclaredDefinitionOf(card.Name) is not null
-            && PrintedLines.Of(card).Where(other => other.Number != 0 && other.Number != spellLine.Number).ToArray()
-            is [var other] && ZoneFamily.Read(card, other.RecordText) is { } read
+        SiblingOfDefinedCard(card, spellLine) is { } other && ZoneFamily.Read(card, other.RecordText) is { } read
             && ZoneFamily.Define(read) is { } abilities && abilities is [CyclingDef cycling] ? cycling : null;
+
+    private static PrintedLine? SiblingOfDefinedCard(CardEntity card, PrintedLine spellLine) =>
+        NamedCardFactory.DeclaredDefinitionOf(card.Name) is not null
+        && PrintedLines.Of(card).Where(other => other.Number != 0 && other.Number != spellLine.Number).Take(2).ToArray() is [var sibling]
+            ? sibling : null;
 
     public static TheoryData<string, int, string, bool, string> WithTypecycling()
     {
@@ -66,7 +72,7 @@ public sealed class TargetedDamageLinesInAGameTests
         return data;
     }
 
-    public static TheoryData<string, int, string, bool> Standalones() => new()
+    public static TheoryData<string, int, string, bool> WithoutCycling() => new()
     {
         { "Bathe in Dragonfire", 4, "{2}{R}", false },
         { "Bombard", 4, "{2}{R}", true },
@@ -82,11 +88,12 @@ public sealed class TargetedDamageLinesInAGameTests
         { "Ragefire", 3, "{1}{R}", false },
         { "Repulsor Rays", 3, "{R}", false },
         { "Scorching Shot", 5, "{R}{R}", false },
+        { "Spit Flame", 4, "{2}{R}", true },
     };
 
     [Fact]
     public void TheClaimedCardsAreExactlyThoseWithGames() =>
-        Family.PlayedCards().Should().BeEquivalentTo(Standalones().Select(row => (string)row[0])
+        Family.PlayedCards().Should().BeEquivalentTo(WithoutCycling().Select(row => (string)row[0])
             .Concat(WithTypecycling().Select(row => (string)row[0]))
             .Concat(CombatInstants().Select(row => (string)row[0])));
 
@@ -158,7 +165,7 @@ public sealed class TargetedDamageLinesInAGameTests
     }
 
     [Theory]
-    [MemberData(nameof(Standalones))]
+    [MemberData(nameof(WithoutCycling))]
     public async Task TheSpellPaysItsPrintedCostAndDamagesOnlyItsCreature(string name, int amount, string cost, bool instant)
     {
         var row = EmbeddedCardRepository.Shared.GetByName(name)!;

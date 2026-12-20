@@ -80,8 +80,9 @@ internal struct TriggerBinder(
         if (original.Program is not { CanBuild: true } program || !original.CarriesOnlyItsProgram) return null;
         var bearer = original.Source switch
         {
-            // CR 702.40a: storm is the one program of a card that need not be a permanent. Any other
-            // source the copy does not hold as a permanent is reported, never cast to one.
+            // A typed frame builds on an ICard, including an instant's graveyard ability (CR 113.6m).
+            ICard card when program is TriggerProgram.FrameProgram => CopyCard(card),
+            // Storm can also have a nonpermanent bearer (CR 702.40a).
             ICard spell when program is TriggerProgram.KeywordProgram { Keyword: Keywords.StormHelper.Keyword } => CopyCard(spell),
             Permanent permanent => CopyCard(permanent) as Permanent,
             Dungeons.Dungeon dungeon when program is TriggerProgram.RuleProgram { Kind: RuleTrigger.DungeonRoom }
