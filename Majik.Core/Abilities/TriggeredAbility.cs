@@ -305,8 +305,8 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
     /// <see cref="ResolutionContext.ChosenModes"/> carries it to the effect.
     /// </summary>
     public IReadOnlyList<int>? ChosenModes => _chosenModes;
-    // Ordinary abilities and legacy modal abilities keep the original trace slot. Only a typed
-    // modal ability allocates a ledger, when its first choice is put on the stack (CR 603.3c).
+    // Ordinary abilities and legacy modal abilities keep the original trace slot. A typed firing
+    // records its announcement when it goes on the stack (CR 603.3c).
     private IModalResolutionState? _modalState;
 
     internal ModalResolution? ModalPlay
@@ -314,7 +314,7 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
         get => _modalState?.Trace;
         set
         {
-            if (_modalState is ModalEntries entries) entries.Trace = value;
+            if (_modalState is ModalStackState state) state.Trace = value;
             else _modalState = value;
         }
     }
@@ -324,26 +324,30 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
 
     internal readonly record struct AnnouncedMode(IReadOnlyList<int> Choice, ModalResolution? Trace);
 
+    // CR 603.3, 707.10: keep the firing's event and linked abilities with the announced choice.
+    private readonly record struct ModalEntry(Guid Id, AnnouncedMode Mode, TriggerFiring Firing,
+        Layers.Timestamp CopyEffect, int? CopiedFlipFace);
+
     private sealed record CopiedMode(ModalResolution? Trace, int? SourceTransforms) : IModalResolutionState;
 
-    private sealed class ModalEntries : IModalResolutionState
+    private sealed class ModalStackState(ModalEntry entry) : IModalResolutionState
     {
-        internal readonly Dictionary<Guid, AnnouncedMode> Entries = new();
+        internal ModalEntry? Entry { get; set; } = entry;
         public ModalResolution? Trace { get; set; }
     }
 
-    private void SaveMode(Guid entryId, AnnouncedMode choice)
-    {
-        var entries = _modalState as ModalEntries;
-        if (entries is null) _modalState = entries = new ModalEntries();
-        entries.Entries[entryId] = choice;
-    }
+    internal bool HasStackedMode => _modalState is ModalStackState;
+
+    private void SaveMode(Guid entryId, AnnouncedMode choice) =>
+        _modalState = new ModalStackState(new(entryId, choice, Firing, CopyEffect, CopiedFlipFace));
+
+    private ModalEntry? ModalEntryOf(Guid entryId) =>
+        _modalState is ModalStackState { Entry: { } entry } && entry.Id == entryId ? entry : null;
 
     internal AnnouncedMode? ModeOfEntry(Guid entryId)
     {
         if (!HasTypedMode) return null;
-        lock (_firingStamps)
-            return _modalState is ModalEntries entries && entries.Entries.TryGetValue(entryId, out var mode) ? mode : null;
+        lock (_firingStamps) return ModalEntryOf(entryId)?.Mode;
     }
 
     /// <summary>CR 700.2g, 707.10b: copy an announced typed mode, using the exact source of that entry.</summary>
@@ -354,22 +358,25 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
             throw new InvalidOperationException("Only an announced targetless typed modal trigger can be copied here.");
 
         (ObjectRef? Object, Player? Controller, int? Transforms, Layers.DurationHistory? History) stamp;
-        AnnouncedMode mode;
+        ModalEntry entry;
         lock (_firingStamps)
         {
-            if (!_entryStamps.TryGetValue(entryId, out stamp) || _modalState is not ModalEntries entries
-                || !entries.Entries.TryGetValue(entryId, out mode))
+            if (!_entryStamps.TryGetValue(entryId, out stamp) || ModalEntryOf(entryId) is not { } announced)
                 throw new InvalidOperationException("The trigger entry has no announced mode to copy.");
+            entry = announced;
         }
+        if (controller.HasLost || ((stamp.Controller ?? _builtFor).Game is { } game && !ReferenceEquals(controller.Game, game)))
+            throw new InvalidOperationException("The copy needs a controller still in this game.");
 
         // CR 707.10. The copy belongs to its own controller and is independent of the source's registration.
         var copy = program.Frame.Build(source, controller);
         copy.SourceObject = stamp.Object;
         copy.ControllerWhenTriggered = controller;
         copy._sourceHistory = stamp.History;
-        copy.Firing = Firing;
-        copy.CopyEffect = CopyEffect;
-        copy.CopiedFlipFace = CopiedFlipFace;
+        copy.Firing = entry.Firing;
+        copy.CopyEffect = entry.CopyEffect;
+        copy.CopiedFlipFace = entry.CopiedFlipFace;
+        var mode = entry.Mode;
         copy._chosenModes = mode.Choice;
         copy._modalState = new CopiedMode(
             mode.Trace ?? ModalResolutionTrace.Capture(source, controller, copy.ModeRequest!.Modes.Count, mode.Choice),
@@ -643,7 +650,6 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
                 if (_modalState is CopiedMode copied) transforms = copied.SourceTransforms;
                 SaveMode(entryId, new(_chosenModes!, ModalPlay));
                 _chosenModes = null;
-                ModalPlay = null;
             }
             _entryStamps[entryId] = (source, controller, transforms, history);
         }
@@ -656,7 +662,7 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
         lock (_firingStamps)
         {
             _entryStamps.Remove(entryId);
-            if (_modalState is ModalEntries entries) entries.Entries.Remove(entryId);
+            if (_modalState is ModalStackState state && state.Entry?.Id == entryId) state.Entry = null;
         }
     }
 
@@ -668,8 +674,12 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
         {
             if (_entryStamps.Remove(entryId, out var stamp))
                 (SourceObject, ControllerWhenTriggered, _sourceTransformCount, _sourceHistory) = stamp;
-            if (_modalState is ModalEntries entries && entries.Entries.Remove(entryId, out var mode))
-                (_chosenModes, entries.Trace) = (mode.Choice, mode.Trace);
+            if (_modalState is ModalStackState state && state.Entry is { } entry && entry.Id == entryId)
+            {
+                state.Entry = null;
+                (_chosenModes, state.Trace) = (entry.Mode.Choice, entry.Mode.Trace);
+                (Firing, CopyEffect, CopiedFlipFace) = (entry.Firing, entry.CopyEffect, entry.CopiedFlipFace);
+            }
         }
     }
 
@@ -812,7 +822,10 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
             }
             else if (entryId is null && _firingStamps.TryPeek(out var waiting))
                 (source, controller, history) = waiting;
-            return new Simulation.TriggerOccurrence(Id, Timestamp, ReplayTriggerSlot, entryId, source, controller,
+            if (entryId is { } id && ModalEntryOf(id) is { } modal)
+                return new(Id, Timestamp, ReplayTriggerSlot, entryId, source, controller, transforms, history,
+                    modal.Firing, modal.CopyEffect, modal.CopiedFlipFace, GrantedByConditionalSelfGrant);
+            return new(Id, Timestamp, ReplayTriggerSlot, entryId, source, controller,
                 transforms, history, Firing, CopyEffect, CopiedFlipFace, GrantedByConditionalSelfGrant);
         }
     }
@@ -916,7 +929,7 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
     private TriggeredAbility? _firingOf;
 
     /// <summary>
-    /// #4130 / CR 603.3 — a second firing of this ability while an earlier one
+    /// #4130 / CR 603.3 — a fresh typed modal firing, or a second legacy firing while an earlier one
     /// is still pending or on the stack. Each firing is its own object on the
     /// stack (CR 113.7a: an ability on the stack is independent of its source),
     /// so it keeps its own targets, modes, damage division and triggering
@@ -1267,7 +1280,7 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
         if (_held.Slots.Count != 0)
             _held = forGameCopy ? new HeldTargets([]) : HeldTargets.None;
         _chosenModes = null;
-        if (_modalState is ModalEntries entries) entries.Trace = null;
+        if (_modalState is ModalStackState state) state.Trace = null;
         _chosenDamageDivision = null;
         // The stack object the firing held is not kept past it: a game copy would copy it.
         Firing = Firing with { TargetingEntry = null, CastSpell = null };

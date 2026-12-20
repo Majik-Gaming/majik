@@ -61,11 +61,8 @@ internal static class OntoTheStack
         ArgumentNullException.ThrowIfNull(controller);
         if (original.Object is not TriggeredAbility trigger || !stack.Contains(original))
             throw new InvalidOperationException("Only a triggered ability entry on the stack can be copied.");
-        if (controller.HasLost || (trigger.Controller.Game is { } game && !ReferenceEquals(controller.Game, game)))
-            throw new InvalidOperationException("The copy needs a controller still in this game.");
-
         var copy = trigger.CopyModeOnStack(original.EntryId, controller);
-        Put(stack, copy, events);
+        Put(stack, copy, events, targetsForAnnouncement: []);
         return copy;
     }
 

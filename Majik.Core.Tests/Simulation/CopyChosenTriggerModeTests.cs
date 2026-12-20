@@ -140,6 +140,85 @@ public sealed class CopyChosenTriggerModeTests
     }
 
     [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ARemovedHandleCannotCopyALaterFiringOfTheSameAbility(bool counter)
+    {
+        using var game = NewGame();
+        var frame = new TriggeredAbilityDef(TriggerDef.ObjectEnters.Landfall, Choice());
+        game.Place(game.Alice, (Permanent)DefinitionBuild.Build(
+            CardDefinition.Creature("Fixture Landfall Bearer", "{1}", 2, 2).WithAbility(frame).Build(), game.Alice));
+        var stack = game.Services.Stack;
+        async Task<StackEntry> PlayLand(string name, int mode)
+        {
+            var land = game.Place(game.Alice, name, ZoneType.Hand);
+            game.Services.Zones.MoveCard(land, ZoneType.Hand, ZoneType.Battlefield, game.Alice);
+            game.Script(game.Alice).QueueMode(mode);
+            await Announce(game);
+            return stack.TargetableEntries().OfType<StackEntry>().Single();
+        }
+
+        var first = await PlayLand("Mountain", 0);
+        if (counter) stack.Remove(first).Should().BeTrue();
+        else await game.ResolveAsync();
+        stack.Contains(first).Should().BeFalse();
+
+        var second = await PlayLand("Island", 1);
+        var stale = () => OntoTheStack.CopyTriggeredMode(stack, first, game.Bob, game.Services.EventBus);
+        stale.Should().Throw<InvalidOperationException>();
+        stack.Contains(first).Should().BeFalse();
+        second.Id.Should().NotBe(first.Id);
+        var original = (TriggeredAbility)second.Object;
+        original.RegisteredOriginal.Should().BeSameAs(((TriggeredAbility)first.Object).RegisteredOriginal);
+        original.ReplayTriggerSlot.Should().NotBe(((TriggeredAbility)first.Object).ReplayTriggerSlot);
+
+        var copy = OntoTheStack.CopyTriggeredMode(stack, second, game.Bob, game.Services.EventBus);
+        copy.ModeOfEntry(copy.Id)!.Value.Choice.Should().Equal(1);
+        await game.ResolveAsync();
+        game.Bob.Zones.Hand.Count.Should().Be(1);
+    }
+
+    [Fact]
+    public async Task CopyDuringResolutionReadsTheLowerEntryAndRejectsTheResolvingEntry()
+    {
+        using var game = NewGame(fourthSeat: true);
+        var modes = new EffectDef.Modal(1, 1, Seq.Of(
+            new ModeDef("Deal that much damage to each other opponent.", default, new EffectDef.DealThatMuchToEachOtherOpponent()),
+            Choice().Modes[1]));
+        var frame = new TriggeredAbilityDef(new TriggerDef.CombatDamageSelf(TriggerPlayer.AnOpponent), modes);
+        var source = game.Place(game.Alice, (Permanent)DefinitionBuild.Build(
+            CardDefinition.Creature("Fixture Combat Bearer", "{1}", 2, 2).WithAbility(frame).Build(), game.Alice));
+        using (game.Game.EnterScope())
+        {
+            game.Services.Triggers.EvaluateTriggers(new CombatDamageDealtEvent(source, game.Bob, 3));
+            game.Services.Triggers.EvaluateTriggers(new CombatDamageDealtEvent(source, game.Carol, 7));
+        }
+        game.Script(game.Alice).QueueMode(0);
+        game.Script(game.Alice).QueueMode(0);
+        await Announce(game);
+
+        var stack = game.Services.Stack;
+        var entries = stack.TargetableEntries().OfType<StackEntry>().ToArray();
+        entries.Select(entry => ((TriggeredAbility)entry.Object).TriggeringAmount).Should().Equal(3, 7);
+        var copier = game.Players[3];
+        var events = game.Services.EventBus;
+        TriggeredAbility? copy = null;
+        events.Subscribe<DamageDealtEvent>(hit =>
+        {
+            if (hit.Amount != 7 || copy is not null) return;
+            var resolving = () => OntoTheStack.CopyTriggeredMode(stack, entries[1], copier, events);
+            resolving.Should().Throw<InvalidOperationException>();
+            copy = OntoTheStack.CopyTriggeredMode(stack, entries[0], copier, events);
+        });
+
+        await game.ResolveAsync();
+        copy.Should().NotBeNull();
+        copy!.TriggeringAmount.Should().Be(3);
+        copy.TriggeringPlayer.Should().BeSameAs(game.Bob);
+        game.Players.Select(player => player.LifeTotal).Should().Equal(17, 13, 14, 10);
+    }
+
+    [Theory]
     [InlineData(false, 6)]
     [InlineData(true, 2)]
     public async Task AModeThatChangesTheSourceRequiresItsOriginalIncarnation(bool returned, int power)
@@ -289,13 +368,15 @@ public sealed class CopyChosenTriggerModeTests
         unannounced.Should().Throw<InvalidOperationException>();
         game.Script(game.Alice).QueueMode(0);
         await Announce(game);
+        var announced = stack.TargetableEntries().OfType<StackEntry>().Single();
         using (var other = new TestGame())
         {
-            var foreign = () => OntoTheStack.CopyTriggeredMode(stack, guessed, other.Alice, events);
+            var foreign = () => OntoTheStack.CopyTriggeredMode(stack, announced, other.Alice, events);
             foreign.Should().Throw<InvalidOperationException>();
         }
-        stack.Remove(guessed).Should().BeTrue();
-        unannounced.Should().Throw<InvalidOperationException>();
+        stack.Remove(announced).Should().BeTrue();
+        var removed = () => OntoTheStack.CopyTriggeredMode(stack, announced, game.Alice, events);
+        removed.Should().Throw<InvalidOperationException>();
 
         var ordinary = new TriggeredAbilityDef(new TriggerDef.DiesSelf(),
             new EffectDef.GainLife(new QuantityDef.Fixed(1))).Build(source, game.Alice);

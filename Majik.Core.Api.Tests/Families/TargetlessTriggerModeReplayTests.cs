@@ -117,6 +117,42 @@ public sealed class TargetlessTriggerModeReplayTests
         Assert.Equal(expected, await ResolveCopiedMode(replay, repeated, restored, before, mode));
     }
 
+    [Fact]
+    public async Task ASecondUpkeepUsesANewFiringAndReplaysItAtPriority()
+    {
+        using var ids = DeterministicIdScope.Push(new DeterministicIdSource(Seed));
+        using var live = Position();
+        var prompts = Channel.CreateUnbounded<PromptDto>();
+        using var subscription = live.SubscribePrompts(p => prompts.Writer.TryWrite(p));
+        await live.StartFullGameAsync(firstPlayerSlot: 3, maxTurns: 5, rng: new GameRandom(Seed));
+
+        var offer = await Next(prompts);
+        while (offer.ModeOptions is null)
+            offer = await Answer(live, prompts, offer, SnapshotReplayTests.NextCommand(live, offer));
+        var priority = await Choose(live, prompts, offer, 0);
+        var first = Identity(live, 0);
+        offer = priority;
+        while (offer.ModeOptions is null)
+            offer = await Answer(live, prompts, offer, SnapshotReplayTests.NextCommand(live, offer));
+        Assert.True(live.LiveStack.IsEmpty);
+        await Choose(live, prompts, offer, 1);
+        var second = Identity(live, 1);
+        Assert.NotEqual(first.Entry, second.Entry);
+        Assert.NotEqual(first.ReplaySlot, second.ReplaySlot);
+
+        var saved = JsonSerializer.Deserialize<GameSnapshot>(JsonSerializer.Serialize(live.SaveSnapshot()))!;
+        using var again = DeterministicIdScope.Push(new DeterministicIdSource(Seed));
+        var repeated = Channel.CreateUnbounded<PromptDto>();
+        using var replay = await GameFacade.FromSnapshot(saved, Position,
+            f => f.SubscribePrompts(p => repeated.Writer.TryWrite(p))).WaitAsync(HangGuard.Bound);
+        var restored = await Next(repeated);
+        while (repeated.Reader.TryRead(out var later)) restored = later;
+        Assert.Null(restored.ModeOptions);
+        Assert.Equal(second, Identity(replay, 1));
+        var before = (replay.Seats[3].LifeTotal, replay.Seats[3].Zones.Hand.Count);
+        await Resolve(replay, repeated, restored, before, 1);
+    }
+
     private static GameFacade Position() => Position(addCopier: false);
 
     private static GameFacade Position(bool addCopier, int seats = 4)
