@@ -203,6 +203,7 @@ public sealed class TriggeredFrameFamilyTests
         nameof(TriggerDef.CombatDamageSelf))]
     [InlineData("Whenever one or more creatures you control deal combat damage to a player, target creature gets +1/+1 until end of turn.",
         nameof(TriggerDef.YourCreaturesHitAPlayer))]
+    [InlineData("Whenever a Dinosaur you control deals combat damage to a player, draw a card.", nameof(TriggerDef.YourCreatureSubtypeHitsAPlayer))]
     [InlineData("At the beginning of your upkeep, target creature you control gets +2/+2 until end of turn.", nameof(TriggerDef.YourStep))]
     [InlineData("At the beginning of combat on your turn, target creature you control gains haste until end of turn.",
         nameof(TriggerDef.YourStep))]

@@ -844,12 +844,21 @@ public class Permanent : Card
         Majik.Core.Events.EventBusRegistry.Get(Controller)
             ?.Publish(new Majik.Core.Domain.DomainEvents.PermanentUntappedEvent(this));
 
-    /// <summary>CR 701.31 — it is monstrous. A property of the object on the
+    /// <summary>CR 701.37 — it is monstrous. A property of the object on the
     /// battlefield: a creature that returns is not monstrous.</summary>
     public bool IsMonstrous
     {
         get => State.IsMonstrous;
         internal set => State.IsMonstrous = value;
+    }
+
+    internal void BecomeMonstrous()
+    {
+        if (Zone != ZoneType.Battlefield || State.IsMonstrous) return;
+        State.IsMonstrous = true;
+        ActiveEffects?.BumpGeneration();
+        if (Controller is { } controller)
+            controller.Bus?.Publish(new BecameMonstrousEvent(this, controller));
     }
 
     /// <summary>CR 702.112b — this battlefield object has become renowned.</summary>

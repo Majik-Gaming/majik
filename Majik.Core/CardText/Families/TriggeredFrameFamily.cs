@@ -138,9 +138,11 @@ public sealed partial class TriggeredFrameFamily : INodeFamily<TriggeredAbilityD
                 { OneOrMore: false, What: ObjectFilter.HasCardType { Type: CardType.Creature } })
             return null;
         var targets = session.Targets.ToArray();
-        var triggered = new TriggeredAbilityDef(trigger, read, new Seq<TargetSpec>(targets)) { Word = word, If = condition };
-        if (trigger is TriggerDef.DamageReceivedSelf && !TriggeredLineFamily.IsDamageReceivedDraw(triggered)) return null;
-        return (triggered, targets);
+        var mandatory = new TriggeredAbilityDef(trigger, read, new Seq<TargetSpec>(targets)) { Word = word, If = condition };
+        if (trigger is TriggerDef.DamageReceivedSelf && !TriggeredLineFamily.IsDamageReceivedDraw(mandatory)) return null;
+        if (trigger is TriggerDef.YourCreatureSubtypeHitsAPlayer && !TriggeredLineFamily.IsSubtypeCombatHitDraw(mandatory))
+            return null;
+        return (mandatory, targets);
     }
 
     public string Render(TriggeredAbilityDef node, IRenderer renderer)
