@@ -449,6 +449,8 @@ The shared `Triggers` builders declare when a zone-change condition reads the ga
 
 Path of Discovery pairs `TriggerDef.ObjectEnters` with `EffectDef.ExploreTriggeringPermanent`. Each firing names one entrant's battlefield incarnation (CR 603.2c, 400.7). `ExploreAction` publishes the public library reveal before moving a land or putting a counter on the explorer. It uses the explorer's current controller or its last battlefield controller if it left (CR 701.44), and `CreatureExploredEvent.ExploredObject` names that exact incarnation.
 
+A creature's self-entry monarch trigger gives its firing's controller the crown through the shared monarch action (CR 109.5, 603.3a, 724.3). Skyline Despot creates its Dragon at that controller's upkeep only if that player is the monarch when the trigger would fire and again when it resolves (CR 603.4).
+
 Explicitly enqueueing a typed modal trigger while its earlier firing is unresolved gives the new firing its own identity and source stamp. APNAP groups it by its captured controller, and the chosen order carries the same firing objects onto the stack (CR 400.7, 603.3a–c). Replay identifies a modal order option by its stamped source, incarnation, controller and the firing's own creation slot. The occurrence counts offers with that same binding.
 
 A typed trigger with one required targetless mode uses the existing mode prompt before the stack entry is published (CR 603.3c, 700.2b). Its choice and proof trace belong to that entry. A game fork carries the entry with its announced choice, and a firing that still waits makes its choice in the fork. Replay uses the recorded mode answer and the existing prompt contract.
