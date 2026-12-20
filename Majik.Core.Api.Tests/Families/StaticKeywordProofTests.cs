@@ -85,6 +85,12 @@ public sealed class StaticKeywordProof : WholeLineProof<StaticKeywordFamily>
     {
         using var game = Table.New(variant, ScenarioKit.Library);
         var table = Table.Of(game);
+        // The original and its new controller each need the land that keeps this CDA creature alive.
+        if (name == "Dungrove Elder")
+        {
+            game.Place(table.Owner, "Forest");
+            if (table.You != table.Owner) game.Place(table.You, "Forest");
+        }
         var subject = table.Put(name);
         if (omitLine) FamilyAudit.RemoveKeyword(game, subject, "Hexproof");
         var comparator = (Permanent)game.Place(table.Foe, "Hill Giant");

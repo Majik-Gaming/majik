@@ -23,27 +23,56 @@ public abstract partial record EffectDef
 
         internal override IEnumerable<LinkDef> Links => Who.Links;
 
-        internal override Cards.BotIntent Intent =>
-            Counter == CounterType.MinusOneMinusOne ? Cards.BotIntent.Removal : Cards.BotIntent.Buff;
+        internal override Cards.BotIntent Intent => CounterIntent(Counter);
 
-        // CR 122.1a, 122.1b: a +1/+1 or -1/-1 counter, or a keyword counter for a keyword worth having.
-        public override RecipientChange? DescribeRecipientChange()
-        {
-            if (Count <= 0) return null;
-            if (Counter == CounterType.MinusOneMinusOne) return new(Who, false, false);
-            return Counter == CounterType.PlusOnePlusOne
-                || Layers.CounterRules.Keyword(Counter) is { } keyword && GrantKeywords.IsGood(keyword)
-                    ? new(Who, true, false) : null;
-        }
+        public override RecipientChange? DescribeRecipientChange() => Count > 0 ? CounterChange(Who, Counter) : null;
 
-        internal override ValueTask Resolve(EffectContext context)
-        {
-            var group = Who.Resolve(context);
-            using var change = Affecting.ChangeTogether(group);
-            foreach (var target in group.OfType<Permanent>())
-                CountersService.Add(target, Counter, Count, putBy: context.Controller);
-            return ValueTask.CompletedTask;
-        }
+        internal override ValueTask Resolve(EffectContext context) => PutOnSelected(context, Who, Counter, Count);
+    }
+
+    /// <summary>Put an amount of counters measured once at resolution (CR 107.1b, 122.6, 608.2h).</summary>
+    internal sealed record PutCountedCounters(Affected Who, CounterType Counter, QuantityDef Count) : EffectDef
+    {
+        internal override string? SelfWords => Who.SelfWords;
+
+        internal override IEnumerable<LinkDef> Links => Who.Links;
+
+        internal override Cards.BotIntent Intent => CounterIntent(Counter);
+
+        public override RecipientChange? DescribeRecipientChange() =>
+            Count.Printed is <= 0 ? null : CounterChange(Who, Counter);
+
+        internal override bool ReadsAnnouncedX => Count == QuantityDef.AnnouncedX;
+
+        internal override string? SourceIn(DefinitionSourceWriter writer) =>
+            Who.SourceIn(writer) is { } who && Count.SourceIn(writer) is { } count
+                ? writer.Using("Majik.Core.Counters", $"new EffectDef.PutCountedCounters({who}, "
+                    + $"{CardText.Families.PutCountersEffectFamily.SourceOf(Counter)}, {count})")
+                : null;
+
+        internal override ValueTask Resolve(EffectContext context) =>
+            PutOnSelected(context, Who, Counter, Count.Evaluate(context));
+    }
+
+    private static Cards.BotIntent CounterIntent(CounterType counter) =>
+        counter == CounterType.MinusOneMinusOne ? Cards.BotIntent.Removal : Cards.BotIntent.Buff;
+
+    // CR 122.1a, 122.1b: a +1/+1 or -1/-1 counter, or a keyword counter for a keyword worth having.
+    private static RecipientChange? CounterChange(Affected who, CounterType counter)
+    {
+        if (counter == CounterType.MinusOneMinusOne) return new(who, false, false);
+        return counter == CounterType.PlusOnePlusOne
+            || Layers.CounterRules.Keyword(counter) is { } keyword && GrantKeywords.IsGood(keyword)
+                ? new(who, true, false) : null;
+    }
+
+    private static ValueTask PutOnSelected(EffectContext context, Affected who, CounterType counter, int count)
+    {
+        var group = who.Resolve(context);
+        using var change = Affecting.ChangeTogether(group);
+        foreach (var target in group.OfType<Permanent>())
+            CountersService.Add(target, counter, count, putBy: context.Controller);
+        return ValueTask.CompletedTask;
     }
 
     /// <summary>CR 205.1b, 400.7, 611.2a and 613.1d–g. Animate the same object through cleanup.
