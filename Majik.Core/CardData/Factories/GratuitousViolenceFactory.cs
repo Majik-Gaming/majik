@@ -116,16 +116,11 @@ public static class GratuitousViolenceFactory
     }
 
     /// <summary>
-    /// "A creature you control" — true when the damage intent's source is a
-    /// <see cref="Creature"/> whose <see cref="Card.Controller"/> is
-    /// <paramref name="controller"/>. Narrower than
-    /// <see cref="AngrathsMaraudersFactory.SourceControlledBy"/> (which accepts
-    /// any controlled source, including a <see cref="Player"/>): a non-creature
-    /// source — even one you control — fails closed.
+    /// "A creature you control" reads the damage source's effective type and controller.
     /// </summary>
     internal static bool SourceIsCreatureControlledBy(DamageIntent intent, Player? controller)
     {
         if (controller is null) return false;
-        return intent.Source is Creature && ReferenceEquals(intent.SourceController, controller);
+        return intent.SourceIsCreature && ReferenceEquals(intent.SourceController, controller);
     }
 }

@@ -127,7 +127,7 @@ public class GratuitousViolenceFactoryTests
         var bus = new ReplacementBus();
         _ = OnBattlefield(_alice, bus);
 
-        var bobsCreature = new Creature("bobs", "{R}", 2, 2) { Owner = _bob, Controller = _bob };
+        var bobsCreature = PlaceOnBattlefield(_bob, new Creature("bobs", "{R}", 2, 2) { Owner = _bob, Controller = _bob });
         bus.Apply(new DamageIntent(bobsCreature, 3, TargetPlayer: _alice))!
             .Amount.Should().Be(3, "asymmetric — only creatures YOU control double");
     }
@@ -180,13 +180,15 @@ public class GratuitousViolenceFactoryTests
     // ---------------------------------------------------------------------
 
     private Creature AliceCreature()
-        => new("src", "{R}", 2, 2) { Owner = _alice, Controller = _alice };
+        => PlaceOnBattlefield(_alice, new Creature("src", "{R}", 2, 2) { Owner = _alice, Controller = _alice });
 
     private static Enchantment OnBattlefield(Player owner, ReplacementBus bus)
+        => PlaceOnBattlefield(owner, GratuitousViolenceFactory.Create(owner, bus));
+
+    private static T PlaceOnBattlefield<T>(Player owner, T card) where T : Permanent
     {
-        var c = GratuitousViolenceFactory.Create(owner, bus);
-        owner.Zones.Battlefield.AddCard(c);
-        c.SetZone(ZoneType.Battlefield);
-        return c;
+        owner.Zones.Battlefield.AddCard(card);
+        card.SetZone(ZoneType.Battlefield);
+        return card;
     }
 }
