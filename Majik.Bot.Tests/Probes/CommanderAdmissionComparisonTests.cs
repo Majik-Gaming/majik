@@ -27,13 +27,13 @@ public sealed class CommanderAdmissionComparisonTests
             {
                 FirstDeck => [Refusal(FirstCard), Refusal(OtherCard)],
                 SecondDeck => [Refusal(SecondCard), Refusal(FirstCard)],
-                _ => [FormatProblem],
+                _ => [],
             }),
             Make(Candidate, (deck, _) => deck switch
             {
                 FirstDeck => [Refusal(OtherCard, DeckProblemKind.NotPlayable)],
                 SecondDeck => [],
-                _ => [FormatProblem],
+                _ => [],
             }),
             Arms((SecondDeck, [SecondCard, FirstCard]), (FirstDeck, [FirstCard])));
 
@@ -61,26 +61,28 @@ public sealed class CommanderAdmissionComparisonTests
     [InlineData("different format count")]
     public async Task ExactModeDetectsUnexpectedChangesEvenWhenCountsAgree(string change)
     {
+        var changesFormat = change.StartsWith("different format", StringComparison.Ordinal);
         var result = await CompareAsync(
             Make(Baseline, (deck, _) => deck == FirstDeck
-                ? [Refusal(FirstCard), Refusal(SecondCard), FormatProblem, FormatProblem]
+                ? changesFormat ? [Refusal(FirstCard), Refusal(SecondCard), FormatProblem, FormatProblem]
+                    : [Refusal(FirstCard), Refusal(SecondCard)]
                 : [Refusal(OtherCard)]),
             Make(Candidate, (deck, seats) => deck != FirstDeck
                 ? change == "another deck" ? [] : [Refusal(OtherCard)]
                 : change switch
                 {
-                    "wrong removal" => [Refusal(FirstCard), FormatProblem, FormatProblem],
-                    "one seat" when seats == 4 => [Refusal(FirstCard), Refusal(SecondCard), FormatProblem, FormatProblem],
-                    "new refusal" => [Refusal(OtherCard), FormatProblem, FormatProblem],
+                    "wrong removal" => [Refusal(FirstCard)],
+                    "one seat" when seats == 4 => [Refusal(FirstCard), Refusal(SecondCard)],
+                    "new refusal" => [Refusal(OtherCard)],
                     "different format kind" => [Refusal(SecondCard), new(DeckProblemKind.Sideboard, null), FormatProblem],
                     "different format card" => [Refusal(SecondCard), new(DeckProblemKind.DeckSize, OtherCard), FormatProblem],
                     "different format count" => [Refusal(SecondCard), FormatProblem],
-                    _ => [Refusal(SecondCard), FormatProblem, FormatProblem],
+                    _ => [Refusal(SecondCard)],
                 }),
             Arms((FirstDeck, [FirstCard])));
         Assert.False(result.Summary.MatchesExpectedRemovals);
         Assert.Contains(result.Summary.Decks, row => row.MatchesExpectedRemovals == false);
-        if (change.StartsWith("different format", StringComparison.Ordinal))
+        if (changesFormat)
             Assert.All(result.Summary.Decks.Where(row => row.Deck == FirstDeck), row => Assert.True(row.FormatChanged));
     }
 
@@ -97,12 +99,14 @@ public sealed class CommanderAdmissionComparisonTests
         var reordered = await CompareAsync(Reverse(before), Reverse(after),
             Arms((SecondDeck, [FirstCard, SecondCard]), (FirstDeck, [SecondCard, FirstCard])));
 
-        Assert.True(first.Summary.MatchesExpectedRemovals);
+        Assert.False(first.Summary.MatchesExpectedRemovals);
+        Assert.All(first.Summary.Decks, row => Assert.False(row.FormatChanged));
         Assert.Equal(JsonSerializer.Serialize(first, Json), JsonSerializer.Serialize(reordered, Json));
         var plain = await CompareAsync(before, after);
         Assert.Null(plain.Summary.MatchesExpectedRemovals);
         Assert.All(plain.Summary.Decks, row => Assert.Null(row.MatchesExpectedRemovals));
-        Assert.True((await CompareAsync(before, before, "[]", expectedCandidate: Baseline)).Summary.MatchesExpectedRemovals);
+        var clean = Make(Baseline, (_, _) => [Refusal(FirstCard), Refusal(SecondCard, DeckProblemKind.NotPlayable)]);
+        Assert.True((await CompareAsync(clean, Reverse(clean), "[]", expectedCandidate: Baseline)).Summary.MatchesExpectedRemovals);
     }
 
     [Theory]

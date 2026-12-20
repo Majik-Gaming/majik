@@ -24,7 +24,8 @@ public sealed class StockCommanderLists
     };
 
     internal static IEnumerable<string> Names => Manifests.Keys;
-    internal static string ExpectedManifestSetId { get; } = HashManifestSet(Manifests);
+    /// <summary>The manifest identifier required for the current stock lists.</summary>
+    public static string ExpectedManifestSetId { get; } = HashManifestSet(Manifests);
 
     private StockCommanderLists(CommanderGateDeck[] decks, string manifestSetId)
     {

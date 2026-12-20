@@ -1,4 +1,5 @@
 using System.Text.Json;
+using Majik.Core.Rules;
 
 namespace Majik.Bot.Probes;
 
@@ -10,6 +11,7 @@ public static class CommanderAdmissionComparison
         var before = await ReadAuditAsync(baseline);
         var after = await ReadAuditAsync(candidate);
         var expected = expectedRemovals is null ? null : await ReadExpectedRemovalsAsync(expectedRemovals);
+        var sameRevision = before.Revision == after.Revision;
         var rows = new List<CommanderComparisonRow>(before.Decks.Count);
         var details = new List<CommanderComparisonDetail>(before.Decks.Count);
         foreach (var (key, old) in before.Decks.OrderBy(pair => pair.Key.Deck, StringComparer.Ordinal)
@@ -19,10 +21,14 @@ public static class CommanderAdmissionComparison
             if (old.DistinctCards != current.DistinctCards)
                 throw new InvalidDataException("The reports disagree on the stock deck card counts.");
 
-            var removed = old.Refused.Except(current.Refused).Order(StringComparer.Ordinal).ToArray();
-            var added = current.Refused.Except(old.Refused).Order(StringComparer.Ordinal).ToArray();
+            var removed = old.Refused.Keys.Except(current.Refused.Keys, StringComparer.Ordinal).Order(StringComparer.Ordinal).ToArray();
+            var added = current.Refused.Keys.Except(old.Refused.Keys, StringComparer.Ordinal).Order(StringComparer.Ordinal).ToArray();
             var formatChanged = !old.Format.SequenceEqual(current.Format);
-            bool? matches = expected is null ? null : added.Length == 0 && !formatChanged &&
+            if (sameRevision && (added.Length != 0 || removed.Length != 0 || formatChanged ||
+                old.Refused.Any(problem => current.Refused[problem.Key] != problem.Value)))
+                throw new InvalidDataException("The audit reports give contradictory results for the same revision.");
+
+            bool? matches = expected is null ? null : added.Length == 0 && old.Format.Length == 0 && current.Format.Length == 0 &&
                 removed.SequenceEqual(expected.GetValueOrDefault(key.Deck) ?? [], StringComparer.Ordinal);
             rows.Add(new CommanderComparisonRow(key.Deck, key.Seats, old.Refused.Count, current.Refused.Count,
                 removed.Length, added.Length, old.Format.Length, current.Format.Length, formatChanged, matches));
@@ -38,11 +44,8 @@ public static class CommanderAdmissionComparison
     private static async Task<Audit> ReadAuditAsync(CommanderAuditInput input)
     {
         var revision = CommanderAuditRevision.Normalize(input.ExpectedRevision);
-        using var document = await JsonDocument.ParseAsync(input.Aggregate,
-            new JsonDocumentOptions { AllowDuplicateProperties = false });
-        var root = document.RootElement;
-        var aggregate = root.Deserialize<CommanderAuditReport>(CommanderAuditJson.Reports);
-        var details = await JsonSerializer.DeserializeAsync<CommanderAuditPrivateReport>(input.Details, CommanderAuditJson.Reports);
+        var aggregate = await CommanderAuditJson.ReadReportAsync<CommanderAuditReport>(input.Aggregate, CheckMetadata);
+        var details = await CommanderAuditJson.ReadReportAsync<CommanderAuditPrivateReport>(input.Details);
         if (aggregate is null || details is null)
             throw new InvalidDataException("Each revision requires an aggregate and a private audit report.");
         if (!string.Equals(revision, aggregate.SourceRevision, StringComparison.OrdinalIgnoreCase) ||
@@ -59,13 +62,18 @@ public static class CommanderAdmissionComparison
             throw new InvalidDataException("The tables disagree on the stock deck card counts.");
 
         CheckTables(aggregate, decks);
-        if (!root.TryGetProperty("schemaVersion", out var schema) || schema.ValueKind != JsonValueKind.Number ||
+        return new Audit(revision, decks);
+    }
+
+    private static void CheckMetadata(JsonElement root, CommanderAuditReport aggregate)
+    {
+        if (aggregate.Decks is null || aggregate.Decks.Any(row => row is null) ||
+            !root.TryGetProperty("schemaVersion", out var schema) || schema.ValueKind != JsonValueKind.Number ||
             !schema.TryGetInt32(out var version) || version != aggregate.SchemaVersion ||
             !BooleanMatches(root, "allReady", aggregate.AllReady) || !BooleanMatches(root, "gamesVerified", false) ||
             root.GetProperty("decks").EnumerateArray().Where((row, i) =>
                 !BooleanMatches(row, "admitted", aggregate.Decks[i].Admitted)).Any())
             throw new InvalidDataException("The aggregate audit has inconsistent or unsupported metadata.");
-        return new Audit(revision, decks);
     }
 
     private static bool IsStockManifest(string? id) =>
@@ -99,7 +107,10 @@ public static class CommanderAdmissionComparison
             (problem.CardName is { } name ? !IsCardName(name) : CommanderAdmission.IsCardRefusal(problem.Kind))))
             throw new InvalidDataException("The private audit has an invalid deck problem.");
 
-        var refused = CommanderAdmission.RefusedCards(details.Problems).ToHashSet(StringComparer.Ordinal);
+        var refused = new Dictionary<string, DeckProblemKind>(StringComparer.Ordinal);
+        foreach (var problem in details.Problems)
+            if (CommanderAdmission.IsCardRefusal(problem.Kind) && !refused.TryAdd(problem.CardName!, problem.Kind))
+                throw new InvalidDataException("The private audit has a repeated card refusal in a deck and seat.");
         var format = details.Problems.Where(problem => !CommanderAdmission.IsCardRefusal(problem.Kind))
             .OrderBy(problem => problem.Kind).ThenBy(problem => problem.CardName, StringComparer.Ordinal).ToArray();
         var counts = details.Problems.GroupBy(problem => problem.Kind)
@@ -122,7 +133,7 @@ public static class CommanderAdmissionComparison
             if (table is null || table.Seats is not (2 or 4) || !seats.Add(table.Seats) ||
                 table.AdmittedDecks != aggregate.Decks.Count(row => row.Seats == table.Seats && row.Admitted) ||
                 table.DistinctRefusedCards != decks.Where(pair => pair.Key.Seats == table.Seats)
-                    .SelectMany(pair => pair.Value.Refused).Distinct(StringComparer.Ordinal).Count())
+                    .SelectMany(pair => pair.Value.Refused.Keys).Distinct(StringComparer.Ordinal).Count())
                 throw new InvalidDataException("The aggregate and private audit disagree on seat totals.");
         }
         if (seats.Count != 2)
@@ -131,7 +142,7 @@ public static class CommanderAdmissionComparison
 
     private static async Task<Dictionary<string, string[]>> ReadExpectedRemovalsAsync(Stream input)
     {
-        var arms = await JsonSerializer.DeserializeAsync<ExpectedArm[]>(input, CommanderAuditJson.Reports);
+        var arms = await CommanderAuditJson.ReadReportAsync<ExpectedArm[]>(input);
         if (arms is null) throw new InvalidDataException("Expected removals must be a JSON array.");
         var expected = new Dictionary<string, string[]>(StringComparer.Ordinal);
         foreach (var arm in arms)
@@ -149,7 +160,7 @@ public static class CommanderAdmissionComparison
         !string.IsNullOrWhiteSpace(name) && name == name.Trim() && !name.Any(char.IsControl);
 
     private sealed record ExpectedArm(string Deck, string[] Cards);
-    private sealed record DeckEvidence(int DistinctCards, HashSet<string> Refused, CommanderAuditProblem[] Format);
+    private sealed record DeckEvidence(int DistinctCards, Dictionary<string, DeckProblemKind> Refused, CommanderAuditProblem[] Format);
     private sealed record Audit(string Revision, Dictionary<(string Deck, int Seats), DeckEvidence> Decks);
 }
 

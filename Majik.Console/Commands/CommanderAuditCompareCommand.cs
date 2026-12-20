@@ -37,7 +37,7 @@ internal static class CommanderAuditCompareCommand
                 JsonSerializer.SerializeToUtf8Bytes(comparison.Summary, json), privateReport);
             if (comparison.Summary.MatchesExpectedRemovals == false)
             {
-                error.WriteLine("The admission changes differ from the expected removals. See the comparison report.");
+                error.WriteLine("The comparison has format problems or does not match the expected removals. See the comparison report.");
                 return 1;
             }
             output.WriteLine("Compared stock Commander admission at two and four seats.");

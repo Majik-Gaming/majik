@@ -79,7 +79,7 @@ dotnet run --project Majik.Console --no-build -- commander-audit-compare `
   --out $comparison --expect-removals $expected
 ```
 
-The optional local expectation is a JSON array of objects with `deck` and `cards` fields. List each affected deck once with the exact canonical names expected to leave its refusal set at both seat counts. An omitted deck expects no removals, and an empty array expects no removals from any deck. This mode also requires zero new refusals and identical format problems. Use `--details-out` only for a local comparison with names. Exit code 0 means the comparison ran and the expectation, if supplied, matched. Exit code 1 publishes a comparison with an expectation mismatch. Exit code 2 leaves outputs untouched when an input fails validation or the comparison cannot be published.
+The optional local expectation is a JSON array of objects with `deck` and `cards` fields. List each affected deck once with the exact canonical names expected to leave its refusal set at both seat counts. An omitted deck expects no removals, and an empty array expects no removals from any deck. This mode requires zero new refusals and zero format problems in either audit. Use `--details-out` only for a local comparison with names. Exit code 0 means the comparison ran and the expectation, if supplied, matched. Exit code 1 publishes a comparison with an expectation mismatch. Exit code 2 leaves outputs untouched when an input fails validation or the comparison cannot be published. Two audit pairs with the same revision must agree on all findings.
 
 ### Whole-line family proofs (L10, #5380)
 
