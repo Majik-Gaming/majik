@@ -218,8 +218,9 @@ public sealed partial class ManaPaymentResolver
         var readsBoard = groups.Any(g => g.Abilities.Any(a =>
             ManaPaymentState.BaseAbility(a) is ManaAbility { ReadsPaymentState: true }
             && !(landsStay && ReadsReflected(a))));
-        var typeEffects = readsBoard && ManaPaymentState.HasTypeEffects(payer);
-        var basicLandTypeEffects = typeEffects && ManaPaymentState.HasTypeEffects(payer, intrinsicLandManaOnly: true);
+        var tapsOnly = readsBoard && groups.All(g => g.Abilities.All(a => a.TapsAsCost && IsFree(a)));
+        var typeEffects = readsBoard && ManaPaymentState.HasTypeEffects(payer, tapsOnly: tapsOnly);
+        var basicLandTypeEffects = typeEffects && ManaPaymentState.HasTypeEffects(payer, intrinsicLandManaOnly: true, tapsOnly: tapsOnly);
         // A tap or its mana can change a later characteristic condition (CR 605.3a, 613).
         // Keep the activations in order and keep the identity of equally named sources.
         var characteristicOrder = readsBoard && groups.Any(g => g.Abilities.Any(ability =>
@@ -394,7 +395,10 @@ public sealed partial class ManaPaymentResolver
                 if (state.IsUnavailable(source) || (ability.TapsAsCost && state.Tapped.Contains(source))) continue;
                 if (alike.TryGetValue(source, out var same) && !triedTaps.Add((same, at))) continue;
                 if (!stillRequired && IsSaturated(state, ability)) continue;
-                if (!contributes && !(state.HasPaidResource && ManaPaymentState.HasVariableOutput(ability))
+                // CR 106.4, 605.3a. A tap can make a later mana activation legal
+                // even if the payment leaves all of this activation's mana floating.
+                if (!contributes && !(characteristicOrder && ability.TapsAsCost)
+                    && !(state.HasPaidResource && ManaPaymentState.HasVariableOutput(ability))
                     && !ProjectedManaAbility.UnitsOf(ability).Any(u => filterSpends.Any(u.CanSpendOn))
                     && (!stillRequired || manual && !cost.HybridResolutions().Any(plain => Helps(plain, Count(opening), ProjectedManaAbility.CountsOf(ability)))))
                     continue;
@@ -437,7 +441,11 @@ public sealed partial class ManaPaymentResolver
                 if (path.Skip(i + 1).OfType<ProjectedManaAbility>().Any(p => p.ActivationPayment?.Any(output.Contains) == true))
                     continue;
                 var usable = ManaPool.CountOf(output.Where(u => spend is null || u.CanSpendOn(spend.Value)));
-                if (usable.IsEmpty || !cost.HybridResolutions().Any(plain => Helps(plain, counts, usable))) return false;
+                if (!usable.IsEmpty && cost.HybridResolutions().Any(plain => Helps(plain, counts, usable))) continue;
+                if (characteristicOrder && path[i].TapsAsCost
+                    && After(initial, path.Where((_, index) => index != i).ToArray(), spend, keepLastLife, reservedLife) is null)
+                    continue;
+                return false;
             }
             return true;
         }
@@ -525,7 +533,8 @@ public sealed partial class ManaPaymentResolver
         // CR 602.5b — nor is one that has had its activation this turn.
         if (ability.IsUsedUpThisTurn) return false;
         if (ability.ExtraCost is { Mana: not null } price)
-            return (!ability.TapsAsCost || SummoningSicknessTapGate.CanTapForAbility(ability.Source))
+            return !(ManaPaymentState.BaseAbility(ability) is ManaAbility mana && ManaRead.IsNever(mana.ConditionRead))
+                && (!ability.TapsAsCost || SummoningSicknessTapGate.CanTapForAbility(ability.Source))
                 && price.Energy <= ability.Controller.EnergyCounters
                 && (price.Life == 0 || price.DamageToController > 0 || Rules.LifePayment.CanPay(ability.Controller, price.Life))
                 && (ability.Source is not Permanent p || ((!ability.TapsAsCost || !p.IsTapped) && p.Zone == Zones.ZoneType.Battlefield));

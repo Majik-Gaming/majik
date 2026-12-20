@@ -9,6 +9,7 @@ using Majik.Core.Layers;
 using Majik.Core.Layers.Legacy;
 using Majik.Core.Mana;
 using Majik.Core.Players;
+using Majik.Core.Targeting;
 using Majik.Core.ValueObjects;
 
 namespace Majik.Core.Payments;
@@ -70,7 +71,7 @@ internal sealed record ManaPaymentState(Player Payer, ManaPool Pool, int Life, i
         return view is not null;
     }
 
-    internal static bool HasTypeEffects(Player payer, bool intrinsicLandManaOnly = false)
+    internal static bool HasTypeEffects(Player payer, bool intrinsicLandManaOnly = false, bool tapsOnly = false)
     {
         if (payer.Game is not { } game) return false;
         var effects = game.Services.Effects.RegisteredEffects;
@@ -79,9 +80,26 @@ internal sealed record ManaPaymentState(Player Payer, ManaPool Pool, int Life, i
             var effect = effects[i];
             if (effect.Layer > Layer.Type || !effect.ChangesCharacteristics) continue;
             if (intrinsicLandManaOnly && PreservesIntrinsicLandMana(effect)) continue;
+            if (tapsOnly && StaysFixedWhileTapping(effect)) continue;
             if (effect.StaticAbilityOf is { Zone: Zones.ZoneType.Battlefield } || effect.IsLive()) return true;
         }
         return false;
+    }
+
+    private static bool StaysFixedWhileTapping(ContinuousEffect effect)
+    {
+        // CR 601.2g, 613. A fixed change to one object stays in force through
+        // taps. Dynamic selectors, opaque changes and other duration terms
+        // can depend on facts a payment changes.
+        if (effect is not DefinedEffect { Def: var definition }
+            || definition.Affects != Selector.Source
+            || definition.Duration is DurationDef.Conditional conditional
+                && conditional.Conditions.Any(term => term.State != DurationState.OnBattlefield))
+            return false;
+        foreach (var part in definition.Parts)
+            if (part.Sublayer <= Sublayer.Type && part is not (LayerPart.Type or LayerPart.Control))
+                return false;
+        return true;
     }
 
     private static bool PreservesIntrinsicLandMana(ContinuousEffect effect)

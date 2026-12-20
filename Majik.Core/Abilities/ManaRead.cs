@@ -30,6 +30,10 @@ internal sealed class ManaRead<T>(ManaReadFrom from, Func<ManaPaymentState?, T> 
 
 internal static class ManaRead
 {
+    private static readonly ManaRead<bool> Never = new(ManaReadFrom.FixedChoice, _ => false);
+
+    internal static bool IsNever(ManaRead<bool>? condition) => ReferenceEquals(condition, Never);
+
     // The transition and ManaAbility already check declared player costs.
     // Use this for source checks the transition can account for, such as counters.
     private sealed record CostCondition(Func<bool> Check)
@@ -85,7 +89,7 @@ internal static class ManaRead
 
     internal static Func<bool> ControlsSubtype(Permanent source, params CardSubtype[] types)
     {
-        if (types.Length == 0) return FixedChoice(() => false);
+        if (types.Length == 0) return Never.Live;
         var filter = ObjectFilter.Is(types[0]);
         for (var i = 1; i < types.Length; i++) filter |= ObjectFilter.Is(types[i]);
         return Controls(source, filter, Sublayer.Type, needsBoardFacts: false,
@@ -98,7 +102,7 @@ internal static class ManaRead
     private static Func<bool> Controls(Permanent source, ObjectFilter filter, Sublayer through, bool needsBoardFacts,
         bool basicLandTypesOnly = false)
     {
-        if (!LiveDefinition.SupportsActivationCondition(filter)) return FixedChoice(() => false);
+        if (!LiveDefinition.SupportsActivationCondition(filter)) return Never.Live;
 
         var supportsProjection = LiveDefinition.Supports(filter);
 

@@ -351,6 +351,78 @@ public sealed class CharacteristicManaPaymentTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
+    public async Task AnEnablingTapMayLeaveItsManaUnspent(bool land)
+    {
+        using var game = new TestGame();
+        Permanent enabler;
+        Permanent gate;
+        int gateIndex;
+        if (land)
+        {
+            game.Place(game.Bob, "Bello, Bard of the Brambles");
+            var lord = game.Place(game.Alice, new Artifact("Land grant", ""));
+            enabler = (Permanent)game.Place(game.Alice, "Wastes");
+            gate = (Permanent)game.Place(game.Alice, "Hushwood Verge");
+            game.Services.Effects.Register(TypeEffects.AddSubtypeToPermanents(lord,
+                ObjectFilter.Is(CardType.Land) & ObjectFilter.Tapped, CardSubtype.Plains));
+            gateIndex = 1;
+        }
+        else
+        {
+            var lord = game.Place(game.Alice, new Creature("Elf lord", "", 1, 1));
+            enabler = game.Place(game.Alice, new Creature("Elf witness", "", 3, 3, subtypes: [CardSubtype.Elf]));
+            enabler.ClearSummoningSickness();
+            enabler.AddAbility(new ManaAbility(enabler, game.Alice, ManaCost.Parse("W")));
+            game.Services.Effects.Register(PtEffects.Lord(lord, CardSubtype.Elf, tappedOnly: true));
+            gate = PowerGate(game);
+            gateIndex = 0;
+        }
+
+        var mana = ManaCost.Parse(land ? "W" : "B");
+        var total = TotalCost.OfMana(mana, ManaSpendContext.None);
+        var context = PaymentContext.For(game.Alice);
+        var explicitPlan = Payment.PlanWith(total, context, [ManaAbilityUse.Of(enabler, 0), ManaAbilityUse.Of(gate, gateIndex)]);
+        Payment.Validate(total, explicitPlan, context).IsValid.Should().BeTrue();
+        var resolver = new ManaPaymentResolver(game.Services.Effects);
+        resolver.ProblemWith(game.Alice, mana, [enabler, gate], ManaSpendContext.None, null, "the spell").Should().BeNull();
+        resolver.OptionsFor(game.Alice, mana, ManaSpendContext.None, null, autoAvailable: true)
+            .Sources.Select(option => option.Source).Should().BeEquivalentTo([enabler, gate]);
+        var payable = Payment.IsPayable(total, context);
+        var proposal = Payment.Propose(total, context);
+        if (proposal is not null)
+            proposal.Activations.Select(step => step.Source).Should().Equal(enabler.Ref, gate.Ref);
+        (await Payment.ExecuteAsync(total, proposal ?? explicitPlan, context, game.Context())).Paid.Should().BeTrue();
+        game.Alice.ManaPool.Units.Select(unit => unit.Color).Should().Equal(land ? ManaColor.Colorless : ManaColor.White);
+        payable.Should().BeTrue();
+        proposal.Should().NotBeNull();
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void APriceDoesNotOfferAnUnsupportedActivationCondition(bool supported)
+    {
+        using var game = new TestGame();
+        game.Place(game.Alice, "Shivan Dragon");
+        game.Place(game.Alice, "Forest");
+        game.AddMana(game.Alice, "C");
+        var source = game.Place(game.Alice, new Artifact("Priced mana gate", ""));
+        var filter = ObjectFilter.Is(CardType.Creature) & (supported ? ObjectFilter.YouControl : ObjectFilter.Suspected);
+        var ability = new ManaAbility(source, game.Alice, ManaCost.Parse("B"), ManaRead.Controls(source, filter),
+            ManaAbilityCosts.PayMana(ManaCost.Parse("1")));
+        source.AddAbility(ability);
+        var total = TotalCost.OfMana(ManaCost.Parse("B"), ManaSpendContext.None);
+        var context = PaymentContext.For(game.Alice);
+
+        ability.CanActivate().Should().Be(supported);
+        Payment.IsPayable(total, context).Should().Be(supported);
+        (Payment.Propose(total, context) is not null).Should().Be(supported);
+        TestPayments.Request(game.Alice, "B").Abilities.Any(offer => offer.Source == source).Should().Be(supported);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
     public async Task TheNextPowerReadSeesTheCounterThatWasPaid(bool counterFirst)
     {
         using var game = new TestGame();

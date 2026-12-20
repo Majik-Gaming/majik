@@ -631,6 +631,8 @@ Majik.Core/Payments/*.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.IntrinsicM
 Majik.Core/Abilities/ManaRead.cs	Majik.Core.Tests	class	Costs.CharacteristicManaPaymentTests	-	Subtype and power conditions in live and ordered mana payment
 Majik.Core/Payments/ManaPaymentState.cs	Majik.Core.Tests	class	Costs.CharacteristicManaPaymentTests	-	Departure, tap, counters and reserved witnesses are distinct
 Majik.Core/Costs/ManaPaymentCostedSources.cs	Majik.Core.Tests	class	Costs.CharacteristicManaPaymentTests	-	Named source search preserves activation order when a tap changes power
+Majik.Core/Costs/ManaPaymentCostedSources.cs	Majik.Core.Tests	class	Costs.ManaPaymentGroupedSourceTests	-	Fixed type and control effects preserve independent source grouping
+Majik.Core/Costs/ManaPaymentCostedSources.cs	Majik.Core.Api.Tests	class	PromptAnswerDataTests	-	Fixed false conditions never appear as priced mana abilities
 Majik.Core/Layers/Legacy/LegacyBoard.cs	Majik.Core.Tests	class	Costs.CharacteristicManaPaymentTests	-	Projected sources and layer quantities share the rules view
 Majik.Core/Effects/BoundDuration.cs	Majik.Core.Tests	class	Costs.CharacteristicManaPaymentTests	-	Projected control duration follows the keeper
 Majik.Core/Effects/BoundDuration.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.GrantedAbilitiesFollowControlInAGameTests	-	Basic land payment still works while a control effect holds

@@ -4,6 +4,7 @@ using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Counters;
 using Majik.Core.Costs;
+using Majik.Core.Effects;
 using Majik.Core.Mana;
 using Majik.Core.Players.Agents;
 using Majik.Core.Services;
@@ -54,6 +55,41 @@ public sealed class ManaPaymentGroupedSourceTests(ITestOutputHelper output)
         payment.Should().NotBeNull();
         payment!.Steps!.Select(step => step.Source).Should().BeEquivalentTo(lands.Append(verge));
         ManaPaymentResolver.SearchStatesTotal.Should().BeLessThanOrEqualTo(30 * forests);
+    }
+
+    [Theory]
+    [InlineData("control", 6)]
+    [InlineData("control", 8)]
+    [InlineData("control", 10)]
+    [InlineData("control", 12)]
+    [InlineData("types", 6)]
+    [InlineData("types", 8)]
+    [InlineData("types", 10)]
+    [InlineData("types", 12)]
+    public void UnrelatedCharacteristicChangesLeaveIndependentForestPaymentsGrouped(string effect, int forests)
+    {
+        using var game = new TestGame();
+        var verge = Place(game, "Hushwood Verge").Single();
+        var lands = Place(game, "Forest", forests);
+        if (effect == "control")
+        {
+            var sower = game.Place(game.Bob, "Sower of Temptation");
+            var bears = (Permanent)game.Place(game.Alice, "Grizzly Bears");
+            game.Services.Effects.Register(ControlEffects.GainWhileOnBattlefield(bears, game.Bob, sower));
+            bears.Controller.Should().BeSameAs(game.Bob);
+        }
+        else
+        {
+            var island = (Permanent)game.Place(game.Bob, "Island");
+            island.Tap();
+            game.Services.Effects.Register(TypeEffects.AddSubtype(island, CardSubtype.Swamp));
+            CurrentTypes.HasSubtype(island, CardSubtype.Swamp).Should().BeTrue();
+        }
+
+        var (payment, _) = Select(game, $"{{{forests}}}{{W}}");
+        payment.Should().NotBeNull();
+        payment!.Steps!.Select(step => step.Source).Should().BeEquivalentTo(lands.Append(verge));
+        ManaPaymentResolver.SearchStatesTotal.Should().BeLessThanOrEqualTo(15 * forests);
     }
 
     // Each filter nets one mana, so one Wastes and N filters make N + 1.
