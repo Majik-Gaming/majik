@@ -14,7 +14,7 @@ namespace Majik.Core.CardText.Families;
 /// </summary>
 public sealed partial class DrawEffectFamily : INodeFamily<EffectDef.Draw>
 {
-    [GeneratedRegex(@"^[Dd]raw (?<n>a|two|three|four|five) card(?<s>s?)$")]
+    [GeneratedRegex(@"^draw (?<n>a|two|three|four|five) card(?<s>s?)$")]
     private static partial Regex Printed();
 
     public string Id => "effect.draw";

@@ -27,7 +27,8 @@ public sealed class SourceCounterDrawFamily : WholeLineFamily, IAbilitySourceWri
             || !text.EndsWith(": Draw a card.", StringComparison.Ordinal)
             || !LineText.HasOneFace(card) || !LineText.IsA(card, "Artifact")
             || LineText.UnconditionalParagraph(card, text) is not { Face: null }) return null;
-        var frame = Grammar.Engine.ReadLine<ActivatedAbilityDef>(text, card, out _);
+        var frame = ActivatedFrameFamily.Read(new Phrase(text, card), Grammar.Engine.Start(card), static (effect, grammar) =>
+            effect.Text == "Draw a card" ? grammar.Read<EffectDef>(NodeKind.Effect, effect with { Text = "draw a card" }) : null);
         return frame is not null && frame == DrawForGold && text == RenderFrame(frame) ? frame : null;
     }
 
