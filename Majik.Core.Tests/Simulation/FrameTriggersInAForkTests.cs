@@ -83,6 +83,10 @@ public sealed class FrameTriggersInAForkTests
         // CR 508.3a
         ["AttacksSelf"] = new(new TriggerDef.AttacksSelf(), Pump(2, 0),
             (game, bearer) => Evaluate(game, new CreatureAttacksEvent(bearer, game.Bob))),
+        // CR 508.3a, 400.7: the firing keeps the exact attacker, distinct from the source.
+        ["ObjectAttacks"] = new(new TriggerDef.ObjectAttacks(ObjectFilter.Is(CardSubtype.Dragon)),
+            new EffectDef.ModifyPt(new Affected.TriggeringPermanent(), QuantityDef.Of(2), QuantityDef.Of(0), DurationDef.UntilEndOfTurn),
+            (game, _) => Evaluate(game, new CreatureAttacksEvent((Permanent)game.Place(game.Alice, "Universal Automaton"), game.Bob))),
         // CR 508.3a, 509.3a: a single trigger can observe either declaration.
         ["AttacksOrBlocksSelf"] = new(new TriggerDef.AttacksOrBlocksSelf(), Pump(2, 0),
             (game, bearer) => Evaluate(game, new CreatureAttacksEvent(bearer, game.Bob))),

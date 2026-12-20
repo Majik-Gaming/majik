@@ -119,6 +119,30 @@ public abstract record TriggerDef : IDefinitionData
                 && LiveDefinition.Matches(filter, new LiveScope(e.Attacker, Triggers.You(ability, builtFor), e.Attacker.ActiveEffects), e.Attacker));
     }
 
+    /// <summary>"Whenever a [permanent] you control attacks" (CR 508.3a, 603.2). The declared attacker
+    /// must match at the event and is the object of this firing's "it" (CR 400.7).</summary>
+    public sealed record ObjectAttacks(ObjectFilter What) : TriggerDef
+    {
+        internal override string Words => (CardText.Families.ObjectAttacksTriggerFamily.Subject(What) ?? "a creature you control") + " attacks";
+
+        internal override Referent Referent => Referent.TriggeringPermanent;
+
+        internal override ITriggerCondition Bind(ICard source, Player builtFor) =>
+            new EventTriggerCondition<CreatureAttacksEvent>((attack, ability) =>
+            {
+                var you = Triggers.You(ability, builtFor);
+                var attacker = attack.Attacker;
+                if (!ReferenceEquals(attacker.Controller, you)) return false;
+
+                var bearer = ability.Source as Permanent;
+                var scope = new LiveScope(bearer, you, bearer?.ActiveEffects ?? attacker.ActiveEffects) { AtDeclaration = true };
+                if (!LiveDefinition.Matches(What, scope, attacker)) return false;
+
+                if (ability is TriggeredAbility firing) firing.SetTriggeringObject(attacker);
+                return true;
+            });
+    }
+
     /// <summary>One firing when this creature is declared as an attacker or blocker (CR 508.3a, 509.3a).</summary>
     public sealed record AttacksOrBlocksSelf(string? PrintedReference = null) : TriggerDef
     {
