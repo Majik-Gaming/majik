@@ -812,6 +812,11 @@ Majik.Core/Game/TurnState.cs	Majik.Core.Tests	class	Layers.AbilityGrantsAsDataTe
 Majik.Core/Abilities/TriggeredAbility.cs	Majik.Core.Tests	class	Simulation.CastSpellPowerInAGameTests	-	CR 608.2h: per-occurrence cast power and its departure snapshot
 Majik.Core/Services/ZoneService*.cs	Majik.Core.Tests	class	Simulation.CastSpellPowerInAGameTests	-	CR 608.2h: cast power freezes before simultaneous moves
 Majik.Core/Simulation/TriggerBinder.cs	Majik.Core.Tests	class	Simulation.CastSpellPowerInAGameTests	-	CR 608.2h: forks require the live cast or its exact snapshot
+Majik.Core/Simulation/TriggerBinder.cs	Majik.Core.Api.Tests	class	Families.DragonlordAtarkaInAGameTests	-	CR 603.3d and 601.2d: waiting and stacked typed divisions in forks
+Majik.Core/Definitions/Frames/TriggeredAbilityDef.cs	Majik.Core.Api.Tests	class	Families.DragonlordAtarkaInAGameTests	-	CR 603.3d: materialize the entry trigger and its exact divided damage
+Majik.Core/CardText/Families/EntersDividedDamageFamily.cs	Majik.Core.Api.Tests	class	Families.DragonlordAtarkaInAGameTests	-	owned entry wording, opponents, retained shares and live replay
+Majik.Core/CardText/Families/EntersDividedDamageFamily.cs	Majik.Core.Tests	class	Multiplayer.DragonlordAtarkaThreeSeatTests	-	each opponent's creature or planeswalker is offered at three seats
+Majik.Core/Targeting/TargetCollection.cs	Majik.Core.Api.Tests	class	Families.DragonlordAtarkaInAGameTests	-	CR 601.2d: the announced amount limits the number of distinct targets
 Majik.Core/Definitions/Frames/TriggeredAbilityDef.cs	Majik.Core.Tests	class	Simulation.TargetlessTriggerModesTests	-	#6586: typed single-mode announcement and fork entries
 Majik.Core/Abilities/TriggerManager.cs	Majik.Core.Api.Tests	class	Families.TargetlessTriggerModeReplayTests	-	#6586: replay the choice before priority at four seats
 Majik.Core/Stack/OntoTheStack.cs	Majik.Core.Tests	class	Simulation.CopyChosenTriggerModeTests	-	#6586: copy the exact announced trigger entry

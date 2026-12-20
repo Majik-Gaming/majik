@@ -461,6 +461,8 @@ public sealed record TriggeredAbilityDef : FrameDef
 
     public Seq<TargetSpec> Targets { get; }
 
+    internal Game.DamageDivisionSpec? DamageDivision => (Effect as EffectDef.DivideDamage)?.Division;
+
     /// <summary>The zone in which the source's triggered ability functions (CR 113.6, 113.6m).</summary>
     public ZoneType FunctionsIn { get; init; } = ZoneType.Battlefield;
 
@@ -541,7 +543,7 @@ public sealed record TriggeredAbilityDef : FrameDef
             interveningIf: null,
             activeZones: [FunctionsIn],
             targetRequests: Targets.Select(spec => TargetRequest.For(spec, effect)).ToList(),
-            activeWhen: null, modeRequest: modeRequest, damageDivision: null, optionalPrompt: prompt,
+            activeWhen: null, modeRequest: modeRequest, damageDivision: DamageDivision, optionalPrompt: prompt,
             interveningIfFor: If?.BindTriggerCheck(),
             targetRequestsFor: null, restored: restored)
         {

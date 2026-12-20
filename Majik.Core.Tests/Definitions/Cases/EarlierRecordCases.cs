@@ -316,10 +316,12 @@ internal static class EarlierRecordCases
 
     internal sealed class EffectDefDivideDamageCase : RecordCase<EffectDef.DivideDamage>
     {
-        protected override EffectDef.DivideDamage Make() => new(0, new QuantityDef.InView(
-            Quantity.GreatestPower(Selector.Permanents(ObjectFilter.Is(CardType.Creature) & ObjectFilter.YouControl))));
+        private static readonly QuantityDef.InView Amount = new(
+            Quantity.GreatestPower(Selector.Permanents(ObjectFilter.Is(CardType.Creature) & ObjectFilter.YouControl)));
 
-        internal override IEnumerable<object> Different() => [Make() with { TargetSlot = 1 }];
+        protected override EffectDef.DivideDamage Make() => new(0, Amount);
+
+        internal override IEnumerable<object> Different() => [new EffectDef.DivideDamage(1, Amount), new EffectDef.DivideDamage(0, new QuantityDef.Fixed(2))];
     }
 
     internal sealed class EffectDefDealDamageCase : RecordCase<EffectDef.DealDamage>
