@@ -199,6 +199,7 @@ internal sealed class SpellStamps
     public bool ReturnToHandOnResolution;
     public bool ExileOnResolution;
     public bool ShuffleIntoLibraryOnResolution;
+    public bool HasCommittedKeywordGrant;
 
     /// <summary>CR 715.3d — what the card may do once this spell has put it
     /// into exile.</summary>

@@ -19,8 +19,9 @@ namespace Majik.Core.Cards;
 /// object like any other move.</para>
 /// <para>The exceptions the rules make are named, never a default:
 /// <see cref="NextOnTheBattlefield"/> (CR 400.7a, 611.2: an effect created for
-/// a permanent spell, or for a card as it is put onto the battlefield, applies
-/// to the permanent it becomes).</para>
+/// a card as it is put onto the battlefield applies to that permanent) and
+/// <see cref="CommittedSpell"/> (CR 400.7a: an effect changes the spell and the
+/// permanent it becomes).</para>
 /// </summary>
 public sealed class TrackedObject
 {
@@ -33,6 +34,8 @@ public sealed class TrackedObject
     private bool _missedTheBattlefield;
     // Made by NextOnTheBattlefield for a card that was not there yet.
     private readonly bool _wasAwaited;
+    // The current stack object, which can become a permanent on its next move.
+    private bool _followsCommittedSpell;
     // TakeNow has named the object once; a second registration names no other.
     private bool _taken;
 
@@ -63,6 +66,12 @@ public sealed class TrackedObject
     /// </summary>
     public static TrackedObject? NextOnTheBattlefield(ICard? card) =>
         card is Card c ? new TrackedObject(c, awaitsTheBattlefield: c.Zone != ZoneType.Battlefield) : null;
+
+    /// <summary>CR 400.7a: the committed spell and the permanent it becomes.</summary>
+    internal static TrackedObject? CommittedSpell(ICard? card) =>
+        card is Card { Zone: ZoneType.Stack } spell
+            ? new TrackedObject(spell, awaitsTheBattlefield: false) { _followsCommittedSpell = true, _taken = true }
+            : null;
 
     /// <summary>The object named. For one still awaited on the battlefield, the
     /// object the card was when this was taken.</summary>
@@ -161,6 +170,7 @@ public sealed class TrackedObject
             _object = _object,
             _awaitsTheBattlefield = _awaitsTheBattlefield,
             _missedTheBattlefield = _missedTheBattlefield,
+            _followsCommittedSpell = _followsCommittedSpell,
             _taken = _taken,
         };
 
@@ -169,6 +179,17 @@ public sealed class TrackedObject
     // it is never going to be that permanent.
     private void Observe()
     {
+        if (_followsCommittedSpell)
+        {
+            var current = _card.Ref;
+            if (current == _object) return;
+            _followsCommittedSpell = false;
+            if (_card.Zone == ZoneType.Battlefield && current.CardId == _object.CardId
+                && current.Incarnation == _object.Incarnation + 1)
+                _object = current;
+            return;
+        }
+
         if (!_awaitsTheBattlefield || _card.Ref == _object) return;
         if (_card.Zone == ZoneType.Battlefield)
         {

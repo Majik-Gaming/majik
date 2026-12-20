@@ -40,6 +40,7 @@ public sealed class CarnelianOrbReplayTests
         var paidNext = Snapshot(live);
         priority = await Answer(live, prompts, priority, LiveTable.Cast(dragon));
         Assert.Equal(1, live.LiveStack.Count);
+        AssertStackHaste(live);
         var stacked = Snapshot(live);
         var result = await Resolve(live, prompts, priority);
 
@@ -58,8 +59,16 @@ public sealed class CarnelianOrbReplayTests
                 restored = await Answer(replay, replayPrompts, restored, LiveTable.Cast(hand));
             }
             Assert.Equal(1, replay.LiveStack.Count);
+            AssertStackHaste(replay);
             Assert.Equal(result, await Resolve(replay, replayPrompts, restored));
         }
+    }
+
+    private static void AssertStackHaste(GameFacade game)
+    {
+        var spell = Assert.Single(game.LiveStack.GetAll());
+        foreach (var seat in game.Seats)
+            Assert.Contains("Haste", StateSnapshotter.SnapshotStackObjectCore(spell, seat).Card!.Keywords!);
     }
 
     private static GameSnapshot Snapshot(GameFacade game) =>

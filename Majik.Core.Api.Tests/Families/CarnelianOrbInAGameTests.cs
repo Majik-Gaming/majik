@@ -1,4 +1,5 @@
 using FluentAssertions;
+using FluentAssertions.Execution;
 using Majik.Core.Abilities;
 using Majik.Core.Api.Tests.Catalog;
 using Majik.Core.Api.Tests.NodePilot;
@@ -9,6 +10,7 @@ using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Costs;
 using Majik.Core.Definitions;
+using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Game;
 using Majik.Core.Effects;
 using Majik.Core.Payments;
@@ -151,18 +153,44 @@ public sealed class CarnelianOrbInAGameTests
         original.IsTapped.Should().BeFalse();
     }
 
-    [Fact]
-    public async Task ASpellCopyDoesNotCopyItsManaPaymentOrHaste()
+    [Theory]
+    [InlineData(Dragon, null, false)]
+    [InlineData("Thunderbreak Regent", "2R", true)]
+    public async Task OnlyTheOriginalHasThePaidHasteOnTheStackAndAfterResolving(string name, string? otherMana, bool observesCopies)
     {
-        using var game = new TestGame();
+        using var game = new TestGame(playersGame: true);
+        if (observesCopies)
+            game.Game.ObserveCard = (card, zone) => CardObservation.Capture(game.Game, card, zone);
         var source = (Permanent)game.Place(game.Alice, Orb);
         await Tap(game, game.Alice, source);
-        var creature = (Permanent)game.Place(game.Alice, Dragon, ZoneType.Hand);
+        if (otherMana is not null) game.AddMana(game.Alice, otherMana);
+        var creature = (Permanent)game.Place(game.Alice, name, ZoneType.Hand);
+        bool? hasteAtCast = null;
+        game.Services.EventBus.Subscribe<SpellCastEvent>(e =>
+        {
+            if (ReferenceEquals(e.Spell.Card, creature))
+                hasteAtCast = creature.HasEffectiveKeyword("Haste");
+        });
         (await game.CastAsync(game.Alice, creature)).Should().BeTrue();
         var spell = game.Services.Stack.GetAll().OfType<Spell>().Should().ContainSingle().Which;
+        spell.ManaSpent.Units.Should().ContainSingle(unit => unit.Source == source.Ref);
+
+        using var checks = new AssertionScope();
+        hasteAtCast.Should().BeTrue("the grant exists when the cast is announced");
+        creature.HasEffectiveKeyword("Haste").Should().BeTrue("the original is still on the stack");
         SpellCopier.PushCopyOfTopSpell(game.Services.Stack, spell, game.Bob);
-        var copySpell = game.Services.Stack.GetAll().OfType<Spell>().Should().ContainSingle(item => item.IsCopy).Which;
-        copySpell.ManaSpent.IsEmpty.Should().BeTrue();
+        var copy = game.Services.Stack.GetAll().OfType<Spell>().Should().ContainSingle(item => item.IsCopy).Which;
+        copy.ManaSpent.IsEmpty.Should().BeTrue();
+
+        foreach (var viewer in game.Players)
+        {
+            var originalSnapshot = StateSnapshotter.SnapshotStackObjectCore(spell, viewer).Card!;
+            originalSnapshot.Keywords.Should().Contain("Haste");
+            originalSnapshot.KeywordDetails.Should().ContainSingle(keyword => keyword.Name == "Haste" && keyword.Added);
+            var copySnapshot = StateSnapshotter.SnapshotStackObjectCore(copy, viewer).Card!;
+            copySnapshot.Keywords.Should().NotContain("Haste");
+            if (name == "Thunderbreak Regent") copySnapshot.Keywords.Should().Contain("Flying");
+        }
 
         await game.ResolveAsync();
 
@@ -277,6 +305,11 @@ public sealed class CarnelianOrbInAGameTests
                 caster.ManaPool.Units.Should().ContainSingle().Which.Source.CardId.Should().Be(source.InstanceId);
                 (await fork.Driver.ActAsync(caster, new PriorityAction.CastSpell(copy, []))).Should().BeTrue();
             }
+            copy.Zone.Should().Be(ZoneType.Stack);
+            copy.HasEffectiveKeyword("Haste").Should().BeTrue();
+            var spell = fork.Game.Services.Stack.GetAll().OfType<Spell>().Should().ContainSingle().Which;
+            foreach (var viewer in fork.Game.Players)
+                StateSnapshotter.SnapshotStackObjectCore(spell, viewer).Card!.Keywords.Should().Contain("Haste");
             await fork.Driver.PriorityRoundAsync();
             copy.Zone.Should().Be(ZoneType.Battlefield);
             copy.HasEffectiveKeyword("Haste").Should().BeTrue();
@@ -344,6 +377,7 @@ public sealed class CarnelianOrbInAGameTests
 
         spell.ManaSpent.Units.Should().ContainSingle().Which.Source.Should().Be(source.Ref);
         CurrentTypes.HasSubtype(spell.Card, CardSubtype.Dragon).Should().Be(!dragonAtSpend);
+        creature.HasEffectiveKeyword("Haste").Should().Be(dragonAtSpend);
         await game.ResolveAsync();
         creature.Zone.Should().Be(ZoneType.Battlefield);
         creature.HasEffectiveKeyword("Haste").Should().Be(dragonAtSpend);

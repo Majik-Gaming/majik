@@ -39,8 +39,7 @@ public abstract record ManaRiderDef : IDefinitionData
                 CostSpellFilter.CreatureOfSubtype(Subtype), static spell =>
                 {
                     if (spell.Card is not Permanent permanent || spell.Controller.Game?.Services.Effects is not { } effects) return;
-                    permanent.ActiveEffects ??= effects;
-                    EffectDef.GrantKeywords.GrantHasteThroughResolution(permanent);
+                    EffectDef.GrantKeywords.GrantToCommittedSpell(effects, permanent, "Haste");
                 });
         }
     }

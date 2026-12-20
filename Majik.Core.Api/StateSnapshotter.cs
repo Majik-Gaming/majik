@@ -281,9 +281,12 @@ public static class StateSnapshotter
     /// nested pass so the snapshot stays SHALLOW (an imprinted card never
     /// carries its own imprints).</param>
     internal static CardSnapshotDto SnapshotCard(ICard card, bool includeImprints, Player? viewer) =>
+        SnapshotCard(card, includeImprints, viewer, includeStackKeywords: false);
+
+    private static CardSnapshotDto SnapshotCard(ICard card, bool includeImprints, Player? viewer, bool includeStackKeywords) =>
         // Zone fan (#4397), CR 400.2: zone and owner are public, so every
         // snapshot (face-up, face-down, face-down exile) states them here.
-        SnapshotCardCore(card, includeImprints, viewer) with
+        SnapshotCardCore(card, includeImprints, viewer, includeStackKeywords) with
         {
             Zone = card.Zone.ToString(),
             OwnerId = card.Owner?.Id,
@@ -293,7 +296,7 @@ public static class StateSnapshotter
                 ? game.GoaderIdsInTurnOrder(permanent) : null,
         };
 
-    private static CardSnapshotDto SnapshotCardCore(ICard card, bool includeImprints, Player? viewer)
+    private static CardSnapshotDto SnapshotCardCore(ICard card, bool includeImprints, Player? viewer, bool includeStackKeywords)
     {
         // CR 406.3 — same shape as a face-down permanent (CR 708.2): the object
         // has no characteristics; IsFaceDown; the real card (name + FaceDownCard)
@@ -314,10 +317,10 @@ public static class StateSnapshotter
                 IsFaceDown: true,
                 FaceDownCard: looks ? SnapshotFaceUp(card, includeImprints: false, viewer) : null);
         }
-        return SnapshotFaceUp(card, includeImprints, viewer);
+        return SnapshotFaceUp(card, includeImprints, viewer, includeStackKeywords);
     }
 
-    private static CardSnapshotDto SnapshotFaceUp(ICard card, bool includeImprints, Player? viewer)
+    private static CardSnapshotDto SnapshotFaceUp(ICard card, bool includeImprints, Player? viewer, bool includeStackKeywords = false)
     {
         var f = BuildPermanentFields(card, viewer: viewer);
 
@@ -334,7 +337,7 @@ public static class StateSnapshotter
             return SnapshotFaceDown((Permanent)card, f, imprinted, viewer);
 
         var chars = CharacteristicsOf(card);
-        var keywords = KeywordsWithOrigins(card, viewer);
+        var keywords = KeywordsWithOrigins(card, viewer, includeStackKeywords);
         var playable = CardPlayability.Of(card);
         var concrete = card as Card;
         var physical = concrete?.PrintedDefinition;
@@ -706,14 +709,15 @@ public static class StateSnapshotter
     /// one answer for every way a keyword is added.
     /// </summary>
     internal static (IReadOnlyList<string> Enforced, IReadOnlyList<string> Unproven, IReadOnlyList<KeywordDto> Details)
-        KeywordsWithOrigins(ICard card, Player? viewer)
+        KeywordsWithOrigins(ICard card, Player? viewer, bool includeStackKeywords = false)
     {
         var abilities = card.Abilities;
         var printed = abilities.OfType<KeywordAbility>().ToList();
         var unproven = new List<string>();
         bool LabelOnly(string name) => KeywordEnforcement.EnforcedBy(card, name) is null;
-        var origins = OriginsOf(card);
-        IEnumerable<string> names = card is Permanent { ActiveEffects: { } fx, Zone: ZoneType.Battlefield } perm
+        var origins = OriginsOf(card, includeStackKeywords);
+        IEnumerable<string> names = card is Permanent { ActiveEffects: { } fx } perm
+            && (perm.Zone == ZoneType.Battlefield || includeStackKeywords)
             ? fx.Compute(perm).Keywords
             : abilities.Select(KeywordAbility.NameOf).OfType<string>();
         var result = new List<string>();
@@ -756,8 +760,9 @@ public static class StateSnapshotter
 
     /// <summary>#5351 — the layer pass's answer for a permanent on the battlefield;
     /// every other card has only what it prints, native.</summary>
-    private static AbilityOrigins OriginsOf(ICard card) =>
-        card is Permanent { ActiveEffects: { } fx, Zone: ZoneType.Battlefield } perm ? fx.OriginsOf(perm) : AbilityOrigins.None;
+    private static AbilityOrigins OriginsOf(ICard card, bool includeStackKeywords = false) =>
+        card is Permanent { ActiveEffects: { } fx } perm && (perm.Zone == ZoneType.Battlefield || includeStackKeywords)
+            ? fx.OriginsOf(perm) : AbilityOrigins.None;
 
     private static KeywordDto KeywordDtoOf(string name, AbilityOrigin? origin, bool unproven, Player? viewer)
     {
@@ -1000,7 +1005,14 @@ public static class StateSnapshotter
 
     private static CardSnapshotDto SnapshotSpellCard(ISpell spell, Player? viewer)
     {
-        var snapshot = SnapshotCard(spell.Card, includeImprints: false, viewer);
+        // CR 601.2i, 707.2: only this original stack occurrence receives
+        // noncopiable grants made as it was cast. Card observations for copies
+        // keep using the printed/copiable path.
+        var includeStackKeywords = spell is Majik.Core.Spells.Spell
+        {
+            IsCopy: false, SourceObject: { } source, Card: Card { Zone: ZoneType.Stack, HasCommittedKeywordGrant: true } card,
+        } && card.Ref == source;
+        var snapshot = SnapshotCard(spell.Card, includeImprints: false, viewer, includeStackKeywords);
         if (spell is Majik.Core.Spells.Spell { IsCopy: true } && snapshot.IsToken)
             snapshot = snapshot with { IsToken = false };
         return snapshot.IsFaceDown ? snapshot : snapshot with { ManaValue = Rules.SpellManaValue.Of(spell) };
