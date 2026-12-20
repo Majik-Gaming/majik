@@ -1,0 +1,7 @@
+family	partition	scenario	result	games	exclusions
+triggered	subtype-combat-hit-draw	Baseline	passed	TriggeredLineProofTests.Baseline_EveryReadingDoesWhatItsWordsSay	-
+triggered	subtype-combat-hit-draw	ControlChange	passed	CuriousAltisaurInAGameTests.ControlAtDamageDeterminesWhoDrawsEvenIfBothCardsChangeHandsBeforeResolution	-
+triggered	subtype-combat-hit-draw	LastKnownInformation	passed	CuriousAltisaurInAGameTests.AHitStillDrawsAfterTheSourceAndDealerLeave	-
+triggered	subtype-combat-hit-draw	ThreeSeats	passed	CuriousAltisaurInAGameTests.AThirdSeatsDinosaursCanHitBothOtherPlayersInTheSameCombat	-
+triggered	subtype-combat-hit-draw	Replacement	passed	CuriousAltisaurInAGameTests.PreventedDamageDoesNotFireWhileAnotherHitStillDraws	-
+triggered	subtype-combat-hit-draw	Copy	passed	CuriousAltisaurInAGameTests.ACopyFiresForItselfWhileTheOpponentRetainsTheOriginal	-

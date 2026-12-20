@@ -25,7 +25,6 @@ namespace Majik.Core.CardData.Factories;
 ///     <see cref="TokenFactory.TokenSpec"/> for a 1/1 red Goblin creature token
 ///     (CR 111 / 111.4).
 /// </summary>
-[CardName("Krenko's Command")]
 public static class KrenkosCommandFactory
 {
     public const string CardName = "Krenko's Command";

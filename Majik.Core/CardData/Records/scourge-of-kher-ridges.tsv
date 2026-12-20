@@ -1,0 +1,6 @@
+card	line	proved by	text
+Scourge of Kher Ridges	hash	57cfa6e15c74013d	
+Scourge of Kher Ridges	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{6}{R}{R} Creature — Dragon 6/6
+Scourge of Kher Ridges	1	ActivatedFlyingSweepInAGameTests.FlyingLetsTheDragonAttackOverGroundedBlockers, family:combat-keyword(flying)	Flying
+Scourge of Kher Ridges	2	ActivatedFlyingSweepInAGameTests.TheGroundSweepHitsEachCreatureWithoutFlyingIncludingTheSourceIfGrounded, family:activated-flying-sweep({1}{R}: This creature deals 2 damage to each creature without flying.)	{1}{R}: This creature deals 2 damage to each creature without flying.
+Scourge of Kher Ridges	3	ActivatedFlyingSweepInAGameTests.TheFlyingSweepHitsEachOtherCreatureWithFlyingAcrossFourSeats, family:activated-flying-sweep({5}{R}: This creature deals 6 damage to each other creature with flying.)	{5}{R}: This creature deals 6 damage to each other creature with flying.

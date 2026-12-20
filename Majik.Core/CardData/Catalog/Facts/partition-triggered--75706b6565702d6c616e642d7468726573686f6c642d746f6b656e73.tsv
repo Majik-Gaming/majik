@@ -1,0 +1,7 @@
+family	partition	scenario	result	games	exclusions
+triggered	upkeep-land-threshold-tokens	Baseline	passed	TriggeredLineProofTests.Baseline_EveryReadingDoesWhatItsWordsSay	-
+triggered	upkeep-land-threshold-tokens	ControlChange	passed	TriggeredLineProofTests.ControlChange_EveryCard_IsTheTakersAbility	-
+triggered	upkeep-land-threshold-tokens	LastKnownInformation	passed	TriggeredLineProofTests.LastKnownInformation_TheSourceLeavesWithTheAbilityWaiting	-
+triggered	upkeep-land-threshold-tokens	ThreeSeats	passed	TriggeredLineProofTests.ThreeSeats_EveryCard_WorksForTheThirdSeat	-
+triggered	upkeep-land-threshold-tokens	Replacement	passed	TriggeredLineProofTests.Replacement_DoublingSeasonDoublesUpkeepLandTokens	-
+triggered	upkeep-land-threshold-tokens	Copy	passed	TriggeredLineProofTests.Copy_EveryCard_HasTheAbilityAsAToken	-

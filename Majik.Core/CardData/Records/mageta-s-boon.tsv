@@ -1,0 +1,6 @@
+card	line	proved by	text
+Mageta's Boon	hash	9511082185034974	
+Mageta's Boon	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Enchantment — Aura
+Mageta's Boon	1	family:flash(this)	Flash
+Mageta's Boon	2	family:enchant-creature(creature)	Enchant creature
+Mageta's Boon	3	family:static-bonus(enchanted +1/+2)	Enchanted creature gets +1/+2.
