@@ -1,0 +1,5 @@
+card	line	proved by	text
+Qasali Pridemage	hash	3e5bc25224bce079	
+Qasali Pridemage	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G}{W} Creature — Cat Wizard 2/2
+Qasali Pridemage	1	family:exalted(1)	Exalted
+Qasali Pridemage	2	family:destroy-target(paid-sacrifice;artifact or enchantment)	{1}, Sacrifice this creature: Destroy target artifact or enchantment.
