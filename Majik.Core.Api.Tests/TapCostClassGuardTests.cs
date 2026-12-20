@@ -123,6 +123,7 @@ public sealed class TapCostClassGuardTests
         new("Black Oak of Odunos", ["Memnite", "Swamp"], ["Swamp"]),
         new("Bramblesnap", [], null),
         new("Dwarven Bloodboiler", [], null),
+        new("Gateway Shade", ["Boros Guildgate"], ["Forest"]),
         new("Ghirapur Aether Grid", ["Memnite", "Memnite"], ["Memnite"]),
         new("Goldfury Strider", ["Memnite"], []),
         new("Karplusan Giant", ["Snow-Covered Forest"], ["Forest"]),

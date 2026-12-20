@@ -1,0 +1,5 @@
+card	line	proved by	text
+Woodlot Crawler	hash	d5d3b978b434738d	
+Woodlot Crawler	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{U}{B} Creature — Insect 2/1
+Woodlot Crawler	1	family:landwalk(forestwalk)	Forestwalk
+Woodlot Crawler	2	family:intrinsic-color-protection(green)	Protection from green

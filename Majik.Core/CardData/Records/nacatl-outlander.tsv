@@ -1,0 +1,4 @@
+card	line	proved by	text
+Nacatl Outlander	hash	02f541d871064b85	
+Nacatl Outlander	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{R}{G} Creature — Cat Scout 2/2
+Nacatl Outlander	1	family:intrinsic-color-protection(blue)	Protection from blue

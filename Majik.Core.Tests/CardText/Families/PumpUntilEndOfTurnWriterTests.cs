@@ -107,12 +107,14 @@ public sealed class PumpUntilEndOfTurnWriterTests
         text.Contains("TimingDef.OncePerTurn", StringComparison.Ordinal).Should().Be(limited);
     }
 
-    [Fact]
-    public void AShortSelfReference_WritesTheCardNamePrefix()
+    [Theory]
+    [InlineData("Wolfsbane, Highland Hero", 9)]
+    [InlineData("Kyodai, Soul of Kamigawa", 6)]
+    public void AShortSelfReference_WritesTheCardNamePrefix(string name, int length)
     {
-        var generated = Written(Pool("Wolfsbane, Highland Hero"));
+        var generated = Written(Pool(name));
 
-        DefinitionSource.Write(generated).Should().Contain("new Affected.ThisObject(CardName[..9])");
+        DefinitionSource.Write(generated).Should().Contain($"new Affected.ThisObject(CardName[..{length}])");
     }
 
     [Theory]
@@ -122,29 +124,32 @@ public sealed class PumpUntilEndOfTurnWriterTests
     {
         var frame = (ActivatedAbilityDef)Written(Pool(name)).Definition.Faces[0].Abilities[0];
         var changed = new ActivatedAbilityDef(frame.Costs, frame.Targets, frame.Effect,
-            limited ? TimingDef.AnyTime : TimingDef.OncePerTurn);
+            limited ? TimingDef.Sorcery : TimingDef.OncePerTurn);
 
         var write = () => DefinitionSource.Write(Hand(changed));
         write.Should().Throw<NotSupportedException>();
     }
 
     [Theory]
-    [InlineData("{2}", 1, "This creature")]
-    [InlineData("{1}{R}", 4, "Zz Fixture Dragon")]
-    public void AnUnrestrictedSelfPumpWritesItsExactCostAndObject(string cost, int power, string self)
+    [InlineData("{2}", 1, 0, "This creature")]
+    [InlineData("{1}{R}", 4, 0, "Zz Fixture Dragon")]
+    [InlineData("{W/U}", 0, 1, "This creature")]
+    [InlineData("{2}{G}", 2, 3, "Zz Fixture Dragon")]
+    public void AnUnrestrictedSelfPumpWritesItsExactCostAndObject(string cost, int power, int toughness, string self)
     {
         const string name = "Zz Fixture Dragon";
-        var printed = $"{cost}: {self} gets +{power}/+0 until end of turn.";
+        var printed = $"{cost}: {self} gets +{power}/+{toughness} until end of turn.";
         var card = Written(Row(name, "Creature — Dragon", printed));
         var reading = card.Lines.Should().ContainSingle().Which.Reading;
-        reading.Parameters.Should().Be($"fixed-self-power;{power};0;{cost}");
+        var partition = toughness == 0 ? "fixed-self-power" : "fixed-self-toughness";
+        reading.Parameters.Should().Be($"{partition};{power};{toughness};{cost}");
         var expected = new ActivatedAbilityDef(Seq.Of<CostDef>(new CostDef.Mana(cost)), default,
-            new EffectDef.ModifyPt(new Affected.ThisObject(self), new QuantityDef.Fixed(power), new QuantityDef.Fixed(0),
+            new EffectDef.ModifyPt(new Affected.ThisObject(self), new QuantityDef.Fixed(power), new QuantityDef.Fixed(toughness),
                 DurationDef.UntilEndOfTurn), TimingDef.AnyTime);
         card.Definition.Faces[0].Abilities.Should().ContainSingle().Which.Should().Be(expected);
         var text = DefinitionSource.Write(card);
         text.Should().Contain($"static c => c.Mana(\"{cost}\")")
-            .And.Contain($"new QuantityDef.Fixed({power}), new QuantityDef.Fixed(0), DurationDef.UntilEndOfTurn)")
+            .And.Contain($"new QuantityDef.Fixed({power}), new QuantityDef.Fixed({toughness}), DurationDef.UntilEndOfTurn)")
             .And.NotContain("TimingDef.OncePerTurn");
     }
 
@@ -183,13 +188,16 @@ public sealed class PumpUntilEndOfTurnWriterTests
     [InlineData("It has \"{0}\"")]
     [InlineData("{0} Activate only as a sorcery.")]
     [InlineData("Flying")]
-    public void FixedPowerRequiresAnUnconditionalPrintedPump(string oracle)
+    public void FixedSelfPumpsRequireAnUnconditionalPrintedOccurrence(string oracle)
     {
         var family = new PumpUntilEndOfTurnFamily();
-        var card = Row("Fixture", text: string.Format(oracle, FixedPump));
-        family.Read(card, FixedPump).Should().BeNull();
-        var citation = family.Cite(family.Read(Row("Fixture", text: FixedPump), FixedPump)!);
-        family.Uncite(citation, card).Should().BeNull();
+        foreach (var pump in new[] { FixedPump, FixedPump.Replace("/+0", "/+2", StringComparison.Ordinal) })
+        {
+            var card = Row("Fixture", text: string.Format(oracle, pump));
+            family.Read(card, pump).Should().BeNull();
+            var citation = family.Cite(family.Read(Row("Fixture", text: pump), pump)!);
+            family.Uncite(citation, card).Should().BeNull();
+        }
     }
 
     [Theory]

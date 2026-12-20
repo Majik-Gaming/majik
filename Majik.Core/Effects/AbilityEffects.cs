@@ -144,7 +144,10 @@ public static class AbilityEffects
     //      and other abilities, whose objects are on the bearer until step 9.1 ----
 
     /// <summary>"[target] gains [ability]", until end of turn or with no duration.</summary>
-    public static DefinedEffect Gains(Permanent target, GrantedAbility ability, bool untilEndOfTurn = true)
+    public static DefinedEffect Gains(Permanent target, GrantedAbility ability, bool untilEndOfTurn = true) =>
+        Gains(target, ability, untilEndOfTurn, triggers: null);
+
+    internal static DefinedEffect Gains(Permanent target, GrantedAbility ability, bool untilEndOfTurn, TriggerManager? triggers)
     {
         ArgumentNullException.ThrowIfNull(target);
         ArgumentNullException.ThrowIfNull(ability);
@@ -154,7 +157,7 @@ public static class AbilityEffects
             && (BloodthirstReplacement.IsKeyword(keyword.Name) || UnleashReplacement.IsKeyword(keyword.Name)
                 || RiotReplacement.IsKeyword(keyword.Name))
             ? ObjectTracking.NextBattlefieldObject : ObjectTracking.ThisObject;
-        return Gains(target, new AbilityGrant(ability), untilEndOfTurn, tracking);
+        return Gains(target, new AbilityGrant(ability) { Triggers = triggers }, untilEndOfTurn, tracking);
     }
 
     /// <summary>An ability a copy effect gives the permanent that is the copy

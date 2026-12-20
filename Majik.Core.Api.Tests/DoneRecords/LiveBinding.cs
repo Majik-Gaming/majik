@@ -43,6 +43,7 @@ internal static class LiveBinding
         if (!live.ActiveZones.SetEquals(expected.ActiveZones)) return "the active zone differs";
         if (!Alike(expected.Condition, live.Condition)) return "the event condition differs";
         if (live.TargetRequests.Count != expected.TargetRequests.Count) return "the target count differs";
+        if (live.DamageDivision != expected.DamageDivision) return "the damage allocation differs";
         if (live.Effects.Count != expected.Effects.Count) return "the effect count differs";
         for (var i = 0; i < expected.Effects.Count; i++)
             if (!Alike(expected.Effects[i], live.Effects[i])) return "the effect differs";

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Aven Flock	hash	82153331e5046af6	
+Aven Flock	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{W} Creature — Bird Soldier 2/3
+Aven Flock	1	family:combat-keyword(flying)	Flying
+Aven Flock	2	family:pump-until-end-of-turn(fixed-self-toughness;0;1;{W})	{W}: This creature gets +0/+1 until end of turn.

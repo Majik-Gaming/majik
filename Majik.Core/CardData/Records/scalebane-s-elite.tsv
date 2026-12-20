@@ -1,0 +1,4 @@
+card	line	proved by	text
+Scalebane's Elite	hash	9dda1563085fd81c	
+Scalebane's Elite	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G}{W} Creature — Human Soldier 4/4
+Scalebane's Elite	1	family:intrinsic-color-protection(black)	Protection from black

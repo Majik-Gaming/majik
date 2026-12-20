@@ -1,0 +1,5 @@
+card	line	proved by	text
+Defender of Chaos	hash	a1b60ec65060e168	
+Defender of Chaos	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Creature — Human Knight 2/1
+Defender of Chaos	1	family:flash(this)	Flash
+Defender of Chaos	2	family:intrinsic-color-protection(white)	Protection from white

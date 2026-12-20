@@ -1,0 +1,4 @@
+card	line	proved by	text
+Windreaper Falcon	hash	4247410bb6ff4a9a	
+Windreaper Falcon	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R}{G} Creature — Bird 1/1
+Windreaper Falcon	1	family:intrinsic-color-protection(flying;blue)	Flying, protection from blue

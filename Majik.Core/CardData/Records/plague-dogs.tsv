@@ -1,0 +1,5 @@
+card	line	proved by	text
+Plague Dogs	hash	dc5db11ba06631c4	
+Plague Dogs	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{B} Creature — Phyrexian Zombie Dog 3/3
+Plague Dogs	1	family:triggered(dies;When ~ dies^ all creatures get -1/-1 until end of turn.)	When this creature dies, all creatures get -1/-1 until end of turn.
+Plague Dogs	2	family:sacrifice-source-fixed-draw({2};1;untapped;creature)	{2}, Sacrifice this creature: Draw a card.

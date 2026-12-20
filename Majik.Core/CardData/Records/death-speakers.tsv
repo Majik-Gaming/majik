@@ -1,0 +1,4 @@
+card	line	proved by	text
+Death Speakers	hash	7e46ce3095c8d6e5	
+Death Speakers	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W} Creature — Human Cleric 1/1
+Death Speakers	1	family:intrinsic-color-protection(black)	Protection from black

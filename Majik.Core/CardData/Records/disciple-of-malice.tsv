@@ -1,0 +1,5 @@
+card	line	proved by	text
+Disciple of Malice	hash	363757b4e530b0ec	
+Disciple of Malice	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Creature — Human Cleric 1/2
+Disciple of Malice	1	family:intrinsic-color-protection(white)	Protection from white
+Disciple of Malice	2	family:cycling({2})	Cycling {2}

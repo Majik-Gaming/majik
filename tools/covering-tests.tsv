@@ -376,6 +376,10 @@ Majik.Core/CardText/Families/StaticBonusFamily*.cs	Majik.Core.Tests	class	CardTe
 Majik.Core/CardText/Families/StaticBonusFamily*.cs	Majik.Core.Api.Tests	class	Families.OrdinaryCreatureAuraInAGameTests	-	deck-built creature Auras apply the exact printed change
 Majik.Core/CardText/Families/StaticBonusFamily*.cs	Majik.Core.Api.Tests	class	Families.GroupSubtypeBonusesInAGameTests	-	#3842: subtype bonuses in live Commander games and forks
 Majik.Core/CardText/Families/StaticBonusFamily*.cs	Majik.Core.Api.Tests	class	Families.OtherSubtypeBonusesInAGameTests	-	Project 348914219: source exclusion, control, copy, departure, and strict admission
+Majik.Core/CardText/Families/StaticBonusFamily*.cs	Majik.Core.Api.Tests	class	Families.SurrakAndGoreclawInAGameTests	-	trample on other controlled creatures in live games
+Majik.Core/CardText/Families/EntryCounterHasteSequence.cs	Majik.Core.Api.Tests	class	Families.SurrakAndGoreclawInAGameTests	-	ordered counter placement and haste for the same entrant
+Majik.Core/CardText/Families/EntryCounterHasteSequence.cs	Majik.Core.Api.Tests	class	Families.SurrakAndGoreclawReplayTests	-	four-seat replay keeps the triggering creature
+Majik.Core/CardText/Families/EntryCounterHasteSequence.cs	Majik.Core.Tests	class	CardText.TriggeredFrameFamilyTests	-	whole entry sequence reads, renders, and writes the same operand
 Majik.Core/CardText/Families/StaticBonusFamily*.cs	Majik.Core.Api.Tests	class	Families.StaticBonusPerformanceTests	-	#3842: comparable static layer allocations
 Majik.Core.Api.Tests/Families/StaticBonusProof.cs	Majik.Core.Api.Tests	class	Families.StaticBonusScenarioTests	-	#5940: the attachment proof drives the scenario cells
 Majik.Core/CardText/**	Majik.Core.Tests	class	Definitions.DefinitionRecordsTests	0.476	#6141: definition makers and records
@@ -548,6 +552,8 @@ Majik.Core/CardText/Families/TriggeredLineFamily.cs	Majik.Core.Api.Tests	class	F
 Majik.Core/Definitions/Frames/FixedMonstrosityDef.cs	Majik.Core.Tests	class	Definitions.DefinitionFrameBuildGuardTests	-	Fixed Monstrosity builds and rebinds a paid activation
 Majik.Core/Definitions/Frames/ColorProtectionDef.cs	Majik.Core.Tests	class	Definitions.DefinitionFrameBuildGuardTests	-	A typed color protection frame installs its real restriction on a copy
 Majik.Core/Definitions/Frames/ColorProtectionDef.cs	Majik.Core.Tests	class	Rules.ProtectionQualityGuardTests	-	A typed protection marker uses the shared protection description
+Majik.Core/CardText/Families/IntrinsicColorProtectionFamily.cs	Majik.Core.Api.Tests	class	Families.IntrinsicColorProtectionInAGameTests	-	CR 702.16: each printed color limits targeting, attachments, blocking and damage
+Majik.Core/CardText/Families/IntrinsicColorProtectionFamily.cs	Majik.Core.Tests	class	CardText.Families.IntrinsicColorProtectionWriterTests	-	CR 702.16g: exact standalone wording and ordered color frames
 Majik.Core/CardData/Defined/StormbreathDragon.cs	Majik.Core.Api.Tests	class	Families.FixedMonstrosityInAGameTests	-	Both printed Monstrosity lines, protection and strict admission
 Majik.Core/Domain/DomainEvents/BecameMonstrousEvent.cs	Majik.Core.Api.Tests	class	EventPayloadCoverageTests	-	Monstrosity is an internal trigger input with no wire payload
 Majik.Core/Domain/DomainEvents/BecameMonstrousEvent.cs	Majik.Core.Api.Tests	class	Families.FixedMonstrosityInAGameTests	-	Capture the exact object and controller when the designation changes
@@ -560,6 +566,9 @@ Majik.Core/CardText/Families/TriggeredPartitions/InterveningAttackFormPartition.
 Majik.Core/CardText/Families/TriggeredLineFamily.cs	Majik.Core.Api.Tests	class	Families.MandatoryCastCountersInAGameTests	-	mandatory cast counter placement, replacement, and deck admission
 Majik.Core/CardText/Families/Triggers/SpellCastTriggerFamily.cs	Majik.Core.Tests	class	CardText.TriggeredFrameFamilyTests	-	typed spell filters and whole owned cast-trigger wording
 Majik.Core/CardText/Families/Triggers/SpellCastTriggerFamily.cs	Majik.Core.Api.Tests	class	Families.FirespitterWhelpInAGameTests	-	overlapping alternative spell matches fire once and damage each opponent
+Majik.Core/CardText/Families/CastTokenOrCountersLineFamily.cs	Majik.Core.Tests	class	CardText.CastTokenOrCountersLineFamilyTests	-	owned cast trigger syntax, targets and exact token or counter effect
+Majik.Core/CardText/Families/CastTokenOrCountersLineFamily.cs	Majik.Core.Api.Tests	class	Families.PrimevalBountyInAGameTests	-	cast and land entry triggers with exact controlled targets, copies and replay
+Majik.Core/CardText/Families/Triggers/SpellCastTriggerFamily.cs	Majik.Core.Api.Tests	class	Families.PrimevalBountyInAGameTests	-	creature spell and noncreature spell take different triggers
 Majik.Core/CardText/Families/FixedOpponentDamage.cs	Majik.Core.Api.Tests	class	Families.ExpendOpponentDamageInAGameTests	-	fixed untargeted opponent damage and fourth-seat stack replay
 Majik.Core/CardText/Families/FixedOpponentDamage.cs	Majik.Core.Api.Tests	class	Families.FirespitterWhelpInAGameTests	-	fixed opponent damage provenance and per-seat replacement
 Majik.Core/CardText/Families/TriggeredLineFamily.cs	Majik.Core.Api.Tests	class	Families.TriggeredLineReplayTests	-	replay real cast triggers at their saved decision or stack boundary
@@ -572,6 +581,10 @@ Majik.Core/CardText/Families/RemoveSourceCountersCostFamily.cs	Majik.Core.Tests	
 Majik.Core/CardText/Families/SourceCounterDrawFamily.cs	Majik.Core.Api.Tests	class	Families.DragonsHoardInAGameTests	-	source counter cost and all printed Dragon's Hoard abilities
 Majik.Core/CardText/Families/SacrificedPowerDrawFamily.cs	Majik.Core.Api.Tests	class	Families.SacrificedPowerDrawInAGameTests	-	Greater Good ordered resolution and saved object costs
 Majik.Core/CardText/Families/SacrificedPowerDrawFamily.cs	Majik.Core.Tests	class	CardText.Families.SacrificedPowerDrawWriterTests	-	Exact ordinary printed occurrences and nearby refusals
+Majik.Core/CardText/Families/SacrificeSourceFixedDrawFamily.cs	Majik.Core.Api.Tests	class	Families.SacrificeSourceFixedDrawInAGameTests	-	CR 602.2: pay the printed costs and draw for the resolving controller
+Majik.Core/CardText/Families/SacrificeSourceFixedDrawFamily.cs	Majik.Core.Tests	class	CardText.Families.SacrificeSourceFixedDrawWriterTests	-	CR 701.21a: exact source sacrifice and fixed draw round trip
+Majik.Core/Definitions/Frames/ArtifactSacrificeDraw.cs	Majik.Core.Api.Tests	class	Families.ArtifactSacrificeDrawProofTests	-	CR 602.2: established artifact forms use the shared draw frame
+Majik.Core/Definitions/Frames/ArtifactSacrificeDraw.cs	Majik.Core.Api.Tests	class	Families.SacrificeSourceFixedDrawInAGameTests	-	CR 602.2: ordered costs on each newly proved source
 Majik.Core/Definitions/Quantities/SacrificedPower.cs	Majik.Core.Tests	class	Definitions.DefinitionRecordsTests	-	Sacrificed power quantity value semantics
 Majik.Core/Definitions/Costs/RemoveCounters.cs	Majik.Core.Api.Tests	class	Families.DragonsHoardInAGameTests	-	ordered payment consumes only counters of the named kind on the bearer
 Majik.Core/Definitions/Costs/RemoveCounters.cs	Majik.Core.Tests	class	Definitions.DefinitionCaseRegistryTests	-	fixed counter costs have a registered structural sample
@@ -829,6 +842,11 @@ Majik.Core/Game/TurnState.cs	Majik.Core.Tests	class	Layers.AbilityGrantsAsDataTe
 Majik.Core/Abilities/TriggeredAbility.cs	Majik.Core.Tests	class	Simulation.CastSpellPowerInAGameTests	-	CR 608.2h: per-occurrence cast power and its departure snapshot
 Majik.Core/Services/ZoneService*.cs	Majik.Core.Tests	class	Simulation.CastSpellPowerInAGameTests	-	CR 608.2h: cast power freezes before simultaneous moves
 Majik.Core/Simulation/TriggerBinder.cs	Majik.Core.Tests	class	Simulation.CastSpellPowerInAGameTests	-	CR 608.2h: forks require the live cast or its exact snapshot
+Majik.Core/Simulation/TriggerBinder.cs	Majik.Core.Api.Tests	class	Families.DragonlordAtarkaInAGameTests	-	CR 603.3d and 601.2d: waiting and stacked typed divisions in forks
+Majik.Core/Definitions/Frames/TriggeredAbilityDef.cs	Majik.Core.Api.Tests	class	Families.DragonlordAtarkaInAGameTests	-	CR 603.3d: materialize the entry trigger and its exact divided damage
+Majik.Core/CardText/Families/EntersDividedDamageFamily.cs	Majik.Core.Api.Tests	class	Families.DragonlordAtarkaInAGameTests	-	owned entry wording, opponents, retained shares and live replay
+Majik.Core/CardText/Families/EntersDividedDamageFamily.cs	Majik.Core.Tests	class	Multiplayer.DragonlordAtarkaThreeSeatTests	-	each opponent's creature or planeswalker is offered at three seats
+Majik.Core/Targeting/TargetCollection.cs	Majik.Core.Api.Tests	class	Families.DragonlordAtarkaInAGameTests	-	CR 601.2d: the announced amount limits the number of distinct targets
 Majik.Core/Definitions/Frames/TriggeredAbilityDef.cs	Majik.Core.Tests	class	Simulation.TargetlessTriggerModesTests	-	#6586: typed single-mode announcement and fork entries
 Majik.Core/Abilities/TriggerManager.cs	Majik.Core.Api.Tests	class	Families.TargetlessTriggerModeReplayTests	-	#6586: replay the choice before priority at four seats
 Majik.Core/Stack/OntoTheStack.cs	Majik.Core.Tests	class	Simulation.CopyChosenTriggerModeTests	-	#6586: copy the exact announced trigger entry
@@ -917,3 +935,10 @@ Majik.Core/Definitions/Effects/ExploreTriggeringPermanent.cs	Majik.Core.Tests	cl
 Majik.Core.Tests/Definitions/Cases/EffectDefExploreTriggeringPermanentCase.cs	Majik.Core.Tests	class	Definitions.DefinitionCaseRegistryTests	-	Structural equality of the explore instruction
 Majik.Core/CardText/Families/ControlledCreatureEntryExploreFamily.cs	Majik.Core.Api.Tests	class	Families.PathOfDiscoveryInAGameTests	-	Read and play exact controlled entry explore wording
 Majik.Core.Api.Tests/Families/ControlledCreatureEntryExploreProof.cs	Majik.Core.Api.Tests	class	Families.FamilyProofGuardTests	-	Exercise the typed line and prove its mutations fail
+Majik.Core/CardText/Families/LandAnimationAttackCounterFamily.cs	Majik.Core.Api.Tests	class	Families.RagingRavineInAGameTests	-	The exact quotation and its declaration execute through the named deck route
+Majik.Core/Definitions/Effects/GrantTriggeredThisTurn.cs	Majik.Core.Tests	class	Definitions.DefinitionCaseRegistryTests	-	The granted trigger has a structural frame sample
+Majik.Core/Definitions/Effects/GrantTriggeredThisTurn.cs	Majik.Core.Api.Tests	class	Families.RagingRavineInAGameTests	-	Each resolved activation grants one trigger that expires at cleanup
+Majik.Core/CardData/ManlandBinder.cs	Majik.Core.Api.Tests	class	Families.RagingRavineInAGameTests	-	Legacy attack grants add and expire independently
+Majik.Core/Effects/AbilityGrant.cs	Majik.Core.Api.Tests	class	Families.RagingRavineInAGameTests	-	Pending triggers keep their identity after loss of the grant
+Majik.Core/CardData/Factories/RagingRavineFactory.cs	Majik.Core.Tests	class	CardData.RagingRavineTests	-	Injection routes use the expiring counter grant
+Majik.Core/CardData/Factories/HiveOfTheEyeTyrantFactory.cs	Majik.Core.Tests	class	CardData.HiveOfTheEyeTyrantTests	-	The legacy factory grants its trigger only on animation

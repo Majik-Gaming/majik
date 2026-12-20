@@ -73,6 +73,7 @@ public class StaticBonusProof : WholeLineProof<StaticBonusFamily>
         {
             { GroupSubtype: not null } => CardDefinition.Creature(GroupSource, "{1}", 3, 5)
                 .WithSubtypes((CardSubtype)scene.Facts[SourceSubtype]!),
+            { ExcludesSource: true } => CardDefinition.Creature(GroupSource, "{1}", 3, 5),
             { IsGroup: true } => CardDefinition.Enchantment(GroupSource, "{1}"),
             { Equipment: true } => CardDefinition.Artifact(Equipment.Name, "{1}").WithSubtypes(CardSubtype.Equipment),
             _ => CardDefinition.Enchantment(Aura.Name, "{1}").WithSubtypes(CardSubtype.Aura)
@@ -164,6 +165,8 @@ public class StaticBonusProof : WholeLineProof<StaticBonusFamily>
         effect.Def.Affects.Should().Be(Selector.Permanents(group));
         if (parts.GroupSubtype is not null)
             StaticBonusLinesInAGameTests.Expect(source, parts, !parts.ExcludesSource, "the source has the printed subtype");
+        else if (parts.ExcludesSource)
+            StaticBonusLinesInAGameTests.Expect(source, parts, false, "other creatures exclude the source");
         effect.Def.Duration.Should().Be(DurationDef.WhileAbilityExists);
         effect.Def.Parts.Select(Describe).Should().Equal(parts.Change is { } change
             ? $"change {change.Power}/{change.Toughness}" : $"keywords {parts.Keywords[0]}");
@@ -201,7 +204,7 @@ public class StaticBonusProof : WholeLineProof<StaticBonusFamily>
         }
         if (parts.IsGroup)
         {
-            var alternateSubject = parts.AttackingOnly ? "creatures-you-control" : "attacking-creatures-you-control";
+            var alternateSubject = parts.AttackingOnly || parts.ExcludesSource ? "creatures-you-control" : "attacking-creatures-you-control";
             var keyword = parts.Keywords[0] == "flying" ? "reach" : "flying";
             yield return node with { Parameters = $"{alternateSubject} {parts.Keywords[0]}" };
             yield return node with { Parameters = $"{parts.Subject} {keyword}" };

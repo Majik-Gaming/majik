@@ -1,0 +1,5 @@
+card	line	proved by	text
+Dragonlord Atarka	hash	cfd488c4b9c13a33	
+Dragonlord Atarka	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{R}{G} Legendary Creature — Elder Dragon 8/8
+Dragonlord Atarka	1	family:combat-keyword(flying;trample)	Flying, trample
+Dragonlord Atarka	2	family:enters-divided-damage(5)	When Dragonlord Atarka enters, it deals 5 damage divided as you choose among any number of target creatures and/or planeswalkers your opponents control.

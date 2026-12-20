@@ -1,0 +1,6 @@
+card	line	proved by	text
+Illvoi Galeblade	hash	5d9cc214cf2dd4c0	
+Illvoi Galeblade	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{U} Creature — Jellyfish Warrior 1/1
+Illvoi Galeblade	1	family:flash(this)	Flash
+Illvoi Galeblade	2	family:combat-keyword(flying)	Flying
+Illvoi Galeblade	3	family:sacrifice-source-fixed-draw({2};1;untapped;creature)	{2}, Sacrifice this creature: Draw a card.

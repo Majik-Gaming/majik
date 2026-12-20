@@ -7,6 +7,7 @@ using Majik.Core.CardText;
 using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
 using Majik.Core.Combat;
+using Majik.Core.Costs;
 using Majik.Core.Definitions;
 using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Effects;
@@ -34,7 +35,7 @@ public sealed class TapCostEffectProofTests(ITestOutputHelper output)
 
     private static readonly string[] Playable =
     [
-        "Black Oak of Odunos", "Bramblesnap", "Dwarven Bloodboiler", "Goldfury Strider", "Karplusan Giant",
+        "Black Oak of Odunos", "Bramblesnap", "Dwarven Bloodboiler", "Gateway Shade", "Goldfury Strider", "Karplusan Giant",
         "Llanowar Behemoth", "Lodestone Myr", "Mothdust Changeling", "Revelsong Horn", "Root-Kin Ally",
         "Spurred Wolverine", "Telethopter", "Topan Ascetic",
     ];
@@ -191,7 +192,8 @@ public sealed class TapCostEffectProofTests(ITestOutputHelper output)
             return [.. offered.OrderBy(c => ReferenceEquals(c, source) ? 1 : 0).Take(ask.Count)];
         });
         var taps = game.Record<PermanentTappedEvent>();
-        var ability = source.Abilities.OfType<ActivatedAbility>().Single();
+        var ability = source.Abilities.OfType<ActivatedAbility>()
+            .Single(candidate => candidate.Costs.OfType<ITapChoiceCost>().Any());
         // A sorcery-speed activation is made on your own turn (CR 307.5).
         if (ability.IsSorcerySpeed) game.SetTurn(table.You);
         ability.IsSorcerySpeed.Should().Be(parts.Length == 5 && parts[4] == "Activate only as a sorcery.");
