@@ -467,6 +467,9 @@ Majik.Core/CardText/Families/FixedOpponentDamage.cs	Majik.Core.Api.Tests	class	F
 Majik.Core/CardText/Families/TriggeredLineFamily.cs	Majik.Core.Api.Tests	class	Families.TriggeredLineReplayTests	-	replay real cast triggers at their saved decision or stack boundary
 Majik.Core/CardText/Families/TriggeredLineFamily.cs	Majik.Core.Tests	class	CardText.MandatoryCastCounterReaderTests	-	only a whole unconditional paragraph binds a mandatory cast counter
 Majik.Core/CardText/Families/TriggeredLineFamily.cs	Majik.Core.Tests	class	Simulation.FrameTriggersInAForkTests	-	fork waiting and stacked cast triggers with their original instruction
+Majik.Core/CardText/Families/TriggeredLineFamily.cs	Majik.Core.Api.Tests	class	Families.FixedSelfCreatureTokensInAGameTests	-	entry and death token cohorts, replacements and source identity
+Majik.Core/CardText/Families/TriggeredLineFamily.Source.cs	Majik.Core.Tests	class	CardText.Families.FixedSelfCreatureTokenWriterTests	-	whole self-trigger and fixed token writer coverage
+Majik.Core/Definitions/Effects/CreatureEffects.cs	Majik.Core.Api.Tests	class	Families.FixedSelfCreatureTokensInAGameTests	-	fixed token count and characteristics after resolution
 Majik.Core/CardText/Families/TriggeredLineFamily.cs	Majik.Core.Api.Tests	class	Families.TotalPowerCombatHasteInAGameTests	-	combat haste threshold, targeting, and retained firings
 Majik.Core/CardText/Families/TriggeredLineFamily.Source.cs	Majik.Core.Tests	class	CardText.Families.TotalPowerCombatHasteWriterTests	-	printed ownership and typed total-power haste generation
 Majik.Core/CardData/Defined/Generated/SurrakTheHuntCaller.cs	Majik.Core.Api.Tests	class	Families.TotalPowerCombatHasteInAGameTests	-	strict Commander admission and actual haste

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Clarion Cathars	hash	71cfd0bc782a4e67	
+Clarion Cathars	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Creature — Human Knight 3/3
+Clarion Cathars	1	family:triggered(enters;When ~ enters^ create a 1/1 white Human creature token.)	When this creature enters, create a 1/1 white Human creature token.
