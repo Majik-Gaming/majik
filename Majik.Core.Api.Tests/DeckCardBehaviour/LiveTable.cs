@@ -79,6 +79,8 @@ public sealed class LiveTable
     /// (the first eligible card); null falls through.</summary>
     public Func<PromptDto, GameCommand?>? RevealAnswer { get; set; }
 
+    public Func<PromptDto, ChooseLibraryPickCommand?>? LibraryPickAnswer { get; set; }
+
     /// <summary>#4125 — answers a divide-damage prompt (a spell's or a
     /// combat division) before the default; null falls through.</summary>
     public Func<PromptDto, GameCommand?>? DivisionAnswer { get; set; }
@@ -541,8 +543,11 @@ public sealed class LiveTable
             return new ChoiceCommand(view.Kind, ordered.Take(n).ToList());
         }
         if (Expects(nameof(ChooseLibraryPickCommand)))
+        {
+            if (useScript && LibraryPickAnswer?.Invoke(p) is { } libraryAnswer) return libraryAnswer;
             return new ChooseLibraryPickCommand((p.Candidates ?? p.LibraryView ?? Array.Empty<CardSnapshotDto>())
                 .OrderBy(c => PreferTargets.Contains(c.InstanceId) ? 0 : 1).FirstOrDefault()?.InstanceId);
+        }
         if (Expects(nameof(ChooseCardNameCommand)))
         {
             // #3983 — the first preferred name the prompt allows, else a name the seat has seen, else any card.

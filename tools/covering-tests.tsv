@@ -217,6 +217,12 @@ Majik.Core/Definitions/Effects/CreateTokenCopy.cs	Majik.Core.Tests	class	Definit
 Majik.Core/Definitions/Effects/CreateTokenCopy.cs	Majik.Core.Api.Tests	class	Families.SelfTokenActionsInAGameTests	-	exact per-firing token targets and independent fork resolution
 Majik.Core/Definitions/Effects/CreateTokenCopy.cs	Majik.Core.Api.Tests	class	Families.SelfTokenActionsReplayTests	-	control and target identity survive a saved announcement and stack
 Majik.Core/Tokens/TokenFactory.cs	Majik.Core.Api.Tests	class	Families.SelfTokenActionsInAGameTests	-	production token creation and copy replacements in the Chariot proof
+Majik.Core/CardText/Families/ExileAndManifestFamily.cs	Majik.Core.Tests	class	CardText.Families.ExileAndManifestWriterTests	-	the ordinary printed paragraph builds a scoped controller rider
+Majik.Core/CardText/Families/ExileAndManifestFamily.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.RealityShiftInAGameTests	-	exile and manifest resolve with the right controller
+Majik.Core/Definitions/Effects/ThenForTargetController.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.RealityShiftInAGameTests	-	the legal target's controller supplies the manifested card
+Majik.Core/Definitions/Effects/ManifestTop.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.RealityShiftInAGameTests	-	the top card enters or is redirected once
+Majik.Core/Effects/ManifestEffect.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.RealityShiftInAGameTests	-	manifest choice and fork use the physical library card
+Majik.Core/Effects/ManifestEffect.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.FaceDownRegistrationsReplayInAGameTests	-	manifest and turn up replay through the facade
 Majik.Core.Tests/Definitions/CopiedFactoryDepartureTriggersGuardTests.cs	Majik.Core.Tests	class	Definitions.CopiedFactoryDepartureTriggersGuardTests	8.328	#6085: factory departure guard
 Majik.Core.Tests/**/*.cs	Majik.Core.Tests	touched	-	-	the classes of a changed test file run
 Majik.Core.Tests/BannedApiBaseline.tsv	Majik.Core.Tests	class	Analyzers.BannedApiBaselineTests	10.102	mirror: the banned-API ceiling and its analyzer
