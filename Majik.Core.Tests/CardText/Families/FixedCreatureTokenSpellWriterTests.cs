@@ -57,5 +57,36 @@ public sealed class FixedCreatureTokenSpellWriterTests
         Assert.Null(new TriggeredLineFamily().Read(row, death));
     }
 
+    private const string SpiderText = "Create a 1/2 green Spider creature token with reach.";
+
+    [Theory]
+    [InlineData("Instant")]
+    [InlineData("Sorcery")]
+    public void AFixedReachSpiderIsNotAStandaloneSpell(string type)
+    {
+        var card = new CardEntity { Name = "Fixture", TypeLine = type, OracleText = SpiderText };
+        Assert.Null(Family.Read(card, SpiderText));
+        Assert.Null(Family.DefineSpell(new LineReading(FixedCreatureTokenSpellFamily.FamilyName, SpiderText)));
+        Assert.Null(((IAbilitySourceWriter)Family).TryWriteSpell(new SpellDef(default, FixedReachSpider()), card.Name));
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void AFixedReachSpiderIsNotASelfEntryOrDeathTrigger(bool enters)
+    {
+        var word = enters ? "enters" : "dies";
+        var text = $"When this creature {word}, create a 1/2 green Spider creature token with reach.";
+        var row = new CardEntity { Name = "Fixture", TypeLine = "Creature — Spider", OracleText = text };
+        var family = new TriggeredLineFamily();
+        Assert.Null(family.Read(row, text));
+        var when = enters ? (TriggerDef)new TriggerDef.EntersSelf("this creature") : new TriggerDef.DiesSelf("this creature");
+        var frame = new TriggeredAbilityDef(when, FixedReachSpider(), default);
+        Assert.Null(((IAbilitySourceWriter)family).TryWriteAbility(frame, row.Name));
+    }
+
+    private static EffectDef.CreateCreatureTokens FixedReachSpider() =>
+        new(QuantityDef.Of(1), 1, 2, ManaColor.Green, Seq.Of(CardSubtype.Spider), Seq.Of("Reach"));
+
     private static CardEntity Row(string oracle) => new() { Name = "Fixture", TypeLine = "Sorcery", OracleText = oracle };
 }

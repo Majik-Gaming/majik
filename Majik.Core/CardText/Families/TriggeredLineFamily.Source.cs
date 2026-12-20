@@ -126,9 +126,9 @@ public sealed partial class TriggeredLineFamily : IAbilitySourceWriter
         TriggerDef.Expend t => $"new TriggerDef.Expend({t.Threshold})",
         TriggerDef.BecomesTarget t => writer.Filter(t.What) is { } what ? $"new TriggerDef.BecomesTarget({what})" : null,
         TriggerDef.SpellCastFromHand => "new TriggerDef.SpellCastFromHand()",
-        TriggerDef.SpellCast { Spell: { } spell } =>
+        TriggerDef.SpellCast { Spell: { } spell } cast =>
             SpellCostReductionFamily.SourceOf(spell, writer.Namespaces) is { } castFilter
-                ? $"new TriggerDef.SpellCast(TriggerPlayer.You, {castFilter})" : null,
+                ? $"new TriggerDef.SpellCast(TriggerPlayer.{cast.Who}, {castFilter})" : null,
         TriggerDef.SpellCast { Spell: null } t => $"new TriggerDef.SpellCast(TriggerPlayer.{t.Who}, null)",
         _ => null,
     };
