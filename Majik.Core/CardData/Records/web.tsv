@@ -1,0 +1,5 @@
+card	line	proved by	text
+Web	hash	b2cd406defa07f13	
+Web	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G} Enchantment — Aura
+Web	1	family:enchant-creature(creature)	Enchant creature
+Web	2	family:static-bonus(enchanted +0/+2 reach)	Enchanted creature gets +0/+2 and has reach.

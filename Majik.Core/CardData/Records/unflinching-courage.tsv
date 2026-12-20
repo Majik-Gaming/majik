@@ -1,0 +1,5 @@
+card	line	proved by	text
+Unflinching Courage	hash	868995ef5fb8ec7b	
+Unflinching Courage	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G}{W} Enchantment — Aura
+Unflinching Courage	1	family:enchant-creature(creature)	Enchant creature
+Unflinching Courage	2	family:static-bonus(enchanted +2/+2 trample|lifelink)	Enchanted creature gets +2/+2 and has trample and lifelink.

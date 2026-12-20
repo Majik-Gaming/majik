@@ -1,0 +1,5 @@
+card	line	proved by	text
+Treetop Freedom Fighters	hash	491d8a151490aa25	
+Treetop Freedom Fighters	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Creature — Human Rebel Ally 2/1
+Treetop Freedom Fighters	1	family:combat-keyword(haste)	Haste
+Treetop Freedom Fighters	2	family:triggered(enters;When ~ enters^ create a 1/1 white Ally creature token.)	When this creature enters, create a 1/1 white Ally creature token.

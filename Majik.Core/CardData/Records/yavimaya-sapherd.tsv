@@ -1,0 +1,4 @@
+card	line	proved by	text
+Yavimaya Sapherd	hash	0a1a26da1fb3ad0f	
+Yavimaya Sapherd	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Creature — Fungus 2/2
+Yavimaya Sapherd	1	family:triggered(enters;When ~ enters^ create a 1/1 green Saproling creature token.)	When this creature enters, create a 1/1 green Saproling creature token.

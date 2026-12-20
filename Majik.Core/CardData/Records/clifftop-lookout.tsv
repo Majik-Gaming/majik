@@ -1,0 +1,5 @@
+card	line	proved by	text
+Clifftop Lookout	hash	b93b7c1be93fd082	
+Clifftop Lookout	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Creature — Frog Scout 1/2
+Clifftop Lookout	1	family:combat-keyword(reach)	Reach
+Clifftop Lookout	2	family:triggered(entry-reveal-first-land;When ~ enters^ reveal cards from the top of your library until you reveal a land card. Put that card onto the battlefield tapped and the rest on the bottom of your library in a random order.)	When this creature enters, reveal cards from the top of your library until you reveal a land card. Put that card onto the battlefield tapped and the rest on the bottom of your library in a random order.

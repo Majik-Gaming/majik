@@ -1,0 +1,5 @@
+card	line	proved by	text
+Underfoot Underdogs	hash	5d62c12df9c0e04f	
+Underfoot Underdogs	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Creature — Goblin Warrior 1/2
+Underfoot Underdogs	1	family:triggered(enters;When ~ enters^ create a 1/1 red Goblin creature token.)	When this creature enters, create a 1/1 red Goblin creature token.
+Underfoot Underdogs	2	family:combat-restriction-this-turn(activated;{1}+ {T};target creature you control with power 2 or less;can't be blocked)	{1}, {T}: Target creature you control with power 2 or less can't be blocked this turn.

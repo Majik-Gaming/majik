@@ -105,6 +105,8 @@ Exit 0 means all eighteen games passed. Exit 1 means a completed admission or ga
 
 For an example where a proved line belongs to a card that still fails the deck check, see the [landfall pump proof](../../Majik.Core.Api.Tests/Families/LandfallPumpProofTests.cs). The `front;P;T` reading covers only the creature face of a modal double-faced card (CR 712.8). The proof checks the other lines and the characteristics against the record, then checks the deck verdict at two and three seats.
 
+Triggered-line games isolate sibling frames before the source enters or is copied (CR 603.2, 707.2). This lets a token-creation line be checked independently even when the new token would fire a second printed ability. An integration game plays both lines together to verify their interaction.
+
 ### Printed text is cut into lines in one place (L7, #5377)
 
 A modal claim names the modes the test plays in one-based printed order. `[Validates("Card", line, 1, 3)]` claims modes 1 and 3. The done-record and deck-validation generators replay the tests and verify their claims against the game's resolution trace. Each printed mode must resolve in at least one successful test (CR 700.2). One resolution can cover multiple modes, including a multi-mode cast made with escalate or entwine. Any separate printed cost or keyword line still needs its own proof. A test of an unavailable mode can use `IsRestrictionCheck = true` so it appears in the proof without filling that mode's coverage. When a whole-line reader supports a modal ability, the record adds the family citation after the mode-specific tests have replayed successfully.

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Knight's Pledge	hash	1660abe3d0b01b86	
+Knight's Pledge	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Enchantment — Aura
+Knight's Pledge	1	family:enchant-creature(creature)	Enchant creature
+Knight's Pledge	2	family:static-bonus(enchanted +2/+2)	Enchanted creature gets +2/+2.

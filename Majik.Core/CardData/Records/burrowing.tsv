@@ -1,0 +1,5 @@
+card	line	proved by	text
+Burrowing	hash	42048997b5a43f55	
+Burrowing	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{R} Enchantment — Aura
+Burrowing	1	family:enchant-creature(creature)	Enchant creature
+Burrowing	2	family:static-bonus(enchanted mountainwalk)	Enchanted creature has mountainwalk.
