@@ -1,0 +1,4 @@
+card	line	proved by	text
+Dross Ripper	hash	3b5f86d8c8e2f4e9	
+Dross Ripper	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4} Artifact Creature — Phyrexian Dog 3/3
+Dross Ripper	1	family:pump-until-end-of-turn(fixed-self-toughness;1;1;{2}{B})	{2}{B}: This creature gets +1/+1 until end of turn.

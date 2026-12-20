@@ -1,0 +1,4 @@
+card	line	proved by	text
+Fetid Horror	hash	c7b810706f11286c	
+Fetid Horror	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B} Creature — Shade Horror 1/2
+Fetid Horror	1	family:pump-until-end-of-turn(fixed-self-toughness;1;1;{B})	{B}: This creature gets +1/+1 until end of turn.

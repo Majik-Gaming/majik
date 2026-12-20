@@ -1,0 +1,5 @@
+card	line	proved by	text
+Kavu Glider	hash	2dfe92a2e374031b	
+Kavu Glider	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Creature — Kavu 2/1
+Kavu Glider	1	family:pump-until-end-of-turn(fixed-self-toughness;0;1;{W})	{W}: This creature gets +0/+1 until end of turn.
+Kavu Glider	2	family:self-keyword-grant({U};Flying)	{U}: This creature gains flying until end of turn.

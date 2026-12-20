@@ -1,0 +1,4 @@
+card	line	proved by	text
+Capashen Templar	hash	9416908159b8e0f4	
+Capashen Templar	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Creature — Human Knight 2/2
+Capashen Templar	1	family:pump-until-end-of-turn(fixed-self-toughness;0;1;{W})	{W}: This creature gets +0/+1 until end of turn.

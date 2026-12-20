@@ -168,7 +168,7 @@ Payment commands echo the option number from the prompt. A distinct number ident
 
 An unrestricted fixed-mana self pump uses the same activation pipeline each time its controller has priority
 (CR 602.2). The resolving instruction applies to the exact battlefield object referenced by the activation
-(CR 400.7, 611.2c). Its power modifier is applied in layer 7c and ends at cleanup (CR 613.4c, 514.2).
+(CR 400.7, 611.2c). Its fixed power and toughness modifiers apply in layer 7c and end at cleanup (CR 613.4c, 514.2).
 
 An intrinsic printed color protection line builds one typed protection ability per color, in printed order (CR 702.16g). A leading flying or first strike keeps its own combat marker. Targeting, attachment legality, blocking and damage prevention use the same current protection and source-quality checks (CR 702.16b–f).
 

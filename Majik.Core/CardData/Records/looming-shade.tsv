@@ -1,0 +1,4 @@
+card	line	proved by	text
+Looming Shade	hash	b1b62b8e7ffc05c4	
+Looming Shade	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Creature — Shade 1/1
+Looming Shade	1	family:pump-until-end-of-turn(fixed-self-toughness;1;1;{B})	{B}: This creature gets +1/+1 until end of turn.

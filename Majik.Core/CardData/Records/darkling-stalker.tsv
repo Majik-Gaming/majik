@@ -1,0 +1,5 @@
+card	line	proved by	text
+Darkling Stalker	hash	de8a5f52837f8bff	
+Darkling Stalker	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B} Creature — Shade Spirit 1/1
+Darkling Stalker	1	family:regenerate-self({B})	{B}: Regenerate this creature.
+Darkling Stalker	2	family:pump-until-end-of-turn(fixed-self-toughness;1;1;{B})	{B}: This creature gets +1/+1 until end of turn.
