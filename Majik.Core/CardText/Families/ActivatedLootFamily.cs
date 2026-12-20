@@ -65,9 +65,9 @@ public sealed class ActivatedLootFamily : WholeLineFamily, IAbilitySourceWriter
         ? reading.Rest is { } face ? $"{face}: {loot.Render()}" : loot.Render()
         : null;
 
-    public override LineReading? Uncite(string citation, CardEntity? card = null)
+    protected override LineReading? UnciteCore(string citation, CardEntity? card = null)
     {
-        var reading = base.Uncite(citation, card);
+        var reading = base.UnciteCore(citation, card);
         if (reading is null || card is null || card.Faces.Count == 0) return reading;
         var matches = ReadDistinctPrintedLines(card).Where(line => line.Parameters == reading.Parameters).Distinct().ToArray();
         return matches.Length == 1 ? matches[0] : null;

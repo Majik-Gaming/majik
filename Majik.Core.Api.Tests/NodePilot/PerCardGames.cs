@@ -35,7 +35,9 @@ public sealed class PerCardGames(ITestOutputHelper output)
         {
             foreach (var line in group.OrderBy(l => l.Number))
             {
-                var tree = Grammar.Engine.ReadLine<ActivatedAbilityDef>(line.Printed, line.Card, out _);
+                // AbilityRun installs the Level Band grant and exercises its counter bounds.
+                var tree = line.Section.Kind == SectionKind.LevelBand
+                    ? line.ReadScopedActivation(Grammar.Engine) : line.ReadActivation(Grammar.Engine);
                 if (tree is null) continue;
                 games.Add(new Game(line, tree));
             }
@@ -122,8 +124,8 @@ public sealed class PerCardGames(ITestOutputHelper output)
     private static string Cut(string s) => s.Length > 260 ? s[..260] : s;
 
     public static IEnumerable<object[]> LevelBands() =>
-        Games.Where(game => game.Occurrence.Section.Kind == SectionKind.LevelBand)
-            .Select(game => new object[] { game.Card, game.Number });
+        PilotSlice.Lines.Where(line => line.Section.Kind == SectionKind.LevelBand)
+            .Select(line => new object[] { line.Card.Name, line.Number });
 
     [Theory]
     [MemberData(nameof(LevelBands))]

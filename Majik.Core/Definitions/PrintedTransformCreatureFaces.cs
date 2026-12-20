@@ -37,7 +37,7 @@ internal static partial class PrintedTransformCreatureFaces
             && HasKeyword(print.Faces[1], DayboundNightbound.NightboundKeyword)) return true;
 
         var printed = FaceRow(front.Printed);
-        return Lines(front).Where(line => line.Section.Kind == SectionKind.None && !line.IsModal).Any(line =>
+        return PrintedLines.Of(printed).Where(LineText.IsUnconditional).Any(line =>
         {
             var text = SelfReference.Normalise(line.Text, printed);
             var (mana, tap) = TransformCosts(text);
@@ -47,9 +47,6 @@ internal static partial class PrintedTransformCreatureFaces
 
     private static bool HasKeyword(FaceDef face, string name) =>
         PrintedKeywordLines.Parse(face.Printed.OracleText).Any(keyword => keyword.Name == name);
-
-    private static IReadOnlyList<PrintedLine> Lines(FaceDef face) =>
-        LineSplitter.Lines(face.Printed.OracleText, face: face.Printed.Name);
 
     private static CardEntity FaceRow(PrintedFace face) => new()
     {
@@ -66,9 +63,9 @@ internal static partial class PrintedTransformCreatureFaces
         var frames = new List<AbilityDef>();
         var printed = FaceRow(face.Printed);
         var hasUncounterable = PrintedUncounterable.Reads(printed.OracleText, PrintedLines.IsClass(printed.TypeLine));
-        foreach (var line in Lines(face))
+        foreach (var line in PrintedLines.Of(printed))
         {
-            if (line.Section.Kind != SectionKind.None || line.IsModal) continue;
+            if (!LineText.IsUnconditional(line)) continue;
             var paragraph = new FaceParagraph(line.Number, line.Text);
             if (hasUncounterable && PrintedUncounterable.IsWording(line.Text))
             {
@@ -83,7 +80,7 @@ internal static partial class PrintedTransformCreatureFaces
                     if (ReadKeyword(keyword, face) is { } marker)
                         frames.Add(marker with { SourceParagraph = paragraph });
             }
-            else if (ReadAbility(line.Text, printed) is { } ability)
+            else if (ReadAbility(line, printed) is { } ability)
                 frames.Add(ability with { SourceParagraph = paragraph });
         }
         return new FaceDef(face.Printed, new Seq<AbilityDef>(frames), face.Spell);
@@ -102,8 +99,9 @@ internal static partial class PrintedTransformCreatureFaces
         return null;
     }
 
-    private static FrameDef? ReadAbility(string line, CardEntity printed)
+    private static FrameDef? ReadAbility(PrintedLine occurrence, CardEntity printed)
     {
+        var line = occurrence.Text;
         var text = SelfReference.Normalise(line, printed);
         var (mana, tap) = TransformCosts(text);
         if (mana is not null)
@@ -116,7 +114,7 @@ internal static partial class PrintedTransformCreatureFaces
         if (line == SpeedRules.MaxSpeedPrefix + GraveyardCastPermissionDef.Wording)
             return new MaxSpeedDef(new GraveyardCastPermissionDef());
         if (!text.Contains(':')) return null;
-        if (Grammar.Engine.ReadLine<ActivatedAbilityDef>(line, printed, out _) is { } activation)
+        if (Grammar.Engine.ReadLine<ActivatedAbilityDef>(occurrence, printed, out _) is { } activation)
             return new PrintedActivation(activation, line);
         var tapMana = OracleManaBinder.ReadUnrestrictedTapManaLine(line);
         return tapMana.Count > 0 ? new TapManaDef(new Seq<string>(tapMana.Select(cost => cost.ToBraceString())))

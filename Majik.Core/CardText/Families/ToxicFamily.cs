@@ -26,7 +26,6 @@ public sealed class ToxicFamily : WholeLineFamily
             && TryValue(line.AsSpan(Keyword.Length + 1), out _)
             && card is { Faces.Count: 0 }
             && LineText.HasOneFace(card) && LineText.IsA(card, "Creature")
-            && LineText.UnconditionalParagraph(card, line) is not null
             ? new LineReading(Name, line[(Keyword.Length + 1)..])
             : null;
     }

@@ -22,7 +22,9 @@ dotnet run --project Majik.Console -- export-modern-cards <path-to-bulk-file> \
 
 For text-built permanents with multiple printed activations and no authoritative factory, `OracleActivatedAbilityBinder.BindPrinted` reads each unconditional pump or keyword activation separately (CR 113.2c, 602.1). A line accepted by the activated-frame grammar builds the same cost, targets and effect as a definition. The printed line labels the choice, including when two choices share a mana cost. The self-pump reader also handles restrictions and calculated values outside the grammar. Zone and keyword binders supply abilities such as channel, saddle and unearth alongside these choices.
 
-The text binder of triggered abilities (`OracleTriggeredAbilityBinder`) reads only a card's own abilities, `LineSplitter.OwnAbilityText` (#5983): reminder text is no ability (CR 207.2a), a quoted ability belongs to the object it is given to, and a line of a section (a later Class level, a level band, a Saga chapter, a Case part, a mode cost) holds only in its state. A keyword that was only in reminder text is bound from its keyword line (`KeywordTriggers`). `QuotedAndReminderTriggerGuardTests` holds this over the pool.
+The ordinary trigger binder (`OracleTriggeredAbilityBinder`) scans the card's own paragraphs through `LineSplitter.OwnAbilityLines` (#5983). The splitter removes reminder text (CR 207.2a), a quoted ability belongs to the object it is given to, and a line of a section holds only in its state. Modal triggers are built through paths that carry the mode choice (CR 700.2, 603.3c). `KeywordTriggers` binds keyword triggers from their keyword lines. `QuotedAndReminderTriggerGuardTests` checks paragraph ownership over the pool.
+
+`PrintedLines.Of` keeps the source card and its text inputs with the numbered occurrences it classifies. Exact readers check that the supplied occurrence belongs to that classification and that the card's text inputs are current (CR 113.2c). Repeated wording retains a separate occurrence at each printed position.
 
 ## Legality is per format
 

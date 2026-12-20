@@ -34,7 +34,7 @@ public sealed partial class StaticBonusFamily
         if (!IsReadKeyword(keyword) || AffectedGroupFamily.ReadDeclarationGroup(subject) != Group(group == Attacking))
             return null;
         var reading = new LineReading(Name, Cite(group, null, [keyword]));
-        return PrintLine(reading) == line && LineText.UnconditionalParagraph(card, line) is { Face: null } ? reading : null;
+        return PrintLine(reading) == line ? reading : null;
     }
 
     private static string PrintGroup(Parts parts) =>

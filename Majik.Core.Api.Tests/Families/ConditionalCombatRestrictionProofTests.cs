@@ -233,10 +233,10 @@ public sealed class ConditionalCombatRestrictionProofTests(ITestOutputHelper out
     [InlineData("This creature can't attack unless there is a Mountain on the battlefield.",
         "attack-unless;there is a Mountain on the battlefield")]
     public void ReaderReadsEachShape(string text, string parameters) =>
-        Assert.Equal(parameters, Family.Read(new CardEntity { Name = "Fixture", TypeLine = "Creature" }, text)?.Parameters);
+        Assert.Equal(parameters, Family.Read(new CardEntity { Name = "Fixture", TypeLine = "Creature", OracleText = text }, text)?.Parameters);
 
     [Fact]
     public void AVehicleOrAnotherCardTypeIsNotRead() =>
-        Assert.Null(Family.Read(new CardEntity { Name = "Fixture", TypeLine = "Artifact — Vehicle" },
+        Assert.Null(Family.Read(new CardEntity { Name = "Fixture", TypeLine = "Artifact — Vehicle", OracleText = "This creature can't attack or block." },
             "This creature can't attack or block."));
 }

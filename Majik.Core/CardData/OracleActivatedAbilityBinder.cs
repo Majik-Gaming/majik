@@ -1517,12 +1517,12 @@ public static class OracleActivatedAbilityBinder
         var useFrames = text.Contains(" until end of turn.", StringComparison.Ordinal) && !ImplementedCardNames.HasRealFactory(entity.Name)
             && HasMultiplePrintedActivations(text);
         // CR 113.6, 602.1, 711.2: a line under a level or class symbol is conditional.
-        foreach (var printed in CardText.LineSplitter.Lines(text, CurrentTypes.HasSubtype(permanent, CardSubtype.Class)))
+        foreach (var printed in CardText.PrintedLines.Of(entity).Skip(1))
         {
             var line = printed.Text;
             // CR 721.2: a station symbol starts a conditional block, including subsequent paragraphs.
-            if (CardText.LineSplitter.IsStationBoundary(line)) break;
-            if (printed.Section.Kind != CardText.SectionKind.None || printed.IsModal || !line.Contains(':')) continue;
+            if (printed.IsThresholdScoped) break;
+            if (!CardText.LineText.IsUnconditional(printed) || !line.Contains(':')) continue;
             // ManlandBinder owns these paragraphs, including the animation's combat rider.
             if (CardText.Families.LandAnimationFamily.Candidate(line)) continue;
             // A named factory owns its whole card. Text-built artifacts keep the other lines bound independently,
@@ -1545,12 +1545,12 @@ public static class OracleActivatedAbilityBinder
                 ?? CardText.Families.SelfKeywordGrantFamily.ReadFrame(entity, line)
                 ?? CardText.Families.CombatRestrictionThisTurnFamily.ReadFrame(entity, line)
                 ?? CardText.Families.TapCostEffectFamily.ReadFrame(entity, line)
-                ?? CardText.Families.SourceCounterDrawFamily.ReadFrame(entity, line)
+                ?? CardText.Families.SourceCounterDrawFamily.ReadFrame(entity, printed)
                 ?? CardText.Families.AttackPermissionThisTurnFamily.ReadFrame(entity, line)
                 ?? (CardText.Families.ActivatedSelfBlockingFamily.EndsWithEffect(line)
                 || CardText.RegenerateSelfFamily.IsLine(entity, line)
                 || ((useFrames || restricted) && line.EndsWith(" until end of turn.", StringComparison.Ordinal))
-                ? CardText.Grammar.Engine.ReadLine<Majik.Core.Definitions.ActivatedAbilityDef>(line, entity, out _)
+                ? CardText.Grammar.Engine.ReadLine<Majik.Core.Definitions.ActivatedAbilityDef>(printed, entity, out _)
                 : CardText.Families.SelfPtTradeFamily.ReadFrame(entity, line));
             // Restricted timing, additional costs and calculated X may use the older self-pump reading.
             var ability = frame?.Bind(permanent, controller, line)

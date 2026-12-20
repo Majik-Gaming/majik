@@ -20,19 +20,19 @@ internal static class PrintedSiegeFaces
 
     private static FaceDef ReadFace(FaceDef face)
     {
-        var printed = new CardEntity { Name = face.Printed.Name, TypeLine = face.Printed.TypeLine ?? "" };
+        var printed = new CardEntity { Name = face.Printed.Name, TypeLine = face.Printed.TypeLine ?? "", OracleText = face.Printed.OracleText };
         var frames = face.Abilities.ToList();
         if (!face.Printed.Types.Contains(CardType.Sorcery))
         {
-            foreach (var line in LineSplitter.Lines(face.Printed.OracleText, face: printed.Name))
+            foreach (var line in PrintedLines.Of(printed))
             {
-                if (line.IsModal || line.Section.Kind != SectionKind.None) continue;
+                if (!LineText.IsUnconditional(line)) continue;
                 var paragraph = new FaceParagraph(line.Number, line.Text);
                 if (frames.OfType<FrameDef>().Any(frame => frame.SourceParagraph == paragraph)) continue;
                 foreach (var keyword in PrintedKeywordLines.Parse(line.Text))
                     if (KeywordMarkers.IsReadFromMarker(keyword.Name))
                         frames.Add(new PrintedTransformCreatureFaces.PrintedMarker(keyword) { SourceParagraph = paragraph });
-                if (line.Text.Contains(':') && Grammar.Engine.ReadLine<ActivatedAbilityDef>(line.Text, printed, out _) is { } activation)
+                if (line.Text.Contains(':') && Grammar.Engine.ReadLine<ActivatedAbilityDef>(line, printed, out _) is { } activation)
                     frames.Add(new PrintedTransformCreatureFaces.PrintedActivation(activation, line.Text) { SourceParagraph = paragraph });
             }
         }

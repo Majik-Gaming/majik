@@ -33,14 +33,14 @@ public sealed class GroupRemovalFamily : WholeLineFamily, IAbilitySourceWriter
 
     public override string Cite(LineReading reading) => base.Cite(reading).Replace(',', '+');
 
-    public override LineReading? Uncite(string citation, CardEntity? card = null) => base.Uncite(citation.Replace('+', ','), card);
+    protected override LineReading? UnciteCore(string citation, CardEntity? card = null) => base.UnciteCore(citation.Replace('+', ','), card);
 
     protected override LineReading? ReadLine(string text, CardEntity? card)
     {
         if (card is null || !LineText.HasOneFace(card) || !(LineText.IsA(card, "Instant") || LineText.IsA(card, "Sorcery")))
             return null;
         var match = Line.Match(LineText.Bare(text));
-        if (!match.Success || !LineText.IsAPrintedParagraph(card, LineText.Bare(text))) return null;
+        if (!match.Success) return null;
         var group = match.Groups["group"].Value;
         var rider = match.Groups["rider"].Value;
         var verb = match.Groups["verb"].Value == "Exile" ? Exile : rider.Length > 0 ? NoRegeneration : Destroy;
@@ -82,7 +82,7 @@ public sealed class GroupRemovalFamily : WholeLineFamily, IAbilitySourceWriter
     {
         var family = new GroupRemovalFamily();
         var read = PrintedLines.Of(card).Where(line => line.Number > 0)
-            .Select(line => family.ReadLine(line.RecordText, card)).OfType<LineReading>().ToList();
+            .Select(line => family.Read(card, line)).OfType<LineReading>().ToList();
         return read is [var reading] ? family.DefineSpell(reading) : null;
     }
 

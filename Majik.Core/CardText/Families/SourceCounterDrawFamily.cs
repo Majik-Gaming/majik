@@ -21,19 +21,21 @@ public sealed class SourceCounterDrawFamily : WholeLineFamily, IAbilitySourceWri
     public SourceCounterDrawFamily() : base(FamilyName, "CR 118.3", "CR 122.5", "CR 201.5", "CR 601.2h", "CR 602.2b", "CR 121.1") =>
         Info = Info with { Item = "Majik-Gaming/majik#6339", Form = ProofForm.Scenarios };
 
-    internal static ActivatedAbilityDef? ReadFrame(CardEntity card, string text)
+    // Both the whole-line reader and the binder have verified the printed occurrence.
+    internal static ActivatedAbilityDef? ReadFrame(CardEntity card, PrintedLine printed)
     {
+        var text = printed.Text;
         if (!text.StartsWith("{T}, Remove ", StringComparison.Ordinal)
             || !text.EndsWith(": Draw a card.", StringComparison.Ordinal)
             || !LineText.HasOneFace(card) || !LineText.IsA(card, "Artifact")
-            || LineText.UnconditionalParagraph(card, text) is not { Face: null }) return null;
+            || printed.Face is not null) return null;
         var frame = ActivatedFrameFamily.Read(new Phrase(text, card), Grammar.Engine.Start(card), static (effect, grammar) =>
             effect.Text == "Draw a card" ? grammar.Read<EffectDef>(NodeKind.Effect, effect with { Text = "draw a card" }) : null);
         return frame is not null && frame == DrawForGold && text == RenderFrame(frame) ? frame : null;
     }
 
-    protected override LineReading? ReadLine(string text, CardEntity? card) =>
-        card is not null && ReadFrame(card, text) is not null ? new LineReading(Name, Gold, Artifact) : null;
+    protected override LineReading? ReadPrintedLine(PrintedLine printed, CardEntity card, string text) =>
+        ReadFrame(card, printed) is not null ? new LineReading(Name, Gold, Artifact) : null;
 
     protected override string? SelfOf(CardEntity? card) => Artifact;
 

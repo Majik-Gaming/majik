@@ -19,9 +19,11 @@ public sealed class DragonSpendHasteFamily : WholeLineFamily, IAbilitySourceWrit
     public DragonSpendHasteFamily() : base(FamilyName, "CR 106.6", "CR 400.7a", "CR 601.2i", "CR 605.3", "CR 611.2", "CR 702.10") =>
         Info = Info with { Item = "https://github.com/users/bg9m9r/projects/4?pane=issue&itemId=348773548", Form = ProofForm.Scenarios };
 
+    protected override LineReading? ReadPrintedLine(PrintedLine printed, CardEntity card, string text) =>
+        printed.Face is null ? ReadLine(text, null) : null;
+
     protected override LineReading? ReadLine(string text, CardEntity? card) =>
-        text == Printed && (card is null || LineText.UnconditionalParagraph(card, text) is { Face: null })
-            ? new LineReading(Name, Parameters) : null;
+        text == Printed ? new LineReading(Name, Parameters) : null;
 
     protected override string? PrintLine(LineReading reading) =>
         reading is { Parameters: Parameters, Self: null, Rest: null } && reading.Family == Name ? Printed : null;

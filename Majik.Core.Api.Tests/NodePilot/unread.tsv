@@ -13,7 +13,10 @@ Discard a land card: ~ gets +1/+1 until end of turn.	1	Cost reader refused Disca
 {3}: Attacking creatures banded with ~ gain trample until end of turn.	1	refused by owner decision (majik.project#184)	majik.project#184
 {3}: ~ gains banding until end of turn.	1	refused by owner decision (majik.project#184)	majik.project#184
 {3}{B}{R}, Sacrifice a suspected creature: Target creature gets -5/-5 until end of turn.	1	Cost reader refused Sacrifice a suspected creature	#5468
+{B}, {T}: Target creature gets -2/-2 until end of turn.	1	Requires printed scope LevelBand 2-3	https://github.com/users/bg9m9r/projects/4?pane=issue&itemId=348484483
+{B}, {T}: Target creature gets -4/-4 until end of turn.	1	Requires printed scope LevelBand 4+	https://github.com/users/bg9m9r/projects/4?pane=issue&itemId=348484483
 {B}{B}: Creatures with shadow get +1/+0 until end of turn and creatures without shadow get -1/-0 until end of turn.	1	Effect reader cannot bind two independent P/T changes	#5469
 {G}: ~ gains banding until end of turn.	1	refused by owner decision (majik.project#184)	majik.project#184
 {R}, Sacrifice another creature or an enchantment: ~ gets +1/+0 and gains menace until end of turn.	1	Cost reader refused Sacrifice another creature or an enchantment	#5468
+{R}: ~ gets +1/+0 until end of turn.	1	Requires printed scope LevelBand 8+	https://github.com/users/bg9m9r/projects/4?pane=issue&itemId=348484483
 {X}{B}{B}: Target creature gets -0/-X until end of turn and ~ gets +X/+0 until end of turn.	1	Effect reader cannot bind two independent P/T changes	#5469
