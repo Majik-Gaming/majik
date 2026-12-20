@@ -21,9 +21,9 @@ public sealed record LinkedAnchorTriggersDef : FrameDef
         if (!Enum.IsDefined(first) || !Enum.IsDefined(second) || first == second)
             throw new ArgumentException("Linked anchor words must be supported and distinct.");
         First = first;
-        FirstTrigger = firstTrigger;
+        FirstTrigger = firstTrigger with { RequiredAnchor = first };
         Second = second;
-        SecondTrigger = secondTrigger;
+        SecondTrigger = secondTrigger with { RequiredAnchor = second };
     }
 
     public EntryAnchor First { get; }
@@ -37,11 +37,7 @@ public sealed record LinkedAnchorTriggersDef : FrameDef
     internal override void Materialize(FrameBuildContext context)
     {
         new AsEntersChoiceDef(Seq.Of(First, Second), $"{context.Card.Name}: choose {First} or {Second}.").Materialize(context);
-        MaterializeTrigger(First, FirstTrigger, context);
-        MaterializeTrigger(Second, SecondTrigger, context);
+        FirstTrigger.Materialize(context);
+        SecondTrigger.Materialize(context);
     }
-
-    private static void MaterializeTrigger(EntryAnchor anchor, TriggeredAbilityDef trigger, FrameBuildContext context) =>
-        (trigger with { When = new TriggerDef.AnchorSelected(anchor, trigger.When) })
-        .Materialize(context);
 }

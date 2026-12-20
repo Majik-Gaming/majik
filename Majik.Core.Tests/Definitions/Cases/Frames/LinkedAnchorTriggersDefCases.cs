@@ -11,14 +11,6 @@ internal sealed class ControlledCreatureLeavesCase : RecordCase<TriggerDef.Contr
     protected override TriggerDef.ControlledCreatureLeaves Make() => new();
 }
 
-internal sealed class AnchorSelectedCase : RecordCase<TriggerDef.AnchorSelected>
-{
-    protected override TriggerDef.AnchorSelected Make() => new(EntryAnchor.Khans, new TriggerDef.YourStep(StepStateType.Upkeep));
-
-    internal override IEnumerable<object> Different() =>
-        [new TriggerDef.AnchorSelected(EntryAnchor.Dragons, Make().Event)];
-}
-
 internal sealed class LinkedAnchorTriggersDefCase : FrameCase<LinkedAnchorTriggersDef>
 {
     protected override LinkedAnchorTriggersDef Make() => new(
@@ -38,11 +30,10 @@ internal sealed class LinkedAnchorTriggersDefCase : FrameCase<LinkedAnchorTrigge
     private static readonly CopyReading OwnAnchorTriggers = new("the copy's two linked triggers", (copy, _) =>
         copy.Abilities.OfType<TriggeredAbility>()
             .Where(trigger => ReferenceEquals(trigger.Source, copy))
-            .Select(FrameOf).Where(frame => frame?.When is TriggerDef.AnchorSelected));
+            .Select(FrameOf).Where(frame => frame?.RequiredAnchor is not null));
 
     private static object[] Expected(LinkedAnchorTriggersDef frame) =>
-        [frame.FirstTrigger with { When = new TriggerDef.AnchorSelected(frame.First, frame.FirstTrigger.When) },
-            frame.SecondTrigger with { When = new TriggerDef.AnchorSelected(frame.Second, frame.SecondTrigger.When) }];
+        [frame.FirstTrigger, frame.SecondTrigger];
 
     protected override Shown<BuiltAbility> Built(LinkedAnchorTriggersDef frame) =>
         Shown<BuiltAbility>.Of([.. Expected(frame).Select(expected => BuiltAbility.Of<TriggeredAbility>(FrameOf, expected))]);
