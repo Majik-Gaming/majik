@@ -176,6 +176,40 @@ public sealed partial class NogiInAGameTests
     }
 
     [Fact]
+    public async Task ACopyThatCoversNogiSuppressesItsDiscountUntilTheCopyEnds()
+    {
+        using var game = new TestGame();
+        var source = (Permanent)game.Place(game.Alice, Nogi);
+        var bear = (Permanent)game.Place(game.Alice, "Grizzly Bears");
+        var copied = CopyEffects.RegisterCopy(game.Services.Effects, source, bear);
+        var dragon = game.Place(game.Alice, "Thunderbreak Regent", ZoneType.Hand);
+        game.AddMana(game.Alice, "1RR");
+        source.GetEffectivePower().Should().Be(2);
+        (await game.CastAsync(game.Alice, dragon)).Should().BeFalse();
+        dragon.Zone.Should().Be(ZoneType.Hand);
+        game.Services.Effects.Unregister(copied);
+        (await game.CastAsync(game.Alice, dragon)).Should().BeTrue();
+        await game.ResolveAsync();
+        dragon.Zone.Should().Be(ZoneType.Battlefield);
+    }
+
+    [Fact]
+    public async Task ACopyThatCoversNogiSuppressesItsAttackTriggerUntilTheCopyEnds()
+    {
+        using var game = new TestGame();
+        var source = (Permanent)game.Place(game.Alice, Nogi);
+        var bear = (Permanent)game.Place(game.Alice, "Grizzly Bears");
+        var copied = CopyEffects.RegisterCopy(game.Services.Effects, source, bear);
+        Dragons(game, game.Alice, 3);
+        await Attack(game, game.Alice, game.Bob, source, fires: false, transforms: false);
+        game.Bob.LifeTotal.Should().Be(18);
+
+        game.Services.Effects.Unregister(copied);
+        await Attack(game, game.Alice, game.Bob, source, fires: true, transforms: true);
+        game.Bob.LifeTotal.Should().Be(13);
+    }
+
+    [Fact]
     [ProvesFamily(Family, Scenario.Replacement, Partition = Partition)]
     public async Task TheNewBaseKeepsCountersAndOtherTypesEvenWhenCombatDamageIsPrevented()
     {
