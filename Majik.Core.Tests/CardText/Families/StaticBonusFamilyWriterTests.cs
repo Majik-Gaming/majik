@@ -175,23 +175,31 @@ public sealed class StaticBonusFamilyWriterTests
     public void NestedQuotedSubtypeBonusesRequireAnExactOwnedOccurrence(string outerOpen, string outerClose,
         string innerOpen, string innerClose)
     {
-        var grant = $"Equipped creature has {outerOpen}{{T}}: Create a Dragon token with {innerOpen}Flying\n" +
-            DragonBonus + innerClose + " Activate only as a sorcery." + outerClose;
         var ordinary = Row("Fixture Anthem", "Enchantment", text: DragonBonus, cost: "{2}", power: null, toughness: null);
         var reading = Family.Read(ordinary, DragonBonus)!;
         reading.Should().NotBeNull();
 
-        foreach (var oracle in new[] { DragonBonus + "\n" + grant, grant + "\n" + DragonBonus })
+        foreach (var trailingInstruction in new[] { "", " Activate only as a sorcery." })
         {
-            var card = Row("Fixture Anthem", "Enchantment", text: oracle, cost: "{2}", power: null, toughness: null);
-            var lines = PrintedLines.Of(card);
-            var owned = lines.Single(line => line.Text == DragonBonus);
-            var quoted = lines.Single(line => line.Text.StartsWith(DragonBonus + innerClose, StringComparison.Ordinal));
+            var grant = $"Equipped creature has {outerOpen}{{T}}: Create a 1/1 red Dragon creature token with {innerOpen}Flying\n" +
+                DragonBonus + innerClose + trailingInstruction + outerClose;
+            foreach (var oracle in new[] { grant, DragonBonus + "\n" + grant, grant + "\n" + DragonBonus })
+            {
+                var card = Row("Fixture Anthem", "Enchantment", text: oracle, cost: "{2}", power: null, toughness: null);
+                var lines = PrintedLines.Of(card);
+                var quoted = lines.Single(line => line.Text.StartsWith(DragonBonus + innerClose, StringComparison.Ordinal));
 
-            Family.Read(card, DragonBonus).Should().BeNull();
-            Grammar.Engine.ReadLine<LineReading>(DragonBonus, card, out _).Should().BeNull();
-            Family.Read(card, owned).Should().Be(reading);
-            Family.Read(card, quoted).Should().BeNull();
+                Family.Read(card, DragonBonus).Should().BeNull();
+                Grammar.Engine.ReadLine<LineReading>(DragonBonus, card, out _).Should().BeNull();
+                Family.Read(card, quoted).Should().BeNull();
+                Grammar.Engine.ReadLine<LineReading>(quoted, card, out _).Should().BeNull();
+
+                if (oracle == grant)
+                    continue;
+                var owned = lines.Single(line => line.Text == DragonBonus);
+                Family.Read(card, owned).Should().Be(reading);
+                Grammar.Engine.ReadLine<LineReading>(owned, card, out _).Should().Be(reading);
+            }
         }
     }
 
