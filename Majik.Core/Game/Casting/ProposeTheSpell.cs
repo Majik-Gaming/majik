@@ -34,7 +34,7 @@ internal sealed class ProposeTheSpell : ICastStage
     public Task<CastProposal> RunAsync(CastProposal proposal, CastStageContext context, CancellationToken ct)
     {
         var (card, caster) = (proposal.Card, proposal.Caster);
-        if (WhyCantBegin(proposal, context.Game, context.Stack.IsEmpty) is { } cannot)
+        if (WhyCantBegin(proposal, context.Game, context.Stack.IsEmpty, out var libraryHaste) is { } cannot)
         {
             throw new InvalidOperationException(cannot);
         }
@@ -78,12 +78,15 @@ internal sealed class ProposeTheSpell : ICastStage
             context.Zones.LiftLibraryCast(card);
             leftLibrary = true;
         }
-        return Task.FromResult(proposal with { From = from, LibraryPermissionGrantsPrice = libraryPermissionGrantsPrice });
+        return Task.FromResult(proposal with
+        {
+            From = from, LibraryPermissionGrantsPrice = libraryPermissionGrantsPrice, LibraryHasteGranted = libraryHaste,
+        });
     }
 
     public DryStep<CastProposal> DryRun(CastProposal proposal, CastDryContext context)
     {
-        if (WhyCantBegin(proposal, context.Game, context.Game.Stack.IsEmpty) is { } why) return new(proposal, why);
+        if (WhyCantBegin(proposal, context.Game, context.Game.Stack.IsEmpty, out _) is { } why) return new(proposal, why);
         var from = proposal.Card.Zone;
         return proposal with
         {
@@ -101,8 +104,9 @@ internal sealed class ProposeTheSpell : ICastStage
     /// own conditions and "can't cast" effects. Asked before anything moves,
     /// so <see cref="Cards.ICard.Zone"/> is where it is cast from.
     /// </summary>
-    private static string? WhyCantBegin(CastProposal proposal, GameContext ctx, bool stackIsEmpty)
+    private static string? WhyCantBegin(CastProposal proposal, GameContext ctx, bool stackIsEmpty, out bool libraryHaste)
     {
+        libraryHaste = false;
         var (card, caster, alternativeCost) = (proposal.Card, proposal.Caster, proposal.Alternative);
         if (alternativeCost is FaceDownCastCost faceDown && !faceDown.CanCastFor(card, caster))
             return "This card has no face-down cast of that kind (CR 702.37).";
@@ -128,7 +132,7 @@ internal sealed class ProposeTheSpell : ICastStage
 
         // CR 601.3 — whether anything lets this player cast it from where it
         // is. An alternative cost grants no zone of its own.
-        if (CastFrom.WhyNot(proposal, ctx) is { } from) return from;
+        if (CastFrom.WhyNot(proposal, ctx, out libraryHaste) is { } from) return from;
 
         // Alternative cost legality check (CR 118.9 — zone restriction etc.).
         // An effect casts the card from where it found it (CR 608.2g).

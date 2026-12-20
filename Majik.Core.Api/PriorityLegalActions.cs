@@ -132,7 +132,8 @@ public static class PriorityLegalActions
         foreach (var option in candidates)
         {
             if (!Guard(option.Card, "cast " + option.Label, () => dry.WhyNotCast(
-                    option.Card, option.Alternative, option.Additional, backFace: option.BackFace == true) is null))
+                    option.Card, option.Alternative, option.Additional,
+                    backFace: option.BackFace == true, libraryHaste: option.LibraryHaste) is null))
             {
                 continue;
             }

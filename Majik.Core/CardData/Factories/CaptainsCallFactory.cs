@@ -25,7 +25,6 @@ namespace Majik.Core.CardData.Factories;
 /// ## Wiring overloads
 /// - <see cref="Create(Player)"/> — shape-only path for tests / binders.
 /// </summary>
-[CardName("Captain's Call")]
 public static class CaptainsCallFactory
 {
     public const string CardName = "Captain's Call";
