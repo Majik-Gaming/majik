@@ -344,17 +344,7 @@ public sealed class ChooseColorEntryInAGameTests
 
         QueueColor(game, seat, ManaColor.Green);
         await Play(game, seat, land);
-        var coating = (Permanent)game.Place(seat, "Liquimetal Coating");
-        var saheeli = (Permanent)game.Place(seat, "Saheeli, Sublime Artificer");
-        (await game.ActivateAsync(seat, coating.EffectiveAbilities.OfType<ActivatedAbility>().Single(), land))
-            .Should().BeTrue();
-        await game.ResolveAsync();
-        var copy = saheeli.EffectiveAbilities.OfType<LoyaltyAbility>().Single(ability => ability.LoyaltyChange == -2);
-        game.Script(seat).QueueTargets([land]);
-        game.Script(seat).QueueTargets([artifact]);
-        (await game.ActAsync(seat, new PriorityAction.ActivateLoyaltyAbility(copy, [])))
-            .Should().BeTrue();
-        await game.ResolveAsync();
+        await CopyWithSaheeli(game, seat, land, artifact);
         land.GetEffectiveName().Should().Be(artifactName);
 
         (await game.CastAsync(seat, elves)).Should().BeFalse();
@@ -368,6 +358,49 @@ public sealed class ChooseColorEntryInAGameTests
         land.GetEffectiveName().Should().Be(Temple);
         Fx.Untap(land).Should().BeTrue();
         await Tap(game, seat, land, ManaAbilityOf(land, 1), "G");
+    }
+
+    [Fact]
+    public async Task TempleCannotApplyItsOldColorToACopiedCagedSun()
+    {
+        using var game = new TestGame(new(Deck: [Temple, "Caged Sun"]));
+        var seat = game.Alice;
+        var sun = DeckCardInHand(game, seat, "Caged Sun");
+        var land = DeckCardInHand(game, seat, Temple);
+        var bears = (Creature)game.Place(seat, "Grizzly Bears");
+        var merfolk = (Creature)game.Place(seat, "Coral Merfolk");
+        var forest = (Permanent)game.Place(seat, "Forest");
+        var island = (Permanent)game.Place(seat, "Island");
+        game.Place(seat, "Shivan Dragon");
+        game.AddMana(seat, "6");
+        QueueColor(game, seat, ManaColor.Blue);
+        (await game.CastAsync(seat, sun)).Should().BeTrue();
+        await game.ResolveAsync();
+        merfolk.GetEffectivePower().Should().Be(3);
+
+        QueueColor(game, seat, ManaColor.Green);
+        await Play(game, seat, land);
+        await CopyWithSaheeli(game, seat, land, sun);
+
+        land.GetEffectiveName().Should().Be("Caged Sun");
+        bears.GetEffectivePower().Should().Be(2);
+        merfolk.GetEffectivePower().Should().Be(3);
+        await Tap(game, seat, forest, ManaAbilityOf(forest, 1), "G");
+        await Tap(game, seat, island, ManaAbilityOf(island, 1), "GUU");
+    }
+
+    private static async Task CopyWithSaheeli(TestGame game, Player seat, Permanent target, Permanent model)
+    {
+        var coating = (Permanent)game.Place(seat, "Liquimetal Coating");
+        var saheeli = (Permanent)game.Place(seat, "Saheeli, Sublime Artificer");
+        (await game.ActivateAsync(seat, coating.EffectiveAbilities.OfType<ActivatedAbility>().Single(), target))
+            .Should().BeTrue();
+        await game.ResolveAsync();
+        var copy = saheeli.EffectiveAbilities.OfType<LoyaltyAbility>().Single(ability => ability.LoyaltyChange == -2);
+        game.Script(seat).QueueTargets([target]);
+        game.Script(seat).QueueTargets([model]);
+        (await game.ActAsync(seat, new PriorityAction.ActivateLoyaltyAbility(copy, []))).Should().BeTrue();
+        await game.ResolveAsync();
     }
 
     [Fact]

@@ -33,10 +33,7 @@ namespace Majik.Core.CardData.Factories;
 ///   <see cref="ContinuousEffectsService"/> is supplied, the
 ///   <see cref="HonorOfThePureFactory"/> posture) as a
 ///   <see cref="ControllerCreatureAnthemEffect"/> at Layer 7c (CR 613.7c).
-///   Because the colour isn't a fixed printed gate but the live CHOSEN colour,
-///   the anthem is given a <c>colorProvider</c> reading the same
-///   <see cref="ColorChoice"/> holder, so the bonus tracks the agent's pick
-///   (CR 614.12).</item>
+///   The anthem reads the choice linked to its own ability (CR 607.5a, 614.12).</item>
 /// </list>
 /// </para>
 ///
@@ -101,17 +98,11 @@ public static class HeraldicBannerFactory
 
         if (continuousEffects != null)
         {
-            // CR 613.7c / 614.12 — "Creatures you control of the chosen color
-            // get +1/+0." Layer 7c P/T modification scoped to the source's
-            // controller, gated on the LIVE chosen colour (the colorProvider
-            // reads the same ColorChoice holder the mana ability reads, so the
-            // anthem and the mana production always agree on the picked colour).
             continuousEffects.Register(new ControllerCreatureAnthemEffect(
                 source: artifact,
                 power: 1,
                 toughness: 0,
-                includeSelf: false,
-                colorProvider: () => choice.Chosen));
+                includeSelf: false) { UsesChosenColor = true });
         }
 
         return artifact;

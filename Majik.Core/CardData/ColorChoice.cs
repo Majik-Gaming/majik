@@ -61,7 +61,10 @@ public sealed class ColorChoice
 
     internal void StampCopy(Timestamp copy) => _copyEffect = copy;
 
-    internal ManaColor? LinkedColor => _card.ChoicesMade is { } entry && entry.ColorCopyEffect == _copyEffect
+    internal ManaColor? LinkedColor => LinkedColorAt(_card, _copyEffect);
+
+    internal static ManaColor? LinkedColorAt(Card card, Timestamp copyEffect) =>
+        card.ChoicesMade is { } entry && entry.ColorCopyEffect == copyEffect
         ? entry.Color : null;
 
     /// <summary>Write the chosen color (CR 614.12). Throws for a non-WUBRG
