@@ -1,0 +1,4 @@
+card	line	proved by	text
+Thrashing Brontodon	hash	fcbc57b47b0aef98	
+Thrashing Brontodon	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G}{G} Creature — Dinosaur 3/4
+Thrashing Brontodon	1	family:destroy-target(paid-sacrifice;artifact or enchantment)	{1}, Sacrifice this creature: Destroy target artifact or enchantment.
