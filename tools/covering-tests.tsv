@@ -447,6 +447,7 @@ Majik.Core/CardText/Families/AdditionalEntryCountersFamily.cs	Majik.Core.Api.Tes
 Majik.Core/Definitions/Frames/StaticAdditionalEntryCountersDef.cs	Majik.Core.Api.Tests	class	Families.AdditionalEntryCountersInAGameTests	-	#6641: matching entry counters, the copy lifecycle and nonmatching allocations
 Majik.Core/Effects/EntryKeywordChoices.cs	Majik.Core.Api.Tests	class	Families.UnleashEntryInAGameTests	-	CR 614.12: independently replaced prospective keyword occurrences
 Majik.Core/Effects/EntryKeywordChoices.cs	Majik.Core.Api.Tests	class	Families.SkarrganHellkiteInAGameTests	-	CR 702.136: copied and granted Riot instances
+Majik.Core/Effects/AbilityEffects.cs	Majik.Core.Api.Tests	class	Families.SkarrganHellkiteInAGameTests	-	CR 400.7a: a Riot grant on a spell follows its entry
 Majik.Core/Effects/RiotReplacement.cs	Majik.Core.Api.Tests	class	Families.SkarrganHellkiteInAGameTests	-	Riot choices, counter replacement and haste on this incarnation
 Majik.Core/Services/ZoneService.cs	Majik.Core.Tests	class	Layers.SimultaneousDurationGuardTests	-	Riot grants haste once when its entrant commits
 Majik.Core/Effects/RiotReplacement.cs	Majik.Core.Tests	class	Simulation.FaceDownRegistrationsGuardTests	-	Printed registrations and the Riot entry effect have distinct lifetimes

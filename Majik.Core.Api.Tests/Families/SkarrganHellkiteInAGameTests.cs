@@ -6,12 +6,14 @@ using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Combat;
+using Majik.Core.Costs;
 using Majik.Core.Counters;
 using Majik.Core.Definitions;
 using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Effects;
 using Majik.Core.Events;
 using Majik.Core.Game;
+using Majik.Core.Game.Offering;
 using Majik.Core.Layers;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
@@ -159,6 +161,112 @@ public sealed partial class SkarrganHellkiteInAGameTests
         Assert.True(CombatAbilities.HasHaste(hellkite));
         Assert.Single(game.Services.Effects.RegisteredEffects.OfType<DefinedEffect>(),
             effect => Equals(effect.Def, RiotReplacement.Haste));
+    }
+
+    [Fact]
+    public async Task AStackGrantGivesAFaceDownCastOneRiotChoice()
+    {
+        using var game = new TestGame();
+        var you = game.Alice;
+        game.SetTurn(you);
+        var definition = CardDefinition.Creature("Creature with Riot and Morph", "{1}{G}", 3, 3)
+            .WithAbility(new AbilityDef.Keyword("Riot"))
+            .WithAbility(new FaceDownCastDef(FaceDownKind.Morph, new CostDef.Mana("{1}{G}"))).Build();
+        var creature = (Permanent)game.Place(you, DefinitionBuild.Build(definition, you), ZoneType.Hand);
+        var asMorph = CastOptions.Candidates(you, game.Context(you))
+            .Single(option => ReferenceEquals(option.Card, creature) && option.Alternative is FaceDownCastCost);
+        game.AddMana(you, "3");
+        Assert.True(await game.ActAsync(you, new PriorityAction.CastSpell(creature, [], AlternativeCost: asMorph.Alternative)));
+        Assert.Equal(ZoneType.Stack, creature.Zone);
+        Assert.False(creature.HasEffectiveKeyword("Riot"));
+        game.Services.Effects.Register(AbilityEffects.Gains(creature, GrantedAbility.Keyword("Riot")));
+        game.Script(you).QueueYesNo(true);
+        await game.ResolveAsync();
+
+        Assert.True(creature.IsFaceDown);
+        Assert.Equal(1, creature.Counters.Count(CounterType.PlusOnePlusOne));
+        Assert.False(CombatAbilities.HasHaste(creature));
+        Assert.True(creature.HasEffectiveKeyword("Riot"));
+        game.Services.Effects.ExpireEndOfTurn();
+        Assert.False(creature.HasEffectiveKeyword("Riot"));
+        Assert.Equal(1, creature.Counters.Count(CounterType.PlusOnePlusOne));
+    }
+
+    [Theory]
+    [InlineData(Hellkite, "3RR", true, true)]
+    [InlineData(Hellkite, "3RR", true, false)]
+    [InlineData(Hellkite, "3RR", false, true)]
+    [InlineData("Grizzly Bears", "1G", true, null)]
+    [InlineData("Grizzly Bears", "1G", false, null)]
+    public async Task AStackGrantOfRiotFollowsTheResolvingSpell(string name, string mana, bool first, bool? second)
+    {
+        using var game = new TestGame();
+        var you = game.Alice;
+        game.SetTurn(you);
+        var creature = (Permanent)game.Place(you, name, ZoneType.Hand);
+        var answers = new List<bool>();
+        game.Services.Decisions.Decided += answer =>
+        {
+            if (answer.Decision is Majik.Core.Decisions.YesNo choice && choice.Context.Prompt.StartsWith("Riot:", StringComparison.Ordinal))
+                answers.Add(Assert.IsType<bool>(answer.Answer));
+        };
+        game.AddMana(you, mana);
+        Assert.True(await game.CastAsync(you, creature));
+        Assert.Equal(ZoneType.Stack, creature.Zone);
+        game.Services.Effects.Register(AbilityEffects.Gains(creature, GrantedAbility.Keyword("Riot"), untilEndOfTurn: false));
+        bool[] choices = second is bool value ? [first, value] : [first];
+        foreach (var choice in choices)
+            game.Script(you).QueueYesNo(choice);
+        await game.ResolveAsync();
+
+        Assert.Equal(ZoneType.Battlefield, creature.Zone);
+        Assert.Equal(choices, answers);
+        Assert.Equal(choices.Count(choice => choice), creature.Counters.Count(CounterType.PlusOnePlusOne));
+        Assert.Equal(choices.Contains(false), CombatAbilities.HasHaste(creature));
+        Assert.True(creature.HasEffectiveKeyword("Riot"));
+
+        var hasPrintedRiot = name == Hellkite;
+        bool[] copyChoices = hasPrintedRiot ? [true] : [];
+        answers.Clear();
+        game.Script(game.Bob).QueueFromPile(creature);
+        if (hasPrintedRiot)
+            game.Script(game.Bob).QueueYesNo(true);
+        var copy = (Permanent)await game.EnterAsync(game.Bob, "Clone");
+        Assert.Equal(name, copy.GetEffectiveName());
+        Assert.Equal(copyChoices, answers);
+        Assert.Equal(hasPrintedRiot, copy.HasEffectiveKeyword("Riot"));
+
+        answers.Clear();
+        var entered = creature.Ref;
+        game.Leave(creature, ZoneType.Exile);
+        if (hasPrintedRiot)
+            game.Script(you).QueueYesNo(true);
+        await game.EnterAsync(you, creature);
+        Assert.NotEqual(entered, creature.Ref);
+        Assert.Equal(copyChoices, answers);
+        Assert.Equal(hasPrintedRiot, creature.HasEffectiveKeyword("Riot"));
+        Assert.False(CombatAbilities.HasHaste(creature));
+    }
+
+    [Fact]
+    public async Task LosingAbilitiesOnEntrySuppressesBothPrintedAndStackGrantedRiot()
+    {
+        using var game = new TestGame();
+        var you = game.Alice;
+        game.SetTurn(you);
+        var hellkite = (Permanent)game.Place(you, Hellkite, ZoneType.Hand);
+        game.AddMana(you, "3RR");
+        Assert.True(await game.CastAsync(you, hellkite));
+        game.Services.Effects.Register(AbilityEffects.Gains(hellkite, GrantedAbility.Keyword("Riot")));
+        var source = game.Place(game.Bob, new Enchantment("Ability removal", ""));
+        game.Services.Effects.Register(AbilityEffects.PermanentsLoseAll(source, ObjectFilter.Is(CardType.Creature)));
+        await game.ResolveAsync();
+
+        Assert.Equal(ZoneType.Battlefield, hellkite.Zone);
+        Assert.False(hellkite.HasEffectiveKeyword("Riot"));
+        Assert.False(hellkite.HasEffectiveKeyword("Flying"));
+        Assert.False(CombatAbilities.HasHaste(hellkite));
+        Assert.Equal(0, hellkite.Counters.Count(CounterType.PlusOnePlusOne));
     }
 
     [Fact]

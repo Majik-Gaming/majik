@@ -151,7 +151,8 @@ public static class AbilityEffects
         // CR 400.7a: these grants to a permanent spell follow it onto the battlefield.
         var tracking = target.Zone == Zones.ZoneType.Stack
             && ability.Def is AbilityDef.Keyword keyword
-            && (BloodthirstReplacement.IsKeyword(keyword.Name) || UnleashReplacement.IsKeyword(keyword.Name))
+            && (BloodthirstReplacement.IsKeyword(keyword.Name) || UnleashReplacement.IsKeyword(keyword.Name)
+                || RiotReplacement.IsKeyword(keyword.Name))
             ? ObjectTracking.NextBattlefieldObject : ObjectTracking.ThisObject;
         return Gains(target, new AbilityGrant(ability), untilEndOfTurn, tracking);
     }
