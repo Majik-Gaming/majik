@@ -7,8 +7,10 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { renderCommanderProgress } from './commander-progress.mjs';
 
 const script = path.join(path.dirname(fileURLToPath(import.meta.url)), 'build-status.mjs');
+const progress = () => JSON.parse(fs.readFileSync(new URL('commander-progress.json', import.meta.url), 'utf8'));
 
 const tables = () => ({
   'summary.tsv': [
@@ -66,6 +68,65 @@ test('outside CI the page shows the HEAD of this checkout', () => {
   const { status, stderr, html } = build(tables(), '');
   assert.equal(status, 0, stderr);
   assert.match(embedded(html).commit, /^[0-9a-f]{40}$/);
+});
+
+test('prioritizes the four precons, then all 36 other precons, then the catalog', () => {
+  const { html, status, stderr } = build(tables());
+  assert.equal(status, 0, stderr);
+  const priority = html.indexOf('<section id="commander"');
+  const other = html.indexOf('<section id="other-precons"');
+  const catalog = html.indexOf('<section id="catalog"');
+  assert.ok(priority !== -1 && priority < other && other < catalog);
+  assert.equal((html.slice(priority, other).match(/scope="row"/g) ?? []).length, 4);
+  assert.equal((html.slice(other, catalog).match(/scope="row"/g) ?? []).length, 36);
+  assert.ok(html.slice(priority, other).includes(`${progress().priority.games.observedGames} of 18</strong> required games recorded`));
+  assert.match(html.slice(priority, catalog), /catalog below uses a different revision/);
+});
+
+test('shows separate seat counts only when those counts differ', () => {
+  const data = progress();
+  for (const deck of [...data.priority.decks, ...data.other.decks]) {
+    deck.twoSeats = { refusedCards: 1, deckProblems: 0 };
+    deck.fourSeats = { refusedCards: 1, deckProblems: 0 };
+  }
+  data.priority.games = { outcome: 'AdmissionBlocked', observedGames: 0 };
+  data.priority.decks[0].fourSeats = { refusedCards: 0, deckProblems: 1 };
+  data.other.revision = data.priority.revision;
+  data.other.decks[0].name = '<Test & precon>';
+  const html = renderCommanderProgress(data, data.priority.revision);
+  const [priority, other] = html.split('<section id="other-precons"');
+  assert.match(priority, /Cards refused at 2 seats.*Cards refused at 4 seats/);
+  assert.match(priority, /Other deck issues<br>\(2 seats \/ 4 seats\)/);
+  assert.match(priority, /<td>0 \/ 1<\/td>/);
+  assert.match(other, /Cards refused at 2 and 4 seats/);
+  assert.match(other, /&lt;Test &amp; precon&gt;/);
+  assert.doesNotMatch(html, /catalog below uses a different revision|<Test & precon>/);
+});
+
+test('does not treat the number of recorded games as a passing gate', () => {
+  const data = progress();
+  data.priority.games = { outcome: 'AdmissionBlocked', observedGames: 18 };
+  assert.throws(() => renderCommanderProgress(data, data.priority.revision), /game gate disagrees/);
+  for (const deck of data.priority.decks) {
+    deck.twoSeats = { refusedCards: 0, deckProblems: 0 };
+    deck.fourSeats = { refusedCards: 0, deckProblems: 0 };
+  }
+  data.priority.games.outcome = 'GameplayFailed';
+  assert.match(renderCommanderProgress(data, data.priority.revision), /full-game gate did not pass/);
+  data.priority.games.outcome = 'Verified';
+  assert.match(renderCommanderProgress(data, data.priority.revision), /All required games passed/);
+});
+
+test('rejects private detail fields, invalid counts and duplicate decks', () => {
+  const privateData = progress();
+  privateData.other.decks[0].entries = [{ name: 'Private card detail' }];
+  assert.throws(() => renderCommanderProgress(privateData), /Unexpected fields/);
+  const invalidCount = progress();
+  invalidCount.other.decks[0].fourSeats.refusedCards = 101;
+  assert.throws(() => renderCommanderProgress(invalidCount), /Invalid count/);
+  const duplicate = progress();
+  duplicate.other.decks[0].name = duplicate.priority.decks[0].name;
+  assert.throws(() => renderCommanderProgress(duplicate), /four priority decks and 36 different decks/);
 });
 
 test('"family proved" and "proved (own test)" rows both count as proved', () => {

@@ -93,6 +93,8 @@ The launcher builds one isolated snapshot of the requested revision and runs the
 
 Exit 0 means all eighteen games passed. Exit 1 means a completed admission or gameplay failure produced a current report. Exit 2 means the launcher could not verify or publish current evidence. Ordinary developer test runs can still omit the stock fixture.
 
+The public status page reads `tools/status-page/commander-progress.json`. Refresh the priority figures from the stock acceptance report and its matching admission report. Measure the other 36 selected precons from the local [MTGJSON lists](https://mtgjson.com/downloads/all-decks/) with `CommanderAdmission.Problems` at two and four seats. Count distinct canonical names refused as unimplemented, unplayable or unknown. Count other validation issues separately. Record each group's merged engine revision and publish deck names and aggregate counts only. The stock full-game result applies to the four priority decks.
+
 ### Whole-line family proofs (L10, #5380)
 
 1. Define a public concrete `WholeLineFamily` with a public parameterless constructor. In its source file declare the rules, issue, and any partitions and exclusions. It reads and renders the full printed line. The reader defaults to `ProofForm.PerCardGames`.
