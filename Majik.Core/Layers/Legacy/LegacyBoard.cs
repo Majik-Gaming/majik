@@ -231,43 +231,84 @@ internal static class LegacyBoard
 
         var objects = new List<Captured>();
         var byRef = new Dictionary<ObjectRef, Captured>();
+        // A bounded type inquiry reads the battlefield. A payment adds data
+        // used by its reachable layer parts.
+        var (zones, readsCommanders) = payment is not null ? ManaProjectionNeeds(layers.RegisteredEffects, payment, through)
+            : (typeOrigins is null ? Zones : BattlefieldOnly, false);
         // CR 112.2 — a spell is controlled by who put it on the stack, which a
         // card another player casts does not say (#5127).
-        var casters = new Dictionary<ObjectRef, PlayerRef>();
+        var spells = new Dictionary<ObjectRef, (PlayerRef Caster, int? CommanderManaValue)>();
         Dictionary<ObjectRef, PlayerRef>? controlBases = null;
         if (payment is not null)
             foreach (var effect in layers.RegisteredEffects)
                 if (effect is DefinedEffect { Control.WithoutThisLayer: { } original, Anchor: { } target } && effect.IsLive())
                     (controlBases ??= []).TryAdd(target.Ref, original.Ref);
-        if (typeOrigins is null)
+        if (typeOrigins is null && (payment is null || readsCommanders || zones.Contains(ZoneType.Stack)))
         {
             foreach (var cast in game.Services.Stack.BeingCast)
-                if (cast.Card is Card announced) casters[announced.Ref] = cast.Caster.Ref;
+            {
+                if (cast.Card is not Card { HasLeftTheGame: false } proposed || ReferenceEquals(proposed, entry?.Card))
+                    continue;
+                if (game.Commanders.IsCommander(proposed) && payment?.Unavailable.Contains(proposed) != true)
+                {
+                    // CR 601.2a, 903.3e. Count the designated object as its proposed spell.
+                    // Its original zone may still hold it, or it may have been lifted from the library.
+                    if (byRef.ContainsKey(proposed.Ref)) continue;
+                    var captured = Captured.Of(proposed, ZoneType.Stack, cast.Caster, layers, cast.Caster.Ref,
+                        commanderManaValue: Rules.SpellManaValue.Of(cast));
+                    objects.Add(captured);
+                    byRef.Add(proposed.Ref, captured);
+                }
+                else
+                {
+                    spells[proposed.Ref] = (cast.Caster.Ref, null);
+                }
+            }
             foreach (var spell in game.Services.Stack.GetAll().OfType<Majik.Core.Spells.Spell>())
-                if (!spell.IsCopy && spell.Card is Card onStack) casters[onStack.Ref] = spell.Controller.Ref;
+                if (!spell.IsCopy && spell.Card is Card onStack)
+                    spells[onStack.Ref] = (spell.Controller.Ref, game.Commanders.IsCommander(onStack) ? Rules.SpellManaValue.Of(spell) : null);
         }
-        // The bounded type read serves battlefield effects and callers only. Keep cards in
-        // libraries and hands out of the capture, including their deferred ability builds.
-        var zones = payment is not null ? ManaProjectionZones(layers.RegisteredEffects, payment, through)
-            : typeOrigins is null ? Zones : BattlefieldOnly;
+        Dictionary<PlayerRef, int>? omittedCommanderManaValues = null;
         foreach (var player in game.Players)
         {
             foreach (var zone in zones)
             {
-                var cards = player.Zones.GetZone(zone).CardsView;
+                var zoneView = player.Zones.GetZone(zone);
+                var cards = zoneView.CardsView;
                 for (var i = 0; i < cards.Count; i++)
                 {
                     if (cards[i] is not Card card || byRef.ContainsKey(card.Ref)) continue;
                     if (ReferenceEquals(card, entry?.Card)) continue;
                     if (payment?.Unavailable.Contains(card) == true) continue;
-                    var captured = Captured.Of(card, zone, player, layers,
-                        zone == ZoneType.Stack && casters.TryGetValue(card.Ref, out var caster) ? caster
-                        : zone == ZoneType.Battlefield && controlBases?.TryGetValue(card.Ref, out var initial) == true ? initial : null);
+                    var captured = zone == ZoneType.Stack && spells.TryGetValue(card.Ref, out var spell)
+                        ? Captured.Of(card, zone, player, layers, spell.Caster, commanderManaValue: spell.CommanderManaValue)
+                        : Captured.Of(card, zone, player, layers,
+                            zone == ZoneType.Battlefield && controlBases?.TryGetValue(card.Ref, out var initial) == true ? initial : null);
                     objects.Add(captured);
                     byRef.Add(card.Ref, captured);
                 }
+
+                // CR 601.2a, 903.3e. The projected library exposes the next
+                // card. Keep the omitted commander's mana value separately.
+                if (payment is not null || zone != ZoneType.Library || game.Commanders.Commanders.Count == 0
+                    || zoneView is not Zone { HasProjectedCards: true } library) continue;
+                foreach (var physical in library.ActualCardsView)
+                {
+                    if (physical is not Card { HasLeftTheGame: false } omitted || byRef.ContainsKey(omitted.Ref)
+                        || ReferenceEquals(omitted, entry?.Card) || game.Commanders.Of(omitted) is not { } commander)
+                        continue;
+                    AddOmittedCommanderValue(new PlayerRef(commander.Owner), Rules.SpellManaValue.Of(omitted));
+                }
             }
         }
+
+        // CR 903.3e. Keep only the value the layer needs when the commander is
+        // outside the captured zones. A battlefield commander uses its row.
+        if (readsCommanders)
+            foreach (var player in game.Players)
+                foreach (var commander in game.CommanderCardsOf(player))
+                    if (!byRef.ContainsKey(commander.Ref) && !payment!.Unavailable.Contains(commander))
+                        AddOmittedCommanderValue(player.Ref, Rules.SpellManaValue.CurrentOf(commander, game.Services.Stack));
 
         if (entry?.Card is Permanent entering && Services.EntryCounters.EnteringController(entry, entering) is { } controller)
         {
@@ -407,8 +448,15 @@ internal static class LegacyBoard
                         copy.Timestamp, [source], ExpiresAt.Never), copy);
             }
 
-        var board = BoardOf(game, objects, payment);
+        var board = BoardOf(game, objects, omittedCommanderManaValues, payment,
+            readsCommanders && payment!.Unavailable.Any(game.Commanders.IsCommander));
         return new LegacyCapture(board, created, opaque) { Uncertain = uncertain ?? [] };
+
+        void AddOmittedCommanderValue(PlayerRef owner, int value)
+        {
+            omittedCommanderManaValues ??= [];
+            omittedCommanderManaValues[owner] = Math.Max(omittedCommanderManaValues.GetValueOrDefault(owner), value);
+        }
 
         void NoteUncertain(ContinuousEffect effect)
         {
@@ -427,7 +475,6 @@ internal static class LegacyBoard
                         (uncertain ??= []).Add(new(shape.Affects, source, you, locked, part.Sublayer,
                             part.Changes, part.Reads, Opaque: true));
         }
-
         void AddCreated(ActiveEffect definition, ContinuousEffect effect)
         {
             created.Add(definition);
@@ -441,9 +488,11 @@ internal static class LegacyBoard
         }
     }
 
-    private static ZoneType[] ManaProjectionZones(IReadOnlyList<ContinuousEffect> effects, ManaPaymentState payment, Sublayer through)
+    private static (ZoneType[] Zones, bool ReadsCommanders) ManaProjectionNeeds(
+        IReadOnlyList<ContinuousEffect> effects, ManaPaymentState payment, Sublayer through)
     {
         var zones = 1 << (int)ZoneType.Battlefield;
+        var readsCommanders = false;
         int previous;
         do
         {
@@ -460,8 +509,7 @@ internal static class LegacyBoard
                 Include(definition);
             }
         } while (previous != zones);
-        return zones == 1 << (int)ZoneType.Battlefield ? BattlefieldOnly
-            : Zones.Where(Includes).ToArray();
+        return (zones == 1 << (int)ZoneType.Battlefield ? BattlefieldOnly : Zones.Where(Includes).ToArray(), readsCommanders);
 
         bool Includes(ZoneType zone) => (zones & (1 << (int)zone)) != 0;
 
@@ -481,7 +529,7 @@ internal static class LegacyBoard
                     LayerPart.PtModify modify => modify.Delta,
                     _ => null,
                 };
-                if (formula is not null && payment.Unavailable.IsEmpty)
+                if (formula is not null)
                 {
                     Quantities(formula.Power);
                     Quantities(formula.Toughness);
@@ -497,6 +545,7 @@ internal static class LegacyBoard
 
         void Quantities(Quantity? quantity)
         {
+            if (quantity is Quantity.GreatestCommanderManaValueOfYou) readsCommanders = true;
             var selector = quantity switch
             {
                 Quantity.CountOf count => count.Selector,
@@ -504,7 +553,8 @@ internal static class LegacyBoard
                 Quantity.GreatestPowerOf power => power.Selector,
                 _ => null,
             };
-            if (selector is ZoneSelector { CanProjectMana: true } selected) zones |= 1 << (int)selected.Zone;
+            if (payment.Unavailable.IsEmpty && selector is ZoneSelector { CanProjectMana: true } selected)
+                zones |= 1 << (int)selected.Zone;
             if (quantity is Quantity.Sum(var first, var second))
             {
                 Quantities(first);
@@ -524,7 +574,9 @@ internal static class LegacyBoard
         return false;
     }
 
-    private static BoardState BoardOf(LiveGame game, List<Captured> objects, ManaPaymentState? payment = null) =>
+    private static BoardState BoardOf(LiveGame game, List<Captured> objects,
+        IReadOnlyDictionary<PlayerRef, int>? omittedCommanderManaValues = null, ManaPaymentState? payment = null,
+        bool hasUnprojectedCommanderMoves = false) =>
         new(objects.Select(o => o.ToBoardObject(payment)),
             game.Players.Select(p => new BoardPlayer(p.Ref, ReferenceEquals(p, payment?.Payer) ? payment.Life - payment.Damage : p.LifeTotal,
                 p.SpellsCastThisTurn, ReferenceEquals(p, payment?.Payer) ? payment.Pool.Counts : p.ManaPool.Counts, p.HasMaxSpeed,
@@ -533,8 +585,10 @@ internal static class LegacyBoard
             ActivePlayer = game.Services.Effects.ActivePlayer?.Ref,
             IsManaProjection = payment is not null,
             HasUnprojectedManaMoves = payment?.Unavailable.IsEmpty == false,
+            HasUnprojectedCommanderMoves = hasUnprojectedCommanderMoves,
             CreatureTypes = EveryCreatureType.Value,
             DepartedNames = game.Memory.DepartedNames(),
+            OmittedCommanderManaValues = omittedCommanderManaValues,
         };
 
     private static readonly Lazy<ImmutableHashSet<CardSubtype>> EveryCreatureType =
@@ -629,6 +683,7 @@ internal static class LegacyBoard
     /// <summary>A card of the game and what its board object is built from.</summary>
     private sealed class Captured
     {
+        private int? CommanderManaValue { get; init; }
         private Captured(Card card, ZoneType zone, PlayerRef owner, ObjectCharacteristics printed)
         {
             Card = card;
@@ -704,7 +759,7 @@ internal static class LegacyBoard
         }
 
         public static Captured Of(Card card, ZoneType zone, Player holder, ContinuousEffectsService layers, PlayerRef? caster,
-            ZoneMoveIntent? entry = null)
+            ZoneMoveIntent? entry = null, int? commanderManaValue = null)
         {
             var owner = (card.Owner ?? holder).Ref;
             var controller = caster ?? (card.Controller ?? card.Owner ?? holder).Ref;
@@ -723,7 +778,7 @@ internal static class LegacyBoard
                     Abilities = card.Abilities.OfType<KeywordAbility>()
                         .Select(k => AbilityInstance.Printed(new AbilityDef.Keyword(k.Keyword))).ToImmutableArray(),
                     Controller = controller,
-                });
+                }) { CommanderManaValue = commanderManaValue };
             }
 
             // The keywords a grant put on the permanent come from the grant's own
@@ -750,6 +805,7 @@ internal static class LegacyBoard
             {
                 HasCreatureRow = seededCreature is not null,
                 Entry = entry,
+                CommanderManaValue = commanderManaValue,
             };
 
             // CR 708.2: a face-down permanent has none of its card's abilities.
@@ -815,6 +871,8 @@ internal static class LegacyBoard
                 AttackingAlone = attacking && combat!.IsAttackingAlone(permanent!),
                 BlockedAttackers = blocking ? [.. combat!.AttackerRefsBlockedBy(permanent!)] : [],
                 Commander = (Card.Controller ?? Card.Owner)?.Game?.Commanders.IsCommander(Card) == true,
+                CommanderManaValueOverride = Zone == ZoneType.Exile && Card.IsExiledFaceDown && !Card.IsProjectingCastFace
+                    ? 0 : CommanderManaValue,
                 Blocked = onBattlefield && Entry is null && permanent!.IsBlocked(),
                 FaceDown = onBattlefield && permanent!.IsFaceDown,
             };

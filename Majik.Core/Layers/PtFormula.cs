@@ -86,6 +86,9 @@ public abstract record Quantity
     /// <summary>"Your life total".</summary>
     public static Quantity YourLife { get; } = new LifeOfYou();
 
+    /// <summary>The greatest current mana value of the commanders you began the game with (CR 903.3e).</summary>
+    public static Quantity YourGreatestCommanderManaValue { get; } = new GreatestCommanderManaValueOfYou();
+
     public static Quantity operator +(Quantity a, Quantity b) => new Sum(a, b);
 
     public static Quantity operator -(Quantity a) => new Negated(a);
@@ -178,6 +181,21 @@ public abstract record Quantity
 
         /// <summary>A life total is the board's, which no layer changes.</summary>
         internal override CharacteristicSet Reads => CharacteristicSet.None;
+    }
+
+    internal sealed record GreatestCommanderManaValueOfYou : Quantity
+    {
+        public override int Evaluate(EffectScope scope, ObjectRef affected)
+        {
+            var greatest = scope.View.Board.OmittedCommanderManaValues?.GetValueOrDefault(scope.You) ?? 0;
+            foreach (var commander in scope.View.Board.Objects)
+                if (commander.Commander && commander.Owner == scope.You)
+                    greatest = Math.Max(greatest, commander.CommanderManaValueOverride ?? scope.View[commander.Ref].ManaValue);
+            return greatest;
+        }
+
+        internal override CharacteristicSet Reads => CharacteristicSet.ManaCost;
+        internal override bool CanProjectMana(BoardState board) => !board.HasUnprojectedCommanderMoves;
     }
 
     internal sealed record Sum(Quantity A, Quantity B) : Quantity

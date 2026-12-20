@@ -53,6 +53,12 @@ public sealed class BoardState
     // zones can depend on replacements that the planner has not committed.
     internal bool HasUnprojectedManaMoves { get; init; }
 
+    internal bool HasUnprojectedCommanderMoves { get; init; }
+
+    /// <summary>CR 903.3e. Mana values of designated commanders outside this
+    /// capture, greatest per owner. They are outside the zone indexes.</summary>
+    internal IReadOnlyDictionary<PlayerRef, int>? OmittedCommanderManaValues { get; init; }
+
     /// <summary>The object <paramref name="reference"/> names, or null: an
     /// object that changed zones is a new object (CR 400.7) and is not found
     /// under its old reference.</summary>
@@ -157,6 +163,9 @@ public sealed record BoardObject(
     public ImmutableArray<ObjectRef> BlockedAttackers { get; init; } = [];
     /// <summary>CR 903.3 — the card this object represents was designated as a commander.</summary>
     public bool Commander { get; init; }
+
+    /// <summary>The announced value of a commander spell, or zero for a commander exiled face down (CR 202.3e, 406.3a).</summary>
+    internal int? CommanderManaValueOverride { get; init; }
 
     /// <summary>CR 509.1h — it is a blocked creature.</summary>
     public bool Blocked { get; init; }
