@@ -126,6 +126,8 @@ internal static class LegacyBoard
         if (move.Card is not Permanent permanent || move.ToZone != ZoneType.Battlefield) return null;
         var game = Services.EntryCounters.EnteringController(move, permanent)?.Game;
         if (game is null) return null;
+        if (move.RiotHasteGrants > 0 && (reads & CharacteristicSet.Abilities) != 0)
+            return Capture(game, move, replacements).Compute()[permanent.Ref];
         // Most ordinary entries have no continuous effect writing the requested fields.
         // If one can write them, run the full pass, including every selector dependency.
         var effects = game.Services.Effects.RegisteredEffects;
@@ -276,7 +278,8 @@ internal static class LegacyBoard
             {
                 // CR 400.7a, 614.12: a spell grant that follows the object supplies an
                 // ability to the prospective permanent. A grant to the old object ends.
-                if (defined.Copy is not null || BloodthirstReplacement.Grants(defined) || UnleashReplacement.Grants(defined))
+                if (defined.Copy is not null || BloodthirstReplacement.Grants(defined) || UnleashReplacement.Grants(defined)
+                    || RiotReplacement.Grants(defined))
                 {
                     if (defined.Copy is null && !defined.AffectsNextBattlefieldObject) continue;
                     appliesToEntry = !effect.TrackedObjectGone() && effect.IsActive();
@@ -337,6 +340,11 @@ internal static class LegacyBoard
                     AddCreated(new ActiveEffect(holder.DefinitionFor(copy), source, ((IDefinedEffect)copy).You?.Ref ?? default,
                         copy.Timestamp, [source], ExpiresAt.Never), copy);
             }
+
+        if (entry is { RiotHasteGrants: > 0, Card: Permanent entrant } && byRef.ContainsKey(entrant.Ref))
+            for (var i = 0; i < entry.RiotHasteGrants; i++)
+                created.Add(new ActiveEffect(RiotReplacement.Haste, entrant.Ref, default,
+                    TimestampAuthority.ProspectiveEntry, [entrant.Ref], ExpiresAt.Never));
 
         return new LegacyCapture(BoardOf(game, objects), created, opaque);
 
@@ -597,6 +605,13 @@ internal static class LegacyBoard
                     a is KeywordAbility marker && UnleashReplacement.IsMarker(marker) && !marker.FromCountedGrant);
                 names = names.Where(name => !UnleashReplacement.IsKeyword(name))
                     .Concat(Enumerable.Repeat(UnleashReplacement.Keyword, count));
+            }
+            if (entry is not null && permanent.HasRiotMarker)
+            {
+                var count = permanent.AbilitiesOnEntryFace(entry.EnteringFaceOrdinal).Count(a =>
+                    a is KeywordAbility { Arg: null, FromCountedGrant: false } marker && RiotReplacement.IsKeyword(marker.Keyword));
+                names = names.Where(name => !RiotReplacement.IsKeyword(name))
+                    .Concat(Enumerable.Repeat(RiotReplacement.Keyword, count));
             }
             IEnumerable<int?>? bloodthirst = seed.PrintedBloodthirst;
             if (entry is not null && permanent.HasBloodthirstMarker)

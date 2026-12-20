@@ -53,6 +53,7 @@ public sealed record ZoneMoveIntent(
 
     // CR 614.12c. The answer belongs to the permanent created by this entry.
     internal (Layers.Timestamp CopyEffect, Definitions.EntryAnchor Word)? EntryAnchorChoice { get; init; }
+    internal int RiotHasteGrants { get; init; }
 
     // CR 710.2, 614.12. Only the physical flip card has an alternate half after a zone change.
     internal bool EntersFlipped { get; init; }

@@ -1,5 +1,8 @@
 using Majik.Core.Cards;
+using Majik.Core.Cards.Types;
 using Majik.Core.Counters;
+using Majik.Core.Layers;
+using Majik.Core.Layers.Legacy;
 using Majik.Core.Players;
 using Majik.Core.Zones;
 
@@ -64,6 +67,23 @@ public sealed record CounterAddIntent(
     /// under the control of. Null for counters put on a permanent already on
     /// the battlefield.</summary>
     public Player? EnteringController { get; init; }
+
+    internal ZoneMoveIntent? EntryMove { get; init; }
+
+    /// <summary>CR 614.12: counter restrictions read the entrant's battlefield types.</summary>
+    internal IReadOnlyCollection<CardType> TargetTypes
+    {
+        get
+        {
+            if (EntryMove is { } entry)
+            {
+                if (LegacyBoard.EntryCharacteristics(entry, CharacteristicSet.Types) is { } entrant)
+                    return entrant.Types;
+                if (entry.EntryFace is { } face) return face.Types;
+            }
+            return CurrentTypes.Types(Target);
+        }
+    }
 
     /// <summary>True when these are counters the permanent enters with
     /// (CR 122.6).</summary>

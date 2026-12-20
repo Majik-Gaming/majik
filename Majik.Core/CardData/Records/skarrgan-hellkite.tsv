@@ -1,0 +1,6 @@
+card	line	proved by	text
+Skarrgan Hellkite	hash	ca778a32e19a3b00	
+Skarrgan Hellkite	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R}{R} Creature — Dragon 4/4
+Skarrgan Hellkite	1	family:riot(this)	Riot
+Skarrgan Hellkite	2	family:combat-keyword(flying)	Flying
+Skarrgan Hellkite	3	family:counter-gated-divided-damage({3}{R})	{3}{R}: This creature deals 2 damage divided as you choose among one or two targets. Activate only if this creature has a +1/+1 counter on it.
