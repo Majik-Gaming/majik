@@ -777,7 +777,8 @@ public sealed record PromptDto(
     /// (1) names distinct pairs from <see cref="BlockOptionDto.AttackerIds"/>
     /// up to each blocker's <see cref="BlockOptionDto.MaxAttackers"/>;
     /// (2) breaks no restriction: every attacker that is blocked at all has at
-    /// least its <see cref="AttackerBlockRuleDto.MinBlockers"/> blockers, and
+    /// least its <see cref="AttackerBlockRuleDto.MinBlockers"/> blockers and no more than its
+    /// <see cref="AttackerBlockRuleDto.MaxBlockers"/> when it has a limit, and
     /// a creature with <see cref="BlockOptionDto.CantBlockAlone"/> is never
     /// the only blocker (CR 506.5);
     /// (3) obeys at least <see cref="RequirementsToObey"/> requirements.
@@ -906,8 +907,8 @@ public sealed record AttackOptionDto(
 /// <param name="BlockerId">The creature.</param>
 /// <param name="AttackerIds">The attackers it may legally block, every
 /// restriction between the two obeyed (CR 509.1b). Restrictions on the whole
-/// declaration (minimum blockers, "can't block alone") are in
-/// <see cref="AttackerBlockRuleDto.MinBlockers"/> and
+/// declaration (blocker counts, "can't block alone") are in
+/// <see cref="AttackerBlockRuleDto.MinBlockers"/>, <see cref="AttackerBlockRuleDto.MaxBlockers"/> and
 /// <see cref="CantBlockAlone"/>.</param>
 /// <param name="CantBlockAlone">It can't be the only blocker (CR 506.5).</param>
 /// <param name="MaxAttackers">Maximum distinct attackers for this blocker in this offer.</param>
@@ -945,7 +946,12 @@ public sealed record AttackerBlockRuleDto(
     Guid AttackerId,
     int MinBlockers,
     bool MustBeBlockedByAllAble,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] int? UnblockedCombatDamage = null);
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] int? UnblockedCombatDamage = null)
+{
+    /// <summary>The most distinct creatures that can block this attacker (CR 509.1b), or null for no maximum.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public int? MaxBlockers { get; init; }
+}
 
 /// <summary>Body of <see cref="PromptDto.ManaPayment"/>. Display only.</summary>
 /// <remarks>The prompt pays for a spell or for an activated ability's mana

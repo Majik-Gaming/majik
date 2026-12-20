@@ -2,9 +2,11 @@ using FluentAssertions;
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Combat;
+using Majik.Core.Definitions;
 using Majik.Core.Effects;
 using Majik.Core.Players.Agents;
 using Majik.Core.Simulation;
+using Majik.Core.Targeting;
 using Majik.Core.Zones;
 using Majik.TestSupport;
 using Xunit;
@@ -69,11 +71,12 @@ public sealed class BlockCapacityOracleTests(ITestOutputHelper output)
     /// <summary>Seeded boards of up to four a side against every assignment matrix, judged from the facts the board was
     /// built from: the restrictions, the most requirements a free declaration obeys, and what a choice costs.</summary>
     [Theory]
-    [InlineData(3774, false)]
-    [InlineData(6261, true)]
-    [InlineData(62610, true)]
-    [InlineData(6262, true)]
-    public void JudgeDefaultAndRepairMatchEveryAssignmentOnSeededBoards(int seed, bool stacked)
+    [InlineData(3774, false, false)]
+    [InlineData(6261, true, false)]
+    [InlineData(62610, true, false)]
+    [InlineData(6262, true, false)]
+    [InlineData(6384, true, true)]
+    public void JudgeDefaultAndRepairMatchEveryAssignmentOnSeededBoards(int seed, bool stacked, bool withCaps)
     {
         var random = new System.Random(seed);
         // CR 509.1c, 702.1 — with stacked, each attacker has up to three independent copies of the all-able
@@ -87,11 +90,20 @@ public sealed class BlockCapacityOracleTests(ITestOutputHelper output)
             var attackers = new Permanent[random.Next(5)];
             var lured = new int[attackers.Length];
             var minimum = new int[attackers.Length];
+            var maximum = new int[attackers.Length];
             var flies = new bool[attackers.Length];
             var effects = game.Services.Effects;
             for (var a = 0; a < attackers.Length; a++)
             {
-                attackers[a] = game.Place(game.Alice, new Creature($"A{a}", "{1}", 2, 2));
+                maximum[a] = withCaps ? random.Next(4) switch { 0 => 1, 1 => 2, _ => int.MaxValue } : int.MaxValue;
+                if (maximum[a] == int.MaxValue)
+                    attackers[a] = game.Place(game.Alice, new Creature($"A{a}", "{1}", 2, 2));
+                else
+                {
+                    var definition = CardDefinition.Creature($"A{a}", "{1}", 2, 2)
+                        .WithAbility(RuleEffects.StaticMaxBlockers(Selector.Source, maximum[a]));
+                    attackers[a] = (Permanent)game.Place(game.Alice, DefinitionBuild.Build(definition, game.Alice));
+                }
                 lured[a] = random.Next(3) > 0 ? stacked ? 1 + copies.Next(3) : 1 : 0;
                 minimum[a] = random.Next(4) switch { 0 => 2, 1 => 3, _ => 1 };
                 flies[a] = random.Next(4) == 0;
@@ -188,7 +200,7 @@ public sealed class BlockCapacityOracleTests(ITestOutputHelper output)
                 for (var a = 0; a < attackers.Length; a++)
                 {
                     var count = Enumerable.Range(0, blockers.Length).Count(b => Has(mask, b, a));
-                    if (count > 0 && count < minimum[a]) return false;
+                    if (count > maximum[a] || count > 0 && count < minimum[a]) return false;
                 }
                 return blocking != 1 || !alone[lone];
             }
