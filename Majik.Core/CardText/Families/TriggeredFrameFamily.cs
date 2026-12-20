@@ -137,7 +137,10 @@ public sealed partial class TriggeredFrameFamily : INodeFamily<TriggeredAbilityD
                 { OneOrMore: false, What: ObjectFilter.HasCardType { Type: CardType.Creature } })
             return null;
         var targets = session.Targets.ToArray();
-        return (new TriggeredAbilityDef(trigger, read, new Seq<TargetSpec>(targets)) { Word = word, If = condition }, targets);
+        var result = new TriggeredAbilityDef(trigger, read, new Seq<TargetSpec>(targets)) { Word = word, If = condition };
+        if ((trigger is TriggerDef.ObjectEnters { SaysWhen: true } || read is EffectDef.ReturnSelfToOwnersHand)
+            && !TriggeredLineFamily.IsDragonEntryReturn(result)) return null;
+        return (result, targets);
     }
 
     public string Render(TriggeredAbilityDef node, IRenderer renderer)

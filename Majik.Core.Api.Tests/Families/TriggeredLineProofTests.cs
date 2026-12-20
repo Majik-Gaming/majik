@@ -54,7 +54,8 @@ public sealed class TriggeredLineProof : WholeLineProof<TriggeredLineFamily>
     {
         if (IsQualifiedAttackStun(node)) scene.Facts[Expected] = Line(node);
         else if (!IsUpkeepExilePlay(node) && PartitionOf(node) is not (TriggeredLineFamily.BecomesTargetDamage
-            or TriggeredLineFamily.EntryToughnessLife or TriggeredLineFamily.EntryGoldCounter or TriggeredLineFamily.EachCombatDouble))
+            or TriggeredLineFamily.EntryToughnessLife or TriggeredLineFamily.EntryGoldCounter or TriggeredLineFamily.EachCombatDouble
+            or TriggeredLineFamily.EntryBasicLandSearch or TriggeredLineFamily.DragonEntryReturn))
             scene.Facts[Expected] = TriggeredWords.Of(Line(node));
     }
 
@@ -104,6 +105,8 @@ public sealed class TriggeredLineProof : WholeLineProof<TriggeredLineFamily>
             return CountOnLuckInAGameTests.PlayReading(scene.Game, omitLine ? null : frame);
         if (IsEachCombatDouble(node))
             return EachCombatDoubleInAGameTests.Baseline(scene.Game, omitLine ? null : frame);
+        if (PartitionOf(node) is TriggeredLineFamily.EntryBasicLandSearch or TriggeredLineFamily.DragonEntryReturn)
+            return DragonstormEntryInAGameTests.Baseline(scene.Game, PartitionOf(node), omitLine ? null : frame);
         if (IsQualifiedAttackStun(node))
             return QualifiedAttackStunGame.PlayReading(scene.Game, (string)scene.Facts[Expected]!, omitLine ? null : frame);
         return Play(scene.Game, (TriggeredWords)scene.Facts[Expected]!, omitLine ? null : frame);
@@ -358,6 +361,15 @@ public sealed class TriggeredLineProofTests(ITestOutputHelper output)
 
     private static TriggeredLineProof Proof() => new();
 
+    public static bool Plays(CardEntity card, PrintedLine line)
+    {
+        if (!line.Text.EndsWith("return this enchantment to its owner's hand.", StringComparison.Ordinal)) return true;
+        // The Dragonstorm games prove the return through a complete installed definition.
+        return DefinitionGenerator.Generate(card).Card is { Definition.Faces: [var generated] }
+            && NamedCardFactory.DeclaredDefinitionOf(card.Name) is { Faces: [var installed] }
+            && installed.Abilities == generated.Abilities;
+    }
+
     // ── Baseline ────────────────────────────────────────────────────────
 
     public static TheoryData<string, string?> Readings()
@@ -415,6 +427,8 @@ public sealed class TriggeredLineProofTests(ITestOutputHelper output)
     [ProvesFamily(F, Scenario.Baseline, Partition = TriggeredLineFamily.UpkeepExilePlay)]
     [ProvesFamily(F, Scenario.Baseline, Partition = TriggeredLineFamily.QualifiedAttackStun)]
     [ProvesFamily(F, Scenario.Baseline, Partition = TriggeredLineFamily.EachCombatDouble)]
+    [ProvesFamily(F, Scenario.Baseline, Partition = TriggeredLineFamily.EntryBasicLandSearch)]
+    [ProvesFamily(F, Scenario.Baseline, Partition = TriggeredLineFamily.DragonEntryReturn)]
     public async Task Baseline_EveryReadingDoesWhatItsWordsSay(string parameters, string? self) =>
         await ProofRunner.For(Proof()).Baseline(new LineReading(TriggeredLineFamily.FamilyName, parameters, self));
 
@@ -447,6 +461,16 @@ public sealed class TriggeredLineProofTests(ITestOutputHelper output)
             if (Proof().PartitionOf(line.Reading) == TriggeredLineFamily.EntryGoldCounter)
             {
                 await DragonsHoardInAGameTests.PlayEntries(game, table.You, table.Foe, table.Put(name));
+                continue;
+            }
+            if (Proof().PartitionOf(line.Reading) == TriggeredLineFamily.EntryBasicLandSearch)
+            {
+                await DragonstormEntryInAGameTests.VerifySearch(game, table.You, 2, () => Task.FromResult(Entry(game, table, name)));
+                continue;
+            }
+            if (Proof().PartitionOf(line.Reading) == TriggeredLineFamily.DragonEntryReturn)
+            {
+                await DragonstormEntryInAGameTests.VerifyReturn(game, table.You, table.Put(name));
                 continue;
             }
             var words = TriggeredLineProof.IsUpkeepExilePlay(line.Reading)

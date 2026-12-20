@@ -1,0 +1,86 @@
+using FluentAssertions;
+using Majik.Core.CardData;
+using Majik.Core.CardText;
+using Majik.Core.CardText.Families;
+using Majik.Core.Cards.Types;
+using Majik.Core.Definitions;
+using Majik.Core.Targeting;
+using Majik.TestSupport;
+using Xunit;
+
+namespace Majik.Core.Tests.CardText.Families;
+
+[Trait("NotAGuard", "unit tests of the entry trigger reader and writer")]
+public sealed class DragonstormEntryReaderTests
+{
+    private const string Name = "Encroaching Dragonstorm";
+    private const string Search = "When this enchantment enters, search your library for up to two basic land cards, put them onto the battlefield tapped, then shuffle.";
+    private const string Return = "When a Dragon you control enters, return this enchantment to its owner's hand.";
+
+    [Fact]
+    public void TheOwnedOccurrencesGenerateExactlyTheirTwoFramesAndTheBinderDoesNotRepeatThem()
+    {
+        var card = EmbeddedCardRepository.Shared.GetByName(Name)!;
+        var family = new TriggeredLineFamily();
+        var readings = PrintedLines.Of(card).Skip(1).Select(line => family.Read(card, line)!).ToArray();
+        readings.Select(family.TryRender).Should().Equal(Search, Return);
+        var search = new TriggeredAbilityDef(new TriggerDef.EntersSelf("this enchantment"),
+            new EffectDef.SearchForLands(ObjectFilter.Is(CardType.Land) & ObjectFilter.Is(CardSupertype.Basic),
+                FoundLandsGo.OntoTheBattlefieldTapped) { Count = 2, UpTo = true });
+        var bounce = new TriggeredAbilityDef(new TriggerDef.ObjectEnters(TriggerPlayer.You, ObjectFilter.Is(CardSubtype.Dragon))
+            { SaysWhen = true }, new EffectDef.ReturnSelfToOwnersHand("this enchantment"));
+        readings.Select(TriggeredLineFamily.Frame).Should().Equal(search, bounce);
+        NamedCardFactory.DeclaredDefinitionOf(Name)!.Faces[0].Abilities.Should().Equal(search, bounce);
+
+        using var game = new TestGame();
+        var host = game.Place(game.Alice, "Forest");
+        OracleTriggeredAbilityBinder.Bind(host, card, game.Alice).Should().HaveCount(2);
+    }
+
+    [Theory]
+    [InlineData(Search, "up to two basic land cards", "a basic land card")]
+    [InlineData(Search, "up to two", "two")]
+    [InlineData(Search, "basic land cards", "land cards")]
+    [InlineData(Search, "battlefield tapped", "battlefield")]
+    [InlineData(Search, ", then shuffle", "")]
+    [InlineData(Search, "enters, search", "enters, you may search")]
+    [InlineData(Return, "When a Dragon", "Whenever a Dragon")]
+    [InlineData(Return, "a Dragon", "another Dragon")]
+    [InlineData(Return, "a Dragon", "a Dragon creature")]
+    [InlineData(Return, "a Dragon", "a Dinosaur")]
+    [InlineData(Return, "you control", "an opponent controls")]
+    [InlineData(Return, "this enchantment", "target enchantment")]
+    [InlineData(Return, "its owner's", "your")]
+    public void OtherSearchTermsAndReturnConditionsStayUnclaimed(string line, string original, string alternative)
+    {
+        var text = line.Replace(original, alternative, StringComparison.Ordinal);
+        new TriggeredLineFamily().Read(Host(text), text).Should().BeNull();
+    }
+
+    [Theory]
+    [InlineData(Search)]
+    [InlineData(Return)]
+    public void NeitherReaderClaimsQuotedThresholdOrDetachedCopies(string line)
+    {
+        var family = new TriggeredLineFamily();
+        var nested = "Equipped creature has “{T}: Create a Dragon token with “Flying\n" + line + "””";
+        foreach (var scoped in new[] { nested, "Station\n7+| Flying\n" + line })
+        {
+            var scopedOnly = Host(scoped);
+            family.Read(scopedOnly, line).Should().BeNull();
+            Grammar.Engine.ReadLine<LineReading>(line, scopedOnly, out _).Should().BeNull();
+        }
+
+        foreach (var text in new[] { line + "\n" + nested, nested + "\n" + line })
+        {
+            var card = Host(text);
+            family.Read(card, line).Should().BeNull();
+            Grammar.Engine.ReadLine<LineReading>(line, card, out _).Should().BeNull();
+            var owned = Assert.Single(PrintedLines.Of(card), printed => printed.Text == line);
+            family.Read(card, owned).Should().NotBeNull();
+            Grammar.Engine.ReadLine<LineReading>(owned, card, out _).Should().NotBeNull();
+        }
+    }
+
+    private static CardEntity Host(string oracle) => new() { Name = "Fixture Dragonstorm", TypeLine = "Enchantment", OracleText = oracle };
+}

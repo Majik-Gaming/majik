@@ -1,0 +1,5 @@
+card	line	proved by	text
+Encroaching Dragonstorm	hash	318807f22021ab20	
+Encroaching Dragonstorm	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G} Enchantment
+Encroaching Dragonstorm	1	family:triggered(entry-basic-land-search;When ~ enters^ search your library for up to two basic land cards^ put them onto the battlefield tapped^ then shuffle.)	When this enchantment enters, search your library for up to two basic land cards, put them onto the battlefield tapped, then shuffle.
+Encroaching Dragonstorm	2	family:triggered(dragon-entry-return;When a Dragon you control enters^ return ~ to its owner's hand.)	When a Dragon you control enters, return this enchantment to its owner's hand.

@@ -227,6 +227,7 @@ internal static class EarlierRecordCases
             new TriggerDef.ObjectEnters(TriggerPlayer.You, Land, OneOrMore: true),
             new TriggerDef.ObjectEnters(TriggerPlayer.You, Land, PrintedReference: "this land"),
             new TriggerDef.ObjectEnters(TriggerPlayer.You, Land, Under: true),
+            new TriggerDef.ObjectEnters(TriggerPlayer.You, Land) { SaysWhen = true },
         ];
     }
 

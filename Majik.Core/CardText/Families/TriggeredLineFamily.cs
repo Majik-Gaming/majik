@@ -37,6 +37,8 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
     internal const string ObjectEntersOrSelf = "object-enters-or-self";
     internal const string EntryToughnessLife = "entry-toughness-life";
     internal const string EntryGoldCounter = "entry-gold-counter";
+    internal const string EntryBasicLandSearch = "entry-basic-land-search";
+    internal const string DragonEntryReturn = "dragon-entry-return";
     internal const string ObjectEntersBatch = "object-enters-batch";
     internal const string CombatDamage = "combat-damage";
     internal const string CreaturesHit = "your-creatures-hit";
@@ -64,7 +66,7 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
         Expend, StepIf, EntersIf, UpkeepLandTokens, SpellCastDraw, SpellCastPower, OptionalEntersYours, OptionalEntersAny,
         OpponentCastCounter, PlayerCastCounter,
         UpkeepExilePlay, BecomesTargetDamage, EntryToughnessLife, MandatoryPlayerCastCounter, QualifiedAttackStun,
-        EachCombatDouble, EntryGoldCounter,
+        EachCombatDouble, EntryGoldCounter, EntryBasicLandSearch, DragonEntryReturn,
     ];
 
     // The partitions of ObjectEnters that no line of the pool reads yet (an effect after its comma that is a node): they have a
@@ -75,6 +77,9 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
     // A new combination read by either of these nodes needs its own games before it can be claimed.
     private static bool IsProved(TriggeredAbilityDef frame)
     {
+        if (frame.Effect is EffectDef.SearchForLands) return IsEntryBasicLandSearch(frame);
+        if (frame.When is TriggerDef.ObjectEnters { SaysWhen: true } || frame.Effect is EffectDef.ReturnSelfToOwnersHand)
+            return IsDragonEntryReturn(frame);
         if (frame.When is TriggerDef.EachCombat || frame.Effect is EffectDef.DoublePowerAndToughness)
             return IsEachCombatDouble(frame);
         if (frame.When is TriggerDef.AttacksSelf { While: not null }) return IsQualifiedAttackStun(frame);
@@ -116,9 +121,9 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
         if (frame.Effect is EffectDef.CreateCreatureTokens tokens)
             return CreatureTokenEffectFamily.IsFixedSingle(tokens) && IsCreatureTokenEntry(frame);
 
-        // A trigger that searches for a land has no games yet (#6517 step 4), nor has one that creates predefined tokens (#6569):
+        // A trigger that creates predefined tokens has no games yet (#6569):
         // the games compare the power, toughness, keywords and counters of the board, and see no token made.
-        return frame.Effect is not (EffectDef.SearchForLands or EffectDef.CreatePredefinedTokens) &&
+        return frame.Effect is not EffectDef.CreatePredefinedTokens &&
             (frame.When is TriggerDef.CombatDamageSelf || IsSelfCounters(frame)
                 ? frame is
                 {
@@ -128,6 +133,26 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
                 } && put.Counter == CounterType.PlusOnePlusOne && PutCountersEffectFamily.Number(put.Count, put.Counter.Name) is not null
                 : Proved.Contains(PartitionOf(frame.When)));
     }
+
+    private static readonly EffectDef.SearchForLands TwoBasicLandsTapped =
+        new(LandQuality.Of(basic: true, []), FoundLandsGo.OntoTheBattlefieldTapped) { Count = 2, UpTo = true };
+
+    private static bool IsEntryBasicLandSearch(TriggeredAbilityDef frame) => frame is
+    {
+        When: TriggerDef.EntersSelf { PrintedReference: "this enchantment" },
+        Optional: false, If: null, Word: null, Targets.Count: 0,
+    } && frame.Effect == TwoBasicLandsTapped;
+
+    internal static bool IsDragonEntryReturn(TriggeredAbilityDef frame) => frame is
+    {
+        When: TriggerDef.ObjectEnters
+        {
+            Whose: TriggerPlayer.You, What: ObjectFilter.HasCardSubtype { Subtype: CardSubtype.Dragon },
+            SaysWhen: true, Another: false, OrSelf: false, OneOrMore: false, PrintedReference: null, Under: false,
+        },
+        Effect: EffectDef.ReturnSelfToOwnersHand { PrintedReference: "this enchantment" },
+        Optional: false, If: null, Word: null, Targets.Count: 0,
+    };
 
     private static bool IsEntryGoldCounter(TriggeredAbilityDef frame) => frame is
     {
@@ -368,6 +393,8 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
         if (IsSpellCastPower(frame)) return SpellCastPower;
         if (IsEntryToughnessLife(frame)) return EntryToughnessLife;
         if (IsEntryGoldCounter(frame)) return EntryGoldCounter;
+        if (IsEntryBasicLandSearch(frame)) return EntryBasicLandSearch;
+        if (IsDragonEntryReturn(frame)) return DragonEntryReturn;
         if (IsMandatoryPlayerCastCounter(frame)) return MandatoryPlayerCastCounter;
         if (!frame.Optional)
         {
