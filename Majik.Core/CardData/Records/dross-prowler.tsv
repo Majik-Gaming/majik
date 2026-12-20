@@ -1,0 +1,4 @@
+card	line	proved by	text
+Dross Prowler	hash	423b9ad6281b89d7	
+Dross Prowler	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Creature — Zombie 2/1
+Dross Prowler	1	family:color-evasion(fear)	Fear

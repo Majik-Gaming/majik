@@ -1,0 +1,4 @@
+card	line	proved by	text
+Prickly Boggart	hash	090b5e9f52868845	
+Prickly Boggart	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{B} Creature — Goblin Rogue 1/1
+Prickly Boggart	1	family:color-evasion(fear)	Fear

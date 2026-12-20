@@ -1,0 +1,4 @@
+card	line	proved by	text
+Spectral Rider	hash	2ed5b84dadcda332	
+Spectral Rider	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W}{W} Creature — Spirit Knight 2/2
+Spectral Rider	1	family:color-evasion(intimidate)	Intimidate

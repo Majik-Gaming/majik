@@ -10,29 +10,32 @@ namespace Majik.Core.CardText.Families;
 public sealed partial class StaticBonusFamily
 {
     public const string GroupPt = "group-pt";
+    public const string GroupPtOther = "group-pt-other";
 
     private const string Get = " get ";
 
     private LineReading? ReadGroupPt(string line, CardEntity card)
     {
         var verb = line.IndexOf(Get, StringComparison.Ordinal);
-        if (verb < 0 || !line.EndsWith('.') || !line.AsSpan(0, verb).EndsWith(" creatures you control", StringComparison.Ordinal)
+        if (verb < 0 || !line.EndsWith('.') || !line.AsSpan(0, verb).EndsWith(" you control", StringComparison.Ordinal)
             || LineText.IsA(card, "Instant") || LineText.IsA(card, "Sorcery")
             || ParseBonus(line.AsSpan(verb + Get.Length, line.Length - verb - Get.Length - 1)) is not { } change
             || AffectedGroupFamily.ReadDeclarationGroup(line[..verb]) is not { } group
-            || SubtypeOf(group) is not { } subtype) return null;
+            || SubtypeGroupOf(group) is not { } subject) return null;
 
-        var reading = new LineReading(Name, $"{GroupPt} {subtype} {Signed(change.Power)}/{Signed(change.Toughness)}");
+        var partition = subject.ExcludesSource ? GroupPtOther : GroupPt;
+        var reading = new LineReading(Name, $"{partition} {subject.Subtype} {Signed(change.Power)}/{Signed(change.Toughness)}");
         return PrintLine(reading) == line ? reading : null;
     }
 
     private static Parts? ParseGroupPt(string parameters)
     {
         var terms = parameters.Split(' ');
-        return terms is [GroupPt, var word, var bonus] && Enum.TryParse<CardSubtype>(word, out var subtype)
+        return terms is [var partition, var word, var bonus] && partition is GroupPt or GroupPtOther
+            && Enum.TryParse<CardSubtype>(word, out var subtype)
             && subtype.ToString() == word && CreatureTypes.IsCreatureType(subtype)
             && ParseBonus(bonus) is { } change
-                ? new Parts(Controlled, change, [], subtype)
+                ? new Parts(Controlled, change, [], subtype, ExcludesSource: partition == GroupPtOther)
                 : null;
     }
 
@@ -47,23 +50,33 @@ public sealed partial class StaticBonusFamily
             && int.TryParse(toughness, NumberStyles.None, CultureInfo.InvariantCulture, out var t) ? (p, t) : null;
     }
 
-    private static string PrintGroupPt(CardSubtype subtype, (int Power, int Toughness) change) =>
-        $"{AffectedGroupFamily.PrintDeclarationGroup(SubtypeGroup(subtype).Filter)}{Get}{Signed(change.Power)}/{Signed(change.Toughness)}.";
+    private static string PrintGroupPt(CardSubtype subtype, (int Power, int Toughness) change, bool excludesSource) =>
+        $"{SliceInfo.Sentence(AffectedGroupFamily.PrintDeclarationGroup(SubtypeGroup(subtype, excludesSource).Filter)!)}"
+        + $"{Get}{Signed(change.Power)}/{Signed(change.Toughness)}.";
 
-    private static ZoneSelector SubtypeGroup(CardSubtype subtype) =>
-        (ZoneSelector)Selector.Permanents(Creature & ObjectFilter.Is(subtype) & ObjectFilter.YouControl);
+    private static ZoneSelector SubtypeGroup(CardSubtype subtype, bool excludesSource) =>
+        (ZoneSelector)Selector.Permanents(excludesSource
+            ? ObjectFilter.Is(subtype) & ObjectFilter.YouControl & ObjectFilter.Other
+            : Creature & ObjectFilter.Is(subtype) & ObjectFilter.YouControl);
 
-    private static CardSubtype? SubtypeOf(ZoneSelector selector) =>
-        selector.Filter is ObjectFilter.And(ObjectFilter.And(ObjectFilter.HasCardType { Type: CardType.Creature },
-                ObjectFilter.HasCardSubtype(var subtype)), ObjectFilter.ControlledByYou)
-            && CreatureTypes.IsCreatureType(subtype) && selector == SubtypeGroup(subtype) ? subtype : null;
+    // A bare subtype noun includes Kindred permanents with the subtype (CR 205.3m, 308.2).
+    private static (CardSubtype Subtype, bool ExcludesSource)? SubtypeGroupOf(ZoneSelector selector) => selector.Filter switch
+    {
+        ObjectFilter.And(ObjectFilter.And(ObjectFilter.HasCardType { Type: CardType.Creature },
+            ObjectFilter.HasCardSubtype(var subtype)), ObjectFilter.ControlledByYou)
+            when CreatureTypes.IsCreatureType(subtype) && selector == SubtypeGroup(subtype, false) => (subtype, false),
+        ObjectFilter.And(ObjectFilter.And(ObjectFilter.HasCardSubtype(var subtype), ObjectFilter.ControlledByYou),
+            ObjectFilter.NotTheSource)
+            when CreatureTypes.IsCreatureType(subtype) && selector == SubtypeGroup(subtype, true) => (subtype, true),
+        _ => null,
+    };
 
-    private static ContinuousEffectDef GroupPtEffect(CardSubtype subtype, (int Power, int Toughness) change) =>
-        ContinuousEffectDef.Of(SubtypeGroup(subtype), new LayerPart.PtModify(PtFormula.Of(change.Power, change.Toughness)));
+    private static ContinuousEffectDef GroupPtEffect(CardSubtype subtype, (int Power, int Toughness) change, bool excludesSource) =>
+        ContinuousEffectDef.Of(SubtypeGroup(subtype, excludesSource), new LayerPart.PtModify(PtFormula.Of(change.Power, change.Toughness)));
 
     private static AbilitySourceCall? WriteGroupPt(ContinuousEffectDef effect)
     {
-        if (effect.Affects is not ZoneSelector group || SubtypeOf(group) is null
+        if (effect.Affects is not ZoneSelector group || SubtypeGroupOf(group) is null
             || effect.Duration != DurationDef.WhileAbilityExists
             || effect.Parts is not [LayerPart.PtModify { Delta: { Power: Quantity.Constant p, Toughness: Quantity.Constant t } }]
             || p.Value < 0 || t.Value < 0 || TargetSpecSource.WriteFilter(group.Filter) is not { } filter) return null;
