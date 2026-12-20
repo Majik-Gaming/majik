@@ -200,8 +200,7 @@ internal static class ConstructedTriggers
             if (WardListPieces(line.Text, keywords) is { } wardPieces)
             {
                 if ((line.Context & PrintedParagraphContext.Quotation) != 0) continue;
-                if (!LineText.IsUnconditional(line) || lines.Take(position).Any(prior =>
-                        prior.Face == line.Face && LineSplitter.IsStationBoundary(prior.Text)))
+                if (!LineText.IsUnconditional(line) || line.Context != PrintedParagraphContext.None)
                 {
                     Report("conditional Ward has no installation comparison");
                     continue;

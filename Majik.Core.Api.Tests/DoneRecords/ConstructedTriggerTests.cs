@@ -170,26 +170,34 @@ public sealed class ConstructedTriggerTests
     });
 
     [Theory]
-    [InlineData("\"", "\"", false)]
-    [InlineData("\"", "\"", true)]
-    [InlineData("“", "”", false)]
-    [InlineData("“", "”", true)]
-    public void AQuotedWardDoesNotUseTheSourcesOwnInstallation(string open, string close, bool hasOwnWard) =>
+    [InlineData("\"", "\"", false, "Flying\n")]
+    [InlineData("\"", "\"", true, "Flying\n")]
+    [InlineData("“", "”", false, "Flying\n")]
+    [InlineData("“", "”", true, "Flying\n")]
+    [InlineData("\"", "\"", false, "Station\n5+ | Flying\n")]
+    [InlineData("\"", "\"", true, "Station\n5+ | Flying\n")]
+    [InlineData("“", "”", false, "Station\n5+ | Flying\n")]
+    [InlineData("“", "”", true, "Station\n5+ | Flying\n")]
+    [InlineData("“", "”", true, "15+ | Draw a card.\n")]
+    public void AQuotedWardDoesNotUseTheSourcesOwnInstallation(string open, string close, bool hasOwnWard, string prefix) =>
         Visit("Hulking Raptor", (row, card, record) =>
         {
-            var text = $"Other creatures you control have {open}Flying\nWard {{2}}\nHaste{close}.";
+            var text = $"Other creatures you control have {open}{prefix}Ward {{2}}\nHaste{close}.";
             if (hasOwnWard) text += "\nWard {2}";
             var (printed, claim) = ClaimKeywordLine(row, record, text);
-            PrintedLines.Of(printed)[2].Context.Should().HaveFlag(PrintedParagraphContext.Quotation);
+            var lines = PrintedLines.Of(printed);
+            var quotedWard = lines[hasOwnWard ? lines.Count - 3 : lines.Count - 2];
+            quotedWard.Text.Should().Be("Ward {2}");
+            quotedWard.Context.Should().HaveFlag(PrintedParagraphContext.Quotation);
             var consumed = new List<IAbility>();
             var claimed = new List<int>();
             var found = ConstructedTriggers.Check(printed, card, claim, consumed, claimLine: claimed.Add);
 
             found.Problems.Should().BeEmpty();
-            claimed.Should().NotContain(2);
+            claimed.Should().NotContain(quotedWard.Number);
             if (hasOwnWard)
             {
-                claimed.Should().Contain(4);
+                claimed.Should().Contain(lines[^1].Number);
                 found.Compared["ward trigger"].Should().Be(1);
                 consumed.OfType<TriggeredAbility>().Select(ability => ability.Program)
                     .OfType<TriggerProgram.WardProgram>().Should().ContainSingle();
