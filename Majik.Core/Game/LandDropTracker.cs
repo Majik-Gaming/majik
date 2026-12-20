@@ -71,7 +71,7 @@ public sealed class LandDropTracker
     public static int AdditionalLandPlaysFromBattlefield(Player player)
     {
         if (player == null) return 0;
-        var total = 0;
+        var total = player.Game?.Services.Effects.AdditionalLandPlays(player) ?? 0;
         foreach (var card in player.Zones.Battlefield.GetCards())
         {
             if (card is Permanent p

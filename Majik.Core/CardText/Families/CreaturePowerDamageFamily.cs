@@ -7,52 +7,66 @@ namespace Majik.Core.CardText.Families;
 /// <summary>A single-instruction spell where a targeted creature you control deals its power in damage to a
 /// targeted creature or planeswalker you don't control. Each slot must still be legal (CR 608.2b).
 /// The creature deals the damage using its current power, without a return hit (CR 120.7, 120.8, 208.3, 608.2h).
-/// Wording with additional instructions, riders, or other target terms needs its own reading.</summary>
+/// The excess partition sends damage beyond lethal to the recipient's controller when the dealer has trample (CR 120.4a).
+/// </summary>
 public sealed class CreaturePowerDamageFamily : WholeLineFamily, IAbilitySourceWriter
 {
     public const string FamilyName = "creature-power-damage";
     private const string Dealer = "target creature you control";
     private const string Damage = " deals damage equal to its power to ";
     private const string Prefix = "Target creature you control" + Damage;
-    private const string Partition = "creature-or-planeswalker";
-    private static readonly LineReading Reading = new(FamilyName, Partition);
-    private static readonly Lazy<SpellDef> Bound = new(Frame);
+    private const string ExcessClause = " If the creature you control has trample, excess damage is dealt to that creature's controller instead.";
+    internal const string CreatureOrPlaneswalker = "creature-or-planeswalker";
+    internal const string TrampleExcess = "creature-trample-excess";
+    private static readonly LineReading Plain = new(FamilyName, CreatureOrPlaneswalker);
+    private static readonly LineReading Excess = new(FamilyName, TrampleExcess);
+    private static readonly Lazy<SpellDef> PlainFrame = new(() => Frame(TargetSpec.CreatureOrPlaneswalkerYouDontControl, false));
+    private static readonly Lazy<SpellDef> ExcessFrame = new(() => Frame(TargetSpec.CreaturePermanentYouDontControl, true));
 
-    public CreaturePowerDamageFamily() : base(FamilyName, "CR 115.1a", "CR 120.7", "CR 120.8", "CR 208.3",
+    public CreaturePowerDamageFamily() : base(FamilyName, "CR 115.1a", "CR 120.4a", "CR 120.7", "CR 120.8", "CR 208.3",
         "CR 601.2c", "CR 608.2b", "CR 608.2h", "CR 707.10") =>
-        Info = Info with { Item = "Majik-Gaming/majik#6403", Form = ProofForm.Scenarios };
+        Info = Info with { Item = "Majik-Gaming/majik#6403", Form = ProofForm.Scenarios,
+            Partitions = [CreatureOrPlaneswalker, TrampleExcess] };
 
     protected override LineReading? ReadLine(string text, CardEntity? card)
     {
-        if (!text.StartsWith(Prefix, StringComparison.Ordinal) || card is null || card.Faces.Count != 0 ||
-            !LineText.IsInstantOrSorcery(card) || text != PrintLine(Reading) ||
+        if (!text.StartsWith(Prefix, StringComparison.Ordinal) || card is null || card.Faces.Count != 0) return null;
+        var reading = text == PrintLine(Plain) ? Plain : text == PrintLine(Excess) ? Excess : null;
+        if (reading is null || !LineText.IsInstantOrSorcery(card) ||
             LineText.UnconditionalParagraph(card, text) is not { Face: null })
             return null;
-        return Reading;
+        return reading;
     }
 
-    protected override string? PrintLine(LineReading reading) =>
-        reading == Reading ? Prefix + TargetSpec.CreatureOrPlaneswalkerYouDontControl.Description + "." : null;
+    protected override string? PrintLine(LineReading reading)
+    {
+        if (reading == Plain) return Prefix + TargetSpec.CreatureOrPlaneswalkerYouDontControl.Description + ".";
+        if (reading == Excess) return Prefix + TargetSpec.CreaturePermanentYouDontControl.Description + "." + ExcessClause;
+        return null;
+    }
 
-    public override SpellDef? DefineSpell(LineReading reading) => reading == Reading ? Bound.Value : null;
+    public override SpellDef? DefineSpell(LineReading reading) =>
+        reading == Plain ? PlainFrame.Value : reading == Excess ? ExcessFrame.Value : null;
 
-    private static SpellDef Frame()
+    private static SpellDef Frame(TargetSpec recipient, bool trampleExcess)
     {
         var grammar = Grammar.Engine.Start();
         var dealer = grammar.Read<TargetSpec>(NodeKind.Filter, new Phrase(Dealer))!;
-        return new(Seq.Of(dealer, TargetSpec.CreatureOrPlaneswalkerYouDontControl), new EffectDef.DealDamage(new Affected.Target(1),
-            new QuantityDef.TargetPower(0), new Affected.Target(0)));
+        return new(Seq.Of(dealer, recipient), new EffectDef.DealDamage(new Affected.Target(1),
+            new QuantityDef.TargetPower(0), new Affected.Target(0)) { TrampleExcessToController = trampleExcess });
     }
 
     AbilitySourceCall? IAbilitySourceWriter.TryWriteSpell(SpellDef spell, string cardName)
     {
         if (spell.Effect is not EffectDef.DealDamage { Amount: QuantityDef.TargetPower } damage ||
-            spell != Bound.Value || TargetSpecSource.TryWrite(spell.Targets[0]) is not { } dealer ||
+            spell != (damage.TrampleExcessToController ? ExcessFrame.Value : PlainFrame.Value) ||
+            TargetSpecSource.TryWrite(spell.Targets[0]) is not { } dealer ||
             TargetSpecSource.TryWrite(spell.Targets[1]) is not { } recipient) return null;
 
         var writer = new DefinitionSourceWriter(cardName);
         var effect = $"new EffectDef.DealDamage({damage.Recipient!.SourceIn(writer)}, "
             + $"{damage.Amount.SourceIn(writer)}, {damage.Dealer!.SourceIn(writer)})";
+        if (damage.TrampleExcessToController) effect += " { TrampleExcessToController = true }";
         return AbilitySourceCall.Needing(
             $"Spell(static targets => targets.Target({dealer}).Target({recipient}),\n            {effect})",
             "Majik.Core.Targeting", "Majik.Core.CardText.Families", "Majik.Core.Cards.Types");

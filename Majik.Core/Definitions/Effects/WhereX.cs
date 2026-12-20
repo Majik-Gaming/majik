@@ -1,0 +1,32 @@
+using Majik.Core.CardText;
+
+namespace Majik.Core.Definitions;
+
+public abstract partial record EffectDef
+{
+    /// <summary>"Where X is …" fixes one value for the additive instruction it governs
+    /// (CR 107.1b, 107.3c, 611.2d). A negative value for an additive bonus is floored
+    /// as in CR 107.1b's Chameleon Colossus example.</summary>
+    internal sealed record WhereX(QuantityDef Amount, EffectDef Then) : EffectDef
+    {
+        internal override bool ReadsAnnouncedX => false;
+
+        internal override bool ReadsCastSpellPower => Then.ReadsCastSpellPower;
+
+        internal override bool ContainsModalChoice => Then.ContainsModalChoice;
+
+        internal override IEnumerable<LinkDef> Links => Then.Links;
+
+        internal override Cards.BotIntent Intent => Then.Intent;
+
+        internal override string? SelfWords => Then.SelfWords;
+
+        internal override string? SourceIn(DefinitionSourceWriter writer) =>
+            Amount.SourceIn(writer) is { } amount && Then.SourceIn(writer) is { } effect
+                ? $"new EffectDef.WhereX({amount},\n                {effect})"
+                : null;
+
+        internal override ValueTask Resolve(EffectContext context) =>
+            Then.Resolve(context.WithX(Math.Max(0, Amount.Evaluate(context))));
+    }
+}

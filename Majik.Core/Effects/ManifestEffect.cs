@@ -1,7 +1,5 @@
-using Majik.Core.Cards.Types;
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
-using Majik.Core.Costs;
 using Majik.Core.Players;
 using Majik.Core.Primitives;
 using Majik.Core.Services;
@@ -10,7 +8,7 @@ using Majik.Core.Zones;
 namespace Majik.Core.Effects;
 
 /// <summary>
-/// CR 701.31 — Manifest. Printed on cards such as Reality Shift:
+/// CR 701.40 — Manifest. Printed on cards such as Reality Shift:
 /// <blockquote>
 ///   That player puts the top card of their library onto the
 ///   battlefield face down as a 2/2 creature. If it's a creature card,
@@ -34,7 +32,7 @@ namespace Majik.Core.Effects;
 /// ability the wrapper has. This is the same wrapper + turn-face-up
 /// shape manifest dread already ships — only the library-look step
 /// differs, so the wrapper-construction logic is shared via
-/// <see cref="ManifestCard"/>.
+/// <see cref="Wrap"/>.
 /// </para>
 ///
 /// <para>
@@ -47,7 +45,7 @@ namespace Majik.Core.Effects;
 public static class ManifestEffect
 {
     /// <summary>
-    /// CR 701.31 — <paramref name="controller"/> manifests the top card
+    /// CR 701.40 — <paramref name="controller"/> manifests the top card
     /// of their library. Routes zone moves through
     /// <paramref name="zones"/> when supplied so ETB triggers and
     /// replacement effects fire; otherwise falls back to raw-zone moves.
@@ -65,8 +63,20 @@ public static class ManifestEffect
         return ManifestCard(controller, top[0], zones);
     }
 
+    /// <summary>Manifest the top card through the awaited entry transaction, including CR 616.1 choices.</summary>
+    internal static ValueTask ResolveAsync(Player controller, ResolutionContext context, ZoneService? zones = null)
+    {
+        var top = Fx.LookAtTopN(controller, 1);
+        if (top.Count == 0) return ValueTask.CompletedTask;
+
+        var card = top[0];
+        zones ??= ZoneServiceRegistry.Get(controller) ?? Majik.Core.Game.GameBuilder.BuildDetached().Services.Zones;
+        return zones.PutNewObjectOntoBattlefieldAsync(Wrap(controller, card), controller, context,
+            card.Zone, entersTapped: false, auraEntry: null, static _ => { });
+    }
+
     /// <summary>
-    /// Shared wrapper-construction for manifest (CR 701.31) and manifest
+    /// Shared synchronous entry for manifest (CR 701.40) and manifest
     /// dread (CR 701.59): wrap <paramref name="card"/> in a face-down 2/2
     /// <see cref="ManifestedCreature"/> under
     /// <paramref name="controller"/>, which may turn it face up for its mana
@@ -79,18 +89,19 @@ public static class ManifestEffect
         ICard card,
         ZoneService? zones)
     {
-        // Wrap in a face-down 2/2 creature permanent.
-        var wrapper = new ManifestedCreature(card);
-        wrapper.SetOwner(controller);
-        wrapper.SetController(controller);
-        // CR 302.1 — creatures entering the battlefield have summoning
-        // sickness; wrapper inherits this from Permanent's ctor default.
-
         // CR 701.40a, 614.12. Replacements see the face-down entrant. The
         // zone service moves its card once the destination is settled.
+        var wrapper = Wrap(controller, card);
         var from = card.Zone;
         ZoneService.PutNewObjectOntoBattlefield(wrapper, controller, zones, from);
+        return wrapper;
+    }
 
+    private static ManifestedCreature Wrap(Player controller, ICard card)
+    {
+        var wrapper = new ManifestedCreature(card);
+        wrapper.SetOwner(card.Owner ?? controller);
+        wrapper.SetController(controller);
         return wrapper;
     }
 }
