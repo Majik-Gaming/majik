@@ -1,0 +1,5 @@
+card	line	proved by	text
+Evernight Shade	hash	40b97db89985f79f	
+Evernight Shade	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B} Creature — Shade 1/1
+Evernight Shade	1	family:pump-until-end-of-turn(fixed-self-toughness;1;1;{B})	{B}: This creature gets +1/+1 until end of turn.
+Evernight Shade	2	family:undying(this)	Undying

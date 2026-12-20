@@ -1,0 +1,5 @@
+card	line	proved by	text
+Fountain of Renewal	hash	687fc27254501479	
+Fountain of Renewal	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1} Artifact
+Fountain of Renewal	1	family:triggered(your-step;At the beginning of your upkeep^ you gain 1 life.)	At the beginning of your upkeep, you gain 1 life.
+Fountain of Renewal	2	family:sacrifice-source-fixed-draw({3};1;untapped;artifact)	{3}, Sacrifice this artifact: Draw a card.

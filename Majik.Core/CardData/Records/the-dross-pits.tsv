@@ -1,0 +1,6 @@
+card	line	proved by	text
+The Dross Pits	hash	f47d77a96b01c32b	
+The Dross Pits	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Land — Sphere
+The Dross Pits	1	family:enters-tapped(this)	This land enters tapped.
+The Dross Pits	2	family:tap-for-mana(B)	{T}: Add {B}.
+The Dross Pits	3	family:sacrifice-source-fixed-draw({1}{B};1;tap;land)	{1}{B}, {T}, Sacrifice this land: Draw a card.

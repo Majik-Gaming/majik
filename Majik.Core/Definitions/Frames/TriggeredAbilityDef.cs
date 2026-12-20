@@ -384,7 +384,7 @@ public abstract partial record TriggerDef : IDefinitionData
                 throw new ArgumentOutOfRangeException(nameof(who));
             if (who == TriggerPlayer.You
                 ? spell is not CostSpellFilter.Type { Value: CardType.Artifact or CardType.Creature or CardType.Enchantment }
-                    && !IsNoncreatureOrDragonFilter(spell)
+                    && !IsNoncreatureFilter(spell) && !IsNoncreatureOrDragonFilter(spell)
                 : spell is not null) throw new ArgumentOutOfRangeException(nameof(spell));
             Who = who;
             Spell = spell;
@@ -393,7 +393,11 @@ public abstract partial record TriggerDef : IDefinitionData
         public TriggerPlayer Who { get; }
         public CostSpellFilter? Spell { get; }
 
+        internal bool IsNoncreature => IsNoncreatureFilter(Spell);
         internal bool IsNoncreatureOrDragon => IsNoncreatureOrDragonFilter(Spell);
+
+        private static bool IsNoncreatureFilter(CostSpellFilter? filter) =>
+            filter is CostSpellFilter.Except { Filter: CostSpellFilter.Type { Value: CardType.Creature } };
 
         private static bool IsNoncreatureOrDragonFilter(CostSpellFilter? filter) => filter is CostSpellFilter.Either
         {

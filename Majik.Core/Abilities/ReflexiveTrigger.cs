@@ -73,7 +73,7 @@ public static class ReflexiveTrigger
     /// </summary>
     public static ValueTask FireAsync(TriggeredAbility trigger, ResolutionContext rc) => FireAsync(trigger, rc, null);
 
-    /// <summary>CR 603.7d, 603.12. A typed reflexive trigger inherits the creator's exact source and controller.</summary>
+    /// <summary>CR 603.7e, 603.12. A typed reflexive trigger inherits the creator's exact source and controller.</summary>
     internal static ValueTask FireAsync(Definitions.TriggeredAbilityDef frame, ICard source, Player controller, ResolutionContext rc) =>
         FireAsync(frame.Build(source, controller), rc, new(rc.SourceObject, controller, rc.SourceHistory));
 

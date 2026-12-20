@@ -1,0 +1,6 @@
+card	line	proved by	text
+Thunder Wall	hash	78738495596bff89	
+Thunder Wall	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U}{U} Creature — Wall 0/2
+Thunder Wall	1	family:combat-keyword(defender)	Defender
+Thunder Wall	2	family:combat-keyword(flying)	Flying
+Thunder Wall	3	family:pump-until-end-of-turn(fixed-self-toughness;1;1;{U})	{U}: This creature gets +1/+1 until end of turn.

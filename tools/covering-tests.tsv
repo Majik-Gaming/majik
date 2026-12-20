@@ -373,6 +373,10 @@ Majik.Core/CardText/Families/StaticBonusFamily*.cs	Majik.Core.Tests	class	CardTe
 Majik.Core/CardText/Families/StaticBonusFamily*.cs	Majik.Core.Api.Tests	class	Families.OrdinaryCreatureAuraInAGameTests	-	deck-built creature Auras apply the exact printed change
 Majik.Core/CardText/Families/StaticBonusFamily*.cs	Majik.Core.Api.Tests	class	Families.GroupSubtypeBonusesInAGameTests	-	#3842: subtype bonuses in live Commander games and forks
 Majik.Core/CardText/Families/StaticBonusFamily*.cs	Majik.Core.Api.Tests	class	Families.OtherSubtypeBonusesInAGameTests	-	Project 348914219: source exclusion, control, copy, departure, and strict admission
+Majik.Core/CardText/Families/StaticBonusFamily*.cs	Majik.Core.Api.Tests	class	Families.SurrakAndGoreclawInAGameTests	-	trample on other controlled creatures in live games
+Majik.Core/CardText/Families/EntryCounterHasteSequence.cs	Majik.Core.Api.Tests	class	Families.SurrakAndGoreclawInAGameTests	-	ordered counter placement and haste for the same entrant
+Majik.Core/CardText/Families/EntryCounterHasteSequence.cs	Majik.Core.Api.Tests	class	Families.SurrakAndGoreclawReplayTests	-	four-seat replay keeps the triggering creature
+Majik.Core/CardText/Families/EntryCounterHasteSequence.cs	Majik.Core.Tests	class	CardText.TriggeredFrameFamilyTests	-	whole entry sequence reads, renders, and writes the same operand
 Majik.Core/CardText/Families/StaticBonusFamily*.cs	Majik.Core.Api.Tests	class	Families.StaticBonusPerformanceTests	-	#3842: comparable static layer allocations
 Majik.Core.Api.Tests/Families/StaticBonusProof.cs	Majik.Core.Api.Tests	class	Families.StaticBonusScenarioTests	-	#5940: the attachment proof drives the scenario cells
 Majik.Core/CardText/**	Majik.Core.Tests	class	Definitions.DefinitionRecordsTests	0.476	#6141: definition makers and records
@@ -545,6 +549,9 @@ Majik.Core/CardText/Families/TriggeredPartitions/InterveningAttackFormPartition.
 Majik.Core/CardText/Families/TriggeredLineFamily.cs	Majik.Core.Api.Tests	class	Families.MandatoryCastCountersInAGameTests	-	mandatory cast counter placement, replacement, and deck admission
 Majik.Core/CardText/Families/Triggers/SpellCastTriggerFamily.cs	Majik.Core.Tests	class	CardText.TriggeredFrameFamilyTests	-	typed spell filters and whole owned cast-trigger wording
 Majik.Core/CardText/Families/Triggers/SpellCastTriggerFamily.cs	Majik.Core.Api.Tests	class	Families.FirespitterWhelpInAGameTests	-	overlapping alternative spell matches fire once and damage each opponent
+Majik.Core/CardText/Families/CastTokenOrCountersLineFamily.cs	Majik.Core.Tests	class	CardText.CastTokenOrCountersLineFamilyTests	-	owned cast trigger syntax, targets and exact token or counter effect
+Majik.Core/CardText/Families/CastTokenOrCountersLineFamily.cs	Majik.Core.Api.Tests	class	Families.PrimevalBountyInAGameTests	-	cast and land entry triggers with exact controlled targets, copies and replay
+Majik.Core/CardText/Families/Triggers/SpellCastTriggerFamily.cs	Majik.Core.Api.Tests	class	Families.PrimevalBountyInAGameTests	-	creature spell and noncreature spell take different triggers
 Majik.Core/CardText/Families/FixedOpponentDamage.cs	Majik.Core.Api.Tests	class	Families.ExpendOpponentDamageInAGameTests	-	fixed untargeted opponent damage and fourth-seat stack replay
 Majik.Core/CardText/Families/FixedOpponentDamage.cs	Majik.Core.Api.Tests	class	Families.FirespitterWhelpInAGameTests	-	fixed opponent damage provenance and per-seat replacement
 Majik.Core/CardText/Families/TriggeredLineFamily.cs	Majik.Core.Api.Tests	class	Families.TriggeredLineReplayTests	-	replay real cast triggers at their saved decision or stack boundary
@@ -557,6 +564,10 @@ Majik.Core/CardText/Families/RemoveSourceCountersCostFamily.cs	Majik.Core.Tests	
 Majik.Core/CardText/Families/SourceCounterDrawFamily.cs	Majik.Core.Api.Tests	class	Families.DragonsHoardInAGameTests	-	source counter cost and all printed Dragon's Hoard abilities
 Majik.Core/CardText/Families/SacrificedPowerDrawFamily.cs	Majik.Core.Api.Tests	class	Families.SacrificedPowerDrawInAGameTests	-	Greater Good ordered resolution and saved object costs
 Majik.Core/CardText/Families/SacrificedPowerDrawFamily.cs	Majik.Core.Tests	class	CardText.Families.SacrificedPowerDrawWriterTests	-	Exact ordinary printed occurrences and nearby refusals
+Majik.Core/CardText/Families/SacrificeSourceFixedDrawFamily.cs	Majik.Core.Api.Tests	class	Families.SacrificeSourceFixedDrawInAGameTests	-	CR 602.2: pay the printed costs and draw for the resolving controller
+Majik.Core/CardText/Families/SacrificeSourceFixedDrawFamily.cs	Majik.Core.Tests	class	CardText.Families.SacrificeSourceFixedDrawWriterTests	-	CR 701.21a: exact source sacrifice and fixed draw round trip
+Majik.Core/Definitions/Frames/ArtifactSacrificeDraw.cs	Majik.Core.Api.Tests	class	Families.ArtifactSacrificeDrawProofTests	-	CR 602.2: established artifact forms use the shared draw frame
+Majik.Core/Definitions/Frames/ArtifactSacrificeDraw.cs	Majik.Core.Api.Tests	class	Families.SacrificeSourceFixedDrawInAGameTests	-	CR 602.2: ordered costs on each newly proved source
 Majik.Core/Definitions/Quantities/SacrificedPower.cs	Majik.Core.Tests	class	Definitions.DefinitionRecordsTests	-	Sacrificed power quantity value semantics
 Majik.Core/Definitions/Costs/RemoveCounters.cs	Majik.Core.Api.Tests	class	Families.DragonsHoardInAGameTests	-	ordered payment consumes only counters of the named kind on the bearer
 Majik.Core/Definitions/Costs/RemoveCounters.cs	Majik.Core.Tests	class	Definitions.DefinitionCaseRegistryTests	-	fixed counter costs have a registered structural sample
@@ -648,7 +659,7 @@ Majik.Core/Players/**	Majik.Core.Tests	class	Multiplayer.ThreeSeatTableTests	2.4
 Majik.Core/Players/**	Majik.Core.Tests	class	Players.Agents.GraveyardHateInventoryTests	2.73	mirror: a scan of that subsystem
 Majik.Core/Players/Agents/**	Majik.Bot.Tests	class	BotBaselinePromptTests	0.349	#6171: focused behaviour or mixed scan and game
 Majik.Core/Players/Player.cs	Majik.Core.Tests	class	Simulation.EveryFieldInAGameCopyTests	-	#6173: trusted copy field coverage
-Majik.Core/Players/Player.cs	Majik.Core.Api.Tests	class	ManaEmptiesAsStepsEndInAGameTests	-	CR 500.4: retained mana keeps its provenance across ordinary boundaries
+Majik.Core/Players/Player.cs	Majik.Core.Api.Tests	class	ManaEmptiesAsStepsEndInAGameTests	-	CR 500.5: retained mana keeps its provenance across ordinary boundaries
 Majik.Core/Players/VentureState.cs	Majik.Core.Tests	class	Simulation.EveryFieldInAGameCopyTests	-	#6173: state a game copy writes out member by member
 Majik.Core/Primitives/**	Majik.Core.Tests	class	Primitives.CardDrawScanTests	2.935	mirror: a scan of that subsystem
 Majik.Core/Primitives/**	Majik.Core.Tests	class	Primitives.ExileUntilSourceLeavesGuardTests	3.323	mirror: a scan of that subsystem, left out of @always for its cost (3.323 s) or its game
@@ -824,6 +835,8 @@ Majik.Core/Targeting/TargetCollection.cs	Majik.Core.Api.Tests	class	Families.Dra
 Majik.Core/Definitions/Frames/TriggeredAbilityDef.cs	Majik.Core.Tests	class	Simulation.TargetlessTriggerModesTests	-	#6586: typed single-mode announcement and fork entries
 Majik.Core/Abilities/TriggerManager.cs	Majik.Core.Api.Tests	class	Families.TargetlessTriggerModeReplayTests	-	#6586: replay the choice before priority at four seats
 Majik.Core/Abilities/ReflexiveTrigger.cs	Majik.Core.Api.Tests	class	Families.LeylineTyrantInAGameTests	-	CR 603.12: source stamp, target and receipt in independent firings
+Majik.Core/ValueObjects/ManaPool.cs	Majik.Core.Api.Tests	class	ManaEmptiesAsStepsEndInAGameTests	-	CR 500.5: combat and turn mana retire across retained boundaries
+Majik.Core/ValueObjects/ManaPool.cs	Majik.Core.Api.Tests	class	Families.LeylineTyrantInAGameTests	-	CR 106.6: retired duration preserves provenance and spending constraints
 Majik.Core/Abilities/ReflexiveTrigger.cs	Majik.Core.Tests	class	Simulation.FrameTriggersInAForkTests	-	Restore the separate paid firing while pending and on the stack
 Majik.Core/Definitions/Frames/StaticRetainManaDef.cs	Majik.Core.Tests	class	Definitions.DefinitionFrameBuildGuardTests	-	A typed mana retention frame installs its live rule change
 Majik.Core/Definitions/Frames/StaticRetainManaDef.cs	Majik.Core.Tests	class	Definitions.CopiedDefinitionCardsGuardTests	-	Rebuild the retained color when a permanent or token copies the source
@@ -913,3 +926,10 @@ Majik.Core/Definitions/Effects/ExploreTriggeringPermanent.cs	Majik.Core.Tests	cl
 Majik.Core.Tests/Definitions/Cases/EffectDefExploreTriggeringPermanentCase.cs	Majik.Core.Tests	class	Definitions.DefinitionCaseRegistryTests	-	Structural equality of the explore instruction
 Majik.Core/CardText/Families/ControlledCreatureEntryExploreFamily.cs	Majik.Core.Api.Tests	class	Families.PathOfDiscoveryInAGameTests	-	Read and play exact controlled entry explore wording
 Majik.Core.Api.Tests/Families/ControlledCreatureEntryExploreProof.cs	Majik.Core.Api.Tests	class	Families.FamilyProofGuardTests	-	Exercise the typed line and prove its mutations fail
+Majik.Core/CardText/Families/LandAnimationAttackCounterFamily.cs	Majik.Core.Api.Tests	class	Families.RagingRavineInAGameTests	-	The exact quotation and its declaration execute through the named deck route
+Majik.Core/Definitions/Effects/GrantTriggeredThisTurn.cs	Majik.Core.Tests	class	Definitions.DefinitionCaseRegistryTests	-	The granted trigger has a structural frame sample
+Majik.Core/Definitions/Effects/GrantTriggeredThisTurn.cs	Majik.Core.Api.Tests	class	Families.RagingRavineInAGameTests	-	Each resolved activation grants one trigger that expires at cleanup
+Majik.Core/CardData/ManlandBinder.cs	Majik.Core.Api.Tests	class	Families.RagingRavineInAGameTests	-	Legacy attack grants add and expire independently
+Majik.Core/Effects/AbilityGrant.cs	Majik.Core.Api.Tests	class	Families.RagingRavineInAGameTests	-	Pending triggers keep their identity after loss of the grant
+Majik.Core/CardData/Factories/RagingRavineFactory.cs	Majik.Core.Tests	class	CardData.RagingRavineTests	-	Injection routes use the expiring counter grant
+Majik.Core/CardData/Factories/HiveOfTheEyeTyrantFactory.cs	Majik.Core.Tests	class	CardData.HiveOfTheEyeTyrantTests	-	The legacy factory grants its trigger only on animation

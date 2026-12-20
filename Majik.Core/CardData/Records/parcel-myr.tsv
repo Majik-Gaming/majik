@@ -1,0 +1,4 @@
+card	line	proved by	text
+Parcel Myr	hash	cb3411845a1c3222	
+Parcel Myr	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Artifact Creature — Clue Myr 2/1
+Parcel Myr	1	family:sacrifice-source-fixed-draw({2};1;untapped;creature)	{2}, Sacrifice this creature: Draw a card.

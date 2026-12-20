@@ -80,6 +80,38 @@ public sealed partial class LeylineTyrantInAGameTests
         game.Services.Triggers.PendingCount.Should().Be(0);
     }
 
+    [Fact]
+    public void RetentionRetiresOnlyExpiredDurationsAndKeepsTheManaUnitsInOrder()
+    {
+        using var game = new TestGame();
+        var player = game.Alice;
+        var tyrant = Put(game, player);
+        var source = game.Place(player, "Snow-Covered Mountain");
+        var restriction = new SpendRestriction("spells", static _ => true);
+        var rider = new ManaRider("on spend", static _ => { });
+        var combat = Assert.Single(player.AddManaToPool(ManaCost.Parse("R"), source.Ref, ManaDuration.Combat, restriction, rider));
+        var turn = Assert.Single(player.AddManaToPool(ManaCost.Parse("R"), source.Ref, ManaDuration.Turn, restriction, rider));
+        var step = Assert.Single(player.AddManaToPool(ManaCost.Parse("R"), source.Ref, ManaDuration.Step));
+        player.AddManaToPool(ManaCost.Parse("U"), source.Ref, ManaDuration.Combat);
+        combat.Snow.Should().BeTrue();
+
+        player.EmptyManaPool(ManaDuration.Step);
+        player.ManaPool.Units.Take(3).Should().Equal(combat, turn, step);
+        player.ManaPool.Units.Should().HaveCount(4);
+
+        player.EmptyManaPool(ManaDuration.Combat);
+        var keptCombat = combat with { Lasts = ManaDuration.Step };
+        player.ManaPool.Units.Should().Equal(keptCombat, turn, step);
+        player.ManaPool.Units[0].Restriction.Should().BeSameAs(restriction);
+        player.ManaPool.Units[0].Rider.Should().BeSameAs(rider);
+
+        game.Leave(tyrant, ZoneType.Exile);
+        player.EmptyManaPool(ManaDuration.Step);
+        player.ManaPool.Units.Should().Equal(turn);
+        player.EmptyManaPool(ManaDuration.Turn);
+        player.ManaPool.IsEmpty.Should().BeTrue();
+    }
+
     [Theory]
     [InlineData(false, 0, false)]
     [InlineData(true, 0, true)]

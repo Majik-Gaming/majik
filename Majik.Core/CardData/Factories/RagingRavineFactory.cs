@@ -1,8 +1,8 @@
 using Majik.Core.Abilities;
+using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Costs;
-using Majik.Core.Counters;
 using Majik.Core.Effects;
 using Majik.Core.Players;
 using Majik.Core.Services;
@@ -12,7 +12,8 @@ using Majik.Core.Zones;
 namespace Majik.Core.CardData.Factories;
 
 /// <summary>
-/// Named-card factory for Raging Ravine (Worldwake creature-land cycle).
+/// Legacy construction with explicit services for Raging Ravine (Worldwake).
+/// Named decks use its generated definition.
 ///
 /// Land. Oracle text (verified against Scryfall 2026-05-29):
 ///   "This land enters tapped.
@@ -33,35 +34,9 @@ namespace Majik.Core.CardData.Factories;
 /// <see cref="ContinuousEffectsService.ExpireEndOfTurn"/> (CR 514.2 cleanup
 /// step) lifts the animation.
 ///
-/// ## What is unique to Raging Ravine vs the rest of the cycle
-/// The animated body has an intrinsic triggered ability — "Whenever this
-/// creature attacks, put a +1/+1 counter on it." (CR 508.1f). v1 wires it
-/// as a <see cref="TriggeredAbility"/> built from
-/// <see cref="Triggers.OnAttackSelf"/> whose effect adds one
-/// <see cref="CounterType.PlusOnePlusOne"/> counter to the land. This
-/// mirrors the Reckoner Bankbuster / Territorial Kavu attack-trigger shape:
-/// the ability is attached to the land and registered with the supplied
-/// <see cref="TriggerManager"/> at animate-resolution time.
-///
-/// ## v1 posture (shared with the manland cycle)
-/// - <b>Red/green colour identity of the animated form</b> — the engine has
-///   no Layer-5 colour-set primitive yet (same gap as Creeping Tar Pit /
-///   Needle Spires). Recorded only in the effect-name string.
-/// - <b>Combat math through Compute</b> — same gap as every other manland:
-///   <see cref="ContinuousEffectsService.Compute(Permanent)"/> seeds a plain
-///   <see cref="PermanentCharacteristics"/> row for a Land runtime instance,
-///   so the 3/3 is recorded for inspection but doesn't surface for combat
-///   resolution yet.
-/// - <b>Granted attack trigger lifecycle</b> — v1 attaches the trigger at
-///   animate-resolution and (matching Reckoner Bankbuster / Territorial
-///   Kavu) leaves it attached. Because the trigger only fires on a
-///   <see cref="Majik.Core.Domain.DomainEvents.CreatureAttacksEvent"/> for
-///   this source — which can only occur while the land is the animated
-///   creature — it is observationally equivalent to a trigger that exists
-///   only "until end of turn"; a land can't attack once the animation
-///   expires (CR 508.1a — only creatures attack).
+/// CR 113.2c, 613.1f and 514.2. Every resolved animation gives this land a
+/// separate attack trigger through cleanup.
 /// </summary>
-[CardName("Raging Ravine")]
 public static class RagingRavineFactory
 {
     public const string CardName = "Raging Ravine";
@@ -138,7 +113,7 @@ public static class RagingRavineFactory
             rc =>
             {
                 var effectsInPlay = ResolvingGame.Effects(rc, effects);
-                if (effectsInPlay == null) return; // no service wired — shape-only path
+                if (effectsInPlay == null || !rc.SourceIsStillThatPermanent(abilitySource)) return;
 
                 // Layer 4 — add Creature type + Elemental subtype. Printed
                 // Land type stays ("it's still a land", CR 613.1c).
@@ -149,26 +124,10 @@ public static class RagingRavineFactory
                 // Layer 7b — set base P/T 3/3.
                 effectsInPlay.Register(PtEffects.AnimatedBasePt(abilitySource, 3, 3));
 
-                // CR 508.1f — granted attack trigger: "Whenever this
-                // creature attacks, put a +1/+1 counter on it." Same shape
-                // as Reckoner Bankbuster / Territorial Kavu.
-                var counterEffect = new Effect(
-                    $"{CardName}: put a +1/+1 counter on itself",
-                    () =>
-                    {
-                        if (abilitySource.Zone != ZoneType.Battlefield) return;
-                        CountersService.Add(abilitySource, CounterType.PlusOnePlusOne, 1);
-                    });
-
-                var attackTrigger = new TriggeredAbility(
-                    source: abilitySource,
-                    controller: owner,
-                    condition: Triggers.OnAttackSelf(abilitySource),
-                    effects: new IEffect[] { counterEffect },
-                    activeZones: new[] { ZoneType.Battlefield });
-
-                abilitySource.AddAbility(attackTrigger);
-                ResolvingGame.Triggers(rc, triggers)?.RegisterTriggeredAbility(attackTrigger);
+                effectsInPlay.Register(ColorEffects.BecomesColors(abilitySource, [ManaColor.Red, ManaColor.Green]));
+                effectsInPlay.Register(AbilityEffects.Gains(abilitySource,
+                    GrantedAbility.Triggered(LandAnimationAttackCounterFamily.CounterAttack), untilEndOfTurn: true,
+                    ResolvingGame.Triggers(rc, triggers)));
             });
 
         land.AddAbility(new ActivatedAbility(

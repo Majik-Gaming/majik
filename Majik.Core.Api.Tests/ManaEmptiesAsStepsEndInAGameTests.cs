@@ -226,6 +226,78 @@ public sealed class ManaEmptiesAsStepsEndInAGameTests
         table.Problems.Should().BeEmpty();
     }
 
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    public async Task RemovingLeylineTyrantHonorsTheOriginalManaExpiry(bool firebending, bool removeEarly)
+    {
+        const string tyrantName = "Leyline Tyrant";
+        var table = LiveTable.Create(
+            new Seat(Hand: ["Memnite"], Battlefield: firebending ? [tyrantName] : [tyrantName, "Birgi, God of Storytelling"]),
+            new Seat(Hand: ["Path to Exile"], Battlefield: ["Plains"]));
+        using var facade = table.Facade;
+        var tyrant = table.In(table.Alice, ZoneType.Battlefield, tyrantName);
+        var path = table.In(table.Bob, ZoneType.Hand, "Path to Exile");
+        var memnite = table.In(table.Alice, ZoneType.Hand, "Memnite");
+        if (firebending)
+        {
+            var roku = AvatarRokuFactory.Create(table.Alice, facade.Zones, facade.Triggers);
+            table.PlaceBuilt(table.Alice, roku);
+            table.Attack.Add(roku.InstanceId);
+        }
+
+        table.PreferTargets.Add(tyrant.InstanceId);
+        var removal = (firebending, removeEarly) switch
+        {
+            (true, true) => DeclareBlockers,
+            (true, false) => PostCombatMain,
+            (false, true) => PostCombatMain,
+            _ => Upkeep,
+        };
+        var next = removal switch
+        {
+            DeclareBlockers => CombatDamage,
+            PostCombatMain => End,
+            _ => Draw,
+        };
+        var amount = firebending ? 4 : 1;
+        var onAliceTurn = firebending || removeEarly;
+        var before = -1;
+        var afterPath = -1;
+        var atNextStep = -1;
+        var afterOriginalExpiry = -1;
+
+        await table.RunAsync(firebending ? _ => null : table.InMain(() => LiveTable.Cast(memnite)), _ =>
+        {
+            if (table.StackCount != 0) return null;
+            var phase = facade.CurrentPhase;
+            var red = table.Alice.ManaPool.Red;
+            if (table.AliceTurn == onAliceTurn && phase == removal)
+            {
+                if (before < 0)
+                {
+                    before = red;
+                    return LiveTable.Cast(path);
+                }
+                if (tyrant.Zone == ZoneType.Exile) afterPath = red;
+            }
+            if (before >= 0 && table.AliceTurn == onAliceTurn && phase == next)
+                atNextStep = red;
+            if (before >= 0 && (firebending ? table.AliceTurn && phase == End : !table.AliceTurn && phase == Draw))
+                afterOriginalExpiry = red;
+            return null;
+        }, maxTurns: 2);
+
+        table.Problems.Should().BeEmpty();
+        tyrant.Zone.Should().Be(ZoneType.Exile);
+        before.Should().Be(amount);
+        afterPath.Should().Be(amount, "losing the retention ability does not empty mana mid-step");
+        atNextStep.Should().Be(removeEarly ? amount : 0);
+        afterOriginalExpiry.Should().Be(0);
+    }
+
     // ---- the class --------------------------------------------------------
 
     /// <summary>Implemented cards whose printed text keeps mana, each proved

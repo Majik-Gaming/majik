@@ -5,14 +5,14 @@ using Majik.Core.ValueObjects;
 
 namespace Majik.Core.CardText;
 
-/// <summary>A permanent's controller keeps unspent mana of the printed color (CR 106.4, 500.4, 611.3a).</summary>
+/// <summary>A permanent's controller keeps unspent mana of the printed color (CR 106.4, 500.5, 611.3a).</summary>
 public sealed class RetainColoredManaFamily : WholeLineFamily, IAbilitySourceWriter
 {
     public const string FamilyName = "retain-colored-mana";
     private const string Red = "You don't lose unspent red mana as steps and phases end.";
     private static readonly LineReading Reading = new(FamilyName, "red");
 
-    public RetainColoredManaFamily() : base(FamilyName, "CR 106.4", "CR 500.4", "CR 611.3a") =>
+    public RetainColoredManaFamily() : base(FamilyName, "CR 106.4", "CR 500.5", "CR 611.3a") =>
         Info = Info with { Item = "https://github.com/users/bg9m9r/projects/4?pane=issue&itemId=349256113" };
 
     protected override LineReading? ReadPrintedLine(PrintedLine printed, CardEntity card, string text) =>

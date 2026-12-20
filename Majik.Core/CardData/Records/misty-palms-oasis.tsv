@@ -1,0 +1,6 @@
+card	line	proved by	text
+Misty Palms Oasis	hash	0a3c4b41a5658221	
+Misty Palms Oasis	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Land
+Misty Palms Oasis	1	family:enters-tapped(this)	This land enters tapped.
+Misty Palms Oasis	2	family:tap-for-mana(W or B)	{T}: Add {W} or {B}.
+Misty Palms Oasis	3	family:sacrifice-source-fixed-draw({4};1;tap;land)	{4}, {T}, Sacrifice this land: Draw a card.
