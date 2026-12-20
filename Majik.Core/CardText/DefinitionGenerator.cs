@@ -166,7 +166,7 @@ public static class DefinitionGenerator
         CardEntity row, PrintedLine line, List<string> reasons, IReadOnlyList<WholeLineFamily> families)
     {
         var found = families
-            .Select(f => (Family: f, Reading: f.Read(row, line.RecordText)))
+            .Select(f => (Family: f, Reading: f.Read(row, line)))
             .Where(r => r.Reading is not null)
             .ToList();
         if (found.Count == 0)

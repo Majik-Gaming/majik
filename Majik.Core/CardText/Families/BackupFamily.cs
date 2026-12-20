@@ -36,9 +36,9 @@ public sealed class BackupFamily : WholeLineFamily, IAbilitySourceWriter
 
     /// <summary>The abilities the backup paragraph <paramref name="paragraph"/> of <paramref name="card"/> gives the
     /// card, one for each instance in printed order, or null when the paragraph is not this family's.</summary>
-    internal static Seq<AbilityDef>? FramesOf(CardEntity card, string paragraph)
+    internal static Seq<AbilityDef>? FramesOf(CardEntity card, PrintedLine paragraph)
     {
-        if (!MayRead(paragraph)) return null;
+        if (!MayRead(paragraph.Text)) return null;
         var family = new BackupFamily();
         return family.Read(card, paragraph) is { } reading ? family.Define(reading) : null;
     }
@@ -79,7 +79,7 @@ public sealed class BackupFamily : WholeLineFamily, IAbilitySourceWriter
             Seq<AbilityDef>? abilities = null;
             foreach (var family in Grantable)
             {
-                if (family.Read(card, line.RecordText) is not { } reading) continue;
+                if (family.Read(card, line) is not { } reading) continue;
                 if (abilities is not null) return null;
                 abilities = family.Define(reading);
             }
@@ -102,9 +102,9 @@ public sealed class BackupFamily : WholeLineFamily, IAbilitySourceWriter
             : null;
 
     // The abilities granted are the card's, not the citation's: they are read back off the card's own lines.
-    public override LineReading? Uncite(string citation, CardEntity? card = null)
+    protected override LineReading? UnciteCore(string citation, CardEntity? card = null)
     {
-        if (card is null) return base.Uncite(citation);
+        if (card is null) return base.UnciteCore(citation);
         var matches = PrintedLines.Of(card).Select(line => Read(card, line.RecordText))
             .OfType<LineReading>().Where(read => Cite(read) == citation).Distinct().ToArray();
         return matches.Length == 1 ? matches[0] : null;

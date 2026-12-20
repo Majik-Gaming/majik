@@ -50,7 +50,6 @@ public abstract class EntersTappedUnlessAboutOpponentsFamily : WholeLineFamily, 
         card is not null && LineText.HasOneFace(card) && LineText.IsA(card, "Land")
         && _shape.Match(text) is { Success: true } match
         && Array.IndexOf(KeywordActionLineFamily.Words, match.Groups["number"].Value) is var number && IsRead(number)
-        && LineText.UnconditionalParagraph(card, text) is not null
             ? new LineReading(Name, number.ToString(CultureInfo.InvariantCulture), Land)
             : null;
 

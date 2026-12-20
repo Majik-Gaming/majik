@@ -17,12 +17,14 @@ public sealed class QualifiedCreatureEntryCopyFamily()
     private const string Suffix = " or greater, except it's a Dragon in addition to its other types and it has flying.";
     private const string Flying = "Flying";
 
+    protected override LineReading? ReadPrintedLine(PrintedLine printed, CardEntity card, string text) =>
+        printed.Face is null ? ReadLine(text, card) : null;
+
     protected override LineReading? ReadLine(string text, CardEntity? card)
     {
         if (!text.StartsWith(Prefix, StringComparison.Ordinal) || !text.EndsWith(Suffix, StringComparison.Ordinal))
             return null;
-        if (card is not null && (LineText.UnconditionalParagraph(card, text) is not { Face: null }
-            || LineText.FaceEntity(card, null) is not { } face || !LineText.IsA(face, "Creature")))
+        if (card is not null && (LineText.FaceEntity(card, null) is not { } face || !LineText.IsA(face, "Creature")))
             return null;
 
         var origin = SelfOf(card);

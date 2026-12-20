@@ -37,9 +37,13 @@ internal static partial class PrintedClassAndCaseFaces
 
     private static FaceDef ReadFace(FaceDef face)
     {
-        var row = new CardEntity { Name = face.Printed.Name, TypeLine = face.Printed.TypeLine ?? "" };
-        var lines = LineSplitter.Lines(face.Printed.OracleText,
-            isClass: face.Printed.Subtypes.Contains(CardSubtype.Class), face: row.Name);
+        var row = new CardEntity
+        {
+            Name = face.Printed.Name,
+            TypeLine = face.Printed.TypeLine ?? (face.Printed.Subtypes.Contains(CardSubtype.Class) ? "Enchantment — Class" : ""),
+            OracleText = face.Printed.OracleText,
+        };
+        var lines = PrintedLines.Of(row).Skip(1);
         var abilities = face.Abilities.ToList();
         // The level bar being read, and the abilities printed under it so far.
         (PrintedLine Line, int Level, CostDef.Mana Cost)? bar = null;
@@ -86,7 +90,7 @@ internal static partial class PrintedClassAndCaseFaces
     private static FrameDef ReadAbility(PrintedLine line, string text, CardEntity row, int? level = null)
     {
         FrameDef? read = null;
-        if (!line.IsModal)
+        if (!line.IsModal && line.Context == PrintedParagraphContext.None)
         {
             if (level is { } n && BecomesLevel().Match(SelfReference.Normalise(text, row)) is { Success: true } m
                 && m.Groups["level"].Value == n.ToString(System.Globalization.CultureInfo.InvariantCulture))
@@ -97,7 +101,7 @@ internal static partial class PrintedClassAndCaseFaces
                 if (session.Read<EffectDef>(NodeKind.Effect, phrase) is { } node)
                     read = new BecomesClassLevelDef(n, text, node, new Seq<TargetSpec>(session.Targets));
             }
-            else if (Grammar.Engine.ReadLine<ActivatedAbilityDef>(text, row, out _) is { } activation)
+            else if (Grammar.Engine.ReadClassOrCaseActivation(line, row) is { } activation)
                 read = new PrintedTransformCreatureFaces.PrintedActivation(activation, text);
         }
         return (read ?? new UnreadSectionLineDef(line.Text)) with { SourceParagraph = Paragraph(line) };

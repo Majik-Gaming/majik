@@ -15,10 +15,9 @@ public sealed class AdditionalLandPlayStaticFamily : WholeLineFamily, IAbilitySo
     public AdditionalLandPlayStaticFamily() : base(FamilyName, "CR 305.2a", "CR 305.3", "CR 611.3a", "CR 613.1f") =>
         Info = Info with { Item = "https://github.com/users/bg9m9r/projects/4?pane=issue&itemId=348738978" };
 
-    protected override LineReading? ReadLine(string text, CardEntity? card) =>
-        text == Permission && card is { Faces.Count: 0 } && LineText.HasOneFace(card)
-        && PermanentTypes.Any(type => LineText.IsA(card, type))
-        && LineText.UnconditionalParagraph(card, text) is { Face: null } ? Reading : null;
+    protected override LineReading? ReadPrintedLine(PrintedLine printed, CardEntity card, string text) =>
+        text == Permission && printed.Face is null && card.Faces.Count == 0 && LineText.HasOneFace(card)
+        && PermanentTypes.Any(type => LineText.IsA(card, type)) ? Reading : null;
 
     protected override string? PrintLine(LineReading reading) => reading == Reading ? Permission : null;
 

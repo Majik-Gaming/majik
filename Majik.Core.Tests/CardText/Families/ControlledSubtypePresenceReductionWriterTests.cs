@@ -65,6 +65,23 @@ public sealed class ControlledSubtypePresenceReductionWriterTests
     [InlineData(Lore + "\nThis spell has “Draw a card.\n" + Lore + "”")]
     public void DetachedAndAmbiguousScopedParagraphsAreNotRead(string oracle) => Assert.Null(Family.Read(Host(oracle), Lore));
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void TheOwnedCostParagraphReadsBesideAnIdenticalQuotedCopy(bool quotedFirst)
+    {
+        const string grant = "This spell has “" + Lore + "”";
+        var card = Host(quotedFirst ? $"{grant}\n{Lore}\nDraw three cards." : $"{Lore}\n{grant}\nDraw three cards.");
+        var printed = PrintedLines.Of(card);
+        var ordinary = Assert.Single(printed, line => line.RecordText == Lore);
+        var quoted = Assert.Single(printed, line => line.RecordText == grant);
+
+        Assert.Null(Family.Read(card, Lore));
+        var reading = Assert.IsType<LineReading>(Family.Read(card, ordinary));
+        Assert.Equal(reading, Grammar.Engine.ReadLine<LineReading>(ordinary, card, out _));
+        Assert.Null(Family.Read(card, quoted));
+    }
+
     private static CardEntity Host(string oracle) =>
         new() { Name = "Reduction Fixture", ManaCost = "{5}{U}", Layout = "normal", TypeLine = "Instant", OracleText = oracle };
 }

@@ -33,8 +33,7 @@ public sealed class RevealOrEntersTappedFamily : WholeLineFamily, IAbilitySource
     protected override LineReading? ReadLine(string text, CardEntity? card)
     {
         if (card is null || !LineText.HasOneFace(card) || !LineText.IsA(card, "Land")
-            || Shape.Match(text) is not { Success: true } match
-            || LineText.UnconditionalParagraph(card, text) is null)
+            || Shape.Match(text) is not { Success: true } match)
         {
             return null;
         }

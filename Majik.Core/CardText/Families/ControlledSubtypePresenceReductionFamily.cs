@@ -20,14 +20,14 @@ public sealed partial class ControlledSubtypePresenceReductionFamily : WholeLine
     public ControlledSubtypePresenceReductionFamily() : base(FamilyName, "CR 109.5", "CR 118.7", "CR 601.2f") =>
         Info = Info with { Item = "https://github.com/users/bg9m9r/projects/4?pane=issue&itemId=348858195" };
 
-    protected override LineReading? ReadLine(string text, CardEntity? card)
+    protected override LineReading? ReadPrintedLine(PrintedLine printed, CardEntity card, string text)
     {
-        if (!text.StartsWith("This spell costs {", StringComparison.Ordinal) || card is not { Faces.Count: 0 }
+        if (!text.StartsWith("This spell costs {", StringComparison.Ordinal) || printed.Face is not null || card.Faces.Count != 0
             || !LineText.HasOneFace(card) || !(LineText.IsA(card, "Instant") || LineText.IsA(card, "Sorcery"))) return null;
         var match = Wording().Match(text);
         if (!match.Success) return null;
         var reading = new LineReading(Name, $"{match.Groups["generic"].Value};{match.Groups["subtype"].Value}");
-        return PrintLine(reading) == text && LineText.UnconditionalParagraph(card, text) is { Face: null } ? reading : null;
+        return PrintLine(reading) == text ? reading : null;
     }
 
     protected override string? PrintLine(LineReading reading) => PartsOf(reading) is { } parts

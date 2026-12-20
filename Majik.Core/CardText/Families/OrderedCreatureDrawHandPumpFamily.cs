@@ -36,10 +36,10 @@ public sealed class OrderedCreatureDrawHandPumpFamily : WholeLineFamily, IAbilit
         Info = Info with { Item = "https://github.com/users/bg9m9r/projects/4?pane=issue&itemId=348767951" };
     }
 
-    protected override LineReading? ReadLine(string text, CardEntity? card) =>
+    protected override LineReading? ReadPrintedLine(PrintedLine printed, CardEntity card, string text) =>
         text.StartsWith(DrawStart, StringComparison.Ordinal) && text == Wording.Value
         && card is { Faces.Count: 0, Layout: null or "normal" } && LineText.IsInstantOrSorcery(card)
-        && LineText.UnconditionalParagraph(card, text) is { Face: null }
+        && printed.Face is null
             ? new LineReading(Name, Partition) : null;
 
     private static bool IsPartition(LineReading reading) =>

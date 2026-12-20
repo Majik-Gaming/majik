@@ -92,9 +92,11 @@ public sealed class EquippedCreatureGetsProofTests(ITestOutputHelper output)
     [InlineData("Bonesplitter", "Equipped creature gets +2/+0.", "+2/+0")]
     [InlineData("Bone Saw", "Equipped creature gets +1/+0.", "+1/+0")]
     [InlineData("Barbed Battlegear", "Equipped creature gets +4/-1.", "+4/-1")]
-    [InlineData("Barbed Battlegear", "Equipped creature gets +4/\u22121.", "+4/-1")]
-    public void TheReader_TakesTheWholeLine(string card, string line, string parameters) =>
-        new EquippedCreatureGetsFamily().ParametersOf(EmbeddedCardRepository.Shared.GetByName(card), line)
+    [InlineData(null, "Equipped creature gets +4/\u22121.", "+4/-1")]
+    public void TheReader_TakesTheWholeLine(string? card, string line, string parameters) =>
+        new EquippedCreatureGetsFamily().ParametersOf(card is null
+                ? new CardEntity { TypeLine = "Artifact — Equipment", OracleText = line }
+                : EmbeddedCardRepository.Shared.GetByName(card), line)
             .Should().Be(parameters);
 
     [Theory]
@@ -106,7 +108,7 @@ public sealed class EquippedCreatureGetsProofTests(ITestOutputHelper output)
     [InlineData("Enchanted creature gets +2/+0.")]
     [InlineData("Equipped creature gets +2/+0")]
     public void TheReader_LeavesAnythingElse(string line) =>
-        new EquippedCreatureGetsFamily().ParametersOf(EmbeddedCardRepository.Shared.GetByName("Bonesplitter"), line)
+        new EquippedCreatureGetsFamily().ParametersOf(new CardEntity { TypeLine = "Artifact — Equipment", OracleText = line }, line)
             .Should().BeNull();
 
     // ── The source or the host leaves (CR 400.7, 611.3b) ─────────────────

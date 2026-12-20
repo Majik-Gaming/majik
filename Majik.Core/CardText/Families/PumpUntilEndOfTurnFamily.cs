@@ -39,28 +39,10 @@ public sealed partial class PumpUntilEndOfTurnFamily : WholeLineFamily, IAbility
     private static bool MayActivate(string text) => text.Contains(':') && text.Contains(End, StringComparison.Ordinal)
         && (text.Contains(TeamEffect, StringComparison.Ordinal) || ActivationRestrictionText.IsRestricted(text));
 
-    protected override LineReading? ReadLine(string text, CardEntity? card)
-    {
-        if (card is null || (!MayRead(text) && !MayActivate(text) && !MaySpell(text))) return null;
-        var bare = LineText.Bare(text);
-        var lines = PrintedLines.Of(card);
-        var printed = lines.Where(line => line.Number > 0 && line.RecordText == bare).ToArray();
-        if (printed.Length > 0)
-        {
-            var reads = printed.Select(line => ReadPrinted(line, card)).Distinct().ToArray();
-            return reads.Length == 1 ? reads[0] : null;
-        }
-        return card.Faces.Count == 0 && LineText.HasOneFace(card)
-            && !lines.Any(line => line.Parts.Any(part => part.Text == bare || part.Text == $"• {bare}"))
-            ? ReadBody(bare, card) : null;
-    }
-
-    private LineReading? ReadPrinted(PrintedLine line, CardEntity card)
-    {
-        return LineText.IsUnconditional(line) && LineText.FaceEntity(card, line.Face) is { } face
+    protected override LineReading? ReadPrintedLine(PrintedLine line, CardEntity card, string text) =>
+        (MayRead(text) || MayActivate(text) || MaySpell(text)) && LineText.FaceEntity(card, line.Face) is { } face
             ? ReadBody(line.Text, face, line.Face)
             : null;
-    }
 
     private LineReading? ReadBody(string text, CardEntity face, string? label = null)
     {
@@ -81,7 +63,7 @@ public sealed partial class PumpUntilEndOfTurnFamily : WholeLineFamily, IAbility
         if (LineText.IsA(face, "Instant") || LineText.IsA(face, "Sorcery")) return null;
         var colon = line.IndexOf(':');
         if (!ManaCostFamily.IsFixedCost(line[..colon])) return null;
-        if (Grammar.Engine.Start().Read<ActivatedAbilityDef>(NodeKind.Ability, new Phrase(line, face)) is not
+        if (Grammar.Engine.ReadAbilitySyntax<ActivatedAbilityDef>(line, face, out _) is not
             { Effect: EffectDef.ModifyPt { Power: QuantityDef.Fixed { Value: >= 0 } power,
                 Toughness: QuantityDef.Fixed { Value: >= 0 } toughness } pump } frame)
             return null;
@@ -132,14 +114,14 @@ public sealed partial class PumpUntilEndOfTurnFamily : WholeLineFamily, IAbility
 
     protected override string SelfOf(CardEntity? card) => "this creature";
 
-    public override LineReading? Uncite(string citation, CardEntity? card = null)
+    protected override LineReading? UnciteCore(string citation, CardEntity? card = null)
     {
         if (card is null)
         {
             var head = $"family:{Name}(";
             if (!citation.StartsWith(head, StringComparison.Ordinal) || !citation.EndsWith(')')) return null;
             var team = new LineReading(Name, citation[head.Length..^1]);
-            return ActivationOf(team) is not null || SpellPump.From(team) is not null ? team : base.Uncite(citation);
+            return ActivationOf(team) is not null || SpellPump.From(team) is not null ? team : base.UnciteCore(citation);
         }
         var matches = ReadDistinctPrintedLines(card).Where(read => Cite(read) == citation).Distinct().ToArray();
         return matches.Length == 1 ? matches[0] : null;

@@ -79,25 +79,19 @@ public sealed class ConditionalCombatRestrictionFamily : WholeLineFamily, IAbili
     internal static bool CanRead(CardEntity card) =>
         LineText.HasOneFace(card) && card.Faces.Count == 0 && LineText.IsA(card, "Creature");
 
-    private static bool IsUnsectioned(PrintedLine line) =>
-        line is { Number: > 0, Face: null, IsModal: false, Section.Kind: SectionKind.None };
-
-    protected override LineReading? ReadLine(string text, CardEntity? card)
+    protected override LineReading? ReadPrintedLine(PrintedLine paragraph, CardEntity card, string text)
     {
-        if (card is null || !text.Contains("can't", StringComparison.Ordinal)) return null;
+        if (!text.Contains("can't", StringComparison.Ordinal)) return null;
         var bare = LineText.Bare(text);
         if (!bare.EndsWith('.')) return null;
-        if (card.Faces.Count > 0) return ReadFaceLine(bare, card);
-        if (!CanRead(card) || Parse(bare, card, attackOnly: false) is not { } reading) return null;
-        // A line the card prints in a section, or twice, is not the card's one ability of this kind.
-        return PrintedLines.Of(card).Where(line => line.Text == bare).All(IsUnsectioned) ? reading : null;
+        if (card.Faces.Count > 0) return ReadFaceLine(paragraph, card);
+        return CanRead(card) ? Parse(bare, card, attackOnly: false) : null;
     }
 
     // CR 201.5, 712.8: a face's line names that face and is that face's ability.
-    private static LineReading? ReadFaceLine(string bare, CardEntity card)
+    private static LineReading? ReadFaceLine(PrintedLine paragraph, CardEntity card)
     {
-        if (LineText.UnconditionalParagraph(card, bare) is not { } paragraph
-            || LineText.FaceEntity(card, paragraph.Face) is not { } face || !LineText.IsA(face, "Creature")) return null;
+        if (LineText.FaceEntity(card, paragraph.Face) is not { } face || !LineText.IsA(face, "Creature")) return null;
         // The face's name labels the printed line, so the reading carries it.
         return Parse(paragraph.Text, face, attackOnly: true) is { } reading ? reading with { Rest = paragraph.Face } : null;
     }
@@ -186,13 +180,11 @@ public sealed class ConditionalCombatRestrictionFamily : WholeLineFamily, IAbili
 
     /// <summary>The reading of a citation as the card prints it: the card's own line with these parameters, which says how
     /// it names itself.</summary>
-    public override LineReading? Uncite(string citation, CardEntity? card = null)
+    protected override LineReading? UnciteCore(string citation, CardEntity? card = null)
     {
-        var reading = base.Uncite(citation, card);
+        var reading = base.UnciteCore(citation, card);
         if (reading is null || card is null) return reading;
-        return PrintedLines.Of(card).Where(line => IsUnsectioned(line) || line.Face is not null)
-            .Select(line => ReadLine(line.RecordText, card))
-            .FirstOrDefault(found => found?.Parameters == reading.Parameters);
+        return ReadDistinctPrintedLines(card).FirstOrDefault(found => found.Parameters == reading.Parameters);
     }
 
     /// <summary>The frame of the reading, when the definition writer can spell its selector.</summary>
@@ -286,10 +278,9 @@ public sealed class ConditionalCombatRestrictionFamily : WholeLineFamily, IAbili
         if (entity.OracleText is not { } text || !text.Contains("can't", StringComparison.Ordinal)) return;
 
         var family = new ConditionalCombatRestrictionFamily();
-        foreach (var line in LineSplitter.Lines(text))
+        foreach (var line in PrintedLines.Of(entity).Skip(1))
         {
-            if (line.Section.Kind != SectionKind.None || line.IsModal
-                || family.ReadLine(line.Text, entity) is not { } reading) continue;
+            if (family.Read(entity, line) is not { } reading) continue;
             Give(reading, entity, permanent, effects, line.Number, line.Text);
         }
     }
@@ -301,7 +292,7 @@ public sealed class ConditionalCombatRestrictionFamily : WholeLineFamily, IAbili
         if (LineText.FaceEntity(entity, front) is not { } face) return;
         var family = new ConditionalCombatRestrictionFamily();
         foreach (var line in PrintedLines.Of(entity))
-            if (line.Face == front && line.Number > 0 && family.ReadLine(line.RecordText, entity) is { } reading)
+            if (line.Face == front && family.Read(entity, line) is { } reading)
                 Give(reading, face, permanent, effects, line.Number, line.RecordText);
     }
 

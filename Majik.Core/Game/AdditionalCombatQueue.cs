@@ -1,30 +1,20 @@
+using Majik.Core.StateMachine;
+
 namespace Majik.Core.Game;
 
 /// <summary>
-/// CR 506.4 / CR 505.1b — additional combat phases (and the optional
-/// additional main phase that follows some of them). Effects like Combat
-/// Celebrant or Fear of Missing Out's Delirium clause push extra combats
-/// onto this queue during a turn; effects like Relentless Assault or World
-/// at War push an extra combat that is "followed by an additional main
-/// phase." <see cref="TurnDriver"/> consults <see cref="HasAdditional"/>
-/// after the current combat finishes and re-enters the combat sequence
-/// (plus a postcombat main, when the consumed grant requested one) for each
-/// pending grant.
-///
-/// CR 500.7 — extra phases are taken in the order they were created (the
-/// turn-based-action that introduces them processes them as a unit), so the
-/// per-grant flags are consumed FIFO.
+/// CR 500.8 — insert additional phases directly after the current combat or added main phase.
+/// The newest insertion runs first. A combat with a following main has two phase boundaries (CR 505.1b, 506.4).
 /// </summary>
 public sealed class AdditionalCombatQueue
 {
-    // FIFO of pending grants. Each entry's bool = "followed by an additional
-    // main phase" (CR 505.1b). Combat-only grants (Combat Celebrant, Fear of
-    // Missing Out) enqueue false; combat-then-main grants (Relentless Assault,
-    // World at War) enqueue true.
-    private readonly Queue<bool> _pending = new();
+    private enum PendingPhase { Combat, CombatThenMain, Main }
+    private readonly List<PendingPhase> _pending = [];
 
-    public int Pending => _pending.Count;
-    public bool HasAdditional => _pending.Count > 0;
+    /// <summary>The number of additional combats still to begin.</summary>
+    public int Pending { get; private set; }
+    public bool HasAdditional => Pending > 0;
+    internal bool IsRunningAddedMain { get; private set; }
 
     /// <summary>Enqueue an additional combat phase. When
     /// <paramref name="followedByMainPhase"/> is true the extra combat is
@@ -32,27 +22,53 @@ public sealed class AdditionalCombatQueue
     /// Relentless Assault / World at War). Defaults to combat-only
     /// (CR 506.4 — Combat Celebrant / Fear of Missing Out).</summary>
     public void EnqueueAdditional(bool followedByMainPhase = false)
-        => _pending.Enqueue(followedByMainPhase);
+    {
+        _pending.Add(followedByMainPhase ? PendingPhase.CombatThenMain : PendingPhase.Combat);
+        Pending++;
+    }
 
     /// <summary>Dequeue the next pending grant (count-only consumer). Combat-only
     /// vs combat-then-main is exposed via the
     /// <see cref="TryConsume(out bool)"/> overload.</summary>
     public bool TryConsume() => TryConsume(out _);
 
-    /// <summary>Dequeue the next pending grant, reporting whether it is
-    /// "followed by an additional main phase" (CR 505.1b).</summary>
+    /// <summary>Consume the next combat and its paired main as a grant. The turn driver starts each phase separately.</summary>
     public bool TryConsume(out bool followedByMainPhase)
     {
-        if (_pending.Count == 0) { followedByMainPhase = false; return false; }
-        followedByMainPhase = _pending.Dequeue();
+        followedByMainPhase = false;
+        if (_pending.Count == 0 || _pending[^1] == PendingPhase.Main) return false;
+        followedByMainPhase = _pending[^1] == PendingPhase.CombatThenMain;
+        _pending.RemoveAt(_pending.Count - 1);
+        Pending--;
         return true;
     }
 
-    public void Reset() => _pending.Clear();
+    internal bool TryStartNextPhase(out PhaseStateType phase)
+    {
+        IsRunningAddedMain = _pending.Count > 0 && _pending[^1] == PendingPhase.Main;
+        phase = IsRunningAddedMain ? PhaseStateType.PostCombatMain : PhaseStateType.Combat;
+        if (_pending.Count == 0) return false;
+
+        // Leave a paired main pending before running its combat. Any phases created in that combat
+        // are then inserted ahead of the paired main, just as after any other phase (CR 500.8).
+        if (_pending[^1] == PendingPhase.CombatThenMain) _pending[^1] = PendingPhase.Main;
+        else _pending.RemoveAt(_pending.Count - 1);
+        if (!IsRunningAddedMain) Pending--;
+        return true;
+    }
+
+    public void Reset()
+    {
+        _pending.Clear();
+        Pending = 0;
+        IsRunningAddedMain = false;
+    }
 
     /// <summary>#5824 — a copy of the game owes the same combat phases (CR 500.8).</summary>
     internal void CarryInto(AdditionalCombatQueue copy)
     {
-        foreach (var followedByMainPhase in _pending) copy._pending.Enqueue(followedByMainPhase);
+        copy._pending.AddRange(_pending);
+        copy.Pending = Pending;
+        copy.IsRunningAddedMain = IsRunningAddedMain;
     }
 }

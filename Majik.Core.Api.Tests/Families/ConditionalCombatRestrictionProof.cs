@@ -203,7 +203,7 @@ public sealed class ConditionalCombatRestrictionProof : WholeLineProof<Condition
         foreach (var parameters in Candidates(node.Parameters).Where(p => p != node.Parameters).Distinct())
         {
             var mutant = node with { Parameters = parameters };
-            if (Family.TryRender(mutant) is not { } line || !mutant.Equals(Family.Read(Host(mutant), line))) continue;
+            if (Family.TryRender(mutant) is not { } line || !mutant.Equals(Reread(mutant, line))) continue;
             // "if" and "as long as" say the same thing of a restriction (CR 611.3a): no mutant at all.
             if (SameRule(parameters, node.Parameters)) continue;
             if (Answers(parameters).SequenceEqual(original))

@@ -34,6 +34,8 @@ public sealed record LinePart(string Text, LineSection Section)
     internal PrintedParagraphContext Context { get; init; }
     // Includes the closing mark of a quotation carried from an earlier paragraph. Zero means it did not close here.
     internal int QuotedPrefixLength { get; init; }
+    internal string? UnquotedText { get; init; }
+    internal IReadOnlyList<string> Quotations { get; init; } = [];
 }
 
 /// <summary>Scope carried over from earlier paragraphs without changing the printed section or numbering.</summary>
@@ -62,7 +64,11 @@ public sealed record PrintedLine(int Number, string Text, LineSection Section, I
     /// <summary>A modal line: a header and its modes.</summary>
     public bool IsModal => Parts.Count > 1;
 
+    internal PrintedLines.Source? Source { get; init; }
+
     internal PrintedParagraphContext Context => Parts.Count > 0 ? Parts[0].Context : PrintedParagraphContext.None;
+    internal bool IsThresholdScoped =>
+        (Context & (PrintedParagraphContext.Station | PrintedParagraphContext.NumericThreshold)) != 0;
 
     /// <summary>The line as a done record and the three-seat table show it: with its face's name in front.</summary>
     public string RecordText => Face is null ? Text : $"{Face}: {Text}";

@@ -47,9 +47,7 @@ public sealed class PlayExiledCardActivationFamily : WholeLineFamily, IAbilitySo
         if (card is null || !text.Contains(Access, StringComparison.Ordinal) || card.Faces.Count != 0 || !LineText.HasOneFace(card)
             || LineText.IsA(card, "Instant") || LineText.IsA(card, "Sorcery"))
             return null;
-        // A line of a section (a level, a chapter, a mode) is not an ability the card has as printed (CR 716.2a, 700.2).
-        if (PrintedLines.Of(card).Any(l => l.Number > 0 && l.RecordText == text && !LineText.IsUnconditional(l))) return null;
-        return Grammar.Engine.ReadLine<ActivatedAbilityDef>(text, card, out _) is { } frame
+        return Grammar.Engine.ReadAbilitySyntax<ActivatedAbilityDef>(text, card, out _) is { } frame
             && Render(frame) == text && ParametersOf(frame) is { } parameters && FrameOf(parameters) == frame
                 ? new LineReading(Name, parameters)
                 : null;
