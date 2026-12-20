@@ -14,4 +14,5 @@ public enum ChoiceSlot
     CardType,
     Creature,
     Player,
+    AnchorWord,
 }

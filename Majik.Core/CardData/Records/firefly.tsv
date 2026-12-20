@@ -1,0 +1,5 @@
+card	line	proved by	text
+Firefly	hash	6b1c2a68f1a7a1cd	
+Firefly	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R} Creature — Insect 1/1
+Firefly	1	family:combat-keyword(flying)	Flying
+Firefly	2	family:pump-until-end-of-turn(fixed-self-power;1;0;{R})	{R}: This creature gets +1/+0 until end of turn.

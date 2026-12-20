@@ -1,0 +1,4 @@
+card	line	proved by	text
+Outpost Siege	hash	6b5d0a9e63d17682	
+Outpost Siege	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R} Enchantment
+Outpost Siege	1	family:linked-anchor-trigger(khans-upkeep-exile;dragons-creature-leaves-damage)	As this enchantment enters, choose Khans or Dragons. • Khans — At the beginning of your upkeep, exile the top card of your library. Until end of turn, you may play that card. • Dragons — Whenever a creature you control leaves the battlefield, this enchantment deals 1 damage to any target.
