@@ -1,0 +1,6 @@
+card	line	proved by	text
+Gift of Granite	hash	9f4881e59d376a46	
+Gift of Granite	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W} Enchantment — Aura
+Gift of Granite	1	family:flash(this)	Flash
+Gift of Granite	2	family:enchant-creature(creature)	Enchant creature
+Gift of Granite	3	family:static-bonus(enchanted +0/+2)	Enchanted creature gets +0/+2.
