@@ -18,13 +18,13 @@ namespace Majik.Core.CardData.SpellTemplates.Templates.Damage;
 ///    [creature you don't control | creature or planeswalker you don't control
 ///    | creature an opponent controls | creature with flying | player]."
 ///
-/// Cards: Bite Down, Gravitic Punch, Hard-Hitting Question, Infectious Bite,
-/// Master's Rebuke, Rabid Bite, Ram Through, Rocky Rebuke, Tail Slash,
+/// Cards: Gravitic Punch, Hard-Hitting Question, Infectious Bite,
+/// Master's Rebuke, Rabid Bite, Rocky Rebuke, Tail Slash,
 /// Tenderize, Wing Puncture.
 ///
 /// v1 stub: two targets, source (creature you control) deals damage equal to
-/// its current power to the second target. Damage-direction modifiers (Ram
-/// Through's trample-excess, Infectious Bite's poison rider) are dropped.
+/// its current power to the second target. Additional riders such as
+/// Infectious Bite's poison instruction are dropped.
 /// </summary>
 public sealed class AsymmetricFightTemplate : ISpellTemplate
 {
