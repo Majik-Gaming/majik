@@ -46,7 +46,7 @@ public enum Referent
 }
 
 /// <summary>What a triggered ability watches for (CR 603.1), as data.</summary>
-public abstract record TriggerDef : IDefinitionData
+public abstract partial record TriggerDef : IDefinitionData
 {
     private TriggerDef() { }
 

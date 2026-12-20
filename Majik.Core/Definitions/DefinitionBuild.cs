@@ -152,6 +152,12 @@ public static class DefinitionBuild
                     if (markers) frames.Add(new KeywordAbility(keyword.Name, card, owner, keyword.Value));
                     frames.Add(trigger);
                     break;
+                // CR 702.92a, 702.163a, 702.182a. Copies build the same entry program as printed Equipment.
+                case AbilityDef.Keyword { Value: null } keyword
+                    when EquipmentEntry.PrintedToken(keyword.Name) is { } token && card is Permanent equipment:
+                    if (markers) frames.Add(new KeywordAbility(keyword.Name, card, owner));
+                    frames.Add(EquipmentEntry.Build(equipment, owner, keyword.Name, token));
+                    break;
                 // CR 702.165a — consume the marker and its matching entry frame together.
                 case AbilityDef.Keyword { Name: EffectDef.Backup.Keyword } keyword:
                     if (!face.Printed.Types.Contains(CardType.Creature) || i + 1 == face.Abilities.Count

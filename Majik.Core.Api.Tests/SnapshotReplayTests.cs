@@ -15,6 +15,7 @@ using Majik.Core.Events;
 using Majik.Core.Game;
 using Majik.Core.Players;
 using Majik.Core.Random;
+using Majik.Core.Rules;
 using Majik.Core.Simulation;
 using Majik.Core.StateMachine;
 using Majik.Core.Zones;
@@ -188,10 +189,11 @@ public class SnapshotReplayTests
         }
     }
 
-    [Fact]
-    public async Task EquipmentEntry_ReplaysFromPriorityAndAttachesTheSameDoubledToken()
+    [Theory]
+    [InlineData("Batterskull", false)]
+    [InlineData("Tangleweave Armor", true)]
+    public async Task EquipmentEntry_ReplaysFromPriorityAndAttachesTheSameDoubledToken(string equipmentName, bool commander)
     {
-        const string equipmentName = "Batterskull";
         const string doublerName = "Anointed Procession";
         using var ids = DeterministicIdScope.Push(new DeterministicIdSource(Seed));
         using var cancel = new CancellationTokenSource();
@@ -243,10 +245,22 @@ public class SnapshotReplayTests
             Assert.Equal(expected, await Resolve(replay, channel.Reader, pending, moves));
         }
 
-        static GameFacade Position()
+        GameFacade Position()
         {
             var repo = new EmbeddedCardRepository();
             ICard Shell(string name) => DeckCardShellBuilder.Build(repo.GetByName(name)!);
+            if (commander)
+            {
+                var alice = Shell("Captain Sisay");
+                var bob = Shell("Isamaru, Hound of Konda");
+                return GameFacade.Create(new GameSetup([
+                    new SeatSetup("Alice", [alice, .. Enumerable.Repeat("Plains", 12).Select(Shell),
+                        .. Enumerable.Repeat("Forest", 12).Select(Shell),
+                        .. Enumerable.Repeat(doublerName, 4).Select(Shell), .. Enumerable.Repeat(equipmentName, 4).Select(Shell)])
+                    { Commanders = [alice] },
+                    new SeatSetup("Bob", [bob, .. Enumerable.Repeat("Plains", 32).Select(Shell)]) { Commanders = [bob] },
+                ], repo, new GameOptions { Format = GameFormat.Commander }));
+            }
             return GameFacade.Create(new GameSetup([
                 new SeatSetup("Alice", [.. Enumerable.Repeat("Plains", 16).Select(Shell),
                     .. Enumerable.Repeat(doublerName, 4).Select(Shell), .. Enumerable.Repeat(equipmentName, 4).Select(Shell)]),
@@ -254,7 +268,7 @@ public class SnapshotReplayTests
             ], repo, new GameOptions()));
         }
 
-        static GameCommand SetupCommand(GameFacade facade, PromptDto prompt)
+        GameCommand SetupCommand(GameFacade facade, PromptDto prompt)
         {
             if (prompt.ExpectedKinds.Contains(nameof(ChooseManaCommand))) return new ChooseManaCommand([]);
             if (prompt.PlayerId == facade.Alice.Id && prompt.LegalActions is { } legal)
@@ -278,7 +292,7 @@ public class SnapshotReplayTests
             return moves;
         }
 
-        static async Task<string> Resolve(GameFacade facade, ChannelReader<PromptDto> channel,
+        async Task<string> Resolve(GameFacade facade, ChannelReader<PromptDto> channel,
             PromptDto prompt, List<CardMovedEvent> moves)
         {
             while (!prompt.ExpectedKinds.Contains(nameof(ChoiceCommand)))
@@ -298,6 +312,7 @@ public class SnapshotReplayTests
             Assert.Same(facade.Alice, equipment.Controller);
             Assert.Same(facade.Alice, bearer.Controller);
             EquipmentEntryInAGameTests.AssertAttached(equipment, bearer);
+            Assert.Equal((4, 4), (bearer.GetEffectivePower(), bearer.GetEffectiveToughness()));
             var death = Assert.Single(moves, move => move.ToZone == ZoneType.Graveyard);
             Assert.Same(entries[0].Card, death.Card);
             Assert.Equal(3, moves.Count);

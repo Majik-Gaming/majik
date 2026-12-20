@@ -33,7 +33,8 @@ internal static class FrameExpectations
                 case AbilityDef.Keyword keyword:
                     expected.Add(BuiltAbility.Of<KeywordAbility>(k => k.Keyword, keyword.Name));
                     // CR 603.1: a keyword that is a triggered ability is that ability too, once for each keyword line.
-                    if (KeywordTriggers.Has(keyword.Name))
+                    if (KeywordTriggers.Has(keyword.Name) || keyword is
+                        { Value: null, Name: EquipmentEntry.LivingWeapon or EquipmentEntry.ForMirrodin or EquipmentEntry.JobSelect })
                         expected.Add(BuiltAbility.Of<TriggeredAbility>(t => t.KeywordName, keyword.Name));
                     break;
                 case AbilityDef.Static:
