@@ -243,39 +243,57 @@ public static class DamageFunnel
 
         var judged = new DamageGroup(validity);
         var ready = new List<Hit>(hits.Count);
-        foreach (var hit in InApnapOrder(hits, context))
+        var ordered = InApnapOrder(hits, context);
+        for (var order = 0; order < ordered.Count;)
         {
+            var hit = ordered[order];
             // Whoever was asked took time: the recipient may be gone (CR 800.4a, 400.7).
-            if (!hit.CanStillBeDealt || !judged.Includes(hit.Index)) continue;
-            judged.Begin(hit.Index);
-            var next = hit;
-            if (next.Source is null)
+            if (hit.CanStillBeDealt && judged.Includes(hit.Index))
             {
-                ReportWithoutSource(next.Recipient, next.Amount);
-            }
-            else if ((replacements ?? BusFor(next.Recipient)) is { } bus
-                && IntentFor(next.Recipient, next.Amount, next.Source, combat: false, next.Info!) is { } intent)
-            {
-                // No change checkpoint is held while a player may be asked.
-                var replaced = await bus.ApplyAsync(intent with { Group = judged }, context).ConfigureAwait(false);
-                if (replaced is null || replaced.Amount <= 0) continue;
-                // A replacement may redirect the damage (CR 614.9, 616).
-                var target = replaced.Target ?? next.Recipient;
-                next = next with
+                judged.Begin(hit.Index, order, ready.Count, hit.Recipient);
+                if (await PrepareHitAsync(hit, judged, context, replacements).ConfigureAwait(false) is { } next
+                    && judged.Includes(hit.Index))
                 {
-                    Amount = replaced.Amount,
-                    Recipient = target,
-                    Object = ReferenceEquals(target, next.Recipient) ? next.Object : Cards.TrackedObject.Of(target as Permanent),
-                };
+                    judged.Expect(next.Recipient, next.Amount, next.Info);
+                    ready.Add(next);
+                }
             }
-            if (!judged.Includes(hit.Index)) continue;
-            judged.Expect(next.Recipient, next.Amount, next.Info);
-            ready.Add(next);
+            if (judged.Rewind() is { } rewind)
+            {
+                ready.RemoveRange(rewind.ReadyCount, ready.Count - rewind.ReadyCount);
+                order = rewind.Order;
+            }
+            else order++;
         }
 
         Commit(ready, judged, results, events, spell);
         judged.DealWhatFollows();
         return results;
+    }
+
+    private static async ValueTask<Hit?> PrepareHitAsync(
+        Hit hit, DamageGroup judged, ResolutionContext context, ReplacementBus? replacements)
+    {
+        if (hit.Source is null)
+        {
+            ReportWithoutSource(hit.Recipient, hit.Amount);
+            return hit;
+        }
+        if ((replacements ?? BusFor(hit.Recipient)) is not { } bus
+            || IntentFor(hit.Recipient, hit.Amount, hit.Source, combat: false, hit.Info!) is not { } intent)
+            return hit;
+
+        // CR 614.9, 616. The replacement can redirect the damage or remove it.
+        // Its effects on the game are staged while the players may be asked.
+        var replaced = await bus.ApplyAsync(intent with { Group = judged }, context).ConfigureAwait(false);
+        if (replaced is null || replaced.Amount <= 0) return null;
+        var target = replaced.Target ?? hit.Recipient;
+        return hit with
+        {
+            Amount = replaced.Amount,
+            Recipient = target,
+            Object = ReferenceEquals(target, hit.Recipient) ? hit.Object : Cards.TrackedObject.Of(target as Permanent),
+        };
     }
 
     /// <summary>One damage of a group: its place in the caller's list, and what was read of it.</summary>

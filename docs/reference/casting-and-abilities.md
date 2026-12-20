@@ -420,6 +420,8 @@ A typed optional draw trigger carries its question with the firing's program. Th
 
 Positive damage matches a damage-received trigger using the live source at delivery, before state-based actions (CR 120.8, 603.2, 603.10a, 704.3). The firing retains its controller, source object and damage amount. The shared damage ability declares its one required target at construction. The trigger drain collects the choice before priority and resolution rechecks it against the same specification (CR 603.3d, 608.2b). The damage funnel returns the actual recipient after replacements. Screaming Nemesis applies the life-gain prohibition to the player dealt damage this way (CR 119.7, 614.17).
 
+When simultaneous fights need replacement choices, the damage funnel reserves finite and one-shot shields while preparing the hits. A departure that clears an earlier reservation sends the affected hits through APNAP order again. The committed hits spend their reservations before any replacement effect or rider acts on the game (CR 120.4b, 615.5–8, 616.1, 701.14b, 800.4a).
+
 After collecting a trigger's targets, the drain processes pending concessions before announcing the choice. It skips the departing player's remaining triggers even if players have already ordered them. The target check excludes departed seats from subsequent prompts and from legal targets at resolution (CR 104.3a, 800.4a, 800.4d, 608.2b).
 
 The printed Max speed paragraph is a single copiable static grant (CR 702.178a, 707.2). Its child can trigger while present. An already-fired child resolves independently of the grant (CR 113.7a). A simulation fork preserves the pending firing with its source and controller. Reconstruction of card abilities already on the stack is tracked in #5533.

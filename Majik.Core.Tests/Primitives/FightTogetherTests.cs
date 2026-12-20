@@ -193,6 +193,75 @@ public sealed class FightTogetherTests
         shield.RemainingPool.Should().Be(cancelFirst ? shared ? 1 : 2 : 0);
     }
 
+    [Fact]
+    public async Task ACommittedOneShotPreventsOnlyOneRedirectedHitAndItsRiderRunsOnce()
+    {
+        using var game = new TestGame(carol: new());
+        var first = Place(game, game.Alice, "First", 1, 6);
+        var mate = Place(game, game.Bob, "Mate", 2, 6);
+        var next = Place(game, game.Alice, "Next", 1, 6);
+        var last = Place(game, game.Carol, "Last", 3, 6);
+        var bus = game.Services.Replacements;
+        bus.Register(new LambdaReplacement<DamageIntent>(
+            (hit, _) => hit.TargetCreature == first || hit.TargetCreature == next,
+            (hit, _) => hit with { TargetPlayer = game.Alice, TargetCreature = null }));
+        var prevented = new List<int>();
+        bus.Register(new PreventNextDamageFromChosenSourceShield(game.Alice, (amount, _) =>
+        {
+            prevented.Add(amount);
+            DamageFunnel.Deal(game.Alice, 1, mate, bus: bus);
+        }));
+        var damage = game.Record<DamageDealtEvent>();
+        var fights = game.Record<KeywordActionEvent>();
+
+        await Fx.FightTogetherAsync([new(new(first), new(mate)), new(new(next), new(last))],
+            new(game.Alice, null, game.Context(), []));
+
+        prevented.Should().Equal(2);
+        game.Alice.LifeTotal.Should().Be(16);
+        fights.Should().HaveCount(2);
+        damage.Where(hit => hit.TargetPlayer == game.Alice).Select(hit => (hit.SourceCard, hit.Amount))
+            .Should().Equal((last, 3), (mate, 1));
+    }
+
+    [Fact]
+    public async Task ADepartedRedirectedObjectReleasesItsReservationWithoutCancellingTheOriginalFight()
+    {
+        using var game = new TestGame(carol: new(), dave: new());
+        var first = Place(game, game.Alice, "First", 1, 6);
+        var mate = Place(game, game.Bob, "Mate", 4, 6);
+        var next = Place(game, game.Alice, "Next", 1, 6);
+        var last = Place(game, game.Carol, "Last", 2, 6);
+        var redirected = Place(game, game.Players[3], "Redirected", 0, 6);
+        var bus = game.Services.Replacements;
+        bus.Register(new LambdaReplacement<DamageIntent>(
+            (hit, _) => hit.Source == mate && hit.TargetCreature == first,
+            (hit, _) => hit with { TargetCreature = redirected }, step: ReplacementStep.SelfReplacement));
+        var shield = new PreventNextNDamageToAnyTargetShield(4);
+        bus.Register(shield);
+        var departures = 0;
+        bus.Register(new LambdaReplacement<DamageIntent>(
+            (hit, _) => hit.TargetCreature == mate && redirected.Zone == ZoneType.Battlefield,
+            (hit, _) => hit,
+            async (hit, _, context) =>
+            {
+                departures++;
+                await game.Services.Zones.MoveCardAsync(redirected, ZoneType.Battlefield, ZoneType.Exile, context);
+                return hit;
+            }));
+        var damage = game.Record<DamageDealtEvent>();
+        var fights = game.Record<KeywordActionEvent>();
+
+        await Fx.FightTogetherAsync([new(new(first), new(mate)), new(new(next), new(last))],
+            new(game.Alice, null, game.Context(), []));
+
+        departures.Should().Be(1);
+        redirected.Zone.Should().Be(ZoneType.Exile);
+        fights.Should().HaveCount(2);
+        damage.Should().BeEmpty();
+        shield.RemainingPool.Should().Be(0);
+    }
+
     private static Creature Place(TestGame game, Player owner, string name, int power, int toughness, params string[] keywords)
     {
         var creature = new Creature(name, "{G}", power, toughness);

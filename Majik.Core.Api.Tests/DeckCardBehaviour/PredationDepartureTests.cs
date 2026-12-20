@@ -12,7 +12,7 @@ using Xunit;
 
 namespace Majik.Core.Api.Tests.DeckCardBehaviour;
 
-public sealed class PredationDepartureTests
+public sealed partial class PredationDepartureTests
 {
     public enum Interruption
     {
