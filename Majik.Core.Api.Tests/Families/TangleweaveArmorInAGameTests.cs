@@ -138,6 +138,58 @@ public sealed class TangleweaveArmorInAGameTests
         Stats(host).Should().Be((2, 2));
     }
 
+    [Fact]
+    public async Task TheLibraryOfferKeepsTheCommandersManaValueBeforeAndAfterACanceledCast()
+    {
+        using var game = new TestGame(new(Commanders: [Ghalta]), new(Commanders: [Opponent]),
+            format: GameFormat.Commander, playersGame: true);
+        var you = game.Alice;
+        game.SetTurn(you);
+        var commander = game.CommandersOf(you).Single();
+        game.Place(you, commander, ZoneType.Library);
+        var next = game.Place(you, "Forest", ZoneType.Library);
+        var library = Assert.IsType<Zone>(you.Zones.Library);
+        library.CardsView.Should().Equal(commander, next);
+        var host = Put(game, you, Bears);
+        Attach(game, you, host);
+        LibraryTopPlayPermissions.AddGrant(new object(), you, TopPlayFilter.Creatures);
+        var forests = new[] { Put(game, you, "Forest"), Put(game, you, "Forest") };
+
+        AssertOffer();
+        Stats(host).Should().Be((14, 14));
+        AssertOffer();
+        using (library.ReadWithout(commander))
+        {
+            library.CardsView.Should().Equal(next);
+            game.Game.CommanderCardsOf(you).Should().Equal(commander);
+            library.CardsView.Should().Equal(next);
+        }
+
+        game.Script(you).QueueMana(_ =>
+        {
+            library.CardsView.Should().Equal(next);
+            return PaymentAnswer.Cancelled;
+        });
+        await Assert.ThrowsAsync<CastCancelledException>(() => game.CastAsync(you, commander));
+
+        library.CardsView.Should().Equal(commander, next);
+        AssertOffer();
+        Stats(host).Should().Be((14, 14));
+        forests.Should().OnlyContain(forest => !forest.IsTapped);
+        game.Script(you).QueueMana(payment => payment.AnswerFrom(forests));
+        Assert.True(await game.CastAsync(you, commander));
+        commander.Zone.Should().Be(ZoneType.Stack);
+        forests.Should().OnlyContain(forest => forest.IsTapped);
+
+        void AssertOffer()
+        {
+            var actions = PriorityLegalActions.Build(game.Context(you), game.Services.Effects);
+            actions.CastableCardIds.Should().Contain(commander.InstanceId);
+            var option = Assert.Single(actions.CastOptions ?? [], option => option.CardInstanceId == commander.InstanceId);
+            option.ManaCost.Should().Be("{G}{G}");
+        }
+    }
+
     [Theory]
     [InlineData(ZoneType.Hand, 3, false)]
     [InlineData(ZoneType.Command, 3, false)]

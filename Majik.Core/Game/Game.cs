@@ -458,7 +458,11 @@ public sealed partial class Game
             foreach (var zone in CommanderZones)
             foreach (var holder in Players)
             {
-                var cards = holder.Zones.GetZone(zone).CardsView;
+                var holderZone = holder.Zones.GetZone(zone);
+                // CR 903.3. A library cast probe hides its proposed card from library rules.
+                // Commander identity still includes that card during the price calculation.
+                var cards = zone == ZoneType.Library && holderZone is Zone library
+                    ? library.ActualCardsView : holderZone.CardsView;
                 for (var i = 0; i < cards.Count; i++)
                     if (cards[i] is Card card && Commanders.Of(card) == info) return card;
             }
