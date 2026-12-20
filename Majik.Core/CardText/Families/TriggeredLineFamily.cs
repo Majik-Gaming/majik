@@ -111,6 +111,7 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
         if (frame.Optional) return frame.OptionalCastCounters is not null || IsOptionalEntryDraw(frame);
         if (frame.If is not null) return IsUpkeepDrawWithPowerThreshold(frame)
             || IsSelfEntryDrawWithPowerThreshold(frame) || IsUpkeepTokenWithLandThreshold(frame);
+        if (frame.Effect is EffectDef.DealDamage { Dealer: not null }) return false;
 
         if (frame.When is TriggerDef.YourCreatureSubtypeHitsAPlayer) return IsSubtypeCombatHitDraw(frame);
 

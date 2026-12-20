@@ -1,0 +1,5 @@
+card	line	proved by	text
+Crypt Ripper	hash	8d52a5b114feda77	
+Crypt Ripper	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B}{B} Creature — Shade 2/2
+Crypt Ripper	1	family:combat-keyword(haste)	Haste
+Crypt Ripper	2	family:pump-until-end-of-turn(fixed-self-toughness;1;1;{B})	{B}: This creature gets +1/+1 until end of turn.

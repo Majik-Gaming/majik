@@ -144,7 +144,7 @@ public sealed partial class SelfKeywordGrantProofTests(ITestOutputHelper output)
         "Knight of Stromgald", "Order of Leitbur", "Order of the Ebon Hand", "Order of the White Shield",
         "Stillmoon Cavalier", "Stromgald Crusader", "White Shield Crusader",
         // Built by a factory or by the existing runtime; their grant line is now the family's.
-        "Flinthoof Boar", "Frog Butler", "Skithiryx, the Blight Dragon",
+        "Flinthoof Boar", "Frog Butler", "Sarcomite Myr", "Skithiryx, the Blight Dragon",
         // Its other line, "Target creature can't block this turn", is read now (Majik-Gaming/majik#6234).
         "Goblin Rimerunner",
         // Its other line is a pair blocking restriction ("can't block creatures with power 2 or greater", CR 509.1b), proved by
@@ -152,8 +152,8 @@ public sealed partial class SelfKeywordGrantProofTests(ITestOutputHelper output)
         "Ironclaw Buzzardiers",
         // Likewise with its pair restriction, "can't block white creatures with power 2 or greater" (Majik-Gaming/majik#6406).
         "Orcish Veteran",
-        // Their other activations are now proved by the fixed self power partition of pump-until-end-of-turn.
-        "Skyship Stalker", "Truefire Paladin",
+        // Their other activations are now proved by the fixed self-pump partitions.
+        "Kavu Glider", "Skyship Stalker", "Truefire Paladin",
     ];
 
     // The family claims Boros Reckoner's line too, but its characteristics and damage trigger are not proved in a game yet:

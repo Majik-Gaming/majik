@@ -13,8 +13,8 @@ namespace Majik.Core.CardText.Families;
 /// <summary>
 /// A static ability of an Equipment or an Aura that changes the creature it is attached to (CR 611.3a), as a whole line of
 /// a one-faced card: "Equipped creature gets +1/+1 and has trample.", "Enchanted creature has flying and first strike.",
-/// "Enchanted creature gets -2/-2." Also reads a single keyword granted to creatures you control or attacking creatures
-/// you control, and fixed power and toughness bonuses for controlled permanents of a printed creature subtype.
+/// "Enchanted creature gets -2/-2." Also reads a single keyword granted to all, other, or attacking creatures you
+/// control, and fixed power and toughness bonuses for controlled permanents of a printed creature subtype.
 /// The power and toughness change applies in layer 7c (CR 613.4c) and the keywords in layer 6 (CR 613.1f).
 /// The subject is "Equipped creature" on an Equipment (CR 301.5) and "Enchanted creature" on an Aura (CR 303.4); the
 /// verb agrees with it, and a card that is also a creature (Bestow, Reconfigure) is not read.
@@ -53,7 +53,7 @@ public sealed partial class StaticBonusFamily : WholeLineFamily, IAbilitySourceW
         RegexOptions.CultureInvariant);
 
     private static readonly Regex Parameters = new(
-        @"^(?<subject>equipped|enchanted|creatures-you-control|attacking-creatures-you-control)(?: (?<power>[+-]\d+)/(?<toughness>[+-]\d+))?(?: (?<keywords>[a-z ]+(?:\|[a-z ]+)*))?$",
+        @"^(?<subject>equipped|enchanted|creatures-you-control|other-creatures-you-control|attacking-creatures-you-control)(?: (?<power>[+-]\d+)/(?<toughness>[+-]\d+))?(?: (?<keywords>[a-z ]+(?:\|[a-z ]+)*))?$",
         RegexOptions.CultureInvariant);
 
     public StaticBonusFamily() : base("static-bonus", "CR 301.5", "CR 303.4", "CR 611.3a", "CR 613.1f", "CR 613.4c")
@@ -76,7 +76,7 @@ public sealed partial class StaticBonusFamily : WholeLineFamily, IAbilitySourceW
         CardSubtype? GroupSubtype = null, bool ExcludesSource = false)
     {
         internal bool Equipment => Subject == Equipped;
-        internal bool IsGroup => Subject is Controlled or Attacking;
+        internal bool IsGroup => Subject is Controlled or OtherControlled or Attacking;
         internal bool AttackingOnly => Subject == Attacking;
     }
 
@@ -142,7 +142,7 @@ public sealed partial class StaticBonusFamily : WholeLineFamily, IAbilitySourceW
         return Seq.Of<AbilityDef>(parts switch
         {
             { GroupSubtype: { } subtype, Change: { } change } => new AbilityDef.Static(GroupPtEffect(subtype, change, parts.ExcludesSource)),
-            { IsGroup: true } => GroupKeyword(SliceInfo.Sentence(parts.Keywords[0]), parts.AttackingOnly),
+            { IsGroup: true } => GroupKeyword(SliceInfo.Sentence(parts.Keywords[0]), parts.Subject),
             _ => new AbilityDef.Static(Effect(parts.Change, parts.Keywords.Select(SliceInfo.Sentence))),
         });
     }
@@ -270,7 +270,8 @@ public sealed partial class StaticBonusFamily : WholeLineFamily, IAbilitySourceW
             if (items.Any(item => !IsReadKeyword(item)) || items.Distinct(StringComparer.Ordinal).Count() != items.Length) return null;
             keywords = [.. items];
         }
-        var parts = new Parts(m.Groups["subject"].Value, change, keywords);
+        var subject = m.Groups["subject"].Value;
+        var parts = new Parts(subject, change, keywords, ExcludesSource: subject == OtherControlled);
         if (parts.IsGroup) return change is null && keywords.Length == 1 ? parts : null;
         return change is null && keywords.IsEmpty ? null : parts;
     }

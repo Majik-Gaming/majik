@@ -77,6 +77,8 @@ public sealed class StaticBonusFamilyWriterTests
     [Theory]
     [InlineData("Creatures you control have haste.", "creatures-you-control haste", "ObjectFilter.YouControl")]
     [InlineData("Attacking creatures you control have double strike.", "attacking-creatures-you-control double strike", "ObjectFilter.Attacking")]
+    [InlineData("Other creatures you control have haste.", "other-creatures-you-control haste", "ObjectFilter.Other")]
+    [InlineData("Other creatures you control have trample.", "other-creatures-you-control trample", "ObjectFilter.Other")]
     public void RoundTripsAGroupGrant(string line, string parameters, string filter)
     {
         var reading = Read(line, "Enchantment")!;
@@ -89,6 +91,7 @@ public sealed class StaticBonusFamilyWriterTests
     [Theory]
     [InlineData("Creatures you control have haste.")]
     [InlineData("Attacking creatures you control have double strike.")]
+    [InlineData("Other creatures you control have trample.")]
     public void AGroupGrantMustBeItsOwnUnconditionalParagraph(string line)
     {
         var station = Row("Fixture Station", "Artifact — Spacecraft", text: $"Station\n2+ | Flying\n{line}",
@@ -107,7 +110,7 @@ public sealed class StaticBonusFamilyWriterTests
     [InlineData("Creatures you control have melee.")]
     [InlineData("Creatures you control have haste and flying.")]
     [InlineData("Creatures you control have haste as long as it's your turn.")]
-    [InlineData("Other creatures you control have haste.")]
+    [InlineData("Other creatures you control have ward {2}.")]
     [InlineData("Attacking Goblins you control have double strike.")]
     [InlineData("Creatures your opponents control have haste.")]
     public void LeavesOtherGroupChangesToTheirOwnShape(string line) => Read(line, "Enchantment").Should().BeNull();

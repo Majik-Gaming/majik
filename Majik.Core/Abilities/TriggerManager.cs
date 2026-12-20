@@ -851,6 +851,20 @@ public class TriggerManager
     // evaluated against nothing.
     internal bool HasManaAdded { get { AbilitiesSnapshot(); return _addedMana.Length != 0; } }
 
+    // With control stable through payment, an added-mana listener can only see
+    // mana its controller receives. Keep tap listeners with other recipients
+    // or side effects conservative, including ones that could become active.
+    internal bool CouldStartManaChainWithStableControllers(Player payer)
+    {
+        AbilitiesSnapshot();
+        if (_addedMana.Length == 0) return false;
+        foreach (var ability in _addedMana)
+            if (ability.Controller == payer) return true;
+        foreach (var ability in _tappedMana)
+            if (ability.CanRedirectOrApplyRider) return true;
+        return false;
+    }
+
     // When a reader can change a permanent's characteristics during the deposit,
     // consider even currently suppressed listeners and all prospective controllers.
     internal bool CouldStartManaChain(ValueObjects.ManaCounts output, bool tapped)

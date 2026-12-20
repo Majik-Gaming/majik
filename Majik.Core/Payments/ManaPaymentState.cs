@@ -123,7 +123,6 @@ internal sealed record ManaPaymentState(Player Payer, ManaPool Pool, int Life, i
     internal static bool TypeFactsStayDuringPayment(Player payer, IReadOnlySet<ICard> departures, IReadOnlySet<ICard>? counters)
     {
         if (payer.Game is not { } game) return true;
-        if (game.Services.Triggers.HasManaAdded) return false;
         foreach (var effect in game.Services.Effects.RegisteredEffects)
         {
             if (!effect.ChangesCharacteristics || effect.Layer > Layer.Type) continue;
@@ -153,7 +152,7 @@ internal sealed record ManaPaymentState(Player Payer, ManaPool Pool, int Life, i
                     || definition.Duration is DurationDef.Conditional))
                 return false;
         }
-        return true;
+        return !game.Services.Triggers.CouldStartManaChainWithStableControllers(payer);
 
         bool Independent(ContinuousEffectDef definition, ICard? source, ICard? recipient, BoundDuration? bound)
         {

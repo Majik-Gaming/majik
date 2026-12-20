@@ -1,0 +1,6 @@
+card	line	proved by	text
+Viashivan Dragon	hash	229067699d05f614	
+Viashivan Dragon	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R}{R}{G}{G} Creature — Dragon 4/4
+Viashivan Dragon	1	family:combat-keyword(flying)	Flying
+Viashivan Dragon	2	family:pump-until-end-of-turn(fixed-self-power;1;0;{R})	{R}: This creature gets +1/+0 until end of turn.
+Viashivan Dragon	3	family:pump-until-end-of-turn(fixed-self-toughness;0;1;{G})	{G}: This creature gets +0/+1 until end of turn.

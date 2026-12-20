@@ -131,7 +131,7 @@ public sealed class TriggeredMayInventoryTests
             .Select(c => (c.Name, c.Lines.FirstOrDefault(l => !IsPermissionOnly(l)) ?? "permission:" + c.Lines[0]));
     }
 
-    private enum Drive { Cast, Dies, OtherDies, Battlefield, OpponentCastCounter, EquipmentEnters, DragonEntersWithGraveyardSource, Unmeasured }
+    private enum Drive { Cast, Dies, OtherDies, Battlefield, LinkedExileHit, OpponentCastCounter, EquipmentEnters, DragonEntersWithGraveyardSource, Unmeasured }
 
     private const string ReturnForRedAfterDragon =
         "Whenever a Dragon you control enters, you may pay {R}. If you do, return this card from your graveyard to your hand.";
@@ -144,6 +144,8 @@ public sealed class TriggeredMayInventoryTests
         if (Regex.IsMatch(line, @"^(?:[A-Z][A-Za-z' ]* — )?When(?:ever)? this [a-z]+(?: or [a-z]+)? enters\b")) return Drive.Cast;
         if (Regex.IsMatch(line, @"^(?:[A-Z][A-Za-z' ]* — )?When(?:ever)? this [a-z]+ (?:enters or )?(?:dies|is put into a graveyard from the battlefield)")) return Drive.Dies;
         if (Regex.IsMatch(line, @"^Whenever (?:a|an|another) [^,]*(?:dies|is put into a graveyard from the battlefield)")) return Drive.OtherDies;
+        if (line.EndsWith(", if there are cards exiled with it, you may play one of them without paying its mana cost.", StringComparison.Ordinal))
+            return Drive.LinkedExileHit;
         if (Regex.IsMatch(line, @"^(?:[A-Z][A-Za-z' ]* — )?(Whenever this [a-z]+ (?:enters or )?attacks|Whenever you attack|Whenever this [a-z]+ deals combat damage to a player|Whenever (?:you|a player) casts?\b|Whenever a land you control enters|Whenever (?:another|a) (?:nontoken )?creature (?:you control )?[^,]*enters|At the beginning of (?:your|each) (?:upkeep|end step)|At the beginning of your second main phase|At the beginning of the end step)")) return Drive.Battlefield;
         if (Regex.IsMatch(line, @"^Whenever an Equipment you control enters,")) return Drive.EquipmentEnters;
         if (line == ReturnForRedAfterDragon) return Drive.DragonEntersWithGraveyardSource;
@@ -167,20 +169,22 @@ public sealed class TriggeredMayInventoryTests
     private static async Task<Measure> Play(string name, Drive drive, string typeLine)
     {
         var isLand = typeLine.Contains("Land", StringComparison.Ordinal);
-        var inHand = drive == Drive.Cast;
+        var inHand = drive is Drive.Cast or Drive.LinkedExileHit;
         var inGraveyard = drive == Drive.DragonEntersWithGraveyardSource;
         var sourceZone = inHand ? ZoneType.Hand : inGraveyard ? ZoneType.Graveyard : ZoneType.Battlefield;
         var hand = new List<string> { "Mountain", "Lightning Bolt", "Memnite", "Grizzly Bears", "Vindicate", "Mind Stone" };
         if (inHand) hand.Insert(0, name);
         if (drive == Drive.EquipmentEnters) hand.Add("Bonesplitter");
         if (inGraveyard) hand.Add("Dragon Whelp");
+        var library = drive == Drive.LinkedExileHit ? Enumerable.Repeat("Grizzly Bears", Library.Length).ToArray()
+            : LibraryFor.GetValueOrDefault(name, Library);
         // CR 118.3: the sacrifice payment is only offered with a Food available.
         string[] food = name == "Bristlebud Farmer" ? ["Gingerbrute"] : [];
         string[] bobHand = drive == Drive.OpponentCastCounter ? ["Ornithopter"] : ["Lightning Bolt", "Island", "Grizzly Bears"];
         var t = LiveTable.Create(
             new Seat(Hand: [.. hand], Battlefield: sourceZone == ZoneType.Battlefield
                     ? [.. Lands, "Grizzly Bears", "Mind Stone", name, .. food] : [.. Lands, "Grizzly Bears", "Mind Stone"],
-                Graveyard: inGraveyard ? [.. Graveyard, name] : Graveyard, Library: LibraryFor.GetValueOrDefault(name, Library)),
+                Graveyard: inGraveyard ? [.. Graveyard, name] : Graveyard, Library: library),
             // Bob holds cards (a look at or reveal of his hand has a nonland card) and has a flyer.
             new Seat(Hand: bobHand, Battlefield: ["Plains", "Island", "Ornithopter"],
                 Library: ["Grizzly Bears", "Lightning Bolt", "Island", "Mountain"]));
@@ -204,12 +208,11 @@ public sealed class TriggeredMayInventoryTests
 
         void StackLibrary()
         {
-            var order = LibraryFor.GetValueOrDefault(name, Library);
             var lib = t.Alice.Zones.Library;
             var placed = new HashSet<ICard>();
-            for (var i = 0; i < order.Length; i++)
+            for (var i = 0; i < library.Length; i++)
             {
-                var c = lib.GetCards().FirstOrDefault(x => x.Name == order[i] && !placed.Contains(x));
+                var c = lib.GetCards().FirstOrDefault(x => x.Name == library[i] && !placed.Contains(x));
                 if (c is null) continue;
                 placed.Add(c);
                 lib.RemoveCard(c);
@@ -222,6 +225,13 @@ public sealed class TriggeredMayInventoryTests
         {
             case Drive.Cast:
                 steps.Add(() => { StackLibrary(); return isLand ? new PlayLandCommand(card.InstanceId) : LiveTable.Cast(card); });
+                break;
+            case Drive.LinkedExileHit:
+                t.KeepOpeningHands = true;
+                steps.Add(() => { StackLibrary(); return LiveTable.Cast(card); });
+                t.AttackAnswer = prompt => prompt.PlayerId == t.Alice.Id
+                    && card is Permanent { Zone: ZoneType.Battlefield, HasSummoningSickness: false }
+                    ? new DeclareAttackersCommand([new(card.InstanceId, t.Bob.Id)]) : null;
                 break;
             case Drive.Dies:
                 t.PreferTargets.Add(card.InstanceId);
@@ -262,7 +272,13 @@ public sealed class TriggeredMayInventoryTests
             }, firstPlayerSlot: 1);
         }
         else
-            await t.RunAsync(t.InMain([.. steps]), maxTurns: drive == Drive.Battlefield ? 3 : 1);
+            await t.RunAsync(t.InMain([.. steps]), maxTurns: drive is Drive.Battlefield or Drive.LinkedExileHit ? 3 : 1);
+        if (drive == Drive.LinkedExileHit)
+        {
+            t.Problems.Should().BeEmpty();
+            asks.Should().ContainSingle(ask => ask.Contains(nameof(ChooseModeCommand), StringComparison.Ordinal),
+                "the combat hit must offer both linked cards in one choice");
+        }
         if (inGraveyard)
         {
             t.Problems.Should().BeEmpty();

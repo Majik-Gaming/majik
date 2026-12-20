@@ -1,0 +1,6 @@
+card	line	proved by	text
+Waterfront District	hash	1da0f78bb275377b	
+Waterfront District	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Land
+Waterfront District	1	family:enters-tapped(this)	This land enters tapped.
+Waterfront District	2	family:tap-for-mana(U or B)	{T}: Add {U} or {B}.
+Waterfront District	3	family:sacrifice-source-fixed-draw({2}{U}{B};1;tap;land)	{2}{U}{B}, {T}, Sacrifice this land: Draw a card.

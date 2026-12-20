@@ -1,5 +1,6 @@
 using FluentAssertions;
 using Majik.Core.Abilities;
+using Majik.Core.CardData;
 using Majik.Core.CardData.Factories;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
@@ -326,6 +327,79 @@ public sealed class ManaPaymentGroupedSourceTests(ITestOutputHelper output)
         var named = request.PlanFrom(lands.Cast<ICard>().Append(verge).Append(counterSource).ToArray());
         (await Payment.ExecuteAsync(request.Cost, named, request.Context, game.Context())).Paid.Should().BeTrue();
         you.ManaPool.IsEmpty.Should().BeTrue();
+    }
+
+    [Theory]
+    [InlineData(6, false, true)]
+    [InlineData(8, false, true)]
+    [InlineData(10, false, true)]
+    [InlineData(12, false, true)]
+    [InlineData(6, true, true)]
+    [InlineData(8, true, true)]
+    [InlineData(10, true, true)]
+    [InlineData(12, true, true)]
+    [InlineData(12, false, false)]
+    [InlineData(12, true, false)]
+    public async Task AnOpposingManaAddedTriggerLeavesIndependentForestPaymentsGrouped(int forests, bool wall, bool attached)
+    {
+        using var game = new TestGame();
+        var you = game.Alice;
+        game.SetTurn(you);
+        var verge = Place(game, "Hushwood Verge").Single();
+        if (attached) await AttachSeasClaim(game);
+        game.SetTurn(game.Bob);
+        var sun = (Card)await game.EnterAsync(game.Bob, "Caged Sun");
+        ColorChoice.Of(sun)!.Choose(ManaColor.Blue);
+        game.Services.Triggers.HasManaAdded.Should().BeTrue();
+        game.SetTurn(you);
+        var sources = Place(game, "Forest", forests);
+        sources.Add(verge);
+        if (wall) sources.Add(Place(game, "Wall of Roots").Single());
+        var cost = $"{{{forests + (wall ? 1 : 0)}}}{{W}}";
+
+        var (payment, _) = Select(game, cost);
+        payment.Should().NotBeNull();
+        payment!.Steps!.Select(step => step.Source).Should().BeEquivalentTo(sources);
+        ManaPaymentResolver.SearchStatesTotal.Should().BeLessThanOrEqualTo((wall ? 30 : 16) * forests);
+
+        if (forests != 6) return;
+        var request = TestPayments.Request(you, cost);
+        var named = request.PlanFrom(sources.Cast<ICard>().ToArray());
+        var receipt = await Payment.ExecuteAsync(request.Cost, named, request.Context, game.Context());
+        receipt.Paid.Should().BeTrue();
+        receipt.Spent.Select(unit => unit.Source).Should().BeEquivalentTo(sources.Select(source => source.Ref));
+        you.ManaPool.IsEmpty.Should().BeTrue();
+        game.Bob.ManaPool.IsEmpty.Should().BeTrue();
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task AReachableManaAddedTriggerPaysWithItsOwnManaUnit(bool stolen)
+    {
+        using var game = new TestGame();
+        var you = game.Alice;
+        game.SetTurn(you);
+        var verge = Place(game, "Hushwood Verge").Single();
+        await AttachSeasClaim(game);
+        var sun = (Permanent)await game.EnterAsync(stolen ? game.Bob : you, "Caged Sun");
+        ColorChoice.Of(sun)!.Choose(ManaColor.Green);
+        if (stolen) game.Services.Effects.Register(ControlEffects.Gain(sun, you));
+        var forest = Place(game, "Forest").Single();
+        sun.Controller.Should().BeSameAs(you);
+
+        const string cost = "{G}{G}{W}";
+        var (payment, _) = Select(game, cost);
+        payment.Should().NotBeNull();
+        payment!.Steps!.Select(step => step.Source).Should().BeEquivalentTo([verge, forest]);
+        var request = TestPayments.Request(you, cost);
+        request.Proposal.Should().NotBeNull();
+        var receipt = await Payment.ExecuteAsync(request.Cost, request.Proposal!, request.Context, game.Context());
+        receipt.Paid.Should().BeTrue();
+        receipt.Spent.Select(unit => unit.Source).Should().BeEquivalentTo([verge.Ref, forest.Ref, sun.Ref]);
+        receipt.Spent.Should().ContainSingle(unit => unit.Source == sun.Ref && unit.Color == ManaColor.Green);
+        you.ManaPool.IsEmpty.Should().BeTrue();
+        game.Bob.ManaPool.IsEmpty.Should().BeTrue();
     }
 
     private static async Task AttachSeasClaim(TestGame game)

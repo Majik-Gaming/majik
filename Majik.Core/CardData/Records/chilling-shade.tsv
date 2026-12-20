@@ -1,0 +1,5 @@
+card	line	proved by	text
+Chilling Shade	hash	2ae5e8e2c1fabf4f	
+Chilling Shade	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Snow Creature — Shade 1/1
+Chilling Shade	1	family:combat-keyword(flying)	Flying
+Chilling Shade	2	family:pump-until-end-of-turn(fixed-self-toughness;1;1;{S})	{S}: This creature gets +1/+1 until end of turn.

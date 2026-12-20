@@ -1,0 +1,4 @@
+card	line	proved by	text
+Parapet Watchers	hash	e19b560b0c31ae4c	
+Parapet Watchers	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Creature — Kithkin Soldier 2/2
+Parapet Watchers	1	family:pump-until-end-of-turn(fixed-self-toughness;0;1;{W/U})	{W/U}: This creature gets +0/+1 until end of turn.

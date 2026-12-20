@@ -67,8 +67,8 @@ public class HiveOfTheEyeTyrantTests
             "{T}: Add {B} mana ability is wired");
         card.Abilities.OfType<ActivatedAbility>().Should().HaveCount(1,
             "{3}{B} animate ability is wired");
-        card.Abilities.OfType<TriggeredAbility>().Should().HaveCount(1,
-            "the attack-trigger shape is attached for inspection");
+        card.Abilities.OfType<TriggeredAbility>().Should().BeEmpty(
+            "the animation grants the attack trigger");
     }
 
     // -----------------------------------------------------------------------

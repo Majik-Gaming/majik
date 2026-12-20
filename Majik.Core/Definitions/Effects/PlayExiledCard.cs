@@ -14,7 +14,8 @@ public abstract partial record EffectDef
     /// card the ability's source exiled (hideaway, CR 702.75a), played as the ability resolves. The condition is part of the effect (CR 608.2c),
     /// asked as it resolves, with "you" the ability's controller (CR 109.5) and the source as it is or as it left (CR 400.7); when it does not
     /// hold, nothing happens and the card stays exiled. The cards are the ones this object exiled, never another object's, even of the same card
-    /// (CR 607.2a). If that link contains several cards, the controller may play them in the order they choose (CR 607.3, 608.2g).
+    /// (CR 607.2a). If that link contains several cards, the controller chooses which to play. With <see cref="AtMostOne"/>,
+    /// the instruction offers a single play from those options (CR 607.3, 608.2g).
     /// A spell is cast through the game's cast path (its targets, additional costs and choices as for any cast; X is 0, CR 107.3b); a
     /// land is played only on its controller's own turn and with a land play left, else that part of the effect is ignored and the card stays
     /// (CR 305.2b, 305.3). The main phase and the empty stack of a land play taken with priority are not asked (CR 608.2g). The player is
@@ -22,6 +23,12 @@ public abstract partial record EffectDef
     /// a condition that fails. This is not a permission that lasts (<see cref="Keywords.ExilePlayPermission"/>): the card is played now or not.</summary>
     public sealed record PlayExiledCard(ConditionDef? If = null) : EffectDef
     {
+        /// <summary>The instruction offers one of the linked cards (CR 607.3). The choice belongs to this resolution.</summary>
+        public bool AtMostOne { get; init; }
+
+        internal override string? SourceIn(CardText.DefinitionSourceWriter writer) =>
+            AtMostOne && If is null ? "new EffectDef.PlayExiledCard { AtMostOne = true }" : null;
+
         internal override Func<GameContext, object, bool> WouldChangeSource => CouldPlayNow;
 
         private bool CouldPlayNow(GameContext game, object source)
@@ -80,6 +87,7 @@ public abstract partial record EffectDef
                     await game.PlayLandWhileResolving!(you, option.Card, face == Face.Back, rc, rc.Ct).ConfigureAwait(false);
                 else
                     await game.CastWhileResolving!(you, option.Card, free, rc.Ct).ConfigureAwait(false);
+                if (AtMostOne) return;
             }
         }
 

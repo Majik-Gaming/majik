@@ -1,0 +1,5 @@
+card	line	proved by	text
+Wall of Faith	hash	f798f3bfb6b2583c	
+Wall of Faith	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Creature — Wall 0/5
+Wall of Faith	1	family:combat-keyword(defender)	Defender
+Wall of Faith	2	family:pump-until-end-of-turn(fixed-self-toughness;0;1;{W})	{W}: This creature gets +0/+1 until end of turn.

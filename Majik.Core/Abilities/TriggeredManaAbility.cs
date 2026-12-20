@@ -49,6 +49,8 @@ internal sealed class TappedForManaAbility(object source, Player controller,
     Func<TriggeredManaAbility, ManaProduction, bool>? rider = null, bool expiresAtCleanup = false)
     : TriggeredManaAbility(source, controller, expiresAtCleanup, restriction)
 {
+    internal bool CanRedirectOrApplyRider => recipient is not null || rider is not null;
+
     internal ManaFiring? Match(ManaProduction production)
     {
         if (!matches(this, production)) return null;

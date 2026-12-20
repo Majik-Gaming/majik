@@ -70,6 +70,15 @@ internal sealed class ExileLinks
         return cards;
     }
 
+    /// <summary>Whether the indicated linked abilities have exiled any card that is still there.</summary>
+    public bool HasCards(ObjectRef source, Layers.Timestamp copyEffect)
+    {
+        if (!_bySource.TryGetValue(source, out var links)) return false;
+        foreach (var link in links)
+            if (link.CopyEffect == copyEffect && IsStillThere(link)) return true;
+        return false;
+    }
+
     /// <summary>Take <paramref name="card"/> off the list of
     /// <paramref name="source"/> (Dauthi Voidwalker's void counter, removed).</summary>
     public void Remove(ObjectRef source, ICard card, Layers.Timestamp copyEffect = default)
