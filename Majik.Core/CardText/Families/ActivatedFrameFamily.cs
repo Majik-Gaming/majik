@@ -20,7 +20,7 @@ public sealed partial class ActivatedFrameFamily : INodeFamily<ActivatedAbilityD
     /// (<see cref="KeywordNames"/>), the words before a dash that a rule or a printed condition goes with.</summary>
     private static readonly FrozenSet<string> AbilityWords = new[]
     {
-        "Adamant", "Bloodrush", "Channel", "Cohort", "Corrupted", "Coven", "Delirium", "Domain", "Federation", "Ferocious", "Formidable",
+        "Adamant", "Bloodrush", "Channel", "Cohort", "Corrupted", "Coven", "Delirium", "Domain", "Enrage", "Federation", "Ferocious", "Formidable",
         "Grandeur", "Hellbent", "Imprint", "Landfall", "Magecraft", "Metalcraft", "Morbid", "Paradox", "Parley", "Power-up", "Radiance",
         "Raid", "Renew", "Strange new worlds", "Threshold",
     }.ToFrozenSet(StringComparer.Ordinal);

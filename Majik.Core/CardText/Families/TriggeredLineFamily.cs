@@ -42,6 +42,7 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
     internal const string EntryRevealFirstLand = "entry-reveal-first-land";
     internal const string ObjectEntersBatch = "object-enters-batch";
     internal const string CombatDamage = "combat-damage";
+    internal const string DamageReceivedDraw = "damage-received-draw";
     internal const string CreaturesHit = "your-creatures-hit";
     internal const string SubtypeCombatHitDraw = "subtype-combat-hit-draw";
     internal const string Step = "your-step";
@@ -71,7 +72,7 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
         Expend, StepIf, EntersIf, UpkeepLandTokens, SpellCastDraw, SpellCastPower, OptionalEntersYours, OptionalEntersAny,
         OpponentCastCounter, PlayerCastCounter,
         UpkeepExilePlay, BecomesTargetDamage, EntryToughnessLife, MandatoryPlayerCastCounter, QualifiedAttackStun,
-        EachCombatDouble, EntryGoldCounter, EntryRevealFirstLand, InterveningAttackForm, ExpendOpponentDamage,
+        EachCombatDouble, EntryGoldCounter, EntryRevealFirstLand, DamageReceivedDraw, InterveningAttackForm, ExpendOpponentDamage,
         SubtypeCombatHitDraw, FilteredCastOpponentDamage,
     ];
 
@@ -86,6 +87,7 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
         if (frame.When is TriggerDef.EachCombat || frame.Effect is EffectDef.DoublePowerAndToughness)
             return IsEachCombatDouble(frame);
         if (frame.When is TriggerDef.AttacksSelf { While: not null }) return IsQualifiedAttackStun(frame);
+        if (frame.When is TriggerDef.DamageReceivedSelf) return IsDamageReceivedDraw(frame);
         if (frame.When is TriggerDef.ObjectAttacks) return IsAttackingSubtypeToken(frame);
         if (frame.Effect is EffectDef.BecomeCreatureForm) return IsInterveningAttackForm(frame);
         if (frame.Effect is EffectDef.ExileTopForPlay)
@@ -148,6 +150,13 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
                 } && put.Counter == CounterType.PlusOnePlusOne && PutCountersEffectFamily.Number(put.Count, put.Counter.Name) is not null
                 : Proved.Contains(PartitionOf(frame.When)));
     }
+
+    internal static bool IsDamageReceivedDraw(TriggeredAbilityDef frame) => frame is
+    {
+        When: TriggerDef.DamageReceivedSelf { PrintedReference: "this creature" },
+        Effect: EffectDef.Draw { Count: QuantityDef.Fixed { Value: 1 } },
+        Optional: false, If: null, Word: null or "Enrage", Targets.Count: 0,
+    };
 
     private static bool IsAttackingSubtypeToken(TriggeredAbilityDef frame) => frame is
     {
@@ -478,6 +487,7 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
         TriggerDef.ObjectEnters { Whose: TriggerPlayer.AnOpponent } => ObjectEntersOpponents,
         TriggerDef.ObjectEnters => ObjectEntersAny,
         TriggerDef.CombatDamageSelf => CombatDamage,
+        TriggerDef.DamageReceivedSelf => DamageReceivedDraw,
         TriggerDef.YourCreaturesHitAPlayer => CreaturesHit,
         TriggerDef.YourCreatureSubtypeHitsAPlayer => SubtypeCombatHitDraw,
         TriggerDef.YourStep => Step,

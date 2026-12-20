@@ -1,0 +1,7 @@
+family	partition	scenario	result	games	exclusions
+triggered	damage-received-draw	Baseline	passed	TriggeredLineProofTests.Baseline_EveryReadingDoesWhatItsWordsSay	-
+triggered	damage-received-draw	ControlChange	passed	RipjawRaptorInAGameTests.TheFiringKeepsTheControllerAtTheDamageEvent	-
+triggered	damage-received-draw	LastKnownInformation	passed	RipjawRaptorInAGameTests.LethalSimultaneousDamageStillDrawsForTheThirdSeat	-
+triggered	damage-received-draw	ThreeSeats	passed	RipjawRaptorInAGameTests.LethalSimultaneousDamageStillDrawsForTheThirdSeat	-
+triggered	damage-received-draw	Replacement	passed	RipjawRaptorInAGameTests.FullyPreventingDamageProducesNoFiring	-
+triggered	damage-received-draw	Copy	passed	RipjawRaptorInAGameTests.ACopyAndTheOriginalEachSeeTheirOwnCombinedDamage	-
