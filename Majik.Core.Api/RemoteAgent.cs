@@ -27,7 +27,7 @@ namespace Majik.Core.Api;
 /// engine's current expectation.
 /// </summary>
 public sealed class RemoteAgent : IPlayerAgent, Majik.Core.Decisions.ILibraryPickScreen, Majik.Core.Decisions.IEntryPromptScreen,
-    ICorrectionDecider, IPendingDecision
+    INumberPromptScreen, ICorrectionDecider, IPendingDecision
 {
     private readonly Player _player;
     private readonly Func<Guid, ICard?>? _cardLookup;
@@ -1323,6 +1323,9 @@ public sealed class RemoteAgent : IPlayerAgent, Majik.Core.Decisions.ILibraryPic
     public Task<int> ChooseXAsync(GameContext ctx, ICard source, CancellationToken ct = default) =>
         PresentNumber(ctx, source, null, null, ct);
 
+    Task<int> INumberPromptScreen.ShowNumberAsync(GameContext view, ChooseNumber number, CancellationToken ct) =>
+        PresentNumber(view, number.Context.Source, number, null, ct);
+
     private Task<int> PresentNumber(GameContext? ctx, ICard? source, ChooseNumber? number, ReviewEditor<int>? review,
         CancellationToken ct)
     {
@@ -1330,7 +1333,8 @@ public sealed class RemoteAgent : IPlayerAgent, Majik.Core.Decisions.ILibraryPic
         {
             throw new InvalidOperationException("A prompt is already pending.");
         }
-        Judge<int>(new ChooseNumber(_player, Asks(DecisionReason.X)).Check);
+        var asked = number is { CanPayAmount: not null } ? number : new ChooseNumber(_player, Asks(DecisionReason.X));
+        Judge<int>(asked.Check);
         _pendingPayload = new PromptPayload(MinX: number?.Min ?? 0, MaxX: number?.Max ?? AffordableMaxX(ctx, source));
         try
         {

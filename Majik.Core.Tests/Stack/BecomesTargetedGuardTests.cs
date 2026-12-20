@@ -54,8 +54,8 @@ public sealed class BecomesTargetedGuardTests
             .Should().BeEquivalentTo(new Dictionary<string, int>
             {
                 ["Majik.Core/Abilities/ActivatedAbility.cs"] = 6,
-                // 8: the one that imports the targets a firing had as a copy of the game carries it (#6048, CR 400.7).
-                ["Majik.Core/Abilities/TriggeredAbility.cs"] = 8,
+                // The reflexive stack copy inherits held incarnations before OntoTheStack announces its final targets (CR 707.10c).
+                ["Majik.Core/Abilities/TriggeredAbility.cs"] = 9,
             });
         Count(new Regex(@"\.TargetsChanged\s*\(")).Should().BeEquivalentTo(
             new Dictionary<string, int> { ["Majik.Core/Targeting/TargetChange.cs"] = 1 });

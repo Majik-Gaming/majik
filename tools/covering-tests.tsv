@@ -673,10 +673,12 @@ Majik.Core/Players/**	Majik.Core.Tests	class	Multiplayer.ThreeSeatTableTests	2.4
 Majik.Core/Players/**	Majik.Core.Tests	class	Players.Agents.GraveyardHateInventoryTests	2.73	mirror: a scan of that subsystem
 Majik.Core/Players/Agents/**	Majik.Bot.Tests	class	BotBaselinePromptTests	0.349	#6171: focused behaviour or mixed scan and game
 Majik.Core/Players/Player.cs	Majik.Core.Tests	class	Simulation.EveryFieldInAGameCopyTests	-	#6173: trusted copy field coverage
+Majik.Core/Players/Player.cs	Majik.Core.Api.Tests	class	ManaEmptiesAsStepsEndInAGameTests	-	CR 500.5: retained mana keeps its provenance across ordinary boundaries
 Majik.Core/Players/VentureState.cs	Majik.Core.Tests	class	Simulation.EveryFieldInAGameCopyTests	-	#6173: state a game copy writes out member by member
 Majik.Core/Primitives/**	Majik.Core.Tests	class	Primitives.CardDrawScanTests	2.935	mirror: a scan of that subsystem
 Majik.Core/Primitives/**	Majik.Core.Tests	class	Primitives.ExileUntilSourceLeavesGuardTests	3.323	mirror: a scan of that subsystem, left out of @always for its cost (3.323 s) or its game
 Majik.Core/Primitives/**	Majik.Core.Tests	class	Primitives.ResolutionPaymentRoutingGuardTests	9.521	mirror: a scan of that subsystem, left out of @always for its cost (9.521 s) or its game
+Majik.Core/Primitives/ResolutionPayment.cs	Majik.Core.Api.Tests	class	Families.LeylineTyrantInAGameTests	-	CR 118.2: exact voluntary payment before reflexive announcement
 Majik.Core/Primitives/**	Majik.Core.Tests	class	Primitives.TransformingGuardTests	1.546	mirror: a scan of that subsystem, left out of @always for its cost (1.546 s) or its game
 Majik.Core/Rules/**	Majik.Core.Tests	class	Rules.LegendRuleGuardTests	0.728	#6171: focused behaviour or mixed scan and game
 Majik.Core/Rules/**	Majik.Core.Tests	class	Rules.ProtectionQualityGuardTests	6.278	mirror: a scan of that subsystem, left out of @always for its cost (6.278 s) or its game
@@ -846,6 +848,12 @@ Majik.Core/CardText/Families/EntersDividedDamageFamily.cs	Majik.Core.Tests	class
 Majik.Core/Targeting/TargetCollection.cs	Majik.Core.Api.Tests	class	Families.DragonlordAtarkaInAGameTests	-	CR 601.2d: the announced amount limits the number of distinct targets
 Majik.Core/Definitions/Frames/TriggeredAbilityDef.cs	Majik.Core.Tests	class	Simulation.TargetlessTriggerModesTests	-	#6586: typed single-mode announcement and fork entries
 Majik.Core/Abilities/TriggerManager.cs	Majik.Core.Api.Tests	class	Families.TargetlessTriggerModeReplayTests	-	#6586: replay the choice before priority at four seats
+Majik.Core/Abilities/ReflexiveTrigger.cs	Majik.Core.Api.Tests	class	Families.LeylineTyrantInAGameTests	-	CR 603.12: source stamp, target and receipt in independent firings
+Majik.Core/ValueObjects/ManaPool.cs	Majik.Core.Api.Tests	class	ManaEmptiesAsStepsEndInAGameTests	-	CR 500.5: combat and turn mana retire across retained boundaries
+Majik.Core/ValueObjects/ManaPool.cs	Majik.Core.Api.Tests	class	Families.LeylineTyrantInAGameTests	-	CR 106.6: retired duration preserves provenance and spending constraints
+Majik.Core/Abilities/ReflexiveTrigger.cs	Majik.Core.Tests	class	Simulation.FrameTriggersInAForkTests	-	Restore the separate paid firing while pending and on the stack
+Majik.Core/Definitions/Frames/StaticRetainManaDef.cs	Majik.Core.Tests	class	Definitions.DefinitionFrameBuildGuardTests	-	A typed mana retention frame installs its live rule change
+Majik.Core/Definitions/Frames/StaticRetainManaDef.cs	Majik.Core.Tests	class	Definitions.CopiedDefinitionCardsGuardTests	-	Rebuild the retained color when a permanent or token copies the source
 Majik.Core/Stack/OntoTheStack.cs	Majik.Core.Tests	class	Simulation.CopyChosenTriggerModeTests	-	#6586: copy the exact announced trigger entry
 Majik.Core/Stack/OntoTheStack.cs	Majik.Core.Api.Tests	class	Families.TargetlessTriggerModeReplayTests	-	#6586: replay an action that copies an announced trigger
 Majik.Core/Stack/ForkEntryIndex.cs	Majik.Core.Tests	class	Simulation.CastSpellPowerInAGameTests	-	CR 707.10: a fork cannot substitute a copy of the cast spell
