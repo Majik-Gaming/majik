@@ -8,8 +8,9 @@ namespace Majik.Core.Combat;
 /// <para>
 /// A node is one matching (<see cref="BlockMatching"/>) with the two restrictions on a whole declaration relaxed: an
 /// attacker that needs several blockers (CR 509.1b, 702.111b) may have fewer, and a creature that can't block alone
-/// (CR 506.5) may be alone. So its value bounds every legal declaration below it. A node whose matching breaks neither
-/// restriction is a legal declaration and needs no more work. Otherwise it splits on what it breaks, into cases that
+/// (CR 506.5) may be alone. An attacker's maximum is an upper capacity in the matching itself. The matching's value
+/// bounds every legal declaration below it. A node whose matching breaks neither relaxed restriction is a legal
+/// declaration. When a matching breaks one, the search splits on it into cases that
 /// together hold every legal declaration: the attacker stays unblocked or gets its minimum; or no creature that can't
 /// block alone blocks, or two different creatures block. Best bounds first.
 /// </para>
@@ -32,6 +33,8 @@ internal sealed class BlockSearch
     private readonly int[] _capacities;
     private readonly bool[] _cantBlockAlone;
     private readonly int[] _minimums;
+    private readonly int[]? _maximums;
+    private readonly bool _hasAttackerLimits;
     private readonly CombatDeclarationRules.BlockSearchWork? _work;
     private readonly long[] _values;
     private readonly long _scale;
@@ -50,13 +53,15 @@ internal sealed class BlockSearch
     /// <param name="capacities">How many attackers each blocker can block (CR 509.1a).</param>
     /// <param name="cantBlockAlone">Which blockers can't block alone (CR 506.5).</param>
     /// <param name="minimums">How many blockers each attacker needs (CR 509.1b).</param>
+    /// <param name="maximums">How many blockers each attacker can take, or null when none is limited (CR 509.1b).</param>
     public BlockSearch(IReadOnlyList<Pair> pairs, int preferred, int[] capacities, bool[] cantBlockAlone, int[] minimums,
-        CombatDeclarationRules.BlockSearchWork? work)
+        int[]? maximums, CombatDeclarationRules.BlockSearchWork? work)
     {
         _pairs = pairs;
         _capacities = capacities;
         _cantBlockAlone = cantBlockAlone;
         _minimums = minimums;
+        _maximums = maximums;
         _work = work;
         _degrees = new int[minimums.Length];
         _blockerUse = new int[capacities.Length];
@@ -85,6 +90,7 @@ internal sealed class BlockSearch
         var wanted = 0;
         for (var a = 0; a < minimums.Length; a++)
         {
+            _hasAttackerLimits |= MaximumAt(a) < available[a];
             if (minimums[a] == 1) ordinary++;
             else
             {
@@ -109,7 +115,7 @@ internal sealed class BlockSearch
             _values[i] = checked(pairs[i].Weight * _scale + (counts ? 1 : 0));
             _total = checked(_total + _values[i]);
             // An attacker with fewer pairs than it needs can't be blocked at all (CR 509.1b).
-            _usable[i] = available[a] >= minimums[a];
+            _usable[i] = available[a] >= minimums[a] && MaximumAt(a) >= minimums[a];
         }
         DropInterchangeable();
 
@@ -205,7 +211,7 @@ internal sealed class BlockSearch
     private Node? Solve(AttackerCase[] cases, AloneCase alone)
     {
         if (_work is not null) _work.Matchings++;
-        var flows = alone == AloneCase.Company || cases.Contains(AttackerCase.Quota);
+        var flows = _hasAttackerLimits || alone == AloneCase.Company || cases.Contains(AttackerCase.Quota);
         var chosen = flows ? Flow(cases, alone) : Greatest(cases, alone);
         if (chosen is null) return null;
         long value = 0;
@@ -216,6 +222,8 @@ internal sealed class BlockSearch
     private bool Open(int pair, AttackerCase[] cases, AloneCase alone) =>
         _usable[pair] && cases[_pairs[pair].Attacker] != AttackerCase.Unblocked
         && (alone != AloneCase.Without || !_cantBlockAlone[_pairs[pair].Blocker]);
+
+    private int MaximumAt(int attacker) => _maximums?[attacker] ?? int.MaxValue;
 
     // With no lower limit each blocker takes its most valuable pairs, whatever the others do.
     private List<int> Greatest(AttackerCase[] cases, AloneCase alone)
@@ -249,7 +257,8 @@ internal sealed class BlockSearch
         for (var i = 0; i < _pairs.Count; i++)
             _arcs[i] = Open(i, cases, alone) ? _matching.AddPair(_pairs[i].Blocker, _pairs[i].Attacker, _values[i]) : -1;
         for (var a = 0; a < _minimums.Length; a++)
-            _matching.AddAttacker(a, cases[a] == AttackerCase.Quota ? _minimums[a] : 0, compulsory);
+            _matching.AddAttacker(a, cases[a] == AttackerCase.Quota ? _minimums[a] : 0,
+                Math.Min(MaximumAt(a), _capacities.Length), compulsory);
 
         var solved = _matching.Maximize();
         if (_work is not null) _work.PeakArcs = Math.Max(_work.PeakArcs, _matching.Arcs);
@@ -276,7 +285,7 @@ internal sealed class BlockSearch
             if (pairsOf[a] is not { } mine) continue;
             // How many blocks two such attackers could take from these creatures, against what two would need.
             if (mine.Sum(i => Math.Min(_capacities[_pairs[i].Blocker], 2)) >= 2 * _minimums[a]) continue;
-            var key = $"{_minimums[a]}:" + string.Join(',',
+            var key = (_maximums is null ? $"{_minimums[a]}:" : $"{_minimums[a]}-{MaximumAt(a)}:") + string.Join(',',
                 mine.Select(i => (_pairs[i].Blocker, _values[i])).Order().Select(p => $"{p.Blocker}={p.Item2}"));
             if (seen.Add(key)) continue;
             foreach (var i in mine) _usable[i] = false;

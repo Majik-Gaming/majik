@@ -268,6 +268,18 @@ internal static class CombatSearch
 
         var attackerCount = attackers.Count;
         var blockerCount = oppBlockers.Count;
+        int[]? limits = null;
+        for (var a = 0; a < attackerCount; a++)
+        {
+            if (CombatDeclarationRules.MaxBlockers(attackers[a]) is not { } maximum || maximum >= blockerCount) continue;
+            if (limits is null)
+            {
+                limits = new int[attackerCount];
+                Array.Fill(limits, blockerCount);
+            }
+            limits[a] = maximum;
+        }
+        var counts = limits is null ? null : new int[attackerCount];
         double worstForBot = double.PositiveInfinity;
         bool anyEvaluated = false;
 
@@ -301,10 +313,12 @@ internal static class CombatSearch
             // rather than scoring it (scoring would let phantom blocks
             // depress the bot's view of the attack).
             bool legal = true;
+            if (counts is not null) Array.Clear(counts);
             for (int i = 0; i < blockerCount; i++)
             {
                 var ai = assignment[i];
-                if (ai >= 0 && !memo.CanBlock(oppBlockers[i], attackers[ai]))
+                if (ai >= 0 && (!memo.CanBlock(oppBlockers[i], attackers[ai])
+                    || counts is not null && ++counts[ai] > limits![ai]))
                 {
                     legal = false;
                     break;

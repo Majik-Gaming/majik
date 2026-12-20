@@ -222,6 +222,70 @@ public sealed class GateProjectDraftStateTests
         github.Requests.Select(r => r.Path).Should().Equal("/graphql", "/graphql", "/graphql", "/repos/Majik-Gaming/majik/issues/3902");
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ThePilotChecksEveryAliasAndUsesOnlyTheProjectCredentialForItsLookups(bool oneDraftMissing)
+    {
+        var aliases = new Dictionary<int, ProjectDraftIdentity>
+        {
+            [3606] = Draft,
+            [3661] = Draft with { ItemNodeId = "PVTI_fixture-other", DraftNodeId = "DI_fixture-other", RowId = Draft.RowId + 1 },
+            [3902] = Draft with { ItemNodeId = "PVTI_fixture-last", DraftNodeId = "DI_fixture-last", RowId = Draft.RowId + 2 },
+        };
+        var project = new FakeGitHub((_, request) =>
+        {
+            var expected = aliases.Values.ElementAt(request - 1);
+            if (oneDraftMissing && request == 2)
+                return new HttpResponseMessage(HttpStatusCode.NotFound) { ReasonPhrase = "redacted-response-detail" };
+            var response = JsonNode.Parse(CompleteResponse)!;
+            var node = response["data"]!["node"]!;
+            node["id"] = expected.ItemNodeId;
+            node["content"]!["id"] = expected.DraftNodeId;
+            node["fullDatabaseId"] = expected.RowId.ToString(System.Globalization.CultureInfo.InvariantCulture);
+            return Json(response.ToJsonString());
+        });
+        var legacy = new FakeGitHub((_, request) => request == 1
+            ? new HttpResponseMessage(HttpStatusCode.Gone)
+            : Json("""{"data":{"node":{"__typename":"Issue","id":"I_kwDOQo1KOs8AAAABjl_ifQ","number":3899,"state":"OPEN","repository":{"nameWithOwner":"Majik-Gaming/majik","visibility":"PUBLIC"}}}}"""));
+        using var projectClient = GitHubIssueState.CreateClient(project, "fixture-project");
+        var states = new GitHubIssueState(legacy, LegacyGateIssues.Repository, "fixture-legacy", 1, _ => { }, aliases, projectClient);
+
+        states.ReadOpenItems();
+        legacy.Requests.Should().BeEmpty("a Project pilot does not use the bulk issue listing");
+        states.UnreadablePilotAliases().Should().Equal(oneDraftMissing ? [3661] : []);
+        states.IsOpen(3606).Should().BeFalse();
+        states.IsOpen(3902).Should().BeFalse();
+        if (oneDraftMissing)
+        {
+            states.IsOpen(3661).Should().BeNull();
+            states.ProblemWith(3661).Should().Be("HTTP 404");
+        }
+        states.IsOpen(3899).Should().BeTrue();
+
+        project.Requests.Should().HaveCount(3).And.OnlyContain(r => r.Path == "/graphql" && r.AuthToken == "fixture-project");
+        project.Requests.Select(r => JsonNode.Parse(r.Body)!["variables"]!["id"]!.GetValue<string>())
+            .Should().Equal(aliases.Values.Select(alias => alias.ItemNodeId));
+        legacy.Requests.Select(r => r.Path).Should().Equal("/repos/Majik-Gaming/majik/issues/3899", "/graphql");
+        legacy.Requests.Should().OnlyContain(r => r.AuthToken == "fixture-legacy");
+        legacy.Requests[^1].Body.Should().Contain("GateIssueState").And.NotContain("GateProjectDraftState");
+    }
+
+    [Fact]
+    public void AProjectTransportFailureDoesNotExposeItsExceptionOrReadLegacyForTheAlias()
+    {
+        var project = new FakeGitHub((_, _) => throw new HttpRequestException("fixture-protected-network-detail"));
+        var legacy = new FakeGitHub((_, _) => Json("""{"state":"open"}"""));
+        using var projectClient = GitHubIssueState.CreateClient(project, "fixture-project");
+        var states = new GitHubIssueState(legacy, LegacyGateIssues.Repository, "fixture-legacy", 1, _ => { },
+            new Dictionary<int, ProjectDraftIdentity> { [3606] = Draft }, projectClient);
+
+        states.IsOpen(3606).Should().BeNull();
+        states.ProblemWith(3606).Should().Be("GitHub request failed");
+        legacy.Requests.Should().BeEmpty();
+        states.IsOpen(3899).Should().BeTrue();
+    }
+
     private static GitHubIssueState MappedReader(FakeGitHub github, string? token = "fixture-token") =>
         Reader(github, token: token, mappings: new Dictionary<int, ProjectDraftIdentity> { [LegacyIssue] = Draft });
 
@@ -233,13 +297,13 @@ public sealed class GateProjectDraftStateTests
 
     private sealed class FakeGitHub(Func<string, int, HttpResponseMessage> answer) : HttpMessageHandler
     {
-        internal List<(string Path, HttpMethod Method, string? AuthScheme, string Body)> Requests { get; } = [];
+        internal List<(string Path, HttpMethod Method, string? AuthScheme, string Body, string? AuthToken)> Requests { get; } = [];
 
         protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
         {
             var path = request.RequestUri!.PathAndQuery;
             var body = request.Content is { } content ? await content.ReadAsStringAsync(cancellationToken) : "";
-            Requests.Add((path, request.Method, request.Headers.Authorization?.Scheme, body));
+            Requests.Add((path, request.Method, request.Headers.Authorization?.Scheme, body, request.Headers.Authorization?.Parameter));
             return answer(path, Requests.Count);
         }
     }

@@ -15,6 +15,7 @@ internal sealed class BlockBoard
 
     private readonly IReadOnlyList<Permanent> _attackers;
     private readonly int[] _minimums;
+    private readonly int[]? _maximums;
     private readonly HashSet<Permanent> _eligible;
     private readonly Dictionary<(Permanent, Permanent), Pair> _pairs = new();
     private readonly ContinuousEffectsService? _effects;
@@ -35,6 +36,17 @@ internal sealed class BlockBoard
         _eligible = new HashSet<Permanent>(ReferenceEqualityComparer.Instance);
         // Whether each attacker can't be blocked at all, asked once, when a creature that can block first meets it.
         var unblockable = new bool?[_attackers.Count];
+        for (var a = 0; a < _attackers.Count; a++)
+        {
+            if (CombatDeclarationRules.MaxBlockers(_attackers[a], effects) is not { } maximum) continue;
+            if (_maximums is null)
+            {
+                _maximums = new int[_attackers.Count];
+                Array.Fill(_maximums, int.MaxValue);
+            }
+            _maximums[a] = maximum;
+            if (maximum < _minimums[a]) unblockable[a] = true;
+        }
         var answers = DeclarationAnswers.ForOneOffer();
         foreach (var blocker in blockers)
         {
@@ -108,8 +120,12 @@ internal sealed class BlockBoard
             var capacity = Options[pair.Blocker].Capacity;
             if (count > capacity)
                 return $"{blocker.Name} can block at most {capacity} attacker{(capacity == 1 ? "" : "s")} (CR 509.1a).";
-            if (_minimums[pair.Attacker] > 1)
-                attackers[pair.Attacker] = attackers.GetValueOrDefault(pair.Attacker) + 1;
+            var maximum = _maximums?[pair.Attacker];
+            if (_minimums[pair.Attacker] <= 1 && maximum is not < int.MaxValue) continue;
+            var blocking = attackers.GetValueOrDefault(pair.Attacker) + 1;
+            attackers[pair.Attacker] = blocking;
+            if (blocking > maximum)
+                return $"{attacker.Name} can't be blocked by more than {maximum} creature{(maximum == 1 ? "" : "s")} (CR 509.1b).";
         }
         obeyed = Obeyed(seen);
         foreach (var (a, count) in attackers)
@@ -138,7 +154,7 @@ internal sealed class BlockBoard
         var preferredSet = preferred.ToHashSet();
         var available = preferred.Concat(_pairs.Values.Where(p => !p.Taxed && !preferredSet.Contains(p))).ToArray();
         var search = new BlockSearch(available, preferred.Length, Options.Select(o => o.Capacity).ToArray(),
-            Options.Select(o => o.CantBlockAlone).ToArray(), _minimums, _work);
+            Options.Select(o => o.CantBlockAlone).ToArray(), _minimums, _maximums, _work);
         var best = search.Best();
         if (best.Count == 0) return BlockPlan.None;
         var selected = best.Select(i => available[i]).ToArray();

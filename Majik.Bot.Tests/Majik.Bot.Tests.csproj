@@ -29,6 +29,11 @@
     <ProjectReference Include="..\Majik.TestSupport\Majik.TestSupport.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <EmbeddedResource Include="FullGameGate/project-gate-pilot-aliases.json"
+                      LogicalName="Majik.Bot.Tests.FullGameGate.project-gate-pilot-aliases.json" />
+  </ItemGroup>
+
   <!-- Synchronous forms of async engine calls, for tests only. -->
   <ItemGroup>
     <Using Include="Majik.TestSupport.Blocking" />
