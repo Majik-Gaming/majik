@@ -191,6 +191,12 @@ Majik.Core.Tests/Definitions/Cases/Frames/RuleEffectsCases.cs	Majik.Core.Tests	c
 Majik.Core.Tests/Definitions/Cases/DefinitionCases.cs	Majik.Core.Tests	class	Definitions.DefinitionCaseRegistryTests	-	#6085: record discovery and shared case instantiation
 Majik.Core.Tests/Definitions/Cases/EffectDefShufflePermanentAndRevealCase.cs	Majik.Core.Tests	class	Definitions.DefinitionCaseRegistryTests	-	#6617: shuffle and reveal record discovery
 Majik.Core.Tests/Definitions/Cases/DefinitionCases.cs	Majik.Core.Tests	class	Definitions.DepartureCaseTests	0.049	#6085: departure discovery and shared case instantiation
+Majik.Core/Definitions/Affected/TargetGroup.cs	Majik.Core.Tests	class	Definitions.DefinitionCaseRegistryTests	-	independent target slots have a registered structural sample
+Majik.Core/Definitions/Affected/TargetGroup.cs	Majik.Core.Api.Tests	class	Families.DestroySeveralTargetsInAGameTests	-	simultaneous destruction of surviving targets across declarations
+Majik.Core/Definitions/Affected/TargetGroup.cs	Majik.Core.Api.Tests	class	Families.DestroySeveralTargetsReplayTests	-	saved decisions and stacked declarations with an overlapping target
+Majik.Core/Definitions/Effects/Destroy.cs	Majik.Core.Api.Tests	class	Families.DestroySeveralTargetsInAGameTests	-	replacement and single destruction attempts in a simultaneous batch
+Majik.Core/CardText/Families/DestroySeveralTargetsFamily.cs	Majik.Core.Tests	class	CardText.Families.DestroySeveralTargetsWriterTests	-	ordinary spell paragraphs read back to ordered required declarations
+Majik.Core/CardText/Families/DestroySeveralTargetsFamily.cs	Majik.Core.Api.Tests	class	Families.DestroySeveralTargetsInAGameTests	-	the generated spell matches all of its target slots
 Majik.Core.Tests/Definitions/CopiedFactoryDepartureTriggersGuardTests.cs	Majik.Core.Tests	class	Definitions.CopiedFactoryDepartureTriggersGuardTests	8.328	#6085: factory departure guard
 Majik.Core.Tests/**/*.cs	Majik.Core.Tests	touched	-	-	the classes of a changed test file run
 Majik.Core.Tests/BannedApiBaseline.tsv	Majik.Core.Tests	class	Analyzers.BannedApiBaselineTests	10.102	mirror: the banned-API ceiling and its analyzer
