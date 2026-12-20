@@ -46,40 +46,76 @@ public abstract partial record EffectDef
                 .ConfigureAwait(false);
             var tokens = receipts.Select(receipt => new Fx.Fighter(receipt.Card, receipt.Object)).ToList();
             var fights = new List<Fx.FightPair>(Math.Min(opponents.Count, tokens.Count));
-            while (tokens.Count > 0 && opponents.Count > 0)
+            var rc = context.Resolution;
+            var decisions = rc.Decisions;
+            while (NextPairing() is { } pairing)
             {
-                // Entry and earlier answers may have ended some of the original objects.
-                tokens.RemoveAll(static token => token.Current is null);
-                opponents.RemoveAll(static opponent => opponent.Current is null);
-                if (you.HasLost) return;
-                if (tokens.Count == 0 || opponents.Count == 0) break;
-
-                // Each member of the smaller group must fight. With extra tokens, choose which
-                // token fights each opponent. With fewer, choose which opposing creatures fight.
-                var pickToken = tokens.Count > opponents.Count;
-                var fixedFighter = pickToken ? opponents[0] : tokens[0];
-                var options = pickToken ? tokens : opponents;
-                var selected = options[0];
-                if (options.Count > 1)
+                if (seats.Count >= 2 && seats.Count(player => player.IsInGame) < 2) return;
+                var selected = pairing.Options[0];
+                if (pairing.Options.Count > 1)
                 {
-                    var name = CardNames.Current(fixedFighter.Current!).Display;
-                    var candidates = options.Select(f => (ICard)f.Current!).ToArray();
-                    var rc = context.Resolution;
-                    var chosen = await rc.Decisions.FromPileAsync(you, candidates,
-                        name.Length > 0 ? $"Choose a creature to fight {name}" : "Choose a creature to fight the face-down creature",
-                        pickToken ? BotIntent.Buff : BotIntent.Removal, rc.Ct).ConfigureAwait(false);
-                    if (you.HasLost) return;
-                    selected = options[Array.IndexOf(candidates, chosen)];
+                    var chosen = await decisions.Ask(Question(pairing) with
+                    {
+                        RebuildAfterDeparture = _ =>
+                        {
+                            ReopenBrokenPairs();
+                            if (NextPairing() is not { } refreshed || refreshed.Options.Count <= 1)
+                                return null;
+                            pairing = refreshed;
+                            return Question(refreshed);
+                        },
+                    }, rc.Ct).ConfigureAwait(false);
+                    if (chosen is null) continue; // The refreshed pairing can be forced, or the pools depleted.
+                    var index = pairing.Options.FindIndex(fighter => ReferenceEquals(fighter.Current, chosen));
+                    if (index < 0) continue;
+                    selected = pairing.Options[index];
                 }
-                if (fixedFighter.Current is null || selected.Current is null) continue;
+                if (pairing.Fixed.Current is null || selected.Current is null) continue;
 
-                var pair = pickToken ? new Fx.FightPair(selected, fixedFighter) : new Fx.FightPair(fixedFighter, selected);
+                var pair = pairing.PickToken ? new Fx.FightPair(selected, pairing.Fixed) : new Fx.FightPair(pairing.Fixed, selected);
                 fights.Add(pair);
                 tokens.Remove(pair.First);
                 opponents.Remove(pair.Second);
             }
 
-            await Fx.FightTogetherAsync(fights, context.Resolution).ConfigureAwait(false);
+            await Fx.FightTogetherAsync(fights, rc).ConfigureAwait(false);
+
+            (bool PickToken, Fx.Fighter Fixed, List<Fx.Fighter> Options)? NextPairing()
+            {
+                tokens.RemoveAll(static token => token.Current is null);
+                opponents.RemoveAll(static opponent => opponent.Current is null);
+                if (tokens.Count == 0 || opponents.Count == 0) return null;
+                // Each member of the smaller group fights one from the larger group.
+                return tokens.Count > opponents.Count ? (true, opponents[0], tokens) : (false, tokens[0], opponents);
+            }
+
+            ChooseOne<ICard> Question((bool PickToken, Fx.Fighter Fixed, List<Fx.Fighter> Options) next)
+            {
+                var name = CardNames.Current(next.Fixed.Current!).Display;
+                var prompt = name.Length > 0 ? $"Choose a creature to fight {name}" : "Choose a creature to fight the face-down creature";
+                // CR 608.2d, 608.2m, 800.4a,g. The spell continues during a departure. Its
+                // existing resolution choice policy retires the offer and delegates when needed.
+                return new(you, rc.ForObject(new DecisionContext(DecisionReason.FromPile, prompt)
+                {
+                    View = rc.Game?.AsSeenBy(you),
+                    Chooser = you,
+                    Intent = next.PickToken ? BotIntent.Buff : BotIntent.Removal,
+                }), next.Options.Select(fighter => (ICard)fighter.Current!).ToArray());
+            }
+
+            void ReopenBrokenPairs()
+            {
+                for (var i = fights.Count - 1; i >= 0; i--)
+                {
+                    var pair = fights[i];
+                    var token = pair.First.Current is not null;
+                    var opponent = pair.Second.Current is not null;
+                    if (token && opponent) continue;
+                    if (token) tokens.Insert(0, pair.First);
+                    if (opponent) opponents.Insert(0, pair.Second);
+                    fights.RemoveAt(i);
+                }
+            }
         }
     }
 }

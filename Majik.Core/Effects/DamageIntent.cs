@@ -109,24 +109,48 @@ public sealed record DamageIntent(
 /// CR 120.4b — one event of simultaneous damage while its replacement and prevention effects are applied, before any
 /// of it is dealt (<see cref="DamageFunnel.DealTogetherAsync"/>): what waits for the damage to be dealt.
 /// </summary>
-internal sealed class DamageGroup
+internal sealed class DamageGroup(DamageValidity? validity)
 {
     private List<Action>? _instead;
     private List<Action>? _afterwards;
     private Dictionary<Player, int>? _lifeAtStake;
+    private List<(int Hit, Player Player, int Amount)>? _conditionalLifeAtStake;
+    private int _hit;
 
-    public void InItsPlace(Action instead) => (_instead ??= []).Add(instead);
+    internal bool HasValidity => validity is not null;
+    internal bool CurrentHitIsValid => Includes(_hit);
+    internal bool Includes(int hit) => validity?.Includes(hit) != false;
+    internal void Begin(int hit) => _hit = hit;
+    internal void Freeze() => validity?.Freeze();
 
-    public void Afterwards(Action rest) => (_afterwards ??= []).Add(rest);
+    public void InItsPlace(Action instead) => (_instead ??= []).Add(WhileValid(instead));
 
-    public int LifeAtStake(Player player) => _lifeAtStake?.GetValueOrDefault(player) ?? 0;
+    public void Afterwards(Action rest) => (_afterwards ??= []).Add(WhileValid(rest));
+
+    private Action WhileValid(Action action)
+    {
+        if (validity is null) return action;
+        var hit = _hit;
+        return () => { if (Includes(hit)) action(); };
+    }
+
+    public int LifeAtStake(Player player)
+    {
+        if (validity is null) return _lifeAtStake?.GetValueOrDefault(player) ?? 0;
+        var total = 0;
+        if (_conditionalLifeAtStake is { } conditional)
+            foreach (var (hit, affected, amount) in conditional)
+                if (affected == player && Includes(hit)) total += amount;
+        return total;
+    }
 
     /// <summary>This damage will be dealt as it stands: its replacements have been applied.</summary>
     public void Expect(object recipient, int amount, DamageSourceInfo? source)
     {
         // CR 120.3a-b — damage from an infect source takes no life.
         if (recipient is not Player player || source?.PoisonToPlayers == true) return;
-        (_lifeAtStake ??= [])[player] = LifeAtStake(player) + amount;
+        if (validity is null) (_lifeAtStake ??= [])[player] = LifeAtStake(player) + amount;
+        else (_conditionalLifeAtStake ??= []).Add((_hit, player, amount));
     }
 
     public void DealInstead() => Run(_instead);

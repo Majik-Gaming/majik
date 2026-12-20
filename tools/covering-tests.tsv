@@ -243,6 +243,8 @@ Majik.Core/CardText/Families/CreateTokensThatFightFamily.cs	Majik.Core.Tests	cla
 Majik.Core.Tests/Definitions/Cases/CreateTokensThatFightCase.cs	Majik.Core.Tests	class	Definitions.DefinitionCaseRegistryTests	-	the paired fight effect's data equality and whole-definition sample
 Majik.Core/Definitions/Effects/CreateTokensThatFight.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.EzurisPredationInAGameTests	-	actual opposing creatures and committed entrants pair in a real game
 Majik.Core/Definitions/Effects/CreateTokensThatFight.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.EzurisPredationReplayTests	-	a resumed pairing keeps exact entrants and the current resolving seat
+Majik.Core/Definitions/Effects/CreateTokensThatFight.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.PredationDepartureTests	-	interrupted, delegated and replayed pairing
+Majik.Core/Effects/ReplacementBus.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.PredationDepartureTests	-	departures retire guarded replacement offers before applying damage
 Majik.Core/Definitions/Effects/CreateTokensThatFight.cs	Majik.Core.Tests	class	Multiplayer.ThreeSeatEzurisPredationTests	-	the printed opposing wording includes each of two opponents
 Majik.Core/Tokens/TokenFactory.cs	Majik.Core.Api.Tests	class	Families.SelfTokenActionsInAGameTests	-	production token creation and copy replacements in the Chariot proof
 Majik.Core/Tokens/TokenFactory.cs	Majik.Core.Tests	class	Effects.CountedTokenEntryTests	-	counted creation and exact committed entrant identities

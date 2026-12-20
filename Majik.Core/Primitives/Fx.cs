@@ -219,26 +219,67 @@ public static class Fx
     {
         if (pairs.Count == 0) return;
         var damage = new List<DamageToDeal>(pairs.Count * 2);
-        var fought = new List<(Permanent First, Permanent Second, Player? Player)>(pairs.Count);
+        var fightOfDamage = new List<int>(pairs.Count * 2);
+        var fighting = new List<FightPair>(pairs.Count);
         foreach (var pair in pairs)
         {
             var (first, second) = pair;
             if (first.Current is not { } a || second.Current is not { } b) continue;
-            fought.Add((a, b, a.Controller ?? a.Owner));
+            fighting.Add(pair);
             var firstPower = a.GetEffectivePower();
             if (ReferenceEquals(a, b))
             {
                 // CR 701.14c. A self-fight deals twice its power in one hit.
-                if (firstPower > 0) damage.Add(new(a, firstPower * 2, a, first.Object));
+                if (firstPower > 0) Add(new(a, firstPower * 2, a, first.Object));
                 continue;
             }
             var secondPower = b.GetEffectivePower();
-            if (firstPower > 0) damage.Add(new(b, firstPower, a, first.Object));
-            if (secondPower > 0) damage.Add(new(a, secondPower, b, second.Object));
+            if (firstPower > 0) Add(new(b, firstPower, a, first.Object));
+            if (secondPower > 0) Add(new(a, secondPower, b, second.Object));
         }
 
-        if (damage.Count > 0) await DamageFunnel.DealTogetherAsync(damage, context).ConfigureAwait(false);
-        foreach (var (first, second, player) in fought) PublishFight(first, second, player);
+        // CR 701.14b. The two directions and the fight itself depend on the same
+        // original pair, even when a replacement redirected or prevented a hit.
+        (Permanent? First, Permanent? Second, Player? Controller)[]? fought = null;
+        var discarded = new bool[fighting.Count];
+        var players = context.Controller?.Game?.Players;
+        bool GameContinues() => players is not { Count: > 1 } || players.Count(player => player.IsInGame) >= 2;
+
+        bool Includes(int hit)
+        {
+            var index = fightOfDamage[hit];
+            return fought is { } committed ? committed[index].First is not null
+                : ReadFight(index).First is not null;
+        }
+
+        (Permanent? First, Permanent? Second, Player? Controller) ReadFight(int index)
+        {
+            if (discarded[index]) return default;
+            var pair = fighting[index];
+            if (GameContinues() && pair.First.Current is { } first && pair.Second.Current is { } second)
+                return (first, second, first.Controller ?? first.Owner);
+
+            discarded[index] = true;
+            return default;
+        }
+
+        void Freeze()
+        {
+            fought = new (Permanent?, Permanent?, Player?)[fighting.Count];
+            for (var i = 0; i < fighting.Count; i++)
+                fought[i] = ReadFight(i);
+        }
+
+        if (damage.Count == 0) Freeze();
+        else await DamageFunnel.DealTogetherAsync(damage, context, validity: new(Includes, Freeze)).ConfigureAwait(false);
+        foreach (var (first, second, player) in fought!)
+            if (first is not null && second is not null) PublishFight(first, second, player);
+
+        void Add(DamageToDeal hit)
+        {
+            damage.Add(hit);
+            fightOfDamage.Add(fighting.Count - 1);
+        }
     }
 
     private static void PublishFight(Permanent first, Permanent second, Player? player)

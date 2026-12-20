@@ -356,6 +356,7 @@ public sealed class ReplacementBus
         var completed = batch?.Resume(intent);
         if (completed is { Prohibited: true }) return (TIntent?)completed.Event;
         var application = new Application<TIntent>(this, intent, completed);
+        var group = (intent as DamageIntent)?.Group;
         Services.EntryBatch.ReplacementChain? chain = null;
         try
         {
@@ -367,18 +368,35 @@ public sealed class ReplacementBus
                 var damage = step.Event as DamageIntent;
                 var recipient = Cards.TrackedObject.Of(damage?.TargetPermanent);
                 var asked = step.NeedsOrder ? step.Player : null;
+                if (group is { CurrentHitIsValid: false }) return null;
                 if (step.NeedsOrder)
                 {
-                    var pick = ctx.DecisionsOf(step.Player!) is { } decisions
-                        ? (await decisions.Ask(new ChooseOption(step.Player!,
-                            new DecisionContext(DecisionReason.ReplacementOrder) { View = ctx.Game },
-                            step.Labels), ctx.Ct).ConfigureAwait(false))[0]
-                        : OrderChooser?.Invoke(step.Player!, step.Labels) ?? 0;
-                    step.Choose(pick);
+                    if (ctx.DecisionsOf(asked!) is { } decisions)
+                    {
+                        var question = new ChooseOption(asked!,
+                            new DecisionContext(DecisionReason.ReplacementOrder) { View = ctx.Game }, step.Labels);
+                        if (group is { HasValidity: true })
+                            question = question with
+                            {
+                                Context = question.Context with { Origin = ChoiceOrigin.Rule },
+                                RebuildAfterDeparture = static _ => null,
+                            };
+                        var answer = await decisions.Ask(question, ctx.Ct).ConfigureAwait(false);
+                        if (answer is null)
+                        {
+                            // The event's affected player and available effects may have changed.
+                            if (group is { CurrentHitIsValid: false } || Abandoned(step.Event, recipient, asked)
+                                || asked!.Game is { } game && game.PlayersInGame.Count < 2) return null;
+                            step.AskAgain();
+                            continue;
+                        }
+                        step.Choose(answer[0]);
+                    }
+                    else step.Choose(OrderChooser?.Invoke(asked!, step.Labels) ?? 0);
                 }
                 ctx.Ct.ThrowIfCancellationRequested();
                 // Stop before spending a shield on an object that has gone.
-                if (Abandoned(step.Event, recipient, asked)) return null;
+                if (group is { CurrentHitIsValid: false } || Abandoned(step.Event, recipient, asked)) return null;
                 // CR 614.5, 615.5: the effect has had its one opportunity; what it causes is a new event.
                 UsedUp? used = null;
                 chain?.BeginStep(step.Effect);
@@ -396,6 +414,11 @@ public sealed class ReplacementBus
                 }
                 catch { step.Restore(used); throw; }
                 finally { chain?.EndStep(); }
+                if (group is { CurrentHitIsValid: false })
+                {
+                    step.Restore(used);
+                    return null;
+                }
                 if (application.Current is DamageIntent result && (result.TargetPlayer?.HasLost == true
                     || (recipient?.IsGone == true && ReferenceEquals(result.Target, recipient.Card))))
                     application.Current = null;
@@ -488,6 +511,7 @@ public sealed class ReplacementBus
     {
         private List<object>? _applied = completed is null ? null : [.. completed.Applied];
         private IReadOnlyList<ReplacementChoice<TIntent>> _choices = [];
+        private bool _askAgain;
         public TIntent? Current { get; set; } = completed is null ? intent : (TIntent?)completed.Event;
         public TIntent Event => Current!;
         public IReplacementEffect<TIntent> Effect { get; private set; } = null!;
@@ -496,6 +520,7 @@ public sealed class ReplacementBus
         public IReadOnlyList<string> Labels => ReplacementBus.Labels(_choices);
         public IReadOnlyList<object> History => _applied ?? (IReadOnlyList<object>)Array.Empty<object>();
         public void Choose(int pick) => Effect = Pick(_choices, pick);
+        public void AskAgain() => _askAgain = true;
 
         /// <summary>CR 614.5, 615.5 — a "the next time" effect is used up when it is applied, before its
         /// <c>Replace</c> runs: it has had its one opportunity, and what it then does (a rider that deals damage)
@@ -544,6 +569,12 @@ public sealed class ReplacementBus
                 var before = current as ZoneMoveIntent;
                 var previousCopy = EntryCopy(before);
                 yield return this;
+                if (_askAgain)
+                {
+                    _askAgain = false;
+                    steps--;
+                    continue;
+                }
                 if (before?.ToZone == Zones.ZoneType.Battlefield && Current is ZoneMoveIntent after)
                     VerifyEntryStep(Effect, before, after, previousCopy);
                 if (prohibited) yield break;

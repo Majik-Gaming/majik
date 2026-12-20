@@ -106,6 +106,52 @@ public sealed class FightTogetherTests
         (giant.Damage, other.Damage).Should().Be((1, 3));
     }
 
+    [Fact]
+    public async Task ADepartedFighterCancelsAlreadyPreparedReplacementConsequencesForItsPairOnly()
+    {
+        using var game = new TestGame(carol: new());
+        var first = Place(game, game.Alice, "First", 3, 4);
+        var mate = Place(game, game.Bob, "Mate", 2, 4);
+        var next = Place(game, game.Alice, "Next", 3, 4);
+        var last = Place(game, game.Carol, "Last", 2, 4);
+        var deferred = new List<string>();
+        game.Services.Replacements.Register(new LambdaReplacement<DamageIntent>(
+            (hit, _) => hit.TargetCreature == first,
+            (hit, _) =>
+            {
+                hit.InItsPlace(deferred, static effects => effects.Add("instead"));
+                hit.Afterwards(() => deferred.Add("cancelled pair"));
+                return null;
+            }));
+        game.Services.Replacements.Register(new LambdaReplacement<DamageIntent>(
+            (hit, _) => hit.TargetCreature == mate, (hit, _) => hit,
+            async (hit, _, context) =>
+            {
+                await game.Services.Zones.MoveCardAsync(mate, ZoneType.Battlefield, ZoneType.Exile, context);
+                await game.Services.Zones.MoveCardAsync(mate, ZoneType.Exile, ZoneType.Battlefield, context);
+                return hit;
+            }));
+        game.Services.Replacements.Register(new LambdaReplacement<DamageIntent>(
+            (hit, _) => hit.TargetCreature == last,
+            (hit, _) =>
+            {
+                hit.Afterwards(() => deferred.Add("surviving pair"));
+                return hit;
+            }));
+        var events = game.Record<DamageDealtEvent>();
+        var fights = game.Record<KeywordActionEvent>();
+        var oldMate = mate.Ref;
+
+        await Fx.FightTogetherAsync([new(new(first), new(mate)), new(new(next), new(last))],
+            new(game.Alice, null, game.Context(), []));
+
+        deferred.Should().Equal("surviving pair");
+        mate.Ref.Should().NotBe(oldMate);
+        (first.Damage, mate.Damage, next.Damage, last.Damage).Should().Be((0, 0, 2, 3));
+        events.Should().HaveCount(2);
+        fights.Should().ContainSingle().Which.Objects.Should().Equal(next, last);
+    }
+
     private static Creature Place(TestGame game, Player owner, string name, int power, int toughness, params string[] keywords)
     {
         var creature = new Creature(name, "{G}", power, toughness);

@@ -12,6 +12,9 @@ namespace Majik.Core.Effects;
 /// source when it is not the resolving object's (CR 120.1).</summary>
 internal readonly record struct DamageToDeal(object Recipient, int Amount, object? Source = null, ObjectRef? SourceObject = null);
 
+/// <summary>Optional validity of whole instructions that contribute hits to one damage event.</summary>
+internal sealed record DamageValidity(Func<int, bool> Includes, Action Freeze);
+
 /// <summary>
 /// #3991 — the one damage funnel (CR 120). Every damage event, combat and
 /// noncombat, comes here once:
@@ -208,7 +211,8 @@ public static class DamageFunnel
         ResolutionContext context,
         IEventBus? events = null,
         bool spell = false,
-        ReplacementBus? replacements = null)
+        ReplacementBus? replacements = null,
+        DamageValidity? validity = null)
     {
         ArgumentNullException.ThrowIfNull(damage);
         ArgumentNullException.ThrowIfNull(context);
@@ -237,12 +241,13 @@ public static class DamageFunnel
             hits.Add(new Hit(i, recipient, Cards.TrackedObject.Of(recipient as Permanent), amount, info?.Source ?? source, info));
         }
 
-        var judged = new DamageGroup();
+        var judged = new DamageGroup(validity);
         var ready = new List<Hit>(hits.Count);
         foreach (var hit in InApnapOrder(hits, context))
         {
             // Whoever was asked took time: the recipient may be gone (CR 800.4a, 400.7).
-            if (!hit.CanStillBeDealt) continue;
+            if (!hit.CanStillBeDealt || !judged.Includes(hit.Index)) continue;
+            judged.Begin(hit.Index);
             var next = hit;
             if (next.Source is null)
             {
@@ -263,6 +268,7 @@ public static class DamageFunnel
                     Object = ReferenceEquals(target, next.Recipient) ? next.Object : Cards.TrackedObject.Of(target as Permanent),
                 };
             }
+            if (!judged.Includes(hit.Index)) continue;
             judged.Expect(next.Recipient, next.Amount, next.Info);
             ready.Add(next);
         }
@@ -293,7 +299,11 @@ public static class DamageFunnel
     {
         using var together = Simultaneously();
         var group = Open.Value!;
-        ready.RemoveAll(static hit => !hit.CanStillBeDealt);
+        judged.Freeze();
+        if (judged.HasValidity)
+            ready.RemoveAll(hit => !hit.CanStillBeDealt || !judged.Includes(hit.Index));
+        else
+            ready.RemoveAll(static hit => !hit.CanStillBeDealt);
         // What each recipient is, read before any counter goes on or comes off (CR 120.4c).
         var kinds = new RecipientKinds[ready.Count];
         for (var i = 0; i < ready.Count; i++)

@@ -308,7 +308,11 @@ the instruction starts (CR 608.2h). The `group-damage` family reads these lines 
 When an instruction pairs several simultaneous fights, `Fx.FightTogetherAsync` checks each pair's current creature
 objects and reads both powers before submitting one damage group (CR 400.7, 701.14, 120.4). The token-and-fight spell
 names its opposing creatures before token creation and uses the committed token entry identities. The resolving player
-chooses distinct pairings when choices remain. Excess tokens stay out of the fights.
+chooses distinct pairings when choices remain. Excess tokens stay out of the fights. A departure retires the
+pairing offer, keeps surviving pairs, and returns members of broken pairs to the available group. If the spell's chooser
+has left, the resolution choice can be delegated (CR 608.2d, 608.2m, 800.4a,g). The damage group checks each pair again
+after replacement choices and before commit. An invalid pair contributes neither direction of damage nor a fight event
+(CR 120.4, 701.14b).
 
 A player loses life or gets poison counters from an infect source (CR 120.3a-b). For a permanent,
 `DamageFunnel.RecipientKindsOf` reads the current types (CR 613.1d, 712.8e). One `DamageIntent` names
