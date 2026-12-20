@@ -113,7 +113,7 @@ internal sealed partial class TargetChange
     {
         if (ReferenceEquals(StackEntry.Unwrap(candidate), _item) || candidate is Spells.IllegalTarget) return false;
         if (Request(slot) is not { } request)
-            return TargetCandidateService.IsTargetableBy(candidate, _chooser.Controller, _chooser.Source);
+            return TargetEvaluator.CanTarget(candidate, _chooser);
         return TargetEvaluator.StillLegal(request.Spec, candidate, _game, _chooser)
             || _game is not null && request.DistinctFromRequest.HasValue
                 && Candidates(slot).Any(offered => StackEntry.SameTarget(offered, candidate));

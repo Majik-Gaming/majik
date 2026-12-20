@@ -219,7 +219,6 @@ public sealed class TurnDriver
         // CR 701.9a — a discard is counted where it is committed, wherever the card ends up
         // (CR 614.6: a madness card goes to exile and was still discarded).
         Wire<DiscardedEvent>(e => TurnState.RecordCardDiscarded(e.Player));
-        Wire<Majik.Core.Domain.DomainEvents.AttackersDeclaredEvent>(OnAttackersDeclared);
     }
 
     // #5822 — the driver's handlers are the game's wiring: a copy's driver subscribes its own.
@@ -323,17 +322,6 @@ public sealed class TurnDriver
         // discards the card (its DiscardedEvent is counted there), so
         // "cycled or discarded" reads the discard count alone.
         TurnState.RecordCardCycled(e.Player);
-    }
-
-    private void OnAttackersDeclared(Majik.Core.Domain.DomainEvents.AttackersDeclaredEvent e)
-    {
-        // CR 508.1 — tally the declared attacking creatures for the turn. Read
-        // by dynamic-X "number of attacking creatures" effects (Raffine,
-        // Scheming Seer's connive X). Mirrors how CreaturesDiedThisTurn is fed
-        // off CardMovedEvent — event-driven, not polled.
-        TurnState.RecordAttackersDeclared(e.Combat.Attacks.Count);
-        // CR 508.1, 508.4 — the creatures declared, not those that entered attacking: "you attacked with N creatures" counts these.
-        TurnState.RecordAttackersDeclaredBy(e.Combat.AttackingPlayerId, e.Combat.Attacks.Where(a => a.Declared).Select(a => a.Attacker));
     }
 
     private void OnSpellCast(Majik.Core.Domain.DomainEvents.SpellCastEvent e)

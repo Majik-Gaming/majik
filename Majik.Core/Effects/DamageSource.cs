@@ -8,7 +8,7 @@ using Majik.Core.Zones;
 
 namespace Majik.Core.Effects;
 
-/// <summary>CR 608.2h, 702.16e. The value-only qualities of a departed damage source used by prevention.</summary>
+/// <summary>CR 608.2b, 608.2h, 702.16. The effective qualities saved when a source leaves the battlefield.</summary>
 internal readonly record struct DamageSourceCharacteristics(
     ImmutableHashSet<CardType> Types,
     ImmutableHashSet<CardSubtype> Subtypes,

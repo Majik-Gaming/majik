@@ -9,8 +9,7 @@ using Xunit;
 namespace Majik.Core.Api.Tests.Families;
 
 /// <summary>
-/// majik.project#124 — the family of an instant's or sorcery's printed line
-/// that is wholly "Destroy target [kinds of permanent]." (CR 701.8), where the
+/// The family of a printed line that is wholly "Destroy target [kinds of permanent]." (CR 701.8), where the
 /// kinds are card types only: "creature", "artifact or enchantment",
 /// "artifact, enchantment, or planeswalker", "permanent", "nonland
 /// permanent". Every card with a definition that prints the line is cast in
@@ -18,7 +17,8 @@ namespace Majik.Core.Api.Tests.Families;
 /// destroyed, whoever controls it; one of another kind is no target; an
 /// indestructible one is a target and stays (CR 702.12b). A line with any
 /// other condition ("nonblack", "with flying", "tapped") is not read. The
-/// citation is <c>family:destroy-target(artifact or enchantment)</c>.
+/// citation is <c>family:destroy-target(artifact or enchantment)</c>. The paid self-sacrifice activation uses the
+/// same target and destruction, with <c>family:destroy-target(paid-sacrifice;artifact or enchantment)</c>.
 /// </summary>
 [Trait("Category", "DeckCardBehaviour")]
 [Trait("Category", "Guard")]
@@ -53,6 +53,10 @@ public sealed class DestroyTargetLinesInAGameTests
 
     public static TheoryData<string> Cards() => Family.Cards();
 
+    // The per-card proof covers this generated activation. Other printed matches need their own games.
+    public static bool Plays(CardEntity card, PrintedLine line) =>
+        line.Text.StartsWith("Destroy target ", StringComparison.Ordinal) || card.Name == ThrashingBrontodonInAGameTests.Brontodon;
+
     [Theory]
     [MemberData(nameof(Cards))]
     [ExpectsRefusedAnswer(typeof(Majik.Core.Decisions.ChooseTargets))]
@@ -60,6 +64,11 @@ public sealed class DestroyTargetLinesInAGameTests
     {
         var row = EmbeddedCardRepository.Shared.GetByName(name)!;
         var line = Family.LinesOf(name).Should().ContainSingle($"{name} prints the line once").Subject;
+        if (Family.Define(line.Reading) is not null)
+        {
+            await ThrashingBrontodonInAGameTests.PlayTargets(name);
+            return;
+        }
         var kinds = Kinds(line.Text["Destroy target ".Length..^1])!;
 
         foreach (var type in Types)

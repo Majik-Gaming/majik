@@ -136,6 +136,8 @@ A text-built mana ability whose line has a cost beyond mana and {T} is read whol
 
 Declare a mana ability's mana price with `ManaAbilityCosts.PayMana` or as the mana part of a combined cost. `ManaAbility` checks and pays that price from the current controller's pool, accounting for spending restrictions (CR 109.5, 106.4, 106.6, 602.2, 605.3). The payment search checks the same declaration against the projected pool. The source can change controllers while mana stays in the pool of the player who received it. A callback receives the activating player, including when paying the cost moves the source to another zone. Declare an object cost with `ManaAbilityCosts.Pays`. `ManaAbility.CanActivate` checks that same component for the current controller, including when the source changes control (CR 602.2, 605.3a, 601.2h).
 
+A fixed restriction to casting a creature spell of a named creature type uses the same `CostSpellFilter` in `TapManaDef.SpendOnly` and the Oracle mana binder. Both card type and subtype are checked on the proposed spell. Each mana unit keeps the restriction through replacement, departure of its source and game copies (CR 106.4, 106.6, 601.2a, 702.73a).
+
 CR 106.12 and 605.1b distinguish a permanent tapped for mana using its own tap symbol from mana entering a pool. The trigger manager snapshots the triggered mana abilities that match the event. The mana engine resolves their choices and effects during the activation or deposit (CR 605.4a). A tap trigger reads the originating ability's production after replacements. Each added unit retains the trigger's source, duration and spending restriction. The payment search projects the same alternatives and validates the units it spends. A reversed activation takes back its bonus units, reversible damage and pending triggers together (CR 732.1).
 
 Tapped-for-mana abilities fire once on the originating tap. Mana-added abilities match the final addition against the source’s land type, the recipient and the chosen color. The replacement bus supplies the possible orders (CR 616.1). An addition that repeats on its causal path draws the game only if its mandatory firings have no finite completion (CR 104.4b, 731.4). To price a cost, the planner combines terminating outcomes of every sibling firing until it finds no new bounded mana totals. The payment witness keeps the actual units and choices, including replacement orders. A player may repeat an escapable addition and choose a different order to stop. An active unspent-mana reader keeps a repeated player choice open. A deterministic recurrence with a live reader observes real deposits against a bound taken from starting pool, board and effect values, including power and toughness. A non-pool board change restarts the count. The bound includes 1,000 extra cycles for constants in opaque effects. With a reader active the planner may omit a chain. A player can activate it manually and pay from the resulting pool. An unplanned bot takes a shortest known exit or concedes its seat once its choice repeats without a known exit.
@@ -233,6 +235,8 @@ Dispatchers that collect targets must not swallow `CastCancelledException` as an
 
 ## Abilities + effects
 
+`DestroyTargetFamily` reads Brontodon's whole `{1}, Sacrifice this creature` activation. The activation chooses one artifact or enchantment permanent, pays mana and sacrifices the source during announcement, then rechecks the target before the shared, awaited `EffectDef.Destroy` applies destruction and its replacements (CR 602.2b, 608.2b, 701.8).
+
 A filtered enters trigger can create one creature token with printed power, toughness, colour and subtype, optionally with flying (#6546, CR 111.2, 111.3, 603.6a). `CreatureTokenEffectFamily` reads those characteristics into `EffectDef.CreateCreatureTokens`. The effect names the token after its subtypes followed by “Token” (CR 111.4). The proved frame watches for a nontoken creature of the printed kind under its controller. The firing keeps that controller after its source leaves. `TokenFactory.CreateOnBattlefieldAsync` processes the creation replacement and the token's entry (CR 113.7a, 603.3a, 614.16, 701.7a).
 
 A fixed draw for the resolving controller uses `Fx.ControllerDraws` in a spell
@@ -244,8 +248,8 @@ proceeding to the next draw or the next instruction (CR 109.5, 121.2, 121.6,
 608.2c, 614, 616.1). A spell cast from exile or copied on the stack uses the
 controller of that occurrence.
 
-Damage a typed spell or ability deals is `EffectDef.DealDamage` (#6121): the target slot and the amount, with the resolving
-object as the source (CR 120.1, 609.7), never named by the record. It deals through `DamageFunnel.DealWithResultAsync`, which
+Damage a typed spell or ability deals is `EffectDef.DealDamage` (#6121), with the resolving object as the default source
+(CR 120.1, 609.7). It deals through `DamageFunnel.DealTogetherAsync`, which
 asks the replacement bus once with the live resolution, so the affected seat is asked to order two replacements of the damage
 and the resolution waits for the answer with nothing dealt and no change checkpoint held (CR 616.1). What the replacements leave
 (recipient, amount) is committed once by the code the synchronous entry commits with, after checking the recipient is still
@@ -255,6 +259,11 @@ While the affected seat is asked, the question is part of the saved game: a snap
 and deals the damage once, a sandbox fork answers it on its own copy of the replacements and shields, and a seat that leaves
 while it waits withdraws the question and the damage is not dealt (CR 800.4a). A fixed-damage spell record is generated into
 this effect and proved in real games, beside the spell frame's proof, so no card writes this damage by hand.
+
+A spell can name a legal target as its damage source. An instruction that deals damage equal to that target's power reads
+the creature's current power on resolution, including an animated permanent's power. Both the dealer and the recipient must
+remain legal targets. The damage uses the dealer's identity, lifelink and the source qualities checked by protection
+(CR 120.7, 208.3, 400.7, 608.2b, 608.2h).
 
 Damage one spell or ability deals to several recipients is one event, dealt by one `DamageFunnel.DealTogetherAsync` call
 (CR 120.4), never a loop of single deals. Each entry names a recipient, an amount and, when it isn't the resolving object, a
@@ -277,6 +286,8 @@ adds creature to a planeswalker's types, wither removes loyalty and puts counter
 gains life once for the damage dealt (120.3f). Spell keywords remain Majik-Gaming/majik#6159.
 
 Each occurrence of “target” creates one requirement. Its count bounds and relations to the source or another requirement live in TargetSpec. Within one requirement the picks must be distinct. Independent requirements may name the same object (CR 115.3, 601.2c). A counted effect reads all legal picks in its slot. A source joined to a targeted subject is affected as the same battlefield object and consumes no target position. An activation with zero optional picks resolves. An activation with targets resolves only if at least one remains legal (CR 400.7, 608.2b).
+
+The targetability check reads the current characteristics of an ability's source while that object remains on the battlefield. Once it leaves, protection and hexproof from a quality use the snapshot for that exact source object (CR 400.7, 608.2b, 702.11d, 702.16b).
 
 An effect that reads “the chosen creature” uses the earlier choice made by that source object. The choice is held by object identity and can be read from the source’s last-known information after it is sacrificed. A copy entering the battlefield makes its own choice (CR 607.2d, 614.12, 707.2). A stack copy keeps the original’s targets and can replace a target before announcement when the copying instruction allows it. A replacement keeps the unchanged targets’ identities (CR 115.7, 707.10c).
 
@@ -327,6 +338,10 @@ Fixed Soulshift uses the numbered `KeywordTriggers` entry (CR 702.46). Its copia
 A card definition's triggered ability is `TriggeredAbilityDef(TriggerDef when, EffectDef effect, targets)` (CR 603.1). The `TriggerDef` cases are the printed conditions (it enters, it attacks, it deals combat damage to an opponent, your creatures deal combat damage to a player, one of your steps begins); a new condition adds a case there, not a factory. A target phrase bounded by "mana value X or less" uses `Selector.Described(phrase, QuantityDef)`, which counts X as the target is chosen and again as the ability resolves (CR 601.2c, 603.3d, 608.2b). A delayed triggered ability that waits only for the rest of the turn sets `ExpiresAtCleanup` (CR 603.7b).
 
 The shared `Triggers` builders declare when a zone-change condition reads the game. After replacements and entry choices determine the actual moves, `TriggerManager` matches battlefield departures, graveyard departures, sacrifices and visible objects moving to a hand or library on the intact board (CR 603.10a). It checks the effective printed, copied and granted abilities in their functional zones and retains each matching occurrence, its captured values, source object and controller (CR 113.6, 603.3a, 613.1f, 707.2). Ordinary abilities and graveyard-from-anywhere abilities match after every object moves (CR 603.6a, 603.6c). A token retains its intrinsic text until state-based actions remove it (CR 111.7). A one-shot delayed ability's controller chooses among simultaneous matching occurrences (CR 603.7b). A move contributed by a replacement belongs to the same event on both move paths (CR 614.6). A “one or more” ability fires once for simultaneous qualifying moves and again for a separate event, even before anyone receives priority (CR 603.2c). Each move retains the players who could see the departing object, including public library reveals, private looks and hand reveals (CR 603.10a). Firings are published with the move and go on the stack at the usual priority boundary. An intervening condition is checked at trigger time using the new occurrence's source and controller. The resolution check uses those same captured values (CR 603.3a, 603.4).
+
+Explicitly enqueueing a typed modal trigger while its earlier firing is unresolved gives the new firing its own identity and source stamp. APNAP groups it by its captured controller, and the chosen order carries the same firing objects onto the stack (CR 400.7, 603.3a–c). Replay identifies a modal order option by its stamped source, incarnation, controller and the firing's own creation slot. The occurrence counts offers with that same binding.
+
+A typed trigger with one required targetless mode uses the existing mode prompt before the stack entry is published (CR 603.3c, 700.2b). Its choice and proof trace belong to that entry. A game fork carries the entry with its announced choice, and a firing that still waits makes its choice in the fork. Replay uses the recorded mode answer and the existing prompt contract.
 
 A replacement can add a battlefield entry to the zone event being prepared through either token creation API. The enclosing operation prepares the contributed entrants and their choices on the same board. A nested awaited move returns after enlisting its objects. Entry callbacks and the creation result list reflect the committed entrants when the enclosing operation finishes. If a seat leaves during preparation, the retry retains completed one-shot replacements and the identity of each object a replacement contributed. A one-shot replacement applied to a contributed entrant therefore still applies to that same entrant (CR 614.5, 616.1, 800.4a). A bulk instruction across several graveyards submits all its cards together, so a look-back condition counts the event once (CR 603.2c, 603.10a).
 

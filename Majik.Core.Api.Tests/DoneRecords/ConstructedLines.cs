@@ -82,7 +82,7 @@ internal static class ConstructedLines
                     }
                     if (!projection.Exact) continue;
                     matched = true;
-                    if (resolveSpell is not null && family is TargetedDamageFamily or GroupRemovalFamily or GroupDamageFamily)
+                    if (resolveSpell is not null && ComparesSpell(family))
                     {
                         if (checkedSpell)
                             Report(line, citation, "another occurrence already uses the single installed spell instruction");
@@ -130,13 +130,16 @@ internal static class ConstructedLines
         if (family.Read(row, text) is not { } reading || family.Cite(reading) != citation) return default;
         var (abilities, spell) = DefinitionGenerator.DefineReading(row, line, family, reading);
         if (abilities.Count == 0)
-            return new(true, [], spell is not null && family is TargetedDamageFamily or GroupRemovalFamily or GroupDamageFamily
+            return new(true, [], spell is not null && ComparesSpell(family)
                 && family.Uncite(citation, row) == reading && family.TryRender(reading) == text ? spell : null);
         var activations = abilities.Select(ActivationOf).OfType<ActivatedAbilityDef>().ToArray();
         return activations.Length == 0 || family.Uncite(citation, row) == reading && family.TryRender(reading) == text
             ? new(true, activations)
             : new(true, null);
     }
+
+    private static bool ComparesSpell(WholeLineFamily family) =>
+        family is TargetedDamageFamily or GroupRemovalFamily or GroupDamageFamily or CreaturePowerDamageFamily;
 
     private readonly record struct ClaimProjection(bool Exact, ActivatedAbilityDef[]? Activations, SpellDef? Spell = null);
 

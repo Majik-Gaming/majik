@@ -50,10 +50,8 @@ public class TargetSpecGuardTests(ITestOutputHelper output)
         ["Majik.Core/CardData/Factories/BloodthirstyAdversaryFactory.cs"] = 1,
         // The legacy declared-target gate (CastSpellAction.TargetSpec).
         ["Majik.Core/Rules/ActionValidator.cs"] = 1,
-        // A slot with no requirement recorded, and the retarget pool shown before
-        // the evaluator filters a pick.
+        // A spell target slot with no requirement recorded.
         ["Majik.Core/Spells/Spell.cs"] = 1,
-        ["Majik.Core/Targeting/TargetChange.cs"] = 1,
         // TargetableOnly (public, for the factory above), the pool read
         // (ResolveLivePool) and the "synthesized" mark on the prompt.
         ["Majik.Core/Targeting/TargetCollection.cs"] = 4,
