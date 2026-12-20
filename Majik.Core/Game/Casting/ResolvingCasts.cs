@@ -69,8 +69,7 @@ internal static class ResolvingCasts
         return index < ways.Count ? ways[index] : null;
     }
 
-    // CR 702.85a — "if the resulting spell's mana value is less than": a face
-    // may cost more than the card it was found as. X is 0 (CR 107.3b).
+    // CR 601.3e, 202.3 — check the spell face being proposed. X is 0 (CR 107.3b).
     private static string? WhyTooBig(CastOption way, Player caster, EffectCast effect)
     {
         if (effect.ManaValueBelow is not { } limit || way.Card is not Card card) return null;
@@ -80,6 +79,6 @@ internal static class ResolvingCasts
         using var asCast = face is null ? null : card.ReadAsFace(face);
         return Rules.SpellManaValue.With(card, 0) < limit
             ? null
-            : $"Cannot cast {card.Name} that way: its mana value is not less than {limit} (CR 702.85a).";
+            : $"Cannot cast {card.Name} that way: its mana value is not less than {limit} (CR 202.3).";
     }
 }

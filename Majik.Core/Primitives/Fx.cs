@@ -113,11 +113,18 @@ public static class Fx
     /// amounts.
     /// </para>
     /// </summary>
-    public static async ValueTask DealDividedDamageAnyAsync(
-        ResolutionContext rc, int totalDamage, Permanent? source = null, int targetSlotIndex = 0)
+    public static ValueTask DealDividedDamageAnyAsync(
+        ResolutionContext rc, int totalDamage, Permanent? source = null, int targetSlotIndex = 0) =>
+        DealDividedDamageAsync(rc, source, targetSlotIndex, totalDamage);
+
+    internal static ValueTask DealAnnouncedDividedDamageAsync(ResolutionContext rc, int targetSlotIndex) =>
+        DealDividedDamageAsync(rc, source: null, targetSlotIndex, fallbackDamage: null);
+
+    private static async ValueTask DealDividedDamageAsync(
+        ResolutionContext rc, Permanent? source, int targetSlotIndex, int? fallbackDamage)
     {
         ArgumentNullException.ThrowIfNull(rc);
-        if (totalDamage <= 0) return;
+        if (fallbackDamage is <= 0) return;
 
         var slots = rc.ChosenTargets;
         if (targetSlotIndex < 0 || targetSlotIndex >= slots.Count) return;
@@ -137,12 +144,13 @@ public static class Fx
                 }
             }
         }
-        else
+        else if (fallbackDamage is int totalDamage)
         {
             // CR 119.4 — no division recorded: degenerate to the even split.
             var even = DamageDivisionDefaults.EvenSplit(totalDamage, targets.Count);
             for (var i = 0; i < perPosition.Length; i++) perPosition[i] = even[i];
         }
+        else return;
 
         // CR 120.4 — the shares are dealt at once. A 0 share is an illegal-at-resolution slot or nothing allotted.
         var damage = new List<DamageToDeal>(targets.Count);

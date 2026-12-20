@@ -170,7 +170,8 @@ public sealed class FrameBuildContext
         var requirement = Add(new StaticAbility());
         var quoted = layer == Layer.Type
             ? ability.Effect.Parts.OfType<LayerPart.Abilities>()
-                .SelectMany(part => ((AbilityChange.AddAbilities)part.Change).Added).OfType<TriggeredAbilityDef>().SingleOrDefault()
+                .Select(part => part.Change).OfType<AbilityChange.AddAbilities>()
+                .SelectMany(change => change.Added).OfType<TriggeredAbilityDef>().SingleOrDefault()
             : null;
         var granted = quoted is null ? null : GrantTrigger(quoted);
         WhileOnBattlefield(Effects(source => [new DefinedStaticEffect(ability.Effect, layer, source,
@@ -198,6 +199,11 @@ public sealed class FrameBuildContext
             && parts.All(part => part is LayerPart.Abilities { Change: AbilityChange.AddAbilities add }
                 && add.Added.All(a => a is AbilityDef.Keyword { Value: null })))
             return Layer.Abilities;
+        if (ability.Effect.Affects == Selector.AttachedTo && parts is
+            [LayerPart.Type { Change: TypeChange.CreatureForm }, LayerPart.Color { Change: ColorChange.SetColors },
+                LayerPart.Abilities { Change: AbilityChange.RemoveAllAbilities },
+                LayerPart.PtSet { Formula: { Power.Fixed: not null, Toughness.Fixed: not null } }])
+            return Layer.Type;
         var changesPt = parts.Count(p => p is LayerPart.PtModify);
         var givesAbilities = parts.Count(p => p is LayerPart.Abilities);
         var changesType = parts.Any(p => p is LayerPart.Type);

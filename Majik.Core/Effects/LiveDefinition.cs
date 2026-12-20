@@ -90,7 +90,7 @@ internal static class LiveDefinition
             or ObjectFilter.DevotionBelow or ObjectFilter.HasColor or ObjectFilter.WithKeyword or ObjectFilter.PowerCompared
             or ObjectFilter.PermanentManaValue
             or ObjectFilter.YouControlTotalPowerAtLeast or ObjectFilter.LowerPowerThanSource or ObjectFilter.HigherPowerThanSource
-            or ObjectFilter.ControlledByYou or ObjectFilter.NotTheSource or ObjectFilter.HasChosenCreatureType
+            or ObjectFilter.ControlledByYou or ObjectFilter.ControlledByAnOpponent or ObjectFilter.NotTheSource or ObjectFilter.HasChosenCreatureType
             or ObjectFilter.IsAToken or ObjectFilter.IsTappedNow or ObjectFilter.IsMonstrous or ObjectFilter.IsAttackingNow or ObjectFilter.Blocking
             or ObjectFilter.IsBlockedNow or ObjectFilter.HasName or ObjectFilter.SharesTheSourcesName
             or ObjectFilter.IsAttackingAlone or ObjectFilter.BlocksSource or ObjectFilter.IsCommander or ObjectFilter.ExactPt
@@ -165,6 +165,8 @@ internal static class LiveDefinition
             && scope.Source is { } greaterSource && greaterSource.IsEffectivelyCreature()
             && candidate.GetEffectivePower() > greaterSource.GetEffectivePower(),
         ObjectFilter.ControlledByYou => ReferenceEquals(obj.Controller, scope.You),
+        ObjectFilter.ControlledByAnOpponent => scope.You is { } you && obj.Controller is { IsInGame: true } other
+            && (you.Game?.AreOpponents(you.Id, other.Id) ?? !ReferenceEquals(you, other)),
         // CR 400.7: a source that left and came back is another object than the one the ability is from.
         ObjectFilter.NotTheSource => scope.SourceHasLeft || !ReferenceEquals(obj, scope.CostSource ?? scope.Source),
         ObjectFilter.IsSuspected => throw ObjectFilter.IsSuspected.Unsupported(),
@@ -356,6 +358,12 @@ internal static class LiveDefinition
                 chars.Types.ExceptWith(remove.Types);
                 chars.Subtypes.ExceptWith(remove.Subtypes);
                 chars.Supertypes.ExceptWith(remove.Supertypes);
+                break;
+            case TypeChange.CreatureForm form:
+                chars.Types.Clear();
+                chars.Types.Add(CardType.Creature);
+                chars.Subtypes.Clear();
+                chars.Subtypes.Add(form.Subtype);
                 break;
             case TypeChange.SetLandSubtypes land:
                 chars.Subtypes.RemoveWhere(LandSubtypes.All.Contains);

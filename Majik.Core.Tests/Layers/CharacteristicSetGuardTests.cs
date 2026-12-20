@@ -63,6 +63,7 @@ public sealed class CharacteristicSetGuardTests
             { "type: add a subtype", new LayerPart.Type(TypeChange.Add(subtypes: [CardSubtype.Elf])), (int)(CharacteristicSet.Subtypes) },
             { "type: remove a card type", new LayerPart.Type(TypeChange.Remove(types: [CardType.Land])), (int)(CharacteristicSet.Types) },
             { "type: add a supertype", new LayerPart.Type(TypeChange.Add(supertypes: [CardSupertype.Legendary])), (int)(CharacteristicSet.Supertypes) },
+            { "type: set a creature form", new LayerPart.Type(TypeChange.SetCreatureForm(CardSubtype.Elk)), (int)(CharacteristicSet.Types | CharacteristicSet.Subtypes) },
             { "type: set land types", new LayerPart.Type(TypeChange.SetLandTypes(CardSubtype.Mountain)), (int)(CharacteristicSet.Subtypes | CharacteristicSet.Abilities) },
             { "colour: set", new LayerPart.Color(ColorChange.Set(ManaColor.Red)), (int)(CharacteristicSet.Colors) },
             { "colour: add", new LayerPart.Color(ColorChange.Add(ManaColor.Red)), (int)(CharacteristicSet.Colors) },

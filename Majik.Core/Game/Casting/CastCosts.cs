@@ -134,7 +134,7 @@ internal static class CastCosts
         CastFromExileAlternativeCost free => free.AlternativeManaCost.IsZero,
         CastTransformedCost transformed => transformed.ConditionsHold(card, null!),
         RoomDoorCastCost { WithoutPayingManaCost: true } door => card is Card c && ReferenceEquals(c.PrintedDefinition, door.Print),
-        SplitCardCastCost { WithoutPayingManaCost: true, Fused: false } split => IsHalfOf(split, card),
+        SplitCardCastCost { WithoutPayingManaCost: true } split => IsHalfOf(split, card) && (!split.Fused || split.Spec.Fuse),
         AdventureAlternativeCost { WithoutPayingManaCost: true } adventure => IsAdventureOf(adventure, card),
         _ => false,
     };
@@ -163,7 +163,7 @@ internal static class CastCosts
             // fuse, which is a cast from the hand.
             RoomDoorCastCost door => !door.WithoutPayingManaCost && door.ConditionsHold(card, caster),
             SplitCardCastCost split => !split.WithoutPayingManaCost && IsHalfOf(split, card)
-                && (!split.Fused || (split.Spec.Fuse && !proposal.WhileResolving)),
+                && (!split.Fused || split.Spec.Fuse),
             // CR 715.3 — its own adventure.
             AdventureAlternativeCost adventure => !adventure.WithoutPayingManaCost && IsAdventureOf(adventure, card),
             CastConvertedCost converted => converted.CanCastFor(card, caster),

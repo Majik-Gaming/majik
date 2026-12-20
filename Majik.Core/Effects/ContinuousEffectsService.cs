@@ -1036,7 +1036,8 @@ public sealed partial class ContinuousEffectsService
             .Select(e => (Layer: (int)Layer.Abilities, Effect: e))
             .Concat(applicable.Select(e => (Layer: (int)e.Layer, Effect: e)));
         if (typeLayer is not null)
-            steps = steps.Concat(applicable.Where(e => e is DefinedStaticEffect { HasLaterBasePowerAndToughness: true })
+            steps = steps.Concat(ColorContinuations(applicable))
+                .Concat(applicable.Where(e => e is DefinedStaticEffect { HasLaterBasePowerAndToughness: true })
                 .Select(e => (Layer: (int)Layer.PT_SetBase, Effect: e)));
         var byLayer = steps.GroupBy(step => step.Layer, step => step.Effect).OrderBy(g => g.Key);
 
@@ -2384,9 +2385,10 @@ public sealed partial class ContinuousEffectsService
         var typeLayer = TypeLayerAt(perm);
         var applicable = CharacteristicEffectsOn(perm, typeLayer, Layer.Color);
 
-        var byLayer = applicable
-            .GroupBy(e => (int)e.Layer)
-            .OrderBy(g => g.Key);
+        var byLayer = typeLayer is null
+            ? applicable.GroupBy(e => (int)e.Layer).OrderBy(g => g.Key)
+            : applicable.Select(e => (Layer: (int)e.Layer, Effect: e)).Concat(ColorContinuations(applicable))
+                .GroupBy(step => step.Layer, step => step.Effect).OrderBy(g => g.Key);
 
         foreach (var group in byLayer)
         {
@@ -2397,12 +2399,16 @@ public sealed partial class ContinuousEffectsService
             }
             foreach (var effect in TopoSortByDependencies(group.ToList()))
             {
-                effect.Apply(chars);
+                effect.ApplyIn((Layer)group.Key, chars);
             }
         }
 
         return chars.Colors;
     }
+
+    // CR 613.6: a transformation reads its recipients in layer 4 and sets color in layer 5.
+    private static IEnumerable<(int Layer, ContinuousEffect Effect)> ColorContinuations(IEnumerable<ContinuousEffect> effects) =>
+        effects.Where(e => e is DefinedStaticEffect { HasLaterColor: true }).Select(e => ((int)Layer.Color, e));
 
     /// <summary>
     /// CR 613.1a-d / 613.8 — the card types of <paramref name="perm"/> after the

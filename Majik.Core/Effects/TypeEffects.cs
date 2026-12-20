@@ -40,9 +40,17 @@ public static class TypeEffects
         Permanent target, CardSupertype supertype, ObjectTracking tracking = ObjectTracking.ThisObject) =>
         OnItself(target, TypeChange.Remove(supertypes: [supertype]), untilEndOfTurn: false, tracking);
 
+    /// <summary>"Becomes a [creature subtype] and gains [keyword] until end of turn" (CR 205.1a, 611.2c).</summary>
+    internal static DefinedEffect CreatureForm(Permanent target, CardSubtype subtype, string keyword) =>
+        new(OnOne(untilEndOfTurn: true,
+                RemoveCreatureSubtypes(),
+                new LayerPart.Type(TypeChange.Add(subtypes: [subtype])),
+                new LayerPart.Abilities(AbilityChange.AddKeywords([keyword]))),
+            Layer.Type, Required(target), fromItself: true, whileOnBattlefield: true);
+
     /// <summary>"Loses all creature types until end of turn" (CR 205.1a).</summary>
     public static DefinedEffect LoseAllCreatureTypesUntilEndOfTurn(Permanent target) =>
-        new(OnOne(untilEndOfTurn: true, new LayerPart.Type(TypeChange.Remove(subtypes: CreatureTypes.AllSubtypes))), Layer.Type,
+        new(OnOne(untilEndOfTurn: true, RemoveCreatureSubtypes()), Layer.Type,
             Required(target));
 
     /// <summary>"It's not a creature", with no duration: the object a returned
@@ -71,7 +79,7 @@ public static class TypeEffects
             ? [new LayerPart.Type(change), new LayerPart.Abilities(AbilityChange.AddKeywords([.. keywords]))]
             : [new LayerPart.Type(change)];
         if (replaceCreatureSubtypes)
-            parts = [new LayerPart.Type(TypeChange.Remove(subtypes: CreatureTypes.AllSubtypes)), .. parts];
+            parts = [RemoveCreatureSubtypes(), .. parts];
         return new(OnOne(untilEndOfTurn, parts), Layer.Type, Required(target),
             fromItself: true, whileOnBattlefield: true);
     }
@@ -129,6 +137,9 @@ public static class TypeEffects
         Static(source, Selector.SourceMatching(condition), TypeChange.Remove(types: [CardType.Creature]));
 
     // ---- the parts ----
+
+    private static LayerPart.Type RemoveCreatureSubtypes() =>
+        new(TypeChange.Remove(subtypes: CreatureTypes.AllSubtypes));
 
     private static bool IsBasicLandType(CardSubtype type) => type is CardSubtype.Plains or CardSubtype.Island
         or CardSubtype.Swamp or CardSubtype.Mountain or CardSubtype.Forest or CardSubtype.Wastes;
