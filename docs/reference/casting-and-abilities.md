@@ -271,6 +271,9 @@ A spell can name a legal target as its damage source. An instruction that deals 
 the creature's current power on resolution, including an animated permanent's power. Both the dealer and the recipient must
 remain legal targets. The damage uses the dealer's identity, lifelink and the source qualities checked by protection
 (CR 120.7, 208.3, 400.7, 608.2b, 608.2h).
+The trample-excess instruction compares that damage with lethal damage on the target creature, using its marked damage
+and the dealer's deathtouch. It sends the excess to the target's current controller in the same damage event, before
+replacement or prevention effects apply (CR 120.4a).
 
 Damage one spell or ability deals to several recipients is one event, dealt by one `DamageFunnel.DealTogetherAsync` call
 (CR 120.4), never a loop of single deals. Each entry names a recipient, an amount and, when it isn't the resolving object, a
@@ -313,6 +316,8 @@ A typed target in your graveyard uses `Selector.CardsIn` with ownership outside 
 `Majik.Core/Abilities/` — the four ability shapes (`ActivatedAbility`, `TriggeredAbility` + `TriggerManager`, `StaticAbility` + `StaticAbilityManager`, `IReplacementEffect<T>` on the game's `ReplacementBus`, `Majik.Core/Effects/`) plus `ManaAbility`. Effects live under `Majik.Core/Effects/` (each `IEffect` is its own class; one-shot effects are also built inline via `Fx.Inline`). Costs (`Majik.Core/Costs/`), targeting (`Majik.Core/Targeting/`), spells (`Majik.Core/Spells/`) are separate subsystems composed by the cast and activation stages and by `ManaAbilityActivator` in `Majik.Core/Services/`.
 
 The fixed team-pump template resolves through `EffectDef.ModifyPt`. `Affected.Each` reads current creature types and compares each permanent's controller with the resolving spell or ability's controller (CR 109.5, 707.10). It captures one group before registering the layer 7c bonuses together (CR 611.2c, 613.4c). A control change preserves the bonus for the same permanent. A later arrival or a returned object receives no bonus from that resolution (CR 400.7). Cleanup expires the effect (CR 514.2).
+
+`QuantityDef.InView` reads the greatest effective power among the creatures the resolving controller controls. `EffectDef.WhereX` fixes that value before applying the instructions and floors the additive bonus at zero (CR 107.1b, 107.2, 608.2h, 611.2d). The keyword grant and power and toughness modifier share the group picked at resolution. A spell copy measures for its own controller when it resolves (CR 109.5, 707.10).
 
 A granted ability's source is its bearer. Its "you" at resolution comes from `rc.Controller` or `rc.You(bearer)` (CR 109.5, 113.8, 603.3a). `GrantedAbilityPlayerCaptureGuardTests` checks that a builder uses the original player only to construct the ability. `RetireTriggeredAbility` removes its registration and preserves queued firings. `GrantedLeavesTheBattlefieldTriggerGuardTests` covers each grant route.
 
