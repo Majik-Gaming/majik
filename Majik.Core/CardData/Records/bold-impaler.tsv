@@ -1,0 +1,4 @@
+card	line	proved by	text
+Bold Impaler	hash	6228079e8df29398	
+Bold Impaler	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{R} Creature — Vampire Knight 1/2
+Bold Impaler	1	family:pump-until-end-of-turn(fixed-self-power;2;0;{2}{R})	{2}{R}: This creature gets +2/+0 until end of turn.

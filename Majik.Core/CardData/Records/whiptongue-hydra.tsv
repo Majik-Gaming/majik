@@ -1,0 +1,5 @@
+card	line	proved by	text
+Whiptongue Hydra	hash	ecf33bcb4816d4bc	
+Whiptongue Hydra	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{G} Creature — Lizard Hydra 4/4
+Whiptongue Hydra	1	WhiptongueHydraInAGameTests.ReachLetsTheHydraBlockAFlyer, family:combat-keyword(reach)	Reach
+Whiptongue Hydra	2	WhiptongueHydraInAGameTests.AnExiledFlyerCountsAndARegeneratedFlyerDoesNot	When this creature enters, destroy all creatures with flying. Put a +1/+1 counter on this creature for each creature destroyed this way.

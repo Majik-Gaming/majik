@@ -1,0 +1,4 @@
+card	line	proved by	text
+Regal Imperiosaur	hash	6ad795754b1d14e9	
+Regal Imperiosaur	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G}{G} Creature — Dinosaur 5/4
+Regal Imperiosaur	1	family:static-bonus(group-pt-other Dinosaur +1/+1)	Other Dinosaurs you control get +1/+1.

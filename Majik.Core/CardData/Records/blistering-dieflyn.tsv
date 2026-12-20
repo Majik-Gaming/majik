@@ -1,0 +1,5 @@
+card	line	proved by	text
+Blistering Dieflyn	hash	c2b70333ff7fb0ec	
+Blistering Dieflyn	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R} Creature — Imp 0/1
+Blistering Dieflyn	1	family:combat-keyword(flying)	Flying
+Blistering Dieflyn	2	family:pump-until-end-of-turn(fixed-self-power;1;0;{B/R})	{B/R}: This creature gets +1/+0 until end of turn.

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Daru Warchief	hash	843bc0e9cb9db43a	
+Daru Warchief	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W}{W} Creature — Human Soldier 1/1
+Daru Warchief	1	family:spell-cost-reduction(1;Soldier)	Soldier spells you cast cost {1} less to cast.
+Daru Warchief	2	family:static-bonus(group-pt Soldier +1/+2)	Soldier creatures you control get +1/+2.

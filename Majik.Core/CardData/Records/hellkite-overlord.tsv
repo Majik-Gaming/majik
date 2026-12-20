@@ -1,0 +1,6 @@
+card	line	proved by	text
+Hellkite Overlord	hash	76d59e77d83130d2	
+Hellkite Overlord	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{B}{R}{R}{G} Creature — Dragon 8/8
+Hellkite Overlord	1	family:combat-keyword(flying;trample;haste)	Flying, trample, haste
+Hellkite Overlord	2	family:pump-until-end-of-turn(fixed-self-power;1;0;{R})	{R}: This creature gets +1/+0 until end of turn.
+Hellkite Overlord	3	family:regenerate-self({B}{G})	{B}{G}: Regenerate this creature.

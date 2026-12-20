@@ -1,0 +1,7 @@
+card	line	proved by	text
+Skyship Stalker	hash	57f77d3081daaf7c	
+Skyship Stalker	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R}{R} Creature — Cat Dragon 3/3
+Skyship Stalker	1	family:combat-keyword(flying)	Flying
+Skyship Stalker	2	family:pump-until-end-of-turn(fixed-self-power;1;0;{R})	{R}: This creature gets +1/+0 until end of turn.
+Skyship Stalker	3	family:self-keyword-grant({R};First strike)	{R}: This creature gains first strike until end of turn.
+Skyship Stalker	4	family:self-keyword-grant({R};Haste)	{R}: This creature gains haste until end of turn.

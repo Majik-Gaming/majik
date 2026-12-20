@@ -1,0 +1,5 @@
+card	line	proved by	text
+Ogre Menial	hash	a64fc214a6829be7	
+Ogre Menial	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R} Creature — Phyrexian Ogre 0/4
+Ogre Menial	1	family:infect(this)	Infect
+Ogre Menial	2	family:pump-until-end-of-turn(fixed-self-power;1;0;{R})	{R}: This creature gets +1/+0 until end of turn.

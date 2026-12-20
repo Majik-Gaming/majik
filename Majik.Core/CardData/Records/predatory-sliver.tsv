@@ -1,0 +1,4 @@
+card	line	proved by	text
+Predatory Sliver	hash	a607548187bcda15	
+Predatory Sliver	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Creature — Sliver 1/1
+Predatory Sliver	1	family:static-bonus(group-pt Sliver +1/+1)	Sliver creatures you control get +1/+1.

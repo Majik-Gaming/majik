@@ -1,0 +1,4 @@
+card	line	proved by	text
+Igneous Cur	hash	a17a4860e4c8af37	
+Igneous Cur	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Creature — Elemental Dog 1/2
+Igneous Cur	1	family:pump-until-end-of-turn(fixed-self-power;2;0;{1}{R})	{1}{R}: This creature gets +2/+0 until end of turn.

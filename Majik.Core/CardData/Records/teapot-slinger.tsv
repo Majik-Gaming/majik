@@ -1,0 +1,5 @@
+card	line	proved by	text
+Teapot Slinger	hash	7ad4ed785710d7a5	
+Teapot Slinger	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R} Creature — Raccoon Warrior 3/4
+Teapot Slinger	1	family:combat-keyword(menace)	Menace
+Teapot Slinger	2	family:triggered(expend-opponent-damage;Whenever you expend 4^ ~ deals 2 damage to each opponent.)	Whenever you expend 4, this creature deals 2 damage to each opponent.

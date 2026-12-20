@@ -1,0 +1,5 @@
+card	line	proved by	text
+Pyre Charger	hash	cb84d83026109e96	
+Pyre Charger	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{R}{R} Creature — Elemental Warrior 1/1
+Pyre Charger	1	family:combat-keyword(haste)	Haste
+Pyre Charger	2	family:pump-until-end-of-turn(fixed-self-power;1;0;{R})	{R}: This creature gets +1/+0 until end of turn.

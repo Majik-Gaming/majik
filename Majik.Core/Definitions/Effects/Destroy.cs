@@ -1,6 +1,8 @@
 using Majik.Core.Cards;
 using Majik.Core.CardText;
+using Majik.Core.Counters;
 using Majik.Core.Primitives;
+using Majik.Core.Services;
 using Majik.Core.Zones;
 
 namespace Majik.Core.Definitions;
@@ -36,6 +38,25 @@ public abstract partial record EffectDef
                 ? ValueTask.CompletedTask
                 : Fx.MoveToGraveyardAsync(permanents,
                     CantBeRegenerated ? ZoneMoveReason.DestroyNoRegeneration : ZoneMoveReason.Destroy, context.Resolution);
+        }
+    }
+
+    /// <summary>Destroy the selected permanents, then put one counter on the original source for each departure committed
+    /// by that destruction (CR 400.7, 608.2c, 614.6, 701.8a). The source may itself have been destroyed.</summary>
+    public sealed record DestroyAndPutCountersOnSelf(Affected.Each Who, CounterType Counter) : EffectDef
+    {
+        internal override string? SelfWords => Who.SelfWords;
+        internal override IEnumerable<LinkDef> Links => Who.Links;
+        internal override Affected.Each Removes => Who;
+        internal override BotIntent Intent => BotIntent.Wrath;
+
+        internal override async ValueTask Resolve(EffectContext context)
+        {
+            var resolution = context.Resolution;
+            var results = await Fx.DestroyAndReportAsync(OnTheBattlefield(Who, context), resolution).ConfigureAwait(false);
+            var count = results.Count;
+            if (count > 0 && resolution.Source is { } source && resolution.SourceIsStillThatPermanent(source))
+                CountersService.Add(source, Counter, count, putBy: resolution.Controller);
         }
     }
 

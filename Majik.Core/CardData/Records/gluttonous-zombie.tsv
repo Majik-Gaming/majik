@@ -1,0 +1,4 @@
+card	line	proved by	text
+Gluttonous Zombie	hash	dc2e44d1a23599f0	
+Gluttonous Zombie	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{B} Creature — Zombie 3/3
+Gluttonous Zombie	1	family:color-evasion(fear)	Fear

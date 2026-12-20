@@ -1,8 +1,10 @@
+using Majik.Core.Cards;
 using Majik.Core.Costs;
 using Majik.Core.Events;
 using Majik.Core.Game.Proposals;
 using Majik.Core.Players.Agents;
 using Majik.Core.Services;
+using Majik.Core.Zones;
 
 namespace Majik.Core.Game.Casting;
 
@@ -50,7 +52,15 @@ internal static class CastPipeline
         // has not been asked yet.
         using var unchosen = UnchosenCostOptions.Of(
             proposal.Definition.AdditionalCostsOrEmpty.Concat(proposal.Offered));
-        return ProposalPipeline.DryRun(Stages, proposal, context);
+        if (proposal.Card.Zone != ZoneType.Library) return ProposalPipeline.DryRun(Stages, proposal, context);
+
+        var proposed = Stages[0].DryRun(proposal, context);
+        if (proposed.Refused is { } refusal) return refusal;
+        if (proposal.Card is not Card { HeldBy: Zone { Type: ZoneType.Library } library })
+            return "The proposed spell is no longer in its library (CR 601.2a).";
+        using var projected = library.ReadWithout(proposal.Card);
+        return ProposalPipeline.DryRun(Stages, proposed.Proposal,
+            context with { Mana = context.Mana.ReadAgain() }, firstStage: 1);
     }
 
     public static async Task<Spells.Spell> RunAsync(CastProposal proposal, CastStageContext context, CancellationToken ct)

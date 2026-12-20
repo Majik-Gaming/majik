@@ -102,29 +102,38 @@ public static class TokenFactory
 
     internal readonly record struct TokenEntrant(Permanent Card, ObjectRef Object);
 
-    // Rule 111.1. These are the objects that actually entered, with the identity
-    // they had at commitment. Entry replacements may divert any of the tokens.
+    internal static ValueTask<IReadOnlyList<TokenEntrant>> CreateEntrantsAsync(
+        TokenSpec spec, Player controller, ResolutionContext ctx) => CreateEntrantsAsync(spec, controller, 1, ctx);
+
+    // CR 111.1, 400.7. These are the tokens that entered in this instruction, with
+    // their battlefield identities even if a notification has since moved them.
     internal static async ValueTask<IReadOnlyList<TokenEntrant>> CreateEntrantsAsync(
-        TokenSpec spec, Player controller, ResolutionContext ctx)
+        TokenSpec spec, Player controller, int count, ResolutionContext ctx, bool entersTapped = false)
     {
         List<TokenEntrant>? entrants = null;
-        await CreateOnBattlefieldAsync(spec, controller, ctx,
-            card => (entrants ??= []).Add(new TokenEntrant(card, card.Ref))).ConfigureAwait(false);
+        await CreateOnBattlefieldAsync(spec, controller, count, ctx, entersTapped,
+            (card, entered) => (entrants ??= []).Add(new TokenEntrant(card, entered))).ConfigureAwait(false);
         return entrants ?? (IReadOnlyList<TokenEntrant>)Array.Empty<TokenEntrant>();
     }
 
     internal static ValueTask CreateOnBattlefieldAsync(TokenSpec spec, Player controller, ResolutionContext ctx) =>
-        CreateOnBattlefieldAsync(spec, controller, ctx, static _ => { });
+        CreateOnBattlefieldAsync(spec, controller, 1, ctx);
 
     /// <summary>"Create N [tokens]": they enter at one time (CR 701.7a).</summary>
     internal static ValueTask CreateOnBattlefieldAsync(
         TokenSpec spec, Player controller, int count, ResolutionContext ctx, bool entersTapped = false) =>
-        CreateOnBattlefieldAsync(spec, controller, ctx, static _ => { }, count, entersTapped);
+        CreateOnBattlefieldAsync(spec, controller, count, ctx, entersTapped, onCommittedEntry: null);
 
     private static async ValueTask CreateOnBattlefieldAsync(
-        TokenSpec spec, Player controller, ResolutionContext ctx, Action<Permanent> onEntered, int count = 1,
-        bool entersTapped = false)
+        TokenSpec spec, Player controller, int count, ResolutionContext ctx, bool entersTapped,
+        Action<Permanent, ObjectRef>? onCommittedEntry)
     {
+        // CR 614.7. Creating zero tokens is no event for a replacement to change.
+        if (count <= 0) return;
+        // A contribution returns after preparation, before its enclosing batch can commit.
+        if (onCommittedEntry is not null
+            && (ResolvingGame.Zones(ctx, null) ?? ZoneServiceRegistry.Get(controller))?.IsMovingSimultaneously == true)
+            throw new InvalidOperationException("Token entry receipts require an independently awaited entry batch.");
         var intent = new TokenCreationIntent(controller, spec, count);
         if (controller.Replacements is { } replacements)
         {
@@ -137,7 +146,8 @@ public static class TokenFactory
         var entries = new ZoneService.NewEntry[intent.Count];
         for (var i = 0; i < entries.Length; i++)
             entries[i] = new ZoneService.NewEntry(BuildToken(intent.Spec, intent.Controller), intent.Controller);
-        await zones.PutNewObjectsOntoBattlefieldAsync(entries, ctx, entersTapped, null, onEntered).ConfigureAwait(false);
+        await zones.PutNewObjectsOntoBattlefieldAsync(entries, ctx, entersTapped, auraEntry: null,
+            onCommittedEntry: onCommittedEntry).ConfigureAwait(false);
     }
 
     // CR 111.1, 614.6. An instruction or replacement may contribute entries before any move commits.

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Minotaur Sureshot	hash	d54b4a3bf7b6a53e	
+Minotaur Sureshot	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Creature — Minotaur Archer 2/3
+Minotaur Sureshot	1	family:combat-keyword(reach)	Reach
+Minotaur Sureshot	2	family:pump-until-end-of-turn(fixed-self-power;1;0;{1}{R})	{1}{R}: This creature gets +1/+0 until end of turn.

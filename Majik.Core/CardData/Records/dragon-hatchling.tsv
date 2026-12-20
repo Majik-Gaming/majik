@@ -1,0 +1,5 @@
+card	line	proved by	text
+Dragon Hatchling	hash	b9ea01895bb05417	
+Dragon Hatchling	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Creature — Dragon 0/1
+Dragon Hatchling	1	family:combat-keyword(flying)	Flying
+Dragon Hatchling	2	family:pump-until-end-of-turn(fixed-self-power;1;0;{R})	{R}: This creature gets +1/+0 until end of turn.
