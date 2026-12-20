@@ -79,8 +79,8 @@ test('prioritizes the four precons, then all 36 other precons, then the catalog'
   assert.ok(priority !== -1 && priority < other && other < catalog);
   assert.equal((html.slice(priority, other).match(/scope="row"/g) ?? []).length, 4);
   assert.equal((html.slice(other, catalog).match(/scope="row"/g) ?? []).length, 36);
-  assert.ok(html.slice(priority, other).includes(`${progress().priority.games.observedGames} of 18</strong> required games recorded`));
-  assert.match(html.slice(priority, catalog), /catalog below uses a different revision/);
+  assert.ok(html.slice(priority, other).includes(`Required games recorded</dt><dd><strong>${progress().priority.games.observedGames}</strong> <span>of 18</span>`));
+  assert.match(html.slice(priority, catalog), /catalog uses a different revision/);
 });
 
 test('shows separate seat counts only when those counts differ', () => {
@@ -95,12 +95,29 @@ test('shows separate seat counts only when those counts differ', () => {
   data.other.decks[0].name = '<Test & precon>';
   const html = renderCommanderProgress(data, data.priority.revision);
   const [priority, other] = html.split('<section id="other-precons"');
-  assert.match(priority, /Cards refused at 2 seats.*Cards refused at 4 seats/);
-  assert.match(priority, /Other deck issues<br>\(2 seats \/ 4 seats\)/);
-  assert.match(priority, /<td>0 \/ 1<\/td>/);
-  assert.match(other, /Cards refused at 2 and 4 seats/);
+  assert.match(priority, /Cards refused by table size/);
+  assert.equal((priority.match(/class="deck-bar deck-bar-split"/g) ?? []).length, 8);
+  assert.match(priority, /class="chart-axis" aria-hidden="true"><span>0<\/span><span>5<\/span><span>10<\/span>/);
+  assert.match(priority, /2 seats<\/span>[\s\S]+?width:10%/);
+  assert.match(priority, /4 seats<\/span>[\s\S]+?width:0%/);
+  assert.match(priority, /0 \/ 1 other issues \(2 \/ 4 seats\)/);
+  assert.match(other, /Cards refused<span>2 &amp; 4 seats<\/span>/);
   assert.match(other, /&lt;Test &amp; precon&gt;/);
-  assert.doesNotMatch(html, /catalog below uses a different revision|<Test & precon>/);
+  assert.doesNotMatch(html, /catalog uses a different revision|<Test & precon>/);
+});
+
+test('reports different seat results and format issues in the other precons', () => {
+  const data = progress();
+  const deck = data.other.decks[0];
+  deck.twoSeats = { refusedCards: 14, deckProblems: 1 };
+  deck.fourSeats = { refusedCards: 19, deckProblems: 2 };
+  const html = renderCommanderProgress(data, data.priority.revision);
+  const other = html.split('<section id="other-precons"')[1];
+  const row = other.match(/<tr data-deck data-at-two="14" data-at-four="19">([\s\S]+?)<\/tr>/);
+  assert.match(row[1], /refusal">14<\/td><td class="numeric refusal">19<\/td>[\s\S]+?numeric">1 \/ 2<\/td>/);
+  assert.match(other, /Cards refused<span>2 seats<\/span>/);
+  assert.match(other, /Cards refused<span>4 seats<\/span>/);
+  assert.match(other, /Other deck issues<span>2 \/ 4 seats<\/span>/);
 });
 
 test('does not treat the number of recorded games as a passing gate', () => {
@@ -179,14 +196,16 @@ test('publishes reproducible figures, evidence and ranked work', () => {
   catalog['rows.tsv'][4][5] = 'implemented';
   const { html } = build(catalog);
   assert.equal(build(catalog).html, html);
-  assert.match(html, /Complete card records<\/h2>\s*<strong>25\.0%<\/strong>\s*<div>2 of 8/);
-  assert.match(html, /Rules-text lines covered<\/h2>\s*<strong>33\.3%/);
+  assert.match(html, /Complete card records<\/h3>\s*<div class="coverage-numbers"><strong class="coverage-value">25\.0%<\/strong>\s*<span class="coverage-denominator">2 of 8/);
+  assert.match(html, /Rules-text lines covered<\/h3>\s*<div class="coverage-numbers"><strong class="coverage-value">33\.3%/);
   assert.match(html, /Search row, family or example cards/);
   const { kinds, families, next } = embedded(html);
   assert.equal(kinds.keyword.rows.record, 1);
   assert.equal(families.length, 1);
   assert.equal(families[0].pairs, 5);
   assert.deepEqual(next, [{ text: 'Flying', kind: 'candidate row', unlocks: 1, owner: '#14' }]);
+  assert.doesNotMatch(html, /{{(?:styles|client|commander|tiles|data)}}/);
+  assert.match(html, /@media \(prefers-color-scheme: dark\)/);
   // Parse the script without executing browser-only DOM calls.
   assert.doesNotThrow(() => new Function(html.split('<script>')[1].split('</script>')[0]));
 });
@@ -197,7 +216,7 @@ test('an empty catalog has no percentages or invalid widths', () => {
   for (const name of ['rows.tsv', 'families.tsv', 'next.tsv']) catalog[name].length = 1;
   const { status, stderr, html } = build(catalog);
   assert.equal(status, 0, stderr);
-  assert.equal(html.match(/<strong>—<\/strong>/g).length, 4);
+  assert.equal(html.match(/<strong class="coverage-value">—<\/strong>/g).length, 4);
   assert.doesNotMatch(html, /NaN|Infinity/);
 });
 
