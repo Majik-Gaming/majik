@@ -62,16 +62,12 @@ public static class ManifestEffect
         var top = Fx.LookAtTopN(controller, 1);
         if (top.Count == 0) return null;
 
-        var toManifest = top[0];
-        controller.Zones.Library.RemoveCard(toManifest);
-
-        return ManifestCard(controller, toManifest, zones);
+        return ManifestCard(controller, top[0], zones);
     }
 
     /// <summary>
     /// Shared wrapper-construction for manifest (CR 701.31) and manifest
-    /// dread (CR 701.59): wrap <paramref name="card"/> — which has
-    /// already been removed from its previous zone — in a face-down 2/2
+    /// dread (CR 701.59): wrap <paramref name="card"/> in a face-down 2/2
     /// <see cref="ManifestedCreature"/> under
     /// <paramref name="controller"/>, which may turn it face up for its mana
     /// cost as a special action (CR 116.2b, 701.40b) iff the underlying card is
@@ -90,18 +86,9 @@ public static class ManifestEffect
         // CR 302.1 — creatures entering the battlefield have summoning
         // sickness; wrapper inherits this from Permanent's ctor default.
 
-        // Underlying card is no longer in the library; stash it under the
-        // wrapper (sentinel Exile zone) until the wrapper flips face-up.
-        // CR 708.2c — the face-down permanent represents the underlying
-        // card; the underlying card object is what we swap onto the
-        // battlefield on flip. Setting Zone to Exile keeps a stray SBA
-        // pass from finding it lingering in the library.
+        // CR 701.40a, 614.12. Replacements see the face-down entrant. The
+        // zone service moves its card once the destination is settled.
         var from = card.Zone;
-        ZoneService.StashUnderFaceDown((Card)card);
-
-        // CR 701.40a — the face-down permanent is put onto the battlefield
-        // from the zone the card was in (its library): a new object, replaced
-        // and announced once by the zone service (#3933).
         ZoneService.PutNewObjectOntoBattlefield(wrapper, controller, zones, from);
 
         return wrapper;

@@ -151,7 +151,7 @@ public static class CrypticCoatFactory
                 // CR 702.168 — cloak the top card of the controller's
                 // library. Empty library → clean no-op; nothing to attach.
                 var cloaked = CloakEffect.Cloak(controller, capturedZones);
-                if (cloaked is null) return;
+                if (cloaked?.Zone != ZoneType.Battlefield) return;
 
                 // CR 301.5 — attach this Equipment to the cloaked creature.
                 abilitySource.AttachTo(cloaked);

@@ -195,7 +195,7 @@ public static class IndomitableCreativityFactory
             var top = library.GetCards().FirstOrDefault();
             if (top == null) break; // library empty — clean stop (CR 608.2b parity).
 
-            library.RemoveCard(top);
+            if (!library.RemoveCard(top)) break;
             peeled.Add(top);
 
             // The printed hit is "an artifact or creature card": a Siege is neither.
