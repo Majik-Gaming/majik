@@ -2,6 +2,7 @@ using Majik.Core.Cards.Types;
 using Majik.Core.Definitions;
 using Majik.Core.Layers;
 using Majik.Core.Targeting;
+using Majik.Core.Zones;
 
 namespace Majik.Core.CardText.Families;
 
@@ -18,7 +19,8 @@ internal sealed class AttackingSubtypeDoubleStrikePartition : TriggeredLineParti
     internal static bool Matches(TriggeredAbilityDef frame) => frame is
     {
         When: TriggerDef.ObjectAttacks { What: ObjectFilter.HasCardSubtype { Subtype: CardSubtype.Dragon } },
-        Effect: EffectDef.GrantKeywords { Who: Affected.TriggeringPermanent, Keywords: [{ Name: "Double strike" }] } grant,
+        Effect: EffectDef.GrantKeywords { Who: Affected.TriggeringPermanent, Keywords: [{ Name: "Double strike", Value: null }] } grant,
         Targets.Count: 0, Word: null, Optional: false, If: null,
+        FunctionsIn: ZoneType.Battlefield, RequiredAnchor: null,
     } && grant.Duration == DurationDef.UntilEndOfTurn;
 }

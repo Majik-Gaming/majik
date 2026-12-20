@@ -9,6 +9,7 @@ using Majik.Core.Layers;
 using Majik.Core.Simulation;
 using Majik.Core.StateMachine;
 using Majik.Core.Targeting;
+using Majik.Core.Zones;
 using Majik.TestSupport;
 using Xunit;
 
@@ -60,6 +61,28 @@ public sealed class TriggeredFrameFamilyTests
             Seq.Of(new AbilityDef.Keyword("Double strike")), DurationDef.UntilEndOfTurn));
         frame.Targets.Should().BeEmpty();
         ((IAbilitySourceWriter)family).TryWriteAbility(frame, row.Name).Should().NotBeNull();
+    }
+
+    [Fact]
+    public void AtarkaPartitionRejectsAChangedFunctionalZoneOrEntryChoice()
+    {
+        var row = Creature("Atarka, World Render", "Legendary Creature — Dragon", AtarkaLine);
+        var family = new TriggeredLineFamily();
+        var reading = Assert.IsType<LineReading>(family.Read(row, AtarkaLine));
+        var frame = Assert.IsType<TriggeredAbilityDef>(Assert.Single(family.Define(reading)!.Value));
+        var partition = new AttackingSubtypeDoubleStrikePartition();
+        Assert.True(partition.Accepts(frame));
+
+        foreach (var changed in new[]
+        {
+            frame with { FunctionsIn = ZoneType.Graveyard },
+            frame with { RequiredAnchor = EntryAnchor.Dragons },
+        })
+        {
+            Assert.True(partition.Owns(changed));
+            Assert.False(partition.Accepts(changed));
+            Assert.Null(((IAbilitySourceWriter)family).TryWriteAbility(changed, row.Name));
+        }
     }
 
     [Theory]

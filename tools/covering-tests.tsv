@@ -541,6 +541,8 @@ Majik.Core.Api.Tests/DeckCardBehaviour/triggered-may-inventory.tsv	Majik.Core.Ap
 Majik.Core.Api.Tests/Families/TriggeredLineGames.cs	Majik.Core.Api.Tests	class	Families.TriggeredLineProofTests	-	real games of every triggered line
 Majik.Core/CardText/Families/TriggeredLinePartition.cs	Majik.Core.Api.Tests	class	Families.TriggeredLineProofTests	-	discovered partitions stay paired with their own games
 Majik.Core/CardText/Families/TriggeredPartitions/**	Majik.Core.Api.Tests	class	Families.TriggeredLineProofTests	-	reserved trigger shapes and mutations still use the shared audit
+Majik.Core/CardText/Families/TriggeredPartitions/AttackingSubtypeDoubleStrikePartition.cs	Majik.Core.Tests	class	CardText.TriggeredFrameFamilyTests	-	exact battlefield grant and excluded linked choices
+Majik.Core/CardText/Families/TriggeredPartitions/AttackingSubtypeDoubleStrikePartition.cs	Majik.Core.Api.Tests	class	Families.AtarkaWorldRenderInAGameTests	-	the discovered Dragon attack partition plays its own baseline and scenarios
 Majik.Core/CardText/Families/TriggeredPartitions/EntryRevealFirstLandPartition.cs	Majik.Core.Api.Tests	class	Families.ClifftopLookoutInAGameTests	-	the discovered reveal partition plays its own baseline and scenarios
 Majik.Core/CardText/Families/TriggeredPartitions/InterveningAttackFormPartition.cs	Majik.Core.Api.Tests	class	Families.NogiInAGameTests	-	the discovered attack partition plays its own baseline and scenarios
 Majik.Core/CardText/Families/TriggeredLineFamily.cs	Majik.Core.Api.Tests	class	Families.MandatoryCastCountersInAGameTests	-	mandatory cast counter placement, replacement, and deck admission
