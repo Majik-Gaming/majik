@@ -18,8 +18,7 @@ public sealed class LandTokenActivationGrantFamily : WholeLineFamily, IAbilitySo
     private static readonly StaticActivatedAbilityGrant Frame = new(
         ObjectFilter.Is(CardType.Land) & ObjectFilter.YouControl,
         new ActivatedAbilityDef(Seq.Of<CostDef>(new CostDef.TapSelf()), default,
-            new EffectDef.CreatePredefinedTokens(QuantityDef.Of(1), PredefinedToken.Treasure), TimingDef.AnyTime),
-        Quoted);
+            new EffectDef.CreatePredefinedTokens(QuantityDef.Of(1), PredefinedToken.Treasure), TimingDef.AnyTime));
 
     public LandTokenActivationGrantFamily() : base(FamilyName, "CR 113.7a", "CR 602.2", "CR 605.1a", "CR 611.3a", "CR 613.1f", "CR 111.10a")
         => Info = Info with { Item = "https://github.com/users/bg9m9r/projects/4?pane=issue&itemId=349125660" };
@@ -45,7 +44,6 @@ public sealed class LandTokenActivationGrantFamily : WholeLineFamily, IAbilitySo
         return AbilitySourceCall.Needing(
             $"WithAbility(new StaticActivatedAbilityGrant({filter},\n"
             + $"            new ActivatedAbilityDef(Seq.Of<CostDef>(new CostDef.TapSelf()), default,\n"
-            + $"                {effect}, TimingDef.AnyTime),\n"
-            + $"            {DefinitionLiterals.Literal(Quoted)}))", [.. writer.Namespaces]);
+            + $"                {effect}, TimingDef.AnyTime)))", [.. writer.Namespaces]);
     }
 }

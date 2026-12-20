@@ -14,6 +14,5 @@ public static partial class BootleggersStash
     public static CardDefinition Definition { get; } = CardDefinition.Artifact(CardName, "{5}{G}")
         .WithAbility(new StaticActivatedAbilityGrant((ObjectFilter.Is(CardType.Land) & ObjectFilter.YouControl),
             new ActivatedAbilityDef(Seq.Of<CostDef>(new CostDef.TapSelf()), default,
-                new EffectDef.CreatePredefinedTokens(new QuantityDef.Fixed(1), PredefinedToken.Treasure), TimingDef.AnyTime),
-            "{T}: Create a Treasure token."));
+                new EffectDef.CreatePredefinedTokens(new QuantityDef.Fixed(1), PredefinedToken.Treasure), TimingDef.AnyTime)));
 }

@@ -28,7 +28,10 @@ public sealed class LandTokenActivationGrantWriterTests
         Assert.Equal(new EffectDef.CreatePredefinedTokens(QuantityDef.Of(1), PredefinedToken.Treasure), grant.Activation.Effect);
         Assert.Equal(Line, ((IAbilitySourceWriter)Family).TryPrintAbility(grant));
         Assert.Null(((IAbilitySourceWriter)Family).TryPrintAbility(grant with { Recipients = ObjectFilter.Is(CardType.Land) }));
-        Assert.Contains("new StaticActivatedAbilityGrant", DefinitionSource.Write(card));
+        Assert.Equal("{T}: Create a Treasure token.", grant.QuotedText);
+        var source = DefinitionSource.Write(card);
+        Assert.Contains("new StaticActivatedAbilityGrant", source);
+        Assert.DoesNotContain(grant.QuotedText, source);
     }
 
     [Theory]

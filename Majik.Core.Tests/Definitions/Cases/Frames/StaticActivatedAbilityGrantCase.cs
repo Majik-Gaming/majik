@@ -10,8 +10,7 @@ internal sealed class StaticActivatedAbilityGrantCase : FrameCase<StaticActivate
 {
     protected override StaticActivatedAbilityGrant Make() => new(ObjectFilter.Is(CardType.Artifact),
         new ActivatedAbilityDef(Seq.Of<CostDef>(new CostDef.TapSelf()), default,
-            new EffectDef.CreatePredefinedTokens(QuantityDef.Of(1), PredefinedToken.Food), TimingDef.AnyTime),
-        "{T}: Create a Food token.");
+            new EffectDef.CreatePredefinedTokens(QuantityDef.Of(1), PredefinedToken.Food), TimingDef.AnyTime));
 
     protected override Shown<BuiltAbility> Built(StaticActivatedAbilityGrant frame) =>
         Shown<BuiltAbility>.Of(BuiltAbility.Of<FrameBuildContext.StaticAbility>());
