@@ -417,6 +417,17 @@ public sealed class CombatState
             .ToList();
     }
 
+    /// <summary>CR 506.4, 508.1b, 508.4. Count creatures attacking the player directly right now.</summary>
+    internal int CountCreaturesAttackingPlayer(Player player)
+    {
+        var count = 0;
+        foreach (var attack in _data.Attacks)
+            if (attack.Target.IsPlayer && attack.Target.DefendingPlayer == player.Id
+                && OnBattlefield(attack.Attacker) is { } creature && creature.IsEffectivelyCreature())
+                count++;
+        return count;
+    }
+
     /// <summary>The blocking creatures, each once, in the order they were
     /// declared or arrived.</summary>
     public IReadOnlyList<Permanent> BlockingCreatures()
