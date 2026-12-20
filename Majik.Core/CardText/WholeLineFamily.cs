@@ -50,6 +50,12 @@ public abstract class WholeLineFamily : INodeFamily<LineReading>
     /// is proved and whose printed lines have no reader (connive). The reader guard holds it to that.</summary>
     public virtual bool ReadsNoLineYet => false;
 
+    /// <summary>Whether the family consumes owned modal paragraphs as a unit.</summary>
+    protected virtual bool ReadsModalParagraphs => false;
+
+    private bool ReadsScope(PrintedLine printed) => LineText.IsUnconditional(printed)
+        || ReadsModalParagraphs && LineText.IsUnconditionalModal(printed);
+
     public string Id => $"line.{_name}";
 
     public NodeKind Kind => NodeKind.Ability;
@@ -92,13 +98,13 @@ public abstract class WholeLineFamily : INodeFamily<LineReading>
     public LineReading? Read(CardEntity? card, string text)
     {
         if (card is null) return ReadLine(text, null);
-        return LineText.UnconditionalParagraph(card, LineText.Bare(text)) is { } printed
+        return LineText.UnconditionalParagraph(card, LineText.Bare(text), ReadsModalParagraphs) is { } printed
             ? ReadPrintedLine(printed, card, text) : null;
     }
 
     /// <summary>Read an occurrence supplied by <see cref="PrintedLines.Of"/> for the specified card.</summary>
     internal LineReading? Read(CardEntity card, PrintedLine printed) =>
-        PrintedLines.Contains(card, printed) && LineText.IsUnconditional(printed)
+        PrintedLines.Contains(card, printed) && ReadsScope(printed)
             ? ReadPrintedLine(printed, card, printed.RecordText) : null;
 
     protected virtual LineReading? ReadPrintedLine(PrintedLine printed, CardEntity card, string text) =>
@@ -121,9 +127,8 @@ public abstract class WholeLineFamily : INodeFamily<LineReading>
     protected IEnumerable<LineReading> ReadDistinctPrintedLines(CardEntity card)
     {
         var lines = PrintedLines.Of(card);
-        foreach (var text in lines.Where(line => LineText.IsUnconditional(line))
-                     .Select(line => line.RecordText).Distinct(StringComparer.Ordinal))
-            if (LineText.UnconditionalParagraph(lines, text) is { } printed && Read(card, printed) is { } reading)
+        foreach (var text in lines.Where(ReadsScope).Select(line => line.RecordText).Distinct(StringComparer.Ordinal))
+            if (LineText.UnconditionalParagraph(lines, text, ReadsModalParagraphs) is { } printed && Read(card, printed) is { } reading)
                 yield return reading;
     }
 
