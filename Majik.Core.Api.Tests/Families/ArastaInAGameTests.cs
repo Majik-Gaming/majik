@@ -1,6 +1,7 @@
 using System.Collections.Immutable;
 using FluentAssertions;
 using Majik.Core.Abilities;
+using Majik.Core.Api.Tests.NodePilot;
 using Majik.Core.CardData;
 using Majik.Core.CardText;
 using Majik.Core.CardText.Families;
@@ -35,7 +36,49 @@ public sealed partial class ArastaInAGameTests
     private const string Instant = "Lightning Bolt";
     private const string Sorcery = "Rampant Growth";
     private const string Family = "line." + TriggeredLineFamily.FamilyName;
-    private const string Partition = TriggeredLineFamily.OpponentSpellSpider;
+    private const string Partition = OpponentSpellSpiderPartition.Name;
+
+    public static TheoryData<LineReading> Readings() => TriggeredPartitionGame.Readings(Partition);
+
+    [Theory]
+    [MemberData(nameof(Readings))]
+    [ProvesFamily(Family, Scenario.Baseline, Partition = Partition)]
+    public Task EveryReadingCreatesThePrintedSpiderForAnOpposingSpell(LineReading reading) =>
+        ProofRunner.For(new TriggeredLineProof()).Baseline(reading);
+
+    [Fact]
+    public async Task TheAuditRejectsChangesToTheOpponentCastAndReachSpider()
+    {
+        var proof = new TriggeredLineProof();
+        var claim = new TriggeredLineFamily().LinesOf(Arasta)
+            .Single(line => proof.PartitionOf(line.Reading) == Partition);
+        var runner = ProofRunner.For(proof);
+        var mutations = runner.Mutations(claim.Reading).Cast<LineReading>().ToArray();
+        mutations.Should().Contain(reading => TriggeredLineProof.Line(reading).Contains("token with flying", StringComparison.Ordinal));
+        mutations.Should().Contain(reading => TriggeredLineProof.Line(reading).Contains("casts an instant and sorcery spell", StringComparison.Ordinal));
+        foreach (var mutant in mutations)
+            (await runner.Kills(claim.Reading, mutant)).Should().BeTrue(mutant.Parameters);
+    }
+
+    private sealed class Game : TriggeredPartitionGame
+    {
+        internal override string Id => Partition;
+        internal override Task Play(TestGame game, TriggeredAbilityDef? frame) => Baseline(game, frame);
+        internal override Task PlayCard(TestGame game, Table table, string card) => Verify(game, table.You, table.Put(card));
+
+        internal override IEnumerable<string> Mutations(string line)
+        {
+            yield return line.Replace("an opponent casts", "a player casts", StringComparison.Ordinal);
+            yield return line.Replace("instant or sorcery", "instant and sorcery", StringComparison.Ordinal);
+            yield return line.Replace("1/2", "2/2", StringComparison.Ordinal);
+            yield return line.Replace("1/2", "1/3", StringComparison.Ordinal);
+            yield return line.Replace("green Spider", "white Spider", StringComparison.Ordinal);
+            yield return line.Replace("green Spider", "green Bird", StringComparison.Ordinal);
+            yield return line.Replace("a 1/2 green Spider creature token", "two 1/2 green Spider creature tokens", StringComparison.Ordinal);
+            yield return line.Replace("with reach", "with flying", StringComparison.Ordinal);
+            yield return line.Replace(" with reach", "", StringComparison.Ordinal);
+        }
+    }
 
     internal static async Task Baseline(TestGame game, TriggeredAbilityDef? frame)
     {

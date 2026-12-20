@@ -45,13 +45,11 @@ public sealed class LifePaymentGateGuardTests
     /// check and the bot's evaluation. Shrink-only.</summary>
     private static readonly HashSet<string> NotAPayment = new(StringComparer.Ordinal)
     {
-        "CardData/Factories/BezaTheBoundingSpringFactory.cs",      // an opponent has more life
         "CardData/Factories/BloodghastFactory.cs",                 // an opponent has 10 or less life
         "CardData/Factories/GatherTheTownsfolkFactory.cs",         // fateful hour (5 or less)
         "CardData/Factories/PeculiarLighthouseFactory.cs",         // life threshold
         "CardData/Factories/PreacherOfTheSchismFactory.cs",        // most life
         "CardData/Factories/RazortrapGorgeFactory.cs",             // life threshold
-        "CardData/Factories/ScourgeOfTheSkyclavesFactory.cs",      // P/T from life
         "CardData/Factories/SerraAscendantFactory.cs",             // 30 or more life
         "CardData/Factories/StrangledCemeteryFactory.cs",          // life threshold
         "CardData/Factories/TimelyReinforcementsFactory.cs",       // less life than an opponent
@@ -67,8 +65,16 @@ public sealed class LifePaymentGateGuardTests
     };
 
     private static readonly Regex Comparison = new(
-        @"LifeTotal\s*(<=|>=|<|>)(?!>)|(?<!<)(<=|>=|<|>)\s*[\w.?()]*LifeTotal\b",
+        @"LifeTotal\s*(<=|>=|<|>)(?!>)|(?<![=<])(<=|>=|<|>)\s*[\w.?()]*LifeTotal\b",
         RegexOptions.Compiled);
+
+    [Theory]
+    [InlineData("players.Max(player => player.LifeTotal)", false)]
+    [InlineData("amount > player.LifeTotal", true)]
+    [InlineData("amount <= player.LifeTotal", true)]
+    [InlineData("player.LifeTotal < amount", true)]
+    public void TheGuardMatchesLifeComparisonsAndSkipsLambdaArrows(string line, bool comparison) =>
+        Comparison.IsMatch(line).Should().Be(comparison);
 
     [Fact]
     public void EveryLifeComparison_IsTheSharedRule_OrListedAsNotAPayment()

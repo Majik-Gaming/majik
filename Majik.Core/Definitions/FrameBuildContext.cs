@@ -275,9 +275,12 @@ public sealed class FrameBuildContext
                                 + "(CR 613.1f, #3842).");
         }
         foreach (LayerPart.PtModify part in parts.Where(p => p is LayerPart.PtModify))
-            if (part.Delta.Power is { Fixed: null } || part.Delta.Toughness is { Fixed: null })
-                throw new NotSupportedException($"{_card.Name}: only fixed power and toughness changes have a frame yet.");
+            if (!SupportsPt(part.Delta.Power) || !SupportsPt(part.Delta.Toughness))
+                throw new NotSupportedException($"{_card.Name}: this quantity has no static power and toughness frame yet.");
         return changesType ? Layer.Type : changesPt > 0 ? Layer.PT_Modify : Layer.Abilities;
+
+        static bool SupportsPt(Quantity? quantity) =>
+            quantity is null or { Fixed: not null } or Quantity.GreatestCommanderManaValueOfYou;
 
         static bool IsMarker(AbilityDef ability) => ability is AbilityDef.Keyword { Value: null } keyword
             && GrantedAbility.WorksFromItsMarker(keyword.Name);

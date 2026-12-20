@@ -28,8 +28,36 @@ public sealed class ClifftopLookoutInAGameTests
     internal const string Lookout = "Clifftop Lookout";
     internal const string ChoiceLand = "Sunken Citadel";
     private const string Family = "line." + TriggeredLineFamily.FamilyName;
-    private const string Partition = TriggeredLineFamily.EntryRevealFirstLand;
+    private const string Partition = EntryRevealFirstLandPartition.Name;
     private static readonly string[] KnownPrefix = ["Grizzly Bears", "Hill Giant", "Lightning Bolt", "Forest", "Island", "Plains"];
+
+    public static TheoryData<LineReading> Readings() => TriggeredPartitionGame.Readings(Partition);
+
+    [Theory]
+    [MemberData(nameof(Readings))]
+    [ProvesFamily(Family, Scenario.Baseline, Partition = Partition)]
+    public Task EveryReadingRevealsThroughTheFirstLand(LineReading reading) =>
+        ProofRunner.For(new TriggeredLineProof()).Baseline(reading);
+
+    private sealed class Game : TriggeredPartitionGame
+    {
+        internal override string Id => Partition;
+
+        internal override Task Play(TestGame game, TriggeredAbilityDef? frame) => Baseline(game, frame);
+
+        internal override Task PlayCard(TestGame game, Table table, string card) =>
+            VerifyEntry(game, table.You, () => TriggeredLineProofTests.Entry(game, table, card));
+
+        internal override IEnumerable<string> Mutations(string line)
+        {
+            yield return line.Replace("~ enters", "~ attacks", StringComparison.Ordinal);
+            yield return line.Replace("a land card", "a creature card", StringComparison.Ordinal);
+            yield return line.Replace("battlefield tapped", "battlefield", StringComparison.Ordinal);
+            yield return line.Replace("bottom of your library", "top of your library", StringComparison.Ordinal);
+            yield return line.Replace("a random order", "any order", StringComparison.Ordinal);
+            yield return line.Replace("in a random order.", "in a random order. Draw a card.", StringComparison.Ordinal);
+        }
+    }
 
     [Theory]
     [InlineData(2, 1)]
