@@ -1,0 +1,4 @@
+card	line	proved by	text
+Levitation	hash	801bc5a5f810b597	
+Levitation	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U}{U} Enchantment
+Levitation	1	family:static-bonus(creatures-you-control flying)	Creatures you control have flying.

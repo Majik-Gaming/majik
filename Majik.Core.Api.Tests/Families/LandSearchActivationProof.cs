@@ -45,6 +45,7 @@ public sealed class LandSearchActivationProof : WholeLineProof<LandSearchActivat
         {
             "Land" => CardDefinition.Land(Fixture),
             "Artifact" => CardDefinition.Artifact(Fixture, "{0}"),
+            "Enchantment" => CardDefinition.Enchantment(Fixture, "{0}"),
             _ => CardDefinition.Creature(Fixture, "{0}", 1, 1),
         };
         if (!omitLine) builder.WithAbility(Family.Define(node)!.Value.Single());
@@ -285,6 +286,7 @@ public sealed class LandSearchActivationProof : WholeLineProof<LandSearchActivat
     private static string Kind(LineReading node) =>
         node.Parameters.Contains("Sacrifice this land", StringComparison.Ordinal) ? "Land"
         : node.Parameters.Contains("Sacrifice this artifact", StringComparison.Ordinal) ? "Artifact"
+        : node.Parameters.Contains("Sacrifice this enchantment", StringComparison.Ordinal) ? "Enchantment"
         : "Creature";
 
     private static bool IsMana(string cost) => cost.StartsWith('{') && cost != "{T}";

@@ -1,0 +1,6 @@
+card	line	proved by	text
+Skyline Despot	hash	b784ba5a90c5f499	
+Skyline Despot	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{R}{R} Creature — Dragon 5/5
+Skyline Despot	1	family:combat-keyword(flying)	Flying
+Skyline Despot	2	family:triggered(entry-become-monarch;When ~ enters^ you become the monarch.)	When this creature enters, you become the monarch.
+Skyline Despot	3	family:triggered(monarch-upkeep-dragon;At the beginning of your upkeep^ if you're the monarch^ create a 5/5 red Dragon creature token with flying.)	At the beginning of your upkeep, if you're the monarch, create a 5/5 red Dragon creature token with flying.

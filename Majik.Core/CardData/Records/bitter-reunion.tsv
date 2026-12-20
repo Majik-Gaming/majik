@@ -1,0 +1,5 @@
+card	line	proved by	text
+Bitter Reunion	hash	fc8ff6a46b5ede82	
+Bitter Reunion	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Enchantment
+Bitter Reunion	1	family:triggered(optional-discard-draw;When ~ enters^ you may discard a card. If you do^ draw two cards.)	When this enchantment enters, you may discard a card. If you do, draw two cards.
+Bitter Reunion	2	family:sacrifice-for-creature-haste({1};haste)	{1}, Sacrifice this enchantment: Creatures you control gain haste until end of turn.

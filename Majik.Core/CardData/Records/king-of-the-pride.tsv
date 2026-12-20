@@ -1,0 +1,4 @@
+card	line	proved by	text
+King of the Pride	hash	61cfc1a7b9249bf6	
+King of the Pride	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Creature — Cat 2/1
+King of the Pride	1	family:static-bonus(group-pt-other Cat +2/+1)	Other Cats you control get +2/+1.

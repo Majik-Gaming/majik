@@ -1,0 +1,4 @@
+card	line	proved by	text
+Madrush Cyclops	hash	1537e12daca45b5f	
+Madrush Cyclops	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B}{R}{G} Creature — Cyclops Warrior 3/4
+Madrush Cyclops	1	family:static-bonus(creatures-you-control haste)	Creatures you control have haste.

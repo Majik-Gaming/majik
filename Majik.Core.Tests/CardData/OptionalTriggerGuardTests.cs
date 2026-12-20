@@ -18,8 +18,8 @@ namespace Majik.Core.Tests.CardData;
 /// starts with "you may" (not "you may pay", asked as a payment, CR 118.3) asks
 /// its controller as the trigger resolves. Built the way a game builds it, the
 /// card either has an <see cref="TriggeredAbility.OptionalPrompt"/> on as many
-/// of its triggers as it has such lines, offers a typed choice of one linked card,
-/// or asks in its own body through the
+/// of its triggers as it has such lines, offers a typed linked-card choice or resolution
+/// payment, or asks in its own body through the
 /// resolving context's agent (<see cref="OptionalTriggerBinder.AsksInItsBody"/>),
 /// or is in <see cref="Known"/> with its item. Known only shrinks.
 /// A "you may" outside a triggered ability is #4195's.
@@ -49,7 +49,10 @@ public sealed class OptionalTriggerGuardTests(ITestOutputHelper output)
     }
 
     private static bool AsksOnResolution(TriggeredAbility trigger) => trigger.OptionalPrompt is not null
-        || trigger.Program is TriggerProgram.FrameProgram
+        || OptionalTriggerBinder.OffersItsOwnPayment(trigger) || OffersLinkedCardChoice(trigger);
+
+    private static bool OffersLinkedCardChoice(TriggeredAbility trigger) =>
+        trigger.Program is TriggerProgram.FrameProgram
         {
             Frame: { When: TriggerDef.CombatDamageSelf, If: ConditionDef.HasLinkedExiledCards,
                 Effect: EffectDef.PlayExiledCard { AtMostOne: true } },
@@ -124,16 +127,17 @@ public sealed class OptionalTriggerGuardTests(ITestOutputHelper output)
         modular.Should().OnlyContain(t => t.OptionalPrompt != null);
     }
 
-    /// <summary>For each card the binder covers, exactly the triggers built
-    /// for its printed "you may" line carry the prompt.</summary>
+    /// <summary>Each covered printed trigger has one resolution offer, supplied by
+    /// its outer prompt or by its typed choice or payment.</summary>
     [Fact]
     public void ACoveredCard_PromptsExactlyItsPrintedLinesTriggers()
     {
         var wrong = Repo.Search(null, implementedOnly: true, limit: int.MaxValue)
             .Where(e => OptionalTriggerBinder.Covers(e.Name, e.OracleText) && !Known.ContainsKey(e.Name))
             .Select(e => (e.Name, All: Triggers(e.Name)))
-            .Where(c => c.All.Count(AsksOnResolution) != c.All.Count(OptionalTriggerBinder.IsForAPrintedLine)
-                || c.All.Count(OptionalTriggerBinder.IsForAPrintedLine) == 0)
+            .Where(c => c.All.Any(trigger => (trigger.OptionalPrompt is not null)
+                    != (OptionalTriggerBinder.UsesOuterPrompt(trigger) && !OffersLinkedCardChoice(trigger)))
+                || !c.All.Any(OptionalTriggerBinder.IsForAPrintedLine))
             .Select(c => c.Name)
             .ToList();
         wrong.Should().BeEmpty();
