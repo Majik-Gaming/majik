@@ -22,6 +22,7 @@ public sealed class PrintedAlternative
     public readonly HashSet<CardSubtype> NotSubtypes = new();
     public bool Token;
     public bool NotToken;
+    public bool Commander;
     /// <summary>"permanent card": not an instant or sorcery (CR 110.4b).</summary>
     public bool PermanentCard;
     /// <summary>"battle": a type no object of the engine has.</summary>
@@ -30,7 +31,7 @@ public sealed class PrintedAlternative
     /// than a type ("tapped", "black", "attacking").</summary>
     public bool OwnRider;
 
-    public bool HasHead => Noun is not null || Types.Count > 0 || Subtypes.Count > 0 || Token || Battle;
+    public bool HasHead => Noun is not null || Types.Count > 0 || Subtypes.Count > 0 || Token || Commander || Battle;
 
     public void MergeInto(PrintedAlternative next)
     {
@@ -42,6 +43,7 @@ public sealed class PrintedAlternative
         next.NotSubtypes.UnionWith(NotSubtypes);
         next.Token |= Token;
         next.NotToken |= NotToken;
+        next.Commander |= Commander;
         next.OwnRider |= OwnRider;
         next.Battle |= Battle;
     }
@@ -57,6 +59,7 @@ public sealed class PrintedAlternative
         parts.AddRange(Subtypes.Order().Select(t => t.ToString()));
         parts.AddRange(Types.Order().Select(t => t.ToString()));
         if (Token) parts.Add("token");
+        if (Commander) parts.Add("commander");
         if (Battle) parts.Add("battle");
         if (PermanentCard) parts.Add("permanent");
         parts.Add((Noun ?? PrintedNoun.Permanent).ToString().ToLowerInvariant());
@@ -300,6 +303,7 @@ public sealed class PrintedTargetPhrase
             case "opponent" or "opponents": a.Noun = PrintedNoun.Opponent; return true;
             case "ability" or "abilities": a.Noun = PrintedNoun.Ability; return true;
             case "token" or "tokens": a.Token = true; return true;
+            case "commander" or "commanders": a.Commander = true; return true;
             case "battle" or "battles": a.Battle = true; return true;
             case "nontoken": a.NotToken = true; return true;
             case "legendary": a.Supertypes.Add(CardSupertype.Legendary); return true;
