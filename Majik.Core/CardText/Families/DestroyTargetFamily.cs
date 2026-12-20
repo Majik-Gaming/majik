@@ -9,20 +9,21 @@ using Majik.Core.Zones;
 namespace Majik.Core.CardText;
 
 /// <summary>
-/// "Destroy target [permanent types]." as the one line of an instant or sorcery (CR 115.1a, 701.8). The parameters are
+/// "Destroy target [permanent types]." as an ordinary paragraph of a single-face instant or sorcery (CR 115.1a, 701.8). The parameters are
 /// the card types a permanent of the line may have, in printed order, joined by " or ": "artifact or enchantment".
 /// "permanent" and "nonland permanent" are all the types of CR 110.4, and all but land. The paid-sacrifice
-/// reading is "{1}, Sacrifice this creature: Destroy target artifact or enchantment." (CR 602.2b).
+/// reading is "{1}, Sacrifice this creature: Destroy target artifact or enchantment." (CR 602.2b). Other paragraphs need their own proofs.
 /// </summary>
-public sealed class DestroyTargetFamily() : WholeLineFamily("destroy-target", "CR 701.8", "CR 115.1a", "CR 110.4"),
-    IAbilitySourceWriter
+public sealed class DestroyTargetFamily : WholeLineFamily, IAbilitySourceWriter
 {
+    public const string SpellPartition = "spell";
+    public const string SacrificePartition = "paid-sacrifice";
     private static readonly string[] Types = ["artifact", "battle", "creature", "enchantment", "land", "planeswalker"];
     private static readonly string Permanent = string.Join(" or ", Types);
     private static readonly string Nonland = string.Join(" or ", Types.Where(t => t != "land"));
     private const string Listed = "listed ";
     private const string ArtifactOrEnchantment = "artifact or enchantment";
-    private const string PaidSacrifice = "paid-sacrifice;" + ArtifactOrEnchantment;
+    private const string PaidSacrifice = SacrificePartition + ";" + ArtifactOrEnchantment;
     private const string Mana = "{1}";
     private const string ActivationPrefix = Mana + ", Sacrifice this creature: ";
     private const string ActivatedLine = ActivationPrefix + "Destroy target " + ArtifactOrEnchantment + ".";
@@ -30,13 +31,25 @@ public sealed class DestroyTargetFamily() : WholeLineFamily("destroy-target", "C
         new(Seq.Of<CostDef>(new CostDef.Mana(Mana), CostDef.SacrificeSelf.ThisCreature),
             Seq.Of(OfTypes(CardType.Artifact, CardType.Enchantment)), Destruction(), TimingDef.AnyTime);
 
+    public DestroyTargetFamily() : base("destroy-target", "CR 701.8", "CR 115.1a", "CR 110.4", "CR 602.2b", "CR 608.2b") =>
+        Info = Info with { Form = ProofForm.Scenarios, Partitions = [SpellPartition, SacrificePartition] };
+
+    public static string PartitionOf(LineReading reading) => reading.Parameters == PaidSacrifice ? SacrificePartition : SpellPartition;
+
     protected override LineReading? ReadLine(string text, CardEntity? card)
     {
-        if (card is null) return null;
-        if (text == ActivatedLine && LineText.IsA(card, "Creature") && LineText.HasOneFace(card)
-            && card.Faces.Count == 0 && LineText.UnconditionalParagraph(card, text) is not null)
+        if (card is null || (text != ActivatedLine && !text.StartsWith("Destroy target ", StringComparison.Ordinal))) return null;
+        var bare = LineText.Bare(text);
+        if (LineText.UnconditionalParagraph(card, bare) is not { Face: null }) return null;
+        return ReadOrdinaryParagraph(card, bare);
+    }
+
+    private LineReading? ReadOrdinaryParagraph(CardEntity card, string text)
+    {
+        if (card.Faces.Count != 0 || !LineText.HasOneFace(card)) return null;
+        if (text == ActivatedLine && LineText.IsA(card, "Creature"))
             return new(Name, PaidSacrifice);
-        if (!text.StartsWith("Destroy target ", StringComparison.Ordinal) || !LineText.IsInstantOrSorcery(card)) return null;
+        if (!LineText.IsA(card, "Instant") && !LineText.IsA(card, "Sorcery")) return null;
         var m = Regex.Match(text, @"^Destroy target ([a-z, ]+)\.$", RegexOptions.CultureInvariant);
         if (!m.Success) return null;
         var phrase = m.Groups[1].Value;

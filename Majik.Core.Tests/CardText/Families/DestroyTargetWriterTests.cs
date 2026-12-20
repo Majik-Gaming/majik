@@ -19,6 +19,31 @@ public sealed class DestroyTargetWriterTests
     private static CardEntity Sorcery(string text) => new() { Name = "Fixture", TypeLine = "Sorcery", OracleText = text };
 
     [Fact]
+    public void AnOrdinaryDestroyParagraphAndCyclingGenerateTogether()
+    {
+        const string text = "Destroy target artifact or land.";
+        var card = new CardEntity { Name = "Cycling Destruction Fixture", TypeLine = "Sorcery", Layout = "normal",
+            ManaCost = "{3}{R}", OracleText = text + "\nCycling {2}" };
+        var generated = Assert.IsType<GeneratedCard>(DefinitionGenerator.Generate(card).Card);
+        Assert.Equal(2, generated.Lines.Count);
+        Assert.Equal("artifact or land", Family.Read(card, text)!.Parameters);
+        Assert.Equal(new EffectDef.Destroy(new Affected.Target(0)), generated.Definition.Faces[0].Spell!.Effect);
+        Assert.IsType<CyclingDef>(Assert.Single(generated.Definition.Faces[0].Abilities));
+    }
+
+    [Theory]
+    [InlineData("Choose one —\n• Destroy target artifact.\n• Draw a card.")]
+    [InlineData("Station\n8+ | Destroy target artifact.")]
+    [InlineData("This spell gains \"Draw a card.\nDestroy target artifact.\"")]
+    [InlineData("Destroy target artifact.\nThis spell gains \"Draw a card.\nDestroy target artifact.\"")]
+    public void ATextOnlyReadRefusesDetachedOrAmbiguousDestruction(string text) =>
+        Assert.Null(Family.Read(Sorcery(text), "Destroy target artifact."));
+
+    [Fact]
+    public void AnOrdinaryParagraphBesideDifferentQuotedTextCanStillBeRead() =>
+        Assert.NotNull(Family.Read(Sorcery("Destroy target artifact.\nThis spell gains \"Draw a card.\""), "Destroy target artifact."));
+
+    [Fact]
     public void PaidSacrificeRoundTripsAsAnActivation()
     {
         var card = new CardEntity { Name = "Fixture", TypeLine = "Creature — Dinosaur", OracleText = PaidSacrifice };
