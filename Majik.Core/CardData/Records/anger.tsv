@@ -1,0 +1,5 @@
+card	line	proved by	text
+Anger	hash	4fd1a510a52b2b22	
+Anger	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R} Creature — Incarnation 2/2
+Anger	1	family:combat-keyword(haste)	Haste
+Anger	2	family:graveyard-creature-keyword-grant(mountain-haste)	As long as this card is in your graveyard and you control a Mountain, creatures you control have haste.
