@@ -44,7 +44,7 @@ namespace Majik.Core.CardData.Factories;
 ///   through the supplied <see cref="ZoneService"/> so the token's
 ///   <see cref="Majik.Core.Events.CardMovedEvent"/> fires for downstream
 ///   battlefield-entry listeners (Soul Warden etc.). Same ETB-mint shape as
-///   <see cref="EsikasChariotFactory"/> /
+///   Esika's Chariot /
 ///   <see cref="ArchitectOfRestorationFactory"/>.
 ///
 /// - <b>"Equipped creature gets +1/+1." (CR 613 Layer 7c)</b> — registered via

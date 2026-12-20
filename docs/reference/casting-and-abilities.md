@@ -239,6 +239,11 @@ Dispatchers that collect targets must not swallow `CastCancelledException` as an
 
 A filtered enters trigger can create one creature token with printed power, toughness, colour and subtype, optionally with flying (#6546, CR 111.2, 111.3, 603.6a). `CreatureTokenEffectFamily` reads those characteristics into `EffectDef.CreateCreatureTokens`. The effect names the token after its subtypes followed by “Token” (CR 111.4). The proved frame watches for a nontoken creature of the printed kind under its controller. The firing keeps that controller after its source leaves. `TokenFactory.CreateOnBattlefieldAsync` processes the creation replacement and the token's entry (CR 113.7a, 603.3a, 614.16, 701.7a).
 
+Esika's Chariot creates its two Cat Tokens in one instruction. Creation replacements see the total count, and all the
+resulting tokens enter before their move events are announced (CR 614.16, 701.7a). A declared attack by the Chariot gives
+each firing one controlled token target. At resolution the firing rechecks that target and copies its copiable values
+through `TokenFactory.CreateCopiesAsync` (CR 508.3a, 603.3d, 608.2b, 707.2).
+
 A fixed draw for the resolving controller uses `Fx.ControllerDraws` in a spell
 template or legacy definition, or `EffectDef.Draw` in a typed spell definition.
 Both await `Fx.DrawCardsAsync` with the live resolution. The draw count can
@@ -299,11 +304,15 @@ Decimate requires four declarations, and the same artifact creature can fill bot
 After checking each slot's legality, the spell destroys the surviving objects simultaneously, with one attempt per
 object (CR 115.3, 601.2c, 608.2b, 608.2f).
 
+A typed target in your graveyard uses `Selector.CardsIn` with ownership outside the type and subtype alternatives. `TargetEvaluator` reads the chooser's graveyard and rechecks the held object on resolution (CR 109.5, 400.7, 608.2b). Returning that card to hand uses the same awaited zone move as other resolution effects. Paying a tap and sacrifice cost can move the source before that target is returned (CR 113.7a, 602.2b, 701.21a).
+
 "Attacking alone" reads the current attackers (CR 506.5). "Blocking this creature" reads the blocker assignment and the source object's identity (CR 509.1g, 509.4). A copied activation keeps its source, and an ability of a copied permanent uses the copy as its source (CR 707.2, 707.10b). "Commander" reads the designated card (CR 903.3).
 
 `Majik.Core/Abilities/` — the four ability shapes (`ActivatedAbility`, `TriggeredAbility` + `TriggerManager`, `StaticAbility` + `StaticAbilityManager`, `IReplacementEffect<T>` on the game's `ReplacementBus`, `Majik.Core/Effects/`) plus `ManaAbility`. Effects live under `Majik.Core/Effects/` (each `IEffect` is its own class; one-shot effects are also built inline via `Fx.Inline`). Costs (`Majik.Core/Costs/`), targeting (`Majik.Core/Targeting/`), spells (`Majik.Core/Spells/`) are separate subsystems composed by the cast and activation stages and by `ManaAbilityActivator` in `Majik.Core/Services/`.
 
 The fixed team-pump template resolves through `EffectDef.ModifyPt`. `Affected.Each` reads current creature types and compares each permanent's controller with the resolving spell or ability's controller (CR 109.5, 707.10). It captures one group before registering the layer 7c bonuses together (CR 611.2c, 613.4c). A control change preserves the bonus for the same permanent. A later arrival or a returned object receives no bonus from that resolution (CR 400.7). Cleanup expires the effect (CR 514.2).
+
+`QuantityDef.InView` reads the greatest effective power among the creatures the resolving controller controls. `EffectDef.WhereX` fixes that value before applying the instructions and floors the additive bonus at zero (CR 107.1b, 107.2, 608.2h, 611.2d). The keyword grant and power and toughness modifier share the group picked at resolution. A spell copy measures for its own controller when it resolves (CR 109.5, 707.10).
 
 A granted ability's source is its bearer. Its "you" at resolution comes from `rc.Controller` or `rc.You(bearer)` (CR 109.5, 113.8, 603.3a). `GrantedAbilityPlayerCaptureGuardTests` checks that a builder uses the original player only to construct the ability. `RetireTriggeredAbility` removes its registration and preserves queued firings. `GrantedLeavesTheBattlefieldTriggerGuardTests` covers each grant route.
 
