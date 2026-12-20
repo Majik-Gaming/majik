@@ -67,7 +67,10 @@ public readonly record struct AttackTarget(Guid DefendingPlayer, ObjectRef? Perm
 /// <param name="Declared">True when it was declared as an attacker (CR 508.1);
 /// false when it was put onto the battlefield attacking, which is "attacking"
 /// but never "attacked" (CR 508.4).</param>
-public sealed record Attack(ObjectRef Attacker, AttackTarget Target, bool Declared);
+public sealed record Attack(ObjectRef Attacker, AttackTarget Target, bool Declared)
+{
+    internal bool FirstDeclarationOfTurn { get; init; }
+}
 
 /// <summary>One creature blocking one attacking creature (CR 509.1g, 509.4).</summary>
 /// <param name="Blocker">The blocking creature.</param>
@@ -501,13 +504,19 @@ public sealed class CombatState
     internal void PutAttacking(Permanent creature, AttackTarget target) =>
         AddAttack(creature, target, declared: false);
 
+    internal bool FirstDeclarationOfTurn(ObjectRef attacker) =>
+        _data.EverAttacking.TryGetValue(attacker, out var attack) && attack.FirstDeclarationOfTurn;
+
     private bool AddAttack(Permanent creature, AttackTarget target, bool declared)
     {
         ArgumentNullException.ThrowIfNull(creature);
         var data = _data;
         var self = creature.Ref;
         if (data.Attacks.Any(a => a.Attacker == self)) return false;
-        var attack = new Attack(self, target, declared);
+        var attack = new Attack(self, target, declared)
+        {
+            FirstDeclarationOfTurn = declared && !creature.AttackedOnTurn(Game.TurnNumber),
+        };
         Current = data with
         {
             Attacks = data.Attacks.Add(attack),

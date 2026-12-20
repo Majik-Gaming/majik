@@ -23,6 +23,7 @@ public class CreatureAttacksEvent : GameEvent, IAttackOrBlockDeclaration
     /// </summary>
     public Permanent Attacker { get; }
     public object DefendingPlayerOrPlaneswalker { get; }
+    internal bool FirstDeclarationOfTurn { get; }
 
     public CreatureAttacksEvent(Permanent attacker, object defendingPlayerOrPlaneswalker)
         : base()
@@ -30,7 +31,9 @@ public class CreatureAttacksEvent : GameEvent, IAttackOrBlockDeclaration
         Attacker = attacker ?? throw new ArgumentNullException(nameof(attacker));
         DefendingPlayerOrPlaneswalker = defendingPlayerOrPlaneswalker
             ?? throw new ArgumentNullException(nameof(defendingPlayerOrPlaneswalker));
-        DefendingPlayer = Combat.CombatStatus.Of(Attacker)?.DefendingPlayerOf(Attacker)
+        var combat = Combat.CombatStatus.Of(Attacker);
+        FirstDeclarationOfTurn = combat?.FirstDeclarationOfTurn(Attacker.Ref) == true;
+        DefendingPlayer = combat?.DefendingPlayerOf(Attacker)
             ?? DefendingPlayerOf(defendingPlayerOrPlaneswalker);
     }
 

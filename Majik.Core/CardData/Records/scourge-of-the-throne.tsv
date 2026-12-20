@@ -1,0 +1,6 @@
+card	line	proved by	text
+Scourge of the Throne	hash	2735487b3807ec4d	
+Scourge of the Throne	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost, ScourgeOfTheThroneInAGameTests.AFirstAttackOnATiedLeaderUntapsAttackingCreaturesAndAddsOnlyCombat	{4}{R}{R} Creature — Dragon 5/5
+Scourge of the Throne	1	ScourgeOfTheThroneInAGameTests.AFirstAttackOnATiedLeaderUntapsAttackingCreaturesAndAddsOnlyCombat, family:combat-keyword(flying)	Flying
+Scourge of the Throne	2	ScourgeOfTheThroneInAGameTests.DethroneSurvivesAChangeOfLeaderButTheAdditionalCombatDoesNot, family:dethrone(1)	Dethrone
+Scourge of the Throne	3	ScourgeOfTheThroneInAGameTests.AFirstAttackOnATiedLeaderUntapsAttackingCreaturesAndAddsOnlyCombat, family:first-attack-most-life-combat()	Whenever this creature attacks for the first time each turn, if it's attacking the player with the most life or tied for most life, untap all attacking creatures. After this phase, there is an additional combat phase.
