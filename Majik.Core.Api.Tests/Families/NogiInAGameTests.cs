@@ -55,7 +55,7 @@ public sealed partial class NogiInAGameTests
     {
         internal override string Id => Partition;
 
-        internal override Task Play(TestGame game, LineReading printed, TriggeredAbilityDef? frame) => Baseline(game, frame);
+        internal override Task Play(TestGame game, TriggeredAbilityDef? frame) => Baseline(game, frame);
 
         internal override Task PlayCard(TestGame game, Table table, string card) =>
             Verify(game, table.You, table.Foe, table.Put(card));

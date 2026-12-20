@@ -15,8 +15,11 @@ internal abstract class TriggeredPartitionGame : ITriggeredPartition
 
     internal abstract string Id { get; }
     string ITriggeredPartition.Id => Id;
+    internal virtual Task Play(TestGame game, TriggeredAbilityDef? frame) =>
+        throw new InvalidOperationException($"{Id} requires the printed reading.");
+
     // The printed reading can differ from the applied frame during a mutation or line removal.
-    internal abstract Task Play(TestGame game, LineReading printed, TriggeredAbilityDef? frame);
+    internal virtual Task Play(TestGame game, LineReading printed, TriggeredAbilityDef? frame) => Play(game, frame);
     internal abstract Task PlayCard(TestGame game, Table table, string card);
     internal abstract IEnumerable<string> Mutations(string line);
 
