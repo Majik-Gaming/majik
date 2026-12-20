@@ -184,7 +184,7 @@ public sealed partial class SunbirdInvocationInAGameTests(ITestOutputHelper outp
             Assert.Same(shown[1], Assert.Single(legal));
             return shown[1];
         });
-        if (value == 5) game.Script(you).QueueChoiceIndex(1);
+        if (value == 5) game.Script(you).QueueMode(1);
 
         game.SetTurn(you);
         await ScenarioKit.Cast(game, you, handSpell, cost);
