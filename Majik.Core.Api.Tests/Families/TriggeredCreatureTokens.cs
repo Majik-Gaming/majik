@@ -12,18 +12,18 @@ namespace Majik.Core.Api.Tests.Families;
 /// independently of the effect reader and of the token creation path (CR 111.2, 111.3).</summary>
 internal sealed partial record TriggeredCreatureToken(int Power, int Toughness, ManaColor Color, CardSubtype Subtype, bool Flying, int Count = 1)
 {
-    [GeneratedRegex(@"^create (a|two) (\d+)/(\d+) (\w+) (\w+) creature token(s)?( with flying)?$")]
+    [GeneratedRegex(@"^create (a|two|three|four) (\d+)/(\d+) (\w+) (\w+) creature token(s)?( with flying)?$")]
     private static partial Regex Effect();
 
     internal static TriggeredCreatureToken? Read(string text)
     {
         var match = Effect().Match(text);
-        var pair = match.Groups[1].Value == "two";
-        return match.Success && pair == match.Groups[6].Success ? new(
+        var count = match.Groups[1].Value switch { "two" => 2, "three" => 3, "four" => 4, _ => 1 };
+        return match.Success && (count > 1) == match.Groups[6].Success ? new(
             int.Parse(match.Groups[2].Value, CultureInfo.InvariantCulture),
             int.Parse(match.Groups[3].Value, CultureInfo.InvariantCulture),
             Enum.Parse<ManaColor>(match.Groups[4].Value, ignoreCase: true),
-            Enum.Parse<CardSubtype>(match.Groups[5].Value), match.Groups[7].Success, pair ? 2 : 1) : null;
+            Enum.Parse<CardSubtype>(match.Groups[5].Value), match.Groups[7].Success, count) : null;
     }
 
     internal void Compare(Player creator, IEnumerable<Permanent> newPermanents, int expectedCount)

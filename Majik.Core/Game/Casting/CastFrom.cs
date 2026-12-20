@@ -25,9 +25,12 @@ internal static class CastFrom
 {
     /// <summary>Why the caster may not cast the proposed card from where it
     /// is for the proposed cost, or null.</summary>
-    public static string? WhyNot(CastProposal proposal, GameContext game)
+    public static string? WhyNot(CastProposal proposal, GameContext game, out bool libraryHaste)
     {
         var (card, caster, alternative) = (proposal.Card, proposal.Caster, proposal.Alternative);
+        libraryHaste = false;
+        if (proposal.LibraryHaste.HasValue && (card.Zone != ZoneType.Library || proposal.WhileResolving))
+            return $"Cannot cast {card.Name}: this permission is for a cast from the top of your library.";
 
         // CR 903.8 — from a command zone a player casts only their own
         // commander; no effect that casts while resolving gives that either.
@@ -61,11 +64,17 @@ internal static class CastFrom
             .Where(p => ReferenceEquals(p.Card, card));
         foreach (var way in permitted)
         {
+            if (way.Zone == ZoneType.Library && proposal.LibraryHaste is { } requested && way.GrantsCastHaste != requested)
+                continue;
             // A permission that names no price casts the card as from the
             // hand, so for any cost of its own (CR 118.9a).
             if (alternative is FaceDownCastCost faceDown
                     ? faceDown.Matches(way, caster)
-                    : way.Cost is null ? IsAPriceAlone(alternative) : CastCosts.SamePrice(way.Cost, alternative)) return null;
+                    : way.Cost is null ? IsAPriceAlone(alternative) : CastCosts.SamePrice(way.Cost, alternative))
+            {
+                libraryHaste = way.GrantsCastHaste;
+                return null;
+            }
         }
 
         return CastCosts.IsOwnGraveyardWay(card, caster, alternative)
@@ -77,6 +86,7 @@ internal static class CastFrom
     // them is a price of a card cast as from the hand.
     private static bool IsAPriceAlone(IAlternativeCost? alternative) => alternative is not (
         FlashbackAlternativeCost or EscapeAlternativeCost or MadnessAlternativeCost
+        or PayLifeEqualToManaValueAlternativeCost
         or CastFromExileAlternativeCost or ExileCastAlternativeCost
         or GraveyardCastAlternativeCost or GraveyardNonOwnerCastAlternativeCost);
 

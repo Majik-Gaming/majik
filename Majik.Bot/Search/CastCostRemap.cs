@@ -56,7 +56,6 @@ internal static class CastCostRemap
                 : c)
             .ToList();
 
-        return new PriorityAction.CastSpell(
-            card, targets, action.HoldPriority, alternative, additional, action.MdfcBackFace);
+        return action with { Card = card, Targets = targets, AlternativeCost = alternative, AdditionalCosts = additional };
     }
 }

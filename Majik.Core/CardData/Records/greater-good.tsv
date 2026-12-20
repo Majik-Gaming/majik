@@ -1,0 +1,4 @@
+card	line	proved by	text
+Greater Good	hash	61ee5afb722fc4a6	
+Greater Good	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G}{G} Enchantment
+Greater Good	1	SacrificedPowerDrawInAGameTests.DrawUsesTheBoostedPowerAtSacrificeAndTheDiscardCanChooseNewCards, family:sacrificed-power-draw(discard-three)	Sacrifice a creature: Draw cards equal to the sacrificed creature's power, then discard three cards.

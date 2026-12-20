@@ -330,6 +330,7 @@ public class TriggerManager
         if (ability.Condition is IAbilityTriggeredCondition) _onAnotherTriggering++;
         if (ability.Condition.EventType == typeof(SpellManaPayment)) _onSpellManaPayment++;
         if (ability.Condition.EventType == typeof(TargetsChosenEvent)) _onTargetsChosen++;
+        if (ability.Condition.EventType == typeof(DamageReceivedEvent)) _onDamageReceived++;
     }
 
     /// <summary>Remove from the registered set, marking the snapshot dirty if membership changed.</summary>
@@ -342,6 +343,7 @@ public class TriggerManager
             if (ability.Condition is IAbilityTriggeredCondition) _onAnotherTriggering--;
             if (ability.Condition.EventType == typeof(SpellManaPayment)) _onSpellManaPayment--;
             if (ability.Condition.EventType == typeof(TargetsChosenEvent)) _onTargetsChosen--;
+            if (ability.Condition.EventType == typeof(DamageReceivedEvent)) _onDamageReceived--;
             return true;
         }
         return false;
@@ -651,6 +653,33 @@ public class TriggerManager
 
     private int _onSpellManaPayment;
     private int _onTargetsChosen;
+    private int _onDamageReceived;
+
+    internal bool HasDamageReceivedListeners => _onDamageReceived > 0;
+
+    // CR 603.2, 113.7a: retain the bearer and its controller when damaged. Source-specific notices can
+    // run before the simultaneous damage finishes and must not assign its firing to a later incarnation.
+    internal List<TriggerMatch>? CaptureDamageReceived(Permanent recipient, ObjectRef recipientObject)
+    {
+        DamageReceivedEvent? occurrence = null;
+        List<TriggerMatch>? matches = null;
+        foreach (var ability in AbilitiesSnapshot())
+        {
+            if (!ReferenceEquals(ability.Source, recipient) || ability.Condition.EventType != typeof(DamageReceivedEvent)) continue;
+            occurrence ??= new DamageReceivedEvent(recipient, recipientObject);
+            if (Match(ability, occurrence, null) is { } match) (matches ??= []).Add(match);
+        }
+        return matches;
+    }
+
+    internal void PublishDamageReceived(List<TriggerMatch> matches, int total)
+    {
+        foreach (var match in matches)
+        {
+            if (match.Source.Controller is { HasLost: false })
+                PublishMatch(match with { Values = match.Values with { Amount = total } });
+        }
+    }
 
     internal bool HasTargetingListeners => _onTargetsChosen > 0;
 
@@ -1366,6 +1395,7 @@ public class TriggerManager
         _lookBackSnapshot = null;
         _onAnotherTriggering = 0;
         _onTargetsChosen = 0;
+        _onDamageReceived = 0;
         _detachedTurn = 0;
         foreach (var dropped in _pending.OfType<TriggeredAbility>()) dropped.ForgetQueuedFirings();
         _pending.Clear();
