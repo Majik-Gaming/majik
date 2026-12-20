@@ -17,8 +17,8 @@ public sealed record ColorProtectionDef : FrameDef
 
     internal override void Materialize(FrameBuildContext context)
     {
-        var quality = Color.ToString().ToLowerInvariant();
-        context.AddMarker(new KeywordAbility($"Protection from {quality}", context.Card, context.Owner));
-        context.Add(new ProtectionAbility(quality));
+        var protection = new ProtectionAbility(Color.ToString().ToLowerInvariant());
+        context.AddMarker(new KeywordAbility(protection.Description, context.Card, context.Owner));
+        context.Add(protection);
     }
 }
