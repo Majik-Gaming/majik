@@ -1,11 +1,11 @@
 {
   "priority": {
-    "revision": "3a88962cc51d62c8d1ef643f5ed98e47a1a93d6d",
+    "revision": "cb74d76a01902fd2659c715868daaed5877c2dda",
     "decks": [
-      {"name":"Tramplesaurus Rex","distinctCards":69,"twoSeats":{"refusedCards":6,"deckProblems":0},"fourSeats":{"refusedCards":6,"deckProblems":0}},
-      {"name":"Animated Army","distinctCards":84,"twoSeats":{"refusedCards":17,"deckProblems":0},"fourSeats":{"refusedCards":17,"deckProblems":0}},
+      {"name":"Tramplesaurus Rex","distinctCards":69,"twoSeats":{"refusedCards":5,"deckProblems":0},"fourSeats":{"refusedCards":5,"deckProblems":0}},
+      {"name":"Animated Army","distinctCards":84,"twoSeats":{"refusedCards":15,"deckProblems":0},"fourSeats":{"refusedCards":15,"deckProblems":0}},
       {"name":"Reign of Dragons","distinctCards":69,"twoSeats":{"refusedCards":22,"deckProblems":0},"fourSeats":{"refusedCards":22,"deckProblems":0}},
-      {"name":"Temur Roar","distinctCards":89,"twoSeats":{"refusedCards":26,"deckProblems":0},"fourSeats":{"refusedCards":26,"deckProblems":0}}
+      {"name":"Temur Roar","distinctCards":89,"twoSeats":{"refusedCards":25,"deckProblems":0},"fourSeats":{"refusedCards":25,"deckProblems":0}}
     ],
     "games": {
       "outcome": "AdmissionBlocked",
@@ -13,7 +13,7 @@
     }
   },
   "other": {
-    "revision": "3a88962cc51d62c8d1ef643f5ed98e47a1a93d6d",
+    "revision": "cb74d76a01902fd2659c715868daaed5877c2dda",
     "decks": [
       {"name":"Keen Engineering","distinctCards":67,"twoSeats":{"refusedCards":42,"deckProblems":1},"fourSeats":{"refusedCards":42,"deckProblems":1}},
       {"name":"Jeskai Striker","distinctCards":89,"twoSeats":{"refusedCards":46,"deckProblems":3},"fourSeats":{"refusedCards":46,"deckProblems":3}},
@@ -46,7 +46,7 @@
       {"name":"Avengers Assemble","distinctCards":87,"twoSeats":{"refusedCards":58,"deckProblems":3},"fourSeats":{"refusedCards":58,"deckProblems":3}},
       {"name":"Counter Blitz","distinctCards":94,"twoSeats":{"refusedCards":58,"deckProblems":6},"fourSeats":{"refusedCards":58,"deckProblems":6}},
       {"name":"Wretched Ranks","distinctCards":68,"twoSeats":{"refusedCards":59,"deckProblems":1},"fourSeats":{"refusedCards":59,"deckProblems":1}},
-      {"name":"Dance of the Elements","distinctCards":89,"twoSeats":{"refusedCards":61,"deckProblems":0},"fourSeats":{"refusedCards":61,"deckProblems":0}},
+      {"name":"Dance of the Elements","distinctCards":89,"twoSeats":{"refusedCards":60,"deckProblems":0},"fourSeats":{"refusedCards":60,"deckProblems":0}},
       {"name":"Witherbloom Pestilence","distinctCards":86,"twoSeats":{"refusedCards":61,"deckProblems":0},"fourSeats":{"refusedCards":61,"deckProblems":0}},
       {"name":"Quandrix Unlimited","distinctCards":89,"twoSeats":{"refusedCards":63,"deckProblems":0},"fourSeats":{"refusedCards":63,"deckProblems":0}},
       {"name":"Miracle Worker","distinctCards":89,"twoSeats":{"refusedCards":63,"deckProblems":3},"fourSeats":{"refusedCards":63,"deckProblems":3}},

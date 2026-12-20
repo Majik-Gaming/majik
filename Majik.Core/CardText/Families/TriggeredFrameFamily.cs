@@ -17,7 +17,7 @@ namespace Majik.Core.CardText.Families;
 /// condition on a trigger that looks back (<see cref="TriggerDef.DiesSelf"/>, <see cref="TriggerDef.EntersOrDiesSelf"/>) leave
 /// the line unread, until the last known information of the source is asked (#6301). An "if" anywhere else belongs to the
 /// effect (CR 608.2c) and fills nothing here. "You may draw a card" fills the optional slot (CR 603.5).
-/// An X (CR 107.3m) and words no record carries leave the line unread.
+/// An X (CR 107.3m) leaves the line unread unless a counted entry damage instruction binds it.
 /// An ability word or flavor word before a dash is kept to print the line back (CR 207.2c, 207.2d); a keyword
 /// there is not read.
 /// </summary>
@@ -26,7 +26,7 @@ public sealed partial class TriggeredFrameFamily : INodeFamily<TriggeredAbilityD
     [GeneratedRegex(@"^(?:(?<word>[A-Z][A-Za-z' -]+?) — )?(?<body>(?:When|Whenever|At) [^""\n—]+)\.$")]
     private static partial Regex Printed();
 
-    // CR 107.3m: an X in a permanent's triggered ability is the X of the spell, which no record carries to it.
+    // CR 107.3: only an effect that says what X is can supply it here.
     [GeneratedRegex(@"\bX\b")]
     private static partial Regex VariableX();
 
@@ -50,14 +50,16 @@ public sealed partial class TriggeredFrameFamily : INodeFamily<TriggeredAbilityD
         if (phrase.Card is { } card && (LineText.IsA(card, "Instant") || LineText.IsA(card, "Sorcery"))) return null;
         var word = m.Groups["word"].Success ? m.Groups["word"].Value : null;
         if (word is not null && IsRestrictingWord(word)) return null;
-        if (VariableX().IsMatch(m.Groups["body"].Value)) return null;
-
         var body = m.Groups["body"].Value;
+        var hasX = VariableX().IsMatch(body);
+        if (hasX && !TriggeredDamageEffectFamily.MayBindX(body)) return null;
         (TriggeredAbilityDef Node, IReadOnlyList<TargetSpec> Targets)? found = null;
         for (var cut = body.IndexOf(Comma, StringComparison.Ordinal); cut > 0;
              cut = body.IndexOf(Comma, cut + 1, StringComparison.Ordinal))
         {
             if (ReadCut(phrase, body[..cut], body[(cut + Comma.Length)..], word) is not { } read) continue;
+            if (hasX && read.Node.Effect is not EffectDef.DealDamage { Dealer: Affected.TriggeringPermanent,
+                    Amount: QuantityDef.CountOf }) continue;
             if (found is { } first && first.Node != read.Node)
                 throw new Grammar.ConflictException(phrase.Text, [Id, Id]);
             found = read;
@@ -108,6 +110,8 @@ public sealed partial class TriggeredFrameFamily : INodeFamily<TriggeredAbilityD
         var session = Grammar.Engine.Start(phrase.Card);
         if (session.Read<TriggerDef>(NodeKind.Trigger, new Phrase(head, phrase.Card)) is not { } trigger) return null;
         if (condition is not null && !CanAsk(trigger, condition)) return null;
+        if (effect.StartsWith(DeathGainControlPartition.Prefix, StringComparison.Ordinal))
+            return DeathGainControlPartition.Read(trigger, effect, word, condition);
         if (trigger is TriggerDef.SpellCast { IsNoncreatureOrDragon: true })
         {
             if (word is not null || condition is not null
@@ -176,6 +180,7 @@ public sealed partial class TriggeredFrameFamily : INodeFamily<TriggeredAbilityD
     {
         renderer.UseTargets([.. node.Targets]);
         var effect = (node.Effect is EffectDef.BecomeCreatureForm form ? CreatureFormEffect.Render(form) : null)
+            ?? (node.Effect is EffectDef.GainControl ? DeathGainControlPartition.Render(node, renderer) : null)
             ?? (node.When is TriggerDef.Expend || TriggeredLineFamily.IsFilteredCastOpponentDamage(node)
                 ? FixedOpponentDamage.Render(node.Effect) : null)
             ?? (CastSpellPowerSequence.CanRead(node.When) ? CastSpellPowerSequence.Render(node.Effect, renderer) : null)

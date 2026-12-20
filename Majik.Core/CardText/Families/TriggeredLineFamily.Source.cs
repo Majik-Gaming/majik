@@ -23,11 +23,12 @@ public sealed partial class TriggeredLineFamily : IAbilitySourceWriter
         {
             var registered = TriggeredLinePartition.OwnerOf(frame);
             var canWrite = registered is not null ? registered.Accepts(frame)
-                : !(frame.Optional || IsSelfCounters(frame)
+                : !(frame.Optional || IsSelfCounters(frame) || frame.If is ConditionDef.CreaturesYouControlTotalPower
                     || frame.When is TriggerDef.SpellCast or TriggerDef.BecomesTarget or TriggerDef.ObjectAttacks
                         or TriggerDef.YourCreatureSubtypeHitsAPlayer
                     || frame is { When: TriggerDef.EntersSelf, If: not null }
                     || frame.Effect is EffectDef.ExileTopForPlay
+                        or EffectDef.DealDamage { Dealer: not null }
                         or EffectDef.GainLife { Amount: QuantityDef.TriggeringCreatureToughness }
                     || frame.If is not null && frame.Effect is EffectDef.CreateCreatureTokens) || IsProved(frame);
             return canWrite && FrameOf(Render(frame), Host(SelfOfFrame(frame))) == frame;
@@ -121,11 +122,12 @@ public sealed partial class TriggeredLineFamily : IAbilitySourceWriter
             ? $"new TriggerDef.YourCreaturesHitAPlayer({filter})" : null,
         TriggerDef.EachCombat => "new TriggerDef.EachCombat()",
         TriggerDef.YourStep t => writer.Using("Majik.Core.StateMachine", $"new TriggerDef.YourStep(StepStateType.{t.Step})"),
+        TriggerDef.YourMainPhase => "new TriggerDef.YourMainPhase()",
         TriggerDef.Expend t => $"new TriggerDef.Expend({t.Threshold})",
         TriggerDef.BecomesTarget t => writer.Filter(t.What) is { } what ? $"new TriggerDef.BecomesTarget({what})" : null,
-        TriggerDef.SpellCast { Spell: { } spell } =>
+        TriggerDef.SpellCast { Spell: { } spell } cast =>
             SpellCostReductionFamily.SourceOf(spell, writer.Namespaces) is { } castFilter
-                ? $"new TriggerDef.SpellCast(TriggerPlayer.You, {castFilter})" : null,
+                ? $"new TriggerDef.SpellCast(TriggerPlayer.{cast.Who}, {castFilter})" : null,
         TriggerDef.SpellCast { Spell: null } t => $"new TriggerDef.SpellCast(TriggerPlayer.{t.Who}, null)",
         _ => null,
     };

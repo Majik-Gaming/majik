@@ -1197,20 +1197,34 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
         if (OptionalPrompt is { } may)
         {
             var decisions = Decisions.PlayerDecisions.Of(Controller, agent);
-            var intent = OptionalIntent(rc, may.Intent);
-            if (intent is null
+            var offer = OptionalOffer(rc, may);
+            if (offer is not { } question
                 || (decisions.IsSeated(Controller)
                     && !await decisions.Ask(new Decisions.YesNo(
                         Controller,
-                        new Decisions.DecisionContext(Decisions.DecisionReason.May, may.Question)
+                        new Decisions.DecisionContext(Decisions.DecisionReason.May, question.Question)
                         {
-                            Intent = intent.Value,
+                            Intent = question.Intent,
                             SourceName = (Source as Majik.Core.Cards.ICard)?.Name,
                         }), ct).ConfigureAwait(false)))
             {
                 _resolutionState = ResolutionState.Resolved(DateTime.UtcNow);
                 ForgetChoices();
                 return;
+            }
+
+            // The targeted fight can suspend while the controller decides. Use the same
+            // announced object after that pause, including if a participant left (CR 400.7, 608.2b).
+            if (Program is Simulation.TriggerProgram.FrameProgram { Frame.OptionalEntryFight: not null })
+            {
+                recheck = RecheckTargets(game);
+                if (!recheck.Resolves)
+                {
+                    _resolutionState = ResolutionState.Resolved(DateTime.UtcNow);
+                    ForgetChoices();
+                    return;
+                }
+                if (!ReferenceEquals(recheck.Legal, rc.ChosenTargets)) rc = rc with { ChosenTargets = recheck.Legal };
             }
         }
 
@@ -1250,13 +1264,23 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
         ForgetChoices();
     }
 
-    private BotIntent? OptionalIntent(ResolutionContext context, BotIntent offered)
+    private OptionalTriggerPrompt? OptionalOffer(ResolutionContext context, OptionalTriggerPrompt offered)
     {
         if (Program is not Simulation.TriggerProgram.FrameProgram { Frame.Optional: true } program) return offered;
         var controller = context.Controller;
         // CR 121.3, 121.4, 608.2d: a draw prohibition removes the choice. An empty library does not.
         if (program.Frame.Effect is Definitions.EffectDef.Draw)
             return controller.Replacements?.Prohibits(new DrawCardIntent(controller)) == true ? null : offered;
+        if (program.Frame.OptionalEntryFight is not null)
+        {
+            if (Definitions.EffectDef.FightTriggeringPermanent.Fighters(context) is not { } pair) return null;
+            var first = CardNames.Current(pair.First.Card).Display;
+            var second = CardNames.Current(pair.Second.Card).Display;
+            return offered with
+            {
+                Question = first.Length == 0 || second.Length == 0 ? offered.Question : $"Have {first} fight {second}?",
+            };
+        }
         if (program.Frame.OptionalCastCounters is not { } put) return offered;
 
         // CR 400.7, 608.2d: a departed object or a prohibition makes the choice impossible.
@@ -1265,7 +1289,8 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
             || !CountersService.CanPut(new CounterAddIntent(bearer, put.Counter, put.Count)
                 { PutBy = controller, ByEffect = true })) return null;
         if (bearer.Controller is { } current && current.Id != controller.Id
-            && controller.Game?.AreOpponents(controller.Id, current.Id) != false) return BotIntent.BenefitsOpponent;
+            && controller.Game?.AreOpponents(controller.Id, current.Id) != false)
+            return offered with { Intent = BotIntent.BenefitsOpponent };
         return offered;
     }
 

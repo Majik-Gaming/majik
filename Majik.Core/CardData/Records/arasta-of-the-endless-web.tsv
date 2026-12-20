@@ -1,0 +1,5 @@
+card	line	proved by	text
+Arasta of the Endless Web	hash	eb30cde7d5c686e3	
+Arasta of the Endless Web	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G}{G} Legendary Enchantment Creature — Spider 3/5
+Arasta of the Endless Web	1	family:combat-keyword(reach)	Reach
+Arasta of the Endless Web	2	family:triggered(opponent-spell-spider;Whenever an opponent casts an instant or sorcery spell^ create a 1/2 green Spider creature token with reach.)	Whenever an opponent casts an instant or sorcery spell, create a 1/2 green Spider creature token with reach.

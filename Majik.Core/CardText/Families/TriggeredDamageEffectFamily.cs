@@ -1,0 +1,51 @@
+using Majik.Core.Definitions;
+using Majik.Core.Targeting;
+
+namespace Majik.Core.CardText.Families;
+
+/// <summary>Damage that names the triggering event's player or uses its permanent as the dealer.</summary>
+public sealed class TriggeredDamageEffectFamily : INodeFamily<EffectDef.DealDamage>
+{
+    private const string PlayerSuffix = " deals 3 damage to that player";
+    private const string CountPrefix = "it deals X damage to any target, where X is the number of ";
+
+    internal static bool MayBindX(string frame) => frame.Contains(", " + CountPrefix, StringComparison.Ordinal);
+
+    public string Id => "effect.triggered-damage";
+    public NodeKind Kind => NodeKind.Effect;
+    public Type NodeType => typeof(EffectDef.DealDamage);
+    public FamilyInfo Info { get; } = TriggerPhrases.Info("CR 107.3", "CR 115.4", "CR 120.7", "CR 603.3d",
+        "CR 603.6a", "CR 608.2h");
+
+    public EffectDef.DealDamage? Read(Phrase phrase, IGrammar grammar)
+    {
+        var text = phrase.Text;
+        if (phrase.Referent == Referent.TriggeringPlayer && text.EndsWith(PlayerSuffix, StringComparison.Ordinal))
+        {
+            var self = text[..^PlayerSuffix.Length];
+            return SelfReference.IsWholeReference(self, phrase.Card)
+                ? new(new Affected.TriggeringPlayer(), QuantityDef.Of(3)) { PrintedSource = self }
+                : null;
+        }
+
+        if (phrase.Referent != Referent.TriggeringPermanent || !text.StartsWith(CountPrefix, StringComparison.Ordinal)
+            || AffectedGroupFamily.ReadBattlefieldCount(text[CountPrefix.Length..]) is not { } group) return null;
+        var slot = grammar.DeclareTarget(TargetSpec.AnyTarget());
+        return new(new Affected.Target(slot), new QuantityDef.CountOf(group), new Affected.TriggeringPermanent());
+    }
+
+    public string Render(EffectDef.DealDamage node, IRenderer renderer)
+    {
+        if (node is { Dealer: null, Recipient: Affected.TriggeringPlayer, Amount: QuantityDef.Fixed { Value: 3 },
+                Players: DamagedPlayers.None, PrintedSource: { } self })
+            return self + PlayerSuffix;
+
+        if (node is { Dealer: Affected.TriggeringPermanent, Recipient: Affected.Target { JoinedSource: null, Distributive: false } target,
+                Amount: QuantityDef.CountOf { Group: var group }, Players: DamagedPlayers.None, PrintedSource: null }
+            && renderer.Target(target.Slot) == TargetSpec.AnyTarget()
+            && AffectedGroupFamily.PrintBattlefieldCount(group) is { } count)
+            return CountPrefix + count;
+
+        throw new InvalidOperationException("The damage does not have a supported printed form.");
+    }
+}
