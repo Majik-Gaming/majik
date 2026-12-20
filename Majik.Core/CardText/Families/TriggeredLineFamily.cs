@@ -41,6 +41,7 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
     internal const string ObjectEntersBatch = "object-enters-batch";
     internal const string CombatDamage = "combat-damage";
     internal const string CreaturesHit = "your-creatures-hit";
+    internal const string SubtypeCombatHitDraw = "subtype-combat-hit-draw";
     internal const string Step = "your-step";
     internal const string EachCombatDouble = "each-combat-double";
     internal const string CombatTotalPowerHaste = "combat-total-power-haste";
@@ -67,7 +68,7 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
         Expend, StepIf, EntersIf, UpkeepLandTokens, SpellCastDraw, SpellCastPower, OptionalEntersYours, OptionalEntersAny,
         OpponentCastCounter, PlayerCastCounter,
         UpkeepExilePlay, BecomesTargetDamage, EntryToughnessLife, MandatoryPlayerCastCounter, QualifiedAttackStun,
-        EachCombatDouble, EntryGoldCounter, CombatTotalPowerHaste,
+        EachCombatDouble, EntryGoldCounter, CombatTotalPowerHaste, SubtypeCombatHitDraw,
     ];
 
     // The partitions of ObjectEnters that no line of the pool reads yet (an effect after its comma that is a node): they have a
@@ -99,6 +100,8 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
         if (frame.If is not null) return IsUpkeepDrawWithPowerThreshold(frame)
             || IsSelfEntryDrawWithPowerThreshold(frame) || IsUpkeepTokenWithLandThreshold(frame)
             || IsCombatTotalPowerHaste(frame);
+
+        if (frame.When is TriggerDef.YourCreatureSubtypeHitsAPlayer) return IsSubtypeCombatHitDraw(frame);
 
         if (frame.When is TriggerDef.SpellCast cast)
             return IsSpellCastPower(frame)
@@ -149,6 +152,13 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
         } grant,
         Targets: [var target], Word: null or "Formidable", Optional: false, FunctionsIn: ZoneType.Battlefield,
     } && target == ControlledCreature && grant.Duration == DurationDef.UntilEndOfTurn;
+
+    internal static bool IsSubtypeCombatHitDraw(TriggeredAbilityDef frame) => frame is
+    {
+        When: TriggerDef.YourCreatureSubtypeHitsAPlayer,
+        Effect: EffectDef.Draw { Count: QuantityDef.Fixed { Value: 1 } },
+        Optional: false, If: null, Word: null, Targets.Count: 0,
+    };
 
     private static bool IsEntryGoldCounter(TriggeredAbilityDef frame) => frame is
     {
@@ -421,6 +431,7 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
         TriggerDef.ObjectEnters => ObjectEntersAny,
         TriggerDef.CombatDamageSelf => CombatDamage,
         TriggerDef.YourCreaturesHitAPlayer => CreaturesHit,
+        TriggerDef.YourCreatureSubtypeHitsAPlayer => SubtypeCombatHitDraw,
         TriggerDef.YourStep => Step,
         TriggerDef.EachCombat => EachCombatDouble,
         TriggerDef.Expend => Expend,

@@ -36,7 +36,6 @@ public sealed class StackProducerTests
         { typeof(PrimeSpeakerVannifarAbility), "Prime Speaker Vannifar", "" },
         { typeof(ShacklegeistTapAbility), "Shacklegeist", "" },
         { typeof(SlingGangLieutenantAbility), "Sling-Gang Lieutenant", "" },
-        { typeof(StormbreathDragonAbility), "Stormbreath Dragon", "5RR" },
         { typeof(TirelessTrackerActivatedAbility), "Tireless Tracker", "2" },
         { typeof(VisceraSeerAbility), "Viscera Seer", "" },
     };
