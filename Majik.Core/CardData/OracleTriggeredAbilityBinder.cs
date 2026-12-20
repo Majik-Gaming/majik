@@ -336,16 +336,16 @@ public static class OracleTriggeredAbilityBinder
         @"(?:(?:that\s+player|they)\s+exiles?\s+the\s+top\s+card\s+of\s+(?:their|that\s+player'?s)\s+library|exile\s+the\s+top\s+card\s+of\s+that\s+player'?s\s+library)",
         RegexOptions.IgnoreCase);
 
-    private static Majik.Core.Definitions.TriggeredAbilityDef? EntryFrame(CardEntity entity, string paragraph)
+    private static Majik.Core.Definitions.TriggeredAbilityDef? EntryFrame(CardEntity entity, CardText.PrintedLine paragraph)
     {
-        if (PumpUntilEndOfTurnFamily.MayRead(paragraph)
+        if (PumpUntilEndOfTurnFamily.MayRead(paragraph.Text)
             && new PumpUntilEndOfTurnFamily().Read(entity, paragraph) is { } pump)
             return PumpUntilEndOfTurnFamily.EntersFrame(pump);
-        if (PutCountersOnTargetFamily.MayRead(paragraph)
+        if (PutCountersOnTargetFamily.MayRead(paragraph.Text)
             && new PutCountersOnTargetFamily().Read(entity, paragraph) is { } counters)
             return PutCountersOnTargetFamily.Frame(counters);
         // #6296 — any other line that is one triggered frame: the frame the line is claimed for is the ability installed.
-        if (TriggeredLineFamily.MayRead(paragraph)
+        if (TriggeredLineFamily.MayRead(paragraph.Text)
             && new TriggeredLineFamily().Read(entity, paragraph) is { } triggered)
             return TriggeredLineFamily.Frame(triggered);
         return null;
@@ -354,7 +354,8 @@ public static class OracleTriggeredAbilityBinder
     /// <summary>Whether <see cref="Bind"/> installs <paramref name="paragraph"/> from a typed frame: no other binder
     /// binds that line.</summary>
     internal static bool InstallsFrame(CardEntity entity, string paragraph) =>
-        EntryFrame(entity, paragraph) is not null || BackupFamily.FramesOf(entity, paragraph) is not null;
+        CardText.LineText.UnconditionalParagraph(entity, paragraph) is { } occurrence
+        && (EntryFrame(entity, occurrence) is not null || BackupFamily.FramesOf(entity, occurrence) is not null);
 
     public static IEnumerable<TriggeredAbility> Bind(
         ICard source, CardEntity entity, Player? controller = null,
@@ -375,24 +376,27 @@ public static class OracleTriggeredAbilityBinder
         // card's full name AND the short-name fragment before the comma
         // (e.g. "Ragavan, Nimble Pilferer" → match both "Ragavan" and the
         // full name) with `~`.
-        var text = CardText.LineSplitter.OwnAbilityText(entity.OracleText, CardText.PrintedLines.IsClass(entity.TypeLine));
+        var printed = CardText.LineSplitter.Lines(entity.OracleText, CardText.PrintedLines.IsClass(entity.TypeLine));
+        var own = CardText.LineSplitter.OwnAbilityLines(printed).ToArray();
+        var text = string.Join('\n', own.Select(paragraph => paragraph.Text));
         // CR 603.3d, 608.2b: a typed frame keeps the target chosen on the stack. Each family consumes the whole paragraph
         // it reads, so the legacy ETB scan below cannot bind it again.
         if (PumpUntilEndOfTurnFamily.MayRead(text) || PutCountersOnTargetFamily.MayRead(text)
             || TriggeredLineFamily.MayReadALine(text) || BackupFamily.MayRead(text)
             || text.Contains("When this Vehicle enters,", StringComparison.Ordinal))
         {
-            var paragraphs = text.Split('\n');
+            var paragraphs = own.Select(paragraph => paragraph.Text).ToArray();
             for (var i = 0; i < paragraphs.Length; i++)
             {
                 var line = paragraphs[i];
-                if (EntryFrame(entity, line) is { } frame)
+                var occurrence = own[i].Occurrence;
+                if (EntryFrame(entity, occurrence) is { } frame)
                 {
                     paragraphs[i] = "";
                     yield return frame.Build(source, ctrl);
                 }
                 // CR 702.165a — one paragraph, one ability for each backup instance it lists.
-                else if (BackupFamily.FramesOf(entity, line) is { } backups)
+                else if (BackupFamily.FramesOf(entity, occurrence) is { } backups)
                 {
                     paragraphs[i] = "";
                     foreach (var backup in backups.OfType<Majik.Core.Definitions.TriggeredAbilityDef>())
@@ -401,9 +405,9 @@ public static class OracleTriggeredAbilityBinder
                 // CR 201.5, 603.1, 608.2c. Only expose a whole entry instruction to the legacy
                 // effect scanner. Marking every "this Vehicle" also binds fragments of longer triggers.
                 else if (line.StartsWith("When this Vehicle enters,", StringComparison.Ordinal)
-                    && (new CardText.EntersDrawFamily().Read(entity, line) is not null
-                        || new CardText.EntersGainLifeFamily().Read(entity, line) is not null
-                        || new CardText.ScryFamily().Read(entity, line) is not null))
+                    && (new CardText.EntersDrawFamily().Read(entity, occurrence) is not null
+                        || new CardText.EntersGainLifeFamily().Read(entity, occurrence) is not null
+                        || new CardText.ScryFamily().Read(entity, occurrence) is not null))
                     paragraphs[i] = CardText.SelfReference.Normalise(line, entity);
             }
             text = string.Join('\n', paragraphs);

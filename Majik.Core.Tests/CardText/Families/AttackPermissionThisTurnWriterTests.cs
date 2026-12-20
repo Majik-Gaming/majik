@@ -29,7 +29,7 @@ public sealed class AttackPermissionThisTurnWriterTests
         citation.Should().Be($"family:attack-permission-this-turn({parameters})");
         var reading = Family.Uncite(citation!, row)!;
         Family.TryRender(reading).Should().Be(line.Text);
-        var frame = Grammar.Engine.ReadLine<ActivatedAbilityDef>(line.Text, row, out _);
+        var frame = Grammar.Engine.ReadLine<ActivatedAbilityDef>(line, row, out _);
         written.Definition.Faces[0].Abilities.OfType<ActivatedAbilityDef>().Should().ContainSingle().Which.Should().Be(frame);
         Family.Define(reading)!.Value.Should().ContainSingle().Which.Should().Be(frame);
         DefinitionSource.Write(written).Should().Contain("new EffectDef.AttackAsThoughNoDefender(");

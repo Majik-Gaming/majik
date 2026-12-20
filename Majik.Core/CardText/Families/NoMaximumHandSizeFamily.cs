@@ -40,7 +40,6 @@ public sealed class NoMaximumHandSizeFamily : WholeLineFamily, IAbilitySourceWri
 
     protected override LineReading? ReadLine(string text, CardEntity? card) =>
         text == Line && card is not null && LineText.HasOneFace(card) && PermanentTypes.Any(type => LineText.IsA(card, type))
-        && LineText.UnconditionalParagraph(card, text) is not null
             ? new LineReading(Name, You)
             : null;
 

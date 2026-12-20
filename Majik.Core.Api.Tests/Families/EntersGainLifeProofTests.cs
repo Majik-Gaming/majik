@@ -321,8 +321,9 @@ public sealed class EntersGainLifeProofTests(ITestOutputHelper output)
         // The pool's gain-life Auras still need their own full-card proofs (#4895).
         // Use the real cast and attachment of a playable Aura with the family frame as the fixture's only added line.
         var aura = (Permanent)game.Place(game.Alice, "Pacifism", ZoneType.Hand);
-        var reading = new EntersGainLifeFamily().Read(new CardEntity { Name = aura.Name, TypeLine = "Enchantment — Aura" },
-            "When this Aura enters, you gain 3 life.")!;
+        const string text = "When this Aura enters, you gain 3 life.";
+        var reading = new EntersGainLifeFamily().Read(
+            new CardEntity { Name = aura.Name, TypeLine = "Enchantment — Aura", OracleText = text }, text)!;
         EntersGainLifeFamily.Ability(reading).Materialize(new FrameBuildContext(aura,
             new CardBuildContext(game.Alice, null, game.Services), 0));
         game.AddMana(game.Alice, "1W");

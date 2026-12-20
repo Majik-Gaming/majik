@@ -302,7 +302,7 @@ public sealed partial class TapCostRulesInAGameTests
         var source = Put(game, game.Alice, "Grizzly Bears");
         var tokens = new[] { "Memnite", "Hill Giant" }.SelectMany(name =>
             TokenFactory.CreateCopies(Put(game, game.Bob, name), game.Alice, 50, game.Services.Zones)).ToArray();
-        var frame = Grammar.Engine.ReadLine<ActivatedAbilityDef>(
+        var frame = Grammar.Engine.ReadAbilitySyntax<ActivatedAbilityDef>(
             "Tap five untapped artifacts and/or creatures you control: This creature gets +1/+1 until end of turn.",
             EmbeddedCardRepository.Shared.GetByName(source.Name)!, out _)!;
         var activation = frame.Bind(source, game.Alice);

@@ -102,14 +102,14 @@ public static class WardTriggerWiring
             // CR 702.21a — match the printed object kind ("a spell" vs
             // "a spell or ability").
             if (kind == WardTriggerKind.SpellOnly
-                && e.StackObject is not Majik.Core.Spells.ISpell)
+                && e.TargetingSpell is null)
             {
                 return false;
             }
 
             // CR 102.1 — "an opponent controls". Ward never triggers off the
             // warded permanent's own controller's spells/abilities.
-            var sourceController = e.StackObject.Controller;
+            var sourceController = e.TargetingController;
             if (sourceController == null) return false;
             if (ReferenceEquals(sourceController, controller)) return false;
 

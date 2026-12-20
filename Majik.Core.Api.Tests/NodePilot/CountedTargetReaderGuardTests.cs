@@ -12,7 +12,7 @@ namespace Majik.Core.Api.Tests.NodePilot;
 public sealed class CountedTargetReaderGuardTests
 {
     private static ActivatedAbilityDef? Read(string text, string name = "Sample") =>
-        Grammar.Engine.ReadLine<ActivatedAbilityDef>(text, new CardEntity { Name = name, TypeLine = "Creature" }, out _);
+        Grammar.Engine.ReadAbilitySyntax<ActivatedAbilityDef>(text, new CardEntity { Name = name, TypeLine = "Creature" }, out _);
 
     [Fact]
     public void CountOptionalitySourceExclusionAndEachAreIndependentTerms()
@@ -43,7 +43,7 @@ public sealed class CountedTargetReaderGuardTests
             TypeLine = "Creature",
             OracleText = "As this creature enters, choose another creature you control.\n" + grant,
         };
-        var tree = Grammar.Engine.ReadLine<ActivatedAbilityDef>(grant, withChoice, out _);
+        var tree = Grammar.Engine.ReadAbilitySyntax<ActivatedAbilityDef>(grant, withChoice, out _);
         ((EffectDef.GrantKeywords)tree!.Effect).Who.Should()
             .Be(new Affected.Linked(new LinkDef.Chosen(ChoiceSlot.Creature)));
         Grammar.Engine.Start(withChoice).Render(NodeKind.Ability, tree).Should().Be(grant);

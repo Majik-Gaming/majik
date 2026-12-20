@@ -14,11 +14,8 @@ public static class LineText
     /// <summary>The line without its reminder text, which is not rules text (CR 207.2).</summary>
     public static string Bare(string text) => Reminder.Replace(text, "").Trim();
 
-    internal static bool IsUnconditional(PrintedLine line) => line is { Section.Kind: SectionKind.None, IsModal: false };
-
-    /// <summary>Whether <paramref name="text"/> is a whole paragraph of the card that holds always and is no mode.</summary>
-    internal static bool IsAPrintedParagraph(CardEntity card, string text) =>
-        PrintedLines.Of(card).Any(line => line.Number > 0 && line.RecordText == text && IsUnconditional(line));
+    internal static bool IsUnconditional(PrintedLine line) =>
+        line is { Number: > 0, Section.Kind: SectionKind.None, IsModal: false, Context: PrintedParagraphContext.None };
 
     // A short self-reference must resolve only within the face the paragraph is on (CR 201.5, 712.8).
     internal static CardEntity? FaceEntity(CardEntity card, string? name)
@@ -29,24 +26,68 @@ public static class LineText
             : null;
     }
 
-    // Require the complete record text. A face prefix or a conditional part alone cannot
-    // establish which object has an activation (CR 113.6, 700.2, 711.2, 712.8).
-    internal static PrintedLine? UnconditionalParagraph(CardEntity card, string text)
+    // Require the complete record text and a single scope. Repeated identical unrestricted
+    // occurrences can share a reading, while a detached section body makes a text-only lookup ambiguous.
+    internal static PrintedLine? UnconditionalParagraph(CardEntity card, string text) =>
+        UnconditionalParagraph(PrintedLines.Of(card), text);
+
+    internal static PrintedLine? UnconditionalParagraph(IReadOnlyList<PrintedLine> lines, string text)
     {
         PrintedLine? match = null;
-        string? face = null;
-        var stationed = false;
-        foreach (var line in PrintedLines.Of(card))
+        foreach (var line in lines)
         {
             if (line.Number == 0) continue;
-            if (line.Face != face) stationed = false;
-            face = line.Face;
-            stationed |= LineSplitter.IsStationBoundary(line.Text);
-            if (line.RecordText != text) continue;
-            if (stationed || !IsUnconditional(line) || (match is not null && line.Face != match.Face)) return null;
+            var exact = line.RecordText == text;
+            if (!IsUnconditional(line))
+            {
+                if (exact || HasScopedBody(line, text)) return null;
+                continue;
+            }
+            if (!exact && line.Parts[0].Quotations.Count != 0 && HasBody(line, text, includeScoped: false)) return null;
+            if (!exact) continue;
+            if (match is not null && line.Face != match.Face) return null;
             match = line;
         }
         return match;
+    }
+
+    private static bool HasScopedBody(PrintedLine line, ReadOnlySpan<char> text) =>
+        HasBody(line, text, includeScoped: true);
+
+    private static bool HasBody(PrintedLine line, ReadOnlySpan<char> text, bool includeScoped)
+    {
+        if (line.Face is { } face)
+        {
+            if (!text.StartsWith(face, StringComparison.Ordinal) || !text[face.Length..].StartsWith(": ", StringComparison.Ordinal))
+                return false;
+            text = text[(face.Length + 2)..];
+        }
+
+        foreach (var part in line.Parts)
+        {
+            if (includeScoped && ScopedBody(part).SequenceEqual(text)) return true;
+            foreach (var quotation in part.Quotations)
+                if (quotation.AsSpan().SequenceEqual(text)) return true;
+        }
+        return false;
+    }
+
+    private static ReadOnlySpan<char> ScopedBody(LinePart part)
+    {
+        var body = part.Text.AsSpan();
+        if (part.QuotedPrefixLength > 0) body = body[..(part.QuotedPrefixLength - 1)].TrimEnd();
+        if (part.Section.Kind == SectionKind.Mode) body = body.TrimStart('•').TrimStart();
+
+        var thresholdHeader = (part.Context & (PrintedParagraphContext.Station | PrintedParagraphContext.NumericThreshold)) != 0
+            && LineSplitter.IsStationBoundary(part.Text);
+        if (thresholdHeader && body.IndexOf('|') is >= 0 and var pipe)
+            body = body[(pipe + 1)..].TrimStart();
+        else if ((thresholdHeader || part.Section.Kind is SectionKind.Case or SectionKind.Chapter or SectionKind.ModeCost
+                || part.Section.Kind == SectionKind.Mode && body.StartsWith("+ {", StringComparison.Ordinal))
+            && body.IndexOf(" — ", StringComparison.Ordinal) is >= 0 and var dash)
+            body = body[(dash + 3)..];
+
+        return body;
     }
 
     /// <summary>Whether the card has one face (no split, adventure, transforming or modal card).</summary>

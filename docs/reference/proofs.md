@@ -52,6 +52,24 @@ Add one class in its own file under `Majik.Core.Api.Tests/DoneRecords/` implemen
 
 The comparisons run by ascending `Order`, with ties sorted by fully qualified type name using ordinal comparison. The existing activation, tapped-entry, trigger and definition comparisons run in that order (0, 10, 20, 50), followed by the default order for new comparisons. A comparison that cannot compare a line yet calls `build.NotCompared(line, kind)`: only a line still unclaimed when the build is done is counted. Use `build.Consumed` to share the installed abilities each comparison uses up. For a line that an existing comparison already owns, extend that comparison or move the whole line's check together.
 
+### Stock Commander admission audit
+
+`Majik.Console commander-audit` checks the four stock Commander decks tracked in [the first-four milestone](https://github.com/Majik-Gaming/majik.project/issues/183). The audit and full-game gate share the stock manifests and the production `DeckCheck`. The fixture is a local JSON array of deck objects with `Name` and `List`. List entries use `Name`, `Count`, and `IsCommander`. Each property may appear only once per object. The manifests verify the cards, counts, and commander flags for all four decks.
+
+The launcher rebuilds a clean checkout at the requested commit, verifies the checkout again, and publishes the reports after checking that it stayed clean and at that commit. The checks include untracked files regardless of how Git is configured to display them. Provide fixture and output paths outside the checkout.
+
+```powershell
+pwsh -File tools/commander-audit.ps1 -ExpectedRevision $revision -Fixture $fixture -Out $aggregate -DetailsOut $localDetails
+```
+
+For an existing build from that revision, the equivalent audit checks the loaded Console, Probes, Bot, API, and Core assembly revisions.
+
+```powershell
+dotnet run --project Majik.Console --no-build -- commander-audit --fixture $fixture --expect-revision $revision --out $aggregate
+```
+
+The aggregate has eight rows in deck and seat-count order, a manifest-set identifier, and problem and refusal counts. Format problems contribute to the admission verdict even when they have no card name. The optional detail report lists problem kinds and card names for local use. Exit code 0 means all eight rows passed, 1 means the completed audit found refusals, and 2 means the audit could not produce current evidence. The report records `gamesVerified: false` because completed games have their own evidence in the full-game gate.
+
 ### Whole-line family proofs (L10, #5380)
 
 1. Define a public concrete `WholeLineFamily` with a public parameterless constructor. In its source file declare the rules, issue, and any partitions and exclusions. It reads and renders the full printed line. The reader defaults to `ProofForm.PerCardGames`.
@@ -76,6 +94,8 @@ At three seats, each wording row requires coverage of every mode that uses its w
 
 `Majik.Core.CardText` is the one reader of printed text (line-shape proof design, 6.1). `PrintedLines.Of(card)` gives a card's lines: line 0, then each paragraph with reminder text removed, except that a modal paragraph (the header and its bullets, CR 700.2) is one line with its modes as parts; each line carries its section (a mode, a level band, a Class level, a Saga chapter, a Case part, a per-mode cost). The done records, the three-seat table, the validation tables, the families and the ability catalog all number a card through it (`LineSplitter`, `RowNormaliser`, `NodeSplitter`), so their line numbers agree. A `[Validates]` or three-seat claim names a line by that number. The deck coverage check (`OracleLines.Classify`) cuts a permanent's rules text the same way, so a mode bullet is never judged as an ability of its own; it lists an instant's or sorcery's paragraphs one by one. MJKB12 fails the build when a game-path namespace (`Game`, `Rules`, `Stack`, `Zones`, `Effects`, `Combat`, `Layers`, `Targeting`, `Payments`, `StateMachine`) refers to the namespace: a game runs from committed definitions, never from Oracle text.
 
+
+Each printed part carries the Station, numeric threshold and multiline quotation context from its face. `LineText.UnconditionalParagraph` uses that context when a reader looks up the complete record text. For a continuation of a quotation, it compares the text up to the closing mark. If the same text names a standalone occurrence and a detached modal or section body, a text-only lookup refuses it. Repeated unrestricted occurrences keep their own line numbers.
 
 ### L11 reading cohort (#5382)
 

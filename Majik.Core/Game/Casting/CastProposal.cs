@@ -83,6 +83,8 @@ internal sealed record CastProposal : Proposals.IPayingProposal
 
     public IReadOnlyList<DamageAllocation>? Division { get; init; }
 
+    internal Domain.DomainEvents.TargetsChosenEvent? Targeting { get; init; }
+
     // ── CR 601.2f ───────────────────────────────────────────────────────
 
     /// <summary>The total cost, locked in.</summary>

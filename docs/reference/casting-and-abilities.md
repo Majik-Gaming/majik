@@ -90,6 +90,8 @@ The cast or activation proposal owns the announced number until it puts its obje
 
 ### Changing targets
 
+A cast or activation matches targeting triggers at target choice, before payment (CR 601.2c, 602.2b, 603.2e). The proposal retains each match with the source, controller and values it read at that point. Once the action commits, the targeting event names the exact stack entry and releases those firings to the ordinary APNAP order (CR 603.3a–b). A reversed proposal discards its provisional matches and uses no trigger allowance (CR 732.1). Rules copies, triggered abilities and target changes to existing entries match and publish together.
+
 `TargetChange` checks one proposal against the whole announced set (CR 115.7,
 707.10c). Every position keeps its held object or takes a replacement. The
 announced counts and any damage assigned to each position carry over. A card
@@ -105,6 +107,13 @@ For relations between choices, such as a creature controlled by a chosen player,
 the final proposal must satisfy the relation or the original set is kept.
 A copy announces its targets when it enters the stack. An existing stack
 object announces only objects that became targets of it.
+
+**Becomes the target (CR 115.7, 603.2c, 603.3a, #6305).** The typed trigger
+checks each distinct announced permanent against its live characteristics and
+controller. An opposing spell or ability can produce one firing for each
+matching permanent. Each firing remembers that opponent for the untargeted
+damage, with the ability's source dealing it through the damage funnel
+(CR 113.7a, 120, 608.2h). Ward still uses the entry that chose the targets.
 
 ## Activating an ability (CR 602.2, 606; #4605)
 
@@ -325,6 +334,8 @@ A replacement can add a battlefield entry to the zone event being prepared throu
 
 For a typed upkeep trigger such as Colossal Majesty's, `TriggeredAbilityDef.If` checks the firing controller's battlefield when the event matches and again when the ability resolves (CR 603.3a, 603.4). The check uses current power after continuous effects (CR 613.1g, 613.4). A change to the source after triggering leaves the firing's controller intact (CR 113.7a, 113.8). A game fork carries the condition as definition data and checks its own board when the restored firing resolves.
 
+A resolution instruction about the power of a triggering spell reads its captured cast occurrence as it reaches that instruction (CR 608.2c, 608.2h). Each conditional checks the spell's current power on the stack or the power frozen when it left. Damage that uses the ability source's power reads the source then, including its exact battlefield snapshot after departure. The damage funnel handles one event for all live opponents in APNAP order (CR 101.4, 102.3, 120.4, 800.4a).
+
 A typed optional draw trigger carries its question with the firing's program. The firing controller answers once on resolution (CR 603.5). A draw prohibition prevents the choice. An empty library still allows acceptance and may cause a loss at the next state-based action check. An accepted draw goes through the usual draw replacement path (CR 121.3–4, 608.2d, 614.11).
 
 Positive damage matches a damage-received trigger using the live source at delivery, before state-based actions (CR 120.8, 603.2, 603.10a, 704.3). The firing retains its controller, source object and damage amount. The shared damage ability declares its one required target at construction. The trigger drain collects the choice before priority and resolution rechecks it against the same specification (CR 603.3d, 608.2b). The damage funnel returns the actual recipient after replacements. Screaming Nemesis applies the life-gain prohibition to the player dealt damage this way (CR 119.7, 614.17).
@@ -344,7 +355,7 @@ the game carries it. "Activate only once each turn" is `ActivatedAbility.OnceEac
 `TriggeredAbility.OnceEachTurnLine` (`TimesEachTurn` for "twice"): the printed line is the key, a grant puts its
 source in the key, the use is counted when the ability triggers (a failed intervening "if" uses nothing, a countered
 ability has been used), and a firing withdrawn by a reversed action gives it back (CR 603.2, 732.1). "For the first
-time each turn" flags come from `CardBuildContext.FlagForThisTurn`. A card build never subscribes to
+time each turn" targeting triggers use the same ledger. A card build never subscribes to
 `TurnStartedEvent` to reset a counter of its own (`OnceEachTurnTriggerGuardTests`).
 
 A cost that returns a permanent you control is `ReturnPermanentYouControlCost`; the player chooses which

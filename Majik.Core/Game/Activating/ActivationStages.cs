@@ -227,6 +227,7 @@ internal sealed class ChooseActivationTargets : IActivationStage
         ActivationProposal proposal, ActivationStageContext context, CancellationToken ct, bool divide = false)
     {
         var pricing = new ManaAvailability(proposal.Payer);
+        var earlier = divide ? proposal.Targets.ToArray() : null;
         var announced = await TargetCollection.AnnounceAsync(
             proposal.What.TargetRequests, card: null, context.Game, context.Agent, proposal.Activator, ct,
             action: "activate", source: proposal.What.Source, x: proposal.X ?? 0,
@@ -235,7 +236,10 @@ internal sealed class ChooseActivationTargets : IActivationStage
             prior: divide ? proposal.Targets : null).ConfigureAwait(false);
         proposal.What.Chose(announced.Targets);
         if (announced.Division is { } division) proposal.What.Divided(division);
-        return proposal with { Targets = announced.Targets, Division = announced.Division };
+        var chosen = earlier is not null && earlier.SequenceEqual(announced.Targets, ReferenceEqualityComparer.Instance)
+            ? proposal.Targeting
+            : Stack.OntoTheStack.CaptureTargets(proposal.Activator, spell: null, announced.Targets);
+        return proposal with { Targets = announced.Targets, Division = announced.Division, Targeting = chosen };
     }
 
     public DryStep<ActivationProposal> DryRun(ActivationProposal proposal, ActivationDryContext context) =>

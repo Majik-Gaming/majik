@@ -26,7 +26,7 @@ internal static class PrintedUncounterable
 
         // Blank quotations while preserving the positions of the raw paragraphs.
         var unquoted = Quotations.Replace(oracleText, quote => Regex.Replace(quote.Value, @"[^\r\n]", " "));
-        if (!LineSplitter.Lines(unquoted, isClass).TakeWhile(line => !LineSplitter.IsStationBoundary(line.Text)
+        if (!LineSplitter.Lines(unquoted, isClass).TakeWhile(line => !line.IsThresholdScoped
                 && LineSplitter.LevelBarCost(line.Text) is null)
             .Any(line => LineText.IsUnconditional(line) && IsWording(line.Text)))
             return -1;

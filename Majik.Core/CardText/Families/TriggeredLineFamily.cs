@@ -41,8 +41,10 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
     internal const string UpkeepExilePlay = "upkeep-exile-play";
     internal const string Expend = "expend";
     internal const string SpellCastDraw = "spell-cast-draw";
+    internal const string SpellCastPower = "spell-cast-power";
     internal const string OpponentCastCounter = "opponent-cast-counter";
     internal const string PlayerCastCounter = "player-cast-counter";
+    internal const string BecomesTargetDamage = "becomes-target-damage";
 
     // CR 603.4: upkeep draws gated on a creature's power have their own proof cells (#6301).
     internal const string StepIf = Step + "+if-battlefield";
@@ -52,7 +54,8 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
     private static readonly string[] Proved =
     [
         Enters, Dies, Attacks, EntersOrAttacks, LandEnters, ObjectEntersYours, ObjectEntersAny, ObjectEntersOrSelf, Step, CombatDamage,
-        Expend, StepIf, SpellCastDraw, OptionalEntersYours, OptionalEntersAny, OpponentCastCounter, PlayerCastCounter, UpkeepExilePlay,
+        Expend, StepIf, SpellCastDraw, SpellCastPower, OptionalEntersYours, OptionalEntersAny, OpponentCastCounter, PlayerCastCounter,
+        UpkeepExilePlay, BecomesTargetDamage,
     ];
 
     // The partitions of ObjectEnters that no line of the pool reads yet (an effect after its comma that is a node): they have a
@@ -75,8 +78,20 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
         if (frame.If is not null) return IsUpkeepDrawWithPowerThreshold(frame);
 
         if (frame.When is TriggerDef.SpellCast cast)
-            return cast.Who == TriggerPlayer.You
-                && frame is { Effect: EffectDef.Draw { Count: QuantityDef.Fixed { Value: 1 } }, Targets.Count: 0, Word: null };
+            return IsSpellCastPower(frame)
+                || cast.Who == TriggerPlayer.You
+                    && frame is { Effect: EffectDef.Draw { Count: QuantityDef.Fixed { Value: 1 } }, Targets.Count: 0, Word: null };
+
+        if (frame.When is TriggerDef.BecomesTarget)
+            return frame is
+            {
+                Effect: EffectDef.DealDamage
+                {
+                    Recipient: Affected.TriggeringPlayer, Amount: QuantityDef.Fixed { Value: 3 },
+                    PrintedSource: not null, Players: DamagedPlayers.None,
+                },
+                Targets.Count: 0, Word: null,
+            };
 
         if (frame.Effect is EffectDef.CreateCreatureTokens tokens)
             return CreatureTokenEffectFamily.IsFixedSingle(tokens) && IsCreatureTokenEntry(frame);
@@ -93,6 +108,10 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
                 } && put.Counter == CounterType.PlusOnePlusOne && PutCountersEffectFamily.Number(put.Count, put.Counter.Name) is not null
                 : Proved.Contains(PartitionOf(frame.When)));
     }
+
+    private static bool IsSpellCastPower(TriggeredAbilityDef frame) =>
+        frame is { Optional: false, If: null, Targets.Count: 0, Word: null }
+        && CastSpellPowerSequence.CanRead(frame.When) && CastSpellPowerSequence.IsSequence(frame.Effect);
 
     private static bool IsOptionalEntryDraw(TriggeredAbilityDef frame)
     {
@@ -146,6 +165,7 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
         {
             Form = ProofForm.Scenarios, Item = "Majik-Gaming/majik#6296",
             Partitions = Proved,
+            Wordings = ["each opponent"],
         };
     }
 
@@ -167,20 +187,16 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
         return false;
     }
 
-    protected override LineReading? ReadLine(string text, CardEntity? card)
+    protected override LineReading? ReadPrintedLine(PrintedLine printed, CardEntity card, string text)
     {
-        if (card is null || !MayRead(text) || card.Faces.Count != 0 || !LineText.HasOneFace(card)
+        var bare = printed.RecordText;
+        if (!MayRead(bare) || card.Faces.Count != 0 || !LineText.HasOneFace(card)
             || card.Layout is not (null or "normal")) return null;
-        var bare = LineText.Bare(text);
-        // A line of a section (a level, a chapter, a mode) is not an ability the card has as printed (CR 716.2a, 700.2).
-        if (PrintedLines.Of(card).Any(l => l.Number > 0 && l.RecordText == text && !LineText.IsUnconditional(l))) return null;
         if (FrameOf(bare, card) is not { } frame || !IsProved(frame) || Render(frame) != bare
             || Canonical(bare, card) is not var (line, self)) return null;
-        if (frame.Effect is EffectDef.ExileTopForPlay && LineText.UnconditionalParagraph(card, text) is not { Face: null })
-            return null;
         // Older families keep their lines: this one is asked only about what none of them reads.
         foreach (var family in DefinitionGenerator.Readers)
-            if (family.GetType() != typeof(TriggeredLineFamily) && family.Read(card, bare) is not null) return null;
+            if (family.GetType() != typeof(TriggeredLineFamily) && family.Read(card, printed) is not null) return null;
         // The citation must stand for the same line on its own: a word only this card's row gives a meaning is not read.
         var reading = new LineReading(Name, $"{PartitionOf(frame)};{line.Replace(Comma, CitedComma)}", self);
         return Reread(reading) is not null ? reading : null;
@@ -192,9 +208,9 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
     internal static TriggeredAbilityDef? Frame(LineReading reading) => Reread(reading)?.Frame;
 
     // The words that name the source are the card's, not the citation's: it is read back off the card's own lines.
-    public override LineReading? Uncite(string citation, CardEntity? card = null)
+    protected override LineReading? UnciteCore(string citation, CardEntity? card = null)
     {
-        if (card is null) return base.Uncite(citation);
+        if (card is null) return base.UnciteCore(citation);
         var matches = PrintedLines.Of(card).Select(line => Read(card, line.RecordText))
             .OfType<LineReading>().Where(read => Cite(read) == citation).Distinct().ToArray();
         return matches.Length == 1 ? matches[0] : null;
@@ -247,7 +263,7 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
     }
 
     private static TriggeredAbilityDef? FrameOf(string line, CardEntity card) =>
-        Grammar.Engine.ReadLine<TriggeredAbilityDef>(line, card, out _);
+        Grammar.Engine.ReadAbilitySyntax<TriggeredAbilityDef>(line, card, out _);
 
     private static string Render(TriggeredAbilityDef frame)
     {
@@ -259,6 +275,7 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
     private static string PartitionOf(TriggeredAbilityDef frame)
     {
         if (frame.Effect is EffectDef.ExileTopForPlay) return UpkeepExilePlay;
+        if (IsSpellCastPower(frame)) return SpellCastPower;
         if (!frame.Optional) return frame.If is null ? PartitionOf(frame.When) : StepIf;
         return frame.When switch
         {
@@ -287,6 +304,7 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
         TriggerDef.YourStep => Step,
         TriggerDef.Expend => Expend,
         TriggerDef.SpellCast => SpellCastDraw,
+        TriggerDef.BecomesTarget => BecomesTargetDamage,
         _ => throw new InvalidOperationException($"{FamilyName} has no partition for {when}."),
     };
 }

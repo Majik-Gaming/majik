@@ -18,6 +18,41 @@ namespace Majik.Core.Api.Tests.Families;
 public sealed partial class PumpUntilEndOfTurnProofTests
 {
     [Theory]
+    [InlineData("\"", "\"", false)]
+    [InlineData("\"", "\"", true)]
+    [InlineData("“", "”", false)]
+    [InlineData("“", "”", true)]
+    public async Task QuotedPumpDoesNotBecomeAnActivationOnTheGrantingCreature(string open, string close, bool hasOwnPump)
+    {
+        const string pump = "{R}: This creature gets +1/+0 until end of turn.";
+        using var game = new TestGame();
+        var source = (Permanent)game.Place(game.Alice, "Grizzly Bears");
+        var text = $"Other creatures you control have {open}Flying.\n{pump}\nHaste.{close}";
+        var row = new CardEntity
+        {
+            Name = source.Name,
+            TypeLine = "Creature — Bear",
+            OracleText = hasOwnPump ? text + "\n" + pump : text,
+        };
+        OracleActivatedAbilityBinder.BindPrinted(source, row, game.Alice);
+
+        var abilities = source.Abilities.OfType<ActivatedAbility>().ToArray();
+        if (hasOwnPump)
+        {
+            var ownPump = abilities.Should().ContainSingle().Which;
+            game.AddMana(game.Alice, "{R}");
+            (await game.ActivateAsync(game.Alice, ownPump)).Should().BeTrue();
+            await game.ResolveAsync();
+            Stats(source).Should().Be((3, 2));
+        }
+        else
+        {
+            abilities.Should().BeEmpty();
+            Stats(source).Should().Be((2, 2));
+        }
+    }
+
+    [Theory]
     [InlineData(2)]
     [InlineData(4)]
     public async Task SteelHellkiteCastsAndPumpsInAStrictCommanderGame(int seats)
