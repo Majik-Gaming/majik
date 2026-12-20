@@ -1,0 +1,4 @@
+card	line	proved by	text
+Serra's Blessing	hash	3030422b72e6ac04	
+Serra's Blessing	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Enchantment
+Serra's Blessing	1	family:static-bonus(creatures-you-control vigilance)	Creatures you control have vigilance.

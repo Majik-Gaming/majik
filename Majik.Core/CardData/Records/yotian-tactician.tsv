@@ -1,0 +1,4 @@
+card	line	proved by	text
+Yotian Tactician	hash	c00b26131eabcb34	
+Yotian Tactician	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W}{U} Creature — Human Soldier 3/4
+Yotian Tactician	1	family:static-bonus(group-pt-other Soldier +1/+1)	Other Soldiers you control get +1/+1.

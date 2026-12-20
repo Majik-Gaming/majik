@@ -1,0 +1,4 @@
+card	line	proved by	text
+Kargan Warleader	hash	991c0fedab07ac64	
+Kargan Warleader	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R}{W} Creature — Human Warrior 3/3
+Kargan Warleader	1	family:static-bonus(group-pt-other Warrior +1/+1)	Other Warriors you control get +1/+1.

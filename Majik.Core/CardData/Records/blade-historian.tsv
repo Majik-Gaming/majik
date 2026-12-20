@@ -1,0 +1,4 @@
+card	line	proved by	text
+Blade Historian	hash	204bfdcf0b966972	
+Blade Historian	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{R/W}{R/W}{R/W}{R/W} Creature — Human Cleric 2/3
+Blade Historian	1	family:static-bonus(attacking-creatures-you-control double strike)	Attacking creatures you control have double strike.

@@ -1,0 +1,5 @@
+card	line	proved by	text
+White Lotus Reinforcements	hash	9ef8e4bc012bb839	
+White Lotus Reinforcements	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G}{W} Creature — Human Soldier Ally 2/3
+White Lotus Reinforcements	1	family:combat-keyword(vigilance)	Vigilance
+White Lotus Reinforcements	2	family:static-bonus(group-pt-other Ally +1/+1)	Other Allies you control get +1/+1.
