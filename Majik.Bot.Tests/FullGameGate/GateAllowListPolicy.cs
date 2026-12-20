@@ -289,7 +289,13 @@ public sealed class GitHubIssueState
     private static string? StringProperty(JsonElement parent, string name)
     {
         var value = Property(parent, name);
-        return value.ValueKind == JsonValueKind.String ? value.GetString() : null;
+        if (value.ValueKind != JsonValueKind.String) return null;
+        try { return value.GetString(); }
+        catch (InvalidOperationException)
+        {
+            // JsonDocument can accept an isolated surrogate escape that GetString cannot decode.
+            return null;
+        }
     }
 
     /// <summary>The body of a successful answer, or null with <paramref name="problem"/>.</summary>

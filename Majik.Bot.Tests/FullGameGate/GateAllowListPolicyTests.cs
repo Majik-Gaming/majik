@@ -336,6 +336,33 @@ public sealed class GateAllowListPolicyTests
         states.ProblemWith(issue).Should().Be("GitHub returned invalid JSON");
     }
 
+    [Theory]
+    [InlineData("id", false)]
+    [InlineData("id", true)]
+    [InlineData("visibility", false)]
+    [InlineData("visibility", true)]
+    [InlineData("state", false)]
+    [InlineData("state", true)]
+    public async Task LegacyLookup_TreatsMalformedUnicodeAsUnreadable(string field, bool strict)
+    {
+        const int issue = 3899;
+        using var valid = GraphIssue(issue, "OPEN");
+        var body = await valid.Content.ReadAsStringAsync();
+        var expected = field switch { "id" => LegacyGateIssues.NodeIds[issue], "visibility" => "PUBLIC", _ => "OPEN" };
+        var malformed = body.Replace($"\"{field}\":{JsonSerializer.Serialize(expected)}", $"\"{field}\":\"\\uD800\"");
+        malformed.Should().NotBe(body);
+        var github = new FakeGitHub((_, call) => call == 1 ? new HttpResponseMessage(HttpStatusCode.Gone) : Json(malformed));
+        var states = LegacyReader(github);
+
+        var judgment = GateAllowListPolicy.Judge([], [GoneNoChange], states.IsOpen,
+            unreadableFails: strict, whyUnread: states.ProblemWith);
+
+        (strict ? judgment.Failures : judgment.Warnings).Should().ContainSingle().Which.Should().Contain("UNREADABLE");
+        states.IsOpen(issue).Should().BeNull();
+        states.ProblemWith(issue).Should().NotBeNull().And.NotContain("D800");
+        github.Asked.Should().HaveCount(2);
+    }
+
     [Fact]
     public void LegacyLookup_RequiresTheCanonicalRepositoryAndExistingAuthentication()
     {
