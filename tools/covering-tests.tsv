@@ -341,6 +341,10 @@ Majik.Core/Effects/LiveDefinition.cs	Majik.Core.Tests	class	Layers.GreatestPower
 Majik.Core/Layers/PtFormula.cs	Majik.Core.Tests	class	Layers.GreatestPowerQuantityTests	-	#3846: the live resolver and layer view agree on raw power
 Majik.Core/Layers/PtFormula.cs	Majik.Core.Tests	class	Layers.PtEffectsAsDataTests	-	#6675: each quantity needs a live and layered comparison
 Majik.Core/Layers/PtFormula.cs	Majik.Core.Tests	class	Costs.TriggeredManaBindingGuardTests	-	#6675: quantity operands can nest a pool reader
+Majik.Core/Layers/PtFormula.cs	Majik.Core.Api.Tests	class	Families.TangleweaveArmorInAGameTests	-	current commander mana values in the live game and layer view
+Majik.Core/Rules/SpellManaValue.cs	Majik.Core.Api.Tests	class	Families.TangleweaveArmorInAGameTests	-	copying a commander and announcing X changes its contribution
+Majik.Core/CardText/Families/LivingWeaponFamily.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.EquipmentEntryPoolGuardTests	-	generated living weapon retains the same battlefield entry trigger
+Majik.Core/CardText/Families/EquippedCommanderManaValueFamily.cs	Majik.Core.Api.Tests	class	Families.TangleweaveArmorInAGameTests	-	whole printed Equipment line and strict Commander games
 Majik.Core/CardText/Families/GreatestPowerGroupPumpFamily.cs	Majik.Core.Tests	class	CardText.Families.GreatestPowerGroupPumpWriterTests	-	#3846: exact printed ownership and computed effect structure
 Majik.Core/CardText/Families/GreatestPowerGroupPumpFamily.cs	Majik.Core.Api.Tests	class	Families.GreatestPowerGroupPumpInAGameTests	-	#3846: the generated spell casts and resolves in Commander
 Majik.Core/Zones/LibraryShuffle.cs	Majik.Core.Tests	class	Zones.LibraryShuffleTests	-	#6617: library shuffle and event regression

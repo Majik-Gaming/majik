@@ -14,6 +14,22 @@ public static class SpellManaValue
 
     public static int Of(Spells.ISpell spell) => With(BasisOf(spell), spell.ChosenX ?? 0);
 
+    /// <summary>The card's mana value in its current zone, including its own spell's announced X (CR 903.3e).</summary>
+    internal static int CurrentOf(Card card, Stack.Stack stack)
+    {
+        if (card.IsExiledFaceDown) return 0; // CR 406.3a, 107.2.
+        if (card is Permanent { Zone: Zones.ZoneType.Battlefield } permanent)
+            return permanent.GetEffectiveManaValue();
+        if (card.Zone == Zones.ZoneType.Stack)
+        {
+            if (stack.FindCast(card)?.AnnouncedManaValue is { } announced) return announced;
+            foreach (var entry in stack.ObjectsTopFirst)
+                if (entry is Spells.Spell { IsCopy: false } spell && ReferenceEquals(card, spell.Card))
+                    return Of(spell);
+        }
+        return Of(card);
+    }
+
     // CR 707.2, 709.3. A copy keeps the mana-value basis of the face(s) copied,
     // including their X symbols, even if the physical card changes zones.
     internal static ValueObjects.ManaCost BasisOf(Spells.ISpell spell) =>

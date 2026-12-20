@@ -152,6 +152,9 @@ public sealed record BoardObject(
     /// <summary>CR 903.3 — the card this object represents was designated as a commander.</summary>
     public bool Commander { get; init; }
 
+    /// <summary>The announced value of a commander spell, or zero for a commander exiled face down (CR 202.3e, 406.3a).</summary>
+    internal int? CommanderManaValueOverride { get; init; }
+
     /// <summary>CR 509.1h — it is a blocked creature.</summary>
     public bool Blocked { get; init; }
 

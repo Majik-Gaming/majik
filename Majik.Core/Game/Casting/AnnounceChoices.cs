@@ -81,7 +81,12 @@ internal sealed class AnnounceChoices : ICastStage, IAnnouncesProposal
             ?? await PromptForXAsync(definition, card, caster, ctx, agent, alternative, additional, ct);
 
         if (context.Stack.FindCast(card) is { } inProgress)
+        {
             inProgress.AnnouncedManaValue = Rules.SpellManaValue.With(card, x ?? 0);
+            // CR 202.3e, 903.3e: a live effect may already have read this commander on the stack.
+            if (x > 0 && card.Zone == ZoneType.Stack && caster.Game is { } game && game.Commanders.IsCommander(card))
+                game.Services.Effects.BumpGeneration();
+        }
 
         // CR 119.4 — an additional cost sized by X ("pay X life") learns X now.
         foreach (var variable in additional.OfType<IVariableXAdditionalCost>())

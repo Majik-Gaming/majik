@@ -1,0 +1,311 @@
+using FluentAssertions;
+using Majik.Core.Abilities;
+using Majik.Core.Api.Tests.DeckCardBehaviour;
+using Majik.Core.CardData;
+using Majik.Core.CardText;
+using Majik.Core.CardText.Families;
+using Majik.Core.Cards;
+using Majik.Core.Cards.Types;
+using Majik.Core.Effects;
+using Majik.Core.Events;
+using Majik.Core.Game;
+using Majik.Core.Layers;
+using Majik.Core.Players;
+using Majik.Core.Players.Agents;
+using Majik.Core.Random;
+using Majik.Core.Rules;
+using Majik.Core.Simulation;
+using Majik.Core.StateMachine;
+using Majik.Core.Zones;
+using Majik.TestSupport;
+using Xunit;
+
+namespace Majik.Core.Api.Tests.Families;
+
+[Trait("Category", "Guard")]
+[Trait("Category", "DeckCardBehaviour")]
+[PlaysFamily("living-weapon", EquippedCommanderManaValueFamily.FamilyName)]
+public sealed class TangleweaveArmorInAGameTests
+{
+    internal const string Armor = "Tangleweave Armor";
+    private const string Ghalta = "Ghalta, Primal Hunger";
+    private const string HighPartner = "Kodama of the East Tree";
+    private const string LowPartner = "Tana, the Bloodsower";
+    private const string Opponent = "Isamaru, Hound of Konda";
+    private const string Bears = "Grizzly Bears";
+    private const string Bonus = "Equipped creature gets +X/+X, where X is the greatest mana value among your commanders.";
+
+    public static readonly IReadOnlyDictionary<string, string> NotYet = new Dictionary<string, string>();
+    public static bool Plays(CardEntity card, PrintedLine line) => card.Name == Armor && line.Number is 1 or 2;
+
+    [Fact]
+    public Task ThePrintedCastCreatesAZeroZeroBeforeAttachingAndEquipMovesTheBonus() => CastAndReequip();
+
+    internal static async Task CastAndReequip()
+    {
+        var seat = new TestSeat(Commanders: [Ghalta]);
+        using var game = new TestGame(seat, seat, format: GameFormat.Commander);
+        var armor = (Permanent)game.Place(game.Alice, Armor, ZoneType.Hand);
+        var host = (Permanent)game.Place(game.Alice, Bears);
+        var germ = await CastAndAttach(game, game.Alice, armor, 12);
+
+        var equip = armor.Abilities.OfType<EquipActivatedAbility>().Should().ContainSingle().Which;
+        equip.EquipCost.ToBraceString().Should().Be("{4}");
+        game.AddMana(game.Alice, "3");
+        (await game.ActivateAsync(game.Alice, equip, host)).Should().BeFalse();
+        armor.AttachedTo.Should().BeSameAs(germ);
+        game.AddMana(game.Alice, "1");
+        (await game.ActivateAsync(game.Alice, equip, host)).Should().BeTrue();
+        await game.ResolveAsync();
+        game.Alice.ManaPool.IsEmpty.Should().BeTrue();
+        armor.AttachedTo.Should().BeSameAs(host);
+        Stats(host).Should().Be((14, 14));
+        game.Alice.Zones.Battlefield.CardsView.Should().NotContain(germ);
+    }
+
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task StrictCommanderGamesCastTheArmorAtBothSeatCounts(int seats)
+    {
+        var repository = EmbeddedCardRepository.Shared;
+        CardPlayability.RefusedIn([Armor], repository, seats).Should().BeEmpty();
+        DeckCheck.Problems([new(Ghalta, 1, IsCommander: true), new(Armor, 1), new("Forest", 98)],
+            [], GameFormat.Commander, repository, seats).Should().BeEmpty();
+        var seat = new TestSeat(Deck: [Armor, .. Enumerable.Repeat("Forest", 98)], Commanders: [Ghalta]);
+        using var game = new TestGame(seat, seat, seats == 4 ? seat : null, dave: seats == 4 ? seat : null,
+            format: GameFormat.Commander, playersGame: true);
+        var you = game.Players[^1];
+        game.SetTurn(you);
+        var armor = (Permanent)you.Zones.Library.CardsView.Single(card => card.Name == Armor);
+        game.Services.Zones.MoveCard(armor, ZoneType.Library, ZoneType.Hand);
+        await CastAndAttach(game, you, armor, 12);
+        game.Players.Where(player => player != you).Should().OnlyContain(player => player.Zones.Battlefield.Count == 0);
+    }
+
+    [Theory]
+    [InlineData(ZoneType.Command)]
+    [InlineData(ZoneType.Hand)]
+    [InlineData(ZoneType.Library)]
+    [InlineData(ZoneType.Graveyard)]
+    [InlineData(ZoneType.Exile)]
+    [InlineData(ZoneType.Battlefield)]
+    public void GreatestValueComesFromTheOwnersTwoDesignatedCardsInAnyZone(ZoneType zone)
+    {
+        using var game = Partners(opponent: Ghalta);
+        var high = game.CommandersOf(game.Alice).Single(card => card.Name == HighPartner);
+        if (zone != ZoneType.Command) game.Place(zone == ZoneType.Battlefield ? game.Bob : game.Alice, high, zone);
+        var host = Put(game, game.Alice, Bears);
+        Put(game, game.Alice, "Darksteel Colossus");
+        var armor = Attach(game, game.Alice, host);
+        Stats(host).Should().Be((8, 8));
+        var calculated = Majik.Core.Layers.Legacy.LegacyBoard.Capture(game.Game).Compute();
+        calculated[host.Ref].Power.Should().Be(8);
+        calculated[host.Ref].Toughness.Should().Be(8);
+        armor.AttachedTo.Should().BeSameAs(host);
+
+        if (zone is ZoneType.Hand or ZoneType.Library)
+        {
+            var snapshot = StateSnapshotter.Snapshot(Guid.Empty, 1, StepStateType.PreCombatMain, game.Alice,
+                game.Players, game.Services.Stack, viewer: game.Bob);
+            var alice = snapshot.Players.Single(player => player.Id == game.Alice.Id);
+            var hidden = (zone == ZoneType.Hand ? alice.Hand : alice.Library).Cards;
+            hidden.Should().ContainSingle().Which.Name.Should().Be("(hidden)");
+            hidden.Should().NotContain(card => card.InstanceId == high.InstanceId);
+            alice.Battlefield.Cards.Single(card => card.InstanceId == host.InstanceId).Power.Should().Be(8);
+        }
+    }
+
+    [Fact]
+    public async Task ADesignatedCommanderSpellCountsEveryAnnouncedXOnlyWhileItIsOnTheStack()
+    {
+        using var game = new TestGame(new(Commanders: ["Walking Ballista"]),
+            new(Commanders: [Opponent]), format: GameFormat.Commander);
+        var commander = game.CommandersOf(game.Alice).Single();
+        game.Place(game.Alice, commander, ZoneType.Hand);
+        var host = Put(game, game.Alice, Bears);
+        Attach(game, game.Alice, host);
+        Stats(host).Should().Be((2, 2));
+        game.Script(game.Alice).QueueX(3);
+        game.AddMana(game.Alice, "6");
+        (await game.CastAsync(game.Alice, commander)).Should().BeTrue();
+        commander.Zone.Should().Be(ZoneType.Stack);
+        Stats(host).Should().Be((8, 8));
+        Majik.Core.Layers.Legacy.LegacyBoard.Capture(game.Game).Compute()[host.Ref].Power.Should().Be(8);
+        await game.ResolveAsync();
+        commander.Zone.Should().Be(ZoneType.Battlefield);
+        Stats(host).Should().Be((2, 2));
+    }
+
+    [Fact]
+    public void ACommanderExiledFaceDownHasNoManaCostEvenWhenItsOwnerMayLook()
+    {
+        using var game = Partners();
+        var high = game.CommandersOf(game.Alice).Single(card => card.Name == HighPartner);
+        game.Place(game.Alice, high, ZoneType.Library);
+        var host = Put(game, game.Alice, Bears);
+        Attach(game, game.Alice, host);
+        Stats(host).Should().Be((8, 8));
+
+        game.Services.Zones.ExileFaceDown(high, ZoneType.Library, [game.Alice], game.Alice);
+        high.IsExiledFaceDown.Should().BeTrue();
+        Stats(host).Should().Be((6, 6));
+        Majik.Core.Layers.Legacy.LegacyBoard.Capture(game.Game).Compute()[host.Ref].Power.Should().Be(6);
+        var snapshot = StateSnapshotter.Snapshot(Guid.Empty, 1, StepStateType.PreCombatMain, game.Alice,
+            game.Players, game.Services.Stack, viewer: game.Bob);
+        var hidden = snapshot.Players.Single(player => player.Id == game.Alice.Id).Exile.Cards.Should().ContainSingle().Which;
+        hidden.Name.Should().NotBe(high.Name);
+        hidden.ManaCost.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void CopyingTheCommanderChangesItsValueAndChangingEquipmentControlChangesWhoseValueIsRead()
+    {
+        using var game = Partners();
+        var high = (Permanent)game.CommandersOf(game.Alice).Single(card => card.Name == HighPartner);
+        game.Place(game.Alice, high);
+        var host = Put(game, game.Alice, Bears);
+        var armor = Attach(game, game.Alice, host);
+        var bigger = Put(game, game.Bob, "Darksteel Colossus");
+        var smaller = Put(game, game.Bob, Bears);
+        Stats(host).Should().Be((8, 8));
+        var effects = game.Services.Effects;
+        var highCopy = CopyEffects.RegisterCopy(effects, high, bigger);
+        Stats(host).Should().Be((13, 13));
+        var lowCopy = CopyEffects.RegisterCopy(effects, high, smaller);
+        Stats(host).Should().Be((6, 6), "the other commander now has the greater mana value");
+        effects.Unregister(lowCopy);
+        Stats(host).Should().Be((13, 13));
+        effects.Unregister(highCopy);
+
+        var stolenArmor = ControlEffects.Gain(armor, game.Bob);
+        effects.Register(stolenArmor);
+        armor.AttachedTo.Should().BeSameAs(host);
+        host.Controller.Should().BeSameAs(game.Alice);
+        Stats(host).Should().Be((3, 3), "the Equipment now reads its new controller's commander");
+        effects.Unregister(stolenArmor);
+        Stats(host).Should().Be((8, 8));
+    }
+
+    [Fact]
+    public async Task LosingTheAbilityAndLeavingStopTheBonusWhileACopyReadsItsOwnController()
+    {
+        using var game = Partners();
+        var host = Put(game, game.Alice, Bears);
+        var armor = Attach(game, game.Alice, host);
+        var other = Put(game, game.Bob, Bears);
+        var copy = Put(game, game.Bob, "Mind Stone");
+        CopyEffects.RegisterCopy(game.Services.Effects, copy, armor);
+        copy.AttachTo(other);
+        Stats(host).Should().Be((8, 8));
+        Stats(other).Should().Be((3, 3));
+        var loss = AbilityEffects.LoseAll(armor);
+        game.Services.Effects.Register(loss);
+        armor.AttachedTo.Should().BeSameAs(host);
+        Stats(host).Should().Be((2, 2));
+        Stats(other).Should().Be((3, 3));
+        game.Services.Effects.Unregister(loss);
+        Stats(host).Should().Be((8, 8));
+        game.Leave(armor, ZoneType.Exile);
+        await game.ResolveAsync();
+        Stats(host).Should().Be((2, 2));
+        Stats(other).Should().Be((3, 3));
+    }
+
+    [Fact]
+    public async Task OutsideCommanderTheGermGetsNoBonusAndDies()
+    {
+        using var game = new TestGame();
+        var moves = game.Record<CardMovedEvent>();
+        var armor = (Permanent)await game.EnterAsync(game.Alice, Armor);
+        await game.ResolveAsync();
+        var germ = EquipmentEntryInAGameTests.GermEntries(moves).Should().ContainSingle().Which.Card;
+        game.Alice.Zones.Battlefield.CardsView.Should().NotContain(germ);
+        moves.Should().ContainSingle(move => ReferenceEquals(move.Card, germ) && move.ToZone == ZoneType.Graveyard);
+        armor.AttachedTo.Should().BeNull();
+        armor.Zone.Should().Be(ZoneType.Battlefield);
+    }
+
+    [Fact]
+    public async Task AStackedLivingWeaponFiringCanResolveAgainstTheForksOwnHiddenCommander()
+    {
+        using var game = Partners();
+        game.SetTurn(game.Alice);
+        var high = game.CommandersOf(game.Alice).Single(card => card.Name == HighPartner);
+        game.Place(game.Alice, high, ZoneType.Library);
+        var armor = (Permanent)await game.EnterAsync(game.Alice, Armor);
+        await game.Services.Triggers.PutPendingTriggersOnStackAsync(game.Alice,
+            game.Players.ToDictionary(player => player, player => (IPlayerAgent)game.Script(player)), game.Context());
+        var fork = SandboxGame.From(game.Players, new GameRandom(1), _ => new ScriptedAgent { PlainAnswers = true },
+            game.Services.Stack, game.Services.TurnState, EmbeddedCardRepository.Shared);
+        var forkArmor = (Permanent)fork.State.CardMap[armor.InstanceId];
+        using (fork.Driver.Open())
+        {
+            var forkController = forkArmor.Controller.Should().BeOfType<Player>().Which;
+            var forkCommander = (Card)fork.State.CardMap[high.InstanceId];
+            fork.Game.CommanderCardsOf(forkController).Should().Contain(forkCommander);
+            Quantity.YourGreatestCommanderManaValue.In(forkArmor).Should().Be(6);
+            fork.Game.Services.Effects.RegisteredEffects.OfType<IDefinedEffect>()
+                .Should().ContainSingle(effect => ReferenceEquals(effect.Anchor, forkArmor));
+            await fork.Driver.PriorityRoundAsync().WaitAsync(HangGuard.Bound);
+            var forkGerm = forkArmor.AttachedTo.Should().BeOfType<Creature>().Which;
+            forkGerm.ActiveEffects.Should().BeSameAs(fork.Game.Services.Effects);
+            Stats(forkGerm).Should().Be((6, 6));
+        }
+        armor.AttachedTo.Should().BeNull();
+        await game.ResolveAsync();
+        Stats(armor.AttachedTo.Should().BeOfType<Creature>().Which).Should().Be((6, 6));
+    }
+
+    [Theory]
+    [InlineData("Equipped creature gets +X/+0, where X is the greatest mana value among your commanders.")]
+    [InlineData("Equipped creature gets +X/+X, where X is the total mana value among your commanders.")]
+    [InlineData("Equipped creature gets +X/+X, where X is the greatest mana value among your opponents' commanders.")]
+    [InlineData("When this Equipment enters, it gains “" + Bonus + "”")]
+    public void TheReaderRequiresTheExactUnconditionalEquipmentLine(string text)
+    {
+        var row = new CardEntity { Name = "Fixture", TypeLine = "Artifact — Equipment", OracleText = text };
+        new EquippedCommanderManaValueFamily().Read(row, text).Should().BeNull();
+    }
+
+    private static async Task<Creature> CastAndAttach(TestGame game, Player you, Permanent armor, int size)
+    {
+        var moves = game.Record<CardMovedEvent>();
+        var atEntry = new List<((int Power, int Toughness) Stats, Permanent? Attachment)>();
+        game.Services.EventBus.Subscribe<CardMovedEvent>(move =>
+        {
+            if (move.ToZone == ZoneType.Battlefield && move.Card is Creature { IsToken: true } germ && germ.HasSubtype(CardSubtype.Germ))
+                atEntry.Add((Stats(germ), armor.AttachedTo));
+        });
+        game.AddMana(you, "2GG");
+        (await game.CastAsync(you, armor)).Should().BeTrue();
+        armor.Zone.Should().Be(ZoneType.Stack);
+        await game.Services.Resolver.ResolveTopAsync(game.Services.Stack, game.Script, game.Context(you));
+        armor.Zone.Should().Be(ZoneType.Battlefield);
+        game.Services.Triggers.PendingCount.Should().Be(1);
+        EquipmentEntryInAGameTests.GermEntries(moves).Should().BeEmpty();
+        await game.ResolveAsync();
+        atEntry.Should().ContainSingle().Which.Should().Be(((0, 0), null));
+        var bearer = (Creature)EquipmentEntryInAGameTests.GermEntries(moves).Should().ContainSingle().Which.Card;
+        EquipmentEntryInAGameTests.AssertGerm(bearer);
+        EquipmentEntryInAGameTests.AssertAttached(armor, bearer);
+        Stats(bearer).Should().Be((size, size));
+        you.ManaPool.IsEmpty.Should().BeTrue();
+        return bearer;
+    }
+
+    private static TestGame Partners(string opponent = Opponent) =>
+        new(new(Commanders: [LowPartner, HighPartner]), new(Commanders: [opponent]), format: GameFormat.Commander);
+
+    private static Permanent Put(TestGame game, Player player, string name) => (Permanent)game.Place(player, name);
+
+    private static Permanent Attach(TestGame game, Player player, Permanent host)
+    {
+        var armor = Put(game, player, Armor);
+        armor.AttachTo(host);
+        return armor;
+    }
+
+    private static (int Power, int Toughness) Stats(Permanent creature) =>
+        (creature.GetEffectivePower(), creature.GetEffectiveToughness());
+}
