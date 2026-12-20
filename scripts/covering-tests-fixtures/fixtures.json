@@ -2,6 +2,82 @@
  "_comment": "Failed CI heads and diffs replayed by scripts/covering-tests.py --self-test (#6171). paths = git diff --no-renames --name-only -z <base> <head> -- (sorted); digest = sha256 of the sorted paths joined by NUL; touched = the classes of the changed test files at <head>. See README.md.",
  "fixtures": [
   {
+   "name": "6670-explore-on-draw-and-spell-inventories",
+   "pr": 6670,
+   "base": "ccff3207fd0a9b151e9c35c13cdc6f30f1a83d33",
+   "head": "3878198d09a3d7ee3b776f7f9121b1331076e7ee",
+   "digest": "fc5c4ec514b4c2c92f4d7a94a7bf8ca8ee24f46b5ed9fa43daaadfe309226170",
+   "logged": false,
+   "touched": [
+    {
+     "project": "Majik.Core.Api.Tests",
+     "class": "DoneRecords.ConstructedDefinitionTests"
+    },
+    {
+     "project": "Majik.Core.Api.Tests",
+     "class": "Families.AdditionalLandPlaySpellInAGameTests"
+    },
+    {
+     "project": "Majik.Core.Api.Tests",
+     "class": "GeneratedDefinitions.GeneratedDefinitionGuardTests"
+    },
+    {
+     "project": "Majik.Core.Tests",
+     "class": "CardData.ExploreTests"
+    },
+    {
+     "project": "Majik.Core.Tests",
+     "class": "CardText.SpellFaceGeneratorTests"
+    }
+   ],
+   "expect": [
+    {
+     "project": "Majik.Core.Tests",
+     "class": "CardData.SpellTemplates.PartialTemplateBindsTests",
+     "methods": [
+      "TheListOnlyShrinks_AndEachGroupHoldsWhatItSays"
+     ],
+     "via": "path"
+    },
+    {
+     "project": "Majik.Core.Api.Tests",
+     "class": "Families.DrawCardsProofTests",
+     "methods": [
+      "EveryCardWhoseOtherParagraphsAreDriven_IsPlayed_AndItsPartitionHasACard"
+     ],
+     "via": "path"
+    }
+   ],
+   "paths": [
+    "Majik.Core.Api.Tests/Definitions/GeneratedDefinitionGuardTests.cs",
+    "Majik.Core.Api.Tests/DoneRecords/ConstructedDefinitionComparison.cs",
+    "Majik.Core.Api.Tests/DoneRecords/ConstructedDefinitionTests.cs",
+    "Majik.Core.Api.Tests/Families/AdditionalLandPlaySpellInAGameTests.cs",
+    "Majik.Core.Api.Tests/Families/DrawSpellGame.cs",
+    "Majik.Core.Tests/CardData/ExploreTests.cs",
+    "Majik.Core.Tests/CardText/SpellFaceGeneratorTests.cs",
+    "Majik.Core.Tests/Definitions/Cases/EffectDefAdditionalLandPlayThisTurnCase.cs",
+    "Majik.Core/CardData/Catalog/Facts/family-additional-land-play-this-turn.tsv",
+    "Majik.Core/CardData/Defined/Generated/Explore.cs",
+    "Majik.Core/CardData/Factories/ExploreFactory.cs",
+    "Majik.Core/CardData/Factories/GrowthSpiralFactory.cs",
+    "Majik.Core/CardData/Factories/MosswoodDreadknightFactory.cs",
+    "Majik.Core/CardData/Factories/SwordOfForgeAndFrontierFactory.cs",
+    "Majik.Core/CardData/Records/explore.tsv",
+    "Majik.Core/CardData/SpellTemplates/PartialTemplateBinds.List.cs",
+    "Majik.Core/CardText/DefinitionGenerator.cs",
+    "Majik.Core/CardText/Families/AdditionalLandPlaySpellFamily.cs",
+    "Majik.Core/Definitions/Effects/AdditionalLandPlayThisTurn.cs",
+    "Majik.Core/Game/GameBuilder.cs",
+    "Majik.Core/Game/LandDropTracker.cs",
+    "Majik.Core/Game/TurnDriver.cs",
+    "Majik.Core/Simulation/SandboxGame.cs",
+    "docs/reference/casting-and-abilities.md"
+   ],
+   "run": 50559662930,
+   "candidate": true
+  },
+  {
    "name": "bite-down-target-scope-cdf5f577",
    "pr": 6672,
    "base": "ccff3207fd0a9b151e9c35c13cdc6f30f1a83d33",
@@ -136,79 +212,79 @@
     "Majik.TestSupport/ProofCases.cs"
    ]
   },
-   {
-    "name": "6312-deleted-definition",
-    "synthetic": true,
-    "digest": "aa4e0a7b6471ac12a4bff24fc070852c319a4b77ac3030c29080a57a1d775cec",
-    "expect": [
-     {
-      "project": "Majik.Core.Api.Tests",
-      "class": "DoneRecords.ConstructedLineGuardTests",
-      "methods": [
-       "EveryCompleteRecordHasItsPrintedActivationsInTheNamedDeckBuild"
-      ],
-      "via": "path"
-     }
-    ],
-    "paths": [
-     "Majik.Core/CardData/Defined/Generated/BondedFetch.cs"
-    ]
-   },
-   {
-    "name": "6312-renamed-definition",
-    "synthetic": true,
-    "digest": "dc472051c5950d605edafc6c1fda9b1650df470f4e014458cd68180dd76e2723",
-    "expect": [
-     {
-      "project": "Majik.Core.Api.Tests",
-      "class": "DoneRecords.ConstructedLineGuardTests",
-      "methods": [
-       "EveryCompleteRecordHasItsPrintedActivationsInTheNamedDeckBuild"
-      ],
-      "via": "path"
-     }
-    ],
-    "paths": [
-     "Majik.Core/CardData/Defined/Generated/MantisEngine.cs",
-     "Majik.Core/CardData/Defined/Generated/RenamedMantisEngine.cs"
-    ]
-   },
-   {
-    "name": "6312-binder",
-    "synthetic": true,
-    "digest": "1f5aac894bca522640607dd3ec5bbedfd01e3d627e1d1a5423c9079574a3dc5c",
-    "expect": [
-     {
-      "project": "Majik.Core.Api.Tests",
-      "class": "DoneRecords.ConstructedLineGuardTests",
-      "methods": [
-       "EveryCompleteRecordHasItsPrintedActivationsInTheNamedDeckBuild"
-      ],
-      "via": "path"
-     }
-    ],
-    "paths": [
-     "Majik.Core/CardData/OracleActivatedAbilityBinder.cs"
-    ]
-   },
-   {
-    "name": "6312-json-interpreter",
-    "synthetic": true,
-    "digest": "f81a1b96509d22bc8f968c2ccd74e1f0544e214edbb7b3b34e43c05b35371eb5",
-    "expect": [
-     {
-      "project": "Majik.Core.Api.Tests",
-      "class": "DoneRecords.ConstructedLineGuardTests",
-      "methods": [
-       "EveryCompleteRecordHasItsPrintedActivationsInTheNamedDeckBuild"
-      ],
-      "via": "path"
-     }
-    ],
-    "paths": [
-     "Majik.Core/CardData/Definitions/CardDefRuntime.cs"
-    ]
-   },
+  {
+   "name": "6312-deleted-definition",
+   "synthetic": true,
+   "digest": "aa4e0a7b6471ac12a4bff24fc070852c319a4b77ac3030c29080a57a1d775cec",
+   "expect": [
+    {
+     "project": "Majik.Core.Api.Tests",
+     "class": "DoneRecords.ConstructedLineGuardTests",
+     "methods": [
+      "EveryCompleteRecordHasItsPrintedActivationsInTheNamedDeckBuild"
+     ],
+     "via": "path"
+    }
+   ],
+   "paths": [
+    "Majik.Core/CardData/Defined/Generated/BondedFetch.cs"
+   ]
+  },
+  {
+   "name": "6312-renamed-definition",
+   "synthetic": true,
+   "digest": "dc472051c5950d605edafc6c1fda9b1650df470f4e014458cd68180dd76e2723",
+   "expect": [
+    {
+     "project": "Majik.Core.Api.Tests",
+     "class": "DoneRecords.ConstructedLineGuardTests",
+     "methods": [
+      "EveryCompleteRecordHasItsPrintedActivationsInTheNamedDeckBuild"
+     ],
+     "via": "path"
+    }
+   ],
+   "paths": [
+    "Majik.Core/CardData/Defined/Generated/MantisEngine.cs",
+    "Majik.Core/CardData/Defined/Generated/RenamedMantisEngine.cs"
+   ]
+  },
+  {
+   "name": "6312-binder",
+   "synthetic": true,
+   "digest": "1f5aac894bca522640607dd3ec5bbedfd01e3d627e1d1a5423c9079574a3dc5c",
+   "expect": [
+    {
+     "project": "Majik.Core.Api.Tests",
+     "class": "DoneRecords.ConstructedLineGuardTests",
+     "methods": [
+      "EveryCompleteRecordHasItsPrintedActivationsInTheNamedDeckBuild"
+     ],
+     "via": "path"
+    }
+   ],
+   "paths": [
+    "Majik.Core/CardData/OracleActivatedAbilityBinder.cs"
+   ]
+  },
+  {
+   "name": "6312-json-interpreter",
+   "synthetic": true,
+   "digest": "f81a1b96509d22bc8f968c2ccd74e1f0544e214edbb7b3b34e43c05b35371eb5",
+   "expect": [
+    {
+     "project": "Majik.Core.Api.Tests",
+     "class": "DoneRecords.ConstructedLineGuardTests",
+     "methods": [
+      "EveryCompleteRecordHasItsPrintedActivationsInTheNamedDeckBuild"
+     ],
+     "via": "path"
+    }
+   ],
+   "paths": [
+    "Majik.Core/CardData/Definitions/CardDefRuntime.cs"
+   ]
+  },
   {
    "name": "pr-6295-attack-rules",
    "pr": 6295,

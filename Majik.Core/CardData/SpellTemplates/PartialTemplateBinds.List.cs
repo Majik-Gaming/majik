@@ -2322,7 +2322,6 @@ public static partial class PartialTemplateBinds
         [@"Dai Li Indoctrination"] = new(4043, @"• Target opponent reveals their hand. You choose a nonland permanent card from it. That player discards that card … • Earthbend 2"),
         [@"Defibrillating Current"] = new(4230, @"or planeswalker and you gain 2 life."),
         [@"Electrickery"] = new(4230, @"you don't control."),
-        [@"Explore"] = new(4237, @"You may play an additional land this turn."),
         [@"Fiery Impulse"] = new(4232, @"If there are two or more instant and/or sorcery cards in your graveyard, ~ deals 3 damage instead."),
         [@"Fire Prophecy"] = new(4043, @"You may put a card from your hand on the bottom of your library. If you do, draw a card."),
         [@"Galvanic Iteration"] = new(4237, @"You may choose new targets for the copy."),
