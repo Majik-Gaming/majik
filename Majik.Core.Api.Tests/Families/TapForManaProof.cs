@@ -3,6 +3,7 @@ using Majik.Core.Abilities;
 using Majik.Core.CardData;
 using Majik.Core.CardText;
 using Majik.Core.Cards;
+using Majik.Core.Cards.Types;
 using Majik.Core.Definitions;
 using Majik.Core.Players.Agents;
 using Majik.Core.ValueObjects;
@@ -27,6 +28,7 @@ public sealed class TapForManaProof : WholeLineProof<TapForManaFamily>
     private const string Fixture = "Tap Mana Fixture";
     private const string Original = "original reading";
     private const string Played = "activations";
+    private const string Payments = "payments";
     private const string Colours = "WUBRG";
 
     /// <summary>What one activation of one option did, read from a game of its own.</summary>
@@ -36,13 +38,17 @@ public sealed class TapForManaProof : WholeLineProof<TapForManaFamily>
 
     public override string PartitionOf(LineReading node) => TapForManaFamily.PartitionOf(node);
 
-    // The reader ignores the card: the artifact stands for any permanent whose line it is.
-    protected override CardEntity Host(LineReading node) => new() { Name = Fixture, TypeLine = "Artifact" };
+    // The artifact stands for a permanent whose own ordinary paragraph prints the line.
+    protected override CardEntity Host(LineReading node) => new()
+    {
+        Name = Fixture, TypeLine = "Artifact", OracleText = Family.TryRender(node),
+    };
 
     public override void Arrange(LineReading node, Scene scene)
     {
         scene.Facts[Original] = node;
         scene.Facts[Played] = new List<Activation>();
+        scene.Facts[Payments] = new List<(bool Expected, bool Paid)>();
     }
 
     protected override async Task PlayReading(LineReading node, Scene scene, bool omitLine)
@@ -58,16 +64,35 @@ public sealed class TapForManaProof : WholeLineProof<TapForManaFamily>
             using var game = new TestGame();
             played.Add(await Activate(game, option, node, omitLine));
         }
+
+        if (Restricted(original.Parameters) is not { } subtype) return;
+        var otherType = subtype == CardSubtype.Goblin ? CardSubtype.Dragon : CardSubtype.Goblin;
+        var payments = (List<(bool, bool)>)scene.Facts[Payments]!;
+        foreach (var (type, expected) in new[] { (subtype, true), (otherType, false) })
+        {
+            using var game = new TestGame();
+            var source = PutFixture(game, node, omitLine);
+            var red = source.Abilities.OfType<ManaAbility>().SingleOrDefault(a => a.ManaGenerated == ManaCost.Parse("R"));
+            if (red is not null) await game.ActAsync(game.Alice, new PriorityAction.ActivateManaAbility(source, red));
+            var spell = CardDefinition.Creature("Creature Fixture", "{R}", 1, 1).WithSubtype(type).Build();
+            var card = game.Place(game.Alice, DefinitionBuild.Build(spell, game.Alice), ZoneType.Hand);
+            payments.Add((expected, await game.CastAsync(game.Alice, card)));
+        }
+    }
+
+    private static Permanent PutFixture(TestGame game, LineReading node, bool omitLine)
+    {
+        var definition = CardDefinition.Artifact(Fixture, "{0}");
+        if (!omitLine)
+            foreach (var ability in new TapForManaFamily().Define(node)!.Value)
+                definition.WithAbility(ability);
+        return (Permanent)game.Place(game.Alice, DefinitionBuild.Build(definition.Build(), game.Alice));
     }
 
     private static async Task<Activation> Activate(TestGame game, string option, LineReading node, bool omitLine)
     {
         var you = game.Alice;
-        var definition = CardDefinition.Artifact(Fixture, "{0}");
-        if (!omitLine)
-            foreach (var ability in new TapForManaFamily().Define(node)!.Value)
-                definition.WithAbility(ability);
-        var artifact = (Permanent)game.Place(you, DefinitionBuild.Build(definition.Build(), you));
+        var artifact = PutFixture(game, node, omitLine);
 
         var mana = ManaCost.Parse(option);
         var abilities = artifact.Abilities.ToList();
@@ -95,6 +120,9 @@ public sealed class TapForManaProof : WholeLineProof<TapForManaFamily>
         var original = (LineReading)scene.Facts[Original]!;
         var played = (List<Activation>)scene.Facts[Played]!;
         var options = Expected(original.Parameters);
+        var payments = (List<(bool Expected, bool Paid)>)scene.Facts[Payments]!;
+        foreach (var (expected, paid) in payments)
+            paid.Should().Be(expected, "the mana can pay only for the creature type printed on the line (CR 106.4)");
 
         played.Select(a => a.Option).Should().Equal(options, "each printed option is played once");
         foreach (var a in played)
@@ -117,6 +145,13 @@ public sealed class TapForManaProof : WholeLineProof<TapForManaFamily>
 
     protected override IEnumerable<LineReading> ParameterMutations(LineReading node)
     {
+        if (Restricted(node.Parameters) is { } subtype)
+        {
+            yield return node with { Parameters = subtype == CardSubtype.Goblin ? "any color;Dragon" : "any color;Goblin" };
+            yield return node with { Parameters = "any color" };
+            yield return node with { Parameters = "WUBRG" };
+            yield break;
+        }
         var options = Expected(node.Parameters).ToList();
         var mutants = new List<string?>();
 
@@ -165,7 +200,7 @@ public sealed class TapForManaProof : WholeLineProof<TapForManaFamily>
     /// "3 of any one color" is each of them three times over, a choice is its options, and anything else is the one mana it
     /// prints.</summary>
     private static IReadOnlyList<string> Expected(string parameters) =>
-        parameters == "any color" ? [.. Colours.Select(c => c.ToString())]
+        parameters == "any color" || Restricted(parameters) is not null ? [.. Colours.Select(c => c.ToString())]
         : AnyOneAmount(parameters) is { } amount ? [.. Colours.Select(c => new string(c, amount))]
         : parameters.Split(" or ");
 
@@ -174,4 +209,7 @@ public sealed class TapForManaProof : WholeLineProof<TapForManaFamily>
         parameters.EndsWith(" of any one color", StringComparison.Ordinal) ? int.Parse(parameters[..parameters.IndexOf(' ')]) : null;
 
     private static string Of(IEnumerable<string> options) => string.Join(" or ", options);
+
+    private static CardSubtype? Restricted(string parameters) =>
+        parameters.Split(';') is ["any color", var subtype] ? Enum.Parse<CardSubtype>(subtype) : null;
 }
