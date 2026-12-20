@@ -1,0 +1,5 @@
+card	line	proved by	text
+Howling Giant	hash	77910271fd04c156	
+Howling Giant	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{G}{G} Creature — Giant Druid 5/5
+Howling Giant	1	family:combat-keyword(reach)	Reach
+Howling Giant	2	family:triggered(enters;When ~ enters^ create two 2/2 green Wolf creature tokens.)	When this creature enters, create two 2/2 green Wolf creature tokens.

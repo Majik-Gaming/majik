@@ -1,0 +1,5 @@
+card	line	proved by	text
+Roc Egg	hash	8b17fbf0f3c14514	
+Roc Egg	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Creature — Bird Egg 0/3
+Roc Egg	1	family:combat-keyword(defender)	Defender
+Roc Egg	2	family:triggered(dies;When ~ dies^ create a 3/3 white Bird creature token with flying.)	When this creature dies, create a 3/3 white Bird creature token with flying.

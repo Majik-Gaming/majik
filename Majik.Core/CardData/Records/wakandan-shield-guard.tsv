@@ -1,0 +1,4 @@
+card	line	proved by	text
+Wakandan Shield Guard	hash	ce9c2893e0d82c1d	
+Wakandan Shield Guard	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Creature — Human Soldier 1/1
+Wakandan Shield Guard	1	family:triggered(enters;When ~ enters^ create a 1/1 white Soldier creature token.)	When this creature enters, create a 1/1 white Soldier creature token.

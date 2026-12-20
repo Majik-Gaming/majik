@@ -16,9 +16,9 @@ namespace Majik.Core.Tests.Effects;
 public sealed class CopiedSelfTriggersInAGameTests
 {
     [Theory]
-    [InlineData("Doomed Traveler", "Spirit", false)]
-    [InlineData("Doomed Traveler", "Spirit", true)]
-    [InlineData("Doomed Dissenter", "Zombie", false)]
+    [InlineData("Doomed Traveler", "Spirit Token", false)]
+    [InlineData("Doomed Traveler", "Spirit Token", true)]
+    [InlineData("Doomed Dissenter", "Zombie Token", false)]
     [InlineData("Blood Artist", null, false)]
     [InlineData("Blood Artist", null, true)]
     public async Task ACopySeesItsOwnDeath(string name, string? created, bool becomesCopy)
@@ -244,10 +244,10 @@ public sealed class CopiedSelfTriggersInAGameTests
         token.Ref.Should().Be(before);
         game.Services.Triggers.PendingCount.Should().Be(0);
         await game.ResolveAsync();
-        game.Alice.Zones.Battlefield.GetCards().Should().NotContain(c => c.Name == "Spirit");
+        game.Alice.Zones.Battlefield.GetCards().Should().NotContain(c => c.Name == "Spirit Token");
         game.Leave(token, ZoneType.Graveyard);
         await game.ResolveAsync();
-        game.Alice.Zones.Battlefield.GetCards().Should().ContainSingle(c => c.Name == "Spirit");
+        game.Alice.Zones.Battlefield.GetCards().Should().ContainSingle(c => c.Name == "Spirit Token");
     }
 
     [Fact]

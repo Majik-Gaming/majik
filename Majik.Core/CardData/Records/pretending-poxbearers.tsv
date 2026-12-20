@@ -1,0 +1,4 @@
+card	line	proved by	text
+Pretending Poxbearers	hash	370d3cc96492660a	
+Pretending Poxbearers	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W/B} Creature — Human Citizen Ally 2/1
+Pretending Poxbearers	1	family:triggered(dies;When ~ dies^ create a 1/1 white Ally creature token.)	When this creature dies, create a 1/1 white Ally creature token.

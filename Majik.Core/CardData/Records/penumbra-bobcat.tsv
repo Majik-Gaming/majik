@@ -1,0 +1,4 @@
+card	line	proved by	text
+Penumbra Bobcat	hash	9ef9466e2ff8bbae	
+Penumbra Bobcat	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Creature — Cat 2/1
+Penumbra Bobcat	1	family:triggered(dies;When ~ dies^ create a 2/1 black Cat creature token.)	When this creature dies, create a 2/1 black Cat creature token.

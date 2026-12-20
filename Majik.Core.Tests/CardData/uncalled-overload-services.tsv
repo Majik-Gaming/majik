@@ -190,10 +190,6 @@ Disciple of the Vault	TriggerManager	Factory:owner/name/args	-	-
 Disturbing Mirth	TriggerManager	Factory:owner/name/args	-	-
 Disturbing Mirth	ZoneService	Factory:owner/name/args	-	-
 Dominator Drone	TriggerManager	Factory:owner/name/args	-	-
-Doomed Dissenter	TriggerManager	Factory:owner/name/args	-	-
-Doomed Dissenter	ZoneService	Factory:owner/name/args	-	-
-Doomed Traveler	TriggerManager	Factory:owner/name/args	-	-
-Doomed Traveler	ZoneService	Factory:owner/name/args	-	-
 Dragon's Claw	TriggerManager	Factory:owner/name/args	-	-
 Dragonback Lancer	TriggerManager	Factory:owner/name/args	-	-
 Drakuseth, Maw of Flames	TriggerManager	Factory:owner/name/args	-	-
@@ -313,8 +309,6 @@ Glint-Sleeve Siphoner	TriggerManager	Factory:owner/name/args	-	-
 Glissa Sunslayer	TriggerManager	Factory:owner/name/args	-	-
 Goblin Guide	TriggerManager	Factory:owner/name/args	Burn	-
 Goblin Guide	ZoneService	Factory:owner/name/args	Burn	-
-Goblin Instigator	TriggerManager	Factory:owner/name/args	-	-
-Goblin Instigator	ZoneService	Factory:owner/name/args	-	-
 Goblin Lackey	TriggerManager	Factory:owner/name/args	-	-
 Goblin Lackey	ZoneService	Factory:owner/name/args	-	-
 Goblin Matron	TriggerManager	Factory:owner/name/args	-	-
@@ -670,8 +664,6 @@ Reflector Mage	ZoneService	Factory:owner/name/args	AzoriusBlink	-
 Renegade Rallier	TriggerManager	Factory:owner/name/args	-	-
 Renegade Rallier	TurnState	Factory:owner/name/args	-	-
 Renegade Rallier	ZoneService	Factory:owner/name/args	-	-
-Resolute Reinforcements	TriggerManager	Factory:owner/name/args	-	-
-Resolute Reinforcements	ZoneService	Factory:owner/name/args	-	-
 Resplendent Angel	ContinuousEffectsService	Factory:owner/name/args	-	handler:LifeChangedEvent | handler:TurnStartedEvent
 Resplendent Angel	TriggerManager	Factory:owner/name/args	-	handler:LifeChangedEvent | handler:TurnStartedEvent
 Resplendent Angel	ZoneService	Factory:owner/name/args	-	handler:LifeChangedEvent | handler:TurnStartedEvent

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Prideful Parent	hash	c0eca32aad205b6b	
+Prideful Parent	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Creature — Cat 2/2
+Prideful Parent	1	family:combat-keyword(vigilance)	Vigilance
+Prideful Parent	2	family:triggered(enters;When ~ enters^ create a 1/1 white Cat creature token.)	When this creature enters, create a 1/1 white Cat creature token.

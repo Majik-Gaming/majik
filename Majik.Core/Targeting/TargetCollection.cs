@@ -137,11 +137,11 @@ public static class TargetCollection
         Action<IReadOnlyList<IReadOnlyList<object>>>? progress = null, Func<object, bool>? payable = null,
         int x = 0, ObjectRef? incarnation = null, Player? thatPlayer = null, int? requirementTotal = null,
         DamageDivisionSpec? division = null, ManaAvailability? pricing = null,
-        IReadOnlyList<IReadOnlyList<object>>? prior = null) =>
+        IReadOnlyList<IReadOnlyList<object>>? prior = null, bool announceDivision = true) =>
         CollectCoreAsync(requests, card, view, agent is null ? null : AgentDecisions.Of(agent),
             agent?.WantsSynthesizedTargetCandidates == true, action is not null, ct, progress,
             source, action ?? "trigger", chooser, legalCounts: null, 0, requirementTotal, thatPlayer,
-            payable, x, incarnation, announcement: true, division, pricing, prior);
+            payable, x, incarnation, announcement: true, division, pricing, prior, announceDivision);
 
     internal readonly record struct Announcement(
         List<IReadOnlyList<object>> Targets, IReadOnlyList<DamageAllocation>? Division, bool Possible);
@@ -168,7 +168,8 @@ public static class TargetCollection
         bool announcement = false,
         DamageDivisionSpec? divisionSpec = null,
         ManaAvailability? pricing = null,
-        IReadOnlyList<IReadOnlyList<object>>? prior = null)
+        IReadOnlyList<IReadOnlyList<object>>? prior = null,
+        bool announceDivision = true)
     {
         var count = requests?.Count ?? 0;
         var collected = prior as List<IReadOnlyList<object>>
@@ -235,14 +236,25 @@ public static class TargetCollection
             var index = collected.Count;
             if (index == count || announcement && !possible)
             {
-                if (possible && division is null && decisions is not null
+                if (announceDivision && possible && division is null && decisions is not null
                     && divisionSpec is { TargetSlotIndex: var slot } && slot >= 0 && slot < index
                     && (card ?? labelSource as ICard) is { } source && collected[slot].Count > 0)
                 {
+                    var total = divisionSpec.TotalFor(controller);
+                    if (divisionSpec.AnnouncementAmount is not null && collected[slot].Count > total)
+                    {
+                        // A departure can change the amount between the two announcements.
+                        collected.RemoveRange(slot, collected.Count - slot);
+                        retained = null;
+                        promptIndex = requirementOffset + slot;
+                        correctionSlot = slot;
+                        onSlotChosen?.Invoke(collected.ToArray());
+                        continue;
+                    }
                     try
                     {
                         division = await DamageDivisionDefaults.PromptThroughAsync(decisions, controller, ctx, source,
-                            divisionSpec.TotalDamage, collected[slot], game is not null ? boundary : default, ct)
+                            total, collected[slot], game is not null ? boundary : default, ct)
                             .ConfigureAwait(false);
                         answered = true;
                     }
@@ -259,6 +271,10 @@ public static class TargetCollection
                 legalCounts?.Add(-1);
                 continue;
             }
+
+            var hasVariableDivision = divisionSpec is { AnnouncementAmount: not null } && divisionSpec.TargetSlotIndex == index;
+            if (hasVariableDivision && division is null)
+                req = req with { MaxTargets = Math.Min(req.MaxTargets, divisionSpec!.TotalFor(controller)) };
 
             var spec = req.Spec;
             var live = Candidates(spec, ctx, who, current);
@@ -350,8 +366,10 @@ public static class TargetCollection
                 else
                 {
                     retained = null;
+                    var hadDivision = division is not null;
                     division = null;
                     if (correctionSlot > index) correctionSlot = -1;
+                    if (hadDivision && hasVariableDivision) continue;
                 }
             }
 

@@ -177,6 +177,10 @@ Majik.Core.Api.Tests/DeckCardBehaviour/PrintedTargetPhrase.cs	Majik.Core.Api.Tes
 Majik.Core.Api.Tests/DeckCardBehaviour/TargetTypesMatchPrintedTextGuardTests.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.TargetTypesMatchPrintedTextGuardTests	-	designated commanders and ordinary permanents
 Majik.Core/CardText/Families/CommanderLifelinkFamily.cs	Majik.Core.Tests	class	CardText.Families.CommanderLifelinkWriterTests	-	exact owner, target syntax and generated source
 Majik.Core/CardData/Defined/Generated/WitchsClinic.cs	Majik.Core.Api.Tests	class	Families.WitchsClinicInAGameTests	-	generated land under strict deck admission
+Majik.Core/CardText/Families/AnnouncedPowerDamageDivisionFamily.cs	Majik.Core.Tests	class	CardText.Families.AnnouncedPowerDamageDivisionWriterTests	-	ordinary scoped reading and declaration-time quantity
+Majik.Core/Definitions/Effects/DivideDamage.cs	Majik.Core.Api.Tests	class	Families.AnnouncedPowerDamageDivisionInAGameTests	-	CR 601.2d and 608.2b: mana costs, surviving shares, copies and a real bot
+Majik.Core/Game/Casting/DivideAmongTargets.cs	Majik.Core.Api.Tests	class	Families.AnnouncedPowerDamageDivisionReplayTests	-	CR 601.2d: departure, target refresh and replay at the division prompt
+Majik.Core/Targeting/TargetCollection.cs	Majik.Core.Api.Tests	class	Families.AnnouncedPowerDamageDivisionReplayTests	-	CR 601.2c: a variable division caps the target count
 Majik.Core/Combat/BlockLegality.cs	Majik.Core.Api.Tests	class	Families.ColorEvasionLinesInAGameTests	-	Live color and artifact restrictions on block offers and declarations
 Majik.Core/CardText/Families/ColorEvasionFamily.cs	Majik.Core.Api.Tests	class	Families.ColorEvasionLinesInAGameTests	-	Standalone Fear and Intimidate readings and gameplay proofs
 @always	Majik.Core.Tests	class	Zones.ZoneFunnelScanTests	5.53	source/inventory
@@ -346,6 +350,10 @@ Majik.Core/CardText/Families/GreatestPowerGroupPumpFamily.cs	Majik.Core.Tests	cl
 Majik.Core/CardText/Families/GreatestPowerGroupPumpFamily.cs	Majik.Core.Api.Tests	class	Families.GreatestPowerGroupPumpInAGameTests	-	#3846: the generated spell casts and resolves in Commander
 Majik.Core/Zones/LibraryShuffle.cs	Majik.Core.Tests	class	Zones.LibraryShuffleTests	-	#6617: library shuffle and event regression
 Majik.Core/Zones/RevealAndChoose.cs	Majik.Core.Tests	class	Zones.RevealAndChooseTests	-	#6617: public and private scoped reveals
+Majik.Core/Zones/RevealAndChoose.cs	Majik.Core.Api.Tests	class	Families.ClifftopLookoutInAGameTests	-	the library prefix is public and the unrevealed suffix is hidden
+Majik.Core/Definitions/Effects/RevealFirstLandTapped.cs	Majik.Core.Api.Tests	class	Families.ClifftopLookoutInAGameTests	-	first land entry, missing land, replacements, and seeded bottom order
+Majik.Core/Definitions/Effects/RevealFirstLandTapped.cs	Majik.Core.Api.Tests	class	Families.ClifftopLookoutReplayTests	-	replay restores a public reveal and the awaited land entry
+Majik.Core/CardText/Families/RevealFirstLandTappedEffectFamily.cs	Majik.Core.Tests	class	CardText.TriggeredFrameFamilyTests	-	exact owned reveal and tapped-entry wording
 Majik.Core/CardText/Families/**	Majik.Core.Tests	class	Multiplayer.DesignationWriterGuardTests	2.192	#6049: a family file matched a designation writer (2.2 s)
 Majik.Core/CardText/Families/*EffectFamily.cs	Majik.Core.Tests	class	Simulation.TextTriggersInAForkTests	-	#6546: an effect reader can change which trigger program the binder installs
 Majik.Core/CardText/Families/*EffectFamily.cs	Majik.Core.Tests	class	Snapshots.ScryfallCardFactorySnapshotTests	2.793	#6546: an effect reader can change the abilities installed by the factory
@@ -467,6 +475,9 @@ Majik.Core/CardText/Families/FixedOpponentDamage.cs	Majik.Core.Api.Tests	class	F
 Majik.Core/CardText/Families/TriggeredLineFamily.cs	Majik.Core.Api.Tests	class	Families.TriggeredLineReplayTests	-	replay real cast triggers at their saved decision or stack boundary
 Majik.Core/CardText/Families/TriggeredLineFamily.cs	Majik.Core.Tests	class	CardText.MandatoryCastCounterReaderTests	-	only a whole unconditional paragraph binds a mandatory cast counter
 Majik.Core/CardText/Families/TriggeredLineFamily.cs	Majik.Core.Tests	class	Simulation.FrameTriggersInAForkTests	-	fork waiting and stacked cast triggers with their original instruction
+Majik.Core/CardText/Families/TriggeredLineFamily.cs	Majik.Core.Api.Tests	class	Families.FixedSelfCreatureTokensInAGameTests	-	entry and death token cohorts, replacements and source identity
+Majik.Core/CardText/Families/TriggeredLineFamily.Source.cs	Majik.Core.Tests	class	CardText.Families.FixedSelfCreatureTokenWriterTests	-	whole self-trigger and fixed token writer coverage
+Majik.Core/Definitions/Effects/CreatureEffects.cs	Majik.Core.Api.Tests	class	Families.FixedSelfCreatureTokensInAGameTests	-	fixed token count and characteristics after resolution
 Majik.Core/CardText/Families/RemoveSourceCountersCostFamily.cs	Majik.Core.Tests	class	CardText.Families.RemoveSourceCountersCostFamilyTests	-	fixed counter quantities and the exact source reference
 Majik.Core/CardText/Families/SourceCounterDrawFamily.cs	Majik.Core.Api.Tests	class	Families.DragonsHoardInAGameTests	-	source counter cost and all printed Dragon's Hoard abilities
 Majik.Core/Definitions/Costs/RemoveCounters.cs	Majik.Core.Api.Tests	class	Families.DragonsHoardInAGameTests	-	ordered payment consumes only counters of the named kind on the bearer
@@ -675,6 +686,8 @@ Majik.Core/Effects/ContinuousEffectsService.LostAbilities.cs	Majik.Core.Tests	cl
 Majik.Core/Effects/ContinuousEffectsService.LostAbilities.cs	Majik.Core.Tests	class	CardData.Factories.TheMycosynthGardensFactoryTests	0.1	#6287: the copier has the copied object’s mana
 Majik.Core/Cards/Card.TransformedFace.cs	Majik.Core.Tests	class	CardData.Factories.ThespiansStageFactoryTests	0.1	#6287: the copier has the copied object’s mana
 Majik.Core/Cards/Card.TransformedFace.cs	Majik.Core.Tests	class	CardData.Factories.TheMycosynthGardensFactoryTests	0.1	#6287: the copier has the copied object’s mana
+Majik.Core/Cards/Card.TransformedFace.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.CopiedBattlefieldAbilityVisibilityInAGameTests	-	copied triggers and cast modifiers use the current face
+Majik.Core/Effects/ContinuousEffectsService.LostAbilities.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.CopiedBattlefieldAbilityVisibilityInAGameTests	-	copied and independently granted ability identity
 Majik.Core/Effects/EffectiveManaAbilities.cs	Majik.Core.Tests	class	CardData.Factories.ThespiansStageFactoryTests	0.1	#6287: the copier has the copied object’s mana
 Majik.Core/Effects/EffectiveManaAbilities.cs	Majik.Core.Tests	class	CardData.Factories.TheMycosynthGardensFactoryTests	0.1	#6287: the copier has the copied object’s mana
 Majik.Core.Api.Tests/Families/CombatRestrictionProof*.cs	Majik.Core.Api.Tests	class	Families.FamilyProofGuardTests	-	#6236: audit the shared combat restriction proof
