@@ -48,6 +48,7 @@ public sealed partial class PumpUntilEndOfTurnProofTests(ITestOutputHelper outpu
 {
     private const string FamilyId = "line." + PumpUntilEndOfTurnFamily.FamilyName;
     private const string Enters = PumpUntilEndOfTurnFamily.Enters;
+    private const string ActivatedOtherTrample = PumpUntilEndOfTurnFamily.ActivatedOtherTrample;
     private const string Skirmisher = "Kinsbaile Skirmisher";
     private const string Hound = "Affa Guard Hound";
     private const string Marvel = "Ms. Marvel, Elastic Ally";
@@ -103,6 +104,8 @@ public sealed partial class PumpUntilEndOfTurnProofTests(ITestOutputHelper outpu
             .Should().BeEquivalentTo(Expected.Concat(Refused));
         readings.Count(c => PumpUntilEndOfTurnProof.Partition(c.Reading!) == Team).Should().Be(26);
         readings.Count(c => PumpUntilEndOfTurnProof.Partition(c.Reading!) == LimitedSelf).Should().Be(29);
+        readings.Where(c => PumpUntilEndOfTurnProof.Partition(c.Reading!) == ActivatedOtherTrample)
+            .Select(c => c.Card.Name).Should().Equal(RhonasInAGameTests.Rhonas);
         readings.Count(c => PumpUntilEndOfTurnProof.Partition(c.Reading!) == SpellTeam).Should().Be(41);
         readings.Count(c => PumpUntilEndOfTurnProof.Partition(c.Reading!) == SpellTrample).Should().Be(22);
         readings.Count(c => PumpUntilEndOfTurnProof.Partition(c.Reading!) == SpellFirstStrike).Should().Be(17);
@@ -121,6 +124,7 @@ public sealed partial class PumpUntilEndOfTurnProofTests(ITestOutputHelper outpu
         claims[LimitedSelf].Should().BeEquivalentTo(ExpectedLimited.Concat(
             new[] { "Azimaet Drake", Blazing, "Drake Hatchling", "Fire Drake", "Plated Rootwalla", "Spitting Drake",
                 "Wild Aesthir", "Wolfsbane, Highland Hero" }));
+        claims[ActivatedOtherTrample].Should().Equal(RhonasInAGameTests.Rhonas);
         claims[FixedSelfPower].Should().Contain(Hellkite);
         output.WriteLine($"{FixedSelfPower}: {string.Join(", ", claims[FixedSelfPower])}");
         claims[SpellTeam].Should().Contain(ExpectedTeamSpells);
@@ -257,6 +261,7 @@ public sealed partial class PumpUntilEndOfTurnProofTests(ITestOutputHelper outpu
             {
                 Enters => PlayCard(name, Variant.Plain),
                 Team or LimitedSelf or FixedSelfPower => PlayActivation(name, Variant.Plain, partition),
+                ActivatedOtherTrample => RhonasInAGameTests.Plays(name),
                 _ => PlaySpell(name, Variant.Plain),
             });
         }
@@ -266,6 +271,7 @@ public sealed partial class PumpUntilEndOfTurnProofTests(ITestOutputHelper outpu
     [ProvesFamily(FamilyId, Scenario.Baseline, Partition = Enters)]
     [ProvesFamily(FamilyId, Scenario.Baseline, Partition = Team)]
     [ProvesFamily(FamilyId, Scenario.Baseline, Partition = LimitedSelf)]
+    [ProvesFamily(FamilyId, Scenario.Baseline, Partition = ActivatedOtherTrample)]
     [ProvesFamily(FamilyId, Scenario.Baseline, Partition = FixedSelfPower)]
     [ProvesFamily(FamilyId, Scenario.Baseline, Partition = SpellTeam)]
     [ProvesFamily(FamilyId, Scenario.Baseline, Partition = SpellTrample)]
@@ -686,7 +692,7 @@ public sealed partial class PumpUntilEndOfTurnProof : WholeLineProof<PumpUntilEn
         var host = Exemplars.Value.FirstOrDefault(example => example.Key.Self == node.Self && example.Key.Rest == node.Rest
                 && IsSpell(example.Key) == IsSpell(node)).Value
             ?? new CardEntity { Name = "Fixture", TypeLine = IsSpell(node) ? "Instant" : "Creature — Bear" };
-        return Partition(node) == PumpUntilEndOfTurnFamily.FixedSelfPower
+        return Partition(node) is PumpUntilEndOfTurnFamily.FixedSelfPower or PumpUntilEndOfTurnFamily.ActivatedOtherTrample
             ? new CardEntity { Name = host.Name, TypeLine = host.TypeLine, OracleText = Family.TryRender(node) }
             : host;
     }
@@ -776,7 +782,10 @@ public sealed partial class PumpUntilEndOfTurnProof : WholeLineProof<PumpUntilEn
         for (; activated < uses; activated++)
         {
             ManaPayment.Add(game, you, units);
-            if (!await game.ActivateAsync(you, ability)) break;
+            var placed = frame.Targets.Count == 0
+                ? await game.ActivateAsync(you, ability)
+                : await game.ActivateAsync(you, ability, scene.Facts["target"]!);
+            if (!placed) break;
             await game.ResolveAsync();
         }
         scene.Facts["activated"] = activated;
@@ -797,6 +806,8 @@ public sealed partial class PumpUntilEndOfTurnProof : WholeLineProof<PumpUntilEn
             activated.Should().Be(uses);
             var (p, t) = ((int, int))scene.Facts["before"]!;
             PumpUntilEndOfTurnProofTests.Stats((Permanent)scene.Facts["affected"]!).Should().Be((p + uses * power, t + uses * toughness));
+            if (Partition(node) == PumpUntilEndOfTurnFamily.ActivatedOtherTrample)
+                CombatAbilities.HasTrample((Permanent)scene.Facts["affected"]!).Should().BeTrue();
             scene.You.ManaPool.Total.Should().Be(0);
             scene.You.LifeTotal.Should().Be((int)scene.Facts["life"]!, "the proof pays the printed mana cost with mana");
             return;
