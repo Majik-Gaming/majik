@@ -1,0 +1,5 @@
+card	line	proved by	text
+Rhonas's Monument	hash	431b29f1ef99f274	
+Rhonas's Monument	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3} Legendary Artifact
+Rhonas's Monument	1	family:spell-cost-reduction(1;green creature)	Green creature spells you cast cost {1} less to cast.
+Rhonas's Monument	2	family:triggered(creature-cast-pump;Whenever you cast a creature spell^ target creature you control gets +2/+2 and gains trample until end of turn.)	Whenever you cast a creature spell, target creature you control gets +2/+2 and gains trample until end of turn.

@@ -7,6 +7,7 @@ using Majik.Core.Keywords;
 using Majik.Core.Layers;
 using Majik.Core.StateMachine;
 using Majik.Core.Targeting;
+using Majik.Core.Zones;
 
 namespace Majik.Core.CardText.Families;
 
@@ -51,6 +52,7 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
     internal const string FilteredCastOpponentDamage = "filtered-cast-opponent-damage";
     internal const string SpellCastDraw = "spell-cast-draw";
     internal const string SpellCastPower = "spell-cast-power";
+    internal const string CreatureCastPump = "creature-cast-pump";
     internal const string OpponentCastCounter = "opponent-cast-counter";
     internal const string PlayerCastCounter = "player-cast-counter";
     internal const string MandatoryPlayerCastCounter = "player-cast-counter-mandatory";
@@ -68,7 +70,7 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
         Enters, Dies, Attacks, AttackingSubtypeTokens, EntersOrAttacks, LandEnters,
         ObjectEntersYours, ObjectEntersAny, ObjectEntersOrSelf, Step, CombatDamage,
         Expend, StepIf, EntersIf, UpkeepLandTokens, SpellCastDraw, SpellCastPower, OptionalEntersYours, OptionalEntersAny,
-        OpponentCastCounter, PlayerCastCounter,
+        OpponentCastCounter, PlayerCastCounter, CreatureCastPump,
         UpkeepExilePlay, BecomesTargetDamage, EntryToughnessLife, MandatoryPlayerCastCounter, QualifiedAttackStun,
         EachCombatDouble, EntryGoldCounter, DamageReceivedDraw, ExpendOpponentDamage,
         SubtypeCombatHitDraw, FilteredCastOpponentDamage,
@@ -114,6 +116,7 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
 
         if (frame.When is TriggerDef.SpellCast cast)
             return IsSpellCastPower(frame)
+                || IsCreatureCastPump(frame)
                 || IsMandatoryPlayerCastCounter(frame)
                 || cast.Who == TriggerPlayer.You
                     && frame is { Effect: EffectDef.Draw { Count: QuantityDef.Fixed { Value: 1 } }, Targets.Count: 0, Word: null };
@@ -211,6 +214,40 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
     private static bool IsSpellCastPower(TriggeredAbilityDef frame) =>
         frame is { Optional: false, If: null, Targets.Count: 0, Word: null }
         && CastSpellPowerSequence.CanRead(frame.When) && CastSpellPowerSequence.IsSequence(frame.Effect);
+
+    // CR 603.3d, 608.2b, 514.2: both changes use the same required battlefield target.
+    private static bool IsCreatureCastPump(TriggeredAbilityDef frame) => frame is
+    {
+        When: TriggerDef.SpellCast { Who: TriggerPlayer.You, Spell: CostSpellFilter.Type { Value: CardType.Creature } },
+        Optional: false, If: null, Word: null,
+        Targets:
+        [
+            {
+                Min: 1, Max: 1, Rules: { NotItsSource: false, DistinctFromRequest: null, ControlledByRequest: null },
+                Filter: ZoneSelector
+                {
+                    Zone: ZoneType.Battlefield,
+                    Filter: ObjectFilter.And(ObjectFilter.HasCardType { Type: CardType.Creature }, ObjectFilter.ControlledByYou),
+                },
+            },
+        ],
+        Effect: EffectDef.Sequence
+        {
+            Steps:
+            [
+                EffectDef.ModifyPt
+                {
+                    Who: Affected.Target { Slot: 0, Distributive: false, JoinedSource: null },
+                    Power: QuantityDef.Fixed { Value: > 0 }, Toughness: QuantityDef.Fixed { Value: > 0 },
+                } pump,
+                EffectDef.GrantKeywords
+                {
+                    Who: Affected.Target { Slot: 0, Distributive: false, JoinedSource: null },
+                    Keywords: [{ Name: "Trample", Value: null }],
+                } grant,
+            ],
+        },
+    } && pump.Duration == DurationDef.UntilEndOfTurn && grant.Duration == DurationDef.UntilEndOfTurn;
 
     // CR 601.2i, 603.5. An unfiltered cast by any player places one counter on
     // the triggering permanent without a target or an optional instruction.
@@ -437,6 +474,7 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
         if (IsUpkeepTokenWithLandThreshold(frame)) return UpkeepLandTokens;
         if (frame.Effect is EffectDef.ExileTopForPlay) return UpkeepExilePlay;
         if (IsSpellCastPower(frame)) return SpellCastPower;
+        if (IsCreatureCastPump(frame)) return CreatureCastPump;
         if (IsEntryToughnessLife(frame)) return EntryToughnessLife;
         if (IsEntryGoldCounter(frame)) return EntryGoldCounter;
         if (IsExpendOpponentDamage(frame)) return ExpendOpponentDamage;
