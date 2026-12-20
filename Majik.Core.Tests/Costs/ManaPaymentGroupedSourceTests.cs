@@ -608,7 +608,79 @@ public sealed class ManaPaymentGroupedSourceTests(ITestOutputHelper output)
                 .Concat(bonuses.SelectMany(aura => Enumerable.Repeat(aura.Ref, 2))));
     }
 
-    private static async Task AttachSeasClaim(TestGame game)
+    public static TheoryData<int, string, ManaColor, bool> OpposingTapListeners()
+    {
+        var cases = new TheoryData<int, string, ManaColor, bool>();
+        foreach (var forests in new[] { 6, 8, 10, 12 })
+        foreach (var wall in new[] { false, true })
+        {
+            cases.Add(forests, "Mirari's Wake", ManaColor.Green, wall);
+            cases.Add(forests, "Overgrowth", ManaColor.Green, wall);
+            cases.Add(forests, "Overgrowth", ManaColor.Blue, wall);
+        }
+        return cases;
+    }
+
+    [Theory]
+    [MemberData(nameof(OpposingTapListeners))]
+    public async Task OpposingTapListenerKeepsEquivalentForestsGrouped(
+        int forests, string listener, ManaColor color, bool wall)
+    {
+        using var game = new TestGame();
+        var payer = game.Alice;
+        var verge = Place(game, "Hushwood Verge").Single();
+        var mountain = await AttachSeasClaim(game);
+        var source = (Permanent)game.Enter(game.Bob, listener);
+        if (listener == "Overgrowth") source.AttachTo(mountain);
+        var sun = (Permanent)await game.EnterAsync(payer, "Caged Sun");
+        ColorChoice.Of(sun)!.Choose(color);
+        var sources = Place(game, "Forest", forests);
+        sources.Insert(0, verge);
+        if (wall) sources.Add((Permanent)await game.EnterAsync(payer, "Wall of Roots"));
+        var generic = forests * (color == ManaColor.Green ? 2 : 1) + (wall ? 1 : 0);
+        var cost = $"{{{generic}}}{{W}}";
+        var (payment, _) = Select(game, cost);
+        payment.Should().NotBeNull();
+        payment!.Steps!.Select(step => step.Source).Should().BeEquivalentTo(sources);
+        ManaPaymentResolver.SearchStatesTotal.Should().BeLessThanOrEqualTo((wall ? 32 : 16) * forests);
+
+        if (forests != 6) return;
+        var request = TestPayments.Request(payer, cost);
+        var named = request.PlanFrom(sources.Cast<ICard>().ToArray());
+        var receipt = await Payment.ExecuteAsync(request.Cost, named, request.Context, game.Context());
+        receipt.Paid.Should().BeTrue();
+        receipt.Spent.Select(unit => unit.Source).Should().BeEquivalentTo(sources.Select(s => s.Ref)
+            .Concat(Enumerable.Repeat(sun.Ref, color == ManaColor.Green ? forests : 0)));
+        payer.ManaPool.IsEmpty.Should().BeTrue();
+        game.Bob.ManaPool.IsEmpty.Should().BeTrue();
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task TapListenerUsesCurrentControllerOrAttachedLand(bool aura)
+    {
+        using var game = new TestGame();
+        var payer = game.Alice;
+        var forest = Place(game, "Forest").Single();
+        var sun = (Permanent)await game.EnterAsync(payer, "Caged Sun");
+        ColorChoice.Of(sun)!.Choose(ManaColor.Green);
+        var source = (Permanent)game.Enter(game.Bob, aura ? "Overgrowth" : "Mirari's Wake");
+        if (aura) source.AttachTo(forest);
+        else game.Services.Effects.Register(ControlEffects.Gain(source, payer));
+
+        ManaPaymentState.TypeFactsStayDuringPayment(payer, new HashSet<ICard>(), null).Should().BeFalse();
+        var request = TestPayments.Request(payer, aura ? "GGGG" : "GGG");
+        var named = request.PlanFrom([forest]);
+        var receipt = await Payment.ExecuteAsync(request.Cost, named, request.Context, game.Context());
+        receipt.Paid.Should().BeTrue();
+        receipt.Spent.Select(unit => unit.Source).Should().BeEquivalentTo(
+            new[] { forest.Ref, sun.Ref }.Concat(Enumerable.Repeat(source.Ref, aura ? 2 : 1)));
+        payer.ManaPool.IsEmpty.Should().BeTrue();
+        game.Bob.ManaPool.IsEmpty.Should().BeTrue();
+    }
+
+    private static async Task<Permanent> AttachSeasClaim(TestGame game)
     {
         game.SetTurn(game.Bob);
         var mountain = (Permanent)game.Place(game.Bob, "Mountain");
@@ -618,6 +690,7 @@ public sealed class ManaPaymentGroupedSourceTests(ITestOutputHelper output)
         await game.ResolveAsync();
         CurrentTypes.HasSubtype(mountain, CardSubtype.Island).Should().BeTrue();
         game.SetTurn(game.Alice);
+        return mountain;
     }
 
     [Theory]

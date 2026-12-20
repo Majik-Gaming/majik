@@ -49,10 +49,32 @@ internal sealed class TappedForManaAbility(object source, Player controller,
     Func<TriggeredManaAbility, ManaProduction, bool>? rider = null, bool expiresAtCleanup = false)
     : TriggeredManaAbility(source, controller, expiresAtCleanup, restriction)
 {
+    private enum TapScope { Any, Controller, AttachedLand }
+    private TapScope Scope { get; init; }
+
+    internal static TappedForManaAbility ForController(object source, Player controller,
+        Func<TriggeredManaAbility, ManaProduction, bool> matches,
+        Func<TriggeredManaAbility, ManaProduction, IReadOnlyList<ManaCost>> outputs) =>
+        new(source, controller, matches, outputs) { Scope = TapScope.Controller };
+
+    internal static TappedForManaAbility ForAttachedLand(object source, Player controller,
+        Func<TriggeredManaAbility, ManaProduction, IReadOnlyList<ManaCost>> outputs) =>
+        new(source, controller, AttachedLand, outputs) { Scope = TapScope.AttachedLand };
+
+    // CR 605.3a, 605.4a. Only after proving control stable for the payment.
+    // An Aura can enchant another player's land. Its controller is irrelevant.
+    internal bool CanSeePayersTap(Player payer) => Scope switch
+    {
+        TapScope.Controller => ReferenceEquals(Controller, payer),
+        TapScope.AttachedLand => Source is Permanent { AttachedTo: { } land } && ReferenceEquals(land.Controller, payer),
+        _ => true,
+    };
+
     internal bool CanRedirectOrApplyRider => recipient is not null || rider is not null;
 
     internal ManaFiring? Match(ManaProduction production)
     {
+        if (Scope == TapScope.Controller && !ReferenceEquals(Controller, production.Player)) return null;
         if (!matches(this, production)) return null;
         var options = outputs(this, production);
         if (options.Count == 0) return null;

@@ -103,8 +103,7 @@ public static class OvergrowthFactory
         // here — that would recurse).
         var card = (Enchantment)CardDefinitionFactory.Build(Definition, owner);
 
-        var trigger = new TappedForManaAbility(card, owner,
-            TriggeredManaAbility.AttachedLand, static (_, _) => [BonusMana]);
+        var trigger = TappedForManaAbility.ForAttachedLand(card, owner, static (_, _) => [BonusMana]);
 
         card.AddAbility(trigger);
 

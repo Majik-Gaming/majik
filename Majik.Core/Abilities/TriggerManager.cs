@@ -861,8 +861,12 @@ public class TriggerManager
     {
         AbilitiesSnapshot();
         if (_addedMana.Length == 0) return false;
+        var seesTap = false;
         foreach (var ability in _tappedMana)
+        {
             if (ability.CanRedirectOrApplyRider) return true;
+            seesTap |= ability.CanSeePayersTap(payer);
+        }
 
         var reachesPayer = false;
         foreach (var ability in _addedMana)
@@ -874,7 +878,7 @@ public class TriggerManager
 
         // Tap listeners and mana replacements can compute the next deposit with
         // callbacks. A grant or suppression can change which listeners see it.
-        return reachesPayer && (_tappedMana.Length != 0 || _sourceSuppressions.Count != 0
+        return reachesPayer && (seesTap || _sourceSuppressions.Count != 0
             || payer.Game?.Services.Replacements.Has<ManaAddition>() == true
             || Layers?.ManaTriggerRegistrationMayChange == true);
     }
