@@ -211,8 +211,7 @@ public sealed class EngineSimulator : ISearchSimulator
     /// reuse counterpart of <see cref="Rollout"/>): clone
     /// <paramref name="cachedPlayers"/>, rebuild a sandbox at
     /// <paramref name="ctx"/>'s turn/phase with the recorded per-seat land
-    /// drops seeded (spike BREAK 2 — without it the playout re-offers a
-    /// consumed land drop), replay ONLY <paramref name="suffix"/>, then play
+    /// drops applied, replay ONLY <paramref name="suffix"/>, then play
     /// out per <paramref name="rolloutDepth"/> and return the leaf score.
     /// Launching the playout from the leaf's own cache (empty suffix) skips
     /// the whole root-path replay every iteration.
@@ -278,7 +277,7 @@ public sealed class EngineSimulator : ISearchSimulator
     /// sandbox bus, followed by capture of the reached position when it is
     /// cache-eligible. Capture = one <see cref="GameStateCloner.Clone"/> of the
     /// paused players (~0.12 ms) + the per-seat land-drop tally read off the
-    /// sandbox's tracker (spike BREAK 2).
+    /// sandbox's tracker for explicit overrides when restoring the snapshot.
     /// </summary>
     private (SimDecision Decision, NodeSnapshot? Snapshot) DriveWithSnapshotUnsafe(
         SimState state,
@@ -323,9 +322,8 @@ public sealed class EngineSimulator : ISearchSimulator
     }
 
     /// <summary>
-    /// Per-seat land drops consumed in the sandbox's CURRENT turn, keyed by
-    /// stable <see cref="Player.Id"/> (spike BREAK 2 — the tally lives on the
-    /// driver, not the players, so the snapshot must carry it explicitly).
+    /// Per-seat land drops consumed in the sandbox's current turn, keyed by
+    /// stable <see cref="Player.Id"/> for the snapshot's explicit tally.
     /// </summary>
     private static IReadOnlyDictionary<Guid, int> CaptureLandDrops(SandboxGame sandbox)
     {
@@ -349,10 +347,8 @@ public sealed class EngineSimulator : ISearchSimulator
     /// <see cref="RolloutDepth.LeafEval"/> can evaluate the position at that
     /// exact point.
     ///
-    /// <para><paramref name="landDropsUsed"/> (tree-state reuse, spike BREAK 2):
-    /// per-seat land drops already consumed in the resumed turn, seeded into the
-    /// sandbox's fresh <c>LandDropTracker</c>. Null (default, every pre-existing
-    /// caller) = fresh tally, byte-identical to before.</para>
+    /// <para><paramref name="landDropsUsed"/> overrides the copied land-play
+    /// tally for the seats named by a tree-state snapshot.</para>
     /// </summary>
     private (SimDecision Decision, SandboxGame Sandbox) DriveToDecisionUnsafe(
         SimState root,
@@ -439,18 +435,14 @@ public sealed class EngineSimulator : ISearchSimulator
         => WithNullSyncContext(() => RolloutCoreUnsafe(root, pathFromRoot, depthTurns, rolloutDepth));
 
     /// <summary>
-    /// <paramref name="landDropsUsed"/> (tree-state reuse, spike BREAK 2):
-    /// per-seat land drops already consumed in the resumed turn, seeded into
-    /// the playout sandbox's fresh <c>LandDropTracker</c> — launching a
-    /// rollout from a node cache without it would re-offer a consumed drop to
-    /// the playout policy. <paramref name="anchorTurnNumber"/> (tree-state
+    /// <paramref name="landDropsUsed"/> overrides the copied land-play tally
+    /// for the seats named by a tree-state snapshot. <paramref name="anchorTurnNumber"/> (tree-state
     /// reuse): the turn the playout horizon is anchored at — see
     /// <see cref="RolloutFrom"/>; may sit BELOW <paramref name="root"/>'s own
     /// turn for a cross-turn cache, in which case the driver plays the
     /// resumed partial turn and stops (the same truncation the root-replay
-    /// path applies when its turn cap lands mid-path). Null defaults
-    /// (every pre-existing caller) = fresh tally / root-anchored horizon,
-    /// byte-identical to before.
+    /// path applies when its turn cap lands mid-path). By default the horizon
+    /// is anchored at the root's turn.
     /// </summary>
     private double RolloutCoreUnsafe(
         SimState root, IReadOnlyList<SimMove> pathFromRoot, int depthTurns, RolloutDepth rolloutDepth,

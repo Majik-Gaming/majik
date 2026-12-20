@@ -24,7 +24,7 @@ namespace Majik.Core.CardData.Factories;
 ///   <c>Majik.Core/CardData/Cards/growth-spiral.json</c> via
 ///   <see cref="CardDefinitionLoader.FromEmbeddedResource"/> and built by
 ///   <see cref="CardDefinitionFactory"/> (mirrors <see cref="RoastFactory"/>
-///   and <see cref="ExploreFactory"/>). The resolution body is supplied in
+///   and Explore). The resolution body is supplied in
 ///   code via <see cref="BuildResolveEffect"/> because the JSON ability
 ///   schema does not yet model a spell's resolve effect (same posture as
 ///   Roast / Flame Slash).
@@ -48,7 +48,7 @@ namespace Majik.Core.CardData.Factories;
 /// main-phase / empty-stack timing restriction entirely. This factory does
 /// NOT touch <see cref="Majik.Core.Game.LandDropTracker"/> — Growth Spiral's
 /// land enters regardless of how many lands the controller has already
-/// played this turn. (Contrast <see cref="ExploreFactory"/>, whose printed
+/// played this turn. (Contrast Explore, whose printed
 /// text is "play an additional land", which DOES bump the tracker.)
 ///
 /// ## Deferred (v1 gaps)

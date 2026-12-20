@@ -14,11 +14,8 @@ namespace Majik.Bot.Search;
 /// <paramref name="ActivePlayerId"/> are tracked during the drive via the bus
 /// (<c>TurnStartedEvent</c> / <c>PhaseStateChangedEvent</c> — the spike's
 /// <c>AdvanceWithSandbox</c> observer seam). <paramref name="LandDropsUsed"/>
-/// carries the per-seat (by <see cref="Player.Id"/>) land drops consumed in
-/// the snapshot's turn — the tally lives on the driver, not the players, so a
-/// players-only snapshot would otherwise forget it and re-offer the drop
-/// (spike BREAK 2); it seeds the restored sandbox's
-/// <c>LandDropTracker</c>. <paramref name="SuffixFromParent"/> records the
+/// carries explicit per-seat overrides (by <see cref="Player.Id"/>) for the
+/// land-play tally carried by the restored sandbox. <paramref name="SuffixFromParent"/> records the
 /// move suffix that was replayed from the previous cached position to reach
 /// this node — bookkeeping for the Task 3 nearest-cached-ancestor descent
 /// (restoring THIS snapshot itself needs an EMPTY suffix: the frozen players
