@@ -29,9 +29,9 @@ internal sealed class BattlefieldRegistrations
     private int _offBattlefieldEntries;
 
     /// <summary>How many registrations are made right now (guard tests).</summary>
-    internal int ActiveCount => _entries.Count(e => e.IsActive);
+    internal int ActiveCount => _entries.Count(e => e.Zone == ZoneType.Battlefield && e.IsActive);
 
-    internal int Count => _entries.Count;
+    internal int Count => _entries.Count(e => e.Zone == ZoneType.Battlefield);
 
     /// <summary>What was registered, as it was handed in: a copy effect makes the same registrations for the permanent that is the copy (CR 707.2).</summary>
     internal IReadOnlyList<Entry> Made => _entries;

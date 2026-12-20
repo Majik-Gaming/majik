@@ -303,7 +303,10 @@ public sealed class CardBuildContextGuardTests
         // subtracted, so what it registers there is counted.
         Triggers = s.Triggers.RegisteredCount
             - card.Abilities.OfType<ITriggeredAbility>().Count(a => card.Zone != ZoneType.Battlefield && a.ActiveZones.Contains(card.Zone)),
-        Effects = s.Effects.EffectCount,
+        // Each typed graveyard registration adds one effect while its source is there.
+        // Subtract the declared count so a missing effect or a leaked duplicate still fails.
+        Effects = s.Effects.EffectCount - ((Card)card).BattlefieldRegistrationsMade.Count(entry =>
+            card.Zone == ZoneType.Graveyard && entry.Zone == ZoneType.Graveyard),
         AttackRestrictions = s.AttackRestrictions.Active.Count,
         Handlers = ((EventBus)s.EventBus).HandlerCount,
         Casting = CastingRestrictions.RegistrationCount,
