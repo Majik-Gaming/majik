@@ -53,6 +53,19 @@ internal static class OntoTheStack
         return PutActivationCopy(stack, copy, events);
     }
 
+    /// <summary>CR 700.2g, 707.10: put a copy of this entry's announced targetless typed mode on the stack.</summary>
+    internal static TriggeredAbility CopyTriggeredMode(Stack stack, StackEntry original, Players.Player controller, IEventBus? events)
+    {
+        ArgumentNullException.ThrowIfNull(stack);
+        ArgumentNullException.ThrowIfNull(original);
+        ArgumentNullException.ThrowIfNull(controller);
+        if (original.Object is not TriggeredAbility trigger || !stack.Contains(original))
+            throw new InvalidOperationException("Only a triggered ability entry on the stack can be copied.");
+        var copy = trigger.CopyModeOnStack(original.EntryId, controller);
+        Put(stack, copy, events, targetsForAnnouncement: []);
+        return copy;
+    }
+
     internal static void PutSpellCopy(Stack stack, Spell copy, IEventBus? events) =>
         Put(stack, copy, events, copy.CurrentHeldTargets());
 

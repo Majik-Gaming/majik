@@ -21,7 +21,7 @@ namespace Majik.Core.Combat.Declarations;
 internal sealed class DeclarationContext(
     Player player, IPlayerAgent agent, GameContext view, ContinuousEffectsService effects, IEventBus events)
 {
-    private List<Permanent>? _held;
+    private List<HeldAttackTap>? _held;
     internal object? Retained { get; set; }
     internal ManaCost? LockedCost { get; set; }
     internal IReadOnlyList<(Permanent Creature, Keywords.ExertAsItAttacksAbility Cost)>? LockedOptionalCosts { get; set; }
@@ -42,21 +42,45 @@ internal sealed class DeclarationContext(
         return channel.ReviewOf(Agent, decision, reviewReason, ct);
     }
 
-    /// <summary>CR 508.1f — <paramref name="permanent"/> is tapped by being
-    /// declared; <see cref="ReleaseHeld"/> takes it back.</summary>
-    public void HoldTapped(Permanent permanent)
+    /// <summary>CR 508.1f, 702.20b — choose the whole tap set before
+    /// any tap can change another attacker's vigilance.</summary>
+    public void HoldAttackTaps(IReadOnlyList<AttackerDeclaration> attackers)
     {
-        if (permanent.IsTapped) return;
-        permanent.HoldTapped();
-        (_held ??= []).Add(permanent);
+        for (var i = 0; i < attackers.Count; i++)
+        {
+            var permanent = attackers[i].Attacker;
+            if (!permanent.IsTapped && !CombatAbilities.HasVigilance(permanent))
+                (_held ??= new(Math.Min(attackers.Count, 4))).Add(new HeldAttackTap(permanent, permanent.Ref));
+        }
+        if (_held is null) return;
+        foreach (var tap in _held) tap.Permanent.HoldTapped();
+    }
+
+    /// <summary>CR 508.1f, 508.2b — announce the taps that stood together,
+    /// before 508.1k records the new attackers.</summary>
+    public void CommitHeldTaps()
+    {
+        if (_held is not { Count: > 0 } held) return;
+        using (Effects.ChangeTogether())
+        {
+            foreach (var tap in held)
+                if (tap.StillCurrent) tap.Permanent.AnnounceTapped(Player);
+        }
+        held.Clear();
     }
 
     /// <summary>Takes back every tap the declaration holds.</summary>
     public void ReleaseHeld()
     {
         if (_held is null) return;
-        foreach (var permanent in _held) permanent.ReverseTap();
+        foreach (var tap in _held)
+            if (tap.StillCurrent) tap.Permanent.ReverseTap();
         _held.Clear();
+    }
+
+    private readonly record struct HeldAttackTap(Permanent Permanent, ObjectRef Object)
+    {
+        public bool StillCurrent => TrackedObject.StillNames(Permanent, Object);
     }
 
     /// <summary>

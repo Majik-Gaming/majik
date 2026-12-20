@@ -1,0 +1,4 @@
+card	line	proved by	text
+Dragonmaster Outcast	hash	c62e819c218a4a9a	
+Dragonmaster Outcast	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{R} Creature — Human Shaman 1/1
+Dragonmaster Outcast	1	family:triggered(upkeep-land-threshold-tokens;At the beginning of your upkeep^ if you control six or more lands^ create a 5/5 red Dragon creature token with flying.)	At the beginning of your upkeep, if you control six or more lands, create a 5/5 red Dragon creature token with flying.

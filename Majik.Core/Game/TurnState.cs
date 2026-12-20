@@ -23,9 +23,7 @@ public sealed class TurnState
     /// <summary>
     /// Total number of attacking creatures declared this turn (CR 508.1),
     /// CUMULATIVE across every combat phase the turn contained. Reset each turn.
-    /// Incremented by the attacker-declaration subscriber in
-    /// <see cref="TurnDriver"/> (mirrors how <see cref="CreaturesDiedThisTurn"/>
-    /// is event-driven).
+    /// Updated by the combat declaration before attack triggers are checked (CR 508.1k, 508.1m).
     ///
     /// <para>This is the turn SUM — NOT the right value for "number of attacking
     /// creatures" effects (Raffine, Scheming Seer), which CR 508.1 scopes to the
@@ -52,14 +50,12 @@ public sealed class TurnState
     // record "you attacked with N or more creatures this turn" reads.
     private readonly Dictionary<Guid, HashSet<ObjectRef>> _attackersDeclaredBy = new();
 
-    /// <summary>Records the creatures <paramref name="attackingPlayer"/> declared as attackers (CR 508.1). Called as the declaration is made.</summary>
-    internal void RecordAttackersDeclaredBy(Guid attackingPlayer, IEnumerable<ObjectRef> attackers)
+    /// <summary>Records one creature as declared, before publishing any attack event (CR 508.1k, 508.1m).</summary>
+    internal void RecordAttackerDeclared(Guid attackingPlayer, ObjectRef attacker)
     {
-        foreach (var attacker in attackers)
-        {
-            if (!_attackersDeclaredBy.TryGetValue(attackingPlayer, out var seen)) _attackersDeclaredBy[attackingPlayer] = seen = new();
-            seen.Add(attacker);
-        }
+        RecordAttackersDeclared(1);
+        if (!_attackersDeclaredBy.TryGetValue(attackingPlayer, out var seen)) _attackersDeclaredBy[attackingPlayer] = seen = new();
+        seen.Add(attacker);
     }
 
     /// <summary>How many different creatures <paramref name="player"/> has declared as attackers this turn, in any combat (CR 508.1).</summary>
