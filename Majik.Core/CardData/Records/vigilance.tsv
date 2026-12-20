@@ -1,0 +1,5 @@
+card	line	proved by	text
+Vigilance	hash	ffa32e25f4878a78	
+Vigilance	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W} Enchantment — Aura
+Vigilance	1	family:enchant-creature(creature)	Enchant creature
+Vigilance	2	family:static-bonus(enchanted vigilance)	Enchanted creature has vigilance.

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Magefire Wings	hash	4118d709e5e21007	
+Magefire Wings	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{U}{R} Enchantment — Aura
+Magefire Wings	1	family:enchant-creature(creature)	Enchant creature
+Magefire Wings	2	family:static-bonus(enchanted +2/+0 flying)	Enchanted creature gets +2/+0 and has flying.

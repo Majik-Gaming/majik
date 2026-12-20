@@ -1,0 +1,5 @@
+card	line	proved by	text
+Fishliver Oil	hash	57a524f964b8612b	
+Fishliver Oil	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Enchantment — Aura
+Fishliver Oil	1	family:enchant-creature(creature)	Enchant creature
+Fishliver Oil	2	family:static-bonus(enchanted islandwalk)	Enchanted creature has islandwalk.

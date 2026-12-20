@@ -1,0 +1,5 @@
+card	line	proved by	text
+Marked by Honor	hash	e451a83f298526f3	
+Marked by Honor	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Enchantment — Aura
+Marked by Honor	1	family:enchant-creature(creature)	Enchant creature
+Marked by Honor	2	family:static-bonus(enchanted +2/+2 vigilance)	Enchanted creature gets +2/+2 and has vigilance.
