@@ -213,6 +213,8 @@ A spell can increase the resolving controller's land-play allowance for the curr
 
 ## Turning a face-down permanent face up (CR 116.2b, 701.40b, 708.7; #3914)
 
+Reality Shift combines the shared exile instruction with an instruction for the target's controller. After exile, the spell reads the same battlefield object's controller from last known information. If the target stays on the battlefield, it uses the current controller (CR 608.2c, 608.2h). Manifest puts that player's top card through the awaited entry transaction, so the affected player can answer any entry choice and a redirected move keeps the underlying card (CR 616.1, 701.40).
+
 The client presents each offered cost to the controller, including when turning face up is the only available action. Cancelling payment leaves that player with priority and the card hidden. After a successful turn-up, the public `PermanentTurnedFaceUp` payload links `faceDownId` to `cardId`. Use that link to keep selection, combat, and attachments on the same permanent. Revealing a departing card does not send this event.
 
 Saved commands rebind the permanent and payment route on the rebuilt prompt. Old command and bot decision tags still deserialize. As with other rules changes, recovery requires the same engine build. An old activation on the stack cannot be resumed as a special action.
