@@ -720,3 +720,13 @@ Majik.Core/Game/AdditionalCombatQueue.cs	Majik.Core.Tests	class	Game.TurnDriverA
 Majik.Core/Game/AdditionalCombatQueue.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.CopyRegistriesInAGameTests	-	The copy takes the combat phases still owed by the live turn
 Majik.Core/Game/TurnDriver.cs	Majik.Core.Tests	class	Game.TurnDriverAdditionalMainPhaseTests	-	Extra phase traces through the live turn and an added-main resume
 Majik.Core/Game/TurnDriver.cs	Majik.Core.Tests	class	Simulation.CombatStateResumeTests	-	Finish the declared combat and preserve the copied additional phases
+Majik.Core/Services/ZoneService.LibraryCast.cs	Majik.Core.Api.Tests	class	LibraryTopSnapshotTests	-	Milling during a library cast skips the proposed spell and waits to reveal
+Majik.Core/Services/ZoneService.LibraryCast.cs	Majik.Core.Api.Tests	class	FaceRecoveryGameTests	-	A cancelled library cast keeps its mill through restoration, retry and replay
+Majik.Core/Game/Casting/ProposeTheSpell.cs	Majik.Core.Api.Tests	class	LibraryTopSnapshotTests	-	The proposed library spell is unavailable to costs when its proposal begins
+Majik.Core/Game/Offering/CastOptions.cs	Majik.Core.Api.Tests	class	LibraryTopSnapshotTests	-	Library offers quote the post-proposal payment price
+Majik.Core/Game/Casting/CastPipeline.cs	Majik.Core.Api.Tests	class	LibraryTopSnapshotTests	-	Payment offers read the library after excluding the proposed spell
+Majik.Core/Payments/ManaAvailability.cs	Majik.Core.Api.Tests	class	LibraryTopSnapshotTests	-	A library payment offer cannot reuse mana sources cached before the proposal
+Majik.Core/Zones/LibraryReadProjection.cs	Majik.Core.Api.Tests	class	LibraryTopSnapshotTests	-	Only the dry cast reads the projected library, including nested checks
+Majik.Core/Zones/Zone.cs	Majik.Core.Api.Tests	class	LibraryTopSnapshotTests	-	Library reads during a payment probe agree with the proposal and preserve public visibility
+Majik.Core/Game/Casting/BecomeCast.cs	Majik.Core.Api.Tests	class	LibraryTopSnapshotTests	-	A library spell commits one move when it becomes cast
+Majik.Core/Services/ZoneService.LibraryCast.cs	Majik.Core.Api.Tests	class	CastOptionsInAGameTests	-	A library spell keeps the exact permission and alternative price used to propose it
