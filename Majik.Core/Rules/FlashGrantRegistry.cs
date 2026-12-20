@@ -1,11 +1,12 @@
 using Majik.Core.Cards;
 using Majik.Core.Game;
+using Majik.Core.Players;
 using Majik.Core.Simulation;
 
 namespace Majik.Core.Rules;
 
 /// <summary>
-/// CR 117.1 / 702.8 / 113.3c — process-level registry for "this card has
+/// CR 117.1 / 702.8 / 113.3c — per-game registry for "this card has
 /// flash" grants imposed by other game objects (e.g. Sigarda's Aid:
 /// "Equipment and Auras you control have flash.").
 ///
@@ -19,7 +20,7 @@ namespace Majik.Core.Rules;
 /// Grants are tracked per source-token so multiple sources can stack
 /// without trampling each other; a card is flash-granted iff at least
 /// one registered predicate matches it. <see cref="TimingRules.CanCastAtInstantSpeed"/>
-/// consults <see cref="HasGrantedFlash(ICard)"/> after the printed
+/// consults this store after the printed
 /// Instant/Flash check.
 ///
 /// Tests that mutate the registry should call <see cref="Clear"/> in a
@@ -30,16 +31,24 @@ public static class FlashGrantRegistry
     /// <summary>Per-game store: the token-keyed grant list and its lock.</summary>
     public sealed class Store
     {
-        internal readonly List<(object Token, Func<ICard, bool> Predicate)> Grants = new();
+        internal readonly List<Grant> Grants = new();
         internal readonly object Gate = new();
 
         /// <summary>#5824 — a copy of the game has the same grants (CR 702.8a).</summary>
         internal void CarryInto(Store copy, SimRebinder rebinder)
         {
             lock (Gate)
-                foreach (var (token, predicate) in Grants)
-                    copy.Grants.Add((rebinder.Bound(token), rebinder.Bound(predicate)));
+                foreach (var grant in Grants)
+                    copy.Grants.Add(new Grant(rebinder.Bound(grant.Token),
+                        grant.CardOnly is { } cardOnly ? rebinder.Bound(cardOnly) : null,
+                        grant.ByCaster is { } byCaster ? rebinder.Bound(byCaster) : null));
         }
+    }
+
+    internal readonly record struct Grant(object Token, Func<ICard, bool>? CardOnly, Func<ICard, Player, bool>? ByCaster)
+    {
+        internal bool Matches(ICard card, Player? caster) =>
+            CardOnly?.Invoke(card) ?? (caster is not null && ByCaster?.Invoke(card, caster) == true);
     }
 
     private static readonly AmbientRegistryStore<Store> _ambient = new();
@@ -62,18 +71,31 @@ public static class FlashGrantRegistry
     {
         ArgumentNullException.ThrowIfNull(token);
         ArgumentNullException.ThrowIfNull(predicate);
+        AddGrant(new Grant(token, predicate, null));
+    }
+
+    // CR 109.5, 601.3: a player may cast qualifying spells as though they had flash, including cards they do not own.
+    internal static void AddGrant(object token, Func<ICard, Player, bool> predicate)
+    {
+        ArgumentNullException.ThrowIfNull(token);
+        ArgumentNullException.ThrowIfNull(predicate);
+        AddGrant(new Grant(token, null, predicate));
+    }
+
+    private static void AddGrant(Grant grant)
+    {
         var store = Current;
         lock (store.Gate)
         {
             for (int i = 0; i < store.Grants.Count; i++)
             {
-                if (ReferenceEquals(store.Grants[i].Token, token))
+                if (ReferenceEquals(store.Grants[i].Token, grant.Token))
                 {
-                    store.Grants[i] = (token, predicate);
+                    store.Grants[i] = grant;
                     return;
                 }
             }
-            store.Grants.Add((token, predicate));
+            store.Grants.Add(grant);
         }
     }
 
@@ -116,16 +138,18 @@ public static class FlashGrantRegistry
     /// i.e. the card currently has flash via an external grant. Returns
     /// false for null input.
     /// </summary>
-    public static bool HasGrantedFlash(ICard card)
+    public static bool HasGrantedFlash(ICard card) => HasGrantedFlash(card, card?.Controller ?? card?.Owner);
+
+    internal static bool HasGrantedFlash(ICard? card, Player? caster)
     {
         if (card == null) return false;
         var store = Current;
         lock (store.Gate)
         {
-            foreach (var (_, predicate) in store.Grants)
+            foreach (var grant in store.Grants)
             {
                 bool match;
-                try { match = predicate(card); }
+                try { match = grant.Matches(card, caster); }
                 catch { match = false; }
                 if (match) return true;
             }

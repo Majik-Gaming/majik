@@ -14,7 +14,9 @@ public sealed partial class TriggeredLineFamily : IAbilitySourceWriter
     // the source by no word, so its line is not one the grammar reads.
     private static bool IsOwn(TriggeredAbilityDef frame)
     {
-        if (frame.Effect is EffectDef.Modal or EffectDef.CreateCreatureTokens { Count: QuantityDef.Fixed { Value: 2 } }) return false;
+        if (frame.Effect is EffectDef.Modal || SelfTokenActionsFamily.OwnsEntry(frame)
+            || frame.Effect is EffectDef.CreateCreatureTokens { Count: QuantityDef.Fixed { Value: 2 } } && !IsFixedSelfCreatureToken(frame))
+            return false;
         if (frame.When is TriggerDef.AttacksSelf { While: not null } && !IsQualifiedAttackStun(frame)) return false;
         try
         {
@@ -114,8 +116,9 @@ public sealed partial class TriggeredLineFamily : IAbilitySourceWriter
         TriggerDef.YourStep t => writer.Using("Majik.Core.StateMachine", $"new TriggerDef.YourStep(StepStateType.{t.Step})"),
         TriggerDef.Expend t => $"new TriggerDef.Expend({t.Threshold})",
         TriggerDef.BecomesTarget t => writer.Filter(t.What) is { } what ? $"new TriggerDef.BecomesTarget({what})" : null,
-        TriggerDef.SpellCast { Spell: CostSpellFilter.Type type } => writer.Using("Majik.Core.Cards.Types",
-            $"new TriggerDef.SpellCast(TriggerPlayer.You, new CostSpellFilter.Type(CardType.{type.Value}))"),
+        TriggerDef.SpellCast { Spell: { } spell } =>
+            SpellCostReductionFamily.SourceOf(spell, writer.Namespaces) is { } castFilter
+                ? $"new TriggerDef.SpellCast(TriggerPlayer.You, {castFilter})" : null,
         TriggerDef.SpellCast { Spell: null } t => $"new TriggerDef.SpellCast(TriggerPlayer.{t.Who}, null)",
         _ => null,
     };

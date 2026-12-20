@@ -1,0 +1,5 @@
+card	line	proved by	text
+Voice of the Provinces	hash	a0b3522dbb765daa	
+Voice of the Provinces	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{W}{W} Creature — Angel 3/3
+Voice of the Provinces	1	family:combat-keyword(flying)	Flying
+Voice of the Provinces	2	family:triggered(enters;When ~ enters^ create a 1/1 white Human creature token.)	When this creature enters, create a 1/1 white Human creature token.

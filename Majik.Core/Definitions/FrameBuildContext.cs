@@ -133,7 +133,7 @@ public sealed class FrameBuildContext
     }
 
     private sealed class ReplacementAbility : IAbility;
-    internal sealed class StaticAbility : IAbility;
+    internal class StaticAbility : IAbility;
 
     internal void DefinePowerToughness(ControlledSubtypePowerToughnessDef definition)
     {

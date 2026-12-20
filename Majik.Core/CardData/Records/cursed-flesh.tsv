@@ -1,0 +1,5 @@
+card	line	proved by	text
+Cursed Flesh	hash	9b367f37fdf082a2	
+Cursed Flesh	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{B} Enchantment — Aura
+Cursed Flesh	1	family:enchant-creature(creature)	Enchant creature
+Cursed Flesh	2	family:static-bonus(enchanted -1/-1 fear)	Enchanted creature gets -1/-1 and has fear.

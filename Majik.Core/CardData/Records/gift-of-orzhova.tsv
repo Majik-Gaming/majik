@@ -1,0 +1,5 @@
+card	line	proved by	text
+Gift of Orzhova	hash	f5639c0c137c757b	
+Gift of Orzhova	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W/B}{W/B} Enchantment — Aura
+Gift of Orzhova	1	family:enchant-creature(creature)	Enchant creature
+Gift of Orzhova	2	family:static-bonus(enchanted +1/+1 flying|lifelink)	Enchanted creature gets +1/+1 and has flying and lifelink.
