@@ -583,6 +583,12 @@ Majik.Core/Costs/ManaPayment*.cs	Majik.Core.Tests	class	Costs.ManaPaymentResourc
 Majik.Core/Payments/*.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.IntrinsicManaAtPriorityInAGameTests	4.0	#6199: CR 601.2g: named-source payment after a type change
 Majik.Core/Cards/Card.TransformedFace.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.IntrinsicManaAtPriorityInAGameTests	4.0	#6199: CR 707.2: mana from the copied face
 Majik.Core/CardData/OracleManaBinder.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.IntrinsicManaAtPriorityInAGameTests	4.0	#6199: CR 305.6: intrinsic provenance when the type leaves
+Majik.Core/CardText/Families/DragonSpendHasteFamily.cs	Majik.Core.Api.Tests	class	Families.CarnelianOrbInAGameTests	-	exact printed scope and haste from committed Dragon payment
+Majik.Core/CardText/Families/DragonSpendHasteFamily.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.RiderManaClassTests	-	keep the preferred mana rider inventory current
+Majik.Core/Mana/ManaRider.cs	Majik.Core.Api.Tests	class	Families.CarnelianOrbReplayTests	-	recorded tagged mana and exact spell haste survive replay
+Majik.Core/Mana/ManaRider.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.ManaRiderCastInAGameTests	-	committed delays and immediate modifiers use their original timing
+Majik.Core/Payments/Payment.cs	Majik.Core.Api.Tests	class	Families.CarnelianOrbInAGameTests	-	the exact mana spend is classified before later costs are paid
+Majik.Core/Definitions/Frames/ManaRiderDef.cs	Majik.Core.Tests	class	Definitions.DefinitionCaseRegistryTests	-	typed mana riders have a structural example
 Majik.Core.Api/StateSnapshotter.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.IntrinsicManaAtPriorityInAGameTests	4.0	#6199: CR 305.6: current mana colours in the client snapshot
 Majik.Core/CardData/OracleManaBinder.cs	Majik.Server.Tests	class	Decks.RealDeckLoaderBasicLandTests	3.4	#6287: basic deck shells with and without a basic type
 Majik.Core/CardData/NamedCardFactory.cs	Majik.Server.Tests	class	Decks.RealDeckLoaderBasicLandTests	3.4	#6287: both basic-land binders use the same printed-mana fallback
@@ -677,3 +683,14 @@ Majik.Core/Simulation/TriggerProgram.cs	Majik.Core.Tests	class	Simulation.FrameP
 Majik.Core/Definitions/Frames/TriggeredAbilityDef.cs	Majik.Core.Tests	class	Simulation.FrameProgramPoolGuardTests	-	All registered frame programs preserve their source and active zones
 Majik.Core/Definitions/Effects/PayToReturnSelfFromGraveyard.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.TriggeredMayInventoryTests	-	A graveyard trigger really asks its controller for the resolution payment
 Majik.Core/CardText/Families/PaidGraveyardReturnTriggerFamily.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.TriggeredMayInventoryTests	-	The printed optional payment is measured in a live game
+Majik.Core.Api/StateSnapshotter.cs	Majik.Core.Api.Tests	class	LibraryTopSnapshotTests	-	Standing library sight, provisional stacks and real cast/activation payment
+Majik.Core/Cards/SeatCardView.cs	Majik.Core.Api.Tests	class	LibraryTopSnapshotTests	-	Private and public top-card visibility by recipient
+Majik.Core/Rules/LibraryTopProposalVisibility.cs	Majik.Core.Api.Tests	class	LibraryTopSnapshotTests	-	The new top stays concealed during a proposal's costs and reversal
+Majik.Core/Game/Proposals/ProposalPipeline.cs	Majik.Core.Api.Tests	class	LibraryTopSnapshotTests	-	Both proposal procedures honor CR 401.5
+Majik.Core/Services/ManaAbilityActivator.cs	Majik.Core.Api.Tests	class	LibraryTopSnapshotTests	-	Standalone and nested mana activation release the correct scope
+Majik.Core/Stack/Stack.cs	Majik.Core.Api.Tests	class	LibraryTopSnapshotTests	-	Stack addition publishes the new top at the cast commit boundary
+Majik.Core/Game/TurnFaceUp.cs	Majik.Core.Api.Tests	class	LibraryTopSnapshotTests	-	Face-up payment and completion use the same visibility scope
+Majik.Core/Cards/ManifestedCreature.cs	Majik.Core.Api.Tests	class	LibraryTopSnapshotTests	-	Face-up event publishes the new top after the face changes
+Majik.Core/Game/RoomDoors.cs	Majik.Core.Api.Tests	class	LibraryTopSnapshotTests	-	Room payment and completion use the same visibility scope
+Majik.Core/Game/TurnDriver.cs	Majik.Core.Api.Tests	class	LibraryTopSnapshotTests	-	Suspend payment keeps a new library top hidden until finished
+Majik.Core/Game/SpellCastFlow.cs	Majik.Core.Api.Tests	class	LibraryTopSnapshotTests	-	Companion payment keeps a new library top hidden until finished

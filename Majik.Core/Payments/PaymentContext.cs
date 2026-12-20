@@ -86,6 +86,9 @@ public sealed record PaymentReceipt(
     /// <summary>CR 603.2 — occurrences matched at mana spend, to publish if the cast succeeds.</summary>
     internal List<TriggerMatch>? SpendTriggers { get; init; }
 
+    /// <summary>CR 106.6. The effects of these spent units still need the cast to commit.</summary>
+    internal ImmutableArray<Mana.ManaRider> CastRiders { get; init; } = [];
+
     /// <summary>
     /// CR 702.44b — how many mana of each colour were spent (colourless mana
     /// is no colour's). Only positive counts appear.

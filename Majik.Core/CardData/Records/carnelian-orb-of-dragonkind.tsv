@@ -1,0 +1,4 @@
+card	line	proved by	text
+Carnelian Orb of Dragonkind	hash	9b7ecb1ebf6b5629	
+Carnelian Orb of Dragonkind	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Artifact
+Carnelian Orb of Dragonkind	1	family:dragon-spend-haste(R;Dragon)	{T}: Add {R}. If that mana is spent on a Dragon creature spell, it gains haste until end of turn.
