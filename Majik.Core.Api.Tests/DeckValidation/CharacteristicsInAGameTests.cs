@@ -634,7 +634,8 @@ public sealed class CharacteristicsInAGameTests
         foreach (var line in PrintedLines.Of(row))
         {
             if (family.Read(row, line.Text) is { } reading && StaticBonusFamily.Parse(reading.Parameters) is
-                    { GroupSubtype: { } subtype, Change: { } change } && printed.Subtypes.Contains(subtype.ToString()))
+                    { GroupSubtype: { } subtype, Change: { } change, ExcludesSource: false }
+                && printed.Subtypes.Contains(subtype.ToString()))
             {
                 power += change.Power;
                 toughness += change.Toughness;

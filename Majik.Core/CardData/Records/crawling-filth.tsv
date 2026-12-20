@@ -1,0 +1,5 @@
+card	line	proved by	text
+Crawling Filth	hash	a5ef3abfc001c60c	
+Crawling Filth	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{B} Creature — Spirit 2/2
+Crawling Filth	1	family:color-evasion(fear)	Fear
+Crawling Filth	2	family:soulshift(5)	Soulshift 5
