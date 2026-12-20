@@ -68,7 +68,7 @@ internal static class LiveDefinition
         ObjectFilter.WithAttached f => ReadsNoSource(f.Attachment),
         ObjectFilter.AnyObject or ObjectFilter.HasCardType or ObjectFilter.HasCardSubtype or ObjectFilter.HasCardSupertype
             or ObjectFilter.HasColor or ObjectFilter.WithKeyword or ObjectFilter.PermanentManaValue or ObjectFilter.PowerCompared
-            or ObjectFilter.YouControlTotalPowerAtLeast
+            or ObjectFilter.YouControlTotalPowerAtLeast or ObjectFilter.ControlsGreatestPowerCreature
             or ObjectFilter.ExactPt or ObjectFilter.WithCounters or ObjectFilter.IsAToken or ObjectFilter.IsTappedNow or ObjectFilter.IsMonstrous
             or ObjectFilter.IsAttackingNow or ObjectFilter.Blocking or ObjectFilter.IsBlockedNow or ObjectFilter.HasName => true,
         _ => false,
@@ -133,6 +133,7 @@ internal static class LiveDefinition
         ObjectFilter.YouControlSeveral f => YouControl(f.Matching, f.Count, scope, counts),
         // CR 109.5, 107.1b: the powers of the creatures you control, through the layers, as they are (a negative one takes from the sum).
         ObjectFilter.YouControlTotalPowerAtLeast f => scope.You is not null && TotalPowerYouControl(scope.You) >= f.AtLeast,
+        ObjectFilter.ControlsGreatestPowerCreature => YouControlGreatestPowerCreature(scope),
         ObjectFilter.YouAreAtMaxSpeed => scope.You is { HasMaxSpeed: true },
         ObjectFilter.YouHavePoison => scope.You is { PoisonCounters: > 0 },
         ObjectFilter.YouHoldTheCrown => scope.You is { } holder && ReferenceEquals(holder.Game?.Monarch, holder),
@@ -237,7 +238,7 @@ internal static class LiveDefinition
     {
         Quantity.Constant q => q.Value,
         Quantity.CountOf { Selector: ZoneSelector zone } => Count(zone, scope),
-        Quantity.GreatestPowerOf { Selector: ZoneSelector { Zone: ZoneType.Battlefield } zone } => GreatestPower(zone, scope),
+        Quantity.GreatestPowerOf { Selector: ZoneSelector { Zone: ZoneType.Battlefield } zone } => GreatestPower(zone, scope) ?? 0,
         Quantity.UnspentMana q => q.Count(scope.You?.ManaPool.Counts ?? default),
         Quantity.LifeOfYou => LifeOf(scope.You),
         Quantity.Sum q => Evaluate(q.A, scope) + Evaluate(q.B, scope),
@@ -386,8 +387,15 @@ internal static class LiveDefinition
         return count;
     }
 
-    // CR 107.1b, 107.2, 208.3: compare effective powers as signed numbers and use zero for an empty group.
-    private static int GreatestPower(ZoneSelector selector, in LiveScope scope)
+    private static readonly ZoneSelector AllPermanents = new(ZoneType.Battlefield, ObjectFilter.Any);
+    private static readonly ZoneSelector YourPermanents = new(ZoneType.Battlefield, ObjectFilter.YouControl);
+
+    private static bool YouControlGreatestPowerCreature(in LiveScope scope) =>
+        scope.You is not null && GreatestPower(YourPermanents, scope) is { } yours
+            && GreatestPower(AllPermanents, scope) == yours;
+
+    // CR 107.1b, 107.2, 208.3: compare signed effective powers and distinguish a zero-power creature from an empty group.
+    private static int? GreatestPower(ZoneSelector selector, in LiveScope scope)
     {
         int? greatest = null;
         foreach (var player in scope.Players)
@@ -401,7 +409,7 @@ internal static class LiveDefinition
                 greatest = greatest is { } previous ? Math.Max(previous, power) : power;
             }
         }
-        return greatest ?? 0;
+        return greatest;
     }
 
     // CR 109.5: "you control" is the battlefield list of the player, which holds the permanents they control now.

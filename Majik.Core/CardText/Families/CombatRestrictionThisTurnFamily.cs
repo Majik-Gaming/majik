@@ -198,8 +198,9 @@ public sealed partial class CombatRestrictionThisTurnFamily : WholeLineFamily, I
             return new Shape((RetainsLand(animation) ? LandAnimationPartition : AnimationPartition)
                 + ";" + FixedAnimationFamily.Render(animation)[..^1], null);
         // A condition ("Activate only if ...") is no part of this shape: the line is not this family's (#6545).
-        if (frame is not { Effect: EffectDef.RestrictCombat effect, Boast: false, MaxSpeed: false, ActivatedFrom: null, Timing.If: null })
-            return null;
+        // The combat restriction games do not pay fixed source-counter costs.
+        if (frame is not { Effect: EffectDef.RestrictCombat effect, Boast: false, MaxSpeed: false, ActivatedFrom: null, Timing.If: null }
+            || frame.Costs.Any(cost => cost is CostDef.RemoveCounters)) return null;
 
         var renderer = Grammar.Engine.Start();
         string subject;

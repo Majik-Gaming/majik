@@ -178,6 +178,9 @@ public abstract record ObjectFilter
     /// <summary>"You're the monarch" (CR 724): a condition on the player, whatever object is asked about.</summary>
     public static ObjectFilter YouAreTheMonarch { get; } = new YouHoldTheCrown();
 
+    /// <summary>You control a creature whose power ties or exceeds every other creature's effective power.</summary>
+    public static ObjectFilter YouControlAGreatestPowerCreature { get; } = new ControlsGreatestPowerCreature();
+
     /// <summary>"Each player has no cards in hand" (CR 402.1): every player still in the game has an empty hand. A condition on the game,
     /// whatever object is asked about, read from the live game only.</summary>
     public static ObjectFilter EachPlayerHasNoCardsInHand { get; } = new EachHandIsEmpty();
@@ -605,6 +608,8 @@ public abstract record ObjectFilter
 
         internal sealed override CharacteristicSet Reads => CharacteristicSet.None;
     }
+
+    internal sealed record ControlsGreatestPowerCreature : LiveOnly;
 
     internal sealed record EachHandIsEmpty : LiveOnly;
 
