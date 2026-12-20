@@ -425,6 +425,18 @@ public class ManaCost : IEquatable<ManaCost>
         _ => "G",
     });
 
+    /// <summary>CR 106.1b. The amount of one type that an effect produces.</summary>
+    internal static ManaCost OfType(ManaColor type, int amount)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegative(amount);
+        if (type is < ManaColor.White or > ManaColor.Colorless)
+            throw new ArgumentOutOfRangeException(nameof(type));
+        var colorless = type == ManaColor.Colorless ? amount : 0;
+        return new ManaCost(colorless, type == ManaColor.White ? amount : 0, type == ManaColor.Blue ? amount : 0,
+            type == ManaColor.Black ? amount : 0, type == ManaColor.Red ? amount : 0,
+            type == ManaColor.Green ? amount : 0, xSymbols: 0, colorless, snow: 0);
+    }
+
     /// <summary>
     /// Zero mana cost. Singleton — ManaCost is immutable and value-equal, so a
     /// shared instance is indistinguishable from a fresh one (Zero is on the

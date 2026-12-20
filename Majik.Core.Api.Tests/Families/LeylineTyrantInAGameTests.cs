@@ -12,6 +12,7 @@ using Majik.Core.Players.Agents;
 using Majik.Core.Random;
 using Majik.Core.Simulation;
 using Majik.Core.Stack;
+using Majik.Core.Targeting;
 using Majik.Core.Tokens;
 using Majik.Core.ValueObjects;
 using Majik.Core.Zones;
@@ -182,11 +183,14 @@ public sealed partial class LeylineTyrantInAGameTests
         game.Services.TurnState.WasDealtDamageBy(target.Ref, tyrant.Ref, combat: false).Should().BeFalse();
     }
 
-    [Fact]
-    public async Task ACopyKeepsThePaidAmountAndCanAnswerForAnotherTarget()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ACopyKeepsThePaidAmountAndAnnouncesItsTargetsOnce(bool retarget)
     {
         using var game = new TestGame(carol: new());
         var tyrant = Put(game, game.Alice);
+        var announced = game.Record<TargetsChosenEvent>();
         game.AddMana(game.Alice, "RR");
         game.Script(game.Alice).QueueYesNo(true);
         game.Script(game.Alice).QueueX(2);
@@ -196,19 +200,44 @@ public sealed partial class LeylineTyrantInAGameTests
         await ChooseTarget(game, game.Alice, game.Bob);
         var stack = game.Services.Stack;
         var original = new StackEntry(stack.Top!, stack.TopEntryId!.Value);
-        game.Script(game.Bob).QueueTargets([game.Carol]);
-
+        var chosen = retarget ? game.Carol : game.Bob;
+        if (retarget) game.Script(game.Bob).QueueTargets([chosen]);
+        var decisions = retarget ? Majik.Core.Decisions.AgentDecisions.Of(game.Script(game.Bob)) : null;
         var copy = await OntoTheStack.CopyReflexiveAsync(stack, original, game.Bob, game.Services.EventBus,
-            game.Context(game.Bob), Majik.Core.Decisions.AgentDecisions.Of(game.Script(game.Bob)));
+            game.Context(game.Bob), decisions);
 
         copy.SourceObject.Should().Be(((TriggeredAbility)original.Object).SourceObject);
         copy.Controller.Should().BeSameAs(game.Bob);
         copy.Id.Should().NotBe(original.Object.Id);
-        Assert.Same(game.Carol, Assert.Single(Assert.Single(copy.ChosenTargets)));
+        Assert.Same(chosen, Assert.Single(Assert.Single(copy.ChosenTargets)));
         Assert.Same(game.Bob, Assert.Single(Assert.Single(((TriggeredAbility)original.Object).ChosenTargets)));
+        announced.Select(e => e.StackObject).Should().Equal(original.Object, copy);
+        announced.Select(e => Assert.IsType<Target>(e.Targets.Single()).TargetObject).Should().Equal(game.Bob, chosen);
+        announced.Select(e => e.TargetingEntry!.Id).Should().Equal(original.EntryId, stack.TopEntryId!.Value);
         await game.ResolveAsync();
-        game.Players.Select(p => p.LifeTotal).Should().Equal(20, 18, 18);
+        game.Players.Select(p => p.LifeTotal).Should().Equal(retarget ? new[] { 20, 18, 18 } : new[] { 20, 16, 20 });
         game.Alice.ManaPool.IsEmpty.Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task ARedPaymentOnlyATreasureCanMakeIsStillOffered()
+    {
+        using var game = new TestGame();
+        var tyrant = Put(game, game.Alice);
+        var treasure = TokenFactory.CreateTreasure(game.Alice, game.Services.Zones);
+        var answers = game.Script(game.Alice);
+        answers.QueueYesNo(true);
+        answers.QueueX(1);
+        answers.QueueManaFrom(treasure);
+        game.Leave(tyrant, ZoneType.Graveyard);
+        await StackPending(game);
+        await ResolveTop(game);
+
+        treasure.Zone.Should().NotBe(ZoneType.Battlefield);
+        game.Alice.ManaPool.IsEmpty.Should().BeTrue();
+        await ChooseTarget(game, game.Alice, game.Bob);
+        await ResolveTop(game);
+        game.Bob.LifeTotal.Should().Be(19);
     }
 
     [Fact]

@@ -166,6 +166,8 @@ public static class SpellCopier
             CopiedManaValueBasis = !spell.IsCopy && IsTransformed(spell.Card)
                 ? ValueObjects.ManaCost.Zero
                 : Rules.SpellManaValue.BasisOf(spell),
+            CopiedSnowSource = !copiesHiddenSpell && (spell.IsCopy
+                ? spell.CopiedSnowSource : Mana.ManaUnit.IsSnowSource(spell.Card)),
             CopiedAppearance = copiesHiddenSpell ? null
                 : spell.CopiedAppearance ?? spell.Controller.Game?.ObserveCard?.Invoke(spell.Card, Zones.ZoneType.Stack),
             PermanentCopy = spell.IsCopy ? spell.PermanentCopy : (spell.Card is Cards.Permanent permanent

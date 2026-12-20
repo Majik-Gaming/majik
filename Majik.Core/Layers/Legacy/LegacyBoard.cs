@@ -220,30 +220,66 @@ internal static class LegacyBoard
         var byRef = new Dictionary<ObjectRef, Captured>();
         // CR 112.2 — a spell is controlled by who put it on the stack, which a
         // card another player casts does not say (#5127).
-        var casters = new Dictionary<ObjectRef, PlayerRef>();
+        var spells = new Dictionary<ObjectRef, (PlayerRef Caster, int? CommanderManaValue)>();
         if (typeOrigins is null)
         {
             foreach (var cast in game.Services.Stack.BeingCast)
-                if (cast.Card is Card announced) casters[announced.Ref] = cast.Caster.Ref;
+            {
+                if (cast.Card is not Card { HasLeftTheGame: false } proposed || ReferenceEquals(proposed, entry?.Card))
+                    continue;
+                if (game.Commanders.IsCommander(proposed))
+                {
+                    // CR 601.2a, 903.3e. Count the designated object as its proposed spell.
+                    // Its original zone may still hold it, or it may have been lifted from the library.
+                    if (byRef.ContainsKey(proposed.Ref)) continue;
+                    var captured = Captured.Of(proposed, ZoneType.Stack, cast.Caster, layers, cast.Caster.Ref,
+                        commanderManaValue: Rules.SpellManaValue.Of(cast));
+                    objects.Add(captured);
+                    byRef.Add(proposed.Ref, captured);
+                }
+                else
+                {
+                    spells[proposed.Ref] = (cast.Caster.Ref, null);
+                }
+            }
             foreach (var spell in game.Services.Stack.GetAll().OfType<Majik.Core.Spells.Spell>())
-                if (!spell.IsCopy && spell.Card is Card onStack) casters[onStack.Ref] = spell.Controller.Ref;
+                if (!spell.IsCopy && spell.Card is Card onStack)
+                    spells[onStack.Ref] = (spell.Controller.Ref, game.Commanders.IsCommander(onStack) ? Rules.SpellManaValue.Of(spell) : null);
         }
         // The bounded type read serves battlefield effects and callers only. Keep cards in
         // libraries and hands out of the capture, including their deferred ability builds.
         var zones = typeOrigins is null ? Zones : BattlefieldOnly;
+        Dictionary<PlayerRef, int>? omittedCommanderManaValues = null;
         foreach (var player in game.Players)
         {
             foreach (var zone in zones)
             {
-                var cards = player.Zones.GetZone(zone).CardsView;
+                var zoneView = player.Zones.GetZone(zone);
+                var cards = zoneView.CardsView;
                 for (var i = 0; i < cards.Count; i++)
                 {
                     if (cards[i] is not Card card || byRef.ContainsKey(card.Ref)) continue;
                     if (ReferenceEquals(card, entry?.Card)) continue;
-                    var captured = Captured.Of(card, zone, player, layers,
-                        zone == ZoneType.Stack && casters.TryGetValue(card.Ref, out var caster) ? caster : null);
+                    var captured = zone == ZoneType.Stack && spells.TryGetValue(card.Ref, out var spell)
+                        ? Captured.Of(card, zone, player, layers, spell.Caster, commanderManaValue: spell.CommanderManaValue)
+                        : Captured.Of(card, zone, player, layers, null);
                     objects.Add(captured);
                     byRef.Add(card.Ref, captured);
+                }
+
+                // CR 601.2a, 903.3e. The projected library exposes the next
+                // card. Keep the omitted commander's mana value separately.
+                if (zone != ZoneType.Library || game.Commanders.Commanders.Count == 0
+                    || zoneView is not Zone { HasProjectedCards: true } library) continue;
+                foreach (var physical in library.ActualCardsView)
+                {
+                    if (physical is not Card { HasLeftTheGame: false } omitted || byRef.ContainsKey(omitted.Ref)
+                        || ReferenceEquals(omitted, entry?.Card) || game.Commanders.Of(omitted) is not { } commander)
+                        continue;
+                    omittedCommanderManaValues ??= [];
+                    var owner = new PlayerRef(commander.Owner);
+                    omittedCommanderManaValues[owner] = Math.Max(omittedCommanderManaValues.GetValueOrDefault(owner),
+                        Rules.SpellManaValue.Of(omitted));
                 }
             }
         }
@@ -338,7 +374,7 @@ internal static class LegacyBoard
                         copy.Timestamp, [source], ExpiresAt.Never), copy);
             }
 
-        return new LegacyCapture(BoardOf(game, objects), created, opaque);
+        return new LegacyCapture(BoardOf(game, objects, omittedCommanderManaValues), created, opaque);
 
         void AddCreated(ActiveEffect definition, ContinuousEffect effect)
         {
@@ -353,7 +389,8 @@ internal static class LegacyBoard
         }
     }
 
-    private static BoardState BoardOf(LiveGame game, List<Captured> objects) =>
+    private static BoardState BoardOf(LiveGame game, List<Captured> objects,
+        IReadOnlyDictionary<PlayerRef, int>? omittedCommanderManaValues = null) =>
         new(objects.Select(o => o.ToBoardObject()),
             game.Players.Select(p => new BoardPlayer(p.Ref, p.LifeTotal, p.SpellsCastThisTurn, p.ManaPool.Counts, p.HasMaxSpeed,
                 p.PoisonCounters > 0, ReferenceEquals(game.Monarch, p))))
@@ -361,6 +398,7 @@ internal static class LegacyBoard
             ActivePlayer = game.Services.Effects.ActivePlayer?.Ref,
             CreatureTypes = EveryCreatureType.Value,
             DepartedNames = game.Memory.DepartedNames(),
+            OmittedCommanderManaValues = omittedCommanderManaValues,
         };
 
     private static readonly Lazy<ImmutableHashSet<CardSubtype>> EveryCreatureType =
@@ -455,6 +493,7 @@ internal static class LegacyBoard
     /// <summary>A card of the game and what its board object is built from.</summary>
     private sealed class Captured
     {
+        private int? CommanderManaValue { get; init; }
         private Captured(Card card, ZoneType zone, PlayerRef owner, ObjectCharacteristics printed)
         {
             Card = card;
@@ -530,7 +569,7 @@ internal static class LegacyBoard
         }
 
         public static Captured Of(Card card, ZoneType zone, Player holder, ContinuousEffectsService layers, PlayerRef? caster,
-            ZoneMoveIntent? entry = null)
+            ZoneMoveIntent? entry = null, int? commanderManaValue = null)
         {
             var owner = (card.Owner ?? holder).Ref;
             var controller = caster ?? (card.Controller ?? card.Owner ?? holder).Ref;
@@ -549,7 +588,7 @@ internal static class LegacyBoard
                     Abilities = card.Abilities.OfType<KeywordAbility>()
                         .Select(k => AbilityInstance.Printed(new AbilityDef.Keyword(k.Keyword))).ToImmutableArray(),
                     Controller = controller,
-                });
+                }) { CommanderManaValue = commanderManaValue };
             }
 
             // The keywords a grant put on the permanent come from the grant's own
@@ -576,6 +615,7 @@ internal static class LegacyBoard
             {
                 HasCreatureRow = seededCreature is not null,
                 Entry = entry,
+                CommanderManaValue = commanderManaValue,
             };
 
             // CR 708.2: a face-down permanent has none of its card's abilities.
@@ -642,6 +682,8 @@ internal static class LegacyBoard
                 AttackingAlone = attacking && combat!.IsAttackingAlone(permanent!),
                 BlockedAttackers = blocking ? [.. combat!.AttackerRefsBlockedBy(permanent!)] : [],
                 Commander = (Card.Controller ?? Card.Owner)?.Game?.Commanders.IsCommander(Card) == true,
+                CommanderManaValueOverride = Zone == ZoneType.Exile && Card.IsExiledFaceDown && !Card.IsProjectingCastFace
+                    ? 0 : CommanderManaValue,
                 Blocked = onBattlefield && Entry is null && permanent!.IsBlocked(),
                 FaceDown = onBattlefield && permanent!.IsFaceDown,
             };

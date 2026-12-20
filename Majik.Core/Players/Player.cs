@@ -911,25 +911,39 @@ public class Player
         if (!TryReplaceMana(ref mana, source)) return [];
         var units = DepositMana(mana, source, lasts, restriction, rider);
         if (!mana.IsZero)
-            Mana.TriggeredMana.ResolveNow(Mana.TriggeredMana.OnAdded(this, Game?.TryGet(source), mana));
+            Mana.TriggeredMana.ResolveNow(Mana.TriggeredMana.OnAdded(this, ManaProducer(source), mana));
         return units;
     }
 
     internal async ValueTask AddManaToPoolAsync(ValueObjects.ManaCost mana, Cards.ObjectRef source,
         Mana.ManaDuration lasts, Abilities.ResolutionContext context)
     {
-        if (!TryReplaceMana(ref mana, source)) return;
-        DepositMana(mana, source, lasts);
-        await Mana.TriggeredMana.ResolveAddedAsync(this, Game?.TryGet(source), mana, view: context.Game, ct: context.Ct)
-            .ConfigureAwait(false);
+        if (!TryReplaceMana(ref mana, source, context)) return;
+        var copy = source.IsSpellCopy ? ManaProducer(source, context) : null;
+        DepositMana(mana, source, lasts, snow: source.IsSpellCopy ? Mana.ManaUnit.IsSnowSource(copy) : null);
+        await Mana.TriggeredMana.ResolveAddedAsync(this, source.IsSpellCopy ? copy : Game?.TryGet(source),
+            mana, view: context.Game, ct: context.Ct).ConfigureAwait(false);
     }
 
-    private bool TryReplaceMana(ref ValueObjects.ManaCost mana, Cards.ObjectRef source)
+    private object? ManaProducer(Cards.ObjectRef source, Abilities.ResolutionContext? context = null)
+    {
+        if (!source.IsSpellCopy) return Game?.TryGet(source);
+        var spell = context?.ResolvingSpellCopy ?? Game?.Services.Stack.CurrentlyResolving as Spells.Spell;
+        return spell is { IsCopy: true } && spell.Id == source.CardId ? spell : null;
+    }
+
+    private bool TryReplaceMana(ref ValueObjects.ManaCost mana, Cards.ObjectRef source,
+        Abilities.ResolutionContext? context = null)
     {
         // An already lost player still reaches DepositMana's invalid-action check.
         if (_hasLost || Game?.Services.Replacements.Has<Effects.ManaAddition>() != true) return true;
-        var producer = Game.TryGet(source);
-        var controller = producer?.Controller ?? producer?.Owner;
+        var producer = ManaProducer(source, context);
+        var controller = producer switch
+        {
+            Spells.ISpell spell => spell.Controller,
+            Cards.ICard card => card.Controller ?? card.Owner,
+            _ => null,
+        };
         var orders = Mana.ManaEventGraph.Outcomes(this, producer, mana, controller);
         var index = Mana.ManaEventGraph.ChooseOrder(this, orders, null, source, false);
         // CR 104.3a, 614.5, 800.4a. A concession at the question also leaves one-shots unused.
@@ -955,7 +969,7 @@ public class Player
         }
 
         var units = Mana.ManaUnit.Of(mana, source, lasts, restriction, rider,
-            snow ?? Mana.ManaUnit.IsSnowSource(Game?.TryGet(source)));
+            snow ?? Mana.ManaUnit.IsSnowSource(ManaProducer(source)));
         _manaPool = _manaPool.Add(units);
         Game?.Services.Effects.PoolChanged();
         return units;

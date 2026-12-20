@@ -101,6 +101,7 @@ public sealed class PtEffectsAsDataTests
         Quantity.Count(Selector.CardsIn(ZoneType.Graveyard, ObjectFilter.OwnedByYou)),
         GreatestControlledCreaturePower,
         Quantity.YourLife,
+        Quantity.YourGreatestCommanderManaValue,
         Quantity.Unspent(),
         Quantity.Unspent(ManaColor.Green),
         Quantity.CountersOnSource(CounterType.Charge),
@@ -139,6 +140,8 @@ public sealed class PtEffectsAsDataTests
         var view = capture.Compute();
         GreatestControlledCreaturePower.Evaluate(new EffectScope(view, source.Ref, game.Alice.Ref), source.Ref)
             .Should().Be(4, "Alice's 1/2 gains 3 power and Bob's 5/2 is outside her group");
+        Quantity.YourGreatestCommanderManaValue.Evaluate(new EffectScope(view, source.Ref, game.Alice.Ref), source.Ref)
+            .Should().Be(2, "the designated Elf has mana cost {1}{G}");
         Permanent[] permanents = [elf, other, theirs, token, source, aura];
 
         var filters = Filters(game.Bob.Ref);

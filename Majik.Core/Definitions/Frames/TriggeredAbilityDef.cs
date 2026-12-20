@@ -46,7 +46,7 @@ public enum Referent
 }
 
 /// <summary>What a triggered ability watches for (CR 603.1), as data.</summary>
-public abstract record TriggerDef : IDefinitionData
+public abstract partial record TriggerDef : IDefinitionData
 {
     private TriggerDef() { }
 
@@ -499,7 +499,12 @@ public sealed record TriggeredAbilityDef : FrameDef
         new EffectDef.ModifyPt(new Affected.ThisObject(), new QuantityDef.Fixed(power),
             new QuantityDef.Fixed(toughness), DurationDef.UntilEndOfTurn));
 
-    internal override void Materialize(FrameBuildContext context) => context.Add(Build(context.Card, context.Owner));
+    internal override void Materialize(FrameBuildContext context)
+    {
+        if (When is TriggerDef.Reflexive)
+            throw new InvalidOperationException("A resolving instruction creates a reflexive firing (CR 603.12).");
+        context.Add(Build(context.Card, context.Owner));
+    }
 
     /// <summary>The ability this frame gives <paramref name="card"/>, built for
     /// <paramref name="builtFor"/>: what <see cref="Materialize"/> adds, and what a card factory
