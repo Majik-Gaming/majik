@@ -334,6 +334,8 @@ Majik.Core/Definitions/Effects/AttackAsThoughNoDefender.cs	Majik.Core.Api.Tests	
 Majik.Core/Definitions/Effects/AttackAsThoughNoDefender.cs	Majik.Bot.Tests	class	Search.IdleActivationTests	-	#6283: bot use of the permission
 Majik.Core/Definitions/Frames/ActivatedAbilityDef.cs	Majik.Bot.Tests	class	Search.IdleActivationTests	-	#6283: binding the source-aware bot predicate
 Majik.Core/Combat/BlockLegality.cs	Majik.Core.Api.Tests	class	Families.AttackPermissionAllocationTests	-	#6283: the allocation-free declaration question
+Majik.Core/Combat/BlockLegality.cs	Majik.Core.Api.Tests	class	Families.ColorEvasionLinesInAGameTests	-	Live color and artifact restrictions on block offers and declarations
+Majik.Core/CardText/Families/ColorEvasionFamily.cs	Majik.Core.Api.Tests	class	Families.ColorEvasionLinesInAGameTests	-	Standalone Fear and Intimidate readings and gameplay proofs
 Majik.Core/CardText/Families/StaticCombatRestrictionFamily.cs	Majik.Core.Api.Tests	class	Families.StaticCombatRestrictionInAGameTests	-	#6246: live static combat restrictions in games
 Majik.Core/CardText/Families/StaticCombatRestrictionFamily.cs	Majik.Core.Api.Tests	class	Families.StaticCombatRestrictionProofTests	-	#6246: whole-line restriction proofs and negative cases
 Majik.Core/CardText/Families/StaticCombatRestrictionFamily.cs	Majik.Core.Api.Tests	class	Families.AttachedCombatRestrictionInAGameTests	-	#6247: attached restrictions in both card build routes

@@ -20,15 +20,14 @@ public sealed class ColorEvasionFamily : WholeLineFamily
             ],
         };
 
-    protected override LineReading? ReadLine(string text, CardEntity? card)
+    protected override LineReading? ReadPrintedLine(PrintedLine printed, CardEntity card, string text)
     {
-        if (card is null || card.Faces.Count != 0) return null;
+        if (printed.Face is not null || card.Faces.Count != 0) return null;
         var start = text.AsSpan().TrimStart();
         if (!start.StartsWith("Fear", StringComparison.Ordinal) && !start.StartsWith("Intimidate", StringComparison.Ordinal))
             return null;
         var marker = LineText.Bare(text);
-        if (marker is not ("Fear" or "Intimidate") || !LineText.HasOneFace(card) || !LineText.IsA(card, "Creature")
-            || LineText.UnconditionalParagraph(card, marker) is not { Face: null })
+        if (marker is not ("Fear" or "Intimidate") || !LineText.HasOneFace(card) || !LineText.IsA(card, "Creature"))
             return null;
         return new LineReading(Name, marker.ToLowerInvariant());
     }

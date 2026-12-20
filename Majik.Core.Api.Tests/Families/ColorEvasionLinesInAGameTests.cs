@@ -112,7 +112,7 @@ public sealed class ColorEvasionProof : WholeLineProof<ColorEvasionFamily>
 }
 
 [Trait("Category", "Guard")]
-[CatalogOwner(typeof(ColorEvasionFamily))]
+[CatalogOwner(6124, "family:color-evasion")]
 [PlaysFamily("color-evasion")]
 public sealed class ColorEvasionLinesInAGameTests(ITestOutputHelper output)
 {
