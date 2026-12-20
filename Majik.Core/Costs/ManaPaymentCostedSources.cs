@@ -533,7 +533,7 @@ public sealed partial class ManaPaymentResolver
         // CR 602.5b — nor is one that has had its activation this turn.
         if (ability.IsUsedUpThisTurn) return false;
         if (ability.ExtraCost is { Mana: not null } price)
-            return !(ManaPaymentState.BaseAbility(ability) is ManaAbility mana && ManaRead.IsNever(mana.ConditionRead))
+            return ManaPaymentState.BaseAbility(ability) is not ManaAbility { ConditionRead.IsNever: true }
                 && (!ability.TapsAsCost || SummoningSicknessTapGate.CanTapForAbility(ability.Source))
                 && price.Energy <= ability.Controller.EnergyCounters
                 && (price.Life == 0 || price.DamageToController > 0 || Rules.LifePayment.CanPay(ability.Controller, price.Life))

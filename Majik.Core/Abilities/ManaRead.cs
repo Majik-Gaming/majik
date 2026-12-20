@@ -19,20 +19,20 @@ namespace Majik.Core.Abilities;
 internal enum ManaReadFrom { Battlefield, Graveyard, SourceCounters, FixedChoice, CouldProduce }
 
 internal sealed class ManaRead<T>(ManaReadFrom from, Func<ManaPaymentState?, T> evaluate, Sublayer? through = null,
-    bool basicLandTypesOnly = false)
+    bool basicLandTypesOnly = false, bool isNever = false)
 {
     internal ManaReadFrom From => from;
     internal Sublayer? Through => through;
     internal bool BasicLandTypesOnly => basicLandTypesOnly;
+    internal bool IsNever => isNever;
     internal T Live() => evaluate(null);
     internal T In(ManaPaymentState state) => evaluate(state);
 }
 
 internal static class ManaRead
 {
-    private static readonly ManaRead<bool> Never = new(ManaReadFrom.FixedChoice, _ => false);
-
-    internal static bool IsNever(ManaRead<bool>? condition) => ReferenceEquals(condition, Never);
+    private static Func<bool> NeverMatches() =>
+        new ManaRead<bool>(ManaReadFrom.FixedChoice, static _ => false, isNever: true).Live;
 
     // The transition and ManaAbility already check declared player costs.
     // Use this for source checks the transition can account for, such as counters.
@@ -89,7 +89,7 @@ internal static class ManaRead
 
     internal static Func<bool> ControlsSubtype(Permanent source, params CardSubtype[] types)
     {
-        if (types.Length == 0) return Never.Live;
+        if (types.Length == 0) return NeverMatches();
         var filter = ObjectFilter.Is(types[0]);
         for (var i = 1; i < types.Length; i++) filter |= ObjectFilter.Is(types[i]);
         return Controls(source, filter, Sublayer.Type, needsBoardFacts: false,
@@ -102,7 +102,7 @@ internal static class ManaRead
     private static Func<bool> Controls(Permanent source, ObjectFilter filter, Sublayer through, bool needsBoardFacts,
         bool basicLandTypesOnly = false)
     {
-        if (!LiveDefinition.SupportsActivationCondition(filter)) return Never.Live;
+        if (!LiveDefinition.SupportsActivationCondition(filter)) return NeverMatches();
 
         var supportsProjection = LiveDefinition.Supports(filter);
 
