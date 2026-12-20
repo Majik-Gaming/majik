@@ -531,6 +531,8 @@ Majik.Core/CardText/Families/TriggeredLineFamily.cs	Majik.Core.Api.Tests	class	F
 Majik.Core/Definitions/Frames/FixedMonstrosityDef.cs	Majik.Core.Tests	class	Definitions.DefinitionFrameBuildGuardTests	-	Fixed Monstrosity builds and rebinds a paid activation
 Majik.Core/Definitions/Frames/ColorProtectionDef.cs	Majik.Core.Tests	class	Definitions.DefinitionFrameBuildGuardTests	-	A typed color protection frame installs its real restriction on a copy
 Majik.Core/Definitions/Frames/ColorProtectionDef.cs	Majik.Core.Tests	class	Rules.ProtectionQualityGuardTests	-	A typed protection marker uses the shared protection description
+Majik.Core/CardText/Families/IntrinsicColorProtectionFamily.cs	Majik.Core.Api.Tests	class	Families.IntrinsicColorProtectionInAGameTests	-	CR 702.16: each printed color limits targeting, attachments, blocking and damage
+Majik.Core/CardText/Families/IntrinsicColorProtectionFamily.cs	Majik.Core.Tests	class	CardText.Families.IntrinsicColorProtectionWriterTests	-	CR 702.16g: exact standalone wording and ordered color frames
 Majik.Core/CardData/Defined/StormbreathDragon.cs	Majik.Core.Api.Tests	class	Families.FixedMonstrosityInAGameTests	-	Both printed Monstrosity lines, protection and strict admission
 Majik.Core/Domain/DomainEvents/BecameMonstrousEvent.cs	Majik.Core.Api.Tests	class	EventPayloadCoverageTests	-	Monstrosity is an internal trigger input with no wire payload
 Majik.Core/Domain/DomainEvents/BecameMonstrousEvent.cs	Majik.Core.Api.Tests	class	Families.FixedMonstrosityInAGameTests	-	Capture the exact object and controller when the designation changes

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Vedalken Outlander	hash	8af9af3034aa3fda	
+Vedalken Outlander	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W}{U} Artifact Creature — Vedalken Scout 2/2
+Vedalken Outlander	1	family:intrinsic-color-protection(red)	Protection from red

@@ -44,7 +44,7 @@ public static class PrintedKeywordLines
     private static readonly Regex Cycling = new(@"^(?<name>(?:[A-Za-z]+ )*[A-Za-z]+cycling) (?<cost>(\{[^{}]+\})+)\z",
         RegexOptions.Compiled | RegexOptions.IgnoreCase);
     private static readonly Regex SingleGeneric = new(@"^\{(\d+)\}$", RegexOptions.Compiled);
-    private static readonly Regex ConditionalSection = new(@"^(LEVEL \d|STATION \d|\{[^}]*\}(\{[^}]*\})*: Level \d)",
+    private static readonly Regex ConditionalSection = new(@"^(LEVEL \d|\{[^}]*\}(\{[^}]*\})*: Level \d)",
         RegexOptions.Compiled);
 
     /// <summary>Keywords whose parameter is a quality phrase (CR 702.11, 702.16, 702.41, 702.47, 702.72, 702.167, 702.5).</summary>
@@ -73,7 +73,7 @@ public static class PrintedKeywordLines
             var quoted = quotation.InQuotation;
             quotation.Read(line);
             if (quoted) continue;
-            if (ConditionalSection.IsMatch(line)) break;
+            if (ConditionalSection.IsMatch(line) || LineSplitter.IsStationBoundary(line)) break;
             if (TryParseLine(line, out var keywords)) result.AddRange(keywords);
         }
         return result;
@@ -104,7 +104,7 @@ public static class PrintedKeywordLines
         return keywords.Count > 0;
     }
 
-    /// <summary>Split at ", " and "; " outside braces.</summary>
+    /// <summary>Split at ", " and "; " outside braces and protection quality lists (CR 702.16g).</summary>
     private static IEnumerable<string> SplitParts(string line)
     {
         var depth = 0;
@@ -116,6 +116,12 @@ public static class PrintedKeywordLines
             else if (ch == '}') depth--;
             else if (depth == 0 && (ch == ',' || ch == ';') && i + 1 < line.Length && line[i + 1] == ' ')
             {
+                if (ch == ',' && line.AsSpan(start, i - start).StartsWith("Protection from ", StringComparison.OrdinalIgnoreCase))
+                {
+                    var rest = line.AsSpan(i + 2);
+                    if (rest.StartsWith("from ", StringComparison.OrdinalIgnoreCase)
+                        || rest.StartsWith("and from ", StringComparison.OrdinalIgnoreCase)) continue;
+                }
                 yield return line[start..i].Trim();
                 start = i + 2;
             }

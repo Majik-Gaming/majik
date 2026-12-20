@@ -1,0 +1,5 @@
+card	line	proved by	text
+Knight of Infamy	hash	9027577529922f96	
+Knight of Infamy	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Creature — Human Knight 2/1
+Knight of Infamy	1	family:intrinsic-color-protection(white)	Protection from white
+Knight of Infamy	2	family:exalted(1)	Exalted

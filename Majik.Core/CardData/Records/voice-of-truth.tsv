@@ -1,0 +1,4 @@
+card	line	proved by	text
+Voice of Truth	hash	1c8b2d44f87a85b6	
+Voice of Truth	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Creature — Angel 2/2
+Voice of Truth	1	family:intrinsic-color-protection(flying;white)	Flying, protection from white

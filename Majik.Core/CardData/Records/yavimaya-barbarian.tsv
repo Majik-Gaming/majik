@@ -1,0 +1,4 @@
+card	line	proved by	text
+Yavimaya Barbarian	hash	a6b5c9591475aa87	
+Yavimaya Barbarian	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{R}{G} Creature — Elf Barbarian 2/2
+Yavimaya Barbarian	1	family:intrinsic-color-protection(blue)	Protection from blue
