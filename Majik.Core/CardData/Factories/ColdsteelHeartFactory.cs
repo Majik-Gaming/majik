@@ -36,7 +36,7 @@ namespace Majik.Core.CardData.Factories;
 /// <see cref="ChooseColorReplacement"/> that stamps the controller's pick onto
 /// the holder as the artifact enters (the same machinery the land members of the
 /// family — Sunken Citadel, Temple of the Dragon Queen — use via
-/// <see cref="ChooseColorLandBinder"/>). Until the choice resolves the holder
+/// <see cref="ChooseColorPermanentBinder"/>). Until the choice resolves the holder
 /// sits at its seeded default (White), so exactly ONE colour is producible —
 /// strictly narrower than the old over-permissive five-WUBRG modelling and never
 /// the wrong quantity.
@@ -84,26 +84,8 @@ public static class ColdsteelHeartFactory
     {
         ArgumentNullException.ThrowIfNull(owner);
         var artifact = (Artifact)CardDefinitionFactory.Build(Definition, owner);
-        Permanent abilitySource = artifact;
-
-        // CR 614.12 — one shared per-card choice holder seeded to a
-        // deterministic default (White), so a pre-ETB / no-agent activation
-        // produces exactly ONE colour. The overlay ChooseColorReplacement
-        // stamps the agent's real pick as the artifact enters.
-        var choice = ColorChoice.Declare(artifact, ManaColor.White);
-
-        // "{T}: Add one mana of the chosen color." — a single dynamic-output
-        // ManaAbility reading the holder (CR 605.1a). The printed seed (the
-        // current chosen colour's pip) lets pre-activation inspectors see a real
-        // colour; livePreview keeps ManaGenerated tracking the live choice.
-        artifact.AddAbility(new ManaAbility(
-            source: artifact,
-            controller: owner,
-            manaGenerator: ManaRead.FixedChoice(choice.SinglePip),
-            canActivateCheck: ManaRead.Cost(() => !abilitySource.IsTapped),
-            printedManaGenerated: choice.SinglePip(),
-            spendRestriction: null,
-            livePreview: () => choice.SinglePip()));
+        var choice = ColorChoice.Declare(artifact);
+        artifact.AddAbility(new ChosenColorManaAbility(artifact, owner, choice, doubled: false));
 
         return artifact;
     }
