@@ -2593,6 +2593,54 @@
    "run": 50446518040
   },
   {
+   "name": "boast-declaration-6660",
+   "pr": 6660,
+   "base": "c0e68be97d7a00b6a7141f695df2ae259f8f2338",
+   "head": "b227e9c44f7a4e699f3faedaf1422344231492b2",
+   "digest": "e0fabc07687aed3dcbed6841991857f9fbdb4437857c4d37908506a3f762902e",
+   "logged": false,
+   "touched": [
+    {
+     "project": "Majik.Core.Api.Tests",
+     "class": "DeckCardBehaviour.AttackEventQualificationInAGameTests"
+    },
+    {
+     "project": "Majik.Core.Tests",
+     "class": "CardText.TriggeredFrameFamilyTests"
+    },
+    {
+     "project": "Majik.Core.Tests",
+     "class": "Simulation.FrameTriggersInAForkTests"
+    }
+   ],
+   "expect": [
+    {
+     "project": "Majik.Core.Api.Tests",
+     "class": "DeckCardBehaviour.OnceEachTurnCardsInAGameTests",
+     "methods": [
+      "OnceEachTurn_PerObject"
+     ],
+     "via": "path"
+    }
+   ],
+   "paths": [
+    "Majik.Core.Api.Tests/DeckCardBehaviour/AttackEventQualificationInAGameTests.cs",
+    "Majik.Core.Tests/CardText/TriggeredFrameFamilyTests.cs",
+    "Majik.Core.Tests/Simulation/FrameTriggersInAForkTests.cs",
+    "Majik.Core/CardText/Families/PutCountersOnTargetFamily.cs",
+    "Majik.Core/CardText/Families/TriggeredLineFamily.Source.cs",
+    "Majik.Core/CardText/Families/Triggers/AttacksSelfTriggerFamily.cs",
+    "Majik.Core/CardText/Families/Triggers/TriggerPhrases.cs",
+    "Majik.Core/Combat/CombatState.cs",
+    "Majik.Core/Combat/Declarations/AttackDeclaring.cs",
+    "Majik.Core/Definitions/Frames/TriggeredAbilityDef.cs",
+    "Majik.Core/Game/TurnDriver.cs",
+    "Majik.Core/Game/TurnState.cs",
+    "tools/covering-tests.tsv"
+   ],
+   "run": 50548996212
+  },
+  {
    "name": "characteristics-owner-6662",
    "pr": 6662,
    "base": "a0c1fa73503ccb8ddd3192cd14add075bd50cebf",
