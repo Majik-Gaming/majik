@@ -32,30 +32,57 @@ namespace Majik.Core.Api.Tests.Families;
 public sealed partial class SkarrganHellkiteInAGameTests
 {
     private const string Hellkite = "Skarrgan Hellkite";
+    private const string Arynx = "Frenzied Arynx";
+    private const string Beast = "Wrecking Beast";
+    private const string Wrecker = "Ghor-Clan Wrecker";
     public static readonly IReadOnlyDictionary<string, string> NotYet = new Dictionary<string, string>();
-    public static bool Selects(CardEntity card) => card.Name == Hellkite;
+    public static bool Selects(CardEntity card) => card.Name is Hellkite or Arynx or Beast or Wrecker;
 
     [Theory]
-    [InlineData(true)]
-    [InlineData(false)]
-    public async Task RiotChangesTheSizeOrLetsTheNewDragonAttack(bool counter)
+    [InlineData(Hellkite, "3RR", 4, "Flying", true)]
+    [InlineData(Hellkite, "3RR", 4, "Flying", false)]
+    [InlineData(Arynx, "2RG", 3, "Trample", true)]
+    [InlineData(Arynx, "2RG", 3, "Trample", false)]
+    [InlineData(Beast, "5GG", 6, "Trample", true)]
+    [InlineData(Beast, "5GG", 6, "Trample", false)]
+    [InlineData(Wrecker, "3R", 2, "Menace", true)]
+    [InlineData(Wrecker, "3R", 2, "Menace", false)]
+    public async Task RiotChangesTheSizeOrLetsTheNewCreatureAttack(string name, string mana, int size, string keyword, bool counter)
     {
         using var game = new TestGame();
         var you = game.Alice;
         game.SetTurn(you);
+        var creature = (Permanent)game.Place(you, name, ZoneType.Hand);
         var enters = new List<(int Counters, bool Haste)>();
         game.Services.EventBus.Subscribe<CardMovedEvent>(move =>
         {
-            if (move.Card is Permanent { Name: Hellkite } dragon && move.ToZone == ZoneType.Battlefield)
-                enters.Add((dragon.Counters.Count(CounterType.PlusOnePlusOne), CombatAbilities.HasHaste(dragon)));
+            if (ReferenceEquals(move.Card, creature) && move.ToZone == ZoneType.Battlefield)
+                enters.Add((creature.Counters.Count(CounterType.PlusOnePlusOne), CombatAbilities.HasHaste(creature)));
         });
-        var hellkite = await Enter(game, you, counter);
+        game.AddMana(you, mana);
+        game.Script(you).QueueYesNo(counter);
+        Assert.True(await game.CastAsync(you, creature));
+        await game.ResolveAsync();
 
         Assert.Equal((counter ? 1 : 0, !counter), Assert.Single(enters));
-        Assert.Equal(counter ? 5 : 4, hellkite.GetEffectivePower());
-        Assert.Equal(counter ? 5 : 4, hellkite.GetEffectiveToughness());
-        Assert.True(hellkite.HasEffectiveKeyword("Flying"));
-        Assert.Equal(!counter, BlockLegality.CanAttack(hellkite, out _));
+        Assert.Equal(counter ? size + 1 : size, creature.GetEffectivePower());
+        Assert.Equal(counter ? size + 1 : size, creature.GetEffectiveToughness());
+        Assert.True(creature.HasEffectiveKeyword(keyword));
+        Assert.Equal(!counter, BlockLegality.CanAttack(creature, out _));
+    }
+
+    [Fact]
+    public async Task AnOptInTestDefaultOnlyAnswersUnscriptedRiotChoices()
+    {
+        using var game = new TestGame();
+        game.UseRiotCounterForUnscriptedEntry();
+        var defaulted = (Permanent)await game.EnterAsync(game.Alice, Hellkite);
+        var scripted = await Enter(game, game.Alice, counter: false);
+        Assert.Equal(1, defaulted.Counters.Count(CounterType.PlusOnePlusOne));
+        Assert.False(CombatAbilities.HasHaste(defaulted));
+        Assert.Equal(0, scripted.Counters.Count(CounterType.PlusOnePlusOne));
+        Assert.True(CombatAbilities.HasHaste(scripted));
+        await Assert.ThrowsAsync<InvalidOperationException>(() => game.EnterAsync(game.Alice, "Hallowed Fountain"));
     }
 
     [Theory]
@@ -107,8 +134,10 @@ public sealed partial class SkarrganHellkiteInAGameTests
         Assert.True(CombatAbilities.HasHaste(walker));
     }
 
-    [Fact]
-    public async Task AGrantedRiotAndThePrintedRiotEachOfferAChoice()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task AGrantedRiotAndThePrintedRiotEachOfferAChoice(bool takeCounter)
     {
         using var game = new TestGame();
         var you = game.Alice;
@@ -116,21 +145,36 @@ public sealed partial class SkarrganHellkiteInAGameTests
         var creatures = Selector.Permanents(ObjectFilter.Is(CardType.Creature) & ObjectFilter.YouControl);
         game.Services.Effects.Register(new DefinedStaticEffect(
             ContinuousEffectDef.Of(creatures, new LayerPart.Abilities(AbilityChange.AddKeywords(["Riot"]))), Layer.Abilities, source));
-        game.Script(you).QueueYesNo(true);
+        var answered = new List<bool>();
+        game.Services.Decisions.Decided += answer =>
+        {
+            if (answer.Decision is Majik.Core.Decisions.YesNo choice && choice.Context.Prompt.StartsWith("Riot:", StringComparison.Ordinal))
+                answered.Add(Assert.IsType<bool>(answer.Answer));
+        };
+        game.Script(you).QueueYesNo(takeCounter);
         var hellkite = await Enter(game, you, counter: false);
 
-        Assert.Equal(1, hellkite.Counters.Count(CounterType.PlusOnePlusOne));
+        Assert.Equal([takeCounter, false], answered);
+        Assert.Equal(takeCounter ? 1 : 0, hellkite.Counters.Count(CounterType.PlusOnePlusOne));
         Assert.True(CombatAbilities.HasHaste(hellkite));
+        Assert.Single(game.Services.Effects.RegisteredEffects.OfType<DefinedEffect>(),
+            effect => Equals(effect.Def, RiotReplacement.Haste));
     }
 
     [Fact]
-    public async Task RiotHasteStaysWithItsIncarnationAcrossControlButIsNotCopied()
+    public async Task RiotHasteStaysWithItsIncarnationAcrossControlAndFaceDownButIsNotCopied()
     {
         using var game = new TestGame();
         var dragon = await Enter(game, game.Alice, counter: false);
         game.Services.Effects.Register(ControlEffects.Gain(dragon, game.Bob));
         game.Services.Effects.ExpireEndOfTurn();
         Assert.Same(game.Bob, dragon.Controller);
+        Assert.True(CombatAbilities.HasHaste(dragon));
+        dragon.MarkFaceDown();
+        Assert.False(dragon.HasEffectiveKeyword("Riot"));
+        Assert.False(dragon.HasEffectiveKeyword("Flying"));
+        Assert.True(CombatAbilities.HasHaste(dragon));
+        dragon.TurnFaceUp();
         Assert.True(CombatAbilities.HasHaste(dragon));
 
         game.Script(game.Bob).QueueFromPile(dragon);
@@ -143,6 +187,8 @@ public sealed partial class SkarrganHellkiteInAGameTests
 
         var old = dragon.Ref;
         game.Leave(dragon, ZoneType.Exile);
+        Assert.DoesNotContain(game.Services.Effects.RegisteredEffects.OfType<DefinedEffect>(),
+            effect => Equals(effect.Def, RiotReplacement.Haste));
         game.Script(game.Alice).QueueYesNo(true);
         await game.EnterAsync(game.Alice, dragon);
         Assert.NotEqual(old, dragon.Ref);

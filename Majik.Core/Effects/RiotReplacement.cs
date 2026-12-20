@@ -89,5 +89,5 @@ internal sealed class RiotReplacement(Permanent card, string name, object key) :
 
     private static ZoneMoveIntent Choose(ZoneMoveIntent intent, bool addCounter) => addCounter
         ? intent with { PlusOneCountersOnEnter = checked(intent.PlusOneCountersOnEnter + 1) }
-        : intent with { RiotHasteGrants = checked(intent.RiotHasteGrants + 1) };
+        : intent.RiotHasteOnEntry ? intent : intent with { RiotHasteOnEntry = true };
 }

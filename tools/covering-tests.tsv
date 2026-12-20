@@ -417,6 +417,11 @@ Majik.Core/Definitions/Frames/StaticAdditionalEntryCountersDef.cs	Majik.Core.Api
 Majik.Core/Effects/EntryKeywordChoices.cs	Majik.Core.Api.Tests	class	Families.UnleashEntryInAGameTests	-	CR 614.12: independently replaced prospective keyword occurrences
 Majik.Core/Effects/EntryKeywordChoices.cs	Majik.Core.Api.Tests	class	Families.SkarrganHellkiteInAGameTests	-	CR 702.136: copied and granted Riot instances
 Majik.Core/Effects/RiotReplacement.cs	Majik.Core.Api.Tests	class	Families.SkarrganHellkiteInAGameTests	-	Riot choices, counter replacement and haste on this incarnation
+Majik.Core/Services/ZoneService.cs	Majik.Core.Tests	class	Layers.SimultaneousDurationGuardTests	-	Riot grants haste once when its entrant commits
+Majik.Core/Effects/RiotReplacement.cs	Majik.Core.Tests	class	Simulation.FaceDownRegistrationsGuardTests	-	Printed registrations and the Riot entry effect have distinct lifetimes
+Majik.Core/CardText/Families/CounterGatedDividedDamageFamily.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.ActivationConditionControlGuardTests	-	The restriction follows the source counter after a control change
+Majik.TestSupport/TestGame.cs	Majik.Core.Api.Tests	class	Families.SkarrganHellkiteInAGameTests	-	Riot fixture default preserves scripted and unrelated choices
+Majik.Core.Api.Tests/NodePilot/Seating.cs	Majik.Core.Api.Tests	class	Families.CombatKeywordCells	-	Copied printed combat keywords with an independent Riot choice
 Majik.Core/Effects/CounterAddIntent.cs	Majik.Core.Api.Tests	class	Families.SkarrganHellkiteInAGameTests	-	CR 614.12: the Riot choice and counter placement share prospective types
 Majik.Core/Services/EntryCounters.cs	Majik.Core.Tests	class	Services.EntryCountersSyncPathTests	-	synchronous entry uses the same replacement and commits the result
 Majik.Core/Services/EntryCounters.cs	Majik.Core.Api.Tests	class	Families.SkarrganHellkiteInAGameTests	-	CR 122.6: prospective counter prohibitions apply to the committed entry

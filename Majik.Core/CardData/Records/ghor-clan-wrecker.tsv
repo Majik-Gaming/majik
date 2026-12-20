@@ -1,5 +1,5 @@
 card	line	proved by	text
 Ghor-Clan Wrecker	hash	034f711b7679158d	
-Ghor-Clan Wrecker	0	-	{3}{R} Creature — Human Warrior 2/2
-Ghor-Clan Wrecker	1	-	Riot
+Ghor-Clan Wrecker	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R} Creature — Human Warrior 2/2
+Ghor-Clan Wrecker	1	family:riot(this)	Riot
 Ghor-Clan Wrecker	2	family:combat-keyword(menace)	Menace

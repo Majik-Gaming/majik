@@ -1,5 +1,5 @@
 card	line	proved by	text
 Wrecking Beast	hash	5e2467b317d4a378	
-Wrecking Beast	0	-	{5}{G}{G} Creature — Beast 6/6
-Wrecking Beast	1	-	Riot
+Wrecking Beast	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{G}{G} Creature — Beast 6/6
+Wrecking Beast	1	family:riot(this)	Riot
 Wrecking Beast	2	family:combat-keyword(trample)	Trample

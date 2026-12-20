@@ -205,6 +205,7 @@ public sealed class CardBuildContextGuardTests
     public void EnterThenLeave_LeavesEveryServiceAsBeforeEntering(string name, ZoneType destination)
     {
         using var game = new TestGame();
+        game.UseRiotCounterForUnscriptedEntry();
         var owner = game.Alice;
         var s = game.Services;
         var card = game.Place(owner, name, ZoneType.Library);
@@ -275,6 +276,7 @@ public sealed class CardBuildContextGuardTests
     {
         // Not disposed here: the game's scope stays on the calling test.
         var game = new TestGame();
+        game.UseRiotCounterForUnscriptedEntry();
         var owner = game.Alice;
         var services = game.Services;
         var card = game.Game.CreateCard(owner, name);
