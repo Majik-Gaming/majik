@@ -18,10 +18,12 @@ namespace Majik.Core.Abilities;
 /// ignores tapping and costs: during a payment only a permanent leaving changes it.</remarks>
 internal enum ManaReadFrom { Battlefield, Graveyard, SourceCounters, FixedChoice, CouldProduce }
 
-internal sealed class ManaRead<T>(ManaReadFrom from, Func<ManaPaymentState?, T> evaluate, Sublayer? through = null)
+internal sealed class ManaRead<T>(ManaReadFrom from, Func<ManaPaymentState?, T> evaluate, Sublayer? through = null,
+    bool basicLandTypesOnly = false)
 {
     internal ManaReadFrom From => from;
     internal Sublayer? Through => through;
+    internal bool BasicLandTypesOnly => basicLandTypesOnly;
     internal T Live() => evaluate(null);
     internal T In(ManaPaymentState state) => evaluate(state);
 }
@@ -86,13 +88,15 @@ internal static class ManaRead
         if (types.Length == 0) return FixedChoice(() => false);
         var filter = ObjectFilter.Is(types[0]);
         for (var i = 1; i < types.Length; i++) filter |= ObjectFilter.Is(types[i]);
-        return Controls(source, filter, Sublayer.Type, needsBoardFacts: false);
+        return Controls(source, filter, Sublayer.Type, needsBoardFacts: false,
+            basicLandTypesOnly: types.All(BasicLandManaColors.IsBasicLandSubtype));
     }
 
     internal static Func<bool> Controls(Permanent source, ObjectFilter filter) =>
         Controls(source, filter, Sublayer.PtSwitch, needsBoardFacts: true);
 
-    private static Func<bool> Controls(Permanent source, ObjectFilter filter, Sublayer through, bool needsBoardFacts)
+    private static Func<bool> Controls(Permanent source, ObjectFilter filter, Sublayer through, bool needsBoardFacts,
+        bool basicLandTypesOnly = false)
     {
         if (!LiveDefinition.SupportsActivationCondition(filter)) return FixedChoice(() => false);
 
@@ -104,7 +108,8 @@ internal static class ManaRead
             if (controller is null) return false;
             if (state is not null)
             {
-                if (!state.TryCharacteristicView(through, needsBoardFacts, out var projected)) return false;
+                if (!state.TryCharacteristicView(through, needsBoardFacts, out var projected,
+                        intrinsicLandManaOnly: basicLandTypesOnly)) return false;
                 if (projected is not null)
                 {
                     if (!supportsProjection || !projected.TryGet(source.Ref, out var bearer)
@@ -126,7 +131,7 @@ internal static class ManaRead
                 if (card is Card candidate && state?.Unavailable.Contains(card) != true && LiveDefinition.Matches(filter, live, candidate))
                     return true;
             return false;
-        }, through).Live;
+        }, through, basicLandTypesOnly).Live;
     }
 
     internal static Func<T> Counters<T>(Permanent source, CounterType kind, Func<int, T> evaluate) =>

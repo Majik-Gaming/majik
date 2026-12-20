@@ -3,6 +3,7 @@ using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Costs;
 using Majik.Core.Effects;
+using Majik.Core.Layers;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
 using Majik.Core.ValueObjects;
@@ -233,6 +234,10 @@ public static class BlinkmothNexusFactory
 /// </summary>
 public sealed class BlinkmothAnimateLandEffect : ContinuousEffect
 {
+    private static readonly ContinuousEffectDef Animation = ContinuousEffectDef.Of(Selector.Source,
+        new LayerPart.Type(TypeChange.Add(types: [CardType.Artifact, CardType.Creature], subtypes: [CardSubtype.Blinkmoth])),
+        new LayerPart.Abilities(AbilityChange.AddKeywords("Flying")));
+
     private readonly Permanent _target;
 
     /// <summary>P/T the land's body reads as while animated (1/1).</summary>
@@ -251,6 +256,8 @@ public sealed class BlinkmothAnimateLandEffect : ContinuousEffect
     public Permanent Target => _target;
 
     public override Layer Layer => Layer.Type;
+    internal override bool PreservesIntrinsicLandMana => true;
+    internal override ContinuousEffectDef PaymentDefinition => Animation;
 
     public override Permanent? Source => _target;
 

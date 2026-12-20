@@ -219,11 +219,12 @@ public sealed partial class ManaPaymentResolver
             ManaPaymentState.BaseAbility(a) is ManaAbility { ReadsPaymentState: true }
             && !(landsStay && ReadsReflected(a))));
         var typeEffects = readsBoard && ManaPaymentState.HasTypeEffects(payer);
+        var basicLandTypeEffects = typeEffects && ManaPaymentState.HasTypeEffects(payer, intrinsicLandManaOnly: true);
         // A tap or its mana can change a later characteristic condition (CR 605.3a, 613).
         // Keep the activations in order and keep the identity of equally named sources.
         var characteristicOrder = readsBoard && groups.Any(g => g.Abilities.Any(ability =>
-            ManaPaymentState.BaseAbility(ability) is ManaAbility { ConditionRead.Through: { } last }
-            && (last > Sublayer.Type || typeEffects)));
+            ManaPaymentState.BaseAbility(ability) is ManaAbility { ConditionRead: { Through: { } last } condition }
+            && (last > Sublayer.Type || (condition.BasicLandTypesOnly ? basicLandTypeEffects : typeEffects))));
         var equivalent = new Dictionary<ICard, object>();
 
         // #5808, #5862, CR 601.2g — plain and order-free sources are decided

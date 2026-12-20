@@ -2,9 +2,11 @@ using FluentAssertions;
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
+using Majik.Core.Counters;
 using Majik.Core.Costs;
 using Majik.Core.Mana;
 using Majik.Core.Players.Agents;
+using Majik.Core.Services;
 using Majik.Core.ValueObjects;
 using Majik.Core.Zones;
 using Majik.TestSupport;
@@ -34,6 +36,25 @@ public sealed class ManaPaymentGroupedSourceTests(ITestOutputHelper output)
     }
 
     private static string Coloured(char symbol, int count) => string.Concat(Enumerable.Repeat($"{{{symbol}}}", count));
+
+    [Theory]
+    [InlineData(6)]
+    [InlineData(12)]
+    public void APlaneswalkerAnimationLeavesIndependentForestPaymentsGrouped(int forests)
+    {
+        using var game = new TestGame();
+        game.SetTurn(game.Alice);
+        var kaito = Place(game, "Kaito, Bane of Nightmares").Single();
+        CountersService.Add(kaito, CounterType.Loyalty);
+        kaito.IsEffectivelyCreature().Should().BeTrue();
+        var verge = Place(game, "Hushwood Verge").Single();
+        var lands = Place(game, "Forest", forests);
+
+        var (payment, _) = Select(game, $"{{{forests}}}{{W}}");
+        payment.Should().NotBeNull();
+        payment!.Steps!.Select(step => step.Source).Should().BeEquivalentTo(lands.Append(verge));
+        ManaPaymentResolver.SearchStatesTotal.Should().BeLessThanOrEqualTo(30 * forests);
+    }
 
     // Each filter nets one mana, so one Wastes and N filters make N + 1.
     [Theory]

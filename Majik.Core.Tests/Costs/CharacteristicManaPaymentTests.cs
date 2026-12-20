@@ -151,15 +151,19 @@ public sealed class CharacteristicManaPaymentTests
     }
 
     [Theory]
-    [InlineData(false, "verge")]
-    [InlineData(true, "verge")]
-    [InlineData(false, "dryad")]
-    [InlineData(true, "control")]
-    public async Task CreatureAnimationDoesNotPreventIndependentManaReads(bool kaito, string read)
+    [InlineData("Mutavault", "verge")]
+    [InlineData("Kaito, Bane of Nightmares", "verge")]
+    [InlineData("Mutavault", "dryad")]
+    [InlineData("Kaito, Bane of Nightmares", "control")]
+    [InlineData("Blinkmoth Nexus", "verge")]
+    [InlineData("Blinkmoth Nexus", "dryad")]
+    [InlineData("Blinkmoth Nexus", "control")]
+    [InlineData("Inkmoth Nexus", "verge")]
+    public async Task CreatureAnimationDoesNotPreventIndependentManaReads(string animation, string read)
     {
         using var game = new TestGame();
         game.SetTurn(game.Alice);
-        if (kaito)
+        if (animation == "Kaito, Bane of Nightmares")
         {
             var walker = game.Enter(game.Alice, KaitoBaneOfNightmaresFactory.Create(game.Alice, game.Services.Effects));
             CountersService.Add(walker, CounterType.Loyalty);
@@ -167,10 +171,7 @@ public sealed class CharacteristicManaPaymentTests
         }
         else
         {
-            var land = game.Enter(game.Alice, MutavaultFactory.Create(game.Alice, game.Services.Effects));
-            game.AddMana(game.Alice, "C");
-            (await game.ActivateAsync(game.Alice, land.Abilities.OfType<IActivatedAbility>().Single())).Should().BeTrue();
-            await game.ResolveAsync();
+            var land = await AnimateLand(game, animation);
             land.IsEffectivelyCreature().Should().BeTrue();
             land.Tap();
         }
@@ -201,28 +202,38 @@ public sealed class CharacteristicManaPaymentTests
         ((Permanent)second).IsTapped.Should().BeTrue();
     }
 
-    [Fact]
-    public async Task TheProjectedLandGrantReadsTheEarlierCreatureChange()
+    [Theory]
+    [InlineData("Mutavault", CardSubtype.Ninja)]
+    [InlineData("Blinkmoth Nexus", CardSubtype.Blinkmoth)]
+    [InlineData("Inkmoth Nexus", CardSubtype.Phyrexian)]
+    public async Task TheProjectedLandGrantReadsTheEarlierCreatureChange(string animation, CardSubtype addedSubtype)
     {
         using var game = new TestGame();
         game.SetTurn(game.Alice);
         // A cross-layer static enables the authoritative shared type pass in the live game.
         game.Place(game.Bob, "Bello, Bard of the Brambles");
-        var mutavault = game.Enter(game.Alice, MutavaultFactory.Create(game.Alice, game.Services.Effects));
         var grant = game.Place(game.Alice, new Artifact("Land grant", ""));
         game.Services.Effects.Register(TypeEffects.AddSubtypeToPermanents(grant,
-            ObjectFilter.Is(CardType.Land) & ObjectFilter.Is(CardType.Creature) & ObjectFilter.Is(CardSubtype.Ninja), CardSubtype.Plains));
-        game.AddMana(game.Alice, "C");
-        (await game.ActivateAsync(game.Alice, mutavault.Abilities.OfType<IActivatedAbility>().Single())).Should().BeTrue();
-        await game.ResolveAsync();
-        mutavault.Tap();
-        CurrentTypes.HasSubtype(mutavault, CardSubtype.Plains).Should().BeTrue();
+            ObjectFilter.Is(CardType.Land) & ObjectFilter.Is(CardType.Creature) & ObjectFilter.Is(addedSubtype), CardSubtype.Plains));
+        var land = await AnimateLand(game, animation);
+        land.Tap();
+        CurrentTypes.HasSubtype(land, CardSubtype.Plains).Should().BeTrue();
         game.Place(game.Alice, "Hushwood Verge");
         game.Place(game.Alice, "Hushwood Verge");
 
         var request = TestPayments.Request(game.Alice, "WW");
         request.Proposal.Should().NotBeNull();
         request.Check(PaymentAnswer.Of(request.Proposal!)).Should().BeNull();
+    }
+
+    private static async Task<Permanent> AnimateLand(TestGame game, string name)
+    {
+        var land = (Permanent)game.Place(game.Alice, name);
+        game.AddMana(game.Alice, "C");
+        var animation = land.Abilities.OfType<IActivatedAbility>().First();
+        (await game.ActivateAsync(game.Alice, animation)).Should().BeTrue();
+        await game.ResolveAsync();
+        return land;
     }
 
     [Fact]
