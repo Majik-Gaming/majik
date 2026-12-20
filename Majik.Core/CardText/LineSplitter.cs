@@ -85,8 +85,12 @@ public static class LineSplitter
         foreach (var group in groups)
         {
             var header = group[0];
-            if (Band.Match(header) is { Success: true } b) band = b.Groups["band"].Value;
-            if (isClass && ClassLevelUp.Match(header) is { Success: true } up) level = up.Groups["level"].Value;
+            // CR 113.1a, 711.2 and 716.2: a quoted section cannot set the source's band or level.
+            if (!scope.InQuotation)
+            {
+                if (Band.Match(header) is { Success: true } b) band = b.Groups["band"].Value;
+                if (isClass && ClassLevelUp.Match(header) is { Success: true } up) level = up.Groups["level"].Value;
+            }
             var section = SectionOf(header, band, level);
             var parts = new LinePart[group.Count];
             parts[0] = scope.Read(header, section);
@@ -105,10 +109,9 @@ public static class LineSplitter
     {
         private PrintedParagraphContext _threshold;
         private bool _stationAbility;
-        private bool _straightQuote;
-        private int _curlyDepth;
+        private ParagraphQuotation _quotation;
 
-        private readonly bool InQuotation => _straightQuote || _curlyDepth > 0;
+        internal readonly bool InQuotation => _quotation.InQuotation;
 
         internal LinePart Read(string text, LineSection section)
         {
@@ -123,9 +126,24 @@ public static class LineSplitter
             }
             var context = _threshold;
             if (quoted) context |= PrintedParagraphContext.Quotation;
+            return new LinePart(text, section) { Context = context, QuotedPrefixLength = _quotation.Read(text) };
+        }
+    }
 
+    /// <summary>Keeps track of granted text that spans paragraphs (CR 113.2c).</summary>
+    internal struct ParagraphQuotation
+    {
+        private bool _straightQuote;
+        private int _curlyDepth;
+
+        internal readonly bool InQuotation => _straightQuote || _curlyDepth > 0;
+
+        /// <summary>Reads a paragraph and returns the length through the close of a quotation opened earlier, if any.</summary>
+        internal int Read(string text)
+        {
             var firstQuote = text.AsSpan().IndexOfAny('"', '“', '”');
-            if (firstQuote < 0) return new LinePart(text, section) { Context = context };
+            if (firstQuote < 0) return 0;
+            var quoted = InQuotation;
             var quotedPrefixLength = 0;
             for (var i = firstQuote; i < text.Length; i++)
             {
@@ -137,7 +155,7 @@ public static class LineSplitter
                 }
                 if (quoted && quotedPrefixLength == 0 && !InQuotation) quotedPrefixLength = i + 1;
             }
-            return new LinePart(text, section) { Context = context, QuotedPrefixLength = quotedPrefixLength };
+            return quotedPrefixLength;
         }
     }
 

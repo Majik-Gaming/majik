@@ -120,6 +120,14 @@ public sealed class PrintedKeywordsGuardTests(ITestOutputHelper output)
     }
 
     [Theory]
+    [InlineData("Flying, ward {2147483648}")]
+    [InlineData("Suspend 2147483648 —{W}, flying")]
+    public void OversizedKeywordCostsDoNotYieldAPartialPrintedList(string text)
+    {
+        PrintedKeywordLines.Parse(text).Should().BeEmpty();
+    }
+
+    [Theory]
     [InlineData(false)]
     [InlineData(true)]
     public void GaramiHasExactlyTwoPrintedSoulshiftFours(bool bindFromPrint)
