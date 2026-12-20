@@ -218,14 +218,18 @@ public sealed partial class ManaPaymentResolver
         var readsBoard = groups.Any(g => g.Abilities.Any(a =>
             ManaPaymentState.BaseAbility(a) is ManaAbility { ReadsPaymentState: true }
             && !(landsStay && ReadsReflected(a))));
-        var tapsOnly = readsBoard && groups.All(g => g.Abilities.All(a => a.TapsAsCost && IsFree(a)));
-        var typeEffects = readsBoard && ManaPaymentState.HasTypeEffects(payer, tapsOnly: tapsOnly);
-        var basicLandTypeEffects = typeEffects && ManaPaymentState.HasTypeEffects(payer, intrinsicLandManaOnly: true, tapsOnly: tapsOnly);
-        // A tap or its mana can change a later characteristic condition (CR 605.3a, 613).
-        // Keep the activations in order and keep the identity of equally named sources.
+        var battlefieldStays = readsBoard && groups.All(g => g.Abilities.All(a => !MayRemoveFromBattlefield(a)));
+        var typeEffects = readsBoard && ManaPaymentState.HasTypeEffects(payer, battlefieldStays: battlefieldStays);
+        var basicLandTypeEffects = typeEffects
+            && ManaPaymentState.HasTypeEffects(payer, intrinsicLandManaOnly: true, battlefieldStays: battlefieldStays);
+        // If a later condition can see a change in the layers (CR 605.3a, 613),
+        // keep activation order and the identity of equally named sources.
         var characteristicOrder = readsBoard && groups.Any(g => g.Abilities.Any(ability =>
             ManaPaymentState.BaseAbility(ability) is ManaAbility { ConditionRead: { Through: { } last } condition }
             && (last > Sublayer.Type || (condition.BasicLandTypesOnly ? basicLandTypeEffects : typeEffects))));
+        var readsSourceCounters = readsBoard && groups.Any(g => g.Abilities.Any(ability =>
+            ManaPaymentState.BaseAbility(ability) is ManaAbility { ConditionRead.From: ManaReadFrom.SourceCounters }
+                or ManaAbility { OutputRead.From: ManaReadFrom.SourceCounters }));
         var equivalent = new Dictionary<ICard, object>();
 
         // #5808, #5862, CR 601.2g — plain and order-free sources are decided
@@ -350,6 +354,11 @@ public sealed partial class ManaPaymentResolver
         bool CanImprove(int total, ManaPaymentState state) =>
             best == null || !firstWitness && Rank(total, state).CompareTo(bestRank) < 0;
 
+        // Direct counter reads can depend on a prior counter cost without
+        // making ordinary taps order-sensitive for the characteristic layers.
+        bool MayEnableLaterRead(IManaAbility ability) => characteristicOrder || (readsSourceCounters
+            && ability.ExtraCost is { PlacedCounter: not null } or { RemovedCounter: not null });
+
         object Equivalence(ICard source)
         {
             if (readsBoard || groupSensitive || source is not Permanent { IsToken: true } token || producers.Contains(source)
@@ -397,7 +406,7 @@ public sealed partial class ManaPaymentResolver
                 if (!stillRequired && IsSaturated(state, ability)) continue;
                 // CR 106.4, 605.3a. An activation can change the projected read
                 // of a later one even if all of its own mana stays in the pool.
-                if (!contributes && !characteristicOrder
+                if (!contributes && !MayEnableLaterRead(ability)
                     && !(state.HasPaidResource && ManaPaymentState.HasVariableOutput(ability))
                     && !ProjectedManaAbility.UnitsOf(ability).Any(u => filterSpends.Any(u.CanSpendOn))
                     && (!stillRequired || manual && !cost.HybridResolutions().Any(plain => Helps(plain, Count(opening), ProjectedManaAbility.CountsOf(ability)))))
@@ -442,7 +451,7 @@ public sealed partial class ManaPaymentResolver
                     continue;
                 var usable = ManaPool.CountOf(output.Where(u => spend is null || u.CanSpendOn(spend.Value)));
                 if (!usable.IsEmpty && cost.HybridResolutions().Any(plain => Helps(plain, counts, usable))) continue;
-                if (characteristicOrder
+                if (MayEnableLaterRead(path[i])
                     && After(initial, path.Where((_, index) => index != i).ToArray(), spend, keepLastLife, reservedLife) is null)
                     continue;
                 return false;

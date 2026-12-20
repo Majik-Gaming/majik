@@ -7,6 +7,7 @@ using Majik.Core.Counters;
 using Majik.Core.Costs;
 using Majik.Core.Effects;
 using Majik.Core.Mana;
+using Majik.Core.Payments;
 using Majik.Core.Players.Agents;
 using Majik.Core.Services;
 using Majik.Core.ValueObjects;
@@ -96,19 +97,7 @@ public sealed class ManaPaymentGroupedSourceTests(ITestOutputHelper output)
         }
         else
         {
-            var island = (Permanent)game.Place(game.Bob, "Island");
-            if (effect == "dryad")
-            {
-                game.Enter(game.Bob,
-                    DryadOfTheIlysianGroveFactory.Create(game.Bob, game.Services.Effects, game.Services.EventBus));
-                CurrentTypes.HasSubtype(island, CardSubtype.Plains).Should().BeTrue();
-            }
-            else
-            {
-                game.Enter(game.Bob,
-                    YavimayaCradleOfGrowthFactory.Create(game.Bob, game.Services.Effects, game.Services.EventBus));
-                CurrentTypes.HasSubtype(island, CardSubtype.Forest).Should().BeTrue();
-            }
+            GiveOpponentLandGrant(game, dryad: effect == "dryad");
             CurrentTypes.HasSubtype(verge, CardSubtype.Plains).Should().BeFalse();
         }
 
@@ -116,6 +105,84 @@ public sealed class ManaPaymentGroupedSourceTests(ITestOutputHelper output)
         payment.Should().NotBeNull();
         payment!.Steps!.Select(step => step.Source).Should().BeEquivalentTo(lands.Append(verge));
         ManaPaymentResolver.SearchStatesTotal.Should().BeLessThanOrEqualTo(15 * forests);
+    }
+
+    [Theory]
+    [InlineData(true, 6)]
+    [InlineData(true, 8)]
+    [InlineData(true, 10)]
+    [InlineData(true, 12)]
+    [InlineData(false, 6)]
+    [InlineData(false, 8)]
+    [InlineData(false, 10)]
+    [InlineData(false, 12)]
+    public void ACounterPaymentBesideALandGrantLeavesForestPaymentsGrouped(bool dryad, int forests)
+    {
+        using var game = new TestGame();
+        game.SetTurn(game.Alice);
+        var verge = Place(game, "Hushwood Verge").Single();
+        GiveOpponentLandGrant(game, dryad);
+        var lands = Place(game, "Forest", forests);
+        var wall = Place(game, "Wall of Roots").Single();
+
+        var (payment, _) = Select(game, $"{{{forests + 1}}}{{W}}");
+
+        payment.Should().NotBeNull();
+        payment!.Steps!.Select(step => step.Source).Should().BeEquivalentTo(lands.Append(verge).Append(wall));
+        ManaPaymentResolver.SearchStatesTotal.Should().BeLessThanOrEqualTo(20 * forests);
+        wall.Counters.Count(CounterType.MinusZeroMinusOne).Should().Be(0);
+        lands.Should().OnlyContain(land => !land.IsTapped);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task MixedSourcesUnderAFixedGrantKeepAValidPaymentWithAndWithoutThePlainFrontier(bool painLand)
+    {
+        using var game = new TestGame(alice: new(Life: 2));
+        game.SetTurn(game.Alice);
+        var verge = Place(game, "Hushwood Verge").Single();
+        GiveOpponentLandGrant(game, dryad: true);
+        Place(game, "Forest", 3);
+        Place(game, "Wastes", 2);
+        Place(game, "Wall of Roots");
+        var filter = Place(game, "Dimir Signet").Single();
+        var alternative = painLand ? Place(game, "Llanowar Wastes").Single() : null;
+        game.AddMana(game.Alice, "GU");
+
+        const string cost = "{4}{C}{W}{B}";
+        var (payment, _) = Select(game, cost);
+        var sources = payment!.Steps!.Select(step => step.Source).ToArray();
+        sources.Should().Contain(verge);
+        sources.Should().Contain(source => source == filter || source == alternative);
+        ManaPaymentResolver.SearchStatesTotal.Should().BeLessThanOrEqualTo(500);
+
+        using (ManaPaymentResolver.WithoutGrouping())
+        using (ManaPaymentResolver.WithoutPlainPhase())
+            Select(game, cost).Payment.Should().NotBeNull();
+
+        var request = TestPayments.Request(game.Alice, cost);
+        request.Proposal.Should().NotBeNull();
+        request.Check(PaymentAnswer.Of(request.Proposal!)).Should().BeNull();
+        (await Payment.ExecuteAsync(request.Cost, request.Proposal!, request.Context, game.Context())).Paid.Should().BeTrue();
+        game.Alice.LifeTotal.Should().BeGreaterThan(0);
+    }
+
+    private static void GiveOpponentLandGrant(TestGame game, bool dryad)
+    {
+        var island = (Permanent)game.Place(game.Bob, "Island");
+        if (dryad)
+        {
+            game.Enter(game.Bob,
+                DryadOfTheIlysianGroveFactory.Create(game.Bob, game.Services.Effects, game.Services.EventBus));
+            CurrentTypes.HasSubtype(island, CardSubtype.Plains).Should().BeTrue();
+        }
+        else
+        {
+            game.Enter(game.Bob,
+                YavimayaCradleOfGrowthFactory.Create(game.Bob, game.Services.Effects, game.Services.EventBus));
+            CurrentTypes.HasSubtype(island, CardSubtype.Forest).Should().BeTrue();
+        }
     }
 
     // Each filter nets one mana, so one Wastes and N filters make N + 1.

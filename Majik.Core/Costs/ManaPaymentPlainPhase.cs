@@ -124,11 +124,14 @@ public sealed partial class ManaPaymentResolver
     /// give lands something, off the battlefield, or does something nobody
     /// declared. A Treasure sacrificing itself leaves the lands as they are.</summary>
     internal static bool MayChangeTheLands(IEnumerable<IManaAbility> abilities) =>
-        abilities.Any(ability => ManaPaymentState.IsOpaque(ability)
-            || ability.ExtraCost is { Component: not (null or ITapChoiceCost) }
-            || (ability.CostSacrificesOrDiscards && !ability.CostSacrificesOnlyItsSource)
-            || (ability.CostSacrificesOnlyItsSource || ability.ExtraCost is { SacrificesWhenEmpty: true })
-                && !OnlyMakesMana(ability.Source));
+        abilities.Any(ability => MayRemoveFromBattlefield(ability, affectingLandsOnly: true));
+
+    private static bool MayRemoveFromBattlefield(IManaAbility ability, bool affectingLandsOnly = false) =>
+        ManaPaymentState.IsOpaque(ability)
+        || ability.ExtraCost is { Component: not (null or ITapChoiceCost) }
+        || (ability.CostSacrificesOrDiscards && !ability.CostSacrificesOnlyItsSource)
+        || (ability.CostSacrificesOnlyItsSource || ability.ExtraCost is { SacrificesWhenEmpty: true })
+            && (!affectingLandsOnly || !OnlyMakesMana(ability.Source));
 
     private static bool OnlyMakesMana(object source) =>
         source is Permanent permanent && !CurrentTypes.HasType(permanent, CardType.Land)

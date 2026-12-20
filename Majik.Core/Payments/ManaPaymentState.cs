@@ -72,7 +72,7 @@ internal sealed record ManaPaymentState(Player Payer, ManaPool Pool, int Life, i
         return view is not null;
     }
 
-    internal static bool HasTypeEffects(Player payer, bool intrinsicLandManaOnly = false, bool tapsOnly = false)
+    internal static bool HasTypeEffects(Player payer, bool intrinsicLandManaOnly = false, bool battlefieldStays = false)
     {
         if (payer.Game is not { } game) return false;
         var effects = game.Services.Effects.RegisteredEffects;
@@ -81,18 +81,19 @@ internal sealed record ManaPaymentState(Player Payer, ManaPool Pool, int Life, i
             var effect = effects[i];
             if (effect.Layer > Layer.Type || !effect.ChangesCharacteristics) continue;
             if (intrinsicLandManaOnly && PreservesIntrinsicLandMana(effect)) continue;
-            if (tapsOnly && StaysFixedWhileTapping(effect)) continue;
+            if (battlefieldStays && UnchangedWithoutDepartures(effect)) continue;
             if (effect.StaticAbilityOf is { Zone: ZoneType.Battlefield } || effect.IsLive()) return true;
         }
         return false;
     }
 
-    private static bool StaysFixedWhileTapping(ContinuousEffect effect)
+    private static bool UnchangedWithoutDepartures(ContinuousEffect effect)
     {
         // CR 601.2g, 613. A fixed change to one object, or a static land grant
-        // that reads only the Land type and control, stays in force through
-        // taps unless another early writer changes those inputs. The outer
-        // scan still sees those writers, including control and copy effects.
+        // that reads only the Land type and control, cannot see changes to
+        // taps, counters, life, energy, or the mana pool. With all its objects
+        // still present, only another early writer can change those inputs.
+        // The outer scan still sees those writers, including copy effects.
         if (effect is not IDefinedEffect { Def: var definition }
             || definition.Duration is DurationDef.Conditional conditional
                 && conditional.Conditions.Any(term => term.State != DurationState.OnBattlefield))

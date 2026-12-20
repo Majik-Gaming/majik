@@ -468,8 +468,10 @@ public sealed class CharacteristicManaPaymentTests
             .Should().BeOfType<ManaPaymentProblem>().Which.Kind.Should().Be(ManaPaymentProblemKind.SourceCannotPay);
     }
 
-    [Fact]
-    public async Task AStableLandGrantDoesNotHideWhichIdenticalSourceEnablesAMutableGrant()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task AStableLandGrantDoesNotHideWhichIdenticalSourceEnablesAMutableGrant(bool alsoPaysCounter)
     {
         using var game = new TestGame();
         var you = game.Alice;
@@ -482,18 +484,97 @@ public sealed class CharacteristicManaPaymentTests
         var affected = ObjectFilter.Is(CardType.Land) & (ObjectFilter.Tapped & ObjectFilter.HasCounters(CounterType.Charge));
         game.Services.Effects.Register(TypeEffects.AddSubtypeToPermanents(lord, affected, CardSubtype.Plains));
 
-        var total = TotalCost.OfMana(ManaCost.Parse("W"), ManaSpendContext.None);
+        var wall = alsoPaysCounter ? (Permanent)game.Place(you, "Wall of Roots") : null;
+        var total = TotalCost.OfMana(ManaCost.Parse(alsoPaysCounter ? "GW" : "W"), ManaSpendContext.None);
         var context = PaymentContext.For(you);
         var white = ManaAbilityUse.Of(verge, 1);
-        Payment.Validate(total, Payment.PlanWith(total, context, [ManaAbilityUse.Of(wrong, 0), white]), context)
-            .IsValid.Should().BeFalse();
+        var wrongTap = ManaAbilityUse.Of(wrong, 0);
+        ManaAbilityUse[] wrongOrder = wall is null ? [wrongTap, white] : [ManaAbilityUse.Of(wall, 0), wrongTap, white];
+        Payment.Validate(total, Payment.PlanWith(total, context, wrongOrder), context).IsValid.Should().BeFalse();
         var proposal = Payment.Propose(total, context);
         proposal.Should().NotBeNull();
-        proposal!.Activations.Select(step => step.Source).Should().Equal(witness.Ref, verge.Ref);
+        var sources = proposal!.Activations.Select(step => step.Source).ToArray();
+        ObjectRef[] expected = wall is null ? [witness.Ref, verge.Ref] : [witness.Ref, verge.Ref, wall.Ref];
+        sources.Should().BeEquivalentTo(expected);
+        Array.IndexOf(sources, witness.Ref).Should().BeLessThan(Array.IndexOf(sources, verge.Ref));
         (await Payment.ExecuteAsync(total, proposal, context, game.Context())).Paid.Should().BeTrue();
         wrong.IsTapped.Should().BeFalse();
         CurrentTypes.HasSubtype(witness, CardSubtype.Plains).Should().BeTrue();
         you.ManaPool.Units.Select(unit => unit.Color).Should().Equal(ManaColor.Colorless);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task CounterCostsCanEnableOrDisableAProjectedLandTypeRead(bool placesCounter)
+    {
+        using var game = new TestGame();
+        var you = game.Alice;
+        var source = game.Place(you, new Land("Charged land"));
+        source.Tap();
+        var verge = (Permanent)game.Place(you, "Hushwood Verge");
+        game.Enter(game.Bob, DryadOfTheIlysianGroveFactory.Create(game.Bob, game.Services.Effects, game.Services.EventBus));
+        var lord = game.Place(you, new Artifact("Counter-sensitive land grant", ""));
+        game.Services.Effects.Register(TypeEffects.AddSubtypeToPermanents(lord,
+            ObjectFilter.Is(CardType.Land) & ObjectFilter.HasCounters(CounterType.Charge), CardSubtype.Plains));
+        if (!placesCounter) CountersService.Add(source, CounterType.Charge);
+        var price = placesCounter
+            ? ManaAbilityCosts.PlacesCounter(CounterType.Charge, "place a charge counter", _ => CountersService.Add(source, CounterType.Charge))
+            : ManaAbilityCosts.RemovesCounter(CounterType.Charge, "remove a charge counter", _ => CountersService.Remove(source, CounterType.Charge));
+        source.AddAbility(new ManaAbility(source, you, ManaCost.Parse("C"),
+            ManaRead.Cost(() => source.Counters.Count(CounterType.Charge) == (placesCounter ? 0 : 1)), price, tapsAsCost: false)
+        {
+            OnceEachTurnLine = "Pay one charge cost for mana",
+        });
+
+        var total = TotalCost.OfMana(ManaCost.Parse("CW"), ManaSpendContext.None);
+        var context = PaymentContext.For(you);
+        var change = ManaAbilityUse.Of(source, 0);
+        var white = ManaAbilityUse.Of(verge, 1);
+        var correct = placesCounter ? new[] { change, white } : new[] { white, change };
+        var reversed = Payment.PlanWith(total, context, correct.Reverse().ToArray());
+
+        Payment.Validate(total, reversed, context).IsValid.Should().BeFalse();
+        var proposal = Payment.Propose(total, context);
+        proposal.Should().NotBeNull();
+        proposal!.Activations.Select(step => step.Source).Should().Equal(correct.Select(step => step.Source));
+        (await Payment.ExecuteAsync(total, proposal, context, game.Context())).Paid.Should().BeTrue();
+        source.Counters.Count(CounterType.Charge).Should().Be(placesCounter ? 1 : 0);
+        CurrentTypes.HasSubtype(source, CardSubtype.Plains).Should().Be(placesCounter);
+        you.ManaPool.IsEmpty.Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task AStableLandReadStillAllowsACounterEnablerWhoseManaIsSpare()
+    {
+        using var game = new TestGame();
+        var you = game.Alice;
+        var wall = (Permanent)game.Place(you, "Wall of Roots");
+        wall.ClearSummoningSickness();
+        wall.AddAbility(new ManaAbility(wall, you, ManaCost.Parse("B"),
+            ManaRead.Counters(wall, CounterType.MinusZeroMinusOne, static count => count > 0)));
+        var verge = (Permanent)game.Place(you, "Hushwood Verge");
+        ((Permanent)game.Place(you, "Forest")).Tap();
+        game.Enter(game.Bob, DryadOfTheIlysianGroveFactory.Create(game.Bob, game.Services.Effects, game.Services.EventBus));
+
+        var cost = ManaCost.Parse("BW");
+        var total = TotalCost.OfMana(cost, ManaSpendContext.None);
+        var context = PaymentContext.For(you);
+        var counter = ManaAbilityUse.Of(wall, 0);
+        var black = ManaAbilityUse.Of(wall, 1);
+        var white = ManaAbilityUse.Of(verge, 1);
+        var explicitPlan = Payment.PlanWith(total, context, [counter, black, white]);
+
+        Payment.Validate(total, explicitPlan, context).IsValid.Should().BeTrue();
+        Payment.Validate(total, Payment.PlanWith(total, context, [black, counter, white]), context).IsValid.Should().BeFalse();
+        var resolver = new ManaPaymentResolver(game.Services.Effects);
+        resolver.ProblemWith(you, cost, [wall, verge], ManaSpendContext.None, null, "the spell").Should().BeNull();
+        var proposal = Payment.Propose(total, context);
+        proposal.Should().NotBeNull();
+        proposal!.Activations.Where(step => step.Source == wall.Ref).Select(step => step.Ability).Should().Equal(0, 1);
+        (await Payment.ExecuteAsync(total, proposal, context, game.Context())).Paid.Should().BeTrue();
+        wall.Counters.Count(CounterType.MinusZeroMinusOne).Should().Be(1);
+        you.ManaPool.Units.Select(unit => unit.Color).Should().Equal(ManaColor.Green);
     }
 
     [Theory]
