@@ -193,7 +193,7 @@ public class StaticBonusProof : WholeLineProof<StaticBonusFamily>
         }
         if (parts.IsGroup)
         {
-            var alternateSubject = parts.AttackingOnly ? "creatures-you-control" : "attacking-creatures-you-control";
+            var alternateSubject = parts.AttackingOnly || parts.OtherOnly ? "creatures-you-control" : "attacking-creatures-you-control";
             var keyword = parts.Keywords[0] == "flying" ? "reach" : "flying";
             yield return node with { Parameters = $"{alternateSubject} {parts.Keywords[0]}" };
             yield return node with { Parameters = $"{parts.Subject} {keyword}" };

@@ -55,6 +55,9 @@ public sealed class SurrakAndGoreclawInAGameTests
         Assert.False(defender.HasEffectiveKeyword("Trample"));
         Expect(source, 0, haste: false);
         Expect(existing, 0, haste: false);
+        var token = Assert.Single(TokenFactory.CreateCopies(existing, you, zones: game.Services.Zones));
+        Assert.True(token.HasEffectiveKeyword("Trample"));
+        Expect(token, 0, haste: false);
         Assert.Equal(0, game.Services.Triggers.PendingCount);
 
         var entrant = (Permanent)game.Enter(you, "Grizzly Bears");
