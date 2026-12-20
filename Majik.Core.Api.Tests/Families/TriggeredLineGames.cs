@@ -324,7 +324,10 @@ internal static partial class TriggeredLineGames
     {
         if (words.Trigger is "Whenever an opponent casts a spell" or "Whenever a player casts a spell")
         {
-            await OptionalCastCountersInAGameTests.Verify(game, you, foe, source!, words, sourceLeaves);
+            if (words.Optional)
+                await OptionalCastCountersInAGameTests.Verify(game, you, foe, source!, words, sourceLeaves);
+            else
+                await MandatoryCastCountersInAGameTests.Verify(game, you, source!, words, sourceLeaves);
             return;
         }
         if (words.UpkeepIf is { } upkeep)
