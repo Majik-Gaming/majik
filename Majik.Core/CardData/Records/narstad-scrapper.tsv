@@ -1,0 +1,4 @@
+card	line	proved by	text
+Narstad Scrapper	hash	43c19b8be38fb27d	
+Narstad Scrapper	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5} Artifact Creature — Construct 3/3
+Narstad Scrapper	1	family:pump-until-end-of-turn(fixed-self-power;1;0;{2})	{2}: This creature gets +1/+0 until end of turn.

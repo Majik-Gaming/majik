@@ -5,6 +5,9 @@ using Majik.Core.CardData;
 using Majik.Core.CardText;
 using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
+using Majik.Core.Cards.Types;
+using Majik.Core.Effects;
+using Majik.Core.Layers;
 using Majik.Core.Players;
 using Majik.Core.Services;
 using Majik.Core.Tokens;
@@ -25,6 +28,8 @@ namespace Majik.Core.Api.Tests.Families;
 /// three players with the controller third and on another's turn (CR 102.3), and a token copy, which enters unattached
 /// as an Equipment and attached to the chosen creature as an Aura (CR 707.2, 303.4f). The citation is
 /// <c>family:static-bonus(equipped +1/+1 trample)</c>.
+/// Group bonuses use the same games. A subtype bonus reaches matching creatures of the source's controller,
+/// including its own source when it qualifies (CR 109.5, 611.3a–b), and group keyword grants can depend on combat.
 /// <para>What each keyword does is its own family's proof, and the cases of <see cref="StaticBonusProofTests"/> play the
 /// ones a layer can change what a game does with (haste, hexproof, deathtouch, lifelink).</para>
 /// </summary>
@@ -68,18 +73,43 @@ public sealed class StaticBonusLinesInAGameTests
 
         using var game = Table.New(variant);
         var table = Table.Of(game);
+        var bystanders = parts.GroupSubtype is null ? []
+            : table.Bystanders.Select(seat => (Permanent)game.Place(seat, Host)).ToArray();
         var before = Snapshot.Of(game);
         var first = (Permanent)game.Place(table.You, Host);
         var second = (Permanent)game.Place(table.You, Host);
         var theirs = (Permanent)game.Place(table.Foe, Host);
 
-        if (parts.IsGroup) PlayGroup(game, table, name, parts, first, second, theirs);
+        if (parts.GroupSubtype is { } subtype) PlayGroupPt(game, table, name, parts, subtype, first, second, theirs, bystanders);
+        else if (parts.IsGroup) PlayGroup(game, table, name, parts, first, second, theirs);
         else if (parts.Equipment) await PlayEquipment(game, table, name, parts, first, second, theirs);
         else await PlayAura(game, table, name, parts, first, second, theirs);
 
         // At three seats a two-player line touches no third seat.
         foreach (var seat in table.Bystanders)
             ScenarioKit.Unchanged(before, Snapshot.Of(game), game.Players.ToList().IndexOf(seat));
+    }
+
+    private static void PlayGroupPt(TestGame game, Table table, string name, StaticBonusFamily.Parts parts,
+        CardSubtype subtype, Permanent first, Permanent second, Permanent theirs, Permanent[] bystanders)
+    {
+        game.Services.Effects.Register(TypeEffects.AddSubtype(first, subtype));
+        game.Services.Effects.Register(TypeEffects.AddSubtype(theirs, subtype));
+        foreach (var bystander in bystanders) game.Services.Effects.Register(TypeEffects.AddSubtype(bystander, subtype));
+        Expect(first, parts, false, "the source has yet to enter");
+
+        var source = table.Arrive(name);
+        source.Controller.Should().BeSameAs(table.You);
+        Expect(first, parts, true, $"{name} gives its controller's {subtype} exactly the printed change");
+        Expect(second, parts, false, "the controller's other creature lacks the subtype");
+        Expect(theirs, parts, false, "an opponent controls this creature with the subtype");
+        foreach (var bystander in bystanders) Expect(bystander, parts, false, "the other seats get no bonus either");
+        if (source is Creature creature && CurrentTypes.HasSubtype(source, subtype) && parts.Change is { } bonus)
+            StaticBonusProof.Stats(source).Should().Be((creature.BasePower + bonus.Power, creature.BaseToughness + bonus.Toughness),
+                "the line includes the source when it is itself a creature with the subtype");
+
+        ScenarioKit.Leave(game, source);
+        Expect(first, parts, false, "the bonus ends when the source leaves");
     }
 
     private static void PlayGroup(TestGame game, Table table, string name, StaticBonusFamily.Parts parts,

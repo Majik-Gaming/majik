@@ -43,6 +43,7 @@ namespace Majik.Core.Api.Tests.Families;
     "row:34613e7bdf43", "row:4d1894df7cfc", "row:027662931bcb", "row:bb9b0a5bfd11", "row:93d57cd59989", "row:874332eb70ad",
     "row:03dfddeed84c", "row:0b9225189d81", "row:713e30362ef1", "row:786128d4bbe2", "row:a5b533dff707",
     "row:b04742f26e2d", "row:b273f44d8f09", "row:ba092ee35389", "row:d950afb64bbd", "row:f5db574fe74c")]
+[CatalogOwner(6112, "row:4261a64a6db7", "row:7dfc6475cb58", "row:81fbb383a76f", "row:c1613ea01e7a")]
 public sealed partial class PumpUntilEndOfTurnProofTests(ITestOutputHelper output)
 {
     private const string FamilyId = "line." + PumpUntilEndOfTurnFamily.FamilyName;
@@ -69,6 +70,28 @@ public sealed partial class PumpUntilEndOfTurnProofTests(ITestOutputHelper outpu
 
     private static readonly PumpUntilEndOfTurnFamily Reader = new();
     public static TheoryData<string> Cards() => Reader.Cards();
+
+    [Fact]
+    public async Task AFixedPowerMutationStillReachesTheGame()
+    {
+        var card = EmbeddedCardRepository.Shared.GetByName("Shivan Dragon")!;
+        var reading = PrintedLines.Of(card).Select(line => Reader.Read(card, line.RecordText)).OfType<LineReading>().Single();
+        var runner = ProofRunner.For(new PumpUntilEndOfTurnProof());
+        var mutation = runner.Mutations(reading).Cast<LineReading>().Single(node => node.Parameters == "fixed-self-power;2;0;{R}");
+
+        await runner.Baseline(mutation);
+        (await runner.Kills(reading, mutation)).Should().BeTrue();
+    }
+
+    public static bool Plays(CardEntity card, PrintedLine line)
+    {
+        if (Reader.Read(card, line.RecordText) is not { } reading || PumpUntilEndOfTurnProof.Partition(reading) != FixedSelfPower)
+            return true;
+        if (card.Name == Hellkite || !EmbeddedCardRepository.HasFactory(card.Name)) return true;
+        // Other factories can claim the line once the named card declares this exact frame.
+        return NamedCardFactory.DeclaredDefinitionOf(card.Name) is { } definition
+            && Reader.Define(reading) is { } frames && definition.Faces[0].Abilities.Contains(frames.Single());
+    }
 
     [Fact]
     public void PoolInventoryAndClaims()
@@ -98,6 +121,8 @@ public sealed partial class PumpUntilEndOfTurnProofTests(ITestOutputHelper outpu
         claims[LimitedSelf].Should().BeEquivalentTo(ExpectedLimited.Concat(
             new[] { "Azimaet Drake", Blazing, "Drake Hatchling", "Fire Drake", "Plated Rootwalla", "Spitting Drake",
                 "Wild Aesthir", "Wolfsbane, Highland Hero" }));
+        claims[FixedSelfPower].Should().Contain(Hellkite);
+        output.WriteLine($"{FixedSelfPower}: {string.Join(", ", claims[FixedSelfPower])}");
         claims[SpellTeam].Should().Contain(ExpectedTeamSpells);
         claims[SpellTrample].Should().Contain(ExpectedTrampleSpells);
         claims[SpellFirstStrike].Should().Contain(ExpectedFirstStrikeSpells);
@@ -124,12 +149,18 @@ public sealed partial class PumpUntilEndOfTurnProofTests(ITestOutputHelper outpu
             record.Lines.Single(l => l.Line == line).ProvedBy.Should().Contain(citation);
             CardRecords.Judge(row, record).Should().BeNull();
         }
-        foreach (var seats in new[] { 2, 3 })
+        var played = Reader.PlayedCards();
+        var named = FamilyCards.PoolLines().Where(c => c.Lines.Any(l => Reader.Read(c.Card, l.RecordText) is not null))
+            .Select(c => c.Card).ToArray();
+        // A named factory can already prove its pump through its own games.
+        var admitted = named.Where(card => played.Contains(card.Name)
+            || CardRecords.All.TryGetValue(card.Name, out var record) && CardRecords.Judge(card, record) is null)
+            .Select(card => card.Name).ToArray();
+        foreach (var seats in new[] { 2, 4 })
         {
-            var named = FamilyCards.PoolLines().Where(c => c.Lines.Any(l => Reader.Read(c.Card, l.RecordText) is not null))
-                .Select(c => c.Card.Name).ToArray();
-            var refused = CardPlayability.RefusedIn(named, EmbeddedCardRepository.Shared, seats);
-            refused.Select(c => c.Name).Should().BeEquivalentTo(named.Except(Reader.PlayedCards()));
+            var names = named.Select(card => card.Name).ToArray();
+            var refused = CardPlayability.RefusedIn(names, EmbeddedCardRepository.Shared, seats);
+            refused.Select(c => c.Name).Should().BeEquivalentTo(names.Except(admitted));
             foreach (var card in refused) output.WriteLine($"{seats} seats, {card.Name}: {card.Reason}");
         }
         DefinitionGenerator.Generate(EmbeddedCardRepository.Shared.GetByName(Marvel)!).Refusals.Should()
@@ -154,6 +185,13 @@ public sealed partial class PumpUntilEndOfTurnProofTests(ITestOutputHelper outpu
 
     [Theory]
     [InlineData("{G}: This creature gets +2/+2 until end of turn.")]
+    [InlineData("{G}: This creature gets +0/+0 until end of turn.")]
+    [InlineData("{G}: This creature gets +1/+0 until end of turn. Activate only as a sorcery.")]
+    [InlineData("{G}: Target creature gets +1/+0 until end of turn.")]
+    [InlineData("{G}, {T}: This creature gets +1/+0 until end of turn.")]
+    [InlineData("{X}: This creature gets +1/+0 until end of turn.")]
+    [InlineData("{G}: This creature gets +X/+0 until end of turn.")]
+    [InlineData("LEVEL 2-3\n{G}: This creature gets +1/+0 until end of turn.")]
     [InlineData("{X}: Creatures you control get +1/+1 until end of turn.")]
     [InlineData("{W}, {T}: Creatures you control get +1/+1 until end of turn.")]
     [InlineData("{W}: Other creatures you control get +1/+1 until end of turn.")]
@@ -211,17 +249,24 @@ public sealed partial class PumpUntilEndOfTurnProofTests(ITestOutputHelper outpu
 
     [Theory]
     [MemberData(nameof(Cards))]
-    public Task NamedCard(string name) => PumpUntilEndOfTurnProof.Partition(Reading(name)) switch
+    public async Task NamedCard(string name)
     {
-        Enters => PlayCard(name, Variant.Plain),
-        Team or LimitedSelf => PlayActivation(name, Variant.Plain),
-        _ => PlaySpell(name, Variant.Plain),
-    };
+        foreach (var partition in Reader.LinesOf(name).Select(line => PumpUntilEndOfTurnProof.Partition(line.Reading)).Distinct())
+        {
+            await (partition switch
+            {
+                Enters => PlayCard(name, Variant.Plain),
+                Team or LimitedSelf or FixedSelfPower => PlayActivation(name, Variant.Plain, partition),
+                _ => PlaySpell(name, Variant.Plain),
+            });
+        }
+    }
 
     [Fact]
     [ProvesFamily(FamilyId, Scenario.Baseline, Partition = Enters)]
     [ProvesFamily(FamilyId, Scenario.Baseline, Partition = Team)]
     [ProvesFamily(FamilyId, Scenario.Baseline, Partition = LimitedSelf)]
+    [ProvesFamily(FamilyId, Scenario.Baseline, Partition = FixedSelfPower)]
     [ProvesFamily(FamilyId, Scenario.Baseline, Partition = SpellTeam)]
     [ProvesFamily(FamilyId, Scenario.Baseline, Partition = SpellTrample)]
     [ProvesFamily(FamilyId, Scenario.Baseline, Partition = SpellFirstStrike)]
@@ -635,10 +680,16 @@ public sealed partial class PumpUntilEndOfTurnProof : WholeLineProof<PumpUntilEn
             .ToDictionary(group => group.Key, group => group.OrderBy(c => !played.Contains(c.Card.Name)).First().Card);
     });
 
-    protected override CardEntity Host(LineReading node) =>
-        Exemplars.Value.GetValueOrDefault(node)
-        ?? Exemplars.Value.FirstOrDefault(example => example.Key.Self == node.Self && example.Key.Rest == node.Rest && IsSpell(example.Key) == IsSpell(node)).Value
-        ?? new CardEntity { Name = "Fixture", TypeLine = IsSpell(node) ? "Instant" : "Creature — Bear" };
+    protected override CardEntity Host(LineReading node)
+    {
+        if (Exemplars.Value.TryGetValue(node, out var printed)) return printed;
+        var host = Exemplars.Value.FirstOrDefault(example => example.Key.Self == node.Self && example.Key.Rest == node.Rest
+                && IsSpell(example.Key) == IsSpell(node)).Value
+            ?? new CardEntity { Name = "Fixture", TypeLine = IsSpell(node) ? "Instant" : "Creature — Bear" };
+        return Partition(node) == PumpUntilEndOfTurnFamily.FixedSelfPower
+            ? new CardEntity { Name = host.Name, TypeLine = host.TypeLine, OracleText = Family.TryRender(node) }
+            : host;
+    }
 
     internal static string Partition(LineReading node) => node.Parameters.Split(';')[0];
 
@@ -657,6 +708,8 @@ public sealed partial class PumpUntilEndOfTurnProof : WholeLineProof<PumpUntilEn
         if (Partition(node) != PumpUntilEndOfTurnFamily.Enters)
         {
             scene.Facts["cost"] = node.Parameters.Split(';')[3];
+            scene.Facts["uses"] = Partition(node) == PumpUntilEndOfTurnFamily.FixedSelfPower ? 2 : 1;
+            scene.Facts["life"] = scene.You.LifeTotal;
             if (node.Rest is not null) scene.Facts["host"] = Host(node);
         }
     }
@@ -706,19 +759,27 @@ public sealed partial class PumpUntilEndOfTurnProof : WholeLineProof<PumpUntilEn
         else
             source = game.Place(you, (Permanent)DefinitionBuild.Build(
                 CardDefinition.Creature("Fixture", "", 2, 2).WithAbility(frame), you));
-        var affected = Partition(node) == PumpUntilEndOfTurnFamily.LimitedSelf ? source : (Creature)scene.Facts["target"]!;
+        var affected = frame.Effect is EffectDef.ModifyPt { Who: Affected.ThisObject }
+            ? source : (Creature)scene.Facts["target"]!;
         scene.Facts["affected"] = affected;
         scene.Facts["before"] = PumpUntilEndOfTurnProofTests.Stats(affected);
-        var ability = PumpUntilEndOfTurnProofTests.PumpAbility(source, node);
+        // The baseline plays a distinct reading. The per-card games play each occurrence of it.
+        var ability = PumpUntilEndOfTurnProofTests.PumpAbilities(source, node).First();
         if (omitLine)
         {
             source.RemoveAbility(ability);
             return;
         }
         var units = ManaPayment.Pay((string)scene.Facts["cost"]!, 0, 0).Units;
-        ManaPayment.Add(game, you, units);
-        scene.Facts["activated"] = await game.ActivateAsync(you, ability);
-        await game.ResolveAsync();
+        var uses = (int)scene.Facts["uses"]!;
+        var activated = 0;
+        for (; activated < uses; activated++)
+        {
+            ManaPayment.Add(game, you, units);
+            if (!await game.ActivateAsync(you, ability)) break;
+            await game.ResolveAsync();
+        }
+        scene.Facts["activated"] = activated;
     }
 
     public override void Check(LineReading node, Scene scene, Snapshot before, Snapshot after)
@@ -732,10 +793,12 @@ public sealed partial class PumpUntilEndOfTurnProof : WholeLineProof<PumpUntilEn
         if (Partition(node) != PumpUntilEndOfTurnFamily.Enters)
         {
             scene.Facts.TryGetValue("activated", out var activated).Should().BeTrue();
-            activated.Should().Be(true);
+            var uses = (int)scene.Facts["uses"]!;
+            activated.Should().Be(uses);
             var (p, t) = ((int, int))scene.Facts["before"]!;
-            PumpUntilEndOfTurnProofTests.Stats((Permanent)scene.Facts["affected"]!).Should().Be((p + power, t + toughness));
+            PumpUntilEndOfTurnProofTests.Stats((Permanent)scene.Facts["affected"]!).Should().Be((p + uses * power, t + uses * toughness));
             scene.You.ManaPool.Total.Should().Be(0);
+            scene.You.LifeTotal.Should().Be((int)scene.Facts["life"]!, "the proof pays the printed mana cost with mana");
             return;
         }
         var target = (Creature)scene.Facts["target"]!;
@@ -763,6 +826,8 @@ public sealed partial class PumpUntilEndOfTurnProof : WholeLineProof<PumpUntilEn
         if (partition != PumpUntilEndOfTurnFamily.Enters)
         {
             var cost = node.Parameters.Split(';')[3];
+            if (partition == PumpUntilEndOfTurnFamily.FixedSelfPower)
+                yield return node with { Parameters = $"{PumpUntilEndOfTurnFamily.LimitedSelf};{p};{t};{cost}" };
             yield return node with { Parameters = $"{partition};{p + 1};{t};{cost}" };
             yield return node with { Parameters = $"{partition};{p};{t + 1};{cost}" };
             yield return node with { Parameters = $"{partition};{p};{t};{{1}}{cost}" };

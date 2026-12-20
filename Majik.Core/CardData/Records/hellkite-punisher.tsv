@@ -1,0 +1,5 @@
+card	line	proved by	text
+Hellkite Punisher	hash	2a655af5c2b1627f	
+Hellkite Punisher	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{R}{R} Creature — Dragon 6/6
+Hellkite Punisher	1	family:combat-keyword(flying)	Flying
+Hellkite Punisher	2	family:pump-until-end-of-turn(fixed-self-power;1;0;{R})	{R}: This creature gets +1/+0 until end of turn.

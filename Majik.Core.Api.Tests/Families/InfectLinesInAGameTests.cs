@@ -1,8 +1,11 @@
 using FluentAssertions;
+using Majik.Core.Abilities;
 using Majik.Core.CardData;
 using Majik.Core.CardText;
 using Majik.Core.Cards;
 using Majik.Core.Counters;
+using Majik.Core.Players.Agents;
+using Majik.Core.StateMachine;
 using Majik.Core.Zones;
 using Majik.TestSupport;
 using Xunit;
@@ -58,6 +61,7 @@ public sealed class InfectLinesInAGameTests
             using var game = NewGame();
             var card = (Permanent)game.Place(game.Alice, attacker);
             Poison(game, before);
+            PrepareCombat(game, card);
             var fought = await KeywordLines.Fight(game, game.Alice, [card]);
             var dealt = fought.DealtBy(card, game.Bob);
             dealt.Should().BePositive($"{attacker} attacks unblocked and deals combat damage");
@@ -81,6 +85,7 @@ public sealed class InfectLinesInAGameTests
             using var game = NewGame();
             var card = (Permanent)game.Place(game.Alice, fighter);
             Poison(game, before);
+            PrepareCombat(game, card);
             Permanent other;
             KeywordLines.Fought fought;
             int marked = 0;
@@ -115,6 +120,18 @@ public sealed class InfectLinesInAGameTests
             }
             (game.Alice.PoisonCounters, game.Bob.PoisonCounters).Should().Be((0, before));
         }
+    }
+
+    private static void PrepareCombat(TestGame game, Permanent fighter)
+    {
+        // Ogre Menial starts with zero power. Pay for its printed pump before combat damage.
+        if (fighter.Name != "Ogre Menial") return;
+        var mountain = (Permanent)game.Place(game.Alice, "Mountain");
+        var mana = mountain.Abilities.OfType<ManaAbility>().Single();
+        var pump = fighter.Abilities.OfType<ActivatedAbility>().Single();
+        var script = game.Script(game.Alice);
+        script.QueuePriorityAt(StepStateType.DeclareBlockers, _ => new PriorityAction.ActivateManaAbility(mountain, mana));
+        script.QueuePriorityAt(StepStateType.DeclareBlockers, _ => new PriorityAction.ActivateAbility(pump, []));
     }
 
     private static void Poison(TestGame game, int counters)

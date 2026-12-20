@@ -144,6 +144,10 @@ Tapped-for-mana abilities fire once on the originating tap. Mana-added abilities
 
 Payment commands echo the option number from the prompt. A distinct number identifies each selectable triggered-mana output so the plan and replay keep the player's choice even when the payment spends only base mana. Priority and bot X estimates count the largest total of each independent firing. Independent copies with the same bonus choices share one payment option per color distribution. Each option retains its concrete source units and trigger choices. Offers, auto-pay and the manual source list use the same payment search. A filter activation spends specific floating units before producing its output. Another filter may spend those units. Plans that omit the activation inputs are reconstructed against their ordered activations and final unit assignments. When no activation costs mana, the search can match the remaining typed and generic pips directly. The budget limits the number of visited states retained for reuse. A full cache still searches the remaining choices.
 
+An unrestricted fixed-mana self pump uses the same activation pipeline each time its controller has priority
+(CR 602.2). The resolving instruction applies to the exact battlefield object referenced by the activation
+(CR 400.7, 611.2c). Its power modifier is applied in layer 7c and ends at cleanup (CR 613.4c, 514.2).
+
 ### Boast and speed
 
 Boast (CR 702.142) uses the activated ability's keyword identity. The source object's attack history and its own uses of that ability are checked by the normal activation stages. An effect like Birgi's alters the number of uses. The activation announcement identifies a boast for triggered abilities that ask.
