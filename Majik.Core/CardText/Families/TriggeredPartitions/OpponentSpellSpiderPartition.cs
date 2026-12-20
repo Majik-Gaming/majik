@@ -9,8 +9,7 @@ internal sealed class OpponentSpellSpiderPartition : TriggeredLinePartition
     internal override IReadOnlyList<string> Wordings => ["an opponent"];
 
     internal override bool Owns(TriggeredAbilityDef frame) =>
-        frame.When is TriggerDef.SpellCast { IsInstantOrSorcery: true }
-        || frame.Effect is EffectDef.CreateCreatureTokens tokens && CreatureTokenEffectFamily.IsFixedReachSpider(tokens);
+        frame.Effect is EffectDef.CreateCreatureTokens tokens && CreatureTokenEffectFamily.IsFixedReachSpider(tokens);
 
     // CR 603.2, 603.3a: either spell type qualifies. The firing's controller creates the token.
     internal override bool Accepts(TriggeredAbilityDef frame) => frame is

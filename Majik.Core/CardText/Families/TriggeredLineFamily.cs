@@ -115,11 +115,11 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
         if (frame.When is TriggerDef.YourCreatureSubtypeHitsAPlayer) return IsSubtypeCombatHitDraw(frame);
 
         if (frame.When is TriggerDef.SpellCast cast)
-            return IsSpellCastPower(frame)
+            return !cast.IsInstantOrSorcery && (IsSpellCastPower(frame)
                 || IsCreatureCastPump(frame)
                 || IsMandatoryPlayerCastCounter(frame)
                 || cast.Who == TriggerPlayer.You
-                    && frame is { Effect: EffectDef.Draw { Count: QuantityDef.Fixed { Value: 1 } }, Targets.Count: 0, Word: null };
+                    && frame is { Effect: EffectDef.Draw { Count: QuantityDef.Fixed { Value: 1 } }, Targets.Count: 0, Word: null });
 
         if (frame.When is TriggerDef.BecomesTarget)
             return frame is
