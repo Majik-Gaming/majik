@@ -1,0 +1,5 @@
+card	line	proved by	text
+Dungrove Elder	hash	0cf8db804cac2750	
+Dungrove Elder	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Creature — Treefolk */*
+Dungrove Elder	1	ForestCountCharacteristicInAGameTests.StandaloneHexproofRefusesAnOpponentAndAllowsItsController, family:static-keyword(hexproof)	Hexproof
+Dungrove Elder	2	family:forest-count-characteristic(Forest)	Dungrove Elder's power and toughness are each equal to the number of Forests you control.

@@ -319,21 +319,61 @@ public sealed class ReaderGuardTests(ITestOutputHelper output)
                     family.Read(host, printed).Should().BeNull(reason);
             }
         }
-
-        static CardEntity Fresh(CardEntity source, string? oracle) => new()
-        {
-            Name = source.Name,
-            TypeLine = source.TypeLine,
-            Layout = source.Layout,
-            ManaCost = source.ManaCost,
-            Power = source.Power,
-            Toughness = source.Toughness,
-            Loyalty = source.Loyalty,
-            OracleText = oracle,
-            Keywords = source.Keywords,
-            ColorIdentity = source.ColorIdentity,
-        };
     }
+
+    [Fact]
+    public void ReadersThatAllowScopedSiblings_PreserveTheOwnedOccurrenceWhenTheWordingMatches()
+    {
+        var examples = Pool.Value.Where(hit => hit.Card.Faces.Count == 0)
+            .GroupBy(hit => (hit.Family, Type: hit.Card.TypeLine.Split(" — ", 2)[0]))
+            .Select(group => group.First());
+        var exercised = 0;
+        var failures = new List<string>();
+        foreach (var hit in examples)
+        {
+            var grammar = new Grammar([hit.Family]);
+            var citation = hit.Family.Cite(hit.Reading);
+            foreach (var (controlOracle, matchingOracle) in new[]
+            {
+                ($"{hit.Text}\nOther creatures you control have “Flying.”", $"{hit.Text}\nOther creatures you control have “{hit.Text}”"),
+                ($"Other creatures you control have “Flying.”\n{hit.Text}", $"Other creatures you control have “{hit.Text}”\n{hit.Text}"),
+                ($"{hit.Text}\nStation\n7+ | Flying", $"{hit.Text}\nStation\n7+ | {hit.Text}"),
+            })
+            {
+                var control = Fresh(hit.Card, controlOracle);
+                var controlLine = Owned(control, hit.Text);
+                if (controlLine is null || hit.Family.Read(control, controlLine) != hit.Reading) continue;
+
+                exercised++;
+                var matching = Fresh(hit.Card, matchingOracle);
+                var owned = Owned(matching, hit.Text);
+                if (owned is null || hit.Family.Read(matching, owned) != hit.Reading
+                    || grammar.ReadLine<LineReading>(owned, matching, out _) != hit.Reading
+                    || hit.Family.Uncite(citation, matching, owned) != hit.Reading)
+                    failures.Add($"{hit.Family.Id} lost the owned paragraph on {hit.Card.Name} alongside '{matchingOracle}'");
+            }
+        }
+
+        exercised.Should().BePositive();
+        failures.Should().BeEmpty();
+
+        static PrintedLine? Owned(CardEntity card, string text) => Majik.Core.CardText.PrintedLines.Of(card)
+            .SingleOrDefault(line => LineText.IsUnconditional(line) && line.RecordText == text);
+    }
+
+    private static CardEntity Fresh(CardEntity source, string? oracle) => new()
+    {
+        Name = source.Name,
+        TypeLine = source.TypeLine,
+        Layout = source.Layout,
+        ManaCost = source.ManaCost,
+        Power = source.Power,
+        Toughness = source.Toughness,
+        Loyalty = source.Loyalty,
+        OracleText = oracle,
+        Keywords = source.Keywords,
+        ColorIdentity = source.ColorIdentity,
+    };
 
     [Fact]
     public void EveryCitation_ReadsBack_ToTheSameLine()

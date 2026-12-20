@@ -10,6 +10,7 @@ using Majik.Core.Counters;
 using Majik.Core.Effects;
 using Majik.Core.Tests.Simulation;
 using Majik.Core.Game;
+using Majik.Core.Layers;
 using Majik.Core.Players;
 using Majik.Core.Primitives;
 using Majik.Core.ValueObjects;
@@ -349,6 +350,7 @@ public class ObjectStateClassificationTests
                 : type == typeof(Guid) ? Guid.NewGuid()
                 : type == typeof(string) ? "Goblin"
                 : type == typeof(ManaColor) ? ManaColor.Red
+                : type == typeof(Timestamp) ? new Timestamp(7)
                 : type == typeof(CardType) ? CardType.Artifact
                 : type == typeof(ObjectRef) ? new ObjectRef(Guid.NewGuid(), 1)
                 : type == typeof(ManaCost) ? ManaCost.Parse("{1}")

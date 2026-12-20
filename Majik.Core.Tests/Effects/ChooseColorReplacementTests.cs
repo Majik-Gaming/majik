@@ -18,11 +18,7 @@ namespace Majik.Core.Tests.Effects;
 /// path (<c>ReplaceAsync</c>, the production ETB entry path) prompts the
 /// controller's agent and stamps the pick onto the shared
 /// <see cref="ColorChoice"/> the land's synthesized
-/// <see cref="ManaAbility"/> reads; the sync / no-agent path keeps the seeded
-/// default (one producible colour — strictly narrower than the old
-/// over-permissive five-WUBRG binding). Mirrors
-/// <see cref="ShockLandReplacementTests"/>'s "prompt only on the async path"
-/// posture.
+/// <see cref="ManaAbility"/> reads. The sync and no-agent paths leave the choice undefined.
 /// </summary>
 public class ChooseColorReplacementTests
 {
@@ -42,7 +38,7 @@ public class ChooseColorReplacementTests
         new(land, ZoneType.Hand, ZoneType.Battlefield, Controller: controller);
 
     [Fact]
-    public void SyncPath_DoesNotPrompt_KeepsSeededDefault_AndPassesIntentThrough()
+    public void SyncPath_DoesNotPromptOrDefineAColor_AndPassesIntentThrough()
     {
         var (alice, land, choice, bus) = MakeWorld();
         // Even with an agent registered, the sync path never prompts.
@@ -53,7 +49,7 @@ public class ChooseColorReplacementTests
 
         after.Should().NotBeNull();
         after!.EntersTapped.Should().BeFalse("the choose-color replacement never taps");
-        choice.Chosen.Should().Be(ManaColor.White, "sync path keeps the seeded default colour");
+        choice.LinkedColor.Should().BeNull();
     }
 
     [Fact]
@@ -74,7 +70,7 @@ public class ChooseColorReplacementTests
     }
 
     [Fact]
-    public async Task AsyncPath_NoAgent_KeepsSeededDefault()
+    public async Task AsyncPath_NoAgent_LeavesTheChoiceUndefined()
     {
         var (alice, land, choice, bus) = MakeWorld();
         // No agent registered, none on the context.
@@ -84,7 +80,7 @@ public class ChooseColorReplacementTests
         var after = await bus.ApplyAsync(EtbIntent(land, alice), ctx);
 
         after.Should().NotBeNull();
-        choice.Chosen.Should().Be(ManaColor.White, "no agent → seeded default colour stands");
+        choice.LinkedColor.Should().BeNull();
     }
 
     [Fact]
@@ -92,7 +88,7 @@ public class ChooseColorReplacementTests
     {
         // The full binder-chain shape: OracleManaBinder binds the dynamic
         // chosen-colour abilities + stashes the holder; the ETB replacement
-        // (what ChooseColorLandBinder registers in prod) stamps the agent's
+        // (what ChooseColorPermanentBinder registers in prod) stamps the agent's
         // pick; the bound mana ability then produces that colour.
         var alice = _game.Alice;
         var repo = new EmbeddedCardRepository();
@@ -106,7 +102,7 @@ public class ChooseColorReplacementTests
 
         OracleManaBinder.Bind(land, entity, alice);
         var bus = _game.Services.Replacements;
-        ChooseColorLandBinder.Bind(land, bus).Should().BeTrue(
+        ChooseColorPermanentBinder.Bind(land, bus).Should().BeTrue(
             "Sunken Citadel is a chosen-colour land");
 
         var agent = new ScriptedAgent();

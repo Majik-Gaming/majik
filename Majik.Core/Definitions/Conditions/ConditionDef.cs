@@ -95,6 +95,12 @@ public abstract record ConditionDef : IDefinitionData
         internal override ObjectFilter AsFilter() => ObjectFilter.YouControlTotalPower(AtLeast);
     }
 
+    /// <summary>You control at least one creature whose effective power is the greatest on the battlefield.</summary>
+    public sealed record YouControlGreatestPowerCreature : ConditionDef
+    {
+        internal override ObjectFilter AsFilter() => ObjectFilter.YouControlAGreatestPowerCreature;
+    }
+
     /// <summary>"Each player has no cards in hand" (CR 402.1): every player still in the game has an empty hand.</summary>
     public sealed record EachPlayerHasNoCardsInHand : ConditionDef
     {

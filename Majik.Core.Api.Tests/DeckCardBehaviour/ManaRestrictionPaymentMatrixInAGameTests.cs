@@ -2,8 +2,10 @@ using FluentAssertions;
 using Majik.Core.Abilities;
 using Majik.Core.Api.Commands;
 using Majik.Core.Api.Dtos;
+using Majik.Core.CardData;
 using Majik.Core.Cards;
 using Majik.Core.Services;
+using Majik.Core.ValueObjects;
 using Majik.Core.Zones;
 using Xunit;
 using Xunit.Abstractions;
@@ -66,6 +68,13 @@ public sealed class ManaRestrictionPaymentMatrixInAGameTests(ITestOutputHelper o
     private static ActivatedAbility NonMana(ICard card) =>
         card.Abilities.OfType<ActivatedAbility>().Single();
 
+    internal static void SetStartingCitadelChoice(LiveTable table, string source)
+    {
+        // These payment probes begin after the land has entered and chosen a color.
+        if (source == "Sunken Citadel")
+            ColorChoice.Of(table.In(table.Alice, ZoneType.Battlefield, source))!.Choose(ManaColor.Green);
+    }
+
     private static bool Offered(PromptDto p, ICard card, ActivatedAbility ability) =>
         p.LegalActions?.ActivatableAbilities.Any(a => a.PermanentInstanceId == card.InstanceId && a.AbilityId == ability.Id) == true;
 
@@ -100,6 +109,7 @@ public sealed class ManaRestrictionPaymentMatrixInAGameTests(ITestOutputHelper o
         var t = LiveTable.Create(
             new Seat(Battlefield: Board(source, "Grizzly Bears", equipment), Library: ["Island", "Island", "Island"]),
             new Seat());
+        SetStartingCitadelChoice(t, source);
         var artifact = t.In(t.Alice, ZoneType.Battlefield, equipment);
         var equip = NonMana(artifact);
         bool? offered = null;
@@ -131,6 +141,7 @@ public sealed class ManaRestrictionPaymentMatrixInAGameTests(ITestOutputHelper o
         var t = LiveTable.Create(
             new Seat(Battlefield: Board(source, [.. fuel, "Grizzly Bears", Equipment]), Library: ["Island", "Island", "Island"]),
             new Seat());
+        SetStartingCitadelChoice(t, source);
         if (triggered) t.ModeAnswer = 2; // Snowfall's {U}{U} option.
         var sword = t.In(t.Alice, ZoneType.Battlefield, Equipment);
         var island = t.In(t.Alice, ZoneType.Battlefield, islandName);
@@ -173,6 +184,7 @@ public sealed class ManaRestrictionPaymentMatrixInAGameTests(ITestOutputHelper o
         var t = LiveTable.Create(
             new Seat(Battlefield: Board(source, "Grizzly Bears"), Library: ["Island", "Island", "Island"]),
             new Seat(Battlefield: ["Propaganda"]));
+        SetStartingCitadelChoice(t, source);
         var bears = (Permanent)t.In(t.Alice, ZoneType.Battlefield, "Grizzly Bears");
         t.Attack.Add(bears.InstanceId);
 
@@ -195,7 +207,7 @@ public sealed class ManaRestrictionPaymentMatrixInAGameTests(ITestOutputHelper o
         var t = LiveTable.Create(
             new Seat(Battlefield: ["Sunken Citadel", "Blinkmoth Nexus"], Library: ["Island", "Island", "Island"]),
             new Seat());
-        var citadel = (Permanent)t.In(t.Alice, ZoneType.Battlefield, "Sunken Citadel");
+        SetStartingCitadelChoice(t, "Sunken Citadel");
         var nexus = (Permanent)t.In(t.Alice, ZoneType.Battlefield, "Blinkmoth Nexus");
         var floated = 0;
         var left = -1;
