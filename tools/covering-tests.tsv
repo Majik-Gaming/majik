@@ -513,6 +513,8 @@ Majik.Core/Effects/EffectiveManaAbilities.cs	Majik.Core.Tests	class	CardData.Fac
 Majik.Core/Effects/EffectiveManaAbilities.cs	Majik.Core.Tests	class	CardData.Factories.TheMycosynthGardensFactoryTests	0.1	#6287: the copier has the copied object’s mana
 Majik.Core.Api.Tests/Families/CombatRestrictionProof*.cs	Majik.Core.Api.Tests	class	Families.FamilyProofGuardTests	-	#6236: audit the shared combat restriction proof
 Majik.Core.Tests/CardData/SpellTemplates/NotCastableSpells.txt	Majik.Core.Tests	class	CardData.SpellTemplates.PartialTemplateBindsTests	-	#6236: check the generated spell refusals
+Majik.Core/CardData/SpellTemplates/PartialTemplateBinds.List.cs	Majik.Core.Tests	class	CardData.SpellTemplates.PartialTemplateBindsTests	-	#6670: track cards that leave the partial spell list
+Majik.Core.Api.Tests/Families/DrawSpellGame.cs	Majik.Core.Api.Tests	class	Families.DrawCardsProofTests	-	#6670: the draw inventory includes newly driven companion paragraphs
 Majik.Core.Tests/CardData/SpellTemplates/TemplateTargetFilterAllowList.cs	Majik.Core.Tests	class	CardData.SpellTemplates.TemplateTargetFilterScannerTests	-	#6236: check the generated scanner allowances
 Majik.Core.Tests/Targeting/target-pool-sites.tsv	Majik.Core.Tests	class	TargetingGuards.TargetSpecInFactoriesGuardTests	-	#6236: check the generated target pool sites
 Majik.Core/CardText/Families/CombatDamageByToughnessFamily.cs	Majik.Core.Tests	class	CardText.Families.CombatDamageByToughnessWriterTests	-	#6374: whole-line reading and source writing

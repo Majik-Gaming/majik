@@ -2,6 +2,82 @@
  "_comment": "Failed CI heads and diffs replayed by scripts/covering-tests.py --self-test (#6171). paths = git diff --no-renames --name-only -z <base> <head> -- (sorted); digest = sha256 of the sorted paths joined by NUL; touched = the classes of the changed test files at <head>. See README.md.",
  "fixtures": [
   {
+   "name": "6670-explore-on-draw-and-spell-inventories",
+   "pr": 6670,
+   "base": "ccff3207fd0a9b151e9c35c13cdc6f30f1a83d33",
+   "head": "3878198d09a3d7ee3b776f7f9121b1331076e7ee",
+   "digest": "fc5c4ec514b4c2c92f4d7a94a7bf8ca8ee24f46b5ed9fa43daaadfe309226170",
+   "logged": false,
+   "touched": [
+    {
+     "project": "Majik.Core.Api.Tests",
+     "class": "DoneRecords.ConstructedDefinitionTests"
+    },
+    {
+     "project": "Majik.Core.Api.Tests",
+     "class": "Families.AdditionalLandPlaySpellInAGameTests"
+    },
+    {
+     "project": "Majik.Core.Api.Tests",
+     "class": "GeneratedDefinitions.GeneratedDefinitionGuardTests"
+    },
+    {
+     "project": "Majik.Core.Tests",
+     "class": "CardData.ExploreTests"
+    },
+    {
+     "project": "Majik.Core.Tests",
+     "class": "CardText.SpellFaceGeneratorTests"
+    }
+   ],
+   "expect": [
+    {
+     "project": "Majik.Core.Tests",
+     "class": "CardData.SpellTemplates.PartialTemplateBindsTests",
+     "methods": [
+      "TheListOnlyShrinks_AndEachGroupHoldsWhatItSays"
+     ],
+     "via": "path"
+    },
+    {
+     "project": "Majik.Core.Api.Tests",
+     "class": "Families.DrawCardsProofTests",
+     "methods": [
+      "EveryCardWhoseOtherParagraphsAreDriven_IsPlayed_AndItsPartitionHasACard"
+     ],
+     "via": "path"
+    }
+   ],
+   "paths": [
+    "Majik.Core.Api.Tests/Definitions/GeneratedDefinitionGuardTests.cs",
+    "Majik.Core.Api.Tests/DoneRecords/ConstructedDefinitionComparison.cs",
+    "Majik.Core.Api.Tests/DoneRecords/ConstructedDefinitionTests.cs",
+    "Majik.Core.Api.Tests/Families/AdditionalLandPlaySpellInAGameTests.cs",
+    "Majik.Core.Api.Tests/Families/DrawSpellGame.cs",
+    "Majik.Core.Tests/CardData/ExploreTests.cs",
+    "Majik.Core.Tests/CardText/SpellFaceGeneratorTests.cs",
+    "Majik.Core.Tests/Definitions/Cases/EffectDefAdditionalLandPlayThisTurnCase.cs",
+    "Majik.Core/CardData/Catalog/Facts/family-additional-land-play-this-turn.tsv",
+    "Majik.Core/CardData/Defined/Generated/Explore.cs",
+    "Majik.Core/CardData/Factories/ExploreFactory.cs",
+    "Majik.Core/CardData/Factories/GrowthSpiralFactory.cs",
+    "Majik.Core/CardData/Factories/MosswoodDreadknightFactory.cs",
+    "Majik.Core/CardData/Factories/SwordOfForgeAndFrontierFactory.cs",
+    "Majik.Core/CardData/Records/explore.tsv",
+    "Majik.Core/CardData/SpellTemplates/PartialTemplateBinds.List.cs",
+    "Majik.Core/CardText/DefinitionGenerator.cs",
+    "Majik.Core/CardText/Families/AdditionalLandPlaySpellFamily.cs",
+    "Majik.Core/Definitions/Effects/AdditionalLandPlayThisTurn.cs",
+    "Majik.Core/Game/GameBuilder.cs",
+    "Majik.Core/Game/LandDropTracker.cs",
+    "Majik.Core/Game/TurnDriver.cs",
+    "Majik.Core/Simulation/SandboxGame.cs",
+    "docs/reference/casting-and-abilities.md"
+   ],
+   "run": 50559662930,
+   "candidate": true
+  },
+  {
    "name": "6505-morph",
    "pr": 6505,
    "base": "f3cb6a1c114512c485c3c5948afa41935144ccdd",
