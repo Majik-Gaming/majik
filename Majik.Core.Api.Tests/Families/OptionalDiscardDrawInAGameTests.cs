@@ -51,12 +51,25 @@ public sealed partial class OptionalDiscardDrawInAGameTests
         cases.Should().HaveCount(2);
         foreach (var reading in cases)
         {
-            using var game = new TestGame(new(Deck: ["Island", "Forest", "Mountain"]));
-            await Baseline(game, IsEntry(reading), TriggeredLineFamily.Frame(reading));
+            var entry = IsEntry(reading);
+            using (var game = NewFixture())
+                await Baseline(game, entry, TriggeredLineFamily.Frame(reading));
+
+            // An omitted frame carries no trigger kind. Exercise removal in the original fixture for both readings.
+            using (var game = NewFixture())
+                await Assert.ThrowsAnyAsync<Xunit.Sdk.XunitException>(() => Baseline(game, entry, null));
+
+            var other = cases.Single(candidate => IsEntry(candidate) != entry);
+            using (var game = NewFixture())
+                await Assert.ThrowsAnyAsync<Xunit.Sdk.XunitException>(() =>
+                    Baseline(game, entry, TriggeredLineFamily.Frame(other)));
+
             (await proof.KillsLineRemoval(reading)).Should().BeTrue();
             foreach (var mutant in proof.Mutations(reading).Cast<LineReading>())
                 (await proof.Kills(reading, mutant)).Should().BeTrue(mutant.Parameters);
         }
+
+        static TestGame NewFixture() => new(new(Deck: ["Island", "Forest", "Mountain"]));
     }
 
     private static bool IsEntry(LineReading reading) =>
