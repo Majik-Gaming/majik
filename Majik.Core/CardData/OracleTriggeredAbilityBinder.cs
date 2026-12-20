@@ -355,9 +355,13 @@ public static class OracleTriggeredAbilityBinder
     /// binds that line.</summary>
     internal static bool InstallsFrame(CardEntity entity, string paragraph) =>
         CardText.LineText.UnconditionalParagraph(entity, paragraph, includeModal: true) is { } occurrence
-        && (occurrence.IsModal
+        && InstallsFrame(entity, occurrence);
+
+    internal static bool InstallsFrame(CardEntity entity, CardText.PrintedLine occurrence) =>
+        occurrence.IsModal
             ? ModalTriggeredLineFamily.FrameOf(entity, occurrence) is not null
-            : EntryFrame(entity, occurrence) is not null || BackupFamily.FramesOf(entity, occurrence) is not null);
+            : CardText.LineText.IsUnconditional(occurrence)
+                && (EntryFrame(entity, occurrence) is not null || BackupFamily.FramesOf(entity, occurrence) is not null);
 
     public static IEnumerable<TriggeredAbility> Bind(
         ICard source, CardEntity entity, Player? controller = null,

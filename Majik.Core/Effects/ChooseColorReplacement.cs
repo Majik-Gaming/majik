@@ -1,6 +1,7 @@
 using Majik.Core.Abilities;
 using Majik.Core.CardData;
 using Majik.Core.Cards;
+using Majik.Core.Layers;
 using Majik.Core.Players.Agents;
 using Majik.Core.Zones;
 
@@ -26,12 +27,7 @@ namespace Majik.Core.Effects;
 /// </para>
 ///
 /// <para>
-/// The synchronous <see cref="Replace"/> path (shape-only / non-cast moves with
-/// no <see cref="ResolutionContext"/> to prompt on) leaves the
-/// <see cref="ColorChoice"/> at its seeded default — exactly one colour is
-/// producible, which is strictly narrower than the old over-permissive
-/// five-WUBRG binding and never auto-suicides. This mirrors
-/// <see cref="ShockLandReplacement"/>'s "prompt only on the async path" posture.
+/// The synchronous <see cref="Replace"/> path leaves the entry's color undefined.
 /// </para>
 /// </summary>
 public sealed class ChooseColorReplacement : IReplacementEffect<ZoneMoveIntent>
@@ -39,6 +35,8 @@ public sealed class ChooseColorReplacement : IReplacementEffect<ZoneMoveIntent>
     private readonly ICard _card;
     internal bool IsFor(ICard card) => ReferenceEquals(card, _card);
     private readonly ColorChoice _choice;
+
+    internal void StampCopy(Timestamp copy) => _choice.StampCopy(copy);
 
     public ChooseColorReplacement(ICard card, ColorChoice choice)
     {
@@ -62,9 +60,7 @@ public sealed class ChooseColorReplacement : IReplacementEffect<ZoneMoveIntent>
     /// Synchronous path — no <see cref="ResolutionContext"/> to prompt on
     /// (shape-only callers, non-cast zone moves). A player choice must be
     /// <c>await</c>ed, never bridged sync-over-async, so the prompt lives
-    /// exclusively on <see cref="ReplaceAsync"/>. Here the
-    /// <see cref="ColorChoice"/> keeps its seeded default; the intent passes
-    /// through unchanged.
+    /// exclusively on <see cref="ReplaceAsync"/>. The intent passes through unchanged.
     /// </summary>
     public ZoneMoveIntent? Replace(ZoneMoveIntent intent, IReadOnlyList<object> history) => intent;
 
@@ -83,12 +79,7 @@ public sealed class ChooseColorReplacement : IReplacementEffect<ZoneMoveIntent>
         // The entering permanent's controller chooses (CR 614.12), even when
         // the move resolves in another player's context (#4195).
         var decisions = controller is null ? null : ctx.DecisionsOf(controller);
-        if (decisions is null)
-        {
-            // No agent to prompt — keep the seeded default colour (one
-            // producible colour, never the old five-WUBRG over-permissiveness).
-            return intent;
-        }
+        if (decisions is null) return intent;
 
         try
         {
@@ -102,14 +93,15 @@ public sealed class ChooseColorReplacement : IReplacementEffect<ZoneMoveIntent>
                     },
                     Majik.Core.Decisions.ChannelAgent.FiveColors)
                 {
-                    Suggested = _choice.Chosen,
+                    Suggested = _choice.Suggested,
                 },
                 ctx.Ct).ConfigureAwait(false);
             _choice.Choose(color);
         }
-        catch
+        catch (OperationCanceledException) { throw; }
+        catch when (!ctx.IsAwaitedEntry)
         {
-            // Defensive: any agent fault → keep the seeded default colour.
+            // Outside an awaited entry, an agent fault leaves the choice undefined.
         }
 
         return intent;

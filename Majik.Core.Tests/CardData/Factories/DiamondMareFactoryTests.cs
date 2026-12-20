@@ -76,6 +76,7 @@ public class DiamondMareFactoryTests
         var mare = DiamondMareFactory.Create(_alice, ManaColor.Red, triggers);
         _alice.Zones.Battlefield.AddCard(mare);
         mare.SetZone(ZoneType.Battlefield);
+        ColorChoice.Of(mare)!.Choose(ManaColor.Red);
 
         var startLife = _alice.LifeTotal;
 
@@ -99,6 +100,7 @@ public class DiamondMareFactoryTests
         var mare = DiamondMareFactory.Create(_alice, ManaColor.Red, triggers);
         _alice.Zones.Battlefield.AddCard(mare);
         mare.SetZone(ZoneType.Battlefield);
+        ColorChoice.Of(mare)!.Choose(ManaColor.Red);
 
         var startLife = _alice.LifeTotal;
 
@@ -118,6 +120,7 @@ public class DiamondMareFactoryTests
         var mare = DiamondMareFactory.Create(_alice, ManaColor.Red, triggers);
         _alice.Zones.Battlefield.AddCard(mare);
         mare.SetZone(ZoneType.Battlefield);
+        ColorChoice.Of(mare)!.Choose(ManaColor.Red);
 
         var startLife = _alice.LifeTotal;
 
