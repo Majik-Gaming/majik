@@ -15,7 +15,7 @@ namespace Majik.Core.Definitions;
 /// that object's controller as "you" (CR 109.5). No attacker or blocker is part of it. <see cref="AsFilter"/> is the
 /// condition itself, so a rule asks it wherever it asks a filter; one about another player asks it with that player as
 /// "you".</para></summary>
-public abstract record ConditionDef : IDefinitionData
+public abstract partial record ConditionDef : IDefinitionData
 {
     private ConditionDef() { }
 

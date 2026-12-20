@@ -125,7 +125,8 @@ public sealed partial class TriggeredFrameFamily : INodeFamily<TriggeredAbilityD
                 : session.Read<EffectDef.Draw>(NodeKind.Effect, words);
             if (may is null || session.Targets.Count != 0) return null;
             var frame = new TriggeredAbilityDef(trigger, may) { Word = word, If = condition, Optional = true };
-            return may is EffectDef.Draw { Count: QuantityDef.Fixed { Value: 1 } } || frame.OptionalCastCounters is not null
+            return trigger is not TriggerDef.DamageReceivedSelf
+                && (may is EffectDef.Draw { Count: QuantityDef.Fixed { Value: 1 } } || frame.OptionalCastCounters is not null)
                 ? (frame, []) : null;
         }
         if (CastSpellPowerSequence.CanRead(trigger) && CastSpellPowerSequence.MayRead(effect))
@@ -142,7 +143,7 @@ public sealed partial class TriggeredFrameFamily : INodeFamily<TriggeredAbilityD
             && word is null && CreatureFormEffect.Read(new Phrase(effect, phrase.Card)) is { } form)
         {
             var frame = new TriggeredAbilityDef(trigger, form) { If = condition };
-            return TriggeredLineFamily.IsInterveningAttackForm(frame) ? (frame, []) : null;
+            return InterveningAttackFormPartition.MatchesForm(frame) ? (frame, []) : null;
         }
 
         // The effect is the rest of the sentence, printed in lower case after the comma. A family that reads a sentence
@@ -151,12 +152,15 @@ public sealed partial class TriggeredFrameFamily : INodeFamily<TriggeredAbilityD
             ?? session.Read<EffectDef>(NodeKind.Effect,
                 new Phrase(SliceInfo.Sentence(effect), phrase.Card, trigger.Referent));
         if (read is null) return null;
+        // The larger fixed cohorts are proved for spells. Triggered cohorts still use the existing count range.
+        if (read is EffectDef.CreateCreatureTokens { Count: QuantityDef.Fixed { Value: > 2 } }) return null;
         if (read is EffectDef.GainLife { Amount: QuantityDef.TriggeringCreatureToughness }
             && trigger is not TriggerDef.ObjectEnters
                 { OneOrMore: false, What: ObjectFilter.HasCardType { Type: CardType.Creature } })
             return null;
         var targets = session.Targets.ToArray();
         var mandatory = new TriggeredAbilityDef(trigger, read, new Seq<TargetSpec>(targets)) { Word = word, If = condition };
+        if (trigger is TriggerDef.DamageReceivedSelf && !TriggeredLineFamily.IsDamageReceivedDraw(mandatory)) return null;
         if (trigger is TriggerDef.YourCreatureSubtypeHitsAPlayer && !TriggeredLineFamily.IsSubtypeCombatHitDraw(mandatory))
             return null;
         return (mandatory, targets);

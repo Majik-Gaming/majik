@@ -6,6 +6,7 @@ using Majik.Core.Cards;
 using Majik.Core.Game;
 using Majik.Core.Game.Offering;
 using Majik.Core.Players;
+using Majik.Core.Rules;
 using Majik.Core.Zones;
 
 namespace Majik.Core.Api;
@@ -250,7 +251,9 @@ public sealed partial class GameFacade
             "CardInstanceId" => prompt.LegalActions?.CastableCardIds,
             "CastOptionId" when action.Command is CastSpellCommand cast && CardOption(cast.CastOptionId) is { } originalOption =>
                 prompt.LegalActions?.CastOptions?.Where(o => o.CardInstanceId == relatedCard)
-                    .Select(o => CardOption(o.Id)).Where(o => o?.Prefix == originalOption.Prefix).Select(o => o!.Value.Id),
+                    .Select(o => CardOption(o.Id))
+                    .Where(o => o?.Prefix == originalOption.Prefix && o?.Suffix == originalOption.Suffix)
+                    .Select(o => o!.Value.Id),
             "TargetInstanceIds" when action.Command is ChooseTargetsCommand => (prompt.Candidates ?? []).Select(c => c.InstanceId),
             "SelectedInstanceIds" => prompt.Candidates?.Select(c => c.InstanceId),
             "PermanentInstanceId" when action.Command is UnlockDoorCommand =>
@@ -303,6 +306,7 @@ public sealed partial class GameFacade
             CastSpellCommand c => (prompt.LegalActions?.CastOptions ?? [])
                 .Where(o => o.CardInstanceId == c.CardInstanceId && o.Kind == choice.Kind && o.Zone == choice.Zone
                     && o.ManaCost == choice.Cost && (o.FaceSelection is [var ordinal] ? (int?)ordinal : null) == choice.Ordinal)
+                .Where(o => GrantsLibraryHaste(o.Id) == GrantsLibraryHaste(c.CastOptionId))
                 .Where(o => c.CastOptionId?.StartsWith(CastOptions.PitchIdPrefix, StringComparison.Ordinal) != true &&
                             c.CastOptionId?.StartsWith(CastOptions.EvokeIdPrefix, StringComparison.Ordinal) != true || o.Id == c.CastOptionId).Select(o => o.Id).ToArray(),
             _ => [],
@@ -318,6 +322,9 @@ public sealed partial class GameFacade
         };
     }
 
+    private static bool GrantsLibraryHaste(string? optionId) =>
+        optionId?.EndsWith(PlayPermissions.TopHasteWaySuffix, StringComparison.Ordinal) == true;
+
     // The source's abilities keep their printed/granted order across a rebuild. Submit validates
     // the recovered ability against the current offer, including timing and cost (CR 602.2, 606.3).
     private static List<Guid> AbilityIds(ICard source, GameCommand command) => command is ActivateLoyaltyAbilityCommand
@@ -332,11 +339,15 @@ public sealed partial class GameFacade
             || card.PrintedDefinition?.Faces.Any(f => Matches(f.Printed.Name)) == true;
     }
 
-    private static (string Prefix, Guid Id)? CardOption(string? option)
+    private static (string Prefix, Guid Id, string Suffix)? CardOption(string? option)
     {
         foreach (var prefix in new[] { CastOptions.PitchIdPrefix, CastOptions.EvokeIdPrefix })
-            if (option?.StartsWith(prefix, StringComparison.Ordinal) == true && Guid.TryParse(option[prefix.Length..], out var card))
-                return (prefix, card);
+        {
+            if (option?.StartsWith(prefix, StringComparison.Ordinal) != true) continue;
+            var suffix = GrantsLibraryHaste(option) ? PlayPermissions.TopHasteWaySuffix : "";
+            if (Guid.TryParse(option.AsSpan(prefix.Length, option.Length - prefix.Length - suffix.Length), out var card))
+                return (prefix, card, suffix);
+        }
         return null;
     }
 
@@ -346,7 +357,8 @@ public sealed partial class GameFacade
         Guid One(Guid id, string field) => map(id, field, 0);
         Guid? Optional(Guid? id, string field) => id is { } value ? One(value, field) : null;
         Guid[] Many(IReadOnlyList<Guid> ids, string field) => ids.Select((id, i) => map(id, field, i)).ToArray();
-        string? Option(string? id) => CardOption(id) is { } option ? option.Prefix + One(option.Id, "CastOptionId") : id;
+        string? Option(string? id) => CardOption(id) is { } option
+            ? option.Prefix + One(option.Id, "CastOptionId") + option.Suffix : id;
         return command switch
         {
             UnlockDoorCommand c => c with { PermanentInstanceId = One(c.PermanentInstanceId, nameof(c.PermanentInstanceId)) },

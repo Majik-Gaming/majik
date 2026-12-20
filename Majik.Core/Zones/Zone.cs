@@ -52,13 +52,14 @@ public class Zone : IZone
     public int Count => ProjectedCards?.Count ?? _cards.Count;
 
     private IReadOnlyList<ICard>? ProjectedCards => _projectedCards?.Value;
+    internal bool HasProjectedCards => ProjectedCards is not null;
 
     internal LibraryReadProjection ReadWithout(ICard proposed) =>
         new(LazyInitializer.EnsureInitialized(ref _projectedCards),
-            CardsView.Where(card => !ReferenceEquals(card, proposed)).ToArray());
+            CardsView.Where(card => !ReferenceEquals(card, proposed)).ToArray(), _player?.Game?.Services.Effects);
 
     internal LibraryReadProjection? ReadActual() =>
-        _projectedCards is { Value: not null } view ? new(view, cards: null) : null;
+        _projectedCards is { Value: not null } view ? new(view, cards: null, _player?.Game?.Services.Effects) : null;
 
     internal IReadOnlyList<ICard> ActualCardsView => _cards;
 

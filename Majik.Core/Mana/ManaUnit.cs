@@ -52,6 +52,8 @@ public sealed record ManaUnit(
     /// cost can move the source (CR 400.7).</summary>
     public static bool IsSnowSource(object? producer) => producer switch
     {
+        Spells.Spell { IsCopy: true } copy => copy.CopiedSnowSource,
+        Spells.Spell spell => IsSnowSource(spell.Card),
         Permanent { Zone: Zones.ZoneType.Battlefield } permanent => permanent.HasEffectiveSupertype(CardSupertype.Snow),
         Card card => card.HasSupertype(CardSupertype.Snow),
         Abilities.IManaAbility ability => IsSnowSource(ability.Source),
@@ -85,10 +87,12 @@ public sealed record ManaUnit(
     }
 
     /// <summary>The source of mana made by <paramref name="producer"/>: the
-    /// card itself, or the card a mana ability belongs to. <c>default</c> when
-    /// it is no card (a player's own effect in a starting position).</summary>
+    /// card, the resolving spell copy, or the card a mana ability belongs to.
+    /// <c>default</c> for a player's own effect in a starting position.</summary>
     public static ObjectRef SourceOf(object? producer) => producer switch
     {
+        Spells.Spell { IsCopy: true } copy => ObjectRef.ForSpellCopy(copy.Id),
+        Spells.Spell spell => spell.SourceObject ?? SourceOf(spell.Card),
         Card card => card.Ref,
         Abilities.IManaAbility ability => SourceOf(ability.Source),
         _ => default,

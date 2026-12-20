@@ -1,0 +1,4 @@
+card	line	proved by	text
+Mana Geyser	hash	3f7fbf0a33ce55c5	
+Mana Geyser	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R}{R} Sorcery
+Mana Geyser	1	family:mana-from-tapped-opponent-lands(red)	Add {R} for each tapped land your opponents control.

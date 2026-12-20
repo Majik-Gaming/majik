@@ -51,7 +51,8 @@ public static class DamageFunnel
     /// damage gives is one life-gaining event per source however many
     /// creatures, planeswalkers and players it damaged; it is gained (as
     /// replaced) and announced when the scope closes, after the damage events.
-    /// A scope opened inside another one does nothing.
+    /// A permanent dealt damage by several sources has one recipient occurrence
+    /// in the same scope (CR 120.4, 603.2). A scope opened inside another one does nothing.
     /// </summary>
     public static IDisposable Simultaneously()
     {
@@ -66,10 +67,14 @@ public static class DamageFunnel
         public static readonly IDisposable Nested = new NestedScope();
         private readonly List<(Player Controller, object Source, ObjectRef? Object, int Amount)> _gains = new();
         private readonly List<(IEventBus Bus, Player Controller, Player Damaged, List<Permanent> Creatures)> _combatHits = [];
+        private List<Receipt>? _receipts;
         private bool _closed;
         private ContinuousEffectsService.SimultaneousChange? _change;
 
         public void Include(object target) => _change ??= Primitives.Fx.ChangeTogether(target);
+
+        public void Receive(object target, RecipientKinds kinds, int amount, IEventBus? events) =>
+            RecordReceipt(ref _receipts, target, kinds, amount, events);
 
         public void RecordHit(IEventBus bus, Player controller, Player damaged, Permanent creature)
         {
@@ -104,6 +109,7 @@ public static class DamageFunnel
             using var change = _change;
             foreach (var hit in _combatHits)
                 hit.Bus.Publish(new CreaturesHitPlayer(hit.Controller, hit.Damaged, hit.Creatures));
+            PublishReceipts(_receipts);
             foreach (var (controller, _, _, amount) in _gains)
                 controller.AnnounceLifeChange(controller.ApplyLifeGain(amount));
         }
@@ -112,6 +118,38 @@ public static class DamageFunnel
         {
             public void Dispose() { }
         }
+    }
+
+    private readonly record struct Receipt(TriggerManager Triggers, ObjectRef Object, List<TriggerMatch> Matches, int Amount);
+
+    // Replacements have set the amount and recipient. Capture the instance and its abilities before applying the
+    // damage result, which can itself publish events (for example, the counters from wither; CR 120.4, 702.80a).
+    private static void RecordReceipt(
+        ref List<Receipt>? receipts, object target, RecipientKinds kinds, int amount, IEventBus? events)
+    {
+        if (kinds == RecipientKinds.None || amount <= 0 || target is not Permanent card) return;
+        var triggers = (events as EventBus)?.ZoneTriggers ?? PlayerAffected(card)?.Game?.Services.Triggers;
+        if (triggers is null || receipts is null && !triggers.HasDamageReceivedListeners) return;
+
+        var recipient = card.Ref;
+        if (receipts is not null)
+            for (var i = 0; i < receipts.Count; i++)
+            {
+                var previous = receipts[i];
+                if (previous.Triggers != triggers || previous.Object != recipient) continue;
+                receipts[i] = previous with { Amount = previous.Amount + amount };
+                return;
+            }
+
+        if (triggers.HasDamageReceivedListeners && triggers.CaptureDamageReceived(card, recipient) is { } matches)
+            (receipts ??= []).Add(new Receipt(triggers, recipient, matches, amount));
+    }
+
+    private static void PublishReceipts(List<Receipt>? receipts)
+    {
+        if (receipts is null) return;
+        foreach (var (triggers, _, matches, amount) in receipts)
+            triggers.PublishDamageReceived(matches, amount);
     }
 
     /// <summary>Deal <paramref name="amount"/> damage to
@@ -202,7 +240,8 @@ public static class DamageFunnel
     /// <para>
     /// Each recipient gets one entry, at its position in <paramref name="damage"/>: the recipient and amount the
     /// replacements left, or the default when it was dealt none (prevented, not a legal recipient, or gone by the
-    /// time the damage was dealt: CR 800.4a, 400.7). Two entries may name one recipient, as two damage events of it.
+    /// time the damage was dealt: CR 800.4a, 400.7). Two entries for the same recipient still retain their individual
+    /// sources. An ability that only asks whether that permanent was dealt damage sees one occurrence.
     /// </para>
     /// </summary>
     /// <param name="replacements">The bus to ask, for an effect built with one; else the recipient's game's.</param>
@@ -334,9 +373,12 @@ public static class DamageFunnel
         judged.DealInstead();
         var lifeChanges = new List<LifeChangedEvent>();
         var dealt = new int[ready.Count];
+        // Each instruction has its own recipient totals, even inside another damage scope.
+        List<Receipt>? receipts = null;
         for (var i = 0; i < ready.Count; i++)
         {
             var hit = ready[i];
+            RecordReceipt(ref receipts, hit.Recipient, kinds[i], hit.Amount, events);
             dealt[i] = Mark(hit.Recipient, kinds[i], hit.Amount, hit.Source, combat: false, hit.Info, lifeChanges);
         }
         // CR 608.2h — the turn's history of damage has all of it before anything is announced.
@@ -350,6 +392,7 @@ public static class DamageFunnel
         for (var i = 0; i < ready.Count; i++)
             if (dealt[i] > 0)
                 Publish(ready[i].Source, ready[i].Recipient, dealt[i], combat: false, spell, events, firstStrike: false, ready[i].Info);
+        PublishReceipts(receipts);
         // CR 120.3a — then the life the damage took, and (as the group closes) the life it gave.
         foreach (var change in lifeChanges) change.Player.AnnounceLifeChange(change);
     }
@@ -377,6 +420,9 @@ public static class DamageFunnel
     {
         var lifeChanges = new List<LifeChangedEvent>(2);
         var kinds = target is Permanent permanent ? RecipientKindsOf(permanent) : RecipientKinds.None;
+        List<Receipt>? receipt = null;
+        if (Open.Value is { } group) group.Receive(target, kinds, amount, events);
+        else RecordReceipt(ref receipt, target, kinds, amount, events);
         var dealt = Mark(target, kinds, amount, source, combat, info, lifeChanges);
 
         // CR 903.10a — before the damage is announced, so whatever reads the
@@ -388,6 +434,7 @@ public static class DamageFunnel
         // "deals damage" / "is dealt damage" trigger does not depend on which
         // code dealt the damage.
         if (dealt > 0) Publish(source, target, dealt, combat, spell, events, firstStrike);
+        PublishReceipts(receipt);
         // CR 120.3a, 702.15b — then the life the damage took and gave, each its
         // own event (CR 119.9): what a reader of the log sees caused first.
         foreach (var change in lifeChanges) change.Player.AnnounceLifeChange(change);

@@ -92,16 +92,18 @@ public sealed class CardBuildContextGuardTests
         var deckMana = Abilities(deck).OfType<IManaAbility>().Count();
         if (directMana > 0) deckMana.Should().Be(directMana, $"{name}'s factory gives its mana abilities; the binders must not add more");
 
-        // Rule 702.92a. The deck binder supplies the printed trigger in addition to the factory's abilities.
+        // Rule 702.92a. The deck binder supplies the trigger when the factory has not installed it.
         var printedAbilities = KeywordBinder.PrintedKeywords(entity!);
         var livingWeapon = printedAbilities.Any(kw => kw.Name == EquipmentEntry.LivingWeapon) ? 1 : 0;
         Abilities(deck).OfType<TriggeredAbility>().Count(a => a.KeywordName == EquipmentEntry.LivingWeapon)
             .Should().Be(livingWeapon);
-        Abilities(direct).OfType<TriggeredAbility>().Should().NotContain(a => a.KeywordName == EquipmentEntry.LivingWeapon);
+        var directLivingWeapon = Abilities(direct).OfType<TriggeredAbility>().Count(a => a.KeywordName == EquipmentEntry.LivingWeapon);
+        directLivingWeapon.Should().BeLessThanOrEqualTo(livingWeapon);
 
         if (deck is Creature)
             PrintedKeywordsGuardTests.NumberedInstancesMatch(printedAbilities, deck.Abilities).Should().BeTrue();
-        Abilities(deck).Count(CountedFactoryAbility).Should().Be(Abilities(direct).Count(CountedFactoryAbility) + livingWeapon,
+        Abilities(deck).Count(CountedFactoryAbility).Should().Be(
+            Abilities(direct).Count(CountedFactoryAbility) + livingWeapon - directLivingWeapon,
             $"{name} must keep its factory abilities and get its printed living weapon trigger once");
     }
 

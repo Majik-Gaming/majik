@@ -145,7 +145,8 @@ public sealed class SpellCastFlow
         IAlternativeCost? alternativeCost = null,
         CastPayment? payment = null,
         int? preChosenX = null,
-        EffectCast? byEffect = null)
+        EffectCast? byEffect = null,
+        bool? libraryHaste = null)
     {
         if (caster == null) throw new ArgumentNullException(nameof(caster));
         if (card == null) throw new ArgumentNullException(nameof(card));
@@ -189,6 +190,7 @@ public sealed class SpellCastFlow
                     Card = card,
                     Definition = definition,
                     Alternative = alternativeCost,
+                    LibraryHaste = libraryHaste,
                     Offered = additionalCosts ?? Array.Empty<IAdditionalCost>(),
                     Payment = payment,
                     // CR 117.1a / 608.2g — said by the dispatcher, never inferred:

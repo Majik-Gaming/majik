@@ -243,6 +243,7 @@ internal static class LiveDefinition
         Quantity.GreatestPowerOf { Selector: ZoneSelector { Zone: ZoneType.Battlefield } zone } => GreatestPower(zone, scope) ?? 0,
         Quantity.UnspentMana q => q.Count(scope.You?.ManaPool.Counts ?? default),
         Quantity.LifeOfYou => LifeOf(scope.You),
+        Quantity.GreatestCommanderManaValueOfYou => GreatestCommanderManaValue(scope.You),
         Quantity.Sum q => Evaluate(q.A, scope) + Evaluate(q.B, scope),
         Quantity.Negated q => -Evaluate(q.A, scope),
         Quantity.SourceCounterCount q => scope.Source?.Counters.Count(q.Kind) ?? 0,
@@ -253,6 +254,15 @@ internal static class LiveDefinition
     /// <summary><see cref="Evaluate"/> for an effect of <paramref name="source"/>.</summary>
     public static int In(this Quantity quantity, Permanent source) =>
         Evaluate(quantity, new LiveScope(source, source.Controller ?? source.Owner, source.ActiveEffects));
+
+    private static int GreatestCommanderManaValue(Player? you)
+    {
+        if (you?.Game is not { } game) return 0;
+        var greatest = 0;
+        foreach (var commander in game.CommanderCardsOf(you))
+            greatest = Math.Max(greatest, Rules.SpellManaValue.CurrentOf(commander, game.Services.Stack));
+        return greatest;
+    }
 
     /// <summary>An ability change to what the legacy working set holds of an
     /// object's abilities (CR 613.1f): its keywords and, for a removal of all of

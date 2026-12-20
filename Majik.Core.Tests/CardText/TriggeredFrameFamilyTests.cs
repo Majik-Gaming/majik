@@ -5,8 +5,10 @@ using Majik.Core.CardText;
 using Majik.Core.CardText.Families;
 using Majik.Core.Counters;
 using Majik.Core.Definitions;
+using Majik.Core.Simulation;
 using Majik.Core.StateMachine;
 using Majik.Core.Targeting;
+using Majik.TestSupport;
 using Xunit;
 
 namespace Majik.Core.Tests.CardText;
@@ -18,6 +20,8 @@ namespace Majik.Core.Tests.CardText;
 [Trait("NotAGuard", "unit tests of one frame family's reader")]
 public sealed class TriggeredFrameFamilyTests
 {
+    private const string RecipientDamage = "Whenever this creature is dealt damage, draw a card.";
+    private const string Enrage = "Enrage \u2014 " + RecipientDamage;
     private const string QualifiedAttack = "Whenever this creature attacks while you don't control another Dinosaur";
     private const string StunLine = QualifiedAttack + ", put a stun counter on it.";
     private const string EntryReveal = "When this creature enters, reveal cards from the top of your library "
@@ -34,6 +38,65 @@ public sealed class TriggeredFrameFamilyTests
         var session = Grammar.Engine.Start();
         session.UseTargets([.. frame.Targets]);
         return session.Render(NodeKind.Ability, frame);
+    }
+
+    [Theory]
+    [InlineData(RecipientDamage)]
+    [InlineData(Enrage)]
+    public void RecipientDamageRoundTripsAsOneOwnedFrame(string line)
+    {
+        var row = Creature();
+        row.OracleText = line;
+        var family = new TriggeredLineFamily();
+        var reading = family.Read(row, line).Should().BeOfType<LineReading>().Which;
+        var frame = family.Define(reading)!.Value.Should().ContainSingle().Which.Should().BeOfType<TriggeredAbilityDef>().Which;
+
+        frame.When.Should().Be(new TriggerDef.DamageReceivedSelf("this creature"));
+        frame.Effect.Should().Be(new EffectDef.Draw(new QuantityDef.Fixed(1)));
+        Render(frame).Should().Be(line);
+        ((IAbilitySourceWriter)family).TryWriteAbility(frame, row.Name).Should().NotBeNull();
+    }
+
+    [Theory]
+    [InlineData("Haste", false)]
+    [InlineData("Station\n8+ | Flying\n" + Enrage, true)]
+    [InlineData("Equipped creature has \u201cFlying\n" + Enrage + "\nTrample.\u201d", true)]
+    [InlineData("Choose one \u2014\n\u2022 " + Enrage, true)]
+    public void RecipientDamageProofRequiresItsOwnCompleteParagraph(string oracle, bool hasScopedMatch)
+    {
+        var own = Creature();
+        own.OracleText = Enrage;
+        var row = Creature();
+        row.OracleText = oracle;
+        var family = new TriggeredLineFamily();
+
+        var occurrences = PrintedLines.Of(row)
+            .Where(line => line.Parts.Any(part => part.Text.EndsWith(Enrage, StringComparison.Ordinal))).ToArray();
+        occurrences.Should().HaveCount(hasScopedMatch ? 1 : 0);
+        foreach (var occurrence in occurrences) family.Read(row, occurrence).Should().BeNull();
+        family.Read(row, Enrage).Should().BeNull();
+        family.Uncite(family.Cite(family.Read(own, Enrage)!), row).Should().BeNull();
+        OracleTriggeredAbilityBinder.InstallsFrame(row, Enrage).Should().BeFalse();
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void TheBinderInstallsOneRealRecipientTriggerBesideAnIdenticalQuotedLine(bool quotedFirst)
+    {
+        const string quoted = "Equipped creature has \u201cFlying\n" + Enrage + "\nTrample.\u201d";
+        var row = Creature(oracle: quotedFirst ? quoted + "\n" + Enrage : Enrage + "\n" + quoted);
+        var family = new TriggeredLineFamily();
+        var occurrences = PrintedLines.Of(row).Where(line => line.Text == Enrage).ToArray();
+        occurrences.Should().HaveCount(2);
+        family.Read(row, Enrage).Should().BeNull();
+        occurrences.Count(line => family.Read(row, line) is not null).Should().Be(1);
+
+        using var game = new TestGame();
+        var source = game.Place(game.Alice, "Grizzly Bears");
+        var installed = OracleTriggeredAbilityBinder.Bind(source, row).Should().ContainSingle().Which;
+        var program = installed.Program.Should().BeOfType<TriggerProgram.FrameProgram>().Which;
+        program.Frame.When.Should().Be(new TriggerDef.DamageReceivedSelf("this creature"));
     }
 
     private const string FilteredCast = "Whenever you cast a noncreature or Dragon spell";
@@ -106,7 +169,7 @@ public sealed class TriggeredFrameFamilyTests
         var row = Creature("Nogi, Draco-Zealot", "Legendary Creature — Kobold Shaman", NogiLine);
         var family = new TriggeredLineFamily();
         var reading = family.Read(row, NogiLine).Should().BeOfType<LineReading>().Which;
-        reading.Parameters.Should().StartWith(TriggeredLineFamily.InterveningAttackForm + ";");
+        reading.Parameters.Should().StartWith(InterveningAttackFormPartition.Name + ";");
         family.TryRender(reading).Should().Be(NogiLine);
         family.Uncite(family.Cite(reading), row).Should().Be(reading);
         OracleTriggeredAbilityBinder.InstallsFrame(row, NogiLine).Should().BeTrue();

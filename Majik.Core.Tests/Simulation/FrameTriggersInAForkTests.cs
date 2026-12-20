@@ -92,6 +92,13 @@ public sealed class FrameTriggersInAForkTests
         // CR 508.3a
         ["AttacksSelf"] = new(new TriggerDef.AttacksSelf(), Pump(2, 0),
             (game, bearer) => Evaluate(game, new CreatureAttacksEvent(bearer, game.Bob))),
+        // CR 508.3a, 508.4: put a real declaration in combat so the first-attack flag is captured.
+        [nameof(TriggerDef.FirstAttacksSelf)] = new(new TriggerDef.FirstAttacksSelf(), Pump(2, 0),
+            (game, bearer) =>
+            {
+                LiveAttack.Declare(game.Alice, game.Bob, bearer);
+                return Evaluate(game, new CreatureAttacksEvent(bearer, game.Bob));
+            }),
         // CR 508.3a, 400.7: the firing keeps the exact attacker, distinct from the source.
         ["ObjectAttacks"] = new(new TriggerDef.ObjectAttacks(ObjectFilter.Is(CardSubtype.Dragon)),
             new EffectDef.ModifyPt(new Affected.TriggeringPermanent(), QuantityDef.Of(2), QuantityDef.Of(0), DurationDef.UntilEndOfTurn),
@@ -105,6 +112,22 @@ public sealed class FrameTriggersInAForkTests
         // CR 510.2: the opponent damaged and the amount are this firing's "that player" and "that much".
         ["CombatDamageSelf"] = new(new TriggerDef.CombatDamageSelf(TriggerPlayer.AnOpponent), new EffectDef.DealThatMuchToEachOtherOpponent(),
             (game, bearer) => Evaluate(game, new CombatDamageDealtEvent(bearer, game.Bob, 3))),
+        // CR 120.4, 603.2: damage from two sources is one occurrence, even after the recipient leaves.
+        ["DamageReceivedSelf"] = new(new TriggerDef.DamageReceivedSelf(), new EffectDef.Draw(new QuantityDef.Fixed(1)),
+            (game, bearer) =>
+            {
+                var first = game.Place(game.Bob, "Grizzly Bears");
+                var second = game.Place(game.Carol, "Runeclaw Bear");
+                using (DamageFunnel.Simultaneously())
+                {
+                    DamageFunnel.Deal(bearer, 1, first);
+                    DamageFunnel.Deal(bearer, 1, second);
+                }
+                game.Services.Triggers.WaitingOrDelayed.Cast<TriggeredAbility>().Should().ContainSingle()
+                    .Which.TriggeringAmount.Should().Be(2);
+                Kill(game, bearer);
+                return Task.CompletedTask;
+            }),
         // CR 510.2, 603.2c
         ["YourCreaturesHitAPlayer"] = new(new TriggerDef.YourCreaturesHitAPlayer(ObjectFilter.Any), new EffectDef.Draw(new QuantityDef.Fixed(1)),
             (game, bearer) => Evaluate(game, new CreaturesHitPlayer(game.Alice, game.Bob, [bearer]))),
@@ -499,6 +522,8 @@ public sealed class FrameTriggersInAForkTests
                 carried.Firing.Player.Should().BeSameAs(copy.Game.Players[2]);
                 carried.Firing.TargetingEntry.Should().BeNull();
             }
+            if (shape.When is TriggerDef.FirstAttacksSelf)
+                carried.TriggeringAttack!.Attacked.Should().BeSameAs(copy.Game.Players[1]);
             // The firing is the one it was: the same identity, the same controller, none of the copy's own.
             (carried.Id, carried.Timestamp, carried.ReplayTriggerSlot).Should().Be((firing.Id, firing.Timestamp, firing.ReplayTriggerSlot));
             carried.ControllerWhenTriggered.Should().BeSameAs(copy.Game.Players[0]);

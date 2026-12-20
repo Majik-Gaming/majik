@@ -1,0 +1,6 @@
+card	line	proved by	text
+Tangleweave Armor	hash	e2a23b984e93b40c	
+Tangleweave Armor	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G}{G} Artifact — Equipment
+Tangleweave Armor	1	family:living-weapon(germ)	Living weapon
+Tangleweave Armor	2	family:equipped-commander-mana-value(greatest)	Equipped creature gets +X/+X, where X is the greatest mana value among your commanders.
+Tangleweave Armor	3	family:equip({4})	Equip {4}
