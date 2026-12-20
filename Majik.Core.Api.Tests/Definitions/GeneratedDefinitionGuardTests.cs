@@ -337,8 +337,8 @@ public sealed class GeneratedDefinitionGuardTests
     {
         var before = Generated("Flying");
 
-        Check("Flying, protection from red", before.Definition, DefinitionSource.Write(before), 1)
+        Check("Flying, protection from colorless", before.Definition, DefinitionSource.Write(before), 1)
             .Should().ContainSingle().Which.Should().StartWith("check 1").And.Contain("not read whole").And.Contain("--existing");
-        NewCards.IsNew(Row("Flying, protection from red")).Should().BeTrue("so without a definition it stays refused");
+        NewCards.IsNew(Row("Flying, protection from colorless")).Should().BeTrue("so without a definition it stays refused");
     }
 }

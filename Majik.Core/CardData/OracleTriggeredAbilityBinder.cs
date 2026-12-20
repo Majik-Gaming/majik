@@ -344,6 +344,9 @@ public static class OracleTriggeredAbilityBinder
         if (PutCountersOnTargetFamily.MayRead(paragraph.Text)
             && new PutCountersOnTargetFamily().Read(entity, paragraph) is { } counters)
             return PutCountersOnTargetFamily.Frame(counters);
+        if (CastTokenOrCountersLineFamily.MayRead(paragraph.Text)
+            && new CastTokenOrCountersLineFamily().Read(entity, paragraph) is { } cast)
+            return CastTokenOrCountersLineFamily.Frame(cast);
         // #6296 — any other line that is one triggered frame: the frame the line is claimed for is the ability installed.
         if (TriggeredLineFamily.MayRead(paragraph.Text)
             && new TriggeredLineFamily().Read(entity, paragraph) is { } triggered)

@@ -215,7 +215,15 @@ public static class TargetEvaluator
         IReadOnlyList<TargetRequest> requests,
         HeldTargets chosen,
         GameContext? game,
-        TargetChooser chooser)
+        TargetChooser chooser) => Recheck(requests, chosen, game, chooser, dividedSlot: null);
+
+    /// <summary>CR 601.2d, 608.2b. The divided slot keeps its announced positions, including illegal targets.</summary>
+    internal static (IReadOnlyList<IReadOnlyList<object>> Legal, bool Resolves) Recheck(
+        IReadOnlyList<TargetRequest> requests,
+        HeldTargets chosen,
+        GameContext? game,
+        TargetChooser chooser,
+        int? dividedSlot)
     {
         ArgumentNullException.ThrowIfNull(requests);
         ArgumentNullException.ThrowIfNull(chosen);
@@ -233,12 +241,14 @@ public static class TargetEvaluator
             {
                 // The object it is now (CR 708.8: a card other than the one
                 // chosen, for a permanent turned face up), if still legal.
-                if (target.Current is not { } now) continue;
                 // A slot with no requirement recorded has nothing else to be judged by.
-                if (i < requests.Count && !StillLegal(requests[i].Spec, now, game, chooser)) continue;
-                kept.Add(now);
+                if (target.Current is { } now && (i >= requests.Count || StillLegal(requests[i].Spec, now, game, chooser)))
+                {
+                    kept.Add(now);
+                    anyLegal = true;
+                }
+                else if (i == dividedSlot) kept.Add(Spells.IllegalTarget.Instance);
             }
-            anyLegal |= kept.Count > 0;
             var asChosen = chosen.Chosen[i];
             if (kept.Count == slot.Count && kept.Count == asChosen.Count
                 && kept.Zip(asChosen).All(p => ReferenceEquals(p.First, p.Second)))

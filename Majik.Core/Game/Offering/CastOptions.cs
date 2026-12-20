@@ -283,13 +283,15 @@ internal static class CastOptions
         using var projected = option.Card is Card { Zone: ZoneType.Library, HeldBy: Zone { Type: ZoneType.Library } library }
             ? library.ReadWithout(option.Card)
             : null;
+        var face = option.BackFace == true ? CastFaces.BackFace(option.Card, self) : CastFaces.For(option.Card, option.Alternative);
+        using var exiledCast = option.Card is Card { IsExiledFaceDown: true } exiled ? exiled.ReadAsFace(face) : null;
         // A printed "or pay {N}" cost paid with mana is in the total (#4014).
         var printed = option.Alternative is FaceDownCastCost
             ? null
             : ctx.SpellDefinitions?.Invoke(option.Card, self)?.AdditionalCosts;
         return CostReduction.TotalCost(option.Card, self, ctx.AllPlayers, option.Alternative,
             PrintedCostMana.With(option.Additional, printed),
-            face: option.BackFace == true ? CastFaces.BackFace(option.Card, self) : null,
+            face: face,
             xValue: x, activePlayer: ctx.ActivePlayer);
     }
 

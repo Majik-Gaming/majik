@@ -1,0 +1,5 @@
+card	line	proved by	text
+Spectral Lynx	hash	c2d960486028ca2e	
+Spectral Lynx	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Creature — Cat Spirit 2/1
+Spectral Lynx	1	family:intrinsic-color-protection(green)	Protection from green
+Spectral Lynx	2	family:regenerate-self({B})	{B}: Regenerate this creature.

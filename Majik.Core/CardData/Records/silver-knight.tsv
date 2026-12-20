@@ -1,0 +1,4 @@
+card	line	proved by	text
+Silver Knight	hash	22a43b72fe65dcef	
+Silver Knight	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W}{W} Creature — Human Knight 2/2
+Silver Knight	1	family:intrinsic-color-protection(first strike;red)	First strike, protection from red

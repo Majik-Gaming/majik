@@ -581,7 +581,7 @@ public class DefinitionStaticAbilityTests
             .WithAbility(new AbilityDef.Static(ContinuousEffectDef.Of(Selector.AttachedTo,
                 new LayerPart.PtModify(PtFormula.Each(count))))).Build();
         var build = () => DefinitionBuild.Build(definition, Alice);
-        build.Should().Throw<NotSupportedException>().WithMessage("*fixed power and toughness*");
+        build.Should().Throw<NotSupportedException>().WithMessage("*this quantity has no static power and toughness frame*");
     }
 
     [Fact]

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Goblin Outlander	hash	eac5c6bcdc2b4a29	
+Goblin Outlander	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{B}{R} Creature — Goblin Scout 2/2
+Goblin Outlander	1	family:intrinsic-color-protection(white)	Protection from white

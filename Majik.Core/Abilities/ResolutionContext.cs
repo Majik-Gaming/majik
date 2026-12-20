@@ -260,6 +260,9 @@ public sealed record ResolutionContext(
     // CR 707.7: a pending ability keeps its own link even if the permanent changes again.
     internal Layers.Timestamp CopyEffect { get; init; }
 
+    // CR 106.3, 112.1a: a cardless spell is its own producer. SourceObject still describes the card's LKI.
+    internal Spells.Spell? ResolvingSpellCopy { get; init; }
+
     /// <summary>
     /// CR 106.3 — the source of mana this resolving spell or ability adds: the
     /// object it is about (<see cref="SourceObject"/>). An effect run outside
@@ -267,7 +270,8 @@ public sealed record ResolutionContext(
     /// it has one.
     /// </summary>
     public ObjectRef ManaSource(Card? known = null) =>
-        SourceObject ?? known?.Ref ?? Source?.Ref ?? (SourceCard as Card)?.Ref ?? default;
+        ResolvingSpellCopy is { } copy ? Mana.ManaUnit.SourceOf(copy)
+            : SourceObject ?? known?.Ref ?? Source?.Ref ?? (SourceCard as Card)?.Ref ?? default;
 
     /// <summary>Objects this spell or ability paid with before they changed zones (CR 608.2h).</summary>
     public ImmutableArray<Majik.Core.Costs.PaidObjectCost> PaidObjects { get; init; } = [];

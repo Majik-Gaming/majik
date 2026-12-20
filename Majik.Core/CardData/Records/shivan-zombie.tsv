@@ -1,0 +1,4 @@
+card	line	proved by	text
+Shivan Zombie	hash	026fe20119090f49	
+Shivan Zombie	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{B}{R} Creature — Phyrexian Barbarian Zombie 2/2
+Shivan Zombie	1	family:intrinsic-color-protection(white)	Protection from white

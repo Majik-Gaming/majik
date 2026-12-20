@@ -197,14 +197,10 @@ public sealed class FrameBuildContext
                 .Select(part => part.Change).OfType<AbilityChange.AddAbilities>()
                 .SelectMany(change => change.Added).OfType<TriggeredAbilityDef>().SingleOrDefault()
             : null;
-        var granted = quoted is null ? null : GrantTrigger(quoted);
+        var granted = quoted is null ? null : GrantedAbility.Triggered(quoted);
         WhileInZone(zone, Effects(source => [new DefinedStaticEffect(ability.Effect, layer, source,
             grant: granted is null ? null : new AbilityGrant(granted), zone: zone)], requirement));
     }
-
-    // Capture only the immutable frame, so building the recipient's trigger doesn't capture its own grant.
-    private static GrantedAbility GrantTrigger(TriggeredAbilityDef frame) => new(frame,
-        bearer => [frame.Build(bearer, bearer.Controller ?? bearer.Owner!)]);
 
     // A static animation starts in layer 4. A keyword grant and a base P/T set continue in layers 6 and 7b.
     // The other frames use their power and toughness modifier's layer, or layer 6 for a keyword-only grant.
@@ -282,9 +278,12 @@ public sealed class FrameBuildContext
                                 + "(CR 613.1f, #3842).");
         }
         foreach (LayerPart.PtModify part in parts.Where(p => p is LayerPart.PtModify))
-            if (part.Delta.Power is { Fixed: null } || part.Delta.Toughness is { Fixed: null })
-                throw new NotSupportedException($"{_card.Name}: only fixed power and toughness changes have a frame yet.");
+            if (!SupportsPt(part.Delta.Power) || !SupportsPt(part.Delta.Toughness))
+                throw new NotSupportedException($"{_card.Name}: this quantity has no static power and toughness frame yet.");
         return changesType ? Layer.Type : changesPt > 0 ? Layer.PT_Modify : Layer.Abilities;
+
+        static bool SupportsPt(Quantity? quantity) =>
+            quantity is null or { Fixed: not null } or Quantity.GreatestCommanderManaValueOfYou;
 
         static bool IsMarker(AbilityDef ability) => ability is AbilityDef.Keyword { Value: null } keyword
             && GrantedAbility.WorksFromItsMarker(keyword.Name);

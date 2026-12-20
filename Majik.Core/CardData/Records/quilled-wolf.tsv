@@ -1,0 +1,4 @@
+card	line	proved by	text
+Quilled Wolf	hash	c06976fc15304c22	
+Quilled Wolf	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Creature — Wolf 2/2
+Quilled Wolf	1	family:pump-until-end-of-turn(fixed-self-toughness;4;4;{5}{G})	{5}{G}: This creature gets +4/+4 until end of turn.

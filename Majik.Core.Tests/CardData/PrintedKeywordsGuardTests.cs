@@ -223,11 +223,42 @@ public sealed class PrintedKeywordsGuardTests(ITestOutputHelper output)
         ProwessProblems(triggers, printed: 2, effects).Should().HaveCount(problems);
     }
 
-    private static bool Missing(ICard card, PrintedKeyword k) =>
-        !card.Abilities.OfType<KeywordAbility>().Any(m =>
+    private static bool Missing(ICard card, PrintedKeyword k)
+    {
+        var markers = card.Abilities.OfType<KeywordAbility>();
+        if (k.Name.StartsWith("Protection from ", StringComparison.OrdinalIgnoreCase)
+            && ProtectionQuality.Parse(k.Name) is { Count: > 0 } wanted
+            && wanted.All(quality => quality is ProtectionQuality.OfColor))
+        {
+            // CR 702.16g: a grouped printed phrase can have separate markers, each with its own ability.
+            if (KeywordEnforcement.EnforcedBy(card, k.Name) != KeywordEnforcement.ProtectionRule) return true;
+            var marked = markers.Where(marker => marker.Keyword.StartsWith("Protection from ", StringComparison.OrdinalIgnoreCase))
+                .SelectMany(marker => ProtectionQuality.Parse(marker.Keyword)).ToHashSet();
+            return wanted.Any(quality => !marked.Contains(quality));
+        }
+        return !markers.Any(m =>
             (string.Equals(m.Keyword, k.Name, StringComparison.OrdinalIgnoreCase)
                 || k.Name == "Enchant" && string.Equals(m.Keyword, k.Printed, StringComparison.Ordinal))
             && (k.Arg is null || m.Arg == k.Arg));
+    }
+
+    [Theory]
+    [InlineData(false, true, true, false)]
+    [InlineData(true, true, true, false)]
+    [InlineData(false, false, true, true)]
+    [InlineData(false, true, false, true)]
+    public void ColorProtectionNeedsBothEveryMarkerAndEveryAbility(bool grouped, bool blueMarker, bool blueAbility, bool missing)
+    {
+        using var game = new TestGame();
+        var card = game.Place(game.Alice, "Grizzly Bears");
+        const string combined = "Protection from red and from blue";
+        card.AddAbility(new KeywordAbility(grouped ? combined : "Protection from red", card, game.Alice));
+        if (!grouped && blueMarker) card.AddAbility(new KeywordAbility("Protection from blue", card, game.Alice));
+        card.AddAbility(new ProtectionAbility("red"));
+        if (blueAbility) card.AddAbility(new ProtectionAbility("blue"));
+
+        Missing(card, new PrintedKeyword(combined, null, null)).Should().Be(missing);
+    }
 
     [Fact]
     public void PoolInventory_ByKeyword()
@@ -260,6 +291,9 @@ public sealed class PrintedKeywordsGuardTests(ITestOutputHelper output)
     [InlineData("Ward—Pay 3 life.", "Ward—Pay 3 life")]
     [InlineData("Flying, haste\nEscape—{2}{R}{R}, Exile three other cards from your graveyard. (You may cast this card from your graveyard for its escape cost.)",
         "Flying|Haste|Escape—{2}{R}{R}, Exile three other cards from your graveyard")]
+    [InlineData("Protection from blue, from black, and from red", "Protection from blue, from black, and from red")]
+    [InlineData("Flying, protection from blue, from black, and from red, vigilance",
+        "Flying|Protection from blue, from black, and from red|Vigilance")]
     [InlineData("Annihilator 2", "Annihilator 2")]
     [InlineData("Hexproof from black\nTrample", "Hexproof from black|Trample")]
     [InlineData("Affinity for artifacts\nFlying", "Affinity for artifacts|Flying")]
@@ -286,6 +320,7 @@ public sealed class PrintedKeywordsGuardTests(ITestOutputHelper output)
     [InlineData("Other Humans you control get +1/+1 and have vigilance, menace, and haste.")]
     // Conditional statics: "has X as long as" is not the keyword (CR 702.1).
     [InlineData("This creature has flying, haste, and trample as long as you control an artifact.")]
+    [InlineData("This creature has protection from blue, from black, and from red.")]
     [InlineData("As long as it's your turn, this creature has first strike, trample, and haste.")]
     // Equipment and Auras grant to the creature they're attached to (CR 301.5, 303.4).
     [InlineData("Equipped creature has flying, first strike, and lifelink.")]
@@ -301,6 +336,7 @@ public sealed class PrintedKeywordsGuardTests(ITestOutputHelper output)
     [InlineData("{T}: Target creature gains flying, haste, and menace until end of turn.")]
     [InlineData("Whenever this creature attacks, it gains deathtouch, lifelink, and menace until end of turn.")]
     [InlineData("When this creature enters, target creature you control gains indestructible, hexproof, and haste until end of turn.")]
+    [InlineData("Other creatures you control have “Flying\nProtection from blue, from black, and from red\nVigilance.”")]
     public void Parse_RejectsALineThatIsNotAllKeywords(string oracle)
     {
         PrintedKeywordLines.Parse(oracle).Select(k => k.Printed).Should().BeEmpty();
@@ -312,6 +348,7 @@ public sealed class PrintedKeywordsGuardTests(ITestOutputHelper output)
     [InlineData("Level up {1}{W}\nLEVEL 2-6\n3/3\nFirst strike\nLEVEL 7+\n4/4\nDouble strike", "Level up {1}{W}")]
     [InlineData("Flying\nLevel up {2}\nLEVEL 4+\n6/6\nTrample, haste", "Flying|Level up {2}")]
     [InlineData("Station (Tap another creature you control: Put charge counters equal to its power on this Spacecraft. Station only as a sorcery.)\nSTATION 7+\nFlying, vigilance\n5/5", "Station")]
+    [InlineData("Station\n8+ | Flying\nProtection from blue, from black, and from red", "Station")]
     public void Parse_StopsAtALevelOrStationBand(string oracle, string expected)
     {
         string.Join("|", PrintedKeywordLines.Parse(oracle).Select(k => k.Printed)).Should().Be(expected);

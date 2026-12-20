@@ -1,0 +1,5 @@
+card	line	proved by	text
+Cemetery Gate	hash	0a4f094ea9d6825b	
+Cemetery Gate	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Creature — Wall 0/5
+Cemetery Gate	1	family:combat-keyword(defender)	Defender
+Cemetery Gate	2	family:intrinsic-color-protection(black)	Protection from black

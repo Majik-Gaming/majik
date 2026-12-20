@@ -1,0 +1,4 @@
+card	line	proved by	text
+Dread Shade	hash	c2ef7751412ab03f	
+Dread Shade	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{B}{B}{B} Creature — Shade 3/3
+Dread Shade	1	family:pump-until-end-of-turn(fixed-self-toughness;1;1;{B})	{B}: This creature gets +1/+1 until end of turn.

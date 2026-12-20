@@ -1,0 +1,7 @@
+card	line	proved by	text
+Stillmoon Cavalier	hash	5b85fa9b67cebe9b	
+Stillmoon Cavalier	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W/B}{W/B} Creature — Zombie Knight 2/1
+Stillmoon Cavalier	1	family:intrinsic-color-protection(white;black)	Protection from white and from black
+Stillmoon Cavalier	2	family:self-keyword-grant({W/B};Flying)	{W/B}: This creature gains flying until end of turn.
+Stillmoon Cavalier	3	family:self-keyword-grant({W/B};First strike)	{W/B}: This creature gains first strike until end of turn.
+Stillmoon Cavalier	4	family:pump-until-end-of-turn(fixed-self-power;1;0;{W/B}{W/B})	{W/B}{W/B}: This creature gets +1/+0 until end of turn.

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Undercity Shade	hash	bb5b1b05c4f07b52	
+Undercity Shade	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{B} Creature — Shade 1/1
+Undercity Shade	1	family:color-evasion(fear)	Fear
+Undercity Shade	2	family:pump-until-end-of-turn(fixed-self-toughness;1;1;{B})	{B}: This creature gets +1/+1 until end of turn.

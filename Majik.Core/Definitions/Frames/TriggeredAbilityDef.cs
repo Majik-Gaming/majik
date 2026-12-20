@@ -46,7 +46,7 @@ public enum Referent
 }
 
 /// <summary>What a triggered ability watches for (CR 603.1), as data.</summary>
-public abstract record TriggerDef : IDefinitionData
+public abstract partial record TriggerDef : IDefinitionData
 {
     private TriggerDef() { }
 
@@ -377,7 +377,7 @@ public abstract record TriggerDef : IDefinitionData
                 throw new ArgumentOutOfRangeException(nameof(who));
             if (who == TriggerPlayer.You
                 ? spell is not CostSpellFilter.Type { Value: CardType.Artifact or CardType.Creature or CardType.Enchantment }
-                    && !IsNoncreatureOrDragonFilter(spell)
+                    && !IsNoncreatureFilter(spell) && !IsNoncreatureOrDragonFilter(spell)
                 : spell is not null) throw new ArgumentOutOfRangeException(nameof(spell));
             Who = who;
             Spell = spell;
@@ -386,7 +386,11 @@ public abstract record TriggerDef : IDefinitionData
         public TriggerPlayer Who { get; }
         public CostSpellFilter? Spell { get; }
 
+        internal bool IsNoncreature => IsNoncreatureFilter(Spell);
         internal bool IsNoncreatureOrDragon => IsNoncreatureOrDragonFilter(Spell);
+
+        private static bool IsNoncreatureFilter(CostSpellFilter? filter) =>
+            filter is CostSpellFilter.Except { Filter: CostSpellFilter.Type { Value: CardType.Creature } };
 
         private static bool IsNoncreatureOrDragonFilter(CostSpellFilter? filter) => filter is CostSpellFilter.Either
         {
@@ -460,6 +464,8 @@ public sealed record TriggeredAbilityDef : FrameDef
     public EffectDef Effect { get; }
 
     public Seq<TargetSpec> Targets { get; }
+
+    internal Game.DamageDivisionSpec? DamageDivision => (Effect as EffectDef.DivideDamage)?.Division;
 
     /// <summary>The zone in which the source's triggered ability functions (CR 113.6, 113.6m).</summary>
     public ZoneType FunctionsIn { get; init; } = ZoneType.Battlefield;
@@ -541,7 +547,7 @@ public sealed record TriggeredAbilityDef : FrameDef
             interveningIf: null,
             activeZones: [FunctionsIn],
             targetRequests: Targets.Select(spec => TargetRequest.For(spec, effect)).ToList(),
-            activeWhen: null, modeRequest: modeRequest, damageDivision: null, optionalPrompt: prompt,
+            activeWhen: null, modeRequest: modeRequest, damageDivision: DamageDivision, optionalPrompt: prompt,
             interveningIfFor: If?.BindTriggerCheck(),
             targetRequestsFor: null, restored: restored)
         {
