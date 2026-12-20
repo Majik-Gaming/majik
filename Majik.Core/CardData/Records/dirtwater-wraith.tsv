@@ -1,0 +1,5 @@
+card	line	proved by	text
+Dirtwater Wraith	hash	dc8771788ec39b4f	
+Dirtwater Wraith	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B} Creature — Wraith 1/3
+Dirtwater Wraith	1	family:landwalk(swampwalk)	Swampwalk
+Dirtwater Wraith	2	family:pump-until-end-of-turn(fixed-self-power;1;0;{B})	{B}: This creature gets +1/+0 until end of turn.

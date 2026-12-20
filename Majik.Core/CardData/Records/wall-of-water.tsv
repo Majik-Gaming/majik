@@ -1,0 +1,5 @@
+card	line	proved by	text
+Wall of Water	hash	9e072b95a9e72c13	
+Wall of Water	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U}{U} Creature — Wall 0/5
+Wall of Water	1	family:combat-keyword(defender)	Defender
+Wall of Water	2	family:pump-until-end-of-turn(fixed-self-power;1;0;{U})	{U}: This creature gets +1/+0 until end of turn.

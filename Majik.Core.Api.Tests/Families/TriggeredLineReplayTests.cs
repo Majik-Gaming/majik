@@ -17,6 +17,76 @@ public sealed class TriggeredLineReplayTests
 {
     private const int Seed = 6296;
 
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    public async Task TwoUtvaraFiringsReplayTheirOwnAttackerBeforeOrderingAndOnTheStack(bool stacked, bool reverse)
+    {
+        static GameFacade Table() => LiveTable.Create(new Seat(), new Seat(), new Seat(),
+            new Seat(Battlefield: [UtvaraHellkiteInAGameTests.Utvara, "Shivan Dragon", "Grizzly Bears"])).Facade;
+
+        using var ids = DeterministicIdScope.Push(new DeterministicIdSource(Seed));
+        using var live = Table();
+        var prompts = Channel.CreateUnbounded<PromptDto>();
+        using var subscription = live.SubscribePrompts(p => prompts.Writer.TryWrite(p));
+        await live.StartFullGameAsync(firstPlayerSlot: 3, maxTurns: 1, rng: new GameRandom(Seed));
+        var you = live.Seats[3];
+        var utvara = you.Zones.Battlefield.CardsView.Single(card => card.Name == UtvaraHellkiteInAGameTests.Utvara);
+        var shivan = you.Zones.Battlefield.CardsView.Single(card => card.Name == "Shivan Dragon");
+        var bears = you.Zones.Battlefield.CardsView.Single(card => card.Name == "Grizzly Bears");
+
+        var question = await Next(prompts);
+        while (question.TriggerOptions is null)
+        {
+            var command = question.AttackOptions is null ? SnapshotReplayTests.NextCommand(live, question)
+                : new DeclareAttackersCommand([new(utvara.InstanceId, live.Alice.Id), new(shivan.InstanceId, live.Bob.Id),
+                    new(bears.InstanceId, live.Alice.Id)]);
+            question = await Answer(live, prompts, question, command);
+        }
+        Assert.Equal(2, question.TriggerOptions.Count);
+        Assert.Equal(you.Id, question.PlayerId);
+        Assert.True(live.LiveStack.IsEmpty);
+        var announced = question.TriggerOptions.Select(option => option.TriggerId).ToArray();
+        var order = new OrderTriggersCommand(reverse ? announced.Reverse().ToArray() : announced);
+        if (stacked) question = await Answer(live, prompts, question, order);
+        var saved = JsonSerializer.Deserialize<GameSnapshot>(JsonSerializer.Serialize(live.SaveSnapshot()))!;
+
+        var atPriority = stacked ? question : await Answer(live, prompts, question, order);
+        var before = Identity(live);
+        Assert.Equal(new[] { (utvara.InstanceId, live.Alice.Id), (shivan.InstanceId, live.Bob.Id) }.Order(),
+            before.Select(x => (x.Attacker.CardId, x.Defender)).Order());
+        var outcome = await Resolve(live, prompts, atPriority);
+
+        using var replayIds = DeterministicIdScope.Push(new DeterministicIdSource(Seed));
+        var repeated = Channel.CreateUnbounded<PromptDto>();
+        using var replay = await GameFacade.FromSnapshot(saved, Table,
+            f => f.SubscribePrompts(p => repeated.Writer.TryWrite(p))).WaitAsync(HangGuard.Bound);
+        var restored = await Next(repeated);
+        while (repeated.Reader.TryRead(out var later)) restored = later;
+        Assert.Equal(question.ExpectedKinds, restored.ExpectedKinds);
+        Assert.Equal(question.TriggerOptions?.Select(option => option.TriggerId), restored.TriggerOptions?.Select(option => option.TriggerId));
+        if (!stacked) restored = await Answer(replay, repeated, restored, order);
+        Assert.Equal(before, Identity(replay));
+        Assert.Equal(outcome, await Resolve(replay, repeated, restored));
+
+        static (Guid Id, ObjectRef Source, ObjectRef Attacker, Guid Defender)[] Identity(GameFacade game) =>
+            game.LiveStack.GetAll().Cast<TriggeredAbility>().Select(firing =>
+            {
+                Assert.Same(game.Seats[3], firing.Controller);
+                return (firing.Id, firing.SourceObject!.Value, firing.TriggeringObject!.Object, firing.DefendingPlayer!.Id);
+            }).ToArray();
+
+        static async Task<string> Resolve(GameFacade game, Channel<PromptDto> prompts, PromptDto prompt)
+        {
+            while (!game.LiveStack.IsEmpty) prompt = await Answer(game, prompts, prompt, new PassPriorityCommand());
+            AttackingSubtypeTokenGame.UtvaraToken.Compare(game.Seats[3],
+                game.Seats[3].Zones.Battlefield.CardsView.OfType<Permanent>().Where(card => card.IsToken), 2);
+            return StateFingerprint.Of(game.Seats, game.LiveStack, game.Triggers.PendingCount);
+        }
+    }
+
     [Fact]
     public async Task AQualifiedAttackReplaysItsExactSelfStunAfterTheAttackWasDeclared()
     {

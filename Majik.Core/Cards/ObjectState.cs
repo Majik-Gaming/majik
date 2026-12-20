@@ -283,5 +283,8 @@ internal sealed class ChoiceSlots
     /// <summary>A player: Trespasser's Curse.</summary>
     public Player? Player;
 
+    /// <summary>CR 607.2m, 607.5a. The word chosen for the original or copied set of abilities.</summary>
+    public (Layers.Timestamp CopyEffect, Definitions.EntryAnchor Word)? AnchorWord;
+
     public ChoiceSlots Copy() => (ChoiceSlots)MemberwiseClone();
 }

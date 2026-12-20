@@ -34,6 +34,14 @@ public sealed record AsEntersChoiceDef : FrameDef
         Prompt = prompt;
     }
 
+    internal AsEntersChoiceDef(Seq<EntryAnchor> anchorWords, string prompt)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(prompt);
+        Slot = ChoiceSlot.AnchorWord;
+        AnchorWords = anchorWords;
+        Prompt = prompt;
+    }
+
     public ChoiceSlot Slot { get; }
 
     /// <summary>The permanents a choice of a creature offers; null for another slot.</summary>
@@ -41,6 +49,8 @@ public sealed record AsEntersChoiceDef : FrameDef
 
     /// <summary>The types a choice of a card type offers; empty for another slot.</summary>
     public Seq<CardType> CardTypes { get; }
+
+    internal Seq<EntryAnchor> AnchorWords { get; }
 
     public string Prompt { get; }
 
@@ -50,7 +60,13 @@ public sealed record AsEntersChoiceDef : FrameDef
     {
         // Fail closed: the other slots offer other candidates (creature types, names, colours)
         // and come with the first card that needs one.
-        if (Slot switch { ChoiceSlot.Creature => Among is null, ChoiceSlot.CardType => CardTypes.Count == 0, _ => true })
+        if (Slot switch
+            {
+                ChoiceSlot.Creature => Among is null,
+                ChoiceSlot.CardType => CardTypes.Count == 0,
+                ChoiceSlot.AnchorWord => AnchorWords.Count == 0,
+                _ => true,
+            })
             throw new NotSupportedException($"{context.Card.Name}: an as-enters choice of {Slot} is not built yet.");
         context.Replace(new AsEntersChoiceReplacement((Cards.Card)context.Card, this, context.Build.Services.Zones, context.Build.Services.Replacements));
     }

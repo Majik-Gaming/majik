@@ -52,11 +52,17 @@ public static class CurrentTypes
             ? effects.EffectiveTypes(p).Contains(type)
             : card.HasType(type);
 
-    /// <summary>CR 110.4a. A permanent card, or a permanent spell: one with a permanent type.
-    /// The one list of those types.</summary>
-    public static bool IsPermanentCard(ICard card) =>
-        HasType(card, CardType.Artifact) || HasType(card, CardType.Battle) || HasType(card, CardType.Creature)
-        || HasType(card, CardType.Enchantment) || HasType(card, CardType.Land) || HasType(card, CardType.Planeswalker);
+    /// <summary>CR 110.4a. A permanent card or spell has at least one of these types.</summary>
+    internal static ReadOnlySpan<CardType> PermanentCardTypes =>
+        [CardType.Artifact, CardType.Battle, CardType.Creature, CardType.Enchantment, CardType.Land, CardType.Planeswalker];
+
+    /// <summary>CR 110.4a. A permanent card or spell has a permanent type.</summary>
+    public static bool IsPermanentCard(ICard card)
+    {
+        foreach (var type in PermanentCardTypes)
+            if (HasType(card, type)) return true;
+        return false;
+    }
 
     /// <summary><see cref="IsPermanentCard"/> for "nonland permanent card".</summary>
     public static bool IsNonlandPermanentCard(ICard card) => IsPermanentCard(card) && !HasType(card, CardType.Land);

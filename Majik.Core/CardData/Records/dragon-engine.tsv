@@ -1,0 +1,4 @@
+card	line	proved by	text
+Dragon Engine	hash	97210e3b04a68450	
+Dragon Engine	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3} Artifact Creature — Dragon Construct 1/3
+Dragon Engine	1	family:pump-until-end-of-turn(fixed-self-power;1;0;{2})	{2}: This creature gets +1/+0 until end of turn.
