@@ -53,7 +53,8 @@ public sealed class OptionalTriggerGuardTests(ITestOutputHelper output)
         {
             Frame: { When: TriggerDef.CombatDamageSelf, If: ConditionDef.HasLinkedExiledCards,
                 Effect: EffectDef.PlayExiledCard { AtMostOne: true } },
-        };
+        }
+        || trigger.Program is TriggerProgram.FrameProgram { Frame.Effect: EffectDef.MayPutPermanentFromHandWithinDamage };
 
     [Fact]
     public void EveryYouMayTrigger_Asks_OrAsksInItsBody_OrIsKnown()

@@ -829,6 +829,9 @@ Majik.Core/CardText/Families/SelfPtTradeFamily.cs	Majik.Core.Api.Tests	class	Fam
 Majik.Core/CardData/Factories/SteelHellkiteFactory.cs	Majik.Core.Api.Tests	class	Families.PumpUntilEndOfTurnProofTests	-	#6112: production pump, mana payment and strict admission
 Majik.Core/CardData/Factories/SteelHellkiteFactory.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.DamageByThisSourceInAGameTests	-	#5774: the X sweep uses combat damage history
 Majik.Core/Combat/CombatDamageAssignment.cs	Majik.Core.Tests	class	Combat.ToxicRedirectAndLayersTests	-	#6374: ability loss and combat damage estimates
+Majik.Core/CardText/Families/Triggers/YourCreatureSubtypeGroupHitsAPlayerTriggerFamily.cs	Majik.Core.Tests	class	CardText.GroupedDamageHandEntryReaderTests	-	CR 510.2 and 603.2c: exact grouped damage and bound hand instruction
+Majik.Core/Effects/DamageFunnel.cs	Majik.Core.Api.Tests	class	Families.GroupedDamageHandEntryInAGameTests	-	CR 510.2: per-player groups use only actual qualifying damage
+Majik.Core/Definitions/Effects/MayPutPermanentFromHandWithinDamage.cs	Majik.Core.Api.Tests	class	Families.GroupedDamageHandEntryReplayTests	-	CR 400.2 and 608.2d: private resolution choice survives four-seat replay
 Majik.Core/CardText/Families/Triggers/YourCreatureSubtypeHitsAPlayerTriggerFamily.cs	Majik.Core.Tests	class	CardText.Families.TriggeredLineSubtypeCombatHitWriterTests	-	CR 510.2: whole combat-hit frame and exact subtype wording
 Majik.Core/CardText/Families/Triggers/YourCreatureSubtypeHitsAPlayerTriggerFamily.cs	Majik.Core.Api.Tests	class	Families.CuriousAltisaurInAGameTests	-	CR 603.2c: each qualifying combat hit draws independently
 Majik.Core/Definitions/Frames/TriggeredAbilityDef.cs	Majik.Core.Api.Tests	class	Families.CuriousAltisaurReplayTests	-	CR 400.7: replay keeps the exact object that dealt combat damage

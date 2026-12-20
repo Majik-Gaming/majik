@@ -121,6 +121,11 @@ public sealed partial class TriggeredFrameFamily : INodeFamily<TriggeredAbilityD
             var frame = new TriggeredAbilityDef(trigger, opponentDamage);
             return TriggeredLineFamily.IsFilteredCastOpponentDamage(frame) ? (frame, []) : null;
         }
+        if (trigger is TriggerDef.YourCreatureSubtypeGroupHitsAPlayer)
+        {
+            if (word is not null || condition is not null || effect != GroupedDamageHandEntryPartition.Instruction) return null;
+            return (new TriggeredAbilityDef(trigger, new EffectDef.MayPutPermanentFromHandWithinDamage()), []);
+        }
         if (effect.StartsWith(MayWords, StringComparison.Ordinal))
         {
             if (trigger is TriggerDef.SpellCast { IsNoncreature: true }) return null;
@@ -184,6 +189,7 @@ public sealed partial class TriggeredFrameFamily : INodeFamily<TriggeredAbilityD
         renderer.UseTargets([.. node.Targets]);
         var effect = (node.Effect is EffectDef.BecomeCreatureForm form ? CreatureFormEffect.Render(form) : null)
             ?? (node.Effect is EffectDef.GainControl ? DeathGainControlPartition.Render(node, renderer) : null)
+            ?? (GroupedDamageHandEntryPartition.Matches(node) ? GroupedDamageHandEntryPartition.Instruction : null)
             ?? (node.When is TriggerDef.Expend || TriggeredLineFamily.IsFilteredCastOpponentDamage(node)
                 ? FixedOpponentDamage.Render(node.Effect) : null)
             ?? (CastSpellPowerSequence.CanRead(node.When) ? CastSpellPowerSequence.Render(node.Effect, renderer) : null)
