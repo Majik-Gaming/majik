@@ -2198,6 +2198,25 @@ check "a visible hold starts its inactivity timer on a partial page" test "$(eve
 check "agent timing does not write after incomplete observations" no_writes
 now_is "$label_clock"
 
+fresh
+world '[{"n":247,"labels":["needs-agent"],"more_labels":true},{"n":248,"labels":["hold"],"more_labels":true},{"n":249,"labels":["hold"],"more_labels":true}]'
+loop 1
+now_is "$((label_clock + 46 * 60))"
+loop 1
+check "a visible agent wakes even while the label page stays incomplete" test "$(event_count 'WAKE 247 needs-agent, no activity for 46 min')" == 1
+check "a visible hold still confirms the inactivity alert on a later pass" test "$(event_count 'WAKE 248 hold, no activity')" == 0
+now_is "$((label_clock + 47 * 60))"
+world '[{"n":247,"labels":["needs-agent"],"more_labels":true},{"n":248,"labels":["hold"],"more_labels":true},{"n":249,"more_labels":true}]'
+loop 1
+check "a visible hold wakes after confirmation while the label page stays incomplete" test "$(event_count 'WAKE 248 hold, no activity for 47 min')" == 1
+check "an omitted hold does not confirm a pending inactivity wake" test "$(event_count 'WAKE 249 hold, no activity')" == 0
+now_is "$((label_clock + 60 * 60))"
+loop 1
+check "incomplete label pages do not repeat a visible agent wake" test "$(event_count 'WAKE 247 needs-agent, no activity')" == 1
+check "incomplete label pages do not repeat a visible hold wake" test "$(event_count 'WAKE 248 hold, no activity')" == 1
+check "inactivity alerts from incomplete reads only report" no_writes
+now_is "$label_clock"
+
 # A new pull request is not held by the shepherd: no label, no comment, however often it looks.
 fresh
 world "$(draft 200 "$CI_RUNNING")"

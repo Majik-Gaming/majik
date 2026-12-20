@@ -1353,7 +1353,8 @@ for pr in (node for page in prs for node in page['nodes']):
         wait = max(quiet_after, review_quiet) if live else quiet_after
         last_activity = max([since, live] + [epoch(c['updatedAt']) for c in pr['comments']['nodes']])
         idle = now - last_activity
-        if complete_labels and idle >= wait and 'quiet:%d:%s' % (num, sha) not in state:
+        # Agent labels here were seen in this poll. Their inactivity alert is read-only.
+        if idle >= wait and 'quiet:%d:%s' % (num, sha) not in state:
             if agent_label == hold_label and os.environ.get('SHEPHERD_DRY') != '1':
                 # A wake that is due is said on the next pass if it is still due: a review
                 # start posted since this snapshot was read cancels it.
