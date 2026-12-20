@@ -110,7 +110,6 @@ Majik.Core/Game/Game.cs	Majik.Core.Api.Tests	class	DoneRecords.ActivationReplayT
 @always	Majik.Core.Api.Tests	class	BotReplay.CodecCoverageTripwireTests	0.353	source/inventory
 @always	Majik.Core.Api.Tests	class	DeckCardBehaviour.CantBePreventedInventoryTests	0.002	source/inventory
 @always	Majik.Core.Api.Tests	class	EventPayloadCoverageTests	0.009	source/inventory
-Majik.Core/Domain/DomainEvents/DamageReceivedEvent.cs	Majik.Core.Api.Tests	class	EventPayloadCoverageTests	-	private trigger receipt stays off the client event surface
 @always	Majik.Core.Api.Tests	class	Families.ConditionalDurationGuardTests	1.319	source/inventory
 @always	Majik.Core.Api.Tests	class	Families.FamilyRegistrationGuardTests	4.801	source/inventory
 @always	Majik.Core.Api.Tests	class	Families.KeywordActionFamilyGuardTests	0.129	source/inventory
@@ -624,6 +623,9 @@ Majik.Core.Api.Tests/Families/CombatRestrictionProof*.cs	Majik.Core.Api.Tests	cl
 Majik.Core.Tests/CardData/SpellTemplates/NotCastableSpells.txt	Majik.Core.Tests	class	CardData.SpellTemplates.PartialTemplateBindsTests	-	#6236: check the generated spell refusals
 Majik.Core/CardData/SpellTemplates/PartialTemplateBinds.List.cs	Majik.Core.Tests	class	CardData.SpellTemplates.PartialTemplateBindsTests	-	#6670: track cards that leave the partial spell list
 Majik.Core.Api.Tests/Families/DrawSpellGame.cs	Majik.Core.Api.Tests	class	Families.DrawCardsProofTests	-	#6670: the draw inventory includes newly driven companion paragraphs
+Majik.Core/CardText/Families/ControlledSubtypePresenceReductionFamily.cs	Majik.Core.Tests	class	CardText.Families.ControlledSubtypePresenceReductionWriterTests	-	Exact owned cost paragraph and canonical generated cost frame
+Majik.Core/CardText/Families/ControlledSubtypePresenceReductionFamily.cs	Majik.Core.Api.Tests	class	Families.ControlledSubtypePresenceReductionInAGameTests	-	Live subtype and control, fixed prices, draw, and replay
+Majik.Core/CardText/Families/ControlledSubtypePresenceReductionFamily.cs	Majik.Core.Api.Tests	class	Families.DrawCardsProofTests	-	Reuse the independent draw proof with the cast-cost paragraph
 Majik.Core.Tests/CardData/SpellTemplates/TemplateTargetFilterAllowList.cs	Majik.Core.Tests	class	CardData.SpellTemplates.TemplateTargetFilterScannerTests	-	#6236: check the generated scanner allowances
 Majik.Core.Tests/Targeting/target-pool-sites.tsv	Majik.Core.Tests	class	TargetingGuards.TargetSpecInFactoriesGuardTests	-	#6236: check the generated target pool sites
 Majik.Core/CardText/Families/CombatDamageByToughnessFamily.cs	Majik.Core.Tests	class	CardText.Families.CombatDamageByToughnessWriterTests	-	#6374: whole-line reading and source writing
@@ -667,6 +669,12 @@ Majik.Core/CardText/Families/TargetPhraseFamily.cs	Majik.Core.Api.Tests	class	Fa
 Majik.Core/CardText/Families/TargetPhraseFamily.cs	Majik.Core.Api.Tests	class	Families.PutCountersOnTargetProofTests	-	#6672: the counters inventory follows what the shared target reader accepts
 Majik.Core/CardText/Families/TargetPhraseFamily.cs	Majik.Core.Api.Tests	class	Families.TriggeredLineProofTests	-	#6672: triggered readings and last-known-information games use the shared target reader
 Majik.Core/Domain/DomainEvents/DamageDealtEvent.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.TriggeringObjectDamageInAGameTests	-	#3991: damage event and history identify the object named by the instruction
+Majik.Core/Domain/DomainEvents/DamageReceivedEvent.cs	Majik.Core.Api.Tests	class	EventPayloadCoverageTests	-	private trigger receipt stays off the client event surface
+Majik.Core/Effects/DamageFunnel.cs	Majik.Core.Api.Tests	class	Families.RipjawRaptorInAGameTests	-	recipient totals and separate source events
+Majik.Core/Effects/DamageFunnel.cs	Majik.Core.Tests	class	Effects.DamageFunnelTests	-	damage replacements, notices, combat and source characteristics
+Majik.Core/Effects/DamageFunnel.cs	Majik.Core.Tests	class	CardData.Factories.PhyrexianObliteratorFactoryTests	-	source-specific damage firings
+Majik.Core/CardText/Families/Triggers/DamageReceivedSelfTriggerFamily.cs	Majik.Core.Tests	class	CardText.TriggeredFrameFamilyTests	-	whole recipient damage reading and writer
+Majik.Core/CardData/Defined/Generated/RipjawRaptor.cs	Majik.Core.Api.Tests	class	Families.RipjawRaptorInAGameTests	-	actual generated Ripjaw Raptor games
 Majik.Core/Effects/ContinuousEffectsService.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.TriggeringObjectDamageInAGameTests	-	#3991: departure characteristics reuse unchanged sets
 Majik.Core/Game/Casting/ChooseTargets.cs	Majik.Core.Tests	class	Multiplayer.TargetingBeforePaymentTests	-	CR 601.2c: targets are matched before spell costs
 Majik.Core/Game/Activating/ActivationStages.cs	Majik.Core.Tests	class	Multiplayer.TargetingBeforePaymentTests	-	CR 602.2b: targets are matched before activation costs
@@ -698,11 +706,6 @@ Majik.Core/Cards/ManifestedCreature.cs	Majik.Core.Api.Tests	class	LibraryTopSnap
 Majik.Core/Game/RoomDoors.cs	Majik.Core.Api.Tests	class	LibraryTopSnapshotTests	-	Room payment and completion use the same visibility scope
 Majik.Core/Game/TurnDriver.cs	Majik.Core.Api.Tests	class	LibraryTopSnapshotTests	-	Suspend payment keeps a new library top hidden until finished
 Majik.Core/Game/SpellCastFlow.cs	Majik.Core.Api.Tests	class	LibraryTopSnapshotTests	-	Companion payment keeps a new library top hidden until finished
-Majik.Core/Effects/DamageFunnel.cs	Majik.Core.Api.Tests	class	Families.RipjawRaptorInAGameTests	-	recipient totals and separate source events
-Majik.Core/Effects/DamageFunnel.cs	Majik.Core.Tests	class	Effects.DamageFunnelTests	-	damage replacements, notices, combat and source characteristics
-Majik.Core/Effects/DamageFunnel.cs	Majik.Core.Tests	class	CardData.Factories.PhyrexianObliteratorFactoryTests	-	source-specific damage firings
-Majik.Core/CardText/Families/Triggers/DamageReceivedSelfTriggerFamily.cs	Majik.Core.Tests	class	CardText.TriggeredFrameFamilyTests	-	whole recipient damage reading and writer
-Majik.Core/CardData/Defined/Generated/RipjawRaptor.cs	Majik.Core.Api.Tests	class	Families.RipjawRaptorInAGameTests	-	actual generated Ripjaw Raptor games
 Majik.Core/Game/AdditionalCombatQueue.cs	Majik.Core.Tests	class	Game.TurnDriverAdditionalMainPhaseTests	-	CR 500.8: newer and nested phase insertions precede the pending phase
 Majik.Core/Game/AdditionalCombatQueue.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.CopyRegistriesInAGameTests	-	The copy takes the combat phases still owed by the live turn
 Majik.Core/Game/TurnDriver.cs	Majik.Core.Tests	class	Game.TurnDriverAdditionalMainPhaseTests	-	Extra phase traces through the live turn and an added-main resume
