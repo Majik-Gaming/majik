@@ -188,6 +188,24 @@ public sealed class GeneratedSourceReviewGuardTests(ITestOutputHelper output)
     }
 
     [Theory]
+    [InlineData("Dragonmaster Outcast", "Flying")]
+    [InlineData("Fyndhorn Elves", "{G}")]
+    public void AStringSequenceAcceptsItsNamedParamsArgument(string name, string symbol)
+    {
+        var row = WriterTestKit.Pool(name);
+        var file = Path.Combine(Folder, DefinitionGenerator.ClassName(name) + ".cs");
+        var positional = $"Seq.Of(\"{symbol}\")";
+        var named = $"Seq.Of(items: \"{symbol}\")";
+        var committed = File.ReadAllText(file);
+        var written = WriterTestKit.FileOf(row);
+
+        Assert.Contains(positional, committed);
+        Assert.Contains(positional, written);
+        Assert.Empty(UnexpectedFile(committed.Replace(positional, named, StringComparison.Ordinal), file));
+        Assert.Empty(UnexpectedWriter(written.Replace(positional, named, StringComparison.Ordinal), row));
+    }
+
+    [Theory]
     [InlineData("var rules = \"{G}\";")]
     [InlineData("CardDefinition.Creature(name: \"{G}\", manaCost: \"{U}\", power: 2, toughness: 2);")]
     [InlineData("new CostDef.Mana(other: \"{G}\");")]

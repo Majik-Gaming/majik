@@ -153,7 +153,7 @@ internal sealed partial class GeneratedBuilderLiterals(CardEntity? suppliedCard,
 
         // The writer emits literal strings throughout a string sequence. In an inferred Seq.Of,
         // a sibling enum or another expression changes what this call can bind to.
-        if (list.Arguments.Any(item => item.NameColon is not null || !item.Expression.IsKind(SyntaxKind.StringLiteralExpression)))
+        if (list.Arguments.Any(item => !item.Expression.IsKind(SyntaxKind.StringLiteralExpression)))
             return Rule.Refuse;
 
         return ConstructorRule(owner, parameters, sequence) switch
