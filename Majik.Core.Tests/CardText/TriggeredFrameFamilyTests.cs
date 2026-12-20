@@ -1,5 +1,6 @@
 using FluentAssertions;
 using Majik.Core.CardData;
+using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.CardText;
 using Majik.Core.CardText.Families;
@@ -7,6 +8,7 @@ using Majik.Core.Counters;
 using Majik.Core.Definitions;
 using Majik.Core.StateMachine;
 using Majik.Core.Targeting;
+using Majik.TestSupport;
 using Xunit;
 
 namespace Majik.Core.Tests.CardText;
@@ -38,6 +40,44 @@ public sealed class TriggeredFrameFamilyTests
 
     private const string FilteredCast = "Whenever you cast a noncreature or Dragon spell";
     private const string WhelpLine = FilteredCast + ", this creature deals 1 damage to each opponent.";
+
+    [Theory]
+    [InlineData("Legendary Artifact", "Whenever you cast a creature spell, you may discard a card. If you do, draw a card.", 1)]
+    [InlineData("Enchantment", "When this enchantment enters, you may discard a card. If you do, draw two cards.", 2)]
+    public void TheOptionalDiscardClauseReadsBackAsOneResolutionPayment(string type, string line, int count)
+    {
+        var row = Creature(type: type, oracle: line);
+        var frame = Assert.IsType<TriggeredAbilityDef>(Read(line, row));
+        frame.Optional.Should().BeFalse();
+        frame.Targets.Should().BeEmpty();
+        frame.Effect.Should().Be(new EffectDef.OptionalDiscardDraw(new EffectDef.Draw(QuantityDef.Of(count))));
+        Render(frame).Should().Be(line);
+
+        var family = new TriggeredLineFamily();
+        var reading = family.Read(row, line).Should().BeOfType<LineReading>().Which;
+        family.Uncite(family.Cite(reading), row).Should().Be(reading);
+        OracleTriggeredAbilityBinder.InstallsFrame(row, line).Should().BeTrue();
+        using var game = new TestGame();
+        Permanent source = count == 1 ? new Artifact(row.Name, "") : new Enchantment(row.Name, "");
+        game.Place(game.Alice, source);
+        var installed = Assert.Single(OracleTriggeredAbilityBinder.Bind(source, row, game.Alice));
+        source.AddAbility(installed);
+        OptionalTriggerBinder.Bind(source, line).Should().Be(0);
+        installed.OptionalPrompt.Should().BeNull();
+        var quoted = Creature(type: type, oracle: "Equipped creature has “Flying\n" + line + "\nTrample.”");
+        family.Read(quoted, line).Should().BeNull();
+        OracleTriggeredAbilityBinder.InstallsFrame(quoted, line).Should().BeFalse();
+    }
+
+    [Theory]
+    [InlineData("Whenever you cast a red creature spell, you may discard a card. If you do, draw a card.")]
+    [InlineData("Whenever you cast a creature spell, discard a card. If you do, draw a card.")]
+    [InlineData("Whenever you cast a creature spell, you may discard a card, then draw a card.")]
+    [InlineData("When this enchantment enters, you may discard two cards. If you do, draw two cards.")]
+    [InlineData("When this enchantment enters, you may discard a card. If you do, draw three cards.")]
+    [InlineData("When this enchantment enters, you may discard a card. If you do, draw two cards. You gain 1 life.")]
+    public void TheOptionalDiscardReaderRefusesUnsupportedClauses(string line) =>
+        Read(line, Creature(type: "Enchantment", oracle: line)).Should().BeNull();
 
     [Fact]
     public void WhelpReadsAndWritesTheExactTypedFilterAndFixedDamage()

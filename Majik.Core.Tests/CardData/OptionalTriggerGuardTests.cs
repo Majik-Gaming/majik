@@ -42,7 +42,8 @@ public sealed class OptionalTriggerGuardTests(ITestOutputHelper output)
         using var game = new TestGame();
         var owner = game.Alice;
         var card = game.Game.CreateCard(owner, name);
-        return card.Abilities.OfType<TriggeredAbility>().Count(t => t.OptionalPrompt is not null);
+        return card.Abilities.OfType<TriggeredAbility>()
+            .Count(t => t.OptionalPrompt is not null || OptionalTriggerBinder.OffersItsOwnPayment(t));
     }
 
     [Fact]
@@ -122,7 +123,7 @@ public sealed class OptionalTriggerGuardTests(ITestOutputHelper output)
         var wrong = Repo.Search(null, implementedOnly: true, limit: int.MaxValue)
             .Where(e => OptionalTriggerBinder.Covers(e.Name, e.OracleText) && !Known.ContainsKey(e.Name))
             .Select(e => (e.Name, All: Triggers(e.Name)))
-            .Where(c => c.All.Count(t => t.OptionalPrompt is not null) != c.All.Count(OptionalTriggerBinder.IsForAPrintedLine)
+            .Where(c => c.All.Any(t => (t.OptionalPrompt is not null) != OptionalTriggerBinder.UsesOuterPrompt(t))
                 || c.All.Count(OptionalTriggerBinder.IsForAPrintedLine) == 0)
             .Select(c => c.Name)
             .ToList();

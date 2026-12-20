@@ -61,6 +61,7 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
     internal const string UpkeepLandTokens = "upkeep-land-threshold-tokens";
     internal const string OptionalEntersYours = ObjectEntersYours + "+optional";
     internal const string OptionalEntersAny = ObjectEntersAny + "+optional";
+    internal const string OptionalDiscardDraw = "optional-discard-draw";
 
     private static readonly string[] Proved =
     [
@@ -69,6 +70,7 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
         OpponentCastCounter, PlayerCastCounter,
         UpkeepExilePlay, BecomesTargetDamage, EntryToughnessLife, MandatoryPlayerCastCounter, QualifiedAttackStun,
         EachCombatDouble, EntryGoldCounter, EntryRevealFirstLand, ExpendOpponentDamage, SubtypeCombatHitDraw, FilteredCastOpponentDamage,
+        OptionalDiscardDraw,
     ];
 
     // The partitions of ObjectEnters that no line of the pool reads yet (an effect after its comma that is a node): they have a
@@ -79,6 +81,7 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
     // A new combination read by either of these nodes needs its own games before it can be claimed.
     private static bool IsProved(TriggeredAbilityDef frame)
     {
+        if (frame.Effect is EffectDef.OptionalDiscardDraw) return IsOptionalDiscardDraw(frame);
         if (frame.When is TriggerDef.EachCombat || frame.Effect is EffectDef.DoublePowerAndToughness)
             return IsEachCombatDouble(frame);
         if (frame.When is TriggerDef.AttacksSelf { While: not null }) return IsQualifiedAttackStun(frame);
@@ -142,6 +145,19 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
                 } && put.Counter == CounterType.PlusOnePlusOne && PutCountersEffectFamily.Number(put.Count, put.Counter.Name) is not null
                 : Proved.Contains(PartitionOf(frame.When)));
     }
+
+    // CR 118.12, 603.5: the optional instruction itself uses the payment
+    // procedure, so the frame has no separate may choice or target.
+    internal static bool IsOptionalDiscardDraw(TriggeredAbilityDef frame) =>
+        frame is { If: null, Optional: false, Word: null, Targets.Count: 0 } && frame is
+        {
+            When: TriggerDef.SpellCast { Who: TriggerPlayer.You, Spell: CostSpellFilter.Type { Value: CardType.Creature } },
+            Effect: EffectDef.OptionalDiscardDraw { Then.Count: QuantityDef.Fixed { Value: 1 } },
+        } or
+        {
+            When: TriggerDef.EntersSelf { PrintedReference: "this enchantment" },
+            Effect: EffectDef.OptionalDiscardDraw { Then.Count: QuantityDef.Fixed { Value: 2 } },
+        };
 
     internal static bool IsSubtypeCombatHitDraw(TriggeredAbilityDef frame) => frame is
     {
@@ -414,6 +430,7 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
 
     private static string PartitionOf(TriggeredAbilityDef frame)
     {
+        if (IsOptionalDiscardDraw(frame)) return OptionalDiscardDraw;
         if (IsUpkeepTokenWithLandThreshold(frame)) return UpkeepLandTokens;
         if (frame.Effect is EffectDef.ExileTopForPlay) return UpkeepExilePlay;
         if (IsSpellCastPower(frame)) return SpellCastPower;

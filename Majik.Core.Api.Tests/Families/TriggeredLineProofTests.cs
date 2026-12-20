@@ -55,7 +55,9 @@ public sealed class TriggeredLineProof : WholeLineProof<TriggeredLineFamily>
 
     public override void Arrange(LineReading node, Scene scene)
     {
-        if (IsQualifiedAttackStun(node) || PartitionOf(node) == TriggeredLineFamily.SubtypeCombatHitDraw)
+        if (PartitionOf(node) == TriggeredLineFamily.OptionalDiscardDraw)
+            scene.Facts[Expected] = Line(node).StartsWith("When ~ enters", StringComparison.Ordinal);
+        else if (IsQualifiedAttackStun(node) || PartitionOf(node) == TriggeredLineFamily.SubtypeCombatHitDraw)
             scene.Facts[Expected] = Line(node);
         else if (IsExpendOpponentDamage(node)) scene.Facts[Expected] = ExpendOpponentDamageInAGameTests.Expected(node);
         else if (!IsUpkeepExilePlay(node) && PartitionOf(node) is not (TriggeredLineFamily.BecomesTargetDamage
@@ -67,6 +69,7 @@ public sealed class TriggeredLineProof : WholeLineProof<TriggeredLineFamily>
 
     public override void Check(LineReading node, Scene scene, Snapshot before, Snapshot after)
     {
+        if (PartitionOf(node) == TriggeredLineFamily.OptionalDiscardDraw) return;
         if (IsUpkeepExilePlay(node))
         {
             after[0].Library.Should().Be(before[0].Library - 1);
@@ -92,6 +95,8 @@ public sealed class TriggeredLineProof : WholeLineProof<TriggeredLineFamily>
             ?? throw new NotSupportedException($"{FamilyId} does not read {node.Parameters}.");
         // What the generator writes for the line is that ability and nothing beside it.
         if (Family.Define(node) is { } defined) defined.Should().Equal([frame], $"{node.Parameters} is one ability");
+        if (PartitionOf(node) == TriggeredLineFamily.OptionalDiscardDraw)
+            return OptionalDiscardDrawInAGameTests.Baseline(scene.Game, (bool)scene.Facts[Expected]!, omitLine ? null : frame);
         if (PartitionOf(node) == TriggeredLineFamily.BecomesTargetDamage)
         {
             var game = scene.Game;
@@ -307,6 +312,15 @@ public sealed class TriggeredLineProof : WholeLineProof<TriggeredLineFamily>
         {
             var kind = line.StartsWith("Whenever you cast a creature", StringComparison.Ordinal) ? "an artifact" : "a creature";
             yield return With(Regex.Replace(line, @"^Whenever you cast an? (artifact|creature|enchantment) spell", $"Whenever you cast {kind} spell"));
+        }
+        if (partition == TriggeredLineFamily.OptionalDiscardDraw + ";")
+        {
+            yield return With(line.Replace("discard a card", "discard two cards", StringComparison.Ordinal));
+            yield return With(line.Replace("you may discard", "discard", StringComparison.Ordinal));
+            yield return With(line.Replace(". If you do, draw", ", then draw", StringComparison.Ordinal));
+            yield return With(line.EndsWith("draw two cards.", StringComparison.Ordinal)
+                ? line.Replace("draw two cards", "draw a card", StringComparison.Ordinal)
+                : line.Replace("draw a card", "draw two cards", StringComparison.Ordinal));
         }
         if (partition is TriggeredLineFamily.OpponentCastCounter + ";" or TriggeredLineFamily.PlayerCastCounter + ";")
         {
@@ -553,6 +567,13 @@ public sealed class TriggeredLineProofTests(ITestOutputHelper output)
             if (Proof().PartitionOf(line.Reading) == TriggeredLineFamily.FilteredCastOpponentDamage)
             {
                 await FirespitterWhelpInAGameTests.Verify(game, table.You, table.Put(name));
+                continue;
+            }
+            if (Proof().PartitionOf(line.Reading) == TriggeredLineFamily.OptionalDiscardDraw)
+            {
+                var reunion = name == OptionalDiscardDrawInAGameTests.Reunion;
+                await OptionalDiscardDrawInAGameTests.PlayCard(game, table.You,
+                    reunion ? Entry(game, table, name) : table.Put(name), reunion);
                 continue;
             }
             var words = TriggeredLineProof.IsUpkeepExilePlay(line.Reading)
