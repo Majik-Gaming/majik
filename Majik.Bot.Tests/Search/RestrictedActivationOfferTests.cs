@@ -22,7 +22,7 @@ public sealed class RestrictedActivationOfferTests
         {
             var source = game.Place(seat, "Grizzly Bears");
             var frame = Assert.IsType<ActivatedAbilityDef>(Grammar.Engine.ReadLine<ActivatedAbilityDef>(line,
-                new CardEntity { Name = source.Name, TypeLine = "Creature" }, out _));
+                new CardEntity { Name = source.Name, TypeLine = "Creature", OracleText = line }, out _));
             var ability = frame.Bind(source, seat, line);
             source.AddAbility(ability);
             game.AddMana(seat, "2");

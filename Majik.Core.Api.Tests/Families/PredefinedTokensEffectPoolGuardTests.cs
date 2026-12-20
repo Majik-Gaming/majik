@@ -32,9 +32,9 @@ public sealed class PredefinedTokensEffectPoolGuardTests(ITestOutputHelper outpu
         foreach (var line in PrintedLines.Of(card).Where(l => l.Number > 0 && !l.IsModal))
         {
             var text = LineText.Bare(line.Text);
-            if (Grammar.Engine.ReadLine<ActivatedAbilityDef>(text, card, out var activated) is { Effect: EffectDef.CreatePredefinedTokens a } frame)
+            if (Grammar.Engine.ReadLine<ActivatedAbilityDef>(line, card, out var activated) is { Effect: EffectDef.CreatePredefinedTokens a } frame)
                 found.Add(new(card.Name, line.Number, text, LineText.Bare(line.RecordText), "activated", a, Print(activated, frame)));
-            else if (Grammar.Engine.ReadLine<TriggeredAbilityDef>(text, card, out var triggered) is { Effect: EffectDef.CreatePredefinedTokens t } when)
+            else if (Grammar.Engine.ReadLine<TriggeredAbilityDef>(line, card, out var triggered) is { Effect: EffectDef.CreatePredefinedTokens t } when)
                 found.Add(new(card.Name, line.Number, text, LineText.Bare(line.RecordText), "triggered", t, Print(triggered, when)));
         }
         return found;

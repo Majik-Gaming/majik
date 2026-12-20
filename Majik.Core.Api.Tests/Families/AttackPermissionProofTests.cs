@@ -81,7 +81,7 @@ public sealed class AttackPermissionProofTests(ITestOutputHelper output)
         var line = PrintedLines.Of(row).Single(l => l.Text.Contains(AttackPermissionEffectFamily.Words));
         var ability = Ability(wall);
         ability.Label.Should().Be(line.Text);
-        ability.Definition.Should().Be(Grammar.Engine.ReadLine<ActivatedAbilityDef>(line.Text, row, out _));
+        ability.Definition.Should().Be(Grammar.Engine.ReadLine<ActivatedAbilityDef>(line, row, out _));
         var plan = Attack(wall, foe);
         Request(game, you).Eligible.Should().NotContain(wall);
         Request(game, you).Check(plan).Should().NotBeNull();
@@ -168,7 +168,7 @@ public sealed class AttackPermissionProofTests(ITestOutputHelper output)
             Family.TryRender(reading!).Should().Be(line.RecordText);
             Family.Uncite(Family.Cite(reading!), card).Should().Be(reading);
             Family.Define(reading!)!.Value.Should().ContainSingle().Which.Should().Be(
-                Grammar.Engine.ReadLine<ActivatedAbilityDef>(line.Text, card, out _));
+                Grammar.Engine.ReadLine<ActivatedAbilityDef>(line, card, out _));
         }
     }
 

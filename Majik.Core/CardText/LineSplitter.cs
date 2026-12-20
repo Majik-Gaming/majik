@@ -1,3 +1,4 @@
+using System.Text;
 using System.Text.RegularExpressions;
 
 namespace Majik.Core.CardText;
@@ -11,18 +12,17 @@ namespace Majik.Core.CardText;
 public static class LineSplitter
 {
     private static readonly Regex Reminder = new(@"\([^()]*\)", RegexOptions.Compiled);
-    private static readonly Regex Quoted = new("\"[^\"]*\"", RegexOptions.Compiled);
     private static readonly Regex Band = new(@"^LEVEL (?<band>\d+(?:-\d+|\+))$", RegexOptions.Compiled);
     private static readonly Regex ClassLevelUp = new(@"^(?<cost>.*): Level (?<level>\d+)$", RegexOptions.Compiled);
     private static readonly Regex ChapterMark = new(@"^(?<n>[IVX]+(?:, [IVX]+)*) — ", RegexOptions.Compiled);
     private static readonly Regex CaseMark = new(@"^(?<part>To solve|Solved) — ", RegexOptions.Compiled);
     private static readonly Regex ModeCostMark = new(@"^\+ (?<cost>(?:\{[^}]+\})+) — ", RegexOptions.Compiled);
-    private static readonly Regex StationMark = new(@"^(STATION \d|\d+\+ \|)", RegexOptions.CultureInvariant);
+    private static readonly Regex StationMark = new(@"^(STATION \d|\d+\+\s*\|)", RegexOptions.CultureInvariant);
 
     /// <summary>Whether a paragraph is a Saga chapter ability, "I — ..." or "II, III — ..." (CR 714.2).</summary>
     public static bool IsChapter(string paragraph) => ChapterMark.IsMatch(paragraph);
 
-    // CR 721.2: later paragraphs within the station section are conditional as well.
+    // CR 721.2a: later paragraphs within the station section are conditional as well.
     internal static bool IsStationBoundary(string paragraph) =>
         paragraph.Length > 0 && (paragraph[0] == 'S' || char.IsDigit(paragraph[0])) && StationMark.IsMatch(paragraph);
 
@@ -39,9 +39,18 @@ public static class LineSplitter
     /// Saga chapter, a Case part, a mode cost), which holds only in its state (#5983). A removed quotation keeps its
     /// quotation marks and the period it ended with, so no two sentences are read as one.
     /// </summary>
-    internal static string OwnAbilityText(string? oracle, bool isClass = false) => string.Join('\n', Lines(oracle, isClass)
+    internal static string OwnAbilityText(string? oracle, bool isClass = false) =>
+        string.Join('\n', OwnAbilityLines(Lines(oracle, isClass)).Select(static paragraph => paragraph.Text));
+
+    internal static IEnumerable<(PrintedLine Occurrence, string Text)> OwnAbilityLines(IEnumerable<PrintedLine> printed) => printed
         .Where(static line => line.Section.Kind == SectionKind.None || line.Section is { Kind: SectionKind.ClassLevel, Label: "1" })
-        .Select(static line => Quoted.Replace(line.Text, static quoted => quoted.Value.EndsWith(".\"", StringComparison.Ordinal) ? "\"\"." : "\"\"")));
+        .Select(static line => (Occurrence: line, Text: line.IsModal
+            ? string.Join(' ', line.Parts.Select(OwnText).Where(static text => text.Length != 0))
+            : OwnText(line.Parts[0])))
+        .Where(static paragraph => paragraph.Text.Length != 0);
+
+    private static string OwnText(LinePart part) =>
+        (part.Context & ~PrintedParagraphContext.Quotation) == 0 ? part.UnquotedText ?? part.Text : "";
 
     /// <summary>The paragraphs of rules text, reminder text removed, empty ones dropped.</summary>
     public static IReadOnlyList<string> Paragraphs(string? oracle)
@@ -75,7 +84,11 @@ public static class LineSplitter
 
     /// <summary>The lines of one text, numbered from <paramref name="firstNumber"/>. <paramref name="isClass"/> is
     /// whether the card is a Class, whose level lines set the section of what follows (CR 716.2).</summary>
-    public static IReadOnlyList<PrintedLine> Lines(string? oracle, bool isClass = false, string? face = null, int firstNumber = 1)
+    public static IReadOnlyList<PrintedLine> Lines(string? oracle, bool isClass = false, string? face = null, int firstNumber = 1) =>
+        Classify(oracle, isClass, face, firstNumber, source: null);
+
+    internal static IReadOnlyList<PrintedLine> Classify(
+        string? oracle, bool isClass, string? face, int firstNumber, PrintedLines.Source? source)
     {
         var groups = Groups(oracle);
         var lines = new List<PrintedLine>(groups.Count);
@@ -100,7 +113,8 @@ public static class LineSplitter
                 var mode = new LineSection(SectionKind.Mode, i.ToString(System.Globalization.CultureInfo.InvariantCulture));
                 parts[i] = scope.Read(text, mode);
             }
-            lines.Add(new PrintedLine(firstNumber + lines.Count, TextOf(group), section, parts, face));
+            lines.Add(new PrintedLine(firstNumber + lines.Count, TextOf(group), section, Array.AsReadOnly(parts), face)
+            { Source = source });
         }
         return lines;
     }
@@ -126,36 +140,87 @@ public static class LineSplitter
             }
             var context = _threshold;
             if (quoted) context |= PrintedParagraphContext.Quotation;
-            return new LinePart(text, section) { Context = context, QuotedPrefixLength = _quotation.Read(text) };
+            var quotation = _quotation.Read(text, captureText: true);
+            return new LinePart(text, section)
+            {
+                Context = context,
+                QuotedPrefixLength = quotation.PrefixLength,
+                UnquotedText = quotation.UnquotedText,
+                Quotations = quotation.Quotations ?? [],
+            };
         }
     }
 
-    /// <summary>Keeps track of granted text that spans paragraphs (CR 113.2c).</summary>
+    /// <summary>Tracks text granted inside nested quotations across printed paragraphs (CR 113.2c).</summary>
     internal struct ParagraphQuotation
     {
-        private bool _straightQuote;
-        private int _curlyDepth;
+        private int _paragraph;
+        private Quote _quote;
+        private Stack<Quote>? _outerQuotes;
 
-        internal readonly bool InQuotation => _straightQuote || _curlyDepth > 0;
+        private readonly record struct Quote(char Closing, int Paragraph, int BodyStart);
+        internal readonly record struct QuotationText(int PrefixLength, string? UnquotedText, IReadOnlyList<string>? Quotations);
 
-        /// <summary>Reads a paragraph and returns the length through the close of a quotation opened earlier, if any.</summary>
-        internal int Read(string text)
+        internal readonly bool InQuotation => _quote.Closing != '\0';
+
+        internal void Read(string text) => Read(text, captureText: false);
+
+        internal QuotationText Read(string text, bool captureText)
         {
-            var firstQuote = text.AsSpan().IndexOfAny('"', '“', '”');
-            if (firstQuote < 0) return 0;
+            var paragraph = ++_paragraph;
             var quoted = InQuotation;
+
+            var firstQuote = text.AsSpan().IndexOfAny('"', '“', '”');
+            if (firstQuote < 0)
+                return new(0, captureText && quoted ? "" : null, null);
+            var own = captureText ? new StringBuilder(text.Length) : null;
+            if (!quoted) own?.Append(text.AsSpan(0, firstQuote));
+            List<string>? quotations = null;
             var quotedPrefixLength = 0;
             for (var i = firstQuote; i < text.Length; i++)
             {
-                switch (text[i])
+                var mark = text[i];
+                if (InQuotation && mark == _quote.Closing && (mark != '"' || !StartsNestedStraightQuote(text, i)))
                 {
-                    case '"': _straightQuote = !_straightQuote; break;
-                    case '“': _curlyDepth++; break;
-                    case '”' when _curlyDepth > 0: _curlyDepth--; break;
+                    var start = captureText ? CollectQuotation(text, paragraph, i, _quote, ref quotations) : 0;
+                    _quote = _outerQuotes is { Count: > 0 } outer ? outer.Pop() : default;
+                    if (!InQuotation)
+                    {
+                        if (quoted && quotedPrefixLength == 0) quotedPrefixLength = i + 1;
+                        if (start > 0 && text[i - 1] == '.') own?.Append('.');
+                    }
                 }
-                if (quoted && quotedPrefixLength == 0 && !InQuotation) quotedPrefixLength = i + 1;
+                else if (mark is '"' or '“')
+                {
+                    if (InQuotation) (_outerQuotes ??= new Stack<Quote>()).Push(_quote);
+                    else own?.Append("\"\"");
+                    _quote = new Quote(mark == '“' ? '”' : '"', paragraph, i + 1);
+                }
+                else if (!InQuotation) own?.Append(mark);
             }
-            return quotedPrefixLength;
+            if (captureText && InQuotation)
+            {
+                CollectQuotation(text, paragraph, text.Length, _quote, ref quotations);
+                if (_outerQuotes is { } outer)
+                    foreach (var quote in outer)
+                        CollectQuotation(text, paragraph, text.Length, quote, ref quotations);
+            }
+            return new(quotedPrefixLength, own?.ToString().Trim(), quotations?.AsReadOnly());
+        }
+
+        // Straight marks share a glyph. A mark at a word boundary followed by rules text
+        // opens a nested quotation, as in an ability granting a token with "Flying".
+        private static bool StartsNestedStraightQuote(string text, int at) =>
+            at + 1 < text.Length
+                && (at == 0 || char.IsWhiteSpace(text[at - 1]))
+                && (char.IsLetterOrDigit(text[at + 1]) || text[at + 1] is '{' or '~' or '“');
+
+        private static int CollectQuotation(string text, int paragraph, int end, Quote quote, ref List<string>? quotations)
+        {
+            var start = quote.Paragraph == paragraph ? quote.BodyStart : 0;
+            var body = text.AsSpan(start, end - start).Trim();
+            if (!body.IsEmpty) (quotations ??= []).Add(body.ToString());
+            return start;
         }
     }
 

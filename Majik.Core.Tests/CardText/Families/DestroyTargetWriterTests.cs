@@ -43,6 +43,20 @@ public sealed class DestroyTargetWriterTests
     public void AnOrdinaryParagraphBesideDifferentQuotedTextCanStillBeRead() =>
         Assert.NotNull(Family.Read(Sorcery("Destroy target artifact.\nThis spell gains \"Draw a card.\""), "Destroy target artifact."));
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void OnlyTheOwnedOccurrenceIsReadBesideAnIdenticalGrant(bool grantFirst)
+    {
+        const string text = "Destroy target artifact.";
+        const string grant = "This spell gains \"Draw a card.\nDestroy target artifact.\"";
+        var card = Sorcery(grantFirst ? grant + "\n" + text : text + "\n" + grant);
+        var owned = PrintedLines.Of(card).Single(line => line.RecordText == text && LineText.IsUnconditional(line));
+        Assert.Null(Family.Read(card, text));
+        Assert.Equal("artifact", Family.Read(card, owned)!.Parameters);
+        Assert.Single(PrintedLines.Of(card), line => Family.Read(card, line) is not null);
+    }
+
     [Fact]
     public void PaidSacrificeRoundTripsAsAnActivation()
     {

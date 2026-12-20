@@ -36,17 +36,11 @@ public sealed class DestroyTargetFamily : WholeLineFamily, IAbilitySourceWriter
 
     public static string PartitionOf(LineReading reading) => reading.Parameters == PaidSacrifice ? SacrificePartition : SpellPartition;
 
-    protected override LineReading? ReadLine(string text, CardEntity? card)
+    protected override LineReading? ReadPrintedLine(PrintedLine printed, CardEntity card, string text)
     {
-        if (card is null || (text != ActivatedLine && !text.StartsWith("Destroy target ", StringComparison.Ordinal))) return null;
-        var bare = LineText.Bare(text);
-        if (LineText.UnconditionalParagraph(card, bare) is not { Face: null }) return null;
-        return ReadOrdinaryParagraph(card, bare);
-    }
-
-    private LineReading? ReadOrdinaryParagraph(CardEntity card, string text)
-    {
-        if (card.Faces.Count != 0 || !LineText.HasOneFace(card)) return null;
+        if (printed.Face is not null || (text != ActivatedLine && !text.StartsWith("Destroy target ", StringComparison.Ordinal))
+            || card.Faces.Count != 0 || !LineText.HasOneFace(card)) return null;
+        text = LineText.Bare(text);
         if (text == ActivatedLine && LineText.IsA(card, "Creature"))
             return new(Name, PaidSacrifice);
         if (!LineText.IsA(card, "Instant") && !LineText.IsA(card, "Sorcery")) return null;

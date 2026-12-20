@@ -18,8 +18,7 @@ public sealed class UndyingFamily : WholeLineFamily
     {
         if (text != UndyingFactory.Keyword && !text.StartsWith("Undying (", StringComparison.Ordinal)) return null;
         if (card is null || card.Faces.Count > 1 || !LineText.HasOneFace(card) || !LineText.IsA(card, "Creature")
-            || LineText.Bare(text) != UndyingFactory.Keyword
-            || LineText.UnconditionalParagraph(card, UndyingFactory.Keyword) is null) return null;
+            || LineText.Bare(text) != UndyingFactory.Keyword) return null;
 
         return new LineReading(Name, "this");
     }

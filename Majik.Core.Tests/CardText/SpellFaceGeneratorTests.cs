@@ -18,6 +18,7 @@ namespace Majik.Core.Tests.CardText;
 [Trait("NotAGuard", "unit tests of the generator over families of its own; the guards over the pool are ReaderGuardTests and GeneratedDefinitionGuardTests")]
 public sealed class SpellFaceGeneratorTests
 {
+    private const string LandPermission = "You may play an additional land this turn.";
     private static readonly SpellDef Draws = new(Seq<TargetSpec>.Empty, new EffectDef.Draw(new QuantityDef.Fixed(1)));
     private static readonly Seq<AbilityDef> Flying = Seq.Of<AbilityDef>(new AbilityDef.Keyword("Flying"));
 
@@ -91,6 +92,48 @@ public sealed class SpellFaceGeneratorTests
         assembled.Effect.Should().BeOfType<EffectDef.Sequence>().Which.Steps
             .Should().Equal(card.Lines.Select(line => line.Spell!.Effect));
         card.Lines[1].Spell.Should().Be(Draws);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void AQuotedLandPermissionDoesNotHideTheOwnedSpellParagraph(bool quoteFirst)
+    {
+        var family = new AdditionalLandPlaySpellFamily();
+        var reading = Assert.IsType<LineReading>(family.Read(Sorcery(LandPermission), LandPermission));
+        var citation = family.Cite(reading);
+        var grant = $"Target spell gains “{LandPermission}”";
+        var row = Sorcery(quoteFirst ? $"{grant}\n{LandPermission}" : $"{LandPermission}\n{grant}");
+        var lines = PrintedLines.Of(row);
+        var owned = lines[quoteFirst ? 2 : 1];
+        var quoted = lines[quoteFirst ? 1 : 2];
+
+        Assert.Null(family.Read(row, LandPermission));
+        Assert.Null(family.Uncite(citation, row));
+        Assert.Null(Grammar.Engine.ReadLine<LineReading>(LandPermission, row, out _));
+        Assert.Null(family.Read(row, quoted));
+        Assert.Null(family.Uncite(citation, row, quoted));
+        Assert.Null(Grammar.Engine.ReadLine<LineReading>(quoted, row, out _));
+        Assert.Equal(reading, family.Read(row, owned));
+        Assert.Equal(reading, family.Uncite(citation, row, owned));
+        Assert.Equal(reading, Grammar.Engine.ReadLine<LineReading>(owned, row, out _));
+
+        var result = DefinitionGenerator.Generate(row);
+        Assert.Null(result.Card);
+        Assert.Equal($"line {quoted.Number} is not read whole by any family", Assert.Single(result.Refusals));
+    }
+
+    [Fact]
+    public void AQuotedTrailingDrawDoesNotHideTheOwnedDraw()
+    {
+        var row = Sorcery($"Target spell gains “Draw a card.”\n{LandPermission}\nDraw a card.");
+        var family = new DrawCardsFamily();
+        var lines = PrintedLines.Of(row);
+
+        Assert.Null(family.Read(row, "Draw a card."));
+        Assert.Null(family.Read(row, lines[1]));
+        Assert.Equal(Draws, family.DefineSpell(Assert.IsType<LineReading>(family.Read(row, lines[3]))));
+        Assert.Equal("line 1 is not read whole by any family", Assert.Single(DefinitionGenerator.Generate(row).Refusals));
     }
 
     [Theory]

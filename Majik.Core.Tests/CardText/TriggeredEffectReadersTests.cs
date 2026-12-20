@@ -16,7 +16,7 @@ public sealed class TriggeredEffectReadersTests
 {
     private static readonly CardEntity Source = new() { Name = "Zz Fixture Warden", TypeLine = "Creature — Bird" };
 
-    private static TriggeredAbilityDef? Read(string line) => Grammar.Engine.ReadLine<TriggeredAbilityDef>(line, Source, out _);
+    private static TriggeredAbilityDef? Read(string line) => Grammar.Engine.ReadAbilitySyntax<TriggeredAbilityDef>(line, Source, out _);
 
     private static string Render(TriggeredAbilityDef frame)
     {

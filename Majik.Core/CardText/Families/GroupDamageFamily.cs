@@ -49,8 +49,7 @@ public sealed class GroupDamageFamily : WholeLineFamily, IAbilitySourceWriter
             return null;
         var bare = LineText.Bare(text);
         var match = Line.Match(bare);
-        if (!match.Success || !SelfReference.IsWholeReference(match.Groups["self"].Value, card)
-            || !LineText.IsAPrintedParagraph(card, bare)) return null;
+        if (!match.Success || !SelfReference.IsWholeReference(match.Groups["self"].Value, card)) return null;
         var (amount, to, count) = (match.Groups["amount"].Value, match.Groups["to"].Value, match.Groups["count"]);
         var parameters = amount != "X" ? count.Success ? null : $"{Fixed};{amount};{to}"
             : count.Success ? $"{Counted};{to};{count.Value}"
@@ -76,10 +75,10 @@ public sealed class GroupDamageFamily : WholeLineFamily, IAbilitySourceWriter
     protected override string SelfOf(CardEntity? card) => OwnName;
 
     // A citation leaves the source's words out: with a card, they are the ones its line prints.
-    public override LineReading? Uncite(string citation, CardEntity? card = null)
+    protected override LineReading? UnciteCore(string citation, CardEntity? card = null)
     {
         var spelled = citation.Replace('+', ',');
-        if (card is null) return base.Uncite(spelled);
+        if (card is null) return base.UnciteCore(spelled);
         var readings = ReadDistinctPrintedLines(card).Where(reading => Cite(reading) == citation).Distinct().ToArray();
         return readings is [var reading] ? reading : null;
     }
@@ -93,7 +92,7 @@ public sealed class GroupDamageFamily : WholeLineFamily, IAbilitySourceWriter
     {
         var family = new GroupDamageFamily();
         var read = PrintedLines.Of(card).Where(line => line.Number > 0)
-            .Select(line => family.ReadLine(line.RecordText, card)).OfType<LineReading>().ToList();
+            .Select(line => family.Read(card, line)).OfType<LineReading>().ToList();
         return read is [var reading] ? family.DefineSpell(reading) : null;
     }
 

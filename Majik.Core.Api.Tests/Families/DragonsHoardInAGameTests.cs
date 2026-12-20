@@ -304,16 +304,20 @@ public sealed class DragonsHoardInAGameTests
         family.Read(other, text).Should().BeNull();
     }
 
-    [Fact]
-    public async Task TheOracleBinderUsesTheSameCostAndEffectOnAPrintedArtifact()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task TheOracleBinderUsesTheSameCostAndEffectOnAPrintedArtifact(bool grantFirst)
     {
         using var game = new TestGame(new(Deck: ScenarioKit.Library));
         var source = (Permanent)game.Place(game.Alice, "Sol Ring");
         CardEntity Row(string text) => new() { Name = source.Name, TypeLine = "Artifact", OracleText = text };
-        OracleActivatedAbilityBinder.BindPrinted(source, Row("Equipped creature has “Flying\n" + DrawText + "\nTrample.”"), game.Alice);
+        var grant = "Equipped creature has “Flying\n" + DrawText + "\nTrample.”";
+        OracleActivatedAbilityBinder.BindPrinted(source, Row(grant), game.Alice);
         DrawAbility(source).Should().BeNull();
 
-        OracleActivatedAbilityBinder.BindPrinted(source, Row(DrawText), game.Alice);
+        var oracle = grantFirst ? grant + "\n" + DrawText : DrawText + "\n" + grant;
+        OracleActivatedAbilityBinder.BindPrinted(source, Row(oracle), game.Alice);
         var draw = DrawAbility(source);
         draw.Should().NotBeNull();
         (await game.ActivateAsync(game.Alice, draw!)).Should().BeFalse();

@@ -20,7 +20,7 @@ public sealed class UnleashFamily : WholeLineFamily
     {
         if (text != Keyword && !text.StartsWith("Unleash (", StringComparison.Ordinal)) return null;
         if (card is null || card.Faces.Count > 1 || !LineText.HasOneFace(card) || !LineText.IsA(card, "Creature")
-            || LineText.Bare(text) != Keyword || LineText.UnconditionalParagraph(card, Keyword) is null) return null;
+            || LineText.Bare(text) != Keyword) return null;
 
         return new LineReading(Name, "this");
     }

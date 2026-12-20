@@ -18,15 +18,12 @@ public sealed class TemporaryCreatureEntryCopyFamily : WholeLineFamily, IAbility
         "CR 400.7", "CR 514.2", "CR 614.12", "CR 616.1c", "CR 707.2", "CR 707.5", "CR 707.9") =>
         Info = Info with { Item = "Majik-Gaming/majik#5223" };
 
-    protected override LineReading? ReadLine(string text, CardEntity? card) =>
-        text == EntersAsCopyBinder.TemporaryCreatureCopyLine && card is not null && EntersAsCopyBinder.IsOwnTemporaryCreatureCopy(card)
+    protected override LineReading? ReadPrintedLine(PrintedLine printed, CardEntity card, string text) =>
+        EntersAsCopyBinder.MatchesTemporaryCreatureCopy(card, printed)
             ? new LineReading(Name, Parameters, card.Name)
             : null;
 
     protected override string? SelfOf(CardEntity? card) => card?.Name;
-
-    public override LineReading? Uncite(string citation, CardEntity? card = null) =>
-        card is not null && EntersAsCopyBinder.IsOwnTemporaryCreatureCopy(card) ? base.Uncite(citation, card) : null;
 
     protected override string? PrintLine(LineReading reading) => OriginOf(reading) is not null
         ? EntersAsCopyBinder.TemporaryCreatureCopyLine : null;

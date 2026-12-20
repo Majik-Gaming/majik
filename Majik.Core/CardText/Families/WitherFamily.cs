@@ -20,7 +20,6 @@ public sealed class WitherFamily : WholeLineFamily
     protected override LineReading? ReadLine(string text, CardEntity? card) =>
         LineText.Bare(text) == Keyword && card is { Faces.Count: 0 }
             && LineText.HasOneFace(card) && LineText.IsA(card, "Creature")
-            && LineText.UnconditionalParagraph(card, Keyword) is not null
             ? new LineReading(Name, "this")
             : null;
 

@@ -43,19 +43,21 @@ internal static partial class PrintedFlipFaces
     private static FaceDef ReadFace(FaceDef face)
     {
         var frames = new List<AbilityDef>();
-        var printed = new CardEntity { Name = face.Printed.Name, TypeLine = face.Printed.TypeLine ?? "" };
-        foreach (var line in LineSplitter.Lines(face.Printed.OracleText, face: printed.Name))
+        var printed = new CardEntity { Name = face.Printed.Name, TypeLine = face.Printed.TypeLine ?? "", OracleText = face.Printed.OracleText };
+        foreach (var line in PrintedLines.Of(printed))
         {
-            if (line.IsModal || line.Section.Kind != SectionKind.None) continue;
+            if (!LineText.IsUnconditional(line)) continue;
             var paragraph = new FaceParagraph(line.Number, line.Text);
-            foreach (var frame in ReadLine(line.Text, printed))
+            foreach (var frame in ReadLine(line, printed))
                 frames.Add(frame with { SourceParagraph = paragraph });
         }
         return new FaceDef(face.Printed, new Seq<AbilityDef>(frames), face.Spell);
     }
 
-    internal static IEnumerable<FrameDef> ReadLine(string line, CardEntity printed)
+    internal static IEnumerable<FrameDef> ReadLine(PrintedLine occurrence, CardEntity printed)
     {
+        if (!PrintedLines.Contains(printed, occurrence) || !LineText.IsUnconditional(occurrence)) return [];
+        var line = occurrence.Text;
         var keywords = PrintedKeywordLines.Parse(line);
         if (keywords.Count > 0)
             return keywords.Where(k => KeywordMarkers.IsReadFromMarker(k.Name))
@@ -65,7 +67,7 @@ internal static partial class PrintedFlipFaces
         var frame = (FrameDef?)OracleTriggeredAbilityBinder.ReadWholeDiesTrigger(text)
             ?? ReadTrigger(text, line) ?? ReadFlipActivation(text, line) ?? ReadCreatureGrant(line);
         if (frame is not null) return [frame];
-        if (Grammar.Engine.ReadLine<ActivatedAbilityDef>(line, printed, out _) is { } activation)
+        if (Grammar.Engine.ReadLine<ActivatedAbilityDef>(occurrence, printed, out _) is { } activation)
             return [new PrintedTransformCreatureFaces.PrintedActivation(activation, line)];
         return [];
     }
@@ -78,7 +80,7 @@ internal static partial class PrintedFlipFaces
         var grantedLine = match.Groups[4].Value;
         // "This creature" inside the quotation refers to the recipient (CR 201.5).
         var recipient = new CardEntity { Name = "~", TypeLine = "Creature" };
-        return Grammar.Engine.ReadLine<ActivatedAbilityDef>(grantedLine, recipient, out _) is { } ability
+        return Grammar.Engine.ReadAbilitySyntax<ActivatedAbilityDef>(grantedLine, recipient, out _) is { } ability
             ? new CreatureBoostAndGrant(Number(match, 1), Number(match, 2), marker.Name, ability, grantedLine) : null;
     }
 

@@ -28,7 +28,6 @@ public sealed class RenownFamily : WholeLineFamily
         var parameter = line[Prefix.Length..];
         if (!TryValue(parameter, out _) || !TypeLineParser.Parse(card.TypeLine).Types.Contains(CardType.Creature))
             return null;
-        if (LineText.UnconditionalParagraph(card, line) is null) return null;
 
         return new LineReading(Name, parameter);
     }
