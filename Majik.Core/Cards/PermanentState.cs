@@ -212,7 +212,7 @@ public sealed class PermanentState
     /// <summary>CR 702.152a — its blitz cost was paid.</summary>
     public bool BlitzWasPaid { get; internal set; }
 
-    /// <summary>CR 701.31 — it is monstrous.</summary>
+    /// <summary>CR 701.37b — this battlefield object has become monstrous.</summary>
     public bool IsMonstrous { get; internal set; }
 
     /// <summary>CR 702.112b — the battlefield object has become renowned.</summary>

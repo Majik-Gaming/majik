@@ -354,12 +354,14 @@ public static class OracleTriggeredAbilityBinder
     /// <summary>Whether <see cref="Bind"/> installs <paramref name="paragraph"/> from a typed frame: no other binder
     /// binds that line.</summary>
     internal static bool InstallsFrame(CardEntity entity, string paragraph) =>
-        CardText.LineText.UnconditionalParagraph(entity, paragraph) is { } occurrence
+        CardText.LineText.UnconditionalParagraph(entity, paragraph, includeModal: true) is { } occurrence
         && InstallsFrame(entity, occurrence);
 
     internal static bool InstallsFrame(CardEntity entity, CardText.PrintedLine occurrence) =>
-        CardText.LineText.IsUnconditional(occurrence)
-        && (EntryFrame(entity, occurrence) is not null || BackupFamily.FramesOf(entity, occurrence) is not null);
+        occurrence.IsModal
+            ? ModalTriggeredLineFamily.FrameOf(entity, occurrence) is not null
+            : CardText.LineText.IsUnconditional(occurrence)
+                && (EntryFrame(entity, occurrence) is not null || BackupFamily.FramesOf(entity, occurrence) is not null);
 
     public static IEnumerable<TriggeredAbility> Bind(
         ICard source, CardEntity entity, Player? controller = null,
@@ -382,8 +384,13 @@ public static class OracleTriggeredAbilityBinder
         // full name) with `~`.
         // CR 700.2, 603.3c: the modal trigger owns its mode choice. Its bullets do not
         // enter the ordinary trigger scan.
-        var printed = CardText.PrintedLines.Of(entity).Where(line => line is { Number: > 0, IsModal: false });
-        var own = CardText.LineSplitter.OwnAbilityLines(printed).ToArray();
+        var printed = CardText.PrintedLines.Of(entity);
+        foreach (var paragraph in printed)
+            if (paragraph.IsModal && ModalTriggeredLineFamily.FrameOf(entity, paragraph) is { } modal)
+                yield return modal.Build(source, ctrl);
+
+        var own = CardText.LineSplitter.OwnAbilityLines(
+            printed.Where(line => line is { Number: > 0, IsModal: false })).ToArray();
         var text = string.Join('\n', own.Select(paragraph => paragraph.Text));
         // CR 603.3d, 608.2b: a typed frame keeps the target chosen on the stack. Each family consumes the whole paragraph
         // it reads, so the legacy ETB scan below cannot bind it again.
