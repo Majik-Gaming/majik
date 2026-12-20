@@ -15,10 +15,8 @@ namespace Majik.Core.Game;
 /// kinds of effect raise that cap:
 ///
 /// <list type="bullet">
-///   <item><b>One-shot, this-turn-only bumps</b> (Explore, Growth Spiral's
-///   sibling, Sword of the Forge and Frontier) call
-///   <see cref="SetMaxLandDropsThisTurn"/> on resolution. These live in
-///   <see cref="_maxPerTurn"/> and are cleared by <see cref="ResetTurn"/>.</item>
+///   <item><b>One-shot, this-turn-only bumps</b> (Explore and Sword of the Forge and Frontier)
+///   update <see cref="_maxPerTurn"/> on resolution. The grants expire at cleanup (CR 514.2).</item>
 ///   <item><b>Persistent battlefield statics</b> (Azusa, Lost but Seeking +2;
 ///   Dryad of the Ilysian Grove / Exploration +1) — "you may play N
 ///   additional lands on each of your turns" (CR 720). These are NOT stored
@@ -47,6 +45,20 @@ public sealed class LandDropTracker
     {
         if (max < 0) throw new ArgumentOutOfRangeException(nameof(max));
         _maxPerTurn[player] = max;
+    }
+
+    internal void GrantAdditionalPlayThisTurn(Player player) =>
+        SetMaxLandDropsThisTurn(player, MaxLandDropsThisTurn(player) + 1);
+
+    // A fork must carry the cap and the drops already charged against it for a seat with a turn grant.
+    internal void CopyTurnCapsFrom(LandDropTracker source, IReadOnlyDictionary<Player, Player> players)
+    {
+        foreach (var (player, cap) in source._maxPerTurn)
+        {
+            if (!players.TryGetValue(player, out var copy)) continue;
+            _maxPerTurn.Add(copy, cap);
+            if (source._used.TryGetValue(player, out var used)) _used.Add(copy, used);
+        }
     }
 
     /// <summary>
@@ -157,14 +169,17 @@ public sealed class LandDropTracker
     {
         ArgumentNullException.ThrowIfNull(player);
         if (dropsUsed < 0) throw new ArgumentOutOfRangeException(nameof(dropsUsed));
-        _used[player] = dropsUsed;
+        if (dropsUsed == 0) _used.Remove(player);
+        else _used[player] = dropsUsed;
     }
 
-    /// <summary>Reset on turn change. Also resets any bumped per-turn max
-    /// (extra-land effects re-evaluate each turn).</summary>
+    // CR 514.2. "This turn" grants end at cleanup. Plays used still count until the next turn.
+    internal void ExpireTurnCaps() => _maxPerTurn.Clear();
+
+    /// <summary>Start the next turn with a new tally and no turn-scoped grants.</summary>
     public void ResetTurn()
     {
         _used.Clear();
-        _maxPerTurn.Clear();
+        ExpireTurnCaps();
     }
 }

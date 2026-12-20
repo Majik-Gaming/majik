@@ -126,8 +126,8 @@ public sealed class SandboxGame
     /// in the resumed turn. When supplied, the sandbox's fresh
     /// <see cref="LandDropTracker"/> is seeded for the matching CLONED players
     /// so a restored mid-turn position does not re-offer a land drop the
-    /// snapshot's turn already consumed. Null/empty (default) = today's
-    /// behaviour: a fresh tally.
+    /// snapshot's turn already consumed. The source game's current turn-only
+    /// cap and used drops for each seat with such a cap are carried by the game copy.
     /// </para>
     ///
     /// <para>
@@ -167,13 +167,12 @@ public sealed class SandboxGame
 
         // CR 305.2 — tree-state-reuse seam: seed the fresh tracker with the
         // per-seat drops already used in the resumed (snapshot) turn, keyed by
-        // stable Player.Id onto the CLONED players. Default (null) = fresh
-        // tally, byte-identical to before.
+        // stable Player.Id onto the cloned players.
         if (landDropsUsed != null)
         {
             foreach (var clonePlayer in cloned.Players)
             {
-                if (landDropsUsed.TryGetValue(clonePlayer.Id, out var used) && used > 0)
+                if (landDropsUsed.TryGetValue(clonePlayer.Id, out var used) && used >= 0)
                 {
                     game.Services.LandDrops.SeedDropsUsed(clonePlayer, used);
                 }

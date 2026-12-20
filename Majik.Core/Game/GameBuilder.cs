@@ -201,6 +201,7 @@ public static class GameBuilder
             if (source.Services.Effects.ActivePlayer is { } active)
                 services.Effects.ActivePlayer = state.PlayerMap.GetValueOrDefault(active);
             game.ReplayInstances.CopyFrom(source.ReplayInstances);
+            services.LandDrops.CopyTurnCapsFrom(source.Services.LandDrops, state.PlayerMap);
             // CR 601.2f — a copy prices with the turn's history: the seated game's tally, when the
             // caller handed over none.
             if (liveTurnState is null)
