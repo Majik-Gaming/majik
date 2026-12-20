@@ -72,11 +72,15 @@ public sealed class SelfTokenActionsFamily()
     private static string? BodyOf(TriggeredAbilityDef frame)
     {
         if (frame.Optional || frame.If is not null || frame.Word is not null) return null;
-        if (frame is { When: TriggerDef.EntersSelf { PrintedReference: not null }, Targets.Count: 0 } && frame.Effect == CatPair)
+        if (OwnsEntry(frame))
             return Grammar.Engine.Start().Render(NodeKind.Effect, CatPair);
         return frame is { When: TriggerDef.AttacksSelf { While: null, PrintedReference: not null }, Targets: [var target] }
             && frame.Effect == CopyEffect && target == CopyTarget ? Copy : null;
     }
+
+    internal static bool OwnsEntry(TriggeredAbilityDef frame) =>
+        frame is { When: TriggerDef.EntersSelf { PrintedReference: not null }, Targets.Count: 0, Optional: false, If: null, Word: null }
+        && frame.Effect == CatPair;
 
     public override Seq<AbilityDef>? Define(LineReading reading) =>
         Frame(reading) is { } frame ? Seq.Of<AbilityDef>(frame) : null;

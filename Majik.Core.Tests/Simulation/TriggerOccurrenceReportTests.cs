@@ -1,6 +1,7 @@
 using FluentAssertions;
 using Majik.Core.Abilities;
 using Majik.Core.CardData;
+using Majik.Core.CardData.Factories;
 using Majik.Core.Cards;
 using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Events;
@@ -45,7 +46,7 @@ public sealed class TriggerOccurrenceReportTests
     /// Its death trigger has no program a copy can build.</summary>
     private static ITriggeredAbility Die(TestGame live, Player owner)
     {
-        var traveler = (Permanent)live.Place(owner, "Doomed Traveler");
+        var traveler = (Permanent)live.Place(owner, DoomedTravelerFactory.Create(owner));
         traveler.MarkAsToken();
         live.Leave(traveler, ZoneType.Graveyard);
         live.CheckStateBasedActions();
@@ -320,7 +321,7 @@ public sealed class TriggerOccurrenceReportTests
     public void ASecondFiringWithTheSameIdDoesNotEraseAnInheritedOmission(bool supplied)
     {
         using var live = Table();
-        var traveler = (Permanent)live.Place(live.Alice, "Doomed Traveler");
+        var traveler = (Permanent)live.Place(live.Alice, DoomedTravelerFactory.Create(live.Alice));
         var firing = traveler.Abilities.OfType<TriggeredAbility>().Single();
         live.Services.Triggers.EnqueuePending(firing);
         live.Services.Triggers.PutPendingTriggersOnStack(live.Alice);

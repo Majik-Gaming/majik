@@ -1,6 +1,7 @@
 using Majik.Core.Abilities;
 using Majik.Core.CardData.MDFCs;
 using Majik.Core.Cards.Types;
+using Majik.Core.Costs;
 using Majik.Core.Definitions;
 
 namespace Majik.Core.Cards;
@@ -162,7 +163,7 @@ public partial class Card
             if (HiddenFaceAbilities is not null || _sectionAbilities is not null
                 || (this is Permanent { ActiveEffects: { HasRegisteredCopyEffect: true } layers } bearer
                     && (_selfGrants is { Count: > 0 } || _abilities.Any(a => a is FrameBuildContext.StaticAbility)
-                        || _abilities.Any(a => a is IManaAbility or FaceDownCastAbility)
+                        || _abilities.Any(a => UsesBattlefieldCopyText(a) || a is FaceDownCastAbility)
                             && Effects.CopyGifts.Latest(layers, bearer) is not null))
                 || _abilities.Any(a => CopiedFlipFace(a) is not null || a is Abilities.TriggeredAbility { RoomDoorOrdinal: not null }))
                 return _abilities.Where(ability => IsOnShownFace(ability)).ToList().AsReadOnly();
@@ -246,8 +247,11 @@ public partial class Card
             if (!copy.Abilities.Contains(ability)) return false;
         }
         else if (requireCopiablePresence && !_abilities.Contains(ability)) return false;
-        if (ability is IManaAbility && this is Permanent { ActiveEffects: { } layers } bearer
-            && !layers.KeepsManaAbilityOnCopy(bearer, ability))
+        // A delayed or separately registered trigger is not part of the card's rules text (CR 603.7).
+        if (this is Permanent { ActiveEffects: { HasRegisteredCopyEffect: true } layers } bearer
+            && UsesBattlefieldCopyText(ability)
+            && (ability is not TriggeredAbility || _abilities.Contains(ability))
+            && !layers.KeepsAbilityOnCopy(bearer, ability))
             return false;
         if (CopiedFlipFace(ability) is { } half)
             return half == (this is Permanent { IsFlipped: true } ? 1 : 0);
@@ -261,6 +265,11 @@ public partial class Card
             (ability is not TriggeredAbility { RoomDoorOrdinal: { } ordinal }
                 || this is Permanent copiedRoom && copiedRoom.IsDoorUnlocked(ordinal));
     }
+
+    private static bool UsesBattlefieldCopyText(IAbility ability) => ability is
+        IManaAbility or (TriggeredAbility and not DelayedTriggeredAbility)
+        or CostModifierAbility { Definition.Lifetime: ModifierLifetime.Battlefield }
+        or SpellCostReductionAbility or SpellCostIncreaseAbility or SpellCostMinimumAbility;
 
     /// <summary>CR 712.8a, 400.7 — a transforming permanent that leaves the
     /// battlefield is its front face again.</summary>

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Discordant Piper	hash	466946823dc7aec0	
+Discordant Piper	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Creature — Zombie Satyr 2/1
+Discordant Piper	1	family:triggered(dies;When ~ dies^ create a 0/1 white Goat creature token.)	When this creature dies, create a 0/1 white Goat creature token.
