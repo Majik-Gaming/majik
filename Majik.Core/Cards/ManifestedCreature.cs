@@ -1,5 +1,6 @@
 using Majik.Core.Cards.Types;
 using Majik.Core.Players;
+using Majik.Core.Rules;
 using Majik.Core.Services;
 using Majik.Core.Zones;
 
@@ -139,7 +140,9 @@ public sealed class ManifestedCreature : Creature
     /// <param name="zones">
     /// Retained for existing callers. Turning face up never moves the permanent.
     /// </param>
-    public Permanent? TryTurnFaceUp(ZoneService? zones = null)
+    public Permanent? TryTurnFaceUp(ZoneService? zones = null) => TryTurnFaceUp(libraryTopSight: default);
+
+    internal Permanent? TryTurnFaceUp(LibraryTopProposalVisibility.Scope libraryTopSight)
     {
         if (!IsFaceDown) return null;
         // CR 701.40b — only a creature card may be turned face up this way.
@@ -163,6 +166,7 @@ public sealed class ManifestedCreature : Creature
         creatureUnderneath.SetController(controller);
         Services.ZoneService.TurnFaceUpInPlace(this, creatureUnderneath, controller);
 
+        libraryTopSight.Dispose(); // CR 401.5 — the paid special action has finished.
         // CR 708.8 — it is the same permanent, turned face up: an ability that triggers on that
         // reads this, whichever way it was turned.
         creatureUnderneath.AnnounceTurnFaceUp(faceDownId);

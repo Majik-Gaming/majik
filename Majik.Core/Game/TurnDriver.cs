@@ -1044,6 +1044,7 @@ public sealed class TurnDriver
                 return false;
             }
             var cost = suspend.AlternativeManaCost;
+            using var libraryTopSight = actor.Game?.BeginLibraryTopProposal() ?? default;
             if (cost.TotalValue > 0)
             {
                 // CR 116.2f / 106.4 — the suspend cost is paid as a special
@@ -1057,6 +1058,7 @@ public sealed class TurnDriver
                     total, paymentContext, card, castFlow.PeekNextCastId(card), _agents[actor], ctx, ct: ct);
                 if (!(await Majik.Core.Payments.Payment.ExecuteAsync(total, plan, paymentContext, ctx, ct).ConfigureAwait(false)).Paid)
                 {
+                    libraryTopSight.Dispose();
                     _agents[actor].NotifyActionReversed($"{card.Name} was not suspended: its suspend cost {cost} could not be paid.");
                     return false;
                 }
