@@ -592,7 +592,7 @@ public class DefinitionStaticAbilityTests
         var definition = CardDefinition.Artifact("Fixture Duration", "{2}")
             .WithAbility(new AbilityDef.Static(effect)).Build();
         var build = () => DefinitionBuild.Build(definition, Alice);
-        build.Should().Throw<NotSupportedException>().WithMessage("*battlefield duration*");
+        build.Should().Throw<NotSupportedException>().WithMessage("*duration while its ability exists*");
     }
 
     [Fact]

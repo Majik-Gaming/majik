@@ -529,7 +529,11 @@ internal static class LegacyBoard
 
         public AbilityDef.Static AddStatic(StaticAbilityEffect effect, ContinuousEffectDef def)
         {
-            var ability = new AbilityDef.Static(def);
+            var ability = new AbilityDef.Static(def)
+            {
+                FunctionsIn = effect.StaticSourceZone == ZoneType.Battlefield
+                    ? null : ImmutableHashSet.Create(effect.StaticSourceZone),
+            };
             if (effect.GainedAt == default) Abilities.Add(AbilityInstance.Printed(ability));
             else (_copiedStatics ??= []).Add(AbilityInstance.Copied(ability, effect.GainedAt));
             return ability;

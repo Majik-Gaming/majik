@@ -61,6 +61,13 @@ public abstract partial record TriggerDef : IDefinitionData
     /// <summary>What "it" in the effect of an ability that triggers on this event is.</summary>
     internal virtual Referent Referent => Referent.None;
 
+    /// <summary>CR 603.12. The resolving creator supplies this trigger's occurrence.</summary>
+    internal sealed record Reflexive : TriggerDef
+    {
+        internal override string Words => "when you do";
+        internal override ITriggerCondition Bind(ICard source, Player builtFor) => Triggers.Never();
+    }
+
     /// <summary>"When this [permanent] enters" (CR 603.6a).</summary>
     public sealed record EntersSelf(string? PrintedReference = null) : TriggerDef
     {
@@ -524,7 +531,12 @@ public sealed record TriggeredAbilityDef : FrameDef
         new EffectDef.ModifyPt(new Affected.ThisObject(), new QuantityDef.Fixed(power),
             new QuantityDef.Fixed(toughness), DurationDef.UntilEndOfTurn));
 
-    internal override void Materialize(FrameBuildContext context) => context.Add(Build(context.Card, context.Owner));
+    internal override void Materialize(FrameBuildContext context)
+    {
+        if (When is TriggerDef.Reflexive)
+            throw new InvalidOperationException("A resolving instruction creates a reflexive firing (CR 603.12).");
+        context.Add(Build(context.Card, context.Owner));
+    }
 
     /// <summary>The ability this frame gives <paramref name="card"/>, built for
     /// <paramref name="builtFor"/>: what <see cref="Materialize"/> adds, and what a card factory
@@ -580,6 +592,7 @@ public sealed record TriggeredAbilityDef : FrameDef
             targetRequestsFor: null, restored: restored)
         {
             Program = TriggerProgram.OfFrame(this, prompt),
+            IsReflexive = When is TriggerDef.Reflexive,
             ReadsCastSpellPower = When is TriggerDef.SpellCast && effect.ReadsCastSpellPower,
             // CR 702.1. The keyword supplied the ability.
             KeywordName = effect.TriggerKeyword,

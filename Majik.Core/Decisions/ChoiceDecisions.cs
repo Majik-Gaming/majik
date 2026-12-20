@@ -264,10 +264,18 @@ public sealed record Distribute(Player For, DecisionContext Context, int Total, 
 public sealed record ChooseNumber(Player For, DecisionContext Context, int Min = 0, int? Max = null)
     : Decision<int>(For, Context)
 {
+    /// <summary>A playable choice for an automated seat when the legal range has no known maximum.</summary>
+    public int? Suggested { get; init; }
+
+    internal Func<int, bool>? CanPayAmount { get; init; }
+
     public override DecisionCheck Check(int answer) =>
         answer < Min ? DecisionCheck.Illegal($"{answer} is less than {Min}")
         : answer > Max ? DecisionCheck.Illegal($"{answer} is more than {Max}")
+        : CanPayAmount?.Invoke(answer) == false ? DecisionCheck.Illegal("that amount is not payable")
         : DecisionCheck.Legal;
+
+    internal override int AsksAgain => CanPayAmount is null ? 0 : 1;
 
     /// <summary>The least.</summary>
     public override int Fallback => Min;

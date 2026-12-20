@@ -661,6 +661,8 @@ public abstract record RuleChange
     /// <summary>CR 305.2a. The source's controller may play one additional land on each of their turns.</summary>
     internal sealed record AdditionalLandPlay : RuleChange;
 
+    internal sealed record RetainMana(ValueObjects.ManaColor Color) : RuleChange;
+
     /// <summary>CR 101.2 — each opponent of the source's controller can't venture more than once each
     /// turn.</summary>
     internal sealed record VentureOnceEachTurn : RuleChange;
