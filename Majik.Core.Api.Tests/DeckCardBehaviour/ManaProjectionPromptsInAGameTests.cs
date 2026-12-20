@@ -22,16 +22,21 @@ namespace Majik.Core.Api.Tests.DeckCardBehaviour;
 public sealed class ManaProjectionPromptsInAGameTests
 {
     [Theory]
-    [InlineData(ZoneType.Hand, "Grizzly Bears")]
-    [InlineData(ZoneType.Hand, "Tarmogoyf")]
-    [InlineData(ZoneType.Library, "Grizzly Bears")]
-    [InlineData(ZoneType.Library, "Tarmogoyf")]
-    public async Task AnOpponentsHiddenCardDoesNotChangeThePaymentOffer(ZoneType zone, string hidden)
+    [InlineData(ZoneType.Hand, "Grizzly Bears", false)]
+    [InlineData(ZoneType.Hand, "Tarmogoyf", false)]
+    [InlineData(ZoneType.Library, "Grizzly Bears", false)]
+    [InlineData(ZoneType.Library, "Tarmogoyf", false)]
+    [InlineData(ZoneType.Hand, "Grizzly Bears", true)]
+    [InlineData(ZoneType.Hand, "Tarmogoyf", true)]
+    [InlineData(ZoneType.Library, "Grizzly Bears", true)]
+    [InlineData(ZoneType.Library, "Tarmogoyf", true)]
+    public async Task AnOpponentsHiddenCardDoesNotChangeThePaymentOffer(ZoneType zone, string hidden, bool keywordRead)
     {
         using var game = new TestGame();
         game.Place(game.Alice, "Shivan Dragon");
         var privateCard = game.Place(game.Bob, hidden, zone);
-        var filter = ObjectFilter.Is(CardType.Creature) & ObjectFilter.PowerAtLeast(4);
+        var filter = ObjectFilter.Is(CardType.Creature)
+            & (keywordRead ? ObjectFilter.HasKeyword("Flying") : ObjectFilter.PowerAtLeast(4));
         var first = Gate("First source");
         var second = Gate("Second source");
 
