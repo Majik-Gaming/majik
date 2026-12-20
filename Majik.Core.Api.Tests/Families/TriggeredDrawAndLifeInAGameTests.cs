@@ -23,7 +23,7 @@ public sealed class TriggeredDrawAndLifeInAGameTests
 {
     private static Permanent Enter(TestGame game, Player owner, string line, Player? controller = null)
     {
-        var frame = Grammar.Engine.ReadLine<TriggeredAbilityDef>(line, TriggeredLineFamily.Host("this creature"), out _)
+        var frame = Grammar.Engine.ReadAbilitySyntax<TriggeredAbilityDef>(line, TriggeredLineFamily.Host("this creature"), out _)
             ?? throw new InvalidOperationException($"'{line}' is not read.");
         var definition = CardDefinition.Creature("Fixture Source", "", 3, 8).WithAbility(frame).Build();
         var card = (Card)DefinitionBuild.Build(definition, owner);

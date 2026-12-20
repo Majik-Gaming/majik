@@ -86,7 +86,7 @@ internal static partial class PrintedClassAndCaseFaces
     private static FrameDef ReadAbility(PrintedLine line, string text, CardEntity row, int? level = null)
     {
         FrameDef? read = null;
-        if (!line.IsModal)
+        if (!line.IsModal && line.Context == PrintedParagraphContext.None)
         {
             if (level is { } n && BecomesLevel().Match(SelfReference.Normalise(text, row)) is { Success: true } m
                 && m.Groups["level"].Value == n.ToString(System.Globalization.CultureInfo.InvariantCulture))
@@ -97,7 +97,7 @@ internal static partial class PrintedClassAndCaseFaces
                 if (session.Read<EffectDef>(NodeKind.Effect, phrase) is { } node)
                     read = new BecomesClassLevelDef(n, text, node, new Seq<TargetSpec>(session.Targets));
             }
-            else if (Grammar.Engine.ReadLine<ActivatedAbilityDef>(text, row, out _) is { } activation)
+            else if (Grammar.Engine.ReadClassOrCaseActivation(line, row) is { } activation)
                 read = new PrintedTransformCreatureFaces.PrintedActivation(activation, text);
         }
         return (read ?? new UnreadSectionLineDef(line.Text)) with { SourceParagraph = Paragraph(line) };

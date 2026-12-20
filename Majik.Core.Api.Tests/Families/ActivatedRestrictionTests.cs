@@ -392,15 +392,16 @@ public sealed partial class ActivatedRestrictionTests(ITestOutputHelper output)
             costs: frame.Bind(source, scene.You, line).Costs,
             effects: [new ActivatedAbilityDef.BoundEffect(frame.Effect, source, line)]) { Definition = frame };
         var face = new CardEntityFace(source.Name, TypeLine: "Creature");
-        Assert.Null(PrintedStructure.UnreadText(line, face, [frame.Bind(source, scene.You, line)], flip: false));
-        Assert.Equal(line, PrintedStructure.UnreadText(line, face, [without], flip: false));
+        var occurrence = Assert.Single(LineSplitter.Lines(line, face: source.Name));
+        Assert.Null(PrintedStructure.UnreadText(occurrence, face, [frame.Bind(source, scene.You, line)], flip: false));
+        Assert.Equal(line, PrintedStructure.UnreadText(occurrence, face, [without], flip: false));
     }
 
     private static string Line(string rider, string activation = Pump) => $"{activation} Activate only {rider}.";
 
     private static ActivatedAbilityDef Read(string line, string name) =>
         Assert.IsType<ActivatedAbilityDef>(Grammar.Engine.ReadLine<ActivatedAbilityDef>(line,
-            new CardEntity { Name = name, TypeLine = "Creature" }, out _));
+            new CardEntity { Name = name, TypeLine = "Creature", OracleText = line }, out _));
 
     private static ActivatedAbility Install(Permanent source, Player controller, string line)
     {

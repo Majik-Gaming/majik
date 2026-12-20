@@ -193,7 +193,7 @@ public sealed class ZoneKeywordFamily : WholeLineFamily, IAbilitySourceWriter
 
     public override string Cite(LineReading node) => CardRecords.FamilyProofPrefix + node.Parameters;
 
-    public override LineReading? Uncite(string citation, CardEntity? card = null)
+    protected override LineReading? UnciteCore(string citation, CardEntity? card = null)
     {
         if (!citation.StartsWith(CardRecords.FamilyProofPrefix, StringComparison.Ordinal)) return null;
         var reading = new LineReading(Name, citation[CardRecords.FamilyProofPrefix.Length..]);

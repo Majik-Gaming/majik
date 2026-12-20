@@ -107,7 +107,7 @@ public static class FamilyLines
     public static bool WouldClaim(this WholeLineFamily family, CardEntity card, PrintedLine line)
     {
         var play = PlayOf(family);
-        return family.Read(card, line.RecordText) is not null
+        return family.Read(card, line) is not null
             && (play.Line?.Invoke(card, line) ?? true) && (play.Card?.Invoke(card) ?? true);
     }
 
@@ -129,12 +129,13 @@ public static class FamilyLines
         var found = new List<FoundLine>();
         foreach (var (card, lines) in FamilyCards.PoolLines())
         {
-            var read = lines.Where(l => family.Read(card, l.RecordText) is not null && (play.Line?.Invoke(card, l) ?? true)).ToList();
+            var read = lines.Select(line => (Line: line, Reading: family.Read(card, line)))
+                .Where(hit => hit.Reading is not null && (play.Line?.Invoke(card, hit.Line) ?? true)).ToList();
             if (read.Count == 0) continue;
             if (play.Card is not null ? !play.Card(card) : !rows!.Contains(card.Name)) continue;
             // A card another rule refuses cannot be played: no game proves it.
             if (!CardImplementation.IsImplementedInFull(card.Name, out _)) continue;
-            found.AddRange(read.Select(l => new FoundLine(card.Name, l.Number, l.RecordText, family.Read(card, l.RecordText)!)));
+            found.AddRange(read.Select(hit => new FoundLine(card.Name, hit.Line.Number, hit.Line.RecordText, hit.Reading!)));
         }
         return [.. found.OrderBy(l => l.Card, StringComparer.Ordinal).ThenBy(l => l.Line)];
     }

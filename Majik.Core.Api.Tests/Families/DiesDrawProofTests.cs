@@ -123,7 +123,7 @@ public sealed class DiesDrawProofTests(ITestOutputHelper output)
     public void EveryPoolReading_RendersBackAsTheLineItWasReadFrom_AndDefinesOneTrigger()
     {
         var lines = FamilyCards.PoolLines()
-            .SelectMany(c => c.Lines.Select(l => (c.Card, l.RecordText, Reading: Family.Read(c.Card, l.RecordText))))
+            .SelectMany(c => c.Lines.Select(l => (c.Card, l.RecordText, Reading: Family.Read(c.Card, l))))
             .Where(x => x.Reading is not null).ToList();
 
         lines.Should().HaveCount(26, "24 of 'draw a card' and the two and three card wordings");
@@ -133,7 +133,8 @@ public sealed class DiesDrawProofTests(ITestOutputHelper output)
         {
             var rendered = Family.TryRender(reading!)!;
             LineText.Prints(rendered, text, card).Should().BeTrue(card.Name);
-            Family.Read(card, rendered).Should().Be(reading, card.Name);
+            Family.Read(card, text).Should().Be(reading, card.Name);
+            Family.Read(card, rendered).Should().BeNull("the self marker is a rendered placeholder, not the printed text on " + card.Name);
             Family.Uncite(Family.Cite(reading!), card).Should().Be(reading, card.Name);
             var ability = Family.Define(reading!)!.Value.Should().ContainSingle(card.Name).Which.Should().BeOfType<TriggeredAbilityDef>().Subject;
             ability.When.Should().Be(new TriggerDef.DiesSelf());
@@ -185,23 +186,26 @@ public sealed class DiesDrawProofTests(ITestOutputHelper output)
     [InlineData("Flying — When this creature dies, draw a card.")]
     [InlineData("• When this creature dies, draw a card.")]
     public void OtherLines_AreNotThisFamilys(string text) =>
-        Family.Read(new CardEntity { Name = "Test Subject", TypeLine = "Creature — Bear" }, text).Should().BeNull();
+        Family.Read(new CardEntity { Name = "Test Subject", TypeLine = "Creature — Bear", OracleText = text }, text).Should().BeNull();
 
     [Theory]
     [InlineData("Artifact", "When this artifact dies, draw a card.")]
     [InlineData("Instant", "When this spell dies, draw a card.")]
     [InlineData("Enchantment — Aura", "When this Aura dies, draw a card.")]
     public void AnythingButACreatureCard_IsNotRead(string typeLine, string text) =>
-        Family.Read(new CardEntity { Name = "Test Subject", TypeLine = typeLine }, text).Should().BeNull();
+        Family.Read(new CardEntity { Name = "Test Subject", TypeLine = typeLine, OracleText = text }, text).Should().BeNull();
 
     [Fact]
     public void TheNameOfTheCard_OrItsShortenedName_ReadsAsItself()
     {
-        Family.Read(new CardEntity { Name = "Ghost Dier", TypeLine = "Creature — Spirit" }, "When Ghost Dier dies, draw a card.")
+        const string full = "When Ghost Dier dies, draw a card.";
+        const string shortName = "When Ghost dies, draw two cards.";
+        const string other = "When Somebody Else dies, draw a card.";
+        Family.Read(new CardEntity { Name = "Ghost Dier", TypeLine = "Creature — Spirit", OracleText = full }, full)
             .Should().Be(new LineReading("dies-draw", "1", WholeLineFamily.OwnName));
-        Family.Read(new CardEntity { Name = "Ghost, the Dier", TypeLine = "Legendary Creature — Spirit" }, "When Ghost dies, draw two cards.")
+        Family.Read(new CardEntity { Name = "Ghost, the Dier", TypeLine = "Legendary Creature — Spirit", OracleText = shortName }, shortName)
             .Should().Be(new LineReading("dies-draw", "2", WholeLineFamily.OwnName));
-        Family.Read(new CardEntity { Name = "Ghost Dier", TypeLine = "Creature — Spirit" }, "When Somebody Else dies, draw a card.").Should().BeNull();
+        Family.Read(new CardEntity { Name = "Ghost Dier", TypeLine = "Creature — Spirit", OracleText = other }, other).Should().BeNull();
     }
 
     // ── Baseline and mutations ──────────────────────────────────────────

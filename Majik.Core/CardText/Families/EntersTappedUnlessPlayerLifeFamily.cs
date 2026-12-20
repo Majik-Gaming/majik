@@ -41,7 +41,6 @@ public sealed class EntersTappedUnlessPlayerLifeFamily : WholeLineFamily, IAbili
     protected override LineReading? ReadLine(string text, CardEntity? card) =>
         card is not null && LineText.HasOneFace(card) && LineText.IsA(card, "Land")
         && Shape.Match(text) is { Success: true } match && Number(match.Groups["number"].Value) is not null
-        && LineText.UnconditionalParagraph(card, text) is not null
             ? new LineReading(Name, match.Groups["number"].Value, Land)
             : null;
 

@@ -29,6 +29,8 @@ public sealed class SelfEntryPowerDrawInAGameTests
     private const string Family = "line." + TriggeredLineFamily.FamilyName;
     private const string Partition = TriggeredLineFamily.EntersIf;
     private const string SelfEntry = "When this enchantment enters, if you control a creature with power 4 or greater, draw a card.";
+    private const string Recurring = "Whenever a creature you control with power 4 or greater enters, draw a card.";
+    private const string Upkeep = "At the beginning of your upkeep, if you control a creature with power 4 or greater, draw a card.";
 
     // CR 603.4. Compare both sides of the printed threshold in the same game. The witnesses precede the source's entry.
     internal static async Task Verify(TestGame game, Player you, Func<Permanent> enter, int minimum)
@@ -261,6 +263,68 @@ public sealed class SelfEntryPowerDrawInAGameTests
         var card = new CardEntity { Name = Uprising, TypeLine = "Enchantment", OracleText = oracle };
         Assert.Equal(accepted, new TriggeredLineFamily().Read(card, SelfEntry) is not null);
     }
+
+    // CR 113.7. A quoted ability belongs to the recipient of the grant.
+    [Theory]
+    [InlineData("Other enchantments you control have \"\n" + SelfEntry + "\n\".", false)]
+    [InlineData("Other enchantments you control have “\n" + SelfEntry + "\n”.", false)]
+    [InlineData("Other enchantments you control have \"\n" + SelfEntry + "\n\".\n" + SelfEntry, false, 4)]
+    [InlineData(SelfEntry + "\nOther enchantments you control have “\n" + SelfEntry + "\n”.", false, 1)]
+    [InlineData(SelfEntry, true, 1)]
+    [InlineData(SelfEntry + "\n" + SelfEntry, true, 1, 2)]
+    public async Task OnlyOwnedSelfEntryParagraphsInstallAndDraw(string oracle, bool unambiguous, params int[] ownedLines)
+    {
+        using var game = new TestGame(alice: new(Deck: ScenarioKit.Library));
+        var you = game.Alice;
+        game.Place(you, "Rumbling Baloth");
+        var expected = ownedLines.Length;
+        var top = you.Zones.Library.GetCards().Take(expected).ToArray();
+        var host = new CardEntity { Name = "Fixture Source", TypeLine = "Enchantment", OracleText = oracle };
+        var source = EnchantmentShell(host, you);
+        var family = new TriggeredLineFamily();
+        var reading = family.Read(new CardEntity { Name = host.Name, TypeLine = host.TypeLine, OracleText = SelfEntry }, SelfEntry)!;
+        var citation = family.Cite(reading);
+        var occurrences = PrintedLines.Of(host);
+        occurrences.Where(line => family.Read(host, line) is not null).Select(line => line.Number).Should().Equal(ownedLines);
+        occurrences.Where(line => family.Uncite(citation, host, line) is not null).Select(line => line.Number).Should().Equal(ownedLines);
+        family.Read(host, SelfEntry).Should().Be(unambiguous ? reading : null);
+        family.Uncite(citation, host).Should().Be(unambiguous ? reading : null);
+        var abilities = OracleTriggeredAbilityBinder.Bind(source, host, you).ToArray();
+        foreach (var ability in abilities) source.AddAbility(ability);
+
+        game.Enter(you, source);
+        var pending = game.Services.Triggers.PendingCount;
+        await game.ResolveAsync();
+
+        (abilities.Length, pending, you.Zones.Hand.Count).Should().Be((expected, expected, expected));
+        you.Zones.Hand.GetCards().Should().BeEquivalentTo(top);
+    }
+
+    [Theory]
+    [InlineData(Recurring, "Flying", false, 0)]
+    [InlineData(Upkeep, "Flying", false, 0)]
+    [InlineData(Recurring, "STATION 7+\n{0}", false, 0)]
+    [InlineData(Upkeep, "STATION 7+\n{0}", false, 0)]
+    [InlineData(Recurring, "7+ | Flying\n{0}", false, 0)]
+    [InlineData(Upkeep, "7+ | Flying\n{0}", false, 0)]
+    [InlineData(Recurring, "{0}\nSTATION 7+\n{0}", false, 1)]
+    [InlineData(Upkeep, "{0}\nSTATION 7+\n{0}", false, 1)]
+    [InlineData(Recurring, "{0}", true, 1)]
+    [InlineData(Upkeep, "{0}", true, 1)]
+    public void RecurringAndUpkeepDrawsRequireOwnedPrintedOccurrences(string line, string template, bool readable, int owned)
+    {
+        using var game = new TestGame();
+        var family = new TriggeredLineFamily();
+        var oracle = template.Replace("{0}", line, StringComparison.Ordinal);
+        var host = new CardEntity { Name = "Fixture Source", TypeLine = "Enchantment", OracleText = oracle };
+        var source = EnchantmentShell(host, game.Alice);
+        var bindings = OracleTriggeredAbilityBinder.Bind(source, host, game.Alice).Count();
+        var claims = PrintedLines.Of(host).Count(printed => family.Read(host, printed) is not null);
+        (family.Read(host, line) is not null, claims, bindings).Should().Be((readable, owned, owned));
+    }
+
+    private static Permanent EnchantmentShell(CardEntity host, Player owner) =>
+        (Permanent)DefinitionBuild.Build(CardDefinition.Enchantment(host.Name, "{2}").Build(), owner);
 
     [Theory]
     [InlineData(2)]

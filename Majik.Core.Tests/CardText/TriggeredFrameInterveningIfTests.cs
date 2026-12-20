@@ -22,7 +22,7 @@ public sealed class TriggeredFrameInterveningIfTests
     private static CardEntity Creature(string name = "Zz Fixture Warden") => new() { Name = name, TypeLine = "Creature — Bird" };
 
     private static TriggeredAbilityDef? Read(string line, CardEntity? card = null) =>
-        Grammar.Engine.ReadLine<TriggeredAbilityDef>(line, card ?? Creature(), out _);
+        Grammar.Engine.ReadAbilitySyntax<TriggeredAbilityDef>(line, card ?? Creature(), out _);
 
     private static string Render(TriggeredAbilityDef frame)
     {

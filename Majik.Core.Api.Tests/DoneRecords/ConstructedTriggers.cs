@@ -448,7 +448,7 @@ internal static class ConstructedTriggers
                 || open <= CardRecords.FamilyProofPrefix.Length) continue;
             foreach (var family in ConstructedLines.CitationReaders[citation[CardRecords.FamilyProofPrefix.Length..open]])
             {
-                if (family.Read(row, claim.Text) is not { } reading || family.Cite(reading) != citation) continue;
+                if (family.Uncite(citation, row, line) is not { } reading || claim.Text != line.RecordText) continue;
                 var (read, readSpell) = DefinitionGenerator.DefineReading(row, line, family, reading);
                 spell ??= readSpell;
                 // Alternative proofs may repeat an operation. Keep every occurrence within one

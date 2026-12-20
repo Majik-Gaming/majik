@@ -297,7 +297,7 @@ public sealed class TotalPowerConditionTests(Xunit.Abstractions.ITestOutputHelpe
     public void TheWordsComeBackAsTheyWerePrinted(string rider)
     {
         var line = "Formidable — " + Line(rider);
-        var frame = Assert.IsType<ActivatedAbilityDef>(Grammar.Engine.ReadLine<ActivatedAbilityDef>(line,
+        var frame = Assert.IsType<ActivatedAbilityDef>(Grammar.Engine.ReadAbilitySyntax<ActivatedAbilityDef>(line,
             new CardEntity { Name = "Probe", TypeLine = "Creature" }, out var session));
         Assert.IsType<ConditionDef.CreaturesYouControlTotalPower>(frame.Timing.If);
         Assert.Equal("Formidable", frame.FlavorWord);
@@ -315,7 +315,7 @@ public sealed class TotalPowerConditionTests(Xunit.Abstractions.ITestOutputHelpe
     [InlineData("if creatures your opponents control have total power 8 or greater")]
     [InlineData("if creatures you control have total power 8 or greater and only if you control a Swamp")]
     public void AnotherSumOrAnotherThresholdStaysUnread(string rider) =>
-        Assert.Null(Grammar.Engine.ReadLine<ActivatedAbilityDef>(Line(rider), new CardEntity { Name = "Probe", TypeLine = "Creature" }, out _));
+        Assert.Null(Grammar.Engine.ReadAbilitySyntax<ActivatedAbilityDef>(Line(rider), new CardEntity { Name = "Probe", TypeLine = "Creature" }, out _));
 
     [Fact]
     public void ATotalBelowOneIsNoCondition()
@@ -327,7 +327,7 @@ public sealed class TotalPowerConditionTests(Xunit.Abstractions.ITestOutputHelpe
     private static string Line(string rider, string activation = Pump) => $"{activation} Activate only {rider}.";
 
     private static ActivatedAbilityDef Read(string line, string name) =>
-        Assert.IsType<ActivatedAbilityDef>(Grammar.Engine.ReadLine<ActivatedAbilityDef>(line,
+        Assert.IsType<ActivatedAbilityDef>(Grammar.Engine.ReadAbilitySyntax<ActivatedAbilityDef>(line,
             new CardEntity { Name = name, TypeLine = "Creature" }, out _));
 
     private static ActivatedAbility Install(Permanent source, Player controller, string line)

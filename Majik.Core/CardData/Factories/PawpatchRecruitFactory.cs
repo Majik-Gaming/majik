@@ -159,19 +159,14 @@ public static class PawpatchRecruitFactory
     private static TriggeredAbility BuildBecomesTargetTrigger(
         Permanent rabbit, Player owner, Func<Creature, Creature?>? counterRecipientResolver)
     {
-        // The creature of Pawpatch's controller that became the target,
-        // captured at trigger-evaluation time so the resolution effect knows
-        // which creature counts as "that creature" (the one to exclude).
-        Creature? capturedTargeted = null;
-
-        var condition = new EventTriggerCondition<TargetsChosenEvent>((e, _) =>
+        var condition = new EventTriggerCondition<TargetsChosenEvent>((e, ability) =>
         {
             // "an opponent controls" — the targeting spell/ability's controller
             // must NOT be Pawpatch's controller (CR 109.5). Same opponent test
             // as WardEffect.Applies. TargetsChosenEvent is published by both
             // CastPipeline and ActivationPipeline, so "spell or ability" is
             // covered uniformly.
-            if (ReferenceEquals(e.StackObject.Controller, rabbit.Controller)) return false;
+            if (ReferenceEquals(e.TargetingController, rabbit.Controller)) return false;
 
             // "a creature you control becomes the target" — some chosen target
             // is a creature whose controller is Pawpatch's controller
@@ -183,11 +178,12 @@ public static class PawpatchRecruitFactory
                     continue;
                 }
                 if (t is not Target concrete) continue;
-                if (concrete.TargetObject is not Creature targetCreature) continue;
-                if (!targetCreature.HasType(CardType.Creature)) continue;
+                if (concrete.TargetObject is not Permanent targetCreature || !targetCreature.IsEffectivelyCreature()) continue;
                 if (!ReferenceEquals(targetCreature.Controller, rabbit.Controller)) continue;
 
-                capturedTargeted = targetCreature;
+                // Each firing names its own creature. An action reversed during payment
+                // discards its provisional match (CR 732.1).
+                ((TriggeredAbility)ability).SetTriggeringObject(targetCreature);
                 return true;
             }
 
@@ -196,11 +192,9 @@ public static class PawpatchRecruitFactory
 
         var counterEffect = new Effect(
             "Pawpatch Recruit: put a +1/+1 counter on target creature you control other than that creature",
-            () =>
+            rc =>
             {
-                var thatCreature = capturedTargeted;
-                capturedTargeted = null;
-                if (thatCreature == null) return;
+                if (rc.TriggeringObject?.Card is not Creature thatCreature) return ValueTask.CompletedTask;
 
                 // CR 603.3d — the trigger targets a creature you control OTHER
                 // than the one that became the target. The caller resolver
@@ -208,10 +202,9 @@ public static class PawpatchRecruitFactory
                 // creature) is a legal no-op (CR 608.2b — if no legal target,
                 // the ability does nothing).
                 var recipient = counterRecipientResolver?.Invoke(thatCreature);
-                if (recipient == null) return;
-                if (ReferenceEquals(recipient, thatCreature)) return; // guard: must be "other"
-
-                CountersService.Add(recipient, CounterType.PlusOnePlusOne); // CR 122
+                if (recipient is not null && !ReferenceEquals(recipient, thatCreature))
+                    CountersService.Add(recipient, CounterType.PlusOnePlusOne); // CR 122
+                return ValueTask.CompletedTask;
             });
 
         return new TriggeredAbility(

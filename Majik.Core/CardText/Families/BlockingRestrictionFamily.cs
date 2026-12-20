@@ -34,7 +34,7 @@ public sealed class BlockingRestrictionFamily : WholeLineFamily
         LineText.HasOneFace(card) && card.Faces.Count == 0 && LineText.IsA(card, "Creature");
 
     internal static bool IsUnsectioned(PrintedLine line) =>
-        line is { Number: > 0, Face: null, IsModal: false, Section.Kind: SectionKind.None };
+        line.Face is null && LineText.IsUnconditional(line);
 
     private static Shape? Matches(CardEntity card, string text) =>
         Array.Find(Shapes, shape => text.EndsWith(shape.Suffix, StringComparison.Ordinal)
@@ -46,9 +46,7 @@ public sealed class BlockingRestrictionFamily : WholeLineFamily
                 && !text.Contains("can block only", StringComparison.Ordinal)) || !CanRead(card)) return null;
         var bare = LineText.Bare(text);
         if (Matches(card, bare) is not { } shape) return null;
-        return PrintedLines.Of(card).Where(line => line.Text == bare).All(IsUnsectioned)
-            ? new(Name, shape.Parameters, Self: bare[..^shape.Suffix.Length])
-            : null;
+        return new(Name, shape.Parameters, Self: bare[..^shape.Suffix.Length]);
     }
 
     internal static IReadOnlyList<string> MarkersFor(CardEntity card, PrintedLine line) =>
@@ -67,9 +65,9 @@ public sealed class BlockingRestrictionFamily : WholeLineFamily
     // Card records separate citations with commas.
     public override string Cite(LineReading reading) => base.Cite(reading).Replace(',', '+');
 
-    public override LineReading? Uncite(string citation, CardEntity? card = null)
+    protected override LineReading? UnciteCore(string citation, CardEntity? card = null)
     {
-        var reading = base.Uncite(citation.Replace('+', ','), card);
+        var reading = base.UnciteCore(citation.Replace('+', ','), card);
         if (reading is null || card is null) return reading;
         return PrintedLines.Of(card).Where(IsUnsectioned).Select(line => Read(card, line.RecordText))
             .FirstOrDefault(found => found?.Parameters == reading.Parameters);

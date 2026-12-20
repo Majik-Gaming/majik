@@ -1,0 +1,4 @@
+card	line	proved by	text
+Bello, Bard of the Brambles	hash	fe4737ae505c8edf	
+Bello, Bard of the Brambles	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R}{G} Legendary Creature — Raccoon Bard 3/3
+Bello, Bard of the Brambles	1	family:static-combat-draw-animation(artifact-or-enchantment)	During your turn, each non-Equipment artifact and non-Aura enchantment you control with mana value 4 or greater is a 4/4 Elemental creature in addition to its other types and has indestructible, haste, and "Whenever this creature deals combat damage to a player, draw a card."
