@@ -1,0 +1,5 @@
+card	line	proved by	text
+Hazoret's Monument	hash	ae0340a55f787178	
+Hazoret's Monument	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3} Legendary Artifact
+Hazoret's Monument	1	family:spell-cost-reduction(1;red creature)	Red creature spells you cast cost {1} less to cast.
+Hazoret's Monument	2	family:triggered(optional-discard-draw;Whenever you cast a creature spell^ you may discard a card. If you do^ draw a card.)	Whenever you cast a creature spell, you may discard a card. If you do, draw a card.
